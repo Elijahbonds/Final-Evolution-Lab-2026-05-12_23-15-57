@@ -111,7 +111,7 @@ def bake(garments, lows, size, mirror, ao):
             from scipy.ndimage import binary_erosion
             det[~binary_erosion(both, iterations=2)] = [0, 0, 1]
             full = blend_n(np.where(ts[..., 2:3] == 0, [0, 0, 1.], ts), det); nrm[both] = full[both]
-            aoo = np.clip(ah[both], 0, 1); wr = fbm(np.stack([x, y, np.full(len(x), i * 3.1)], 1), 60, 11, 3) - .5; col = col * (1 + .05 * wr[:, None]) * (0.80 + 0.20 * smoothstep(.25, .85, aoo))[:, None]
+            aoo = np.clip(ah[both], 0, 1); wr = fbm(np.stack([x, y, np.full(len(x), i * 3.1)], 1), 60, 11, 3) - .5; col = col * (1 + .05 * wr[:, None])
             base[both] = col; orm[both, 0] = aoo; orm[both, 1] = np.clip(ro + .06 * wr - .05 * eye * knit, .3, 1); hit |= both
     base, nrm, orm = (dilate(q, hit) for q in (base, nrm, orm)); return at, dict(base=(srgb(base) * 255 + .5).astype(np.uint8), normal=(encode_n(nrm) * 255 + .5).astype(np.uint8), orm=(np.clip(orm, 0, 1) * 255 + .5).astype(np.uint8))
 def _height(p, cx):

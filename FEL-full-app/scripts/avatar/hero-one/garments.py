@@ -122,6 +122,13 @@ class Hi:
         A = adjacency(g['Fw'], len(g['P'])); s.g = g; W0 = calm(g['W'], g['bind']); g['Ws'] = smooth(W0, A, 25); y_ = g['bind'][:, 1]; k = (smoothstep(.70, .80, y_) if g['name'] == 'shorts' else smoothstep(1.08, 1.0, y_))[:, None]; g['Ws'] = g['Ws'] * (1 - k) + smooth(W0, A, 110) * k; 
         if g['name'] == 'jersey':
             y_ = g['bind'][:, 1]; k = smoothstep(1.30, 1.38, y_)[:, None]; near = lambda T, X, W: (lambda dd, i: np.einsum('nk,nkd->nd', (1 / (dd + 1e-3)) / (1 / (dd + 1e-3)).sum(1, keepdims=True), W[i]))(*cKDTree(X).query(T, k=4)); g['Ws'] = g['Ws'] * (1 - k) + smooth(near(g['P'], d.S, d.W), A, 14) * k; q = g['over']; k = smoothstep(1.085, 1.02, g['P'][:, 1])[:, None]; g['Ws'] = g['Ws'] * (1 - k) + near(g['P'], q['P'], q['Ws']) * k      # read where the cloth lies, not where it was cut
+        if g['name'] == 'jersey':      # the armhole lies on him: hanging open under the arm it showed the jersey's dark inside (check.py found it)
+            on = np.zeros(len(g['P']), bool)
+            for v, o in enumerate(g['on']): on[g['w'][v]] |= 'arm' in o
+            dist = cKDTree(g['bind'][on]).query(g['bind'])[0]; k = smoothstep(.055, .008, dist)[:, None]; n = vnormals(d.S, d.F); dd, i = cKDTree(d.S).query(g['P'], k=4); q = 1 / (dd + 1e-3); q /= q.sum(1, keepdims=True); base = np.einsum('nk,nkd->nd', q, d.S[i]); nn = np.einsum('nk,nkd->nd', q, n[i]); nn /= np.linalg.norm(nn, axis=1, keepdims=True); off = ((g['P'] - base) * nn).sum(1, keepdims=True)
+            g['P'] = g['P'] - nn * np.maximum(off - .004, 0) * k; g['Ws'] = g['Ws'] * (1 - k) + np.einsum('nk,nkb->nb', q, d.W[i]) * k; g['Ws'] = smooth(g['Ws'], A, 6)
+        if g['name'] == 'jersey':      # the tail hangs across the seat: no sharp fold drawn into the crease (sideways and depth only, its height kept)
+            P = g['P']; k = (np.exp(-(P[:, 0] / .050) ** 2) * smoothstep(1.10, 1.02, P[:, 1]) * (P[:, 2] < 0))[:, None]; Q = smooth(P, A, 220); Q[:, 1] = P[:, 1]; g['P'] = P * (1 - k) + Q * k
         g['P'] = fair_edges(g, A); g['Pb'] = unskin(g['P'], g['Ws'], d.M); g['Pb'] = fair_edges({**g, 'P': g['Pb']}, A, 60); g['Pr'] = smooth(g['Pb'], A, relax); s.t = {}
         for pi in range(len(g['panels'])): f = g['F'][(g['Id'][g['F'][:, 0]] == pi)]; s.t[pi] = (f, cKDTree(g['U'][f].mean(1)))
     def at(s, pi, u, *X):

@@ -48,7 +48,8 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, brows=None, face=Fa
     X = np.full((h, w, 3), np.nan); X[m] = q; tx = np.nanmedian(np.linalg.norm(np.diff(X, axis=1), axis=2)); ty = np.nanmedian(np.linalg.norm(np.diff(X, axis=0), axis=2)); gy, gx = np.gradient(H); det = np.stack([-gx / tx, gy / ty, np.ones_like(H)], -1)
     from scipy.ndimage import binary_erosion
     det[~binary_erosion(m, iterations=2)] = [0, 0, 1]; nr[:, 2] = np.maximum(nr[:, 2], .2); nr[:, :2] *= ((1 - .6 * eyesm) * (1 - .9 * crop))[:, None]; nn = blend_n(nr, det[m]); print('skin map', (h, w), 'mm/texel', round(tx * 1000, 2), round(ty * 1000, 2))
-    base = np.zeros((h, w, 3)); nrm = np.zeros((h, w, 3)); orm = np.zeros((h, w, 3)); base[m] = col * (.72 + .28 * smoothstep(.2, .8, a))[:, None]; nrm[m] = nn; orm[m] = np.stack([a, np.clip(rough, .28, 1), 0 * a], 1); base, nrm, orm = (dilate(z, m) for z in (base, nrm, orm))
+    # occlusion lives in the material's own map alone: multiplied into the colour as well, it acted twice
+    base = np.zeros((h, w, 3)); nrm = np.zeros((h, w, 3)); orm = np.zeros((h, w, 3)); base[m] = col; nrm[m] = nn; orm[m] = np.stack([a, np.clip(rough, .28, 1), 0 * a], 1); base, nrm, orm = (dilate(z, m) for z in (base, nrm, orm))
     return dict(base=(srgb(base) * 255 + .5).astype(np.uint8), normal=(encode_n(nrm) * 255 + .5).astype(np.uint8), orm=(np.clip(orm, 0, 1) * 255 + .5).astype(np.uint8))
 def target_mask(b, names, lo=.15, hi=.6):
     """Where on the skin a feature is: the vertices MakeHuman's own targets for it move."""

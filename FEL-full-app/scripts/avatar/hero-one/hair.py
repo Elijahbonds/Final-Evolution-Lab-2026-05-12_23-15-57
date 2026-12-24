@@ -1,6 +1,6 @@
 # hair.py: short two-strand twists, every one real geometry, standing on a scalp that is painted as cropped hair (so no bare skin shows
 # between them and the hairline fades out by itself).
-from hlib import *
+from hlib import *; from skin_maps import sample
 import math
 def scalp(b, dark):
     """Where the painted crop is dense (0..1 per vertex) and, of that, where the twists grow: the top, stopping above a taper."""
@@ -25,3 +25,26 @@ def hair_maps(w=512, h=256):
     y, x = np.mgrid[0:h, 0:w]; u, v = (x + .5) / w, 1 - (y + .5) / h; along = 1 - v; ph = 2 * math.pi * (u * 2 - (1 - (y + .5) / h) * -3.2); st = np.abs(np.cos(ph / 2)) ** .55; q = np.stack([np.cos(2 * math.pi * u).ravel() * 9, np.sin(2 * math.pi * u).ravel() * 9, (v * 5).ravel()], 1); sk = np.stack([np.cos(ph).ravel() * 3, np.sin(ph).ravel() * 3, (u * 0 + v * 34).ravel()], 1); f = fbm(sk, 2.4, 3, 3).reshape(h, w) - .5; f2 = fbm(q, 2.5, 8, 4).reshape(h, w) - .5
     H = st * .0011 + f * .0007 + f2 * .0005; tx, ty = .029 / w, .022 / h; gx = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) / 2; gy = np.gradient(H, axis=0); n = np.stack([-gx / tx, gy / ty, np.ones_like(H)], -1); n /= np.linalg.norm(n, axis=2, keepdims=True); tip = 1 - v if False else np.clip((y + .5) / h, 0, 1); tip = 1 - tip
     c = np.array([.0145, .0105, .0085]) * (.40 + .60 * smoothstep(0, .55, v))[..., None] * (.55 + .55 * st + .9 * f + .3 * f2)[..., None]; c = c * (1 + .5 * smoothstep(.8, 1, v))[..., None]; ao = (.30 + .70 * smoothstep(0, .6, v)) * (.6 + .4 * st); return dict(base=(srgb(c) * 255 + .5).astype(np.uint8), normal=(encode_n(n) * 255 + .5).astype(np.uint8), orm=(np.clip(np.stack([ao, .86 + .2 * f, 0 * ao], -1), 0, 1) * 255 + .5).astype(np.uint8))
+def hair_cap(b, dark, tw, size=576, thick=.0075):
+    """The phone's hair: one dense cap over the scalp, its silhouette and its normal map read off the desktop's twists (tw), its edge
+    lying on the painted crop, so there is no lump to count and no rim. -> (mesh with uv 0..1, maps)"""
+    from mathutils.bvhtree import BVHTree; from mathutils import Vector; from scipy.ndimage import gaussian_filter
+    w0 = weld_ids(b['p']); n = w0.max() + 1; P = np.zeros((n, 3)); P[w0] = b['p']; w = np.zeros(n); w[w0] = scalp(b, dark); F = w0[b['idx']]; F = F[(w[F] > .02).any(1)]; F, _, P, w = compact(F, P, w[:, None])
+    for _ in range(2):
+        N = vnormals(P, F); n0 = len(P); e = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0); a, c = e.T; m = (P[a] + P[c]) / 2; q = m - .375 * (((m - P[a]) * N[a]).sum(1, keepdims=True) * N[a] + ((m - P[c]) * N[c]).sum(1, keepdims=True) * N[c]); P2, F, w = subdivide(P, F, w); assert len(P2) == n0 + len(q); P2[n0:] = q; P = P2
+    N = vnormals(P, F); N /= np.linalg.norm(N, axis=1, keepdims=True); A = adjacency(F, len(P)); w = np.clip(w[:, 0], 0, 1); T = BVHTree.FromPolygons(tw['p'].tolist(), tw['idx'].tolist())
+    def cast(q, n, up=.035):      # the first twist met coming in from outside: how high it stands over q, which face, and where
+        h = np.zeros(len(q)); f = np.full(len(q), -1); at = np.zeros((len(q), 3))
+        for i in range(len(q)):
+            o = q[i] + n[i] * up; r = T.ray_cast(Vector(o.tolist()), Vector((-n[i]).tolist()), up)
+            if r[0] is not None: h[i] = up - r[3]; f[i] = r[2]; at[i] = r[0]
+        return h, f, at
+    h = cast(P, N)[0]; k = smoothstep(.10, .80, w); H = k * (.55 * thick + .45 * np.clip(smooth(h[:, None], A, 2)[:, 0], 0, .016)) - .0006 * (1 - k); Q = P + N * H[:, None]; NQ = vnormals(Q, F); NQ = smooth(NQ, A, 2); NQ /= np.linalg.norm(NQ, axis=1, keepdims=True)
+    c0 = np.array([0, 1.640, -.010]); v = P - c0; v /= np.linalg.norm(v, axis=1, keepdims=True); th = np.arccos(np.clip(v[:, 1], -1, 1)); r = th / th.max() * .485; a = np.arctan2(v[:, 2], v[:, 0]); uv = np.stack([.5 + r * np.cos(a), .5 + r * np.sin(a)], 1)
+    tri, bc = raster(uv, F, size); m, Tt, Bi, n = frames(Q, uv, F, NQ, tri, bc); q = lerp(P, F, tri, bc)[m]; ns = lerp(N, F, tri, bc)[m]; ns /= np.linalg.norm(ns, axis=1, keepdims=True); hh, f, at = cast(q, ns); hit = f >= 0; fn = np.zeros((len(q), 3)); u = np.zeros((len(q), 2))
+    G = tw['idx'][f[hit]]; p0, p1, p2 = (tw['p'][G[:, i]] for i in range(3)); ar = np.cross(p1 - p0, p2 - p0); den = (ar * ar).sum(1) + 1e-20; x = at[hit]; b0 = (np.cross(p2 - p1, x - p1) * ar).sum(1) / den; b1 = (np.cross(p0 - p2, x - p2) * ar).sum(1) / den; bb = np.clip(np.stack([b0, b1, 1 - b0 - b1], 1), 0, 1); bb /= bb.sum(1, keepdims=True)
+    fn[hit] = np.einsum('nk,nkd->nd', bb, tw['n'][G]); u[hit] = np.einsum('nk,nkd->nd', bb, tw['uv'][G]); fn[~hit] = ns[~hit]; fl = (fn * n).sum(1, keepdims=True); fn = fn + n * np.maximum(0, .30 - fl); fn /= np.linalg.norm(fn, axis=1, keepdims=True)
+    hm = hair_maps(); sm = lambda im: sample(im.astype(float) / 255, np.stack([u[:, 0] % 1, np.clip(u[:, 1], 0, 1)], 1)); st = sm(hm['normal']) * 2 - 1; ts = np.stack([(fn * Tt).sum(1), (fn * Bi).sum(1), (fn * n).sum(1)], 1); st[~hit] = [0, 0, 1]; ts = blend_n(ts, st * [.6, .6, 1])
+    img = lambda: np.zeros((size, size, 3)); base, nrm, orm = img(), img(), img(); nrm[..., 2] = 1; Hh = np.zeros((size, size)); Hh[m] = hh; low = gaussian_filter(Hh, 7) - Hh; ao = np.clip(1 - np.maximum(low, 0)[m] / .006, .35, 1)
+    col = linear(sm(hm['base'])); col[~hit] = [.007, .0055, .005]; fr = fbm(q, 700, 5, 2) - .5; base[m] = col * (1 + .5 * fr[:, None]); nrm[m] = ts; orm[m] = np.stack([ao, np.full(len(ao), .9), 0 * ao], 1); base, nrm, orm = (dilate(z, m) for z in (base, nrm, orm)); W = np.zeros((len(Q), 22)); W[:, B['Head']] = 1; print('cap', len(F), 'twist met on', round(float(hit.mean()), 2), 'of it')
+    return dict(p=Q, n=NQ, uv=uv, idx=F, W=W), dict(base=(srgb(base) * 255 + .5).astype(np.uint8), normal=(encode_n(nrm) * 255 + .5).astype(np.uint8), orm=(np.clip(orm, 0, 1) * 255 + .5).astype(np.uint8))

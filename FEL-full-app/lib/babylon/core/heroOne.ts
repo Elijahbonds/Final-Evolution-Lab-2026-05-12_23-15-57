@@ -54,6 +54,7 @@ export function finishHeroOne(meshes: readonly AbstractMesh[], scene: Scene, tie
   const seen = new Set<PBRMaterial>();
   const aniso = tier === 'mobile' ? 4 : 8;
   for (const m of meshes) {
+    m.metadata = { ...(m.metadata ?? {}), felNoInk: true }; m.renderOutline = false;   // the sports' purple line does not suit this body (coordinator, 2026-12-24)
     const mat = m.material;
     if (!(mat instanceof PBRMaterial) || seen.has(mat)) continue;
     seen.add(mat);

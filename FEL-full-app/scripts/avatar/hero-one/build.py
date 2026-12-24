@@ -37,12 +37,28 @@ src['smooth'] = np.stack([gaussian_filter(grey_closing(linear(src['base'][..., k
 brow = mhclo(DATA + '/system/eyebrows/eyebrow012/eyebrow012.mhclo', bh); bimg = np.asarray(Image.open(DATA + '/system/eyebrows/eyebrow012/eyebrow012.png').convert('RGBA'), float) / 255
 # the head: finer round the eyes, nose, mouth and ears
 Ff = b['idx'][bare & isf]; ears = target_mask(b, ['ears/l-ear-scale-incr', 'ears/r-ear-scale-incr'], .2, .5); fine = np.maximum.reduce([masks['lips'], masks['nose'], masks['eyes']]); mk = (fine[Ff] > .25).all(1)
-pk = Pack(APP, b); say('face pack fits to', pk.fit); b['targets'] = {**{k: v for k, v in b['targets'].items() if k == 'jawOpen'}, **{k: pk.body(k) for k in DESK}}; tn = list(b['targets']); at_ = [N0, b['uv'], b['W'], ao['skin'][:, None], *[masks[k][:, None] for k in masks], *[b['targets'][k] for k in tn]]; Pf, Ff, at_ = refine(P, Ff, N0, at_, mk); Ff, u, Pf, *at_ = compact(Ff, Pf, *at_); Nf, uf, Wf, aof = at_[:4]; mf = dict(zip(masks, at_[4:4 + len(masks)])); tf = dict(zip(tn, at_[4 + len(masks):])); Nf /= np.linalg.norm(Nf, axis=1, keepdims=True)
-Nf2 = vnormals(Pf, Ff, weld_ids(Pf)); edge = np.unique(np.concatenate(boundary_loop(Ff))); keepn = np.zeros(len(Pf), bool); keepn[edge] = True; Nf = np.where(keepn[:, None], Nf, Nf2); lo, hi = uf.min(0), uf.max(0); uvf = (uf - lo) / (hi - lo) * (1 - 12 / 2048) + 6 / 2048
+OPEN = .35     # assumption: his eyes at rest stand a third of the way to the 'wide' shape (they read as shut under the sunset); a blink still closes them
+def rest_eyes(t):
+    """The face shapes measured from the opened lids: a blink or squint first gives the opening back."""
+    t = dict(t)
+    for s in ('Left', 'Right'):
+        w = t.get('eyeWide' + s)
+        if w is None: continue
+        for k in ('eyeBlink' + s, 'eyeSquint' + s):
+            if k in t: t[k] = t[k] - OPEN * w * (1 if 'Blink' in k else .5)
+        t['eyeWide' + s] = (1 - OPEN) * w
+    return t
+def quiet(N, lips, pocket):
+    """No light on the mouth's inside. The rim light stands behind him and casts no shadow, so it lit the wet top of the lower lip and
+    the pockets behind the lids and lips (the white line at the mouth's corner): those normals look forward and down instead."""
+    k = np.maximum(np.ravel(lips) * smoothstep(.10, .50, N[:, 1]), np.ravel(pocket))[:, None]; n = N * (1 - k) + np.array([0, -.35, .94]) * k; return n / np.linalg.norm(n, axis=1, keepdims=True)
+pocket = ((comp != headc) & (b['p'][:, 1] > 1.49) & (b['W'][:, B['Head']] > .5)).astype(float); N0 = quiet(N0, 0 * pocket, pocket)
+pk = Pack(APP, b); say('face pack fits to', pk.fit); b['targets'] = {**{k: v for k, v in b['targets'].items() if k == 'jawOpen'}, **{k: pk.body(k) for k in DESK}}; P = P + OPEN * (b['targets']['eyeWideLeft'] + b['targets']['eyeWideRight']); b['targets'] = rest_eyes(b['targets']); tn = list(b['targets']); at_ = [N0, b['uv'], b['W'], ao['skin'][:, None], *[masks[k][:, None] for k in masks], *[b['targets'][k] for k in tn]]; Pf, Ff, at_ = refine(P, Ff, N0, at_, mk); Ff, u, Pf, *at_ = compact(Ff, Pf, *at_); Nf, uf, Wf, aof = at_[:4]; mf = dict(zip(masks, at_[4:4 + len(masks)])); tf = dict(zip(tn, at_[4 + len(masks):])); Nf /= np.linalg.norm(Nf, axis=1, keepdims=True)
+Nf2 = vnormals(Pf, Ff, weld_ids(Pf)); edge = np.unique(np.concatenate(boundary_loop(Ff))); keepn = np.zeros(len(Pf), bool); keepn[edge] = True; Nf = quiet(np.where(keepn[:, None], Nf, Nf2), mf['lips'], 0 * mf['lips']); lo, hi = uf.min(0), uf.max(0); uvf = (uf - lo) / (hi - lo) * (1 - 12 / 2048) + 6 / 2048
 Fb = b['idx'][bare & ~isf]; uvb, sc = pack(b['uv'], Fb, 2048); say('faces: head', len(Ff), 'body', len(Fb), 'body uv scale', round(sc, 2))
 fm = cached(f'facemap{SZ}', lambda: bake_skin(SZ, Pf, Nf, Ff, uvf, uf, src, mf, aof, (*brow[:3], bimg), face=True)); say('face maps')
 bm = cached(f'bodymap{SZ}', lambda: bake_skin(SZ, P, N0, Fb, uvb, b['uv'], src, {}, ao['skin'][:, None])); say('body maps')
-eyes = eyeballs(b); em = eye_map(1024 if SZ > 1024 else 512); (lash, lasht), (mouth, moutht) = pk.part('lashes', DESK), pk.part('mouth', DESK); pub = APP + '/public/models/players/face-cc0/'; lim, tim = open(pub + 'lashes.webp', 'rb').read(), open(pub + 'teeth.webp', 'rb').read()
+eyes = eyeballs(b); em = eye_map(1024 if SZ > 1024 else 512); (lash, lasht), (mouth, moutht) = pk.part('lashes', DESK), pk.part('mouth', DESK); lash['p'] = lash['p'] + OPEN * sum(lasht[k] for k in ('eyeWideLeft', 'eyeWideRight') if k in lasht); lasht = rest_eyes(lasht); pub = APP + '/public/models/players/face-cc0/'; lim, tim = open(pub + 'lashes.webp', 'rb').read(), open(pub + 'teeth.webp', 'rb').read()
 Fb2, _, Pb, Nb, ub, Wb = compact(Fb, P, N0, uvb, b['W'])
 prims = [dict(name='Body_face', p=Pf, n=Nf, uv=uvf, idx=Ff, W=Wf, mat='skin.face', targets=tf), dict(name='Body', p=Pb, n=Nb, uv=ub, idx=Fb2, W=Wb, mat='skin'), dict(name='eyes', **eyes, mat='eyes'), dict(name='Hair_lashes', **lash, mat='hair.brows', targets=lasht), dict(name='mouth', **mouth, mat='teeth', targets=moutht)]
 def worn_part(m, shorts, uv=None):
@@ -59,17 +75,17 @@ for t, s in (('shoe', sm), ('hair', hm)): images[t] = s['base']; images[t + '_n'
 n = write_glb(OUT, prims, mats, images, b['rig'], extras={'athlete': 'hero_one'}); say('wrote', OUT, 'tris', n, {p['name']: len(p['idx']) for p in prims}, os.path.getsize(OUT) // 1024, 'KB')
 if '--phone' in A:
     # ── the phone's file ──
-    S = 2048; FP, BP, CP, SP, HP = (0, 0, 1120, 1648), (1120, 0, 928, 928), (0, 0, 1472, 1472), (1472, 0, 576, 576), (1472, 576, 512, 256); uvp = np.where((comp == headc)[:, None], ph.place((b['uv'] - lo) / (hi - lo) * (1 - 12 / 2048) + 6 / 2048, S, *FP), ph.place(uvb, S, *BP)); hand = np.minimum(1, sum(b['W'][:, B[x]] for x in ('LeftHand', 'RightHand')))
-    pn = [k for k in PHONE]; full = dict(p=P, uv=uvp, idx=b['idx'][bare], W=b['W']); keep = np.maximum(np.maximum(masks['eyes'], masks['lips']), .55 * masks['nose']) + .25 * (comp == headc); keep = np.clip(keep - .6 * (hand > .5), 0, 1); sk2, st = ph.decimate(full, .49, keep, {k: b['targets'][k] for k in pn}); say('phone skin', len(sk2['idx']))
+    S = 2048; FP, BP, CP, SP, HP = (0, 0, 1120, 1648), (1120, 0, 928, 928), (0, 0, 1472, 1472), (1472, 0, 576, 576), (1472, 576, 576, 576); uvp = np.where((comp == headc)[:, None], ph.place((b['uv'] - lo) / (hi - lo) * (1 - 12 / 2048) + 6 / 2048, S, *FP), ph.place(uvb, S, *BP)); hand = np.minimum(1, sum(b['W'][:, B[x]] for x in ('LeftHand', 'RightHand')))
+    pn = [k for k in PHONE]; full = dict(p=P, uv=uvp, idx=b['idx'][bare], W=b['W']); keep = np.maximum(np.maximum(masks['eyes'], masks['lips']), .55 * masks['nose']) + .25 * (comp == headc); keep = np.clip(keep - .6 * (hand > .5), 0, 1); sk2, st = ph.decimate(full, .56, keep, {**{k: b['targets'][k] for k in pn}, '_lips': masks['lips'][:, None] * 1., '_pocket': pocket[:, None]}); sk2['n'] = quiet(sk2['n'], np.clip(st.pop('_lips')[:, 0], 0, 1), np.clip(st.pop('_pocket')[:, 0], 0, 1)); say('phone skin', len(sk2['idx']))
     cl = []
-    for g, h_, hb_, it in ((J, .0185, .0135, 4), (H, .0215, .0175, 5)):
+    for g, h_, hb_, it in ((J, .0185, .0100, 4), (H, .0215, .0175, 5)):
         m = game_mesh(d, g, h_, hb_, it)
         if g is J:
             for t in ('neck', 'arm'): m = turn_in(m, t, [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (sk.on(P, .011)[0], W)], (.002, .006))
             m = turn_in(m, 'hem', [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (P - N * .001 + UP * .016, W)], (.002, .010))
         else: m = turn_in(m, 'hem', [lambda P, N, W: (P - N * .003, W), lambda P, N, W: (P - N * .004 + UP * .030, W), cap], (.002, .012, .014)); m = turn_in(m, 'waist', [lambda P, N, W: (P - N * .0075 - UP * .001, W)], (.003,))
         cl.append(worn_part(m, g is H, ph.place(mesh_uv(at, g, m), S, *CP)))
-    fp = footwear(b, sk, .5); fp['uv'] = ph.place(fp['uv'], S, *SP); hp = twists(b, smoothstep(.35, .60, hq[hw]) * (b['p'][:, 1] > 1.60), .5); hp['uv'] = ph.place(np.clip(hp['uv'], 0, 1), S, *HP); worn = join([*cl, fp, hp]); ey = eyeballs(b, 16, 7)
-    A1, A2 = ph.sheet(S, [(fm, *FP), (bm, *BP)]), ph.sheet(S, [(cloth, *CP), (sm, *SP), (hm, *HP)]); im2 = {'eye': np.asarray(Image.fromarray(em).resize((512, 512), Image.LANCZOS))}
+    fp = footwear(b, sk, .5); fp['uv'] = ph.place(fp['uv'], S, *SP); hp, hm2 = hair_cap(b, smoothstep(.35, .60, hq[hw]) * (b['p'][:, 1] > 1.60), hr, HP[2]); hp['uv'] = ph.place(hp['uv'], S, *HP); worn = join([*cl, fp, hp]); ey = eyeballs(b, 16, 7)
+    A1, A2 = ph.sheet(S, [(fm, *FP), (bm, *BP)]), ph.sheet(S, [(cloth, *CP), (sm, *SP), (hm2, *HP)]); im2 = {'eye': np.asarray(Image.fromarray(em).resize((512, 512), Image.LANCZOS))}
     for t, m in (('skin', A1), ('worn', A2)): im2[t] = m['base']; im2[t + '_n'] = m['normal']; im2[t + '_orm'] = m['orm']
     out2 = opt('--phone'); n = write_glb(out2, [dict(name='Body', **sk2, mat='skin', targets=st), dict(name='eyes', **ey, mat='eyes'), dict(name='Kit_hero_one', **worn, mat='jersey.hero_one')], [mat('skin', 'skin', **SKINF0), {'name': 'eyes', 'pbrMetallicRoughness': {'baseColorTexture': '@eye', 'roughnessFactor': .3, 'metallicFactor': 0}}, mat('jersey.hero_one', 'worn', doubleSided=True)], im2, b['rig'], extras={'athlete': 'hero_one'}, quality={k: 100 for k in im2}); say('wrote', out2, 'tris', n, len(sk2['idx']), [len(c['idx']) for c in cl], len(fp['idx']), len(hp['idx']), len(ey['idx']))
