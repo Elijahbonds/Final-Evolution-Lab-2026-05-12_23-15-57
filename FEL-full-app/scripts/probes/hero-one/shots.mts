@@ -22,12 +22,12 @@ const SHOTS: Shot[] = [
   ['shoes', 'bball_idle_stand@0.2', 'LeftFoot', 0.05, 1.1, 50, 0.3],
   ['arms', 'jumpshot@0.45', 'Spine2', 0.12, 2.1, 30, 0.0],
   ['dunk', 'dunk_finish_tomahawk@0.45', 'Hips', 0.15, 3.4, 40, -0.3],
-  ['layup', 'layup@0.5', 'Hips', 0.15, 3.2, -35, -0.1],
-  ['crouch', 'crossover@0.5', 'Hips', -0.1, 2.9, 30, 0.1],
-  ['stance', 'defense_stance@0.5', 'Hips', -0.1, 2.9, -30, 0.1],
+  ['layup', 'bball_finger_roll@0.5', 'Hips', 0.15, 3.2, -35, -0.1],
+  ['crouch', 'dunk_land_crouch@0.5', 'Hips', -0.1, 2.9, 30, 0.1],
+  ['stance', 'bball_mc_defend_stance@0.5', 'Hips', -0.1, 2.9, -30, 0.1],
   ['run', 'run@0.3', 'Hips', 0.0, 3.2, 60, 0.05],
 ];
-const STRETCH_CLIPS = (process.env.STRETCH_CLIPS ?? 'idle_stand,run,dunk_finish_tomahawk,jumpshot,layup,crossover,defense_stance,bball_idle_stand').split(',');
+const STRETCH_CLIPS = (process.env.STRETCH_CLIPS ?? 'idle_stand,run,dunk_finish_tomahawk,jumpshot,bball_finger_roll,bball_crossover_left,bball_mc_defend_stance,dunk_land_crouch,bball_idle_stand').split(',');
 fs.mkdirSync(OUT, { recursive: true });
 const INIT = `(() => {
   const rn = performance.now.bind(performance); let vt = rn(), lastTs = -1, lr = rn(); const raf = window.requestAnimationFrame.bind(window);

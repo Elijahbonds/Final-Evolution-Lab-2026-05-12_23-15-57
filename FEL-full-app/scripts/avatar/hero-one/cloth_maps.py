@@ -2,7 +2,7 @@
 # seams and stitching, the binding, the knit), occlusion and roughness. The design is original: FEL's own letters and number.
 from garments import *
 from PIL import ImageDraw
-WHITE, INK, TEAL = np.array([.74, .75, .765]), np.array([.030, .036, .050]), np.array([.010, .40, .46])      # linear
+WHITE, INK, TEAL = np.array([.60, .61, .625]), np.array([.030, .036, .050]), np.array([.010, .40, .46])      # linear
 GLYPH = {   # strokes of a chamfered block letter on a 6 × 10 grid (x right, y up); the stroke is 2 wide
     'F': [[(0, 0), (0, 10), (6, 10), (6, 8), (2, 8), (2, 6.1), (5.2, 6.1), (5.2, 4.1), (2, 4.1), (2, 0)]],
     'E': [[(0, 0), (0, 10), (6, 10), (6, 8), (2, 8), (2, 6), (5.2, 6), (5.2, 4), (2, 4), (2, 2), (6, 2), (6, 0)]],
@@ -79,7 +79,7 @@ def bake(garments, lows, size, mirror, ao):
                 else: D[nm] = np.full(len(x), 9.); S[nm + 'run'] = np.zeros(len(x))
             D['shoulder'] = cKDTree(np.concatenate(S['sh'])).query(np.stack([x, y], 1), workers=4)[0] if 'sh' in S else np.full(len(x), 9.)
             D.setdefault('line', np.full(len(x), 9.)); aa = lambda d: np.clip(d * px + .5, 0, 1)                                         # 1 where d > 0, one pixel soft
-            col = np.tile(WHITE, (len(x), 1)); ro = np.full(len(x), .74); h = np.zeros(len(x)); mix = lambda c, k: col * (1 - k[:, None]) + c * k[:, None]
+            col = np.tile(WHITE, (len(x), 1)); ro = np.full(len(x), .84); h = np.zeros(len(x)); mix = lambda c, k: col * (1 - k[:, None]) + c * k[:, None]
             cx = np.median(p.U[np.abs(p.X[:, 3]) < .006, 0]) if g['name'] == 'jersey' else 0
             knit = np.ones(len(x))
             if g['name'] == 'jersey':
@@ -89,9 +89,9 @@ def bake(garments, lows, size, mirror, ao):
                 else: marks = [('FEL', Y(1.345), .040), ('5', Y(1.205), .175)]
                 for tx, cy, H in marks:
                     o_ = stamp(x, y, tx, cx, cy, H, px, mirror, grow=.0042); q = stamp(x, y, tx, cx, cy, H, px, mirror); col = mix(TEAL, o_ * (1 - k)); col = mix(INK, q * (1 - k)); ro = ro * (1 - o_) + .50 * o_; h += .00022 * o_; knit *= 1 - .8 * o_
-                ed = np.minimum(D['neck'], D['arm']); tw = .0115; k = aa(tw - ed); col = mix(INK, k); col = mix(TEAL, aa(.0013 - np.abs(ed - .0082))); h += k * .0011 * np.sqrt(np.clip(1 - ((ed - tw / 2) / (tw / 2)) ** 2, 0, 1)); h -= .0006 * np.exp(-((ed - tw - .0006) / .0007) ** 2); rib = k
+                ed = np.minimum(D['neck'], D['arm']); tw = .0115; k = aa(tw - ed); col = mix(INK, k); col = mix(TEAL, aa(.0013 - np.abs(ed - .0082))); h += .0005 * aa(.018 - D['hem']) - .0007 * np.exp(-((D['hem'] - .0185) / .0009) ** 2); h += k * .0011 * np.sqrt(np.clip(1 - ((ed - tw / 2) / (tw / 2)) ** 2, 0, 1)); h -= .0006 * np.exp(-((ed - tw - .0006) / .0007) ** 2); rib = k
                 for dn in ('seam', 'shoulder'): h -= .0007 * np.exp(-(D[dn] / .0009) ** 2)
-                st = [('seam', .0042), ('shoulder', .0042)]; stitch_on = [(ed - tw, .0026)]
+                st = [('seam', .0042), ('shoulder', .0042)]; stitch_on = [(ed - tw, .0026), (D['hem'] - .0185, .0030), (D['hem'] - .0185, .0055)]
             else:
                 yb = b[:, 1]; wpan = .030 + .022 * smoothstep(.86, .60, yb); outer = np.abs(b[:, 0]) > .10; k = aa(wpan - D['line']) * outer; col = mix(INK, k); pipe = aa(.0028 - np.abs(D['line'] - wpan - .0028)) * outer; col = mix(TEAL, pipe); h += pipe * .0004
                 k = aa(.020 - D['hem']); h += .0005 * k; h -= .0006 * np.exp(-((D['hem'] - .0205) / .0008) ** 2); band = aa(D['waist'] * -1 + (BELT_TOP - BELT_LOW)); col = mix(INK, band); h -= .0012 * np.exp(-((D['waist'] - (BELT_TOP - BELT_LOW)) / .0011) ** 2)
@@ -106,7 +106,7 @@ def bake(garments, lows, size, mirror, ao):
             for d_, off in stitch_on: q = np.exp(-((d_ - off) / .00055) ** 2) * (np.mod(x * 1.0 + y * 1.0, .0042) < .0030); h += q * .00035; col = col * (1 - .10 * q[:, None])
             # the knit: a staggered eyelet mesh; ribs on the binding
             q = .0030; a_, c_ = x / q, y / (q * .866); hx = np.cos(2 * math.pi * a_) * np.cos(math.pi * c_); eye = np.clip(hx, 0, 1) ** 2; knit = knit * (1 - rib)
-            h -= eye * .00030 * knit; col = col * (1 - .16 * (eye * knit)[:, None]); h += rib * .00012 * np.sin(2 * math.pi * (x + y) / .0018)
+            h -= eye * .00042 * knit; col = col * (1 - .26 * (eye * knit)[:, None]); h += rib * .00012 * np.sin(2 * math.pi * (x + y) / .0018)
             H_ = np.zeros((size, size)); H_[both] = h; det = height_to_n(H_, 1 / px); edge = ~both; det[edge] = [0, 0, 1]
             from scipy.ndimage import binary_erosion
             det[~binary_erosion(both, iterations=2)] = [0, 0, 1]

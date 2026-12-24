@@ -13,7 +13,7 @@ def scatter(P, F, w, r, seed):
         keep.append(i); dead[t.query_ball_point(q[i], r)] = True
     return q[keep], f[keep], bc[keep]
 def twists(b, dark, lod=1.0, seed=11):
-    P, F = b['p'], b['idx']; w = scalp(b, dark); N = vnormals(P, F, b['weld']); r = .0083 if lod > .7 else .0105; q, f, bc = scatter(P, F, w, r, seed); n = np.einsum('nk,nkd->nd', bc, N[F[f]]); n /= np.linalg.norm(n, axis=1, keepdims=True); wt = np.einsum('nk,nk->n', bc, w[F[f]]); rng = np.random.default_rng(seed + 1); m = len(q); c = np.array([0, 1.70, -.015]); sides = 5; segs = 4
+    P, F = b['p'], b['idx']; w = scalp(b, dark); N = vnormals(P, F, b['weld']); r = .0083 if lod > .7 else .0105; q, f, bc = scatter(P, F, w, r, seed); n = np.einsum('nk,nkd->nd', bc, N[F[f]]); n /= np.linalg.norm(n, axis=1, keepdims=True); wt = np.einsum('nk,nk->n', bc, w[F[f]]); rng = np.random.default_rng(seed + 1); m = len(q); c = np.array([0, 1.70, -.015]); sides = 5 if lod > .7 else 4; segs = 4
     away = q - c; away -= (away * n).sum(1, keepdims=True) * n; away /= np.linalg.norm(away, axis=1, keepdims=True) + 1e-6; sw = np.cross(n, away); flow = away + .45 * sw + rng.normal(0, .35, (m, 3)); flow -= (flow * n).sum(1, keepdims=True) * n; flow /= np.linalg.norm(flow, axis=1, keepdims=True)
     edge = smoothstep(.5, 1.0, wt); top = smoothstep(1.62, 1.70, q[:, 1]); front = smoothstep(.085, .125, q[:, 2]); L = (.0130 + .0150 * smoothstep(1.615, 1.705, q[:, 1])) * (.62 + .38 * edge) * (1 - .22 * front) * rng.uniform(.88, 1.12, m); R = (r * .50) * rng.uniform(.92, 1.08, m) * (.85 + .15 * edge); PP, NN, UU, FF = [], [], [], []; o = 0
     for i in range(m):

@@ -38,6 +38,7 @@ def material(m):
         n = tex(pb['metallicRoughnessTexture'], False); s = nt.nodes.new('ShaderNodeSeparateColor'); L.new(n.outputs[0], s.inputs[0]); L.new(s.outputs[1], bs.inputs['Roughness'])
     if 'normalTexture' in m:
         n = tex(m['normalTexture'], False); q = nt.nodes.new('ShaderNodeNormalMap'); q.inputs[0].default_value = m['normalTexture'].get('scale', 1); L.new(n.outputs[0], q.inputs[1]); L.new(q.outputs[0], bs.inputs['Normal'])
+    bs.inputs['Specular IOR Level'].default_value = .5 * m.get('extensions', {}).get('KHR_materials_specular', {}).get('specularFactor', 1)
     if m['name'].startswith('skin'): bs.inputs['Subsurface Weight'].default_value = 0.12; bs.inputs['Subsurface Radius'].default_value = (.012, .004, .002); bs.inputs['Subsurface Scale'].default_value = 1
     if m['name'].startswith('eyes'): bs.inputs['Coat Weight'].default_value = 1; bs.inputs['Coat Roughness'].default_value = .03
     return M

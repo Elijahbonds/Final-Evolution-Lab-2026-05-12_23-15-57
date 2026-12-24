@@ -63,6 +63,7 @@ async function up(file: string): Promise<RigUp> {
   const animator = new CharacterAnimator(scene, c.animationGroups); registerAuthoredClips(animator, scene, sk, scopeForMode('onevone'));
   return { scene, c, sk, meshes: c.meshes.filter((m) => !!m.skeleton && m.getTotalVertices() > 0), animator, bind };
 }
+const DEBUG = !!process.env.DBG;
 function worst(r: RigUp): { cm: number; over20: number; nan: number; clips: number; at: string } {
   const out = { cm: 0, over20: 0, nan: 0, clips: 0, at: '' };
   for (const clip of CLIPS) {
@@ -73,7 +74,7 @@ function worst(r: RigUp): { cm: number; over20: number; nan: number; clips: numb
       for (const [n, t] of r.bind) { n.position.copyFrom(t.p); n.rotationQuaternion = t.q.clone(); }
       const at = g.from + ((g.to - g.from) * i) / 5;
       for (const ta of g.targetedAnimations) if (ta.animation.targetProperty === 'rotationQuaternion') (ta.target as TransformNode).rotationQuaternion = (ta.animation.evaluate(at) as Quaternion).clone();
-      for (const n of r.bind.keys()) n.computeWorldMatrix(true); r.sk.prepare(true);
+      for (const n of r.bind.keys()) n.computeWorldMatrix(true); for (const k of r.c.skeletons) k.prepare(true);   // the kit file carries one skeleton a part
       for (const m of r.meshes) { const s = torn(m); if (s.cm > out.cm) { out.cm = s.cm; out.at = `${m.name} in ${clip}`; } out.over20 = Math.max(out.over20, s.over20); out.nan += s.nan; }
     }
   }
@@ -89,7 +90,8 @@ describe('the files', () => {
   const both = [HERO_ONE_URL, HERO_ONE_MOBILE_URL];
 
   it('stand on the kit male’s 22 joints, each within a tenth of a millimetre', () => {
-    const at = (r: RigUp) => new Map(r.sk.bones.map((b) => { const m = b.getAbsoluteInverseBindMatrix().clone().invert(); return [b.name, m.getTranslation()] as const; }));
+    const at = (r: RigUp) => new Map(r.sk.bones.map((b) => { const n = b.getTransformNode()!; n.computeWorldMatrix(true); return [b.name, n.getAbsolutePosition().clone()] as const; }));   // where the file stands them (an inverse bind also carries the kit's packing)
+    for (const r of Object.values(rigs)) for (const [n, t] of r.bind) { n.position.copyFrom(t.p); n.rotationQuaternion = t.q.clone(); }
     const kit = at(rigs[KIT_BODY_URL.male]);
     for (const u of both) { const mine = at(rigs[u]); expect([...mine.keys()].sort()).toEqual([...kit.keys()].sort()); expect(mine.size).toBe(22); for (const [n, p] of mine) expect(Vector3.Distance(p, kit.get(n)!), `${u} ${n}`).toBeLessThan(1e-4); }
   });
@@ -100,8 +102,8 @@ describe('the files', () => {
   it('hold their budgets: 45,000 to 60,000 triangles on desktop; on a phone no more than today’s phone body, in its file size too', () => {
     const d = tris(gltfOf(HERO_ONE_URL)); expect(d).toBeGreaterThanOrEqual(45_000); expect(d).toBeLessThanOrEqual(60_000);
     // what today's phone body draws: its body, eyes, one shirt, one pair of shorts and one pair of shoes (the kit file holds them all)
-    const kit = gltfOf(KIT_BODY_MOBILE_URL.male), one = (re: RegExp) => { const m = kit.meshes.find((x) => re.test(x.name))!; return m.primitives.reduce((s, p) => s + kit.accessors[p.indices].count / 3, 0); };
-    const today = one(/^Body/) + one(/^eyes/i) + one(/tops/) + one(/shorts/) + one(/shoes/);
+    const kit = gltfOf(KIT_BODY_MOBILE_URL.male), part = (n: string) => { const m = kit.nodes.find((x) => x.name === n && x.mesh !== undefined)!; return kit.meshes[m.mesh!].primitives.reduce((a, p) => a + kit.accessors[p.indices].count / 3, 0); };
+    const today = ['Body', 'eyes', 'Kit_tops_top_lab', 'Kit_shorts_shorts_court', 'Kit_shoes_shoes_evo'].reduce((a, n) => a + part(n), 0); expect(today).toBe(29_062);
     expect(tris(gltfOf(HERO_ONE_MOBILE_URL))).toBeLessThanOrEqual(today);
     expect(statSync(pub(HERO_ONE_MOBILE_URL)).size).toBeLessThanOrEqual(statSync(pub(KIT_BODY_MOBILE_URL.male)).size);
   });
@@ -112,8 +114,8 @@ describe('the files', () => {
     for (const u of both) { const t = gltfOf(u).meshes.flatMap((m) => m.extras?.targetNames ?? []); for (const n of ['eyeBlinkLeft', 'eyeBlinkRight', 'browDownLeft', 'mouthSmileRight', 'mouthPressLeft']) expect(t, `${u} ${n}`).toContain(n); }
   });
   it('do not tear: no edge past 20 cm over the clips 1v1 plays (and the measure does find a torn body)', () => {
-    for (const u of both) { const w = worst(rigs[u]); expect(w.clips).toBeGreaterThanOrEqual(11); expect(w, `${u} ${JSON.stringify(w)}`).toMatchObject({ over20: 0, nan: 0 }); }
-    const kit = worst(rigs[KIT_BODY_URL.male]); expect(kit.over20, JSON.stringify(kit)).toBe(0);
+    for (const u of both) { const w = worst(rigs[u]); if (DEBUG) console.log(u, JSON.stringify(w)); expect(w.clips).toBeGreaterThanOrEqual(11); expect(w, `${u} ${JSON.stringify(w)}`).toMatchObject({ over20: 0, nan: 0 }); }
+    const kit = worst(rigs[KIT_BODY_URL.male]); if (DEBUG) console.log('KIT', JSON.stringify(kit), rigs[KIT_BODY_URL.male].meshes.map((m) => m.name + m.getTotalVertices()).join(' ')); expect(kit.over20, JSON.stringify(kit)).toBe(0);
     // the known-bad: the same kit body with every fortieth vertex tied to the wrong hand
     const bad = rigs[KIT_BODY_URL.male], body = bad.meshes.find((m) => m.name === 'Body') ?? bad.meshes[0], j = Float32Array.from(body.getVerticesData('matricesIndices')!), w = Float32Array.from(body.getVerticesData('matricesWeights')!), hand = bad.sk.bones.findIndex((b) => b.name === 'RightHand');
     for (let v = 0; v < j.length / 4; v += 40) { j.set([hand, 0, 0, 0], v * 4); w.set([1, 0, 0, 0], v * 4); }

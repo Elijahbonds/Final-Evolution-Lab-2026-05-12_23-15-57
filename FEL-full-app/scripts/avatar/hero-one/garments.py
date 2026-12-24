@@ -1,9 +1,9 @@
-# garments.py: the jersey (tucked) and the shorts, draped on this body. All heights are the kit male's metres (bind pose).
+# garments.py: the jersey (hanging over the waistband) and the shorts, draped on this body. All heights are the kit male's metres (bind pose).
 from cloth import *
 import math
 deg = math.radians
 SIM = {'LeftArm': axis_angle((0, 0, 1), deg(-52)), 'RightArm': axis_angle((0, 0, 1), deg(52)), 'LeftUpLeg': axis_angle((0, 0, 1), deg(9)), 'RightUpLeg': axis_angle((0, 0, 1), deg(-9))}
-BELT_TOP, BELT_LOW, HEM = 1.036, 0.998, 0.572         # the waistband's edges, the shorts' hem (the knee joint is at 0.488)
+BELT_TOP, BELT_LOW, HEM, TAIL = 1.036, 0.998, 0.572, 0.925         # the waistband's edges, the shorts' hem (the knee joint is at 0.488), the jersey's hem
 curve = lambda x, xs, ys: np.interp(x, xs, ys)
 from scipy.interpolate import PchipInterpolator
 def pch(xs, ys): f = PchipInterpolator(xs, ys); return lambda x: f(np.clip(x, xs[0], xs[-1]))
@@ -30,12 +30,12 @@ class Dress:
             if cache: np.savez(cache, d=s.field.d, lo=s.field.lo, h=s.field.h, n=s.field.n)
     def _welded(s, w):
         n = w.max() + 1; P = np.zeros((n, 3)); W = np.zeros((n, 22)); P[w] = s.b['p']; W[w] = s.b['W']; return P, W
-    def surface(s, keep, offset, it=60):
+    def surface(s, keep, offset, it=60, field=None):
         """A taut cloth surface over the kept faces: (sim place 3, bind place 3, weights 22) per vertex."""
         m = keep(s.P)[s.F].all(1); F, u, X, p, W = compact(s.F[m], s.S, s.P, s.W); 
         for _ in range(2): X, F, p, W = subdivide(X, F, p, W)
         A = adjacency(F, len(X)); L = [i for l in boundary_loop(F) for i in l]; fix = np.zeros(len(X), bool); fix[L] = True; off = offset(p)
-        for _ in range(it): X = smooth(X, A, 2, .5, fix); X = push_out(s.field, X, off, 1)
+        for _ in range(it): X = smooth(X, A, 2, .5, fix); X = push_out(field or s.field, X, off, 1)
         return F, np.c_[X, p, W]
 
 def taubin(X, A, n):
@@ -47,17 +47,23 @@ def rest_from(D, fx, fy):
         a, b = D[e[:, 0]], D[e[:, 1]]; v = b - a; y = (a[:, 1] + b[:, 1]) / 2; return np.sqrt((fx(y) ** 2) * (v[:, 0] ** 2 + v[:, 2] ** 2) + (fy(y) * v[:, 1]) ** 2)
     return r
 
-def jersey(d, h=0.0055, log='jersey'):
-    b = d.b; off = lambda p: .0055 + .016 * smoothstep(1.24, 1.08, p[:, 1])
-    keep = lambda P: (P[:, 1] > .93) & (P[:, 1] < 1.56) & (np.abs(P[:, 0]) < .27)
-    F, X = d.surface(keep, off); p = X[:, 3:6]
-    F, X, _ = clip(F, X, p[:, 1] - 1.004); F, X, _ = clip(F, X, neck_field(X[:, 3:6]))
+def over(d, H):
+    """The body the jersey lies on: this one, grown out to the shorts it hangs over."""
+    N = vnormals(d.S, d.F); dd, i = cKDTree(H['P']).query(d.S, k=6); t = ((H['P'][i] - d.S[:, None]) * N[:, None]).sum(-1).max(1); y = d.P[:, 1]; t = np.clip(t, 0, .034) * (dd[:, 0] < .05) * smoothstep(.80, .86, y) * smoothstep(1.075, 1.035, y) * (np.abs(d.P[:, 0]) < .27)
+    A = adjacency(d.F, len(t)); S = d.S + N * smooth(t[:, None], A, 6); c = smoothstep(.80, .85, y) * smoothstep(1.10, 1.05, y) * (np.abs(d.P[:, 0]) < .27)
+    for _ in range(90): S = S + N * (np.maximum(((smooth(S, A, 1, 1.0) - S) * N).sum(1), 0) * c)[:, None]      # hollows filled: cloth bridges the seat and the thighs
+    return Field(S, d.F, (-.50, .70, -.30), (.50, 1.56, .32))
+def jersey(d, H, h=0.0055, log='jersey'):
+    b = d.b; field = over(d, H); off = lambda p: .0055 + .010 * smoothstep(1.24, 1.08, p[:, 1])
+    keep = lambda P: (P[:, 1] > .87) & (P[:, 1] < 1.56) & (np.abs(P[:, 0]) < .27)
+    F, X = d.surface(keep, off, field=field); p = X[:, 3:6]
+    F, X, _ = clip(F, X, p[:, 1] - TAIL); F, X, _ = clip(F, X, neck_field(X[:, 3:6]))
     F, X, _ = clip(F, X, ARMHOLE(X[:, 4]) - np.abs(X[:, 3]))
     c = components(F, len(X)); k = np.bincount(c).argmax(); F, u, X = compact(F[c[F[:, 0]] == k], X)
     panels = []
     for sgn, nm in ((1, 'front'), (-1, 'back')):
         f, x, _ = clip(F, X, sgn * (X[:, 5] - SEAM_Z(X[:, 4]))); c = components(f, len(x)); k = np.bincount(c).argmax(); f, u, x = compact(f[c[f[:, 0]] == k], x); q = x[:, 3:6]
-        panels.append(Panel('jersey_' + nm, f, x, {'waist': q[:, 1] - 1.004, 'neck': neck_field(q), 'arm': ARMHOLE(q[:, 1]) - np.abs(q[:, 0]), 'seam': (q[:, 2] - SEAM_Z(q[:, 1]))}, ('waist', 'neck', 'arm', 'seam')))
+        panels.append(Panel('jersey_' + nm, f, x, {'hem': q[:, 1] - TAIL, 'neck': neck_field(q), 'arm': ARMHOLE(q[:, 1]) - np.abs(q[:, 0]), 'seam': (q[:, 2] - SEAM_Z(q[:, 1]))}, ('hem', 'neck', 'arm', 'seam')))
         print('panel', panels[-1].name, 'tris', len(f), 'curves', [(a, len(i)) for a, i in panels[-1].curves], 'size', np.ptp(panels[-1].U, axis=0).round(3))
     X, U, Id, F, w, on = triangulate(panels, h)
     Fw, _, Xw = compact(w[F], first_of(w, X)); D = Xw[:, :3]; bind = Xw[:, 3:6]
@@ -66,12 +72,10 @@ def jersey(d, h=0.0055, log='jersey'):
         if 'neck' in o or 'arm' in o: edge[w[i]] = 1
     A = adjacency(Fw, len(D)); near = np.zeros(len(D)); near[edge > 0] = 1
     for _ in range(3): near = np.maximum(near, 0.8 * (np.asarray((A > 0) @ (near > 0)).ravel() > 0))
-    base = rest_from(D, pch([1.0, 1.10, 1.22, 1.32, 1.42], [1.045, 1.045, 1.03, 1.015, 1.0]), pch([1.0, 1.10, 1.25, 1.35, 1.45], [1.06, 1.045, 1.025, 1.012, 1.0]))
+    base = rest_from(D, pch([.92, 1.0, 1.10, 1.22, 1.32, 1.42], [1.075, 1.07, 1.06, 1.035, 1.015, 1.0]), pch([.92, 1.10, 1.25, 1.35, 1.45], [1.0, 1.015, 1.015, 1.010, 1.0]))
     rest = lambda e: base(e) * np.where((near[e[:, 0]] > .7) & (near[e[:, 1]] > .7), .93, 1.0)      # the binding draws the neck and armholes in
-    pin = bind[:, 1] < 1.028; t = D[pin].copy(); t = tight(d.field, t, .0035)
-    gap = lambda P: np.where(P[:, 1] < BELT_TOP + .004, .0135, .0040)
-    P = drape(D, Fw, rest, d.field, gap=gap, pin=(pin, t), steps=300, bend=4e-3, log=log)
-    return dict(panels=panels, U=U, Id=Id, F=F, w=w, on=on, P=P, Fw=Fw, bind=bind, W=Xw[:, 6:28], name='jersey', D=D)
+    P = drape(D, Fw, rest, field, gap=lambda P: np.where(P[:, 1] < BELT_TOP + .02, .0060, .0040), steps=300, bend=4e-3, log=log)
+    return dict(panels=panels, U=U, Id=Id, F=F, w=w, on=on, P=P, Fw=Fw, bind=bind, W=Xw[:, 6:28], name='jersey', D=D, over=H)
 
 def first_of(w, X): o = np.empty((w.max() + 1, X.shape[1])); o[w[::-1]] = X[::-1]; return o
 def tight(f, P, m):
@@ -92,7 +96,7 @@ def shorts(d, h=0.0055, log='shorts'):
             panels.append(Panel(f'shorts_{nm}_{sn}', f, x, {'waist': q[:, 1] - BELT_TOP, 'hem': q[:, 1] - HEM, 'centre': x[:, -1], 'seam': q[:, 2] - SEAM_Z(q[:, 1])}, ('waist', 'hem', 'centre', 'seam')))
             print('panel', panels[-1].name, 'tris', len(f), 'curves', [(a, len(i)) for a, i in panels[-1].curves], 'size', np.ptp(panels[-1].U, axis=0).round(3))
     X, U, Id, F, w, on = triangulate(panels, h); Fw, _, Xw = compact(w[F], first_of(w, X)); D = Xw[:, :3]; bind = Xw[:, 3:6]
-    base = rest_from(D, pch([.5, .7, .9, 1.0, 1.05], [1.02, 1.03, 1.035, 1.05, 1.0]), pch([.5, .7, .9, .98, 1.05], [1.02, 1.03, 1.03, 1.03, 1.0]))
+    base = rest_from(D, pch([.5, .7, .9, 1.0, 1.05], [1.07, 1.08, 1.085, 1.09, 1.0]), pch([.5, .7, .9, .98, 1.05], [1.03, 1.045, 1.045, 1.04, 1.0]))
     pin = bind[:, 1] > BELT_LOW; t = tight(d.field, D[pin].copy(), .0095)
     P = drape(D, Fw, base, d.field, gap=lambda P: np.full(len(P), .0045), pin=(pin, t), steps=300, bend=4e-3, log=log)
     return dict(panels=panels, U=U, Id=Id, F=F, w=w, on=on, P=P, Fw=Fw, bind=bind, W=Xw[:, 6:28], name='shorts', D=D)
@@ -100,7 +104,7 @@ def shorts(d, h=0.0055, log='shorts'):
 # ── the game mesh: the same pattern at a wider spacing, laid on the draped cloth, its edges turned in to the skin ─────────────────
 def calm(W, bind):
     """Below the strap a tank hangs from the chest, not from the arm: the arm's pull is handed to the spine there."""
-    W = W.copy(); k = smoothstep(1.35, 1.44, bind[:, 1])
+    W = W.copy(); k = smoothstep(1.27, 1.36, bind[:, 1])
     for S_ in ('Left', 'Right'):
         for bn, lo in (('Arm', .10), ('Shoulder', .55)): q = W[:, B[S_ + bn]]; f = lo + (1 - lo) * k; W[:, B['Spine2']] += q * (1 - f); W[:, B[S_ + bn]] = q * f
     return W
@@ -113,7 +117,10 @@ def fair_edges(g, A, it=170):
 class Hi:
     """The draped cloth, read at any pattern point."""
     def __init__(s, d, g, relax):
-        A = adjacency(g['Fw'], len(g['P'])); s.g = g; W0 = calm(g['W'], g['bind']); g['Ws'] = smooth(W0, A, 25); k = smoothstep(.70, .80, g['bind'][:, 1])[:, None] * (g['name'] == 'shorts'); g['Ws'] = g['Ws'] * (1 - k) + smooth(W0, A, 110) * k; g['P'] = fair_edges(g, A); g['Pb'] = unskin(g['P'], g['Ws'], d.M); g['Pr'] = smooth(g['Pb'], A, relax); s.t = {}
+        A = adjacency(g['Fw'], len(g['P'])); s.g = g; W0 = calm(g['W'], g['bind']); g['Ws'] = smooth(W0, A, 25); y_ = g['bind'][:, 1]; k = (smoothstep(.70, .80, y_) if g['name'] == 'shorts' else smoothstep(1.08, 1.0, y_))[:, None]; g['Ws'] = g['Ws'] * (1 - k) + smooth(W0, A, 110) * k; 
+        if g['name'] == 'jersey':
+            y_ = g['bind'][:, 1]; k = smoothstep(1.30, 1.38, y_)[:, None]; g['Ws'] = g['Ws'] * (1 - k) + smooth(g['W'], A, 4) * k; q = g['over']; dd, i = cKDTree(q['bind']).query(g['bind'], k=4); r = 1 / (dd + 1e-3); r /= r.sum(1, keepdims=True); k = smoothstep(1.085, 1.02, y_)[:, None]; g['Ws'] = g['Ws'] * (1 - k) + np.einsum('nk,nkd->nd', r, q['Ws'][i]) * k
+        g['P'] = fair_edges(g, A); g['Pb'] = unskin(g['P'], g['Ws'], d.M); g['Pr'] = smooth(g['Pb'], A, relax); s.t = {}
         for pi in range(len(g['panels'])): f = g['F'][(g['Id'][g['F'][:, 0]] == pi)]; s.t[pi] = (f, cKDTree(g['U'][f].mean(1)))
     def at(s, pi, u, *X):
         f, t = s.t[pi]; U = s.g['U']; _, c = t.query(u, k=16); q = u[:, None]; a, b, d = (U[f[c][..., i]] for i in range(3)); den = (b[..., 0] - a[..., 0]) * (d[..., 1] - a[..., 1]) - (d[..., 0] - a[..., 0]) * (b[..., 1] - a[..., 1])

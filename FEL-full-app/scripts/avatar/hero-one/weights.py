@@ -1,0 +1,23 @@
+# weights.py: the kit's weights cut hard at the shoulder, so a raised arm folds over like a hinge. Same 22 joints, still at most four a
+# vertex: each vertex near the shoulders gets the weights that best follow a volume-keeping shape over the poses the game really plays.
+from hlib import *
+import json
+def soften(P, F, W, M, it):
+    """Delta mush: the posed skin smoothed, then the rest pose's own detail put back in the smoothed skin's frame."""
+    A = adjacency(F, len(P)); fr = lambda X: _frames(X, F); S0 = smooth(P, A, it, .5); R0 = fr(S0); d = np.einsum('nij,ni->nj', R0, P - S0); out = []
+    for m in M: X = skin(P, W, m); S = smooth(X, A, it, .5); out.append(S + np.einsum('nij,nj->ni', fr(S), d))
+    return np.stack(out)
+def _frames(X, F):
+    n = vnormals(X, F); t = np.zeros_like(X); np.add.at(t, F[:, 0], X[F[:, 1]] - X[F[:, 0]]); t -= n * (t * n).sum(1, keepdims=True); t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9); return np.stack([t, np.cross(n, t), n], 2)
+def poses(f): q = json.load(open(f)); return np.stack([np.stack([np.array(v[b][:12] + [0, 0, 0, 1], float).reshape(4, 4) for b in BONES]) for v in q.values()])
+def fit(P, F, W0, M, mask, pre=90, it=80, keep=2e-3, sweeps=300):
+    """P, F welded. mask: 0..1 per vertex. Projected gradient on the simplex, vertex by vertex, all at once."""
+    A = adjacency(F, len(P)); k = mask[:, None]; W1 = W0 * (1 - k) + smooth(W0, A, pre, .5) * k; T = soften(P, F, W1, M, it); v = np.flatnonzero(mask > .01); H = np.c_[P[v], np.ones(len(v))]; Y = np.einsum('mbij,nj->nmbi', M[:, :, :3], H)       # n, pose, bone, 3
+    t = T[:, v].transpose(1, 0, 2); G = np.einsum('nmbi,nmci->nbc', Y - t[:, :, None], Y - t[:, :, None]) / len(M); use = smooth(W0, A, 40, .5)[v] > .01; w = np.where(use, W1[v], 0); w /= w.sum(1, keepdims=True); a = w.copy(); L = np.einsum('nbb->n', G * use[:, :, None]) + keep
+    for _ in range(sweeps):
+        g = np.einsum('nbc,nc->nb', G, w) + keep * (w - a); u = np.where(use, w - g / L[:, None], -9); s = -np.sort(-u, 1); c = (np.cumsum(s, 1) - 1) / np.arange(1, 23); r = (s > c).sum(1) - 1; w = np.maximum(u - c[np.arange(len(v)), r][:, None], 0)
+    e0 = np.sqrt(np.einsum('nb,nbc,nc->n', a, G, a)).mean(); e1 = np.sqrt(np.maximum(np.einsum('nb,nbc,nc->n', w, G, w), 0)).mean(); W = W0.copy(); W[v] = W0[v] * (1 - mask[v, None]) + w * mask[v, None]; W = np.maximum(W, 0); W = W * (1 - .7 * k) + smooth(W, A, 3, .5) * .7 * k; W /= W.sum(1, keepdims=True); print('weights fitted', len(v), 'vertices; off the soft shape', round(e0 * 1000, 2), '->', round(e1 * 1000, 2), 'mm'); return W
+def soft_shoulders(b, f):
+    """The kit's body weights with the shoulders fitted (poses.json: 48 frames of the clips 1v1 plays, from scripts/probes/hero-one/poses.ts)."""
+    w = b['weld']; n = w.max() + 1; P = np.zeros((n, 3)); W = np.zeros((n, 22)); P[w] = b['p']; W[w] = b['W']; F = w[b['idx']]; used = np.unique(F); F2, u, P, W2 = compact(F, P, W); W[used] = fit(P, F2, W2, poses(f), shoulders(P)); return W[w]
+def shoulders(P): x = np.abs(P[:, 0]); return smoothstep(.05, .10, x) * smoothstep(.42, .33, x) * smoothstep(1.14, 1.22, P[:, 1])
