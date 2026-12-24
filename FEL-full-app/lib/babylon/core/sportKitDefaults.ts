@@ -71,11 +71,11 @@ export function sportKitDefault(modeId: string | null | undefined): SportKit {
 /** lane/one-look-b (2026-12-24): the colours a GUEST wears where a mode puts no player palette on him, so he kept the cloth's own
  *  charcoal (#383840) on both the jersey and the shorts. It read silver-white while the added jerseys were lit inside out (kitGarmentSet);
  *  lit rightly it is grey on grey. The hoops modes take the player's own default pair, as 1v1 and the Dunk always have; football takes a
- *  near-white home jersey, against the red rivals, the blue blockers and the pitch. Only these modes wear a jersey that fix changed. */
+ *  pale ice home jersey, against the red rivals, the blue blockers and the pitch. Only these modes wear a jersey that fix changed. */
 export interface GuestColours { jersey: string; shorts: string }
 const HOOPS_GUEST: GuestColours = { jersey: '#00E5FF', shorts: '#0b1220' };
 export const GUEST_COLOURS: Readonly<Record<string, GuestColours>> = {
-  dunkduel: HOOPS_GUEST, carnival: HOOPS_GUEST, football: { jersey: '#dcf1f6', shorts: '#0b1220' },
+  dunkduel: HOOPS_GUEST, carnival: HOOPS_GUEST, football: { jersey: '#b2ccd8', shorts: '#0b1220' },
 };
 
 /** Ids the catalogue sells for the three kit slots — what a table entry must be drawn from. */

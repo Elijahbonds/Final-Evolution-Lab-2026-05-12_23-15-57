@@ -1,7 +1,7 @@
 // lane/one-look-b (docs/ONE-LOOK.md, batch 1): the sunset courts in the one look.
 import { afterEach, describe, expect, it } from 'vitest';
 import { Color3, MeshBuilder, NullEngine, PBRMaterial, Scene, StandardMaterial } from '@babylonjs/core';
-import { COURT_AIR, COURT_SUNSET, courtMood, mountOneCourt, oneLookCourt } from './oneLookCourt';
+import { COURT_AIR, COURT_SUNSET, courtLand, courtMood, mountOneCourt, oneLookCourt } from './oneLookCourt';
 import { FEL_LOOK_FIRST_WAVE, ONE_COURTS, felLookSliceOn } from './lookPolicy';
 import { mountSkyDome } from './SkyDome';
 import { mountAtmosphere } from './Atmosphere';
@@ -36,6 +36,7 @@ describe('the sunset courts in the one look', () => {
   it('Venice gets a lower sun and the evening air; a picked place keeps its own', () => {
     const M = MOODS.goldenHour, v = courtMood(M, true);
     expect(courtMood(M, false)).toBe(M);
+    expect([courtLand('coast', true), courtLand('coast', false)]).toEqual(['coast', undefined]);   // no sand round a rooftop
     expect([v.sky, v.sunDir]).toEqual([COURT_SUNSET.sky, COURT_SUNSET.sunDir]); expect(v.exposure).toBe(M.exposure); expect(v.clearColor).toBe(M.clearColor);
     const slope = (d: readonly number[]): number => -d[1] / Math.hypot(d[0], d[2]);
     expect(slope(v.sunDir)).toBeLessThan(slope(M.sunDir)); expect(slope(v.sunDir)).toBeGreaterThan(0.5);   // lower, but no shadow longer than twice the body

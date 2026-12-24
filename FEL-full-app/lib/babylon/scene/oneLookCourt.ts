@@ -26,6 +26,8 @@ export const COURT_AIR = { color: '#e3a08d', density: 0.0023 };
 export const COURT_SEA = { albedo: '#1d6f8c', reflect: [1.05, 0.72, 0.6] as const, env: 0.9 };
 
 export interface OneCourtHandle { dispose(): void }
+/** The land past the venue's floor: a court on a rooftop, in a garden or in orbit is not on a beach, so its own ground colour stays. */
+export function courtLand<H>(horizon: H, venice = onVenice()): H | undefined { return venice ? horizon : undefined; }
 /** After load: the air and the sea of the Venice court. Null elsewhere. */
 export function mountOneCourt(scene: Scene, venice = onVenice()): OneCourtHandle | null {
   if (!venice) return null;
