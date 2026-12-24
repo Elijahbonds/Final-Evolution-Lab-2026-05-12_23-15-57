@@ -1,6 +1,8 @@
 # check.py: does a character hold up when it moves? Reads what the running game DREW (scripts/probes/hero-one/shots.mts, DUMP=1: hidden skin
 # already left out, every part posed in world space) and looks at it from eight sides, the way a camera would.
 #   python -P check.py <dump.json> [--json out.json]        exits 1 when the character fails, 2 when the dump cannot be judged
+#   python -P check.py <file.glb>                           the same, without the game: the built file over the recorded game poses (poses.json).
+# The game's dump stays the last word (it knows what the game hides); the file's own check is what a build can run by itself.
 # Fails on: open cloth or skin (the inside of a shell in view), skin through cloth, torn edges, a part without a normal map, eyes without white.
 import sys, os, json, base64; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
@@ -27,11 +29,22 @@ def draw(P, F, tid, w, h, zb, ib, fb):
 def arr(s, t): return np.frombuffer(base64.b64decode(s), t)
 class Dump:
     def __init__(s, path):
-        q = json.load(open(path)); mine = [i for i, p in enumerate(q['parts']) if not p['name'].startswith(NOT_HIM)]; s.parts = [q['parts'][i] for i in mine]; q['poses'] = {k: [v[i] for i in mine] for k, v in q['poses'].items()}; s.F, s.part, s.off, o = [], [], [], 0; first = next(iter(q['poses'].values()))
+        q = posed(path) if path.endswith('.glb') else json.load(open(path)); mine = [i for i, p in enumerate(q['parts']) if not p['name'].startswith(NOT_HIM)]; s.parts = [q['parts'][i] for i in mine]; q['poses'] = {k: [v[i] for i in mine] for k, v in q['poses'].items()}; s.F, s.part, s.off, o = [], [], [], 0; first = next(iter(q['poses'].values()))
         for i, p in enumerate(s.parts): f = arr(p['idx'], np.uint32).reshape(-1, 3).astype(np.int64); s.F.append(f + o); s.part.append(np.full(len(f), i)); s.off.append(o); o += len(arr(first[i], np.float32)) // 3
         s.F = np.concatenate(s.F); s.part = np.concatenate(s.part); s.poses = {k: np.concatenate([arr(x, np.float32).reshape(-1, 3) for x in v]).astype(float) for k, v in q['poses'].items()}
         kind = lambda m: 'skin' if m.startswith('skin') else 'cloth' if m.split('.')[0] in ('jersey', 'shorts', 'shoes', 'sock', 'kitsole') else 'eyes' if m.startswith('eyes') else 'other'
         s.kind = np.array([kind((p['mat'] or '').lower()) for p in s.parts])
+def posed(path):
+    """A dump made from a built file: every part of it on the recorded game poses."""
+    import io; from PIL import Image; from hlib import Glb, BONES, dense_w, skin
+    g = Glb(path); Q = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'poses.json'))); b64 = lambda a: base64.b64encode(a.tobytes()).decode(); parts, poses = [], {k: [] for k in Q}
+    for n in g.j['nodes']:
+        if 'mesh' not in n: continue
+        d = g.prim(n['name']); m = g.j['materials'][g.j['meshes'][n['mesh']]['primitives'][0]['material']]; e = dict(name=n['name'], mat=m['name'], normalMap='normalTexture' in m, idx=b64(d['idx'].astype(np.uint32)), uv=b64(d['uv'].astype(np.float32)) if d['uv'] is not None else None)
+        if m['name'].startswith('eyes'): t = g.j['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]; i = t.get('source', t.get('extensions', {}).get('EXT_texture_webp', {}).get('source')); v = g.j['bufferViews'][g.j['images'][i]['bufferView']]; o = v.get('byteOffset', 0); im = np.asarray(Image.open(io.BytesIO(g.bin[o:o + v['byteLength']])).convert('RGBA')); e['size'] = [im.shape[1], im.shape[0]]; e['px'] = b64(im)
+        parts.append(e); W = dense_w(d['j'], d['w'])
+        for k, q in Q.items(): poses[k].append(b64(skin(d['p'], W, np.stack([np.array(q[b][:12] + [0, 0, 0, 1], float).reshape(4, 4) for b in BONES])).astype(np.float32)))
+    return dict(parts=parts, poses=poses)
 def views(P, F, n=8):
     """Each side: per pixel the nearest triangle (-1 = none) and which way it faces."""
     c = (P[F].reshape(-1, 3).min(0) + P[F].reshape(-1, 3).max(0)) / 2; tid = np.arange(len(F))

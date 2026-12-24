@@ -132,8 +132,11 @@ function shippedBodies(): string[] {
   const rivals = fs.readdirSync(path.join(PUBLIC, 'models/rivals')).filter((f) => /^[a-z]+\.glb$/.test(f)).sort().map((f) => `/models/rivals/${f}`);
   return ['/models/candidates/fel-kit-male.glb', '/models/candidates/fel-kit-female.glb', ...rivals, ...finishedBodies()];
 }
-/** lane/cast-one: the finished characters (scripts/avatar/hero-one), models/players/<name>/<name>.glb with a spec's name on them. `--finished` builds only theirs. */
-function finishedBodies(): string[] { return ['hero-one', 'cast-one'].map((n) => `/models/players/${n}/${n}.glb`).filter((u) => fs.existsSync(path.join(PUBLIC, u))); }
+/** lane/cast-one: the finished characters (scripts/avatar/hero-one): the two of the cast and any that make.mts --install put there (its made.json beside it). `--finished` builds only theirs. */
+function finishedBodies(): string[] {
+  const dir = path.join(PUBLIC, 'models/players'), made = fs.readdirSync(dir).filter((n) => fs.existsSync(path.join(dir, n, 'made.json'))).sort();
+  return ['hero-one', 'cast-one', ...made].map((n) => `/models/players/${n}/${n}.glb`).filter((u) => fs.existsSync(path.join(PUBLIC, u)));
+}
 
 async function selftest(): Promise<void> {
   let pass = 0, fail = 0;

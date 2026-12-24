@@ -38,7 +38,8 @@ interface BodyRec { sha256: string; triangles: number; levels: Record<string, Le
 async function main(): Promise<void> {
   const manifest = JSON.parse(fs.readFileSync(path.join(APP, 'lib/babylon/config/bodyLods.json'), 'utf8')) as { bodies: Record<string, BodyRec>; levels: unknown };
   const rivals = fs.readdirSync(path.join(PUBLIC, 'models/rivals')).filter((f) => /^[a-z]+\.glb$/.test(f)).map((f) => `/models/rivals/${f}`);
-  const finished = ['hero-one', 'cast-one'].map((n) => `/models/players/${n}/${n}.glb`);   // lane/cast-one: the finished characters carry the same set
+  const players = path.join(PUBLIC, 'models/players'), made = fs.readdirSync(players).filter((n) => fs.existsSync(path.join(players, n, 'made.json')));
+  const finished = ['hero-one', 'cast-one', ...made].map((n) => `/models/players/${n}/${n}.glb`);   // lane/cast-one: the finished characters carry the same set
   const shipped = ['/models/candidates/fel-kit-male.glb', '/models/candidates/fel-kit-female.glb', ...rivals, ...finished];
 
   ok(`the 2 kit bodies, the ${rivals.length} rivals and the ${finished.length} finished characters each have a LOD record`, () => {
