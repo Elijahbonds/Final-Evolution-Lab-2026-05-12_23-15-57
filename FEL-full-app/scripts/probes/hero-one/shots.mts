@@ -69,6 +69,9 @@ const RIG = (P: string | null): string => `(() => {
     for (const m of balls()) { const l = P.balls.find((x) => x[0] === m.name); if (l) put(m, l[1]); if (R.clip) m.position.y = -50; }
     const c = scene.activeCamera, q = R.cam, C = P.cam; c.position.copyFrom(q ? q.p : V.FromArray(C.p)); c.upVector.fromArray(C.up); c.setTarget(q ? q.t : V.FromArray(C.t)); c.fov = q ? 0.62 : C.fov; c.minZ = q ? 0.05 : C.minZ;
   };
+  // a frozen frame can fall in a blink: the lids of every body are held open, both sides alike
+  const lids = scene.meshes.flatMap((m) => { const g = m.morphTargetManager; return g ? Array.from({ length: g.numTargets }, (_, i) => g.getTarget(i)).filter((t) => /blink/i.test(t.name)) : []; });
+  scene.onBeforeRenderObservable.add(() => { for (const t of lids) if (t.influence) t.influence = 0; });
   R.apply = apply; scene.onBeforeRenderObservable.add(apply); scene.onBeforeActiveMeshesEvaluationObservable.add(apply, undefined, true);
   const st = (m) => m.isVisible && m.isEnabled(false) && !m.name.startsWith('__');
   return { P: ${P ? 'null' : 'JSON.stringify(P)'}, bodies: match.map((r) => r && r.body.__fel), noClip: Object.keys(P.clips).filter((k) => !P.clips[k]), tris: match.map((r) => r ? r.body.root.getChildMeshes(false).filter(st).reduce((a, m) => a + m.getTotalIndices() / 3, 0) : 0),
