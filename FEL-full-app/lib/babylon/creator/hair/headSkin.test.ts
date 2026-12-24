@@ -19,6 +19,7 @@ import { bindAt, buildHair, hairGeometryKey } from './build';
 import { FOLLOW_NEAR, skinUnder } from './headSkin';
 import { hairMeshOf, syncHair } from './renderHair';
 import { K } from './geo';
+import { findBone } from '@/lib/babylon/anim/boneLookup';
 
 const FILES = { male: 'fel-kit-male', female: 'fel-kit-female', phone: 'fel-kit-male.mobile', lod1: 'fel-kit-male.lod1' } as const;
 type Kit = keyof typeof FILES;
@@ -105,7 +106,7 @@ describe('art.hairFollow: on the body, through syncHair', () => {
     setFeelUser(true); setFeelSession(null); setFeelOverride('art.hairFollow', follow);
     const s = spawn(kit), face = { hairStyle: 'Fade', hairColor: '#2B1B0E', skinTone: '#C68642' };
     expect(syncHair(s as never, resolveHair(face, null), { cover: 'none' })).toBeTruthy();
-    const hair = hairMeshOf(s.root)!, bone = s.skeleton.bones.find((b) => b.name === 'Head')!.getTransformNode()!;
+    const hair = hairMeshOf(s.root)!, bone = findBone(s.skeleton, 'Head')!.getTransformNode()!;
     const at = (m: AbstractMesh): Float32Array => { for (const x of s.root.getChildTransformNodes(false)) x.computeWorldMatrix(true); m.skeleton!.prepare(true); return Float32Array.from((m as Mesh).getPositionData(true, true)!); };
     const world = (m: AbstractMesh, p: Float32Array, v: number): Vector3 => Vector3.TransformCoordinates(new Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]), m.computeWorldMatrix(true));
     // the crown's highest hair, and the scalp vertex nearest it
