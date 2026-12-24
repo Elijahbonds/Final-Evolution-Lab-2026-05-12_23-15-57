@@ -8663,6 +8663,7 @@ Built by `scripts/avatar/hero-one/build.py` with no hand steps; sources and lice
 | knob | ships | what it does |
 |---|---|---|
 | `anim.captureMovesOn` | 0 | Your own captured moves instead of today's clip of the same move: 0 = none, 1 = the ones you passed, 2 = the ones on trial too (the dunk's last step, slam and landing, and the 360). Read when a game starts |
+| `anim.polishCarryOn` | 0 | 1 = a bone that would jump in one frame goes on at the speed it had and gives the jump back over about a sixth of a second, in place of being held to a set pace; the arm that catches the ball comes back smoothly with the ball in its hand. The clips keep their own clock, so no press is answered later |
 | `anim.cleanClipsOn` | 0 | 1 = the clips cleaned in Blender play instead of today's, under the same names and lengths: feet on the floor instead of through it, no one-frame jumps, elbows that do not fold through the arm, the spine and shoulder blades sharing a turn. Read when a body spawns. Every mode except the Physics Arena |
 
 No speed, distance, timing window or hitbox changes with any of them. What was measured: `docs/MOTION-BAR.md`. Adding a move: `docs/CAPTURE-A-MOVE.md`.
