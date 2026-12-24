@@ -17,6 +17,7 @@
 import type { Scene } from '@babylonjs/core';
 import { BR_PHONE_PARTICLES, brPhoneSetOn, fightPhoneFxOn, fightPhoneTightOn } from '../combat/fightPhone';   // lane/fight-perf: the fighting modes' phone ceilings (perf.fightPhoneFx)
 import { FOOTBALL_PHONE_PARTICLES, footballPhoneFxOn } from '../modes/footballPhoneFx';   // lane/football-perf: football's phone ceiling (perf.footballPhoneFx)
+import { playPhoneCeiling } from '../modes/playPhoneFx';   // lane/play-fixes: skate, kart and carnival (perf.playPhoneFx, ships 0)
 
 /** Live particles a scene may hold before bursts are trimmed. Mobile sits under perf-guard's 1500 phone ceiling with
  *  room for the ambient systems (snow 400 + the ball trail 120) that are not bursts. */
@@ -116,7 +117,7 @@ export function phoneModeCeiling(scene: { metadata?: unknown }): number | null {
   if (md?.felTier !== 'mobile' || !md.felModeId) return null;
   if (md.felModeId === 'football') return footballPhoneFxOn() ? FOOTBALL_PHONE_PARTICLES : null;   // lane/football-perf: only with its knob on
   if (md.felModeId === 'adventure_br') return brPhoneSetOn() ? BR_PHONE_PARTICLES : null;   // lane/fight-b
-  return ceilingFor(md.felModeId) ?? null;   // lane/fight-perf: + the fights' ceilings (perf.fightPhoneFx)
+  return ceilingFor(md.felModeId) ?? playPhoneCeiling(md.felModeId) ?? null;   // lane/fight-perf: + the fights' ceilings (perf.fightPhoneFx)
 }
 
 /**

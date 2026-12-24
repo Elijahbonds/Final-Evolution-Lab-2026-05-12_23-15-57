@@ -32,6 +32,8 @@ import { refuse } from '../core/Refusal';
 import { SoundKit } from '../audio/SoundKit';
 import { EffectsKit } from '../visual/EffectsKit';
 import { mountVenue, type VenueHandle } from '../core/NexusVenue';
+import { mountPlayPhoneSet, mountPlayShadowMovers } from './playPhoneSet';
+import { mountPlayPhoneFx } from './playPhoneFx';
 import { readPlaceLook } from '../nexus/placeLooks';
 import { allCarnivalEvents, type CarnivalEvent } from './carnivalEvents';
 import {
@@ -631,6 +633,7 @@ export const CourtCarnivalMode: ModeDefinition = (() => {
         mic: null, micOpening: true, micOpened: false, micQuiet: '', micClock: false, parked: new Map(),
       };
       states.set(ctx.scene, S); live.add(S);
+      mountPlayShadowMovers(ctx.scene); mountPlayPhoneFx(ctx.scene, 'carnival');   // play-fixes (phones, both by knob): the night's boards and balls are never baked as scenery; they go with the scene
       SoundKit.startAmbient('stadium');
       // THE MIC: the night's MC, the sidekick and the stands (the banks load in the background; nothing waits on them)
       S.mic = new ModeMic(ctx, { groups: ['carnival'], court: micCourt() });
@@ -658,6 +661,7 @@ export const CourtCarnivalMode: ModeDefinition = (() => {
       S.fx = mountCarnivalFx(ctx);   // vis-hoops-court: before the first showHub, which raises the fair with the hub
       S.fx.board({ title: 'GAME NIGHT', rows: [], footer: `${S.events.length} EVENTS` });
       showHub(ctx, S, true);
+      mountPlayPhoneSet(ctx.scene, 'fair');   // play-fixes (phones, by knob): the fair's booths and tents merged; it is off with the hub and goes with the scene
       if (!S.autoBegin) showPick(ctx, S);
     },
 

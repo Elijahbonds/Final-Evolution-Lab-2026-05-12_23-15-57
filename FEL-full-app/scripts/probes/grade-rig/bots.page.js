@@ -15,7 +15,10 @@
     const press = (btn) => emit({ t: 'button', btn, pressed: true });
     const release = (btn) => emit({ t: 'button', btn, pressed: false });
     const stick = (x, y, side = 'L') => emit({ t: 'stick', side, x, y });
-    const good = kind === 'good';
+    // play-fixes (2026-12-23): `flick` is the good striker who only ever flicks (penalty), and hits a parry again as a person does: a
+    // quarter of a second after the ball comes off the keeper, the stick still up the pitch
+    // `hold` (velocitykart) is the good driver on a gas put down once, at 0.7, and never moved again, hit or not
+    const good = kind === 'good' || kind === 'flick' || kind === 'hold';
     const counts = { presses: 0 };
     const idle = { tick() {}, status: () => ({ kind, ...counts }) };
     // nobody playing: nothing at all, except where a mode waits on one press before its game starts (Brain Brawl's pick card has no
@@ -408,7 +411,7 @@
         // of 0.35 m or more is a corner, dived that way the frame the ball is struck (KeeperCore gradeDive: perfect inside
         // 0.09 s); a straight run-up stays big in the middle (▼). The poor player is grade-rig's.
         if (good) {
-          let aimF = -1, side = 1, want = 58, fired = false, upAt = -1, lastA = 0, lean = 0, dived = false, wasKeeping = false, prevRX = 0, prevRY = 0, frozen = 0, brkNew = true, flickAt = 2.2, round = false, cutAt = 4.5, wide = 3, went = 0, slideF = -1, curler = false;
+          let aimF = -1, side = 1, want = 58, fired = false, upAt = -1, lastA = 0, lean = 0, dived = false, wasKeeping = false, prevRX = 0, prevRY = 0, frozen = 0, brkNew = true, flickAt = 2.2, round = false, cutAt = 4.5, wide = 3, went = 0, slideF = -1, curler = false, looseAt = -1;
           const senseX = 1, cl1 = (v) => Math.max(-1, Math.min(1, v));
           const tapA = (f) => { press('A'); upAt = f + 3; lastA = f; counts.presses++; };
           const dp = (d) => { emit({ t: 'dpad', dir: d, pressed: true }); emit({ t: 'dpad', dir: d, pressed: false }); };
@@ -430,7 +433,7 @@
               // flick is asked for somewhere between 2.35 and 1.95 m, so now and then he gets there first. A loose ball (a parry, the
               // frame) is hit again while it is in reach.
               if (s.phase === 'break') {
-                if (brkNew) { brkNew = false; side = rnd() < 0.5 ? -1 : 1; flickAt = 2.35 - rnd() * 0.4; round = rnd() < 0.6; cutAt = 4.5 + (rnd() - 0.5) * 0.8; wide = 3 + rnd(); went = 0; slideF = -1; curler = rnd() < 0.5; }
+                if (brkNew) { brkNew = false; side = rnd() < 0.5 ? -1 : 1; flickAt = 2.35 - rnd() * 0.4; round = rnd() < 0.6 && kind !== 'flick'; cutAt = 4.5 + (rnd() - 0.5) * 0.8; wide = 3 + rnd(); went = 0; slideF = -1; curler = rnd() < 0.5; }
                 if (s.shot || s.vaulting) return;
                 // h5: a flick is saved better than half the time (his read, 0.62 and up) and its parry comes back while the striker is
                 // still in the air ("IN THE AIR"), so flicks alone lost shootouts (h3, h4: 60-68 on three seeds of six). A good striker
@@ -449,6 +452,8 @@
                   return;
                 }
                 const toX = cl1((s.keeperX - s.x) * 0.5) * (senseX || 1);
+                if (kind === 'flick' && s.loose) { if (looseAt < 0) { looseAt = f; counts.parried = (counts.parried || 0) + 1; } stick(side * 0.6, -1); if (f - looseAt >= 15 && f - lastA > 12 && f - looseAt < 60) { tapA(f); if (f - looseAt < 28) counts.again = (counts.again || 0) + 1; } return; }
+                looseAt = -1;
                 if (s.loose) { const dx = s.ballX - s.x, dz = s.ballZ - s.z; stick(cl1(dx), cl1(-dz)); if (Math.hypot(dx, dz) < 1.5 && f - lastA > 12) { stick(side * 0.6, 0); tapA(f); } return; }
                 stick(Math.abs(s.keeperX - s.x) > 0.3 ? toX : 0, -1);
                 const ahead = s.keeperZ - s.z, off = Math.abs(s.keeperX - s.x);
@@ -788,7 +793,7 @@
     function racer(seam) {
         const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
         const cl = (v) => Math.max(-1, Math.min(1, v));
-        let gas = -1, brake = false, skipped = false, brakeOn = false, startAt = -1, slow = 0, top = 22, regas = -99, drift = false, driftAt = 0, itemAt = -99, wasOn = true;
+        let gas = -1, brake = false, skipped = false, brakeOn = false, startAt = -1, slow = 0, top = 22, regas = -99, drift = false, driftAt = 0, itemAt = -99, wasOn = true, hitAt = -1;
         return {
           tick(f) {
             const m = meta()[seam]; if (!m || !m.state) return;
@@ -799,7 +804,7 @@
             // kart, good (grade-b): lift to 0.45 only when well over the corner's holdable speed (below)
             // h3: the kart's good driver BRAKES (LT 0.5, off the gas) when it is 2 m/s over the corner ahead's holdable speed: h2's lift (gas
             // 0.6) carried 26 m/s into a 23 m/s corner and the kart left the track at frame 2100 (lateral 15 m) and never found gate 6 again
-            const lift = seam === 'kart' && good && typeof st.holdV === 'number' && st.speed > st.holdV + 2;
+            const lift = seam === 'kart' && good && kind !== 'hold' && typeof st.holdV === 'number' && st.speed > st.holdV + 2;
             if (seam === 'kart' && good && lift !== brakeOn) { emit({ t: 'trigger', side: 'L', value: lift ? 0.5 : 0 }); brakeOn = lift; }
             // grade-c (2026-12-23), kart, good: the start's throttle goes down as "2" lands and stays (RaceStart: the rocket window, the
             // first 0.8 s of the beat), and a squeezed trigger is squeezed AGAIN when the kart has died under it. A hit (a shell, a mine)
@@ -808,8 +813,9 @@
             const kg = seam === 'kart' && good;
             if (kg && st.start === 'count 2' && startAt < 0) startAt = f + 8 + Math.floor(rnd() * 20);
             const revs = kg && startAt > 0 && f >= startAt && !go;
-            if (kg && go) { slow = st.speed < 0.6 * top && !lift ? slow + 1 : 0; top = Math.max(12, Math.min(26, top * 0.999 + 0.001 * st.speed, Math.max(top, st.speed))); if (slow > 25 && f - regas > 40) { regas = f; emit({ t: 'trigger', side: 'R', value: 0 }); gas = 0; counts.regas = (counts.regas || 0) + 1; return; } }
-            const g = go ? (good ? (lift ? 0 : 1) : 0.7) : revs ? 1 : 0;
+            if (kg && go) { slow = st.speed < 0.6 * top && !lift ? slow + 1 : 0; top = Math.max(12, Math.min(26, top * 0.999 + 0.001 * st.speed, Math.max(top, st.speed))); if (slow > 25 && f - regas > 40 && kind !== 'hold') { regas = f; emit({ t: 'trigger', side: 'R', value: 0 }); gas = 0; counts.regas = (counts.regas || 0) + 1; return; } }
+            const g = kind === 'hold' ? (go || revs ? 0.7 : 0) : go ? (good ? (lift ? 0 : 1) : 0.7) : revs ? 1 : 0;
+            if (seam === 'kart' && kind === 'hold') { const h = (st.events && ((st.events.hits || 0) + (st.events.punted || 0))) || 0; if (h > (counts.hits || 0)) { counts.hits = h; hitAt = f; } if (hitAt > 0 && f === hitAt + 240) (counts.after = counts.after || []).push(`${hitAt}:v${st.speed}`); }
             if (g !== gas) { emit({ t: 'trigger', side: 'R', value: g }); gas = g; }
             if (!go) return;
             let want;

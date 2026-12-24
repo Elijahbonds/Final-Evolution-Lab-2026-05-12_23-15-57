@@ -1263,6 +1263,15 @@ describe('the feel knob catalogue', () => {
     const k = FEEL_KNOB_BY_ID.get('combat.hordeStandUp')!; const [file, name] = k.source.split(' ');
     expect([k.min, k.max, k.step]).toEqual([0, 1, 1]); expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
+  it('lane/play-fixes: the merged set ships on and the particle cut waits at 0 for the owner, each beside its constant', () => {
+    const set = FEEL_KNOB_BY_ID.get('perf.playPhoneSet')!, fx = FEEL_KNOB_BY_ID.get('perf.playPhoneFx')!;
+    expect([set.def, fx.def]).toEqual([1, 0]);
+    for (const k of [set, fx]) {
+      expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+  });
   it('lane/grade-c: the football defence that reads an idle runner is registered beside its constant', () => {
     const k = FEEL_KNOB_BY_ID.get('football.idleDefence')!;
     expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
