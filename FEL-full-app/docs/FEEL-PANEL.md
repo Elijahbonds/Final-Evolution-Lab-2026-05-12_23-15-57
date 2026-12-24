@@ -8129,14 +8129,27 @@ What lane/models-p left. No tuned feel number, gameplay number or budget changed
 | Knob | Ships | Why |
 |---|---|---|
 | `perf.autoLodRows` | **0** (unchanged) | the pictures fail: the lighter files can be told apart at play distance, and the face close up is further from desktop than today's phone file |
-| `perf.crowdPhoneCastNow` | 0 for now; 1 in 14 modes once the build is proven | no measured phone row went up on shadow draws because of it; the Dunk upright drops from 8 to 6 a frame |
+| `perf.crowdPhoneCastNow` | **1** (from 0), in 14 modes | no measured phone row went up on shadow draws because of it; it rules out the load where an onlooker keeps casting (the Dunk upright, 8 shadow draws a frame instead of 6) |
 
 **1. `perf.autoLodRows`: the same-frame pictures** (`scripts/probes/models-q/`: `build-site.mjs`, `ab.sh`, `lod-ab.mts`). The real mode is
 loaded once per file on the phone profile (390×844 and 844×390 at DPR 3, full resolution, seed 7), stopped at game second 3, and the first load's bones,
 ball and camera are put on every other load. Every body is the one the mode built, with its file's own geometry, maps, hair fit, masks
 and merge. **Control:** today's file loaded a second time. PSNR of the player's face at 0.9 m (higher is closer):
 
-@@FACE@@
+| Mode | View | Today's file, loaded again | Today's file against desktop | LOD1 against desktop |
+|---|---|---|---|---|
+| 1v1 | upright | 52.9 | 53.9 | **24.8** |
+| 1v1 | sideways | 52.3 | 56.7 | **28.9** |
+| 3v3 | upright | 61.2 | 54.1 | **26.5** |
+| 3v3 | sideways | 61.8 | 61.4 | **32.2** |
+| Dunk Duel | sideways | 60.6 | 48.7 | **41.7** |
+| Volleyball | upright | 68.3 | 51.6 | **31.8** |
+| Volleyball | sideways | 50.9 | 50.0 | **33.9** |
+| 3-Point | upright | 67.3 | not shot | **22.5** against today's file |
+| 3-Point | sideways | 56.0 | not shot | **28.6** against today's file |
+
+Left: the Dunk Duel upright, and 3-Point's desktop side (the rig's START press paused those loads). They cannot turn the verdict: every cell
+shot fails. The 1v1 rival close-ups are not used (their camera drifted between loads).
 
 - **Close up it is worse, not no worse.** Today's phone file is all but the desktop file; the LOD1 file moves the hair on the head
   (the hairline sits higher and the back of the head is covered).
@@ -8168,6 +8181,8 @@ same hold; one run a side; worst frame as draws / active meshes / shadow draws, 
 | Dunk Duel | 172 draws, 100 meshes, 219 MB | 107/66/10 | 145/85/7 | 183 |
 | 3-Point | 264 draws, 103 meshes, 173 MB | 155/68/30 | 235/96/21 | 162 |
 
+- **The Dunk's 8 → 6 depends on the load.** At 0 an onlooker sometimes keeps casting for good and sometimes does not: a second pair on the shipped
+  build read 6 on both sides. 1 rules the bad load out; it is not a steady saving. That pair also held for the slalom (172/114/4 on both sides).
 - **It ships by a list** (`CROWD_PHONE_CAST_ROWS` in `CrowdLod.ts`), one name per mode measured. **Not listed, so as before:** the fight modes
   (`karate`, `karate_vs`, `mixedcombat`; lane/fight-b was changing them) and the Coast's zone towns. The slalom is listed by its scene's name, `snowboard`.
 - **The Derby's 15 → 18 is not the knob.** With the order swapped, 0 reads 18 as well, twice, and so does an unrelated knob: the body merge

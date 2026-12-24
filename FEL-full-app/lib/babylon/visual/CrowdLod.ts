@@ -104,8 +104,8 @@ export function registerCrowdBody(scene: Scene, root: TransformNode): void {
 }
 
 /** lane/models-p: take a phone crowd body out of the shadow map the moment it lands (1), or at the first distance check (0, as before).
- *  0 until the shipped build and the tests are run at 1 (lane/models-q): in the modes below no phone row moved up on shadow draws, upright or sideways (docs/FEEL-PANEL.md "models-q"). */
-export const CROWD_PHONE_CAST_NOW = 0;
+ *  Ships 1 (lane/models-q, from 0): in the modes below no phone row moved up on shadow draws, upright or sideways (docs/FEEL-PANEL.md "models-q"). */
+export const CROWD_PHONE_CAST_NOW = 1;
 /** The modes (scene.metadata.felModeId) whose phone rows were measured with it at 1, upright and sideways, and held. Measured, never
  *  guessed, as core/autoLod.ts's AUTO_LOD_ROWS. Not listed, so as before there: the fight modes (karate, karate_vs, mixedcombat:
  *  lane/fight-b was changing them) and the Coast's zone towns. */
