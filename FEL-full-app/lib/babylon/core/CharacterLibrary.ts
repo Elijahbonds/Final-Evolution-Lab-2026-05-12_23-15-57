@@ -38,6 +38,7 @@ import { pickedVocab } from '../combat/styleVocab';
 /** The modes a picked fighting style's moves play in (The Hundred + the versus fights). */
 const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', 'mixedcombat', 'duel', 'showdown']);
 import { applySkinShading } from './skinShading';
+import { finishHeroOne, heroOneUrl, isHeroOneUrl, markFinished, readHeroOne } from './heroOne';   // lane/hero-one (art.heroOne)
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
 import { ownMaterials } from './mirrorLook';   // models-q: a second body in the player's own look
 import { optOutAccessories, playerWearsOwnAccessories } from './playerAccessories';
@@ -293,6 +294,9 @@ export const CharacterLibrary = {
       const id = await resolveIdentity().catch(() => null);
       const plan = planPlayerBody({ kind: id?.body ?? 'kit-male', context: playerBodyContextOf(scene), flags: demoModelFlags() });
       url = plan.url; playerFallback = plan.fallback;
+      // lane/hero-one (art.heroOne, 0 = never): the finished character on the 1v1 player; today's body if its file will not load
+      const one = role === 'player' && !mirror ? heroOneUrl((scene.metadata?.felModeId as string | undefined) ?? null, tierOf(scene), readHeroOne()) : null;
+      if (one) { playerFallback = plan.url; url = one; }
     }
     // M105 (Path A): the Meshy hero GLB is visually broken. When
     // PROCEDURAL_CHARACTERS is on, bypass the GLB entirely and spawn a clean,
@@ -394,6 +398,8 @@ export const CharacterLibrary = {
     root.rotation = new Vector3(0, opts.yawRad ?? 0, 0);
     root.scaling.setAll(opts.scale ?? 1);
 
+    const finished = isHeroOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
+    if (finished) markFinished(root);
     if (mirror) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
     if (opts.tint && !rosterPicked) applyTint(meshes, opts.tint);
     else if (!rosterPicked && role === 'opponent' && heroRequest && !mirror) applyTint(meshes, '#8b1e2d');
@@ -447,7 +453,8 @@ export const CharacterLibrary = {
     // lacks them, and mobile gets the cheaper variants.
     const tier = tierOf(scene);
     // models-q: a mirror's copies of materials the player's spawn already shaded are not shaded twice (the shoes darken once per call)
-    applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
+    if (finished) finishHeroOne(meshes, scene, tier);
+    else applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
     // ACCESSORIES (appearance pass, 2026-09-16) — OPT-IN, and here is why.
     //
     // The wardrobe is two tops, one short and two shoes, so without something every character in the game is the same
@@ -463,7 +470,7 @@ export const CharacterLibrary = {
     // that ties the accessories in. Dealt from the same key as the accessories so the two agree, and the PLAYER is
     // left alone, because their Closet choice is theirs.
     const fit = opts.tint || opts.name ? fitForName(String(opts.name ?? opts.tint)) : null;
-    if (fit) wearFit({ meshes }, fit);
+    if (fit && !finished) wearFit({ meshes }, fit);
 
     const wantsAccessories = opts.accessories !== false;
     if (!wantsAccessories) optOutAccessories(root);
@@ -476,7 +483,7 @@ export const CharacterLibrary = {
     // it in every mode; the seeded deal is for bodies that carry none
     const baked = bakedLook([root, ...root.getChildTransformNodes(false)].map((n) => n.metadata?.gltf?.extras?.look).find((v) => v != null),
       fit ? Color3.FromHexString(fit.accent) : undefined);
-    const accDispose = wantsAccessories && !playerDressesSelf
+    const accDispose = wantsAccessories && !playerDressesSelf && !finished
       ? attachAccessories(scene, skeleton, root, opts.look ?? baked ?? {
           ...lookFor(opts.name ?? opts.tint ?? `char_${spawnCounter}`),
           ...(fit ? { accent: Color3.FromHexString(fit.accent) } : {}),   // the accessories wear the fit's accent
@@ -488,7 +495,7 @@ export const CharacterLibrary = {
       : null;
     // ship pass 4: a kit body carries every garment; show one per slot even with no identity
     // (anonymous dev captures, guests, rivals) — the identity pipe re-applies the player's own choice below
-    applyKit(meshes, null);
+    if (!finished) applyKit(meshes, null);
     // Phase 3: the forge ships every hair style; show the default, hide the
     // rest. The identity pipe re-applies the player's own choice below.
     // The loader's root is a synthetic __root__; the forge's Armature (which
@@ -496,7 +503,7 @@ export const CharacterLibrary = {
     const bakedHair = [root, ...root.getChildTransformNodes(false)]
       .map((n) => n.metadata?.gltf?.extras?.hairStyle as string | undefined)
       .find((v) => typeof v === 'string');
-    applyHairStyle(meshes, bakedHair ? HAIR_KEY_TO_STYLE[bakedHair] ?? DEFAULT_HAIR_STYLE : DEFAULT_HAIR_STYLE);
+    if (!finished) applyHairStyle(meshes, bakedHair ? HAIR_KEY_TO_STYLE[bakedHair] ?? DEFAULT_HAIR_STYLE : DEFAULT_HAIR_STYLE);
     // lane/variety-presentation (2026-12-08): an NPC on a basketball court gets its own build, shoes and maybe one more piece
     // (npcVariety.ts; every knob 0 = the body as before). Never the player: a body dressing itself is skipped. After the kit and the
     // hair (the shape follows the garments that are SHOWN), before the face rig and the merge (both read the finished parts).
@@ -545,7 +552,7 @@ export const CharacterLibrary = {
     // materials skin/jersey/shorts/shoes/hair precisely so applyIdentity's
     // name-matched slots find them. Roster athletes carry their own baked
     // colorway and are never over-painted.
-    if (!rosterPicked && (role === 'player' || mirror) && opts.tint == null && opts.skinTone == null && opts.identity !== false) {
+    if (!finished && !rosterPicked && (role === 'player' || mirror) && opts.tint == null && opts.skinTone == null && opts.identity !== false) {
       try {
         const id = await resolveIdentity();
         if (id.custom) applyIdentity(spawned, id);

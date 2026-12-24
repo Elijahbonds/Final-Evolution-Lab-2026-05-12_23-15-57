@@ -8644,3 +8644,16 @@ and lower, colour `#ffb473`; fill 0.75 → 0.68 in the sky's rose; the air night
 
 **The players' light** (owner, 2026-12-24): `look.bodyFormLight` **0.3 → 0.6** in every mode. The Physics Arena keeps 0.3 until the knob is moved. It costs
 nothing: the same light and the same image light, both at a higher strength.
+
+## hero-one: one finished player for 1v1 (group "Art · players", lane/hero-one, 2026-12-24)
+
+| knob | ships | what it does |
+|---|---|---|
+| `art.heroOne` | 0 | 1 = the 1v1 player is one finished character: clothes modelled in, on the same 22 joints and the same moves. 0 = as before: none of it loads |
+
+Owner, 2026-12-24: "Yes" to building ONE player first, with nothing live changed until he approves it. It reaches the player's own body in
+1v1 only: not the rival, not the rewind copy, no other mode. It is read when the body spawns, so it needs a new match, or `?art.heroOne=1`
+on a page load. While it is on the Closet does not dress the player; what the player owns is untouched and is back at 0.
+If the file cannot be loaded, the player gets today's body.
+
+Built by `scripts/avatar/hero-one/build.py` with no hand steps; sources and licences are in `public/models/players/hero-one/CREDITS.md`.

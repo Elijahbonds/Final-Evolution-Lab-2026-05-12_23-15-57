@@ -2739,3 +2739,13 @@ What was built: 0.6 passed in all twelve modes compared, so none needed a value 
 (batch 1 of the owner's "I say yes"), with the pink sunset kept. Two things found on the way reach further and wait for the owner's eye: the added
 jerseys had been lit inside out since 2026-11-18 (fixed), and a guest's default jersey in football, the Dunk Duel and the Carnival was grey on grey once
 lit rightly, so it is pale ice (football) or cyan over navy shorts. `assumption:` the coordinator asked for those colours; the owner has not seen them.
+
+## One finished player for 1v1 (carried out on `lane/hero-one`, 2026-12-24)
+
+- **2026-12-24, owner:** "The game doesn't look high quality, mainly the models. What's the best systematic change." The coordinator
+  recommended replacing players built from loose parts with single finished characters: the clothes modelled in, on the same skeleton
+  and moves. Whole outfits swap, instead of mixing any shirt with any shorts.
+- **Owner: "Yes"** to building ONE player for 1v1 first, with nothing in the live game changing until the owner approves it.
+- **Not approved yet:** the rollout (the player's body, then the 24 rivals). It waits for the owner's look at that first player.
+- `assumption:` the base body is MakeHuman's, not Meshy's, because of the owner's 2026-10-16 call. The coordinator's choice, flagged.
+- The switch is `art.heroOne`, and it ships 0.
