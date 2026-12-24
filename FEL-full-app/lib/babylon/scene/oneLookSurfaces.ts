@@ -15,10 +15,11 @@ import { Color3, LoadAssetContainerAsync, Material, MaterialPluginBase, Matrix, 
 import type { AbstractEngine, AbstractMesh, BaseTexture, Mesh, Nullable, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
 import { addStillContacts, type StillContact } from '../visual/contactShadow';
 import { encodeDetail } from '../visual/groundTextures';
+import { netTexture } from './oneLookField';
 import type { Horizon } from './oneLookSky';
 import { SURFACE_SIZE, cells, noise, surfaceTexture, type SurfaceKind } from '../visual/kitSurfaces';
 
-const OWN = ['turf', 'court', 'sand', 'snow', 'plaster', 'tartan'] as const;
+const OWN = ['turf', 'court', 'sand', 'snow', 'plaster', 'tartan', 'pads'] as const;
 type OwnKind = (typeof OWN)[number];
 export type OneKind = OwnKind | 'wood' | 'metal' | 'concrete' | 'stone' | 'leaf' | 'bark' | 'canvas' | 'brick' | 'roofTile';
 
@@ -31,6 +32,7 @@ export const ONE_SURFACE: Record<OneKind, OneSurface> = {
   snow: { tileM: 3.4, grain: 0.1, driftM: 18, drift: 0.08, bump: 0.4, rough: 0.14 },
   plaster: { tileM: 3.1, grain: 0.18, driftM: 11, drift: 0.16, bump: 0.3, rough: 0.14 },
   tartan: { tileM: 1.3, grain: 0.18, driftM: 12, drift: 0.1, bump: 0.34, rough: 0.1 },
+  pads: { tileM: 1.9, grain: 0.42, driftM: 17, drift: 0.1, bump: 0.9, rough: 0.1 },
   wood: { tileM: 1.8, grain: 0.42, driftM: 7, drift: 0.14, bump: 0.45, rough: 0.2 },
   metal: { tileM: 1.6, grain: 0.2, driftM: 6, drift: 0.1, bump: 0.16, rough: 0.24 },
   concrete: { tileM: 3, grain: 0.32, driftM: 13, drift: 0.17, bump: 0.3, rough: 0.18 },
@@ -61,6 +63,10 @@ export function oneSurfaceAt(kind: OwnKind, u: number, v: number): number {
     case 'sand': return clamp01(0.2 + (Math.sin((v * 9 + soft * 0.9) * Math.PI * 2) * 0.5 + 0.5) * 0.24 + fine * 0.3 + mid * 0.24);
     case 'snow': return clamp01(0.36 + soft * 0.3 + mid * 0.22 + fine * 0.1);
     case 'plaster': { const [d] = cells(u, v, 12, 77); return clamp01(0.3 + mid * 0.24 + soft * 0.22 + fine * 0.16 + (1 - d) * 0.1); }
+    case 'pads': {   // a ballpark's padded wall: one pad a repeat, soft in the middle, a dark seam round it, scuffs
+      const e = Math.min(u, 1 - u), f = Math.min(v, 1 - v), seam = Math.min(e, f * 1.6);
+      return clamp01((seam < 0.014 ? 0.02 : 0.42 + Math.min(1, seam / 0.12) * 0.16) + (mid - 0.5) * 0.12 + (soft - 0.5) * 0.12 + (fine - 0.5) * 0.08);
+    }
     case 'tartan': return clamp01(0.16 + fine * 0.42 + cells(u, v, 40, 78)[1] * 0.36);
   }
 }
@@ -208,6 +214,7 @@ RegisterClass('BABYLON.FelOneSurfacePlugin', OneSurfacePlugin);
 export const ONE_LEAVE = /(^|_)(ball|racket|racquet|bat|club|glove|aim|ring|reticle|marker?|trail|glow|led|neon|lamp_?head|lhead|bulb|flood|screen|scoreboard|sign|text|label|logo|glass|net|water|ocean|sea|foam|sky|dome|decal|contact|line|chalk|crowd|fan|card|flame|fire|spark|beam|laser|shadow|hud|arrow|pickup|coin|star|gem|cup|hole)(s|\d|_|$)|^(__|nexus_sky|bk_|fel_|vb_|aim_|ring_|player|ghost|gate|ProxyMesh)|Mesh_\d+$/i;
 
 const NAMES: ReadonlyArray<readonly [RegExp, OneKind]> = [
+  [/^(ofwall|park_wall|park_tier)/i, 'pads'],
   [/tartan|running_?track|track_(start|finish)|apron_track/i, 'tartan'],
   [/^green(_|$)|fringe|turf|grass|lawn|fairway|rough|infield|outfield|pitch|gridiron|hedge_?top/i, 'turf'],
   [/bunker|sand|beach|dune|clay|mound|dirt/i, 'sand'],
@@ -277,6 +284,7 @@ export function oneSurfaceSkip(m: AbstractMesh, mat: Material | null | undefined
   if (mat.bumpTexture) return 'has relief';
   if (mat instanceof StandardMaterial && mat.disableLighting) return 'unlit';
   if (mat instanceof PBRMaterial && mat.unlit) return 'unlit';
+  if (/^fel_sign/.test(mat.emissiveTexture?.name ?? '')) return 'a sign';
   const e = mat.emissiveColor, a = colourOf(mat);
   if (!mat.emissiveTexture && Math.max(e.r, e.g, e.b) > Math.max(0.35, Math.max(...a) * 0.75)) return 'lit from inside';
   for (let p = m.parent; p; p = p.parent) if ((p as unknown as { skeleton?: unknown }).skeleton) return 'on a body';
@@ -315,6 +323,10 @@ export const STILL_MOST = 160;
 
 /** A board painted with light (an ad, a scoreboard's frame) in daylight glows at this much of itself, or the sun burns it white. */
 export const DAY_BOARD = 0.5;
+/** A sign's lit words on a dark face, by day: the words keep this much of their light and the face this much of its paint, so they still read in the sun. */
+export const DAY_SIGN = { words: 0.8, face: 0.35 };
+/** A venue box's painted crowd in the sun: the light it was given to be seen in the dark greyed it out. */
+export const DAY_SEATS = 0.4;
 /** The painted walls of a crowd and the bodies in the seats, which at night stand outside every light the venue has. */
 const NIGHT_SEATS = /^(wall_mat_|crowd_body_mat|crowd_card_mat)/;
 const turnNormals = (m: Mesh): void => { const n = m.getVerticesData(VertexBuffer.NormalKind); if (n) m.setVerticesData(VertexBuffer.NormalKind, Array.from(n, (v) => -v)); };
@@ -477,6 +489,18 @@ export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day =
       if (/^wall_/.test(m.name) && faceIn(m as Mesh)) undo.push(() => { turnNormals(m as Mesh); });
       asked.add(mat);
       const e = m.getBoundingInfo().boundingBox.extendSizeWorld, pic = mat.emissiveTexture;
+      if (mat instanceof PBRMaterial && m.name === 'net' && mat.alpha < 1 && !mat.albedoTexture) {   // a net, not a sheet of milky glass
+        const tex = netTexture(scene), a0 = mat.alpha, c0 = mat.albedoColor, l0 = mat.useAlphaFromAlbedoTexture; awake(mat);
+        mat.albedoTexture = tex; mat.useAlphaFromAlbedoTexture = true; mat.albedoColor = Color3.White(); mat.alpha = 1;
+        undo.push(() => { mat.albedoTexture = null; mat.useAlphaFromAlbedoTexture = l0; mat.albedoColor = c0; mat.alpha = a0; tex.dispose(); });
+        continue;
+      }
+      if (day && mat instanceof PBRMaterial && pic && (/^fel_sign/.test(pic.name) || /^wall_mat_/.test(mat.name))) {
+        const was = mat.emissiveColor, face = mat.albedoColor, sign = /^fel_sign/.test(pic.name); awake(mat);
+        mat.emissiveColor = was.scale(sign ? DAY_SIGN.words : DAY_SEATS); if (sign) mat.albedoColor = face.scale(DAY_SIGN.face);
+        undo.push(() => { mat.emissiveColor = was; mat.albedoColor = face; });
+        continue;
+      }
       if (mat.alpha < 1 && isPane({ alpha: mat.alpha, pic: !!(pic || (mat instanceof PBRMaterial ? mat.albedoTexture : mat.diffuseTexture)), name: `${m.name} ${mat.name}`, half: e })) {
         const was = mat.alpha; awake(mat); mat.alpha = was * PANE_CLEAR; undo.push(() => { mat.alpha = was; });
       } else if (mat instanceof StandardMaterial && washedBoard(mat)) {
