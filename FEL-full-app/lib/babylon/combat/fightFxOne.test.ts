@@ -87,7 +87,7 @@ describe('the extras give way, and the yard streaks', () => {
   });
   it('the yard caps: null on a desktop or at 0', () => {
     knobs.set('perf.adventurePhoneStreaks', 1);
-    expect(adventurePhoneCaps(sc('mobile', 'adventure'))).toEqual({ streakCap: 14, sparkCap: 8 }); expect(adventurePhoneCaps(sc('desktop', 'adventure'))).toBe(null);
+    expect(adventurePhoneCaps(sc('mobile', 'adventure'))).toEqual({ streakCap: 10, sparkCap: 5, burstCap: 9 }); expect(adventurePhoneCaps(sc('desktop', 'adventure'))).toBe(null);
     knobs.set('perf.adventurePhoneStreaks', 0); expect(adventurePhoneCaps(sc('mobile', 'adventure'))).toBe(null);
   });
 });

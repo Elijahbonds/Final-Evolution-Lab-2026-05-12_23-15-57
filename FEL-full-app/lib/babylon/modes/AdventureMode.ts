@@ -280,6 +280,7 @@ export const AdventureMode: ModeDefinition = {
     });
     const magicView = bindMagicView({ scene, bus: host.bus, magic: host.magic, actors: host.world.actors, localPlayerId: host.playerId, juice: ctx.juice });
     const yardCaps = adventurePhoneCaps(scene);   // lane/fight-b (perf.adventurePhoneStreaks): null on a desktop or with the knob at 0
+    if (yardCaps) (scene.metadata ??= {}).felPhoneBurstCap = yardCaps.burstCap;   // visual/ParticleBudget: the hits' share of the row
     const sparks = new GrindSparksView(scene, me.root, 'player', { sparkCap: yardCaps?.sparkCap });
     const speed = new SpeedFlightView(scene, ctx.camera, 'player', { streakCap: yardCaps?.streakCap });
 

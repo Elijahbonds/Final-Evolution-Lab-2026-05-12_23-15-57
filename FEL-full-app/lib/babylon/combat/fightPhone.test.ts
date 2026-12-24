@@ -9,7 +9,7 @@ vi.mock('@/lib/feel-panel/feel', () => ({ feel: (id: string, def: number) => kno
 
 import { FIGHT_PHONE_CEILING, FIGHT_PHONE_STEADY_CAP, PARTICLE_BUDGET, PHONE_BURST_FLOOR, burstFloor, fitBurst, oneHitCeiling, particleBudget, phoneModeCeiling, phoneSteadyCap } from '../visual/ParticleBudget';
 import { COMBAT_BARS2, COMBAT_ULTIMATES, combatBars2On, combatUltimatesOn } from './supers';
-import { FIGHT_FAR_M, FIGHT_PHONE_TRIM, fightPhoneFar, fightPhoneSet, hordePhoneBodies, hordePhoneCrowd, fightPhonePlain, brBodyLooks } from './fightPhone';
+import { FIGHT_FAR_M, FIGHT_PHONE_TRIM, fightPhoneFar, fightPhoneSet, hordePhoneBodies, hordePhoneCrowd, fightPhonePlain, outOfView } from './fightPhone';
 
 const md = (felTier: string, felModeId: string) => ({ metadata: { felTier, felModeId } });
 const FIGHTS = ['showdown', 'duel', 'mixedcombat'] as const;
@@ -124,13 +124,13 @@ describe('the set and the horde switches', () => {
   });
 });
 
-describe('the battle royale on a phone: who is drawn as a body (brBodyLooks)', () => {
-  const r = (d: number, inView = true, was = false) => ({ d, inView, was, look: 'body' as 'body' | 'stand-in' | 'none' });
-  it('the nearest three in view keep their bodies, a farther one wears the stand-in, one out of view is not drawn', () => {
-    expect(brBodyLooks([r(50), r(20), r(10), r(40), r(5, false)]).map((x) => x.look)).toEqual(['stand-in', 'body', 'body', 'body', 'none']);
+describe('the battle royale on a phone: a rival nobody can see is not drawn (outOfView)', () => {
+  const left = [{ normal: { x: 1, y: 0, z: 0 }, d: 0 }];   // sees x > 0
+  it('in view, or within the room the camera may turn into, is drawn; behind it is not', () => {
+    expect([3, -1, -4].map((x) => outOfView(left, { x, y: 0, z: 0 }, 10))).toEqual([false, false, true]);
+    expect(outOfView(left, { x: -4, y: 0, z: 0 }, 40)).toBe(false);   // far off, a small turn brings it in
+    expect(outOfView([], { x: -99, y: 0, z: 0 }, 1)).toBe(false);
   });
-  it('a rival inside 15 m always keeps its body', () => { expect(brBodyLooks([r(3), r(6), r(9), r(12), r(15), r(15.1)]).map((x) => x.look)).toEqual(['body', 'body', 'body', 'body', 'body', 'stand-in']); });
-  it('two at like distances do not trade every frame', () => { expect(brBodyLooks([r(20), r(21), r(30, true, false), r(32, true, true)]).map((x) => x.look)).toEqual(['body', 'body', 'stand-in', 'body']); });
 });
 
 describe('the per-mode supers gate (supers.ts COMBAT_SUPERS_BY_MODE)', () => {

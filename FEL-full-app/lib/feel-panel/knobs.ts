@@ -4867,7 +4867,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phone only. The blow keeps its star, ring and two streaks; the horde chi aura carries 5 motes, not 40; in Showdown a new blow puts out the last star and ring. 0 = each extra keeps two particles whatever is in the air.',
   },
   {
-    id: 'perf.adventurePhoneStreaks', label: 'Adventure yard on a phone: speed streaks at most 14 alive and grind sparks 8 (1) / 300 and 140 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    id: 'perf.adventurePhoneStreaks', label: 'Adventure yard on a phone: at most 10 speed streaks, 5 grind sparks and 9 hit sparks alive (1) / 300, 140 and every spark (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
     source: 'lib/babylon/combat/fightPhone.ts ADVENTURE_PHONE_STREAKS',
     hint: 'Phone only. The story keeps its own caps (perf.storyPhoneStreaks). 0 = as before.',
   },
@@ -4877,9 +4877,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phone only. Same skeleton, moves and numbers; you keep your full body. 0 = the parts as before.',
   },
   {
-    id: 'perf.brPhoneSet', label: 'Adventure battle royale on a phone: the island as one mesh a surface, the nearest rivals as bodies, 480 particles at most', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    id: 'perf.brPhoneSet', label: 'Adventure battle royale on a phone: the island as one mesh a surface, rivals out of view not drawn, 480 particles at most', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
     source: 'lib/babylon/combat/fightPhone.ts BR_PHONE_SET',
-    hint: 'Phone only. The island looks the same. Your partner, the rival you lock on, the nearest three in view and any within 15 m keep their bodies; the rest wear the plain stand-in the far ones wear. Fewer sparks in a crowded fight. 0 = as before. Read when a match starts.',
+    hint: 'Phone only. The island and everyone in view look the same. Fewer sparks in a crowded fight. 0 = as before. Read when a match starts.',
   },
 
 

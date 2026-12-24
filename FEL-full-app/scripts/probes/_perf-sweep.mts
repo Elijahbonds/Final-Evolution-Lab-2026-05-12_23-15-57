@@ -143,11 +143,11 @@ const INSTRUMENT = `(() => {
       // lane/fight-b: the adventure family has a director but neither the fight seam nor combatFx (its hits come off the bus): the same three
       // tiers are staged through the director alone, at a foe 1.5 m ahead
       if (S && !F && !fi && root && root.getAbsolutePosition) {
-        const p = root.getAbsolutePosition(), me = { x: p.x, z: p.z }, foe = { x: p.x, z: p.z + 1.5 };
+        const at = () => root.getAbsolutePosition();   // read live: the runner does not stop for a staged super
         if (window.__stK !== k) { window.__stK = k; window.__stDef = null;
           const asks = [{ stickAway: true, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 0.2, foeHp01: 0.1, foeStaggered: true, inReach: true }];
           const d = S.pick(asks[k % 3], 'stage' + k);
-          if (d) { window.__stDef = d; window.__stN = (window.__stN || 0) + 1; S.start(d, { mine: true, atk: () => me, def: () => foe, windupSec: 0.28 }, undefined, 'stage' + k); } }
+          if (d) { window.__stDef = d; window.__stN = (window.__stN || 0) + 1; S.start(d, { mine: true, atk: () => ({ x: at().x, z: at().z }), def: () => ({ x: at().x, z: at().z + 1.5 }), windupSec: 0.28 }, undefined, 'stage' + k); } }
         if (window.__stDef && ph > 0.3) { const d = window.__stDef; window.__stDef = null; S.land(d, true); }
       }
       if (S && F && fi && fi.foe && root && root.getAbsolutePosition) {

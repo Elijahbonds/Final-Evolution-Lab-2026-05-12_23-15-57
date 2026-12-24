@@ -108,7 +108,7 @@ export function oneHitCeiling(scene: { metadata?: unknown }): boolean {
 /** The fewest particles a burst is trimmed to under a phone mode ceiling (the tier's MIN_BURST is 4): four hits landing at once must not each keep four. */
 export const PHONE_BURST_FLOOR = 2;
 
-type Md = { felTier?: string; felModeId?: string; felParticleScale?: number } | null | undefined;
+type Md = { felTier?: string; felModeId?: string; felParticleScale?: number; felPhoneBurstCap?: number } | null | undefined;
 
 /** The phone ceiling for the scene's mode, or null (another tier, or a mode without one). */
 export function phoneModeCeiling(scene: { metadata?: unknown }): number | null {
@@ -139,6 +139,7 @@ export function particleBudgetScale(scene: { metadata?: unknown }): number {
 
 /** The scene's ceiling, from the tier the harness recorded (desktop when there is none: a test scene, the Closet). */
 export function particleBudget(scene: { metadata?: unknown }): number {
+  const bursts = burstShare(scene); if (bursts !== null) return Math.round(bursts * particleBudgetScale(scene));
   const t = (scene.metadata as Md)?.felTier;
   const tier = t === 'mobile' || t === 'high' ? PARTICLE_BUDGET[t] : PARTICLE_BUDGET.desktop;
   const base = Math.min(tier, phoneModeCeiling(scene) ?? Infinity);   // a phone's mode ceiling (above): only ever lowers the tier's
@@ -160,9 +161,16 @@ export function extrasGiveWay(scene: { metadata?: unknown }): boolean {
   return !!id && PHONE_TIGHT_MODES.has(id) && phoneModeCeiling(scene) !== null && fightPhoneTightOn();
 }
 
+/** lane/fight-b (perf.adventurePhoneStreaks): the Adventure yard on a phone splits its row by hand: the steady streams hold their own caps, and every
+ *  one-shot burst together this many. Null anywhere else. */
+export function burstShare(scene: { metadata?: unknown }): number | null {
+  const md = scene.metadata as Md; return md?.felTier === 'mobile' && typeof md.felPhoneBurstCap === 'number' ? md.felPhoneBurstCap : null;
+}
+
 /** The fewest a burst keeps in this scene: MIN_BURST, or PHONE_BURST_FLOOR on a phone in a mode with its own ceiling. */
 export function burstFloor(scene: { metadata?: unknown }): number {
   const c = phoneModeCeiling(scene);
+  if (burstShare(scene) !== null) return 0;   // lane/fight-b
   if (c === 0) return 0;   // lane/fight-perf: a row of 0 (Mixed Combat on a phone) holds no particle: no floor, so every burst is 0
   if (extrasGiveWay(scene)) return 0;   // lane/fight-b
   return c === null ? MIN_BURST : PHONE_BURST_FLOOR;
@@ -205,6 +213,7 @@ export function reservedParticles(scene: { particleSystems: ReadonlyArray<Sys> }
 
 /** The count a burst measures its room against: reserved in a one-hit ceiling mode, committed in any other phone ceiling mode, live everywhere else. */
 export function roomUsed(scene: { metadata?: unknown; particleSystems: ReadonlyArray<Sys> }): number {
+  if (burstShare(scene) !== null) { let n = 0; for (const ps of scene.particleSystems) if ((ps.manualEmitCount ?? -1) >= 0) n += ps.getActiveCount() + ps.manualEmitCount!; return n; }   // lane/fight-b: the bursts alone
   if (phoneModeCeiling(scene) === null) return liveParticles(scene);
   return oneHitCeiling(scene) ? reservedParticles(scene) : committedParticles(scene);
 }

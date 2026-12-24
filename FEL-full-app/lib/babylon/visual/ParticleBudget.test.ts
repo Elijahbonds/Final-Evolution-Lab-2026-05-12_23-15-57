@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import { ADVENTURE_PHONE_CAPS } from '../combat/fightPhone';
 import { MIN_BURST, PARTICLE_BUDGET, PHONE_BURST_FLOOR, PHONE_MODE_CEILING, PHONE_ONE_HIT_MODES, PHONE_STEADY_CAP, burstFloor, committedParticles, oneHitCeiling, reservedParticles, fitBurst, liveParticles, particleBudget, particleBudgetScale, phoneModeCeiling, phoneSteadyCap, phoneSystemCap, roomUsed, setParticleBudgetScale } from './ParticleBudget';
 
 const sceneLike = (md: Record<string, unknown> | null, counts: number[] = []) =>
@@ -111,6 +112,12 @@ describe('a phone mode ceiling', () => {
 describe('Karate VS on a phone', () => {
   const phone = (modeId = 'karate-vs') => ({ metadata: { felTier: 'mobile', felModeId: modeId } });
 
+  it('the Adventure yard on a phone: the bursts share what its streaks leave of the row of 24, counted apart from them', () => {   // lane/fight-b
+    const c = ADVENTURE_PHONE_CAPS, sc = { metadata: { felTier: 'mobile', felModeId: 'adventure', felPhoneBurstCap: c.bursts }, particleSystems: [{ getActiveCount: () => 10, manualEmitCount: -1 }, { getActiveCount: () => 3, manualEmitCount: 2 }] };
+    expect(c.streaks + c.sparks + c.bursts).toBeLessThanOrEqual(24);
+    expect([particleBudget(sc as never), roomUsed(sc as never), burstFloor(sc as never)]).toEqual([9, 5, 0]);
+    expect(particleBudget({ metadata: { felTier: 'desktop', felPhoneBurstCap: 9 } } as never)).toBe(PARTICLE_BUDGET.desktop);
+  });
   it('the battle royale holds under its row of 591 on a phone (perf.brPhoneSet), nowhere else', () => {   // lane/fight-b
     const t = JSON.parse(readFileSync(join(__dirname, '..', 'config', 'mobileBudget.json'), 'utf8')) as { modes: Record<string, { budget: { particles: number } }> };
     expect(t.modes.adventure_br.budget.particles).toBe(591);

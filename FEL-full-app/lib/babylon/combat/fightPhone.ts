@@ -40,7 +40,7 @@ export const FIGHT_PHONE_TIGHT = 1;    // SHIPPED ON (lane/fight-b, measured: do
 export const BR_BAKED_BODY = 0;        // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = the battle royale's rivals drawn as one baked mesh each (combat/hordeBody.ts); 0 = as before
 export const ADVENTURE_PHONE_STREAKS = 1;   // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = the adventure yard's speed streaks and grind sparks held to its phone row; 0 = 300 and 140
 /** The yard's caps on a phone (its row is 24 live particles; the story's own row is 80 and keeps its 48 and 24). [new numbers] */
-export const ADVENTURE_PHONE_CAPS = { streaks: 14, sparks: 8 } as const;
+export const ADVENTURE_PHONE_CAPS = { streaks: 10, sparks: 5, bursts: 9 } as const;   // together the row's 24: a hit threw 32 sparks over the 14 streaks (33 measured)
 
 type Md = { felTier?: string; felModeId?: string } | null | undefined;
 const onPhone = (scene: { metadata?: unknown }): boolean => (scene.metadata as Md)?.felTier === 'mobile';
@@ -84,8 +84,8 @@ export function fightPhoneOneFx(scene: { metadata?: unknown }): boolean { return
 /** The phone tier with `perf.fightPhoneFold` on. */
 export function fightPhoneFold(scene: { metadata?: unknown }): boolean { return onPhone(scene) && feel('perf.fightPhoneFold', FIGHT_PHONE_FOLD) >= 0.5; }
 /** The yard's streak and spark caps on this scene (null = the systems' own sizes). */
-export function adventurePhoneCaps(scene: { metadata?: unknown }): { streakCap: number; sparkCap: number } | null {
-  return onPhone(scene) && feel('perf.adventurePhoneStreaks', ADVENTURE_PHONE_STREAKS) >= 0.5 ? { streakCap: ADVENTURE_PHONE_CAPS.streaks, sparkCap: ADVENTURE_PHONE_CAPS.sparks } : null;
+export function adventurePhoneCaps(scene: { metadata?: unknown }): { streakCap: number; sparkCap: number; burstCap: number } | null {
+  return onPhone(scene) && feel('perf.adventurePhoneStreaks', ADVENTURE_PHONE_STREAKS) >= 0.5 ? { streakCap: ADVENTURE_PHONE_CAPS.streaks, sparkCap: ADVENTURE_PHONE_CAPS.sparks, burstCap: ADVENTURE_PHONE_CAPS.bursts } : null;
 }
 /** lane/fight-b: 1 = on a phone the battle royale's still island pieces are drawn as one mesh a surface, its chests are shadow movers, and at most
  *  BR_PHONE_PARTICLES are alive (the bots' far fights each throw full sparks: 783 measured on a row of 591). Look cut: the sparks. */
@@ -94,19 +94,11 @@ export const BR_PHONE_SET = 0;
 export const BR_PHONE_PARTICLES = 480;
 export const brPhoneSetOn = (): boolean => feel('perf.brPhoneSet', BR_PHONE_SET) >= 0.5;
 export function brPhoneSet(scene: { metadata?: unknown }): boolean { return onPhone(scene) && brPhoneSetOn(); }
-/** [new numbers] With perf.brPhoneSet: the rivals in view that keep their bodies, the distance inside which one always does, and the hold (m) that
- *  stops two at like distances trading every frame. The row counts four people: you and three. */
-export const BR_BODIES_MAX = 3;
-export const BR_BODY_NEAR_M = 15;
-export const BR_BODY_HOLD_M = 3;
-/** Pure: how each rival inside the skinned range is drawn. Out of view: nothing. In view: the nearest BR_BODIES_MAX and any inside
- *  BR_BODY_NEAR_M as a body; the rest wear the stand-in a rival past 55 m already wears. `was`: drawn as a body last frame. */
-export function brBodyLooks<T extends { d: number; inView: boolean; was: boolean; look: 'body' | 'stand-in' | 'none' }>(rivals: T[]): T[] {
-  const key = (r: T): number => r.d - (r.was ? BR_BODY_HOLD_M : 0);
-  const seen = rivals.filter((r) => r.inView).sort((a, b) => key(a) - key(b));
-  for (const r of rivals) r.look = 'none';
-  seen.forEach((r, i) => { r.look = i < BR_BODIES_MAX || r.d <= BR_BODY_NEAR_M ? 'body' : 'stand-in'; });
-  return rivals;
+/** Pure: is a body at `p` outside every view the camera can turn to before the next frame? `planes` face inward; the room grows with the distance
+ *  (a turn moves a far body farther across the screen). perf.brPhoneSet: a rival nobody can see is not skinned or drawn. [new numbers] */
+export function outOfView(planes: readonly { normal: { x: number; y: number; z: number }; d: number }[], p: { x: number; y: number; z: number }, dist: number): boolean {
+  const room = 1.3 + dist * 0.1;
+  return planes.some((q) => q.normal.x * p.x + q.normal.y * (p.y + 1) + q.normal.z * p.z + q.d < -room);
 }
 /** The phone tier with `perf.brBakedBody` on. */
 export function brBakedBody(scene: { metadata?: unknown }): boolean { return onPhone(scene) && feel('perf.brBakedBody', BR_BAKED_BODY) >= 0.5; }

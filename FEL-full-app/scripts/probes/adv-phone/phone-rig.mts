@@ -157,10 +157,10 @@ async function goTo(page: Page, name: string, ms = 2500) {
 }
 
 const STAGE = `(() => { let k = 0; window.__staged = 0; setInterval(() => { try {
-  const S = window.__FEL_DEV__.scene.metadata.felSupers, a = ${SEAM}; if (!S || !a) return; const p = a.host.player.pos, me = { x: p.x, z: p.z }, foe = { x: p.x, z: p.z - 1.5 };
+  const S = window.__FEL_DEV__.scene.metadata.felSupers, a = ${SEAM}; if (!S || !a) return; const p = () => a.host.player.pos;
   const asks = [{ stickAway: true, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 0.2, foeHp01: 0.1, foeStaggered: true, inReach: true }];
   const n = 'stage' + k, d = S.pick(asks[k++ % 3], n); if (!d) return; window.__staged++;
-  S.start(d, { mine: true, atk: () => me, def: () => foe, windupSec: 0.28 }, undefined, n); setTimeout(() => S.land(d, true), 300);
+  S.start(d, { mine: true, atk: () => ({ x: p().x, z: p().z }), def: () => ({ x: p().x, z: p().z - 1.5 }), windupSec: 0.28 }, undefined, n); setTimeout(() => S.land(d, true), 300);
 } catch (e) { window.__stErr = String(e).slice(0, 200); } }, 2400); })()`;
 const LAUNCH = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'];
 
