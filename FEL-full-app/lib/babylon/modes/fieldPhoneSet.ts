@@ -20,7 +20,20 @@ export const FIELD_PHONE_SET = 1;
 export const fieldPhoneSetOn = (scene: Scene): boolean =>
   (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile' && feel('perf.fieldPhoneSet', FIELD_PHONE_SET) >= 0.5;
 
+/** perf.dunkPhoneSet (lane/scenery-seat, 2026-12-24): 1 = the same for the Dunk on a phone: its still set merged once its dressing is in, its
+ *  take-off mark a shadow mover (taken for scenery, its first showings re-drew every still caster, 31 extra draws a frame); 0 = as before. */
+export const DUNK_PHONE_SET = 1;
+/** The Dunk's corner props (the bus, the tent) land after the shadow bake and joined it once they had stood still: 32 extra draws in a frame,
+ *  twice. On a phone, with the set on, they are shadow movers: the same map, drawn with the moving casters. */
+export function markDunkCornerProp(scene: Scene, root: TransformNode): void {
+  if (fieldPhoneSetOn(scene) && feel('perf.dunkPhoneSet', DUNK_PHONE_SET) >= 0.5) for (const m of root.getChildMeshes(false)) markShadowMover(m);
+}
+
 export interface FieldSet {
+  /** Its own knob, beside perf.fieldPhoneSet. */
+  on?: () => boolean;
+  /** Its venue is dressed behind the READY card (deferDressing): merge once, when that is in. */
+  late?: boolean;
   /** Which mode this is, and the venue it stands in (two modes report `soccer`; only the penalty stands in `penalty`). */
   venue?: string;
   /** Merge the still set (else only the movers: the mode is inside its row and a merge would buy nothing). */
@@ -29,6 +42,8 @@ export interface FieldSet {
   zones?: boolean;
   /** The mode's own still pieces that hang from no venue root. */
   own?: RegExp;
+  /** The mode's own standing order: names never merged here. */
+  never?: RegExp;
   /** Pieces shown, hidden or moved in play, beside MARKS. */
   movers?: RegExp;
 }
@@ -43,6 +58,7 @@ export const FIELD_SETS: Readonly<Record<string, FieldSet>> = {
   golf: { merge: false, movers: /^(pinFlag|gp_fan_blades)$/ },
   derby: { merge: true, own: /^(plate|mound|stand_)/, movers: /^derby_cue$/ },   // inside its row by 5 meshes, and one batter whose body lands unmerged is 8
   volleyball: { merge: false },
+  dunk: { on: () => feel('perf.dunkPhoneSet', DUNK_PHONE_SET) >= 0.5, late: true, merge: true, own: /^jt_(top|front|steel)$/, never: /palm/, movers: /^dunk_takeoff_mark$/ },
 };
 /** Every field mode's marks and balls: the aim and landing marks, and whatever the ball is called. */
 const MARKS = /^(aim_|ring_|recover_mark$|[a-z]*_?ball$|meshy_ball)/;
@@ -52,12 +68,12 @@ const MARKS = /^(aim_|ring_|recover_mark$|[a-z]*_?ball$|meshy_ball)/;
 const LEFT_ALONE = /^(fel_decal|fel_discs|player_|acc_|lhead|flood_|aero_(check|start|arch))|(^|_)Mesh_\d+$/;
 
 /** A venue a mode has mounted (NexusVenue.mountVenue, racing/aeroWorlds): its root and when its late dressing is in. */
-interface FieldVenue { id: string; root: TransformNode; dressing: () => Promise<unknown> | null }
+interface FieldVenue { id: string; root: TransformNode; dressing: () => Promise<unknown> | null; late?: Promise<unknown> }
 const venues = new WeakMap<Scene, FieldVenue[]>();
 const heard = new WeakMap<Scene, (v: FieldVenue) => void>();
 /** Note a venue as it is mounted. Holds nothing past the scene; a disposed venue drops out on the next read. */
-export function noteFieldVenue(scene: Scene, id: string, root: TransformNode, dressing: () => Promise<unknown> | null): void {
-  const v = { id, root, dressing };
+export function noteFieldVenue(scene: Scene, id: string, root: TransformNode, dressing: () => Promise<unknown> | null, late?: Promise<unknown>): void {
+  const v = { id, root, dressing, late };
   venues.set(scene, [...venuesOf(scene), v]);
   heard.get(scene)?.(v);
 }
@@ -66,7 +82,7 @@ const venuesOf = (scene: Scene): FieldVenue[] => (venues.get(scene) ?? []).filte
 /** What this mode's table says, or null (another mode, or its namesake in another venue). */
 export function fieldSetFor(scene: Scene, modeId: string): FieldSet | null {
   const f = FIELD_SETS[modeId];
-  return f && (!f.venue || venuesOf(scene).some((v) => v.id === f.venue)) ? f : null;
+  return f && (!f.on || f.on()) && (!f.venue || venuesOf(scene).some((v) => v.id === f.venue)) ? f : null;
 }
 const isMover = (name: string, f: FieldSet): boolean => MARKS.test(name) || !!f.movers?.test(name);
 const isFixture = (m: AbstractMesh): boolean => GLOW_MESH.test(m.name) || (!!m.material && GLOW_MATERIAL.test(m.material.name));
@@ -75,7 +91,7 @@ const isFixture = (m: AbstractMesh): boolean => GLOW_MESH.test(m.name) || (!!m.m
  *  mode's own pieces by name. staticSetMerge judges each: only what is solid, still and plain is taken. */
 export function fieldSetPieces(scene: Scene, f: FieldSet): AbstractMesh[] {
   const roots = venuesOf(scene).map((v) => v.root);
-  return scene.meshes.filter((m) => !LEFT_ALONE.test(m.name) && !isMover(m.name, f) && !isFixture(m)
+  return scene.meshes.filter((m) => !LEFT_ALONE.test(m.name) && !f.never?.test(m.name) && !isMover(m.name, f) && !isFixture(m)
     && (!!f.own?.test(m.name) || (!m.parent && (m as Mesh).hasThinInstances) || roots.some((r) => m.isDescendantOf(r))));
 }
 
@@ -122,7 +138,7 @@ export function mountFieldPhoneSet(scene: Scene, modeId: string): StaticSetHandl
   const go = (): void => { if (!gone && !scene.isDisposed) set?.add(); };
   // a task later, as football's: LightRig gives the last-built pieces their shadow receiving in a task of its own
   const later = (): void => TimingTools.SetImmediate(go);
-  const landed = (v: FieldVenue): void => { void (v.dressing() ?? Promise.resolve()).then(later, later); };
+  const landed = (v: FieldVenue): void => { void ((f.late ? v.late : null) ?? v.dressing() ?? Promise.resolve()).then(later, later); };
   if (set) { venuesOf(scene).forEach(landed); heard.set(scene, landed); }
   return {
     add: () => set?.add() ?? 0,

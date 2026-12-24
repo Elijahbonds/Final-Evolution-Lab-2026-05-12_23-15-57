@@ -17,9 +17,15 @@
   const systems = () => scene.particleSystems.filter((p) => p.getActiveCount && p.getActiveCount() > 0).map((p) => `${p.name}:${p.getActiveCount()}`);
   const hud = () => { try { const h = window.__FEL_QA__ && window.__FEL_QA__.rawHud ? window.__FEL_QA__.rawHud() : {}; const o = {}; for (const k of ['banner', 'hint', 'drive', 'down', 'round', 'phase', 'title', 'event', 'time', 'board']) if (h[k] !== undefined && h[k] !== '' && h[k] !== null) o[k] = String(typeof h[k] === 'object' ? JSON.stringify(h[k]) : h[k]).slice(0, 80); return o; } catch { return {}; } };
   const cache = () => { const sc = scene.metadata && scene.metadata.felShadowCache; return sc ? sc.stats() : null; };
+  // scenery-seat (2026-12-24): whose draws a frame's are, by mesh (the camera's pass; the outline passes count with their mesh)
+  let per = {}; const wrap = (P) => { const r0 = P.render; P.render = function (...a) { const b = engine._drawCalls.current, out = r0.apply(this, a), d = engine._drawCalls.current - b;
+    if (d) { const m = this._renderingMesh || this._mesh, k = m.name + (this._felPart ? `/${this._felPart.name}` : ''); per[k] = (per[k] || 0) + d; } return out; }; };
+  { const m0 = scene.meshes.find((m) => m.subMeshes && m.subMeshes.length); if (m0) wrap(Object.getPrototypeOf(m0.subMeshes[0])); }
+  const crowd = () => { const l = scene.metadata && scene.metadata.felCrowdLod, e = scene.activeCamera && scene.activeCamera.globalPosition; return l && e ? l.bodies.map((b) => `${b.root.name} ${Math.hypot(...['x', 'y', 'z'].map((k) => b.root.getAbsolutePosition()[k] - e[k])).toFixed(1)}m ${b.far ? 'far' : 'near'} ink ${b.meshes.filter((m) => m.renderOutline).length}`) : []; };
+  const whose = () => Object.entries(per).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}:${v}`);
   let renders = 0, people = 0, peopleNames = [], span = null;
   scene.onAfterRenderObservable.add(() => { renders++; });
-  engine.onBeginFrameObservable.add(() => { d0 = engine._drawCalls.current; sd = 0; od = 0; renders = 0; began = true; scan(); });
+  engine.onBeginFrameObservable.add(() => { d0 = engine._drawCalls.current; sd = 0; od = 0; renders = 0; per = {}; began = true; scan(); });
   engine.onEndFrameObservable.add(() => {
     if (!W.on || !began) return; began = false;
     n++; W.frames = n; const f = window.__frameNo; if (!W.from) W.from = f;
@@ -29,7 +35,7 @@
     const now = { drawCalls: engine._drawCalls.current - d0, activeMeshes: act.length, skinnedBodies: people, particles: parts };
     const st = cache(); let baked = '';
     if (st) { if (bakes >= 0 && st.bakes > bakes) { baked = `${st.lastReason}:${st.lastWho || ''}`; if (W.bakes.length < 60) W.bakes.push({ f, why: baked, draws: now.drawCalls, shadow: sd }); } bakes = st.bakes; }
-    const set = scene.__felPlaySet || scene.__felFieldSet || scene.__felFootballSet;   // the merged set: how often a part of it stood down, and for what
+    const set = scene.__felPlaySet || scene.__felFieldSet || scene.__felFootballSet || (scene.metadata && scene.metadata.felFieldSet);   // the merged set: how often a part of it stood down, and for what
     if (set && n % 5 === 0) for (const y of set.stats().why) if (!/:on$/.test(y)) { const k = y.replace(/_\d+:\d+:/, ' '); if (Object.keys(W.back).length < 40 || W.back[k]) W.back[k] = (W.back[k] || 0) + 1; }
     // the first frames one by one: the READY card, the START press and the first shadow bake
     if (n <= 60) W.head.push([f, now.drawCalls, sd, renders, act.length, window.__phase || '', baked]);
@@ -38,9 +44,9 @@
     // a span: one unbroken stretch over the row on draws or meshes
     if (over.includes('drawCalls') || over.includes('activeMeshes')) { if (!span) { span = { f, to: f, draws: 0, meshes: 0, shadow: 0 }; if (W.spans.length < 80) W.spans.push(span); } span.to = f; if (now.drawCalls > span.draws) { span.draws = now.drawCalls; span.shadow = sd; } span.meshes = Math.max(span.meshes, now.activeMeshes); } else span = null;
     for (const k of Object.keys(now)) if (now[k] > (W.worst[k] || 0)) { W.worst[k] = now[k];
-      W.tops[k] = { f, ...now, shadow: sd, rt: od, renders, baked, cache: st ? `${st.state} statics ${st.statics} moving ${st.moving}` : 'none', hud: hud(), groups: group(), systems: systems(), people: peopleNames.slice(), bm: k === 'drawCalls' && scene.__felBodyMerge && scene.__felBodyMerge.stats ? JSON.stringify(scene.__felBodyMerge.stats()).slice(0, 300) : undefined }; }
+      W.tops[k] = { f, ...now, shadow: sd, rt: od, renders, baked, cache: st ? `${st.state} statics ${st.statics} moving ${st.moving}` : 'none', hud: hud(), groups: group(), systems: systems(), people: peopleNames.slice(), whose: k === 'drawCalls' ? whose() : undefined, crowd: k === 'drawCalls' ? crowd() : undefined, bm: k === 'drawCalls' && scene.__felBodyMerge && scene.__felBodyMerge.stats ? JSON.stringify(scene.__felBodyMerge.stats()).slice(0, 300) : undefined }; }
     // the worst frame that baked nothing: what play itself costs
-    if (!baked && now.drawCalls > (W.worst.noBake || 0)) { W.worst.noBake = now.drawCalls; W.tops.noBake = { f, ...now, shadow: sd, rt: od, renders, hud: hud(), groups: group() }; }
+    if (!baked && now.drawCalls > (W.worst.noBake || 0)) { W.worst.noBake = now.drawCalls; W.tops.noBake = { f, ...now, shadow: sd, rt: od, renders, hud: hud(), groups: group(), whose: whose(), crowd: crowd() }; }
   });
   return 'ok';
 }

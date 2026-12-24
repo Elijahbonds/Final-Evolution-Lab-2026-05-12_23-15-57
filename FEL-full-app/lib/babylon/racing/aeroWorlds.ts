@@ -24,6 +24,7 @@ import { VENUE_PROP_SETS, type PropPlacement } from '../visual/venuePropSets';
 import { buildCloudDeck, type CloudDeckHandle } from '../visual/CloudDeck';
 import { locate, pointAlong, type AeroCircuit } from './aeroCircuits';
 import { underlightFor } from './aeroAtmos';
+import { SCENERY_SEAT, archPath, archRadius, seatScenery, terrainGrid } from './aeroScenery';
 
 export interface AeroWorld {
   root: TransformNode;
@@ -46,25 +47,10 @@ const THEME = {
 const hex = (h: string): Color3 => Color3.FromHexString(h);
 
 /** The terrain grid: heights from the circuit, colours from height + steepness. */
-function buildTerrain(scene: Scene, c: AeroCircuit, root: TransformNode): Mesh {
-  const xs = c.line.pts.map((p) => p.x), zs = c.line.pts.map((p) => p.z);
-  const margin = 300;
-  const minX = Math.min(...xs) - margin, maxX = Math.max(...xs) + margin;
-  const minZ = Math.min(...zs) - margin, maxZ = Math.max(...zs) + margin;
-  const cell = 5;
-  const nx = Math.ceil((maxX - minX) / cell), nz = Math.ceil((maxZ - minZ) / cell);
+export function buildTerrain(scene: Scene, c: AeroCircuit, root: TransformNode): Mesh {
+  const { minX, minZ, cell, nx, nz, heights } = terrainGrid(c);   // scenery-seat: the heights moved to aeroScenery, unchanged, so the scenery stands on them
   const pal = THEME[c.theme];
   const cFloor = hex(pal.floor), cLow = hex(pal.low), cHigh = hex(pal.high), cBand = hex(pal.band), cTop = hex(pal.top);
-  const seabed = c.theme === 'island' ? -6 : c.theme === 'city' ? -6 : c.theme === 'volcano' ? -4 : 0;
-
-  const heights = new Float32Array((nx + 1) * (nz + 1));
-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-    const x = minX + i * cell, z = minZ + j * cell;
-    let h = c.floorAt(x, z);
-    if (c.theme === 'island' && h <= 0.01) h = seabed;          // open water: the seabed sits under the sea
-    if (c.theme === 'city' && h <= -5.9) h = seabed;
-    heights[j * (nx + 1) + i] = h;
-  }
   const positions: number[] = [], colors: number[] = [], uvs: number[] = [], indices: number[] = [];
   const col = new Color3();
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
@@ -141,20 +127,9 @@ function buildTerrain(scene: Scene, c: AeroCircuit, root: TransformNode): Mesh {
 
 /** A rock / ice arch spanning the corridor at a distance along the line. */
 function buildArch(scene: Scene, c: AeroCircuit, a: AeroCircuit['arches'][number], root: TransformNode, i: number): void {
-  const { pos, tangent } = pointAlong(c.line, a.dist);
-  const right = new Vector3(tangent.z, 0, -tangent.x);
-  const half = a.span / 2;
-  const top = pos.y + a.height;
-  const path: Vector3[] = [];
-  for (let k = 0; k <= 20; k++) {
-    const t = Math.PI * (k / 20);
-    const across = -Math.cos(t) * half;
-    const base = c.floorAt(pos.x + right.x * across, pos.z + right.z * across);
-    const y = base + (top - base) * Math.sin(t) - 2;
-    path.push(new Vector3(pos.x + right.x * across, y, pos.z + right.z * across));
-  }
+  const path = archPath(c, a);
   const arch = MeshBuilder.CreateTube(`aero_arch_${i}`, {
-    path, radiusFunction: (k) => 6.5 - 2.2 * Math.sin(Math.PI * (k / 20)), tessellation: 9, cap: Mesh.CAP_ALL,
+    path, radiusFunction: archRadius, tessellation: 9, cap: Mesh.CAP_ALL,
   }, scene);
   const m = c.theme === 'glacier'
     ? VenueKit.paint(scene, `aero_arch_mat_${i}`, '#a9d3f5', 0.08, 0.3)
@@ -318,13 +293,14 @@ const SPIRE_DROP = 5;
  * the near ones stand where they were put, let into the slope (on the walls they hung clear of the ground on the low side), and those first N far
  * ones keep the tint they have always been seen in, so nothing that was on screen changes.
  */
-function seatNearBand(c: AeroCircuit, out: PropPlacement[]): PropPlacement[] {
+function seatNearBand(c: AeroCircuit, out: PropPlacement[], tintOnly: boolean): PropPlacement[] {
   const near = new Map<string, { tint: PropPlacement['tint']; n: number }>(), plain = new Set<string>();
   for (const p of out) if (p.tint) near.set(p.model, { tint: p.tint, n: (near.get(p.model)?.n ?? 0) + 1 }); else plain.add(p.model);
   return out.filter((p) => {
     const both = plain.has(p.model) ? near.get(p.model) : undefined;
     if (!both) return true;
     if (!p.tint) { if (both.n-- > 0) p.tint = both.tint; return true; }
+    if (tintOnly) return true;   // scenery-seat (art.scenerySeat): aeroScenery stands every piece, these and the spires below too
     const kind = p.model.startsWith('tree_') ? 'tree' : 'rock', r = FOOT[kind] * (p.scale ?? 1), here = c.floorAt(p.at[0], p.at[2]);
     let low = here;
     for (let i = 0; i < 8; i++) low = Math.min(low, c.floorAt(p.at[0] + Math.cos(i * Math.PI / 4) * r, p.at[2] + Math.sin(i * Math.PI / 4) * r));
@@ -415,7 +391,9 @@ export function sceneryFor(c: AeroCircuit): PropPlacement[] {
       }
     }
   }
-  return feel('art.tintedPlacesOwn', TINTED_PLACES_OWN) >= 0.5 ? seatNearBand(c, out) : out;
+  const seat = feel('art.scenerySeat', SCENERY_SEAT) >= 0.5;
+  const set = feel('art.tintedPlacesOwn', TINTED_PLACES_OWN) >= 0.5 ? seatNearBand(c, out, seat) : out;
+  return seat ? seatScenery(c, set) : set;
 }
 
 export async function buildAeroWorld(scene: Scene, c: AeroCircuit): Promise<AeroWorld> {

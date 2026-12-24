@@ -1314,6 +1314,16 @@ describe('the feel knob catalogue', () => {
     }
   });
 
+  it('lane/scenery-seat: every knob beside its constant', () => {
+    for (const [id, def] of [['art.scenerySeat', 1], ['art.dressPlacesOwn', 1], ['perf.dunkPhoneSet', 1], ['perf.crowdInkHold', 1]] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.def, k.min, k.max, k.step]).toEqual([def, 0, 1, 1]);
+      expect(k.label + k.hint).not.toMatch(/'/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+  });
+
   it('lane/br-online: the online battle royale waits at 0 for the owner, beside its constant', () => {
     const k = FEEL_KNOB_BY_ID.get('net.brOnline')!;
     expect([k.def, k.min, k.max, k.step]).toEqual([0, 0, 1, 1]);

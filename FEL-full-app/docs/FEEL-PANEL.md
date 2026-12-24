@@ -8437,6 +8437,66 @@ plainer shirt. In the story: no cut, only the new bars.
 
 **Thin margins.** Showdown holds by 2 draws, on the first build of the day it read 100 sideways once. A new effect there needs room made first.
 
+## scenery-seat, 2026-12-24: scenery that stands on the ground, the hub's own trees (lane/scenery-seat)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `art.scenerySeat` | 1 | Aero Aces: every rock, tree, lamp and flag tower stands on ground it could stand on. Read when the course loads. 0 = as before |
+| `art.dressPlacesOwn` | 1 | The Adventure: each world draws its own grass, rocks and trees. Read when the props load. 0 = as before |
+| `perf.dunkPhoneSet` | 1 | Phones, the Dunk: the still set is drawn by a few meshes; the take-off mark and the corner bus and tent never re-draw the still shadows. Read when the mode loads. 0 = as before |
+| `perf.crowdInkHold` | 1 | Phones, the Dunk: an onlooker past 14 m never keeps an ink line put on late. 0 = as before |
+| `perf.crowdPhoneCastNow` | 1 (unchanged) | Now also in `karate`, `karate-vs`, `mixedcombat` and `coast_zone` |
+
+**Aero Aces scenery** (`racing/aeroScenery.ts`). Half the canyon's and the glacier's pieces were put on walls up to 77 degrees steep: whole trunks
+showed and rocks hung in the air. Each piece is now seated on the terrain the player sees. One on gentle ground stays; one on ground too
+steep slides to the nearest place it could stand (the foot of the wall, a ledge, the rim), out of the corridor, the lava tube and the
+arches' feet. Rocks and grass lie to their slope; trees and towers stand upright. The same for every player.
+
+| Course | Pieces | Stayed | Slid | Farthest | Left out |
+|---|---|---|---|---|---|
+| Canyon | 425 | 178 | 247 | 36 m | 0 |
+| Glacier | 403 | 170 | 233 | 24 m | 0 |
+| Volcano | 435 | 311 | 124 | 78 m | 0 |
+| Island | 101 | 93 | 8 | 24 m | 0 |
+| City | 19 | 12 | 7 | 6.5 m | 0 |
+
+`assumption:` the limits are 30 degrees for plants and lamps, 36 for rocks, 18 for stepped spires and 48 for flag towers; a rock may shrink to 0.6 of
+its size where the foot of the wall is narrow; a tree or spire over 6 m keeps 14 m off the corridor. The test holds every piece to its limit, to 0.12 m
+of gap, to half its height showing, and out of the corridor (0.35 m of slack). **What a player will notice:** the walls of the canyon and the
+glacier are bare now, with the trees and spires along the rim and the towers at the foot. A tower slid from the wall stands lower than it did.
+
+Phone row (161 draws / 69 meshes), worst frame of 6 s, before -> after: canyon 62 -> 61 / 17 -> 16 upright, 62 -> 61 / 21 -> 20 sideways; glacier 64 -> 63 /
+23 -> 22, 64 -> 64 / 25 -> 25; island 62 / 20 and 62 / 26, city 62 / 24 and 63 / 30, both unchanged. The volcano never loads in the sweep's own clock; at 18
+fixed places its draws and meshes are the same number for number. Textures are the same. Live particles read 26 both ways, over the row's 0 as
+before (`perf.fieldPhoneFx`).
+
+**The Adventure's hub** (`world/dress.ts`). World 1's props were clones on the hub's shapes, and the engine keeps the places on the shape, so 13 of the
+hub's 17 props were drawn hundreds of metres away, among World 1's. Desktop now shows the hub's two oaks, its grass, bushes and rocks. A phone
+already had them right, because its hub is folded into one mesh from each prop's own places. The story's phone row (86 / 52 / 80 / 48 MB) with
+the hub's three sides added to the sweep: 66 / 39 / 48 / 30 before and after, upright and sideways.
+
+**The city** was checked for the same fault on the running mode, desktop and phone: 16 and 25 thin-instanced sets, no two on one shape. Nothing changed.
+
+**The Dunk's phone row, sideways** (155 draws / 81 meshes / 220 MB), whole attempts, seeds 7, 3 and 11, worst frame of each:
+
+| | Draws | Worst with no shadow re-draw | Meshes | MB |
+|---|---|---|---|---|
+| Before | 174, 164, 174 | 160, 160, 160 | 83, 84, 83 | 203 |
+| Measured with the mark and the merged set | 170, 160, 170 | 170, 160, 162 | 76, 76, 76 | 203 |
+| The same frames less the two causes below | not measured; counted: 150 to 152 | 148, 150, 150 | | |
+
+Three causes. (1) The take-off mark was taken for scenery: its first showings re-drew every still shadow, 31 draws a frame, three frames running
+(now gone). (2) One or two of the five onlookers in every run stood 16 to 30 m away with an ink line the 14 m rule had already taken off: the
+ink pass put it back a frame later, and nobody looked again. 10 to 22 draws in the slam's frame, a different body each run. (3) The corner bus and
+tent land after the shadow bake and joined it later, two more full re-draws. The fixes for (2) and (3) were found in the last measured run and are
+held by tests only: **the row has not been read with them.** The counts above are that run's own per-mesh draws. Upright the row holds: 125 draws, 59
+meshes. The merged set against its pieces in one frozen frame: at most 2 pixels by 1/255, six moments. Particles read 14 on one of three runs before
+(row 12), 12 at most since: the burst varies by run.
+
+**Onlookers' shadows** (`perf.crowdPhoneCastNow` 0 -> 1), shadow draws in the worst frame, upright / sideways: `karate` 14 -> 14 / 14 -> 14, `karate_vs` 6 -> 6 /
+6 -> 6, `mixedcombat` 7 -> 7 / 7 -> 7, the Coast's harbour town 22 -> 18 / 18 -> 18. None rises, so all four are on the list. One run each.
+
+
 ## hair-fit, 2026-12-24: the hair moves with the head (group "Art · models", lane/hair-fit)
 
 **The report:** the guest player's hair leaves a bald patch at the back of the head, on phones and on desktop.
