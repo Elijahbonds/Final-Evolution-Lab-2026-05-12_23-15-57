@@ -91,7 +91,6 @@ export function fitMesh(body: Body, scene: Scene): Mesh | null {
   return mesh;
 }
 
-const same = (a: string, b: string): boolean => a.toUpperCase() === b.toUpperCase();
 const HEX = (v: string | undefined, d: string): string => (v && /^#[0-9a-f]{6}$/i.test(v) ? v : d);
 /** What a dressed body wears that is dear to make again: a preview dresses it on every edit, and only what changed is rebuilt. */
 interface Worn { printKey: string; print: ReturnType<typeof printTexture>; hairKey: string; hair: string }
@@ -106,15 +105,14 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
   const cloth = (hex: string): [number, number, number] => clothAlbedo(linearOf(hex)), part = { tops: cloth(colours.jersey), shorts: cloth(colours.shorts), shoes: cloth(colours.shoes), hair: linearOf(HEX(f.hairColor, defaultFace().hairColor)) };
   let w = worn.get(body.root); if (!w) { w = { printKey: '', print: null, hairKey: '', hair: 'own' }; worn.set(body.root, w); body.root.onDisposeObservable.addOnce(() => { worn.get(body.root)?.print?.dispose(); worn.delete(body.root); }); }
   // a colour nobody picked stays as the kit was made: whoever only changed his skin or his hair keeps the clothes he had
-  const pick = { tops: colourChosen(id, 'tops', colours), shorts: colourChosen(id, 'shorts', colours), shoes: colourChosen(id, 'shoes', colours) }, accent = accentChosen(id, colours), numbered = !!id.jersey && (id.jersey.number > 0 || !!id.jersey.name);
+  const pick = { tops: colourChosen(id, 'tops', colours), shorts: colourChosen(id, 'shorts', colours), shoes: colourChosen(id, 'shoes', colours) }, accent = accentChosen(id, colours), numbered = !!id.jersey;   // an account's number is 0 until it picks one, and its Closet says so
   // the hair every account starts with is the made one: its own black stays, not a flatter copy
   const madeHair = HEX(f.hairColor, defaultFace().hairColor).toUpperCase() === defaultFace().hairColor, seen = new Set<PBRMaterial>();
   for (const m of body.meshes) {
     const mat = m.material; if (!(mat instanceof PBRMaterial) || seen.has(mat)) continue; seen.add(mat);
     const sheet = sheetOf(mat, phone), name = mat.name.toLowerCase(); if (!sheet) continue;
     if (sheet.skin && name.startsWith('skin')) {
-      const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = skinAlbedo(tone); p.contrast = skinContrast(tone);
-      p.kind = same(f.skinTone, defaultFace().skinTone) ? 'off' : 'skin'; out.skin++;   // the tone every account starts with is his own as made
+      const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = skinAlbedo(tone); p.contrast = skinContrast(tone); p.kind = 'skin'; out.skin++;
     } else if (sheet.iris && name.startsWith('eyes')) {
       const p = paintOf(mat); if (!p || f.eyeColor.toUpperCase() === defaultFace().eyeColor) { if (p) p.kind = 'off'; continue; }
       p.keyTrim = sheet.iris; p.trim = linearOf(f.eyeColor); p.kind = 'eyes';

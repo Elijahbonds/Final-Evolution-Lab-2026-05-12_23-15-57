@@ -5,7 +5,7 @@ import { defaultEquipped, defaultFace, defaultJersey, SKIN_TONES, WEARABLES } fr
 import { FREE_ITEMS } from '../../closet/ownership';
 import { emptyCreatorDoc } from '../../creator/look/doc';
 import { identityFrom, type HeroBodyAnswer, type PlayerIdentity } from './playerIdentity';
-import { HERO_ONE_CAN, heroOneFor, neverChanged } from './heroOneWho';
+import { accentChosen, HERO_ONE_CAN, heroOneFor, neverChanged } from './heroOneWho';
 
 const GUEST: HeroBodyAnswer = { body: 'kit-male', guest: true, frame: null, palette: null };
 const IN: HeroBodyAnswer = { ...GUEST, guest: false };
@@ -16,10 +16,10 @@ const wear = (id: PlayerIdentity | null) => heroOneFor(id).wear;
 
 describe('nobody chose anything', () => {
   it('a guest gets the body as made', () => { expect(heroOneFor(identityFrom(null, GUEST, null))).toEqual({ wear: 'own', why: [] }); });
-  it('so does a new account, dressed in the three free starters', () => { expect(wear(player())).toBe('own'); });
+  it('a new account wears it in the skin tone its Closet shows, in the three free starters', () => { expect(wear(player())).toBe('dress'); expect(neverChanged(player())).toBe(true); });
   it('and one whose equipped card only colours the ring', () => {
     const id = identityFrom(closet({ skinCardId: 'c1' }, [{ id: 'c1', displayName: 'X', accent: '#FF3366', mode: 'dunk' }]), IN, null);
-    expect([id.palette.accent, wear(id)]).toEqual(['#FF3366', 'own']);
+    expect([id.palette.accent, wear(id)]).toEqual(['#FF3366', 'dress']); expect(accentChosen(id)).toBe(false);
   });
 });
 
@@ -32,7 +32,7 @@ describe('a look that could not be read is never guessed at', () => {
 
 describe('what the body can wear', () => {
   it('every skin tone, every hair and eye colour, a number, a name', () => {
-    for (const skinTone of SKIN_TONES) expect(wear(player({ face: { skinTone } })), skinTone).toBe(skinTone === defaultFace().skinTone ? 'own' : 'dress');
+    for (const skinTone of SKIN_TONES) expect(wear(player({ face: { skinTone } })), skinTone).toBe('dress');
     expect([wear(player({ face: { hairColor: '#B0B0B0' } })), wear(player({ face: { eyeColor: '#3A5A7A' } })), wear(player({ jersey: { number: 23, name: 'ACE' } }))]).toEqual(['dress', 'dress', 'dress']);
   });
   it('the hair styles looked at on this head, and a second colour in them', () => { for (const hairStyle of HERO_ONE_CAN.builtHair) if (hairStyle !== 'Fade') expect(wear(player({ face: { hairStyle } })), hairStyle).toBe('dress');
@@ -66,7 +66,7 @@ describe('what keeps today’s body', () => {
     const base = player();
     const empty = emptyCreatorDoc();
     const withDoc = (d: object): string | null => wear({ ...base, creator: { ...empty, ...d } as PlayerIdentity['creator'] });
-    expect(withDoc({})).toBe('own');
+    expect(withDoc({})).toBe('dress');
     for (const d of [{ parts: [{}] }, { paint: [{}] }, { clothes: [{}] }, { shape: { face: { noseWide: 1 }, body: {} } }, { shape: { face: {}, body: { chest: 0.5 } } }, { flags: { suit: true } }, { flags: { hide: { hair: true } } }, { eyes: { glow: 1 } }, { hair: { beard: 'full' } }]) expect(withDoc(d), JSON.stringify(d)).toBeNull();
   });
   it('a device that cannot recolour it keeps today’s body for a dressed look, and the made one for a guest', () => {

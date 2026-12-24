@@ -45,14 +45,15 @@ shoes_evo`). Nothing a player owns, saved or paid for is read differently, writt
 
 **What a brand-new player has.** A guest has nothing saved: the default face and colours, and in 1v1 the sport's own kit. A new signed-in
 account is given the default face (medium brown skin, "Fade", black hair, brown eyes) and the three free starters. Neither chose any of it, so
-both get the finished body **as made**.
+the clothes stay **as made** until a colour is picked. A guest's skin is as made too; an account wears the tone its Closet shows as picked, so the
+builder, the profile and the match show the same man.
 
 ## 2. Who gets which body at 2, in every place that shows it
 
 | player | body | why |
 |---|---|---|
 | a guest | finished, as made | nothing saved |
-| an account that never changed anything | finished, as made | it wears what it was born in. An equipped card's colour is the ring's, not the look's |
+| an account that never changed anything | finished: its default skin tone, the clothes as made | it wears what it was born in. An equipped card's colour is the ring's, not the look's |
 | a man who chose skin, eyes, hair colour, one of the 18 styles, colours, a number, a name | finished, in all of it | every part shows |
 | any bought or earned jersey, shorts or shoes | today's | it would go missing |
 | any worn accessory, a beard, another hair style | today's | not good enough on this body yet |
@@ -107,10 +108,10 @@ Same names and it drops in with no code change:
 | place | today | what it needs |
 |---|---|---|
 | **1v1** | **checked** | |
-| **Profile (PRQ page)** | being checked | pictures and load time. The kept picture is taken again the day the body changes |
-| **Closet (the Studio)** | being checked | pictures. An edit the finished body cannot show (a bought item, a face shape, paint, a part) brings today's body in wearing everything as it was, and undoing it brings the finished one back; the body that stands stays until the next is ready. Still open: stickers, paint and taps are placed on today's skin chart, so those tools should stand on today's body from the moment they are opened |
-| **Creator** | being checked | pictures; the same swap |
-| **Workouts, the exercise library, drills** | being checked | hands and back checked on the floor, the bench and the bars. **The Muscles tab colours today's skin** and hides the clothes: the finished body has no skin under its clothes, so that tab has to keep today's body, or a bare finished one is made |
+| **Profile (PRQ page)** | being checked | looked at once on a phone page: right, and clearly better. Load time. The kept picture is taken again the day the body changes |
+| **Closet (the Studio)** | being checked | looked at once on a phone page: right. An edit the finished body cannot show (a bought item, a face shape, paint, a part) brings today's body in wearing everything as it was, and undoing it brings the finished one back; the body that stands stays until the next is ready. Still open: stickers, paint and taps are placed on today's skin chart, so those tools should stand on today's body from the moment they are opened |
+| **Creator** | being checked | looked at once: right; the same swap. It loads the computer's file on a phone, as it does today (3 MB); the finished one is 5.7 MB, so it should ask for the phone's |
+| **Workouts, the exercise library, drills** | being checked | a squat, a floor move and the bench looked at once: right. Hands on the bars still to check. **The Muscles tab does not work on it**: it hides the clothes, and the finished body has no skin under them, so his middle is missing. That tab has to stand on today's body, or a bare finished one is made |
 | **Motion lessons** | being checked | hands and feet against the recording |
 | 3v3, 3-Point, Carnival | being checked | the phone rows with it in them |
 | Dunk, Dunk Duel | being checked | the phone rows; the dunks' own clips checked for tearing |
@@ -133,9 +134,9 @@ The same frozen moment, light 0.6. The probe's own page, not the phone rows' met
 | | phone: draws in the frame | phone: the player's triangles | computer: draws | computer: the player's triangles |
 |---|---|---|---|---|
 | guest | 51 to 41 | 52,475 to 52,557 | 534 to 545 | 55,973 to 84,366 |
-| red kit, deep skin | 57 to 41 | 51,611 to 52,557 | 554 to (not run) | 55,109 to (not run) |
+| red kit, deep skin | 57 to 41 | 51,611 to 52,557 | 554 to 545 | 55,109 to 84,366 |
 | navy kit, pale skin, "Swept" | 57 to 43 | 51,875 to 49,757 | 596 to 536 | 55,493 to 77,678 |
-| white and green, cornrows | 59 to 45 | 51,703 to 49,583 | 562 to (not run) | 53,321 to (not run) |
+| white and green, cornrows | 59 to 45 | 51,703 to 49,583 | 562 to 554 | 53,321 to 75,518 |
 | bought shoes | 52 to 52 | 51,619 to 51,619 | | |
 
 The body's file: 2.24 MB to 2.17 MB on a phone, 3.07 MB to 5.72 MB on a computer.

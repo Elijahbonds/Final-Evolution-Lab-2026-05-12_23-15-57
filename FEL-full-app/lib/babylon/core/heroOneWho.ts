@@ -4,7 +4,8 @@
 // `art.heroOne` 2 asks this file at the player's spawn. The finished body is worn only when EVERY part of the player's look can be shown
 // on it; anyone else keeps today's body, untouched. The answer carries its reasons, so a player left on today's body is never a mystery.
 //
-//   'own'    nothing was ever chosen (a guest, or an account still on the defaults): the finished body as it was made.
+//   'own'    a guest: nothing is saved, so the finished body as it was made.
+//            (An account always wears its own skin tone, the one its Closet shows as picked, and the clothes as made until it picks a colour.)
 //   'dress'  something was chosen, and all of it shows: the body in this player's skin, eyes, hair, colours, number and name.
 //   null     something would go missing, or the look could not be read: today's body.
 //
@@ -101,7 +102,7 @@ export function accentChosen(id: PlayerIdentity, palette: PlayerIdentity['palett
 export function heroOneFor(id: PlayerIdentity | null, can: HeroCan = HERO_ONE_CAN, opts: { paint?: boolean } = {}): HeroVerdict {
   if (!id || id.unread) return { wear: null, why: ['the saved look could not be read'] };
   if (id.body !== can.sex) return { wear: null, why: [id.body === 'scan' ? 'the owner’s scan body' : 'a body no finished one stands for yet'] };
-  if (neverChanged(id)) return { wear: 'own', why: [] };
+  if (!id.custom && neverChanged(id)) return { wear: 'own', why: [] };
   const why: string[] = [], f = id.face, d = defaultFace();
   if (opts.paint === false) why.push('this device cannot recolour the finished body');
   if (framed(id)) why.push('their own height or build');

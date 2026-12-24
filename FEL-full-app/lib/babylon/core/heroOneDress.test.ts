@@ -35,10 +35,10 @@ describe.each([['desktop', HERO_ONE_URL], ['mobile', HERO_ONE_MOBILE_URL]] as co
   }, 60_000);
   it('what nobody picked stays as made: a new skin leaves the clothes alone, a new shirt leaves the skin alone; the number still goes on', async () => {
     const b = await up(url, tier), top = () => paintOf(b.mat('jersey.hero_one'))!, zone = () => top().mains[(phone ? HERO_ONE_PHONE_SHEET : HERO_ONE_SHEETS['jersey.hero_one']).zones!.findIndex((z) => z.part === 'tops')], phone = tier === 'mobile';
-    dressHeroOne(b.body, id({ skinTone: SKIN_TONES[0] }), b.scene, tier); expect([kind(b.mat('skin')), zone().w]).toEqual(['skin', 2]);
+    dressHeroOne(b.body, { ...id({ skinTone: SKIN_TONES[0] }), jersey: null }, b.scene, tier); expect([kind(b.mat('skin')), zone().w]).toEqual(['skin', 2]);
     dressHeroOne(b.body, { ...id({ skinTone: SKIN_TONES[0] }), jersey: { number: 7, name: '' } }, b.scene, tier); expect([zone().w, zone().x]).toEqual([0, 0.76]);
     dressHeroOne(b.body, { ...id({}, { jersey: '#B0202A' }), jersey: { number: 7, name: '' } }, b.scene, tier);
-    expect([kind(b.mat('skin')), zone().w]).toEqual(['off', 0]); expect(zone().x).toBeCloseTo(clothAlbedo(linearOf('#B0202A'))[0], 5);
+    expect([kind(b.mat('skin')), zone().w]).toEqual(['skin', 0]); expect(zone().x).toBeCloseTo(clothAlbedo(linearOf('#B0202A'))[0], 5);
     // an edit that is not the hair does not build the hair again
     dressHeroOne(b.body, id({ hairStyle: 'Afro' }), b.scene, tier); const hair = hairMeshesOf(b.body.root)[0]; dressHeroOne(b.body, id({ hairStyle: 'Afro', skinTone: SKIN_TONES[3] }), b.scene, tier);
     expect(hair).toBeTruthy(); expect(hairMeshesOf(b.body.root)[0]).toBe(hair);
