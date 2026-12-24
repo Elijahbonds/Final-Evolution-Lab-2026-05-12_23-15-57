@@ -18,6 +18,7 @@ import type { Scene } from '@babylonjs/core';
 import { BR_PHONE_PARTICLES, brPhoneSetOn, fightPhoneFxOn, fightPhoneTightOn } from '../combat/fightPhone';   // lane/fight-perf: the fighting modes' phone ceilings (perf.fightPhoneFx)
 import { FOOTBALL_PHONE_PARTICLES, footballPhoneFxOn } from '../modes/footballPhoneFx';   // lane/football-perf: football's phone ceiling (perf.footballPhoneFx)
 import { FIELD_PHONE_CEILING, fieldPhoneFxOn } from '../modes/fieldPhoneFx';   // lane/field-perf: golf's, the tiebreak's and Aero Aces' phone ceilings (perf.golfPhoneFx, perf.fieldPhoneFx)
+import { feel } from '../../feel-panel/feel';
 import { playPhoneCeiling } from '../modes/playPhoneFx';   // lane/play-fixes: skate, kart and carnival (perf.playPhoneFx, ships 0)
 
 /** Live particles a scene may hold before bursts are trimmed. Mobile sits under perf-guard's 1500 phone ceiling with
@@ -170,12 +171,22 @@ export function burstShare(scene: { metadata?: unknown }): number | null {
   const md = scene.metadata as Md; return md?.felTier === 'mobile' && typeof md.felPhoneBurstCap === 'number' ? md.felPhoneBurstCap : null;
 }
 
+/**
+ * THE ROW IS THE LAST WORD (lane/dunk-row, 2026-12-24; knob `perf.dunkPhoneFxCap`). The Dunk's ceiling is 8, and every burst that finds it full
+ * still keeps 2: a slam's sparks, its confetti and a second pair read 14 live on one run in three against the row's 12. With this on, a burst
+ * there keeps its 2 only while the row has room for them, so the first bursts are whole and only the one that would pass 12 gives way. 0 = as before.
+ */
+export const DUNK_PHONE_FX_CAP = 1;
+export const PHONE_ROW_CAP: Readonly<Record<string, number>> = { dunk: 12 };
+
 /** The fewest a burst keeps in this scene: MIN_BURST, or PHONE_BURST_FLOOR on a phone in a mode with its own ceiling. */
 export function burstFloor(scene: { metadata?: unknown }): number {
   const c = phoneModeCeiling(scene);
   if (burstShare(scene) !== null) return 0;   // lane/fight-b
   if (c === 0) return 0;   // lane/fight-perf: a row of 0 (Mixed Combat on a phone) holds no particle: no floor, so every burst is 0
   if (extrasGiveWay(scene)) return 0;   // lane/fight-b
+  const row = c === null ? undefined : PHONE_ROW_CAP[(scene.metadata as Md)?.felModeId ?? ''], up = (scene as { particleSystems?: ReadonlyArray<Sys> }).particleSystems;
+  if (row !== undefined && up && feel('perf.dunkPhoneFxCap', DUNK_PHONE_FX_CAP) >= 0.5) return Math.max(0, Math.min(PHONE_BURST_FLOOR, row - committedParticles({ particleSystems: up })));
   return c === null ? MIN_BURST : PHONE_BURST_FLOOR;
 }
 
