@@ -46,6 +46,10 @@ export interface OnlookersOpts {
    *  its one mesh (bodyMerge), or after this many seconds, whichever comes first — so the crowd never draws every body's parts unmerged
    *  in the same frame. A body with no merge (the knob off, not the phone tier) does not wait. 0 / unset: off, as before. */
   nextAfterMergeSec?: number;
+  /** lane/fight-b (perf.hordeBakedBody): no body merge is mounted; the mode draws the body its own way (combat/hordeBody, from onBody). */
+  noMerge?: boolean;
+  /** lane/fight-b: each body as it lands (its character, where onSpawn hands over its root alone). */
+  onBody?: (char: SpawnedCharacter) => void;
 }
 /** A body rests this long after it lands and after a cheer ends (s): its clip has posed it (a clip held before its
  *  first evaluated frame would leave the bind pose) and the fade-in has finished. */
@@ -108,7 +112,7 @@ export class Onlookers {
     const spawnBody = (p: Vector3, i: number): Promise<TransformNode | null> => {
       const seed = SEEDS[(i + tint.length) % SEEDS.length];
       const yaw = Math.atan2(lookAt.x - p.x, lookAt.z - p.z);   // face the action
-      return CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: p.clone(), yawRad: yaw, tint: seed, startClip: 'idle', identity: false, ...(clipFilter ? { clipFilter } : {}), ...(opts.phoneLod ? { phoneLod: true } : {}), ...(opts.plain ? { accessories: false } : {}) })
+      return CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: p.clone(), yawRad: yaw, tint: seed, startClip: 'idle', identity: false, ...(clipFilter ? { clipFilter } : {}), ...(opts.phoneLod ? { phoneLod: true } : {}), ...(opts.noMerge ? { noMerge: true } : {}), ...(opts.plain ? { accessories: false } : {}) })
         .then((char) => {
           if (this.disposed) { char.dispose(); return null; }
           // A9.9: past ~14 m from the camera, no ink hull and no cast shadow. Best-effort: a scene the LOD cannot watch must not
@@ -118,6 +122,7 @@ export class Onlookers {
           // the body's cull volume: a 1.2 m wide, 2.1 m tall box over the spot (it never leaves it)
           const bounds = new BoundingInfo(new Vector3(p.x - 0.6, p.y, p.z - 0.6), new Vector3(p.x + 0.6, p.y + 2.1, p.z + 0.6));
           this.figures.push({ char, root: char.root, baseY: p.y, phase: (i * 2.399) % (Math.PI * 2), bounds, parked: false, resting: false, age: 0 });
+          try { opts.onBody?.(char); } catch (e) { console.warn('[FEL-ONLOOKERS] onBody failed', (e as Error)?.message ?? e); }   // lane/fight-b
           try { this.onSpawn?.(char.root); } catch (e) { console.warn('[FEL-ONLOOKERS] onSpawn failed', (e as Error)?.message ?? e); }
           if (this.still) this.hold(char);
           return char.root;

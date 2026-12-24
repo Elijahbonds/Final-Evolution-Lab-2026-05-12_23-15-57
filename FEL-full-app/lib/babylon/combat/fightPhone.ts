@@ -26,11 +26,21 @@ import { feel } from '@/lib/feel-panel/feel';
 
 export const FIGHT_PHONE_FX = 1;   // SHIPPED ON (lane/fight-perf, measured: docs/FEEL-PANEL.md "fight-perf"); 0 = as before
 export const FIGHT_PHONE_SET = 1;   // SHIPPED ON (lane/fight-perf, measured: docs/FEEL-PANEL.md "fight-perf"); 0 = as before
-export const HORDE_PHONE_BODIES = 0;   // ships off: the horde waits on the owner (docs/FEEL-PANEL.md "fight-perf")
+export const HORDE_PHONE_BODIES = 1;   // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): the texture row needs it (115 MB on a row of 98 without)
 export const FIGHT_PHONE_PLAIN = 1;   // SHIPPED ON (lane/fight-perf, measured: docs/FEEL-PANEL.md "fight-perf"); 0 = as before
 export const HORDE_PHONE_CROWD = 0;   // ships off: the horde waits on the owner (docs/FEEL-PANEL.md "fight-perf")
 export const FIGHT_PHONE_FAR = 1;   // SHIPPED ON (lane/fight-perf, measured: docs/FEEL-PANEL.md "fight-perf"); 0 = as before
 export const HORDE_PHONE_SET = 0;   // ships off: the horde waits on the owner (docs/FEEL-PANEL.md "fight-perf")
+// lane/fight-b: the horde's one-mesh bodies (combat/hordeBody.ts; docs/FEEL-PANEL.md "fight-b")
+export const HORDE_BAKED_BODY = 1;   // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = each agent and onlooker drawn as one baked mesh on its own skeleton; 0 = as before
+export const HORDE_FULL_NEAR = 0;    // with it on: how many of the nearest agents keep their full body (0 to 2)
+export const FIGHT_PHONE_ONE_FX = 1;   // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = the auras and rings in one draw, the cracks in one (combat/fightFxOne.ts); 0 = each its own
+export const FIGHT_PHONE_FOLD = 1;     // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = the venue structures of one surface joined (combat/fightSetFold.ts); 0 = one mesh a colour
+export const FIGHT_PHONE_TIGHT = 1;    // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = Karate VS, Showdown and the horde: smoke, chunks, afterimages and glitches only into room left (ParticleBudget)
+export const BR_BAKED_BODY = 1;        // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = the battle royale's rivals drawn as one baked mesh each (combat/hordeBody.ts); 0 = as before
+export const ADVENTURE_PHONE_STREAKS = 1;   // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = the adventure yard's speed streaks and grind sparks held to its phone row; 0 = 300 and 140
+/** The yard's caps on a phone (its row is 24 live particles; the story's own row is 80 and keeps its 48 and 24). [new numbers] */
+export const ADVENTURE_PHONE_CAPS = { streaks: 10, sparks: 5, bursts: 9 } as const;   // together the row's 24: a hit threw 32 sparks over the 14 streaks (33 measured)
 
 type Md = { felTier?: string; felModeId?: string } | null | undefined;
 const onPhone = (scene: { metadata?: unknown }): boolean => (scene.metadata as Md)?.felTier === 'mobile';
@@ -63,3 +73,32 @@ export const FIGHT_PHONE_TRIM: readonly string[] = ['rock_smallFlatA', 'rock_sma
 export const hordePhoneSetOn = (): boolean => feel('perf.hordePhoneSet', HORDE_PHONE_SET) >= 0.5;
 /** The horde's gate on the set cuts: fightPhonePlain for the horde's agents and onlookers. */
 export function hordePhonePlain(scene: { metadata?: unknown }): boolean { return fightPhonePlain(scene) && hordePhoneSetOn(); }
+export const hordeBakedBodyOn = (): boolean => feel('perf.hordeBakedBody', HORDE_BAKED_BODY) >= 0.5;
+/** The phone tier with `perf.hordeBakedBody` on. */
+export function hordeBakedBody(scene: { metadata?: unknown }): boolean { return onPhone(scene) && hordeBakedBodyOn(); }
+/** perf.hordeFullNear: the nearest agents that keep their full body (0 to 2). */
+export const hordeFullNear = (): number => Math.max(0, Math.min(2, Math.round(feel('perf.hordeFullNear', HORDE_FULL_NEAR))));
+export const fightPhoneTightOn = (): boolean => feel('perf.fightPhoneTight', FIGHT_PHONE_TIGHT) >= 0.5;
+/** The phone tier with `perf.fightPhoneOneFx` on. */
+export function fightPhoneOneFx(scene: { metadata?: unknown }): boolean { return onPhone(scene) && feel('perf.fightPhoneOneFx', FIGHT_PHONE_ONE_FX) >= 0.5; }
+/** The phone tier with `perf.fightPhoneFold` on. */
+export function fightPhoneFold(scene: { metadata?: unknown }): boolean { return onPhone(scene) && feel('perf.fightPhoneFold', FIGHT_PHONE_FOLD) >= 0.5; }
+/** The yard's streak and spark caps on this scene (null = the systems' own sizes). */
+export function adventurePhoneCaps(scene: { metadata?: unknown }): { streakCap: number; sparkCap: number; burstCap: number } | null {
+  return onPhone(scene) && feel('perf.adventurePhoneStreaks', ADVENTURE_PHONE_STREAKS) >= 0.5 ? { streakCap: ADVENTURE_PHONE_CAPS.streaks, sparkCap: ADVENTURE_PHONE_CAPS.sparks, burstCap: ADVENTURE_PHONE_CAPS.bursts } : null;
+}
+/** lane/fight-b: 1 = on a phone the battle royale's still island pieces are drawn as one mesh a surface, its chests are shadow movers, and at most
+ *  BR_PHONE_PARTICLES are alive (the bots' far fights each throw full sparks: 783 measured on a row of 591). Look cut: the sparks. */
+export const BR_PHONE_SET = 1;
+/** [new number] Under the row of 591, with room for the few each late burst keeps. */
+export const BR_PHONE_PARTICLES = 480;
+export const brPhoneSetOn = (): boolean => feel('perf.brPhoneSet', BR_PHONE_SET) >= 0.5;
+export function brPhoneSet(scene: { metadata?: unknown }): boolean { return onPhone(scene) && brPhoneSetOn(); }
+/** Pure: is a body at `p` outside every view the camera can turn to before the next frame? `planes` face inward; the room grows with the distance
+ *  (a turn moves a far body farther across the screen). perf.brPhoneSet: a rival nobody can see is not skinned or drawn. [new numbers] */
+export function outOfView(planes: readonly { normal: { x: number; y: number; z: number }; d: number }[], p: { x: number; y: number; z: number }, dist: number): boolean {
+  const room = 1.3 + dist * 0.1;
+  return planes.some((q) => q.normal.x * p.x + q.normal.y * (p.y + 1) + q.normal.z * p.z + q.d < -room);
+}
+/** The phone tier with `perf.brBakedBody` on. */
+export function brBakedBody(scene: { metadata?: unknown }): boolean { return onPhone(scene) && feel('perf.brBakedBody', BR_BAKED_BODY) >= 0.5; }

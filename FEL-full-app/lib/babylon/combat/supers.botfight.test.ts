@@ -100,8 +100,8 @@ describe('the supers in a bot fight (lane/combat-hud)', () => {
     expect(p.stats.special).toBe(0);
   });
 
-  it('off (combat.ultimates 0): a heavy is a heavy — no super is ever armed', () => {
-    const r = storyBrawl('adventure', 3);
+  it('off (combat.ultimates 0 and the mode\'s own gate 0): a heavy is a heavy — no super is ever armed', () => {
+    const r = withKnobs({ 'combat.supersAdventure': 0 }, () => storyBrawl('adventure', 3));   // lane/fight-b: the story's own gate ships 1
     expect(r.ults.size).toBe(0);
     expect(r.finisherOn).toEqual([]);
   });

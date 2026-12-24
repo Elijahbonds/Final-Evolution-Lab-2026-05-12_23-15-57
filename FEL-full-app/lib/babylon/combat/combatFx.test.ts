@@ -1,4 +1,5 @@
 // The fight's hit language (lane/vis-combat, 2026-10-13): the tables first, then the mount on a NullEngine scene.
+import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FreeCamera, MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import { HIT_KINDS, HIT_LOOK, TIER_SCALE, auraLook, mountCombatFx, planHit, type HitKind } from './combatFx';
@@ -411,7 +412,22 @@ describe('two and three hits overlapping under Karate VS\'s phone ceiling', () =
     }
   });
 
-  it('CONTROL: karate (endless, ceiling 12) and a phone mode without a ceiling get exactly what they did before', () => {
+  it('karate (endless) on a phone as shipped (perf.fightPhoneTight 1): a hit into a spent ceiling adds its star and ring, no streaks of its own', () => {
+    const k = mk({ felTier: 'mobile', felModeId: 'karate' }), fk = mountCombatFx(k);   // lane/fight-b
+    fk.hit(AT, FROM, 'heavy'); fk.hit(AT, FROM, 'heavy');
+    expect([queued(k, 'cfx_star_'), queued(k, 'cfx_ringp_'), queued(k, 'cfx_streak_')]).toEqual([2, 2, 9]);
+    fk.dispose(); k.dispose();
+  });
+
+  it('Showdown on a phone (perf.fightPhoneTight 1): a new blow puts out the last one\'s star and ring, so one of each is up', () => {
+    const k = mk({ felTier: 'mobile', felModeId: 'showdown' }), fk = mountCombatFx(k);   // lane/fight-b: every live system is a draw
+    for (let i = 0; i < 3; i++) { fk.hit(AT, FROM, 'heavy'); expect([queued(k, 'cfx_star_'), queued(k, 'cfx_ringp_')], `blow ${i}`).toEqual([1, 1]); }
+    fk.dispose(); k.dispose();
+  });
+
+  it('CONTROL: karate (endless, ceiling 12) with perf.fightPhoneTight 0 and a phone mode without a ceiling get exactly what they did before', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('perf.fightPhoneTight', 0);   // lane/fight-b: it ships 1 now
+    try {
     // karate: the first heavy queues its star and ring and asks 9 streaks into the 10 left under 12 (all 9); the second, beside it, finds no room and is
     // trimmed to the PHONE_BURST_FLOOR of 2, as before this lane: it keeps its streaks, and the first keeps all of its (these numbers pass on daa55fb4's code).
     const k = mk({ felTier: 'mobile', felModeId: 'karate' }), fk = mountCombatFx(k);
@@ -425,5 +441,6 @@ describe('two and three hits overlapping under Karate VS\'s phone ceiling', () =
     fo.hit(AT, FROM, 'heavy'); fo.hit(AT, FROM, 'heavy');
     expect(queued(o, 'cfx_streak_')).toBe(2 * planHit('heavy', 'mobile').streaks);
     fo.dispose(); o.dispose();
+    } finally { resetFeelOverride('perf.fightPhoneTight'); setFeelUser(false); }
   });
 });

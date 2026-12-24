@@ -1076,7 +1076,7 @@ describe('the feel knob catalogue', () => {
 
   it('lane/fight-perf: the per-mode supers gate is one knob per gated mode in the same group, defs equal to supers.ts COMBAT_SUPERS_BY_MODE', () => {
     const modes = Object.keys(COMBAT_HUD.COMBAT_SUPERS_KNOB) as (keyof typeof COMBAT_HUD.COMBAT_SUPERS_KNOB)[];
-    expect(modes.sort()).toEqual(['duel', 'mixedcombat']);
+    expect(modes.sort()).toEqual(['adventure', 'adventure_br', 'duel', 'karate', 'karate_vs', 'mixedcombat', 'showdown']);   // lane/fight-b: every fighting mode has its own gate now (was the Duel and Mixed Combat)
     for (const m of modes) {
       const id = COMBAT_HUD.COMBAT_SUPERS_KNOB[m]!;
       const k = FEEL_KNOB_BY_ID.get(id)!;
@@ -1205,11 +1205,12 @@ describe('the feel knob catalogue', () => {
   });
 
   it('lane/fight-perf: the fights phone switches are knobs in their own group, constants in fightPhone.ts', () => {
-    const ids = [['perf.fightPhoneFx', FIGHT_PHONE.FIGHT_PHONE_FX], ['perf.fightPhoneSet', FIGHT_PHONE.FIGHT_PHONE_SET], ['perf.hordePhoneBodies', FIGHT_PHONE.HORDE_PHONE_BODIES], ['perf.fightPhonePlain', FIGHT_PHONE.FIGHT_PHONE_PLAIN], ['perf.hordePhoneCrowd', FIGHT_PHONE.HORDE_PHONE_CROWD], ['perf.fightPhoneFar', FIGHT_PHONE.FIGHT_PHONE_FAR], ['perf.hordePhoneSet', FIGHT_PHONE.HORDE_PHONE_SET]] as const;
+    const ids = [['perf.fightPhoneFx', FIGHT_PHONE.FIGHT_PHONE_FX], ['perf.fightPhoneSet', FIGHT_PHONE.FIGHT_PHONE_SET], ['perf.hordePhoneBodies', FIGHT_PHONE.HORDE_PHONE_BODIES], ['perf.fightPhonePlain', FIGHT_PHONE.FIGHT_PHONE_PLAIN], ['perf.hordePhoneCrowd', FIGHT_PHONE.HORDE_PHONE_CROWD], ['perf.fightPhoneFar', FIGHT_PHONE.FIGHT_PHONE_FAR], ['perf.hordePhoneSet', FIGHT_PHONE.HORDE_PHONE_SET], ['perf.hordeBakedBody', FIGHT_PHONE.HORDE_BAKED_BODY], ['perf.hordeFullNear', FIGHT_PHONE.HORDE_FULL_NEAR],
+      ['perf.fightPhoneOneFx', FIGHT_PHONE.FIGHT_PHONE_ONE_FX], ['perf.fightPhoneFold', FIGHT_PHONE.FIGHT_PHONE_FOLD], ['perf.fightPhoneTight', FIGHT_PHONE.FIGHT_PHONE_TIGHT], ['perf.adventurePhoneStreaks', FIGHT_PHONE.ADVENTURE_PHONE_STREAKS], ['perf.brBakedBody', FIGHT_PHONE.BR_BAKED_BODY], ['perf.brPhoneSet', FIGHT_PHONE.BR_PHONE_SET]] as const;
     expect(FEEL_KNOBS.filter((k) => k.group === 'Combat · phone').map((k) => k.id)).toEqual(ids.map(([id]) => id));
     for (const [id, v] of ids) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
-      expect([k.min, k.max, k.step], id).toEqual([0, 1, 1]);
+      expect([k.min, k.max, k.step], id).toEqual([0, id === 'perf.hordeFullNear' ? 2 : 1, 1]);   // lane/fight-b: hordeFullNear is a count, 0 to 2
       expect(k.def, id).toBe(v);
       expect([0, 1], id).toContain(k.def);
       expect(k.label, id).not.toMatch(/'/);
@@ -1268,6 +1269,10 @@ describe('the feel knob catalogue', () => {
       const [file, name] = k.source.split(' ');
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     }
+  });
+  it('lane/fight-b: the horde rig that stands up again is registered beside its constant', () => {
+    const k = FEEL_KNOB_BY_ID.get('combat.hordeStandUp')!; const [file, name] = k.source.split(' ');
+    expect([k.min, k.max, k.step]).toEqual([0, 1, 1]); expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
 
   it('lane/field-perf: the field modes phone set and the particle cut, each beside its constant', () => {

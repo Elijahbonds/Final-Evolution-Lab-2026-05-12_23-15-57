@@ -14,7 +14,7 @@
 import type { V3 } from './geo';
 import { clamp, smooth } from './geo';
 
-export const HAIR_FOLLOW = 0;
+export const HAIR_FOLLOW = 1;
 /** Up to NEAR m off the skin a hair vertex moves as the skin under it; from FAR on, by height alone. TUNED (2026-12-24). */
 export const FOLLOW_NEAR = 0.015, FOLLOW_FAR = 0.045;
 /** The least height (m) the Head hands over to the Neck in. */
