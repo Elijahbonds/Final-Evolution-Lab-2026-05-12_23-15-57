@@ -27,6 +27,8 @@ import { CARD_H, CARD_POSES, CARD_W, cardMaterial, cardQuad, paintAtlas, snapsho
 import { SEAT_TOP_M } from './crowdClips';
 import { layoutSeats, splitSeats, crowdTierOf, rand01, type CrowdVenue, type Seat, type CrowdTierName } from './crowdLayout';
 import { feel } from '../../../feel-panel/feel';
+import { sceneOneLook } from '../../scene/oneLook';
+import { CARD_CLOTHES, crowdShadeOne } from '../oneLookCrowd';
 import { lookFeatureOn } from '../../scene/graphicsSetting';
 import { CrowdDirector, type ClipChange, type ReactionKind } from './crowdReact';
 import { frontStepSeconds } from './crowdFrontClips';
@@ -119,8 +121,9 @@ export function crowdHeightScale(s: Pick<Seat, 'pos' | 'posture'>, on: boolean):
   return 1 + (seatRand(s, 1) * 2 - 1) * spread;
 }
 /** Pure: one fan's shade, RGBA multiplying its body's colours (null with the knob off: no colour buffer at all). */
-export function crowdShade(s: Pick<Seat, 'pos'>, on: boolean): [number, number, number, number] | null {
+export function crowdShade(s: Pick<Seat, 'pos'>, on: boolean, one = false): [number, number, number, number] | null {
   if (!on) return null;
+  if (one) return crowdShadeOne(seatRand(s, 2), seatRand(s, 3));   // lane/one-look: a wider spread, so four or five bodies read as a crowd
   const v = 0.84 + seatRand(s, 2) * 0.24;            // 0.84 .. 1.08: darker and lighter clothes
   const warm = (seatRand(s, 3) - 0.5) * 0.08;        // a slight warm or cool cast, never a hue of its own
   return [v * (1 + warm), v, v * (1 - warm), 1];
@@ -218,7 +221,7 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
         Matrix.ComposeToRef(sc.set(h, h, h), q, p, place);
         body.w0.multiply(place).multiply(body.w0inv).copyToArray(mats, j * 16);
         const rg = rangesOfFan(fi, b);
-        const shade = crowdShade(s, variety);
+        const shade = crowdShade(s, variety, sceneOneLook(scene));
         if (shades && shade) shades.set(shade, j * 4);
         const idle = s.posture === 'seated' ? rg.sit_idle : rg.stand_idle;
         settings.set([idle.start, idle.end, loopOffset(idle, s.phase), idle.speed], j * 4);
@@ -432,7 +435,7 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
         if (cards.length) { atlas = await snapshotAtlas(scene, bake); if (disposed) { atlas.dispose(); return false; } }
       }
     }
-    if (!atlas && cards.length) atlas = paintAtlas(scene, 4, opts.seed ?? 5);
+    if (!atlas && cards.length) atlas = sceneOneLook(scene) ? paintAtlas(scene, 4, opts.seed ?? 5, CARD_CLOTHES) : paintAtlas(scene, 4, opts.seed ?? 5);
     if (atlas && cards.length) buildCards(atlas);
     quarantine();
     obs = scene.onBeforeRenderObservable.add(tick);

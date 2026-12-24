@@ -14,6 +14,7 @@
 import { Color3, Scene } from '@babylonjs/core';
 import type { VenueMood } from './moods';
 import { sceneModeId, wave2Look } from './lookPolicy';
+import { sceneOneLook } from './oneLook';
 import { felHazeForMood, felHazeOn } from './felHaze';
 
 /** The colour of the air at the horizon, per mood. */
@@ -42,9 +43,10 @@ export function atmosphereWanted(o: { fogMode: number; hasVenueSky: boolean; mod
 export interface AtmosphereHandle { dispose(): void }
 
 export function mountAtmosphere(scene: Scene, mood: VenueMood, off = false): AtmosphereHandle | null {
-  if (!atmosphereWanted({ fogMode: scene.fogMode, hasVenueSky: !!scene.getMeshByName('nexus_sky'), modeId: sceneModeId(scene), mood, off })) return null;
+  const one = !off && sceneOneLook(scene) ? felHazeForMood(mood, true) : null;   // lane/one-look: a spec venue's own dark or tinted fog gives way to the hour's air
+  if (!one && !atmosphereWanted({ fogMode: scene.fogMode, hasVenueSky: !!scene.getMeshByName('nexus_sky'), modeId: sceneModeId(scene), mood, off })) return null;
   const prev = { mode: scene.fogMode, density: scene.fogDensity, color: scene.fogColor.clone() };
-  const felHaze = felHazeOn(sceneModeId(scene)) ? felHazeForMood(mood) : null;   // FEL Look slice 6: the preset haze (look.felHaze)
+  const felHaze = one ? one : felHazeOn(sceneModeId(scene)) ? felHazeForMood(mood) : null;   // FEL Look slice 6: the preset haze (look.felHaze)
   const density = felHaze?.density ?? HAZE_DENSITY[mood];
   scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogDensity = density;

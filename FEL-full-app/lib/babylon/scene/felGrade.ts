@@ -7,6 +7,7 @@ import { feel } from '@/lib/feel-panel/feel';
 import type { MoodCurves, VenueMood } from './moods';
 import { isLegacyLook } from './graphicsSetting';
 import { felLookSliceOn } from './lookPolicy';
+import { ONE_MOODS } from './oneLook';
 import { urlLook } from './QualityTier';
 
 /** look.felGrade default: 0 = off. */
@@ -24,6 +25,6 @@ export const FEL_GRADE_PRESETS: Partial<Record<VenueMood, MoodCurves>> = {
 };
 
 /** Pure: the grade preset for a mood, or null (every other mood keeps its own curves). */
-export function felGradeForMood(mood: VenueMood): MoodCurves | null {
-  return FEL_GRADE_PRESETS[mood] ?? null;
+export function felGradeForMood(mood: VenueMood, oneLook = false): MoodCurves | null {
+  return FEL_GRADE_PRESETS[mood] ?? (oneLook ? ONE_MOODS[mood]?.grade ?? null : null);
 }

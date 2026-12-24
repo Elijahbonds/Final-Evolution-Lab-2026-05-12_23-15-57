@@ -1292,4 +1292,12 @@ describe('the feel knob catalogue', () => {
     const [file, name] = k.source.split(' ');
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
+
+  it('lane/one-look: the one look waits at 0 for the owner, beside its constant', () => {
+    const k = FEEL_KNOB_BY_ID.get('look.oneLook')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 2, 1, 'Look']);
+    expect(k.label + k.hint).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
 });

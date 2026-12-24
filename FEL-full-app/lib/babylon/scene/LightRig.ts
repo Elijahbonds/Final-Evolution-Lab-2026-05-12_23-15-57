@@ -13,6 +13,8 @@ import { mountShadowCache, shadowCacheWanted, gpuCanCopyShadowMap, type ShadowCa
 import { mountKickerLight, type KickerHandle } from './KickerLight';
 import { mountBodyFill, BODY_FORM_LIGHT, type BodyFillHandle } from './bodyFill';   // depth pass phase 2
 import { mountEmissiveGlow, type GlowHandle } from './EmissiveGlow';
+import { ONE_MOODS, oneLookMood, sceneOneLook } from './oneLook';
+import { mountOneSurfaces, type OneSurfacesHandle } from './oneLookSurfaces';
 import { captureVenueReflection, type VenueReflectionHandle } from './VenueReflection';
 import { mountFixtureLights, type FixtureLightsHandle } from './FixtureLights';
 import { mountSkyDome, type SkyDomeHandle } from './SkyDome';
@@ -138,9 +140,10 @@ function gpuMsaa(scene: Scene): number {
 }
 
 export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier = 'desktop'): LightRigHandle {
-  const golden = felGoldenRigOn(sceneModeId(scene));   // FEL Look slice 1 (look.felGoldenRig, 0 = today)
+  const one = sceneOneLook(scene);   // lane/one-look (look.oneLook, 0 = as before): the moods the FEL Look had no numbers for
+  const golden = felGoldenRigOn(sceneModeId(scene)) && (!one || mood === 'goldenHour');   // FEL Look slice 1 (look.felGoldenRig, 0 = today)
   const night = mood === 'nightGame' && !isLegacyLook() && felNightRigOn(sceneModeId(scene));
-  const M = night ? nightMood(MOODS[mood]) : golden ? goldenMood(MOODS[mood]) : MOODS[mood];
+  const M = night ? nightMood(MOODS[mood]) : golden ? goldenMood(MOODS[mood]) : one ? oneLookMood(mood, MOODS[mood]) : MOODS[mood];
   // Ship pass (2026-09-02): desktop 60 fps / mobile 30 fps. The tier decides
   // shadow map size, cascades on outdoor moods, sharpen and bloom weight.
   const legacy = isLegacyLook();   // ?look=legacy: the shared look as it shipped before 2026-10-06 (before/after shots)
@@ -292,7 +295,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   pipeline.imageProcessing.contrast = M.contrast;                 // M44 grade
   // M44: bloom on bright surfaces (backboard/floodlights/lanterns)
   pipeline.bloomEnabled = true;
-  const felBloom = felBloomOn(sceneModeId(scene)) ? felBloomForMood(mood) : null;
+  const felBloom = felBloomOn(sceneModeId(scene)) ? felBloomForMood(mood, one) : null;
   pipeline.bloomThreshold = felBloom?.threshold ?? M.bloomThreshold;
   pipeline.bloomWeight = felBloom?.weight ?? M.bloomWeight;
   pipeline.bloomScale = M.bloomScale * T.bloomScaleMul;
@@ -320,13 +323,13 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   // A9.3: the mood's colour grade, mounted with the pipeline (one define on a pass that already runs; never toggled).
   if (!legacy) {
     pipeline.imageProcessing.colorCurvesEnabled = true;
-    pipeline.imageProcessing.colorCurves = moodColorCurves((felGradeOn(sceneModeId(scene)) ? felGradeForMood(mood) : null) ?? M.curves);
+    pipeline.imageProcessing.colorCurves = moodColorCurves((felGradeOn(sceneModeId(scene)) ? felGradeForMood(mood, one) : null) ?? M.curves);
   }
   const rest = { exposure: M.exposure, vignette: M.vignetteWeight };
   // A9.6: a rim light on the players only — every tier (one shadowless light on a handful of bodies costs no draws)
   // depth pass phase 2 (look.bodyFormLight, 0 = today): the bodies take `share` of the hemisphere's fill, and the kicker follows their backs
   const bodyForm = legacy ? 0 : urlLook('look.bodyFormLight') ?? feel('look.bodyFormLight', BODY_FORM_LIGHT);
-  const kicker = legacy ? null : mountKickerLight(scene, mood, { followBacks: bodyForm > 0, ...(night ? { override: NIGHT_RIG.kicker } : golden ? { override: GOLDEN_RIG.kicker } : {}) });
+  const kicker = legacy ? null : mountKickerLight(scene, mood, { followBacks: bodyForm > 0, ...(night ? { override: NIGHT_RIG.kicker } : golden ? { override: GOLDEN_RIG.kicker } : one && ONE_MOODS[mood] ? { override: ONE_MOODS[mood]!.kicker } : {}) });
   const bodyFill = legacy ? null : mountBodyFill(scene, hemi, bodyForm);
   const charRamp: FelCharRampHandle | null = !legacy && felCharRampOn(sceneModeId(scene)) ? mountFelCharRamp(scene, sun) : null;
   const cyanRim: FelCyanRimHandle | null = !legacy && felCyanRimOn(sceneModeId(scene)) ? mountFelCyanRim(scene, sun, mood) : null;
@@ -340,6 +343,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   let fixtureLights: FixtureLightsHandle | null = null;
   let sky: SkyDomeHandle | null = null;
   let atmosphere: AtmosphereHandle | null = null;
+  let oneSurfaces: OneSurfacesHandle | null = null;
   let glossyFloor: GlossyFloorHandle | null = null;
   let heat: HeatHazeHandle | null = null;
   let sunShafts: SunShaftsHandle | null = null;
@@ -375,6 +379,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       // A9.11: the sky on the domes the venue left (desktop/high), and air over a world nobody else fogs (every tier)
       if (!legacy) {
         sky?.dispose(); sky = mountSkyDome(scene, mood, tier, lookFeatureOff('sky'));
+        oneSurfaces?.dispose(); oneSurfaces = one ? mountOneSurfaces(scene, 0, !/night|dusk|indoor/i.test(mood)) : null; if (one) (scene.metadata ??= {}).felOneLook = { surfaces: oneSurfaces, sky: sky?.keys ?? [] };   // lane/one-look: before the phone's still set merges (a task later)
         atmosphere?.dispose(); atmosphere = mountAtmosphere(scene, mood, lookFeatureOff('air'));
         // A9.7 second half: the gym's / the stage's floor reflects the players (before the probe: a mirrored floor keeps it)
         glossyFloor?.dispose(); glossyFloor = mountGlossyFloor(scene, tier, at ?? null, lookFeatureOff('mirror'));
@@ -450,7 +455,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       artBake?.dispose(); artBake = null;
       envScale?.dispose(); envScale = null;   // lane/env-scale
       fixtureLights?.dispose();
-      sky?.dispose(); atmosphere?.dispose(); glossyFloor?.dispose(); decals?.dispose(); heat?.dispose(); sunShafts?.dispose();
+      sky?.dispose(); atmosphere?.dispose(); glossyFloor?.dispose(); decals?.dispose(); heat?.dispose(); sunShafts?.dispose(); oneSurfaces?.dispose();
       hemi.dispose(); sun.dispose(); shadows.dispose(); pipeline.dispose();
       disposeEnv();
     },

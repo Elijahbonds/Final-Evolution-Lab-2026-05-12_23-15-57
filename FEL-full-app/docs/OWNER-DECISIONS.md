@@ -2702,3 +2702,19 @@ The numbers and the pictures' readings are in docs/FEEL-PANEL.md, "models-q".
   which works on Skateboarding's row, was merged in); and the guest player's hair
   leaves a bald patch at the back of the head today, on phones and desktop.
 - No gameplay number, tuned feel number, budget, schema, dependency or deploy file changed. No test was relaxed.
+
+## One look for every mode (2026-12-24, built on `lane/one-look`)
+
+- The owner, 2026-12-24: "The game doesn't look high quality, mainly the models", then "What about a bigger uniform fix that'll raise the
+  overall quality."
+- **The plan.** One standard every mode must meet: light and shadow with a direction, a sky that belongs to the place, no large surface in one
+  flat colour, a crowd of different people, one colour family a frame. Shared engine code holds it, not a mode at a time. It is built, then
+  proven on tennis, football and golf, in docs/ONE-LOOK.md. One knob: `look.oneLook`.
+- **The rollout is approved.** The owner, 2026-12-24: "I say yes", after the coordinator wrote that the look "only goes to the other modes if
+  you say yes". `assumption:` the yes is about this look rollout. It does not cover the new player body (`art.heroOne`), which still waits for
+  the owner's look at the pictures.
+- **How it goes out.** A mode has the look on only once its pictures are clearly better on a phone upright, a phone sideways and a desktop, on
+  the same frozen frame, with every phone budget row held and the ball and players at least as easy to see. A mode that misses any of these
+  stays off the list, with the reason in docs/ONE-LOOK.md. The first four modes with the FEL Look (Dunk, Dunk Duel, Skateboarding, Karate Versus) do
+  not change. The other modes follow in batches after the first three.
+- `assumption:` starting the proof before the owner answered was the coordinator's call (reversible, and off).
