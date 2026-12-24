@@ -77,6 +77,8 @@ def bake(garments, lows, size, mirror, ao):
                     e_ = [gaussian_filter1d(c, .035 * len(c) / max(arc(c), 1e-6), axis=0, mode='nearest') for c in q]; e_ = [c + (np.linspace(0, 1, len(c))[:, None] * 0) for c in e_]; D['line'] = cKDTree(np.concatenate(e_)).query(np.stack([x, y], 1), workers=4)[0]
                 if q: d_, j = cKDTree(np.concatenate(q)).query(np.stack([x, y], 1), workers=4); D[nm] = d_; S[nm + 'run'] = np.concatenate(run)[j]
                 else: D[nm] = np.full(len(x), 9.); S[nm + 'run'] = np.zeros(len(x))
+            for nm, loops in lo.get('line', {}).items():      # the bound edges' stripes run beside the edge as it is worn: the flat pattern's edge is not as even
+                if D[nm].min() < 9: D[nm] = cKDTree(np.concatenate([resample(c, max(2, int(arc(c) * px * 1.5)), c)[0] for c in loops])).query(lerp(lo['P'], f2, t2, b2)[both], workers=4)[0]
             D['shoulder'] = cKDTree(np.concatenate(S['sh'])).query(np.stack([x, y], 1), workers=4)[0] if 'sh' in S else np.full(len(x), 9.)
             D.setdefault('line', np.full(len(x), 9.)); aa = lambda d: np.clip(d * px + .5, 0, 1)                                         # 1 where d > 0, one pixel soft
             col = np.tile(WHITE, (len(x), 1)); ro = np.full(len(x), .84); h = np.zeros(len(x)); mix = lambda c, k: col * (1 - k[:, None]) + c * k[:, None]

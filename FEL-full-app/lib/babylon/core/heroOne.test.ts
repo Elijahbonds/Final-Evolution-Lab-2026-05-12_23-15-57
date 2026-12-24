@@ -10,7 +10,7 @@ import { buildAuthoredClip, registerAuthoredClips } from '../anim/authored';
 import { scopeForMode } from '../anim/clipScope';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_URL } from './heroBody';
-import { finishHeroOne, HERO_ONE, HERO_ONE_MOBILE_URL, HERO_ONE_URL, heroOneUrl, isFinishedBody, isHeroOneUrl, markFinished, roughOver, skyAsk } from './heroOne';
+import { finishHeroOne, HERO_ONE, HERO_ONE_MOBILE_URL, HERO_ONE_URL, heroOneUrl, isFinishedBody, isHeroOneUrl, markFinished, roughOver } from './heroOne';
 import { SKIN_DRY } from './skinShading';
 
 const pub = (u: string): string => `public${u}`;
@@ -121,9 +121,10 @@ describe('the files', () => {
     for (let v = 0; v < j.length / 4; v += 40) { j.set([hand, 0, 0, 0], v * 4); w.set([1, 0, 0, 0], v * 4); }
     body.setVerticesData('matricesIndices', j); body.setVerticesData('matricesWeights', w); expect(worst(bad).over20).toBeGreaterThan(300);
   }, 240_000);
-  it('the finishing pass keeps the file’s own maps', () => {
+  it('the finishing pass keeps the file’s own maps', async () => {
     const r = rigs[HERO_ONE_URL]; const n = finishHeroOne(r.meshes, r.scene, 'desktop'); expect(n).toBe(gltfOf(HERO_ONE_URL).materials.length);
-    expect(skyAsk(0.75, 0.3)).toBeCloseTo(2.5); expect(skyAsk(0.75, 0)).toBe(0.75);   // the body fill takes its share after this
+    { const { applyHairFlow } = await import('../creator/hair/hairFlow'); const hair = r.meshes.map((m) => m.material as PBRMaterial).filter((m) => m?.name.toLowerCase().startsWith('hair')); const was = hair.map((m) => m.roughness); expect(hair.length).toBeGreaterThan(0); applyHairFlow(r.meshes, r.scene, 'high'); expect(hair.map((m) => m.roughness)).toEqual(was); for (const m of hair) expect(m.anisotropy.isEnabled).toBe(false); }
+    for (const m of new Set(r.meshes.map((q) => q.material as PBRMaterial).filter(Boolean))) { expect(m.environmentIntensity, m.name).toBe(1); expect(m.directIntensity, m.name).toBe(1); }   // the venue's light is taken as every body takes it
     for (const m of r.meshes) { expect(m.renderOutline).toBe(false); expect((m.metadata as { felNoInk?: boolean }).felNoInk).toBe(true); }
     const box = r.meshes.map((m) => m.getBoundingInfo().boundingBox); for (const b of box) { expect(b.minimum.equalsWithEpsilon(box[0].minimum, 1e-4)).toBe(true); expect(b.maximum.y - b.minimum.y).toBeGreaterThan(1.7); }   // no part is culled alone
     for (const m of r.meshes) { const mat = m.material as PBRMaterial; if (/^skin/.test(mat.name)) { expect(mat.bumpTexture).toBeTruthy(); expect((mat.metadata as { felFinished?: boolean }).felFinished).toBe(true); expect(mat.roughness).toBe(1); }

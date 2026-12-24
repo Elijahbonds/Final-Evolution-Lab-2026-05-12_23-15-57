@@ -8,7 +8,7 @@ A = sys.argv[1:]; opt = lambda k, d=None: A[A.index(k) + 1] if k in A else d
 APP = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')); DATA, WORK, OUT = opt('--data'), opt('--work'), opt('--out'); os.makedirs(WORK, exist_ok=True); MIRROR = '--unmirrored' not in A; t0 = time.time()
 def say(*a): print(f'[{time.time() - t0:5.0f}s]', *a, flush=True)
 def cached(name, fn):
-    """Kept between runs of the same inputs (delete the work folder for a clean build)."""
+    """Kept between runs of the same inputs: it does not notice a changed script (delete the work folder, or --re-<name>)."""
     f = f'{WORK}/{name}.pkl'
     if f'--re-{name}' not in A and os.path.exists(f): return pickle.load(open(f, 'rb'))
     v = fn(); pickle.dump(v, open(f, 'wb')); return v
@@ -16,18 +16,23 @@ b = build_body(APP, DATA + '/mpfb/data'); b['W'] = soft_shoulders(b, os.path.joi
 J, H = cached('drape', lambda: (lambda h: (jersey(d, h), h))(shorts(d))); sk = Skin(b); say('drape')
 J['over'] = H; ms = game_mesh(d, H, .0145, .012, 5); mj = game_mesh(d, J, .0120, .009, 4); mj['nf'] = len(mj['F']); ms['nf'] = len(ms['F']); UP = np.array([0, 1., 0])
 legs = lambda W: W[:, B['LeftUpLeg']] + W[:, B['LeftLeg']] - W[:, B['RightUpLeg']] - W[:, B['RightLeg']]
-for t in ('neck', 'arm'): mj = turn_in(mj, t, [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (sk.on(P, .011)[0], W)], (.002, .006))
+import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
+def down(S, depth):      # the fold goes straight down into the skin that ships, so where the two meet is as even as the edge
+    def f(P, N, W): r = [S.find_nearest(Vector(p.tolist())) for p in P]; return np.array([np.array(q[0]) - np.array(q[1]) * depth for q in r]), W
+    return f
+S1 = BVHTree.FromPolygons(b['p'].tolist(), b['idx'].tolist())
+for t in ('neck', 'arm'): mj = turn_in(lay_edge(mj, t, S1, .0030), t, [lambda P, N, W: (P - N * .0012, W), down(S1, .009)], (.0015, .006))
 def cap(P, N, W): p, w = sk.on(P + UP * .034, .002, legs(W)); return p, W * .5 + w * .5
 mj = turn_in(mj, 'hem', [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (P - N * .001 + UP * .016, W)], (.002, .010)); ms = turn_in(ms, 'hem', [lambda P, N, W: (P - N * .003, W), lambda P, N, W: (P - N * .004 + UP * .030, W), cap], (.002, .012, .014)); ms = turn_in(ms, 'waist', [lambda P, N, W: (P - N * .0075 - UP * .001, W)], (.003,))
 # ── the skin that is left ──
 cov = covered(d, [J, H], b); bare = ~(cov[b['idx']] > .034).all(1); feet = b['p'][:, 1] < SOCK_TOP - .012; bare &= ~feet[b['idx']].all(1)
-N0 = vnormals(b['p'], b['idx'], b['weld']); P = b['p'] - N0 * (.008 * smoothstep(.003, .020, cov) * (b['p'][:, 1] > 1.0))[:, None]
+N0 = vnormals(b['p'], b['idx'], b['weld']); P = b['p'] - N0 * (.008 * smoothstep(0, .010, cov) * (b['p'][:, 1] > 1.0))[:, None]
 masks = {'lips': target_mask(b, ['mouth/mouth-lowerlip-volume-incr', 'mouth/mouth-upperlip-volume-incr'], .22, .55), 'nose': target_mask(b, ['nose/nose-volume-incr', 'nose/nose-point-width-incr'], .2, .8), 'eyes': target_mask(b, ['eyes/l-eye-height2-incr', 'eyes/r-eye-height2-incr'], .1, .6), 'cheek': target_mask(b, ['cheek/l-cheek-volume-incr', 'cheek/r-cheek-volume-incr'], .2, .9)}
 S0 = skin(b['p'], b['W'], d.M); Ns = vnormals(S0, b['idx'], b['weld']); V = np.r_[d.S, J['P'], H['P']]; FF = np.r_[d.F, J['Fw'] + len(d.S), H['Fw'] + len(d.S) + len(J['P'])]
 def all_ao():
     ao = {g['name']: smooth(ray_ao(g['P'], vnormals(g['P'], g['Fw']), (V, FF), 40), adjacency(g['Fw'], len(g['P'])), 2) for g in (J, H)}; w = b['weld']; u, i = np.unique(w, return_index=True); a = np.zeros(w.max() + 1); a[u] = ray_ao(S0[i], Ns[i], (np.r_[S0, J['P'], H['P']], np.r_[b['idx'], J['Fw'] + len(S0), H['Fw'] + len(S0) + len(J['P'])]), 64); ao['skin'] = a[w]; return ao
 ao = cached('ao', all_ao); say('ao')
-lum = linear(sample(np.asarray(Image.open(DATA + '/skins02/skins/mindfront_skin_male_african_middleage/skin_male_african_middleage.png').convert('RGB'), float) / 255, b['uv'])).mean(1); hw = b['weld']; hu, hi_ = np.unique(hw, return_index=True); hv = np.zeros(hw.max() + 1); hv[hu] = (smoothstep(.034, .014, lum) * (b['p'][:, 1] > 1.56) * (1 - masks['eyes']) * (1 - masks['lips']))[hi_]; HF, _, hv = compact(hw[b['idx']], hv[:, None]); hq = np.zeros(hw.max() + 1); hq[np.unique(hw[b['idx']])] = smooth(hv, adjacency(HF, len(hv)), 9, .5)[:, 0]; masks['hair'] = smoothstep(.22, .85, hq[hw])
+lum = linear(sample(np.asarray(Image.open(DATA + '/skins02/skins/mindfront_skin_male_african_middleage/skin_male_african_middleage.png').convert('RGB'), float) / 255, b['uv'])).mean(1); hw = b['weld']; hu, hi_ = np.unique(hw, return_index=True); hv = np.zeros(hw.max() + 1); hv[hu] = (smoothstep(.034, .014, lum) * (b['p'][:, 1] > 1.56) * (1 - masks['eyes']) * (1 - masks['lips']))[hi_]; HF, _, hv = compact(hw[b['idx']], hv[:, None]); hq = np.zeros(hw.max() + 1); hq[np.unique(hw[b['idx']])] = smooth(hv, adjacency(HF, len(hv)), 9, .5)[:, 0]; masks['hair'] = smoothstep(.22, .85, hq[hw]); hs_ = scalp(b, smoothstep(.35, .60, hq[hw]) * (b['p'][:, 1] > 1.60)) > .08; masks['hair'] = np.maximum(masks['hair'], .95 * smoothstep(.017, .003, cKDTree(b['p'][hs_]).query(b['p'])[0]) * (b['p'][:, 1] > 1.60) * (1 - masks['eyes']))      # the crop runs a finger's width past the hair: the line fades
 hr = twists(b, smoothstep(.35, .60, hq[hw]) * (b['p'][:, 1] > 1.60)); fw = footwear(b, sk, .82)
 SZ = 1024 if '--quick' in A else 2048
 at, cloth = cached(f'clothmap{SZ}{int(MIRROR)}', lambda: bake((J, H), (mj, ms), SZ, MIRROR, ao)); mj['uv'], ms['uv'] = mesh_uv(at, J, mj), mesh_uv(at, H, ms); say('cloth maps')
@@ -81,7 +86,8 @@ if '--phone' in A:
     for g, h_, hb_, it in ((J, .0185, .0100, 4), (H, .0215, .0175, 5)):
         m = game_mesh(d, g, h_, hb_, it)
         if g is J:
-            for t in ('neck', 'arm'): m = turn_in(m, t, [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (sk.on(P, .011)[0], W)], (.002, .006))
+            m = follow(m, mj); S2 = BVHTree.FromPolygons(sk2['p'].tolist(), sk2['idx'].tolist())
+            for t in ('neck', 'arm'): m = turn_in(lay_edge(m, t, S2, .0040), t, [lambda P, N, W: (P - N * .0015, W), down(S2, .009)], (.0015, .006))
             m = turn_in(m, 'hem', [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (P - N * .001 + UP * .016, W)], (.002, .010))
         else: m = turn_in(m, 'hem', [lambda P, N, W: (P - N * .003, W), lambda P, N, W: (P - N * .004 + UP * .030, W), cap], (.002, .012, .014)); m = turn_in(m, 'waist', [lambda P, N, W: (P - N * .0075 - UP * .001, W)], (.003,))
         cl.append(worn_part(m, g is H, ph.place(mesh_uv(at, g, m), S, *CP)))

@@ -126,7 +126,7 @@ class Hi:
             on = np.zeros(len(g['P']), bool)
             for v, o in enumerate(g['on']): on[g['w'][v]] |= 'arm' in o
             dist = cKDTree(g['bind'][on]).query(g['bind'])[0]; k = smoothstep(.055, .008, dist)[:, None]; n = vnormals(d.S, d.F); dd, i = cKDTree(d.S).query(g['P'], k=4); q = 1 / (dd + 1e-3); q /= q.sum(1, keepdims=True); base = np.einsum('nk,nkd->nd', q, d.S[i]); nn = np.einsum('nk,nkd->nd', q, n[i]); nn /= np.linalg.norm(nn, axis=1, keepdims=True); off = ((g['P'] - base) * nn).sum(1, keepdims=True)
-            g['P'] = g['P'] - nn * np.maximum(off - .004, 0) * k; g['Ws'] = g['Ws'] * (1 - k) + np.einsum('nk,nkb->nb', q, d.W[i]) * k; g['Ws'] = smooth(g['Ws'], A, 6)
+            g['P'] = g['P'] - nn * np.maximum(off - .0065, 0) * k; g['Ws'] = g['Ws'] * (1 - k) + np.einsum('nk,nkb->nb', q, d.W[i]) * k; g['Ws'] = smooth(g['Ws'], A, 6)
         if g['name'] == 'jersey':      # the tail hangs across the seat: no sharp fold drawn into the crease (sideways and depth only, its height kept)
             P = g['P']; k = (np.exp(-(P[:, 0] / .050) ** 2) * smoothstep(1.10, 1.02, P[:, 1]) * (P[:, 2] < 0))[:, None]; Q = smooth(P, A, 220); Q[:, 1] = P[:, 1]; g['P'] = P * (1 - k) + Q * k
         g['P'] = fair_edges(g, A); g['Pb'] = unskin(g['P'], g['Ws'], d.M); g['Pb'] = fair_edges({**g, 'P': g['Pb']}, A, 60); g['Pr'] = smooth(g['Pb'], A, relax); s.t = {}
@@ -147,6 +147,32 @@ def game_mesh(d, g, h, hb, relax):
 def loops_of(m, tag):
     """The open edges of the sewn mesh that run along a named curve, as ordered directed edges (a, b) of split vertices."""
     F, w = m['F'], m['w']; e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); k = set(map(tuple, w[e])); E = [(a, b) for a, b in e if (w[b], w[a]) not in k and tag in m['tags'][w[a]] and tag in m['tags'][w[b]]]; return np.array(E)
+def follow(m, fine):
+    """The phone's cloth near a bound edge stands where the finished desktop cloth does (same pattern point), so the one painted stripe is
+    even on both."""
+    hi = object.__new__(Hi); nf = fine['nf']; F = fine['F'][:nf]; hi.g = dict(U=fine['U'], w=fine['w']); hi.t = {}; X = first_of(fine['w'], fine['P'])
+    for pi in np.unique(fine['Id']): f = F[fine['Id'][F[:, 0]] == pi]; hi.t[pi] = (f, cKDTree(fine['U'][f].mean(1)))
+    Q = np.zeros_like(m['P'])
+    for pi in hi.t: i = m['Id'] == pi; Q[i] = hi.at(pi, m['U'][i], X)[0]
+    n = np.bincount(m['w']); t = np.zeros((len(n), 3)); np.add.at(t, m['w'], Q); Q = (t / n[:, None])[m['w']]; line = np.concatenate([c for L in fine['line'].values() for c in L]); k = smoothstep(.040, .020, cKDTree(line).query(m['P'])[0])[:, None]; m['P'] = m['P'] * (1 - k) + Q * k; return m
+def lay_edge(m, tag, S, lift, reach=.030, soft=.022):
+    """A bound edge on the mesh that ships: one even line, held `lift` over the skin that ships (S: that skin as a BVH), the cloth within
+    `reach` moving with it. The draped edge was even, but a coarse mesh samples it unevenly and a thinned skin came up through it."""
+    from mathutils import Vector
+    w = m['w']; E = w[loops_of(m, tag)]; nxt = {int(a): int(b) for a, b in E}; n = w.max() + 1; P = np.zeros((n, 3)); P[w] = m['P']; left = set(nxt); D = np.zeros((n, 3)); line = []
+    near = lambda q: (lambda r: (np.array(r[0]), np.array(r[1])))(S.find_nearest(Vector(q.tolist())))
+    while left:
+        a = next(iter(left)); L = [a]; left.discard(a)
+        while nxt[L[-1]] in left: L.append(nxt[L[-1]]); left.discard(L[-1])
+        X = P[L]; s = np.r_[0, np.cumsum(np.linalg.norm(np.roll(X, -1, 0) - X, axis=1))]; T = s[-1]; s = s[:-1]; ds = np.abs(s[:, None] - s[None]); ds = np.minimum(ds, T - ds); seg = (np.roll(np.r_[s[1:], T], 0) - s + np.roll(np.r_[s[1:], T] - s, 1)) / 2
+        gk = lambda r: (lambda k: k / k.sum(1, keepdims=True))(np.exp(-(ds / r) ** 2 / 2) * seg); K, k1 = gk(soft), gk(.010); low = K @ X; Y = low + K @ (X - low)      # the low pass, its shrinking given back once
+        for it in range(40):      # level and even in turn: every correction is itself smooth along the line, so no point is pushed alone
+            on = [near(q) for q in Y]; p = np.array([o[0] for o in on]); k = k1 @ np.array([o[1] for o in on]); k /= np.linalg.norm(k, axis=1, keepdims=True); hgt = ((Y - p) * k).sum(1); Y = Y + k * (k1 @ np.where(hgt < lift, (lift - hgt) * 1.3, (lift - hgt) * .5))[:, None]
+            if it < 34: low = k1 @ Y; Y = low + .55 * (k1 @ (Y - low))
+        D[L] = Y - X; line += L; m.setdefault('line', {}).setdefault(tag, []).append(np.r_[Y, Y[:1]])
+    t = cKDTree(P[line]); d, i = t.query(P, k=4); q = 1 / (d + 1e-3) ** 2; q /= q.sum(1, keepdims=True); f = smoothstep(reach, 0, d[:, 0])[:, None]; P2 = P + np.einsum('nk,nkd->nd', q, D[line][i]) * f; P2[line] = P[line] + D[line]
+    for v in np.flatnonzero((d[:, 0] < reach) & (d[:, 0] > 0)): p, k = near(P2[v]); P2[v] += k * max(0, .85 * lift - (P2[v] - p) @ k)
+    m['P'] = P2[w]; return m
 def turn_in(m, tag, rings, uvstep):
     """Turn an edge in: rings = functions (P, N, W) → (P, W) of the next row; the pattern coordinates run back into the cloth."""
     E = loops_of(m, tag); v = np.unique(E); Nw = vnormals(m['P'], m['F'], m['w']); prev = v; at = {a: i for i, a in enumerate(v)}; ids = v
