@@ -8519,3 +8519,17 @@ A hairstyle swapped in while a mode is running is not drawn on the desktop, at 0
 **For the owner's eye, not changed.** The hair that is baked into the model files moves with the head already. Some of it shows a little skin at rest, a thin rim along the hairline
 and at the ears, which may be the style (cm²): colt 19, bolt 12, blaze 10, kite 8, sol 7, female bun 6, male bun 6, umber 5, wisp 5, male afro 4, female afro 3, lux 2, quill 2. Colt's is the largest: thin strands with slivers of skin between them at the back. Changing these means
 new model files. The owner's own scan was not measured: its hair is part of its one mesh.
+
+## one-look: one look standard for every mode (group "Look", lane/one-look, 2026-12-24)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `look.oneLook` | **1** | 0: every mode as before. 1: tennis, football and golf wear the shared look. 2: every mode does, to preview one before it joins the list. Set it before a game loads. |
+
+The Dunk, the Dunk Duel, Skateboarding and Karate Versus never change with it. **Looks only:** light, sky, surfaces, contact shadows on phones,
+the crowd's clothes, readable boards, clearer glass on the tennis court, and a finished paint on golf's rings and springboard (same size, same
+place). No ball, body, camera, clock or hitbox number is read by it or changed.
+
+**Numbers set by eye** (`scene/oneLook.ts`): on the night field, fill 0.45 → 0.68, key 2.25 → 2.7, exposure 1.0 → 1.14 and edge light 1.6 → 2.2
+against the first wave's night rig, because players on a dark pitch stood out less than before without it. Tennis glass keeps 14 % of its milk.
+The audit, the pictures and the rollout list: `docs/ONE-LOOK.md`.

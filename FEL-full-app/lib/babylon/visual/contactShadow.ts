@@ -120,15 +120,16 @@ function poolFor(scene: Scene): Pool {
   let pool = pools.get(scene);
   if (pool) return pool;
   // (the name ends `_contact`: LightRig, GlossyFloor and VenueReflection keep a contact disc out of their lists by that suffix)
-  const { feet, profile } = feetPoolLook(Math.max(0, Math.min(1, urlLook('look.phoneFeetPool') ?? feel('look.phoneFeetPool', PHONE_FEET_POOL))), feetPoolStrong() || sceneOneLook(scene));   // lane/one-look: its modes stand on the ground on a phone too
-  const base = discMesh(scene, 'fel_discs_contact', 0.5, feet > 0, profile);
+  const { feet, profile } = feetPoolLook(Math.max(0, Math.min(1, urlLook('look.phoneFeetPool') ?? feel('look.phoneFeetPool', PHONE_FEET_POOL))), feetPoolStrong());
+  const one = sceneOneLook(scene) ? feetPoolLook(feet, true) : null;   // lane/one-look: its modes stand on the ground on a phone too
+  const base = one ? discMesh(scene, 'fel_discs_contact', 0.5, one.feet > 0, one.profile) : discMesh(scene, 'fel_discs_contact', 0.5, feet > 0, profile);
   const mat = new StandardMaterial('fel_discs_contact_m', scene);
   mat.disableLighting = true; mat.emissiveColor = Color3.Black(); mat.diffuseColor = Color3.Black(); mat.specularColor = Color3.Black();
   mat.backFaceCulling = false; mat.alpha = 1;      // the alpha is each instance's colour; the vertex alpha turns blending on
   if (discOverCourt()) mat.zOffset = DISC_Z_OFFSET;   // depth pass phase 1: over a court painted in its plane (no star)
   base.material = mat;
   base.alwaysSelectAsActiveMesh = true;            // its instances move every frame; its own bounds are the origin's
-  const made: Pool = { base, mat, slots: [], matrices: new Float32Array(0), colors: new Float32Array(0), obs: null, feet, sun: null };
+  const made: Pool = { base, mat, slots: [], matrices: new Float32Array(0), colors: new Float32Array(0), obs: null, feet: one?.feet ?? feet, sun: null };
   growPool(made, POOL_START);
   made.obs = scene.onBeforeRenderObservable.add(() => tickPool(made));
   base.onDisposeObservable.add(() => { if (made.obs) scene.onBeforeRenderObservable.remove(made.obs); made.obs = null; pools.delete(scene); mat.dispose(); });

@@ -59,7 +59,7 @@ describe('look.felNightRig knob and gating', () => {
     expect(felNightRigOn('dunk')).toBe(false);
     knobs(1);
     for (const id of FIRST_WAVE) { expect(felLookFirstWave(id)).toBe(true); expect(felNightRigOn(id), id).toBe(true); }
-    for (const id of ['tennis', 'onevone', null, undefined]) expect(felNightRigOn(id), String(id)).toBe(false);
+    for (const id of ['volleyball', 'onevone', null, undefined]) expect(felNightRigOn(id), String(id)).toBe(false);
   });
   it('?look=legacy wins; the URL override works', () => {
     knobs(1);
@@ -121,7 +121,7 @@ describe('on the rig (nightGame)', () => {
   });
   it('?look=legacy, a non-first-wave mode, and other moods stay untouched with the knob at 1', () => {
     knobs(1, { 'look.felGoldenRig': 0 });
-    const nonWave = mountLightRig(sceneFor('tennis'), 'nightGame', 'mobile');
+    const nonWave = mountLightRig(sceneFor('volleyball'), 'nightGame', 'mobile');
     expect(nonWave.sun.intensity).toBe(M.sunIntensity);
     const noMode = mountLightRig(sceneFor(null), 'nightGame', 'mobile');
     expect(noMode.hemi.intensity).toBe(M.hemiIntensity);
@@ -169,7 +169,7 @@ describe('SkyDome with the night sky', () => {
   });
   it('?look=legacy, a non-first-wave mode and other moods are untouched with the knob at 1', () => {
     knobs(1, { 'look.felSkyGolden': 0 });
-    expect(sky('tennis', 'desktop').p!.golden).toBe(false);
+    expect(sky('volleyball', 'desktop').p!.golden).toBe(false);
     expect(sky(null, 'desktop').p!.golden).toBe(false);
     expect(sky('dunk', 'desktop', 'goldenHour').p!.golden).toBe(false);
     vi.stubGlobal('window', { location: { search: '?look=legacy' } });

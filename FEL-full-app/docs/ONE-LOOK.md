@@ -1,0 +1,133 @@
+# One look for every mode (lane/one-look, 2026-12-24)
+
+The owner: "The game doesn't look high quality, mainly the models", then "What about a bigger uniform fix that'll raise the overall
+quality", then "I say yes" to taking it to the other modes. This is the audit, the standard, the proof on three modes and the rollout list.
+
+**Where it stands.** `look.oneLook` ships at **1** and reaches **tennis, football and golf**. No other mode changes. At 0 every mode is as it
+was. Before and after, same frozen moment: `docs/one-look/first-three.jpg`.
+
+## The standard
+
+A mode meets it when a frozen frame has all five:
+
+1. **Light and shadow.** A main light with a direction, a softer fill of the opposite temperature, and everything that stands on the ground has
+   a shadow under it, on a phone too.
+2. **The sky fits the place.** An outdoor place never has a hall or another season behind it, and its hour is the light's hour.
+3. **No plain surface.** Nothing large is one flat colour or a blank board.
+4. **The crowd is people.** Different clothes and skin, seated or standing on something, lit like the rest.
+5. **One colour family.** Growing things are natural greens, the shade is cool and the light warm. Strong colours belong to the players, the
+   ball, the marks and the place's own name (Red Clay stays red).
+
+It lives in shared code: `lib/babylon/scene/oneLook.ts` (who takes it, light by hour), `oneLookSky.ts` (a sky and horizon drawn on the dome that
+is already there), `oneLookSurfaces.ts` (grain and relief by world position, contact shadows on phones, readable boards, clear glass, land past
+the venue, finished paint for glowing parts), `lib/babylon/visual/oneLookCrowd.ts` (the painted crowd). No new pass, no new light, no new
+mesh but the shared contact-shadow disc, no new file in the app.
+
+**The check.** `scripts/probes/one-look/shots.mts` takes a frozen frame and writes what is in it; `check.mts` fails it for a large plain
+surface, a sky of the wrong kind, a missing shadow, or a mode outside the standard. `scripts/one-look-check-tests.ts` runs it in the suite. Known
+bad: tennis, golf, football, Home Run Derby and Free Run before the look fail. Known good: the Dunk, the Dunk Duel and the tennis and
+football after-frames pass.
+
+## The audit
+
+One frame a mode at the phone's own resolution, upright, 5 seconds into play: `docs/one-look/audit.jpg`. Worst first. "Plain" is the share of
+the picture that is one flat colour. "–" means the frame has none of it.
+
+| Mode | Light, shadow | Sky | No plain surface | Crowd | Colour | What is wrong | What is already good |
+|---|---|---|---|---|---|---|---|
+| Free Run | part | part | **bad** (54 %, 73 % on desktop) | – | **bad** | Blue and purple boxes with no material at all | The route reads clearly |
+| Surf | part | **bad** | **bad** (62 to 72 %) | – | **bad** | Blurry yellow sky over flat cyan water | The surfer stands out |
+| Tennis | part | **bad** | **bad** (blank white boards) | **bad** | part | A hall's roof behind an outdoor court, milky glass over the play | Court lines |
+| Tie Break | part | **bad** | **bad** | **bad** | part | The same scene as tennis | Court lines |
+| Golf | part | **bad** | **bad** (up to 43 %) | – | **bad** | Autumn photo behind a midday course, mint trees, blank signs | Space, the lighthouse |
+| Home Run Derby | part | **bad** | **bad** (16 to 18 %) | part | part | Hall roof over a park, muddy field, one flat green wall | Targets read well |
+| Baseball | part | **bad** | part | part | part | As the Derby | Mound and batter |
+| Big Air | **bad** | part | **bad** (54 %) | – | part | Snow burnt to blank white, mint cone trees | The mountain fits |
+| Football | part | **bad** | part | **bad** | part | Hall behind an open night stadium, pegs for a crowd, a bush over the sign | Field marks, the stadium's shape |
+| Penalty | part | **bad** | part | **bad** | part | Hall roof over an outdoor pitch | Goal and net |
+| Dance | part | **bad** | **bad** (20 %) | part | good | A blank pale strip above the stage, one flat magenta stage front | The light wall |
+| Sprint | part | **bad** | part | **bad** | good | Blurry neon photo behind a track, blocks for a crowd | The track itself |
+| Showdown | part | **bad** | good | – | good | Blurry dark-red photo | Floor and walls |
+| Weapon Combat | good | **bad** | good | – | part | A photo so enlarged that its pixels show | Floor, fighters |
+| Karate (horde) | good | part | part | – | part | Blurry sunset photo, a glowing purple edge | Stone, warm light |
+| Court Carnival | part | part | part | – | part | Large plain yellow floor, blank window panels | Two clear people |
+| Volleyball | good | not in frame | part (11 %) | **bad** | good | Everyone in three shirts | Warm sand |
+| Velocity Kart | good | part | part | – | good | Plain dark wall and flat pink sky | Road, kart |
+| 3v3 | part | not in frame | good | – | good | At sunset, players come out flat, dark and brown | Court, beach |
+| 1v1 | part | not in frame | good | – | good | The same; seen close up in the replays | Court, beach |
+| 3-Point | part | good | good | – | good | The same dark faces | Sunset, palms, court |
+| Duel | good | good | part | – | good | Large plain blue floor | Night light, sign |
+| Aero Aces | part | – | good | – | good | Little depth in the canyon wall | Planes |
+| Who Scene It | – | – | good | – | – | The scene is only the floor behind the quiz's cards | – |
+| Dunk, Dunk Duel, Skateboarding, Karate Versus | good | part (one flat beige) | good | part (Dunk: three shirts) | good | FEL Look, first wave: signed off, not touched here | Light, court, palms |
+| Snowboard Slalom | good | good | good | – | good | – | Snow, trees and mountain belong together |
+| Brain Brawl | good | good | good | – | good | – | One clear stage |
+
+Not covered: Battle Royale and the Adventure yard are being built in other lanes, and the Physics Arena is out of bounds. On desktop only
+nine modes were photographed (tennis, Tie Break, golf, football, Sprint, Free Run, Skateboarding, Karate Versus, 1v1); their faults were the same
+as on the phone, only larger. The rest are photographed when their batch starts.
+
+## The first three
+
+| | What changed | Still not right |
+|---|---|---|
+| **Tennis** | A park with trees and grass behind the court, readable boards, clear glass, spectators in different clothes, court grain. Clay stays red, with desert sand and scrub round it; The Lawn stays green. | The glass band still shows faintly (it is the game's own wall). The player is small and far off in many moments. |
+| **Football** | Night sky over a full stand, the sign is clear of the bush, grass in place of flat green, players brighter against it. | Three round tree tops still show over the stand. The runner's kit and body are the old model. |
+| **Golf** | Midday sky with clouds, sea and hills, natural greens, readable signs; the rings, springboard and turbine have a finished paint. | The trees are simple shapes with a leaf picture on them: they need real models. |
+
+Each was looked at on a phone upright, a phone sideways and a desktop, and on tennis clay and The Lawn, golf Desert and Alpine Dawn (now under mountains), football
+Beach Bowl and Dome Night. The ball, lines, rings and players are at least as easy to see in every one.
+
+**The phone rows hold**, upright and sideways, measured as the rows were (seed 7), look off then on. No row was raised.
+
+| | Draws | Meshes | Bodies | Texture MB | Row (draws / meshes / bodies / MB) |
+|---|---|---|---|---|---|
+| Tennis upright | 70 → 70 | 26 → 26 | 2 → 2 | 58 → 61 | 138 / 59 / 3 / 170 |
+| Tennis sideways | 74 → 75 | 28 → 28 | 2 → 2 | 58 → 61 | the same |
+| Football upright | 160 → 165 | 44 → 44 | 6 → 6 | 137 → 139 | 221 / 62 / 8 / 232 |
+| Football sideways | 207 → 190 | 53 → 50 | 6 → 6 | 137 → 139 | the same |
+| Golf upright | 93 → 92 | 66 → 65 | 5 → 5 | 103 → 105 | 192 / 93 / 14 / 183 |
+| Golf sideways | 107 → 107 | 71 → 71 | 5 → 5 | 103 → 105 | the same |
+
+Football shows 97 to 136 live particles against a row of 12, and golf up to 10 against 0, with the look off as well as on: the known cuts that
+wait for the owner (`perf.footballPhoneFx`, `perf.golfPhoneFx` and their family). The look adds none.
+
+**At 0 nothing moves.** The build from before this lane against this one with the look off, same frozen frame, for the Dunk, the Dunk Duel,
+Skateboarding, Karate Versus, 3-Point, the Derby and Surf. Draws, meshes, texture and camera are the same. The only pixels that differ are on
+moving bodies, drifting cloud and one late-lit hoop, and two runs of one and the same build differ there too. The four first-wave modes are
+also shut out in code, with a test: no value of the knob reaches them.
+
+## Boards: our own names only
+
+The owner's rule is no ads inside the app. The boards round the tennis and Tie Break court and the banners in the volleyball gym named made-up
+sponsors, and some may be real companies. Replaced with the look on or off, with a test: NEXUS ENERGY → NEXUS, AEROLITE → VELOCITY KART,
+ORBIT TV → FINAL EVOLUTION LAB, KINETIC → FEL, VOLT → FREE RUN; in the gym, NEXUS ENERGY → NEXUS, ORBIT TV → FEL SPORTS, KINETIC → FEL,
+AEROLITE → FINAL EVOLUTION LAB. FEL SPORTS, FEL VOLLEY and COURT SERIES stay.
+
+Every other painted sign in the venues was read. They say our own name, a mode, a score or a plain word (HOTEL, TACOS, SURF & SKATE).
+**For the owner:** the graffiti (`visual/PlacePack.ts`) says DOGTOWN and Z-BOYS, a real place and a real skate team. It is on Skateboarding's walls, which must not change here,
+so it was left. The ball skin called HOOPBUS and the bus in the basketball scenes share a real organisation's name.
+
+## The rollout, in batches
+
+Each batch: photograph on phone and desktop, fix what its row above says, same bar as the first three, then join the list.
+
+1. **1v1, 3v3, 3-Point.** Most played, and players come out dark at sunset. The bar here: faces show shape and clear eyes, and white cloth
+   reads white to warm. Needs: the dusk light in the shared code, tuned on faces with the lane that builds the new player. Court and beach
+   are already good.
+2. **Tie Break, Home Run Derby, Baseball, Penalty, Sprint.** The same faults as the first three, so the shared code does most of it. Beyond it:
+   the ballpark's muddy field colour and flat wall, Penalty's and Sprint's stands.
+3. **Free Run, Surf, Big Air.** The worst frames and the largest gain, but the shared code alone is not enough: Free Run's boxes need to become
+   buildings, Surf a real water surface, Big Air snow with shape and real trees.
+4. **Volleyball, Karate, Weapon Combat, Showdown, Duel.** A sky or backdrop that is not an enlarged photo; more shirts in Volleyball's crowd.
+5. **Dance, Court Carnival, Velocity Kart, Who Scene It.** Stage front, floor and walls; then a check only for Snowboard Slalom and Brain Brawl.
+6. **After their lanes land:** Aero Aces, Battle Royale, the Adventure yard.
+
+**Needs real art, not code:** trees and bushes (golf, football, Big Air), Free Run's rooftops, the fight backdrops, and the seated crowd close to
+the camera. The players are the largest part of "mainly the models": they are the other lane's work, and the light here is made to suit them.
+
+## Found on the way (not changed outside the look)
+
+- About twenty files draw a sign with a white glow added over its picture, so it shows as a blank white board. The look fixes it where it is on.
+- The painted walls of a stadium face outward, so the lamps never lit them. Fixed where the look is on.
+- The baked palm's middle file has no leaf picture; outside the Venice courts its leaves are blank white. Fixed where the look is on.

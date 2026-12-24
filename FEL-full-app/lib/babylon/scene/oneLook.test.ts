@@ -23,8 +23,11 @@ afterEach(() => { for (const s of scenes.splice(0)) { const e = s.getEngine(); s
 const purple = (h: string): boolean => { const c = Color3.FromHexString(h).toHSV(); return c.g > 0.12 && c.b > 0.12 && c.r > 262 && c.r < 335; };
 
 describe('who takes it', () => {
-  it('ships off, and off it reaches nobody', () => {
-    expect(ONE_LOOK).toBe(0);
+  it('ships on for the proven modes only; at 0 it reaches nobody', () => {
+    expect(ONE_LOOK).toBe(1);
+    for (const m of ONE_LOOK_MODES) expect(oneLookOn(m)).toBe(true);
+    for (const m of ['karate', 'onevone', 'dunk', null]) expect(oneLookOn(m)).toBe(false);
+    withKnob(0);
     for (const m of [...ONE_LOOK_MODES, 'karate', 'dunk', null]) expect(oneLookOn(m)).toBe(false);
     for (const m of ONE_LOOK_MODES) expect(felLookSliceOn(1, false, m)).toBe(false);
   });
@@ -87,6 +90,7 @@ describe('the sky belongs to the place', () => {
   });
   const dome = (s: Scene): StandardMaterial => { const m = MeshBuilder.CreateSphere('nexus_sky', { diameter: 800, segments: 4 }, s), mat = new StandardMaterial('sky', s); m.material = mat; return mat; };
   it('goes on the dome that is there, adds no mesh, and is not mounted with the knob off', () => {
+    withKnob(0);
     const off = newScene('tennis', 'desktop'), m0 = dome(off);
     mountSkyDome(off, 'daylight', 'desktop'); expect(m0.pluginManager?.getPlugin('FELOneSky') ?? null).toBeNull();
     withKnob(1);
@@ -96,6 +100,7 @@ describe('the sky belongs to the place', () => {
     expect(mountOneSky(newScene(), 'daylight', 'mobile', onePlace('tennis'), { x: 0, y: 1, z: 0 })).toBeNull();
   });
   it('the air is the hour\'s own even in a venue with a fog of its own, and the venue\'s comes back', () => {
+    withKnob(0);
     const s = newScene(); dome(s); s.fogMode = Scene.FOGMODE_EXP2; s.fogDensity = 0.02;
     expect(mountAtmosphere(s, 'daylight')).toBeNull(); expect(s.fogDensity).toBe(0.02);
     withKnob(1);

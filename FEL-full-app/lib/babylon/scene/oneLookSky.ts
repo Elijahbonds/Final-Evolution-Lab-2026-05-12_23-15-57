@@ -15,14 +15,14 @@ import { cells, noise } from '../visual/kitSurfaces';
 
 /** What kind of place a scene stands in. The automatic check (scripts/probes/one-look/check.mts) holds the sky to it. */
 export type PlaceKind = 'outdoor' | 'indoor' | 'snow' | 'studio';
-export type Horizon = 'park' | 'coast' | 'town' | 'desert';
+export type Horizon = 'park' | 'coast' | 'town' | 'desert' | 'alps';
 export interface OnePlace { kind: PlaceKind; horizon: Horizon }
 
 /** By runtime mode id, then `mode@place`. A mode not listed is outdoors by a park, which is what most of the venues are. */
 export const ONE_PLACES: Readonly<Record<string, OnePlace>> = {
   tennis: { kind: 'outdoor', horizon: 'park' }, 'tennis@clay': { kind: 'outdoor', horizon: 'desert' },
   football: { kind: 'outdoor', horizon: 'town' }, 'football@beach-bowl': { kind: 'outdoor', horizon: 'coast' }, 'football@dome-night': { kind: 'indoor', horizon: 'town' },
-  golf: { kind: 'outdoor', horizon: 'coast' }, 'golf@desert': { kind: 'outdoor', horizon: 'desert' }, 'golf@alpine-dawn': { kind: 'snow', horizon: 'park' },
+  golf: { kind: 'outdoor', horizon: 'coast' }, 'golf@desert': { kind: 'outdoor', horizon: 'desert' }, 'golf@alpine-dawn': { kind: 'outdoor', horizon: 'alps' },
   tiebreak: { kind: 'outdoor', horizon: 'park' }, tiebreak_v: { kind: 'outdoor', horizon: 'park' },
   soccer: { kind: 'outdoor', horizon: 'town' }, penalty: { kind: 'outdoor', horizon: 'town' },
   baseball: { kind: 'outdoor', horizon: 'park' }, derby: { kind: 'outdoor', horizon: 'park' }, sprint: { kind: 'outdoor', horizon: 'park' },
@@ -60,7 +60,7 @@ export const SKY_PALETTES: Record<VenueMood, SkyPalette> = {
 /** Pure: the hour's colours over this place's land: by day a desert is sand, scrub and red rock, not a green park. */
 export function placePalette(mood: VenueMood, horizon: Horizon): SkyPalette {
   const p = SKY_PALETTES[mood];
-  return horizon === 'desert' && !/night|dusk|indoor/i.test(mood) ? { ...p, ground: '#b98f5e', near: '#8a744a', far: '#b58c74' } : p;
+  return horizon === 'desert' && !/night|dusk|indoor/i.test(mood) ? { ...p, ground: '#b98f5e', near: '#8a744a', far: '#b58c74' } : horizon === 'alps' ? { ...p, far: '#8fa3bd' } : p;
 }
 
 /** Per horizon: the far range's and the near line's base height and rise (sine of elevation), how jagged the near line is, how much is sea, blocks (a town). */
@@ -68,6 +68,7 @@ export const HORIZONS: Record<Horizon, { far: [number, number]; near: [number, n
   park: { far: [0.02, 0.085], near: [0.006, 0.034], rough: 0.026, sea: 0, blocks: 0 },
   coast: { far: [-0.02, 0.075], near: [-0.012, 0.022], rough: 0.008, sea: 1, blocks: 0 },
   town: { far: [0.015, 0.06], near: [0.012, 0.075], rough: 0.004, sea: 0, blocks: 1 },
+  alps: { far: [0.05, 0.3], near: [0.006, 0.034], rough: 0.026, sea: 0, blocks: 0 },
   desert: { far: [0.015, 0.11], near: [0.004, 0.022], rough: 0.01, sea: 0, blocks: 0 },
 };
 

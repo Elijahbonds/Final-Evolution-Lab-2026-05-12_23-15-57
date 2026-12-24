@@ -4,7 +4,7 @@
 // surface left one flat colour, things that stand on the ground, one colour family a frame. The nine FEL Look pieces already do this for four
 // modes at golden hour and at night; this file gives the other moods their own numbers in the same family, and says which modes take them.
 //
-//   look.oneLook 0 = every mode exactly as it was (shipped); 1 = the modes in ONE_LOOK_MODES, proven one at a time from pictures;
+//   look.oneLook 0 = every mode exactly as it was; 1 = the modes in ONE_LOOK_MODES, proven one at a time from pictures (shipped);
 //                2 = every mode, to look at one before it joins the list (the first four keep the look they already have).
 //
 // The four first-wave modes are never touched by this file: their picture is signed off. Nothing here moves a camera (felHeroCam stays
@@ -19,8 +19,8 @@ import { isLegacyLook } from './graphicsSetting';
 import { FEL_LOOK_FIRST_WAVE, sceneModeId } from './lookPolicy';
 import { urlLook } from './QualityTier';
 
-/** look.oneLook default: 0 = off, every mode as before. */
-export const ONE_LOOK = 0;
+/** look.oneLook default: 1 = on for the modes in ONE_LOOK_MODES (owner 2026-12-24, "I say yes"; docs/ONE-LOOK.md). 0 = every mode as before. */
+export const ONE_LOOK = 1;
 
 /** The modes the look has been proven on, by runtime `felModeId`. A mode joins after its before/after pictures are judged. */
 export const ONE_LOOK_MODES: ReadonlySet<string> = new Set<string>(['tennis', 'football', 'golf']);
