@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DirectionalLight, FreeCamera, MeshBuilder, NullEngine, Scene, ShadowGenerator, Skeleton, TransformNode, Vector3 } from '@babylonjs/core';
-import { CROWD_CHECK_EVERY, CROWD_FAR_M, CROWD_NEAR_M, CROWD_PHONE_CAST_NOW, CROWD_PHONE_CAST_ROWS, crowdIsFar, crowdPhoneCastFor, registerCrowdBody } from './CrowdLod';
+import { CROWD_CHECK_EVERY, CROWD_FAR_M, CROWD_NEAR_M, CROWD_PHONE_CAST_NOW, CROWD_PHONE_CAST_ROWS, DUNK_CROWD_INK_M, crowdFarLine, crowdIsFar, crowdPhoneCastFor, registerCrowdBody } from './CrowdLod';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 describe('crowdIsFar', () => {
@@ -63,6 +63,17 @@ describe('the crowd rule on a scene', () => {
     w.frames(CROWD_CHECK_EVERY + 1);
     expect(w.casts()).toBe(false);
     expect(w.body.renderOutline).toBe(true);
+  });
+  it('scenery-seat: in the Dunk on a phone an onlooker drops its line sooner (perf.dunkCrowdInkM); every other mode and tier keeps the 14 m', () => {
+    expect(crowdFarLine('mobile', 'dunk', 14)).toEqual([CROWD_FAR_M, CROWD_NEAR_M]);   // 14 = as before
+    for (const [t, m] of [['desktop', 'dunk'], ['mobile', 'dunkduel'], ['mobile', undefined], [undefined, 'dunk']] as const) expect(crowdFarLine(t, m, 6)).toEqual([CROWD_FAR_M, CROWD_NEAR_M]);
+    for (const [tier, mode, d, line] of [['mobile', 'dunk', DUNK_CROWD_INK_M + 1, false], ['mobile', 'dunk', DUNK_CROWD_INK_M - 3, true], ['desktop', 'dunk', DUNK_CROWD_INK_M + 1, true], ['mobile', 'onevone', DUNK_CROWD_INK_M + 1, true]] as const) {
+      const w = world(tier); (w.scene.metadata as { felModeId?: string }).felModeId = mode;
+      w.root.position.set(0, 1.6, d);
+      registerCrowdBody(w.scene, w.root);
+      w.frames(CROWD_CHECK_EVERY + 1);
+      expect(w.body.renderOutline, `${tier} ${mode} ${d}`).toBe(line);
+    }
   });
   it('one watcher per scene, however many bodies join', () => {
     const w = world('desktop');
@@ -128,15 +139,15 @@ describe('perf.crowdPhoneCastNow', () => {
       expect(list.includes(w.body)).toBe(false);
     });
   });
-  it('models-q: 1 runs only in the modes whose phone rows were measured; the fights wait for theirs; a scene with no mode follows the knob', () => {
+  it('models-q, scenery-seat: 1 runs only in the modes whose phone rows were measured; a scene with no mode follows the knob', () => {
     for (const id of CROWD_PHONE_CAST_ROWS) { expect(crowdPhoneCastFor(id, 1)).toBe(true); expect(crowdPhoneCastFor(id, 0)).toBe(false); }
-    for (const id of ['karate', 'karate_vs', 'mixedcombat', 'coast_zone', 'football']) expect(crowdPhoneCastFor(id, 1)).toBe(false);
+    for (const id of ['karate_vs' /* the registry's name: the duel's scene calls itself karate-vs */, 'venice_hub', 'football']) expect(crowdPhoneCastFor(id, 1)).toBe(false);
     expect(crowdPhoneCastFor(undefined, 1)).toBe(true); expect(crowdPhoneCastFor(undefined, 0)).toBe(false);
   });
   it('models-q: every listed name is one a mode gives its own scene (the slalom is registered snowboard_slalom but its scene is snowboard)', () => {
     const dir = 'lib/babylon/modes';
     const src = readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'modeConfigs.ts').map((f) => readFileSync(`${dir}/${f}`, 'utf8')).join('\n');
-    const named = (id: string) => new RegExp(`modeId: '${id}'`).test(src);
+    const named = (id: string) => new RegExp(`modeId: '${id}'|MODE_ID = '${id}'`).test(src);
     expect(named('snowboard_slalom')).toBe(false);   // the control: a registry name alone does not count
     for (const id of CROWD_PHONE_CAST_ROWS) expect(named(id), id).toBe(true);
   });

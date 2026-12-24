@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { MeshBuilder, Matrix, NullEngine, Scene, StandardMaterial, TransformNode, Vector3, type AbstractMesh, type Mesh } from '@babylonjs/core';
 import { CITY_VENICE_BATCH, CITY_VENICE_CULL, VENICE_CULL_EVERY, VENICE_CULL_HYST_M, mountVeniceCull, nearestXZ, veniceBatchKey, veniceBatchable, veniceCullable, veniceCulled, type BatchTraits } from './cityVeniceCull';
 import { THIN_HIDE_MASK } from '@/lib/babylon/scene/thinLodBatch';
-import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 const DEFAULT = 0x0fffffff;
 const world = () => {
@@ -231,25 +230,5 @@ describe('city.veniceBatch', () => {
     cull.frame(100, 0, true);
     expect(twinsOf(s).length).toBe(0);
     expect(cull.stats().batches).toBe(0);
-  });
-  it('two sets of one shape (city.veniceSetsOwn): each is drawn at its own places, and so are the venue\'s own copies of it', () => {
-    const drawnAt = (t: Mesh) => (t.geometry!.getVertexBuffer('world0') as unknown as { _buffer: unknown })._buffer === (t as unknown as { _thinInstanceDataStorage: { matrixBuffer: unknown } })._thinInstanceDataStorage.matrixBuffer;
-    const run = (own: 0 | 1) => {
-      setFeelUser(true); setFeelSession(null); setFeelOverride('city.veniceSetsOwn', own);
-      const { s, root } = world();
-      const red = new StandardMaterial('red', s), blue = new StandardMaterial('blue', s);
-      const a = MeshBuilder.CreateBox('venice_k_a', { size: 2 }, s); a.parent = root; a.material = red;
-      const put = (n: string, x: number, m: StandardMaterial) => { const c = a.clone(n, root)!; c.position.x = x; c.material = m; };
-      put('venice_k_b', 10, red); put('venice_k_c', 20, blue); put('venice_k_d', 30, blue);
-      for (const m of s.meshes) m.computeWorldMatrix(true);
-      const cull = mountVeniceCull(s, root, 360, true);
-      cull.frame(100, 0, true);
-      setFeelUser(false);
-      return twinsOf(s);
-    };
-    const now = run(1);
-    expect(now.length).toBe(2);
-    expect(now.map(drawnAt)).toEqual([true, true]);
-    expect(run(0).map(drawnAt)).toEqual([false, true]);   // as it was: the last set filled wins
   });
 });

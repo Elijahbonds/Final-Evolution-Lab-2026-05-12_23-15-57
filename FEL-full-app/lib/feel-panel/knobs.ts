@@ -4984,9 +4984,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The worlds shared one shape a model, and the engine keeps the places on the shape. At 1 each world has its own. Read when the props load, a second into play. 0 = as before.',
   },
   {
-    id: 'city.veniceSetsOwn', label: 'Lanternside: two Venice sets of one shape each keep their places (1) / the last one filled moves the other (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · shell',
-    source: 'lib/adventure/city/cityVeniceCull.ts CITY_VENICE_SETS_OWN',
-    hint: 'From the city, each set of one shape in Venice is drawn as one mesh. Two sets of the same shape in different materials shared one list of places. Read when the city loads. 0 = as before.',
+    id: 'perf.dunkCrowdInkM', label: 'Phone, the Dunk: past this distance an onlooker is drawn without the ink line', def: 6, min: 0, max: 14, step: 0.5, unit: 'm', group: 'Hoops · phone budget',
+    source: 'lib/babylon/visual/CrowdLod.ts DUNK_CROWD_INK_M',
+    hint: 'Phones only, looks only. On a phone the line round an onlooker is about one pixel wide, and it costs each part of the body two more draws. 14 = the same distance as every other crowd, as before.',
+  },
+  {
+    id: 'perf.dunkPhoneSet', label: 'Phone, the Dunk: the still set drawn by a few meshes and the take-off mark kept out of the shadow re-draws (1) / piece by piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/fieldPhoneSet.ts DUNK_PHONE_SET',
+    hint: 'Phones only, looks only: the same picture in fewer draws. The take-off mark was taken for scenery, so its first showings re-drew every still shadow. Read when the mode loads. 0 = as before.',
   },
 ];
 

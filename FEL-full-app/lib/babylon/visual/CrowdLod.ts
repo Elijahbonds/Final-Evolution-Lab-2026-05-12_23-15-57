@@ -22,13 +22,21 @@ import { feel } from '../../feel-panel/feel';
 export const CROWD_FAR_M = 14;
 /** …and inside this it gets them back. */
 export const CROWD_NEAR_M = 11;
+/** perf.dunkCrowdInkM (lane/scenery-seat, 2026-12-24): the same line for the Dunk's onlookers ON A PHONE, in metres (14 = as everywhere; the way
+ *  back in keeps the 11:14 gap). Sideways all five stand in the slam's close shot, each part of them drawn twice more for a line about one pixel
+ *  of a phone's screen wide. */
+export const DUNK_CROWD_INK_M = 6;
+/** Pure: the two distances a crowd body's far state turns on, for this tier and mode. */
+export function crowdFarLine(tier: string | undefined, modeId: string | undefined, inkM: number): [far: number, near: number] {
+  return tier === 'mobile' && modeId === 'dunk' ? [inkM, inkM * CROWD_NEAR_M / CROWD_FAR_M] : [CROWD_FAR_M, CROWD_NEAR_M];
+}
 /** Frames between distance checks. */
 export const CROWD_CHECK_EVERY = 6;
 
 /** Pure: is this body in its far state, given where it is and where it was? */
-export function crowdIsFar(distance: number, wasFar: boolean): boolean {
+export function crowdIsFar(distance: number, wasFar: boolean, farM = CROWD_FAR_M, nearM = CROWD_NEAR_M): boolean {
   if (!Number.isFinite(distance)) return wasFar;
-  return wasFar ? distance > CROWD_NEAR_M : distance > CROWD_FAR_M;
+  return wasFar ? distance > nearM : distance > farM;
 }
 
 interface ShadowGen { addShadowCaster(m: AbstractMesh, includeDescendants?: boolean): unknown; removeShadowCaster(m: AbstractMesh, includeDescendants?: boolean): unknown;
@@ -59,13 +67,14 @@ const lodOf = (scene: Scene): Lod => {
     if (!cam) return;
     const eye = cam.globalPosition;
     const phone = (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
+    const [farM, nearM] = crowdFarLine(phone ? 'mobile' : undefined, (scene.metadata as { felModeId?: string } | null)?.felModeId, feel('perf.dunkCrowdInkM', DUNK_CROWD_INK_M));
     const gen = sunShadows(scene);
     const castNow = phone && crowdPhoneCastNow(scene);
     for (let i = lod.bodies.length - 1; i >= 0; i--) {
       const b = lod.bodies[i];
       if (b.root.isDisposed()) { lod.bodies.splice(i, 1); continue; }
       const p = b.root.getAbsolutePosition();
-      const far = crowdIsFar(Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z), b.far ?? false);
+      const far = crowdIsFar(Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z), b.far ?? false, farM, nearM);
       // lane/models-p (perf.crowdPhoneCastNow): on the phone the rule holds at every check, for every skinned mesh the body has NOW,
       // whoever put it in the map (a garment re-fitted after the body landed, the light rig's late judgement, or the body merge's
       // merged mesh and its shadow stand-in when it merged the body while its parts were still in the map)
@@ -110,7 +119,8 @@ export const CROWD_PHONE_CAST_NOW = 1;
  *  guessed, as core/autoLod.ts's AUTO_LOD_ROWS. Not listed, so as before there: the fight modes (karate, karate_vs, mixedcombat:
  *  lane/fight-b was changing them) and the Coast's zone towns. */
 export const CROWD_PHONE_CAST_ROWS: readonly string[] = ['skateboard', 'dance', 'snowboard' /* Snowboard Slalom's scene name */, 'bigair', 'surf', 'golf', 'derby', 'velocitykart',
-  'brainbrawl', 'dunk', 'onevone', 'threevthree', 'dunkduel', 'threepoint'];
+  'brainbrawl', 'dunk', 'onevone', 'threevthree', 'dunkduel', 'threepoint',
+  'karate', 'karate-vs' /* the duel's scene name */, 'mixedcombat', 'coast_zone' /* the Coast's harbour town */];
 /** Pure: does the rule run in this mode? A scene that names no mode (a tool, a test) follows the knob. */
 export function crowdPhoneCastFor(modeId: string | null | undefined, on: number, rows: readonly string[] = CROWD_PHONE_CAST_ROWS): boolean {
   return on >= 0.5 && (!modeId || rows.includes(modeId));
