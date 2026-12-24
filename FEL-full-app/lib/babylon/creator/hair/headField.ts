@@ -28,6 +28,7 @@ import type { Mesh } from '@babylonjs/core';
 import { ATOMS, ATOM_COUNT, classify } from '../paint/bodyChart';
 import { chartForBody, restSkin } from '../paint/surfaceMap';
 import { clothFieldOf, type ClothBodyField } from '../clothes/bodyField';
+import { buildHeadSkin, type HeadSkin } from './headSkin';
 
 export type V3 = [number, number, number];
 
@@ -77,6 +78,8 @@ export interface HeadField {
   L: HeadLandmarks;
   /** the body skeleton's joint indices a hair vertex is skinned to (null when the rig has no such bone) */
   joints: { head: number; neck: number | null; spine2: number | null };
+  /** the head and neck's own skin, for the hair to follow (headSkin.ts, art.hairFollow); null without skin data. Built when first asked. */
+  skin?: () => HeadSkin | null;
   /** rest (skeleton space) → the body's own vertex space: local = (rest − offset) / scale */
   local: { scale: number; offset: V3 };
 }
@@ -211,6 +214,8 @@ export interface HeadInput {
   neckW: ArrayLike<number>; armW: ArrayLike<number>; handW: ArrayLike<number>; legW: ArrayLike<number>; footW: ArrayLike<number>;
   bones: string[];
   local: { scale: number; offset: V3 };
+  /** the body's four joints and weights per vertex (headSkin.ts) */
+  J?: ArrayLike<number>; W?: ArrayLike<number>;
 }
 
 const dot3 = (a: ArrayLike<number>, i: number, b: V3) => a[i] * b[0] + a[i + 1] * b[1] + a[i + 2] * b[2];
@@ -309,6 +314,7 @@ export function measureHeadField(inp: HeadInput): HeadField | null {
   }
   fillMap(clear, CLEAR_NT, CLEAR_NY);
   const neck = inp.bones.indexOf('Neck'), spine2 = inp.bones.indexOf('Spine2');
+  let skin: HeadSkin | null | undefined;
   return {
     key: inp.key, c, X: left, Y: up, Z: fwd, R, Rf, clear,
     L: {
@@ -323,6 +329,7 @@ export function measureHeadField(inp: HeadInput): HeadField | null {
     },
     joints: { head, neck: neck >= 0 ? neck : null, spine2: spine2 >= 0 ? spine2 : null },
     local: inp.local,
+    skin: () => (skin === undefined ? (skin = inp.J && inp.W ? buildHeadSkin(Q, ind, inp.J, inp.W, head, neck) : null) : skin),
   };
 }
 
@@ -379,7 +386,7 @@ export function headFieldOf(body: Mesh): HeadField | null {
   const field = measureHeadField({
     key, P, ind: F.ind, up: F.L.up, left: F.L.left, fwd: F.L.fwd, mid: F.L.mid,
     headW: F.headW, faceW: F.faceW, earW: reg.earW, scalpW: reg.scalpW, neckW: F.neckW, armW: F.armW, handW: F.handW, legW: F.legW, footW: F.footW,
-    bones: F.bones, local: F.local,
+    bones: F.bones, local: F.local, J: F.J, W: F.W,
   });
   fields.set(key, field);
   while (fields.size > HEAD_FIELD_CACHE_MAX) fields.delete(fields.keys().next().value as string);

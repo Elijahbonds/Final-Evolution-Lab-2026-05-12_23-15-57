@@ -8436,3 +8436,86 @@ On the island: next to nothing while running (the particles cut are mostly other
 plainer shirt. In the story: no cut, only the new bars.
 
 **Thin margins.** Showdown holds by 2 draws, on the first build of the day it read 100 sideways once. A new effect there needs room made first.
+
+## hair-fit, 2026-12-24: the hair moves with the head (group "Art · models", lane/hair-fit)
+
+**The report:** the guest player's hair leaves a bald patch at the back of the head, on phones and on desktop.
+
+**The cause.** `creator/hair/build.ts bindAt` shared every vertex of the code-built hair between Head, Neck and Spine2 by its height. The head's
+band ran from the neck top less 3 cm up to the chin. On both kit bodies the first is ABOVE the second (male: neck top −6.3 cm, chin −10.8 cm; female
+−5.9 and −9.5, from the head joint), so the band was upside down and all 34 styles and both beards were fixed to the **Neck**, none of them to the Head.
+At rest nothing shows. The moment the head turns, nods or looks up, the skull comes out of its own hair. In 3v3 the guest's head is turned 20° three
+seconds in, and the back of it is bare. The male kit's LOD1 to 3 and the female's LOD2 and 3 have the band the right way up, so far bodies looked right.
+
+| Knob | What it does | At 0 | Shipped |
+|---|---|---|---|
+| `art.hairFollow` | the code-built hair and beards are bound the way the skin under them is, and by height (the right way up) away from it | the old shares and the old cache key (tested) | **1** |
+
+How (`creator/hair/headSkin.ts`): within 1.5 cm of the skin a vertex takes the Head / Neck / Spine2 shares of the closest point on the body; from
+there to 4.5 cm it goes over to its share by height; the head band is at least 3 cm deep; the free end of a beard is the jaw's; a hanging piece
+(braids, tails) swings from the joint its root is on instead of always the Neck. No file under `public/models/` changed; style, colour, shape, vertices and
+draws are the same, only the weights differ.
+
+**New numbers (assumptions, all four in `headSkin.ts`):** 1.5 cm and 4.5 cm (skin to height), 3 cm (least head band), 0.5 (a chain is the Head's from this share).
+**Cost:** once per hairstyle at load: about 14 to 28 ms for the skin's grid; then nothing for a Fade on a phone (15 → 15 ms), and 17 → 57 ms for the
+longest hair (Straight) on a phone, 29 → 114 ms on desktop (this machine, Node). Nothing per frame.
+
+**Measured** (`npx tsx scripts/probes/hair-fit/measure.ts --out <dir> --knob 0|1 --tier desktop|mobile`): every body and hairstyle a player or a rival can wear,
+109 pairs, on the real files, at rest, turned (60°), bent forward, looking up, and at frame 0.55 of the two-hand dunk with the eyes on the rim. Three readings
+in cm²: **poke** = skin above the hair that should cover it (never a style), **bare** = skin covered at rest and open now, **over** = skin open at rest and
+covered now. The script checks itself first: a pair known good reads 0.0, the same hair pushed 12 mm forward reads about 255, no hair reads 0.
+Worst of the four poses, before → after, desktop files:
+
+| Style | male poke | male bare | male over | female poke | female bare | female over |
+|---|---|---|---|---|---|---|
+| Space Buns | 415 → 0 | 579 → 0 | 277 → 1 | 396 → 0 | 479 → 2 | 232 → 9 |
+| Pigtails | 404 → 0 | 562 → 38 | 280 → 33 | 390 → 0 | 475 → 30 | 235 → 25 |
+| Buzz | 406 → 0 | 558 → 1 | 179 → 1 | 384 → 0 | 459 → 0 | 147 → 8 |
+| Waves | 421 → 0 | 536 → 2 | 177 → 0 | 400 → 0 | 442 → 0 | 150 → 8 |
+| Braided Ponytail | 447 → 0 | 507 → 11 | 178 → 9 | 400 → 0 | 414 → 9 | 152 → 9 |
+| Mohawk | 425 → 0 | 508 → 1 | 180 → 1 | 362 → 0 | 417 → 0 | 147 → 6 |
+| Durag | 411 → 0 | 522 → 3 | 187 → 4 | 391 → 0 | 424 → 4 | 159 → 7 |
+| Frohawk | 476 → 0 | 428 → 2 | 177 → 1 | 391 → 0 | 340 → 3 | 147 → 7 |
+| Ponytail | 410 → 0 | 486 → 6 | 184 → 6 | 380 → 0 | 402 → 6 | 154 → 9 |
+| Top Knot | 382 → 0 | 503 → 1 | 177 → 0 | 378 → 0 | 417 → 0 | 152 → 7 |
+| Taper | 393 → 0 | 461 → 1 | 182 → 1 | 354 → 0 | 389 → 0 | 163 → 8 |
+| Bun | 372 → 1 | 470 → 1 | 186 → 12 | 348 → 4 | 378 → 2 | 161 → 17 |
+| Afro Puffs | 359 → 0 | 455 → 1 | 176 → 0 | 353 → 0 | 372 → 0 | 150 → 8 |
+| Spiky | 356 → 0 | 445 → 0 | 181 → 0 | 328 → 0 | 370 → 0 | 166 → 8 |
+| Cropped | 364 → 0 | 436 → 1 | 175 → 0 | 309 → 0 | 361 → 0 | 164 → 8 |
+| Hijab | 328 → 0 | 426 → 62 | 231 → 51 | 313 → 0 | 364 → 67 | 200 → 53 |
+| Twists | 325 → 0 | 428 → 28 | 245 → 22 | 280 → 0 | 362 → 26 | 201 → 22 |
+| Fade | 288 → 0 | 463 → 1 | 181 → 0 | 293 → 0 | 391 → 0 | 146 → 8 |
+| Swept | 341 → 0 | 408 → 0 | 181 → 1 | 287 → 0 | 331 → 0 | 170 → 11 |
+| Mullet | 339 → 1 | 380 → 4 | 200 → 36 | 299 → 0 | 306 → 8 | 184 → 12 |
+| Straight | 302 → 1 | 411 → 17 | 241 → 41 | 292 → 2 | 335 → 16 | 198 → 32 |
+| Drop Fade | 346 → 0 | 342 → 2 | 201 → 4 | 320 → 0 | 297 → 0 | 163 → 15 |
+| High-Top Fade | 262 → 0 | 421 → 1 | 172 → 0 | 279 → 0 | 371 → 0 | 140 → 8 |
+| Locs | 302 → 0 | 376 → 20 | 231 → 22 | 245 → 2 | 298 → 15 | 196 → 14 |
+| Box Braids | 265 → 0 | 406 → 37 | 205 → 34 | 244 → 4 | 318 → 23 | 181 → 17 |
+| Bob | 279 → 1 | 350 → 18 | 169 → 13 | 291 → 1 | 305 → 12 | 142 → 15 |
+| Streaks | 258 → 0 | 304 → 6 | 213 → 23 | 216 → 0 | 238 → 5 | 187 → 26 |
+| Wavy | 242 → 4 | 305 → 24 | 205 → 39 | 213 → 3 | 236 → 15 | 175 → 31 |
+| Long Layered | 220 → 0 | 282 → 12 | 233 → 53 | 184 → 1 | 213 → 10 | 196 → 52 |
+| Cornrows | 220 → 4 | 227 → 22 | 136 → 18 | 230 → 8 | 201 → 19 | 138 → 24 |
+| Curly | 140 → 0 | 244 → 36 | 194 → 15 | 81 → 0 | 216 → 16 | 164 → 13 |
+| Bantu Knots | 114 → 0 | 191 → 0 | 140 → 1 | 110 → 0 | 169 → 0 | 144 → 9 |
+| beard full | 111 → 2 | 184 → 19 | 158 → 33 | 68 → 0 | 150 → 33 | 132 → 16 |
+| beard long | 100 → 2 | 189 → 15 | 166 → 35 | 56 → 1 | 150 → 32 | 137 → 21 |
+| Headwrap | 45 → 0 | 221 → 2 | 220 → 19 | 39 → 0 | 174 → 2 | 185 → 24 |
+| Afro | 31 → 0 | 203 → 1 | 212 → 45 | 26 → 0 | 162 → 5 | 193 → 36 |
+
+At rest every row is the same before and after (poke 0 to 2). The phone files read the same within a few cm² (worst poke 476 → 9, Long Layered).
+What is left after the fix is hanging hair that swings and cloth that folds. **One cell got larger: the Hijab bent forward, "over" 13 → 51 cm² (female 10 → 53).** In the
+pictures that is the drape staying on the shoulders and the forehead; before, it slid back and left 274 cm² of forehead and temple bare.
+
+**In the running game** (`scripts/probes/hair-fit/{build-site.mjs,hold.sh,shots.mts}`, 3v3, the same frozen frame at 0 and at 1): phone upright: the guest's Fade and the three worst
+pairs (Space Buns, Pigtails, Buzz on the male kit), and the female kit bent forward (Hijab, Fade); phone sideways: the Fade. Draws and active meshes are equal at 0 and
+1 in every view (guest, as played: 183 draws and 69 meshes upright, 186 and 73 sideways; these are the probe's own counts, not the budget's rows). Desktop: the same four pairs on the male kit, each loaded once at 0 and once at 1 with the game putting the hair on itself, the second load held on the first one's
+pose and camera: draws as played move by up to 6 between loads, in both directions (guest 1103 → 1109, Space Buns 1107 → 1103, Pigtails 1114 → 1110, Buzz 1103 → 1103).
+Every "after" covers the head from behind, from the front and from the side. Left: one speck of skin, a few millimetres, low on the nape of the guest's Fade on desktop, and one by the covered ear in Space Buns and Pigtails on a phone.
+A hairstyle swapped in while a mode is running is not drawn on the desktop, at 0 or at 1; no mode does that (hair goes on at spawn), so it only matters to a probe.
+
+**For the owner's eye, not changed.** The hair that is baked into the model files moves with the head already. Some of it shows a little skin at rest, a thin rim along the hairline
+and at the ears, which may be the style (cm²): colt 19, bolt 12, blaze 10, kite 8, sol 7, female bun 6, male bun 6, umber 5, wisp 5, male afro 4, female afro 3, lux 2, quill 2. Colt's is the largest: thin strands with slivers of skin between them at the back. Changing these means
+new model files. The owner's own scan was not measured: its hair is part of its one mesh.
