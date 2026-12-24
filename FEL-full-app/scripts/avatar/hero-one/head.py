@@ -66,7 +66,7 @@ def lid_shade(b, Pf, Ff, tf, lash, lasht, pic, C, Cf):
     follow the lids, drawn with the lashes. → the lashes with the strips joined on, and the lashes' picture with the shade's own rows."""
     from cloth import boundary_loop
     W_, H_ = pic.size; h2 = H_ + 64; im = np.zeros((h2, W_, 4), np.uint8); im[:H_] = np.asarray(pic); g = np.linspace(1, 0, 60); fall = (g ** 1.6 * 255 * .80).astype(np.uint8); im[H_ + 2:H_ + 62, :, :3] = [14, 7, 6]; im[H_ + 2:H_ + 62, :, 3] = fall[:, None]
-    lash = {**lash, 'uv': lash['uv'] * [1, H_ / h2]}; P, N, U, F, T = [lash['p']], [lash['n']], [lash['uv']], [lash['idx']], {k: [v] for k, v in lasht.items()}; o = len(lash['p']); names = set(lasht) | {k for k in tf if k.startswith('eye')}
+    lash = {**lash, 'uv': lash['uv'] * [1, H_ / h2]}; P, N, U, F, T = [lash['p']], [lash['n']], [lash['uv']], [lash['idx']], {k: [v] for k, v in lasht.items()}; o = len(lash['p']); names = set(lasht) | {k for k in tf if k.startswith(('eye', 'face', 'browRaise', 'cheek'))}
     for k in names: T.setdefault(k, [np.zeros((o, 3))])
     for L in boundary_loop(Ff):
         L = np.array(L); m = Cf[L].mean(0)

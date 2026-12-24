@@ -40,6 +40,52 @@ of the running 1v1 in its own light.
 The coordinator's expected order had skin first and shoulders fifth. The pictures put the body first: hero-one kept the kit body below the neck
 exactly, and that body is slim.
 
+## What a finished file carries for the creator
+
+This answers `docs/HERO-CLOSET.md` section 5, item by item. `lib/babylon/core/castOne.test.ts` and `castPaint.test.ts` hold all four files to it.
+
+1. **Material names**: `skin.face`, `skin`, `eyes`, `teeth`, `hair.<cut>`, `hair.brows`, `jersey.<id>`, `shorts.<id>`, `shoes.<id>`. A phone has `skin`, `eyes` and `jersey.<id>`.
+   Part names: `Body_face`, `Body`, `Body_under`, `eyes`, `Hair_lashes`, `mouth`, `Hair_<cut>`, `Kit_tops_<id>`, `Kit_shorts_<id>`, `Kit_shoes_<id>`; on a phone `Body`, `eyes`, `Kit_<id>`, `Hair_<cut>`, `Body_under`.
+2. **`extras.felDress`** on every material, as `HeroSheet` reads it, with two additions: `clean` (6 below) and, on each cloth zone, `sat`.
+3. **Cloth in three colours, one of them saturated.** The two near-grey ones are the trim (cream) and the panel (near black); the saturated one is the
+   jersey itself, because that is the kit the owner approved and the closet keeps a colour nobody picked. `sat: "main"` says so; on the shoes it is
+   `"trim"`. A painter that takes the trim to be the saturated colour swaps the two where `sat` is `main`.
+4. **No number or word in the normal map.**
+5. **The phone's hair is its own part**, so another cut or none can take its place. It shares the clothes' material: one more draw.
+6. **A face without painted stubble**: three pictures beside the file (`<id>.clean.webp`, `.clean_n.webp`, `.clean_orm.webp`), named in the skin's
+   `felDress.clean`. `rect` says where they go on that file's sheet (`null`: all of it). Fetched only when somebody is bald, shaved or cut another way.
+7. **Face shapes**: the kit body's seven under their own names, made from the same sources (they match the kit's to 0.3 mm, so a saved face means
+   the same). Hair, lashes, eyelids, neck and the linings behind lips and lids go with them. Nineteen more follow the creator's menus, which
+   had nothing to drive until now: `noseWide noseNarrow noseRounded noseButton noseAquiline`, `lipsFull mouthWide lipsDefined`, `eyesRound eyesHooded
+   eyesMonolid eyesUpturned eyesDownturned`, `jawWide chinLong chinStrong cheekbones cheeksFull earsLarge`. To turn a menu on, give its entries
+   weights in `FEATURE_WEIGHTS` (`faceMorphs.ts`).
+   `check.py <file> --shapes` tries each at full, the presets with speech and a blink, two at a time and all seven at once: folded skin, a gap at the neck, hair sunk into the scalp, an eye through its lid.
+8. **A finished woman**, same names.
+
+### The skin chart
+
+`scripts/avatar/hero-one/chart.py` made it once (`chart.npz`, committed), on the kit's own body, so every finished body has the same one. One sheet
+for chest, shoulders and back; one for each arm and leg, one for the neck, one for each hand and foot. Cut down the sides of the chest, the inside of the arms and legs and under
+one ear. 12 pixels to the centimetre everywhere at 2048 (the kit body: 10, with a cut down the middle of the back and along every limb).
+
+**Saved paint moves over by itself.** Tattoos and stripes are stored in metres round and along the parts of the body, read off the bones
+(`lib/babylon/creator/paint/bodyChart.ts`), never on a picture chart. The same eleven marks on today's body and on a finished one land 1 cm apart
+on average, 2.5 cm at most, on bodies that differ by up to 3 cm. The painter must be given all the skin parts (`Body`, `Body_face`,
+`Body_under`), not `Body` alone.
+
+### The skin under the clothes
+
+`Body_under` is the skin the clothes hide, at its full height: even in colour, and smoothed like a shop figure's, with nothing on it to see. It is for
+the Muscles tab and for smaller outfits later. `hideUnderBody` (`castOne.ts`) turns it off on every spawned body, `preview.py` never draws it (its
+`--chart` view shows a checker, no skin), and the far copies leave it out.
+
+### Where the rig lane plugs in
+
+Put `rig_step.py` beside `build.py` with one function, `extend(prims, rig, b, who, phone) -> (prims, rig)`. The build calls it last, for the desktop
+and the phone file. Each part has `p n uv idx`, `W` (one column a joint of `rig.names`) and `targets`; `hlib.Rig(ibm, names, parent)` takes more joints. The
+first 22 must stay as they are (the build stops if not). `b['hands']` has the ten fingers' joints already measured. Corrective shapes are extra
+`targets`. Nothing else in the build knows how many joints there are.
+
 ## The system: one spec, one command
 
 `scripts/avatar/hero-one/cast.sh <spec id> <file name> <CC0 packs folder> <work folder>` reads `specs/<id>.json` and writes everything the game

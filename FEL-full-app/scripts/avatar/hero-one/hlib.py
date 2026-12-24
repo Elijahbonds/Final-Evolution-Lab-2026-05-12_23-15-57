@@ -75,7 +75,7 @@ def axis_angle(ax, a):
 class Rig:
     """Bones as bind-space joints (metres, +Y up, facing +Z, the left hand on +X). pose(): world-axis rotations about each joint,
     applied child-last: enough for the build's own poses; the game's clips drive the real thing."""
-    def __init__(s, ibm): s.ibm = ibm; s.bind = np.linalg.inv(ibm); s.at = s.bind[:, :3, 3]
+    def __init__(s, ibm, names=None, parent=None): s.ibm = ibm; s.names = list(names or BONES); s.parent = dict(parent or PARENT); s.bind = np.linalg.inv(ibm); s.at = s.bind[:, :3, 3]
     def pose(s, rot):
         M = {}
         for b in BONES:
@@ -229,17 +229,17 @@ def write_glb(path, prims, mats, images, rig, extras=None, quality=None):
         if mm: d['min'] = [float(x) for x in a.min(0)]; d['max'] = [float(x) for x in a.max(0)]
         accs.append(d); return len(accs) - 1
     g = {'asset': {'version': '2.0', 'generator': 'FEL scripts/avatar/hero-one'}, 'extensionsUsed': [], 'images': [], 'textures': [], 'samplers': [{'magFilter': 9729, 'minFilter': 9987}]}
-    nodes = []; bone0 = 0
+    nodes = []; names, parent = rig.names, rig.parent; at_ = {k: i for i, k in enumerate(names)}
     loc = {}
-    for b in BONES: loc[b] = (np.linalg.inv(rig.bind[B[PARENT[b]]]) if PARENT[b] else np.eye(4)) @ rig.bind[B[b]]
-    for b in BONES: nodes.append({'name': b, 'matrix': None, 'children': [B[c] for c in BONES if PARENT[c] == b]})
+    for b in names: loc[b] = (np.linalg.inv(rig.bind[at_[parent[b]]]) if parent[b] else np.eye(4)) @ rig.bind[at_[b]]
+    for b in names: nodes.append({'name': b, 'matrix': None, 'children': [at_[c] for c in names if parent[c] == b]})
     from scipy.spatial.transform import Rotation
-    for b in BONES:
-        n = nodes[B[b]]; m = loc[b]; s = np.linalg.norm(m[:3, :3], axis=0); q = Rotation.from_matrix(m[:3, :3] / s).as_quat(); del n['matrix']
+    for b in names:
+        n = nodes[at_[b]]; m = loc[b]; s = np.linalg.norm(m[:3, :3], axis=0); q = Rotation.from_matrix(m[:3, :3] / s).as_quat(); del n['matrix']
         n['translation'] = [float(x) for x in m[:3, 3]]; n['rotation'] = [float(x) for x in q]
         if np.abs(s - 1).max() > 1e-4: n['scale'] = [float(x) for x in s]
         if not n['children']: del n['children']
-    skinrec = {'joints': list(range(22)), 'skeleton': 0, 'inverseBindMatrices': acc(rig.ibm.transpose(0, 2, 1).astype(np.float32).reshape(22, 16), 'MAT4', 5126)}
+    skinrec = {'joints': list(range(len(names))), 'skeleton': 0, 'inverseBindMatrices': acc(rig.ibm.transpose(0, 2, 1).astype(np.float32).reshape(len(names), 16), 'MAT4', 5126)}
     texid = {}
     for name, im in images.items():
         if isinstance(im, bytes): data = im
@@ -265,9 +265,9 @@ def write_glb(path, prims, mats, images, rig, extras=None, quality=None):
         if pr.get('targets'):
             rec['targets'] = []; me['extras'] = {'targetNames': list(pr['targets'])}; me['weights'] = [0] * len(pr['targets'])
             for dp in pr['targets'].values():
-                dp = dp.astype(np.float32); hit = np.flatnonzero(np.abs(dp).max(1) > 1e-6)
+                dp = np.round(np.clip(dp, -1, 1) * 32767).astype(np.int16); hit = np.flatnonzero(np.abs(dp).max(1) > 1)
                 if len(hit) == 0: hit = np.array([0])
-                a = {'componentType': 5126, 'count': len(P), 'type': 'VEC3', 'min': [float(min(0, x)) for x in dp.min(0)], 'max': [float(max(0, x)) for x in dp.max(0)],
+                a = {'componentType': 5122, 'normalized': True, 'count': len(P), 'type': 'VEC3', 'min': [int(min(0, x)) for x in dp.min(0)], 'max': [int(max(0, x)) for x in dp.max(0)],
                      'sparse': {'count': len(hit), 'indices': {'bufferView': view(hit.astype(np.uint16).tobytes()), 'componentType': 5123}, 'values': {'bufferView': view(dp[hit].tobytes())}}}
                 accs.append(a); rec['targets'].append({'POSITION': len(accs) - 1})
         g['meshes'].append(me); roots.append(len(nodes)); nodes.append({'name': pr['name'], 'mesh': len(g['meshes']) - 1, 'skin': 0})

@@ -43,7 +43,11 @@ def fade_width(c, who):
 def beard_edge(c, who): return edge_distance(c, who['beard']['line']) if who.get('beard') else np.full(len(c), -9.)
 
 MELANIN, BLOOD = np.array([.62, 1.0, 1.42]), np.array([.10, 1.0, .72])      # how much each takes out of red, green and blue
-def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=False, brows=None, rows=None):
+def turn_of(uv, old, F):
+    """Per triangle: (cos, sin) of the turn that carries a direction on the photo's chart to the same direction on ours (in normal-map axes: x right, y up)."""
+    a, b = uv[F[:, 1]] - uv[F[:, 0]], uv[F[:, 2]] - uv[F[:, 0]]; c, d = old[F[:, 1]] - old[F[:, 0]], old[F[:, 2]] - old[F[:, 0]]; de = c[:, 0] * d[:, 1] - c[:, 1] * d[:, 0]; de = np.where(np.abs(de) < 1e-14, 1e-14, de); M = lambda i: np.stack([(a[:, i] * d[:, 1] - b[:, i] * c[:, 1]) / de, (b[:, i] * c[:, 0] - a[:, i] * d[:, 0]) / de], 1)
+    x, y = M(0), M(1); q = np.stack([x[:, 0] + y[:, 1], -(y[:, 0] - x[:, 1])], 1); return q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)      # the nearest pure turn; the picture's rows run down, so its sine is reversed
+def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=False, brows=None, rows=None, scalp=True):
     """One of the skin's two texture sets. Its colour is made the way skin's is: a tone, then more or less melanin and more or less blood
     from place to place; the CC0 photo skin gives only its fine detail. C: each vertex's place on the reference body."""
     h, w = size if isinstance(size, tuple) else (size, size); tri, bc = raster(uv_new, F, w, h); m = tri >= 0; q = lerp(P, F, tri, bc)[m]; c = lerp(C, F, tri, bc)[m]; n = lerp(N, F, tri, bc)[m]; n /= np.linalg.norm(n, axis=1, keepdims=True); uo = lerp(uv_old, F, tri, bc)[m]; z = np.zeros(len(q)); M = {k: lerp(v, F, tri, bc)[m][:, 0] for k, v in masks.items()}; g = lambda k: M.get(k, z); a = lerp(ao, F, tri, bc)[m][:, 0]
@@ -51,8 +55,8 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     f1, f2, f3 = (fbm(q + o, k, sd, 3) - .5 for o, k, sd in ((0, 22, 3), (3, 70, 5), (7, 240, 9)))      # patches of 5 cm, 1.5 cm and 4 mm
     # ── the photo's detail, its own shading and hue left behind ──
     lum = lambda im: linear(sample(im, uo)) @ L_
-    fine = lum(src['base']) / np.maximum(lum(src['blur']), 1e-3); fine = np.clip(fine, .72, 1.28); broad = lum(src['blur']) / src['mid']; palm = smoothstep(1.55, 2.6, broad) if not face else z
-    if not face: fine = np.maximum(fine, .97)      # no body hair
+    fine = lum(src['base']) / np.maximum(lum(src['blur']), 1e-3); plain = g('plain'); fine = np.clip(fine, .72, 1.28); broad = lum(src['blur']) / src['mid']; palm = smoothstep(1.55, 2.6, broad) if not face else z
+    if not face: fine = np.maximum(fine, .97); fine = fine * (1 - plain) + plain; broad = broad * (1 - plain) + plain      # no body hair; plain is 1 under the clothes: even skin and nothing else, like a shop figure's
     else: under_ = smoothstep(-.012, .004, hair_edge(c, who)); fine = fine * (1 - under_) + under_      # the photo's own scalp is blotched
     # ── melanin and blood, place by place ──
     mel = .17 * f1 + .17 * f2 + .12 * f3; blood = .30 * (fbm(q + 11, 30, 13, 3) - .5) + .28 * (fbm(q + 5, 110, 17, 3) - .5)
@@ -108,7 +112,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     # ── hair: the crop on the scalp, the beard, the brows: painted as its own fibres over the skin's tone ──
     ink = np.array(who['hair']['ink']); crop = z.copy(); stub = np.exp(-(cells3(q, 1 / .00085, 77)[:, 0] / .32) ** 2); strand = np.exp(-(np.abs(noise3(np.stack([q[:, 0] * 900, q[:, 1] * 260, q[:, 2] * 900], 1), 1.0, 91) - .5) / .16) ** 2)
     if face:
-        he = hair_edge(c, who) + .0035 * f2 + .0030 * f3; fade = fade_width(c, who); ahead = .0018 * smoothstep(72, 48, np.abs(around(c)[:, 0])); crop = np.clip((he + .0015 + ahead) / (fade + .0015), 0, 1); crop = (crop * crop * (3 - 2 * crop)) ** .8 * ear_free(c); 
+        he = hair_edge(c, who) + .0035 * f2 + .0030 * f3; fade = fade_width(c, who); ahead = .0018 * smoothstep(72, 48, np.abs(around(c)[:, 0])); crop = np.clip((he + .0015 + ahead) / (fade + .0015), 0, 1); crop = (crop * crop * (3 - 2 * crop)) ** .8 * ear_free(c) * scalp
         if rows is not None: d = rows.query(q, workers=4)[0]; rd = (d + .0008 * f3) / who['hair']['braids']['radius']; crop = crop * (.72 + .24 * np.maximum(smoothstep(1.5, 1.1, rd), smoothstep(1.9, 2.7, rd)))      # between cornrows the scalp shows
         cv = np.clip(crop * (.80 + .20 * strand) + .30 * (stub - .35) * smoothstep(0, .3, crop) * (1 - crop) + .16 * smoothstep(.75, 1, crop), 0, .985); col = col * (1 - cv[:, None]) + ink * np.array([1.22, 1., .82]) * ((.8 + .5 * strand) * (1 - .50 * smoothstep(.6, 1, crop)))[:, None] * cv[:, None]      # as dark as the hair above it, so a fade has no shelf
        
@@ -123,7 +127,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     col = col * (1 - .45 * (1 - np.clip(a, 0, 1))[:, None] * np.array([.80, 1., 1.06]))
     if face: wet = lips * (1 - smoothstep(.12, .55, a)); col = col * (1 - .85 * wet)[:, None]      # the inner edge of the lips: dark, or the rim light draws a white line at the corner of the mouth
     # ── shine: oily down the middle of the face, wet lips, glossy nails, dry elbows ──
-    nr = sample(src['normal'], uo) * 2 - 1; sp = sample(src['spec'], uo)[:, 0]; rough = .56 - .22 * (sp - sp.mean()) - .13 * nose - .09 * np.clip(blood, 0, .5) + .09 * f3 + .05 * f2 - .05 * pit
+    nr = sample(src['normal'], uo) * 2 - 1; nr[:, :2] *= (1 - plain)[:, None]; tw = turn_of(uv_new, uv_old, F)[tri[m]]; nr[:, :2] = np.stack([nr[:, 0] * tw[:, 0] - nr[:, 1] * tw[:, 1], nr[:, 0] * tw[:, 1] + nr[:, 1] * tw[:, 0]], 1); sp = sample(src['spec'], uo)[:, 0]; rough = .56 - .22 * (sp - sp.mean()) - .13 * nose - .09 * np.clip(blood, 0, .5) + .09 * f3 + .05 * f2 - .05 * pit
     if face: tz = np.exp(-(c[:, 0] / .022) ** 2) * (c[:, 1] > 1.57) + smoothstep(1.632, 1.655, c[:, 1]) * np.exp(-(c[:, 0] / .035) ** 2); rough = rough - .08 * tz - .20 * lips + .45 * wet
     rough = rough * (1 - crop) + .92 * crop; rough = rough * (1 - nail) + .28 * nail + .12 * palm
     H = np.zeros((h, w)); H[m] = hgt; X = np.full((h, w, 3), np.nan); X[m] = q; tx = np.nanmedian(np.linalg.norm(np.diff(X, axis=1), axis=2)); ty = np.nanmedian(np.linalg.norm(np.diff(X, axis=0), axis=2)); gy, gx = np.gradient(H); det = np.stack([-gx / tx, gy / ty, np.ones_like(H)], -1)

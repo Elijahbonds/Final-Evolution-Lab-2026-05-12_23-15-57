@@ -39,7 +39,7 @@ import { pickedVocab } from '../combat/styleVocab';
 const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', 'mixedcombat', 'duel', 'showdown']);
 import { applySkinShading } from './skinShading';
 import { finishHeroOne, heroOneUrl, isHeroOneUrl, markFinished, readHeroOne } from './heroOne';   // lane/hero-one (art.heroOne)
-import { castOneUrl, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
+import { castOneUrl, hideUnderBody, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
 import { softenSkinEdge } from './skinEdge';   // lane/cast-one: finished bodies only
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
 import { ownMaterials } from './mirrorLook';   // models-q: a second body in the player's own look
@@ -460,7 +460,7 @@ export const CharacterLibrary = {
     // models-q: a mirror's copies of materials the player's spawn already shaded are not shaded twice (the shoes darken once per call)
     if (finished) finishHeroOne(meshes, scene, tier);
     else applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
-    if (finished) softenSkinEdge(meshes);   // lane/cast-one
+    if (finished) { softenSkinEdge(meshes); hideUnderBody(meshes); }   // lane/cast-one
     // ACCESSORIES (appearance pass, 2026-09-16) — OPT-IN, and here is why.
     //
     // The wardrobe is two tops, one short and two shoes, so without something every character in the game is the same

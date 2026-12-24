@@ -5,7 +5,7 @@ from hlib import *
 import bpy, addon_utils, math, tempfile
 from mathutils import Vector
 A = sys.argv[1:]; opt = lambda k, d: A[A.index(k) + 1] if k in A else d
-SRC, OUT = A[0], A[1]; PX = int(opt('--px', 640)); SPP = int(opt('--spp', 20)); VIEWS = opt('--views', 'face,waist,full').split(','); POSE = opt('--pose', 'rest'); CLAY = '--clay' in A
+SRC, OUT = A[0], A[1]; PX = int(opt('--px', 640)); SPP = int(opt('--spp', 20)); VIEWS = opt('--views', 'face,waist,full').split(','); POSE = opt('--pose', 'rest'); CLAY = '--clay' in A; SHAPES = {k: float(v) for k, v in (q.split('=') for q in opt('--shapes', '').split(',') if q)}; CLEAN = '--clean' in A; CHART = '--chart' in A      # --shapes faceLong=.75,browRaise=1; --clean: the face without painted stubble; --chart: a checker on the skin's chart, whole body, no skin and no clothes shown
 R = lambda ax, deg: axis_angle(ax, math.radians(deg)); X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 POSES = {
     'bind': {},
@@ -22,6 +22,10 @@ sc.view_settings.view_transform = 'AgX' if '--agx' in A else 'Standard'
 tmp = tempfile.mkdtemp(); imgs = []
 for i, im in enumerate(g.j.get('images', [])):
     v = g.j['bufferViews'][im['bufferView']]; q = Image.open(io.BytesIO(g.bin[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']])); f = f'{tmp}/{i}.png'; q.save(f); imgs.append(f)
+if CLEAN:
+    k = next(m for m in g.j['materials'] if m['name'].startswith('skin') and 'clean' in m.get('extras', {}).get('felDress', {})); c_ = k['extras']['felDress']['clean']; hold = {'base': k['pbrMetallicRoughness']['baseColorTexture'], 'normal': k['normalTexture'], 'orm': k['pbrMetallicRoughness']['metallicRoughnessTexture']}
+    for w_, t_ in hold.items():
+        f = imgs[g.j['textures'][t_['index']]['extensions']['EXT_texture_webp']['source']]; im = Image.open(f).convert('RGB'); x0, y0, x1, y1 = c_['rect'] or (0, 0, 1, 1); b_ = [round(v * im.size[0]) for v in (x0, y0, x1, y1)]; im.paste(Image.open(os.path.join(os.path.dirname(SRC), c_[w_])).convert('RGB').resize((b_[2] - b_[0], b_[3] - b_[1])), b_[:2]); im.save(f)
 def texsrc(t): x = g.j['textures'][t['index']]; return x.get('source', x.get('extensions', {}).get('EXT_texture_webp', {}).get('source'))
 def material(m):
     M = bpy.data.materials.new(m['name']); M.use_nodes = True; nt = M.node_tree; bs = nt.nodes['Principled BSDF']; pb = m.get('pbrMetallicRoughness', {}); L = nt.links
@@ -30,6 +34,7 @@ def material(m):
         if not col: n.image.colorspace_settings.name = 'Non-Color'
         s = t.get('extensions', {}).get('KHR_texture_transform')
         return n
+    if CHART: n = nt.nodes.new('ShaderNodeTexChecker'); n.inputs[1].default_value = (.12, .3, .62, 1); n.inputs[2].default_value = (.8, .8, .78, 1); n.inputs[3].default_value = 82; u = nt.nodes.new('ShaderNodeTexCoord'); L.new(u.outputs[2], n.inputs[0]); L.new(n.outputs[0], bs.inputs['Base Color']); return M
     f = pb.get('baseColorFactor', [1, 1, 1, 1]); bs.inputs['Base Color'].default_value = (.6, .6, .6, 1) if CLAY else f; bs.inputs['Roughness'].default_value = pb.get('roughnessFactor', 1); bs.inputs['Metallic'].default_value = pb.get('metallicFactor', 0)
     if 'baseColorTexture' in pb and not CLAY:
         n = tex(pb['baseColorTexture'], True); mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; L.new(n.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = f; L.new(mx.outputs[2], bs.inputs['Base Color'])
@@ -46,7 +51,8 @@ mats = [material(m) for m in g.j.get('materials', [])]
 lo = np.array([9.] * 3); hi = -lo; pts = {}
 for n in g.j['nodes']:
     if 'mesh' not in n: continue
-    d = g.prim(n['name'])
+    if CHART != (n['name'] in ('Body', 'Body_under')) and (CHART or n['name'] == 'Body_under'): continue      # the skin under the clothes is never pictured
+    d = g.prim(n['name']); d['p'] = d['p'] + sum((v * d['targets'][k] for k, v in SHAPES.items() if k in d['targets']), 0 * d['p'])
     if not pts: rig = Rig(d['ibm']); M = game_pose(POSE) if '.json#' in POSE else rig.pose(POSES[POSE])
     p, nr = skin(d['p'], dense_w(d['j'], d['w']), M, d['n']); pts[n['name']] = p; lo = np.minimum(lo, p.min(0)); hi = np.maximum(hi, p.max(0))
     c = lambda v: np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1)

@@ -109,13 +109,15 @@ async function main(): Promise<void> {
   step(`Building ${name}: body, clothes, face, skin, hair`, log, PY, ['-P', path.join(HERE, 'build.py'), '--who', full, '--data', PACKS, '--work', work, '--out', desk, ...(quick ? ['--quick'] : ['--phone', raw])]);
   if (!quick) { step('Packing the phone version', log, 'npx', ['tsx', path.join(HERE, 'phone.mts'), raw, phone]); step('Making the far copies', log, 'npx', ['tsx', 'scripts/art/lod-build.mts', desk, dir]); }
   const judge = path.join(work, `${id}.judge.json`); step('Checking 48 poses from the game', log, PY, ['-P', path.join(HERE, 'check.py'), desk, '--json', judge], [0, 1]);
-  const checks = verdict(desk, quick ? null : phone, JSON.parse(fs.readFileSync(judge, 'utf8')) as Judge), pic = await sheet(name, dir, log, desk, quick ? null : raw, checks), bad = checks.filter((x) => !x.ok);
+  const faces = [desk, ...(quick ? [] : [raw])].map((f, i) => { const out = path.join(work, `${id}.shapes${i}.json`); step(`Checking the face shapes${i ? ' on the phone version' : ''}`, log, PY, ['-P', path.join(HERE, 'check.py'), f, '--shapes', '--json', out], [0, 1]); return (JSON.parse(fs.readFileSync(out, 'utf8')) as { fails: string[] }).fails; });
+  const checks = [...verdict(desk, quick ? null : phone, JSON.parse(fs.readFileSync(judge, 'utf8')) as Judge), { ok: faces.every((f) => !f.length), line: `The face keeps its shape at both ends of every slider and with several on${faces.some((f) => f.length) ? `: ${[...new Set(faces.flat())].join(', ')}` : ''}` }], pic = await sheet(name, dir, log, desk, quick ? null : raw, checks), bad = checks.filter((x) => !x.ok);
   console.log(`\n${checks.map((x) => `${x.ok ? 'OK ' : 'FIX'}  ${x.line}`).join('\n')}\n\n${bad.length ? `${name} is built but NOT ready: ${bad.length} to fix.` : `${name} is built and passed every check.`} Took ${clock()}.\nLook at the picture before anything else: ${pic}`);
   if (bad.length) process.exit(1);
   if (has('--install')) {
     if (quick) stop('--install needs the full build. Run it again without --quick.');
     const to = path.join(APP, 'public/models/players', name), src = JSON.parse(fs.readFileSync(file, 'utf8')) as unknown; fs.mkdirSync(to, { recursive: true });
     for (const f of [`${name}.glb`, `${name}.mobile.glb`, `${name}.lod1.glb`, `${name}.lod2.glb`, `${name}.lod3.glb`]) fs.copyFileSync(path.join(dir, f), path.join(to, f));
+    for (const f of fs.readdirSync(dir).filter((q) => /\.clean\w*\.webp$/.test(q))) fs.copyFileSync(path.join(dir, f), path.join(to, f));
     fs.writeFileSync(path.join(to, 'made.json'), `${JSON.stringify(src, null, 2)}\n`); fs.writeFileSync(path.join(to, 'CREDITS.md'), `# ${name}\n\nMade by scripts/avatar/hero-one/make.mts from made.json beside this file. An invented adult, nobody's likeness.\nEvery source is CC0 and is the same as the finished woman's: public/models/players/cast-one/CREDITS.md\n`);
     step('Recording the far copies', log, 'npx', ['tsx', 'scripts/art/lod-build.mts', '--finished']); console.log(`Installed in ${to}. It is not in the game yet: see "Putting them in the game" in docs/MAKE-A-CHARACTER.md.`);
   }
