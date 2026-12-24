@@ -24,7 +24,8 @@
 //
 // Nothing on screen during play but the HUD (owner rule): no banners, callouts or hints from this mode.
 
-import { Color3, TransformNode, Vector3, type AbstractMesh, type Material, type Scene } from '@babylonjs/core';
+import { TransformNode, Vector3, type AbstractMesh, type Scene } from '@babylonjs/core';
+import { drainLook } from '../core/mirrorLook';   // lane/models-q: Chapter 2's shadow rival, your own look drained to grey
 import type { ModeContext, ModeDefinition, BodyView } from '../core/ModeHarness';
 import type { FelInput } from '../core/InputBus';
 import type { BodyEvent } from '@/lib/pose/BodyReader';
@@ -627,11 +628,11 @@ async function loadStory(ctx: ModeContext): Promise<void> {
 
   // the party's bodies (the yard's way: the player through CharacterLibrary.spawn, a creature as a placeholder)
   const bodies = new Map<ActorId, Body>();
-  const skinned = async (a: AdventureActor, tint?: string): Promise<Body> => {
+  const skinned = async (a: AdventureActor, tint?: string, playerLook = false): Promise<Body> => {
     const root = new TransformNode(`adv_${a.id}`, scene);
     const pose = new TransformNode(`adv_${a.id}_pose`, scene);
     pose.parent = root;
-    const char = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: Vector3.Zero(), yawRad: 0, startClip: 'idle_stand', modeId: 'adventure', ...(tint ? { tint } : {}) });
+    const char = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: Vector3.Zero(), yawRad: 0, startClip: 'idle_stand', modeId: 'adventure', ...(tint ? { tint } : {}), ...(playerLook ? { playerLook } : {}) });
     installSafePlay(char.animator, 'adventure');
     char.root.parent = pose;
     char.root.position.set(0, 0, 0);
@@ -686,12 +687,13 @@ async function loadStory(ctx: ModeContext): Promise<void> {
       if (art) blocks.push(...art.camBoxes.map((b) => ({ ...b, insideOnly: true })));   // env-world1: the stands, columns and arch
       return { blocks, all: blocks, near: [], sec: 0, pulls: 0 };
     })() : null,
-    // lane/story-ch2: the shadow rival wears the player's own look, drained of colour (CharacterLibrary's tint), spawned when it steps out
+    // lane/story-ch2: the shadow rival wears the player's own look, drained of colour (models-q: CharacterLibrary's playerLook,
+    // the player's own file, Closet look and accessories on its own materials, then core/mirrorLook's drain), spawned when it steps out
     ch2: ch2v && session.ch2 ? {
       view: ch2v, grey: ch2GreyOn() ? mountCh2Grey(scene, session.ch2, ch2v.materials) : null, shadow: null, loading: false,
       // the shadow casts no shadow (and so costs the phone's shadow map nothing), and every colour it wears is drained to its grey
-      spawnShadow: () => skinned({ id: 'boss.shadow' } as AdventureActor, '#8b8f96').then((b) => {
-        for (const m of b.root.getChildMeshes()) { ctx.lights?.shadows?.removeShadowCaster(m, false); drainColour(scene, b.root, m); }
+      spawnShadow: () => skinned({ id: 'boss.shadow' } as AdventureActor, undefined, true).then((b) => {
+        drainLook(scene, b.char!.root, { shadows: () => ctx.lights?.shadows ?? null });
         return b;
       }),
     } : null,
@@ -931,16 +933,4 @@ function closeStory(T: StoryState): void {
   T.bodies.clear();
   if (T.ch2) { T.ch2.grey?.dispose(); T.ch2.view.dispose(); if (T.ch2.shadow) { T.ch2.shadow.char?.dispose(); T.ch2.shadow.root.dispose(); } T.ch2 = null; }   // lane/story-ch2
   T.session.dispose();
-}
-
-/** lane/story-ch2: a body part's colour drained to its own grey (luminance, a little darker), IN PLACE: a new material would undo the
- *  body's merge for good (core/bodyMerge.ts unmerges on any material swap; measured: 8 skinned meshes became 15), and a colour is not
- *  a swap. A material some other body also wears is left as it is. Textures keep their pattern; the colour multiplying them goes. */
-function drainColour(scene: Scene, root: TransformNode, m: AbstractMesh): void {
-  const mat = m.material as (Material & { albedoColor?: Color3; diffuseColor?: Color3 }) | null;
-  if (!mat || mat.getClassName() === 'MultiMaterial') return;
-  const c = mat.albedoColor ?? mat.diffuseColor;
-  if (!c || scene.meshes.some((o) => o.material === mat && !o.isDescendantOf(root))) return;
-  const g = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * 0.8;
-  c.set(g, g, g);
 }
