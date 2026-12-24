@@ -46,8 +46,8 @@ export const COMBAT_SUPERS_MIXEDCOMBAT = 1;
 export const COMBAT_SUPERS_SHOWDOWN = 1;
 export const COMBAT_SUPERS_KARATE_VS = 1;
 export const COMBAT_SUPERS_KARATE = 1;
-export const COMBAT_SUPERS_ADVENTURE = 0;
-export const COMBAT_SUPERS_ADVENTURE_BR = 0;   // its row does not hold with three or more rivals in view, supers or none
+export const COMBAT_SUPERS_ADVENTURE = 1;
+export const COMBAT_SUPERS_ADVENTURE_BR = 0;   // its row counts four people and a crowded fight shows more, supers or none (docs/FEEL-PANEL.md "fight-b")
 export const COMBAT_SUPERS_BY_MODE: Readonly<Partial<Record<SuperMode, number>>> = { duel: COMBAT_SUPERS_DUEL, mixedcombat: COMBAT_SUPERS_MIXEDCOMBAT, showdown: COMBAT_SUPERS_SHOWDOWN, karate_vs: COMBAT_SUPERS_KARATE_VS, karate: COMBAT_SUPERS_KARATE, adventure: COMBAT_SUPERS_ADVENTURE, adventure_br: COMBAT_SUPERS_ADVENTURE_BR };
 export const COMBAT_SUPERS_KNOB: Readonly<Partial<Record<SuperMode, string>>> = { duel: 'combat.supersDuel', mixedcombat: 'combat.supersMixedcombat', showdown: 'combat.supersShowdown', karate_vs: 'combat.supersKarateVs', karate: 'combat.supersKarate', adventure: 'combat.supersAdventure', adventure_br: 'combat.supersAdventureBr' };
 export const combatSupersModeOn = (mode?: SuperMode): boolean => {

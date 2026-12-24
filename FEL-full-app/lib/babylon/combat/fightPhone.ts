@@ -37,7 +37,7 @@ export const HORDE_FULL_NEAR = 0;    // with it on: how many of the nearest agen
 export const FIGHT_PHONE_ONE_FX = 1;   // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = the auras and rings in one draw, the cracks in one (combat/fightFxOne.ts); 0 = each its own
 export const FIGHT_PHONE_FOLD = 1;     // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = the venue structures of one surface joined (combat/fightSetFold.ts); 0 = one mesh a colour
 export const FIGHT_PHONE_TIGHT = 1;    // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = Karate VS, Showdown and the horde: smoke, chunks, afterimages and glitches only into room left (ParticleBudget)
-export const BR_BAKED_BODY = 0;        // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = the battle royale's rivals drawn as one baked mesh each (combat/hordeBody.ts); 0 = as before
+export const BR_BAKED_BODY = 1;        // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = the battle royale's rivals drawn as one baked mesh each (combat/hordeBody.ts); 0 = as before
 export const ADVENTURE_PHONE_STREAKS = 1;   // SHIPPED ON (lane/fight-b, measured: docs/FEEL-PANEL.md "fight-b"): 1 = the adventure yard's speed streaks and grind sparks held to its phone row; 0 = 300 and 140
 /** The yard's caps on a phone (its row is 24 live particles; the story's own row is 80 and keeps its 48 and 24). [new numbers] */
 export const ADVENTURE_PHONE_CAPS = { streaks: 10, sparks: 5, bursts: 9 } as const;   // together the row's 24: a hit threw 32 sparks over the 14 streaks (33 measured)
@@ -89,7 +89,7 @@ export function adventurePhoneCaps(scene: { metadata?: unknown }): { streakCap: 
 }
 /** lane/fight-b: 1 = on a phone the battle royale's still island pieces are drawn as one mesh a surface, its chests are shadow movers, and at most
  *  BR_PHONE_PARTICLES are alive (the bots' far fights each throw full sparks: 783 measured on a row of 591). Look cut: the sparks. */
-export const BR_PHONE_SET = 0;
+export const BR_PHONE_SET = 1;
 /** [new number] Under the row of 591, with room for the few each late burst keeps. */
 export const BR_PHONE_PARTICLES = 480;
 export const brPhoneSetOn = (): boolean => feel('perf.brPhoneSet', BR_PHONE_SET) >= 0.5;
