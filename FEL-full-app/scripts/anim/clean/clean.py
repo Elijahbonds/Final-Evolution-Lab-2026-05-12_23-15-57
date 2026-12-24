@@ -56,26 +56,43 @@ def thin(q, tol=.35):
         k = np.arange(a, b + 1); e = deg(slerp(np.broadcast_to(q[a], (len(k), 4)), np.broadcast_to(q[b], (len(k), 4)), (k - a)/(b - a)), q[k]); j = int(e.argmax())
         if e[j] > tol: keep.add(a + j); todo += [(a, a + j), (a + j, b)]
     return sorted(keep)
+def thin_line(p, tol=.0012):
+    """The same for the hips' path: straight between keys within `tol` metres."""
+    n = len(p); keep = {0, n - 1}; todo = [(0, n - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2: continue
+        k = np.arange(a, b + 1); t = ((k - a)/(b - a))[:, None]; e = np.linalg.norm(p[a]*(1 - t) + p[b]*t - p[k], axis=1); j = int(e.argmax())
+        if e[j] > tol: keep.add(a + j); todo += [(a, a + j), (a + j, b)]
+    return sorted(keep)
 old = {}
 if '--read' in A:
     with bpy.data.libraries.load(opt('--read')) as (src, dst): dst.actions = [a for a in src.actions if not a.endswith('.before')]
     old = {a.name: a for a in dst.actions}
-out, report = {}, {}
+out, report, left = {}, {}, {}
 for name, c in d['clips'].items():
     if not only.search(name) or name in pk['keep']: continue
-    r = clean(c, rig, bool(re.search(pk['air'], name))); b, a = r['before'], r['after']
-    better = b['pops'] > 0 or b['under'] > 2 or b['elbow'] < 50 or b['slide'] > 3
+    air, ex = bool(re.search(pk['air'], name)), c['suite'] == 'exercise'                 # an exercise keeps its arms as they are: how far they fold is the exercise
+    r = clean(c, rig, air, elbows=not ex); b, a = r['before'], r['after']; why = worse(b, a, not air)
+    if why: r = clean(c, rig, air, feet=False, elbows=not ex); no = worse(b, r['after'], not air); left[name] = ('feet as they were: ' if not no else 'left as it is: ') + ', '.join(why if not no else no)
+    if why and no: continue
+    better = b['pops'] > 0 or not r['note'].get('lying') and (b['under'] > 2 or b['slide'] > 3) or b['elbow'] < 50 and not ex
     if not better and '--all' not in A: continue
     act = old.get(name) or write_action(name, r['L'], r['H']); L, H = read_action(act, len(r['L']))
     if '--blend' in A: write_action(name + '.before', steady(np.array(c['q']).reshape(len(c['q']), -1, 4)), np.array(c['h']))
     if not '--blend' in A and name not in old: bpy.data.actions.remove(act)
-    L = steady(L); keys = {}
+    L = steady(L); keys = {}; hk = thin_line(H)
     for bn in r['bones']:
-        q = L[:, rig.i[bn]]; k = thin(q); q = q[k]*np.where(q[k][:, 3:] < 0, -1, 1); keys[bn] = [k, np.round(q[:, :3]*32767).astype(int).ravel().tolist()]
-    out[name] = dict(sec=c['dur'], n=len(L), loop=r['loop'], hips=np.round((H - rig.p0[0])*1e4).astype(int).ravel().tolist(), keys=keys); report[name] = dict(before=b, after=check(L, H, rig, r['loop'], r['air']), loop=r['loop'], air=r['air'], **r['note'])
+        q = L[:, rig.i[bn]]; k = thin(q, .6 if ex else .35); q = q[k]*np.where(q[k][:, 3:] < 0, -1, 1); keys[bn] = [k, np.round(q[:, :3]*32767).astype(int).ravel().tolist()]
+    out[name] = dict(sec=c['dur'], n=len(L), loop=r['loop'], hips=[hk, np.round((H[hk] - rig.p0[0])*1e4).astype(int).ravel().tolist()], keys=keys); report[name] = dict(before=b, after=check(L, H, rig, r['loop'], r['air']), loop=r['loop'], air=r['air'], **r['note'])
 rest_pose = dict(bones=rig.names, parent=rig.par, q=[[round(x, 6) for x in q] for q in rig.q0.tolist()], p=[[round(x, 5) for x in p] for p in rig.p0.tolist()])
 os.makedirs(opt('--out'), exist_ok=True)
 for suite in sorted({d['clips'][n]['suite'] for n in d['clips'] if only.search(n)}):       # one file a suite; the clips of other bakes in it stay
+    if suite == 'exercise':                                                                # a file an exercise: the demo screen shows one at a time
+        os.makedirs(os.path.join(opt('--out'), suite), exist_ok=True)
+        for n, v in out.items():
+            if d['clips'][n]['suite'] == suite: json.dump(dict(rest=rest_pose, clips={n: v}), open(os.path.join(opt('--out'), suite, n + '.json'), 'w'), separators=(',', ':'))
+        json.dump(sorted(f[:-5] for f in os.listdir(os.path.join(opt('--out'), suite)) if f.endswith('.json') and f != 'index.json'), open(os.path.join(opt('--out'), suite, 'index.json'), 'w'), separators=(',', ':')); continue
     f = os.path.join(opt('--out'), suite + '.json'); have = json.load(open(f))['clips'] if os.path.exists(f) else {}
     for n in d['clips']:
         if d['clips'][n]['suite'] == suite and only.search(n): have.pop(n, None)
@@ -83,5 +100,6 @@ for suite in sorted({d['clips'][n]['suite'] for n in d['clips'] if only.search(n
     if have: json.dump(dict(rest=rest_pose, clips={n: have[n] for n in sorted(have)}), open(f, 'w'), separators=(',', ':'))
 if '--report' in A: json.dump(report, open(opt('--report'), 'w'), default=float)
 if '--blend' in A: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(opt('--blend')), compress=True)
+for n, w in left.items(): print(f'  {n}: {w}')
 B, F = [x['before'] for x in report.values()], [x['after'] for x in report.values()]; tot = lambda k, over: f"{sum(x[k] > over for x in B)} -> {sum(x[k] > over for x in F)}"
 print(f"{len(out)} clips cleaned of {len(d['clips'])}. With a hard pop {tot('pops', 0)}, a foot over 2 cm in the floor {tot('under', 2)}, a foot sliding over 3 cm a frame {tot('slide', 3)}, an elbow folded under 50 degrees {sum(x['elbow'] < 50 for x in B)} -> {sum(x['elbow'] < 50 for x in F)}")

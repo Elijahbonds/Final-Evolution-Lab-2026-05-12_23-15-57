@@ -5,7 +5,7 @@
 //   npx tsx scripts/probes/motion-bar/clip-sheet.mts <today|hero> <out.bin> "<clip>[@t0-t1][:n]" ...      (default: the whole clip, 12 frames)
 //   "scan:<prefix,prefix>" as the only clip: no picture; every clip of the mode with those prefixes put through scripts/mocap/clip-checks.mts, worst first
 //   env COMPARE='{"knob":1}' (every clip twice: as FEEL has it, then with these knobs too, one row each)  MODE=onevone  FEEL='{"knob":1}'  JOINTS=1 (also write every joint's place and turn per frame at 60 fps, <out>.joints.json)
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as BABYLON from '@babylonjs/core';
@@ -25,7 +25,8 @@ const { registerAuthoredClips, buildAuthoredClip } = await imp('lib/babylon/anim
 const { CharacterAnimator } = await imp('lib/babylon/anim/CharacterAnimator.ts');
 const { installOpponentMotion, variantFor, HERO_CAPTURE } = await imp('lib/babylon/anim/opponentMotion.ts');
 const clean = await imp('lib/babylon/anim/cleanClips.ts');
-for (const f of ['core', 'hoops', 'dunk', 'exercise', 'combat', 'freerun', 'board', 'football', 'tennis', 'volleyball', 'golf', 'baseball', 'soccer', 'party']) { const p = path.join(APP, `public${clean.CLEAN_DIR}/${f}.json`); clean.setCleanPack(f, existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null); }
+for (const f of ['core', 'hoops', 'dunk', 'combat', 'freerun', 'board', 'football', 'tennis', 'volleyball', 'golf', 'baseball', 'soccer', 'party']) { const p = path.join(APP, `public${clean.CLEAN_DIR}/${f}.json`); clean.setCleanPack(f, existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : null); }
+for (const f of existsSync(path.join(APP, `public${clean.CLEAN_DIR}/exercise`)) ? readdirSync(path.join(APP, `public${clean.CLEAN_DIR}/exercise`)) : []) if (f !== 'index.json') clean.setCleanPack(`exercise/${f.slice(0, -5)}`, JSON.parse(readFileSync(path.join(APP, `public${clean.CLEAN_DIR}/exercise/${f}`), 'utf8')));
 const { gateContainerRig } = await imp('lib/babylon/anim/rigNormalize.ts');
 const b = BODY[bodyArg]; if (!b) throw new Error('body: today | hero');
 const engine = new NullEngine(); const scene = new Scene(engine); new FreeCamera('c', new Vector3(0, 1, -3), scene);

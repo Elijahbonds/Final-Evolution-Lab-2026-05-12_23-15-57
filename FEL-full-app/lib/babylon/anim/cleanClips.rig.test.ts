@@ -1,5 +1,5 @@
 // lane/motion-bar: the clips cleaned in Blender. Off: nothing loads. On: same names, same lengths, better feet, on the player's body and on rivals built differently.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { LoadAssetContainerAsync, NullEngine, Quaternion, Scene, Vector3 } from '@babylonjs/core';
@@ -9,13 +9,14 @@ import { gateContainerRig } from './rigNormalize';
 import { findBone } from './boneLookup';
 import { bindFrame } from './bindFrame';
 import { CharacterAnimator } from './CharacterAnimator';
-import { registerAuthoredClips } from './authored';
+import { buildAuthoredClip, registerAuthoredClips } from './authored';
 import { installOpponentMotion } from './opponentMotion';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { CLEAN_CLIPS_ON, cleanClipsOn, cleanSuites, cleanerFor, setCleanPack, type CleanPack } from './cleanClips';
+import { CLEAN_DIR, readyCleanDemo, CLEAN_CLIPS_ON, cleanClipsOn, cleanSuites, cleanerFor, setCleanPack, type CleanPack } from './cleanClips';
 
 const ROOT = join(__dirname, '..', '..', '..', 'public', 'models'), DIR = join(ROOT, 'clips', 'clean'), SUITES = readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
 const PACKS = Object.fromEntries(SUITES.map((s) => [s, JSON.parse(readFileSync(join(DIR, `${s}.json`), 'utf8')) as CleanPack]));
+const PACKS_EX = JSON.parse(readFileSync(join(DIR, 'exercise', 'ex_burpee.json'), 'utf8')) as CleanPack;
 const on = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('anim.cleanClipsOn', 1); for (const s of ['core', 'hoops', 'dunk', 'soccer', 'football', 'combat', 'freerun', 'board']) setCleanPack(s, PACKS[s] ?? null); };
 afterEach(() => { resetFeelOverride('anim.cleanClipsOn'); setFeelUser(false); });
 const body = async (file: string, modeId = 'onevone') => {
@@ -43,7 +44,7 @@ describe('the files', () => {
     expect(SUITES).toContain('hoops');
     for (const [s, p] of Object.entries(PACKS)) {
       expect(p.rest.bones, s).toHaveLength(22);
-      for (const [n, c] of Object.entries(p.clips)) { expect(c.hips, n).toHaveLength(c.n * 3); for (const [b, [f, v]] of Object.entries(c.keys)) { expect(p.rest.bones, n).toContain(b); expect(v, `${n} ${b}`).toHaveLength(f.length * 3); expect(f[f.length - 1], `${n} ${b}`).toBeLessThan(c.n); } }
+      for (const [n, c] of Object.entries(p.clips)) { expect(c.hips[1], n).toHaveLength(c.hips[0].length * 3); for (const [b, [f, v]] of Object.entries(c.keys)) { expect(p.rest.bones, n).toContain(b); expect(v, `${n} ${b}`).toHaveLength(f.length * 3); expect(f[f.length - 1], `${n} ${b}`).toBeLessThan(c.n); } }
     }
   });
 });
@@ -67,4 +68,12 @@ describe.each([['fel-hero.glb', 1], ['players/hero-one/hero-one.glb', 1], ['riva
     expect(Vector3.Distance(at(was), at(now))).toBeLessThan(kit ? 0.04 : 0.14);
   }, 180000);
 });
+it('an exercise demo asks for its own small file, and only when it has one', async () => {
+  const asked: string[] = []; vi.stubGlobal('fetch', async (u: string) => { asked.push(u); return { ok: true, json: async () => JSON.parse(readFileSync(join(ROOT, '..', u), 'utf8')) as unknown }; });
+  await readyCleanDemo('ex_burpee'); expect(asked).toEqual([]); on();
+  await readyCleanDemo('ex_no_such_move'); expect(asked).toEqual([`${CLEAN_DIR}/exercise/index.json`]);
+  await readyCleanDemo('ex_burpee'); expect(asked[1]).toBe(`${CLEAN_DIR}/exercise/ex_burpee.json`);
+  const { scene, sk } = await body('fel-hero.glb', 'library'), an = new CharacterAnimator(scene, []); an.refine = await cleanerFor(scene, sk);
+  expect(buildAuthoredClip(an, scene, sk, 'ex_burpee')).toBe(true); expect(PACKS_EX.clips.ex_burpee.keys.LeftFoot).toBeTruthy(); vi.unstubAllGlobals();
+}, 60000);
 it('the folder is served', () => { expect(existsSync(DIR)).toBe(true); });

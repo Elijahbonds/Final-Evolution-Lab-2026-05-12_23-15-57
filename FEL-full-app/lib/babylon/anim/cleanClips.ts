@@ -30,8 +30,8 @@ export interface CleanRest { bones: string[]; parent: number[]; q: number[][]; p
 export interface CleanClip {
   /** Length (s), frames at 60 a second, does it loop. */
   sec: number; n: number; loop: boolean;
-  /** The hips off their rest place per frame: x, y, z in tenths of a millimetre. */
-  hips: number[];
+  /** The hips off their rest place: the frames that carry a key, and x, y, z of each in tenths of a millimetre. */
+  hips: [number[], number[]];
   /** Per bone: the frames that carry a key, and each key's x, y, z times 32767 (w is what is left, and never negative). */
   keys: Record<string, [number[], number[]]>;
 }
@@ -51,16 +51,25 @@ const load = (suite: string): Promise<void> => {
 export function cleanSuites(scene: Scene): string[] {
   if (!cleanClipsOn()) return [];
   const s = scopeForScene(scene); if (!s || s.modeId.startsWith('physics_arena')) return [];
-  return [...new Set(['core', ...s.suites, ...s.borrow.map((b) => suiteOfClip(b))])].map(String);
+  return [...new Set(['core', ...s.suites, ...s.borrow.map((b) => suiteOfClip(b))])].map(String).filter((x) => x !== 'exercise');
 }
+/** ONE EXERCISE'S cleaned clip, for the demo screen: await this before `buildAuthoredClip` (which cannot wait) and the clip comes in cleaned.
+ *  Off, or for an exercise with no cleaned version, it does nothing. A file each, about 12 KB, because the screen shows one at a time. */
+export async function readyCleanDemo(name: string): Promise<void> {
+  if (!cleanClipsOn() || !name.startsWith('ex_')) return;
+  let list = demoList; if (!list) { list = demoList = fetch(`${CLEAN_DIR}/exercise/index.json`).then((r) => (r.ok ? r.json() as Promise<string[]> : [])).then((l) => new Set(l)).catch(() => new Set<string>()); }
+  if ((await list).has(name)) await load(`exercise/${name}`);
+}
+let demoList: Promise<Set<string>> | null = null;
+
 /** A clip's name in the files: the owner's own capture of a move is kept beside the clip it stands in for. */
 export const cleanKey = (g: AnimationGroup): string => ((g.metadata as { own?: boolean } | null)?.own ? `${g.name}@own` : g.name);
 /** Load what this scene's bodies need and return the swap for its clips, or null when there is nothing to swap. */
 export async function cleanerFor(scene: Scene, sk: Skeleton): Promise<((g: AnimationGroup) => AnimationGroup) | null> {
   const suites = cleanSuites(scene); if (!suites.length) return null;
   await Promise.all(suites.map(load));
-  const have = suites.map((s) => packs.get(s)).filter((p): p is CleanPack => !!p); if (!have.length) return null;
-  return (g) => { const key = cleanKey(g); for (const p of have) { const c = p.clips[key]; if (c) return swapClip(scene, sk, g, c, p.rest); } return g; };
+  const have = suites.map((s) => packs.get(s)).filter((p): p is CleanPack => !!p);
+  return (g) => { const key = cleanKey(g), demo = packs.get(`exercise/${key}`); for (const p of demo ? [demo] : have) { const c = p.clips[key]; if (c) return swapClip(scene, sk, g, c, p.rest); } return g; };
 }
 
 /** `g` replaced by its cleaned version on this body; `g` itself when the body cannot carry it. */
@@ -78,6 +87,12 @@ function turnAt(k: [number[], number[]], f: number): Quaternion {
   if (i === fr.length - 1 || fr[i] >= f) return keyAt(v, i);
   return Quaternion.Slerp(keyAt(v, i), keyAt(v, i + 1), (f - fr[i]) / (fr[i + 1] - fr[i]));
 }
+/** The hips' place at frame `f`, off their rest place, in metres. */
+function hipsAt(c: CleanClip, f: number): Vector3 {
+  const [fr, v] = c.hips; let i = 0; while (i < fr.length - 1 && fr[i + 1] <= f) i++;
+  const at = (k: number) => new Vector3(v[k * 3], v[k * 3 + 1], v[k * 3 + 2]).scaleInPlace(1e-4);
+  return i === fr.length - 1 || fr[i] >= f ? at(i) : Vector3.Lerp(at(i), at(i + 1), (f - fr[i]) / (fr[i + 1] - fr[i]));
+}
 const LIMB: Readonly<Record<string, string>> = {
   LeftArm: 'LeftForeArm', LeftForeArm: 'LeftHand', RightArm: 'RightForeArm', RightForeArm: 'RightHand', LeftUpLeg: 'LeftLeg', LeftLeg: 'LeftFoot', RightUpLeg: 'RightLeg', RightLeg: 'RightFoot',
 };
@@ -94,7 +109,7 @@ export function buildCleanClip(scene: Scene, sk: Skeleton, name: string, c: Clea
   let keys: QuatKeys = {}; const hips: [number, Vector3][] = [];
   if (same) {
     for (const [b, k] of Object.entries(c.keys)) { let last: Quaternion | null = null; keys[b] = k[0].map((f, i) => { const q = keyAt(k[1], i); if (last && Quaternion.Dot(last, q) < 0) q.scaleInPlace(-1); last = q; return [sec(f), q] as [number, Quaternion]; }); }
-    for (let f = 0; f < c.n; f++) hips.push([sec(f), own[0].p.add(new Vector3(c.hips[f * 3], c.hips[f * 3 + 1], c.hips[f * 3 + 2]).scaleInPlace(1e-4))]);
+    for (const f of c.hips[0]) hips.push([sec(f), own[0].p.add(hipsAt(c, f))]);
   } else keys = fitted(c, rest, own, bf.parentRot.get(node.get(rest.bones[0])!)!, sec, hips);
   const g = buildQuatClip(scene, sk, name, c.sec, keys, [[0, 0], [c.sec, 0]]);
   const pos = g?.targetedAnimations.find((t) => t.animation.targetProperty === 'position')?.animation;
@@ -113,7 +128,7 @@ function fitted(c: CleanClip, rest: CleanRest, own: { p: Vector3; q: Quaternion 
   const keys: QuatKeys = {}, moved = rest.bones.map((b) => !!c.keys[b] || /Leg$|Foot$/.test(b)), back = above.clone().invert(); rest.bones.forEach((b, i) => { if (moved[i]) keys[b] = []; });
   const last: (Quaternion | undefined)[] = [];
   for (let f = 0; f < c.n; f = f === c.n - 1 ? c.n : Math.min(c.n - 1, f + 2)) {
-    const off = new Vector3(c.hips[f * 3], c.hips[f * 3 + 1], c.hips[f * 3 + 2]).scaleInPlace(1e-4), [W, P] = chain((i) => { const x = c.keys[rest.bones[i]]; return x ? turnAt(x, f) : rq[i]; }, (i) => rp[i], rp[0].add(off), I);
+    const off = hipsAt(c, f), [W, P] = chain((i) => { const x = c.keys[rest.bones[i]]; return x ? turnAt(x, f) : rq[i]; }, (i) => rp[i], rp[0].add(off), I);
     const T = W.map((w, i) => { const d = w.multiply(W0[i].clone().invert()), a = line.get(i); return (a ? d.multiply(a) : d).multiply(V0[i]); }), h = Q0[0].add(off.scale(k));
     const place = (i: number): Vector3 => (par[i] < 0 ? h : place(par[i]).add(turned(T[par[i]], own[i].p)));
     for (const s of ['Left', 'Right']) {
