@@ -4577,7 +4577,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
   },
   {
-    id: 'combat.supersAdventureBr', label: 'Adventure battle royale: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    id: 'combat.supersAdventureBr', label: 'Adventure battle royale: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
     source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_ADVENTURE_BR',
     hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
   },
@@ -4977,6 +4977,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.tintedPlacesOwn', label: 'Scenery placed both plain and tinted stands where it was put (1) / the tinted copies are drawn at the plain ones places (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
     source: 'lib/babylon/visual/VenueProps.ts TINTED_PLACES_OWN',
     hint: 'Aero Aces canyon, glacier and volcano: 390 rocks and pines along the edges of the course that were never drawn, let into the slopes they stand on. Also a Nexus Studio place that tints a kit model its venue already has. Read when the mode loads. 0 = as before.',
+  },
+  // ── br-online (lane/br-online, 2026-12-24): the battle royale with friends ──
+  {
+    id: 'net.brOnline', label: 'Online: the battle royale with up to six people, bots for the rest (1) / offline only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/br/knobs.ts NET_BR_ONLINE',
+    hint: 'Ships 0. It needs the game server updated (docs/BR-ONLINE.md) and a test on real devices. 1 = Start together offers it, and its page has a party button and a pickup game for verified adults. Overrides here are off in online runs: turn it on in the code.',
   },
   // ── one-look (lane/one-look, 2026-12-24): one look standard every mode is held to (docs/ONE-LOOK.md) ──
   {
