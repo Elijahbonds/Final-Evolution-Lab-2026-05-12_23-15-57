@@ -8317,6 +8317,52 @@ player's parts keep their material, colour and maps, the body merge keeps the sa
 - **A bug fixed on the way:** a material carrying the hair coverage, the character ramp or the cyan rim could not be copied (the three
   plugins were not registered with Babylon), so a second body that needed a copy failed to spawn. Registered.
 
+## play-fixes-b, 2026-12-24: the keeper's save, scenery drawn where it was put, the tiebreak's phone row (lane/play-fixes-b)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `soccer.keeperFullPath` | 1 | The breakaway: the keeper off his line saves whatever crosses his hands at any step of the ball's flight. 0 = asked once a frame, as before |
+| `art.tintedPlacesOwn` | 1 | A kit model placed both plain and tinted stands where each copy was put: about 390 rocks and pines appear along Aero Aces' canyon, glacier and volcano. Read when the mode loads. 0 = as before |
+
+**The save.** The ball flies in 240ths of a second, 4 steps to a frame at 60 a second and 8 at 30. The save was asked once a frame, about the
+last step only, so a ball that crossed him in an earlier step went through him. Counted on the real mode over 1200 seeded breakaways each way
+(`penaltySavePath.test.ts`, `KEEPER_SEEDS=1200`):
+
+| | shots | crossed him inside his reach | stopped before → after | went through before → after | goals before → after |
+|---|---|---|---|---|---|
+| 60 a second | 818 | 475 | 109 → 475 | 366 (77 %) → 0 | 383 → 317 |
+| 30 a second | 821 | 471 | 53 → 471 | 418 (89 %) → 0 | 387 → 317 |
+
+Most of the ones that went through were still called saved at the goal line; 66 and 70 of them went in. None is saved outside his reach. His
+reach, dive, reads and timing are the same numbers. **Performance Grade** on the real page (grade rig, seeds 7, 3, 11, and 5, 9, 13 for good
+play): the same letter, score and goals at 0 and at 1 in every run. Good play B+ A- A- B A+ B (22 goals from 31 shots over six games), leaning
+on the stick F, nobody playing F. A player who puts the ball where he is not scores as before; one who hits him no longer does.
+
+**The scenery.** A tinted copy of a kit model is a clone of the plain one and shares its geometry, and the engine keeps the copies' places on the
+geometry: the last of the two to upload won, and the other was drawn at its places. `scripts/probes/play-fixes-b/survey.ts` walked 33 sets (every
+authored venue, the five Aero Aces courses, the seven kart courses, the snow): three were wrong, Aero Aces' canyon, glacier and volcano, where
+the whole near band of the models the far band also uses was never seen. What appears stands outside the flight corridor and is let into its slope (a pine's trunk
+all the way, a rock 0.6 of the drop under its low side); 35 stepped spires on the steepest walls (33 canyon, 2 volcano) are left out, because let
+in they read as loose shards. What was already on screen keeps its place, and on desktop its colour; on phones some of the volcano's far rocks
+go from pale to the dark basalt desktop already showed. Worst frame of a 6 s run on a phone, draws / meshes, row 161 / 69:
+
+| | upright before → after | sideways before → after | shapes in memory, phone | desktop |
+|---|---|---|---|---|
+| canyon | 71 / 29 → 68 / 27 | 70 / 49 → 69 / 47 | 20.1 → 19.0 MB | 8.5 → 8.6 MB |
+| glacier | 82 / 47 → 70 / 34 | 86 / 65 → 73 / 51 | 15.6 → 20.3 MB | 8.6 → 8.6 MB |
+| volcano (8 fixed places, not a run) | 46 / 20 → 45 / 20 | 71 / 54 → 71 / 54 | 23.8 → 23.8 MB | 11.8 → 11.9 MB |
+
+Textures are the same. Live particles read 26 to 69 both ways, over the row's 0 as before (`perf.fieldPhoneFx`). `perf.fieldPhoneSet` merges the new places
+right: merged against pieces, 12 moments, at most 5 pixels apart by 1 of 255. The volcano never leaves loading in the row sweep's own clock, at 0 or at 1; it loads and
+plays in the picture rigs. **Same fault, not fixed here (the Adventure lane's file):** `lib/babylon/adventure/world/dress.ts` draws the Chapter 1 hub's 13 grass,
+bush, rock and oak placements at the first world's places.
+
+**The tiebreak's phone row** (no knob). `mobileBudget.json` `tiebreak` is now `tennis`'s own row: draws 88 → 138, meshes 38 → 59, texture 63 → 170 MB,
+particles 12 → 36, bodies 3 → 3. The old one was measured on `TiebreakMode`, which no page mounts; `/play/tiebreak` redirects to the tennis page
+and plays `TennisTiebreakMode` on tennis's court. Measured there: 92 draws / 30 meshes upright, 102 / 34 sideways, 29 particles, 58 MB: inside.
+`mobileBudget.test.ts` holds the two rows equal and the page to that mode. `perf.fieldPhoneFx`'s cut for the tiebreak (10 particles) was made for the
+old 12 and is no longer needed there; it still waits at 0.
+
 ## fight-b: the horde inside its phone row, the bars and supers in four more fights, the horde's grade (group "Combat · phone", lane/fight-b, 2026-12-23)
 
 Owner 2026-12-17: combat gets health and energy bars plus specials, finishers and ultimates; the Performance Grade in all modes, fights

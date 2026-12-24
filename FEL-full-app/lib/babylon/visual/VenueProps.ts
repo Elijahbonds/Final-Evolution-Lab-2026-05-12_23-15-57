@@ -259,6 +259,7 @@ export async function mountVenueProps(scene: Scene, venueKey: string, parent?: T
   const byMaster = new Map<Mesh, Matrix[]>(), lights = new Map<Mesh, number[]>();
   for (const t of thin) { const list = byMaster.get(t.master) ?? []; list.push(t.matrix); byMaster.set(t.master, list); const l = lights.get(t.master) ?? []; l.push(t.light); lights.set(t.master, l); }
   const touched: Mesh[] = [];
+  if (feel('art.tintedPlacesOwn', TINTED_PLACES_OWN) >= 0.5) ownPlaces([...byMaster.keys()]);   // play-fixes-b: a tinted copy keeps its own places
   for (const [master, mats] of byMaster) {
     const buf = new Float32Array(mats.length * 16);
     mats.forEach((m, k) => m.copyToArray(buf, k * 16));
@@ -282,6 +283,28 @@ export async function mountVenueProps(scene: Scene, venueKey: string, parent?: T
       root.dispose();
     },
   };
+}
+
+/** art.tintedPlacesOwn (play-fixes-b, 2026-12-24): 1 = a model placed plain AND tinted stands where each copy was put; 0 = as before. */
+export const TINTED_PLACES_OWN = 1;
+
+const PLACE_KINDS = /^(world\d|previousWorld\d|instanceColor)$/;
+const hasPlaces = (m: AbstractMesh): boolean => (m as Mesh).hasThinInstances === true;
+/**
+ * play-fixes-b: ONE GEOMETRY A MASTER. A tinted master is a clone of the plain one and shares its geometry, and Babylon keeps the copies'
+ * places (world0..3, their light) ON the geometry: of two masters on one geometry the last to upload won, and the other was drawn at ITS
+ * places, so the rocks and pines along both edges of Aero Aces' canyon, glacier and volcano never stood where they were put. Every master
+ * past the first on a geometry gets its own copy of it, before anything is uploaded; a model placed one way only still shares.
+ */
+function ownPlaces(masters: readonly Mesh[]): void {
+  const taken = new Set<unknown>();
+  for (const m of masters) {
+    const g = m.geometry;
+    if (!g) continue;
+    if (!taken.has(g) && !g.meshes.some((o) => o !== m && hasPlaces(o))) { taken.add(g); continue; }
+    m.makeGeometryUnique();
+    for (const k of m.getVerticesDataKinds()) if (PLACE_KINDS.test(k)) m.removeVerticesData(k);   // another master's places, copied with the shape
+  }
 }
 
 /** Each copy's light, multiplied into its colour. Nothing is uploaded when every copy is the same. */
