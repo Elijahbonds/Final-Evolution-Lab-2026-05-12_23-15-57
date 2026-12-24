@@ -14,7 +14,7 @@ import { registerAuthoredClips } from '../anim/authored';
 import { CLIP_ALIASES } from '../anim/clipAliases';
 import { registerMirroredClips, DANCE_ALIASES, SPAWN_MIRROR_BASES } from '../anim/mirrored-clips';
 import { installSafePlay } from '../anim/clipRegistry';
-import { resolveIdentity, applyIdentity } from './playerIdentity';
+import { resolveIdentity, applyIdentity, tintGuestKit } from './playerIdentity';
 import { SkinningGuard } from '../anim/SkinningGuard';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { solveArmsDown } from '../anim/restPose';           // M69: E25 finish
@@ -558,7 +558,10 @@ export const CharacterLibrary = {
         if (id.custom) applyIdentity(spawned, id);
         // A guest on the kit body wears the Closet's OWN default look, not the library's hair fallback ('Straight' → the
         // cap node, which read as a woman's bun on the male kit body in the first guest frames, 2026-09-14).
-        else applyHairStyle(meshes, defaultFace().hairStyle);
+        else {
+          applyHairStyle(meshes, defaultFace().hairStyle);
+          if (role === 'player') tintGuestKit(spawned, id, scene.metadata?.felModeId as string | undefined);   // lane/one-look-b
+        }
       } catch (e) { console.error('[FEL-IDENTITY] GLB hero identity failed', e); }
     }
 

@@ -5,6 +5,7 @@
 //   <OUT>/<TAG>-<mode>-<profile>.json  the audit: a GRID of picks (which mesh and what material each part of the picture is), the sky, the
 //                                      shadow map, the counts a phone row is made of
 // The random stream is started again at START, so a before and an after play the same seconds. A FEEL json sets knobs.
+// OLDKIT=1 lights the added jerseys inside out, as they were until 2026-12-24 (kitGarmentSet.ts), for a true before.
 //   PAGE=http://127.0.0.1:3991/gb.html OUT=<dir> MODES=tennis,golf PROFILES=portrait,landscape,desktop AT=5 FEEL='{"look.oneLook":1}' TAG=after npx tsx scripts/probes/one-look/shots.mts
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -12,6 +13,7 @@ import path from 'node:path';
 import { chromiumExe } from '../_chromium.mts';
 import * as tbNs from '../../../lib/babylon/core/textureBytes.ts';
 import { AUDIT_JS } from './auditPage.mts';
+import { CLOSE_JS } from './closePage.mts';
 const { TEXTURE_BYTES_JS } = ((tbNs as unknown as { default?: typeof tbNs }).default ?? tbNs);
 const OUT = process.env.OUT ?? '/tmp/one-look', TAG = process.env.TAG ?? 'now', CUT = Number(process.env.CUT ?? 6), Q = process.env.QUERY ?? '';
 const LIMIT = Date.now() + Number(process.env.BUDGET_S ?? 860) * 1000;
@@ -19,9 +21,22 @@ fs.mkdirSync(OUT, { recursive: true });
 const VIEW: Record<string, { width: number; height: number; dpr: number; phone: boolean }> = {
   portrait: { width: 390, height: 844, dpr: 3, phone: true }, landscape: { width: 844, height: 390, dpr: 3, phone: true }, desktop: { width: 1280, height: 720, dpr: 1, phone: false },
 };
+const CLOSE = (process.env.CLOSE ?? '').split(',').filter(Boolean), SHARES = (process.env.SHARES ?? '0.3,0.6').split(','), COST = Number(process.env.COST ?? 0);   // closePage.mts
 const INIT = `(() => {
+  // the pose play left: every node's place, taken when the clock stops and put back in every frame drawn after it. Without it the frame's own code
+  // bends the joints again on top of the last pose, and two extra draws sank the player's feet through the floor
+  window.__hold = (sc) => { const pose = [...sc.transformNodes, ...sc.meshes].map((n) => [n, n.position.clone(), n.scaling.clone(), n.rotationQuaternion ? n.rotationQuaternion.clone() : null, n.rotation.clone()]);
+    sc.onBeforeActiveMeshesEvaluationObservable.add(() => { for (const [n, p, k, q, r] of pose) { if (n.isDisposed()) continue; n.position.copyFrom(p); n.scaling.copyFrom(k); if (q && n.rotationQuaternion) n.rotationQuaternion.copyFrom(q); else if (!q) n.rotation.copyFrom(r); } }); };
+  // TRACE=1: every body's hips and lowest foot bone against the floor in each fifth played frame, and frames exactly as play drew them
+  window.__tr = {}; window.__trPics = {}; let trN = 0;
+  window.__trace = (g, dev, e) => { if (trN++ % 5 || window.__freeze) return; const sc = dev.scene, seen = new Set(), hero = dev.hero && dev.hero();
+    for (const m of sc.meshes) if (m.skeleton && m.isEnabled()) { const y = {}; let up = null; for (const b of m.skeleton.bones) { const t = b.getTransformNode(), k = b.name.replace(/^.*:/, ''); if (t && /^(Hips|LeftFoot|RightFoot|LeftToeBase|RightToeBase)$/.test(k)) { const at = t.getAbsolutePosition(); y[k] = at.y; if (k === 'Hips') up = t; } }
+      if (!up || y.LeftFoot === undefined || seen.has(up.uniqueId)) continue; seen.add(up.uniqueId); let r = up, mine = false; for (; r; r = r.parent) if (r === hero) mine = true;
+      const low = Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].filter((k) => y[k] !== undefined).map((k) => y[k]));
+      (window.__tr[(mine ? 'hero ' : 'body ') + up.uniqueId] ||= []).push([+g.toFixed(2), +y.Hips.toFixed(3), +low.toFixed(3)]); }
+    if (g > 1.5 && Object.keys(window.__trPics).length < Math.floor((g - 1) * 2)) window.__trPics['real' + g.toFixed(1)] = e.getRenderingCanvas().toDataURL('image/jpeg', 0.92); };
   let vt = 1000, lastTs = -1; const raf = window.requestAnimationFrame.bind(window), rn = performance.now.bind(performance); let lr = rn();
-  window.__freeze = false; window.__name = (f) => f;
+  window.__freeze = false; window.__name = (f) => f; window.__rn = rn; window.__st = window.setTimeout.bind(window);
   performance.now = () => { const r = rn(); if (!window.__freeze && window.__phase !== 'playing' && r - lr > 1000) { vt += r - lr; lr = r; } return vt; };
   window.requestAnimationFrame = (cb) => raf((ts) => { if (window.__freeze) { window.requestAnimationFrame(cb); return; } if (ts !== lastTs) { lastTs = ts; if (window.__phase === 'playing') window.__go(); vt += 1000 / 60; lr = rn(); if (window.__t0 !== undefined) t = Math.imul(++pf, 2654435761) >>> 0; due(); } cb(vt); });
   let t = 7 >>> 0, pf = 0;   // each played frame starts its own random stream, so a thing that lands a frame late does not change the rest of the game
@@ -42,7 +57,7 @@ const INIT = `(() => {
       navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
       vt = Math.max(vt, 3e5);   // the same time of day in every run: a load takes a different while each time, and a sway reads the clock
       window.__t0 = performance.now(); window.__at = ${Number(process.env.AT ?? 5)};
-      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (g >= window.__at) window.__freeze = true; });
+      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (${process.env.TRACE ? 1 : 0}) window.__trace(g, dev, e); if (g >= window.__at && !window.__freeze) { window.__freeze = true; window.__hold(dev.scene); } });
   };
   let ph; Object.defineProperty(window, '__phase', { get: () => ph, set: (v) => { const first = v === 'playing' && ph !== 'playing'; ph = v; if (first) { window.__reseed(); window.__go(); } } });
 })()`;
@@ -68,22 +83,30 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
     await p.goto(`${process.env.PAGE}?mode=${mode}&perf=off&seed=7${place ? `&place=${place}&arena=${place}` : ''}&feel=${feel}${Q}`, { waitUntil: 'domcontentloaded' });
     const until = async (js: string, ms: number, what: string): Promise<void> => { for (const end = Date.now() + ms; !(await p.evaluate(js));) { if (Date.now() > end) throw new Error(what); await new Promise((q) => setTimeout(q, 300)); } };
     // asked from here, not by a timer in the page: the page's own timers stand still with its clock
-    await until('!!(window.__freeze === true || window.__err)', Math.max(20000, Math.min(500000, LIMIT - Date.now() - 5000)), 'never reached AT');
+    await until('!!(window.__freeze === true || window.__err)', Math.max(20000, Math.min(800000, LIMIT - Date.now() - 5000)), 'never reached AT');
     const err = await p.evaluate(() => (window as any).__err); if (err) { console.log(`${name} FAILED ${err}`); continue; }
     const r = await p.evaluate(`(() => {
       const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), c = e.getRenderingCanvas(), obs = scene.onBeforeRenderObservable, kept = obs._observers;
-      obs._observers = []; scene.animationsEnabled = false; e.setHardwareScalingLevel(window.__hw);
+      ${process.env.OLDKIT === '1' ? "for (const m of scene.meshes) if (/^Kit_tops_top_(basketball|football)/.test(m.name)) m.sideOrientation = 1 - m.sideOrientation;" : ''} obs._observers = []; scene.animationsEnabled = false; e.setHardwareScalingLevel(window.__hw);
       for (let i = 0; i < 2; i++) { e.beginFrame(); scene.render(); e.endFrame(); }
       const url = c.toDataURL('image/jpeg', 0.92);
       const draws = window.__si.drawCallsCounter.current, meshes = scene.getActiveMeshes().length;
       const audit = (${AUDIT_JS})(scene, ${prof === 'portrait' ? '[26, 52]' : '[52, 26]'});
       const RT = new Set([5, 6, 12, 14]); let tex = 0; for (const t of e._internalTexturesCache || []) if (!RT.has(t.source)) tex += (${TEXTURE_BYTES_JS})(t);
       const cam = scene.activeCamera, hero = window.__FEL_DEV__.hero && window.__FEL_DEV__.hero(), hp = hero && hero.getAbsolutePosition && hero.getAbsolutePosition();
+      window.__kept = kept;
       return { url, audit: { ...audit, place: ${JSON.stringify(place ?? null)}, draws, meshes, texMb: Math.round(tex / 1048576), size: c.width + 'x' + c.height, camera: cam.globalPosition.asArray().map((n) => +n.toFixed(2)), hero: hp ? hp.asArray().map((n) => +n.toFixed(2)) : null } };
     })()`) as { url: string; audit: Record<string, unknown> & { sky?: unknown; plainShare?: number; shadow?: unknown } };
     fs.writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
     fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify(r.audit, null, 1));
     console.log(`${name} ${r.audit.size} at ${sec()}: draws ${r.audit.draws} meshes ${r.audit.meshes} tex ${r.audit.texMb} MB; plain ${r.audit.plainShare}; sky ${JSON.stringify(r.audit.sky)}; cam ${JSON.stringify(r.audit.camera)}`);
+    if (process.env.TRACE) { const q = await p.evaluate('({ tr: window.__tr, pics: window.__trPics })') as { tr: Record<string, [number, number, number][]>; pics: Record<string, string> }; for (const [k, u] of Object.entries(q.pics)) fs.writeFileSync(`${OUT}/${name}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
+      for (const [who, t] of Object.entries(q.tr)) { const low = t.reduce((a, b) => (b[2] < a[2] ? b : a)); console.log(`${name} feet ${who}: ${t.length} frames, lowest foot bone ${low[2]} m at ${low[0]} s (hips ${low[1]}), under -0.06 in ${t.filter((x) => x[2] < -0.06).length}`); } }
+    if (CLOSE.length || COST) {   // the frame's own observers back on (they aim the players' lights), its clock still stopped
+      const q = await p.evaluate(`(() => { window.__FEL_DEV__.scene.onBeforeRenderObservable._observers = window.__kept; return (${CLOSE_JS})(${JSON.stringify({ close: CLOSE, shares: SHARES, cost: COST })}); })()`) as { pics: Record<string, string>; info: unknown; cost?: unknown };
+      for (const [k, u] of Object.entries(q.pics)) fs.writeFileSync(`${OUT}/${name}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
+      console.log(`${name} close-ups at ${sec()}: ${Object.keys(q.pics).length} pictures ${JSON.stringify(q.info)}${q.cost ? ` COST ms ${JSON.stringify(q.cost)}` : ''}`);
+    }
   } catch (e) { console.log(`${name} FAILED at ${sec()}: ${String((e as Error).message).slice(0, 200)}`); } finally { await Promise.race([ctx.close(), new Promise((q) => setTimeout(q, 15000))]); }
 }
 await b.close();

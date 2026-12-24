@@ -26,13 +26,13 @@ describe('who takes it', () => {
   it('ships on for the proven modes only; at 0 it reaches nobody', () => {
     expect(ONE_LOOK).toBe(1);
     for (const m of ONE_LOOK_MODES) expect(oneLookOn(m)).toBe(true);
-    for (const m of ['karate', 'onevone', 'dunk', null]) expect(oneLookOn(m)).toBe(false);
+    for (const m of ['karate', 'surf', 'dunk', null]) expect(oneLookOn(m)).toBe(false);
     withKnob(0);
     for (const m of [...ONE_LOOK_MODES, 'karate', 'dunk', null]) expect(oneLookOn(m)).toBe(false);
     for (const m of ONE_LOOK_MODES) expect(felLookSliceOn(1, false, m)).toBe(false);
   });
   it('1 is the proven list, 2 is every mode, and the first four are never touched', () => {
-    expect([...ONE_LOOK_MODES].sort()).toEqual(['football', 'golf', 'tennis']);
+    expect([...ONE_LOOK_MODES].sort()).toEqual(['football', 'golf', 'onevone', 'tennis', 'threepoint', 'threevthree']);
     expect([oneLookReaches(1, false, 'tennis'), oneLookReaches(1, false, 'surf'), oneLookReaches(2, false, 'surf')]).toEqual([true, false, true]);
     for (const m of FEL_LOOK_FIRST_WAVE) for (const v of [0, 1, 2]) expect(oneLookReaches(v, false, m)).toBe(false);
     expect([oneLookReaches(2, true, 'tennis'), oneLookReaches(2, false, null), oneLookReaches(NaN, false, 'tennis')]).toEqual([false, false, false]);

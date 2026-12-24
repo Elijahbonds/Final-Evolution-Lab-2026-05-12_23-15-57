@@ -25,6 +25,7 @@ export const ONE_PLACES: Readonly<Record<string, OnePlace>> = {
   golf: { kind: 'outdoor', horizon: 'coast' }, 'golf@desert': { kind: 'outdoor', horizon: 'desert' }, 'golf@alpine-dawn': { kind: 'outdoor', horizon: 'alps' },
   tiebreak: { kind: 'outdoor', horizon: 'park' }, tiebreak_v: { kind: 'outdoor', horizon: 'park' },
   soccer: { kind: 'outdoor', horizon: 'town' }, penalty: { kind: 'outdoor', horizon: 'town' },
+  onevone: { kind: 'outdoor', horizon: 'coast' }, threevthree: { kind: 'outdoor', horizon: 'coast' }, threepoint: { kind: 'outdoor', horizon: 'coast' },
   baseball: { kind: 'outdoor', horizon: 'park' }, derby: { kind: 'outdoor', horizon: 'park' }, sprint: { kind: 'outdoor', horizon: 'park' },
   volleyball: { kind: 'outdoor', horizon: 'coast' }, 'volleyball@gym': { kind: 'indoor', horizon: 'town' }, surf: { kind: 'outdoor', horizon: 'coast' },
   snowboard_slalom: { kind: 'snow', horizon: 'park' }, bigair: { kind: 'snow', horizon: 'park' },

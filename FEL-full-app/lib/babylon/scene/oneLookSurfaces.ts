@@ -258,9 +258,16 @@ const matsOf = (m: AbstractMesh): Material[] => {
   return !mat ? [] : mat.subMaterials ? mat.subMaterials.filter((x): x is Material => !!x) : [mat];
 };
 
+/** Grounds another file painted and named for itself that take the grain all the same: the Venice courts' sand, walks and paint, with how much
+ *  of it (they carry a picture of their own already). Dry beach sand takes the soft heaps of 'snow':
+ *  'sand' has a raked bunker's ripples, and a whole beach of them read as brushed wood. */
+export const ONE_GROUNDS: Readonly<Record<string, { kind: OneKind; weight: number }>> = {
+  vb_sand_mat: { kind: 'snow', weight: 1.7 }, vb_ground_concrete_mat: { kind: 'concrete', weight: 0.6 }, court_street_mat: { kind: 'court', weight: 1.5 },
+};
+
 /** Why a mesh (or one of its materials) is not the surface rule's ('' = it is). */
 export function oneSurfaceSkip(m: AbstractMesh, mat: Material | null | undefined = m.material): string {
-  const seats = m.name === '__crowd_bleachers';   // the steps a crowd sits on are a surface; the crowd is not
+  const seats = m.name === '__crowd_bleachers' || (!!mat && mat.name in ONE_GROUNDS);   // the steps a crowd sits on are a surface; the crowd is not
   if (m.isDisposed() || !m.name || (!seats && ONE_LEAVE.test(m.name))) return 'name';
   if (m.skeleton || m.morphTargetManager) return 'a body';
   if (m.billboardMode !== 0 || m.infiniteDistance || m.renderingGroupId !== 0) return 'its own pass';
@@ -393,7 +400,7 @@ const PER_ROUND = /^(gp_|green|pole|pin|flag|hole|cup)/;
 export const ONE_LATE_S = 20;
 
 /** Dress the scene's large still surfaces. `groundY`: the height things stand at (a flat venue), or null where the ground rolls. */
-export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day = false, land?: Horizon): OneSurfacesHandle {
+export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day = false, land?: Horizon, dimBoards = day): OneSurfacesHandle {
   const dressed = new Map<string, OneKind>(), plugins: OneSurfacePlugin[] = [], done = new WeakSet<Material>();
   const stood = new WeakSet<AbstractMesh>(), at = new TransformNode('fel_one_contacts', scene);
   const phone = (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
@@ -480,7 +487,7 @@ export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day =
         const was = mat.emissiveColor; awake(mat);   // a floodlit stand: the light a venue's lamps throw on its crowd
         mat.emissiveTexture = mat.albedoTexture; mat.emissiveColor = Color3.White().scale(/^wall/.test(mat.name) ? (phone ? 0.4 : 0.6) : phone ? 0.2 : 0.4);
         undo.push(() => { mat.emissiveTexture = pic; mat.emissiveColor = was; });
-      } else if (day && pic && e.length() > ONE_LARGE_M && mat instanceof PBRMaterial && !mat.unlit && Math.max(mat.emissiveColor.r, mat.emissiveColor.g, mat.emissiveColor.b) > 0.5 && !/^(sky|nexus_sky|bk_)/.test(m.name)) {
+      } else if (dimBoards && pic && e.length() > ONE_LARGE_M && mat instanceof PBRMaterial && !mat.unlit && Math.max(mat.emissiveColor.r, mat.emissiveColor.g, mat.emissiveColor.b) > 0.5 && !/^(sky|nexus_sky|bk_)/.test(m.name)) {
         const was = mat.emissiveColor; awake(mat); mat.emissiveColor = was.scale(DAY_BOARD); undo.push(() => { mat.emissiveColor = was; });
       }
     }
@@ -507,10 +514,10 @@ export function mountOneSurfaces(scene: Scene, groundY: number | null = 0, day =
       const tex = mat instanceof PBRMaterial ? mat.albedoTexture : mat.diffuseTexture;
       const detail = mat.detailMap?.isEnabled && !!mat.detailMap.texture;
       const own = land && big.name === 'venue_surround' ? ONE_LAND[land] : undefined, was = mat instanceof PBRMaterial ? mat.albedoColor : null;
-      const kind = own?.kind ?? oneSurfaceKind({ mesh: big.name, material: mat.name, rgb: colourOf(mat), flat, detail: detail ? mat.detailMap.texture!.name : undefined });
+      const paved = ONE_GROUNDS[mat.name], kind = paved?.kind ?? own?.kind ?? oneSurfaceKind({ mesh: big.name, material: mat.name, rgb: colourOf(mat), flat, detail: detail ? mat.detailMap.texture!.name : undefined });
       const p = (mat.pluginManager?.getPlugin(ONE_SURFACE_PLUGIN) as OneSurfacePlugin | null | undefined) ?? new OneSurfacePlugin(mat);
       p.kind = kind; p.texture = oneSurfaceTexture(scene, kind);
-      p.weight = (own ? 1 : detail ? 0.5 : tex ? PAINTED_WEIGHT : 1) * (/^green(_|$)/.test(big.name) ? 0.6 : 1);   // a putting green is cut close
+      p.weight = paved ? paved.weight : (own ? 1 : detail ? 0.5 : tex ? PAINTED_WEIGHT : 1) * (/^green(_|$)/.test(big.name) ? 0.6 : 1);   // a putting green is cut close
       p.foot = [groundY ?? 0, 0.55, groundY !== null && !flat && Math.abs(low - groundY) < 0.4 ? 0.45 : 0];
       const frozen = mat.isFrozen;
       if (frozen) mat.unfreeze();
