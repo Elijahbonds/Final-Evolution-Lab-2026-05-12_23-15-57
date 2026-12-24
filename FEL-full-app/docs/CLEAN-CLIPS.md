@@ -1,0 +1,72 @@
+# Clean the moves in Blender
+
+One pass takes every move the game plays, fixes it in Blender, and writes a second copy beside the shipped one. The game plays the second copy
+only while the knob `anim.cleanClipsOn` is 1. You edit no game code. A Mac can run all of it. Run everything from `FEL-full-app/`.
+
+You need Blender's Python (5.2 or later) with numpy: either `pip install bpy numpy` in a Python environment of its own, or Blender's own
+program (`blender -b --python scripts/anim/clean/clean.py -- <the same words>`). It is a tool on your machine, never part of the app.
+
+## The three steps
+
+```
+npx tsx scripts/anim/clean/bake-clips.mts hoops /tmp/clean/hoops.json
+python scripts/anim/clean/clean.py /tmp/clean/hoops.json --out public/models/clips/clean --report /tmp/clean/hoops.report.json --all
+npx vitest run lib/babylon/anim/cleanClips lib/babylon/anim/captureClip
+```
+
+| Step | What it does |
+|---|---|
+| 1. bake | Plays every clip of the pack on the game's skeleton, 60 pictures a second, and writes the turns down. Packs: `hoops` (with the dunks), `sports`, `workout`. |
+| 2. clean | Builds each clip as an action in Blender, cleans it, measures it before and after, and writes the game's file. A clip that comes out worse on any count keeps the old one, and the report says why. |
+| 3. test | Same names, same lengths, feet on the floor, hands where they were, on today's player, the new one and two rivals. |
+
+`--only <words>` does a few clips. `--all` also cleans clips that already pass every limit (use it for `hoops`). `--blend moves.blend` saves the Blender file.
+
+## Worked example: one move, by hand
+
+1. `python scripts/anim/clean/clean.py /tmp/clean/hoops.json --out /tmp/clean/out --only bball_mc_crossover_right --blend /tmp/clean/cross.blend`
+2. Open `cross.blend` in Blender. The skeleton is `player`. The action `bball_mc_crossover_right` is the cleaned move, `bball_mc_crossover_right.before` is today's.
+3. Change keys in the cleaned action. Do not change its length, and do not move the frame where the ball changes hands.
+4. `python scripts/anim/clean/clean.py /tmp/clean/hoops.json --out public/models/clips/clean --only bball_mc_crossover_right --read /tmp/clean/cross.blend`
+5. Look at it on the player, today on top and yours below, then run the tests of step 3:
+
+   ```
+   COMPARE='{"anim.cleanClipsOn":1}' npx tsx scripts/probes/motion-bar/clip-sheet.mts today /tmp/clean/look.bin bball_mc_crossover_right:10
+   python scripts/probes/motion-bar/raster.py /tmp/clean/look.bin /tmp/clean/look.jpg yaw=60 cols=10 cell=190
+   ```
+
+## What is cleaned
+
+| Fault | What is done | Limit |
+|---|---|---|
+| A bone jumps in one frame | The jump is spread over the frames around it, only there, so a fast slam stays fast | none over 600 degrees a second in one frame |
+| A foot through the floor | The foot is put flat on it, the toes bend when the heel is up | 2 cm |
+| A planted foot slides | It keeps its spot, or runs back at one even speed when the game carries the body | 3 cm a frame |
+| An elbow folded shut | Opened from the shoulder, the hand stays | 50 degrees |
+| An arm through the chest | The torso is measured with the jersey on. The arm opens from the shoulder; with two hands on the ball only the elbows move | 1.5 cm |
+| A knee that locks or bends back | The leg is solved again | 5 degrees |
+| All the turn in one back joint | Spread over the spine and the shoulder blades | |
+
+It gives a clip up when the hands lose more than 12 percent of their top speed or the body loses 4 cm of height: a dunk that loses its snap is
+worse than one with a small slide.
+
+## New movement: `scripts/anim/clean/packs.json`
+
+What a clip never had is written there in metres and degrees, by the name of the clip, under `shape`.
+
+| Word | What it draws |
+|---|---|
+| `side` `front` `under` `toes` `down` `lean` | An athletic stance: feet apart, one ahead, under the hips, turned out; hips lower; chest forward |
+| `sway` `bounce` `breath` `look` | A body that is alive while it stands |
+| `swing` | A runner's arms, each with the opposite leg. `arms` says which (the ball hand is left alone) |
+| `step` | A foot that is already coming back when it meets the floor |
+| `legs` | Where the legs go while the body is in the air: `long`, `knee` (up), `trail`, `reach`, or `clip` for what the clip has, each with its time |
+
+`keep` lists clips that must stay as they are. Put a clip there when the new one is not better to the eye.
+
+## Rules
+
+- Never change a clip's length, the frame of a contact, a release or a take-off, a speed or a timing window. Write down what the clip needs and ask the owner.
+- Never raise a limit to get a pass. Never edit the files in `public/models/clips/clean/` by hand.
+- The Physics Arena keeps its old clips (`lib/babylon/anim/cleanClips.ts` leaves it out).
+- An exercise must stay correct. If a demo shows bad technique, list it in `docs/MOTION-BAR.md`. Do not invent coaching text.

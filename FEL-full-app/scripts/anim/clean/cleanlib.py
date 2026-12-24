@@ -220,6 +220,20 @@ def swing(W, P, rig, H, s):
         for b in ('ForeArm', 'Hand'): W[:, I[k + b]] = mul(q2, W[:, I[k + b]])
     return W
 
+# where an arm goes, against the chest: the upper arm out from the side and forward, the elbow's bend, the forearm turned in (degrees)
+ARMS = dict(low=(20, 4, 42, 8), guard=(26, 30, 98, 26), balance=(56, -12, 52, -8), thrown=(40, 34, 62, 14), shield=(46, 52, 84, 40), ready=(28, 14, 72, 14), poke=(10, 48, 14, 10))
+def carry_arms(W, P, rig, keys, t):
+    """Arms where the clip has none worth keeping: keys = [seconds, left, right], each a name of ARMS, or 'clip' for what the clip has."""
+    I = rig.i; N = len(W); W = W.copy(); r = np.radians; chest = mul(W[:, I['Spine2']], np.broadcast_to(inv(rig.W0[I['Spine2']]), (N, 4))); T = np.array([k[0] for k in keys]); j = np.clip(np.searchsorted(T, t, side='right') - 1, 0, len(T) - 1); nx = np.minimum(j + 1, len(T) - 1); u = smooth01((t - T[j])/np.maximum(T[nx] - T[j], 1e-6))
+    for si, (k, m) in enumerate((('Left', 1.), ('Right', -1.))):
+        A, K, C = (P[:, I[k + n]] for n in ('Arm', 'ForeArm', 'Hand')); w0, w1 = (np.array([0. if keys[i][1 + si] == 'clip' else 1. for i in x]) for x in (j, nx))
+        a0, a1 = (np.array([ARMS.get(keys[i][1 + si], (0, 0, 0, 0)) for i in x], float) for x in (j, nx)); a0 = np.where(w0[:, None] > 0, a0, a1); a1 = np.where(w1[:, None] > 0, a1, a0); a = r(a0 + (a1 - a0)*u[:, None]); w = w0 + (w1 - w0)*u; out, f, e, inn = a.T
+        up = np.stack([m*np.sin(out), -np.cos(out)*np.cos(f), np.cos(out)*np.sin(f)], -1); fo = np.stack([m*(np.sin(out)*np.cos(e) - np.sin(inn)), -np.cos(f + e), np.sin(f + e)], -1)
+        none = np.broadcast_to([0., 0, 0, 1], (N, 4)); q1 = slerp(none, between(K - A, rot(chest, unit(up))), w); fw = unit(rot(q1, C - K)); q2 = slerp(none, between(fw, rot(chest, unit(fo))), w)
+        for b in ('Arm', 'ForeArm', 'Hand'): W[:, I[k + b]] = mul(q1, W[:, I[k + b]])
+        for b in ('ForeArm', 'Hand'): W[:, I[k + b]] = mul(q2, W[:, I[k + b]])
+    return W
+
 # where a leg goes in the air, from its hip, in shares of the leg's length (down, forward), and how far the toes point down
 LEGS = dict(long=(.975, -.05, 48.), knee=(.52, .37, 30.), trail=(.86, -.26, 55.), reach=(.955, .04, 12.))
 def fly(W, P, rig, H, keys, t):
@@ -331,6 +345,7 @@ def clean(c, rig, air, feet=True, elbows=True, spec=None):
     W, P = rig.fk(L, H)
     if spec: W, H = shape(W, P, rig, H, spec, n if loop else n*spec.get('rounds', 1)); L = rig.local(W); W, P = rig.fk(L, H); keyed |= {'Spine1', 'Spine2'} if spec.get('breath') or spec.get('lean') else set()
     if spec and 'swing' in spec: W = swing(W, P, rig, H, spec['swing']); L = rig.local(W); W, P = rig.fk(L, H)
+    if spec and 'arms' in spec: W = carry_arms(W, P, rig, spec['arms'], np.arange(len(W))/n*c['dur']); L = rig.local(W); W, P = rig.fk(L, H)
     free = None
     if spec and 'legs' in spec: W, free = fly(W, P, rig, H, spec['legs'], np.arange(len(W))/n*c['dur'])
     W, did = share_spine(W, P, rig, keyed, H); W = open_elbows(W, rig, H, keyed) if elbows else W; W, arms = clear_arms(W, rig, H, keyed, loop) if elbows else (W, {}); W, H, note = plant(W, rig, H, air or not feet, loop, free, feet != 'flat', bool(spec and spec.get('step'))); note['lying'] = down; note.update({'elbow_out_' + s: v for s, v in arms.items()}); L = rig.local(W)

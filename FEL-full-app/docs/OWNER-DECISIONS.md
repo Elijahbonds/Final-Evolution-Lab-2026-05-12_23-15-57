@@ -2759,4 +2759,11 @@ lit rightly, so it is pale ice (football) or cyan over navy shorts. `assumption:
 - **2026-12-24, owner:** the build must be able to go on through his own hub with small local models once the paid subscriptions run out.
   So putting one of his captures in the game is one command with its own checks: `docs/CAPTURE-A-MOVE.md`.
 - The switch is `anim.captureMovesOn`, and it ships 0. A move is on trial (level 2) until the owner has seen it and passed it (level 1).
+- **2026-12-24, owner:** "Clean up any sloppy movement with blender." Done on the clips themselves: `docs/CLEAN-CLIPS.md`. Every hoops, dunk,
+  other-sport and exercise clip has a cleaned copy with the same name, length, contact frame and root travel. The switch is
+  `anim.cleanClipsOn`, it ships 0, and the Physics Arena never sees it. A copy that measured worse was thrown away.
+- **2026-12-24, owner:** "Create transitions or anything else needed." New movement so far, all behind the same switch: a standing dribble
+  and an idle in an athletic stance, a fight stance, a runner's arm swing, legs that hang in a jump shot and drive in a layup, steps that
+  land with the floor. The joins between moves are carried by `anim.polishCarryOn` (0): a bone goes on at the speed it had instead of
+  jumping. Which joins got movement of their own and which did not: `docs/MOTION-BAR.md`.
 - `assumption:` the labels in `docs/CAPTURE-TAKES.md` are guesses from stick figures. They wait for the owner's yes or no.
