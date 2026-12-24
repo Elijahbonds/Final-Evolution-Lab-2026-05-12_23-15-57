@@ -34,13 +34,13 @@ def tailor(S, hj, hs, lift_, ij=4, is_=5, like=None):
     """Both garments as game meshes: (spacing, edge spacing), their edges bound to the skin S and turned in."""
     ms = game_mesh(d, H, *hs, is_); mj = game_mesh(d, J, *hj, ij); mj['nf'] = len(mj['F']); ms['nf'] = len(ms['F'])
     if like: mj = follow(mj, like)
-    for t in ('neck', 'arm'): mj = turn_in(lay_edge(mj, t, S, lift_), t, [lambda P, N, W: (P - N * .0013, W), down(S, .009)], (.0012, .0042))
+    for t in ('neck', 'arm'): mj = turn_in(lay_edge(mj, t, S, lift_), t, [lambda P, N, W: (P - N * .0013, W), down(S, .011)], (.0012, .0042))
     mj = turn_in(mj, 'hem', [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (P - N * .001 + UP * .016, W)], (.002, .010)); ms = turn_in(ms, 'hem', [lambda P, N, W: (P - N * .003, W), lambda P, N, W: (P - N * .004 + UP * .030, W), cap], (.002, .012, .014)); ms = turn_in(ms, 'waist', [lambda P, N, W: (P - N * .0075 - UP * .001, W)], (.003,)); return mj, ms
 mj, ms = tailor(BVHTree.FromPolygons(b['p'].tolist(), b['idx'].tolist()), (.0127, .0095), (.0152, .0125), .0030)
 
 # ── the skin that is left ──
 cov = covered(d, [J, H], b); bare = ~(cov[b['idx']] > .034).all(1); feet = C[:, 1] < SOCK_TOP - .012; bare &= ~feet[b['idx']].all(1)
-N0 = vnormals(b['p'], b['idx'], weld); cw = np.zeros(weld.max() + 1); cw[weld] = cov; cw = np.minimum(cw, smooth(cw, adjacency(weld[b['idx']], len(cw)), 3, .6))[weld]; P = b['p'] - N0 * (.009 * smoothstep(.0005, .010, cw) * (C[:, 1] > 1.0))[:, None];      # under the cloth it slopes down, never a ledge beside the collar
+N0 = vnormals(b['p'], b['idx'], weld); cw = np.zeros(weld.max() + 1); cw[weld] = cov; cw = np.minimum(cw, smooth(cw, adjacency(weld[b['idx']], len(cw)), 3, .6))[weld]; P = b['p'] - N0 * (.008 * smoothstep(.006, .018, cw) * (C[:, 1] > 1.0))[:, None];      # under the cloth it slopes down, but not at the edge itself: there the turned-in edge must meet skin that is still up, or the fold shows as a ragged dark band
 tm = lambda n, lo, hi: target_mask(b, n, lo, hi)
 masks = {'lips': tm(['mouth/mouth-lowerlip-volume-incr', 'mouth/mouth-upperlip-volume-incr'], .22, .55), 'nose': tm(['nose/nose-volume-incr', 'nose/nose-point-width-incr'], .2, .8), 'eyes': tm(['eyes/l-eye-height2-incr', 'eyes/r-eye-height2-incr'], .1, .6), 'cheek': tm(['cheek/l-cheek-volume-incr', 'cheek/r-cheek-volume-incr'], .2, .9), 'ears': tm(['ears/l-ear-scale-incr', 'ears/r-ear-scale-incr'], .42, .72)}
 S0 = skin(b['p'], b['W'], d.M); Ns = vnormals(S0, b['idx'], weld); V = np.r_[d.S, J['P'], H['P']]; FF = np.r_[d.F, J['Fw'] + len(d.S), H['Fw'] + len(d.S) + len(J['P'])]
@@ -101,7 +101,7 @@ def dress_note(what, scale=None):      # what lane hero-closet needs to colour a
     return {'extras': {'felDress': what}}
 prn = lambda f=lambda r: r: {k: rnd(f(v)) for k, v in at.print.items()}
 flat = lambda n, t, r, **k: {'name': n, 'pbrMetallicRoughness': {'baseColorTexture': f'@{t}', 'roughnessFactor': r, 'metallicFactor': 0}, **k}
-hair_mat = {**flat(HAIR, 'hair', .85 if not braided else .62, alphaMode='MASK', alphaCutoff=.42, doubleSided=True), 'extensions': {'KHR_materials_specular': {'specularFactor': .22 if braided else .10}}, 'normalTexture': '@hair_n', **dress_note({'hair': rnd(who['hair']['ink'])})}
+hair_mat = {**flat(HAIR, 'hair', .85 if not braided else .62, alphaMode='MASK', alphaCutoff=.42, doubleSided=True), 'extensions': {'KHR_materials_specular': {'specularFactor': .30 if braided else .10}}, 'normalTexture': '@hair_n', **dress_note({'hair': rnd(who['hair']['ink'])})}
 skin_note = dress_note({'skin': rnd(who['skin']['tone'])}); eye_mat = flat('eyes', 'eye', .07, extensions={'KHR_materials_specular': {'specularFactor': .5}}, **dress_note({'iris': rnd(IRIS_MEAN(who.get('iris')))})); lash_mat = flat('hair.brows', 'lash', .7, alphaMode='BLEND', doubleSided=True)
 prims = [dict(name='Body_face', p=Pf, n=Nf, uv=uvf, idx=Ff, W=Wf, mat='skin.face', targets=tf), dict(name='Body', p=Pb, n=Nb, uv=ub, idx=Fb2, W=Wb, mat='skin'), dict(name='eyes', **eyes, mat='eyes'), dict(name='Hair_lashes', **lash, mat='hair.brows', targets=lasht), dict(name='mouth', **mouth, mat='teeth', targets=moutht),
          dict(name=f'Kit_tops_{ID}', **worn_part(mj, False), mat=f'jersey.{ID}'), dict(name=f'Kit_shorts_{ID}', **worn_part(ms, True), mat=f'shorts.{ID}'), dict(name=f'Kit_shoes_{ID}', **fw, mat=f'shoes.{ID}'), dict(name='Hair_' + who['hair']['style'], **hr, mat=HAIR)]

@@ -28,7 +28,7 @@ const SLIDERS: Record<string, [string, string, number]> = {
 };
 /** How strong the brow is drawn, and which of the free brow sets it comes from (named from the sets' own pictures; `arched` and `full` are worn by the two finished characters). */
 const BROWS: Record<string, number> = { thin: 1.4, natural: 2.2, thick: 2.9 };
-const BROW_SHAPES: Record<string, string> = { straight: 'eyebrow004', arched: 'eyebrow010', soft: 'eyebrow001', full: 'eyebrow012' };
+const BROW_SHAPES: Record<string, string> = { straight: 'eyebrow004', arched: 'eyebrow002', soft: 'eyebrow001', full: 'eyebrow012' };
 const EXPRESSIONS: Record<string, Record<string, number>> = {
   calm: { mouthSmileLeft: 0.14, mouthSmileRight: 0.14, mouthPressLeft: 0.3, mouthPressRight: 0.3 },
   friendly: { mouthSmileLeft: 0.26, mouthSmileRight: 0.3, mouthPressLeft: 0.32, mouthPressRight: 0.32, cheekSquintLeft: 0.12, cheekSquintRight: 0.12, browInnerUp: 0.1 },
