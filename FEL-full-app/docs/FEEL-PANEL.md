@@ -8852,7 +8852,7 @@ with the knob on or off, so turning it off takes nothing from anyone. `docs/BUIL
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `dunk.glassClearOn` | 0 | 1 = an off-glass lob thrown on the run is met on the first beat whose flight goes over the front of the iron, 0.62 to 0.80 s into the jump. 0 = always at 0.62 s, as today |
+| `dunk.glassClearOn` | **1** (a plain fix, 2026-12-25) | 1 = an off-glass lob thrown on the run is met on the first beat whose flight goes over the front of the iron, 0.62 to 0.80 s into the jump. 0 = always at 0.62 s, as before |
 
 **Why it clanked.** The throw leaves in the last metre of the run. At the launch it was aimed again to be caught 0.59 s later, and a flight that short meets the board at about 3.1 m:
 its way there is up through the front of the ring. The same throw caught 0.04 to 0.18 s later meets the board at 3.4 to 3.5 m and passes over it.

@@ -126,8 +126,9 @@ export function glassLobAt(from: V3, g: GlassLob, t: number, eN = GLASS_E_N, eT 
   return lobAt(g.hit, v2, t - g.t1);
 }
 
-/** Knob `dunk.glassClearOn`: 1 = an off-glass lob on the run is met on the first beat whose flight goes OVER the front of the iron (see below). (new, off) */
-export const GLASS_CLEAR_ON = 0;
+/** Knob `dunk.glassClearOn`: 1 = an off-glass lob on the run is met on the first beat whose flight goes OVER the front of the iron (see below). On since
+ *  2026-12-25, as a plain fix: thrown right, 7 of 8 of them hit the iron. */
+export const GLASS_CLEAR_ON = 1;
 /** How far the ball's middle stays from the middle of the bar on its way to the board (m): its own radius, the bar, and two fingers. */
 export const GLASS_CLEAR_M = 0.17;
 /** The nearest the ball's middle comes to the iron (a ring of `ringR` round `rim`) on its way to the board and back (m). */
