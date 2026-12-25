@@ -144,9 +144,9 @@ expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/tone
 });
 describe('a menu option is a face shape', () => {
   it('and a slider of the same name wins', () => {
-    expect(finishedFace(id({ nose: 'Wide', mouth: 'Full' }))).toMatchObject({ noseWide: 0.8, lipsFull: 0.85 });
-    expect(finishedFace(id({ nose: 'Wide', sliders: { noseWide: 0.2 } })).noseWide).toBeCloseTo(0.2, 5);
-    expect(Object.values(finishedFace(id())).filter((v) => v > 0)).toEqual([]);
+    expect(finishedFace(player({ nose: 'Wide', mouth: 'Full' }))).toMatchObject({ noseWide: 0.8, lipsFull: 0.85 });
+    expect(finishedFace(player({ nose: 'Wide', sliders: { noseWide: 0.2 } })).noseWide).toBeCloseTo(0.2, 5);
+    expect(Object.values(finishedFace(player())).filter((v) => v > 0)).toEqual([]);
   });
 });
 
