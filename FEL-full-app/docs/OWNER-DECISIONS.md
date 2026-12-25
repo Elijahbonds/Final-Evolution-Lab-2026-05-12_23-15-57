@@ -2849,3 +2849,17 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **Nothing is built, priced or on sale.** The plan, with every line that still promises "no ads", is `docs/INDIE-STAGE-PLAN.md`.
 - **Waiting for the owner:** the five calls in the plan's §9, the new brand line, prices, a lawyer's read of the ad, refund and privacy words, the new
   tables, and payments going live.
+
+## owner 2026-12-25: their own character, the between-the-legs, and a second shoe
+
+The coordinator asked three questions in one message. **2026-12-25, owner:** "Yes to the above questions".
+
+- **"Is the new character you?"** Yes. The owner's own character, rebuilt from the scan already in the game, replaces that scan for the owner's account
+  only. No other player, opponent, preset or builder face may use it. The old files stay.
+  `assumption:` the owner named no change to hair, kit or height, so they stay as offered: locs like the scan, navy, purple and gold with number 1,
+  about 1.80 m. The skin tone of the pictures they saw was too dark and is corrected to the scan's.
+- **"Does the between-the-legs dunk move like you now?"** Yes. It may be switched on in the Dunk Contest, and the other dunks from the owner's clips
+  may be built: the two 360 scoops (off a lob, off the dribble), then the AUT 360, then the rest. Each is shown to the owner before it goes on.
+- **"Should the 800-coin Low-Tops get their own shoe?"** Yes. A second shoe is modelled for the finished bodies. The price does not change.
+- **Still waiting for the owner:** whether the slam glow and the hidden rim (0.45 m) shrink to the rim that is seen (0.30 m); the five calls in
+  `docs/INDIE-STAGE-PLAN.md` §9 and the new brand line.
