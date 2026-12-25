@@ -11,6 +11,9 @@ import { urlLook } from '../scene/QualityTier';   // depth pass: ?look.<knob>= f
 
 export type ContactShadowOpts = { diameter?: number; strength?: number };
 
+/** lane/motion-dunks: a mode sets this on a body's root while it hangs or flies, for however long; its disc stays on the floor it left. */
+export const OFF_FLOOR = 'felOffFloor';
+const offFloor = (root: TransformNode): boolean => !!(root.metadata as Record<string, unknown> | null)?.[OFF_FLOOR];
 /** The disc's floor, frame to frame. Pure so the rule is testable (lib/babylon/visual/contactShadow.test.ts). */
 export interface FloorState { floorY: number; awaySince: number }
 /**
@@ -20,9 +23,10 @@ export interface FloorState { floorY: number; awaySince: number }
  * ~2.5 m/s of drop, so the 1.6 s rule hung his disc up to 4 m ABOVE him at full strength and popped it down every 1.6 s
  * — the "dark disc at head height" in every snowboard frame.
  */
-export function followFloor(st: FloorState, y: number, t: number): void {
+export function followFloor(st: FloorState, y: number, t: number, offFloor = false): void {
   const rise = y - st.floorY;
   if (rise < -0.02) { st.floorY = y; st.awaySince = -1; return; }
+  if (offFloor) { st.awaySince = -1; return; }   // lane/motion-dunks: a mode says he is in the air (a hang on the rim is longer than 1.6 s): no new floor up there
   if (Math.abs(rise) > 0.45) { if (st.awaySince < 0) st.awaySince = t; else if (t - st.awaySince > 1.6) { st.floorY = y; st.awaySince = -1; } }
   else { st.awaySince = -1; if (Math.abs(rise) < 0.12) st.floorY += (y - st.floorY) * 0.2; }   // ride the floor's small changes (steps, ramps)
 }
@@ -161,7 +165,7 @@ function tickPool(pool: Pool): void {
     const s = slots[i];
     if (!s || s.still) continue;
     const p = s.root.position;
-    followFloor(s.st, p.y, t);
+    followFloor(s.st, p.y, t, offFloor(s.root));
     const floorY = s.st.floorY;
     const h = Math.max(0, p.y - floorY);
     const k = Math.max(0, 1 - h / 2.6);
@@ -240,7 +244,7 @@ export function attachContactShadow(scene: Scene, root: TransformNode, opts: Con
   const st: FloorState = { floorY: root.position.y, awaySince: -1 };
   const obs = scene.onBeforeRenderObservable.add(() => {
     const p = root.position;
-    followFloor(st, p.y, performance.now() / 1000);
+    followFloor(st, p.y, performance.now() / 1000, offFloor(root));
     const floorY = st.floorY;
     const h = Math.max(0, p.y - floorY);
     const k = Math.max(0, 1 - h / 2.6);
