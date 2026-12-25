@@ -137,7 +137,7 @@ expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/tone
     for (const [url, tier] of [[HERO_ONE_URL, 'desktop'], [HERO_ONE_MOBILE_URL, 'mobile'], [CAST_ONE_URL, 'desktop'], [CAST_ONE_MOBILE_URL, 'mobile']] as const) {
       const b = await up(url, tier), n = scalpAsMade(b.body.meshes, tier); expect(n, url).toBeGreaterThan(0);
       const p = b.body.meshes.map((m) => (m.material?.name.startsWith('skin') ? paintOf(m.material as PBRMaterial) : null)).find((x) => x && x.scalp.w > 0)!;
-      expect([p.contrast, p.kind], url).toEqual([0, 'skin']); expect(p.scalp.x).toBeLessThan(0.012); expect(p.cleanRect.z, url).toBe(tier === 'mobile' ? 0.5 : 1); b.scene.dispose();
+      expect([p.contrast, p.kind], url).toEqual([0, 'skin']); expect(p.scalp.x).toBeLessThan(0.012); expect(p.scalp.w > 1, `${url}: darkest under his curls, and her braids have no hem`).toBe(url.includes('hero-one')); expect(p.cleanRect.z, url).toBe(tier === 'mobile' ? 0.5 : 1); b.scene.dispose();
     }
   }, 60_000);
   it('WebGPU is not painted', () => { expect([canPaint({ isWebGPU: true }), canPaint({})]).toEqual([false, true]); const s = new Scene(new NullEngine()), p = new HeroPaintPlugin(new PBRMaterial('m', s)); expect([p.isCompatible(ShaderLanguage.WGSL), p.getCustomCode('fragment', ShaderLanguage.WGSL)]).toEqual([false, null]); s.dispose(); });

@@ -71,6 +71,11 @@ export const PAINTED_HAIR: readonly [number, number] = [0.12, 0.30];
  *  assumption: the places read off his chart, the two amounts by eye. */
 export const NAPE: readonly [number, number, number] = [0.50, 0.69, 0.20], NAPE_THIN = 0.7, SCALP_DL = 0.085, SCALP_SHADE = 0.35;
 
+/** Under his curls the short hair starts as dark as they are and lightens on its way down (from, to on that chart, and its share of the colour at the top):
+ *  the curls stand in their own shade, and without this the hair below them began on a line of lighter brown. The curls end at 0.40 behind and 0.46 at
+ *  the sides (measured on his file). assumption: the share, by eye. */
+export const UNDER_CURLS: readonly [number, number, number] = [0.42, 0.62, 0.3];
+
 /** The swatch is a flat picture of a tone; a face is lit. The palest swatches are near white and read as chalk, so they keep a pale skin's
  *  warmth under the light; the deepest are near black and take the face's shape with them, so they stop at a real deep skin's depth (half way,
  *  so two deep tones stay two). The body of today bends both ends too (playerIdentity: a tone is 0.35 to 1.25 of the photographed skin).
@@ -275,10 +280,11 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           {
             vec2 q = (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy); float side = step(${NAPE[2].toFixed(2)}, abs(q.y - 0.5));
             float hair = (1.0 - smoothstep(${PAINTED_HAIR[0].toFixed(2)}, ${PAINTED_HAIR[1].toFixed(2)}, dl)) * max(side, 1.0 - step(0.44, q.x));   // (the brows are left to the skin)
-            float nape = felHpSc.w * smoothstep(${NAPE[0].toFixed(2)}, ${NAPE[1].toFixed(2)}, q.x) * side;
+            float under = felHpSc.w >= 1.0 ? mix(${UNDER_CURLS[2].toFixed(2)}, 1.0, smoothstep(${UNDER_CURLS[0].toFixed(2)}, ${UNDER_CURLS[1].toFixed(2)}, q.x)) : 1.0;
+            float nape = fract(felHpSc.w) * smoothstep(${NAPE[0].toFixed(2)}, ${NAPE[1].toFixed(2)}, q.x) * side;
             vec3 skin = felHpTone.w > 0.0 ? felHpTone.rgb : felHpMean.rgb;
             toned = mix(toned, skin, nape * (1.0 - smoothstep(0.30, 0.90, dl)));   // (the soft edge the map ends the hair with, or it stays as a dark line)
-            toned = mix(toned, mix(felHpSc.rgb * clamp(dl / ${SCALP_DL.toFixed(3)}, 0.5, 2.0), skin * 0.8, nape), hair);
+            toned = mix(toned, mix(felHpSc.rgb * under * clamp(dl / ${SCALP_DL.toFixed(3)}, 0.5, 2.0), skin * 0.8, nape), hair);
           }
           surfaceAlbedo = toned;
           #ifdef FEL_HP_OVER
