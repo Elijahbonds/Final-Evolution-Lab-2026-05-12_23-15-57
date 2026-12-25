@@ -8847,23 +8847,3 @@ scan. The Physics Arena is untouched. `docs/HERO-CLOSET.md` has the table of loo
 
 It is read when the Closet opens (or `?art.builderBar=1` on a page load). It changes only what the editor offers: a look made with it is drawn the same in every mode
 with the knob on or off, so turning it off takes nothing from anyone. `docs/BUILDER-BAR.md` has the score of the old builder, picture by picture, and what is new.
-
-## motion-dunks: the 720 waits higher over the ring (group "Dunk · finishes", lane/motion-dunks-720, 2026-12-25)
-
-| Knob | Ships | What it does |
-|---|---|---|
-| `dunk.wait720UpM` | **0.12** (a plain fix) | how much higher the ball waits over the ring in a 720, from the end of its turns to the press. 0 = as it was |
-
-**Why.** The two turns are done early, so the hand waits over the ring for the slam. The ball sat 0.10 to 0.15 m over the front of the iron there: it could brush the bar, and the press then
-took it back out and up before it could go down, so the ball met the ring half a second after the button.
-
-**Measured** (`film-ext.mjs` + `ballpath.py`, eight 720s, two seeds, called early, on the beat, with a held slam and off one foot; the same calls each way):
-
-| | Before | Now |
-|---|---|---|
-| Nearest the ball's middle comes to the bar (its radius is 0.12 m) | 0.127 to 0.162 m | 0.223 to 0.259 m |
-| Lowest it crosses the iron, over the rim (needs +0.127) | +0.135 m | +0.282 m |
-| **From the press to the ball at the iron** | **467 to 500 ms** | **67 to 117 ms** |
-| Fastest hand | 19.9 to 23.3 m/s | 17.5 to 19.5 m/s |
-
-FLAG: the slam of a 720 now lands about 0.4 s sooner after the press. The window, the press and the execution's marks are the same. Only the 720, only before the press.

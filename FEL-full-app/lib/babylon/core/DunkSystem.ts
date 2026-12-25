@@ -79,9 +79,6 @@ export const DUNK_TRICKS: DunkTrick[] = [
  * straight on into a second revolution (DunkSpin.extend: the same speed, no restart), and the flight holds one trick, not two.
  */
 export const SPIN_720: DunkTrick = { id: 'spin720', label: '720', dir: 'right', btn: 'B', clip: 'dunk_720_spin', difficulty: 4.6, windowCost: 0.5 };
-/** Knob `dunk.wait720UpM` (lane/motion-dunks, 2026-12-25): the 720 is round early and waits over the ring for its slam, about 0.4 s. The ball waited 0.10 to 0.15 m over
- *  the front of it, less than its own radius over the bar on a bad frame, and brushed it. The reach is aimed this much higher till the press (m). (new) */
-export const WAIT_720_UP_M = 0.12;
 /** The 360 can become a 720 until this far through its turn (the second revolution needs the rest of the window). */
 export const SPIN_720_UPGRADE_BY = 0.55;
 

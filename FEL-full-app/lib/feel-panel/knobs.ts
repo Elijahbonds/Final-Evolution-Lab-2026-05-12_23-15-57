@@ -1058,11 +1058,6 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The TWO-HAND POWER on its own (with the slam variants on). Off: the stick up calls nothing; the REVERSE is unchanged.',
   },
   {
-    id: 'dunk.wait720UpM', label: 'The 720: how much higher the ball waits over the ring till the slam (0 = as it was)', def: 0.12, min: 0, max: 0.25, step: 0.01, unit: 'm', group: 'Dunk · finishes',
-    source: 'lib/babylon/core/DunkSystem.ts WAIT_720_UP_M',
-    hint: 'Two turns are done early, so the hand waits over the ring for the press. The ball sat so low there that it could brush the front of the iron. Only the 720, only before the press: the slam, the window and the score are the same.',
-  },
-  {
     id: 'dunk.landAbsorbDeep', label: 'Landing: deep absorb', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · landing',
     source: 'lib/babylon/core/DunkFlagship.ts LAND_ABSORB_DEEP',
     hint: 'On (default since 2026-11-10): the knees take about 25 cm of the landing in about 0.12 s. Off: the shallower landing as before.',
