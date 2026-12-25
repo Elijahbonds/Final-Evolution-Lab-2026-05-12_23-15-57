@@ -68,7 +68,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const ballR = o.ballR ?? 0.12;
   const arms: Record<'Left' | 'Right', ArmChain | null> = { Left: armChain(o.skeleton, 'Left'), Right: armChain(o.skeleton, 'Right') };
   let w = 0, side: 'Left' | 'Right' = 'Right', lagLive = false, stamp = 0;
-  let hanging = false, gk = 0; const grip = new Vector3(), wrist = new Vector3(), hung = new Vector3(), inv = Matrix.Identity(); let gripAt: Vector3 | null = null, iron: { at: Vector3; R: number; tube: number } = { at: o.rim, R: o.ringR, tube: 0.02 }, wrote: number[] | null = null;
+  let hanging = false, gk = 0; const grip = new Vector3(), wrist = new Vector3(), hung = new Vector3(), inv = Matrix.Identity(); let gripAt: Vector3 | null = null, elbowTo: Vector3 | null = null, iron: { at: Vector3; R: number; tube: number } = { at: o.rim, R: o.ringR, tube: 0.02 }, wrote: number[] | null = null;
   const hips = boneNode(o.skeleton, 'Hips'), alongOf = (h: TransformNode): number | null => rimAtOf(h)?.along ?? null, palmW = new Vector3(), lineW = new Vector3();
   const chainTo = (n: TransformNode | null): TransformNode[] => { const out: TransformNode[] = []; for (let q = n; q && q !== hips; q = q.parent as TransformNode | null) out.unshift(q); return out; };
   const torso = { Left: chainTo(arms.Left?.shoulder ?? null), Right: chainTo(arms.Right?.shoulder ?? null) };
@@ -86,7 +86,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const lag = new Vector3(), aim = new Vector3(), want = new Vector3(), reachT = new Vector3();
   const apply = () => {
     stamp++;
-    const dt = o.scene.getEngine().getDeltaTime() / 1000, tau = hanging ? RIM_GRIP.sec : RIM_GRIP.let; gk += ((hanging ? 1 : 0) - gk) * (1 - Math.exp(-dt / tau)); if (!hanging && gk < 0.01) { gk = 0; gripAt = null; }
+    const dt = o.scene.getEngine().getDeltaTime() / 1000, tau = hanging ? RIM_GRIP.sec : RIM_GRIP.let; gk += ((hanging ? 1 : 0) - gk) * (1 - Math.exp(-dt / tau)); if (!hanging && gk < 0.01) { gk = 0; gripAt = elbowTo = null; }
     if (wrote) raise(0);
     placed = w > 0.001 || gk > 0; if (placed) { o.root.computeWorldMatrix(true); before.copyFrom(o.root.getAbsolutePosition()); } else slip.setAll(0);
     if (w <= 0.001 && gk <= 0) { if (lagLive) { if (arms.Left) forgetElbowSwing(arms.Left); if (arms.Right) forgetElbowSwing(arms.Right); } lagLive = false; return; }
@@ -119,6 +119,8 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     if (other) other.shoulder.computeWorldMatrix(true);
     const pole = reachElbowPole(sh, other ? other.shoulder.getAbsolutePosition() : sh.subtract(Vector3.Cross(Vector3.Up(), bodyFrontWorld(o.skeleton, o.root))), want, bodyFrontWorld(o.skeleton, o.root));
     const shaped = shapeReach(sh, el, hd, want, pole, undefined, REACH_POLE_CAP * Math.min(1, Math.max(w, along !== null ? gk : 0)));
+    // a hanging arm is all but straight, where "which way the elbow points" flips on a millimetre and the forearm and hand spin with it: it keeps the side it took hold with
+    if (along !== null) { if (!elbowTo) elbowTo = Vector3.TransformNormal(pole, Matrix.Invert(o.root.getWorldMatrix())); Vector3.TransformNormalToRef(elbowTo, o.root.getWorldMatrix(), shaped.pole); }
     reachArm(arm, shaped.target, shaped.pole, 1);
     limitElbowSwing(arm, Math.min(0.05, o.scene.getEngine().getDeltaTime() / 1000), stamp, REACH_SWING_RATE_DEG);   // no one-frame upper-arm roll at full extension
   };
