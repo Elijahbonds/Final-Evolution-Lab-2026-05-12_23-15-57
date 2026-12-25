@@ -65,8 +65,9 @@ void main() {
   vec3 T = (dx * uy.y - dy * ux.y) / d, B = (dy * ux.x - dx * uy.x) / d; T -= N * dot(N, T); B -= N * dot(N, B);
   vec2 t = (r.xy * 2. - 1.) * (.35 + .75 * grow); N = normalize(T / max(length(T), 1e-6) * t.x + B / max(length(B), 1e-6) * t.y + N * sqrt(max(1. - dot(t, t), .05)));
   vec3 V = normalize(eye - vP); float ao = r.z; float main_ = a.r * m.g, help = a.g * m.g, on = max(main_, help);
-  float g = dot(c, vec3(.35, .5, .15)); c = mix(c, vec3(g) * vec3(1.10, .96, .92), .38) * .74 * mix(1., line, .25);      // what is not working steps back
+  float g = dot(c, vec3(.35, .5, .15));
   float gb = dot(texture2D(colour, vU, 3.5).rgb * texture2D(colour, vU, 3.5).rgb, vec3(.35, .5, .15)), line = clamp(g / max(gb, .01), .35, 1.6);      // a fibre against the ones beside it: seen on a phone too
+  c = mix(c, vec3(g) * vec3(1.10, .96, .92), .38) * .74 * mix(1., line, .25);      // what is not working steps back
   float grain = clamp((g - .05) * 4.2 * line, .05, 1.3);      // the muscle's own fibres: they carry the colour, they are not painted over
   // a muscle that is hardly on is a dark gold (or blue), never a washed-out red: the hue comes on first, the light after it
   c = mix(c, mix(vec3(.80, .36, .02), GOLD, smoothstep(.40, .95, main_)) * (.20 + .92 * grain) * (.30 + .90 * main_), smoothstep(.02, .30, main_) * .94); c = mix(c, CYAN * (.18 + .88 * grain) * (.24 + .76 * help), smoothstep(.02, .22, help) * .90);
@@ -165,6 +166,10 @@ export async function mountMuscleLayer(scene: Scene, spawned: Spawned, tier: str
   const lit = new Uint8Array(SLOTS * 4), litTex = RawTexture.CreateRGBATexture(lit, SLOTS, 1, scene, false, false, Texture.NEAREST_SAMPLINGMODE);
   const mat = new ShaderMaterial('felMuscles', scene, 'felMuscle', { attributes: ['position', 'normal', 'uv', 'color'], uniforms: ['world', 'viewProjection', 'eye', 'grow', 'hTop'], samplers: ['colour', 'relief', 'which', 'lit'] });
   mat.setTexture('colour', tex.colour); mat.setTexture('relief', tex.relief); mat.setTexture('which', tex.which); mat.setTexture('lit', litTex); mat.setFloat('hTop', file.hTop * unit); mat.setFloat('grow', 0); mat.sideOrientation = body.material?.sideOrientation ?? mat.sideOrientation; mat.backFaceCulling = true; mesh.material = mat;
+  // drawn before anything of the person is taken away: a phone that cannot build this shader keeps today's view, not a floating head
+  try {
+    await new Promise<void>((ok, no) => { const t0 = performance.now(); const look = () => { const e = mesh.subMeshes[0]?.effect ?? mat.getEffect(); if (body.isDisposed()) no(new Error('the body is gone')); else if (mat.isReady(mesh, false, mesh.subMeshes[0])) ok(); else if ((e?.getCompilationError() && e.allFallbacksProcessed()) || performance.now() - t0 > 12000) no(new Error('the muscle shader did not build')); else setTimeout(look, 30); }; look(); });
+  } catch (e) { mesh.dispose(); mat.dispose(); litTex.dispose(); drop(); throw e; }
 
   // ── the person: what stays (head, hands, feet) and what fades (the rest of the skin, the clothes) ──
   interface Cut { mesh: Mesh; index: ArrayLike<number>; kept: number[]; gone: number[]; ghost: Mesh | null }

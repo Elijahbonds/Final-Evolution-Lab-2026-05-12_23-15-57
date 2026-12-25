@@ -208,7 +208,7 @@ async function uiJob(): Promise<void> {
   let ok = true;
   for (const width of [390, 1280]) for (const s of SCENES.filter((x) => !process.env.UI || process.env.UI.split(',').includes(x.name))) {
     const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, deviceScaleFactor: width === 390 ? 2 : 1, isMobile: width === 390, hasTouch: width === 390 }); await page.addInitScript(NAME_SHIM);
-    const errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e)));
+    const errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error' && !/404|401|favicon/.test(m.text())) errors.push(m.text().slice(0, 600)); });
     const layer: string[] = []; page.on('request', (r) => { if (/\/models\/muscle\//.test(r.url())) layer.push(r.url().replace(/^.*\//, '')); });      // lane/muscle-view: at 0 this stays empty
     await page.goto(`${url}/${process.env.QS ? `?${process.env.QS}` : ''}#ui`);
     try {
