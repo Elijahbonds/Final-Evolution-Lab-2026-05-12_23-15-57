@@ -4,6 +4,7 @@
 //     node scripts/probes/hoops-gap/drive.mjs dunk ext <out>
 //   dunk: tomahawk windmill spin360 betweenlegs eastbay reverse power (called on the practice runway) · onevone: crossjumper scoop
 //   env: MB_EVERY (a picture every n frames, 3 = 20 a second) MB_CAM=game|near (near: a plain camera three metres to the side)
+//        MB_FOOT=two (the gather held: off both feet)
 //        MB_NODRAW=1 (bones only, no pictures: a check run)
 // (frames are counted from the start of each move's own film; `log` gives the game's lines on those frames)
 // Writes <out>/film-<TAG>/<move>/NNN.jpg and <move>.json: for every frame the bones, the ball, the rim and what the clip was.
@@ -48,9 +49,9 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
   if (MODE === 'dunk') {
     await runFrames(90); await tap('R1'); await runFrames(60);
     for (const name of LIST) {
-      const f0 = await frame(); await start(); await stick(0, -1); await runFrames(30); await turbo(1);
+      const f0 = await frame(); await start(); await stick(0, -1); await runFrames(30); await turbo(1); if (process.env.MB_FOOT === 'two') await emit({ t: 'trigger', side: 'L', value: 1 });
       let up = 0; for (let k = 0; k < 90 && !up; k++) { await runFrames(3); up = (await logs(f0, 'DUNK-LAUNCH')).length; if (k === 50 && !up) await turbo(0); }
-      await turbo(0); await stick(0, 0); const T = TRICK[name];
+      if (process.env.MB_FOOT === 'two') await emit({ t: 'trigger', side: 'L', value: 0 }); await turbo(0); await stick(0, 0); const T = TRICK[name];
       if (T) { await emit({ t: 'dpad', dir: T[0], pressed: true }); await runFrames(5); await tap(T[1], 4); await runFrames(3); await emit({ t: 'dpad', dir: T[0], pressed: false }); } else if (SLAM[name]) await stick(...SLAM[name]);
       let open = false; for (let k = 0; k < 80 && !open; k++) { await runFrames(1); open = await ev(() => /open|beat/.test(String((window.__hudNow || {}).slamBeat || ''))); }
       await runFrames(2); await tap('A', 5); await stick(0, 0); await runFrames(110); await save(name, f0, { rim: await ev(() => { const m = window.__FEL_DEV__.scene.meshes.find((m) => /rim/i.test(m.name) && m.isEnabled()); const p = m && m.getAbsolutePosition(); return p ? [m.name, p.x, p.y, p.z] : null; }) });

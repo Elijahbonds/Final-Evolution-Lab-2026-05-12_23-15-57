@@ -3,12 +3,13 @@
 //   EXT=scripts/probes/motion-bar/dunk-ext.mjs FEEL='{"anim.captureMovesOn":2}' TAG=new node scripts/probes/hoops-gap/drive.mjs onevone ext <out>
 //   env: MB_FROM (metres from the rim at the press, default 2.75: the game's dunk range is 2.8), MB_N / MB_EVERY (strip frames, default 48 every 2), MB_CAM=side|game (default side: a
 //   plain camera beside the hero, no post effects; game: the player's own view), MB_STAND=1 (the standing dunk under the rim),
+//   MB_FOE=away (the defender is kept up the floor, so the dunk is the open one)
 //   MB_PACE (how far the stick is pushed, default 1 with the sprint held; .7 is a jog, and the game answers a jog with the one-hand power slam).
 // Writes <out>/dunk-<TAG>/NN.jpg, joints.json (the hero as drawn: every joint's place and turn a frame, for clip-checks.mts) and the log.
 import fs from 'node:fs';
 import path from 'node:path';
 export default async function ({ ev, runFrames, say, result, OUT }) {
-  const FROM = Number(process.env.MB_FROM ?? 2.75), N = Number(process.env.MB_N ?? 48), EVERY = Number(process.env.MB_EVERY ?? 2), CAM = process.env.MB_CAM ?? 'side', TAG = process.env.TAG || 'run', PACE = Number(process.env.MB_PACE ?? 1);
+  const FROM = Number(process.env.MB_FROM ?? 2.75), N = Number(process.env.MB_N ?? 48), EVERY = Number(process.env.MB_EVERY ?? 2), CAM = process.env.MB_CAM ?? 'side', TAG = process.env.TAG || 'run', AWAY = process.env.MB_FOE === 'away', PACE = Number(process.env.MB_PACE ?? 1);
   await ev(([cam]) => {
     const dev = window.__FEL_DEV__, scene = dev.scene; let root = dev.hero(); while (root.parent) root = root.parent;
     const sk = scene.skeletons.find((s) => s.bones.some((b) => { const t = b.getTransformNode(); return t && t.isDescendantOf(root); })); const nodes = sk.bones.map((b) => b.getTransformNode()).filter(Boolean);
@@ -33,7 +34,7 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
   const S = (fn) => ev((f) => window.__FEL_DEV__.scene.metadata.onevone[f](), fn);
   const steer = (m) => ev((mag) => { let r = window.__FEL_DEV__.hero(); while (r.parent) r = r.parent; const p = r.getAbsolutePosition(), tx = -p.x, tz = -0.6 - p.z, l = Math.hypot(tx, tz) || 1; window.__hg.steer(tx / l, tz / l, mag); return l; }, m);
   await S('offense'); await runFrames(60); if (PACE >= 1) await ev(() => window.__hg.turbo(true));
-  let d = 99; for (let k = 0; k < 200 && d > FROM; k++) { d = await steer(PACE); await runFrames(2); }
+  let d = 99; for (let k = 0; k < 200 && d > FROM; k++) { d = await steer(PACE); if (AWAY) await ev(() => { const f = window.__FEL_DEV__.scene.metadata.onevone.foeRoot; f.position.x = 5; f.position.z = 9; }); if (PACE < 1 && d < FROM + 0.35) await ev(() => window.__hg.turbo(true)); await runFrames(2); }
   if (process.env.MB_STAND === '1') { await ev(() => window.__hg.stick(0, 0)); await runFrames(30); }
   await ev(([n, e]) => { Object.assign(window.__mb, { on: true, want: true, n, every: e }); }, [N, EVERY]); await runFrames(8);
   const f0 = await ev(() => { window.__hg.press('X'); return window.__frameNo; }); await runFrames(10); await ev(() => { window.__hg.release('X'); }); await runFrames(24); await ev(() => { window.__hg.stick(0, 0); window.__hg.turbo(false); }); await runFrames(N * EVERY - 30);

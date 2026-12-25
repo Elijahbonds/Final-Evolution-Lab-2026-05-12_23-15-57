@@ -53,7 +53,7 @@ npx tsx scripts/mocap/capture-move.mts <take> <from> <to> <game clip> [options]
    ```
 
 6. Play it: set the knob `anim.captureMovesOn` to 2 and start a new game. It ships at 0, so nobody else sees it.
-7. Commit `scripts/mocap/capture-clips.json` and `lib/babylon/anim/authored/capturedMoves.ts` together (and `capture-fingers.json`).
+7. Commit `scripts/mocap/capture-clips.json` and `lib/babylon/anim/authored/capturedMoves.ts` together.
 
 ## When a line says FAIL
 
@@ -72,8 +72,8 @@ speed, a jump height or a timing window to fit a clip: write down what the clip 
 ## What it does for you
 
 It turns the body to face the front, keeps the turn of every bone (hips, ribs, shoulders, neck, wrists, feet), bridges the moments when the
-camera lost an arm, keeps planted feet on one spot, and squeezes or stretches the time to fit the clip. It drops the fingers, because the
-players have no finger bones yet. The code: `scripts/mocap/gen-capture-clips.mts` and `lib/babylon/anim/captureClip.ts`.
+camera lost an arm, keeps planted feet on one spot, and squeezes or stretches the time to fit the clip. It drops the fingers (see
+below). The code: `scripts/mocap/gen-capture-clips.mts` and `lib/babylon/anim/captureClip.ts`.
 
 ## Another take of the same move
 
@@ -81,4 +81,4 @@ Give the cut the move's name and `~2` in `scripts/mocap/capture-clips.json` (for
 contact second, then run `npx tsx scripts/mocap/gen-capture-clips.mts` and `npx tsx scripts/mocap/capture-move.mts x 0 1 'dunk_finish_windmill~2' --check`.
 The game plays the takes in turn.
 
-Every cut also keeps its fingers, in `scripts/mocap/capture-fingers.json`. Nothing reads them until the bodies have finger joints.
+Fingers are not kept: the takes hold them, but not cleanly enough. Hand shapes come from the new skeleton's own pose library.
