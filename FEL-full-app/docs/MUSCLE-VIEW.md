@@ -66,7 +66,8 @@ else has a claim on it. What it cannot do: show a deep muscle under a shallow on
 load is bright, giving way is dimmer, standing still is nearly dark. The helpers follow the same curve at 62 % of the glow, in blue. A muscle
 that only holds something still (the lower back in the hinge) is lit evenly. The screen says: "A teaching picture, not a measurement."
 
-`assumption:` the levels are for the eye. The one claim made is the order: working part, then return, then rest. What the studies say:
+The colour is strongest coming out of the bottom and a little less near the top, because the deeper the bend the longer the load's lever on
+the joint. `assumption:` the levels themselves are for the eye. The one claim made is the order: working part, then return, then rest. What the studies say:
 
 | Claim | Source |
 |---|---|
@@ -74,6 +75,15 @@ that only holds something still (the lower back in the hinge) is lit evenly. The
 | Hinge: hamstrings, glutes and lower back work harder on the way up | Martín-Fuentes and others, PLoS ONE 2020 (doi 10.1371/journal.pone.0229507), a review: "the concentric phase showed greater muscle activation than the eccentric phase for every single case" that split them. Coratella and others, IJERPH 2022 (doi 10.3390/ijerph19031903): the way down "implies overall eccentric actions that require less muscle excitation" |
 | Push-up: chest, front shoulder and triceps are the movers | Marcolin and others, J Athl Train 2015 (doi 10.4085/1062-6050-50.9.09); Calatayud and others, Phys Sportsmed 2014 (doi 10.3810/psm.2014.11.2097) |
 | Push-up: brighter on the way up | **Weaker.** Intziegianni and others, Muscles 2026: the raw signal is higher on the way up, but after scaling to each person's peak the two parts did not differ. We keep one rule for all three and say it is a picture |
+
+**Main and helping muscles: the library's own list against the references.** The view shows the library's list. Where a reference disagrees
+it is written here for the owner; no training text or data was changed.
+
+| Exercise | The library says | What the references say | For the owner |
+|---|---|---|---|
+| Bodyweight squat | Main: quads. Helping: glutes, hamstrings | Quads as main holds. The glutes grow with depth: 17 % of the four muscles' work in a partial squat, 28 % at parallel, 35 % full (Caterisano and others 2002, doi 10.1519/1533-4287(2002)016<0428:teobsd>2.0.co;2). In trained women with a heavy bar the outer quad still averaged 110 % of its test effort, the lower glutes 45 %, the hamstring 15 % (Contreras and others 2015, doi 10.1123/jab.2014-0301) | **Your call: glutes up to main?** Fair for a full-depth squat, and most coaches teach it that way. The two studies do not show them equal to the quads. The hamstrings are the weakest of the three |
+| Romanian deadlift | Main: hamstrings. Helping: calves, glutes, lower back | The studies measure glutes, hamstrings and lower back together as the muscles this lift is for (Coratella and others 2022, above; Andersen and others 2021, doi 10.52082/jssm.2021.181). Neither lists the calves | **Your call: glutes up to main, calves off.** This is the clearest disagreement. The calves cross the knee, not the hip: at most they steady the leg, and here they glow as if they lifted |
+| Push-up | Main: chest. Helping: shoulders, triceps | The triceps read higher than the chest in the newest study (Intziegianni and others 2026, doi 10.3390/muscles5010018), and Cogley and others 2005 (doi 10.1519/15094.1) measured the two as the pair a push-up trains | **Your call: triceps up to main?** Both are fair |
 
 **Each muscle's place and job**, checked against two textbooks: OpenStax *Anatomy and Physiology 2e* (11.3 back, 11.5 arm and chest, 11.6
 hip and leg) and TeachMeAnatomy (the page named).
@@ -169,5 +179,6 @@ The five batches name the 60 biggest families, 1,599 of the 2,129. The other 133
 
 ## 7. Wording for the owner to approve
 
-New words a player reads, all in `components/library/library-demo.tsx`: "Working", "Easing back", "Hold", "A teaching picture, not a
+New words a player reads. In `lib/library/musclePlain.ts`: a plain name and one short sentence for each of the 28 muscles ("Front of the
+thighs. Straightens your knees."), shown on the picture's label and, on a tap, under it. In `components/library/library-demo.tsx`: "Working", "Easing back", "Hold", "A teaching picture, not a
 measurement.", and the speed buttons 1×, ½, ¼. No health, injury or treatment claim is made anywhere.

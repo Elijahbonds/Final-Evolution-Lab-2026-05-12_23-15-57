@@ -53,18 +53,19 @@ def split(F, uv):
 def shade(r, Q, W):
     """Field → colour (srgb 0..1), relief (m)."""
     ac, al, d = r['across'], r['along'], r['id']; seed = d * 7.31
-    n = lambda fa, fl, s: noise3(np.stack([ac * fa, al * fl, seed], 1), 1, s)      # stretched along the fibres; -1..1
-    wob = noise3(Q, 45, 3) * .0016; ac = ac + wob
+    n = lambda fa, fl, s: np.clip((noise3(np.stack([ac * fa, al * fl, seed], 1), 1, s) - .5) * 2.6, -1, 1)      # stretched along the fibres; -1..1 (the noise itself is 0..1: read as signed, every muscle came out smooth)
+    wob = (noise3(Q, 45, 3) - .5) * .0024; ac = ac + wob
     fb = n(52, 3, 14); f0, f1, f2, f3 = n(120, 5, 10), n(270, 9, 11), n(620, 16, 12), n(1300, 30, 13); fib = .42 * fb + .36 * f0 + .36 * f1 + .30 * f2 + .15 * f3;      # bundles you can see from across the room, and the threads in them
     crack = smoothstep(.05, .55, -(.6 * f1 + .4 * f2 + .25 * f0))
-    on = d >= 0; ten = np.clip(r['tendon'], 0, 1); sheet = r['sheet']; white = np.clip(np.maximum(ten * (.86 + .30 * f2), sheet * (.80 + .45 * f1)), 0, 1); belly = r['belly']; c3 = lambda *x: linear(np.array(x))
+    sep = np.exp(-(np.abs(n(64, 2.4, 15)) / .09) ** 2) * .75 + np.exp(-(np.abs(n(150, 4, 16)) / .08) ** 2) * .4      # the thin dark lines between one bundle and the next
+    on = d >= 0; ten = np.clip(r['tendon'], 0, 1); sheet = r['sheet']; white = np.clip(np.maximum(ten * (.86 + .30 * f2), sheet * (.80 + .45 * f1)), 0, 1); sep = np.clip(sep, 0, 1) * (1 - white) * on; belly = r['belly']; c3 = lambda *x: linear(np.array(x))
     mu = c3(.475, .148, .130); lite = c3(.735, .355, .290); deep = c3(.150, .036, .040); cream = c3(.800, .725, .620); fascia = c3(.470, .340, .290)
     hue = np.random.RandomState(5).rand(len(MUSCLES) + 1)[d]; big = fbm(Q, 9, 21, 3)
-    k = np.clip(.42 + 1.15 * fib + .32 * (belly - .5) + .25 * big + .22 * (hue - .5), 0, 1)[:, None]; col = mu * (1 - k) + lite * k; col = col * (1 - .62 * crack[:, None]) + deep * .62 * crack[:, None]
+    k = np.clip(.50 + .72 * fib + .32 * (belly - .5) + .25 * big + .22 * (hue - .5), 0, 1)[:, None]; col = mu * (1 - k) + lite * k; col = col * (1 - .42 * crack[:, None]) + deep * .42 * crack[:, None]; col = col * (1 - .36 * sep[:, None])
     cw = cream * (1 + .30 * f2[:, None] + .16 * f3[:, None] + .12 * f1[:, None]) * (1 - .18 * np.clip(big, 0, 1))[:, None]; col = col * (1 - white[:, None]) + cw * white[:, None]
     bare = fascia * (1 + .35 * fbm(Q, 60, 22, 4) + .25 * big)[:, None]; shin = (smoothstep(.45, .40, Q[:, 1]) * smoothstep(.10, .16, Q[:, 1]))[:, None]; bare = bare * (1 - .5 * shin) + cream * .80 * .5 * shin; so = np.where(on, r['solid'], 0)[:, None]; col = col * so + bare * (1 - so)
     g = r['gap']; groove = 1 - .82 * np.exp(-(g / .0017) ** 1.3) - .18 * np.exp(-(g / .007)); fall = 1 - .42 * np.exp(-(g / .0085) ** 1.4); col = col * (fall * (.18 + .82 * groove))[:, None] + deep * .30 * (1 - groove[:, None])      # a muscle turns away at its sides, not only in the gap
-    h = r['h'] + np.where(on, (1 - .7 * white) * (.00075 * fib + .00016 * f3) + white * .00014 * f2, .00025 * fbm(Q, 120, 23, 3)) - .0012 * np.exp(-(g / .0014) ** 1.2)
+    h = r['h'] + np.where(on, (1 - .7 * white) * (.00075 * fib + .00016 * f3) + white * .00014 * f2 - .0005 * sep, .00025 * fbm(Q, 120, 23, 3)) - .0012 * np.exp(-(g / .0014) ** 1.2)
     return srgb(col), h, groove
 
 def maps():

@@ -65,8 +65,9 @@ void main() {
   vec3 T = (dx * uy.y - dy * ux.y) / d, B = (dy * ux.x - dx * uy.x) / d; T -= N * dot(N, T); B -= N * dot(N, B);
   vec2 t = (r.xy * 2. - 1.) * (.35 + .75 * grow); N = normalize(T / max(length(T), 1e-6) * t.x + B / max(length(B), 1e-6) * t.y + N * sqrt(max(1. - dot(t, t), .05)));
   vec3 V = normalize(eye - vP); float ao = r.z; float main_ = a.r * m.g, help = a.g * m.g, on = max(main_, help);
-  float g = dot(c, vec3(.35, .5, .15)); c = mix(c, vec3(g) * vec3(1.10, .96, .92), .38) * .74;      // what is not working steps back
-  float grain = clamp((g - .045) * 6.6, .06, 1.25);      // the muscle's own fibres: they carry the colour, they are not painted over
+  float g = dot(c, vec3(.35, .5, .15)); c = mix(c, vec3(g) * vec3(1.10, .96, .92), .38) * .74 * mix(1., line, .25);      // what is not working steps back
+  float gb = dot(texture2D(colour, vU, 3.5).rgb * texture2D(colour, vU, 3.5).rgb, vec3(.35, .5, .15)), line = clamp(g / max(gb, .01), .35, 1.6);      // a fibre against the ones beside it: seen on a phone too
+  float grain = clamp((g - .05) * 4.2 * line, .05, 1.3);      // the muscle's own fibres: they carry the colour, they are not painted over
   // a muscle that is hardly on is a dark gold (or blue), never a washed-out red: the hue comes on first, the light after it
   c = mix(c, mix(vec3(.80, .36, .02), GOLD, smoothstep(.40, .95, main_)) * (.20 + .92 * grain) * (.30 + .90 * main_), smoothstep(.02, .30, main_) * .94); c = mix(c, CYAN * (.18 + .88 * grain) * (.24 + .76 * help), smoothstep(.02, .22, help) * .90);
   vec3 L1 = normalize(vec3(.35, .75, .0) + V * .55), L2 = normalize(vec3(-.8, .15, .0) + V * .2);
@@ -96,6 +97,8 @@ function shareOf(mesh: Mesh, re: RegExp): Float32Array {
   for (let i = 0; i < out.length; i++) for (let k = 0; k < 4; k++) if (hit[J[i * 4 + k]]) out[i] += W[i * 4 + k];
   return out;
 }
+/** How far the person's own skin laps over the edge of the muscle layer (m). */
+const LAP = 0.009;
 /** Between the top of a sock and the hem of the shorts, metres up the standing body: what is under it is worn on the feet. */
 const SHIN = 0.36;
 const isBody = (m: AbstractMesh) => /^Body(_|$)/.test(m.name);
@@ -153,6 +156,7 @@ export async function mountMuscleLayer(scene: Scene, spawned: Spawned, tier: str
     Vector3.TransformCoordinatesFromFloatsToRef(file.position[i * 3] + dx, file.position[i * 3 + 1] + dy, file.position[i * 3 + 2] + dz, back, v); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z;
     Vector3.TransformNormalFromFloatsToRef(file.normal[i * 3], file.normal[i * 3 + 1], file.normal[i * 3 + 2], back, v); v.normalize(); N[i * 3] = v.x; N[i * 3 + 1] = v.y; N[i * 3 + 2] = v.z;
     for (let k = 0; k < 4; k++) { J[i * 4 + k] = slot[file.boneIndex[i * 4 + k]]; W[i * 4 + k] = file.boneWeight[i * 4 + k] / 255; own[i * 4 + k] = file.own[i * 4 + k] / 255; }
+    { const edge = own[i * 4 + 3]; own[i * 4] *= edge; own[i * 4 + 2] *= edge; for (let k = 0; k < 3; k++) P[i * 3 + k] -= N[i * 3 + k] * 0.0025 * (1 - edge) * unit; }      // and the layer dips under it
     if (file.position[i * 3 + 1] < sock + 0.006) { own[i * 4] = 0; own[i * 4 + 2] = 0; for (let k = 0; k < 3; k++) P[i * 3 + k] -= N[i * 3 + k] * 0.005 * unit; }
   }
   const mesh = new Mesh('felMuscles', scene), vd = new VertexData(); vd.positions = P; vd.normals = N; vd.uvs = file.uv; vd.indices = file.index; vd.matricesIndices = J; vd.matricesWeights = W; vd.applyToMesh(mesh); mesh.setVerticesData(VertexBuffer.ColorKind, own, false, 4);
@@ -165,7 +169,7 @@ export async function mountMuscleLayer(scene: Scene, spawned: Spawned, tier: str
   // ── the person: what stays (head, hands, feet) and what fades (the rest of the skin, the clothes) ──
   interface Cut { mesh: Mesh; index: ArrayLike<number>; kept: number[]; gone: number[]; ghost: Mesh | null }
   const cuts: Cut[] = [], fading = new Set<Mesh>(); let split = false;
-  const covered = (P2: Float32Array, a: number, b: number, c: number) => { const m = (k: number) => (P2[a * 3 + k] + P2[b * 3 + k] + P2[c * 3 + k]) / 3; const z = m(2); return Math.abs(m(0)) < file.wristX && m(1) > file.ankleY && m(1) < file.neckA + file.neckB * z; };
+  const covered = (P2: Float32Array, a: number, b: number, c: number) => { const m = (k: number) => (P2[a * 3 + k] + P2[b * 3 + k] + P2[c * 3 + k]) / 3; const z = m(2); return Math.abs(m(0)) < file.wristX - LAP && m(1) > file.ankleY + LAP && m(1) < file.neckA + file.neckB * z - LAP; };      // (the skin that stays laps over the layer's edge: no gap to see through)
   const cutMesh = (m: Mesh, keepTri: (a: number, b: number, c: number) => boolean) => {
     const ix = Array.from(m.getIndices() ?? []), kept: number[] = [], gone: number[] = []; for (let i = 0; i < ix.length; i += 3) (keepTri(ix[i], ix[i + 1], ix[i + 2]) ? kept : gone).push(ix[i], ix[i + 1], ix[i + 2]);
     if (!gone.length) return; if (!kept.length) { fading.add(m); return; }

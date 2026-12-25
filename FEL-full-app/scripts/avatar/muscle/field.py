@@ -116,5 +116,6 @@ def field(PT, Q, NQ):
         band = np.zeros(len(s)); wave = .006 * noise3(np.stack([w * 1.7, s * 0 + 3.1, s * 6], 1), 1, 8)
         for q in mu['bands']: band = np.maximum(band, np.exp(-((s - q - wave - .012 * w * w) * p.len / .0034) ** 2)); b = b * (1 - .75 * np.exp(-((s - q - wave - .012 * w * w) * p.len / .012) ** 2))
         R = np.minimum(half, .030); top = round_(sd / np.maximum(R, 1e-4)); r['h'][k] = r['h'][k] * (1 - solid) + mu['h'] / 1000 * top * (.18 + .82 * b) * solid
-        keep = solid > .5; r['id'][k[keep]] = MUSCLES.index(mu); mix = lambda key, v: r[key].__setitem__(k, r[key][k] * (1 - solid) + v * solid); mix('tendon', np.maximum(ten, band)); mix('sheet', mu['sheet']); mix('belly', b * top); r['solid'][k] = np.maximum(r['solid'][k] * (1 - solid), solid); r['across'][k[keep]] = side[keep]; r['along'][k[keep]] = (s * p.len)[keep]; r['dir'][k[keep]] = d[keep]
+        # across = the fibre a point is on (w), so the drawn bundles follow the fibres themselves
+        keep = solid > .5; r['id'][k[keep]] = MUSCLES.index(mu); mix = lambda key, v: r[key].__setitem__(k, r[key][k] * (1 - solid) + v * solid); mix('tendon', np.maximum(ten, band)); mix('sheet', mu['sheet']); mix('belly', b * top); r['solid'][k] = np.maximum(r['solid'][k] * (1 - solid), solid); r['across'][k[keep]] = (w * 1.3 * np.median(p.half))[keep]; r['along'][k[keep]] = (s * p.len)[keep]; r['dir'][k[keep]] = d[keep]
     return r
