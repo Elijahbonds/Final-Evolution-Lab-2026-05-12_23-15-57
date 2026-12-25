@@ -1,0 +1,15 @@
+{
+  "note": "lane/rig-bar: how closed each finger is. flex: degrees at the three knuckles, thumb to little finger, 0 = a flat open hand, more = closed to the palm. spread: degrees at the first knuckle, + = toward the thumb side (the thumb's own: across the palm). Read by lib/babylon/anim/handShapes.ts and scripts/avatar/rig/look.py.",
+  "shapes": {
+    "loose":   { "flex": [[8, 14, 12], [14, 24, 14], [18, 28, 16], [22, 30, 18], [26, 32, 20]], "spread": [0, 2, 0, -2, -4] },
+    "hold":    { "flex": [[-36, 38, 2], [26, 14, 6], [26, 14, 6], [26, 14, 6], [24, 14, 6]], "spread": [-12, 9, 1, -8, -17] },
+    "dribble": { "flex": [[-38, 34, 0], [20, 14, 6], [20, 14, 6], [20, 14, 6], [18, 14, 6]], "spread": [-12, 9, 1, -8, -16] },
+    "palm":    { "flex": [[-34, 42, 4], [30, 20, 10], [30, 20, 10], [30, 20, 10], [28, 20, 10]], "spread": [-12, 12, 2, -10, -21] },
+    "release": { "flex": [[6, 12, 8], [24, 20, 12], [30, 24, 14], [30, 26, 16], [28, 26, 18]], "spread": [-6, 5, 1, -4, -9] },
+    "fist":    { "flex": [[20, 0, 30], [66, 88, 44], [70, 90, 46], [72, 90, 46], [72, 88, 46]], "spread": [40, 0, 0, 0, 2] },
+    "open":    { "flex": [[0, 2, 0], [2, 6, 4], [2, 6, 4], [3, 7, 4], [4, 8, 5]], "spread": [-16, 9, 1, -8, -18] },
+    "raised":  { "flex": [[14, 24, 20], [44, 58, 34], [48, 62, 36], [52, 64, 38], [54, 64, 38]], "spread": [6, 2, 0, -2, -4] },
+    "rim":     { "flex": [[12, 20, 18], [50, 76, 40], [52, 78, 42], [52, 78, 42], [50, 74, 40]], "spread": [4, 3, 0, -3, -6] },
+    "point":   { "flex": [[20, 0, 30], [2, 5, 3], [68, 88, 44], [70, 90, 46], [72, 88, 46]], "spread": [60, 0, 0, 0, 2] }
+  }
+}
