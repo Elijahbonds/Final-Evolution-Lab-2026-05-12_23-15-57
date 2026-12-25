@@ -9,6 +9,9 @@ import '@babylonjs/loaders/glTF';
 import { gateContainerRig } from '../../../lib/babylon/anim/rigNormalize';
 import { finishHeroOne } from '../../../lib/babylon/core/heroOne';
 import { skinOf } from '../../../lib/babylon/core/heroOneDress';
+import type { CreatorSkin } from '../../../lib/creator/look/doc';
+import { atomIndex } from '../../../lib/babylon/creator/paint/bodyChart';
+import { faceFrame, marksAt } from '../../../lib/babylon/creator/paint/skinMarks';
 import { shapeAmounts } from '../../../lib/creator/look/faces';
 import { shapedRef } from '../../../lib/babylon/core/finishedRef';
 import { ownMaterials } from '../../../lib/babylon/core/mirrorLook';
@@ -19,7 +22,7 @@ import { hairColours } from '../../../lib/babylon/creator/hair/renderHair';
 import { FINE_FILES } from '../../../lib/babylon/creator/hair/fine';
 
 type V = [number, number, number];
-interface Person { hair?: string; beard?: string; colour?: string; tone?: string; shapes?: Record<string, number> }
+interface Person { skin?: CreatorSkin; hair?: string; beard?: string; colour?: string; tone?: string; shapes?: Record<string, number> }
 /** Smooth normals of a mesh by its places (seams together). */
 function normals(P: ArrayLike<number>, I: ArrayLike<number>): Float32Array {
   const N = new Float32Array(P.length), at = new Map<string, number>(), w = new Int32Array(P.length / 3); for (let v = 0; v < w.length; v++) { const k = `${Math.round(P[v * 3] * 2e4)},${Math.round(P[v * 3 + 1] * 2e4)},${Math.round(P[v * 3 + 2] * 2e4)}`; if (!at.has(k)) at.set(k, v); w[v] = at.get(k)!; }
@@ -28,10 +31,11 @@ function normals(P: ArrayLike<number>, I: ArrayLike<number>): Float32Array {
   return N;
 }
 interface Tex { w: number; h: number; d: Uint8Array }
-interface Part { P: ArrayLike<number>; N: ArrayLike<number>; UV: ArrayLike<number>; I: ArrayLike<number>; C?: ArrayLike<number>; tex: Tex | null; nrm: Tex | null; cut: number; tint: V; gloss: number }
+interface Part { P: ArrayLike<number>; N: ArrayLike<number>; UV: ArrayLike<number>; I: ArrayLike<number>; C?: ArrayLike<number>; tex: Tex | null; nrm: Tex | null; cut: number; tint: V; gloss: number; marks?: (x: number, y: number, z: number, out: Float32Array) => void }
 const load = async (b: Buffer | string): Promise<Tex> => { const r = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { w: r.info.width, h: r.info.height, d: new Uint8Array(r.data) }; };
 const lin = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
 
+const MK = new Float32Array(4), MEAN = [0.2];
 function draw(parts: Part[], eye: V, look: V, px: number, fov: number): Buffer {
   const SS = 2, W = px * SS, Z = new Float32Array(W * W).fill(1e9), O = new Float32Array(W * W * 3); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const g = 0.16 + 0.1 * (1 - y / W); O.set([g, g * 1.02, g * 1.06], (y * W + x) * 3); }
   const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nz = (a: V): V => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, crs = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -47,6 +51,10 @@ function draw(parts: Part[], eye: V, look: V, px: number, fov: number): Buffer {
       const z = 1 / (k0 / s[0][2] + k1 / s[1][2] + k2 / s[2][2]), o = y * W + x; if (z >= Z[o]) continue; const c0 = (k0 * z) / s[0][2], c1 = (k1 * z) / s[1][2], c2 = (k2 * z) / s[2][2], mixv = (F: ArrayLike<number>, n: number, j: number) => F[id[0] * n + j] * c0 + F[id[1] * n + j] * c1 + F[id[2] * n + j] * c2;
       const U = mixv(p.UV, 2, 0), VV = mixv(p.UV, 2, 1); let col: V = [...p.tint]; let al = 1;
       if (p.tex) { const q = ((Math.floor((((VV % 1) + 1) % 1) * p.tex.h) % p.tex.h) * p.tex.w + Math.min(p.tex.w - 1, Math.max(0, Math.floor(U * p.tex.w)))) * 4; col = [col[0] * lin[p.tex.d[q]], col[1] * lin[p.tex.d[q + 1]], col[2] * lin[p.tex.d[q + 2]]]; al = p.tex.d[q + 3] / 255; }
+      if (p.marks) {   // (composite.ts own marks: brown, pale, red, dark)
+        p.marks(mixv(p.P, 3, 0), mixv(p.P, 3, 1), mixv(p.P, 3, 2), MK); const [brown, pale, red, dark] = MK, m = (col[0] + col[1] + col[2]) / 3, lift = Math.max(0.3, Math.min(1.5, m / MEAN[0])) ** 0.6, bare = [0.72, 0.47, 0.36];
+        col = col.map((q, j) => { let c = q + (bare[j] * lift - q) * pale; c *= 1 - brown * [0.45, 0.62, 0.72][j]; c *= 1 - red * [0, 0.3, 0.26][j]; return c * (1 - 0.75 * dark); }) as V;
+      }
       if (p.C) { col = [col[0] * mixv(p.C, 4, 0), col[1] * mixv(p.C, 4, 1), col[2] * mixv(p.C, 4, 2)]; al *= mixv(p.C, 4, 3); }
       if (p.cut && al < p.cut) continue; Z[o] = z;
       let n = nz([mixv(p.N, 3, 0), mixv(p.N, 3, 1), mixv(p.N, 3, 2)]); const v = nz(sub(eye, [w[0][0] * c0 + w[1][0] * c1 + w[2][0] * c2, w[0][1] * c0 + w[1][1] * c1 + w[2][1] * c2, w[0][2] * c0 + w[1][2] * c1 + w[2][2] * c2])); if (dot(n, v) < 0) n = [-n[0], -n[1], -n[2]];
@@ -72,12 +80,14 @@ async function main(): Promise<void> {
   }
   const sheet = await load('public' + (phone ? FINE_FILES.phone : FINE_FILES.albedo)), rel = phone ? null : await load('public' + FINE_FILES.normal), tiles: { input: Buffer; raw: { width: number; height: number; channels: 3 }; left: number; top: number }[] = [], V_ = views.split(',');
   const styles = list.split(','); let row = 0;
+  const FF = faceFrame((meshes.find((m) => m.name === 'eyes') as Mesh).getVerticesData('position')!, ref.body.getVerticesData('position')!);
   const asMade = base.map((b) => ({ ...b })), H0 = H;
   for (const st of styles) {
     const who_ = people[st], [, name, beard, hex] = who_ ? [st, who_.hair ?? 'own', who_.beard, who_.colour] : /^([^+#]+)(?:\+(\w+))?(#\w+)?$/.exec(st)!, t = Date.now(); let part = own!; H = H0; base.splice(0, base.length, ...asMade.map((b) => ({ ...b })));
     if (who_) {
       const W = shapeAmounts(who_.shapes ?? {}); const made = shapedRef(ref, W, scene); H = withLineOf(headFieldOf(made)!, H0); const q = who_.tone ? [1, 3, 5].map((i) => (parseInt(who_.tone!.slice(i, i + 2), 16) / 255) ** 2.2 / (him ? [0.27, 0.135, 0.075] : [0.36, 0.2, 0.115])[(i - 1) / 2]) : null;
       for (const b of base) {
+        if (b.kind === 'skin') b.marks = undefined; if (who_.skin && b.kind === 'skin') { const K2 = who_.skin, lab = atomIndex(b.mesh.name === 'Body_face' ? 'face' : 'neck') + 1; b.marks = (x, y, z, out) => marksAt(K2, FF, (x - o[0]) / s, (y - o[1]) / s, (z - o[2]) / s, lab, 0.00025, out); }
         if (q && b.kind === 'skin') b.tint = [b.tint[0] * q[0], b.tint[1] * q[1], b.tint[2] * q[2]];
         const M = b.mesh.morphTargetManager, B = b.mesh.getVerticesData(VertexBuffer.PositionKind)!; if (!M) continue; const P = Float32Array.from(b.P), was = normals(b.P, b.I); let any = false;
         for (let i = 0; i < M.numTargets; i++) { const T = M.getTarget(i), w = W[T.name] ?? 0, d = w ? T.getPositions() : null; if (!d) continue; any = true; for (let j = 0; j < P.length; j++) P[j] += (d[j] - B[j]) * w * s; }

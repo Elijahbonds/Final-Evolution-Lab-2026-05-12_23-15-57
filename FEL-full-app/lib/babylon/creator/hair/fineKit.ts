@@ -19,9 +19,17 @@ export const cover = (x: number): number => (x <= 0 ? 0 : BARE + (1 - BARE) * Ma
 
 /** The hairline: the forehead, a temple that steps back, a sideburn, over the ear, down to the nape. (Heights off the head's own landmarks, as the finished pair's were.) */
 export function fineLine(k: HeadKit, o: { low?: number; temple?: number; /** no sideburn: hair drawn back off the face */ back?: boolean } = {}): (a: number) => number {
-  const L = k.L, hf = L.hairFront - (o.low ?? 0), et = L.ear.top, eb = L.ear.bottom, t = o.temple ?? 1;
+  const L = k.L, hf = L.hairFront - (o.low ?? 0), et = earTop(k), eb = L.ear.bottom, t = o.temple ?? 1;
   const keys: [number, number][] = [[0, hf], [18, hf + 0.001], [30, hf - 0.002], [38, hf - 0.011 * t], [47, mix(hf - 0.014, hf - 0.022, t)], [57, et + 0.012], ...(o.back ? [[66, et + 0.004], [76, et + 0.004], [84, et + 0.008]] as [number, number][] : [[62, et - 0.004], [66, et - 0.02], [72, et - 0.022], [76, et - 0.004], [82, et + 0.007]] as [number, number][]), [98, et + 0.010], [112, et + 0.002], [122, eb + 0.014], [142, L.nape + 0.008], [180, L.nape]];
   return (a) => keyed(keys, Math.abs(a) / DEG);
+}
+
+const ears = new WeakMap<HeadKit, number>();
+/** The top of the ear you see: the chart's ear patch reaches a finger higher on the finished heads, and the hair would stop that far above it. */
+export function earTop(k: HeadKit): number {
+  let y = ears.get(k); if (y !== undefined) return y; y = -Infinity;
+  for (let d = 78; d <= 108; d += 3) for (let b = 50; b > -40; b--) { const r = k.r(d * DEG, b * DEG, true); if (r - k.r(d * DEG, b * DEG) > 0.0025) { y = Math.max(y, r * Math.sin(b * DEG)); break; } }
+  y = Math.min(k.L.ear.top, y > k.L.ear.bottom ? y + 0.003 : k.L.ear.top); ears.set(k, y); return y;
 }
 
 export class Scalp {
@@ -97,7 +105,7 @@ export function crown(c: Ctx, S: Scalp, layers: readonly Layer[], o: { full?: bo
   const { n: n0, per } = NET[c.tier], n = o.n ? Math.round(o.n / per) * per : n0, Q = spots(c, S, n, !!o.full, !!o.turn), tileV = (2 * REACH * 0.097) / (n / per) * 4;
   for (const l of layers) net(c, n, n, l.crop ? 1 : per, l.band, (r, cc) => {
     const q = Q[r][cc], w = l.grow(q), h = c.compress ? Math.min(0.02, l.off(q) * 0.45) : l.off(q);
-    return { p: scale(q.d, q.r + 0.0008 + h), alpha: cover(w), shade: l.shade?.(q) ?? 1, dens: l.dens?.(q) ?? 1, streak: l.streak?.(q) ?? 0, kind: o.kind ?? K.hair };
+    return { p: scale(q.d, q.r + 0.0014 + h), alpha: cover(w), shade: l.shade?.(q) ?? 1, dens: l.dens?.(q) ?? 1, streak: l.streak?.(q) ?? 0, kind: o.kind ?? K.hair };
   }, (r) => (r / n) * (2 * REACH * 0.097) / tileV * (l.crop ? per : 1), (p) => p);
 }
 
@@ -160,13 +168,14 @@ export function fall(c: Ctx, q: Spot, o: FallSpec): { P: V3[]; N: V3[] } {
   for (let i = 0; i < 160 && l < o.length; i++) {
     v = norm(add(v, [0, -1, 0], st / (o.fall ?? 0.035)));
     let x = add(P[P.length - 1], v, st), n: V3; const [a, b] = angOf(x[0], x[1], x[2]), want = (o.off + Math.min(0.009, 0.08 * l) + (o.body ?? 0) * smooth(0, 0.09, l)) * Math.min(1, (i + 1) / 5);
+    if (o.to != null && o.to < chinY && x[1] < L.ear.y && x[1] > chinY && Math.abs(a) > 84 * DEG) { const m = Math.abs(a), A = (Math.sign(a) || 1) * mix(m, Math.max(m, 152 * DEG), 0.035), R0 = Math.hypot(x[0], x[2]); x = [Math.sin(A) * R0, x[1], Math.cos(A) * R0]; }   // (it gathers behind before the shoulder)
     if (x[1] > chinY) {
       // the skull without the ears: hair passes over them (they are flat under it), it never catches on them
       const R = len(x), need = Math.max(k.r(a, b) + want, k.r(a, b, true) + 0.002 * smooth(0.02, 0.06, l) - 0.012 * (1 - smooth(0.02, 0.05, l)));
       n = dirOf(a, b); if (R < need) x = scale(n, need); else if (R > need + 0.003 && l > 0.03 && x[1] > L.ear.bottom) x = scale(n, mix(R, need + 0.003, 0.35));
     } else {
       // over the shoulder: in front of it or behind it, never out along the arm
-      const m = Math.abs(a), go = m < 84 * DEG ? 44 * DEG : Math.max(m, 134 * DEG), A = (Math.sign(a) || 1) * mix(m, go, 0.16), R0 = Math.hypot(x[0], x[2]); x = [Math.sin(A) * R0, x[1], Math.cos(A) * R0];
+      const m = Math.abs(a), go = m < 84 * DEG ? 44 * DEG : Math.max(m, 152 * DEG), A = (Math.sign(a) || 1) * mix(m, go, 0.1), R0 = Math.hypot(x[0], x[2]); x = [Math.sin(A) * R0, x[1], Math.cos(A) * R0];
       if (k.horiz(A, x[1]) + 0.006 - R0 > 0.03) break;
       const need = k.horiz(A, x[1]) + 0.006 + want * 0.6, R = Math.hypot(x[0], x[2]) || 1e-6; n = [x[0] / R, 0, x[2] / R];
       if (R < need) { x = [n[0] * need, x[1], n[2] * need]; n = norm(add(n, [0, 1, 0], clamp((need - R) / st, 0, 1.2))); }

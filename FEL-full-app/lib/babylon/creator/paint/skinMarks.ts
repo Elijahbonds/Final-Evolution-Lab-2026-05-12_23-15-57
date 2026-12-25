@@ -76,14 +76,17 @@ export function marksAt(K: CreatorSkin, F: FaceFrame | null, x: number, y: numbe
     const zone = face && label === FACE ? 0.32 + 0.68 * Math.max(bell(m - 1.05, 0.95) * bell(v + 0.95, 0.7), bell(m, 0.5) * bell(v + 0.9, 0.65)) : UPPER.includes(label) ? 0.34 : fore ? 0.4 : CHEST.includes(label) ? 0.24 : label === NECK || label === EARS ? 0.25 : hand ? 0.25 : 0.08;
     const lips = face ? bell(m, 0.8) * bell(v + 2.1, 0.22) : 0, p = K.freckles * zone * (1 - lips);
     // many small faint ones, a few larger, and the skin between them a touch darker where they crowd
-    o[0] = Math.max(spots(x, y, z, 0.0033, Math.min(0.8, p * 0.85), 0.0004, 0.0012, soft * 1.25, 11 + seed) * 0.36, spots(x, y, z, 0.0075, p * 0.55, 0.0007, 0.0018, soft * 1.3, 31 + seed) * 0.36, p * p * 0.1);
+    o[0] = Math.max(spots(x, y, z, 0.0024, Math.min(0.85, p * 0.95), 0.0003, 0.001, soft * 1.15, 11 + seed) * (0.32 + 0.36 * hash(Math.floor(x / 0.0024), Math.floor(y / 0.0024), Math.floor(z / 0.0024), 13 + seed)), spots(x, y, z, 0.0062, p * 0.4, 0.0005, 0.0014, soft * 1.2, 31 + seed) * 0.5, p * p * 0.08);
   }
   if (K.moles) o[0] = Math.max(o[0], spots(x, y, z, 0.03, (head ? 0.3 : 0.16) * K.moles, 0.0008, 0.0021, soft * 0.8, 71 + seed) * 0.95);
   if (K.patches) {
     // it likes the eyes, the mouth and the hands, and comes about the same on both sides
     const a = Math.abs(x) * 0.8 + x * 0.2, big = noise(a * 15, y * 15, z * 15, 101 + seed) * 0.62 + noise(a * 34, y * 34, z * 34, 103 + seed) * 0.28 + noise(x * 90, y * 90, z * 90, 107 + seed) * 0.1;
     const like = Math.max(face ? Math.max(bell(m - 1.05, 0.75) * bell(v + 0.05, 0.65), bell(m, 1.15) * bell(v + 2.15, 0.7)) : 0, hand ? 0.55 : 0, fore ? 0.12 : 0) * 0.16, th = 0.75 - K.patches * 0.3;
-    o[1] = smooth(th, th + 0.022, big + like);
+    // the edge is never a line: a band where the colour thins, small islands of it left inside and pale specks outside
+    const in_ = (big + like - th) / 0.055 + (noise(x * 230, y * 230, z * 230, 109 + seed) - 0.5) * 1.5 + (noise(x * 620, y * 620, z * 620, 113 + seed) - 0.5) * 0.9;
+    o[1] = 0.94 * (0.32 * smooth(-0.9, 0.7, in_) + 0.68 * smooth(-0.1, 1.5, in_));
+    if (o[1] > 0.3) o[1] *= 1 - 0.8 * spots(x, y, z, 0.0058, 0.34 * smooth(3.4, 0.4, in_), 0.0005, 0.0019, soft * 1.3 + 0.0003, 127 + seed);
     o[0] *= 1 - o[1] * 0.85;
   }
   if (K.flush) {

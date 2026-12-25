@@ -13,9 +13,9 @@ import type { Ctx } from './prims';
 /** Length (metres), how many cuts through it, how full it is, how far it comes forward and down under the chin, loose hairs, how high up the neck it stops. assumption: by eye. */
 const CUT: Record<BeardStyle, { t: number; n: number; full: number; chin?: number; hairs: number; neck?: number }> = {
   stubble: { t: 0.0006, n: 1, full: 0.32, hairs: 0, neck: 0.006 },
-  short: { t: 0.0032, n: 3, full: 0.86, hairs: 200, neck: 0.012 },
-  full: { t: 0.0095, n: 4, full: 1, chin: 0.012, hairs: 360, neck: 0.012 },
-  long: { t: 0.012, n: 4, full: 1, chin: 0.042, hairs: 420, neck: 0.012 },
+  short: { t: 0.0032, n: 3, full: 0.78, hairs: 200, neck: 0.012 },
+  full: { t: 0.0095, n: 3, full: 1, chin: 0.012, hairs: 200, neck: 0.012 },
+  long: { t: 0.012, n: 3, full: 1, chin: 0.042, hairs: 220, neck: 0.012 },
   goatee: { t: 0.0055, n: 4, full: 0.95, chin: 0.006, hairs: 160 },
   chinstrap: { t: 0.0032, n: 3, full: 0.85, hairs: 90 },
   mustache: { t: 0.0048, n: 4, full: 0.95, hairs: 80 },
@@ -23,13 +23,13 @@ const CUT: Record<BeardStyle, { t: number; n: number; full: number; chin?: numbe
 
 export function fineBeard(c: Ctx, style: BeardStyle): void {
   const k = c.k, D = CUT[style], mask = BEARD_DEFS[style].mask, desk = c.tier === 'desktop', small = style === 'mustache' || style === 'goatee';
-  const aMax = (small ? 40 : 90) * DEG, per = 3, tile = style === 'stubble' ? 0.0125 : 0.017, cols = per * Math.round((2 * aMax * 0.085) / tile / (desk ? 1 : 1.6)), rows = desk ? (small ? 24 : 30) : small ? 14 : 20;
+  const aMax = (small ? 40 : 90) * DEG, per = 3, tile = style === 'stubble' ? 0.0125 : 0.017, cols = per * Math.round((2 * aMax * 0.085) / tile / (desk ? 1 : 1.6)), rows = desk ? (small ? 24 : 26) : small ? 14 : 20;
   const lo = -66 * DEG, hi = small ? k.betaAt(0, k.L.subnasal + 0.006, true) + 0.05 : 14 * DEG;
   const Q: { d: V3; s: number; g: number; p: V3; a: number }[][] = [];
   for (let r = 0; r <= rows; r++) { Q.push([]); for (let i = 0; i <= cols; i++) {
     const a = mix(-aMax, aMax, i / cols), b = mix(lo, hi, r / rows), d = dirOf(a, b), s = k.r(a, b, true), p = scale(d, s), up = p[1] - (D.neck ?? 0) * smooth(k.L.chin.y + 0.02, k.L.chin.y - 0.01, p[1]);
     // where it grows, and thinner toward every edge: over the last centimetre at the cheek and the neck, a few millimetres at the lip
-    let g = 0; const n = [[0, 0], [0.006, 0], [-0.006, 0], [0, 0.006], [0, -0.006]]; for (const [x, y] of n) g += clamp(mask(p[0] + x, up + y, p[2], Math.atan2(p[0] + x, p[2]), k), 0, 1) / n.length;
+    let g = 0; const n = [[0, 0], [0.007, 0], [-0.007, 0], [0, 0.007], [0, -0.007], [0, 0.013]]; for (const [x, y] of n) g += clamp(mask(p[0] + x, up + y, p[2], Math.atan2(p[0] + x, p[2]), k), 0, 1) / n.length;
     if (mask(p[0], up, p[2], a, k) < 0.05) g = 0;
     Q[r].push({ d, s, p, a, g: smooth(0.12, 1, g + 0.32 * (noise3(p[0] * 190, p[1] * 190, p[2] * 190) - 0.5) + 0.2 * (noise3(p[0] * 520, p[1] * 520, p[2] * 520) - 0.5)) });
   } }

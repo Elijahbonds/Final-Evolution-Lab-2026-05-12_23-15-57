@@ -281,7 +281,7 @@ export function hairMaterial(scene: Scene, fine = false): PBRMaterial {
   m.backFaceCulling = false; m.twoSidedLighting = true;
   if (!phone) {
     m.bumpTexture = tex.normal;
-    m.bumpTexture.level = fine ? 1.1 : 0.7;
+    if (m.bumpTexture) m.bumpTexture.level = fine ? 1.1 : 0.7;
     m.sheen.isEnabled = true; m.sheen.intensity = 0.14; m.sheen.color = new Color3(1, 0.96, 0.9); m.sheen.roughness = 0.5;
   }
   m.metadata = { felHair: true, tier: phone ? 'mobile' : 'desktop' };
