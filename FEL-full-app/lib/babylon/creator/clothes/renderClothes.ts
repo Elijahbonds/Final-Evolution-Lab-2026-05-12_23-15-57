@@ -127,6 +127,7 @@ function setBodyHide(body: Mesh, meshes: readonly AbstractMesh[], hide: Uint8Arr
   const next = { ...md } as Record<string, unknown>;
   if (hide) next.felClothHide = hide; else delete next.felClothHide;
   body.metadata = next;
+  if ((md as { felFinishedRef?: boolean }).felFinishedRef) return;   // lane/builder-bar: a finished body in parts takes it off its own skin (finishedRef.hideOn)
   if (isBodyMesh(body.name)) { scheduleBodyMask([...meshes]); return; }
   // a body the mask does not know (no kit names): drop the hidden triangles straight from its full index list
   const full = fullIndices(body);

@@ -26,16 +26,13 @@
 import { Color3, Matrix, Mesh, MeshBuilder, PBRMaterial, Quaternion, Vector3 } from '@babylonjs/core';
 import type { Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { bareBoneName, boneNode } from '../anim/boneLookup';
+import { ACCESSORY_IDS, type AccessoryId } from './accessoryIds';
 import { applyFabric } from './fabric';
 import { TUBE_SPANS, tubeFit, headRing, headEllipse, type TubeFit, type TubeSpan } from './accessoryFit';
 import { isOn, readRivalFit } from './artPlayers';   // art-p1: the headband on an oval head
 import { isBodyMesh, isShrunk, scheduleBodyMask, skinnedWorld } from './bodyMask';
 
-export type AccessoryId = 'headband' | 'wristbands' | 'armsleeve' | 'legsleeve' | 'crewsocks' | 'chain' | 'armband' | 'kneesleeve' | 'wideband';
-/** lane/variety-presentation (2026-12-08) appended `armband` (an elastic band round the biceps), `kneesleeve` (a compression sleeve
- *  at the top of the shin) and `wideband` (the wide terry headband): built here in code like the rest, dealt to NPCs only through
- *  npcVariety.ts (knob `look.npcAccessoryVariety`), never to the player unless their Closet asks. */
-export const ACCESSORY_IDS: readonly AccessoryId[] = ['headband', 'wristbands', 'armsleeve', 'legsleeve', 'crewsocks', 'chain', 'armband', 'kneesleeve', 'wideband'];
+export { ACCESSORY_IDS, type AccessoryId } from './accessoryIds';
 
 /** Which side a one-sided accessory goes on — a shooting sleeve is on the shooting arm, not both. */
 export type Side = 'Left' | 'Right';
@@ -182,7 +179,8 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
   // THE SKIN THE TUBES ARE MEASURED ON: the kit body's skin mesh under this root, CPU-skinned once in the pose it holds
   // now (the same math bodyMask measures the garments with). A roster rig without a `Body` mesh, or a body still shrunk
   // in its spawn-in tween, reads null and the tube takes the reference sizes (and a refit later, below).
-  const bodyMesh = root ? ((root.getChildMeshes(false).find((m) => isBodyMesh(m.name) && (m as Mesh).skeleton) as Mesh | undefined) ?? null) : null;
+  // (a finished body in parts: the one skin made of them, finishedRef.ts)
+  const bodyMesh = root ? ((root.getChildMeshes(false).find((m) => (m.metadata as { felFinishedRef?: boolean } | null)?.felFinishedRef) as Mesh | undefined) ?? (root.getChildMeshes(false).find((m) => isBodyMesh(m.name) && (m as Mesh).skeleton) as Mesh | undefined) ?? null) : null;
   let skin: Float32Array | null | undefined;
   const skinP = (): Float32Array | null => {
     if (skin !== undefined) return skin;

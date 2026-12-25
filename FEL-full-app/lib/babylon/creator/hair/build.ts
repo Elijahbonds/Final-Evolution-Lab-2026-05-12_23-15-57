@@ -8,10 +8,12 @@ import { HAIR_SWAY, type ResolvedHair } from '../../../creator/look/hair';
 import { HeadKit, HAIR_DETAIL, type HairTier } from './headKit';
 import type { HeadField } from './headField';
 import { GeoBuilder, K, smooth, type HairChain, type V3 } from './geo';
-import { followSkin, HEAD_BAND_MIN } from './headSkin';
+import { followSkin, followSkinQuick, HEAD_BAND_MIN } from './headSkin';
 import { emptyAnchors, type Ctx } from './prims';
 import { STYLE_RECIPES } from './styles';
 import { beard } from './beards';
+import { FINE_STYLES } from './fineStyles';
+import { fineBeard } from './fineBeards';
 import { accessories } from './accessories';
 
 export interface HairGeo {
@@ -44,11 +46,13 @@ export interface BuildOpts {
   sway?: boolean;
   /** lane/hair-fit (art.hairFollow): the hair is bound like the skin under it (headSkin.ts); absent = by height alone, as before */
   follow?: boolean;
+  /** lane/builder-bar: a finished body's hair: the library's styles and beards on its own sheet (fineStyles.ts, fineBeards.ts) */
+  fine?: boolean;
 }
 
 /** The geometry's cache key: everything the shape depends on (never the colours). */
-export function hairGeometryKey(hair: Pick<ResolvedHair, 'style' | 'beard' | 'acc'>, o: Pick<BuildOpts, 'tier' | 'cover' | 'sway' | 'follow'>): string {
-  return `${hair.style}|${hair.beard ?? '-'}|${[...hair.acc].sort().join(',')}|${o.tier}|${o.cover ?? 'none'}|${o.sway === false ? 0 : 1}${o.follow ? '|follow' : ''}`;
+export function hairGeometryKey(hair: Pick<ResolvedHair, 'style' | 'beard' | 'acc'>, o: Pick<BuildOpts, 'tier' | 'cover' | 'sway' | 'follow' | 'fine'>): string {
+  return `${hair.style}|${hair.beard ?? '-'}|${[...hair.acc].sort().join(',')}|${o.tier}|${o.cover ?? 'none'}|${o.sway === false ? 0 : 1}${o.follow ? '|follow' : ''}${o.fine ? '|fine' : ''}`;
 }
 
 /** Skin weights by height (head frame y): the Head above the jaw, the Neck down the neck, the upper back (Spine2) below
@@ -67,18 +71,21 @@ export function bindAt(H: HeadField, y: number, follow = false): [number, number
   return [head, neck, spine];
 }
 
+/** How far off the skin a finished body's hair hangs below the neck: its jersey is a few millimetres thick. assumption: a Creator jacket is thinner than this and the sway. */
+const FINE_ROOM = 0.013;
 /** Build the hair (style + beard + accessories) on a head. Empty geometry for 'Bald' with no beard. */
 export function buildHair(H: HeadField, hair: Pick<ResolvedHair, 'style' | 'beard' | 'acc'>, o: BuildOpts): HairGeo {
   const g = new GeoBuilder();
-  const k = new HeadKit(H);
+  const k = new HeadKit(H, o.fine ? FINE_ROOM : undefined);
   const sway = o.sway === false ? 0 : HAIR_SWAY[hair.style] ?? 0;
   const ctx: Ctx = {
     g, k, d: HAIR_DETAIL[o.tier], tier: o.tier, sway, acc: new Set<HairAcc>(hair.acc), compress: o.cover === 'compress', anchors: emptyAnchors(),
   };
-  const recipe = STYLE_RECIPES[hair.style] ?? STYLE_RECIPES.Straight;
+  g.fine = !!o.fine;
+  const recipe = (o.fine ? FINE_STYLES[hair.style] : undefined) ?? STYLE_RECIPES[hair.style] ?? (o.fine ? FINE_STYLES : STYLE_RECIPES).Straight;
   recipe(ctx);
   if (hair.acc.length) accessories(ctx, hair.acc);
-  if (hair.beard && (BEARD_STYLES as readonly string[]).includes(hair.beard)) beard(ctx, hair.beard as BeardStyle);
+  if (hair.beard && (BEARD_STYLES as readonly string[]).includes(hair.beard)) (o.fine ? fineBeard : beard)(ctx, hair.beard as BeardStyle);
   return finish(H, g, o.winding, o.follow === true);
 }
 
@@ -110,7 +117,7 @@ function finish(H: HeadField, g: GeoBuilder, winding: 1 | -1, follow: boolean): 
   for (let v = 0; v < n; v++) {
     let b = bindAt(H, g.P[v * 3 + 1], follow);
     // near the skin the hair is bound as the skin is; a beard's free end is the jaw's, wherever it hangs
-    if (follow) b = followSkin(S, g.P[v * 3], g.P[v * 3 + 1], g.P[v * 3 + 2], g.kind[v] === K.beard ? [1, 0, 0] : b);
+    if (follow) b = (g.fine ? followSkinQuick : followSkin)(S, g.P[v * 3], g.P[v * 3 + 1], g.P[v * 3 + 2], g.kind[v] === K.beard ? [1, 0, 0] : b);
     const [wh, wn, ws] = b;
     J[v * 4] = jh; J[v * 4 + 1] = jn; J[v * 4 + 2] = js; J[v * 4 + 3] = 0;
     W[v * 4] = wh; W[v * 4 + 1] = wn; W[v * 4 + 2] = ws; W[v * 4 + 3] = 0;

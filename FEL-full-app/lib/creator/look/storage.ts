@@ -49,7 +49,9 @@ const has = (o: unknown, k: string): boolean => !!o && typeof o === 'object' && 
 const field = (o: unknown, k: string): unknown => (has(o, k) ? (o as Record<string, unknown>)[k] : undefined);
 
 function withoutShape(d: CreatorDoc): CreatorDoc {
-  return { ...d, shape: { face: {}, body: {} } };
+  // lane/builder-bar: the skin's marks (scars, vitiligo, lines) describe a body as the shape numbers do, so they follow the same opt-in
+  const { skin, ...rest } = d;
+  return { ...rest, shape: { face: {}, body: {} }, ...(skin?.tone ? { skin: { tone: skin.tone } } : {}) };
 }
 
 /**
