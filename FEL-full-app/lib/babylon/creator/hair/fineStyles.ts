@@ -9,11 +9,11 @@ import { rayEllipsoid, tail, type Ctx } from './prims';
 
 type Recipe = (c: Ctx) => void;
 /** How much of a fade the cards draw. A thin card is drawn or it is not (the alpha test), so a fade cut into them ends in a step: they stop while the hair is still thick and the paint goes on to the skin. */
-const thick = (f: number): number => smooth(0.7, 1, f);
+const thick = (f: number): number => smooth(0.84, 1, f);
 /** Where the cards begin, inside the hairline (metres). A card is cut off hard, so its edge can only be a saw's: it lies on hair already painted, and the paint carries the line. */
 const BACK = 0.008;
 /** How far down the head carries a hanging strand before the swing comes in: to the neck, and never below the chin (a long neck's skin already goes over to the chest there). */
-const swingFrom = (L: Ctx['k']['L']): number => Math.max(L.neckTop - 0.006, L.chin.y);
+const swingFrom = (L: Ctx['k']['L']): number => Math.max(L.neckTop - 0.006, L.chin.y + 0.025);
 /** At the nape the paint runs further out from under them, as a barber leaves it: how much further in the cards begin there. */
 const nape = (q: { a: number }): number => 0.012 * smooth(98, 128, deg(q.a));
 /** Hair painted on the scalp itself (scalpPaint.ts), the way the finished pair's was: solid under the hair, a few millimetres of soft edge at the line, thinning down a fade. */
@@ -161,7 +161,7 @@ const R: Record<string, Recipe> = {};
 const top = (q: Spot, side: number, up: number, from: number, to: number): number => mix(side, up, smooth(from, to, q.y + 0.1 * Math.max(0, q.p[2] - 0.05)));
 
 R.Buzz = (c) => { coily(c, { h: () => 0.0032, layers: at(c, 3, 2, 1), curls: 0, soft: 0.009 }); };
-R.Fade = (c) => { const e = earTop(c.k) + 0.012; coily(c, { h: (q) => top(q, 0.0015, 0.018, e + 0.012, e + 0.07), fade: fadeAt(c, (a) => mix(e + 0.028, e + 0.014, smooth(100, 150, deg(a))), 0.038), curls: 1100, curl: 0.005 }); };
+R.Fade = (c) => { const e = earTop(c.k) + 0.012; coily(c, { h: (q) => top(q, 0.0015, 0.018, e + 0.012, e + 0.07), fade: fadeAt(c, (a) => mix(e + 0.028, e + 0.014, smooth(100, 150, deg(a))), 0.05), curls: 1100, curl: 0.005 }); };
 R.Taper = (c) => { const e = earTop(c.k) + 0.012; coily(c, { h: (q) => top(q, 0.005, 0.027, e + 0.004, e + 0.062), fade: fadeAt(c, (a) => Math.max(c.k.L.nape, fineLine(c.k)(a)) + 0.03, 0.028), curls: 1500, curl: 0.006 }); };
 R['Drop Fade'] = (c) => { const e = earTop(c.k) + 0.012; coily(c, { h: (q) => top(q, 0.0018, 0.015, e, e + 0.06), fade: fadeAt(c, (a) => mix(e + 0.034, c.k.L.nape + 0.034, smooth(84, 150, deg(a))), 0.05, 0.1), curls: 1000, curl: 0.005 }); };
 R['High-Top Fade'] = (c) => {
@@ -232,7 +232,7 @@ function ropes(c: Ctx, o: Ropes): Scalp {
     const total = h.P.length - 1, piece = (a: number, b: number, ch: number): void => {
       const P = h.P.slice(a, b + 1), keep = sparse(P, at(c, 0.002, 0.0035, 0.006)), Q = keep.map((i) => P[i]), T = keep.map((i) => (a + i) / total), real = (t: number): number => { const x = t * (T.length - 1), i = Math.min(T.length - 2, Math.floor(x)); return mix(T[i], T[i + 1], x - i); };
       void real; const f0 = a / total, f1 = b / total;
-      g.with({ chain: ch, tex: o.tex, vLen: o.vLen, uSpan: o.uSpan ?? 1, shade: 0.8 + 0.3 * hash(h.id, 9) }, () => g.tube(Q, (t) => { const u = mix(f0, f1, t); return h.r * mix(0.45, 1, smooth(0, 0.032, u)) * (1 - (1 - (o.end ?? 0.55)) * smooth(0.86, 1, u)); }, at(c, o.sides ?? 6, 5, 4), {
+      g.with({ chain: ch, tex: o.tex, vLen: o.vLen, uSpan: o.uSpan ?? 1, shade: 0.8 + 0.3 * hash(h.id, 9) }, () => g.tube(Q, (t) => { const u = mix(f0, f1, t); return h.r * mix(0.6, 1, smooth(0, 0.022, u)) * (1 - (1 - (o.end ?? 0.55)) * smooth(0.86, 1, u)); }, at(c, o.sides ?? 6, 5, 4), {
         profile: (t, phi) => (o.lobes ? 1 - o.lobes + 2 * o.lobes * Math.abs(Math.cos(phi)) : 1) * (1 + (o.lump ?? 0) * (noise3(t * 14 + h.id, Math.cos(phi) * 1.3, Math.sin(phi) * 1.3) - 0.5)), twist: o.twist ? (t) => t * o.twist! + h.id : undefined, attrs: (t) => ({ along: mix(f0, f1, t), root: 0 }) }));
     };
     piece(0, total, h.cut > 0 ? chain[sec(h.P[h.cut])] : -1);

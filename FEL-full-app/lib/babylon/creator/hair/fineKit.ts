@@ -196,7 +196,7 @@ export function fall(c: Ctx, q: Spot, o: FallSpec): { P: V3[]; N: V3[] } {
     const go = sub(x, P[P.length - 1]); v = len(go) > 1e-6 ? norm(go) : v; P.push(x); N.push(n!); l += st;
     if (o.to != null && x[1] < o.to) break;
   }
-  for (let s = 0; s < 2; s++) for (let i = 1; i < P.length - 1; i++) P[i] = add(scale(P[i], 0.5), add(P[i - 1], P[i + 1]), 0.25);
+  for (let s = 0; s < (o.straight ? 7 : 2); s++) for (let i = 1; i < P.length - 1; i++) P[i] = add(scale(P[i], 0.5), add(P[i - 1], P[i + 1]), 0.25);
   // over the shoulder it bends, it never kinks
   for (let s = 0; s < 14; s++) for (let i = 1; i < P.length - 1; i++) if (P[i][1] < chinY + 0.035) P[i] = add(scale(P[i], 0.5), add(P[i - 1], P[i + 1]), 0.25);
   if (o.to != null && o.to < chinY) for (let s = 0; s < 10; s++) { const was = N.slice(); for (let i = 1; i < N.length - 1; i++) if (P[i][1] < chinY + 0.05) N[i] = norm(add(scale(was[i], 0.5), add(was[i - 1], was[i + 1]), 0.25)); }   // (its face turns as slowly)
@@ -258,7 +258,7 @@ export function packed(c: Ctx, all: readonly { P: V3[]; N: V3[] }[], D: number):
       P[j] = x;
     }
     for (let s = 0; s < 3; s++) for (let j = 2; j < P.length - 1; j++) P[j] = add(scale(P[j], 0.5), add(P[j - 1], P[j + 1]), 0.25);
-    for (let j = 2; j < P.length; j++) { const p = P[j]; if (p[1] > c.k.L.ear.bottom) { const [a, b] = angOf(p[0], p[1], p[2]), R = len(p), need = c.k.r(a, b) + D * 0.45 * Math.min(1, j / 6); if (R < need) P[j] = scale(p, need / R); } const q = P[j], k = key(cell(q[0]), cell(q[1]), cell(q[2])), at = laid.get(k); if (at) at.push(q); else laid.set(k, [q]); }
+    for (let j = 1; j < P.length; j++) { const p = P[j]; if (p[1] > c.k.L.ear.bottom) { const [a, b] = angOf(p[0], p[1], p[2]), R = len(p), need = c.k.r(a, b) + D * 0.45 * Math.min(1, 0.25 + j / 4); if (R < need) P[j] = scale(p, need / R); } const q = P[j], k = key(cell(q[0]), cell(q[1]), cell(q[2])), at = laid.get(k); if (at) at.push(q); else laid.set(k, [q]); }
   }
 }
 

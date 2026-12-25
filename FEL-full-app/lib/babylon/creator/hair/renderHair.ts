@@ -262,7 +262,7 @@ function libraryTextures(scene: Scene, phone: boolean): { albedo: Texture; norma
 export function scalpInk(h: ResolvedHair): RGB {
   const c = rgb(h.colour), hi = Math.pow(Math.max(...c), 2.2), up = 1.5 - 0.4 * sm(0.03, 0.25, hi), lo = [0.021, 0.0165, 0.014], pale = sm(0.04, 0.35, hi), skin = rgb(h.skin);
   // (between pale hairs it is the scalp in their shade that shows, not the hair's own colour: painted in that, it was a flat grey cap)
-  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * 0.5; return own * (1 - 0.65 * pale) + 0.65 * pale * 0.42 * Math.pow(skin[j], 2.2); }) as RGB;
+  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi)); return own * (1 - 0.65 * pale) + 0.65 * pale * 0.42 * Math.pow(skin[j], 2.2); }) as RGB;
 }
 
 /**
@@ -389,7 +389,9 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
       const nx = geo.N[v * 3], ny = geo.N[v * 3 + 1], nz = geo.N[v * 3 + 2];
       // the rig divides a normal by the part's scale: hand it the scaled-space normal so it comes out right
       normals.push(nx * xAx.x + ny * xAx.y + nz * xAx.z, (nx * yAx.x + ny * yAx.y + nz * yAx.z) * sy, nx * zAx.x + ny * zAx.y + nz * zAx.z);
-      if (pinOn.length) { const t = Math.max(0, Math.min(1, ((top ? top.get(v)! - PIN_HOLD : ch.from!) - geo.hf[v * 3 + 1]) / ease)), on = 1 - t * t * (3 - 2 * t); for (const q of pinOn) { let x = 0; for (let k = 0; k < 4; k++) if (geo.W[v * 4 + k] > 0 && geo.J[v * 4 + k] === q.j) x += geo.W[v * 4 + k]; pin.push(x * on); } }
+      if (pinOn.length) {
+        const t = Math.max(0, Math.min(1, ((top ? top.get(v)! - PIN_HOLD : ch.from!) - geo.hf[v * 3 + 1]) / ease)), on = 1 - t * t * (3 - 2 * t); const own = top ? 0 : Math.min(1, t * 5);   // (under the jaw a whole strand is the head's alone until the swing has it: the skin there goes over to the neck within 2 cm, and tore it)
+        for (const q of pinOn) { let x = 0; for (let k = 0; k < 4; k++) if (geo.W[v * 4 + k] > 0 && geo.J[v * 4 + k] === q.j) x += geo.W[v * 4 + k]; pin.push((x + ((q.j === joints!.head ? 1 : 0) - x) * own) * on); } }
       cols.push(colours[v * 4], colours[v * 4 + 1], colours[v * 4 + 2], colours[v * 4 + 3]);
     }
     for (let t = 0; t + 2 < geo.ind.length; t += 3) {
