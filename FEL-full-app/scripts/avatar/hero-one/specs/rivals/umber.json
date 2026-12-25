@@ -1,0 +1,38 @@
+{
+  "name": "umber",
+  "role": "opponent",
+  "note": "Power forward, afro.",
+  "sex": "woman",
+  "age": 27,
+  "build": "strong",
+  "roots": {
+    "african": 80,
+    "european": 20,
+    "asian": 0
+  },
+  "skin": "dark",
+  "eyes": "brown",
+  "expression": "friendly",
+  "face": {
+    "shape": "round",
+    "brows": "natural",
+    "brow_shape": "arched",
+    "cheeks": 1,
+    "lips": 3,
+    "nose_width": 2,
+    "cheekbones": 1,
+    "eye_size": 1,
+    "mouth_width": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 83,
+    "main": "#5f9a63",
+    "side": "#23402a",
+    "trim": "#f2e8cf",
+    "shorts": "#f2e8cf"
+  }
+}

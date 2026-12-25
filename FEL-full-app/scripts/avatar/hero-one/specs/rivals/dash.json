@@ -1,0 +1,37 @@
+{
+  "name": "dash",
+  "role": "opponent",
+  "note": "Quick guard, fade.",
+  "sex": "man",
+  "age": 24,
+  "build": "athletic",
+  "roots": {
+    "african": 80,
+    "european": 20,
+    "asian": 0
+  },
+  "skin": "dark",
+  "eyes": "brown",
+  "expression": "friendly",
+  "face": {
+    "shape": "heart",
+    "brows": "natural",
+    "brow_shape": "soft",
+    "jaw_width": -1,
+    "nose_width": 2,
+    "lips": 2,
+    "eye_size": 2,
+    "mouth_width": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 59,
+    "main": "#ffc23d",
+    "side": "#5b3b93",
+    "trim": "#3b2266",
+    "shorts": "#5b3b93"
+  }
+}

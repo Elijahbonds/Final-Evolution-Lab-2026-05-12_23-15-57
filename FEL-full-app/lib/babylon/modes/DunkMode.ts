@@ -105,7 +105,7 @@ import { mqVenP1On } from '../core/mqVenice/flags';   // MQ-VEN P1: fel.mq.venic
 import { InputLedger, exposeDunkLedger, type LedgerSnap } from '../core/mqVenice/inputLedger';   // MQ-VEN P1: the input ledger
 import { DUNK_BACKBOARD_Z } from '../visual/venuePropSets';
 import { DunkFlight, DunkSpin, SPIN_720, SPIN_720_UPGRADE_BY, type SpinRecord, runwayTrickFor, cueOf, cueVerdict, cueFireAt, cueLastAt, CUE_BEAT_LABEL, SPIN_RESOLVE_T, runwayTeachLine, CATCH_DIFFICULTY, DUNK_TRICK_ID_BY_CLIP, type RunwayTrick, type DunkTrick } from '../core/DunkSystem';
-import { paneLobVelocity, lobVelocity, lobFlightTime, runTimeToLine, runTimeToLineGather, type GatherStride, canCatch, LOB_CATCH_CLIP_T, glassLobVelocity, bounceLobVelocity, bounceLobMinTime, bounceOntoVelocity, rimRing, FLOOR_E, FLOOR_FRICTION, GLASS_E_N, GLASS_E_T, type V3 } from '../core/DunkLob';
+import { GLASS_CLEAR_ON, glassCatchBeat, paneLobVelocity, lobVelocity, lobFlightTime, runTimeToLine, runTimeToLineGather, type GatherStride, canCatch, LOB_CATCH_CLIP_T, glassLobVelocity, bounceLobVelocity, bounceLobMinTime, bounceOntoVelocity, rimRing, FLOOR_E, FLOOR_FRICTION, GLASS_E_N, GLASS_E_T, type V3 } from '../core/DunkLob';
 import { OBSTACLE_SPECS, OBSTACLE_KINDS, PROP_CAM, clipsObstacle, heightAt, nextObstacle, propCamSpot, propCutDue, isDubble, DUBBLE_HEAD_TOP, DUBBLE_APEX_M, dubbleArc, dubbleArcPower, type ObstacleKind } from '../core/DunkObstacles';
 // DUNK PARKOUR (owner brief 2026-09-18): the glass rebound on the runway (a vector-transfer launch), the two launches, the
 // backboard double-launch, the overdrive dunk. Pure in core/DunkParkour.
@@ -450,6 +450,7 @@ export const DunkMode: ModeDefinition = (() => {
   const glass = { z: CFG.rimZ - HOOP.BOARD_FACE_TO_RIM_CENTRE_M, xMin: -HOOP.BOARD_W / 2, xMax: HOOP.BOARD_W / 2, yMin: CFG.rimHeight - HOOP.BOARD_BOTTOM_BELOW_RIM_M, yMax: CFG.rimHeight + HOOP.BOARD_TOP_ABOVE_RIM_M, found: false };
   const RIM_RING = rimRing({ x: 0, y: CFG.rimHeight, z: CFG.rimZ }, SCAN_RING_M).map((p) => new Vector3(p.x, p.y, p.z));
   const RIM_IRON_R = 0.03;
+  const RIM_RING_AT = { x: 0, y: CFG.rimHeight, z: CFG.rimZ };
   // ── runway tricks (thrown during the hold-run) ──
   let runwayBeat: RunwayTrick | null = null, runwayT = 0, runwayReleased = false, runwayToken = 0;
   let runwayLabels: string[] = [], runwayDifficulty = 0, launchQueued = false;
@@ -3656,9 +3657,14 @@ export const DunkMode: ModeDefinition = (() => {
     // two frames, it is re-solved from where it is: still on its way to the board, off the same glass (if that still meets the
     // board); already off it, the rest of its arc. A throw that was on time is left alone (no kink).
     if (lob.live && !lob.caught && !lob.lost && lob.kind === 'glass' && ballSim.active) {
-      const from = ballSim.pos.clone(), to = catchPointNow(lob.catchT);
+      const from = ballSim.pos.clone(); let later = false;
+      if (!lob.glass && feel('dunk.glassClearOn', GLASS_CLEAR_ON) >= 0.5) {   // lane/motion-dunks: over the iron, not up through it
+        const beat = glassCatchBeat(v3(from), (c) => v3(catchPointNow(c)), glass.z, (h) => h.x >= glass.xMin && h.x <= glass.xMax && h.y >= glass.yMin && h.y <= glass.yMax, RIM_RING_AT, SCAN_RING_M, lob.catchT, GLASS_CATCH_CLIP_T, 0.03);
+        if (beat !== null && beat > lob.catchT) { console.info(`[LOB] glass lob met ${(beat - lob.catchT).toFixed(2)} s later, over the iron`); lob.catchT = beat; later = true; }
+      }
+      const to = catchPointNow(lob.catchT);
       const tf = Math.max(LOB_REAIM_MIN_SEC, lob.catchT - 0.03), left = lob.due - lob.t;
-      if (Math.abs(left - tf) > 2 / 60) {
+      if (later || Math.abs(left - tf) > 2 / 60) {
         if (!lob.glass) {
           const g = glassLobVelocity(v3(from), v3(to), glass.z, tf);
           const onBoard = !!g && g.hit.x >= glass.xMin && g.hit.x <= glass.xMax && g.hit.y >= glass.yMin && g.hit.y <= glass.yMax;

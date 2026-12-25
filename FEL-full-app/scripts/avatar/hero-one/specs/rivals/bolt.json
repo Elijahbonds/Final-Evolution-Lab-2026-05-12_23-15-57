@@ -1,0 +1,36 @@
+{
+  "name": "bolt",
+  "role": "opponent",
+  "note": "Slasher, mid.",
+  "sex": "man",
+  "age": 23,
+  "build": "athletic",
+  "roots": {
+    "african": 45,
+    "european": 30,
+    "asian": 25
+  },
+  "skin": "tan",
+  "eyes": "brown",
+  "expression": "focused",
+  "face": {
+    "shape": "diamond",
+    "brows": "natural",
+    "brow_shape": "straight",
+    "cheekbones": 2,
+    "nose_width": 1,
+    "eye_tilt": 1,
+    "chin": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 57,
+    "main": "#e03333",
+    "side": "#2a0d10",
+    "trim": "#ffba08",
+    "shorts": "#ffba08"
+  }
+}
