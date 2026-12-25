@@ -500,9 +500,9 @@ export const CharacterLibrary = {
     // lacks them, and mobile gets the cheaper variants.
     const tier = tierOf(scene);
     // models-q: a mirror's copies of materials the player's spawn already shaded are not shaded twice (the shoes darken once per call)
+    if (finished) finishHeroOne(meshes, scene, heroTierOf(scene));
+    if (finished) { softenSkinEdge(meshes); hideUnderBody(meshes); }   // lane/cast-one; before the player's look, which shows the skin under a made garment it takes off (lane/builder-bar)
     if (finished) {
-      finishHeroOne(meshes, scene, heroTierOf(scene));
-      softenSkinEdge(meshes); hideUnderBody(meshes);   // lane/cast-one; before the player's look, which shows the skin under a made garment it takes off (lane/builder-bar)
       // lane/hero-closet: the player's own look goes on. One that cannot (a style its head will not take) never plays half dressed: today's body
       if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, heroTierOf(scene)); } catch (e) {
         console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);

@@ -115,3 +115,20 @@ export function followSkin(S: HeadSkin | null, x: number, y: number, z: number, 
   const t = smooth(FOLLOW_NEAR, FOLLOW_FAR, hit.d);
   return [hit.w[0] + (far[0] - hit.w[0]) * t, hit.w[1] + (far[1] - hit.w[1]) * t, hit.w[2] + (far[2] - hit.w[2]) * t];
 }
+
+const GRID = 0.007;
+const grids = new WeakMap<HeadSkin, Map<number, Float32Array>>();
+/** followSkin for the finished heads (lane/builder-bar): their skin is so fine that asking it per hair took most of a style's making. Asked on a 7 mm grid instead, once per
+ *  head, and read between its corners; the shares change over centimetres, so the hair moves as it did (fineStyles.test.ts holds the difference). */
+export function followSkinQuick(S: HeadSkin | null, x: number, y: number, z: number, far: V3): V3 {
+  if (!S || (far[0] === 1 && y - FOLLOW_FAR > S.headOnly)) return far;
+  let g = grids.get(S); if (!g) grids.set(S, (g = new Map()));
+  const X = x / GRID, Y = y / GRID, Z = z / GRID, i = Math.floor(X), j = Math.floor(Y), k = Math.floor(Z), fx = X - i, fy = Y - j, fz = Z - k; let d = 0, s = 0, a = 0, b = 0, c = 0;
+  for (let q = 0; q < 8; q++) {
+    const w = (q & 1 ? fx : 1 - fx) * (q & 2 ? fy : 1 - fy) * (q & 4 ? fz : 1 - fz), I = i + (q & 1), J = j + ((q >> 1) & 1), K = k + (q >> 2), key = (I + 512) * 1048576 + (J + 512) * 1024 + (K + 512);
+    let e = g.get(key); if (!e) { const h = skinUnder(S, I * GRID, J * GRID, K * GRID); g.set(key, (e = h ? Float32Array.of(...h.w, h.d) : Float32Array.of(0, 0, 0, FOLLOW_FAR))); }
+    d += w * e[3]; if (e[3] < FOLLOW_FAR) { s += w; a += w * e[0]; b += w * e[1]; c += w * e[2]; }
+  }
+  if (s < 1e-4) return far; const t = smooth(FOLLOW_NEAR, FOLLOW_FAR, d); a /= s; b /= s; c /= s;
+  return [a + (far[0] - a) * t, b + (far[1] - b) * t, c + (far[2] - c) * t];
+}

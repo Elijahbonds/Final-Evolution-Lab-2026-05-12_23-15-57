@@ -8,7 +8,7 @@ import { HAIR_SWAY, type ResolvedHair } from '../../../creator/look/hair';
 import { HeadKit, HAIR_DETAIL, type HairTier } from './headKit';
 import type { HeadField } from './headField';
 import { GeoBuilder, K, smooth, type HairChain, type V3 } from './geo';
-import { followSkin, HEAD_BAND_MIN } from './headSkin';
+import { followSkin, followSkinQuick, HEAD_BAND_MIN } from './headSkin';
 import { emptyAnchors, type Ctx } from './prims';
 import { STYLE_RECIPES } from './styles';
 import { beard } from './beards';
@@ -115,7 +115,7 @@ function finish(H: HeadField, g: GeoBuilder, winding: 1 | -1, follow: boolean): 
   for (let v = 0; v < n; v++) {
     let b = bindAt(H, g.P[v * 3 + 1], follow);
     // near the skin the hair is bound as the skin is; a beard's free end is the jaw's, wherever it hangs
-    if (follow) b = followSkin(S, g.P[v * 3], g.P[v * 3 + 1], g.P[v * 3 + 2], g.kind[v] === K.beard ? [1, 0, 0] : b);
+    if (follow) b = (g.fine ? followSkinQuick : followSkin)(S, g.P[v * 3], g.P[v * 3 + 1], g.P[v * 3 + 2], g.kind[v] === K.beard ? [1, 0, 0] : b);
     const [wh, wn, ws] = b;
     J[v * 4] = jh; J[v * 4 + 1] = jn; J[v * 4 + 2] = js; J[v * 4 + 3] = 0;
     W[v * 4] = wh; W[v * 4 + 1] = wn; W[v * 4 + 2] = ws; W[v * 4 + 3] = 0;

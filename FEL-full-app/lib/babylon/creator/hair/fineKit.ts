@@ -134,14 +134,14 @@ export function sparse(P: readonly V3[], tol: number): number[] {
   return [...keep].sort((a, b) => a - b);
 }
 
-export interface LockLook { band: number; wide: number; shade?: number; streak?: number; chain?: number; /** the last share of the sheet it shows */ v1?: number; v0?: number; flat?: boolean; tol?: number; alpha?: (t: number) => number; /** soon as wide as it gets */ blunt?: boolean; along0?: number }
+export interface LockLook { band: number; wide: number; shade?: number; streak?: number; chain?: number; /** the last share of the sheet it shows */ v1?: number; v0?: number; flat?: boolean; tol?: number; alpha?: (t: number) => number; /** soon as wide as it gets */ blunt?: boolean; /** it starts among other hair: no thinning and no shadow at its root */ inner?: boolean; along0?: number }
 /** One flat lock along a path, its face turned the way N looks, a little bowed. `at`: where along the whole hair this piece starts (0..1) and ends. */
 export function lock(c: Ctx, P: readonly V3[], N: readonly V3[], o: LockLook, at: [number, number] = [0, 1]): void {
   const g = c.g, keep = sparse(P, o.tol ?? (c.tier === 'desktop' ? 0.0011 : 0.0028)), S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + len(sub(P[i], P[i - 1])));
   const total = S[P.length - 1] || 1, three = !o.flat && c.tier === 'desktop'; let last: number[] = [];
   g.with({ chain: o.chain ?? -1, streak: o.streak ?? 0 }, () => keep.forEach((i, j) => {
     const t = mix(at[0], at[1], S[i] / total), T = norm(sub(P[Math.min(P.length - 1, i + 1)], P[Math.max(0, i - 1)])), side = norm(cross(T, N[i])), n = norm(cross(side, T));
-    const far = at[0] > 0 ? 1 : S[i], w = o.wide * (o.blunt ? smooth(-0.01, 0.014, far) : smooth(-0.012, 0.03, far)) * keyed([[0, 1], [0.75, 1], [1, 0.72]], t) / 2, v = mix(o.v0 ?? 0.01, o.v1 ?? 0.99, t), gp = (p: V3): GP => ({ p, along: mix(o.along0 ?? 0, 1, t), root: 0, shade: mix(Math.min(0.74, o.shade ?? 1), o.shade ?? 1, smooth(0, 0.04, far)), alpha: o.alpha?.(t) ?? mix(0.45, 1, smooth(0, 0.028, far)) });
+    const far = at[0] > 0 ? 1 : S[i], w = o.wide * (o.blunt ? smooth(-0.01, 0.014, far) : smooth(-0.012, 0.03, far)) * keyed([[0, 1], [0.75, 1], [1, 0.72]], t) / 2, v = mix(o.v0 ?? 0.01, o.v1 ?? 0.99, t), gp = (p: V3): GP => ({ p, along: mix(o.along0 ?? 0, 1, t), root: 0, shade: mix(Math.min(o.inner ? 0.9 : 0.74, o.shade ?? 1), o.shade ?? 1, smooth(0, 0.04, far)), alpha: o.alpha?.(t) ?? mix(o.inner ? 0.42 : 0.45, 1, smooth(0, o.inner ? 0.05 : 0.028, far)) });
     const row = three ? [g.vert(gp(add(add(P[i], side, -w), n, -w * 0.22)), norm(add(n, side, -0.45)), fineU(o.band, 0), v), g.vert(gp(add(P[i], n, w * 0.1)), n, fineU(o.band, 0.5), v), g.vert(gp(add(add(P[i], side, w), n, -w * 0.22)), norm(add(n, side, 0.45)), fineU(o.band, 1), v)]
       : [g.vert(gp(add(P[i], side, -w)), norm(add(n, side, -0.35)), fineU(o.band, 0), v), g.vert(gp(add(P[i], side, w)), norm(add(n, side, 0.35)), fineU(o.band, 1), v)];
     if (j) for (let q = 0; q + 1 < row.length; q++) g.I.push(last[q], last[q + 1], row[q + 1], last[q], row[q + 1], row[q]);
@@ -185,7 +185,7 @@ export function fall(c: Ctx, q: Spot, o: FallSpec): { P: V3[]; N: V3[] } {
     if (o.to != null && x[1] < o.to) break;
   }
   for (let s = 0; s < 2; s++) for (let i = 1; i < P.length - 1; i++) P[i] = add(scale(P[i], 0.5), add(P[i - 1], P[i + 1]), 0.25);
-  if (o.wave) { let s = 0; const ph = 6.28 * hash(o.seed, 9); for (let i = 1; i < P.length; i++) { s += st; const T = norm(sub(P[i], P[i - 1])), side = norm(cross(T, N[i])), k1 = o.wave.amp * smooth(0.015, 0.08, s); P[i] = add(add(P[i], side, k1 * Math.sin((s / o.wave.period) * 6.28 + ph)), N[i], k1 * 0.6 * (1 + Math.cos((s / o.wave.period) * 6.28 + ph))); } }
+  if (o.wave) { let s = 0; const ph = 6.28 * hash(o.seed, 9); for (let i = 1; i < P.length; i++) { s += st; const T = norm(sub(P[i], P[i - 1])), side = norm(cross(T, N[i])), k1 = o.wave.amp * smooth(0.015, 0.08, s); P[i] = add(add(P[i], side, k1 * Math.sin((s / o.wave.period) * 6.28 + ph)), N[i], o.wave.amp * smooth(0.035, 0.12, s) * 0.5 * (1 + Math.cos((s / o.wave.period) * 6.28 + ph))); } }
   return { P, N };
 }
 

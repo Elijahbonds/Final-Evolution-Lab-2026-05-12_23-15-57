@@ -13,6 +13,7 @@ import { buildHair, type HairGeo } from './build';
 import { FB, FINE_BANDS, FINE_FILES } from './fine';
 import { FINE_STYLES } from './fineStyles';
 import { K } from './geo';
+import { followSkin, followSkinQuick } from './headSkin';
 import { angOf, headFieldOf, sampleMap, type HeadField } from './headField';
 import { HAIR_BUDGET, hairColours } from './renderHair';
 
@@ -53,6 +54,14 @@ describe('the hair library', () => {
       expect(deep / g.verts, `${style} under the skin`).toBeLessThan(0.02); expect(face, `${style} over the face`).toBe(0); expect(edge, `${style} edge`).toBeGreaterThan(20);
     }
   }, 120_000);
+  it.each(['hero-one', 'cast-one'])('%s: a hair asked on the grid moves with the head as one asked at its own point does', (f) => {
+    const S = heads[f].H.skin!()!, g = make(f, 'Straight', 'desktop'); expect(S).toBeTruthy(); let worst = 0, sum = 0, n = 0;
+    for (let v = 0; v < g.P.length / 3; v += 7) {
+      const [x, y, z] = [g.P[v * 3], g.P[v * 3 + 1], g.P[v * 3 + 2]], far: [number, number, number] = [0, 1, 0], a = followSkin(S, x, y, z, far), b = followSkinQuick(S, x, y, z, far), d = Math.max(...a.map((q, k) => Math.abs(q - b[k])));
+      expect(b[0] + b[1] + b[2]).toBeCloseTo(1, 3); worst = Math.max(worst, d); sum += d; n++;
+    }
+    console.info(`${f} grid: mean ${(sum / n).toFixed(4)} worst ${worst.toFixed(3)} of ${n}`); expect(sum / n).toBeLessThan(0.02); expect(worst).toBeLessThan(0.3);
+  });
   it('beards: skin between the hairs, thinner at the cheek and the lip, and the mouth open', () => {
     const { H } = heads['hero-one'], cover = (b: string): number => { const g = make('hero-one', 'Bald', 'desktop', b); let s = 0; for (const a of g.alpha) s += a > 0.4 ? a : 0; return s / g.verts; };
     expect(cover('stubble')).toBeLessThan(cover('short')); expect(cover('short')).toBeLessThan(cover('full') + 0.05);
