@@ -97,7 +97,7 @@ const v = VIEW[PROFILE], t0 = Date.now(), say = (m: string): void => console.log
 const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const poseFile = process.env.POSE ?? `${OUT}/pose-${PROFILE}.json`;
 let P: string | null = fs.existsSync(poseFile) ? fs.readFileSync(poseFile, 'utf8') : null; const cams: Record<string, string> = {}, info: Record<string, unknown> = {};
-const STRIP: { name?: string; shot: string; looks: Who[] }[] = process.env.STRIP ? JSON.parse(fs.readFileSync(process.env.STRIP, 'utf8')) : [];
+const STRIP: { name?: string; far?: boolean; shot: string; looks: Who[] }[] = process.env.STRIP ? JSON.parse(fs.readFileSync(process.env.STRIP, 'utf8')) : [];
 const shoot = async (p: Page, s: Shot): Promise<Buffer | null> => {
   const ok = await p.evaluate(CAMERA(s)) as string; if (ok !== 'ok') { say(`${s[0]}: ${ok}`); return null; }
   if (cams[s[0]]) await p.evaluate(`(() => { const R = window.__RIG, c = ${cams[s[0]]}; R.cam = c ? { p: R.V.FromArray(c.p), t: R.V.FromArray(c.t) } : null; })()`); else cams[s[0]] = await p.evaluate(`(() => { const q = window.__RIG.cam; return JSON.stringify(q ? { p: q.p.asArray(), t: q.t.asArray() } : null); })()`) as string;
@@ -110,7 +110,7 @@ for (const side of SIDES) {
   const p = await ctx.newPage(); p.setDefaultTimeout(400000);
   p.on('pageerror', (e) => say(`${side} pageerror ${e.message.slice(0, 300)}`)); p.on('console', (m) => { if (/FEL-CHAR\]|FEL-HERO|FEL-ART|GATE|failed|Unable|shader|compile/i.test(m.text())) say(`${side} ${m.text().slice(0, 700)}`); });
   try {
-    await p.goto(`${PAGE}?mode=onevone&perf=off&guest=${PLAYERS[who].guest ? 1 : 0}&feel=${encodeURIComponent(JSON.stringify({ 'art.heroOne': Number(knob), 'look.bodyFormLight': Number(process.env.FORM ?? 0.6) }))}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${PAGE}?mode=onevone&perf=off&guest=${PLAYERS[who].guest ? 1 : 0}&feel=${encodeURIComponent(JSON.stringify({ 'art.heroOne': Number(knob), 'look.bodyFormLight': Number(process.env.FORM ?? 0.6), ...JSON.parse(process.env.FEEL ?? '{}') }))}`, { waitUntil: 'domcontentloaded' });
     for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(400); continue; } held = 0; await p.waitForTimeout(500); }
     const ph = await p.evaluate(() => (window as any).__phase); if (ph !== 'playing') { say(`${side} phase ${ph} ${await p.evaluate(() => (window as any).__err)}`); continue; }
     await p.evaluate(PLAY); await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });
@@ -120,6 +120,7 @@ for (const side of SIDES) {
     for (const name of ONLY) { const s = SHOTS.find((q) => q[0] === name); if (!s) continue; const pic = await shoot(p, s); if (!pic) continue; await sharp(pic).jpeg({ quality: 93 }).toFile(`${OUT}/${PROFILE}-${name}-${tag}.jpg`); say(`${side} ${name}`); }
     if (side === SIDES[SIDES.length - 1]) for (const strip of STRIP) { const s = SHOTS.find((q) => q[0] === strip.shot)!;
       for (const [i, w] of strip.looks.entries()) { const x = answers(w); const how = await p.evaluate(`(() => { const R = window.__RIG, H = window.__HC, id = H.identityFrom(${JSON.stringify(x.closet)}, ${JSON.stringify(x.body)}, null); const t = performance.now(); try { const d = H.dressHeroOne(R.me.body, id, R.scene, ${JSON.stringify(v.mobile ? 'mobile' : 'desktop')}); return JSON.stringify([H.heroOneFor(id), d]); } catch (e) { return String(e); } })()`);
+        if (strip.far) say(`far copy: ${await p.evaluate(`window.__HC.far(window.__RIG.scene, window.__RIG.me.body, window.__RIG.me.url ?? (window.__RIG.me.body.__fel || {}).url)`)}`);
         await settle(p, 6); const pic = await shoot(p, s); if (pic) await sharp(pic).jpeg({ quality: 93 }).toFile(`${OUT}/strip-${PROFILE}-${strip.name ?? strip.shot}-${String(i).padStart(2, '0')}.jpg`); say(`strip ${strip.name ?? strip.shot} ${i} ${how}`); } }
   } catch (e) { say(`${side} FAILED ${(e as Error).message.slice(0, 500)}`); } finally { await ctx.close().catch(() => undefined); }
 }
