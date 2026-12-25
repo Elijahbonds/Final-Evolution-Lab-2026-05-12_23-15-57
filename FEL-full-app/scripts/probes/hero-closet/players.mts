@@ -12,6 +12,8 @@ export const PLAYERS: Record<string, Who> = {
   locs: { face: { skinTone: '#8D5524', hairStyle: 'Locs' } },
   // stays on today's body: a bought pair of shoes
   bought: { face: { skinTone: '#8D5524' }, equipped: { shoes: 'shoes_evo' }, jersey: { number: 11, name: 'JAY' } },
+  // the scan's account (lane/owner-one): `QS='&art.ownerOne=1'` for his finished body
+  owner: { body: 'scan' },
   woman: { body: 'kit-female', face: { hairStyle: 'Ponytail' } },
 };
 export function answers(w: Who): { closet: unknown; body: unknown } {

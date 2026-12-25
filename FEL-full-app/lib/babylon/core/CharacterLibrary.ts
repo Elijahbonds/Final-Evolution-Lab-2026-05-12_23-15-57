@@ -14,7 +14,7 @@ import { registerAuthoredClips } from '../anim/authored';
 import { CLIP_ALIASES } from '../anim/clipAliases';
 import { registerMirroredClips, DANCE_ALIASES, SPAWN_MIRROR_BASES } from '../anim/mirrored-clips';
 import { installSafePlay } from '../anim/clipRegistry';
-import { resolveIdentity, applyIdentity, tintGuestKit, type PlayerIdentity } from './playerIdentity';
+import { resolveIdentity, applyIdentity, applyProportions, tintGuestKit, type PlayerIdentity } from './playerIdentity';
 import { SkinningGuard } from '../anim/SkinningGuard';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { solveArmsDown } from '../anim/restPose';           // M69: E25 finish
@@ -46,6 +46,8 @@ import { dressHeroOne, isDressed } from './heroOneDress';
 import { canPaint } from './heroOnePaint';
 import { finishHeroOne, isFinishedBody, markFinished } from './heroOne';   // lane/hero-one (art.heroOne)
 import { castOneUrl, hideUnderBody, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
+import { isOwnerOneUrl, ownerOneScales } from './ownerOne';   // lane/owner-one (art.ownerOne)
+import { playContextOf } from './playFrame';
 import { installRigExtras, readRigExtras, rigFileFor } from '../anim/rigExtras';   // lane/rig-bar
 import { softenSkinEdge } from './skinEdge';   // lane/cast-one: finished bodies only
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
@@ -291,7 +293,7 @@ const heroTierOf = (scene: Scene): string => { const t = (scene.metadata as { fe
 function answerFor(scene: Scene, id: PlayerIdentity | null, o: { live?: boolean; today?: boolean } = {}): BodyAnswer {
   return bodyFor({
     id, place: placeOf(scene), tier: heroTierOf(scene), context: playerBodyContextOf(scene), flags: demoModelFlags(), live: o.live,
-    paint: canPaint(scene.getEngine() as { isWebGPU?: boolean }), today: o.today || (!!id && !!heroRefused.get(scene)?.has(id.face.hairStyle)),
+    paint: canPaint(scene.getEngine() as { isWebGPU?: boolean }), today: o.today || (!!id && id.body !== 'scan' && !!heroRefused.get(scene)?.has(id.face.hairStyle)),
   });
 }
 
@@ -444,7 +446,7 @@ export const CharacterLibrary = {
     root.rotation = new Vector3(0, opts.yawRad ?? 0, 0);
     root.scaling.setAll(opts.scale ?? 1);
 
-    const finished = isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
+    const finished = isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl) || isOwnerOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
     if (finished) markFinished(root);
     const dressed = finished ? heroLook : null;
     if (mirror || dressed) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
@@ -621,6 +623,7 @@ export const CharacterLibrary = {
         }
       } catch (e) { console.error('[FEL-IDENTITY] GLB hero identity failed', e); }
     }
+    if (isOwnerOneUrl(effectiveUrl) && opts.identity !== false) applyProportions(spawned, ownerOneScales((opts.wears ?? await resolveIdentity().catch(() => null))?.proportions, playContextOf(scene.metadata)));   // lane/owner-one: his height, where a player's height shows
 
     animator.play(baseLoop, { loop: true });
 

@@ -3813,6 +3813,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── cast-one (lane/cast-one, 2026-12-24): the second finished character, a woman, for the owner's look ──
   {
+    // lane/owner-one (2026-12-25): the owner's own likeness, on his account only (lib/babylon/core/ownerOne.ts)
+    id: 'art.ownerOne', label: 'The owner, everywhere he plays: his new body (1) / the scan (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/heroOneSwitch.ts OWNER_ONE',
+    hint: 'The owner made as a finished character, only from the scan already in the game: face, locs, build and tone, in a navy, purple and gold number 1. It stands wherever the scan stands today, for the account the server says owns the scan and for nobody else: on any other account this does nothing. The Physics Arena and the Muscles tab keep the scan. 0 = nothing of it loads. If its file will not load, the scan does. Takes a new match, or ?art.ownerOne=1 for one load.',
+  },
+  {
     id: 'art.castOne', label: 'The 1v1 player: the finished woman, a preview (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/castOne.ts CAST_ONE',
     hint: 'The second finished character, made by the same command as the first: her own face, braids, body and kit in one file, on the same skeleton and moves. Only the player in 1v1 and only while this is on; the finished man goes first when both are on. 0 = nothing of it loads. Takes a new match, or ?art.castOne=1 for one load.',

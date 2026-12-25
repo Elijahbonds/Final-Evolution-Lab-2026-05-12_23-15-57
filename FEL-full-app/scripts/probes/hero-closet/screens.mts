@@ -16,7 +16,7 @@ const EDITS: Record<string, [string, object][]> = {
 fs.mkdirSync(OUT, { recursive: true }); const v = VIEW[PROFILE], t0 = Date.now(), say = (m: string): void => console.log(`[${PROFILE} ${Math.round((Date.now() - t0) / 1000)}s] ${m}`);
 const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const side of SIDES) {
-  const [screen, who, knob] = side.split(':'), tag = side.replaceAll(':', '-'), a = answers(PLAYERS[who]);
+  const [screen, who, knob] = side.split(':'), tag = side.replaceAll(':', '-') + (process.env.TAG ?? ''), a = answers(PLAYERS[who]);
   const ctx = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr, isMobile: v.mobile, hasTouch: v.mobile });
   await ctx.addInitScript({ content: `window.__ANSWERS = ${JSON.stringify(a)}; window.__name = (f) => f;` });
   await ctx.route('**/api/v1/closet**', (r) => (a.closet ? r.fulfill({ json: a.closet }) : r.fulfill({ status: 401, json: { error: 'x' } }))); await ctx.route('**/api/v1/hero-body**', (r) => r.fulfill({ json: a.body as object }));
@@ -30,7 +30,7 @@ for (const side of SIDES) {
     say(`${side} ${n} spawns ${await p.evaluate(() => (window as any).__spawns())} ${JSON.stringify(await p.evaluate(() => (window as any).__report()))}`);
   };
   try {
-    await p.goto(`${PAGE}?screen=${({ tools: 'closet&tab=face', bars: 'workouts' } as Record<string, string>)[screen] ?? screen}&art.heroOne=${knob}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${PAGE}?screen=${({ tools: 'closet&tab=face', bars: 'workouts' } as Record<string, string>)[screen] ?? screen}&art.heroOne=${knob}${process.env.QS ?? ''}`, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => (window as any).__spawns?.() > 0, null, { polling: 500 });
     if (!['closet', 'creator', 'tools'].includes(screen)) await p.waitForFunction(() => !!(window as any).__stage && (window as any).__stage !== 'loading', null, { polling: 500 });
     await shot('0'); if (screen === 'profile') say(`${side} poster ${JSON.stringify(await p.evaluate(() => (window as any).__poster))}`);
