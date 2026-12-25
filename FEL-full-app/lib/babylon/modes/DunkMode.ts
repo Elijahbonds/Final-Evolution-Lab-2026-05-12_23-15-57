@@ -231,7 +231,7 @@ const PUSH_AFTER_STRIKE = 0.1, STRIDE_ADJUST_MAX = 0.2;
  *  middle and short of it (m); a standing man's hips (m); both palms on the ball this long as it changes hands (s); the run's speed where
  *  the take's last stride picks him up (m/s, the owner's own at 2.8 m from the ring); how far from the ring his pose is taken up (m: the
  *  push foot is on the floor in the run and in the take); how fast the ball leaves the net away from his side (m/s); in a hang the wrist this far under the iron and the shoulder this far under the wrist. */
-const WHOLE_RING_AFTER_SEC = 0.02, WHOLE_OVER_RING_M = 0.11, WHOLE_SHORT_OF_MIDDLE_M = 0.05, WHOLE_STAND_M = 0.95, WHOLE_PASS_SEC = 0.045, WHOLE_JOIN_MPS = 5.2, WHOLE_PREP_M = 3.35, WHOLE_BALL_ASIDE_MPS = 0.9, WHOLE_GRIP_M = 0.14, WHOLE_ARM_M = 0.47;
+const WHOLE_RING_AFTER_SEC = 0.02, WHOLE_OVER_RING_M = 0.11, WHOLE_SHORT_OF_MIDDLE_M = 0.05, WHOLE_STAND_M = 0.95, WHOLE_PASS_SEC = 0.045, WHOLE_JOIN_MPS = 5.2, WHOLE_PREP_M = 3.35, WHOLE_BALL_ASIDE_MPS = 0.9, WHOLE_GRIP_M = 0.14, WHOLE_ARM_M = 0.483;
 /** How hard the bounce is pulled onto the stride (per second of phase error): a whole bounce out is back in ~a third of a second. */
 const DRIBBLE_LOCK_GAIN = 3;
 /** The tucked off arm of a 360 (clip degrees: X pitch, Y yaw, Z roll) and how far the tuck may pull the clip's own arm. */
@@ -1558,7 +1558,7 @@ export const DunkMode: ModeDefinition = (() => {
     // knees up under the rim the camera kept the legs and lost the SHOES (bare stumps for 0.3 s, today's body and today's moves). He is always
     // in the contest's picture, so his parts are always drawn (as heroOne.ts has it for the finished body).
     for (const m of player.root.getChildMeshes(false)) if (m.skeleton) m.alwaysSelectAsActiveMesh = true;
-    wholeStop(); whole.w = 0; wholeObs?.remove(); wholeObs = null;
+    wholeStop(); whole.w = 0; whole.hung = 0; wholeObs?.remove(); wholeObs = null;
     whole.body = captureMovesLevel() >= 2 && feel('anim.wholeDunkOn', WHOLE_DUNK_ON) >= 0.5 ? wholeBody(player.skeleton, BETWEEN_LEGS, CAPTURED_MOVES[BETWEEN_LEGS.clip], (player.animator as unknown as { groups: Map<string, AnimationGroup> }).groups.get(BETWEEN_LEGS.clip)) : null;
     if (whole.body) { const sc = ctx.scene, o = sc.onBeforeAnimationsObservable.add(() => whole.body?.restore()); wholeObs = { remove: () => { sc.onBeforeAnimationsObservable.remove(o); } }; console.info('[DUNK-WHOLE] the take is on this body'); }
     polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => (dribble?.active ? dribble.handBone : null) });
@@ -1569,9 +1569,9 @@ export const DunkMode: ModeDefinition = (() => {
   // From the launch line to the end of the landing the body and its way through the air are one take of the owner's, at life speed; the
   // world slows round him. `on` = the root goes his way; `w` = how much of the drawn pose is his (it goes back to the clips when another
   // trick is called or the take is over).
-  const whole = { body: null as WholeBody | null, on: false, slam: false, w: 0, arm: 0, want: 0, life: 0, min: 1, x0: 0, from: 0, held: -1, rate: null as { set: (v: number) => void; end: () => void } | null, off: new Vector3(), go: 1, ring: RIM_RADIUS, root: new Vector3(), yaw: 0 };
+  const whole = { body: null as WholeBody | null, on: false, slam: false, w: 0, arm: 0, want: 0, life: 0, min: 1, x0: 0, from: 0, held: -1, rate: null as { set: (v: number) => void; end: () => void } | null, off: new Vector3(), go: 1, ring: RIM_RADIUS, root: new Vector3(), yaw: 0, /** how far he hangs from the one hand (0..1) */ hung: 0 };
   const _wh = new Vector3(), _whHips = new Vector3(), _whA = new Vector3(), _whB = new Vector3(), _whInv = new Matrix();
-  const _grip = new Vector3();
+  const _grip = new Vector3(), _whUp = new Vector3();
   let wholeObs: { remove: () => void } | null = null;
   const wholeWanted = (): boolean => !!whole.body && turn === 'player' && footNow() === 'two' && !obstacle && !lob.live && !isOop(prop) && !isDubble(prop) && !busRun && feel('anim.wholeDunkOn', WHOLE_DUNK_ON) >= 0.5;
   /** Where the take puts his hips in the world at `life` (the runway comes at the ring along −z, so his left is +x). */
@@ -1597,12 +1597,14 @@ export const DunkMode: ModeDefinition = (() => {
     { const m = ctx.scene.meshes.find((x) => /(^|_)rim$/i.test(x.name) && x.name !== 'juice_rim' && x.isEnabled() && Vector3.Distance(x.getAbsolutePosition(), rim) < 0.2), e = m?.getBoundingInfo().boundingBox.extendSizeWorld.x ?? 0; whole.ring = m && !m.isVisible ? SCAN_RING_M : e > 0.2 && e < 0.6 ? e - 0.03 : RIM_RADIUS; }   // the ring the player sees: the scanned hoop's when it stands in for the drawn one (which is hidden then, and half as wide again)
     console.info(`[DUNK-WHOLE] joined at ${whole.life.toFixed(2)} s, ${dist.toFixed(2)} m out · slowest ${whole.min.toFixed(2)} · ring drawn ${whole.ring.toFixed(3)} · hand to the ring by ${b.nudge.x.toFixed(2)} ${b.nudge.y.toFixed(2)} ${b.nudge.z.toFixed(2)}`);
   }
+  /** The way he hangs: straight up, or the swing's own (the root rolls with it). */
+  function wholeUp(out: Vector3): Vector3 { player.root.computeWorldMatrix(true); return Vector3.TransformNormalToRef(Vector3.UpReadOnly, player.root.getWorldMatrix(), out).normalize(); }
   /** THE HANG after a whole take: the hand on the front iron and the arm long under it (it held the middle of the ring with a bent elbow). */
   function wholeHang(dt: number): void {
     const a = arms[hs('Right')]; if (!a || !hangBase) return;
     const sh = a.shoulder.getAbsolutePosition(); _grip.set(rim.x + whole.ring * 0.24, rim.y - WHOLE_GRIP_M, rim.z + whole.ring * 0.97);
-    if (hangHeldSec > 0.6 || Math.abs(swingAng) > 0.05) return;
-    const k = 1 - Math.exp(-dt / 0.12); hangBase.x += (_grip.x - sh.x) * k; hangBase.y += (_grip.y - WHOLE_ARM_M - sh.y) * k; hangBase.z += (_grip.z + 0.06 - sh.z) * k;
+    whole.hung = Math.min(1, hangHeldSec / 0.3); whole.hung *= whole.hung * (3 - 2 * whole.hung); wholeUp(_whUp);   // the body under that hand (WholeBody.hang), along the swing when he swings
+    const k = 1 - Math.exp(-dt / 0.12); hangBase.x += (_grip.x - _whUp.x * WHOLE_ARM_M - sh.x) * k; hangBase.y += (_grip.y - _whUp.y * WHOLE_ARM_M - sh.y) * k; hangBase.z += (_grip.z + 0.06 - sh.z) * k;
     player.root.position.z = hangBase.z;
   }
   /** …and off the iron he comes down as in the take: its own fall from the height he hangs at, and its landing. */
@@ -1618,6 +1620,7 @@ export const DunkMode: ModeDefinition = (() => {
   function wholeTick(dt: number): void {
     const b = whole.body; if (!b) return;
     whole.w = clamp(whole.w + (whole.want > 0 ? dt / 0.12 : -dt / 0.22), 0, 1); whole.arm = whole.want > 0 ? Math.min(1, whole.arm + dt / 0.2) : Math.min(whole.arm, whole.w);
+    if (!hangOn && (whole.w >= 1 || !whole.on)) whole.hung = 0;   // the take has him again (or he is done)
     if (!whole.on) return;
     const t = b.take; whole.go = Math.min(1, whole.go + dt / 0.15); whole.life = Math.min(t.end, whole.life + dt * whole.go * worldRate(t, whole.life, whole.min)); whole.rate?.set(worldRate(t, whole.life, whole.min));
     wholeAt(whole.life, _whHips);
@@ -3853,6 +3856,7 @@ export const DunkMode: ModeDefinition = (() => {
     applySpinLayer();
     armRoomTick();         // motion-bar: room for a long arm, before the reach
     applyPostureLayer();   // DUNK-POSTURE: thoracic / clavicles / head, the rim-locked chest aim, the eyes — before the reach
+    if (whole.hung > 0 && whole.body && !replaying) whole.body.hang(whole.hung, hs('Right'), wholeUp(_whUp));   // lane/motion-dunks: hung from that hand, before the reach
     applyWrists();         // DUNK MOTION phase 3: before the reach, which aims the BALL through this frame's palm
     applyPalm();           // DUNK MOTION phase 9: the palm over the ball through the jam, so the reach aims the ball the flush holds
     applyDubbleReach();    // DUNK MOTION phase 10: the hand down onto the ball on the helper's head
@@ -5416,6 +5420,7 @@ export const DunkMode: ModeDefinition = (() => {
     // THE FLIGHT'S ONCE-A-FLIGHT FLAGS ARE PER ATTEMPT (2026-09-18, measured: the bus wall run refused attempt 2 of a night — busRan, like
     // doubleLaunched / skyTapped / boardRan, was reset at the mode's start only, so every second flight of a night found its board / sky / bus 'spent')
     vectorAt = -1e9; vectorWallRun = false; doubleLaunched = false; doubleLaunchLift = 0; boardSwung = false; hangBase = null; swingAng = 0; skyTapped = false; boardTopFlip = false; boardRan = false; l1DownAt = -1; busRun = null; busLaunch = null; busRan = false;
+    whole.hung = 0;   // lane/motion-dunks
     wholeStop(); whole.w = 0; whole.arm = 0; whole.slam = false; resetLob(); resetRunway(); ballSim.stop(); looseBall = false; flush = null; jamPrevLive = false; dribble?.update(0, 0, false); gatherLatched = false; gatherStride = false; gatherRun = null; finishRelease = -1; attachBallToHand(ball, player.skeleton, 'RightHand'); ebState.inLeftHand = hs('Right') === 'Left'; setWin('run');
     settleLatch = false; settleArmed = false; fovRelease(); setTrail('soft');   // juice soft: back to the runway
     void setupProp(ctx);
