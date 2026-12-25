@@ -8,6 +8,7 @@ import { LoadAssetContainerAsync, NullEngine, Quaternion, Scene } from '@babylon
 import type { AnimationGroup, Skeleton, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import { AIM_RE } from '../core/OccluderFade';
 import { WHOLE_ARM_RE, WHOLE_HIPS_RE } from '../core/WholeDunk';
 import { LEG_RE } from './animPolish';
 import { registerAuthoredClips } from './authored';
@@ -25,6 +26,9 @@ const RULES: [string, RegExp, string[]][] = [
   ['the carry: a leg (animPolish LEG_RE)', LEG_RE, LEGS],
   ['a captured upper body over today\'s legs (captureClip UPPER_RE)', UPPER_RE, [...TRUNK, ...ARMS]],
   ['the whole take: the arms (WholeDunk WHOLE_ARM_RE)', WHOLE_ARM_RE, ARMS],
+  ['the clear view: the head (OccluderFade AIM_RE)', AIM_RE[0], ['Head']],
+  ['the clear view: the chest', AIM_RE[1], ['Spine2']],
+  ['the clear view: the hips', AIM_RE[2], ['Hips']],
   ['the whole take: the hips (WholeDunk WHOLE_HIPS_RE)', WHOLE_HIPS_RE, ['Hips']],
 ];
 /** End-anchored bone patterns that are right as they are, and why. */

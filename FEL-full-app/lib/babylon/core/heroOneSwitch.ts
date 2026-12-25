@@ -5,4 +5,4 @@
  *  player's whole look shows on it; 3 = the same, and also in the places still being checked. Waits for the owner. */
 export const HERO_ONE = 0;
 /** One more each time the finished body's file or the way it is dressed changes: every kept picture of it is taken again. */
-export const HERO_ONE_BUILD = 1;
+export const HERO_ONE_BUILD = 2;
