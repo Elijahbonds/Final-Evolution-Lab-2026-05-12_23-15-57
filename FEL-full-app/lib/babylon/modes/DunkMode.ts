@@ -98,13 +98,13 @@ import { FINISH_OVER_RING, OVER_RING, overRingOn, overRingAim, overRingLeg, over
 import { feel } from '../../feel-panel/feel';
 import { buildCaptureClip, captureMovesLevel } from '../anim/captureClip';   // motion-bar
 import { CAPTURED_MOVES } from '../anim/authored/capturedMoves';
-import { SCOOP_LOB, WHOLE_LOB_SCOOP_ON, LOB_SCOOP_LEAD, LOB_SCOOP_MIN_FLIGHT, lobMeetSec, SCAN_RING_M, SCOOP_360, WHOLE_SCOOP_ON, BETWEEN_LEGS, CELEB_FROM_CROUCH, WHOLE_DUNK_ON, joinAt, slamBounceMps, slowFor, wholeCamSpot, wholeBody, worldRate, type WholeBody } from '../core/WholeDunk';   // lane/motion-dunks: the owner's dunk as one take
+import { AUT_TAKE, WHOLE_AUT_ON, gapLeft, SCOOP_LOB, WHOLE_LOB_SCOOP_ON, LOB_SCOOP_LEAD, LOB_SCOOP_MIN_FLIGHT, lobMeetSec, SCAN_RING_M, SCOOP_360, WHOLE_SCOOP_ON, BETWEEN_LEGS, CELEB_FROM_CROUCH, WHOLE_DUNK_ON, joinAt, slamBounceMps, slowFor, wholeCamSpot, wholeBody, worldRate, type WholeBody } from '../core/WholeDunk';   // lane/motion-dunks: the owner's dunk as one take
 import { ArmRoom, givenBack, roomFor } from '../anim/armRoom';   // motion-bar: a long arm at the ring
 import { rimCutSpot, RIM_CUT_OFFSET, clearOfHoop, runUpTune, tuneKey, dunkFramingOn } from '../core/dunkCamFraming';   // CAMERA TIP: cam.dunkFraming (default off)
 import { mqVenP1On } from '../core/mqVenice/flags';   // MQ-VEN P1: fel.mq.venice.p1.inputLedger (default off)
 import { InputLedger, exposeDunkLedger, type LedgerSnap } from '../core/mqVenice/inputLedger';   // MQ-VEN P1: the input ledger
 import { DUNK_BACKBOARD_Z } from '../visual/venuePropSets';
-import { DunkFlight, DunkSpin, SPIN_720, SPIN_720_UPGRADE_BY, type SpinRecord, runwayTrickFor, cueOf, cueVerdict, cueFireAt, cueLastAt, CUE_BEAT_LABEL, SPIN_RESOLVE_T, runwayTeachLine, CATCH_DIFFICULTY, DUNK_TRICK_ID_BY_CLIP, type RunwayTrick, type DunkTrick } from '../core/DunkSystem';
+import { DunkFlight, DunkSpin, AUT_360, SPIN_720, SPIN_720_UPGRADE_BY, type SpinRecord, runwayTrickFor, cueOf, cueVerdict, cueFireAt, cueLastAt, CUE_BEAT_LABEL, SPIN_RESOLVE_T, runwayTeachLine, CATCH_DIFFICULTY, DUNK_TRICK_ID_BY_CLIP, type RunwayTrick, type DunkTrick } from '../core/DunkSystem';
 import { paneLobVelocity, lobVelocity, lobFlightTime, runTimeToLine, runTimeToLineGather, type GatherStride, canCatch, LOB_CATCH_CLIP_T, glassLobVelocity, bounceLobVelocity, bounceLobMinTime, bounceOntoVelocity, rimRing, FLOOR_E, FLOOR_FRICTION, GLASS_E_N, GLASS_E_T, type V3 } from '../core/DunkLob';
 import { OBSTACLE_SPECS, OBSTACLE_KINDS, PROP_CAM, clipsObstacle, heightAt, nextObstacle, propCamSpot, propCutDue, isDubble, DUBBLE_HEAD_TOP, DUBBLE_APEX_M, dubbleArc, dubbleArcPower, type ObstacleKind } from '../core/DunkObstacles';
 // DUNK PARKOUR (owner brief 2026-09-18): the glass rebound on the runway (a vector-transfer launch), the two launches, the
@@ -1570,12 +1570,17 @@ export const DunkMode: ModeDefinition = (() => {
       if (!takes.has(SCOOP_360.clip)) { const g = buildCaptureClip(ctx.scene, player.skeleton, SCOOP_360.clip, CAPTURED_MOVES[SCOOP_360.clip]); if (g) { player.animator.register(g); if (RIGHT_HANDED) mirrorGroupsInPlace([g], player.skeleton); } }
       whole.scoop = wholeBody(player.skeleton, SCOOP_360, CAPTURED_MOVES[SCOOP_360.clip], takes.get(SCOOP_360.clip));
     }
+    whole.aut = null;
+    if (whole.body && feel('anim.wholeAutOn', WHOLE_AUT_ON) >= 0.5) {   // AUT 360: its own take
+      if (!takes.has(AUT_TAKE.clip)) { const g = buildCaptureClip(ctx.scene, player.skeleton, AUT_TAKE.clip, CAPTURED_MOVES[AUT_TAKE.clip]); if (g) { player.animator.register(g); if (RIGHT_HANDED) mirrorGroupsInPlace([g], player.skeleton); } }
+      whole.aut = wholeBody(player.skeleton, AUT_TAKE, CAPTURED_MOVES[AUT_TAKE.clip], takes.get(AUT_TAKE.clip));
+    }
     whole.lob = null; lobScoop.called = false; lobScoop.on = false;
     if (whole.body && feel('anim.wholeLobScoopOn', WHOLE_LOB_SCOOP_ON) >= 0.5) {   // the 360 scoop off a lob: its own take
       if (!takes.has(SCOOP_LOB.clip)) { const g = buildCaptureClip(ctx.scene, player.skeleton, SCOOP_LOB.clip, CAPTURED_MOVES[SCOOP_LOB.clip]); if (g) { player.animator.register(g); if (RIGHT_HANDED) mirrorGroupsInPlace([g], player.skeleton); } }
       whole.lob = wholeBody(player.skeleton, SCOOP_LOB, CAPTURED_MOVES[SCOOP_LOB.clip], takes.get(SCOOP_LOB.clip));
     }
-    if (whole.body) { const sc = ctx.scene, o = sc.onBeforeAnimationsObservable.add(() => { whole.lob?.restore(); whole.scoop?.restore(); whole.first?.restore(); }); wholeObs = { remove: () => { sc.onBeforeAnimationsObservable.remove(o); } }; console.info('[DUNK-WHOLE] the take is on this body'); }
+    if (whole.body) { const sc = ctx.scene, o = sc.onBeforeAnimationsObservable.add(() => { whole.lob?.restore(); whole.scoop?.restore(); whole.aut?.restore(); whole.first?.restore(); }); wholeObs = { remove: () => { sc.onBeforeAnimationsObservable.remove(o); } }; console.info('[DUNK-WHOLE] the take is on this body'); }
     polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => polishDribbleHand(player.skeleton, dribble?.active ? dribble.handBone : null) });
     ctx.camDirector.snapTo(player.root.position, rim);
     ctx.heroRef.current = player.root;
@@ -1586,7 +1591,7 @@ export const DunkMode: ModeDefinition = (() => {
   // goes off as the flight's first trick, or is called in the last strides (then those strides and the take-off are his too).
   // `on` = the root goes his way; `w` = how much of the drawn pose is his (it goes back to the clips when another trick is called or the
   // take is over).
-  const whole = { body: null as WholeBody | null, on: false, slam: false, w: 0, arm: 0, want: 0, life: 0, min: 1, x0: 0, from: 0, held: -1, rate: null as { set: (v: number) => void; end: () => void } | null, off: new Vector3(), go: 1, ring: RIM_RADIUS, root: new Vector3(), yaw: 0, roll: 0, /** this flight may go over to it */ ok: false, /** called in the last strides, before the feet leave */ ground: false, /** the between-the-legs, the scoops, and the take he is leaving for the lob's (with its own clock and place) */ first: null as WholeBody | null, scoop: null as WholeBody | null, lob: null as WholeBody | null, prev: null as { b: WholeBody; life: number; x0: number; from: number } | null, inSec: 0.12, /** where today's jump had him against the take, given up from life `l0` on */ gap: new Vector3(), l0: 0, /** the life at which the take is as high as he was at the call (0 = its own height) */ ly: 0, /** seconds since he went back to today's jump */ back: -1, /** how far he hangs from the one hand (0..1) */ hung: 0 };
+  const whole = { body: null as WholeBody | null, on: false, slam: false, w: 0, arm: 0, want: 0, life: 0, min: 1, x0: 0, from: 0, held: -1, rate: null as { set: (v: number) => void; end: () => void } | null, off: new Vector3(), go: 1, ring: RIM_RADIUS, root: new Vector3(), yaw: 0, roll: 0, /** this flight may go over to it */ ok: false, /** called in the last strides, before the feet leave */ ground: false, /** the between-the-legs, the scoops, and the take he is leaving for the lob's (with its own clock and place) */ first: null as WholeBody | null, scoop: null as WholeBody | null, lob: null as WholeBody | null, aut: null as WholeBody | null, prev: null as { b: WholeBody; life: number; x0: number; from: number } | null, inSec: 0.12, /** where today's jump had him against the take, given up from life `l0` on */ gap: new Vector3(), l0: 0, /** the life at which the take is as high as he was at the call (0 = its own height) */ ly: 0, /** seconds since he went back to today's jump */ back: -1, /** how far he hangs from the one hand (0..1) */ hung: 0 };
   const _wh = new Vector3(), _whHips = new Vector3(), _whA = new Vector3(), _whB = new Vector3(), _whInv = new Matrix();
   const _grip = new Vector3(), _whUp = new Vector3();
   let wholeObs: { remove: () => void } | null = null, hangSlowEnd: (() => void) | null = null;   // (the hang's own slow motion, ended when a take brings its own)
@@ -1619,7 +1624,7 @@ export const DunkMode: ModeDefinition = (() => {
   /** The ball meets the ring exactly: where his palm has it at that moment, against the top of the ring the player sees. */
   function wholeAim(ctx: ModeContext): void {
     const b = whole.body!, t = b.take; b.nudge.set(0, 0, 0); whole.off.set(0, 0, 0); whole.l0 = 0; whole.ly = 0;
-    whole.x0 = 0; whole.from = 0; wholeAt(t.ring, _whHips); b.pose(t.ring, 1, _whHips); wholePalm(hs('Right'), _whA); b.restore();
+    whole.x0 = 0; whole.from = 0; wholeAt(t.ring, _whHips); b.pose(t.ring, 1, _whHips); wholePalm(hs('Right'), _whA); if (t.both) { wholePalm(hs('Left'), _whB); Vector3.LerpToRef(_whA, _whB, 0.5, _whA); } b.restore();
     b.nudge.set(rim.x - _whA.x, rim.y + WHOLE_OVER_RING_M - _whA.y, _whA.z - (rim.z + WHOLE_SHORT_OF_MIDDLE_M));
     if (b.nudge.length() > WHOLE_NUDGE_MAX_M) console.warn(`[DUNK-WHOLE] the slam hand is ${b.nudge.length().toFixed(2)} m off the ring in this take: a wrong hand?`);
     const m = ctx.scene.meshes.find((x) => /(^|_)rim$/i.test(x.name) && x.name !== 'juice_rim' && x.isEnabled() && Vector3.Distance(x.getAbsolutePosition(), rim) < 0.2), e = m?.getBoundingInfo().boundingBox.extendSizeWorld.x ?? 0; whole.ring = m && !m.isVisible ? SCAN_RING_M : e > 0.2 && e < 0.6 ? e - 0.03 : RIM_RADIUS;   // the ring the player sees: the scanned hoop's when it stands in for the drawn one (which is hidden then, and half as wide again)
@@ -1724,7 +1729,7 @@ export const DunkMode: ModeDefinition = (() => {
     if (!whole.on) return;
     const t = b.take; whole.go = Math.min(1, whole.go + dt / 0.15); whole.life = Math.min(t.end, whole.life + dt * whole.go * worldRate(t, whole.life, whole.min)); whole.rate?.set(worldRate(t, whole.life, whole.min));
     if (whole.prev) { if (whole.w >= 1 || whole.want === 0) whole.prev = null; else whole.prev.life = Math.min(whole.prev.b.take.ring, whole.prev.life + dt * worldRate(t, whole.life, whole.min)); }
-    if (whole.l0 > 0) { const k = clamp((whole.life - whole.l0) / (t.slowTo - whole.l0), 0, 1); whole.gap.scaleToRef(1 - k * k * (3 - 2 * k), whole.off); if (k >= 1) whole.l0 = 0; }
+    if (whole.l0 > 0) { const left = gapLeft(t, whole.l0, whole.life); whole.gap.scaleToRef(left, whole.off); if (left <= 0) whole.l0 = 0; }
     wholeAt(whole.life, _whHips);
     player.root.position.set(_whHips.x, whole.life >= t.down ? 0 : Math.max(0, _whHips.y - WHOLE_STAND_M), _whHips.z);
     const left = whole.go < 1 || whole.w < 1 ? 1 - whole.w * whole.w * (3 - 2 * whole.w) : 0; player.root.position.addInPlace(_wh.copyFrom(whole.root).scaleInPlace(left));
@@ -1749,7 +1754,8 @@ export const DunkMode: ModeDefinition = (() => {
     if (whole.held !== i) { whole.held = i; attachBallToHand(ball, player.skeleton, `${side}Hand`); ebState.inLeftHand = side === 'Left'; console.info(`[HANDS] whole: the ball in the ${b.take.ball[i][1].toLowerCase()} hand @${whole.life.toFixed(2)}`); }
     wholePalm(side, _whA);
     const since = i > 0 ? whole.life - b.take.ball[i][0] : 9, until = i < b.take.ball.length - 1 ? b.take.ball[i + 1][0] - whole.life : 9, near = Math.min(since, until);   // both palms are on it as it changes hands
-    if (near < WHOLE_PASS_SEC) { wholePalm(other, _whB); Vector3.LerpToRef(_whA, _whB, 0.5 * (1 - near / WHOLE_PASS_SEC), _whA); }
+    if (b.take.both) { wholePalm(other, _whB); Vector3.LerpToRef(_whA, _whB, 0.5 * (qteHit && whole.life > b.take.ring ? Math.max(0, 1 - (whole.life - b.take.ring) / 0.1) : 1), _whA); }
+    else if (near < WHOLE_PASS_SEC) { wholePalm(other, _whB); Vector3.LerpToRef(_whA, _whB, 0.5 * (1 - near / WHOLE_PASS_SEC), _whA); }
     if (lobScoop.met < 1) { lobScoop.met = Math.min(1, lobScoop.met + (ikScene?.getEngine().getDeltaTime() ?? 16) / 100); Vector3.LerpToRef(catchWorld, _whA, sm(lobScoop.met), _whA); }   // (a lob: from where the hands met it into the palm)
     arms[side]!.hand.getWorldMatrix().invertToRef(_whInv); Vector3.TransformCoordinatesToRef(_whA, _whInv, ball.position); ball.computeWorldMatrix(true);
   }
@@ -3412,7 +3418,7 @@ export const DunkMode: ModeDefinition = (() => {
     // DUNK MOTION phase 10: the Dubble Up's trick is thrown WITH the ball — pressed before the grab, it fires on the grab
     // (read NOW, while the direction is held — replayed at the grab the d-pad was long released and nothing matched: the trick never fired)
     if (!isA && obstacle?.dubble && !dubbleGrabbed && phase === 'cinematic') { const t = flight.peek(e); if (t) { dubbleAir = t; console.info(`[DUBBLE] ${t.id} waits for the grab`); } return; }
-    const trick = flight.peek(e);
+    const asked = flight.peek(e), trick = asked?.id === 'spin360' && gatherHeld && whole.aut && whole.ok && trickLabels.length === 0 && !armedAir && clipTime <= WHOLE_CALL_BY ? AUT_360 : asked;   // lane/motion-dunks: L2 held through the jump: both hands stay on it
     // DUNK-BODY-MID: A IS THE SLAM. Three presses used to be swallowed here — a bare A (nothing matched, nothing
     // happened), an A under a direction the last trick had already spent, and an A under a direction whose trick could
     // no longer fire. All three are the player asking to slam; all three go to the buffer now. Only a FRESH direction
@@ -3491,7 +3497,7 @@ export const DunkMode: ModeDefinition = (() => {
       spin.start(cue.turns * HX, clipTime, SPIN_RESOLVE_T); liveSpin = spin.record;   // phase 8: the mirror image turns the other way
       console.info(`[DUNK-CUE] spin ${cue.turns} turn(s) @${clipTime.toFixed(2)} → rim-facing by ${SPIN_RESOLVE_T.toFixed(2)}`);
     }
-    { const own = trickLabels.length !== 1 ? null : trick.id === BETWEEN_LEGS_ID ? whole.first : trick.id === SCOOP_360.trick ? whole.scoop : null;   // lane/motion-dunks
+    { const own = trickLabels.length !== 1 ? null : trick.id === BETWEEN_LEGS_ID ? whole.first : trick.id === SCOOP_360.trick ? whole.scoop : trick.id === AUT_360.id ? whole.aut : null;   // lane/motion-dunks
       if (whole.on && trickLabels.length === 1 && whole.body!.take.trick === trick.id) { /* he is in it already */ } else if (own) wholeCall(ctx, own); else wholeBack(); }
     playAir(trick.clip, rate);   // A+ P8 H5: a trick that ends in the air holds its last frame · DUNK MOTION phase 4: paced to the slam's beat
     hype = Math.min(100, hype + 6);

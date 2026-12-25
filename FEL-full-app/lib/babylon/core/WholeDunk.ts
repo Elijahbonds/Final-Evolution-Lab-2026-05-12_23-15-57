@@ -33,6 +33,10 @@ export interface WholeTake {
   ball: readonly (readonly [number, 'Left' | 'Right'])[];
   /** Off a lob: the moment both hands meet the ball. */
   meet?: number;
+  /** Both hands stay on the ball, floor to ring: it sits between the palms. */
+  both?: boolean;
+  /** The ground today's jump had over the take is given up all the way to the ring (else by slowTo): his ball comes up late, so he must still be coming in. */
+  giveToRing?: boolean;
 }
 export const BETWEEN_LEGS: WholeTake = { clip: 'dunk_whole_between_legs', trick: 'betweenlegs', t0: 0.2, off: 0.71, slowFrom: 0.92, slowTo: 1.2, ring: 1.335, down: 1.66, end: 2.06, ball: [[0, 'Right'], [0.79, 'Left'], [1.02, 'Right']] };
 
@@ -46,11 +50,19 @@ export const WHOLE_SCOOP_ON = 0;
 export const SCOOP_LOB: WholeTake = { clip: 'dunk_whole_lob_scoop', trick: 'spin360', t0: 0, off: 0.154, slowFrom: 0.3, slowTo: 0.63, ring: 0.73, down: 0.99, end: 1.4, ball: [[0, 'Right']], meet: 0.055 };
 /** Knob `anim.wholeLobScoopOn`: 1 = the 360 called while a lob is in the air is that take, and that ball is met early. It needs `anim.wholeDunkOn`. (new, off) */
 export const WHOLE_LOB_SCOOP_ON = 0;
+/** AUT 360: the owner's two-handed 360 off two feet, both hands on the ball up into the ring. */
+export const AUT_TAKE: WholeTake = { clip: 'dunk_whole_aut_360', trick: 'aut360', t0: 0, off: 0.343, slowFrom: 0.5, slowTo: 0.68, ring: 0.867, down: 1.19, end: 1.6, ball: [[0, 'Right']], both: true, giveToRing: true };
+/** Knob `anim.wholeAutOn`: 1 = the 360 called with L2 held through the jump is AUT 360. It needs `anim.wholeDunkOn`. (new, off: the owner has not seen it) */
+export const WHOLE_AUT_ON = 0;
 /** Seconds before the take's first picture that he starts over to it · the call is refused when less than this is left to meet the ball. (new, on trial) */
 export const LOB_SCOOP_LEAD = 0.08, LOB_SCOOP_MIN_FLIGHT = 0.3;
 /** Seconds after the take-off line at which the ball is met: the run-in take joined at `life`, then this one's crouch. */
 export const lobMeetSec = (run: WholeTake, lob: WholeTake, life: number): number => Math.max(0, run.off - life - (lob.off - (lob.meet ?? 0)));
 
+/** How much of what today's jump had over the take is still there at `life`, a call at `from` (1 .. 0). */
+export function gapLeft(t: WholeTake, from: number, life: number): number {
+  const u = Math.min(1, Math.max(0, (life - from) / ((t.giveToRing ? t.ring : t.slowTo) - from))); return t.giveToRing ? (1 - u) ** 1.2 : 1 - u * u * (3 - 2 * u);
+}
 /** The arms and the hips by their node's name, the suffix of a spawned body included (anim/matchNames.test.ts). */
 export const WHOLE_ARM_RE = /(Shoulder|Arm|Hand)(_|$)/, WHOLE_HIPS_RE = /(^|:)Hips(_|$)/;
 const ease = (u: number): number => { const x = Math.min(1, Math.max(0, u)); return x * x * (3 - 2 * x); };

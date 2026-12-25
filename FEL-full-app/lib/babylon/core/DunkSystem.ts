@@ -82,6 +82,10 @@ export const SPIN_720: DunkTrick = { id: 'spin720', label: '720', dir: 'right', 
 /** The 360 can become a 720 until this far through its turn (the second revolution needs the rest of the window). */
 export const SPIN_720_UPGRADE_BY = 0.55;
 
+/** AUT 360 (owner, 2026-12-25): the 360 with both hands on the ball from the floor to the ring, off two feet. The 360's own press with L2 held through the
+ *  jump; it lives in its whole take only (core/WholeDunk AUT_TAKE, knob anim.wholeAutOn, ships 0). (difficulty and window cost: proposed, the owner's to set) */
+export const AUT_360: DunkTrick = { id: 'aut360', label: 'AUT 360', dir: 'right', btn: 'B', clip: 'dunk_360_scoop', difficulty: 3.2, windowCost: 0.36 };
+
 /** Trick id by its clip (the replay re-fires clips; the posture layer wants the trick). */
 export const DUNK_TRICK_ID_BY_CLIP: Record<string, string> = Object.fromEntries([...DUNK_TRICKS, SPIN_720].map((t) => [t.clip, t.id]));
 
@@ -196,6 +200,7 @@ export const DUNK_CUES: Record<string, DunkCue> = {
   // flush (Wilkins). Fired at the rise, its 0.6 s capture was over by the hang and the flight waited 0.4 s for the slam.
   windmill:    { fire: 'rise', last: 'hang', facing: 'faceRim' },   // phase 6: the circle at real speed (0.85 s) needs the flight from the rise; paced to the slam
   spin360:     { fire: 'rise', last: 'hang',    facing: 'spinThrough', turns: 1 },   // the turn needs the flight: rise → carry-up
+  aut360:      { fire: 'rise', last: 'hang',    facing: 'spinThrough', turns: 1 },   // the 360's own beats
   spin720:     { fire: 'rise', last: 'hang',    facing: 'spinThrough', turns: 2 },   // phase 10b: the 360 thrown again — two turns in the same window
   eastbay:     { fire: 'rise', last: 'hang',    facing: 'faceRim' },                 // a 1.5 s body: it has to start early
   tomahawk:    { fire: 'hang', last: 'preSlam', facing: 'faceRim' },
@@ -446,6 +451,7 @@ export const SIGNATURE_DUNKS: readonly SignatureDunk[] = [
   // legs, the right hand. And the 720 — two whole turns before the slam — first thrown by Taurian "Air Up There" Fontenette (AND1, 2006).
   { id: 'cartwheel_eastbay', runway: 'cartwheel', air: ['eastbay'], name: 'THE CARTWHEEL EASTBAY', by: 'FLIGHT NIGHT', nod: 1.6 },
   { id: '720', air: ['spin720'], name: 'THE 720', by: 'FLIGHT NIGHT', nod: 1.4 },
+  { id: 'aut360', air: ['aut360'], name: 'AUT 360', by: 'FLIGHT NIGHT', nod: 0.6 },
   // THE CHAINS (owner, 2026-09-16). Named combinations, in the order they have to be thrown — a signature is a
   // sequence, not a set, so throwing the same two the other way round is a combo but not THIS combo.
   { id: 'btb_btl', air: ['behindback', 'betweenlegs'], name: 'BEHIND THE BACK BETWEEN THE LEGS', by: 'FLIGHT NIGHT', nod: 1.4 },

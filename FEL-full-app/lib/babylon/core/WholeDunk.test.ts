@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from '@babylonjs/core';
-import { BETWEEN_LEGS as T, SCOOP_360 as S, SCOOP_LOB as L, LOB_SCOOP_LEAD, lobMeetSec, SLAM_BOUNCE_M, SLOWEST, WHOLE_DUNK_ON, WholeBody, joinAt, realSecs, slamBounceMps, slowFor, wholeCamSpot, worldRate } from './WholeDunk';
+import { AUT_TAKE as A, gapLeft, BETWEEN_LEGS as T, SCOOP_360 as S, SCOOP_LOB as L, LOB_SCOOP_LEAD, lobMeetSec, SLAM_BOUNCE_M, SLOWEST, WHOLE_DUNK_ON, WholeBody, joinAt, realSecs, slamBounceMps, slowFor, wholeCamSpot, worldRate } from './WholeDunk';
 import { RIM_CUT_OFFSET, rimCutSpot } from './dunkCamFraming';
 import { CAPTURED_MOVES } from '../anim/authored/capturedMoves';
 import { EASTBAY_TIMING } from '../anim/authored/timing';
@@ -73,4 +73,17 @@ describe('the 360 scoop off a lob', () => {
   it('the slam window stays where it is: the world slows just enough for the ball to be at the ring as it shuts', () => {
     const from = L.off, left = 0.8, min = slowFor(L, from, left); expect(min).toBeGreaterThan(SLOWEST); expect(realSecs(L, from, L.ring, min)).toBeCloseTo(left, 2);
   });
+});
+
+describe('AUT 360 (lane/motion-dunks)', () => {
+  const w = CAPTURED_MOVES[A.clip].way!, fps = CAPTURED_MOVES[A.clip].fps, y = (l: number): number => w[Math.round((l - A.t0) * fps) * 3 + 1] / 1000;
+  it('the take covers every moment it names, both hands on the ball', () => {
+    expect(w.length / 3).toBeGreaterThanOrEqual(Math.round((A.end - A.t0) * fps)); const m = [A.t0, A.off, A.slowFrom, A.slowTo, A.ring, A.down, A.end]; expect([...m].sort((a, b) => a - b)).toEqual(m); expect(A.both).toBe(true);
+  });
+  it('he falls as gravity has it over the flight', () => { const h = 0.27, l = 0.75, g = (y(l + h) - 2 * y(l) + y(l - h)) / (h * h); expect(g).toBeLessThan(-6); expect(g).toBeGreaterThan(-13.5); });
+  it('the ground today\'s jump had over the take is given up by the ring, never taken back, and he is still coming in as the ball goes over', () => {
+    let last = 1; for (let l = A.off; l <= A.ring + 1e-9; l += 0.01) { const k = gapLeft(A, A.off, l); expect(k).toBeLessThanOrEqual(last + 1e-9); last = k; } expect(gapLeft(A, A.off, A.ring)).toBe(0); expect(gapLeft(A, A.off, A.ring - 0.07)).toBeGreaterThan(0.08);
+    expect(gapLeft(T, T.off, T.slowTo)).toBe(0); expect(gapLeft(T, T.off, (T.off + T.slowTo) / 2)).toBeCloseTo(0.5, 6);   // the others as they were
+  });
+  it('the ball is at the ring when the slam wants it, called anywhere it may be called', () => { for (const clip of [0.3, 0.4, 0.5]) { const real = EASTBAY_TIMING.extend + 0.16 - clip, min = slowFor(A, A.off, real); expect(realSecs(A, A.off, A.ring, min), `called @${clip}`).toBeGreaterThan(real - 0.35); expect(min).toBeGreaterThanOrEqual(SLOWEST); } });
 });
