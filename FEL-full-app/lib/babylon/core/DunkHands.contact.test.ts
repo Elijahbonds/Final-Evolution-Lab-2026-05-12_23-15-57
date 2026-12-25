@@ -5,7 +5,8 @@ import { join } from 'node:path';
 // calls is pinned in modes/DunkMode.contactSfx.test.ts.
 import { describe, it, expect } from 'vitest';
 import { ironContact, IRON_CONTACT_TIMEOUT_SEC, type V3 } from './DunkHands';
-import { downThrough, SWEPT_CONTACT_ON, jamIronStep, JAM_SHORT_SEC, DunkHookLatch, dunkHooks, type DunkMissKind } from './DunkContact';
+import { overRingDefers } from './DunkOverRing';
+import { metOnTheWay, SWEPT_CONTACT_ON, jamIronStep, JAM_SHORT_SEC, DunkHookLatch, dunkHooks, type DunkMissKind } from './DunkContact';
 import { ringDistance, ringClearance } from './RimFlush';
 
 const RIM: V3 = { x: 0, y: 3.05, z: -10.28 };
@@ -150,36 +151,46 @@ describe('K-SFX4 — every hook fires at most once per attempt over 5 seeded att
   });
 });
 
-describe('down through the ring between two frames (lane/motion-dunks, knob dunk.sweptContactOn)', () => {
-  const R = 0.225, B = 0.12, rim = { x: 0, y: 3.05, z: -10.28 }, at = (out: number, up: number, side = 0) => ({ x: side, y: rim.y + up, z: rim.z + out });
+describe('down past the iron between two frames (lane/motion-dunks, knob dunk.sweptContactOn)', () => {
+  const R = 0.225, B = 0.12, LIP = R + B * 0.5, rim = { x: 0, y: 3.05, z: -10.28 }, at = (out: number, up: number, side = 0) => ({ x: side, y: rim.y + up, z: rim.z + out });
+  const ask = (b: typeof rim, t = 0.05) => ({ ball: b, rim, rimRadius: R, ballRadius: B, sincePress: t, centred: true }), seen = (b: typeof rim, t = 0.05) => jamIronStep(ask(b, t));
+  /** One frame as the mode asks it: let go at the iron? (LIP: from half across the lip inward a frame lets the ball go, core/DunkOverRing) */
+  const goes = (b: typeof rim) => seen(b)?.kind === 'contact' && !overRingDefers(b, rim, R, B, 0.05), make = (from: typeof rim, to: typeof rim) => goes(metOnTheWay(from, ask(to)) ?? to);
   it('is on, and the slam that was called a miss with the ball in the net is a contact now', () => {
     expect(SWEPT_CONTACT_ON).toBe(1);
-    const from = at(0.03, 0.10), to = at(-0.03, -0.06), seen = (b: typeof rim) => jamIronStep({ ball: b, rim, rimRadius: R, ballRadius: B, sincePress: 0.05, centred: true });
+    const from = at(0.03, 0.10), to = at(-0.03, -0.06);
     expect(seen(from)).toBeNull(); expect(seen(to)).toBeNull();   // neither frame shows it at the iron
-    const hit = downThrough(from, to, rim, R, B)!; expect(hit.y).toBe(rim.y); expect(seen(hit)).toEqual({ kind: 'contact', quality: 'clean' });
+    expect(make(from, to)).toBe(true); expect(metOnTheWay(from, ask(to))!.y).toBeLessThanOrEqual(rim.y + B * 0.6);
   });
-  it('one long frame past the whole height of the ring is a make; the same frame just outside the radius stays a miss', () => {
-    const edge = R - B + 0.03, slam = (out: number) => { const from = at(out, 0.3), to = at(out, -0.35), hit = downThrough(from, to, rim, R, B); return [from, to, ...(hit ? [hit] : [])].some((b) => jamIronStep({ ball: b, rim, rimRadius: R, ballRadius: B, sincePress: 0.05, centred: true })?.kind === 'contact'); };
-    expect(slam(0)).toBe(true); expect(slam(edge - 0.001)).toBe(true); expect(slam(edge + 0.001)).toBe(false);
-    expect(jamIronStep({ ball: at(edge + 0.001, -0.35), rim, rimRadius: R, ballRadius: B, sincePress: JAM_SHORT_SEC, centred: true })).toEqual({ kind: 'short' });
+  it('one long frame past the whole height of the ring is a make; the same frame just outside the radius stays a miss, and goes short', () => {
+    for (const out of [0, 0.1, 0.17, 0.2, LIP - 0.001]) expect(make(at(out, 0.3), at(out, -0.35)), String(out)).toBe(true);
+    expect(make(at(LIP + 0.001, 0.3), at(LIP + 0.001, -0.35))).toBe(false); expect(seen(at(LIP + 0.001, -0.35), JAM_SHORT_SEC)).toEqual({ kind: 'short' });
   });
-  it('the same drop counts at 60, 30 and 20 frames a second, wherever the frames fall', () => {
-    for (const fps of [60, 30, 20]) for (let off = 0; off < 1; off += 0.1) {
-      let prev: typeof rim | null = null, hit = false;
-      for (let k = 0; k < 40 && !hit; k++) { const t = (k + off) / fps, b = at(0.05, 0.5 - 6 * t); hit = jamIronStep({ ball: b, rim, rimRadius: R, ballRadius: B, sincePress: 0, centred: true })?.kind === 'contact' || (!!prev && !!downThrough(prev, b, rim, R, B)); prev = b; }
-      expect(hit).toBe(true);
+  it('the same dunk is judged alike at 60, 30, 20 and 15 frames a second, wherever the frames fall and however far out it comes down', () => {
+    const run = (fps: number, off: number, out: number, way: boolean) => {
+      let prev: typeof rim | null = null;
+      for (let k = 0; k < fps * 0.35; k++) { const t = (k + off) / fps, b = at(out, 0.5 - 4 * t); if (goes(b) || (way && prev && make(prev, b))) return true; prev = b; }
+      return false;
+    };
+    for (const out of [0, 0.05, 0.12, 0.16, 0.2, 0.25, 0.28, 0.29, 0.31, 0.34, 0.4]) {
+      const truth = run(2000, 0, out, false); expect(truth).toBe(out < LIP);
+      for (const fps of [60, 30, 20, 15]) for (let off = 0; off < 1; off += 0.1) expect(run(fps, off, out, true), `${out} m out, ${fps} a second, ${off}`).toBe(truth);
     }
+    expect(run(20, 0.1, 0.16, false)).toBe(false);   // …and without the way between them it was not
   });
-  it('nothing else becomes a contact: outside the ring, on the way up, not down to the ring yet, or beside it', () => {
-    expect(downThrough(at(0.3, 0.2), at(0.3, -0.2), rim, R, B)).toBeNull();        // down in front of the iron
-    expect(downThrough(at(0.6, 0.3), at(0.14, -0.3), rim, R, B)).toBeNull();       // through the ring's plane out in front, inside only under it
-    expect(downThrough(at(0, -0.2), at(0, 0.2), rim, R, B)).toBeNull();            // up from under it
-    expect(downThrough(at(0, 0.4), at(0, 0.09), rim, R, B)).toBeNull();            // still over it
-    expect(downThrough(at(0, 0.4, 0.2), at(0, -0.1, 0.2), rim, R, B)).toBeNull();  // beside the middle by more than a ball in the ring may be
-    expect(downThrough(at(0, 0.05), at(0, -0.1), rim, R, B)).toBeNull();           // it was seen in the band: judged there, as ever
+  it('a ball that only grazes the outside of the iron is no make, from above, from the side or from below; nor one not down past it yet', () => {
+    expect(metOnTheWay(at(0.34, 0.3), ask(at(0.34, -0.3)))).toBeNull();      // down along the outside of the iron
+    expect(metOnTheWay(at(0.55, 0.02), ask(at(0.3, -0.12)))).toBeNull();     // in from the side, against it
+    expect(metOnTheWay(at(0.3, 0.02, 0.5), ask(at(0.3, -0.08, -0.5)))).toBeNull();   // across the front of it
+    expect(metOnTheWay(at(0.36, -0.3), ask(at(0.3, 0.2)))).toBeNull();       // up from below, along it
+    expect(metOnTheWay(at(0, -0.2), ask(at(0, 0.2)))).toBeNull();            // up through the net
+    expect(metOnTheWay(at(0.8, 0.3), ask(at(0.14, -0.3)))).toBeNull();       // past the ring's height out in front, in under it only after
+    expect(metOnTheWay(at(0, 0.4), ask(at(0, 0.09)))).toBeNull();            // still over it
+    expect(metOnTheWay(at(0, 0.4), ask(at(0, 0.02)))).toBeNull();            // at the iron on the frame: judged there, as ever
+    expect(metOnTheWay(at(0, -0.1), ask(at(0, -0.4)))).toBeNull();           // under it already
   });
   it('the mode asks it of the live slam only: after the press was judged good, never for a whole take or a reverse still turning', () => {
-    const m = readFileSync(join(__dirname, '../modes/DunkMode.ts'), 'utf8'), i = m.indexOf('downThrough(jamPrevBall, bp, rim, RIM_RADIUS, ballSim.radius)'); expect(i).toBeGreaterThan(0); expect(m.split('downThrough(').length - 1).toBe(1);
+    const m = readFileSync(join(__dirname, '../modes/DunkMode.ts'), 'utf8'), i = m.indexOf('metOnTheWay(jamPrevBall, { ball: bp, rim, rimRadius: RIM_RADIUS, ballRadius: ballSim.radius, sincePress: jamSec, centred: true })'); expect(i).toBeGreaterThan(0); expect(m.split('metOnTheWay(').length - 1).toBe(1);
     expect(m.lastIndexOf('if (qteHit) {', i)).toBeGreaterThan(m.lastIndexOf('if (obstacleClipped) {', i)); expect(m.slice(i - 260, i)).toMatch(/jamPrevLive && !whole\.on && !\(finishVariant === 'reverse' && reverseLeft\(\) > Math\.PI - REVERSE_CONTACT_FROM\)/);
   });
 });
