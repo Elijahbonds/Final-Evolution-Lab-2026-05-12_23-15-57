@@ -47,7 +47,7 @@ export const HERO_ONE_PHONE_SHEET: HeroSheet = {
   zones: [{ part: 'hair', rect: [0.71875, 0.2829, 1, 0.6] }, { part: 'shoes', rect: [0.71875, 0, 1, 0.0953] }, { part: 'soles', rect: [0.71875, 0.0953, 1, 0.2829] }, { part: 'tops', rect: [0, 0, 0.305, 0.72] }, { part: 'shorts', rect: null }],
   print: { front: [0.1274, 0.1646, 0.1704, 0.2329], back: [0.1230, 0.4897, 0.1885, 0.5952], name: [0.1294, 0.4375, 0.1816, 0.4653] },
 };
-const sheetOf = (mat: PBRMaterial, phone: boolean): HeroSheet | null => {
+export const sheetOf = (mat: PBRMaterial, phone: boolean): HeroSheet | null => {
   const own = (mat.metadata as { gltf?: { extras?: { felDress?: HeroSheet } } } | null)?.gltf?.extras?.felDress; if (own) return own;
   return phone && mat.name === 'jersey.hero_one' ? HERO_ONE_PHONE_SHEET : HERO_ONE_SHEETS[mat.name] ?? null;
 };

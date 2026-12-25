@@ -14,6 +14,8 @@ export const PLAYERS: Record<string, Who> = {
   locs: { face: { skinTone: '#8D5524', hairStyle: 'Locs' } },
   // stays on today's body: a bought pair of shoes
   bought: { face: { skinTone: '#8D5524' }, equipped: { shoes: 'shoes_evo' }, jersey: { number: 11, name: 'JAY' } },
+  // owns things and never picked a colour: they show as themselves (lane/builder-bar)
+  owned: { equipped: { tops: 'top_bonds', shoes: 'shoes_evo' } }, owned0: { body: 'kit-female', equipped: { shorts: 'shorts_glitch', shoes: 'shoes_evo' } },
   woman: { body: 'kit-female', face: { hairStyle: 'Ponytail' } },
   // the same account as `fresh`, who chose a woman's body
   woman0: { body: 'kit-female' },
