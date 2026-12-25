@@ -1649,7 +1649,7 @@ export const ThreePointMode: ModeDefinition = {
     carry?.dispose();
     carry = mountBallCarry({ scene: ctx.scene, ball, root: player.root, skeleton: player.skeleton, hoops: true });   // after the posture layer: the hold solves off the posed chest
     layers.mountHinge();
-    polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => polishDribbleHand(player.skeleton, carry?.active ? carry.handBone : null) });   // lane/anim-polish: the shooter's planted feet and his hands on the ball (drawn only); his eyes stay the posture's (the iron)
+    polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => (player ? polishDribbleHand(player.skeleton, carry?.active ? carry.handBone : null) : null) });   // lane/anim-polish: the shooter's planted feet and his hands on the ball (drawn only); his eyes stay the posture's (the iron)
     shotWin = 'none'; releaseIn = -1;
     if (process.env.NODE_ENV === 'development') { const dev = (window as unknown as { __FEL_DEV__?: { hoopsPosture?: unknown } }).__FEL_DEV__; if (dev) dev.hoopsPosture = { me: () => posture?.layer.get() ?? null, bio: () => ({ me: { ...bio } }) }; }
     // The objective is the RIM, not the ball. The 'hoops' preset frames hero and
