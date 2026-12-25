@@ -55,7 +55,7 @@ const INIT = `(() => {
       const dev = window.__FEL_DEV__, e = dev.scene.getEngine(); window.__hw = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw * ${CUT}); window.__si = dev.instrument();
       const pad = { index: 0, id: 'fake-pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
       navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
-      vt = Math.max(vt, 3e5);   // the same time of day in every run: a load takes a different while each time, and a sway reads the clock
+      if (!${process.env.NO_JUMP ? 1 : 0} && !/slalom/.test(location.search)) vt = Math.max(vt, 3e5);   // (the Slalom moves its rider by the whole jump: 11 km downhill, where skin and hair fight over the last millimetre) the same time of day in every run: a load takes a different while each time, and a sway reads the clock
       window.__t0 = performance.now(); window.__at = ${Number(process.env.AT ?? 5)};
       e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (${process.env.TRACE ? 1 : 0}) window.__trace(g, dev, e); if (g >= window.__at && !window.__freeze) { window.__freeze = true; window.__hold(dev.scene); } });
   };
@@ -95,10 +95,12 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
       const RT = new Set([5, 6, 12, 14]); let tex = 0; for (const t of e._internalTexturesCache || []) if (!RT.has(t.source)) tex += (${TEXTURE_BYTES_JS})(t);
       const cam = scene.activeCamera, hero = window.__FEL_DEV__.hero && window.__FEL_DEV__.hero(), hp = hero && hero.getAbsolutePosition && hero.getAbsolutePosition();
       window.__kept = kept;
+      for (const at of ${JSON.stringify((process.env.PICK ?? '').split(';').filter(Boolean))}) { const [x, y] = at.split(',').map(Number), k = window.__hw, h = scene.pick(x * k, y * k, (m) => m.isVisible && m.isEnabled(), false, cam); (audit.picked ||= []).push(at + ' ' + (h && h.hit ? h.pickedMesh.name + ' | ' + (h.pickedMesh.material || {}).name + ' at ' + h.pickedPoint.asArray().map((n) => n.toFixed(1)) : 'nothing')); }
       return { url, audit: { ...audit, place: ${JSON.stringify(place ?? null)}, draws, meshes, texMb: Math.round(tex / 1048576), size: c.width + 'x' + c.height, camera: cam.globalPosition.asArray().map((n) => +n.toFixed(2)), hero: hp ? hp.asArray().map((n) => +n.toFixed(2)) : null } };
     })()`) as { url: string; audit: Record<string, unknown> & { sky?: unknown; plainShare?: number; shadow?: unknown } };
     fs.writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
     fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify(r.audit, null, 1));
+    if (r.audit.picked) console.log(`  [${name}] picked ${JSON.stringify(r.audit.picked)}`);
     console.log(`${name} ${r.audit.size} at ${sec()}: draws ${r.audit.draws} meshes ${r.audit.meshes} tex ${r.audit.texMb} MB; plain ${r.audit.plainShare}; sky ${JSON.stringify(r.audit.sky)}; cam ${JSON.stringify(r.audit.camera)}`);
     if (process.env.TRACE) { const q = await p.evaluate('({ tr: window.__tr, pics: window.__trPics })') as { tr: Record<string, [number, number, number][]>; pics: Record<string, string> }; for (const [k, u] of Object.entries(q.pics)) fs.writeFileSync(`${OUT}/${name}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
       for (const [who, t] of Object.entries(q.tr)) { const low = t.reduce((a, b) => (b[2] < a[2] ? b : a)); console.log(`${name} feet ${who}: ${t.length} frames, lowest foot bone ${low[2]} m at ${low[0]} s (hips ${low[1]}), under -0.06 in ${t.filter((x) => x[2] < -0.06).length}`); } }

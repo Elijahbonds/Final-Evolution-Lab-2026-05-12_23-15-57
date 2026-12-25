@@ -33,6 +33,8 @@ import { PREMIUM_DRESSING } from './dressingFlags';   // M108 broadcast dressing
 import { mountVenueMap } from '../visual/VenueMaps';
 import { buildCrowdStand, fieldMaterial } from '../visual/PlacePack';
 import { spawnMeshyProp } from '../visual/meshyProps';
+import { sceneOneLook } from '../scene/oneLook';
+import { sinkStageField } from '../scene/oneLookField';
 import { RIM_HEIGHT_M, DUNK_RIM_RADIUS, HOOP } from '../core/courtDims';
 import { quietCanvas } from '../core/canvasA11y';
 
@@ -720,6 +722,7 @@ function buildProp(scene: Scene, p: PropSpec, root: TransformNode, shadows: Shad
         const hit = scene.pickWithRay(new Ray(from, new Vector3(0, -1, 0), 800), (m) => set.has(m as never));
         if (hit?.hit && hit.pickedPoint) st.position.y -= hit.pickedPoint.y + 0.06;
         for (const m of st.getChildMeshes()) m.isPickable = false;
+        if (sceneOneLook(scene)) sinkStageField(st, model);   // the one look: the painted diamond shows, not the scan's smeared grass
         console.info(`[VENUE] ${model} stage ${span.toFixed(0)} m, floor ${hit?.pickedPoint ? hit.pickedPoint.y.toFixed(2) : '?'} m → sunk to ${st.position.y.toFixed(2)}`);
       });
       break;
