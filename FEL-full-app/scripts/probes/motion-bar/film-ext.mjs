@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const TRICK = { tomahawk: ['up', 'Y'], windmill: ['up', 'A'], spin360: ['right', 'B'], betweenlegs: ['down', 'B'], eastbay: ['down', 'Y'] }, SLAM = { power: [0, -1], reverse: [0, 1] };
 export default async function ({ ev, runFrames, say, result, OUT }) {
-  const MODE = process.argv[2], EVERY = Number(process.env.MB_EVERY ?? 3), CAM = process.env.MB_CAM ?? 'game', TAG = process.env.TAG || 'run', LIST = (process.env.MB_FILM || (MODE === 'dunk' ? 'tomahawk,power,windmill,spin360,reverse' : 'crossjumper,scoop')).split(',');
+  const MODE = process.argv[2], EVERY = Number(process.env.MB_EVERY ?? 3), CAM = process.env.MB_CAM ?? 'game', TAG = process.env.TAG || 'run', LIST = (process.env.MB_FILM || (/^dunk/.test(MODE) ? 'tomahawk,power,windmill,spin360,reverse' : 'crossjumper,scoop')).split(',');
   await ev(([cam, nodraw, own]) => {
     const dev = window.__FEL_DEV__, scene = dev.scene, top = (n) => { while (n && n.parent) n = n.parent; return n; }, root = top(dev.hero()), clean = (n) => String(n).replace(/^mixamorig:?/, '').replace(/(_c\d+)+$/, '');
     const sk = scene.skeletons.find((s) => s.bones.some((b) => { const t = b.getTransformNode(); return t && t.isDescendantOf(root); })), nodes = sk.bones.map((b) => b.getTransformNode()).filter(Boolean), names = nodes.map((n) => clean(n.name)), hips = nodes[names.indexOf('Hips')];
@@ -59,7 +59,7 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
     pics.forEach((p, i) => fs.writeFileSync(path.join(d, String(i).padStart(3, '0') + '.jpg'), Buffer.from(p.split(',')[1], 'base64')));
     fs.writeFileSync(path.join(dir, name + '.json'), JSON.stringify({ ...got, L: undefined, ...extra, log: (await logs(f0, '.')).map(([i, m]) => [Math.max(0, got.L.findIndex((n) => n > i)), m]) })); say(`${name}: ${got.f.length} frames, ${pics.length} pictures; nearest other head to the camera ${got.close.join(' ')}; ` + (await logs(f0, 'DUNK-(LAUNCH|TRICK|SLAM|PRACTICE)|shot|SHOT|finish|MOVE\\]')).slice(0, 7).map((l) => l.join(' ').slice(0, 110)).join(' | '));
   };
-  if (MODE === 'dunk') {
+  if (/^dunk/.test(MODE)) {   // (the Dunk Duel: with MB_CONTEST=1)
     await runFrames(90); if (process.env.MB_CONTEST !== '1') await tap('R1'); await runFrames(60);
     for (const entry of LIST) { const [name, how = ''] = entry.split(':'), two = process.env.MB_FOOT === 'two' && how !== 'one';
       const f0 = await frame(); await start(); await stick(0, -1); await runFrames(30); await turbo(1); if (two) await emit({ t: 'trigger', side: 'L', value: 1 });
