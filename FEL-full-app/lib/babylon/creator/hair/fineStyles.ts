@@ -150,8 +150,10 @@ function puff(c: Ctx, base: V3, n: V3, R: number): void {
   const lump = (d: V3): number => 1 + 0.06 * (noise3(d[0] * 3.1 + base[0] * 40, d[1] * 3.1, d[2] * 3.1) - 0.5) + 0.04 * (noise3(d[0] * 8, d[1] * 8, d[2] * 8) - 0.5);
   const pullAt = (d: V3): number => 1 - 0.16 * smooth(0.2, -0.9, d[0] * n[0] + d[1] * n[1] + d[2] * n[2]);
   const dir = (r: number, i: number): V3 => { const th = mix(0.02, 2.62, r / rows), ph = (i / cols) * Math.PI * 2; return norm(add(add(scale(n, Math.cos(th)), X, Math.sin(th) * Math.cos(ph)), Y, Math.sin(th) * Math.sin(ph))); };
-  c.g.with({ chain }, () => { for (const [b, f, sh] of L) net(c, rows, cols, 2, b, (r, i) => { const d = dir(r, i), pull = pullAt(d); return { p: add(ctr, d, R * f * lump(d) * pull), alpha: 1, shade: sh * (0.75 + 0.5 * noise3(d[0] * 9 + 3, d[1] * 9, d[2] * 9)), along: 0.5 }; }, (r) => (r / rows) * (R * 2.62) / 0.1, (p) => sub(p, ctr)); });
-  const D = dirs(at(c, 1400, 140, 0), 61, -1); tufts(c, D.length, (i) => ({ p: add(ctr, D[i], R * 1.02 * lump(D[i]) * pullAt(D[i])), n: D[i], long: 0.0065 + 0.003 * hash(i, 62), wide: 0.0075, shade: 0.84 + 0.16 * hash(i, 63), chain }));
+  // (what of the ball would lie in the head lies on it)
+  const out = (p: V3): V3 => { const [a, b] = angOf(p[0], p[1], p[2]), R = len(p), on = c.k.r(a, b) + 0.0008; return R < on ? scale(p, on / R) : p; }, inside = (p: V3): boolean => { const [a, b] = angOf(p[0], p[1], p[2]); return len(p) < c.k.r(a, b) + 0.001; };
+  c.g.with({ chain }, () => { for (const [b, f, sh] of L) net(c, rows, cols, 2, b, (r, i) => { const d = dir(r, i), pull = pullAt(d); return { p: out(add(ctr, d, R * f * lump(d) * pull)), alpha: 1, shade: sh * (0.75 + 0.5 * noise3(d[0] * 9 + 3, d[1] * 9, d[2] * 9)), along: 0.5 }; }, (r) => (r / rows) * (R * 2.62) / 0.1, (p) => sub(p, ctr)); });
+  const D = dirs(at(c, 1400, 140, 0), 61, -1).filter((d) => !inside(add(ctr, d, R * 1.02 * lump(d) * pullAt(d)))); tufts(c, D.length, (i) => ({ p: add(ctr, D[i], R * 1.02 * lump(D[i]) * pullAt(D[i])), n: D[i], long: 0.0065 + 0.003 * hash(i, 62), wide: 0.0075, shade: 0.84 + 0.16 * hash(i, 63), chain }));
   c.anchors.bases.push({ p: add(base, n, 0.004), t: n, r: 0.024, chain: -1 });
 }
 
@@ -209,13 +211,13 @@ R['Afro Puffs'] = (c) => { const S = drawn(c); for (const s of [1, -1]) { const 
 
 // ── plaits, twists and locs ───────────────────────────────────────────────────────────────────────────────────────────
 
-interface Ropes { gap: number; r: number; to: [number, number][]; part?: number; length?: number; uneven: number; tex: 0 | 1 | 2; vLen: number; uSpan?: number; lobes?: number; twist?: number; lump?: number; sides?: number; end?: number; messy?: number; back?: boolean }
+interface Ropes { /** how far a strand may leave its own path to save triangles (metres) */ tol?: number; gap: number; r: number; to: [number, number][]; part?: number; length?: number; uneven: number; tex: 0 | 1 | 2; vLen: number; uSpan?: number; lobes?: number; twist?: number; lump?: number; sides?: number; end?: number; messy?: number; back?: boolean }
 /** Ropes of hair, each from its own root, falling the way loose hair does. */
 function ropes(c: Ctx, o: Ropes): Scalp {
   const S = new Scalp(c.k), g = c.g, L = c.k.L, all: { P: V3[]; N: V3[]; r: number; cut: number; id: number }[] = [], y = c.sway > 0 ? swingFrom(L) : -9, px = o.part ?? 0;
-  const from = rootsOf(c, S, o.gap * at(c, 1, 1.4, 1.9), 500, { inside: 0.003, close: o.back ? 0.66 : 1, dense: (q) => (o.back ? 1 : mix(1, 0.011 / o.gap, Math.max(smooth(0.024, 0.012, q.e) * smooth(100, 60, deg(q.a)), smooth(0.06, 0.045, q.e) * smooth(62, 45, deg(q.a)), smooth(0.75, 0.9, q.d[1]) * smooth(0.02, -0.02, q.p[2])))) });
+  const from = rootsOf(c, S, o.gap * at(c, 1, 1.4, 1.9), 500, { inside: 0.003, close: o.back ? 0.66 : 1, dense: (q) => (o.back ? 1 : mix(1, (o.r * 1.2 + 0.0035) / o.gap, Math.max(smooth(0.024, 0.012, q.e) * smooth(100, 60, deg(q.a)), smooth(0.06, 0.045, q.e) * smooth(62, 45, deg(q.a)), smooth(0.75, 0.9, q.d[1]) * smooth(0.02, -0.02, q.p[2])))) });
   // the scalp between the roots is painted: hair, and a thin paler parting where two roots' shares meet (as the owner's own locs have it)
-  painted(c, S, { most: 0.98, seam: (p) => { let a = 9, b = 9; for (const q of from) { const d = Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return 1 - 0.05 * smooth(0.003, 0.0006, b - a); } });
+  painted(c, S, { most: 0.98, seam: (p) => { let a = 9, b = 9; for (const q of from) { const d = Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return 1 - 0.02 * smooth(0.003, 0.0006, b - a); } });
   from.forEach((q, id) => {
     // at the forehead they go up and back over the head; from the temple on, straight down the side, so the temple is under them; on top they leave the parting to both sides
     const side = Math.sign(q.p[0] - px) || 1, D = deg(q.a), back = o.back ? 1 : smooth(0, -0.075, q.p[2]), wall = smooth(0.85, 0.35, q.d[1]) * (o.back ? smooth(70, 110, D) : smooth(42, 74, D)), up = o.back ? 0 : smooth(0.03, 0.062, q.p[2]) * smooth(56, 47, D);
@@ -230,9 +232,9 @@ function ropes(c: Ctx, o: Ropes): Scalp {
   const chain = sum.map((m) => { if (!m.n) return -1; const root = scale(m.root, 1 / m.n), d = sub(scale(m.end, 1 / m.n), root); return g.addChain({ attach: 'Neck', root, dir: norm(d), length: Math.max(0.02, len(d)), swing: c.sway, from: y }); });
   for (const h of all) {
     const total = h.P.length - 1, piece = (a: number, b: number, ch: number): void => {
-      const P = h.P.slice(a, b + 1), keep = sparse(P, at(c, 0.002, 0.0035, 0.006)), Q = keep.map((i) => P[i]), T = keep.map((i) => (a + i) / total), real = (t: number): number => { const x = t * (T.length - 1), i = Math.min(T.length - 2, Math.floor(x)); return mix(T[i], T[i + 1], x - i); };
+      const P = h.P.slice(a, b + 1), keep = sparse(P, at(c, o.tol ?? 0.0026, 0.0035, 0.006)), Q = keep.map((i) => P[i]), T = keep.map((i) => (a + i) / total), real = (t: number): number => { const x = t * (T.length - 1), i = Math.min(T.length - 2, Math.floor(x)); return mix(T[i], T[i + 1], x - i); };
       void real; const f0 = a / total, f1 = b / total;
-      g.with({ chain: ch, tex: o.tex, vLen: o.vLen, uSpan: o.uSpan ?? 1, shade: 0.8 + 0.3 * hash(h.id, 9) }, () => g.tube(Q, (t) => { const u = mix(f0, f1, t); return h.r * mix(0.3, 1, smooth(0, 0.05, u)) * (1 - (1 - (o.end ?? 0.55)) * smooth(0.86, 1, u)); }, at(c, o.sides ?? 6, 5, 4), {
+      g.with({ chain: ch, tex: o.tex, vLen: o.vLen, uSpan: o.uSpan ?? 1, shade: 0.8 + 0.3 * hash(h.id, 9) }, () => g.tube(Q, (t) => { const u = mix(f0, f1, t); return h.r * mix(0.55, 1, smooth(0, 0.03, u)) * (1 - (1 - (o.end ?? 0.55)) * smooth(0.86, 1, u)); }, at(c, o.sides ?? 6, 5, 4), {
         profile: (t, phi) => (o.lobes ? 1 - o.lobes + 2 * o.lobes * Math.abs(Math.cos(phi)) : 1) * (1 + (o.lump ?? 0) * (noise3(t * 14 + h.id, Math.cos(phi) * 1.3, Math.sin(phi) * 1.3) - 0.5)), twist: o.twist ? (t) => t * o.twist! + h.id : undefined, attrs: (t) => ({ along: mix(f0, f1, t), root: 0 }) }));
     };
     piece(0, total, h.cut > 0 ? chain[sec(h.P[h.cut])] : -1);
@@ -241,7 +243,7 @@ function ropes(c: Ctx, o: Ropes): Scalp {
   strays(c, S, [0, 0.05, -0.12], at(c, 18, 0, 0), 0.016);
   return S;
 }
-R['Box Braids'] = (c) => { const L = c.k.L; ropes(c, { part: 0.012, gap: 0.0178, r: 0.0038, to: [[0, L.neckBase - 0.03], [90, L.neckBase - 0.06], [180, L.neckBase - 0.14]], uneven: 0.02, tex: 1, vLen: 0.03, sides: 5, end: 0.5 }); };
+R['Box Braids'] = (c) => { const L = c.k.L; ropes(c, { part: 0.012, gap: 0.0178, r: 0.0038, to: [[0, L.neckBase - 0.03], [90, L.neckBase - 0.06], [180, L.neckBase - 0.14]], uneven: 0.02, tex: 1, vLen: 0.03, sides: 5, end: 0.5, tol: 0.0036 }); };
 R.Twists = (c) => { const L = c.k.L; ropes(c, { part: -0.01, gap: 0.0185, r: 0.0052, to: [[0, L.mouth.y], [90, L.chin.y - 0.01], [180, L.neckTop - 0.01]], length: 0.2, uneven: 0.018, tex: 1, uSpan: 0.5, vLen: 0.036, lobes: 0.14, twist: 26, sides: 6, end: 0.6, messy: 0.3 }); };
 R.Locs = (c) => { const L = c.k.L; ropes(c, { part: 0.008, gap: 0.02, r: 0.0058, to: [[0, L.neckBase], [90, L.neckBase - 0.02], [180, L.neckBase - 0.07]], uneven: 0.03, tex: 2, vLen: 0.05, lump: 0.3, sides: 5, end: 0.45, messy: 0.16 }); };
 /** Rows plaited flat to the scalp from the hairline to the nape, the skin clean between them, and a short plait hanging from each. */
