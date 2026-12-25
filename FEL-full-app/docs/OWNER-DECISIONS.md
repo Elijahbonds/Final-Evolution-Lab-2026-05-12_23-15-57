@@ -2886,3 +2886,13 @@ The coordinator asked three questions in one message. **2026-12-25, owner:** "Ye
 - **Order, as told to the owner:** built after the new characters are in and the public launch is out.
 - **Still waiting for the owner:** the new brand line and `/media-kit` words in place of "no ads", the prices, a lawyer's read, the new tables, and
   payments going live.
+
+## owner 2026-12-25 (the launch card): Chapter 2 on, and Kaelor's wings
+
+Two answers on the owner's launch card, which only the owner can write to. The coordinator read them about six hours late.
+
+- **"Story Chapter 2: on now, or after your words?" → "Switch it on now".** `story.ch2` 0 → 1 (`lane/story-ch2-on`). It replaces the
+  assumption of 2026-12-22 that the chapter stays off until it is written. The names, the title and the real-life lines stay the owner's to
+  write: until then players see plain names (Mentor, Shadow, Friend, Downpour) and a pause for an open line.
+- **"Kaelor's frame on grown partners" → "Rebuild the wings as real wing shapes, then show me".** The rebuild was already in since 2026-12-23
+  (PR #862, `art.kaelorLine` 1), and the card still showed the old question. The before and after pictures went to the owner the same day.
