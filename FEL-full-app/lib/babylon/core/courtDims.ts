@@ -12,7 +12,9 @@ export const RIM_HEIGHT_M = 3.05;
 /** Regulation 18 in inner diameter = 0.4572 m → r 0.2286 (moved from core/RimPhysics.ts:18, which re-exports it). The shot /
  *  rim physics and the 1v1 / 3v3 rim paths use this. */
 export const RIM_RADIUS = 0.2286;
-/** NOT regulation. The dunk's ring is ~2× regulation as a readability choice (PM call 2026-10-23 4:48 PM PT, Elijah can overrule;
+/** THE BUILT HOOP's ring (hidden where the scanned hoop stands, and drawn in the city). The iron the player SEES on a court is anim/seenIron.ts SCAN_IRON
+ *  (0.323): the slam's glow, the iron a lob clanks off and a hang read that one (owner, 2026-12-25).
+ *  NOT regulation. The dunk's ring is ~2× regulation as a readability choice (PM call 2026-10-23 4:48 PM PT, Elijah can overrule;
  *  HOOP-UNIFY "Decision"). Only the Dunk-mode / dunk-hoop paths read it (HU-7). OPEN for Elijah: shrink to RIM_RADIUS? */
 export const DUNK_RIM_RADIUS = 0.45;
 
