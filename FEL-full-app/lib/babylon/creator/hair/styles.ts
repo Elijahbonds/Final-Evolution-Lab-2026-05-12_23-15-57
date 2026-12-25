@@ -714,7 +714,8 @@ R['Durag'] = (c) => {
 R['Headwrap'] = (c) => {
   const k = c.k;
   const ctr: V3 = [0, 0.062, -0.036];
-  const rad: V3 = [k.L.halfWidth + 0.032, k.L.top - 0.062 + 0.075, (k.L.foreheadZ - k.L.back) / 2 + 0.05];
+  const turns = c.g.fine ? 25 : 42;   // (the finished heads: fewer, broader folds)
+  const small = c.g.fine ? 0.55 : 1, rad: V3 = [k.L.halfWidth + 0.032 * small, k.L.top - 0.062 + 0.075 * small, (k.L.foreheadZ - k.L.back) / 2 + 0.05 * small];
   c.g.with({ kind: K.fabric }, () => {
     shell(c, {
       low: (a) => k.hairline(a, 'wrap') - 0.004, full: true, rows: Math.round(c.d.rows * 1.6),
@@ -722,17 +723,17 @@ R['Headwrap'] = (c) => {
         const d = dirOf(a, b);
         const vol = rayEllipsoid(d, ctr, rad);
         // diagonal folds wound round the wrap
-        const fold = 0.0055 * Math.sin(a * 5 + d[1] * 42);
-        return s + 0.008 + Math.max(0, vol - s) * smooth(0, 0.03, e) + fold * smooth(0, 0.02, e);
+        const fold = 0.0055 * Math.sin(a * 5 + d[1] * turns);
+        return s + 0.008 + Math.max(0, vol - s) * smooth(0, 0.03, e) + fold * smooth(0, c.g.fine ? 0.05 : 0.02, e);
       },
       attrs: (a, b, e) => {
         const d = dirOf(a, b);
         const band = e < 0.016;
-        return { kind: band ? K.trim : K.fabric, shade: 0.82 + 0.18 * (0.5 + 0.5 * Math.sin(a * 5 + d[1] * 42 + 0.8)) };
+        return { kind: band ? K.trim : K.fabric, shade: 0.82 + 0.18 * (0.5 + 0.5 * Math.sin(a * 5 + d[1] * turns + 0.8)) };
       },
     });
     // the twist at the front
-    const front = k.surf(0, 52 * DEG, 0.03, true);
+    const front = k.surf(0, 52 * DEG, c.g.fine ? 0.012 : 0.03, true);
     coilKnot(c, front, norm([0, 0.8, 0.6]), 0.016, 0.006, 0.026, 1.6, 0.0105);
   });
 };
@@ -743,13 +744,17 @@ R['Hijab'] = (c) => {
   const yTop = L.brow + 0.026, yBot = L.chin.y - 0.016, yc = (yTop + yBot) / 2, hh = (yTop - yBot) / 2;
   const W = 64 * DEG;
   const open = (y: number) => W * Math.sqrt(Math.max(0, 1 - ((y - yc) / hh) ** 2));
-  const gapAt = (y: number) => 0.016 + 0.006 * smooth(yBot, yTop + 0.04, y);
+  const snug = c.g.fine, gapAt = (y: number) => (snug ? 0.0065 : 0.016 + 0.006 * smooth(yBot, yTop + 0.04, y));
   c.g.with({ kind: K.fabric }, () => {
     // the crown, closed over the top
-    shell(c, { low: () => yTop - 0.022, full: true, outer: (_a, _b, s) => s + gapAt(yTop), attrs: (a, b) => ({ shade: 0.92 + 0.08 * Math.sin(a * 6 + b * 3) }) });
+    shell(c, { low: (a) => yTop - (snug ? 0.009 + 0.009 * smooth(50 * DEG, 80 * DEG, Math.abs(a)) : 0.022), full: true, outer: (_a, _b, s) => s + gapAt(yTop) + (snug ? 0.0014 : 0), attrs: (a, b) => ({ shade: 0.92 + 0.08 * Math.sin(a * 6 + b * 3) }) });
     // round the face and down over the neck and shoulders: rings from the brow down to the hem, open at the face
     const rows = Math.round(c.d.rows * 2.6), cols = c.d.sheet + 8;
-    const yHem = (a: number) => mix(L.neckBase - 0.1, L.neckBase - 0.14, smooth(60 * DEG, 160 * DEG, Math.abs(a)));
+    // On the finished bodies it is the fitted kind an athlete wears: close round the neck, its hem lying where the neck meets the shoulders, over the collar,
+    // so nothing of it can cross the jersey when an arm goes up. Today's heads keep the long drape.
+    const fitted = c.g.fine, reach = (a: number): number => { const y0 = L.neckTop - 0.02, r0 = k.horiz(a, y0); let y = y0; while (y > L.neckBase - mix(0.03, 0.06, smooth(60 * DEG, 150 * DEG, Math.abs(((a + Math.PI) % (2 * Math.PI)) - Math.PI))) && k.horiz(a, y - 0.004) < r0 + 0.02) y -= 0.004; return y; };
+    const hem = fitted ? Array.from({ length: 48 }, (_, i) => reach((i / 48) * 2 * Math.PI)) : [], soft = hem.map((_, i) => { let s = 0; for (let j = -3; j <= 3; j++) s += hem[(i + j + 48) % 48]; return s / 7; });
+    const yHem = (a: number): number => { if (!fitted) return mix(L.neckBase - 0.1, L.neckBase - 0.14, smooth(60 * DEG, 160 * DEG, Math.abs(a))); const u = (((a / (2 * Math.PI)) % 1) + 1) % 1 * 48, i = Math.floor(u); return mix(soft[i % 48], soft[(i + 1) % 48], u - i); };
     const pts: V3[][] = [];
     let prevR: number[] = [];
     for (let r = 0; r <= rows; r++) {
@@ -769,9 +774,9 @@ R['Hijab'] = (c) => {
         const edge = oo > 0 ? Math.min(u, 1 - u) * (2 * Math.PI - 2 * oo) * 0.1 : 1;
         const base = k.horiz(aa, y);
         let rad = base + mix(0.004, gapAt(y), smooth(0, 0.02, edge));
-        if (prevR.length && y < L.chin.y) rad = Math.max(rad, prevR[cc] - 0.002);
+        if (prevR.length && y < L.chin.y) rad = Math.max(rad, prevR[cc] - (fitted ? 0.011 : 0.002));
         // soft folds in the drape
-        rad += 0.004 * Math.sin(aa * 9) * smooth(L.chin.y, L.neckBase - 0.06, y);
+        rad += fitted ? 0.0016 * Math.sin(aa * 7 + y * 60) * smooth(L.chin.y, L.neckTop - 0.02, y) + 0.0045 * smooth(0.03, 0, y - yHem(aa)) : 0.004 * Math.sin(aa * 9) * smooth(L.chin.y, L.neckBase - 0.06, y);
         rr.push(rad);
         row.push(HeadKit.cyl(aa, y, rad));
       }
@@ -780,7 +785,7 @@ R['Hijab'] = (c) => {
     }
     c.g.grid(rows, cols, (r, cc) => {
       const u = cc / cols;
-      const trim = Math.min(u, 1 - u) < 0.012 && pts[r][cc][1] > yBot - 0.01 ? K.trim : K.fabric;
+      const trim = (Math.min(u, 1 - u) < 0.012 && pts[r][cc][1] > yBot - 0.01) || (fitted && r >= rows - 1) ? K.trim : K.fabric;
       return { p: pts[r][cc], kind: trim, shade: 0.88 + 0.12 * Math.sin(u * 60) };
     }, { out: (p) => [p[0], 0.2 * p[1], p[2]] });
   });
