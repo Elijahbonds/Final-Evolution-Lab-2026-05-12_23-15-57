@@ -14,6 +14,8 @@
 //
 // Pure: no window, no Babylon. The store and the canvas work live in posterStore.ts and athlete-3d.tsx.
 
+import { HERO_ONE, HERO_ONE_BUILD } from '@/lib/babylon/core/heroOneSwitch';
+
 /** The device's own copy of the look (lib/creator/localLook.ts LOCAL_LOOK_KEY — the same string, held here so the
  *  profile's first paint does not load the Creator's modules to read one key; athletePoster.test.ts keeps them equal). */
 export const DEVICE_LOOK_KEY = 'fel.myplayer.look.v1';
@@ -55,9 +57,13 @@ export function serverLookStamp(lookUpdatedAt: Stampish, buildUpdatedAt: Stampis
 /** What the stage hands the device store: whose picture, and which look it must show. */
 export interface PosterKey { owner: string; stamp: string }
 
+/** Which body the pictures are of (lane/hero-closet): the day the finished body ships, or a better one replaces it, every kept picture is taken
+ *  again, and yesterday's body is never shown first. Empty while it is off, so nothing kept today is dropped. */
+export function bodyMark(on: number = HERO_ONE, build: number = HERO_ONE_BUILD): string { return on >= 1.5 ? `|body${on}.${build}` : ''; }
+
 /** The whole look hash a kept picture must match: the server stamp, the device's copy of the look, the version. */
-export function posterHash(serverStamp: string, deviceLook: string | null): string {
-  return hash64(`v${POSTER_VERSION}|${serverStamp}|${deviceLook == null ? '-' : hash64(deviceLook)}`);
+export function posterHash(serverStamp: string, deviceLook: string | null, body: string = bodyMark()): string {
+  return hash64(`v${POSTER_VERSION}|${serverStamp}|${deviceLook == null ? '-' : hash64(deviceLook)}${body}`);
 }
 
 /** A stable hash of a resolved identity (key order does not matter; functions and undefined are dropped). */

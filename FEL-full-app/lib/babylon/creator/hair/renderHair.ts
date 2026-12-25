@@ -375,14 +375,15 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
 export function syncHair(
   spawn: { root: TransformNode; skeleton?: Skeleton | null; meshes?: readonly AbstractMesh[] },
   hair: ResolvedHair | null,
-  opts: { cover?: 'none' | 'compress' | 'hide' } = {},
+  /** `fit` (lane/hero-closet): a finished body in parts hands over one rest mesh of itself to be fitted to (heroOneDress.fitMesh) */
+  opts: { cover?: 'none' | 'compress' | 'hide'; fit?: Mesh } = {},
 ): HairSummary | null {
   const { root } = spawn;
   if (root.isDisposed()) return null;
   const meshes = (spawn.meshes ?? root.getChildMeshes()).filter((m) => !m.isDisposed());
   let st = states.get(root);
-  if (!hair || !canWearBuiltHair(meshes)) { if (st) release(st); return null; }
-  const body = bodyMeshOf(meshes)!;
+  if (!hair || !(opts.fit || canWearBuiltHair(meshes))) { if (st) release(st); return null; }
+  const body = opts.fit ?? bodyMeshOf(meshes)!;
   const F = clothFieldOf(body);
   const H = F && body.skeleton ? headFieldOf(body) : null;
   if (!F || !H || !body.skeleton) { if (st) release(st); return null; }

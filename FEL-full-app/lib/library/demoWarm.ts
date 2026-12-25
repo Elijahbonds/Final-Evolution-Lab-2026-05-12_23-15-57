@@ -19,7 +19,9 @@
 import { readHeroBodyEarly } from '@/lib/babylon/core/heroBodyRead';
 import { COACH_BODY_MOBILE_URL, COACH_BODY_URL, KIT_BODY_MOBILE_URL, KIT_BODY_PHONE_KTX2_URL, KIT_BODY_URL, SCAN_BODY_MOBILE_URL, SCAN_BODY_URL, bodyUrlForTier, urlForHeroBody, type HeroBodyKind } from '@/lib/babylon/core/heroBody';
 import { deviceTierDecision } from '@/lib/babylon/scene/tierRule';
-import { demoModelFlagsFrom, planPlayerBody } from '@/lib/babylon/core/demoModels';
+import { demoModelFlagsFrom } from '@/lib/babylon/core/demoModels';
+import { bodyFor, heroOneHere, readHeroOne } from '@/lib/babylon/core/playerBody';
+import type { PlayerIdentity } from '@/lib/babylon/core/playerIdentity';
 import type { HeroBodyAnswer } from '@/lib/babylon/core/playerIdentity';
 
 /** The body file a stage on this device spawns, for a body kind and a tier (the rule CharacterLibrary loads by). */
@@ -28,12 +30,11 @@ export function demoBodyUrl(kind: HeroBodyKind | null | undefined, tier: string)
 }
 
 /** DEMO-MODELS-1 (2026-11-09; v2): the file a DEMO stage spawns for this hero-body answer, by the rule CharacterLibrary spawns by
- *  (demoModels.planPlayerBody, context 'other': a stage is never the /try dunk demo). The stage shows the viewer's OWN body; the
+ *  (playerBody.bodyFor, context 'other': a stage is never the /try dunk demo; `look`: the place and, where the finished body may stand, whose look). The stage shows the viewer's OWN body; the
  *  only setting that changes it is 1, and only for the scan owner's own view (his own body is the coach body then). With no
  *  `demo` on the answer (every setting off) it is exactly demoBodyUrl(answer.body, tier). */
-export function demoStageBodyUrl(answer: HeroBodyAnswer | null | undefined, tier: string): string {
-  const plan = planPlayerBody({ kind: answer?.body ?? 'kit-male', context: 'other', flags: demoModelFlagsFrom(answer?.demo) });
-  return bodyUrlForTier(plan.url, tier);
+export function demoStageBodyUrl(answer: HeroBodyAnswer | null | undefined, tier: string, look: { place?: string; id?: PlayerIdentity | null; on?: number } = {}): string {
+  return bodyUrlForTier(bodyFor({ id: look.id ?? null, kind: answer?.body, place: look.place, tier, on: look.on, flags: demoModelFlagsFrom(answer?.demo) }).url, tier);
 }
 
 /** The visitor's data-saver setting (Chrome / Android: navigator.connection.saveData). */
@@ -41,7 +42,7 @@ export function saveDataOn(): boolean {
   try { return (navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData === true; } catch { return false; }
 }
 
-let warming: { url: string | null; done: Promise<void> } | null = null;
+let warming: { url: string | null; done: Promise<void>; unsure?: boolean } | null = null;
 
 // The read itself runs in a throwaway worker when the browser has one: the bytes land in the same HTTP cache, and the page's
 // main thread — busy evaluating Babylon at exactly this moment — never touches them. Measured on the rig (4× CPU): read on the
@@ -80,15 +81,22 @@ function fetchOffThread(url: string): Promise<boolean> | null {
   } catch { return null; }   // a policy that forbids blob workers: read it here instead
 }
 
-/** Fetch the body this device's stage will spawn into the HTTP cache (once a page); resolves when it is in, or failed. */
-export function warmDemoBody(): Promise<void> {
-  if (warming) return warming.done;
-  const w: { url: string | null; done: Promise<void> } = { url: null, done: Promise.resolve() };
+/** Fetch the body this device's stage will spawn into the HTTP cache (once a page); resolves when it is in, or failed.
+ *  lane/hero-closet: where the finished body may stand (playerBody.ts) the player's look decides which file that is, and reading a look takes
+ *  Babylon's modules, which this file must not reach. So the stage, which has them, hands the reader in (`look`); a page that warms up before the
+ *  stage exists fetches the server's answer and leaves the body to it, never a file that would not be worn. */
+export function warmDemoBody(place = 'workouts', look?: () => Promise<PlayerIdentity | null>): Promise<void> {
+  if (warming && !(warming.unsure && look)) return warming.done;
+  const w: { url: string | null; done: Promise<void>; unsure?: boolean } = { url: null, done: Promise.resolve() };
+  const on = readHeroOne(), ask = heroOneHere(place, on);
+  if (ask && !look) w.unsure = true;
   w.done = (async () => {
     userMark('start');
     const answer = await readHeroBodyEarly();
     userMark('answer');
-    const url = demoStageBodyUrl(answer, deviceTierDecision().tier);
+    if (ask && !look) return;
+    const id = ask && look ? await look().catch(() => null) : null;
+    const url = demoStageBodyUrl(answer, deviceTierDecision().tier, { place, id, on });
     w.url = url;
     if (remembered(url)) { userMark('cached'); return; }
     const off = fetchOffThread(url);

@@ -104,6 +104,12 @@ export interface PlayerIdentity {
   /** IMPROVE (2026-10-06), CREATOR-PLAN phase 4a: true when the look came from the DEVICE copy (a lookLocal player, under
    *  TEEN_DEVICE_LOOK_EVERYWHERE), so the race's own overlay (raceLook.ts) knows it is already applied. */
   lookFromDevice?: boolean;
+  /** lane/hero-closet: true when a signed-in player's saved look could NOT be read (the closet or the body read failed), so what stands here
+   *  is the default and not their choice. Nothing may be decided from it (heroOneWho.ts). Never set for a guest. */
+  unread?: true;
+  /** lane/hero-closet: the height and build the account set in the Athlete Creator, whatever slot is active. A preview of another slot needs it to
+   *  give the answer the match will (a slot without a frame of its own plays this one). */
+  accountFrame?: { heightScale: number; buildScale: number } | null;
 }
 export interface EquippedCard { id: string; name: string; accent: string; mode: string }
 
@@ -150,7 +156,7 @@ export async function resolveIdentity(force = false): Promise<PlayerIdentity> {
 }
 
 /** What /api/v1/hero-body answers. */
-export interface HeroBodyAnswer { body?: HeroBodyKind; frame?: Record<string, unknown> | null; palette?: PaletteOverrides | null; scanOwned?: boolean; demo?: unknown }
+export interface HeroBodyAnswer { body?: HeroBodyKind; guest?: boolean; frame?: Record<string, unknown> | null; palette?: PaletteOverrides | null; scanOwned?: boolean; demo?: unknown }
 
 /**
  * The identity from the two answers (pure: resolveIdentity's fetches feed it; tests drive it directly).
@@ -214,6 +220,8 @@ export function identityFrom(closet: any, heroBody: HeroBodyAnswer | null, local
   const wornParts = wornPartsForEquipped(equipped);
   const id: PlayerIdentity = { proportions, face, palette, jersey, wardrobe, custom: Boolean(closet?.look) || Boolean(frame), body, card, lookLocal: closet?.lookLocal === true, creator, accessories, wornParts };
   if (device) id.lookFromDevice = true;
+  if (heroBody?.frame) id.accountFrame = proportionsFromFrame(heroBody.frame);
+  if (!heroBody || (heroBody.guest === false && !closet?.look)) id.unread = true;
   return id;
 }
 /** The identity resolved so far this session (null before the first spawn asked) — a synchronous read for the ring / icon. */

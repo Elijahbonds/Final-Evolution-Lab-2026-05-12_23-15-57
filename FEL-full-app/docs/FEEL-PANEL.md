@@ -8649,12 +8649,16 @@ nothing: the same light and the same image light, both at a higher strength.
 
 | knob | ships | what it does |
 |---|---|---|
-| `art.heroOne` | 0 | 1 = the 1v1 player is one finished character: clothes modelled in, on the same 22 joints and the same moves. 0 = as before: none of it loads |
+| `art.heroOne` | 0 | 1 = the 1v1 player is one finished character: clothes modelled in, on the same 22 joints and the same moves. 0 = as before: none of it loads. **2** (lane/hero-closet) = the same, only for a player whose whole look shows on it, wearing that look, in every place checked with it (today: 1v1, the profile, the Closet, the Creator and the workouts); everybody else keeps today's player. **3** = the same, and also in the places still being checked (the other hoops modes, the hub, the Coast, the motion lessons) |
 
 Owner, 2026-12-24: "Yes" to building ONE player first, with nothing live changed until he approves it. It reaches the player's own body in
 1v1 only: not the rival, not the rewind copy, no other mode. It is read when the body spawns, so it needs a new match, or `?art.heroOne=1`
 on a page load. While it is on the Closet does not dress the player; what the player owns is untouched and is back at 0.
 If the file cannot be loaded, the player gets today's body.
+
+**At 2** the body wears the player's skin tone, eyes, hair, kit colours, number and name. A guest or an account that never changed anything gets
+it as made. Anyone with something it cannot show (a bought or earned garment, Creator work, a woman's body, another height or build) plays
+as today, and the console says why (`[FEL-HERO]`). The full list is `docs/HERO-CLOSET.md`.
 
 Built by `scripts/avatar/hero-one/build.py` with no hand steps; sources and licences are in `public/models/players/hero-one/CREDITS.md`.
 
