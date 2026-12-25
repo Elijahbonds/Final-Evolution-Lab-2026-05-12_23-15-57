@@ -122,6 +122,14 @@ describe('the hands', () => {
     for (const i of [0, 1, 2, 3, 4]) expect(Math.abs(fingerRoom(R, q.turn, i, F[i], HAND_SHAPES.hold.spread[i], t, i ? 0 : 1))).toBeLessThan(0.002);   // every fingertip rests on it
     expect(room).toBeGreaterThan(0); expect(room).toBeLessThan(0.02); b.root.dispose();
   });
+  it('in frame time: a ball that arrives inside a hand is out of its skin within 10 frames, and no finger is left in it', () => {
+    const b = spawn(at.get(FILES[0] + '.rig')!, 12), x = new RigExtras(b.skeleton, felRigOf(b.nodes)!);
+    for (const s of ['Left', 'Right'] as const) { const h = x.hand(s), t = ballThing(turn(about(h.fore, (s === 'Left' ? 1 : -1) * 2), h.ball), 0.12);   // the ball 115 degrees round the forearm from this palm
+      x.setHand(s, HAND_SHAPES.loose, null, 0, -1); for (let i = 0; i < 10; i++) x.setHand(s, HAND_SHAPES.dribble, t, 1, 1 / 60, 'k');
+      const q = x.handState(s); expect(Math.min(...h.pts.map((p) => t.room(turn(q.turn, p))))).toBeGreaterThan(-0.002);
+      for (const f of [1, 2, 3, 4]) expect(fingerRoom(h, q.turn, f, q.flex[f], q.spread[f], t)).toBeGreaterThan(-0.004); }
+    b.root.dispose();
+  });
   it('after a shot the wrist is bent down over the fingers, by no more than the clip lacks', () => {
     const b = spawn(at.get(FILES[0] + '.rig')!, 11), x = new RigExtras(b.skeleton, felRigOf(b.nodes)!);
     for (const s of ['Left', 'Right'] as const) { expect(Math.abs(x.bentNow(s))).toBeLessThan(0.02); x.setHand(s, HAND_SHAPES.release, null, 0, -1, '', 40); const h = x.hand(s), tips = turn(x.handState(s).turn, h.fore); expect((Math.acos(Math.min(1, tips[0] * h.fore[0] + tips[1] * h.fore[1] + tips[2] * h.fore[2])) * 180) / Math.PI).toBeCloseTo(40, 0); expect(tips[0] * h.palm[0] + tips[1] * h.palm[1] + tips[2] * h.palm[2]).toBeGreaterThan(h.fore[0] * h.palm[0] + h.fore[1] * h.palm[1] + h.fore[2] * h.palm[2]); }

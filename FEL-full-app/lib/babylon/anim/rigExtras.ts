@@ -10,7 +10,7 @@ import type { AbstractMesh, Scene, Skeleton, TransformNode } from '@babylonjs/co
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';
 import { bareBoneName, boneNode } from './boneLookup';
-import { RAD, about, add, ballThing, cross, dot, fingerTurn, fromVec, inv, len, mul, ringThing, rollTo, seat, slerp, sub, toVec, turn, unit, wrap, type GripHand, type HandFacts, type HandShape, type Q, type Thing, type V } from './handGrip';
+import { RAD, about, add, ballThing, cross, dot, fingerTurn, fromVec, inv, len, mul, ringThing, fingerRoom, rollTo, seat, slerp, sub, toVec, turn, unit, wrap, type GripHand, type HandFacts, type HandShape, type Q, type Thing, type V } from './handGrip';
 import { EXTRA_PARENT, FINGERS, SIDES } from './rigNames';
 import { HAND_SHAPES, shapeForClip, type HandShapeName } from './handShapes';
 
