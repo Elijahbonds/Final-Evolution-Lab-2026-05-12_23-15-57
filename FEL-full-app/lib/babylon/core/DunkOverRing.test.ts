@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Vector3 } from '@babylonjs/core';
 import { FINISH_OVER_RING, OVER_RING, overRingOn, overRingLeg, overRingAim, overRingDefers, overRingHoldsBody, overRingFollows, overRingSideStep, overRingDeepStep, flatOf, type V3, type OverRingLeg } from './DunkOverRing';
+import { ARM_ROOM_ON, ARM_ROOM_M, armRoomZ, IRON_GUARD, IRON_GUARD_ON, ironGuardR } from './DunkOverRing';
 import { jamIronStep, JAM_SHORT_SEC } from './DunkContact';
 import { lagToward, jamRootStep, jamFollowExtra, WRIST_LAG_TAU } from './DunkHands';
 import { sweptTouch, clearOfIron } from './RimFlush';
@@ -247,5 +248,25 @@ describe('DunkMode: knob off is the shipped finish, line for line', () => {
     const fn = (name: string): string => { const i = DUNK.indexOf(`function ${name}(`); expect(i, name).toBeGreaterThan(0); return DUNK.slice(i, DUNK.indexOf('\n  }\n', i)); };
     for (const name of ['airButton', 'fireTrick', 'slamNow', 'readSlamVariant', 'pickAerialFinish', 'resolveDunk']) expect(fn(name), name).not.toMatch(/finishOverRing|OVER_RING|overRing/);
     expect(readFileSync(path.join(__dirname, 'DunkSystem.ts'), 'utf8')).not.toMatch(/finishOverRing|OverRing/);
+  });
+});
+
+describe('the ball goes where the hand was aimed, round the iron (lane/motion-dunks)', () => {
+  const mode = DUNK;
+  it('the wait in front of the ring is cured behind a switch, off; going round the iron is on', () => { expect(ARM_ROOM_ON).toBe(0); expect(IRON_GUARD_ON).toBe(1); });
+  it('the body stops where the ball arm has room, and is never pushed back out', () => {
+    expect(armRoomZ(1, 0.2, 1.1, 0)).toBeCloseTo(1 - 1.1 + ARM_ROOM_M); expect(armRoomZ(1, 0.9, 1.1, 0)).toBe(0.9);   // carried in, no further than the shoulder's room
+    expect(armRoomZ(0.3, 0.1, 0.2, 0)).toBe(0.3); expect(armRoomZ(-9.5, -10, -9.3, -10)).toBeCloseTo(-9.5 - 0.7 + ARM_ROOM_M);   // already too deep: he stays; the ring anywhere on the floor
+  });
+  it('the ball never meets the bar on the way up: its middle stays a radius and the bar\'s own off it at every height, without a jump on the way', () => {
+    let last = ironGuardR(-0.3);
+    for (let y = -0.3; y <= 0.2; y += 0.002) { const r = ironGuardR(y); if (r > 0) expect(Math.hypot(r - IRON_GUARD.r, Math.max(0, y - IRON_GUARD.y))).toBeGreaterThanOrEqual(0.12 + 0.019); expect(r).toBeLessThanOrEqual(last + 1e-9); last = r; }
+    expect(ironGuardR(0.15)).toBe(0); expect(ironGuardR(-0.7)).toBe(0); expect(ironGuardR(-0.35)).toBeGreaterThan(0.4);   // over it, far under it, beside the net
+  });
+  it('both work on the arm alone, last, for the player\'s own live slam: the press, the window and the contact are asked nothing', () => {
+    expect(mode).toContain('    ballToAim(); roundTheIron();\n'); expect(mode.match(/ballToAim\(\)/g)).toHaveLength(2); expect(mode.match(/roundTheIron\(\)/g)).toHaveLength(2);
+    const a = mode.slice(mode.indexOf('function ballToAim'), mode.indexOf('function handIkApply'));
+    expect(a).not.toMatch(/qteAccuracy|slamNow|setWin|contactPunch|jamSec =|qteHit =|root\.position/); expect(a).toMatch(/turn === 'player' && !replaying && !lob\.live && !whole\.on && finishVariant !== 'reverse'/);
+    expect(a).toContain("phase === 'resolve' && overLeg === 'down'");   // the leg of the dunk before this one is not this one's
   });
 });

@@ -1063,6 +1063,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The TWO-HAND POWER on its own (with the slam variants on). Off: the stick up calls nothing; the REVERSE is unchanged.',
   },
   {
+    id: 'dunk.ironGuardOn', label: 'Slam: the ball may come up through the front of the iron, as it was (0) / goes round it (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
+    source: 'lib/babylon/core/DunkOverRing.ts IRON_GUARD_ON',
+    hint: 'The eastbay, the double eastbay and the double clutch bring the ball up from low in front of the ring. The arm holds it out in front until it is over the bar. The press window and the score are the same.',
+  },
+  {
     id: 'dunk.armRoomOn', label: 'Slam: the body runs in under the ring and the hand waits in front of it, as today (0) / stops where the arm has room (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
     source: 'lib/babylon/core/DunkOverRing.ts ARM_ROOM_ON',
     hint: 'For the dunks whose trick ends at the press (360, 720, tomahawk, eastbay). The press window, its judging and the score are the same; the ball reaches the iron sooner because the hand no longer waits.',

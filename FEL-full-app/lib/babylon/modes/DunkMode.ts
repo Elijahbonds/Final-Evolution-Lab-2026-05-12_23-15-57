@@ -60,6 +60,7 @@ import { EASTBAY_TIMING as EB } from '../anim/authored/timing';
 import { TAKE_OFF_ONE_CATCH } from '../anim/authored/dunkTakeoff';   // DUNK MOTION phase 7
 import { EASTBAY_TIMING, DUNK_TIMING } from '../anim/authored/timing';
 import { HOOPS_STRIDE } from '../core/StrideMatch';   // THE GATHER STRIDE (2026-09-18): the runway loop paces to the run
+import { carryTo } from '../anim/carryTo';
 import { armChain, reachArm, shapeReach, limitElbowSwing, forgetElbowSwing, anatomicalElbowPole, type ArmChain } from '../anim/HandIK';
 import type { LimbDrag } from '../anim/LimbDrag';      // DUNK MOTION phase 3: overlap / follow-through on the limbs, the seams eased
 import { MotionLayers } from '../anim/motionLayers';   // HOOPS MOTION phase 3c: the drag, the wrists and the hinged arm are built there (lifted from here, unchanged)
@@ -94,7 +95,7 @@ import { DUNK_CONFIG as CFG } from './modeConfigs';
 import { readDisplaySetting } from '@/lib/controller-link/tvMode';   // TV MODE: the slam window widens on a mirrored display
 import { LAND_LEAD_SEC, LAND_ABSORB_DEEP, LAND_ABSORB_MIN_MPS, LAND_ABSORB_INTENSITY, timeToFloor, OOP_LOB_FLIGHT_SEC, OOP_WINDUP_SEC, OOP_LATE_CATCH_CLIP_T, whiffWhy, GLASS_RUN_CATCH_CLIP_T, GLASS_RELEASE_MIN_M, SELF_LOB_RELEASE_Y, glassThrowDue, OOP_GLASS_PASSER_X, OOP_GLASS_PASSER_FROM_RIM_M, OOP_GLASS_HIT_OVER_RIM_M, OOP_BOUNCE_FLIGHT_SEC, LOB_FRAME_LIFT, REAL_JUMP_PERSONAL, SLAM_BIG_FROM, personalFullRiseM, riseToPower, LOB_FRAME_TAU, oopThrowDue, RUNWAY_STRIDE_MPS, RUNWAY_STRIDE_SCALE, RUNWAY_RATE_MIN, RUNWAY_RATE_MAX, slamImpact, SLAM_HITSTOP_BIG_MS, SLAM_SHAKE_BIG } from '../core/DunkFlagship';   // DUNK-FLAGSHIP: the pass's numbers (feel-panel knobs)
 import { slamVariantOf, playSwitchBlocked, SLAM_VARIANTS, SLAM_VARIANTS_ON, SLAM_POWER_ON, REVERSE_TURN_RATE, REVERSE_CONTACT_FROM, REVERSE_JAM_LIFT, REVERSE_TURN_FROM, REVERSE_COMMIT_SEC, type SlamVariant } from '../core/DunkSlamVariant';   // DUNK-FLAGSHIP Phase 7: the finish called with the slam (knob, off)
-import { FINISH_OVER_RING, OVER_RING, overRingOn, overRingAim, overRingLeg, overRingHoldsBody, overRingFollows, overRingSideStep, overRingDeepStep, overRingDefers, armRoomZ, ARM_ROOM_ON, type OverRingLeg } from '../core/DunkOverRing';   // DUNK-FLAGSHIP P11: the hand carries the ball over the ring (knob, off)
+import { FINISH_OVER_RING, OVER_RING, overRingOn, overRingAim, overRingLeg, overRingHoldsBody, overRingFollows, overRingSideStep, overRingDeepStep, overRingDefers, armRoomZ, ARM_ROOM_ON, IRON_GUARD_ON, IRON_GUARD, ironGuardR, type OverRingLeg } from '../core/DunkOverRing';   // DUNK-FLAGSHIP P11: the hand carries the ball over the ring (knob, off)
 import { feel } from '../../feel-panel/feel';
 import { buildCaptureClip, captureMovesLevel } from '../anim/captureClip';   // motion-bar
 import { CAPTURED_MOVES } from '../anim/authored/capturedMoves';
@@ -792,6 +793,7 @@ export const DunkMode: ModeDefinition = (() => {
   // through JAM_FOLLOW_M, the ball lets go on the frame it meets the ring (by geometry, CONTACT-RIM-SOUND — never on a timeout) and THAT is the
   // contact beat — the punch, the ring's dip, the net. SLAM held through the contact is a real rim hang (hangHold).
   const lagTarget = new Vector3(), _reachT = new Vector3(), _reachFwd = new Vector3(), _reachWant = new Vector3(); let lagLive = false;   // H1: the reach point the wrist trails — seeded from the clip's own hand when the reach comes on
+  const _guardAt = new Vector3(); let guardM = 0, guardOver = false;   // lane/motion-dunks: how far out the ball is held from the iron, and whether it is over it already
   const _againAt = new Vector3(), AIM_EASE_SEC = 0.1; let againW = 0;   // lane/motion-dunks: where the ball was aimed this frame, and with what weight
   let jamSec = -1;                            // seconds into the JAM (the press, or the windmill's release) — −1 outside it
   let jamContact = false;                     // the ball met the iron this attempt (released there, CONTACT fired)
@@ -2737,10 +2739,10 @@ export const DunkMode: ModeDefinition = (() => {
               const jamExtra = finishVariant === 'reverse' ? 0 : jamFollowExtra(Math.hypot(ball.getAbsolutePosition().x - rim.x, ball.getAbsolutePosition().z - rim.z));   // DUNK-FLAGSHIP Phase 7: never on the REVERSE — its ball is BEHIND the head, so a ball far from the iron is not a body short of it (measured: the carry-in parked the hips under the ring, the ball 0.8 m off the iron)
               // DUNK-FLAGSHIP P11 (knob `dunk.finishOverRing`, off = the shipped lines, on the else branches): this frame's leg of the
               // over-the-ring path (null on the jam's first frame), then a follow-through that stops short of the shipped one
+              const rootWasZ = player.root.position.z;   // lane/motion-dunks
               const overRing = finishOverRing();
               if (overRing) overLeg = overRingLeg(jamSec <= dt ? null : overLeg, ball.getAbsolutePosition(), rim, RIM_RADIUS, ballSim.radius, overRingJamSec());
               if (overRing && jamSec <= dt) overRootX0 = player.root.position.x;   // where the jam found the body (the sideways slide's anchor)
-              const rootWasZ = player.root.position.z;
               if (overRing) { if (overRingFollows(overLeg)) player.root.position.z += (rim.z + FLUSH_Z_AHEAD - JAM_FOLLOW_M + OVER_RING.followBackM - jamExtra - player.root.position.z) * Math.min(1, dt / JAM_FOLLOW_TAU); player.root.position.x += overRingSideStep(overLeg, ball.getAbsolutePosition().x, rim.x, player.root.position.x, overRootX0, dt, JAM_FOLLOW_TAU); player.root.position.z += overRingDeepStep(overLeg, ball.getAbsolutePosition().z, rim.z, player.root.position.z, rim.z + FLUSH_Z_AHEAD - JAM_FOLLOW_M + OVER_RING.followBackM - jamExtra, dt, JAM_FOLLOW_TAU); }
               else player.root.position.z += (rim.z + FLUSH_Z_AHEAD - JAM_FOLLOW_M - jamExtra - player.root.position.z) * Math.min(1, dt / JAM_FOLLOW_TAU);
               if (overRing && finishVariant !== 'reverse' && feel('dunk.armRoomOn', ARM_ROOM_ON) >= 0.5) {   // lane/motion-dunks: never so deep that the arm has no room to bring the ball over
@@ -3864,17 +3866,23 @@ export const DunkMode: ModeDefinition = (() => {
   }
   /** lane/motion-dunks (knob dunk.armRoomOn): THE BALL GOES WHERE THE HAND WAS AIMED. The reach aims the ball by its place in the palm before the solve; the solve, the
    *  elbow's limit and the palm's settle then turn the forearm, and the ball with it, 0.2-0.4 m off the point on the dunks whose trick ends at the press: it circled in front
-   *  of the ring until the time ran out. Last of all, from the press to the iron, the arm is moved by what is left, with its elbow where it is; eased in from the press. */
+   *  of the ring until the time ran out. Last of all, from the press to the iron, the arm puts the ball itself there (anim/carryTo); eased in from the press. */
   function ballToAim(): void {
-    const ws = againW; againW = 0; if (ws <= 0 || phase !== 'resolve' || jamSec < 0 || jamContact || replaying || feel('dunk.armRoomOn', ARM_ROOM_ON) < 0.5) return;
+    const ws = againW; againW = 0; if (ws <= 0 || phase !== 'resolve' || jamSec < 0 || jamContact || replaying || switchBlocked() || feel('dunk.armRoomOn', ARM_ROOM_ON) < 0.5) return;
     const arm = ball.parent === arms.Left?.hand ? arms.Left : ball.parent === arms.Right?.hand ? arms.Right : null; if (!arm) return;
-    const k = clamp(jamSec / AIM_EASE_SEC, 0, 1);
-    for (let n = 0; n < 3; n++) {
-      arm.shoulder.computeWorldMatrix(true); arm.elbow.computeWorldMatrix(true); arm.hand.computeWorldMatrix(true); ball.computeWorldMatrix(true);
-      _reachT.copyFrom(_againAt).subtractInPlace(ball.getAbsolutePosition()).scaleInPlace(n ? 1 : k).addInPlace(arm.hand.getAbsolutePosition());
-      if (!n && k < 1) Vector3.LerpToRef(ball.getAbsolutePosition(), _againAt, k, _againAt);
-      _reachWant.copyFrom(arm.elbow.getAbsolutePosition()).subtractInPlace(arm.shoulder.getAbsolutePosition()); reachArm(arm, _reachT, _reachWant, 1);
-    }
+    const k = clamp(jamSec / AIM_EASE_SEC, 0, 1); if (k < 1) { ball.computeWorldMatrix(true); Vector3.LerpToRef(ball.getAbsolutePosition(), _againAt, k, _againAt); }
+    carryTo(arm, ball, _againAt);
+  }
+  /** lane/motion-dunks (knob dunk.ironGuardOn): …and round the iron, never through it (core/DunkOverRing ironGuardR): the arm holds the ball out in front till it is over. */
+  function roundTheIron(): void {
+    const dt = clamp((ikScene?.getEngine().getDeltaTime() ?? 16) / 1000, 0, 0.05), arm = ball.parent === arms.Left?.hand ? arms.Left : ball.parent === arms.Right?.hand ? arms.Right : null;
+    const live = !!arm && turn === 'player' && !replaying && !lob.live && !whole.on && finishVariant !== 'reverse' && !switchBlocked() && !obstacleClipped && (phase === 'cinematic' || (phase === 'resolve' && qteHit && jamSec >= 0 && !jamContact)) && feel('dunk.ironGuardOn', IRON_GUARD_ON) >= 0.5
+      && (airTrick?.trick.id !== 'behindback' || feel('dunk.armRoomOn', ARM_ROOM_ON) >= 0.5);   // (behind the back goes in off the front lip 0.07 s after the press: held out, its hand would wait 0.4 s as the others do, till dunk.armRoomOn is on)
+    if (!live || !arm) { guardM = 0; guardOver = false; return; }
+    arm.hand.computeWorldMatrix(true); ball.computeWorldMatrix(true); const b = ball.getAbsolutePosition(), dx = b.x - rim.x, dz = b.z - rim.z, r = Math.hypot(dx, dz), y = b.y - rim.y;
+    if (phase === 'cinematic' && clipTime < EASTBAY_TIMING.rise) guardOver = false; else if (r < IRON_GUARD.r && y >= IRON_GUARD.y + IRON_GUARD.gap) guardOver = true;
+    const need = guardOver || (phase === 'resolve' && overLeg === 'down') || dz <= 0 ? 0 : Math.max(0, ironGuardR(y) - r); guardM = Math.max(need, guardM * Math.exp(-dt / IRON_GUARD.letGoSec)); if (guardM < 1e-3 || r < 1e-3) return;
+    _guardAt.set(rim.x + dx / r * (r + guardM), b.y, rim.z + dz / r * (r + guardM)); carryTo(arm, ball, _guardAt);
   }
   function handIkApply(): void {
     // DUNK-HANDS-RIM H4: the jam weight EASES from the hang's reach to the jam's over JAM_RAMP_SEC (it stepped 0.6 → 0.95 on the press frame)
@@ -3944,7 +3952,7 @@ export const DunkMode: ModeDefinition = (() => {
       }
     } else { if (arms.Right) forgetElbowSwing(arms.Right); if (arms.Left) forgetElbowSwing(arms.Left); }
     applyPalm(true);   // …and a small settle after the reach (its re-solve can hand back some of the forearm's turn)
-    ballToAim();
+    ballToAim(); roundTheIron();
     // the ball is placed AFTER the reach with this frame's hand matrices — the palm-to-palm blend never lags the arms
     if (whole.w > 0 && !replaying && !hangOn) { wholeDraw(); return; }
     if (activeHandOff && phase === 'cinematic' && !lob.live) runHandOffPath(ball, player.skeleton, activeHandOff.t, activeHandOff.spec, ebState);

@@ -175,6 +175,17 @@ export function armRoomZ(wasZ: number, wantZ: number, shoulderZ: number, rimZ: n
   return Math.max(wantZ, Math.min(wasZ, wasZ - (shoulderZ - rimZ) + room));
 }
 
+/** THE BALL GOES ROUND THE IRON (lane/motion-dunks, knob `dunk.ironGuardOn`). The eastbay, the double eastbay and the double clutch end with the ball low in front of the
+ *  ring, and the arm brought it up THROUGH the front bar. Until it is over, the ball's middle stays this far from the middle of the bar that is drawn (its own radius, the
+ *  bar's, and a finger's width), and outside the net under it: how far out from the ring's middle it must be at `y` over the ring's plane. */
+export const IRON_GUARD_ON = 1;
+export const IRON_GUARD = { r: 0.323, y: -0.012, gap: 0.155, netM: 0.45, letGoSec: 0.05 } as const;
+export function ironGuardR(y: number): number {
+  const d = y - IRON_GUARD.y; if (d >= IRON_GUARD.gap) return 0;
+  if (d > 0) return IRON_GUARD.r + Math.sqrt(IRON_GUARD.gap * IRON_GUARD.gap - d * d);
+  return (IRON_GUARD.r + IRON_GUARD.gap) * Math.max(0, Math.min(1, 1 + (d + IRON_GUARD.netM) / 0.15));
+}
+
 export function overRingFollows(leg: OverRingLeg | null): boolean {
   return leg === 'in' || leg === 'down';
 }
