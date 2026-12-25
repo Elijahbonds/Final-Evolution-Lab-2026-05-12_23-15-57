@@ -1008,6 +1008,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The run-up\'s legs are paced to the run at 1.1 (default since 2026-11-10; it was 1, which still restores the old pace). Higher = slower, longer steps for the same speed (feet slide forward); lower = quicker steps (feet slide back).',
   },
   {
+    id: 'dunk.glassClearOn', label: 'Off-glass lob on the run: met at 0.62 s, as today (0) / on the first beat whose flight goes over the front of the iron (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · lobs',
+    source: 'lib/babylon/core/DunkLob.ts GLASS_CLEAR_ON',
+    hint: 'Thrown from the last metre of the run, the ball had 0.59 s to reach the board and come back, met the board at about 3.1 m and hit the front of the ring on the way up. With 1 the catch comes up to 0.18 s later, only as late as it takes to clear the iron. A throw that clears it today is not touched. The slam window stays where it is.',
+  },
+  {
     id: 'dunk.oopLobFlightSec', label: 'Alley-oop: lob time in the air', def: 1.0, min: 0.5, max: 1.6, step: 0.05, unit: 's', group: 'Dunk · lobs',
     source: 'lib/babylon/core/DunkFlagship.ts OOP_LOB_FLIGHT_SEC',
     hint: 'How long the passer\'s lob hangs, release to the catch. Longer = a higher, slower arc thrown earlier in your run.',

@@ -8747,7 +8747,7 @@ Dunk Contest and in 1v1. The same eight throws of each kind (`lobs-ext.mjs`, the
 | Caught / lost | 29 / 6 | 28 / 7 |
 | Slams made, of 40 jumps | 33 | 33 |
 
-The seven are all off-glass lobs thrown on the run, seven of the eight, before and after: that lob rises into the front of the iron. Not touched here.
+The seven are all off-glass lobs thrown on the run, seven of the eight, before and after: that lob rises into the front of the iron. See the off-glass lob below.
 
 **A basket, then five seconds of play, no error:** Dunk Contest (`scripts/probes/release/basket.mts`) and Dunk Duel (`scripts/probes/motion-bar/duel-ext.mjs`) pass; 3-Point
 made its basket and played 3.9 of the five seconds when its time ran out.
@@ -8847,3 +8847,18 @@ scan. The Physics Arena is untouched. `docs/HERO-CLOSET.md` has the table of loo
 
 It is read when the Closet opens (or `?art.builderBar=1` on a page load). It changes only what the editor offers: a look made with it is drawn the same in every mode
 with the knob on or off, so turning it off takes nothing from anyone. `docs/BUILDER-BAR.md` has the score of the old builder, picture by picture, and what is new.
+
+## motion-dunks: the off-glass lob on the run goes over the iron (group "Dunk · lobs", lane/motion-dunks-glass, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.glassClearOn` | 0 | 1 = an off-glass lob thrown on the run is met on the first beat whose flight goes over the front of the iron, 0.62 to 0.80 s into the jump. 0 = always at 0.62 s, as today |
+
+**Why it clanked.** The throw leaves in the last metre of the run. At the launch it was aimed again to be caught 0.59 s later, and a flight that short meets the board at about 3.1 m:
+its way there is up through the front of the ring. The same throw caught 0.04 to 0.18 s later meets the board at 3.4 to 3.5 m and passes over it.
+
+**The same eight throws, called 7 to 3.4 m from the ring** (`scripts/probes/motion-bar/lobs-ext.mjs`, one run each): clanked 7 -> 1, caught and made 1 -> 7. The one that is
+left was called 3.4 m out, a stride before the line: no beat up to 0.80 s saves it. A throw that clears the iron today keeps its beat.
+
+**What it changes for the player:** the catch comes up to 0.18 s later on the throws that used to be lost, so there is that much less time from the catch to the slam. The slam
+window, the button and the score are the same.
