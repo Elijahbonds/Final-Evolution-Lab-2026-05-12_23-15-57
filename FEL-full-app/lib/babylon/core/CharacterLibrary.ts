@@ -519,7 +519,7 @@ export const CharacterLibrary = {
         console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);
         refuse(scene, dressed); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, opts);
       }
-      else if (readHeroOne() >= 1.5 && canPaint(scene.getEngine())) scalpAsMade(meshes, heroTierOf(scene));   // lane/swap-in: worn as made
+      else if (readHeroOne() >= 1.5 && !isOwnerOneUrl(effectiveUrl) && canPaint(scene.getEngine())) scalpAsMade(meshes, heroTierOf(scene));   // lane/swap-in: worn as made
     } else applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
     // ACCESSORIES (appearance pass, 2026-09-16) — OPT-IN, and here is why.
     //

@@ -1,9 +1,11 @@
 // heroMapCap: a finished player's computer maps go up smaller where nobody can read them, and only those.
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { capHeroMaps, HERO_MAP_MAX, heroMapMax } from './heroMapCap';
 
-const FILES = ['hero-one/hero-one', 'cast-one/cast-one'].flatMap((f) => [`${f}.glb`, `${f}.rig.glb`]);
+const ROOT = 'public/models/players';
+/** every finished body's computer files: they all come from one builder, and a new one is held here as it lands */
+const FILES = readdirSync(ROOT).filter((d) => d.endsWith('-one')).flatMap((d) => [`${d}/${d}.glb`, `${d}/${d}.rig.glb`]).filter((f) => existsSync(`${ROOT}/${f}`));
 type Json = { images: { bufferView: number }[]; textures: { source?: number; extensions?: Record<string, { source: number }> }[]; materials: { name: string; normalTexture?: { index: number }; pbrMetallicRoughness?: { baseColorTexture?: { index: number }; metallicRoughnessTexture?: { index: number } } }[] };
 /** what each image of the file is: "<material family>:<colour | normal | orm>" */
 function uses(file: string): Map<number, Set<string>> {
