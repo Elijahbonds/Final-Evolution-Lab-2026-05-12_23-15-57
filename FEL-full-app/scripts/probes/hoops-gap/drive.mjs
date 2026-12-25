@@ -135,7 +135,8 @@ let GO = false;   // hoops-p05: after __go the page runs only the frames asked f
 const runFrames = async (n) => { await ev((k) => { window.__vtStep = k; }, Math.max(1, Math.round(n))); const w0 = Date.now(); let lastSay = w0; for (;;) { const v = await ev(() => window.__vtStep); if (!(v > 0)) return; if (process.env.HG_DEBUG && Date.now() - lastSay > 5000) { lastSay = Date.now(); say(`runFrames(${Math.round(n)}): ${v} left after ${((Date.now() - w0) / 1000).toFixed(1)} s wall, frame ${await ev(() => window.__frameNo)}, now ${await ev(() => performance.now())}, raf ${JSON.stringify(await ev(() => [window.__rafN, document.visibilityState]))}`); } await new Promise((r) => setTimeout(r, 15)); } };
 const waitGame = async (ms) => { if (GO) return runFrames(ms * 60 / 1000); const t0 = await gameNow(); for (;;) { if ((await gameNow()) - t0 >= ms) return; await new Promise((r) => setTimeout(r, 200)); } };
 const start = () => ev(() => { window.__bus?.emit({ t: 'button', btn: 'START', pressed: true }); window.__bus?.emit({ t: 'button', btn: 'START', pressed: false }); });
-const seamOk = () => ev((m) => !!window.__FEL_DEV__?.scene?.metadata?.[m], MODE).catch(() => false);
+const ANY = process.env.ANY_MODE === '1';   // lane/motion-bar: ANY_MODE=1 with `ext` — a mode without the hoops seams (3-Point, the dunk, the other sports): no page.js, the extension brings its own recorder
+const seamOk = () => ev(([m, any]) => (any ? !!window.__FEL_DEV__?.scene : !!window.__FEL_DEV__?.scene?.metadata?.[m]), [MODE, ANY]).catch(() => false);
 const FEELQ = process.env.FEEL ? `&feel=${encodeURIComponent(process.env.FEEL)}` : '';   // hoops-p01: feel-panel values for the run
 const EXTRAQ = process.env.QS ? `&${process.env.QS}` : '';   // move-feel: more of the page's query (QS=dummy=1: the 1v1 rival stands off in the corner, a dev seam)
 const inflight = new Set(); const lateReq = []; let goWall = 0;
@@ -155,7 +156,7 @@ for (let i = 0; i < 900; i++) {
 if (!ready) { say('no seam ' + JSON.stringify(await ev(() => [window.__phase, window.__err]))); say(pageErrs.join('\n')); await browser.close(); process.exit(2); }
 const loadWallS = (Date.now() - T0) / 1000;
 await ev((c) => { window.__HG_CFG = Object.assign(window.__HG_CFG || {}, c); }, { handTrace: process.env.HAND_TRACE ? process.env.HAND_TRACE.split('-').map(Number) : null, noPoke: process.env.BOT_NOPOKE === '1', botMoves: process.env.BOT_MOVES ? process.env.BOT_MOVES.split(',') : null, botHandMs: Number(process.env.BOT_HAND_MS || 0), botKeepStick: process.env.BOT_KEEP_STICK === '1', clipLog: !!process.env.POP_LIST, stageLog: process.env.STAGE === '1' || (!!process.env.POP_LIST && process.env.STAGE !== '0') });   // hoops-p05: STAGE=0 keeps the clip / state log and the pop list but not the stage tracer (it snapshots 14 bones a body around every after-animations observer: the rig's most expensive recorder)   // hoops-p04: BOT_NOPOKE=1, the bot never reaches (a possession plays out to its shot)   // lane/ai-defender: BOT_MOVES=left,left — the bot's flicks drawn from this list only (a player with a habit)
-say('ready after ' + loadWallS.toFixed(0) + ' s wall; page.js: ' + await ev(fs.readFileSync(path.join(HERE, 'page.js'), 'utf8')));
+say('ready after ' + loadWallS.toFixed(0) + ' s wall; page.js: ' + (ANY ? 'not used' : await ev(fs.readFileSync(path.join(HERE, 'page.js'), 'utf8'))));
 // hoops-p05: the load SETTLES before the clock starts — no pending loads, no request in flight and the mesh count unchanged for 3 s of
 // wall (a prop that landed after the start ran its callbacks on a wall-chosen frame: one run spawned 176 meshes, two 178, and that run's
 // play differed)
@@ -404,7 +405,7 @@ if (SCEN === 'game') {
   result.log = await ev(() => window.__LOG);
 }
 result.pageErrors = pageErrs.slice(0, 10); result.hgErrors = await ev(() => window.__hg.errors).catch(() => []);
-result.trace = await ev(() => window.__hg.traceOut()); result.rand = await ev(() => ({ f: window.__rand.f, l: window.__rand.l, stacks: window.__rand.stacks })); result.lateRequests = lateReq; result.frames = await ev(() => window.__frameNo);   // hoops-p05: what determinism.mjs compares
+result.trace = await ev(() => window.__hg?.traceOut?.() ?? null); result.rand = await ev(() => ({ f: window.__rand.f, l: window.__rand.l, stacks: window.__rand.stacks })); result.lateRequests = lateReq; result.frames = await ev(() => window.__frameNo);   // hoops-p05: what determinism.mjs compares
 result.wallS = (Date.now() - T0) / 1000;
 result.feel = process.env.FEEL ? JSON.parse(process.env.FEEL) : null; delete result.partial;
 fs.writeFileSync(outFile, JSON.stringify(result));

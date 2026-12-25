@@ -5,6 +5,7 @@ import { Matrix, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Skeleton, TransformNode } from '@babylonjs/core';
 import { EASTBAY_TIMING as T } from './authored/timing';
 import { boneNode, findBone } from './boneLookup';
+import { feel } from '../../feel-panel/feel';
 
 // A+ P8 H4 (2026-09-07): the ball's centre in the ball hand's node frame. Measured on the live hero rig (probe: the forearm sits at
 // (-0.197, 0.059, -0.116) in RightHand space, so the fingers run along (0.835, -0.25, 0.49) and the palm faces (0.47, -0.14, -0.87)).
@@ -69,6 +70,8 @@ export const GATHER_STEP_M = GATHER_MPS / 60;
 /** On top of the body's own travel a gathered ball may move this much faster (m/s): a body running 9 m/s into a dunk carries the
  *  ball it gathers at its own pace, and the ease still closes on the palm. */
 export const GATHER_OVER_MPS = 1.8;
+/** With the captured moves on: a ball this near its place in the palm (m) is in the hand. (new) */
+export const GATHER_IN_PALM_M = 0.03;
 interface BallGatherState { node: TransformNode; hand: 'LeftHand' | 'RightHand'; from: Vector3; t: number; dur: number; prevWorld: Vector3; obs: unknown; scene: import('@babylonjs/core').Scene; body: TransformNode; prevBody: Vector3 }
 /** The body a hand belongs to: its topmost ancestor (a spawn's root node) — whose travel a gathered ball is allowed to share. */
 function bodyOf(n: TransformNode): TransformNode { let b = n; while (b.parent) b = b.parent as TransformNode; return b; }
@@ -159,7 +162,12 @@ export function stepBallGather(ball: AbstractMesh, dt: number, stepCap?: number)
   g.prevWorld.set(g.prevWorld.x + dx * f, g.prevWorld.y + dy * f, g.prevWorld.z + dz * f);
   m.invertToRef(_gInv);
   Vector3.TransformCoordinatesToRef(g.prevWorld, _gInv, ball.position);   // the drawn point, in the hand's frame
-  if (k0 >= 1 && f === 1) { ball.position.copyFrom(target); endBallGather(ball); return false; }
+  // lane/motion-bar: a captured dunk's hand can whip the moment the ball is in it, and a gather that is still running then holds the BALL to its
+  // speed while the hand goes on without it (measured in 1v1: 0.68 m apart on the way to the rim). Once the ball has reached the palm the gather
+  // is over, and the carry's own limit takes over: it slows the ball and the arm TOGETHER (ballCarry limitHeldBall). Only with the captured
+  // moves on (`anim.captureMovesOn`); at 0 the gather ends as it always did.
+  const inPalm = f === 1 && Vector3.Distance(_gl, target) < GATHER_IN_PALM_M && feel('anim.captureMovesOn', 0) >= 0.5;
+  if ((k0 >= 1 && f === 1) || inPalm) { ball.position.copyFrom(target); endBallGather(ball); return false; }
   return true;
 }
 

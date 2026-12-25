@@ -64,6 +64,7 @@ import { MoveDip } from '../anim/moveDip';   // hoops-dip
 import { LocoAccent, accentState } from '../anim/locoAccent';   // hoops-dip movement pass
 import { HandlerRest } from './handlerRest';   // lane/h3-handler (#312 port): the eyes on the defender, the protect's turn / sink / guard
 import { JumperRise } from '../core/JumperHop';   // lane/h3-handler (#314 port): the jump shot's hop timed to the release, the hang
+import { passBody } from '../hoops/passBody';   // lane/motion-bar: the thrower's body (anim.cleanClipsOn)
 import { FootGlide } from '../anim/footGlide';   // hoops-dip movement pass
 import { DrawnFacing } from '../core/DrawnFacing';   // hoops-dip movement pass
 import { retreatFrom, shadeToward, lungeFor, lungesOn, standUpOn, reactionWish, stepReaction, reactClip, readBeatMs, type DefReaction, type DefReadGeometry } from '../core/DefenderReact';   // H2c: the defenders read the fakes
@@ -1088,7 +1089,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     if (oopCut(me.char.root.position, me.drib.vel, RIM_FLOOR)) {
       passType = 'lob';
       const toOop = leadPoint(body.char.root.position, me.char.root.position, me.drib.vel, PASS_SPEED.lob).add(new Vector3(0, 2.4, 0));
-      passFlight.start(passFrom, toOop, 'lob', 1);
+      passFlight.start(passFrom, toOop, 'lob', 1); passBody(body.tree, 'lob');
       bannerFlash(ctx, 'LOB!', 500); mic?.expect({ moment: 'game.alleyoop' });
       console.info('[3V3-OFF] alley-oop lob to me on the cut');
       console.info('[3V3-OFF] call for the ball answered — mate passes it back');
@@ -1098,7 +1099,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     // HOOPS-10PHASE-2 phase 6: led the same way the live pass is — a call made mid-cut still arrives on me, not
     // behind me.
     const toMe = leadPoint(body.char.root.position, me.char.root.position, me.drib.vel, PASS_SPEED.chest).add(new Vector3(0, 1.2, 0));
-    passFlight.start(passFrom, toMe, 'chest', 1);
+    passFlight.start(passFrom, toMe, 'chest', 1); passBody(body.tree, 'chest');
     console.info('[3V3-OFF] call for the ball answered — mate passes it back');
   }
 
@@ -1134,7 +1135,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     passTargetId = to; lastPasserWasMe = false; slingPass = false; passType = 'chest';
     const toT = leadPoint(body.char.root.position, target.char.root.position, to === 'me' ? me.drib.vel : target.vel, PASS_SPEED.chest).add(new Vector3(0, 1.2, 0));
     mateBrain(body)?.giveAndGo();   // lane/game-ai-teams: he passed it — the give-and-go cut (read only with hoops.teamCutsOn)
-    passFlight.start(passFrom, toT, 'chest', 1);
+    passFlight.start(passFrom, toT, 'chest', 1); passBody(body.tree, 'chest');
     if (to === 'me') ctx.juice.callout('BALL BACK', '#22d3ee', 380);
     console.info(`[3V3-OFF] mate${idx} reads: swing it to ${to} (${heldSec.toFixed(2)} s after the catch)`);
   }
@@ -2622,7 +2623,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
             variant !== 'auto' ? { variant, apexM: variant === 'lobPass' ? lobPassApexM() : undefined } : undefined,
           );
           if (slingPass) { kin.slings++; ctx.juice.callout('SLING-PASS', '#fbbf24', 420); SoundKit.play('whoosh', { pitch: 1.4, volume: 0.45 }); console.info(`[3V3-KIN] sling-pass at ${Math.hypot(me.drib.vel.x, me.drib.vel.z).toFixed(1)} m/s`); }
-          lastPasserWasMe = true;
+          lastPasserWasMe = true; passBody(me.tree, type);   // lane/motion-bar: I throw it
           perfT.passes++;   // lane/perf-grade: a pass I threw
           latStart('pass', 'pass');   // CO-3: the ball is in flight this frame
           { const tick = passThrowClick(type); if (tick) SoundKit.play(tick.name, tick.opts); }   // hoops-items: no menu click on the throw (hoops.passThrowQuietOn); the catch is heard
@@ -4627,7 +4628,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     driver = null; driveK = 0; driverDribbling = false;
     parkCarries();
     const start = ball.getAbsolutePosition().clone(); releaseBall(ball);
-    foePass.start(start, leadPoint(start, to.char.root.position, to.vel, PASS_SPEED.chest).add(new Vector3(0, 1.2, 0)), 'chest', 1);
+    foePass.start(start, leadPoint(start, to.char.root.position, to.vel, PASS_SPEED.chest).add(new Vector3(0, 1.2, 0)), 'chest', 1); passBody(from.tree, 'chest');
     foePassFrom = from; foePassTo = to; foePassTok = possessionToken; foePassAge = 0;
     SoundKit.play('uiTick', { pitch: 1.3, volume: 0.35 });
     ctx.juice.callout('THE SWING — CLOSE OUT', MARK_COLOR.driver, 520);
