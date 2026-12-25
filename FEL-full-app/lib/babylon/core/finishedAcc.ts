@@ -95,11 +95,12 @@ export function chainOf(F: ClothBodyField, H: HeadField, phone: boolean): Worn {
 }
 
 const sets = new WeakMap<TransformNode, { sig: string; dispose(): void }>();
-/** The accessories on a finished body: `ref` is its one skin (with the face the player made is not needed: a forehead hardly moves). The same set twice is nothing done. */
-export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly AccessoryId[], accentHex: string, phone: boolean, scene: Scene, side: Side = 'Right'): Mesh[] {
-  const accent = /^#[0-9a-f]{6}$/i.test(accentHex) ? accentHex.toUpperCase() : '#FFD700', sig = `${[...items].sort().join()}|${accent}|${side}`, had = sets.get(root); if (had?.sig === sig) return [];
-  had?.dispose(); sets.delete(root); const F = items.length ? clothFieldOf(ref) : null; if (!F || !ref.skeleton) return [];
-  const H = headFieldOf(ref), joints: Record<string, [number, number, number]> = {}; for (const b of ref.skeleton.bones) { const t = absRest(b).getTranslation(); joints[bareBoneName(b.name)] = [t.x, t.y, t.z]; }
+/** The accessories on a finished body: `ref` is its one skin, `shaped` a throwaway copy of it with the face the player made (a band goes round that brow). The same set twice is nothing done. */
+export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly AccessoryId[], accentHex: string, phone: boolean, scene: Scene, side: Side = 'Right', shaped?: { key: string; make(): Mesh }): Mesh[] {
+  const accent = /^#[0-9a-f]{6}$/i.test(accentHex) ? accentHex.toUpperCase() : '#FFD700', sig = `${[...items].sort().join()}|${accent}|${side}|${shaped?.key ?? ''}`, had = sets.get(root); if (had?.sig === sig) return [];
+  had?.dispose(); sets.delete(root); if (!items.length || !ref.skeleton) return [];
+  const fit = shaped?.make() ?? ref, F = clothFieldOf(fit), H = F ? headFieldOf(fit) : null; if (fit !== ref) fit.dispose(); if (!F) return [];
+  const joints: Record<string, [number, number, number]> = {}; for (const b of ref.skeleton.bones) { const t = absRest(b).getTranslation(); joints[bareBoneName(b.name)] = [t.x, t.y, t.z]; }
   const a = Color3.FromHexString(accent).toLinearSpace(), rgb = (k: number, lift = 0): RGB => [a.r * k + lift, a.g * k + lift, a.b * k + lift], made: Mesh[] = [], mats: PBRMaterial[] = [];
   const add = (g: Worn, name: string, mat: PBRMaterial): void => {
     const m = new Mesh(`${name}_${root.uniqueId}`, scene), vd = new VertexData(), { scale, offset } = F.local; vd.positions = g.P.map((q, i) => (q - offset[i % 3]) / scale); vd.normals = g.N; vd.uvs = g.UV; vd.indices = g.I; vd.matricesIndices = g.J; vd.matricesWeights = g.W; vd.applyToMesh(m, false);

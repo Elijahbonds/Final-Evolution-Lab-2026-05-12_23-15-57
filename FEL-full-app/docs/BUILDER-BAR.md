@@ -54,8 +54,20 @@ with the wrist and fades out. The ink takes the skin's own light and lets some o
 | finished woman (cast-one's file): counted twice | 15.0% | 0% |
 | finished woman: the worst stretch | 7.1 x | 1.35 x |
 
-## What waits for the finished bodies (lane/cast-one)
+## The hair library (`lib/babylon/creator/hair/fine*.ts`)
 
-The nineteen further face shapes, the finished woman, and paint, tattoos and skin marks ON the finished bodies. Until those land, a look with any of them keeps today's
-body in every mode (`heroOneWho.ts` says so), exactly as it did for paint: nothing goes missing. The painter must be given all the skin parts (`Body`, `Body_face`,
-`Body_under`), and joint weights go through `limbNames` / `foldWeights` once lane/rig-bar lands them.
+One set of hair for the finished bodies, used by the builder, by a player in a match and by anybody the game dresses through `dressHeroOne`. It goes in under the same
+35 style ids and the seven beard ids, so nothing a player owns or saved is renamed. Today's body keeps its own hair.
+
+- **Made on the head the player made**, at the time it is worn, not baked into a body's file: a long jaw, a wide skull and either body get a hairline of their own.
+- **Coverage, not colour, is what thins it.** A hairline, a fade and a beard's edge are places where fewer hairs grow, with the skin between them.
+- One picture for all of it, `public/models/hair/hair.webp` (sixteen bands) with its relief, and a small one for phones. Drawn by `scripts/avatar/hair/atlas.ts`.
+- Inside the hair budget as it stood (`HAIR_BUDGET`: 24,000 triangles on a computer, 12,000 on a phone, 5,000 in a crowd, two draws), the longest beard included.
+- **To add a style**: write its recipe in `fineStyles.ts` from the parts in `fineKit.ts` (`crown`, `combed`, `lock`, `fall`, `toTie`, `curls`), then look at it on both
+  bodies without a browser: `npx tsx scripts/probes/builder-bar/hair-look.ts out.jpg her "Wavy,Afro+full"`. `fineStyles.test.ts` holds every style to the budget, to a
+  hairline that thins out, and to never growing over the face.
+
+## What is worn on a finished body (`lib/babylon/core/finishedAcc.ts`)
+
+Headbands, wristbands, sleeves, socks and the chain are cut from the body's own skin, lifted a millimetre or two and moved by the same joints. They were stiff rings hung
+on the bones; now a sleeve bends with the elbow and a band sits on this forehead. Everything worn is at most two draws.

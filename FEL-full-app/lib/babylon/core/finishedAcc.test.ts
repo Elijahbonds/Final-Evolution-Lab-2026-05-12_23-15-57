@@ -32,6 +32,10 @@ describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
     const h = clothOf(F, cutsOf(F, H, J, ['headband'], 'Right'), COL)!; for (let v = 0; v < h.P.length / 3; v++) { const p = [0, 1, 2].map((j) => h.P[v * 3 + j] - H.c[j]), y = p[0] * H.Y[0] + p[1] * H.Y[1] + p[2] * H.Y[2], z = p[0] * H.Z[0] + p[1] * H.Z[1] + p[2] * H.Z[2]; if (z > 0.06) expect(y).toBeGreaterThan(H.L.brow); }
   });
   it('the chain closes round the neck', () => { const { F, H } = B[f], g = chainOf(F, H, false); expect(g.P.every(Number.isFinite)).toBe(true); expect(g.I.length / 3).toBe(2400); for (let v = 0; v < g.W.length; v += 4) expect(g.W[v] + g.W[v + 1] + g.W[v + 2] + g.W[v + 3]).toBeCloseTo(1, 3); });
+  it('a band goes round the face the player made', () => {
+    const { root, ref, scene } = B[f], wide = (): Mesh => { const m = ref.clone('w', null)!; m.makeGeometryUnique(); const P = Float32Array.from(ref.getVerticesData('position')!); for (let i = 0; i < P.length; i += 3) P[i] *= 1.05; m.setVerticesData('position', P); return m; }, span = (m: Mesh): number => { const P = m.getVerticesData('position')!; let a = 9, b = -9; for (let i = 0; i < P.length; i += 3) { a = Math.min(a, P[i]); b = Math.max(b, P[i]); } return b - a; };
+    const n = scene.meshes.length, a = span(wearOnSkin(root, ref, ['headband'], '#FF0000', true, scene)[0]), b = span(wearOnSkin(root, ref, ['headband'], '#FF0000', true, scene, 'Right', { key: 'w', make: wide })[0]); expect(b).toBeGreaterThan(a * 1.03); wearOnSkin(root, ref, [], '#FF0000', true, scene); expect(scene.meshes.length).toBe(n);
+  });
   it('on, the same again, changed, and off', () => {
     const { root, ref, scene } = B[f], n = scene.meshes.length, all = [...ACCESSORY_IDS] as AccessoryId[]; expect(wearOnSkin(root, ref, all, '#FF0000', true, scene).length).toBe(2); expect(wearOnSkin(root, ref, all, '#FF0000', true, scene).length).toBe(0); expect(scene.meshes.length).toBe(n + 2);
     expect(wearOnSkin(root, ref, ['headband'], '#00FF00', true, scene).length).toBe(1); expect(scene.meshes.length).toBe(n + 1); wearOnSkin(root, ref, [], '#00FF00', true, scene); expect(scene.meshes.length).toBe(n);
