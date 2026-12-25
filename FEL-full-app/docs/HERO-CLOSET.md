@@ -140,3 +140,20 @@ The same frozen moment, light 0.6. The probe's own page, not the phone rows' met
 | bought shoes | 52 to 52 | 51,619 to 51,619 | | |
 
 The body's file: 2.24 MB to 2.17 MB on a phone, 3.07 MB to 5.72 MB on a computer.
+
+## 8. Where this code reads joint names or weights (for the skeleton lane, rig-bar)
+
+When a finished body gets extra arm and hand joints, code that reads its weights should go through `limbNames` / `foldWeights`
+(`lib/babylon/anim/rigNames.ts`, theirs, not in yet). Nothing is changed here now. Every such place:
+
+| place | what it reads | what the extra joints would do |
+|---|---|---|
+| `lib/babylon/core/heroOneDress.ts` `fitMesh` | **the only place of this lane that reads weights**: it copies `matricesIndices` and `matricesWeights` of the finished body's skin and worn parts, by joint index, into one rest mesh for the hair to be fitted to | fold here, before the copy. It takes four joints a vertex: a file with more (`matricesIndicesExtra`) would lose the rest |
+| `lib/babylon/creator/hair/headField.ts` (shared; reached through `syncHair` in `dressHeroOne`) | that mesh's joints by name: Head, Neck, Spine2, and the paint chart's joint classes | the head and neck keep their names; the shoulders' edge is read off the joint classes |
+| `lib/babylon/creator/hair/renderHair.ts` (shared; same way in) | finds Head and Neck by `findBone` / `boneNode`; writes hair weights on the body's skeleton | nothing for the arms |
+| `lib/babylon/creator/studio/bodyPick.ts` (shared; the Closet's taps, `components/closet/avatar-preview.tsx`) | the weights under a tap, by joint name | an unknown arm or hand joint would name no body part. Paint and Parts stand on today's body, but a tap in the other tabs can land on the finished one |
+| `lib/babylon/creator/paint/bodyChart.ts`, `lib/babylon/creator/paint/surfaceMap.ts` (shared) | the joint name to body part table, and `restSkin`, which the three above read through | the table needs the new names, or the fold in `restSkin` serves all of them at once |
+| `components/library/exercise-stage.tsx` (the Muscles tab, `anatomyLook.ts`) | weights through `restSkin`, on today's body only | matters only if today's body changes too |
+| `scripts/probes/hero-closet/shots.mts` | poses every body by joint name, and aims its cameras at Head | a joint missing from the frozen pose keeps its rest pose |
+
+`playerBody.ts`, `heroOneWho.ts`, `heroOnePaint.ts`, `heroOne.ts` and `heroOneSwitch.ts` read no joint and no weight.
