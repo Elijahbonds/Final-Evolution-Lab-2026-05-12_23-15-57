@@ -497,6 +497,9 @@ export interface CreatorHair {
   beard?: BeardStyle;
   /** the beard's colour (the hair colour when absent); dropped without a beard */
   beardColour?: string;
+  /** lane/builder-bar (2026-12-25): the player picked the hair style every account is born with ('Fade'). Absent beside that style: nobody picked one,
+   *  and a body made with hair of its own keeps it. Written by hair.pickHair only. */
+  picked?: true;
 }
 
 /** THE SKIN'S OWN MARKS (lane/builder-bar, 2026-12-25): optional, stored only when something is set, every amount 0..1. No picture: a few numbers,

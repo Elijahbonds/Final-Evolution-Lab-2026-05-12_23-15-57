@@ -23,7 +23,7 @@ import { faceMorphList } from '@/lib/creator/look/faceMorphList';
 import { accessoriesForEquipped, wornPartsForEquipped } from '@/lib/closet/wearableAccessories';
 import { CLOTH_KIT_SLOT, MAX_SLOTS, emptyCreatorDoc, type ClothKind, type CreatorCloth, type CreatorMark, type ColourSlot, type CreatorEyes, type CreatorHair, type CreatorPart, type CreatorShape, type CreatorSlotV2, type HideKey, type PaintLayer, type PaintRegion, type SlotBody, type SlotFrame } from '@/lib/creator/look/doc';
 import { readCreatorDoc, faceOnly, type StoredFace } from '@/lib/creator/look/storage';
-import { hairCover, withHairExtras } from '@/lib/creator/look/hair';
+import { hairCover, pickHair, withHairExtras } from '@/lib/creator/look/hair';
 import {
   addSlot, blankSlot, canAddSlot, duplicateSlot, ensureSlots, heroBodyForSlot, mergeDeviceNumbers, newSlotId, newSlotLabel,
   removeSlot, renameSlot, replaceSlot, slotBodyOf, slotFace, withFace,
@@ -53,6 +53,7 @@ import { readBuilderBar } from '@/lib/creator/look/builderKnob';   // lane/build
 import { tattooKind } from '@/lib/creator/look/tattooPlaces';
 import { FacePanel } from '@/components/closet/face-panel';
 import { humanShapes, wearFace } from '@/lib/creator/look/faces';
+import { canFor, styleWorn } from '@/lib/babylon/core/heroOneWho';
 import { withSkin } from '@/lib/creator/look/skin';
 import { clothLabel, randomiseClothes, resolveCloth } from '@/lib/creator/look/clothes';
 import type { FeelCue } from '@/lib/babylon/creator/studio/feel';
@@ -189,6 +190,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   const [morphNames, setMorphNames] = useState<string[]>(() => [...FACE_MORPH_NAMES]);
   const faceSliders = useMemo(() => faceMorphList(morphNames), [morphNames]);
   const finished = faceSliders.length > FACE_MORPH_NAMES.length;   // the body on the stage is a finished one: every option shows on it
+  const hairWorn = finished ? styleWorn(canFor(slot.body === 'female' ? 'kit-female' : 'kit-male'), face.hairStyle, face.creator?.hair?.picked) : face.hairStyle;   // what stands on the stage, by its own name
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [buying, setBuying] = useState<string | null>(null);
@@ -902,7 +904,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               {/* CREATOR-PLAN phase 4a (tool #5): any colour for skin, hair and eyes */}
               <Group title="Skin Tone"><ColourRow label="Skin tone" swatches={SKIN_TONES} value={face.skinTone} group="colour:skin" onPick={(h, g) => setFace((p) => ({ ...p, skinTone: h }), g)} /></Group>
               <Group title="Face Shape"><div className="flex flex-wrap gap-2">{FACE_SHAPES.map((s) => <Chip key={s} label={s} active={face.faceShape === s} onClick={() => setF('faceShape', s)} />)}</div></Group>
-              <Group title="Hair"><button type="button" onClick={() => setTab('hair')} className="min-h-[44px] w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-left text-xs text-white/75 hover:bg-white/[0.06]">{face.hairStyle} · styles, colours, accessories and beards are on the Hair tab →</button></Group>
+              <Group title="Hair"><button type="button" onClick={() => setTab('hair')} className="min-h-[44px] w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-left text-xs text-white/75 hover:bg-white/[0.06]">{hairWorn} · styles, colours, accessories and beards are on the Hair tab →</button></Group>
               <Group title="Eye Shape" soon={soonField('eyeShape', EYE_SHAPES, finished)}><div className="flex flex-wrap gap-2">{EYE_SHAPES.map((s) => <Chip key={s} label={s} active={face.eyeShape === s} onClick={() => setF('eyeShape', s)} />)}</div></Group>
               <Group title="Eye Color"><ColourRow label="Eye colour" swatches={EYE_COLORS} value={face.eyeColor} group="colour:eye" onPick={(h, g) => setFace((p) => ({ ...p, eyeColor: h }), g)} /></Group>
               {/* CREATOR-PLAN phase 4a (tool #3): the procedural eyes */}
@@ -960,8 +962,8 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
 
           {tab === 'hair' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-              <HairTab style={face.hairStyle} colour={face.hairColor} extras={doc?.hair}
-                onStyle={(st) => setF('hairStyle', st)}
+              <HairTab style={hairWorn} colour={face.hairColor} extras={doc?.hair}
+                onStyle={(st) => setFace((p) => ({ ...p, hairStyle: st, creator: pickHair(readCreatorDoc(p) ?? emptyCreatorDoc(), st) }))}
                 onColour={(h, g) => setFace((p) => ({ ...p, hairColor: h }), g)}
                 onExtras={setHairExtras}
                 covered={hairCover(doc, { accessories: previewAccessories, wornParts: previewWornParts }) === 'hide'} />

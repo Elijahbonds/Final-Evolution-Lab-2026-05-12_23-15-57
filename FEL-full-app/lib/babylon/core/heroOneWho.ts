@@ -68,8 +68,11 @@ export const HERO_ONE_CAN: HeroCan = {
 export const CAST_ONE_CAN: HeroCan = { ...HERO_ONE_CAN, sex: 'kit-female', ownHair: 'Box Braids', startsOwn: true };
 /** The finished body that stands in for this one, or none. */
 export function canFor(kind: HeroBodyKind | null | undefined): HeroCan { return kind === 'kit-female' && CAST_ONE_CAN.ready !== false ? CAST_ONE_CAN : HERO_ONE_CAN; }
-/** Does this style show as the hair the body was made with? */
-export function ownsCut(can: HeroCan, style: string): boolean { return same(style, can.ownHair) || (!!can.startsOwn && same(style, defaultFace().hairStyle)); }
+/** Does this style show as the hair the body was made with? `picked`: the player picked it (doc.hair.picked), so the style accounts are born with is the
+ *  cut it names, and no longer her own hair. */
+export function ownsCut(can: HeroCan, style: string, picked = false): boolean { return same(style, can.ownHair) || (!!can.startsOwn && !picked && same(style, defaultFace().hairStyle)); }
+/** The style a body shows for a saved one: what the Closet names and marks as worn. */
+export function styleWorn(can: HeroCan, style: string, picked = false): string { return ownsCut(can, style, picked) ? can.ownHair : style; }
 
 export interface HeroVerdict { wear: 'own' | 'dress' | null; why: string[] }
 
@@ -141,7 +144,7 @@ export function heroOneFor(id: PlayerIdentity | null, can: HeroCan = canFor(id?.
   if (slid(f).length && !can.faces) why.push('face sliders');
   if (!HEX.test(f.skinTone) || !HEX.test(f.hairColor) || !HEX.test(f.eyeColor)) why.push('a colour that is not a hex');
   why.push(...docExtras(id, can));
-  const x = id.creator?.hair, built = !ownsCut(can, f.hairStyle) || !!(x?.colour2 || x?.acc?.length || x?.beard);
+  const x = id.creator?.hair, built = !ownsCut(can, f.hairStyle, x?.picked) || !!(x?.colour2 || x?.acc?.length || x?.beard);
   if (built && !can.builtHair.has(f.hairStyle)) why.push(`hair: ${f.hairStyle}`);
   if (x?.acc?.length && !can.layers) why.push('hair accessories');
   if (x?.beard && !can.beards?.has(x.beard)) why.push(`beard: ${x.beard}`);

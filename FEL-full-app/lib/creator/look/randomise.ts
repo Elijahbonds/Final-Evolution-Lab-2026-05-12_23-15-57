@@ -15,7 +15,7 @@ import {
 import {
   FRAME_KEYS, GIRTH_KEYS, GIRTH_RANGE, PROPORTION_RANGES, REACH_SAFE_KEYS, emptyCreatorDoc, type CreatorDoc, type CreatorShape,
 } from './doc';
-import { NOT_ROLLED_HAIR, randomHairExtras } from './hair';
+import { BORN_STYLE, NOT_ROLLED_HAIR, pickHair, randomHairExtras } from './hair';
 
 export const RANDOM_SECTIONS = ['skin', 'face', 'hair', 'eyes', 'colours'] as const;
 export type RandomSection = typeof RANDOM_SECTIONS[number];
@@ -96,6 +96,7 @@ export function randomiseLook(cur: RandomLook, locks: readonly RandomSection[] =
     const base = doc ?? emptyCreatorDoc();
     if (extras) doc = { ...base, hair: extras };
     else if (base.hair) { const { hair: _drop, ...rest } = base; void _drop; doc = rest; }
+    if (face.hairStyle === BORN_STYLE) doc = pickHair(doc ?? base, face.hairStyle);   // a rolled style is a picked one
   }
   return { face, doc };
 }

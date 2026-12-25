@@ -26,8 +26,9 @@
 import type { LookHold } from '../lookPrivacy';
 import type { FaceConfig } from '../../closet/wearable-catalog';
 import { filterEquipped } from '../../closet/ownership';
-import { MAX_FACE_CHARS, isEmptyCreatorDoc, type CreatorDoc, type CreatorSlotV2 } from './doc';
+import { MAX_FACE_CHARS, emptyCreatorDoc, isEmptyCreatorDoc, type CreatorDoc, type CreatorSlotV2 } from './doc';
 import { sanitizeCreatorDoc, sanitizeCreatorSlots, sanitizeLookBase, sanitizeSlotEquipped } from './sanitize';
+import { BORN_STYLE, pickedOver } from './hair';
 import { materialisedFields } from './slots';
 import { sanitizeFaceSliders } from '../../closet/wearable-catalog';
 
@@ -68,6 +69,8 @@ export function holdCreator(
   const slotSrcFace = slotsPosted ? posted : previous;
   const out: CreatorFaceFields & Partial<FaceConfig> = {};
   let doc = sanitizeCreatorDoc(src('creator'));
+  const folded = ctx.fold?.face.hairStyle, styleOf = (f: unknown): string | undefined => { const s = field(f, 'hairStyle'); return typeof s === 'string' ? s : undefined; };
+  if (folded && previous) doc = pickedOver(doc ?? emptyCreatorDoc(), styleOf(previous), folded);
   if (doc && !hold.uploadNumbers) doc = withoutShape(doc);
   if (doc && !isEmptyCreatorDoc(doc)) out.creator = doc;
   let slots = sanitizeCreatorSlots(src('creatorSlots'), { face: slotSrcFace });
@@ -78,7 +81,7 @@ export function holdCreator(
   if (!slotsPosted && active && ctx.fold) {
     slots = slots.map((s) => {
       if (s.id !== active) return s;
-      const next: CreatorSlotV2 = { ...s, base: sanitizeLookBase(ctx.fold!.face) };
+      const next: CreatorSlotV2 = { ...s, base: sanitizeLookBase(ctx.fold!.face), doc: pickedOver(s.doc, s.base.hairStyle, folded ?? BORN_STYLE) };
       const sl = sanitizeFaceSliders(ctx.fold!.face.sliders);
       if (sl) next.sliders = sl; else delete next.sliders;
       const eq = sanitizeSlotEquipped(ctx.fold!.equipped);

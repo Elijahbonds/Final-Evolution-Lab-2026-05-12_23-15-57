@@ -9,7 +9,7 @@
 
 import type { FaceConfig } from '../../closet/wearable-catalog';
 import type { BeardStyle, CreatorDoc, CreatorSkin } from './doc';
-import { withHairExtras } from './hair';
+import { pickHair, withHairExtras } from './hair';
 import { sanitizeMorphWeights } from './faceMorphList';
 import { TONES, withSkin, type Undertone } from './skin';
 
@@ -93,6 +93,7 @@ export function wearFace(face: Face, doc: CreatorDoc, f: StartFace, her: boolean
   const [hairStyle, hairColor] = her ? f.her : f.him;
   let d = withSkin({ ...doc, shape: { ...doc.shape, face: {} } }, { tone: 2, freckles: 0, moles: 0, patches: 0, lines: 0, stubble: 0, flush: 0, scars: [], seed: 0, ...f.skin, ...(her ? { stubble: 0 } : {}) });
   d = withHairExtras(d, { beard: her ? undefined : f.beard, beardColour: undefined, colour2: undefined, acc: undefined });
+  d = pickHair(d, hairStyle);
   return { face: { ...PLAIN, brows: f.brows ?? 'Natural', skinTone: TONES[f.tone[0]][f.tone[1]], eyeColor: f.eyes, hairStyle, hairColor, sliders: sanitizeMorphWeights(humanShapes(f.shapes), false) }, doc: d };
 }
 

@@ -268,6 +268,7 @@ export function sanitizeHairExtras(raw: unknown): CreatorHair | undefined {
     const beardColour = sanitizeHex(raw.beardColour);
     if (beardColour) out.beardColour = beardColour;
   }
+  if (raw.picked === true) out.picked = true;
   return Object.keys(out).length ? out : undefined;
 }
 

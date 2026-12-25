@@ -10,7 +10,7 @@
 // cornrow a braid lying on the scalp in a row with the parting showing, a bantu knot a coil), never a cap with a new name.
 // A covering (hijab, durag, headwrap) is cloth: the hair colour picks its colour, the second colour its trim.
 
-import { HAIR_STYLES } from '../../closet/wearable-catalog';
+import { defaultFace, HAIR_STYLES } from '../../closet/wearable-catalog';
 import {
   BEARD_STYLES, HAIR_ACCS, HAIR_DEFAULTS, HAIR_TONES, MAX_HAIR_ACCS,
   type BeardStyle, type CreatorDoc, type CreatorHair, type HairAcc, type HairTone,
@@ -157,6 +157,18 @@ export function withHairExtras<D extends Pick<CreatorDoc, 'hair'>>(doc: D, patch
   const out = { ...doc };
   if (hair) out.hair = hair; else delete out.hair;
   return out;
+}
+
+/** The style every account is born with. A saved look with it and no mark is one whose hair nobody picked. */
+export const BORN_STYLE = defaultFace().hairStyle;
+/** The player picked this style: the mark goes beside the one style that would otherwise read as "nobody picked", and comes off with any other. */
+export function pickHair<D extends Pick<CreatorDoc, 'hair'>>(doc: D, style: string): D {
+  const want = style === BORN_STYLE; return want === !!doc.hair?.picked ? doc : withHairExtras(doc, { picked: want || null });
+}
+
+/** The same, for an editor that hands back a whole face and not the tap (the Athlete Creator): a style that changed was picked; one that did not says nothing. */
+export function pickedOver<D extends Pick<CreatorDoc, 'hair'>>(doc: D, before: string | null | undefined, after: string): D {
+  return (before || BORN_STYLE) === after ? doc : pickHair(doc, after);
 }
 
 /** Toggle one accessory (at most MAX_HAIR_ACCS; adding past it drops the oldest in list order). */
