@@ -66,6 +66,16 @@ One set of hair for the finished bodies, used by the builder, by a player in a m
 - **To add a style**: write its recipe in `fineStyles.ts` from the parts in `fineKit.ts` (`crown`, `combed`, `lock`, `fall`, `toTie`, `curls`), then look at it on both
   bodies without a browser: `npx tsx scripts/probes/builder-bar/hair-look.ts out.jpg her "Wavy,Afro+full"`. `fineStyles.test.ts` holds every style to the budget, to a
   hairline that thins out, and to never growing over the face.
+- **That sketch is not proof.** What a style looks like is judged on the game's own page: `scripts/probes/hero-closet/shots.mts` with `QUICK=1` and a `STRIP` of looks. It
+  stops at the first shader error.
+- **One piece from root to tip.** A lock or a rope is one strip of triangles. The head holds it as far as the jaw, then the swing takes over a little at a time.
+- **The painted scalp carries the edge** (`scalpPaint.ts`, `heroOnePaint.ts`), so the cards can start a little behind the hairline.
+- **The hijab is a fitted one** on these bodies, the kind an athlete wears, with its hem where the neck meets the shoulders. Today's body keeps the long drape.
+
+**Fade, and who picked it.** Every account is born with the style `Fade` saved, and the woman was made with braids of her own. `doc.hair.picked` in the saved look says the
+player picked it: with the mark she wears a Fade, without it her braids, and the Closet names the braids as worn. The mark is written by a pick in the Closet, a roll, a
+starting face, and a style changed in the Athlete Creator. It is one yes in the saved look, no table and no column. An older build drops it and shows her braids. A Fade
+picked before this carries no mark, so she sees her braids until she picks it again. In the Athlete Creator, Fade on a look that already says Fade is no change, so no mark.
 
 ## What is worn on a finished body (`lib/babylon/core/finishedAcc.ts`)
 
