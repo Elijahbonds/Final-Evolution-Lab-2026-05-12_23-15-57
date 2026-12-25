@@ -12,8 +12,8 @@ as at rest. Girth is the ring of skin that shrinks most.
 |---|---|---|
 | elbow bent 90 | 0.75/0.67 → 0.97/0.83 | 0.80/0.61 → 0.95/0.74 |
 | elbow bent 140 | 0.57/0.51 → 0.89/0.73 | 0.69/0.47 → 0.88/0.63 |
-| forearm turned 180 at the hand | 1.03/0.44 → 0.92/0.87 | 1.04/0.53 → 0.92/0.88 |
-| forearm turned 170 at the elbow (what the palm layer does) | 1.00/0.20 → 0.93/0.88 | 1.00/0.30 → 0.92/0.85 |
+| forearm turned 180 at the hand | 1.03/0.43 → 0.90/0.82 | 1.04/0.53 → 0.90/0.82 |
+| forearm turned 170 at the elbow (what the palm layer does) | 1.00/0.20 → 0.91/0.83 | 1.00/0.30 → 0.90/0.83 |
 | arm hanging | 0.83/0.70 → 1.00/0.76 | 0.67/0.70 → 0.83/0.80 |
 | shoulder up | 0.61/0.81 → 1.05/0.91 | 0.63/0.82 → 0.92/0.93 |
 | arm overhead (a dunk) | 0.59/0.95 → 0.83/1.02 | 0.73/0.88 → 0.98/1.02 |
@@ -39,7 +39,7 @@ Two findings that are not about weights:
 |---|---|---|
 | ArmTwist | Arm | 55 % of the arm's swing and 30 % of its roll at the shoulder, so the deltoid keeps its shape |
 | ArmElbow, ForeArmElbow | Arm, ForeArm | a third and two thirds of the elbow's bend, pushed out 10 mm at 90° |
-| ForeArmTwist, 2, 3 | ForeArm | 30, 53 and 78 % of the turn from the elbow to the hand |
+| ForeArmTwist, 2, 3 | ForeArm | 20, 45 and 75 % of the turn from the elbow to the hand |
 | HandTurn | Hand | the whole hand's skin; the fingers hang from it. It lays the palm on the ball or the rim |
 | UpLegTwist | UpLeg | the same as ArmTwist at the hip |
 | UpLegKnee, LegKnee | UpLeg, Leg | the knee's bend in thirds, pushed out 14 mm |
@@ -58,8 +58,6 @@ No corrective morph shapes: a morph that changes takes a merged body apart (`cor
 
 The four `*.rig.glb` files were made that way: the same maps, face shapes and triangles, 16 KB more. While the knob waits they stand beside the plain
 files, so 0 loads exactly the bytes it did. **If the owner approves:** build in place and delete the four.
-**One line for lane/cast-one:** `write_glb(... extras=...)` in `build.py` must pass `b['felRig']` on as `felRig`. Without it a built file has the
-joints, but the game treats it as a plain body and leaves them at rest.
 
 ## In the game
 
@@ -72,3 +70,12 @@ joints, but the game treats it as a plain body and leaves them at rest.
 
 **The captures' fingers are not used.** The 12 dunk clips with finger tracks were read: on two the right hand never moves, on others single joints step 20 to
 31° between two frames, and the left little finger is bent 62° sideways at rest. A shape from the list is cleaner than any of them.
+
+## For the other lanes
+
+- **cast-one:** `build.py` calls the step already. One line is needed in `written()`: pass `b['felRig']` on in `extras` as `felRig`. Without it a built file
+  has the joints, but the game treats it as a plain body and leaves them at rest. While the knob waits, keep the installed files at 22 joints
+  (`FEL_RIG22=1`), and make the `.rig.glb` pair again after every change to a body.
+- **motion-bar:** clips need no change; never key the added joints, they are written last. A new clip family gets its hands from its name (`shapeForClip`).
+- **hero-closet:** code that reads joint weights of a finished body uses `limbNames` or `foldWeights` from `anim/rigNames.ts`.
+- **Anyone who needs the palm:** `palmOffsetOf(ball, hand, node)` with the hand's node gives this body's own.

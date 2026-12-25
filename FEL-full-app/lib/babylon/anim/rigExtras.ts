@@ -151,7 +151,7 @@ export function installRigExtras(o: { scene: Scene; root: TransformNode; skeleto
       const n = nodes[s]; let thing: Thing | null = null, near = 0, name: HandShapeName = !mine && held && freed < 0.6 && /shot|throw|float|layup|roll/i.test(clip) ? 'release' : shapeForClip(clip), key = '';
       n.computeWorldMatrix(true); const M = n.getWorldMatrix(), iM = M.clone().invert(), size = Math.hypot(M.m[0], M.m[1], M.m[2]) || 1;
       if (ball?.isEnabled()) {
-        const r = ball.getBoundingInfo().boundingSphere.radius > 0 ? ballRadius(ball) : 0.12; if (mine === s) v.copyFrom(ball.position); else { ball.computeWorldMatrix(true); Vector3.TransformCoordinatesToRef(ball.getAbsolutePosition(), iM, v); }
+        const r = ballRadius(ball); if (mine === s) v.copyFrom(ball.position); else { ball.computeWorldMatrix(true); Vector3.TransformCoordinatesToRef(ball.getAbsolutePosition(), iM, v); }
         const c: V = [v.x, v.y, v.z], gap = Math.max(0, len(sub(c, rig.hands[s].ball)) - 0.02);      // how far it is from where this palm holds one
         near = mine === s ? 1 : handled(c, rig.hands[s]) ? ease((REACH_FAR + 0.06 - gapTo(c, rig.hands[s], r / size)) / (REACH_FAR + 0.06 - REACH_NEAR)) : 0;
         if (near > 0) { thing = ballThing(c, r / size); name = mine === s ? 'hold' : 'dribble'; key = mine === s && gap < 0.001 ? 'held' : `${c.map((q) => Math.round(q * 500))}`; }
@@ -178,4 +178,6 @@ const ease = (x: number): number => { const t = Math.max(0, Math.min(1, x)); ret
 const gapTo = (c: V, h: HandFacts, r: number): number => Math.max(0, len(sub(c, h.knuckles)) - r);
 /** On the palm's side of the hand, or beside it: a ball behind the back of the hand is not one to turn to. */
 const handled = (c: V, h: HandFacts): boolean => { const l = h.fore, a = add(c, l, -dot(c, l)), b = add(h.ball, l, -dot(h.ball, l)); return dot(unit(a), unit(b)) > -0.5; };
-function ballRadius(ball: AbstractMesh): number { const s = ball.getBoundingInfo().boundingBox.extendSizeWorld; return Math.min(s.x, s.y, s.z) || 0.12; }
+/** The ball's own size, not its box's: a spinning ball's box grows by half. */
+const _s = new Vector3();
+function ballRadius(ball: AbstractMesh): number { const e = ball.getBoundingInfo().boundingBox.extendSize, m = ball.getWorldMatrix(); m.decompose(_s); return Math.min(e.x * Math.abs(_s.x), e.y * Math.abs(_s.y), e.z * Math.abs(_s.z)) || 0.12; }
