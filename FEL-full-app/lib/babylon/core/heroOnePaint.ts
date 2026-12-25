@@ -68,9 +68,11 @@ export function skinContrast(tone: RGB): number {
  *  In between, the brown swatches are more orange than any skin (their blue is a third of a real one's), so they take SKIN_HUE of a real one's.
  *  assumption: the five numbers, by eye. */
 export const PALE_FROM = 0.4, PALE_WARM: RGB = [0.92, 0.66, 0.56], DEEP_FROM = 0.06, DEEP_KEEP = 0.45, SKIN_HUE = 0.35;
+/** 1 for any skin a person has (red over green over blue), 0 a little way off it. lane/builder-bar: a blue, green or grey one is worn as picked, with no brown put in it. */
+export function humanHue([r, g, b]: RGB): number { return Math.min(1, Math.max(0, 1 - Math.max(0, g * 1.02 - r, b * 1.02 - g) / (0.12 * Math.max(r, g, b, 1e-3)))); }
 export function skinAlbedo(tone: RGB): [number, number, number] {
-  const l = lum(tone), x = Math.min(1, Math.max(0, (l - PALE_FROM) / 0.45)), t = x * x * (3 - 2 * x), k = l < DEEP_FROM ? (Math.max(l, 1e-3) / DEEP_FROM) ** (DEEP_KEEP - 1) : 1;
-  const real: RGB = [2.17, 1.0, 0.66], w = SKIN_HUE * (1 - t);   // a brown skin's own hue at brightness 1
+  const l = lum(tone), x = Math.min(1, Math.max(0, (l - PALE_FROM) / 0.45)), h = humanHue(tone), t = x * x * (3 - 2 * x) * h, k = l < DEEP_FROM ? (Math.max(l, 1e-3) / DEEP_FROM) ** (DEEP_KEEP - 1) : 1;
+  const real: RGB = [2.17, 1.0, 0.66], w = SKIN_HUE * (1 - t) * h;   // a brown skin's own hue at brightness 1
   return [0, 1, 2].map((i) => (tone[i] * (1 - w) + (real[i] * l * w) / lum(real)) * (1 + (PALE_WARM[i] - 1) * t) * k) as [number, number, number];
 }
 /** Cloth in a player's colour. A deep colour (navy, wine, forest) is nearly black as a flat swatch and turns black in a fold's shade: it is

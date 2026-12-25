@@ -133,7 +133,6 @@ export function heroOneFor(id: PlayerIdentity | null, can: HeroCan = HERO_ONE_CA
   for (const k of FACE_SHAPED) if (!same(f[k], d[k]) && !can.faces && shapedToday(k, f[k])) why.push(`${k}: ${f[k]}`);
   if (slid(f).length && !can.faces) why.push('face sliders');
   if (!HEX.test(f.skinTone) || !HEX.test(f.hairColor) || !HEX.test(f.eyeColor)) why.push('a colour that is not a hex');
-  else if (!isSkinHue(f.skinTone)) why.push('a skin colour no person has');
   why.push(...docExtras(id, can));
   const x = id.creator?.hair, built = !same(f.hairStyle, can.ownHair) || !!(x?.colour2 || x?.acc?.length || x?.beard);
   if (built && !can.builtHair.has(f.hairStyle)) why.push(`hair: ${f.hairStyle}`);

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultEquipped, defaultFace, defaultJersey, HAIR_STYLES, SKIN_TONES, WEARABLES } from '../../closet/wearable-catalog';
 import { ALL_EARNED_LOOKS } from '../../rewards/earnedLooks';
 import { ALL_SEASON_WEARABLES } from '../../season/golden-hour';
-import { KIT_PACKS } from './kit';
+import { humanHue, linearOf, skinAlbedo } from './heroOnePaint';
 import { BEARD_STYLES, emptyCreatorDoc } from '../../creator/look/doc';
 import { identityFrom, type HeroBodyAnswer, type PlayerIdentity } from './playerIdentity';
 import { accentChosen, canFor, CAST_ONE_CAN, HERO_ONE_CAN, heroOneFor, neverChanged } from './heroOneWho';
@@ -84,7 +84,10 @@ describe('what keeps today’s body', () => {
   it('a device that cannot recolour it keeps today’s body for a dressed look, and the made one for a guest', () => {
     expect([heroOneFor(player({ face: { skinTone: '#FBE7D3' } }), undefined, { paint: false }).wear, heroOneFor(identityFrom(null, GUEST, null), undefined, { paint: false }).wear]).toEqual([null, 'own']);
   });
-  it('a skin colour no person has', () => { for (const skinTone of ['#3A7BD5', '#3FA34D', '#FFFFFF', '#808080']) expect(wear(player({ face: { skinTone } })), skinTone).toBeNull(); });
+  it('not a skin colour no person has: it is worn as picked (lane/builder-bar), with no brown put in it', () => {
+    for (const skinTone of ['#3A7BD5', '#3FA34D', '#FFFFFF', '#808080']) expect(wear(player({ face: { skinTone } })), skinTone).toBe('dress');
+    const [r, g, b] = skinAlbedo(linearOf('#3A7BD5')); expect(b).toBeGreaterThan(g * 1.5); expect(g).toBeGreaterThan(r * 1.5); for (const t of SKIN_TONES) expect(humanHue(linearOf(t)), t).toBe(1);
+  });
   it('says why', () => { expect(heroOneFor(player({ equipped: { tops: 'top_football' }, face: { faceShape: 'Round' } }), { ...HERO_ONE_CAN, faces: false }).why).toEqual(['faceShape: Round', 'tops: top_football']); });
 });
 
