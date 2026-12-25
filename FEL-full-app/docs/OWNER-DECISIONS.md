@@ -2775,3 +2775,17 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **Story, Chapter 1 — build all four, no new words:** the partner's evolution as a moment, cutscene staging on the approved lines, the
   Stillwarden's fight telling his story, and the Chapter 1 choice mattering with bond tiers teaching Give and Go and Alley-Oop (the unlock
   points are new tuning: flag them).
+
+### The remaining story answers (same interview, 2026-12-25)
+
+- **The mentor is The Timekeeper. The friend is Dez.**
+- **The storm names are approved as they stand:** the Downpour, Drizzle, Gust, Storm Skitter.
+- **The board of people you helped is The Lifted.**
+- **Chapter 2's three open lines, the owner's picks:**
+  - The court (the owner's own words, typed): "First Dunk, one side is 2 inches lower than regulation, only those who tried to dunk on it
+    would know." `assumption:` it is spoken as "My first dunk was on this rim. One side sits two inches lower than regulation. Only the ones
+    who tried to dunk on it would know." — the wording waits for the owner's yes on the script page.
+  - The Timekeeper: "I've seen this storm before. It doesn't stop. You learn to play in it."
+  - Dez: "Me? I've never even made one."
+- **Not approved yet:** Chapter 2's words as a whole, and turning `story.ch2` on. The owner asked to see the whole script first. Nothing in
+  the chapter's files has been changed; it stays off.
