@@ -183,7 +183,9 @@ export const stepLift = (lift: number, shift: number, up: number, dt: number): n
   return lift + Math.max(-d, Math.min(d, want - lift));
 };
 /** A leg joins a carry this many frames after the body started one. */
-const LEG_JOIN_FRAMES = 3, LEG_RE = /(UpLeg|Leg|Foot)$/;
+const LEG_JOIN_FRAMES = 3;
+/** A leg by its node's name. A spawned body's nodes carry a suffix (`LeftFoot_c86`): matched at the end only, no leg in a match was ever a leg. */
+export const LEG_RE = /(UpLeg|Leg|Foot)/;
 /** The ball hand's pull on the carry: its own time constant (s). It starts and stops moving smoothly, and a ball that is caught does not
  *  throw the arm back in one frame. */
 export const HAND_CARRY_SEC = 0.045;

@@ -3,7 +3,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import {
-  LAND_FLAT_M, LAND_FROM_M, LAND_TOP_MPS, POLISH_LAND, landPace,
+  LEG_RE, LAND_FLAT_M, LAND_FROM_M, LAND_TOP_MPS, POLISH_LAND, landPace,
   carryIdle, stepCarry, stepLift, STEP_LIFT_MAX_M,
   BALL_R, CATCH_LIFT_M, CATCH_MIN_M, CATCH_SEC, LOCK_DRIFT_M, LOCK_GROUND_M, LOCK_LIFT_M, MAN_CHEST_Y, PALM_M, POLISH_FOOT_LOCK, POLISH_HAND_BALL, POLISH_LOOK, POLISH_PHONE,
   SNAP_FLOOR_DEG_S, SNAP_K, damp, handWeight, lockIdle, snapPace, lookWant, palmOnBall, polishLookTarget, polishSwitches, stepLock, type LockIn, type LockState,
@@ -34,6 +34,10 @@ describe('the foot lock', () => {
     const s = lockIdle(), out = run(s, ins(true)), xs = out.map((o, k) => o?.x ?? k * step), d = xs.slice(1).map((x, k) => x - xs[k]);
     expect(out[0]).toBeNull(); for (let k = 2; k < d.length; k++) expect(d[k]).toBeLessThanOrEqual(d[k - 1] + 1e-9);   // never faster on the way down
     expect(d[4]).toBeCloseTo(0, 6); expect(s.mode).toBe('locked'); for (const o of out) if (o) expect(o.y).toBeGreaterThanOrEqual(0.07);
+  });
+  it('a leg is known by its name on a spawned body too (the nodes carry a suffix there)', () => {
+    for (const n of ['LeftUpLeg', 'mixamorig:RightLeg', 'LeftFoot_c86', 'RightUpLeg_p3']) expect(LEG_RE.test(n), n).toBe(true);
+    for (const n of ['Hips_c86', 'LeftForeArm_c86', 'RightHand', 'Spine2_p3']) expect(LEG_RE.test(n), n).toBe(false);
   });
   it('a one-frame touch (a swing brushing the floor) never locks', () => {
     const s = lockIdle();
