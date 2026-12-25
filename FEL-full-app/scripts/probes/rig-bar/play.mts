@@ -8,6 +8,8 @@ import sharp from 'sharp';
 import { chromiumExe } from '../_chromium.mts';
 const PAGE = process.env.PAGE ?? 'http://127.0.0.1:3983/zone.html', OUT = process.env.OUT ?? '/tmp/rig-bar', PROFILE = process.env.PROFILE ?? 'desktop', WHO = process.env.WHO ?? 'heroOne', SIDES = (process.env.SIDES ?? '0,1').split(',');
 const MODE = process.env.MODE ?? 'onevone', TRIO = MODE === 'threevthree';   // 3v3: MODE=threevthree FROM=2 (the dunk and the hang only)
+const VARY = process.env.VARY ?? 'anim.rigExtras';   // the knob a side is: VARY=hoops.heldHeight (then the rig's own knob stays 0)
+const FILM = Number(process.env.FILM ?? 0);   // FILM=2: every second frame of the dunk from the player's camera, take-off to a second after feet-down
 const VIEW: Record<string, { width: number; height: number; dpr: number; mobile: boolean }> = { desktop: { width: 1280, height: 800, dpr: 1, mobile: false }, portrait: { width: 390, height: 844, dpr: 3, mobile: true } };
 const RASTER = Number(process.env.RASTER ?? (PROFILE === 'desktop' ? 3 : 4));
 fs.mkdirSync(OUT, { recursive: true });
@@ -53,6 +55,9 @@ const PLAY = `(() => {
   const next = () => { S.step++; S.f = 0; };
   const stick = (x, z) => { const c = scene.activeCamera, f = c.getForwardRay().direction.clone(); f.y = 0; f.normalize(); pad.axes[0] = x * f.z - z * f.x; pad.axes[1] = -(x * f.x + z * f.z); pad.timestamp = performance.now(); };
   const toRim = () => { const h = at(B.get('Hips')), r = at(rim()), d = r.subtract(h); d.y = 0; const l = d.length() || 1; stick(d.x / l, d.z / l); };
+  // the height the mode set (after the animations, before the physics) and the height that is drawn, both bodies; and each dunk's verdict
+  const foeRec = window.__LODAB.recs.find((r) => r !== me && !r.body.root.isDisposed() && r.body.__fel.role !== 'player'), bodies = [me, foeRec].filter(Boolean).map((r) => r.body.root); S.heights = []; S.verdicts = []; let posed = null; window.__VERDICT = (m, from) => S.verdicts.push([S.all, m, +from.x.toFixed(3), +from.z.toFixed(3)]);
+  scene.onAfterAnimationsObservable.add(() => { posed = bodies.map((r) => +r.position.y.toFixed(4)); }); scene.onBeforeActiveMeshesEvaluationObservable.add(() => { if (!S.moment && !S.end && posed) S.heights.push([S.all + 1, +M().flightK().toFixed(3), ...bodies.flatMap((r, i) => [posed[i], +r.position.y.toFixed(4), +r.position.x.toFixed(3), +r.position.z.toFixed(3)])]); });
   let best = 9, was = 9, freeAt = -1; S.curve = [];
   // TRACE=1: which step of a frame moves the hands, and by how much: for the dribble's first free frames and the hang
   S.trace = []; const chainOf = (h) => { const o = []; for (let n = B.get(h); n; n = n.parent) o.unshift(n); return o; }, L = chainOf('LeftHand'), R = chainOf('RightHand');
@@ -69,9 +74,10 @@ const PLAY = `(() => {
       if (S.held >= 99 && !s && S.rel) { freeAt = freeAt < 0 ? S.f : freeAt; if (S.f === freeAt + 4 && !S.done.includes('release')) { hold('release', S.last); return; } }
       if (S.punches.length && S.all === S.punches[0] + 4 && !S.done.includes('basket')) { hold('basket', S.last); return; } if (alive('jump shot')) { next(); return; }
       if (!S.punches.length && S.f > 220) { S.log.push('shot ' + wait + ' frames: no basket'); S.shot = (S.shot || 0) + 1; if (S.shot > 4) next(); else S.f = 0; } return; }
-    if (S.step === 2) { if (S.f < (S.first ? 200 : 120)) return; if (S.f === 200 || !S.first) { S.first = 1; S.f = 200; M().offense(); return; } if (S.f === 230) { window.__MAKE = true; S.log.push(S.tries % 2 ? 'standing ' + M().standing() : 'poster ' + M().poster()); } if (S.f > 230 && S.tries % 2 === 0) toRim(); if (S.f === 231) press(7, true); if (S.f === (S.tries % 2 ? 240 : 262)) press(2, true); if (S.f === (S.tries % 2 ? 246 : 268)) press(2, false); if (S.f === 330) press(7, false);
+    if (S.step === 2) { if (S.f < (S.first ? 200 : 120)) return; if (S.f === 200 || !S.first) { S.first = 1; S.f = 200; M().offense(); return; } if (S.f === 230) { window.__MAKE = ${process.env.NOMAKE ? 'false' : 'true'}; S.log.push(S.tries % 2 ? 'standing ' + M().standing() : 'poster ' + M().poster()); } if (S.f > 230 && S.tries % 2 === 0) toRim(); if (S.f === 231) press(7, true); if (S.f === (S.tries % 2 ? 240 : 262)) press(2, true); if (S.f === (S.tries % 2 ? 246 : 268)) press(2, false); if (S.f === 330) press(7, false);
       if (S.f > 262) { const r = at(rim()); for (const s of ['Left', 'Right']) { const h = at(B.get(s + 'Hand')), out = Math.hypot(h.x - r.x, h.z - r.z), d = Math.hypot(out - ringR(), h.y - ringY()); if (S.hang && (!S.hangD || d < S.hangD)) { S.hangD = d; S.hangS = s; } if (h.y > r.y - 0.2) { if (handOf() === s && !S.cock && S.f > 262 && !S.done.includes('dunk') && !S.cock) { S.cock = 1; hold('dunk', s); return; } if (handOf() === s && S.f > 262) S.cock = 1; } } }
       if (S.hangD && !S.rim && S.all >= S.hang + 14) { S.rim = 1; S.log.push('hang: hand ' + Math.round(S.hangD * 1000) + ' mm from wrist to the iron'); hold('rim', S.hangS); return; } if (S.f === 262) { S.cock = 0; S.hangD = 0; S.hang = 0; S.told = 0; S.punches = []; } if (alive('dunk')) { if (S.rim || S.tries >= 7) S.end = S.rim ? 'ok' : 'no hang'; else { S.tries++; S.f = 150; } return; } if (S.f > 330) { pad.axes[0] = pad.axes[1] = 0; if (S.punches.length) return; if (S.f > 420) { S.log.push('no dunk: ' + window.__R()); if ((S.tries = (S.tries || 0) + 1) < 7) S.f = 150; else S.end = 'no dunk'; } } return; } });
+  if (${FILM}) scene.onAfterRenderObservable.add(() => { if (S.step !== 2 || S.moment || S.end) return; if (M().flightK() >= 0) S.film = S.all; if (S.film && S.all - S.film < 60 && S.all % ${FILM || 1} === 0 && S.filmed !== S.all) { S.filmed = S.all; hold('film', 'Left'); } });
 })()`;
 /** angle round the hand (0 = from outside, looking past the hand at the body), distance, height, which bone */
 const CLOSE: Record<string, [string, number, number, number]> = { out: ['Hand', 0, 0.6, 0.14], hoop: ['rim', 0, 0, 0], over: ['Hand', 0, 0, 0], under: ['Hand', 1, 0, 0], left: ['Hand', 65, 0.6, 0.1], right: ['Hand', -65, 0.6, 0.1], arm: ['ForeArm', 25, 0.95, 0.1] };
@@ -101,13 +107,14 @@ for (const side of SIDES) {
   p.on('pageerror', (e) => { bad.push(`${side} ${e.message.slice(0, 200)}`); say(`${side} PAGE ERROR ${e.message.slice(0, 300)}`); }); p.on('console', (m) => { if (/JUICE-LOOK|FEL-CHAR\]|FEL-RIG|1V1-CONTACT|3V3-DUNK|3V3-CONTACT|Unable|undeclared/i.test(m.text())) say(`${side} ${m.text().slice(0, 200)}`); });
   const got: string[] = []; p.on('request', (r) => { if (/hero-one|cast-one/.test(r.url())) got.push(r.url().split('/').pop()!); });
   try {
-    await p.goto(`${PAGE}?mode=${MODE}&dummy=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ [`art.${WHO}`]: 1, 'anim.rigExtras': Number(side), 'art.glassBackboard': 1 }))}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${PAGE}?mode=${MODE}&dummy=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ [`art.${WHO}`]: 1, [VARY]: Number(side), 'art.glassBackboard': 1 }))}`, { waitUntil: 'domcontentloaded' });
     for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(300); continue; } held = 0; await p.waitForTimeout(500); }
     if (await p.evaluate(() => (window as any).__phase) !== 'playing') { say(`${side} never played`); continue; }
     await p.evaluate(DEEPF); await p.evaluate(PLAY); const out: Record<string, unknown> = {}; info[side] = out; say(`${side} files ${got} joints ${await p.evaluate('window.__S.me.body.skeleton.bones.length')}`);
     for (;;) {
       for (let n = 0, end = Date.now() + 500000; Date.now() < end; n++) { if (await p.evaluate(() => { const S = (window as any).__S; return !!(S.moment || S.end); })) break; if (n % 60 === 59) say(`${side} .. ${await p.evaluate('window.__R()')}`); await p.waitForTimeout(250); }
       say(`${side} frame ${await p.evaluate('window.__S.all')} ${await p.evaluate('window.__R()')}`); const m = await p.evaluate(() => (window as any).__S.moment) as string | null; if (!m) break;
+      if (m === 'film') { await sharp(await grab(p)).jpeg({ quality: 90 }).toFile(`${OUT}/film-${side}-${String(await p.evaluate('window.__S.all')).padStart(5, '0')}.jpg`); await p.evaluate('window.__S.go()'); continue; }
       out[m] = await p.evaluate(DEEP); say(`${side} ${m} ${JSON.stringify(out[m])}`);
       await sharp(await grab(p)).jpeg({ quality: 93 }).toFile(`${OUT}/${PROFILE}-${m}-play-${side}.jpg`);
       for (const k of process.env.CLOSE ? process.env.CLOSE.split(',') : VIEWS[m] ?? ['out']) { await p.evaluate(CAM(k)); await sharp(await grab(p)).jpeg({ quality: 93 }).toFile(`${OUT}/${PROFILE}-${m}-${k}-${side}.jpg`); }
@@ -116,7 +123,7 @@ for (const side of SIDES) {
     }
     const bs = await p.evaluate(`[...new Set(window.__S.scene.meshes.flatMap((m) => (m.subMeshes || []).filter((x) => { try { return x.effect && x.effect.getCompilationError(); } catch { return false; } }).map((x) => m.name + ' / ' + (x.getMaterial() && x.getMaterial().name))))]`) as string[]; if (bs.length) say(`${side} note: shaders that did not compile: ${bs.slice(0, 6).join(', ')}`);
     for (const l of await p.evaluate('window.__BADSHADER') as string[]) say(`${side} shader asked for without its copies: ${l}`);
-    for (const l of await p.evaluate('window.__S.trace') as unknown[]) say(`${side} moved ${JSON.stringify(l)}`); out.curve = await p.evaluate('window.__S.curve'); out.log = await p.evaluate('window.__S.log'); out.end = await p.evaluate('window.__S.end'); say(`${side} ${JSON.stringify(out.log)} ${out.end}`); if (out.end !== 'ok') bad.push(`${side} ended: ${out.end}`);
+    for (const l of await p.evaluate('window.__S.trace') as unknown[]) say(`${side} moved ${JSON.stringify(l)}`); out.curve = await p.evaluate('window.__S.curve'); out.heights = await p.evaluate('window.__S.heights'); out.verdicts = await p.evaluate('window.__S.verdicts'); out.log = await p.evaluate('window.__S.log'); out.end = await p.evaluate('window.__S.end'); say(`${side} ${JSON.stringify(out.log)} ${out.end}`); if (out.end !== 'ok') bad.push(`${side} ended: ${out.end}`);
   } catch (e) { bad.push(`${side} ${(e as Error).message.slice(0, 120)}`); say(`${side} FAILED ${(e as Error).message.slice(0, 400)}`); } finally { await ctx.close().catch(() => undefined); }
 }
 fs.writeFileSync(`${OUT}/${PROFILE}-${SIDES.join('')}.json`, JSON.stringify(info, null, 1)); await b.close(); say(bad.length ? `NOT CLEAN: ${bad.join(' | ')}` : 'clean: no page error, frames to the end'); process.exit(bad.length ? 1 : 0);

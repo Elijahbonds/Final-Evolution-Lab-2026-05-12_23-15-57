@@ -24,7 +24,7 @@ await esbuild.build({
   loader: { '.glb': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.wasm': 'dataurl' }, logLevel: 'error', outfile: path.join(SITE, 'zone.js'),
   plugins: [{ name: 'models-q', setup(b) {
     // rig-bar: a dunk the page is told to make (window.__MAKE): the hang only comes on a make. The probe's bundle only
-    b.onLoad({ filter: /lib\/babylon\/modes\/(OneVOne|ThreeVThree)Mode\.ts$/ }, (a) => { const s = fs.readFileSync(a.path, 'utf8'), from = 'let made = dunkV.made;'; if (!s.includes(from)) throw new Error(`models-q: "${from}" is not in ${a.path} any more`); return { contents: s.replace(from, 'let made = dunkV.made || !!(globalThis as any).__MAKE;'), loader: 'ts', resolveDir: path.dirname(a.path) }; });
+    b.onLoad({ filter: /lib\/babylon\/modes\/(OneVOne|ThreeVThree)Mode\.ts$/ }, (a) => { const s = fs.readFileSync(a.path, 'utf8'), from = 'let made = dunkV.made;'; if (!s.includes(from)) throw new Error(`models-q: "${from}" is not in ${a.path} any more`); return { contents: s.replace(from, 'let made = dunkV.made || !!(globalThis as any).__MAKE; (globalThis as any).__VERDICT?.(dunkV.made, from);'), loader: 'ts', resolveDir: path.dirname(a.path) }; });
     b.onLoad({ filter: /lib\/babylon\/core\/CharacterLibrary\.ts$/ }, (a) => {
     let s = fs.readFileSync(a.path, 'utf8');
     // the look keys first (the id's own patch below carries the same text)
