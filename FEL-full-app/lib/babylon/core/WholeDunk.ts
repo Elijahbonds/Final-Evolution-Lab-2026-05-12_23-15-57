@@ -10,6 +10,7 @@
 // slam's window is as long on the clock on the wall as it is today. The take meets the ring at one fixed moment, just after that window
 // closes: a press anywhere in it is a slam that is already on its way.
 import { bareBoneName } from '../anim/boneLookup';
+import { DUNK_RIM_RADIUS } from './courtDims';
 import { Matrix, Quaternion, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, Animation, Skeleton } from '@babylonjs/core';
 import type { CaptureClipData } from '../anim/captureClip';
@@ -66,9 +67,9 @@ export function wholeCamSpot(rim: { x: number; z: number }, off: { x: number; z:
   const c = aspect > 0 && aspect < 1 ? WHOLE_CAM.upright : WHOLE_CAM.wide, l = Math.hypot(off.x, off.z), k = (l + c.backM) / l;
   return { at: { x: rim.x + off.x * k, y: c.y, z: rim.z + off.z * k }, aimH: c.aimH };
 }
-/** The scanned hoop's ring as it stands in the game (visual/meshyProps dressHoop), centre to the middle of the iron (m): fitted to its drawn
- *  points in Dunk, Dunk duel, 1v1, 3v3 and 3-Point on 2026-12-25 (inner edge 0.26, outer 0.33). A hang holds this iron. */
-export const SCAN_RING_M = 0.296;
+/** The scanned hoop's iron as it stands in the game, centre to the middle of the bar (m): the one number for it, courtDims DUNK_RIM_RADIUS. A hang
+ *  holds this iron. (It read 0.296 here before: that fit had the net's collar in it.) */
+export const SCAN_RING_M = DUNK_RIM_RADIUS;
 /** The slam's ball off the floor: this high at most (m, its middle: about a man's waist), then as any ball. Thrown down at up to 12 m/s it came
  *  back through the net to 5 m. */
 export const SLAM_BOUNCE_M = 1.0;

@@ -48,13 +48,13 @@ describe('HOOP-UNIFY', () => {
     const board = { y0: HOOP_RIM_OFFSET.y + HOOP.BOARD_CENTRE_ABOVE_RIM_M - HOOP.BOARD_H / 2, y1: HOOP_RIM_OFFSET.y + HOOP.BOARD_CENTRE_ABOVE_RIM_M + HOOP.BOARD_H / 2, z0: z0 + HOOP.BOARD_CENTRE_Z_M - HOOP.BOARD_D / 2, z1: z0 + HOOP.BOARD_CENTRE_Z_M + HOOP.BOARD_D / 2 };
     near(board.y0, 2.975); near(board.y1, 4.025); near(board.z0, -10.73); near(board.z1, -10.67); near(HOOP.BOARD_W / 2, 0.9);
     const rimR = DUNK_RIM_RADIUS + HOOP.RIM_TUBE_M / 2;
-    near(rimR, 0.4775); near(HOOP_RIM_OFFSET.y - HOOP.RIM_TUBE_M / 2, 3.0225); near(z0 + HOOP_RIM_OFFSET.z - rimR, -10.7575); near(z0 + HOOP_RIM_OFFSET.z + rimR, -9.8025);
-    near(HOOP_RIM_OFFSET.y - HOOP.NET_CENTRE_BELOW_RIM_M - HOOP.NET_H / 2, 2.63); near(HOOP.NET_TOP_D / 2, 0.41);
+    near(rimR, 0.3505); near(HOOP_RIM_OFFSET.y - HOOP.RIM_TUBE_M / 2, 3.0225); near(z0 + HOOP_RIM_OFFSET.z - rimR, -10.6305); near(z0 + HOOP_RIM_OFFSET.z + rimR, -9.9295);   // the seen ring, 0.45 → 0.323 (owner, 2026-12-25)
+    near(HOOP_RIM_OFFSET.y - HOOP.NET_CENTRE_BELOW_RIM_M - HOOP.NET_H / 2, 2.63); near(HOOP.NET_TOP_D / 2, 0.2945);
     near(VENUE_HOOP.RIM_RADIUS * 2, 0.46); near(VENUE_HOOP.BOARD_Y, 3.45); near(VENUE_HOOP.POLE_H_M, 3.9); near(VENUE_HOOP.NET_Y, 2.83);
   });
 
   it('HU-3: RimPhysics RIM_RADIUS is HOOP.RIM_RADIUS; Dunk mode\'s ring is the named, non-regulation DUNK_RIM_RADIUS, which the dunk hoop\'s torus also uses', () => {
-    expect(PHYS_RIM_RADIUS).toBe(HOOP.RIM_RADIUS); expect(RIM_RADIUS).toBe(0.2286); expect(DUNK_RIM_RADIUS).toBe(0.45);
+    expect(PHYS_RIM_RADIUS).toBe(HOOP.RIM_RADIUS); expect(RIM_RADIUS).toBe(0.2286); expect(DUNK_RIM_RADIUS).toBe(0.323);
     expect(read('lib/babylon/modes/DunkMode.ts')).toMatch(/rimRing\(\{ x: 0, y: CFG\.rimHeight, z: CFG\.rimZ \}, DUNK_RIM_RADIUS\)/);
     expect(read('lib/babylon/nexus/NexusWebScene.ts')).toMatch(/CreateTorus\('rim', \{ diameter: DUNK_RIM_RADIUS \* 2 \* s/);
   });
@@ -65,8 +65,8 @@ describe('HOOP-UNIFY', () => {
 
   it('HU-5: step 1 is a no-op — every moved value is bit-identical to the literal it replaced', () => {
     expect(RIM_HEIGHT_M).toBe(3.05); expect(HOOP_RIM_OFFSET).toEqual({ y: 3.05, z: 0.72 }); expect(DUNK_CONFIG.rimHeight).toBe(3.05);
-    expect(DUNK_RIM_RADIUS * 2).toBe(0.90); expect(VENUE_HOOP.RIM_RADIUS * 2).toBe(0.46); expect(HOOP.BOARD_W / 2).toBe(0.9); expect(-HOOP.BOARD_W / 2).toBe(-0.9);
-    expect(HOOP).toMatchObject({ BOARD_FACE_TO_RIM_CENTRE_M: 0.39, BOARD_BOTTOM_BELOW_RIM_M: 0.075, BOARD_TOP_ABOVE_RIM_M: 0.975, RIM_TUBE_M: 0.055, POLE_H_M: 3.30, POLE_D_M: 0.16, NET_TOP_D: 0.82, NET_BOTTOM_D: 0.44, NET_H: 0.42, NET_CENTRE_BELOW_RIM_M: 0.21, BOARD_CENTRE_ABOVE_RIM_M: 0.45, BOARD_CENTRE_Z_M: 0.3 });
+    expect(DUNK_RIM_RADIUS * 2).toBe(0.646); expect(VENUE_HOOP.RIM_RADIUS * 2).toBe(0.46); expect(HOOP.BOARD_W / 2).toBe(0.9); expect(-HOOP.BOARD_W / 2).toBe(-0.9);
+    expect(HOOP).toMatchObject({ BOARD_FACE_TO_RIM_CENTRE_M: 0.39, BOARD_BOTTOM_BELOW_RIM_M: 0.075, BOARD_TOP_ABOVE_RIM_M: 0.975, RIM_TUBE_M: 0.055, POLE_H_M: 3.30, POLE_D_M: 0.16, NET_TOP_D: 0.589, NET_BOTTOM_D: 0.316, NET_H: 0.42, NET_CENTRE_BELOW_RIM_M: 0.21, BOARD_CENTRE_ABOVE_RIM_M: 0.45, BOARD_CENTRE_Z_M: 0.3 });
     expect(VENUE_HOOP).toMatchObject({ RIM_TUBE_M: 0.03, RIM_Z: -0.6, BOARD_Y: 3.45, BOARD_Z: -1.15, POLE_H_M: 3.9, POLE_D_M: 0.16, POLE_Y: 1.95, POLE_Z: -1.6, NET_TOP_D: 0.44, NET_BOTTOM_D: 0.3, NET_H: 0.42, NET_Y: 2.83 });
     expect(Object.isFrozen(HOOP)).toBe(true); expect(Object.isFrozen(VENUE_HOOP)).toBe(true);
   });
@@ -77,10 +77,10 @@ describe('HOOP-UNIFY', () => {
     expect(sdf).not.toMatch(/(?<![\d.])(3\.05|0\.45|2\.63|2\.975)(?![\d])/);
   });
 
-  it('HU-7: DUNK_RIM_RADIUS is read only by the Dunk-mode / dunk-hoop paths; 1v1, 3v3 and RimPhysics use RIM_RADIUS', () => {
+  it('HU-7: DUNK_RIM_RADIUS is read only by the Dunk-mode / dunk-hoop paths (and the hang, on the same iron); 1v1, 3v3 and RimPhysics use RIM_RADIUS', () => {
     const users = walk(path.join(APP, 'lib')).filter((f) => /\bDUNK_RIM_RADIUS\b/.test(code(readFileSync(f, 'utf8')))).map(rel).sort();
     // HoopJuice's ring outlines the hoop prop's torus (the dunk-hoop visual), so it reads the same named radius.
-    expect(users).toEqual(['lib/babylon/core/courtDims.ts', 'lib/babylon/modes/DunkMode.ts', 'lib/babylon/nexus/NexusWebScene.ts', 'lib/babylon/visual/HoopJuice.ts']);
+    expect(users).toEqual(['lib/babylon/core/WholeDunk.ts', 'lib/babylon/core/courtDims.ts', 'lib/babylon/modes/DunkMode.ts', 'lib/babylon/nexus/NexusWebScene.ts', 'lib/babylon/visual/HoopJuice.ts']);
     for (const f of ['lib/babylon/modes/OneVOneMode.ts', 'lib/babylon/modes/ThreeVThreeMode.ts', 'lib/babylon/core/RimPhysics.ts']) expect(code(read(f))).not.toMatch(/DUNK_RIM_RADIUS/);
     expect(code(read('lib/babylon/modes/OneVOneMode.ts'))).toMatch(/\bRIM_RADIUS\b/);
   });

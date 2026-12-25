@@ -16,7 +16,7 @@
 import { Color3, Mesh, MeshBuilder, PBRMaterial, StandardMaterial, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Observer, Scene } from '@babylonjs/core';
 import { rimSpring, netSway, RIM_SPRING_SEC, NET_SWAY_SEC, RIM_HOLD_DIP_M } from '../core/DunkHands';
-import { DUNK_RIM_RADIUS } from '../core/courtDims';   // HOOP-UNIFY: the juice ring outlines the hoop prop's (non-regulation) dunk ring
+import { DUNK_RIM_RADIUS, HOOP } from '../core/courtDims';   // HOOP-UNIFY: the juice ring outlines the hoop prop's (non-regulation) dunk ring
 
 const FLASH_S = 0.06;   // flash: peak at ~30 ms (1–2 frames), exact restore after
 const BEAT_S = Math.max(RIM_SPRING_SEC, NET_SWAY_SEC, FLASH_S);
@@ -37,7 +37,7 @@ export class HoopJuice {
   readonly used = { rim: 'juice_rim', net: 'juice_net', flash: [] as string[] };
 
   constructor(private readonly scene: Scene, private readonly rim: Vector3) {
-    // #1 the rim ring — regulation 0.45 m rim as the procedural 'rim' torus draws it (0.90 × 0.055 at scale 1)
+    // #1 the rim ring — round the iron on the screen (courtDims DUNK_RIM_RADIUS)
     this.rimRing = MeshBuilder.CreateTorus('juice_rim', { diameter: DUNK_RIM_RADIUS * 2, thickness: 0.06, tessellation: 24 }, scene);
     this.rimRing.position.copyFrom(rim); this.rimRing.isPickable = false; this.rimRing.isVisible = false;
     const rm = new StandardMaterial('juice_rim_m', scene);
@@ -45,7 +45,7 @@ export class HoopJuice {
     this.rimRing.material = rm;
     // #2 the net — hung from the rim so scaling the pivot's y squashes it upward toward the ring, not through the floor
     this.netPivot = new TransformNode('juice_net_pivot', scene); this.netPivot.position.copyFrom(rim);
-    this.net = MeshBuilder.CreateCylinder('juice_net', { height: 0.42, diameterTop: 0.82, diameterBottom: 0.44, tessellation: 12, cap: Mesh.NO_CAP }, scene);
+    this.net = MeshBuilder.CreateCylinder('juice_net', { height: 0.42, diameterTop: HOOP.NET_TOP_D, diameterBottom: HOOP.NET_BOTTOM_D, tessellation: 12, cap: Mesh.NO_CAP }, scene);
     this.net.parent = this.netPivot; this.net.position.y = -0.21; this.net.isPickable = false; this.net.isVisible = false;
     const nm = new StandardMaterial('juice_net_m', scene);
     nm.emissiveColor = Color3.White(); nm.disableLighting = true; nm.wireframe = true; nm.alpha = 0.85;
