@@ -171,14 +171,15 @@ The hall roof, the blurred photo, the pegs for a crowd and the milky glass go th
 
 | | Upright | Sideways | Row |
 |---|---|---|---|
-| Tie Break | 77 / 23 / 2 / 59 / PT-UP | 83 / 24 / 2 / 59 / 33 | 138 / 59 / 3 / 170 / 36 |
+| Tie Break | 78 / 23 / 2 / 59 / 10 | 83 / 24 / 2 / 59 / 10 | 138 / 59 / 3 / 170 / 36 |
 | Home Run Derby | 122 / 43 / 10 / 153 / 0 | 206 / 108 / 10 / 153 / 0 | 344 / 123 / 12 / 177 / 0 |
 | Baseball | 105 / 25 / 2 / 103 / 0 | 120 / 36 / 2 / 103 / 0 | 214 / 93 / 3 / 117 / 0 |
 | Penalty | 77 / 29 / 2 / 73 / 32 | 75 / 33 / 2 / 72 / 32 | 98 / 44 / 3 / 84 / 47 |
 | Sprint | 72 / 35 / 2 / 55 / 0 | 77 / 34 / 2 / 55 / 0 | 107 / 45 / 3 / 64 / 39 |
 | Tennis (its net changed) | 93 / 31 / 2 / 61 / 0 | 99 / 32 / 2 / 61 / 0 | 138 / 59 / 3 / 170 / 36 |
 
-PT-NOTE
+One Tie Break run, taken while four jobs shared the machine, peaked at 38 particles upright and 33 sideways. Run again side by side on the same tree, it is
+10 with the look off and 10 with it on, both ways up: the look adds none. `assumption:` the 38 was a hit's sparks caught in a run of slow frames.
 
 **Still not right:** the ballpark's stands and Penalty's right-hand stand are melted scans, the phone's crowd is flat cut-outs, Sprint's starter is a block
 figure, and the Derby's bat streak is a wide milky sheet at the start of a swing (as before, not the look's).
