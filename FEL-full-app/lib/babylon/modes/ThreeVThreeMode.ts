@@ -995,6 +995,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   /** lane/hoops-round2 HOP-04: too many hand-checks — the Ref's HAND-CHECK; the handler's team keeps the ball (core/Ref). */
   function handCheckFoul(ctx: ModeContext, by: 'ai' | 'me', onMe: boolean): void {
     if (whistle.dead) return;   // lane/rig-bar-whistle
+    if (whistle.scored) return;   // lane/rig-bar-dead: a basket ends the play
     const call = judge('hand_check', by === 'ai' ? { offense: 'me', fouled: 'me' } : { offense: 'foe', fouled: 'foe' });
     if (call.whistle) SoundKit.play('whistle');
     mic?.say({ moment: 'game.foul' });   // THE MIC: the whistle
@@ -1705,7 +1706,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         // TAKE THE CHARGE (Circle held) — plant and wear it. Same trade as 1v1: you stop dead, and a driver who
         // arrives at foul speed inside a stride of your planted feet has given the ball back.
         takingCharge = !!me.slot.intent.takeCharge && meStunSec === 0 && !meFloored && myJumpAge === Infinity;
-        if (takingCharge && driver && !whistle.dead) {
+        if (takingCharge && driver && !whistle.dead && !whistle.scored) {
           chargeSetSec += dt;
           // CLOSING RATE, NOT SPEED. `driver.vel.length()` peaks at 1.4 m/s here against the 4.2 a foul needs, so
           // the charge was unreachable in this mode for a completely different reason than 1v1's: the rival's
@@ -1751,7 +1752,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
             // nothing calling it. Only when you actually arrive on him at speed: a reach at thin air is just a
             // whiff, and it keeps the old "they go by" answer.
             const onHim = distXZ(me.char.root.position, driver.char.root.position) <= BODY_STANDOFF + 0.25;
-            if (onHim && me.drib.vel.length() >= REACH_FOUL_SPEED) {
+            if (onHim && me.drib.vel.length() >= REACH_FOUL_SPEED && !whistle.scored) {
               const call = judge('reach_in', { offense: 'foe', fouled: 'foe' });
               if (call.whistle) SoundKit.play('whistle');
               mic?.say({ moment: 'game.foul' });   // THE MIC: the whistle
@@ -1812,7 +1813,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       if (carrierId === 'me' && !dunking && !ended) {
         paintSec = paintClock(paintSec, distXZ(me.char.root.position, RIM_FLOOR) < PAINT_RADIUS, dt);
         if (paintSec === 0) paintWarned = false;
-        if (paintSec >= THREE_SECOND_LIMIT && !whistle.dead) {
+        if (paintSec >= THREE_SECOND_LIMIT && !whistle.dead && !whistle.scored) {
           paintSec = 0;
           const call = judge('three_seconds', { offense: 'me' });
           console.info(`[3V3-REF] ${call.id} → ${call.ball}`);
@@ -1850,7 +1851,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         // THE BASKET COUNTS — ONCE (suite pass, 2026-09-16). The rival's release banks its two the moment the shot is
         // decided (before the ball flies), so a goaltend on a MADE shot was scoring it twice: measured, a possession
         // conceding 4. On a miss the call is what makes it a basket; on a make it is only the whistle.
-        foeScore += goaltendAward(foeShotScored, foeShotPoints); foeScore += evoCardBonus(goaltendAward(foeShotScored, foeShotPoints));   // lane/hoops-powers: the card's price   // IMPROVE (2026-10-06) #2: what the shot was worth (a three is three)
+        whistle.basket(); foeScore += goaltendAward(foeShotScored, foeShotPoints); foeScore += evoCardBonus(goaltendAward(foeShotScored, foeShotPoints));   // lane/hoops-powers: the card's price   // IMPROVE (2026-10-06) #2: what the shot was worth (a three is three)
         putHud(ctx, { foeScore, banner: call.banner });
         bannerClearLater(ctx, 900);
         // THE MIC: the whistle — on a miss the call is their bucket, so it breaks my run and can bring up their game point
@@ -1870,7 +1871,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         if (res === 'made' && whistle.waves('me')) {   // the shot was up when the whistle blew: it goes in, and does not count
           me.shotWin = 'none'; bannerFlash(ctx, 'NO BASKET', 900); console.info('[3V3-REF] no basket: the whistle came first');
         } else if (res === 'made') {
-          myScore += arcPoints; myScore += evoCardBonus(arcPoints); evoScored('me', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers: the card's price, the charge
+          whistle.basket(); myScore += arcPoints; myScore += evoCardBonus(arcPoints); evoScored('me', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers: the card's price, the charge
           box.fgm++; if (arcPoints === 3) box.threes++;   // IMPROVE (2026-10-06) #9
           { const nk = netExitKindOf(arc.shotStyle); const v = netExitVelocity(nk); ballSim.launch(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[3V3-NET] ${nk} exit ${netExitMph(nk)} mph`); }   // NET EXIT
           me.shotWin = 'none'; me.celebrateSec = CELEBRATE_SEC; me.tree.beat('bball_score_celebrate', { fadeSec: 0.26 });   // BIOMECH-HOOPS-WAVE1 G5
@@ -2305,7 +2306,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           const outZ = p.z >= COURT_DEPTH - OOB_EPSILON;
           const pushingOut = (outX && Math.sign(wish.x) === Math.sign(p.x) && Math.abs(wish.x) > 0.3) || (outZ && wish.z > 0.3);
           oobSec = outX || outZ ? oobSec + dt : 0;
-          if (pushingOut && oobSec >= OOB_GRACE_SEC) {
+          if (pushingOut && oobSec >= OOB_GRACE_SEC && !whistle.scored) {
             oobSec = 0;
             const call = judge('out_of_bounds', { offense: 'me', shooter: 'me' });
             if (call.whistle) SoundKit.play('whistle');
@@ -2861,7 +2862,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
             console.info(`[3V3-DEF] ai reach resolve ${out} on ${carrier === me ? 'me' : 'my mate'} (strip read ${stealDiceOn() ? 'off — the roll' : sr.lands ? 'ON THE BALL' : 'no'} reach ${sr.reach.toFixed(2)} clear ${sr.clear.toFixed(2)} ball y ${sr.ballY.toFixed(2)})`); }
           if (out === 'strip') { stripBall(ctx, f, 'STOLEN!'); break; }   // D2: the ball goes LOOSE from the hand
           f.stunSec = aiReachStunSec();
-          if (out === 'foul') {
+          if (out === 'foul' && !whistle.scored) {
             const call = judge('reach_in', { offense: 'me', fouled: 'me' });
             if (call.whistle) SoundKit.play('whistle');
             mic?.say({ moment: 'game.foul' });   // THE MIC: the whistle
@@ -2971,7 +2972,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     perfT.mateFga++;   // lane/perf-grade: a teammate's shot (the grade's "not taking every shot")
     if (finish !== 'shot') { ctx.juice.shake(0.12, 120); ctx.feel?.impact?.(0.5); }
     if (made) {
-      myScore += evoC.points(points, finish !== 'shot'); evoScored(evoId(body), finish !== 'shot' ? 'dunk' : points === 3 ? 'three' : 'make');   // lane/hoops-powers
+      whistle.basket(); myScore += evoC.points(points, finish !== 'shot'); evoScored(evoId(body), finish !== 'shot' ? 'dunk' : points === 3 ? 'three' : 'make');   // lane/hoops-powers
       if (lastPasserWasMe) { assists++; putHud(ctx, { ast: assists }); if (synergy.add('assist')) igniteOverdrive(ctx); }
       SoundKit.play('score'); EffectsKit.burst(ctx.scene, RIM, 'net');
       putHud(ctx, { score: myScore, banner: finish === 'alleyoop' ? 'ALLEY-OOP!' : finish === 'putback' ? 'PUTBACK SLAM!' : 'ASSISTED BUCKET' });
@@ -3325,7 +3326,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         // path was corrected to 2s and 3s and the dunk path was not, so the
         // highest-percentage and most spectacular shot in the game stayed worth
         // half a jump shot. A dunk is always inside the arc, so it is a two.
-        myScore += 2; myScore += evoCardBonus(2, true); evoScored('me', 'dunk');   // lane/hoops-powers
+        whistle.basket(); myScore += 2; myScore += evoCardBonus(2, true); evoScored('me', 'dunk');   // lane/hoops-powers
         box.fgm++;   // IMPROVE (2026-10-06) #9
         // WHO went down is decided by the CONTACT now, not by proximity at the moment of scoring. This used
         // to pick whichever body happened to be nearest and knock it over — so a bystander could be
@@ -4447,7 +4448,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         shooter.tree.beat(SPORT_CLIP.dunkLandCrouch, { fadeSec: 0.08 });
         if (made && whistle.waves('foe')) { bannerFlash(ctx, 'NO BASKET', 900); console.info('[3V3-REF] no basket: the whistle came first'); done(); return; }
         if (made) {
-          foeScore += 2; foeShotScored = true; foeScore += evoCardBonus(2, true); evoScored(evoId(shooter), 'dunk');   // lane/hoops-powers
+          whistle.basket(); foeScore += 2; foeShotScored = true; foeScore += evoCardBonus(2, true); evoScored(evoId(shooter), 'dunk');   // lane/hoops-powers
           SoundKit.play('score', { pitch: 0.9 }); SoundKit.play('crowdGroan', { volume: 0.5 });
           contactPunch(ctx);
           EffectsKit.burst(ctx.scene, RIM, 'net');
@@ -4505,7 +4506,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       const other = attacker === me ? victim : attacker;
       if (isFoe(other) && spinOffContact(me.drib.vel, me.char.root.position, me.char.root.rotation.y, other.char.root.position)) spinArmed = SPIN_ARM_SEC;
     }
-    if (severity === 'foul' && onBall && victim === me && isFoe(attacker) && attackerSpeed >= FOUL_CLOSING_SPEED && !whistle.dead) {
+    if (severity === 'foul' && onBall && victim === me && isFoe(attacker) && attackerSpeed >= FOUL_CLOSING_SPEED && !whistle.dead && !whistle.scored) {
       // a defender running THROUGH the handler at foul speed — the ball back
       SoundKit.play('whistle');
       bannerFlash(ctx, 'FOUL ON THE DEFENDER — BALL BACK', 1000);
@@ -4839,7 +4840,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     };
     // THE BODIES MEET (the drive's charge / blocking foul), as a step both drives take — see the call site in the release's drive
     const meetBodies = (k: number): void => {
-      contactDone = true;
+      contactDone = true; if (whistle.scored) return;   // lane/rig-bar-dead: a basket ends the play
       const id = drivePlanted ? 'charge' : 'blocking_foul';
       const call = judge(id, { offense: 'foe', fouled: drivePlanted ? 'me' : 'foe' });
       if (call.whistle) SoundKit.play('whistle');
@@ -5075,7 +5076,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     mateArc.start(ball.getAbsolutePosition(), RIM, made, finishStyle, alteredApex(defenseFactor), null, rv.play);   // RIM PLAY
     startBoxOut('theirs');   // O2: my team seals their bodies while the ball is up
     if (made) {
-      foeScore += points; foeShotScored = true; foeScore += evoCardBonus(points); evoScored(evoId(shooter), points === 3 ? 'three' : 'make');   // IMPROVE (2026-10-06) #2   // lane/hoops-powers
+      whistle.basket(); foeScore += points; foeShotScored = true; foeScore += evoCardBonus(points); evoScored(evoId(shooter), points === 3 ? 'three' : 'make');   // IMPROVE (2026-10-06) #2   // lane/hoops-powers
       SoundKit.play('crowdGroan', { volume: 0.4 });
       // your defence is graded on their makes (same contract as 1v1)
       const what = points === 3 ? 'THEY HIT THE THREE' : 'THEY SCORE';
