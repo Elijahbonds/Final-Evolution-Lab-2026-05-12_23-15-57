@@ -169,12 +169,14 @@ export const CARRY_TAU_SEC = 0.05;
 export const CARRY_MAX_RAD_S = 8;
 /** A foot the carry is still bringing to its new spot STEPS there instead of sliding: lifted by a share of the way it has to go, at most
  *  this far, the lift itself moving no faster than STEP_LIFT_M_S. */
-export const STEP_LIFT_SHARE = 0.35, STEP_LIFT_MAX_M = 0.05, STEP_LIFT_M_S = 0.9;
+export const STEP_LIFT_SHARE = 0.6, STEP_LIFT_MAX_M = 0.06, STEP_LIFT_M_S = 1.5;
 /** The lift for a foot `shift` m from its spot and `up` m over the floor already. Pure. */
 export const stepLift = (lift: number, shift: number, up: number, dt: number): number => {
   const want = Math.max(0, Math.min(STEP_LIFT_MAX_M, STEP_LIFT_SHARE * (shift - 0.015)) - Math.max(0, up)), d = STEP_LIFT_M_S * dt;
   return lift + Math.max(-d, Math.min(d, want - lift));
 };
+/** A leg joins a carry this many frames after the body started one. */
+const LEG_JOIN_FRAMES = 3, LEG_RE = /(UpLeg|Leg|Foot)$/;
 /** The ball hand's pull on the carry: its own time constant (s). It starts and stops moving smoothly, and a ball that is caught does not
  *  throw the arm back in one frame. */
 export const HAND_CARRY_SEC = 0.045;
@@ -557,14 +559,17 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     easedNodes.length = 0;
     debug.eased = eased;
   };
-  // (the carry takes the legs too: it keeps a bone's own speed, so a step stays a step; the foot lock reads and holds the eased foot after it)
-  const carryBones = skeleton.bones.map((b) => b.getTransformNode()).filter((n): n is TransformNode => !!n && !/Toe/.test(n.name));
+  // The carry takes the legs too, but only when the rest of the body jumps with them: that is a change of clip. A leg that jumps alone is a
+  // foot layer at work (footGlide's step), and carrying it dragged planted feet along the floor (measured in 3v3: 4 to 7 cm a frame at p90).
+  const carryBones = skeleton.bones.map((b) => b.getTransformNode()).filter((n): n is TransformNode => !!n && !/Toe/.test(n.name)).sort((a, b) => +LEG_RE.test(a.name) - +LEG_RE.test(b.name));
+  let bodyJump = 9;   // frames since a bone over the legs jumped
   const carried = carryBones.map(() => carryIdle());
   /** The carry (knob `anim.polishCarryOn`), in place of the easing above. */
   const applyCarry = (dt: number): void => {
-    let n0 = 0; const was = legs.map((l) => l.ankle.getAbsolutePosition().clone());
+    let n0 = 0; bodyJump++; const was = legs.map((l) => l.ankle.getAbsolutePosition().clone());
     for (let k = 0; k < carryBones.length; k++) {
-      const n = carryBones[k], s = carried[k], held = ballAncestors.has(n), q = lq(n), d = stepCarry(s, q, dt, !held);
+      const n = carryBones[k], s = carried[k], held = ballAncestors.has(n), leg = LEG_RE.test(n.name), q = lq(n), d = stepCarry(s, q, dt, !held && (!leg || bodyJump <= LEG_JOIN_FRAMES));
+      if (s.fresh && !leg) bodyJump = 0;
       if (d === q) continue;
       save(n, held); n.rotationQuaternion = d.clone(); easedNodes.push(n); n0++;
     }

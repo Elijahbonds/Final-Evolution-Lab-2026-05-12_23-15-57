@@ -143,7 +143,7 @@ describe('the carry (lane/motion-bar)', () => {
 describe('a foot the carry is still moving steps there', () => {
   it('goes up and comes down smoothly, never over the limit, and stays down when it has nowhere to go or is up already', () => {
     let l = 0; const up: number[] = []; for (let i = 0; i < 40; i++) { l = stepLift(l, i < 15 ? 0.2 : 0.2 * Math.exp(-(i - 15) / 4), 0, DT); up.push(l); }
-    expect(Math.max(...up)).toBeCloseTo(STEP_LIFT_MAX_M, 3); up.slice(1).forEach((x, i) => expect(Math.abs(x - up[i])).toBeLessThan(0.016)); expect(up[39]).toBeLessThan(1e-6);
+    expect(Math.max(...up)).toBeCloseTo(STEP_LIFT_MAX_M, 3); up.slice(1).forEach((x, i) => expect(Math.abs(x - up[i])).toBeLessThan(0.026)); expect(up[39]).toBeLessThan(1e-6);
     expect(stepLift(0, 0.01, 0, DT)).toBe(0); expect(stepLift(0, 0.3, 0.1, DT)).toBe(0);
   });
 });
