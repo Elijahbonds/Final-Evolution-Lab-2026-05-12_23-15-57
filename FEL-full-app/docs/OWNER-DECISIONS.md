@@ -2861,5 +2861,14 @@ The coordinator asked three questions in one message. **2026-12-25, owner:** "Ye
 - **"Does the between-the-legs dunk move like you now?"** Yes. It may be switched on in the Dunk Contest, and the other dunks from the owner's clips
   may be built: the two 360 scoops (off a lob, off the dribble), then the AUT 360, then the rest. Each is shown to the owner before it goes on.
 - **"Should the 800-coin Low-Tops get their own shoe?"** Yes. A second shoe is modelled for the finished bodies. The price does not change.
-- **Still waiting for the owner:** whether the slam glow and the hidden rim (0.45 m) shrink to the rim that is seen (0.30 m); the five calls in
-  `docs/INDIE-STAGE-PLAN.md` §9 and the new brand line.
+
+**Then, the same day, owner: "Yes"** to the two older questions, asked again together:
+
+- **"Should the slam glow and the hidden rim match the rim you see?"** Yes. In the Dunk Contest the slam glow and the iron a lob can clank off go from
+  0.45 m to the seen ring's 0.30 m. A tuned number, changed on the owner's word: lobs clank a little less often.
+- **The five calls in `docs/INDIE-STAGE-PLAN.md` §9, all as recommended:** ads only in the indie section, the city's arcade and two of its four
+  billboards; one creator subscription, with ad time sold separately to anyone with a creator card; four free ad weeks, then one flat weekly price the
+  owner sets; signed-out visitors may play approved games; the next game types are a beat game, an obstacle run and a race track.
+- **Order, as told to the owner:** built after the new characters are in and the public launch is out.
+- **Still waiting for the owner:** the new brand line and `/media-kit` words in place of "no ads", the prices, a lawyer's read, the new tables, and
+  payments going live.
