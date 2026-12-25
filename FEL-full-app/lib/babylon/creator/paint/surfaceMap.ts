@@ -17,6 +17,7 @@ import { faceFrame, type FaceFrame } from './skinMarks';
 import type { Matrix } from '@babylonjs/core';
 import type { Bone, Mesh, Skeleton } from '@babylonjs/core';
 import { ATOM_COUNT, CHART_JOINTS, bareBone, buildBodyChart, classify, wrapChart, type BodyChart, type ChartJoint, type SkinInput, type V3 } from './bodyChart';
+import { limbNames } from '../../anim/rigNames';
 import { rasteriseSteps, type SurfaceMap } from './rasterise';
 import { buildSurface, type SkinSurface } from './skinSurface';
 
@@ -52,7 +53,7 @@ export function restSkin(mesh: Mesh): SkinInput | null {
     }
     if (ws > 0) { P[v * 3] = sx / ws; P[v * 3 + 1] = sy / ws; P[v * 3 + 2] = sz / ws; }
   }
-  return { P, J, W, J2, W2, bones: sk.bones.map((b) => b.name) };
+  return { P, J, W, J2, W2, bones: limbNames(sk.bones) };   // (lane/rig-bar: an added joint's skin is its limb's)
 }
 
 /** The chart joints at rest in the shared skeleton space. */

@@ -698,7 +698,7 @@ export function mountBallCarry(opts: BallCarryOpts): BallCarry {
   const palmOnBall = (sd: 'Left' | 'Right'): boolean => {
     const h = handNodes[sd]; if (!h) return false;
     h.computeWorldMatrix(true); opts.ball.computeWorldMatrix(true);
-    Vector3.TransformCoordinatesToRef(palmOffsetOf(opts.ball, `${sd}Hand`), h.getWorldMatrix(), _v);
+    Vector3.TransformCoordinatesToRef(palmOffsetOf(opts.ball, `${sd}Hand`, h), h.getWorldMatrix(), _v);
     return Vector3.Distance(_v, opts.ball.getAbsolutePosition()) < 0.3;
   };
   const applyWrists = (dt: number): void => {
@@ -1131,7 +1131,7 @@ export function mountBallCarry(opts: BallCarryOpts): BallCarry {
     // the take: the ball's top at the dribbling palm as drawn (on its way up, past the floor), at the top of the stroke, or the hard cap
     const hn = handNodes[side];
     let atPalm = false;
-    if (hn && ph > PUSHED_FLOOR_PHASE) { hn.computeWorldMatrix(true); Vector3.TransformCoordinatesToRef(palmOffsetOf(opts.ball, `${side}Hand`) as Vector3, hn.getWorldMatrix(), _pp); atPalm = Vector3.Distance(_pp, world) <= p.ballR + feel('hoops.pickupContactM', PICKUP_CONTACT_M); }
+    if (hn && ph > PUSHED_FLOOR_PHASE) { hn.computeWorldMatrix(true); Vector3.TransformCoordinatesToRef(palmOffsetOf(opts.ball, `${side}Hand`, hn) as Vector3, hn.getWorldMatrix(), _pp); atPalm = Vector3.Distance(_pp, world) <= p.ballR + feel('hoops.pickupContactM', PICKUP_CONTACT_M); }
     if ((pk.t >= pk.sec - 1e-6 && atPalm) || ph >= 0.999 || pk.t >= pk.sec + feel('hoops.pickupOverrunSec', PICKUP_OVERRUN_SEC)) takePick();
   };
   const applyHoops = () => {
