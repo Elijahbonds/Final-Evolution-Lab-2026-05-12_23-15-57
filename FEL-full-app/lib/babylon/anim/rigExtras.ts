@@ -59,6 +59,8 @@ const push = (ax: V, s: V, m: number): V => { const d = sub(ax, turn(fromVec(s),
 const scale = (v: V, k: number): V => [v[0] * k, v[1] * k, v[2] * k];
 interface Bit { n: TransformNode; p0: V; q0: Q }
 /** How quickly a hand gets there (s); `out`: while its palm is still inside the thing. */
+/** Going up for a shot, the free hand turns its palm to the held ball from this far off, so it lands turned (m from the ball: all the way, not at all). `assumption:` */
+const READY = { full: 0.22, none: 0.5, clip: /shot|pullup|gather|stepback|fade|hop/i };
 const TIME = { fingers: 0.06, turn: 0.07, out: 0.02 };
 /** A thing within this of the palm turns the hand to it; fully at the second (m). `assumption:` by eye. */
 export const REACH_FAR = 0.15, REACH_NEAR = 0.05;
@@ -88,11 +90,11 @@ export class RigExtras {
   hand(s: 'Left' | 'Right'): GripHand { return this.hands[s]; }
   /** Put a hand in a shape: `thing` in the Hand joint's own frame, `near` 0..1 how much it counts. `snap`: with nothing held,
    *  the wrist's own bend toward the palm (degrees); only what the clip lacks is added. dt < 0: at once. */
-  setHand(s: 'Left' | 'Right', shape: HandShape, thing: Thing | null, near: number, dt: number, key = '', snap = 0): void {
+  setHand(s: 'Left' | 'Right', shape: HandShape, thing: Thing | null, near: number, dt: number, key = '', snap = 0, turned = near): void {
     const st = this.state[s], h = this.hands[s];
-    if (!thing || near <= 0) { st.grip = null; st.key = ''; } else if (!st.grip || !key || key !== st.key) { const t = seat(h, thing); st.grip = { turn: t.turn, flex: wrap(h, t.turn, thing, shape) }; st.key = key; }
-    const free: Q = snap > 0 ? about(bendAxis(h), Math.max(0, Math.min(SNAP.most, snap - this.bentNow(s) / RAD)) * RAD) : [0, 0, 0, 1], g = st.grip, stuck = !!g && !!thing && dt >= 0 && h.pts.some((p) => thing.room(turn(st.turn, p)) < -0.002), kf = dt < 0 ? 1 : 1 - Math.exp(-dt / (stuck ? TIME.out : TIME.fingers)), kt = dt < 0 ? 1 : 1 - Math.exp(-dt / (stuck ? TIME.out : TIME.turn));
-    st.turn = slerp(st.turn, g ? slerp(free, g.turn, near) : free, kt);
+    if (!thing || Math.max(near, turned) <= 0) { st.grip = null; st.key = ''; } else if (!st.grip || !key || key !== st.key) { const t = seat(h, thing); st.grip = { turn: t.turn, flex: wrap(h, t.turn, thing, shape) }; st.key = key; }
+    const free: Q = snap > 0 ? about(bendAxis(h), Math.max(0, Math.min(SNAP.most, snap - this.bentNow(s) / RAD)) * RAD) : [0, 0, 0, 1], g = st.grip, stuck = !!g && !!thing && dt >= 0 && (h.pts.some((p) => thing.room(turn(st.turn, p)) < -0.002) || [1, 2, 3, 4].some((f) => fingerRoom(h, st.turn, f, st.flex[f], st.spread[f], thing) < -0.002)), kf = dt < 0 ? 1 : 1 - Math.exp(-dt / (stuck ? TIME.out : TIME.fingers)), kt = dt < 0 ? 1 : 1 - Math.exp(-dt / (stuck ? TIME.out : TIME.turn));
+    st.turn = slerp(st.turn, g ? slerp(free, g.turn, turned) : free, kt);
     for (let f = 0; f < 5; f++) { st.spread[f] += (shape.spread[f] - st.spread[f]) * kf; for (let k = 0; k < 3; k++) { const want = g ? shape.flex[f][k] + (g.flex[f][k] - shape.flex[f][k]) * near : shape.flex[f][k]; st.flex[f][k] += (want - st.flex[f][k]) * kf; } }
   }
   /** How far this hand is bent toward its palm at the wrist right now, from the forearm's line (radians). */
@@ -168,22 +170,23 @@ export function installRigExtras(o: { scene: Scene; root: TransformNode; skeleto
       const seated = Vector3.Distance(ball!.position, palm) < 0.002; lean += (to.deg * to.w - lean) * (dt < 0 ? 1 : 1 - Math.exp(-dt / LEAN.time)); palm.copyFrom(Vector3.FromArray(turn(about(rig.hands[mine].fore, lean * RAD), rig.hands[mine].ball))); if (seated) ball!.position.copyFrom(palm);
     } else if (lean !== 0) { lean = 0; for (const s of SIDES) (nodes[s].metadata.felPalm as Vector3).copyFrom(Vector3.FromArray(rig.hands[s].ball)); }
     for (const s of SIDES) {
-      const n = nodes[s]; let thing: Thing | null = null, near = 0, after = !mine && !!held && /shot|throw|float|layup|roll|follow|hook|fade/i.test(clip), name: HandShapeName = after ? (held === s ? 'release' : 'loose') : shapeForClip(clip), key = '';
+      const n = nodes[s]; let thing: Thing | null = null, near = 0, turned = 0, after = !mine && !!held && /shot|throw|float|layup|roll|follow|hook|fade/i.test(clip), name: HandShapeName = after ? (held === s ? 'release' : 'loose') : shapeForClip(clip), key = '';
       n.computeWorldMatrix(true); const M = n.getWorldMatrix(), iM = M.clone().invert(), size = Math.hypot(M.m[0], M.m[1], M.m[2]) || 1;
       if (ball?.isEnabled()) {
         const r = ballRadius(ball); if (mine === s) v.copyFrom(ball.position); else { ball.computeWorldMatrix(true); Vector3.TransformCoordinatesToRef(ball.getAbsolutePosition(), iM, v); }
         const c: V = [v.x, v.y, v.z];
         near = mine === s ? 1 : handled(c, rig.hands[s]) ? ease((REACH_FAR + 0.06 - gapTo(c, rig.hands[s], r / size)) / (REACH_FAR + 0.06 - REACH_NEAR)) : 0;
-        if (near > 0) { thing = ballThing(c, r / size); name = mine === s ? 'hold' : 'dribble'; key = `${c.map((q) => Math.round(q * 1000))}`; }
+        turned = mine && mine !== s && READY.clip.test(clip) && handled(c, rig.hands[s]) ? Math.max(near, ease((READY.none - gapTo(c, rig.hands[s], r / size)) / (READY.none - READY.full))) : near;
+        if (Math.max(near, turned) > 0) { thing = ballThing(c, r / size); name = mine === s ? 'hold' : 'dribble'; key = `${c.map((q) => Math.round(q * 1000))}`; }
       }
       if (rim && !thing && rim.isEnabled()) {
         const bb = rim.getBoundingInfo().boundingBox, tube = (bb.maximumWorld.y - bb.minimumWorld.y) / 2, R = (bb.maximumWorld.x - bb.minimumWorld.x) / 2 - tube;
         if (Vector3.DistanceSquared(bb.centerWorld, n.getAbsolutePosition()) < (R + 0.3) ** 2) {
           Vector3.TransformCoordinatesToRef(bb.centerWorld, iM, v); Vector3.TransformNormalToRef(Vector3.UpReadOnly, iM, u); const t = ringThing([v.x, v.y, v.z], unit([u.x, u.y, u.z]), R / size, tube / size), g = t.room(rig.hands[s].knuckles);
-          near = ease((REACH_FAR - g) / (REACH_FAR - REACH_NEAR)); if (near > 0) { thing = t; name = 'rim'; }
+          near = turned = ease((REACH_FAR - g) / (REACH_FAR - REACH_NEAR)); if (near > 0) { thing = t; name = 'rim'; }
         }
       }
-      extras.setHand(s, HAND_SHAPES[name], thing, near, dt, key, after && held === s ? SNAP.deg : 0);
+      extras.setHand(s, HAND_SHAPES[name], thing, near, dt, key, after && held === s ? SNAP.deg : 0, turned);
     }
     extras.apply(w);
   };
