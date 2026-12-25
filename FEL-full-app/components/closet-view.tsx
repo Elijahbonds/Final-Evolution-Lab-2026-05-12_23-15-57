@@ -188,6 +188,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   // on every spawn), so a morph baked into the GLB in phase 5 appears here without code; the forge's seven until it reports
   const [morphNames, setMorphNames] = useState<string[]>(() => [...FACE_MORPH_NAMES]);
   const faceSliders = useMemo(() => faceMorphList(morphNames), [morphNames]);
+  const finished = faceSliders.length > FACE_MORPH_NAMES.length;   // the body on the stage is a finished one: every option shows on it
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [buying, setBuying] = useState<string | null>(null);
@@ -902,18 +903,18 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               <Group title="Skin Tone"><ColourRow label="Skin tone" swatches={SKIN_TONES} value={face.skinTone} group="colour:skin" onPick={(h, g) => setFace((p) => ({ ...p, skinTone: h }), g)} /></Group>
               <Group title="Face Shape"><div className="flex flex-wrap gap-2">{FACE_SHAPES.map((s) => <Chip key={s} label={s} active={face.faceShape === s} onClick={() => setF('faceShape', s)} />)}</div></Group>
               <Group title="Hair"><button type="button" onClick={() => setTab('hair')} className="min-h-[44px] w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-left text-xs text-white/75 hover:bg-white/[0.06]">{face.hairStyle} · styles, colours, accessories and beards are on the Hair tab →</button></Group>
-              <Group title="Eye Shape" soon={soonField('eyeShape', EYE_SHAPES)}><div className="flex flex-wrap gap-2">{EYE_SHAPES.map((s) => <Chip key={s} label={s} active={face.eyeShape === s} onClick={() => setF('eyeShape', s)} />)}</div></Group>
+              <Group title="Eye Shape" soon={soonField('eyeShape', EYE_SHAPES, finished)}><div className="flex flex-wrap gap-2">{EYE_SHAPES.map((s) => <Chip key={s} label={s} active={face.eyeShape === s} onClick={() => setF('eyeShape', s)} />)}</div></Group>
               <Group title="Eye Color"><ColourRow label="Eye colour" swatches={EYE_COLORS} value={face.eyeColor} group="colour:eye" onPick={(h, g) => setFace((p) => ({ ...p, eyeColor: h }), g)} /></Group>
               {/* CREATOR-PLAN phase 4a (tool #3): the procedural eyes */}
               <Group title="Eyes"><EyeControls eyes={doc?.eyes} onChange={setEyes} /></Group>
               {/* CREATOR-PLAN phase 4a (tool #4): hide the eyeballs, ears, head or hair (masks, helmets, mascot heads) */}
               <Group title="Hide"><HideControls hide={doc?.flags.hide} onChange={setHide} /></Group>
-              <Group title="Brows" soon={soonField('brows', BROWS)}>
-                <div className="flex flex-wrap gap-2">{BROWS.map((s) => <Chip key={s} label={faceOptionRenders('brows', s) ? s : `${s} · soon`} active={face.brows === s} onClick={() => setF('brows', s)} />)}</div>
-                {faceFieldRenders('brows', BROWS) && <p className="mt-1.5 text-[12px] text-white/50">Options marked “soon” show in the sketch only until their 3D shapes land.</p>}
+              <Group title="Brows" soon={soonField('brows', BROWS, finished)}>
+                <div className="flex flex-wrap gap-2">{BROWS.map((s) => <Chip key={s} label={faceOptionRenders('brows', s, finished) ? s : `${s} · soon`} active={face.brows === s} onClick={() => setF('brows', s)} />)}</div>
+                {!finished && faceFieldRenders('brows', BROWS) && <p className="mt-1.5 text-[12px] text-white/50">Options marked “soon” show in the sketch only until their 3D shapes land.</p>}
               </Group>
-              <Group title="Mouth" soon={soonField('mouth', MOUTHS)}><div className="flex flex-wrap gap-2">{MOUTHS.map((s) => <Chip key={s} label={s} active={face.mouth === s} onClick={() => setF('mouth', s)} />)}</div></Group>
-              <Group title="Nose" soon={soonField('nose', NOSES)}><div className="flex flex-wrap gap-2">{NOSES.map((s) => <Chip key={s} label={s} active={face.nose === s} onClick={() => setF('nose', s)} />)}</div></Group>
+              <Group title="Mouth" soon={soonField('mouth', MOUTHS, finished)}><div className="flex flex-wrap gap-2">{MOUTHS.map((s) => <Chip key={s} label={s} active={face.mouth === s} onClick={() => setF('mouth', s)} />)}</div></Group>
+              <Group title="Nose" soon={soonField('nose', NOSES, finished)}><div className="flex flex-wrap gap-2">{NOSES.map((s) => <Chip key={s} label={s} active={face.nose === s} onClick={() => setF('nose', s)} />)}</div></Group>
               <Group title="Fine-tune">
                 <p className="mb-2 text-[12px] text-white/50">Sculpt on top of the shape preset. These are the same morphs the game renders.</p>
                 <div className="space-y-2">
@@ -1093,8 +1094,8 @@ function buildStoredFace(all: CreatorSlotV2[], active: string): StoredFace {
 }
 
 /** The whole field has no 3D effect yet → the group says so. */
-function soonField(field: FaceField, options: readonly string[]): boolean {
-  return !faceFieldRenders(field, options);
+function soonField(field: FaceField, options: readonly string[], finished: boolean): boolean {
+  return !faceFieldRenders(field, options, finished);
 }
 
 function Group({ title, soon = false, children }: { title: string; soon?: boolean; children: React.ReactNode }) {

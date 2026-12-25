@@ -9,7 +9,7 @@ import { SKIN_SCARS } from '@/lib/creator/look/doc';
 import { FINE_SHAPES, START_FACES, mixFace, type Shapes, type StartFace } from '@/lib/creator/look/faces';
 import { SCAR_LABELS, SKIN_AMOUNT_LABELS, TONES, UNDERTONES, UNDERTONE_LABELS, nearestTone } from '@/lib/creator/look/skin';
 import { BROWS, EYE_COLORS } from '@/lib/closet/wearable-catalog';
-import { faceOptionRenders } from '@/lib/babylon/core/faceMorphs';
+import { FACE_MORPH_NAMES, faceOptionRenders } from '@/lib/babylon/core/faceMorphs';
 import { RANDOM_SECTIONS, type RandomSection } from '@/lib/creator/look/randomise';
 import type { FaceMorphSlider } from '@/lib/creator/look/faceMorphList';
 import { ColourRow, EyeControls, HideControls } from './character-controls';
@@ -102,7 +102,7 @@ export function FacePanel(p: FacePanelProps) {
         )}
       </Block>
       <Block title="Eyes"><ColourRow label="Eye colour" swatches={EYE_COLORS} value={p.eyeColor} group="colour:eye" onPick={p.onEyeColor} /><div className="mt-3"><EyeControls eyes={p.eyes} onChange={p.onEyes} /></div></Block>
-      <Block title="Brows"><div className={row}>{BROWS.filter((b) => faceOptionRenders('brows', b) || b === p.brows).map((b) => <button key={b} type="button" className={chip} style={lit(p.brows === b)} aria-pressed={p.brows === b} onClick={() => p.onBrows(b)}>{b}</button>)}</div></Block>
+      <Block title="Brows"><div className={row}>{BROWS.filter((b) => faceOptionRenders('brows', b, p.sliders.length > FACE_MORPH_NAMES.length) || b === p.brows).map((b) => <button key={b} type="button" className={chip} style={lit(p.brows === b)} aria-pressed={p.brows === b} onClick={() => p.onBrows(b)}>{b}</button>)}</div></Block>
       <Block title="Hide"><HideControls hide={p.hide} onChange={p.onHide} /></Block>
     </div>
   );
