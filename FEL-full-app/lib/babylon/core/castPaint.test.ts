@@ -21,9 +21,9 @@ async function skinOf(url: string): Promise<Skin> {
   const one: SkinInput = { P: cat('P'), J: cat('J'), W: cat('W'), bones: all[0].bones }; const chart = buildBodyChart(restJoints(parts[0].skeleton as Skeleton), one)!; expect(chart, url).toBeTruthy();
   return { P: one.P as Float32Array, c: classify(chart, one), chart };
 }
-const MARKS: [string, string, number, number][] = [   // part, atom, degrees round from its front, share of the way along the atom
+const MARKS: [string, string, number, number][] = [   // part, atom, degrees round from its front, share of the way along the atom; each where every body has skin points (no body has any at 0 on a forearm: its bones run along the front)
   ['chest', 'torsoFront', 0, .7], ['belly', 'torsoFront', 20, .25], ['back', 'torsoBack', 180, .6], ['neck', 'neck', 60, .5], ['left upper arm', 'upperArmL', 60, .5], ['right upper arm', 'upperArmR', -60, .5],
-  ['left forearm', 'forearmL', 0, .5], ['right forearm', 'forearmR', 90, .5], ['left thigh', 'thighL', 30, .5], ['right calf', 'shinR', 150, .6], ['cheek', 'face', 45, .45],
+  ['left forearm', 'forearmL', 150, .5], ['right forearm', 'forearmR', 90, .5], ['left thigh', 'thighL', 30, .5], ['right calf', 'shinR', 150, .6], ['cheek', 'face', 45, .45],
 ];
 const spans = (s: Skin, atom: number): [number, number] => { const g = ATOM_GROUP[atom]; let lo = 9, hi = -9; for (let v = 0; v < s.c.n; v++) if (s.c.atomW[v * ATOM_COUNT + atom] > .9) { const t = s.c.t[v * GROUP_COUNT + g]; lo = Math.min(lo, t); hi = Math.max(hi, t); } return [lo, hi]; };
 /** Where a mark at this angle and this many metres along sits, and which part it says it is on. */

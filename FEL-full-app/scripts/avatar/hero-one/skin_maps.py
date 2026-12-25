@@ -65,8 +65,11 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     # ── the photo's detail, its own shading and hue left behind ──
     lum = lambda im: linear(sample(im, uo)) @ L_
     fine = lum(src['base']) / np.maximum(lum(src['blur']), 1e-3); plain = g('plain'); fine = np.clip(fine, .72, 1.28); broad = lum(src['blur']) / src['mid']; palm = smoothstep(1.55, 2.6, broad) if not face else z
-    up_ = z if face else smoothstep(1.462, 1.482, c[:, 1])      # the top of the neck: the photo's own cuts run through it
-    if not face: fine = np.maximum(fine, .97); fine = fine * (1 - up_) + up_; fine = fine * (1 - plain) + plain; broad = broad * (1 - plain) + plain      # no body hair; plain is 1 under the clothes: even skin and nothing else, like a shop figure's
+    if face:      # the photo's own cuts run through the neck: its detail fades out towards the edge where the head's sheet meets the body's, from both sides
+        w_ = weld_ids(P); e_ = np.sort(np.concatenate([w_[F[:, [0, 1]]], w_[F[:, [1, 2]]], w_[F[:, [2, 0]]]]), 1); e_, k_ = np.unique(e_, axis=0, return_counts=True); ring = np.isin(w_, e_[k_ == 1]) & (C[:, 1] < 1.537) & (C[:, 2] < .115); up_ = smoothstep(.040, .008, cKDTree(P[ring]).query(q)[0]) if ring.any() else z; print('neck edge', int(ring.sum()), 'points')
+    else: up_ = smoothstep(1.462, 1.482, c[:, 1])
+    fine = fine * (1 - up_) + up_
+    if not face: fine = np.maximum(fine, .97);  fine = fine * (1 - plain) + plain; broad = broad * (1 - plain) + plain      # no body hair; plain is 1 under the clothes: even skin and nothing else, like a shop figure's
     else: under_ = smoothstep(-.012, .004, hair_edge(c, who)); fine = fine * (1 - under_) + under_      # the photo's own scalp is blotched
     # ── melanin and blood, place by place ──
     mel = .17 * f1 + .17 * f2 + .12 * f3; blood = .30 * (fbm(q + 11, 30, 13, 3) - .5) + .28 * (fbm(q + 5, 110, 17, 3) - .5)
