@@ -87,8 +87,8 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
         for hd in b['hands']:
             out = np.array([0, 1., 0])
             for f in range(5):
-                for k_ in range(3): v = near(hd['J'][f, k_], .003, .0105 if k_ else .0135) * smoothstep(-.1, .6, n[:, 1]); mel += .42 * v; blood += .44 * v
-                tip = near(hd['J'][f, 3], .004, .016); blood += .34 * tip
+                for k_ in range(3): v = near(hd.get('at', hd['J'])[f, k_], .002, .0115 if k_ else .0135) * smoothstep(-.1, .7, n @ (hd['back'][f, k_] if 'back' in hd else out)); mel += .26 * v; blood += .30 * v
+                tip = near(hd.get('at', hd['J'])[f, 3], .004, .016); blood += .34 * tip
         mel += -.20 * smoothstep(.35, .9, -n[:, 1]) * (np.abs(q[:, 0]) > .22) * (1 - palm)      # the inside of the arm is lighter
     depth = sk.get('melanin', 1.0); col = tone * np.exp(-(mel * depth)[:, None] * MELANIN - blood[:, None] * sk.get('blood', 1.0) * BLOOD * .55); col = col * np.exp(blood * .10)[:, None]
     col = col * (fine ** sk.get('detail', .8))[:, None] * (np.clip(broad, .7, 1.25) ** .25)[:, None]
@@ -113,15 +113,15 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
         for hd in b['hands']:
             for f in range(5):
                 for k_ in (1, 2):
-                    p = hd['J'][f, k_]; ax = hd['J'][f, k_ + 1] - hd['J'][f, k_ - 1]; ax /= np.linalg.norm(ax); v = q - p; t = v @ ax; r = np.linalg.norm(v - t[:, None] * ax, axis=1); on = (r < .013) * smoothstep(.1, .6, n[:, 1]); hgt -= on * 3.2e-4 * sum(np.exp(-((t - o) / .00055) ** 2) for o in (-.0032, -.0012, .0010, .0030)); col = col * (1 - .16 * (on * sum(np.exp(-((t - o) / .0007) ** 2) for o in (-.0032, -.0012, .0010, .0030))))[:, None]
+                    p = hd.get('at', hd['J'])[f, k_]; ax = hd.get('at', hd['J'])[f, k_ + 1] - hd.get('at', hd['J'])[f, k_ - 1]; ax /= np.linalg.norm(ax); v = q - p; t = v @ ax; r = np.linalg.norm(v - t[:, None] * ax, axis=1); on = (r < .013) * smoothstep(.1, .6, n @ (hd['back'][f, k_] if 'back' in hd else np.array([0, 1., 0]))); hgt -= on * 1.2e-4 * sum(np.exp(-((t - o) / .00055) ** 2) for o in (-.0032, -.0012, .0010, .0030)); col = col * (1 - .05 * (on * sum(np.exp(-((t - o) / .0007) ** 2) for o in (-.0032, -.0012, .0010, .0030))))[:, None]
                 # the nail: a pale, glossy plate on the back of the last joint
         vein = np.abs(noise3(np.stack([q[:, 0] * 9, q[:, 1] * 52, q[:, 2] * 52], 1), 1.0, 63) - .5); arm = smoothstep(.40, .50, np.abs(q[:, 0])) * smoothstep(.74, .68, np.abs(q[:, 0])) * smoothstep(-.3, .3, n[:, 1]); hgt += sk.get('veins', .5) * arm * np.exp(-(vein / .035) ** 2) * 5.0e-4
     nail = z.copy()
     if not face:
         for hd in b['hands']:
             for f in range(5):
-                p0, p1 = hd['J'][f, 2], hd['J'][f, 3]; ax = p1 - p0; L = np.linalg.norm(ax); ax = ax / L; upv = np.array([0, 1., 0]) if f else np.cross(ax, [0, 0, 1.]) * np.sign(np.cross(ax, [0, 0, 1.])[1]); upv = upv - (upv @ ax) * ax; upv /= np.linalg.norm(upv); side = np.cross(ax, upv); v = q - p1; t, s, u = v @ ax, v @ side, v @ upv; half = .0050 if f else .0062; nail = np.maximum(nail, smoothstep(1.0, .86, ((np.abs(s) / half) ** 4 + (np.abs(t + .0010) / .0058) ** 4) ** .25) * (n @ upv > .25) * (u > 0) * (np.linalg.norm(v, axis=1) < .016))
-        nc = np.array(sk['nail']); col = col * (1 - .75 * nail[:, None]) + nc * .75 * nail[:, None]; hgt += 2.5e-4 * nail
+                p0, p1 = hd.get('at', hd['J'])[f, 2], hd.get('at', hd['J'])[f, 3]; ax = p1 - p0; L = np.linalg.norm(ax); ax = ax / L; upv = (hd['back'][f, 2] if 'back' in hd else np.array([0, 1., 0])) if f else np.cross(ax, [0, 0, 1.]) * np.sign(np.cross(ax, [0, 0, 1.])[1]); upv = upv - (upv @ ax) * ax; upv /= np.linalg.norm(upv); side = np.cross(ax, upv); v = q - p1; t, s, u = v @ ax, v @ side, v @ upv; half = .0050 if f else .0062; nail = np.maximum(nail, smoothstep(1.0, .86, ((np.abs(s) / half) ** 4 + (np.abs(t + .0010) / .0058) ** 4) ** .25) * (n @ upv > .25) * (u > 0) * (np.linalg.norm(v, axis=1) < .016))
+        nc = np.array(sk['nail']); col = col * (1 - .75 * nail[:, None]) + nc * .75 * nail[:, None]; hgt += .9e-4 * nail
     # ── hair: the crop on the scalp, the beard, the brows: painted as its own fibres over the skin's tone ──
     ink = np.array(who['hair']['ink']); crop = z.copy(); stub = np.exp(-(cells3(q, 1 / .00085, 77)[:, 0] / .32) ** 2); strand = np.exp(-(np.abs(noise3(np.stack([q[:, 0] * 900, q[:, 1] * 260, q[:, 2] * 900], 1), 1.0, 91) - .5) / .16) ** 2)
     if face:

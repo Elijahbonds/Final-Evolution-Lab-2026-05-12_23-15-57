@@ -4,7 +4,7 @@
 # The game draws every body mirrored left to right (glTF's hand against the engine's), so the lettering is painted reversed; --unmirrored
 # paints it to read right in the file itself.
 import sys, os, time, pickle, hashlib; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from body import *; from skinfit import *; from skin_maps import *; from head import *; from shoes import *; from locks import *; from faces import *; from weights import soft_shoulders; import phone as ph; import chart
+from body import *; from skinfit import *; from skin_maps import *; from head import *; from shoes import *; from locks import *; from faces import *; from hands import fuller; from weights import soft_shoulders; import phone as ph; import chart
 A = sys.argv[1:]; opt = lambda k, d=None: A[A.index(k) + 1] if k in A else d
 APP = os.path.abspath(os.path.join(HERE, '../../..')); DATA, WORK, OUT = opt('--data'), opt('--work'), opt('--out'); MIRROR = '--unmirrored' not in A; t0 = time.time()
 who = json.load(open(opt('--who') if os.path.exists(opt('--who')) else os.path.join(HERE, opt('--who')))); ID = who['id']; WORK = f'{WORK}/{ID}'; os.makedirs(WORK, exist_ok=True); SZ = int(opt('--size', 1024 if '--quick' in A else 2048))
@@ -20,7 +20,7 @@ import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
 
 # ── the person ──
 def person(): b = build_body(APP, DATA + '/mpfb/data', who); b['W'] = soft_shoulders(b, os.path.join(HERE, 'poses.json')); del b['base']; return b
-b = cached('body', person, 'body.py', 'weights.py', on=SHAPE); b['base'] = Base(DATA + '/mpfb/data'); d = Dress(b, f'{WORK}/field-{hashlib.sha256((SRC("cloth.py", "garments.py", "body.py", "weights.py") + json.dumps([who.get(k) for k in SHAPE])).encode()).hexdigest()[:12]}.npz'); say('body')
+b = cached('body', person, 'body.py', 'weights.py', on=SHAPE); b = fuller(b); b['base'] = Base(DATA + '/mpfb/data'); d = Dress(b, f'{WORK}/field-{hashlib.sha256((SRC("cloth.py", "garments.py", "body.py", "weights.py") + json.dumps([who.get(k) for k in SHAPE])).encode()).hexdigest()[:12]}.npz'); say('body')
 C, weld = b['c'], b['weld']; UP = np.array([0, 1., 0]); comp = components(b['idx'], len(b['uv'])); headc = comp[np.argmax(np.where(b['W'][:, B['Head']] > .9, b['p'][:, 1], 0))]; linc = [i for i in np.unique(comp[b['idx'][:, 0]]) if i != headc and C[comp == i][:, 1].min() > 1.49 and b['W'][comp == i][:, B['Head']].mean() > .5]; pocket = np.isin(comp, linc).astype(float); isf = np.isin(comp[b['idx'][:, 0]], [headc, *linc])      # the head, and the linings behind its lips and lids, which must go where they go
 
 # ── the clothes: cut, sewn, draped, then laid on the skin that ships ──
@@ -49,7 +49,7 @@ def all_ao():
 ao = cached('ao', all_ao, *CLOTH, 'cloth_maps.py', on=SHAPE); say('ao')
 
 # ── hair, shoes, cloth maps ──
-braided = who['hair']['style'] == 'braids'; SKN = ('skin_maps.py', 'body.py'); HON = (*SHAPE, 'hair', 'beard')
+braided = who['hair']['style'] == 'braids'; SKN = ('skin_maps.py', 'body.py', 'hands.py'); HON = (*SHAPE, 'hair', 'beard')
 def hair_of(desk):
     if not braided: return coils(b, who) if desk else coils(b, who, layers=4, split=0, strips=0, tile=288, size=.0050, low=.40, high=.72)
     return braids(b, who) if desk else braids(b, who, sides=4, step=.0125, hang=14, fuzz=False, tex=576)
@@ -131,7 +131,7 @@ def written(path, prims, mats, images, phone, **k):
     bind pose and must keep the first 22 joints, their order, parents and binds. Nothing else in the build knows how many joints there are."""
     rig = b['rig']
     if os.path.exists(os.path.join(HERE, 'rig_step.py')): import rig_step; prims, rig = rig_step.extend(prims, rig, b, who, phone); assert rig.names[:22] == BONES and np.allclose(rig.ibm[:22], b['rig'].ibm), 'the 22 joints must stay as they are'
-    return write_glb(path, prims, mats, images, rig, extras={'athlete': ID, 'finished': 2}, **k)
+    return write_glb(path, prims, mats, images, rig, extras={'athlete': ID, 'finished': 2, **({'felRig': b['felRig']} if b.get('felRig') else {})}, **k)
 eye_mat = flat('eyes', 'eye', .16, extensions={'KHR_materials_specular': {'specularFactor': .3}}, extras={'felDress': {'iris': rnd(IRIS_MEAN(who.get('iris')))}, 'felEye': {'coat': .3, 'glint': .7}}); lash_mat = flat('hair.brows', 'lash', .7, alphaMode='BLEND', doubleSided=True)
 prims = [dict(name='Body_face', p=Pf, n=Nf, uv=uvf, idx=Ff, W=Wf, mat='skin.face', targets=tf), dict(name='Body', p=Pb, n=Nb, uv=ub, idx=Fb2, W=Wb, mat='skin', targets=tbody), dict(name='Body_under', **under, mat='skin'), dict(name='eyes', **eyes, mat='eyes'), dict(name='Hair_lashes', **lash, mat='hair.brows', targets=lasht), dict(name='mouth', **mouth, mat='teeth', targets=moutht),
          dict(name=f'Kit_tops_{ID}', **worn_part(mj, False), mat=f'jersey.{ID}'), dict(name=f'Kit_shorts_{ID}', **worn_part(ms, True), mat=f'shorts.{ID}'), dict(name=f'Kit_shoes_{ID}', **fw, mat=f'shoes.{ID}'), dict(name='Hair_' + who['hair']['style'], **hr, mat=HAIR, targets=hairt)]
