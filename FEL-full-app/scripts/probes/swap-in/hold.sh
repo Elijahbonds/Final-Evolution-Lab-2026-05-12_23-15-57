@@ -1,11 +1,11 @@
 #!/bin/bash
-# swap-in: one gate hold of the static page ./entry.ts builds. Every job is "<tag>|<modes>|<profiles>|<who>|<feel json>":
+# swap-in: one gate hold of the static page ./entry.mts builds. Every job is "<tag>|<modes>|<profiles>|<who>|<feel json>":
 #   perf-*  the phone rows (../_perf-sweep.mts, as mobileBudget.json's rows are measured); any other tag: ../one-look/shots.mts, frozen at AT game seconds
 #   SITE=<dir> OUT=<dir> /home/user/wt/gate-run.sh 890 bash scripts/probes/swap-in/hold.sh 'perf-him|dunk|portrait,landscape|fresh|{"art.heroOne":3}' ...
 #   PAR=3 jobs at once; KEEP=1 keeps the built page; a job already done (its .done file) is skipped, so the same call finishes a round over several holds
 set -u
 cd "$(dirname "$0")/../../.."; PORT=${PORT:-3986}; T0=$(date +%s); mkdir -p "$OUT"; echo "hold $(date +%T)"
-[ -n "${KEEP:-}" ] || ENTRY=../swap-in/entry.ts node scripts/probes/hoops-gap/build.mjs "$SITE" si || exit 4
+[ -n "${KEEP:-}" ] || ENTRY=../swap-in/entry.mts node scripts/probes/hoops-gap/build.mjs "$SITE" si || exit 4
 node scripts/probes/hoops-gap/serve.mjs "$SITE" "$PORT" > "$OUT/serve.log" 2>&1 & SRV=$!; PIDS=()
 trap 'kill $SRV 2>/dev/null; for p in "${PIDS[@]:-}"; do kill $p 2>/dev/null; done; echo "released $(date +%T)"' EXIT; trap 'exit 143' TERM INT; sleep 1
 for j in "$@"; do IFS='|' read -r tag modes profs who feel <<< "$j"; key=$(echo "$tag-$modes-$profs-$who" | tr ',@' '__'); [ -e "$OUT/$key.done" ] && continue

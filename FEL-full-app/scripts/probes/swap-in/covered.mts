@@ -1,5 +1,5 @@
 // swap-in: which of the looks a player can pick in the Closet show on the finished body, and which keep today's? One choice at a time, on an account
-// that changed nothing else, asked of the real rule (heroOneWho.ts).   npx tsx scripts/probes/swap-in/covered.ts
+// that changed nothing else, asked of the real rule (heroOneWho.ts).   npx tsx scripts/probes/swap-in/covered.mts
 import * as whoNs from '../../../lib/babylon/core/heroOneWho.ts';
 import * as catNs from '../../../lib/closet/wearable-catalog.ts';
 import * as idNs from '../../../lib/babylon/core/playerIdentity.ts';
