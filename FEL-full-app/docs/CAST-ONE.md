@@ -100,6 +100,17 @@ Put `rig_step.py` beside `build.py` with one function, `extend(prims, rig, b, wh
 and the phone file. Each part has `p n uv idx`, `W` (one column a joint of `rig.names`) and `targets`; `hlib.Rig(ibm, names, parent)` takes more joints. The
 first 22 must stay as they are (the build stops if not). `b['hands']` has the ten fingers' joints already measured. Corrective shapes are extra
 `targets`. Nothing else in the build knows how many joints there are.
+`b['felRig']`, when a step sets it, goes into the file's extras so the game knows the body has more joints. The two committed files keep the 22.
+
+`hands.py` opens the resting hand (it was half a fist) by changing the finger angles before anything is fitted to it, and makes the fingers
+fuller at the tips. It writes the new angles into `body.CURL`, which is where a rig step reads them. **Not tried together with one yet.**
+
+### Two more things a build leaves
+
+- `<work>/build/<id>/body.npz`: the whole bare body as numbers (`p` in metres, `W` weights to the 22 joints, `idx`, `sex`), in the kit's point order. The
+  muscle layer is made from it. It stays in the work folder: never commit it, never publish a picture of it.
+- `felEye` on the `eyes` material: how wet and how bright the spot on this eye may be, `coat` and `glint`. `eyeLife.ts` reads it and never goes over
+  today's values; a body without it is as before.
 
 ## The system: one spec, one command
 
@@ -116,7 +127,7 @@ expects in `public/models/players/<file name>/`: the desktop file, the phone fil
 | `face` | the face, by named sliders |
 | `skin` | `tone` (linear colour), `lips`, `palm`, `nail`; `melanin` and `blood`: how much these vary from place to place; `lines`, `veins`, `relief`, `freckles`; `photo`: the CC0 skin its fine detail comes from |
 | `hair` | `style` (`coils` or `braids`), `ink` (colour), `line` (the hairline: degrees round from the nose, height), `fade`, `fade_side`, `fade_from`, `fade_to`, `short`, `long`; for braids where rows start and how long they hang |
-| `beard`, `brow`, `open_eyes`, `iris` | optional |
+| `beard`, `brow`, `open_eyes`, `iris` | optional. `brow_level` (metres) lifts the inner ends of the brows: her resting face looked cross without it. `skin.folds` (1 as painted, 0.25 on her) softens the lines from nose to mouth |
 | `rest` | the face at rest: named face shapes and how much of each (a hint of a smile, a brow), pressed into the file, so nobody stares blankly |
 | `kit` | `number`, `main`, `panel`, `trim`, `loose` (how wide the jersey is cut) |
 

@@ -81,6 +81,7 @@ def braid_maps(w=256, h=512, turns=8, ink=(.02, .014, .01)):
             a = np.clip(s_ * side, -.12, 1.02); k = v + (.5 if side > 0 else 0) + a * .95 + .5 * face; f = np.mod(k, 1) - .5; body = np.sqrt(np.clip(1 - (f / .52) ** 2, 0, 1)); z = body * (.62 + .38 * np.sin(np.clip(a, 0, 1) * math.pi)) * smoothstep(-.12, .10, a); m = on & (s_ * side > -.12) & (z > hgt); hgt = np.where(m, z, hgt); fib = np.where(m, f * 5 + 2.1 * np.floor(k) + side, fib)
     vv = np.stack([(fib * 2.6).ravel(), np.cos(2 * math.pi * v / turns).ravel() * 5 + u.ravel() * 2, np.sin(2 * math.pi * v / turns).ravel() * 5], 1); f = fbm(vv, 1.8, 3, 3).reshape(h, w) - .5; H = np.clip(hgt, 0, 1) * .0010 + f * .00022; tx, ty = .026 / w, .0060 * turns / h; gx = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) / 2; gy = (np.roll(H, -1, 0) - np.roll(H, 1, 0)) / 2; n = np.stack([-gx / tx, gy / ty, np.ones_like(H)], -1); n /= np.linalg.norm(n, axis=2, keepdims=True); dep = smoothstep(.10, .95, hgt); w1 = .5 + .5 * np.sin(2 * math.pi * (v / turns + .13 + .06 * np.sin(4 * math.pi * v / turns)))
     c = np.array(ink) * (1.10 + 2.40 * dep)[..., None] * (1 + .8 * f)[..., None] * (.82 + .40 * w1[..., None] * np.array([1.2, 1., .85]))      # no two braids, and no braid along its length, are one black
+    c *= np.array(ink) / c.reshape(-1, 3).mean(0)      # the average is the colour the spec asked for: the light and dark above are around it
     return c, n, dep
 def skull(b):
     from mathutils.bvhtree import BVHTree; F, (P, C) = welded(b); return BVHTree.FromPolygons(P.tolist(), F.tolist()), P, C, F
