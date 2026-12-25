@@ -1063,6 +1063,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The TWO-HAND POWER on its own (with the slam variants on). Off: the stick up calls nothing; the REVERSE is unchanged.',
   },
   {
+    id: 'dunk.sweptContactOn', label: 'Slam: a ball that drops through the ring between two frames was missed, as it was (0) / counts (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
+    source: 'lib/babylon/core/DunkContact.ts SWEPT_CONTACT_ON',
+    hint: 'A clean slam could be called SHORT OF THE IRON with the ball in the net, more often on a slow phone. The same radius, the same height and the same press window; only the way between two frames is looked at too.',
+  },
+  {
     id: 'dunk.landAbsorbDeep', label: 'Landing: deep absorb', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · landing',
     source: 'lib/babylon/core/DunkFlagship.ts LAND_ABSORB_DEEP',
     hint: 'On (default since 2026-11-10): the knees take about 25 cm of the landing in about 0.12 s. Off: the shallower landing as before.',

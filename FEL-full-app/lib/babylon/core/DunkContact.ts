@@ -27,6 +27,18 @@ export function jamIronStep(i: IronContactInput, shortSec = JAM_SHORT_SEC): JamI
   return i.sincePress >= shortSec ? { kind: 'short' } : null;
 }
 
+/** Knob `dunk.sweptContactOn` (lane/motion-dunks, 2026-12-25): the contact asks where the ball IS on a frame, in a band 0.10 m high. A ball going down fast, or a frame that
+ *  is long (30 or 20 a second), is over the band on one frame and under it on the next: it went down through the ring and was called SHORT OF THE IRON. Between two frames the
+ *  path is asked too: down through the ring's plane, by the same radius a ball inside the ring is judged by. (new, on) */
+export const SWEPT_CONTACT_ON = 1;
+/** Where the ball's middle came down through the ring's plane between two frames, or null. Only from over the height band to under it (a ball seen in the band is judged as
+ *  ever), only downward, only as far from the middle as `ironContact`'s own "in the ring" allows. */
+export function downThrough(prev: { x: number; y: number; z: number }, cur: { x: number; y: number; z: number }, rim: { x: number; y: number; z: number }, rimRadius: number, ballRadius: number): { x: number; y: number; z: number } | null {
+  const from = prev.y - rim.y, to = cur.y - rim.y; if (from <= ballRadius * 0.6 || to >= -0.03) return null;
+  const u = from / (from - to), x = prev.x + (cur.x - prev.x) * u, z = prev.z + (cur.z - prev.z) * u;
+  return Math.hypot(x - rim.x, z - rim.z) <= rimRadius - ballRadius + 0.03 ? { x, y: rim.y, z } : null;
+}
+
 /** motion-bar: a ball in the palm this near the ring's centre (m) this long after a good press (s) has arrived: which clip carries it there
  *  must not decide the slam. Only read with the owner's captured dunks on (knob anim.captureMovesOn at 2). */
 export const HELD_AT_IRON = { nearM: 0.32, sec: 0.3 } as const;

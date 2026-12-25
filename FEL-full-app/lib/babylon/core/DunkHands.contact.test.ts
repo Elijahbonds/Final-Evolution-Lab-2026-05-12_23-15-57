@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 // CONTACT-RIM-SOUND (2026-10-22) — K-SFX1–4 (DUNK-MODE-PLAN §11.3) on the pure side: the jam's contact decision (`jamIronStep`)
 // and the hook latch (`DunkHookLatch`), driven frame by frame the way DunkMode's jam drives them. The mode's wiring of the same
 // calls is pinned in modes/DunkMode.contactSfx.test.ts.
 import { describe, it, expect } from 'vitest';
 import { ironContact, IRON_CONTACT_TIMEOUT_SEC, type V3 } from './DunkHands';
-import { jamIronStep, JAM_SHORT_SEC, DunkHookLatch, dunkHooks, type DunkMissKind } from './DunkContact';
+import { downThrough, SWEPT_CONTACT_ON, jamIronStep, JAM_SHORT_SEC, DunkHookLatch, dunkHooks, type DunkMissKind } from './DunkContact';
 import { ringDistance, ringClearance } from './RimFlush';
 
 const RIM: V3 = { x: 0, y: 3.05, z: -10.28 };
@@ -145,5 +147,39 @@ describe('K-SFX4 — every hook fires at most once per attempt over 5 seeded att
     expect(l.miss('short', { source: 'player' })).toBe(true);
     expect(n).toBe(101);
     expect(dunkHooks).toBeInstanceOf(DunkHookLatch);
+  });
+});
+
+describe('down through the ring between two frames (lane/motion-dunks, knob dunk.sweptContactOn)', () => {
+  const R = 0.225, B = 0.12, rim = { x: 0, y: 3.05, z: -10.28 }, at = (out: number, up: number, side = 0) => ({ x: side, y: rim.y + up, z: rim.z + out });
+  it('is on, and the slam that was called a miss with the ball in the net is a contact now', () => {
+    expect(SWEPT_CONTACT_ON).toBe(1);
+    const from = at(0.03, 0.10), to = at(-0.03, -0.06), seen = (b: typeof rim) => jamIronStep({ ball: b, rim, rimRadius: R, ballRadius: B, sincePress: 0.05, centred: true });
+    expect(seen(from)).toBeNull(); expect(seen(to)).toBeNull();   // neither frame shows it at the iron
+    const hit = downThrough(from, to, rim, R, B)!; expect(hit.y).toBe(rim.y); expect(seen(hit)).toEqual({ kind: 'contact', quality: 'clean' });
+  });
+  it('one long frame past the whole height of the ring is a make; the same frame just outside the radius stays a miss', () => {
+    const edge = R - B + 0.03, slam = (out: number) => { const from = at(out, 0.3), to = at(out, -0.35), hit = downThrough(from, to, rim, R, B); return [from, to, ...(hit ? [hit] : [])].some((b) => jamIronStep({ ball: b, rim, rimRadius: R, ballRadius: B, sincePress: 0.05, centred: true })?.kind === 'contact'); };
+    expect(slam(0)).toBe(true); expect(slam(edge - 0.001)).toBe(true); expect(slam(edge + 0.001)).toBe(false);
+    expect(jamIronStep({ ball: at(edge + 0.001, -0.35), rim, rimRadius: R, ballRadius: B, sincePress: JAM_SHORT_SEC, centred: true })).toEqual({ kind: 'short' });
+  });
+  it('the same drop counts at 60, 30 and 20 frames a second, wherever the frames fall', () => {
+    for (const fps of [60, 30, 20]) for (let off = 0; off < 1; off += 0.1) {
+      let prev: typeof rim | null = null, hit = false;
+      for (let k = 0; k < 40 && !hit; k++) { const t = (k + off) / fps, b = at(0.05, 0.5 - 6 * t); hit = jamIronStep({ ball: b, rim, rimRadius: R, ballRadius: B, sincePress: 0, centred: true })?.kind === 'contact' || (!!prev && !!downThrough(prev, b, rim, R, B)); prev = b; }
+      expect(hit).toBe(true);
+    }
+  });
+  it('nothing else becomes a contact: outside the ring, on the way up, not down to the ring yet, or beside it', () => {
+    expect(downThrough(at(0.3, 0.2), at(0.3, -0.2), rim, R, B)).toBeNull();        // down in front of the iron
+    expect(downThrough(at(0.6, 0.3), at(0.14, -0.3), rim, R, B)).toBeNull();       // through the ring's plane out in front, inside only under it
+    expect(downThrough(at(0, -0.2), at(0, 0.2), rim, R, B)).toBeNull();            // up from under it
+    expect(downThrough(at(0, 0.4), at(0, 0.09), rim, R, B)).toBeNull();            // still over it
+    expect(downThrough(at(0, 0.4, 0.2), at(0, -0.1, 0.2), rim, R, B)).toBeNull();  // beside the middle by more than a ball in the ring may be
+    expect(downThrough(at(0, 0.05), at(0, -0.1), rim, R, B)).toBeNull();           // it was seen in the band: judged there, as ever
+  });
+  it('the mode asks it of the live slam only: after the press was judged good, never for a whole take or a reverse still turning', () => {
+    const m = readFileSync(join(__dirname, '../modes/DunkMode.ts'), 'utf8'), i = m.indexOf('downThrough(jamPrevBall, bp, rim, RIM_RADIUS, ballSim.radius)'); expect(i).toBeGreaterThan(0); expect(m.split('downThrough(').length - 1).toBe(1);
+    expect(m.lastIndexOf('if (qteHit) {', i)).toBeGreaterThan(m.lastIndexOf('if (obstacleClipped) {', i)); expect(m.slice(i - 260, i)).toMatch(/jamPrevLive && !whole\.on && !\(finishVariant === 'reverse' && reverseLeft\(\) > Math\.PI - REVERSE_CONTACT_FROM\)/);
   });
 });
