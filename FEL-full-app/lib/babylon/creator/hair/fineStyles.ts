@@ -188,7 +188,7 @@ R.Cropped = (c) => {
 };
 R.Swept = (c) => { const L = c.k.L, e = earTop(c.k); coilyUnder(c, 0.0035); loose(c, { keep: (q) => q.y > e + 0.016 + 0.01 * noise3(q.p[0] * 90, q.p[1] * 90, q.p[2] * 90), gap: 0.013, wide: 0.017, length: 0.1, sides: 0.35, to: [[0, L.nape - 0.01], [180, L.nape - 0.01]], comb: (q) => [q.p[0] * 3 + 0.25, -0.75 * smooth(L.ear.top + 0.05, L.ear.top, q.y), -1], messy: 0.1, rise: 0.6, fall: 0.075, face: 0, ragged: 0.01, body: 0.01, swing: false }); };
 R.Spiky = (c) => { const L = c.k.L; coilyUnder(c, 0.004); loose(c, { gap: 0.0135, wide: 0.0135, length: 0.052, sides: 0.4, to: [[0, L.nape - 0.02], [180, L.nape - 0.02]], comb: (q) => [q.d[0] * 0.5, 0.35, -0.3 + 0.5 * hash(q.p[1] * 80, 4)], messy: 0.5, rise: 1.7, fall: 0.3, face: 0, ragged: 0, swing: false }); };
-function coilyUnder(c: Ctx, h: number): void { const S = new Scalp(c.k); crown(c, S, [{ band: FB.comb, off: () => h, grow: (q) => 0.8 * smooth(0.007, 0.02, ragged(q)), shade: () => 0.6 }], { n: at(c, 30, 18, 12) }); }
+function coilyUnder(c: Ctx, h: number): void { const S = new Scalp(c.k); crown(c, S, [{ band: FB.comb, off: () => h, grow: (q) => 0.8 * smooth(0.012, 0.026, ragged(q)), shade: () => 0.6 }], { n: at(c, 30, 18, 12) }); }
 const clipAt = (c: Ctx, s: number, d: number, up: number): { p: V3; n: V3 } => ({ p: c.k.surf(s * d * DEG, c.k.betaAt(s * d * DEG, c.k.L.ear.top + up), 0.012), n: [s, 0.25, 0.15] });
 
 R.Ponytail = (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 44 * DEG); strays(c, S, knot, at(c, 16, 0, 0)); band(c, knot, n, 0.0105); tailOf(c, knot, norm(add(n, [0, 0.02, 0])), { long: 0.27 }); };

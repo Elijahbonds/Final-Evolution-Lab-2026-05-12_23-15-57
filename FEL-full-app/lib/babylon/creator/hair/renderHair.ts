@@ -258,7 +258,11 @@ function libraryTextures(scene: Scene, phone: boolean): { albedo: Texture; norma
 }
 
 /** The colour (linear) of hair painted on a finished body's scalp: as deep as the cards over it draw. */
-export function scalpInk(h: ResolvedHair): RGB { const c = rgb(h.colour), up = 1.5 - 0.4 * sm(0.03, 0.25, Math.pow(Math.max(...c), 2.2)), lo = [0.021, 0.0165, 0.014]; return [0, 1, 2].map((j) => Math.max(lo[j], Math.pow(c[j], 2.2)) * up * 0.5) as RGB; }
+export function scalpInk(h: ResolvedHair): RGB {
+  const c = rgb(h.colour), hi = Math.pow(Math.max(...c), 2.2), up = 1.5 - 0.4 * sm(0.03, 0.25, hi), lo = [0.021, 0.0165, 0.014], pale = sm(0.04, 0.35, hi), skin = rgb(h.skin);
+  // (between pale hairs it is the scalp in their shade that shows, not the hair's own colour: painted in that, it was a flat grey cap)
+  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * 0.5; return own * (1 - 0.65 * pale) + 0.65 * pale * 0.42 * Math.pow(skin[j], 2.2); }) as RGB;
+}
 
 /**
  * The scene's one hair material: white albedo × the detail texture × vertex colour; two-sided, like the cloth (a curtain's
