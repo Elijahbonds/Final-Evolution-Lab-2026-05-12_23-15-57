@@ -8863,3 +8863,26 @@ left was called 3.4 m out, a stride before the line: no beat up to 0.80 s saves 
 
 **What it changes for the player:** the catch comes up to 0.18 s later on the throws that used to be lost, so there is that much less time from the catch to the slam. The slam
 window, the button and the score are the same.
+
+## motion-dunks: a slam that goes down through the ring counts, on any phone (group "Dunk · finishes", lane/motion-dunks-contact, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.sweptContactOn` | **1** (a plain fix, 2026-12-25) | 1 = the ball's way between two pictures is looked at as well: down through the ring's own height, inside the ring, is at the iron. 0 = only where the ball is on each picture, as before |
+
+**Why a clean slam was called SHORT OF THE IRON.** The contact is asked for on each picture, in a band 10 cm high at the ring. A slam falls faster than that between two pictures, the more so
+when a picture lasts longer, so the ball was over the band on one and under it on the next, went down through the net in his hand, and half a second later the dunk was a miss.
+
+Twenty clean slams (ten dunks, two seeds, one of them with the fingered hands on), each judged CLEAN at the press (`scripts/probes/motion-bar/film-ext.mjs`, `PROBE_FPS`):
+
+| Pictures a second | Called short before | Called short now |
+|---|---|---|
+| 60 | 0 of 20 | 0 of 20 |
+| 30 | 5 of 20 | 0 of 20 |
+| 20 | 6 of 20 | 0 of 20 |
+
+The windmill was lost every time at 30 and at 20. Presses too early and too late are misses at all three with the check on. At 60 it is rare, not impossible: one two-hand slam was lost there in an earlier film, with the fingered hands on.
+The rival's slams are judged by the same line, so he keeps the ones he used to lose on a slow phone as well.
+
+**What does not change:** the radius a ball in the ring is judged by, the band, the press window, its judging, the score, the 0.6 s after which a slam is short. Only a press already judged good can come to
+the iron at all, so a bad press stays a miss. 1v1 and 3v3 do not have the fault: there the ring decides a dunk when he takes off, whatever the pictures do.

@@ -80,9 +80,9 @@ export default async function ({ ev, runFrames: frames, say, result, OUT }) {
         if (T2) { await runFrames(14); await emit({ t: 'dpad', dir: T2[0], pressed: true }); await runFrames(3); await tap(T2[1], 4); await emit({ t: 'dpad', dir: T2[0], pressed: false }); } } else if (SLAM[name]) await stick(...SLAM[name]);
       if (how === 'tooearly') { await runFrames(24); await tap('A', 4); }   // well before the window opens
       let open = false; for (let k = 0; k < 80 && !open; k++) { await runFrames(1); open = await ev(() => /open|beat/.test(String((window.__hudNow || {}).slamBeat || ''))); }
-      if (how === 'toolate') for (let k = 0; k < 90 && open; k++) { await runFrames(1); open = await ev(() => /open|beat/.test(String((window.__hudNow || {}).slamBeat || ''))); }   // (the window has shut)
+      if (how === 'toolate') for (let k = 0, shut = 0; k < 120 && shut < 10; k++) { await runFrames(1); shut = await ev(() => /open|beat/.test(String((window.__hudNow || {}).slamBeat || ''))) ? 0 : shut + 1; }   // (shut, and shut for good: the word can blink off for a frame)
       await runFrames(how === 'toolate' ? 1 : 2); if (how !== 'nopress' && how !== 'tooearly') await tap('A', how === 'hang' ? 75 : 5); await stick(0, 0); await runFrames(Number(process.env.MB_TAIL ?? 110)); await save(how ? name + '-' + how : name, f0, { rim: await ev(() => { const m = window.__FEL_DEV__.scene.meshes.find((m) => /rim/i.test(m.name) && m.isEnabled()); const p = m && m.getAbsolutePosition(); return p ? [m.name, p.x, p.y, p.z] : null; }) });
-      await runFrames(260);   // the practice runway comes back by itself
+      await runFrames(Number(process.env.MB_GAP ?? 260));   // the practice runway comes back by itself (MB_GAP=1 with MB_CONTEST=1 and a long MB_TAIL: the whole contest is in the films, the rival's turns too)
     }
   } else {
     const S = (fn) => ev((f) => window.__FEL_DEV__.scene.metadata.onevone[f](), fn), steer = (m) => ev((mag) => { let r = window.__FEL_DEV__.hero(); while (r.parent) r = r.parent; const p = r.getAbsolutePosition(), tx = -p.x, tz = -0.6 - p.z, l = Math.hypot(tx, tz) || 1; window.__hg.steer(tx / l, tz / l, mag); return Math.hypot(tx, tz); }, m);
