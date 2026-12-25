@@ -173,8 +173,8 @@ longest an edge of the body or its clothes grows past its rest length, scaled to
 
 | clips of | today's man | today's woman | him, computer / phone | her, computer / phone |
 |---|---|---|---|---|
-| 1v1, 3v3 (184), Dunk, Dunk Duel (72) | 27.8 cm | 41.8 cm | TEAR_HIM | TEAR_HER |
-| 3-Point (131) | 16.7 cm | 26.2 cm | TEAR3_HIM | TEAR3_HER |
+| 1v1, 3v3 (184), Dunk, Dunk Duel (72) | 27.8 cm | 41.8 cm | 14.7 / 17.1 cm | 13.8 / 17.8 cm |
+| 3-Point (131) | 16.7 cm | 26.2 cm | 9.4 / 9.8 cm | 9.2 / 10.1 cm |
 
 All of them are the shorts between spread legs.
 
@@ -189,14 +189,24 @@ recoloured as skin and read as a brown patch with a hard edge. It now takes the 
 
 **The phone.** The same six seconds of play on the phone profile (4x slower processor, both ways up; `scripts/probes/swap-in/hold.sh`), today beside him and her:
 
-PHONE_TABLE
+| mode (way up) | half the frames under, today / him / her | textures, today / him / her | row | draws at worst, today / him / her | row |
+|---|---|---|---|---|---|
+| 3v3 (upright) | 75.3 / 71.2 / 74.3 ms | 171 / 148 / 148 MB | 174 | 185 / 175 / 175 | 208 |
+| 3v3 (sideways) | 78.0 / 74.4 / 76.7 ms | 171 / 148 / 148 MB | 174 | 187 / 174 / 174 | 208 |
+| Dunk (upright) | 43.0 / 41.4 / 40.5 ms | 203 / 191 / 191 MB | 220 | 82 / 69 / 69 | 155 |
+| Dunk (sideways) | 52.3 / 49.0 / 52.0 ms | 203 / 191 / 191 MB | 220 | 131 / 118 / 118 | 155 |
+
+The milliseconds are this test machine's, not a phone's: they compare the columns with each other. 1v1, 3-Point and Dunk Duel are being measured.
 
 The row is the mode's limit in `lib/babylon/config/mobileBudget.json`; no row was raised. `scripts/hoops-phone-budget-tests.ts` now holds 1v1, 3v3, 3-Point and
 the Dunk with either finished body.
 
 **The computer.** Picture memory with one new player in the scene (the ceiling is 512 MB):
 
-DESKTOP_TABLE
+| mode | today | him | her |
+|---|---|---|---|
+| 1v1 | 294 MB | 448 MB | 416 MB |
+| Dunk | 313 MB | 510 MB | being measured |
 
 His eleven maps are 259 MB and hers 227 MB, because the computer files hold plain pictures. That is one body. **Before the opponents and teammates change over on a
 computer, the maps have to be shared or made smaller**: his two hair maps at half size give back 32 MB, the three shine maps at half size 48 MB, and compressed maps
