@@ -1,4 +1,4 @@
-// lane/motion-dunks: the between-the-legs is on in the contest, and NOTHING ELSE is: the switch brings its one take to the player's body and leaves
+// lane/motion-dunks: the between-the-legs' switch brings its one take to the player's body and NO OTHER CLIP: it leaves
 // every other captured move behind anim.captureMovesOn, which still ships 0.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -9,7 +9,7 @@ import { BETWEEN_LEGS, SCOOP_360, SCOOP_LOB, WHOLE_DUNK_ON, WHOLE_LOB_SCOOP_ON, 
 
 const code = readFileSync('lib/babylon/modes/DunkMode.ts', 'utf8');
 describe('only this dunk goes on', () => {
-  it('the take is on, the other captures are off', () => { expect(WHOLE_DUNK_ON).toBe(1); expect(CAPTURE_MOVES_ON).toBe(0); expect(captureMovesLevel()).toBe(0); });
+  it('the take is off, and so are the other captures', () => { expect(WHOLE_DUNK_ON).toBe(0); expect(CAPTURE_MOVES_ON).toBe(0); expect(captureMovesLevel()).toBe(0); });
   it('the clip table is the one it was: not one move is swapped, not one is added', () => {
     const table: [string, () => null][] = [['dunk_between_legs', () => null], ['jump_shot', () => null]]; expect(capturedBuilders(null as never, null as never, CAPTURED_MOVES, table)).toBe(table);
   });
@@ -24,6 +24,13 @@ describe('only this dunk goes on', () => {
     expect(code).toMatch(/feel\('anim\.wholeLobScoopOn', WHOLE_LOB_SCOOP_ON\) >= 0\.5\) \{[^\n]*\n\s*if \(!takes\.has\(SCOOP_LOB\.clip\)\) \{ const g = buildCaptureClip/);
     expect(LOB_CATCH_CLIP_T).toBe(0.62); expect(code.match(/lobScoop\.called = true/g)).toHaveLength(1);   // one place calls it, and it asks for the take first
     expect(code).toMatch(/function callLobScoop[^\n]*\n\s*if \(!whole\.lob \|\| !lob\.live \|\| lob\.kind !== 'plain'/);
+  });
+  it('no other dunk knows about it: only the between-the-legs and the 360, called as the first trick, go into their takes', () => {
+    expect(code.match(/wholeWanted\(\)/g)).toHaveLength(2);   // the call on the ground, and the launch, which only notes that it may be called
+    expect(code).toContain('whole.ok = wholeWanted(); whole.slam = false;'); expect(code).toContain('else if (whole.ok && whole.ground) wholeStart(ctx); else whole.want = 0;');
+    expect(code.match(/whole\.ground = true/g)).toHaveLength(1); expect(code).toMatch(/function groundCall[^\n]*\n[^\n]*e\.btn !== 'B' \|\| heldDpad !== 'down' \|\| phase !== 'charge' \|\| !gatherRun/);
+    expect(code.match(/wholeCall\(ctx, /g)).toHaveLength(2); expect(code).toContain("if (armedAir?.id === BETWEEN_LEGS_ID && !whole.on && phase === 'cinematic' && trickLabels.length === 0"); expect(code).toContain('const own = trickLabels.length !== 1 ? null : trick.id === BETWEEN_LEGS_ID ? whole.first : trick.id === SCOOP_360.trick ? whole.scoop : null;');
+    expect(code.match(/whole\.on = true/g)).toHaveLength(3); expect(code).toContain('if (whole.slam) wholeFall()');   // the two calls, and the fall after ITS hang
   });
   it('every take built here is made right-handed like the other dunk clips: they are mirrored at load, before it exists', () => {
     const built = code.split('\n').filter((l) => l.includes('buildCaptureClip(')); expect(built.length).toBeGreaterThan(0);

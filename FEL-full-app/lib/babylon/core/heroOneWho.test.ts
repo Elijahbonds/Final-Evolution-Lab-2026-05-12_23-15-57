@@ -7,7 +7,7 @@ import { ALL_SEASON_WEARABLES } from '../../season/golden-hour';
 import { humanHue, linearOf, skinAlbedo } from './heroOnePaint';
 import { BEARD_STYLES, emptyCreatorDoc } from '../../creator/look/doc';
 import { identityFrom, type HeroBodyAnswer, type PlayerIdentity } from './playerIdentity';
-import { accentChosen, canFor, colourChosen, CAST_ONE_CAN, HERO_ONE_CAN, heroOneFor, neverChanged } from './heroOneWho';
+import { accentChosen, canFor, colourChosen, CAST_ONE_CAN, HERO_ONE_CAN, heroOneFor, neverChanged, ownsCut } from './heroOneWho';
 
 const GUEST: HeroBodyAnswer = { body: 'kit-male', guest: true, frame: null, palette: null };
 const IN: HeroBodyAnswer = { ...GUEST, guest: false };
@@ -69,7 +69,7 @@ describe('what keeps today’s body', () => {
   });
   it('the scan; and a woman never wears the man', () => {
     const her = player({}, { ...IN, body: 'kit-female' });
-    expect([wear(player({}, { ...IN, body: 'scan' })), wear(her)]).toEqual([null, null]);
+    expect([wear(player({}, { ...IN, body: 'scan' })), heroOneFor(her, HERO_ONE_CAN).wear]).toEqual([null, null]);
     expect(canFor('kit-female')).toBe(CAST_ONE_CAN); expect(heroOneFor(her, canFor('kit-female')).wear).toBe('dress'); expect(heroOneFor(player(), CAST_ONE_CAN).wear).toBe(null);
   });
   it('a face shape or a slider, while its file carries none', () => {
@@ -93,6 +93,27 @@ describe('what keeps today’s body', () => {
 
 it('never changed means just that', () => { expect(neverChanged(player())).toBe(true); expect(neverChanged(player({ jersey: { number: 7, name: '' } }))).toBe(false); });
 
+describe('a face of their own (lane/swap-in: both files carry the shapes)', () => {
+  const FACES = [{ faceShape: 'Round' }, { brows: 'Arched' }, { brows: 'Thick' }, { eyeShape: 'Monolid' }, { mouth: 'Full' }, { nose: 'Wide' }, { sliders: { jawOpen: 0.4 } }];
+  it('a shape, a menu option, a slider and a sculpted face go on', () => {
+    for (const body of ['kit-male', 'kit-female'] as const) for (const face of FACES) expect(wear(player({ face }, { ...IN, body })), JSON.stringify(face)).toBe('dress');
+    const base = player(), empty = emptyCreatorDoc(); expect(wear({ ...base, creator: { ...empty, shape: { ...empty.shape, face: { noseWide: 1 } } } })).toBe('dress');
+  });
+  it('a file without them turns away what shows today, and only that', () => {
+    const bare = { ...HERO_ONE_CAN, faces: false }; expect(FACES.map((face) => heroOneFor(player({ face }), bare).wear)).toEqual([null, null, 'dress', 'dress', 'dress', 'dress', null]);
+  });
+});
+describe('a woman (lane/swap-in)', () => {
+  const HER: HeroBodyAnswer = { ...IN, body: 'kit-female' };
+  it('is asked the same questions as he is, on her own body', () => {
+    expect([canFor('kit-female'), canFor('kit-male'), canFor(null), canFor('scan')]).toEqual([CAST_ONE_CAN, HERO_ONE_CAN, HERO_ONE_CAN, HERO_ONE_CAN]);
+    expect([wear(player({}, HER)), wear(player({ face: { skinTone: SKIN_TONES[0] } }, HER)), wear(player({ equipped: { shoes: 'shoes_evo' } }, HER)), wear(player({}, { ...HER, frame: { heightScale: 94 } }))]).toEqual(['dress', 'dress', 'dress', 'dress']);
+    expect(heroOneFor(player({}, HER), HERO_ONE_CAN).wear).toBeNull(); expect(neverChanged(player({}, HER))).toBe(true);
+  });
+  it('keeps her braids under the style every account starts with; he has his own cut only for his own style', () => {
+    expect(['Box Braids', 'Fade', 'Taper'].map((s) => ownsCut(CAST_ONE_CAN, s))).toEqual([true, true, false]); expect(['Box Braids', 'Fade', 'Taper'].map((s) => ownsCut(HERO_ONE_CAN, s))).toEqual([false, true, false]);
+  });
+});
 it('a bought or earned garment shows in its own colour with nobody picking one; what an account is born in stays as made', () => {
   const free = defaultEquipped(), sold = [...WEARABLES, ...ALL_EARNED_LOOKS, ...ALL_SEASON_WEARABLES];
   for (const s of ['tops', 'shorts', 'shoes'] as const) {

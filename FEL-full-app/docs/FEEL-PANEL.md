@@ -8696,10 +8696,19 @@ on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the re
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.wholeDunkOn` | **1** (was 0; owner, 2026-12-25) | 1 = the contest's between-the-legs is one take, from the last stride to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. 0 = the moves laid on the game's own jump |
+| `anim.wholeDunkOn` | **0** (the owner said yes to this dunk on 2026-12-25; held back, see below) | 1 = the contest's between-the-legs is one take, from its call to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. Every other dunk is the game's own, untouched, from the run to the floor. 0 = the moves laid on the game's own jump |
 
 It no longer needs `anim.captureMovesOn`, which stays 0: only this one take is built for the contest, no other captured move comes on with it. A change takes a new game. The slam window keeps its length in real seconds (0.30 s; 0.42 s on a first jump, as before). Lobs,
-passes and props keep the jump they had, and so does any other trick called in the air: the body goes back to its own clips.
+passes and props keep the jump they had, and so does any other dunk: nothing starts before the between-the-legs is called.
+
+| Called (down + B) | What he does |
+|---|---|
+| in the last strides, off two feet (NEW: on the rest of the run that press is still the kick-up) | the take's own strides and take-off too; he runs on at 5.2 m/s instead of braking into today's plant |
+| in the air, before the rise (0.3 s) | today's run and take-off; over to the take 0.12 s into the jump, where the two jumps are 2 cm apart in height |
+| on the rise, up to 0.5 s | today's jump till the call; his height then comes in on the take's rise where it is as high, so he rises to the ring and does not hover |
+| later | today's trick |
+
+A second trick on top of it takes him back to the game's own jump over 0.35 s.
 
 **Numbers this switch sets, from what to what** (only while the take plays; with the switch at 0 every one of them is as it was):
 
@@ -8712,8 +8721,7 @@ passes and props keep the jump they had, and so does any other trick called in t
 | The roar after the landing | from its start (he stood up, then sank again) | from 0.45 s in | one rise out of the crouch, no second dip |
 
 A **one-foot** run-up keeps today's dunk: this take leaves the floor off two feet. A **missed** slam finishes the take without the ball. A **held** slam
-hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. A trick called **too late** for the take (more
-than 0.1 s after the feet leave) is today's trick. The **replay** shows the take as it was drawn.
+hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. The **replay** shows the take as it was drawn.
 
 **Two fixes to it (2026-12-25).** After the pass under the leg the free hand came back straight through the hanging thigh; it goes across the front
 of the thigh and out past it now, as in the video (14 frames of one arm; `dunk_between_legs` and `dunk_360_eastbay` share them). The hang held a hidden ring
@@ -8752,6 +8760,10 @@ The seven are all off-glass lobs thrown on the run, seven of the eight, before a
 **A basket, then five seconds of play, no error:** Dunk Contest (`scripts/probes/release/basket.mts`) and Dunk Duel (`scripts/probes/motion-bar/duel-ext.mjs`) pass; 3-Point
 made its basket and played 3.9 of the five seconds when its time ran out.
 
+**Why it went back to 0** (2026-12-25): off two feet every jump started in this take, and a trick other than the between-the-legs, or none, came out of it too low. The ball's
+middle over the rim as it crossed the iron (0.127 m clears it), switch off / on, one run each: 360 +0.200 / -0.445, tomahawk +0.159 / -0.287, windmill +0.370 / +0.099, plain slam +0.414 / +0.115.
+So he stays in the game's own jump now until the dunk is called. It goes on when the owner has seen it like that.
+
 **The hand** (2026-12-25, caught by the coordinator on the first film of this switch): the take is built after the contest has made its dunk clips right-handed, so it was
 played left-handed: the empty arm went up and the ball went through the side of the net, 0.22 m under the rim. It is made right-handed as it is built now, and the console warns when the slam
 hand is more than 0.8 m off the ring. The ball crosses the iron 0.15 to 0.17 m over the rim (0.127 clears it), comes no nearer the bar than 0.147 m from its middle (its radius is 0.12) and does not leave the hand before the make:
@@ -8779,7 +8791,8 @@ Solved from one of his own clips: joint turns only, no picture. The clip is slow
 | The turn | 465 degrees, a quarter of it before the feet leave | one turn on the spot, all in the air | his |
 
 - `assumption:` the clip is cut at the first foot down, so the rest of the landing is his own from the between-the-legs, joined over 0.36 s.
-- The jump starts as the between-the-legs does and goes over to the scoop in the air when the 360 is called (`TAKE_TO_TAKE_SEC` 0.28 s).
+- The run, the take-off and the first 0.3 s in the air are today's; he goes over to the scoop when the 360 goes off, his height on the scoop's own rise. Thrown again for the 720 he goes back to today's jump.
+  Only the 360 as the first trick, off two feet, goes into it: every other dunk is as it is with the switch at 0.
 - The same 360 pressed twice (the 720), any 360 off a lob, a one-foot run-up and a trick called too late keep today's moves.
 
 **The 360 scoop off a lob** (his first clip; the owner decides on the film)
@@ -8861,6 +8874,16 @@ A rule that looks for the END of a name never finds one there.
 It does nothing unless `art.heroOne` or `art.castOne` is on. Every move keeps its pose on the 22 main bones. **One number moves with it at 1:** the held ball
 sits up to 6 cm further out, in the palm, where before it was inside the edge of the hand; a shot leaves from there. Takes a new match, or
 `?anim.rigExtras=1` on a page load. Measurements and pictures: `docs/RIG-BAR.md`.
+
+## swap-in (2026-12-25): the finished players
+
+| knob | was | ships | what changes |
+|---|---|---|---|
+| `art.heroOne` | 0 | 0 (2 with the lane's last commit) | at 2 the player stands in the finished body, in their own skin, hair, face, colours, number and name, in 1v1, 3v3, 3-Point, the Dunk Contest, Dunk Duel, the profile, the Closet, the Creator and the workouts. A player who chose a woman's body gets the finished woman |
+| `art.heroMaps` | (new) | **1** | on a computer, the finished player's hair, shine and bare-skin pictures go up at half size; the face, the jersey and the relief stay whole. 0 = every picture whole. It does nothing on a phone, and nothing while `art.heroOne` is 0 |
+
+At 0 every old body stands. At 2 a player whose look the finished body cannot show in full keeps the body they had. The owner's account keeps its
+scan. The Physics Arena is untouched. `docs/HERO-CLOSET.md` has the table of looks, places and numbers.
 
 ## builder-bar: the new character builder (group "Art · players", lane/builder-bar, 2026-12-25)
 

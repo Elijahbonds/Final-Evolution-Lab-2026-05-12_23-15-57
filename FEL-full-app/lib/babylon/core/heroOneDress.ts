@@ -17,8 +17,8 @@ import { eyeParams } from '../creator/eyes/eyeTexture';
 import { applyEyes, ownEyes } from '../creator/eyes/renderEyes';
 import { clearHair, syncHair } from '../creator/hair/renderHair';
 import { BROW_PLACE, BROW_STYLES, PHONE_FACE } from './finishedBrows';
-import { accentChosen, canFor, colourChosen, type HeroCan } from './heroOneWho';
-import { clothAlbedo, linearOf, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, printTexture, skinAlbedo, skinContrast, trimOn, widen, type HeroPaintPlugin, type HeroSheet, type HeroZone, type Rect } from './heroOnePaint';
+import { accentChosen, canFor, colourChosen, ownsCut, type HeroCan } from './heroOneWho';
+import { clothAlbedo, linearOf, MAX_ZONES, NAME_WIDE, NAPE_THIN, numberRect, paintOf, PANEL_SHADE, panelOn, printTexture, SCALP_SHADE, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroPaintPlugin, type HeroSheet, type HeroZone, type Rect, type RGB } from './heroOnePaint';
 import { wearOnSkin } from './finishedAcc';
 import { applyProportions, dressPackTop, type PlayerIdentity } from './playerIdentity';
 import { applyCreatorLayers } from './creatorLook';
@@ -71,6 +71,23 @@ const worn = new WeakMap<TransformNode, Worn>();
 /** Does this body stand in a player's look (as opposed to as made)? */
 export const isDressed = (root: TransformNode): boolean => worn.has(root);
 
+/** The hair painted on the scalp under the cut: in the modelled hair's own colour, thinning at the nape. */
+function scalpOn(p: HeroPaintPlugin, sheet: HeroSheet, meshes: readonly AbstractMesh[], phone: boolean): void {
+  let hair: RGB = HAIR_MEAN; for (const m of meshes) { const s = m.material instanceof PBRMaterial ? sheetOf(m.material, phone) : null; if (s?.hair) hair = s.hair; }
+  if (sheet.clean?.rect) p.cleanRect.set(...sheet.clean.rect);
+  p.scalp.set(hair[0] * SCALP_SHADE, hair[1] * SCALP_SHADE, hair[2] * SCALP_SHADE, sheet.clean ? NAPE_THIN + (meshes.some((m) => /coils/.test(`${m.name} ${m.material?.name}`)) ? 1 : 0) : 0);   // (a whole one more: the cut hangs over it with a hem)
+}
+/** A finished body worn as it was made (a guest): nothing on it changes but that painted hair, which the light rig's glow turned into a pale slab. */
+export function scalpAsMade(meshes: readonly AbstractMesh[], tier: string): number {
+  let n = 0; const seen = new Set<PBRMaterial>();
+  for (const m of meshes) {
+    const mat = m.material; if (!(mat instanceof PBRMaterial) || seen.has(mat) || !mat.name.toLowerCase().startsWith('skin')) continue; seen.add(mat);
+    const sheet = sheetOf(mat, tier === 'mobile'), p = sheet?.skin ? paintOf(mat) : null; if (!p || !sheet?.skin) continue;
+    p.mean = sheet.skin; p.contrast = 0; scalpOn(p, sheet, meshes, tier === 'mobile'); p.kind = 'skin'; n++;
+  }
+  return n;
+}
+
 /** Dress it. The materials must be this body's own copies (mirrorLook.ownMaterials) and the finishing pass already run. */
 export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier: string, can: HeroCan = canFor(id.body as never)): DressedHero {
   const phone = tier === 'mobile', out: DressedHero = { hair: 'own', skin: 0, cloth: 0 }, f = id.face;
@@ -83,11 +100,13 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
   const pick = { tops: colourChosen(id, 'tops', colours), shorts: colourChosen(id, 'shorts', colours), shoes: colourChosen(id, 'shoes', colours) }, accent = accentChosen(id, colours), numbered = !!id.jersey;   // an account's number is 0 until it picks one, and its Closet says so
   // the hair every account starts with is the made one: its own black stays, not a flatter copy
   const madeHair = HEX(f.hairColor, defaultFace().hairColor).toUpperCase() === defaultFace().hairColor, seen = new Set<PBRMaterial>();
+  let madeShirt: RGB | null = null;   // the shirt's own colour, where the kit is dyed (`sat`)
+  for (const m of body.meshes) { const s = m.material instanceof PBRMaterial ? sheetOf(m.material, phone) : null; if (s?.keys && s.zones?.some((z) => z.part === 'tops' && z.sat === 'main')) madeShirt = s.keys.main; }
   for (const m of body.meshes) {
     const mat = m.material; if (!(mat instanceof PBRMaterial) || seen.has(mat)) continue; seen.add(mat);
     const sheet = sheetOf(mat, phone), name = mat.name.toLowerCase(); if (!sheet) continue;
     if (sheet.skin && name.startsWith('skin')) {
-      const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = skinAlbedo(tone); p.contrast = skinContrast(tone); p.kind = 'skin'; out.skin++;
+      const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = skinAlbedo(tone); p.contrast = skinContrast(tone); scalpOn(p, sheet, body.meshes, phone); p.kind = 'skin'; out.skin++;
       const b = BROW_STYLES[f.brows]; p.brow = b && (phone || name.startsWith('skin.face')) ? { place: BROW_PLACE[can.sex === 'kit-female' ? 'kit-female' : 'kit-male'], style: b, size: phone ? PHONE_FACE : [1, 1] } : null;
     } else if (sheet.iris && name.startsWith('eyes')) {
       const p = paintOf(mat); if (!p || f.eyeColor.toUpperCase() === defaultFace().eyeColor) { if (p) p.kind = 'off'; continue; }
@@ -100,20 +119,26 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
       if (sheet.keys) { p.keyMain = pale; p.keyPanel = sheet.keys.panel; p.keyTrim = dyed ? sheet.keys.main : sheet.keys.trim; }
       if (sheet.hair) p.mean = sheet.hair;
       const any = pick.tops || pick.shorts || pick.shoes, top = sheet.keys?.main ?? KEYS.main;
-      p.trim = any || accent ? trimOn(cloth(colours.accent), panelOn(pick.tops ? part.tops : top), pick.tops ? part.tops : top) : sheet.keys?.trim ?? KEYS.trim;
+      const line = any || accent ? trimOn(cloth(colours.accent), panelOn(pick.tops ? part.tops : top), pick.tops ? part.tops : top) : sheet.keys?.trim ?? KEYS.trim;
+      // a dyed kit's side panels stay its own near black under any colour; its trim is the accent once one is picked, else the white it was made with,
+      // and the shoes carry the shirt's colour, as they were made to
+      const inked = sheet.keys?.panel ?? KEYS.panel, shirt = pick.tops ? part.tops : madeShirt ?? top, bright = accent ? cloth(colours.accent) : pale;
+      // (where only near black reads on the cloth, the panels and the letters' edge are a shade of the cloth: black in black closed the letters up)
+      const dark = (z: HeroZone, c: RGB): boolean => dyed && z.sat === 'main' && trimFor(z, c) === inked;
+      const trimFor = (z: HeroZone, c: RGB): RGB => (madeShirt && (z.part === 'shoes' || z.part === 'soles') ? trimOnDyed(accent ? cloth(colours.accent) : shirt, z.part === 'soles' ? pale : c, pale, inked) : dyed ? trimOnDyed(bright, c, pale, inked) : line);
       for (let i = 0; i < MAX_ZONES; i++) {
         const z = zones[i]; if (!z) { p.rects[i].set(2, 2, 2, 2); continue; }
         const r = z.rect ?? FULL, made = z.sat === 'main' ? top : pale, own = z.part === 'hair' ? false : !pick[z.part === 'soles' ? 'shoes' : z.part];
         const c = z.part === 'soles' || own ? made : part[z.part], b = own ? (sheet.keys?.panel ?? KEYS.panel) : panelOn(z.part === 'soles' ? part.shoes : c);
         // the sole and the sock keep their white; what is painted dark on them takes the shoe's own colour, so the pair is one shoe
-        const pn = z.part === 'soles' && !own ? part.shoes : b, asMade = own && !any && !accent && !(z.part === 'tops' && numbered);
-        p.rects[i].set(r[0], r[1], r[2], r[3]); p.mains[i].set(c[0], c[1], c[2], z.part === 'hair' ? (madeHair ? 2 : 1) : asMade ? 2 : 0); p.panels[i].set(pn[0], pn[1], pn[2], z.sat === 'main' ? 1 : 0);
+        const pn = z.part === 'soles' && !own ? part.shoes : dark(z, c) ? ([c[0] * PANEL_SHADE, c[1] * PANEL_SHADE, c[2] * PANEL_SHADE] as RGB) : dyed && z.sat === 'main' ? inked : b, asMade = own && !any && !accent && !(z.part === 'tops' && numbered);
+        p.rects[i].set(r[0], r[1], r[2], r[3]); p.mains[i].set(c[0], c[1], c[2], z.part === 'hair' ? (madeHair ? 2 : 1) : asMade ? 2 : 0); p.panels[i].set(pn[0], pn[1], pn[2], z.sat === 'main' ? 1 : 0); const tr = trimFor(z, c); p.trims[i].set(tr[0], tr[1], tr[2], z.sat === 'main' ? 1 : 0);
       }
       if (sheet.print) {
         const j = id.jersey ?? { number: 0, name: '' }, key = `${j.number}|${j.name}`;
         if (key !== w.printKey) { w.print?.dispose(); w.print = printTexture(scene, j); w.printKey = key; }
         const t = w.print; p.print = t;
-        const rs = t ? [widen(sheet.print.front, NUM_WIDE), widen(sheet.print.back, NUM_WIDE), j.name ? widen(sheet.print.name, NAME_WIDE) : null] : [];
+        const rs = t ? [numberRect(sheet.print.front), numberRect(sheet.print.back), j.name ? widen(sheet.print.name, NAME_WIDE) : null] : [];
         p.printRects.forEach((q, i) => { const r = rs[i]; if (r) q.set(r[0], r[1], r[2], r[3]); else q.set(0, 0, 0, 0); });
       }
       // the clothes' own 6 % floor: in the player's colours from the shader now, not the file's (heroOne.ts HERO_ONE_OWN)
@@ -135,7 +160,7 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
   const weights = shapeAmounts(finishedFace(id)); wearShapes(body.meshes, weights);
   const own_ = hairCover(doc, { accessories: id.accessories, wornParts: id.wornParts }), cover = own_ === 'none' && id.accessories?.includes('wideband') ? 'compress' : own_, x = doc?.hair;   // (hair lies flat under either band)
   // this file's own cut stays for the style it stands for, bare or under a band; anything that covers or changes the hair takes it off
-  const own = f.hairStyle === can.ownHair && !x?.colour2 && !x?.acc?.length && !hidden.hair && cover !== 'hide', shape = Object.entries(weights).filter(([, v]) => v);
+  const own = ownsCut(can, f.hairStyle) && !x?.colour2 && !x?.acc?.length && !hidden.hair && cover !== 'hide', shape = Object.entries(weights).filter(([, v]) => v);
   const hairKey = JSON.stringify([f.hairStyle, f.hairColor, x ?? null, hidden, cover, shape]);
   if (hairKey !== w.hairKey) { w.hairKey = ''; dressHair(body, id, scene, own, cover, weights, out); w.hairKey = hairKey; w.hair = out.hair; } else out.hair = w.hair;
   shave(body.meshes, phone, !own && !hidden.head, scene);

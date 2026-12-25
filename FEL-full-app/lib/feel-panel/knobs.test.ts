@@ -920,10 +920,9 @@ describe('the feel knob catalogue', () => {
     expect(k('anim.popGuardHz').def).toBe(24);
     expect(k('anim.finishGuideM').def).toBe(POLISH.FINISH_REACH_M); expect(POLISH.FINISH_REACH_M).toBe(0.95);
     for (const id of ['anim.layupGuideOn', 'hoops.movingNet', 'anim.popGuard', 'anim.popGuardHz', 'anim.finishGuideM']) expect(k(id).group, id).toBe('Anim · hoops');
-    expect([k('anim.wholeDunkOn').def, k('anim.wholeDunkOn').min, k('anim.wholeDunkOn').max, k('anim.wholeDunkOn').step]).toEqual([1, 0, 1, 1]);   // lane/motion-dunks: on since 2026-12-25 (the owner's yes)
+    expect([k('anim.wholeDunkOn').def, k('anim.wholeDunkOn').min, k('anim.wholeDunkOn').max, k('anim.wholeDunkOn').step]).toEqual([0, 0, 1, 1]);   // lane/motion-dunks: ships off (the owner sees it again first)
     expect([k('anim.wholeScoopOn').def, k('anim.wholeScoopOn').min, k('anim.wholeScoopOn').max, k('anim.wholeScoopOn').step, k('anim.wholeScoopOn').group]).toEqual([0, 0, 1, 1, 'Anim · hoops']);   // lane/motion-dunks: ships off (the owner's eye)
     expect([k('anim.wholeLobScoopOn').def, k('anim.wholeLobScoopOn').min, k('anim.wholeLobScoopOn').max, k('anim.wholeLobScoopOn').step, k('anim.wholeLobScoopOn').group]).toEqual([0, 0, 1, 1, 'Anim · hoops']);   // lane/motion-dunks: ships off (the owner decides on the film)
-    expect([k('anim.wholeDunkOn').def, k('anim.wholeDunkOn').min, k('anim.wholeDunkOn').max, k('anim.wholeDunkOn').step]).toEqual([1, 0, 1, 1]);   // lane/motion-dunks: ships off (the owner's eye)
     expect([k('anim.plantHandBackOn').def, k('anim.plantHandBackOn').min, k('anim.plantHandBackOn').max, k('anim.plantHandBackOn').step, k('anim.plantHandBackOn').group]).toEqual([0, 0, 1, 1, 'Anim · transitions']);   // lane/motion-3v3: ships off until it is measured live
     expect([k('anim.captureMovesOn').def, k('anim.captureMovesOn').min, k('anim.captureMovesOn').max, k('anim.captureMovesOn').step, k('anim.captureMovesOn').group]).toEqual([0, 0, 2, 1, 'Anim · hoops']);   // lane/motion-bar: ships off (the owner's eye)
     expect([k('anim.polishCarryOn').def, k('anim.polishCarryOn').min, k('anim.polishCarryOn').max, k('anim.polishCarryOn').step, k('anim.polishCarryOn').group]).toEqual([0, 0, 1, 1, 'Anim · polish']);
@@ -1349,7 +1348,7 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
 
-  it('lane/hero-one: the finished 1v1 player ships 0, beside its constant, and waits for the owner', () => {
+  it('lane/hero-one: the finished player ships 0, beside its constant, and waits for the owner', () => {
     const k = FEEL_KNOB_BY_ID.get('art.heroOne')!;
     expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 3, 1, 'Art · players']);   // 2, 3 (lane/hero-closet): the player's own look decides; 3 also shows it in the places still being checked
     expect(k.label).not.toMatch(/'/);

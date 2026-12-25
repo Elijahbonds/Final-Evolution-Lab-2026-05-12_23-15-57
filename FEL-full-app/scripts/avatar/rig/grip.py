@@ -5,7 +5,7 @@ import numpy as np
 from hlib import axis_angle
 SIDES = ('Left', 'Right'); FINGERS = ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky'); unit = lambda v: v / max(np.linalg.norm(v), 1e-12); rot = lambda v: axis_angle(unit(v), np.linalg.norm(v)) if np.linalg.norm(v) > 1e-9 else np.eye(3); rad = np.radians
 def ball(c, r):
-    f = lambda p: (np.linalg.norm(p - c) - r, unit(p - c)); f.aim = lambda h: (h.under, c); return f
+    f = lambda p: (np.linalg.norm(p - c) - r, unit(p - c)); f.aim = lambda h: (h.under, c); f.round = True; return f
 def ring(c, up, R, r):
     def f(p): d = p - c; h = d @ up; o = unit(d - up * h); q = c + o * R; return np.linalg.norm(p - q) - r, unit(p - q)
     f.aim = lambda h: (h.knuckles + h.n * (r + .012), h.knuckles - f(h.knuckles)[1] * (f(h.knuckles)[0] + r)); return f
@@ -27,7 +27,9 @@ class Hand:
         """The hand's own turn (about the forearm, then at the wrist) that lays the palm on the thing."""
         ref, at = thing.aim(self)      # where the thing lies in a hand at rest, and where it is
         l = self.fore; p = lambda v: unit(v - l * (v @ l)); a, b = p(ref), p(at); roll = np.arctan2(l @ np.cross(a, b), a @ b); roll = np.clip(roll, -rad(max_roll), rad(max_roll)); A = axis_angle(l, roll); e = unit(np.cross(l, A @ self.n))      # + about e: the fingers toward the palm
-        room = lambda w: min(thing(axis_angle(e, rad(w)) @ A @ q)[0] for q in self.pts) - gap; w = 0.
+        def room(w):      # the palm, and on a ball the straight fingers too
+            T = axis_angle(e, rad(w)) @ A; m = min(thing(T @ q)[0] for q in self.pts) - gap; return min(m, *(self.clear(T, f, (-22, 0, 0), 0, thing) for f in range(1, 5))) if m > 0 and getattr(thing, 'round', False) else m
+        w = 0.
         if room(0) < 0:
             while w > -back and room(w) < 0: w -= 1.5
         else:

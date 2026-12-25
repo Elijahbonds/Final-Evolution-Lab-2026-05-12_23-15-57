@@ -7,10 +7,10 @@ import { EASTBAY_TIMING } from '../anim/authored/timing';
 
 const data = CAPTURED_MOVES[T.clip], way = data.way!, z = (k: number): number => -way[k * 3 + 2] / 1000, y = (life: number): number => way[Math.round((life - T.t0) * data.fps) * 3 + 1] / 1000;
 describe('the whole dunk (lane/motion-dunks)', () => {
-  it('ships on (the owner said yes to it, 2026-12-25)', () => expect(WHOLE_DUNK_ON).toBe(1));
+  it('ships off: on, it lowers the ball in the other two-foot dunks (ballpath.py, 2026-12-25)', () => expect(WHOLE_DUNK_ON).toBe(0));
   it('the take covers every moment it names, with a place for his hips on every frame', () => {
     expect(way.length / 3).toBeGreaterThanOrEqual(Math.round((T.end - T.t0) * data.fps));
-    const m = [T.t0, T.off, T.callBy, T.slowFrom, T.slowTo, T.ring, T.down, T.end]; expect([...m].sort((a, b) => a - b)).toEqual(m);
+    const m = [T.t0, T.off, T.slowFrom, T.slowTo, T.ring, T.down, T.end]; expect([...m].sort((a, b) => a - b)).toEqual(m);
   });
   it('the world is at full speed on the floor, at the slam and in the fall, and slowest in the air before it', () => {
     for (const l of [T.t0, T.off, T.ring, 1.5, T.down, T.end]) expect(worldRate(T, l, 0.5)).toBe(1);
@@ -20,6 +20,7 @@ describe('the whole dunk (lane/motion-dunks)', () => {
   it('the ball meets the ring just after the slam window closes, off the launch line, and the world never crawls', () => {
     const from = joinAt(T, way, data.fps, 2.78), real = EASTBAY_TIMING.extend + 0.15 + 0.02, min = slowFor(T, from, real);
     expect(realSecs(T, from, T.ring, min)).toBeCloseTo(real, 2); expect(min).toBeGreaterThan(0.4); expect(slowFor(T, from, 99)).toBe(SLOWEST); expect(slowFor(T, from, 0.1)).toBe(1);
+    for (const clip of [0.12, 0.3, 0.5]) { const left = real - clip, m = slowFor(T, T.off, left); expect(realSecs(T, T.off, T.ring, m), `called @${clip}`).toBeCloseTo(left, 2); expect(m, `called @${clip}`).toBeGreaterThan(0.35); }   // called in the air
   });
   it('the run meets the take where his hips are as far from the ring, without a step between frames', () => {
     let last = -1; for (let d = 3.35; d > 2.7; d -= 0.01) { const l = joinAt(T, way, data.fps, d); expect(l).toBeGreaterThanOrEqual(last); if (last >= 0) expect(l - last).toBeLessThan(1 / 60); last = l; }
@@ -44,7 +45,7 @@ describe('the whole dunk (lane/motion-dunks)', () => {
 
 describe('the 360 scoop off the dribble', () => {
   const d = CAPTURED_MOVES[S.clip], w = d.way!, y2 = (l: number): number => w[Math.round((l - S.t0) * d.fps) * 3 + 1] / 1000;
-  it('covers every moment it names, in order', () => { expect(w.length / 3).toBeGreaterThanOrEqual(Math.round((S.end - S.t0) * d.fps)); const m = [S.t0, S.off, S.callBy, S.slowFrom, S.slowTo, S.ring, S.down, S.end]; expect([...m].sort((a, b) => a - b)).toEqual(m); });
+  it('covers every moment it names, in order', () => { expect(w.length / 3).toBeGreaterThanOrEqual(Math.round((S.end - S.t0) * d.fps)); const m = [S.t0, S.off, S.slowFrom, S.slowTo, S.ring, S.down, S.end]; expect([...m].sort((a, b) => a - b)).toEqual(m); });
   it('he rises and falls as gravity has it, over the whole flight (his hips dip and lift on the way as the knee comes up)', () => { const h = 0.27; for (const l of [0.85, 0.95, 1.05]) { const g = (y2(l + h) - 2 * y2(l) + y2(l - h)) / (h * h); expect(g, `at ${l}`).toBeLessThan(-6.5); expect(g, `at ${l}`).toBeGreaterThan(-11); } });
   it('one turn, one way: from the first stride to the floor the hips go round once and never back', () => {
     const f = (r: readonly number[]): number => { const [x, y, z, q] = r.slice(0, 4).map((v) => v / 1000); return Math.atan2(2 * (x * z + y * q), 1 - 2 * (x * x + y * y)); };
@@ -53,7 +54,7 @@ describe('the 360 scoop off the dribble', () => {
     expect(Math.abs(sum) * 180 / Math.PI).toBeGreaterThan(360); expect(Math.abs(sum) * 180 / Math.PI).toBeLessThan(500); expect(back * 180 / Math.PI).toBeLessThan(15);
   });
   it('called as the feet leave the floor it still meets the ring just after the slam window closes, and the world never crawls', () => {
-    for (const [life, clip] of [[S.off, 0.2], [S.off + 0.08, 0.3], [S.callBy, 0.38]] as const) { const real = EASTBAY_TIMING.extend + 0.16 - clip, min = slowFor(S, life, real); expect(realSecs(S, life, S.ring, min)).toBeCloseTo(real, 2); expect(min).toBeGreaterThan(0.35); }
+    for (const clip of [0.3, 0.4, 0.5]) { const real = EASTBAY_TIMING.extend + 0.16 - clip, min = slowFor(S, S.off, real); expect(realSecs(S, S.off, S.ring, min)).toBeCloseTo(real, 2); expect(min).toBeGreaterThan(0.35); }
   });
 });
 
@@ -61,7 +62,7 @@ describe('the 360 scoop off a lob', () => {
   const D = CAPTURED_MOVES[L.clip], hips = (life: number): number[] => [0, 1, 2].map((c) => D.way![Math.round((life - L.t0) * D.fps) * 3 + c] / 1000), run = (life: number): number[] => [0, 1, 2].map((c) => way[Math.round((life - T.t0) * data.fps) * 3 + c] / 1000);
   it('he meets the ball before the feet leave the floor, as he did, and its moments come in order', () => {
     expect(L.meet!).toBeLessThan(L.off); expect(L.off - L.meet!).toBeCloseTo(0.1, 2);
-    const m = [L.t0, L.meet!, L.off, L.slowFrom, L.callBy, L.slowTo, L.ring, L.down, L.end]; expect([...m].sort((a, b) => a - b)).toEqual(m); expect(D.way!.length / 3).toBeGreaterThanOrEqual(Math.round((L.end - L.t0) * D.fps));
+    const m = [L.t0, L.meet!, L.off, L.slowFrom, L.slowTo, L.ring, L.down, L.end]; expect([...m].sort((a, b) => a - b)).toEqual(m); expect(D.way!.length / 3).toBeGreaterThanOrEqual(Math.round((L.end - L.t0) * D.fps));
   });
   it('from the line it is met a quarter to a third of a second on, where today it is 0.62', () => {
     for (const [dist, s] of [[2.6, 0.23], [2.9, 0.29], [3.2, 0.35]]) expect(lobMeetSec(T, L, joinAt(T, way, data.fps, dist))).toBeCloseTo(s, 1);

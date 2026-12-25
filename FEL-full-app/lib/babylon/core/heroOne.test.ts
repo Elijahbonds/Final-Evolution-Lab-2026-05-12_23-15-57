@@ -22,7 +22,7 @@ const tris = (g: Gltf): number => g.meshes.reduce((a, m) => a + m.primitives.red
 describe('the switch', () => {
   it('ships 0, and at 0 names no file for any mode', () => {
     expect(HERO_ONE).toBe(0);
-    for (const m of ['onevone', 'dunk', 'threevthree', null]) for (const t of ['mobile', 'desktop', 'high']) expect(heroOneUrl(m, t, HERO_ONE)).toBeNull();
+    for (const m of ['onevone', 'dunk', 'threevthree', null]) for (const t of ['mobile', 'desktop', 'high']) expect(heroOneUrl(m, t, 0)).toBeNull();
   });
   it('on, it reaches 1v1 only, with the phone file on a phone', () => {
     expect([heroOneUrl('onevone', 'desktop', 1), heroOneUrl('onevone', 'mobile', 1)]).toEqual([HERO_ONE_URL, HERO_ONE_MOBILE_URL]);
