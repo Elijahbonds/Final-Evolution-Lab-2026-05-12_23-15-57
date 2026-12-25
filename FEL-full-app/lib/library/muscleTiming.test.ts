@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { HELPER, LEVEL, MUSCLE_TIMING, QUIET_PARTS, levelAt, levels, musclePlan } from './muscleTiming';
 import { MUSCLE_LAYER } from './muscleLayerKnob';
 import { MUSCLES } from './vocab';
+import { MUSCLE_PLAIN, plainLabel } from './musclePlain';
 
 // a squat's knee as the loop moves it: straight 170°, down in 1.1 s, 0.25 s at the bottom (70°), up in 0.9 s, 0.45 s standing
 const SEC = 2.7, N = 54, ease = (u: number) => u * u * (3 - 2 * u);
@@ -14,6 +15,13 @@ describe('muscleTiming (lane/muscle-view)', () => {
     const c = levels(knee, SEC); const up = at(c, 1.8), down = at(c, 0.55), stand = at(c, 2.5), bottom = at(c, 1.22);
     expect(up).toBeGreaterThan(0.9); expect(down).toBeGreaterThan(0.35); expect(down).toBeLessThan(0.6); expect(stand).toBeLessThan(0.2);
     expect(up).toBeGreaterThan(bottom); expect(bottom).toBeGreaterThan(stand); expect(Math.max(...c)).toBeLessThanOrEqual(1); expect(Math.min(...c)).toBeGreaterThan(0);
+  });
+  it('the colour follows the effort: strongest coming out of the bottom, less near the top', () => {
+    const c = levels(knee, SEC); expect(at(c, 1.7)).toBeGreaterThan(at(c, 2.05) + 0.05); expect(at(c, 0.8)).toBeGreaterThan(at(c, 0.3));
+  });
+  it('every muscle the library names has plain words, and the label holds two at most', () => {
+    for (const m of MUSCLES) { expect(MUSCLE_PLAIN[m.id].name.length, m.id).toBeLessThan(30); expect(MUSCLE_PLAIN[m.id].does, m.id).toMatch(/^[A-Z][^!]{5,60}\.$/); }
+    expect(plainLabel(['quads'])).toBe('Front of the thighs'); expect(plainLabel(['quads', 'glutes', 'calves'])).toBe('Front of the thighs and butt');
   });
   it('never jumps: it comes on over more than one drawn frame', () => {
     const c = levels(knee, SEC); for (let i = 0; i < N; i++) expect(Math.abs(c[i] - c[(i + 1) % N])).toBeLessThan(0.36);

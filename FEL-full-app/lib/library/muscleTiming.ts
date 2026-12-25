@@ -57,8 +57,9 @@ export function levels(deg: readonly number[], loopSec: number): number[] {
   const raw = deg.map((d, i) => {
     const speed = (at(i + 1) - at(i - 1)) / (2 * dt) / range;      // whole ranges a second: + opening
     const bent = (hi - d) / range, up = ramp(0.06, 0.4, speed), down = ramp(0.06, 0.4, -speed);
+    const hard = ramp(0.1, 0.7, bent), work = LEVEL.work * (0.76 + 0.24 * hard), giving = LEVEL.ease * (0.72 + 0.4 * hard);      // the deeper the bend, the longer the load's lever on the joint: the hard part is coming out of the bottom
     const still = LEVEL.rest + (LEVEL.bottom - LEVEL.rest) * ramp(0.05, 0.6, bent);
-    return still * (1 - up - down) + LEVEL.work * up + LEVEL.ease * down;
+    return still * (1 - up - down) + work * up + giving * down;
   });
   // a muscle comes on and goes off over about a tenth of a second, never in one frame
   const r = Math.max(1, Math.round(0.07 / dt)); let out = raw;

@@ -219,6 +219,7 @@ async function uiJob(): Promise<void> {
         await page.waitForSelector('[data-testid="library-sheet"]'); const tab = page.locator(`[data-testid="demo-tab-${s.tab}"]`); if (await tab.count()) await tab.click();
         if (s.tab === 'demo' || s.tab === 'muscles') { try { await stageReady(page, 240_000); } catch { /* the cue card has no stage */ } await page.waitForTimeout(Number(process.env.SETTLE ?? 1200)); }
       }
+      const label = page.locator('[data-testid="muscle-label"]'); if (s.tab === 'muscles' && await label.count()) await label.click();      // the working muscle's label, opened
     } catch (e) { errors.push(String(e)); }
     const r = await page.evaluate(`(() => ({ scrollWidth: document.documentElement.scrollWidth, sheetScrollWidth: document.querySelector('[data-testid="library-sheet"]')?.scrollWidth ?? null, sheetWidth: document.querySelector('[data-testid="library-sheet"]')?.clientWidth ?? null,
       tabs: Array.from(document.querySelectorAll('[role="tab"][data-testid^="demo-tab"]')).map((b) => b.textContent), legend: Array.from(document.querySelectorAll('[data-testid="muscle-legend"] li')).map((l) => l.textContent),

@@ -66,14 +66,14 @@ void main() {
   vec2 t = (r.xy * 2. - 1.) * (.35 + .75 * grow); N = normalize(T / max(length(T), 1e-6) * t.x + B / max(length(B), 1e-6) * t.y + N * sqrt(max(1. - dot(t, t), .05)));
   vec3 V = normalize(eye - vP); float ao = r.z; float main_ = a.r * m.g, help = a.g * m.g, on = max(main_, help);
   float g = dot(c, vec3(.35, .5, .15)); c = mix(c, vec3(g) * vec3(1.10, .96, .92), .38) * .74;      // what is not working steps back
-  float grain = clamp(g * 3.4, .0, 1.25);
+  float grain = clamp((g - .045) * 6.6, .06, 1.25);      // the muscle's own fibres: they carry the colour, they are not painted over
   // a muscle that is hardly on is a dark gold (or blue), never a washed-out red: the hue comes on first, the light after it
-  c = mix(c, GOLD * (.30 + .72 * grain) * (.36 + .84 * main_), smoothstep(.02, .30, main_) * .92); c = mix(c, CYAN * (.30 + .70 * grain) * (.26 + .72 * help), smoothstep(.02, .22, help) * .88);
+  c = mix(c, mix(vec3(.80, .36, .02), GOLD, smoothstep(.40, .95, main_)) * (.20 + .92 * grain) * (.30 + .90 * main_), smoothstep(.02, .30, main_) * .94); c = mix(c, CYAN * (.18 + .88 * grain) * (.24 + .76 * help), smoothstep(.02, .22, help) * .90);
   vec3 L1 = normalize(vec3(.35, .75, .0) + V * .55), L2 = normalize(vec3(-.8, .15, .0) + V * .2);
   float k = max(dot(N, L1), 0.), k2 = max(dot(N, L2), 0.); vec3 H = normalize(L1 + V);
   vec3 lightC = vec3(1.22, 1.16, 1.10) * k + vec3(.30, .36, .46) * k2 + mix(vec3(.14, .13, .15), vec3(.36, .38, .42), N.y * .5 + .5) + vec3(.46, .44, .43) * max(dot(N, V), 0.);      // (a little light from the eye: the underside of a push-up is the picture)
   float fr = pow(1. - max(dot(N, V), 0.), 3.); vec3 o = c * lightC * ao + (pow(max(dot(N, H), 0.), 34.) * .20 + fr * .10) * ao;
-  o += (GOLD * main_ * .34 + CYAN * help * .16) * (.35 + .65 * grain) * ao + GOLD * main_ * fr * .35;
+  o += (GOLD * main_ * main_ * .30 + CYAN * help * .12) * (.10 + .90 * grain) * ao + GOLD * main_ * main_ * fr * .35;
   o = o / (1. + max(max(o.r, max(o.g, o.b)) - .82, 0.) * .75);
   gl_FragColor = vec4(pow(clamp(o, 0., 1.), vec3(1. / 2.2)), 1.);
 }`;
@@ -96,6 +96,8 @@ function shareOf(mesh: Mesh, re: RegExp): Float32Array {
   for (let i = 0; i < out.length; i++) for (let k = 0; k < 4; k++) if (hit[J[i * 4 + k]]) out[i] += W[i * 4 + k];
   return out;
 }
+/** Between the top of a sock and the hem of the shorts, metres up the standing body: what is under it is worn on the feet. */
+const SHIN = 0.36;
 const isBody = (m: AbstractMesh) => /^Body(_|$)/.test(m.name);
 const KEEP = /^(eyes|mouth|hair|teeth|tongue|lash|brow|beard|iris|cornea|tear|lid)|_lashes|shoe|sneaker|cleat|boot/i;
 
@@ -144,11 +146,14 @@ export async function mountMuscleLayer(scene: Scene, spawned: Spawned, tier: str
   const n = file.position.length / 3, back = toRest.clone().invert(), v = new Vector3(), P = new Float32Array(n * 3), N = new Float32Array(n * 3), J = new Float32Array(n * 4), W = new Float32Array(n * 4), own = new Float32Array(n * 4);
   const unit = Math.hypot(back.m[0], back.m[1], back.m[2]);      // the body file's units in a metre
   const bulk = creatorBulk(body, rests.get(body)!, toRest);
+  // the muscles go INTO the sock, not through it: under the top of what is on the feet they lie flat and a little deeper
+  let sock = 0; for (const m of everyMesh()) if (m.isEnabled() && m.skeleton && !isBody(m) && /shoe|sock|^Kit_(?!tops|shorts|bottoms)/i.test(m.name)) { const q = restOf(m)?.P; if (q) for (let i = 1; i < q.length; i += 3) if (q[i] < SHIN && q[i] > sock) sock = q[i]; }
   for (let i = 0; i < n; i++) {
     const [dx, dy, dz] = bulk ? bulk(file.position[i * 3], file.position[i * 3 + 1], file.position[i * 3 + 2]) : [0, 0, 0];
     Vector3.TransformCoordinatesFromFloatsToRef(file.position[i * 3] + dx, file.position[i * 3 + 1] + dy, file.position[i * 3 + 2] + dz, back, v); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z;
     Vector3.TransformNormalFromFloatsToRef(file.normal[i * 3], file.normal[i * 3 + 1], file.normal[i * 3 + 2], back, v); v.normalize(); N[i * 3] = v.x; N[i * 3 + 1] = v.y; N[i * 3 + 2] = v.z;
     for (let k = 0; k < 4; k++) { J[i * 4 + k] = slot[file.boneIndex[i * 4 + k]]; W[i * 4 + k] = file.boneWeight[i * 4 + k] / 255; own[i * 4 + k] = file.own[i * 4 + k] / 255; }
+    if (file.position[i * 3 + 1] < sock + 0.006) { own[i * 4] = 0; own[i * 4 + 2] = 0; for (let k = 0; k < 3; k++) P[i * 3 + k] -= N[i * 3 + k] * 0.005 * unit; }
   }
   const mesh = new Mesh('felMuscles', scene), vd = new VertexData(); vd.positions = P; vd.normals = N; vd.uvs = file.uv; vd.indices = file.index; vd.matricesIndices = J; vd.matricesWeights = W; vd.applyToMesh(mesh); mesh.setVerticesData(VertexBuffer.ColorKind, own, false, 4);
   mesh.hasVertexAlpha = false; mesh.skeleton = sk; mesh.numBoneInfluencers = 4; mesh.parent = body.parent; mesh.position.copyFrom(body.position); mesh.scaling.copyFrom(body.scaling); if (body.rotationQuaternion) mesh.rotationQuaternion = body.rotationQuaternion.clone(); else mesh.rotation.copyFrom(body.rotation);
@@ -175,7 +180,7 @@ export async function mountMuscleLayer(scene: Scene, spawned: Spawned, tier: str
       if (m === mesh || !m.isEnabled() || !m.isVisible || m.name.startsWith(MERGED_PREFIX)) continue;      // (the one-mesh body is only a stand-in for these parts: a part that changes brings the parts back)
       if (isBody(m) && m.skeleton) { const R = rests.get(m) ?? restOf(m)?.P; if (R) cutMesh(m, (a, b, c) => !covered(R, a, b, c)); continue; }
       if (KEEP.test(m.name)) continue;
-      if (m.skeleton && /^Kit_(?!tops|shorts|bottoms|socks)/i.test(m.name)) { const foot = shareOf(m, /Foot$|ToeBase$|^Head$/); cutMesh(m, (a, b, c) => foot[a] + foot[b] + foot[c] > 1.5); continue; }      // a phone file that keeps the clothes, the shoes and the hair in one piece
+      if (m.skeleton && /^Kit_(?!tops|shorts|bottoms|socks)/i.test(m.name)) { const top = shareOf(m, /^Head$/), q = restOf(m)?.P; if (q) cutMesh(m, (a, b, c) => top[a] + top[b] + top[c] > 1.5 || Math.max(q[a * 3 + 1], q[b * 3 + 1], q[c * 3 + 1]) < SHIN); continue; }      // a phone file that keeps the clothes, the shoes and the hair in one piece
       let up: { parent: unknown; name?: string } | null = m; let head = false; while (up) { if (/Head|Kit_shoes/.test(up.name ?? '')) { head = true; break; } up = up.parent as typeof up; } if (!head) fading.add(m);
     }
   };

@@ -13,10 +13,12 @@
 // reader who stays on the cues) and kept while the sheet is open: the second tab is instant.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Dumbbell, Eye, MessageSquareText, Pause, Play, RotateCcw, User } from 'lucide-react';
+import { ChevronDown, Dumbbell, Eye, MessageSquareText, Pause, Play, RotateCcw, User } from 'lucide-react';
 import type { LibraryCard } from '@/lib/library/server';
 import { ANATOMY_PALETTE, anatomyLegend, initialSide, rgbHex, secondaryShown } from '@/lib/library/anatomy';
 import { isBallClip } from '@/lib/library/demo';
+import { MUSCLE_PLAIN, plainLabel } from '@/lib/library/musclePlain';
+import type { MuscleId } from '@/lib/library/vocab';
 import { layerShows, readMuscleLayer } from '@/lib/library/muscleLayerKnob';
 import type { Phase } from '@/lib/library/muscleTiming';
 import type { StageSide } from './exercise-stage';
@@ -85,6 +87,7 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
   const [layerOn, setLayerOn] = useState(false), layer = layerOn && layerShows(entry.muscleMap.primary);
   const [speed, setSpeed] = useState(1);
   const [paused, setPaused] = useState(false);
+  const [more, setMore] = useState(false);
   const [phase, setPhase] = useState<Phase | null>(null);
   useEffect(() => { setLayerOn(readMuscleLayer()); }, []);
   // the sheet's "Easier / Harder version" swaps the entry under the same switcher: the stage stays loaded and plays the new
@@ -94,7 +97,7 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
     if (lastId.current === entry.id) return;
     lastId.current = entry.id;
     setSide(initialSide(entry.muscleMap.primary));
-    setPaused(false); setPhase(null);
+    setPaused(false); setPhase(null); setMore(false);
     setTab((t) => (demoTabs(entry).includes(t) && !(cuesShown && t === 'cues') ? t : cuesShown ? 'demo' : 'cues'));
   }, [entry]);
 
@@ -148,6 +151,13 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
               ))}
             </div>
           )}
+          {layer && tab === 'muscles' && stageState === 'ready' && (
+            <button onClick={() => setMore((v) => !v)} aria-expanded={more} data-testid="muscle-label"
+              className="absolute left-2 top-2 flex min-h-[34px] max-w-[60%] items-center gap-1.5 rounded-lg border border-white/15 bg-black/60 px-2.5 text-left text-[12px] font-bold text-white">
+              <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: ANATOMY_PALETTE.primary }} />{plainLabel(entry.primaryMuscles)}
+              <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-white/60 ${more ? 'rotate-180' : ''}`} aria-hidden />
+            </button>
+          )}
           {layer && tab === 'muscles' && phase && stageState === 'ready' && (
             <span className={`pointer-events-none absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[12px] font-bold ${phase === 'work' ? 'text-[#FFD700]' : 'text-white/70'}`} data-testid="muscle-phase">{PHASE_LABEL[phase]}</span>
           )}
@@ -188,6 +198,11 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
               </li>
             ))}
           </ul>
+          {layer && has3d && more && (
+            <ul className="space-y-1 text-[12px] text-white/75" data-testid="muscle-more">
+              {legend.map((m) => <li key={m.id}><b className="text-white">{m.label}{MUSCLE_PLAIN[m.id as MuscleId].name === m.label ? '' : `, ${MUSCLE_PLAIN[m.id as MuscleId].name[0].toLowerCase()}${MUSCLE_PLAIN[m.id as MuscleId].name.slice(1)}`}.</b> {MUSCLE_PLAIN[m.id as MuscleId].does}</li>)}
+            </ul>
+          )}
           {layer && has3d && <p className="text-[12px] text-white/50" data-testid="muscle-note">{TEACHING_NOTE}</p>}
           {legend.some((m) => m.view !== 'both' && m.view !== side) && (
             <button onClick={() => setSide(side === 'front' ? 'back' : 'front')} className="inline-flex items-center gap-1 text-[12px] text-[#00E5FF]/80">
