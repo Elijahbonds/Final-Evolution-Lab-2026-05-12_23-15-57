@@ -1711,6 +1711,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: a foot that plants again while its leg is still easing off the last plant keeps easing. Off: the old behaviour, the leg snapped onto the new plant in one frame (a body sliding in a wide stance popped a thigh about 33 degrees at every re-plant).',
   },
   {
+    id: 'anim.plantHandBackOn', label: 'Dribble cut: the planted foot snaps back once when the cut lets go (0) / goes on with the step (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/FootPlanting.ts PLANT_HAND_BACK_ON',
+    hint: 'On a crossover, an in-and-out or a move behind the back the planted foot is held for 0.18 s and let go over 0.12 s. 0: about 0.3 s into the move that foot jumps back to where the cut was, for one frame. 1: it carries on with the step. The hold, its time and the speed of the move are the same.',
+  },
+  {
     id: 'anim.plantSeatedOff', label: 'Foot plant: off for a seated pilot on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/FootPlanting.ts PLANT_SEATED_OFF_ON',
     hint: 'On: a body its mode seats in a vehicle (the Aero Aces pilot) holds no foot plant. Off: the old behaviour, the seated feet were pinned to the ground as the plane flew and the knees snapped 50 to 60 degrees in a frame.',

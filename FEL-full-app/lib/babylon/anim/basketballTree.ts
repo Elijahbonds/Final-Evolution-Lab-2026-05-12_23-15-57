@@ -15,7 +15,7 @@
 
 import { Vector3 } from '@babylonjs/core';
 import type { Mesh, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
-import { plantLeg, claimLeg, releaseLeg } from './FootPlanting';
+import { plantLeg, claimLeg, legFadedOut, releaseLeg } from './FootPlanting';
 import type { CharacterAnimator } from './CharacterAnimator';
 import { rateFor, StrideRateFilter, strideRef } from '../core/StrideMatch';
 import { boneNode, findBone } from './boneLookup';
@@ -675,7 +675,7 @@ export class FootPlant {
     this.lock.left -= dt;
     // hoops-p04: the window over, the pin FADES (plantReleaseFadeSec) and then lets go; a fade of 0 lets go at once, as before
     if (this.lock.left <= 0 && this.lock.fadeLeft === null) { const f = plantReleaseFadeSec(); if (f <= 0) { this.release(); return; } this.lock.fadeLeft = f; return; }
-    if (this.lock.fadeLeft !== null) { this.lock.fadeLeft -= dt; if (this.lock.fadeLeft <= 0) this.release(); }
+    if (this.lock.fadeLeft !== null) { this.lock.fadeLeft -= dt; if (this.lock.fadeLeft <= 0) { legFadedOut(this.skeleton, this.lock.foot); this.release(); } }
   }
 
   release(): void {
@@ -685,6 +685,8 @@ export class FootPlant {
   }
 
   get active(): boolean { return this.lock !== null; }
+  /** Which foot is held (tests). */
+  get debugFoot(): 'Left' | 'Right' | null { return this.lock?.foot ?? null; }
   dispose(): void {
     this.release();
     if (this.obs) { this.mesh.getScene().onAfterAnimationsObservable.remove(this.obs); this.obs = null; }
