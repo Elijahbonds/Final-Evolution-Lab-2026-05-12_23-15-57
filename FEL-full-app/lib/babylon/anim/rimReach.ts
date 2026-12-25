@@ -31,17 +31,17 @@ export interface RimReachHandle {
 
 const REACH_POLE_CAP = Math.PI / 2;
 /** lane/rig-bar: a hang by the hand. The clip drew the body up under the ring with the hand 0.33 m from the iron (measured in the 1v1). `straight`: how much
- *  of the arm's length hangs between the shoulder and the wrist; `lift`: at most this much higher (m); `sec`: how fast it takes hold and lets go. The
+ *  of the arm's length hangs between the shoulder and the wrist; `lift`, `drop`: at most this much higher or lower than the clip (m); `sec`: how fast it takes hold and lets go. The
  *  ring's held dip is HoopJuice's. `assumption:` by eye. */
-export const RIM_GRIP = { straight: 0.97, lift: 0.6, sec: 0.045, let: 0.09 } as const;
-/** Where the wrist hangs and how far the body must come up for it. `ring`: the point on the iron, `along`: wrist to knuckles. */
+export const RIM_GRIP = { straight: 0.97, lift: 0.6, drop: 0.35, sec: 0.045, let: 0.09 } as const;
+/** Where the wrist hangs and how far the body must come up for it (or down: an arm that hangs is straight). `ring`: the point on the iron, `along`: wrist to knuckles. */
 export function hangFrom(shoulder: Vector3, armLen: number, ring: Vector3, along: number, out: Vector3): number {
   // the arm goes straight to the iron; the shoulder it would need is found once more from where the wrist then is
   let lift = 0;
   for (let i = 0; i < 4; i++) {
     out.copyFrom(ring).subtractInPlace(shoulder); out.y -= lift; const l = out.length() || 1; out.scaleInPlace(-along / l).addInPlace(ring);
     const flat = Math.hypot(out.x - shoulder.x, out.z - shoulder.z), top = Math.sqrt(Math.max(0, (RIM_GRIP.straight * armLen) ** 2 - flat * flat));
-    lift = Math.min(RIM_GRIP.lift, Math.max(0, out.y - top - shoulder.y));
+    lift = Math.min(RIM_GRIP.lift, Math.max(-RIM_GRIP.drop, out.y - top - shoulder.y));
   }
   return lift;
 }
@@ -73,7 +73,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const raise = (up: number): void => {
     if (!hips) return; const at = hips.position;
     if (wrote && Math.abs(at.x - wrote[3]) + Math.abs(at.y - wrote[4]) + Math.abs(at.z - wrote[5]) < 1e-7) at.set(wrote[0], wrote[1], wrote[2]);
-    wrote = null; const chain = (): void => { hips.computeWorldMatrix(true); for (const n of torso[side]) n.computeWorldMatrix(true); }; if (up <= 1e-4) { chain(); return; } const x = at.x, y = at.y, z = at.z;
+    wrote = null; const chain = (): void => { hips.computeWorldMatrix(true); for (const n of torso[side]) n.computeWorldMatrix(true); }; if (Math.abs(up) <= 1e-4) { chain(); return; } const x = at.x, y = at.y, z = at.z;
     hips.computeWorldMatrix(true); (hips.parent as TransformNode | null)?.getWorldMatrix().invertToRef(inv); hung.set(0, up, 0); if (hips.parent) Vector3.TransformNormalToRef(hung, inv, hung);
     at.addInPlace(hung); wrote = [x, y, z, at.x, at.y, at.z]; chain();
   };
@@ -81,7 +81,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const apply = () => {
     stamp++;
     const dt = o.scene.getEngine().getDeltaTime() / 1000, tau = hanging ? RIM_GRIP.sec : RIM_GRIP.let; gk += ((hanging ? 1 : 0) - gk) * (1 - Math.exp(-dt / tau)); if (!hanging && gk < 0.01) { gk = 0; gripAt = null; }
-    if (gk > 0) raise(0);
+    if (wrote) raise(0);
     if (w <= 0.001 && gk <= 0) { if (lagLive) { if (arms.Left) forgetElbowSwing(arms.Left); if (arms.Right) forgetElbowSwing(arms.Right); } lagLive = false; return; }
     const arm = arms[side]; if (!arm) return;
     const other = arms[side === 'Left' ? 'Right' : 'Left'];

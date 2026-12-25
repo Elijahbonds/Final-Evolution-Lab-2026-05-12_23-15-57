@@ -4,14 +4,16 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import '@babylonjs/loaders/glTF';
-import { LoadAssetContainerAsync, Matrix, NullEngine, Quaternion, Scene, Vector3, type AssetContainer, type Skeleton, type TransformNode } from '@babylonjs/core';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { LoadAssetContainerAsync, Matrix, Mesh, NullEngine, Quaternion, Scene, Vector3, type AssetContainer, type Skeleton, type TransformNode } from '@babylonjs/core';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import fixture from './rigExtras.fixture.json';
 import { REQUIRED_BONES } from '../types/avatar';
 import { boneNode } from './boneLookup';
 import { CharacterAnimator } from './CharacterAnimator';
 import { registerAuthoredClips } from './authored';
 import { registerMirroredClips, SPAWN_MIRROR_BASES } from './mirrored-clips';
+import { wristForPalm } from './ballRig';
+import { mountRimReach } from './rimReach';
 import { gateContainerRig } from './rigNormalize';
 import { EXTRA_PARENT, foldWeights, isExtended } from './rigNames';
 import { HAND_SHAPES, shapeForClip, type HandShapeName } from './handShapes';
@@ -145,6 +147,28 @@ describe('the hands', () => {
       const q = x.handState('Right'); deep.push(-1000 * Math.min(...h.pts.map((p) => t.room(turn(q.turn, p))), ...[0, 1, 2, 3, 4].map((f) => fingerRoom(h, q.turn, f, q.flex[f], q.spread[f], t, f ? 0 : 1)))); });
     const said = deep.map((d) => d.toFixed(0)).join(' ');      // before this was solved where the hand is: 74 and 90 mm, 9 frames over 20
     expect(Math.max(...deep), said).toBeLessThan(30); expect(deep.filter((d) => d > 20).length, said).toBeLessThanOrEqual(1); expect(deep.filter((d) => d > 5).length, said).toBeLessThanOrEqual(5);
+    b.root.dispose();
+  });
+  it('a rim hang: the hand is on the iron, the body under it, and nothing is left behind when it lets go', () => {
+    const b = spawn(at.get(FILES[0] + '.rig')!, 14), rig = felRigOf(b.nodes)!, ball = new Mesh('b', scene), RIM = new Vector3(0, 3.05, 0), n = (x: string): TransformNode => boneNode(b.skeleton, x)!;
+    const dt = vi.spyOn(scene.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60); let step = (): void => undefined;
+    const add_ = vi.spyOn(scene.onAfterAnimationsObservable, 'add').mockImplementation(((f: () => void) => { step = f; return null; }) as never);
+    const reach = mountRimReach({ scene, skeleton: b.skeleton, root: b.root, ball, rim: RIM, ringR: 0.2286 }), hips = n('Hips'); add_.mockRestore();
+    b.root.position.set(0, 1.3, 0.35); b.root.computeWorldMatrix(true); for (const q of b.nodes) q.computeWorldMatrix(true);
+    const rest = hips.position.clone(); reach.set(1, 'Left'); reach.hang(true); for (let i = 0; i < 20; i++) step();
+    expect(hips.position.equalsWithEpsilon(rest, 1e-6), 'a body with no fingers has no such place: nothing moves').toBe(true);
+    for (const s of ['Left', 'Right'] as const) n(`${s}Hand`).metadata = { felRimAt: { along: rig.hands[s].knuckles[0] * rig.hands[s].fore[0] + rig.hands[s].knuckles[1] * rig.hands[s].fore[1] + rig.hands[s].knuckles[2] * rig.hands[s].fore[2] } };
+    reach.hang(true); for (let i = 0; i < 30; i++) step();      // the clip is still, so a lift that added up would run away
+    const w = n('LeftHand').getAbsolutePosition(), e = n('LeftForeArm').getAbsolutePosition(), k = w.add(w.subtract(e).normalize().scale(0.155)), off = Math.hypot(Math.hypot(k.x - RIM.x, k.z - RIM.z) - 0.2286, k.y - RIM.y);
+    expect(off, `${off.toFixed(3)} m from the iron`).toBeLessThan(0.04); expect(w.y).toBeLessThan(RIM.y);
+    reach.hang(false); reach.set(0); for (let i = 0; i < 60; i++) step(); expect(hips.position.equalsWithEpsilon(rest, 1e-4)).toBe(true);
+    reach.dispose(); dt.mockRestore(); ball.dispose(); b.root.dispose();
+  });
+  it('a live dribble: the wrist stands behind the ball by the palm\'s own place, and any other body\'s target is not touched', () => {
+    const b = spawn(at.get(FILES[0] + '.rig')!, 15), f = felRigOf(b.nodes)!.hands.Left, hand = boneNode(b.skeleton, 'LeftHand')!, elbow = boneNode(b.skeleton, 'LeftForeArm')!, c = elbow.computeWorldMatrix(true) && elbow.getAbsolutePosition().add(new Vector3(0.1, -0.12, 0.25));
+    const t = c.add(new Vector3(0, 0.12, 0)); hand.metadata = null; const was = t.clone(); wristForPalm(hand, elbow, t, 0.12); expect(t.equals(was)).toBe(true);
+    hand.metadata = { felPalmAt: { along: f.ball.reduce((s, v, i) => s + v * f.fore[i], 0), off: Math.hypot(...f.ball.map((v, i) => v - f.fore[i] * f.ball.reduce((s, q, j) => s + q * f.fore[j], 0))) } };
+    wristForPalm(hand, elbow, t, 0.12); expect(Vector3.Distance(t, c)).toBeCloseTo(Math.hypot(...f.ball), 3); expect(t.y).toBeGreaterThan(c.y); expect(Vector3.Distance(t, elbow.getAbsolutePosition())).toBeLessThan(Vector3.Distance(was, elbow.getAbsolutePosition()));
     b.root.dispose();
   });
   it('after a shot the wrist is bent down over the fingers, by no more than the clip lacks', () => {

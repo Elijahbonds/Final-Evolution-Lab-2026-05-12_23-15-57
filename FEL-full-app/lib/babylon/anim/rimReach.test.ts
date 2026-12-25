@@ -23,7 +23,7 @@ describe('rimReach — the hand onto the iron on a game dunk', () => {
     const low = new Vector3(0.18, 2.3, 0.1), up = hangFrom(low, len, ring, along, out);      // the clip's shoulder, a good way under the ring
     expect(Vector3.Distance(out, ring)).toBeCloseTo(along, 4); expect(up).toBeGreaterThan(0); expect(up).toBeLessThan(RIM_GRIP.lift);
     expect(Vector3.Distance(out, low.add(new Vector3(0, up, 0)))).toBeCloseTo(RIM_GRIP.straight * len, 2);
-    expect(hangFrom(new Vector3(0.18, 2.75, 0.1), len, ring, along, out)).toBe(0);      // near enough: he does not rise
+    const down = hangFrom(new Vector3(0.18, 2.6, 0.1), len, ring, along, out); expect(down).toBeLessThan(0); expect(down).toBeGreaterThan(-RIM_GRIP.drop);      // too near: he drops until the arm is straight
     expect(hangFrom(new Vector3(0.18, 1.2, 0.1), len, ring, along, out)).toBe(RIM_GRIP.lift);
   });
   it('the weight is off early, on through the flush and the hang, off once the body drops, never on a swat', () => {
