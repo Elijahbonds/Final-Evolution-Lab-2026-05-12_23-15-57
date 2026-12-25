@@ -67,7 +67,7 @@ import { JumperRise } from '../core/JumperHop';   // lane/h3-handler (#314 port)
 import { FootGlide } from '../anim/footGlide';   // hoops-dip movement pass
 import { DrawnFacing } from '../core/DrawnFacing';   // hoops-dip movement pass
 import { retreatFrom, shadeToward, lungeFor, lungesOn, standUpOn, reactionWish, stepReaction, reactClip, readBeatMs, type DefReaction, type DefReadGeometry } from '../core/DefenderReact';   // H2c: the defenders read the fakes
-import { AiMover, AccelFollower, driveFraction, driveSecFor } from '../core/AiMovement';
+import { AiMover, AccelFollower, driveFraction, driveSecFor, AI_SPRINT_X } from '../core/AiMovement';
 import { stepStrongHand, STRONG_HAND_IDLE, STRONG_HAND_RETURNS, type StrongHandState } from '../core/StrongHand';
 import { PlayerGuardHand, ComboFlow, comboBanner, leftMoveTwins, spinClipFor } from './hoopsFlow';   // hoops-moves (owner 10-20): the outside hand when guarded, the combo window, the left-hand spin
 import { stepAiHand, AI_HAND_IDLE, aiHandRangeM, type AiHandState } from '../core/AiBallHand';   // hoops-handle (owner 10-17): the AI handlers' ball hand   // H2d (plan §3.8)
@@ -183,6 +183,7 @@ import { isTipInEligible, tipInMakeChance } from '../core/TipIn';   // HOOPS-10P
 import { scramSwitch } from '../core/Matchups';
 import { driveStrip } from '../hoops/steals';   // lane/hoops-round2 HOP-01: my poke on their driver reads like 1v1's (no coin)
 import { ReactiveDefender } from '../hoops/reaction';   // lane/hoops-round2 HOP-02: their defenders react late by tier (420 / 220 / 120 ms)
+import { teamRecovery, aiRecoverBurstX } from '../hoops/aiDefender';   // 3v3 recovery (hoops.aiRecover3v3On)
 import { aiReactMs } from '../hoops/reaction';   // hoops-p02: the AI's block jump is never before it could have read my shot
 import { blockDiceOn, meetsRelease, releaseFrom, handOnBall, deflect, aiBlockJumpAtSec, type Blocker, type P3 } from '../hoops/blocks';   // hoops-p02 (1v1/3v3 phase 2): the hand meets the ball, for everyone
 import { contestFrom, closingSpeed, type ContestBody } from '../hoops/contest';   // hoops-p02: one contest model for every shooter
@@ -463,6 +464,7 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   const mateVel: Vector3[] = [new Vector3(), new Vector3()];
   /** The defenders' brains and their current marks — the scram switch re-marks them (lock: defensive switching). */
   const defenderBrains: DefenderBrain[] = [];
+  const lastFoeRecover: ('cutoff' | 'trail' | null)[] = [];   // 3v3 recovery (hoops.aiRecover3v3On): the path each defender is on, for the log
   const reactives: ReactiveDefender[] = [];   // lane/hoops-round2 HOP-02: each defender brain behind its reaction lens (the tier's delay)
   const teamD = new TeamDefense();             // lane/hoops-round2 HOP-03: the switch on a screen, the double team
   const handChecks = new HandCheckPlay<SpawnedCharacter>();   // lane/hoops-round2 HOP-04: their hand on my handler, mine on their driver
@@ -2468,6 +2470,11 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         }
         const intent = aware.intent(f, dt) ?? f.slot.intent;   // lane/h3-aware (#313 H3c): on their ball their man off it spaces the floor
         f.mover!.speedScale = evoC.speedK(`foe${fi}`) * (carrierId !== 'foeTeam' ? evoC.slideK(`foe${fi}`) : 1);   // lane/hoops-powers: FAST TWITCH, MIRROR SKIN's slide, the form (1 off)
+        // 3v3 RECOVERY (hoops.aiRecover3v3On; hoops/aiDefender teamRecovery): on my team's ball a beaten defender sprints the 1v1 rival's
+        // recovery path (cut-off or trail) with its burst, on his own legs; null (off, ROOKIE, their ball) = the 3v3 defence before, exactly
+        { const rb = foeBrain(f); if (rb) { rb.recovery = carrierId !== 'foeTeam' ? teamRecovery(runTierNow, f.mover!.runMps, AI_SPRINT_X) : null;
+          if (rb.recovery && rb.recoveryKind) f.mover!.speedScale *= aiRecoverBurstX();
+          const rk = rb.recovery ? rb.recoveryKind : null; if (rk !== lastFoeRecover[fi]) { lastFoeRecover[fi] = rk; if (rk) console.info(`[3V3-DEF] foe${fi} recover ${rk}`); } } }
         f.mover!.observe(f.char.root.position, dt);
         const fst = f.react ? f.mover!.track(dt, reactionWish(f.react)) : f.mover!.stepIntent(dt, intent);   // HOOPS MOTION phase 3b: 3.8 m/s (sprint 1.2×) at the hero's accel / decel (it was 0 or 3.8 in one frame)   // H2c: a reaction owns his feet for its beat
         const vel = fst.vel.clone();

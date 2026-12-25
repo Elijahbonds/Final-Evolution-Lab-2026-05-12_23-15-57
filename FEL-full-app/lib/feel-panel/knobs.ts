@@ -3336,6 +3336,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Beaten on a drive, he runs a real recovery path on his own legs: back in front of you on your line to the rim if he can still get there first (the contest at the rim), else beside you where you are going (the chase-down). PRO and ELITE. 0 = he ran to a fixed spot and arrived late, every time.',
   },
   {
+    id: 'hoops.aiRecover3v3On', label: '3v3 defenders: a beaten man sprints back and contests (1) / jogs to a spot (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_3V3_ON',
+    hint: 'In 3v3, a defender you beat on the ball runs the same recovery path as the 1v1 rival: back in front of you on your line to the rim if he can get there first, else beside your hip (the chase-down), with the same burst. PRO and ELITE only; needs the 1v1 switch above on. 0 = the 3v3 defence before, exactly.',
+  },
+  {
     id: 'hoops.aiRecoverBurstX', label: '1v1 rival: his sprint while he recovers', def: 1.3, min: 1, max: 1.6, step: 0.05, unit: '×', group: 'Hoops · AI defender',
     source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_BURST_X',
     hint: 'His top speed × this while he is beaten and recovering (1.3: 4.3 → 5.6 m/s; your turbo is 6.4). Only with the recovery on. 1 = his normal sprint.',

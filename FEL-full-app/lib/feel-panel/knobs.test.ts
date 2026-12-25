@@ -609,6 +609,7 @@ describe('the feel knob catalogue', () => {
   it('lane/ai-defender: the 1v1 rival who defends ships ON (owner 2026-12-04, "Start the next jobs"), each 0 the rival before', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.aiRecoverOn')).toBe(AIDEF.AI_RECOVER_ON); expect(AIDEF.AI_RECOVER_ON).toBe(1);
+    expect(def('hoops.aiRecover3v3On')).toBe(AIDEF.AI_RECOVER_3V3_ON); expect(AIDEF.AI_RECOVER_3V3_ON).toBe(1);   // 2026-12-25: 3v3 defenders recover too (0 = before)
     expect(def('hoops.aiRecoverBurstX')).toBe(AIDEF.AI_RECOVER_BURST_X); expect(def('hoops.aiRecoverLeadSec')).toBe(AIDEF.AI_RECOVER_LEAD_SEC);
     expect(def('hoops.aiRecoverRookie')).toBe(AIDEF.AI_RECOVER_ROOKIE); expect(AIDEF.AI_RECOVER_ROOKIE).toBe(0);   // ROOKIE as before (the audit)
     expect(def('hoops.aiChaseJumpOn')).toBe(AIDEF.AI_CHASE_JUMP_ON); expect(AIDEF.AI_CHASE_JUMP_ON).toBe(1);
