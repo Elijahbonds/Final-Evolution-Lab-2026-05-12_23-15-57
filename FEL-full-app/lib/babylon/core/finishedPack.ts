@@ -84,6 +84,7 @@ export function wearPack(root: TransformNode, R: FinishedRef, slot: KitSlot, ite
     const key = `${item}>${geometryKey(R.body)}`; let fit = fits.get(key);
     if (!fit) { fit = cut(mesh, R) ?? undefined; if (!fit) { mesh.dispose(); return; } fits.set(key, fit); }
     mesh.makeGeometryUnique(); mesh.setVerticesData('position', fit.pos, false); mesh.metadata = { ...(mesh.metadata ?? {}), felFinishedPack: true };
+    mesh.isVisible = true;   // (its template is hidden)
     me.item = item; me.pack = { item, mesh, hide: fit.hide }; then();
   }).catch((e: unknown) => console.warn(`[FEL-KIT] ${item} does not fit the finished body: ${(e as Error)?.message ?? e}`));
 }
