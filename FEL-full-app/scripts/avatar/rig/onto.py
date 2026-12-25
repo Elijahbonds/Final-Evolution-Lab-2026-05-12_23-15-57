@@ -1,7 +1,8 @@
 # onto.py (lane/rig-bar): the extended skeleton on a character that is already finished, without building it again. Only joints and weights change:
-# every map, face shape and triangle is copied as it is, so a before and an after differ by the skeleton alone.
+# every map, face shape and triangle is copied as it is, so a before and an after differ by the skeleton alone. The file says which file it was
+# made from (`felRig.from`, its sha256): rigExtras.test.ts fails when the body beside it is another one. The builder can call `onto` itself.
 #   python -P onto.py <in.glb> <out.glb> --who <spec.json> --data <the CC0 packs' mpfb/data>      (or --body <build.py's body-*.pkl>)
-import sys, os, pickle; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../hero-one'))
+import sys, os, pickle, hashlib; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../hero-one'))
 from hlib import *; import rig_step as rs
 def body_of(who, data, body=None):
     from hands import fuller      # the build's own next step: it opens the resting hand and sets body.CURL, which the finger joints are worked out from
@@ -24,7 +25,7 @@ def onto(src, out, b):
     old = G.acc(sk['inverseBindMatrices']).reshape(-1, 16).astype(np.float32); new = np.r_[old, R.ibm[22:].transpose(0, 2, 1).astype(np.float32).reshape(-1, 16)].astype(np.float32)
     while len(bin_) % 4: bin_ += b'\0'
     g['bufferViews'].append({'buffer': 0, 'byteOffset': len(bin_), 'byteLength': new.nbytes}); bin_ += new.tobytes(); g['accessors'].append({'bufferView': len(g['bufferViews']) - 1, 'componentType': 5126, 'count': len(new), 'type': 'MAT4'}); sk['inverseBindMatrices'] = len(g['accessors']) - 1
-    arm = next(nd for nd in g['nodes'] if 'athlete' in nd.get('extras', {})); arm['extras']['felRig'] = b['felRig']; g['buffers'][0]['byteLength'] = len(bin_); js = json.dumps(g, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
+    arm = next(nd for nd in g['nodes'] if 'athlete' in nd.get('extras', {})); arm['extras']['felRig'] = {**b['felRig'], 'from': hashlib.sha256(raw).hexdigest()}; g['buffers'][0]['byteLength'] = len(bin_); js = json.dumps(g, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
     open(out, 'wb').write(b'glTF' + struct.pack('<II', 2, 12 + 8 + len(js) + 8 + len(bin_)) + struct.pack('<I', len(js)) + b'JSON' + js + struct.pack('<I', len(bin_)) + b'BIN\0' + bytes(bin_)); print('wrote', out, len(R.names), 'joints', len(js) + len(bin_) - len(raw), 'bytes more')
 if __name__ == '__main__':
     A = sys.argv[1:]; opt = lambda k: A[A.index(k) + 1] if k in A else None; onto(A[0], A[1], body_of(opt('--who'), opt('--data'), opt('--body')))

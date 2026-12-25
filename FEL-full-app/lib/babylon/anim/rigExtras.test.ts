@@ -1,5 +1,6 @@
 // lane/rig-bar: the extended skeleton. The game's driver against the Python one that judged the pictures (rigExtras.fixture.json, made by
 // scripts/avatar/rig/fixture.py), the 22 joints against the same body's plain file for every clip, the import gate, and the hand on a ball.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import '@babylonjs/loaders/glTF';
@@ -83,6 +84,12 @@ describe('the 22 joints', () => {
   });
 });
 
+describe('made from the body beside it', () => {
+  it.each(FILES.flatMap((f) => [f, `${f}.mobile`]))('%s', (f) => {      // red: that body changed and its extended twin did not. Run scripts/avatar/rig/onto.py again
+    const read = (x: string): Buffer => readFileSync(path.join(process.cwd(), 'public/models/players', x)), rig = read(`${f}.rig.glb`), g = JSON.parse(rig.toString('utf8', 20, 20 + rig.readUInt32LE(12))) as { nodes: { extras?: { felRig?: { from?: string } } }[] };
+    expect(g.nodes.find((n) => n.extras?.felRig)?.extras?.felRig?.from).toBe(createHash('sha256').update(read(`${f}.glb`)).digest('hex'));
+  });
+});
 describe('gate 0', () => {
   it('takes both skeletons', () => { for (const f of FILES) for (const x of ['', '.rig']) expect(gateContainerRig(at.get(f + x)!, f + x)).toBe(true); });
   it('turns away an extended skeleton that lost a joint, hangs one from the wrong place, or carries a broken note', () => {

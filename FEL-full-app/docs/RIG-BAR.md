@@ -57,6 +57,9 @@ No corrective morph shapes: a morph that changes takes a merged body apart (`cor
 
     python -P scripts/avatar/rig/onto.py <in.glb> <out.rig.glb> --who specs/<name>.json --data <mpfb/data>
 
+The file carries the sha256 of the body it was made from (`felRig.from`), and `rigExtras.test.ts` goes red when the body beside it has changed. So the
+builder should make the pair itself: `onto(path, path[:-4] + '.rig.glb', b)` after it writes the plain file.
+
 It runs the build's own hand step first (`hands.fuller`), because the finger joints are worked out from how open that step leaves the hand.
 
 The four `*.rig.glb` files were made that way: the same maps, face shapes (111, phone 45) and triangles, 16.5 KB more. While the knob waits they stand beside the plain

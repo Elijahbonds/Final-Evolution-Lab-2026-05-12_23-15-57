@@ -18,6 +18,10 @@ const INIT = `(() => {
   let t = 7 >>> 0; Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
   const D = 1.7e12; Date.now = () => D; const st = window.setTimeout.bind(window); window.setTimeout = (fn, ms, ...a) => st(fn, ms === 20000 ? 300000 : ms, ...a);
   const pad = { index: 0, id: 'fake', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }; window.__PAD = pad; navigator.getGamepads = () => [pad];
+  // who asks for a shader that reads the copies' colour without the copies ('instanceColor' : undeclared identifier): mesh / material, and the call
+  const bad = window.__BADSHADER = [], seen = new WeakSet(); let cur = '';
+  const watch = (m) => { if (!m || seen.has(m) || !m.isReadyForSubMesh) return; seen.add(m); const f = m.isReadyForSubMesh; m.isReadyForSubMesh = function (mesh, ...a) { const was = cur; cur = mesh.name + ' / ' + m.name; try { return f.call(this, mesh, ...a); } finally { cur = was; } }; };
+  const look = () => { const s = window.__FEL_DEV__ && window.__FEL_DEV__.scene; if (s && !seen.has(s)) { seen.add(s); const e = s.getEngine(); s.onNewMaterialAddedObservable.add((m) => st(() => watch(m), 0)); if (!seen.has(e)) { seen.add(e); const c = e.createEffect; e.createEffect = function (n, o, ...a) { const d = String((o && o.defines) || a[2] || ''); if (d.includes('#define INSTANCESCOLOR') && !/#define INSTANCES(\\n|$)/.test(d)) { const k = (cur || 'no material') + ' [' + (typeof n === 'string' ? n : n.vertex || '?') + '] ' + (new Error().stack || '').split('\\n').slice(2, 9).map((l) => l.trim().replace(/^at /, '').split(' ')[0]).join(' < '); if (!bad.includes(k) && bad.length < 12) bad.push(k); } return c.call(this, n, o, ...a); }; } } if (s) for (const m of s.materials) watch(m); st(look, 30); }; look();
 })()`;
 // the script of play, a step a drawn frame; a moment stops the clock until node has its pictures
 const PLAY = `(() => {
@@ -79,7 +83,7 @@ const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-g
 const info: Record<string, unknown> = {}, bad: string[] = [];
 for (const side of SIDES) {
   const ctx = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr, isMobile: v.mobile, hasTouch: v.mobile }); await ctx.addInitScript({ content: INIT }); const p = await ctx.newPage(); p.setDefaultTimeout(400000);
-  p.on('pageerror', (e) => { bad.push(`${side} ${e.message.slice(0, 200)}`); say(`${side} PAGE ERROR ${e.message.slice(0, 300)}`); }); p.on('console', (m) => { if (/JUICE-LOOK|FEL-CHAR\]|FEL-RIG|1V1-CONTACT|Unable/i.test(m.text())) say(`${side} ${m.text().slice(0, 200)}`); });
+  p.on('pageerror', (e) => { bad.push(`${side} ${e.message.slice(0, 200)}`); say(`${side} PAGE ERROR ${e.message.slice(0, 300)}`); }); p.on('console', (m) => { if (/JUICE-LOOK|FEL-CHAR\]|FEL-RIG|1V1-CONTACT|Unable|undeclared/i.test(m.text())) say(`${side} ${m.text().slice(0, 200)}`); });
   const got: string[] = []; p.on('request', (r) => { if (/hero-one|cast-one/.test(r.url())) got.push(r.url().split('/').pop()!); });
   try {
     await p.goto(`${PAGE}?mode=onevone&dummy=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ [`art.${WHO}`]: 1, 'anim.rigExtras': Number(side), 'art.glassBackboard': 1 }))}`, { waitUntil: 'domcontentloaded' });
@@ -95,6 +99,7 @@ for (const side of SIDES) {
       await p.evaluate('window.__S.go()');
     }
     const bs = await p.evaluate(`[...new Set(window.__S.scene.meshes.flatMap((m) => (m.subMeshes || []).filter((x) => { try { return x.effect && x.effect.getCompilationError(); } catch { return false; } }).map((x) => m.name + ' / ' + (x.getMaterial() && x.getMaterial().name))))]`) as string[]; if (bs.length) say(`${side} note: shaders that did not compile: ${bs.slice(0, 6).join(', ')}`);
+    for (const l of await p.evaluate('window.__BADSHADER') as string[]) say(`${side} shader asked for without its copies: ${l}`);
     out.curve = await p.evaluate('window.__S.curve'); out.log = await p.evaluate('window.__S.log'); out.end = await p.evaluate('window.__S.end'); say(`${side} ${JSON.stringify(out.log)} ${out.end}`); if (out.end !== 'ok') bad.push(`${side} ended: ${out.end}`);
   } catch (e) { bad.push(`${side} ${(e as Error).message.slice(0, 120)}`); say(`${side} FAILED ${(e as Error).message.slice(0, 400)}`); } finally { await ctx.close().catch(() => undefined); }
 }
