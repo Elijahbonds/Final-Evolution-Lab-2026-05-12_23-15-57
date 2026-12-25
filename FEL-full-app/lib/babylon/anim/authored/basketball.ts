@@ -1021,6 +1021,29 @@ export function buildCatchBall(scene: Scene, sk: Skeleton): AnimationGroup | nul
   ]);
 }
 
+/**
+ * THE PASS, as the thrower (lane/motion-bar, 2026-12-24): a ball left his hands and his body did nothing. The ball is gone on the press, so the
+ * hands are already on their way out in the first frame and there is no wind-up to wait for: out, a follow-through that points at the man, back.
+ * chest: both hands from the chest, thumbs down. lob: both hands over the head. bounce: both hands to the floor in front, the body over them.
+ * Played by hoops/passBody.ts while anim.cleanClipsOn is 1.
+ */
+export type PassBody = 'chest' | 'lob' | 'bounce';
+const PASS_REACH: Record<PassBody, { from: V3; out: V3; spine: number; hips: number }> = {
+  chest: { from: [0.13, 1.24, 0.34], out: [0.14, 1.30, 0.58], spine: 14, hips: 4 },
+  lob: { from: [0.15, 1.62, 0.26], out: [0.16, 1.88, 0.34], spine: -8, hips: 0 },
+  bounce: { from: [0.13, 1.08, 0.34], out: [0.15, 0.86, 0.52], spine: 24, hips: 8 },
+};
+export function buildPassBody(scene: Scene, sk: Skeleton, kind: PassBody): AnimationGroup | null {
+  const r = PASS_REACH[kind], both = (v: V3) => ({ Left: [-v[0], v[1], v[2]] as V3, Right: v }), poles = { Left: [-0.7, -0.5, -0.1] as V3, Right: [0.7, -0.5, -0.1] as V3 };
+  const at = (k: number) => ({ Hips: [r.hips * k, 0, 0] as Deg3, Spine: [r.spine * k, 0, 0] as Deg3, Neck: [-r.spine * k * 0.8, 0, 0] as Deg3 });
+  return buildPoseClip(scene, sk, `bball_pass_${kind}`, 0.36, [
+    { t: 0, bones: at(0.35), hands: both(r.from), poles },
+    { t: 0.07, bones: at(1), hands: both(r.out), poles },
+    { t: 0.17, bones: at(0.85), hands: both([r.out[0] + 0.03, r.out[1] - 0.02, r.out[2] - 0.02]), poles },
+    { t: 0.36, bones: at(0), hands: { Left: OFF_HAND, Right: [-OFF_HAND[0], OFF_HAND[1], OFF_HAND[2]] as V3 } },
+  ]);
+}
+
 // ── ACROBATIC LAYUPS (owner, 2026-09-18: "better layups … better contact layups, acrobatic layups") ──────────────────
 // Three finishes the vocabulary did not have, each defined by ONE tell the eye can name at a glance:
 //   SCOOP  — the contact layup: the ball comes from the HIP, underhand, and is rolled up past a hand that is waiting high;
