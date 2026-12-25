@@ -2813,3 +2813,22 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
   cosmetic) lists Chapter 2 already, so wherever that pay is switched on, finishing Chapter 2 pays it. Chapter 2's own beats pay nothing.
   Nothing about pay was changed here.
 - **Not seen on a screen.** Checked by tests and the headless playthrough only (Chapter 1 then Chapter 2 in one session, start to end).
+
+## Creator stories and the monster maker (interview, 2026-12-25; nothing built yet)
+
+- **2026-12-25, owner:** "On the creator cards- I want people to be able to create their own story mode- like DLC experience tied into/connected
+  to the creator cards … I want there to be many story mode experiences too. Also like sparking zeros story mode how they have different
+  timelines." and "Let people be able to draw and create monsters too." The named games are quality bars only; every pack is original.
+- **Who publishes a story pack:** verified adults. Teens build, but their packs stay private.
+- **Before a pack is public:** an automatic word and name filter, then the owner's approval of each pack.
+- **Money:** free first; the price slot is built but off. Paid packs wait for the owner to switch payments on.
+- **Timelines:** creators may branch the main story too (labelled not canon, through the same review), as well as their own packs.
+- **Monster maker — the look:** the drawing becomes a 3D model, made by **an in-house builder that is free and part of our own ecosystem**
+  (the owner's words: "3rd choice but have a in house builder that's free do it. Make it part of our ecosystem."). Not an outside paid
+  service. `assumption:` drawings do not leave our own systems. How the in-house builder is made is not decided; a new dependency or a model
+  run on the owner's machines still needs the owner's yes.
+- **Monster maker — what a creator sets:** stats within a point budget; an element and attacks from the moves that exist; a name and a
+  description (through the filter and approval); a boss version.
+- **Where drawn monsters appear:** the creator's own story packs; a gallery on their Creator Card; as a partner creature; a shared library
+  other creators can use, with credit.
+- **Teens:** draw and play privately (themselves and invited friends); nothing of theirs is public.
