@@ -46,7 +46,7 @@ def join(ms):
         for k in ('p', 'n', 'uv', 'W'): r[k].append(m[k])
         r['idx'].append(m['idx'] + o); o += len(m['p'])
     return {k: np.concatenate(v) for k, v in r.items()}
-IRIS = (.046, .0165, .0060)
+IRIS = (.070, .0250, .0088)      # a warm dark brown; .046 read as the colour of the sky it reflected
 def IRIS_MEAN(iris): return np.array(iris or IRIS) * .75
 def eye_map(size=1024, iris=None):
     """The white (warm, veined toward the corners, dark under the upper lid), the limbal ring, an iris that is dished: its fibres, the

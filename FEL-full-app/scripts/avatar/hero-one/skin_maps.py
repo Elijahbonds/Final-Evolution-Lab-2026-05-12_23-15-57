@@ -127,6 +127,8 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     if face:
         he = hair_edge(c, who) + .0035 * f2 + .0030 * f3; fade = fade_width(c, who); ahead = .0018 * smoothstep(72, 48, np.abs(around(c)[:, 0])); crop = np.clip((he + .0015 + ahead) / (fade + .0015), 0, 1); crop = (crop * crop * (3 - 2 * crop)) ** .8 * ear_free(c) * scalp
         if rows is not None: d = rows.query(q, workers=4)[0]; rd = (d + .0008 * f3) / who['hair']['braids']['radius']; crop = crop * (.84 + .12 * smoothstep(1.5, 1.1, rd))      # between cornrows the scalp shows
+        if rows is not None:      # the fine short hairs at the edge, laid back between the rows
+            bh = smoothstep(-.0085, -.0015, he) * smoothstep(.010, .003, he) * ear_free(c); fb_ = np.abs(noise3(np.stack([(q[:, 0] + .35 * q[:, 2]) * 1300, q[:, 1] * 150, q[:, 2] * 150], 1), 1.0, 137) - .5); crop = np.maximum(crop, .80 * bh * np.exp(-(fb_ / .10) ** 2) * smoothstep(.30, .55, fbm(q, 260, 139, 2)))
         cv = np.clip(crop * (.80 + .20 * strand) + .30 * (stub - .35) * smoothstep(0, .3, crop) * (1 - crop) + .16 * smoothstep(.75, 1, crop), 0, .985); col = col * (1 - cv[:, None]) + ink * np.array([1.22, 1., .82]) * ((.8 + .5 * strand) * (1 - .50 * smoothstep(.6, 1, crop)))[:, None] * cv[:, None]      # as dark as the hair above it, so a fade has no shelf
        
         be = beard_edge(c, who) + .0030 * f2 + .0025 * f3
@@ -134,6 +136,10 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
             bd = who['beard']; k = smoothstep(-.002, .017, be) * (1 - smoothstep(.10, .35, lips)); heavy = np.maximum(np.exp(-(c[:, 0] / .034) ** 2), .84); gap = 1 - .75 * np.exp(-(((np.abs(c[:, 0]) - .016) / .007) ** 2 + ((c[:, 1] - 1.516) / .006) ** 2)); k = k * heavy * gap * bd.get('density', .8); stub = np.exp(-(cells3(q, 1 / .00055, 78)[:, 0] / .45) ** 2); cv = np.clip(k * (.62 + .30 * stub), 0, .90); col = col * (1 - cv[:, None]) + ink * cv[:, None]; hgt += stub * k * 6e-5; crop = np.maximum(crop, .6 * k)
     if brows is not None:
         bp, bf, bu, bi = brows; V2, F2, U2 = bp, bf, bu
+        if who.get('brow_level'):      # the inner ends lifted by this many metres, the arch and the tail left alone: a calm brow at rest
+            lo, hi = bp[:, 1].min() - .001, bp[:, 1].max() + .008; d_ = cKDTree(bp).query(P)[0]; fr = (N[:, 2] > .1) & (d_ < .010) & (P[:, 1] > lo) & (P[:, 1] < hi); y0 = bp[:, 1].mean()
+            fit = lambda A: (lambda x, y: np.stack([x ** i * y ** j for i in range(5) for j in range(4 - min(i, 3))], 1))(np.abs(A[:, 0]) * 30, (A[:, 1] - y0) * 60); w_ = np.linalg.lstsq(fit(P[fr]), P[fr][:, 2], rcond=None)[0]      # a smooth sheet through the brow bone, so no fold of the lid is caught
+            up_b = who['brow_level'] * smoothstep(.034, .013, np.abs(bp[:, 0])); to = bp + np.stack([0 * up_b, up_b, 0 * up_b], 1); to[:, 2] += (fit(to) - fit(bp)) @ w_; bp = to
         for _ in range(4): V2, F2, U2 = subdivide(V2, F2, U2)
         d, i = cKDTree(V2).query(q, k=3, distance_upper_bound=.011, workers=4); ok = np.isfinite(d[:, 0]); k = np.zeros(len(q)); ww = 1 / (np.where(np.isfinite(d), d, 1) + 2e-4); ii = np.minimum(i, len(U2) - 1); u = np.einsum('nk,nkd->nd', ww / ww.sum(1, keepdims=True), U2[ii]); k[ok] = sample(bi, u[ok])[:, 3] * smoothstep(.0105, .006, d[ok, 0]) * smoothstep(.0075, .0115, np.abs(q[ok, 0]))
         if who.get('brow_fit') == 'surface': i_ = np.flatnonzero(ok); u_, e_, past = on_brow(q[i_], bp, bf, bu); full = gaussian_filter(bi[..., 3], bi.shape[1] * .010)[..., None]; k[i_] = np.maximum(sample(bi, u_)[:, 3], .42 * smoothstep(.12, .45, sample(full, u_)[:, 0])) * smoothstep(.0075, .0045, e_) * smoothstep(.0010, .0003, past) * smoothstep(.0075, .0115, np.abs(q[i_, 0]))

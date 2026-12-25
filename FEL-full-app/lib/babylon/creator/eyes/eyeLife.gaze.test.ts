@@ -1,7 +1,7 @@
 // art-p1: the gaze follows the target — the eye frame read through the skin (inverse bind × the bone's node), on a NullEngine.
 import { describe, expect, it } from 'vitest';
 import { Bone, Matrix, MeshBuilder, NullEngine, PBRMaterial, Scene, Skeleton, TransformNode, Vector3, VertexBuffer, VertexData, Mesh } from '@babylonjs/core';
-import { mountEyeLife } from './eyeLife';
+import { EYE_COAT, eyeAsk, GLINT, mountEyeLife, wetEyeMaterial } from './eyeLife';
 
 function rig() {
   const s = new Scene(new NullEngine());
@@ -46,5 +46,21 @@ describe('the gaze (art.eyeLife)', () => {
     for (let i = 0; i < 200; i++) s.onBeforeRenderObservable.notifyObservers(s);
     expect(Math.abs(h.gaze.u)).toBeLessThan(0.03);
     h.dispose();
+  });
+});
+
+// lane/cast-one: a finished character's file asks for a calmer eye (a brown iris read as the colour of the sky at the full coat)
+describe('a file can ask for a calmer eye', () => {
+  it('takes the coat and the glint from the eye material, never above the defaults, and leaves other bodies as they were', () => {
+    const s = new Scene(new NullEngine());
+    const plain = new PBRMaterial('eyes', s), calm = new PBRMaterial('eyes', s), loud = new PBRMaterial('eyes', s);
+    calm.metadata = { gltf: { extras: { felEye: { coat: 0.3, glint: 0.7 } } } };
+    loud.metadata = { gltf: { extras: { felEye: { coat: 9, glint: 'x' } } } };
+    expect(eyeAsk(plain)).toEqual({ coat: EYE_COAT, glint: GLINT });
+    expect(eyeAsk(calm)).toEqual({ coat: 0.3, glint: 0.7 });
+    expect(eyeAsk(loud)).toEqual({ coat: EYE_COAT, glint: GLINT });
+    for (const m of [plain, calm]) expect(wetEyeMaterial(m)).toBe(true);
+    expect(plain.clearCoat.intensity).toBe(EYE_COAT);
+    expect(calm.clearCoat.intensity).toBe(0.3);
   });
 });

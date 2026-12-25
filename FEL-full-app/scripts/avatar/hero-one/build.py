@@ -87,9 +87,9 @@ Ff = b['idx'][bare & isf]; fine = np.maximum.reduce([masks['lips'], masks['nose'
 Pf, Ff, at_ = refine(P, Ff, N0, at_, mk); Ff, u, Pf, *at_ = compact(Ff, Pf, *at_); Nf, uf, Wf, Cf, aof = at_[:5]; mf = dict(zip(masks, at_[5:5 + len(masks)])); tf = dict(zip(tn, at_[5 + len(masks):])); uvf = at_[-1]; Nf /= np.linalg.norm(Nf, axis=1, keepdims=True)
 def rim_kept(Pn, Fn, Nn): Nv = vnormals(Pn, Fn, weld_ids(Pn)); e = np.unique(np.concatenate(boundary_loop(Fn))); k = np.zeros(len(Pn), bool); k[e] = True; return np.where(k[:, None], Nn, Nv)
 Nf = quiet(rim_kept(Pf, Ff, Nf), mf['lips'], mf['pocket'])
-fm = cached('facemap', lambda: bake_skin(SZ, Pf, Nf, Ff, uvf, uf, src, mf, aof, Cf, who, b, face=True, brows=(*brow[:3], bimg), rows=rows), *SKN, on=(*HON, 'skin', 'brow'), by=(Pf, uvf)); say('face maps: head', len(Ff))
+fm = cached('facemap', lambda: bake_skin(SZ, Pf, Nf, Ff, uvf, uf, src, mf, aof, Cf, who, b, face=True, brows=(*brow[:3], bimg), rows=rows), *SKN, on=(*HON, 'skin', 'brow', 'brow_level'), by=(Pf, uvf)); say('face maps: head', len(Ff))
 # the same face without the painted crop and beard, for another cut, no hair, or a clean jaw: three pictures beside the file, fetched only when wanted
-clean = cached('faceclean', lambda: bake_skin(SZ, Pf, Nf, Ff, uvf, uf, src, mf, aof, Cf, {**who, 'beard': None}, b, face=True, brows=(*brow[:3], bimg), scalp=False), *SKN, on=(*HON, 'skin', 'brow'), by=(Pf, uvf)); say('face maps without stubble')
+clean = cached('faceclean', lambda: bake_skin(SZ, Pf, Nf, Ff, uvf, uf, src, mf, aof, Cf, {**who, 'beard': None}, b, face=True, brows=(*brow[:3], bimg), scalp=False), *SKN, on=(*HON, 'skin', 'brow', 'brow_level'), by=(Pf, uvf)); say('face maps without stubble')
 # ── the body, on the chart every finished body shares (chart.py): its bare parts divided again where a limb's outline would show corners ──
 cf, cuv = chart.read(b); Fs, uvb, from_ = chart.split(b['idx'][cf], cuv); see = bare[cf]; hid = (cov[b['idx']] > .004).any(1)[cf] | feet[b['idx']].any(1)[cf]; hand = np.minimum(1, sum(b['W'][:, B[x]] for x in ('LeftHand', 'RightHand')))
 def plain_body():
@@ -132,7 +132,7 @@ def written(path, prims, mats, images, phone, **k):
     rig = b['rig']
     if os.path.exists(os.path.join(HERE, 'rig_step.py')): import rig_step; prims, rig = rig_step.extend(prims, rig, b, who, phone); assert rig.names[:22] == BONES and np.allclose(rig.ibm[:22], b['rig'].ibm), 'the 22 joints must stay as they are'
     return write_glb(path, prims, mats, images, rig, extras={'athlete': ID, 'finished': 2}, **k)
-eye_mat = flat('eyes', 'eye', .07, extensions={'KHR_materials_specular': {'specularFactor': .5}}, **dress_note({'iris': rnd(IRIS_MEAN(who.get('iris')))})); lash_mat = flat('hair.brows', 'lash', .7, alphaMode='BLEND', doubleSided=True)
+eye_mat = flat('eyes', 'eye', .16, extensions={'KHR_materials_specular': {'specularFactor': .3}}, extras={'felDress': {'iris': rnd(IRIS_MEAN(who.get('iris')))}, 'felEye': {'coat': .3, 'glint': .7}}); lash_mat = flat('hair.brows', 'lash', .7, alphaMode='BLEND', doubleSided=True)
 prims = [dict(name='Body_face', p=Pf, n=Nf, uv=uvf, idx=Ff, W=Wf, mat='skin.face', targets=tf), dict(name='Body', p=Pb, n=Nb, uv=ub, idx=Fb2, W=Wb, mat='skin', targets=tbody), dict(name='Body_under', **under, mat='skin'), dict(name='eyes', **eyes, mat='eyes'), dict(name='Hair_lashes', **lash, mat='hair.brows', targets=lasht), dict(name='mouth', **mouth, mat='teeth', targets=moutht),
          dict(name=f'Kit_tops_{ID}', **worn_part(mj, False), mat=f'jersey.{ID}'), dict(name=f'Kit_shorts_{ID}', **worn_part(ms, True), mat=f'shorts.{ID}'), dict(name=f'Kit_shoes_{ID}', **fw, mat=f'shoes.{ID}'), dict(name='Hair_' + who['hair']['style'], **hr, mat=HAIR, targets=hairt)]
 SHOE = [{'part': 'shoes', 'rect': [0, 0, 1, .335], 'sat': 'trim'}, {'part': 'soles', 'rect': None}]
