@@ -22,8 +22,8 @@ import { urlLook } from './QualityTier';
 /** look.oneLook default: 1 = on for the modes in ONE_LOOK_MODES (owner 2026-12-24, "I say yes"; docs/ONE-LOOK.md). 0 = every mode as before. */
 export const ONE_LOOK = 1;
 
-/** The modes the look has been proven on, by runtime `felModeId`. A mode joins after its before/after pictures are judged. */
-export const ONE_LOOK_MODES: ReadonlySet<string> = new Set<string>(['tennis', 'football', 'golf', 'onevone', 'threevthree', 'threepoint']);
+/** The modes the look has been proven on, by runtime `felModeId`. Penalty stamps 'soccer'. A mode joins after its before/after pictures are judged. */
+export const ONE_LOOK_MODES: ReadonlySet<string> = new Set<string>(['tennis', 'football', 'golf', 'onevone', 'threevthree', 'threepoint', 'tiebreak', 'derby', 'baseball', 'soccer', 'sprint']);
 
 /** Pure: does a knob value reach a mode? The first wave never, no id (a preview, a test scene) never. */
 export function oneLookReaches(value: number, legacy: boolean, modeId: string | null | undefined): boolean {
