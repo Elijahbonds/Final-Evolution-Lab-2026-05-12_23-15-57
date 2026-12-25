@@ -2740,6 +2740,12 @@ What was built: 0.6 passed in all twelve modes compared, so none needed a value 
 jerseys had been lit inside out since 2026-11-18 (fixed), and a guest's default jersey in football, the Dunk Duel and the Carnival was grey on grey once
 lit rightly, so it is pale ice (football) or cyan over navy shorts. `assumption:` the coordinator asked for those colours; the owner has not seen them.
 
+### Batch 2 of the shared look (built on `lane/one-look-c`, 2026-12-24)
+
+Under the owner's "I say yes" the look is now also on in **Tie Break, Home Run Derby, Baseball, Penalty and Sprint**. Picture only: no ball, body, camera,
+clock or wall moved. `assumption:` in the two ballpark modes the scanned park's own field is put under the floor, so the diamond the mode paints shows;
+the park the owner picked keeps its stands. `assumption:` Penalty no longer draws the old small stadium scan inside the real bowl.
+
 ## One finished player for 1v1 (carried out on `lane/hero-one`, 2026-12-24)
 
 - **2026-12-24, owner:** "The game doesn't look high quality, mainly the models. What's the best systematic change." The coordinator

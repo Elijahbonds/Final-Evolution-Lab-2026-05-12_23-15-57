@@ -8,8 +8,9 @@
 // Named `court_jumbotron_*` — NOT an LED wall by the glow's regex: a halo over a screen this size whites the text out (the lesson
 // of the first stadium capture). It is lit by its own emissive texture.
 
-import { Color3, MeshBuilder, PBRMaterial, StandardMaterial } from '@babylonjs/core';
-import type { Mesh, Scene } from '@babylonjs/core';
+import { Color3, Mesh, MeshBuilder, PBRMaterial, StandardMaterial } from '@babylonjs/core';
+import type { Scene } from '@babylonjs/core';
+import { sceneOneLook } from '../scene/oneLook';
 import { makeTexture, repaint } from './texture';
 
 export interface JumboState {
@@ -54,7 +55,11 @@ export function buildJumbotron(scene: Scene, at: { x: number; y: number; z: numb
   const screen = MeshBuilder.CreatePlane('court_jumbotron_screen', { width, height: h }, scene);
   screen.position.set(at.x, at.y, at.z); screen.rotation.y = yaw; screen.material = mat; screen.isPickable = false; screen.receiveShadows = false;
   const frameM = new PBRMaterial('court_jumbotron_frame_m', scene); frameM.albedoColor = Color3.FromHexString('#1a1d24'); frameM.metallic = 0.4; frameM.roughness = 0.6;
-  const frame = MeshBuilder.CreateBox('court_jumbotron_frame', { width: width + 0.5, height: h + 0.5, depth: 0.4 }, scene);
+  let frame = MeshBuilder.CreateBox('court_jumbotron_frame', { width: width + 0.5, height: h + 0.5, depth: 0.4 }, scene);
+  if (sceneOneLook(scene) && at.y > h) {   // the one look: the board stands on two legs, in the frame's own draw, instead of floating in the sky
+    const len = at.y - h / 2, legs = [-1, 1].map((s) => { const l = MeshBuilder.CreateBox('court_jumbotron_leg', { width: 0.55, height: len, depth: 0.4 }, scene); l.position.set(s * width * 0.32, -h / 2 - len / 2, 0); return l; });
+    const one = Mesh.MergeMeshes([frame, ...legs], true); if (one) { frame = one; frame.name = 'court_jumbotron_frame'; }
+  }
   // the frame sits behind the face: the face looks along (−sin yaw, −cos yaw), so "behind" is (+sin yaw, +cos yaw)
   frame.position.set(at.x + Math.sin(yaw) * 0.25, at.y, at.z + Math.cos(yaw) * 0.25); frame.rotation.y = yaw; frame.material = frameM; frame.isPickable = false;
   const draw = (s: JumboState): void => repaint(tex, (g) => paintJumbotron(g, s));
