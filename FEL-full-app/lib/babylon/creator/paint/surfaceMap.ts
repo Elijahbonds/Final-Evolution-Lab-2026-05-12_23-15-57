@@ -13,6 +13,7 @@
 // vertex count) get their own, every body spawned from a kit shares one, and bodyMask's per-body index edits (it hides
 // skin under garments) do not split the cache because the map always rasterises the FULL index list it kept.
 
+import { faceFrame, type FaceFrame } from './skinMarks';
 import type { Matrix } from '@babylonjs/core';
 import type { Bone, Mesh, Skeleton } from '@babylonjs/core';
 import { ATOM_COUNT, CHART_JOINTS, bareBone, buildBodyChart, classify, wrapChart, type BodyChart, type ChartJoint, type SkinInput, type V3 } from './bodyChart';
@@ -122,6 +123,13 @@ export function surfaceForBody(body: Mesh): SkinSurface | null {
   return s;
 }
 
+const faces = new Map<string, FaceFrame | null>();
+/** lane/builder-bar: where the face is on a body, read off its eyeballs (skinMarks.ts). Null without eyes. */
+export function faceOf(body: Mesh, eyes: Mesh | undefined): FaceFrame | null {
+  const key = geometryKey(body); if (faces.has(key)) return faces.get(key) ?? null;
+  const e = eyes ? restSkin(eyes) : null, b = restSkin(body), f = e && b ? faceFrame(e.P, b.P) : null; faces.set(key, f); return f;
+}
+
 /** The cache key of a mesh's surface map at `size` against a body chart. */
 export const surfaceMapKey = (mesh: Mesh, chartKey: string, size: number, wrapped = false): string => `${chartKey}>${geometryKey(mesh)}@${size}${wrapped ? '+w' : ''}`;
 
@@ -176,5 +184,5 @@ export function surfaceCacheStats(): { maps: number; charts: number; bytes: numb
 }
 
 /** Tests and probes: forget every cached chart and map. */
-export function clearSurfaceCache(): void { charts.clear(); wraps.clear(); surfaces.clear(); maps.clear(); atomSets.clear(); }
+export function clearSurfaceCache(): void { charts.clear(); wraps.clear(); surfaces.clear(); faces.clear(); maps.clear(); atomSets.clear(); }
 

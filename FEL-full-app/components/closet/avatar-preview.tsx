@@ -74,6 +74,10 @@ export interface StudioProps {
   sticker: PaintLayer | null;
   /** the selected layer's region (a tap on the same spot widens from it) */
   region: PaintRegion | null;
+  /** art.builderBar: the new builder's light, shots and facing */
+  bar?: boolean;
+  /** a tap's place is read on the chart that follows the limb (PaintLayer.wrap 2) */
+  wrap?: boolean;
   /** knobs on or off (they hide in photo mode and during before/after) */
   knobs: boolean;
   events: StudioEvents;
@@ -151,7 +155,7 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       const { BodyPicker, partAt, partsOnScreen, rayAt, snapPlacement, turnFromScreen } = await import('@/lib/babylon/creator/studio/bodyPick');
       const { ATOM_REGION, stampAt, stickerTarget, tapRegion } = await import('@/lib/babylon/creator/studio/pickMath');
       const { feel } = await import('@/lib/babylon/creator/studio/feel');
-      const { BODY_HEIGHT, framingFor, stepShot } = await import('@/lib/creator/look/studio/framing');
+      const { BODY_HEIGHT, barFramingFor, framingFor, stepShot } = await import('@/lib/creator/look/studio/framing');
       const { TAP_SLOP, dragKind, isTap, padActions, padAxes, twoFinger } = await import('@/lib/creator/look/studio/input');
       const { dragRatio, knobLayout, scalePart, sweptAngle } = await import('@/lib/creator/look/studio/handles');
       const { poseById } = await import('@/lib/creator/look/studio/poses');
@@ -177,7 +181,7 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       scene.metadata.felPlace = 'closet';   // lane/hero-closet: which body stands here is playerBody.ts's answer, as everywhere
       const cam = new ArcRotateCamera('studioCam', FRONT_ALPHA, 1.33, 3.15, new Vector3(0, 0.95, 0), scene);
       cam.minZ = 0.05;
-      const stage = new StudioStage(scene, cam, { tier });
+      const stage = new StudioStage(scene, cam, { tier, bar: !!studioRef.current?.bar });
 
       // identity:false — the DRAFT look is applied below, not the saved one.
       // ship pass 3 rollout flag (dev only): ?hero=/models/candidates/<file>.glb previews a candidate body
@@ -290,7 +294,7 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       reframeRef.current = () => {
         const st = studioRef.current;
         if (!st) return;
-        const f = framingFor(st.tab, st.focus);
+        const f = (st.bar ? barFramingFor : framingFor)(st.tab, st.focus);
         // a selection turns the body to show it, which stops the turntable: say so, so the Spin button agrees
         if (f.facing != null && stage.autoSpin) st.events.onSpin?.(false);
         stage.frame(f);

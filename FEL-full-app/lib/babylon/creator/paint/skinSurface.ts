@@ -159,10 +159,10 @@ function fill(S: SkinSurface, map: SurfaceMap, val: Float32Array, id: (v: number
         d = Infinity; for (let k = 0; k < 3; k++) { const j = (k + 1) % 3, ex = x[j] - x[k], ey = y[j] - y[k], s = Math.min(1, Math.max(0, ((px - x[k]) * ex + (py - y[k]) * ey) / (ex * ex + ey * ey || 1))); d = Math.min(d, Math.hypot(px - x[k] - ex * s, py - y[k] - ey * s)); }
         if (d > pad) continue;
       }
-      const k = ((Y / TILE) | 0) * n + ((X / TILE) | 0), o = (Y % TILE) * TILE + (X % TILE); let T = out.get(k), g = gap.get(k);
-      if (!T) { T = new Float32Array(TILE * TILE * 2).fill(NaN); g = new Float32Array(TILE * TILE).fill(Infinity); out.set(k, T); gap.set(k, g); }
-      if (d >= g![o]) continue;
-      g![o] = d; T[o * 2] = a[0] * l0 + a[1] * l1 + a[2] * l2; T[o * 2 + 1] = b[0] * l0 + b[1] * l1 + b[2] * l2;
+      const k = ((Y / TILE) | 0) * n + ((X / TILE) | 0), o = (Y % TILE) * TILE + (X % TILE); const T: Float32Array = out.get(k) ?? new Float32Array(TILE * TILE * 2).fill(NaN), g: Float32Array = gap.get(k) ?? new Float32Array(TILE * TILE).fill(Infinity);
+      if (!out.has(k)) { out.set(k, T); gap.set(k, g); }
+      if (d >= g[o]) continue;
+      g[o] = d; T[o * 2] = a[0] * l0 + a[1] * l1 + a[2] * l2; T[o * 2 + 1] = b[0] * l0 + b[1] * l1 + b[2] * l2;
     }
   }
   return out;

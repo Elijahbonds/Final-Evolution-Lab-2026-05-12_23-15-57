@@ -48,6 +48,8 @@
 //
 // Cosmetic only: nothing here touches a mesh's geometry, a bone, a hitbox or a pick.
 
+import { hasSkinMarks } from '../../../creator/look/skin';
+import type { CreatorSkin } from '../../../creator/look/doc';
 import { Color3, RawTexture, Texture } from '@babylonjs/core';
 import type { AbstractMesh, BaseTexture, Material, Mesh, Scene, TransformNode } from '@babylonjs/core';
 import { hiddenParts, type CreatorDoc, type CreatorMark, type PaintLayer, type PaintRegion } from '../../../creator/look/doc';
@@ -56,7 +58,7 @@ import { scheduleBodyMask } from '../../core/bodyMask';
 import { syncGarmentVisibility } from '../../core/garmentFixes';
 import { SKIN_LIBRARY } from '../../core/skinLibrary';
 import {
-  atomBitsOf, cachedSurfaceMap, chartForBody, clearSurfaceCache, geometryKey, isPaintBody, storeSurfaceMap, surfaceMapKey, surfaceMapSteps, surfaceForBody, wrapForBody,
+  atomBitsOf, cachedSurfaceMap, chartForBody, clearSurfaceCache, geometryKey, isPaintBody, storeSurfaceMap, surfaceMapKey, surfaceMapSteps, surfaceForBody, wrapForBody, faceOf,
 } from './surfaceMap';
 import { ATOM_MIRROR, regionLabelMask, type BodyChart } from './bodyChart';
 import type { SurfaceMap } from './rasterise';
@@ -129,6 +131,9 @@ interface BodyPaint {
   suit: boolean;
   chart: BodyChart | null;
   chartKey: string;
+  /** lane/builder-bar: what lives in the skin (doc.skin) and the eyeballs its face is measured from */
+  own: CreatorSkin | null;
+  eyes: Mesh | undefined;
   /** lane/builder-bar: the body's second chart, once a layer placed on it is worn */
   wrap: BodyChart | null;
   /** phase 4a: the regions cut out of the skin (hide.ears / hide.head), their label table and signature */
@@ -201,10 +206,11 @@ export function syncPaint(
   const visible = layers.some((l) => !l.hidden);
   const cut = cutRegions(doc);
   let P = bodies.get(root);
-  if (!visible && !suit && !cut.length) { if (P) releasePaint(root); return { targets: 0, layers: 0 }; }
+  const own = hasSkinMarks(doc?.skin) ? doc!.skin! : null;
+  if (!visible && !suit && !cut.length && !own) { if (P) releasePaint(root); return { targets: 0, layers: 0 }; }
   const scene = root.getScene();
   if (!P) {
-    P = { root, scene, tier: tierOf(scene), targets: new Map(), layers: [], marks: [], suit: false, chart: null, chartKey: '', wrap: null, cut: [], cutTable: null, cutSig: '' };
+    P = { root, scene, tier: tierOf(scene), targets: new Map(), layers: [], marks: [], suit: false, chart: null, chartKey: '', own: null, eyes: undefined, wrap: null, cut: [], cutTable: null, cutSig: '' };
     bodies.set(root, P);
     let set = live.get(scene);
     if (!set) { set = new Set(); live.set(scene, set); }
@@ -215,6 +221,8 @@ export function syncPaint(
   P.layers = layers;
   P.marks = doc?.marks ?? [];
   P.suit = suit;
+  P.own = own;
+  if (own && !P.eyes) P.eyes = meshes.find((m) => m.name === 'eyes') as Mesh | undefined;
   P.cut = cut;
   P.cutSig = cut.join(',');
   P.cutTable = cutLabels(cut);
@@ -225,7 +233,7 @@ export function syncPaint(
   if (body && !P.chart) { P.chart = chartForBody(body); P.chartKey = geometryKey(body); }
   if (body && !P.wrap && layers.some((l) => l.wrap === 2)) P.wrap = wrapForBody(body);
   const want = new Map<Mesh, 'skin' | 'garment'>();
-  if (body && (cut.length || layers.some((l) => layerApplies(l, { target: 'skin', suit })))) want.set(body, 'skin');
+  if (body && (own || cut.length || layers.some((l) => layerApplies(l, { target: 'skin', suit })))) want.set(body, 'skin');
   const garmentLayers = suit ? [] : layers.filter((l) => layerApplies(l, { target: 'garment', suit }));
   if (garmentLayers.length && P.chart) {
     // only a shown garment some layer's region reaches (a chest layer leaves the shoes alone)
@@ -309,7 +317,7 @@ function updateTarget(P: BodyPaint, t: Target): void {
   const chart = P.chart!;
   const wrap = P.wrap?.wrap ? { radius: P.wrap.groups.map((g) => g.radius), extent: P.wrap.extent, round: P.wrap.wrap } : null;
   const info: ChartInfo = { radius: chart.groups.map((g) => g.radius), extent: chart.extent, wrap };
-  const next = compileLayers(P.layers, info, { target: t.kind, suit: P.suit, aa: map?.metresPerTexel ?? 0.002, glowCap: GLOW_LAYER_CAP[P.tier], marks: P.marks, skin: t.kind === 'skin' && map && P.layers.some((l) => l.type === 'tattoo') ? skinOf(t.mapMesh, map) : null });
+  const next = compileLayers(P.layers, info, { target: t.kind, suit: P.suit, aa: map?.metresPerTexel ?? 0.002, glowCap: GLOW_LAYER_CAP[P.tier], marks: P.marks, skin: t.kind === 'skin' && map && (P.own || P.layers.some((l) => l.type === 'tattoo')) ? skinOf(t.mapMesh, map) : null, own: P.own && t.kind === 'skin' ? { K: P.own, F: faceOf(t.mapMesh, P.eyes) } : null });
   // phase 4c: the emission buffer exists only while a layer glows. A new one starts dark, which is right everywhere no glow
   // layer reaches; the tiles a glow layer reaches are dirty anyway (its signature is new), so they fill it.
   const glows = next.some((l) => l.glow);

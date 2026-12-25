@@ -86,6 +86,7 @@ function docChange(a: CreatorDoc, b: CreatorDoc): string | null {
     ?? (!sameJson(a.colours, b.colours) ? 'Kit colours' : null)
     ?? (!sameJson(a.shape.face, b.shape.face) ? 'Face sculpt' : null)
     ?? (!sameJson(a.shape.body, b.shape.body) || !sameJson(a.shape.girth, b.shape.girth) ? 'Shape' : null)
+    ?? (!sameJson(a.skin, b.skin) ? 'Skin' : null)
     ?? (!sameJson(a.eyes, b.eyes) ? 'Eyes' : null)
     ?? (!sameJson(a.flags.hide, b.flags.hide) ? 'Hide' : null);
 }

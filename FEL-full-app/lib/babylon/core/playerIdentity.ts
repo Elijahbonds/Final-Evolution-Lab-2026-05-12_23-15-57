@@ -312,7 +312,7 @@ export function applyIdentity(
   // 2) Face — skin tone on skin materials (the model has no blendshapes today;
   //    the flat FaceConfig preset variety is handled by the Closet preview rig).
   // IMPROVE (2026-10-06), research item 4: the body's sex picks the skin map family (the female body wore male maps).
-  applySkinTone(spawn, id.face.skinTone, id.body === 'kit-female' ? 'female' : 'male');
+  applySkinTone(spawn, id.face.skinTone, id.body === 'kit-female' ? 'female' : 'male', id.creator?.skin?.tone === 2);
   applyHair(spawn, id.face.hairColor, id.face.hairStyle === 'Bald');
   // CREATOR-PLAN phase 4a (hide, tool #4): a doc that hides the hair (or the whole head) shows no hair node at all
   const hidden = hiddenParts(id.creator);
@@ -515,7 +515,7 @@ function tintedFor(spawn: { root?: SpawnedCharacter['root'] }, src: TintMat, slo
   return mat;
 }
 
-function applySkinTone(spawn: SpawnedCharacter, hex: string, sex: 'male' | 'female' = 'male'): void {
+function applySkinTone(spawn: SpawnedCharacter, hex: string, sex: 'male' | 'female' = 'male', matched = false): void {
   const tone = Color3.FromHexString(hex);
   for (const mesh of spawn.meshes) {
     const cur = mesh.material as TintMat | null;
@@ -543,7 +543,7 @@ function applySkinTone(spawn: SpawnedCharacter, hex: string, sex: 'male' | 'fema
     // photographed maps (the import marks its skin material; the forge hero's
     // own UVs would scramble them). Everything else keeps the flat tint.
     const extras = (clone.metadata as { gltf?: { extras?: { felSkinUV?: string } } } | undefined)?.gltf?.extras;
-    if (clone instanceof PBRMaterial && named && extras?.felSkinUV === 'makehuman') applySkinMap(clone, tone, mesh.getScene(), sex);
+    if (clone instanceof PBRMaterial && named && extras?.felSkinUV === 'makehuman') applySkinMap(clone, tone, mesh.getScene(), sex, matched);
     else matColor(clone)?.copyFrom(tone);
   }
 }
@@ -569,7 +569,7 @@ export function skinMapUrl(url: string, tier: QualityTier): string {
   return url.replace(/\.jpg$/, '-1024.jpg');
 }
 const skinTexCache = new WeakMap<object, Map<string, Texture>>();
-function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMaterial['getScene']>, sex: 'male' | 'female'): void {
+function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMaterial['getScene']>, sex: 'male' | 'female', matched = false): void {
   const entry = skinFor(tone, sex);
   if (!entry) { mat.albedoColor.copyFrom(tone); return; }
   let cache = skinTexCache.get(scene); if (!cache) { cache = new Map(); skinTexCache.set(scene, cache); }
@@ -593,7 +593,10 @@ function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMater
       : tex(entry.albedo);
     const [mr, mg, mb] = entry.meanRGB.map((v) => Math.max(8, v) / 255);
     const clamp = (v: number) => Math.min(1.25, Math.max(0.35, v));   // past 1.25 the map washes out; the light family already sits near the swatch
-    mat.albedoColor = new Color3(clamp(tone.r / mr), clamp(tone.g / mg), clamp(tone.b / mb));
+    // lane/builder-bar (doc.skin.tone 2): the map is linear light and the tone a screen colour, so the ratio is taken in light: the skin's mean is then the tone
+    // that was picked, undertone and all, where the first match pulls every tone toward the map's own (kept for every look saved with it)
+    const true2 = (t: number, m: number) => Math.min(1.7, Math.max(0.03, Math.pow(Math.max(0.01, t) / m, 2.2)));
+    mat.albedoColor = matched ? new Color3(true2(tone.r, mr), true2(tone.g, mg), true2(tone.b, mb)) : new Color3(clamp(tone.r / mr), clamp(tone.g / mg), clamp(tone.b / mb));
   }
   // photographed detail normal in place of the procedural pores (same UV layout on every MakeHuman skin)
   const n = tex(SKIN_DETAIL_NORMAL);

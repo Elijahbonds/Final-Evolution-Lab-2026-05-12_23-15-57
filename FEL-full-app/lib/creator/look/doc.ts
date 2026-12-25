@@ -499,6 +499,20 @@ export interface CreatorHair {
   beardColour?: string;
 }
 
+/** THE SKIN'S OWN MARKS (lane/builder-bar, 2026-12-25): optional, stored only when something is set, every amount 0..1. No picture: a few numbers,
+ *  drawn into the skin under the paint and the tattoos (lib/babylon/creator/paint/skinMarks.ts). Scars: APPEND ONLY. */
+export const SKIN_SCARS = ['brow', 'cheek', 'forehead', 'chin', 'lip'] as const;
+export type SkinScar = typeof SKIN_SCARS[number];
+export const SKIN_AMOUNTS = ['freckles', 'moles', 'patches', 'lines', 'stubble', 'flush'] as const;
+export type SkinAmount = typeof SKIN_AMOUNTS[number];
+export interface CreatorSkin extends Partial<Record<SkinAmount, number>> {
+  /** 2 = the skin map is matched to the picked tone exactly, undertone and all. Absent: the match every look saved before this has. */
+  tone?: 2;
+  scars?: SkinScar[];
+  /** another scatter of the same marks (1..9) */
+  seed?: number;
+}
+
 export interface CreatorDoc {
   v: typeof CREATOR_DOC_VERSION;
   parts: CreatorPart[];
@@ -514,6 +528,8 @@ export interface CreatorDoc {
   clothes?: CreatorCloth[];
   /** Hair extras (2026-10-07): a second colour, accessories, a beard; stored only when something is set. */
   hair?: CreatorHair;
+  /** lane/builder-bar (2026-12-25): what lives in the skin (freckles, moles, vitiligo, lines, stubble, scars, a flush) */
+  skin?: CreatorSkin;
 }
 
 /** One saved character, v1 (phase 1): `label` through the jersey name rule, `doc` a full CreatorDoc. Still accepted by
@@ -569,7 +585,7 @@ export function isEmptyCreatorDoc(d: CreatorDoc): boolean {
     && !Object.keys(d.shape.face).length && !Object.keys(d.shape.body).length && !Object.keys(d.shape.girth ?? {}).length
     && !d.flags.suit
     && !Object.keys(d.flags.hide ?? {}).length && !Object.keys(d.eyes ?? {}).length && !d.clothes?.length
-    && !Object.keys(d.hair ?? {}).length;
+    && !Object.keys(d.hair ?? {}).length && !Object.keys(d.skin ?? {}).length;
 }
 
 /** What the doc hides, resolved: `head` takes the ears, the eyes and the hair with it. */

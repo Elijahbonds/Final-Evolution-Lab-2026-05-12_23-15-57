@@ -22,6 +22,9 @@
 // LAYERS ARE COMPILED once per edit (`compileLayers`): region tables, colours as floats, each stamp's placement in the
 // chart, so the per-texel loop is arithmetic only.
 
+import { SkinField, type FaceFrame } from './skinMarks';
+import { hasSkinMarks, headOnly } from '../../../creator/look/skin';
+import type { CreatorSkin } from '../../../creator/look/doc';
 import {
   ATOM_COUNT as ATOM_COUNT_, ATOM_GROUP as ATOM_GROUP_, ATOM_MIRROR, GROUP_COUNT as GROUP_COUNT_, GROUP_MIRROR, GROUPS,
   REGION_ATOMS, WRAP_STEP as WRAP_STEP_, atomIndex, regionAnchor, regionLabelMask,
@@ -68,7 +71,9 @@ export interface CompiledLayer {
   id: string;
   /** JSON of everything that draws: a layer whose sig is unchanged draws the same texels the same way */
   sig: string;
-  kind: 'fill' | 'pattern' | 'gradient' | 'stamp' | 'text' | 'tattoo' | 'sleeve';
+  kind: 'fill' | 'pattern' | 'gradient' | 'stamp' | 'text' | 'tattoo' | 'sleeve' | 'skin';
+  /** lane/builder-bar: the skin's own marks (kind 'skin'), always the lowest layer */
+  own?: SkinField;
   labels: Uint8Array;
   labelBits: number;
   multiply: boolean;
@@ -138,6 +143,8 @@ export interface CompileOptions {
   marks?: readonly CreatorMark[];
   /** lane/builder-bar: the skin itself, for tattoos (skinSurface.ts); without it a tattoo draws nothing */
   skin?: { surface: SkinSurface; map: SurfaceMap } | null;
+  /** lane/builder-bar: what lives in the skin (doc.skin) and where its face is */
+  own?: { K: CreatorSkin; F: FaceFrame | null } | null;
 }
 
 /** Does a layer paint this target? */
@@ -151,6 +158,7 @@ export function layerApplies(l: PaintLayer, o: Pick<CompileOptions, 'target' | '
 /** Compile the doc's layers for one target: the first MAX_PAINT_LAYERS, hidden and other-surface layers left out. */
 export function compileLayers(layers: readonly PaintLayer[], chart: ChartInfo, o: CompileOptions): CompiledLayer[] {
   const out: CompiledLayer[] = [];
+  if (o.target === 'skin' && o.skin && o.own && hasSkinMarks(o.own.K)) out.push(compileSkin(o.own.K, o.own.F, o.skin));
   let glows = 0;
   for (const l of layers.slice(0, MAX_PAINT_LAYERS)) {
     if (!layerApplies(l, o)) continue;
@@ -248,6 +256,24 @@ const NO_ART: InkArt = { size: 0, tile: false, line: new Float32Array(0), a: new
 export const SLEEVE_TILE = 0.15, BAND_TILE = 0.09;
 /** A tattoo's size at scale 1 (m). */
 export const TATTOO_SIZE = 0.12;
+let lastField: { K: string; S: SkinSurface; map: SurfaceMap; f: SkinField } | null = null;
+/** The skin's own marks: one layer under everything a player paints. The last field is kept, so an edit above it does not work them out again. */
+function compileSkin(K: CreatorSkin, F: FaceFrame | null, s: { surface: SkinSurface; map: SurfaceMap }): CompiledLayer {
+  const { tone: _t, ...draws } = K, key = JSON.stringify(draws), labels = new Uint8Array(ATOM_COUNT + 1); void _t;
+  for (let k = 1; k <= ATOM_COUNT; k++) labels[k] = headOnly(K) && ATOM_GROUP[k - 1] !== 0 ? 0 : 1;
+  let bits = 0; for (let k = 1; k <= ATOM_COUNT; k++) if (labels[k]) bits |= 1 << k;
+  if (!lastField || lastField.K !== key || lastField.S !== s.surface || lastField.map !== s.map) lastField = { K: key, S: s.surface, map: s.map, f: new SkinField(K, s.surface, s.map, F) };
+  return { id: '~skin', sig: `skin|${key}`, kind: 'skin', own: lastField.f, labels, labelBits: bits, multiply: false, glow: false, opacity: 1, col: new Float32Array(9), ncol: 0, weight: 0, pattern: null, stamp: null, mark: null, text: '', cos: 1, sin: 0, invPeriod: 1, invStretch: 1, textUy: 1, textUx: 1, frames: [], inst: [], round: null, radius: null, ink: null };
+}
+/** The mean of the skin in a buffer's own terms (one texel in 64 of the covered ones): what a texel's light and dark are measured against. */
+function skinMean(B: PaintBuffers): number {
+  if (!B.base) return Math.max(0.05, (B.flat[0] * B.tint[0] + B.flat[1] * B.tint[1] + B.flat[2] * B.tint[2]) / 3);
+  let s = 0, n = 0; for (let i = 0; i < B.map.label.length; i += 61) if (B.map.label[i]) { s += B.base[i * 4] * B.tint[0] + B.base[i * 4 + 1] * B.tint[1] + B.base[i * 4 + 2] * B.tint[2]; n++; }
+  return n ? Math.max(0.05, s / n / 765) : 0.5;
+}
+/** Skin with no colour of its own left in it (vitiligo, an old scar), as gamma bytes / 255. */
+const BARE = [0.955, 0.825, 0.765];
+
 /** A tattoo: a piece pressed on at a spot (skinSurface.ts), or a sleeve / band that goes all the way round and meets itself. */
 function compileTattoo(l: PaintLayer, first: ChartInfo, o: CompileOptions): CompiledLayer | null {
   if (!l.art || !o.skin) return null;
@@ -332,6 +358,8 @@ export interface PaintBuffers {
   /** one texel on the body (m) */
   aa: number;
   radius: ArrayLike<number>;
+  /** the skin's mean lightness in these buffers, worked out when marks need it */
+  mean?: number;
   /** Phase 4a (hide / cut-out, tool #4): labels to CUT (index by texel label, 1 = cut): those texels get alpha 0, which
    *  the skin's alpha test (renderPaint) turns into a hole. Null or absent: everything opaque, as before. */
   cut?: Uint8Array | null;
@@ -385,7 +413,7 @@ function tilePass(B: PaintBuffers, layers: readonly CompiledLayer[], from: numbe
   const x1 = Math.min(size, x0 + TILE), y1 = Math.min(size, y0 + TILE);
   const active: CompiledLayer[] = [];
   for (let li = from; li < to; li++) if (layerTouchesTile(layers[li], map, k)) active.push(layers[li]);
-  const na = active.length;
+  const na = active.length, own = na && active[0].own ? active[0].own.tile(k) : null, mean = own ? (B.mean ??= skinMean(B)) : 1;
   const [tr, tg, tb] = src ? [1, 1, 1] : B.tint;
   const cut = B.cut ?? null;
   const fr = B.flat[0] * tr, fg = B.flat[1] * tg, fb = B.flat[2] * tb;
@@ -414,6 +442,14 @@ function tilePass(B: PaintBuffers, layers: readonly CompiledLayer[], from: numbe
           const L = active[li];
           if (!L.labels[lab]) continue;
           let a: number;
+          if (L.own) {
+            if (!own) continue; const j = ((y - y0) * TILE + (x - x0)) * 4, brown = own[j] / 255, pale = own[j + 1] / 255, red = own[j + 2] / 255, dark = own[j + 3] / 255;
+            if (pale) { const lift = Math.pow(Math.max(0.3, Math.min(1.5, (r + g + b) / 3 / mean)), 0.6); r += (Math.min(1, BARE[0] * lift) - r) * pale; g += (Math.min(1, BARE[1] * lift) - g) * pale; b += (Math.min(1, BARE[2] * lift) - b) * pale; }
+            if (red) { r *= 1 + 0.03 * red; g *= 1 - 0.2 * red; b *= 1 - 0.17 * red; }
+            if (brown) { r *= 1 - 0.54 * brown; g *= 1 - 0.67 * brown; b *= 1 - 0.72 * brown; }
+            if (dark) { r *= 1 - 0.46 * dark; g *= 1 - 0.54 * dark; b *= 1 - 0.55 * dark; }
+            continue;
+          }
           if (L.ink) {
             if (!inkAt(L, k, (y - y0) * TILE + (x - x0), grp, ang2 ? ang2[i] / ANG_Q : angF, t)) continue;
             // in the skin, not on it: the ink takes the skin's own light and dark, and a little skin always shows through

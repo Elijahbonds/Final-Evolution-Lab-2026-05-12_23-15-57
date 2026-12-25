@@ -22,7 +22,7 @@ import {
   type CreatorCloth, type ClothKind, type ClothDefaults,
   type CreatorDoc, type CreatorPart, type PaintLayer, type Vec3, type ColourSlot, type CreatorEyes, type CreatorFlags,
   type CreatorSlotV2, type SlotBody, type SlotFrame, type SlotPresentation,
-  HAIR_TONES, HAIR_ACCS, BEARD_STYLES, MAX_HAIR_ACCS, HAIR_DEFAULTS, type CreatorHair,
+  SKIN_AMOUNTS, SKIN_SCARS, type CreatorSkin, HAIR_TONES, HAIR_ACCS, BEARD_STYLES, MAX_HAIR_ACCS, HAIR_DEFAULTS, type CreatorHair,
 } from './doc';
 import {
   sanitizeJersey, sanitizeFaceSliders, getWearable, SLOTS as WEARABLE_SLOTS,
@@ -222,7 +222,22 @@ export function sanitizeCreatorDoc(raw: unknown, maxChars: number = MAX_DOC_CHAR
   // 2026-10-07: hair extras (stored only when something is set, so an older doc sanitises to exactly what it was)
   const hair = sanitizeHairExtras(raw.hair);
   if (hair) doc.hair = hair;
+  // lane/builder-bar: the skin's own marks (stored only when something is set)
+  const skin = sanitizeSkin(raw.skin);
+  if (skin) doc.skin = skin;
   return JSON.stringify(doc).length > maxChars ? null : doc;
+}
+
+/** The skin block (doc.ts CreatorSkin): amounts 0..1 to two decimals, zeros left out; known scars once each, in order; a scatter only with marks to scatter. */
+export function sanitizeSkin(raw: unknown): CreatorSkin | undefined {
+  if (!isObj(raw)) return undefined;
+  const out: CreatorSkin = {};
+  if (raw.tone === 2) out.tone = 2;
+  for (const k of SKIN_AMOUNTS) { const v = clampNum(raw[k], 0, 1, 0, 2); if (v > 0) out[k] = v; }
+  if (Array.isArray(raw.scars)) { const want = new Set(raw.scars.slice(0, 20)), scars = SKIN_SCARS.filter((s) => want.has(s)); if (scars.length) out.scars = scars; }
+  const seed = Math.round(clampNum(raw.seed, 0, 9, 0));
+  if (seed && (out.freckles || out.moles || out.patches || out.lines)) out.seed = seed;
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** The hair extras block (doc.ts CreatorHair, 2026-10-07). Every field optional and kept only when it means something: a

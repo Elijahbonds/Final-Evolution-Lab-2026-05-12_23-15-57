@@ -4,25 +4,25 @@ import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { NullEngine, Scene, SceneLoader, type Mesh } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
-import { chartForBody, fullIndices, restSkin, surfaceForBody, surfaceMapSteps, wrapForBody } from '../../../lib/babylon/creator/paint/surfaceMap';
+import { chartForBody, fullIndices, restSkin, faceOf, surfaceForBody, surfaceMapSteps, wrapForBody } from '../../../lib/babylon/creator/paint/surfaceMap';
 import { compileLayers, compositeDirty, type ChartInfo } from '../../../lib/babylon/creator/paint/composite';
-import { sanitizePaintLayer } from '../../../lib/creator/look/sanitize';
+import { sanitizePaintLayer, sanitizeSkin } from '../../../lib/creator/look/sanitize';
 
-interface Shot { body: string; skin: string; layers: Record<string, unknown>[]; at: [number, number, number]; yaw: number; pitch?: number; wide: number }
+interface Shot { body: string; skin: string; layers: Record<string, unknown>[]; own?: Record<string, unknown>; at: [number, number, number]; yaw: number; pitch?: number; wide: number }
 const plan = JSON.parse(readFileSync(process.argv[2], 'utf8')) as { cols: number; w: number; h: number; size?: number; shots: Shot[] };
 const SIZE = plan.size ?? 2048;
 async function main(): Promise<void> {
-  const { cols, w, h, shots } = plan, rows = Math.ceil(shots.length / cols), img = Buffer.alloc(cols * w * rows * h * 3, 40), bodies = new Map<string, { m: Mesh; map: ReturnType<typeof run>; info: ChartInfo; P: Float32Array }>();
+  const { cols, w, h, shots } = plan, rows = Math.ceil(shots.length / cols), img = Buffer.alloc(cols * w * rows * h * 3, 40), bodies = new Map<string, { m: Mesh; eyes: Mesh; map: ReturnType<typeof run>; info: ChartInfo; P: Float32Array }>();
   for (let s = 0; s < shots.length; s++) {
     const S = shots[s]; let B = bodies.get(S.body);
     if (!B) {
       const g = await SceneLoader.ImportMeshAsync('', `data:model/gltf-binary;base64,${readFileSync(S.body).toString('base64')}`, '', new Scene(new NullEngine()), undefined, '.glb'), m = g.meshes.find((q) => q.name === 'Body') as Mesh, a = chartForBody(m)!, b = wrapForBody(m)!;
-      B = { m, map: run(surfaceMapSteps(m, a, SIZE, b)!), info: { radius: a.groups.map((q) => q.radius), extent: a.extent, wrap: { radius: b.groups.map((q) => q.radius), extent: b.extent, round: b.wrap! } }, P: Float32Array.from(restSkin(m)!.P) };
+      B = { m, eyes: g.meshes.find((q) => q.name === 'eyes') as Mesh, map: run(surfaceMapSteps(m, a, SIZE, b)!), info: { radius: a.groups.map((q) => q.radius), extent: a.extent, wrap: { radius: b.groups.map((q) => q.radius), extent: b.extent, round: b.wrap! } }, P: Float32Array.from(restSkin(m)!.P) };
       bodies.set(S.body, B);
     }
     const { m, map, info, P } = B, hex = parseInt(S.skin.slice(1), 16), gam = (v: number): number => Math.pow(v / 255, 1 / 1), flat: [number, number, number] = [gam(hex >> 16), gam((hex >> 8) & 255), gam(hex & 255)];
     const layers = S.layers.map((l, i) => sanitizePaintLayer({ id: `l${i}`, colours: ['#1A1D22'], ...l })!).filter(Boolean), out = new Uint8Array(SIZE * SIZE * 4), t0 = performance.now();
-    const c = compileLayers(layers, info, { target: 'skin', suit: false, aa: map.metresPerTexel, skin: { surface: surfaceForBody(m)!, map } }), t1 = performance.now();
+    const c = compileLayers(layers, info, { target: 'skin', suit: false, aa: map.metresPerTexel, skin: { surface: surfaceForBody(m)!, map }, own: S.own ? { K: sanitizeSkin(S.own)!, F: faceOf(m, B.eyes) } : null }), t1 = performance.now();
     compositeDirty({ map, base: null, flat, tint: [1, 1, 1], out, aa: map.metresPerTexel, radius: info.radius }, c, new Uint8Array(map.tiles.n ** 2).fill(1));
     console.log(s, 'compile ms', (t1 - t0).toFixed(0), 'draw ms', (performance.now() - t1).toFixed(0), 'mm/texel', (map.metresPerTexel * 1000).toFixed(2));
     const F = fullIndices(m)!, uv = m.getVerticesData('uv')!, cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch ?? 0), sp = Math.sin(S.pitch ?? 0), k = w / S.wide, n = P.length / 3, V = new Float32Array(n * 3), N = new Float32Array(n * 3);

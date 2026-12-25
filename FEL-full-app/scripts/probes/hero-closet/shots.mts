@@ -33,6 +33,8 @@ const SHOTS: Shot[] = [
   ['stance', 'bball_mc_defend_stance@0.5', 'Hips', -0.1, 2.9, -30, 0.1],
   ['run', 'run@0.3', 'Hips', 0.0, 3.2, 60, 0.05],
 ];
+// PEOPLE=<file.json>: more players by name (lane/builder-bar: people made with the builder, ../builder-bar/people.ts)
+if (process.env.PEOPLE) Object.assign(PLAYERS, JSON.parse(fs.readFileSync(process.env.PEOPLE, 'utf8')));
 fs.mkdirSync(OUT, { recursive: true });
 const INIT = `(() => {
   const rn = performance.now.bind(performance); let vt = rn(), lastTs = -1, lr = rn(); const raf = window.requestAnimationFrame.bind(window);

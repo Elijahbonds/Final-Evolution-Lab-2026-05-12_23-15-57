@@ -13,6 +13,7 @@
 
 import { FREE_ITEMS } from '../../closet/ownership';
 import { defaultFace, getWearable, type FaceConfig } from '../../closet/wearable-catalog';
+import { hasSkinMarks } from '../../creator/look/skin';
 import type { AccessoryId } from './accessories';
 import type { HeroBodyKind } from './heroBody';
 import type { PlayerIdentity } from './playerIdentity';
@@ -67,6 +68,7 @@ function docExtras(id: PlayerIdentity): string[] {
   const out: string[] = [];
   if (d.parts.length) out.push('Creator parts');
   if (d.paint.some((l) => !l.hidden)) out.push('body paint');
+  if (hasSkinMarks(d.skin)) out.push('skin marks');
   if (d.clothes?.length) out.push('Creator clothes');
   if (Object.keys(d.shape.face).length) out.push('a sculpted face');
   if (Object.keys(d.shape.body).length || Object.keys(d.shape.girth ?? {}).length) out.push('a sculpted body');
