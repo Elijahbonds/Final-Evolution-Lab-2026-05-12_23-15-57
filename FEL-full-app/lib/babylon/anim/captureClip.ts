@@ -32,7 +32,9 @@ type Builder = [string, () => AnimationGroup | null];
 /** The clip table with every captured move the knob lets through built from its capture instead, under the same name. */
 export function capturedBuilders(scene: Scene, sk: Skeleton, moves: Readonly<Record<string, CaptureClipData>>, table: Builder[]): Builder[] {
   if (captureMovesLevel() < 1) return table;
-  return table.flatMap(([n, build]): Builder[] => {
+  // a move the authored table has no clip for (the contest's windmill and tomahawk tricks play another clip under their name until now)
+  const known = new Set(table.map(([n]) => n)), extra = Object.keys(moves).filter((n) => !n.includes('~') && !known.has(n)).map((n): Builder => [n, () => null]);
+  return [...table, ...extra].flatMap(([n, build]): Builder[] => {
     if (!capturedMovePlays(moves, n)) return [[n, build]];
     const more: Builder[] = []; for (let i = 2; moves[`${n}~${i}`]; i++) if (capturedMovePlays(moves, `${n}~${i}`)) more.push([`${n}~${i}`, () => buildCaptureClip(scene, sk, `${n}~${i}`, moves[`${n}~${i}`])]);   // another take of the same move (moveVersions.ts)
     return [[n, () => buildCaptureClip(scene, sk, n, moves[n]) ?? build()], ...more];

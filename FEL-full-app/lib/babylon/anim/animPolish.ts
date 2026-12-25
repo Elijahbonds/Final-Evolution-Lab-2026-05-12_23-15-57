@@ -219,33 +219,10 @@ export function stepCarry(s: CarryState, q: Quaternion, dt: number, may = true, 
   return s.on ? s.out1 : q;
 }
 
-/** A point the same way (the hand as drawn, in its shoulder's frame, m): a hand that is suddenly elsewhere goes on at its speed and gives the
- *  rest back. `armM` turns its speed into the pace a bone has, for the same rule. `capM`: the most a new jump may leave it off the hand's own place. */
-export interface PointCarry { in1: Vector3 | null; out1: Vector3; out2: Vector3; pace: number[]; v: Vector3; u: Vector3; on: boolean; fresh: boolean }
-export const pointIdle = (): PointCarry => ({ in1: null, out1: new Vector3(), out2: new Vector3(), pace: [], v: new Vector3(), u: new Vector3(), on: false, fresh: false });
-/** m/s: the most a carried hand goes on at. */
-export const POINT_MAX_MPS = 5;
 /** m: a hand that has just taken the ball may be drawn this far from where it holds it, no more (the ball is drawn in it). */
 export const HELD_OFF_M = 0.1;
 /** s: the arm's own time constant: a catch or a let-go is over in a tenth of a second. */
 export const ARM_CARRY_SEC = 0.035;
-/** deg/s: the fastest an elbow is drawn swinging round the line from the shoulder to the hand. */
-export const ELBOW_ROLL_DEG_S = 560;
-const _pv = new Vector3();
-const clampLen = (v: Vector3, m: number): void => { const l = v.length(); if (l > m) v.scaleInPlace(m / l); };
-export function stepPoint(s: PointCarry, p: Vector3, dt: number, armM: number, capM = Infinity, tau = ARM_CARRY_SEC): Vector3 {
-  if (!s.in1) { s.in1 = p.clone(); s.out1.copyFrom(p); s.out2.copyFrom(p); s.pace.length = 0; s.on = false; return s.out1; }
-  const now = Vector3.Distance(p, s.in1) / dt / armM * 180 / Math.PI, snap = snapPace(now, s.pace, false, 1) !== Infinity;
-  s.pace.push(now); if (s.pace.length > SNAP_WINDOW) s.pace.shift();
-  if (snap) {
-    s.u.copyFrom(s.out1).subtractInPlace(s.out2).scaleInPlace(1 / dt); clampLen(s.u, POINT_MAX_MPS);
-    s.v.copyFrom(s.u).scaleInPlace(dt).addInPlace(s.out1).subtractInPlace(p); clampLen(s.v, capM); s.on = true; s.fresh = true;
-  } else if (s.on) {
-    if (s.fresh) { s.u.subtractInPlace(_pv.copyFrom(p).subtractInPlace(s.in1).scaleInPlace(1 / dt)); clampLen(s.u, POINT_MAX_MPS); s.fresh = false; }
-    decay(s.v, s.u, tau, dt); if (s.v.length() < 0.002 && s.u.length() < 0.05) s.on = false;
-  }
-  s.in1.copyFrom(p); s.out2.copyFrom(s.out1); s.out1.copyFrom(p); if (s.on) s.out1.addInPlace(s.v); return s.out1;
-}
 
 // ── pure: the foot lock ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 export type LockMode = 'free' | 'locked' | 'catch';
@@ -369,7 +346,7 @@ export interface AnimPolishHandle {
   readonly debug: { feet: LockMode[]; lookDeg: [number, number]; hands: [number, number]; ms: number; eased: number };
 }
 interface PLeg { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole: Vector3 | null; last: Vector3; lastRel: Vector3; seen: boolean; floor: number; s: LockState; lift: number; shift: number }
-interface PArm { side: 'Left' | 'Right'; shoulder: TransformNode; elbow: TransformNode; hand: TransformNode; w: number; off: Vector3; offV: Vector3; pt: PointCarry; turn: CarryState; elbow0: Vector3 | null }
+interface PArm { side: 'Left' | 'Right'; shoulder: TransformNode; elbow: TransformNode; hand: TransformNode; w: number; off: Vector3; offV: Vector3; last: CarryState[]; whole: boolean }
 const FORWARD: Readonly<Vector3> = new Vector3(0, 0, 1), RIGHT: Readonly<Vector3> = new Vector3(1, 0, 0), UP: Readonly<Vector3> = new Vector3(0, 1, 0);
 const lq = (n: TransformNode): Quaternion => n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation);
 
@@ -384,7 +361,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   const arms: PArm[] = [];
   for (const sd of ['Left', 'Right'] as const) {
     const shoulder = node(`${sd}Arm`), elbow = node(`${sd}ForeArm`), hand = node(`${sd}Hand`);
-    if (shoulder && elbow && hand) arms.push({ side: sd, shoulder, elbow, hand, w: 0, off: new Vector3(), offV: new Vector3(), pt: pointIdle(), turn: carryIdle(), elbow0: null });
+    if (shoulder && elbow && hand) arms.push({ side: sd, shoulder, elbow, hand, w: 0, off: new Vector3(), offV: new Vector3(), last: [carryIdle(), carryIdle(), carryIdle()], whole: false });
   }
   const neck = node('Neck'), head = node('Head'), chest = node('Spine2'), hips = node('Hips');
   const frame: TransformNode | null = hips ? frameAbove(hips) : null;
@@ -607,51 +584,28 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   };
   /**
    * THE ARM, LAST (with the carry): whatever the layers before made of it, a hand that jumps is brought there over about a tenth of a second, and
-   * the elbow does not flip round it. The game's own arm takes and gives up the ball in one frame (anim/ballCarry); this is only how that is
+   * each part of the arm turns there at a pace an arm has. The game's own arm takes and gives up the ball in one frame (anim/ballCarry); this is only how that is
    * DRAWN: the ball, its flight and the press are as they were. An arm that has just taken the ball is drawn at most HELD_OFF_M away, the ball in it;
    * when the ball itself was put there from elsewhere (a check, a new possession) the ball comes along all the way.
    */
-  const _P = new Matrix(), _PI = new Matrix(), _S = new Vector3(), _E = new Vector3(), _H = new Vector3(), _axis = new Vector3(), _sd = new Vector3(), _ball1 = new Vector3(); let ballSeen = false;
-  const sideOf = (out: Vector3): number => { _H.subtractToRef(_S, _axis).normalize(); _E.subtractToRef(_S, out); const k = Vector3.Dot(out, _axis); out.x -= _axis.x * k; out.y -= _axis.y * k; out.z -= _axis.z * k; return out.length(); };
+  const _ball1 = new Vector3(), _hand0 = new Vector3(), _own = [new Quaternion(), new Quaternion(), new Quaternion()]; let ballSeen = false;
   const applyArms = (dt: number): void => {
     let ballPut = false;
     if (o.ball) { const b = o.ball.getAbsolutePosition(); ballPut = ballSeen && Vector3.Distance(b, _ball1) > TELEPORT_M; _ball1.copyFrom(b); ballSeen = true; }
     for (const a of arms) {
-      const par = a.shoulder.parent as TransformNode | null; if (!par) continue;
-      _P.copyFrom(par.getWorldMatrix()); _P.invertToRef(_PI); const unit = Math.cbrt(Math.abs(_P.determinant())) || 1;   // metres in one of the frame's units
-      const read = (): void => { Vector3.TransformCoordinatesToRef(a.shoulder.getAbsolutePosition(), _PI, _S); Vector3.TransformCoordinatesToRef(a.elbow.getAbsolutePosition(), _PI, _E); Vector3.TransformCoordinatesToRef(a.hand.getAbsolutePosition(), _PI, _H); };
-      read(); const kept = ballAncestors.has(a.hand), armM = 0.27;
-      const chain = lq(a.shoulder).multiplyToRef(lq(a.elbow), _a).multiplyToRef(lq(a.hand), _q);
-      const want = stepPoint(a.pt, _H.scaleInPlace(unit), dt, armM, kept && !ballPut ? HELD_OFF_M : Infinity); _H.scaleInPlace(1 / unit);
-      const turn = stepCarry(a.turn, chain, dt, true, ARM_CARRY_SEC).clone();
-      const moved = a.pt.on, turned = a.turn.on;
-      if (moved) {
-        save(a.shoulder, kept); save(a.elbow, kept); save(a.hand, kept);
-        const to = Vector3.TransformCoordinatesToRef(_t.copyFrom(want).scaleInPlace(1 / unit), _P, _t).clone();
-        if (sideOf(_sd) < 1e-5) _sd.set(0, -1, 0); else _sd.normalize();
-        const pole = Vector3.TransformNormalToRef(_sd, _P, _bend).normalize();
-        const shaped = shapeReach(a.shoulder.getAbsolutePosition(), a.elbow.getAbsolutePosition(), a.hand.getAbsolutePosition(), to, pole);
-        solveChainInFrame(a.shoulder, a.elbow, a.hand, shaped.target, shaped.pole, 1); a.elbow.computeWorldMatrix(true); a.hand.computeWorldMatrix(true); read();
+      const kept = ballAncestors.has(a.hand), part = [a.shoulder, a.elbow, a.hand]; let on = false; _hand0.copyFrom(a.hand.getAbsolutePosition());
+      const out = part.map((n, i) => { _own[i].copyFrom(lq(n)); const q = stepCarry(a.last[i], _own[i], dt, true, ARM_CARRY_SEC); on = on || a.last[i].on; return q; });
+      if (ballPut) a.whole = true; else if (!kept || !on) a.whole = false;
+      if (!on) continue;
+      const pose = (): void => { part.forEach((n, i) => { n.rotationQuaternion = out[i].clone(); }); for (const n of part) n.computeWorldMatrix(true); };
+      for (const n of part) save(n, kept); pose();
+      const off = Vector3.Distance(a.hand.getAbsolutePosition(), _hand0);
+      if (kept && !a.whole && off > HELD_OFF_M) {   // near enough that the ball in it is where the game has it
+        const k = HELD_OFF_M / off; a.last.forEach((c, i) => { if (!c.on) return; c.v.scaleInPlace(k); turnBy(c.v, _own[i], c.out1); out[i] = c.out1; }); pose();
       }
-      let rolled = false;
-      const len = sideOf(_sd); const prev = a.elbow0;
-      if (prev && len > 1e-6) {   // the elbow round the line from the shoulder to the hand
-        _sd.scaleInPlace(1 / len); const k = Vector3.Dot(prev, _axis); prev.x -= _axis.x * k; prev.y -= _axis.y * k; prev.z -= _axis.z * k;
-        if (prev.length() > 0.2) {
-          prev.normalize(); const ang = Math.atan2(Vector3.Dot(Vector3.CrossToRef(prev, _sd, _bend), _axis), Vector3.Dot(prev, _sd)), max = ELBOW_ROLL_DEG_S * Math.PI / 180 * dt;
-          if (Math.abs(ang) > max) {
-            const back = -(ang - Math.sign(ang) * max); rolled = true; save(a.shoulder, kept); save(a.elbow, kept); save(a.hand, kept);
-            const R = Quaternion.RotationAxis(_axis, back); a.shoulder.rotationQuaternion = R.multiply(lq(a.shoulder)); _sd.rotateByQuaternionToRef(R, _sd);
-          }
-        }
-        a.elbow0 = (a.elbow0 ?? new Vector3()).copyFrom(_sd);
-      } else if (len > 1e-6) a.elbow0 = _sd.scale(1 / len);
-      if (!moved && !rolled && !turned) continue;
-      save(a.hand, kept); a.hand.rotationQuaternion = Quaternion.InverseToRef(lq(a.shoulder).multiplyToRef(lq(a.elbow), _b), _b).multiply(turn);   // the hand's own turn, eased the same way
-      a.shoulder.computeWorldMatrix(true); a.elbow.computeWorldMatrix(true); a.hand.computeWorldMatrix(true);
     }
   };
-  const resetBlend = (): void => { ballSeen = false; for (const a of arms) { a.pt.in1 = null; a.pt.on = false; a.turn.in1 = null; a.turn.on = false; a.elbow0 = null; } for (const l of legs) l.shift = l.lift = 0; for (const s of carried) { s.in1 = null; s.on = false; } for (const m of snapMem) { m.inQ = null; m.outQ = null; m.pace.length = 0; } };
+  const resetBlend = (): void => { ballSeen = false; for (const a of arms) { a.whole = false; for (const c of a.last) { c.in1 = null; c.on = false; } } for (const l of legs) l.shift = l.lift = 0; for (const s of carried) { s.in1 = null; s.on = false; } for (const m of snapMem) { m.inQ = null; m.outQ = null; m.pace.length = 0; } };
 
   const applyLook = (dt: number, eyes: boolean): void => {
     if (!head || !neck || !chest || !frame || !bf) return;

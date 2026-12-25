@@ -2,19 +2,20 @@
 // a run with a knob off and one with it on can be put side by side (../hoops-gap/drive.mjs `ext`).
 //   ANY_MODE=1 EXT=scripts/probes/motion-bar/film-ext.mjs FEEL='{"anim.captureMovesOn":2}' TAG=on MB_FILM=tomahawk,windmill \
 //     node scripts/probes/hoops-gap/drive.mjs dunk ext <out>
-//   dunk: tomahawk windmill spin360 twohand reverse power (called on the practice runway) · onevone: crossjumper scoop
+//   dunk: tomahawk windmill spin360 betweenlegs eastbay reverse power (called on the practice runway) · onevone: crossjumper scoop
 //   env: MB_EVERY (a picture every n frames, 3 = 20 a second) MB_CAM=game|near (near: a plain camera three metres to the side)
 //        MB_NODRAW=1 (bones only, no pictures: a check run)
+// (frames are counted from the start of each move's own film; `log` gives the game's lines on those frames)
 // Writes <out>/film-<TAG>/<move>/NNN.jpg and <move>.json: for every frame the bones, the ball, the rim and what the clip was.
 import fs from 'node:fs';
 import path from 'node:path';
-const TRICK = { tomahawk: ['up', 'Y'], windmill: ['up', 'A'], spin360: ['right', 'B'] }, SLAM = { power: [0, -1], reverse: [0, 1] };
+const TRICK = { tomahawk: ['up', 'Y'], windmill: ['up', 'A'], spin360: ['right', 'B'], betweenlegs: ['down', 'B'], eastbay: ['down', 'Y'] }, SLAM = { power: [0, -1], reverse: [0, 1] };
 export default async function ({ ev, runFrames, say, result, OUT }) {
-  const MODE = process.argv[2], EVERY = Number(process.env.MB_EVERY ?? 3), CAM = process.env.MB_CAM ?? 'game', TAG = process.env.TAG || 'run', LIST = (process.env.MB_FILM || (MODE === 'dunk' ? 'tomahawk,twohand,windmill,spin360' : 'crossjumper,scoop')).split(',');
+  const MODE = process.argv[2], EVERY = Number(process.env.MB_EVERY ?? 3), CAM = process.env.MB_CAM ?? 'game', TAG = process.env.TAG || 'run', LIST = (process.env.MB_FILM || (MODE === 'dunk' ? 'tomahawk,power,windmill,spin360,reverse' : 'crossjumper,scoop')).split(',');
   await ev(([cam, nodraw]) => {
     const dev = window.__FEL_DEV__, scene = dev.scene, top = (n) => { while (n && n.parent) n = n.parent; return n; }, root = top(dev.hero()), clean = (n) => String(n).replace(/^mixamorig:?/, '').replace(/(_c\d+)+$/, '');
     const sk = scene.skeletons.find((s) => s.bones.some((b) => { const t = b.getTransformNode(); return t && t.isDescendantOf(root); })), nodes = sk.bones.map((b) => b.getTransformNode()).filter(Boolean), names = nodes.map((n) => clean(n.name)), hips = nodes[names.indexOf('Hips')];
-    const M = window.__film = { on: false, every: 3, c: 0, names, reset() { this.f = []; this.P = []; this.Q = []; this.ball = []; this.clip = []; this.pics = []; this.c = 0; this.eye = null; } }; M.reset();
+    const M = window.__film = { on: false, every: 3, c: 0, names, reset() { this.f = []; this.P = []; this.Q = []; this.ball = []; this.clip = []; this.L = []; this.pics = []; this.c = 0; this.eye = null; } }; M.reset();
     const ball = () => scene.meshes.find((m) => m.name === 'ball' && m.metadata && m.metadata.felPalmMirrorLeft) || scene.meshes.find((m) => /^(ball|hoops?_?ball)$/i.test(m.name) && m.isEnabled());
     let draw = false; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const o = WebGL2RenderingContext.prototype[k]; WebGL2RenderingContext.prototype[k] = function (...a) { if (draw) return o.apply(this, a); }; }
     const gid = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function (x, y, w, h, ...r) { const d = gid.call(this, x, y, w, h, ...r); if (w === 64 && h === 64) d.data.fill(128); return d; };   // the black-screen watch sees a grey picture
@@ -27,7 +28,7 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
     });
     scene.onAfterRenderObservable.add(() => {
       if (M.on) {
-        M.f.push(window.__frameNo || 0); M.P.push(nodes.map((n) => { const p = n.getAbsolutePosition(); return [r4(p.x), r4(p.y), r4(p.z)]; })); M.Q.push(nodes.map((n) => { const q = n.rotationQuaternion || n.rotation.toQuaternion(); return [r4(q.x), r4(q.y), r4(q.z), r4(q.w)]; }));
+        M.f.push(M.f.length); M.L.push((window.__LOG || []).length); M.P.push(nodes.map((n) => { const p = n.getAbsolutePosition(); return [r4(p.x), r4(p.y), r4(p.z)]; })); M.Q.push(nodes.map((n) => { const q = n.rotationQuaternion || n.rotation.toQuaternion(); return [r4(q.x), r4(q.y), r4(q.z), r4(q.w)]; }));
         const b = ball(), p = b && b.getAbsolutePosition(); M.ball.push(p ? [r4(p.x), r4(p.y), r4(p.z), b.parent ? clean(b.parent.name) : ''] : null);
         let best = null; for (const g of scene.animationGroups) { if (!g.isPlaying) continue; const t = g.targetedAnimations[0] && g.targetedAnimations[0].target; if (!t || !t.isDescendantOf || !t.isDescendantOf(root)) continue; const w = g.weight < 0 ? 1 : g.weight; if (!best || w > best[1]) best = [g.name.replace(/_c\d+$/, ''), w, g.animatables && g.animatables[0] ? r4(g.animatables[0].masterFrame) : -1]; } M.clip.push(best);
         if (take) M.pics.push(scene.getEngine().getRenderingCanvas().toDataURL('image/jpeg', 0.9));
@@ -36,13 +37,13 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
     }, undefined, true);
   }, [CAM, process.env.MB_NODRAW === '1']);
   const emit = (e) => ev((e) => window.__bus.emit(e), e), btn = (b, on) => emit({ t: 'button', btn: b, pressed: on }), stick = (x, y, side = 'L') => emit({ t: 'stick', side, x, y }), turbo = (v) => emit({ t: 'trigger', side: 'R', value: v });
-  const tap = async (b, n = 5) => { await btn(b, true); await runFrames(n); await btn(b, false); }, frame = () => ev(() => window.__frameNo || 0), logs = (f0, re) => ev(([f0, re]) => (window.__LOG || []).filter((l) => l.f >= f0 && new RegExp(re).test(l.m)).map((l) => [l.f, l.m.slice(0, 200)]), [f0, re]);
+  const tap = async (b, n = 5) => { await btn(b, true); await runFrames(n); await btn(b, false); }, frame = () => ev(() => (window.__LOG || []).length), logs = (f0, re) => ev(([f0, re]) => (window.__LOG || []).map((l, i) => [i, l.m.slice(0, 200)]).filter((l) => l[0] >= f0 && new RegExp(re).test(l[1])), [f0, re]);
   const start = () => ev((e) => { const M = window.__film; M.reset(); M.every = e; M.on = true; }, EVERY), dir = path.join(OUT, 'film-' + TAG); fs.mkdirSync(dir, { recursive: true });
   const save = async (name, f0, extra) => {
-    const got = await ev(() => { const M = window.__film; M.on = false; return { names: M.names, f: M.f, P: M.P, Q: M.Q, ball: M.ball, clip: M.clip, pics: M.pics }; }), pics = got.pics; delete got.pics;
+    const got = await ev(() => { const M = window.__film; M.on = false; return { names: M.names, f: M.f, P: M.P, Q: M.Q, ball: M.ball, clip: M.clip, L: M.L, pics: M.pics }; }), pics = got.pics; delete got.pics;
     const d = path.join(dir, name); fs.mkdirSync(d, { recursive: true }); for (const old of fs.readdirSync(d)) if (/^\d+\.jpg$/.test(old)) fs.unlinkSync(path.join(d, old));
     pics.forEach((p, i) => fs.writeFileSync(path.join(d, String(i).padStart(3, '0') + '.jpg'), Buffer.from(p.split(',')[1], 'base64')));
-    fs.writeFileSync(path.join(dir, name + '.json'), JSON.stringify({ ...got, ...extra, log: await logs(f0, '.') })); say(`${name}: ${got.f.length} frames, ${pics.length} pictures; ` + (await logs(f0, 'DUNK-(LAUNCH|TRICK|SLAM|PRACTICE)|shot|SHOT|finish|MOVE\\]')).slice(0, 7).map((l) => l.join(' ').slice(0, 110)).join(' | '));
+    fs.writeFileSync(path.join(dir, name + '.json'), JSON.stringify({ ...got, L: undefined, ...extra, log: (await logs(f0, '.')).map(([i, m]) => [Math.max(0, got.L.findIndex((n) => n > i)), m]) })); say(`${name}: ${got.f.length} frames, ${pics.length} pictures; ` + (await logs(f0, 'DUNK-(LAUNCH|TRICK|SLAM|PRACTICE)|shot|SHOT|finish|MOVE\\]')).slice(0, 7).map((l) => l.join(' ').slice(0, 110)).join(' | '));
   };
   if (MODE === 'dunk') {
     await runFrames(90); await tap('R1'); await runFrames(60);
@@ -58,8 +59,8 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
   } else {
     const S = (fn) => ev((f) => window.__FEL_DEV__.scene.metadata.onevone[f](), fn), steer = (m) => ev((mag) => { let r = window.__FEL_DEV__.hero(); while (r.parent) r = r.parent; const p = r.getAbsolutePosition(), tx = -p.x, tz = -0.6 - p.z, l = Math.hypot(tx, tz) || 1; window.__hg.steer(tx / l, tz / l, mag); return Math.hypot(tx, tz); }, m);
     for (const name of LIST) {
-      await S('offense'); await runFrames(80); const f0 = await frame(); await start(); await runFrames(20);
-      if (name === 'crossjumper') { await steer(0.8); await runFrames(24); await ev(() => window.__hg.flick('ul')).catch(() => 0); await stick(-0.75, -0.75, 'R'); await runFrames(5); await stick(0, 0, 'R'); await runFrames(34); await stick(0, 0); await runFrames(4); await tap('X', 34); await runFrames(70); }
+      for (let k = 0; k < 12; k++) { await S('offense'); await runFrames(40); if (await ev(() => window.__FEL_DEV__.scene.metadata.onevone.possession() === 'mine')) break; } await runFrames(50); const f0 = await frame(); await start(); await runFrames(20);
+      if (name === 'crossjumper') { await steer(0.8); await runFrames(24); await ev(() => window.__hg.flick('ul')).catch(() => 0); await stick(-0.75, -0.75, 'R'); await runFrames(5); await stick(0, 0, 'R'); await runFrames(34); await stick(0, 0); await runFrames(4); await btn('X', true); for (let k = 0; k < 80; k++) { await runFrames(1); if (await ev(() => { const h = window.__hudNow || {}, g = String(h.shotMeterGreen || '').split(',').map(Number); return +h.shotMeterT > 0 && g.length > 1 && +h.shotMeterT >= g[0]; })) break; } await btn('X', false); await runFrames(80); }
       else { // the defender stands beside the lane, as a beaten man does: the scoop is the layup a body is on
         let d = 99; for (let k = 0; k < 120 && d > 2.15; k++) { d = await steer(1); if (d < 3.6) await ev(() => { let r = window.__FEL_DEV__.hero(); while (r.parent) r = r.parent; const f = window.__FEL_DEV__.scene.metadata.onevone.foeRoot, p = r.position; f.position.x = p.x + 0.75; f.position.z = p.z - 0.25; }); await runFrames(2); }
         await tap('X', 26); await runFrames(24); await stick(0, 0); await runFrames(60);

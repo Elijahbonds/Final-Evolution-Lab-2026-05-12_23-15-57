@@ -1,7 +1,7 @@
 // The owner's captures → whole-body clip tables (lane/motion-bar, 2026-12-24). lib/babylon/anim/captureClip.ts puts them on a body.
 //   npx tsx scripts/mocap/gen-capture-clips.mts [--takes <folder>, or FEL_TAKES]      (writes authored/capturedMoves.ts)
 // The takes are read only. Cuts live in capture-clips.json, one per game clip name. To add one, use capture-move.mts (docs/CAPTURE-A-MOVE.md).
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as bvhNs from '../../lib/babylon/anim/bvh.ts';
@@ -15,7 +15,8 @@ const LIMB: Record<string, string> = { LeftArm: 'LeftForeArm', LeftForeArm: 'Lef
 /** yaw: 'follow' = the body's slow turn over `followSec` is taken out, so its front stays the front (the game turns the root to the rim)
  *  and the quick twist round it stays; 'hold' = one heading for the whole cut, the hips' mean over it (feet that stand must not turn).
  *  moving = the game moves the body under this clip (a run, a slide): feet keep their height only. loop = the end is eased into the start. */
-interface Cut { take: string; knots: [number, number][]; yaw: 'follow' | 'hold'; followSec?: number; offsetDeg?: number; floor?: [number, number, string][]; set?: number; moving?: boolean; loop?: boolean; fps?: number }
+/** keep (with 'follow') = how far, in degrees, the body stays turned to its left (+) or right (-) of its front: [clip second, degrees]. */
+interface Cut { take: string; knots: [number, number][]; yaw: 'follow' | 'hold'; followSec?: number; offsetDeg?: number; floor?: [number, number, string][]; set?: number; moving?: boolean; loop?: boolean; fps?: number; keep?: [number, number][] }
 const cfg = JSON.parse(readFileSync(path.join(HERE, 'capture-clips.json'), 'utf8')) as { clips: Record<string, Cut> };
 /** FINGERS. The 22 bones have none; the captures do, all 30 joints. They are kept beside the clips for the bodies that get finger joints:
  *  each joint's own turn against its parent (its rest pose is a flat, open hand in the capture's axes), FINGER_FPS a second. */
@@ -23,6 +24,12 @@ const FINGERS = ['Left', 'Right'].flatMap((s) => ['Thumb', 'Index', 'Middle', 'R
 const cache = new Map<string, { fingers: Q[][] | null; fps: number; rot: Q[][]; pos: V[][]; rest: Record<string, V>; scale: number; floorY: number }>();
 function take(name: string) {
   const hit = cache.get(name); if (hit) return hit;
+  const solved = path.join(HERE, 'solved', name + '.json');   // a move solved from video of the owner (joint turns only), not from a capture file
+  if (existsSync(solved)) {
+    const s = JSON.parse(readFileSync(solved, 'utf8')) as { t0: number; fps: number; bones: string[]; rest: Record<string, V>; rot: Q[][]; pos: V[][] }, pad = Math.round(s.t0 * s.fps);
+    if (s.bones.join() !== BONES.join()) throw new Error(name + ': other bones'); const lead = <T,>(a: T[]): T[] => [...Array.from({ length: pad }, () => a[0]), ...a];
+    const r = { fingers: null, fps: s.fps, rot: lead(s.rot), pos: lead(s.pos), rest: s.rest, scale: 1, floorY: 0.022 }; cache.set(name, r); return r;
+  }
   const bvh = B.parseBvh(readFileSync(path.join(TAKES, name + '.bvh'), 'utf8')); const ix = BONES.map((b) => B.jointIndex(bvh, b));
   if (ix.some((i) => i < 0)) throw new Error(name + ': a bone is missing');
   const fk = bvh.frames.map((_, f) => B.forwardKinematics(bvh, f));
@@ -86,11 +93,12 @@ for (const [name, c] of Object.entries(cfg.clips)) {
   const deg = (x: number) => Math.round(x * 180 / Math.PI);
   const t0 = c.knots[0][0], t1 = c.knots[c.knots.length - 1][0], dur = c.knots[c.knots.length - 1][1], n = Math.round(dur * FPS) + 1;
   const rows: string[] = []; let floor = '';
+  const kept = (u: number): number => { const k = c.keep; if (!k) return 0; let i = 0; while (i < k.length - 2 && k[i + 1][0] < u) i++; const x = Math.max(0, Math.min(1, (u - k[i][0]) / (k[i + 1][0] - k[i][0]))); return k[i][1] + (k[i + 1][1] - k[i][1]) * x * x * (3 - 2 * x); };
   let mean = 0; { let k = 0; for (let f = at(t0); f <= at(t1); f++) { mean += facing[f]; k++; } mean /= k; }
   for (let f = 0; f < n; f++) {
     const u = (f / (n - 1)) * dur; let i = 0; while (i < c.knots.length - 2 && c.knots[i + 1][1] < u) i++;
     const [ca, pa] = c.knots[i], [cb, pb] = c.knots[i + 1], t = ca + (cb - ca) * (u - pa) / (pb - pa);
-    const yaw = (c.yaw === 'hold' ? mean : around(t, c.followSec ?? 0.2)) + (c.offsetDeg ?? 0) * Math.PI / 180, undo: Q = [0, Math.sin(-yaw / 2), 0, Math.cos(-yaw / 2)];
+    const yaw = (c.yaw === 'hold' ? mean : around(t, c.followSec ?? 0.2)) + ((c.offsetDeg ?? 0) - kept(u)) * Math.PI / 180, undo: Q = [0, Math.sin(-yaw / 2), 0, Math.cos(-yaw / 2)];
     const LOOP_BLEND = 0.2, w = c.loop ? Math.max(0, (u / dur - (1 - LOOP_BLEND)) / LOOP_BLEND) : 0, k = w * w * (3 - 2 * w), back = t - (t1 - t0);   // a loop's last fifth is eased onto the frames just before its start
     const yawB = c.yaw === 'hold' ? mean : around(back, c.followSec ?? 0.2), off = (c.offsetDeg ?? 0) * Math.PI / 180, undoB: Q = [0, Math.sin(-(yawB + off) / 2), 0, Math.cos(-(yawB + off) / 2)];
     rows.push('[' + BONES.map((_, b) => {

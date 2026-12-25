@@ -61,9 +61,10 @@ describe.each(BODIES)('captured moves on %s', (file) => {
     const off = clips(0), today = clips(0, true), passed = clips(1), trial = clips(2);
     for (const n of MOVES) {
       const keys = (g: AnimationGroup) => g.targetedAnimations.map((t) => t.animation.getKeys().length).join();
-      if (CAPTURED_MOVES[n].set === 2) expect(keys(passed.get(n)!), n).toBe(keys(off.get(n)!));
+      if (!off.has(n)) expect(passed.has(n), n).toBe(false);   // a contest trick with no clip of its own today: an older capture stands in for it
+      else if (CAPTURED_MOVES[n].set === 2) expect(keys(passed.get(n)!), n).toBe(keys(off.get(n)!));
       expect(trial.get(n)!.targetedAnimations.length, n).toBe(CAPTURED_MOVES[n].bones.length + 1);   // every bone, and the hips' place
-      expect(secs(trial.get(n)!), n).toBeCloseTo(secs(today.get(n)!), 3);
+      expect(secs(trial.get(n)!), n).toBeCloseTo(secs((today.get(n) ?? today.get(n.replace('dunk_', 'dunk_mc_')))!), 3);
     }
     for (const n of NAMES.filter(isVersion)) { expect(off.has(n), n).toBe(false); expect(secs(trial.get(n)!), n).toBeCloseTo(secs(trial.get(moveOf(n))!), 3); }
   });
