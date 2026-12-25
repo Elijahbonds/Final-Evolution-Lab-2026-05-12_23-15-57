@@ -8696,9 +8696,9 @@ on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the re
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.wholeDunkOn` | 0 | 1 = the contest's between-the-legs is one take, from the last stride to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. 0 = the moves laid on the game's own jump |
+| `anim.wholeDunkOn` | **1** (was 0; owner, 2026-12-25) | 1 = the contest's between-the-legs is one take, from the last stride to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. 0 = the moves laid on the game's own jump |
 
-It needs `anim.captureMovesOn` at 2 and a new game. The slam window keeps its length in real seconds (0.30 s; 0.42 s on a first jump, as before). Lobs,
+It no longer needs `anim.captureMovesOn`, which stays 0: only this one take is built for the contest, no other captured move comes on with it. A change takes a new game. The slam window keeps its length in real seconds (0.30 s; 0.42 s on a first jump, as before). Lobs,
 passes and props keep the jump they had, and so does any other trick called in the air: the body goes back to its own clips.
 
 **Numbers this switch sets, from what to what** (only while the take plays; with the switch at 0 every one of them is as it was):
@@ -8715,10 +8715,31 @@ A **one-foot** run-up keeps today's dunk: this take leaves the floor off two fee
 hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. A trick called **too late** for the take (more
 than 0.1 s after the feet leave) is today's trick. The **replay** shows the take as it was drawn.
 
-**Two fixes to it (2026-12-25, still off).** After the pass under the leg the free hand came back straight through the hanging thigh; it goes across the front
+**Two fixes to it (2026-12-25).** After the pass under the leg the free hand came back straight through the hanging thigh; it goes across the front
 of the thigh and out past it now, as in the video (14 frames of one arm; `dunk_between_legs` and `dunk_360_eastbay` share them). The hang held a hidden ring
-of 0.45 m; it holds the iron that is seen, with the arm at its full length and the body straight under that hand (0.296 m to its middle, `SCAN_RING_M`; lane/rig-bar measures the same iron in `seenIron.ts` and the two become one
-number when both have landed). The ring, its glow and the iron a lob meets are as they were.
+of 0.45 m; it holds the iron that is seen, with the arm at its full length and the body straight under that hand (`SCAN_RING_M`; lane/rig-bar measures the same iron in `seenIron.ts` and the two become one
+number when both have landed).
+
+**The ring is one number now, on** (owner, 2026-12-25: match the rim you see). It is `SCAN_IRON.r` in `anim/seenIron.ts`: 0.323 m, the middle of the iron on the
+screen, whose bar runs from 0.302 to 0.344 m out from the centre. Two earlier readings were smaller, 0.296 and 0.31, because the net's collar, which starts
+right inside the bar, was counted in.
+
+| Number | From | To | What it moves |
+|---|---|---|---|
+| the slam's glow, ring (TUNED) | 0.45 m | 0.323 m, and 1.2 cm lower, the middle of the bar | the glow, in every mode with a made basket (the same scanned hoop) |
+| the slam's glow, net, top / bottom | 0.82 / 0.44 m across | 0.589 / 0.316 m | the same share of the ring as before |
+| the glow's dip on a slam / in a hang | 3.5 / 5 cm | 1.1 cm at most | the scan does not bend, so more than that drew a second ring under the iron |
+| the iron a lob can clank off (TUNED) | 0.45 m | 0.323 m | the Dunk Contest |
+| the hand in a hang | 0.296 m | 0.323 m | the Dunk Contest |
+
+The shot's ring (0.2286 m), the dunk's contact test (0.225 m) and the built hoop (`DUNK_RIM_RADIUS` 0.45 m, hidden under the scan, seen in the city) are not touched.
+
+**A drawing fault fixed, on in every mode with a made basket:** the post and the board flashed white with the ring, and again when a hang let go. The scanned hoop is
+one piece with one material, and the flash lit that material. Only the glow's ring and net flash now, once, on the make; the hoop's material is left alone.
+
+@@RING@@
+
+@@ONOFF@@
 
 **One drawing fault fixed for every contest hang, on in today's game:** hanging on the rim longer than 1.6 s in all brought his floor shadow back at full strength
 under his feet in the air, and it came down with him. It stays on the floor now (`visual/contactShadow.ts` `OFF_FLOOR`, set by the contest). Nothing else reads it.

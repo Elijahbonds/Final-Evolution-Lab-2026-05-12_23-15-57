@@ -12,11 +12,11 @@ export const RIM_HEIGHT_M = 3.05;
 /** Regulation 18 in inner diameter = 0.4572 m → r 0.2286 (moved from core/RimPhysics.ts:18, which re-exports it). The shot /
  *  rim physics and the 1v1 / 3v3 rim paths use this. */
 export const RIM_RADIUS = 0.2286;
-/** NOT regulation: the ring the player SEES. The scanned hoop's iron stands from 0.302 to 0.344 m out (scripts/probes/rig-bar/iron.mts and the drawn points
- *  in the game), so its middle is at 0.323. The slam's glow, the iron a lob clanks off, the built hoop behind the scan and a hang all read this one number.
- *  TUNED, 0.45 → 0.323 on the owner's word (2026-12-25): the glow stood 13 cm outside the iron and a lob clanked off nothing. The shot (RIM_RADIUS) and the
- *  dunk's own contact test (DunkMode, 0.225) are not this and did not move. */
-export const DUNK_RIM_RADIUS = 0.323;
+/** THE BUILT HOOP's ring (hidden where the scanned hoop stands, and drawn in the city). The iron the player SEES on a court is anim/seenIron.ts SCAN_IRON
+ *  (0.323): the slam's glow, the iron a lob clanks off and a hang read that one (owner, 2026-12-25).
+ *  NOT regulation. The dunk's ring is ~2× regulation as a readability choice (PM call 2026-10-23 4:48 PM PT, Elijah can overrule;
+ *  HOOP-UNIFY "Decision"). Only the Dunk-mode / dunk-hoop paths read it (HU-7). OPEN for Elijah: shrink to RIM_RADIUS? */
+export const DUNK_RIM_RADIUS = 0.45;
 
 /** The dunk hoop: the NexusWebScene `hoop` prop (the one Dunk mode plays on), values as built at ce122bb7. Metres, prop-local,
  *  before the prop's scale. */
@@ -42,9 +42,8 @@ export const HOOP = Object.freeze({
   BOARD_FACE_TO_RIM_CENTRE_M: 0.39,
   POLE_H_M: 3.30,
   POLE_D_M: 0.16,
-  /** The net hangs inside the ring: the same share of it as before (0.82 and 0.44 under a ring of 0.45). */
-  NET_TOP_D: 0.589,
-  NET_BOTTOM_D: 0.316,
+  NET_TOP_D: 0.82,
+  NET_BOTTOM_D: 0.44,
   NET_H: 0.42,
   /** The net's centre below the rim height (half the net's height). */
   NET_CENTRE_BELOW_RIM_M: 0.21,
