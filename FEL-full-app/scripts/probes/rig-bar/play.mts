@@ -108,7 +108,7 @@ for (const side of SIDES) {
   p.on('pageerror', (e) => { bad.push(`${side} ${e.message.slice(0, 200)}`); say(`${side} PAGE ERROR ${e.message.slice(0, 300)}`); }); p.on('console', (m) => { if (/JUICE-LOOK|FEL-CHAR\]|FEL-RIG|1V1-CONTACT|1V1-REF|1V1-DEF|1V1-DUNK|3V3-DUNK|3V3-CONTACT|3V3-REF|Unable|undeclared/i.test(m.text())) say(`${side} ${m.text().slice(0, 200)}`); });
   const got: string[] = []; p.on('request', (r) => { if (/hero-one|cast-one/.test(r.url())) got.push(r.url().split('/').pop()!); });
   try {
-    await p.goto(`${PAGE}?mode=${MODE}&dummy=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ [`art.${WHO}`]: TRIO ? 3 : 1, [VARY]: Number(side), 'art.glassBackboard': 1 }))}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${PAGE}?mode=${MODE}&dummy=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ [`art.${WHO}`]: WHO === 'heroOne' ? (TRIO ? 3 : 2) : 1, [VARY]: Number(side), 'art.glassBackboard': 1 }))}`, { waitUntil: 'domcontentloaded' });
     for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(300); continue; } held = 0; await p.waitForTimeout(500); }
     if (await p.evaluate(() => (window as any).__phase) !== 'playing') { say(`${side} never played`); continue; }
     await p.evaluate(DEEPF); await p.evaluate(PLAY); const out: Record<string, unknown> = {}; info[side] = out; say(`${side} files ${got} joints ${await p.evaluate('window.__S.me.body.skeleton.bones.length')}`);
