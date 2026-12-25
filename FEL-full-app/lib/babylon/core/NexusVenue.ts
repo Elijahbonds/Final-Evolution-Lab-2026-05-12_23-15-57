@@ -26,6 +26,8 @@ import { VENUE_STRUCTURES, structureKeys, structuresOn } from '../visual/venueSt
 import { Color3, MeshBuilder, PBRMaterial } from '@babylonjs/core';
 import { dressHoop } from '../visual/meshyProps';
 import { VQ } from '../scene/venueQualityV1';
+import { sceneOneLook } from '../scene/oneLook';
+import { hideMeltedScan } from '../scene/oneLookField';
 import { decorateVeniceBoardwalk, HALF_COURT_CROWD_CARDS, type DressingHooks } from '../nexus/veniceBoardwalk';
 import { feel } from '@/lib/feel-panel/feel';   // hoops-p08: venue.halfCourtCrowdCards, perf.coveredSkyOff
 /** perf.coveredSkyOff: 1 = a phone's basketball court drops the backdrop dome its venue sky covers (new); 0 = kept, as before. */
@@ -312,6 +314,7 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
       if (node) {
         if (flatten) { const n = flattenMapBoxes(node, flatten); console.info(`[NEXUS] map "${spec.mapKey}": flattened ${n} vertices in ${flatten.length} boxes`); }
         if (scanShiftZ) node.position.z += scanShiftZ;
+        if (sceneOneLook(ctx.scene)) hideMeltedScan(node, spec.mapKey!);   // the one look: the bowl, the stands and the glass stand without the scan's melted lumps
         return;
       }
       if (tries++ < 80) setTimeout(settle, 250);
