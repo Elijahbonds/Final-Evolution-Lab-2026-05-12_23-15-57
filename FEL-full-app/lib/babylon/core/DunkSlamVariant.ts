@@ -33,8 +33,8 @@ export function playSwitchBlocked(search: string): boolean {
 /** DUNK SWITCH-ON: the TWO-HAND POWER's own sub-switch (1 on, 0 = the stick up calls nothing, the REVERSE unchanged). */
 export const SLAM_POWER_ON = 1;
 
-/** Knob `dunk.twoHandUpOn`: 1 = with the stick up, the second hand stays on the ball on the way up and through the iron. (new, off: the owner's eye) */
-export const TWO_HAND_UP_ON = 0;
+/** Knob `dunk.twoHandUpOn`: 1 = with the stick up, the second hand stays on the ball on the way up and through the iron. (new, on: a two-hand slam that was really one hand is a fault) */
+export const TWO_HAND_UP_ON = 1;
 /** lane/motion-dunks: the second hand left the ball a quarter of a second before the iron (0.16 m from its middle, then 0.5), so the TWO-HAND POWER was a one-hand
  *  slam. From this clip second (both hands are still on the ball then) it stays, eased on and off over TWO_HAND_EASE_SEC, its wrist TWO_HAND_WRIST_M from the
  *  ball's middle on its own side. NEW numbers. */

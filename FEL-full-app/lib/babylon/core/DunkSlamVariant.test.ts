@@ -121,7 +121,7 @@ describe('DunkMode reads the stick ONLY on the live A press inside the slam wind
 });
 
 describe('the second hand of the TWO-HAND POWER (lane/motion-dunks, knob dunk.twoHandUpOn)', () => {
-  it('ships off', () => expect(TWO_HAND_UP_ON).toBe(0));
+  it('ships on: a two-hand slam that was really one hand is a fault', () => expect(TWO_HAND_UP_ON).toBe(1));
   it('its wrist goes beside the ball, on its own shoulder\'s side, the same distance off whichever way he faces', () => {
     const ball = { x: 0.1, y: 3.4, z: -10 };
     for (const a of [0, 0.7, 2, 4]) { const own = { x: Math.cos(a) * 0.2, z: Math.sin(a) * 0.2 }, other = { x: -own.x, z: -own.z }, w = secondWristAt(ball, own, other);
