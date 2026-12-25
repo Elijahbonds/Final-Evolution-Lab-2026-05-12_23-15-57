@@ -4111,7 +4111,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/motion-dunks (2026-12-25, owner on the rebuilt between-the-legs: "It looks awkward") ──
   {
-    id: 'anim.wholeDunkOn', label: 'Contest between-the-legs: moves laid on the jump, as before (0) / one whole take, the world slowed in the air (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    id: 'anim.wholeDunkOn', label: 'Contest between-the-legs: moves laid on the jump, as before (0) / one whole take, the world slowed in the air (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
     source: 'lib/babylon/core/WholeDunk.ts WHOLE_DUNK_ON',
     hint: 'Takes a new game. It brings its one take with it: the other captured moves stay behind anim.captureMovesOn. From the last stride to the end of the landing the body and its path are one take of ours at life speed; the player, ball, net and crowd slow together in the air. The slam window is as long in real seconds as before. Props, lobs and passes keep the jump they had.',
   },

@@ -15,9 +15,9 @@ import { Matrix, Quaternion, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, Animation, Skeleton } from '@babylonjs/core';
 import type { CaptureClipData } from '../anim/captureClip';
 
-/** Knob `anim.wholeDunkOn`: 1 = the contest's between-the-legs is the owner's whole take, with the world slowed in the air. 0 → 1 on 2026-12-25:
- *  the owner saw it beside his video and said yes. */
-export const WHOLE_DUNK_ON = 1;
+/** Knob `anim.wholeDunkOn`: 1 = the contest's between-the-legs is the owner's whole take, with the world slowed in the air. The owner said yes to the
+ *  between-the-legs (2026-12-25), but off two feet it also starts every other dunk, and their ball then came in too low: 0 until those are as they were. */
+export const WHOLE_DUNK_ON = 0;
 
 /** The moments of a take, in its own seconds (life speed). */
 export interface WholeTake {
