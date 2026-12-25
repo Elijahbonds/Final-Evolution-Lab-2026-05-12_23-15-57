@@ -1467,6 +1467,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/basketballTree.ts STEPPING_DEFENCE_ON',
     hint: '1: the slides, the sat-down slides and the beaten-diagonal turn-and-run play the clips named in HOOPS-GAP-PLAN 6b when the rig owns them, at their own stride; a missing clip plays today\'s. 0: today\'s clips.',
   },
+  // hoops-step-route (2026-12-25): the defence loop follows the travel against the chest (anim/basketballTree routeDefence).
+  {
+    id: 'hoops.stepRouteOn', label: 'Defence: the loop follows the travel — slide only sideways, run forward, backpedal back (0 = off, 1 = AI defenders, 2 = you too)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/basketballTree.ts STEP_ROUTE_ON',
+    hint: '1: a moving AI defender (mates and rivals) plays the loop whose feet go the way he travels against his chest: the lateral slide only inside its cone and speed, the run going forward (a box-out that travels too), the backpedal going back, with hysteresis on the lines. 2: your own defender too (measured worse in play: see docs/FEEL-PANEL.md). 0: the loop is chosen from the man (retreat / approach / closeout), else the lateral slide, as before.',
+  },
   // hoops-p04 (1v1/3v3 phase 4 "feet and transitions"): one blend + minimum-hold rule (anim/hoopsTransitions), the shot clips on their
   // release (hoops/releaseTiming). Every default is this lane's; the owner has felt none of them.
   {

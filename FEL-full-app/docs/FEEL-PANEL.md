@@ -8658,3 +8658,53 @@ on a page load. While it is on the Closet does not dress the player; what the pl
 If the file cannot be loaded, the player gets today's body.
 
 Built by `scripts/avatar/hero-one/build.py` with no hand steps; sources and licences are in `public/models/players/hero-one/CREDITS.md`.
+
+## hoops-step-route, 2026-12-25: the defender's loop follows his travel (group "Hoops · transitions")
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.stepRouteOn` | **0 (ships off)** | 1 = a moving AI defender (mates and rivals, 1v1 and 3v3) plays the loop whose feet go the way he travels against his chest. 2 = your own defender too. 0 = as before: the loop is chosen from the man, else the lateral slide. |
+| `hoops.steppingDefenceOn` | 0 (unchanged) | Also finds the new turn-and-run pair `bball_def_retreat_run_left/_right` (it replaces the reversed capture in the 100–160° band at 3.2 m/s and over). |
+
+**What the route does** (`anim/basketballTree.ts` `routeDefence`, pure; the modes pass the AI's `travelOffRad` only while the knob is on):
+
+- within 38° of his chest: the run (from 1.2 m/s; out at 0.9), or the closeout step while he closes out;
+- past 128° (114° where the body plays the turn-and-run pair, at its speed): the backpedal, which the stepping knob turns into the pair;
+- between: the slide on the side he TRAVELS; the crossover step when the mode's flag says so or his whole speed is past
+  `DEF_RUN_ENTER_MPS` (2.6, out at `DEF_RUN_EXIT_MPS` 2.1: both reused, neither changed);
+- 6° of hysteresis on each line, and a box-out that travels faster than 1.2 m/s runs instead of standing.
+
+**New numbers** (all behind the knobs): `ROUTE_FWD_DEG` 38, `ROUTE_BACK_DEG` 128, `ROUTE_RETREAT_DEG` 114, `ROUTE_HYST_DEG` 6,
+`ROUTE_RUN_ENTER_MPS` 1.2, `ROUTE_RUN_EXIT_MPS` 0.9. The turn-and-run clip (`anim/authored/basketball.ts` `buildDefRetreatRun`):
+stride 4.0 m/s, 135° off the chest, loop 0.27 s, foot lift 0.08 m, hips −48°, spine 34°, neck 12°. The lines come from the bench
+(`scripts/probes/hoops-gap/slide-bench.mts --state … --dirs aN`, `NOSTEER=1 TOP=3.6`: an AI body, each loop forced at each angle).
+
+**The legs layer** (`stepLegs()`): confirmed and fixed. Under a held defensive beat (hand up, steal reach) with the stepping knob on,
+the legs played the OLD captured slide while the tree played the `_v2` slide. Bench, hand up over a lateral slide at 1.5 / 2 / 2.5 m/s,
+planted-foot p90 cm a frame: 4.2 / 6.2 / 1.0 before the fix, 1.0 / 0.0 / 0.0 after. It changes nothing while the stepping knob is 0.
+
+**Measured in play** (the rig, `scripts/probes/hoops-gap/def-feet-ext.mjs` + `def-feet-read.mjs`; 1 min of bot play a run, 1v1 seeds
+7 11 23 31 47, 3v3 seeds 7 11 23; EVERY defending frame moving at 0.5 m/s or more, whatever clip plays; planted lower foot, cm a frame,
+p50 / p90):
+
+| | both 0 | stepping 1 | route 1 | stepping 1 + route 1 | stepping 1 + route 2 |
+|---|---|---|---|---|---|
+| 1v1 AI defender | 2.08 / 9.52 | 1.74 / 9.18 | 2.11 / 9.92 | **1.14 / 7.91** | 1.25 / 8.42 |
+| 1v1 you (bot) | 0.30 / 5.72 | 0.49 / 5.89 | 0.54 / 6.71 | 0.61 / 5.53 | 0.96 / 7.82 |
+| 3v3 AI defenders | 2.12 / 10.15 | 2.23 / 10.48 | 1.97 / 10.45 | 1.99 / 10.18 | 1.60 / 9.40 |
+| 3v3 you (bot) | 1.34 / 10.25 | 0.69 / 7.79 | 1.74 / 9.72 | 0.79 / 8.93 | 0.54 / 7.50 |
+
+(The "route 2" column was run before the last two changes to the route, so read it as a guide only.)
+
+**Both ship 0.** The 1v1 AI defender is better in every seed but one at p50 (five seeds: 2.09 → 1.22, 1.87 → 1.17, 1.94 → 0.54,
+2.01 → 1.76, 2.88 → 0.80). The 3v3 AI defenders are not better (three seeds: 1.98 → 2.49, 1.93 → 1.97, 3.40 → 1.86), and your own
+1v1 defender's p50 is worse with the stepping slide on. Each run plays a different game after the first possession, so differences
+under about 0.4 cm at p50 are noise. Nobody has looked at it: the meter reads feet, not how the run or the turn-and-run looks.
+
+**Controls.** The recorder's clip-name subset gives the old meter's number exactly (1v1 seed 7: 140 frames, 1.97 / 9.43, the same as
+`scripts/probes/hoops-anim/anim-ext.mjs`). With both knobs 0 the final build replays the pre-change build bit for bit (1v1 seed 7,
+3 600 frames of every body's root and feet), and the bench's 56 knobs-off rows are identical.
+
+**What still skates with both on** (AI, most frames first): the run and the closeout step when the travel is 20–40° off the chest at
+2.8 m/s and over (p50 2.4–4.5), the stance and idle loops in the 13 frames before a loop may change, the crossover step going forward
+of 60°, and every loop past about 1.5× its stride. The reversed capture backpedal still reads 1–5 cm between 160° and 180°.
