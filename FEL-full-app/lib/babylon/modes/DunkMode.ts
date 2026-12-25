@@ -1542,6 +1542,10 @@ export const DunkMode: ModeDefinition = (() => {
 
     // lane/anim-polish: the dunker's planted feet on the run-up and his free hand on the ball (drawn only, put back after the draw); the
     // head stays the posture's (the iron). Mounted last: after the dribble, the hand IK and the hinge.
+    // A PLAIN BUG (lane/motion-dunks, 2026-12-25): a skinned part is culled by a box that stays where the part stands on the floor, so with the
+    // knees up under the rim the camera kept the legs and lost the SHOES (bare stumps for 0.3 s, today's body and today's moves). He is always
+    // in the contest's picture, so his parts are always drawn (as heroOne.ts has it for the finished body).
+    for (const m of player.root.getChildMeshes(false)) if (m.skeleton) m.alwaysSelectAsActiveMesh = true;
     polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => (dribble?.active ? dribble.handBone : null) });
     ctx.camDirector.snapTo(player.root.position, rim);
     ctx.heroRef.current = player.root;
