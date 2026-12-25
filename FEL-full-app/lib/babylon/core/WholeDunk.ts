@@ -24,13 +24,13 @@ export interface WholeTake {
   clip: string;
   /** The second of the capture the clip starts at: every other number here is a capture second, as in the video. */
   t0: number;
-  /** The feet leave the floor · the last moment the trick can be called and still be the take · the slowest part begins and ends · the ball
+  /** The feet leave the floor (a call in the air goes over to the take here) · the slowest part begins and ends · the ball
    *  meets the ring · the feet are down · the take ends. */
-  off: number; callBy: number; slowFrom: number; slowTo: number; ring: number; down: number; end: number;
+  off: number; slowFrom: number; slowTo: number; ring: number; down: number; end: number;
   /** Which hand has the ball from each second on (the owner's own hands). */
   ball: readonly (readonly [number, 'Left' | 'Right'])[];
 }
-export const BETWEEN_LEGS: WholeTake = { clip: 'dunk_whole_between_legs', t0: 0.2, off: 0.71, callBy: 0.78, slowFrom: 0.92, slowTo: 1.2, ring: 1.335, down: 1.66, end: 2.06, ball: [[0, 'Right'], [0.79, 'Left'], [1.02, 'Right']] };
+export const BETWEEN_LEGS: WholeTake = { clip: 'dunk_whole_between_legs', t0: 0.2, off: 0.71, slowFrom: 0.92, slowTo: 1.2, ring: 1.335, down: 1.66, end: 2.06, ball: [[0, 'Right'], [0.79, 'Left'], [1.02, 'Right']] };
 
 /** The arms and the hips by their node's name, the suffix of a spawned body included (anim/matchNames.test.ts). */
 export const WHOLE_ARM_RE = /(Shoulder|Arm|Hand)(_|$)/, WHOLE_HIPS_RE = /(^|:)Hips(_|$)/;
