@@ -22,7 +22,7 @@
 import { handleTogether, togetherGone, type MadeRoom, type TogetherHelpers } from './together.js';   // lane/city-c10: additive
 import {
   PARTY_MAX, RESUME_GRACE_MS, KNOCK_MAX, KNOCK_TTL_MS, START_COUNTDOWN_MS,
-  cleanPartyName, cleanChatText, quickLine, emoteById, onlineMode, takeToken, freshBucket, REPORT_REASON_IDS,
+  cleanPartyName, cleanChatText, quickLine, emoteById, onlineModeGated, takeToken, freshBucket, REPORT_REASON_IDS,
   type Bucket, type RateKind, CUP_MAX_CHARS,
 } from './partyRules.js';
 
@@ -79,7 +79,12 @@ export interface Party {
   emptySince: number | null;
   /** lane/city-c10 (made1): the party's made-game room, in memory only. Absent = none. */
   made?: MadeRoom | null;
+  /** five-on-five slice 1: this party's cap (partyRules partyMaxFor: ten for a 5-on-5 party on a netd with it on). Absent = PARTY_MAX. */
+  max?: number;
 }
+
+/** The most people this party holds, counting anyone at the door. */
+export const partyMax = (p: Pick<Party, 'max'>): number => p.max ?? PARTY_MAX;
 
 /** A frame to send: to these peers. */
 export interface Out { to: string[]; msg: Record<string, unknown> }
@@ -87,8 +92,8 @@ export interface Effects { out: Out[]; close: string[] }
 
 const none = (): Effects => ({ out: [], close: [] });
 
-export function createParty(code: string, now: number): Party {
-  return { code, createdAt: now, host: null, members: new Map(), banned: new Set(), seq: 0, start: null, emptySince: now };
+export function createParty(code: string, now: number, max: number = PARTY_MAX): Party {
+  return { code, createdAt: now, host: null, members: new Map(), banned: new Set(), seq: 0, start: null, emptySince: now, ...(max !== PARTY_MAX ? { max } : {}) };
 }
 
 const admitted = (p: Party): Member[] => [...p.members.values()].filter((m) => m.admitted);
@@ -125,7 +130,7 @@ export function stateFor(p: Party, peer: string): Record<string, unknown> {
       voice: m.voice, muted: m.muted, deafened: m.deafened, activity: m.activity,
     })),
     knocking: isHost ? knocking(p).map((m) => ({ peer: m.peer, name: m.name })) : [],
-    max: PARTY_MAX,
+    max: partyMax(p),
   };
 }
 
@@ -164,7 +169,7 @@ export function connect(p: Party, a: ConnectArgs, now: number, rand: () => strin
   }
   const pub = a.claims?.pub ?? `g${rand()}`;
   if (p.banned.has(pub)) return { ok: false, reason: 'banned' };
-  if (p.members.size >= PARTY_MAX) return { ok: false, reason: 'full' };
+  if (p.members.size >= partyMax(p)) return { ok: false, reason: 'full' };
   const adult = a.claims?.adult === true;
   const first = admitted(p).length === 0;
   const mustKnock = !first && (!adult || inviteOnly(p));
@@ -305,7 +310,7 @@ export function handle(p: Party, peer: string, msg: Record<string, unknown>, now
       }
       if (t === 'p_admit') {
         if (target.admitted) return err(peer, 'no_such_member');
-        if (admitted(p).length >= PARTY_MAX) return err(peer, 'full');
+        if (admitted(p).length >= partyMax(p)) return err(peer, 'full');
         target.admitted = true; target.knockAt = null;
         return { out: broadcastState(p), close: [] };
       }
@@ -328,7 +333,9 @@ export function handle(p: Party, peer: string, msg: Record<string, unknown>, now
 
 
 /** What the socket shell lends the state machine: the report sealer (ticket.ts sealSlip, or null with no secret). */
-export interface PartyEnv { seal: ((slip: { reporterUid: string | null; reportedUid: string | null; reportedName: string; code: string; reason: string; at: number }) => string) | null }
+export interface PartyEnv { seal: ((slip: { reporterUid: string | null; reportedUid: string | null; reportedName: string; code: string; reason: string; at: number }) => string) | null;
+  /** five-on-five slice 1: this netd was started with NETD_FIVE_ON=1 (absent / false: 5-on-5 is `bad_mode`, as on every build before it). */
+  fiveOn?: boolean }
 
 const SIG_KINDS = new Set(['offer', 'answer', 'ice', 'bye']);
 const SIG_MAX_CHARS = 12_000;
@@ -407,13 +414,13 @@ function handleMore(p: Party, me: Member, isHost: boolean, msg: Record<string, u
     case 'p_start': {
       if (!isHost) return err(peer, 'host_only');
       if (limited(me, 'control', now)) return err(peer, 'slow_down');
-      const mode = onlineMode(msg.mode);
+      const mode = onlineModeGated(msg.mode, env.fiveOn === true);   // five-on-five slice 1: 5-on-5 only on a netd with it switched on
       if (!mode) return err(peer, 'bad_mode');
       if (p.start && now < p.start.at) return err(peer, 'starting');
       // the host first, then join order — unless the host names an ORDER (party2, "winners stay on": the winners, then who is
       // next up). Only admitted, connected members count; anyone it leaves out follows in join order.
       const joined = live(p).sort((a, b) => (a.peer === p.host ? -1 : b.peer === p.host ? 1 : a.seq - b.seq));
-      const named = Array.isArray(msg.order) ? (msg.order as unknown[]).filter((x): x is string => typeof x === 'string').slice(0, PARTY_MAX) : [];
+      const named = Array.isArray(msg.order) ? (msg.order as unknown[]).filter((x): x is string => typeof x === 'string').slice(0, partyMax(p)) : [];
       const first = named.map((id) => joined.find((m) => m.peer === id)).filter((m, i, a): m is Member => !!m && a.indexOf(m) === i);
       const order = [...first, ...joined.filter((m) => !first.includes(m))];
       const seats = new Map<string, string | null>();
@@ -439,7 +446,7 @@ function handleMore(p: Party, me: Member, isHost: boolean, msg: Record<string, u
       const bySeat = new Map<string, string>();
       for (const [member, seat] of s.seats) if (seat) bySeat.set(seat, member);
       if (!bySeat.has(s.seats.get(peer) ?? '')) return none();   // only a page that played may say who won
-      const winSeats = Array.isArray(msg.winners) ? (msg.winners as unknown[]).filter((x): x is string => typeof x === 'string').slice(0, PARTY_MAX) : [];
+      const winSeats = Array.isArray(msg.winners) ? (msg.winners as unknown[]).filter((x): x is string => typeof x === 'string').slice(0, partyMax(p)) : [];
       const winners = [...new Set(winSeats.map((w) => bySeat.get(w)).filter((x): x is string => !!x))];
       const losers = [...bySeat.values()].filter((m) => !winners.includes(m));
       s.resulted = true;
@@ -483,7 +490,7 @@ const TOGETHER: TogetherHelpers = { limited, audience, live };
 function startFrames(p: Party, now: number, only?: string[]): Out[] {
   const s = p.start;
   if (!s) return [];
-  const mode = onlineMode(s.mode)!;
+  const mode = onlineModeGated(s.mode, true)!;   // (a plan exists only for a mode p_start accepted)
   return live(p).filter((m) => !only || only.includes(m.peer)).map((m) => ({
     to: [m.peer],
     msg: { t: 'p_start', id: s.id, mode: mode.id, title: mode.title, path: mode.path, room: s.room, inMs: Math.max(0, s.at - now), seat: s.seats.get(m.peer) ?? null },

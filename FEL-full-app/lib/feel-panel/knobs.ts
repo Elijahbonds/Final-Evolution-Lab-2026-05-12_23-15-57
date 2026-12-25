@@ -5058,6 +5058,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/audio/court/courtBed.ts COURT_OWN_SOUND_LEVEL',
     hint: 'Multiplies every layer of the sound of the court (wind, waves, birds, gulls, hum). 1 = the first values, which nobody has listened to yet. 0 = silent. Read when a game loads.',
   },
+  // ── five-on-five (slice 1, 2026-12-25): 5-on-5 full court, online first. Foundations only; nothing reads this yet ──
+  {
+    id: 'hoops.fiveOn', label: '5-on-5 full court: off (0) / the mode may mount, once it is built (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · 5-on-5',
+    source: 'lib/babylon/hoops/fullcourt/knobs.ts FIVE_ON',
+    hint: 'Ships 0. Slice 1 built the full-court rules, the five roles, ten seats and a headless ten-AI game (docs/FIVE-ON-FIVE-PLAN.md); there is no playable mode yet, so 1 changes nothing today. Ten humans online also needs the game server updated and switched on, which is the owner\u2019s to do.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

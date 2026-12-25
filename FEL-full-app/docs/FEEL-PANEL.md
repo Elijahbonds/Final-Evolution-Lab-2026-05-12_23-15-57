@@ -8796,3 +8796,9 @@ GOLDEN=1 FEEL='{"court.ownLight":1}' PAGE=http://127.0.0.1:3998/gb.html OUT=<dir
 BEFORE=<dir> AFTER=<dir> OUT=<dir> npx tsx scripts/probes/court-hours/sheet.mts          # before | after contact sheets
 PAGE=http://127.0.0.1:3998/snd.html LOCATIONS=rooftop,orbit,venice,blossom,canopy npx tsx scripts/probes/court-hours/sound.mts
 ```
+### 5-on-5 (five-on-five slice 1, 2026-12-25; owner: "5 on 5 basketball", online first)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `hoops.fiveOn` | **0** | The switch for the 5-on-5 full-court mode. Slice 1 built the foundations only (the full-court rules, five roles, ten seats, a headless ten-AI game: `docs/FIVE-ON-FIVE-PLAN.md`), so there is no mode to turn on yet and 1 changes nothing today. The next slice's mode mounts only behind it. Ten humans online also needs the game server updated and started with its own switch (`NETD_FIVE_ON=1`), which is the owner's to do. |
+

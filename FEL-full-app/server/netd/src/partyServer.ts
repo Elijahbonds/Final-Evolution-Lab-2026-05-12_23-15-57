@@ -14,7 +14,7 @@ import { WebSocket } from 'ws';
 import {
   createParty, connect, disconnect, handle, sweep, isPartyCollectable, type Party, type Effects, type PartyEnv,
 } from './party.js';
-import { PARTY_CODE_ALPHABET, PARTY_CODE_LEN, PARTY_FEATURES, PARTY_FRAME_MAX_BYTES, parsePartyCode } from './partyRules.js';
+import { PARTY_CODE_ALPHABET, PARTY_CODE_LEN, PARTY_FEATURES, PARTY_FRAME_MAX_BYTES, parsePartyCode, FIVE_FEATURE, partyMaxFor } from './partyRules.js';
 import { verifyTicket, sealSlip } from './ticket.js';
 
 /** A bound on memory: one instance holds every party in RAM (README: single-instance state). */
@@ -31,8 +31,11 @@ const rand = (): string => randomBytes(6).toString('base64url');
 const secret = (): string | undefined => process.env.PARTY_TICKET_SECRET || undefined;
 const env = (): PartyEnv => {
   const s = secret();
-  return { seal: s ? (slip) => sealSlip(slip, s) : null };
+  return { seal: s ? (slip) => sealSlip(slip, s) : null, fiveOn: fiveOn() };
 };
+/** five-on-five slice 1: the owner's switch (unset: this file behaves exactly as before). */
+const fiveOn = (): boolean => process.env.NETD_FIVE_ON === '1';
+const features = (): string[] => (fiveOn() ? [...PARTY_FEATURES, FIVE_FEATURE] : [...PARTY_FEATURES]);
 
 function newCode(): string {
   for (let i = 0; i < 20; i++) {
@@ -57,7 +60,7 @@ function apply(code: string, fx: Effects): void {
 }
 
 export function partyHealth(): { parties: number; features: string[] } {
-  return { parties: parties.size, features: [...PARTY_FEATURES] };
+  return { parties: parties.size, features: features() };
 }
 
 export function acceptParty(ws: WebSocket): void {
@@ -109,7 +112,7 @@ function hello(ws: WebSocket, msg: Record<string, unknown>, now: number): void {
     if (parties.size >= MAX_PARTIES) { refuse('busy'); return; }
     const code = newCode();
     if (!code) { refuse('busy'); return; }
-    p = createParty(code, now);
+    p = createParty(code, now, partyMaxFor(msg.size, fiveOn()));   // five-on-five slice 1: ten only when asked for AND switched on
     parties.set(code, p);
   } else {
     const code = parsePartyCode(msg.code);
@@ -136,7 +139,7 @@ function hello(ws: WebSocket, msg: Record<string, unknown>, now: number): void {
   send(ws, {
     t: 'p_welcome', v: 1, code: p.code, you: res.member.peer, resume: res.member.resume, resumed: res.resumed,
     rights: { text: res.member.adult, voice: res.member.adult },
-    features: [...PARTY_FEATURES],   // lane/online-play (party2, additive): what this build speaks, so a page knows what to offer
+    features: features(),   // lane/online-play (party2, additive): what this build speaks, so a page knows what to offer
   });
   apply(p.code, res.effects);
 }

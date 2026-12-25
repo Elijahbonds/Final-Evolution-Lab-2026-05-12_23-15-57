@@ -1361,4 +1361,23 @@ describe('the feel knob catalogue', () => {
     }
     expect(FEEL_KNOBS.filter((k) => k.group === 'Courts · hour and sound').map((k) => k.id)).toEqual(['court.ownLight', 'court.ownSound', 'court.ownSoundLevel']);
   });
+
+  it('five-on-five slice 1: 5-on-5 ships 0, beside its constant, and no mode or menu reads it yet', () => {
+    const k = FEEL_KNOB_BY_ID.get('hoops.fiveOn')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Hoops · 5-on-5']);
+    expect(k.label).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    // nothing a player can reach asks for it: no mode in the registry, no page, no component (the next slice adds the mode behind it)
+    const hits: string[] = [];
+    const walk = (dir: string): void => {
+      for (const e of readdirSync(dir)) {
+        const f = join(dir, e);
+        if (statSync(f).isDirectory()) { if (e !== 'node_modules') walk(f); continue; }
+        if (/\.(ts|tsx)$/.test(e) && /hoops\.fiveOn|fullcourt\/knobs/.test(readFileSync(f, 'utf8'))) hits.push(f);
+      }
+    };
+    for (const dir of ['app', 'components', 'lib/babylon/modes', 'lib/net', 'lib/party']) walk(dir);
+    expect(hits).toEqual([]);
+  });
 });
