@@ -8799,7 +8799,8 @@ with the knob on or off, so turning it off takes nothing from anyone. `docs/BUIL
 |---|---|---|
 | `hoops.heldHeight` | 0 | 1 = in the 1v1 a dunk, a rim hang, a finish and a jump shot alone set how high the body is. 0 = gravity pulls on it as well, as before |
 
-**The fault, in today's game.** Those moves write the body's height every frame, but its physics capsule went on gathering fall speed. By the end of a poster's
-hang the body is drawn 14 cm under the height that was set, and at feet-down that speed drives it into the floor, which throws it 15 cm back up for about a third of
-a second. At 1 both are 0 on the real physics (`scripts/contact-system-tests.ts`, part D). The way across the floor, bumps in the air, and a defender's own jump are
-not touched. The 3v3 has no such capsule, so nothing changes there.
+**The fault, in today's game.** Those moves write the body's height every frame, but its physics capsule went on gathering fall speed, so the body is drawn under
+the height that was set: in the 1v1 itself 3.5 cm at the slam and 7.8 cm just before landing on a plain dunk, 12 to 13 cm by the end of a rim hang. After landing it
+is off the floor by 1 to 2 cm for about a quarter of a second (15 cm in the physics test
+without the game round it). At 1 both are 0, in the game and in that test (`scripts/contact-system-tests.ts`, part D). The way across the floor, bumps in the air,
+and a defender's own jump are not touched. The 3v3 has no such capsule, so nothing changes there.
