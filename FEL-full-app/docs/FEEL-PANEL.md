@@ -6639,11 +6639,14 @@ Flags:
 ## story-ch2 — Chapter 2 of Open Run (group "Story · chapter 2", lane/story-ch2, 2026-12-18)
 
 Chapter 2 is built from the approved outline (`docs/STORY-PROPOSALS-2026-12.md` §3): 17 beats in World 2 (Stormside Courts). The
-chapter keeps `placeholder: true`, the `[PLACEHOLDER]` names and the exact `[REAL-LIFE SLOT: …]` lines, and pays no XP and no Lab Credits.
+chapter's beats pay no XP and no Lab Credits. Its names and words are the owner's since 2026-12-25 (`docs/OWNER-DECISIONS.md`): the
+chapter is `placeholder: false`, cites `owner 2026-12-25 (interview)`, and its lines are pinned word for word in `story/data.test.ts`.
+Two marks are left: the rim anchor's name (`[PLACEHOLDER] Rim`, not asked about) and the three callers' labels (`[REAL-LIFE SLOT: …]`,
+shown to a player as "…": the owner kept them fictional and wrote no line for them).
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `story.ch2` | **0** | 1 = Chapter 2 follows Chapter 1, and the hub's upper gate opens on World 2. 0 = the story exactly as before. |
+| `story.ch2` | **1** (was 0 until 2026-12-25) | 1 = Chapter 2 follows Chapter 1, and the hub's upper gate opens on World 2. 0 = the story exactly as before. |
 | `story.ch2Grey` | **1** | The creeping grey: World 2's own materials drain toward grey as the court light falls. It draws nothing while `story.ch2` is 0. |
 
 **Rig** (`scripts/probes/story-ch2/ch2-rig.mts`, port 3921, phone profile: 390×844 DPR 3 touch, SwiftShader, 4× CPU throttle,
@@ -6673,16 +6676,13 @@ Every cell is inside the row; no limit was raised. Getting there took four cuts,
 
 The shadow rival's body casts no shadow. Its colours are drained in place: a swapped material undid its body merge, and 8 skinned meshes became 15.
 
-**Why `story.ch2` stays 0 although both of the brief's conditions held.** At 1, ten of the shipped story's own tests go red:
-
-- `data.test.ts`: 2
-- `progress.test.ts`: 4
-- `shown.test.ts`: 1
-- `storyMap.test.ts`: 2
-- `gates.test.ts`: 1
-
-They pin the shipped story as Chapter 1 only, approved, with no draft marks, and the upper gate leading nowhere. Flipping the knob
-means changing those tests and showing placeholder Chapter 2 text to players. That is the owner's decision.
+**Why `story.ch2` stayed 0 until 2026-12-25, and what changed.** Both of the brief's conditions held on 2026-12-18, but at 1 the
+shipped story's own tests went red (they pinned the story as Chapter 1 only, with the upper gate leading nowhere) and players would
+have read placeholder text. On 2026-12-25 the owner named the cast, picked the three open lines, read the whole script and wrote
+"I approve this story". The words went in, the knob went 0 → 1, and those tests now pin the two-chapter story (each still holds the
+Chapter 1 only case against the knob-off index and map). Also fixed then: finishing Chapter 1 now goes on to Chapter 2 in the same
+session (`StorySession.advance`, called when the end card is dismissed); before, Chapter 2 began only after a reload. The rig rows
+above are from 2026-12-18 and were not re-run on 2026-12-25: nothing drawn was changed, only words, names and the knob's default.
 
 Flags:
 - No tuned feel number changed. Every number added (storm radius 7–30 m, the light gains and decays, the 2.2 m wall, the shadow's 9 s

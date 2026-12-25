@@ -15,8 +15,8 @@
  *                  Beats 10–17.
  * Two gates lead home to the hub in free roam (after the chapter): one at the park, one at the district.
  *
- * Names: World 2 is the owner's Stormside Courts; every name the outline marks [PLACEHOLDER] stays so (bestiary.ts). Real-life slots
- * stay open (`[REAL-LIFE SLOT: …]`, the callers' words). Every number [TUNE]; nothing from a feel reference (the IP line).
+ * Names: World 2 is the owner's Stormside Courts, and its foes' names are the owner's too (bestiary.ts; 2026-12-25). The callers' words
+ * were not given (the owner kept the slots fictional and wrote no line for them), so they stay open (`[REAL-LIFE SLOT: …]`, shown as a pause). Every number [TUNE]; nothing from a feel reference (the IP line).
  */
 
 import { block, flat } from '../pieces';

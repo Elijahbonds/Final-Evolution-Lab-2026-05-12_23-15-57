@@ -1,6 +1,6 @@
 // CHAPTER 2 (lane/story-ch2; STORY-PROPOSALS §3, the approved outline): its data validates against World 2 and the Chapter 2 index;
-// every name the outline keeps a placeholder stays one and every real-life slot stays the owner's; it pays nothing; with story.ch2 at 0
-// (as it ships) the story is exactly Chapter 1's. The storm, the wall, the callers and the conditional line behave as §3.1 says; and the
+// its names and words are the owner's (approved 2026-12-25; pinned word for word in story/data.test.ts); it pays nothing; story.ch2 ships 1,
+// and at 0 the story is exactly Chapter 1's. The storm, the wall, the callers and the conditional line behave as §3.1 says; and the
 // whole chapter plays headless from a save that finished Chapter 1, through the real input path, start to end.
 import { describe, expect, it } from 'vitest';
 import { STARTER_SPELLS } from '../../magic/spells';
@@ -8,7 +8,7 @@ import { PARTNER_BOLT } from '../../story/chapter';
 import { ALL_CHAPTER_FILES, CH2_FILE, STORY_INDEX, STORY_INDEX_CH2, activeStoryIndex, chapterById, nextChapterId, storyChapters } from '../../story/data';
 import { chapterLines, validateChapter, validateStoryIndex, type ChapterContext, type StoryChapter } from '../../story/format';
 import { chapterDoneFlag } from '../../story/flags';
-import { namedOrPlaceholder } from '../../story/names';
+import { OWNER_CARD_2026_12_25, isOwnerName, namedOrPlaceholder } from '../../story/names';
 import { STORY_CH2, STORY_CH2_GREY, ch2On, ch2GreyOn } from '../../story/ch2';
 import { runPlaythrough, playthroughSaveCh2 } from '../../story/playthrough';
 import { StorySession } from '../../story/session';
@@ -37,13 +37,17 @@ const ctxOf = (): ChapterContext => {
 };
 
 describe('Chapter 2: the data', () => {
-  it('ships off: story.ch2 is 0 (the grey ships 1, measured, and draws nothing without it), so the story is Chapter 1 only, as before', () => {
-    expect([STORY_CH2, STORY_CH2_GREY]).toEqual([0, 1]);
-    expect([ch2On(), ch2GreyOn()]).toEqual([false, true]);
-    expect(activeStoryIndex()).toBe(STORY_INDEX);
-    expect(storyChapters().map((c) => c.id)).toEqual(['ch01']);
-    expect(nextChapterId('ch01')).toBeNull();
-    expect(storyWorlds().map((w) => w.id)).toEqual(['hub', 'w1']);
+  it('ships on (owner 2026-12-25: "I approve this story"): story.ch2 is 1 and the grey 1, so the story is Chapter 1 then Chapter 2; at 0 it is Chapter 1 only, as before', () => {
+    expect([STORY_CH2, STORY_CH2_GREY]).toEqual([1, 1]);
+    expect([ch2On(), ch2GreyOn()]).toEqual([true, true]);
+    expect(activeStoryIndex()).toBe(STORY_INDEX_CH2);
+    expect(storyChapters().map((c) => c.id)).toEqual(['ch01', 'ch02']);
+    expect(nextChapterId('ch01')).toBe('ch02');
+    expect(storyWorlds().map((w) => w.id)).toEqual(['hub', 'w1', 'w2']);
+    // the knob at 0 (the story as it was): Chapter 1's index, the hub and World 1, the upper gate leading nowhere
+    expect(storyChapters(STORY_INDEX).map((c) => c.id)).toEqual(['ch01']);
+    expect(nextChapterId('ch01', STORY_INDEX)).toBeNull();
+    expect(storyWorlds(false).map((w) => w.id)).toEqual(['hub', 'w1']);
     expect(buildHub().gates.find((g) => g.id === 'gate.w2')?.to).toBeNull();
   });
 
@@ -57,36 +61,42 @@ describe('Chapter 2: the data', () => {
     expect(nextChapterId('ch01', STORY_INDEX_CH2)).toBe('ch02');
     // the start screen after Chapter 1: Chapter 2, new; Chapter 1's end card now names it as what comes next
     const done = playthroughSaveCh2();
-    expect(storyProgress(done, STORY_INDEX_CH2)).toMatchObject({ kind: 'start', chapterId: 'ch02', chapterNumber: 2, placeholder: true, chaptersDone: 1, chaptersTotal: 2 });
+    expect(storyProgress(done, STORY_INDEX_CH2)).toMatchObject({ kind: 'start', chapterId: 'ch02', chapterNumber: 2, placeholder: false, chaptersDone: 1, chaptersTotal: 2 });
     expect(chapterEnding('ch01', done, STORY_INDEX_CH2)?.next?.chapterId).toBe('ch02');
-    expect(chapterEnding('ch02', done, STORY_INDEX_CH2)).toMatchObject({ xp: 0, spells: ['mind.slowTime'], next: null, draft: true });
+    expect(chapterEnding('ch02', done, STORY_INDEX_CH2)).toMatchObject({ xp: 0, spells: ['mind.slowTime'], next: null, draft: false });
     expect(buildHub({ ch2: true }).gates.find((g) => g.id === 'gate.w2')).toMatchObject({ to: { worldId: 'w2', spawnId: 'w2.start' }, opensWith: 'ch02', requires: 'flight' });
-    // the approved index is untouched; its Chapter 2 copy is a placeholder again (its "to be continued" is a draft)
+    // Chapter 1's index is untouched; the Chapter 2 index is the owner's too, and cites the card its words were approved on
     expect(STORY_INDEX.chapters.map((c) => c.id)).toEqual(['ch01']);
-    expect(STORY_INDEX_CH2.placeholder).toBe(true);
-    expect(STORY_INDEX_CH2.approved).toBeUndefined();
+    expect(STORY_INDEX_CH2.placeholder).toBe(false);
+    expect(STORY_INDEX_CH2.approved).toBe(OWNER_CARD_2026_12_25);
   });
 
-  it('the outline: 17 beats in its kinds, the new court beat three times, placeholders kept, the slots open, no pay', () => {
+  it('the outline: 17 beats in its kinds, the new court beat three times, the owner\'s names and lines in (no mark, no open slot in a line), no pay', () => {
     expect(ch02.beats.map((b) => b.kind)).toEqual([
       'cutscene', 'travel', 'dialogue', 'court', 'cutscene', 'objective', 'objective', 'fight', 'objective', 'boss', 'cutscene', 'objective',
       'choice', 'boss', 'cutscene', 'court', 'cutscene',
     ]);
-    expect(ch02.placeholder).toBe(true);
-    expect(ch02.title.startsWith('[PLACEHOLDER]')).toBe(true);
-    expect(ch02.ending?.recap.startsWith('[DRAFT]')).toBe(true);
+    expect(ch02.placeholder).toBe(false);
+    expect(ch02.approved).toBe(OWNER_CARD_2026_12_25);
+    expect(ch02.title).toBe('Chapter 2 — Play Through It');
+    expect(ch02.ending?.recap.startsWith('[DRAFT]')).toBe(false);
     for (const b of ch02.beats) expect(b.xp ?? 0, b.id).toBe(0);   // the money decision is the owner's: no XP, no Lab Credits
     expect(JSON.stringify(ch02)).not.toMatch(/credit/i);
-    for (const k of ['mentor', 'shadow', 'friend'] as const) expect(STORY_INDEX_CH2.cast[k].name.startsWith('[PLACEHOLDER]'), k).toBe(true);
-    for (const c of Object.values(STORY_INDEX_CH2.cast)) expect(namedOrPlaceholder(c.name)).toBe(true);
-    // every real-life slot is the exact outline text, a whole line, never filled in
+    expect(['mentor', 'shadow', 'friend'].map((k) => STORY_INDEX_CH2.cast[k].name)).toEqual(['The Timekeeper', 'Greyside', 'Dez']);
+    for (const c of Object.values(STORY_INDEX_CH2.cast)) { expect(namedOrPlaceholder(c.name)).toBe(true); expect(isOwnerName(c.name), c.name).toBe(true); }
+    // the three real-life slots in the lines (the court, beat 3; the mentor, 11; the friend, 17) hold the owner's lines now: none is left open
     const slots = chapterLines(ch02).map((l) => l.text).filter((t) => t.includes('REAL-LIFE SLOT'));
-    expect(slots.length).toBe(3);   // the court (beat 3), the mentor (11), the friend (16); the callers' slots are their labels
-    for (const t of slots) expect(t).toMatch(SLOT);
+    expect(slots).toEqual([]);
+    expect(Object.fromEntries(chapterLines(ch02).filter((l) => ['c2l04', 'c2l06', 'c2l13'].includes(l.id)).map((l) => [l.id, l.text]))).toEqual({
+      c2l04: 'My first dunk was on this rim. One side sits two inches lower than regulation. Only the ones who tried to dunk on it would know.',
+      c2l06: "I've seen this storm before. It doesn't stop. You learn to play in it.",
+      c2l13: "Me? I've never even made one.",
+    });
+    // the callers' words were not given (the owner kept them fictional and wrote no line), so their labels stay open slots
     for (const c of W2_CALLERS) expect(c.label).toMatch(SLOT);
-    // a player sees a pause where the owner's line will go, never the note (review shows it)
-    expect(shown(slots[0], false)).toBe('…');
-    expect(shown(slots[0], true)).toBe(slots[0]);
+    // a player sees a pause where an open slot's words will go, never the note (review shows it)
+    expect(shown(W2_CALLERS[0].label, false)).toBe('…');
+    expect(shown(W2_CALLERS[0].label, true)).toBe(W2_CALLERS[0].label);
     // the choice reads Chapter 1's stance and writes the chapter's answer
     const choice = ch02.beats.find((b) => b.kind === 'choice');
     expect(choice?.kind === 'choice' && choice.choices.map((c) => [c.flag, c.value])).toEqual([['ch02.answer', 'playing'], ['ch02.answer', 'together']]);

@@ -9,7 +9,7 @@
  * THE GUARDS. Before the card, every validator said "a name must stay `[PLACEHOLDER]` until the owner names it". They now say
  * "a name is `[PLACEHOLDER]`, or it is one the owner picked": `isOwnerName()`. A name nobody picked still fails, so an agent
  * cannot slip a name of its own past them (names.test.ts holds that with mutation checks). A name the owner has not given yet
- * (the move names, the A2 monsters, the Battle Royale's landmarks, the real-life slots) keeps its `[PLACEHOLDER]` mark.
+ * (the move names, the A2 monsters, the Battle Royale's landmarks, Chapter 2's rim anchor and its callers' words) keeps its mark.
  *
  * IP LINE (docs/ADVENTURE-PLAN.md "The IP line (strict)"): every name here is original; none is taken from a feel reference.
  * Pure: no imports.
@@ -18,7 +18,9 @@
 /** The card the names (and Chapter 1's words) were approved on. A chapter that is not a placeholder names it (format.ts). */
 export const OWNER_CARD_V14 = 'owner 2026-12-03 (card v14)';
 /** Every owner card a chapter may cite as its approval. */
-export const OWNER_CARDS: readonly string[] = [OWNER_CARD_V14];
+/** The card Chapter 2's names and words were approved on (the four-area interview, then "I approve this story"; docs/OWNER-DECISIONS.md). */
+export const OWNER_CARD_2026_12_25 = 'owner 2026-12-25 (interview)';
+export const OWNER_CARDS: readonly string[] = [OWNER_CARD_V14, OWNER_CARD_2026_12_25];
 
 /** The story's own names (STORY-PROPOSALS §1.1–§1.10, §1.13). */
 export const STORY_NAMES = Object.freeze({
@@ -44,6 +46,28 @@ export const STORY_NAMES = Object.freeze({
   lightSpirit: 'Glint',
   /** The Venice story gate (the data said "The Story Gate"). */
   storyGate: 'The Lamplit Gate',
+} as const);
+
+/**
+ * Chapter 2's names (owner 2026-12-25, the interview; docs/OWNER-DECISIONS.md "The four-area interview" and "The remaining story
+ * answers"). Their own table, so Chapter 1's stays exactly as card v14 left it.
+ */
+export const CH2_NAMES = Object.freeze({
+  /** Chapter 2's title. */
+  chapter2: 'Chapter 2 — Play Through It',
+  /** The shadow rival, the chapter's boss (cast id `shadow`, boss id `boss.shadow`). */
+  shadow: 'Greyside',
+  /** The mentor at the fence, who teaches Timeout (cast id `mentor`). */
+  mentor: 'The Timekeeper',
+  /** The friend outside the fence (cast id `friend`). */
+  friend: 'Dez',
+  /** The storm's names, approved as they stood: the mid-boss, the swarm, the flyer, the debris you jump across. */
+  downpour: 'The Downpour',
+  drizzle: 'Drizzle',
+  gust: 'Gust',
+  stormSkitter: 'Storm Skitter',
+  /** The board of everyone you helped (later chapters: named here, nothing built yet). */
+  lifted: 'The Lifted',
 } as const);
 
 /** The three partner creatures, by the Garden's species id (STORY-PROPOSALS §1.11). Their stages keep the Garden's labels. */
@@ -72,7 +96,7 @@ export const SPELL_NAMES: Readonly<Record<string, string>> = Object.freeze({
 });
 
 const OWNER_NAMES: ReadonlySet<string> = new Set<string>([
-  ...Object.values(STORY_NAMES), ...Object.values(SPECIES_NAMES), ...Object.values(SPELL_NAMES),
+  ...Object.values(STORY_NAMES), ...Object.values(CH2_NAMES), ...Object.values(SPECIES_NAMES), ...Object.values(SPELL_NAMES),
 ]);
 
 /** A name the owner picked (exactly as written here). */
