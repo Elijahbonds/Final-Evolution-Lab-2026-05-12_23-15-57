@@ -1350,4 +1350,15 @@ describe('the feel knob catalogue', () => {
     const [file, name] = k.source.split(' ');
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
+
+  it('court hours and beds (owner 2026-12-25): the three knobs in their own group, each beside its constant; 0 = as before', () => {
+    for (const [id, min, max, step] of [['court.ownLight', 0, 1, 1], ['court.ownSound', 0, 1, 1], ['court.ownSoundLevel', 0, 1.5, 0.05]] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([min, max, step, 'Courts · hour and sound']);
+      expect(k.label + k.hint, id).not.toMatch(/'/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8'), id).toContain(`export const ${name} = ${k.def};`);
+    }
+    expect(FEEL_KNOBS.filter((k) => k.group === 'Courts · hour and sound').map((k) => k.id)).toEqual(['court.ownLight', 'court.ownSound', 'court.ownSoundLevel']);
+  });
 });

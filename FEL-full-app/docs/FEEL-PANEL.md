@@ -8714,3 +8714,85 @@ of 60°, and every loop past about 1.5× its stride. The reversed capture backpe
 | Knob | Default | What it does |
 |---|---|---|
 | `hoops.defFeet1v1On` | **1** | While a 1v1 runs, the stepping-defence clips (`hoops.steppingDefenceOn`) and the travel route at level 1 (`hoops.stepRouteOn`, AI defenders) are on for that game. The two global knobs stay 0, so 3v3 and every other mode are as before. 0 = the 1v1 as before, exactly. Measured in 1v1 play (browser rig, 5 seeds, 1 min each): the rival's planted foot 2.08 / 9.52 → 1.14 / 7.91 cm a frame (p50 / p90). 3v3 measured no better (2.12 / 10.15 → 1.99 / 10.18), so it is left out. Not seen by eye or on a phone. |
+
+## Courts: each court's own hour and sound (owner 2026-12-25, "each court lit by its own hour", "each court has its own sound")
+
+Group **Courts · hour and sound**. All three are read when a game loads.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `court.ownLight` | **0** | 1 = on Blossom Park, Orbit, the Canopy Court and the Night Rooftop (1v1, 3v3, 3-Point) the sun, sky fill, grade, player rim light, sky dome and the dusk of a game come from `COURT_HOURS` (`lib/babylon/scene/courtHours.ts`). 0 = the golden hour on every court, as before. Venice keeps its sunset either way. Numbers on lights that already exist: nothing is added. |
+| `court.ownSound` | **1** | 1 = 1v1 and 3v3 play the place under the crowd (`COURT_BEDS`, `lib/babylon/audio/court/courtBed.ts`), through the weather beds' channel into the SFX bus. 0 = the crowd bed alone, as before (nothing is built). |
+| `court.ownSoundLevel` | **1** (0–1.5) | × every layer of the court's sound. |
+
+**The before pictures.** With the golden hour everywhere the Night Rooftop was lit as a sunset: sun `#FFB36B` at 2.4, sky fill
+`#FFD9A0` at 0.75, a sandy daylight deck under a night skyline, and it "went to dusk" like the others.
+
+**The light table** (`COURT_HOURS`; every number is new and nobody has judged it by eye):
+
+| Court | Hour | Key | Fill | Exposure / contrast | Rim | Dusk of a game |
+|---|---|---|---|---|---|---|
+| Blossom Park | late afternoon under the blossom | `#ffd4cc` 2.6, from [-0.6, -0.75, -0.4] | `#e8a0c8` 0.6 | 1.22 / 1.35 | `#ffdbe8` 1.4 | sun ×0.88 toward `#ff9a7c`, fill ×0.88 toward `#b48ac6`, mix 0.6 |
+| Orbit | no hour: one hard sun on a black sky | `#ffc8a4` 2.9, from [-0.75, -0.68, -0.4] | `#b4a8d4` 0.38 | 1.46 / 1.4 | `#bcd2ff` 1.5 | none |
+| Canopy Court | mid-morning through the leaves | `#ffe6b0` 2.6, from [-0.5, -0.82, -0.3] | `#dfe6a8` 0.5 | 1.16 / 1.3 | `#f2ffd6` 1.4 | sun ×0.9 toward `#ffb36b`, fill ×0.84 toward `#e8d29a`, mix 0.6 |
+| Night Rooftop | night, under the court floodlights | `#eedcff` 2.5, from [-0.6, -0.72, -0.38] | `#b4a8d4` 0.3 | 1.38 / 1.38 | `#c4a6ff` 1.8 | none |
+
+(Golden hour, for comparison: key `#ffb36b` 2.4 from [-0.6, -1, -0.35], fill `#ffd9a0` 0.75, exposure 1.12, contrast 1.12.)
+The reflections (the environment cube) stay the golden hour's: recolouring them cost the ball 20–30 % of its contrast against the
+floor. The floor is blue-green paint and the ball is orange, so any key cooler than the golden one lights the floor up and the ball
+down; that is why the night is a floodlit lilac and not a dark blue one, and why the key never sits higher than the golden one.
+
+**Readability, measured** (`scripts/probes/court-hours/shots.mts`: the real 1v1, seed 7, frozen 3 game seconds in; WCAG contrast
+ratio; "golden" is the golden rig put on the SAME frozen frame, so the two differ by the light alone; phone held sideways):
+
+| Court | stop | you vs backdrop | rival vs backdrop | ball vs floor | court lines | ball vs what is behind it |
+|---|---|---|---|---|---|---|
+| Night Rooftop | start | 2.19 → 2.45 | 1.07 → 1.24 | 3.07 → 3.75 | 3.06 → 3.11 | 2.05 → 2.05 |
+| Night Rooftop | end | 2.39 → 2.45 | 1.16 → 1.24 | 3.20 → 3.75 | 3.01 → 3.11 | 2.03 → 2.05 |
+| Orbit | start | 2.23 → 2.53 | 1.09 → 1.35 | 2.48 → 2.78 | 3.07 → 3.22 | **1.63 → 1.43** |
+| Orbit | end | 2.44 → 2.53 | 1.18 → 1.35 | 2.59 → 2.78 | 3.01 → 3.22 | **1.62 → 1.43** |
+| Blossom Park | start | 2.23 → 2.32 | 1.08 → 1.18 | 2.84 → 2.91 | 2.97 → 3.03 | **1.66 → 1.57** |
+| Blossom Park | end | 2.45 → 2.60 | 1.17 → 1.24 | 2.97 → 3.09 | 2.91 → 2.98 | 1.63 → 1.59 |
+| Canopy Court | start | 2.16 → 2.26 | 1.04 → 1.01 | 2.54 → 2.51 | 2.95 → 3.03 | 1.77 → 1.82 |
+| Canopy Court | end | 2.32 → 2.45 | 1.12 → 1.08 | 2.68 → 2.72 | 2.90 → 3.03 | 1.73 → 1.82 |
+
+On a desktop (before build → after build, separate loads) everything rose except the court lines on the Night Rooftop at the start
+of a game (3.25 → 3.09 on the same frame) and at Blossom Park (3.17 → 3.13 start, 2.95 → 2.88 end).
+Noise between two loads of one build: ball vs floor ±2 %, you vs backdrop about ±3 %, lines ±0.1 %, ball vs what is behind it ±12 %
+(it depends on which body the ball crosses), which is why that last column is read on the same frame only.
+**Why it ships 0:** the rule was "on only if every number holds on all four courts", and the three in bold plus the rooftop's desktop
+lines do not. Controls: with the knob 0 the new build's lights and grade equal the old build's value for value (rooftop and Blossom,
+start and end); Venice's are equal with the knob 1; and `CONTROL=dark` (every light ×0.15) drops the lines 3.05 → 1.81 and the
+picture's mean luminance 0.134 → 0.038 with 43 % of it crushed, so the probe does tell a bad light from a good one. The contrast
+ratio alone does not (a dark body on a lit deck scores higher), so read it beside the lines and the luminance.
+
+**Phone rows, Night Rooftop, knobs 0 → 1** (`scripts/probes/_perf-sweep.mts` on the zone page, SEED 7, RASTER 4, 6 game s,
+THROTTLE 4, `CHECK=1` green both times): 1v1 upright 86 draws / 45 meshes / 152 MB → the same; 1v1 sideways 97 / 53 / 152 → the
+same; 3v3 upright 179 / 69 / 188 → the same; 3v3 sideways 187 / 73 / 188 → the same.
+
+**The sound table** (`COURT_BEDS`, level 1; **nobody has heard any of it**):
+
+| Court | Layers (× the weather beds' own gains: wind 0.028, hum 0.012) |
+|---|---|
+| Venice | waves 0.7, gulls 0.3, wind 0.3 |
+| Blossom Park | birds 0.8, wind 0.35 |
+| Canopy Court | birds 1, wind 0.6 |
+| Orbit | hum 1 |
+| Night Rooftop | wind 0.8, hum 0.6 |
+
+Waves, birds and gulls are the weather beds' own cues (`playNature`); the hum is one new loop in `lib/envWeather/beds.ts` (brown
+noise through a 170 Hz low-pass, with a faint 420 Hz band). Rendered offline for 8 s before the master
+(`scripts/probes/court-hours/sound.mts`), RMS: Orbit hum −53.6 dBFS, rooftop hum −58.1, rooftop wind −58.1, Canopy wind −60.6,
+Blossom wind −65.5, Venice wind −66.8, against the crowd bed's own synth at −48.0. The hum first read −45.8, over the crowd, and was
+cut from 0.03 to 0.012. The cues' loudness was not measured. On the real 1v1 the same probe shows each of the five beds start with
+the crowd bed, the SFX bus it plays into fall 1 → 0.631 (−4.0 dB) under a voice line, and the bed stop with the mode; with
+`court.ownSound` 0 no bed is mounted. A phone speaker will not reproduce most of the hum.
+
+```
+ENTRY=../grade-rig/sweep-entry.mjs node scripts/probes/hoops-gap/build.mjs <site> gb     # the picture page
+ENTRY=../court-hours/sound-entry.mjs node scripts/probes/hoops-gap/build.mjs <site> snd  # the sound page
+node scripts/probes/hoops-gap/serve.mjs <site> 3998
+GOLDEN=1 FEEL='{"court.ownLight":1}' PAGE=http://127.0.0.1:3998/gb.html OUT=<dir> LOCATIONS=rooftop,orbit,blossom,canopy,venice PROFILES=landscape,desktop TAG=after npx tsx scripts/probes/court-hours/shots.mts
+BEFORE=<dir> AFTER=<dir> OUT=<dir> npx tsx scripts/probes/court-hours/sheet.mts          # before | after contact sheets
+PAGE=http://127.0.0.1:3998/snd.html LOCATIONS=rooftop,orbit,venice,blossom,canopy npx tsx scripts/probes/court-hours/sound.mts
+```

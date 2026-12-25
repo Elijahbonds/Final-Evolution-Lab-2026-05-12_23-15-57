@@ -11,7 +11,8 @@ vi.mock('../../a11y/reducedMotion', () => ({ motionPolicy: () => ({ travel }) })
 import { mountHoopsBroadcast } from './mount/hoopsBroadcast';
 import { mountHoopsCourt } from './mount/hoopsCourt';
 import { mountHoopsScuffs } from './hoopsScuffs';
-import { DUSK_START, GLOW_GAIN, LAMP_GAIN, duskTarget, gameProgress, mountDusk } from './mount/hoopsDusk';
+import { DUSK_START, GLOW_GAIN, LAMP_GAIN, duskTarget, gameProgress, mountDusk, pickedCourtDusk } from './mount/hoopsDusk';
+import { COURT_HOURS } from '../scene/courtHours';
 import { CAGE, LINK_CELL_M, PLAY, clearOfPlay, latticeSegments, mountStreetball, panelShown, streetballPlan, paintBoombox } from './streetballDressing';
 import { fixtureRole } from '../scene/FixtureLights';
 import { GLOW_MESH, GLOW_MATERIAL } from '../scene/EmissiveGlow';
@@ -260,6 +261,39 @@ describe('the dusk mount', () => {
     const k = litRig(); const h = mountDusk(k.ctx, () => 1);
     k.frame(60 * 5); h.dispose(); const at = k.sun.intensity; k.frame(60 * 5);
     expect(k.sun.intensity).toBe(at);
+  });
+});
+
+// ── a picked court's own dusk (owner 2026-12-25, court.ownLight; scene/courtHours.ts) ───────────────────
+describe('a court\'s own dusk', () => {
+  const plan = COURT_HOURS.blossom.dusk!;
+  it('no plan is the golden hour\'s dusk exactly (the default is what shipped), and a plan ends on its own numbers', () => {
+    expect(pickedCourtDusk()).toBeUndefined();   // no page, no pick: Venice
+    for (const p of [0, 0.2, 0.5, 0.8, 1]) expect(duskTarget(p, undefined)).toEqual(duskTarget(p));
+    const t0 = duskTarget(0.2, plan), t1 = duskTarget(1, plan);
+    expect([t0.sunK, t0.hemiK, t0.sunMix, t0.hemiMix, t0.lampK, t0.glowK, t0.k]).toEqual([1, 1, 0, 0, 1, 1, 0]);
+    expect([t1.sunK, t1.hemiK, t1.sunMix, t1.lampK, t1.glowK, t1.k]).toEqual([plan.sunEnd, plan.hemiEnd, plan.mix, plan.lampGain, plan.glowGain, 1]);
+  });
+  it('a plan moves the key toward ITS colour, not the golden hour\'s dusk; the direction stays', () => {
+    const a = litRig(), b = litRig(); const ha = mountDusk(a.ctx, () => 1, plan), hb = mountDusk(b.ctx, () => 1, undefined);
+    a.frame(60 * 25); b.frame(60 * 25);
+    expect(a.sun.intensity).toBeCloseTo(2.4 * plan.sunEnd, 1); expect(a.sun.diffuse.equals(b.sun.diffuse)).toBe(false);
+    expect(a.sun.direction.equals(a.dir0)).toBe(true);
+    ha.dispose(); hb.dispose();
+  });
+  it('\'none\' (the Night Rooftop, Orbit): nothing moves at the end of a game, no observer is left, and the probes\' snap still reads', () => {
+    const k = litRig(), before = k.scene.onBeforeRenderObservable.observers.length;
+    const h = mountDusk(k.ctx, () => 1, 'none');
+    expect(k.scene.onBeforeRenderObservable.observers.length).toBe(before);
+    k.frame(60 * 25);
+    expect([k.sun.intensity, k.hemi.intensity, k.lamp.intensity]).toEqual([2.4, 0.75, 10]);
+    h.snap(1); expect(h.progress).toBe(1); h.dispose();
+  });
+  it('snap puts the lights at a progress on the next frame (the probe\'s frozen frame); force without it still eases', () => {
+    const k = litRig(); const h = mountDusk(k.ctx, () => 1);
+    h.snap(1); k.frame(1);
+    expect(h.progress).toBeGreaterThan(0.99); expect(k.sun.intensity).toBeLessThan(2.4 * 0.9);
+    h.dispose();
   });
 });
 

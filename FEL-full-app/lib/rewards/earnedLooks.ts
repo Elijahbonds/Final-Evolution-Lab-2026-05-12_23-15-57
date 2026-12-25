@@ -24,7 +24,7 @@ export interface EarnedLook {
 
 /** One look per story chapter (rw2: "one chapter cosmetic"). */
 export const CHAPTER_LOOKS: Readonly<Record<string, EarnedLook>> = {
-  ch01: { itemId: 'earned_ch01_wristband', slot: 'accessory', name: '[PLACEHOLDER] Chapter 1 Wristband', accent: '#FFB347', from: 'chapter' },
+  ch01: { itemId: 'earned_ch01_wristband', slot: 'accessory', name: 'Stonerise Wristband', accent: '#FFB347', from: 'chapter' },
   ch02: { itemId: 'earned_ch02_headband', slot: 'headwear', name: 'Stormside Headband', accent: '#5AC8FA', from: 'chapter' },
 };
 

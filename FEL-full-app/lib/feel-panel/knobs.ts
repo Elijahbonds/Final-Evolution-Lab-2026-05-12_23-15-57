@@ -5042,6 +5042,22 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/oneLook.ts ONE_LOOK',
     hint: 'One standard for the whole picture: light with a direction, a sky that belongs to the place, no large surface left one flat colour, and people and props that stand on the ground on a phone too. Skateboarding, Karate Versus, the Dunk and the Dunk Duel already have their look and never change. Set it before a game loads. 0 = every mode as before.',
   },
+  // ── court hours and beds (owner 2026-12-25): each picked hoops court lit by its own hour, with its own sound under the crowd ──
+  {
+    id: 'court.ownLight', label: 'Each picked court lit by its own hour (1) / the golden hour on every court (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Courts · hour and sound',
+    source: 'lib/babylon/scene/courtHours.ts COURT_OWN_LIGHT',
+    hint: '1v1, 3v3 and 3-Point on Blossom Park, Orbit, the Canopy Court and the Night Rooftop: the sun, the sky fill, the grade, the rim light on the players and what the dusk of a game does belong to the place (the rooftop is night from the first frame and does not go to dusk; Orbit does not either). Venice keeps its sunset. Numbers on lights that are already there: no draw, mesh or texture is added. Set it before a game loads. 0 = as before. Ships 0: measured on frozen frames most readability numbers rose, but the ball against the player behind it fell on a phone in Orbit and at Blossom Park, and the lines fell on a desktop on the rooftop, so it waits for an eye.',
+  },
+  {
+    id: 'court.ownSound', label: 'Each court has its own sound under the crowd (1) / the crowd alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · hour and sound',
+    source: 'lib/babylon/audio/court/courtBed.ts COURT_OWN_SOUND',
+    hint: '1v1 and 3v3: waves and gulls at Venice, birds and leaves at Blossom Park and the Canopy Court, a low hum in Orbit, wind and the low rumble of the city on the Night Rooftop. Made on the device, no recordings. It plays through the SFX level, ducks under every voice and is silent when the crowd bed is. Set it before a game loads. 0 = as before.',
+  },
+  {
+    id: 'court.ownSoundLevel', label: 'The sound of each court: how loud (× the table)', def: 1, min: 0, max: 1.5, step: 0.05, unit: '×', group: 'Courts · hour and sound',
+    source: 'lib/babylon/audio/court/courtBed.ts COURT_OWN_SOUND_LEVEL',
+    hint: 'Multiplies every layer of the sound of the court (wind, waves, birds, gulls, hum). 1 = the first values, which nobody has listened to yet. 0 = silent. Read when a game loads.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

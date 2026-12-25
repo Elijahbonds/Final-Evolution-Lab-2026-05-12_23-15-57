@@ -2859,3 +2859,23 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **Who is matched with strangers:** verified adults only. Teens play invited friends, with AI in the other seats (the existing rule).
 - **Not decided:** the place's name; game length, fouls and free throws; positions; rewards and ranking; whether to pay for a server that
   runs the game itself (today one player's page runs it, which can be cheated); what phones get if ten bodies do not fit their budget.
+
+## Online, the game server, 5-on-5 rules, and two names (decision card, 2026-12-25)
+
+- **The netd redeploy: prepare it; the owner triggers it.** Agents write and test the server changes and a one-page checklist: the cap of
+  10 for 5-on-5, input sent to the host only, per-room socket lists, an explicit connection limit, size and rate limits, signed seats.
+  Nothing goes live until the owner runs the deploy.
+- **A server that runs the game itself: yes, and straight for basketball** (not battle royale first). It runs on the owner's Google Cloud,
+  sized from a load test, with a monthly cost estimate brought to the owner **before anything is switched on**.
+- **Dependencies: ask each time.** The standing rule holds, for the game server too.
+- **The city: friends only, with a bigger party** than six once the server is redeployed. Strangers are never shown.
+- **5-on-5:**
+  - **Four 5-minute quarters.**
+  - **Fouls with free throws and a bonus:** shooting fouls go to the line; from the fifth team foul in a quarter every foul does; six fouls
+    and the player fouls out, replaced by AI.
+  - **Positions: your build decides** (height and ratings set it; no picker).
+  - **Rewards: XP and a win-loss record only** until the game server exists. No rank, no Lab Credits, no stakes.
+  - **The place is called Evolution Rec.** The indoor gym is its home.
+- **The monster maker's 3D builder is code-built** from the drawing (outline inflated to a body, painted with the drawing, fitted to an
+  existing monster skeleton). No AI model; it runs on the player's device and the drawing does not leave it.
+- **Chapter 1's reward is the Stonerise Wristband.**

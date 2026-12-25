@@ -15,6 +15,7 @@ import { Color3 } from '@babylonjs/core';
 import type { ModeContext } from '../../core/ModeHarness';
 import { MOODS } from '../../scene/moods';
 import { motionPolicy } from '../../../a11y/reducedMotion';
+import { pickedCourtHour, type CourtDusk } from '../../scene/courtHours';   // owner 2026-12-25: each picked court's own hour (court.ownLight)
 
 /** The game is dusk by the time it is this far gone: nothing happens before the first fifth, it is complete at the end. */
 export const DUSK_START = 0.2;
@@ -30,9 +31,11 @@ export interface DuskTarget { /** 0..1, the eased progress */ k: number; sunK: n
 const smooth = (t: number): number => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x); };
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 
-/** Pure: where the lights want to be when the game is `progress01` gone. At 0 every factor is 1 and every mix 0. */
-export function duskTarget(progress01: number): DuskTarget {
+/** Pure: where the lights want to be when the game is `progress01` gone. At 0 every factor is 1 and every mix 0.
+ *  `plan`: a picked court's own dusk (courtHours.ts), its values at the end of the game; absent = golden hour to dusk, as before. */
+export function duskTarget(progress01: number, plan?: CourtDusk): DuskTarget {
   const k = smooth((progress01 - DUSK_START) / (1 - DUSK_START));
+  if (plan) return { k, sunK: lerp(1, plan.sunEnd, k), hemiK: lerp(1, plan.hemiEnd, k), sunMix: k * plan.mix, hemiMix: k * plan.mix, lampK: lerp(1, plan.lampGain, k), glowK: lerp(1, plan.glowGain, k) };
   const g = MOODS.goldenHour, d = MOODS.dusk;
   const reach = k * DUSK_REACH;
   return {
@@ -51,19 +54,25 @@ export function gameProgress(scores: { me: number; foe: number; target: number }
   return Math.max(0, Math.min(1, Math.max(byScore, byClock)));
 }
 
-export interface DuskHandle { /** the eased progress 0..1 the lights are at */ readonly progress: number; dispose(): void }
+export interface DuskHandle { /** the eased progress 0..1 the lights are at */ readonly progress: number; /** Probes: put the eased progress here at once (no four-second settle). */ snap(progress: number): void; dispose(): void }
+
+/** The picked court's dusk: a plan of its own, 'none' where the light does not move over a game (the Night Rooftop, Orbit), or undefined
+ *  for the golden hour's dusk as before (Venice, `court.ownLight` 0). Read once, at mount, like the rig's own read of the hour. */
+export function pickedCourtDusk(): CourtDusk | 'none' | undefined { const h = pickedCourtHour(); return h ? h.dusk ?? 'none' : undefined; }
 
 /** Ease the rig's lights toward the game's dusk. `progress` is read each frame. Nothing is touched until the game is past DUSK_START. */
-export function mountDusk(ctx: ModeContext, progress: () => number): DuskHandle {
+export function mountDusk(ctx: ModeContext, progress: () => number, plan: CourtDusk | 'none' | undefined = pickedCourtDusk()): DuskHandle {
   const { scene } = ctx;
+  // a court whose light does not move: nothing is mounted, and the eased progress still reads (the probes' force and snap)
+  if (plan === 'none') { let held = 0; return { get progress() { return held; }, snap(p) { held = Math.max(0, Math.min(1, p)); }, dispose() { /* nothing mounted */ } }; }
   let base: { sun: number; sunC: Color3; hemi: number; hemiC: Color3; glow: number; lamps: Map<unknown, number> } | null = null;
   let eased = 0;
-  const sunTo = Color3.FromHexString(MOODS.dusk.sun), skyTo = Color3.FromHexString(MOODS.dusk.sky);
+  const sunTo = Color3.FromHexString(plan?.sun ?? MOODS.dusk.sun), skyTo = Color3.FromHexString(plan?.sky ?? MOODS.dusk.sky);
   const obs = scene.onBeforeRenderObservable.add(() => {
     if (!motionPolicy().travel) return;
     const dt = Math.min(0.1, scene.getEngine().getDeltaTime() / 1000);
     eased += (Math.max(0, Math.min(1, progress())) - eased) * (1 - Math.exp(-dt / DUSK_EASE_S));
-    const t = duskTarget(eased);
+    const t = duskTarget(eased, plan);
     if (t.k < 1e-3 && !base) return;
     const L = ctx.lights;
     if (!base) base = { sun: L.sun.intensity, sunC: L.sun.diffuse.clone(), hemi: L.hemi.intensity, hemiC: L.hemi.diffuse.clone(), glow: L.glow?.layer.intensity ?? 1, lamps: new Map() };
@@ -75,5 +84,5 @@ export function mountDusk(ctx: ModeContext, progress: () => number): DuskHandle 
     const fx = L.fixtureLights;   // mounted by the rig after load(): read each frame
     if (fx) for (const l of fx.lights) { if (!base.lamps.has(l)) base.lamps.set(l, l.intensity); l.intensity = (base.lamps.get(l) as number) * t.lampK; }
   });
-  return { get progress() { return eased; }, dispose() { scene.onBeforeRenderObservable.remove(obs); } };
+  return { get progress() { return eased; }, snap(p) { eased = Math.max(0, Math.min(1, p)); }, dispose() { scene.onBeforeRenderObservable.remove(obs); } };
 }

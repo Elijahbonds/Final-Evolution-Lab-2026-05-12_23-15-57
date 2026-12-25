@@ -68,6 +68,7 @@ describe('earned-only looks: worn, never sold', () => {
     for (const l of ALL_EARNED_LOOKS) {   // the training and closet looks were named by the owner 2026-12-22
       if (l.from === 'training' || l.from === 'closet') expect(l.name).not.toMatch(/\[/);
       else if (l.itemId === 'earned_ch02_headband') expect(l.name).toBe('Stormside Headband');
+      else if (l.itemId === 'earned_ch01_wristband') expect(l.name).toBe('Stonerise Wristband');   // owner 2026-12-25 (decision card); was a placeholder
       else expect(l.name).toMatch(/^\[PLACEHOLDER\] /);
     }
     expect(FRIENDS_LADDER.map((r) => r.friends)).toEqual([1, 3, 5, 10]);
