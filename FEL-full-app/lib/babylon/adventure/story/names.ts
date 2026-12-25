@@ -68,6 +68,10 @@ export const CH2_NAMES = Object.freeze({
   stormSkitter: 'Storm Skitter',
   /** The board of everyone you helped (later chapters: named here, nothing built yet). */
   lifted: 'The Lifted',
+  /** The three callers' words (owner 2026-12-25: "Homework, a shift, your little brother"); a player reads "<label> · answer it". */
+  callerFirst: 'Homework',
+  callerHome: 'Your little brother needs picking up',
+  callerStore: 'A shift at the store',
 } as const);
 
 /** The three partner creatures, by the Garden's species id (STORY-PROPOSALS §1.11). Their stages keep the Garden's labels. */

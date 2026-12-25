@@ -35,6 +35,7 @@ describe('the owner\'s names (card v14), exactly as picked', () => {
     expect(CH2_NAMES).toEqual({
       chapter2: 'Chapter 2 — Play Through It', shadow: 'Greyside', mentor: 'The Timekeeper', friend: 'Dez',
       downpour: 'The Downpour', drizzle: 'Drizzle', gust: 'Gust', stormSkitter: 'Storm Skitter', lifted: 'The Lifted',
+      callerFirst: 'Homework', callerHome: 'Your little brother needs picking up', callerStore: 'A shift at the store',   // the callers' words, given later the same day
     });
     for (const n of Object.values(CH2_NAMES)) expect(isOwnerName(n), n).toBe(true);
     expect(STORY_INDEX_CH2.cast).toMatchObject({ mentor: { name: 'The Timekeeper' }, shadow: { name: 'Greyside' }, friend: { name: 'Dez' } });

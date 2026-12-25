@@ -1469,6 +1469,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // hoops-step-route (2026-12-25): the defence loop follows the travel against the chest (anim/basketballTree routeDefence).
   {
+    id: 'hoops.defFeet1v1On', label: '1v1: defenders step instead of skating (the stepping clips + the route, 1v1 only)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/basketballTree.ts DEF_FEET_1V1_ON',
+    hint: 'Owner 2026-12-25: on in 1v1 only. While a 1v1 runs, the stepping-defence clips and the travel route (AI defenders) are on for that game, whatever the two knobs below say. Measured in 1v1 play: the rival\'s planted foot 2.08 → 1.14 cm a frame. 3v3 measured no better, so it is not included. 0 = the 1v1 as before, exactly.',
+  },
+  {
     id: 'hoops.stepRouteOn', label: 'Defence: the loop follows the travel — slide only sideways, run forward, backpedal back (0 = off, 1 = AI defenders, 2 = you too)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · transitions',
     source: 'lib/babylon/anim/basketballTree.ts STEP_ROUTE_ON',
     hint: '1: a moving AI defender (mates and rivals) plays the loop whose feet go the way he travels against his chest: the lateral slide only inside its cone and speed, the run going forward (a box-out that travels too), the backpedal going back, with hysteresis on the lines. 2: your own defender too (measured worse in play: see docs/FEEL-PANEL.md). 0: the loop is chosen from the man (retreat / approach / closeout), else the lateral slide, as before.',

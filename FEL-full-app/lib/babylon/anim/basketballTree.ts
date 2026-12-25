@@ -294,7 +294,15 @@ export const BACKPEDAL_REVERSE_ON = 1;
  *  The beaten diagonal (a retreat whose travel is more than STEP_RETREAT_MIN_DEG off the chest, faster than STEP_RETREAT_ENTER_MPS) plays
  *  the turn-and-run pair inside the backpedal's state. Knob off (the default) = today exactly, whatever the rig owns. */
 export const STEPPING_DEFENCE_ON = 0;
-export function steppingDefenceOn(): boolean { return feel('hoops.steppingDefenceOn', STEPPING_DEFENCE_ON) >= 0.5; }
+/** THE DEFENCE'S FEET, BY MODE (owner 2026-12-25: "On in 1v1 only"). The stepping clips and the route measured better in 1v1 play (the AI
+ *  defender's planted foot 2.08 / 9.52 → 1.14 / 7.91 cm a frame, p50 / p90) and no better in 3v3, so the two global knobs stay 0 and the 1v1
+ *  turns both on for itself: `hoops.defFeet1v1On` (1; 0 = the 1v1 as before, exactly). OneVOneMode sets this while it runs and clears it when
+ *  it ends; every other mode leaves it false. It is the stepping clips plus the route at level 1 (AI defenders; the hero is left out). */
+export const DEF_FEET_1V1_ON = 1;
+let modeDefFeet = false;
+export function setModeDefenceFeet(on: boolean): void { modeDefFeet = on; }
+export function modeDefenceFeet(): boolean { return modeDefFeet; }
+export function steppingDefenceOn(): boolean { return modeDefFeet || feel('hoops.steppingDefenceOn', STEPPING_DEFENCE_ON) >= 0.5; }
 /** The §6b names (without the `bball_` / `bball_mc_` prefix), by the state they replace, and the stride (m/s at rate 1) each is made at. */
 export const STEP_CLIPS: Readonly<Partial<Record<BasketballAnimState, { name: string; strideMps: number }>>> = {
   defend_slide: { name: 'defend_slide_left_v2', strideMps: 2.4 },
@@ -339,7 +347,7 @@ export const STEP_ROUTE_ON = 0;
  *  at 1 because in play the route made HIS feet worse (the bot hero on defence, 5 seeds of 1v1: planted-foot p50 / p90 0.30 / 5.72 cm a
  *  frame before, 0.67–0.96 / 7.1–7.8 routed): his pelvis already turns toward his travel (anim/hipSteer), his closeout's chop steps
  *  forgive a diagonal, and a person's stick changes the travel faster than a loop can change. `steered` = this body wears the steer. */
-export function stepRouteOn(steered = false): boolean { const v = feel('hoops.stepRouteOn', STEP_ROUTE_ON); return v >= 1.5 || (v >= 0.5 && !steered); }
+export function stepRouteOn(steered = false): boolean { const v = Math.max(modeDefFeet ? 1 : 0, feel('hoops.stepRouteOn', STEP_ROUTE_ON)); return v >= 1.5 || (v >= 0.5 && !steered); }
 export const ROUTE_FWD_DEG = 38, ROUTE_BACK_DEG = 128, ROUTE_HYST_DEG = 6;
 /** …and the backward line where the turn-and-run pair plays (the rig owns it, `hoops.steppingDefenceOn`, at its speed). The same bench,
  *  3 / 4 m/s: the pair reads 0.0 / 0.0–1.1 from 112 to 150 deg and 0.0 / 7.5–19 at 105 (the crossover step there: 0.0 / 0.2–0.3). */

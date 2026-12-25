@@ -92,11 +92,15 @@ describe('Chapter 2: the data', () => {
       c2l06: "I've seen this storm before. It doesn't stop. You learn to play in it.",
       c2l13: "Me? I've never even made one.",
     });
-    // the callers' words were not given (the owner kept them fictional and wrote no line), so their labels stay open slots
-    for (const c of W2_CALLERS) expect(c.label).toMatch(SLOT);
-    // a player sees a pause where an open slot's words will go, never the note (review shows it)
-    expect(shown(W2_CALLERS[0].label, false)).toBe('…');
-    expect(shown(W2_CALLERS[0].label, true)).toBe(W2_CALLERS[0].label);
+    // 2026-12-25 (later the same day): the owner gave the callers' words ("Homework, a shift, your little brother"), so the labels are his,
+    // no longer open slots. This was `for (const c of W2_CALLERS) expect(c.label).toMatch(SLOT)`.
+    expect(W2_CALLERS.map((c) => c.label)).toEqual(['Homework', 'Your little brother needs picking up', 'A shift at the store']);
+    for (const c of W2_CALLERS) { expect(isOwnerName(c.label), c.label).toBe(true); expect(c.label).not.toMatch(SLOT); }
+    // a player sees a pause where an open slot's words would go, never the note (review shows it) — still true of any slot left anywhere
+    const openSlot = '[REAL-LIFE SLOT: an example]';
+    expect(openSlot).toMatch(SLOT);
+    expect(shown(openSlot, false)).toBe('…');
+    expect(shown(openSlot, true)).toBe(openSlot);
     // the choice reads Chapter 1's stance and writes the chapter's answer
     const choice = ch02.beats.find((b) => b.kind === 'choice');
     expect(choice?.kind === 'choice' && choice.choices.map((c) => [c.flag, c.value])).toEqual([['ch02.answer', 'playing'], ['ch02.answer', 'together']]);

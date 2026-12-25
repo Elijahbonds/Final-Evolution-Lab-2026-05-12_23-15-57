@@ -2832,3 +2832,13 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **Where drawn monsters appear:** the creator's own story packs; a gallery on their Creator Card; as a partner creature; a shared library
   other creators can use, with credit.
 - **Teens:** draw and play privately (themselves and invited friends); nothing of theirs is public.
+
+### Four follow-up answers (same interview, 2026-12-25)
+
+- **Chapter 2's callers:** "Homework, a shift, your little brother". Placed as "Homework" (the first caller), "Your little brother needs
+  picking up" and "A shift at the store". `assumption:` the wording of the second and third is the one shown to the owner on the question.
+- **The end card's button** reads **"Next chapter"** when a next chapter exists; "Keep exploring" stays for the last one.
+- **Defenders' feet: on in 1v1 only.** `hoops.defFeet1v1On` 1 turns the stepping clips and the travel route on while a 1v1 runs; the two
+  global knobs stay 0, so 3v3 is as before. Measured in 1v1 play (browser rig, 5 seeds): the rival's planted foot 2.08 / 9.52 → 1.14 / 7.91
+  cm a frame (p50 / p90). The owner has not seen it; the retreat-run clips were authored blind.
+- **Chapter 2's reward** is the **Stormside Headband**. (Chapter 1's wristband was not asked about and keeps its placeholder name.)

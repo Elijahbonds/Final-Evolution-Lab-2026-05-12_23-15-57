@@ -4,7 +4,7 @@
 // plays (it played the OLD slide paced at the NEW clip's stride with `hoops.steppingDefenceOn` on).
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  BasketballAnimTree, chooseBasketballClip, routeDefence, STEP_ROUTE_ON, ROUTE_FWD_DEG, ROUTE_BACK_DEG, ROUTE_HYST_DEG, ROUTE_RUN_ENTER_MPS, ROUTE_RUN_EXIT_MPS,
+  BasketballAnimTree, chooseBasketballClip, routeDefence, setModeDefenceFeet, modeDefenceFeet, steppingDefenceOn, stepRouteOn, STEP_ROUTE_ON, ROUTE_FWD_DEG, ROUTE_BACK_DEG, ROUTE_HYST_DEG, ROUTE_RUN_ENTER_MPS, ROUTE_RUN_EXIT_MPS,
   STEP_CLIPS, STEP_RETREAT_MAX_DEG, STEP_RETREAT_MIN_DEG, STEP_RETREAT_ENTER_MPS, STEP_RETREAT_EXIT_MPS, ROUTE_RETREAT_DEG, DEF_RUN_ENTER_MPS, DEF_RUN_EXIT_MPS, type AnimTreeInput, type BasketballAnimState,
 } from './basketballTree';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
@@ -236,5 +236,19 @@ describe('the legs under a defensive beat play the stepping clip the tree plays 
     const d = r.drives.at(-1)!;
     expect(d.loopClip).toBe('bball_defend_slide_right');
     expect(d.rate).toBeCloseTo(2.0 / 1.7, 2);   // the right capture's own stride (StrideMatch byState)
+  });
+});
+
+describe('the defence feet by mode (hoops.defFeet1v1On; owner 2026-12-25: on in 1v1 only)', () => {
+  afterEach(() => setModeDefenceFeet(false));
+  it('off (every mode but a running 1v1): both follow their knobs, which ship 0', () => {
+    knobs({}); expect(modeDefenceFeet()).toBe(false);
+    expect(steppingDefenceOn()).toBe(false); expect(stepRouteOn()).toBe(false); expect(stepRouteOn(true)).toBe(false);
+  });
+  it('set by the 1v1: the stepping clips and the route at level 1 (AI defenders; the hero with the hip steer is left out)', () => {
+    knobs({}); setModeDefenceFeet(true);
+    expect(steppingDefenceOn()).toBe(true); expect(stepRouteOn()).toBe(true); expect(stepRouteOn(true)).toBe(false);
+    knobs({ 'hoops.stepRouteOn': 2 }); expect(stepRouteOn(true)).toBe(true);   // the global knob can still raise it
+    setModeDefenceFeet(false); knobs({ 'hoops.stepRouteOn': 0 }); expect(steppingDefenceOn()).toBe(false); expect(stepRouteOn()).toBe(false);
   });
 });

@@ -21,7 +21,7 @@
 
 import { block, flat } from '../pieces';
 import { v3, type StoryCallerSpec, type StoryWorldSpec } from '../story/spec';
-import { STORY_NAMES } from '../../story/names';
+import { STORY_NAMES, CH2_NAMES } from '../../story/names';
 import { W1_WALL } from '../ch1/world1';
 import { RIM_HEIGHT_M } from '../../../core/courtDims';
 
@@ -63,9 +63,9 @@ export const RING_ID = /^w2\.(park|event)\.ring\./;
 /** The callers (STORY-PROPOSALS §3.1: spirits of responsibilities, never enemies). Each calls from its door; its short task is to
  *  carry something to its drop and come back to the court. Their words are the owner's real-life slots. */
 export const W2_CALLERS: StoryCallerSpec[] = [
-  { id: 'caller.first', court: 'park', label: '[REAL-LIFE SLOT: the first thing that pulled you away]', pos: v3(-22, 0, 158), drop: v3(-24, 0, 214) },
-  { id: 'caller.home', court: 'event', label: '[REAL-LIFE SLOT: homework, a shift, a little brother to pick up]', pos: v3(-24, 0, 366), drop: v3(-24, 0, 404) },
-  { id: 'caller.store', court: 'event', label: '[REAL-LIFE SLOT: homework, a shift, a little brother to pick up]', pos: v3(24, 0, 378), drop: v3(24, 0, 342) },
+  { id: 'caller.first', court: 'park', label: CH2_NAMES.callerFirst, pos: v3(-22, 0, 158), drop: v3(-24, 0, 214) },
+  { id: 'caller.home', court: 'event', label: CH2_NAMES.callerHome, pos: v3(-24, 0, 366), drop: v3(-24, 0, 404) },
+  { id: 'caller.store', court: 'event', label: CH2_NAMES.callerStore, pos: v3(24, 0, 378), drop: v3(24, 0, 342) },
 ];
 
 export function buildWorld2(): StoryWorldSpec {

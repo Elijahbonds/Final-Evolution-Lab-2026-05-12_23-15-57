@@ -8708,3 +8708,9 @@ under about 0.4 cm at p50 are noise. Nobody has looked at it: the meter reads fe
 **What still skates with both on** (AI, most frames first): the run and the closeout step when the travel is 20–40° off the chest at
 2.8 m/s and over (p50 2.4–4.5), the stance and idle loops in the 13 frames before a loop may change, the crossover step going forward
 of 60°, and every loop past about 1.5× its stride. The reversed capture backpedal still reads 1–5 cm between 160° and 180°.
+
+### 1v1-only defence feet (owner 2026-12-25: "On in 1v1 only")
+
+| Knob | Default | What it does |
+|---|---|---|
+| `hoops.defFeet1v1On` | **1** | While a 1v1 runs, the stepping-defence clips (`hoops.steppingDefenceOn`) and the travel route at level 1 (`hoops.stepRouteOn`, AI defenders) are on for that game. The two global knobs stay 0, so 3v3 and every other mode are as before. 0 = the 1v1 as before, exactly. Measured in 1v1 play (browser rig, 5 seeds, 1 min each): the rival's planted foot 2.08 / 9.52 → 1.14 / 7.91 cm a frame (p50 / p90). 3v3 measured no better (2.12 / 10.15 → 1.99 / 10.18), so it is left out. Not seen by eye or on a phone. |
