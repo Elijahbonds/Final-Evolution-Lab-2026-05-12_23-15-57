@@ -8691,3 +8691,13 @@ No speed, distance, timing window or hitbox changes with any of them. What was m
 It is read when an exercise opens (or `?art.muscleLayer=1` on a page load). Bodies with a muscle layer: the kit man, the kit woman and the
 finished 1v1 player. Any other body (the 3D scan) keeps the coloured view. Three exercises have checked timing: a squat, a hinge, a push-up;
 on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the rest.
+
+## rig-bar: the finished players' skeleton (group "Art · players", lane/rig-bar, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `anim.rigExtras` | 0 | 1 = the finished man and woman get finger bones and small helper bones: the palm turns to the ball, the fingers close until they touch it or the rim, and turned forearms, bent elbows and knees and raised shoulders keep their thickness. 0 = the same file and bones as before |
+
+It does nothing unless `art.heroOne` or `art.castOne` is on. Every move keeps its pose on the 22 main bones. **One number moves with it at 1:** the held ball
+sits up to 6 cm further out, in the palm, where before it was inside the edge of the hand; a shot leaves from there. Takes a new match, or
+`?anim.rigExtras=1` on a page load. Measurements and pictures: `docs/RIG-BAR.md`.
