@@ -60,6 +60,20 @@ describe('a finished file is ready for the creator', () => {
     expect(c!.rect === null).toBe(!u.includes('.mobile.')); if (c!.rect) { expect(c!.rect).toHaveLength(4); expect(Math.min(...c!.rect)).toBeGreaterThanOrEqual(0); expect(Math.max(...c!.rect)).toBeLessThanOrEqual(1); }
     expect(g.meshes.filter((m) => m.name === UNDER_BODY)).toHaveLength(1);
   });
+  it.each(FILES)('%s: every face movement in the file the game loads really moves something', (u) => {
+    // The numbers themselves, not the file's own min and max: a phone file once said its 45 movements moved and held only zeros.
+    type Acc = { bufferView?: number; byteOffset?: number; componentType: number; count: number; min?: number[]; max?: number[]; sparse?: { count: number; values: { bufferView: number; byteOffset?: number } } };
+    const f = readFileSync('public' + u), len = f.readUInt32LE(12), bin = 28 + len;
+    const g = JSON.parse(f.subarray(20, 20 + len).toString()) as { accessors: Acc[]; bufferViews: { byteOffset?: number; byteStride?: number }[]; meshes: { name: string; extras?: { targetNames?: string[] }; primitives: { targets?: { POSITION: number }[] }[] }[] };
+    const still: string[] = []; let moving = 0;
+    for (const m of g.meshes) for (const p of m.primitives) (p.targets ?? []).forEach((t, i) => {
+      const acc = g.accessors[t.POSITION]; if (Math.max(...(acc.min ?? [0]).map(Math.abs), ...(acc.max ?? [0]).map(Math.abs)) <= (acc.componentType === 5126 ? 0 : 1)) return;   // one rounding step is the builder's mark for a part this shape does not touch
+      const at = acc.sparse ? acc.sparse.values : acc, view = g.bufferViews[at.bufferView!], size = { 5120: 1, 5122: 2, 5126: 4 }[acc.componentType]!, step = view.byteStride ?? size * 3, from = bin + (view.byteOffset ?? 0) + (at.byteOffset ?? 0); let most = 0;
+      for (let v = 0; v < (acc.sparse?.count ?? acc.count); v++) for (let k = 0; k < 3; k++) { const o = from + v * step + k * size; most = Math.max(most, Math.abs(size === 4 ? f.readFloatLE(o) : size === 2 ? f.readInt16LE(o) : f.readInt8(o))); }
+      if (most > 0) moving++; else still.push(`${m.name}: ${m.extras?.targetNames?.[i] ?? i}`);
+    });
+    expect(still).toEqual([]); expect(moving).toBeGreaterThanOrEqual(30);
+  });
   it('the skin under the clothes is never on in play', () => {
     const s = new Scene(new NullEngine()); const a = MeshBuilder.CreateBox(`${UNDER_BODY}_c58`, {}, s), b = MeshBuilder.CreateBox('Body_c58', {}, s);
     expect(hideUnderBody([a, b])).toBe(1); expect([a.isEnabled(), b.isEnabled()]).toEqual([false, true]);
