@@ -61,6 +61,13 @@ What a clip never had is written there in metres and degrees, by the name of the
 | `swing` | A runner's arms, each with the opposite leg. `arms` says which (the ball hand is left alone) |
 | `step` | A foot that is already coming back when it meets the floor |
 | `legs` | Where the legs go while the body is in the air: `long`, `knee` (up), `trail`, `reach`, or `clip` for what the clip has, each with its time |
+| `arms` | Where a free arm goes, with its time: `low`, `guard`, `balance`, `thrown`, `shield`, `ready`, `poke`, `up`, `high`, `wide`, `fist`, `pound`, `across`, or `clip` |
+| `body` | The trunk's part: seconds, forward, turn to its left, lean to its left, in degrees. The hips take a quarter of the turn, the eyes stay on the play |
+| `feet` | Weight and steps: seconds, hips to the left, hips down, hips forward, then each foot to the left and forward, in metres. A foot that moves is lifted |
+
+**A second version.** Under `versions` a move can have two or three more entries with other words. They ship as `<clip>~2`, `<clip>~3`, and the
+game plays them in turn under the move's own name (`lib/babylon/anim/moveVersions.ts`). Same length, same contact, so no mode can tell.
+**Made from another clip.** `from` names a clip that is made again out of another one of the same length, with the reason beside it.
 
 `keep` lists clips that must stay as they are. Put a clip there when the new one is not better to the eye.
 

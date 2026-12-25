@@ -89,6 +89,9 @@ def close_chain(W, P, rig, a, b, c, target, open_min=0., tail=()):
     side = (K - A) - dr*((K - A)*dr).sum(-1, keepdims=True); ln = np.linalg.norm(side, axis=-1)
     for f in range(1, len(side)):                       # a nearly straight limb has no side of its own: it keeps the last one
         if ln[f] < .03: side[f] = side[f]*(ln[f]/.03) + unit(side[f - 1])*(.03 - ln[f])
+    if b in ('LeftLeg', 'RightLeg'):                    # a knee has one way to go: a leg that was straight, or a hair past it, bends to the front
+        left = rot(mul(W[:, rig.i['Hips']], np.broadcast_to(inv(rig.W0[rig.i['Hips']]), W[:, 0].shape)), np.broadcast_to([1., 0, 0], dr.shape)); hinge = np.cross(dr, left); sure = smooth01((np.linalg.norm(hinge, axis=-1) - .4)/.3)*smooth01((.14 - ln)/.06); hinge = unit(hinge); u = unit(side)     # (not for a leg out to the side, nor for one folded well: its knee is where it is meant to be)
+        w = (sure*np.maximum(smooth01((.25 - (u*hinge).sum(-1))/.5), smooth01((.03 - ln)/.03)))[:, None]; side = u*(1 - w) + hinge*w
     side = unit(side - dr*(side*dr).sum(-1, keepdims=True)); al = (l1**2 + D2**2 - l2**2)/(2*D2); out = np.sqrt(np.maximum(0, l1**2 - al**2))
     K2 = A + dr*al[:, None] + side*out[:, None]; C2 = A + dr*D2[:, None]; W = W.copy(); W[:, ia] = mul(between(K - A, K2 - A), W[:, ia]); W[:, ib] = mul(between(C - K, C2 - K2), W[:, ib]); return W
 
@@ -352,7 +355,13 @@ def check(L, H, rig, loop, air, free=None):
     out['slide'] = 0. if air or not len(best) else round(float(np.percentile(best, 90)), 1)       # the steadier foot that is down: cm a frame against the floor, 90th of 100
     hd = np.stack([P[:, I[s + 'Hand']] for s in ('Left', 'Right')], 1) - P[:, :1]; hv = np.linalg.norm(np.diff(hd, axis=0), axis=-1).max(1)*FPS; out['hand'] = round(float(np.sort(hv)[-3:].mean()), 1); out['rise'] = round(float(H[:, 1].max())*100, 1)       # the hands' top speed off the hips (m/s), the hips' highest place (cm)
     out['chest'] = round(float(max(in_chest(rig.fk(L, H)[0], P, rig, s).max() for s in ('Left', 'Right')))*100, 1)       # the deepest an arm goes into the chest (cm)
+    out['back'] = round(max(knee_back(L, H, rig, s) for s in ('Left', 'Right')), 1)       # how far a knee bends the wrong way (degrees)
     out['seam'] = int(deg(L[0], L[-1]).max()) if loop else 0; return out
+
+def knee_back(L, H, rig, s):
+    """The most a knee bends to the back, in degrees."""
+    W, P = rig.fk(L, H); I = rig.i; left = rot(mul(W[:, I['Hips']], np.broadcast_to(inv(rig.W0[I['Hips']]), W[:, 0].shape)), np.broadcast_to([1., 0, 0], P[:, 0].shape)); a, k, f = (P[:, I[s + n]] for n in ('UpLeg', 'Leg', 'Foot'))
+    dr = unit(f - a); off = (k - a) - dr*((k - a)*dr).sum(-1, keepdims=True); hg = np.cross(dr, left); c = (unit(off)*unit(hg)).sum(-1); return float(np.where((c < -.5) & (np.linalg.norm(hg, axis=-1) > .5) & (np.linalg.norm(off, axis=-1) < .2), 180 - rig.bend(P, s + 'UpLeg', s + 'Leg', s + 'Foot'), 0).max())
 
 def lying(L, H, rig):
     """A body on its back, its side or its hands: the floor rules for feet do not apply to it."""
@@ -360,7 +369,7 @@ def lying(L, H, rig):
     return bool(np.mean((up < .3) & (H[:, 1] < .6)) > .15 or np.mean(H[:, 1] < .32) > .15)
 def worse(b, a, feet):
     """Why a cleaned clip may not replace the one it came from: worse on any count, or its snap gone."""
-    w = [k for k, room in (('pops', 0), ('severe', 0), ('seam', 2), ('chest', .3)) + ((('under', .3), ('slide', .4)) if feet else ()) if a[k] > max(b[k] + room, 3 if k == 'slide' else 0)]
+    w = [k for k, room in (('pops', 0), ('severe', 0), ('seam', 2), ('chest', .3), ('back', 5)) + ((('under', .3), ('slide', .4)) if feet else ()) if a[k] > max(b[k] + room, 3 if k == 'slide' else 0)]
     return w + (['snap'] if a['hand'] < (.8 if b['elbow'] < 50 else .88)*b['hand'] and b['pops'] == 0 or a['rise'] < b['rise'] - 4 else [])
 def clean(c, rig, air, feet=True, elbows=True, spec=None):
     L0 = steady(unit(np.array(c['q']).reshape(len(c['q']), -1, 4))); H0 = np.array(c['h']); keyed = set(c['keyed']); loop = bool(deg(L0[0], L0[-1]).max() < 1.5 and np.linalg.norm(H0[0] - H0[-1]) < .005); before = check(L0, H0, rig, loop, air); n = len(L0) - 1
