@@ -66,13 +66,13 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
     await runFrames(90); if (process.env.MB_CONTEST !== '1') await tap('R1'); await runFrames(60);
     for (const entry of LIST) { const [name, how = ''] = entry.split(':'), two = process.env.MB_FOOT === 'two' && how !== 'one';
       const f0 = await frame(); await start(); await stick(0, -1); await runFrames(30); await turbo(1); if (two) await emit({ t: 'trigger', side: 'L', value: 1 });
-      if (how === 'ground') { for (let k = 0; k < 270 && !(await logs(f0, 'gather stride at')).length; k++) await runFrames(1); await emit({ t: 'dpad', dir: TRICK[name][0], pressed: true }); await runFrames(1); await tap(TRICK[name][1], 3); await emit({ t: 'dpad', dir: TRICK[name][0], pressed: false }); }   // chosen in the last strides
-      let up = 0; for (let k = 0; k < 90 && !up; k++) { await runFrames(how === 'ground' ? 1 : 3); up = (await logs(f0, 'DUNK-LAUNCH')).length; if (k === 50 && !up) await turbo(0); }
       const lobbed = how === 'lob' || how === 'loblate';   // a lob on the run (MB_LOB: the button, from MB_LOB_AT m), then the trick called while it is up (:lob) or after the catch as today (:loblate)
       if (lobbed) { const far = () => ev(() => { let r = window.__FEL_DEV__.hero(); while (r.parent) r = r.parent; const m = window.__FEL_DEV__.scene.meshes.find((m) => /(^|_)rim$/i.test(m.name) && m.isEnabled()); return r.getAbsolutePosition().z - m.getAbsolutePosition().z; });
         for (let k = 0; k < 240 && (await far()) > Number(process.env.MB_LOB_AT ?? 7); k++) await runFrames(1); await tap(process.env.MB_LOB ?? 'B', 4);
         for (let k = 0; k < 60 && !(await logs(f0, '^\\[LOB\\]')).length; k++) await runFrames(1);
         if (how === 'lob') { await emit({ t: 'dpad', dir: 'right', pressed: true }); await runFrames(4); await tap('B', 4); await runFrames(2); await emit({ t: 'dpad', dir: 'right', pressed: false }); } }
+      if (how === 'ground') { for (let k = 0; k < 270 && !(await logs(f0, 'gather stride at')).length; k++) await runFrames(1); await emit({ t: 'dpad', dir: TRICK[name][0], pressed: true }); await runFrames(1); await tap(TRICK[name][1], 3); await emit({ t: 'dpad', dir: TRICK[name][0], pressed: false }); }   // chosen in the last strides
+      let up = 0; for (let k = 0; k < 90 && !up; k++) { await runFrames(how === 'ground' ? 1 : 3); up = (await logs(f0, 'DUNK-LAUNCH')).length; if (k === 50 && !up) await turbo(0); }
       if (two) await emit({ t: 'trigger', side: 'L', value: 0 }); await turbo(0); await stick(0, 0); const [T, T2] = name.split('+').map((n) => TRICK[n]); if (how === 'late') await runFrames(30); if (how === 'beat') await runFrames(12); if (how === 'loblate') for (let k = 0; k < 60 && !(await logs(f0, 'CAUGHT')).length; k++) await runFrames(1);
       if (T && how !== 'lob' && how !== 'ground') { await emit({ t: 'dpad', dir: T[0], pressed: true }); await runFrames(T[1] === 'A' ? 13 : 5); await tap(T[1], 4); if (T[2]) { await runFrames(3); await tap(T[1], 4); }   // (an A too soon after the take-off is the take-off's own)
       await runFrames(3); await emit({ t: 'dpad', dir: T[0], pressed: false });
