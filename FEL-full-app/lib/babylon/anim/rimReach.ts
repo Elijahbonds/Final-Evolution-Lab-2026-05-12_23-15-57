@@ -97,7 +97,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     const sh = arm.shoulder.getAbsolutePosition(), el = arm.elbow.getAbsolutePosition(), hd = arm.hand.getAbsolutePosition();
     const along = gk > 0 ? alongOf(arm.hand) : null;
     if (along !== null) {      // the hand goes to the iron where it is nearest and stays there; the body hangs from it
-      if (!gripAt) { iron = seenIron(o.scene, o.rim) ?? { at: o.rim, R: o.ringR, tube: 0.02 }; gripAt = takeHold(hd.x - iron.at.x, hd.z - iron.at.z, sh); }
+      if (!gripAt) { iron = seenIron(o.scene, o.rim) ?? { at: o.rim, R: o.ringR, tube: 0.02 }; const front = bodyFrontWorld(o.skeleton, o.root); gripAt = takeHold(hd.x - iron.at.x + 0.15 * front.x, hd.z - iron.at.z + 0.15 * front.z, sh); }   // a hand over the middle of the ring (a reverse slam) takes the iron he faces, not the one behind his head
       ringAt(gripAt, grip);
       const len = Vector3.Distance(sh, el) + Vector3.Distance(el, hd), my = rimAtOf(arm.hand)!;
       // the palm's skin meets the iron, not the bones: the whole hand stands off to the back of the palm by the iron's own radius and the flesh. The palm is where the arm had it last
