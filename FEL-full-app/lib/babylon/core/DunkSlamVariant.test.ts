@@ -91,10 +91,13 @@ describe('DunkMode reads the stick ONLY on the live A press inside the slam wind
     expect(DUNK.split('readSlamVariant();').length - 1).toBe(1);   // the one call (the definition reads 'readSlamVariant(): void')
     expect(DUNK).toMatch(/if \(e\.t === 'button' && e\.btn === 'A' && e\.pressed && qteWindowOpen && !lob\.live && !echoA\) \{ if \(phase === 'cinematic' && slamLatch\.press\(clipTime, true\) === 'spent'\) console\.info\([^\n]*\); else \{ readSlamVariant\(\); slamNow\(ctx, clipTime\); \} \}/);
   });
-  it('slamVariantOf is read in two places only, both behind the knob, both from the stick', () => {
+  it('slamVariantOf is read in three places only, all behind the knob, all from the stick', () => {
     // test changed (Phase 7b, the coordinator's decision): the REVERSE's turn starts on the way up, so the stick is read a second
     // time — before the window, only with no trick called or armed, and it only starts the turn; the press still decides the finish
-    expect(DUNK.split('slamVariantOf(').length - 1).toBe(2);
+    // test changed (lane/motion-dunks, 2026-12-25): a third read, the free hand of the two-hand slam: it moves that arm and decides nothing
+    expect(DUNK.split('slamVariantOf(').length - 1).toBe(3);
+    const second = fn('secondHand'); expect(second).toMatch(/slamVariantOf\(slamVariantsOn\(\), stickX, stickY, feel\('dunk\.slamPower', SLAM_POWER_ON\) >= 0\.5\) === 'power'/); expect(second).toMatch(/feel\('dunk\.twoHandUpOn', TWO_HAND_UP_ON\) >= 0\.5/);
+    expect(second).not.toMatch(/(slamVariant|finishVariant|qteHit|ball\.position|root\.position)\s*=[^=]/);
     const up = fn('reverseOnTheWayUp');
     expect(up).toMatch(/!qteWindowOpen && clipTime >= REVERSE_TURN_FROM && !flight\.attempt\.tricks\.length && !armedAir/);
     // test changed (owner 2026-11-10): both reads go through slamVariantsOn() — the knob, and never in a staked / ranked / challenge run
