@@ -50,6 +50,28 @@ exactly, and that body is slim.
 | 4 | Her own face and build (she had read as him with other hair), round braids with a weave, one skin chart, the face shapes, the skin under the clothes |
 | 5 | Calm brows, brown eyes, a lower hairline, open hands with nails, no line at the neck, dark mouth corners, clean armholes |
 
+## Where they are now (handed in 2026-12-25), the same scale, both together
+
+| Quality | Close, desktop / phone | Waist, desktop / phone | Play, desktop / phone | What is left |
+|---|---|---|---|---|
+| Skin: colour that varies like living skin | 7.5 / 7 | 7.5 / 7 | 7 / 7 | Up close still a little smoother than a photograph |
+| Skin: soft light at the edges | 6.5 / 6 | 7 / 6.5 | 7 / 7 | The venue's sunset darkens the shaded side of the face; his nose keeps a small hot spot |
+| Face shape | 7.5 / 7 | 7.5 / 7 | 7 / 7 | Two different, believable people. Not a scanned athlete's face |
+| Eyes | 6.5 / 6.5 | 7 / 7 | 7 / 7 | Brown by the file, greyed by the sky's reflection on the desktop |
+| Hair | 7.5 / 6 | 7.5 / 6.5 | 7.5 / 7 | His phone hairline has a few grey specks; her phone rows are coarse on the crown |
+| Hands | 6 / 5.5 | 6.5 / 6 | 7 / 7 | Nails and knuckles are there; fingers do not move one by one until the rig lane's step |
+| Shoulders and arms | 7.5 / 7 | 7.5 / 7 | 7.5 / 7.5 |  |
+| A body that carries weight | 7.5 / 7 | 7.5 / 7.5 | 7.5 / 7.5 |  |
+| Cloth: hang, folds, creases | 7 / 6.5 | 7 / 6.5 | 7.5 / 7 | Folds are fixed, they do not swing. Her left armhole edge is a little ragged; specks on his strap (desktop) |
+| Kit design | 8 / 8 | 8 / 8 | 8 / 8 |  |
+| Shoes | 7 / 6.5 | 7 / 6.5 | 7 / 7 |  |
+| **Average** | **7.1 / 6.6** | **7.3 / 6.9** | **7.3 / 7.2** | |
+| Round 0 | 4.5 / 3.7 | 4.6 / 3.9 | 4.8 / 4.6 | |
+
+The maker's own scores again, and generous eyes are a risk: the vote by strangers has not been held. What each gap needs: skin close up, a scan or a
+photographed skin set of the right tone (money or a volunteer); eyes, a look at the sky's reflection in the shared eye code (time); cloth that swings,
+cloth motion in the game (time, and phone cost); a face people remember, a character artist's day on the sculpt (money).
+
 ## What a finished file carries for the creator
 
 This answers `docs/HERO-CLOSET.md` section 5, item by item. `lib/babylon/core/castOne.test.ts` and `castPaint.test.ts` hold all four files to it.

@@ -17,6 +17,7 @@
 
 import type { AnimationGroup, Scene, Observer } from '@babylonjs/core';
 import { resolveClip } from './clipResolver';
+import { MoveVersions, isVersion, moveOf } from './moveVersions';   // lane/motion-bar
 import { ledgerFor, requestAllowed, scopeFallback, suiteOfClip, type ClipScope } from './clipScope';
 import { inertialAllBonesOn, inertialDt, inertialEndedHoldOn, inertialHipsPosOn, inertialTwinLinearOn, inertialHalfLife, inertialMatchVelOn, inertialStep, quatFromAxisAngle, quatMul, quatMulConj, quatToAxisAngle, type Quat } from './inertialize';
 import { feel } from '../../feel-panel/feel';
@@ -132,8 +133,16 @@ export class CharacterAnimator {
     for (const g of groups) this.register(g);
   }
 
-  register(g: AnimationGroup): void {
+  /** lane/motion-bar: swaps a clip for its version cleaned in Blender as it comes in (cleanClips.ts, knob anim.cleanClipsOn); null = as it comes. */
+  refine: ((g: AnimationGroup) => AnimationGroup) | null = null;
+
+  /** lane/motion-bar: the moves of this body that have more than one version (moveVersions.ts); null = every move has the one. */
+  versions: MoveVersions | null = null;
+
+  register(given: AnimationGroup): void {
+    const g = this.refine ? this.refine(given) : given;
     g.stop();
+    if (isVersion(g.name)) { (this.versions ??= new MoveVersions()).add(moveOf(g.name), () => g); return; }   // a second version waits for its turn
     // SWITCH-ON (anim.inertialAllBones): each keyed node's pose before any clip of this body moves it — the rest a linear fade-out
     // settles a bone on when the clip after it does not key that bone (read only by the inertial blend)
     for (const ta of g.targetedAnimations) {
@@ -191,8 +200,9 @@ export class CharacterAnimator {
       name = scopeFallback(this.scope);
     }
     const r = resolveClip(name, this.clipNames);
-    const next = this.groups.get(r.clip);
+    let next = this.groups.get(r.clip);
     if (!next) return null;                      // only possible with an empty library
+    if (this.versions && (opts.restart || this.current !== next || !next.isPlaying)) { next = this.versions.next(r.clip, next); this.groups.set(r.clip, next); }
     if (!r.exact && r.clip.replace(/_c\d+$/, '') !== name) {   // an alias / the fallback answered: the recognisable ledger
       const st = ledgerFor(this.scene).stoodIn, key = `${name}→${r.clip}`;
       st.set(key, (st.get(key) ?? 0) + 1);
@@ -527,6 +537,7 @@ export class CharacterAnimator {
     this.animBeginObs?.remove(); this.animBeginObs = null;   // P6
     this.endObs.forEach((o, g) => g.onAnimationGroupEndObservable.remove(o as never));
     this.groups.forEach((g) => g.stop());
+    if (this.versions) for (const g of this.versions.built()) g.stop();
   }
 
   /** GAMEPLAY-CLEAN-7: a left-hand dribble twin (hoopsHand.leftDribbleTwins marks each with `felLeftTwinOf`). */

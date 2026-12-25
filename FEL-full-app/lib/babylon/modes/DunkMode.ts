@@ -64,7 +64,7 @@ import type { LimbDrag } from '../anim/LimbDrag';      // DUNK MOTION phase 3: o
 import { MotionLayers } from '../anim/motionLayers';   // HOOPS MOTION phase 3c: the drag, the wrists and the hinged arm are built there (lifted from here, unchanged)
 import { WristLayer, wristFor, pronateToward } from '../anim/WristLayer';   // DUNK MOTION phase 3: the wrists cock, snap and relax   // A+ P8 H1: the hang wrist reach
 import { lagToward, jamWeight, hangHold, jamRootStep, jamFollowExtra, WRIST_LAG_TAU, HANG_MAX_SEC } from '../core/DunkHands';
-import { jamIronStep, dunkHooks, type DunkHookWho } from '../core/DunkContact';   // CONTACT-RIM-SOUND: contact by geometry only; onContact / onMiss
+import { jamIronStep, heldAtTheIron, dunkHooks, type DunkHookWho } from '../core/DunkContact';   // CONTACT-RIM-SOUND: contact by geometry only; onContact / onMiss
 import { FLUSH_HINT, FlushHintGate, airDropVelocity } from '../core/DunkNoPress';   // DUNK-NO-PRESS-MISS: the no-press air miss; the take-off hint
 import { CourtMovement, CUT_COST_HOOPS, DEFAULT_MOVEMENT, GEARS_HOOPS } from '../core/CourtMovement';
 import { startFlush, stepFlush, sweptTouch, clearOfIron, ringDistance, type FlushState } from '../core/RimFlush';   // DUNK-BALL-ARMS-RIM: the made ball over the lip, down the ring, out of the net   // DUNK-HANDS-RIM: the wrist lag, the jam, the iron contact, the hang
@@ -95,6 +95,8 @@ import { LAND_LEAD_SEC, LAND_ABSORB_DEEP, LAND_ABSORB_MIN_MPS, LAND_ABSORB_INTEN
 import { slamVariantOf, playSwitchBlocked, SLAM_VARIANTS, SLAM_VARIANTS_ON, SLAM_POWER_ON, REVERSE_TURN_RATE, REVERSE_CONTACT_FROM, REVERSE_JAM_LIFT, REVERSE_TURN_FROM, REVERSE_COMMIT_SEC, type SlamVariant } from '../core/DunkSlamVariant';   // DUNK-FLAGSHIP Phase 7: the finish called with the slam (knob, off)
 import { FINISH_OVER_RING, OVER_RING, overRingOn, overRingAim, overRingLeg, overRingHoldsBody, overRingFollows, overRingSideStep, overRingDeepStep, overRingDefers, type OverRingLeg } from '../core/DunkOverRing';   // DUNK-FLAGSHIP P11: the hand carries the ball over the ring (knob, off)
 import { feel } from '../../feel-panel/feel';
+import { captureMovesLevel } from '../anim/captureClip';   // motion-bar
+import { ArmRoom, givenBack, roomFor } from '../anim/armRoom';   // motion-bar: a long arm at the ring
 import { rimCutSpot, clearOfHoop, runUpTune, tuneKey, dunkFramingOn } from '../core/dunkCamFraming';   // CAMERA TIP: cam.dunkFraming (default off)
 import { mqVenP1On } from '../core/mqVenice/flags';   // MQ-VEN P1: fel.mq.venice.p1.inputLedger (default off)
 import { InputLedger, exposeDunkLedger, type LedgerSnap } from '../core/mqVenice/inputLedger';   // MQ-VEN P1: the input ledger
@@ -920,6 +922,7 @@ export const DunkMode: ModeDefinition = (() => {
   }
   const spin = new DunkSpin();
   let spinPeak = 0, spinStepMax = 0;
+  const armRoom = new ArmRoom();   // motion-bar
   let hipsNode: TransformNode | null = null, hipsBf: BindFrame | null = null;
   /** DUNK MOTION phase 3: the limb follower and the wrists (flight only: bodyW fades them in at the take-off, out on the floor). */
   let limbDrag: LimbDrag | null = null, wristLayer: WristLayer | null = null, bodyW = 0, lastBallHand: 'Left' | 'Right' = hs('Right');
@@ -2637,6 +2640,9 @@ export const DunkMode: ModeDefinition = (() => {
             }
             ball.computeWorldMatrix(true);
             const bp = ball.getAbsolutePosition();
+            // motion-bar: a slam the window has judged good is never lost to the shape of a captured clip (a 360 and a reverse held the ball
+            // 0.1-0.2 m from the ring until the 0.6 s limit called them short): that near for that long, the hand puts it in from there
+            if (captureMovesLevel() >= 2 && heldAtTheIron(bp, rim, jamSec)) bp.set(rim.x, rim.y + ballSim.radius * 0.5, rim.z);
             // CONTACT-RIM-SOUND: the contact is GEOMETRIC — the 0.28 s timeout no longer lets the ball go wherever it is; a jam that
             // has not met the iron by JAM_SHORT_SEC is SHORT OF THE IRON (a miss, no contact, no punch)
             // DUNK-FLAGSHIP Phase 7: the reverse meets the iron once its back is to it (the turn is ~0.2 s; the short timeout is 0.6)
@@ -3702,6 +3708,28 @@ export const DunkMode: ModeDefinition = (() => {
   /** H1: on top of the frame's clip pose (after-animations) the ball hand reaches for the rim with the eased weight, so the
    *  wrist LAGS the root into the iron instead of riding the clip rigidly. Pole: outward and slightly back, the dribble's own.
    *  Rotations only (shoulder / elbow) — never a bone translation, never a scale (TwoBoneIK's node-space solve). */
+  /** motion-bar (with the owner's own dunks, knob anim.captureMovesOn at 2): the drawn body hangs lower from the top of the jump until the
+   *  ball is down, so the ball arm is long at the ring. The root, the ball's way, the hang and the window are untouched. */
+  let roomTop = 0, roomFromY = 0;   // the most it was lowered by this flight, and the root's height there
+  function armRoomTick(): void {
+    if (!hipsNode) return;
+    const y = player.root.position.y, from = EASTBAY_TIMING.carryUp - 0.1;
+    if (replaying ? !replayAir : y <= 0.02 || !airHeld) { roomTop = 0; roomFromY = 0; }
+    const live = phase === 'cinematic' ? clipTime >= from : phase === 'resolve' && qteHit && ((jamSec >= 0 && !jamContact) || hangOn);
+    const rep = replayAir && (replayAerial || replayClipNow >= from) && y >= roomFromY * 0.9;
+    let want = 0, on = (replaying ? rep : live) && !obstacleClipped && !(lob.live && !lob.caught) && finishVariant !== 'reverse' && captureMovesLevel() >= 2;
+    armRoom.lift(hipsNode);
+    const arm = on ? arms[ball.parent && ball.parent === arms.Left?.hand ? 'Left' : ball.parent && ball.parent === arms.Right?.hand ? 'Right' : ikSideK > 0.5 ? 'Left' : 'Right'] : undefined;
+    if (arm) {
+      arm.shoulder.computeWorldMatrix(true); arm.elbow.computeWorldMatrix(true); arm.hand.computeWorldMatrix(true);
+      const sh = arm.shoulder.getAbsolutePosition(), el = arm.elbow.getAbsolutePosition(), hd = arm.hand.getAbsolutePosition();
+      _reachWant.set(sh.x, rim.y + ballSim.radius, sh.z);   // (the height only: how near the ring he is, is the flight's)
+      want = roomFor(sh, _reachWant, Vector3.Distance(sh, el) + Vector3.Distance(el, hd));
+    } else on = false;
+    if (!on) want = givenBack(roomTop, roomFromY, y);
+    armRoom.step(hipsNode, want, clamp((ikScene?.getEngine().getDeltaTime() ?? 16) / 1000, 0, 0.05), !on);
+    if (on) { roomTop = armRoom.drop; roomFromY = Math.max(0.06, y); }
+  }
   function handIkApply(): void {
     // DUNK-HANDS-RIM H4: the jam weight EASES from the hang's reach to the jam's over JAM_RAMP_SEC (it stepped 0.6 → 0.95 on the press frame)
     const wMax = phase === 'resolve' && qteHit && (!contactLatch || hangOn) && !obstacleClipped && finishRelease < 0 ? jamWeight(jamSec, HAND_IK_MAX, HAND_IK_MAX_JAM) : HAND_IK_MAX;
@@ -3711,6 +3739,7 @@ export const DunkMode: ModeDefinition = (() => {
     applyLimbDrag();       // DUNK MOTION phase 3: first, on the clips' own values — every layer after it writes on top
     postureTick();         // DUNK-POSTURE: this frame's stance (eased between windows) — the spin layer reads its hip-yaw keep
     applySpinLayer();
+    armRoomTick();         // motion-bar: room for a long arm, before the reach
     applyPostureLayer();   // DUNK-POSTURE: thoracic / clavicles / head, the rim-locked chest aim, the eyes — before the reach
     applyWrists();         // DUNK MOTION phase 3: before the reach, which aims the BALL through this frame's palm
     applyPalm();           // DUNK MOTION phase 9: the palm over the ball through the jam, so the reach aims the ball the flush holds
@@ -3946,11 +3975,13 @@ export const DunkMode: ModeDefinition = (() => {
     };
     const { window, pose: authored, trick: trickId } = posturePose(inp);
     // phase 8: the stance table was authored against the left-handed clips — its yaws and rolls turn with the mirror
-    const pose = RIGHT_HANDED ? { ...authored, spine1: mirrorDeg(authored.spine1), spine2: mirrorDeg(authored.spine2), neck: mirrorDeg(authored.neck), head: mirrorDeg(authored.head) } : authored;
+    const pose: PosturePose = RIGHT_HANDED ? { ...authored, spine1: mirrorDeg(authored.spine1), spine2: mirrorDeg(authored.spine2), neck: mirrorDeg(authored.neck), head: mirrorDeg(authored.head) } : { ...authored };
     if (window !== ppWindow || trickId !== ppTrick) { ppWindow = window; ppTrick = trickId; console.info(`[DUNK-PP] ${window}${trickId ? ' · ' + trickId : ''}`); }
     // Modulated BEFORE the ease, so easePose smooths the MODULATED target rather than chasing a raw one. The
     // allowlist means only 'stance' (the runway) is touched; every flight beat is returned untouched.
     const speed01 = Math.min(1, Math.hypot(runwayVel.x, runwayVel.z) / Math.max(0.1, HOLD_RUN_MAX));
+    // motion-bar: the owner's own landing folds at the waist and his slam turns the chest away; the fixed shapes held both upright
+    if (captureMovesLevel() >= 2 && (window === 'land' || window === 'jam' || trickId)) pose.weight *= window === 'land' ? 0 : 0.5;
     const dyn = dynamicPose(pose, runMotion.signals(speed01, 0, window !== 'stance'), window);
     ppPose = ppOverride ? clonePose(ppOverride) : easePose(ppPose, dyn, lowPassK(dt, POSTURE_TAU));
     // the feet flatten on the way DOWN (a miss's fall, a make's drop after the replay), not on the feet-down frame

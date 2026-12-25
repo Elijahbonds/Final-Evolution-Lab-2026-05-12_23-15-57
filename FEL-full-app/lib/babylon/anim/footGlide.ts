@@ -88,6 +88,20 @@ export const STOP_PLANT_RISE_M = 0.002;
 export const STOP_PLANT_HOLD_MPS = 0.15;
 
 const smooth = (a: number, b: number, x: number): number => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+/** The root this far over where it stands counts as in the air (m). (lane/motion-bar) */
+const AIR_RISE_M = 0.015;
+/** A height the root keeps this long is where it stands (s). (lane/motion-bar) */
+const AIR_LEVEL_SEC = 0.5;
+/** How far a body is over where it stands: the lowest its root has been, or a height it stays at. 0 while anim.cleanClipsOn is 0. (lane/motion-bar) */
+export class AirRise {
+  private last = NaN; private level = NaN; private sec = 0;
+  /** The rise this frame (m), 0 when it is on the floor. */
+  at(rootY: number, dt: number): number {
+    this.sec = Math.abs(rootY - this.last) < 1e-4 ? this.sec + dt : 0; this.last = rootY;
+    if (!(rootY >= this.level) || this.sec > AIR_LEVEL_SEC) this.level = rootY;
+    const rise = feel('anim.cleanClipsOn', 0) >= 0.5 ? rootY - this.level : 0; return rise > AIR_RISE_M ? rise : 0;
+  }
+}
 /** The clearance (m) for a foot moving at `speedMps` over the floor (pure). */
 export const glideLift = (speedMps: number): number => GLIDE_LIFT_M * smooth(GLIDE_FROM_MPS, GLIDE_FULL_MPS, speedMps);
 /** A moving body's ankle height over the root (pure): never under the floor, at least the floor + the clearance while the foot moves. */
@@ -155,7 +169,7 @@ export class FootGlide {
   }
   private obs: Observer<Scene> | null;
   private readonly legs: Leg[] = [];
-  private lastRoot = new Vector3(); private rootSeen = false;
+  private lastRoot = new Vector3(); private rootSeen = false; private air = new AirRise();
   /** PASS-2 (anim.stopPlant): the root's ground speed on the last frame (m/s), the braking latch and the slowest speed while it held. */
   private lastRootMps = 0; private brakingLatch = false; private brakeMinMps = Infinity;
   /** Each foot's mode and how far it was moved from where the layers before drew it on the last frame (m) — the probe's and the tests' read. */
@@ -191,6 +205,10 @@ export class FootGlide {
     const rp = this.root.getAbsolutePosition(), rootY = rp.y;
     const rootStep = this.rootSeen ? Math.hypot(rp.x - this.lastRoot.x, rp.z - this.lastRoot.z) : 0;
     this.lastRoot.copyFrom(rp); this.rootSeen = true;
+    // lane/motion-bar: a body its mode has in the air (a jump shot's rise, a layup's hop). The floor stayed where it was, so it is that much
+    // further under the root; without this the layer held the feet 7 cm under the ROOT and a jump shot flew with its knees bent. Only the
+    // cleaned clips let the legs hang (anim.cleanClipsOn, 0): off, `rise` is 0 and nothing here changes.
+    const rise = this.air.at(rootY, dt), up = rise > 0;
     const placed = rootStep > GLIDE_TELEPORT_M;
     const bodyStill = placed || rootStep / dt < STILL_BODY_MPS;
     // PASS-2 (anim.stopPlant): braking latches when the body, under STOP_PLANT_FROM_MPS, slows harder than STOP_PLANT_DECEL_MPS2; it lets
@@ -219,7 +237,7 @@ export class FootGlide {
       l.last.copyFrom(p); l.seen = true;
       const v = jumped ? 0 : step / dt, h = p.y - rootY;
       // (a still foot well under the floor already learnt is a clip's leg through it, not the floor: not learnt)
-      if (v < FLOOR_STILL_MPS && h >= FLOOR_BAND_M[0] && h <= FLOOR_BAND_M[1] && !(h < l.floor - FLOOR_HOLE_M))
+      if (!up && v < FLOOR_STILL_MPS && h >= FLOOR_BAND_M[0] && h <= FLOOR_BAND_M[1] && !(h < l.floor - FLOOR_HOLE_M))
         l.floor = Number.isFinite(l.floor) ? l.floor + (h - l.floor) * (1 - Math.exp(-dt / FLOOR_TAU_SEC)) : h;
       ins[k].v = v; ins[k].h = h;
       if (plant) { l.rising = !jumped && l.lastH !== undefined && h - l.lastH > STOP_PLANT_RISE_M; l.lastH = h; }   // PASS-2 (knob on only)
@@ -229,8 +247,8 @@ export class FootGlide {
       const l = this.legs[i];
       const o = this.legs[1 - i];
       const tgt = stepFoot(l.s, plant
-        ? { c: ins[i].p, h: ins[i].h, v: ins[i].v, floor: l.floor, rootY, bodyStill, otherStepping: (i === 0 ? stepping1 : stepping0) || o.s.mode === 'step', dt, plant, braking, otherGrounded: Number.isFinite(o.floor) && ins[1 - i].h < o.floor + GROUND_M && !o.rising }
-        : { c: ins[i].p, h: ins[i].h, v: ins[i].v, floor: l.floor, rootY, bodyStill, otherStepping: (i === 0 ? stepping1 : stepping0) || this.legs[1 - i].s.mode === 'step', dt });
+        ? { c: ins[i].p, h: ins[i].h, v: ins[i].v, floor: up ? l.floor - rise : l.floor, rootY, bodyStill, otherStepping: (i === 0 ? stepping1 : stepping0) || o.s.mode === 'step', dt, plant, braking, otherGrounded: Number.isFinite(o.floor) && ins[1 - i].h < o.floor + GROUND_M && !o.rising }
+        : { c: ins[i].p, h: ins[i].h, v: ins[i].v, floor: up ? l.floor - rise : l.floor, rootY, bodyStill, otherStepping: (i === 0 ? stepping1 : stepping0) || this.legs[1 - i].s.mode === 'step', dt });
       this.modes[i] = l.s.mode; this.moved[i] = 0;
       if (!tgt) continue;
       const t = this.tgt.set(tgt.x, tgt.y, tgt.z); this.moved[i] = Vector3.Distance(t, ins[i].p);
