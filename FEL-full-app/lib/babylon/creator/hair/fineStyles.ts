@@ -45,7 +45,7 @@ function loose(c: Ctx, o: Loose): Scalp {
   const S = new Scalp(c.k, o.line), g = c.g, L = c.k.L, px = o.part ?? 0, press = c.compress ? 0.45 : 1;
   // (what stands off the head has hair under it, not air)
   const bulk = (q: Spot): number => ((o.length ?? 1) < 0.07 ? 0 : 0.0022 + 0.7 * (o.body ?? 0)) * press * smooth(0.012, 0.06, Math.hypot(q.p[0] - px, 0.5 * Math.max(0, -0.03 - q.p[2]))) * smooth(0.008, 0.035, q.e);
-  crown(c, S, [{ band: FB.comb, off: (q) => at(c, 0.0006, 0.0016, 0.003) + bulk(q), grow: (q) => smooth(-0.001, 0.008, ragged(q, 0.8)) * (o.keep && !o.keep(q) ? 0 : 1), shade: () => 0.55 }], { turn: true, n: at(c, 30, 24, 12) });
+  crown(c, S, [{ band: FB.comb, off: (q) => at(c, 0.0006, 0.0016, 0.003) + bulk(q), grow: (q) => smooth(-0.001, 0.008, ragged(q, 0.8)) * (o.keep && !o.keep(q) ? 0 : 1), shade: () => 0.55 }], { turn: true, n: at(c, 42, 24, 12) });
   const depths = c.tier === 'desktop' ? [[0.001, 1], [0.0032, 1.15], [0.0056, (o.length ?? 1) < 0.07 ? 1.45 : 1.1]] : c.tier === 'mobile' ? [[0.0024, 1.25], [0.0062, 1.6]] : [[0.004, 2.2]];
   // the hair on top comes from beside the parting (and, behind it, from the crown) and runs its whole length: a lock that starts half way down lies under it, its root unseen
   const fromPart = (q: Spot, li: number): boolean => { const back = q.p[2] < -0.045 ? 0.6 * (-0.045 - q.p[2]) : 0; return q.d[1] > 0.45 && Math.abs(q.p[0] - px) < (li === 1 ? 0.05 : mix(0.034, 0.044, smooth(-0.01, 0.03, q.p[2]))) + 0.006 * hash(Math.round(q.a * 50), 8) + back; };
@@ -166,7 +166,7 @@ R.Waves = (c) => {
   crown(c, S, [{ band: FB.cut + 2, crop: true, off: () => 0.0004, grow: (q) => Math.min(smooth(0, 0.012, ragged(q)), f(q)), shade: () => 0.8 }]);
   combed(c, S, pole, [{ band: FB.comb, off: () => 0.0018, wave: ring, grow: (q) => Math.min(smooth(0.004, 0.022, ragged(q)), smooth(0.35, 1, f(q))), shade: () => 0.95 }], { rows: at(c, 72, 40, 20), cols: at(c, 48, 32, 20) });
 };
-R.Straight = (c) => { const L = c.k.L; loose(c, { part: 0.012, to: [[0, L.neckBase - 0.05], [90, L.neckBase - 0.07], [180, L.neckBase - 0.12]], wave: { amp: 0.0008, period: 0.09 } }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 80, 0.03)); };
+R.Straight = (c) => { const L = c.k.L; loose(c, { part: 0.012, to: [[0, L.neckBase - 0.05], [90, L.neckBase - 0.07], [180, L.neckBase - 0.12]], wave: { amp: 0.0008, period: 0.09 }, body: 0.005 }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 80, 0.03)); };
 R.Streaks = (c) => { const L = c.k.L; loose(c, { part: -0.016, to: [[0, L.neckBase], [90, L.neckBase - 0.01], [180, L.neckBase - 0.05]], wave: { amp: 0.002, period: 0.11 }, body: 0.004, streak: (i) => hash(i, 77) < 0.26 }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 80, 0.03)); };
 R.Wavy = (c) => { const L = c.k.L; loose(c, { gap: 0.0165, wide: 0.0215, part: 0.022, to: [[0, L.neckBase - 0.02], [90, L.neckBase - 0.04], [180, L.neckBase - 0.09]], wave: { amp: 0.0045, period: 0.085 }, body: 0.01, ragged: 0.018, messy: 0.07 }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 80, 0.034)); };
 R['Long Layered'] = (c) => { const L = c.k.L; loose(c, { part: -0.02, to: [[0, L.neckBase - 0.03], [90, L.neckBase - 0.08], [180, L.neckBase - 0.14]], wave: { amp: 0.003, period: 0.12 }, body: 0.009, ragged: 0.075, messy: 0.1 }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 80, 0.034)); };

@@ -174,17 +174,24 @@ export function fall(c: Ctx, q: Spot, o: FallSpec): { P: V3[]; N: V3[] } {
       const R = len(x), need = Math.max(k.r(a, b) + want, k.r(a, b, true) + 0.002 * smooth(0.02, 0.06, l) - 0.012 * (1 - smooth(0.02, 0.05, l)));
       n = dirOf(a, b); if (R < need) x = scale(n, need); else if (R > need + 0.003 && l > 0.03 && x[1] > L.ear.bottom) x = scale(n, mix(R, need + 0.003, 0.35));
     } else {
-      // over the shoulder: in front of it or behind it, never out along the arm
-      const m = Math.abs(a), go = m < 84 * DEG ? 44 * DEG : Math.max(m, 152 * DEG), A = (Math.sign(a) || 1) * mix(m, go, 0.1), R0 = Math.hypot(x[0], x[2]); x = [Math.sin(A) * R0, x[1], Math.cos(A) * R0];
+      // over the shoulder: in front of it or behind it, never out along the arm. In front it hangs straight down and only comes forward to clear the chest
+      if (Math.abs(a) < 84 * DEG) {
+        x = [x[0] * 0.992, x[1], Math.max(x[2], P[P.length - 1][2] - 0.001)]; const room = 0.006 + want * 0.6, z0 = x[2];
+        for (let s = 0; s < 12; s++) { const A = Math.atan2(x[0], x[2]); if (Math.hypot(x[0], x[2]) >= k.horiz(A, x[1]) + room) break; x[2] += 0.004; }
+        x[2] = Math.min(x[2], z0 + 0.012); n = norm([x[0] * 0.6, 0.25 * smooth(0, 0.01, x[2] - z0), Math.max(0.03, x[2])]); P.push(x); N.push(n); v = [0, -1, 0]; l += st; if (o.to != null && x[1] < o.to) break; continue;
+      }
+      const m = Math.abs(a), go = m < 84 * DEG ? 38 * DEG : Math.max(m, 152 * DEG), A = (Math.sign(a) || 1) * mix(m, go, m < 84 * DEG ? 0.16 : 0.1), R0 = Math.hypot(x[0], x[2]); x = [Math.sin(A) * R0, x[1], Math.cos(A) * R0];
       if (k.horiz(A, x[1]) + 0.006 - R0 > 0.03) break;
       const need = k.horiz(A, x[1]) + 0.006 + want * 0.6, R = Math.hypot(x[0], x[2]) || 1e-6; n = [x[0] / R, 0, x[2] / R];
       if (R < need) { x = [n[0] * need, x[1], n[2] * need]; n = norm(add(n, [0, 1, 0], clamp((need - R) / st, 0, 1.2))); }
     }
-    if (x[2] > 0 && x[1] < L.hairFront - 0.012) { const m = Math.abs(a), f = face * smooth(L.hairFront - 0.01, L.brow, x[1]) || 0, lim = Math.max(f, 0); if (x[1] < L.brow + 0.02 && m < lim) { const R = Math.hypot(x[0], x[2]), s = Math.sign(a || o.comb[0] || 1), A = mix(m, lim, 0.5) * s; x = [Math.sin(A) * R, x[1], Math.cos(A) * R]; } }
+    if (x[2] > 0 && x[1] < L.hairFront - 0.012) { const m = Math.abs(a), f = face * smooth(L.hairFront - 0.01, L.brow, x[1]) * smooth(chinY - 0.03, chinY, x[1]) || 0, lim = Math.max(f, 0); if (x[1] < L.brow + 0.02 && m < lim) { const R = Math.hypot(x[0], x[2]), s = Math.sign(a || o.comb[0] || 1), A = mix(m, lim, 0.5) * s; x = [Math.sin(A) * R, x[1], Math.cos(A) * R]; } }
     const go = sub(x, P[P.length - 1]); v = len(go) > 1e-6 ? norm(go) : v; P.push(x); N.push(n!); l += st;
     if (o.to != null && x[1] < o.to) break;
   }
   for (let s = 0; s < 2; s++) for (let i = 1; i < P.length - 1; i++) P[i] = add(scale(P[i], 0.5), add(P[i - 1], P[i + 1]), 0.25);
+  // over the shoulder it bends, it never kinks
+  for (let s = 0; s < 14; s++) for (let i = 1; i < P.length - 1; i++) if (P[i][1] < chinY + 0.035) P[i] = add(scale(P[i], 0.5), add(P[i - 1], P[i + 1]), 0.25);
   if (o.wave) { let s = 0; const ph = 6.28 * hash(o.seed, 9); for (let i = 1; i < P.length; i++) { s += st; const T = norm(sub(P[i], P[i - 1])), side = norm(cross(T, N[i])), k1 = o.wave.amp * smooth(0.015, 0.08, s); P[i] = add(add(P[i], side, k1 * Math.sin((s / o.wave.period) * 6.28 + ph)), N[i], o.wave.amp * smooth(0.035, 0.12, s) * 0.5 * (1 + Math.cos((s / o.wave.period) * 6.28 + ph))); } }
   return { P, N };
 }
