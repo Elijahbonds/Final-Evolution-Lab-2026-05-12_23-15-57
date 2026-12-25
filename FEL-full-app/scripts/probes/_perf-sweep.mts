@@ -184,6 +184,8 @@ const INSTRUMENT = `(() => {
       Object.assign(fr0, { bakes: st ? st.bakes : -1, bakeWhy: st ? String(st.lastReason) : '', cacheState: st ? st.state : '', moving: st ? st.moving : -1, statics: st ? st.statics : -1,
         swapped: ms ? ms.swapped : -1, dissolves: ms ? ms.dissolves : -1, builds: ms ? ms.builds : -1, lastDissolve: ms ? String(ms.lastDissolve).slice(0, 80) : '', g: Math.round((performance.now() - R.t0) / 16.667) });
     }
+    // lane/swap-in (FRAMES=1): what a slow frame may hold beside the work itself: memory handed out or collected, shaders built, textures added
+    if (${process.env.FRAMES === '1'}) { const E = scene.getEngine(), fx = Object.keys(E._compiledEffects || {}).length, tx = (E._internalTexturesCache || []).length; Object.assign(fr0, { dh: h - (R.hf ?? h), fx: fx - (R.fx ?? fx), tx: tx - (R.tx ?? tx), g: Math.round((performance.now() - R.t0) / 16.667) }); R.hf = h; R.fx = fx; R.tx = tx; }
     R.frames.push(fr0);
     // lane/fight-perf (WHY=1): what the worst frames hold. On each new maximum (after the first 30 frames, the ones the rows skip) of
     // active meshes, live particles or draws, the active meshes grouped by name (trailing numbers dropped), each live system by name,
@@ -347,6 +349,7 @@ async function run(b: Browser, mode: string, profile: string): Promise<Row> {
     const heapUse = await cdp.send('Runtime.getHeapUsage') as { usedSize: number };
     const f = fr.slice(Math.min(30, Math.floor(fr.length / 4)));   // the first frames carry the throttle switch
     const col = (k: string) => f.map((x) => x[k]);
+    if (process.env.FRAMES === '1') fs.writeFileSync(`${OUT}/frames-${TAG}-${mode}-${profile}.json`, JSON.stringify(f));   // lane/swap-in: every frame, for the slowest ones
     const shadows = (snap.shadows as Array<{ size: number; cascades: number; casters: number; blur: boolean }>) ?? [];
     const shadowPx = shadows.reduce((s, x) => s + x.size * x.size * x.cascades * (x.blur ? 3 : 1), 0);
     const postPasses = Number(snap.postPasses ?? 0);
