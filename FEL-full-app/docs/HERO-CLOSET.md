@@ -20,6 +20,9 @@ shoes_evo`). Nothing a player owns, saved or paid for is read differently, writt
 
 ## 1. Everything a player can set or own
 
+**Since 2026-12-25 every row below that says "today's body" is shown on the finished pair** (`lane/builder-bar`; the list is at the end of `docs/BUILDER-BAR.md`), but
+for the owner's scan. The rows are kept for how each was judged first.
+
 "As made" = already so in the file. "Shown" = done here, at spawn. "Today's body" = the rule leaves that player on the body of today.
 
 | What | Who sets it, where | Choices | On the finished body | How, and how big |
@@ -55,12 +58,8 @@ builder, the profile and the match show the same man.
 |---|---|---|
 | a guest | finished, as made | nothing saved |
 | an account that never changed anything | finished: its default skin tone, the clothes as made | it wears what it was born in. An equipped card's colour is the ring's, not the look's |
-| a man or a woman who chose skin, eyes, hair colour, a face shape, one of the 18 styles, colours, a number, a name | finished, in all of it | every part shows |
-| any bought or earned jersey, shorts or shoes | today's | it would go missing |
-| any worn accessory, a beard, another hair style | today's | not good enough on this body yet |
-| a sculpted body or girth | today's | the files have no body shapes |
-| Creator parts, paint, marks, clothes, suit, hidden parts, special eyes | today's | placed on the other body's chart |
-| the owner's scan, another height or build | today's | the scan is the owner's own; a chosen frame would be lost, as 1v1 draws everybody at one size |
+| a man or a woman who chose anything the Closet or the Creator offers, or wears something bought or earned | finished, in all of it | every part shows (lane/builder-bar) |
+| the owner's scan | today's | his rebuilt character waits for his yes |
 | a look that could not be read (the network failed) | today's | the default would be a guess, and a guess could hide something |
 | a device drawing through WebGPU, with a look of its own | today's | the recolouring is written for WebGL, which the game uses |
 
@@ -73,7 +72,8 @@ Every account is born with the style "Fade" saved on it, so `assumption:` on a w
 braids. A woman who wants the cut has "Taper", "Drop Fade" and "High-Top Fade". Any other of the 18 styles is built for her head as it is for his.
 
 An account that never chose a body reads as a man everywhere in the game, so a woman may have picked only her hair. `assumption:` long and tied styles,
-puffs, knots, buns, the hijab and the headwrap are read as "maybe a woman" and stay on today's body. It can only be wrong in the safe direction.
+puffs, knots, buns, the hijab and the headwrap were read as "maybe a woman" and kept today's body. Since every style is made for both heads (lane/builder-bar) such
+an account gets the finished man in that hair, as it had today's man in it; choosing the woman's body gives the finished woman.
 
 ## 4. How the look goes on
 
@@ -178,21 +178,14 @@ longest an edge of the body or its clothes grows past its rest length, scaled to
 
 All of them are the shorts between spread legs.
 
-**Who keeps today's body.** Of the 212 choices the Closet offers (106 for a man, the same for a woman), taken one at a time, **160 show on the finished pair**
-(`scripts/probes/swap-in/covered.mts` asks the rule and lists them). The rest, each with the lane that opens it:
+**Who keeps today's body.** Of the 212 choices the Closet offers (106 for a man, the same for a woman), taken one at a time, **all 212 show on the finished pair**
+(`scripts/probes/swap-in/covered.mts` asks the rule and lists them; 160 before `lane/builder-bar` came in). Creator work, beards, a height and build of their own and
+everything bought or earned show too. Left on today's body: the owner's account (his rebuilt character waits for his yes), a look that could not be read (a guess could
+hide something), and a device that cannot recolour the body.
 
-| still on today's body | how many of the choices | opened by |
-|---|---|---|
-| 17 hair styles: Curly, Straight, Wavy, Bun, Ponytail, Bald, Hijab, Bantu Knots, Afro Puffs, Headwrap, Long Layered, Bob, Top Knot, Space Buns, Pigtails, Braided Ponytail, Streaks | 17 of 35 | `lane/builder-bar` |
-| Lab Visor, Flow Headband, Shard Chain, Power Sleeve | 4 of 4 | `lane/builder-bar` |
-| Bonds, Diamond Club and Gridiron jerseys, Glitch Shorts, Evolution Low-Tops, and everything from the season pass | 5 of 8 in the store | `lane/builder-bar` |
-| Creator parts, paint, clothes, suits, special eyes; a sculpted body; a height or build of their own; beards; beads and cuffs | | `lane/builder-bar` |
-| the owner's account | | his rebuilt character, once he has seen it and said yes |
-
-**Hair.** Each of the 18 open styles was put beside today's body in the same picture, on him and on her: none looks worse than today's. At the 1v1 camera these still
-read as a smooth cap: Cropped, Swept, Buzz, Waves, Taper, Drop Fade, High-Top Fade, Frohawk, Mullet, and the Afro as a helmet. Locs, Twists and his Box Braids
-still stand up in loops at the parting. `lane/builder-bar` is remaking all of them under the same names. A woman in another cut than her braids shows a faint
-painted hairline on her forehead close up, until the cleaned skin pictures beside her file are used (the same lane).
+**Hair.** All 35 styles and the beards are `lane/builder-bar`'s, made for these two heads (`docs/BUILDER-BAR.md`). Under his own cut the hair painted on the scalp was
+recoloured as skin and read as a brown patch with a hard edge. It now takes the modelled hair's colour and thins out at the nape (`PAINTED_HAIR`, `NAPE`, `NAPE_THIN` 0.7,
+`SCALP_SHADE` 0.35 in `heroOnePaint.ts`; `assumption:` the amounts, by eye), for a guest too. It stays dark under a dyed top.
 
 **The phone.** The same six seconds of play on the phone profile (4x slower processor, both ways up; `scripts/probes/swap-in/hold.sh`), today beside him and her:
 

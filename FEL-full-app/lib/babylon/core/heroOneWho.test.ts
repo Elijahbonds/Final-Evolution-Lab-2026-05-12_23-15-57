@@ -69,7 +69,7 @@ describe('what keeps today’s body', () => {
   });
   it('the scan; and a woman never wears the man', () => {
     const her = player({}, { ...IN, body: 'kit-female' });
-    expect([wear(player({}, { ...IN, body: 'scan' })), wear(her)]).toEqual([null, null]);
+    expect([wear(player({}, { ...IN, body: 'scan' })), heroOneFor(her, HERO_ONE_CAN).wear]).toEqual([null, null]);
     expect(canFor('kit-female')).toBe(CAST_ONE_CAN); expect(heroOneFor(her, canFor('kit-female')).wear).toBe('dress'); expect(heroOneFor(player(), CAST_ONE_CAN).wear).toBe(null);
   });
   it('a face shape or a slider, while its file carries none', () => {

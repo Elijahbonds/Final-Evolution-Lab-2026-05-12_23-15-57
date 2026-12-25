@@ -43,7 +43,8 @@ describe('the answer', () => {
   it('a player who chose a woman’s body gets the finished woman by the same rule, today’s woman behind her (lane/swap-in)', () => {
     const her = player({}, {}, 'kit-female'), file = (tier: string): string => (tier === 'mobile' ? HERO_WOMAN_MOBILE_URL : HERO_WOMAN_URL);
     for (const place of PLACES.filter((p) => heroOneHere(p, 2))) for (const tier of TIERS) expect(bodyFor({ id: her, place, tier, on: 2, paint: true })).toEqual({ url: file(tier), fallback: KIT_BODY_URL.female, finished: true, wear: 'dress', why: [] });
-    expect(bodyFor({ id: player({}, { shoes: 'shoes_evo' }, 'kit-female'), place: 'onevone', tier: 'desktop', on: 2 })).toMatchObject({ url: KIT_BODY_URL.female, finished: false, why: ['shoes: shoes_evo'] });
+    expect(bodyFor({ id: player({}, { shoes: 'shoes_evo' }, 'kit-female'), place: 'onevone', tier: 'desktop', on: 2 })).toMatchObject({ url: HERO_WOMAN_URL, wear: 'dress', why: [] });   // (what she bought shows on it: lane/builder-bar)
+    expect(bodyFor({ id: her, place: 'onevone', tier: 'desktop', on: 2, paint: false })).toMatchObject({ url: KIT_BODY_URL.female, finished: false, why: ['this device cannot recolour the finished body'] });
     expect(bodyFor({ id: her, place: 'onevone', tier: 'desktop', on: 1 }).url).toBe(HERO_ONE_URL);   // 1 stays the owner's first preview: him, whoever plays
   });
   it('a look being edited stands on the body its match will, ready to be changed; a second body in that look stays today’s', () => {
