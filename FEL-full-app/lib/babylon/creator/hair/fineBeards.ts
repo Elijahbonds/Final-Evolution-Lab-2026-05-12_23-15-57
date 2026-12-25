@@ -32,7 +32,7 @@ export function fineBeard(c: Ctx, style: BeardStyle): void {
     const thin = small || style === 'chinstrap' || (Math.abs(p[0]) < 0.03 && p[1] > k.L.mouth.y);   // (a moustache, a strap: narrower than the thinning would be)
     let g = 0; const n = [[0, 0], [0.007, 0], [-0.007, 0], [0, 0.007], [0, -0.007], [0, 0.013], ...(thin ? [] : [[0, 0.019], [0.005, 0.015]])]; for (const [x, y] of n) g += clamp(mask(p[0] + x, up + y, p[2], Math.atan2(p[0] + x, p[2]), k), 0, 1) / n.length;
     if (mask(p[0], up, p[2], a, k) < 0.05) g = 0;
-    if (style === 'mustache') g *= mix(1, smooth(k.L.mouth.y + 0.0035, k.L.mouth.y + 0.0075, p[1]), smooth(0.024, 0.017, Math.abs(p[0])));   // it stops at the lip; only its ends come lower
+    if (style === 'mustache') g *= mix(1, smooth(k.L.mouth.y + 0.0048, k.L.mouth.y + 0.0078, p[1]), smooth(0.024, 0.017, Math.abs(p[0])));   // it stops at the lip; only its ends come lower
     else g *= mix(1, smooth(0.0035, 0.0075, Math.abs(p[1] - k.L.mouth.y)), smooth(0.022, 0.016, Math.abs(p[0])));   // the lips stay bare
     Q[r].push({ d, s, p, a, g: smooth(0, 0.12, g) * smooth(thin ? 0.06 : 0.12, thin ? 0.55 : 1, g + 0.32 * (noise3(p[0] * 190, p[1] * 190, p[2] * 190) - 0.5) + 0.2 * (noise3(p[0] * 520, p[1] * 520, p[2] * 520) - 0.5)) });
   } }
