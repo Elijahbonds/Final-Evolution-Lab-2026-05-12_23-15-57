@@ -4110,6 +4110,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/WholeDunk.ts WHOLE_DUNK_ON',
     hint: 'Takes a new game. It brings its one take with it: the other captured moves stay behind anim.captureMovesOn. From the last stride to the end of the landing the body and its path are one take of ours at life speed; the player, ball, net and crowd slow together in the air. The slam window is as long in real seconds as before. Props, lobs and passes keep the jump they had.',
   },
+  {
+    id: 'anim.wholeScoopOn', label: 'Contest 360: the spin laid on the jump, as today (0) / the 360 scoop as one whole take (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/core/WholeDunk.ts WHOLE_SCOOP_ON',
+    hint: 'Takes a new game, and needs the whole take of the between-the-legs on. Call the 360 off two feet with the ball in your hands: the ball swings down behind and up the far side as he turns, one hand over the top. The slam window, the score and the button are the ones of today. Lobs, props and the 720 keep the moves they had.',
+  },
   // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
   {
     id: 'hoops.courtMusicOn', label: 'Court music in 1v1, 3v3, 3-Point and the bracket: on (1) / off, the crowd only as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',

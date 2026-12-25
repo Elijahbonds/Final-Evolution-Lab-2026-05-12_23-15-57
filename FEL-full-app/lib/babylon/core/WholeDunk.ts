@@ -22,6 +22,8 @@ export const WHOLE_DUNK_ON = 1;
 /** The moments of a take, in its own seconds (life speed). */
 export interface WholeTake {
   clip: string;
+  /** The trick (DunkSystem AIR_TRICKS) this take is. */
+  trick: string;
   /** The second of the capture the clip starts at: every other number here is a capture second, as in the video. */
   t0: number;
   /** The feet leave the floor · the last moment the trick can be called and still be the take · the slowest part begins and ends · the ball
@@ -30,7 +32,15 @@ export interface WholeTake {
   /** Which hand has the ball from each second on (the owner's own hands). */
   ball: readonly (readonly [number, 'Left' | 'Right'])[];
 }
-export const BETWEEN_LEGS: WholeTake = { clip: 'dunk_whole_between_legs', t0: 0.2, off: 0.71, callBy: 0.78, slowFrom: 0.92, slowTo: 1.2, ring: 1.335, down: 1.66, end: 2.06, ball: [[0, 'Right'], [0.79, 'Left'], [1.02, 'Right']] };
+export const BETWEEN_LEGS: WholeTake = { clip: 'dunk_whole_between_legs', trick: 'betweenlegs', t0: 0.2, off: 0.71, callBy: 0.78, slowFrom: 0.92, slowTo: 1.2, ring: 1.335, down: 1.66, end: 2.06, ball: [[0, 'Right'], [0.79, 'Left'], [1.02, 'Right']] };
+
+/** The contest's 360 as the owner's 360 scoop off the dribble: the ball swung down behind him and up the far side as he turns, one hand over the top.
+ *  Its landing is his own from the between-the-legs (his clip is cut at the first foot down). */
+export const SCOOP_360: WholeTake = { clip: 'dunk_whole_scoop', trick: 'spin360', t0: 0.02, off: 0.538, callBy: 0.66, slowFrom: 0.7, slowTo: 1.06, ring: 1.158, down: 1.355, end: 1.76, ball: [[0, 'Right']] };
+/** Knob `anim.wholeScoopOn`: 1 = the contest's 360 is that take. It needs `anim.wholeDunkOn`. (new, off: the owner has not seen it) */
+export const WHOLE_SCOOP_ON = 0;
+/** Real seconds from the one take to the other in the air (he turns a quarter more than the first on the way). (new, on trial) */
+export const TAKE_TO_TAKE_SEC = 0.28;
 
 /** The arms and the hips by their node's name, the suffix of a spawned body included (anim/matchNames.test.ts). */
 export const WHOLE_ARM_RE = /(Shoulder|Arm|Hand)(_|$)/, WHOLE_HIPS_RE = /(^|:)Hips(_|$)/;

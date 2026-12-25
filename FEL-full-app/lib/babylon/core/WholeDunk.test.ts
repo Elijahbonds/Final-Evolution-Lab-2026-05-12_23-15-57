@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from '@babylonjs/core';
-import { BETWEEN_LEGS as T, SLAM_BOUNCE_M, SLOWEST, WHOLE_DUNK_ON, WholeBody, joinAt, realSecs, slamBounceMps, slowFor, wholeCamSpot, worldRate } from './WholeDunk';
+import { BETWEEN_LEGS as T, SCOOP_360 as S, SLAM_BOUNCE_M, SLOWEST, WHOLE_DUNK_ON, WholeBody, joinAt, realSecs, slamBounceMps, slowFor, wholeCamSpot, worldRate } from './WholeDunk';
 import { RIM_CUT_OFFSET, rimCutSpot } from './dunkCamFraming';
 import { CAPTURED_MOVES } from '../anim/authored/capturedMoves';
 import { EASTBAY_TIMING } from '../anim/authored/timing';
@@ -40,4 +40,19 @@ describe('the whole dunk (lane/motion-dunks)', () => {
     expect(Math.atan2(w.at.x - rim.x, w.at.z - rim.z)).toBeCloseTo(Math.atan2(now.at.x - rim.x, now.at.z - rim.z), 6);
   });
   it('the ball comes back up to about a waist, not to the ring', () => { const r = 0.12; expect(r + slamBounceMps(r) ** 2 / (2 * 9.81)).toBeCloseTo(SLAM_BOUNCE_M, 6); expect(SLAM_BOUNCE_M).toBeLessThan(1.1); });
+});
+
+describe('the 360 scoop off the dribble', () => {
+  const d = CAPTURED_MOVES[S.clip], w = d.way!, y2 = (l: number): number => w[Math.round((l - S.t0) * d.fps) * 3 + 1] / 1000;
+  it('covers every moment it names, in order', () => { expect(w.length / 3).toBeGreaterThanOrEqual(Math.round((S.end - S.t0) * d.fps)); const m = [S.t0, S.off, S.callBy, S.slowFrom, S.slowTo, S.ring, S.down, S.end]; expect([...m].sort((a, b) => a - b)).toEqual(m); });
+  it('he rises and falls as gravity has it, over the whole flight (his hips dip and lift on the way as the knee comes up)', () => { const h = 0.27; for (const l of [0.85, 0.95, 1.05]) { const g = (y2(l + h) - 2 * y2(l) + y2(l - h)) / (h * h); expect(g, `at ${l}`).toBeLessThan(-6.5); expect(g, `at ${l}`).toBeGreaterThan(-11); } });
+  it('one turn, one way: from the first stride to the floor the hips go round once and never back', () => {
+    const f = (r: readonly number[]): number => { const [x, y, z, q] = r.slice(0, 4).map((v) => v / 1000); return Math.atan2(2 * (x * z + y * q), 1 - 2 * (x * x + y * y)); };
+    const frames = d.q; let sum = 0, last = f(frames[0]), back = 0;
+    for (let k = 1; k <= Math.round((S.down - S.t0) * d.fps); k++) { const a = f(frames[k]); let st = a - last; st = Math.atan2(Math.sin(st), Math.cos(st)); sum += st; if (Math.sign(st) !== Math.sign(sum)) back += Math.abs(st); last = a; }
+    expect(Math.abs(sum) * 180 / Math.PI).toBeGreaterThan(360); expect(Math.abs(sum) * 180 / Math.PI).toBeLessThan(500); expect(back * 180 / Math.PI).toBeLessThan(15);
+  });
+  it('called as the feet leave the floor it still meets the ring just after the slam window closes, and the world never crawls', () => {
+    for (const [life, clip] of [[S.off, 0.2], [S.off + 0.08, 0.3], [S.callBy, 0.38]] as const) { const real = EASTBAY_TIMING.extend + 0.16 - clip, min = slowFor(S, life, real); expect(realSecs(S, life, S.ring, min)).toBeCloseTo(real, 2); expect(min).toBeGreaterThan(0.35); }
+  });
 });

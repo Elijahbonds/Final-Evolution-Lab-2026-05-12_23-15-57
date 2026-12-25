@@ -8723,6 +8723,27 @@ number when both have landed). The ring, its glow and the iron a lob meets are a
 **One drawing fault fixed for every contest hang, on in today's game:** hanging on the rim longer than 1.6 s in all brought his floor shadow back at full strength
 under his feet in the air, and it came down with him. It stays on the floor now (`visual/contactShadow.ts` `OFF_FLOOR`, set by the contest). Nothing else reads it.
 
+### The 360 is the owner's 360 scoop (group "Anim · hoops", lane/motion-dunks, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.wholeScoopOn` | 0 | 1 = the contest's 360 (right + B) is his 360 scoop off the dribble as one take: the ball goes down behind him on one open hand as he turns and comes up over the top. Same button, score, name on screen and slam window. 0 = today's 360. Needs `anim.wholeDunkOn` and a new game |
+
+Solved from one of his own clips: joint turns only, no picture. The clip is slowed 4.06 times; that was measured from how fast he falls. Seconds after the feet leave the floor:
+
+| Moment | Life | Game today | Rebuilt |
+|---|---|---|---|
+| Ball at the ring | 0.62 | set by the slam window | on the window, as the between-the-legs (the world slows in the air to meet it) |
+| First foot down | 0.80 to 0.82 | set by the jump | 0.82 |
+| The turn | 465 degrees, a quarter of it before the feet leave | one turn on the spot, all in the air | his |
+
+- `assumption:` the clip is cut at the first foot down, so the rest of the landing is his own from the between-the-legs, joined over 0.36 s.
+- The jump starts as the between-the-legs does and goes over to the scoop in the air when the 360 is called (`TAKE_TO_TAKE_SEC` 0.28 s).
+- The same 360 pressed twice (the 720), any 360 off a lob, a one-foot run-up and a trick called too late keep today's moves.
+- **Off a lob: solved, not built.** In his clip both hands meet the ball about 0.08 s BEFORE the feet leave the floor. The game hands a lob over 0.62 s after the
+  jump starts (0.80 s off the glass), when the body is most of the way up, and it takes no trick while the ball is in the air. His dunk needs the
+  catch at about 0.25 s. That is a timing change: **waiting for the owner.**
+
 ### Feet and arms, as a match draws them (group "Anim · polish", lane/motion-dunks, 2026-12-25)
 
 | Knob | Ships | What it does |

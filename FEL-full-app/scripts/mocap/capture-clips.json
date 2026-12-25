@@ -23,6 +23,7 @@
     "dunk_land_absorb_deep": {"take": "between-legs", "knots": [[1.63, 0], [1.87, 0.17], [2.08, 0.55]], "yaw": "hold", "floor": [[0, 1, "B"]]},
     "dunk_flush_one": {"take": "between-legs", "knots": [[1.24, 0], [1.335, 0.16], [1.56, 0.5]], "yaw": "follow", "followSec": 0.2, "keep": [[0, -15], [0.5, -15]], "moving": true},
     "dunk_take_off_one": {"take": "between-legs-swap", "knots": [[0.59, 0], [0.73, 0.1], [0.82, 0.32], [0.95, 0.82]], "yaw": "follow", "followSec": 0.2, "moving": true, "upper": [0.2, 0.42]},
-    "dunk_whole_between_legs": {"take": "between-legs-swap", "knots": [[0.2, 0], [2.08, 1.88]], "yaw": "hold", "wayDeg": 150, "moving": true}
+    "dunk_whole_between_legs": {"take": "between-legs-swap", "knots": [[0.2, 0], [2.08, 1.88]], "yaw": "hold", "wayDeg": 150, "moving": true},
+    "dunk_whole_scoop": {"take": "scoop-dribble", "knots": [[0.02, 0], [1.76, 1.74]], "yaw": "hold", "wayDeg": 180, "moving": true}
   }
 }
