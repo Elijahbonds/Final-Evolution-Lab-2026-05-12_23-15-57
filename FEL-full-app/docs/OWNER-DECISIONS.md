@@ -2863,3 +2863,26 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **2026-12-25, owner: "Yes"** to the new bodies in the Physics Arena, **bodies only**: how it moves, plays, times, films and lights, and its courts, stay
   exactly as they are. It goes last, and only with the same replay played on the old and the new body coming out the same.
 - `assumption:` a woman whose saved hair style is the one every account starts with ("Fade") never picked one, so she keeps the braids she was made with.
+
+## owner 2026-12-25: their own character, the between-the-legs, and a second shoe
+
+The coordinator asked three questions in one message. **2026-12-25, owner:** "Yes to the above questions".
+
+- **"Is the new character you?"** Yes. The owner's own character, rebuilt from the scan already in the game, replaces that scan for the owner's account
+  only. No other player, opponent, preset or builder face may use it. The old files stay.
+  `assumption:` the owner named no change to hair, kit or height, so they stay as offered: locs like the scan, navy, purple and gold with number 1,
+  about 1.80 m. The skin tone of the pictures they saw was too dark and is corrected to the scan's.
+- **"Does the between-the-legs dunk move like you now?"** Yes. It may be switched on in the Dunk Contest, and the other dunks from the owner's clips
+  may be built: the two 360 scoops (off a lob, off the dribble), then the AUT 360, then the rest. Each is shown to the owner before it goes on.
+- **"Should the 800-coin Low-Tops get their own shoe?"** Yes. A second shoe is modelled for the finished bodies. The price does not change.
+
+**Then, the same day, owner: "Yes"** to the two older questions, asked again together:
+
+- **"Should the slam glow and the hidden rim match the rim you see?"** Yes. In the Dunk Contest the slam glow and the iron a lob can clank off go from
+  0.45 m to the seen ring's 0.30 m. A tuned number, changed on the owner's word: lobs clank a little less often.
+- **The five calls in `docs/INDIE-STAGE-PLAN.md` §9, all as recommended:** ads only in the indie section, the city's arcade and two of its four
+  billboards; one creator subscription, with ad time sold separately to anyone with a creator card; four free ad weeks, then one flat weekly price the
+  owner sets; signed-out visitors may play approved games; the next game types are a beat game, an obstacle run and a race track.
+- **Order, as told to the owner:** built after the new characters are in and the public launch is out.
+- **Still waiting for the owner:** the new brand line and `/media-kit` words in place of "no ads", the prices, a lawyer's read, the new tables, and
+  payments going live.
