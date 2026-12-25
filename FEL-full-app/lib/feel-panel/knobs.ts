@@ -3789,6 +3789,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/heroOne.ts HERO_ONE',
     hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only the player in 1v1 and only while this is on; the Closet does not dress it. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=1 for one load.',
   },
+  // ── muscle-view (lane/muscle-view, 2026-12-24; owner: "Models that beat the competition"): the library's Muscles tab, moving ──
+  {
+    id: 'art.muscleLayer', label: 'Exercise library: the Muscles tab plays the exercise and the skin fades to the muscles (1) / a coloured body standing still (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/library/muscleLayerKnob.ts MUSCLE_LAYER',
+    hint: 'The main muscles light gold through the working part of the rep and ease in the return; the helpers are blue and dimmer. Slow motion, pause, front and back. Bodies with a muscle layer: the man, the woman and the finished 1v1 player; any other body keeps the coloured view. 0 = nothing of it loads. Reopen the exercise to see a change.',
+  },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',

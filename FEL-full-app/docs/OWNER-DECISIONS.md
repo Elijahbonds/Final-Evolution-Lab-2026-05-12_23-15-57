@@ -2755,3 +2755,13 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **Not approved yet:** the rollout (the player's body, then the 24 rivals). It waits for the owner's look at that first player.
 - `assumption:` the base body is MakeHuman's, not Meshy's, because of the owner's 2026-10-16 call. The coordinator's choice, flagged.
 - The switch is `art.heroOne`, and it ships 0.
+
+## The muscle view (carried out on `lane/muscle-view`, 2026-12-24)
+
+- **2026-12-24, owner,** after asking whether the same new model demos the workouts: "Models that beat the competition", then "And beating
+  muscle in motion".
+- `assumption:` read as the exercise anatomy app the owner named as a benchmark on 2026-10-20 and 2026-10-25. It is a quality bar only: its
+  name never appears in app text or code, and nothing of it is opened, copied, traced or measured.
+- **Built, waiting for the owner's look:** the library's Muscles tab plays the exercise, the skin fades to drawn muscles, and they light with
+  the rep. The switch is `art.muscleLayer`, and it ships 0. Scores, sources and the plan for the rest: `docs/MUSCLE-VIEW.md`.
+- **Waiting for the owner:** the new wording on that tab, and whether a share-alike anatomy set may ever be used (none was).

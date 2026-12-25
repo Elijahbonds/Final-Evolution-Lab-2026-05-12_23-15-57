@@ -1,0 +1,477 @@
+{
+"muscles": [
+{
+"id": "scm",
+"name": "Sternocleidomastoid",
+"keys": [
+"neck"
+]
+},
+{
+"id": "strap",
+"name": "Neck, front",
+"keys": [
+"neck"
+]
+},
+{
+"id": "scalene",
+"name": "Neck, side",
+"keys": [
+"neck"
+]
+},
+{
+"id": "trap_up",
+"name": "Trapezius, upper",
+"keys": [
+"traps"
+]
+},
+{
+"id": "trap_mid",
+"name": "Trapezius, middle",
+"keys": [
+"traps",
+"mid-back"
+]
+},
+{
+"id": "trap_low",
+"name": "Trapezius, lower",
+"keys": [
+"mid-back",
+"traps"
+]
+},
+{
+"id": "delt_ant",
+"name": "Deltoid, front",
+"keys": [
+"delts"
+]
+},
+{
+"id": "delt_lat",
+"name": "Deltoid, side",
+"keys": [
+"delts"
+]
+},
+{
+"id": "delt_post",
+"name": "Deltoid, rear",
+"keys": [
+"delts",
+"rear-delts"
+]
+},
+{
+"id": "pec_clav",
+"name": "Chest, upper",
+"keys": [
+"chest"
+]
+},
+{
+"id": "pec_stern",
+"name": "Chest, middle and lower",
+"keys": [
+"chest"
+]
+},
+{
+"id": "serratus_1",
+"name": "Serratus anterior",
+"keys": [
+"serratus"
+]
+},
+{
+"id": "serratus_2",
+"name": "Serratus anterior",
+"keys": [
+"serratus"
+]
+},
+{
+"id": "serratus_3",
+"name": "Serratus anterior",
+"keys": [
+"serratus"
+]
+},
+{
+"id": "serratus_4",
+"name": "Serratus anterior",
+"keys": [
+"serratus"
+]
+},
+{
+"id": "rectus",
+"name": "Rectus abdominis",
+"keys": [
+"abs",
+"deep-core"
+]
+},
+{
+"id": "ext_oblique",
+"name": "External oblique",
+"keys": [
+"obliques",
+"deep-core"
+]
+},
+{
+"id": "low_sheath",
+"name": "Lower belly sheet",
+"keys": [
+"deep-core"
+]
+},
+{
+"id": "rhomboid",
+"name": "Rhomboids",
+"keys": [
+"mid-back"
+]
+},
+{
+"id": "infraspinatus",
+"name": "Infraspinatus",
+"keys": [
+"rotator-cuff"
+]
+},
+{
+"id": "teres_minor",
+"name": "Teres minor",
+"keys": [
+"rotator-cuff"
+]
+},
+{
+"id": "teres_major",
+"name": "Teres major",
+"keys": [
+"lats"
+]
+},
+{
+"id": "lat",
+"name": "Latissimus dorsi",
+"keys": [
+"lats"
+]
+},
+{
+"id": "erector",
+"name": "Spinal erectors",
+"keys": [
+"lower-back"
+]
+},
+{
+"id": "glute_max",
+"name": "Gluteus maximus",
+"keys": [
+"glutes"
+]
+},
+{
+"id": "glute_med",
+"name": "Gluteus medius",
+"keys": [
+"glute-med",
+"abductors"
+]
+},
+{
+"id": "tfl",
+"name": "Tensor fasciae latae",
+"keys": [
+"abductors",
+"hip-flexors"
+]
+},
+{
+"id": "itb",
+"name": "Iliotibial band",
+"keys": []
+},
+{
+"id": "iliopsoas",
+"name": "Hip flexors",
+"keys": [
+"hip-flexors"
+]
+},
+{
+"id": "pectineus",
+"name": "Pectineus",
+"keys": [
+"adductors"
+]
+},
+{
+"id": "add_longus",
+"name": "Adductor longus",
+"keys": [
+"adductors"
+]
+},
+{
+"id": "add_magnus",
+"name": "Adductor magnus",
+"keys": [
+"adductors"
+]
+},
+{
+"id": "gracilis",
+"name": "Gracilis",
+"keys": [
+"adductors"
+]
+},
+{
+"id": "sartorius",
+"name": "Sartorius",
+"keys": [
+"hip-flexors"
+]
+},
+{
+"id": "rectus_fem",
+"name": "Rectus femoris",
+"keys": [
+"quads",
+"hip-flexors"
+]
+},
+{
+"id": "vast_lat",
+"name": "Vastus lateralis",
+"keys": [
+"quads"
+]
+},
+{
+"id": "vast_med",
+"name": "Vastus medialis",
+"keys": [
+"quads"
+]
+},
+{
+"id": "ham_bf",
+"name": "Biceps femoris",
+"keys": [
+"hamstrings"
+]
+},
+{
+"id": "ham_st",
+"name": "Semitendinosus",
+"keys": [
+"hamstrings"
+]
+},
+{
+"id": "ham_sm",
+"name": "Semimembranosus",
+"keys": [
+"hamstrings"
+]
+},
+{
+"id": "patella",
+"name": "Kneecap and its tendon",
+"keys": []
+},
+{
+"id": "gastroc_med",
+"name": "Calf, inner head",
+"keys": [
+"calves"
+]
+},
+{
+"id": "gastroc_lat",
+"name": "Calf, outer head",
+"keys": [
+"calves"
+]
+},
+{
+"id": "soleus",
+"name": "Soleus",
+"keys": [
+"soleus",
+"calves"
+]
+},
+{
+"id": "achilles",
+"name": "Achilles tendon",
+"keys": []
+},
+{
+"id": "peroneals",
+"name": "Outer shin",
+"keys": []
+},
+{
+"id": "toe_ext",
+"name": "Long toe extensor",
+"keys": []
+},
+{
+"id": "tib_ant",
+"name": "Tibialis anterior",
+"keys": [
+"tibialis"
+]
+},
+{
+"id": "biceps",
+"name": "Biceps",
+"keys": [
+"biceps"
+]
+},
+{
+"id": "brachialis",
+"name": "Brachialis",
+"keys": [
+"biceps"
+]
+},
+{
+"id": "coracobrach",
+"name": "Inner upper arm",
+"keys": [
+"biceps"
+]
+},
+{
+"id": "tri_lat",
+"name": "Triceps, outer head",
+"keys": [
+"triceps"
+]
+},
+{
+"id": "tri_long",
+"name": "Triceps, long head",
+"keys": [
+"triceps"
+]
+},
+{
+"id": "tri_tendon",
+"name": "Triceps tendon",
+"keys": []
+},
+{
+"id": "brachiorad",
+"name": "Brachioradialis",
+"keys": [
+"forearms"
+]
+},
+{
+"id": "wrist_ext",
+"name": "Wrist extensors",
+"keys": [
+"forearms"
+]
+},
+{
+"id": "finger_ext",
+"name": "Finger extensors",
+"keys": [
+"forearms"
+]
+},
+{
+"id": "ulnar_ext",
+"name": "Outer forearm",
+"keys": [
+"forearms"
+]
+},
+{
+"id": "ulnar_flex",
+"name": "Inner forearm",
+"keys": [
+"forearms"
+]
+},
+{
+"id": "palm_flex",
+"name": "Wrist flexors",
+"keys": [
+"forearms"
+]
+}
+],
+"bones": [
+"Hips",
+"Spine",
+"Spine1",
+"Spine2",
+"Neck",
+"Head",
+"LeftShoulder",
+"LeftArm",
+"LeftForeArm",
+"LeftHand",
+"RightShoulder",
+"RightArm",
+"RightForeArm",
+"RightHand",
+"LeftUpLeg",
+"LeftLeg",
+"LeftFoot",
+"LeftToeBase",
+"RightUpLeg",
+"RightLeg",
+"RightFoot",
+"RightToeBase"
+],
+"bodies": {
+"kit-male": {
+"face": [
+-0.0852,
+1.4852,
+-0.0504,
+0.0852,
+1.7146,
+0.1659
+]
+},
+"kit-female": {
+"face": [
+-0.0818,
+1.3963,
+-0.0465,
+0.0819,
+1.6085,
+0.1536
+]
+},
+"hero-one": {
+"face": [
+-0.0865,
+1.4848,
+-0.0543,
+0.0864,
+1.7119,
+0.1672
+]
+}
+}
+}
