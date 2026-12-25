@@ -5,7 +5,8 @@
 #   PAR=3 jobs at once; KEEP=1 keeps the built page; a job already done (its .done file) is skipped, so the same call finishes a round over several holds
 set -u
 cd "$(dirname "$0")/../../.."; PORT=${PORT:-3986}; T0=$(date +%s); mkdir -p "$OUT"; echo "hold $(date +%T)"
-[ -n "${KEEP:-}" ] || ENTRY=../swap-in/entry.mts node scripts/probes/hoops-gap/build.mjs "$SITE" si || exit 4
+# (a kept page is built again when the game's code or the player list is newer than it)
+{ [ -n "${KEEP:-}" ] && [ -z "$(find lib scripts/probes/hero-closet scripts/probes/swap-in/entry.mts public/models/players -newer "$SITE/si.html" -type f -print -quit)" ]; } || ENTRY=../swap-in/entry.mts node scripts/probes/hoops-gap/build.mjs "$SITE" si || exit 4
 node scripts/probes/hoops-gap/serve.mjs "$SITE" "$PORT" > "$OUT/serve.log" 2>&1 & SRV=$!; PIDS=()
 trap 'kill $SRV 2>/dev/null; for p in "${PIDS[@]:-}"; do kill $p 2>/dev/null; done; echo "released $(date +%T)"' EXIT; trap 'exit 143' TERM INT; sleep 1
 [ -n "${TEX:-}" ] && { JOBS="$TEX" PAGE="http://127.0.0.1:$PORT/si.html" timeout 420 npx tsx scripts/probes/swap-in/textures.mts > "$OUT/textures-$(date +%H%M).txt" 2>&1; }

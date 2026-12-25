@@ -272,12 +272,13 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           // hair painted on the scalp (the shaved sides and back under a cut, the brows) is not skin, or it turns into a brown patch beside the modelled hair:
           // it takes that hair's own colour, its painted grain kept, and at the nape it thins out over the skin (the map ends it on a line)
           vec3 toned = felHpTone.w > 0.0 ? min(felHpTone.rgb * h * pow(dl, felHpTone.w), vec3(0.95)) : surfaceAlbedo;
-          float hair = 1.0 - smoothstep(${PAINTED_HAIR[0].toFixed(2)}, ${PAINTED_HAIR[1].toFixed(2)}, dl);
-          if (hair > 0.0) {
-            vec2 q = (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy);
-            float nape = felHpSc.w * smoothstep(${NAPE[0].toFixed(2)}, ${NAPE[1].toFixed(2)}, q.x) * step(${NAPE[2].toFixed(2)}, abs(q.y - 0.5));
-            vec3 under = (felHpTone.w > 0.0 ? felHpTone.rgb : felHpMean.rgb) * 0.7;
-            toned = mix(toned, mix(felHpSc.rgb * clamp(dl / ${SCALP_DL.toFixed(3)}, 0.5, 2.0), under, nape), hair);
+          {
+            vec2 q = (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy); float side = step(${NAPE[2].toFixed(2)}, abs(q.y - 0.5));
+            float hair = (1.0 - smoothstep(${PAINTED_HAIR[0].toFixed(2)}, ${PAINTED_HAIR[1].toFixed(2)}, dl)) * max(side, 1.0 - step(0.44, q.x));   // (the brows are left to the skin)
+            float nape = felHpSc.w * smoothstep(${NAPE[0].toFixed(2)}, ${NAPE[1].toFixed(2)}, q.x) * side;
+            vec3 skin = felHpTone.w > 0.0 ? felHpTone.rgb : felHpMean.rgb;
+            toned = mix(toned, skin, nape * (1.0 - smoothstep(0.30, 0.90, dl)));   // (the soft edge the map ends the hair with, or it stays as a dark line)
+            toned = mix(toned, mix(felHpSc.rgb * clamp(dl / ${SCALP_DL.toFixed(3)}, 0.5, 2.0), skin * 0.8, nape), hair);
           }
           surfaceAlbedo = toned;
           #ifdef FEL_HP_OVER

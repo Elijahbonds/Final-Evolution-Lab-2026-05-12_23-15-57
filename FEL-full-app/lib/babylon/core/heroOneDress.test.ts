@@ -131,7 +131,7 @@ describe('the numbers it paints with', () => {
   it('hair painted on the scalp stays hair, whatever the skin: both files measured, scalp under the line, a beard over it', () => {
     expect(PAINTED_HAIR[0]).toBeGreaterThanOrEqual(0.12); expect(PAINTED_HAIR[1]).toBeLessThanOrEqual(0.3);
     const s = new Scene(new NullEngine()), code = new HeroPaintPlugin(new PBRMaterial('m', s)).getCustomCode('fragment', ShaderLanguage.GLSL)!.CUSTOM_FRAGMENT_UPDATE_ALBEDO; s.dispose();
-expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/toned = mix\(toned, mix\(felHpSc[^;]*under, nape\), hair\)/);
+expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/toned = mix\(toned, mix\(felHpSc[^;]*nape\), hair\)/);
   });
   it('a body worn as made keeps its painted skin, and its scalp still takes the hair’s colour', async () => {
     for (const [url, tier] of [[HERO_ONE_URL, 'desktop'], [HERO_ONE_MOBILE_URL, 'mobile'], [CAST_ONE_URL, 'desktop'], [CAST_ONE_MOBILE_URL, 'mobile']] as const) {
