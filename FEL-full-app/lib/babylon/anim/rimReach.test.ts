@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from '@babylonjs/core';
-import { rimApproachAim, rimReachWeight, REACH_SWING_RATE_DEG } from './rimReach';
+import { hangFrom, rimApproachAim, rimReachWeight, REACH_SWING_RATE_DEG, RIM_GRIP } from './rimReach';
 import { reachElbowPole, elbowBackDir } from './HandIK';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -17,6 +17,14 @@ describe('rimReach — the hand onto the iron on a game dunk', () => {
     expect(out.y).toBeCloseTo(rim.y + ballR + 0.02, 5);
     rimApproachAim(null, rim, R, ballR, out);
     expect(out.z).toBe(0);
+  });
+  it('lane/rig-bar: a body hangs from its hand: the wrist is a hand\'s length short of the iron, the arm nearly straight, the lift bounded', () => {
+    const out = new Vector3(), ring = new Vector3(0, 3.0, R), len = 0.56, along = 0.155;
+    const low = new Vector3(0.18, 2.3, 0.1), up = hangFrom(low, len, ring, along, out);      // the clip's shoulder, a good way under the ring
+    expect(Vector3.Distance(out, ring)).toBeCloseTo(along, 4); expect(up).toBeGreaterThan(0); expect(up).toBeLessThan(RIM_GRIP.lift);
+    expect(Vector3.Distance(out, low.add(new Vector3(0, up, 0)))).toBeCloseTo(RIM_GRIP.straight * len, 2);
+    const down = hangFrom(new Vector3(0.18, 2.6, 0.1), len, ring, along, out); expect(down).toBeLessThan(0); expect(down).toBeGreaterThan(-RIM_GRIP.drop);      // too near: he drops until the arm is straight
+    expect(hangFrom(new Vector3(0.18, 1.2, 0.1), len, ring, along, out)).toBe(RIM_GRIP.lift);
   });
   it('the weight is off early, on through the flush and the hang, off once the body drops, never on a swat', () => {
     const rk = 0.55;
