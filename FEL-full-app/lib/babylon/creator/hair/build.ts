@@ -71,10 +71,12 @@ export function bindAt(H: HeadField, y: number, follow = false): [number, number
   return [head, neck, spine];
 }
 
+/** How far off the skin a finished body's hair hangs below the neck: its jersey is a few millimetres thick. assumption: a Creator jacket is thinner than this and the sway. */
+const FINE_ROOM = 0.013;
 /** Build the hair (style + beard + accessories) on a head. Empty geometry for 'Bald' with no beard. */
 export function buildHair(H: HeadField, hair: Pick<ResolvedHair, 'style' | 'beard' | 'acc'>, o: BuildOpts): HairGeo {
   const g = new GeoBuilder();
-  const k = new HeadKit(H);
+  const k = new HeadKit(H, o.fine ? FINE_ROOM : undefined);
   const sway = o.sway === false ? 0 : HAIR_SWAY[hair.style] ?? 0;
   const ctx: Ctx = {
     g, k, d: HAIR_DETAIL[o.tier], tier: o.tier, sway, acc: new Set<HairAcc>(hair.acc), compress: o.cover === 'compress', anchors: emptyAnchors(),

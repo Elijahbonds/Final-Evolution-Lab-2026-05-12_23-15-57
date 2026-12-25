@@ -80,6 +80,17 @@ async function main(): Promise<void> {
   for (const m of meshes as Mesh[]) {
     const P = m.getVerticesData(VertexBuffer.PositionKind); if (!P) continue; const jm = J.materials.find((x: { name: string }) => x.name === m.material?.name); if (!jm || /shoes|shorts/i.test(m.name)) continue; const b = jm.pbrMetallicRoughness, W = new Float32Array(P.length); for (let i = 0; i < P.length; i++) W[i] = P[i] * s + o[i % 3];
     const face = m.name === 'Body_face', hair = /^Hair_(?!lashes)/.test(m.name), tex = face ? await load(`${dir}${id.replace('-', '_')}.clean.webp`).catch(() => null) ?? (await img(b.baseColorTexture?.index)) : await img(b.baseColorTexture?.index), part: Part = { P: W, N: m.getVerticesData(VertexBuffer.NormalKind)!, UV: m.getVerticesData(VertexBuffer.UVKind)!, I: m.getIndices()!, tex, nrm: hair ? await img(jm.normalTexture?.index) : null, cut: hair ? 0.42 : /lash/.test(m.name) ? 0.4 : 0, tint: (b.baseColorFactor ?? [1, 1, 1]).slice(0, 3) as V, gloss: hair ? 0.02 : 0.05 };
+    // standing, not arms out (POSE=0: as the file rests): what hangs over a shoulder is judged over the shoulder it will have
+    if (process.env.POSE !== '0') {
+      const JI = m.getVerticesData(VertexBuffer.MatricesIndicesKind), JW = m.getVerticesData(VertexBuffer.MatricesWeightsKind), bones = m.skeleton?.bones ?? [], Nn = Float32Array.from(part.N); if (JI && JW) {
+        for (const [side, sg] of [['Left', 1], ['Right', -1]] as const) for (const [jn, turn] of [['Arm', 66], ['Shoulder', 6]] as const) {
+          const top = bones.find((q) => bareBoneName(q.name) === side + jn); if (!top) continue; const t0 = absRest(top).getTranslation(), under = bones.map((q) => { for (let u: typeof q | null = q; u; u = u.getParent()) if (u === top) return true; return false; }), an = (-sg * turn * Math.PI) / 180, cs = Math.cos(an), sn = Math.sin(an);
+          const turnBy = (A: Float32Array, i: number, ox: number, oy: number, w: number): void => { const dx = (A[i] - ox) * H.X[0] + (A[i + 1] - oy) * H.X[1], dy = (A[i] - ox) * H.Y[0] + (A[i + 1] - oy) * H.Y[1], nx = dx * cs - dy * sn - dx, ny = dx * sn + dy * cs - dy; A[i] += w * (nx * H.X[0] + ny * H.Y[0]); A[i + 1] += w * (nx * H.X[1] + ny * H.Y[1]); };
+          for (let q = 0; q < W.length / 3; q++) { let w = 0; for (let j = 0; j < 4; j++) if (under[JI[q * 4 + j]]) w += JW[q * 4 + j]; if (w > 0.001) { turnBy(W, q * 3, t0.x, t0.y, w); turnBy(Nn, q * 3, 0, 0, w); } }
+        }
+        part.N = Nn;
+      }
+    }
     if (hair) own = part; else base.push({ ...part, mesh: m, kind: face || /^Body/.test(m.name) ? 'skin' : 'x' });
   }
   const sheet = await load('public' + (phone ? FINE_FILES.phone : FINE_FILES.albedo)), rel = phone ? null : await load('public' + FINE_FILES.normal), tiles: { input: Buffer; raw: { width: number; height: number; channels: 3 }; left: number; top: number }[] = [], V_ = views.split(',');
