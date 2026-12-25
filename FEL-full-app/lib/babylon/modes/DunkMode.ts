@@ -230,8 +230,8 @@ const PUSH_AFTER_STRIKE = 0.1, STRIDE_ADJUST_MAX = 0.2;
 /** lane/motion-dunks, the whole take (new, on trial): the ball meets the ring this long after the slam's window closes (s), this far over its
  *  middle and short of it (m); a standing man's hips (m); both palms on the ball this long as it changes hands (s); the run's speed where
  *  the take's last stride picks him up (m/s, the owner's own at 2.8 m from the ring); how far from the ring his pose is taken up (m: the
- *  push foot is on the floor in the run and in the take); how fast the ball leaves the net away from his side (m/s); in a hang the wrist this far under the iron and the shoulder this far under the wrist. */
-const WHOLE_RING_AFTER_SEC = 0.02, WHOLE_OVER_RING_M = 0.11, WHOLE_SHORT_OF_MIDDLE_M = 0.05, WHOLE_STAND_M = 0.95, WHOLE_PASS_SEC = 0.045, WHOLE_JOIN_MPS = 5.2, WHOLE_PREP_M = 3.35, WHOLE_BALL_ASIDE_MPS = 0.9, WHOLE_GRIP_M = 0.14, WHOLE_ARM_REACH = 0.994, WHOLE_BACK_M = 0.06;
+ *  push foot is on the floor in the run and in the take); how fast the ball leaves the net away from his side (m/s); in a hang the wrist this far under the iron, the shoulder this much of his own arm under it and this far out from the board side. */
+const WHOLE_RING_AFTER_SEC = 0.02, WHOLE_OVER_RING_M = 0.11, WHOLE_SHORT_OF_MIDDLE_M = 0.05, WHOLE_STAND_M = 0.95, WHOLE_PASS_SEC = 0.045, WHOLE_JOIN_MPS = 5.2, WHOLE_PREP_M = 3.35, WHOLE_BALL_ASIDE_MPS = 0.9, WHOLE_GRIP_M = 0.14, WHOLE_ARM_REACH = 1, WHOLE_BACK_M = 0.06;
 /** How hard the bounce is pulled onto the stride (per second of phase error): a whole bounce out is back in ~a third of a second. */
 const DRIBBLE_LOCK_GAIN = 3;
 /** The tucked off arm of a 360 (clip degrees: X pitch, Y yaw, Z roll) and how far the tuck may pull the clip's own arm. */

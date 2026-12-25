@@ -33,7 +33,7 @@ import { boneNode } from './boneLookup';
 import { bindFrame, type BindFrame } from './bindFrame';
 import { chainRotationToRef, frameAbove, solveChainInFrame } from './TwoBoneIK';
 import { shapeReach } from './HandIK';
-import { kneePoleToRef, kneeSide, kneeSideOn } from './legSink';
+import { holdable, kneePoleToRef, kneeSide, kneeSideOn } from './legSink';
 import { swingSpeed } from './FootPlanting';
 import { animDt } from './motionLayers';
 import { setPostureGaze } from './gazeTarget';
@@ -478,9 +478,14 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       const t = tg ? _tgt.set(tg.x, tg.y + l.lift, tg.z) : _tgt.set(c.x, c.y + l.lift, c.z);
       save(l.hip); save(l.knee); save(l.ankle);
       const chain = lq(l.hip).multiplyToRef(lq(l.knee), _a).multiplyToRef(lq(l.ankle), _q).clone();
+      let short = 0;   // lane/motion-dunks: a held foot goes as far as the leg reaches, as the plant and the glide do: past that the knee snapped straight for a frame
+      if (tg && kneeSideOn()) {
+        const h = l.hip.getAbsolutePosition(), k = l.knee.getAbsolutePosition(), u = holdable(h, _w.set(c.x, t.y, c.z), t, 1, Vector3.Distance(h, k) + Vector3.Distance(k, c));
+        short = (1 - u) * Math.hypot(t.x - c.x, t.z - c.z); t.x = c.x + (t.x - c.x) * u; t.z = c.z + (t.z - c.z) * u;
+      }
       const bend = l.knee.getAbsolutePosition().subtractToRef(l.hip.getAbsolutePosition().addToRef(t, _mid).scaleInPlace(0.5), _bend);
       if (kneeSideOn()) bend.copyFrom(kneeSide(l.hip.getAbsolutePosition(), l.knee.getAbsolutePosition(), l.ankle.getAbsolutePosition(), t));
-      const miss = solveChainInFrame(l.hip, l.knee, l.ankle, t, kneePole(l, bend, fwd)).miss;
+      const miss = solveChainInFrame(l.hip, l.knee, l.ankle, t, kneePole(l, bend, fwd)).miss + short;
       if (l.s.mode === 'locked' && miss > LOCK_MISS_M) { l.ankle.computeWorldMatrix(true); const a = l.ankle.getAbsolutePosition(); l.s.mode = 'catch'; l.s.t = 0; l.s.from = { x: a.x, y: a.y, z: a.z }; l.s.last = { ...l.s.from }; }
       // the foot keeps its turn (as footGlide does): the ankle's chain product is what it was
       l.ankle.rotationQuaternion = Quaternion.InverseToRef(lq(l.hip).multiplyToRef(lq(l.knee), _b), _b).multiply(chain);
