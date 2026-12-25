@@ -13,7 +13,7 @@ const q = new URLSearchParams(location.search);
 if (q.get('fresh') === '1') { try { localStorage.clear(); sessionStorage.clear(); } catch { /* a fresh page anyway */ } }
 
 try {
-  createRoot(document.getElementById('root')!).render(h(NexusStudioApp, { modes: q.get('modes') !== '0' }));
+  createRoot(document.getElementById('root')!).render(h(NexusStudioApp as (p: { modes?: boolean }) => ReturnType<typeof NexusStudioApp>, { modes: q.get('modes') !== '0' }));
   setTimeout(() => { document.body.dataset.a11yReady = '1'; }, 400);
 } catch (e) {
   document.body.dataset.a11yError = e instanceof Error ? e.message : String(e);
