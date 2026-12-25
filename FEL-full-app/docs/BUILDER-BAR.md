@@ -71,3 +71,29 @@ One set of hair for the finished bodies, used by the builder, by a player in a m
 
 Headbands, wristbands, sleeves, socks and the chain are cut from the body's own skin, lifted a millimetre or two and moved by the same joints. They were stiff rings hung
 on the bones; now a sleeve bends with the elbow and a band sits on this forehead. Everything worn is at most two draws.
+
+## Who still falls back to the old body (owner, 2026-12-25: "All new bodies everywhere, no more weak models")
+
+The list is docs/HERO-CLOSET.md, sections 1, 2 and 5. "Closed" = the rule (`heroOneWho.ts`) lets the player wear the finished body with that part showing on it.
+
+| What sent a player back | Now | How, or why not |
+|---|---|---|
+| 17 of the 35 hair styles, Bald | closed | the hair library, every style on both bodies; the painted stubble comes off with the file's clean face |
+| Beards (7) | closed | the same library, on the jaw the player made |
+| Beads, cuffs, bands, a second hair colour | closed | placed on the new styles |
+| Face options, sliders, a sculpted face | closed | the files' 26 face shapes. Thick, Thin, Straight and Bold brows have no shape on either body, old or new: still open |
+| Special eyes | closed | |
+| A woman | closed | cast-one |
+| Another height or build | closed | the same scale as on the old body |
+| A sculpted body, girth | closed | carried over from the old body's surface (`finishedRef.ts`) |
+| Paint, tattoos, skin marks | closed | the same chart, carried over, so everything already placed stays in its place |
+| Parts, Creator clothes, full suit, hidden parts, the Lab Visor | closed | the same way |
+| Headbands, wristbands, sleeves, socks, chain | closed | cut from the body's own skin (`finishedAcc.ts`) |
+| Bought and earned jerseys and shorts | closed | in their own colours; the two jerseys with a cut of their own are let out to these bodies |
+| Bought shoes | closed, one compromise | `assumption:` both store shoes are drawn as the one modelled shoe, told apart by colour |
+| Blue, green or grey skin | closed | worn as picked |
+| The owner's scan | open | his own body; not touched |
+| A look that could not be read (no network) | open, on purpose | a guess could hide something he owns |
+| A device drawing through WebGPU | open | the recolouring is WebGL only, which is what the game uses |
+| The Muscles tab | open | no finished body has muscles modelled under its clothes |
+| Sports, fights, boards and vehicles with an outfit of their own | open | each needs its outfit on these bodies (HERO-CLOSET.md section 6) |
