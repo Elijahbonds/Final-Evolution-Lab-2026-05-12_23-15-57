@@ -8749,6 +8749,9 @@ Dunk Contest and in 1v1. The same eight throws of each kind (`lobs-ext.mjs`, the
 
 The seven are all off-glass lobs thrown on the run, seven of the eight, before and after: that lob rises into the front of the iron. Not touched here.
 
+**A basket, then five seconds of play, no error:** Dunk Contest (`scripts/probes/release/basket.mts`) and Dunk Duel (`scripts/probes/motion-bar/duel-ext.mjs`) pass; 3-Point
+made its basket and played 3.9 of the five seconds when its time ran out.
+
 **On against off** (the same presses, a contest round with judges, one round each): the slam window (0.30 s, 0.34 s on the second jump), its centre, the marks line
 ("0/1 on the beat", 78 and 79 %) and the rival's choice are the same. On a phone (390 x 844, the mobile level, two runs each) a frame of the dunk takes 7.0 and 7.4 ms with
 it on, 6.3 and 7.5 ms with it off; the slowest twentieth 9.5 and 10.2 against 8.8 and 9.8. About six more objects are in the picture, because the camera stands further back.
