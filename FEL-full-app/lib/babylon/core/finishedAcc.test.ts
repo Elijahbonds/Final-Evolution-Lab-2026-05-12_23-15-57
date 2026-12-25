@@ -7,13 +7,14 @@ import { bareBoneName } from '../anim/boneLookup';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { clothFieldOf, type ClothBodyField } from '../creator/clothes/bodyField';
 import { headFieldOf, type HeadField } from '../creator/hair/headField';
+import { nearest } from '../creator/hair/headSkin';
 import { absRest } from '../creator/paint/surfaceMap';
 import { ACCESSORY_IDS, type AccessoryId } from './accessories';
 import { chainOf, clothOf, cutsOf, wearOnSkin } from './finishedAcc';
 import { skinOf } from './heroOneDress';
 import { ownMaterials } from './mirrorLook';
 
-const B: Record<string, { F: ClothBodyField; H: HeadField; J: Record<string, [number, number, number]>; root: TransformNode; ref: Mesh; scene: Scene }> = {}, COL = { accent: [1, 0, 0], dark: [0, 0, 0], white: [1, 1, 1] } as const;
+const B: Record<string, { F: ClothBodyField; H: HeadField; J: Record<string, [number, number, number]>; root: TransformNode; ref: Mesh; scene: Scene }> = {}, COL = { accent: [1, 0, 0], dark: [0, 0, 0], white: [1, 1, 1] } as const, out = new Float64Array(2);
 beforeAll(async () => {
   for (const f of ['hero-one', 'cast-one']) {
     const scene = new Scene(new NullEngine()), c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + readFileSync(`public/models/players/${f}/${f}.mobile.glb`).toString('base64'), scene, undefined, '.glb'); gateContainerRig(c, f);
@@ -24,7 +25,7 @@ beforeAll(async () => {
 describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
   it.each(ACCESSORY_IDS.filter((a) => a !== 'chain'))('%s lies on the skin, a few millimetres off it at most, and moves with it', (id) => {
     const { F, H, J } = B[f], g = clothOf(F, cutsOf(F, H, J, [id], 'Right'), COL)!; expect(g, id).not.toBeNull(); expect(g.I.length / 3).toBeGreaterThan(20); expect(g.I.length / 3).toBeLessThan(6000);
-    for (let v = 0; v < g.P.length / 3; v++) { let d = 9; for (let q = 0; q < F.n; q++) { const e = (F.P[q * 3] - g.P[v * 3]) ** 2 + (F.P[q * 3 + 1] - g.P[v * 3 + 1]) ** 2 + (F.P[q * 3 + 2] - g.P[v * 3 + 2]) ** 2; if (e < d) d = e; } expect(Math.sqrt(d)).toBeLessThan(0.03); if (v > 400) break; }
+    for (let v = 0; v < g.P.length / 3; v++) { if (v % 5) continue; let d = 9; for (let t = 0; t < F.ind.length; t += 3) d = Math.min(d, nearest(F.P, F.ind[t] * 3, F.ind[t + 1] * 3, F.ind[t + 2] * 3, g.P[v * 3], g.P[v * 3 + 1], g.P[v * 3 + 2], out)); expect(Math.sqrt(d)).toBeLessThan(0.006); }
     for (let v = 0; v < g.W.length; v += 4) expect(g.W[v] + g.W[v + 1] + g.W[v + 2] + g.W[v + 3]).toBeCloseTo(1, 2);
   });
   it('a sleeve goes past the elbow in one piece; the band is above the eyes and clear of the ears', () => {

@@ -88,7 +88,7 @@ describe('what keeps today’s body', () => {
     for (const skinTone of ['#3A7BD5', '#3FA34D', '#FFFFFF', '#808080']) expect(wear(player({ face: { skinTone } })), skinTone).toBe('dress');
     const [r, g, b] = skinAlbedo(linearOf('#3A7BD5')); expect(b).toBeGreaterThan(g * 1.5); expect(g).toBeGreaterThan(r * 1.5); for (const t of SKIN_TONES) expect(humanHue(linearOf(t)), t).toBe(1);
   });
-  it('says why', () => { expect(heroOneFor(player({ equipped: { tops: 'top_football' }, face: { faceShape: 'Round' } }), { ...HERO_ONE_CAN, faces: false }).why).toEqual(['faceShape: Round', 'tops: top_football']); });
+  it('says why', () => { expect(heroOneFor(player({ equipped: { tops: 'top_football' }, face: { faceShape: 'Round' } }), { ...HERO_ONE_CAN, faces: false, missing: new Set(['top_football']) }).why).toEqual(['faceShape: Round', 'tops: top_football']); });
 });
 
 it('never changed means just that', () => { expect(neverChanged(player())).toBe(true); expect(neverChanged(player({ jersey: { number: 7, name: '' } }))).toBe(false); });

@@ -71,7 +71,7 @@ export function heroOneHere(place: string | null | undefined, on: number): boole
 export function heroOneUrl(place: string | null | undefined, tier: string | null | undefined, on: number): string | null {
   return heroOneHere(place, on) ? (tier === 'mobile' ? HERO_ONE_MOBILE_URL : HERO_ONE_URL) : null;
 }
-export function isHeroOneUrl(url: string | null | undefined): boolean { return url === HERO_ONE_URL || url === HERO_ONE_MOBILE_URL || url === HERO_WOMAN_URL || url === HERO_WOMAN_MOBILE_URL; }
+export function isHeroOneUrl(url: string | null | undefined): boolean { return url === HERO_ONE_URL || url === HERO_ONE_MOBILE_URL; }
 
 /** Where a scene is: the screen it says it is, else its mode. */
 export function placeOf(scene: { metadata?: unknown } | null | undefined): string | null {

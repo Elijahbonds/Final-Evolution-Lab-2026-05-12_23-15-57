@@ -64,7 +64,7 @@ export function buildHeadSkin(Q: Float32Array, ind: ArrayLike<number>, J: ArrayL
 }
 
 /** The nearest point of triangle abc to p, as barycentric weights of b and c, and its squared distance (Ericson, Real-Time Collision Detection 5.1.5). */
-function nearest(P: Float32Array, a: number, b: number, c: number, x: number, y: number, z: number, out: Float64Array): number {
+export function nearest(P: Float32Array, a: number, b: number, c: number, x: number, y: number, z: number, out: Float64Array): number {
   const ax = P[a], ay = P[a + 1], az = P[a + 2], ux = P[b] - ax, uy = P[b + 1] - ay, uz = P[b + 2] - az, vx = P[c] - ax, vy = P[c + 1] - ay, vz = P[c + 2] - az;
   const px = x - ax, py = y - ay, pz = z - az;
   const d1 = ux * px + uy * py + uz * pz, d2 = vx * px + vy * py + vz * pz;

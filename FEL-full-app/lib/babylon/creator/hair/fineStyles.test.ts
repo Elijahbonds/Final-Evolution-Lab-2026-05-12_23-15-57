@@ -57,7 +57,7 @@ describe('the hair library', () => {
   it.each(['hero-one', 'cast-one'])('%s: a hair asked on the grid moves with the head as one asked at its own point does', (f) => {
     const S = heads[f].H.skin!()!, g = make(f, 'Straight', 'desktop'); expect(S).toBeTruthy(); let worst = 0, sum = 0, n = 0;
     for (let v = 0; v < g.P.length / 3; v += 7) {
-      const [x, y, z] = [g.P[v * 3], g.P[v * 3 + 1], g.P[v * 3 + 2]], far: [number, number, number] = [0, 1, 0], a = followSkin(S, x, y, z, far), b = followSkinQuick(S, x, y, z, far), d = Math.max(...a.map((q, k) => Math.abs(q - b[k])));
+      const [x, y, z] = [g.hf[v * 3], g.hf[v * 3 + 1], g.hf[v * 3 + 2]], far: [number, number, number] = [0, 1, 0], a = followSkin(S, x, y, z, far), b = followSkinQuick(S, x, y, z, far), d = Math.max(...a.map((q, k) => Math.abs(q - b[k])));
       expect(b[0] + b[1] + b[2]).toBeCloseTo(1, 3); worst = Math.max(worst, d); sum += d; n++;
     }
     console.info(`${f} grid: mean ${(sum / n).toFixed(4)} worst ${worst.toFixed(3)} of ${n}`); expect(sum / n).toBeLessThan(0.02); expect(worst).toBeLessThan(0.3);
