@@ -1168,7 +1168,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'hoops.heldHeight', label: '1v1, bodies in the air: drawn at the height the move sets, and down softly (1) / falling a little all the way and popping up off the floor, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · contact',
     source: 'lib/babylon/core/ContactSystem.ts HELD_HEIGHT',
-    hint: 'A dunk, a rim hang, a finish and a jump shot set how high the body is. Until now gravity pulled on it as well: up to 14 cm too low at the end of a hang, then up to 15 cm back up off the floor after landing. 1 lets only the move set the height. Blocks, bumps and the way across the floor stay the same.',
+    hint: 'A dunk, a rim hang, a finish and a jump shot set how high the body is. Until now gravity pulled on it as well: 3 to 8 cm too low in a plain dunk, 12 to 13 cm by the end of a rim hang. 1 lets only the move set the height. Blocks, bumps and the way across the floor stay the same.',
   },
   // BS-11 (2026-10-20, rebuilt 2026-11-20): NEW, off by default; its off value is the dunk as before (core/ContactDunk.ts)
   {

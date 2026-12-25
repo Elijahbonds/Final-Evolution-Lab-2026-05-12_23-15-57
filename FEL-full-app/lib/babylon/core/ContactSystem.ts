@@ -148,7 +148,7 @@ export class ContactSystem {
   /**
    * lane/rig-bar: the mode sets this body's height by hand this frame (a dunk flight, a rim hang, a jumper's or a finish's hop), so gravity has no say in it.
    * Without this the body gathered fall speed all through the flight: it was drawn up to 14 cm under the height that was set, and at feet-down that speed
-   * drove it into the floor, which threw it 15 cm up again. Asked for once a frame, before the step; the first frame nobody asks, gravity is back and the body
+   * drove it into the floor, which threw it 1 to 2 cm up again in the 1v1 (15 cm on the bare physics). Asked for once a frame, before the step; the first frame nobody asks, gravity is back and the body
    * starts to fall from rest. Its way across the floor, its weight and its contacts are not touched. Knob hoops.heldHeight.
    */
   holdHeight(id: string): void {
