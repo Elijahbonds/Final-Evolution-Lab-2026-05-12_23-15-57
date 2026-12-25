@@ -27,6 +27,12 @@ export function jamIronStep(i: IronContactInput, shortSec = JAM_SHORT_SEC): JamI
   return i.sincePress >= shortSec ? { kind: 'short' } : null;
 }
 
+/** motion-bar: a ball in the palm this near the ring's centre (m) this long after a good press (s) has arrived: which clip carries it there
+ *  must not decide the slam. Only read with the owner's captured dunks on (knob anim.captureMovesOn at 2). */
+export const HELD_AT_IRON = { nearM: 0.32, sec: 0.3 } as const;
+export const heldAtTheIron = (ball: { x: number; y: number; z: number }, rim: { x: number; y: number; z: number }, sincePress: number): boolean =>
+  sincePress >= HELD_AT_IRON.sec && Math.hypot(ball.x - rim.x, ball.y - rim.y, ball.z - rim.z) <= HELD_AT_IRON.nearM;
+
 // ── the hook surface (DUNK-MODE-PLAN §11.1 onContact / onMiss; §11.2 H1, H2, H5; §11.9 rival tag) ──────────────────────────
 /** DUNK-NO-PRESS-MISS: 'noSlam' — no slam press before the window closed (an air miss: no iron, no punch, no contact). */
 export type DunkMissKind = 'rim' | 'glass' | 'short' | 'noSlam';

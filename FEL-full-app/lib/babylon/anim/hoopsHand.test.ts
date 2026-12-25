@@ -5,6 +5,7 @@ import { Animation, AnimationGroup, Bone, Matrix, MeshBuilder, NullEngine, Quate
 import { rightHandHoops, rightHandBall, hoopsHand, ballToAthleteHand, HOOPS_MIRROR } from './hoopsHand';
 import { attachBallToHand, gatherBallToHand, releaseBall, ballGathering, stepBallGather, GATHER_MAX_M, GATHER_STEP_M, GATHER_MPS, GATHER_OVER_MPS } from './ballRig';
 import { mirrorKey } from './authored/basketball';
+import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 function body(scene: Scene) {
   const root = new TransformNode('root', scene); root.rotationQuaternion = Quaternion.Identity();
@@ -100,6 +101,19 @@ describe('the gather (ballRig.gatherBallToHand)', () => {
     }
     expect(maxStep).toBeLessThanOrEqual(GATHER_STEP_M + 1e-6);
     expect(ballGathering(b.ball)).toBe(false);
+  });
+  it('with the captured moves on, a ball that has reached the palm is in the hand: a dunk whipping up on the next frame takes it along (at 0 it falls behind, as before)', () => {
+    const gap = (level: number): number => {
+      setFeelUser(true); setFeelSession(null); setFeelOverride('anim.captureMovesOn', level);
+      const scene = new Scene(new NullEngine()); const b = body(scene); rightHandBall(b.ball);
+      b.ball.position.copyFrom(b.n.LeftHand.getAbsolutePosition().add(new Vector3(0.05, -0.2, 0.1))); b.ball.computeWorldMatrix(true); gatherBallToHand(b.ball, b.sk, 'LeftHand');
+      for (let i = 0; i < 18; i++) {   // at rest while the ball comes in (0.18 s), then the hand flies up 0.3 m a frame
+        if (i >= 11) { b.n.LeftHand.position.y += 0.3; b.n.LeftHand.computeWorldMatrix(true); }
+        stepBallGather(b.ball, 1 / 60);
+      }
+      b.ball.computeWorldMatrix(true); return Vector3.Distance(b.ball.getAbsolutePosition(), b.n.LeftHand.getAbsolutePosition());
+    };
+    try { expect(gap(0)).toBeGreaterThan(0.5); expect(gap(2)).toBeLessThan(0.2); } finally { resetFeelOverride('anim.captureMovesOn'); setFeelUser(false); }
   });
   it('a ball further than GATHER_MAX_M from the palm (a reset) goes straight in; a snap or a release ends a gather', () => {
     const scene = new Scene(new NullEngine()); const b = body(scene);
