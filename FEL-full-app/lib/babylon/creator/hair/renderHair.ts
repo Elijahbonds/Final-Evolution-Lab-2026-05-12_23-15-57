@@ -119,11 +119,11 @@ export const hairColourKey = (h: ResolvedHair): string => JSON.stringify([h.colo
  * beard, the accessories, a covering's fabric and trim, the skin — blended to the skin by its density (a fade's shaved
  * sides, stubble) and darkened by its shade (an under-layer, a coil's depth). Pure.
  */
-export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair): Float32Array {
+export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair, linear = false): Float32Array {
   const n = geo.verts, out = new Float32Array(n * 4);
   // the skin a shaved side or stubble lets through: the skin tone as the lit, textured skin reads, which is well under the
   // flat swatch (seen 2026-10-07: the swatch itself made every fade and beard edge a pale outline)
-  const skin = mixRGB(rgb(h.skin), [0, 0, 0], SKIN_SHADE);
+  const skin = mixRGB(rgb(h.skin), [0, 0, 0], linear ? 0.35 : SKIN_SHADE);
   const hair = rgb(h.colour), beard = rgb(h.beardColour), acc = rgb(h.accColour);
   // 'tips' on a style with strands is their ends; on a short cut (no strands) it is a frosted top
   let strands = false;
@@ -153,6 +153,9 @@ export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair): Float3
     else if (k === K.fabric) c = fabric;
     else if (k === K.trim) c = trim;
     else c = mixRGB(skin, hair, geo.dens[v] * 0.25);
+    // the shader reads a vertex colour as light, not as a swatch: taken as it is, black hair drew mid grey (seen 2026-12-25). The finished bodies get it right;
+    // today's body keeps the look it was tuned to
+    if (linear) c = [Math.pow(c[0], 2.2), Math.pow(c[1], 2.2), Math.pow(c[2], 2.2)];
     // a strand's root reads darker than its length (and the light catches the length): ROOT_SHADE at the root
     const s = geo.shade[v] * (k === K.hair || k === K.beard ? 1 - (1 - ROOT_SHADE) * geo.root[v] : 1);
     out[v * 4] = c[0] * s; out[v * 4 + 1] = c[1] * s; out[v * 4 + 2] = c[2] * s; out[v * 4 + 3] = geo.alpha[v];
@@ -411,7 +414,7 @@ export function syncHair(
   let rebuilt = false;
   if (st.geoKey !== key || !st.mesh || st.mesh.isDisposed()) {
     release(st);
-    const colours = hairColours(geo, H, eff);
+    const colours = hairColours(geo, H, eff, !!opts.fit);
     // the static mesh: every vertex not on a chain
     const map = new Int32Array(geo.verts).fill(-1);
     let nv = 0;
@@ -462,7 +465,7 @@ export function syncHair(
     st.geo = geo; st.geoKey = key; st.colourKey = colourKey;
     rebuilt = true;
   } else if (st.colourKey !== colourKey) {
-    const colours = hairColours(geo, H, eff);
+    const colours = hairColours(geo, H, eff, !!opts.fit);
     if (st.mesh) {
       const out = new Float32Array(st.mesh.getTotalVertices() * 4);
       let i = 0;
