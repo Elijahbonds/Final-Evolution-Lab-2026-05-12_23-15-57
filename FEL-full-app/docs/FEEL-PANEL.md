@@ -8847,3 +8847,14 @@ scan. The Physics Arena is untouched. `docs/HERO-CLOSET.md` has the table of loo
 
 It is read when the Closet opens (or `?art.builderBar=1` on a page load). It changes only what the editor offers: a look made with it is drawn the same in every mode
 with the knob on or off, so turning it off takes nothing from anyone. `docs/BUILDER-BAR.md` has the score of the old builder, picture by picture, and what is new.
+
+## motion-dunks: both hands on the ball in the two-hand slam (group "Dunk · finishes", lane/motion-dunks-twohand, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.twoHandUpOn` | 0 | 1 = with the stick up, the free hand stays beside the ball from 0.5 s into the jump until it is through the iron |
+
+**Measured** (one slam each way, `scripts/probes/motion-bar/film-ext.mjs`, the wrist to the ball's middle, frames before the iron): both hands had the ball till frame -12; then the free one
+went off it, so the TWO-HAND POWER was a one-hand slam. Off: 0.43 m at -9, 0.55 at -6, 0.49 at the iron. On: 0.16, 0.17, 0.13. A slam without the stick is the same frame for frame.
+Only the free arm moves. The finish is still decided by the stick at the press, the ball, the window, the contact and the score are as they were. Called tricks, the REVERSE, lobs in the air,
+props and the rival are left alone. New numbers: 0.5 s, 0.14 s to ease, 0.17 m.

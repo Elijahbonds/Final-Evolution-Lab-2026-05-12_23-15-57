@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { DUNK_TRICKS, GestureRecognizer } from './DunkSystem';
-import { slamVariantOf, SLAM_VARIANTS, SLAM_VARIANTS_ON, SLAM_VARIANT_STICK_MIN, REVERSE_CONTACT_FROM, type SlamVariant } from './DunkSlamVariant';
+import { TWO_HAND_UP_ON, TWO_HAND_WRIST_M, secondWristAt, slamVariantOf, SLAM_VARIANTS, SLAM_VARIANTS_ON, SLAM_VARIANT_STICK_MIN, REVERSE_CONTACT_FROM, type SlamVariant } from './DunkSlamVariant';
 import type { FelInput } from './InputBus';
 
 const DUNK = readFileSync(path.join(__dirname, '../modes/DunkMode.ts'), 'utf8');
@@ -114,5 +114,14 @@ describe('DunkMode reads the stick ONLY on the live A press inside the slam wind
     expect(DUNK).toMatch(/finishVariant = turn === 'player' && slamVariant && qteHit && !lob\.live && !inOffHand\(\) && !calledAirTrick\(\) \? slamVariant : null;/);
     expect(fn('pickAerialFinish')).toMatch(/if \(finishVariant && !called\) return SLAM_VARIANTS\[finishVariant\]\.clip;/);
     expect(DUNK.split('slamVariant = null; finishVariant = null;').length - 1).toBe(2);
+  });
+});
+
+describe('the second hand of the TWO-HAND POWER (lane/motion-dunks, knob dunk.twoHandUpOn)', () => {
+  it('ships off', () => expect(TWO_HAND_UP_ON).toBe(0));
+  it('its wrist goes beside the ball, on its own shoulder\'s side, the same distance off whichever way he faces', () => {
+    const ball = { x: 0.1, y: 3.4, z: -10 };
+    for (const a of [0, 0.7, 2, 4]) { const own = { x: Math.cos(a) * 0.2, z: Math.sin(a) * 0.2 }, other = { x: -own.x, z: -own.z }, w = secondWristAt(ball, own, other);
+      expect(Math.hypot(w.x - ball.x, w.y - ball.y, w.z - ball.z)).toBeCloseTo(TWO_HAND_WRIST_M, 3); expect((w.x - ball.x) * other.x + (w.z - ball.z) * other.z).toBeGreaterThan(0); expect(w.y).toBeLessThan(ball.y); }
   });
 });

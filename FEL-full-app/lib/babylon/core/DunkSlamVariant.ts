@@ -33,6 +33,18 @@ export function playSwitchBlocked(search: string): boolean {
 /** DUNK SWITCH-ON: the TWO-HAND POWER's own sub-switch (1 on, 0 = the stick up calls nothing, the REVERSE unchanged). */
 export const SLAM_POWER_ON = 1;
 
+/** Knob `dunk.twoHandUpOn`: 1 = with the stick up, the second hand stays on the ball on the way up and through the iron. (new, off: the owner's eye) */
+export const TWO_HAND_UP_ON = 0;
+/** lane/motion-dunks: the second hand left the ball a quarter of a second before the iron (0.16 m from its middle, then 0.5), so the TWO-HAND POWER was a one-hand
+ *  slam. From this clip second (both hands are still on the ball then) it stays, eased on and off over TWO_HAND_EASE_SEC, its wrist TWO_HAND_WRIST_M from the
+ *  ball's middle on its own side. NEW numbers. */
+export const TWO_HAND_FROM = 0.5, TWO_HAND_EASE_SEC = 0.14, TWO_HAND_WRIST_M = 0.17;
+/** Where the second wrist goes: beside the ball on its own shoulder's side, a little under the middle. `ball`, `own` (the ball arm's shoulder), `other` (its own). Pure. */
+export function secondWristAt(ball: { x: number; y: number; z: number }, own: { x: number; z: number }, other: { x: number; z: number }): { x: number; y: number; z: number } {
+  const dx = other.x - own.x, dz = other.z - own.z, l = Math.hypot(dx, dz) || 1, side = TWO_HAND_WRIST_M * 0.88, down = TWO_HAND_WRIST_M * 0.475;
+  return { x: ball.x + (dx / l) * side, y: ball.y - down, z: ball.z + (dz / l) * side };
+}
+
 /** How far the stick must be held (0..1) for the direction to count — a resting thumb does not call a reverse. */
 export const SLAM_VARIANT_STICK_MIN = 0.5;
 
