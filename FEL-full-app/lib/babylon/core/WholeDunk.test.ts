@@ -7,7 +7,7 @@ import { EASTBAY_TIMING } from '../anim/authored/timing';
 
 const data = CAPTURED_MOVES[T.clip], way = data.way!, z = (k: number): number => -way[k * 3 + 2] / 1000, y = (life: number): number => way[Math.round((life - T.t0) * data.fps) * 3 + 1] / 1000;
 describe('the whole dunk (lane/motion-dunks)', () => {
-  it('ships off', () => expect(WHOLE_DUNK_ON).toBe(0));
+  it('ships on (the owner said yes to it, 2026-12-25)', () => expect(WHOLE_DUNK_ON).toBe(1));
   it('the take covers every moment it names, with a place for his hips on every frame', () => {
     expect(way.length / 3).toBeGreaterThanOrEqual(Math.round((T.end - T.t0) * data.fps));
     const m = [T.t0, T.off, T.callBy, T.slowFrom, T.slowTo, T.ring, T.down, T.end]; expect([...m].sort((a, b) => a - b)).toEqual(m);

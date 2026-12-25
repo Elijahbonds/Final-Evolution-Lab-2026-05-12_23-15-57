@@ -920,7 +920,7 @@ describe('the feel knob catalogue', () => {
     expect(k('anim.popGuardHz').def).toBe(24);
     expect(k('anim.finishGuideM').def).toBe(POLISH.FINISH_REACH_M); expect(POLISH.FINISH_REACH_M).toBe(0.95);
     for (const id of ['anim.layupGuideOn', 'hoops.movingNet', 'anim.popGuard', 'anim.popGuardHz', 'anim.finishGuideM']) expect(k(id).group, id).toBe('Anim · hoops');
-    expect([k('anim.wholeDunkOn').def, k('anim.wholeDunkOn').min, k('anim.wholeDunkOn').max, k('anim.wholeDunkOn').step]).toEqual([0, 0, 1, 1]);   // lane/motion-dunks: ships off (the owner's eye)
+    expect([k('anim.wholeDunkOn').def, k('anim.wholeDunkOn').min, k('anim.wholeDunkOn').max, k('anim.wholeDunkOn').step]).toEqual([1, 0, 1, 1]);   // lane/motion-dunks: ships off (the owner's eye)
     expect([k('anim.captureMovesOn').def, k('anim.captureMovesOn').min, k('anim.captureMovesOn').max, k('anim.captureMovesOn').step, k('anim.captureMovesOn').group]).toEqual([0, 0, 2, 1, 'Anim · hoops']);   // lane/motion-bar: ships off (the owner's eye)
     expect([k('anim.polishCarryOn').def, k('anim.polishCarryOn').min, k('anim.polishCarryOn').max, k('anim.polishCarryOn').step, k('anim.polishCarryOn').group]).toEqual([0, 0, 1, 1, 'Anim · polish']);
     expect([k('anim.polishLand').def, k('anim.polishLand').min, k('anim.polishLand').max, k('anim.polishLand').step, k('anim.polishLand').group]).toEqual([0, 0, 1, 1, 'Anim · polish']);   // lane/motion-dunks: ships off
