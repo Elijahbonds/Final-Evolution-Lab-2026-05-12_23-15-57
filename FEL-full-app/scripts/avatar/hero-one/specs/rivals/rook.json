@@ -1,0 +1,38 @@
+{
+  "name": "rook",
+  "role": "opponent",
+  "note": "Grinder, compact.",
+  "sex": "man",
+  "age": 41,
+  "build": "strong",
+  "roots": {
+    "african": 25,
+    "european": 65,
+    "asian": 10
+  },
+  "skin": "olive",
+  "eyes": "green",
+  "expression": "focused",
+  "face": {
+    "shape": "square",
+    "brows": "natural",
+    "brow_shape": "full",
+    "jaw_width": 2,
+    "nose_bridge": 2,
+    "nose_width": 1,
+    "cheeks": 1,
+    "lips": -2,
+    "nose_length": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "dark brown"
+  },
+  "kit": {
+    "number": 74,
+    "main": "#9a93ad",
+    "side": "#3e394c",
+    "trim": "#1b1922",
+    "shorts": "#e0914f"
+  }
+}

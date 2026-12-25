@@ -126,6 +126,22 @@ export function glassLobAt(from: V3, g: GlassLob, t: number, eN = GLASS_E_N, eT 
   return lobAt(g.hit, v2, t - g.t1);
 }
 
+/** Knob `dunk.glassClearOn`: 1 = an off-glass lob on the run is met on the first beat whose flight goes OVER the front of the iron (see below). On since
+ *  2026-12-25, as a plain fix: thrown right, 7 of 8 of them hit the iron. */
+export const GLASS_CLEAR_ON = 1;
+/** How far the ball's middle stays from the middle of the bar on its way to the board (m): its own radius, the bar, and two fingers. */
+export const GLASS_CLEAR_M = 0.17;
+/** The nearest the ball's middle comes to the iron (a ring of `ringR` round `rim`) on its way to the board and back (m). */
+export function glassLobIronGap(from: V3, g: GlassLob, tf: number, rim: V3, ringR: number): number {
+  let m = Infinity; for (let i = 0; i <= 80; i++) { const p = glassLobAt(from, g, (tf * i) / 80); m = Math.min(m, Math.hypot(Math.hypot(p.x - rim.x, p.z - rim.z) - ringR, p.y - rim.y)); } return m;
+}
+/** lane/motion-dunks: thrown from the last metre of the run and met at 0.62 s, the ball reaches the board at about 3.1 m, which is up through the front of
+ *  the iron (7 of 8 clanked). The first catch beat from `first` to `last` (flight clip s) whose flight clears the iron and is still on the board;
+ *  null = none does. `to` = where the hand is at that beat; `lead` = how much sooner than the beat the ball is there. */
+export function glassCatchBeat(from: V3, to: (beat: number) => V3, boardZ: number, onBoard: (hit: V3) => boolean, rim: V3, ringR: number, first: number, last: number, lead: number): number | null {
+  for (let c = first; c <= last + 1e-6; c += 0.02) { const g = glassLobVelocity(from, to(c), boardZ, c - lead); if (g && onBoard(g.hit) && glassLobIronGap(from, g, c - lead, rim, ringR) >= GLASS_CLEAR_M) return c; } return null;
+}
+
 export interface BounceLob { v: V3; bounces: V3[]; times: number[]; apex: number; /** bounceOntoVelocity only: the throw's own flight time */ tf?: number }
 
 /** Where a bounce lob's floor contacts land (the ball's centre at radius over the floor) and the launch velocity that

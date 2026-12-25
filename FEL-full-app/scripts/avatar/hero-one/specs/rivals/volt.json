@@ -1,0 +1,37 @@
+{
+  "name": "volt",
+  "role": "opponent",
+  "note": "Leaper, lean.",
+  "sex": "man",
+  "age": 21,
+  "build": "slim",
+  "roots": {
+    "african": 55,
+    "european": 40,
+    "asian": 5
+  },
+  "skin": "brown",
+  "eyes": "hazel",
+  "expression": "sure",
+  "face": {
+    "shape": "heart",
+    "brows": "natural",
+    "brow_shape": "straight",
+    "cheekbones": 2,
+    "jaw_width": -1,
+    "nose_width": -1,
+    "nose_length": 1,
+    "eye_tilt": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "dark brown"
+  },
+  "kit": {
+    "number": 97,
+    "main": "#5fd0f2",
+    "side": "#23233a",
+    "trim": "#23233a",
+    "shorts": "#23233a"
+  }
+}
