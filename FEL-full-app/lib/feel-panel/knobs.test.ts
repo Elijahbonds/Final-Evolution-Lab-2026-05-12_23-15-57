@@ -1345,7 +1345,7 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
 
-  it('lane/hero-one: the finished 1v1 player ships 0, beside its constant, and waits for the owner', () => {
+  it('lane/hero-one: the finished player ships 0, beside its constant, and waits for the owner', () => {
     const k = FEEL_KNOB_BY_ID.get('art.heroOne')!;
     expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 3, 1, 'Art · players']);   // 2, 3 (lane/hero-closet): the player's own look decides; 3 also shows it in the places still being checked
     expect(k.label).not.toMatch(/'/);

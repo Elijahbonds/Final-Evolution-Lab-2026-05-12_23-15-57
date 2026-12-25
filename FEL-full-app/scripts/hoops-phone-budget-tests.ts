@@ -32,6 +32,7 @@ import { resolve } from 'node:path';
 import { VENUE_PROP_SETS, VENICE_ENV2_DIR, VENICE_PALM_LODS } from '../lib/babylon/visual/venuePropSets';
 import { MODE_CAST } from '../lib/babylon/core/athleteRoster';
 import { phoneSkipsCaster, phoneSkipsCasterMaterial, phoneSkipsInk, PHONE_INK_TRIM, PHONE_SOCK_CAST } from '../lib/babylon/scene/phoneCasters';
+import { HERO_ONE_MOBILE_URL, HERO_WOMAN_MOBILE_URL } from '../lib/babylon/core/playerBody';
 import { phoneCapFor, PHONE_FAR_PROP_MAX, PHONE_FAR_PROP_MODES, PHONE_MODEL_TEXTURE_MAX } from '../lib/babylon/scene/phoneTextureCap';
 // lane/phone-ktx2 (owner card v32, p-ktx2count: "count KTX2 at its real size"): a KTX2 map at the rate a phone uploads it, and the
 // player's phone kit body by the shipped rule (heroBody bodyUrlForTier: the KTX2 file when art.phoneKtx2 is on, else the halved one)
@@ -389,6 +390,15 @@ if (isMain) {
         ok(on.draws <= b.drawCalls && on.meshes <= b.activeMeshes && on.textureMb <= b.textureMb, `${mode} (${kit.replace(/^.*\//, '')}) with the 2048 KTX2 skin map: ${on.draws}/${b.drawCalls} draws, ${on.meshes}/${b.activeMeshes} meshes, ${on.textureMb}/${b.textureMb} MB`);
       }
     }
+  }
+  // lane/swap-in: the finished pair (core/playerBody.ts, art.heroOne) as the player on a phone. Their phone files carry their own skin,
+  // so the skin library's maps are not theirs; they are left in the count here (what a body beside them may still wear), which can only
+  // read high. Every hoops row holds with either body, and neither costs more texture memory than today's body.
+  for (const u of [HERO_ONE_MOBILE_URL, HERO_WOMAN_MOBILE_URL]) for (const mode of Object.keys(SCENES)) {
+    const b = table.modes[SCENES[mode].row].budget, on = ledger(mode, SHIPPED, true, u), now = ledger(mode, SHIPPED), n = u.replace(/^.*\//, '');
+    console.log(`    ${mode.padEnd(12)} with ${n}: draws ${on.draws}/${b.drawCalls} · active meshes ${on.meshes}/${b.activeMeshes} · texture ${on.textureMb}/${b.textureMb} MB (today's body: ${now.draws} · ${now.meshes} · ${now.textureMb} MB)`);
+    ok(on.draws <= b.drawCalls && on.meshes <= b.activeMeshes && on.textureMb <= b.textureMb, `${mode} with ${n}: ${on.draws}/${b.drawCalls} draws, ${on.meshes}/${b.activeMeshes} meshes, ${on.textureMb}/${b.textureMb} MB`);
+    ok(on.textureMb <= now.textureMb, `${mode} with ${n}: ${on.textureMb} MB of textures, more than today's body (${now.textureMb} MB)`);
   }
   if (fail.length) { console.error(`hoops-phone-budget-tests: ${fail.length} FAILED of ${checks}`); for (const f of fail) console.error('  ✗ ' + f); process.exit(1); }
   console.log(`hoops-phone-budget-tests: ${checks} checks green`);
