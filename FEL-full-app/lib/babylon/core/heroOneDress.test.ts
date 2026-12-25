@@ -8,7 +8,7 @@ import { defaultEquipped, defaultFace, SKIN_TONES } from '../../closet/wearable-
 import { hairMeshesOf } from '../creator/hair/renderHair';
 import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
 import { dressHeroOne, fitMesh, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS } from './heroOneDress';
-import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, widen, type Rect } from './heroOnePaint';
+import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, widen, type HeroSheet, type Rect } from './heroOnePaint';
 import { HERO_ONE_CAN } from './heroOneWho';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
 import { ownMaterials } from './mirrorLook';
@@ -34,9 +34,10 @@ describe.each([['desktop', HERO_ONE_URL], ['mobile', HERO_ONE_MOBILE_URL]] as co
     b.scene.dispose();
   }, 60_000);
   it('what nobody picked stays as made: a new skin leaves the clothes alone, a new shirt leaves the skin alone; the number still goes on', async () => {
-    const b = await up(url, tier), top = () => paintOf(b.mat('jersey.hero_one'))!, zone = () => top().mains[(phone ? HERO_ONE_PHONE_SHEET : HERO_ONE_SHEETS['jersey.hero_one']).zones!.findIndex((z) => z.part === 'tops')], phone = tier === 'mobile';
+    const b = await up(url, tier), made = (b.mat('jersey.hero_one').metadata.gltf.extras.felDress as HeroSheet).keys!.main[0];   // the shirt's own colour, as the file states it
+    const top = () => paintOf(b.mat('jersey.hero_one'))!, zone = () => top().mains[(phone ? HERO_ONE_PHONE_SHEET : HERO_ONE_SHEETS['jersey.hero_one']).zones!.findIndex((z) => z.part === 'tops')], phone = tier === 'mobile';
     dressHeroOne(b.body, { ...id({ skinTone: SKIN_TONES[0] }), jersey: null }, b.scene, tier); expect([kind(b.mat('skin')), zone().w]).toEqual(['skin', 2]);
-    dressHeroOne(b.body, { ...id({ skinTone: SKIN_TONES[0] }), jersey: { number: 7, name: '' } }, b.scene, tier); expect([zone().w, zone().x]).toEqual([0, 0.76]);
+    dressHeroOne(b.body, { ...id({ skinTone: SKIN_TONES[0] }), jersey: { number: 7, name: '' } }, b.scene, tier); expect(zone().w).toBe(0); expect(made).toBeGreaterThan(0); expect(zone().x).toBeCloseTo(made, 5);
     dressHeroOne(b.body, { ...id({}, { jersey: '#B0202A' }), jersey: { number: 7, name: '' } }, b.scene, tier);
     expect([kind(b.mat('skin')), zone().w]).toEqual(['skin', 0]); expect(zone().x).toBeCloseTo(clothAlbedo(linearOf('#B0202A'))[0], 5);
     // an edit that is not the hair does not build the hair again

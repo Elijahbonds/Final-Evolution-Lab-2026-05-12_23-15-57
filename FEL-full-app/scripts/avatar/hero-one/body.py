@@ -3,9 +3,11 @@
 from hlib import *
 import os
 
-# the face: MakeHuman target → weight. An invented person: nobody's likeness.
-RACE = {'african': 0.72, 'caucasian': 0.20, 'asian': 0.08}
-FACE = {
+# Who a person is lives in specs/<id>.json (docs/CAST-ONE.md says what each field does); this file only knows how to build one.
+# "Where on the body" is always asked of the reference body REF below (the kit male with hero-one's first face), vertex for vertex: every
+# person here shares its vertex order, so a hem, a hairline or a brow cut for one lands on the same place of another (b['c']).
+REF_RACE = {'african': 0.72, 'caucasian': 0.20, 'asian': 0.08}
+REF_FACE = {
     'head/head-oval': 0.25, 'head/head-square': 0.22, 'head/head-fat-decr': 0.35, 'head/head-scale-depth-incr': 0.15,
     'cheek/l-cheek-bones-incr': 0.45, 'cheek/r-cheek-bones-incr': 0.45, 'cheek/l-cheek-inner-decr': 0.35, 'cheek/r-cheek-inner-decr': 0.35, 'cheek/l-cheek-volume-decr': 0.25, 'cheek/r-cheek-volume-decr': 0.25,
     'chin/chin-prominent-incr': 0.25, 'chin/chin-width-incr': 0.25, 'chin/chin-bones-incr': 0.45, 'chin/chin-height-incr': 0.12,
@@ -42,23 +44,80 @@ class Base:
         pairs = np.unique(np.array([(t, v) for i in body for t, v in zip(s.ft[i], s.fv[i])]), axis=0)
         tr = cKDTree(s.VT[pairs[:, 0]]); d, i = tr.query(np.stack([uv[:, 0], 1 - uv[:, 1]], 1)); return pairs[i, 1], d
 
-def build_body(app, data):
-    d = Glb(app + '/public/models/candidates/fel-kit-male.glb').prim('Body'); rig = Rig(d['ibm']); base = Base(data)
+PAIR = lambda t: [t] if '*' not in t else [t.replace('*', 'l'), t.replace('*', 'r')]      # 'arms/*-upperarm-muscle-incr' is both arms
+JOINT = {'Hips': 'joint-pelvis', 'Spine': 'joint-spine-3', 'Spine1': 'joint-spine-2', 'Spine2': 'joint-spine-1', 'Neck': 'joint-neck', 'Head': 'joint-head',
+         **{f'{S}{n}': f'joint-{s}-{g}' for S, s in (('Left', 'l'), ('Right', 'r')) for n, g in (('Shoulder', 'clavicle'), ('Arm', 'shoulder'), ('ForeArm', 'elbow'), ('Hand', 'hand'), ('UpLeg', 'upper-leg'), ('Leg', 'knee'), ('Foot', 'ankle'), ('ToeBase', 'foot-1'))}}
+NEXT = {'Hips': 'Spine', 'Spine': 'Spine1', 'Spine1': 'Spine2', 'Spine2': 'Neck', 'Neck': 'Head', **{S + a: S + b for S in ('Left', 'Right') for a, b in (('Shoulder', 'Arm'), ('Arm', 'ForeArm'), ('ForeArm', 'Hand'), ('UpLeg', 'Leg'), ('Leg', 'Foot'), ('Foot', 'ToeBase'))}}
+def procrustes(a, b):
+    ca, cb = a.mean(0), b.mean(0); u, s, v = np.linalg.svd((a - ca).T @ (b - cb)); f = np.array([1, 1, np.sign(np.linalg.det(v.T @ u.T))]); R = v.T @ np.diag(f) @ u.T; return R, (s * f).sum() / ((a - ca) ** 2).sum()
+
+def build_body(app, data, who):
+    """who: a spec (specs/*.json). → the person on the kit male's 22 joints, which do not move by a hair whoever is built."""
+    d = Glb(app + '/public/models/candidates/fel-kit-male.glb').prim('Body'); rig = Rig(d['ibm']); base = Base(data); T = base.target
     k2b, e = base.to_kit(d['uv']); assert e.max() < 2e-3, e.max()
-    P0 = d['p']; W = dense_w(d['j'], d['w']); weld = k2b
-    # the kit was built from the same base at some scale: units of the targets in kit metres, read off two far landmarks
-    morph = (base.target('macrodetails/caucasian-male-young') + base.target('macrodetails/african-male-young') + base.target('macrodetails/asian-male-young')) / 3
-    X = base.V[k2b] + morph[k2b]; h = W[:, B['Head']] > 0.99; a, b_ = X[h] - X[h].mean(0), P0[h] - P0[h].mean(0); scale = (a * b_).sum() / (a * a).sum()
-    D = sum((w - 1 / 3) * base.target(f'macrodetails/{r}-male-young') for r, w in RACE.items())
-    D = D + sum(w * base.target(t) for t, w in FACE.items())
-    # only the head changes: full on the skull, fading out down the neck so the collar and every joint stay the kit's
-    y = P0[:, 1]; m = smoothstep(1.455, 1.53, y) * smoothstep(0.20, 0.12, np.abs(P0[:, 0]))
-    dk = D[k2b] * scale; ref = (m > 0.99) & (y < 1.56) ; dk = dk - dk[ref].mean(0)      # no drift of the head off its joint
-    P = P0 + dk * m[:, None]
-    eyes = []
-    for g in ('helper-l-eye', 'helper-r-eye'):
-        ids = np.array(sorted(base.groups[g])); q = base.V[ids] + morph[ids] ; 
-        A, *_ = np.linalg.lstsq(np.c_[X[h], np.ones(h.sum())], P0[h], rcond=None); q = np.c_[q, np.ones(len(q))] @ A + (D[ids] * scale - (D[k2b] * scale)[ref].mean(0))
-        c = np.linalg.lstsq(np.c_[2 * q, np.ones(len(q))], (q * q).sum(1), rcond=None)[0]; eyes.append((c[:3], float(np.sqrt(c[3] + c[:3] @ c[:3]))))
-    print('body', 'scale', round(scale, 4), 'eyes', [(c.round(4).tolist(), round(r, 4)) for c, r in eyes])
-    return dict(p=P, p0=P0, idx=d['idx'], uv=d['uv'], W=W, weld=weld, rig=rig, eyes=eyes, targets=d['targets'], base=base, k2b=k2b)
+    P0 = d['p']; W = dense_w(d['j'], d['w']); weld = k2b; y = P0[:, 1]; n = len(base.V)
+    macro = lambda race, sex: sum(w * T(f'macrodetails/{r}-{sex}-young') for r, w in race.items()); morph = macro({'african': 1 / 3, 'caucasian': 1 / 3, 'asian': 1 / 3}, 'male')      # the kit's own recipe, found by fitting: every limb to 0.1-3.5 mm
+    X = base.V + morph; h = W[:, B['Head']] > .99; body = who['body']
+    # each limb's turn and scale from MakeHuman's stance to the kit's T
+    R = np.zeros((22, 3, 3)); K = np.zeros(22)
+    for bn in BONES:
+        m = W[:, B[bn]] > .85
+        if m.sum() < 12: m = W[:, B[bn]] > .5
+        if m.sum() < 12: m = W[:, B['Spine2' if 'Shoulder' in bn else 'Hips']] > .85
+        R[B[bn]], K[B[bn]] = procrustes(X[k2b][m], P0[m])
+    scale = K[B['Head']]
+    def onto(D):      # a move of MakeHuman's vertices, on the kit
+        q = D[k2b]; return np.einsum('nb,bij,nj->ni', W * K, R, q)
+    # ── the reference: hero-one's first body ──
+    head = smoothstep(1.455, 1.53, y) * smoothstep(0.20, 0.12, np.abs(P0[:, 0])); ref = (head > .99) & (y < 1.56)
+    Dr = macro(REF_RACE, 'male') - morph + sum(w * T(t) for t, w in REF_FACE.items()); dr = Dr[k2b] * scale; C = P0 + (dr - dr[ref].mean(0)) * head[:, None]
+    # ── below the neck ──
+    s = body.get('size', 1.0); D = s * (base.V + macro(who['race'], who['sex'])) - X
+    for m, w in body.get('macro', {}).items(): D = D + s * w * T(m)
+    for t, w in body.get('shape', {}).items():
+        for q in PAIR(t): D = D + s * w * T(q)
+    J = {bn: np.mean([D[i] for i in base.groups[g]], 0) for bn, g in JOINT.items()}; dj = np.stack([R[B[bn]] @ J[bn] * K[B[bn]] for bn in BONES]); jp = rig.at; disp = np.zeros_like(P0)
+    for bn in BONES:      # what the joints would have moved is taken back out, evenly along each bone
+        i = B[bn]
+        if bn in NEXT: a, b_ = jp[i], jp[B[NEXT[bn]]]; ax = b_ - a; t = smoothstep(0, 1, ((P0 - a) @ ax) / (ax @ ax))[:, None]; q = dj[i] * (1 - t) + dj[B[NEXT[bn]]] * t
+        else: q = np.repeat(dj[i][None], len(P0), 0)
+        disp += W[:, i:i + 1] * q
+    raw = onto(D) - disp; sp = sum(W[:, B[x]] for x in ('Spine', 'Spine1', 'Spine2', 'Neck')); back = (vnormals(P0, d['idx'], weld)[:, 2] < -.3) & (np.abs(P0[:, 0]) < .11) & (sp > .6); ys = np.arange(.95, 1.56, .02)      # another build must not bring another stance: the line of the back stays the rig's, or a head on fixed joints stands in front of a hump
+    line = np.array([raw[back][np.abs(y[back] - q) < .025][:, 2].mean() if (np.abs(y[back] - q) < .025).any() else np.nan for q in ys]); ok = np.isfinite(line); line = np.convolve(np.pad(np.interp(ys, ys[ok], line[ok]), 2, 'edge'), np.ones(5) / 5, 'valid'); print('back line moved', (line * 1000).round(0).astype(int).tolist(), 'mm; taken out')
+    raw[:, 2] -= np.interp(y, ys, line) * smoothstep(1.00, 1.14, y) * sp
+    A = adjacency(weld[d['idx']], n); low = raw; g = np.zeros((n, 3)); g[weld] = low; low = smooth(g, A, 3)[weld] * smoothstep(.20, .30, y)[:, None]      # the ankle stays the kit's: the sock and the shoe are made on it
+    # ── the head: its own shape, no drift off its joint, a little smaller on an athlete ──
+    H = macro(who['race'], who['sex']) - morph
+    for t, w in who['face'].items():
+        for q in PAIR(t): H = H + w * T(q)
+    dh = H[k2b] * scale; dh = dh - dh[ref].mean(0); hs = body.get('head', 1.0); at = np.array([0, jp[B['Head']][1] + .02, jp[B['Head']][2]]); dh = (P0 + dh - at) * hs + at - P0
+    k = head[:, None]; P = P0 + low * (1 - k) + dh * k
+    ext = np.full((n, 3), np.nan); Q = np.linalg.lstsq(np.c_[X[k2b][h], np.ones(h.sum())], P0[h], rcond=None)[0]; eyes = []      # MakeHuman's helper parts of the head, moved with it
+    head_at = lambda ids: (np.c_[X[ids], np.ones(len(ids))] @ Q + H[ids] * scale - (H[k2b] * scale)[ref].mean(0) - at) * hs + at
+    for g_ in ('helper-l-eye', 'helper-r-eye'): q = head_at(np.array(sorted(base.groups[g_]))); c = np.linalg.lstsq(np.c_[2 * q, np.ones(len(q))], (q * q).sum(1), rcond=None)[0]; eyes.append((c[:3], float(np.sqrt(c[3] + c[:3] @ c[:3]))))
+    # ── the hands: fingers let go a little (the kit's are flat as a board) ──
+    hands = finger_sets(base, k2b, W, X, P0, low, R, K); P = curl(P, hands, body.get('curl', 1.0))
+    print('body', who['id'], 'height', round(P[:, 1].max() - P[:, 1].min(), 3), 'moved below the neck: mean', (np.linalg.norm(low, axis=1)[head < .01].mean() * 1000).round(1), 'max', (np.linalg.norm(low, axis=1)[head < .01].max() * 1000).round(1), 'mm; eyes', [(c.round(4).tolist(), round(r, 4)) for c, r in eyes])
+    return dict(p=P, c=C, p0=P0, idx=d['idx'], uv=d['uv'], W=W, weld=weld, rig=rig, eyes=eyes, targets=d['targets'], base=base, k2b=k2b, who=who, hands=hands, head_scale=hs)
+
+def finger_sets(base, k2b, W, X, P0, low, R, K):
+    """The joints of all ten fingers in the kit's place, and how much of each joint every skin point takes."""
+    out = []
+    for S, s in (('Left', 'l'), ('Right', 'r')):
+        i = B[S + 'Hand']; m = W[:, i] > .85; c = X[k2b][m].mean(0); c1 = P0[m].mean(0); to = lambda q: K[i] * (q - c) @ R[i].T + c1; hand = np.flatnonzero(W[:, i] > .02); d = cKDTree(P0[hand])
+        J = np.array([[to(X[sorted(base.groups[f'joint-{s}-finger-{f}-{k}'])].mean(0)[None])[0] for k in range(1, 5)] for f in range(1, 6)]); J = J + low[hand][d.query(J.reshape(-1, 3))[1]].reshape(J.shape)
+        P = P0[hand] + low[hand]; own = np.stack([np.min([np.linalg.norm(P - (J[f, k] + np.clip(((P - J[f, k]) @ (J[f, k + 1] - J[f, k])) / ((J[f, k + 1] - J[f, k]) ** 2).sum(), 0, 1)[:, None] * (J[f, k + 1] - J[f, k])), axis=1) for k in range(3)], 0) for f in range(5)], 1); out.append(dict(ids=hand, J=J, who=own.argmin(1), side=1 if S == 'Left' else -1, bone=i))
+    return out
+CURL = np.array([[8, 14, 12], [14, 24, 14], [18, 28, 16], [22, 30, 18], [26, 32, 20]])      # degrees at each knuckle, thumb to little finger: a hand hanging loose. assumption: by eye
+def curl(P, hands, k):
+    P = P.copy()
+    for h in hands:
+        J = h['J']; palm = np.cross(J[1, 0] - J[4, 0], J[2, 1] - J[2, 0]); palm /= np.linalg.norm(palm); palm = palm * np.sign(-palm[1]); q = P[h['ids']]      # the palm looks down in a T
+        for f in range(5):
+            m = h['who'] == f; j = J[f].copy(); x = q[m]
+            for b_ in range(3):
+                ax = j[b_ + 1] - j[b_]; L = np.linalg.norm(ax); t = ((x - j[b_]) @ ax) / L; w = smoothstep(-.007, .007, t)
+                want = palm if f else (J[2, 0] - J[0, 0]) / np.linalg.norm(J[2, 0] - J[0, 0]); axis = np.cross(ax / L, want); axis /= np.linalg.norm(axis) + 1e-9; M = axis_angle(axis, np.radians(CURL[f, b_] * k)); turned = (x - j[b_]) @ M.T + j[b_]; x = x * (1 - w[:, None]) + turned * w[:, None]; j[b_ + 1:] = (j[b_ + 1:] - j[b_]) @ M.T + j[b_]
+            q[m] = x
+        P[h['ids']] = q
+    return P

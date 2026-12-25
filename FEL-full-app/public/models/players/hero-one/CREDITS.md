@@ -1,12 +1,13 @@
 # CREDITS: models/players/hero-one/ (lane/hero-one, 2026-12-24)
 
 One finished player for 1v1, behind the knob `art.heroOne` (0: nothing here is loaded). Built with no hand steps by
-`scripts/avatar/hero-one/build.py` (Blender as a Python module, numpy), read by `lib/babylon/core/heroOne.ts`.
+`scripts/avatar/hero-one/cast.sh` from `specs/hero_one.json` (Blender as a Python module, numpy; made again by lane/cast-one), read by `lib/babylon/core/heroOne.ts`.
 
 | file | what |
 |---|---|
 | hero-one.glb | the desktop and TV file: 2048 maps |
 | hero-one.mobile.glb | the phone file: fewer triangles, three materials, KTX2 maps |
+| hero-one.lod1-3.glb | the far copies (`scripts/art/lod-build.mts --finished`) |
 
 **Licence: CC0 1.0** for every source used. Checked 2026-12-24. CC0 asks for no credit; it is recorded here and in
 `lib/credits/credits.ts` (`makehuman`) anyway.

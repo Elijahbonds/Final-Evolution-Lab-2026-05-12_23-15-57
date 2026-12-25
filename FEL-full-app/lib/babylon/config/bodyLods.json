@@ -8,7 +8,9 @@
       "lockBorder": true,
       "skinCap": 1024,
       "otherCap": 512,
-      "drop": [],
+      "drop": [
+        "body_under"
+      ],
       "maxShare": 0.62
     },
     {
@@ -19,6 +21,7 @@
       "skinCap": 512,
       "otherCap": 512,
       "drop": [
+        "body_under",
         "teeth",
         "tongue",
         "tearline",
@@ -35,6 +38,7 @@
       "skinCap": 256,
       "otherCap": 256,
       "drop": [
+        "body_under",
         "teeth",
         "tongue",
         "tearline",
@@ -877,6 +881,70 @@
           "textureMbRaw": 2,
           "textureMbGpu": 0.5,
           "kb": 129
+        }
+      }
+    },
+    "/models/players/hero-one/hero-one.glb": {
+      "sha256": "ae3b1a04911c5c8f2f01685355ea9ea34b2fa1f760531581dde3055065e3b216",
+      "triangles": 79046,
+      "textureMbRaw": 258.1,
+      "kb": 7962,
+      "levels": {
+        "1": {
+          "url": "/models/players/hero-one/hero-one.lod1.glb",
+          "triangles": 39013,
+          "maxMap": 1024,
+          "textureMbRaw": 44.97,
+          "textureMbGpu": 11.24,
+          "kb": 4549
+        },
+        "2": {
+          "url": "/models/players/hero-one/hero-one.lod2.glb",
+          "triangles": 18981,
+          "maxMap": 512,
+          "textureMbRaw": 21.03,
+          "textureMbGpu": 5.26,
+          "kb": 2369
+        },
+        "3": {
+          "url": "/models/players/hero-one/hero-one.lod3.glb",
+          "triangles": 7506,
+          "maxMap": 256,
+          "textureMbRaw": 5.42,
+          "textureMbGpu": 1.36,
+          "kb": 826
+        }
+      }
+    },
+    "/models/players/cast-one/cast-one.glb": {
+      "sha256": "fd18619745030d79ffc4bc4bf40ac07e49069c02f063d8a5d5d051685656c006",
+      "triangles": 79541,
+      "textureMbRaw": 226.52,
+      "kb": 5892,
+      "levels": {
+        "1": {
+          "url": "/models/players/cast-one/cast-one.lod1.glb",
+          "triangles": 38902,
+          "maxMap": 1024,
+          "textureMbRaw": 44.97,
+          "textureMbGpu": 11.24,
+          "kb": 4059
+        },
+        "2": {
+          "url": "/models/players/cast-one/cast-one.lod2.glb",
+          "triangles": 19086,
+          "maxMap": 512,
+          "textureMbRaw": 21.03,
+          "textureMbGpu": 5.26,
+          "kb": 2108
+        },
+        "3": {
+          "url": "/models/players/cast-one/cast-one.lod3.glb",
+          "triangles": 7510,
+          "maxMap": 256,
+          "textureMbRaw": 5.42,
+          "textureMbGpu": 1.36,
+          "kb": 750
         }
       }
     }
