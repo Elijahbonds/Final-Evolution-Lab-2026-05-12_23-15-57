@@ -26,7 +26,8 @@ describe('only this dunk goes on', () => {
     expect(code).toMatch(/function callLobScoop[^\n]*\n\s*if \(!whole\.lob \|\| !lob\.live \|\| lob\.kind !== 'plain'/);
   });
   it('no other dunk knows about it: only the between-the-legs and the 360, called as the first trick, go into their takes', () => {
-    expect(code.match(/wholeWanted\(\)/g)).toHaveLength(2);   // the call on the ground, and the launch, which only notes that it may be called
+    expect(code.match(/wholeWanted\(\)/g)).toHaveLength(3);   // the call on the ground, the launch, which only notes that it may be called, and the words on the run
+    expect(code).toContain('also: wholeWanted() ? WHOLE_TEACH : undefined });');
     expect(code).toContain('whole.ok = wholeWanted(); whole.slam = false;'); expect(code).toContain('else if (whole.ok && whole.ground) wholeStart(ctx); else whole.want = 0;');
     expect(code.match(/whole\.ground = true/g)).toHaveLength(1); expect(code).toMatch(/function groundCall[^\n]*\n[^\n]*e\.btn !== 'B' \|\| heldDpad !== 'down' \|\| phase !== 'charge' \|\| !gatherRun/);
     expect(code.match(/wholeCall\(ctx, /g)).toHaveLength(2); expect(code).toContain("if (armedAir?.id === BETWEEN_LEGS_ID && !whole.on && phase === 'cinematic' && trickLabels.length === 0"); expect(code).toContain('const own = trickLabels.length !== 1 ? null : trick.id === BETWEEN_LEGS_ID ? whole.first : trick.id === SCOOP_360.trick ? whole.scoop : null;');
