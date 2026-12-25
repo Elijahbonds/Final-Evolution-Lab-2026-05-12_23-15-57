@@ -8717,7 +8717,7 @@ than 0.1 s after the feet leave) is today's trick. The **replay** shows the take
 
 **Two fixes to it (2026-12-25, still off).** After the pass under the leg the free hand came back straight through the hanging thigh; it goes across the front
 of the thigh and out past it now, as in the video (14 frames of one arm; `dunk_between_legs` and `dunk_360_eastbay` share them). The hang held a hidden ring
-of 0.45 m; it holds the iron that is seen (0.296 m to its middle, `SCAN_RING_M`; lane/rig-bar measures the same iron in `seenIron.ts` and the two become one
+of 0.45 m; it holds the iron that is seen, with the arm at its full length and the body straight under that hand (0.296 m to its middle, `SCAN_RING_M`; lane/rig-bar measures the same iron in `seenIron.ts` and the two become one
 number when both have landed). The ring, its glow and the iron a lob meets are as they were.
 
 **One drawing fault fixed for every contest hang, on in today's game:** hanging on the rim longer than 1.6 s in all brought his floor shadow back at full strength
@@ -8728,6 +8728,7 @@ under his feet in the air, and it came down with him. It stays on the floor now 
 | Knob | Ships | What it does |
 |---|---|---|
 | `anim.polishLand` | 0 | 1 = a foot that comes down while the body moves slows over the last 3.5 cm (3.8 m/s to nothing at 0.6 cm) and stands where it touches; what it is short of the clip it makes up the next time it lifts. 0 = it slides in at the clip's own speed. Needs `anim.polishFootLock` |
+| `anim.polishKnee` | 0 | 1 = when a layer moves a foot, the knee keeps the side it has in the clip; a planted or held foot is held only as far as the leg reaches; what is left of a swinging knee is eased, the foot staying where it is. 0 = the knee side is worked out from the middle of the leg, and can turn over in one frame. Needs `anim.polishCarryOn` for the easing |
 
 **The trade, read in live games** (night field, PRO, the same presses; planted feet = the fastest tenth, cm a frame, bar 3.0; one run each, so small
 differences in pops are inside the noise):
@@ -8742,6 +8743,26 @@ differences in pops are inside the noise):
 On the build before the name fault was fixed the same pair read 62 and 109 for you in 1v1. The gain in the feet is large; the price is that some small pops come back, still
 about half of today's.
 
+**The hard pops were knees, not joins** (2026-12-25). Fifteen a minute for you in 1v1 with everything above on. Read frame by frame, layer by layer
+(`scripts/probes/motion-bar/layers-ext.mjs`), the three moments that made nearly all of them:
+
+| Moment | What happened | Cure behind `anim.polishKnee` |
+|---|---|---|
+| Closing out, and out of a jump shot | the standing-foot layer and the foot lock took the knee's side from the middle of hip and foot; with the foot held past the knee that turns over (28 to 99 degrees and back in two frames) | the side is the clip's own knee, turned with the leg |
+| Closeout into the dribbling jog, at a turnover | a planted foot was held while the body ran a metre past it: the leg dragged out straight, then let go at once | a plant holds as far as the leg reaches (97 % of its length) |
+| In-and-out into the spin layup | the plant had the knee 144 degrees off the clip's, given back in one frame | the plant uses the clip's own knee |
+
+**Read in live games** (night field, PRO, one minute, hard pops = a bone turning 3,000 degrees a second or more in one frame; bar 2 a minute):
+
+| Mode | Off | On | How it was compared |
+|---|---|---|---|
+| 1v1, you | 15 | **1** | live, the same game both times; feet 1.6 and 1.7 cm a frame, all pops 116 and 112 |
+| 3v3, the other five together | 17 | **1** | one live minute drawn again with the switch off and on |
+| 3v3, you | 7 | 9 | the same minute. **Over the bar, not cured** |
+
+What is left for you in 3v3 is not in the foot layers: the leg already jumps in the pose under them, about 0.3 s into a crossover, a hesitation, an in-and-out and a
+behind-the-back, and an arm does in the scoop layup. That is the next thing to trace.
+
 **A name fault, fixed in two places (both behind switches that ship off).** On a player spawned for a match every node's name carries a suffix (`LeftFoot_c86`).
 A rule that looks for the END of a name never finds one there.
 
@@ -8749,7 +8770,7 @@ A rule that looks for the END of a name never finds one there.
 |---|---|---|
 | `animPolish.ts`, the carry's legs | no leg was known as a leg, so each was carried on its own and planted feet slid | a leg is carried only when the body changes clip with it · `anim.polishCarryOn` |
 | `captureClip.ts`, a captured upper body over today's legs | the one-foot take-off (`dunk_take_off_one`) kept today's arms | the captured arm swing plays, today's legs and length stay · `anim.captureMovesOn` 2 |
-| `core/OccluderFade.ts` line 140 | **not changed, reported:** head, chest and hips are never found, so what stands between them and the camera is judged at 1.6, 1.1 and 0.9 m over the floor point instead | on in today's game, so it is the owner's and that file's owner's call |
+| `core/OccluderFade.ts` `AIM_RE` | head, chest and hips were never found, so what stands between them and the camera was judged at 1.6, 1.1 and 0.9 m over the floor point instead | **fixed, on in today's game** (coordinator, 2026-12-25): the three points follow the body. The dunk, 1v1 and 3v3 do not run this fade at all (`OCCLUDER_FADE_OFF`), so nothing changes there. Counts: 1v1 0 before and 0 after (the fade does not run there: a box put in front of him was not faded either); the three-point shootout, where it does run, 1 fade of 35 frames in 1,800 before and the same after, so nothing flickers |
 
 `lib/babylon/anim/matchNames.test.ts` spawns a body as a match does and runs every such rule on it; it refuses a new one in the animation code.
 

@@ -9,6 +9,7 @@
 // TWO CLOCKS. `life` is the take's own second. The flight clock the contest judges by (clipTime) runs in REAL seconds while this is on, so the
 // slam's window is as long on the clock on the wall as it is today. The take meets the ring at one fixed moment, just after that window
 // closes: a press anywhere in it is a slam that is already on its way.
+import { bareBoneName } from '../anim/boneLookup';
 import { Matrix, Quaternion, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, Animation, Skeleton } from '@babylonjs/core';
 import type { CaptureClipData } from '../anim/captureClip';
@@ -71,6 +72,9 @@ export const SCAN_RING_M = 0.296;
  *  back through the net to 5 m. */
 export const SLAM_BOUNCE_M = 1.0;
 export const slamBounceMps = (ballR: number): number => Math.sqrt(2 * 9.81 * (SLAM_BOUNCE_M - ballR));
+/** A one-hand hang (rad): how far the chest leans off the hand he hangs by, how steeply that collarbone stands, and how far each thigh may stand
+ *  off the straight line down (the hanging side, the free side). */
+export const HANG_LEAN = 0.3, HANG_SHRUG = 0.8, HANG_THIGH = [0.12, 0.32] as const;
 /** Where in a celebration a man still in his crouch comes in (s): the roar stands up first and sinks again, and after a landing that is a second dip. */
 export const CELEB_FROM_CROUCH: Readonly<Record<string, number>> = { dunk_celeb_roar: 0.45 };
 
@@ -109,6 +113,37 @@ export class WholeBody {
     this.refresh(this.hips);
   }
   private readonly at2 = new Vector3();
+  /** A ONE-HAND HANG, `k` of the way over the clips' pose: the slam's clip leaves his chest leaning AWAY from the hand on the iron, so the
+   *  shoulder he hangs by sat 15 cm under the free one and his head stood up in the net beside a crumpled shoulder. Hung from one hand, the
+   *  shoulder line rises to that hand, the shoulder comes up by the ear and the hips hang under the grip. Turns the body as one piece about the
+   *  hips (which way he faces is kept), lifts the one collarbone, and lets the thighs down with gravity. `up` = which way he hangs (world: up,
+   *  or the swing's own). The caller has the shoulder under the grip. */
+  hang(k: number, side: 'Left' | 'Right', up: Vector3): void {
+    if (k <= 0) return; const j = this.joints; if (!j) return;
+    if (!this.wrote) { this.rows.forEach((r, i) => this.base[i].copyFrom(r.n.rotationQuaternion!)); this.hipBase.copyFrom(this.hips.position); this.wrote = true; }
+    this.refresh(this.hips);
+    const p = (n: TransformNode): Vector3 => n.getAbsolutePosition(), own = side === 'Left' ? j.Left : j.Right, other = side === 'Left' ? j.Right : j.Left;
+    const frame = (across: Vector3, u: Vector3): Quaternion => { const y = u.normalizeToNew(), x = across.subtract(y.scale(Vector3.Dot(across, y))).normalize(); return Quaternion.RotationQuaternionFromAxis(x, y, Vector3.Cross(x, y)); };
+    const chest = p(own.collar).add(p(other.collar)).scaleInPlace(0.5), across = p(own.collar).subtract(p(other.collar)), level = across.subtract(up.scale(Vector3.Dot(across, up))); if (level.lengthSquared() < 1e-6) return; level.normalize();
+    const lean = Math.tan(HANG_LEAN), want = up.subtract(level.scale(lean)), now = frame(across, chest.subtract(p(this.hips))), then = frame(level, want);
+    this.turn(this.hips, then.multiply(Quaternion.Inverse(now)), k);
+    { const d = p(own.arm).subtract(p(own.collar)).normalize(), rise = Math.asin(Math.min(1, Math.max(-1, Vector3.Dot(d, up)))); this.turn(own.collar, Quaternion.RotationAxis(Vector3.Cross(d, up).normalize(), HANG_SHRUG - rise), k); }
+    for (const s of [own, other]) { const d = p(s.knee).subtract(p(s.thigh)).normalize(), down = up.scale(-1), a = Math.acos(Math.min(1, Math.max(-1, Vector3.Dot(d, down)))), room = s === own ? HANG_THIGH[0] : HANG_THIGH[1]; if (a > room) this.turn(s.thigh, Quaternion.RotationAxis(Vector3.Cross(d, down).normalize(), a - room), k); }
+  }
+  /** Turns a bone by `q` in the world, `k` of the way. The spawned bodies hang under a mirrored root, so the turn goes into the parent's space
+   *  through its matrix: the axis with it, the sense the other way round in a mirror. */
+  private turn(n: TransformNode, q: Quaternion, k: number): void {
+    const m = (n.parent as TransformNode).getWorldMatrix(); m.invertToRef(this.inv);
+    const part = Quaternion.Slerp(Quaternion.Identity(), q, k), v = new Vector3(part.x, part.y, part.z), s = v.length(); if (s < 1e-7) return;
+    const a = Vector3.TransformNormal(v, this.inv).normalize().scaleInPlace(m.determinant() < 0 ? -s : s);
+    n.rotationQuaternion!.copyFrom(new Quaternion(a.x, a.y, a.z, part.w).multiply(n.rotationQuaternion!)); this.refresh(n);
+  }
+  private get joints(): Record<'Left' | 'Right', { collar: TransformNode; arm: TransformNode; thigh: TransformNode; knee: TransformNode }> | null {
+    if (this.found !== undefined) return this.found;
+    const of = (b: string) => this.rows.find((r) => bareBoneName(r.n.name) === b)?.n, one = (s: string) => { const collar = of(`${s}Shoulder`), arm = of(`${s}Arm`), thigh = of(`${s}UpLeg`), knee = of(`${s}Leg`); return collar && arm && thigh && knee ? { collar, arm, thigh, knee } : null; };
+    const Left = one('Left'), Right = one('Right'); return (this.found = Left && Right ? { Left, Right } : null);
+  }
+  private found: Record<'Left' | 'Right', { collar: TransformNode; arm: TransformNode; thigh: TransformNode; knee: TransformNode }> | null | undefined;
   private refresh(n: TransformNode): void { n.computeWorldMatrix(true); for (const c of n.getChildTransformNodes(true)) this.refresh(c); }
 }
 export function wholeBody(sk: Skeleton, take: WholeTake, data: CaptureClipData | undefined, group: AnimationGroup | undefined): WholeBody | null {
