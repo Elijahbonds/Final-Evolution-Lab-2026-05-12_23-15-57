@@ -8,7 +8,7 @@ what is still needed. The knob is **`art.heroOne`**, which ships **0** (today's 
 |---|---|
 | 0 | as before, everywhere |
 | 1 | the preview hero-one shipped: in 1v1 every player gets the finished body as it was made, whatever they chose |
-| **2** | **the finished body, in every place checked with it (section 6; today 1v1, the profile, the Closet, the Creator and the workouts), where every part of the player's look shows on it; everybody else keeps today's body, unchanged** |
+| **2** | **the finished body, in every place checked with it (section 6; the four hoops modes, Dunk Duel, the profile, the Closet, the Creator and the workouts), where every part of the player's look shows on it; everybody else keeps today's body, unchanged** |
 | 3 | the same, and also in the places still being checked: for judging, not for players |
 
 **One answer, asked by every door.** `lib/babylon/core/playerBody.ts` `bodyFor` takes the look and the place and says which body stands there. The modes,
@@ -29,9 +29,9 @@ shoes_evo`). Nothing a player owns, saved or paid for is read differently, writt
 | **Hair extras** | Creator | a second colour; beads, cuffs, bands | The second colour: **shown**. The rest: today's body | the same code; the small pieces were not judged |
 | **Beard** | Creator | 7 | Today's body | the code-built beard was tried on him and rejected: its edge breaks up on this jaw |
 | **Eye colour** | Closet | 7, or any hex | **Shown** | the iris only, streaks and pupil kept |
-| **Face shape, eye shape, brows, mouth, nose** | Closet | 5 to 7 each | The default of each: as made. Any other: today's body | the file carries expressions, not face shapes. Needs the face shapes in the body file (section 5) |
-| **Face sliders** (the 7 baked ones, plus sculpting) | Closet, Creator | 0 to 1 | Today's body | same |
-| **Body: man / woman / the owner's scan** | Athlete Creator | 3 | Man only | a woman needs her own finished body (section 5) |
+| **Face shape, eye shape, brows, mouth, nose** | Closet | 5 to 7 each | **Shown** (lane/swap-in) | both files carry 26 face shapes under the kit body's names; they go on before the hair is fitted. An option with no shape on today's body has none here either, so nothing is lost |
+| **Face sliders** (the 7 baked ones, plus sculpting) | Closet, Creator | 0 to 1 | **Shown** (lane/swap-in) | the same shapes |
+| **Body: man / woman / the owner's scan** | Athlete Creator | 3 | Man and woman, each their own finished body | the scan keeps today's |
 | **Height and build** | Athlete Creator | 90 to 110 % | 100 % only | 1v1 draws everybody at one size on purpose, so this keeps today's body for a player who chose a frame, rather than guess |
 | **Sculpted body, girth** | Creator | | Today's body | needs the shape morphs the kit body has |
 | **Jersey, shorts, shoes: colours** | Athlete Creator, Creator, or the item's own | any hex | **Shown** | the three painted colours of the kit (cloth, panels and lettering, trim) are split in the shader and the player's go in: jersey, shorts and shoes each their own, the trim in the accent. Folds and stitching stay. A colour nobody picked stays as made, so a new skin tone or hair style leaves the clothes alone |
@@ -54,12 +54,12 @@ builder, the profile and the match show the same man.
 |---|---|---|
 | a guest | finished, as made | nothing saved |
 | an account that never changed anything | finished: its default skin tone, the clothes as made | it wears what it was born in. An equipped card's colour is the ring's, not the look's |
-| a man who chose skin, eyes, hair colour, one of the 18 styles, colours, a number, a name | finished, in all of it | every part shows |
+| a man or a woman who chose skin, eyes, hair colour, a face shape, one of the 18 styles, colours, a number, a name | finished, in all of it | every part shows |
 | any bought or earned jersey, shorts or shoes | today's | it would go missing |
 | any worn accessory, a beard, another hair style | today's | not good enough on this body yet |
-| a face option other than the default, a slider, any sculpting | today's | the file has no face shapes |
+| a sculpted body or girth | today's | the files have no body shapes |
 | Creator parts, paint, marks, clothes, suit, hidden parts, special eyes | today's | placed on the other body's chart |
-| a woman, the owner's scan, another height or build | today's | one man cannot stand for them |
+| the owner's scan, another height or build | today's | the scan is the owner's own; a chosen frame would be lost, as 1v1 draws everybody at one size |
 | a look that could not be read (the network failed) | today's | the default would be a guess, and a guess could hide something |
 | a device drawing through WebGPU, with a look of its own | today's | the recolouring is written for WebGL, which the game uses |
 
@@ -67,9 +67,12 @@ If the body's file will not load, or his look will not go on, the player gets to
 
 ## 3. Women, and anyone who never said
 
-A player who chose the woman's body never gets this one. An account that never chose a body reads as a man everywhere in the game, so a woman may
-have picked only her hair. `assumption:` long and tied styles, puffs, knots, buns, the hijab and the headwrap are read as "maybe a woman" and
-stay on today's body until there is a finished woman. It can only be wrong in the safe direction: today's body, unchanged.
+A player who chose the woman's body gets the finished woman (lane/swap-in, 2026-12-25), by the same rule and in the same places. She was made with braids.
+Every account is born with the style "Fade" saved on it, so `assumption:` on a woman's account "Fade" means nobody picked a hair style, and she keeps her
+braids. A woman who wants the cut has "Taper", "Drop Fade" and "High-Top Fade". Any other of the 18 styles is built for her head as it is for his.
+
+An account that never chose a body reads as a man everywhere in the game, so a woman may have picked only her hair. `assumption:` long and tied styles,
+puffs, knots, buns, the hijab and the headwrap are read as "maybe a woman" and stay on today's body. It can only be wrong in the safe direction.
 
 ## 4. How the look goes on
 
@@ -84,6 +87,10 @@ stay on today's body until there is a finished woman. It can only be wrong in th
   navy; `trimOn`, an accent the same as the lettering goes half way to the cloth. All were judged with the bodies' form light
   at the 0.6 the owner approved.
 
+- **Colours** (lane/swap-in): the picked colour is the cloth and the picked accent the lettering and piping; the dark side panels stay dark. An accent too close
+  to the cloth to be read gives way to white or black (`TRIM_READS` 1.9, by eye). The shoes are coloured by their own pick, else by the shirt's. On clothes
+  nobody recoloured, a player's number is in the colour the kit's own number was painted in.
+
 ## 5. What a better body file must bring (for cast-one)
 
 Same names and it drops in with no code change:
@@ -96,8 +103,8 @@ Same names and it drops in with no code change:
 4. **No number or word pressed into the normal map.** hero-one's 5 leaves a faint raised outline under a player's own number.
 5. **The phone's hair as its own part**, or at least its own rectangle on the sheet with no triangle shared (hero-one's is fine).
 6. **A lighter painted beard and scalp**, or a second skin map without them: that opens Bald, and cleaner pale faces.
-7. **Face shapes** with the kit body's morph names (`faceLong` ... `browRaise`, and the preset shapes), on both files: that opens the largest group left out.
-8. **A finished woman**, under the same names, and then other builds. `HeroCan` in `heroOneWho.ts` says what one body can show; a woman is a second record.
+7. (Done.) **Face shapes** with the kit body's morph names (`faceLong` ... `browRaise`, and the preset shapes), on both files: that opens the largest group left out.
+8. (Done.) **A finished woman**. Next: other builds and heights. `HeroCan` in `heroOneWho.ts` says what one body can show; each body has its record.
 9. **Finished versions of the store's garments**, one outfit at a time. Each is one more id in `HeroCan.outfit`.
 
 ## 6. Every place a player sees themself
