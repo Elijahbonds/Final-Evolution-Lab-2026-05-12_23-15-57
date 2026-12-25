@@ -78,8 +78,8 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
         eye = np.zeros(len(q)); bag = np.zeros(len(q))
         for (e, r) in b['eyes']: v = q - e; eye = np.maximum(eye, np.exp(-((v[:, 0] / .021) ** 2 + ((v[:, 1] - .002) / .0135) ** 2))); bag = np.maximum(bag, np.exp(-((v[:, 0] / .016) ** 2 + ((v[:, 1] + .0145) / .0060) ** 2)))
         fore = smoothstep(1.632, 1.655, c[:, 1]) * (c[:, 2] > .06); temple = smoothstep(.045, .062, np.abs(c[:, 0])) * smoothstep(1.60, 1.63, c[:, 1]) * (c[:, 2] > .03); jaw = smoothstep(1.535, 1.505, c[:, 1]); chinf = near([0, 0, 0], 0, 1) * 0
-        cheek = cheek * smoothstep(1.540, 1.566, c[:, 1]); mel += sk.get('sockets', 1.) * (.34 * eye + .16 * bag) + .10 * fore + .16 * temple + .14 * jaw - .13 * cheek * smoothstep(1.545, 1.575, c[:, 1]) - .10 * np.exp(-((c[:, 0] / .006) ** 2)) * (c[:, 1] > 1.575) * (c[:, 1] < 1.625); soft_ = 1 - sk.get('folds', 1.0); mel += (.16 - .22 * soft_) * np.exp(-(((np.abs(c[:, 0]) - .017) / .006) ** 2 + ((c[:, 1] - 1.560) / .008) ** 2)) - .20 * soft_ * np.exp(-(((np.abs(c[:, 0]) - .050) / .014) ** 2 + ((c[:, 1] - 1.548) / .014) ** 2)) * (c[:, 2] > .02)      # the sockets, the folds beside the nose
-        blood += .30 * nose + .25 * cheek + .15 * g('ears') + .18 * eye + .10 * np.exp(-((c[:, 1] - 1.505) / .012) ** 2) * (np.abs(c[:, 0]) < .02)
+        cheek = cheek * smoothstep(1.540, 1.566, c[:, 1]); mel += sk.get('sockets', 1.) * (.34 * eye + .16 * bag) + sk.get('fore', .10) * fore + .16 * temple + .14 * jaw - .13 * cheek * smoothstep(1.545, 1.575, c[:, 1]) - .10 * np.exp(-((c[:, 0] / .006) ** 2)) * (c[:, 1] > 1.575) * (c[:, 1] < 1.625); soft_ = 1 - sk.get('folds', 1.0); mel += (.16 - .22 * soft_) * np.exp(-(((np.abs(c[:, 0]) - .017) / .006) ** 2 + ((c[:, 1] - 1.560) / .008) ** 2)) - .20 * soft_ * np.exp(-(((np.abs(c[:, 0]) - .050) / .014) ** 2 + ((c[:, 1] - 1.548) / .014) ** 2)) * (c[:, 2] > .02)      # the sockets, the folds beside the nose
+        blood += sk.get('nose_blood', .30) * nose + .25 * cheek + .15 * g('ears') + sk.get('eye_blood', .18) * eye + .10 * np.exp(-((c[:, 1] - 1.505) / .012) ** 2) * (np.abs(c[:, 0]) < .02)
     else:
         J = b['rig'].at; Wf = {}
         for s_ in ('Left', 'Right'):
@@ -91,6 +91,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
                 tip = near(hd.get('at', hd['J'])[f, 3], .004, .016); blood += .34 * tip
         mel += -.20 * smoothstep(.35, .9, -n[:, 1]) * (np.abs(q[:, 0]) > .22) * (1 - palm)      # the inside of the arm is lighter
     depth = sk.get('melanin', 1.0); col = tone * np.exp(-(mel * depth)[:, None] * MELANIN - blood[:, None] * sk.get('blood', 1.0) * BLOOD * .55); col = col * np.exp(blood * .10)[:, None]
+    if face and sk.get('eye_cool'): col[:, 0] *= 1 - sk['eye_cool'] * np.clip(eye + bag, 0, 1)      # deep-set eyes read as shade, not as sore
     col = col * (fine ** sk.get('detail', .8))[:, None] * (np.clip(broad, .7, 1.25) ** .25)[:, None]
     # the face came out 38% darker than the arms (measured in the map, 2026-12-24) where a person's is a shade darker: both drawn toward the tone asked for. assumption: .18 and .13 by eye
     col = col * ((1 + .18 * smoothstep(1.50, 1.565, c[:, 1])) * (1 if face else 1 - .13 * smoothstep(.15, .25, np.abs(q[:, 0]))))[:, None]      # the same rule on both maps, or the neck shows a line where they meet
@@ -126,7 +127,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     ink = np.array(who['hair']['ink']); crop = z.copy(); stub = np.exp(-(cells3(q, 1 / .00085, 77)[:, 0] / .32) ** 2); strand = np.exp(-(np.abs(noise3(np.stack([q[:, 0] * 900, q[:, 1] * 260, q[:, 2] * 900], 1), 1.0, 91) - .5) / .16) ** 2)
     if face:
         he = hair_edge(c, who) + .0035 * f2 + .0030 * f3; fade = fade_width(c, who); ahead = .0018 * smoothstep(72, 48, np.abs(around(c)[:, 0])); crop = np.clip((he + .0015 + ahead) / (fade + .0015), 0, 1); crop = (crop * crop * (3 - 2 * crop)) ** .8 * ear_free(c) * scalp
-        if parts is not None: d = parts.query(q + .0010 * np.stack([f3, f2, f1], 1), k=2, workers=4)[0]; crop = crop * (1 - .72 * smoothstep(.0030, .0008, d[:, 1] - d[:, 0]) * smoothstep(.030, .022, d[:, 0]))      # each loc grows from its own square of scalp, and the skin shows along the partings
+        if parts is not None: d = parts.query(q + .0010 * np.stack([f3, f2, f1], 1), k=2, workers=4)[0]; crop = crop * (1 - who['hair']['locs'].get('parting', .38) * smoothstep(.0030, .0008, d[:, 1] - d[:, 0]) * smoothstep(.030, .022, d[:, 0]))      # each loc grows from its own square of scalp, and the skin shows along the partings
         if rows is not None: d = rows.query(q, workers=4)[0]; rd = (d + .0008 * f3) / who['hair']['braids']['radius']; crop = crop * (.84 + .12 * smoothstep(1.5, 1.1, rd))      # between cornrows the scalp shows
         if rows is not None:      # the fine short hairs at the edge, laid back between the rows
             bh = smoothstep(-.0085, -.0015, he) * smoothstep(.010, .003, he) * ear_free(c) * smoothstep(78, 62, np.abs(around(c)[:, 0])); fb_ = np.abs(noise3(np.stack([(q[:, 0] + .35 * q[:, 2]) * 1300, q[:, 1] * 150, q[:, 2] * 150], 1), 1.0, 137) - .5); crop = np.maximum(crop, .80 * bh * np.exp(-(fb_ / .10) ** 2) * smoothstep(.30, .55, fbm(q, 260, 139, 2)))

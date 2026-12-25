@@ -114,7 +114,7 @@ Pf, Ff, at_ = refine(P, Ff, N0, at_, mk); Ff, u, Pf, *at_ = compact(Ff, Pf, *at_
 def rim_kept(Pn, Fn, Nn): Nv = vnormals(Pn, Fn, weld_ids(Pn)); e = np.unique(np.concatenate(boundary_loop(Fn))); k = np.zeros(len(Pn), bool); k[e] = True; return np.where(k[:, None], Nn, Nv)
 Nf = quiet(rim_kept(Pf, Ff, Nf), np.maximum(mf['lips'], mf['corner']), mf['pocket'])
 if locked:
-    from locs import roots; L_ = who['hair']['locs']; grid = cKDTree(roots(b, who, L_.get('gap', .0150))[0]); thick = cKDTree(hr['p'][::3]).query_ball_point(Pf + Nf * .013, .019, return_length=True); mf['under_hair'] = (smoothstep(1, 9, thick) * smoothstep(.040, .060, np.abs(Cf[:, 0])))[:, None]; print('under the locs', np.percentile(thick, [50, 80, 95]))
+    from locs import roots; L_ = who['hair']['locs']; grid = cKDTree(roots(b, who, L_.get('gap', .0150))[0]); thick = cKDTree(hr['p'][::3]).query_ball_point(Pf + Nf * .013, .019, return_length=True); mf['under_hair'] = (smoothstep(0, 6, thick) * smoothstep(.040, .060, np.abs(Cf[:, 0])))[:, None]; print('under the locs', np.percentile(thick, [50, 80, 95]))
 else: grid = None
 fm = cached('facemap', lambda: bake_skin(SZ, Pf, Nf, Ff, uvf, uf, src, mf, aof, Cf, who, b, face=True, brows=(*brow[:3], bimg), rows=rows, scalp=not NOHAIR, parts=grid), *SKN, on=(*HON, 'skin', *[k for k in who if k.startswith('brow')]), by=(Pf, uvf, *([mf['under_hair']] if locked else []))); say('face maps: head', len(Ff))
 # the same face without the painted crop and beard, for another cut, no hair, or a clean jaw: three pictures beside the file, fetched only when wanted
@@ -160,6 +160,7 @@ def written(path, prims, mats, images, phone, **k):
     by scripts/avatar/rig/onto.py (cast.sh), so a body and its finer twin are the same skin and cloth."""
     rig = b['rig']
     if LEAN: prims = [{**p, 'targets': {k: v for k, v in (p.get('targets') or {}).items() if k not in NAMED}} for p in prims if p['name'] != 'Body_under']
+    if phone and who.get('phone_hood'): prims = [{**p, 'targets': {k: v * (who['phone_hood'] if k == 'eyesHooded' else 1) for k, v in p['targets'].items()}} if p.get('targets') else p for p in prims]      # a coarse lid must not sink into the eye at the slider's end
     prims = [p for p in prims if len(p['idx'])]; used = {p['mat'] for p in prims}; mats = [m for m in mats if m['name'] in used]; images = {t: m for t, m in images.items() if any(f'"@{t}"' in json.dumps(q, default=float) for q in mats)}
     return write_glb(path, prims, mats, images, rig, extras={'athlete': ID, 'finished': 2, **({'role': 'opponent'} if LEAN else {}), **({'felRig': b['felRig']} if b.get('felRig') else {})}, **k)
 eye_mat = flat('eyes', 'eye', .16, extensions={'KHR_materials_specular': {'specularFactor': .3}}, extras={'felDress': {'iris': rnd(IRIS_MEAN(who.get('iris')))}, 'felEye': {'coat': .14, 'glint': .7}}); lash_mat = flat('hair.brows', 'lash', .7, alphaMode='BLEND', doubleSided=True)

@@ -34,6 +34,9 @@ describe('a short spec for a new character', () => {
     const nums = files.map((f) => { const raw = fs.readFileSync(path.join(dir, f), 'utf8'), c = checkCharacter(raw), s = JSON.parse(raw) as Spec; expect(c.errors, f).toEqual([]); expect(`${String(s.name)}.json`).toBe(f); expect(s.role, f).toBe('opponent'); expect(ATHLETE_ROSTER.some((a) => a.key === s.name), f).toBe(true); return s.kit.number; });
     expect(new Set(nums).size).toBe(24);
   });
+  it('every digit has a drawn shape, so any number from 0 to 99 can be on a shirt', () => {
+    const py = fs.readFileSync(path.join(process.cwd(), 'scripts/avatar/hero-one/cloth_maps.py'), 'utf8'); for (const d of '0123456789FEL') expect(py, d).toContain(`    '${d}': [[(`);
+  });
   it('a misspelt word, a wrong field, a wrong sum and a wrong number are each said, with the answer', () => {
     const e = run((s) => { s.skin = 'drak'; (s as Record<string, unknown>).hiar = {}; s.roots = { african: 50, european: 30 }; s.kit.number = 120; s.face.lips = 9; }).errors.join('\n');
     expect(e).toContain('Did you mean "dark"?'); expect(e).toContain('Did you mean "hair"?'); expect(e).toContain('add 20 more'); expect(e).toContain('whole number from 0 to 99'); expect(e).toContain('between -3 and 3');
