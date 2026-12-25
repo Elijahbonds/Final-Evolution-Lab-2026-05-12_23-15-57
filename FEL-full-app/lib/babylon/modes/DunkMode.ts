@@ -1656,7 +1656,7 @@ export const DunkMode: ModeDefinition = (() => {
   function wholeStop(): void { whole.on = false; whole.want = 0; whole.rate?.end(); whole.rate = null; }
   /** Another trick on top of it: he goes back to today's jump, from where he is, never away from the ring. */
   function wholeBack(): void {
-    if (!whole.on) return; whole.gap.copyFrom(player.root.position); whole.back = 0; wholeStop(); console.info(`[DUNK-WHOLE] back to the jump @${clipTime.toFixed(2)}`);
+    if (!whole.on) return; whole.gap.copyFrom(player.root.position); whole.back = 0; whole.slam = false; wholeStop(); console.info(`[DUNK-WHOLE] back to the jump @${clipTime.toFixed(2)}`);
   }
   /** The take goes on: its own clock, the world's speed, and the root where his hips are. */
   function wholeTick(ctx: ModeContext, dt: number): void {
