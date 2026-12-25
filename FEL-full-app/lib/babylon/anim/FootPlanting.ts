@@ -191,6 +191,15 @@ export function claimLeg(skeleton: Skeleton, side: Side, pinWorld: Vector3): voi
   m.set(side, pinWorld.clone());
 }
 export function releaseLeg(skeleton: Skeleton, side: Side): void { legClaims.get(skeleton)?.delete(side); }
+/**
+ * lane/motion-3v3: THE CUT GAVE THE FOOT BACK TWICE. The plant-and-cut lock fades its pin onto the clip's own ankle before it lets go (hoops.plantReleaseFadeSec),
+ * but the claim still named the place where the lock had TAKEN the foot, so on the next frame this layer picked the foot up from there: a foot that had
+ * already caught up with the running body jumped back to the cut and let go again. A lock that has faded out says so, and the layer starts from the clip.
+ * Knob `anim.plantHandBackOn` (0 = as it was).
+ */
+export const PLANT_HAND_BACK_ON = 0;
+const legLetGo = new WeakMap<Skeleton, Set<Side>>();
+export function legFadedOut(skeleton: Skeleton, side: Side): void { let s = legLetGo.get(skeleton); if (!s) { s = new Set(); legLetGo.set(skeleton, s); } s.add(side); }
 export function legClaimed(skeleton: Skeleton, side: Side): boolean { return !!legClaims.get(skeleton)?.has(side); }
 
 // ── runtime ─────────────────────────────────────────────────────────────────
@@ -329,6 +338,10 @@ export function mountFootPlanting(scene: Scene, skinned: AbstractMesh, skeleton:
       const claim = legClaims.get(skeleton)?.get(leg.side);
       if (claim) { (leg.claimPin ??= new Vector3()).copyFrom(claim); leg.fadeLeft = 0; leg.engage = 1; leg.relLeft = 0; continue; }   // (the claimant solves the leg, its knee to the forward: the hand-over carries on from there)
       let handover = false;
+      if (leg.claimPin && legLetGo.get(skeleton)?.delete(leg.side) && feel('anim.plantHandBackOn', PLANT_HAND_BACK_ON) >= 0.5) {   // the lock has already let the foot go to the clip
+        leg.claimPin = null; handover = true; if (feel('anim.polishKnee', 0) >= 0.5) leg.engage = 0;
+        if (next.planted) { leg.rootAtPlant.copyFrom(rootPos); ankle.subtractToRef(rootPos, rel).applyRotationQuaternionToRef(Quaternion.InverseToRef(rootRot, rootInv), leg.pinLocal); }
+      }
       if (leg.claimPin) {
         handover = true;
         if (feel('anim.polishKnee', 0) >= 0.5) leg.engage = 0;   // lane/motion-dunks: the claimant drew the leg with its own knee: carry on from there
