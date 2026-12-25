@@ -69,9 +69,14 @@ for chest, shoulders and back; one for each arm and leg, one for the neck, one f
 one ear. 12 pixels to the centimetre everywhere at 2048 (the kit body: 10, with a cut down the middle of the back and along every limb).
 
 **Saved paint moves over by itself.** Tattoos and stripes are stored in metres round and along the parts of the body, read off the bones
-(`lib/babylon/creator/paint/bodyChart.ts`), never on a picture chart. The same eleven marks on today's body and on a finished one land 1 cm apart
-on average, 2.5 cm at most, on bodies that differ by up to 3 cm. The painter must be given all the skin parts (`Body`, `Body_face`,
-`Body_under`), not `Body` alone.
+(`lib/babylon/creator/paint/bodyChart.ts`), never on a picture chart. Eleven marks on today's body and on each finished file land 0.7 cm apart
+on average, 2.6 cm at most (`castPaint.test.ts`). The painter must be given all the skin parts (`Body`, `Body_face`, `Body_under`), not `Body` alone.
+
+**What the painter must fix (lane hero-closet's file): the front of the forearm.** `bodyChart.ts` measures an arm round one straight line from
+the shoulder to the wrist. The elbow is bent 11 degrees at rest, so at mid-forearm that line runs just under the skin of the front: 5 mm under
+on the kit body, 5 mm on him, and 5 to 7 mm outside the skin on her. There the front half of the angles (-110 to 110 degrees) has no skin of
+its own, and a design laid over it shows twice, squeezed. On today's body it is squeezed already. The mend that keeps saved designs: shift the arm's line
+back into the middle of the flesh by the same amount on every body and keep the old line only to read old designs.
 
 ### The skin under the clothes
 

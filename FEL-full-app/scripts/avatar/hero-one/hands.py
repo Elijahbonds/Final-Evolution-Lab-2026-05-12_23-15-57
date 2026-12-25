@@ -13,9 +13,21 @@ def bent(h, k):
         at[f] = j
         for q in range(3): ax = unit(j[q + 1] - j[q]); up = np.cross(ax, [0, 0, 1.]); up = -palm if f else up * np.sign(up[1]); back[f, q] = unit(up - (up @ ax) * ax)
     return at, back
+OPEN = np.array([[-3, 4, 6], [10, 18, 11], [13, 23, 13], [16, 26, 15], [19, 28, 17]])      # the hand at rest: the thumb clear of the first finger. assumption: by eye
+def reopen(b):
+    """From the curl the body was made with (body.CURL) to OPEN, bone by bone. body.CURL is then set to OPEN, for whoever works the joints out from it."""
+    import body as body_; k = b['who']['body'].get('curl', 1.0); old = body_.CURL.copy(); P = b['p'].copy(); gap = 0
+    for h in b['hands']:
+        body_.CURL[:] = old; at0, _ = bent(h, k); J = h['J']; palm = unit(np.cross(J[1, 0] - J[4, 0], J[2, 1] - J[2, 0])); palm = palm * np.sign(-palm[1]); body_.CURL[:] = OPEN; at1, _ = bent(h, k); q = P[h['ids']]
+        for f in range(5):
+            m = h['who'] == f; j = at0[f].copy(); x = q[m]; want = palm if f else unit(J[2, 0] - J[0, 0])
+            for i in range(3): ax = unit(j[i + 1] - j[i]); M = axis_angle(unit(np.cross(ax, want)), np.radians((OPEN - old)[f, i] * k)).T; w = smoothstep(-.007, .007, (x - j[i]) @ ax)[:, None]; x = x * (1 - w) + ((x - j[i]) @ M + j[i]) * w; j[i + 1:] = (j[i + 1:] - j[i]) @ M + j[i]
+            q[m] = x; gap = max(gap, np.linalg.norm(j - at1[f], axis=1).max())
+        P[h['ids']] = q
+    assert gap < .001, f'the finger joints and the fingers part by {gap * 1000:.1f} mm'; b['p'] = P; print('hands opened; joints agree to', round(gap * 1000, 3), 'mm'); return b
 def fuller(b, even=.75, tip=.86, most=1.40):
     """even: how much of the pinch between joints goes. tip: the last bone's girth against the middle's. assumption: both by eye, a grown hand."""
-    w = b['weld']; P = b['p'].copy(); said = []; A = adjacency(w[b['idx']], w.max() + 1)
+    b = reopen(b); w = b['weld']; P = b['p'].copy(); said = []; A = adjacency(w[b['idx']], w.max() + 1)
     for h in b['hands']:
         h['at'], h['back'] = bent(h, b['who']['body'].get('curl', 1.0)); q = P[h['ids']]
         for f in range(5):

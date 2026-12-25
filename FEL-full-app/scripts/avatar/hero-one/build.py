@@ -20,7 +20,7 @@ import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
 
 # ── the person ──
 def person(): b = build_body(APP, DATA + '/mpfb/data', who); b['W'] = soft_shoulders(b, os.path.join(HERE, 'poses.json')); del b['base']; return b
-b = cached('body', person, 'body.py', 'weights.py', on=SHAPE); b = fuller(b); b['base'] = Base(DATA + '/mpfb/data'); d = Dress(b, f'{WORK}/field-{hashlib.sha256((SRC("cloth.py", "garments.py", "body.py", "weights.py") + json.dumps([who.get(k) for k in SHAPE])).encode()).hexdigest()[:12]}.npz'); say('body')
+b = cached('body', person, 'body.py', 'weights.py', on=SHAPE); b = fuller(b); np.savez_compressed(f'{WORK}/body.npz', p=b['p'], W=b['W'], idx=b['idx'], sex='female' if who.get('sex') in ('woman', 'female') else 'male'); b['base'] = Base(DATA + '/mpfb/data'); d = Dress(b, f'{WORK}/field-{hashlib.sha256((SRC("cloth.py", "garments.py", "body.py", "weights.py") + json.dumps([who.get(k) for k in SHAPE])).encode()).hexdigest()[:12]}.npz'); say('body')
 C, weld = b['c'], b['weld']; UP = np.array([0, 1., 0]); comp = components(b['idx'], len(b['uv'])); headc = comp[np.argmax(np.where(b['W'][:, B['Head']] > .9, b['p'][:, 1], 0))]; linc = [i for i in np.unique(comp[b['idx'][:, 0]]) if i != headc and C[comp == i][:, 1].min() > 1.49 and b['W'][comp == i][:, B['Head']].mean() > .5]; pocket = np.isin(comp, linc).astype(float); isf = np.isin(comp[b['idx'][:, 0]], [headc, *linc])      # the head, and the linings behind its lips and lids, which must go where they go
 
 # ── the clothes: cut, sewn, draped, then laid on the skin that ships ──
