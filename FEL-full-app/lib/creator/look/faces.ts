@@ -18,15 +18,35 @@ export const FINE_SHAPES = {
   noseWide: 'Nose width', noseNarrow: 'Nose slim', noseRounded: 'Nose tip round', noseButton: 'Nose turned up', noseAquiline: 'Nose bridge',
   lipsFull: 'Lips full', mouthWide: 'Mouth width', lipsDefined: 'Lip edge', eyesRound: 'Eyes round', eyesHooded: 'Eyelids heavy', eyesMonolid: 'Eyelids smooth',
   eyesUpturned: 'Eyes tilt up', eyesDownturned: 'Eyes tilt down', jawWide: 'Jaw width', chinLong: 'Chin length', chinStrong: 'Chin strength', cheekbones: 'Cheekbones high', cheeksFull: 'Cheeks full', earsLarge: 'Ears',
+  noseFlat: 'Nose bridge low', lipsThin: 'Lips thin', mouthSmall: 'Mouth small', eyesSmall: 'Eyes narrow', jawNarrow: 'Jaw slim', chinShort: 'Chin short', cheeksHollow: 'Cheeks hollow', browLow: 'Brow heavy', earsSmall: 'Ears small',
 } as const;
 export type Shapes = Record<string, number>;
+
+/** How far a finished head goes when a slider is at its end. The shapes in the files are small steps; these are the ends that still look like a person on both
+ *  bodies (judged by eye, him and her, scripts/probes/builder-bar/hair-look.ts with PEOPLE). A shape not named goes as far as the file's own. */
+export const SHAPE_ENDS: Readonly<Record<string, number>> = {
+  noseWide: 1.7, noseNarrow: 1.5, noseRounded: 2.4, noseButton: 1.5, noseAquiline: 1.35, lipsFull: 1.5, mouthWide: 1.9, lipsDefined: 1.2, eyesRound: 1.5, eyesHooded: 1.9, eyesMonolid: 2.6,
+  eyesUpturned: 2.5, eyesDownturned: 2.5, jawWide: 1.5, chinStrong: 1.8, cheekbones: 1, cheeksFull: 1.3, earsLarge: 2.6, browRaise: 1.3,
+};
+/** Shapes that are another one turned round: the files need nothing new for them. */
+export const SHAPE_TURNED: Readonly<Record<string, readonly [string, number]>> = {
+  noseFlat: ['noseAquiline', -0.8], lipsThin: ['lipsFull', -0.55], mouthSmall: ['mouthWide', -1.7], eyesSmall: ['eyesRound', -0.9], jawNarrow: ['jawWide', -1.1], chinShort: ['chinLong', -0.6], cheeksHollow: ['cheeksFull', -1.1], browLow: ['browRaise', -0.9], earsSmall: ['earsLarge', -1.6],
+};
+/** What each of a finished head's own shapes is set to, for the sliders as the player left them. */
+export function shapeAmounts(s: Readonly<Shapes>): Shapes {
+  const out: Shapes = {}; for (const [k, v] of Object.entries(s)) if (!SHAPE_TURNED[k]) out[k] = (out[k] ?? 0) + v * (SHAPE_ENDS[k] ?? 1);
+  for (const [k, [of, by]] of Object.entries(SHAPE_TURNED)) if (s[k]) out[of] = (out[of] ?? 0) + s[k] * by;
+  return out;
+}
+/** The sliders a body with these shapes has. */
+export const slidersOf = (names: readonly string[]): string[] => [...names, ...Object.keys(SHAPE_TURNED).filter((k) => names.includes(SHAPE_TURNED[k][0]) && !names.includes(k))];
 
 /** Shapes that push the same bone or lid: together they may add up to `most`. One slider at full is a person; five at full are not. */
 const FAMILIES: readonly { of: readonly string[]; most: number }[] = [
   { of: ['faceLong', 'faceRound', 'faceSquare', 'faceHeart', 'faceDiamond'], most: 1.15 },
-  { of: ['noseWide', 'noseNarrow', 'noseRounded', 'noseButton', 'noseAquiline'], most: 1.3 },
-  { of: ['eyesRound', 'eyesHooded', 'eyesMonolid'], most: 1.1 }, { of: ['eyesUpturned', 'eyesDownturned'], most: 1 },
-  { of: ['jawWide', 'faceSquare', 'cheeksFull', 'faceRound'], most: 1.6 }, { of: ['chinLong', 'chinStrong', 'faceLong'], most: 1.8 }, { of: ['cheekbones', 'faceDiamond', 'cheeksFull'], most: 1.6 },
+  { of: ['noseWide', 'noseNarrow', 'noseRounded', 'noseButton', 'noseAquiline', 'noseFlat'], most: 1.3 },
+  { of: ['eyesRound', 'eyesHooded', 'eyesMonolid', 'eyesSmall'], most: 1.1 }, { of: ['eyesUpturned', 'eyesDownturned'], most: 1 },
+  { of: ['jawWide', 'faceSquare', 'cheeksFull', 'faceRound'], most: 1.6 }, { of: ['chinLong', 'chinStrong', 'faceLong'], most: 1.8 }, { of: ['jawWide', 'jawNarrow'], most: 1 }, { of: ['lipsFull', 'lipsThin'], most: 1 }, { of: ['mouthWide', 'mouthSmall'], most: 1 }, { of: ['cheeksFull', 'cheeksHollow'], most: 1 }, { of: ['chinLong', 'chinShort'], most: 1 }, { of: ['browRaise', 'browLow'], most: 1 }, { of: ['earsLarge', 'earsSmall'], most: 1 }, { of: ['cheekbones', 'faceDiamond', 'cheeksFull'], most: 1.6 },
 ];
 /** Keep a face human while a slider moves: the one being moved gets what it asks for, its rivals give way. Without `held` all give way alike. */
 export function humanShapes(s: Shapes, held?: string): Shapes {

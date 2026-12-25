@@ -275,7 +275,7 @@ export function measureHeadField(inp: HeadInput): HeadField | null {
     if (inp.faceW[v] > 0.3) {
       const k = Math.round(hy[v] / 0.0025);
       prof.set(k, Math.max(prof.get(k) ?? -Infinity, hz[v]));
-      if (hz[v] > noseZ) { noseZ = hz[v]; noseY = hy[v]; }
+      if (hz[v] > noseZ && hy[v] > eBot - oy - 0.022) { noseZ = hz[v]; noseY = hy[v]; }   // (never a strong chin)
       if (inp.faceW[v] > 0.5 && hy[v] > hairFront) { hairFront = hy[v]; foreheadZ = hz[v]; }
     }
   }
@@ -394,4 +394,6 @@ export function headFieldOf(body: Mesh): HeadField | null {
 }
 
 /** Tests and probes: forget the cached fields. */
+/** A head with the front hairline of the face it was made from (lane/builder-bar): a longer nose or chin moves the landmarks, never the hair. */
+export function withLineOf(H: HeadField, from: HeadField | null): HeadField { return from ? { ...H, L: { ...H.L, hairFront: H.L.top - (from.L.top - from.L.hairFront) } } : H; }
 export function clearHeadFields(): void { fields.clear(); regionCache.clear(); }

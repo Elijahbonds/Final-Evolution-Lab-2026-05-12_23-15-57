@@ -239,11 +239,11 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       let padIndex = -1;
       // (a finished body whose file carries no face shapes: the face sliders stay the ones today's body has, and the first one moved brings that body in)
       const { isFinishedBody } = await import('@/lib/babylon/core/heroOne');
-      const { FINE_SHAPES } = await import('@/lib/creator/look/faces');
+      const { FINE_SHAPES, slidersOf } = await import('@/lib/creator/look/faces');
       const { KNOWN_FACE_MORPHS } = await import('@/lib/creator/look/faceMorphList');
       // (its file carries speech, blinks and smiles as well: those are the face's own, never a slider)
       const shapeNames = new Set<string>([...KNOWN_FACE_MORPHS, ...Object.keys(FINE_SHAPES)]);
-      const tellMorphs = () => { const fin = isFinishedBody(spawned.root); if (!fin || canFor(bodyKind).faces) onMorphsRef.current?.(morphNamesOf(spawned.meshes).filter((n) => !fin || shapeNames.has(n))); };
+      const tellMorphs = () => { const fin = isFinishedBody(spawned.root); if (!fin || canFor(bodyKind).faces) onMorphsRef.current?.(fin ? slidersOf(morphNamesOf(spawned.meshes).filter((n) => shapeNames.has(n))) : morphNamesOf(spawned.meshes)); };
       stage.setBody(spawned);
       // dev-only probe hook (scripts/_closet-scene-probe.mts): the preview is the
       // one place the identity pipe and the spawn layers meet without a login

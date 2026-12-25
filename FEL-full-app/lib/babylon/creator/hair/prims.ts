@@ -34,8 +34,6 @@ export interface Ctx {
   acc: ReadonlySet<HairAcc>;
   /** pressed under headwear: volume above the scalp is scaled down */
   compress: boolean;
-  /** lane/builder-bar: a finished body (build.BuildOpts.fine) */
-  fine?: boolean;
   anchors: Anchors;
   /** a style's own row step for ringlets (else the tier's) */
   curlStep?: number;

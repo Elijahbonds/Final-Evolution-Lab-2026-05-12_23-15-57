@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BROWS, EYE_COLORS, HAIR_STYLES, defaultFace } from '../../closet/wearable-catalog';
 import { isSkinHue } from '../../babylon/core/heroOneWho';
 import { TATTOO_ART, emptyCreatorDoc, isEmptyCreatorDoc, type CreatorDoc } from './doc';
-import { FINE_SHAPES, START_FACES, faceDistance, humanShapes, mixFace, wearFace } from './faces';
+import { FINE_SHAPES, SHAPE_TURNED, START_FACES, faceDistance, humanShapes, mixFace, shapeAmounts, slidersOf, wearFace } from './faces';
 import { KNOWN_FACE_MORPHS, isFaceMorphName } from './faceMorphList';
 import { sanitizeCreatorDoc, sanitizePaintLayer, sanitizeSkin } from './sanitize';
 import { decodeShareCode, encodeShareCode } from './shareCode';
@@ -90,5 +90,10 @@ describe('places and the camera', () => {
     expect(barFramingFor('face', null)).toEqual({ shot: 'face', facing: 0 }); expect(framingFor('face', null)).toEqual({ shot: 'bust', facing: null });
     const l = barFramingFor('paint', { kind: 'layer', region: 'forearmLeft' }), r = barFramingFor('paint', { kind: 'layer', region: 'forearmRight' }); expect(l.facing).toBe(-r.facing!); expect(frameShot(l.shot, 1.8, 1, l.def).radius).toBeLessThan(frameShot('full').radius / 3);
     expect(barFramingFor('paint', { kind: 'layer', region: 'torsoBack' }).facing).toBe(Math.PI); expect(BAR_SHOTS.face.distance).toBeLessThan(SHOTS.face.distance); expect(frameShot('face')).toEqual({ targetY: SHOTS.face.look * 1.8, radius: SHOTS.face.distance * 1.8, beta: SHOTS.face.beta });
+  });
+  it('every slider reaches a shape the finished heads have, both ways, and nothing moves at 0', () => {
+    expect(shapeAmounts({})).toEqual({}); expect(shapeAmounts({ noseWide: 1 }).noseWide).toBeGreaterThan(1); expect(shapeAmounts({ faceLong: 0.5 })).toEqual({ faceLong: 0.5 });
+    for (const [k, [of, by]] of Object.entries(SHAPE_TURNED)) { expect(k in FINE_SHAPES).toBe(true); expect(of in FINE_SHAPES || (KNOWN_FACE_MORPHS as readonly string[]).includes(of)).toBe(true); expect(by).toBeLessThan(0); expect(shapeAmounts({ [k]: 1 })).toEqual({ [of]: by }); expect(humanShapes({ [k]: 1, [of]: 1 }, k)[of] ?? 0, k).toBeLessThanOrEqual(k === 'eyesSmall' || k === 'noseFlat' ? 0.3 : 0); }
+    expect(slidersOf(['noseAquiline'])).toEqual(['noseAquiline', 'noseFlat']); expect(slidersOf(['faceLong'])).toEqual(['faceLong']);
   });
 });

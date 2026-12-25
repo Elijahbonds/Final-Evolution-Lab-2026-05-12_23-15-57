@@ -73,16 +73,10 @@ const BEARDS: Record<BeardStyle, BeardDef> = {
   },
 };
 
-/** On a finished body the loose strands (strands.ts) bring part of the depth, and the beard stops under the jaw: its throat is bare. */
-const FINE: Partial<Record<BeardStyle, Partial<BeardDef>>> = {
-  short: { mask: (x, y, z, a, k) => full(x, y, z, a, k, -0.012), t: 0.003 },
-  full: { mask: (x, y, z, a, k) => full(x, y, z, a, k, -0.008), t: 0.011, chin: 0.02 },
-  long: { mask: (x, y, z, a, k) => full(x, y, z, a, k, -0.006), t: 0.013, chin: 0.05 },
-};
-
 /** Build a beard on the face. */
 export function beard(c: Ctx, style: BeardStyle): void {
-  const k = c.k, def = c.fine && FINE[style] ? { ...BEARDS[style], ...FINE[style] } : BEARDS[style];
+  const def = BEARDS[style];
+  const k = c.k;
   // POLISH (2026-10-07): the small beards get a fine grid over just their area (a mustache's ends and edges were one coarse
   // cell wide: a slab with walls); the full ones keep the face-wide grid, its columns packed towards the front
   const small = style === 'mustache' ? 34 : style === 'goatee' ? 42 : 0;

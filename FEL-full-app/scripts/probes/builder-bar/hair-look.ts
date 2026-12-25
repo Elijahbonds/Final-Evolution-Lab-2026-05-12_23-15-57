@@ -1,0 +1,96 @@
+// lane/builder-bar: the hair library drawn on the finished heads without a browser (a small software picture maker: sun, sky, the sheet's coverage and relief). The fast loop
+// for making styles; the game's own pictures are the judge.
+//   npx tsx scripts/probes/builder-bar/hair-look.ts <out.jpg> <him|her>[.phone] <style[+beard][#rrggbb]>[,...] [front,three,side,back] [px]      style "own" = the file's own hair
+//   PEOPLE=<file.json> npx tsx … <out.jpg> <him|her>[.phone] <name>,…    people: { name: { hair, beard, colour, tone: '#rrggbb', shapes: { faceLong: 0.8, … } } }
+import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
+import { NullEngine, Scene, SceneLoader, VertexBuffer, type AbstractMesh, type Mesh, type TransformNode } from '@babylonjs/core';
+import '@babylonjs/loaders/glTF';
+import { gateContainerRig } from '../../../lib/babylon/anim/rigNormalize';
+import { finishHeroOne } from '../../../lib/babylon/core/heroOne';
+import { skinOf } from '../../../lib/babylon/core/heroOneDress';
+import { shapeAmounts } from '../../../lib/creator/look/faces';
+import { shapedRef } from '../../../lib/babylon/core/finishedRef';
+import { ownMaterials } from '../../../lib/babylon/core/mirrorLook';
+import { clothFieldOf } from '../../../lib/babylon/creator/clothes/bodyField';
+import { withLineOf, headFieldOf } from '../../../lib/babylon/creator/hair/headField';
+import { buildHair } from '../../../lib/babylon/creator/hair/build';
+import { hairColours } from '../../../lib/babylon/creator/hair/renderHair';
+import { FINE_FILES } from '../../../lib/babylon/creator/hair/fine';
+
+type V = [number, number, number];
+interface Person { hair?: string; beard?: string; colour?: string; tone?: string; shapes?: Record<string, number> }
+/** Smooth normals of a mesh by its places (seams together). */
+function normals(P: ArrayLike<number>, I: ArrayLike<number>): Float32Array {
+  const N = new Float32Array(P.length), at = new Map<string, number>(), w = new Int32Array(P.length / 3); for (let v = 0; v < w.length; v++) { const k = `${Math.round(P[v * 3] * 2e4)},${Math.round(P[v * 3 + 1] * 2e4)},${Math.round(P[v * 3 + 2] * 2e4)}`; if (!at.has(k)) at.set(k, v); w[v] = at.get(k)!; }
+  for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; for (const v of [a, b, c]) for (let j = 0; j < 3; j++) N[w[v / 3] * 3 + j] += n[j]; }
+  for (let v = 0; v < w.length; v++) { const o = w[v] * 3, l = Math.hypot(N[o], N[o + 1], N[o + 2]) || 1; if (w[v] === v) for (let j = 0; j < 3; j++) N[o + j] /= l; else for (let j = 0; j < 3; j++) N[v * 3 + j] = N[o + j]; }
+  return N;
+}
+interface Tex { w: number; h: number; d: Uint8Array }
+interface Part { P: ArrayLike<number>; N: ArrayLike<number>; UV: ArrayLike<number>; I: ArrayLike<number>; C?: ArrayLike<number>; tex: Tex | null; nrm: Tex | null; cut: number; tint: V; gloss: number }
+const load = async (b: Buffer | string): Promise<Tex> => { const r = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { w: r.info.width, h: r.info.height, d: new Uint8Array(r.data) }; };
+const lin = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
+
+function draw(parts: Part[], eye: V, look: V, px: number, fov: number): Buffer {
+  const SS = 2, W = px * SS, Z = new Float32Array(W * W).fill(1e9), O = new Float32Array(W * W * 3); for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const g = 0.16 + 0.1 * (1 - y / W); O.set([g, g * 1.02, g * 1.06], (y * W + x) * 3); }
+  const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nz = (a: V): V => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, crs = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const f = nz(sub(look, eye)), r = nz(crs(f, [0, 1, 0])), u = crs(r, f), foc = W / 2 / Math.tan(fov / 2), sun = nz([0.55 * r[0] + 0.7 * u[0] - 0.65 * f[0], 0.55 * r[1] + 0.7 * u[1] - 0.65 * f[1], 0.55 * r[2] + 0.7 * u[2] - 0.65 * f[2]]), rim = nz([-0.8 * r[0] + 0.4 * u[0] + 0.5 * f[0], 0.5, -0.8 * r[2] + 0.4 * u[2] + 0.5 * f[2]]);
+  for (const p of parts) for (let t = 0; t + 2 < p.I.length; t += 3) {
+    const id = [p.I[t], p.I[t + 1], p.I[t + 2]], w = id.map((i) => [p.P[i * 3], p.P[i * 3 + 1], p.P[i * 3 + 2]] as V), s = w.map((q) => { const e = sub(q, eye), z = dot(e, f); return [W / 2 + (dot(e, r) / z) * foc, W / 2 - (dot(e, u) / z) * foc, z]; });
+    const A = (s[1][0] - s[0][0]) * (s[2][1] - s[0][1]) - (s[2][0] - s[0][0]) * (s[1][1] - s[0][1]); if (Math.abs(A) < 1e-6) continue;
+    const x0 = Math.max(0, Math.floor(Math.min(s[0][0], s[1][0], s[2][0]))), x1 = Math.min(W - 1, Math.ceil(Math.max(s[0][0], s[1][0], s[2][0]))), y0 = Math.max(0, Math.floor(Math.min(s[0][1], s[1][1], s[2][1]))), y1 = Math.min(W - 1, Math.ceil(Math.max(s[0][1], s[1][1], s[2][1]))); if (x0 > x1 || y0 > y1) continue;
+    const uv = id.map((i) => [p.UV[i * 2], p.UV[i * 2 + 1]]), e1 = sub(w[1], w[0]), e2 = sub(w[2], w[0]), a1 = uv[1][0] - uv[0][0], b1 = uv[1][1] - uv[0][1], a2 = uv[2][0] - uv[0][0], b2 = uv[2][1] - uv[0][1], D = a1 * b2 - a2 * b1 || 1e-12;
+    const T = nz([(e1[0] * b2 - e2[0] * b1) / D, (e1[1] * b2 - e2[1] * b1) / D, (e1[2] * b2 - e2[2] * b1) / D]), B = nz([(e2[0] * a1 - e1[0] * a2) / D, (e2[1] * a1 - e1[1] * a2) / D, (e2[2] * a1 - e1[2] * a2) / D]);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const X = x + 0.5, Y = y + 0.5, k1 = ((X - s[0][0]) * (s[2][1] - s[0][1]) - (s[2][0] - s[0][0]) * (Y - s[0][1])) / A, k2 = ((s[1][0] - s[0][0]) * (Y - s[0][1]) - (X - s[0][0]) * (s[1][1] - s[0][1])) / A, k0 = 1 - k1 - k2; if (k0 < 0 || k1 < 0 || k2 < 0) continue;
+      const z = 1 / (k0 / s[0][2] + k1 / s[1][2] + k2 / s[2][2]), o = y * W + x; if (z >= Z[o]) continue; const c0 = (k0 * z) / s[0][2], c1 = (k1 * z) / s[1][2], c2 = (k2 * z) / s[2][2], mixv = (F: ArrayLike<number>, n: number, j: number) => F[id[0] * n + j] * c0 + F[id[1] * n + j] * c1 + F[id[2] * n + j] * c2;
+      const U = mixv(p.UV, 2, 0), VV = mixv(p.UV, 2, 1); let col: V = [...p.tint]; let al = 1;
+      if (p.tex) { const q = ((Math.floor((((VV % 1) + 1) % 1) * p.tex.h) % p.tex.h) * p.tex.w + Math.min(p.tex.w - 1, Math.max(0, Math.floor(U * p.tex.w)))) * 4; col = [col[0] * lin[p.tex.d[q]], col[1] * lin[p.tex.d[q + 1]], col[2] * lin[p.tex.d[q + 2]]]; al = p.tex.d[q + 3] / 255; }
+      if (p.C) { col = [col[0] * mixv(p.C, 4, 0), col[1] * mixv(p.C, 4, 1), col[2] * mixv(p.C, 4, 2)]; al *= mixv(p.C, 4, 3); }
+      if (p.cut && al < p.cut) continue; Z[o] = z;
+      let n = nz([mixv(p.N, 3, 0), mixv(p.N, 3, 1), mixv(p.N, 3, 2)]); const v = nz(sub(eye, [w[0][0] * c0 + w[1][0] * c1 + w[2][0] * c2, w[0][1] * c0 + w[1][1] * c1 + w[2][1] * c2, w[0][2] * c0 + w[1][2] * c1 + w[2][2] * c2])); if (dot(n, v) < 0) n = [-n[0], -n[1], -n[2]];
+      if (p.nrm) { const q = ((Math.floor((((VV % 1) + 1) % 1) * p.nrm.h) % p.nrm.h) * p.nrm.w + Math.min(p.nrm.w - 1, Math.max(0, Math.floor(U * p.nrm.w)))) * 4, nx = p.nrm.d[q] / 127.5 - 1, ny = p.nrm.d[q + 1] / 127.5 - 1; n = nz([n[0] + T[0] * nx + B[0] * ny, n[1] + T[1] * nx + B[1] * ny, n[2] + T[2] * nx + B[2] * ny]); }
+      const L = 2.3 * Math.max(0, dot(n, sun)) + 0.8 * Math.max(0, dot(n, rim)) + 0.42 + 0.3 * n[1], h = nz([sun[0] + v[0], sun[1] + v[1], sun[2] + v[2]]), sp = p.gloss * Math.max(0, dot(n, h)) ** 22; for (let j = 0; j < 3; j++) O[o * 3 + j] = col[j] * L + sp;
+    }
+  }
+  const out = Buffer.alloc(px * px * 3); for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) for (let j = 0; j < 3; j++) { let a = 0; for (let b = 0; b < SS * SS; b++) a += Math.min(1, O[((y * SS + (b >> 1)) * W + x * SS + (b & 1)) * 3 + j]); out[(y * px + x) * 3 + j] = Math.round(255 * (a / (SS * SS)) ** (1 / 2.2)); }
+  return out;
+}
+
+async function main(): Promise<void> {
+  const [out, who, list, views = 'front,three,side,back', pxs = '360'] = process.argv.slice(2), px = +pxs, phone = who.endsWith('.phone'), him = who.startsWith('him'), id = him ? 'hero-one' : 'cast-one', dir = `public/models/players/${id}/`, glb = readFileSync(`${dir}${id}.glb`), tier = phone ? 'mobile' : 'desktop';
+  const jl = glb.readUInt32LE(12), J = JSON.parse(glb.subarray(20, 20 + jl).toString()), bin = glb.subarray(28 + jl), img = async (i: number | undefined): Promise<Tex | null> => { if (i == null) return null; const t = J.textures[i], im = J.images[t.source ?? t.extensions.EXT_texture_webp.source], bv = J.bufferViews[im.bufferView]; return load(Buffer.from(bin.subarray(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength))); };
+  const scene = new Scene(new NullEngine()); (scene.metadata ??= {}).felTier = 'desktop'; const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + glb.toString('base64'), scene, undefined, '.glb'); gateContainerRig(c, dir + id + '.glb');
+  const inst = c.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true }), root = inst.rootNodes[0] as TransformNode, meshes = root.getChildMeshes(false) as AbstractMesh[]; ownMaterials(root, meshes); finishHeroOne(meshes, scene, 'desktop');
+  const people: Record<string, Person> = process.env.PEOPLE ? JSON.parse(readFileSync(process.env.PEOPLE, 'utf8')) : {}, ref = skinOf({ root, skeleton: inst.skeletons[0], meshes }, scene)!; let H = headFieldOf(ref.body)!; const F = clothFieldOf(ref.body)!, s = H.local.scale, o = H.local.offset, base: (Part & { mesh: Mesh; kind: string })[] = []; let own: Part | null = null;
+  const clean = J.materials.find((m: { name: string }) => m.name === 'skin.face')?.extras?.felDress?.clean; void clean;
+  for (const m of meshes as Mesh[]) {
+    const P = m.getVerticesData(VertexBuffer.PositionKind); if (!P) continue; const jm = J.materials.find((x: { name: string }) => x.name === m.material?.name); if (!jm || /shoes|shorts/i.test(m.name)) continue; const b = jm.pbrMetallicRoughness, W = new Float32Array(P.length); for (let i = 0; i < P.length; i++) W[i] = P[i] * s + o[i % 3];
+    const face = m.name === 'Body_face', hair = /^Hair_(?!lashes)/.test(m.name), tex = face ? await load(`${dir}${id.replace('-', '_')}.clean.webp`).catch(() => null) ?? (await img(b.baseColorTexture?.index)) : await img(b.baseColorTexture?.index), part: Part = { P: W, N: m.getVerticesData(VertexBuffer.NormalKind)!, UV: m.getVerticesData(VertexBuffer.UVKind)!, I: m.getIndices()!, tex, nrm: hair ? await img(jm.normalTexture?.index) : null, cut: hair ? 0.42 : /lash/.test(m.name) ? 0.4 : 0, tint: (b.baseColorFactor ?? [1, 1, 1]).slice(0, 3) as V, gloss: hair ? 0.02 : 0.05 };
+    if (hair) own = part; else base.push({ ...part, mesh: m, kind: face || /^Body/.test(m.name) ? 'skin' : 'x' });
+  }
+  const sheet = await load('public' + (phone ? FINE_FILES.phone : FINE_FILES.albedo)), rel = phone ? null : await load('public' + FINE_FILES.normal), tiles: { input: Buffer; raw: { width: number; height: number; channels: 3 }; left: number; top: number }[] = [], V_ = views.split(',');
+  const styles = list.split(','); let row = 0;
+  const asMade = base.map((b) => ({ ...b })), H0 = H;
+  for (const st of styles) {
+    const who_ = people[st], [, name, beard, hex] = who_ ? [st, who_.hair ?? 'own', who_.beard, who_.colour] : /^([^+#]+)(?:\+(\w+))?(#\w+)?$/.exec(st)!, t = Date.now(); let part = own!; H = H0; base.splice(0, base.length, ...asMade.map((b) => ({ ...b })));
+    if (who_) {
+      const W = shapeAmounts(who_.shapes ?? {}); const made = shapedRef(ref, W, scene); H = withLineOf(headFieldOf(made)!, H0); const q = who_.tone ? [1, 3, 5].map((i) => (parseInt(who_.tone!.slice(i, i + 2), 16) / 255) ** 2.2 / (him ? [0.27, 0.135, 0.075] : [0.36, 0.2, 0.115])[(i - 1) / 2]) : null;
+      for (const b of base) {
+        if (q && b.kind === 'skin') b.tint = [b.tint[0] * q[0], b.tint[1] * q[1], b.tint[2] * q[2]];
+        const M = b.mesh.morphTargetManager, B = b.mesh.getVerticesData(VertexBuffer.PositionKind)!; if (!M) continue; const P = Float32Array.from(b.P), was = normals(b.P, b.I); let any = false;
+        for (let i = 0; i < M.numTargets; i++) { const T = M.getTarget(i), w = W[T.name] ?? 0, d = w ? T.getPositions() : null; if (!d) continue; any = true; for (let j = 0; j < P.length; j++) P[j] += (d[j] - B[j]) * w * s; }
+        if (any) { const now = normals(P, b.I), N = Float32Array.from(b.N); for (let j = 0; j < N.length; j++) N[j] += now[j] - was[j]; b.P = P; b.N = N; }
+      }
+    }
+    if (name !== 'own') { const look = { style: name, beard: beard ?? null, acc: [], colour: hex ?? '#1C1614', colour2: null, tone: 'tips', accColour: '#C0A040', beardColour: hex ?? '#1C1614', skin: '#8A5A3C' } as never, g = buildHair(H, look, { tier, winding: F.winding, follow: true, fine: true }); part = { P: g.P, N: g.N, UV: g.UV, I: g.ind, C: hairColours(g, H, look, true), tex: sheet, nrm: rel, cut: 0.4, tint: [1, 1, 1], gloss: 0.025 }; console.log(st, 'triangles', g.tris, 'chains', g.chains.length, Date.now() - t, 'ms'); }
+    for (const [i, v] of V_.entries()) {
+      const a = { front: 0, three: 38, side: 90, back: 180, close: 25, top: 0 }[v] ?? +v, d = v === 'close' ? 0.42 : 0.92, el = v === 'top' ? 0.9 : 0.05, R = (x: number, y: number, z: number): V => [H.c[0] + x * H.X[0] + y * H.Y[0] + z * H.Z[0], H.c[1] + x * H.X[1] + y * H.Y[1] + z * H.Z[1], H.c[2] + x * H.X[2] + y * H.Y[2] + z * H.Z[2]], A = (a * Math.PI) / 180;
+      tiles.push({ input: draw([...base, part], R(Math.sin(A) * d * Math.cos(el), Math.sin(el) * d, Math.cos(A) * d * Math.cos(el)), R(0, v === 'close' ? 0 : -0.045, 0), px, v === 'close' ? 0.52 : 0.46), raw: { width: px, height: px, channels: 3 }, left: i * px, top: row * px });
+    }
+    row++;
+  }
+  await sharp({ create: { width: V_.length * px, height: row * px, channels: 3, background: '#222' } }).composite(tiles).jpeg({ quality: 90 }).toFile(out); process.exit(0);
+}
+void main();

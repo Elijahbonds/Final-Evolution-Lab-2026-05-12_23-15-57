@@ -83,7 +83,7 @@ export function shapedRef(R: FinishedRef, weights: Readonly<Record<string, numbe
   for (const p of R.parts) {
     const M = p.mesh.morphTargetManager, base = M ? p.mesh.getVerticesData('position') : null; if (!M || !base) continue;
     for (let t = 0; t < M.numTargets; t++) {
-      const T = M.getTarget(t), w = weights[T.name] ?? 0, q = w > 0 ? T.getPositions() : null; if (!q || q.length !== base.length) continue;
+      const T = M.getTarget(t), w = weights[T.name] ?? 0, q = w ? T.getPositions() : null; if (!q || q.length !== base.length) continue;
       for (let i = 0; i < base.length; i++) P[p.start * 3 + i] += (q[i] - base[i]) * w;
     }
   }

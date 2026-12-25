@@ -22,6 +22,7 @@ import { wearPlayerAccessories } from './playerAccessories';
 import { applyProportions, dressPackTop, type PlayerIdentity } from './playerIdentity';
 import { applyCreatorLayers } from './creatorLook';
 import { applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
+import { shapeAmounts } from '../../creator/look/faces';
 import { KIT_PACKS } from './kit';
 import { packOn, wearPack } from './finishedPack';
 import { asOver, finishedRef, type FinishedRef, hideOn, paintPages, shapedRef, type KitPart } from './finishedRef';
@@ -129,10 +130,10 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
 function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, can: HeroCan, w: Worn, out: DressedHero, colours: { jersey: string; accent: string }): void {
   const { root } = body, doc = id.creator ?? null, hidden = hiddenParts(doc), f = id.face, suit = !!doc?.flags.suit;
   if (id.proportions) applyProportions(body as never, playScales(id.proportions, playContextOf(scene.metadata)), w.size);   // (a preview that sizes the body itself asks with none, from `bareScale`)
-  const weights = finishedFace(id); applyFaceMorphs(body.meshes as AbstractMesh[], weights);
+  const weights = shapeAmounts(finishedFace(id)); wearShapes(body.meshes, weights);
   const cover = hairCover(doc, { accessories: id.accessories, wornParts: id.wornParts }), x = doc?.hair;
   // this file's own cut stays for the style it stands for, bare or under a band; anything that covers or changes the hair takes it off
-  const own = f.hairStyle === can.ownHair && !x?.colour2 && !x?.acc?.length && !hidden.hair && cover !== 'hide', shape = Object.entries(weights).filter(([, v]) => v > 0);
+  const own = f.hairStyle === can.ownHair && !x?.colour2 && !x?.acc?.length && !hidden.hair && cover !== 'hide', shape = Object.entries(weights).filter(([, v]) => v);
   const hairKey = JSON.stringify([f.hairStyle, f.hairColor, x ?? null, hidden, cover, shape]);
   if (hairKey !== w.hairKey) { w.hairKey = ''; dressHair(body, id, scene, own, cover, weights, out); w.hairKey = hairKey; w.hair = out.hair; } else out.hair = w.hair;
   shave(body.meshes, phone, !own && !hidden.head, scene);
@@ -183,6 +184,11 @@ export const FINISHED_FEATURES: Readonly<Record<'eyeShape' | 'mouth' | 'nose', R
   mouth: { Full: { lipsFull: 0.85 }, Wide: { mouthWide: 0.8 }, Soft: { lipsFull: 0.35 }, Defined: { lipsDefined: 0.85 } },
   nose: { Rounded: { noseRounded: 0.8 }, Wide: { noseWide: 0.8 }, Narrow: { noseNarrow: 0.8 }, Button: { noseButton: 0.8 }, Aquiline: { noseAquiline: 0.8 } },
 };
+/** The face, on every part that has it: each shape to the end it has on a finished head (faces.ts), which may be past the file's own step or the other way. */
+function wearShapes(meshes: readonly AbstractMesh[], amounts: Readonly<Record<string, number>>): void {
+  applyFaceMorphs(meshes as AbstractMesh[], amounts);
+  for (const m of meshes) { const M = (m as Mesh).morphTargetManager; for (let t = 0; M && t < M.numTargets; t++) { const T = M.getTarget(t), v = amounts[T.name]; if (v !== undefined && (v < 0 || v > 1)) T.influence = v; } }
+}
 /** Pure: every face shape this look puts on a finished body. */
 export function finishedFace(id: Pick<PlayerIdentity, 'face' | 'creator'>): Record<string, number> {
   const f = id.face, menu = { ...FINISHED_FEATURES.eyeShape[f.eyeShape], ...FINISHED_FEATURES.mouth[f.mouth], ...FINISHED_FEATURES.nose[f.nose] };
@@ -211,8 +217,8 @@ function shave(meshes: readonly AbstractMesh[], phone: boolean, on: boolean, sce
 }
 /** The same picture at 1024: the face has half of a phone's 2048 sheet, and the full one would take 22 MB there. */
 function half(url: string, scene: Scene, then: () => void): Texture {
+  if (typeof Image === 'undefined') return new Texture(url, scene, false, false);   // (no page to draw on)
   const t = new DynamicTexture('hero_clean_1k', 1024, scene, true); let gone = false; t.onDisposeObservable.addOnce(() => { gone = true; }); t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; t.isReady = () => loaded.has(t);
-  if (typeof Image === 'undefined') return t;
   const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { if (gone) return; (t.getContext() as CanvasRenderingContext2D).drawImage(im, 0, 0, 1024, 1024); t.update(false); loaded.add(t); then(); }; im.src = url;
   return t;
 }
@@ -238,7 +244,7 @@ function dressHair(body: Body, id: PlayerIdentity, scene: Scene, own: boolean, c
   if (own && !doc?.hair?.beard) { clearHair(body.root); return; }
   const R = skinOf(body, scene), fit = R ? shapedRef(R, weights, scene) : null;
   try {
-    const got = fit ? syncHair({ root: body.root, skeleton: body.skeleton, meshes: [fit] }, hair, { cover, fit }) : null;
+    const got = fit ? syncHair({ root: body.root, skeleton: body.skeleton, meshes: [fit] }, hair, { cover, fit, from: R!.body }) : null;
     if (!got && hair.style !== 'Bald') throw new Error(`the hair ${id.face.hairStyle} does not fit this head`);
     if (!own) out.hair = got?.style ?? 'Bald';
   } finally { fit?.dispose(); }

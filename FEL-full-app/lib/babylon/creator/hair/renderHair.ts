@@ -35,10 +35,11 @@ import { bodyMeshOf } from '../shape/renderShape';
 import { clothFieldOf } from '../clothes/bodyField';
 import { rigFrames } from '../parts/rigFrames';
 import { buildSwingRig, disposeSwingRig, type SwingRig } from '../parts/swing';
-import { headFieldOf, type HeadField } from './headField';
+import { headFieldOf, withLineOf, type HeadField } from './headField';
 import { buildHair, hairGeometryKey, type HairGeo } from './build';
 import { K, TEX_MARGIN } from './geo';
 import { HAIR_FOLLOW } from './headSkin';
+import { FINE_FILES } from './fine';
 import type { HairTier } from './headKit';
 
 /** Built geometries kept (each ~0.1–1 MB). */
@@ -88,7 +89,7 @@ export function hairTierOf(root: TransformNode): HairTier {
   return (root.getScene()?.metadata as { felTier?: string } | undefined)?.felTier === 'mobile' ? 'mobile' : 'desktop';
 }
 
-export function hairGeometry(H: HeadField, hair: ResolvedHair, o: { tier: HairTier; cover: 'none' | 'compress'; sway: boolean; winding: 1 | -1; follow?: boolean; fine?: number }): { key: string; geo: HairGeo } {
+export function hairGeometry(H: HeadField, hair: ResolvedHair, o: { tier: HairTier; cover: 'none' | 'compress'; sway: boolean; winding: 1 | -1; follow?: boolean; fine?: boolean }): { key: string; geo: HairGeo } {
   const key = `${H.key}|${hairGeometryKey(hair, o)}|${o.winding}`;
   let geo = cache.get(key);
   if (geo) { cache.delete(key); cache.set(key, geo); return { key, geo }; }
@@ -157,7 +158,11 @@ export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair, linear 
     const s = geo.shade[v] * (k === K.hair || k === K.beard ? 1 - (1 - ROOT_SHADE) * geo.root[v] : 1);
     // the shader reads a vertex colour as light, not as a swatch: taken as it is, black hair drew mid grey (seen 2026-12-25). The finished bodies get it right;
     // today's body keeps the look it was tuned to
-    if (linear) c = [Math.pow(c[0], 2.2), Math.pow(c[1], 2.2), Math.pow(c[2], 2.2)];
+    if (linear) {
+      // (the library's sheet is about two thirds light: made up for here; and no hair is blacker than the finished man's)
+      const own = k === K.hair || k === K.beard, up = own ? 1.5 - 0.4 * sm(0.03, 0.25, Math.pow(Math.max(...c), 2.2)) : 1, lo = own ? [0.021, 0.0165, 0.014] : [0, 0, 0];
+      c = [0, 1, 2].map((j) => Math.max(lo[j], Math.pow(c[j], 2.2)) * up) as RGB;
+    }
     out[v * 4] = c[0] * s; out[v * 4 + 1] = c[1] * s; out[v * 4 + 2] = c[2] * s; out[v * 4 + 3] = geo.alpha[v];
   }
   return out;
@@ -165,7 +170,7 @@ export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair, linear 
 
 // ── the meshes ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const textures = new WeakMap<Scene, { albedo: RawTexture; normal: RawTexture }>(), texturesFine = new WeakMap<Scene, { albedo: RawTexture; normal: RawTexture }>();
+const textures = new WeakMap<Scene, { albedo: RawTexture; normal: RawTexture }>();
 /** An 8×8 ordered (Bayer) dither, 0..1: spreads a partial coverage evenly instead of in blotches. */
 const DITHER = (() => {
   const b = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
@@ -214,19 +219,15 @@ export function hairDetailHeight(): Float32Array {
   return out;
 }
 
-/** `fine` (lane/builder-bar, the finished bodies): the strands' own light and dark twice as deep, and no slope read across a band's edge (it drew a grey line down every
- *  lock where the picture repeats). */
-function detailTextures(scene: Scene, fine = false): { albedo: RawTexture; normal: RawTexture } {
-  const kept = fine ? texturesFine : textures, have = kept.get(scene);
+function detailTextures(scene: Scene): { albedo: RawTexture; normal: RawTexture } {
+  const have = textures.get(scene);
   if (have) return have;
   const H = hairDetailHeight();
   const alb = new Uint8Array(DETAIL_W * DETAIL_H * 4), nrm = new Uint8Array(DETAIL_W * DETAIL_H * 4);
-  const bw = DETAIL_W / 4, m = Math.ceil(TEX_MARGIN * DETAIL_W);
-  // (fine: outside its margins a band repeats its last column, so a small copy of the picture never mixes two bands)
-  const at = (x: number, y: number, of = x) => { const lo = fine ? Math.floor(of / bw) * bw + m : 0, hi = fine ? Math.floor(of / bw) * bw + bw - 1 - m : DETAIL_W - 1; return H[((y + DETAIL_H) % DETAIL_H) * DETAIL_W + Math.min(hi, Math.max(lo, x))]; };
+  const at = (x: number, y: number) => H[((y + DETAIL_H) % DETAIL_H) * DETAIL_W + Math.min(DETAIL_W - 1, Math.max(0, x))];
   for (let y = 0; y < DETAIL_H; y++) for (let x = 0; x < DETAIL_W; x++) {
     const i = (y * DETAIL_W + x) * 4, h = at(x, y);
-    const g = Math.round((fine ? 0.42 + 0.58 * h : 0.72 + 0.28 * h) * 255);
+    const g = Math.round((0.72 + 0.28 * h) * 255);
     // alpha: the DITHER the alpha test cuts against (×vertex coverage): fine strand-sized noise in [0.4, 1] — where the
     // coverage is 1 every texel survives the 0.4 cut, where it falls the thinnest strands go first
     const dz = x >= (DETAIL_W * 3) / 4 ? 1 : 0.4 + 0.6 * DITHER[(y % 8) * 8 + (x % 8)] * 0.6 + 0.6 * 0.4 * h;
@@ -234,7 +235,7 @@ function detailTextures(scene: Scene, fine = false): { albedo: RawTexture; norma
     // slope → a tangent-space normal (strength 2.2)
     // slope strength per band: strands and plaits crisp, coils soft
     const k = x < DETAIL_W / 2 ? 2.2 : x < (DETAIL_W * 3) / 4 ? 1.1 : 0;
-    const dx = (at(x + 1, y, x) - at(x - 1, y, x)) * k, dy = (at(x, y + 1) - at(x, y - 1)) * k;
+    const dx = (at(x + 1, y) - at(x - 1, y)) * k, dy = (at(x, y + 1) - at(x, y - 1)) * k;
     const l = Math.hypot(dx, dy, 1);
     nrm[i] = Math.round((-dx / l * 0.5 + 0.5) * 255); nrm[i + 1] = Math.round((-dy / l * 0.5 + 0.5) * 255); nrm[i + 2] = Math.round((1 / l * 0.5 + 0.5) * 255); nrm[i + 3] = 255;
   }
@@ -244,10 +245,16 @@ function detailTextures(scene: Scene, fine = false): { albedo: RawTexture; norma
     t.wrapU = Texture.CLAMP_ADDRESSMODE; t.wrapV = Texture.WRAP_ADDRESSMODE;
     return t;
   };
-  const out = { albedo: mk(alb, fine ? 'felHairDetailFine' : 'felHairDetail'), normal: mk(nrm, fine ? 'felHairDetailFineN' : 'felHairDetailN') };
-  kept.set(scene, out);
-  scene.onDisposeObservable.addOnce(() => kept.delete(scene));
+  const out = { albedo: mk(alb, 'felHairDetail'), normal: mk(nrm, 'felHairDetailN') };
+  textures.set(scene, out);
+  scene.onDisposeObservable.addOnce(() => textures.delete(scene));
   return out;
+}
+
+/** The finished bodies' hair picture (fine.ts): colour with coverage, and on a computer its relief. */
+function libraryTextures(scene: Scene, phone: boolean): { albedo: Texture; normal: Texture | null } {
+  const mk = (url: string): Texture => { const t = new Texture(url, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE); t.wrapU = Texture.CLAMP_ADDRESSMODE; t.wrapV = Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = phone ? 2 : 8; return t; };
+  return { albedo: mk(phone ? FINE_FILES.phone : FINE_FILES.albedo), normal: phone ? null : mk(FINE_FILES.normal) };
 }
 
 /**
@@ -260,11 +267,11 @@ export function hairMaterial(scene: Scene, fine = false): PBRMaterial {
   let m = kept.get(scene);
   if (m && m.getScene() === scene && scene.materials.includes(m)) return m;
   const phone = (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile';
-  const tex = detailTextures(scene, fine);
+  const tex: { albedo: Texture; normal: Texture | null } = fine ? libraryTextures(scene, phone) : detailTextures(scene);
   m = new PBRMaterial(fine ? 'felHairFine' : 'felHair', scene);
   m.albedoColor = Color3.White();
   m.albedoTexture = tex.albedo;
-  m.metallic = 0; m.roughness = 0.62;
+  m.metallic = 0; m.roughness = fine ? 0.72 : 0.62;
   // POLISH (2026-10-07): ALPHA TEST, not blending (no sorting, one pass): a vertex's coverage × the texture's dither under
   // the cut is not drawn — feathered beard edges, stubble as fine hairs, ragged hair tips — all in the same one material
   tex.albedo.hasAlpha = true;
@@ -384,7 +391,7 @@ export function syncHair(
   spawn: { root: TransformNode; skeleton?: Skeleton | null; meshes?: readonly AbstractMesh[] },
   hair: ResolvedHair | null,
   /** `fit` (lane/hero-closet): a finished body in parts hands over one rest mesh of itself to be fitted to (finishedRef.shapedRef) */
-  opts: { cover?: 'none' | 'compress' | 'hide'; fit?: Mesh } = {},
+  opts: { cover?: 'none' | 'compress' | 'hide'; fit?: Mesh; /** the same body before its face was changed */ from?: Mesh } = {},
 ): HairSummary | null {
   const { root } = spawn;
   if (root.isDisposed()) return null;
@@ -393,7 +400,7 @@ export function syncHair(
   if (!hair || !(opts.fit || canWearBuiltHair(meshes))) { if (st) release(st); return null; }
   const body = opts.fit ?? bodyMeshOf(meshes)!;
   const F = clothFieldOf(body);
-  const H = F && body.skeleton ? headFieldOf(body) : null;
+  const H0 = F && body.skeleton ? headFieldOf(body) : null, H = H0 && opts.from ? withLineOf(H0, headFieldOf(opts.from)) : H0;
   if (!F || !H || !body.skeleton) { if (st) release(st); return null; }
   if (!st) { st = { mesh: null, sway: null, geoKey: '', colourKey: '', geo: null, hooked: false }; states.set(root, st); }
   if (!st.hooked) { st.hooked = true; const s = st; root.onDisposeObservable.addOnce(() => { release(s); states.delete(root); }); }
@@ -412,7 +419,7 @@ export function syncHair(
   };
   if (eff.style === 'Bald' && !eff.beard) { release(st); return summary(false); }
   const tier = hairTierOf(root);
-  const { key, geo } = hairGeometry(H, eff, { tier, cover: cover === 'compress' ? 'compress' : 'none', sway: true, winding: F.winding, follow: readHairFollow(), fine: opts.fit ? HAIR_BUDGET[tier].tris : 0 });
+  const { key, geo } = hairGeometry(H, eff, { tier, cover: cover === 'compress' ? 'compress' : 'none', sway: true, winding: F.winding, follow: readHairFollow(), fine: !!opts.fit });
   const colourKey = hairColourKey(eff);
   const scene = root.getScene();
   const mat = hairMaterial(scene, !!opts.fit);

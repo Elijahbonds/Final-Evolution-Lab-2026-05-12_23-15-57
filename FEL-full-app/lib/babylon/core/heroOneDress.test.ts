@@ -64,7 +64,8 @@ describe.each([['desktop', HERO_ONE_URL], ['mobile', HERO_ONE_MOBILE_URL]] as co
     b.scene.dispose();
   }, 60_000);
   it('height, build, a beard, paint and a full suit all go on, and all come off again', async () => {
-    const b = await up(url, tier), doc = blankDoc(), drawn = (): number => b.body.meshes.filter((m) => m.isVisible && m.isEnabled(false)).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0), whole = drawn(), was = b.body.root.scaling.clone();
+    const b = await up(url, tier), doc = blankDoc(), drawn = (): number => b.body.meshes.filter((m) => m.isVisible && m.isEnabled(false)).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0), was = b.body.root.scaling.clone();
+    dressHeroOne(b.body, id(), b.scene, tier); const whole = drawn();   // (dressed as he comes: the skin under his own kit is left out from then on)
     doc.hair = { ...(doc.hair ?? {}), beard: 'full' } as never;
     doc.paint = [{ id: 'a', type: 'fill', region: 'forearmLeft', surface: 'both', at: { x: 0.5, y: 0.5, rot: 0, scale: 1, stretch: 1 }, colours: ['#1040C0'], opacity: 1, mirror: false }] as never;
     dressHeroOne(b.body, { ...id(), proportions: { heightScale: 1.03, buildScale: 1.02 } as never, creator: doc }, b.scene, tier);

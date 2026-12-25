@@ -34,7 +34,7 @@ function Amount({ label, value, onChange }: { label: string; value: number; onCh
 /** The sliders by the part of the face they move, so a thumb finds the nose without passing the jaw. */
 const PARTS: readonly { label: string; has: (k: string) => boolean }[] = [
   { label: 'Head', has: (k) => /^face|^ears|^cheek/.test(k) }, { label: 'Eyes', has: (k) => /^eyes|^brow/.test(k) }, { label: 'Nose', has: (k) => /^nose/.test(k) },
-  { label: 'Mouth', has: (k) => /^lips|^mouth|^jawOpen/.test(k) }, { label: 'Jaw', has: (k) => /^jawWide|^chin/.test(k) },
+  { label: 'Mouth', has: (k) => /^lips|^mouth|^jawOpen/.test(k) }, { label: 'Jaw', has: (k) => /^jawWide|^jawNarrow|^chin/.test(k) },
 ];
 
 export interface FacePanelProps {
