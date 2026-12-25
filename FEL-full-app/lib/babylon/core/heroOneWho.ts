@@ -15,7 +15,7 @@ import { FREE_ITEMS } from '../../closet/ownership';
 import { defaultFace, getWearable, HAIR_STYLES, type FaceConfig } from '../../closet/wearable-catalog';
 import { BEARD_STYLES } from '../../creator/look/doc';
 import { hasSkinMarks } from '../../creator/look/skin';
-import { ACCESSORY_IDS, type AccessoryId } from './accessories';
+import { ACCESSORY_IDS, type AccessoryId } from './accessoryIds';
 import type { HeroBodyKind } from './heroBody';
 import type { PlayerIdentity } from './playerIdentity';
 

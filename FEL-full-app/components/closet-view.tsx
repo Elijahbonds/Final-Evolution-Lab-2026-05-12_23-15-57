@@ -738,7 +738,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             </div>
             {/* EVERY-SCREEN P8b: at 44 px a phone's row of five ran across the character's face; two columns down the
                 stage's right edge keep him clear */}
-            <div className={`flex flex-wrap justify-end gap-1 max-md:grid ${bar ? 'max-md:grid-cols-1' : 'max-md:grid-cols-2'}`}>
+            <div className="flex flex-wrap justify-end gap-1 max-md:grid max-md:grid-cols-2">
               <button type="button" className={hudBtn} style={on(autoSpin)} onClick={() => setAutoSpin(!autoSpin)} aria-pressed={autoSpin} title="Turntable (T, pad L3) — or drag the stage to spin"><RotateCw className="h-3.5 w-3.5" /> <span className="max-md:hidden">Spin</span></button>
               <button type="button" className={hudBtn} style={on(compare)} onClick={() => setCompare((c) => !c)} aria-pressed={compare} title="Before / after (B, pad Select)"><SplitSquareHorizontal className="h-3.5 w-3.5" /> <span className="max-md:hidden">Before</span></button>
               <button type="button" className={hudBtn} style={on(showPose)} onClick={() => setShowPose((v) => !v)} aria-pressed={showPose} title="Poses and venue light"><Sun className="h-3.5 w-3.5" /> <span className="max-md:hidden">Pose</span></button>

@@ -26,16 +26,13 @@
 import { Color3, Matrix, Mesh, MeshBuilder, PBRMaterial, Quaternion, Vector3 } from '@babylonjs/core';
 import type { Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { bareBoneName, boneNode } from '../anim/boneLookup';
+import { ACCESSORY_IDS, type AccessoryId } from './accessoryIds';
 import { applyFabric } from './fabric';
 import { TUBE_SPANS, tubeFit, headRing, headEllipse, type TubeFit, type TubeSpan } from './accessoryFit';
 import { isOn, readRivalFit } from './artPlayers';   // art-p1: the headband on an oval head
 import { isBodyMesh, isShrunk, scheduleBodyMask, skinnedWorld } from './bodyMask';
 
-export type AccessoryId = 'headband' | 'wristbands' | 'armsleeve' | 'legsleeve' | 'crewsocks' | 'chain' | 'armband' | 'kneesleeve' | 'wideband';
-/** lane/variety-presentation (2026-12-08) appended `armband` (an elastic band round the biceps), `kneesleeve` (a compression sleeve
- *  at the top of the shin) and `wideband` (the wide terry headband): built here in code like the rest, dealt to NPCs only through
- *  npcVariety.ts (knob `look.npcAccessoryVariety`), never to the player unless their Closet asks. */
-export const ACCESSORY_IDS: readonly AccessoryId[] = ['headband', 'wristbands', 'armsleeve', 'legsleeve', 'crewsocks', 'chain', 'armband', 'kneesleeve', 'wideband'];
+export { ACCESSORY_IDS, type AccessoryId } from './accessoryIds';
 
 /** Which side a one-sided accessory goes on — a shooting sleeve is on the shooting arm, not both. */
 export type Side = 'Left' | 'Right';
