@@ -3822,6 +3822,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/skinEdge.ts SKIN_EDGE',
     hint: 'Light goes a little way into skin and comes out redder, so a face has no hard line between lit and dark. Costs no texture and no draw. It only reaches the finished players (art.heroOne, art.castOne). Takes a new match.',
   },
+  {
+    id: 'art.heroMaps', label: 'Finished players on a computer: hair, shine and bare-skin pictures at half size, face and jersey whole (1) / every picture whole (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/scene/heroMapCap.ts HERO_MAPS',
+    hint: 'A finished player brings 17 pictures, 259 MB on the graphics card for him and 227 MB for her. At 1 the ones nobody can read whole go up smaller: about 100 MB less for him. The face, the jersey and every relief that catches light stay whole. Phones are not touched. Takes a new match.',
+  },
   // ── rig-bar (lane/rig-bar, 2026-12-25): the extended skeleton on the finished players, for the owner's look ──
   {
     id: 'anim.rigExtras', label: 'Finished players only: fingers that close on the ball and the rim, arms and knees that keep their shape (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',

@@ -208,6 +208,13 @@ the Dunk with either finished body.
 | 1v1 | 294 MB | 448 MB | 416 MB |
 | Dunk | 313 MB | 510 MB | being measured |
 
+Those are the numbers before the maps were cut down. What held the extra 200 MB: one copy each of 17 plain maps, nothing doubled. Eleven of his are 2048 (21.3 MB
+each): face, bare skin, uniform, three maps each, plus the hair's two and nothing else; the body they replace has one. An opponent is 10 MB, so there was nothing to
+win there. `art.heroMaps` (1, `lib/babylon/scene/heroMapCap.ts`) lets the hair, the three shine maps and the bare skin's one even colour go up at 1024 and the
+shoes' shine, the eyes and the teeth at 512: about 153 MB for him and 143 MB for her. The face, the uniform and every relief stay whole. A player with another
+haircut wears a second face without the painted stubble, so in a match the made face and hair they never show go up small: about 162 MB, where it was 334.
+New numbers, measured: MAPS_TABLE
+
 His eleven maps are 259 MB and hers 227 MB, because the computer files hold plain pictures. That is one body. **Before the opponents and teammates change over on a
 computer, the maps have to be shared or made smaller**: his two hair maps at half size give back 32 MB, the three shine maps at half size 48 MB, and compressed maps
 (as the phone files already have) about three quarters of all of it.
