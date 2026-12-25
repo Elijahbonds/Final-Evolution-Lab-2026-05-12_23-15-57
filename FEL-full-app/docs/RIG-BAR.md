@@ -21,7 +21,7 @@ as at rest. Girth is the ring of skin that shrinks most.
 | arm rolled 80 | 0.79/0.54 → 0.80/0.69 | 0.71/0.57 → 0.76/0.69 |
 | knee bent 90 | 0.65/0.74 → 0.93/0.92 | 0.75/0.76 → 1.01/0.95 |
 | knee bent 135 | 0.49/0.57 → 0.81/0.84 | 0.55/0.60 → 0.92/0.88 |
-| wrist back 70 / forward 80 | 0.90/0.91, 0.88/0.89, unchanged | 0.92/0.89, 0.94/0.89, unchanged |
+| wrist back 70 / forward 80 | 0.90/0.90, 0.88/0.88, unchanged | 0.93/0.88, 0.94/0.89, unchanged |
 
 Today's kit man for comparison: elbow bent 140 is 0.63/0.53, forearm turned 170 is 0.23 of its girth, knee bent 135 is 0.56/0.46.
 
@@ -74,8 +74,15 @@ files, so 0 loads exactly the bytes it did. **If the owner approves:** build in 
 - **Two hands on the ball.** While one hand holds it, the ball may ride up to 40° round that forearm toward the other hand, and on a shot's gather the
   free hand turns its palm to the ball before it lands (from 50 cm off, all the way by 22 cm).
 - **After a shot** the hand that let go bends to 62° at the wrist, fingers down, for 0.9 s, and only by what the clip lacks.
+- **A live dribble.** The hand is over the ball before the arm is solved: `ballRig.wristForPalm` puts the wrist where this body's palm meets the top of the
+  ball, instead of one fixed place for every body. `ballCarry.ts` asks it in six places.
+- **The palm is solved for where the hand is in that picture**, not for the seat it is on its way to, so it does not pass through the ball at the catch or
+  before the release.
+- **Hanging on the rim.** `rimReach.ts` `hang()` moves the hips until the hand is at the ring with a nearly straight arm (97 %), by at most 60 cm up or
+  35 cm down, eased over 0.045 s, and puts them back after the picture. The game's own hang decides when.
 - A hand that finds itself inside the ball gets out in 0.02 s; otherwise a turn takes 0.07 s.
 - Gate 0 (`anim/rigNormalize.ts`): a file that says it has the extended skeleton must have all of it, hung in the right places. `REQUIRED_BONES` is as it was.
+- Cost, measured in node: 0.05 ms a body, and 0.17 ms for a hand on a moving ball.
 - Far away the extras fade to rest and cost nothing: from 9 to 11 m on a phone, 22 to 26 m on a desktop.
 
 **The captures' fingers are not used.** The 12 dunk clips with finger tracks were read: on two the right hand never moves, on others single joints step 20 to
