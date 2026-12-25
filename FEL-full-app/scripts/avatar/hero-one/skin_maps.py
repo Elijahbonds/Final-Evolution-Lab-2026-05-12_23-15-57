@@ -68,7 +68,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     if face:      # the photo's own cuts run through the neck: its detail fades out towards the edge where the head's sheet meets the body's, from both sides
         w_ = weld_ids(P); e_ = np.sort(np.concatenate([w_[F[:, [0, 1]]], w_[F[:, [1, 2]]], w_[F[:, [2, 0]]]]), 1); e_, k_ = np.unique(e_, axis=0, return_counts=True); ring = np.isin(w_, e_[k_ == 1]) & (C[:, 1] < 1.537) & (C[:, 2] < .115); up_ = smoothstep(.040, .008, cKDTree(P[ring]).query(q)[0]) if ring.any() else z; print('neck edge', int(ring.sum()), 'points')
     else: up_ = smoothstep(1.462, 1.482, c[:, 1])
-    fine = fine * (1 - up_) + up_
+    fine = fine * (1 - up_) + up_; broad = broad * (1 - up_) + up_
     if not face: fine = np.maximum(fine, .97);  fine = fine * (1 - plain) + plain; broad = broad * (1 - plain) + plain      # no body hair; plain is 1 under the clothes: even skin and nothing else, like a shop figure's
     else: under_ = smoothstep(-.012, .004, hair_edge(c, who)); fine = fine * (1 - under_) + under_      # the photo's own scalp is blotched
     # ── melanin and blood, place by place ──
@@ -103,7 +103,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
         lc = np.array(sk['lips']); up = smoothstep(1.5325, 1.5355, c[:, 1]); lp = np.stack([q[:, 0] * 1500, q[:, 1] * 190, q[:, 2] * 260], 1); cr = np.abs(noise3(lp, 1.0, 71) - .5) * 2; k = lips ** .8; col = col * (1 - .85 * k[:, None]) + (lc * (1 - .30 * up[:, None]) * (1 + .25 * f2[:, None]) * (1 - .22 * np.exp(-(cr / .25) ** 2)[:, None])) * .85 * k[:, None]; edge_ = np.exp(-((lips - .30) / .16) ** 2); col = col * (1 - .10 * edge_[:, None])
     # ── relief: pores, skin lines, lip creases, knuckles ──
     pore = cells3(q, 1 / .00125, 41); pit = np.exp(-(pore[:, 0] / .26) ** 2); ln = cells3(q + .0004 * np.stack([f3, f2, f3], 1), 1 / .0021, 57); line = np.clip(1 - (ln[:, 1] - ln[:, 0]) / .16, 0, 1)
-    kp = (.75 + .95 * nose + .75 * cheek) * (1 - lips) * (1 - .85 * eyesm) if face else np.full(len(q), .25); hgt = -pit * 8.5e-5 * kp - line * (2.2e-5 if face else 4.5e-5) * (1 - lips) + f3 * 5e-5 * (1 - lips); col = col * (1 - .17 * pit * kp)[:, None]
+    kp = (.75 + .95 * nose + .75 * cheek) * (1 - lips) * (1 - .85 * eyesm) if face else np.full(len(q), .25); kp = kp * (1 - up_) + .25 * up_ if face else kp; hgt = -pit * 8.5e-5 * kp - line * (2.2e-5 + 2.3e-5 * up_ if face else 4.5e-5) * (1 - lips) + f3 * 5e-5 * (1 - lips); col = col * (1 - .17 * pit * kp)[:, None]
     age = sk.get('lines', .5)
     if face:
         hgt -= lips * np.exp(-(cr / .22) ** 2) * 1.5e-4
@@ -148,7 +148,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     col = col * (1 - .45 * (1 - np.clip(a, 0, 1))[:, None] * np.array([.80, 1., 1.06]))
     if face: wet = lips * (1 - smoothstep(.12, .55, a)); wet = np.maximum(wet, smoothstep(.4, .7, g('pocket')) * (c[:, 1] < 1.575)); col = col * (1 - .88 * wet)[:, None]; a = a * (1 - .9 * wet)      # the inner edge of the lips: dark, or the rim light draws a white line at the corner of the mouth
     # ── shine: oily down the middle of the face, wet lips, glossy nails, dry elbows ──
-    nr = sample(src['normal'], uo) * 2 - 1; nr[:, :2] *= ((1 - plain) * (1 - .85 * up_))[:, None]; tw = lerp(turn_of(uv_new, uv_old, F), F, tri, bc)[m]; tw /= np.maximum(np.linalg.norm(tw, axis=1, keepdims=True), 1e-9); nr[:, :2] = np.stack([nr[:, 0] * tw[:, 0] - nr[:, 1] * tw[:, 1], nr[:, 0] * tw[:, 1] + nr[:, 1] * tw[:, 0]], 1); sp = sample(src['spec'], uo)[:, 0]; rough = .56 - .22 * (sp - sp.mean()) - .13 * nose - .09 * np.clip(blood, 0, .5) + .09 * f3 + .05 * f2 - .05 * pit
+    nr = sample(src['normal'], uo) * 2 - 1; nr[:, :2] *= ((1 - plain) * (1 - .85 * up_))[:, None]; tw = lerp(turn_of(uv_new, uv_old, F), F, tri, bc)[m]; tw /= np.maximum(np.linalg.norm(tw, axis=1, keepdims=True), 1e-9); nr[:, :2] = np.stack([nr[:, 0] * tw[:, 0] - nr[:, 1] * tw[:, 1], nr[:, 0] * tw[:, 1] + nr[:, 1] * tw[:, 0]], 1); sp = sample(src['spec'], uo)[:, 0]; rough = .56 - .22 * (sp - sp.mean()) * (1 - up_) - .13 * nose - .09 * np.clip(blood, 0, .5) + .09 * f3 + .05 * f2 - .05 * pit
     if face: tz = np.exp(-(c[:, 0] / .022) ** 2) * (c[:, 1] > 1.57) + smoothstep(1.632, 1.655, c[:, 1]) * np.exp(-(c[:, 0] / .035) ** 2); rough = rough - .08 * tz - .20 * lips + .45 * wet
     rough = rough * (1 - crop) + .92 * crop; rough = rough * (1 - nail) + .28 * nail + .12 * palm
     H = np.zeros((h, w)); H[m] = hgt; X = np.full((h, w, 3), np.nan); X[m] = q; tx = np.nanmedian(np.linalg.norm(np.diff(X, axis=1), axis=2)); ty = np.nanmedian(np.linalg.norm(np.diff(X, axis=0), axis=2)); gy, gx = np.gradient(H); det = np.stack([-gx / tx, gy / ty, np.ones_like(H)], -1)
