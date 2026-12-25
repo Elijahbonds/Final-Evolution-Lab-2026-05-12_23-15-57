@@ -37,6 +37,7 @@ import { kneePoleToRef } from './legSink';
 import { swingSpeed } from './FootPlanting';
 import { animDt } from './motionLayers';
 import { setPostureGaze } from './gazeTarget';
+import { AirRise } from './footGlide';
 import { feel } from '../../feel-panel/feel';   // feel-panel knobs anim.polish* (lib/feel-panel/knobs.ts, group "Anim · polish")
 
 // ── the knobs ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -420,9 +421,11 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   let lookYaw = 0, lookYawV = 0, lookPitch = 0, lookPitchV = 0, lastFrame = -1;
   const phone = (): boolean => (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
 
+  const air = new AirRise();
   const applyFeet = (dt: number): void => {
     if (legs.length !== 2) return;
     const rp = root.getAbsolutePosition(), rootY = rp.y;   // the CACHED root (never forced: see the restore list)
+    const rise = air.at(rootY, dt);   // lane/motion-bar: a body in the air has its floor that much further down (a foot locked in mid-air in every jump shot)
     const step = rootSeen ? Math.hypot(rp.x - lastRoot.x, rp.z - lastRoot.z) : 0; lastRoot.copyFrom(rp); rootSeen = true;
     const placed = step > TELEPORT_M;
     const rsx = rootSeen2 ? rp.x - lastRootX : 0, rsz = rootSeen2 ? rp.z - lastRootZ : 0; lastRootX = rp.x; lastRootZ = rp.z; rootSeen2 = true;
@@ -438,9 +441,9 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       if (jumped) l.s = lockIdle();
       l.last.copyFrom(c); l.seen = true;
       const v = jumped ? 0 : mv / dt, h = c.y - rootY;
-      if (v < FLOOR_STILL_MPS && h >= FLOOR_BAND_M[0] && h <= FLOOR_BAND_M[1]) l.floor = Number.isFinite(l.floor) ? l.floor + (h - l.floor) * (1 - Math.exp(-dt / FLOOR_TAU_SEC)) : h;
-      l.lift = jumped ? 0 : stepLift(l.lift, l.shift, Number.isFinite(l.floor) ? h - l.floor : 0, dt);
-      const tg = stepLock(l.s, { c, h, v, floor: l.floor, rootY, dt, driftM, catchSec, bodyStill: placed || step / dt < LOCK_FROM_MPS, swing: sw });
+      if (!rise && v < FLOOR_STILL_MPS && h >= FLOOR_BAND_M[0] && h <= FLOOR_BAND_M[1]) l.floor = Number.isFinite(l.floor) ? l.floor + (h - l.floor) * (1 - Math.exp(-dt / FLOOR_TAU_SEC)) : h;
+      l.lift = jumped ? 0 : stepLift(l.lift, l.shift, Number.isFinite(l.floor) ? h + rise - l.floor : 0, dt);
+      const tg = stepLock(l.s, { c, h, v, floor: l.floor - rise, rootY, dt, driftM, catchSec, bodyStill: placed || step / dt < LOCK_FROM_MPS, swing: sw });
       debug.feet[i] = l.s.mode;
       if (!tg && l.lift < 1e-4) continue;
       const t = tg ? _tgt.set(tg.x, tg.y + l.lift, tg.z) : _tgt.set(c.x, c.y + l.lift, c.z);
