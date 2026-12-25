@@ -166,6 +166,14 @@ export const POLISH_CARRY = 0;
 export const CARRY_TAU_SEC = 0.05;
 /** The most speed a bone carries into a jump (rad/s). */
 export const CARRY_MAX_RAD_S = 8;
+/** A foot the carry is still bringing to its new spot STEPS there instead of sliding: lifted by a share of the way it has to go, at most
+ *  this far, the lift itself moving no faster than STEP_LIFT_M_S. */
+export const STEP_LIFT_SHARE = 0.35, STEP_LIFT_MAX_M = 0.05, STEP_LIFT_M_S = 0.9;
+/** The lift for a foot `shift` m from its spot and `up` m over the floor already. Pure. */
+export const stepLift = (lift: number, shift: number, up: number, dt: number): number => {
+  const want = Math.max(0, Math.min(STEP_LIFT_MAX_M, STEP_LIFT_SHARE * (shift - 0.015)) - Math.max(0, up)), d = STEP_LIFT_M_S * dt;
+  return lift + Math.max(-d, Math.min(d, want - lift));
+};
 /** The ball hand's pull on the carry: its own time constant (s). It starts and stops moving smoothly, and a ball that is caught does not
  *  throw the arm back in one frame. */
 export const HAND_CARRY_SEC = 0.045;
@@ -329,7 +337,7 @@ export interface AnimPolishHandle {
   /** Probe reads: each foot's mode, the look's applied yaw/pitch (deg), each hand's weight. */
   readonly debug: { feet: LockMode[]; lookDeg: [number, number]; hands: [number, number]; ms: number; eased: number };
 }
-interface PLeg { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole: Vector3 | null; last: Vector3; lastRel: Vector3; seen: boolean; floor: number; s: LockState }
+interface PLeg { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole: Vector3 | null; last: Vector3; lastRel: Vector3; seen: boolean; floor: number; s: LockState; lift: number; shift: number }
 interface PArm { side: 'Left' | 'Right'; shoulder: TransformNode; elbow: TransformNode; hand: TransformNode; w: number; off: Vector3; offV: Vector3 }
 const FORWARD: Readonly<Vector3> = new Vector3(0, 0, 1), RIGHT: Readonly<Vector3> = new Vector3(1, 0, 0), UP: Readonly<Vector3> = new Vector3(0, 1, 0);
 const lq = (n: TransformNode): Quaternion => n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation);
@@ -340,7 +348,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   const legs: PLeg[] = [];
   for (const sd of ['Left', 'Right'] as const) {
     const hip = node(`${sd}UpLeg`), knee = node(`${sd}Leg`), ankle = node(`${sd}Foot`);
-    if (hip && knee && ankle) legs.push({ hip, knee, ankle, pole: null, last: new Vector3(), lastRel: new Vector3(), seen: false, floor: NaN, s: lockIdle() });
+    if (hip && knee && ankle) legs.push({ hip, knee, ankle, pole: null, last: new Vector3(), lastRel: new Vector3(), seen: false, floor: NaN, s: lockIdle(), lift: 0, shift: 0 });
   }
   const arms: PArm[] = [];
   for (const sd of ['Left', 'Right'] as const) {
@@ -431,10 +439,11 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       l.last.copyFrom(c); l.seen = true;
       const v = jumped ? 0 : mv / dt, h = c.y - rootY;
       if (v < FLOOR_STILL_MPS && h >= FLOOR_BAND_M[0] && h <= FLOOR_BAND_M[1]) l.floor = Number.isFinite(l.floor) ? l.floor + (h - l.floor) * (1 - Math.exp(-dt / FLOOR_TAU_SEC)) : h;
+      l.lift = jumped ? 0 : stepLift(l.lift, l.shift, Number.isFinite(l.floor) ? h - l.floor : 0, dt);
       const tg = stepLock(l.s, { c, h, v, floor: l.floor, rootY, dt, driftM, catchSec, bodyStill: placed || step / dt < LOCK_FROM_MPS, swing: sw });
       debug.feet[i] = l.s.mode;
-      if (!tg) continue;
-      const t = _tgt.set(tg.x, tg.y, tg.z);
+      if (!tg && l.lift < 1e-4) continue;
+      const t = tg ? _tgt.set(tg.x, tg.y + l.lift, tg.z) : _tgt.set(c.x, c.y + l.lift, c.z);
       save(l.hip); save(l.knee); save(l.ankle);
       const chain = lq(l.hip).multiplyToRef(lq(l.knee), _a).multiplyToRef(lq(l.ankle), _q).clone();
       const bend = l.knee.getAbsolutePosition().subtractToRef(l.hip.getAbsolutePosition().addToRef(t, _mid).scaleInPlace(0.5), _bend);
@@ -550,16 +559,17 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   const carried = carryBones.map(() => carryIdle());
   /** The carry (knob `anim.polishCarryOn`), in place of the easing above. */
   const applyCarry = (dt: number): void => {
-    let n0 = 0;
+    let n0 = 0; const was = legs.map((l) => l.ankle.getAbsolutePosition().clone());
     for (let k = 0; k < carryBones.length; k++) {
       const n = carryBones[k], s = carried[k], held = ballAncestors.has(n), q = lq(n), d = stepCarry(s, q, dt, !held);
       if (d === q) continue;
       save(n, held); n.rotationQuaternion = d.clone(); easedNodes.push(n); n0++;
     }
     for (const n of easedNodes) { n.computeWorldMatrix(true); for (const d of n.getDescendants(false)) (d as TransformNode).computeWorldMatrix?.(true); }
+    legs.forEach((l, i) => { const p = l.ankle.getAbsolutePosition(); l.shift = n0 ? Math.hypot(p.x - was[i].x, p.z - was[i].z) : 0; });
     easedNodes.length = 0; debug.eased = n0;
   };
-  const resetBlend = (): void => { for (const s of carried) { s.in1 = null; s.on = false; } for (const m of snapMem) { m.inQ = null; m.outQ = null; m.pace.length = 0; } };
+  const resetBlend = (): void => { for (const l of legs) l.shift = l.lift = 0; for (const s of carried) { s.in1 = null; s.on = false; } for (const m of snapMem) { m.inQ = null; m.outQ = null; m.pace.length = 0; } };
 
   const applyLook = (dt: number, eyes: boolean): void => {
     if (!head || !neck || !chest || !frame || !bf) return;
