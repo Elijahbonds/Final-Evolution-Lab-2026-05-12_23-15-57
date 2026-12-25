@@ -48,7 +48,7 @@ export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<
     else if (id === 'crewsocks') for (const s of ['Left', 'Right'] as const) span(id, s, 'leg', LEG.crewsocks!, cloth(0.0022), 'white');
     else if ((id === 'headband' || id === 'wideband') && H) {
       // over the forehead, above the ears, a touch lower behind
-      const k = new HeadKit(H), L = H.L, half = id === 'wideband' ? 0.0205 : 0.0125, y0 = Math.max(mix(L.brow, L.hairFront, 0.6), L.brow + half + 0.004), y1 = Math.max(earTop(k) + half + 0.002, y0 - 0.03), g = (y0 - y1) / Math.max(0.04, L.foreheadZ), f = new Float32Array(F.n);
+      const k = new HeadKit(H), L = H.L, half = id === 'wideband' ? 0.0205 : 0.0125, y0 = Math.max(mix(L.brow, L.hairFront, 0.6), L.brow + half + 0.004), y1 = Math.max(earTop(k) + half + 0.002, y0 - 0.025), g = (y0 - y1) / Math.max(0.04, L.foreheadZ), f = new Float32Array(F.n);
       for (let v = 0; v < F.n; v++) { if (F.headW[v] < 0.5) { f[v] = 1; continue; } const p = [0, 1, 2].map((j) => F.P[v * 3 + j] - H.c[j]), y = p[0] * H.Y[0] + p[1] * H.Y[1] + p[2] * H.Y[2], z = p[0] * H.Z[0] + p[1] * H.Z[1] + p[2] * H.Z[2]; f[v] = Math.abs(y - (y1 + g * Math.max(z, -0.05))) - half; }
       out.push({ id, f, lift: terry(id === 'wideband' ? 0.0045 : 0.0038, half), colour: 'accent' });
     }
