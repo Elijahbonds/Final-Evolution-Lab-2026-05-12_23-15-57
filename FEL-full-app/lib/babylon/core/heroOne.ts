@@ -19,6 +19,15 @@ export function isFinishedBody(root: { metadata?: unknown } | null | undefined):
   return (root?.metadata as { felFinishedBody?: boolean } | null | undefined)?.felFinishedBody === true;
 }
 
+/**
+ * lane/swap-in: one shader for a face whatever it is doing. The engine builds a mesh's shader for the number of shapes moving at that moment, so the first
+ * blink, the first shout and the frame after each built new ones in the middle of play (two at a time, the colour and the shadow; measured in 3v3, frames 175
+ * and 188, both among the run's slowest). With the most it can ever need said up front there is one, and it still only adds up the shapes that move.
+ */
+export function steadyShapes(meshes: readonly AbstractMesh[]): number {
+  let n = 0; for (const m of meshes) { const M = m.morphTargetManager; if (M && M.numTargets && !M.numMaxInfluencers) { M.numMaxInfluencers = M.numTargets; n++; } } return n;
+}
+
 /** Pure: what a skin roughness meant for a flat material becomes on one whose roughness is a map (the map holds the dry value). */
 export function roughOver(mat: { metadata?: unknown }, rough: number, dry: number): number {
   return (mat.metadata as { felFinished?: boolean } | null | undefined)?.felFinished ? rough / dry : rough;

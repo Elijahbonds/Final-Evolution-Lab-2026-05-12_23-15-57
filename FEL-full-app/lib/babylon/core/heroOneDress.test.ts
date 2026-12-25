@@ -6,7 +6,7 @@ import '@babylonjs/loaders/glTF';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { defaultEquipped, defaultFace, SKIN_TONES, WEARABLES } from '../../closet/wearable-catalog';
 import { hairMeshesOf } from '../creator/hair/renderHair';
-import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
+import { finishHeroOne, steadyShapes, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
 import { CAST_ONE_MOBILE_URL, CAST_ONE_URL } from './castOne';
 import { bareScale, dressHeroOne, scalpAsMade, skinOf, finishedFace, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS, sheetOf } from './heroOneDress';
 import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, numberRect, PAINTED_HAIR, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroSheet, type Rect } from './heroOnePaint';
@@ -142,6 +142,13 @@ expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/tone
   }, 60_000);
   it('WebGPU is not painted', () => { expect([canPaint({ isWebGPU: true }), canPaint({})]).toEqual([false, true]); const s = new Scene(new NullEngine()), p = new HeroPaintPlugin(new PBRMaterial('m', s)); expect([p.isCompatible(ShaderLanguage.WGSL), p.getCustomCode('fragment', ShaderLanguage.WGSL)]).toEqual([false, null]); s.dispose(); });
 });
+it.each([HERO_ONE_MOBILE_URL, CAST_ONE_MOBILE_URL, HERO_ONE_URL, CAST_ONE_URL])('%s: a blink or a shout needs no new shader: every mesh that moves says its most up front', async (url) => {
+  const b = await up(url, url.includes('mobile') ? 'mobile' : 'desktop'), of = () => b.body.meshes.filter((m) => m.morphTargetManager?.numTargets).map((m) => m.morphTargetManager!);
+  const asked = () => of().map((M) => M.numMaxInfluencers || M.numInfluencers);   // what the engine builds the shader for
+  expect(steadyShapes(b.body.meshes)).toBe(of().length); expect(of().length).toBeGreaterThan(1); const was = asked(); expect(was).toEqual(of().map((M) => M.numTargets));
+  for (const M of of()) for (let t = 0; t < M.numTargets; t += 3) M.getTarget(t).influence = 0.5; expect(asked()).toEqual(was); expect(steadyShapes(b.body.meshes)).toBe(0); b.scene.dispose();
+}, 60_000);
+
 describe('a menu option is a face shape', () => {
   it('and a slider of the same name wins', () => {
     expect(finishedFace(player({ nose: 'Wide', mouth: 'Full' }))).toMatchObject({ noseWide: 0.8, lipsFull: 0.85 });
