@@ -32,6 +32,9 @@ import { loadGarmentSets, prefetchGarmentSets } from './kitGarmentSet';
 import { demoModelFlags, type PlayerBodyContext } from './demoModels';
 import { signedOutVisitor } from './visitor';
 import { installOpponentMotion, HERO_CAPTURE } from '../anim/opponentMotion';
+import { cleanerFor, cleanClipsOn } from '../anim/cleanClips';   // lane/motion-bar
+import { readyOwnMoves } from '../anim/ownMoves';   // lane/motion-bar
+import { MoveVersions } from '../anim/moveVersions';   // lane/motion-bar
 import { applyInertialBlend } from '../anim/inertialize';   // GAMEPLAY-CLEAN P6
 import { installStyleMotion } from '../anim/styleMotion';
 import { pickedVocab } from '../combat/styleVocab';
@@ -42,6 +45,8 @@ import { bodyFor, isHeroOneUrl, placeOf, type BodyAnswer } from './playerBody'; 
 import { dressHeroOne, isDressed } from './heroOneDress';
 import { canPaint } from './heroOnePaint';
 import { finishHeroOne, isFinishedBody, markFinished } from './heroOne';   // lane/hero-one (art.heroOne)
+import { castOneUrl, hideUnderBody, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
+import { softenSkinEdge } from './skinEdge';   // lane/cast-one: finished bodies only
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
 import { ownMaterials } from './mirrorLook';   // models-q: a second body in the player's own look
 import { optOutAccessories, playerWearsOwnAccessories } from './playerAccessories';
@@ -333,6 +338,9 @@ export const CharacterLibrary = {
       url = body.url; playerFallback = body.fallback;
       if (body.finished && body.wear === 'dress') heroLook = id;
       if (body.finished || body.why.length) console.info(`[FEL-HERO] ${body.finished ? body.wear : `today's body: ${body.why.join('; ')}`}`);
+      // lane/cast-one (art.castOne, 0 = never): the finished woman on the live 1v1 player, a preview; today's body if her file will not load
+      const cast = role === 'player' && !mirror && !opts.wears && !opts.todayBody && !body.finished ? castOneUrl((scene.metadata?.felModeId as string | undefined) ?? null, heroTierOf(scene), readCastOne()) : null;
+      if (cast) { playerFallback = body.url; url = cast; }
     }
     // M105 (Path A): the Meshy hero GLB is visually broken. When
     // PROCEDURAL_CHARACTERS is on, bypass the GLB entirely and spawn a clean,
@@ -434,7 +442,7 @@ export const CharacterLibrary = {
     root.rotation = new Vector3(0, opts.yawRad ?? 0, 0);
     root.scaling.setAll(opts.scale ?? 1);
 
-    const finished = isHeroOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
+    const finished = isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
     if (finished) markFinished(root);
     const dressed = finished ? heroLook : null;
     if (mirror || dressed) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
@@ -446,6 +454,8 @@ export const CharacterLibrary = {
     // heroes in one by one (AF-1 / P2 #2) — the duel, the net sports, the boards and every rival switched with the linear crossfade,
     // whose weight dips are most of what the rig still counts as pops (GAMEPLAY-CLEAN-AUDIT §4g/§4h). Off (the knob at 0): nothing.
     applyInertialBlend(animator);
+    await readyOwnMoves();   // lane/motion-bar: the owner's captured moves (knob anim.captureMovesOn; 0 = nothing is fetched)
+    if (cleanClipsOn()) animator.refine = await cleanerFor(scene, skeleton, (move, make) => { (animator.versions ??= new MoveVersions()).add(move, make); });   // lane/motion-bar: the clips cleaned in Blender (0 = nothing loads, nothing changes)
     registerAuthoredClips(animator, scene, skeleton, undefined, opts.clipFilter);
     // M28 dance: build '<base>.M' mirrored groups so mirrored dance steps have a
     // real reflected clip (never a T-pose) — see mirrored-clips.ts. The keeper set rides along so the global
@@ -492,6 +502,7 @@ export const CharacterLibrary = {
     // models-q: a mirror's copies of materials the player's spawn already shaded are not shaded twice (the shoes darken once per call)
     if (finished) {
       finishHeroOne(meshes, scene, heroTierOf(scene));
+      softenSkinEdge(meshes); hideUnderBody(meshes);   // lane/cast-one; before the player's look, which shows the skin under a made garment it takes off (lane/builder-bar)
       // lane/hero-closet: the player's own look goes on. One that cannot (a style its head will not take) never plays half dressed: today's body
       if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, heroTierOf(scene)); } catch (e) {
         console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);

@@ -1,0 +1,276 @@
+{
+ "id": "cast_one",
+ "note": "The woman, an adult. An invented person, nobody's likeness.",
+ "sex": "female",
+ "race": {
+  "african": 0.55,
+  "caucasian": 0.2,
+  "asian": 0.25
+ },
+ "body": {
+  "size": 1.02,
+  "head": 0.945,
+  "macro": {
+   "macrodetails/universal-female-young-averagemuscle-averageweight": 0.35,
+   "macrodetails/universal-female-young-maxmuscle-averageweight": 0.18
+  },
+  "shape": {
+   "arms/*-upperarm-scale-horiz-decr": 0.45,
+   "arms/*-upperarm-scale-depth-decr": 0.45,
+   "arms/*-lowerarm-scale-horiz-decr": 0.35,
+   "arms/*-lowerarm-scale-depth-decr": 0.35,
+   "arms/*-upperarm-shoulder-muscle-decr": 0.25,
+   "torso/torso-scale-horiz-decr": 0.25,
+   "torso/torso-vshape-decr": 0.2,
+   "hip/hip-scale-horiz-incr": 0.25,
+   "legs/*-lowerleg-muscle-incr": 0.3,
+   "legs/*-upperleg-muscle-incr": 0.2,
+   "stomach/stomach-tone-incr": 0.3,
+   "neck/neck-scale-horiz-decr": 0.35,
+   "neck/neck-scale-depth-decr": 0.3
+  }
+ },
+ "face": {
+  "head/head-oval": 0.45,
+  "head/head-diamond": 0.2,
+  "head/head-fat-decr": 0.4,
+  "head/head-scale-vert-incr": 0.1,
+  "cheek/*-cheek-bones-incr": 0.7,
+  "cheek/*-cheek-volume-decr": 0.3,
+  "cheek/*-cheek-inner-decr": 0.25,
+  "chin/chin-width-decr": 0.2,
+  "chin/chin-prominent-incr": 0.15,
+  "chin/chin-bones-incr": 0.15,
+  "chin/chin-height-incr": 0.1,
+  "nose/nose-hump-decr": 0.15,
+  "nose/nose-width1-decr": 0.25,
+  "nose/nose-width3-decr": 0.15,
+  "nose/nose-point-width-decr": 0.25,
+  "nose/nose-scale-depth-incr": 0.1,
+  "mouth/mouth-lowerlip-volume-incr": 0.35,
+  "mouth/mouth-upperlip-volume-incr": 0.3,
+  "mouth/mouth-scale-horiz-incr": 0.12,
+  "mouth/mouth-cupidsbow-incr": 0.5,
+  "mouth/mouth-angles-up": 0.15,
+  "eyes/*-eye-corner2-up": 0.5,
+  "eyes/*-eye-epicanthus-in": 0.1,
+  "eyes/*-eye-height2-decr": 0.15,
+  "eyebrows/eyebrows-angle-up": 0,
+  "forehead/forehead-scale-vert-decr": 0.3,
+  "neck/neck-scale-horiz-decr": 0.3,
+  "neck/neck-scale-depth-decr": 0.2
+ },
+ "skin": {
+  "photo": "system/skins/young_african_female/young_darkskinned_female_diffuse.png",
+  "tone": [
+   0.345,
+   0.168,
+   0.092
+  ],
+  "lips": [
+   0.33,
+   0.115,
+   0.095
+  ],
+  "palm": [
+   0.52,
+   0.33,
+   0.235
+  ],
+  "nail": [
+   0.55,
+   0.34,
+   0.28
+  ],
+  "melanin": 0.95,
+  "blood": 1.2,
+  "detail": 0.7,
+  "lines": 0.35,
+  "veins": 0.2,
+  "relief": 0.55,
+  "freckles": 0.5,
+  "folds": 0.25
+ },
+ "hair": {
+  "style": "braids",
+  "ink": [
+   0.028,
+   0.0175,
+   0.012
+  ],
+  "line": [
+   [
+    0,
+    1.649
+   ],
+   [
+    18,
+    1.649
+   ],
+   [
+    32,
+    1.643
+   ],
+   [
+    42,
+    1.63
+   ],
+   [
+    54,
+    1.616
+   ],
+   [
+    60,
+    1.6
+   ],
+   [
+    63,
+    1.6
+   ],
+   [
+    70,
+    1.6
+   ],
+   [
+    76,
+    1.6
+   ],
+   [
+    82,
+    1.6
+   ],
+   [
+    104,
+    1.59
+   ],
+   [
+    114,
+    1.576
+   ],
+   [
+    126,
+    1.556
+   ],
+   [
+    150,
+    1.54
+   ],
+   [
+    180,
+    1.534
+   ]
+  ],
+  "fade": 0.013,
+  "fade_from": 1.6,
+  "fade_to": 1.66,
+  "short": 0.0,
+  "long": 0.0,
+  "braids": {
+   "from": [
+    0.0,
+    5.0,
+    -5.0,
+    10.0,
+    -10.0,
+    15.0,
+    -15.0,
+    20.0,
+    -20.0,
+    25.0,
+    -25.0,
+    30.0,
+    -30.0,
+    35.2,
+    -35.2,
+    40.5,
+    -40.5,
+    45.9,
+    -45.9,
+    51.6,
+    -51.6,
+    57.6,
+    -57.6,
+    64.4,
+    -64.4,
+    72.0,
+    -72.0,
+    80.4,
+    -80.4,
+    89.4,
+    -89.4,
+    99.1,
+    -99.1,
+    108.0,
+    -108.0,
+    115.8,
+    -115.8,
+    123.1,
+    -123.1,
+    130.4,
+    -130.4,
+    137.7,
+    -137.7,
+    144.9,
+    -144.9,
+    152.2,
+    -152.2,
+    159.5,
+    -159.5,
+    166.5,
+    -166.5,
+    173.0,
+    -173.0
+   ],
+   "tie": [
+    0,
+    1.672,
+    -0.06
+   ],
+   "bow": 0.1,
+   "radius": 0.0032,
+   "knot": 0.019,
+   "length": 0.235,
+   "band": [
+    0.42,
+    0.035,
+    0.03
+   ],
+   "hang": 0.0036
+  },
+  "fade_side": 0.016
+ },
+ "brow": 2.0,
+ "kit": {
+  "number": 11,
+  "main": [
+   0.43,
+   0.036,
+   0.03
+  ],
+  "panel": [
+   0.03,
+   0.008,
+   0.016
+  ],
+  "trim": [
+   0.76,
+   0.72,
+   0.65
+  ],
+  "loose": {
+   "jersey": 1.12
+  }
+ },
+ "open_eyes": -0.16,
+ "rest": {
+  "mouthSmileLeft": 0.18,
+  "mouthSmileRight": 0.26,
+  "cheekSquintRight": 0.1,
+  "mouthPressLeft": 0.3,
+  "mouthPressRight": 0.3,
+  "browInnerUp": 0.35
+ },
+ "brow_style": "eyebrow002",
+ "brow_fit": "surface",
+ "brow_level": 0.0036
+}

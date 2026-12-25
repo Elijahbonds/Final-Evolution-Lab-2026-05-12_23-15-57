@@ -3537,6 +3537,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Lower: a snap becomes a slower, softer turn. Higher: closer to the snap. 720 turns a 60° jump over 5 frames.',
   },
   {
+    id: 'anim.polishCarryOn', label: 'One frame jumps: held to a pace (0) / carried through smoothly (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_CARRY',
+    hint: 'At 1 a bone that would jump in one frame goes on at the speed it had and gives the jump back over about a sixth of a second, and the arm that catches the ball comes back smoothly with the ball in its hand. At 0 it is held to the pace of the row above, which starts and stops in one frame. The clips keep their own clock: no press is answered later.',
+  },
+  {
     id: 'anim.polishPhone', label: 'Animation polish on a phone: none (0) / feet (1) / + hands (2) / + head and eyes (3)', def: 3, min: 0, max: 3, step: 1, unit: '', group: 'Anim · polish',
     source: 'lib/babylon/anim/animPolish.ts POLISH_PHONE',
     hint: 'How much of the polish a phone runs (it is CPU: a few bones a body). The knobs above still switch each part.',
@@ -3801,6 +3806,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/creator/look/builderKnob.ts BUILDER_BAR',
     hint: 'What the Closet offers. A look made with it is drawn the same in every match, on or off, and a look saved before is untouched. 0 = the Closet of today. Reopen the Closet to see a change, or ?art.builderBar=1 for one load.',
   },
+  // ── cast-one (lane/cast-one, 2026-12-24): the second finished character, a woman, for the owner's look ──
+  {
+    id: 'art.castOne', label: 'The 1v1 player: the finished woman, a preview (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/castOne.ts CAST_ONE',
+    hint: 'The second finished character, made by the same command as the first: her own face, braids, body and kit in one file, on the same skeleton and moves. Only the player in 1v1 and only while this is on; the finished man goes first when both are on. 0 = nothing of it loads. Takes a new match, or ?art.castOne=1 for one load.',
+  },
+  {
+    id: 'art.skinEdge', label: 'Finished players only: soft warm light where skin turns out of the light (1) / a hard edge (0)', def: 1, min: 0, max: 2, step: 0.1, unit: 'x', group: 'Art · players',
+    source: 'lib/babylon/core/skinEdge.ts SKIN_EDGE',
+    hint: 'Light goes a little way into skin and comes out redder, so a face has no hard line between lit and dark. Costs no texture and no draw. It only reaches the finished players (art.heroOne, art.castOne), which ship off, so nothing in the game changes with this alone. Takes a new match.',
+  },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
@@ -4060,6 +4076,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'anim.popGuardHz', label: 'Bone pops: how fast an eased jump catches up (per second)', def: 24, min: 6, max: 40, step: 1, unit: '/s', group: 'Anim · hoops',
     source: 'lib/babylon/anim/hoopsAnimFix.ts GUARD_HZ',
     hint: 'The rate of the spring that closes an eased jump. 24: a 45 degree jump is half closed in under a tenth of a second, drawn under the 600 degrees a second a pop needs. Higher is snappier and can pop again; lower lags.',
+  },
+  // ── lane/motion-bar (2026-12-24, owner: "Make sure the quality of movement is good and beats those standards as well") ──
+  {
+    id: 'anim.captureMovesOn', label: 'Moves from our own captures, whole body: none (0) / the passed ones (1) / the ones on trial too (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/captureClip.ts CAPTURE_MOVES_ON',
+    hint: 'Read when the clips are built (a new game). On trial now: the dunk gather, the power slam and the landing crouch, from one take with every bone kept (the hips tip, the ribs turn against them, the shoulders, head, wrists and feet move). Same names, same lengths, same contact moment, so no timing of the game changes. Every mode that plays those clips gets them.',
+  },
+  {
+    id: 'anim.cleanClipsOn', label: 'Clips cleaned in Blender: as before (0) / the cleaned ones (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/anim/cleanClips.ts CLEAN_CLIPS_ON',
+    hint: 'Read when a body spawns (a new game). Every clip that has a cleaned version plays it: feet on the floor instead of through it, no one frame jumps, elbows that do not fold through the arm, the spine and the shoulder blades sharing a turn. Same names, same lengths, same timing. Every mode except the Physics Arena.',
   },
   // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
   {

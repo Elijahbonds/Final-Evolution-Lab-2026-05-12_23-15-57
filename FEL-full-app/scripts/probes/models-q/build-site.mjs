@@ -16,14 +16,12 @@ const PATCH = [
   ['id: `char_${spawnCounter}`,', 'id: `char_${spawnCounter}`,\n      ...({ __fel: { roster: rosterPicked ? rosterUrl : null, url: effectiveUrl, role, key: (opts as any).__key ?? `char_${spawnCounter}` } } as object),'],
   ['?? `char_${spawnCounter}`', '?? (opts as any).__key ?? `char_${spawnCounter}`'],
 ];
-// CAST=1: draw with the finished files of a branch that is not merged yet (copied into <site>/models), as if they were in the game; in this bundle only
-const CAST = { name: 'cast', setup(b) { if (process.env.CAST) b.onLoad({ filter: /lib\/babylon\/core\/heroOneWho\.ts$/ }, (a) => { let s = fs.readFileSync(a.path, 'utf8'); for (const [x, y] of [['ready: false }', 'ready: true }'], ['faces: false,', 'faces: true,']]) { if (!s.includes(x)) throw new Error(`cast: "${x}" is not in heroOneWho.ts`); s = s.replace(x, y); } return { contents: s, loader: 'ts', resolveDir: path.dirname(a.path) }; }); } };
 const esbuild = createRequire(path.join(APP, 'package.json'))('esbuild');
 await esbuild.build({
   absWorkingDir: APP, entryPoints: [path.resolve(process.env.ENTRY ?? path.join(HERE, 'entry.ts'))], bundle: true, minify: true, format: 'iife', platform: 'browser', target: 'es2020',
   tsconfig: path.join(APP, 'tsconfig.json'), define: { 'process.env.NODE_ENV': '"production"' }, banner: { js: 'window.process=window.process||{env:{NODE_ENV:"production"}};' },
   loader: { '.glb': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.wasm': 'dataurl' }, logLevel: 'error', outfile: path.join(SITE, 'zone.js'),
-  plugins: [CAST, { name: 'models-q', setup(b) { b.onLoad({ filter: /lib\/babylon\/core\/CharacterLibrary\.ts$/ }, (a) => {
+  plugins: [{ name: 'models-q', setup(b) { b.onLoad({ filter: /lib\/babylon\/core\/CharacterLibrary\.ts$/ }, (a) => {
     let s = fs.readFileSync(a.path, 'utf8');
     // the look keys first (the id's own patch below carries the same text)
     for (const [from, to] of [...PATCH].reverse()) { if (!s.includes(from)) throw new Error(`models-q: "${from}" is not in CharacterLibrary.ts any more`); s = s.split(from).join(to); }

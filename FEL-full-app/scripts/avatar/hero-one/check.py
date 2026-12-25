@@ -1,16 +1,19 @@
 # check.py: does a character hold up when it moves? Reads what the running game DREW (scripts/probes/hero-one/shots.mts, DUMP=1: hidden skin
 # already left out, every part posed in world space) and looks at it from eight sides, the way a camera would.
 #   python -P check.py <dump.json> [--json out.json]        exits 1 when the character fails, 2 when the dump cannot be judged
+#   python -P check.py <file.glb> --shapes              the face shapes instead: each alone, the creator's presets, and all of them at once
+#   python -P check.py <file.glb>                           the same, without the game: the built file over the recorded game poses (poses.json).
+# The game's dump stays the last word (it knows what the game hides); the file's own check is what a build can run by itself.
 # Fails on: open cloth or skin (the inside of a shell in view), skin through cloth, torn edges, a part without a normal map, eyes without white.
 import sys, os, json, base64; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from numba import njit
 MM = 2.0                                             # one pixel, in millimetres
 # assumption: the bars. Set between a known-good and a known-bad character; the tear bar is RETIRED_ATHLETES' (20 cm, no edge past it).
-BARS = dict(open_cm2=6.0, through_cm2=4.0, torn=0, no_normal=0, eye_white=.20)
+BARS = dict(open_cm2=6.0, hem_cm2=20.0, through_cm2=4.0, torn=0, no_normal=0, eye_white=.20)
 FLAT = ('eyes', 'teeth', 'hair.brows', 'lashes')     # the parts that need no normal map
 
-NOT_HIM = ('meshy_ball', 'player_ring')              # hung under him in the game: the ball (parked 100 m down) and the ring on the floor
+NOT_HIM = ('meshy_ball', 'player_ring', 'Body_under')              # hung under him in the game: the ball (parked 100 m down) and the ring on the floor; and the skin under his clothes, which no mode draws
 
 @njit(cache=True)
 def draw(P, F, tid, w, h, zb, ib, fb):
@@ -27,11 +30,22 @@ def draw(P, F, tid, w, h, zb, ib, fb):
 def arr(s, t): return np.frombuffer(base64.b64decode(s), t)
 class Dump:
     def __init__(s, path):
-        q = json.load(open(path)); mine = [i for i, p in enumerate(q['parts']) if not p['name'].startswith(NOT_HIM)]; s.parts = [q['parts'][i] for i in mine]; q['poses'] = {k: [v[i] for i in mine] for k, v in q['poses'].items()}; s.F, s.part, s.off, o = [], [], [], 0; first = next(iter(q['poses'].values()))
+        q = posed(path) if path.endswith('.glb') else json.load(open(path)); mine = [i for i, p in enumerate(q['parts']) if not p['name'].startswith(NOT_HIM)]; s.parts = [q['parts'][i] for i in mine]; q['poses'] = {k: [v[i] for i in mine] for k, v in q['poses'].items()}; s.F, s.part, s.off, o = [], [], [], 0; first = next(iter(q['poses'].values()))
         for i, p in enumerate(s.parts): f = arr(p['idx'], np.uint32).reshape(-1, 3).astype(np.int64); s.F.append(f + o); s.part.append(np.full(len(f), i)); s.off.append(o); o += len(arr(first[i], np.float32)) // 3
         s.F = np.concatenate(s.F); s.part = np.concatenate(s.part); s.poses = {k: np.concatenate([arr(x, np.float32).reshape(-1, 3) for x in v]).astype(float) for k, v in q['poses'].items()}
         kind = lambda m: 'skin' if m.startswith('skin') else 'cloth' if m.split('.')[0] in ('jersey', 'shorts', 'shoes', 'sock', 'kitsole') else 'eyes' if m.startswith('eyes') else 'other'
         s.kind = np.array([kind((p['mat'] or '').lower()) for p in s.parts])
+def posed(path):
+    """A dump made from a built file: every part of it on the recorded game poses."""
+    import io; from PIL import Image; from hlib import Glb, BONES, dense_w, skin
+    g = Glb(path); Q = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'poses.json'))); b64 = lambda a: base64.b64encode(a.tobytes()).decode(); parts, poses = [], {k: [] for k in Q}
+    for n in g.j['nodes']:
+        if 'mesh' not in n: continue
+        d = g.prim(n['name']); m = g.j['materials'][g.j['meshes'][n['mesh']]['primitives'][0]['material']]; e = dict(name=n['name'], mat=m['name'], both=bool(m.get('doubleSided')), normalMap='normalTexture' in m, idx=b64(d['idx'].astype(np.uint32)), uv=b64(d['uv'].astype(np.float32)) if d['uv'] is not None else None)
+        if m['name'].startswith('eyes'): t = g.j['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]; i = t.get('source', t.get('extensions', {}).get('EXT_texture_webp', {}).get('source')); v = g.j['bufferViews'][g.j['images'][i]['bufferView']]; o = v.get('byteOffset', 0); im = np.asarray(Image.open(io.BytesIO(g.bin[o:o + v['byteLength']])).convert('RGBA')); e['size'] = [im.shape[1], im.shape[0]]; e['px'] = b64(im)
+        parts.append(e); W = dense_w(d['j'], d['w'])
+        for k, q in Q.items(): poses[k].append(b64(skin(d['p'], W, np.stack([np.array(q[b][:12] + [0, 0, 0, 1], float).reshape(4, 4) for b in BONES])).astype(np.float32)))
+    return dict(parts=parts, poses=poses)
 def views(P, F, n=8):
     """Each side: per pixel the nearest triangle (-1 = none) and which way it faces."""
     c = (P[F].reshape(-1, 3).min(0) + P[F].reshape(-1, 3).max(0)) / 2; tid = np.arange(len(F))
@@ -53,20 +67,33 @@ def under_cloth(P, F, skin, cloth):
     d, i = cKDTree(mid[cloth]).query(mid[skin]); v = mid[cloth][i] - mid[skin]; al = np.abs((v * n[skin]).sum(1)) / (d + 1e-9); near = (d < .035) & (al > .75); seen = np.zeros(len(F), bool)
     for ib, _ in views(P, F, 16): seen[np.unique(ib[ib >= 0])] = True
     s = np.flatnonzero(skin); k = near & ~seen[s]; j = cKDTree(mid[s]).query(mid[s], k=9)[1]; out = np.zeros(len(F), bool); out[s[k & (k[j].mean(1) > .95)]] = True; return out
+def hems(P, F, cloth):
+    """The last 10 cm of cloth above an edge that hangs free (a shirt's bottom, the legs of the shorts). Bend over and a real one shows its inside;
+    that is cloth, drawn on both sides, not a hole in him. Collar and armholes are not among them: their insides still count as open."""
+    from hlib import weld_ids; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy.spatial import cKDTree
+    f = np.flatnonzero(cloth); w = weld_ids(P); G = w[F[f]]; e = np.sort(np.concatenate([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]]), 1); u, n = np.unique(e, axis=0, return_counts=True); u = u[n == 1]; out = np.zeros(len(F), bool); N = w.max() + 1; at = np.zeros((N, 3)); at[w] = P
+    if not len(u): return out
+    lab = connected_components(coo_matrix((np.ones(len(u)), (u[:, 0], u[:, 1])), (N, N)), directed=False)[1]; m = P[F[f]].mean(1)
+    for l in np.unique(lab[u[:, 0]]):
+        q = at[np.unique(u[lab[u[:, 0]] == l])]; span = np.ptp(q, 0)
+        if .40 < q[:, 1].mean() < 1.0 and span[1] < .10 and max(span[0], span[2]) > .12: out[f[(cKDTree(q).query(m)[0] < .10) & (m[:, 1] < q[:, 1].max() + .10)]] = True
+    return out
 def check(d):
-    still = next((k for k in d.poses if 'idle' in k), next(iter(d.poses))); P0, F = d.poses[still], d.F; k = d.kind[d.part]; skin, cloth = k == 'skin', k == 'cloth'; cm2 = (MM / 10) ** 2; hid = under_cloth(P0, F, skin, cloth)
+    from scipy.ndimage import label
+    still = next((k for k in d.poses if 'idle' in k), next(iter(d.poses))); P0, F = d.poses[still], d.F; k = d.kind[d.part]; skin, cloth = k == 'skin', k == 'cloth'; cm2 = (MM / 10) ** 2; hid = under_cloth(P0, F, skin, cloth); hem = hems(P0, F, cloth & np.array([p.get('both', False) for p in d.parts])[d.part])
     sign = np.zeros(len(d.parts))                    # the game mirrors bodies: which way is 'out' is read off each part, standing still
     for ib, fb in views(P0, F): m = ib >= 0; np.add.at(sign, d.part[ib[m]], fb[m])
-    sign = np.where(sign >= 0, 1, -1); out = dict(open_cm2=0., through_cm2=0., torn=0, worst_cm=0., where={})
+    sign = np.where(sign >= 0, 1, -1); out = dict(open_cm2=0., hem_cm2=0., through_cm2=0., torn=0, worst_cm=0., where={})
     e = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0); L0 = np.linalg.norm(P0[e[:, 0]] - P0[e[:, 1]], axis=1)
     for name, P in d.poses.items():
         L = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1) - L0; out['torn'] = max(out['torn'], int((L > .20).sum())); out['worst_cm'] = max(out['worst_cm'], round(float(L.max() * 100), 1))
         for v, (ib, fb) in enumerate(views(P, F)):
-            m = ib >= 0; t = ib[m]; inside = (fb[m] * sign[d.part[t]] < 0) & (skin[t] | cloth[t]); a = float(inside.sum() * cm2); b = float(hid[t].sum() * cm2)
-            for key, x in (('open_cm2', a), ('through_cm2', b)):
-                if x > out[key]: out[key] = round(x, 1); part = np.bincount(d.part[t[inside if key[0] == 'o' else hid[t]]]).argmax(); out['where'][key] = f'{name}, {v * 45} deg round, {d.parts[part]["name"]}'
+            m = ib >= 0; t = ib[m]; inside = (fb[m] * sign[d.part[t]] < 0) & (skin[t] | cloth[t]); hang = inside & hem[t]; mk = np.zeros(ib.shape, bool); mk[m] = inside & ~hang; lb, nl = label(mk, np.ones((3, 3))); a = float(np.bincount(lb[mk]).max() * cm2) if nl else 0.;      # a hole is one patch: specks along the shoes' layers do not add up to one
+            c_ = float(hang.sum() * cm2); b = float(hid[t].sum() * cm2)
+            for key, x in (('open_cm2', a), ('hem_cm2', c_), ('through_cm2', b)):
+                if x > out[key]: out[key] = round(x, 1); part = np.bincount(d.part[t[inside & ~hang if key[0] == 'o' else hang if key[0] == 'h' else hid[t]]]).argmax(); out['where'][key] = f'{name}, {v * 45} deg round, {d.parts[part]["name"]}'
     bad = [p['name'] for p in d.parts if not p['normalMap'] and not (p['mat'] or '').lower().startswith(FLAT)]; out['no_normal'] = len(bad); out['where']['no_normal'] = bad; out['eye_white'] = white(d, P0)
-    out['fails'] = [k for k in ('open_cm2', 'through_cm2', 'torn', 'no_normal') if out[k] > BARS[k]] + ([] if out['eye_white'] is None or out['eye_white'] >= BARS['eye_white'] else ['eye_white']); return out
+    out['fails'] = [k for k in ('open_cm2', 'hem_cm2', 'through_cm2', 'torn', 'no_normal') if out[k] > BARS[k]] + ([] if out['eye_white'] is None or out['eye_white'] >= BARS['eye_white'] else ['eye_white']); return out
 def white(d, P):
     """Of the eyes that show between the lids: how much is white. None: the pictures of this side could not be read (say so, do not pass it)."""
     i = next((i for i, p in enumerate(d.parts) if d.kind[i] == 'eyes'), None)
@@ -80,7 +107,38 @@ def white(d, P):
         if best is None or len(t) > len(best): best = t
     if not len(best): return 0.0
     u = U[d.F[best] - d.off[i]].mean(1); c = T[np.clip((u[:, 1] * h).astype(int), 0, h - 1), np.clip((u[:, 0] * w).astype(int), 0, w - 1)]; return round(float(((c.max(1) > .55) & (c.max(1) - c.min(1) < .25)).mean()), 2)
+SHAPES = dict(fold_cm2=1.0, crack_mm=.5, hair_mm=2.0, hair_part=.05, lid_mm=.6)      # assumption: the bars, by eye against pictures of the same faces
+def mirrored(d):
+    """How much of a skin's chart is the body in a mirror: a tattoo drawn there would read backwards, and the skin's relief is lit from the wrong side."""
+    u, F = d['uv'], d['idx']; a, b = u[F[:, 1]] - u[F[:, 0]], u[F[:, 2]] - u[F[:, 0]]; x = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]; return float(x[x > 0].sum() / max(np.abs(x).sum(), 1e-12))      # a picture's rows run down, so the right way round is negative
+def shapes(path):
+    """The face at both ends of every shape and with several on: does skin fold over, does the neck come apart, does the hair sink in, do the eyes come through the lids."""
+    from hlib import Glb, vnormals, weld_ids; from scipy.spatial import cKDTree; from faces import SEVEN, SCULPT
+    g = Glb(path); parts = {}
+    for n in g.j['nodes']:
+        if 'mesh' in n and n['name'] != 'Body_under': d = g.prim(n['name']); d['mat'] = g.j['materials'][g.j['meshes'][n['mesh']]['primitives'][0]['material']]['name']; parts[n['name']] = d
+    skin = [d for k, d in parts.items() if k.startswith('Body')]; hair = [d for k, d in parts.items() if k.startswith('Hair_') and k != 'Hair_lashes']; eyes = parts['eyes']['p']; own = [k for k in (*SEVEN, *SCULPT) if any(k in d['targets'] for d in skin)]
+    miss = [k for k in SEVEN if k not in own]; P0 = np.concatenate([d['p'] for d in skin]); o = np.cumsum([0] + [len(d['p']) for d in skin]); F = np.concatenate([d['idx'] + o[i] for i, d in enumerate(skin)]); w = weld_ids(P0); up = (P0[F][..., 1] > eyes[:, 1].mean() - .16).all(1); F = F[up]
+    at = lambda ds, sets: np.concatenate([d['p'] + sum((v * d['targets'][k] for k, v in sets.items() if k in d['targets']), np.zeros_like(d['p'])) for d in ds]); cr = lambda P: np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); rest = {}
+    ones = {}; [ones.setdefault(k, []).append(i) for i, k in enumerate(w)]; pair = np.array([(v[0], x) for v in ones.values() for x in v[1:]])
+    H0 = at(hair, {}); head = np.unique(F); N0 = vnormals(P0, F, w); c = np.array([eyes[eyes[:, 0] * s > 0].mean(0) for s in (1, -1)]); lids = [head[(np.linalg.norm(P0[head] - e, axis=1) < .0215)] for e in c]
+    def above(H, P, N): d, i = cKDTree(P[head]).query(H, k=1); return ((H - P[head][i]) * N[head][i]).sum(1), i
+    h0, _ = above(H0, P0, N0); near = h0 < .02; talk = {'eyeBlinkLeft': 1., 'eyeBlinkRight': 1., 'mouthSmileLeft': 1., 'mouthSmileRight': 1.}; sets = {k: {k: 1.} for k in own}
+    for k, v in (('faceRound', .85), ('faceSquare', .9), ('faceHeart', .8), ('faceDiamond', .8), ('faceLong', .75)): sets[k + ' + jaw, brow'] = {k: v, 'jawOpen': 1., 'browRaise': 1.}; sets[k + ' + blink, smile'] = {k: v, **talk}
+    sets['two shapes'] = {'faceSquare': .9, 'faceLong': .75}; sets['two others'] = {'faceRound': .85, 'faceDiamond': .8}; sets['all seven'] = {k: 1. for k in SEVEN}; sets['a made-up face'] = dict(faceRound=.6, noseButton=1., lipsFull=1., eyesUpturned=1., cheeksFull=1., browRaise=.5); sets['another'] = dict(faceSquare=.8, noseAquiline=1., mouthWide=1., eyesHooded=1., jawWide=1., chinStrong=1., earsLarge=1.); out = {'missing': miss, 'worst': {}}
+    for name, q in sets.items():
+        said = {k: v for k, v in q.items() if k in talk}; key = bool(said); rest.setdefault(key, cr(at(skin, said))); n0 = rest[key]; a0 = np.linalg.norm(n0, axis=1)      # a blink folds the lid by itself: what counts is what the shape adds to it
+        P = at(skin, q); n = cr(P); a = np.linalg.norm(n, axis=1); fold = ((n * n0).sum(1) < 0) & (a0 > 1e-8); N = vnormals(P, F, w); r_ = dict(fold_cm2=float(a0[fold].sum() / 2 * 1e4), crack_mm=float(np.linalg.norm(P[pair[:, 0]] - P[pair[:, 1]], axis=1).max() * 1000) if len(pair) else 0.)
+        h, _ = above(at(hair, q), P, N); sunk = np.maximum(0, np.minimum(h0, .0005) - h)[near & (h0 > -.0005)] * 1000; r_['hair_mm'] = float(np.percentile(sunk, 99)); r_['hair_part'] = float((sunk > 1).mean())
+        R = [np.percentile(np.linalg.norm(eyes[(eyes[:, 0] * s > 0)] - e, axis=1), 90) for s, e in zip((1, -1), c)]; r_['lid_mm'] = 0. if 'eyeBlinkLeft' in q else float(max(max(0, (np.linalg.norm(P0[l] - e, axis=1).clip(max=R_ + .0002) - np.linalg.norm(P[l] - e, axis=1)).max()) for l, e, R_ in zip(lids, c, R)) * 1000)
+        if len(pair) and r_['crack_mm'] > .15: j = np.linalg.norm(P[pair[:, 0]] - P[pair[:, 1]], axis=1).argmax(); r_['crack_mm'] = r_['crack_mm']; out['crack_at'] = P0[pair[j, 0]].round(3).tolist()
+        r_ = {k: round(v, 2) for k, v in r_.items()}; bad = [k for k in r_ if r_[k] > SHAPES[k]]; print(f'  {name:32}', r_, '<-- ' + ', '.join(bad) if bad else ''); 
+        for k in r_:
+            if r_[k] >= out['worst'].get(k, (0, ''))[0]: out['worst'][k] = (r_[k], name)
+    out['fails'] = [k for k, v in out['worst'].items() if v[0] > SHAPES[k]] + (['missing'] if miss else [])
+    out['mirrored'] = [k for k, v in {n['name']: mirrored(g.prim(n['name'])) for n in g.j['nodes'] if 'mesh' in n and n['name'].startswith('Body')}.items() if v > .01]; out['fails'] += ['mirrored'] if out['mirrored'] else []; return out
 if __name__ == '__main__':
+    if '--shapes' in sys.argv: r = shapes(sys.argv[1]); print(json.dumps(r)); '--json' in sys.argv and json.dump(r, open(sys.argv[sys.argv.index('--json') + 1], 'w')); print('FAIL ' + ', '.join(r['fails']) if r['fails'] else 'PASS'); sys.exit(1 if r['fails'] else 0)
     d = Dump(sys.argv[1]); w = whole(d)
     if w: print(f'NOT CHECKED: this dump is not a whole person ({w})'); sys.exit(2)
     r = check(d); print(json.dumps(r, indent=1))

@@ -67,7 +67,11 @@ describe('what keeps today’s body', () => {
       if (drawnToday) expect(v.wear, `${w.itemId}: ${v.why}`).toBe(shown ? 'dress' : null);
     }
   });
-  it('a woman’s body until hers is in the game, and the scan', () => { expect([wear(player({}, { ...IN, body: 'scan' })), wear(player({}, { ...IN, body: 'kit-female' }))]).toEqual([null, null]); expect(canFor('kit-female').sex).toBe(CAST_ONE_CAN.ready === false ? 'kit-male' : 'kit-female'); });
+  it('the scan; and a woman never wears the man', () => {
+    const her = player({}, { ...IN, body: 'kit-female' });
+    expect([wear(player({}, { ...IN, body: 'scan' })), wear(her)]).toEqual([null, null]);
+    expect(canFor('kit-female')).toBe(CAST_ONE_CAN); expect(heroOneFor(her, canFor('kit-female')).wear).toBe('dress'); expect(heroOneFor(player(), CAST_ONE_CAN).wear).toBe(null);
+  });
   it('a face shape or a slider, while its file carries none', () => {
     const bare = { ...HERO_ONE_CAN, faces: false }, look = (face: object): PlayerIdentity => player({ face } as Look);
     for (const face of [{ faceShape: 'Round' }, { brows: 'Arched' }, { sliders: { jawOpen: 0.4 } }]) expect([heroOneFor(look(face), bare).wear, heroOneFor(look(face), { ...bare, faces: true }).wear], JSON.stringify(face)).toEqual([null, 'dress']);

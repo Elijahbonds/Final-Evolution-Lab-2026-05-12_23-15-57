@@ -383,7 +383,7 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
 export function syncHair(
   spawn: { root: TransformNode; skeleton?: Skeleton | null; meshes?: readonly AbstractMesh[] },
   hair: ResolvedHair | null,
-  /** `fit` (lane/hero-closet): a finished body in parts hands over one rest mesh of itself to be fitted to (heroOneDress.fitMesh) */
+  /** `fit` (lane/hero-closet): a finished body in parts hands over one rest mesh of itself to be fitted to (finishedRef.shapedRef) */
   opts: { cover?: 'none' | 'compress' | 'hide'; fit?: Mesh } = {},
 ): HairSummary | null {
   const { root } = spawn;

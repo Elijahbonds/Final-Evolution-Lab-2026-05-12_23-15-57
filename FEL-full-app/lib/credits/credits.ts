@@ -266,7 +266,7 @@ export const CREDITS: Credit[] = [
     section: 'models',
     title: 'MakeHuman community assets (MPFB2)',
     by: 'MakeHuman Community',
-    used: 'The kit bodies the hero is built from, and the rival and NPC bodies, with their skins, hair and clothes; the basketball and football jerseys (cut from the asset pack shirts01 tees: Elvaerwyn\u2019s crude t-shirt, Toigo\u2019s basic tucked t-shirt, namuhekam\u2019s polo shirt) and the one-piece court short; the finished 1v1 player\u2019s body, face shape and skin (skin by Mindfront).',
+    used: 'The kit bodies the hero is built from, and the rival and NPC bodies, with their skins, hair and clothes; the basketball and football jerseys (cut from the asset pack shirts01 tees: Elvaerwyn\u2019s crude t-shirt, Toigo\u2019s basic tucked t-shirt, namuhekam\u2019s polo shirt) and the one-piece court short; the finished 1v1 players\u2019 bodies, face shapes and skin (skin by Mindfront).',
     licence: 'CC0',
     licenceUrl: OPEN_LICENCES.CC0,
     status: 'open',
@@ -278,9 +278,11 @@ export const CREDITS: Credit[] = [
       // lane/players-cc0 (2026-12-07): the CC0 face rig (faceunits01 by Mika Suominen, the high-poly eyes, teeth_base, tongue01, eyelashes01)
       'scripts/art/face-cc0-build.mts', 'public/models/players/face-cc0/CREDITS.md',
       // lane/hero-one (2026-12-24): the finished 1v1 player (skins02's male skin by Mindfront; the system pack's brow; MakeHuman's face targets)
-      'scripts/avatar/hero-one/build.py', 'public/models/players/hero-one/CREDITS.md'],
+      'scripts/avatar/hero-one/build.py', 'public/models/players/hero-one/CREDITS.md',
+      // lane/cast-one (2026-12-24): the finished woman, by the same builder (the system pack's young_african_female skin for detail)
+      'public/models/players/cast-one/CREDITS.md'],
     // HOTFIX (2026-09-24): models/_forge/ left this entry for 'fel': it holds the code-built FORGE hero, not a kit body.
-    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/', 'models/players/face-cc0/', 'models/players/hero-one/',
+    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/', 'models/players/face-cc0/', 'models/players/hero-one/', 'models/players/cast-one/',
       // lane/muscle-view (2026-12-24): the muscle layer's shapes sit on the kit's base mesh; its pictures are ours (the 'fel' entry)
       'models/muscle/hero-one.felm', 'models/muscle/hero-one.mobile.felm', 'models/muscle/kit-female.felm', 'models/muscle/kit-female.mobile.felm', 'models/muscle/kit-male.felm', 'models/muscle/kit-male.mobile.felm'],
     manifestLicences: ['CC0 (MakeHuman community assets)'],

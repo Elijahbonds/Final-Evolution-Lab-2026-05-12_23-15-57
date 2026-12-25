@@ -1,0 +1,27 @@
+{
+  "note": "lane/motion-bar: the owner's own captures as whole-body clips. knots = [capture second, clip second]; between two knots time is even. yaw: follow = the body's slow turn is taken out, hold = one heading for the cut (feet on the floor). set = 1 passed by the owner, 2 on trial. floor = [clip from, clip to, L|R|B|-] where the reader by height is wrong. Hand edits belong here, never in the generated file.",
+  "clips": {
+    "dunk_charge_gather": { "take": "IMG_0185", "knots": [[0.05,0],[0.62,0.5]], "yaw": "hold" },
+    "dunk_finish_power": { "take": "IMG_0185", "knots": [[0.97,0],[1.31,0.33],[1.62,0.6]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_land_crouch": { "take": "IMG_0185", "knots": [[1.67,0],[1.9,0.14],[2.36,0.45]], "yaw": "hold", "floor": [[0,0.45, "B"]] },
+    "dunk_finish_power~2": { "take": "My_Movie_91", "knots": [[1.12,0],[1.62,0.33],[1.9,0.6]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_360_spin": { "take": "IMG_0178", "knots": [[2.4,0],[3.2,0.45],[3.5,0.8]], "yaw": "follow", "followSec": 0.2, "moving": true },
+    "dunk_360_spin~2": { "take": "My_Movie_7", "knots": [[1.2,0],[2,0.45],[2.3,0.8]], "yaw": "follow", "followSec": 0.2, "moving": true },
+    "dunk_finish_tomahawk": { "take": "My_Movie_123", "knots": [[12.08,0],[12.348,0.234],[12.42,0.275],[12.66,0.5]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_windmill_air": { "take": "IMG_8593", "knots": [[2.9, 0], [3.7, 0.85]], "yaw": "follow", "followSec": 0.2, "floor": [[0, 0.85, "-"]] },
+    "dunk_tomahawk_air": { "take": "My_Movie_123", "knots": [[11.95, 0], [12.42, 0.5]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_finish_windmill": { "take": "IMG_8593", "knots": [[3.24,0],[3.467,0.25],[3.62,0.33],[3.8,0.6]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_finish_windmill~2": { "take": "IMG_8594", "knots": [[3.44,0],[3.575,0.066],[3.9,0.33],[4.14,0.6]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_finish_reverse": { "take": "basketball_dunk__elijah", "knots": [[22.92,0],[23.2,0.385],[23.49,0.7]], "yaw": "follow", "followSec": 0.2, "moving": true },
+    "dunk_finish_two_hand": { "take": "My_Movie_18", "knots": [[33.5,0],[34.07,0.3025],[34.35,0.55]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_double_clutch": { "take": "My_Movie_18", "knots": [[48.72,0],[49.28,0.385],[49.55,0.7]], "yaw": "follow", "followSec": 0.2 },
+    "dunk_between_legs": {"take": "between-legs-swap", "knots": [[0.68, 0], [0.765, 0.14], [1.02, 0.5], [1.335, 0.96]], "yaw": "follow", "followSec": 0.2, "keep": [[0, 0], [0.5, -25], [0.8, -50], [0.96, -35]], "moving": true, "fps": 50},
+    "dunk_360_eastbay": {"take": "between-legs-swap", "knots": [[0.7, 0], [0.765, 0.16], [1.02, 0.75], [1.335, 1.25], [1.4, 1.5]], "yaw": "follow", "followSec": 0.2, "moving": true},
+    "dunk_charge_gather~2": {"take": "between-legs", "knots": [[0.27, 0], [0.7, 0.5]], "yaw": "hold"},
+    "dunk_land_crouch~2": {"take": "between-legs", "knots": [[1.65, 0], [1.87, 0.16], [2.08, 0.45]], "yaw": "hold", "floor": [[0, 0.45, "B"]]},
+    "dunk_gather_two": {"take": "between-legs", "knots": [[0.27, 0], [0.6, 0.5]], "yaw": "follow", "followSec": 0.2, "moving": true},
+    "dunk_land_absorb_deep": {"take": "between-legs", "knots": [[1.63, 0], [1.87, 0.17], [2.08, 0.55]], "yaw": "hold", "floor": [[0, 1, "B"]]},
+    "dunk_flush_one": {"take": "between-legs", "knots": [[1.24, 0], [1.335, 0.16], [1.56, 0.5]], "yaw": "follow", "followSec": 0.2, "keep": [[0, -15], [0.5, -15]], "moving": true},
+    "dunk_take_off_one": {"take": "between-legs-swap", "knots": [[0.59, 0], [0.73, 0.1], [0.82, 0.32], [0.95, 0.82]], "yaw": "follow", "followSec": 0.2, "moving": true, "upper": [0.2, 0.42]}
+  }
+}

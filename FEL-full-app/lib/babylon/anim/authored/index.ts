@@ -10,12 +10,14 @@ import type { CharacterAnimator } from '../CharacterAnimator';
 import { OPT_IN_SUITES, ledgerFor, scopeAllows, scopeForScene, suiteOfClip, type ClipScope } from '../clipScope';
 import { buildEastbay } from './eastbay';
 import { buildChargeGather, buildLaunch, buildScoreHang, buildLandCrouch } from './dunkSuite';
+import { capturedBuilders } from '../captureClip';   // lane/motion-bar: the owner's captured moves, whole body, by clip name (knob anim.captureMovesOn)
+import { OWN_MOVES } from '../ownMoves';
 import { buildDunkLandAbsorb, buildDunkLandAbsorbDeep } from './dunkLandAbsorb';
 import { buildMocapDunk } from './mocapDunk';
 import { buildCarryUpOne, buildCarryUpLeft, buildCarryUpTwo, buildFlushOne, buildFlushLeft, buildFlushTwo } from './dunkFlush';   // DUNK MOTION phase 4
 import { buildGatherOne, buildGatherTwo, buildTakeOffOne } from './dunkTakeoff';   // DUNK MOTION phase 7: push 1-2 and the one-foot take-off
 import { buildFinishWindmill, buildFinishTomahawk, buildFinishBlown, buildCelebrateBig, buildFinishReverse, buildFinishPower, buildFinishTwoHand } from './dunkFinishes';
-import { buildDefendBackpedal, buildCloseout, buildCloseoutStep, buildDefendSlideHard, buildDefendSlideStep, buildContactReact, buildCatchBall } from './basketball';   // DEFENSE-LOOK (2026-09-17) + HOOPS-10PHASE-2 phase 6 (the catch)
+import { buildDefendBackpedal, buildCloseout, buildCloseoutStep, buildDefendSlideHard, buildDefendSlideStep, buildContactReact, buildPassBody, buildCatchBall } from './basketball';   // DEFENSE-LOOK (2026-09-17) + HOOPS-10PHASE-2 phase 6 (the catch)
 import { buildScoopLayup, buildSpinLayup, buildHangLayup, buildShimmy, buildDropStep } from './basketball';   // ACROBATIC LAYUPS + THE POST GAME (2026-09-18)
 import { buildStackBase, buildStackRider, buildRowStand, buildRowCrouch, buildDubbleHold, buildDubbleKneel, buildBikeRider, buildSkateRider } from './stackProp';
 import { buildCelebSpidermanSplits, buildCelebItsOver, buildCelebRoar, buildCelebTooSmall } from './dunkCelebrations';
@@ -59,7 +61,7 @@ import {
 
 /** Every authored clip as [name, builder] for this skeleton (the table registerAuthoredClips walks). */
 function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () => AnimationGroup | null][] {
-  return [
+  return capturedBuilders(scene, skeleton, OWN_MOVES, [
     ['idle_stand', () => buildIdleStand(scene, skeleton)],
     ['strafe_left', () => buildStrafe(scene, skeleton, 'left')],
     ['strafe_right', () => buildStrafe(scene, skeleton, 'right')],
@@ -261,6 +263,7 @@ function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () => Anim
     ['bball_closeout_step', () => buildCloseoutStep(scene, skeleton)],                       // hoops-p05b: …and the closeout that steps at its pace
     ['bball_contact_react', () => buildContactReact(scene, skeleton)],                      // the bump (2026-09-17): hands in FRONT, never the fighter's flinch
     ['bball_catch', () => buildCatchBall(scene, skeleton)],                                 // HOOPS-10PHASE-2 phase 6: hands out to meet the pass, then in to secure it
+    ...(['chest', 'lob', 'bounce'] as const).map((k): [string, () => AnimationGroup | null] => [`bball_pass_${k}`, () => buildPassBody(scene, skeleton, k)]),   // lane/motion-bar: the thrower's body
     ['bball_defend_slide_hard_left', () => buildDefendSlideHard(scene, skeleton, 'left')],   // …and the sat-down slide (intense D)
     ['bball_defend_slide_hard_right', () => buildDefendSlideHard(scene, skeleton, 'right')],
     ['bball_defend_slide_left_v2', () => buildDefendSlideStep(scene, skeleton, 'left')],          // lane/hoops-anim: the stepping slide (HOOPS-GAP-PLAN §6b #1–#4; played by hoops.steppingDefenceOn)
@@ -1267,7 +1270,7 @@ function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () => Anim
     ['ex_sprint_spot', () => buildExerciseClip('ex_sprint_spot', scene, skeleton)],
     ['ex_spider_crawl', () => buildExerciseClip('ex_spider_crawl', scene, skeleton)],
     ['ex_combo_cross_between', () => buildExerciseClip('ex_combo_cross_between', scene, skeleton)],
-  ];
+  ]);
 }
 
 /**

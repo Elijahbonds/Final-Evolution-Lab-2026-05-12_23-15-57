@@ -2752,9 +2752,41 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
   recommended replacing players built from loose parts with single finished characters: the clothes modelled in, on the same skeleton
   and moves. Whole outfits swap, instead of mixing any shirt with any shorts.
 - **Owner: "Yes"** to building ONE player for 1v1 first, with nothing in the live game changing until the owner approves it.
-- **Not approved yet:** the rollout (the player's body, then the 24 rivals). It waits for the owner's look at that first player.
+- **Approved as the new standard, with a higher bar (owner, 2026-12-24, after seeing the side-by-side sheet):** "Use the new models." and
+  then "The ones that beat Avaturn and jump force and 2k." He had set the same bar on 2026-12-21: "My character models need to beat 2k and
+  jump force." So hero-one is the approach, not the finished quality: `lane/cast-one` raises him and one woman to that bar before anyone
+  builds a cast (`docs/CAST-ONE.md`). Those names are quality bars only: nothing of theirs is copied, and no game text or code names them.
+  The rollout (the player's body, then the 24 rivals) waits for the owner's look at those two; both stay behind knobs at 0.
 - `assumption:` the base body is MakeHuman's, not Meshy's, because of the owner's 2026-10-16 call. The coordinator's choice, flagged.
 - The switch is `art.heroOne`, and it ships 0.
+
+## How well the players move (carried out on `lane/motion-bar`, 2026-12-24)
+
+- **2026-12-24, owner:** after asking for characters that beat the best on the market: "Make sure the quality of movement is good and
+  beats those standards as well." Other products are a quality bar only: never named in the app or the code, nothing of theirs copied.
+- The numbers of the bar are the owner's plan (`docs/PLAN-CONSOLE-10PHASE.md`, phase 4): 2 or fewer hard pops a minute in every court
+  mode, planted feet sliding 3 cm a frame or less at p90, a press showing motion within 100 ms on a phone.
+- **2026-12-24, owner:** the build must be able to go on through his own hub with small local models once the paid subscriptions run out.
+  So putting one of his captures in the game is one command with its own checks: `docs/CAPTURE-A-MOVE.md`.
+- The switch is `anim.captureMovesOn`, and it ships 0. A move is on trial (level 2) until the owner has seen it and passed it (level 1).
+- **2026-12-24, owner:** "Clean up any sloppy movement with blender." Done on the clips themselves: `docs/CLEAN-CLIPS.md`. Every hoops, dunk,
+  other-sport and exercise clip has a cleaned copy with the same name, length, contact frame and root travel. The switch is
+  `anim.cleanClipsOn`, it ships 0, and the Physics Arena never sees it. A copy that measured worse was thrown away.
+- **2026-12-24, owner:** "Create transitions or anything else needed." New movement so far, all behind the same switch: a standing dribble
+  and an idle in an athletic stance, a fight stance, a runner's arm swing, legs that hang in a jump shot and drive in a layup, steps that
+  land with the floor. The joins between moves are carried by `anim.polishCarryOn` (0): a bone goes on at the speed it had instead of
+  jumping. Which joins got movement of their own and which did not: `docs/MOTION-BAR.md`.
+- **2026-12-24, owner:** "Moves need to beat our competitors." Clean is not enough: the set of moves has to win too. The table of every
+  move in each hoops mode, what is missing and the order it is closed in are in `docs/MOTION-BAR.md`. Dunks come first, from his own takes.
+- `assumption:` the labels in `docs/CAPTURE-TAKES.md` are guesses from stick figures. They wait for the owner's yes or no.
+- **2026-12-25, owner:** "Compare it to footage of me." His public page refuses us without a sign-in, and nobody goes round that or looks for him
+  elsewhere. Done instead: his own raw takes beside the game's dunks, measured, and a local tool that is ready for a video he hands us:
+  `docs/DUNK-COMPARE.md`. Pictures of him stay on the machine: never committed, never sent anywhere.
+- **2026-12-25, owner:** he sent a real dunk of his, a between-the-legs, from two angles ("Here's some old footage"). It was solved from both videos and replaces the
+  drawn one, behind `anim.captureMovesOn`; its stride, arms, long arm at the ring and landing now serve every contest dunk. Only joint turns are in the project
+  (`scripts/mocap/solved/`): no picture of him or of the friend who holds the ball, and nothing of the friend's looks.
+- **Waiting for the owner:** with the knob on, the ball on the two contest 360s reaches the ring 0.3 s sooner than today; and whether the contest jump should be
+  quicker, nearer to his own 0.9 s. Numbers and one option are in `docs/DUNK-COMPARE.md`. Nothing of that jump is built.
 
 ## The finished player and the Closet (carried out on `lane/hero-closet`, 2026-12-24)
 
@@ -2784,3 +2816,23 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **Built, waiting for the owner's look:** the library's Muscles tab plays the exercise, the skin fades to drawn muscles, and they light with
   the rep. The switch is `art.muscleLayer`, and it ships 0. Scores, sources and the plan for the rest: `docs/MUSCLE-VIEW.md`.
 - **Waiting for the owner:** the new wording on that tab, and whether a share-alike anatomy set may ever be used (none was).
+
+## owner 2026-12-25: indie game makers market their games here, as creators, and may pay for ad time (planned on `lane/indie-stage-plan`)
+
+- **2026-12-25, owner:** "Needs to be the place indie game developers market their game as well."
+- **2026-12-25, owner:** "It'd fall under being a creator- they'd have a controller logo. If they have a creator card then yes they can advertise and
+  pay for a subscription and ad time at the designated areas."
+- **What it settles:** an indie game maker is a kind of creator. Their Creator Card carries a controller logo. Only a card holder may advertise. They
+  may pay for a subscription and for ad time, in designated places only.
+- **What it amends:** "No ads ever inside the app" (2026-10-20) and "Ads: in-house promos only" (2026-12-07) now have one exception: creators' ads in
+  designated places. The brand line of 2026-12-17 still says "no ads"; its new words are the owner's to choose.
+- **What still holds:** no ads in a match, and the boards round a court keep our own names only (2026-12-24). No ad networks, no tracking, no outside
+  trackers. Health data is never used for ads. The movement screen keeps its line, "no ads and no outside trackers". Public listing needs a person's
+  approval (2026-10-20). Real-money competition stays off.
+- `assumption:` ads are shown to verified adults only; everyone else sees our own posters. Every ad is marked "Ad" and opens a page inside FEL.
+- `assumption:` money buys time in a marked place, never rank, launch week, review or numbers. The page and the launch week stay free.
+- `assumption:` first places: the Stage page, the city's Arcade of Made Games and two of its four billboards. The subscription is the switched-off
+  Studio Creator plan.
+- **Nothing is built, priced or on sale.** The plan, with every line that still promises "no ads", is `docs/INDIE-STAGE-PLAN.md`.
+- **Waiting for the owner:** the five calls in the plan's §9, the new brand line, prices, a lawyer's read of the ad, refund and privacy words, the new
+  tables, and payments going live.

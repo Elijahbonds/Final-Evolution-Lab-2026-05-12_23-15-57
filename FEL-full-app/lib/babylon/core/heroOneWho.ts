@@ -51,7 +51,7 @@ export const HERO_ONE_CAN: HeroCan = {
   ownHair: 'Fade',
   // lane/builder-bar, 2026-12-25: every style. The painted stubble comes off with the made cut where the file brings a face without it (`clean`)
   builtHair: new Set(HAIR_STYLES),
-  frame: true, faces: false, layers: true, eyes: true, beards: new Set(BEARD_STYLES),
+  frame: true, faces: true, layers: true, eyes: true, beards: new Set(BEARD_STYLES),
   // Two jerseys are garments of their own (kit.ts KIT_PACKS). Everything else a player can own is, on today's body too, a colour and a cut every body has: the
   // Bonds jersey is the kit body's tank, the Glitch Shorts are the Court Shorts' own mesh, an earned item is the body's garment in its colour. The modelled
   // kit wears those colours. assumption: the two store shoes share the modelled shoe, told apart by colour alone.
@@ -60,8 +60,8 @@ export const HERO_ONE_CAN: HeroCan = {
   accessories: new Set(),
 };
 
-/** cast-one, the finished woman (docs/CAST-ONE.md): her file and her looks are asked for as his are. `ready` false: her file is not in the game yet, so nobody is sent to it. */
-export const CAST_ONE_CAN: HeroCan = { ...HERO_ONE_CAN, sex: 'kit-female', ownHair: 'Box Braids', ready: false };
+/** cast-one, the finished woman (docs/CAST-ONE.md): her file and her looks are asked for as his are. */
+export const CAST_ONE_CAN: HeroCan = { ...HERO_ONE_CAN, sex: 'kit-female', ownHair: 'Box Braids' };
 /** The finished body that stands in for this one, or none. */
 export function canFor(kind: HeroBodyKind | null | undefined): HeroCan { return kind === 'kit-female' && CAST_ONE_CAN.ready !== false ? CAST_ONE_CAN : HERO_ONE_CAN; }
 
