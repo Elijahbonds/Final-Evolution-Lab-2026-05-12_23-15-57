@@ -224,17 +224,38 @@ export function combed(c: Ctx, S: Scalp, pole: V3, layers: readonly (Layer & { w
   for (const l of layers) net(c, rows, cols, per, l.band, (r, i) => { const q = Q[r][i], w = l.wave?.(D[r][i], (i / cols) * Math.PI * 2) ?? 0; return { p: scale(q.d, q.r + 0.0007 + l.off(q) + 0.0016 * w), alpha: cover(l.grow(q)), shade: (l.shade?.(q) ?? 1) * (l.wave ? 0.62 + 0.55 * w : 1), dens: l.dens?.(q) ?? 1, along: 0, streak: l.streak?.(q) ?? 0 }; }, (r, i) => D[r][i] / 0.09, (p) => p);
 }
 
-/** Small tufts of coils standing on their edge: the outline of coily hair is many small rings with sky between them, never one curl big enough to have a shape of its own.
+/** The outline of coily hair: many small points of open coil (the sheet's thinnest cuts) with sky between them, none big enough to have a shape of its own.
  *  Lit as the hair they stand in (the surface's own normal), so none of them catches the sun alone. */
 export function tufts(c: Ctx, n: number, at: (i: number) => { p: V3; n: V3; long: number; wide: number; shade?: number; chain?: number; streak?: number } | null): void {
   const g = c.g;
   for (let i = 0; i < n; i++) {
     const q = at(i); if (!q) continue;
-    const a = 6.283 * hash(i, 51), u0 = norm(cross(q.n, [0.31, 0.2, 0.93])), side = norm(add(scale(u0, Math.cos(a)), cross(q.n, u0), Math.sin(a))), up = norm(add(add(q.n, side, 0.5 * (hash(i, 52) - 0.5)), cross(q.n, side), 0.5 * (hash(i, 53) - 0.5))), w = q.wide / 2, u1 = Math.min(1, q.wide / 0.025), x0 = (1 - u1) * hash(i, 54), v0 = hash(i, 55), band = 4 + Math.floor(2 * hash(i, 56));
+    const a = 6.283 * hash(i, 51), u0 = norm(cross(q.n, [0.31, 0.2, 0.93])), side = norm(add(scale(u0, Math.cos(a)), cross(q.n, u0), Math.sin(a))), up = norm(add(add(q.n, side, 0.9 * (hash(i, 52) - 0.5)), cross(q.n, side), 0.9 * (hash(i, 53) - 0.5))), w = q.wide / 2, u1 = Math.min(1, q.wide / 0.025), x0 = (1 - u1) * hash(i, 54), v0 = hash(i, 55), band = 5 + Math.floor(2 * hash(i, 56));
     g.with({ chain: q.chain ?? -1, streak: q.streak ?? 0 }, () => {
-      const v = [0, 1].flatMap((r) => [-1, 1].map((s) => g.vert({ p: add(add(q.p, up, (r - 0.25) * q.long), side, s * w * (r ? 0.8 : 1)), alpha: r ? 0.82 : 1, shade: (q.shade ?? 1) * (r ? 1 : 0.8), along: 0.5 }, q.n, fineU(band, x0 + (u1 * (s + 1)) / 2), v0 + (r * q.long) / 0.1)));
-      g.I.push(v[0], v[1], v[3], v[0], v[3], v[2]);
+      const v = ([[-1, 0], [1, 0], [hash(i, 57) - 0.5, 1]] as const).map(([s, r]) => g.vert({ p: add(add(q.p, up, (r - 0.3) * q.long), side, s * w), alpha: 1, shade: (q.shade ?? 1) * (r ? 1 : 0.85), along: 0.5 }, q.n, fineU(band, x0 + (u1 * (s + 1)) / 2), v0 + (r * q.long) / 0.1));
+      g.I.push(v[0], v[1], v[2]);
     });
+  }
+}
+
+/** Strands lie on the ones under them: from the lowest root up, each is moved off those already laid (the way scripts/avatar/hero-one/locs.py packs the owner's locs), so a head of
+ *  them gets its volume from the strands and each one shows. `D`: how close two may come, middle to middle. */
+export function packed(c: Ctx, all: readonly { P: V3[]; N: V3[] }[], D: number): void {
+  const laid = new Map<number, V3[]>(), cell = (v: number): number => Math.floor(v / D) + 512, key = (x: number, y: number, z: number): number => (x * 1024 + y) * 1024 + z, order = all.map((_, i) => i).sort((i, j) => all[i].P[0][1] - all[j].P[0][1]);
+  for (const i of order) {
+    const { P, N } = all[i];
+    for (let j = 2; j < P.length; j++) {
+      let x = P[j];
+      for (let s = 0; s < 3; s++) {
+        const X = cell(x[0]), Y = cell(x[1]), Z = cell(x[2]); let best: V3 | null = null, d = D;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) for (const q of laid.get(key(X + a, Y + b, Z + e)) ?? []) { const l = len(sub(x, q)); if (l < d) { d = l; best = q; } }
+        if (!best) break;
+        x = add(x, norm(add(sub(x, best), N[j], 0.45 * d + 1e-5)), (D - d) * 0.6);
+      }
+      P[j] = x;
+    }
+    for (let s = 0; s < 3; s++) for (let j = 2; j < P.length - 1; j++) P[j] = add(scale(P[j], 0.5), add(P[j - 1], P[j + 1]), 0.25);
+    for (let j = 2; j < P.length; j++) { const p = P[j]; if (p[1] > c.k.L.ear.bottom) { const [a, b] = angOf(p[0], p[1], p[2]), R = len(p), need = c.k.r(a, b) + D * 0.45; if (R < need) P[j] = scale(p, need / R); } const q = P[j], k = key(cell(q[0]), cell(q[1]), cell(q[2])), at = laid.get(k); if (at) at.push(q); else laid.set(k, [q]); }
   }
 }
 

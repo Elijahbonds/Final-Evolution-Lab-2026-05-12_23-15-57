@@ -185,6 +185,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         #endif
         #ifdef FEL_HP_LINE
         uniform sampler2D felHpLine;
+        float felHpInked = 0.0;
         #endif
         #ifdef FEL_HP_BROW${BROW_GLSL}
         #endif
@@ -262,7 +263,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           h = min(h, vec3(h.r)); h = pow(h / felHpLum(h), vec3(mix(0.55, 1.1, clamp((felHpTone.w - 0.32) / 1.03, 0.0, 1.0))));
           surfaceAlbedo = min(felHpTone.rgb * h * pow(dl, felHpTone.w), vec3(0.95));
           #ifdef FEL_HP_LINE
-          if (felHpIn(felHpCR, vAlbedoUV) > 0.5) surfaceAlbedo = mix(surfaceAlbedo, felHpInk.rgb, texture2D(felHpLine, (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy)).r);
+          if (felHpIn(felHpCR, vAlbedoUV) > 0.5) { felHpInked = texture2D(felHpLine, (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy)).r; surfaceAlbedo = mix(surfaceAlbedo, felHpInk.rgb, felHpInked); }
           #endif
           #ifdef FEL_HP_OVER
           surfaceAlbedo = min(felHpLay(surfaceAlbedo, vAlbedoUV, pow(dl, felHpTone.w * 0.4545)), vec3(0.95));
@@ -278,7 +279,16 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         #endif
       `,
       // the clothes carry the light rig's 6 % floor in their own colours (heroOne.ts HERO_ONE_OWN), so in the player's now
+      // (painted hair is not skin: at the skin's own gloss the low sun drew the scalp between locs white)
+      CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: `
+        #if defined(FEL_HP_LINE) && defined(FEL_HP_SKIN)
+        metallicRoughness.g = mix(metallicRoughness.g, 1.0, felHpInked);
+        #endif
+      `,
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
+        #if defined(FEL_HP_LINE) && defined(FEL_HP_SKIN) && defined(SPECULARTERM)
+        finalSpecularScaled *= 1.0 - 0.8 * felHpInked;
+        #endif
         #if defined(FEL_HP_CLOTH) && !defined(EMISSIVE)
         finalEmissive = surfaceAlbedo * finalEmissive;
         #endif

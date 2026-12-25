@@ -24,7 +24,7 @@ export const K = { hair: 0, beard: 1, acc: 2, fabric: 3, trim: 4, skin: 5 } as c
 export type Kind = typeof K[keyof typeof K];
 
 /** A swing chain: hangs from `root` along `dir` (unit, head frame) for `length` metres, riding the `attach` bone. */
-export interface HairChain { attach: 'Head' | 'Neck'; root: V3; dir: V3; length: number; swing: number }
+export interface HairChain { attach: 'Head' | 'Neck'; root: V3; dir: V3; length: number; swing: number; /** whole strands ride it, root to tip: the head carries them down to this height (head frame), the swing comes in below */ from?: number }
 
 /** Per-vertex attributes of the grid point function. */
 export interface GP {

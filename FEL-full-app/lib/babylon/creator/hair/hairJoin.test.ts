@@ -9,7 +9,9 @@ import { finishedRef } from '../../core/finishedRef';
 import { ownMaterials } from '../../core/mirrorLook';
 import { liftBlackMaterials } from '../../scene/LightRig';
 import { pinnedWeights, stepSwing } from '../parts/swing';
-import { hairMeshesOf, hairSwingRigOf, syncHair } from './renderHair';
+import { clothFieldOf } from '../clothes/bodyField';
+import { headFieldOf } from './headField';
+import { hairGeometry, hairMeshesOf, hairSwingRigOf, readHairFollow, syncHair } from './renderHair';
 
 const LOOK = { beard: null, acc: [], colour: '#0B0B0B', colour2: null, tone: 'tips', accColour: '#C0A040', beardColour: '#0B0B0B', skin: '#8A5A3C' };
 async function head(file: string) {
@@ -18,33 +20,33 @@ async function head(file: string) {
   const inst = c.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true }), root = inst.rootNodes[0] as TransformNode, meshes = root.getChildMeshes(false) as AbstractMesh[]; ownMaterials(root, meshes);
   return { scene, root, skeleton: inst.skeletons[0], body: finishedRef(root, meshes, scene)!.body };
 }
-/** Where a skinned vertex is in the world. */
-function at(m: Mesh, v: number): Vector3 {
-  const P = m.getVerticesData(VertexBuffer.PositionKind)!, J = m.getVerticesData(VertexBuffer.MatricesIndicesKind)!, W = m.getVerticesData(VertexBuffer.MatricesWeightsKind)!, T = m.skeleton!.getTransformMatrices(m), q = [0, 0, 0];
+/** Where a mesh's bones carry a place: `P` in its own space. */
+function carried(m: Mesh, P: ArrayLike<number>, J: ArrayLike<number>, W: ArrayLike<number>, v: number): Vector3 {
+  const T = m.skeleton!.getTransformMatrices(m), q = [0, 0, 0];
   for (let j = 0; j < 4; j++) for (let k = 0; k < 3; k++) { const o = J[v * 4 + j] * 16; q[k] += W[v * 4 + j] * (P[v * 3] * T[o + k] + P[v * 3 + 1] * T[o + 4 + k] + P[v * 3 + 2] * T[o + 8 + k] + T[o + 12 + k]); }
   return Vector3.TransformCoordinates(new Vector3(q[0], q[1], q[2]), m.computeWorldMatrix(true));
 }
 
 describe('hair that hangs', () => {
-  for (const file of ['hero-one', 'cast-one']) it(`${file}: with the head turned and nodded, the hanging half starts where the half on the head ends`, async () => {
-    const h = await head(file);
-    for (const style of ['Locs', 'Box Braids', 'Twists', 'Straight', 'Wavy', 'Long Layered']) {
-      syncHair({ root: h.root, skeleton: h.skeleton, meshes: [h.body] }, { ...LOOK, style } as never, { fit: h.body, from: h.body });
-      const [still, sway] = hairMeshesOf(h.root), rig = hairSwingRigOf(h.root)!; expect(sway, style).toBeTruthy();
-      // the top of each hanging lock and the nearest place on the half above it: how far apart they are may not change when the head turns
-      h.skeleton.prepare(true); rig.skeleton.prepare(true); const up = Array.from({ length: still.getTotalVertices() }, (_, v) => at(still, v)), low = Array.from({ length: sway.getTotalVertices() }, (_, v) => at(sway, v)), top = Math.max(...low.map((p) => p.y)), held: number[] = [], pairs: [number, number, number][] = [];
-      low.forEach((p, v) => { if (p.y < top - 0.01) return; held.push(v); let u = 0, d = 9; up.forEach((q, i) => { const x = Vector3.Distance(p, q); if (x < d) { d = x; u = i; } }); if (d < 0.012) pairs.push([v, u, d]); });
-      const rest = held.map((v) => at(sway, v)), turned = new Map<TransformNode, unknown>();
+  for (const file of ['hero-one', 'cast-one']) it(`${file}: with the head turned and nodded, every hanging lock starts exactly where the half on the head would carry it`, async () => {
+    const h = await head(file), H = headFieldOf(h.body)!, F = clothFieldOf(h.body)!;
+    for (const style of ['Locs', 'Box Braids', 'Twists', 'Straight', 'Wavy', 'Long Layered', 'Mullet', 'Curly']) {
+      const look = { ...LOOK, style } as never; syncHair({ root: h.root, skeleton: h.skeleton, meshes: [h.body] }, look, { fit: h.body, from: h.body });
+      const [still, sway] = hairMeshesOf(h.root), rig = hairSwingRigOf(h.root)!, { geo } = hairGeometry(H, look, { tier: 'desktop', cover: 'none', sway: true, winding: F.winding, follow: readHairFollow(), fine: true }), s = H.local.scale, o = H.local.offset; expect(sway, style).toBeTruthy();
+      // the sway mesh holds each chain's vertices in turn; a lock's first ring is its root end there
+      const order: number[] = []; rig.chains.forEach((_, c) => { for (let v = 0; v < geo.verts; v++) if (geo.chain[v] === c) order.push(v); }); expect(order.length, style).toBe(sway.getTotalVertices());
+      const local = Float32Array.from(geo.P, (x, i) => (x - o[i % 3]) / s), P = sway.getVerticesData(VertexBuffer.PositionKind)!, J = sway.getVerticesData(VertexBuffer.MatricesIndicesKind)!, W = sway.getVerticesData(VertexBuffer.MatricesWeightsKind)!;
+      const linked = new Set<number>(), first: number[] = []; for (let t = 0; t + 2 < geo.ind.length; t += 3) { const [a, b, c] = [geo.ind[t], geo.ind[t + 1], geo.ind[t + 2]].sort((x, y) => x - y); linked.add(b); linked.add(c); void a; }
+      order.forEach((v, i) => { if (!linked.has(v)) first.push(i); });   // (built root end first: a lock's lowest numbered vertex has none before it)
+      const off = (Q: ArrayLike<number>, K: ArrayLike<number>): number => Math.max(...first.map((i) => Vector3.Distance(carried(sway, P, Q, K, i), carried(still, local, geo.J, geo.W, order[i]))));
+      const turned = new Map<TransformNode, unknown>(), settle = (): void => { h.root.computeWorldMatrix(true); for (const n of h.root.getDescendants(false)) (n as TransformNode).computeWorldMatrix?.(true); };
+      expect(first.length, `${style} locks`).toBeGreaterThan(8); settle(); for (let i = 0; i < 240; i++) stepSwing(rig, 1 / 60); h.skeleton.prepare(true); rig.skeleton.prepare(true); expect(off(J, W), `${style}, at rest`).toBeLessThan(0.0005);
       for (const [b, yaw, nod] of [['Neck', 0.25, 0.15], ['Head', 0.45, 0.2]] as const) { const n = boneNode(h.skeleton, b)!; turned.set(n, n.rotationQuaternion!.clone()); n.rotate(Vector3.Up(), yaw, 1); n.computeWorldMatrix(true); n.rotate(Vector3.Right(), nod, 1); }
-      h.root.computeWorldMatrix(true); for (const n of h.root.getDescendants(false)) (n as TransformNode).computeWorldMatrix?.(true);
-      for (let i = 0; i < 240; i++) stepSwing(rig, 1 / 60); h.skeleton.prepare(true); rig.skeleton.prepare(true);
-      // it did move with the head, and where both halves have the same place they still do
-      expect(Math.max(...held.map((v, i) => Vector3.Distance(at(sway, v), rest[i]))), `${style} moved`).toBeGreaterThan(0.01);
-      expect(pairs.length, `${style} joins`).toBeGreaterThan(4);
-      const step = (): number => Math.max(...pairs.map(([v, u, d]) => Math.abs(Vector3.Distance(at(sway, v), at(still, u)) - d))); expect(step(), `${style}: the step`).toBeLessThan(0.0025);
-      // (the control: hung on its chain alone, as it was, the same turn pulls it off by a centimetre)
-      const J = sway.getVerticesData(VertexBuffer.MatricesIndicesKind)!, W = Float32Array.from(sway.getVerticesData(VertexBuffer.MatricesWeightsKind)!), roots = rig.chains.map((c) => c.bones[0].getIndex()), J2 = Float32Array.from(J); if (style === 'Locs') { for (const [v] of pairs) { const p = at(sway, v); let best = 0, d = 9; rig.chains.forEach((c, i) => { const q = Vector3.TransformCoordinates(c.bones[0].getAbsoluteMatrix().getTranslation(), sway.computeWorldMatrix(true)), x = Vector3.Distance(p, q); if (x < d) { d = x; best = i; } }); J2.set([roots[best], 0, 0, 0], v * 4); W.set([1, 0, 0, 0], v * 4); } sway.setVerticesData(VertexBuffer.MatricesIndicesKind, J2); sway.setVerticesData(VertexBuffer.MatricesWeightsKind, W); expect(step(), 'the old way').toBeGreaterThan(0.006); }
-      for (const [n, q] of turned) n.rotationQuaternion = q as never; for (const n of h.root.getDescendants(false)) (n as TransformNode).computeWorldMatrix?.(true);
+      settle(); for (let i = 0; i < 240; i++) stepSwing(rig, 1 / 60); h.skeleton.prepare(true); rig.skeleton.prepare(true);
+      expect(off(J, W), `${style}: the step`).toBeLessThan(0.0005);
+      // (the control: hung on its chain alone, as it was, the same turn pulls the locks off by a centimetre and more)
+      if (style === 'Locs') { const J0 = new Float32Array(J.length), W0 = new Float32Array(W.length); order.forEach((v, i) => { J0[i * 4] = rig.chains[geo.chain[v]].bones[0].getIndex(); W0[i * 4] = 1; }); expect(off(J0, W0), 'the old way').toBeGreaterThan(0.01); }
+      for (const [n, q] of turned) n.rotationQuaternion = q as never; settle();
     }
     h.scene.dispose();
   }, 120_000);
@@ -65,7 +67,7 @@ describe('hair that hangs', () => {
 
 describe('hair painted on the scalp', () => {
   it('is solid under the cut, soft at the hairline, bare on the face, and every loose or coily cut has it', async () => {
-    const { angOf, headFieldOf } = await import('./headField'), { scalpPicture } = await import('./scalpPaint'), { HeadKit } = await import('./headKit'), h = await head('hero-one'), H = headFieldOf(h.body)!, kit = new HeadKit(H);
+    const { angOf } = await import('./headField'), { scalpPicture } = await import('./scalpPaint'), { HeadKit } = await import('./headKit'), h = await head('hero-one'), H = headFieldOf(h.body)!, kit = new HeadKit(H);
     for (const style of ['Afro', 'Buzz', 'Swept', 'Ponytail', 'Bun', 'Bob', 'Afro Puffs', 'Locs', 'Straight', 'High-Top Fade', 'Waves', 'Cropped']) {
       const got = syncHair({ root: h.root, skeleton: h.skeleton, meshes: [h.body] }, { ...LOOK, style } as never, { fit: h.body, from: h.body })!; expect(got.skin, style).toBeTruthy();
       const at = (p: [number, number, number]): number => { const [a, b] = angOf(...p); return got.skin!(a, b, p); }, down = Array.from({ length: 60 }, (_, i) => { return at(kit.surf(0, ((80 - i * 2) * Math.PI) / 180) as [number, number, number]); });

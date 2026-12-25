@@ -288,13 +288,15 @@ export function hairMaterial(scene: Scene, fine = false): PBRMaterial {
   m.useAlphaFromAlbedoTexture = true;
   m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST;
   m.alphaCutOff = HAIR_ALPHA_CUT;
-  m.backFaceCulling = false; m.twoSidedLighting = true;
+  // (the library's cards carry the normal of the hair they stand in: turned over for the half seen from behind, a tuft on the dark side was lit by the low sun, as a white flake)
+  m.backFaceCulling = false; m.twoSidedLighting = !fine;
   if (!phone) {
     m.bumpTexture = tex.normal;
     if (m.bumpTexture) m.bumpTexture.level = fine ? 1.1 : 0.7;
     m.sheen.isEnabled = true; m.sheen.intensity = 0.14; m.sheen.color = new Color3(1, 0.96, 0.9); m.sheen.roughness = 0.5;
   }
-  m.metadata = { felHair: true, tier: phone ? 'mobile' : 'desktop' };
+  // (art.hairFlow's map is drawn on the old kit's four bands: over this sheet's sixteen it pointed every which way, at a wet 0.46 roughness)
+  m.metadata = { felHair: true, tier: phone ? 'mobile' : 'desktop', ...(fine ? { felHairFlow: true } : {}) };
   kept.set(scene, m);
   scene.onDisposeObservable.addOnce(() => kept.delete(scene));
   return m;
@@ -338,6 +340,15 @@ const chainPart = (swing: number, sy: number, bone: 'Head' | 'Neck'): CreatorPar
 /** How far down a hanging lock stays with the head (metres), and over how much more the swing comes in. */
 const PIN_HOLD = 0.014, PIN_EASE = 0.055;
 
+/** For each vertex of a chain, how high its own lock begins (head frame): one rooted low at the nape starts lower than its neighbours. */
+function topsOf(geo: HairGeo, ci: number): Map<number, number> {
+  const up = new Map<number, number>(), find = (v: number): number => { let r = v; while (up.get(r) !== r) r = up.get(r)!; while (up.get(v) !== r) { const n = up.get(v)!; up.set(v, r); v = n; } return r; };
+  for (let v = 0; v < geo.verts; v++) if (geo.chain[v] === ci) up.set(v, v);
+  for (let t = 0; t + 2 < geo.ind.length; t += 3) if (up.has(geo.ind[t])) for (const k of [1, 2]) if (up.has(geo.ind[t + k])) up.set(find(geo.ind[t]), find(geo.ind[t + k]));
+  const hi = new Map<number, number>(); for (const v of up.keys()) { const r = find(v); hi.set(r, Math.max(hi.get(r) ?? -9, geo.hf[v * 3 + 1])); }
+  return new Map([...up.keys()].map((v) => [v, hi.get(find(v))!]));
+}
+
 /** Build the sway mesh: every chain's vertices in its own shape space (y down the chain), on the creator's swing rig. */
 function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colours: Float32Array, mat: PBRMaterial, name: string, sideOrientation: number, joints: HeadField['joints'] | null = null): HairState['sway'] {
   if (!geo.chains.length) return null;
@@ -365,7 +376,7 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
     // this chain's vertices and triangles
     const map = new Map<number, number>();
     const positions: number[] = [], normals: number[] = [], indices: number[] = [], cols: number[] = [], own: number[] = [], pin: number[] = [];
-    let top = -Infinity; if (pinOn.length) for (let v = 0; v < geo.verts; v++) if (geo.chain[v] === ci) top = Math.max(top, geo.hf[v * 3 + 1]);
+    const top = pinOn.length && ch.from == null ? topsOf(geo, ci) : null;
     const ease = Math.min(PIN_EASE, 0.8 * ch.length);
     for (let v = 0; v < geo.verts; v++) {
       if (geo.chain[v] !== ci) continue;
@@ -376,7 +387,7 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
       const nx = geo.N[v * 3], ny = geo.N[v * 3 + 1], nz = geo.N[v * 3 + 2];
       // the rig divides a normal by the part's scale: hand it the scaled-space normal so it comes out right
       normals.push(nx * xAx.x + ny * xAx.y + nz * xAx.z, (nx * yAx.x + ny * yAx.y + nz * yAx.z) * sy, nx * zAx.x + ny * zAx.y + nz * zAx.z);
-      if (pinOn.length) { const t = Math.max(0, Math.min(1, (top - PIN_HOLD - geo.hf[v * 3 + 1]) / ease)), on = 1 - t * t * (3 - 2 * t); for (const q of pinOn) { let x = 0; for (let k = 0; k < 4; k++) if (geo.W[v * 4 + k] > 0 && geo.J[v * 4 + k] === q.j) x += geo.W[v * 4 + k]; pin.push(x * on); } }
+      if (pinOn.length) { const t = Math.max(0, Math.min(1, ((top ? top.get(v)! - PIN_HOLD : ch.from!) - geo.hf[v * 3 + 1]) / ease)), on = 1 - t * t * (3 - 2 * t); for (const q of pinOn) { let x = 0; for (let k = 0; k < 4; k++) if (geo.W[v * 4 + k] > 0 && geo.J[v * 4 + k] === q.j) x += geo.W[v * 4 + k]; pin.push(x * on); } }
       cols.push(colours[v * 4], colours[v * 4 + 1], colours[v * 4 + 2], colours[v * 4 + 3]);
     }
     for (let t = 0; t + 2 < geo.ind.length; t += 3) {
