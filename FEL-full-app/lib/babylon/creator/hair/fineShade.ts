@@ -24,7 +24,7 @@ export class FineHairPlugin extends MaterialPluginBase {
     if (shaderType !== 'fragment' || lang === ShaderLanguage.WGSL) return null;
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: 'float felInside = 0.0;',
-      CUSTOM_FRAGMENT_UPDATE_ALBEDO: `felInside = smoothstep(0.02, -0.22, dot(normalize(vNormalW), viewDirectionW)) * step(${(FB.comb / FINE_BANDS).toFixed(4)}, vAlbedoUV.x); surfaceAlbedo *= 1.0 - ${(1 - INSIDE).toFixed(2)} * felInside;`,
+      CUSTOM_FRAGMENT_UPDATE_ALBEDO: `felInside = smoothstep(0.02, -0.22, dot(normalize(vNormalW), normalize(vEyePosition.xyz - vPositionW))) * step(${(FB.comb / FINE_BANDS).toFixed(4)}, vAlbedoUV.x); surfaceAlbedo *= 1.0 - ${(1 - INSIDE).toFixed(2)} * felInside;`,
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
         #ifdef SPECULARTERM
         finalSpecularScaled *= 1.0 - 0.9 * felInside;

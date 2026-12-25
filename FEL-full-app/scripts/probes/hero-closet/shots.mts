@@ -113,7 +113,7 @@ for (const side of SIDES) {
   const ctx = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr, isMobile: v.mobile, hasTouch: v.mobile }); await ctx.addInitScript({ content: INIT });
   await ctx.route('**/api/v1/closet**', (r) => (a.closet ? r.fulfill({ json: a.closet }) : r.fulfill({ status: 401, json: { error: 'x' } }))); await ctx.route('**/api/v1/hero-body**', (r) => r.fulfill({ json: a.body as object }));
   const p = await ctx.newPage(); p.setDefaultTimeout(400000);
-  p.on('pageerror', (e) => say(`${side} pageerror ${e.message.slice(0, 300)}`)); p.on('console', (m) => { if (/FEL-CHAR\]|FEL-HERO|FEL-ART|GATE|failed|Unable|shader|compile/i.test(m.text())) say(`${side} ${m.text().slice(0, 700)}`); });
+  p.on('pageerror', (e) => say(`${side} pageerror ${e.message.slice(0, 300)}`)); p.on('console', (m) => { if (QUICK && /SHADER ERROR/.test(m.text())) { say(`${side} ${m.text().slice(0, 700)}`); process.exit(3); } if (/FEL-CHAR\]|FEL-HERO|FEL-ART|GATE|failed|Unable|shader|compile/i.test(m.text())) say(`${side} ${m.text().slice(0, 700)}`); });
   try {
     await p.goto(`${PAGE}?mode=onevone&perf=off&guest=${PLAYERS[who].guest ? 1 : 0}&feel=${encodeURIComponent(JSON.stringify({ 'art.heroOne': Number(knob), 'look.bodyFormLight': Number(process.env.FORM ?? 0.6), ...JSON.parse(process.env.FEEL ?? '{}') }))}`, { waitUntil: 'domcontentloaded' });
     for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(400); continue; } held = 0; await p.waitForTimeout(500); }

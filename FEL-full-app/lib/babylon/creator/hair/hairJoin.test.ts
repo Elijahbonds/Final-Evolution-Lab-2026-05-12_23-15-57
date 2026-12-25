@@ -1,7 +1,7 @@
 // The finished bodies' hanging hair (lane/builder-bar, 2026-12-25): it leaves the head without a step, and it is never lifted to grey.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { NullEngine, Scene, SceneLoader, Vector3, VertexBuffer, type AbstractMesh, type Mesh, type TransformNode } from '@babylonjs/core';
+import { NullEngine, PBRMaterial, Scene, SceneLoader, Vector3, VertexBuffer, type AbstractMesh, type Mesh, type TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { boneNode } from '../../anim/boneLookup';
 import { gateContainerRig } from '../../anim/rigNormalize';
@@ -54,6 +54,10 @@ describe('hair that hangs', () => {
     }
     h.scene.dispose();
   }, 120_000);
+
+  it('the shade on its inside is worked out from what the colour block can see', async () => {   // (it is a function of its own: a local of main() there is no shader, and the hair is not drawn at all)
+    const { FineHairPlugin } = await import('./fineShade'), h = await head('cast-one'), code = new FineHairPlugin(new PBRMaterial('t', h.scene)).getCustomCode('fragment')!.CUSTOM_FRAGMENT_UPDATE_ALBEDO; expect(code).toContain('felInside'); expect(code).not.toMatch(/viewDirectionW|\bnormalW\b/); h.scene.dispose();
+  }, 60_000);
 
   it('its colour is its own: the rig that lifts black materials leaves it', async () => {
     const h = await head('cast-one');

@@ -382,7 +382,7 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
     const map = new Map<number, number>();
     const positions: number[] = [], normals: number[] = [], indices: number[] = [], cols: number[] = [], own: number[] = [], pin: number[] = [];
     const top = pinOn.length && ch.from == null ? topsOf(geo, ci) : null;
-    const ease = ch.from == null ? Math.min(PIN_EASE, 0.8 * ch.length) : PIN_EASE;   // (a whole strand that ends sooner only takes part of the swing)
+    const ease = ch.from == null ? Math.min(PIN_EASE, 0.8 * ch.length) : PIN_EASE + 0.012;   // (a whole strand that ends sooner only takes part of the swing)
     for (let v = 0; v < geo.verts; v++) {
       if (geo.chain[v] !== ci) continue;
       map.set(v, positions.length / 3);
