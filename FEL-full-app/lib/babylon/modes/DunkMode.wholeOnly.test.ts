@@ -14,4 +14,8 @@ describe('only this dunk goes on', () => {
   });
   it('the take has a name of its own, which no table and no mode plays', () => { expect(BETWEEN_LEGS.clip).toBe('dunk_whole_between_legs'); expect(CAPTURED_MOVES[BETWEEN_LEGS.clip]?.way?.length).toBeGreaterThan(0); expect(code).not.toContain("'dunk_whole_between_legs'"); });
   it('the player alone builds it, by its own switch and not by the captures\' level', () => { expect(code.match(/buildCaptureClip\(/g)).toHaveLength(1); expect(code).toMatch(/buildCaptureClip\(ctx\.scene, player\.skeleton, BETWEEN_LEGS\.clip/); expect(code).not.toMatch(/whole\.body = captureMovesLevel/); });
+  it('every take built here is made right-handed like the other dunk clips: they are mirrored at load, before it exists', () => {
+    const built = code.split('\n').filter((l) => l.includes('buildCaptureClip(')); expect(built.length).toBeGreaterThan(0);
+    for (const l of built) expect(l).toMatch(/if \(g\) \{ player\.animator\.register\(g\); if \(RIGHT_HANDED\) mirrorGroupsInPlace\(\[g\], player\.skeleton\); \}/);
+  });
 });
