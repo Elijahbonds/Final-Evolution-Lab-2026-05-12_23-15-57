@@ -8859,3 +8859,13 @@ the height that was set: in the 1v1 itself 3.5 cm at the slam and 7.8 cm just be
 is off the floor by 1 to 2 cm for about a quarter of a second (15 cm in the physics test
 without the game round it). At 1 both are 0, in the game and in that test (`scripts/contact-system-tests.ts`, part D). The way across the floor, bumps in the air,
 and a defender's own jump are not touched. The 3v3 has no such capsule, so nothing changes there.
+
+## rig-bar-whistle: the whistle stops the play (group "Hoops · rules", lane/rig-bar-whistle, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.whistleStopsPlay` | 1 | 1 = from a whistle to its hand-over no shot and no dunk starts; a body in the air lands first; a basket by the team that was called does not count. 0 = as before |
+
+**The fault it fixes.** A charge, three seconds, a hand check or a reach is carried out 0.6 to 0.9 s after the whistle, so the call can be read. Nothing else stopped
+in that time: the ball handler could still jump, and the ball left his hands while he hung on the rim. One rule for the 1v1 and the 3v3 and for both teams
+(`lib/babylon/hoops/whistle.ts`). The team that was fouled keeps a shot it already had in the air. A play without a whistle is not touched.

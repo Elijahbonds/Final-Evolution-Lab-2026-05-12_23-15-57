@@ -2551,6 +2551,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The crowd on the rail only ever stands and cheers, so on it skips building the rest. They look the same. Off: as before.',
   },
   // ── lane/improve-hoops-2 (2026-11-22, phase 4): hoops rules, one way in both modes ──
+  // ── lane/rig-bar-whistle (2026-12-25): the whistle stops the play, both modes, both teams ──
+  {
+    id: 'hoops.whistleStopsPlay', label: 'A whistle stops the play: no shot or dunk until the ball is handed over (1) / play went on under it (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
+    source: 'lib/babylon/hoops/whistle.ts WHISTLE_STOPS_PLAY',
+    hint: 'After a charge, three seconds, a hand check or a reach the ball changes hands a moment later. Until now a player could still jump in that moment, and lost the ball while hanging on the rim. On: nothing starts after the whistle, a body in the air lands first, and a basket by the team that was called does not count.',
+  },
   {
     id: 'hoops.makeBeatHoldsShot', label: '1v1: no shot in the beat after your make (1) / a shot can start (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
     source: 'lib/babylon/hoops/oneRule.ts MAKE_BEAT_HOLDS_SHOT',

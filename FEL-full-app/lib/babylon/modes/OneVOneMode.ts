@@ -278,6 +278,7 @@ import { heroSkillVerdict, rimFromRelease, aiRelease, missShapeFor } from '../co
 import { rivalChaseTarget, ChaseAround } from '../hoops/boardChase';   // hoops-play: the 1v1 rival goes and gets a loose ball (3v3's rule)   // (+ improve-hoops-2 4b: round a body in his line)
 import { makeBeatHoldsShot, spinCutNow } from '../hoops/oneRule';   // lane/improve-hoops-2 phase 4: the make beat holds the shot; the spin's shot rule
 import { stealDiceOn, aiStripLands, myStripHandOk, myBumpOpens } from '../hoops/steals';   // hoops-p02: the AI's strip is a hand on the ball; hoops-play: mine too
+import { Whistle } from '../hoops/whistle';   // lane/rig-bar-whistle: from the whistle to the hand-over nothing starts, and nobody loses the ball in the air
 import { HandCheckPlay } from '../hoops/handCheck';   // lane/hoops-round2 HOP-04: hand-checks, too many = a foul
 import { mountContactPoses } from '../hoops/contactPoses';   // lane/hoops-round2 HOP-04: forearm on hip, arm bar, chest in (drawn only)
 import type { AmbientHandle } from '../visual/EffectsKit';
@@ -1224,6 +1225,12 @@ export const OneVOneMode: ModeDefinition = (() => {
     };
   }
 
+  /** THE WHISTLE STOPS THE PLAY (hoops/whistle, hoops.whistleStopsPlay): the call's hand-over, once everyone is down. */
+  const whistle = new Whistle(() => possessionToken);
+  function handOver(ms: number, against: 'me' | 'foe', go: () => void): void {
+    whistle.handOver(ms, against, later, () => dunking || shooting || !!finish || !!foeDunkFlight || arc.active, go);
+    if (whistle.dead) { dunkGather = null; shotBuffer.clear(); }
+  }
   function later(ms: number, fn: () => void): void {
     const tok = possessionToken;
     after(ms / 1000, () => { if (!ended && possessionToken === tok) fn(); });
@@ -1637,7 +1644,9 @@ export const OneVOneMode: ModeDefinition = (() => {
           SoundKit.play('swish', { volume: 0.7 });   // through the net, which is not an impact at all
           EffectsKit.burst(ctx.scene, RIM, 'net');
           { const nk = netExitKindOf(arc.shotStyle); const v = netExitVelocity(nk); launchLoose(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[1V1-NET] ${nk} exit ${netExitMph(nk)} mph`); }   // NET EXIT: the swish leaves with the shot's own pace, a layup drops
-          if (possession === 'mine') {
+          if (whistle.waves(possession === 'mine' ? 'me' : 'foe')) {   // the shot was up when the whistle blew: it goes in, and does not count
+            meShotWin = 'none'; foeShotWin = 'none'; bannerFlash(ctx, 'NO BASKET', 900); console.info('[1V1-REF] no basket: the whistle came first');
+          } else if (possession === 'mine') {
             myScore += evoC.points(arcPoints); evoC.play('me', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers
             box.fgm++; if (arcPoints === 3) box.threes++;   // IMPROVE (2026-10-06) #4
             swing('big_make');
@@ -1774,7 +1783,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (possession === 'mine' && carrying && !dunking && !ended) {
         paintSec = paintClock(paintSec, distXZ(me.root.position, RIM_FLOOR) < PAINT_RADIUS, dt);
         if (paintSec === 0) paintWarned = false;
-        if (paintSec >= THREE_SECOND_LIMIT) {
+        if (paintSec >= THREE_SECOND_LIMIT && !whistle.dead) {
           paintSec = 0;
           const call = judge('three_seconds', { offense: 'me' });
           console.info(`[1V1-REF] ${call.id} → ${call.ball}`);
@@ -1783,7 +1792,7 @@ export const OneVOneMode: ModeDefinition = (() => {
           ctx.setHud({ momentum });
           bannerFlash(ctx, `${call.banner} — THEIR BALL`, 1000);
           micWhistle();   // THE MIC
-          later(900, () => startDefense(ctx, 'CHECK UP — DEFEND!'));
+          handOver(900, 'me', () => startDefense(ctx, 'CHECK UP — DEFEND!'));
         } else if (paintSec > THREE_SECOND_LIMIT - 1) {
           // the ref warns before he calls it: IMPROVE (2026-10-06) #1 — the hint's paintWarn line (tickHint), which outranks the dribble's
           if (process.env.NODE_ENV === 'development' && !paintWarned) {
@@ -2299,7 +2308,7 @@ export const OneVOneMode: ModeDefinition = (() => {
             if (startFootwork(ctx, mx, my, foeFloored ? null : foe.root.position, { hopVel: squeezeVel.clone() })) { squeezeAt = -1; hopRelease = 'armed'; console.info('[1V1-MOVE] hop step on the double tap'); }
           }
         }
-        if (!shooting && !dunking && !spin && carrying && (meSlot.intent.actionHeld > 0.02 || shotBuffer.consume() || (posting && stickShot !== null && !stickShot.started && shimmyLeft <= 0)) && !dunkGather && makeBeatToken !== possessionToken) {   // POST HOOK (2K20): the stick starts it too   // (phase 4a: never in the make beat)
+        if (!whistle.dead && !shooting && !dunking && !spin && carrying && (meSlot.intent.actionHeld > 0.02 || shotBuffer.consume() || (posting && stickShot !== null && !stickShot.started && shimmyLeft <= 0)) && !dunkGather && makeBeatToken !== possessionToken) {   // POST HOOK (2K20): the stick starts it too   // (phase 4a: never in the make beat)
           const defenderPos = foeStunSec > 0 ? null : foe.root.position;
           if (!stickShot || meSlot.intent.actionHeld > 0.02) latStart('shoot', 'shoot');   // CO-3 (the post hook off the stick is no Square press)
           squeezeAt = performance.now() / 1000; squeezeVel.copyFrom(meDribble.vel); tapRelease = null; hopRelease = null;   // H2e: the double tap reads this press
@@ -2448,14 +2457,14 @@ export const OneVOneMode: ModeDefinition = (() => {
               micWhistle({ moment: 'crowd.cheer', n: 2 });   // THE MIC: he took the charge — the stands are with him
               console.info(`[1V1-REF] ${call.id} at ${c.attackerSpeed.toFixed(1)} m/s (set ${chargeSetSec.toFixed(2)}s) → ${call.ball}`);
               defPhase = 'over';
-              later(800, () => (call.ball === 'me' ? resetPositions() : startDefense(ctx, 'THEIR BALL — DEFEND!')));
+              handOver(800, call.ball === 'me' ? 'foe' : 'me', () => (call.ball === 'me' ? resetPositions() : startDefense(ctx, 'THEIR BALL — DEFEND!')));
             } else if (possession === 'mine' && (dunking || finish) && c.victim === 'me') {
               // HOOPS-MOVE-KIT-A M2: fouled IN THE AIR — the attempt plays out (it used to reset the possession mid-flight, with
               // the flight observer still flying the body): a make is an AND-ONE, a miss is the ball back
               // FOULED IN THE AIR. Which call this IS depends on whether it goes in, so the ref is asked when the
               // attempt resolves (the and-one below) — this is the whistle and the flag, not the ruling.
               if (!finishFoul) { finishFoul = true; SoundKit.play('whistle'); bannerFlash(ctx, rule('shooting_foul').call, 400); console.info(`[1V1-REF] foul in the air (${c.closingSpeed.toFixed(1)} m/s) — and-one pending on the attempt`); }
-            } else if (possession === 'mine' && !shooting && !dunking && !finish && carrying && c.attacker === 'me' && c.attackerSpeed >= FOUL_CLOSING_SPEED && foeVelLast.length() < 1.0 && foeStunSec === 0) {
+            } else if (possession === 'mine' && !shooting && !dunking && !finish && carrying && c.attacker === 'me' && c.attackerSpeed >= FOUL_CLOSING_SPEED && foeVelLast.length() < 1.0 && foeStunSec === 0 && !whistle.dead) {
               // HOOPS-MOVE-KIT-A M2: a sprint THROUGH a set defender is a CHARGE (a foul-speed contact on offense was never
               // read — the handler ran through bodies for free); a moving defender who gets hit is just beaten (below)
               SoundKit.play('whistle');
@@ -2465,7 +2474,7 @@ export const OneVOneMode: ModeDefinition = (() => {
               bannerFlash(ctx, `${call.banner} — ${call.ball === 'me' ? 'YOUR BALL' : 'THEIR BALL'}`, 1000);
               micWhistle();   // THE MIC
               console.info(`[1V1-REF] ${call.id} ${c.closingSpeed.toFixed(1)} m/s into a set body → ${call.ball}`);
-              later(900, () => (call.ball === 'me' ? resetPositions() : startDefense(ctx, 'CHECK UP — DEFEND!')));
+              handOver(900, call.ball === 'me' ? 'foe' : 'me', () => (call.ball === 'me' ? resetPositions() : startDefense(ctx, 'CHECK UP — DEFEND!')));
             } else if (possession === 'mine' && !shooting && !dunking && !finish && carrying && c.attacker === 'foe' && c.victim === 'me' && c.attackerSpeed >= FOUL_CLOSING_SPEED) {
               // M2: a defender running THROUGH the handler at foul speed — the ball back
               SoundKit.play('whistle');
@@ -2494,7 +2503,7 @@ export const OneVOneMode: ModeDefinition = (() => {
               micWhistle();   // THE MIC
               console.info('[1V1-REF] offensive foul: ran through the defender → foe');   // the one possession change the lab could not see (Phase 4)
               defPhase = 'over';
-              later(900, () => startDefense(ctx, 'CHECK UP — DEFEND!'));
+              handOver(900, 'me', () => startDefense(ctx, 'CHECK UP — DEFEND!'));
             } else if (possession === 'defense' && defPhase !== 'over' && c.attacker === 'foe' && meDribble.vel.length() < 1.0) {
               // they ran through a SET defender: the charge (a moving defender who gets hit is just beaten)
               SoundKit.play('whistle');
@@ -2503,7 +2512,7 @@ export const OneVOneMode: ModeDefinition = (() => {
               bannerFlash(ctx, 'CHARGE — YOUR BALL', 1000);
               micWhistle({ moment: 'crowd.cheer', n: 2 });   // THE MIC
               defPhase = 'over';
-              later(900, () => resetPositions());
+              handOver(900, 'foe', () => resetPositions());
             }
           } else if (c.severity === 'hard') {
             hardHit(ctx, c.attacker, c.victim, c.closingSpeed);
@@ -2610,7 +2619,7 @@ export const OneVOneMode: ModeDefinition = (() => {
             micWhistle({ moment: 'crowd.cheer', n: 2 });   // THE MIC: he took the charge — the stands are with him
             console.info(`[1V1-REF] ${call.id} at ${closing.toFixed(1)} m/s (set ${chargeSetSec.toFixed(2)}s) → ${call.ball}`);
             defPhase = 'over';
-            later(800, () => (call.ball === 'me' ? resetPositions() : startDefense(ctx, 'THEIR BALL — DEFEND!')));
+            handOver(800, call.ball === 'me' ? 'foe' : 'me', () => (call.ball === 'me' ? resetPositions() : startDefense(ctx, 'THEIR BALL — DEFEND!')));
           }
         } else chargeSetSec = 0;
         const wantHandUp = !!intent.contest && myJumpAge === Infinity && meStunSec === 0 && !meFloored && defPhase !== 'over';
@@ -2735,7 +2744,7 @@ export const OneVOneMode: ModeDefinition = (() => {
               bannerFlash(ctx, `${call.banner} — ${call.ball === 'me' ? 'YOUR BALL' : 'THEIR BALL'}`, 900);
               micWhistle();   // THE MIC
               defPhase = 'over';
-              later(700, () => (call.ball === 'me' ? resetPositions() : startDefense(ctx, 'THEIR BALL — DEFEND!')));
+              handOver(700, call.ball === 'me' ? 'foe' : 'me', () => (call.ball === 'me' ? resetPositions() : startDefense(ctx, 'THEIR BALL — DEFEND!')));
               return;
             }
             bannerFlash(ctx, 'REACH — THEY GO BY', 700);
@@ -3047,6 +3056,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   }
 
   function startDunk(ctx: ModeContext, kind: 'dunk' | 'poster' | 'standing', force?: HoopsDunk): void {   // STICK HANDLE: pausin' forces its 360
+    if (whistle.dead) return;   // lane/rig-bar-whistle
     dunking = true; shooting = false; contactLatch = false; finishFoul = false;   // A+ P0: a fresh attempt gets one punch
     box.fga++;   // IMPROVE (2026-10-06) #4
     meShotWin = 'none'; dunkFlush = null; let resolved = false, released = false; dunkFlight = { k: 0, made: null };   // BIOMECH-HOOPS-WAVE1 (H2 leftovers: `released` — see the resolve)
@@ -3512,6 +3522,7 @@ export const OneVOneMode: ModeDefinition = (() => {
    *  against help, a hop step off an explosive gather. Each is a GatherPlan with real legs that ends IN a finish; the
    *  meter runs through the footwork exactly as it runs through the pull-up's plant. Returns whether one took the squeeze. */
   function startFootwork(ctx: ModeContext, mx: number, my: number, defenderPos: Vector3 | null, force?: { hopVel?: Vector3 }): boolean {   // H2e: `force.hopVel` — the double tap's hop, off the first press's drive
+    if (whistle.dead) return false;   // lane/rig-bar-whistle
     const contest = contestLevel(me.root.position, defenderPos);
     const yaw = me.root.rotation.y;
     const dist = distXZ(me.root.position, RIM_FLOOR);
@@ -4403,6 +4414,7 @@ export const OneVOneMode: ModeDefinition = (() => {
    *  settles (it used to warp both bodies to the check on the frame). */
   /** `shown`: the reach already showed (#273's tell) — no second beat. */
   function stripBall(ctx: ModeContext, banner: string, shown = false): void {
+    if (whistle.dead) return;   // lane/rig-bar-whistle
     SoundKit.play('impact', { pitch: 1.2, volume: 0.35 });
     swing('turnover');
     ctx.setHud({ momentum });
@@ -4457,6 +4469,7 @@ export const OneVOneMode: ModeDefinition = (() => {
    *  push on the kinematic path, nothing on Havok — exactly as before. */
   /** lane/hoops-round2 HOP-04: too many hand-checks — the Ref's HAND-CHECK; the handler's side keeps the ball (core/Ref). */
   function handCheckFoul(ctx: ModeContext, by: 'ai' | 'me'): void {
+    if (whistle.dead) return;   // lane/rig-bar-whistle
     const call = judge('hand_check', by === 'ai' ? { offense: 'me', fouled: 'me' } : { offense: 'foe', fouled: 'foe' });
     if (call.whistle) SoundKit.play('whistle');
     console.info(`[1V1-REF] ${call.id} (${by === 'ai' ? 'his hand on me' : 'my hand on him'}) → ${call.ball}`);
@@ -4638,6 +4651,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       foeFlightTick = null;   // IMPROVE (2026-10-06) #5
       foeDunkFlight = null; contact?.setAirborne('foe', false); foeReach?.set(0);
       foeAnimTree.beat(SPORT_CLIP.dunkLandCrouch, { fadeSec: 0.08 });
+      if (made && whistle.waves('foe')) { bannerFlash(ctx, 'NO BASKET', 900); console.info('[1V1-REF] no basket: the whistle came first'); return; }
       if (made) {
         foeScore += evoC.points(2, true); evoC.play('foe', 'dunk');   // lane/hoops-powers
         SoundKit.play('score', { pitch: 0.9 }); SoundKit.play('crowdGroan', { volume: 0.5 });
