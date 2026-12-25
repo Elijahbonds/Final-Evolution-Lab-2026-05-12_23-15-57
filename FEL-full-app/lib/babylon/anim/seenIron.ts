@@ -1,5 +1,6 @@
 // lane/rig-bar: the iron a hand can take hold of is the one on the screen. A dressed court draws the scanned hoop and hides the built one (visual/meshyProps.
-// dressHoop), whose 'rim' ring is wider (courtDims.DUNK_RIM_RADIUS 0.45); the glow ring of HoopJuice is as wide and dips under a hang, and the scan does not.
+// dressHoop), whose 'rim' ring is wider (courtDims.DUNK_RIM_RADIUS 0.45); the scan
+// does not move. The glows (visual/HoopJuice, hoops/RimFx) lie on the number below too, and dip under a hang by 1.1 cm at most.
 import { Vector3, type AbstractMesh, type Scene } from '@babylonjs/core';
 
 /** The scan's iron as dressHoop places it: the middle of its round `r` from the ring's centre, `y` over (under) the rim's point, `tube` thick (radius), m.

@@ -18,8 +18,12 @@
 //     not just a position write).
 
 import { Vector3, PhysicsAggregate, PhysicsMotionType, PhysicsShapeType, TransformNode } from '@babylonjs/core';
-import type { Scene, IPhysicsCollisionEvent } from '@babylonjs/core';
+import type { Scene, IPhysicsCollisionEvent, Observer } from '@babylonjs/core';
 import { initPhysics } from './Physics';
+import { feel } from '../../feel-panel/feel';
+
+/** lane/rig-bar, knob hoops.heldHeight: a body whose height the mode sets by hand is drawn at that height (see holdHeight). 0 = as before. */
+export const HELD_HEIGHT = 0;
 
 export interface ContactBodyOpts {
   mass?: number;          // kg — a guard ~85, a big ~110
@@ -63,6 +67,8 @@ interface Entry {
   lastVel: Vector3;
   /** HOOPS-MOVE-KIT-A M2: in the air on a shot / a finish / a dunk flight — a foul-speed hit on it is a FOUL. */
   airborne: boolean;
+  /** The mode set this body's height this frame (holdHeight); `floating`: gravity is off for it since. */
+  held: boolean; floating: boolean;
 }
 
 export class ContactSystem {
@@ -71,10 +77,14 @@ export class ContactSystem {
   private contactQueue: ContactEvent[] = [];
   private pairCooldown = new Map<string, number>();
   private ready = false;
+  private scene: Scene | null = null;
+  private beforeStep: Observer<Scene> | null = null;
 
   async init(scene: Scene): Promise<void> {
     const handle = await initPhysics(scene);
     this.ready = true;
+    this.scene = scene;
+    this.beforeStep = scene.onBeforePhysicsObservable.add(() => this.settleHeld());
     // v2 physics: collision events live on the plugin, not the engine.
     handle.plugin.onCollisionObservable.add((e: IPhysicsCollisionEvent) => {
       this.onCollision(e);
@@ -105,7 +115,7 @@ export class ContactSystem {
     // With the pre-step on, the yaw a mode writes into the quaternion is what the body keeps; drive() still owns
     // the velocity, and a possession reset that moves the node moves the body with it.
     agg.body.disablePreStep = false;
-    const entry: Entry = { id, root, agg, baseMass: mass, braced: false, lastVel: Vector3.Zero(), airborne: false };
+    const entry: Entry = { id, root, agg, baseMass: mass, braced: false, lastVel: Vector3.Zero(), airborne: false, held: false, floating: false };
     this.entries.push(entry);
     this.byId.set(id, entry);
   }
@@ -133,6 +143,24 @@ export class ContactSystem {
     if (!e) return;
     const cur = e.agg.body.getLinearVelocity();
     e.agg.body.setLinearVelocity(new Vector3(cur.x, vy, cur.z));
+  }
+
+  /**
+   * lane/rig-bar: the mode sets this body's height by hand this frame (a dunk flight, a rim hang, a jumper's or a finish's hop), so gravity has no say in it.
+   * Without this the body gathered fall speed all through the flight: it was drawn up to 14 cm under the height that was set, and at feet-down that speed
+   * drove it into the floor, which threw it 1 to 2 cm up again in the 1v1 (15 cm on the bare physics). Asked for once a frame, before the step; the first frame nobody asks, gravity is back and the body
+   * starts to fall from rest. Its way across the floor, its weight and its contacts are not touched. Knob hoops.heldHeight.
+   */
+  holdHeight(id: string): void {
+    const e = this.byId.get(id);
+    if (e && feel('hoops.heldHeight', HELD_HEIGHT) > 0) e.held = true;
+  }
+  private settleHeld(): void {
+    for (const e of this.entries) {
+      if (e.held) this.hop(e.id, 0);
+      if (e.held !== e.floating) { e.floating = e.held; e.agg.body.setGravityFactor(e.held ? 0 : 1); }
+      e.held = false;
+    }
   }
 
   /** HOOPS-MOVE-KIT-A M2: an impulse (m/s, planar) added to a body's velocity — the drive dunk's bump shoving the defender. */
@@ -223,6 +251,8 @@ export class ContactSystem {
   }
 
   dispose(): void {
+    if (this.beforeStep) this.scene?.onBeforePhysicsObservable.remove(this.beforeStep);
+    this.beforeStep = null;
     this.entries.forEach((e) => e.agg.dispose());
     this.entries = [];
     this.byId.clear();
