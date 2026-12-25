@@ -33,6 +33,9 @@ const SHOTS: Shot[] = [
   ['crouch', 'dunk_land_crouch@0.5', 'Hips', -0.1, 2.9, 30, 0.1],
   ['stance', 'bball_mc_defend_stance@0.5', 'Hips', -0.1, 2.9, -30, 0.1],
   ['run', 'run@0.3', 'Hips', 0.0, 3.2, 60, 0.05],
+  ['air', 'dunk_finish_tomahawk@0.45', 'Head', -0.02, 1.15, 40, 0.1],
+  ['airback', 'dunk_finish_tomahawk@0.45', 'Head', -0.02, 1.15, 205, 0.2],
+  ['headside', 'bball_idle_stand@0.2', 'Head', 0.02, 0.95, 100, 0.02],
 ];
 // QUICK=1 (lane/builder-bar): one body, the 1v1's own light, sky and floor, everything else hidden, frozen as play begins: a page to look at many styles in one hold.
 // A strip may turn the head ([yaw, nod], radians) and set things on the hair's material (`vary`: one line of code for each look, `hair` the material, `me` the body)

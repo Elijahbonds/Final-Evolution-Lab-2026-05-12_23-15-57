@@ -120,7 +120,7 @@ export default function CreatorPreview({ binding, poseClip = null, height = 420 
         wornParts: wornPartsForEquipped(b.wardrobe),   // CREATOR-PLAN phase 2: the Nexus Visor, as a part
       });
       // which body: the draft with its height and build, and the Studio work the account wears over it (a match sees that too)
-      const ask = (b: PreviewBinding): PlayerIdentity => ({ ...draft(b), proportions: b.proportions, creator: account ? pickedOver(account.creator ?? emptyCreatorDoc(), account.face.hairStyle, b.face.hairStyle) : null, card: account?.card ?? null });
+      const ask = (b: PreviewBinding): PlayerIdentity => ({ ...draft(b), proportions: b.proportions, creator: account || b.hairPicked ? pickedOver(account?.creator ?? emptyCreatorDoc(), account?.face.hairStyle, b.face.hairStyle, b.hairPicked) : null, card: account?.card ?? null });
       const urlFor = (b: PreviewBinding) => CharacterLibrary.bodyFor(scene, ask(b)).url;
 
       type Spawned = Awaited<ReturnType<typeof CharacterLibrary.spawn>>;

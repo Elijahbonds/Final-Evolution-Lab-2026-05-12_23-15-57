@@ -15,7 +15,9 @@ import { applyFabric } from './fabric';
 
 type RGB = readonly [number, number, number];
 /** Pieces cut from the skin: `f` is metres outside the piece (under 0 inside it), `lift` how far off the skin it is so many metres in from its edge. */
-export interface Cut { id: AccessoryId; f: Float32Array; lift: (inside: number) => number; colour: 'accent' | 'dark' | 'white' }
+export interface Cut { id: Piece; f: Float32Array; lift: (inside: number) => number; colour: 'accent' | 'dark' | 'white' | 'scarf' }
+/** `scarf`: the lower half of the fitted hijab, over the neck and in under the jersey's collar. Cut from the skin, so none shows between hem and collar however the head turns. */
+export type Piece = AccessoryId | 'scarf';
 const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
@@ -26,7 +28,7 @@ const cloth = (t: number) => (d: number): number => t * smooth(-0.0002, 0.0022, 
 const terry = (t: number, half: number) => (d: number): number => 0.0004 + t * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, d / half)) ** 2));
 
 /** Pure: the pieces of `items` on this body. */
-export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<Record<string, readonly [number, number, number]>>, items: readonly AccessoryId[], side: Side): Cut[] {
+export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<Record<string, readonly [number, number, number]>>, items: readonly Piece[], side: Side): Cut[] {
   const out: Cut[] = [], other: Side = side === 'Left' ? 'Right' : 'Left';
   const span = (id: AccessoryId, at: Side, limb: 'arm' | 'leg', [from, to]: [number, number], lift: Cut['lift'], colour: Cut['colour']): void => {
     const J = (limb === 'arm' ? ['Arm', 'ForeArm', 'Hand'] : ['UpLeg', 'Leg', 'Foot']).map((n) => joints[at + n]); if (J.some((q) => !q)) return;
@@ -40,7 +42,11 @@ export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<
     out.push({ id, f, lift, colour });
   };
   for (const id of items) {
-    if (id === 'armsleeve') span(id, side, 'arm', ARM.armsleeve!, cloth(0.0013), 'dark');
+    if (id === 'scarf' && H) {
+      const L = H.L, f = new Float32Array(F.n);
+      for (let v = 0; v < F.n; v++) { const p = [0, 1, 2].map((j) => F.P[v * 3 + j] - H.c[j]), x = Math.abs(p[0] * H.X[0] + p[1] * H.X[1] + p[2] * H.X[2]), y = p[0] * H.Y[0] + p[1] * H.Y[1] + p[2] * H.Y[2]; f[v] = F.handW[v] > 0.05 ? 1 : Math.max((y - (L.chin.y - 0.012)) * 4, L.chin.y - 0.122 - y, x - 0.108); }
+      out.push({ id, f, lift: (d) => 0.0005 + 0.0019 * smooth(0.014, 0.042, d), colour: 'scarf' });
+    } else if (id === 'armsleeve') span(id, side, 'arm', ARM.armsleeve!, cloth(0.0013), 'dark');
     else if (id === 'armband') span(id, other, 'arm', ARM.armband!, terry(0.0026, 0.012), 'accent');
     else if (id === 'wristbands') for (const s of ['Left', 'Right'] as const) span(id, s, 'arm', ARM.wristbands!, terry(0.0042, 0.018), 'accent');
     else if (id === 'legsleeve') span(id, other, 'leg', LEG.legsleeve!, cloth(0.0013), 'dark');
@@ -57,10 +63,10 @@ export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<
 }
 export interface Worn { P: Float32Array; N: Float32Array; UV: Float32Array; J: Float32Array; W: Float32Array; C: Float32Array; I: Uint32Array }
 /** Pure: the cut pieces as one mesh, in rest space. */
-export function clothOf(F: ClothBodyField, cuts: readonly Cut[], colours: Record<Cut['colour'], RGB>): Worn | null {
+export function clothOf(F: ClothBodyField, cuts: readonly Cut[], colours: Record<Exclude<Cut['colour'], 'scarf'>, RGB> & { scarf?: RGB }): Worn | null {
   const P: number[] = [], N: number[] = [], UV: number[] = [], J: number[] = [], W: number[] = [], C: number[] = [], I: number[] = [], body = bodyCMesh(F.n, F.ind);
   for (const c of cuts) {
-    const m = clipKeep(body, c.f).mesh; if (!m.tris.length) continue; const at = P.length / 3, p = blend3(m, F.P), n = blend3(m, F.N), uv = blend2(m, F.UV), s = blendSkin(m, F.J, F.W), d = sampleField(m, c.f), col = colours[c.colour];
+    const m = clipKeep(body, c.f).mesh; if (!m.tris.length) continue; const at = P.length / 3, p = blend3(m, F.P), n = blend3(m, F.N), uv = blend2(m, F.UV), s = blendSkin(m, F.J, F.W), d = sampleField(m, c.f), col = colours[c.colour] ?? colours.dark; join(p, n);
     for (let v = 0; v < m.n; v++) {
       const l = Math.hypot(n[v * 3], n[v * 3 + 1], n[v * 3 + 2]) || 1, h = c.lift(-d[v]), edge = 0.72 + 0.28 * smooth(0, 0.003, -d[v]);
       for (let j = 0; j < 3; j++) { P.push(p[v * 3 + j] + (n[v * 3 + j] / l) * h); N.push(n[v * 3 + j] / l); } UV.push(uv[v * 2], uv[v * 2 + 1]); for (let j = 0; j < 4; j++) { J.push(s.J[v * 4 + j]); W.push(s.W[v * 4 + j]); } C.push(col[0] * edge, col[1] * edge, col[2] * edge, 1);
@@ -68,6 +74,17 @@ export function clothOf(F: ClothBodyField, cuts: readonly Cut[], colours: Record
     for (const t of m.tris) I.push(at + t);
   }
   if (!I.length) return null; return { P: Float32Array.from(P), N: lit(P, I, N), UV: Float32Array.from(UV), J: Float32Array.from(J), W: Float32Array.from(W), C: Float32Array.from(C), I: Uint32Array.from(I) };
+}
+/** Points of the skin that lie on each other (a seam of its picture, or where two of its parts meet, up to 0.6 mm apart) get one place and one normal: lifted cloth would part there. */
+function join(p: Float32Array, n: Float32Array): void {
+  const c = p.length / 3, R = 0.0006, cell = (v: number, d: readonly number[] = [0, 0, 0]): string => [0, 1, 2].map((j) => Math.floor(p[v * 3 + j] / R) + d[j]).join(), grid = new Map<string, number[]>(), group = new Int32Array(c).fill(-1);
+  for (let v = 0; v < c; v++) { const k = cell(v), g = grid.get(k); if (g) g.push(v); else grid.set(k, [v]); }
+  const P = Float32Array.from(p), N = Float32Array.from(n);
+  for (let v = 0; v < c; v++) {
+    if (group[v] >= 0) continue; const mine: number[] = []; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) for (const q of grid.get(cell(v, [x, y, z])) ?? []) if (group[q] < 0 && Math.hypot(P[q * 3] - P[v * 3], P[q * 3 + 1] - P[v * 3 + 1], P[q * 3 + 2] - P[v * 3 + 2]) <= R) mine.push(q);
+    const a = [0, 0, 0, 0, 0, 0]; for (const q of mine) { group[q] = v; for (let j = 0; j < 3; j++) { a[j] += P[q * 3 + j] / mine.length; a[j + 3] += N[q * 3 + j]; } }
+    if (mine.length > 1 && Math.hypot(a[3], a[4], a[5]) > 0.1) for (const q of mine) for (let j = 0; j < 3; j++) { p[q * 3 + j] = a[j]; n[q * 3 + j] = a[j + 3]; }
+  }
 }
 /** Normals of the lifted cloth (a terry band is round), welded by place, facing the way the skin does. */
 function lit(P: readonly number[], I: readonly number[], N0: readonly number[]): Float32Array {
@@ -96,9 +113,9 @@ export function chainOf(F: ClothBodyField, H: HeadField, phone: boolean): Worn {
 
 const sets = new WeakMap<TransformNode, { sig: string; dispose(): void }>();
 /** The accessories on a finished body: `ref` is its one skin, `shaped` a throwaway copy of it with the face the player made (a band goes round that brow). The same set twice is nothing done. */
-export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly AccessoryId[], accentHex: string, phone: boolean, scene: Scene, side: Side = 'Right', shaped?: { key: string; make(): Mesh }): Mesh[] {
-  const accent = /^#[0-9a-f]{6}$/i.test(accentHex) ? accentHex.toUpperCase() : '#FFD700', sig = `${[...items].sort().join()}|${accent}|${side}|${shaped?.key ?? ''}`, had = sets.get(root); if (had?.sig === sig) return [];
-  had?.dispose(); sets.delete(root); if (!items.length || !ref.skeleton) return [];
+export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly AccessoryId[], accentHex: string, phone: boolean, scene: Scene, side: Side = 'Right', shaped?: { key: string; make(): Mesh }, scarf: string | null = null): Mesh[] {
+  const accent = /^#[0-9a-f]{6}$/i.test(accentHex) ? accentHex.toUpperCase() : '#FFD700', sig = `${[...items].sort().join()}|${accent}|${side}|${shaped?.key ?? ''}|${scarf ?? ''}`, had = sets.get(root); if (had?.sig === sig) return [];
+  had?.dispose(); sets.delete(root); if (!(items.length || scarf) || !ref.skeleton) return [];
   const fit = shaped?.make() ?? ref, F = clothFieldOf(fit), H = F ? headFieldOf(fit) : null; if (fit !== ref) fit.dispose(); if (!F) return [];
   const joints: Record<string, [number, number, number]> = {}; for (const b of ref.skeleton.bones) { const t = absRest(b).getTranslation(); joints[bareBoneName(b.name)] = [t.x, t.y, t.z]; }
   const a = Color3.FromHexString(accent).toLinearSpace(), rgb = (k: number, lift = 0): RGB => [a.r * k + lift, a.g * k + lift, a.b * k + lift], made: Mesh[] = [], mats: PBRMaterial[] = [];
@@ -107,7 +124,7 @@ export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly Acces
     m.setVerticesData(VertexBuffer.ColorKind, g.C, false, 4); m.useVertexColors = true; m.hasVertexAlpha = false; m.skeleton = ref.skeleton; m.numBoneInfluencers = 4; m.sideOrientation = ref.sideOrientation; m.parent = ref.parent; m.position.copyFrom(ref.position); m.rotationQuaternion = ref.rotationQuaternion?.clone() ?? null; m.rotation.copyFrom(ref.rotation); m.scaling.copyFrom(ref.scaling);
     m.isPickable = false; m.receiveShadows = true; m.material = mat; m.metadata = { felFinishedAcc: true, felNoShapeCache: true }; const bi = ref.getBoundingInfo(); m.setBoundingInfo(new BoundingInfo(bi.minimum.clone(), bi.maximum.clone(), m.computeWorldMatrix(true))); made.push(m);
   };
-  const cut = clothOf(F, cutsOf(F, H, joints, items, side), { accent: rgb(1), dark: rgb(0.12, 0.004), white: [0.78, 0.78, 0.75] });
+  const cut = clothOf(F, cutsOf(F, H, joints, scarf ? [...items, 'scarf'] : items, side), { accent: rgb(1), dark: rgb(0.12, 0.004), white: [0.78, 0.78, 0.75], ...(scarf ? { scarf: ((c): RGB => [c.r, c.g, c.b])(Color3.FromHexString(scarf).toLinearSpace()) } : {}) });
   if (cut) { const m = new PBRMaterial(`acc_cloth_${root.uniqueId}`, scene); m.metallic = 0; applyFabric(m, 'sock'); m.albedoColor = Color3.White(); mats.push(m); add(cut, 'Acc_cloth', m); }
   if (items.includes('chain') && H) { const m = new PBRMaterial(`acc_chain_${root.uniqueId}`, scene); m.metallic = 1; m.roughness = 0.28; m.albedoColor = new Color3(0.83, 0.61, 0.23); mats.push(m); add(chainOf(F, H, phone), 'Acc_chain', m); }
   const dispose = (): void => { for (const m of made) if (!m.isDisposed()) m.dispose(false, false); for (const m of mats) m.dispose(false, false); }; sets.set(root, { sig, dispose }); root.onDisposeObservable.addOnce(() => { if (sets.get(root)?.sig === sig) { dispose(); sets.delete(root); } });

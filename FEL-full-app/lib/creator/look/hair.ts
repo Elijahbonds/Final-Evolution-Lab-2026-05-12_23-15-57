@@ -166,9 +166,10 @@ export function pickHair<D extends Pick<CreatorDoc, 'hair'>>(doc: D, style: stri
   const want = style === BORN_STYLE; return want === !!doc.hair?.picked ? doc : withHairExtras(doc, { picked: want || null });
 }
 
-/** The same, for an editor that hands back a whole face and not the tap (the Athlete Creator): a style that changed was picked; one that did not says nothing. */
-export function pickedOver<D extends Pick<CreatorDoc, 'hair'>>(doc: D, before: string | null | undefined, after: string): D {
-  return (before || BORN_STYLE) === after ? doc : pickHair(doc, after);
+/** The same, for an editor that hands back a whole face and not the tap (the Athlete Creator): a style that changed was picked; one that did not says nothing,
+ *  unless the editor saw the tap (`picked`). */
+export function pickedOver<D extends Pick<CreatorDoc, 'hair'>>(doc: D, before: string | null | undefined, after: string, picked = false): D {
+  return !picked && (before || BORN_STYLE) === after ? doc : pickHair(doc, after);
 }
 
 /** Toggle one accessory (at most MAX_HAIR_ACCS; adding past it drops the oldest in list order). */

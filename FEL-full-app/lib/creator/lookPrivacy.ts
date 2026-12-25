@@ -153,13 +153,15 @@ export function athleteSaveRequest(input: {
   plate: string;
   saveLookNumbers?: boolean;
   modelTraining?: boolean;
-}): { values: Record<string, Record<string, unknown>>; plate: string; saveLookNumbers: boolean; modelTraining: boolean } {
+  /** the player picked the hair style in this editor (doc.hair.picked). It is part of the face, so a minor's request never carries it */
+  hairPicked?: boolean;
+}): { values: Record<string, Record<string, unknown>>; plate: string; saveLookNumbers: boolean; modelTraining: boolean; hairPicked?: true } {
   const saveLookNumbers = input.adult && input.saveLookNumbers === true;
   const modelTraining = saveLookNumbers && input.modelTraining === true;
   if (input.adult) {
     const values: Record<string, Record<string, unknown>> = {};
     for (const [section, rows] of Object.entries(input.values)) if (rows) values[section] = { ...rows };
-    return { values, plate: input.plate, saveLookNumbers, modelTraining };
+    return { values, plate: input.plate, saveLookNumbers, modelTraining, ...(input.hairPicked ? { hairPicked: true as const } : {}) };
   }
   const values: Record<string, Record<string, unknown>> = {};
   for (const [section, rows] of Object.entries(input.values)) {

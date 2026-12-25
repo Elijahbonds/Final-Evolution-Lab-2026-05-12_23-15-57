@@ -23,6 +23,12 @@ beforeAll(async () => {
   }
 }, 120_000);
 describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
+  it('the lower half of the hijab covers all the skin from the jaw to under the collar, a millimetre or two off it, and nothing else', () => {
+    const { F, H, J } = B[f], [cut] = cutsOf(F, H, J, ['scarf'], 'Right'), g = clothOf(F, [cut], { ...COL, scarf: [0, 0, 1] })!, at = (P: ArrayLike<number>, v: number): number[] => { const p = [0, 1, 2].map((j) => P[v * 3 + j] - H.c[j]); return [H.X, H.Y, H.Z].map((A) => p[0] * A[0] + p[1] * A[1] + p[2] * A[2]); };
+    const cloth = Array.from({ length: g.P.length / 3 }, (_, v) => at(g.P, v)); let n = 0;
+    for (let v = 0; v < F.n; v++) { const q = at(F.P, v); if (F.handW[v] > 0.05 || Math.abs(q[0]) > 0.1 || q[1] > H.L.chin.y - 0.016 || q[1] < H.L.neckBase - 0.06) continue; n++; expect(Math.min(...cloth.map((c) => Math.hypot(c[0] - q[0], c[1] - q[1], c[2] - q[2])))).toBeLessThan(0.0025); }
+    expect(n).toBeGreaterThan(40); for (const c of cloth) { expect(Math.abs(c[0])).toBeLessThan(0.112); expect(c[1]).toBeLessThan(H.L.chin.y - 0.009); } expect(g.C[2]).toBeGreaterThan(g.C[0]); expect(g.I.length / 3).toBeLessThan(3000);
+  });
   it.each(ACCESSORY_IDS.filter((a) => a !== 'chain'))('%s lies on the skin, a few millimetres off it at most, and moves with it', (id) => {
     const { F, H, J } = B[f], g = clothOf(F, cutsOf(F, H, J, [id], 'Right'), COL)!; expect(g, id).not.toBeNull(); expect(g.I.length / 3).toBeGreaterThan(20); expect(g.I.length / 3).toBeLessThan(6000);
     for (let v = 0; v < g.P.length / 3; v++) { if (v % 5) continue; let d = 9; for (let t = 0; t < F.ind.length; t += 3) d = Math.min(d, nearest(F.P, F.ind[t] * 3, F.ind[t + 1] * 3, F.ind[t + 2] * 3, g.P[v * 3], g.P[v * 3 + 1], g.P[v * 3 + 2], out)); expect(Math.sqrt(d)).toBeLessThan(0.006); }

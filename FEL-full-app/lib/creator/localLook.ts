@@ -9,6 +9,8 @@
 import { sanitizeJersey, type FaceConfig, type JerseyConfig } from '../closet/wearable-catalog';
 import { APPEARANCE } from './schema/appearance';
 import type { RowValue } from './editor/rowState';
+import { holdCreator, type StoredFace } from './look/storage';
+import { readSlots } from './look/slots';
 
 export const LOCAL_LOOK_KEY = 'fel.myplayer.look.v1';
 export const LOCAL_CONSENT_KEY = 'fel.myplayer.consent.v1';
@@ -79,12 +81,21 @@ export function mergeLocalLook(
   return { face, heightScale, buildScale };
 }
 
+/** The Athlete Creator's face put into the look this device keeps: what the Closet built stays (the characters, their parts, paint and tattoos), and the edit
+ *  lands on the character being played, as the server does it for an account that saves there (lane/builder-bar, 2026-12-25: it used to replace all of it). */
+export function foldDeviceFace(prev: FaceConfig | undefined, face: FaceConfig, picked = false): StoredFace {
+  if (!prev && !picked) return face;
+  const owned = new Set(readSlots(prev).flatMap((s) => Object.values(s.equipped ?? {})).filter((v): v is string => typeof v === 'string'));   // (what a character wears stays on it)
+  return { ...face, ...holdCreator(undefined, prev ?? null, { uploadFace: true, uploadNumbers: true }, { owned, fold: { face, picked } }) };
+}
+
 /** What the creator writes beside the server save, including the parts a minor is not allowed to upload. */
 export function creatorDeviceLook(
   values: Record<string, Record<string, RowValue> | undefined>,
   plate: string,
   prev: StoredLook | null,
   face?: FaceConfig,
+  picked = false,
 ): StoredLook {
   const gear: Record<string, RowValue> = {};
   for (const id of WORN_GEAR) {
@@ -100,7 +111,7 @@ export function creatorDeviceLook(
   const number = values.vitals?.jerseyNumber;
   return {
     ...(prev ?? {}),
-    ...(face ? { face } : {}),
+    ...(face ? { face: foldDeviceFace(prev?.face, face, picked) } : {}),
     appearance: values.appearance
       ? Object.fromEntries(Object.entries(values.appearance).filter(([, v]) => typeof v === 'string' || typeof v === 'number')) as Record<string, string | number>
       : prev?.appearance,

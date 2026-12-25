@@ -181,8 +181,9 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
   for (const m of body.meshes) { if (isOwnCut(m)) m.isVisible = own; else if (HEAD_PARTS.test(m.name)) m.isVisible = !(hidden.head || (hidden.eyes && /eyes/.test(m.name))); }
   const built = (R?.body.metadata as { felClothHide?: Uint8Array } | null)?.felClothHide ?? null, cloth = built && pack ? built.map((v, i) => v | pack.hide[i]) : built ?? pack?.hide ?? null;
   if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}`);
-  if (R) wearOnSkin(root, R.body, id.accessories ?? [], colours.accent, phone, scene, 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined);
+  if (R) wearOnSkin(root, R.body, id.accessories ?? [], colours.accent, phone, scene, 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined, f.hairStyle === 'Hijab' && !hidden.hair && !hidden.head && cover !== 'hide' && HEX6.test(f.hairColor) ? f.hairColor : null);
 }
+const HEX6 = /^#[0-9a-f]{6}$/i;
 /** The scale a body arrived with, before a player's own height and build: what a preview measures them from. */
 export function bareScale(root: TransformNode): Vector3 { return (worn.get(root)?.size ?? root.scaling).clone(); }
 /** A finished body's skin as the Studio's tools want it: the one skin first (its chart, its paint pages), then the parts. Null: not one, or it cannot be made. */

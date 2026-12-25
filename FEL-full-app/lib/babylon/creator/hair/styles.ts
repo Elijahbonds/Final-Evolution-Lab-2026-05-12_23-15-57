@@ -785,7 +785,7 @@ R['Hijab'] = (c) => {
     }
     c.g.grid(rows, cols, (r, cc) => {
       const u = cc / cols;
-      const trim = (Math.min(u, 1 - u) < 0.012 && pts[r][cc][1] > yBot - 0.01) || (fitted && r >= rows - 1) ? K.trim : K.fabric;
+      const trim = (Math.min(u, 1 - u) < 0.012 && pts[r][cc][1] > yBot - 0.01) ? K.trim : K.fabric;
       return { p: pts[r][cc], kind: trim, shade: 0.88 + 0.12 * Math.sin(u * 60) };
     }, { out: (p) => [p[0], 0.2 * p[1], p[2]] });
   });

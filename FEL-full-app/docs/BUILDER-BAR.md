@@ -75,7 +75,7 @@ One set of hair for the finished bodies, used by the builder, by a player in a m
 **Fade, and who picked it.** Every account is born with the style `Fade` saved, and the woman was made with braids of her own. `doc.hair.picked` in the saved look says the
 player picked it: with the mark she wears a Fade, without it her braids, and the Closet names the braids as worn. The mark is written by a pick in the Closet, a roll, a
 starting face, and a style changed in the Athlete Creator. It is one yes in the saved look, no table and no column. An older build drops it and shows her braids. A Fade
-picked before this carries no mark, so she sees her braids until she picks it again. In the Athlete Creator, Fade on a look that already says Fade is no change, so no mark.
+picked before this carries no mark, so she sees her braids until she picks it again. The Athlete Creator does the same: with no mark it shows her Box Braids as worn, so a tap on Fade there is a change and gets the mark.
 
 ## What is worn on a finished body (`lib/babylon/core/finishedAcc.ts`)
 

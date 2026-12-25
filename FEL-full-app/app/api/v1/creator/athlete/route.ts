@@ -36,6 +36,7 @@ import { axesFor } from '@/lib/creator/athleteAxes-server';
 import { SCAN_SAVE_REFUSED, canSaveScanNumbers, readDobYear } from '@/lib/privacy/scanSaveGate';
 import { verifiedAdult } from '@/lib/privacy/verifiedAdult';
 import { decideLookHold, holdAnimations, holdEquipped, holdFace, holdFrame, holdJersey, payloadHasImage, privacyRecord } from '@/lib/creator/lookPrivacy';
+import { activeLook } from '@/lib/creator/look/slots';
 import { holdCreator } from '@/lib/creator/look/storage';
 
 /**
@@ -88,6 +89,7 @@ export async function GET() {
     return NextResponse.json({
       values: fromStorage(storedBuild, lookPayload),
       plate: lookPayload.jersey?.name ?? '',
+      hairPicked: activeLook(look?.face).doc?.hair?.picked === true,   // did the player pick the hair, or is it the one every account is born with
       adult,
       privacy: {
         saveLookNumbers: storedBuild?.privacy?.saveLookNumbers === true,
@@ -113,7 +115,7 @@ export async function POST(req: NextRequest) {
   const userId = (session?.user as { id?: string } | undefined)?.id;
   if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
-  let body: { values?: Values; plate?: string; saveLookNumbers?: boolean; modelTraining?: boolean };
+  let body: { values?: Values; plate?: string; saveLookNumbers?: boolean; modelTraining?: boolean; hairPicked?: boolean };
   try { body = await req.json(); } catch { return NextResponse.json({ error: 'invalid_json' }, { status: 400 }); }
   if (payloadHasImage(body)) return NextResponse.json({ error: 'images_not_stored', saved: false }, { status: 400 });
   const values: Values = body?.values ?? {};
@@ -139,7 +141,7 @@ export async function POST(req: NextRequest) {
   // its worn items are ownership-filtered there like the Closet's.
   const heldFace = holdFace(look.face, hold);
   const ownedForSlots = new Set((await prisma.ownedWearable.findMany({ where: { userId } })).map((o) => o.itemId));
-  look.face = { ...heldFace, ...holdCreator(undefined, prevFace, hold, { owned: ownedForSlots, fold: { face: heldFace, equipped: look.equipped as Record<string, string | null> } }) };
+  look.face = { ...heldFace, ...holdCreator(undefined, prevFace, hold, { owned: ownedForSlots, fold: { face: heldFace, equipped: look.equipped as Record<string, string | null>, picked: body.hairPicked === true } }) };
   const built = toBuild(values);
   built.frame = holdFrame(built.frame, hold);
   built.animations = holdAnimations(built.animations, hold);
