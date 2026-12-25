@@ -22,7 +22,7 @@
 //
 // The shadow map draws the scan with its own depth shader, so the board still throws its (solid) shadow: a finding, left as is.
 
-import { Color3, MaterialPluginBase, Mesh, MeshBuilder, PBRMaterial, ShaderLanguage } from '@babylonjs/core';
+import { Color3, MaterialPluginBase, Mesh, MeshBuilder, PBRMaterial, RegisterClass, ShaderLanguage } from '@babylonjs/core';
 import type { AbstractMesh, BaseTexture, Material, Nullable, Scene, TransformNode } from '@babylonjs/core';
 
 /** The Physics Arena's glass (arena/arenaCourt.ts GLASS), copied so the court bundle does not pull the arena in; a test holds them equal. */
@@ -142,6 +142,8 @@ export class GlassCutPlugin extends MaterialPluginBase {
     };
   }
 }
+
+RegisterClass('BABYLON.GlassCutPlugin', GlassCutPlugin);   // Material.clone builds plugins by this name: without it a made shot (HoopJuice copies the hoop's materials) threw and stopped the frame loop
 
 export function glassCutOf(mat: Material): GlassCutPlugin {
   return (mat.pluginManager?.getPlugin(PLUGIN) as GlassCutPlugin | null) ?? new GlassCutPlugin(mat);
