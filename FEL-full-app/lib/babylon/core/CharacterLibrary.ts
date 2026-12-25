@@ -130,6 +130,9 @@ export interface SpawnOpts {
   /** lane/hero-closet (a preview: the Closet, the Creator, the venue Studio's cast): the player's look as it is being edited, not the saved one. It decides the body
    *  (playerBody.ts) and a finished body is put on wearing it; on today's body the caller applies it, as before (`wear`). With DEFAULT_HERO_URL. */
   wears?: PlayerIdentity;
+  /** lane/hero-closet: the player on TODAY'S body even where the finished one stands: for what is placed on that body's own skin (the Muscles tab,
+   *  the Closet's paint and parts tools). Omitted, or art.heroOne at 0: as before. */
+  todayBody?: boolean;
 }
 
 /** DEMO-MODELS-1 v2: the spawn's body context (demoModels.PlayerBodyContext), said by the scene, never by the URL. Only a scene the
@@ -275,10 +278,12 @@ async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' =
 /** lane/hero-closet: the looks the finished body turned down in a scene (a hair style its head will not take): never asked twice. */
 const heroRefused = new WeakMap<Scene, Set<string>>();
 const refuse = (scene: Scene, id: PlayerIdentity): void => { const s = heroRefused.get(scene) ?? new Set<string>(); s.add(id.face.hairStyle); heroRefused.set(scene, s); };
+/** The device's size for the finished body: a small stage whose scene names no tier says it in `felHeroTier` (the Creator), so a phone gets the phone's file. */
+const heroTierOf = (scene: Scene): string => { const t = (scene.metadata as { felHeroTier?: unknown } | null)?.felHeroTier; return typeof t === 'string' ? t : tierOf(scene); };
 /** playerBody.bodyFor, with everything this scene and device add to the question. */
 function answerFor(scene: Scene, id: PlayerIdentity | null, o: { live?: boolean; today?: boolean } = {}): BodyAnswer {
   return bodyFor({
-    id, place: placeOf(scene), tier: tierOf(scene), context: playerBodyContextOf(scene), flags: demoModelFlags(), live: o.live,
+    id, place: placeOf(scene), tier: heroTierOf(scene), context: playerBodyContextOf(scene), flags: demoModelFlags(), live: o.live,
     paint: canPaint(scene.getEngine() as { isWebGPU?: boolean }), today: o.today || (!!id && !!heroRefused.get(scene)?.has(id.face.hairStyle)),
   });
 }
@@ -292,13 +297,13 @@ export const CharacterLibrary = {
   },
 
   /** Which body this look would stand in, in this scene (a preview asks before it draws an edit: another file = another body). */
-  bodyFor(scene: Scene, id: PlayerIdentity): BodyAnswer { return answerFor(scene, id, { live: true }); },
+  bodyFor(scene: Scene, id: PlayerIdentity, o: { today?: boolean } = {}): BodyAnswer { return answerFor(scene, id, { live: true, today: o.today }); },
 
   /** Put a look on a body that already stands (a preview, on every edit). False: this body cannot show it, so ask `bodyFor` again and spawn. */
   wear(scene: Scene, spawned: SpawnedCharacter, id: PlayerIdentity): boolean {
     if (!isFinishedBody(spawned.root)) { applyIdentity(spawned, id); return true; }
     if (!isDressed(spawned.root)) return true;   // as made: nothing was chosen
-    try { dressHeroOne(spawned, id, scene, tierOf(scene)); return true; }
+    try { dressHeroOne(spawned, id, scene, heroTierOf(scene)); return true; }
     catch (e) { console.warn(`[FEL-CHAR] the finished body cannot wear this look: ${(e as Error)?.message ?? e}`); refuse(scene, id); return false; }
   },
 
@@ -324,7 +329,7 @@ export const CharacterLibrary = {
       // THE ONE ANSWER (lane/hero-closet, playerBody.ts): the same question every door asks. A second body in the player's look (mirror) and an
       // opponent wear today's. A preview hands in the look being edited (`wears`); a scan owner's still reads the account, for the demo settings.
       const id = opts.wears && opts.wears.body !== 'scan' ? opts.wears : await resolveIdentity().catch(() => null).then((r) => opts.wears ?? r);
-      const body = answerFor(scene, id, { live: !!opts.wears, today: role !== 'player' || mirror });
+      const body = answerFor(scene, id, { live: !!opts.wears, today: role !== 'player' || mirror || opts.todayBody });
       url = body.url; playerFallback = body.fallback;
       if (body.finished && body.wear === 'dress') heroLook = id;
       if (body.finished || body.why.length) console.info(`[FEL-HERO] ${body.finished ? body.wear : `today's body: ${body.why.join('; ')}`}`);
@@ -486,9 +491,9 @@ export const CharacterLibrary = {
     const tier = tierOf(scene);
     // models-q: a mirror's copies of materials the player's spawn already shaded are not shaded twice (the shoes darken once per call)
     if (finished) {
-      finishHeroOne(meshes, scene, tier);
+      finishHeroOne(meshes, scene, heroTierOf(scene));
       // lane/hero-closet: the player's own look goes on. One that cannot (a style its head will not take) never plays half dressed: today's body
-      if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, tier); } catch (e) {
+      if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, heroTierOf(scene)); } catch (e) {
         console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);
         refuse(scene, dressed); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, opts);
       }

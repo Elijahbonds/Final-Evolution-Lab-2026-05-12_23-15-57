@@ -25,7 +25,10 @@ function Closet() {
   const id = identityFrom(W.__ANSWERS.closet, W.__ANSWERS.body, null);
   const [p, set] = useState<any>({ face: id.face, palette: id.palette, jersey: id.jersey ?? { number: 0, name: '' }, wardrobe: id.wardrobe, accessories: id.accessories ?? [], creator: id.creator ?? null, wornParts: id.wornParts ?? [], frame: null, presentation: null, body: id.body });
   W.__edit = (e: any) => set((v: any) => ({ ...v, ...e, face: { ...v.face, ...(e.face ?? {}) }, wardrobe: { ...v.wardrobe, ...(e.wardrobe ?? {}) }, palette: { ...v.palette, ...(e.palette ?? {}) } }));
-  return h(AvatarPreview, p);
+  // ?tab=face: the Studio's tools too; __edit({ tab: 'paint' }) opens one, and a tap says what it hit
+  const none = () => undefined, events: any = { onTapBody: (t: any) => { W.__tap = t.finest; }, onTapPart: none, onTapEmpty: () => { W.__tap = 'empty'; }, onMovePart: none, onTransformPart: none, onMoveSticker: none, onPadAction: none };
+  const tab = p.tab ?? q.get('tab');
+  return h(AvatarPreview, tab ? { ...p, studio: { tab, focus: null, selectedPart: null, sticker: null, region: null, knobs: true, events } } : p);
 }
 function Creator() {
   const [v, set] = useState<any>({}); W.__edit = (e: any) => set((o: any) => { const n = { ...o }; for (const k of Object.keys(e)) n[k] = { ...(o[k] ?? {}), ...e[k] }; return n; });

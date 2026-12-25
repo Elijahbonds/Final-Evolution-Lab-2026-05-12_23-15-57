@@ -59,6 +59,7 @@ describe('the doors', () => {
   const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.name === 'node_modules' ? [] : e.isDirectory() ? walk(join(d, e.name)) : /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [join(d, e.name)] : []));
   const ALL = ['app', 'components', 'lib'].flatMap(walk);
 
+  it('the four screens the owner named are checked: value 2 shows the finished body there', () => { for (const p of ['profile', 'closet', 'creator', 'workouts']) expect(HERO_PLACES[p].state, p).toBe('on'); });
   it('every mode is in the table, by its registry name and by the name its scene carries, and every row is a mode or a screen', () => {
     const names = new Set<string>(HERO_SCREENS);
     for (const [k, m] of Object.entries(MODES)) { names.add(k); names.add(m.modeId); expect(HERO_PLACES[m.modeId], `${k} (${m.modeId})`).toBeTruthy(); }
@@ -77,6 +78,11 @@ describe('the doors', () => {
       for (const [, url, opts] of spawns) { expect(url === 'DEFAULT_HERO_URL' || url === "'/models/fel-hero.glb'", `${f}: ${url}`).toBe(true); expect(opts, f).toContain("role: 'player'"); if (url === 'DEFAULT_HERO_URL') expect(/\bwears:/.test(opts), f).toBe(edits); }
       if (edits) { expect(src, f).toContain('CharacterLibrary.bodyFor(scene,'); expect(src, f).toContain('CharacterLibrary.wear(scene,'); expect(src, f).not.toMatch(/\bapplyIdentity\(/); }
     }
+  });
+  it('only what is placed on bare skin asks for today’s body by name: the Muscles tab, and the Closet’s paint and parts tools', () => {
+    expect(ALL.filter((f) => /\btodayBody\b/.test(code(f)))).toEqual(['components/closet/avatar-preview.tsx', 'components/library/exercise-stage.tsx', 'lib/babylon/core/CharacterLibrary.ts']);
+    const muscles = code('components/library/exercise-stage.tsx'); expect(muscles.match(/applyAnatomy\(scene, bare, /g)).toHaveLength(2); expect(muscles).not.toMatch(/applyAnatomy\(scene, hero/);
+    expect(code('components/closet/avatar-preview.tsx')).toMatch(/onSkin = \(\): boolean => studioRef\.current\?\.tab === 'paint' \|\| studioRef\.current\?\.tab === 'parts'/);
   });
   it('nobody else picks a player’s body file', () => {
     // the files that spell or map the body files (the rule, its parts, the fallbacks), and one that is not a player: the crowd's cast fans

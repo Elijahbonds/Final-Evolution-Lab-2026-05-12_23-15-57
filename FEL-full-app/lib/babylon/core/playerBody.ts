@@ -37,8 +37,8 @@ export type HeroScreen = (typeof HERO_SCREENS)[number];
 
 /** Every screen and every mode of the registry (the doors test holds the list complete). docs/HERO-CLOSET.md section 6 is this table in words. */
 export const HERO_PLACES: Readonly<Record<string, HeroPlace>> = {
-  profile: wait(LOOK), closet: wait(`${LOOK}; taps, stickers and parts are placed on today's skin chart`), creator: wait(LOOK),
-  workouts: wait(`${LOOK}; the Muscles tab colours today's skin; hands and back checked on the floor, the bench and the bars`),
+  // (the Closet's paint and parts tools and the Muscles tab ask for today's body: they work on its bare skin)
+  profile: on(), closet: on(), creator: on(), workouts: on(),
   lesson: wait(`${LOOK}; the move's hands and feet checked`),
   onevone: on(),
   threevthree: wait(LOOK), threepoint: wait(LOOK), dunk: wait(`${LOOK}; the dunks' own clips checked for tearing`), dunkduel: wait(`${LOOK}; as the Dunk`), carnival: wait(LOOK),

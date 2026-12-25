@@ -91,6 +91,7 @@ export default function CreatorPreview({ binding, poseClip = null, height = 420 
       applyCanvasFit(engine, box);
       const scene = new Scene(engine);
       (scene.metadata ??= {}).felPlace = 'creator';   // lane/hero-closet: which body stands here is playerBody.ts's answer, as everywhere
+      scene.metadata.felHeroTier = (await import('@/lib/babylon/scene/tierRule')).deviceTierDecision().tier;   // the finished body's file by the screen (today's body here: as before)
       scene.clearColor = new Color4(0.02, 0.02, 0.03, 1);
       const cam = new ArcRotateCamera('creatorCam', -Math.PI / 2, 1.2, 3.4, new Vector3(0, 1, 0), scene);
       cam.attachControl(canvasRef.current, true);

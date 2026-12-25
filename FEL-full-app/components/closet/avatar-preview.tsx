@@ -130,6 +130,7 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
   const perfRef = useRef<HTMLPreElement>(null);
   const applyRef = useRef<((p: PreviewLook) => void) | null>(null);
   const reframeRef = useRef<(() => void) | null>(null);
+  const retoolRef = useRef<(() => void) | null>(null);
   const respawnRef = useRef<((kind: HeroBodyKind) => void) | null>(null);
   const knobDownRef = useRef<((kind: 'move' | 'rotate' | 'scale', e: React.PointerEvent<HTMLElement>) => void) | null>(null);
   const bodyRef = useRef<HeroBodyKind | undefined>(body);
@@ -212,10 +213,13 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
         proportions: (p.frame ? proportionsFromFrame({ heightScale: p.frame.heightScale * 100, buildScale: p.frame.buildScale * 100 }) : account?.accountFrame ?? null) as PlayerIdentity['proportions'],
       });
       let lastProps: PreviewLook = { face, palette, jersey, wardrobe, accessories, creator, wornParts, frame, presentation };
-      const spawnFor = (id: PlayerIdentity) => heroParam
+      // lane/hero-closet: paint, stickers and parts are placed by a tap on today's body, so those tools stand on it from the moment they open
+      const onSkin = (): boolean => studioRef.current?.tab === 'paint' || studioRef.current?.tab === 'parts';
+      const urlOf = (id: PlayerIdentity, today = onSkin()): string => CharacterLibrary.bodyFor(scene, id, { today }).url;
+      const spawnFor = (id: PlayerIdentity, today = onSkin()) => heroParam
         ? CharacterLibrary.spawn(scene, '/models/fel-hero.glb', { identity: false, role: 'player' })
-        : CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { identity: false, role: 'player', wears: id });
-      let shownUrl = CharacterLibrary.bodyFor(scene, askOf(lastProps)).url;
+        : CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { identity: false, role: 'player', wears: id, todayBody: today });
+      let shownUrl = urlOf(askOf(lastProps));
       let spawned = await spawnFor(askOf(lastProps));
       if (disposed) { spawned.dispose(); stage.dispose(); engine.dispose(); return; }
       let baseScale = spawned.root.scaling.clone();
@@ -241,12 +245,12 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
         if (swapping) return;   // the latest draft is read when the body lands
         swapping = true;
         void (async () => {
-          const id = askOf(lastProps);
-          const next = await spawnFor(id);
+          const id = askOf(lastProps), today = onSkin();
+          const next = await spawnFor(id, today);
           if (disposed) { next.dispose(); return; }
           next.root.rotation.y = spawned.root.rotation.y;
           spawned.dispose();
-          spawned = next; shownUrl = CharacterLibrary.bodyFor(scene, id).url;
+          spawned = next; shownUrl = urlOf(id, today);
           picker = null; pickCloth = null;
           baseScale = spawned.root.scaling.clone();
           stage.setBody(spawned);
@@ -258,7 +262,7 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       };
       applyRef.current = (p: PreviewLook) => {
         lastProps = p;
-        if (!heroParam && CharacterLibrary.bodyFor(scene, askOf(p)).url !== shownUrl) { swapBody(); return; }   // the new body puts lastProps on
+        if (!heroParam && urlOf(askOf(p)) !== shownUrl) { swapBody(); return; }   // the new body puts lastProps on
         if (!CharacterLibrary.wear(scene, spawned, { ...lookOf(p), card: cardOf(cardRef.current) })) { swapBody(); return; }
         // the slot's height and build, absolutely from the spawn's own scale (never compounding across edits)
         applyProportions(spawned, p.frame ? { heightScale: p.frame.heightScale, buildScale: p.frame.buildScale } : { heightScale: 1, buildScale: 1 }, baseScale);
@@ -273,6 +277,7 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
         picker?.invalidate();
         stage.gate.kick();
       };
+      retoolRef.current = () => { if (!heroParam && urlOf(askOf(lastProps)) !== shownUrl) swapBody(); };
       applyRef.current(lastProps);
       tellMorphs();
       // a slot with another body: the old one goes, the new one is spawned and dressed with the same draft
@@ -594,6 +599,8 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
   // phase 4d: the tab or the selection moved — reframe
   const focusKey = studio ? `${studio.tab}|${studio.focus ? (studio.focus.kind === 'part' ? studio.focus.bone : studio.focus.kind === 'cloth' ? `${studio.focus.cloth}${studio.focus.long ? 'L' : ''}${studio.focus.hood ? 'H' : ''}` : studio.focus.region) : ''}` : '';
   useEffect(() => { reframeRef.current?.(); }, [focusKey]);
+  // lane/hero-closet: a tool that works on today's body opened or closed
+  useEffect(() => { retoolRef.current?.(); }, [studio?.tab]);
 
   const knob = (kind: 'move' | 'rotate' | 'scale', label: string, style: React.CSSProperties, glyph: string) => (
     <button type="button" aria-label={label} title={label} onPointerDown={(e) => knobDownRef.current?.(kind, e)}

@@ -9,6 +9,7 @@ const PAGE = process.env.PAGE ?? 'http://127.0.0.1:3985/screens.html', OUT = pro
 const VIEW: Record<string, { width: number; height: number; dpr: number; mobile: boolean }> = { desktop: { width: 900, height: 700, dpr: 1, mobile: false }, portrait: { width: 390, height: 560, dpr: 2, mobile: true } };
 const EDITS: Record<string, [string, object][]> = {
   closet: [['skin', { face: { skinTone: '#5A351A', eyeColor: '#3A5A7A' } }], ['afro', { face: { hairStyle: 'Afro' } }], ['brows', { face: { brows: 'Thick' } }], ['back', { face: { brows: 'Natural' } }], ['shoes', { wardrobe: { shoes: 'shoes_evo' } }], ['off', { wardrobe: { shoes: 'shoes_flight' } }]],
+  tools: [['tap', {}], ['paint', { tab: 'paint' }], ['tap2', {}], ['face', { tab: 'face' }]], bars: [['pullup', { clip: 'ex_pullup' }], ['dip', { clip: 'ex_dip' }], ['plank', { clip: 'ex_plank' }]],
   creator: [['skin', { appearance: { skinTone: '#5A351A' } }], ['jersey', { gear: { paletteJersey: '#B0202A' } }], ['woman', { body: { bodyType: 'female' } }], ['man', { body: { bodyType: 'male' } }], ['tall', { vitals: { heightScale: 104 } }]],
   workouts: [['pushup', { clip: 'ex_squat_thrust' }], ['bench', { clip: 'ex_bench_press' }]], muscles: [['back', { side: 'back' }], ['demo', { view: 'demo' }]], profile: [],
 };
@@ -29,11 +30,11 @@ for (const side of SIDES) {
     say(`${side} ${n} spawns ${await p.evaluate(() => (window as any).__spawns())} ${JSON.stringify(await p.evaluate(() => (window as any).__report()))}`);
   };
   try {
-    await p.goto(`${PAGE}?screen=${screen}&art.heroOne=${knob}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${PAGE}?screen=${({ tools: 'closet&tab=face', bars: 'workouts' } as Record<string, string>)[screen] ?? screen}&art.heroOne=${knob}`, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => (window as any).__spawns?.() > 0, null, { polling: 500 });
-    if (screen !== 'closet' && screen !== 'creator') await p.waitForFunction(() => !!(window as any).__stage && (window as any).__stage !== 'loading', null, { polling: 500 });
+    if (!['closet', 'creator', 'tools'].includes(screen)) await p.waitForFunction(() => !!(window as any).__stage && (window as any).__stage !== 'loading', null, { polling: 500 });
     await shot('0'); if (screen === 'profile') say(`${side} poster ${JSON.stringify(await p.evaluate(() => (window as any).__poster))}`);
-    for (const [n, e] of process.env.EDITS === '0' ? [] : EDITS[screen]) { await p.evaluate((x) => (window as any).__edit(x), e); await shot(n); }
+    for (const [n, e] of process.env.EDITS === '0' ? [] : EDITS[screen]) { if (n.startsWith('tap')) { await p.mouse.click(v.width / 2, v.height * 0.42); await p.waitForTimeout(600); say(`${side} ${n} ${JSON.stringify(await p.evaluate(() => (window as any).__tap ?? null))}`); } else await p.evaluate((x) => (window as any).__edit(x), e); await shot(n); }
   } catch (e) { say(`${side} FAILED ${(e as Error).message.slice(0, 400)}`); } finally { say(`${side} files ${got.join(' ')}`); await ctx.close().catch(() => undefined); }
 }
 await b.close(); process.exit(0);

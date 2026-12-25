@@ -8,7 +8,7 @@ what is still needed. The knob is **`art.heroOne`**, which ships **0** (today's 
 |---|---|
 | 0 | as before, everywhere |
 | 1 | the preview hero-one shipped: in 1v1 every player gets the finished body as it was made, whatever they chose |
-| **2** | **the finished body, in every place checked with it (section 6; today 1v1), where every part of the player's look shows on it; everybody else keeps today's body, unchanged** |
+| **2** | **the finished body, in every place checked with it (section 6; today 1v1, the profile, the Closet, the Creator and the workouts), where every part of the player's look shows on it; everybody else keeps today's body, unchanged** |
 | 3 | the same, and also in the places still being checked: for judging, not for players |
 
 **One answer, asked by every door.** `lib/babylon/core/playerBody.ts` `bodyFor` takes the look and the place and says which body stands there. The modes,
@@ -108,10 +108,10 @@ Same names and it drops in with no code change:
 | place | today | what it needs |
 |---|---|---|
 | **1v1** | **checked** | |
-| **Profile (PRQ page)** | being checked | looked at once on a phone page: right, and clearly better. Load time. The kept picture is taken again the day the body changes |
-| **Closet (the Studio)** | being checked | looked at once on a phone page: right. An edit the finished body cannot show (a bought item, a face shape, paint, a part) brings today's body in wearing everything as it was, and undoing it brings the finished one back; the body that stands stays until the next is ready. Still open: stickers, paint and taps are placed on today's skin chart, so those tools should stand on today's body from the moment they are opened |
-| **Creator** | being checked | looked at once: right; the same swap. It loads the computer's file on a phone, as it does today (3 MB); the finished one is 5.7 MB, so it should ask for the phone's |
-| **Workouts, the exercise library, drills** | being checked | a squat, a floor move and the bench looked at once: right. Hands on the bars still to check. **The Muscles tab does not work on it**: it hides the clothes, and the finished body has no skin under them, so his middle is missing. That tab has to stand on today's body, or a bare finished one is made |
+| **Profile (PRQ page)** | **checked** | nothing. The kept picture is taken again the day the body changes |
+| **Closet (the Studio)** | **checked** | nothing for the look. An edit the finished body cannot show (a bought item, a face shape, paint, a part) brings today's body in wearing everything as it was, and undoing it brings the finished one back; the body that stands stays until the next is ready. **The Paint and Parts tools always stand on today's body**: a tap, a sticker and a part are placed on that body's own skin. A photo taken while one of them is open shows that body too |
+| **Creator** | **checked** | nothing; the same swap. On a phone it loads the finished body's phone file (2.2 MB; today's body there is the computer's, 3 MB) |
+| **Workouts, the exercise library, drills** | **checked** | nothing. **The Muscles tab stands on today's body**, coloured, as before: the finished body has no skin under its clothes. It is fetched when the tab is first opened. One body for both needs a bare finished one |
 | **Motion lessons** | being checked | hands and feet against the recording |
 | 3v3, 3-Point, Carnival | being checked | the phone rows with it in them |
 | Dunk, Dunk Duel | being checked | the phone rows; the dunks' own clips checked for tearing |
