@@ -52,7 +52,7 @@ export const SCOOP_LOB: WholeTake = { clip: 'dunk_whole_lob_scoop', trick: 'spin
 export const WHOLE_LOB_SCOOP_ON = 0;
 /** AUT 360: the owner's two-handed 360 off two feet, both hands on the ball up into the ring. */
 export const AUT_TAKE: WholeTake = { clip: 'dunk_whole_aut_360', trick: 'aut360', t0: 0, off: 0.343, slowFrom: 0.5, slowTo: 0.68, ring: 0.867, down: 1.19, end: 1.6, ball: [[0, 'Right']], both: true, giveToRing: true };
-/** Knob `anim.wholeAutOn`: 1 = the 360 called with L2 held through the jump is AUT 360. It needs `anim.wholeDunkOn`. (new, off: the owner has not seen it) */
+/** Knob `anim.wholeAutOn`: 1 = the 360 called with the stick up (the two-hand slam's) is AUT 360. It needs `anim.wholeDunkOn`. (new, off: the owner has not seen it) */
 export const WHOLE_AUT_ON = 0;
 /** Seconds before the take's first picture that he starts over to it · the call is refused when less than this is left to meet the ball. (new, on trial) */
 export const LOB_SCOOP_LEAD = 0.08, LOB_SCOOP_MIN_FLIGHT = 0.3;

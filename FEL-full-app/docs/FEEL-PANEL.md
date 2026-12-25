@@ -8818,7 +8818,7 @@ passer, over a prop or off one foot the call is not taken. The trick then fires 
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.wholeAutOn` | 0 | 1 = the 360 called with L2 held through the jump, off two feet, by 0.5 s, is AUT 360: both hands on the ball from the floor to the ring, one turn. Needs `anim.wholeDunkOn`. Without L2 the 360 is the one it was |
+| `anim.wholeAutOn` | 0 | 1 = the 360 called with the stick up (the two-hand slam's), off two feet, by 0.5 s, is AUT 360: both hands on the ball from the floor to the ring, one turn. Needs `anim.wholeDunkOn`. Without the stick the 360 is the one it was |
 
 | Moment | Life (the take's true speed is 1.00: he falls at 9.8 m/s² in it) | With the switch |
 |---|---|---|
@@ -8826,8 +8826,9 @@ passer, over a prop or off one foot the call is not taken. The trick then fires 
 | Feet leave to the ball at the ring | 0.52 s | meets the slam window, whose length and place are as for every dunk |
 | Hips at the top, over standing | | lifted with the ball to the 3.05 m ring |
 
-**Proposed, for the owner to set:** the button (right + B with L2 held through the jump; there is no free direction and button left), difficulty 3.2 (the 360 is 2.8, the 720 is 4.6),
-window cost 0.36 (0.34 for the 360) and a nod of 0.6. FLAG: L2 is also how a player asks for two feet, so with the switch on whoever holds it through the jump and throws the 360 gets this one.
+**Proposed, for the owner to set:** the button (right + B with the stick up: one hand is the scoop, two hands is the AUT), difficulty 3.2 (the 360 is 2.8, the 720 is 4.6),
+window cost 0.36 (0.34 for the 360) and a nod of 0.6. The stick is read at the press. FLAG: a player who still
+holds the stick up from the run when he throws the 360 gets this one.
 The label is AUT 360, the credit FLIGHT NIGHT. `assumption:` his depth into the picture is read from one view, so the way in to the ring keeps the game's own run until the ball is there; the
 landing is the between-the-legs' own, its legs taken up before the feet touch.
 

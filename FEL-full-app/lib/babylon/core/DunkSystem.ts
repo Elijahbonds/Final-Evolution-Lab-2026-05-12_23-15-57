@@ -82,8 +82,8 @@ export const SPIN_720: DunkTrick = { id: 'spin720', label: '720', dir: 'right', 
 /** The 360 can become a 720 until this far through its turn (the second revolution needs the rest of the window). */
 export const SPIN_720_UPGRADE_BY = 0.55;
 
-/** AUT 360 (owner, 2026-12-25): the 360 with both hands on the ball from the floor to the ring, off two feet. The 360's own press with L2 held through the
- *  jump; it lives in its whole take only (core/WholeDunk AUT_TAKE, knob anim.wholeAutOn, ships 0). (difficulty and window cost: proposed, the owner's to set) */
+/** AUT 360 (owner, 2026-12-25): the 360 with both hands on the ball from the floor to the ring, off two feet. The 360's own press with the two-hand slam's
+ *  stick held (up): one hand is the scoop, two hands is this; it lives in its whole take only (core/WholeDunk AUT_TAKE, knob anim.wholeAutOn, ships 0). (difficulty and window cost: proposed, the owner's to set) */
 export const AUT_360: DunkTrick = { id: 'aut360', label: 'AUT 360', dir: 'right', btn: 'B', clip: 'dunk_360_scoop', difficulty: 3.2, windowCost: 0.36 };
 
 /** Trick id by its clip (the replay re-fires clips; the posture layer wants the trick). */

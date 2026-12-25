@@ -91,10 +91,12 @@ describe('DunkMode reads the stick ONLY on the live A press inside the slam wind
     expect(DUNK.split('readSlamVariant();').length - 1).toBe(1);   // the one call (the definition reads 'readSlamVariant(): void')
     expect(DUNK).toMatch(/if \(e\.t === 'button' && e\.btn === 'A' && e\.pressed && qteWindowOpen && !lob\.live && !echoA\) \{ if \(phase === 'cinematic' && slamLatch\.press\(clipTime, true\) === 'spent'\) console\.info\([^\n]*\); else \{ readSlamVariant\(\); slamNow\(ctx, clipTime\); \} \}/);
   });
-  it('slamVariantOf is read in two places only, both behind the knob, both from the stick', () => {
+  it('slamVariantOf is read in two places for the slam, both behind the knob, both from the stick, and once for AUT 360', () => {
     // test changed (Phase 7b, the coordinator's decision): the REVERSE's turn starts on the way up, so the stick is read a second
     // time — before the window, only with no trick called or armed, and it only starts the turn; the press still decides the finish
-    expect(DUNK.split('slamVariantOf(').length - 1).toBe(2);
+    // test changed (lane/motion-dunks, 2026-12-25): a third read, the 360 thrown with the two-hand stick (AUT 360): it needs that take on the body, which only
+    // its own switch builds (anim.wholeAutOn, ships 0), so with the switch off the sixteen tricks fire exactly as before
+    expect(DUNK.split('slamVariantOf(').length - 1).toBe(3); expect(fn('autAsked')).toMatch(/t\.id === 'spin360' && !!whole\.aut && whole\.ok/);
     const up = fn('reverseOnTheWayUp');
     expect(up).toMatch(/!qteWindowOpen && clipTime >= REVERSE_TURN_FROM && !flight\.attempt\.tricks\.length && !armedAir/);
     // test changed (owner 2026-11-10): both reads go through slamVariantsOn() — the knob, and never in a staked / ranked / challenge run

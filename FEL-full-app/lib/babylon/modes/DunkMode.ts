@@ -3409,6 +3409,11 @@ export const DunkMode: ModeDefinition = (() => {
     console.info(`[DUNK-SLAM] buffered @${clipTime.toFixed(2)} (window opens @${(EASTBAY_TIMING.extend - slamWindowBase() * (1 - styleTaps * 0.25) * flight.slamWindowScale / 2).toFixed(2)})`);
   }
 
+  /** lane/motion-dunks: the 360 thrown with the two-hand slam's stick (up) held is AUT 360: both hands stay on the ball. Only while its switch is on, off two feet, as
+   *  the flight's first trick, by WHOLE_CALL_BY. */
+  function autAsked(t: DunkTrick): boolean {
+    return t.id === 'spin360' && !!whole.aut && whole.ok && trickLabels.length === 0 && !armedAir && clipTime <= WHOLE_CALL_BY && slamVariantOf(true, stickX, stickY) === 'power';
+  }
   /** A trick button in the air: the cue table decides — before the trick's beat it is ARMED (fires on the beat), inside
    *  its window it fires now, after its last beat it is refused with a banner. A bare button (no direction) after the rise
    *  is the style tap. DUNK-BIOMECH (2026-09-08): a 360 tapped at the carry-up used to spin through the flush.
@@ -3418,7 +3423,7 @@ export const DunkMode: ModeDefinition = (() => {
     // DUNK MOTION phase 10: the Dubble Up's trick is thrown WITH the ball — pressed before the grab, it fires on the grab
     // (read NOW, while the direction is held — replayed at the grab the d-pad was long released and nothing matched: the trick never fired)
     if (!isA && obstacle?.dubble && !dubbleGrabbed && phase === 'cinematic') { const t = flight.peek(e); if (t) { dubbleAir = t; console.info(`[DUBBLE] ${t.id} waits for the grab`); } return; }
-    const asked = flight.peek(e), trick = asked?.id === 'spin360' && gatherHeld && whole.aut && whole.ok && trickLabels.length === 0 && !armedAir && clipTime <= WHOLE_CALL_BY ? AUT_360 : asked;   // lane/motion-dunks: L2 held through the jump: both hands stay on it
+    const asked = flight.peek(e), trick = asked && autAsked(asked) ? AUT_360 : asked;   // lane/motion-dunks
     // DUNK-BODY-MID: A IS THE SLAM. Three presses used to be swallowed here — a bare A (nothing matched, nothing
     // happened), an A under a direction the last trick had already spent, and an A under a direction whose trick could
     // no longer fire. All three are the player asking to slam; all three go to the buffer now. Only a FRESH direction

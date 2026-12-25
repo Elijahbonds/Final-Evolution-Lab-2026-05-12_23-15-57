@@ -26,11 +26,12 @@ describe('only this dunk goes on', () => {
     expect(LOB_CATCH_CLIP_T).toBe(0.62); expect(code.match(/lobScoop\.called = true/g)).toHaveLength(1);   // one place calls it, and it asks for the take first
     expect(code).toMatch(/function callLobScoop[^\n]*\n\s*if \(!whole\.lob \|\| !lob\.live \|\| lob\.kind !== 'plain'/);
   });
-  it('AUT 360 is a fourth, off, on the 360 press with L2 held, under its own label and the FLIGHT NIGHT credit', () => {
+  it('AUT 360 is a fourth, off, on the 360 press with the two-hand stick held, under its own label and the FLIGHT NIGHT credit', () => {
     expect(WHOLE_AUT_ON).toBe(0); expect(AUT_TAKE.trick).toBe(AUT_360.id); expect(AUT_TAKE.both).toBe(true); expect(CAPTURED_MOVES[AUT_TAKE.clip]?.way?.length).toBeGreaterThan(0); expect(AUT_360.label).toBe('AUT 360');
     expect(DUNK_TRICKS.some((t) => t.id === AUT_360.id)).toBe(false);   // no press of its own: it is only ever asked for through the 360's
     expect(SIGNATURE_DUNKS.find((d) => d.id === 'aut360')).toMatchObject({ air: ['aut360'], name: 'AUT 360', by: 'FLIGHT NIGHT' });
-    expect(code).toContain("asked?.id === 'spin360' && gatherHeld && whole.aut && whole.ok && trickLabels.length === 0 && !armedAir && clipTime <= WHOLE_CALL_BY ? AUT_360 : asked;");
+    expect(code).toContain("return t.id === 'spin360' && !!whole.aut && whole.ok && trickLabels.length === 0 && !armedAir && clipTime <= WHOLE_CALL_BY && slamVariantOf(true, stickX, stickY) === 'power';");
+    expect(code.match(/autAsked\(/g)).toHaveLength(2); expect(code).toContain('const asked = flight.peek(e), trick = asked && autAsked(asked) ? AUT_360 : asked;');   // the one press that asks it
     expect(code).toMatch(/feel\('anim\.wholeAutOn', WHOLE_AUT_ON\) >= 0\.5\) \{[^\n]*\n\s*if \(!takes\.has\(AUT_TAKE\.clip\)\) \{ const g = buildCaptureClip/);
   });
   it('no other dunk knows about it: only the between-the-legs and the 360, called as the first trick, go into their takes', () => {
