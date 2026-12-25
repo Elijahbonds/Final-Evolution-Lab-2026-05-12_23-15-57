@@ -3186,6 +3186,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       face(me.root, slewYaw(me.root.rotation.y, yawTo(me.root.position, RIM) + (picked.reverse ? Math.PI : 0), FACE_RIM_RATE * (picked.reverse ? 2 : 1), fdt));   // a REVERSE turns its back to the iron
       dunkFlight = { k, made: resolved ? made : null };
       meter3d?.set(showtime ? showtimeMeterT(k) : k, headOf(me.root));
+      meReach?.hang(hangOn && hangLeft > 0);   // lane/rig-bar (anim.rigExtras)
       meReach?.set(rimReachWeight(k, DRIVE_DUNK.resolveK, swatted));   // HAND AND RIM: the ball hand onto the iron through the flush and the hang
       if (!showtime) putHud(ctx, { shotMeterT: k, shotMeterGreen: hudGreen });
       // THE TRICK STICK (owner, 2026-09-16). Once the feet leave, the right stick stops being the camera orbit and

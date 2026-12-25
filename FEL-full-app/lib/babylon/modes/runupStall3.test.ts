@@ -9,6 +9,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 import { NullEngine, Scene, MeshBuilder, StandardMaterial, Matrix } from '@babylonjs/core';
 import { WARM_BATCH, drawsInstanced, isInstanceEntry, warmSceneShaders } from '../core/warmShaders';
+import { PerfMonitor } from '../core/PerfMonitor';
+import { mountFootprints } from '../visual/GroundDecals';
 import { DunkPreloadCard } from '../../../components/games/dunk-preload-card';
 
 const root = join(__dirname, '../../..');
@@ -61,6 +63,18 @@ describe('RUNUP-STALL-3 (1): no instanceColor shader errors — each mesh compil
       built.length = 0; box.material = new StandardMaterial('crowd_mat_old', scene);
       await box.material.forceCompilationAsync(box);
       expect(built.some((d) => d.includes('#define INSTANCESCOLOR') && !/#define INSTANCES\n/.test(d))).toBe(true);
+    } finally { scene.dispose(); engine.dispose(); }
+  });
+
+  it('lane/rig-bar: the monitor\'s own early compile too: the pools under the set pieces, as they draw', async () => {
+    const engine = new NullEngine(); const scene = new Scene(engine);
+    try {
+      const pools = mountFootprints(scene, [{ x: 0, z: 0, w: 1, d: 1 }, { x: 3, z: 0, w: 1, d: 1 }])!; expect(pools.isVerticesDataPresent('instanceColor')).toBe(true);
+      const built: string[] = [], real = engine.createEffect.bind(engine);
+      vi.spyOn(engine, 'createEffect').mockImplementation(((...a: unknown[]) => { const o = a[1] as { defines?: string } | string[]; built.push(Array.isArray(o) ? String(a[4] ?? '') : String(o?.defines ?? '')); return (real as (...x: unknown[]) => unknown)(...a); }) as never);
+      await new PerfMonitor(scene).warmAll();
+      const colour = built.filter((d) => d.includes('#define INSTANCESCOLOR')); expect(colour.length).toBeGreaterThan(0);
+      for (const d of colour) expect(d).toMatch(/#define INSTANCES\n/);
     } finally { scene.dispose(); engine.dispose(); }
   });
 });

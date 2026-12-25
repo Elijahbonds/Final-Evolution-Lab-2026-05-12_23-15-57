@@ -28,6 +28,20 @@ export function palmOffsetOf(ball: AbstractMesh, hand: 'LeftHand' | 'RightHand' 
   return ball.metadata?.felPalmMirrorLeft && /Left/.test(hand) ? PALM_OFFSET_LEFT : PALM_OFFSET;
 }
 
+const _wd = new Vector3(), _wn = new Vector3();
+/**
+ * lane/rig-bar: the wrist's place for a PALM on the ball. The dribble aims the hand joint at a point `above` the ball's centre (a wrist standing on the
+ * ball), which put the wrist and the forearm in the ball on a body with a real hand. A body with fingers (rigExtras, knob anim.rigExtras) carries where its
+ * own palm holds a ball: `along` the forearm's line and `off` it. The wrist moves back along the forearm by the one and stands off by the other. Any
+ * other body: nothing changes.
+ */
+export function wristForPalm(hand: TransformNode, elbow: TransformNode, target: Vector3, above: number): void {
+  const m = (hand.metadata as { felPalmAt?: { along: number; off: number } } | null | undefined)?.felPalmAt; if (!m) return;
+  elbow.computeWorldMatrix(true); target.subtractToRef(elbow.getAbsolutePosition(), _wd); if (_wd.lengthSquared() < 1e-6) return; _wd.normalize();
+  _wn.set(0, 1, 0).subtractInPlace(_wd.scale(_wd.y)); if (_wn.lengthSquared() < 1e-3) return; _wn.normalize();
+  target.y -= above; target.addInPlace(_wn.scaleInPlace(m.off)).subtractInPlace(_wd.scaleInPlace(m.along));
+}
+
 function handNode(skeleton: Skeleton, hand: 'LeftHand' | 'RightHand'): TransformNode | null {
   return boneNode(skeleton, hand);
 }

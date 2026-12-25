@@ -164,9 +164,9 @@ export function installRigExtras(o: { scene: Scene; root: TransformNode; skeleto
   const { scene, root, skeleton } = o; if (!(readRigExtras() >= 0.5)) return null;
   const rig = felRigOf([root, ...root.getDescendants(false)]); if (!rig) return null;
   const extras = new RigExtras(skeleton, rig), nodes = { Left: boneNode(skeleton, 'LeftHand')!, Right: boneNode(skeleton, 'RightHand')! };
-  for (const s of SIDES) (nodes[s].metadata ??= {}).felPalm = Vector3.FromArray(rig.hands[s].ball);      // ballRig.palmOffsetOf: this body's own palm
-  const past: { Left: V | null; Right: V | null } = { Left: null, Right: null }; let ball: AbstractMesh | null = null, rim: AbstractMesh | null = null, look = 0, freed = Infinity, held: string | null = null, lean = 0; const v = new Vector3(), u = new Vector3(), far = o.tier === 'mobile' ? FAR.mobile : FAR.desktop;
-  const find = (): void => { if (ball?.isDisposed()) ball = null; if (rim?.isDisposed()) rim = null; if (--look > 0 && ball) return; look = 60; ball ??= scene.meshes.find((m) => (m.metadata as { felPalmMirrorLeft?: boolean } | null)?.felPalmMirrorLeft) ?? null; rim ??= (scene.getMeshByName('rim') as AbstractMesh | null) ?? null; };
+  for (const s of SIDES) { const f = rig.hands[s], b = f.ball, along = dot(b, f.fore); Object.assign(nodes[s].metadata ??= {}, { felPalm: Vector3.FromArray(b), felPalmAt: { along, off: len(add(b, f.fore, -along)) }, felRimAt: { along: dot(f.knuckles, f.fore) } }); }      // ballRig.palmOffsetOf: this body's own palm
+  const past: { Left: V | null; Right: V | null } = { Left: null, Right: null }; let ball: AbstractMesh | null = null, rim: AbstractMesh | null = null, sprung: AbstractMesh | null = null, look = 0, freed = Infinity, held: string | null = null, lean = 0; const v = new Vector3(), u = new Vector3(), far = o.tier === 'mobile' ? FAR.mobile : FAR.desktop;
+  const find = (): void => { if (ball?.isDisposed()) ball = null; if (rim?.isDisposed()) rim = null; if (--look > 0 && ball) return; look = 60; ball ??= scene.meshes.find((m) => (m.metadata as { felPalmMirrorLeft?: boolean } | null)?.felPalmMirrorLeft) ?? null; rim ??= (scene.getMeshByName('rim') as AbstractMesh | null) ?? null; sprung = scene.getMeshByName('juice_rim') as AbstractMesh | null; };
   const step = (dt: number): void => {
     const cam = scene.activeCamera; if (!root.isEnabled()) return;
     const d = cam ? Vector3.Distance(cam.globalPosition, nodes.Right.getAbsolutePosition()) : 0, w = Math.max(0, Math.min(1, (far[1] - d) / (far[1] - far[0])));
@@ -187,10 +187,10 @@ export function installRigExtras(o: { scene: Scene; root: TransformNode; skeleto
         const c: V = [v.x, v.y, v.z], p = past[s]; past[s] = c;
         near = mine === s ? 1 : handled(c, rig.hands[s]) ? ease((REACH_FAR + 0.06 - gapTo(c, rig.hands[s], r / size)) / (REACH_FAR + 0.06 - REACH_NEAR)) : 0;
         turned = mine && mine !== s && READY.clip.test(clip) && handled(c, rig.hands[s]) ? Math.max(near, ease((READY.none - gapTo(c, rig.hands[s], r / size)) / (READY.none - READY.full))) : near;
-        if (Math.max(near, turned) > 0) { thing = ballThing(c, r / size); if (mine !== s && p && dt > 0 && len(sub(c, p)) < SOON.jump) soon = ballThing(add(c, sub(c, p), SOON.sec / dt), r / size); name = mine === s ? 'hold' : 'dribble'; key = `${c.map((q) => Math.round(q * 1000))}`; }
+        if (Math.max(near, turned) > 0) { thing = ballThing(c, r / size); if (p && dt > 0 && len(sub(c, p)) > 0.0005 && len(sub(c, p)) < SOON.jump) soon = ballThing(add(c, sub(c, p), SOON.sec / dt), r / size); name = mine === s ? 'hold' : 'dribble'; key = `${c.map((q) => Math.round(q * 1000))}`; }
       }
       if (rim && !thing && rim.isEnabled()) {
-        const bb = rim.getBoundingInfo().boundingBox, tube = (bb.maximumWorld.y - bb.minimumWorld.y) / 2, R = (bb.maximumWorld.x - bb.minimumWorld.x) / 2 - tube;
+        const ring = sprung && !sprung.isDisposed() && sprung.isVisible ? sprung : rim, bb = (ring.computeWorldMatrix(true), ring.getBoundingInfo().boundingBox), tube = (bb.maximumWorld.y - bb.minimumWorld.y) / 2, R = (bb.maximumWorld.x - bb.minimumWorld.x) / 2 - tube;
         if (Vector3.DistanceSquared(bb.centerWorld, n.getAbsolutePosition()) < (R + 0.3) ** 2) {
           Vector3.TransformCoordinatesToRef(bb.centerWorld, iM, v); Vector3.TransformNormalToRef(Vector3.UpReadOnly, iM, u); const t = ringThing([v.x, v.y, v.z], unit([u.x, u.y, u.z]), R / size, tube / size), g = t.room(rig.hands[s].knuckles);
           near = turned = ease((REACH_FAR - g) / (REACH_FAR - REACH_NEAR)); if (near > 0) { thing = t; name = 'rim'; }

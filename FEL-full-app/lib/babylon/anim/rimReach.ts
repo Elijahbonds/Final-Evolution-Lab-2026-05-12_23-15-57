@@ -11,9 +11,10 @@
 // the reach (HandIK.reachElbowPole: an overhead arm's elbow points forward, never back behind the ball); the elbow may not swing round the
 // shoulder→hand line faster than REACH_SWING_RATE_DEG (the dunk reach's limitElbowSwing); and the body's hinged arm (motionLayers) is
 // mounted after this reach, so it is the last writer of the arm.
-import { Vector3 } from '@babylonjs/core';
+import { Matrix, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { armChain, reachArm, shapeReach, limitElbowSwing, forgetElbowSwing, reachElbowPole, bodyFrontWorld, type ArmChain } from './HandIK';
+import { boneNode } from './boneLookup';
 import { lagToward, WRIST_LAG_TAU } from '../core/DunkHands';
 
 export interface RimReachOpts {
@@ -23,10 +24,27 @@ export interface RimReachOpts {
 export interface RimReachHandle {
   /** The reach weight (0..1) for the frame about to render, and which hand carries the ball (default: the ball's parent hand, else Right). */
   set(w01: number, side?: 'Left' | 'Right'): void;
+  /** The body hangs from the ring now (the mode's rim hang). lane/rig-bar: only a body with fingers answers (rigExtras, knob anim.rigExtras). */
+  hang(on: boolean): void;
   dispose(): void;
 }
 
 const REACH_POLE_CAP = Math.PI / 2;
+/** lane/rig-bar: a hang by the hand. The clip drew the body up under the ring with the hand 0.33 m from the iron (measured in the 1v1). `straight`: how much
+ *  of the arm's length hangs between the shoulder and the wrist; `lift`: at most this much higher (m); `sec`: how fast it takes hold and lets go. The
+ *  ring's held dip is HoopJuice's. `assumption:` by eye. */
+export const RIM_GRIP = { straight: 0.97, lift: 0.6, sec: 0.045, let: 0.09 } as const;
+/** Where the wrist hangs and how far the body must come up for it. `ring`: the point on the iron, `along`: wrist to knuckles. */
+export function hangFrom(shoulder: Vector3, armLen: number, ring: Vector3, along: number, out: Vector3): number {
+  // the arm goes straight to the iron; the shoulder it would need is found once more from where the wrist then is
+  let lift = 0;
+  for (let i = 0; i < 4; i++) {
+    out.copyFrom(ring).subtractInPlace(shoulder); out.y -= lift; const l = out.length() || 1; out.scaleInPlace(-along / l).addInPlace(ring);
+    const flat = Math.hypot(out.x - shoulder.x, out.z - shoulder.z), top = Math.sqrt(Math.max(0, (RIM_GRIP.straight * armLen) ** 2 - flat * flat));
+    lift = Math.min(RIM_GRIP.lift, Math.max(0, out.y - top - shoulder.y));
+  }
+  return lift;
+}
 /** The elbow's swing round the shoulder→hand line, at most (°/s) — DunkMode's REACH_SWING_RATE_DEG. */
 export const REACH_SWING_RATE_DEG = 720;
 
@@ -47,14 +65,35 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const ballR = o.ballR ?? 0.12;
   const arms: Record<'Left' | 'Right', ArmChain | null> = { Left: armChain(o.skeleton, 'Left'), Right: armChain(o.skeleton, 'Right') };
   let w = 0, side: 'Left' | 'Right' = 'Right', lagLive = false, stamp = 0;
+  let hanging = false, gk = 0; const grip = new Vector3(), wrist = new Vector3(), hung = new Vector3(), inv = Matrix.Identity(); let gripAt: Vector3 | null = null, wrote: number[] | null = null;
+  const hips = boneNode(o.skeleton, 'Hips'), alongOf = (h: TransformNode): number | null => (h.metadata as { felRimAt?: { along: number } } | null | undefined)?.felRimAt?.along ?? null;
+  const chainTo = (n: TransformNode | null): TransformNode[] => { const out: TransformNode[] = []; for (let q = n; q && q !== hips; q = q.parent as TransformNode | null) out.unshift(q); return out; };
+  const torso = { Left: chainTo(arms.Left?.shoulder ?? null), Right: chainTo(arms.Right?.shoulder ?? null) };
+  /** The body comes up under the hand that hangs: the hips are the clip's plus the lift, never twice (a paused clip does not write them again). */
+  const raise = (up: number): void => {
+    if (!hips) return; const at = hips.position;
+    if (wrote && Math.abs(at.x - wrote[3]) + Math.abs(at.y - wrote[4]) + Math.abs(at.z - wrote[5]) < 1e-7) at.set(wrote[0], wrote[1], wrote[2]);
+    wrote = null; const chain = (): void => { hips.computeWorldMatrix(true); for (const n of torso[side]) n.computeWorldMatrix(true); }; if (up <= 1e-4) { chain(); return; } const x = at.x, y = at.y, z = at.z;
+    hips.computeWorldMatrix(true); (hips.parent as TransformNode | null)?.getWorldMatrix().invertToRef(inv); hung.set(0, up, 0); if (hips.parent) Vector3.TransformNormalToRef(hung, inv, hung);
+    at.addInPlace(hung); wrote = [x, y, z, at.x, at.y, at.z]; chain();
+  };
   const lag = new Vector3(), aim = new Vector3(), want = new Vector3(), reachT = new Vector3();
   const apply = () => {
     stamp++;
-    if (w <= 0.001) { if (lagLive) { if (arms.Left) forgetElbowSwing(arms.Left); if (arms.Right) forgetElbowSwing(arms.Right); } lagLive = false; return; }
+    const dt = o.scene.getEngine().getDeltaTime() / 1000, tau = hanging ? RIM_GRIP.sec : RIM_GRIP.let; gk += ((hanging ? 1 : 0) - gk) * (1 - Math.exp(-dt / tau)); if (!hanging && gk < 0.01) { gk = 0; gripAt = null; }
+    if (gk > 0) raise(0);
+    if (w <= 0.001 && gk <= 0) { if (lagLive) { if (arms.Left) forgetElbowSwing(arms.Left); if (arms.Right) forgetElbowSwing(arms.Right); } lagLive = false; return; }
     const arm = arms[side]; if (!arm) return;
     const other = arms[side === 'Left' ? 'Right' : 'Left'];
     arm.shoulder.computeWorldMatrix(true); arm.elbow.computeWorldMatrix(true); arm.hand.computeWorldMatrix(true);
     const sh = arm.shoulder.getAbsolutePosition(), el = arm.elbow.getAbsolutePosition(), hd = arm.hand.getAbsolutePosition();
+    const along = gk > 0 ? alongOf(arm.hand) : null;
+    if (along !== null) {      // the hand goes to the iron where it is nearest and stays there; the body hangs from it
+      const ring = o.scene.getMeshByName('juice_rim'); if (!gripAt) { const dx = hd.x - o.rim.x, dz = hd.z - o.rim.z, l = Math.hypot(dx, dz) || 1; gripAt = new Vector3(dx / l, 0, dz / l); }
+      grip.copyFrom(gripAt).scaleInPlace(o.ringR).addInPlace(o.rim); if (ring?.isVisible) grip.y = ring.position.y;
+      const len = Vector3.Distance(sh, el) + Vector3.Distance(el, hd), up = hangFrom(sh, len, grip, along, wrist) * gk; raise(up);
+      arm.shoulder.computeWorldMatrix(true); arm.elbow.computeWorldMatrix(true); arm.hand.computeWorldMatrix(true);
+    }
     const carried = o.ball.parent === arm.hand;
     if (carried) o.ball.computeWorldMatrix(true);
     const bw = carried ? o.ball.getAbsolutePosition() : null;
@@ -65,19 +104,21 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     // aim the BALL at the point, not the wrist: pull the target back by this frame's palm offset
     reachT.copyFrom(lag); if (bw) reachT.subtractInPlace(bw.subtract(hd));
     want.copyFrom(hd).addInPlace(reachT.subtract(hd).scale(Math.min(1, w)));
+    if (along !== null) Vector3.LerpToRef(want, wrist, gk, want);
     // the arm's own outside (away from the other shoulder), held to its anatomy for this target — not the bone name's sign
     if (other) other.shoulder.computeWorldMatrix(true);
     const pole = reachElbowPole(sh, other ? other.shoulder.getAbsolutePosition() : sh.subtract(Vector3.Cross(Vector3.Up(), bodyFrontWorld(o.skeleton, o.root))), want, bodyFrontWorld(o.skeleton, o.root));
-    const shaped = shapeReach(sh, el, hd, want, pole, undefined, REACH_POLE_CAP * Math.min(1, w));
+    const shaped = shapeReach(sh, el, hd, want, pole, undefined, REACH_POLE_CAP * Math.min(1, Math.max(w, along !== null ? gk : 0)));
     reachArm(arm, shaped.target, shaped.pole, 1);
     limitElbowSwing(arm, Math.min(0.05, o.scene.getEngine().getDeltaTime() / 1000), stamp, REACH_SWING_RATE_DEG);   // no one-frame upper-arm roll at full extension
   };
   const obs: Observer<Scene> | null = o.scene.onAfterAnimationsObservable.add(apply);
   return {
     set(w01, s) {
-      w = Math.max(0, Math.min(1, w01));
+      w = Math.max(0, Math.min(1, w01)); if (w <= 0) hanging = false;
       if (s) side = s; else { const p = o.ball.parent; if (p && /LeftHand/.test(p.name)) side = 'Left'; else if (p && /RightHand/.test(p.name)) side = 'Right'; }
     },
+    hang(on) { hanging = on && !!hips && !!arms[side] && alongOf(arms[side]!.hand) !== null; },
     dispose() { if (obs) o.scene.onAfterAnimationsObservable.remove(obs); },
   };
 }
