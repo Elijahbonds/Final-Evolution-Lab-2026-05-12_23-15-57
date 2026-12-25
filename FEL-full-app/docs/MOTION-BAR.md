@@ -194,6 +194,7 @@ Labels for all 47 are in `docs/CAPTURE-TAKES.md`, one page, all guesses: **pleas
    came from it went 93 → 90 a minute for you and 99 → 74 for the opponent in 1v1, the hard ones 3 → 1 and 8 → 3.
 2. **Feet at the joins.** Closed on 2026-12-25, behind `anim.polishCarryOn` and the new `anim.polishLand` (both off). A leg is now kept out of a join as it was meant to be, and a landing foot slows before it touches.
    Live: 1v1 1.6 and 1.9 cm a frame, 3v3 2.0 to 2.2 for all six (today 2.2 to 6.9; bar 3.0). The table and the trade: `docs/FEEL-PANEL.md`, next to the knob.
+   The hard pops that were left were knees turning over in the foot layers, cured behind `anim.polishKnee` (off): 1v1 15 → 1 a minute for you; 3v3 17 → 1 for the other five together, but still 9 for you, from dribble moves (not traced yet).
 3. **Computer players who coast.** In 3v3 a man can glide for a moment in his standing pose. The game asks for the pose before it stops him.
 4. **The hard defensive slide and the close-out.** Their legs run at the wrong length for the speed the game moves them. A longer stride would need the stride number
    in the game changed (3.6 m a second today): your call.
