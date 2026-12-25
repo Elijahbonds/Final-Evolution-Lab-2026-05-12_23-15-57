@@ -2812,3 +2812,23 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **Built, waiting for the owner's look:** the library's Muscles tab plays the exercise, the skin fades to drawn muscles, and they light with
   the rep. The switch is `art.muscleLayer`, and it ships 0. Scores, sources and the plan for the rest: `docs/MUSCLE-VIEW.md`.
 - **Waiting for the owner:** the new wording on that tab, and whether a share-alike anatomy set may ever be used (none was).
+
+## owner 2026-12-25: indie game makers market their games here, as creators, and may pay for ad time (planned on `lane/indie-stage-plan`)
+
+- **2026-12-25, owner:** "Needs to be the place indie game developers market their game as well."
+- **2026-12-25, owner:** "It'd fall under being a creator- they'd have a controller logo. If they have a creator card then yes they can advertise and
+  pay for a subscription and ad time at the designated areas."
+- **What it settles:** an indie game maker is a kind of creator. Their Creator Card carries a controller logo. Only a card holder may advertise. They
+  may pay for a subscription and for ad time, in designated places only.
+- **What it amends:** "No ads ever inside the app" (2026-10-20) and "Ads: in-house promos only" (2026-12-07) now have one exception: creators' ads in
+  designated places. The brand line of 2026-12-17 still says "no ads"; its new words are the owner's to choose.
+- **What still holds:** no ads in a match, and the boards round a court keep our own names only (2026-12-24). No ad networks, no tracking, no outside
+  trackers. Health data is never used for ads. The movement screen keeps its line, "no ads and no outside trackers". Public listing needs a person's
+  approval (2026-10-20). Real-money competition stays off.
+- `assumption:` ads are shown to verified adults only; everyone else sees our own posters. Every ad is marked "Ad" and opens a page inside FEL.
+- `assumption:` money buys time in a marked place, never rank, launch week, review or numbers. The page and the launch week stay free.
+- `assumption:` first places: the Stage page, the city's Arcade of Made Games and two of its four billboards. The subscription is the switched-off
+  Studio Creator plan.
+- **Nothing is built, priced or on sale.** The plan, with every line that still promises "no ads", is `docs/INDIE-STAGE-PLAN.md`.
+- **Waiting for the owner:** the five calls in the plan's §9, the new brand line, prices, a lawyer's read of the ad, refund and privacy words, the new
+  tables, and payments going live.
