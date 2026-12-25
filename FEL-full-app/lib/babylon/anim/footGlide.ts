@@ -27,7 +27,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { findBone } from './boneLookup';
 import { plantLeg } from './FootPlanting';
-import { legPole } from './legSink';
+import { kneeSide, kneeSideOn, legPole } from './legSink';
 import { animDt } from './motionLayers';
 import { feel } from '../../feel-panel/feel';
 
@@ -254,6 +254,7 @@ export class FootGlide {
       const t = this.tgt.set(tgt.x, tgt.y, tgt.z); this.moved[i] = Vector3.Distance(t, ins[i].p);
       const chain = lq(l.hip).multiplyToRef(lq(l.knee), this.q1).multiplyToRef(lq(l.ankle), this.q2);
       const bend = l.knee.getAbsolutePosition().subtractToRef(l.hip.getAbsolutePosition().addToRef(t, this.b1).scaleInPlace(0.5), this.b2);
+      if (kneeSideOn()) bend.copyFrom(kneeSide(l.hip.getAbsolutePosition(), l.knee.getAbsolutePosition(), ins[i].p, t));   // lane/motion-dunks
       const miss = plantLeg(l.hip, l.knee, l.ankle, t, legPole(l, bend, this.root, fwd));   // hoops-p04b: legSink's pole (the clip's plane, held through straight)
       // a held foot the leg can no longer reach (the hips moved off it) steps from where the leg could put it
       if (l.s.mode === 'held' && miss > HELD_MISS_M) { l.ankle.computeWorldMatrix(true); const a = l.ankle.getAbsolutePosition(); l.s.mode = 'step'; l.s.t = 0; l.s.from = { x: a.x, y: a.y, z: a.z }; l.s.drawn = { ...l.s.from }; }

@@ -6,6 +6,7 @@
 // path is the carry's and root-relative, so a hand drawn lower with the body sat in the rising ball's way before the carry's reach took it
 // (measured on the rig, dip without this: 1–3 frames of wrist in the ball on a crossover and a momentum cross, −6.4 / −10.5 cm; none at #375).
 // Run on the after-animations pass, after the clips and moveLegs, before FootPlanting and the carry.
+import { feel } from '../../feel-panel/feel';
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { Skeleton, TransformNode } from '@babylonjs/core';
 import { findBone } from './boneLookup';
@@ -33,6 +34,29 @@ export function kneePoleToRef(bend: Vector3, prev: Vector3 | null | undefined, f
   const m = prev ?? fwd;
   const b = bend.addToRef(m.scaleToRef(KNEE_POLE_MEMORY_M, _kpM), out);
   return b.lengthSquared() > 1e-12 ? b.normalize() : b.copyFrom(m);
+}
+
+/** lane/motion-dunks, knob `anim.polishKnee` (0 = as before): THE KNEE KEEPS ITS SIDE. Each layer that puts a foot somewhere else took the knee's side
+ *  from the wrong place: the glide and the foot lock from the middle between the hip and the NEW foot (a foot held a stride away from the clip's, and
+ *  the knee swung 117 degrees round in a frame, in every closeout), the plant lock from the front of the body (144 degrees off the leg's own knee in a
+ *  spin, all of it gone in the frame it let go). At 1 it is the clip's own knee, carried along as the leg turns to its new foot. */
+export const KNEE_SIDE = 0;
+export const kneeSideOn = (): boolean => feel('anim.polishKnee', KNEE_SIDE) >= 0.5;
+/** Where the clip's knee stands off the line from hip to ankle (m, world), turned as that line turns to `to`. Nothing for a leg without a line. */
+export function kneeSide(hip: Vector3, knee: Vector3, ankle: Vector3, to: Vector3): Vector3 {
+  const a = ankle.subtract(hip), b = to.subtract(hip), k = knee.subtract(hip); if (a.lengthSquared() < 1e-8 || b.lengthSquared() < 1e-8) return Vector3.Zero();
+  a.normalize(); b.normalize(); k.subtractInPlace(a.scale(Vector3.Dot(k, a))); const c = Vector3.Dot(a, b); if (c < -0.9999) return k;
+  const x = Vector3.Cross(a, b);   // k + x cross k + x cross (x cross k) / (1 + c): the shortest turn that takes a to b
+  const xk = Vector3.Cross(x, k); return k.add(xk).addInPlace(Vector3.Cross(x, xk).scaleInPlace(1 / (1 + c)));
+}
+
+/** How much of a pin (`w` of the way from the clip's ankle `a` to `pin`) this leg can hold from `hip`: a pin the body has run past is let go of as far as
+ *  the leg is short of it, HOLD_REACH of its length. Held at any distance, the leg was dragged out straight behind him, the foot 65 cm up in the air. */
+export const HOLD_REACH = 0.97;
+export function holdable(hip: Vector3, a: Vector3, pin: Vector3, w: number, leg: number): number {
+  const r = leg * HOLD_REACH, ox = a.x - hip.x, oy = a.y - hip.y, oz = a.z - hip.z, dx = pin.x - a.x, dz = pin.z - a.z, A = dx * dx + dz * dz, C = ox * ox + oy * oy + oz * oz - r * r;
+  if (A < 1e-10) return w; const B = ox * dx + oz * dz, D = B * B - A * C; if (D <= 0) return 0;   // (the pin moves the ankle over the floor only: its height is the clip's)
+  return Math.min(w, Math.max(0, (Math.sqrt(D) - B) / A));
 }
 
 // hoops-perf (2026-11-12): legPole runs per leg per frame (the sink and the foot glide): its intermediates are these scratches, the

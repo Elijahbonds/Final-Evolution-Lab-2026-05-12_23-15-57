@@ -59,6 +59,9 @@ const WORLD_NAME = /ground|floor|terrain|court(?!side)|water|ocean|sea\b|sky|bac
 
 interface Faded { mesh: AbstractMesh; orig: number; origVisible: boolean; instance: boolean; lastSeen: number; level: number }
 
+/** The three points of the hero that must stay in sight, by their nodes' names. A spawned body's nodes carry a suffix (`Head_c86`): matched at the end
+ *  only, a hero in a match was never found and three points over his root stood in, wherever his body was. */
+export const AIM_RE = [/(^|[:_])Head(_|$)/, /(^|[:_])Spine2(_|$)/, /(^|[:_])Hips(_|$)/] as const;
 /** Pure: may this mesh be faded, given what we know of it. Exported for the test. */
 export function fadeCandidate(m: {
   name: string; radius: number; visibility: number; enabled: boolean; visible: boolean; hero: boolean; optOut: boolean;
@@ -137,7 +140,7 @@ export class OccluderFade {
     if ((h as AbstractMesh).getTotalVertices) this.heroMeshes.add(h as AbstractMesh);
     const nodes = h.getChildTransformNodes(false);
     const find = (re: RegExp) => nodes.find((n) => re.test(n.name)) ?? null;
-    this.aims = [find(/(^|[:_])Head$/), find(/(^|[:_])Spine2$/), find(/(^|[:_])Hips$/)];
+    this.aims = AIM_RE.map(find);
   }
 
   private tick(): void {

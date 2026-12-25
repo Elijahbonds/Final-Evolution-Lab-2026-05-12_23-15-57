@@ -331,6 +331,7 @@ export function mountFootPlanting(scene: Scene, skinned: AbstractMesh, skeleton:
       let handover = false;
       if (leg.claimPin) {
         handover = true;
+        if (feel('anim.polishKnee', 0) >= 0.5) leg.engage = 0;   // lane/motion-dunks: the claimant drew the leg with its own knee: carry on from there
         if (next.planted) { leg.rootAtPlant.copyFrom(rootPos); leg.claimPin.subtractToRef(rootPos, rel).applyRotationQuaternionToRef(Quaternion.InverseToRef(rootRot, rootInv), leg.pinLocal); }
         else { leg.fadeLeft = RELEASE_FADE_SEC; leg.fadeW = intensity; leg.fadeTarget.copyFrom(leg.claimPin); }
         leg.claimPin = null;
