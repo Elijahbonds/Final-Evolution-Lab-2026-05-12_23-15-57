@@ -11,7 +11,7 @@
 
 import {
   MAX_PAINT_LAYERS, PAINT_PATTERNS, PAINT_REGIONS, PAINT_STAMPS,
-  type PaintBlend, type PaintLayer, type PaintPattern, type PaintRegion, type PaintStamp, type PaintSurface, type PaintType,
+  type PaintBlend, type PaintLayer, type PaintPattern, type PaintRegion, type PaintStamp, type PaintSurface, type PaintType, type TattooArt,
 } from './doc';
 import { sanitizePaintLayer } from './sanitize';
 import { MAX_MARKS, encodeMark, nextMarkId, type CreatorMark } from './marks';
@@ -21,7 +21,15 @@ export const fitsPaintBudget = (layers: readonly unknown[], extra = 1): boolean 
 
 // ── names a player reads ─────────────────────────────────────────────────────────────────────────────────────────────
 
-export const TYPE_LABELS: Record<PaintType, string> = { fill: 'Fill', pattern: 'Pattern', stamp: 'Stamp', text: 'Text', mark: 'Drawn' };
+export const TYPE_LABELS: Record<PaintType, string> = { fill: 'Fill', pattern: 'Pattern', stamp: 'Stamp', text: 'Text', mark: 'Drawn', tattoo: 'Tattoo' };
+
+/** lane/builder-bar: the starter set's names (doc.TATTOO_ART). */
+export const TATTOO_LABELS: Record<TattooArt, string> = {
+  rose: 'Rose', roseStem: 'Rose on a stem', lotus: 'Lotus', wave: 'Breakers', peaks: 'Mountains', compass: 'Compass', swallow: 'Swallow', feather: 'Feather',
+  moons: 'Phases of the moon', mandala: 'Mandala', koi: 'Koi', hoopFire: 'On fire', crown: 'Crown', moth: 'Moth', arrow: 'Arrow', storm: 'Storm',
+  sleeveRose: 'Rose sleeve', sleeveWave: 'Wave sleeve', sleeveSky: 'Night sky sleeve', sleeveGeo: 'Facet sleeve', sleeveFern: 'Fern sleeve',
+  bandSolid: 'Solid band', bandKnot: 'Woven band', bandLeaf: 'Leaf band',
+};
 
 export const REGION_LABELS: Record<PaintRegion, string> = {
   all: 'Whole body', body: 'Body (below the head)', head: 'Head', face: 'Face', neck: 'Neck',
@@ -62,7 +70,7 @@ export const BLEND_LABELS: Record<PaintBlend, string> = { normal: 'Paint over', 
 
 /** What each layer's one shape knob (`weight`) does, per type and pattern. */
 export function weightLabel(l: Pick<PaintLayer, 'type' | 'pattern'>): string | null {
-  if (l.type === 'fill') return null;
+  if (l.type === 'fill' || l.type === 'tattoo') return null;
   if (l.type === 'stamp' || l.type === 'text' || l.type === 'mark') return 'Outline (with a 2nd colour)';
   switch (l.pattern) {
     case 'stripes': case 'chevrons': case 'waves': case 'radial': return 'Stripe width';
@@ -76,7 +84,7 @@ export function weightLabel(l: Pick<PaintLayer, 'type' | 'pattern'>): string | n
 
 /** A one-line name for a layer in the list. */
 export function layerName(l: PaintLayer): string {
-  const what = l.type === 'pattern' ? PATTERN_LABELS[l.pattern!] : l.type === 'stamp' ? STAMP_LABELS[l.stamp!] : l.type === 'text' ? `“${l.text}”` : l.type === 'mark' ? 'Drawn stamp' : 'Fill';
+  const what = l.type === 'pattern' ? PATTERN_LABELS[l.pattern!] : l.type === 'stamp' ? STAMP_LABELS[l.stamp!] : l.type === 'text' ? `“${l.text}”` : l.type === 'mark' ? 'Drawn stamp' : l.type === 'tattoo' ? TATTOO_LABELS[l.art!] : 'Fill';
   return `${what} · ${REGION_LABELS[l.region]}`;
 }
 
@@ -94,6 +102,7 @@ const START: Record<PaintType, Partial<PaintLayer>> = {
   pattern: { region: 'torsoFront', pattern: 'stripes' },
   stamp: { region: 'torsoFront', stamp: 'star', at: { x: 0.5, y: 0.72, rot: 0, scale: 1, stretch: 1 } },
   text: { region: 'torsoBack', text: 'TEAM', at: { x: 0.5, y: 0.72, rot: 0, scale: 1, stretch: 1 } },
+  tattoo: { region: 'forearmLeft', art: 'rose', surface: 'skin', at: { x: 0.5, y: 0.5, rot: 0, scale: 0.8, stretch: 1 } },
   mark: { region: 'torsoFront', at: { x: 0.5, y: 0.72, rot: 0, scale: 1.4, stretch: 1 } },
 };
 
@@ -122,6 +131,8 @@ export function updateLayer(layers: readonly PaintLayer[], id: string, patch: Pa
     // a drawn stamp keeps its mark; nothing else can become one (it needs a drawing: addMarkLayer)
     if (merged.type !== 'mark') delete merged.mark;
     if (merged.type === 'mark' && !merged.mark) return l;
+    if (merged.type === 'tattoo' && !merged.art) merged.art = 'rose';
+    if (merged.type !== 'tattoo') delete merged.art;
     return sanitizePaintLayer(merged) ?? l;
   });
 }

@@ -52,7 +52,8 @@ const ALWAYS_3D_FIELDS = new Set<string>(['eyeColor']);
 export type FaceField = 'faceShape' | 'brows' | 'eyeShape' | 'mouth' | 'nose' | 'eyeColor';
 
 /** True when picking `option` for `field` changes the 3D body (or is the field's untouched baseline). */
-export function faceOptionRenders(field: FaceField, option: string): boolean {
+export function faceOptionRenders(field: FaceField, option: string, finished = false): boolean {
+  if (finished) return true;   // the finished bodies show every option of every field (heroOneDress FINISHED_FEATURES, finishedBrows.ts)
   if (NO_3D_FIELDS.has(field)) return false;
   if (ALWAYS_3D_FIELDS.has(field)) return true;
   if (BASELINE[field] === option) return true;
@@ -63,8 +64,8 @@ export function faceOptionRenders(field: FaceField, option: string): boolean {
 }
 
 /** True when ANY non-baseline option of the field changes the 3D body; false → the whole field is "coming soon". */
-export function faceFieldRenders(field: FaceField, options: readonly string[]): boolean {
-  return options.some((o) => BASELINE[field] !== o && faceOptionRenders(field, o));
+export function faceFieldRenders(field: FaceField, options: readonly string[], finished = false): boolean {
+  return options.some((o) => BASELINE[field] !== o && faceOptionRenders(field, o, finished));
 }
 
 export interface FaceMorphInput {

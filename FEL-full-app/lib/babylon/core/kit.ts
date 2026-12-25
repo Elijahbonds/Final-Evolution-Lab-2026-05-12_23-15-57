@@ -184,13 +184,11 @@ export function remapJoints(mesh: Mesh, from: Skeleton, target: Skeleton): boole
   return true;
 }
 
-async function attachKitPack(sibling: AbstractMesh, slot: KitSlot, itemId: string, list: AbstractMesh[]): Promise<void> {
-  const done = attached.get(sibling) ?? new Set<string>();
-  if (done.has(itemId)) return;
-  done.add(itemId); attached.set(sibling, done);
+/** One body's own copy of a pack garment, riding its bones; null when it cannot be had. (lane/builder-bar: a finished body fits it to itself, finishedPack.ts.) */
+export async function packInstance(sibling: AbstractMesh, slot: KitSlot, itemId: string): Promise<Mesh | null> {
   const scene = sibling.getScene();
   const c = await loadPack(scene, itemId);
-  if (!c || sibling.isDisposed() || !sibling.skeleton) return;
+  if (!c || sibling.isDisposed() || !sibling.skeleton) return null;
   // One TEMPLATE per pack per scene (the first body pays the container instantiate); every later body takes a mesh clone
   // that shares the template's geometry plus a 22-bone skeleton clone — football pools a dozen defenders and paid a full
   // instantiate for each (measured 44–50 fps, 2026-09-05).
@@ -200,7 +198,7 @@ async function attachKitPack(sibling: AbstractMesh, slot: KitSlot, itemId: strin
     const prefix = `Kit_${slot}_${itemId}`;
     const m0 = inst.rootNodes.flatMap((r) => [r, ...r.getChildMeshes()]).find((n) => n.name.startsWith(prefix) && ((n as Mesh).getTotalVertices?.() ?? 0) > 0) as Mesh | undefined;
     const s0 = inst.skeletons[0] ?? m0?.skeleton ?? null;
-    if (!m0 || !s0) { console.warn(`[FEL-KIT] pack ${itemId}: instantiate produced no skinned mesh`); return; }
+    if (!m0 || !s0) { console.warn(`[FEL-KIT] pack ${itemId}: instantiate produced no skinned mesh`); return null; }
     m0.setEnabled(false); m0.isVisible = false; m0.parent = null;
     // KIT-GLITCH: the pack's tops and shorts stand off the skin like the body's own (GARMENT_INFLATE in metres, the depth
     // offset): done ONCE on the template, whose geometry every spawn's clone shares, so a football defender spawned mid-game
@@ -224,12 +222,19 @@ async function attachKitPack(sibling: AbstractMesh, slot: KitSlot, itemId: strin
     const hb = heroBones.get(b.name); const tn = hb?.getTransformNode();
     if (tn) { b.linkTransformNode(tn); linked++; }
   }
-  if (linked !== packSkeleton.bones.length) { console.warn(`[FEL-KIT] pack ${itemId}: ${linked}/${packSkeleton.bones.length} bones matched the body — skipped`); mesh.dispose(); return; }
+  if (linked !== packSkeleton.bones.length) { console.warn(`[FEL-KIT] pack ${itemId}: ${linked}/${packSkeleton.bones.length} bones matched the body — skipped`); mesh.dispose(); return null; }
   mesh.skeleton = packSkeleton;
   mesh.parent = sibling.parent;
   mesh.position.copyFrom(sibling.position); mesh.rotationQuaternion = sibling.rotationQuaternion?.clone() ?? null; mesh.rotation.copyFrom(sibling.rotation); mesh.scaling.copyFrom(sibling.scaling);
   mesh.isPickable = false;
   mesh.onDisposeObservable.add(() => packSkeleton.dispose());
+  return mesh;
+}
+async function attachKitPack(sibling: AbstractMesh, slot: KitSlot, itemId: string, list: AbstractMesh[]): Promise<void> {
+  const done = attached.get(sibling) ?? new Set<string>();
+  if (done.has(itemId)) return;
+  done.add(itemId); attached.set(sibling, done);
+  const mesh = await packInstance(sibling, slot, itemId); if (!mesh) return;
   // swap in: the fallback the slot showed goes invisible, the pack garment takes the slot's fixes — unless code-built clothes
   // took the slot while the pack loaded (phase 4e): then it stays hidden, ready for when they come off
   for (const m of list) { m.isVisible = false; syncGarmentVisibility(m); }
