@@ -2760,6 +2760,34 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - `assumption:` the base body is MakeHuman's, not Meshy's, because of the owner's 2026-10-16 call. The coordinator's choice, flagged.
 - The switch is `art.heroOne`, and it ships 0.
 
+## How well the players move (carried out on `lane/motion-bar`, 2026-12-24)
+
+- **2026-12-24, owner:** after asking for characters that beat the best on the market: "Make sure the quality of movement is good and
+  beats those standards as well." Other products are a quality bar only: never named in the app or the code, nothing of theirs copied.
+- The numbers of the bar are the owner's plan (`docs/PLAN-CONSOLE-10PHASE.md`, phase 4): 2 or fewer hard pops a minute in every court
+  mode, planted feet sliding 3 cm a frame or less at p90, a press showing motion within 100 ms on a phone.
+- **2026-12-24, owner:** the build must be able to go on through his own hub with small local models once the paid subscriptions run out.
+  So putting one of his captures in the game is one command with its own checks: `docs/CAPTURE-A-MOVE.md`.
+- The switch is `anim.captureMovesOn`, and it ships 0. A move is on trial (level 2) until the owner has seen it and passed it (level 1).
+- **2026-12-24, owner:** "Clean up any sloppy movement with blender." Done on the clips themselves: `docs/CLEAN-CLIPS.md`. Every hoops, dunk,
+  other-sport and exercise clip has a cleaned copy with the same name, length, contact frame and root travel. The switch is
+  `anim.cleanClipsOn`, it ships 0, and the Physics Arena never sees it. A copy that measured worse was thrown away.
+- **2026-12-24, owner:** "Create transitions or anything else needed." New movement so far, all behind the same switch: a standing dribble
+  and an idle in an athletic stance, a fight stance, a runner's arm swing, legs that hang in a jump shot and drive in a layup, steps that
+  land with the floor. The joins between moves are carried by `anim.polishCarryOn` (0): a bone goes on at the speed it had instead of
+  jumping. Which joins got movement of their own and which did not: `docs/MOTION-BAR.md`.
+- **2026-12-24, owner:** "Moves need to beat our competitors." Clean is not enough: the set of moves has to win too. The table of every
+  move in each hoops mode, what is missing and the order it is closed in are in `docs/MOTION-BAR.md`. Dunks come first, from his own takes.
+- `assumption:` the labels in `docs/CAPTURE-TAKES.md` are guesses from stick figures. They wait for the owner's yes or no.
+- **2026-12-25, owner:** "Compare it to footage of me." His public page refuses us without a sign-in, and nobody goes round that or looks for him
+  elsewhere. Done instead: his own raw takes beside the game's dunks, measured, and a local tool that is ready for a video he hands us:
+  `docs/DUNK-COMPARE.md`. Pictures of him stay on the machine: never committed, never sent anywhere.
+- **2026-12-25, owner:** he sent a real dunk of his, a between-the-legs, from two angles ("Here's some old footage"). It was solved from both videos and replaces the
+  drawn one, behind `anim.captureMovesOn`; its stride, arms, long arm at the ring and landing now serve every contest dunk. Only joint turns are in the project
+  (`scripts/mocap/solved/`): no picture of him or of the friend who holds the ball, and nothing of the friend's looks.
+- **Waiting for the owner:** with the knob on, the ball on the two contest 360s reaches the ring 0.3 s sooner than today; and whether the contest jump should be
+  quicker, nearer to his own 0.9 s. Numbers and one option are in `docs/DUNK-COMPARE.md`. Nothing of that jump is built.
+
 ## The finished player and the Closet (carried out on `lane/hero-closet`, 2026-12-24)
 
 - **2026-12-24, owner**, after seeing the finished 1v1 player beside today's: **"Use the new models"**, then that the ones to use are those that
