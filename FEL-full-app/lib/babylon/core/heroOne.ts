@@ -9,6 +9,7 @@
 
 import { Color3, Mesh, PBRMaterial, Texture, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, Scene, TransformNode } from '@babylonjs/core';
+import { lightThroughSkin } from './skinThrough';
 
 // The switch, the files and who gets them: playerBody.ts (the one answer every door asks). Kept exported from here too.
 export { HERO_ONE, HERO_ONE_MOBILE_URL, HERO_ONE_MODES, HERO_ONE_URL, heroOneUrl, isHeroOneUrl, readHeroOne } from './playerBody';
@@ -29,7 +30,8 @@ export function roughOver(mat: { metadata?: unknown }, rough: number, dry: numbe
  *  colour the sunset made him orange, and with the red held back his palms and forearms went chalk white (both tried in the game). That is all he
  *  does about the venue's light: bodies in 1v1 are lit from behind with 30 % of the sky's light, and the same maps are clean under a plain white light (measured in the running game, 2026-12-24), so that is the venue's to fix (coordinator, same day). */
 export const HERO_ONE_OWN = 0.06;
-/** Light through the skin. 0.4 let the sun behind him out at the front and flattened the whole face: a trace is kept, for the ears.
+/** Light through the skin. 0.4 let the sun behind him out at the front and flattened the whole face: a trace is kept, for the ears. That light had no skin colour in it, which was the film (skinThrough.ts);
+ *  at 0.35 in his own colour the ears glowed no more than here and the face lost some light, so 0.12 stays (both tried in the game, 2026-12-25).
  *  `assumption:` the amount, by eye. */
 export const HERO_ONE_THROUGH = 0.12;
 /** The few material settings a glTF file cannot carry. The maps stay the file's own. */
@@ -86,6 +88,7 @@ export function finishHeroOne(meshes: readonly AbstractMesh[], scene: Scene, tie
       const ss = mat.subSurface;               // light through ears and fingers, as every other body has it
       ss.isTranslucencyEnabled = true; ss.translucencyIntensity = HERO_ONE_THROUGH;
       ss.tintColor = new Color3(0.82, 0.36, 0.28); ss.minimumThickness = 0.4; ss.maximumThickness = 2.0;
+      lightThroughSkin(mat);                   // in the skin's own colour, or a sun behind him washes out beard, brows and lips (skinThrough.ts)
     } else if (name.startsWith('jersey') || name.startsWith('shorts')) {
       if (tier !== 'mobile') { mat.sheen.isEnabled = true; mat.sheen.intensity = 0.12; mat.sheen.color = new Color3(1, 1, 1); }
     } else if (name === 'hair.brows') { mat.zOffset = -2; mat.twoSidedLighting = true; }
