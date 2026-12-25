@@ -84,7 +84,8 @@ def refine(P, F, N, attrs, mask, k=.75):
     """Split the marked faces and lift the new points onto the smooth surface the normals describe (Phong tessellation)."""
     n0 = len(P); e = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); ue, inv = np.unique(e, axis=0, return_inverse=True); inv = inv.ravel(); cut = np.zeros(len(ue), bool); n = len(F)
     for r in range(3): cut[inv[r * n:(r + 1) * n][mask]] = True
+    w = weld_ids(P); wk = np.sort(w[ue], 1); _, g = np.unique(wk, axis=0, return_inverse=True); g = g.ravel()
     if not mask.all():      # the two sides of a texture seam split together, or a crack opens along it
-        w = weld_ids(P); wk = np.sort(w[ue], 1); _, g = np.unique(wk, axis=0, return_inverse=True); g = g.ravel(); hit = np.zeros(g.max() + 1, bool); hit[g[cut]] = True; cut = hit[g]
-    a, b = ue[cut].T; m = (P[a] + P[b]) / 2; pa = m - ((m - P[a]) * N[a]).sum(1, keepdims=True) * N[a]; pb = m - ((m - P[b]) * N[b]).sum(1, keepdims=True) * N[b]; q = m + k * ((pa + pb) / 2 - m)
+        hit = np.zeros(g.max() + 1, bool); hit[g[cut]] = True; cut = hit[g]
+    a, b = ue[cut].T; m = (P[a] + P[b]) / 2; pa = m - ((m - P[a]) * N[a]).sum(1, keepdims=True) * N[a]; pb = m - ((m - P[b]) * N[b]).sum(1, keepdims=True) * N[b]; q = m + k * ((pa + pb) / 2 - m); rim = (np.bincount(g, np.bincount(inv, minlength=len(ue)))[g] < 2)[cut]; q[rim] = m[rim]      # where this piece meets another the new points stay on the edge, or slits open there
     P2, F2, *A = subdivide(P, F, *attrs, mask=mask); P2[n0:] = q; return P2, F2, A
