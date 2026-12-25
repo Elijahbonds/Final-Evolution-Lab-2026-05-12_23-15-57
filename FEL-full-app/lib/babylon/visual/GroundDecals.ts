@@ -113,6 +113,8 @@ export interface GroundDecalsHandle {
    *  full strength for the life of the pool (a placed mark: Nexus Studio's ground marks) — it never fades, and a transient
    *  stamp never takes its slot; `cap` kept marks per kind at most. */
   stamp(kind: DecalKind, x: number, z: number, yaw?: number, opts?: { y?: number; scale?: number; pitch?: number; tint?: readonly [number, number, number]; persist?: boolean }): void;
+  /** Draw a kind's mesh empty for its first frames (behind the splash), then hide it until a mark lands (WARM_FRAMES). */
+  warm(kind: DecalKind): void;
   /** Live marks of a kind (for probes and tests). */
   live(kind: DecalKind): number;
   /** The newest mark of a kind, for probes and tests: its instance colour and how far its face tips from level (1 = flat). */
@@ -120,7 +122,11 @@ export interface GroundDecalsHandle {
   dispose(): void;
 }
 
-interface Pool { mesh: Mesh; mats: Float32Array; cols: Float32Array; born: Float32Array; cursor: number; count: number }
+interface Pool { mesh: Mesh; mats: Float32Array; cols: Float32Array; born: Float32Array; cursor: number; count: number; warm: number }
+/** lane/swap-in: a mark's shader was built at the first mark, in the middle of play: the worst frame of a 3v3 run on a phone. The modes that scuff a court draw the
+ *  empty mesh for this many frames as they open (the lights settle in the first dozen, and a changed light is another shader); it is then out of the draw list again. */
+export const WARM_FRAMES = 60;
+export const WARM_SCUFFS: ReadonlySet<string> = new Set(['onevone', 'threevthree', 'threepoint', 'dunk', 'dunkduel']);
 
 export function mountGroundDecals(scene: Scene, tier: QualityTier): GroundDecalsHandle {
   const cap = decalCap(tier), life = decalLife(tier);
@@ -142,7 +148,8 @@ export function mountGroundDecals(scene: Scene, tier: QualityTier): GroundDecals
     for (let i = 0; i < cap; i++) Matrix.Scaling(0, 0, 0).copyToArray(mats, i * 16);
     mesh.thinInstanceSetBuffer('matrix', mats, 16, false);
     mesh.thinInstanceSetBuffer('color', cols, 4, false);
-    p = { mesh, mats, cols, born, cursor: -1, count: 0 };
+    p = { mesh, mats, cols, born, cursor: -1, count: 0, warm: 0 };
+    mesh.onAfterRenderObservable.add(() => { if (p!.warm > 0 && --p!.warm === 0 && !p!.count) mesh.isVisible = false; });
     pools.set(kind, p);
     return p;
   };
@@ -163,7 +170,7 @@ export function mountGroundDecals(scene: Scene, tier: QualityTier): GroundDecals
   });
   return {
     stamp(kind, x, z, yaw = 0, opts = {}) {
-      const p = pool(kind);
+      const p = pool(kind); if (!p.mesh.isVisible) p.mesh.isVisible = true;
       const slot = slotFor(p.cursor, cap, p.born, opts.persist === true);
       if (slot < 0) return;   // every slot holds a kept mark: a transient mark has nowhere to go
       p.cursor = slot;
@@ -178,6 +185,7 @@ export function mountGroundDecals(scene: Scene, tier: QualityTier): GroundDecals
       p.count = Math.min(cap, p.count + 1);
       p.mesh.thinInstanceBufferUpdated('matrix'); p.mesh.thinInstanceBufferUpdated('color');
     },
+    warm(kind) { const p = pool(kind); if (!p.count) p.warm = WARM_FRAMES; },
     peek(kind) {
       const p = pools.get(kind);
       if (!p || p.cursor < 0) return null;
@@ -279,6 +287,7 @@ export function mountSceneDecals(scene: Scene, tier: QualityTier): GroundDecalsH
   if (!wave2Look(sceneModeId(scene))) return null;
   const h = mountGroundDecals(scene, tier);
   (scene.metadata ??= {}).felDecals = h;
+  if (WARM_SCUFFS.has(sceneModeId(scene) ?? '')) h.warm('scuff');
   return {
     ...h,
     stamp: h.stamp, live: h.live,
