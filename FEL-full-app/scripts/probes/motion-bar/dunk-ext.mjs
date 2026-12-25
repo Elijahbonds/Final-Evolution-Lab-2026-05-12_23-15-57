@@ -34,7 +34,7 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
   const S = (fn) => ev((f) => window.__FEL_DEV__.scene.metadata.onevone[f](), fn);
   const steer = (m) => ev((mag) => { let r = window.__FEL_DEV__.hero(); while (r.parent) r = r.parent; const p = r.getAbsolutePosition(), tx = -p.x, tz = -0.6 - p.z, l = Math.hypot(tx, tz) || 1; window.__hg.steer(tx / l, tz / l, mag); return l; }, m);
   await S('offense'); await runFrames(60); if (PACE >= 1) await ev(() => window.__hg.turbo(true));
-  let d = 99; for (let k = 0; k < 200 && d > FROM; k++) { d = await steer(PACE); if (AWAY) await ev(() => { const f = window.__FEL_DEV__.scene.metadata.onevone.foeRoot; f.position.x = 5; f.position.z = 9; }); if (PACE < 1 && d < FROM + 0.35) await ev(() => window.__hg.turbo(true)); await runFrames(2); }
+  let d = 99; for (let k = 0; k < 200 && d > FROM; k++) { d = await steer(PACE); if (AWAY) await ev(() => { const f = window.__FEL_DEV__.scene.metadata.onevone.foeRoot; f.position.x = 5; f.position.z = 9; }); if (PACE < 1 && d < FROM + Number(process.env.MB_LATE ?? 0.35)) await ev(() => window.__hg.turbo(true)); await runFrames(2); }
   if (process.env.MB_STAND === '1') { await ev(() => window.__hg.stick(0, 0)); await runFrames(30); }
   await ev(([n, e]) => { Object.assign(window.__mb, { on: true, want: true, n, every: e }); }, [N, EVERY]); await runFrames(8);
   const f0 = await ev(() => { window.__hg.press('X'); return window.__frameNo; }); await runFrames(10); await ev(() => { window.__hg.release('X'); }); await runFrames(24); await ev(() => { window.__hg.stick(0, 0); window.__hg.turbo(false); }); await runFrames(N * EVERY - 30);

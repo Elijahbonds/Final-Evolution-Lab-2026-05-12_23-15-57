@@ -18,9 +18,9 @@ cannot be seen on the landing, so there it hangs.
 | Take-off | Both arms swing up past the head | Nothing swings | Both arms swing up, off one foot too. They pass the head a tenth of a second after the feet leave |
 | Under the leg | Off hand takes the ball high, one knee drives up, ball goes under that thigh at the top | A hurdle: legs split wide, ball under the front leg | Yours |
 | The sweep | Out wide and long, then over the top | Close to the head | Out wide, elbow 122 degrees or more. A little more bent than you |
-| The slam | Elbow 168 degrees, ball well over the head | Elbow 44 degrees, ball level with the head | Elbow @@ELB@@ degrees, hand 31 to 33 cm over the head |
+| The slam | Elbow 168 degrees, ball well over the head | Elbow 44 degrees, ball level with the head | Elbow 133 degrees, hand 32 cm over the head |
 | After it | Trunk leans away 15 to 26 degrees, off arm straight out, legs open | Upright, arms down | Yours |
-| Landing | Chest folds to the thighs, 79 degrees | 47 degrees | 76 degrees |
+| Landing | Chest folds to the thighs, 79 degrees | 47 degrees | 77 degrees |
 
 What still differs: the time. Your jump lasts 0.92 seconds and the contest's 2.1, because its height is a number you have already tuned. At your
 own speed the rebuilt dunk matches you in every picture; in the game the same body is played slower, mostly in the hang.
@@ -32,7 +32,7 @@ The long stride, the arms, the off arm, the long arm at the ring and the deep la
 | | In your takes | |
 |---|---|---|
 | Both arms swinging up at take-off | Tomahawk, two hand, power: hands at the head within a tenth of a second | Agrees |
-| A long arm at the ring | 138 to 159 degrees on five of six; the two hand 98 | Agrees |
+| A long arm at the ring | 137 to 159 degrees on five of six; the two hand 98 | Agrees |
 | A long last stride | 0.75 to 1.26 m between the feet | Agrees |
 | Folding on the landing | Power 68 degrees, reverse 58, 360 49, two hand 40. Tomahawk 13 and windmill 10 | **Not on those two:** you land them tall. The contest has one landing for all |
 | Arms thrown back before the jump | Only in the video | `assumption:` you do it on a real rim every time |
@@ -88,7 +88,7 @@ Counted from the feet leaving to the ball meeting the ring, then to the floor. T
 **Did anything the player feels change?** With the knob at 0, nothing. With it at 2: every clip keeps its length, its contact moment, the jump, the press and
 the window. "Nearer to life speed" means a shorter piece of your take was chosen for the same clip length. One thing does move: on the two 360s
 the ball reaches the ring 0.3 seconds sooner than today, because the hand no longer hovers beside it. **That needs your yes.** The other
-differences in the table (0.08 seconds and less) are also there between two runs of today's game.
+differences in the table are 0.08 seconds or less: two films of the same rebuilt dunk differ by as much.
 
 ## A choice for you: a quicker contest jump (not built)
 
