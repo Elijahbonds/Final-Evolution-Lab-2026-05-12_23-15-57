@@ -63,9 +63,18 @@ The raw take: straight onto our player, not cleaned, not stretched, last steps t
 
 (— : the wind-up of that one is read at a different moment in the two, so the numbers cannot be set side by side.)
 
+**The power slam is not in the table.** Its clip is your take at nearly your own speed (0.65 seconds of it played in 0.60), but in 1v1 a player who sprints in
+always gets the tomahawk or the two-hand flush (filmed
+at four stick speeds: 5.7 to 6.3 m/s each time, and the power slam is for under 5). It plays in the dunk duel and for a rival. So it could not be filmed beside the take the same way.
+
 **What the clean-up changed:** under 6 degrees and 6 cm, except the left arm in one gather, which the camera had lost and which was bridged.
 **What the game loses:** your run-up into each take (the contest has one gather off one foot and one off two), and your time. **Brought back:** the
 arm swing, the stride, the long arm at the ring, the landing.
+
+**Not right yet, today or rebuilt: the contest's two-hand slam is a one-hand slam when it meets the ring.** The second hand is 60 to 100 cm from the ball and only
+comes up a quarter of a second later. The slam is chosen at the press, 0.12 seconds before the ring, and an arm cannot swing up in that time (tried, taken out: it
+snapped). The cure is to keep both hands on the ball on the way up in every plain slam and let one go for the one-hand ones, as you do. In 1v1 the
+two-hand flush is a different path and was not measured for this.
 
 **Which takes can be trusted.** Good: My_Movie_123 (tomahawk), the two hand, the windmill from 1.9 to 4.8 seconds, the 360 and the power slam (left arm
 lost for 7 frames). **Not proof of how you move:** the reverse after its landing (the floor drifts 20 cm and the arms are lost) and the height in

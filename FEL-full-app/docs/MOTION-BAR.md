@@ -126,7 +126,8 @@ knowledge of the leading basketball and arena fighting games, used as a bar only
 | Run-up and dribble | left stick | 1 | Mostly | — |
 | One and two-foot take-off | jump | 1 each | **Yes** (gather is yours) | — |
 | Power, 360, windmill | direction and button | 2 | **Yes, yours** | — |
-| Tomahawk, reverse, two hand, double clutch | direction and button | 1 | **Yes, yours** | — |
+| Tomahawk, reverse, double clutch | direction and button | 1 | **Yes, yours** | — |
+| Two hand | direction and button | 1 | Fair | The second hand reaches the ball too late: `docs/DUNK-COMPARE.md` |
 | Between the legs, 360 eastbay | direction and button | 1 each | **Yes, yours** | — |
 | Eastbay, double eastbay, scorpion, cradle, lost and found, hide and seek, behind the back, both fakes, 360 windmill, 720, tap | direction and button | 1 each | Fair, drawn | Real hips under a real ball. **You can do these: film them first** |
 | Off the glass, bounce, self lob, kick up, cartwheel, handspring, flip | set-up buttons | 1 each | Fair | — |
