@@ -4,12 +4,16 @@ import { describe, expect, it } from 'vitest';
 import { NullEngine, PBRMaterial, Scene, SceneLoader, ShaderLanguage, TransformNode, type AbstractMesh, type Mesh } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { gateContainerRig } from '../anim/rigNormalize';
-import { defaultEquipped, defaultFace, SKIN_TONES } from '../../closet/wearable-catalog';
+import { defaultEquipped, defaultFace, SKIN_TONES, WEARABLES } from '../../closet/wearable-catalog';
 import { hairMeshesOf } from '../creator/hair/renderHair';
 import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
-import { bareScale, dressHeroOne, skinOf, finishedFace, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS } from './heroOneDress';
+import { bareScale, dressHeroOne, skinOf, finishedFace, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS, sheetOf } from './heroOneDress';
 import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, widen, type HeroSheet, type Rect } from './heroOnePaint';
-import { HERO_ONE_CAN } from './heroOneWho';
+import { KIT_PACKS } from './kit';
+import { canFor, HERO_ONE_CAN } from './heroOneWho';
+import { CAST_ONE_MOBILE_URL, CAST_ONE_URL } from './castOne';
+import { ALL_EARNED_LOOKS } from '../../rewards/earnedLooks';
+import { ALL_SEASON_WEARABLES } from '../../season/golden-hour';
 import { finishedPaintOf } from '../creator/paint/renderPaint';
 import { emptyCreatorDoc as blankDoc } from '../../creator/look/doc';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
@@ -102,3 +106,19 @@ describe('a menu option is a face shape', () => {
     expect(Object.values(finishedFace(id())).filter((v) => v > 0)).toEqual([]);
   });
 });
+
+/** How far apart two linear colours look (CIE Lab distance; about 2 is the least an eye tells, 20 is another colour). */
+const lab = (c: readonly number[]): number[] => { const [r, g, b] = c, f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+const apart = (a: readonly number[], b: readonly number[]): number => { const p = lab(a), q = lab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+it.each([['him', 'desktop', HERO_ONE_URL], ['him', 'mobile', HERO_ONE_MOBILE_URL], ['her', 'desktop', CAST_ONE_URL], ['her', 'mobile', CAST_ONE_MOBILE_URL]] as const)('%s, %s: everything a player buys or earns looks different from the plain made kit', async (who, tier, url) => {
+  const b = await up(url, tier), sex = who === 'him' ? 'kit-male' as const : 'kit-female' as const, free = defaultEquipped(), same: string[] = [];
+  const wearing = (slot: 'tops' | 'shorts' | 'shoes', item: string | null): PlayerIdentity => identityFrom({ skins: [], look: { face: { ...defaultFace(), skinTone: SKIN_TONES[0] }, equipped: { ...free, ...(item ? { [slot]: item } : {}) }, jersey: { number: 0, name: '' } } }, { body: sex, guest: false, frame: null, palette: null }, null);
+  /** the garment's own colour on every part of the body that draws it */
+  const drawn = (slot: string, id: PlayerIdentity): number[][] => { dressHeroOne(b.body, id, b.scene, tier, canFor(sex)); const out: number[][] = []; for (const m of new Set(b.body.meshes.map((q) => q.material))) { if (!(m instanceof PBRMaterial)) continue; const p = paintOf(m); if (p?.kind !== 'cloth') continue; sheetOf(m, tier === 'mobile')?.zones?.forEach((z, i) => { if (z.part === slot) out.push([p.mains[i].x, p.mains[i].y, p.mains[i].z]); }); } return out; };
+  for (const slot of ['tops', 'shorts', 'shoes'] as const) {
+    const plain = drawn(slot, wearing(slot, null)); expect(plain.length, slot).toBeGreaterThan(0);
+    for (const w of [...WEARABLES, ...ALL_EARNED_LOOKS, ...ALL_SEASON_WEARABLES]) { if (w.slot !== slot || w.itemId === free[slot] || KIT_PACKS[w.itemId]) continue;   // (a jersey with a cut of its own is told by the cut: the Gridiron's dark red is near her kit's)
+      const d = Math.max(...drawn(slot, wearing(slot, w.itemId)).map((c, i) => apart(c, plain[i]))); if (d < 20) same.push(`${w.itemId} (${w.accent}): ${d.toFixed(1)}`); }
+  }
+  expect(same).toEqual([]); b.scene.dispose();
+}, 60_000);
