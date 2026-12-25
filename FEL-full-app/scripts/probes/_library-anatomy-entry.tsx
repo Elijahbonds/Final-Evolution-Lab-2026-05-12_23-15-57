@@ -44,7 +44,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 
 // ?wear=<url>: the stage's player wears this body file (the finished 1v1 player: /models/players/hero-one/hero-one.glb)
 const wear = new URLSearchParams(location.search).get('wear');
-if (wear) void import('@/lib/babylon/core/CharacterLibrary').then(({ CharacterLibrary }) => { const spawn = CharacterLibrary.spawn.bind(CharacterLibrary); CharacterLibrary.spawn = (scene, url, o) => { (scene.metadata ??= {}).felHeroOverride = wear; console.info('[FEL-LIBRARY] wears', wear); return spawn(scene, url, o); }; });
+const dressed = !wear ? Promise.resolve() : import('@/lib/babylon/core/CharacterLibrary').then(({ CharacterLibrary }) => { const spawn = CharacterLibrary.spawn.bind(CharacterLibrary); CharacterLibrary.spawn = (scene, url, o) => { (scene.metadata ??= {}).felHeroOverride = wear; console.info('[FEL-LIBRARY] wears', wear); return spawn(scene, url, o); }; });
 
 (window as unknown as { __rig: unknown }).__rig = { mode, a, b, entries: entries.length };
 
@@ -85,7 +85,7 @@ if (mode === 'avatar') {
   // ?w=&h= sizes the stage like the sheet does on a phone (358×268 at 390 px); default: the whole window
   const q = new URLSearchParams(location.search);
   const size = q.get('w') ? { width: `${q.get('w')}px`, height: `${q.get('h')}px` } : { width: '100vw', height: '100vh' };
-  root.render(createElement('div', { style: { ...size, background: '#07070d' } }, createElement(Stage)));
+  void dressed.then(() => root.render(createElement('div', { style: { ...size, background: '#07070d' } }, createElement(Stage))));      // (the first page raced the spawn and kept the kit body)
 } else {
   root.render(createElement('div', { className: 'min-h-screen bg-[#050505] pb-20' }, createElement(Ui)));
 }

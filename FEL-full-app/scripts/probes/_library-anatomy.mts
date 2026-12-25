@@ -214,8 +214,8 @@ async function uiJob(): Promise<void> {
       await page.waitForSelector('[data-testid="library-browser"]', { timeout: 60_000 });
       await page.fill('input[aria-label="Search the exercise library"]', s.q); await page.waitForTimeout(700);
       if (s.tab !== 'card') {
-        await page.locator(`[data-testid="library-card"]`).first().locator(`[data-testid="card-link-${s.tab}"]`).click();
-        await page.waitForSelector('[data-testid="library-sheet"]');
+        await page.locator(`[data-testid="library-card"]`).first().click();      // (the card is one button now: the tab is picked on the sheet)
+        await page.waitForSelector('[data-testid="library-sheet"]'); const tab = page.locator(`[data-testid="demo-tab-${s.tab}"]`); if (await tab.count()) await tab.click();
         if (s.tab === 'demo' || s.tab === 'muscles') { try { await stageReady(page, 240_000); } catch { /* the cue card has no stage */ } await page.waitForTimeout(Number(process.env.SETTLE ?? 1200)); }
       }
     } catch (e) { errors.push(String(e)); }
