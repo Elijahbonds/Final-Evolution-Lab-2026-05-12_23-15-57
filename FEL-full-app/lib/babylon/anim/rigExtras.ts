@@ -197,7 +197,7 @@ export function installRigExtras(o: { scene: Scene; root: TransformNode; skeleto
 const ease = (x: number): number => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 const gapTo = (c: V, h: HandFacts, r: number): number => Math.max(0, len(sub(c, h.knuckles)) - r);
 /** On the palm's side of the hand, or beside it: a ball behind the back of the hand is not one to turn to. */
-const handled = (c: V, h: HandFacts): boolean => { const l = h.fore, a = add(c, l, -dot(c, l)), b = add(h.ball, l, -dot(h.ball, l)); return dot(unit(a), unit(b)) > -0.5; };
+const handled = (c: V, h: HandFacts): boolean => { const l = h.fore, a = add(c, l, -dot(c, l)), b = add(h.ball, l, -dot(h.ball, l)); return dot(unit(a), unit(b)) > -0.8; };
 /** The ball's own size, not its box's: a spinning ball's box grows by half. */
 const _s = new Vector3();
 function ballRadius(ball: AbstractMesh): number { const e = ball.getBoundingInfo().boundingBox.extendSize, m = ball.getWorldMatrix(); m.decompose(_s); return Math.min(e.x * Math.abs(_s.x), e.y * Math.abs(_s.y), e.z * Math.abs(_s.z)) || 0.12; }
