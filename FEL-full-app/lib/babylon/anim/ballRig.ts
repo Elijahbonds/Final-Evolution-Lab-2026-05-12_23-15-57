@@ -1,7 +1,8 @@
 // ballRig (Babylon) — the ball lives in the hands. Ends the floor-ball and
 // invisible-flight bugs. Eastbay path is keyed to timing.ts timestamps.
 
-import { Matrix, Vector3 } from '@babylonjs/core';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core';
+import { shapeReach, type ArmChain } from './HandIK';
 import type { AbstractMesh, Skeleton, TransformNode } from '@babylonjs/core';
 import { EASTBAY_TIMING as T } from './authored/timing';
 import { boneNode, findBone } from './boneLookup';
@@ -28,18 +29,43 @@ export function palmOffsetOf(ball: AbstractMesh, hand: 'LeftHand' | 'RightHand' 
   return ball.metadata?.felPalmMirrorLeft && /Left/.test(hand) ? PALM_OFFSET_LEFT : PALM_OFFSET;
 }
 
-const _wd = new Vector3(), _wn = new Vector3();
+const WRIST_ROUNDS = 7;
+const _wd = new Vector3(), _wn = new Vector3(), _wf = new Vector3(), _wh = new Vector3(), _wl = new Vector3(), _wt = new Vector3(), _we = new Vector3(), _wq = new Quaternion();
 /**
  * lane/rig-bar: the wrist's place for a PALM on the ball. The dribble aims the hand joint at a point `above` the ball's centre (a wrist standing on the
  * ball), which put the wrist and the forearm in the ball on a body with a real hand. A body with fingers (rigExtras, knob anim.rigExtras) carries where its
- * own palm holds a ball: `along` the forearm's line and `off` it. The wrist moves back along the forearm by the one and stands off by the other. Any
+ * own palm holds a ball: `along` the hand's line and `off` it. The wrist moves back along the hand by the one and stands off by the other. Any
  * other body: nothing changes.
  */
-export function wristForPalm(hand: TransformNode, elbow: TransformNode, target: Vector3, above: number): void {
-  const m = (hand.metadata as { felPalmAt?: { along: number; off: number } } | null | undefined)?.felPalmAt; if (!m) return;
-  elbow.computeWorldMatrix(true); target.subtractToRef(elbow.getAbsolutePosition(), _wd); if (_wd.lengthSquared() < 1e-6) return; _wd.normalize();
-  _wn.set(0, 1, 0).subtractInPlace(_wd.scale(_wd.y)); if (_wn.lengthSquared() < 1e-3) return; _wn.normalize();
-  target.y -= above; target.addInPlace(_wn.scaleInPlace(m.off)).subtractInPlace(_wd.scaleInPlace(m.along));
+export function wristForPalm(arm: ArmChain, target: Vector3, above: number, pole: Vector3): void {
+  const m = (arm.hand.metadata as { felPalmAt?: { along: number; off: number; fore: Vector3 } } | null | undefined)?.felPalmAt; if (!m) return;
+  arm.shoulder.computeWorldMatrix(true); arm.elbow.computeWorldMatrix(true); arm.hand.computeWorldMatrix(true);
+  const s = arm.shoulder.getAbsolutePosition(), e = arm.elbow.getAbsolutePosition(), h = arm.hand.getAbsolutePosition(), A = Vector3.Distance(s, e), B = Vector3.Distance(e, h);
+  // the hand need not run straight on from the forearm (a dribble cocks the wrist): it keeps the angle the clip gives it while the arm swings to the ball
+  h.subtractToRef(e, _wf).normalize(); Vector3.TransformNormalToRef(m.fore, arm.hand.getWorldMatrix(), _wh).normalize();
+  target.y -= above; _wt.copyFrom(target); _wt.y += m.off; _we.copyFrom(e);
+  // the solve moves the elbow, and the hand's line with it: a few rounds find the wrist and the elbow that belong together
+  for (let k = 0; k < WRIST_ROUNDS; k++) {
+    if (pole.lengthSquared() > 1e-8) {
+      const r = shapeReach(s, e, h, _wt, pole), d = r.target.subtract(s), l = Math.max(1e-4, Math.min(A + B - 1e-4, d.length())); d.normalize();
+      const a = Math.max(-A, Math.min(A, (A * A + l * l - B * B) / (2 * l))), q = r.pole.subtract(d.scale(Vector3.Dot(r.pole, d)));
+      if (q.lengthSquared() > 1e-8) s.addToRef(d.scale(a), _we).addInPlace(q.normalize().scaleInPlace(Math.sqrt(Math.max(0, A * A - a * a))));
+    }
+    _wt.subtractToRef(_we, _wd); if (_wd.lengthSquared() < 1e-6) break; _wd.normalize();
+    Quaternion.FromUnitVectorsToRef(_wf, _wd, _wq); _wh.rotateByQuaternionToRef(_wq, _wd);
+    _wn.set(0, 1, 0).subtractInPlace(_wl.copyFrom(_wd).scaleInPlace(_wd.y)); if (_wn.lengthSquared() < 1e-3) break; _wn.normalize();
+    _wl.copyFrom(target).addInPlace(_wn.scaleInPlace(m.off)).subtractInPlace(_wd.scaleInPlace(m.along)); Vector3.LerpToRef(_wt, _wl, k === 0 || k === WRIST_ROUNDS - 1 ? 1 : 0.6, _wt);
+  }
+  target.copyFrom(_wt);
+}
+
+/**
+ * lane/rig-bar: the bounce was lifted until the WRIST could follow it standing on the ball (Dribble.fitDribbleToReach). A real palm lies on the ball with
+ * the wrist behind and above it, so at that height the wrist met the shoulder at the top of every bounce. A body with its own palm bounces this much lower (m).
+ */
+export const PALM_BOUNCE_LOWER = 0.08;
+export function lowerForPalm<P extends { palmY: number }>(hand: TransformNode | null | undefined, p: P): P {
+  return (hand?.metadata as { felPalmAt?: unknown } | null | undefined)?.felPalmAt ? { ...p, palmY: p.palmY - PALM_BOUNCE_LOWER } : p;
 }
 
 /**

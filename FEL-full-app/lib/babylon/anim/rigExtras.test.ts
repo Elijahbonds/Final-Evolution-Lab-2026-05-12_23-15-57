@@ -12,7 +12,10 @@ import { boneNode } from './boneLookup';
 import { CharacterAnimator } from './CharacterAnimator';
 import { registerAuthoredClips } from './authored';
 import { registerMirroredClips, SPAWN_MIRROR_BASES } from './mirrored-clips';
-import { polishDribbleHand, wristForPalm } from './ballRig';
+import { attachBallToHand, lowerForPalm, polishDribbleHand, wristForPalm } from './ballRig';
+import { mountAnimPolish, type AnimPolishOpts } from './animPolish';
+import { mountBallCarry } from './ballCarry';
+import { armChain, reachArm, shapeReach } from './HandIK';
 import { mountMotionLayers } from './motionLayers';
 import { SCAN_IRON, seenIron } from './seenIron';
 import { setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
@@ -196,11 +199,28 @@ describe('the hands', () => {
   });
   it('a live dribble: the wrist stands behind the ball by the palm\'s own place, and any other body\'s target is not touched', () => {
     const b = spawn(at.get(FILES[0] + '.rig')!, 15), f = felRigOf(b.nodes)!.hands.Left, hand = boneNode(b.skeleton, 'LeftHand')!, elbow = boneNode(b.skeleton, 'LeftForeArm')!, c = elbow.computeWorldMatrix(true) && elbow.getAbsolutePosition().add(new Vector3(0.1, -0.12, 0.25));
-    const t = c.add(new Vector3(0, 0.12, 0)); hand.metadata = null; const was = t.clone(); wristForPalm(hand, elbow, t, 0.12); expect(t.equals(was)).toBe(true);
-    hand.metadata = { felPalmAt: { along: f.ball.reduce((s, v, i) => s + v * f.fore[i], 0), off: Math.hypot(...f.ball.map((v, i) => v - f.fore[i] * f.ball.reduce((s, q, j) => s + q * f.fore[j], 0))) } };
-    wristForPalm(hand, elbow, t, 0.12); expect(Vector3.Distance(t, c)).toBeCloseTo(Math.hypot(...f.ball), 3); expect(t.y).toBeGreaterThan(c.y); expect(Vector3.Distance(t, elbow.getAbsolutePosition())).toBeLessThan(Vector3.Distance(was, elbow.getAbsolutePosition()));
+    const arm = armChain(b.skeleton, 'Left')!, pole = new Vector3(-0.2, -0.3, -1), t = c.add(new Vector3(0, 0.12, 0)); hand.metadata = null; const was = t.clone(), P = { palmY: 1.1 }; wristForPalm(arm, t, 0.12, pole); expect(t.equals(was)).toBe(true); expect(lowerForPalm(hand, P)).toBe(P);
+    const along = f.ball.reduce((s, v, i) => s + v * f.fore[i], 0), off = Math.hypot(...f.ball.map((v, i) => v - f.fore[i] * along)); hand.metadata = { felPalmAt: { along, off, fore: Vector3.FromArray(f.fore) } }; expect(lowerForPalm(hand, P).palmY).toBeLessThan(1.1);
+    wristForPalm(arm, t, 0.12, pole); expect(Vector3.Distance(t, c)).toBeCloseTo(Math.hypot(...f.ball), 2); expect(t.y).toBeGreaterThan(c.y);
+    // the elbow it counted on is the one the solve gives: the ball then lies where the palm holds it, along the hand and off it
+    const sh = shapeReach(arm.shoulder.getAbsolutePosition(), elbow.getAbsolutePosition(), hand.getAbsolutePosition(), t, pole); reachArm(arm, sh.target, sh.pole); for (const q of [arm.shoulder, elbow, hand]) q.computeWorldMatrix(true); const got = Vector3.TransformCoordinates(c, hand.getWorldMatrix().clone().invert()), a = Vector3.Dot(got, Vector3.FromArray(f.fore)); expect(Math.abs(a - along), 'along the hand').toBeLessThan(0.02);
     b.root.dispose();
   });
+  it.each(FILES)('%s: whole bounces with the polish on: the palm meets the ball at the top, lets it go to the floor, and never jumps', async (f) => {
+    const s = new Scene(new NullEngine()); let T = 5000; const now = vi.spyOn(performance, 'now').mockImplementation(() => T); vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60); new FreeCamera('c', new Vector3(0, 1, -3), s);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('anim.rigExtras', 1);
+    const b = spawn(await load(s, `${f}.rig.glb`), 18), hand = boneNode(b.skeleton, 'LeftHand')!; b.root.scaling.setAll(1); for (const g of b.groups) g.name = g.name.replace(/_c\d+$/, ''); const an = new CharacterAnimator(s, b.groups); registerAuthoredClips(an, s, b.skeleton);
+    installRigExtras({ scene: s, root: b.root, skeleton: b.skeleton, clip: () => an.currentGroup?.name ?? '', tier: 'desktop' }); const ball = MeshBuilder.CreateSphere('b', { diameter: 0.24 }, s); ball.metadata = { felPalmMirrorLeft: true }; attachBallToHand(ball, b.skeleton, 'LeftHand');
+    const layers = mountMotionLayers({ scene: s, skeleton: b.skeleton, root: b.root, ball, hinge: false }), carry = mountBallCarry({ scene: s, ball, root: b.root, skeleton: b.skeleton, hoops: true }); layers.setContactHands(() => carry.move?.contactRig ?? []); layers.mountHinge();
+    mountAnimPolish({ scene: s, skeleton: b.skeleton, root: b.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => polishDribbleHand(b.skeleton, carry.active ? (carry.crossing ? 'both' : carry.handBone) : null) } as unknown as AnimPolishOpts);
+    const names = b.skeleton.bones.map((q) => q.name.replace(/_c\d+$/, '')), skins = b.root.getChildMeshes().filter((q) => q.skeleton && /body/i.test(q.name) && !/under/i.test(q.name) && q.getTotalVertices()).map((q) => { const J = q.getVerticesData('matricesIndices')!, w = q.getVerticesData('matricesWeights')!, own: number[] = []; for (let i = 0; i < J.length / 4; i++) { let h = 0; for (let k = 0; k < 4; k++) if (names[J[i * 4 + k]].startsWith('LeftHand')) h += w[i * 4 + k]; if (h > 0.6) own.push(i); } return { m: q as Mesh, own }; });
+    const rows: { y: number; gap: number; w: Vector3 }[] = []; let rec = false; s.onAfterCameraRenderObservable.add(() => { if (!rec) return; const at_ = ball.getAbsolutePosition(), v = new Vector3(); let gap = 9; for (const { m, own } of skins) { const P = m.getPositionData(true, true)!, W = m.getWorldMatrix(); for (const i of own) { Vector3.TransformCoordinatesFromFloatsToRef(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], W, v); gap = Math.min(gap, Vector3.Distance(v, at_) - 0.12); } } rows.push({ y: at_.y, gap, w: hand.getAbsolutePosition().clone() }); });
+    an.play('bball_dribble_idle', { loop: true }); for (let k = 0; k < 250; k++) { T += 1000 / 60; rec = k > 80; carry.update(1 / 60, 0, true); s.render(); }
+    const mid = rows.slice(1, -1), tops = mid.filter((r, k) => r.y > rows[k].y && r.y >= rows[k + 2].y), lows = mid.filter((r, k) => r.y < rows[k].y && r.y <= rows[k + 2].y); expect(tops.length).toBeGreaterThan(3); expect(lows.length).toBeGreaterThan(3);
+    for (const r of tops) expect(Math.abs(r.gap), 'the palm is on the ball at the top').toBeLessThan(0.006); for (const r of lows) expect(r.gap, 'the hand is away from it at the floor').toBeGreaterThan(0.4);
+    expect(rows.filter((r) => r.gap < -0.005).length, 'frames with the hand in the ball').toBeLessThan(10); expect(Math.min(...rows.map((r) => r.gap))).toBeGreaterThan(-0.02); expect(Math.max(...mid.map((r, k) => Vector3.Distance(r.w, rows[k].w))), 'the wrist never jumps').toBeLessThan(0.065);
+    setFeelOverride('anim.rigExtras', 0); setFeelSession('UNKNOWN'); setFeelUser(false); now.mockRestore(); s.dispose();
+  }, 60_000);
   it('after a shot the wrist is bent down over the fingers, by no more than the clip lacks', () => {
     const b = spawn(at.get(FILES[0] + '.rig')!, 11), x = new RigExtras(b.skeleton, felRigOf(b.nodes)!);
     for (const s of ['Left', 'Right'] as const) { expect(Math.abs(x.bentNow(s))).toBeLessThan(0.02); x.setHand(s, HAND_SHAPES.release, null, 0, -1, '', 40); const h = x.hand(s), tips = turn(x.handState(s).turn, h.fore); expect((Math.acos(Math.min(1, tips[0] * h.fore[0] + tips[1] * h.fore[1] + tips[2] * h.fore[2])) * 180) / Math.PI).toBeCloseTo(40, 0); expect(tips[0] * h.palm[0] + tips[1] * h.palm[1] + tips[2] * h.palm[2]).toBeGreaterThan(h.fore[0] * h.palm[0] + h.fore[1] * h.palm[1] + h.fore[2] * h.palm[2]); }

@@ -78,8 +78,13 @@ files, so 0 loads exactly the bytes it did. **If the owner approves:** build in 
   ball, instead of one fixed place for every body. `ballCarry.ts` asks it in six places.
 - **The palm is solved for where the hand is in that picture**, not for the seat it is on its way to, so it does not pass through the ball at the catch or
   before the release.
-- **Hanging on the rim.** `rimReach.ts` `hang()` moves the hips until the hand is at the ring with a nearly straight arm (97 %), by at most 60 cm up or
-  35 cm down, eased over 0.045 s, and puts them back after the picture. The game's own hang decides when.
+  The wrist's place is worked out with the elbow the solve will give, not the clip's (`ballRig.wristForPalm`), and the bounce tops out 8 cm lower on
+  these bodies (`PALM_BOUNCE_LOWER`): it had been lifted until a wrist standing on the ball could follow it, and with a real palm the wrist met the shoulder.
+  The polish (`animPolish.ts`) knows one palm for every body and pulled that hand 8 cm into the ball, so a body with its own palm tells it there is no
+  dribble hand (`ballRig.polishDribbleHand`, one word in each mode).
+- **Hanging on the rim.** `rimReach.ts` `hang()` moves the hips until the palm's skin is on the iron with a nearly straight arm (97 %), by at most 60 cm up
+  or 35 cm down, eased over 0.045 s, and puts them back after. The game's own hang decides when. **The iron is the one on the screen** (`seenIron.ts`): the
+  scanned hoop's, 0.31 m from the middle and 2 cm under the rim's point. The built `rim` ring (0.45 m) is hidden, and the glow ring dips where the scan does not.
 - A hand that finds itself inside the ball gets out in 0.02 s; otherwise a turn takes 0.07 s.
 - Gate 0 (`anim/rigNormalize.ts`): a file that says it has the extended skeleton must have all of it, hung in the right places. `REQUIRED_BONES` is as it was.
 - Cost, measured in node: 0.05 ms a body, and 0.17 ms for a hand on a moving ball.
