@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import sharp from 'sharp';
 import { chromiumExe } from '../_chromium.mts';
 const PAGE = process.env.PAGE ?? 'http://127.0.0.1:3983/zone.html', OUT = process.env.OUT ?? '/tmp/rig-bar', PROFILE = process.env.PROFILE ?? 'desktop', WHO = process.env.WHO ?? 'heroOne', SIDES = (process.env.SIDES ?? '0,1').split(',');
+const MODE = process.env.MODE ?? 'onevone', TRIO = MODE === 'threevthree';   // 3v3: MODE=threevthree FROM=2 (the dunk and the hang only)
 const VIEW: Record<string, { width: number; height: number; dpr: number; mobile: boolean }> = { desktop: { width: 1280, height: 800, dpr: 1, mobile: false }, portrait: { width: 390, height: 844, dpr: 3, mobile: true } };
 const RASTER = Number(process.env.RASTER ?? (PROFILE === 'desktop' ? 3 : 4));
 fs.mkdirSync(OUT, { recursive: true });
@@ -25,10 +26,14 @@ const INIT = `(() => {
 })()`;
 // the script of play, a step a drawn frame; a moment stops the clock until node has its pictures
 const PLAY = `(() => {
-  const dev = window.__FEL_DEV__, scene = dev.scene, e = scene.getEngine(), pad = window.__PAD, V = scene.activeCamera.position.constructor, me = window.__LODAB.recs.find((r) => r.body.__fel.role === 'player' && !r.body.root.isDisposed());
+  const dev = window.__FEL_DEV__, scene = dev.scene, e = scene.getEngine(), pad = window.__PAD, V = scene.activeCamera.position.constructor, me = window.__LODAB.recs.find((r) => !r.body.root.isDisposed() && (${TRIO} ? r.body.root === scene.metadata.threevthree.jobs().find((j) => j.id === 'me').root : r.body.__fel.role === 'player'));
   window.__hw = e.getHardwareScalingLevel(); const fast = (on) => { scene.activeCamera.layerMask = on ? 0 : S.mask; scene.shadowsEnabled = !on; const h = window.__hw * (on ? 12 : ${RASTER}); if (e.getHardwareScalingLevel() !== h) e.setHardwareScalingLevel(h); };
   window.__R = () => { try { const h = at(B.get('LeftHand')), q = at(B.get('RightHand')), m = at(B.get('Hips')), r = at(rim()); return [S.all, 'step', S.step, S.f, M().possession(), 'k', M().flightK(), 'hips', m.x.toFixed(2), m.y.toFixed(2), m.z.toFixed(2), 'rim', r.y.toFixed(2), r.z.toFixed(2), 'hands', h.y.toFixed(2), q.y.toFixed(2), handOf(), me.body.animator.currentGroup && me.body.animator.currentGroup.name].join(' '); } catch (e) { return 'x ' + e.message; } };
-  const M = () => scene.metadata.onevone, B = new Map(); for (const x of me.body.skeleton.bones) { const t = x.getTransformNode(); if (t) B.set(x.name.replace(/_c\\d+$/, ''), t); }
+  // 3v3 has no poster of its own to ask for: the 1v1's geometry, by hand (me 5.2 m out with a full tank, one defender 1.3 m out, everyone else off to the sides)
+  const three = scene.metadata.threevthree, M3 = three && { possession: () => (three.carry().mine ? 'mine' : 'theirs'), offense: () => three.offense(), flightK: () => three.flightK(), standing: () => M3.poster(), poster: () => {
+    const all = three.jobs(), mine = all.find((j) => j.id === 'me').root, q = at(rim()), x = mine.position.x - q.x, z = mine.position.z - q.z, l = Math.hypot(x, z) || 1, u = [x / l, z / l], put = (n, d, s) => n.position.set(q.x + u[0] * d + u[1] * s, 0, q.z + u[1] * d - u[0] * s);
+    put(mine, 5.2, 0); three.tank(); let k = 0; for (const j of all) if (j.id !== 'me') { if (j.id === 'foe0') put(j.root, 1.3, 0); else { k++; put(j.root, 6.5, k % 2 ? 3 + k : -3 - k); } } return true; } };
+  const M = () => ${TRIO} ? M3 : scene.metadata.onevone, B = new Map(); for (const x of me.body.skeleton.bones) { const t = x.getTransformNode(); if (t) B.set(x.name.replace(/_c\\d+$/, ''), t); }
   const ball = () => scene.meshes.find((m) => m.metadata && m.metadata.felPalmMirrorLeft && !m.isDisposed()), at = (n) => { n.computeWorldMatrix(true); return n.getAbsolutePosition(); };
   const press = (i, on) => { pad.buttons[i] = { pressed: on, touched: on, value: on ? 1 : 0 }; pad.timestamp = performance.now(); }, handOf = () => { const p = ball() && ball().parent; return p === B.get('LeftHand') ? 'Left' : p === B.get('RightHand') ? 'Right' : null; };
   const rim = () => scene.getMeshByName('rim'), seen0 = () => !rim().isVisible, ringR = () => { if (seen0()) return 0.31; const e = rim().getBoundingInfo().boundingBox.extendSizeWorld; return e.x - e.y; }, ringY = () => at(rim()).y - (seen0() ? 0.022 : 0), near = () => { const b = at(ball()); return V.Distance(at(B.get('LeftHand')), b) < V.Distance(at(B.get('RightHand')), b) ? 'Left' : 'Right'; };
@@ -43,7 +48,7 @@ const PLAY = `(() => {
     const o1 = scene.onBeforeRenderObservable.add(put), o2 = scene.onBeforeActiveMeshesEvaluationObservable.add(put, undefined, true), dof = [], hid = [];
     S.close = (on) => { for (const q of scene.meshes) if (/shot_meter/.test(q.name) && q.isVisible) { q.isVisible = false; hid.push(q); } for (const q of scene.postProcessRenderPipelineManager.supportedPipelines) if (on && q.depthOfFieldEnabled) { q.depthOfFieldEnabled = false; dof.push(q); } }; S.put = put;
     S.go = () => { scene.onBeforeRenderObservable.remove(o1); scene.onBeforeActiveMeshesEvaluationObservable.remove(o2); for (const q of dof) q.depthOfFieldEnabled = true; for (const q of hid) q.isVisible = true; S.cam = null; list = mine; put(); S.done.push(name); S.moment = null; fast(true); window.__freeze = false; }; };
-  S.punches = []; const info = console.info.bind(console); console.info = (...a) => { if (String(a[0]).includes('[JUICE-LOOK] punch')) S.punches.push(S.all); if (String(a[0]).includes('rim hang: ring held')) S.hang = S.all; info(...a); };
+  S.punches = []; const info = console.info.bind(console); console.info = (...a) => { if (String(a[0]).includes('[JUICE-LOOK] punch')) S.punches.push(S.all); if (/rim hang: ring held|3V3-DUNK\\] rim hang/.test(String(a[0]))) S.hang = S.all; info(...a); };
   const alive = (what) => { if (S.punches.length && !S.told) { if (S.all - S.punches[0] >= ${Number(process.env.ALIVE ?? 300)}) { S.told = 1; S.log.push(what + ': basket at frame ' + S.punches[0] + ', still drawing at ' + S.all + ' (' + ((S.all - S.punches[0]) / 60).toFixed(1) + ' s on)'); S.punches = []; return true; } } return false; };
   const next = () => { S.step++; S.f = 0; };
   const stick = (x, z) => { const c = scene.activeCamera, f = c.getForwardRay().direction.clone(); f.y = 0; f.normalize(); pad.axes[0] = x * f.z - z * f.x; pad.axes[1] = -(x * f.x + z * f.z); pad.timestamp = performance.now(); };
@@ -92,10 +97,10 @@ const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-g
 const info: Record<string, unknown> = {}, bad: string[] = [];
 for (const side of SIDES) {
   const ctx = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr, isMobile: v.mobile, hasTouch: v.mobile }); await ctx.addInitScript({ content: INIT }); const p = await ctx.newPage(); p.setDefaultTimeout(400000);
-  p.on('pageerror', (e) => { bad.push(`${side} ${e.message.slice(0, 200)}`); say(`${side} PAGE ERROR ${e.message.slice(0, 300)}`); }); p.on('console', (m) => { if (/JUICE-LOOK|FEL-CHAR\]|FEL-RIG|1V1-CONTACT|Unable|undeclared/i.test(m.text())) say(`${side} ${m.text().slice(0, 200)}`); });
+  p.on('pageerror', (e) => { bad.push(`${side} ${e.message.slice(0, 200)}`); say(`${side} PAGE ERROR ${e.message.slice(0, 300)}`); }); p.on('console', (m) => { if (/JUICE-LOOK|FEL-CHAR\]|FEL-RIG|1V1-CONTACT|3V3-DUNK|3V3-CONTACT|Unable|undeclared/i.test(m.text())) say(`${side} ${m.text().slice(0, 200)}`); });
   const got: string[] = []; p.on('request', (r) => { if (/hero-one|cast-one/.test(r.url())) got.push(r.url().split('/').pop()!); });
   try {
-    await p.goto(`${PAGE}?mode=onevone&dummy=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ [`art.${WHO}`]: 1, 'anim.rigExtras': Number(side), 'art.glassBackboard': 1 }))}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${PAGE}?mode=${MODE}&dummy=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ [`art.${WHO}`]: 1, 'anim.rigExtras': Number(side), 'art.glassBackboard': 1 }))}`, { waitUntil: 'domcontentloaded' });
     for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(300); continue; } held = 0; await p.waitForTimeout(500); }
     if (await p.evaluate(() => (window as any).__phase) !== 'playing') { say(`${side} never played`); continue; }
     await p.evaluate(DEEPF); await p.evaluate(PLAY); const out: Record<string, unknown> = {}; info[side] = out; say(`${side} files ${got} joints ${await p.evaluate('window.__S.me.body.skeleton.bones.length')}`);
