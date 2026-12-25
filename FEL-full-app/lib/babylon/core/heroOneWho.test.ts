@@ -7,7 +7,7 @@ import { ALL_SEASON_WEARABLES } from '../../season/golden-hour';
 import { humanHue, linearOf, skinAlbedo } from './heroOnePaint';
 import { BEARD_STYLES, emptyCreatorDoc } from '../../creator/look/doc';
 import { identityFrom, type HeroBodyAnswer, type PlayerIdentity } from './playerIdentity';
-import { accentChosen, canFor, CAST_ONE_CAN, HERO_ONE_CAN, heroOneFor, neverChanged } from './heroOneWho';
+import { accentChosen, canFor, colourChosen, CAST_ONE_CAN, HERO_ONE_CAN, heroOneFor, neverChanged } from './heroOneWho';
 
 const GUEST: HeroBodyAnswer = { body: 'kit-male', guest: true, frame: null, palette: null };
 const IN: HeroBodyAnswer = { ...GUEST, guest: false };
@@ -92,3 +92,12 @@ describe('what keeps today’s body', () => {
 });
 
 it('never changed means just that', () => { expect(neverChanged(player())).toBe(true); expect(neverChanged(player({ jersey: { number: 7, name: '' } }))).toBe(false); });
+
+it('a bought or earned garment shows in its own colour with nobody picking one; what an account is born in stays as made', () => {
+  const free = defaultEquipped(), sold = [...WEARABLES, ...ALL_EARNED_LOOKS, ...ALL_SEASON_WEARABLES];
+  for (const s of ['tops', 'shorts', 'shoes'] as const) {
+    expect(colourChosen(player(), s), s).toBe(false);
+    const own = sold.filter((w) => w.slot === s && w.itemId !== free[s]); expect(own.length, s).toBeGreaterThan(0);
+    for (const w of own) expect(colourChosen(player({ equipped: { [s]: w.itemId } }), s), w.itemId).toBe(true);
+  }
+});

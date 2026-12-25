@@ -90,10 +90,15 @@ The list is docs/HERO-CLOSET.md, sections 1, 2 and 5. "Closed" = the rule (`hero
 | Parts, Creator clothes, full suit, hidden parts, the Lab Visor | closed | the same way |
 | Headbands, wristbands, sleeves, socks, chain | closed | cut from the body's own skin (`finishedAcc.ts`) |
 | Bought and earned jerseys and shorts | closed | in their own colours; the two jerseys with a cut of their own are let out to these bodies |
-| Bought shoes | closed, one compromise | `assumption:` both store shoes are drawn as the one modelled shoe, told apart by colour |
+| Bought shoes | closed, **for the owner to decide** | see below |
 | Blue, green or grey skin | closed | worn as picked |
 | The owner's scan | open | his own body; not touched |
 | A look that could not be read (no network) | open, on purpose | a guess could hide something he owns |
 | A device drawing through WebGPU | open | the recolouring is WebGL only, which is what the game uses |
 | The Muscles tab | open | no finished body has muscles modelled under its clothes |
 | Sports, fights, boards and vehicles with an outfit of their own | open | each needs its outfit on these bodies (HERO-CLOSET.md section 6) |
+
+**What a buyer of shoes sees.** The store has two pairs: Flight Trainers (every account is born with them) and Evolution Low-Tops (800 coins). On the old body they are two
+different shoes. On the finished bodies there is one modelled shoe, so the Evolution pair is **the same shoe as the free one, in its own cyan** (or the colour the buyer picks);
+the free pair stays white and black as made until a colour is picked. A free player who picks the same cyan looks the same as the buyer. Nothing is lost from the account and no
+price changed. The choices: leave it at colour, or model a second shoe for both bodies (body-file work, the same for each later pair).

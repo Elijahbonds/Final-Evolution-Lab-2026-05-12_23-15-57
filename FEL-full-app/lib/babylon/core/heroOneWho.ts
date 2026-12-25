@@ -115,6 +115,7 @@ export function neverChanged(id: PlayerIdentity): boolean {
  *  changes the clothes. `palette`: the colours in force, when a draft lays its own over the saved ones. */
 export function colourChosen(id: PlayerIdentity, slot: (typeof SLOTS)[number], palette: PlayerIdentity['palette'] = id.palette): boolean {
   const item = id.wardrobe[slot], c = COLOUR_OF[slot];
+  if (item && !FREE_ITEMS.has(item)) return true;   // bought or earned: it shows in its own colour, as on today's body, never as the kit every account is born in
   return !same(palette[c], (item && getWearable(item)?.accent) || GUEST[c]);
 }
 export function accentChosen(id: PlayerIdentity, palette: PlayerIdentity['palette'] = id.palette): boolean { return !same(palette.accent, id.card?.accent ?? GUEST.accent); }
