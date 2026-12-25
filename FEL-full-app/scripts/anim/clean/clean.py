@@ -81,12 +81,13 @@ def todo():
 for name, c, spec in todo():
     if not only.search(name) or name in pk['keep']: continue
     air, ex = bool(re.search(pk['air'], name)), c['suite'] == 'exercise'                 # an exercise keeps its arms as they are: how far they fold is the exercise
-    r = clean(c, rig, air, elbows=not ex, spec=spec); b, a = r['before'], r['after']; why = [w for w in worse(b, a, not air) if not (spec and w == 'snap')]
+    r = clean(c, rig, air, elbows=not ex, spec=spec, demo=ex); b, a = r['before'], r['after']; why = [w for w in worse(b, a, not air) if not (spec and w == 'snap')]
     for feet, say in (('flat', 'feet flat, not held'), (False, 'feet as they were')) if why else ():
-        r = clean(c, rig, air, feet=feet, elbows=not ex, spec=spec); no = [w for w in worse(b, r['after'], not air) if not (w == 'slide' and feet == 'flat' and r['after']['slide'] < b['slide'] + 2.5) and not (spec and w == 'snap')]    # the game carries the body through these: the clip alone cannot say how far a foot slides
+        r = clean(c, rig, air, feet=feet, elbows=not ex, spec=spec, demo=ex); no = [w for w in worse(b, r['after'], not air) if not (w == 'slide' and feet == 'flat' and r['after']['slide'] < b['slide'] + 2.5) and not (spec and w == 'snap')]    # the game carries the body through these: the clip alone cannot say how far a foot slides
         left[name] = (say if not no else 'left as it is') + ': ' + ', '.join(why if not no else no)
         if not no: break
     if why and no: continue
+    if ex and r['note'].get('lying') and not b['pops']: continue                               # a body on its hands keeps its feet as they were: nothing to gain, so today's clip stays
     if '~' in name and '@' not in name and name[:-1] + str(int(name[-1]) - 1) not in out and name[-1] != '2': left[name] = 'left out: the version before it was left out'; continue
     better = b['pops'] > 0 or not r['note'].get('lying') and (b['under'] > 2 or b['slide'] > 3) or (b['elbow'] < 50 or b['chest'] > 1.5) and not ex
     if not better and not spec and '--all' not in A: continue

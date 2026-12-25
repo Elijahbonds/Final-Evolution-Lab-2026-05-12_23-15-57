@@ -367,14 +367,18 @@ def lying(L, H, rig):
     """A body on its back, its side or its hands: the floor rules for feet do not apply to it."""
     W, P = rig.fk(L, H); up = rot(mul(W[:, rig.i['Spine2']], np.broadcast_to(inv(rig.W0[rig.i['Spine2']]), (len(L), 4))), np.broadcast_to(UP, (len(L), 3)))[:, 1]
     return bool(np.mean((up < .3) & (H[:, 1] < .6)) > .15 or np.mean(H[:, 1] < .32) > .15)
+def on_hands(L, H, rig):
+    """A body that carries weight on its hands for a part of the clip (a plank, a crawl, a burpee): its feet stand on their toes, not flat."""
+    _, P = rig.fk(L, H); I = rig.i; mid = lambda n: (P[:, I['Left' + n]] + P[:, I['Right' + n]])/2; low = np.minimum(P[:, I['LeftHand'], 1], P[:, I['RightHand'], 1]); far = np.linalg.norm((mid('Hand') - mid('Foot'))[:, [0, 2]], axis=-1)
+    return bool(np.mean((low < .18) & (far > .5)) > .05)
 def worse(b, a, feet):
     """Why a cleaned clip may not replace the one it came from: worse on any count, or its snap gone."""
     w = [k for k, room in (('pops', 0), ('severe', 0), ('seam', 2), ('chest', .3), ('back', 5)) + ((('under', .3), ('slide', .4)) if feet else ()) if a[k] > max(b[k] + room, 3 if k == 'slide' else 0)]
     return w + (['snap'] if a['hand'] < (.8 if b['elbow'] < 50 else .88)*b['hand'] and b['pops'] == 0 or a['rise'] < b['rise'] - 4 else [])
-def clean(c, rig, air, feet=True, elbows=True, spec=None):
+def clean(c, rig, air, feet=True, elbows=True, spec=None, demo=False):
     L0 = steady(unit(np.array(c['q']).reshape(len(c['q']), -1, 4))); H0 = np.array(c['h']); keyed = set(c['keyed']); loop = bool(deg(L0[0], L0[-1]).max() < 1.5 and np.linalg.norm(H0[0] - H0[-1]) < .005); before = check(L0, H0, rig, loop, air); n = len(L0) - 1
     L, H = ease_pops(L0, loop), H0
-    down = lying(L0, H0, rig); feet = feet and not down
+    down = lying(L0, H0, rig) or demo and on_hands(L0, H0, rig); feet = feet and not down
     if loop: L, H = np.concatenate([L[:-1], L[:-1], L]), np.concatenate([H[:-1], H[:-1], H])              # three rounds, the middle one kept: a loop has no ends
     W, P = rig.fk(L, H)
     when = (np.arange(len(W)) % n if loop else np.arange(len(W)))/n*c['dur']                              # each frame's second in the clip (a clip that ends as it starts is worked on as three rounds)
@@ -387,7 +391,7 @@ def clean(c, rig, air, feet=True, elbows=True, spec=None):
     if spec and 'legs' in spec: W, free = fly(W, P, rig, H, spec['legs'], when)
     W, did = share_spine(W, P, rig, keyed, H); W = open_elbows(W, rig, H, keyed) if elbows else W; W, arms = clear_arms(W, rig, H, keyed, loop) if elbows else (W, {}); W, H, note = plant(W, rig, H, air or not feet, loop, free, feet != 'flat', bool(spec and spec.get('step'))); note['lying'] = down; note.update({'elbow_out_' + s: v for s, v in arms.items()}); L = rig.local(W)
     if loop: L, H = L[n:2*n + 1], H[n:2*n + 1].copy(); L[-1], H[-1] = L[0], H[0]
-    own = deg(L0[1:], L0[:-1]).max(0)*FPS; L = ease_pops(steady(L), loop, np.maximum(1300, 1.5*own + 300)); bones = [b for b in rig.names if b in keyed or deg(L[:, rig.i[b]], rig.q0[rig.i[b]]).max() > .3]
+    own = deg(L0[1:], L0[:-1]).max(0)*FPS; L = ease_pops(steady(L), loop, np.maximum(450, 1.2*own + 100) if demo else np.maximum(1300, 1.5*own + 300)); bones = [b for b in rig.names if b in keyed or deg(L[:, rig.i[b]], rig.q0[rig.i[b]]).max() > .3]      # a demo is slow: no foot may flick where it did not
     return dict(L=L, H=H, bones=bones, loop=loop, air=air, before=before, after=check(L, H, rig, loop, air, free), free=free, note=note, dur=c['dur'])
 def load(p): d = json.load(open(p)); return d, Rig(d)
 def packs(): return json.load(open(os.path.join(HERE, 'packs.json')))
