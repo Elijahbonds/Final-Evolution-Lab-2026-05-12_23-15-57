@@ -175,6 +175,8 @@ export function fall(c: Ctx, q: Spot, o: FallSpec): { P: V3[]; N: V3[] } {
     v = norm(add(v, [0, -1, 0], st / (o.fall ?? 0.035))); if (o.swept) v = norm(add(v, [0, 0, -1], o.swept * smooth(0.18, 0.12, l) * smooth(-0.045, 0.0, P[P.length - 1][2])));
     let x = add(P[P.length - 1], v, st), n: V3; const [a, b] = angOf(x[0], x[1], x[2]), want = (o.off + Math.min(0.009 * (1 - 0.8 * (o.snug ?? 0)), 0.08 * l) + (o.body ?? 0) * smooth(0, 0.09, l)) * Math.min(1, (i + 1) / (o.length > 0.12 ? 9 : 5));
     if (x[1] < L.ear.y) v = norm(add(scale(v, 0.6), [0, -1, 0]));   // (past the widest part of the head it hangs: straight down, never on inward)
+    // (swept back it goes behind the ear, never over it in a loop)
+    if (o.straight && x[1] < L.ear.top + 0.024 && x[1] > L.ear.bottom && Math.abs(a) < 106 * DEG) { const R = Math.hypot(x[0], x[2]), A = Math.sign(a || 1) * Math.min(106 * DEG, Math.abs(a) + (3.2 * st) / Math.max(R, 0.03) * smooth(L.ear.top + 0.024, L.ear.top + 0.01, x[1])); x = [Math.sin(A) * R, x[1], Math.cos(A) * R]; }
     if (x[1] > chinY) {
       // the skull without the ears: hair passes over them (they are flat under it), it never catches on them
       const R = len(x), need = Math.max(k.r(a, b) + want, k.r(a, b, true) + 0.002 * smooth(0.02, 0.06, l) - 0.012 * (1 - smooth(0.02, 0.05, l)));
