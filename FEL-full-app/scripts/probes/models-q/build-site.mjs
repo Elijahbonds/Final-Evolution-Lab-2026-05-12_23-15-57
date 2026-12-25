@@ -22,7 +22,10 @@ await esbuild.build({
   absWorkingDir: APP, entryPoints: [path.resolve(process.env.ENTRY ?? path.join(HERE, 'entry.ts'))], bundle: true, minify: true, format: 'iife', platform: 'browser', target: 'es2020',
   tsconfig: path.join(APP, 'tsconfig.json'), define: { 'process.env.NODE_ENV': JSON.stringify(ENV) }, banner: { js: `window.process=window.process||{env:{NODE_ENV:"${ENV}"}};` },
   loader: { '.glb': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.wasm': 'dataurl' }, logLevel: 'error', outfile: path.join(SITE, 'zone.js'),
-  plugins: [{ name: 'models-q', setup(b) { b.onLoad({ filter: /lib\/babylon\/core\/CharacterLibrary\.ts$/ }, (a) => {
+  plugins: [{ name: 'models-q', setup(b) {
+    // rig-bar: a dunk the page is told to make (window.__MAKE): the hang only comes on a make. The probe's bundle only
+    b.onLoad({ filter: /lib\/babylon\/modes\/(OneVOne|ThreeVThree)Mode\.ts$/ }, (a) => { const s = fs.readFileSync(a.path, 'utf8'), from = 'let made = dunkV.made;'; if (!s.includes(from)) throw new Error(`models-q: "${from}" is not in ${a.path} any more`); return { contents: s.replace(from, 'let made = dunkV.made || !!(globalThis as any).__MAKE;'), loader: 'ts', resolveDir: path.dirname(a.path) }; });
+    b.onLoad({ filter: /lib\/babylon\/core\/CharacterLibrary\.ts$/ }, (a) => {
     let s = fs.readFileSync(a.path, 'utf8');
     // the look keys first (the id's own patch below carries the same text)
     for (const [from, to] of [...PATCH].reverse()) { if (!s.includes(from)) throw new Error(`models-q: "${from}" is not in CharacterLibrary.ts any more`); s = s.split(from).join(to); }

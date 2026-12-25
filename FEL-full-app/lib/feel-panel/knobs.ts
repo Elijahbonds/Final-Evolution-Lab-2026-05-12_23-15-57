@@ -3547,6 +3547,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'At 1 a foot that comes down while the body moves slows over the last few centimetres and stands where it touches; what it is short of the clip it makes up the next time it lifts. It only changes how the feet are drawn: the body, its speed and every press stay as they were. Needs the foot lock on. The trade, read in live games with the other motion switches on: planted feet 2.0 to 6.0 cm a frame go to 1.6 to 2.2; joint pops for you in 1v1 go from 106 a minute to 116 (today 204).',
   },
   {
+    id: 'anim.polishKnee', label: 'Knees: may swing round in one frame (0) / keep the side the clip has them on (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/legSink.ts KNEE_SIDE',
+    hint: 'At 1 a foot that is held or planted takes the knee of the move with it, and what is left of a knee that jumps comes round over about a sixth of a second. Before, the knee turned to the wrong side for a frame or two in a closeout, a spin or a cut. Drawn only: the foot, the body and every press stay as they were. The second part needs the carry on.',
+  },
+  {
     id: 'anim.polishPhone', label: 'Animation polish on a phone: none (0) / feet (1) / + hands (2) / + head and eyes (3)', def: 3, min: 0, max: 3, step: 1, unit: '', group: 'Anim · polish',
     source: 'lib/babylon/anim/animPolish.ts POLISH_PHONE',
     hint: 'How much of the polish a phone runs (it is CPU: a few bones a body). The knobs above still switch each part.',
@@ -3797,7 +3802,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'art.heroOne', label: 'You, everywhere: the finished character where your whole look shows on it (2) / and in places still being checked (3) / 1v1 preview, as made (1) / as before (0)', def: 0, min: 0, max: 3, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/heroOneSwitch.ts HERO_ONE',
-    hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only ever the player, never an opponent. 2 = it wears the player\'s own skin tone, eyes, hair, colours, number and name, in every place checked with it (today: 1v1, the profile, the Closet, the Creator and the workouts), and anyone whose look it cannot show in full (a bought or earned garment, Creator work, a woman\'s body, another height or build) keeps the body of today. 3 = the same, and also in the places still being checked (the other hoops modes, the hub, the Coast, motion lessons): for judging. 1 = the first preview: everyone gets it, undressed, in 1v1. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=2 for one load.',
+    hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only ever the player, never an opponent. 2 = it wears the player\'s own skin tone, eyes, hair, colours, number and name, in every place checked with it (today: 1v1, 3v3, 3-Point, the Dunk Contest, Dunk Duel, the profile, the Closet, the Creator and the workouts). A player who chose a woman\'s body gets the finished woman. Anyone whose look it cannot show in full (a bought or earned garment, Creator work, another height or build) keeps the body of before. 3 = the same, and also in the places still being checked (the Carnival, the hub, the Coast, motion lessons): for judging. 1 = the first preview: everyone gets it, undressed, in 1v1. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=2 for one load.',
   },
   // ── muscle-view (lane/muscle-view, 2026-12-24; owner: "Models that beat the competition"): the library's Muscles tab, moving ──
   {
@@ -3826,7 +3831,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'art.skinEdge', label: 'Finished players only: soft warm light where skin turns out of the light (1) / a hard edge (0)', def: 1, min: 0, max: 2, step: 0.1, unit: 'x', group: 'Art · players',
     source: 'lib/babylon/core/skinEdge.ts SKIN_EDGE',
-    hint: 'Light goes a little way into skin and comes out redder, so a face has no hard line between lit and dark. Costs no texture and no draw. It only reaches the finished players (art.heroOne, art.castOne), which ship off, so nothing in the game changes with this alone. Takes a new match.',
+    hint: 'Light goes a little way into skin and comes out redder, so a face has no hard line between lit and dark. Costs no texture and no draw. It only reaches the finished players (art.heroOne, art.castOne). Takes a new match.',
+  },
+  {
+    id: 'art.heroMaps', label: 'Finished players on a computer: hair, shine and bare-skin pictures at half size, face and jersey whole (1) / every picture whole (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/scene/heroMapCap.ts HERO_MAPS',
+    hint: 'A finished player brings 17 pictures, 259 MB on the graphics card for him and 227 MB for her. At 1 the ones nobody can read whole go up smaller: about 100 MB less for him. The face, the jersey and every relief that catches light stay whole. Phones are not touched. Takes a new match.',
   },
   // ── rig-bar (lane/rig-bar, 2026-12-25): the extended skeleton on the finished players, for the owner's look ──
   {

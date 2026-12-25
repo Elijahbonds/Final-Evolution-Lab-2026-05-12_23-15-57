@@ -12,8 +12,9 @@ import { urlLook } from '../scene/QualityTier';
 import { isCastOneUrl } from '../core/castOne';
 import { isHeroOneUrl } from '../core/playerBody';
 import { bareBoneName, boneNode } from './boneLookup';
-import { RAD, about, add, ballThing, cross, dot, fingerTurn, fromVec, inv, len, mul, ringThing, fingerRoom, rollTo, seat, slerp, sub, toVec, turn, unit, wrap, type GripHand, type HandFacts, type HandShape, type Q, type Thing, type V } from './handGrip';
+import { RAD, about, add, ballThing, cross, dot, fingerTurn, fromVec, inv, len, mul, ringThing, fingerRoom, rollTo, rollFor, bendFor, handTurn, slerp, sub, toVec, turn, unit, wrap, type GripHand, type HandFacts, type HandShape, type Q, type Thing, type V } from './handGrip';
 import { EXTRA_PARENT, FINGERS, SIDES } from './rigNames';
+import { seenIron, type Iron } from './seenIron';
 import { HAND_SHAPES, shapeForClip, type HandShapeName } from './handShapes';
 
 /** anim.rigExtras: 1 = a finished player loads the file with the extended skeleton and it is driven; 0 = the file and the skeleton of today. */
@@ -59,10 +60,15 @@ const TWIST_MAX = 250 * Math.PI / 180;
 const push = (ax: V, s: V, m: number): V => { const d = sub(ax, turn(fromVec(s), ax)), c = len(d), k = m * Math.min(1, c * c / 2) / Math.max(c, 1e-6); return [d[0] * k, d[1] * k, d[2] * k]; };
 const scale = (v: V, k: number): V => [v[0] * k, v[1] * k, v[2] * k];
 interface Bit { n: TransformNode; p0: V; q0: Q }
-/** How quickly a hand gets there (s); `out`: while its palm is still inside the thing. */
+/** How quickly a hand gets there (s); `held`: the hand that has the ball follows it into the shot (0.07 left the palm 3 cm off at the release);
+ *  `out`: while its palm is still inside the thing. `assumption:` */
 /** Going up for a shot, the free hand turns its palm to the held ball from this far off, so it lands turned (m from the ball: all the way, not at all). `assumption:` */
 const READY = { full: 0.22, none: 0.5, clip: /shot|pullup|gather|stepback|fade|hop/i };
-const TIME = { fingers: 0.06, turn: 0.07, out: 0.02 };
+const TIME = { fingers: 0.06, turn: 0.07, held: 0.04, out: 0.02 };
+/** A ball on its way: the free hand is also ready for where it will be this much later (s), when it did not jump there (m a frame). `assumption:` measured on
+ *  a jumper's gather: 0 left a finger 57 mm in the ball for a frame as it landed, 0.02 leaves 13, 0.035 leaves 67.
+ *  `reaching`: a hand on its way to the iron moves faster than this (m/s); one that hangs from it only trembles. */
+const SOON = { sec: 0.02, jump: 0.25, reaching: 1 };
 /** A thing within this of the palm turns the hand to it; fully at the second (m). `assumption:` by eye. */
 export const REACH_FAR = 0.15, REACH_NEAR = 0.05;
 /** The extras fade out between these camera distances (m), then rest and cost nothing. A phone draws a hand of 10 px there. `assumption:` */
@@ -71,7 +77,7 @@ export const FAR = { mobile: [9, 11], desktop: [22, 26] } as const;
 export class RigExtras {
   private readonly b = new Map<string, Bit>();
   private readonly hands: Record<'Left' | 'Right', GripHand>;
-  private readonly state: Record<'Left' | 'Right', { flex: V[]; spread: number[]; turn: Q; key: string; grip: { turn: Q; flex: V[] } | null }>;
+  private readonly state: Record<'Left' | 'Right', { flex: V[]; spread: number[]; turn: Q; roll: number; bend: number; key: string; grip: { roll: number; bend: number; flex: V[] } | null }>;
   private readonly last = new Map<string, number>();
   private resting = false;
   constructor(skeleton: Skeleton, readonly rig: FelRig) {
@@ -85,17 +91,24 @@ export class RigExtras {
       return { ...rig.hands[s], side: s === 'Left' ? 1 : -1, at, ax };
     };
     this.hands = { Left: hand('Left'), Right: hand('Right') };
-    const st = (s: 'Left' | 'Right') => ({ flex: rig.hands[s].curl.map((c) => [...c] as V), spread: [0, 0, 0, 0, 0], turn: [0, 0, 0, 1] as Q, key: '', grip: null });
+    const st = (s: 'Left' | 'Right') => ({ flex: rig.hands[s].curl.map((c) => [...c] as V), spread: [0, 0, 0, 0, 0], turn: [0, 0, 0, 1] as Q, roll: 0, bend: 0, key: '', grip: null });
     this.state = { Left: st('Left'), Right: st('Right') };
   }
   hand(s: 'Left' | 'Right'): GripHand { return this.hands[s]; }
   /** Put a hand in a shape: `thing` in the Hand joint's own frame, `near` 0..1 how much it counts. `snap`: with nothing held,
-   *  the wrist's own bend toward the palm (degrees); only what the clip lacks is added. dt < 0: at once. */
-  setHand(s: 'Left' | 'Right', shape: HandShape, thing: Thing | null, near: number, dt: number, key = '', snap = 0, turned = near): void {
+   *  the wrist's own bend toward the palm (degrees); only what the clip lacks is added. `turned`: how much the turn counts. `soon`: where the
+   *  thing will be in a moment. dt < 0: at once. */
+  setHand(s: 'Left' | 'Right', shape: HandShape, thing: Thing | null, near: number, dt: number, key = '', snap = 0, turned = near, soon: Thing | null = null): void {
     const st = this.state[s], h = this.hands[s];
-    if (!thing || Math.max(near, turned) <= 0) { st.grip = null; st.key = ''; } else if (!st.grip || !key || key !== st.key) { const t = seat(h, thing); st.grip = { turn: t.turn, flex: wrap(h, t.turn, thing, shape) }; st.key = key; }
-    const free: Q = snap > 0 ? about(bendAxis(h), Math.max(0, Math.min(SNAP.most, snap - this.bentNow(s) / RAD)) * RAD) : [0, 0, 0, 1], g = st.grip, stuck = !!g && !!thing && dt >= 0 && (h.pts.some((p) => thing.room(turn(st.turn, p)) < -0.002) || [1, 2, 3, 4].some((f) => fingerRoom(h, st.turn, f, st.flex[f], st.spread[f], thing) < -0.002)), kf = dt < 0 ? 1 : 1 - Math.exp(-dt / (stuck ? TIME.out : TIME.fingers)), kt = dt < 0 ? 1 : 1 - Math.exp(-dt / (stuck ? TIME.out : TIME.turn));
-    st.turn = slerp(st.turn, g ? slerp(free, g.turn, turned) : free, kt);
+    const down = snap > 0 ? Math.max(0, Math.min(SNAP.most, snap - this.bentNow(s) / RAD)) * RAD : 0, k = (sec: number): number => (dt < 0 ? 1 : 1 - Math.exp(-dt / sec));
+    if (!thing || Math.max(near, turned) <= 0) { st.grip = null; st.key = ''; } else if (!st.grip || !key || key !== st.key) { st.grip = { roll: rollFor(h, soon ?? thing, st.roll), bend: NaN, flex: [] }; st.key = key; }
+    const slow = thing && shape === HAND_SHAPES.hold ? TIME.held : TIME.turn, g = st.grip, was = st.turn, inside = (T: Q): boolean => !!thing && (h.pts.some((p) => thing.room(turn(T, p)) < -0.002) || [1, 2, 3, 4].some((f) => fingerRoom(h, T, f, st.flex[f], st.spread[f], thing) < -0.002));
+    // the turn about the forearm takes its time; the bend at the wrist and the fingers answer to where the hand IS, so they clear the thing on the way too
+    const roll = g ? g.roll * turned : 0; st.roll += (roll - st.roll) * k(g && dt >= 0 && inside(was) ? TIME.out : slow);
+    const moved = !g || Number.isNaN(g.bend) || Math.abs(roll - st.roll) > 1e-4; if (g && moved) g.bend = soon ? Math.min(bendFor(h, thing!, st.roll), bendFor(h, soon, st.roll)) : bendFor(h, thing!, st.roll);
+    const bend = g ? down + (g.bend - down) * turned : down; let stuck = !!g && dt >= 0 && inside(handTurn(h, st.roll, st.bend)); st.bend += (bend - st.bend) * k(stuck ? TIME.out : slow);
+    st.turn = handTurn(h, st.roll, st.bend); if (g && (moved || !g.flex.length || Math.abs(bend - st.bend) > 1e-4)) g.flex = wrap(h, st.turn, thing!, shape);
+    stuck = !!g && dt >= 0 && inside(st.turn); const kf = k(stuck ? TIME.out : TIME.fingers);
     for (let f = 0; f < 5; f++) { st.spread[f] += (shape.spread[f] - st.spread[f]) * kf; for (let k = 0; k < 3; k++) { const want = g ? shape.flex[f][k] + (g.flex[f][k] - shape.flex[f][k]) * near : shape.flex[f][k]; st.flex[f][k] += (want - st.flex[f][k]) * kf; } }
   }
   /** How far this hand is bent toward its palm at the wrist right now, from the forearm's line (radians). */
@@ -148,6 +161,8 @@ function restOf(skeleton: Skeleton, name: string): { p0: V; q0: Q } {
   l.decompose(k, q, p); q.normalize(); return { p0: [p.x, p.y, p.z], q0: q4(q) };
 }
 
+/** Where this hand takes an iron: the knuckles `along` the forearm's line, the iron on the palm's side (`palm`, the Hand joint's frame), its surface `off` that line. */
+export const rimAt = (f: HandFacts): { along: number; palm: Vector3; off: number } => ({ along: dot(f.knuckles, f.fore), palm: Vector3.FromArray(unit(add(f.palm, f.fore, -dot(f.palm, f.fore)))), off: dot(f.knuckles, f.palm) + 0.015 });
 // ── on a body in a scene ──
 export interface RigExtrasHandle { readonly extras: RigExtras; step(dt: number): void; dispose(): void }
 /** Drive a spawned body's extras. A body without them, or the knob at 0: nothing is mounted, null. */
@@ -155,39 +170,43 @@ export function installRigExtras(o: { scene: Scene; root: TransformNode; skeleto
   const { scene, root, skeleton } = o; if (!(readRigExtras() >= 0.5)) return null;
   const rig = felRigOf([root, ...root.getDescendants(false)]); if (!rig) return null;
   const extras = new RigExtras(skeleton, rig), nodes = { Left: boneNode(skeleton, 'LeftHand')!, Right: boneNode(skeleton, 'RightHand')! };
-  for (const s of SIDES) (nodes[s].metadata ??= {}).felPalm = Vector3.FromArray(rig.hands[s].ball);      // ballRig.palmOffsetOf: this body's own palm
-  let ball: AbstractMesh | null = null, rim: AbstractMesh | null = null, look = 0, freed = Infinity, held: string | null = null, lean = 0; const v = new Vector3(), u = new Vector3(), far = o.tier === 'mobile' ? FAR.mobile : FAR.desktop;
-  const find = (): void => { if (ball?.isDisposed()) ball = null; if (rim?.isDisposed()) rim = null; if (--look > 0 && ball) return; look = 60; ball ??= scene.meshes.find((m) => (m.metadata as { felPalmMirrorLeft?: boolean } | null)?.felPalmMirrorLeft) ?? null; rim ??= (scene.getMeshByName('rim') as AbstractMesh | null) ?? null; };
+  for (const s of SIDES) { const f = rig.hands[s], b = f.ball, along = dot(b, f.fore); Object.assign(nodes[s].metadata ??= {}, { felPalm: Vector3.FromArray(b), felPalmAt: { along, off: len(add(b, f.fore, -along)), fore: Vector3.FromArray(f.fore) }, felRimAt: rimAt(f) }); }      // ballRig.palmOffsetOf: this body's own palm
+  const past: { Left: V | null; Right: V | null } = { Left: null, Right: null }, pastIron: { Left: V | null; Right: V | null } = { Left: null, Right: null }; let ball: AbstractMesh | null = null, iron: Iron | null = null, look = 0, freed = Infinity, held: string | null = null, lean = 0; const v = new Vector3(), u = new Vector3(), far = o.tier === 'mobile' ? FAR.mobile : FAR.desktop;
+  const find = (): void => { if (ball?.isDisposed()) ball = null; if (--look > 0 && ball) return; look = 60; ball ??= scene.meshes.find((m) => (m.metadata as { felPalmMirrorLeft?: boolean } | null)?.felPalmMirrorLeft) ?? null; iron = seenIron(scene, root.getAbsolutePosition()); };
+  // a layer that turned a shoulder last may have left the joints under it where they were: the hands are read off the arm as it will be drawn
+  const chain: TransformNode[] = []; for (const s of SIDES) { const up: TransformNode[] = []; for (let q: TransformNode | null = nodes[s]; q; q = q.parent as TransformNode | null) up.unshift(q); for (const q of up) if (!chain.includes(q)) chain.push(q); }
   const step = (dt: number): void => {
     const cam = scene.activeCamera; if (!root.isEnabled()) return;
     const d = cam ? Vector3.Distance(cam.globalPosition, nodes.Right.getAbsolutePosition()) : 0, w = Math.max(0, Math.min(1, (far[1] - d) / (far[1] - far[0])));
     if (w <= 0) { extras.apply(0); return; }
-    find();
+    find(); for (const q of chain) q.computeWorldMatrix(true);
     const mine = ball && (ball.parent === nodes.Left ? 'Left' : ball.parent === nodes.Right ? 'Right' : null), clip = o.clip();
     if (mine) { held = mine; freed = 0; } else if (held) { freed += Math.max(0, dt); if (freed > SNAP.sec) held = null; }
     if (mine) {      // the second hand draws the ball a little toward itself, so both palms can lie on it
-      const o = mine === 'Left' ? 'Right' : 'Left'; nodes[mine].computeWorldMatrix(true); nodes[o].computeWorldMatrix(true); const M = nodes[mine].getWorldMatrix().multiply(nodes[o].getWorldMatrix().clone().invert());
+      const o = mine === 'Left' ? 'Right' : 'Left', M = nodes[mine].getWorldMatrix().multiply(nodes[o].getWorldMatrix().clone().invert());
       const to = leanTo(extras.hand(mine), extras.hand(o), (c) => { Vector3.TransformCoordinatesToRef(v.set(c[0], c[1], c[2]), M, v); return [v.x, v.y, v.z]; }), palm = nodes[mine].metadata.felPalm as Vector3;
       const seated = Vector3.Distance(ball!.position, palm) < 0.002; lean += (to.deg * to.w - lean) * (dt < 0 ? 1 : 1 - Math.exp(-dt / LEAN.time)); palm.copyFrom(Vector3.FromArray(turn(about(rig.hands[mine].fore, lean * RAD), rig.hands[mine].ball))); if (seated) ball!.position.copyFrom(palm);
     } else if (lean !== 0) { lean = 0; for (const s of SIDES) (nodes[s].metadata.felPalm as Vector3).copyFrom(Vector3.FromArray(rig.hands[s].ball)); }
     for (const s of SIDES) {
-      const n = nodes[s]; let thing: Thing | null = null, near = 0, turned = 0, after = !mine && !!held && /shot|throw|float|layup|roll|follow|hook|fade/i.test(clip), name: HandShapeName = after ? (held === s ? 'release' : 'loose') : shapeForClip(clip), key = '';
-      n.computeWorldMatrix(true); const M = n.getWorldMatrix(), iM = M.clone().invert(), size = Math.hypot(M.m[0], M.m[1], M.m[2]) || 1;
+      const n = nodes[s]; let thing: Thing | null = null, soon: Thing | null = null, near = 0, turned = 0, after = !mine && !!held && /shot|throw|float|layup|roll|follow|hook|fade/i.test(clip), name: HandShapeName = after ? (held === s ? 'release' : 'loose') : shapeForClip(clip), key = '';
+      const M = n.getWorldMatrix(), iM = M.clone().invert(), size = Math.hypot(M.m[0], M.m[1], M.m[2]) || 1;
       if (ball?.isEnabled()) {
         const r = ballRadius(ball); if (mine === s) v.copyFrom(ball.position); else { ball.computeWorldMatrix(true); Vector3.TransformCoordinatesToRef(ball.getAbsolutePosition(), iM, v); }
-        const c: V = [v.x, v.y, v.z];
+        const c: V = [v.x, v.y, v.z], p = past[s]; past[s] = c;
         near = mine === s ? 1 : handled(c, rig.hands[s]) ? ease((REACH_FAR + 0.06 - gapTo(c, rig.hands[s], r / size)) / (REACH_FAR + 0.06 - REACH_NEAR)) : 0;
         turned = mine && mine !== s && READY.clip.test(clip) && handled(c, rig.hands[s]) ? Math.max(near, ease((READY.none - gapTo(c, rig.hands[s], r / size)) / (READY.none - READY.full))) : near;
-        if (Math.max(near, turned) > 0) { thing = ballThing(c, r / size); name = mine === s ? 'hold' : 'dribble'; key = `${c.map((q) => Math.round(q * 1000))}`; }
+        if (Math.max(near, turned) > 0) { thing = ballThing(c, r / size); if (p && dt > 0 && len(sub(c, p)) > 0.0005 && len(sub(c, p)) < SOON.jump) soon = ballThing(add(c, sub(c, p), SOON.sec / dt), r / size); name = mine === s ? 'hold' : 'dribble'; key = `${c.map((q) => Math.round(q * 1000))}`; }
       }
-      if (rim && !thing && rim.isEnabled()) {
-        const bb = rim.getBoundingInfo().boundingBox, tube = (bb.maximumWorld.y - bb.minimumWorld.y) / 2, R = (bb.maximumWorld.x - bb.minimumWorld.x) / 2 - tube;
-        if (Vector3.DistanceSquared(bb.centerWorld, n.getAbsolutePosition()) < (R + 0.3) ** 2) {
-          Vector3.TransformCoordinatesToRef(bb.centerWorld, iM, v); Vector3.TransformNormalToRef(Vector3.UpReadOnly, iM, u); const t = ringThing([v.x, v.y, v.z], unit([u.x, u.y, u.z]), R / size, tube / size), g = t.room(rig.hands[s].knuckles);
-          near = turned = ease((REACH_FAR - g) / (REACH_FAR - REACH_NEAR)); if (near > 0) { thing = t; name = 'rim'; }
+      let ringed: V | null = null;
+      if (iron && !thing) {
+        const { at, R, tube } = iron;
+        if (Vector3.DistanceSquared(at, n.getAbsolutePosition()) < (R + 0.3) ** 2) {
+          Vector3.TransformCoordinatesToRef(at, iM, v); Vector3.TransformNormalToRef(Vector3.UpReadOnly, iM, u); const c: V = [v.x, v.y, v.z], up = unit([u.x, u.y, u.z]), t = ringThing(c, up, R / size, tube / size), g = t.room(rig.hands[s].knuckles), p = pastIron[s], q = t.aim(rig.hands[s])[1]; ringed = q;
+          near = turned = ease((REACH_FAR - g) / (REACH_FAR - REACH_NEAR)); if (near > 0) { thing = t; name = 'rim'; if (p && dt > 0 && len(sub(q, p)) > SOON.reaching * dt / size && len(sub(q, p)) < SOON.jump) soon = ringThing(add(c, sub(q, p), SOON.sec / dt), up, R / size, tube / size); }
         }
       }
-      extras.setHand(s, HAND_SHAPES[name], thing, near, dt, key, after && held === s ? SNAP.deg : 0, turned);
+      pastIron[s] = ringed;
+      extras.setHand(s, HAND_SHAPES[name], thing, near, dt, key, after && held === s ? SNAP.deg : 0, turned, soon);
     }
     extras.apply(w);
   };

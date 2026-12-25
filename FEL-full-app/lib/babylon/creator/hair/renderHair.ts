@@ -154,6 +154,9 @@ export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair, linear 
     else if (k === K.fabric) c = fabric;
     else if (k === K.trim) c = trim;
     else c = mixRGB(skin, hair, geo.dens[v] * 0.25);
+    // the shader reads a vertex colour as light, not as a swatch: taken as it is, black hair drew mid grey (seen 2026-12-25). The finished bodies get it right;
+    // today's body keeps the look it was tuned to
+    if (linear) c = [Math.pow(c[0], 2.2), Math.pow(c[1], 2.2), Math.pow(c[2], 2.2)];
     // a strand's root reads darker than its length (and the light catches the length): ROOT_SHADE at the root
     const s = geo.shade[v] * (k === K.hair || k === K.beard ? 1 - (1 - ROOT_SHADE) * geo.root[v] : 1);
     // the shader reads a vertex colour as light, not as a swatch: taken as it is, black hair drew mid grey (seen 2026-12-25). The finished bodies get it right;
