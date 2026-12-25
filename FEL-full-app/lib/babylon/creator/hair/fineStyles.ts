@@ -66,19 +66,19 @@ function loose(c: Ctx, o: Loose): Scalp {
   // the hair on top comes from beside the parting (and, behind it, from the crown) and runs its whole length: a lock that starts half way down lies under it, its root unseen
   const fromPart = (q: Spot, li: number): boolean => { const back = q.p[2] < -0.045 ? 0.6 * (-0.045 - q.p[2]) : 0; return q.d[1] > 0.45 && Math.abs(q.p[0] - px) < (li === 1 ? 0.05 : mix(0.034, 0.044, smooth(-0.01, 0.03, q.p[2]))) + 0.006 * hash(Math.round(q.a * 50), 8) + back; };
   const over = (q: Spot): number => ((o.length ?? 1) < 0.07 ? 0 : (o.flat ? 0.0012 : 0.0036) * smooth(0.075, 0.004, Math.hypot(q.p[0] - px, 0.7 * Math.max(0, -0.045 - q.p[2]))));   // nearer the parting, further out
-  const all: { P: V3[]; N: V3[]; wide: number; band: number; shade: number; streak: number; flat: boolean; inner: boolean }[] = [];
-  depths.forEach(([off, wide], li) => rootsOf(c, S, (o.gap ?? 0.0155) * wide * at(c, 1, 1.02, 1.5), 100 + li, { inside: 0.006 + 0.004 * li, keep: (q) => (!o.keep || o.keep(q)) && (!o.flat || Math.abs(deg(q.a)) > 112 || q.p[1] > L.ear.y + 0.035) && ((li === 0 && !(o.flat && q.d[1] > 0.42)) || (o.length ?? 1) < 0.07 || fromPart(q, li)) }).forEach((q, i) => {
+  const all: { P: V3[]; N: V3[]; wide: number; band: number; shade: number; streak: number; flat: boolean; inner: boolean; soft: boolean }[] = [];
+  depths.forEach(([off, wide], li) => rootsOf(c, S, (o.gap ?? 0.0155) * wide * at(c, 1, 1.02, 1.5), 100 + li, { inside: 0.006 + 0.004 * li, keep: (q) => (!o.keep || o.keep(q)) && (!o.flat || Math.abs(deg(q.a)) > 112 || q.p[1] > L.ear.y + 0.035) && ((li === 0 && !(o.flat && q.d[1] > 0.42)) || (o.length ?? 1) < 0.07 || fromPart(q, li) || (!!o.flat && li === 1 && q.d[1] > 0.4 && q.p[2] < -0.015)) }).forEach((q, i) => {
     const id = li * 1000 + i, side = Math.sign(q.p[0] - px) || 1, back = smooth(...((o.length ?? 1) < 0.07 ? [0.03, -0.05] : [0.0, -0.075]) as [number, number], q.p[2]), wall = smooth(0.85, 0.35, q.d[1]) * ((o.length ?? 1) > 0.07 ? smooth(42, 74, deg(q.a)) : 1);
     const own = o.comb?.(q), ahead = o.flat ? smooth(0.0, 0.05, q.p[2]) : 0, comb: V3 = own ?? (ahead ? [side, 0, -0.75 * ahead] : null) ?? [mix(side * (1 - back), 0, wall), -wall, mix(-0.12 - 0.88 * back, -0.15 * back, wall)];
     const to = keyed(o.to, deg(q.a)) + (o.ragged ?? 0.012) * 2 * (hash(id, 3) - 0.5), long = (o.length ?? 1) * (0.8 + 0.35 * hash(id, 4)) * mix(o.sides ?? 1, 1, smooth(L.ear.top, L.ear.top + 0.06, q.y)), cutTo = o.trim ? Math.min(long, o.trim(q)) : long;
     const F = fall(c, q, { to, length: cutTo, off: (off * (o.lift ?? 1) + over(q)) * press, comb, seed: id, messy: o.messy, wave: o.wave, rise: (o.rise ?? 0.05) * (1 - 0.5 * wall) * (li === 2 && (o.length ?? 1) > 0.07 ? 0.5 : 1), fall: o.fall, face: o.face ?? (o.flat ? 76 : undefined), body: (o.body ?? 0) * press, swept: o.flat ? 0.22 * ahead : undefined, straight: o.flat, snug: o.flat ? 0.75 : undefined });
     if (F.P.length < 4) return;
-    all.push({ ...F, wide: (o.wide ?? 0.02) * at(c, 1, 1.5, 2.4) * (0.8 + 0.4 * hash(id, 5)) * (q.e < 0.01 ? 0.8 : 1), band: li === 0 ? FB.lock + (i % 3) : o.band ?? FB.lock + Math.floor(3 * hash(id, 6)), shade: (li === 0 && depths.length > 1 ? 0.66 : li === 1 && depths.length > 2 ? 0.86 : 1) * (0.88 + 0.24 * hash(id, 7)), streak: o.streak?.(id, q) ? 1 : 0, flat: li === 0, inner: q.e > 0.012 && Math.abs(q.p[0] - px) > 0.02 });
+    all.push({ ...F, wide: (o.wide ?? 0.02) * at(c, 1, 1.5, 2.4) * (0.8 + 0.4 * hash(id, 5)) * (q.e < 0.01 ? 0.8 : 1), band: li === 0 ? FB.lock + (i % 3) : o.band ?? FB.lock + Math.floor(3 * hash(id, 6)), shade: (li === 0 && depths.length > 1 ? 0.66 : li === 1 && depths.length > 2 ? 0.86 : 1) * (0.88 + 0.24 * hash(id, 7)), streak: o.streak?.(id, q) ? 1 : 0, flat: li === 0, soft: !!o.flat && q.e > 0.02, inner: q.e > 0.012 && Math.abs(q.p[0] - px) > 0.02 });
   }));
   hang(c, all, o.swing !== false && c.sway > 0 ? swingFrom(L) : null);
   return S;
 }
-interface Hair { P: V3[]; N: V3[]; wide: number; band: number; shade: number; streak: number; flat: boolean; inner?: boolean }
+interface Hair { P: V3[]; N: V3[]; wide: number; band: number; shade: number; streak: number; flat: boolean; inner?: boolean; /** its root thins out over the hair it starts on */ soft?: boolean }
 /** Draw locks, each one piece from root to tip; one that hangs under `y` rides one of a few swing chains by where it hangs: on the head it is the head's, below `y` the swing's. */
 function hang(c: Ctx, all: readonly Hair[], y: number | null): void {
   const g = c.g, cut = all.map((h) => (y == null ? -1 : h.P.findIndex((p, i) => p[1] < y && i > 1 && i < h.P.length - 3))), sector = (p: V3): number => { const a = angOf(p[0], 0, p[2])[0]; return Math.floor((((a < 0 ? a + 2 * Math.PI : a) / (2 * Math.PI)) * 4 + 4) % 4); };
@@ -86,7 +86,7 @@ function hang(c: Ctx, all: readonly Hair[], y: number | null): void {
   all.forEach((h, i) => { if (cut[i] < 0) return; const s = sum[sector(h.P[cut[i]])]; s.n++; s.root = add(s.root, h.P[cut[i]]); s.end = add(s.end, h.P[h.P.length - 1]); });
   const chain = sum.map((s) => { if (!s.n) return -1; const root = scale(s.root, 1 / s.n), end = scale(s.end, 1 / s.n), d = sub(end, root); return g.addChain({ attach: 'Neck', root, dir: norm(d), length: Math.max(0.02, len(d)), swing: c.sway, from: y! }); });
   all.forEach((h, i) => {
-    const look = { band: h.band, wide: h.wide, shade: h.shade, streak: h.streak, flat: h.flat, inner: h.inner, tol: h.band === FB.curl ? at(c, 0.0022, 0.0045, 0.008) : undefined }, m = cut[i];
+    const look = { band: h.band, wide: h.wide, shade: h.shade, streak: h.streak, flat: h.flat, inner: h.inner, alpha: h.soft ? (t: number) => mix(0.4, 1, smooth(0, 0.12, t)) : undefined, tol: h.band === FB.curl ? at(c, 0.0022, 0.0045, 0.008) : undefined }, m = cut[i];
     lock(c, h.P, h.N, m < 0 ? look : { ...look, chain: chain[sector(h.P[m])] });
   });
 }
@@ -213,7 +213,7 @@ interface Ropes { gap: number; r: number; to: [number, number][]; part?: number;
 /** Ropes of hair, each from its own root, falling the way loose hair does. */
 function ropes(c: Ctx, o: Ropes): Scalp {
   const S = new Scalp(c.k), g = c.g, L = c.k.L, all: { P: V3[]; N: V3[]; r: number; cut: number; id: number }[] = [], y = c.sway > 0 ? swingFrom(L) : -9, px = o.part ?? 0;
-  const from = rootsOf(c, S, o.gap * at(c, 1, 1.4, 1.9), 500, { inside: 0.003, close: o.back ? 0.66 : 1, dense: (q) => (o.back ? 1 : mix(1, 0.011 / o.gap, Math.max(smooth(0.024, 0.012, q.e) * smooth(100, 60, deg(q.a)), smooth(0.75, 0.9, q.d[1]) * smooth(0.02, -0.02, q.p[2])))) });
+  const from = rootsOf(c, S, o.gap * at(c, 1, 1.4, 1.9), 500, { inside: 0.003, close: o.back ? 0.66 : 1, dense: (q) => (o.back ? 1 : mix(1, 0.011 / o.gap, Math.max(smooth(0.024, 0.012, q.e) * smooth(100, 60, deg(q.a)), smooth(0.06, 0.045, q.e) * smooth(62, 45, deg(q.a)), smooth(0.75, 0.9, q.d[1]) * smooth(0.02, -0.02, q.p[2])))) });
   // the scalp between the roots is painted: hair, and a thin paler parting where two roots' shares meet (as the owner's own locs have it)
   painted(c, S, { most: 0.98, seam: (p) => { let a = 9, b = 9; for (const q of from) { const d = Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return 1 - 0.05 * smooth(0.003, 0.0006, b - a); } });
   from.forEach((q, id) => {

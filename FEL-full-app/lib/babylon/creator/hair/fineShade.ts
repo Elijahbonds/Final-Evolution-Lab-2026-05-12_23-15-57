@@ -10,7 +10,7 @@ import { FB, FINE_BANDS } from './fine';
 export const INSIDE = 0.22;
 /** Black hair away from the sun drew as a hole with no shape. A broad, low light from above, as the sky's: once over the top of every head, on both tiers, broken only by the strands' own
  *  relief. Coils take a third of it. assumption: by eye in the 1v1. */
-export const GLOSS = 0.05;
+export const GLOSS = 0.07;
 
 export class FineHairPlugin extends MaterialPluginBase {
   /** The soft light along the top of combed hair. */

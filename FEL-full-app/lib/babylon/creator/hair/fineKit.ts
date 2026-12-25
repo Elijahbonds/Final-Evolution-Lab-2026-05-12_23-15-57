@@ -260,7 +260,8 @@ export function packed(c: Ctx, all: readonly { P: V3[]; N: V3[] }[], D: number):
       P[j] = x;
     }
     for (let s = 0; s < 3; s++) for (let j = 2; j < P.length - 1; j++) P[j] = add(scale(P[j], 0.5), add(P[j - 1], P[j + 1]), 0.25);
-    for (let j = 1; j < P.length; j++) { const p = P[j]; if (p[1] > c.k.L.ear.bottom) { const [a, b] = angOf(p[0], p[1], p[2]), R = len(p), need = c.k.r(a, b) + D * 0.45 * Math.min(1, 0.25 + j / 4); if (R < need) P[j] = scale(p, need / R); } const q = P[j], k = key(cell(q[0]), cell(q[1]), cell(q[2])), at = laid.get(k); if (at) at.push(q); else laid.set(k, [q]); }
+    for (let j = 1; j < P.length; j++) { const p = P[j]; if (p[1] > c.k.L.ear.bottom) { const [a, b] = angOf(p[0], p[1], p[2]), R = len(p), need = c.k.r(a, b) + D * 0.45 * Math.min(1, 0.25 + j / 4); if (R < need) P[j] = scale(p, need / R); else if (R > need + D * 1.6 && p[1] > c.k.L.ear.top) P[j] = scale(p, (need + D * 1.6) / R); }   // (never more than three deep over the skull: where many cross at the parting they stood up in a peak)
+      const q = P[j], k = key(cell(q[0]), cell(q[1]), cell(q[2])), at = laid.get(k); if (at) at.push(q); else laid.set(k, [q]); }
   }
 }
 
