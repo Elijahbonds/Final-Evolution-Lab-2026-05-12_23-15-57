@@ -6,6 +6,7 @@
 //   env: MB_EVERY (a picture every n frames, 3 = 20 a second) MB_CAM=game|near (near: a plain camera three metres to the side)
 //        MB_FOOT=two (the gather held: off both feet)
 //        MB_FILM=betweenlegs:nopress (also :hang :late :one = no slam press, slam held, the trick called half a second late, off one foot)
+//        MB_FILM=spin360:lob (a lob on the run, the 360 called while it is up; :loblate = after the catch) MB_LOB=B MB_LOB_AT=7
 //        MB_CONTEST=1 (the contest itself, with its replay, not the practice runway) MB_TAIL=110 (frames after the press)
 //        MB_NODRAW=1 (bones only, no pictures: a check run)
 // (frames are counted from the start of each move's own film; `log` gives the game's lines on those frames)
@@ -63,9 +64,14 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
     await runFrames(90); if (process.env.MB_CONTEST !== '1') await tap('R1'); await runFrames(60);
     for (const entry of LIST) { const [name, how = ''] = entry.split(':'), two = process.env.MB_FOOT === 'two' && how !== 'one';
       const f0 = await frame(); await start(); await stick(0, -1); await runFrames(30); await turbo(1); if (two) await emit({ t: 'trigger', side: 'L', value: 1 });
+      const lobbed = how === 'lob' || how === 'loblate';   // a lob on the run (MB_LOB: the button, from MB_LOB_AT m), then the trick called while it is up (:lob) or after the catch as today (:loblate)
+      if (lobbed) { const far = () => ev(() => { let r = window.__FEL_DEV__.hero(); while (r.parent) r = r.parent; const m = window.__FEL_DEV__.scene.meshes.find((m) => /(^|_)rim$/i.test(m.name) && m.isEnabled()); return r.getAbsolutePosition().z - m.getAbsolutePosition().z; });
+        for (let k = 0; k < 240 && (await far()) > Number(process.env.MB_LOB_AT ?? 7); k++) await runFrames(1); await tap(process.env.MB_LOB ?? 'B', 4);
+        for (let k = 0; k < 60 && !(await logs(f0, '^\\[LOB\\]')).length; k++) await runFrames(1);
+        if (how === 'lob') { await emit({ t: 'dpad', dir: 'right', pressed: true }); await runFrames(4); await tap('B', 4); await runFrames(2); await emit({ t: 'dpad', dir: 'right', pressed: false }); } }
       let up = 0; for (let k = 0; k < 90 && !up; k++) { await runFrames(3); up = (await logs(f0, 'DUNK-LAUNCH')).length; if (k === 50 && !up) await turbo(0); }
-      if (two) await emit({ t: 'trigger', side: 'L', value: 0 }); await turbo(0); await stick(0, 0); const T = TRICK[name]; if (how === 'late') await runFrames(30);
-      if (T) { await emit({ t: 'dpad', dir: T[0], pressed: true }); await runFrames(T[1] === 'A' ? 13 : 5); await tap(T[1], 4);   // (an A too soon after the take-off is the take-off's own)
+      if (two) await emit({ t: 'trigger', side: 'L', value: 0 }); await turbo(0); await stick(0, 0); const T = TRICK[name]; if (how === 'late') await runFrames(30); if (how === 'loblate') for (let k = 0; k < 60 && !(await logs(f0, 'CAUGHT')).length; k++) await runFrames(1);
+      if (T && how !== 'lob') { await emit({ t: 'dpad', dir: T[0], pressed: true }); await runFrames(T[1] === 'A' ? 13 : 5); await tap(T[1], 4);   // (an A too soon after the take-off is the take-off's own)
       await runFrames(3); await emit({ t: 'dpad', dir: T[0], pressed: false }); } else if (SLAM[name]) await stick(...SLAM[name]);
       let open = false; for (let k = 0; k < 80 && !open; k++) { await runFrames(1); open = await ev(() => /open|beat/.test(String((window.__hudNow || {}).slamBeat || ''))); }
       await runFrames(2); if (how !== 'nopress') await tap('A', how === 'hang' ? 75 : 5); await stick(0, 0); await runFrames(Number(process.env.MB_TAIL ?? 110)); await save(how ? name + '-' + how : name, f0, { rim: await ev(() => { const m = window.__FEL_DEV__.scene.meshes.find((m) => /rim/i.test(m.name) && m.isEnabled()); const p = m && m.getAbsolutePosition(); return p ? [m.name, p.x, p.y, p.z] : null; }) });

@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CAPTURE_MOVES_ON, capturedBuilders, captureMovesLevel } from '../anim/captureClip';
 import { CAPTURED_MOVES } from '../anim/authored/capturedMoves';
-import { BETWEEN_LEGS, SCOOP_360, WHOLE_DUNK_ON, WHOLE_SCOOP_ON } from '../core/WholeDunk';
+import { LOB_CATCH_CLIP_T } from '../core/DunkLob';
+import { BETWEEN_LEGS, SCOOP_360, SCOOP_LOB, WHOLE_DUNK_ON, WHOLE_LOB_SCOOP_ON, WHOLE_SCOOP_ON } from '../core/WholeDunk';
 
 const code = readFileSync('lib/babylon/modes/DunkMode.ts', 'utf8');
 describe('only this dunk goes on', () => {
@@ -13,9 +14,15 @@ describe('only this dunk goes on', () => {
     const table: [string, () => null][] = [['dunk_between_legs', () => null], ['jump_shot', () => null]]; expect(capturedBuilders(null as never, null as never, CAPTURED_MOVES, table)).toBe(table);
   });
   it('the take has a name of its own, which no table and no mode plays', () => { expect(BETWEEN_LEGS.clip).toBe('dunk_whole_between_legs'); expect(CAPTURED_MOVES[BETWEEN_LEGS.clip]?.way?.length).toBeGreaterThan(0); expect(code).not.toContain("'dunk_whole_between_legs'"); });
-  it('the player alone builds it, by its own switch and not by the captures\' level', () => { expect(code.match(/buildCaptureClip\(/g)).toHaveLength(2); expect(code).toMatch(/buildCaptureClip\(ctx\.scene, player\.skeleton, BETWEEN_LEGS\.clip/); expect(code).not.toMatch(/whole\.body = captureMovesLevel/); });
+  it('the player alone builds it, by its own switch and not by the captures\' level', () => { expect(code.match(/buildCaptureClip\(/g)).toHaveLength(3); expect(code).toMatch(/buildCaptureClip\(ctx\.scene, player\.skeleton, BETWEEN_LEGS\.clip/); expect(code).not.toMatch(/whole\.body = captureMovesLevel/); });
   it('the 360 scoop is a second take, off, behind a switch of its own', () => {
     expect(WHOLE_SCOOP_ON).toBe(0); expect(SCOOP_360.trick).toBe('spin360'); expect(CAPTURED_MOVES[SCOOP_360.clip]?.way?.length).toBeGreaterThan(0);
     expect(code).toMatch(/feel\('anim\.wholeScoopOn', WHOLE_SCOOP_ON\) >= 0\.5\) \{[^\n]*\n\s*if \(!takes\.has\(SCOOP_360\.clip\)\) \{ const g = buildCaptureClip/);
+  });
+  it('the 360 scoop off a lob is a third, off, and the only lob met early: every other keeps its catch', () => {
+    expect(WHOLE_LOB_SCOOP_ON).toBe(0); expect(SCOOP_LOB.trick).toBe('spin360'); expect(CAPTURED_MOVES[SCOOP_LOB.clip]?.way?.length).toBeGreaterThan(0);
+    expect(code).toMatch(/feel\('anim\.wholeLobScoopOn', WHOLE_LOB_SCOOP_ON\) >= 0\.5\) \{[^\n]*\n\s*if \(!takes\.has\(SCOOP_LOB\.clip\)\) \{ const g = buildCaptureClip/);
+    expect(LOB_CATCH_CLIP_T).toBe(0.62); expect(code.match(/lobScoop\.called = true/g)).toHaveLength(1);   // one place calls it, and it asks for the take first
+    expect(code).toMatch(/function callLobScoop[^\n]*\n\s*if \(!whole\.lob \|\| !lob\.live \|\| lob\.kind !== 'plain'/);
   });
 });

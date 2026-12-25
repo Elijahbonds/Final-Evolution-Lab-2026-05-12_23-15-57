@@ -4115,6 +4115,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/WholeDunk.ts WHOLE_SCOOP_ON',
     hint: 'Takes a new game, and needs the whole take of the between-the-legs on. Call the 360 off two feet with the ball in your hands: the ball swings down behind and up the far side as he turns, one hand over the top. The slam window, the score and the button are the ones of today. Lobs, props and the 720 keep the moves they had.',
   },
+  {
+    id: 'anim.wholeLobScoopOn', label: 'Contest 360 off a lob: called after the catch, as today (0) / called while the ball is up, met in the push, the 360 scoop (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/core/WholeDunk.ts WHOLE_LOB_SCOOP_ON',
+    hint: 'Takes a new game, and needs the whole take of the between-the-legs on. Throw a self-lob on the run, then right + B before you jump: both hands meet the ball about a quarter of a second after the line, before the feet leave the floor, and he turns with it on one hand. Every other lob is caught where it was, at 0.62 s. The slam window is the same.',
+  },
   // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
   {
     id: 'hoops.courtMusicOn', label: 'Court music in 1v1, 3v3, 3-Point and the bracket: on (1) / off, the crowd only as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · sound',

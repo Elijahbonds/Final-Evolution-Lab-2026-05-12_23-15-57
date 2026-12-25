@@ -8761,9 +8761,25 @@ Solved from one of his own clips: joint turns only, no picture. The clip is slow
 - `assumption:` the clip is cut at the first foot down, so the rest of the landing is his own from the between-the-legs, joined over 0.36 s.
 - The jump starts as the between-the-legs does and goes over to the scoop in the air when the 360 is called (`TAKE_TO_TAKE_SEC` 0.28 s).
 - The same 360 pressed twice (the 720), any 360 off a lob, a one-foot run-up and a trick called too late keep today's moves.
-- **Off a lob: solved, not built.** In his clip both hands meet the ball about 0.08 s BEFORE the feet leave the floor. The game hands a lob over 0.62 s after the
-  jump starts (0.80 s off the glass), when the body is most of the way up, and it takes no trick while the ball is in the air. His dunk needs the
-  catch at about 0.25 s. That is a timing change: **waiting for the owner.**
+
+**The 360 scoop off a lob** (his first clip; the owner decides on the film)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.wholeLobScoopOn` | 0 | 1 = throw a lob on the run (the kick-up, the handspring's, or a standing self-lob), then right + B while it is up: both hands meet the ball in the push, before the feet leave the floor, and he turns with it on one hand. Needs `anim.wholeDunkOn` and a new game |
+
+| Moment | Life | Game today | With the switch |
+|---|---|---|---|
+| Hands meet the ball | about 0.10 s before the feet leave the floor | 0.62 s after the line, near the top | 0.23 to 0.35 s after the line, before the feet leave |
+| **When the 360 may be pressed** | | only after the catch: from 0.62 to 0.70 s of the jump | from the moment the ball is thrown to 0.3 s before it is met |
+| Slam window | | 0.30 s (0.42 on a first jump) | the same, at the same moment |
+| Ball at the ring, after the feet leave | 0.58 | | the world slows so that it meets the window |
+
+@@LOB@@
+
+Only that ball comes early, and only when the 360 was called: every other lob, and this one without the call, is caught where it was. Off the glass, off a bounce, from a
+passer, over a prop or off one foot the call is not taken. The trick then fires on its own beat, neither early nor late in the marks (a call on the run has no beat to be judged by).
+`assumption:` his arms cannot be read in the first three pictures, so they are up at the ball there; his landing is the between-the-legs' again.
 
 ### Feet and arms, as a match draws them (group "Anim · polish", lane/motion-dunks, 2026-12-25)
 

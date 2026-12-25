@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from '@babylonjs/core';
-import { BETWEEN_LEGS as T, SCOOP_360 as S, SLAM_BOUNCE_M, SLOWEST, WHOLE_DUNK_ON, WholeBody, joinAt, realSecs, slamBounceMps, slowFor, wholeCamSpot, worldRate } from './WholeDunk';
+import { BETWEEN_LEGS as T, SCOOP_360 as S, SCOOP_LOB as L, LOB_SCOOP_LEAD, lobMeetSec, SLAM_BOUNCE_M, SLOWEST, WHOLE_DUNK_ON, WholeBody, joinAt, realSecs, slamBounceMps, slowFor, wholeCamSpot, worldRate } from './WholeDunk';
 import { RIM_CUT_OFFSET, rimCutSpot } from './dunkCamFraming';
 import { CAPTURED_MOVES } from '../anim/authored/capturedMoves';
 import { EASTBAY_TIMING } from '../anim/authored/timing';
@@ -54,5 +54,22 @@ describe('the 360 scoop off the dribble', () => {
   });
   it('called as the feet leave the floor it still meets the ring just after the slam window closes, and the world never crawls', () => {
     for (const [life, clip] of [[S.off, 0.2], [S.off + 0.08, 0.3], [S.callBy, 0.38]] as const) { const real = EASTBAY_TIMING.extend + 0.16 - clip, min = slowFor(S, life, real); expect(realSecs(S, life, S.ring, min)).toBeCloseTo(real, 2); expect(min).toBeGreaterThan(0.35); }
+  });
+});
+
+describe('the 360 scoop off a lob', () => {
+  const D = CAPTURED_MOVES[L.clip], hips = (life: number): number[] => [0, 1, 2].map((c) => D.way![Math.round((life - L.t0) * D.fps) * 3 + c] / 1000), run = (life: number): number[] => [0, 1, 2].map((c) => way[Math.round((life - T.t0) * data.fps) * 3 + c] / 1000);
+  it('he meets the ball before the feet leave the floor, as he did, and its moments come in order', () => {
+    expect(L.meet!).toBeLessThan(L.off); expect(L.off - L.meet!).toBeCloseTo(0.1, 2);
+    const m = [L.t0, L.meet!, L.off, L.slowFrom, L.callBy, L.slowTo, L.ring, L.down, L.end]; expect([...m].sort((a, b) => a - b)).toEqual(m); expect(D.way!.length / 3).toBeGreaterThanOrEqual(Math.round((L.end - L.t0) * D.fps));
+  });
+  it('from the line it is met a quarter to a third of a second on, where today it is 0.62', () => {
+    for (const [dist, s] of [[2.6, 0.23], [2.9, 0.29], [3.2, 0.35]]) expect(lobMeetSec(T, L, joinAt(T, way, data.fps, dist))).toBeCloseTo(s, 1);
+  });
+  it('where he goes over to it the run-in has him in the same crouch, a foot away at most', () => {
+    const a = run(T.off - L.off - LOB_SCOOP_LEAD), b = hips(0); expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThan(0.3);
+  });
+  it('the slam window stays where it is: the world slows just enough for the ball to be at the ring as it shuts', () => {
+    const from = L.off, left = 0.8, min = slowFor(L, from, left); expect(min).toBeGreaterThan(SLOWEST); expect(realSecs(L, from, L.ring, min)).toBeCloseTo(left, 2);
   });
 });

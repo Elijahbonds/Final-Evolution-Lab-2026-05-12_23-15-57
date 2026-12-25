@@ -132,8 +132,8 @@ describe('K-DNP7 — no new input', () => {
     expect(count(DUNK, 'slamNow(ctx')).toBe(3);
     // test changed (hoops-flow, owner 2026-11-12 "any press skips a replay"): +1 each — the triple cut's any-press skip (cutSkip) reads
     // `e.t === 'button' && e.btn === 'A'` to keep A's judges hurry. It skips the cut only; it reaches no slam path (the counts above).
-    expect(count(DUNK, 'e.btn ===')).toBe(39);
-    expect(count(DUNK, "e.t === 'button'")).toBe(28);
+    expect(count(DUNK, 'e.btn ===')).toBe(40);   // +1 lane/motion-dunks: right + B while the lob is up calls the 360 scoop (anim.wholeLobScoopOn, ships 0)
+    expect(count(DUNK, "e.t === 'button'")).toBe(29);   // +1 lane/motion-dunks: right + B while the lob is up calls the 360 scoop (anim.wholeLobScoopOn, ships 0)
   });
   it('nothing about the hint sits in an input handler', () => {
     for (const f of ['airButton', 'bufferSlam']) expect(fn(f)).not.toMatch(/flushHint|flushGate|FLUSH_HINT/);
@@ -184,7 +184,7 @@ describe('K-DNP11 — no NOW!, no WINDOW OPEN, no beat tick; the runway copy is 
     expect(block).toMatch(/beatCalled = true;\n\s*ctx\.setHud\(\{ slamBeat: 'beat' \}\);/);
     expect(block).not.toMatch(/SoundKit|hint:/);
     expect(DUNK).not.toMatch(/SoundKit\.play\('uiTick', \{ pitch: 1\.9, volume: 0\.55 \}\)|SoundKit\.play\('uiTick', \{ pitch: 1\.55, volume: 0\.4 \}\)/);
-    expect(count(DUNK, "SoundKit.play('uiTick'")).toBe(22);   // 24 at the base, less the two window ticks
+    expect(count(DUNK, "SoundKit.play('uiTick'")).toBe(23);   // +1 lane/motion-dunks: right + B while the lob is up calls the 360 scoop (anim.wholeLobScoopOn, ships 0)   // 24 at the base, less the two window ticks
   });
   it('the four-beat bar still skips the slam beat (its tick was the NOW! call\'s, now gone)', () => {
     expect(DUNK).toMatch(/if \(b !== 'slam'\) SoundKit\.play\('uiTick', \{ pitch: BEAT_TICK_PITCH\[b\], volume: BEAT_TICK_VOLUME \}\);/);

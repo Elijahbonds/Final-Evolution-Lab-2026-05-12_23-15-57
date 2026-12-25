@@ -31,6 +31,8 @@ export interface WholeTake {
   off: number; callBy: number; slowFrom: number; slowTo: number; ring: number; down: number; end: number;
   /** Which hand has the ball from each second on (the owner's own hands). */
   ball: readonly (readonly [number, 'Left' | 'Right'])[];
+  /** Off a lob: the moment both hands meet the ball. */
+  meet?: number;
 }
 export const BETWEEN_LEGS: WholeTake = { clip: 'dunk_whole_between_legs', trick: 'betweenlegs', t0: 0.2, off: 0.71, callBy: 0.78, slowFrom: 0.92, slowTo: 1.2, ring: 1.335, down: 1.66, end: 2.06, ball: [[0, 'Right'], [0.79, 'Left'], [1.02, 'Right']] };
 
@@ -39,6 +41,15 @@ export const BETWEEN_LEGS: WholeTake = { clip: 'dunk_whole_between_legs', trick:
 export const SCOOP_360: WholeTake = { clip: 'dunk_whole_scoop', trick: 'spin360', t0: 0.02, off: 0.538, callBy: 0.66, slowFrom: 0.7, slowTo: 1.06, ring: 1.158, down: 1.355, end: 1.76, ball: [[0, 'Right']] };
 /** Knob `anim.wholeScoopOn`: 1 = the contest's 360 is that take. It needs `anim.wholeDunkOn`. (new, off: the owner has not seen it) */
 export const WHOLE_SCOOP_ON = 0;
+/** The 360 scoop off a lob, as the owner did it: both hands meet the ball in the push, a tenth of a second BEFORE the feet leave the floor (the game's own
+ *  lobs are caught at 0.62 s, near the top). It is gone over to in the crouch, LOB_SCOOP_LEAD before its first picture. */
+export const SCOOP_LOB: WholeTake = { clip: 'dunk_whole_lob_scoop', trick: 'spin360', t0: 0, off: 0.154, callBy: 0.32, slowFrom: 0.3, slowTo: 0.63, ring: 0.73, down: 0.99, end: 1.4, ball: [[0, 'Right']], meet: 0.055 };
+/** Knob `anim.wholeLobScoopOn`: 1 = the 360 called while a lob is in the air is that take, and that ball is met early. It needs `anim.wholeDunkOn`. (new, off) */
+export const WHOLE_LOB_SCOOP_ON = 0;
+/** Seconds before the take's first picture that he starts over to it · the call is refused when less than this is left to meet the ball. (new, on trial) */
+export const LOB_SCOOP_LEAD = 0.08, LOB_SCOOP_MIN_FLIGHT = 0.3;
+/** Seconds after the take-off line at which the ball is met: the run-in take joined at `life`, then this one's crouch. */
+export const lobMeetSec = (run: WholeTake, lob: WholeTake, life: number): number => Math.max(0, run.off - life - (lob.off - (lob.meet ?? 0)));
 /** Real seconds from the one take to the other in the air (he turns a quarter more than the first on the way). (new, on trial) */
 export const TAKE_TO_TAKE_SEC = 0.28;
 

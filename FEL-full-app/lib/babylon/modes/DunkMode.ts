@@ -98,7 +98,7 @@ import { FINISH_OVER_RING, OVER_RING, overRingOn, overRingAim, overRingLeg, over
 import { feel } from '../../feel-panel/feel';
 import { buildCaptureClip, captureMovesLevel } from '../anim/captureClip';   // motion-bar
 import { CAPTURED_MOVES } from '../anim/authored/capturedMoves';
-import { SCAN_RING_M, SCOOP_360, TAKE_TO_TAKE_SEC, WHOLE_SCOOP_ON, BETWEEN_LEGS, CELEB_FROM_CROUCH, WHOLE_DUNK_ON, joinAt, slamBounceMps, slowFor, wholeCamSpot, wholeBody, worldRate, type WholeBody } from '../core/WholeDunk';   // lane/motion-dunks: the owner's dunk as one take
+import { SCOOP_LOB, WHOLE_LOB_SCOOP_ON, LOB_SCOOP_LEAD, LOB_SCOOP_MIN_FLIGHT, lobMeetSec, SCAN_RING_M, SCOOP_360, TAKE_TO_TAKE_SEC, WHOLE_SCOOP_ON, BETWEEN_LEGS, CELEB_FROM_CROUCH, WHOLE_DUNK_ON, joinAt, slamBounceMps, slowFor, wholeCamSpot, wholeBody, worldRate, type WholeBody } from '../core/WholeDunk';   // lane/motion-dunks: the owner's dunk as one take
 import { ArmRoom, givenBack, roomFor } from '../anim/armRoom';   // motion-bar: a long arm at the ring
 import { rimCutSpot, RIM_CUT_OFFSET, clearOfHoop, runUpTune, tuneKey, dunkFramingOn } from '../core/dunkCamFraming';   // CAMERA TIP: cam.dunkFraming (default off)
 import { mqVenP1On } from '../core/mqVenice/flags';   // MQ-VEN P1: fel.mq.venice.p1.inputLedger (default off)
@@ -1568,7 +1568,12 @@ export const DunkMode: ModeDefinition = (() => {
       if (!takes.has(SCOOP_360.clip)) { const g = buildCaptureClip(ctx.scene, player.skeleton, SCOOP_360.clip, CAPTURED_MOVES[SCOOP_360.clip]); if (g) player.animator.register(g); }
       whole.scoop = wholeBody(player.skeleton, SCOOP_360, CAPTURED_MOVES[SCOOP_360.clip], takes.get(SCOOP_360.clip));
     }
-    if (whole.body) { const sc = ctx.scene, o = sc.onBeforeAnimationsObservable.add(() => { whole.scoop?.restore(); whole.first?.restore(); }); wholeObs = { remove: () => { sc.onBeforeAnimationsObservable.remove(o); } }; console.info('[DUNK-WHOLE] the take is on this body'); }
+    whole.lob = null; lobScoop.called = false; lobScoop.on = false;
+    if (whole.body && feel('anim.wholeLobScoopOn', WHOLE_LOB_SCOOP_ON) >= 0.5) {   // the 360 scoop off a lob: its own take
+      if (!takes.has(SCOOP_LOB.clip)) { const g = buildCaptureClip(ctx.scene, player.skeleton, SCOOP_LOB.clip, CAPTURED_MOVES[SCOOP_LOB.clip]); if (g) player.animator.register(g); }
+      whole.lob = wholeBody(player.skeleton, SCOOP_LOB, CAPTURED_MOVES[SCOOP_LOB.clip], takes.get(SCOOP_LOB.clip));
+    }
+    if (whole.body) { const sc = ctx.scene, o = sc.onBeforeAnimationsObservable.add(() => { whole.lob?.restore(); whole.scoop?.restore(); whole.first?.restore(); }); wholeObs = { remove: () => { sc.onBeforeAnimationsObservable.remove(o); } }; console.info('[DUNK-WHOLE] the take is on this body'); }
     polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => (dribble?.active ? dribble.handBone : null) });
     ctx.camDirector.snapTo(player.root.position, rim);
     ctx.heroRef.current = player.root;
@@ -1577,11 +1582,14 @@ export const DunkMode: ModeDefinition = (() => {
   // From the launch line to the end of the landing the body and its way through the air are one take of the owner's, at life speed; the
   // world slows round him. `on` = the root goes his way; `w` = how much of the drawn pose is his (it goes back to the clips when another
   // trick is called or the take is over).
-  const whole = { body: null as WholeBody | null, on: false, slam: false, w: 0, arm: 0, want: 0, life: 0, min: 1, x0: 0, from: 0, held: -1, rate: null as { set: (v: number) => void; end: () => void } | null, off: new Vector3(), go: 1, ring: RIM_RADIUS, root: new Vector3(), yaw: 0, /** the between-the-legs, the scoop, and the take he is leaving for the other (with its own clock and place) */ first: null as WholeBody | null, scoop: null as WholeBody | null, prev: null as { b: WholeBody; life: number; x0: number; from: number } | null, inSec: 0.12, /** how far he hangs from the one hand (0..1) */ hung: 0 };
+  const whole = { body: null as WholeBody | null, on: false, slam: false, w: 0, arm: 0, want: 0, life: 0, min: 1, x0: 0, from: 0, held: -1, rate: null as { set: (v: number) => void; end: () => void } | null, off: new Vector3(), go: 1, ring: RIM_RADIUS, root: new Vector3(), yaw: 0, /** the between-the-legs, the scoop, and the take he is leaving for the other (with its own clock and place) */ first: null as WholeBody | null, scoop: null as WholeBody | null, lob: null as WholeBody | null, prev: null as { b: WholeBody; life: number; x0: number; from: number } | null, inSec: 0.12, /** how far he hangs from the one hand (0..1) */ hung: 0 };
   const _wh = new Vector3(), _whHips = new Vector3(), _whA = new Vector3(), _whB = new Vector3(), _whInv = new Matrix();
   const _grip = new Vector3(), _whUp = new Vector3();
   let wholeObs: { remove: () => void } | null = null;
-  const wholeWanted = (): boolean => !!whole.body && turn === 'player' && footNow() === 'two' && !obstacle && !lob.live && !isOop(prop) && !isDubble(prop) && !busRun && feel('anim.wholeDunkOn', WHOLE_DUNK_ON) >= 0.5;
+  /** The 360 called while his lob is in the air: `called` on the run, `on` from the take-off line; `met` = how far the ball has eased into the palm. */
+  const lobScoop = { called: false, on: false, met: 1 };
+  const _lobAt = new Vector3(), _lobB = new Vector3();
+  const wholeWanted = (): boolean => !!whole.body && turn === 'player' && footNow() === 'two' && !obstacle && (!lob.live || lobScoop.called) && !isOop(prop) && !isDubble(prop) && !busRun && feel('anim.wholeDunkOn', WHOLE_DUNK_ON) >= 0.5;
   /** Where the take puts his hips in the world at `life` (the runway comes at the ring along −z, so his left is +x). */
   function wholeAt(life: number, out: Vector3): Vector3 {
     const b = whole.body!; b.way(life, _wh); const k = clamp((life - whole.from) / Math.max(0.05, b.take.off - whole.from), 0, 1);
@@ -1590,7 +1598,7 @@ export const DunkMode: ModeDefinition = (() => {
   /** THE 360 IS CALLED while the between-the-legs has him: he goes over to the scoop's take at the same moment after the floor, in the air, the one pose
    *  into the other. The slam's moment on the clock stays the one it was. */
   function wholeToScoop(): void {
-    const a = whole.scoop, b = whole.body; if (!a || !b || a === b || !whole.on || whole.want <= 0 || !wholeWanted()) return;
+    const a = whole.scoop, b = whole.body; if (!a || !b || a === b || b === whole.lob || !whole.on || whole.want <= 0 || !wholeWanted()) return;
     const t = a.take, life = t.off + Math.max(0, whole.life - b.take.off), p = player.root, was = _whB.copyFrom(p.position);
     whole.prev = { b, life: whole.life, x0: whole.x0, from: whole.from };
     whole.body = a; whole.x0 = 0; whole.from = 0; whole.off.set(0, 0, 0); a.nudge.set(0, 0, 0);
@@ -1600,6 +1608,42 @@ export const DunkMode: ModeDefinition = (() => {
     wholeAt(life, _whHips); whole.root.set(was.x - _whHips.x, was.y - Math.max(0, _whHips.y - WHOLE_STAND_M), was.z - _whHips.z); whole.yaw = 0; whole.w = 0.01; whole.arm = 1; whole.held = 0; whole.inSec = TAKE_TO_TAKE_SEC;
     p.position.copyFrom(was); p.computeWorldMatrix(true);
     console.info(`[DUNK-WHOLE] over to the scoop at ${life.toFixed(2)} s @${clipTime.toFixed(2)} · slowest ${whole.min.toFixed(2)} · hand to the ring by ${a.nudge.x.toFixed(2)} ${a.nudge.y.toFixed(2)} ${a.nudge.z.toFixed(2)}`);
+  }
+  /** Where both his palms are when he meets a lob, in the world: the take says it, wherever he jumped from. */
+  function lobMeetPoint(out: Vector3): Vector3 {
+    const a = whole.lob!, p = player.root, was = _lobB.copyFrom(p.position), ry = p.rotation.y, b = whole.body, x0 = whole.x0, from = whole.from, off = whole.off.clone();
+    whole.body = a; whole.x0 = 0; whole.from = 0; whole.off.set(0, 0, 0); a.nudge.set(0, 0, 0); p.position.set(rim.x, 0, rim.z); p.rotation.y = Math.PI; p.computeWorldMatrix(true);
+    wholeAt(a.take.meet!, _whHips); a.pose(a.take.meet!, 1, _whHips); wholePalm('Right', _whA); wholePalm('Left', _whB); Vector3.LerpToRef(_whA, _whB, 0.5, out); a.restore();
+    whole.body = b; whole.x0 = x0; whole.from = from; whole.off.copyFrom(off); p.position.copyFrom(was); p.rotation.y = ry; p.computeWorldMatrix(true); return out;
+  }
+  /** The ball in the air is thrown again from where it is, to be at his hands `sec` from now. */
+  function lobTo(sec: number, why: string): void {
+    const to = lobMeetPoint(_lobAt), v = lobVelocity(ballSim.pos, to, sec); ballSim.launch(ballSim.pos.clone(), new Vector3(v.x, v.y, v.z)); lob.due = lob.t + sec; lobMarker?.aim(to);
+    console.info(`[LOB] the 360 scoop, ${why}: to his hands at (${to.x.toFixed(2)},${to.y.toFixed(2)},${to.z.toFixed(2)}) in ${sec.toFixed(2)} s`);
+  }
+  /** RIGHT + B WHILE HIS OWN LOB IS IN THE AIR, up to the take-off: this ball is met early, in the push, and it is the 360 scoop. True =
+   *  the press was for that. */
+  function callLobScoop(ctx: ModeContext): boolean {
+    if (!whole.lob || !lob.live || lob.kind !== 'plain' || lob.glass || lob.clanked || lob.caught || !ballSim.active || (phase !== 'approach' && phase !== 'charge') || turn !== 'player' || footNow() !== 'two' || obstacle || busRun || isOop(prop)) return false;
+    if (lobScoop.called) return true;
+    const first = whole.first!, meet = lobMeetSec(first.take, whole.lob.take, joinAt(first.take, first.data.way!, first.data.fps, gatherLine() - rim.z)), left = lob.due - lob.t - lob.catchT + meet;
+    if (left < LOB_SCOOP_MIN_FLIGHT) { refuse(ctx, 'TOO LATE FOR THE 360 — CALL IT WHILE THE BALL GOES UP'); return true; }
+    lobScoop.called = true; lob.catchT = meet; lobTo(left, 'called');
+    console.info(`[DUNK-CUE] 360 called off the lob, ${left.toFixed(2)} s before the ball (${meet.toFixed(2)} s after the line)`); flash(ctx, '360 ARMED · OFF THE LOB', 700); SoundKit.play('uiTick', { pitch: 1.4, volume: 0.3 }); return true;
+  }
+  /** In the crouch he goes over from the run-in's take to the one that meets the ball. */
+  function wholeToLob(): void {
+    const a = whole.lob, b = whole.body; if (!a || !b || a === b || !whole.on || whole.want <= 0) return;
+    const t = a.take, life = t.off - (b.take.off - whole.life), p = player.root, was = _lobB.copyFrom(p.position);
+    if (lob.live) lobTo(Math.max(0.05, t.meet! - life), 'in the crouch');
+    whole.prev = { b, life: whole.life, x0: whole.x0, from: whole.from };
+    whole.body = a; whole.x0 = 0; whole.from = 0; whole.off.set(0, 0, 0); a.nudge.set(0, 0, 0);
+    p.position.set(rim.x, 0, rim.z); p.rotation.set(0, Math.PI, 0); p.computeWorldMatrix(true); wholeAt(t.ring, _whHips); a.pose(t.ring, 1, _whHips); wholePalm(hs('Right'), _whA); a.restore();
+    a.nudge.set(rim.x - _whA.x, rim.y + WHOLE_OVER_RING_M - _whA.y, _whA.z - (rim.z + WHOLE_SHORT_OF_MIDDLE_M));
+    whole.life = life; whole.min = slowFor(t, life, Math.max(0.05, EASTBAY_TIMING.extend + slamWindowBase() / 2 + WHOLE_RING_AFTER_SEC - clipTime));
+    wholeAt(life, _whHips); whole.root.set(was.x - _whHips.x, was.y - Math.max(0, _whHips.y - WHOLE_STAND_M), was.z - _whHips.z); whole.yaw = 0; whole.w = 0.01; whole.arm = 0; whole.held = -1; whole.inSec = LOB_SCOOP_LEAD + t.meet!;
+    p.position.copyFrom(was); p.computeWorldMatrix(true); lobScoop.on = true; lobScoop.met = 1;
+    console.info(`[DUNK-WHOLE] over to the lob scoop at ${life.toFixed(2)} s @${clipTime.toFixed(2)} · slowest ${whole.min.toFixed(2)} · hand to the ring by ${a.nudge.x.toFixed(2)} ${a.nudge.y.toFixed(2)} ${a.nudge.z.toFixed(2)}`);
   }
   /** The last steps of the run: his pose is taken up while the same foot is on the floor in both, before the line, his place still the run's. */
   function wholePrep(): void {
@@ -1643,9 +1687,10 @@ export const DunkMode: ModeDefinition = (() => {
   function wholeStop(): void { whole.on = false; whole.want = 0; whole.rate?.end(); whole.rate = null; }
   /** The take goes on: its own clock, the world's speed, and the root where his hips are. */
   function wholeTick(dt: number): void {
+    if (lobScoop.called && whole.on && whole.body === whole.first && whole.life >= whole.body!.take.off - (SCOOP_LOB.off + LOB_SCOOP_LEAD)) wholeToLob();
     if (armedAir?.id === 'spin360' && whole.on && whole.body === whole.first && whole.life >= whole.body!.take.off) wholeToScoop();   // it is coming on its beat, a few frames on: he starts to turn as the feet leave the floor
     const b = whole.body; if (!b) return;
-    whole.w = clamp(whole.w + (whole.want > 0 ? dt / whole.inSec : -dt / 0.22), 0, 1); whole.arm = whole.want > 0 ? Math.min(1, whole.arm + dt / 0.2) : Math.min(whole.arm, whole.w);
+    whole.w = clamp(whole.w + (whole.want > 0 ? dt / whole.inSec : -dt / 0.22), 0, 1); whole.arm = whole.want > 0 ? Math.min(1, whole.arm + dt / (whole.body === whole.lob ? whole.inSec : 0.2)) : Math.min(whole.arm, whole.w);
     if (!hangOn && (whole.w >= 1 || !whole.on)) whole.hung = 0;   // the take has him again (or he is done)
     if (!whole.on) return;
     const t = b.take; whole.go = Math.min(1, whole.go + dt / 0.15); whole.life = Math.min(t.end, whole.life + dt * whole.go * worldRate(t, whole.life, whole.min)); whole.rate?.set(worldRate(t, whole.life, whole.min));
@@ -1677,6 +1722,7 @@ export const DunkMode: ModeDefinition = (() => {
     wholePalm(side, _whA);
     const since = i > 0 ? whole.life - b.take.ball[i][0] : 9, until = i < b.take.ball.length - 1 ? b.take.ball[i + 1][0] - whole.life : 9, near = Math.min(since, until);   // both palms are on it as it changes hands
     if (near < WHOLE_PASS_SEC) { wholePalm(other, _whB); Vector3.LerpToRef(_whA, _whB, 0.5 * (1 - near / WHOLE_PASS_SEC), _whA); }
+    if (lobScoop.met < 1) { lobScoop.met = Math.min(1, lobScoop.met + (ikScene?.getEngine().getDeltaTime() ?? 16) / 100); Vector3.LerpToRef(catchWorld, _whA, sm(lobScoop.met), _whA); }   // (a lob: from where the hands met it into the palm)
     arms[side]!.hand.getWorldMatrix().invertToRef(_whInv); Vector3.TransformCoordinatesToRef(_whA, _whInv, ball.position); ball.computeWorldMatrix(true);
   }
   const def: ModeDefinition = {
@@ -2002,6 +2048,7 @@ export const DunkMode: ModeDefinition = (() => {
       // inside the last stretch before the takeoff line at a real run; A anywhere else on the run = jump from here.
       // DUNK MOTION phase 8 (decision "triangle commits"): a BARE Y on the run is the attempt — the J bends in. Y + up / down keeps the
       // glass and bounce lobs; standing, Y is still the self-lob.
+      if (e.t === 'button' && e.pressed && e.btn === 'B' && heldDpad === 'right' && callLobScoop(ctx)) { if (dpadPick && dpadPick.dir === 'right') dpadPick.fired = true; return; }   // lane/motion-dunks: the 360 off a lob is called while the ball is up
       const yHeldDir = heldDpad && !heldDpadKey && (heldDpad === 'up' || heldDpad === 'down');
       if (e.t === 'button' && e.pressed && e.btn === 'Y' && phase === 'charge' && !yHeldDir) commitCurve(ctx);
       else if (e.t === 'button' && e.pressed && (phase === 'charge' || (phase === 'approach' && e.btn === 'Y'))) {
@@ -2479,7 +2526,8 @@ export const DunkMode: ModeDefinition = (() => {
           if (hand && clipTime >= 0.12) {   // through the slam window too: a late catch leaves less time to slam, and that is the trade
             hand.computeWorldMatrix(true);
             const hp = hand.getAbsolutePosition();
-            if (canCatch(hp, ball.position)) catchLob(ctx);
+            if (lobScoop.on && whole.body === whole.lob && whole.life < SCOOP_LOB.meet! - 0.008) { /* the 360 scoop off a lob: the hands are not there yet */ }
+            else if (canCatch(hp, ball.position)) catchLob(ctx);
             else {   // Phase 4: the nearest pass, for the whiff's reason
               const g = Vector3.Distance(hp, ball.position);
               if (g < whiffGap) { whiffGap = g; ball.position.subtractToRef(hp, whiffD); whiffFwd.set(rim.x - player.root.position.x, 0, rim.z - player.root.position.z); }
@@ -3550,7 +3598,8 @@ export const DunkMode: ModeDefinition = (() => {
     // stride and the line all move it (measured: the cartwheel's self-lob arrived 0.12 s after the hand on every run — LOST).
     // Once the flight clock exists the catch point and its beat are exact, so a plain lob still in the air is re-thrown from
     // where it is to arrive on the catch beat (a ball already close to the catch keeps its arc: nothing to fix).
-    if (lob.live && !lob.caught && !lob.lost && lob.kind === 'plain' && !lob.glass && ballSim.active) {
+    if (lobScoop.called && lob.live) console.info('[LOB] the 360 scoop keeps its own aim');
+    else if (lob.live && !lob.caught && !lob.lost && lob.kind === 'plain' && !lob.glass && ballSim.active) {
       const from = ballSim.pos.clone();
       // DUNK-FLAGSHIP Phase 3: the oop keeps its own timing. A take-off just after the passer let go (measured: 6 frames, 1.5 m
       // short of the line) used to squeeze a 0.99 s lob onto the 0.62 beat — a second, flatter throw (0.88 s, top 0.09 m). The
@@ -3642,7 +3691,8 @@ export const DunkMode: ModeDefinition = (() => {
     // BEFORE the resolve, so for 34–50 ms NO clip played on the athlete — a held pose (pose Δ 0.000) that the finish then
     // crossfaded out of. A launch clip that ends while the flight is still in the air now flows into the held hang; the
     // resolve's finish supersedes it (the token guard kills this chain once superseded). Ends at the flush → nothing here.
-    if (wholeWanted()) wholeStart(ctx); else { whole.want = 0; whole.slam = false; }
+    lobScoop.called = lobScoop.called && lob.live && wholeWanted(); if (lobScoop.called) { wholeStart(ctx); lobTo(Math.max(0.12, lobMeetSec(whole.first!.take, SCOOP_LOB, whole.life)), 'at the line'); }
+    else if (wholeWanted()) wholeStart(ctx); else { whole.want = 0; whole.slam = false; }
     playClip(launchClip(), { speedRatio: 1, onEnd: () => { if (phase === 'cinematic') { const c = carryClip(); console.info(`[HANDS] launch → ${c}`); playAir(c, carryRateToResolve(c), CARRY_FLOW_FADE_SEC); } } });
     // HOTFIX (2026-09-24): stamped LAST, once the launch's own work is done — a first launch that hitches (clips, the lob re-aim)
     // must not age the echo of an A pressed in the same frame as the take-off
@@ -4376,7 +4426,7 @@ export const DunkMode: ModeDefinition = (() => {
   }
 
   // ── DUNK-CONTROL-JUICE (2026-09-08): runway tricks, the lob, the catch ──────────────────────────────────────────
-  function resetLob(): void { lobMarker?.clear(); oopWound = false; whiffGap = Infinity; glassArmed = false; lob.live = false; lob.thrown = false; lob.caught = false; lob.lost = false; lob.label = ''; lob.kind = 'plain'; lob.glass = false; lob.over = false; lob.bounces = 0; lob.wantBounces = 0; lob.env = ''; lob.clanked = false; lob.t = 0; lob.due = 0; lob.catchT = LOB_CATCH_CLIP_T; lob.why = ''; lob.runCueAt = -1; lob.runCued = false; }
+  function resetLob(): void { lobScoop.called = false; lobScoop.on = false; lobScoop.met = 1; lobMarker?.clear(); oopWound = false; whiffGap = Infinity; glassArmed = false; lob.live = false; lob.thrown = false; lob.caught = false; lob.lost = false; lob.label = ''; lob.kind = 'plain'; lob.glass = false; lob.over = false; lob.bounces = 0; lob.wantBounces = 0; lob.env = ''; lob.clanked = false; lob.t = 0; lob.due = 0; lob.catchT = LOB_CATCH_CLIP_T; lob.why = ''; lob.runCueAt = -1; lob.runCued = false; }
   function resetRunway(): void { teachHint = ''; pendingBeat = null; runwayBeat = null; runwayT = 0; runwayReleased = false; runwayLabels = []; runwayDifficulty = 0; launchQueued = false; airTrick = null; runwayToken++; }
   /** A runway beat owns the body until it ends (the per-frame run / idle loops stand aside); the run keeps going under it. */
   function startRunwayBeat(ctx: ModeContext, rt: RunwayTrick): void {
@@ -4705,6 +4755,7 @@ export const DunkMode: ModeDefinition = (() => {
     attachBallToHand(ball, player.skeleton, ebState.inLeftHand ? 'LeftHand' : 'RightHand');
     const hand = ballHandNode();
     if (hand) { catchWorld.copyFrom(world); catchPending = true; hand.computeWorldMatrix(true); hand.getWorldMatrix().invertToRef(_invHand); Vector3.TransformCoordinatesToRef(world, _invHand, catchFrom); catchBlend = 0; ball.position.copyFrom(catchFrom); }
+    if (lobScoop.on) { catchBlend = 1; catchPending = false; catchWorld.copyFrom(world); lobScoop.met = 0; armedAir = DUNK_TRICKS.find((t) => t.id === 'spin360') ?? null; armedGrade = null; }   // the 360 was called on the run: it fires on its own beat
     runwayDifficulty += CATCH_DIFFICULTY;
     console.info(`[LOB] CAUGHT ${lob.label} @${clipTime.toFixed(2)}`); lobMarker?.end(true);
     ctx.feel?.impact?.(0.15);
