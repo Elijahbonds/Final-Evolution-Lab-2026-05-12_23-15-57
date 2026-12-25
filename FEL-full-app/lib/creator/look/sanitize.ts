@@ -14,7 +14,7 @@
 
 import {
   CREATOR_DOC_VERSION, MAX_PARTS, MAX_PAINT_LAYERS, MAX_SLOTS, MAX_DOC_CHARS, MAX_SLOT_CHARS,
-  PART_SHAPES, PART_BONES, FINISHES, PAINT_TYPES, PAINT_REGIONS, PAINT_SURFACES, PAINT_PATTERNS, PAINT_STAMPS, PAINT_BLENDS,
+  PART_SHAPES, PART_BONES, FINISHES, PAINT_TYPES, PAINT_REGIONS, PAINT_SURFACES, PAINT_PATTERNS, PAINT_STAMPS, PAINT_BLENDS, TATTOO_ART,
   COLOUR_SLOTS, PROPORTION_RANGES, PROPORTION_KEYS, RANGES, HIDE_KEYS, PUPIL_SHAPES, EYE_RANGES, EYE_DEFAULTS,
   SLOT_BODIES, GIRTH_KEYS, GIRTH_RANGE, PRESENTATION_RANGE, PART_TONES, TONE_AXES, isSwingShape,
   CLOTH_KINDS, CLOTH_STYLES, CLOTH_STYLE_DEFAULTS, CLOTH_OPTIONS, CLOTH_SLEEVES, CLOTH_HEMS, CLOTH_NECKS, CLOTH_HOODS, CLOTH_LEGS,
@@ -139,6 +139,8 @@ export function sanitizePaintLayer(raw: unknown): PaintLayer | null {
   if (type === 'pattern') { const p = pick(raw.pattern, PAINT_PATTERNS); if (!p) return null; layer.pattern = p; }
   if (type === 'stamp') { const s = pick(raw.stamp, PAINT_STAMPS); if (!s) return null; layer.stamp = s; }
   if (type === 'text') { const t = sanitizeStampText(raw.text); if (!t) return null; layer.text = t; }
+  // lane/builder-bar: a tattoo names its design; it is in the skin and on the second chart, always
+  if (type === 'tattoo') { const a = pick(raw.art, TATTOO_ART); if (!a) return null; layer.art = a; layer.surface = 'skin'; layer.wrap = 2; delete layer.blend; }
   // phase 4c: a drawn stamp names one of the doc's marks (sanitizeCreatorDoc drops it when that mark is not there)
   if (type === 'mark') { const m = sanitizeId(raw.mark); if (!m) return null; layer.mark = m; }
   return layer;

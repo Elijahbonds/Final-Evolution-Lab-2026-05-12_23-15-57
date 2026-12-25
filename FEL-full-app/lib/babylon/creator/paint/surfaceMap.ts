@@ -17,6 +17,7 @@ import type { Matrix } from '@babylonjs/core';
 import type { Bone, Mesh, Skeleton } from '@babylonjs/core';
 import { ATOM_COUNT, CHART_JOINTS, bareBone, buildBodyChart, classify, wrapChart, type BodyChart, type ChartJoint, type SkinInput, type V3 } from './bodyChart';
 import { rasteriseSteps, type SurfaceMap } from './rasterise';
+import { buildSurface, type SkinSurface } from './skinSurface';
 
 /** A bone's absolute REST matrix in the skeleton's space (its rest matrix times its parents'). Phase 4b's shape reads it too. */
 export function absRest(b: Bone): Matrix {
@@ -110,6 +111,17 @@ export function wrapForBody(body: Mesh): BodyChart | null {
   return w;
 }
 
+const surfaces = new Map<string, SkinSurface | null>();
+/** lane/builder-bar: a body's skin as one surface, for tattoos (skinSurface.ts). Cached the same way. */
+export function surfaceForBody(body: Mesh): SkinSurface | null {
+  const key = geometryKey(body);
+  if (surfaces.has(key)) return surfaces.get(key) ?? null;
+  const chart = wrapForBody(body), skin = chart ? restSkin(body) : null, uv = body.getVerticesData('uv'), F = fullIndices(body);
+  const s = chart && skin && uv && F ? buildSurface(Float32Array.from(skin.P), Float32Array.from(uv), Uint32Array.from(F), chart, classify(chart, skin)) : null;
+  surfaces.set(key, s);
+  return s;
+}
+
 /** The cache key of a mesh's surface map at `size` against a body chart. */
 export const surfaceMapKey = (mesh: Mesh, chartKey: string, size: number, wrapped = false): string => `${chartKey}>${geometryKey(mesh)}@${size}${wrapped ? '+w' : ''}`;
 
@@ -164,5 +176,5 @@ export function surfaceCacheStats(): { maps: number; charts: number; bytes: numb
 }
 
 /** Tests and probes: forget every cached chart and map. */
-export function clearSurfaceCache(): void { charts.clear(); wraps.clear(); maps.clear(); atomSets.clear(); }
+export function clearSurfaceCache(): void { charts.clear(); wraps.clear(); surfaces.clear(); maps.clear(); atomSets.clear(); }
 

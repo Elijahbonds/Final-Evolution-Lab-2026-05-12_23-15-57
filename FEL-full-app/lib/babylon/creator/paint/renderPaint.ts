@@ -56,7 +56,7 @@ import { scheduleBodyMask } from '../../core/bodyMask';
 import { syncGarmentVisibility } from '../../core/garmentFixes';
 import { SKIN_LIBRARY } from '../../core/skinLibrary';
 import {
-  atomBitsOf, cachedSurfaceMap, chartForBody, clearSurfaceCache, geometryKey, isPaintBody, storeSurfaceMap, surfaceMapKey, surfaceMapSteps, wrapForBody,
+  atomBitsOf, cachedSurfaceMap, chartForBody, clearSurfaceCache, geometryKey, isPaintBody, storeSurfaceMap, surfaceMapKey, surfaceMapSteps, surfaceForBody, wrapForBody,
 } from './surfaceMap';
 import { ATOM_MIRROR, regionLabelMask, type BodyChart } from './bodyChart';
 import type { SurfaceMap } from './rasterise';
@@ -309,7 +309,7 @@ function updateTarget(P: BodyPaint, t: Target): void {
   const chart = P.chart!;
   const wrap = P.wrap?.wrap ? { radius: P.wrap.groups.map((g) => g.radius), extent: P.wrap.extent, round: P.wrap.wrap } : null;
   const info: ChartInfo = { radius: chart.groups.map((g) => g.radius), extent: chart.extent, wrap };
-  const next = compileLayers(P.layers, info, { target: t.kind, suit: P.suit, aa: map?.metresPerTexel ?? 0.002, glowCap: GLOW_LAYER_CAP[P.tier], marks: P.marks });
+  const next = compileLayers(P.layers, info, { target: t.kind, suit: P.suit, aa: map?.metresPerTexel ?? 0.002, glowCap: GLOW_LAYER_CAP[P.tier], marks: P.marks, skin: t.kind === 'skin' && map && P.layers.some((l) => l.type === 'tattoo') ? skinOf(t.mapMesh, map) : null });
   // phase 4c: the emission buffer exists only while a layer glows. A new one starts dark, which is right everywhere no glow
   // layer reaches; the tiles a glow layer reaches are dirty anyway (its signature is new), so they fill it.
   const glows = next.some((l) => l.glow);
@@ -336,6 +336,8 @@ function updateTarget(P: BodyPaint, t: Target): void {
   // bind now if the texture already holds a composite of this base (a tint-only change shows the old tint for a frame)
   if (t.tex && t.complete) { bind(t, P); if (t.emitTex) bindGlow(t); }
 }
+
+const skinOf = (mesh: Mesh, map: SurfaceMap): { surface: NonNullable<ReturnType<typeof surfaceForBody>>; map: SurfaceMap } | null => { const surface = surfaceForBody(mesh); return surface ? { surface, map } : null; };
 
 function changedIndices(a: readonly CompiledLayer[], b: readonly CompiledLayer[]): number[] {
   const out: number[] = [];

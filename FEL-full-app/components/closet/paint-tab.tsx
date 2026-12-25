@@ -47,6 +47,7 @@ const COLOUR_ROLES: Record<PaintType, readonly string[]> = {
   stamp: ['Fill', 'Outline', 'Detail'],
   text: ['Letters', 'Outline'],
   mark: ['Fill', 'Outline'],
+  tattoo: ['Ink', 'Colour', 'Second colour'],
 };
 const SECOND = '#111111', THIRD = '#FFFFFF';
 

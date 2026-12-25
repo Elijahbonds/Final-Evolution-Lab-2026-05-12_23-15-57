@@ -37,7 +37,7 @@ for (const c of PLAN.studio ?? []) {
     for (const [what, arg, shot] of c.steps) {
       const t = Date.now();
       if (what === 'tab') await p.locator('aside button', { hasText: new RegExp(`^${arg}$`) }).first().click();
-      else if (what === 'click') await p.getByRole('button', { name: arg }).first().click();
+      else if (what === 'click') await p.getByRole('button', { name: arg }).first().click({ timeout: 8000 });
       else if (what === 'press') await p.keyboard.press(arg);
       else if (what === 'scroll') await p.evaluate((y) => { const a = document.querySelector('aside'); const e = a && [a, ...a.querySelectorAll('*')].find((n) => n.scrollHeight > n.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(n).overflowY)); if (e) e.scrollTop = y; }, arg);
       else if (what === 'slide') await p.getByLabel(arg[0], { exact: true }).first().fill(String(arg[1]));

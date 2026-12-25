@@ -31,6 +31,8 @@ import { PATTERN_PERIOD, gradientMix, samplePattern } from './patterns';
 import { GLYPH_H, stampDistance, textBlock, textDistance } from './stamps';
 import { MAX_PAINT_LAYERS, type CreatorMark, type PaintLayer, type PaintPattern, type PaintStamp } from '../../../creator/look/doc';
 import { markField, sampleMark } from './markField';
+import { inkArtFor, isBandArt, isWrapArt, sampleInk, type InkArt } from './tattooArt';
+import { regionFade, stencilAt, type SkinSurface, type Stencil } from './skinSurface';
 
 // local copies for the hot loop (a transpiled import is a getter on every read)
 const ATOM_COUNT = ATOM_COUNT_;
@@ -66,7 +68,7 @@ export interface CompiledLayer {
   id: string;
   /** JSON of everything that draws: a layer whose sig is unchanged draws the same texels the same way */
   sig: string;
-  kind: 'fill' | 'pattern' | 'gradient' | 'stamp' | 'text';
+  kind: 'fill' | 'pattern' | 'gradient' | 'stamp' | 'text' | 'tattoo' | 'sleeve';
   labels: Uint8Array;
   labelBits: number;
   multiply: boolean;
@@ -92,7 +94,10 @@ export interface CompiledLayer {
   /** lane/builder-bar: placed on the second chart: its girths and mean radii (null: the first chart, as every older layer) */
   round: RoundTable | null;
   radius: ArrayLike<number> | null;
+  /** a tattoo (lane/builder-bar): its design and, per instance, the stencil it is laid on; a sleeve: its fade and how it repeats */
+  ink: InkLayer | null;
 }
+interface InkLayer { art: InkArt; on: { at: Stencil; cos: number; sin: number; hw: number; hh: number; flip: number }[]; fade: Stencil | null; band: boolean; k: Float32Array; x0: number; v0: Float32Array; tall: number; along: Float32Array[] }
 
 const hexRgb = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 
@@ -131,11 +136,14 @@ export interface CompileOptions {
   glowCap?: number;
   /** phase 4c: the doc's player-drawn stamps, for `mark` layers */
   marks?: readonly CreatorMark[];
+  /** lane/builder-bar: the skin itself, for tattoos (skinSurface.ts); without it a tattoo draws nothing */
+  skin?: { surface: SkinSurface; map: SurfaceMap } | null;
 }
 
 /** Does a layer paint this target? */
 export function layerApplies(l: PaintLayer, o: Pick<CompileOptions, 'target' | 'suit'>): boolean {
   if (l.hidden) return false;
+  if (l.type === 'tattoo') return o.target === 'skin';   // in the skin, never on the clothes
   if (o.target === 'skin') return o.suit || l.surface !== 'garments';
   return !o.suit && l.surface !== 'skin';
 }
@@ -151,6 +159,7 @@ export function compileLayers(layers: readonly PaintLayer[], chart: ChartInfo, o
     // a mark layer whose mark is not there (the sanitiser never lets one through) draws nothing
     const markData = l.type === 'mark' ? o.marks?.find((m) => m.id === l.mark)?.data ?? null : null;
     if (l.type === 'mark' && !(markData && markField(markData))) continue;
+    if (l.type === 'tattoo') { const t = compileTattoo(l, chart, o); if (t) out.push(t); continue; }
     out.push(compileLayer(l, chart, o.aa, glow, markData));
   }
   return out;
@@ -170,7 +179,7 @@ export function compileLayer(l: PaintLayer, first: ChartInfo, aa: number, glow =
   l.colours.slice(0, 3).forEach((c, i) => col.set(paintColour(c), i * 3));
   const rot = (l.at.rot * Math.PI) / 180;
   // phase 4c: a drawn stamp ('mark') is placed, sized and outlined exactly like a library stamp
-  const kind: CompiledLayer['kind'] = l.type === 'pattern' ? (l.pattern === 'gradient' ? 'gradient' : 'pattern') : l.type === 'mark' ? 'stamp' : l.type;
+  const kind: CompiledLayer['kind'] = l.type === 'tattoo' ? 'tattoo' : l.type === 'pattern' ? (l.pattern === 'gradient' ? 'gradient' : 'pattern') : l.type === 'mark' ? 'stamp' : l.type;
   const weight = l.weight ?? 0.5;
   const anchor = regionAnchor(l.region);
   const back = anchor.back;
@@ -230,14 +239,50 @@ export function compileLayer(l: PaintLayer, first: ChartInfo, aa: number, glow =
     cos: Math.cos(rot), sin: Math.sin(rot),
     invPeriod: 1 / (PATTERN_PERIOD * l.at.scale), invStretch: 1 / stretch,
     textUy, textUx,
-    frames, inst, round: second?.round ?? null, radius: second?.radius ?? null,
+    frames, inst, round: second?.round ?? null, radius: second?.radius ?? null, ink: null,
   };
 }
+
+const NO_ART: InkArt = { size: 0, tile: false, line: new Float32Array(0), a: new Float32Array(0), b: new Float32Array(0) };
+/** The size of a sleeve's repeat at scale 1 (m), and of a band's. */
+export const SLEEVE_TILE = 0.15, BAND_TILE = 0.09;
+/** A tattoo's size at scale 1 (m). */
+export const TATTOO_SIZE = 0.12;
+/** A tattoo: a piece pressed on at a spot (skinSurface.ts), or a sleeve / band that goes all the way round and meets itself. */
+function compileTattoo(l: PaintLayer, first: ChartInfo, o: CompileOptions): CompiledLayer | null {
+  if (!l.art || !o.skin) return null;
+  const chart = first.wrap ?? first, base = compileLayer(l, first, o.aa, false), { surface, map } = o.skin;
+  const ink: InkLayer = { art: NO_ART, on: [], fade: null, band: isBandArt(l.art), k: new Float32Array(GROUP_COUNT), x0: (l.at.x - 0.5) * 2, v0: new Float32Array(GROUP_COUNT), tall: l.at.stretch, along: [] };
+  const all = new Uint8Array(ATOM_COUNT + 1).fill(1); all[0] = 0;
+  if (!isWrapArt(l.art)) {
+    const anchor = regionAnchor(l.region), atoms = REGION_ATOMS[l.region].map(atomIndex), e = regionExtent(chart, atoms, anchor.group, anchor.back); if (!e) return null;
+    const half = (TATTOO_SIZE / 2) * l.at.scale, k = Math.sqrt(l.at.stretch), hw = half * k, hh = half / k, reach = Math.hypot(hw, hh), s0 = (l.at.x - 0.5) * 2 * e.sHalf, t0 = e.tMin + l.at.y * (e.tMax - e.tMin), rot = (l.at.rot * Math.PI) / 180;
+    const put = (g: number, s: number, r: number, flip: number): void => { ink.on.push({ at: stencilAt(surface, map, g, s / (chart.radius[g] || 0.1) + (anchor.back ? Math.PI : 0), t0, reach), cos: Math.cos(r), sin: Math.sin(r), hw, hh, flip }); };
+    ink.art = inkArtFor(l.art, (map.metresPerTexel / Math.min(hw, hh)) * 1.2);
+    put(anchor.group, s0, rot, 1); if (l.mirror) put(GROUP_MIRROR[anchor.group], -s0, -rot, -1);
+    return { ...base, kind: 'tattoo', labels: all, labelBits: -1, ink, sig: `${base.sig}|${l.art}` };
+  }
+  const regions = l.mirror ? [l.region, mirrorRegion(l.region)] : [l.region], labels = new Uint8Array(ATOM_COUNT + 1);
+  for (const r of regions) regionLabelMask(r).forEach((v, i) => { if (v) labels[i] = 1; });
+  let labelBits = 0; for (let k = 1; k <= ATOM_COUNT; k++) if (labels[k]) labelBits |= 1 << k;
+  ink.fade = regionFade(surface, map, regions);
+  for (let g = 0; g < GROUP_COUNT; g++) {
+    // repeats that close on themselves: a whole number round the part, the design as tall as it is wide at every height (it narrows with the wrist)
+    const R = chart.radius[g] || 0.1; ink.k[g] = Math.max(1, Math.round((TWO_PI * R) / ((ink.band ? BAND_TILE : SLEEVE_TILE) * l.at.scale)));
+    if (labelBits && regions.some((r) => REGION_ATOMS[r].some((q) => ATOM_GROUP[atomIndex(q)] === g))) ink.art = inkArtFor(l.art, ((map.metresPerTexel * 2) / ((TWO_PI * R) / ink.k[g])) * 1.2);
+    const tab = first.wrap?.round, n = tab ? tab.n[g] : 2, run = new Float32Array(n); for (let i = 1; i < n; i++) run[i] = run[i - 1] + (WRAP_STEP * 2) / ((tab ? tab.round[g][i] + tab.round[g][i - 1] : 2 * R) || 0.1); ink.along.push(run);
+    const e = regionExtent(chart, regions.flatMap((r) => REGION_ATOMS[r].map(atomIndex)), g, false); ink.v0[g] = e && tab ? alongOf(tab, run, g, e.tMin + l.at.y * (e.tMax - e.tMin)) : 0;
+  }
+  return { ...base, kind: 'sleeve', labels, labelBits, ink, inst: [], round: first.wrap?.round ?? null, radius: chart.radius, sig: `${base.sig}|${l.art}` };
+}
+const alongOf = (R: RoundTable, run: Float32Array, g: number, t: number): number => { const n = R.n[g], x = Math.min(n - 1, Math.max(0, (t - R.t0[g]) / WRAP_STEP)), i = Math.min(n - 1, x | 0), j = Math.min(n - 1, i + 1); return run[i] + (run[j] - run[i]) * (x - i); };
+const mirrorRegion = (r: PaintLayer['region']): PaintLayer['region'] => (r.endsWith('Left') ? r.replace('Left', 'Right') : r.endsWith('Right') ? r.replace('Right', 'Left') : r) as PaintLayer['region'];
 
 // ── which tiles a layer touches ──────────────────────────────────────────────────────────────────────────────────────
 
 /** Can this layer change any texel of tile k? */
 export function layerTouchesTile(L: CompiledLayer, map: SurfaceMap, k: number): boolean {
+  if (L.kind === 'tattoo') return L.ink!.on.some((q) => q.at.has(k));
   const T = L.round && map.wrap ? map.wrap.tiles : map.tiles;
   if (!(T.labels[k] & L.labelBits)) return false;
   if (!L.inst.length) return true;
@@ -369,6 +414,18 @@ function tilePass(B: PaintBuffers, layers: readonly CompiledLayer[], from: numbe
           const L = active[li];
           if (!L.labels[lab]) continue;
           let a: number;
+          if (L.ink) {
+            if (!inkAt(L, k, (y - y0) * TILE + (x - x0), grp, ang2 ? ang2[i] / ANG_Q : angF, t)) continue;
+            // in the skin, not on it: the ink takes the skin's own light and dark, and a little skin always shows through
+            for (let ch = 2; ch >= 0; ch--) {
+              const q = INK[ch === 2 ? 1 : ch === 1 ? 2 : 0] * L.opacity * (ch ? INK_COLOUR : INK_LINE); if (q <= 0.002) continue;
+              const c3 = ch === 2 ? 3 : ch === 1 ? 6 : 0; if (ch && L.ncol < (ch === 2 ? 2 : 3)) continue;
+              const cr = L.col[c3], cg = L.col[c3 + 1], cb = L.col[c3 + 2];
+              r += (cr * (INK_OWN + INK_SKIN * r) - r) * q; g += (cg * (INK_OWN + INK_SKIN * g) - g) * q; b += (cb * (INK_OWN + INK_SKIN * b) - b) * q;
+              if (E) { er *= 1 - q; eg *= 1 - q; eb *= 1 - q; }
+            }
+            continue;
+          }
           if (L.kind === 'fill') {   // the common case, inline
             a = L.opacity; rgba[0] = L.col[0]; rgba[1] = L.col[1]; rgba[2] = L.col[2];
           } else {
@@ -405,6 +462,28 @@ function tilePass(B: PaintBuffers, layers: readonly CompiledLayer[], from: numbe
   }
 }
 const RGBA = new Float32Array(4);
+const INK = new Float32Array(3), INK1 = new Float32Array(3);
+/** How much of the skin a line and a colour hide at full strength; what an ink shows of its own and of the skin's light (pale skin: the ink as picked). */
+export const INK_LINE = 0.88, INK_COLOUR = 0.8, INK_OWN = 0.38, INK_SKIN = 0.72;
+/** A tattoo's three inks at one texel (line, colour a, colour b) into INK. */
+function inkAt(L: CompiledLayer, k: number, o: number, grp: number, ang: number, t: number): boolean {
+  const Q = L.ink!; INK[0] = INK[1] = INK[2] = 0;
+  if (L.kind === 'tattoo') {
+    let any = false;
+    for (const I of Q.on) {
+      const P = I.at.get(k); if (!P) continue; const U = P[o * 2], V = P[o * 2 + 1]; if (U !== U) continue;
+      if (!sampleInk(Q.art, ((U * I.cos + V * I.sin) * I.flip) / I.hw, (-U * I.sin + V * I.cos) / I.hh, INK1)) continue;
+      any = true; for (let c = 0; c < 3; c++) if (INK1[c] > INK[c]) INK[c] = INK1[c];
+    }
+    return any;
+  }
+  const F = Q.fade?.get(k), w = F ? F[o * 2] : 1; if (!(w > 0.5)) return false;
+  const n = Q.k[grp] / Math.PI, x = ang * n * (L.frames[grp]?.flipS ?? 1) + Q.x0, y = ((L.round ? alongOf(L.round, Q.along[grp], grp, t) : t / (L.radius![grp] || 0.1)) - Q.v0[grp]) * n;
+  if (Q.band ? Math.abs(y) >= Q.tall : false) return false;
+  if (!sampleInk(Q.art, x, Q.band ? y / Q.tall : y / Q.tall, INK)) return false;
+  if (!Q.band) { const f = w >= 0.8 ? 1 : (w - 0.5) / 0.3, s = f * f * (3 - 2 * f); INK[0] *= s; INK[1] *= s; INK[2] *= s; }
+  return true;
+}
 
 /** A layer's colour and coverage at one texel (group, front-origin angle, t). False when it draws nothing there. */
 function layerColour(L: CompiledLayer, grp: number, angF: number, t: number, R: number, aa: number, o: Float32Array): boolean {

@@ -84,8 +84,16 @@ export const isSwingShape = (s: string): boolean => (SWING_SHAPES as readonly st
 
 /** APPEND ONLY. Phase 4c (2026-10-06) appended `mark`: a stamp the player drew (lib/creator/look/marks.ts), named by id
  *  from the doc's `marks`. */
-export const PAINT_TYPES = ['fill', 'pattern', 'stamp', 'text', 'mark'] as const;
+export const PAINT_TYPES = ['fill', 'pattern', 'stamp', 'text', 'mark', 'tattoo'] as const;
 export type PaintType = typeof PAINT_TYPES[number];
+
+/** lane/builder-bar (2026-12-25): the tattoo starter set, our own art drawn in code (lib/babylon/creator/paint/tattooArt.ts). APPEND ONLY. `sleeve…` and `band…` go
+ *  all the way round an arm, a leg or the neck; the rest are pieces, placed on a spot. */
+export const TATTOO_ART = [
+  'rose', 'roseStem', 'lotus', 'wave', 'peaks', 'compass', 'swallow', 'feather', 'moons', 'mandala', 'koi', 'hoopFire', 'crown', 'moth', 'arrow', 'storm',
+  'sleeveRose', 'sleeveWave', 'sleeveSky', 'sleeveGeo', 'sleeveFern', 'bandSolid', 'bandKnot', 'bandLeaf',
+] as const;
+export type TattooArt = typeof TATTOO_ART[number];
 
 /** Body regions (phase 3 derives each mask from the skin weights, not a hand-drawn map:
  *  lib/babylon/creator/paint/bodyChart.ts). APPEND ONLY. Phase 3 (2026-10-06) appended the second row: the neck, each
@@ -256,6 +264,8 @@ export interface PaintLayer {
   text?: string;
   /** type 'mark' only (phase 4c) — the id of one of the doc's `marks` (a player-drawn stamp) */
   mark?: string;
+  /** type 'tattoo' only (lane/builder-bar): the design; it is always in the skin, never on the clothes */
+  art?: TattooArt;
   at: PaintTransform;
   /** 1–3 colours: primary, secondary, accent (a fill uses the first) */
   colours: string[];
