@@ -20,11 +20,11 @@ import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
 
 # ── the person ──
 def person(): b = build_body(APP, DATA + '/mpfb/data', who); b['W'] = soft_shoulders(b, os.path.join(HERE, 'poses.json')); del b['base']; return b
-b = cached('body', person, 'body.py', 'weights.py', on=SHAPE); b = fuller(b); np.savez_compressed(f'{WORK}/body.npz', p=b['p'], W=b['W'], idx=b['idx'], sex='female' if who.get('sex') in ('woman', 'female') else 'male'); b['base'] = Base(DATA + '/mpfb/data'); d = Dress(b, f'{WORK}/field-{hashlib.sha256((SRC("cloth.py", "garments.py", "body.py", "weights.py") + json.dumps([who.get(k) for k in SHAPE])).encode()).hexdigest()[:12]}.npz'); say('body')
+b = cached('body', person, 'body.py', 'weights.py', on=SHAPE); b = fuller(b); np.savez_compressed(f'{WORK}/body.npz', p=b['p'], W=b['W'], idx=b['idx'], sex='female' if who.get('sex') in ('woman', 'female') else 'male'); b['base'] = Base(DATA + '/mpfb/data'); FIELD = f'{WORK}/field-{hashlib.sha256((SRC("cloth.py", "garments.py", "body.py", "weights.py") + json.dumps([who.get(k) for k in SHAPE])).encode()).hexdigest()[:12]}.npz'; d = Dress(b, FIELD); say('body')
 C, weld = b['c'], b['weld']; UP = np.array([0, 1., 0]); comp = components(b['idx'], len(b['uv'])); headc = comp[np.argmax(np.where(b['W'][:, B['Head']] > .9, b['p'][:, 1], 0))]; linc = [i for i in np.unique(comp[b['idx'][:, 0]]) if i != headc and C[comp == i][:, 1].min() > 1.49 and b['W'][comp == i][:, B['Head']].mean() > .5]; pocket = np.isin(comp, linc).astype(float); isf = np.isin(comp[b['idx'][:, 0]], [headc, *linc])      # the head, and the linings behind its lips and lids, which must go where they go
 
 # ── the clothes: cut, sewn, draped, then laid on the skin that ships ──
-J, H = cached('drape', lambda: (lambda h: (jersey(d, h), h))(shorts(d)), *CLOTH, on=SHAPE); sk = Skin(b); say('drape'); J['over'] = H
+J, H = cached('drape', lambda: (lambda h: (jersey(d, h), h))(shorts(d)), *CLOTH, on=SHAPE); sk = Skin(b); [os.remove(f'{WORK}/{o}') for o in os.listdir(WORK) if o.startswith('field-') and f'{WORK}/{o}' != FIELD and not os.path.islink(f'{WORK}/{o}')]; say('drape'); J['over'] = H      # one 48 MB cloth field a body is enough
 legs = lambda W: W[:, B['LeftUpLeg']] + W[:, B['LeftLeg']] - W[:, B['RightUpLeg']] - W[:, B['RightLeg']]
 def down(S, depth):      # the fold goes straight down into the skin that ships, so where the two meet is as even as the edge
     def f(P, N, W): r = [S.find_nearest(Vector(p.tolist())) for p in P]; return np.array([np.array(q[0]) - np.array(q[1]) * depth for q in r]), sk.on(P, 0)[1]      # and moves with that skin, or its lower edge comes up through it in teeth when the arm hangs
@@ -69,7 +69,7 @@ ao = cached('ao', all_ao, *CLOTH, 'cloth_maps.py', on=SHAPE); say('ao')
 
 # ── hair, shoes, cloth maps ──
 locked = who['hair']['style'] == 'locs'; braided = who['hair']['style'] in ('braids', 'locs'); SKN = ('skin_maps.py', 'body.py', 'hands.py'); HON = (*SHAPE, 'hair', 'beard'); EXTRA = ['locs.py'] * locked
-LEAN = who.get('role') == 'opponent'      # nobody dresses an opponent or shapes their face: no builder shapes, no skin kept under the clothes, no clean-face pictures
+LEAN = who.get('role') in ('opponent', 'himself')      # nobody dresses an opponent, or the owner's own body, or shapes their face: no builder shapes, no skin kept under the clothes, no clean-face pictures
 NOHAIR = who['hair']['style'] == 'none'      # a body that is given its hair in the game (lib/babylon/creator/hair): no hair part, and a face with no crop or beard painted on it
 if NOHAIR: who = {**who, 'beard': None}
 NONE = lambda: (dict(p=np.zeros((0, 3)), n=np.zeros((0, 3)), uv=np.zeros((0, 2)), idx=np.zeros((0, 3), int), W=np.zeros((0, 22))), np.zeros((8, 8, 4), np.uint8), np.full((8, 8, 3), [128, 128, 255], np.uint8))
@@ -113,9 +113,14 @@ Ff = b['idx'][bare & isf]; fine = np.maximum.reduce([masks['lips'], masks['nose'
 Pf, Ff, at_ = refine(P, Ff, N0, at_, mk); Ff, u, Pf, *at_ = compact(Ff, Pf, *at_); Nf, uf, Wf, Cf, aof = at_[:5]; mf = dict(zip(masks, at_[5:5 + len(masks)])); tf = dict(zip(tn, at_[5 + len(masks):])); uvf = at_[-1]; Nf /= np.linalg.norm(Nf, axis=1, keepdims=True)
 def rim_kept(Pn, Fn, Nn): Nv = vnormals(Pn, Fn, weld_ids(Pn)); e = np.unique(np.concatenate(boundary_loop(Fn))); k = np.zeros(len(Pn), bool); k[e] = True; return np.where(k[:, None], Nn, Nv)
 Nf = quiet(rim_kept(Pf, Ff, Nf), np.maximum(mf['lips'], mf['corner']), mf['pocket'])
+def from_cut(P, F, reach=.034):
+    """0 where the head is cut from the neck, 1 a few centimetres above it: a shade painted on the head alone must be gone at the join."""
+    w = np.unique(P.round(6), axis=0, return_inverse=True)[1].ravel(); G = np.sort(np.concatenate([w[F][:, [0, 1]], w[F][:, [1, 2]], w[F][:, [2, 0]]]), 1); e, n = np.unique(G, axis=0, return_counts=True); edge = np.isin(w, e[n == 1].ravel()) & ((P[:, 2] < .06) | (P[:, 1] < 1.50))
+    return smoothstep(.002, reach, cKDTree(P[edge]).query(P)[0]) if edge.any() else np.ones(len(P))
 if locked:
-    from locs import roots; L_ = who['hair']['locs']; grid = cKDTree(roots(b, who, L_.get('gap', .0150))[0]); thick = cKDTree(hr['p'][::3]).query_ball_point(Pf + Nf * .013, .019, return_length=True); mf['under_hair'] = (smoothstep(0, 6, thick) * smoothstep(.040, .060, np.abs(Cf[:, 0])))[:, None]; print('under the locs', np.percentile(thick, [50, 80, 95]))
+    from locs import roots; L_ = who['hair']['locs']; grid = cKDTree(roots(b, who, L_.get('gap', .0150))[0]); side = smoothstep(.040, .066, np.abs(Cf[:, 0])); thick = cKDTree(hr['p'][::3]).query_ball_point(Pf + Nf * .020, .034, return_length=True) * 1.; thick /= max(np.percentile(thick[side > .5], 70), 1); mf['under_hair'] = (smoothstep(0, 1.1, thick) * side * from_cut(Pf, Ff))[:, None]; print('under the locs', np.percentile(thick, [50, 80, 95]))      # one soft shade, never a stripe under each loc
 else: grid = None
+if who['skin'].get('side'): mf['side'] = (smoothstep(.034, .062, np.abs(Cf[:, 0])) * from_cut(Pf, Ff))[:, None]
 fm = cached('facemap', lambda: bake_skin(SZ, Pf, Nf, Ff, uvf, uf, src, mf, aof, Cf, who, b, face=True, brows=(*brow[:3], bimg), rows=rows, scalp=not NOHAIR, parts=grid), *SKN, on=(*HON, 'skin', *[k for k in who if k.startswith('brow')]), by=(Pf, uvf, *([mf['under_hair']] if locked else []))); say('face maps: head', len(Ff))
 # the same face without the painted crop and beard, for another cut, no hair, or a clean jaw: three pictures beside the file, fetched only when wanted
 clean = {} if LEAN else cached('faceclean', lambda: bake_skin(SZ, Pf, Nf, Ff, uvf, uf, src, {k: v for k, v in mf.items() if k != 'under_hair'}, aof, Cf, {**who, 'beard': None}, b, face=True, brows=(*brow[:3], bimg), scalp=False), *SKN, on=(*HON, 'skin', *[k for k in who if k.startswith('brow')]), by=(Pf, uvf)); say('face maps without stubble')
@@ -162,7 +167,7 @@ def written(path, prims, mats, images, phone, **k):
     if LEAN: prims = [{**p, 'targets': {k: v for k, v in (p.get('targets') or {}).items() if k not in NAMED}} for p in prims if p['name'] != 'Body_under']
     if phone and who.get('phone_hood'): prims = [{**p, 'targets': {k: v * (who['phone_hood'] if k == 'eyesHooded' else 1) for k, v in p['targets'].items()}} if p.get('targets') else p for p in prims]      # a coarse lid must not sink into the eye at the slider's end
     prims = [p for p in prims if len(p['idx'])]; used = {p['mat'] for p in prims}; mats = [m for m in mats if m['name'] in used]; images = {t: m for t, m in images.items() if any(f'"@{t}"' in json.dumps(q, default=float) for q in mats)}
-    return write_glb(path, prims, mats, images, rig, extras={'athlete': ID, 'finished': 2, **({'role': 'opponent'} if LEAN else {}), **({'felRig': b['felRig']} if b.get('felRig') else {})}, **k)
+    return write_glb(path, prims, mats, images, rig, extras={'athlete': ID, 'finished': 2, **({'role': who['role']} if LEAN else {}), **({'felRig': b['felRig']} if b.get('felRig') else {})}, **k)
 eye_mat = flat('eyes', 'eye', .16, extensions={'KHR_materials_specular': {'specularFactor': .3}}, extras={'felDress': {'iris': rnd(IRIS_MEAN(who.get('iris')))}, 'felEye': {'coat': .14, 'glint': .7}}); lash_mat = flat('hair.brows', 'lash', .7, alphaMode='BLEND', doubleSided=True)
 prims = [dict(name='Body_face', p=Pf, n=Nf, uv=uvf, idx=Ff, W=Wf, mat='skin.face', targets=tf), dict(name='Body', p=Pb, n=Nb, uv=ub, idx=Fb2, W=Wb, mat='skin', targets=tbody), dict(name='Body_under', **under, mat='skin'), dict(name='eyes', **eyes, mat='eyes'), dict(name='Hair_lashes', **lash, mat='hair.brows', targets=lasht), dict(name='mouth', **mouth, mat='teeth', targets=moutht),
          dict(name=f'Kit_tops_{ID}', **worn_part(mj, False), mat=f'jersey.{ID}'), dict(name=f'Kit_shorts_{ID}', **worn_part(ms, True), mat=f'shorts.{ID}'), dict(name=f'Kit_shoes_{ID}', **fw, mat=f'shoes.{ID}'), dict(name='Hair_' + who['hair']['style'], **hr, mat=HAIR, targets=hairt)]

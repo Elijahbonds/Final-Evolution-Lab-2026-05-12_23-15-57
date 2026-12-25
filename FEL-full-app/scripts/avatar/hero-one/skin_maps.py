@@ -91,6 +91,10 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
                 tip = near(hd.get('at', hd['J'])[f, 3], .004, .016); blood += .34 * tip
         mel += -.20 * smoothstep(.35, .9, -n[:, 1]) * (np.abs(q[:, 0]) > .22) * (1 - palm)      # the inside of the arm is lighter
     depth = sk.get('melanin', 1.0); col = tone * np.exp(-(mel * depth)[:, None] * MELANIN - blood[:, None] * sk.get('blood', 1.0) * BLOOD * .55); col = col * np.exp(blood * .10)[:, None]
+    nk = sk.get('neck', 0.) * smoothstep(1.43, 1.49, c[:, 1]) * smoothstep(1.575, 1.535, c[:, 1]) * smoothstep(.100, .070, c[:, 2])      # the neck stands in the jaw's shade: the same rule on both sheets, so the join never shows
+    if not face and nk.any(): col = col * (1 - nk)[:, None]
+    if face and (sk.get('side') or nk.any()): col = col * (1 - np.maximum(sk.get('side', 0.) * g('side'), nk))[:, None]      # the sides of the face turn away: a little deeper than the front
+    if face and sk.get('eye_dark'): col = col * (1 - sk['eye_dark'] * np.clip(eye, 0, 1))[:, None]
     if face and sk.get('eye_cool'): col[:, 0] *= 1 - sk['eye_cool'] * np.clip(eye + bag, 0, 1)      # deep-set eyes read as shade, not as sore
     col = col * (fine ** sk.get('detail', .8))[:, None] * (np.clip(broad, .7, 1.25) ** .25)[:, None]
     # the face came out 38% darker than the arms (measured in the map, 2026-12-24) where a person's is a shade darker: both drawn toward the tone asked for. assumption: .18 and .13 by eye
@@ -145,8 +149,9 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
         for _ in range(4): V2, F2, U2 = subdivide(V2, F2, U2)
         d, i = cKDTree(V2).query(q, k=3, distance_upper_bound=.011, workers=4); ok = np.isfinite(d[:, 0]); k = np.zeros(len(q)); ww = 1 / (np.where(np.isfinite(d), d, 1) + 2e-4); ii = np.minimum(i, len(U2) - 1); u = np.einsum('nk,nkd->nd', ww / ww.sum(1, keepdims=True), U2[ii]); k[ok] = sample(bi, u[ok])[:, 3] * smoothstep(.0105, .006, d[ok, 0]) * smoothstep(*who.get('brow_in', (.0075, .0115)), np.abs(q[ok, 0]))
         if who.get('brow_fit') == 'surface': i_ = np.flatnonzero(ok); u_, e_, past = on_brow(q[i_], bp, bf, bu); full = gaussian_filter(bi[..., 3], bi.shape[1] * .010)[..., None]; k[i_] = np.maximum(sample(bi, u_)[:, 3], .42 * smoothstep(.12, .45, sample(full, u_)[:, 0])) * smoothstep(.0075, .0045, e_) * smoothstep(.0010, .0003, past) * smoothstep(*who.get('brow_in', (.0075, .0115)), np.abs(q[i_, 0]))
+        if who.get('brow_round'): yi = bp[np.abs(bp[:, 0]) < .030][:, 1].mean(); r0, r1 = who.get('brow_in', (.0075, .0115)); k *= smoothstep(r0, r1, np.abs(q[:, 0]) - who['brow_round'] * np.minimum(((q[:, 1] - yi) / .0045) ** 2, 3))      # the inner end thins to a round tip, never a cut edge
         k = np.clip(k * who.get('brow', 1.6), 0, 1) * (1 - who.get('brow_tail', 0.) * smoothstep(.026, .050, np.abs(q[:, 0]))); hair_ = np.exp(-(np.abs(noise3(np.stack([(q[:, 0] + .55 * np.sign(q[:, 0]) * q[:, 1]) * 1500, q[:, 1] * 260, q[:, 2] * 200], 1), 1.0, 191) - .5) / .20) ** 2); k = k * (.76 + .32 * hair_); k = np.clip(k, 0, .97); col = col * (1 - k[:, None]) + ink * .7 * k[:, None]; hgt += k * 1.3e-4; crop = np.maximum(crop, .5 * k)
-    uh = g('under_hair'); col = col * (1 - .62 * uh)[:, None]; a = a * (1 - .55 * uh)      # the shade that locks hanging beside the face throw on the temple
+    uh = g('under_hair'); col = col * (1 - .34 * uh)[:, None]; a = a * (1 - .40 * uh)      # the shade that locks hanging beside the face throw on the temple
     # the hollows, painted a little too: the sunset's light is even from all sides and hides them (assumption: .45 by eye)
     col = col * (1 - .45 * (1 - np.clip(a, 0, 1))[:, None] * np.array([.80, 1., 1.06]))
     if face: wet = lips * (1 - smoothstep(.12, .55, a)); wet = np.maximum(wet, smoothstep(.4, .7, g('pocket')) * (c[:, 1] < 1.575)); col = col * (1 - .88 * wet)[:, None]; a = a * (1 - .9 * wet)      # the inner edge of the lips: dark, or the rim light draws a white line at the corner of the mouth

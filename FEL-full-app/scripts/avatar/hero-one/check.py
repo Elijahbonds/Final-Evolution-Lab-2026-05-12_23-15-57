@@ -118,7 +118,7 @@ def shapes(path):
     for n in g.j['nodes']:
         if 'mesh' in n and n['name'] != 'Body_under': d = g.prim(n['name']); d['mat'] = g.j['materials'][g.j['meshes'][n['mesh']]['primitives'][0]['material']]['name']; parts[n['name']] = d
     skin = [d for k, d in parts.items() if k.startswith('Body')]; hair = [d for k, d in parts.items() if k.startswith('Hair_') and k != 'Hair_lashes']; eyes = parts['eyes']['p']; own = [k for k in (*SEVEN, *SCULPT) if any(k in d['targets'] for d in skin)]
-    lean = any(n.get('extras', {}).get('role') == 'opponent' for n in g.j['nodes']); miss = [] if lean else [k for k in SEVEN if k not in own];      # nobody shapes an opponent's face: his file has none of the builder's shapes, by design
+    lean = any(n.get('extras', {}).get('role') in ('opponent', 'himself') for n in g.j['nodes']); miss = [] if lean else [k for k in SEVEN if k not in own];      # nobody shapes an opponent's face: his file has none of the builder's shapes, by design
     if lean: own = []
     P0 = np.concatenate([d['p'] for d in skin]); o = np.cumsum([0] + [len(d['p']) for d in skin]); F = np.concatenate([d['idx'] + o[i] for i, d in enumerate(skin)]); w = weld_ids(P0); up = (P0[F][..., 1] > eyes[:, 1].mean() - .16).all(1); F = F[up]
     at = lambda ds, sets: np.zeros((0, 3)) if not ds else np.concatenate([d['p'] + sum((v * d['targets'][k] for k, v in sets.items() if k in d['targets']), np.zeros_like(d['p'])) for d in ds]); cr = lambda P: np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); rest = {}
