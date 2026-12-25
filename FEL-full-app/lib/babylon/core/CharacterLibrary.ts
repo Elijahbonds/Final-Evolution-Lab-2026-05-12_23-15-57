@@ -41,8 +41,8 @@ import { pickedVocab } from '../combat/styleVocab';
 /** The modes a picked fighting style's moves play in (The Hundred + the versus fights). */
 const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', 'mixedcombat', 'duel', 'showdown']);
 import { applySkinShading } from './skinShading';
-import { bodyFor, isHeroOneUrl, placeOf, type BodyAnswer } from './playerBody';   // lane/hero-closet: which body a player wears, one answer for every door
-import { dressHeroOne, isDressed } from './heroOneDress';
+import { bodyFor, isHeroOneUrl, placeOf, readHeroOne, type BodyAnswer } from './playerBody';   // lane/hero-closet: which body a player wears, one answer for every door
+import { dressHeroOne, isDressed, scalpAsMade } from './heroOneDress';
 import { canPaint } from './heroOnePaint';
 import { finishHeroOne, isFinishedBody, markFinished } from './heroOne';   // lane/hero-one (art.heroOne)
 import { castOneUrl, hideUnderBody, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
@@ -503,15 +503,16 @@ export const CharacterLibrary = {
     // lacks them, and mobile gets the cheaper variants.
     const tier = tierOf(scene);
     // models-q: a mirror's copies of materials the player's spawn already shaded are not shaded twice (the shoes darken once per call)
+    if (finished) finishHeroOne(meshes, scene, heroTierOf(scene));
+    if (finished) { softenSkinEdge(meshes); hideUnderBody(meshes); }   // lane/cast-one; before the player's look, which shows the skin under a made garment it takes off (lane/builder-bar)
     if (finished) {
-      finishHeroOne(meshes, scene, heroTierOf(scene));
       // lane/hero-closet: the player's own look goes on. One that cannot (a style its head will not take) never plays half dressed: today's body
       if (dressed) try { dressHeroOne({ root, skeleton, meshes }, dressed, scene, heroTierOf(scene)); } catch (e) {
         console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);
         refuse(scene, dressed); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, opts);
       }
+      else if (readHeroOne() >= 1.5 && canPaint(scene.getEngine())) scalpAsMade(meshes, heroTierOf(scene));   // lane/swap-in: worn as made
     } else applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
-    if (finished) { softenSkinEdge(meshes); hideUnderBody(meshes); }   // lane/cast-one
     // ACCESSORIES (appearance pass, 2026-09-16) — OPT-IN, and here is why.
     //
     // The wardrobe is two tops, one short and two shoes, so without something every character in the game is the same

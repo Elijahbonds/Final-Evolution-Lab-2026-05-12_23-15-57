@@ -35,6 +35,8 @@ export interface HeroSheet {
   skin?: RGB;
   /** the mean colour (linear) of the hair */
   hair?: RGB;
+  /** the skin without the painted stubble: three pictures beside the file, and where they go on this sheet (null: all of it) */
+  clean?: { base: string; normal: string; orm: string; rect: Rect | null };
   /** the iris's own colour (linear) */
   iris?: RGB;
 }
@@ -63,6 +65,10 @@ export function skinContrast(tone: RGB): number {
 /** How dark a texel of the skin map is, over the map's mean skin, where it is all painted hair and where it is all skin. The two maps' scalps lie
  *  under 0.12 and a beard's stubble over 0.30 (measured on both files, 2026-12-25). */
 export const PAINTED_HAIR: readonly [number, number] = [0.12, 0.30];
+/** Where the scalp's hair thins out down the back of the neck, on the face's chart: from, to (across it), and how far off its middle line (the brows are
+ *  inside that). The scalp's own depth on that chart, and the share of the modelled hair's colour it takes: close-cut hair sits in its own shade.
+ *  assumption: the places read off his chart, the two amounts by eye. */
+export const NAPE: readonly [number, number, number] = [0.50, 0.69, 0.20], NAPE_THIN = 0.7, SCALP_DL = 0.085, SCALP_SHADE = 0.35;
 
 /** The swatch is a flat picture of a tone; a face is lit. The palest swatches are near white and read as chalk, so they keep a pale skin's
  *  warmth under the light; the deepest are near black and take the face's shape with them, so they stop at a real deep skin's depth (half way,
@@ -70,9 +76,11 @@ export const PAINTED_HAIR: readonly [number, number] = [0.12, 0.30];
  *  In between, the brown swatches are more orange than any skin (their blue is a third of a real one's), so they take SKIN_HUE of a real one's.
  *  assumption: the five numbers, by eye. */
 export const PALE_FROM = 0.4, PALE_WARM: RGB = [0.92, 0.66, 0.56], DEEP_FROM = 0.06, DEEP_KEEP = 0.45, SKIN_HUE = 0.35;
+/** 1 for any skin a person has (red over green over blue), 0 a little way off it. lane/builder-bar: a blue, green or grey one is worn as picked, with no brown put in it. */
+export function humanHue([r, g, b]: RGB): number { return Math.min(1, Math.max(0, 1 - Math.max(0, g * 1.02 - r, b * 1.02 - g) / (0.12 * Math.max(r, g, b, 1e-3)))); }
 export function skinAlbedo(tone: RGB): [number, number, number] {
-  const l = lum(tone), x = Math.min(1, Math.max(0, (l - PALE_FROM) / 0.45)), t = x * x * (3 - 2 * x), k = l < DEEP_FROM ? (Math.max(l, 1e-3) / DEEP_FROM) ** (DEEP_KEEP - 1) : 1;
-  const real: RGB = [2.17, 1.0, 0.66], w = SKIN_HUE * (1 - t);   // a brown skin's own hue at brightness 1
+  const l = lum(tone), x = Math.min(1, Math.max(0, (l - PALE_FROM) / 0.45)), h = humanHue(tone), t = x * x * (3 - 2 * x) * h, k = l < DEEP_FROM ? (Math.max(l, 1e-3) / DEEP_FROM) ** (DEEP_KEEP - 1) : 1;
+  const real: RGB = [2.17, 1.0, 0.66], w = SKIN_HUE * (1 - t) * h;   // a brown skin's own hue at brightness 1
   return [0, 1, 2].map((i) => (tone[i] * (1 - w) + (real[i] * l * w) / lum(real)) * (1 + (PALE_WARM[i] - 1) * t) * k) as [number, number, number];
 }
 /** Cloth in a player's colour. A deep colour (navy, wine, forest) is nearly black as a flat swatch and turns black in a fold's shade: it is
@@ -113,10 +121,21 @@ export class HeroPaintPlugin extends MaterialPluginBase {
   trims = Array.from({ length: MAX_ZONES }, V0);
   /** the eyes: the iris's new colour */
   trim: RGB = [0, 1, 1];
+  /** contrast 0: the skin stays as it was painted, and only the scalp's hair is seen to */
   tone: RGB = [1, 1, 1]; mean: RGB = [1, 1, 1]; contrast = 1;
   printRects = [V0(), V0(), V0()];
   print: Nullable<BaseTexture> = null;
-  constructor(material: Material) { super(material, NAME, 205, { FEL_HP_CLOTH: false, FEL_HP_SKIN: false, FEL_HP_EYES: false, FEL_HP_PRINT: false }); }
+  /** lane/builder-bar: paint, tattoos and the skin's marks over this skin or cloth (creator/paint/renderPaint.ts): colour already weighed by its alpha, sRGB */
+  private overTex: Nullable<BaseTexture> = null;
+  get over(): Nullable<BaseTexture> { return this.overTex; }
+  set over(t: Nullable<BaseTexture>) { const was = !!this.overTex; this.overTex = t; if (was !== !!t) this.markAllDefinesAsDirty(); }
+  /** the face without its painted stubble, and its place on this sheet; set once it has loaded, so the face is never missing while it comes */
+  private cleanTex: Nullable<BaseTexture> = null; cleanRect = new Vector4(0, 0, 1, 1);
+  /** the hair painted on the scalp: its colour, and how much it thins at the nape */
+  scalp = new Vector4(0.009, 0.0068, 0.0056, 0);
+  get clean(): Nullable<BaseTexture> { return this.cleanTex; }
+  set clean(t: Nullable<BaseTexture>) { const was = !!this.cleanTex; this.cleanTex = t; if (was !== !!t) this.markAllDefinesAsDirty(); }
+  constructor(material: Material) { super(material, NAME, 205, { FEL_HP_CLOTH: false, FEL_HP_SKIN: false, FEL_HP_EYES: false, FEL_HP_PRINT: false, FEL_HP_OVER: false, FEL_HP_CLEAN: false }); }
   getClassName(): string { return 'HeroPaintPlugin'; }
   isCompatible(lang: ShaderLanguage): boolean { return lang === ShaderLanguage.GLSL; }
   get kind(): Mode { return this.mode; }
@@ -124,17 +143,19 @@ export class HeroPaintPlugin extends MaterialPluginBase {
   prepareDefines(d: Record<string, unknown>): void {
     d.FEL_HP_CLOTH = this.mode === 'cloth'; d.FEL_HP_SKIN = this.mode === 'skin'; d.FEL_HP_EYES = this.mode === 'eyes';
     d.FEL_HP_PRINT = this.mode === 'cloth' && !!this.print;
+    d.FEL_HP_CLEAN = !!this.cleanTex && this.mode === 'skin';
+    d.FEL_HP_OVER = !!this.overTex && (this.mode === 'skin' || this.mode === 'cloth');
   }
-  getSamplers(s: string[]): void { s.push('felHpPrint'); }
-  getActiveTextures(a: BaseTexture[]): void { if (this.print) a.push(this.print); }
-  hasTexture(t: BaseTexture): boolean { return this.print === t; }
-  isReadyForSubMesh(): boolean { return this.mode !== 'cloth' || !this.print || this.print.isReady(); }
+  getSamplers(s: string[]): void { s.push('felHpPrint', 'felHpOver', 'felHpClean'); }
+  getActiveTextures(a: BaseTexture[]): void { if (this.print) a.push(this.print); if (this.overTex) a.push(this.overTex); if (this.cleanTex) a.push(this.cleanTex); }
+  hasTexture(t: BaseTexture): boolean { return this.print === t || this.overTex === t || this.cleanTex === t; }
+  isReadyForSubMesh(): boolean { return (this.mode !== 'cloth' || !this.print || this.print.isReady()) && (!this.overTex || this.overTex.isReady()); }
   private names(): { n: string; v: () => Vector4 | RGB }[] {
     const out: { n: string; v: () => Vector4 | RGB }[] = [];
     for (let i = 0; i < MAX_ZONES; i++) out.push({ n: `felHpR${i}`, v: () => this.rects[i] }, { n: `felHpM${i}`, v: () => this.mains[i] }, { n: `felHpP${i}`, v: () => this.panels[i] }, { n: `felHpW${i}`, v: () => this.trims[i] });
     for (let i = 0; i < 3; i++) out.push({ n: `felHpQ${i}`, v: () => this.printRects[i] });
     out.push({ n: 'felHpKM', v: () => this.keyMain }, { n: 'felHpKP', v: () => this.keyPanel }, { n: 'felHpKT', v: () => this.keyTrim }, { n: 'felHpT', v: () => this.trim },
-      { n: 'felHpTone', v: () => new Vector4(this.tone[0], this.tone[1], this.tone[2], this.contrast) }, { n: 'felHpMean', v: () => this.mean });
+      { n: 'felHpTone', v: () => new Vector4(this.tone[0], this.tone[1], this.tone[2], this.contrast) }, { n: 'felHpMean', v: () => this.mean }, { n: 'felHpCR', v: () => this.cleanRect }, { n: 'felHpSc', v: () => this.scalp });
     return out;
   }
   private readonly vars = this.names();
@@ -146,6 +167,8 @@ export class HeroPaintPlugin extends MaterialPluginBase {
     if (this.mode === 'off') return;
     for (const x of this.vars) { const v = x.v(); if (v instanceof Vector4) ubo.updateFloat4(x.n, v.x, v.y, v.z, v.w); else ubo.updateFloat4(x.n, v[0], v[1], v[2], 0); }
     if (this.print && this.mode === 'cloth') ubo.setTexture('felHpPrint', this.print);
+    if (this.overTex && (this.mode === 'skin' || this.mode === 'cloth')) ubo.setTexture('felHpOver', this.overTex);
+    if (this.cleanTex && this.mode === 'skin') ubo.setTexture('felHpClean', this.cleanTex);
   }
   getCustomCode(shaderType: string, lang?: ShaderLanguage): Nullable<Record<string, string>> {
     if (shaderType !== 'fragment' || lang === ShaderLanguage.WGSL) return null;
@@ -166,6 +189,14 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         #ifdef FEL_HP_PRINT
         uniform sampler2D felHpPrint;
         #endif
+        #ifdef FEL_HP_CLEAN
+        uniform sampler2D felHpClean;
+        #endif
+        #ifdef FEL_HP_OVER
+        uniform sampler2D felHpOver;
+        // over the colour c, k: how light or dark the skin or the cloth is there: ink and dye take most of it, so pores and folds run through them
+        vec3 felHpLay(vec3 c, vec2 uv, float k) { vec4 o = texture2D(felHpOver, uv); return pow(max(pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)) * (1.0 - o.a) + o.rgb * mix(1.0, k, 0.8), vec3(0.0)), vec3(2.2)); }
+        #endif
       `,
       CUSTOM_FRAGMENT_UPDATE_ALBEDO: `
         #ifdef FEL_HP_CLOTH
@@ -173,13 +204,26 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           vec2 uv = fract(vAlbedoUV), ux = dFdx(vAlbedoUV), uy = dFdy(vAlbedoUV); vec4 M = vec4(1.0), P = vec4(0.0), W = vec4(0.0); bool got = false;
           ${pick}
           if (got) {
-            vec3 a = surfaceAlbedo;
+            vec3 a = surfaceAlbedo; float shade = 1.0;
             // the hair: one colour, its strands kept (a little closer together on a light one, or its tips burn); 2 = as it was made
             if (M.w > 0.5) { if (M.w < 1.5) surfaceAlbedo = M.rgb * 0.75 * pow(clamp(felHpLum(a) / max(felHpLum(felHpMean.rgb), 1e-4), 0.02, 2.5), 0.7); }
             else {
               bool dyed = P.w > 0.5; float t = dyed ? felHpDyed(a) : felHpTrim(a), l = felHpLum(max(a - t * felHpKT.rgb, vec3(0.0))) / max(1.0 - t, 0.08), lp = felHpLum(felHpKP.rgb), lm = felHpLum(felHpKM.rgb);
               float m = clamp((l - lp * 1.35) / (lm * 0.68 - lp * 1.35), 0.0, 1.0);
-              float shade = clamp(felHpLum(a) / max(felHpLum(mix(mix(felHpKP.rgb, felHpKM.rgb, m), felHpKT.rgb, t)), 1e-4), 0.0, 1.5);
+              #ifdef WEBGL2
+              // cloth that is dyed all over has a dark line painted beside its piping, one texel wide: with a light panel colour it drew as a torn white edge. A dark
+              // texel with bright dyed cloth close round it is that line, not the panel (whose own near-black has a hue too, all of it the compression's)
+              float line = 0.0;
+              if (dyed) { vec3 b = textureLod(albedoSampler, vAlbedoUV, 2.5).rgb;
+                #ifdef GAMMAALBEDO
+                b = pow(b, vec3(2.2));
+                #endif
+                line = (1.0 - t) * (1.0 - m) * smoothstep(0.02, 0.15, felHpDyed(b)) * smoothstep(lp * 2.5, lp * 5.0, felHpLum(b)); t += line; }
+              #endif
+              shade = clamp(felHpLum(a) / max(felHpLum(mix(mix(felHpKP.rgb, felHpKM.rgb, m), felHpKT.rgb, t)), 1e-4), 0.0, 1.5);
+              #ifdef WEBGL2
+              shade = max(shade, 0.6 * line);
+              #endif
               // (from here m is the share of the cloth and t of the trim)
               if (dyed) { float w0 = (1.0 - t) * m, q0 = t; t = w0; m = q0 / max(1.0 - w0, 1e-3); }
               // the panels are nearly black: their few levels of grey are mostly the compression's, so a light colour in their place takes half
@@ -204,19 +248,35 @@ export class HeroPaintPlugin extends MaterialPluginBase {
               #endif
               surfaceAlbedo = mix(mix(p, M.rgb, m), w, t) * shade;
             }
+            #ifdef FEL_HP_OVER
+            surfaceAlbedo = felHpLay(surfaceAlbedo, uv, pow(clamp(shade, 0.02, 1.5), 0.4545));
+            #endif
           }
         }
         #endif
         #ifdef FEL_HP_SKIN
         {
+          #ifdef FEL_HP_CLEAN
+          if (felHpIn(felHpCR, vAlbedoUV) > 0.5) surfaceAlbedo = pow(texture2D(felHpClean, (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy)).rgb, vec3(2.2));
+          #endif
           // light and dark keep felHpTone.w of their range; the hue (lips, cheeks) keeps its own, all of it on a deep skin and over half on a pale one, never cooler than the skin:
           // a beard's grey shadow is neutral on a brown skin and would read green on a pale one
           vec3 d = max(surfaceAlbedo / max(felHpMean.rgb, vec3(1e-4)), vec3(0.02)); float dl = felHpLum(d); vec3 h = d / dl;
           h = min(h, vec3(h.r)); h = pow(h / felHpLum(h), vec3(mix(0.55, 1.1, clamp((felHpTone.w - 0.32) / 1.03, 0.0, 1.0))));
-          // hair painted on the scalp (the shaved sides and back under a cut, the brows) is not skin: it stays the colour it was painted, or it turns
-          // into a brown patch with a hard edge beside the modelled hair
-          vec3 made = surfaceAlbedo; float hair = 1.0 - smoothstep(${PAINTED_HAIR[0].toFixed(2)}, ${PAINTED_HAIR[1].toFixed(2)}, dl);
-          surfaceAlbedo = mix(min(felHpTone.rgb * h * pow(dl, felHpTone.w), vec3(0.95)), made, hair);
+          // hair painted on the scalp (the shaved sides and back under a cut, the brows) is not skin, or it turns into a brown patch beside the modelled hair:
+          // it takes that hair's own colour, its painted grain kept, and at the nape it thins out over the skin (the map ends it on a line)
+          vec3 toned = felHpTone.w > 0.0 ? min(felHpTone.rgb * h * pow(dl, felHpTone.w), vec3(0.95)) : surfaceAlbedo;
+          float hair = 1.0 - smoothstep(${PAINTED_HAIR[0].toFixed(2)}, ${PAINTED_HAIR[1].toFixed(2)}, dl);
+          if (hair > 0.0) {
+            vec2 q = (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy);
+            float nape = felHpSc.w * smoothstep(${NAPE[0].toFixed(2)}, ${NAPE[1].toFixed(2)}, q.x) * step(${NAPE[2].toFixed(2)}, abs(q.y - 0.5));
+            vec3 under = (felHpTone.w > 0.0 ? felHpTone.rgb : felHpMean.rgb) * 0.7;
+            toned = mix(toned, mix(felHpSc.rgb * clamp(dl / ${SCALP_DL.toFixed(3)}, 0.5, 2.0), under, nape), hair);
+          }
+          surfaceAlbedo = toned;
+          #ifdef FEL_HP_OVER
+          surfaceAlbedo = min(felHpLay(surfaceAlbedo, vAlbedoUV, pow(dl, felHpTone.w * 0.4545)), vec3(0.95));
+          #endif
         }
         #endif
         #ifdef FEL_HP_EYES
@@ -229,11 +289,11 @@ export class HeroPaintPlugin extends MaterialPluginBase {
       `,
       // the clothes carry the light rig's 6 % floor in their own colours (heroOne.ts HERO_ONE_OWN), so in the player's now
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
-        #ifdef FEL_HP_CLOTH
+        #if defined(FEL_HP_CLOTH) && !defined(EMISSIVE)
         finalEmissive = surfaceAlbedo * finalEmissive;
         #endif
         // and the skin its share of it: a flat 6 % of white is more than a deep skin's own colour, and greyed it
-        #ifdef FEL_HP_SKIN
+        #if defined(FEL_HP_SKIN) && !defined(EMISSIVE)
         finalEmissive *= min(vec3(1.0), pow(surfaceAlbedo / max(felHpMean.rgb, vec3(1e-4)), vec3(0.75)));
         #endif
       `,

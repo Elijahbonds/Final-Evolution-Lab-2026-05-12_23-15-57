@@ -85,10 +85,10 @@ describe('the doors', () => {
       if (edits) { expect(src, f).toContain('CharacterLibrary.bodyFor(scene,'); expect(src, f).toContain('CharacterLibrary.wear(scene,'); expect(src, f).not.toMatch(/\bapplyIdentity\(/); }
     }
   });
-  it('only what is placed on bare skin asks for today’s body by name: the Muscles tab, and the Closet’s paint and parts tools', () => {
+  it('only what is placed on bare skin asks for today’s body by name: the Muscles tab, and the Closet’s paint and parts tools where the finished body cannot be painted', () => {
     expect(ALL.filter((f) => /\btodayBody\b/.test(code(f)))).toEqual(['components/closet/avatar-preview.tsx', 'components/library/exercise-stage.tsx', 'lib/babylon/core/CharacterLibrary.ts']);
     const muscles = code('components/library/exercise-stage.tsx'); expect(muscles.match(/applyAnatomy\(scene, bare, /g)).toHaveLength(2); expect(muscles).not.toMatch(/applyAnatomy\(scene, hero/);
-    expect(code('components/closet/avatar-preview.tsx')).toMatch(/onSkin = \(\): boolean => studioRef\.current\?\.tab === 'paint' \|\| studioRef\.current\?\.tab === 'parts'/);
+    expect(code('components/closet/avatar-preview.tsx')).toMatch(/onSkin = \(\): boolean => !canFor\(bodyKind\)\.layers && \(studioRef\.current\?\.tab === 'paint' \|\| studioRef\.current\?\.tab === 'parts'\)/);
   });
   it('nobody else picks a player’s body file', () => {
     // the files that spell or map the body files (the rule, its parts, the fallbacks), and one that is not a player: the crowd's cast fans

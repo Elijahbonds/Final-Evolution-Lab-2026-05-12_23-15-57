@@ -1,0 +1,74 @@
+// lane/builder-bar: the hair library on the two finished heads, computer and phone. No GPU: the pictures are scripts/probes/builder-bar/hair-look.ts and the game's.
+import { existsSync, readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { NullEngine, Scene, SceneLoader, type AbstractMesh, type TransformNode } from '@babylonjs/core';
+import '@babylonjs/loaders/glTF';
+import { HAIR_STYLES } from '../../../closet/wearable-catalog';
+import { BEARD_STYLES } from '../../../creator/look/doc';
+import { gateContainerRig } from '../../anim/rigNormalize';
+import { skinOf } from '../../core/heroOneDress';
+import { ownMaterials } from '../../core/mirrorLook';
+import { clothFieldOf } from '../clothes/bodyField';
+import { buildHair, type HairGeo } from './build';
+import { FB, FINE_BANDS, FINE_FILES } from './fine';
+import { FINE_STYLES } from './fineStyles';
+import { K } from './geo';
+import { followSkin, followSkinQuick } from './headSkin';
+import { angOf, headFieldOf, sampleMap, type HeadField } from './headField';
+import { HAIR_BUDGET, hairColours } from './renderHair';
+
+const COVERINGS = ['Hijab', 'Durag', 'Headwrap', 'Bald'], heads: Record<string, { H: HeadField; winding: 1 | -1 }> = {};
+beforeAll(async () => {
+  for (const f of ['hero-one', 'cast-one']) {
+    const scene = new Scene(new NullEngine()), c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + readFileSync(`public/models/players/${f}/${f}.mobile.glb`).toString('base64'), scene, undefined, '.glb'); gateContainerRig(c, f);
+    const inst = c.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true }), root = inst.rootNodes[0] as TransformNode, meshes = root.getChildMeshes(false) as AbstractMesh[]; ownMaterials(root, meshes);
+    const ref = skinOf({ root, skeleton: inst.skeletons[0], meshes } as never, scene)!; heads[f] = { H: headFieldOf(ref.body)!, winding: clothFieldOf(ref.body)!.winding };
+  }
+}, 120_000);
+const make = (f: string, style: string, tier: 'desktop' | 'mobile' | 'crowd', beard: string | null = null): HairGeo => buildHair(heads[f].H, { style, beard, acc: [] } as never, { tier, winding: heads[f].winding, follow: true, fine: true });
+
+describe('the hair library', () => {
+  it('has hair of its own for every style a player can own; only cloth and a bare head are made the old way', () => {
+    expect(HAIR_STYLES.filter((s) => !FINE_STYLES[s])).toEqual(expect.arrayContaining(COVERINGS)); expect(HAIR_STYLES.filter((s) => !FINE_STYLES[s]).length).toBe(COVERINGS.length);
+    expect(Object.keys(FINE_STYLES).filter((s) => !(HAIR_STYLES as readonly string[]).includes(s))).toEqual([]);
+  });
+  it('its picture ships, one for a computer and one for a phone', () => { for (const f of Object.values(FINE_FILES)) expect(existsSync(`public${f}`), f).toBe(true); expect(Math.max(FB.coils, FB.curl)).toBeLessThan(FINE_BANDS); });
+  it.each(['hero-one', 'cast-one'])('%s: every style, alone and with the longest beard, stays inside the budget and is drawn from the sheet', (f) => {
+    for (const tier of ['desktop', 'mobile', 'crowd'] as const) for (const style of HAIR_STYLES) {
+      const g = make(f, style, tier, tier === 'crowd' ? null : 'long'); expect(g.tris, `${style} ${tier}`).toBeLessThanOrEqual(HAIR_BUDGET[tier].tris);
+      for (let i = 0; i < g.UV.length; i += 2) if (!(g.UV[i] >= 0 && g.UV[i] <= 1)) throw new Error(`${style}: off the sheet`);
+      if (!g.P.every(Number.isFinite) || !g.N.every(Number.isFinite)) throw new Error(`${style}: a place that is not a number`);
+      if (style !== 'Bald' && tier !== 'crowd') expect(g.kind.includes(K.beard), style).toBe(true);
+    }
+  }, 240_000);
+  it.each(['hero-one', 'cast-one'])('%s: no hair under the scalp or over the eyes, and the hairline is a thinning, never an edge', (f) => {
+    const { H } = heads[f];
+    for (const style of ['Fade', 'Waves', 'Afro', 'Taper', 'Straight', 'Wavy', 'Bob', 'Ponytail', 'Bun', 'Afro Puffs', 'Box Braids', 'Cornrows', 'Buzz']) {
+      const g = make(f, style, 'desktop'); let deep = 0, face = 0, edge = 0;
+      for (let v = 0; v < g.verts; v++) {
+        const x = g.hf[v * 3], y = g.hf[v * 3 + 1], z = g.hf[v * 3 + 2], [a, b] = angOf(x, y, z);
+        if (y > H.L.ear.bottom && Math.hypot(x, y, z) < sampleMap(H.R, a, b) - 0.0025) deep++;
+        if (z > 0.05 && y < H.L.brow - 0.012 && y > H.L.chin.y && Math.abs(a) < 0.62 && g.alpha[v] > 0.4) face++;
+        if (g.alpha[v] > 0 && g.alpha[v] < 0.9) edge++;
+      }
+      expect(deep / g.verts, `${style} under the skin`).toBeLessThan(0.02); expect(face, `${style} over the face`).toBe(0); expect(edge, `${style} edge`).toBeGreaterThan(20);
+    }
+  }, 120_000);
+  it.each(['hero-one', 'cast-one'])('%s: a hair asked on the grid moves with the head as one asked at its own point does', (f) => {
+    const S = heads[f].H.skin!()!, g = make(f, 'Straight', 'desktop'); expect(S).toBeTruthy(); let worst = 0, sum = 0, n = 0;
+    for (let v = 0; v < g.P.length / 3; v += 7) {
+      const [x, y, z] = [g.hf[v * 3], g.hf[v * 3 + 1], g.hf[v * 3 + 2]], far: [number, number, number] = [0, 1, 0], a = followSkin(S, x, y, z, far), b = followSkinQuick(S, x, y, z, far), d = Math.max(...a.map((q, k) => Math.abs(q - b[k])));
+      expect(b[0] + b[1] + b[2]).toBeCloseTo(1, 3); worst = Math.max(worst, d); sum += d; n++;
+    }
+    console.info(`${f} grid: mean ${(sum / n).toFixed(4)} worst ${worst.toFixed(3)} of ${n}`); expect(sum / n).toBeLessThan(0.02); expect(worst).toBeLessThan(0.3);
+  });
+  it('beards: skin between the hairs, thinner at the cheek and the lip, and the mouth open', () => {
+    const { H } = heads['hero-one'], cover = (b: string): number => { const g = make('hero-one', 'Bald', 'desktop', b); let s = 0; for (const a of g.alpha) s += a > 0.4 ? a : 0; return s / g.verts; };
+    expect(cover('stubble')).toBeLessThan(cover('short')); expect(cover('short')).toBeLessThan(cover('full') + 0.05);
+    for (const b of BEARD_STYLES) { const g = make('hero-one', 'Bald', 'desktop', b); expect(g.tris, b).toBeLessThan(8_000); let lips = 0; for (let v = 0; v < g.verts; v++) if (g.alpha[v] > 0.4 && Math.abs(g.hf[v * 3]) < 0.014 && Math.abs(g.hf[v * 3 + 1] - H.L.mouth.y) < 0.0035 && g.hf[v * 3 + 2] > 0.05 && g.hf[v * 3 + 2] < H.L.mouth.z + 0.004) lips++; expect(lips, b).toBeLessThan(6); }
+  });
+  it('black hair is as dark as the finished pair’s and never darker; a light colour is not blown out', () => {
+    const { H } = heads['cast-one'], g = make('cast-one', 'Bob', 'mobile'), look = (c: string) => hairColours(g, H, { style: 'Bob', beard: null, acc: [], colour: c, colour2: null, tone: 'tips', accColour: '#FFFFFF', beardColour: c, skin: '#8A5A3C' } as never, true);
+    const top = (c: string): number => { const C = look(c); let m = 0; for (let v = 0; v < g.verts; v++) m = Math.max(m, C[v * 4]); return m; }; expect(top('#000000')).toBeGreaterThan(0.02); expect(top('#000000')).toBeLessThan(0.06); expect(top('#F0DCA8')).toBeLessThan(1.35);
+  });
+});

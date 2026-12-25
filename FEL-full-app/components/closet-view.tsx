@@ -49,6 +49,11 @@ import { STUDIO_POSES, STUDIO_VENUES, backdropFor, type StudioVenue } from '@/li
 import { WALK_COPY, WALK_DONE, WALK_START, rememberWalk, walkCurrent, walkReduce, walkSeen, type WalkEvent, type WalkState } from '@/lib/creator/look/studio/walkthrough';
 import { fitsBudget, updatePart } from '@/lib/creator/look/parts';
 import { REGION_LABELS, newLayer, updateLayer } from '@/lib/creator/look/paint';
+import { readBuilderBar } from '@/lib/creator/look/builderKnob';   // lane/builder-bar: art.builderBar
+import { tattooKind } from '@/lib/creator/look/tattooPlaces';
+import { FacePanel } from '@/components/closet/face-panel';
+import { humanShapes, wearFace } from '@/lib/creator/look/faces';
+import { withSkin } from '@/lib/creator/look/skin';
 import { clothLabel, randomiseClothes, resolveCloth } from '@/lib/creator/look/clothes';
 import type { FeelCue } from '@/lib/babylon/creator/studio/feel';
 // NEXUS STUDIO "Edit in the Closet" (studio-4b, docs/NEXUS-STUDIO.md §12): /closet?studioEdit=<session> opens ONE character from
@@ -196,7 +201,10 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   // CREATOR-PLAN phase 4e: the Clothing tab's selection and its randomise locks
   const [clothSel, setClothSel] = useState<string | null>(null);
   const [clothLocks, setClothLocks] = useState<ClothKind[]>([]);
-  const [autoSpin, setAutoSpinState] = useState(true);
+  /** art.builderBar: the new builder (closer camera, light on the face, tabs first, tattoos in the skin). Off: this page as it was. */
+  const [bar] = useState(readBuilderBar);
+  const mineRef = useRef<HTMLDivElement>(null);
+  const [autoSpin, setAutoSpinState] = useState(!bar);
   const [pose, setPose] = useState('idle');
   const [venue, setVenueState] = useState<StudioVenue['id']>('studio');
   const [showPose, setShowPose] = useState(false);
@@ -470,7 +478,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   const selectedPart = useMemo(() => (tab === 'parts' ? doc?.parts.find((p) => p.id === partSel) ?? null : null), [tab, doc, partSel]);
   const selectedLayer = useMemo(() => doc?.paint.find((l) => l.id === layerSel) ?? null, [doc, layerSel]);
   const selectedCloth = useMemo(() => (tab === 'clothes' ? doc?.clothes?.find((c) => c.id === clothSel) ?? null : null), [tab, doc, clothSel]);
-  const sticker = tab === 'paint' && selectedLayer && (selectedLayer.type === 'stamp' || selectedLayer.type === 'text' || selectedLayer.type === 'mark') ? selectedLayer : null;
+  const sticker = tab === 'paint' && selectedLayer && (selectedLayer.type === 'stamp' || selectedLayer.type === 'text' || selectedLayer.type === 'mark' || (selectedLayer.type === 'tattoo' && tattooKind(selectedLayer.art!) === 'piece')) ? selectedLayer : null;
   const clothFocus = selectedCloth ? resolveCloth(selectedCloth) : null;
   const focus: StudioFocus = tab === 'parts' && selectedPart ? { kind: 'part', bone: selectedPart.bone }
     : tab === 'paint' && selectedLayer ? { kind: 'layer', region: selectedLayer.region }
@@ -486,12 +494,12 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
     } else if (tab === 'paint' && selectedLayer) editPaint((ls) => updateLayer(ls, selectedLayer.id, { mirror: !selectedLayer.mirror }));
   };
   /** A tap on the body's region → a new layer there (a stamp lands where the tap was). */
-  const addAt = (type: 'fill' | 'pattern' | 'stamp') => {
+  const addAt = (type: 'fill' | 'pattern' | 'stamp' | 'tattoo') => {
     if (!tapped) return;
-    const colours = type === 'fill' ? [previewPalette.accent.toUpperCase()] : [previewPalette.accent.toUpperCase(), '#FFFFFF'];
-    const over: Partial<PaintLayer> = type === 'stamp'
-      ? { region: tapped.finest, at: { x: tapped.xy?.x ?? 0.5, y: tapped.xy?.y ?? 0.5, rot: 0, scale: 1, stretch: 1 } }
-      : { region: tapped.region };
+    const colours = type === 'tattoo' ? ['#1A1D22'] : type === 'fill' ? [previewPalette.accent.toUpperCase()] : [previewPalette.accent.toUpperCase(), '#FFFFFF'];
+    const over: Partial<PaintLayer> = type === 'stamp' || type === 'tattoo'
+      ? { ...(bar ? { wrap: 2 as const } : {}), region: tapped.finest, at: { x: tapped.xy?.x ?? 0.5, y: tapped.xy?.y ?? 0.5, rot: 0, scale: 1, stretch: 1 } }
+      : { ...(bar ? { wrap: 2 as const } : {}), region: tapped.region };
     const l = newLayer(doc?.paint ?? [], type, colours, over);
     if (!l) { cue('deny'); toast.error('The paint budget is full.'); return; }
     editPaint((ls) => [...ls, l]);
@@ -681,7 +689,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   // CREATOR-PLAN phase 4d: THE STUDIO — a full-screen stage (the preview, its HUD, the history strip) and the editor
   // beside it (below it on a phone), one editor: every tab below is the Closet's, unchanged.
   return (
-    <div className={`flex ${stageH} flex-col overflow-hidden bg-[#050505] md:grid md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]`}>
+    <div className={`flex ${stageH} flex-col overflow-hidden bg-[#050505] md:grid md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]`} style={bar ? { overflow: 'clip' } : undefined /* a focused slider may not slide the stage off the top of a phone */}>
       <section aria-label="Studio stage" className="relative min-h-0 flex-[0_0_54%] overflow-hidden md:h-full"
         style={{ background: `radial-gradient(ellipse at 50% 42%, ${back.glow}30 0%, transparent 58%), linear-gradient(180deg, #0c0c11 0%, ${back.base} 100%)` }}>
         {/* The actual game model (forged fel-hero) wearing the draft look —
@@ -690,7 +698,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
           body={heroBodyForSlot(slot.body, { scanOwned, fallback: serverBody })} frame={slot.frame ?? null} presentation={slot.presentation?.scale ?? null}
           cardAccent={skinCardId ? accent : null}
           before={beforeLook}
-          studio={{ tab, focus, selectedPart, sticker, region: selectedLayer?.region ?? tapped?.region ?? null, knobs: !compare && !photoOpen, events, apiRef: studioApi }} />
+          studio={{ tab, focus, selectedPart, sticker, region: selectedLayer?.region ?? tapped?.region ?? null, knobs: !compare && !photoOpen, events, apiRef: studioApi, bar, wrap: bar && (selectedLayer ? selectedLayer.wrap === 2 : true) }} />
 
         {/* top: the title and the character, the shots and the tools */}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-3">
@@ -706,6 +714,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             {tapped && !selLabel && (
               <div className="pointer-events-auto mt-2 flex flex-wrap items-center gap-1.5" aria-label="Tapped region">
                 <span className="rounded-md bg-black/55 px-2 py-1 font-display text-[12px] uppercase tracking-wider text-cyan-200 backdrop-blur">{REGION_LABELS[tapped.region]}</span>
+                {bar && <button type="button" className={hudBtn} onClick={() => addAt('tattoo')}>+ Tattoo here</button>}
                 <button type="button" className={hudBtn} onClick={() => addAt('fill')}>+ Fill</button>
                 <button type="button" className={hudBtn} onClick={() => addAt('pattern')}>+ Pattern</button>
                 <button type="button" className={hudBtn} onClick={() => addAt('stamp')}>+ Stamp here</button>
@@ -723,18 +732,18 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Save Look
             </button>
             )}
-            <div className="flex flex-wrap justify-end gap-1" role="group" aria-label="Camera">
+            <div className={bar ? 'flex justify-end gap-1 max-md:absolute max-md:left-3 max-md:top-[4.5rem] max-md:flex-col' : 'flex flex-wrap justify-end gap-1'} role="group" aria-label="Camera">
               {STUDIO_SHOTS.map((sh, i) => <button key={sh} type="button" className={hudBtn} onClick={() => act({ shot: sh })} title={`${sh} (${i + 1})`}>{sh}</button>)}
             </div>
             {/* EVERY-SCREEN P8b: at 44 px a phone's row of five ran across the character's face; two columns down the
                 stage's right edge keep him clear */}
-            <div className="flex flex-wrap justify-end gap-1 max-md:grid max-md:grid-cols-2">
+            <div className={`flex flex-wrap justify-end gap-1 max-md:grid ${bar ? 'max-md:grid-cols-1' : 'max-md:grid-cols-2'}`}>
               <button type="button" className={hudBtn} style={on(autoSpin)} onClick={() => setAutoSpin(!autoSpin)} aria-pressed={autoSpin} title="Turntable (T, pad L3) — or drag the stage to spin"><RotateCw className="h-3.5 w-3.5" /> <span className="max-md:hidden">Spin</span></button>
               <button type="button" className={hudBtn} style={on(compare)} onClick={() => setCompare((c) => !c)} aria-pressed={compare} title="Before / after (B, pad Select)"><SplitSquareHorizontal className="h-3.5 w-3.5" /> <span className="max-md:hidden">Before</span></button>
               <button type="button" className={hudBtn} style={on(showPose)} onClick={() => setShowPose((v) => !v)} aria-pressed={showPose} title="Poses and venue light"><Sun className="h-3.5 w-3.5" /> <span className="max-md:hidden">Pose</span></button>
               <button type="button" className={hudBtn} onClick={() => setPhotoOpen(true)} title="Photo mode (P, pad Start)"><Camera className="h-3.5 w-3.5" /> <span className="max-md:hidden">Photo</span></button>
               {/* NEXUS STUDIO: hidden while editing a Studio character (it opens the slot bar's paste, which that tab does not show) */}
-              {!studioEdit && <button type="button" className={hudBtn} onClick={() => setOpenPaste((n) => n + 1)} title="Paste a share code as a new character"><ClipboardPaste className="h-3.5 w-3.5" /> <span className="max-md:hidden">Code</span></button>}
+              {!studioEdit && !bar && <button type="button" className={hudBtn} onClick={() => setOpenPaste((n) => n + 1)} title="Paste a share code as a new character"><ClipboardPaste className="h-3.5 w-3.5" /> <span className="max-md:hidden">Code</span></button>}
             </div>
           </div>
         </div>
@@ -752,7 +761,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
         )}
 
         {offer && !studioEdit && (   /* NEXUS STUDIO: one character only — no "keep a copy" slot */
-          <div role="status" className="absolute left-1/2 top-[7.5rem] z-10 flex w-[min(420px,calc(100%-1.5rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-[#FFD700]/40 bg-[#0c0c11]/92 px-3 py-2 text-[12px] text-white/80 backdrop-blur">
+          <div role="status" className="absolute left-1/2 top-[7.5rem] z-10 flex w-[min(420px,calc(100%-1.5rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-[#FFD700]/40 bg-[#0c0c11]/92 px-3 py-2 text-[12px] text-white/80 backdrop-blur" style={bar ? { top: 'auto', bottom: '4.25rem' } : undefined /* under the face, not over it */}>
             <span className="flex-1">Big change. Keep the look from before it as a new character?</span>
             <button type="button" onClick={keepBefore} className="rounded-md bg-[#FFD700]/90 px-2.5 py-1 font-display text-[12px] font-bold uppercase text-black">Keep a copy</button>
             <button type="button" onClick={() => setOffer(null)} className="text-[12px] text-white/50 hover:text-white">No thanks</button>
@@ -776,10 +785,11 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
       </section>
 
       {/* scroll-padding: whatever the editor scrolls into view (a picked row, a focused field) lands below the sticky tabs */}
-      <aside aria-label="Editor" className="min-h-0 flex-1 scroll-pt-16 overflow-y-auto border-t border-white/10 bg-[#0a0a0f] px-4 py-4 md:scroll-pt-28 md:border-l md:border-t-0">
+      <aside aria-label="Editor" className="min-h-0 flex-1 scroll-pt-16 overflow-y-auto border-t border-white/10 bg-[#0a0a0f] px-4 py-4 md:scroll-pt-28 md:border-l md:border-t-0" style={bar ? { display: 'flex', flexDirection: 'column', position: 'relative' } : undefined}>
         {/* a phone's stage is small: the walkthrough sits at the top of the editor there */}
         <div className={`mb-3 md:hidden ${walkAt.editor}`}><WalkthroughCard state={walk} onNext={() => walkDo('next')} onSkip={() => walkDo('skip')} {...(studioEdit ? { studioEdit: true } : {})} /></div>
-        <div className="mb-4 space-y-3">
+        {/* the new builder opens on what you came to change: the characters, sharing and privacy choices follow it, all still here */}
+        <div ref={mineRef} className={bar ? 'order-2 mt-8 scroll-mt-16 space-y-3 border-t border-white/10 pt-4' : 'mb-4 space-y-3'}>
           <p className="text-base text-white/50">Design your avatar&apos;s face, gear, and card skin. Everyone belongs here — the options are built to represent you. Tap the body to choose a region, drag the stage to spin, pinch or scroll to zoom.</p>
           {studioEdit ? (
             <p className="rounded-lg border border-cyan-400/30 bg-cyan-400/5 px-3 py-2 text-[12px] text-white/75" role="status">Editing <b>{studioEdit.name}</b> for Nexus Studio. Nothing here is saved to your Closet; <b>Back to Nexus Studio</b> hands the look back.</p>
@@ -813,15 +823,42 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
           <div className="sticky -top-4 z-20 -mx-4 mb-4 flex gap-2 bg-[#0a0a0f] px-4 py-2 shadow-[0_6px_10px_-6px_rgba(0,0,0,0.8)] max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap [&>*]:shrink-0">
             <Chip label="Face" active={tab === 'face'} onClick={() => setTab('face')} />
             <Chip label="Hair" active={tab === 'hair'} onClick={() => setTab('hair')} />
-            <Chip label="Shape" active={tab === 'shape'} onClick={() => setTab('shape')} />
+            {bar && <Chip label="Tattoos" active={tab === 'paint'} onClick={() => setTab('paint')} />}
+            {bar ? <Chip label="Body" active={tab === 'shape'} onClick={() => setTab('shape')} />
+              : <Chip label="Shape" active={tab === 'shape'} onClick={() => setTab('shape')} />}
             <Chip label="Parts" active={tab === 'parts'} onClick={() => setTab('parts')} />
-            <Chip label="Paint" active={tab === 'paint'} onClick={() => setTab('paint')} />
+            {!bar && <Chip label="Paint" active={tab === 'paint'} onClick={() => setTab('paint')} />}
             <Chip label="Clothing" active={tab === 'clothes'} onClick={() => setTab('clothes')} />
             <Chip label="Wearables" active={tab === 'wear'} onClick={() => setTab('wear')} />
             <Chip label="Card Skins" active={tab === 'skins'} onClick={() => setTab('skins')} accent="#A855F7" />
+            {bar && !studioEdit && <Chip label="My characters" active={false} onClick={() => mineRef.current?.scrollIntoView({ block: 'start' })} />}
           </div>
 
-          {tab === 'face' && (
+          {bar && tab === 'face' && (
+            <div className="space-y-6">
+              <BodyControls body={slot.body} frame={slot.frame ?? null} scanOwned={scanOwned} numbersSaved={consent.saveLookNumbers && adult}
+                onBody={(b) => setSlot((s) => ({ ...s, body: b }))}
+                onFrame={(f: SlotFrame | null, g?: string) => setSlot((s) => { const n = { ...s }; if (f) n.frame = f; else delete n.frame; return n; }, g)}
+                {...(studioEdit ? { studioEdit: true } : {})} />
+              {faceScan ? (
+                <div>
+                  <button onClick={() => setScanning(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-400/10 text-sm font-bold text-cyan-300 transition hover:bg-cyan-400/20"><Sparkles className="h-4 w-4" /> Scan My Face</button>
+                  <p className="mt-1.5 text-[12px] leading-relaxed text-white/50">Auto-build your avatar from your camera or a photo. Runs entirely in your browser — nothing is uploaded. You can fine-tune every option below afterwards.</p>
+                </div>
+              ) : null}
+              <FacePanel numbersSaved={!!studioEdit || (consent.saveLookNumbers && adult)} tone={face.skinTone} eyeColor={face.eyeColor} brows={face.brows} shapes={{ ...(face.sliders ?? {}), ...(doc?.shape.face ?? {}) } as Record<string, number>} sliders={faceSliders}
+                skin={doc?.skin} eyes={doc?.eyes} hide={doc?.flags.hide} locks={locks} onLocks={setLocks} onRoll={roll}
+                onStart={(f) => setFace((p) => { const w = wearFace(p as FaceConfig, readCreatorDoc(p) ?? emptyCreatorDoc(), f, slot.body === 'female'); return { ...p, ...w.face, creator: w.doc }; })}
+                onMix={(m, g) => setFace((p) => { const d = readCreatorDoc(p) ?? emptyCreatorDoc(); return { ...p, skinTone: m.tone, faceShape: 'Oval', sliders: m.shapes, creator: { ...d, shape: { ...d.shape, face: {} } } }; }, g)}
+                onTone={(h, g) => setFace((p) => ({ ...p, skinTone: h, creator: withSkin(readCreatorDoc(p) ?? emptyCreatorDoc(), { tone: 2 }) }), g)}
+                onSkin={(patch, g) => setFace((p) => ({ ...p, creator: withSkin(readCreatorDoc(p) ?? emptyCreatorDoc(), patch) }), g)}
+                onShape={(k, v) => setFace((p) => { const d = readCreatorDoc(p) ?? emptyCreatorDoc(); return { ...p, sliders: humanShapes({ ...(p.sliders ?? {}), ...d.shape.face, [k]: v } as Record<string, number>, k), creator: { ...d, shape: { ...d.shape, face: {} } } }; }, `slider:${k}`)}
+                onReset={() => setFace((p) => { const d = readCreatorDoc(p) ?? emptyCreatorDoc(); return { ...p, faceShape: 'Oval', sliders: {}, creator: { ...d, shape: { ...d.shape, face: {} } } }; })}
+                onBrows={(b) => setF('brows', b)} onEyeColor={(h, g) => setFace((p) => ({ ...p, eyeColor: h }), g)} onEyes={setEyes} onHide={setHide} />
+            </div>
+          )}
+
+          {!bar && tab === 'face' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
               {/* the 2D sketch: where the face options without a 3D shape yet still show */}
               <div className="rounded-xl border border-white/10 bg-white/[0.02] py-3"><FacePreview face={face} accent={accent} /></div>
@@ -916,7 +953,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <PaintTab layers={doc?.paint ?? []} suit={doc?.flags.suit ?? false} onChange={setPaint} onSuit={setSuit} accent={previewPalette.accent} marks={doc?.marks ?? []} onMarks={setPaintMarks}
                 canUndo={canUndo(hist)} canRedo={canRedo(hist)} onUndo={() => setHist(undo)} onRedo={() => setHist(redo)}
-                selectedId={layerSel} onSelect={(id) => { setLayerSel(id); setTapped(null); }} />
+                selectedId={layerSel} onSelect={(id) => { setLayerSel(id); setTapped(null); }} bar={bar} />
             </motion.div>
           )}
 

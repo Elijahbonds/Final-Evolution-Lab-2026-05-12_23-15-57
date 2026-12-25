@@ -15,6 +15,8 @@
 // the static, body-skinned mesh). Normals come from the grid itself; winding is fixed once, at the end (renderHair matches
 // the body's), so a primitive only has to get its normals pointing out.
 
+import { FINE_OF, fineU } from './fine';
+
 export type V3 = [number, number, number];
 
 /** Vertex kinds (renderHair's palette slots). */
@@ -47,6 +49,9 @@ export type TexBand = typeof TEX[keyof typeof TEX];
 export const TEX_BANDS = 4;
 /** Kept off each band's edges so a mip never bleeds into the next band. */
 export const TEX_MARGIN = 0.02;
+
+/** The library's sheet runs further before it repeats than today's bands: v on it for v on them. */
+const FINE_V = [0.67, 0.125, 0.35, 1] as const;
 
 export interface Attrs {
   kind: Kind; streak: number; chain: number; shade: number; dens: number; tex: TexBand; vLen: number;
@@ -99,6 +104,8 @@ export class GeoBuilder {
   P: number[] = []; N: number[] = []; UV: number[] = []; I: number[] = [];
   kind: number[] = []; along: number[] = []; streak: number[] = []; dens: number[] = []; shade: number[] = []; chain: number[] = []; root: number[] = []; alpha: number[] = [];
   chains: HairChain[] = [];
+  /** lane/builder-bar: a finished body's hair is laid out on the library's own sheet (fine.ts), its coils and crossings true to size there */
+  fine = false;
   /** attributes for the vertices added next */
   a: Attrs = { kind: K.hair, streak: 0, chain: -1, shade: 1, dens: 1, tex: TEX.streak, vLen: 0.06, uTiles: 1, uSpan: 1, uLen: 0 };
 
@@ -151,7 +158,7 @@ export class GeoBuilder {
     if (this.a.uLen > 0) {
       let widest = 0;
       for (let r = 0; r <= rows; r++) { let w = 0; for (let c = 1; c < nc; c++) w += len(sub(pts[r][c].p, pts[r][c - 1].p)); widest = Math.max(widest, w); }
-      tilesWant = widest / this.a.uLen;
+      tilesWant = widest / (this.a.uLen * (this.fine && band === TEX.coil ? 0.65 : 1));
     }
     // a whole number of tiles that divides the columns evenly enough (each tile at least 2 columns)
     const tiles = Math.max(1, Math.min(Math.floor(cols / 2), Math.round(tilesWant)));
@@ -173,8 +180,8 @@ export class GeoBuilder {
         if (l < 1e-12) { n = hint ?? norm(p); l = 1; }
         n = scale(n, 1 / l);
         if (hint && dot(n, hint) < 0) n = scale(n, -1);
-        const uu = (x: number) => band * w + TEX_MARGIN + (w - 2 * TEX_MARGIN) * x * this.a.uSpan;
-        const vv = vAt[r][c] / this.a.vLen;
+        const uu = (x: number) => (this.fine ? fineU(FINE_OF[band], x * this.a.uSpan) : band * w + TEX_MARGIN + (w - 2 * TEX_MARGIN) * x * this.a.uSpan);
+        const vv = (vAt[r][c] / this.a.vLen) * (this.fine ? FINE_V[band] : 1);
         const iEnd = this.vert(pts[r][c], n, uu(uOf(c, true)), vv);
         right[r][c] = iEnd;
         left[r][c] = boundary(c) ? this.vert(pts[r][c], n, uu(0), vv) : iEnd;

@@ -35,10 +35,11 @@ import { bodyMeshOf } from '../shape/renderShape';
 import { clothFieldOf } from '../clothes/bodyField';
 import { rigFrames } from '../parts/rigFrames';
 import { buildSwingRig, disposeSwingRig, type SwingRig } from '../parts/swing';
-import { headFieldOf, type HeadField } from './headField';
+import { headFieldOf, withLineOf, type HeadField } from './headField';
 import { buildHair, hairGeometryKey, type HairGeo } from './build';
-import { K } from './geo';
+import { K, TEX_MARGIN } from './geo';
 import { HAIR_FOLLOW } from './headSkin';
+import { FINE_FILES } from './fine';
 import type { HairTier } from './headKit';
 
 /** Built geometries kept (each ~0.1–1 MB). */
@@ -62,7 +63,7 @@ interface HairState {
   hooked: boolean;
 }
 const states = new WeakMap<TransformNode, HairState>();
-const materials = new WeakMap<Scene, PBRMaterial>();
+const materials = new WeakMap<Scene, PBRMaterial>(), materialsFine = new WeakMap<Scene, PBRMaterial>();
 
 /** Knob `art.hairFollow`: 1 = the hair is bound like the skin under it (headSkin.ts); 0 = by height alone, as before. */
 export const readHairFollow = (): boolean => feel('art.hairFollow', HAIR_FOLLOW) >= 0.5;
@@ -88,11 +89,11 @@ export function hairTierOf(root: TransformNode): HairTier {
   return (root.getScene()?.metadata as { felTier?: string } | undefined)?.felTier === 'mobile' ? 'mobile' : 'desktop';
 }
 
-export function hairGeometry(H: HeadField, hair: ResolvedHair, o: { tier: HairTier; cover: 'none' | 'compress'; sway: boolean; winding: 1 | -1; follow?: boolean }): { key: string; geo: HairGeo } {
+export function hairGeometry(H: HeadField, hair: ResolvedHair, o: { tier: HairTier; cover: 'none' | 'compress'; sway: boolean; winding: 1 | -1; follow?: boolean; fine?: boolean }): { key: string; geo: HairGeo } {
   const key = `${H.key}|${hairGeometryKey(hair, o)}|${o.winding}`;
   let geo = cache.get(key);
   if (geo) { cache.delete(key); cache.set(key, geo); return { key, geo }; }
-  geo = buildHair(H, hair, { tier: o.tier, cover: o.cover, sway: o.sway, winding: o.winding, follow: o.follow });
+  geo = buildHair(H, hair, { tier: o.tier, cover: o.cover, sway: o.sway, winding: o.winding, follow: o.follow, fine: o.fine });
   cache.set(key, geo);
   while (cache.size > HAIR_CACHE_MAX) cache.delete(cache.keys().next().value as string);
   return { key, geo };
@@ -158,6 +159,13 @@ export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair, linear 
     if (linear) c = [Math.pow(c[0], 2.2), Math.pow(c[1], 2.2), Math.pow(c[2], 2.2)];
     // a strand's root reads darker than its length (and the light catches the length): ROOT_SHADE at the root
     const s = geo.shade[v] * (k === K.hair || k === K.beard ? 1 - (1 - ROOT_SHADE) * geo.root[v] : 1);
+    // the shader reads a vertex colour as light, not as a swatch: taken as it is, black hair drew mid grey (seen 2026-12-25). The finished bodies get it right;
+    // today's body keeps the look it was tuned to
+    if (linear) {
+      // (the library's sheet is about two thirds light: made up for here; and no hair is blacker than the finished man's)
+      const own = k === K.hair || k === K.beard, up = own ? 1.5 - 0.4 * sm(0.03, 0.25, Math.pow(Math.max(...c), 2.2)) : 1, lo = own ? [0.021, 0.0165, 0.014] : [0, 0, 0];
+      c = [0, 1, 2].map((j) => Math.max(lo[j], Math.pow(c[j], 2.2)) * up) as RGB;
+    }
     out[v * 4] = c[0] * s; out[v * 4 + 1] = c[1] * s; out[v * 4 + 2] = c[2] * s; out[v * 4 + 3] = geo.alpha[v];
   }
   return out;
@@ -246,20 +254,27 @@ function detailTextures(scene: Scene): { albedo: RawTexture; normal: RawTexture 
   return out;
 }
 
+/** The finished bodies' hair picture (fine.ts): colour with coverage, and on a computer its relief. */
+function libraryTextures(scene: Scene, phone: boolean): { albedo: Texture; normal: Texture | null } {
+  const mk = (url: string): Texture => { const t = new Texture(url, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE); t.wrapU = Texture.CLAMP_ADDRESSMODE; t.wrapV = Texture.WRAP_ADDRESSMODE; t.anisotropicFilteringLevel = phone ? 2 : 8; return t; };
+  return { albedo: mk(phone ? FINE_FILES.phone : FINE_FILES.albedo), normal: phone ? null : mk(FINE_FILES.normal) };
+}
+
 /**
  * The scene's one hair material: white albedo × the detail texture × vertex colour; two-sided, like the cloth (a curtain's
  * inside is hair). Desktop adds the detail as a normal map and a soft sheen, so the strands catch the light along their
  * length instead of reading as plastic; a phone keeps the albedo detail only (one texture fetch).
  */
-export function hairMaterial(scene: Scene): PBRMaterial {
-  let m = materials.get(scene);
+export function hairMaterial(scene: Scene, fine = false): PBRMaterial {
+  const kept = fine ? materialsFine : materials;
+  let m = kept.get(scene);
   if (m && m.getScene() === scene && scene.materials.includes(m)) return m;
   const phone = (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile';
-  const tex = detailTextures(scene);
-  m = new PBRMaterial('felHair', scene);
+  const tex: { albedo: Texture; normal: Texture | null } = fine ? libraryTextures(scene, phone) : detailTextures(scene);
+  m = new PBRMaterial(fine ? 'felHairFine' : 'felHair', scene);
   m.albedoColor = Color3.White();
   m.albedoTexture = tex.albedo;
-  m.metallic = 0; m.roughness = 0.62;
+  m.metallic = 0; m.roughness = fine ? 0.72 : 0.62;
   // POLISH (2026-10-07): ALPHA TEST, not blending (no sorting, one pass): a vertex's coverage × the texture's dither under
   // the cut is not drawn — feathered beard edges, stubble as fine hairs, ragged hair tips — all in the same one material
   tex.albedo.hasAlpha = true;
@@ -269,12 +284,12 @@ export function hairMaterial(scene: Scene): PBRMaterial {
   m.backFaceCulling = false; m.twoSidedLighting = true;
   if (!phone) {
     m.bumpTexture = tex.normal;
-    m.bumpTexture.level = 0.7;
+    if (m.bumpTexture) m.bumpTexture.level = fine ? 1.1 : 0.7;
     m.sheen.isEnabled = true; m.sheen.intensity = 0.14; m.sheen.color = new Color3(1, 0.96, 0.9); m.sheen.roughness = 0.5;
   }
   m.metadata = { felHair: true, tier: phone ? 'mobile' : 'desktop' };
-  materials.set(scene, m);
-  scene.onDisposeObservable.addOnce(() => materials.delete(scene));
+  kept.set(scene, m);
+  scene.onDisposeObservable.addOnce(() => kept.delete(scene));
   return m;
 }
 
@@ -378,8 +393,8 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
 export function syncHair(
   spawn: { root: TransformNode; skeleton?: Skeleton | null; meshes?: readonly AbstractMesh[] },
   hair: ResolvedHair | null,
-  /** `fit` (lane/hero-closet): a finished body in parts hands over one rest mesh of itself to be fitted to (heroOneDress.fitMesh) */
-  opts: { cover?: 'none' | 'compress' | 'hide'; fit?: Mesh } = {},
+  /** `fit` (lane/hero-closet): a finished body in parts hands over one rest mesh of itself to be fitted to (finishedRef.shapedRef) */
+  opts: { cover?: 'none' | 'compress' | 'hide'; fit?: Mesh; /** the same body before its face was changed */ from?: Mesh } = {},
 ): HairSummary | null {
   const { root } = spawn;
   if (root.isDisposed()) return null;
@@ -388,7 +403,7 @@ export function syncHair(
   if (!hair || !(opts.fit || canWearBuiltHair(meshes))) { if (st) release(st); return null; }
   const body = opts.fit ?? bodyMeshOf(meshes)!;
   const F = clothFieldOf(body);
-  const H = F && body.skeleton ? headFieldOf(body) : null;
+  const H0 = F && body.skeleton ? headFieldOf(body) : null, H = H0 && opts.from ? withLineOf(H0, headFieldOf(opts.from)) : H0;
   if (!F || !H || !body.skeleton) { if (st) release(st); return null; }
   if (!st) { st = { mesh: null, sway: null, geoKey: '', colourKey: '', geo: null, hooked: false }; states.set(root, st); }
   if (!st.hooked) { st.hooked = true; const s = st; root.onDisposeObservable.addOnce(() => { release(s); states.delete(root); }); }
@@ -407,10 +422,10 @@ export function syncHair(
   };
   if (eff.style === 'Bald' && !eff.beard) { release(st); return summary(false); }
   const tier = hairTierOf(root);
-  const { key, geo } = hairGeometry(H, eff, { tier, cover: cover === 'compress' ? 'compress' : 'none', sway: true, winding: F.winding, follow: readHairFollow() });
+  const { key, geo } = hairGeometry(H, eff, { tier, cover: cover === 'compress' ? 'compress' : 'none', sway: true, winding: F.winding, follow: readHairFollow(), fine: !!opts.fit });
   const colourKey = hairColourKey(eff);
   const scene = root.getScene();
-  const mat = hairMaterial(scene);
+  const mat = hairMaterial(scene, !!opts.fit);
   let rebuilt = false;
   if (st.geoKey !== key || !st.mesh || st.mesh.isDisposed()) {
     release(st);

@@ -8,9 +8,11 @@ import { defaultEquipped, defaultFace, SKIN_TONES } from '../../closet/wearable-
 import { hairMeshesOf } from '../creator/hair/renderHair';
 import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
 import { CAST_ONE_MOBILE_URL, CAST_ONE_URL } from './castOne';
-import { dressHeroOne, fitMesh, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS } from './heroOneDress';
+import { bareScale, dressHeroOne, scalpAsMade, skinOf, finishedFace, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS } from './heroOneDress';
 import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, numberRect, PAINTED_HAIR, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroSheet, type Rect } from './heroOnePaint';
-import { canFor } from './heroOneWho';
+import { canFor, HERO_ONE_CAN } from './heroOneWho';
+import { finishedPaintOf } from '../creator/paint/renderPaint';
+import { emptyCreatorDoc as blankDoc } from '../../creator/look/doc';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
 import { ownMaterials } from './mirrorLook';
 
@@ -47,20 +49,35 @@ describe.each([['desktop', 'kit-male', 'hero_one', HERO_ONE_URL], ['mobile', 'ki
     expect(hair).toBeTruthy(); expect(hairMeshesOf(b.body.root)[0]).toBe(hair);
     expect(isDressed(b.body.root)).toBe(true); b.body.root.dispose(); expect(isDressed(b.body.root)).toBe(false); b.scene.dispose();
   }, 60_000);
-  it('the hair is fitted to one bare head, and that mesh does not stay', async () => {
-    const b = await up(url, tier), n = b.scene.meshes.length, fit = fitMesh(b.body, b.scene)!;
-    fit.refreshBoundingInfo(); expect(fit.getBoundingInfo().boundingBox.maximum.y).toBeLessThan(sex === 'kit-male' ? 1.714 : 1.71);   // the scalp, not the twists over it (1.72)
-    fit.dispose(); expect(b.scene.meshes.length).toBe(n); b.scene.dispose();
+  it('the body is one bare skin for what is laid on it: hidden, whole, and gone with the body', async () => {
+    const b = await up(url, tier), n = b.scene.meshes.length, R = skinOf(b.body, b.scene)!;
+    R.body.refreshBoundingInfo(); expect(R.body.getBoundingInfo().boundingBox.maximum.y).toBeLessThan(sex === 'kit-male' ? 1.714 : 1.71);   // the scalp, not the twists over it (1.72)
+    expect([R.body.isEnabled(), R.body.isVisible, R.body.getTotalVertices()]).toEqual([false, false, R.body.getTotalVertices()]); expect(R.parts.reduce((a, p) => a + p.count, 0)).toBeGreaterThan(3000);
+    expect(skinOf(b.body, b.scene)).toBe(R);
+    b.body.root.dispose(); expect(b.scene.meshes.length).toBeLessThan(n); expect(R.body.isDisposed()).toBe(true); b.scene.dispose();
   }, 60_000);
   it('a built style takes the own cut off and its own comes back', async () => {
     const b = await up(url, tier), can = { ...canFor(sex), builtHair: new Set(['Afro']) };
-    const drawn = (): number => b.body.meshes.filter((m) => m.isVisible).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0), whole = drawn();
+    const drawn = (): number => b.body.meshes.filter((m) => m.isVisible).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0);
+    dressHeroOne(b.body, id(), b.scene, tier, can); const whole = drawn();
     expect(dressHeroOne(b.body, id({ hairStyle: 'Afro' }), b.scene, tier, can).hair).toBe('Afro');
     expect(hairMeshesOf(b.body.root).length).toBeGreaterThan(0); expect(drawn()).toBeLessThan(whole);
     const lashes = b.body.meshes.find((m) => m.material?.name === 'hair.brows'); if (lashes) expect(lashes.isVisible).toBe(true);
     dressHeroOne(b.body, id(), b.scene, tier, can); expect([hairMeshesOf(b.body.root).length, drawn()]).toEqual([0, whole]);
     b.scene.dispose();
   }, 60_000);
+  it('height, build, a beard, paint and a full suit all go on, and all come off again', async () => {
+    const b = await up(url, tier), doc = blankDoc(), drawn = (): number => b.body.meshes.filter((m) => m.isVisible && m.isEnabled(false)).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0), was = b.body.root.scaling.clone();
+    dressHeroOne(b.body, id(), b.scene, tier); const whole = drawn();   // (dressed as he comes: the skin under his own kit is left out from then on)
+    doc.hair = { ...(doc.hair ?? {}), beard: 'full' } as never;
+    doc.paint = [{ id: 'a', type: 'fill', region: 'forearmLeft', surface: 'both', at: { x: 0.5, y: 0.5, rot: 0, scale: 1, stretch: 1 }, colours: ['#1040C0'], opacity: 1, mirror: false }] as never;
+    dressHeroOne(b.body, { ...id(), proportions: { heightScale: 1.03, buildScale: 1.02 } as never, creator: doc }, b.scene, tier);
+    expect(b.body.root.scaling.y / was.y).toBeCloseTo(1.03, 3); expect(b.body.root.scaling.x / was.x).toBeGreaterThan(1.03);
+    expect(hairMeshesOf(b.body.root).length).toBeGreaterThan(0);
+    const R = skinOf(b.body, b.scene)!; expect(finishedPaintOf(R.body)!.pages.length).toBe(new Set(R.parts.map((p) => p.mesh.material)).size);
+    const suit = blankDoc(); suit.flags.suit = true; dressHeroOne(b.body, { ...id(), creator: suit }, b.scene, tier); expect(drawn()).not.toBe(whole);
+    dressHeroOne(b.body, id(), b.scene, tier); expect(drawn()).toBe(whole); expect(bareScale(b.body.root).y).toBeCloseTo(was.y, 6); b.scene.dispose();
+  }, 120_000);
 });
 
 describe.each([['his', 'kit-male', 'hero_one', HERO_ONE_URL, HERO_ONE_MOBILE_URL], ['her', 'kit-female', 'cast_one', CAST_ONE_URL, CAST_ONE_MOBILE_URL]] as const)('lane/swap-in: %s own file', (_who, sex, kit, desktop, phone) => {
@@ -76,7 +93,9 @@ describe.each([['his', 'kit-male', 'hero_one', HERO_ONE_URL, HERO_ONE_MOBILE_URL
   }, 60_000);
   it.each([['desktop', desktop], ['mobile', phone]] as const)('%s: a face of their own goes on every part of the head, and the hair is fitted to that head', async (tier, url) => {
     const b = await up(url, tier), long = (): number[] => b.body.meshes.flatMap((m) => { const g = m.morphTargetManager; return g ? Array.from({ length: g.numTargets }, (_, i) => g.getTarget(i)).filter((t) => t.name === 'faceSquare').map((t) => t.influence) : []; });
-    const wide = (): number => { const f = fitMesh(b.body, b.scene)!; f.refreshBoundingInfo(); const p = f.getVerticesData('position')!; f.dispose(); let s = 0; for (let i = 0; i < p.length; i += 3) if (p[i + 1] > 1.5) s += Math.abs(p[i]); return s; }, was = wide();
+    // (the hair's own spread: it is built on the head it finds)
+    const wide = (): number => { const p = hairMeshesOf(b.body.root)[0].getVerticesData('position')!; let s = 0; for (let i = 0; i < p.length; i += 3) s += Math.abs(p[i]); return s; };
+    dressHeroOne(b.body, player({ hairStyle: 'Afro' }, null, sex), b.scene, tier); const was = wide();
     dressHeroOne(b.body, player({ faceShape: 'Square', hairStyle: 'Afro' }, null, sex), b.scene, tier); expect(long().length).toBeGreaterThan(tier === 'mobile' ? 1 : 2); expect(new Set(long())).toEqual(new Set([0.9])); expect(Math.abs(wide() - was)).toBeGreaterThan(0.01);
     const built = hairMeshesOf(b.body.root)[0]; dressHeroOne(b.body, player({ faceShape: 'Long', hairStyle: 'Afro' }, null, sex), b.scene, tier); expect(hairMeshesOf(b.body.root)[0]).not.toBe(built);
     dressHeroOne(b.body, player({ hairStyle: 'Afro' }, null, sex), b.scene, tier); expect(new Set(long())).toEqual(new Set([0])); expect(wide()).toBeCloseTo(was, 6); b.scene.dispose();
@@ -109,7 +128,21 @@ describe('the numbers it paints with', () => {
   it('hair painted on the scalp stays hair, whatever the skin: both files measured, scalp under the line, a beard over it', () => {
     expect(PAINTED_HAIR[0]).toBeGreaterThanOrEqual(0.12); expect(PAINTED_HAIR[1]).toBeLessThanOrEqual(0.3);
     const s = new Scene(new NullEngine()), code = new HeroPaintPlugin(new PBRMaterial('m', s)).getCustomCode('fragment', ShaderLanguage.GLSL)!.CUSTOM_FRAGMENT_UPDATE_ALBEDO; s.dispose();
-    expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/mix\(min\(felHpTone[^;]*made, hair\)/);
+expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/toned = mix\(toned, mix\(felHpSc[^;]*under, nape\), hair\)/);
   });
+  it('a body worn as made keeps its painted skin, and its scalp still takes the hair’s colour', async () => {
+    for (const [url, tier] of [[HERO_ONE_URL, 'desktop'], [HERO_ONE_MOBILE_URL, 'mobile'], [CAST_ONE_URL, 'desktop'], [CAST_ONE_MOBILE_URL, 'mobile']] as const) {
+      const b = await up(url, tier), n = scalpAsMade(b.body.meshes, tier); expect(n, url).toBeGreaterThan(0);
+      const p = b.body.meshes.map((m) => (m.material?.name.startsWith('skin') ? paintOf(m.material as PBRMaterial) : null)).find((x) => x && x.scalp.w > 0)!;
+      expect([p.contrast, p.kind], url).toEqual([0, 'skin']); expect(p.scalp.x).toBeLessThan(0.012); expect(p.cleanRect.z, url).toBe(tier === 'mobile' ? 0.5 : 1); b.scene.dispose();
+    }
+  }, 60_000);
   it('WebGPU is not painted', () => { expect([canPaint({ isWebGPU: true }), canPaint({})]).toEqual([false, true]); const s = new Scene(new NullEngine()), p = new HeroPaintPlugin(new PBRMaterial('m', s)); expect([p.isCompatible(ShaderLanguage.WGSL), p.getCustomCode('fragment', ShaderLanguage.WGSL)]).toEqual([false, null]); s.dispose(); });
+});
+describe('a menu option is a face shape', () => {
+  it('and a slider of the same name wins', () => {
+    expect(finishedFace(id({ nose: 'Wide', mouth: 'Full' }))).toMatchObject({ noseWide: 0.8, lipsFull: 0.85 });
+    expect(finishedFace(id({ nose: 'Wide', sliders: { noseWide: 0.2 } })).noseWide).toBeCloseTo(0.2, 5);
+    expect(Object.values(finishedFace(id())).filter((v) => v > 0)).toEqual([]);
+  });
 });

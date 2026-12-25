@@ -8710,3 +8710,12 @@ sits up to 6 cm further out, in the palm, where before it was inside the edge of
 
 At 0 every old body stands. At 2 a player whose look the finished body cannot show in full keeps the body they had. The owner's account keeps its
 scan. The Physics Arena is untouched. `docs/HERO-CLOSET.md` has the table of looks, places and numbers.
+
+## builder-bar: the new character builder (group "Art · players", lane/builder-bar, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `art.builderBar` | 0 | 1 = the Closet opens as the new builder: starting faces and a mix, skin with its undertone and marks, tattoos that sit in the skin, the light and the camera on the face, tabs first on a phone. 0 = the Closet as it was |
+
+It is read when the Closet opens (or `?art.builderBar=1` on a page load). It changes only what the editor offers: a look made with it is drawn the same in every mode
+with the knob on or off, so turning it off takes nothing from anyone. `docs/BUILDER-BAR.md` has the score of the old builder, picture by picture, and what is new.
