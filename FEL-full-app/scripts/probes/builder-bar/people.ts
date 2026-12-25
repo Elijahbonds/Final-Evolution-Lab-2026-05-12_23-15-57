@@ -16,7 +16,7 @@ const SIX: Record<string, P> = {
   two: { face: 'copper', her: true, ink: [['swallow', 'chestBoth'], ['bandLeaf', 'bandForeR']], kit: ['#0E6B3C', '#0E6B3C', '#F4F4F0', '#F4F4F0'] },
   three: { face: 'softClear', ink: [['koi', 'foreL', KOI], ['sleeveWave', 'armR', KOI]], kit: ['#14284B', '#14284B', '#F4F4F0', '#E0662A'] },
   four: { face: 'cutHigh', her: true, ink: [['mandala', 'shoulderL'], ['lotus', 'foreR']], kit: ['#B0202A', '#B0202A', '#F4F4F0', '#FFD700'] },
-  five: { face: 'proud', ink: [['sleeveRose', 'armL', COL], ['compass', 'foreR']], kit: ['#1A1D22', '#1A1D22', '#B0202A', '#F4F4F0'] },
+  five: { face: 'weathered', ink: [['sleeveRose', 'armL', COL], ['compass', 'foreR']], kit: ['#1A1D22', '#1A1D22', '#B0202A', '#F4F4F0'] },
   six: { face: 'patched', her: true, ink: [['bandKnot', 'bandArmL']], kit: ['#6A4A8C', '#6A4A8C', '#F4F4F0', '#F4F4F0'] },
 };
 const people: Record<string, unknown> = {}, looks: unknown[] = [];
