@@ -106,6 +106,8 @@ export class GeoBuilder {
   chains: HairChain[] = [];
   /** lane/builder-bar: a finished body's hair is laid out on the library's own sheet (fine.ts), its coils and crossings true to size there */
   fine = false;
+  /** how much hair is painted on the scalp itself at a place (its bearing, height and point, head frame), 0..1: the soft edge under the cards and the skin between them (scalpPaint.ts) */
+  skin: ((a: number, b: number, p: V3) => number) | null = null;
   /** attributes for the vertices added next */
   a: Attrs = { kind: K.hair, streak: 0, chain: -1, shade: 1, dens: 1, tex: TEX.streak, vLen: 0.06, uTiles: 1, uSpan: 1, uLen: 0 };
 

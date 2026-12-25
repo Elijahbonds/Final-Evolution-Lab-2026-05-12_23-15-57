@@ -1,10 +1,12 @@
 // lane/builder-bar: the hair library drawn on the finished heads without a browser (a small software picture maker: sun, sky, the sheet's coverage and relief). The fast loop
 // for making styles; the game's own pictures are the judge.
 //   npx tsx scripts/probes/builder-bar/hair-look.ts <out.jpg> <him|her>[.phone] <style[+beard][#rrggbb]>[,...] [front,three,side,back] [px]      style "own" = the file's own hair
+//   the hair is worn as in the game: built by syncHair, the head turned and nodded and the body leaning (TURN=yaw,nod,lean in degrees, 30,14,8 unless told), the swinging half run
+//   for four seconds; TURN=0 draws it at rest, unworn. STATIC=1 leaves the pins off the swinging half, as it was
 //   PEOPLE=<file.json> npx tsx … <out.jpg> <him|her>[.phone] <name>,…    people: { name: { hair, beard, colour, tone: '#rrggbb', shapes: { faceLong: 0.8, … } } }
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
-import { NullEngine, Scene, SceneLoader, VertexBuffer, type AbstractMesh, type Mesh, type TransformNode } from '@babylonjs/core';
+import { Matrix, NullEngine, Quaternion, Scene, SceneLoader, Vector3, VertexBuffer, type AbstractMesh, type Mesh, type TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { gateContainerRig } from '../../../lib/babylon/anim/rigNormalize';
 import { finishHeroOne } from '../../../lib/babylon/core/heroOne';
@@ -20,9 +22,12 @@ import { shapeAmounts } from '../../../lib/creator/look/faces';
 import { shapedRef } from '../../../lib/babylon/core/finishedRef';
 import { ownMaterials } from '../../../lib/babylon/core/mirrorLook';
 import { clothFieldOf } from '../../../lib/babylon/creator/clothes/bodyField';
-import { withLineOf, headFieldOf } from '../../../lib/babylon/creator/hair/headField';
+import { angOf, withLineOf, headFieldOf } from '../../../lib/babylon/creator/hair/headField';
 import { buildHair } from '../../../lib/babylon/creator/hair/build';
-import { hairColours } from '../../../lib/babylon/creator/hair/renderHair';
+import { clearHair, hairColours, hairMeshesOf, hairSwingRigOf, scalpInk, syncHair } from '../../../lib/babylon/creator/hair/renderHair';
+import { stepSwing } from '../../../lib/babylon/creator/parts/swing';
+import { rigFrames } from '../../../lib/babylon/creator/parts/rigFrames';
+import { boneNode, findBone } from '../../../lib/babylon/anim/boneLookup';
 import { FINE_FILES } from '../../../lib/babylon/creator/hair/fine';
 
 type V = [number, number, number];
@@ -34,8 +39,18 @@ function normals(P: ArrayLike<number>, I: ArrayLike<number>): Float32Array {
   for (let v = 0; v < w.length; v++) { const o = w[v] * 3, l = Math.hypot(N[o], N[o + 1], N[o + 2]) || 1; if (w[v] === v) for (let j = 0; j < 3; j++) N[o + j] /= l; else for (let j = 0; j < 3; j++) N[v * 3 + j] = N[o + j]; }
   return N;
 }
+/** Vertices carried by a skeleton as the graphics card would. */
+function skinned(P: ArrayLike<number>, N: ArrayLike<number>, m: Mesh, extra: Matrix | null): { P: Float32Array; N: Float32Array } {
+  const J = m.getVerticesData(VertexBuffer.MatricesIndicesKind)!, K = m.getVerticesData(VertexBuffer.MatricesWeightsKind)!, T = m.skeleton!.getTransformMatrices(m), op = new Float32Array(P.length), on = new Float32Array(P.length), q = new Vector3();
+  for (let v = 0; v < P.length / 3; v++) {
+    const i = v * 3, M = new Float32Array(16); for (let j = 0; j < 4; j++) { const w = K[v * 4 + j]; if (w) for (let k = 0; k < 16; k++) M[k] += w * T[J[v * 4 + j] * 16 + k]; }
+    for (let k = 0; k < 3; k++) { op[i + k] = P[i] * M[k] + P[i + 1] * M[4 + k] + P[i + 2] * M[8 + k] + M[12 + k]; on[i + k] = N[i] * M[k] + N[i + 1] * M[4 + k] + N[i + 2] * M[8 + k]; }
+    if (extra) { Vector3.TransformCoordinatesFromFloatsToRef(op[i], op[i + 1], op[i + 2], extra, q); op.set([q.x, q.y, q.z], i); Vector3.TransformNormalFromFloatsToRef(on[i], on[i + 1], on[i + 2], extra, q); on.set([q.x, q.y, q.z], i); }
+  }
+  return { P: op, N: on };
+}
 interface Tex { w: number; h: number; d: Uint8Array }
-interface Part { P: ArrayLike<number>; N: ArrayLike<number>; UV: ArrayLike<number>; I: ArrayLike<number>; C?: ArrayLike<number>; tex: Tex | null; nrm: Tex | null; cut: number; tint: V; gloss: number; marks?: (x: number, y: number, z: number, out: Float32Array) => void }
+interface Part { P: ArrayLike<number>; N: ArrayLike<number>; UV: ArrayLike<number>; I: ArrayLike<number>; C?: ArrayLike<number>; tex: Tex | null; nrm: Tex | null; cut: number; tint: V; gloss: number; marks?: (x: number, y: number, z: number, out: Float32Array) => void; /** where it was at rest (marks and paint are placed there) */ P0?: ArrayLike<number>; ink?: { of: (x: number, y: number, z: number) => number; c: V } }
 const load = async (b: Buffer | string): Promise<Tex> => { const r = await sharp(b).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return { w: r.info.width, h: r.info.height, d: new Uint8Array(r.data) }; };
 const lin = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
 
@@ -56,9 +71,10 @@ function draw(parts: Part[], eye: V, look: V, px: number, fov: number): Buffer {
       const U = mixv(p.UV, 2, 0), VV = mixv(p.UV, 2, 1); let col: V = [...p.tint]; let al = 1;
       if (p.tex) { const q = ((Math.floor((((VV % 1) + 1) % 1) * p.tex.h) % p.tex.h) * p.tex.w + Math.min(p.tex.w - 1, Math.max(0, Math.floor(U * p.tex.w)))) * 4; col = [col[0] * lin[p.tex.d[q]], col[1] * lin[p.tex.d[q + 1]], col[2] * lin[p.tex.d[q + 2]]]; al = p.tex.d[q + 3] / 255; }
       if (p.marks) {   // (composite.ts own marks: brown, pale, red, dark)
-        p.marks(mixv(p.P, 3, 0), mixv(p.P, 3, 1), mixv(p.P, 3, 2), MK); const [brown, pale, red, dark] = MK, m = (col[0] + col[1] + col[2]) / 3, lift = Math.max(0.3, Math.min(1.5, m / MEAN[0])) ** 0.6, bare = [0.72, 0.47, 0.36];
+        p.marks(mixv(p.P0 ?? p.P, 3, 0), mixv(p.P0 ?? p.P, 3, 1), mixv(p.P0 ?? p.P, 3, 2), MK); const [brown, pale, red, dark] = MK, m = (col[0] + col[1] + col[2]) / 3, lift = Math.max(0.3, Math.min(1.5, m / MEAN[0])) ** 0.6, bare = [0.72, 0.47, 0.36];
         col = col.map((q, j) => { let c = q + (bare[j] * lift - q) * pale; c *= 1 - brown * [0.45, 0.62, 0.72][j]; c *= 1 - red * [0, 0.3, 0.26][j]; return c * (1 - 0.75 * dark); }) as V;
       }
+      if (p.ink) { const R0 = p.P0 ?? p.P, k = p.ink.of(mixv(R0, 3, 0), mixv(R0, 3, 1), mixv(R0, 3, 2)); if (k > 0) col = col.map((q, j) => q + (p.ink!.c[j] - q) * k) as V; }
       if (p.C) { col = [col[0] * mixv(p.C, 4, 0), col[1] * mixv(p.C, 4, 1), col[2] * mixv(p.C, 4, 2)]; al *= mixv(p.C, 4, 3); }
       if (p.cut && al < p.cut) continue; Z[o] = z;
       let n = nz([mixv(p.N, 3, 0), mixv(p.N, 3, 1), mixv(p.N, 3, 2)]); const v = nz(sub(eye, [w[0][0] * c0 + w[1][0] * c1 + w[2][0] * c2, w[0][1] * c0 + w[1][1] * c1 + w[2][1] * c2, w[0][2] * c0 + w[1][2] * c1 + w[2][2] * c2])); if (dot(n, v) < 0) n = [-n[0], -n[1], -n[2]];
@@ -73,9 +89,9 @@ function draw(parts: Part[], eye: V, look: V, px: number, fov: number): Buffer {
 async function main(): Promise<void> {
   const [out, who, list, views = 'front,three,side,back', pxs = '360'] = process.argv.slice(2), px = +pxs, phone = who.endsWith('.phone'), him = who.startsWith('him'), id = him ? 'hero-one' : 'cast-one', dir = `public/models/players/${id}/`, glb = readFileSync(`${dir}${id}.glb`), tier = phone ? 'mobile' : 'desktop';
   const jl = glb.readUInt32LE(12), J = JSON.parse(glb.subarray(20, 20 + jl).toString()), bin = glb.subarray(28 + jl), img = async (i: number | undefined): Promise<Tex | null> => { if (i == null) return null; const t = J.textures[i], im = J.images[t.source ?? t.extensions.EXT_texture_webp.source], bv = J.bufferViews[im.bufferView]; return load(Buffer.from(bin.subarray(bv.byteOffset ?? 0, (bv.byteOffset ?? 0) + bv.byteLength))); };
-  const scene = new Scene(new NullEngine()); (scene.metadata ??= {}).felTier = 'desktop'; const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + glb.toString('base64'), scene, undefined, '.glb'); gateContainerRig(c, dir + id + '.glb');
+  const scene = new Scene(new NullEngine()); (scene.metadata ??= {}).felTier = tier; const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + glb.toString('base64'), scene, undefined, '.glb'); gateContainerRig(c, dir + id + '.glb');
   const inst = c.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true }), root = inst.rootNodes[0] as TransformNode, meshes = root.getChildMeshes(false) as AbstractMesh[]; ownMaterials(root, meshes); finishHeroOne(meshes, scene, 'desktop');
-  const people: Record<string, Person> = process.env.PEOPLE ? JSON.parse(readFileSync(process.env.PEOPLE, 'utf8')) : {}, ref = skinOf({ root, skeleton: inst.skeletons[0], meshes }, scene)!; let H = headFieldOf(ref.body)!; const F = clothFieldOf(ref.body)!, s = H.local.scale, o = H.local.offset, base: (Part & { mesh: Mesh; kind: string })[] = []; let own: Part | null = null;
+  const people: Record<string, Person> = process.env.PEOPLE ? JSON.parse(readFileSync(process.env.PEOPLE, 'utf8')) : {}, ref = skinOf({ root, skeleton: inst.skeletons[0], meshes }, scene)!; let H = headFieldOf(ref.body)!; const F = clothFieldOf(ref.body)!, s = H.local.scale, o = H.local.offset, base: (Part & { mesh: Mesh; kind: string })[] = []; let own: (Part & { mesh: Mesh }) | null = null;
   const clean = J.materials.find((m: { name: string }) => m.name === 'skin.face')?.extras?.felDress?.clean; void clean;
   for (const m of meshes as Mesh[]) {
     const P = m.getVerticesData(VertexBuffer.PositionKind); if (!P) continue; const jm = J.materials.find((x: { name: string }) => x.name === m.material?.name); if (!jm || /shoes|shorts/i.test(m.name)) continue; const b = jm.pbrMetallicRoughness, W = new Float32Array(P.length); for (let i = 0; i < P.length; i++) W[i] = P[i] * s + o[i % 3];
@@ -91,9 +107,19 @@ async function main(): Promise<void> {
         part.N = Nn;
       }
     }
-    if (hair) own = part; else base.push({ ...part, mesh: m, kind: face || /^Body/.test(m.name) ? 'skin' : 'x' });
+    if (hair) own = { ...part, mesh: m }; else base.push({ ...part, mesh: m, kind: face || /^Body/.test(m.name) ? 'skin' : 'x' });
   }
   const sheet = await load('public' + (phone ? FINE_FILES.phone : FINE_FILES.albedo)), rel = phone ? null : await load('public' + FINE_FILES.normal), tiles: { input: Buffer; raw: { width: number; height: number; channels: 3 }; left: number; top: number }[] = [], V_ = views.split(',');
+  const sk = ref.body.skeleton!, turn = (process.env.TURN ?? '30,14,8').split(',').map((x) => (+x * Math.PI) / 180), worn = turn.some((x) => x), fr = rigFrames(sk, root)!, toSkel = fr.restInv.get('Head')!.clone().multiply(absRest(findBone(sk, 'Head')!));
+  const asRest = new Map(sk.bones.map((b) => { const n = b.getTransformNode()!; return [n, n.rotationQuaternion?.clone() ?? Quaternion.FromEulerVector(n.rotation)] as const; }));
+  const settle = (): void => { root.computeWorldMatrix(true); for (const n of root.getDescendants(false)) (n as TransformNode).computeWorldMatrix?.(true); };
+  const stand = (on: boolean): void => {
+    for (const [n, q] of asRest) n.rotationQuaternion = q.clone(); settle(); if (on) {
+      const back = Matrix.Invert(toSkel), ax = (d: ArrayLike<number>): Vector3 => Vector3.TransformNormal(Vector3.TransformNormal(new Vector3(d[0], d[1], d[2]), back), root.getWorldMatrix()).normalize();
+      for (const [b, yaw, nod] of [['Spine2', 0, turn[2]], ['Neck', turn[0] * 0.4, turn[1] * 0.4], ['Head', turn[0] * 0.6, turn[1] * 0.6]] as const) { const n = boneNode(sk, b)!; n.rotate(ax(H.X), -nod, 1); settle(); n.rotate(ax(H.Y), yaw, 1); settle(); }
+    }
+    sk.prepare(true); for (const m of meshes) if (m.skeleton && m.skeleton !== sk) m.skeleton.prepare(true);
+  };
   const styles = list.split(','); let row = 0;
   const FF = faceFrame((meshes.find((m) => m.name === 'eyes') as Mesh).getVerticesData('position')!, ref.body.getVerticesData('position')!);
   const asMade = base.map((b) => ({ ...b })), H0 = H;
@@ -109,8 +135,18 @@ async function main(): Promise<void> {
         if (any) { const now = normals(P, b.I), N = Float32Array.from(b.N); for (let j = 0; j < N.length; j++) N[j] += now[j] - was[j]; b.P = P; b.N = N; }
       }
     }
-    if (name !== 'own') { const look = { style: name, beard: beard ?? null, acc: [], colour: hex ?? '#1C1614', colour2: null, tone: 'tips', accColour: '#C0A040', beardColour: hex ?? '#1C1614', skin: '#8A5A3C' } as never, g = buildHair(H, look, { tier, winding: F.winding, follow: true, fine: true }); part = { P: g.P, N: g.N, UV: g.UV, I: g.ind, C: hairColours(g, H, look, true), tex: sheet, nrm: rel, cut: 0.4, tint: [1, 1, 1], gloss: 0.025 }; console.log(st, 'triangles', g.tris, 'chains', g.chains.length, Date.now() - t, 'ms'); }
-    const extra: Part[] = []; if (who_?.acc) {
+    if (name !== 'own') { const look = { style: name, beard: beard ?? null, acc: [], colour: hex ?? '#1C1614', colour2: null, tone: 'tips', accColour: '#C0A040', beardColour: hex ?? '#1C1614', skin: '#8A5A3C' } as never, g = buildHair(H, look, { tier, winding: F.winding, follow: true, fine: true }); const ink = scalpInk(look); for (const b of base) b.ink = b.kind === 'skin' && g.skin ? { c: [...ink] as V, of: (x, y, z) => { const v = [x - H.c[0], y - H.c[1], z - H.c[2]], p = [H.X, H.Y, H.Z].map((A) => v[0] * A[0] + v[1] * A[1] + v[2] * A[2]) as V, [a, b2] = angOf(p[0], p[1], p[2]); return p[1] < -0.12 ? 0 : g.skin!(a, b2, p); } } : undefined; part = { P: g.P, N: g.N, UV: g.UV, I: g.ind, C: hairColours(g, H, look, true), tex: sheet, nrm: rel, cut: 0.4, tint: [1, 1, 1], gloss: 0.025 }; console.log(st, 'triangles', g.tris, 'chains', g.chains.length, Date.now() - t, 'ms'); }
+    const extra: Part[] = []; if (worn) {
+      const W = shapeAmounts(who_?.shapes ?? {}), fit = shapedRef(ref, W, scene), look = { style: name === 'own' ? 'Bald' : name, beard: beard ?? null, acc: [], colour: hex ?? '#1C1614', colour2: null, tone: 'tips', accColour: '#C0A040', beardColour: hex ?? '#1C1614', skin: '#8A5A3C' } as never; stand(false);
+      if (name !== 'own') {
+        syncHair({ root, skeleton: sk, meshes: [fit] }, look, { cover: 'none', fit, from: ref.body }); stand(true); const rig = hairSwingRigOf(root); if (rig) { for (let i = 0; i < 240; i++) stepSwing(rig, 1 / 60); rig.skeleton.prepare(true); }
+        const parts = hairMeshesOf(root).map((m) => { const g = m.getVerticesData(VertexBuffer.PositionKind)!, sway = m.skeleton !== sk, q = skinned(g, m.getVerticesData(VertexBuffer.NormalKind)!, m, sway ? toSkel : null); return { P: q.P, N: q.N, UV: m.getVerticesData(VertexBuffer.UVKind)!, I: m.getIndices()!, C: m.getVerticesData(VertexBuffer.ColorKind)!, tex: sheet, nrm: rel, cut: 0.4, tint: [1, 1, 1] as V, gloss: 0.025 }; });
+        part = parts[0]; extra.push(...parts.slice(1)); clearHair(root);
+      } else stand(true);
+      if (fit !== ref.body) fit.dispose();
+      for (const b of name === 'own' && own ? [...base, own] : base) { const m = b.mesh; if (!m.skeleton) continue; const q = skinned(b.P, b.N, m, null); b.P0 = b.P; b.P = q.P; b.N = q.N; }
+    }
+    if (who_?.acc) {
       const F2 = clothFieldOf(ref.body)!, js: Record<string, [number, number, number]> = {}; for (const b of ref.body.skeleton!.bones) { const q = absRest(b).getTranslation(); js[bareBoneName(b.name)] = [q.x, q.y, q.z]; }
       const g = clothOf(F2, cutsOf(F2, H0, js, who_.acc, 'Right'), { accent: [0.7, 0.05, 0.05], dark: [0.02, 0.02, 0.03], white: [0.75, 0.75, 0.72] }), c2 = who_.acc.includes('chain') ? chainOf(F2, H0, phone) : null;
       for (const [q, tint] of [[g, [1, 1, 1]], [c2, [0.75, 0.5, 0.15]]] as const) if (q) { extra.push({ P: q.P, N: q.N, UV: q.UV, I: q.I, C: q.C, tex: null, nrm: null, cut: 0, tint: [...tint] as V, gloss: q === c2 ? 1.2 : 0.02 }); console.log('acc triangles', q.I.length / 3); }

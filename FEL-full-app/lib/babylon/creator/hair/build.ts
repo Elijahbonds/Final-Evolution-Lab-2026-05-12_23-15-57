@@ -33,6 +33,8 @@ export interface HairGeo {
   chain: Int8Array;
   /** chains in REST SKELETON SPACE (root and direction) */
   chains: HairChain[];
+  /** the hair painted on the scalp under it (GeoBuilder.skin); null: none */
+  skin: GeoBuilder['skin'];
   verts: number; tris: number;
 }
 
@@ -134,6 +136,6 @@ function finish(H: HeadField, g: GeoBuilder, winding: 1 | -1, follow: boolean): 
     P, N, UV: Float32Array.from(g.UV), hf, ind, J, W,
     kind: Uint8Array.from(g.kind), along: Float32Array.from(g.along), streak: Uint8Array.from(g.streak),
     dens: Float32Array.from(g.dens), shade: Float32Array.from(g.shade), root: Float32Array.from(g.root), alpha: Float32Array.from(g.alpha), chain: Int8Array.from(g.chain),
-    chains, verts: n, tris: ind.length / 3,
+    chains, skin: g.skin, verts: n, tris: ind.length / 3,
   };
 }

@@ -118,7 +118,11 @@ export class HeroPaintPlugin extends MaterialPluginBase {
   private browOn: { place: BrowPlace; style: BrowStyle; size: readonly [number, number] } | null = null;
   get brow(): typeof this.browOn { return this.browOn; }
   set brow(b: typeof this.browOn) { const was = !!this.browOn; this.browOn = b; if (was !== !!b) this.markAllDefinesAsDirty(); }
-  constructor(material: Material) { super(material, NAME, 205, { FEL_HP_CLOTH: false, FEL_HP_SKIN: false, FEL_HP_EYES: false, FEL_HP_PRINT: false, FEL_HP_OVER: false, FEL_HP_CLEAN: false, FEL_HP_BROW: false }); }
+  /** hair painted on the scalp under a library cut (creator/hair/scalpPaint.ts): how much of it, on the face's own layout, and its colour. Null: none */
+  private lineTex: Nullable<BaseTexture> = null; ink: RGB = [0, 0, 0];
+  get line(): Nullable<BaseTexture> { return this.lineTex; }
+  set line(t: Nullable<BaseTexture>) { const was = !!this.lineTex; this.lineTex = t; if (was !== !!t) this.markAllDefinesAsDirty(); }
+  constructor(material: Material) { super(material, NAME, 205, { FEL_HP_CLOTH: false, FEL_HP_SKIN: false, FEL_HP_EYES: false, FEL_HP_PRINT: false, FEL_HP_OVER: false, FEL_HP_CLEAN: false, FEL_HP_BROW: false, FEL_HP_LINE: false }); }
   getClassName(): string { return 'HeroPaintPlugin'; }
   isCompatible(lang: ShaderLanguage): boolean { return lang === ShaderLanguage.GLSL; }
   get kind(): Mode { return this.mode; }
@@ -127,19 +131,20 @@ export class HeroPaintPlugin extends MaterialPluginBase {
     d.FEL_HP_CLOTH = this.mode === 'cloth'; d.FEL_HP_SKIN = this.mode === 'skin'; d.FEL_HP_EYES = this.mode === 'eyes';
     d.FEL_HP_PRINT = this.mode === 'cloth' && !!this.print;
     d.FEL_HP_CLEAN = !!this.cleanTex && this.mode === 'skin';
+    d.FEL_HP_LINE = !!this.lineTex && this.mode === 'skin';
     d.FEL_HP_BROW = !!this.browOn && this.mode === 'skin';
     d.FEL_HP_OVER = !!this.overTex && (this.mode === 'skin' || this.mode === 'cloth');
   }
-  getSamplers(s: string[]): void { s.push('felHpPrint', 'felHpOver', 'felHpClean'); }
-  getActiveTextures(a: BaseTexture[]): void { if (this.print) a.push(this.print); if (this.overTex) a.push(this.overTex); if (this.cleanTex) a.push(this.cleanTex); }
-  hasTexture(t: BaseTexture): boolean { return this.print === t || this.overTex === t || this.cleanTex === t; }
+  getSamplers(s: string[]): void { s.push('felHpPrint', 'felHpOver', 'felHpClean', 'felHpLine'); }
+  getActiveTextures(a: BaseTexture[]): void { if (this.print) a.push(this.print); if (this.overTex) a.push(this.overTex); if (this.cleanTex) a.push(this.cleanTex); if (this.lineTex) a.push(this.lineTex); }
+  hasTexture(t: BaseTexture): boolean { return this.print === t || this.overTex === t || this.cleanTex === t || this.lineTex === t; }
   isReadyForSubMesh(): boolean { return (this.mode !== 'cloth' || !this.print || this.print.isReady()) && (!this.overTex || this.overTex.isReady()); }
   private names(): { n: string; v: () => Vector4 | RGB }[] {
     const out: { n: string; v: () => Vector4 | RGB }[] = [];
     for (let i = 0; i < MAX_ZONES; i++) out.push({ n: `felHpR${i}`, v: () => this.rects[i] }, { n: `felHpM${i}`, v: () => this.mains[i] }, { n: `felHpP${i}`, v: () => this.panels[i] });
     for (let i = 0; i < 3; i++) out.push({ n: `felHpQ${i}`, v: () => this.printRects[i] });
     out.push({ n: 'felHpKM', v: () => this.keyMain }, { n: 'felHpKP', v: () => this.keyPanel }, { n: 'felHpKT', v: () => this.keyTrim }, { n: 'felHpT', v: () => this.trim },
-      { n: 'felHpTone', v: () => new Vector4(this.tone[0], this.tone[1], this.tone[2], this.contrast) }, { n: 'felHpMean', v: () => this.mean }, { n: 'felHpCR', v: () => this.cleanRect });
+      { n: 'felHpTone', v: () => new Vector4(this.tone[0], this.tone[1], this.tone[2], this.contrast) }, { n: 'felHpMean', v: () => this.mean }, { n: 'felHpCR', v: () => this.cleanRect }, { n: 'felHpInk', v: () => this.ink });
     const b = () => this.browOn; out.push({ n: 'felHpB0', v: () => { const p = b()?.place; return new Vector4(p?.mid ?? 0, p?.from ?? 0, p?.to ?? 1, p?.half ?? 1); } }, { n: 'felHpB1', v: () => { const l = b()?.place.line; return new Vector4(l?.[0] ?? 0, l?.[1] ?? 0, l?.[2] ?? 0, b()?.style.straight ?? 0); } }, { n: 'felHpB2', v: () => new Vector4(b()?.style.open ?? 0, b()?.style.dark ?? 0, b()?.size[0] ?? 1, b()?.size[1] ?? 1) });
     return out;
   }
@@ -154,6 +159,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
     if (this.print && this.mode === 'cloth') ubo.setTexture('felHpPrint', this.print);
     if (this.overTex && (this.mode === 'skin' || this.mode === 'cloth')) ubo.setTexture('felHpOver', this.overTex);
     if (this.cleanTex && this.mode === 'skin') ubo.setTexture('felHpClean', this.cleanTex);
+    if (this.lineTex && this.mode === 'skin') ubo.setTexture('felHpLine', this.lineTex);
   }
   getCustomCode(shaderType: string, lang?: ShaderLanguage): Nullable<Record<string, string>> {
     if (shaderType !== 'fragment' || lang === ShaderLanguage.WGSL) return null;
@@ -176,6 +182,9 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         #endif
         #ifdef FEL_HP_CLEAN
         uniform sampler2D felHpClean;
+        #endif
+        #ifdef FEL_HP_LINE
+        uniform sampler2D felHpLine;
         #endif
         #ifdef FEL_HP_BROW${BROW_GLSL}
         #endif
@@ -252,6 +261,9 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           vec3 d = max(surfaceAlbedo / max(felHpMean.rgb, vec3(1e-4)), vec3(0.02)); float dl = felHpLum(d); vec3 h = d / dl;
           h = min(h, vec3(h.r)); h = pow(h / felHpLum(h), vec3(mix(0.55, 1.1, clamp((felHpTone.w - 0.32) / 1.03, 0.0, 1.0))));
           surfaceAlbedo = min(felHpTone.rgb * h * pow(dl, felHpTone.w), vec3(0.95));
+          #ifdef FEL_HP_LINE
+          if (felHpIn(felHpCR, vAlbedoUV) > 0.5) surfaceAlbedo = mix(surfaceAlbedo, felHpInk.rgb, texture2D(felHpLine, (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy)).r);
+          #endif
           #ifdef FEL_HP_OVER
           surfaceAlbedo = min(felHpLay(surfaceAlbedo, vAlbedoUV, pow(dl, felHpTone.w * 0.4545)), vec3(0.95));
           #endif

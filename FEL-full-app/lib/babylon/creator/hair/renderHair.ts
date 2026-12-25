@@ -257,6 +257,9 @@ function libraryTextures(scene: Scene, phone: boolean): { albedo: Texture; norma
   return { albedo: mk(phone ? FINE_FILES.phone : FINE_FILES.albedo), normal: phone ? null : mk(FINE_FILES.normal) };
 }
 
+/** The colour (linear) of hair painted on a finished body's scalp: as deep as the cards over it draw. */
+export function scalpInk(h: ResolvedHair): RGB { const c = rgb(h.colour), up = 1.5 - 0.4 * sm(0.03, 0.25, Math.pow(Math.max(...c), 2.2)), lo = [0.021, 0.0165, 0.014]; return [0, 1, 2].map((j) => Math.max(lo[j], Math.pow(c[j], 2.2)) * up * 0.5) as RGB; }
+
 /**
  * The scene's one hair material: white albedo × the detail texture × vertex colour; two-sided, like the cloth (a curtain's
  * inside is hair). Desktop adds the detail as a normal map and a soft sheen, so the strands catch the light along their
@@ -272,6 +275,9 @@ export function hairMaterial(scene: Scene, fine = false): PBRMaterial {
   m.albedoColor = Color3.White();
   m.albedoTexture = tex.albedo;
   m.metallic = 0; m.roughness = fine ? 0.72 : 0.62;
+  // LightRig.liftBlackMaterials gives a material that glows with nothing 6 % of its flat colour, and this one's is white (the hair's own is in its vertices): black hair on a body
+  // that loaded before the lift drew grey (seen 2026-12-25). A trace of its own glow says it is not a black one to lift
+  if (fine) m.emissiveColor = new Color3(0.0004, 0.0003, 0.0003);
   // POLISH (2026-10-07): ALPHA TEST, not blending (no sorting, one pass): a vertex's coverage × the texture's dither under
   // the cut is not drawn — feathered beard edges, stubble as fine hairs, ragged hair tips — all in the same one material
   tex.albedo.hasAlpha = true;
@@ -299,6 +305,8 @@ export interface HairSummary {
   verts: number; tris: number; chains: number;
   draws: number;
   rebuilt: boolean;
+  /** the hair painted on the scalp under it, and what it was built for */
+  skin: HairGeo['skin']; key: string;
 }
 
 function release(st: HairState): void {
@@ -323,13 +331,18 @@ const chainPart = (swing: number, sy: number, bone: 'Head' | 'Neck'): CreatorPar
   id: 'hair', shape: 'strand', bone, pos: [0, 0, 0], rot: [0, 0, 0], scale: [1, sy, 1], colour: '#FFFFFF', finish: 'matte', mirror: false, swing,
 });
 
+/** How far down a hanging lock stays with the head (metres), and over how much more the swing comes in. */
+const PIN_HOLD = 0.014, PIN_EASE = 0.055;
+
 /** Build the sway mesh: every chain's vertices in its own shape space (y down the chain), on the creator's swing rig. */
-function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colours: Float32Array, mat: PBRMaterial, name: string, sideOrientation: number): HairState['sway'] {
+function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colours: Float32Array, mat: PBRMaterial, name: string, sideOrientation: number, joints: HeadField['joints'] | null = null): HairState['sway'] {
   if (!geo.chains.length) return null;
   const frames = rigFrames(skeleton, root);
   if (!frames) return null;
   const items: Parameters<typeof buildSwingRig>[1] = [];
   const order: number[] = [];
+  // the finished bodies' hair (lane/builder-bar): the top of what hangs stays on the bones the hair over it is on and the swing comes in below, so a turn of the head never shears it
+  const pinOn = joints ? ([['Head', joints.head], ['Neck', joints.neck], ['Spine2', joints.spine2]] as const).flatMap(([b, j]) => { const node = j == null ? null : boneNode(skeleton, b), inv = frames.restInv.get(b); return node && inv ? [{ j: j!, node, restNode: inv.clone().invert() }] : []; }) : [];
   geo.chains.forEach((ch, ci) => {
     const node = boneNode(skeleton, ch.attach), bone = findBone(skeleton, ch.attach);
     const restInv = frames.restInv.get(ch.attach);
@@ -347,7 +360,9 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
     const sy = Math.max(0.05, ch.length / 0.1);
     // this chain's vertices and triangles
     const map = new Map<number, number>();
-    const positions: number[] = [], normals: number[] = [], indices: number[] = [], cols: number[] = [], own: number[] = [];
+    const positions: number[] = [], normals: number[] = [], indices: number[] = [], cols: number[] = [], own: number[] = [], pin: number[] = [];
+    let top = -Infinity; if (pinOn.length) for (let v = 0; v < geo.verts; v++) if (geo.chain[v] === ci) top = Math.max(top, geo.hf[v * 3 + 1]);
+    const ease = Math.min(PIN_EASE, 0.8 * ch.length);
     for (let v = 0; v < geo.verts; v++) {
       if (geo.chain[v] !== ci) continue;
       map.set(v, positions.length / 3);
@@ -357,6 +372,7 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
       const nx = geo.N[v * 3], ny = geo.N[v * 3 + 1], nz = geo.N[v * 3 + 2];
       // the rig divides a normal by the part's scale: hand it the scaled-space normal so it comes out right
       normals.push(nx * xAx.x + ny * xAx.y + nz * xAx.z, (nx * yAx.x + ny * yAx.y + nz * yAx.z) * sy, nx * zAx.x + ny * zAx.y + nz * zAx.z);
+      if (pinOn.length) { const t = Math.max(0, Math.min(1, (top - PIN_HOLD - geo.hf[v * 3 + 1]) / ease)), on = 1 - t * t * (3 - 2 * t); for (const q of pinOn) { let x = 0; for (let k = 0; k < 4; k++) if (geo.W[v * 4 + k] > 0 && geo.J[v * 4 + k] === q.j) x += geo.W[v * 4 + k]; pin.push(x * on); } }
       cols.push(colours[v * 4], colours[v * 4 + 1], colours[v * 4 + 2], colours[v * 4 + 3]);
     }
     for (let t = 0; t + 2 < geo.ind.length; t += 3) {
@@ -365,10 +381,10 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
     }
     if (!indices.length) return;
     order.push(...own);
-    items.push({ part: chainPart(ch.swing, sy, ch.attach), mirrored: false, m, node, restNode, geo: { positions, normals, indices }, colours: cols });
+    items.push({ part: chainPart(ch.swing, sy, ch.attach), mirrored: false, m, node, restNode, geo: { positions, normals, indices }, colours: cols, pin: pinOn.length ? pin : undefined });
   });
   if (!items.length) return null;
-  const { rig, meshes } = buildSwingRig(root, items, () => mat, name);
+  const { rig, meshes } = buildSwingRig(root, items, () => mat, name, pinOn);
   const mesh = meshes.get('matte') ?? [...meshes.values()][0];
   if (!mesh) { disposeSwingRig(rig); return null; }
   mesh.metadata = { ...(mesh.metadata ?? {}), felHair: true, felHairSway: true, felCreatorPart: false };
@@ -414,7 +430,7 @@ export function syncHair(
     root.metadata = { ...(root.metadata ?? {}), felHair: { style: eff.style, beard: eff.beard, verts: s.geo?.verts ?? 0, tris: s.geo?.tris ?? 0, chains: s.geo?.chains.length ?? 0 } };
     return {
       style: eff.style, beard: eff.beard, mesh: s.mesh, sway: s.sway?.mesh ?? null, verts: s.geo?.verts ?? 0, tris: s.geo?.tris ?? 0,
-      chains: s.geo?.chains.length ?? 0, draws: (s.mesh ? 1 : 0) + (s.sway ? 1 : 0), rebuilt,
+      chains: s.geo?.chains.length ?? 0, draws: (s.mesh ? 1 : 0) + (s.sway ? 1 : 0), rebuilt, skin: s.geo?.skin ?? null, key: s.geoKey,
     };
   };
   if (eff.style === 'Bald' && !eff.beard) { release(st); return summary(false); }
@@ -473,7 +489,7 @@ export function syncHair(
       mesh.setBoundingInfo(new BoundingInfo(mn, mx, mesh.computeWorldMatrix(true)));
       st.mesh = mesh;
     }
-    st.sway = buildSway(root, body.skeleton, geo, colours, mat, `HairSway_${root.uniqueId}`, body.sideOrientation);
+    st.sway = buildSway(root, body.skeleton, geo, colours, mat, `HairSway_${root.uniqueId}`, body.sideOrientation, opts.fit ? H.joints : null);
     st.geo = geo; st.geoKey = key; st.colourKey = colourKey;
     rebuilt = true;
   } else if (st.colourKey !== colourKey) {

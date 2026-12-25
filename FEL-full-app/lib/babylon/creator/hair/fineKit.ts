@@ -113,12 +113,12 @@ export function crown(c: Ctx, S: Scalp, layers: readonly Layer[], o: { full?: bo
 export function spotAt(c: Ctx, S: Scalp, a: number, b: number): Spot { const d = dirOf(a, b), R = c.k.r(a, b), p = scale(d, R); return { a, b, d, p, r: R, e: S.edge(a, b, p), y: p[1] }; }
 
 /** Roots over the scalp about `gap` apart, never on a grid, closer along the hairline. */
-export function rootsOf(c: Ctx, S: Scalp, gap: number, seed: number, o: { inside?: number; keep?: (q: Spot) => boolean; close?: number } = {}): Spot[] {
+export function rootsOf(c: Ctx, S: Scalp, gap: number, seed: number, o: { inside?: number; keep?: (q: Spot) => boolean; close?: number; /** closer here: a share of the gap */ dense?: (q: Spot) => number } = {}): Spot[] {
   const out: Spot[] = [], g2 = o.close ?? 0.7, n = Math.round(1.3 / (gap * gap) * 0.09);
   // candidates evenly over the sphere (a golden spiral), shuffled a little, kept when far enough from the ones already there; the hairline's first
   const cand: Spot[] = []; for (let i = 0; i < n * 3; i++) { const y = 1 - 1.55 * ((i + 0.5) / (n * 3)), t = i * 2.399963 + 0.9 * hash(i, seed), r = Math.sqrt(1 - y * y), [a, b] = angOf(Math.sin(t) * r, y, Math.cos(t) * r), q = spotAt(c, S, a, b); if (q.e > (o.inside ?? 0.002) && (!o.keep || o.keep(q))) cand.push(q); }
   cand.sort((x, y) => (x.e < 0.01 ? 0 : 1) - (y.e < 0.01 ? 0 : 1));
-  for (const q of cand) { const d = gap * (q.e < 0.01 ? g2 : 1); if (out.every((x) => (x.p[0] - q.p[0]) ** 2 + (x.p[1] - q.p[1]) ** 2 + (x.p[2] - q.p[2]) ** 2 > d * d)) out.push(q); }
+  for (const q of cand) { const d = gap * (q.e < 0.01 ? g2 : 1) * (o.dense?.(q) ?? 1); if (out.every((x) => (x.p[0] - q.p[0]) ** 2 + (x.p[1] - q.p[1]) ** 2 + (x.p[2] - q.p[2]) ** 2 > d * d)) out.push(q); }
   return out;
 }
 
@@ -160,14 +160,18 @@ export interface FallSpec {
   face?: number;
   /** extra room round the head half way down */
   body?: number;
+  /** kept going back over the head for its first hand's breadth (what grows at the forehead and is not left to fall before the face) */
+  swept?: number;
+  /** 1: it lies on the head all the way instead of gathering room under it */
+  snug?: number;
 }
 /** A lock from its root: over the hair below it, then down, on the head and the shoulders. */
 export function fall(c: Ctx, q: Spot, o: FallSpec): { P: V3[]; N: V3[] } {
   const k = c.k, L = k.L, st = 0.006, rnd = (i: number): number => hash(o.seed, i) * 2 - 1, P: V3[] = [add(q.p, q.d, 0.0005)], N: V3[] = [q.d], face = (o.face ?? 66) * DEG, chinY = L.chin.y - 0.015;
   let v = norm(add([o.comb[0] + (o.messy ?? 0.06) * rnd(1), o.comb[1] + (o.messy ?? 0.06) * rnd(2), o.comb[2] + (o.messy ?? 0.06) * rnd(3)], q.d, o.rise ?? 0.3)), l = 0;
   for (let i = 0; i < 160 && l < o.length; i++) {
-    v = norm(add(v, [0, -1, 0], st / (o.fall ?? 0.035)));
-    let x = add(P[P.length - 1], v, st), n: V3; const [a, b] = angOf(x[0], x[1], x[2]), want = (o.off + Math.min(0.009, 0.08 * l) + (o.body ?? 0) * smooth(0, 0.09, l)) * Math.min(1, (i + 1) / (o.length > 0.12 ? 9 : 5));
+    v = norm(add(v, [0, -1, 0], st / (o.fall ?? 0.035))); if (o.swept) v = norm(add(v, [0, 0, -1], o.swept * smooth(0.18, 0.12, l) * smooth(-0.045, 0.0, P[P.length - 1][2])));
+    let x = add(P[P.length - 1], v, st), n: V3; const [a, b] = angOf(x[0], x[1], x[2]), want = (o.off + Math.min(0.009 * (1 - 0.8 * (o.snug ?? 0)), 0.08 * l) + (o.body ?? 0) * smooth(0, 0.09, l)) * Math.min(1, (i + 1) / (o.length > 0.12 ? 9 : 5));
     if (x[1] < L.ear.y) v = norm(add(scale(v, 0.6), [0, -1, 0]));   // (past the widest part of the head it hangs: straight down, never on inward)
     if (x[1] > chinY) {
       // the skull without the ears: hair passes over them (they are flat under it), it never catches on them
@@ -218,6 +222,20 @@ export function combed(c: Ctx, S: Scalp, pole: V3, layers: readonly (Layer & { w
   reach[cols] = reach[0];
   const Q: Spot[][] = [], D: number[][] = []; for (let r = 0; r <= rows; r++) { Q.push([]); D.push([]); for (let i = 0; i <= cols; i++) { const th = mix(reach[i], o.from ?? 0.02, r / rows); Q[r].push(spot((i / cols) * Math.PI * 2, th)); D[r].push(th * 0.095); } }
   for (const l of layers) net(c, rows, cols, per, l.band, (r, i) => { const q = Q[r][i], w = l.wave?.(D[r][i], (i / cols) * Math.PI * 2) ?? 0; return { p: scale(q.d, q.r + 0.0007 + l.off(q) + 0.0016 * w), alpha: cover(l.grow(q)), shade: (l.shade?.(q) ?? 1) * (l.wave ? 0.62 + 0.55 * w : 1), dens: l.dens?.(q) ?? 1, along: 0, streak: l.streak?.(q) ?? 0 }; }, (r, i) => D[r][i] / 0.09, (p) => p);
+}
+
+/** Small tufts of coils standing on their edge: the outline of coily hair is many small rings with sky between them, never one curl big enough to have a shape of its own.
+ *  Lit as the hair they stand in (the surface's own normal), so none of them catches the sun alone. */
+export function tufts(c: Ctx, n: number, at: (i: number) => { p: V3; n: V3; long: number; wide: number; shade?: number; chain?: number; streak?: number } | null): void {
+  const g = c.g;
+  for (let i = 0; i < n; i++) {
+    const q = at(i); if (!q) continue;
+    const a = 6.283 * hash(i, 51), u0 = norm(cross(q.n, [0.31, 0.2, 0.93])), side = norm(add(scale(u0, Math.cos(a)), cross(q.n, u0), Math.sin(a))), up = norm(add(add(q.n, side, 0.5 * (hash(i, 52) - 0.5)), cross(q.n, side), 0.5 * (hash(i, 53) - 0.5))), w = q.wide / 2, u1 = Math.min(1, q.wide / 0.025), x0 = (1 - u1) * hash(i, 54), v0 = hash(i, 55), band = 4 + Math.floor(2 * hash(i, 56));
+    g.with({ chain: q.chain ?? -1, streak: q.streak ?? 0 }, () => {
+      const v = [0, 1].flatMap((r) => [-1, 1].map((s) => g.vert({ p: add(add(q.p, up, (r - 0.25) * q.long), side, s * w * (r ? 0.8 : 1)), alpha: r ? 0.82 : 1, shade: (q.shade ?? 1) * (r ? 1 : 0.8), along: 0.5 }, q.n, fineU(band, x0 + (u1 * (s + 1)) / 2), v0 + (r * q.long) / 0.1)));
+      g.I.push(v[0], v[1], v[3], v[0], v[3], v[2]);
+    });
+  }
 }
 
 /** Loose curls (or single hairs) standing off a surface: `at(i)` gives a root, the way out, a length. */

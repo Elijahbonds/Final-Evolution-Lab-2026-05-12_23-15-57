@@ -166,6 +166,22 @@ export interface SwingRig {
   state: Float32Array;
   tier: 'desktop' | 'mobile';
   acc: number;
+  /** body bones the tops of hanging hair stay on (lane/builder-bar), each a bone of this skeleton carried along as it is */
+  pins: { node: TransformNode; bone: Bone }[];
+}
+
+/** How a chain's own weights and its share on the body's bones (`pin`: one weight for each pin, a vertex at a time) become at most four. */
+export function pinnedWeights(w: { indices: number[]; weights: number[] }, pin: readonly number[], firstPin: number, nPins: number): { indices: number[]; weights: number[] } {
+  const indices: number[] = [], weights: number[] = [];
+  for (let v = 0; v < w.indices.length / 4; v++) {
+    const held: [number, number][] = []; let sum = 0;
+    for (let i = 0; i < nPins; i++) { const x = pin[v * nPins + i] ?? 0; if (x > 1e-4) { held.push([firstPin + i, x]); sum += x; } }
+    for (let j = 0; j < 4; j++) { const x = w.weights[v * 4 + j] * Math.max(0, 1 - sum); if (x > 1e-4) held.push([w.indices[v * 4 + j], x]); }
+    held.sort((a, b) => b[1] - a[1]).splice(4);
+    const all = held.reduce((q, h) => q + h[1], 0) || 1;
+    for (let j = 0; j < 4; j++) { indices.push(held[j]?.[0] ?? 0); weights.push((held[j]?.[1] ?? 0) / all); }
+  }
+  return { indices, weights };
 }
 
 const rigs = new Map<Scene, Set<SwingRig>>();
@@ -180,14 +196,16 @@ const ROT = new Float32Array(2);
 
 /** Build the swing rig for these chains on a body: a skeleton, and one skinned mesh per finish holding their geometry. */
 export function buildSwingRig(
-  root: TransformNode, items: { part: CreatorPart; mirrored: boolean; m: Matrix; node: TransformNode; restNode: Matrix; geo: Geo; colours: number[] }[],
+  root: TransformNode, items: { part: CreatorPart; mirrored: boolean; m: Matrix; node: TransformNode; restNode: Matrix; geo: Geo; colours: number[]; pin?: number[] }[],
   // `m`: the placement at scale 1 (the chain's frame); the part's own scale is applied to its vertices here
-  material: (f: Finish) => Material, name: string,
+  // `pins`: body bones a chain's vertices may stay on in part (item.pin), so hair that hangs leaves the head without a step
+  material: (f: Finish) => Material, name: string, pins: readonly { node: TransformNode; restNode: Matrix }[] = [],
 ): { rig: SwingRig; meshes: Map<Finish, Mesh> } {
   const scene = root.getScene();
   const tier = tierOf(scene);
   const skeleton = new Skeleton(`${name}_skel`, `${name}_skel`, scene);
   const chains: SwingChain[] = [];
+  const held = pins.map((q, i) => ({ node: q.node, bone: new Bone(`${name}_p${i}`, skeleton, null, q.restNode.clone()) }));
   const perFinish = new Map<Finish, { geo: Geo; colours: number[]; idx: number[]; wts: number[] }>();
   items.forEach((it, ci) => {
     const ax = SWING_AXIS[it.part.shape]!;
@@ -207,7 +225,8 @@ export function buildSwingRig(
     let f = perFinish.get(it.part.finish);
     if (!f) { f = { geo: { positions: [], normals: [], indices: [] }, colours: [], idx: [], wts: [] }; perFinish.set(it.part.finish, f); }
     // vertices go in at rest in the mesh's (root's) space; their weights come from where they lie along the chain
-    const w = chainWeights(it.geo, it.part.shape, bones[0].getIndex());
+    let w = chainWeights(it.geo, it.part.shape, bones[0].getIndex());
+    if (it.pin && held.length) w = pinnedWeights(w, it.pin, held[0].bone.getIndex(), held.length);
     const base = f.geo.positions.length / 3;
     const p = new Vector3(), n = new Vector3();
     const nm = attach.clone().invert().transpose();
@@ -240,7 +259,7 @@ export function buildSwingRig(
     vd.applyToMesh(mesh, false);
     mesh.parent = root;
     mesh.skeleton = skeleton;
-    mesh.numBoneInfluencers = 2;
+    mesh.numBoneInfluencers = held.length ? 4 : 2;
     mesh.material = material(finish);
     mesh.isPickable = false;
     mesh.checkCollisions = false;
@@ -254,7 +273,7 @@ export function buildSwingRig(
     mesh.getBoundingInfo().reConstruct(bb.minimum.subtract(new Vector3(pad, pad, pad)), bb.maximum.add(new Vector3(pad, pad, pad)));
     meshes.set(finish, mesh);
   }
-  const rig: SwingRig = { root, skeleton, chains, state: new Float32Array(chains.length * CHAIN_FLOATS), tier, acc: 0 };
+  const rig: SwingRig = { root, skeleton, chains, state: new Float32Array(chains.length * CHAIN_FLOATS), tier, acc: 0, pins: held };
   // each chain's rest swing: how gravity sits in its own space as placed (so at rest it hangs exactly as placed)
   root.computeWorldMatrix(true);
   for (const ch of chains) { gravityIn(ch, root, G); ch.rest[0] = G.x; ch.rest[1] = G.y; ch.rest[2] = G.z; }
@@ -278,6 +297,7 @@ function gravityIn(ch: SwingChain, root: TransformNode, out: Vector3): Vector3 {
 /** Re-attach every chain's root to its body bone (every frame; cheap) and write each link's bend. */
 function attachChains(rig: SwingRig): void {
   rig.root.getWorldMatrix().invertToRef(M2);   // world → the mesh's (root's) space
+  for (const q of rig.pins) { q.node.getWorldMatrix().multiplyToRef(M2, q.bone.getLocalMatrix()); q.bone.markAsDirty(); }
   for (let i = 0; i < rig.chains.length; i++) {
     const ch = rig.chains[i];
     const o = i * CHAIN_FLOATS;
