@@ -874,7 +874,7 @@ export const DunkMode: ModeDefinition = (() => {
   let flushRealSec = 0, netRealSec = 0;
   const rim = new Vector3(0, CFG.rimHeight, CFG.rimZ);
   const ebState = { inLeftHand: false };
-  let stickX = 0, stickY = 0;
+  let stickX = 0, stickY = 0, stickUpInAir = false;   // (lane/motion-dunks: the stick was last pushed up after the feet left)
   // DUNK-SOFTS-NAMED (2026-09-08): the d-pad direction as it is physically held (any phase) and a trick button tapped before
   // the rise, kept for the rise — a direction held from the run-up or a tap as the feet left the floor was a silent nothing
   let heldDpad: 'up' | 'down' | 'left' | 'right' | null = null;
@@ -1955,7 +1955,7 @@ export const DunkMode: ModeDefinition = (() => {
         if ((e.t === 'button' || e.t === 'dpad') && e.pressed) refuse(ctx, "RIVAL'S TURN · B SKIPS TO HIS CARD");
         return;
       }
-      if (e.t === 'stick' && e.side === 'L') { stickX = e.x; stickY = e.y; }
+      if (e.t === 'stick' && e.side === 'L') { const up = stickIsUp(); stickX = e.x; stickY = e.y; if (!stickIsUp()) stickUpInAir = false; else if (!up) stickUpInAir = phase === 'cinematic'; }
       if (e.t === 'dpad') { if (e.pressed) { heldDpad = e.dir; heldDpadKey = e.src === 'key'; } else if (heldDpad === e.dir) heldDpad = null; }
       if (e.t === 'stick' && e.side === 'R') { lookX = e.x; lookY = e.y; if (!lookSeen && (Math.abs(e.x) > 0.12 || Math.abs(e.y) > 0.12)) { lookSeen = true; console.info('[LOOK] R stick live'); } }   // LOOK: read at last (it was emitted and dropped)
 
@@ -3409,10 +3409,12 @@ export const DunkMode: ModeDefinition = (() => {
     console.info(`[DUNK-SLAM] buffered @${clipTime.toFixed(2)} (window opens @${(EASTBAY_TIMING.extend - slamWindowBase() * (1 - styleTaps * 0.25) * flight.slamWindowScale / 2).toFixed(2)})`);
   }
 
-  /** lane/motion-dunks: the 360 thrown with the two-hand slam's stick (up) held is AUT 360: both hands stay on the ball. Only while its switch is on, off two feet, as
-   *  the flight's first trick, by WHOLE_CALL_BY. */
+  /** The two-hand slam's stick. */
+  function stickIsUp(): boolean { return slamVariantOf(true, stickX, stickY) === 'power'; }
+  /** lane/motion-dunks: the 360 thrown with the two-hand slam's stick (up) is AUT 360: both hands stay on the ball. Only while its switch is on, off two feet, as
+   *  the flight's first trick, by WHOLE_CALL_BY, and only with a stick pushed up in the air: one still held up from the run throws the 360 it always threw. */
   function autAsked(t: DunkTrick): boolean {
-    return t.id === 'spin360' && !!whole.aut && whole.ok && trickLabels.length === 0 && !armedAir && clipTime <= WHOLE_CALL_BY && slamVariantOf(true, stickX, stickY) === 'power';
+    return t.id === 'spin360' && !!whole.aut && whole.ok && trickLabels.length === 0 && !armedAir && clipTime <= WHOLE_CALL_BY && stickUpInAir && stickIsUp();
   }
   /** A trick button in the air: the cue table decides — before the trick's beat it is ARMED (fires on the beat), inside
    *  its window it fires now, after its last beat it is refused with a banner. A bare button (no direction) after the rise

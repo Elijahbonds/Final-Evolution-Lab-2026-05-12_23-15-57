@@ -4133,7 +4133,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'anim.wholeAutOn', label: 'Contest AUT 360, the 360 called with the stick up: not there, as today (0) / both hands on the ball, floor to ring (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
     source: 'lib/babylon/core/WholeDunk.ts WHOLE_AUT_ON',
-    hint: 'Takes a new game, and needs the whole take of the between-the-legs on. Off two feet, hold the stick up (as for the two-hand slam) and press right + B by the rise: one whole take of ours, both hands on the ball. Without the stick, or later in the air, the 360 is the one it was. The slam window follows the trick, as for every dunk.',
+    hint: 'Takes a new game, and needs the whole take of the between-the-legs on. Off two feet, push the stick up once he is in the air (as for the two-hand slam) and press right + B by the rise: one whole take of ours, both hands on the ball. Without the stick, with it still held up from the run, or later in the air, the 360 is the one it was. The slam window follows the trick, as for every dunk.',
   },
   // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
   {

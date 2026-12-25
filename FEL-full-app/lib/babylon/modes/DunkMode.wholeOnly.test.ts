@@ -30,7 +30,8 @@ describe('only this dunk goes on', () => {
     expect(WHOLE_AUT_ON).toBe(0); expect(AUT_TAKE.trick).toBe(AUT_360.id); expect(AUT_TAKE.both).toBe(true); expect(CAPTURED_MOVES[AUT_TAKE.clip]?.way?.length).toBeGreaterThan(0); expect(AUT_360.label).toBe('AUT 360');
     expect(DUNK_TRICKS.some((t) => t.id === AUT_360.id)).toBe(false);   // no press of its own: it is only ever asked for through the 360's
     expect(SIGNATURE_DUNKS.find((d) => d.id === 'aut360')).toMatchObject({ air: ['aut360'], name: 'AUT 360', by: 'FLIGHT NIGHT' });
-    expect(code).toContain("return t.id === 'spin360' && !!whole.aut && whole.ok && trickLabels.length === 0 && !armedAir && clipTime <= WHOLE_CALL_BY && slamVariantOf(true, stickX, stickY) === 'power';");
+    expect(code).toContain("return t.id === 'spin360' && !!whole.aut && whole.ok && trickLabels.length === 0 && !armedAir && clipTime <= WHOLE_CALL_BY && stickUpInAir && stickIsUp();");
+    expect(code).toContain("const up = stickIsUp(); stickX = e.x; stickY = e.y; if (!stickIsUp()) stickUpInAir = false; else if (!up) stickUpInAir = phase === 'cinematic';");   // held up from the run-up, it is the 360 it always was
     expect(code.match(/autAsked\(/g)).toHaveLength(2); expect(code).toContain('const asked = flight.peek(e), trick = asked && autAsked(asked) ? AUT_360 : asked;');   // the one press that asks it
     expect(code).toMatch(/feel\('anim\.wholeAutOn', WHOLE_AUT_ON\) >= 0\.5\) \{[^\n]*\n\s*if \(!takes\.has\(AUT_TAKE\.clip\)\) \{ const g = buildCaptureClip/);
   });
