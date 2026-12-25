@@ -3790,7 +3790,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── hero-one (lane/hero-one, 2026-12-24): one finished character on the 1v1 player, for the owner's look ──
   {
-    id: 'art.heroOne', label: 'You, everywhere: the finished character where your whole look shows on it (2) / and in places still being checked (3) / 1v1 preview, as made (1) / as before (0)', def: 2, min: 0, max: 3, step: 1, unit: '', group: 'Art · players',
+    id: 'art.heroOne', label: 'You, everywhere: the finished character where your whole look shows on it (2) / and in places still being checked (3) / 1v1 preview, as made (1) / as before (0)', def: 0, min: 0, max: 3, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/heroOneSwitch.ts HERO_ONE',
     hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only ever the player, never an opponent. 2 = it wears the player\'s own skin tone, eyes, hair, colours, number and name, in every place checked with it (today: 1v1, 3v3, 3-Point, the Dunk Contest, Dunk Duel, the profile, the Closet, the Creator and the workouts). A player who chose a woman\'s body gets the finished woman. Anyone whose look it cannot show in full (a bought or earned garment, Creator work, another height or build) keeps the body of before. 3 = the same, and also in the places still being checked (the Carnival, the hub, the Coast, motion lessons): for judging. 1 = the first preview: everyone gets it, undressed, in 1v1. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=2 for one load.',
   },

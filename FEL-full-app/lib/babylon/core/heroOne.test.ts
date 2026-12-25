@@ -20,8 +20,8 @@ const gltfOf = (u: string): Gltf => { const b = readFileSync(pub(u)); return JSO
 const tris = (g: Gltf): number => g.meshes.reduce((a, m) => a + m.primitives.reduce((s, p) => s + g.accessors[p.indices].count / 3, 0), 0);
 
 describe('the switch', () => {
-  it('ships 2 (lane/swap-in), and at 0 names no file for any mode', () => {
-    expect(HERO_ONE).toBe(2);
+  it('ships 0, and at 0 names no file for any mode', () => {
+    expect(HERO_ONE).toBe(0);
     for (const m of ['onevone', 'dunk', 'threevthree', null]) for (const t of ['mobile', 'desktop', 'high']) expect(heroOneUrl(m, t, 0)).toBeNull();
   });
   it('on, it reaches 1v1 only, with the phone file on a phone', () => {
