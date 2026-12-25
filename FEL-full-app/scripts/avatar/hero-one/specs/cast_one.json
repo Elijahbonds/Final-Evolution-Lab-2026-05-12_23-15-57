@@ -88,14 +88,15 @@
   "lines": 0.35,
   "veins": 0.2,
   "relief": 0.55,
-  "freckles": 0.5
+  "freckles": 0.5,
+  "folds": 0.25
  },
  "hair": {
   "style": "braids",
   "ink": [
-   0.04,
-   0.0245,
-   0.0165
+   0.028,
+   0.0175,
+   0.012
   ],
   "line": [
    [

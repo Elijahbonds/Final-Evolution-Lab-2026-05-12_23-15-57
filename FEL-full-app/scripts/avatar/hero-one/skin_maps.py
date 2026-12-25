@@ -78,7 +78,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
         eye = np.zeros(len(q)); bag = np.zeros(len(q))
         for (e, r) in b['eyes']: v = q - e; eye = np.maximum(eye, np.exp(-((v[:, 0] / .021) ** 2 + ((v[:, 1] - .002) / .0135) ** 2))); bag = np.maximum(bag, np.exp(-((v[:, 0] / .016) ** 2 + ((v[:, 1] + .0145) / .0060) ** 2)))
         fore = smoothstep(1.632, 1.655, c[:, 1]) * (c[:, 2] > .06); temple = smoothstep(.045, .062, np.abs(c[:, 0])) * smoothstep(1.60, 1.63, c[:, 1]) * (c[:, 2] > .03); jaw = smoothstep(1.535, 1.505, c[:, 1]); chinf = near([0, 0, 0], 0, 1) * 0
-        cheek = cheek * smoothstep(1.540, 1.566, c[:, 1]); mel += .34 * eye + .16 * bag + .10 * fore + .16 * temple + .14 * jaw - .13 * cheek * smoothstep(1.545, 1.575, c[:, 1]) - .10 * np.exp(-((c[:, 0] / .006) ** 2)) * (c[:, 1] > 1.575) * (c[:, 1] < 1.625); mel += .16 * np.exp(-(((np.abs(c[:, 0]) - .017) / .006) ** 2 + ((c[:, 1] - 1.560) / .008) ** 2))      # the sockets, the folds beside the nose
+        cheek = cheek * smoothstep(1.540, 1.566, c[:, 1]); mel += .34 * eye + .16 * bag + .10 * fore + .16 * temple + .14 * jaw - .13 * cheek * smoothstep(1.545, 1.575, c[:, 1]) - .10 * np.exp(-((c[:, 0] / .006) ** 2)) * (c[:, 1] > 1.575) * (c[:, 1] < 1.625); soft_ = 1 - sk.get('folds', 1.0); mel += (.16 - .22 * soft_) * np.exp(-(((np.abs(c[:, 0]) - .017) / .006) ** 2 + ((c[:, 1] - 1.560) / .008) ** 2)) - .20 * soft_ * np.exp(-(((np.abs(c[:, 0]) - .050) / .014) ** 2 + ((c[:, 1] - 1.548) / .014) ** 2)) * (c[:, 2] > .02)      # the sockets, the folds beside the nose
         blood += .30 * nose + .25 * cheek + .15 * g('ears') + .18 * eye + .10 * np.exp(-((c[:, 1] - 1.505) / .012) ** 2) * (np.abs(c[:, 0]) < .02)
     else:
         J = b['rig'].at; Wf = {}
@@ -154,7 +154,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     H = np.zeros((h, w)); H[m] = hgt; X = np.full((h, w, 3), np.nan); X[m] = q; tx = np.nanmedian(np.linalg.norm(np.diff(X, axis=1), axis=2)); ty = np.nanmedian(np.linalg.norm(np.diff(X, axis=0), axis=2)); gy, gx = np.gradient(H); det = np.stack([-gx / tx, gy / ty, np.ones_like(H)], -1)
     from scipy.ndimage import binary_erosion
     det[~binary_erosion(m, iterations=2)] = [0, 0, 1]; nr[:, 2] = np.maximum(nr[:, 2], .2); nr[:, :2] *= (sk.get('relief', 1.0) * (1 - .6 * eyesm) * (1 - .9 * crop))[:, None]; nn = blend_n(nr, det[m]); print('skin map', (h, w), 'mm/texel', round(tx * 1000, 2), round(ty * 1000, 2), 'median', np.median(srgb(col), 0).round(3))
-    base = np.zeros((h, w, 3)); nrm = np.zeros((h, w, 3)); orm = np.zeros((h, w, 3)); base[m] = np.clip(col, .002, 1); nrm[m] = nn; orm[m] = np.stack([a, np.clip(rough, .26, 1), 0 * a], 1); base, nrm, orm = (dilate(v, m) for v in (base, nrm, orm))
+    base = np.zeros((h, w, 3)); nrm = np.zeros((h, w, 3)); orm = np.zeros((h, w, 3)); base[m] = np.clip(col, .002, 1); nrm[m] = nn; orm[m] = np.stack([a, np.clip(rough, .40, 1), 0 * a], 1); base, nrm, orm = (dilate(v, m) for v in (base, nrm, orm))
     return dict(base=(srgb(base) * 255 + .5).astype(np.uint8), normal=(encode_n(nrm) * 255 + .5).astype(np.uint8), orm=(np.clip(orm, 0, 1) * 255 + .5).astype(np.uint8))
 def skin_source(data, who):
     """The CC0 skin a spec names: its colour, the same with the detail taken off, and the relief and shine maps (one photo set has them)."""
