@@ -168,6 +168,14 @@ export class JuiceKit {
     return end;
   }
 
+  /** A world speed one caller sets frame by frame, on the same clock (lane/motion-dunks: a whole dunk slows the world in the air, never the
+   *  body's own movement). Part of the move, so reduced motion keeps it, as it does the flight's own slow-mo. `set(1)` or `end()` gives it back. */
+  worldRate(): { set: (scale: number) => void; end: () => void } {
+    const mine = { scale: 1 }; let on = false;
+    const end = (): void => { const i = this.slows.indexOf(mine); if (i >= 0) this.slows.splice(i, 1); on = false; this.applyClock(); };
+    return { end, set: (scale) => { if (this.disposed) return; if (scale > 0.999) { if (on) end(); return; } mine.scale = scale; if (!on) { this.slows.push(mine); on = true; } this.applyClock(); } };
+  }
+
   /**
    * Full-screen flash tinted to the moment (make = white-gold, KO = crimson).
    *

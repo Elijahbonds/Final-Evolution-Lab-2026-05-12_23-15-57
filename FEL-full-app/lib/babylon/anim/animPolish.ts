@@ -344,6 +344,8 @@ export interface AnimPolishHandle {
   headForward(out: Vector3): Vector3 | null;
   /** Probe reads: each foot's mode, the look's applied yaw/pitch (deg), each hand's weight. */
   readonly debug: { feet: LockMode[]; lookDeg: [number, number]; hands: [number, number]; ms: number; eased: number };
+  /** A probe's own read of the pose this layer is about to work on, every drawn frame (scripts/probes/motion-bar/replay.mts). */
+  before?: () => void;
 }
 interface PLeg { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole: Vector3 | null; last: Vector3; lastRel: Vector3; seen: boolean; floor: number; s: LockState; lift: number; shift: number }
 interface PArm { side: 'Left' | 'Right'; shoulder: TransformNode; elbow: TransformNode; hand: TransformNode; w: number; off: Vector3; offV: Vector3; last: CarryState[]; whole: boolean }
@@ -648,6 +650,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   const drawObs: Observer<Camera> = scene.onBeforeCameraRenderObservable.add(() => {
     const fid = scene.getFrameId(); if (fid === lastFrame) return; lastFrame = fid;   // once a drawn frame (a second camera draws the same pose)
     if (root.isDisposed()) return;
+    handle.before?.();
     const sw = polishSwitches(phone());
     gazeOn = false;
     if (!sw.foot && !sw.look && !sw.hand && !sw.blend) { lookYaw = lookPitch = lookYawV = lookPitchV = 0; rootSeen = rootSeen2 = false; for (const l of legs) { l.s = lockIdle(); l.seen = false; } for (const a of arms) { a.w = 0; a.off.set(0, 0, 0); } resetBlend(); return; }

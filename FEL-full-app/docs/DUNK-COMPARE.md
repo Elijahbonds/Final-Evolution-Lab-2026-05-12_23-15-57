@@ -25,6 +25,23 @@ cannot be seen on the landing, so there it hangs.
 What still differs: the time. Your jump lasts 0.92 seconds and the contest's 2.1, because its height is a number you have already tuned. At your
 own speed the rebuilt dunk matches you in every picture; in the game the same body is played slower, mostly in the hang.
 
+### The new one: a single take (on trial, off, `anim.wholeDunkOn`)
+
+The rebuilt dunk above had your joints on the game's own jump, and you called it awkward. The new one takes the body **and** its way through the air
+from one take of yours, from the last stride to the end of the landing, at your speed. The world slows round it in the air instead of the body.
+
+| | You | Game today | New |
+|---|---|---|---|
+| Last stride to the slam | 1.0 s | 1.45 s | 1.45 s (the same press window) |
+| Feet off the floor to the slam | 0.62 s | 1.5 s, the body slowed | 1.1 s on the clock, 0.62 s of your movement: the world is slowed to about half for the middle of it |
+| Head, highest | | 3.31 m | 2.73 m |
+| A held pose in the air | none | yes | none |
+| Landing | down, absorb, up | stands, dips, stands | down, absorb, up |
+
+**Still not the same as you.** He is lifted 0.29 m over the rise, because he is shorter than you against the ring, and moved 0.28 m sideways and 0.20 m on to meet
+its middle. The ring and net in the contest are drawn nearly twice as wide as a real one, so the ball looks small going in. His fingers do not close on the
+ball or on the iron. The end of the dribble before the last stride still has a quick arm (today has a quicker one).
+
 ## What it taught the other dunks
 
 The long stride, the arms, the off arm, the long arm at the ring and the deep landing now belong to every contest dunk. Do your own takes agree?
