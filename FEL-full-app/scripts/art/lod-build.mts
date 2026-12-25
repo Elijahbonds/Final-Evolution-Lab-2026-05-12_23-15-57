@@ -264,7 +264,8 @@ else if (arg === '--shipped') {
   process.exit(bad ? 1 : 0);
 } else if (arg === '--finished') {
   // lane/cast-one: the finished characters' far copies; every other body's record is kept as it is
-  const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8')) as { bodies: Record<string, unknown> }; let bad = 0;
+  const manifest = JSON.parse(fs.readFileSync(MANIFEST, 'utf8')) as { levels: unknown; bodies: Record<string, unknown> }; let bad = 0;
+  manifest.levels = LOD_SPECS;   // only `body_under` was added to the levels, a part no other body has, so the records that are kept still hold
   for (const url of finishedBodies()) { const f = path.join(PUBLIC, url); const { ok, record } = await buildFile(f, path.dirname(f)); if (ok) manifest.bodies[url] = record; else bad++; }
   fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n'); process.exit(bad ? 1 : 0);
 } else if (arg && !arg.startsWith('--')) {
