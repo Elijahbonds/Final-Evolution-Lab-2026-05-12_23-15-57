@@ -14,6 +14,7 @@
 // is scrolled off-screen; everything is disposed on unmount. It turns slowly by itself (not with reduced motion on —
 // lib/a11y/reducedMotion), a sideways drag turns it, and a vertical swipe still scrolls the page (touch-action: pan-y).
 import { useEffect, useRef } from 'react';
+import { HERO_ONE_BUILD } from '@/lib/babylon/core/heroOneSwitch';
 import { identityHash, posterCrop, snapshotScaling } from '@/lib/profile-v2/athletePoster';
 import { quietCanvas } from '@/lib/babylon/core/canvasA11y';
 
@@ -56,13 +57,14 @@ export default function Athlete3D(props: Athlete3DProps) {
         const { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color4, Color3 } = await import('@babylonjs/core');
         mark('babylon');
         await yieldToPage();
-        const [{ CharacterLibrary }, { DEFAULT_HERO_URL }, { resolveIdentity }, { atBindPose }, { reducedMotion }, { detectRenderTier }] = await Promise.all([
+        const [{ CharacterLibrary }, { DEFAULT_HERO_URL }, { resolveIdentity }, { atBindPose }, { reducedMotion }, { detectRenderTier }, { isFinishedBody }] = await Promise.all([
           import('@/lib/babylon/core/CharacterLibrary'),
           import('@/lib/babylon/core/athleteRoster'),
           import('@/lib/babylon/core/playerIdentity'),
           import('@/lib/babylon/library/poseGuard'),
           import('@/lib/a11y/reducedMotion'),
           import('@/lib/babylon/scene/QualityTier'),
+          import('@/lib/babylon/core/heroOne'),
         ]);
         const { classifyGpu } = await import('@/lib/babylon/scene/tierRule');
         mark('modules');
@@ -81,6 +83,7 @@ export default function Athlete3D(props: Athlete3DProps) {
         // need and its own lazy scope (clipScope.ts 'library': the core clips at spawn, the rest on demand), so the profile
         // stands in it too. Not a standard-frame mode (playFrame.ts), so the player's height and build still show.
         (scene.metadata ??= {}).felModeId = 'library';
+        scene.metadata.felPlace = 'profile';   // lane/hero-closet: playerBody.ts answers which body, as everywhere
         // THE PHONE BODY (coordinator 2026-10-28, beside lane demo-speed): a phone gets the scan's phone file and the mobile
         // skin/motion variants by CharacterLibrary's own rule — the scene's tier (`felTier`, heroUrlForTier). The tier is
         // decided on the SCREEN, not this canvas: every stage canvas is phone-sized, so the canvas would call a desktop a phone.
@@ -121,7 +124,7 @@ export default function Athlete3D(props: Athlete3DProps) {
           if (atBindPose(hero.skeleton)) { console.error('[FEL-PROFILE] the athlete is at its bind pose'); dispose(); cb.current.onFailed(); return; }
         }
         const id = await resolveIdentity().catch(() => null);   // the one the spawn wore (cached: no second request)
-        const idHash = identityHash(id);
+        const idHash = identityHash(isFinishedBody(hero.root) ? { id, body: HERO_ONE_BUILD } : id);   // another body = another picture
         if (disposed) { dispose(); return; }
 
         // THE PICTURE (athletePoster.ts): this frame, the camera at its start, a 2:3 column at up to 400×600. Drawn in the

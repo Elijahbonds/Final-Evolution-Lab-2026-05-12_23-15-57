@@ -8649,12 +8649,16 @@ nothing: the same light and the same image light, both at a higher strength.
 
 | knob | ships | what it does |
 |---|---|---|
-| `art.heroOne` | 0 | 1 = the 1v1 player is one finished character: clothes modelled in, on the same 22 joints and the same moves. 0 = as before: none of it loads |
+| `art.heroOne` | 0 | 1 = the 1v1 player is one finished character: clothes modelled in, on the same 22 joints and the same moves. 0 = as before: none of it loads. **2** (lane/hero-closet) = the same, only for a player whose whole look shows on it, wearing that look, in every place checked with it (today: 1v1, the profile, the Closet, the Creator and the workouts); everybody else keeps today's player. **3** = the same, and also in the places still being checked (the other hoops modes, the hub, the Coast, the motion lessons) |
 
 Owner, 2026-12-24: "Yes" to building ONE player first, with nothing live changed until he approves it. It reaches the player's own body in
 1v1 only: not the rival, not the rewind copy, no other mode. It is read when the body spawns, so it needs a new match, or `?art.heroOne=1`
 on a page load. While it is on the Closet does not dress the player; what the player owns is untouched and is back at 0.
 If the file cannot be loaded, the player gets today's body.
+
+**At 2** the body wears the player's skin tone, eyes, hair, kit colours, number and name. A guest or an account that never changed anything gets
+it as made. Anyone with something it cannot show (a bought or earned garment, Creator work, a woman's body, another height or build) plays
+as today, and the console says why (`[FEL-HERO]`). The full list is `docs/HERO-CLOSET.md`.
 
 Built by `scripts/avatar/hero-one/build.py` with no hand steps; sources and licences are in `public/models/players/hero-one/CREDITS.md`.
 
@@ -8667,3 +8671,13 @@ Built by `scripts/avatar/hero-one/build.py` with no hand steps; sources and lice
 
 Both do nothing while `art.heroOne` and `art.castOne` are 0. Read when the body spawns: start a new match, or open the page with `?art.castOne=1`.
 How these characters are made and scored: `docs/CAST-ONE.md`. How to make another: `docs/MAKE-A-CHARACTER.md`.
+
+## muscle-view: the library's Muscles tab, moving (group "Art · players", lane/muscle-view, 2026-12-24)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `art.muscleLayer` | 0 | 1 = the Muscles tab plays the exercise, the skin fades to the muscles, and they light with the rep; slow motion, pause, front and back. 0 = as before: a coloured body standing still, and nothing of the layer loads |
+
+It is read when an exercise opens (or `?art.muscleLayer=1` on a page load). Bodies with a muscle layer: the kit man, the kit woman and the
+finished 1v1 player. Any other body (the 3D scan) keeps the coloured view. Three exercises have checked timing: a squat, a hinge, a push-up;
+on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the rest.

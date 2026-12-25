@@ -40,6 +40,16 @@ of the running 1v1 in its own light.
 The coordinator's expected order had skin first and shoulders fifth. The pictures put the body first: hero-one kept the kit body below the neck
 exactly, and that body is slim.
 
+## Rounds 1 to 5: what changed
+
+| Round | What it did |
+|---|---|
+| 1 | A stronger body under the same 22 joints; skin made of tone, melanin and blood place by place; layered curls in place of chips; a designed jersey with real drape |
+| 2 | Her, by the same command: her own head, build and braids. Phone files cut from the desktop ones |
+| 3 | Soft shoulders in every pose, turned-in hems, face at rest, lids and lashes, numbers that read the right way round |
+| 4 | Her own face and build (she had read as him with other hair), round braids with a weave, one skin chart, the face shapes, the skin under the clothes |
+| 5 | Calm brows, brown eyes, a lower hairline, open hands with nails, no line at the neck, dark mouth corners, clean armholes |
+
 ## What a finished file carries for the creator
 
 This answers `docs/HERO-CLOSET.md` section 5, item by item. `lib/babylon/core/castOne.test.ts` and `castPaint.test.ts` hold all four files to it.

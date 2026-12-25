@@ -13,10 +13,14 @@
 // reader who stays on the cues) and kept while the sheet is open: the second tab is instant.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Dumbbell, Eye, MessageSquareText, Play, RotateCcw, User } from 'lucide-react';
+import { ChevronDown, Dumbbell, Eye, MessageSquareText, Pause, Play, RotateCcw, User } from 'lucide-react';
 import type { LibraryCard } from '@/lib/library/server';
 import { ANATOMY_PALETTE, anatomyLegend, initialSide, rgbHex, secondaryShown } from '@/lib/library/anatomy';
 import { isBallClip } from '@/lib/library/demo';
+import { MUSCLE_PLAIN, plainLabel } from '@/lib/library/musclePlain';
+import type { MuscleId } from '@/lib/library/vocab';
+import { layerShows, readMuscleLayer } from '@/lib/library/muscleLayerKnob';
+import type { Phase } from '@/lib/library/muscleTiming';
 import type { StageSide } from './exercise-stage';
 
 // LIBRARY-ANATOMY-2 (owner, 2026-10-25): no blank wait. The cue card (Demo) or the muscle list (Muscles) shows in the stage's
@@ -55,6 +59,12 @@ export function demoTabs(e: Pick<LibraryCard, 'demo'>): DemoTab[] {
   return videoSource(e.demo.videoUrl) ? ['demo', 'muscles', 'cues', 'video'] : ['demo', 'muscles', 'cues'];
 }
 
+/** lane/muscle-view (2026-12-24, `art.muscleLayer`): the muscle view's loop speeds, and its words for what the main muscle is doing. New
+ *  wording, for the owner's look. */
+export const MUSCLE_SPEEDS = [{ x: 1, label: '1×' }, { x: 0.5, label: '½' }, { x: 0.25, label: '¼' }] as const;
+export const PHASE_LABEL: Record<Phase, string> = { work: 'Working', ease: 'Easing back', hold: 'Hold' };
+export const TEACHING_NOTE = 'A teaching picture, not a measurement.';
+
 const ICON: Record<DemoTab, typeof User> = { demo: User, muscles: Eye, cues: MessageSquareText, video: Play };
 
 export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
@@ -73,6 +83,13 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
   const video = videoSource(entry.demo.videoUrl);
   const [stageState, setStageState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const secondary = rgbHex(secondaryShown());
+  // lane/muscle-view: the Muscles tab that plays the exercise (read after mount: the server draws the page as it is without it)
+  const [layerOn, setLayerOn] = useState(false), layer = layerOn && layerShows(entry.muscleMap.primary);
+  const [speed, setSpeed] = useState(1);
+  const [paused, setPaused] = useState(false);
+  const [more, setMore] = useState(false);
+  const [phase, setPhase] = useState<Phase | null>(null);
+  useEffect(() => { setLayerOn(readMuscleLayer()); }, []);
   // the sheet's "Easier / Harder version" swaps the entry under the same switcher: the stage stays loaded and plays the new
   // one; the side, the video and a tab the new entry does not have start over
   const lastId = useRef(entry.id);
@@ -80,6 +97,7 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
     if (lastId.current === entry.id) return;
     lastId.current = entry.id;
     setSide(initialSide(entry.muscleMap.primary));
+    setPaused(false); setPhase(null); setMore(false);
     setTab((t) => (demoTabs(entry).includes(t) && !(cuesShown && t === 'cues') ? t : cuesShown ? 'demo' : 'cues'));
   }, [entry]);
 
@@ -109,7 +127,8 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
         <div className={stageShown ? 'relative' : 'hidden'}>
           <div className="relative aspect-[4/3] w-full bg-gradient-to-b from-[#0b0b12] to-[#05050a] sm:aspect-video">
             <div className={`h-full w-full transition-opacity duration-300 ${stageState === 'ready' ? 'opacity-100' : 'opacity-0'}`}>
-              <ExerciseStage view={stageView} clip={clip} hold={entry.avatarHold} muscles={entry.muscleMap} side={side} onState={setStageState} />
+              <ExerciseStage view={stageView} clip={clip} hold={entry.avatarHold} muscles={entry.muscleMap} side={side} onState={setStageState}
+                {...(layer ? { layer, speed, paused, onPhase: setPhase } : {})} />
             </div>
             <StagePreview entry={entry} view={stageView} legend={legend} secondary={secondary} state={stageState} cuesShown={cuesShown} />
           </div>
@@ -120,6 +139,27 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
           )}
           {tab === 'demo' && stageState === 'ready' && isBallClip(clip) && (
             <span className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[12px] text-white/70" data-testid="ball-note">The ball isn&apos;t drawn here.</span>
+          )}
+          {layer && tab === 'muscles' && clip && entry.avatarHold == null && stageState === 'ready' && (
+            <div className="absolute bottom-2 right-2 flex overflow-hidden rounded-lg border border-white/15 bg-black/60 text-[12px] font-bold" role="group" aria-label="Speed" data-testid="muscle-speed">
+              <button onClick={() => setPaused((v) => !v)} aria-label={paused ? 'Play' : 'Pause'} data-testid="muscle-pause" className="min-h-[34px] px-3 text-white">
+                {paused ? <Play className="h-3.5 w-3.5" aria-hidden /> : <Pause className="h-3.5 w-3.5" aria-hidden />}
+              </button>
+              {MUSCLE_SPEEDS.map((q) => (
+                <button key={q.x} onClick={() => setSpeed(q.x)} aria-pressed={speed === q.x} aria-label={`Speed ${q.x}`} data-testid={`speed-${q.x}`}
+                  className={`min-h-[34px] px-3 ${speed === q.x ? 'bg-white/15 text-white' : 'text-white/55'}`}>{q.label}</button>
+              ))}
+            </div>
+          )}
+          {layer && tab === 'muscles' && stageState === 'ready' && (
+            <button onClick={() => setMore((v) => !v)} aria-expanded={more} data-testid="muscle-label"
+              className="absolute left-2 top-2 flex min-h-[34px] max-w-[60%] items-center gap-1.5 rounded-lg border border-white/15 bg-black/60 px-2.5 text-left text-[12px] font-bold text-white">
+              <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: ANATOMY_PALETTE.primary }} />{plainLabel(entry.primaryMuscles)}
+              <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-white/60 ${more ? 'rotate-180' : ''}`} aria-hidden />
+            </button>
+          )}
+          {layer && tab === 'muscles' && phase && stageState === 'ready' && (
+            <span className={`pointer-events-none absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[12px] font-bold ${phase === 'work' ? 'text-[#FFD700]' : 'text-white/70'}`} data-testid="muscle-phase">{PHASE_LABEL[phase]}</span>
           )}
           {tab === 'muscles' && (
             <div className="absolute right-2 top-2 flex overflow-hidden rounded-lg border border-white/15 bg-black/60 text-[12px] font-bold" role="group" aria-label="Which side of the body">
@@ -158,6 +198,12 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
               </li>
             ))}
           </ul>
+          {layer && has3d && more && (
+            <ul className="space-y-1 text-[12px] text-white/75" data-testid="muscle-more">
+              {legend.map((m) => <li key={m.id}><b className="text-white">{m.label}{MUSCLE_PLAIN[m.id as MuscleId].name === m.label ? '' : `, ${MUSCLE_PLAIN[m.id as MuscleId].name[0].toLowerCase()}${MUSCLE_PLAIN[m.id as MuscleId].name.slice(1)}`}.</b> {MUSCLE_PLAIN[m.id as MuscleId].does}</li>)}
+            </ul>
+          )}
+          {layer && has3d && <p className="text-[12px] text-white/50" data-testid="muscle-note">{TEACHING_NOTE}</p>}
           {legend.some((m) => m.view !== 'both' && m.view !== side) && (
             <button onClick={() => setSide(side === 'front' ? 'back' : 'front')} className="inline-flex items-center gap-1 text-[12px] text-[#00E5FF]/80">
               <RotateCcw className="h-3 w-3" aria-hidden /> Turn to the {side === 'front' ? 'back' : 'front'}

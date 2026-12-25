@@ -3785,9 +3785,15 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── hero-one (lane/hero-one, 2026-12-24): one finished character on the 1v1 player, for the owner's look ──
   {
-    id: 'art.heroOne', label: 'The 1v1 player: one finished character, clothes modelled in (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
-    source: 'lib/babylon/core/heroOne.ts HERO_ONE',
-    hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only the player in 1v1 and only while this is on; the Closet does not dress it. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=1 for one load.',
+    id: 'art.heroOne', label: 'You, everywhere: the finished character where your whole look shows on it (2) / and in places still being checked (3) / 1v1 preview, as made (1) / as before (0)', def: 0, min: 0, max: 3, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/heroOneSwitch.ts HERO_ONE',
+    hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only ever the player, never an opponent. 2 = it wears the player\'s own skin tone, eyes, hair, colours, number and name, in every place checked with it (today: 1v1, the profile, the Closet, the Creator and the workouts), and anyone whose look it cannot show in full (a bought or earned garment, Creator work, a woman\'s body, another height or build) keeps the body of today. 3 = the same, and also in the places still being checked (the other hoops modes, the hub, the Coast, motion lessons): for judging. 1 = the first preview: everyone gets it, undressed, in 1v1. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=2 for one load.',
+  },
+  // ── muscle-view (lane/muscle-view, 2026-12-24; owner: "Models that beat the competition"): the library's Muscles tab, moving ──
+  {
+    id: 'art.muscleLayer', label: 'Exercise library: the Muscles tab plays the exercise and the skin fades to the muscles (1) / a coloured body standing still (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/library/muscleLayerKnob.ts MUSCLE_LAYER',
+    hint: 'The main muscles light gold through the working part of the rep and ease in the return; the helpers are blue and dimmer. Slow motion, pause, front and back. Bodies with a muscle layer: the man, the woman and the finished 1v1 player; any other body keeps the coloured view. 0 = nothing of it loads. Reopen the exercise to see a change.',
   },
   // ── cast-one (lane/cast-one, 2026-12-24): the second finished character, a woman, for the owner's look ──
   {

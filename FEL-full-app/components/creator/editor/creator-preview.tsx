@@ -48,6 +48,7 @@ import type { PreviewBinding } from '@/lib/creator/editor/previewBinding';
 import { poseLoops } from '@/lib/creator/editor/previewPose';
 import { PreviewControls } from '@/components/creator/editor/preview-controls';
 import { accessoriesForEquipped, wornPartsForEquipped } from '@/lib/closet/wearableAccessories';
+import type { PlayerIdentity } from '@/lib/babylon/core/playerIdentity';
 import { quietCanvas } from '@/lib/babylon/core/canvasA11y';
 
 export interface CreatorPreviewProps {
@@ -77,7 +78,8 @@ export default function CreatorPreview({ binding, poseClip = null, height = 420 
       const { applyCanvasFit, fitCanvas } = await import('@/lib/babylon/core/canvasFit');
       const { detectQualityTier } = await import('@/lib/babylon/scene/QualityTier');
       const { CharacterLibrary } = await import('@/lib/babylon/core/CharacterLibrary');
-      const { applyIdentity, applyProportions } = await import('@/lib/babylon/core/playerIdentity');
+      const { applyProportions } = await import('@/lib/babylon/core/playerIdentity');
+      const { DEFAULT_HERO_URL } = await import('@/lib/babylon/core/athleteRoster');
       if (disposed || !canvasRef.current) return;
 
       const box = canvasRef.current;
@@ -88,6 +90,8 @@ export default function CreatorPreview({ binding, poseClip = null, height = 420 
       quietCanvas(engine, box);
       applyCanvasFit(engine, box);
       const scene = new Scene(engine);
+      (scene.metadata ??= {}).felPlace = 'creator';   // lane/hero-closet: which body stands here is playerBody.ts's answer, as everywhere
+      scene.metadata.felHeroTier = (await import('@/lib/babylon/scene/tierRule')).deviceTierDecision().tier;   // the finished body's file by the screen (today's body here: as before)
       scene.clearColor = new Color4(0.02, 0.02, 0.03, 1);
       const cam = new ArcRotateCamera('creatorCam', -Math.PI / 2, 1.2, 3.4, new Vector3(0, 1, 0), scene);
       cam.attachControl(canvasRef.current, true);
@@ -100,9 +104,21 @@ export default function CreatorPreview({ binding, poseClip = null, height = 420 
       key.diffuse = new Color3(1, 0.93, 0.84);
 
       const { resolveIdentity } = await import('@/lib/babylon/core/playerIdentity');
-      const { urlForHeroBody } = await import('@/lib/babylon/core/heroBody');
-      const ownerScan = (await resolveIdentity().catch(() => null))?.body === 'scan';
-      const urlFor = (b: PreviewBinding) => urlForHeroBody(ownerScan ? 'scan' : b.bodyType === 'female' ? 'kit-female' : 'kit-male');
+      const account = await resolveIdentity().catch(() => null);
+      const ownerScan = account?.body === 'scan';
+      // the draft, as the look a body wears
+      const draft = (b: PreviewBinding): PlayerIdentity => ({
+        proportions: null,          // applied below, absolutely — see the header
+        face: b.face, palette: b.palette, jersey: b.jersey, wardrobe: b.wardrobe, custom: true,
+        body: ownerScan ? 'scan' : b.bodyType === 'female' ? 'kit-female' : 'kit-male',
+        // IMPROVE (2026-10-06), research item 2: the draft's headwear and accessory, as the game hangs them (the
+        // library no longer deals this player body a seeded set).
+        accessories: accessoriesForEquipped(b.wardrobe),
+        wornParts: wornPartsForEquipped(b.wardrobe),   // CREATOR-PLAN phase 2: the Nexus Visor, as a part
+      });
+      // which body: the draft with its height and build, and the Studio work the account wears over it (a match sees that too)
+      const ask = (b: PreviewBinding): PlayerIdentity => ({ ...draft(b), proportions: b.proportions, creator: account?.creator ?? null, card: account?.card ?? null });
+      const urlFor = (b: PreviewBinding) => CharacterLibrary.bodyFor(scene, ask(b)).url;
 
       type Spawned = Awaited<ReturnType<typeof CharacterLibrary.spawn>>;
       let spawned: Spawned | null = null;
@@ -110,15 +126,8 @@ export default function CreatorPreview({ binding, poseClip = null, height = 420 
       let baseScale = new Vector3(1, 1, 1);
       let spawning: Promise<void> | null = null;
       const paint = (s: Spawned, b: PreviewBinding) => {
-        applyIdentity(s, {
-          proportions: null,          // applied below, absolutely — see the header
-          face: b.face, palette: b.palette, jersey: b.jersey, wardrobe: b.wardrobe, custom: true,
-          body: ownerScan ? 'scan' : b.bodyType === 'female' ? 'kit-female' : 'kit-male',
-          // IMPROVE (2026-10-06), research item 2: the draft's headwear and accessory, as the game hangs them (the
-          // library no longer deals this player body a seeded set).
-          accessories: accessoriesForEquipped(b.wardrobe),
-          wornParts: wornPartsForEquipped(b.wardrobe),   // CREATOR-PLAN phase 2: the Nexus Visor, as a part
-        });
+        // (a look the finished body turns down once dressed: `bodyFor` now answers today's body, so ask again)
+        if (!CharacterLibrary.wear(scene, s, { ...draft(b), card: account?.card ?? null })) { applyRef.current?.(b); return; }
         applyProportions(s, b.proportions, baseScale);   // the SAME absolute pipe every mode spawns with
       };
       const ensureBody = async (b: PreviewBinding) => {
@@ -126,7 +135,7 @@ export default function CreatorPreview({ binding, poseClip = null, height = 420 
         if (spawned && spawnedUrl === url) return;
         const yaw = spawned?.root.rotation.y ?? 0;
         // role: 'player' — the next body spawns BEFORE the last is disposed, and the library would read it as an opponent
-        const next = await CharacterLibrary.spawn(scene, url, { identity: false, yawRad: yaw, role: 'player' });
+        const next = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { identity: false, yawRad: yaw, role: 'player', wears: ask(b) });
         if (disposed) { next.dispose(); return; }
         spawned?.dispose();
         spawned = next; spawnedUrl = url;

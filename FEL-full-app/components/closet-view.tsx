@@ -688,6 +688,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             what you design here is what spawns in every mode. */}
         <AvatarPreview face={previewFace} palette={previewPalette} jersey={jersey} wardrobe={{ tops: equipped.tops ?? null, shorts: equipped.shorts ?? null, shoes: equipped.shoes ?? null }} accessories={previewAccessories} creator={doc} wornParts={previewWornParts} onMorphs={setMorphNames}
           body={heroBodyForSlot(slot.body, { scanOwned, fallback: serverBody })} frame={slot.frame ?? null} presentation={slot.presentation?.scale ?? null}
+          cardAccent={skinCardId ? accent : null}
           before={beforeLook}
           studio={{ tab, focus, selectedPart, sticker, region: selectedLayer?.region ?? tapped?.region ?? null, knobs: !compare && !photoOpen, events, apiRef: studioApi }} />
 

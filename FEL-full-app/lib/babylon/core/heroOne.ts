@@ -2,30 +2,16 @@
 // nothing in the live game changing until he approves it). One finished character in one file (public/models/players/hero-one/, built by
 // scripts/avatar/hero-one/build.py): body, face, eyes, hair, jersey, shorts, socks and shoes made as one person, on the kit's 22 joints.
 //
-// `art.heroOne` (0): 1 puts that body on the PLAYER in 1v1 and nothing else. At 0 nothing here runs past the knob's read: no file is
+// `art.heroOne` (0): 1 puts that body on the PLAYER in 1v1 and nothing else; 2 and 3: playerBody.ts. At 0 nothing here runs past the knob's read: no file is
 // fetched, no material touched. The body arrives finished, so the parts of a spawn that dress a body (skin and fabric shading, the kit's
 // garments, the hair styles, accessories, the Closet's identity) are skipped for it: they would paint over its own maps. Its skeleton,
 // clips, foot planting, grounding, eyes and face life are the same code every body uses. If the file will not load, today's body does.
 
 import { Color3, PBRMaterial, Texture } from '@babylonjs/core';
 import type { AbstractMesh, Scene, TransformNode } from '@babylonjs/core';
-import { feel } from '../../feel-panel/feel';
-import { urlLook } from '../scene/QualityTier';
 
-/** art.heroOne: 1 = the player in 1v1 is the finished character; 0 = today's player. Waits for the owner's look. */
-export const HERO_ONE = 0;
-export const HERO_ONE_URL = '/models/players/hero-one/hero-one.glb';
-export const HERO_ONE_MOBILE_URL = '/models/players/hero-one/hero-one.mobile.glb';
-/** The modes the knob reaches. */
-export const HERO_ONE_MODES: readonly string[] = ['onevone'];
-
-export function readHeroOne(): number { const u = urlLook('art.heroOne'); return u !== null && Number.isFinite(u) ? u : feel('art.heroOne', HERO_ONE); }
-/** Pure: the file the player wears instead of today's, or null (knob off, another mode, not the player). */
-export function heroOneUrl(mode: string | null | undefined, tier: string | null | undefined, on: number): string | null {
-  if (!(on >= 0.5) || !mode || !HERO_ONE_MODES.includes(mode)) return null;
-  return tier === 'mobile' ? HERO_ONE_MOBILE_URL : HERO_ONE_URL;
-}
-export function isHeroOneUrl(url: string | null | undefined): boolean { return url === HERO_ONE_URL || url === HERO_ONE_MOBILE_URL; }
+// The switch, the files and who gets them: playerBody.ts (the one answer every door asks). Kept exported from here too.
+export { HERO_ONE, HERO_ONE_MOBILE_URL, HERO_ONE_MODES, HERO_ONE_URL, heroOneUrl, isHeroOneUrl, readHeroOne } from './playerBody';
 
 /** Mark a body as finished: applyIdentity and everything else that dresses a body leaves it alone. */
 export function markFinished(root: TransformNode): void { (root.metadata ??= {}).felFinishedBody = true; }

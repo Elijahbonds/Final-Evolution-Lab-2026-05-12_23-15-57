@@ -31,8 +31,9 @@ describe('the switch', () => {
   });
   it('the library asks for it only for the player and falls back to the body it replaced; the Closet leaves a finished body alone', () => {
     const lib = readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8');
-    expect(lib).toContain("const one = role === 'player' && !mirror ? heroOneUrl(");
-    expect(lib).toContain('if (one) { playerFallback = plan.url; url = one; }');
+    // (lane/hero-closet: the question moved out of the spawn into playerBody.ts, which every door asks; playerBody.test.ts holds the answer)
+    expect(lib).toContain("const body = answerFor(scene, id, { live: !!opts.wears, today: role !== 'player' || mirror || opts.todayBody });");
+    expect(lib).toContain('url = body.url; playerFallback = body.fallback;');
     expect(readFileSync('lib/babylon/core/characterPipeline.ts', 'utf8')).toMatch(/if \(isFinishedBody\(spawn\.root\)\) return spawn;[\s\S]*applyIdentity\(spawn, id\)/);
     const sc = new Scene(new NullEngine()), n = new TransformNode('n', sc); expect(isFinishedBody(n)).toBe(false); markFinished(n); expect(isFinishedBody(n)).toBe(true); expect(isFinishedBody(null)).toBe(false);
   });

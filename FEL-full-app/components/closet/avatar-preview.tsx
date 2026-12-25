@@ -4,6 +4,7 @@ import type { AbstractMesh } from '@babylonjs/core';
 import type { AccessoryId } from '@/lib/babylon/core/accessories';
 import type { CreatorDoc, CreatorPart, PaintLayer, PaintRegion, PartBone, SlotFrame, Vec3 } from '@/lib/creator/look/doc';
 import type { HeroBodyKind } from '@/lib/babylon/core/heroBody';
+import type { PlayerIdentity } from '@/lib/babylon/core/playerIdentity';
 import type { Atom } from '@/lib/babylon/creator/paint/bodyChart';
 import type { StudioFocus, StudioShot, StudioTab } from '@/lib/creator/look/studio/framing';
 import type { StudioAction } from '@/lib/creator/look/studio/input';
@@ -97,6 +98,8 @@ export interface AvatarPreviewProps {
   /** CREATOR-PLAN phase 4a: the selected slot's body (the preview respawns when it changes; absent: the body this
    *  account plays, as before) and its height / build (cosmetic, clamped like every mode outside ranked). */
   body?: HeroBodyKind;
+  /** lane/hero-closet: the equipped card's accent (null: no card). It colours the ring, so a finished body's trim does not take it for a choice. */
+  cardAccent?: string | null;
   frame?: SlotFrame | null;
   /** CREATOR-PLAN phase 4b: the slot's Studio size (owner decision 2026-10-06: giant and tiny builds show here and in
    *  photos only). Stamped on THIS scene's metadata and read back from it (shape/presentation.ts); never in a mode. */
@@ -110,11 +113,14 @@ export interface AvatarPreviewProps {
   before?: PreviewLook | null;
 }
 
+const cardOf = (accent: string | null): PlayerIdentity['card'] => (accent ? { id: '', name: '', accent, mode: '' } : null);
 const WATCHED: (keyof PreviewLook)[] = ['face', 'palette', 'jersey', 'wardrobe', 'accessories', 'creator', 'wornParts', 'frame', 'presentation'];
 const MOOD_IDS = ['goldenHour', 'daylight', 'dojoWarm', 'nightGame', 'alpine', 'overcast'];
 
 export default function AvatarPreview(props: AvatarPreviewProps) {
   const { face, palette, jersey, wardrobe, accessories, creator, wornParts, body, frame, presentation, onMorphs, studio, before } = props;
+  const cardRef = useRef(props.cardAccent ?? null);
+  cardRef.current = props.cardAccent ?? null;
   const onMorphsRef = useRef(onMorphs);
   onMorphsRef.current = onMorphs;
   const studioRef = useRef(studio);
@@ -124,6 +130,7 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
   const perfRef = useRef<HTMLPreElement>(null);
   const applyRef = useRef<((p: PreviewLook) => void) | null>(null);
   const reframeRef = useRef<(() => void) | null>(null);
+  const retoolRef = useRef<(() => void) | null>(null);
   const respawnRef = useRef<((kind: HeroBodyKind) => void) | null>(null);
   const knobDownRef = useRef<((kind: 'move' | 'rotate' | 'scale', e: React.PointerEvent<HTMLElement>) => void) | null>(null);
   const bodyRef = useRef<HeroBodyKind | undefined>(body);
@@ -138,7 +145,6 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       const { applyCanvasFit } = await import('@/lib/babylon/core/canvasFit');
       const { deviceTierDecision } = await import('@/lib/babylon/scene/tierRule');
       const { CharacterLibrary } = await import('@/lib/babylon/core/CharacterLibrary');
-      const { applyIdentity } = await import('@/lib/babylon/core/playerIdentity');
       const { applyPresentation, stampPresentation } = await import('@/lib/babylon/creator/shape/presentation');
       const { morphNamesOf } = await import('@/lib/babylon/core/faceMorphs');
       const { FRONT_ALPHA, StudioStage } = await import('@/lib/babylon/creator/studio/stageRig');
@@ -168,6 +174,7 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       const scene = new Scene(engine);
       // phase 4d: the tier the paint, the bendable parts and the identity layer read (a phone gets the phone sizes)
       (scene.metadata ??= {}).felTier = tier;
+      scene.metadata.felPlace = 'closet';   // lane/hero-closet: which body stands here is playerBody.ts's answer, as everywhere
       const cam = new ArcRotateCamera('studioCam', FRONT_ALPHA, 1.33, 3.15, new Vector3(0, 0.95, 0), scene);
       cam.minZ = 0.05;
       const stage = new StudioStage(scene, cam, { tier });
@@ -179,10 +186,41 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       // EVERYONE-BODY-MOCAP-OPPONENTS (2026-09-14): the Closet dresses the body this player actually plays — the scan
       // for the owner's account, otherwise their kit body (heroBody.ts). A dev ?hero= override still wins.
       const { resolveIdentity, applyProportions } = await import('@/lib/babylon/core/playerIdentity');
-      const { urlForHeroBody } = await import('@/lib/babylon/core/heroBody');
+      const { proportionsFromFrame } = await import('@/lib/babylon/core/heroBody');
+      const { DEFAULT_HERO_URL } = await import('@/lib/babylon/core/athleteRoster');
       // CREATOR-PLAN phase 4a: the SELECTED SLOT's body when the Closet names one (a scan owner's Gojo slot is a kit body)
-      let bodyKind: HeroBodyKind = bodyRef.current ?? (await resolveIdentity().catch(() => null))?.body ?? 'kit-male';
-      let spawned = await CharacterLibrary.spawn(scene, heroParam ? '/models/fel-hero.glb' : urlForHeroBody(bodyKind), { identity: false, role: 'player' });
+      const account = await resolveIdentity().catch(() => null);
+      let bodyKind: HeroBodyKind = bodyRef.current ?? account?.body ?? 'kit-male';
+      // dev only: ?tone=8d5524 previews a skin tone without touching the draft (per-tone captures, ship pass 3 rung 2)
+      const toneParam = process.env.NODE_ENV === 'development' ? new URLSearchParams(window.location.search).get('tone') : null;
+      // the draft as the look a body wears. lane/hero-closet: the body follows from it (the same answer a match gives), so an edit the standing
+      // body cannot show brings the one that can, wearing everything else as it was
+      const lookOf = (p: PreviewLook): PlayerIdentity => ({
+        proportions: null,
+        face: toneParam ? { ...p.face, skinTone: `#${toneParam.replace(/^#/, '')}` } : p.face,
+        palette: p.palette,
+        jersey: p.jersey,
+        wardrobe: p.wardrobe ?? {},
+        custom: true,
+        body: bodyKind,
+        accessories: p.accessories ?? [],
+        creator: p.creator ?? null,
+        wornParts: p.wornParts ?? [],
+      });
+      // what the rule is asked with: the draft, with the height and build a match would give it and the equipped card (its colour is no choice of look)
+      const askOf = (p: PreviewLook): PlayerIdentity => ({
+        ...lookOf(p), card: cardOf(cardRef.current),
+        proportions: (p.frame ? proportionsFromFrame({ heightScale: p.frame.heightScale * 100, buildScale: p.frame.buildScale * 100 }) : account?.accountFrame ?? null) as PlayerIdentity['proportions'],
+      });
+      let lastProps: PreviewLook = { face, palette, jersey, wardrobe, accessories, creator, wornParts, frame, presentation };
+      // lane/hero-closet: paint, stickers and parts are placed by a tap on today's body, so those tools stand on it from the moment they open
+      const onSkin = (): boolean => studioRef.current?.tab === 'paint' || studioRef.current?.tab === 'parts';
+      const urlOf = (id: PlayerIdentity, today = onSkin()): string => CharacterLibrary.bodyFor(scene, id, { today }).url;
+      const spawnFor = (id: PlayerIdentity, today = onSkin()) => heroParam
+        ? CharacterLibrary.spawn(scene, '/models/fel-hero.glb', { identity: false, role: 'player' })
+        : CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { identity: false, role: 'player', wears: id, todayBody: today });
+      let shownUrl = urlOf(askOf(lastProps));
+      let spawned = await spawnFor(askOf(lastProps));
       if (disposed) { spawned.dispose(); stage.dispose(); engine.dispose(); return; }
       let baseScale = spawned.root.scaling.clone();
       let picker: InstanceType<typeof BodyPicker> | null = null;
@@ -192,28 +230,40 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       let pickCloth: AbstractMesh | null = null;
       const pickerOf = () => (picker ??= new BodyPicker(pickCloth ? { root: spawned.root, skeleton: spawned.skeleton, meshes: [...spawned.meshes, pickCloth] } : spawned));
       let padIndex = -1;
+      // (a finished body carries no face shapes: the face sliders stay the ones today's body has, and the first one moved brings that body in)
+      const { isFinishedBody } = await import('@/lib/babylon/core/heroOne');
+      const tellMorphs = () => { if (!isFinishedBody(spawned.root)) onMorphsRef.current?.(morphNamesOf(spawned.meshes)); };
       stage.setBody(spawned);
       // dev-only probe hook (scripts/_closet-scene-probe.mts): the preview is the
       // one place the identity pipe and the spawn layers meet without a login
       if (process.env.NODE_ENV === 'development') (window as unknown as { __FEL_PREVIEW__?: unknown }).__FEL_PREVIEW__ = { scene, spawned, stage };
 
-      // dev only: ?tone=8d5524 previews a skin tone without touching the draft (per-tone captures, ship pass 3 rung 2)
-      const toneParam = process.env.NODE_ENV === 'development' ? new URLSearchParams(window.location.search).get('tone') : null;
       let photoing = false;
+      // the body that stands stays until the next one is in and dressed, so a change of body is one cut, never a gap or an empty stage
+      let swapping = false;
+      const swapBody = (): void => {
+        if (swapping) return;   // the latest draft is read when the body lands
+        swapping = true;
+        void (async () => {
+          const id = askOf(lastProps), today = onSkin();
+          const next = await spawnFor(id, today);
+          if (disposed) { next.dispose(); return; }
+          next.root.rotation.y = spawned.root.rotation.y;
+          spawned.dispose();
+          spawned = next; shownUrl = urlOf(id, today);
+          picker = null; pickCloth = null;
+          baseScale = spawned.root.scaling.clone();
+          stage.setBody(spawned);
+          tellMorphs();
+          prewarmPaint(spawned); stage.gate.kick(3000);
+          swapping = false;
+          applyRef.current?.(lastProps);
+        })().catch((e) => { swapping = false; console.error('[closet] preview respawn failed', e); });
+      };
       applyRef.current = (p: PreviewLook) => {
         lastProps = p;
-        applyIdentity(spawned, {
-          proportions: null,
-          face: toneParam ? { ...p.face, skinTone: `#${toneParam.replace(/^#/, '')}` } : p.face,
-          palette: p.palette,
-          jersey: p.jersey,
-          wardrobe: p.wardrobe ?? {},
-          custom: true,
-          body: bodyKind,
-          accessories: p.accessories ?? [],
-          creator: p.creator ?? null,
-          wornParts: p.wornParts ?? [],
-        });
+        if (!heroParam && urlOf(askOf(p)) !== shownUrl) { swapBody(); return; }   // the new body puts lastProps on
+        if (!CharacterLibrary.wear(scene, spawned, { ...lookOf(p), card: cardOf(cardRef.current) })) { swapBody(); return; }
         // the slot's height and build, absolutely from the spawn's own scale (never compounding across edits)
         applyProportions(spawned, p.frame ? { heightScale: p.frame.heightScale, buildScale: p.frame.buildScale } : { heightScale: 1, buildScale: 1 }, baseScale);
         // CREATOR-PLAN phase 4b: this is the Studio, so its scene carries the slot's presentation size, applied on top of
@@ -227,29 +277,11 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
         picker?.invalidate();
         stage.gate.kick();
       };
-      let lastProps: PreviewLook = { face, palette, jersey, wardrobe, accessories, creator, wornParts, frame, presentation };
+      retoolRef.current = () => { if (!heroParam && urlOf(askOf(lastProps)) !== shownUrl) swapBody(); };
       applyRef.current(lastProps);
-      onMorphsRef.current?.(morphNamesOf(spawned.meshes));
+      tellMorphs();
       // a slot with another body: the old one goes, the new one is spawned and dressed with the same draft
-      let respawning: Promise<void> | null = null;
-      respawnRef.current = (kind: HeroBodyKind) => {
-        if (heroParam || kind === bodyKind) return;
-        const run = async () => {
-          bodyKind = kind;
-          const next = await CharacterLibrary.spawn(scene, urlForHeroBody(kind), { identity: false, role: 'player' });
-          if (disposed) { next.dispose(); return; }
-          next.root.rotation.y = spawned.root.rotation.y;
-          spawned.dispose();
-          spawned = next;
-          picker = null; pickCloth = null;
-          baseScale = spawned.root.scaling.clone();
-          stage.setBody(spawned);
-          applyRef.current?.(lastProps);
-          onMorphsRef.current?.(morphNamesOf(spawned.meshes));
-          if (!disposed) { prewarmPaint(spawned); stage.gate.kick(3000); }
-        };
-        respawning = (respawning ?? Promise.resolve()).then(run).catch((e) => console.error('[closet] preview respawn failed', e));
-      };
+      respawnRef.current = (kind: HeroBodyKind) => { if (heroParam || kind === bodyKind) return; bodyKind = kind; applyRef.current?.(lastProps); };
       // CREATOR-PLAN phase 3: build the body's paint map in the background now, so the first paint shows at once
       prewarmPaint(spawned);
       stage.gate.kick(3000);   // phase 4d: the map builds over the next frames, so keep drawing a moment
@@ -567,6 +599,8 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
   // phase 4d: the tab or the selection moved — reframe
   const focusKey = studio ? `${studio.tab}|${studio.focus ? (studio.focus.kind === 'part' ? studio.focus.bone : studio.focus.kind === 'cloth' ? `${studio.focus.cloth}${studio.focus.long ? 'L' : ''}${studio.focus.hood ? 'H' : ''}` : studio.focus.region) : ''}` : '';
   useEffect(() => { reframeRef.current?.(); }, [focusKey]);
+  // lane/hero-closet: a tool that works on today's body opened or closed
+  useEffect(() => { retoolRef.current?.(); }, [studio?.tab]);
 
   const knob = (kind: 'move' | 'rotate' | 'scale', label: string, style: React.CSSProperties, glyph: string) => (
     <button type="button" aria-label={label} title={label} onPointerDown={(e) => knobDownRef.current?.(kind, e)}
