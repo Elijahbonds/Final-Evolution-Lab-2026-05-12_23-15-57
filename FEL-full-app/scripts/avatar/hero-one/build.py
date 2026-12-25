@@ -27,7 +27,7 @@ C, weld = b['c'], b['weld']; UP = np.array([0, 1., 0]); comp = components(b['idx
 J, H = cached('drape', lambda: (lambda h: (jersey(d, h), h))(shorts(d)), *CLOTH, on=SHAPE); sk = Skin(b); say('drape'); J['over'] = H
 legs = lambda W: W[:, B['LeftUpLeg']] + W[:, B['LeftLeg']] - W[:, B['RightUpLeg']] - W[:, B['RightLeg']]
 def down(S, depth):      # the fold goes straight down into the skin that ships, so where the two meet is as even as the edge
-    def f(P, N, W): r = [S.find_nearest(Vector(p.tolist())) for p in P]; return np.array([np.array(q[0]) - np.array(q[1]) * depth for q in r]), W
+    def f(P, N, W): r = [S.find_nearest(Vector(p.tolist())) for p in P]; return np.array([np.array(q[0]) - np.array(q[1]) * depth for q in r]), sk.on(P, 0)[1]      # and moves with that skin, or its lower edge comes up through it in teeth when the arm hangs
     return f
 def cap(P, N, W): p, w = sk.on(P + UP * .034, .002, legs(W)); return p, W * .5 + w * .5
 def tailor(S, hj, hs, lift_, ij=4, is_=5, like=None):
@@ -100,7 +100,8 @@ Pu = plain_body(); Nu = vnormals(Pu, b['idx'], weld); own = cached('aobare', lam
 tb = [k for k in NAMED if np.linalg.norm(b['targets0'][k][from_[np.unique(Fs[see])]], axis=1).max() > 3e-4]      # the shapes that reach the neck
 mk = (long_(Fs, P[from_], .0135) & (hand[from_][Fs].max(1) < .5))[see]; Pb, Fb2, ab = refine(P[from_], Fs[see], N0[from_], [N0[from_], uvb, b['W'][from_], C[from_], aou[from_][:, None], b['uv'][from_], t_[from_][:, None], *[b['targets0'][k][from_] for k in tb]], mk); Fb2, _, Pb, *ab = compact(Fb2, Pb, *ab); Nb, ub, Wb, Cb, aob, ob, pb = ab[:7]; tbody = dict(zip(tb, ab[7:]))
 Nb = Nb / np.linalg.norm(Nb, axis=1, keepdims=True); Nb = rim_kept(Pb, Fb2, Nb)
-Fu, _, Pun, Nun, uu, Wu, Cu, au, ou, pu = compact(Fs[hid], Pu[from_], Nu[from_], uvb, b['W'][from_], C[from_], aou[from_][:, None], b['uv'][from_], t_[from_][:, None]); under = dict(p=Pun, n=Nun, uv=uu, idx=Fu, W=Wu); under, _ = ph.decimate(under, min(1, 3000 / len(Fu)), np.zeros(len(Pun))); J2 = lambda x, y: np.r_[x, y]
+Fu, _, Pun, Nun, uu, Wu, Cu, au, ou, pu = compact(Fs[hid], Pu[from_], Nu[from_], uvb, b['W'][from_], C[from_], aou[from_][:, None], b['uv'][from_], t_[from_][:, None]); under = dict(p=Pun, n=Nun, uv=uu, idx=Fu, W=Wu); fork = lambda p: smoothstep(.17, .09, np.linalg.norm(p - [0, .85, 0], axis=1))      # kept fine where the legs meet: one long edge from leg to leg tears when they part
+under, _ = ph.decimate(under, min(1, 3000 / len(Fu)), fork(Pun)); J2 = lambda x, y: np.r_[x, y]
 bm = cached('bodymap', lambda: bake_skin(SZ, J2(Pun, Pb), J2(Nun, Nb), J2(Fu, Fb2 + len(Pun)), J2(uu, ub), J2(ou, ob), src, {'plain': J2(pu, pb)}, J2(au, aob), J2(Cu, Cb), who, b), *SKN, 'chart.py', on=(*HON, 'skin'), by=(Pb, ub, Pun)); say('body maps: body', len(Fb2), 'under the clothes', len(Fu), 'neck shapes', tb)
 
 # ── eyes, lashes, the mouth's inside ──
@@ -139,15 +140,18 @@ mats = [flat('teeth', 'teeth', .35), mat('skin.face', 'face', **SKINF0, **face_n
 images = {'eye': em, 'lash': lim, 'teeth': tim, 'hair': hair_im, 'hair_n': hair_n}
 for t, s in (('face', fm), ('body', bm), ('cloth', cloth), ('shoe', sm)): images[t] = s['base']; images[t + '_n'] = s['normal']; images[t + '_orm'] = s['orm']
 n = written(OUT, prims, mats, images, False); say('wrote', OUT, 'tris', n, {p['name']: len(p['idx']) for p in prims}, os.path.getsize(OUT) // 1024, 'KB')
+def no_specks(im):
+    """A hair picture without its loose crumbs: at a phone's size they read as dots on the forehead, not as hairs."""
+    from scipy.ndimage import label; l, n = label(im[..., 3] > 100); size = np.bincount(l.ravel()); small = size < .00012 * l.size; small[0] = False; o = im.copy(); o[..., 3][small[l]] = 0; return o
 if '--phone' in A:
     # ── the phone's file: the same person, fewer triangles, three materials (skin, eyes, everything worn and the hair), two squares of maps ──
     S = 2048; FP, BP, CP, SP, HP = (0, 0, 1024, 1504), (1024, 0, 1024, 1024), (0, 0, 1472, 1472), (1472, 0, 576, 576), (1472, 576, 576, 576)
     n0 = len(P); al_ = np.r_[np.arange(n0), from_]; uvp = np.r_[ph.place(fuv, S, *FP), ph.place(uvb, S, *BP)]; Fp = np.r_[b['idx'][bare & isf], Fs[see] + n0]; Np = vnormals(P, b['idx'], weld); arms = smoothstep(.13, .16, np.abs(C[:, 0])) * smoothstep(.42, .30, np.abs(C[:, 0])); neck = smoothstep(1.40, 1.44, C[:, 1]) * smoothstep(1.56, 1.50, C[:, 1])
-    pn = [*NAMED, *PHONE]; keep = np.maximum(np.maximum(masks['eyes'], masks['lips']), .55 * masks['nose']) + .22 * (comp == headc) - .30 * (hair_edge(C, who) > .02); keep = np.clip(np.maximum(keep, np.maximum(.34 * arms, .62 * neck)) - .6 * (hand > .5), 0, 1); full = dict(p=P[al_], n=Np[al_], uv=uvp, idx=Fp, W=b['W'][al_]); rows_p = lambda v: v[al_]
-    sk2, st = ph.decimate(full, who.get('phone', {}).get('skin', .64), keep[al_], {**{k: b['targets'][k][al_] for k in pn}, '_lips': masks['lips'][al_][:, None] * 1., '_pocket': pocket[al_][:, None]}); un2, _ = ph.decimate({**under, 'uv': ph.place(under['uv'], S, *BP)}, min(1, 1000 / len(under['idx'])), np.zeros(len(under['p']))); sk2['n'] = quiet(sk2['n'], np.clip(st.pop('_lips')[:, 0], 0, 1), np.clip(st.pop('_pocket')[:, 0], 0, 1)); say('phone skin', len(sk2['idx']))
+    pn = [*NAMED, *PHONE]; keep = np.maximum(np.maximum(masks['eyes'], masks['lips']), .55 * masks['nose']) + .22 * (comp == headc) - .30 * (hair_edge(C, who) > .02); pit = smoothstep(.11, .13, np.abs(C[:, 0])) * smoothstep(.215, .195, np.abs(C[:, 0])) * smoothstep(1.26, 1.29, C[:, 1]) * smoothstep(1.41, 1.38, C[:, 1]); keep = np.maximum(keep, .7 * pit); keep = np.clip(np.maximum(keep, np.maximum(.34 * arms, .62 * neck)) - .6 * (hand > .5), 0, 1); full = dict(p=P[al_], n=Np[al_], uv=uvp, idx=Fp, W=b['W'][al_]); rows_p = lambda v: v[al_]
+    sk2, st = ph.decimate(full, who.get('phone', {}).get('skin', .64), keep[al_], {**{k: b['targets'][k][al_] for k in pn}, '_lips': masks['lips'][al_][:, None] * 1., '_pocket': pocket[al_][:, None]}); un2, _ = ph.decimate({**under, 'uv': ph.place(under['uv'], S, *BP)}, min(1, 1000 / len(under['idx'])), fork(under['p'])); sk2['n'] = quiet(sk2['n'], np.clip(st.pop('_lips')[:, 0], 0, 1), np.clip(st.pop('_pocket')[:, 0], 0, 1)); say('phone skin', len(sk2['idx']))
     gj, gs = tailor(BVHTree.FromPolygons(sk2['p'].tolist(), sk2['idx'].tolist()), (.0185, .0100), (.0225, .0180), .0048, like=mj)
     at2, cloth2 = cached('clothphone', lambda: bake((J, H), (gj, gs), SZ, MIRROR, ao, who), *CLOTH, 'skinfit.py', 'cloth_maps.py', on=SHAPE, by=(gj['P'], gs['P'])); cl = [worn_part(m, g is H, ph.place(mesh_uv(at2, g, m), S, *CP)) for g, m in zip((J, H), (gj, gs))]; say('phone cloth')      # its own map: folds and stripes painted for its own, coarser cloth
-    fp = footwear(b, sk, .5); fp['uv'] = ph.place(fp['uv'], S, *SP); hp, hi2, hn2 = cached('hairphone', lambda: hair_of(False), *SKN, 'locks.py', on=HON); hp['uv'] = np.c_[hp['uv'][:, 0], hp['uv'][:, 1] % 1.0 if braided else hp['uv'][:, 1]]; hp = {**hp, 'uv': ph.place(hp['uv'], S, *HP)}; worn = join([*cl, fp]); hpt = riding(hp); ey = eyeballs(b, 16, 7)
+    fp = footwear(b, sk, .5); fp['uv'] = ph.place(fp['uv'], S, *SP); hp, hi2, hn2 = cached('hairphone', lambda: hair_of(False), *SKN, 'locks.py', on=HON); hi2 = no_specks(hi2) if not braided else hi2; hp['uv'] = np.c_[hp['uv'][:, 0], hp['uv'][:, 1] % 1.0 if braided else hp['uv'][:, 1]]; hp = {**hp, 'uv': ph.place(hp['uv'], S, *HP)}; worn = join([*cl, fp]); hpt = riding(hp); ey = eyeballs(b, 16, 7)
     # the hair shares the clothes' material on a phone, which shines more than hair does: its sheet is rough and a little shaded to make up for it. assumption: by eye against the desktop's
     A1, A2 = ph.sheet(S, [(fm, *FP), (bm, *BP)]), ph.sheet(S, [(cloth2, *CP), (sm, *SP), ({'base': hi2, 'orm': np.full((8, 8, 3), [215, 215, 0], np.uint8), **({'normal': hn2} if hn2 is not None else {})}, *HP)]); al = np.full((S, S), 255, np.uint8); al[HP[1]:HP[1] + HP[3], HP[0]:HP[0] + HP[2]] = np.asarray(Image.fromarray(hi2[..., 3]).resize(HP[2:], Image.LANCZOS)); A2['base'] = np.dstack([A2['base'], al])
     im2 = {'eye': np.asarray(Image.fromarray(em).resize((512, 512), Image.LANCZOS))}
