@@ -23,8 +23,8 @@ const people: Record<string, unknown> = {}, looks: unknown[] = [];
 for (const [name, p] of Object.entries(SIX)) {
   const start = START_FACES.find((f) => f.id === p.face)!, w = wearFace(defaultFace(), emptyCreatorDoc(), start, !!p.her); let doc = p.skin ? withSkin(w.doc, p.skin) : w.doc;
   for (const [art, place, colours] of p.ink ?? []) { const l = newLayer(doc.paint, 'tattoo', colours ?? INK, { art, ...atPlace(TATTOO_PLACES[tattooKind(art)].find((q) => q.id === place)!) }); if (l) doc = { ...doc, paint: [...doc.paint, l] }; }
-  const [jersey, shorts, shoes, accent] = p.kit, body = p.her ? 'kit-female' : 'kit-male', face = { ...defaultFace(), ...w.face }, tank = { ...doc, clothes: [{ id: 'c1', kind: 'top', style: 'tank', colour: jersey }] };
-  people[name] = { body, face, doc: sanitizeCreatorDoc(tank), palette: { jersey, shorts, shoes, accent }, jersey: { number: 0, name: '' } };
-  looks.push({ name, look: { body, face, doc: tank, palette: { jersey, shorts, shoes, accent } }, cams: ['face', 'three', 'bust', 'armL', 'armR'], wait: 6000 });
+  const [jersey, shorts, shoes, accent] = p.kit, body = p.her ? 'kit-female' : 'kit-male', face = { ...defaultFace(), ...w.face };
+  people[name] = { body, face, doc: sanitizeCreatorDoc(doc), palette: { jersey, shorts, shoes, accent }, jersey: { number: 0, name: '' } };
+  looks.push({ name, look: { body, face, doc, palette: { jersey, shorts, shoes, accent } }, cams: ['face', 'three', 'bust', 'armL', 'armR'], wait: 6000 });
 }
-writeFileSync(process.argv[2], JSON.stringify(people)); writeFileSync(process.argv[3], JSON.stringify({ studio: [], stage: [{ name: 'six', feel: { 'art.builderBar': 1 }, looks }] }));
+writeFileSync(process.argv[2], JSON.stringify(people)); writeFileSync(process.argv[3], JSON.stringify({ studio: [], stage: [{ name: 'six', feel: { 'art.builderBar': 1, 'art.heroOne': 2 }, looks }] }));

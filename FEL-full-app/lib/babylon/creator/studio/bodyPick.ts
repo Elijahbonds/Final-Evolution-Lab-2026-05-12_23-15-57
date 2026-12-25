@@ -12,6 +12,7 @@ import type { AbstractMesh, Camera, Mesh, Scene, Skeleton, TransformNode } from 
 import { boneNode } from '../../anim/boneLookup';
 import { bareBone, classify, type Atom, type BodyChart, type V3 } from '../paint/bodyChart';
 import { chartForBody, geometryKey, isPaintBody, restSkin, wrapForBody } from '../paint/surfaceMap';
+import { refOf } from '../../core/finishedRef';
 import { rigFrames, type RigFrames } from '../parts/rigFrames';
 import { nodeMatrix } from '../parts/placement';
 import { atomAt, lerpAt, rayTriangles, type TriHit } from './pickMath';
@@ -63,7 +64,8 @@ export class BodyPicker {
   private chartKey = '';
   private skin: Mesh | null = null;
   constructor(private body: PickBody) {
-    const b = body.meshes.find((m) => isPaintBody(m.name)) as Mesh | undefined;
+    // (a finished body in parts is charted as the one skin made of them)
+    const b = refOf(body.root)?.body ?? body.meshes.find((m) => isPaintBody(m.name)) as Mesh | undefined;
     this.skin = b ?? null;
     if (b) { this.chart = chartForBody(b); this.chartKey = geometryKey(b); }
   }

@@ -7,7 +7,7 @@
 // garments, the hair styles, accessories, the Closet's identity) are skipped for it: they would paint over its own maps. Its skeleton,
 // clips, foot planting, grounding, eyes and face life are the same code every body uses. If the file will not load, today's body does.
 
-import { Color3, PBRMaterial, Texture } from '@babylonjs/core';
+import { Color3, Mesh, PBRMaterial, Texture, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, Scene, TransformNode } from '@babylonjs/core';
 
 // The switch, the files and who gets them: playerBody.ts (the one answer every door asks). Kept exported from here too.
@@ -33,10 +33,42 @@ export const HERO_ONE_OWN = 0.06;
  *  `assumption:` the amount, by eye. */
 export const HERO_ONE_THROUGH = 0.12;
 /** The few material settings a glTF file cannot carry. The maps stay the file's own. */
+/**
+ * lane/builder-bar: his files carry normal maps and no tangents. The shader then works the map's directions out per triangle, and where the sculpt is strong (the
+ * neck's two cords, the collar bones) every triangle shows as a flat patch in close light. One smooth tangent a corner, the way the file format defines them
+ * (the map's green runs up the picture). Computers only: a phone keeps its memory. Shared by every body made from the same file, so it is worked out once.
+ */
+export function smoothTangents(m: AbstractMesh): boolean {
+  const mat = m.material as PBRMaterial | null;
+  if (!(m instanceof Mesh) || !m.geometry || !mat?.bumpTexture || m.isVerticesDataPresent(VertexBuffer.TangentKind)) return false;
+  const P = m.getVerticesData(VertexBuffer.PositionKind), N = m.getVerticesData(VertexBuffer.NormalKind), U = m.getVerticesData(VertexBuffer.UVKind), I = m.getIndices();
+  if (!P || !N || !U || !I) return false;
+  const n = P.length / 3, S = new Float32Array(n * 3), T = new Float32Array(n * 3), out = new Float32Array(n * 4);
+  for (let t = 0; t + 2 < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2], u1 = U[b * 2] - U[a * 2], v1 = U[b * 2 + 1] - U[a * 2 + 1], u2 = U[c * 2] - U[a * 2], v2 = U[c * 2 + 1] - U[a * 2 + 1], d = u1 * v2 - u2 * v1;
+    if (Math.abs(d) < 1e-14) continue;
+    for (let k = 0; k < 3; k++) {
+      const e1 = P[b * 3 + k] - P[a * 3 + k], e2 = P[c * 3 + k] - P[a * 3 + k], s = (e1 * v2 - e2 * v1) * Math.sign(d), w = (e2 * u1 - e1 * u2) * Math.sign(d);
+      for (const i of [a, b, c]) { S[i * 3 + k] += s; T[i * 3 + k] += w; }
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const x = N[i * 3], y = N[i * 3 + 1], z = N[i * 3 + 2]; let sx = S[i * 3], sy = S[i * 3 + 1], sz = S[i * 3 + 2];
+    const q = sx * x + sy * y + sz * z; sx -= x * q; sy -= y * q; sz -= z * q;
+    let l = Math.hypot(sx, sy, sz);
+    if (l < 1e-12) { if (Math.abs(x) < 0.9) { sx = 0; sy = z; sz = -y; } else { sx = -z; sy = 0; sz = x; } l = Math.hypot(sx, sy, sz) || 1; }
+    sx /= l; sy /= l; sz /= l; out[i * 4] = sx; out[i * 4 + 1] = sy; out[i * 4 + 2] = sz;
+    out[i * 4 + 3] = (y * sz - z * sy) * T[i * 3] + (z * sx - x * sz) * T[i * 3 + 1] + (x * sy - y * sx) * T[i * 3 + 2] > 0 ? -1 : 1;
+  }
+  m.setVerticesData(VertexBuffer.TangentKind, out, false, 4);
+  return true;
+}
+
 export function finishHeroOne(meshes: readonly AbstractMesh[], scene: Scene, tier: string): number {
   const seen = new Set<PBRMaterial>();
   const aniso = tier === 'mobile' ? 4 : 8;
   for (const m of meshes) {
+    if (tier !== 'mobile') smoothTangents(m);
     // A skinned part is culled by a box that does not follow the bones: leaning into the defence stance, his face, eyes, lashes, mouth and hair
     // all left the picture (desktop, 2026-12-24). One box for the whole body cured it live but not as built: groundSnap measures every part's
     // own box again after this. So his parts are never culled; the cost is their draws while he is off the screen.

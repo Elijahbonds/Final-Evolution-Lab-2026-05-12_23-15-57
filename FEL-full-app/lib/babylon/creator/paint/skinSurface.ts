@@ -15,6 +15,8 @@ import type { PaintRegion } from '../../../creator/look/doc';
 export interface SkinSurface {
   /** rest positions (3), UVs (2) and triangles of all the skin, seams split as the mesh has them */
   P: Float32Array; uv: Float32Array; F: Uint32Array;
+  /** the triangles this picture holds (a finished body's face has a picture of its own): all of them when left out. The walk over the skin always uses F. */
+  draw?: Uint32Array;
   /** vertex → its welded twin's id; welded positions, normals (3) and neighbours (CSR) */
   weld: Uint32Array; Q: Float32Array; N: Float32Array; at: Uint32Array; to: Uint32Array;
   /** each vertex on the second chart */
@@ -25,7 +27,9 @@ export interface SkinSurface {
 /** Per tile: (right, up) in metres for its TILE² texels, NaN off the stencil. */
 export type Stencil = Map<number, Float32Array>;
 
-export function buildSurface(P: Float32Array, uv: Float32Array, F: Uint32Array, chart: BodyChart, cls: Classified): SkinSurface {
+/** `bridge` (m): a body in separate parts whose edges lie near each other but share no vertices: an edge vertex is joined to the skin it nearly touches,
+ *  so a tattoo runs on from one part to the next. */
+export function buildSurface(P: Float32Array, uv: Float32Array, F: Uint32Array, chart: BodyChart, cls: Classified, bridge = 0): SkinSurface {
   const n = P.length / 3, ids = new Map<string, number>(), weld = new Uint32Array(n), q: number[] = [];
   for (let v = 0; v < n; v++) {
     const k = `${Math.round(P[v * 3] * 5e3)},${Math.round(P[v * 3 + 1] * 5e3)},${Math.round(P[v * 3 + 2] * 5e3)}`;
@@ -40,6 +44,7 @@ export function buildSurface(P: Float32Array, uv: Float32Array, F: Uint32Array, 
     for (const [p, r, s] of [[a, b, c], [b, a, c], [c, a, b]]) { N[p * 3] += nx; N[p * 3 + 1] += ny; N[p * 3 + 2] += nz; near[p].add(r); near[p].add(s); }
   }
   for (let v = 0; v < m; v++) { const l = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1; N[v * 3] /= l; N[v * 3 + 1] /= l; N[v * 3 + 2] /= l; }
+  if (bridge > 0) joinEdges(Q, N, F, weld, near, bridge);
   const at = new Uint32Array(m + 1), to: number[] = []; for (let v = 0; v < m; v++) { at[v] = to.length; to.push(...near[v]); } at[m] = to.length;
   // the triangles' winding may face in: point every normal out of the trunk (all of one mesh's agree)
   const g = GROUPS.indexOf('torso'), G = chart.groups[g]; let out = 0;
@@ -48,6 +53,28 @@ export function buildSurface(P: Float32Array, uv: Float32Array, F: Uint32Array, 
   // the chart runs left to right as you look at the chest: at its front that is +r with up +a
   const c = cross(G.a, G.f), hand = c[0] * G.r[0] + c[1] * G.r[1] + c[2] * G.r[2] >= 0 ? 1 : -1;
   return { P, uv, F, weld, Q, N, at, to: Uint32Array.from(to), chart, cls, hand };
+}
+/** Join every open edge's vertices to the nearest skin they are not already part of (four each, facing the same way). */
+function joinEdges(Q: Float32Array, N: Float32Array, F: Uint32Array, weld: Uint32Array, near: Set<number>[], reach: number): void {
+  const m = near.length, seen = new Map<number, number>(), rim = new Set<number>();
+  for (let i = 0; i + 2 < F.length; i += 3) for (const [x, y] of [[0, 1], [1, 2], [2, 0]]) { const a = weld[F[i + x]], b = weld[F[i + y]]; if (a !== b) { const k = Math.min(a, b) * m + Math.max(a, b); seen.set(k, (seen.get(k) ?? 0) + 1); } }
+  for (const [k, n] of seen) if (n === 1) { rim.add(Math.floor(k / m)); rim.add(k % m); }
+  // which piece of skin each vertex belongs to: an edge is joined only to another piece
+  const piece = new Int32Array(m).fill(-1); let pieces = 0;
+  for (let v = 0; v < m; v++) { if (piece[v] >= 0 || !near[v].size) continue; const stack = [v]; piece[v] = pieces; while (stack.length) for (const q of near[stack.pop()!]) if (piece[q] < 0) { piece[q] = pieces; stack.push(q); } pieces++; }
+  if (pieces < 2) return;
+  const cell = (v: number): string => `${Math.floor(Q[v * 3] / reach)},${Math.floor(Q[v * 3 + 1] / reach)},${Math.floor(Q[v * 3 + 2] / reach)}`, grid = new Map<string, number[]>();
+  for (let v = 0; v < m; v++) if (piece[v] >= 0) { const k = cell(v), g = grid.get(k); if (g) g.push(v); else grid.set(k, [v]); }
+  const joins: [number, number][] = [];
+  for (const v of rim) {
+    const cx = Math.floor(Q[v * 3] / reach), cy = Math.floor(Q[v * 3 + 1] / reach), cz = Math.floor(Q[v * 3 + 2] / reach), hit: [number, number][] = [];
+    for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) for (const q of grid.get(`${cx + x},${cy + y},${cz + z}`) ?? []) {
+      if (piece[q] === piece[v] || N[q * 3] * N[v * 3] + N[q * 3 + 1] * N[v * 3 + 1] + N[q * 3 + 2] * N[v * 3 + 2] < 0.5) continue;
+      const d = Math.hypot(Q[q * 3] - Q[v * 3], Q[q * 3 + 1] - Q[v * 3 + 1], Q[q * 3 + 2] - Q[v * 3 + 2]); if (d <= reach) hit.push([d, q]);
+    }
+    hit.sort((a, b) => a[0] - b[0]); for (const [, q] of hit.slice(0, 4)) joins.push([v, q]);
+  }
+  for (const [a, b] of joins) { near[a].add(b); near[b].add(a); }
 }
 type V = [number, number, number];
 const cross = (a: ArrayLike<number>, b: ArrayLike<number>): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -144,10 +171,10 @@ export function layOut(S: SkinSurface, spot: Spot, frame: { right: V; up: V }, r
 }
 
 /** Fill two numbers per vertex (`val`, welded or not by `id`) into texels, tile by tile, `pad` texels past every UV edge. */
-function fill(S: SkinSurface, map: SurfaceMap, val: Float32Array, id: (v: number) => number, keep: (i: number) => boolean, pad: number): Stencil {
-  const { F, uv } = S, size = map.size, n = map.tiles.n, out: Stencil = new Map(), gap = new Map<number, Float32Array>();
+function fill(S: SkinSurface, map: SurfaceMap, val: Float32Array, id: (v: number) => number, keep: (F: Uint32Array, i: number) => boolean, pad: number): Stencil {
+  const F = S.draw ?? S.F, { uv } = S, size = map.size, n = map.tiles.n, out: Stencil = new Map(), gap = new Map<number, Float32Array>();
   for (let i = 0; i + 2 < F.length; i += 3) {
-    if (!keep(i)) continue;
+    if (!keep(F, i)) continue;
     const v = [F[i], F[i + 1], F[i + 2]], x = v.map((q) => uv[q * 2] * size), y = v.map((q) => uv[q * 2 + 1] * size), a = v.map((q) => val[id(q) * 2]), b = v.map((q) => val[id(q) * 2 + 1]);
     const area = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]); if (Math.abs(area) < 1e-9) continue;
     const X0 = Math.max(0, Math.floor(Math.min(...x) - pad)), X1 = Math.min(size - 1, Math.ceil(Math.max(...x) + pad)), Y0 = Math.max(0, Math.floor(Math.min(...y) - pad)), Y1 = Math.min(size - 1, Math.ceil(Math.max(...y) + pad));
@@ -181,8 +208,8 @@ export function stencilAt(S: SkinSurface, map: SurfaceMap, group: number, ang: n
   const r = Math.ceil(reach * 40) / 40;   // 2.5 cm steps, so a size slider does not lay it out again every pixel
   return cached(S, `${map.size}:${group}:${ang.toFixed(4)}:${t.toFixed(4)}:${r}`, () => {
     const spot = spotAt(S, group, ang, t); if (!spot) return new Map();
-    const uv = layOut(S, spot, frameAt(S, group, spot), r), { F, weld, Q } = S;
-    return fill(S, map, uv, (v) => weld[v], (i) => {
+    const uv = layOut(S, spot, frameAt(S, group, spot), r), { weld, Q } = S;
+    return fill(S, map, uv, (v) => weld[v], (F, i) => {
       const w = [weld[F[i]], weld[F[i + 1]], weld[F[i + 2]]]; let least = Infinity;
       for (const q of w) { if (Number.isNaN(uv[q * 2])) return false; least = Math.min(least, Math.hypot(uv[q * 2], uv[q * 2 + 1])); }
       if (least > r) return false;
@@ -196,6 +223,6 @@ export function regionFade(S: SkinSurface, map: SurfaceMap, regions: readonly Pa
   return cached(S, `${map.size}:fade:${regions.join()}`, () => {
     const n = S.P.length / 3, w = new Float32Array(n * 2), ids = [...new Set(regions.flatMap((r) => REGION_ATOMS[r].map(atomIndex)))];
     for (let v = 0; v < n; v++) for (const a of ids) w[v * 2] += S.cls.atomW[v * ATOM_COUNT + a];
-    return fill(S, map, w, (v) => v, (i) => w[S.F[i] * 2] + w[S.F[i + 1] * 2] + w[S.F[i + 2] * 2] > 0.6, padOf(map));
+    return fill(S, map, w, (v) => v, (F, i) => w[F[i] * 2] + w[F[i + 1] * 2] + w[F[i + 2] * 2] > 0.6, padOf(map));
   });
 }

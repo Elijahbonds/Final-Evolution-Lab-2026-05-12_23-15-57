@@ -7,9 +7,11 @@ import { gateContainerRig } from '../anim/rigNormalize';
 import { defaultEquipped, defaultFace, SKIN_TONES } from '../../closet/wearable-catalog';
 import { hairMeshesOf } from '../creator/hair/renderHair';
 import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
-import { dressHeroOne, fitMesh, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS } from './heroOneDress';
+import { bareScale, dressHeroOne, skinOf, finishedFace, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS } from './heroOneDress';
 import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, widen, type Rect } from './heroOnePaint';
 import { HERO_ONE_CAN } from './heroOneWho';
+import { finishedPaintOf } from '../creator/paint/renderPaint';
+import { emptyCreatorDoc as blankDoc } from '../../creator/look/doc';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
 import { ownMaterials } from './mirrorLook';
 
@@ -44,10 +46,12 @@ describe.each([['desktop', HERO_ONE_URL], ['mobile', HERO_ONE_MOBILE_URL]] as co
     expect(hair).toBeTruthy(); expect(hairMeshesOf(b.body.root)[0]).toBe(hair);
     expect(isDressed(b.body.root)).toBe(true); b.body.root.dispose(); expect(isDressed(b.body.root)).toBe(false); b.scene.dispose();
   }, 60_000);
-  it('the hair is fitted to one bare head, and that mesh does not stay', async () => {
-    const b = await up(url, tier), n = b.scene.meshes.length, fit = fitMesh(b.body, b.scene)!;
-    fit.refreshBoundingInfo(); expect(fit.getBoundingInfo().boundingBox.maximum.y).toBeLessThan(1.714);   // the scalp, not the twists over it (1.72)
-    fit.dispose(); expect(b.scene.meshes.length).toBe(n); b.scene.dispose();
+  it('the body is one bare skin for what is laid on it: hidden, whole, and gone with the body', async () => {
+    const b = await up(url, tier), n = b.scene.meshes.length, R = skinOf(b.body, b.scene)!;
+    R.body.refreshBoundingInfo(); expect(R.body.getBoundingInfo().boundingBox.maximum.y).toBeLessThan(1.714);   // the scalp, not the twists over it (1.72)
+    expect([R.body.isEnabled(), R.body.isVisible, R.body.getTotalVertices()]).toEqual([false, false, R.body.getTotalVertices()]); expect(R.parts.reduce((a, p) => a + p.count, 0)).toBeGreaterThan(3000);
+    expect(skinOf(b.body, b.scene)).toBe(R);
+    b.body.root.dispose(); expect(b.scene.meshes.length).toBeLessThan(n); expect(R.body.isDisposed()).toBe(true); b.scene.dispose();
   }, 60_000);
   it('a built style takes the own cut off and its own comes back', async () => {
     const b = await up(url, tier), can = { ...HERO_ONE_CAN, builtHair: new Set(['Afro']) };
@@ -58,6 +62,17 @@ describe.each([['desktop', HERO_ONE_URL], ['mobile', HERO_ONE_MOBILE_URL]] as co
     dressHeroOne(b.body, id(), b.scene, tier, can); expect([hairMeshesOf(b.body.root).length, drawn()]).toEqual([0, whole]);
     b.scene.dispose();
   }, 60_000);
+  it('height, build, a beard, paint and a full suit all go on, and all come off again', async () => {
+    const b = await up(url, tier), doc = blankDoc(), drawn = (): number => b.body.meshes.filter((m) => m.isVisible && m.isEnabled(false)).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0), whole = drawn(), was = b.body.root.scaling.clone();
+    doc.hair = { ...(doc.hair ?? {}), beard: 'full' } as never;
+    doc.paint = [{ id: 'a', type: 'fill', region: 'forearmLeft', surface: 'both', at: { x: 0.5, y: 0.5, rot: 0, scale: 1, stretch: 1 }, colours: ['#1040C0'], opacity: 1, mirror: false }] as never;
+    dressHeroOne(b.body, { ...id(), proportions: { heightScale: 1.03, buildScale: 1.02 } as never, creator: doc }, b.scene, tier);
+    expect(b.body.root.scaling.y / was.y).toBeCloseTo(1.03, 3); expect(b.body.root.scaling.x / was.x).toBeGreaterThan(1.03);
+    expect(hairMeshesOf(b.body.root).length).toBeGreaterThan(0);
+    const R = skinOf(b.body, b.scene)!; expect(finishedPaintOf(R.body)!.pages.length).toBe(new Set(R.parts.map((p) => p.mesh.material)).size);
+    const suit = blankDoc(); suit.flags.suit = true; dressHeroOne(b.body, { ...id(), creator: suit }, b.scene, tier); expect(drawn()).not.toBe(whole);
+    dressHeroOne(b.body, id(), b.scene, tier); expect(drawn()).toBe(whole); expect(bareScale(b.body.root).y).toBeCloseTo(was.y, 6); b.scene.dispose();
+  }, 120_000);
 });
 
 describe('the numbers it paints with', () => {
@@ -76,4 +91,11 @@ describe('the numbers it paints with', () => {
     for (const s of [...Object.values(HERO_ONE_SHEETS), HERO_ONE_PHONE_SHEET]) expect((s.zones ?? []).length).toBeLessThanOrEqual(MAX_ZONES);
   });
   it('WebGPU is not painted', () => { expect([canPaint({ isWebGPU: true }), canPaint({})]).toEqual([false, true]); const s = new Scene(new NullEngine()), p = new HeroPaintPlugin(new PBRMaterial('m', s)); expect([p.isCompatible(ShaderLanguage.WGSL), p.getCustomCode('fragment', ShaderLanguage.WGSL)]).toEqual([false, null]); s.dispose(); });
+});
+describe('a menu option is a face shape', () => {
+  it('and a slider of the same name wins', () => {
+    expect(finishedFace(id({ nose: 'Wide', mouth: 'Full' }))).toMatchObject({ noseWide: 0.8, lipsFull: 0.85 });
+    expect(finishedFace(id({ nose: 'Wide', sliders: { noseWide: 0.2 } })).noseWide).toBeCloseTo(0.2, 5);
+    expect(Object.values(finishedFace(id())).filter((v) => v > 0)).toEqual([]);
+  });
 });

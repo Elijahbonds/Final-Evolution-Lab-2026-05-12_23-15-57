@@ -466,6 +466,12 @@ function attachJerseyPlate(spawn: SpawnedCharacter, jersey: JerseyConfig, accent
   spawn.meshes.push(plate);
 }
 
+/** lane/builder-bar: a jersey of its own on a finished body (finishedPack.ts) takes its colour and the number plate as it does on today's body. `meshes`: that jersey alone. */
+export function dressPackTop(spawn: SpawnedCharacter, id: Pick<PlayerIdentity, 'jersey'>, jersey: string, accent: string): void {
+  tintSlot(spawn, ['jersey', 'top', 'shirt', 'tee'], jersey);
+  if (id.jersey && (id.jersey.name || id.jersey.number > 0)) attachJerseyPlate(spawn, id.jersey, accent); else removeJerseyPlate(spawn);
+}
+
 function matColor(m: TintMat): Color3 | undefined {
   return m.albedoColor ?? m.diffuseColor;
 }

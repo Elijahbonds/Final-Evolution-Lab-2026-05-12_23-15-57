@@ -12,6 +12,7 @@ import { followSkin, HEAD_BAND_MIN } from './headSkin';
 import { emptyAnchors, type Ctx } from './prims';
 import { STYLE_RECIPES } from './styles';
 import { beard } from './beards';
+import { addStrands } from './strands';
 import { accessories } from './accessories';
 
 export interface HairGeo {
@@ -44,11 +45,13 @@ export interface BuildOpts {
   sway?: boolean;
   /** lane/hair-fit (art.hairFollow): the hair is bound like the skin under it (headSkin.ts); absent = by height alone, as before */
   follow?: boolean;
+  /** lane/builder-bar: a finished body's hair: loose strands over it (strands.ts) and a beard that stops under the jaw; the number is the triangles it may use in all */
+  fine?: number;
 }
 
 /** The geometry's cache key: everything the shape depends on (never the colours). */
-export function hairGeometryKey(hair: Pick<ResolvedHair, 'style' | 'beard' | 'acc'>, o: Pick<BuildOpts, 'tier' | 'cover' | 'sway' | 'follow'>): string {
-  return `${hair.style}|${hair.beard ?? '-'}|${[...hair.acc].sort().join(',')}|${o.tier}|${o.cover ?? 'none'}|${o.sway === false ? 0 : 1}${o.follow ? '|follow' : ''}`;
+export function hairGeometryKey(hair: Pick<ResolvedHair, 'style' | 'beard' | 'acc'>, o: Pick<BuildOpts, 'tier' | 'cover' | 'sway' | 'follow' | 'fine'>): string {
+  return `${hair.style}|${hair.beard ?? '-'}|${[...hair.acc].sort().join(',')}|${o.tier}|${o.cover ?? 'none'}|${o.sway === false ? 0 : 1}${o.follow ? '|follow' : ''}${o.fine ? '|fine' : ''}`;
 }
 
 /** Skin weights by height (head frame y): the Head above the jaw, the Neck down the neck, the upper back (Spine2) below
@@ -73,12 +76,13 @@ export function buildHair(H: HeadField, hair: Pick<ResolvedHair, 'style' | 'bear
   const k = new HeadKit(H);
   const sway = o.sway === false ? 0 : HAIR_SWAY[hair.style] ?? 0;
   const ctx: Ctx = {
-    g, k, d: HAIR_DETAIL[o.tier], tier: o.tier, sway, acc: new Set<HairAcc>(hair.acc), compress: o.cover === 'compress', anchors: emptyAnchors(),
+    g, k, d: HAIR_DETAIL[o.tier], tier: o.tier, sway, acc: new Set<HairAcc>(hair.acc), compress: o.cover === 'compress', fine: !!o.fine, anchors: emptyAnchors(),
   };
   const recipe = STYLE_RECIPES[hair.style] ?? STYLE_RECIPES.Straight;
   recipe(ctx);
   if (hair.acc.length) accessories(ctx, hair.acc);
   if (hair.beard && (BEARD_STYLES as readonly string[]).includes(hair.beard)) beard(ctx, hair.beard as BeardStyle);
+  if (o.fine) addStrands(g, o.tier, o.fine - g.I.length / 3);
   return finish(H, g, o.winding, o.follow === true);
 }
 
@@ -108,6 +112,7 @@ function finish(H: HeadField, g: GeoBuilder, winding: 1 | -1, follow: boolean): 
   const jh = H.joints.head, jn = H.joints.neck ?? H.joints.head, js = H.joints.spine2 ?? jn;
   const S = follow ? H.skin?.() ?? null : null;
   for (let v = 0; v < n; v++) {
+    const as = g.like.get(v); if (as !== undefined) { J.copyWithin(v * 4, as * 4, as * 4 + 4); W.copyWithin(v * 4, as * 4, as * 4 + 4); continue; }
     let b = bindAt(H, g.P[v * 3 + 1], follow);
     // near the skin the hair is bound as the skin is; a beard's free end is the jaw's, wherever it hangs
     if (follow) b = followSkin(S, g.P[v * 3], g.P[v * 3 + 1], g.P[v * 3 + 2], g.kind[v] === K.beard ? [1, 0, 0] : b);

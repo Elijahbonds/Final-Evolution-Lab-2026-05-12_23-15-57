@@ -182,7 +182,8 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
   // THE SKIN THE TUBES ARE MEASURED ON: the kit body's skin mesh under this root, CPU-skinned once in the pose it holds
   // now (the same math bodyMask measures the garments with). A roster rig without a `Body` mesh, or a body still shrunk
   // in its spawn-in tween, reads null and the tube takes the reference sizes (and a refit later, below).
-  const bodyMesh = root ? ((root.getChildMeshes(false).find((m) => isBodyMesh(m.name) && (m as Mesh).skeleton) as Mesh | undefined) ?? null) : null;
+  // (a finished body in parts: the one skin made of them, finishedRef.ts)
+  const bodyMesh = root ? ((root.getChildMeshes(false).find((m) => (m.metadata as { felFinishedRef?: boolean } | null)?.felFinishedRef) as Mesh | undefined) ?? (root.getChildMeshes(false).find((m) => isBodyMesh(m.name) && (m as Mesh).skeleton) as Mesh | undefined) ?? null) : null;
   let skin: Float32Array | null | undefined;
   const skinP = (): Float32Array | null => {
     if (skin !== undefined) return skin;

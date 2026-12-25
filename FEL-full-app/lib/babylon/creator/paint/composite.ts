@@ -355,6 +355,9 @@ export interface PaintBuffers {
   tint: [number, number, number];
   /** the output, RGBA, size × size */
   out: Uint8Array;
+  /** lane/builder-bar: a see-through picture instead of an opaque one, for a finished body whose own maps stay under it: only what the layers add over
+   *  `flat`, already weighed by how much of the skin (or cloth) it hides, which is the alpha (heroOnePaint.ts lays it over). */
+  over?: boolean;
   /** one texel on the body (m) */
   aa: number;
   radius: ArrayLike<number>;
@@ -417,7 +420,7 @@ function tilePass(B: PaintBuffers, layers: readonly CompiledLayer[], from: numbe
   const [tr, tg, tb] = src ? [1, 1, 1] : B.tint;
   const cut = B.cut ?? null;
   const fr = B.flat[0] * tr, fg = B.flat[1] * tg, fb = B.flat[2] * tb;
-  const rgba = RGBA;
+  const rgba = RGBA, over = B.over === true;
   // phase 4c: this tile's block of the emission buffer starts dark (tiles are 16 texels and the shift at most 4, so no two
   // tiles share an emission texel); every texel below then writes its emission into it, the brightest winning
   const E = src ? null : B.emit ?? null;
@@ -429,7 +432,7 @@ function tilePass(B: PaintBuffers, layers: readonly CompiledLayer[], from: numbe
     for (let x = x0; x < x1; x++) {
       const i = y * size + x, o = i * 4;
       let r: number, g: number, b: number;
-      let er = 0, eg = 0, eb = 0;
+      let er = 0, eg = 0, eb = 0, seen = 1;   // seen: how much of what is under the layers still shows (`over`)
       if (base) { r = base[o] * tr / 255; g = base[o + 1] * tg / 255; b = base[o + 2] * tb / 255; }
       else { r = fr; g = fg; b = fb; }
       const lab = label[i];
@@ -448,6 +451,7 @@ function tilePass(B: PaintBuffers, layers: readonly CompiledLayer[], from: numbe
             if (red) { r *= 1 + 0.03 * red; g *= 1 - 0.2 * red; b *= 1 - 0.17 * red; }
             if (brown) { r *= 1 - 0.54 * brown; g *= 1 - 0.67 * brown; b *= 1 - 0.72 * brown; }
             if (dark) { r *= 1 - 0.46 * dark; g *= 1 - 0.54 * dark; b *= 1 - 0.55 * dark; }
+            if (over) seen *= (1 - pale) * (1 - 0.25 * red) * (1 - 0.75 * brown) * (1 - 0.6 * dark);
             continue;
           }
           if (L.ink) {
@@ -458,7 +462,7 @@ function tilePass(B: PaintBuffers, layers: readonly CompiledLayer[], from: numbe
               const c3 = ch === 2 ? 3 : ch === 1 ? 6 : 0; if (ch && L.ncol < (ch === 2 ? 2 : 3)) continue;
               const cr = L.col[c3], cg = L.col[c3 + 1], cb = L.col[c3 + 2];
               r += (cr * (INK_OWN + INK_SKIN * r) - r) * q; g += (cg * (INK_OWN + INK_SKIN * g) - g) * q; b += (cb * (INK_OWN + INK_SKIN * b) - b) * q;
-              if (E) { er *= 1 - q; eg *= 1 - q; eb *= 1 - q; }
+              seen *= 1 - q; if (E) { er *= 1 - q; eg *= 1 - q; eb *= 1 - q; }
             }
             continue;
           }
@@ -469,6 +473,7 @@ function tilePass(B: PaintBuffers, layers: readonly CompiledLayer[], from: numbe
             a = rgba[3] * L.opacity;
           }
           if (a <= 0) continue;
+          seen *= 1 - a;
           if (L.multiply) {
             r *= 1 - a + rgba[0] * a; g *= 1 - a + rgba[1] * a; b *= 1 - a + rgba[2] * a;
             if (E) { er *= 1 - a + rgba[0] * a; eg *= 1 - a + rgba[1] * a; eb *= 1 - a + rgba[2] * a; }
@@ -490,10 +495,11 @@ function tilePass(B: PaintBuffers, layers: readonly CompiledLayer[], from: numbe
         if (vb > eb8[eo + 2]) eb8[eo + 2] = vb;
         eb8[eo + 3] = 255;
       }
+      if (over) { r -= fr * seen; g -= fg * seen; b -= fb * seen; }
       out[o] = r >= 1 ? 255 : r <= 0 ? 0 : (r * 255 + 0.5) | 0;
       out[o + 1] = g >= 1 ? 255 : g <= 0 ? 0 : (g * 255 + 0.5) | 0;
       out[o + 2] = b >= 1 ? 255 : b <= 0 ? 0 : (b * 255 + 0.5) | 0;
-      out[o + 3] = cut && cut[lab] ? 0 : 255;
+      out[o + 3] = over ? ((1 - seen) * 255 + 0.5) | 0 : cut && cut[lab] ? 0 : 255;
     }
   }
 }

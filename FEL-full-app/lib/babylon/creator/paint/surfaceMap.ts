@@ -130,8 +130,25 @@ export function faceOf(body: Mesh, eyes: Mesh | undefined): FaceFrame | null {
   const e = eyes ? restSkin(eyes) : null, b = restSkin(body), f = e && b ? faceFrame(e.P, b.P) : null; faces.set(key, f); return f;
 }
 
+/** lane/builder-bar: a finished body in parts (lib/babylon/core/finishedRef.ts) is measured as one skin and drawn on its own pictures. Each is a page: a key, and
+ *  the triangles of the one skin that lie on it. */
+export interface SkinPage { key: string; draw: Uint32Array }
+/** How far apart two parts' edges may be and still be one skin (m): 1 to 3 mm on a computer's file, up to 17 mm on a phone's. */
+const PART_GAP = 0.018;
+const pageSurfaces = new Map<string, SkinSurface | null>();
+/** The whole skin, filling only one page's picture. */
+export function surfaceForPage(body: Mesh, page: SkinPage): SkinSurface | null {
+  const key = `${geometryKey(body)}#${page.key}`; if (pageSurfaces.has(key)) return pageSurfaces.get(key) ?? null;
+  const base = `${geometryKey(body)}#`; let whole = pageSurfaces.get(base);
+  if (whole === undefined) {
+    const chart = wrapForBody(body), skin = chart ? restSkin(body) : null, uv = body.getVerticesData('uv'), F = fullIndices(body);
+    whole = chart && skin && uv && F ? buildSurface(Float32Array.from(skin.P), Float32Array.from(uv), Uint32Array.from(F), chart, classify(chart, skin), PART_GAP) : null; pageSurfaces.set(base, whole);
+  }
+  const s = whole ? { ...whole, draw: page.draw } : null; pageSurfaces.set(key, s); return s;
+}
+
 /** The cache key of a mesh's surface map at `size` against a body chart. */
-export const surfaceMapKey = (mesh: Mesh, chartKey: string, size: number, wrapped = false): string => `${chartKey}>${geometryKey(mesh)}@${size}${wrapped ? '+w' : ''}`;
+export const surfaceMapKey = (mesh: Mesh, chartKey: string, size: number, wrapped = false, page: SkinPage | null = null): string => `${chartKey}>${geometryKey(mesh)}@${size}${wrapped ? '+w' : ''}${page ? `#${page.key}` : ''}`;
 
 /** A cached surface map (null: known not paintable; undefined: not built yet). */
 export const cachedSurfaceMap = (key: string): SurfaceMap | null | undefined => maps.get(key);
@@ -139,10 +156,10 @@ export const storeSurfaceMap = (key: string, map: SurfaceMap | null): void => { 
 
 /** The steps that build a mesh's surface map (renderPaint spreads them over frames), or null when the mesh cannot be
  *  painted (no UVs, no skin). */
-export function surfaceMapSteps(mesh: Mesh, chart: BodyChart, size: number, wrap: BodyChart | null = null): Generator<void, SurfaceMap, void> | null {
+export function surfaceMapSteps(mesh: Mesh, chart: BodyChart, size: number, wrap: BodyChart | null = null, page: SkinPage | null = null): Generator<void, SurfaceMap, void> | null {
   const skin = restSkin(mesh);
   const uv = mesh.getVerticesData('uv');
-  const ind = fullIndices(mesh);
+  const ind = page ? page.draw : fullIndices(mesh);
   return skin && uv && ind ? rasteriseSteps({ uv, indices: ind, P: skin.P, cls: classify(chart, skin), ang2: wrap ? classify(wrap, skin).ang : null }, size) : null;
 }
 
@@ -184,5 +201,5 @@ export function surfaceCacheStats(): { maps: number; charts: number; bytes: numb
 }
 
 /** Tests and probes: forget every cached chart and map. */
-export function clearSurfaceCache(): void { charts.clear(); wraps.clear(); surfaces.clear(); faces.clear(); maps.clear(); atomSets.clear(); }
+export function clearSurfaceCache(): void { charts.clear(); wraps.clear(); surfaces.clear(); pageSurfaces.clear(); faces.clear(); maps.clear(); atomSets.clear(); }
 

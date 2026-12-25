@@ -117,7 +117,7 @@ export function marksAt(K: CreatorSkin, F: FaceFrame | null, x: number, y: numbe
 class Places {
   private bins = new Map<number, number[]>(); private made = new Map<number, Float32Array | null>();
   constructor(private S: SkinSurface, private map: SurfaceMap) {
-    const { F, uv } = S, size = map.size, n = map.tiles.n, pad = 3;
+    const F = S.draw ?? S.F, { uv } = S, size = map.size, n = map.tiles.n, pad = 3;
     for (let i = 0; i + 2 < F.length; i += 3) {
       const x = [0, 1, 2].map((k) => uv[F[i + k] * 2] * size), y = [0, 1, 2].map((k) => uv[F[i + k] * 2 + 1] * size), T = (q: number): number => Math.min(n - 1, Math.max(0, Math.floor(q / TILE)));
       for (let b = T(Math.min(...y) - pad); b <= T(Math.max(...y) + pad); b++) for (let a = T(Math.min(...x) - pad); a <= T(Math.max(...x) + pad); a++) { const k = b * n + a, l = this.bins.get(k); if (l) l.push(i); else this.bins.set(k, [i]); }
@@ -126,7 +126,7 @@ class Places {
   at(k: number): Float32Array | null {
     const had = this.made.get(k); if (had !== undefined) return had;
     const list = this.bins.get(k); if (!list) { this.made.set(k, null); return null; }
-    const { F, uv, P } = this.S, { size, label } = this.map, n = this.map.tiles.n, X0 = (k % n) * TILE, Y0 = Math.floor(k / n) * TILE, out = new Float32Array(TILE * TILE * 3).fill(NaN), gap = new Float32Array(TILE * TILE).fill(Infinity);
+    const { uv, P } = this.S, F = this.S.draw ?? this.S.F, { size, label } = this.map, n = this.map.tiles.n, X0 = (k % n) * TILE, Y0 = Math.floor(k / n) * TILE, out = new Float32Array(TILE * TILE * 3).fill(NaN), gap = new Float32Array(TILE * TILE).fill(Infinity);
     for (const i of list) {
       const a = F[i], b = F[i + 1], c = F[i + 2], ax = uv[a * 2] * size, ay = uv[a * 2 + 1] * size, bx = uv[b * 2] * size, by = uv[b * 2 + 1] * size, cx = uv[c * 2] * size, cy = uv[c * 2 + 1] * size, area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(area) < 1e-9) continue;
       const x0 = Math.max(X0, Math.floor(Math.min(ax, bx, cx)) - 3), x1 = Math.min(X0 + TILE - 1, Math.ceil(Math.max(ax, bx, cx)) + 3), y0 = Math.max(Y0, Math.floor(Math.min(ay, by, cy)) - 3), y1 = Math.min(Y0 + TILE - 1, Math.ceil(Math.max(ay, by, cy)) + 3);

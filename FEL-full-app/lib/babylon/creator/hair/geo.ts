@@ -99,6 +99,8 @@ export class GeoBuilder {
   P: number[] = []; N: number[] = []; UV: number[] = []; I: number[] = [];
   kind: number[] = []; along: number[] = []; streak: number[] = []; dens: number[] = []; shade: number[] = []; chain: number[] = []; root: number[] = []; alpha: number[] = [];
   chains: HairChain[] = [];
+  /** a loose strand's vertex → the vertex it grows from, whose bones it takes (strands.ts) */
+  like = new Map<number, number>();
   /** attributes for the vertices added next */
   a: Attrs = { kind: K.hair, streak: 0, chain: -1, shade: 1, dens: 1, tex: TEX.streak, vLen: 0.06, uTiles: 1, uSpan: 1, uLen: 0 };
 

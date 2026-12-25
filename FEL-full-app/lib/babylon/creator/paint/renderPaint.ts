@@ -58,7 +58,7 @@ import { scheduleBodyMask } from '../../core/bodyMask';
 import { syncGarmentVisibility } from '../../core/garmentFixes';
 import { SKIN_LIBRARY } from '../../core/skinLibrary';
 import {
-  atomBitsOf, cachedSurfaceMap, chartForBody, clearSurfaceCache, geometryKey, isPaintBody, storeSurfaceMap, surfaceMapKey, surfaceMapSteps, surfaceForBody, wrapForBody, faceOf,
+  atomBitsOf, cachedSurfaceMap, surfaceForPage, type SkinPage, chartForBody, clearSurfaceCache, geometryKey, isPaintBody, storeSurfaceMap, surfaceMapKey, surfaceMapSteps, surfaceForBody, wrapForBody, faceOf,
 } from './surfaceMap';
 import { ATOM_MIRROR, regionLabelMask, type BodyChart } from './bodyChart';
 import type { SurfaceMap } from './rasterise';
@@ -80,6 +80,12 @@ export const GLOW_LAYER_CAP: Record<PaintTier, number> = { desktop: 8, mobile: 3
 interface ClothBase { key: string; read: (size: number) => Uint8Array }
 const clothBaseOf = (m: AbstractMesh): ClothBase | null => ((m.metadata as { felCloth?: boolean; felClothBase?: ClothBase } | null | undefined)?.felCloth ? (m.metadata as { felClothBase?: ClothBase }).felClothBase ?? null : null);
 
+/** lane/builder-bar: a finished body (lib/babylon/core/finishedRef.ts): one hidden skin measured as the body, its pictures, and the materials that lay the
+ *  paint over their own maps. It rides on the hidden skin's metadata. `show(null)` takes the paint off again. */
+export interface PaintOver { flat: () => [number, number, number]; show: (tex: RawTexture | null) => void }
+export interface FinishedPaint { pages: { page: SkinPage; mesh: Mesh; size: Record<PaintTier, number>; over: PaintOver }[]; cloth: (mesh: AbstractMesh) => PaintOver | null }
+export const finishedPaintOf = (body: AbstractMesh | null | undefined): FinishedPaint | null => (body?.metadata as { felFinishedPaint?: FinishedPaint } | null | undefined)?.felFinishedPaint ?? null;
+
 type AlbedoMat = Material & { albedoTexture?: BaseTexture | null; albedoColor?: Color3; diffuseTexture?: BaseTexture | null; diffuseColor?: Color3; emissiveTexture?: BaseTexture | null; emissiveColor?: Color3 };
 
 interface Target {
@@ -87,6 +93,9 @@ interface Target {
   kind: 'skin' | 'garment';
   /** phase 4e: the mesh whose surface map this target paints with (the body, for a code-built garment) */
   mapMesh: Mesh;
+  /** lane/builder-bar: a picture of a finished body, and what lays the paint over its maps */
+  page: SkinPage | null;
+  over: PaintOver | null;
   /** phase 4e: a code-built garment (its own colour raster for an albedo; its vertex colours off while bound) */
   cloth: ClothBase | null;
   size: number;
@@ -223,24 +232,24 @@ export function syncPaint(
   P.suit = suit;
   P.own = own;
   if (own && !P.eyes) P.eyes = meshes.find((m) => m.name === 'eyes') as Mesh | undefined;
+  const body = meshes.find((m) => isPaintBody(m.name)) as Mesh | undefined, fin = finishedPaintOf(body);
   P.cut = cut;
   P.cutSig = cut.join(',');
   P.cutTable = cutLabels(cut);
-  if (suit) hideGarments(meshes);
+  if (suit && !fin) hideGarments(meshes);
 
   // what gets painted: the skin when a layer paints it; each shown garment a layer paints (never in suit mode)
-  const body = meshes.find((m) => isPaintBody(m.name)) as Mesh | undefined;
   if (body && !P.chart) { P.chart = chartForBody(body); P.chartKey = geometryKey(body); }
   if (body && !P.wrap && layers.some((l) => l.wrap === 2)) P.wrap = wrapForBody(body);
   const want = new Map<Mesh, 'skin' | 'garment'>();
-  if (body && (own || cut.length || layers.some((l) => layerApplies(l, { target: 'skin', suit })))) want.set(body, 'skin');
+  if (body && (own || (cut.length && !fin) || layers.some((l) => layerApplies(l, { target: 'skin', suit })))) for (const m of fin ? fin.pages.map((q) => q.mesh) : [body]) want.set(m, 'skin');
   const garmentLayers = suit ? [] : layers.filter((l) => layerApplies(l, { target: 'garment', suit }));
   if (garmentLayers.length && P.chart) {
     // only a shown garment some layer's region reaches (a chest layer leaves the shoes alone)
     let reach = 0;
     for (const l of garmentLayers) reach |= layerLabelBits(l);
     for (const m of meshes) {
-      if ((!kitOf(m.name) && !clothBaseOf(m)) || !m.isVisible || !m.isEnabled()) continue;
+      if ((!kitOf(m.name) && !clothBaseOf(m) && !fin?.cloth(m)) || !m.isVisible || !m.isEnabled()) continue;
       if (atomBitsOf(m as Mesh, P.chart, P.chartKey) & reach) want.set(m as Mesh, 'garment');
     }
   }
@@ -248,9 +257,14 @@ export function syncPaint(
   if (!P.chart) return { targets: 0, layers: layers.length };
   for (const [mesh, kind] of want) {
     let t = P.targets.get(mesh);
-    if (!t) { t = newTarget(P, mesh, kind, clothBaseOf(mesh) && body ? body : mesh); P.targets.set(mesh, t); }
+    const pg = kind === 'skin' ? fin?.pages.find((q) => q.mesh === mesh) : undefined;
+    if (!t) {
+      t = newTarget(P, mesh, kind, (pg || clothBaseOf(mesh)) && body ? body : mesh); P.targets.set(mesh, t);
+      if (pg) { t.page = pg.page; t.size = pg.size[P.tier]; }
+    }
+    t.over = pg?.over ?? (clothBaseOf(mesh) ? null : fin?.cloth(mesh)) ?? null;
     // the first layer on the second chart: the map that carries both replaces the one that does not
-    const key = surfaceMapKey(t.mapMesh, P.chartKey, t.size, !!P.wrap);
+    const key = surfaceMapKey(t.mapMesh, P.chartKey, t.size, !!P.wrap, t.page);
     if (key !== t.mapKey) { t.mapKey = key; t.map = null; t.below = null; t.dirty?.fill(1); }
     updateTarget(P, t);
   }
@@ -261,7 +275,7 @@ export function syncPaint(
 function newTarget(P: BodyPaint, mesh: Mesh, kind: 'skin' | 'garment', mapMesh: Mesh = mesh): Target {
   const size = PAINT_SIZES[P.tier][kind];
   return {
-    mesh, kind, mapMesh, cloth: clothBaseOf(mesh), size, mapKey: surfaceMapKey(mapMesh, P.chartKey, size, !!P.wrap), map: null, mat: null, src: null, tex: null, out: null,
+    mesh, kind, mapMesh, page: null, over: null, cloth: clothBaseOf(mesh), size, mapKey: surfaceMapKey(mapMesh, P.chartKey, size, !!P.wrap), map: null, mat: null, src: null, tex: null, out: null,
     base: null, baseKey: '', baseState: 'none', flat: [0.5, 0.5, 0.5], tint: [1, 1, 1], compiled: [], dirty: null, complete: false,
     up: null, below: null, cutSig: '', alphaSaved: null, emit: null, emitTex: null, emitUp: null, emitSaved: null,
   };
@@ -273,7 +287,7 @@ function mapFor(P: BodyPaint, t: Target): SurfaceMap | null {
   const hit = cachedSurfaceMap(t.mapKey);
   if (hit) { t.map = hit; return hit; }
   if (hit === undefined && !mapJobs.has(t.mapKey) && P.chart) {
-    const it = surfaceMapSteps(t.mapMesh, P.chart, t.size, P.wrap);
+    const it = surfaceMapSteps(t.mapMesh, P.chart, t.size, P.wrap, t.page);
     if (it) mapJobs.set(t.mapKey, it); else storeSurfaceMap(t.mapKey, null);
   }
   return null;
@@ -297,10 +311,10 @@ function updateTarget(P: BodyPaint, t: Target): void {
   }
   const src = t.src!;
   const gamma = (v: number) => Math.pow(Math.max(0, v), 1 / 2.2);
-  const tint: [number, number, number] = [gamma(src.color.r), gamma(src.color.g), gamma(src.color.b)];
+  const tint: [number, number, number] = t.over ? [1, 1, 1] : [gamma(src.color.r), gamma(src.color.g), gamma(src.color.b)];
   // phase 4e: a code-built garment's albedo is its own colour raster (renderClothes), keyed by its geometry and colours
   t.cloth = clothBaseOf(t.mesh);
-  const baseKey = t.cloth ? `cloth:${t.cloth.key}` : src.tex ? `${src.tex.uniqueId}` : 'flat';
+  const baseKey = t.over ? `over:${t.over.flat().map((v) => v.toFixed(3)).join()}` : t.cloth ? `cloth:${t.cloth.key}` : src.tex ? `${src.tex.uniqueId}` : 'flat';
   const tintChanged = tint.some((v, i) => Math.abs(v - t.tint[i]) > 1e-4);
   t.tint = tint;
   // phase 4a: a cut that changed redraws the whole skin (a toggle, rare: not worth a tile diff)
@@ -310,14 +324,14 @@ function updateTarget(P: BodyPaint, t: Target): void {
   if (baseKey !== t.baseKey) {
     t.baseKey = baseKey;
     t.base = null; t.baseState = 'none'; t.complete = false; t.below = null;
-    t.flat = flatFor(mat, src.tex);
-    requestBase(t);
+    t.flat = t.over ? t.over.flat() : flatFor(mat, src.tex);
+    if (t.over) { t.baseState = 'ready'; t.dirty?.fill(1); } else requestBase(t);
   }
   const map = mapFor(P, t);
   const chart = P.chart!;
   const wrap = P.wrap?.wrap ? { radius: P.wrap.groups.map((g) => g.radius), extent: P.wrap.extent, round: P.wrap.wrap } : null;
   const info: ChartInfo = { radius: chart.groups.map((g) => g.radius), extent: chart.extent, wrap };
-  const next = compileLayers(P.layers, info, { target: t.kind, suit: P.suit, aa: map?.metresPerTexel ?? 0.002, glowCap: GLOW_LAYER_CAP[P.tier], marks: P.marks, skin: t.kind === 'skin' && map && (P.own || P.layers.some((l) => l.type === 'tattoo')) ? skinOf(t.mapMesh, map) : null, own: P.own && t.kind === 'skin' ? { K: P.own, F: faceOf(t.mapMesh, P.eyes) } : null });
+  const next = compileLayers(P.layers, info, { target: t.kind, suit: P.suit, aa: map?.metresPerTexel ?? 0.002, glowCap: GLOW_LAYER_CAP[P.tier], marks: P.marks, skin: t.kind === 'skin' && map && (P.own || P.layers.some((l) => l.type === 'tattoo')) ? skinOf(t.mapMesh, map, t.page) : null, own: P.own && t.kind === 'skin' ? { K: P.own, F: faceOf(t.mapMesh, P.eyes) } : null });
   // phase 4c: the emission buffer exists only while a layer glows. A new one starts dark, which is right everywhere no glow
   // layer reaches; the tiles a glow layer reaches are dirty anyway (its signature is new), so they fill it.
   const glows = next.some((l) => l.glow);
@@ -345,7 +359,7 @@ function updateTarget(P: BodyPaint, t: Target): void {
   if (t.tex && t.complete) { bind(t, P); if (t.emitTex) bindGlow(t); }
 }
 
-const skinOf = (mesh: Mesh, map: SurfaceMap): { surface: NonNullable<ReturnType<typeof surfaceForBody>>; map: SurfaceMap } | null => { const surface = surfaceForBody(mesh); return surface ? { surface, map } : null; };
+const skinOf = (mesh: Mesh, map: SurfaceMap, page: SkinPage | null): { surface: NonNullable<ReturnType<typeof surfaceForBody>>; map: SurfaceMap } | null => { const surface = page ? surfaceForPage(mesh, page) : surfaceForBody(mesh); return surface ? { surface, map } : null; };
 
 function changedIndices(a: readonly CompiledLayer[], b: readonly CompiledLayer[]): number[] {
   const out: number[] = [];
@@ -467,8 +481,8 @@ function work(P: BodyPaint, t: Target, budget: number, now: () => number): boole
   if (!map) return true;
   if (!t.out) t.out = new Uint8Array(map.size * map.size * 4);
   if (!t.dirty) return true;
-  const B: PaintBuffers = { map, base: t.base, flat: t.flat, tint: t.tint, out: t.out, aa: map.metresPerTexel, radius: P.chart!.groups.map((g) => g.radius), cut: t.kind === 'skin' ? P.cutTable : null, emit: t.emit };
-  const r = compositeDirty(B, t.compiled, t.dirty, budget, now, t.emit ? null : t.below);
+  const B: PaintBuffers = { map, base: t.base, flat: t.flat, tint: t.tint, out: t.out, over: !!t.over, aa: map.metresPerTexel, radius: P.chart!.groups.map((g) => g.radius), cut: t.kind === 'skin' ? P.cutTable : null, emit: t.emit };
+  const r = compositeDirty(B, t.compiled, t.dirty, budget, now, t.emit || t.over ? null : t.below);
   if (r && r.x1 > r.x0) {
     t.up = t.up ? { x0: Math.min(t.up.x0, r.x0), y0: Math.min(t.up.y0, r.y0), x1: Math.max(t.up.x1, r.x1), y1: Math.max(t.up.y1, r.y1) } : { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 };
     if (t.emit) {
@@ -559,6 +573,7 @@ const isBound = (c: Color3 | null): boolean => !!c && c.r === BOUND.r && c.g ===
 
 function bind(t: Target, P?: BodyPaint): void {
   if (!t.mat || !t.tex) return;
+  if (t.over) { t.over.show(t.tex); return; }
   syncAlphaCut(t, t.kind === 'skin' && !!P?.cutTable);
   if (t.cloth) t.mesh.useVertexColors = false;   // phase 4e: the texture carries the garment's colours now
   const cur = albedoOf(t.mat);
@@ -595,6 +610,7 @@ function restoreAlpha(t: Target): void {
 
 function restoreTarget(t: Target): void {
   restoreGlow(t);
+  if (t.over) { t.over.show(null); return; }
   if (t.cloth && !t.mesh.isDisposed()) t.mesh.useVertexColors = true;
   if (!t.mat || !t.src) return;
   restoreAlpha(t);
@@ -655,19 +671,19 @@ const prewarming = new Map<Scene, Set<string>>();
  * The Closet's preview calls it when its body spawns; modes do not (a body with no paint never pays for a map).
  */
 export function prewarmPaint(spawn: { root: TransformNode; meshes?: readonly AbstractMesh[] }): void {
-  const body = (spawn.meshes ?? spawn.root.getChildMeshes()).find((m) => isPaintBody(m.name)) as Mesh | undefined;
+  const meshes = spawn.meshes ?? spawn.root.getChildMeshes(), body = (meshes.find((m) => finishedPaintOf(m)) ?? meshes.find((m) => isPaintBody(m.name))) as Mesh | undefined;
   if (!body) return;
   const scene = spawn.root.getScene();
   const chart = chartForBody(body);
   if (!chart) return;
-  const key = surfaceMapKey(body, geometryKey(body), PAINT_SIZES[tierOf(scene)].skin);
-  if (cachedSurfaceMap(key) !== undefined || mapJobs.has(key)) return;
-  const it = surfaceMapSteps(body, chart, PAINT_SIZES[tierOf(scene)].skin);
-  if (!it) return;
-  mapJobs.set(key, it);
+  const tier = tierOf(scene), pages = finishedPaintOf(body)?.pages.map((p) => ({ page: p.page as SkinPage | null, size: p.size[tier] })) ?? [{ page: null, size: PAINT_SIZES[tier].skin }];
   let warm = prewarming.get(scene);
   if (!warm) { warm = new Set(); prewarming.set(scene, warm); }
-  warm.add(key);
+  for (const { page, size } of pages) {
+    const key = surfaceMapKey(body, geometryKey(body), size, false, page); if (cachedSurfaceMap(key) !== undefined || mapJobs.has(key)) continue;
+    const it = surfaceMapSteps(body, chart, size, null, page); if (!it) continue;
+    mapJobs.set(key, it); warm.add(key);
+  }
   installScheduler(scene);
 }
 

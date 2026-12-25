@@ -689,7 +689,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   // CREATOR-PLAN phase 4d: THE STUDIO — a full-screen stage (the preview, its HUD, the history strip) and the editor
   // beside it (below it on a phone), one editor: every tab below is the Closet's, unchanged.
   return (
-    <div className={`flex ${stageH} flex-col overflow-hidden bg-[#050505] md:grid md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]`}>
+    <div className={`flex ${stageH} flex-col overflow-hidden bg-[#050505] md:grid md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]`} style={bar ? { overflow: 'clip' } : undefined /* a focused slider may not slide the stage off the top of a phone */}>
       <section aria-label="Studio stage" className="relative min-h-0 flex-[0_0_54%] overflow-hidden md:h-full"
         style={{ background: `radial-gradient(ellipse at 50% 42%, ${back.glow}30 0%, transparent 58%), linear-gradient(180deg, #0c0c11 0%, ${back.base} 100%)` }}>
         {/* The actual game model (forged fel-hero) wearing the draft look —
@@ -761,7 +761,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
         )}
 
         {offer && !studioEdit && (   /* NEXUS STUDIO: one character only — no "keep a copy" slot */
-          <div role="status" className="absolute left-1/2 top-[7.5rem] z-10 flex w-[min(420px,calc(100%-1.5rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-[#FFD700]/40 bg-[#0c0c11]/92 px-3 py-2 text-[12px] text-white/80 backdrop-blur">
+          <div role="status" className="absolute left-1/2 top-[7.5rem] z-10 flex w-[min(420px,calc(100%-1.5rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-[#FFD700]/40 bg-[#0c0c11]/92 px-3 py-2 text-[12px] text-white/80 backdrop-blur" style={bar ? { top: 'auto', bottom: '4.25rem' } : undefined /* under the face, not over it */}>
             <span className="flex-1">Big change. Keep the look from before it as a new character?</span>
             <button type="button" onClick={keepBefore} className="rounded-md bg-[#FFD700]/90 px-2.5 py-1 font-display text-[12px] font-bold uppercase text-black">Keep a copy</button>
             <button type="button" onClick={() => setOffer(null)} className="text-[12px] text-white/50 hover:text-white">No thanks</button>
@@ -785,7 +785,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
       </section>
 
       {/* scroll-padding: whatever the editor scrolls into view (a picked row, a focused field) lands below the sticky tabs */}
-      <aside aria-label="Editor" className="min-h-0 flex-1 scroll-pt-16 overflow-y-auto border-t border-white/10 bg-[#0a0a0f] px-4 py-4 md:scroll-pt-28 md:border-l md:border-t-0" style={bar ? { display: 'flex', flexDirection: 'column' } : undefined}>
+      <aside aria-label="Editor" className="min-h-0 flex-1 scroll-pt-16 overflow-y-auto border-t border-white/10 bg-[#0a0a0f] px-4 py-4 md:scroll-pt-28 md:border-l md:border-t-0" style={bar ? { display: 'flex', flexDirection: 'column', position: 'relative' } : undefined}>
         {/* a phone's stage is small: the walkthrough sits at the top of the editor there */}
         <div className={`mb-3 md:hidden ${walkAt.editor}`}><WalkthroughCard state={walk} onNext={() => walkDo('next')} onSkip={() => walkDo('skip')} {...(studioEdit ? { studioEdit: true } : {})} /></div>
         {/* the new builder opens on what you came to change: the characters, sharing and privacy choices follow it, all still here */}
@@ -846,7 +846,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
                   <p className="mt-1.5 text-[12px] leading-relaxed text-white/50">Auto-build your avatar from your camera or a photo. Runs entirely in your browser — nothing is uploaded. You can fine-tune every option below afterwards.</p>
                 </div>
               ) : null}
-              <FacePanel tone={face.skinTone} eyeColor={face.eyeColor} brows={face.brows} shapes={{ ...(face.sliders ?? {}), ...(doc?.shape.face ?? {}) } as Record<string, number>} sliders={faceSliders}
+              <FacePanel numbersSaved={!!studioEdit || (consent.saveLookNumbers && adult)} tone={face.skinTone} eyeColor={face.eyeColor} brows={face.brows} shapes={{ ...(face.sliders ?? {}), ...(doc?.shape.face ?? {}) } as Record<string, number>} sliders={faceSliders}
                 skin={doc?.skin} eyes={doc?.eyes} hide={doc?.flags.hide} locks={locks} onLocks={setLocks} onRoll={roll}
                 onStart={(f) => setFace((p) => { const w = wearFace(p as FaceConfig, readCreatorDoc(p) ?? emptyCreatorDoc(), f, slot.body === 'female'); return { ...p, ...w.face, creator: w.doc }; })}
                 onMix={(m, g) => setFace((p) => { const d = readCreatorDoc(p) ?? emptyCreatorDoc(); return { ...p, skinTone: m.tone, faceShape: 'Oval', sliders: m.shapes, creator: { ...d, shape: { ...d.shape, face: {} } } }; }, g)}

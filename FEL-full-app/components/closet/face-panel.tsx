@@ -38,6 +38,8 @@ const PARTS: readonly { label: string; has: (k: string) => boolean }[] = [
 ];
 
 export interface FacePanelProps {
+  /** false: the shape and the marks stay on this device (the same opt-in as the Shape tab's numbers) */
+  numbersSaved: boolean;
   tone: string; eyeColor: string; brows: string; shapes: Shapes; sliders: readonly FaceMorphSlider[]; skin: CreatorSkin | undefined; eyes: CreatorEyes | undefined; hide: Partial<Record<HideKey, true>> | undefined;
   locks: readonly RandomSection[]; onLocks: (l: RandomSection[]) => void; onRoll: () => void;
   onStart: (f: StartFace) => void;
@@ -61,6 +63,7 @@ export function FacePanel(p: FacePanelProps) {
   const onTone = after(p.onTone), onShape = after(p.onShape);
   return (
     <div className="space-y-6">
+      {!p.numbersSaved && <p className="text-[12px] leading-snug text-white/50">Your face shape and skin marks stay on this device unless you allow saving look numbers.</p>}
       <Block title="Start from a face">
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="Starting faces">
           {START_FACES.map((f) => (

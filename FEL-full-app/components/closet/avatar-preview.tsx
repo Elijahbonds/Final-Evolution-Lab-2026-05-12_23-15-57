@@ -192,6 +192,8 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       const { resolveIdentity, applyProportions } = await import('@/lib/babylon/core/playerIdentity');
       const { proportionsFromFrame } = await import('@/lib/babylon/core/heroBody');
       const { DEFAULT_HERO_URL } = await import('@/lib/babylon/core/athleteRoster');
+      const { bareScale, studioMeshes } = await import('@/lib/babylon/core/heroOneDress');
+      const { canFor } = await import('@/lib/babylon/core/heroOneWho');
       // CREATOR-PLAN phase 4a: the SELECTED SLOT's body when the Closet names one (a scan owner's Gojo slot is a kit body)
       const account = await resolveIdentity().catch(() => null);
       let bodyKind: HeroBodyKind = bodyRef.current ?? account?.body ?? 'kit-male';
@@ -218,7 +220,8 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       });
       let lastProps: PreviewLook = { face, palette, jersey, wardrobe, accessories, creator, wornParts, frame, presentation };
       // lane/hero-closet: paint, stickers and parts are placed by a tap on today's body, so those tools stand on it from the moment they open
-      const onSkin = (): boolean => studioRef.current?.tab === 'paint' || studioRef.current?.tab === 'parts';
+      // (lane/builder-bar: until a finished body takes them itself)
+      const onSkin = (): boolean => !canFor(bodyKind).layers && (studioRef.current?.tab === 'paint' || studioRef.current?.tab === 'parts');
       const urlOf = (id: PlayerIdentity, today = onSkin()): string => CharacterLibrary.bodyFor(scene, id, { today }).url;
       const spawnFor = (id: PlayerIdentity, today = onSkin()) => heroParam
         ? CharacterLibrary.spawn(scene, '/models/fel-hero.glb', { identity: false, role: 'player' })
@@ -226,7 +229,7 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       let shownUrl = urlOf(askOf(lastProps));
       let spawned = await spawnFor(askOf(lastProps));
       if (disposed) { spawned.dispose(); stage.dispose(); engine.dispose(); return; }
-      let baseScale = spawned.root.scaling.clone();
+      let baseScale = bareScale(spawned.root);
       let picker: InstanceType<typeof BodyPicker> | null = null;
       // CREATOR-PLAN phase 4e: the code-built clothes are what a tap lands on (the skin under them is not drawn), so the
       // picker takes the cloth mesh with the body's own; a rebuilt cloth mesh makes a new picker
@@ -234,9 +237,13 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       let pickCloth: AbstractMesh | null = null;
       const pickerOf = () => (picker ??= new BodyPicker(pickCloth ? { root: spawned.root, skeleton: spawned.skeleton, meshes: [...spawned.meshes, pickCloth] } : spawned));
       let padIndex = -1;
-      // (a finished body carries no face shapes: the face sliders stay the ones today's body has, and the first one moved brings that body in)
+      // (a finished body whose file carries no face shapes: the face sliders stay the ones today's body has, and the first one moved brings that body in)
       const { isFinishedBody } = await import('@/lib/babylon/core/heroOne');
-      const tellMorphs = () => { if (!isFinishedBody(spawned.root)) onMorphsRef.current?.(morphNamesOf(spawned.meshes)); };
+      const { FINE_SHAPES } = await import('@/lib/creator/look/faces');
+      const { KNOWN_FACE_MORPHS } = await import('@/lib/creator/look/faceMorphList');
+      // (its file carries speech, blinks and smiles as well: those are the face's own, never a slider)
+      const shapeNames = new Set<string>([...KNOWN_FACE_MORPHS, ...Object.keys(FINE_SHAPES)]);
+      const tellMorphs = () => { const fin = isFinishedBody(spawned.root); if (!fin || canFor(bodyKind).faces) onMorphsRef.current?.(morphNamesOf(spawned.meshes).filter((n) => !fin || shapeNames.has(n))); };
       stage.setBody(spawned);
       // dev-only probe hook (scripts/_closet-scene-probe.mts): the preview is the
       // one place the identity pipe and the spawn layers meet without a login
@@ -256,10 +263,10 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
           spawned.dispose();
           spawned = next; shownUrl = urlOf(id, today);
           picker = null; pickCloth = null;
-          baseScale = spawned.root.scaling.clone();
+          baseScale = bareScale(spawned.root);
           stage.setBody(spawned);
           tellMorphs();
-          prewarmPaint(spawned); stage.gate.kick(3000);
+          prewarmPaint({ root: spawned.root, meshes: studioMeshes(spawned, scene) ?? spawned.meshes }); stage.gate.kick(3000);
           swapping = false;
           applyRef.current?.(lastProps);
         })().catch((e) => { swapping = false; console.error('[closet] preview respawn failed', e); });
@@ -287,7 +294,7 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       // a slot with another body: the old one goes, the new one is spawned and dressed with the same draft
       respawnRef.current = (kind: HeroBodyKind) => { if (heroParam || kind === bodyKind) return; bodyKind = kind; applyRef.current?.(lastProps); };
       // CREATOR-PLAN phase 3: build the body's paint map in the background now, so the first paint shows at once
-      prewarmPaint(spawned);
+      prewarmPaint({ root: spawned.root, meshes: studioMeshes(spawned, scene) ?? spawned.meshes });
       stage.gate.kick(3000);   // phase 4d: the map builds over the next frames, so keep drawing a moment
 
       // ── framing: the tab or the selection decides the shot ──────────────────────────────────────────────────────

@@ -20,6 +20,9 @@ const SHIMS = {
   'next/image': `import { createElement } from 'react'; export default function Image({ src, alt, priority, fill, quality, placeholder, ...p }) { return createElement('img', { src: typeof src === 'string' ? src : '', alt: alt ?? '', ...p }); }`,
   'next-auth/react': `import { createContext } from 'react'; export const SessionContext = createContext({ data: { user: { id: 'rig' } }, status: 'authenticated' }); export async function signIn() { return {}; } export async function signOut() { return {}; } export function useSession() { return { data: { user: { id: 'rig' } }, status: 'authenticated' }; }`,
 };
+// ALL=1 (with CAST): let the finished bodies wear what heroOneWho still holds back, to judge it
+// CAST=1: draw with the finished files of a branch that is not merged yet (copied into <site>/models), as if they were in the game; in this bundle only
+const CAST = { name: 'cast', setup(b) { if (process.env.CAST) b.onLoad({ filter: /lib\/babylon\/core\/heroOneWho\.ts$/ }, (a) => { let s = fs.readFileSync(a.path, 'utf8'); for (const [x, y] of [['ready: false }', 'ready: true }'], ['faces: false,', 'faces: true,'], ...(process.env.ALL ? [["missing: new Set(['top_baseball', 'top_football']),", 'missing: new Set<string>(),'], ['accessories: new Set(),', "accessories: new Set<AccessoryId>(['headband', 'wristbands', 'armsleeve', 'legsleeve', 'crewsocks', 'chain', 'armband', 'kneesleeve', 'wideband']),"]] : [])]) { if (!s.includes(x)) throw new Error(`cast: "${x}" is not in heroOneWho.ts`); s = s.replace(x, y); } return { contents: s, loader: 'ts', resolveDir: path.dirname(a.path) }; }); } };
 const env = '"development"';
 await esbuild.build({
   absWorkingDir: APP, entryPoints: [path.join(HERE, 'page.tsx')], bundle: true, minify: true, format: 'iife', platform: 'browser', target: 'es2020',
@@ -27,7 +30,7 @@ await esbuild.build({
   banner: { js: `window.process=window.process||{env:{NODE_ENV:${env}}};` },
   loader: { '.glb': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.wasm': 'dataurl', '.svg': 'empty', '.woff2': 'empty' },
   logLevel: 'error', outfile: path.join(site, 'studio.js'),
-  plugins: [{ name: 'next-shims', setup(b) {
+  plugins: [CAST, { name: 'next-shims', setup(b) {
     b.onResolve({ filter: /^(next\/link|next\/navigation|next\/dynamic|next\/image|next-auth\/react)$/ }, (a) => ({ path: a.path, namespace: 'shim' }));
     b.onLoad({ filter: /.*/, namespace: 'shim' }, (a) => ({ contents: SHIMS[a.path], loader: 'js', resolveDir: APP }));
   } }],
