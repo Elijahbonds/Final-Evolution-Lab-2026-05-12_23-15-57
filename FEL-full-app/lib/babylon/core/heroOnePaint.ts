@@ -263,7 +263,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           h = min(h, vec3(h.r)); h = pow(h / felHpLum(h), vec3(mix(0.55, 1.1, clamp((felHpTone.w - 0.32) / 1.03, 0.0, 1.0))));
           surfaceAlbedo = min(felHpTone.rgb * h * pow(dl, felHpTone.w), vec3(0.95));
           #ifdef FEL_HP_LINE
-          if (felHpIn(felHpCR, vAlbedoUV) > 0.5) { felHpInked = texture2D(felHpLine, (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy)).r; surfaceAlbedo = mix(surfaceAlbedo, felHpInk.rgb, felHpInked); }
+          if (felHpIn(felHpCR, vAlbedoUV) > 0.5) { felHpInked = texture2D(felHpLine, (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy)).r; surfaceAlbedo = pow(mix(pow(max(surfaceAlbedo, vec3(0.0)), vec3(1.0 / 2.2)), pow(max(felHpInk.rgb, vec3(0.0)), vec3(1.0 / 2.2)), felHpInked), vec3(2.2)); }   // (even to the eye: mixed as light, half a fade was still pale skin and the cards above it ended in a step)
           #endif
           #ifdef FEL_HP_OVER
           surfaceAlbedo = min(felHpLay(surfaceAlbedo, vAlbedoUV, pow(dl, felHpTone.w * 0.4545)), vec3(0.95));

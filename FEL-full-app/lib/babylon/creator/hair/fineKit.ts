@@ -101,8 +101,8 @@ export function net(c: Ctx, rows: number, cols: number, per: number, band: numbe
 const NET = { desktop: { n: 42, per: 3 }, mobile: { n: 24, per: 2 }, crowd: { n: 16, per: 2 } } as const;
 
 /** Nets over the crown, one for each layer. */
-export function crown(c: Ctx, S: Scalp, layers: readonly Layer[], o: { full?: boolean; turn?: boolean; n?: number; kind?: 0 | 5; press?: number } = {}): void {
-  const { n: n0, per } = NET[c.tier], n = o.n ? Math.round(o.n / per) * per : n0, Q = spots(c, S, n, !!o.full, !!o.turn), tileV = (2 * REACH * 0.097) / (n / per) * 4;
+export function crown(c: Ctx, S: Scalp, layers: readonly Layer[], o: { full?: boolean; turn?: boolean; n?: number; /** columns to one repeat of the sheet: fewer on a wide ball of hair, or its coils grow with it */ per?: number; kind?: 0 | 5; press?: number } = {}): void {
+  const { n: n0 } = NET[c.tier], per = c.tier === 'desktop' ? o.per ?? NET.desktop.per : NET[c.tier].per, n = o.n ? Math.round(o.n / per) * per : n0, Q = spots(c, S, n, !!o.full, !!o.turn), tileV = (2 * REACH * 0.097) / (n / per) * 4;
   for (const l of layers) net(c, n, n, l.crop ? 1 : per, l.band, (r, cc) => {
     const q = Q[r][cc], w = l.grow(q), h = c.compress ? Math.min(0.02, l.off(q) * 0.45) : l.off(q);
     return { p: scale(q.d, q.r + 0.0014 + h), alpha: cover(w), shade: l.shade?.(q) ?? 1, dens: l.dens?.(q) ?? 1, streak: l.streak?.(q) ?? 0, kind: o.kind ?? K.hair };
@@ -114,7 +114,7 @@ export function spotAt(c: Ctx, S: Scalp, a: number, b: number): Spot { const d =
 
 /** Roots over the scalp about `gap` apart, never on a grid, closer along the hairline. */
 export function rootsOf(c: Ctx, S: Scalp, gap: number, seed: number, o: { inside?: number; keep?: (q: Spot) => boolean; close?: number; /** closer here: a share of the gap */ dense?: (q: Spot) => number } = {}): Spot[] {
-  const out: Spot[] = [], g2 = o.close ?? 0.7, n = Math.round(1.3 / (gap * gap) * 0.09);
+  const out: Spot[] = [], g2 = o.close ?? 0.7, n = Math.round(1.3 / (gap * gap) * 0.09 * (o.dense ? 3 : 1));   // (many more to choose from where some are to stand closer than the rest)
   // candidates evenly over the sphere (a golden spiral), shuffled a little, kept when far enough from the ones already there; the hairline's first
   const cand: Spot[] = []; for (let i = 0; i < n * 3; i++) { const y = 1 - 1.55 * ((i + 0.5) / (n * 3)), t = i * 2.399963 + 0.9 * hash(i, seed), r = Math.sqrt(1 - y * y), [a, b] = angOf(Math.sin(t) * r, y, Math.cos(t) * r), q = spotAt(c, S, a, b); if (q.e > (o.inside ?? 0.002) && (!o.keep || o.keep(q))) cand.push(q); }
   cand.sort((x, y) => (x.e < 0.01 ? 0 : 1) - (y.e < 0.01 ? 0 : 1));
@@ -164,6 +164,8 @@ export interface FallSpec {
   swept?: number;
   /** 1: it lies on the head all the way instead of gathering room under it */
   snug?: number;
+  /** past the widest part of the head it hangs from there: never back in toward the neck */
+  straight?: boolean;
 }
 /** A lock from its root: over the hair below it, then down, on the head and the shoulders. */
 export function fall(c: Ctx, q: Spot, o: FallSpec): { P: V3[]; N: V3[] } {
@@ -176,15 +178,16 @@ export function fall(c: Ctx, q: Spot, o: FallSpec): { P: V3[]; N: V3[] } {
     if (x[1] > chinY) {
       // the skull without the ears: hair passes over them (they are flat under it), it never catches on them
       const R = len(x), need = Math.max(k.r(a, b) + want, k.r(a, b, true) + 0.002 * smooth(0.02, 0.06, l) - 0.012 * (1 - smooth(0.02, 0.05, l)));
-      n = dirOf(a, b); if (R < need) x = scale(n, need); else if (R > need + 0.003 && l > 0.03 && x[1] > L.ear.bottom) x = scale(n, mix(R, need + 0.003, 0.35));
+      n = dirOf(a, b); if (R < need) x = scale(n, need); else if (R > need + 0.003 && l > 0.03 && x[1] > (o.straight ? L.ear.y + 0.012 : L.ear.bottom)) x = scale(n, mix(R, need + 0.003, 0.35));
     } else {
       // over the shoulder: in front of it or behind it, never out along the arm. In front it hangs straight down and only comes forward to clear the chest
       if (Math.abs(a) < 84 * DEG) {
-        x = [x[0] * 0.992, x[1], Math.max(x[2], P[P.length - 1][2] - 0.001)]; const room = 0.006 + want * 0.6, z0 = x[2];
+        x = [x[0] * 0.998, x[1], Math.max(x[2], P[P.length - 1][2] - 0.001)]; const room = 0.006 + want * 0.6, z0 = x[2];
         for (let s = 0; s < 12; s++) { const A = Math.atan2(x[0], x[2]); if (Math.hypot(x[0], x[2]) >= k.horiz(A, x[1]) + room) break; x[2] += 0.004; }
         x[2] = Math.min(x[2], z0 + 0.012); n = norm([x[0] * 0.6, 0.25 * smooth(0, 0.01, x[2] - z0), Math.max(0.03, x[2])]); P.push(x); N.push(n); v = [0, -1, 0]; l += st; if (o.to != null && x[1] < o.to) break; continue;
       }
-      const m = Math.abs(a), A = (Math.sign(a) || 1) * mix(m, Math.max(m, 128 * DEG), 0.07), R0 = Math.hypot(x[0], x[2]); x = [Math.sin(A) * R0, x[1], Math.cos(A) * R0];
+      const m = Math.abs(a), R0 = Math.hypot(x[0], x[2]), A = (Math.sign(a) || 1) * mix(m, Math.max(m, 128 * DEG), 0.09 * smooth(0.05, 0.015, R0 - k.horiz(a, x[1])));   // (straight down until the shoulder is near, then behind it)
+      x = [Math.sin(A) * R0, x[1], Math.cos(A) * R0];
       if (k.horiz(A, x[1]) + 0.006 - R0 > 0.075 || (R0 > 0.15 && Math.abs(A) < 122 * DEG)) break;   // (on the shoulder it ends)
       const need = Math.min(k.horiz(A, x[1]) + 0.006 + want * 0.6, R0 + 0.011), R = Math.hypot(x[0], x[2]) || 1e-6; n = [x[0] / R, 0, x[2] / R];
       if (R < need) { x = [n[0] * need, x[1], n[2] * need]; n = norm(add(n, [0, 1, 0], clamp((need - R) / st, 0, 1.2))); }
@@ -255,7 +258,7 @@ export function packed(c: Ctx, all: readonly { P: V3[]; N: V3[] }[], D: number):
       P[j] = x;
     }
     for (let s = 0; s < 3; s++) for (let j = 2; j < P.length - 1; j++) P[j] = add(scale(P[j], 0.5), add(P[j - 1], P[j + 1]), 0.25);
-    for (let j = 2; j < P.length; j++) { const p = P[j]; if (p[1] > c.k.L.ear.bottom) { const [a, b] = angOf(p[0], p[1], p[2]), R = len(p), need = c.k.r(a, b) + D * 0.45; if (R < need) P[j] = scale(p, need / R); } const q = P[j], k = key(cell(q[0]), cell(q[1]), cell(q[2])), at = laid.get(k); if (at) at.push(q); else laid.set(k, [q]); }
+    for (let j = 2; j < P.length; j++) { const p = P[j]; if (p[1] > c.k.L.ear.bottom) { const [a, b] = angOf(p[0], p[1], p[2]), R = len(p), need = c.k.r(a, b) + D * 0.45 * Math.min(1, j / 6); if (R < need) P[j] = scale(p, need / R); } const q = P[j], k = key(cell(q[0]), cell(q[1]), cell(q[2])), at = laid.get(k); if (at) at.push(q); else laid.set(k, [q]); }
   }
 }
 

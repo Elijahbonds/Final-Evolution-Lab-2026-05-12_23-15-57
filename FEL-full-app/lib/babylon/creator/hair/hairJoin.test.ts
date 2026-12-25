@@ -46,7 +46,8 @@ describe('hair that hangs', () => {
       settle(); for (let i = 0; i < 240; i++) stepSwing(rig, 1 / 60); h.skeleton.prepare(true); rig.skeleton.prepare(true);
       expect(off(J, W), `${style}: on the head it goes with the head`).toBeLessThan(0.0005);
       // and nowhere along a strand does it jump: no edge grows by more than half its length and 4 mm
-      const now = lengths(); expect(Math.max(...now.map((l, i) => l - 1.5 * was[i])), `${style}: a jump`).toBeLessThan(0.004);
+      const now = lengths(); if (process.env.HAIR_WHY) { const bad = now.map((l, i) => [l - 1.5 * was[i], i] as const).sort((a, b) => b[0] - a[0]).slice(0, 4).map(([d, i]) => { const t = Math.floor(i / 3) * 3, [a, b] = [[0, 1], [1, 2], [2, 0]][i % 3].map((k) => I[t + k]); return [d.toFixed(4), was[i].toFixed(4), now[i].toFixed(4), ...[a, b].map((v) => `y ${geo.hf[order[v] * 3 + 1].toFixed(3)} c${geo.chain[order[v]]} ${[0, 1, 2, 3].map((k) => `${J[v * 4 + k]}:${W[v * 4 + k].toFixed(2)}`).join(' ')}`)].join(' | '); }); console.log(`WHY ${file} ${style} from ${from.toFixed(3)} pins ${JSON.stringify(rig.pins.map((q) => q.bone.getIndex()))}\n${bad.join('\n')}`); }
+      expect(Math.max(...now.map((l, i) => l - 1.5 * was[i])), `${style}: a jump`).toBeLessThan(0.004);
       // (the control: hung on its chain alone, the same turn pulls the strands off the head by a centimetre and more)
       if (style === 'Locs') { const J0 = new Float32Array(J.length), W0 = new Float32Array(W.length); order.forEach((v, i) => { J0[i * 4] = rig.chains[geo.chain[v]].bones[0].getIndex(); W0[i * 4] = 1; }); expect(off(J0, W0), 'the old way').toBeGreaterThan(0.01); }
       for (const [n, q] of turned) n.rotationQuaternion = q as never; settle();

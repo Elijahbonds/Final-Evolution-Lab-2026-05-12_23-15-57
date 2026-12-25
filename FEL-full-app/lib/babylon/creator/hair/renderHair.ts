@@ -295,7 +295,7 @@ export function hairMaterial(scene: Scene, fine = false): PBRMaterial {
   if (!phone) {
     m.bumpTexture = tex.normal;
     if (m.bumpTexture) m.bumpTexture.level = fine ? 0.8 : 0.7;
-    m.sheen.isEnabled = true; m.sheen.intensity = 0.14; m.sheen.color = new Color3(1, 0.96, 0.9); m.sheen.roughness = 0.5;
+    m.sheen.isEnabled = !fine; m.sheen.intensity = 0.14; m.sheen.color = new Color3(1, 0.96, 0.9); m.sheen.roughness = 0.5;
   }
   // (art.hairFlow's map is drawn on the old kit's four bands: over this sheet's sixteen it pointed every which way, at a wet 0.46 roughness)
   m.metadata = { felHair: true, tier: phone ? 'mobile' : 'desktop', ...(fine ? { felHairFlow: true } : {}) };
@@ -379,7 +379,7 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
     const map = new Map<number, number>();
     const positions: number[] = [], normals: number[] = [], indices: number[] = [], cols: number[] = [], own: number[] = [], pin: number[] = [];
     const top = pinOn.length && ch.from == null ? topsOf(geo, ci) : null;
-    const ease = Math.min(PIN_EASE, 0.8 * ch.length);
+    const ease = ch.from == null ? Math.min(PIN_EASE, 0.8 * ch.length) : PIN_EASE;   // (a whole strand that ends sooner only takes part of the swing)
     for (let v = 0; v < geo.verts; v++) {
       if (geo.chain[v] !== ci) continue;
       map.set(v, positions.length / 3);
