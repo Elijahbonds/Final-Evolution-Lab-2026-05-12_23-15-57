@@ -111,7 +111,7 @@ Same names and it drops in with no code change:
 | **Profile (PRQ page)** | **checked** | nothing. The kept picture is taken again the day the body changes |
 | **Closet (the Studio)** | **checked** | nothing for the look. An edit the finished body cannot show (a bought item, a face shape, paint, a part) brings today's body in wearing everything as it was, and undoing it brings the finished one back; the body that stands stays until the next is ready. **The Paint and Parts tools always stand on today's body**: a tap, a sticker and a part are placed on that body's own skin. A photo taken while one of them is open shows that body too |
 | **Creator** | **checked** | nothing; the same swap. On a phone it loads the finished body's phone file (2.2 MB; today's body there is the computer's, 3 MB) |
-| **Workouts, the exercise library, drills** | **checked** | nothing. **The Muscles tab stands on today's body**, coloured, as before: the finished body has no skin under its clothes. It is fetched when the tab is first opened. One body for both needs a bare finished one |
+| **Workouts, the exercise library, drills** | **checked** | nothing. **The Muscles tab stands on today's body**, coloured, as before: the finished body has no skin under its clothes. It is fetched when the tab is first opened. One body for both needs a bare finished one. Hands meet the pull-up and dip bars exactly where today's do: neither body closes its fingers on them |
 | **Motion lessons** | being checked | hands and feet against the recording |
 | 3v3, 3-Point, Carnival | being checked | the phone rows with it in them |
 | Dunk, Dunk Duel | being checked | the phone rows; the dunks' own clips checked for tearing |

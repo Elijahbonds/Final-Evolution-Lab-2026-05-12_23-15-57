@@ -2,7 +2,7 @@
 // your profile page and the same model demoing workouts?") — ONE answer to "which body does this player wear HERE". Every door that shows a
 // player themself asks `bodyFor`: the modes (CharacterLibrary.spawn), the profile, the Closet, the Creator, the workouts, the motion lessons,
 // the venue Studio's cast (it answers for the mode it previews) and the early download (lib/library/demoWarm.ts). No screen has a rule of its own, so no two can disagree:
-// playerBody.doors.test.ts fails if one is given one.
+// playerBody.test.ts fails if one is given one.
 //
 // The answer is: today's body (demoModels.planPlayerBody, unchanged), or the finished one where the PLACE has been checked with it
 // (HERO_PLACES) and the whole of the player's look shows on it (heroOneWho.ts). `art.heroOne` 0 = today's body everywhere.
