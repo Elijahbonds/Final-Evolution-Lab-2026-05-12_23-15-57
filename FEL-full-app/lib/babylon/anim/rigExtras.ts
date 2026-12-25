@@ -60,10 +60,11 @@ const TWIST_MAX = 250 * Math.PI / 180;
 const push = (ax: V, s: V, m: number): V => { const d = sub(ax, turn(fromVec(s), ax)), c = len(d), k = m * Math.min(1, c * c / 2) / Math.max(c, 1e-6); return [d[0] * k, d[1] * k, d[2] * k]; };
 const scale = (v: V, k: number): V => [v[0] * k, v[1] * k, v[2] * k];
 interface Bit { n: TransformNode; p0: V; q0: Q }
-/** How quickly a hand gets there (s); `out`: while its palm is still inside the thing. */
+/** How quickly a hand gets there (s); `held`: the hand that has the ball follows it into the shot (0.07 left the palm 3 cm off at the release);
+ *  `out`: while its palm is still inside the thing. `assumption:` */
 /** Going up for a shot, the free hand turns its palm to the held ball from this far off, so it lands turned (m from the ball: all the way, not at all). `assumption:` */
 const READY = { full: 0.22, none: 0.5, clip: /shot|pullup|gather|stepback|fade|hop/i };
-const TIME = { fingers: 0.06, turn: 0.07, out: 0.02 };
+const TIME = { fingers: 0.06, turn: 0.07, held: 0.04, out: 0.02 };
 /** A ball on its way: the free hand is also ready for where it will be this much later (s), when it did not jump there (m a frame). `assumption:` measured on
  *  a jumper's gather: 0 left a finger 57 mm in the ball for a frame as it landed, 0.02 leaves 13, 0.035 leaves 67.
  *  `reaching`: a hand on its way to the iron moves faster than this (m/s); one that hangs from it only trembles. */
@@ -101,11 +102,11 @@ export class RigExtras {
     const st = this.state[s], h = this.hands[s];
     const down = snap > 0 ? Math.max(0, Math.min(SNAP.most, snap - this.bentNow(s) / RAD)) * RAD : 0, k = (sec: number): number => (dt < 0 ? 1 : 1 - Math.exp(-dt / sec));
     if (!thing || Math.max(near, turned) <= 0) { st.grip = null; st.key = ''; } else if (!st.grip || !key || key !== st.key) { st.grip = { roll: rollFor(h, soon ?? thing, st.roll), bend: NaN, flex: [] }; st.key = key; }
-    const g = st.grip, was = st.turn, inside = (T: Q): boolean => !!thing && (h.pts.some((p) => thing.room(turn(T, p)) < -0.002) || [1, 2, 3, 4].some((f) => fingerRoom(h, T, f, st.flex[f], st.spread[f], thing) < -0.002));
+    const slow = thing && shape === HAND_SHAPES.hold ? TIME.held : TIME.turn, g = st.grip, was = st.turn, inside = (T: Q): boolean => !!thing && (h.pts.some((p) => thing.room(turn(T, p)) < -0.002) || [1, 2, 3, 4].some((f) => fingerRoom(h, T, f, st.flex[f], st.spread[f], thing) < -0.002));
     // the turn about the forearm takes its time; the bend at the wrist and the fingers answer to where the hand IS, so they clear the thing on the way too
-    const roll = g ? g.roll * turned : 0; st.roll += (roll - st.roll) * k(g && dt >= 0 && inside(was) ? TIME.out : TIME.turn);
+    const roll = g ? g.roll * turned : 0; st.roll += (roll - st.roll) * k(g && dt >= 0 && inside(was) ? TIME.out : slow);
     const moved = !g || Number.isNaN(g.bend) || Math.abs(roll - st.roll) > 1e-4; if (g && moved) g.bend = soon ? Math.min(bendFor(h, thing!, st.roll), bendFor(h, soon, st.roll)) : bendFor(h, thing!, st.roll);
-    const bend = g ? down + (g.bend - down) * turned : down; let stuck = !!g && dt >= 0 && inside(handTurn(h, st.roll, st.bend)); st.bend += (bend - st.bend) * k(stuck ? TIME.out : TIME.turn);
+    const bend = g ? down + (g.bend - down) * turned : down; let stuck = !!g && dt >= 0 && inside(handTurn(h, st.roll, st.bend)); st.bend += (bend - st.bend) * k(stuck ? TIME.out : slow);
     st.turn = handTurn(h, st.roll, st.bend); if (g && (moved || !g.flex.length || Math.abs(bend - st.bend) > 1e-4)) g.flex = wrap(h, st.turn, thing!, shape);
     stuck = !!g && dt >= 0 && inside(st.turn); const kf = k(stuck ? TIME.out : TIME.fingers);
     for (let f = 0; f < 5; f++) { st.spread[f] += (shape.spread[f] - st.spread[f]) * kf; for (let k = 0; k < 3; k++) { const want = g ? shape.flex[f][k] + (g.flex[f][k] - shape.flex[f][k]) * near : shape.flex[f][k]; st.flex[f][k] += (want - st.flex[f][k]) * kf; } }

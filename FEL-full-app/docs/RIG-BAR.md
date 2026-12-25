@@ -85,6 +85,8 @@ files, so 0 loads exactly the bytes it did. **If the owner approves:** build in 
 - **Hanging on the rim.** `rimReach.ts` `hang()` moves the hips until the palm's skin is on the iron with a nearly straight arm (97 %), by at most 60 cm up
   or 35 cm down, eased over 0.045 s, and puts them back after. The game's own hang decides when. **The iron is the one on the screen** (`seenIron.ts`): the
   scanned hoop's, 0.31 m from the middle and 2 cm under the rim's point. The built `rim` ring (0.45 m) is hidden, and the glow ring dips where the scan does not.
+  A 1v1 or 3v3 body is also moved after the animations: its physics body keeps falling through the dunk while the flight sets its height, so it is drawn
+  8 to 13 cm lower than it was posed (every body, with this knob or without it). The hang aims for the place the hand is drawn; the flight is not touched.
 - A hand that finds itself inside the ball gets out in 0.02 s; otherwise a turn takes 0.07 s.
 - Gate 0 (`anim/rigNormalize.ts`): a file that says it has the extended skeleton must have all of it, hung in the right places. `REQUIRED_BONES` is as it was.
 - Cost, measured in node: 0.05 ms a body, and 0.17 ms for a hand on a moving ball.

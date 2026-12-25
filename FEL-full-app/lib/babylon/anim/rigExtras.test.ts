@@ -176,7 +176,7 @@ describe('the hands', () => {
     let i = seenIron(s, RIM)!; expect(i.R).toBeCloseTo(0.45, 2); expect(i.at.z).toBeCloseTo(-0.6, 5);      // a court with no scan: its own ring is the one seen
     rim.isVisible = far.isVisible = false; new Mesh('meshy_hoop_0_Mesh_0', s); i = seenIron(s, RIM)!; expect([i.R, i.tube]).toEqual([SCAN_IRON.r, SCAN_IRON.tube]); expect(i.at.y).toBeCloseTo(3.05 + SCAN_IRON.y, 5); s.dispose();
   });
-  it.each(FILES)('%s: a rim hang in the game\'s own order: the hand\'s skin lies on the iron, its fingers over the top', (f) => {
+  it.each(FILES.flatMap((f) => [[f, 0], [f, 0.09]] as const))('%s: a rim hang in the game\'s own order, the body moved %s m by the physics after the animations: the hand\'s skin lies on the iron, its fingers over the top', (f, falls) => {
     const s = new Scene(new NullEngine()); let T = 5000; const now = vi.spyOn(performance, 'now').mockImplementation(() => T), RIM = new Vector3(0, 3.05, -0.6); vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60);
     new FreeCamera('c', new Vector3(0, 2, -3), s); setFeelUser(true); setFeelSession(null); setFeelOverride('anim.rigExtras', 1);
     return load(s, `${f}.rig.glb`).then((c) => {
@@ -185,6 +185,7 @@ describe('the hands', () => {
       const ball = MeshBuilder.CreateSphere('b', { diameter: 0.24 }, s), layers = mountMotionLayers({ scene: s, skeleton: b.skeleton, root: b.root, ball, hinge: false }), reach = mountRimReach({ scene: s, skeleton: b.skeleton, root: b.root, ball, rim: RIM, ringR: 0.2286 }); layers.mountHinge(); ball.position.set(0, 0.2, 3);
       expect(installRigExtras({ scene: s, root: b.root, skeleton: b.skeleton, clip: () => an.currentGroup?.name ?? '', tier: 'desktop' })).not.toBeNull();
       const go = (k: number): void => { for (let i = 0; i < k; i++) { T += 1000 / 60; s.render(); } }; an.play('dunk_score_hang', { loop: false }); go(40); n('Hips').computeWorldMatrix(true); b.root.position.addInPlace(new Vector3(-0.02, 1.64, -0.62).subtract(n('Hips').getAbsolutePosition())); go(5);
+      const y = b.root.position.y, z = b.root.position.z; if (falls) { s.onBeforeAnimationsObservable.add(() => { b.root.position.y = y; b.root.position.z = z; }); s.onBeforeRenderObservable.add(() => { b.root.position.y = y - falls; b.root.position.z = z - 0.015; }); }
       reach.set(1, 'Left'); go(10); reach.hang(true); go(24); b.skeleton.prepare(true);
       let least = 9, on = 0, over = 0; const v = new Vector3(), names = b.skeleton.bones.map((q) => q.name.replace(/_c\d+$/, ''));
       for (const m of b.root.getChildMeshes().filter((q) => q.skeleton && /body/i.test(q.name) && !/under/i.test(q.name) && q.getTotalVertices())) { const J = m.getVerticesData('matricesIndices')!, w = m.getVerticesData('matricesWeights')!, P = m.getPositionData(true, true)!, W = m.computeWorldMatrix(true); for (let i = 0; i < J.length / 4; i++) { let h = 0; for (let k = 0; k < 4; k++) if (names[J[i * 4 + k]].startsWith('LeftHand')) h += w[i * 4 + k]; if (h < 0.6) continue; Vector3.TransformCoordinatesFromFloatsToRef(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], W, v); const d = Math.hypot(Math.hypot(v.x, v.z + 0.6) - SCAN_IRON.r, v.y - 3.05 - SCAN_IRON.y) - SCAN_IRON.tube; least = Math.min(least, d); if (Math.abs(d) < 0.006) on++; if (v.y > 3.05 + SCAN_IRON.y + SCAN_IRON.tube) over++; } }

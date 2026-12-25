@@ -80,11 +80,15 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     hips.computeWorldMatrix(true); (hips.parent as TransformNode | null)?.getWorldMatrix().invertToRef(inv); hung.set(0, up, 0); if (hips.parent) Vector3.TransformNormalToRef(hung, inv, hung);
     at.addInPlace(hung); wrote = [x, y, z, at.x, at.y, at.z]; chain();
   };
+  // what moves the body AFTER the animations (a 1v1 / 3v3 body falls in the physics step while its flight sets the height, 8 to 13 cm by the hang): last frame's
+  // move is this frame's to a millimetre or two, and the hang aims for where the hand will be drawn, not for where it is solved
+  const before = new Vector3(), slip = new Vector3(); let placed = false;
   const lag = new Vector3(), aim = new Vector3(), want = new Vector3(), reachT = new Vector3();
   const apply = () => {
     stamp++;
     const dt = o.scene.getEngine().getDeltaTime() / 1000, tau = hanging ? RIM_GRIP.sec : RIM_GRIP.let; gk += ((hanging ? 1 : 0) - gk) * (1 - Math.exp(-dt / tau)); if (!hanging && gk < 0.01) { gk = 0; gripAt = null; }
     if (wrote) raise(0);
+    placed = w > 0.001 || gk > 0; if (placed) { o.root.computeWorldMatrix(true); before.copyFrom(o.root.getAbsolutePosition()); } else slip.setAll(0);
     if (w <= 0.001 && gk <= 0) { if (lagLive) { if (arms.Left) forgetElbowSwing(arms.Left); if (arms.Right) forgetElbowSwing(arms.Right); } lagLive = false; return; }
     const arm = arms[side]; if (!arm) return;
     const other = arms[side === 'Left' ? 'Right' : 'Left'];
@@ -93,7 +97,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     const along = gk > 0 ? alongOf(arm.hand) : null;
     if (along !== null) {      // the hand goes to the iron where it is nearest and stays there; the body hangs from it
       if (!gripAt) { iron = seenIron(o.scene, o.rim) ?? { at: o.rim, R: o.ringR, tube: 0.02 }; const dx = hd.x - o.rim.x, dz = hd.z - o.rim.z, l = Math.hypot(dx, dz) || 1; gripAt = new Vector3(dx / l, 0, dz / l); }
-      grip.copyFrom(gripAt).scaleInPlace(iron.R).addInPlace(iron.at);
+      grip.copyFrom(gripAt).scaleInPlace(iron.R).addInPlace(iron.at).subtractInPlace(slip);
       const len = Vector3.Distance(sh, el) + Vector3.Distance(el, hd), my = rimAtOf(arm.hand)!;
       // the palm's skin meets the iron, not the bones: the whole hand stands off to the back of the palm by the iron's own radius and the flesh. The palm is where the arm had it last
       if (my.palm) { hangFrom(sh, len, grip, along, wrist); grip.subtractToRef(wrist, lineW).normalize(); Vector3.TransformNormalToRef(my.palm, arm.hand.getWorldMatrix(), palmW); palmW.subtractInPlace(lineW.scaleInPlace(Vector3.Dot(palmW, lineW))); if (palmW.lengthSquared() > 1e-4) grip.subtractInPlace(palmW.normalize().scaleInPlace(iron.tube + (my.off ?? 0))); }
@@ -119,13 +123,14 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     limitElbowSwing(arm, Math.min(0.05, o.scene.getEngine().getDeltaTime() / 1000), stamp, REACH_SWING_RATE_DEG);   // no one-frame upper-arm roll at full extension
   };
   const obs: Observer<Scene> | null = o.scene.onAfterAnimationsObservable.add(apply);
+  const drawn = o.scene.onBeforeActiveMeshesEvaluationObservable.add(() => { if (!placed) return; placed = false; o.root.computeWorldMatrix(true).getTranslationToRef(slip); slip.subtractInPlace(before); if (slip.length() > 0.3) slip.setAll(0); });
   return {
     set(w01, s) {
       w = Math.max(0, Math.min(1, w01)); if (w <= 0) hanging = false;
       if (s) side = s; else { const p = o.ball.parent; if (p && /LeftHand/.test(p.name)) side = 'Left'; else if (p && /RightHand/.test(p.name)) side = 'Right'; }
     },
     hang(on) { hanging = on && !!hips && !!arms[side] && alongOf(arms[side]!.hand) !== null; },
-    dispose() { if (obs) o.scene.onAfterAnimationsObservable.remove(obs); },
+    dispose() { if (obs) o.scene.onAfterAnimationsObservable.remove(obs); o.scene.onBeforeActiveMeshesEvaluationObservable.remove(drawn); },
   };
 }
 
