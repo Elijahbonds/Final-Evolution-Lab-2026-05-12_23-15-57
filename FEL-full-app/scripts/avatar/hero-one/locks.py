@@ -80,7 +80,7 @@ def braid_maps(w=256, h=512, turns=8, ink=(.02, .014, .01)):
         for side in (-1, 1):
             a = np.clip(s_ * side, -.12, 1.02); k = v + (.5 if side > 0 else 0) + a * .95 + .5 * face; f = np.mod(k, 1) - .5; body = np.sqrt(np.clip(1 - (f / .52) ** 2, 0, 1)); z = body * (.62 + .38 * np.sin(np.clip(a, 0, 1) * math.pi)) * smoothstep(-.12, .10, a); m = on & (s_ * side > -.12) & (z > hgt); hgt = np.where(m, z, hgt); fib = np.where(m, f * 5 + 2.1 * np.floor(k) + side, fib)
     vv = np.stack([(fib * 2.6).ravel(), np.cos(2 * math.pi * v / turns).ravel() * 5 + u.ravel() * 2, np.sin(2 * math.pi * v / turns).ravel() * 5], 1); f = fbm(vv, 1.8, 3, 3).reshape(h, w) - .5; H = np.clip(hgt, 0, 1) * .0010 + f * .00022; tx, ty = .026 / w, .0060 * turns / h; gx = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) / 2; gy = (np.roll(H, -1, 0) - np.roll(H, 1, 0)) / 2; n = np.stack([-gx / tx, gy / ty, np.ones_like(H)], -1); n /= np.linalg.norm(n, axis=2, keepdims=True); dep = smoothstep(.10, .95, hgt); w1 = .5 + .5 * np.sin(2 * math.pi * (v / turns + .13 + .06 * np.sin(4 * math.pi * v / turns)))
-    c = np.array(ink) * (.70 + 1.70 * dep)[..., None] * (1 + .8 * f)[..., None] * (.82 + .40 * w1[..., None] * np.array([1.2, 1., .85]))      # no two braids, and no braid along its length, are one black
+    c = np.array(ink) * (1.10 + 2.40 * dep)[..., None] * (1 + .8 * f)[..., None] * (.82 + .40 * w1[..., None] * np.array([1.2, 1., .85]))      # no two braids, and no braid along its length, are one black
     return c, n, dep
 def skull(b):
     from mathutils.bvhtree import BVHTree; F, (P, C) = welded(b); return BVHTree.FromPolygons(P.tolist(), F.tolist()), P, C, F
@@ -92,7 +92,7 @@ def rows_of(b, who, n=140):
     from mathutils import Vector
     T, P, C, F = skull(b); hb = who['hair']['braids']; t = cKDTree(C); c0 = np.array([0, 1.640, .020]); own = lambda c: P[t.query(c)[1]]; line = np.array(who['hair']['line'], float); O = own(c0[None] + [[0, .07, 0]])[0] - [0, .07, 0]; tie = np.array(hb['tie']); out = []
     for d in hb['from']:      # degrees round from the nose where a row starts; + left, - right
-        deg_ = abs(d); y = np.interp(deg_, line[:, 0], line[:, 1]) + .003; y = max(y, np.interp(deg_, [60, 112, 124, 135], [1.636, 1.634, 1.612, 1.588])) if 58 < deg_ < 140 else y; a = math.radians(d); s = np.array([math.sin(a) * .08, y, .03 + math.cos(a) * .08]); u0 = s - c0; u0 /= np.linalg.norm(u0); u1 = tie - c0; u1 /= np.linalg.norm(u1); w = math.acos(np.clip(u0 @ u1, -1, 1)); pts = []
+        deg_ = abs(d); y = np.interp(deg_, line[:, 0], line[:, 1]) + .003; y = max(y, np.interp(deg_, [60, 105, 113, 121], [1.636, 1.636, 1.604, 1.572])) if 58 < deg_ < 140 else y; a = math.radians(d); s = np.array([math.sin(a) * .08, y, .03 + math.cos(a) * .08]); u0 = s - c0; u0 /= np.linalg.norm(u0); u1 = tie - c0; u1 /= np.linalg.norm(u1); w = math.acos(np.clip(u0 @ u1, -1, 1)); pts = []
         for k in np.linspace(0, 1, n):
             kk = k; u = (math.sin((1 - kk) * w) * u0 + math.sin(kk * w) * u1) / math.sin(w); 
             if hb.get('bow'): side = np.array([1., 0, 0]) * np.sign(d) * hb['bow'] * math.sin(math.pi * k) * min(1, deg_ / 30); u = u + side; u /= np.linalg.norm(u)
@@ -103,7 +103,8 @@ def rows_of(b, who, n=140):
 def braids(b, who, sides=6, step=.0078, hang=28, fuzz=True, tex=1024):
     h = who['hair']; hb = h['braids']; rows, O = rows_of(b, who); r0 = hb['radius']; parts = []; vs = 1 / (.0060 * 8); rng = np.random.default_rng(23); U = .25; end = np.mean([r[-1, :3] for r in rows], 0); nend = np.mean([r[-1, 3:] for r in rows], 0); nend /= np.linalg.norm(nend)
     for i, r in enumerate(rows):
-        L = arc(r[:, :3]); q = resample(r[:, :3], max(4, int(L / step)), r)[0]; C, N = q[:, :3], q[:, 3:]; N = N / np.linalg.norm(N, axis=1, keepdims=True); t = np.linspace(0, 1, len(C)); R = r0 * np.interp(t, [0, .02, .06, .15, .80, 1], [.16, .48, .80, 1, .95, .70]); C = C + N * (R * .42 + .010 * smoothstep(.86, 1, t))[:, None]; X, n, uv, F = sweep(C, R, N, sides, rng.random(), vs, .94); uv[:, 0] = uv[:, 0] * (U - .008) + .004; parts.append(dict(p=X, n=n, uv=uv, idx=F))
+        L = arc(r[:, :3]); m = max(4, int(L / (step * 1.12))); s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(r[:, :3], axis=0), axis=1))]; t = np.r_[[0, .007, .020] if fuzz else [0, .018], np.linspace(.045, 1, m)]; q = np.stack([np.interp(t * s_[-1], s_, r[:, j]) for j in range(6)], 1); C, N = q[:, :3], q[:, 3:]; N = N / np.linalg.norm(N, axis=1, keepdims=True);      # two rings close to the tip round it off
+        R = r0 * np.interp(t, [0, .007, .020, .045, .80, 1], [.20, .56, .86, 1, .95, .70]); C = C + N * (R * .42 + .010 * smoothstep(.86, 1, t))[:, None]; X, n, uv, F = sweep(C, R, N, sides if fuzz else 3, rng.random(), vs, .94); uv[:, 0] = uv[:, 0] * (U - .008) + .004; parts.append(dict(p=X, n=n, uv=uv, idx=F))
     # the band
     k = np.arange(25) / 24 * 2 * math.pi; ax = nend; s1 = np.cross(ax, [1., 0, 0]); s1 /= np.linalg.norm(s1); s2 = np.cross(ax, s1); knot = end + ax * .016; ring = knot + (np.cos(k)[:, None] * s1 + np.sin(k)[:, None] * s2) * hb['knot']; Rb = np.full(25, .0052); X, n, uv, F = sweep(ring, Rb, np.repeat(ax[None], 25, 0), 8, 0, 0); uv[:] = [.97, .97] ; parts.append(dict(p=X, n=n, uv=uv, idx=F))
     # what hangs from it: out from the band, then down, clear of the neck and back

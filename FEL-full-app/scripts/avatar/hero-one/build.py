@@ -100,7 +100,7 @@ Pu = plain_body(); Nu = vnormals(Pu, b['idx'], weld); own = cached('aobare', lam
 tb = [k for k in NAMED if np.linalg.norm(b['targets0'][k][from_[np.unique(Fs[see])]], axis=1).max() > 3e-4]      # the shapes that reach the neck
 mk = (long_(Fs, P[from_], .0135) & (hand[from_][Fs].max(1) < .5))[see]; Pb, Fb2, ab = refine(P[from_], Fs[see], N0[from_], [N0[from_], uvb, b['W'][from_], C[from_], aou[from_][:, None], b['uv'][from_], t_[from_][:, None], *[b['targets0'][k][from_] for k in tb]], mk); Fb2, _, Pb, *ab = compact(Fb2, Pb, *ab); Nb, ub, Wb, Cb, aob, ob, pb = ab[:7]; tbody = dict(zip(tb, ab[7:]))
 Nb = Nb / np.linalg.norm(Nb, axis=1, keepdims=True); Nb = rim_kept(Pb, Fb2, Nb)
-Fu, _, Pun, Nun, uu, Wu, Cu, au, ou, pu = compact(Fs[hid], Pu[from_], Nu[from_], uvb, b['W'][from_], C[from_], aou[from_][:, None], b['uv'][from_], t_[from_][:, None]); under = dict(p=Pun, n=Nun, uv=uu, idx=Fu, W=Wu); under, _ = ph.decimate(under, min(1, 3600 / len(Fu)), np.zeros(len(Pun))); J2 = lambda x, y: np.r_[x, y]
+Fu, _, Pun, Nun, uu, Wu, Cu, au, ou, pu = compact(Fs[hid], Pu[from_], Nu[from_], uvb, b['W'][from_], C[from_], aou[from_][:, None], b['uv'][from_], t_[from_][:, None]); under = dict(p=Pun, n=Nun, uv=uu, idx=Fu, W=Wu); under, _ = ph.decimate(under, min(1, 3000 / len(Fu)), np.zeros(len(Pun))); J2 = lambda x, y: np.r_[x, y]
 bm = cached('bodymap', lambda: bake_skin(SZ, J2(Pun, Pb), J2(Nun, Nb), J2(Fu, Fb2 + len(Pun)), J2(uu, ub), J2(ou, ob), src, {'plain': J2(pu, pb)}, J2(au, aob), J2(Cu, Cb), who, b), *SKN, 'chart.py', on=(*HON, 'skin'), by=(Pb, ub, Pun)); say('body maps: body', len(Fb2), 'under the clothes', len(Fu), 'neck shapes', tb)
 
 # ── eyes, lashes, the mouth's inside ──

@@ -43,6 +43,11 @@ def fade_width(c, who):
 def beard_edge(c, who): return edge_distance(c, who['beard']['line']) if who.get('beard') else np.full(len(c), -9.)
 
 MELANIN, BLOOD = np.array([.62, 1.0, 1.42]), np.array([.10, 1.0, .72])      # how much each takes out of red, green and blue
+def on_brow(q, V, F, U):
+    """Points of skin near the brow's own mesh → its picture's places, by the nearest point ON it (never between two of its pieces), how far, and how far past its edge (there the picture's last pixels would smear)."""
+    from mathutils.bvhtree import BVHTree; from mathutils import Vector
+    t = BVHTree.FromPolygons(V.tolist(), F.tolist()); hit = [t.find_nearest(Vector(p.tolist())) for p in q]; f = F[[h[2] for h in hit]]; p = np.array([tuple(h[0]) for h in hit]); N = np.array([tuple(h[1]) for h in hit]); a, b, c = (V[f[:, k]] for k in range(3)); u, v, w = b - a, c - a, p - a; d00, d01, d11, d20, d21 = (u * u).sum(1), (u * v).sum(1), (v * v).sum(1), (w * u).sum(1), (w * v).sum(1); den = d00 * d11 - d01 * d01 + 1e-18
+    y, z = np.clip((d11 * d20 - d01 * d21) / den, 0, 1), np.clip((d00 * d21 - d01 * d20) / den, 0, 1); return U[f[:, 0]] * (1 - y - z)[:, None] + U[f[:, 1]] * y[:, None] + U[f[:, 2]] * z[:, None], np.array([h[3] for h in hit]), np.linalg.norm((q - p) - N * ((q - p) * N).sum(1, keepdims=True), axis=1)
 def turn_of(uv, old, F):
     """Per triangle: (cos, sin) of the turn that carries a direction on the photo's chart to the same direction on ours (in normal-map axes: x right, y up)."""
     a, b = uv[F[:, 1]] - uv[F[:, 0]], uv[F[:, 2]] - uv[F[:, 0]]; c, d = old[F[:, 1]] - old[F[:, 0]], old[F[:, 2]] - old[F[:, 0]]; de = c[:, 0] * d[:, 1] - c[:, 1] * d[:, 0]; de = np.where(np.abs(de) < 1e-14, 1e-14, de); M = lambda i: np.stack([(a[:, i] * d[:, 1] - b[:, i] * c[:, 1]) / de, (b[:, i] * c[:, 0] - a[:, i] * d[:, 0]) / de], 1)
@@ -113,7 +118,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     ink = np.array(who['hair']['ink']); crop = z.copy(); stub = np.exp(-(cells3(q, 1 / .00085, 77)[:, 0] / .32) ** 2); strand = np.exp(-(np.abs(noise3(np.stack([q[:, 0] * 900, q[:, 1] * 260, q[:, 2] * 900], 1), 1.0, 91) - .5) / .16) ** 2)
     if face:
         he = hair_edge(c, who) + .0035 * f2 + .0030 * f3; fade = fade_width(c, who); ahead = .0018 * smoothstep(72, 48, np.abs(around(c)[:, 0])); crop = np.clip((he + .0015 + ahead) / (fade + .0015), 0, 1); crop = (crop * crop * (3 - 2 * crop)) ** .8 * ear_free(c) * scalp
-        if rows is not None: d = rows.query(q, workers=4)[0]; rd = (d + .0008 * f3) / who['hair']['braids']['radius']; crop = crop * (.72 + .24 * np.maximum(smoothstep(1.5, 1.1, rd), smoothstep(1.9, 2.7, rd)))      # between cornrows the scalp shows
+        if rows is not None: d = rows.query(q, workers=4)[0]; rd = (d + .0008 * f3) / who['hair']['braids']['radius']; crop = crop * (.84 + .12 * smoothstep(1.5, 1.1, rd))      # between cornrows the scalp shows
         cv = np.clip(crop * (.80 + .20 * strand) + .30 * (stub - .35) * smoothstep(0, .3, crop) * (1 - crop) + .16 * smoothstep(.75, 1, crop), 0, .985); col = col * (1 - cv[:, None]) + ink * np.array([1.22, 1., .82]) * ((.8 + .5 * strand) * (1 - .50 * smoothstep(.6, 1, crop)))[:, None] * cv[:, None]      # as dark as the hair above it, so a fade has no shelf
        
         be = beard_edge(c, who) + .0030 * f2 + .0025 * f3
@@ -122,7 +127,9 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     if brows is not None:
         bp, bf, bu, bi = brows; V2, F2, U2 = bp, bf, bu
         for _ in range(4): V2, F2, U2 = subdivide(V2, F2, U2)
-        d, i = cKDTree(V2).query(q, k=3, distance_upper_bound=.011, workers=4); ok = np.isfinite(d[:, 0]); k = np.zeros(len(q)); ww = 1 / (np.where(np.isfinite(d), d, 1) + 2e-4); ii = np.minimum(i, len(U2) - 1); u = np.einsum('nk,nkd->nd', ww / ww.sum(1, keepdims=True), U2[ii]); k[ok] = sample(bi, u[ok])[:, 3] * smoothstep(.0105, .006, d[ok, 0]) * smoothstep(.0075, .0115, np.abs(q[ok, 0])); k = np.clip(k * who.get('brow', 1.6), 0, 1); hair_ = np.exp(-(np.abs(noise3(np.stack([(q[:, 0] + .55 * np.sign(q[:, 0]) * q[:, 1]) * 1500, q[:, 1] * 260, q[:, 2] * 200], 1), 1.0, 191) - .5) / .20) ** 2); k = k * (.76 + .32 * hair_); k = np.clip(k, 0, .97); col = col * (1 - k[:, None]) + ink * .7 * k[:, None]; hgt += k * 1.3e-4; crop = np.maximum(crop, .5 * k)
+        d, i = cKDTree(V2).query(q, k=3, distance_upper_bound=.011, workers=4); ok = np.isfinite(d[:, 0]); k = np.zeros(len(q)); ww = 1 / (np.where(np.isfinite(d), d, 1) + 2e-4); ii = np.minimum(i, len(U2) - 1); u = np.einsum('nk,nkd->nd', ww / ww.sum(1, keepdims=True), U2[ii]); k[ok] = sample(bi, u[ok])[:, 3] * smoothstep(.0105, .006, d[ok, 0]) * smoothstep(.0075, .0115, np.abs(q[ok, 0]))
+        if who.get('brow_fit') == 'surface': i_ = np.flatnonzero(ok); u_, e_, past = on_brow(q[i_], bp, bf, bu); full = gaussian_filter(bi[..., 3], bi.shape[1] * .010)[..., None]; k[i_] = np.maximum(sample(bi, u_)[:, 3], .42 * smoothstep(.12, .45, sample(full, u_)[:, 0])) * smoothstep(.0075, .0045, e_) * smoothstep(.0010, .0003, past) * smoothstep(.0075, .0115, np.abs(q[i_, 0]))
+        k = np.clip(k * who.get('brow', 1.6), 0, 1); hair_ = np.exp(-(np.abs(noise3(np.stack([(q[:, 0] + .55 * np.sign(q[:, 0]) * q[:, 1]) * 1500, q[:, 1] * 260, q[:, 2] * 200], 1), 1.0, 191) - .5) / .20) ** 2); k = k * (.76 + .32 * hair_); k = np.clip(k, 0, .97); col = col * (1 - k[:, None]) + ink * .7 * k[:, None]; hgt += k * 1.3e-4; crop = np.maximum(crop, .5 * k)
     # the hollows, painted a little too: the sunset's light is even from all sides and hides them (assumption: .45 by eye)
     col = col * (1 - .45 * (1 - np.clip(a, 0, 1))[:, None] * np.array([.80, 1., 1.06]))
     if face: wet = lips * (1 - smoothstep(.12, .55, a)); col = col * (1 - .85 * wet)[:, None]      # the inner edge of the lips: dark, or the rim light draws a white line at the corner of the mouth

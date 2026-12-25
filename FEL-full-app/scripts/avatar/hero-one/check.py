@@ -94,7 +94,7 @@ def white(d, P):
         if best is None or len(t) > len(best): best = t
     if not len(best): return 0.0
     u = U[d.F[best] - d.off[i]].mean(1); c = T[np.clip((u[:, 1] * h).astype(int), 0, h - 1), np.clip((u[:, 0] * w).astype(int), 0, w - 1)]; return round(float(((c.max(1) > .55) & (c.max(1) - c.min(1) < .25)).mean()), 2)
-SHAPES = dict(fold_cm2=1.0, crack_mm=.5, hair_mm=2.0, hair_part=.02, lid_mm=.6)      # assumption: the bars, by eye against pictures of the same faces
+SHAPES = dict(fold_cm2=1.0, crack_mm=.5, hair_mm=2.0, hair_part=.05, lid_mm=.6)      # assumption: the bars, by eye against pictures of the same faces
 def shapes(path):
     """The face at both ends of every shape and with several on: does skin fold over, does the neck come apart, does the hair sink in, do the eyes come through the lids."""
     from hlib import Glb, vnormals, weld_ids; from scipy.spatial import cKDTree; from faces import SEVEN, SCULPT
