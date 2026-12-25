@@ -83,7 +83,6 @@ files, so 0 loads exactly the bytes it did. **If the owner approves:** build in 
 - **cast-one:** `build.py` calls the step already. One line is needed in `written()`: pass `b['felRig']` on in `extras` as `felRig`. Without it a built file
   has the joints, but the game treats it as a plain body and leaves them at rest. While the knob waits, keep the installed files at 22 joints
   (`FEL_RIG22=1`), and make the `.rig.glb` pair again after every change to a body.
-- **motion-bar:** clips need no change; never key the added joints, they are written last. The free hand only passes the ball on a jumper: `anim.finishGuideM`
-  keeps it there on layups, and `FINISH_CLIP_RE` in `animPolish.ts` does not name jumpers. A new clip family gets its hands from its name (`shapeForClip`).
+- **motion-bar:** clips need no change; never key the added joints, they are written last. A new clip family gets its hands from its name (`shapeForClip`).
 - **hero-closet:** code that reads joint weights of a finished body uses `limbNames` or `foldWeights` from `anim/rigNames.ts`.
 - **Anyone who needs the palm:** `palmOffsetOf(ball, hand, node)` with the hand's node gives this body's own.
