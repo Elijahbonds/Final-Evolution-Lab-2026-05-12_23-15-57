@@ -1107,7 +1107,7 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOB_BY_ID.get('perf.grade')!.def).toBe(1);
   });
 
-  it('lane/story-ch2: Chapter 2 and its grey are two switches in their own group, constants in story/ch2.ts; story.ch2 ships 0, the grey 1 (measured)', () => {
+  it('lane/story-ch2: Chapter 2 and its grey are two switches in their own group, constants in story/ch2.ts; story.ch2 ships 1 (owner 2026-12-25: "I approve this story"), the grey 1 (measured)', () => {
     const src = readFileSync('lib/babylon/adventure/story/ch2.ts', 'utf8');
     for (const [id, name] of [['story.ch2', 'STORY_CH2'], ['story.ch2Grey', 'STORY_CH2_GREY']] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
@@ -1117,7 +1117,7 @@ describe('the feel knob catalogue', () => {
       expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }
     expect(FEEL_KNOBS.filter((k) => k.id === 'story.ch2' || k.id === 'story.ch2Grey').length).toBe(2);   // unique ids
-    expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([0, 1]);
+    expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([1, 1]);
   });
 
   it('lane/models-c: the creature knobs are switches in the Art · models group, constants in their files, each shipped at its measured default', () => {

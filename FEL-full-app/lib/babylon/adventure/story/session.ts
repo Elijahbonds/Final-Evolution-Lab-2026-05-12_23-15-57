@@ -21,7 +21,7 @@ import { ChapterRunner, type RunnerEvent } from './chapter';
 import { activeStoryIndex, chapterById, storyChapters } from './data';
 import { chapterDoneFlag, storyGates } from './flags';
 import type { StoryVoice } from './voice';
-import type { StoryIndex } from './format';
+import type { StoryChapter, StoryIndex } from './format';
 import { Ch2Director } from '../world/ch2/storm';
 import { CH2 } from './ch2';
 
@@ -125,10 +125,31 @@ export class StorySession {
     const s = this.host.save.story;
     const done = (id: string) => s.flags[chapterDoneFlag(id)] === true;
     const current = s.chapterId && !done(s.chapterId) ? chapterById(s.chapterId, this.index) : null;
-    const next = current ?? storyChapters(this.index).find((c) => !done(c.id)) ?? null;
+    const next = current ?? this.nextChapter();
     if (!next) { this.mode = 'free'; return this.mode; }
     this.mode = 'chapter';
     this.runner.start(next, current ? s.beatId : null);
+    return this.mode;
+  }
+
+  /** The first chapter the save has not finished, in the index's order; null when every chapter is played. */
+  nextChapter(): StoryChapter | null {
+    const flags = this.host.save.story.flags;
+    return storyChapters(this.index).find((c) => flags[chapterDoneFlag(c.id)] !== true) ?? null;
+  }
+
+  /**
+   * The hand-off (2026-12-25, with Chapter 2 on): go on to the next chapter in this same session. A chapter's end leaves the session
+   * in free roam; before this, nothing started the chapter after it without a reload (its gate stayed shut, `reached` false). A
+   * chapter that is playing is never restarted; with every chapter played it stays free roam. Call it between frames, never from a
+   * runner event (the runner is mid-update there).
+   */
+  advance(): StoryMode {
+    if (this.runner.running) return this.mode;
+    const next = this.nextChapter();
+    if (!next) { this.mode = 'free'; return this.mode; }
+    this.mode = 'chapter';
+    this.runner.start(next, null);
     return this.mode;
   }
 
