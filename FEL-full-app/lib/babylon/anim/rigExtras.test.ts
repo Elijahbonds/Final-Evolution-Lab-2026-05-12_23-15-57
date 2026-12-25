@@ -118,6 +118,8 @@ describe('the hands', () => {
     for (const n of nodes) { const up: TransformNode[] = []; for (let p: TransformNode | null = n; p; p = p.parent as TransformNode | null) up.push(p); for (const p of up.reverse()) p.computeWorldMatrix(true); }
     const M = nodes[0].getWorldMatrix().multiply(nodes[1].getWorldMatrix().clone().invert()), over = (c: V): V => Vector3.TransformCoordinates(Vector3.FromArray(c), M).asArray() as V;
     const to = leanTo(L, R, over); expect(to.w).toBeGreaterThan(0.9);
+    const t = ballThing(over(turn(about(L.fore, (to.deg * Math.PI) / 180), L.ball)), 0.12), q = seat(R, t), room = Math.min(...R.pts.map((p) => t.room(turn(q.turn, p)))), F = wrap(R, q.turn, t, HAND_SHAPES.hold);
+    for (const i of [0, 1, 2, 3, 4]) expect(Math.abs(fingerRoom(R, q.turn, i, F[i], HAND_SHAPES.hold.spread[i], t, i ? 0 : 1))).toBeLessThan(0.002);   // every fingertip rests on it
     expect(room).toBeGreaterThan(0); expect(room).toBeLessThan(0.02); b.root.dispose();
   });
   it('after a shot the wrist is bent down over the fingers, by no more than the clip lacks', () => {
