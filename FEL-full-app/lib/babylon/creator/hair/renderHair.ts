@@ -40,6 +40,7 @@ import { buildHair, hairGeometryKey, type HairGeo } from './build';
 import { K, TEX_MARGIN } from './geo';
 import { HAIR_FOLLOW } from './headSkin';
 import { FINE_FILES } from './fine';
+import { FineHairPlugin } from './fineShade';
 import type { HairTier } from './headKit';
 
 /** Built geometries kept (each ~0.1–1 MB). */
@@ -278,10 +279,11 @@ export function hairMaterial(scene: Scene, fine = false): PBRMaterial {
   m = new PBRMaterial(fine ? 'felHairFine' : 'felHair', scene);
   m.albedoColor = Color3.White();
   m.albedoTexture = tex.albedo;
-  m.metallic = 0; m.roughness = fine ? 0.72 : 0.62;
+  m.metallic = 0; m.roughness = fine ? 0.82 : 0.62;
   // LightRig.liftBlackMaterials gives a material that glows with nothing 6 % of its flat colour, and this one's is white (the hair's own is in its vertices): black hair on a body
   // that loaded before the lift drew grey (seen 2026-12-25). A trace of its own glow says it is not a black one to lift
-  if (fine) m.emissiveColor = new Color3(0.0004, 0.0003, 0.0003);
+  // (and hair this fine has no bright point of its own: with a plain surface's, single hairs in the relief caught the low sun as orange sparks)
+  if (fine) { m.emissiveColor = new Color3(0.0004, 0.0003, 0.0003); m.metallicF0Factor = 0.45; new FineHairPlugin(m); }
   // POLISH (2026-10-07): ALPHA TEST, not blending (no sorting, one pass): a vertex's coverage × the texture's dither under
   // the cut is not drawn — feathered beard edges, stubble as fine hairs, ragged hair tips — all in the same one material
   tex.albedo.hasAlpha = true;
@@ -292,7 +294,7 @@ export function hairMaterial(scene: Scene, fine = false): PBRMaterial {
   m.backFaceCulling = false; m.twoSidedLighting = !fine;
   if (!phone) {
     m.bumpTexture = tex.normal;
-    if (m.bumpTexture) m.bumpTexture.level = fine ? 1.1 : 0.7;
+    if (m.bumpTexture) m.bumpTexture.level = fine ? 0.8 : 0.7;
     m.sheen.isEnabled = true; m.sheen.intensity = 0.14; m.sheen.color = new Color3(1, 0.96, 0.9); m.sheen.roughness = 0.5;
   }
   // (art.hairFlow's map is drawn on the old kit's four bands: over this sheet's sixteen it pointed every which way, at a wet 0.46 roughness)

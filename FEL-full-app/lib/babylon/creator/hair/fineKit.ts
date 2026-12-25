@@ -250,7 +250,7 @@ export function packed(c: Ctx, all: readonly { P: V3[]; N: V3[] }[], D: number):
         const X = cell(x[0]), Y = cell(x[1]), Z = cell(x[2]); let best: V3 | null = null, d = D;
         for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) for (const q of laid.get(key(X + a, Y + b, Z + e)) ?? []) { const l = len(sub(x, q)); if (l < d) { d = l; best = q; } }
         if (!best) break;
-        x = add(x, norm(add(sub(x, best), N[j], 0.45 * d + 1e-5)), (D - d) * 0.6);
+        x = add(x, norm(add(sub(x, best), N[j], (0.45 * d + 1e-5) * (j > 6 ? 1 : 0.1))), (D - d) * 0.6 * Math.min(1, (j - 1) / 5));   // (at its root it lies on the skin: it may move aside, not up)
       }
       P[j] = x;
     }

@@ -74,7 +74,7 @@ const RIG = (P: string | null): string => `(() => {
   const apply = () => {
     P.bodies.forEach((q, k) => { const r = match[k]; if (!r) return; if (r.body.root.isEnabled(false) !== q.on) r.body.root.setEnabled(q.on); const c = chain(r.body.root), b = bones(r); q.chain.forEach((l, i) => { if (c[i]) put(c[i], l); });
       for (const [n, l] of (q.role === 'player' && R.clip) || q.bones) { const t = b.get(n); if (t) put(t, l); } });
-    if (R.turn) { const b = bones(me); for (const [k, y, x] of [['Neck', R.turn[0] * 0.35, R.turn[1] * 0.4], ['Head', R.turn[0] * 0.65, R.turn[1] * 0.6]]) { const n = b.get(k); for (const a of chain({ body: { root: n } }).reverse()) a.computeWorldMatrix(true); n.rotate(V.Up(), y, 1); n.computeWorldMatrix(true); const r = V.Cross(V.Up(), R.fwd); r.normalize(); n.rotate(r, x, 1); } }
+    if (R.turn) { const b = bones(me); for (const [k, y, x] of [['Neck', R.turn[0] * 0.35, R.turn[1] * 0.4], ['Head', R.turn[0] * 0.65, R.turn[1] * 0.6]]) { const n = b.get(k); for (const a of chain({ body: { root: n } }).reverse()) a.computeWorldMatrix?.(true); n.rotate(V.Up(), y, 1); n.computeWorldMatrix(true); const r = V.Cross(V.Up(), R.fwd); r.normalize(); n.rotate(r, x, 1); } }
     for (const m of balls()) { const l = P.balls.find((x) => x[0] === m.name); if (l) put(m, l[1]); if (R.clip) m.position.y = -50; }
     const c = scene.activeCamera, q = R.cam, C = P.cam; c.position.copyFrom(q ? q.p : V.FromArray(C.p)); c.upVector.fromArray(C.up); c.setTarget(q ? q.t : V.FromArray(C.t)); c.fov = q ? 0.62 : C.fov; c.minZ = q ? 0.05 : C.minZ;
   };

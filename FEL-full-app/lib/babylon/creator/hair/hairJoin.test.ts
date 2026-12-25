@@ -28,23 +28,26 @@ function carried(m: Mesh, P: ArrayLike<number>, J: ArrayLike<number>, W: ArrayLi
 }
 
 describe('hair that hangs', () => {
-  for (const file of ['hero-one', 'cast-one']) it(`${file}: with the head turned and nodded, every hanging lock starts exactly where the half on the head would carry it`, async () => {
+  for (const file of ['hero-one', 'cast-one']) it(`${file}: with the head turned and nodded, every hanging strand is one piece that the head carries down to the neck`, async () => {
     const h = await head(file), H = headFieldOf(h.body)!, F = clothFieldOf(h.body)!;
     for (const style of ['Locs', 'Box Braids', 'Twists', 'Straight', 'Wavy', 'Long Layered', 'Mullet', 'Curly']) {
       const look = { ...LOOK, style } as never; syncHair({ root: h.root, skeleton: h.skeleton, meshes: [h.body] }, look, { fit: h.body, from: h.body });
       const [still, sway] = hairMeshesOf(h.root), rig = hairSwingRigOf(h.root)!, { geo } = hairGeometry(H, look, { tier: 'desktop', cover: 'none', sway: true, winding: F.winding, follow: readHairFollow(), fine: true }), s = H.local.scale, o = H.local.offset; expect(sway, style).toBeTruthy();
-      // the sway mesh holds each chain's vertices in turn; a lock's first ring is its root end there
+      // the sway mesh holds each chain's vertices in turn, each strand whole from its root
       const order: number[] = []; rig.chains.forEach((_, c) => { for (let v = 0; v < geo.verts; v++) if (geo.chain[v] === c) order.push(v); }); expect(order.length, style).toBe(sway.getTotalVertices());
-      const local = Float32Array.from(geo.P, (x, i) => (x - o[i % 3]) / s), P = sway.getVerticesData(VertexBuffer.PositionKind)!, J = sway.getVerticesData(VertexBuffer.MatricesIndicesKind)!, W = sway.getVerticesData(VertexBuffer.MatricesWeightsKind)!;
-      const linked = new Set<number>(), first: number[] = []; for (let t = 0; t + 2 < geo.ind.length; t += 3) { const [a, b, c] = [geo.ind[t], geo.ind[t + 1], geo.ind[t + 2]].sort((x, y) => x - y); linked.add(b); linked.add(c); void a; }
-      order.forEach((v, i) => { if (!linked.has(v)) first.push(i); });   // (built root end first: a lock's lowest numbered vertex has none before it)
-      const off = (Q: ArrayLike<number>, K: ArrayLike<number>): number => Math.max(...first.map((i) => Vector3.Distance(carried(sway, P, Q, K, i), carried(still, local, geo.J, geo.W, order[i]))));
+      const local = Float32Array.from(geo.P, (x, i) => (x - o[i % 3]) / s), P = sway.getVerticesData(VertexBuffer.PositionKind)!, J = sway.getVerticesData(VertexBuffer.MatricesIndicesKind)!, W = sway.getVerticesData(VertexBuffer.MatricesWeightsKind)!, I = sway.getIndices()!, from = geo.chains[0].from!; expect(from, style).toBeTypeOf('number');
+      const high = order.flatMap((v, i) => (geo.hf[v * 3 + 1] > from ? [i] : [])); expect(high.length, `${style}: the strands begin on the head`).toBeGreaterThan(order.length * 0.3);
+      expect(Math.max(...order.map((v) => geo.hf[v * 3 + 1])), style).toBeGreaterThan(H.L.hairFront);
+      const off = (Q: ArrayLike<number>, K: ArrayLike<number>): number => Math.max(...high.map((i) => Vector3.Distance(carried(sway, P, Q, K, i), carried(still, local, geo.J, geo.W, order[i]))));
+      const lengths = (): number[] => { const X = order.map((_, i) => carried(sway, P, J, W, i)), out: number[] = []; for (let t = 0; t + 2 < I.length; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) out.push(Vector3.Distance(X[I[t + a]], X[I[t + b]])); return out; };
       const turned = new Map<TransformNode, unknown>(), settle = (): void => { h.root.computeWorldMatrix(true); for (const n of h.root.getDescendants(false)) (n as TransformNode).computeWorldMatrix?.(true); };
-      expect(first.length, `${style} locks`).toBeGreaterThan(8); settle(); for (let i = 0; i < 240; i++) stepSwing(rig, 1 / 60); h.skeleton.prepare(true); rig.skeleton.prepare(true); expect(off(J, W), `${style}, at rest`).toBeLessThan(0.0005);
+      settle(); for (let i = 0; i < 240; i++) stepSwing(rig, 1 / 60); h.skeleton.prepare(true); rig.skeleton.prepare(true); expect(off(J, W), `${style}, at rest`).toBeLessThan(0.0005); const was = lengths();
       for (const [b, yaw, nod] of [['Neck', 0.25, 0.15], ['Head', 0.45, 0.2]] as const) { const n = boneNode(h.skeleton, b)!; turned.set(n, n.rotationQuaternion!.clone()); n.rotate(Vector3.Up(), yaw, 1); n.computeWorldMatrix(true); n.rotate(Vector3.Right(), nod, 1); }
       settle(); for (let i = 0; i < 240; i++) stepSwing(rig, 1 / 60); h.skeleton.prepare(true); rig.skeleton.prepare(true);
-      expect(off(J, W), `${style}: the step`).toBeLessThan(0.0005);
-      // (the control: hung on its chain alone, as it was, the same turn pulls the locks off by a centimetre and more)
+      expect(off(J, W), `${style}: on the head it goes with the head`).toBeLessThan(0.0005);
+      // and nowhere along a strand does it jump: no edge grows by more than half its length and 4 mm
+      const now = lengths(); expect(Math.max(...now.map((l, i) => l - 1.5 * was[i])), `${style}: a jump`).toBeLessThan(0.004);
+      // (the control: hung on its chain alone, the same turn pulls the strands off the head by a centimetre and more)
       if (style === 'Locs') { const J0 = new Float32Array(J.length), W0 = new Float32Array(W.length); order.forEach((v, i) => { J0[i * 4] = rig.chains[geo.chain[v]].bones[0].getIndex(); W0[i * 4] = 1; }); expect(off(J0, W0), 'the old way').toBeGreaterThan(0.01); }
       for (const [n, q] of turned) n.rotationQuaternion = q as never; settle();
     }

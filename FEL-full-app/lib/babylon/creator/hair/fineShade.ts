@@ -1,0 +1,31 @@
+// THE INSIDE OF HANGING HAIR (lane/builder-bar, 2026-12-25). Every card of the hair library carries the normal of the hair it stands in and is lit by it from both sides (renderHair.ts):
+// right for a tuft of coils, wrong for a curtain of long hair, whose far side, seen from within, drew as bright as the outside in the sun, as grey see-through strands. The shader tells
+// them apart by where they are on the sheet: everything from the combed band on (fine.ts) is dark and dull on its back. Nothing is sampled and nothing is bound.
+
+import { MaterialPluginBase, RegisterClass, ShaderLanguage, type Material, type Nullable } from '@babylonjs/core';
+import { FB, FINE_BANDS } from './fine';
+
+/** How much light the inside gets, as a share of its colour. assumption: by eye in the 1v1's low sun. */
+export const INSIDE = 0.22;
+
+export class FineHairPlugin extends MaterialPluginBase {
+  constructor(material: Material) { super(material, 'FelFineHair', 206); this._enable(true); }
+  getClassName(): string { return 'FineHairPlugin'; }
+  isCompatible(lang: ShaderLanguage): boolean { return lang === ShaderLanguage.GLSL; }
+  getCustomCode(shaderType: string, lang?: ShaderLanguage): Nullable<Record<string, string>> {
+    if (shaderType !== 'fragment' || lang === ShaderLanguage.WGSL) return null;
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: 'float felInside = 0.0;',
+      CUSTOM_FRAGMENT_UPDATE_ALBEDO: `felInside = gl_FrontFacing ? 0.0 : step(${(FB.comb / FINE_BANDS).toFixed(4)}, vAlbedoUV.x); surfaceAlbedo *= 1.0 - ${(1 - INSIDE).toFixed(2)} * felInside;`,
+      CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
+        #ifdef SPECULARTERM
+        finalSpecularScaled *= 1.0 - 0.9 * felInside;
+        #endif
+        #if defined(SHEEN) && defined(SPECULARTERM)
+        finalSheenScaled *= 1.0 - 0.9 * felInside;
+        #endif
+      `,
+    };
+  }
+}
+RegisterClass('BABYLON.FineHairPlugin', FineHairPlugin);
