@@ -22,7 +22,9 @@ export type Rect = readonly [number, number, number, number];   // u0, v0, u1, v
 /** The three colours (linear) a kit's map is painted in. The cloth and the panels must be near grey and the trim saturated. */
 export interface HeroKeys { main: RGB; panel: RGB; trim: RGB }
 /** One garment's place on its sheet; the first zone whose rect holds the texel wins, `rect` null is everything left. */
-export interface HeroZone { part: 'tops' | 'shorts' | 'shoes' | 'soles' | 'hair'; rect: Rect | null }
+export interface HeroZone { part: 'tops' | 'shorts' | 'shoes' | 'soles' | 'hair'; rect: Rect | null; sat?: 'main' | 'trim' }
+/** `sat` (docs/CAST-ONE.md 7): which of the zone's three painted colours is the saturated one. 'main': the cloth is coloured and the trim near white; 'trim' (and
+ *  when left out): the cloth is near white and the trim coloured. */
 /** What the file says about its own maps (`felDress`, docs/HERO-CLOSET.md). */
 export interface HeroSheet {
   keys?: HeroKeys;
@@ -83,6 +85,14 @@ export function trimOn(accent: RGB, panel: RGB, main: RGB): RGB {
   return Math.max(a, b) / Math.min(a, b) > 1.5 ? accent : [0, 1, 2].map((i) => main[i] * 0.6 + accent[i] * 0.4) as unknown as RGB;
 }
 
+/** A dyed kit (HeroZone.sat 'main'): its lettering, piping and hems are the trim, straight on the cloth. The colour wanted, or the kit's own near
+ *  white or near black where it would not read there. assumption: the line, by eye. */
+export const TRIM_READS = 1.9;
+export function trimOnDyed(want: RGB, main: RGB, white: RGB, black: RGB): RGB {
+  const far = (c: RGB): number => { const a = lum(c) + 0.05, b = lum(main) + 0.05; return Math.max(a, b) / Math.min(a, b); };
+  return far(want) > TRIM_READS ? want : far(white) >= far(black) ? white : black;
+}
+
 /** Can this device recolour a finished body? (GLSL only) */
 export function canPaint(engine: { isWebGPU?: boolean } | null | undefined): boolean { return !engine?.isWebGPU; }
 
@@ -92,8 +102,12 @@ const V0 = (): Vector4 => new Vector4(0, 0, 0, 0);
 export class HeroPaintPlugin extends MaterialPluginBase {
   private mode: Mode = 'off';
   keyMain: RGB = [1, 1, 1]; keyTrim: RGB = [0, 1, 1]; keyPanel: RGB = [0, 0, 0];
-  /** per zone: its rect, the cloth colour (w: 1 = one colour only, the hair; 2: left as it was made), the panel colour */
+  /** (keyTrim is the saturated painted colour and keyMain the near white one, whichever of them the cloth is)
+   *  per zone: its rect, the cloth colour (w: 1 = one colour only, the hair; 2: left as it was made), the panel colour (w 1: the cloth is the saturated one) */
   rects = Array.from({ length: MAX_ZONES }, V0); mains = Array.from({ length: MAX_ZONES }, V0); panels = Array.from({ length: MAX_ZONES }, V0);
+  /** per zone: its trim (w 1: the lettering is the trim's colour with a panel-coloured edge, as a dyed kit's painted word is; 0: the other way round) */
+  trims = Array.from({ length: MAX_ZONES }, V0);
+  /** the eyes: the iris's new colour */
   trim: RGB = [0, 1, 1];
   tone: RGB = [1, 1, 1]; mean: RGB = [1, 1, 1]; contrast = 1;
   printRects = [V0(), V0(), V0()];
@@ -113,7 +127,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
   isReadyForSubMesh(): boolean { return this.mode !== 'cloth' || !this.print || this.print.isReady(); }
   private names(): { n: string; v: () => Vector4 | RGB }[] {
     const out: { n: string; v: () => Vector4 | RGB }[] = [];
-    for (let i = 0; i < MAX_ZONES; i++) out.push({ n: `felHpR${i}`, v: () => this.rects[i] }, { n: `felHpM${i}`, v: () => this.mains[i] }, { n: `felHpP${i}`, v: () => this.panels[i] });
+    for (let i = 0; i < MAX_ZONES; i++) out.push({ n: `felHpR${i}`, v: () => this.rects[i] }, { n: `felHpM${i}`, v: () => this.mains[i] }, { n: `felHpP${i}`, v: () => this.panels[i] }, { n: `felHpW${i}`, v: () => this.trims[i] });
     for (let i = 0; i < 3; i++) out.push({ n: `felHpQ${i}`, v: () => this.printRects[i] });
     out.push({ n: 'felHpKM', v: () => this.keyMain }, { n: 'felHpKP', v: () => this.keyPanel }, { n: 'felHpKT', v: () => this.keyTrim }, { n: 'felHpT', v: () => this.trim },
       { n: 'felHpTone', v: () => new Vector4(this.tone[0], this.tone[1], this.tone[2], this.contrast) }, { n: 'felHpMean', v: () => this.mean });
@@ -131,7 +145,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
   }
   getCustomCode(shaderType: string, lang?: ShaderLanguage): Nullable<Record<string, string>> {
     if (shaderType !== 'fragment' || lang === ShaderLanguage.WGSL) return null;
-    const pick = Array.from({ length: MAX_ZONES }, (_, i) => `if (!got && felHpIn(felHpR${i}, uv) > 0.5) { got = true; M = felHpM${i}; P = felHpP${i}; }`).join('\n');
+    const pick = Array.from({ length: MAX_ZONES }, (_, i) => `if (!got && felHpIn(felHpR${i}, uv) > 0.5) { got = true; M = felHpM${i}; P = felHpP${i}; W = felHpW${i}; }`).join('\n');
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `
         #if defined(FEL_HP_CLOTH) || defined(FEL_HP_SKIN) || defined(FEL_HP_EYES)
@@ -139,6 +153,11 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         float felHpIn(vec4 r, vec2 q) { return step(r.x, q.x) * step(q.x, r.z) * step(r.y, q.y) * step(q.y, r.w); }
         // the share of the painted trim: its hue is the only saturated one, so the part of a texel's colour that leans its way measures it
         float felHpTrim(vec3 a) { vec3 u = felHpKT.rgb - vec3(dot(felHpKT.rgb, vec3(1.0 / 3.0))), c = a - vec3(dot(a, vec3(1.0 / 3.0))); return clamp(dot(c, u) / max(dot(u, u), 1e-5) * 1.15 - 0.12, 0.0, 1.0); }
+        // the same for cloth that is saturated all over: read off the hue alone, so a fold's shade is not taken for the dark panel
+        float felHpDyed(vec3 a) {
+          vec3 k = felHpKT.rgb / max(max(felHpKT.r, max(felHpKT.g, felHpKT.b)), 1e-4), n = a / max(max(a.r, max(a.g, a.b)), 1e-4), u = k - vec3(dot(k, vec3(1.0 / 3.0))), c = n - vec3(dot(n, vec3(1.0 / 3.0)));
+          float lp = felHpLum(felHpKP.rgb); return smoothstep(0.25, 0.75, dot(c, u) / max(dot(u, u), 1e-5)) * smoothstep(lp * 1.4, lp * 2.6, felHpLum(a));
+        }
         #endif
         #ifdef FEL_HP_PRINT
         uniform sampler2D felHpPrint;
@@ -147,27 +166,36 @@ export class HeroPaintPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_UPDATE_ALBEDO: `
         #ifdef FEL_HP_CLOTH
         {
-          vec2 uv = fract(vAlbedoUV); vec4 M = vec4(1.0), P = vec4(0.0); bool got = false;
+          vec2 uv = fract(vAlbedoUV), ux = dFdx(vAlbedoUV), uy = dFdy(vAlbedoUV); vec4 M = vec4(1.0), P = vec4(0.0), W = vec4(0.0); bool got = false;
           ${pick}
           if (got) {
             vec3 a = surfaceAlbedo;
             // the hair: one colour, its strands kept (a little closer together on a light one, or its tips burn); 2 = as it was made
             if (M.w > 0.5) { if (M.w < 1.5) surfaceAlbedo = M.rgb * 0.75 * pow(clamp(felHpLum(a) / max(felHpLum(felHpMean.rgb), 1e-4), 0.02, 2.5), 0.7); }
             else {
-              float t = felHpTrim(a), l = felHpLum(max(a - t * felHpKT.rgb, vec3(0.0))) / max(1.0 - t, 0.08), lp = felHpLum(felHpKP.rgb), lm = felHpLum(felHpKM.rgb);
+              bool dyed = P.w > 0.5; float t = dyed ? felHpDyed(a) : felHpTrim(a), l = felHpLum(max(a - t * felHpKT.rgb, vec3(0.0))) / max(1.0 - t, 0.08), lp = felHpLum(felHpKP.rgb), lm = felHpLum(felHpKM.rgb);
               float m = clamp((l - lp * 1.35) / (lm * 0.68 - lp * 1.35), 0.0, 1.0);
               float shade = clamp(felHpLum(a) / max(felHpLum(mix(mix(felHpKP.rgb, felHpKM.rgb, m), felHpKT.rgb, t)), 1e-4), 0.0, 1.5);
+              // (from here m is the share of the cloth and t of the trim)
+              if (dyed) { float w0 = (1.0 - t) * m, q0 = t; t = w0; m = q0 / max(1.0 - w0, 1e-3); }
               // the panels are nearly black: their few levels of grey are mostly the compression's, so a light colour in their place takes half
               shade = mix(sqrt(shade), shade, max(m, t));
-              vec3 p = P.rgb, w = felHpT.rgb;
+              vec3 p = P.rgb, w = W.rgb;
               #ifdef FEL_HP_PRINT
               for (int i = 0; i < 3; i++) {
                 vec4 q = i == 0 ? felHpQ0 : (i == 1 ? felHpQ1 : felHpQ2);
                 // (4 px more than the painted figure is cleared: its outline's soft edge is in the maps too)
                 if (q.z <= q.x || felHpIn(q + vec4(-0.002, -0.002, 0.002, 0.002), uv) < 0.5) continue;
                 vec2 s = clamp((uv - q.xy) / (q.zw - q.xy), 0.0, 1.0); s.x = 1.0 - s.x;
-                vec4 k = texture2D(felHpPrint, i == 2 ? vec2(s.x, 0.6875 + s.y * 0.3125) : vec2(s.x * 0.65625, s.y * 0.6640625));
-                m = mix(1.0, 0.0, k.g); t = clamp(k.r - k.g, 0.0, 1.0); shade = clamp(shade, 0.85, 1.05);
+                s = i == 2 ? vec2(s.x, 0.6875 + s.y * 0.3125) : vec2(s.x * 0.65625, s.y * 0.6640625);
+                // (its size on the screen comes from the sheet's own steps: worked out in here, the pixels along the print's edge read far too small a copy and drew a dashed line)
+                vec2 z = (i == 2 ? vec2(1.0, 0.3125) : vec2(0.65625, 0.6640625)) / (q.zw - q.xy);
+                #ifdef WEBGL2
+                vec4 k = textureGrad(felHpPrint, s, ux * z, uy * z);
+                #else
+                vec4 k = texture2D(felHpPrint, s);
+                #endif
+                if (W.w > 0.5) { t = k.g; m = 1.0 - clamp(k.r - k.g, 0.0, 1.0); } else { m = 1.0 - k.g; t = clamp(k.r - k.g, 0.0, 1.0); } shade = clamp(shade, 0.85, 1.05);
               }
               #endif
               surfaceAlbedo = mix(mix(p, M.rgb, m), w, t) * shade;
@@ -232,6 +260,9 @@ export const DIGITS: Readonly<Record<string, { o: P2; h?: readonly P2[] }>> = {
 export const PRINT_W = 512, PRINT_H = 384, NUM_W = 336, NUM_H = 255, NAME_Y = 264;
 /** How far past the painted figure the print reaches sideways: two digits, twelve letters. The rects keep the cells' shapes. */
 export const NUM_WIDE = 2.1, NAME_WIDE = 2.5;
+/** One painted figure's width over its height. A kit painted with two figures already has two figures' room, so the print is sized off the height. */
+export const FIGURE = 0.627;
+export const numberRect = (r: Rect): Rect => widen(r, Math.max(1, (NUM_WIDE * FIGURE * (r[3] - r[1])) / (r[2] - r[0])));
 export const widen = (r: Rect, k: number): Rect => { const c = (r[0] + r[2]) / 2, h = ((r[2] - r[0]) / 2) * k; return [c - h, r[1], c + h, r[3]]; };
 
 export function drawPrint(ctx: CanvasRenderingContext2D, jersey: { number: number; name: string }): void {

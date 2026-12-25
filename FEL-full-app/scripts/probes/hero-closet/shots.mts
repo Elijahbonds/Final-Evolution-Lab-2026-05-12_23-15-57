@@ -12,8 +12,9 @@ import { chromiumExe } from '../_chromium.mts';
 import { answers, PLAYERS, type Who } from './players.mts';
 const PAGE = process.env.PAGE ?? 'http://127.0.0.1:3985/zone.html', OUT = process.env.OUT ?? '/tmp/hero-closet-shots', PROFILE = process.env.PROFILE ?? 'portrait';
 const SIDES = (process.env.SIDES ?? 'guest:0,guest:2').split(','), SHOT_AT = Number(process.env.SHOT_AT ?? 3), ONLY = (process.env.ONLY ?? 'play,face,full,behind').split(',').filter(Boolean), IDLE = 3000;
-const PLAY_RASTER = Number(process.env.PLAY_RASTER ?? (PROFILE === 'desktop' ? 3 : 4));
-const VIEW: Record<string, { width: number; height: number; dpr: number; mobile: boolean }> = { desktop: { width: 1280, height: 800, dpr: 1, mobile: false }, portrait: { width: 390, height: 844, dpr: 3, mobile: true }, landscape: { width: 844, height: 390, dpr: 3, mobile: true } };
+const PLAY_RASTER = Number(process.env.PLAY_RASTER ?? (PROFILE === 'desktop' || PROFILE === 'small' ? 3 : 4));
+const VIEW: Record<string, { width: number; height: number; dpr: number; mobile: boolean }> = { desktop: { width: 1280, height: 800, dpr: 1, mobile: false }, portrait: { width: 390, height: 844, dpr: 3, mobile: true }, landscape: { width: 844, height: 390, dpr: 3, mobile: true },
+  small: { width: 600, height: 600, dpr: 1, mobile: false } };   // the computer's body in a small picture: for strips of many looks
 /** name, pose ('live' = as the game stood; else clip@share of its length), the bone looked at, its lift, distance, angle round the body (deg, 0 = from in front), camera lift */
 type Shot = [string, string, string, number, number, number, number];
 const SHOTS: Shot[] = [

@@ -7,13 +7,14 @@ import { gateContainerRig } from '../anim/rigNormalize';
 import { defaultEquipped, defaultFace, SKIN_TONES } from '../../closet/wearable-catalog';
 import { hairMeshesOf } from '../creator/hair/renderHair';
 import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
+import { CAST_ONE_MOBILE_URL, CAST_ONE_URL } from './castOne';
 import { dressHeroOne, fitMesh, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS } from './heroOneDress';
-import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, widen, type HeroSheet, type Rect } from './heroOnePaint';
-import { HERO_ONE_CAN } from './heroOneWho';
+import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, numberRect, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroSheet, type Rect } from './heroOnePaint';
+import { canFor } from './heroOneWho';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
 import { ownMaterials } from './mirrorLook';
 
-const id = (face: object = {}, palette: Record<string, string> | null = null): PlayerIdentity => identityFrom({ skins: [], look: { face: { ...defaultFace(), ...face }, equipped: defaultEquipped(), jersey: { number: 0, name: '' } } }, { body: 'kit-male', guest: false, frame: null, palette }, null);
+const player = (face: object = {}, palette: Record<string, string> | null = null, body = 'kit-male'): PlayerIdentity => identityFrom({ skins: [], look: { face: { ...defaultFace(), ...face }, equipped: defaultEquipped(), jersey: { number: 0, name: '' } } }, { body, guest: false, frame: null, palette } as never, null);
 async function up(url: string, tier: string) {
   const scene = new Scene(new NullEngine()); (scene.metadata ??= {}).felTier = tier;
   const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + readFileSync(`public${url}`).toString('base64'), scene, undefined, '.glb');
@@ -24,18 +25,19 @@ async function up(url: string, tier: string) {
 }
 const kind = (m: PBRMaterial): string => paintOf(m)?.kind ?? 'none';
 
-describe.each([['desktop', HERO_ONE_URL], ['mobile', HERO_ONE_MOBILE_URL]] as const)('%s', (tier, url) => {
+describe.each([['desktop', 'kit-male', 'hero_one', HERO_ONE_URL], ['mobile', 'kit-male', 'hero_one', HERO_ONE_MOBILE_URL], ['desktop', 'kit-female', 'cast_one', CAST_ONE_URL], ['mobile', 'kit-female', 'cast_one', CAST_ONE_MOBILE_URL]] as const)('%s, %s', (tier, sex, kit, url) => {
+  const id = (face: object = {}, palette: Record<string, string> | null = null): PlayerIdentity => player(face, palette, sex);
   it('every material it dresses is found by name, and the shared file’s own materials are never written', async () => {
     const b = await up(url, tier), d = dressHeroOne(b.body, id({ skinTone: SKIN_TONES[0], eyeColor: '#3A5A7A' }, { jersey: '#B0202A' }), b.scene, tier);
     expect(d).toEqual(tier === 'mobile' ? { hair: 'own', skin: 1, cloth: 1 } : { hair: 'own', skin: 2, cloth: 4 });
-    expect([kind(b.mat('skin')), kind(b.mat('eyes')), kind(b.mat('jersey.hero_one'))]).toEqual(['skin', 'eyes', 'cloth']);
+    expect([kind(b.mat('skin')), kind(b.mat('eyes')), kind(b.mat(`jersey.${kit}`))]).toEqual(['skin', 'eyes', 'cloth']);
     expect(paintOf(b.mat('skin'))!.tone).toEqual(skinAlbedo(linearOf(SKIN_TONES[0])));
     for (const m of b.shared) expect((m as unknown as { pluginManager?: { getPlugin(n: string): unknown } })?.pluginManager?.getPlugin('FELHeroPaint') ?? null).toBeNull();
     b.scene.dispose();
   }, 60_000);
   it('what nobody picked stays as made: a new skin leaves the clothes alone, a new shirt leaves the skin alone; the number still goes on', async () => {
-    const b = await up(url, tier), made = (b.mat('jersey.hero_one').metadata.gltf.extras.felDress as HeroSheet).keys!.main[0];   // the shirt's own colour, as the file states it
-    const top = () => paintOf(b.mat('jersey.hero_one'))!, zone = () => top().mains[(phone ? HERO_ONE_PHONE_SHEET : HERO_ONE_SHEETS['jersey.hero_one']).zones!.findIndex((z) => z.part === 'tops')], phone = tier === 'mobile';
+    const b = await up(url, tier), made = (b.mat(`jersey.${kit}`).metadata.gltf.extras.felDress as HeroSheet).keys!.main[0];   // the shirt's own colour, as the file states it
+    const top = () => paintOf(b.mat(`jersey.${kit}`))!, zone = () => top().mains[(phone ? HERO_ONE_PHONE_SHEET : HERO_ONE_SHEETS['jersey.hero_one']).zones!.findIndex((z) => z.part === 'tops')], phone = tier === 'mobile';
     dressHeroOne(b.body, { ...id({ skinTone: SKIN_TONES[0] }), jersey: null }, b.scene, tier); expect([kind(b.mat('skin')), zone().w]).toEqual(['skin', 2]);
     dressHeroOne(b.body, { ...id({ skinTone: SKIN_TONES[0] }), jersey: { number: 7, name: '' } }, b.scene, tier); expect(zone().w).toBe(0); expect(made).toBeGreaterThan(0); expect(zone().x).toBeCloseTo(made, 5);
     dressHeroOne(b.body, { ...id({}, { jersey: '#B0202A' }), jersey: { number: 7, name: '' } }, b.scene, tier);
@@ -47,11 +49,11 @@ describe.each([['desktop', HERO_ONE_URL], ['mobile', HERO_ONE_MOBILE_URL]] as co
   }, 60_000);
   it('the hair is fitted to one bare head, and that mesh does not stay', async () => {
     const b = await up(url, tier), n = b.scene.meshes.length, fit = fitMesh(b.body, b.scene)!;
-    fit.refreshBoundingInfo(); expect(fit.getBoundingInfo().boundingBox.maximum.y).toBeLessThan(1.714);   // the scalp, not the twists over it (1.72)
+    fit.refreshBoundingInfo(); expect(fit.getBoundingInfo().boundingBox.maximum.y).toBeLessThan(sex === 'kit-male' ? 1.714 : 1.71);   // the scalp, not the twists over it (1.72)
     fit.dispose(); expect(b.scene.meshes.length).toBe(n); b.scene.dispose();
   }, 60_000);
   it('a built style takes the own cut off and its own comes back', async () => {
-    const b = await up(url, tier), can = { ...HERO_ONE_CAN, builtHair: new Set(['Afro']) };
+    const b = await up(url, tier), can = { ...canFor(sex), builtHair: new Set(['Afro']) };
     const drawn = (): number => b.body.meshes.filter((m) => m.isVisible).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0), whole = drawn();
     expect(dressHeroOne(b.body, id({ hairStyle: 'Afro' }), b.scene, tier, can).hair).toBe('Afro');
     expect(hairMeshesOf(b.body.root).length).toBeGreaterThan(0); expect(drawn()).toBeLessThan(whole);
@@ -61,7 +63,31 @@ describe.each([['desktop', HERO_ONE_URL], ['mobile', HERO_ONE_MOBILE_URL]] as co
   }, 60_000);
 });
 
+describe.each([['his', 'kit-male', 'hero_one', HERO_ONE_URL, HERO_ONE_MOBILE_URL], ['her', 'kit-female', 'cast_one', CAST_ONE_URL, CAST_ONE_MOBILE_URL]] as const)('lane/swap-in: %s own file', (_who, sex, kit, desktop, phone) => {
+  it.each([['desktop', desktop], ['mobile', phone]] as const)('%s: a picked shirt is the shirt, not its trim; the lettering is the trim, and the side panels stay dark', async (tier, url) => {
+    const b = await up(url, tier), at = (part: string): { m: number[]; p: number[]; w: number[] } => { for (const n of [`jersey.${kit}`, `shorts.${kit}`, `shoes.${kit}`]) { const mat = b.mat(n); if (!mat) continue; const zones = (mat.metadata.gltf.extras.felDress as HeroSheet).zones!, i = zones.findIndex((z) => z.part === part); if (i >= 0) { const q = paintOf(mat)!; return { m: q.mains[i].asArray(), p: q.panels[i].asArray(), w: q.trims[i].asArray() }; } } throw new Error(part); };
+    const sheet = b.mat(`jersey.${kit}`).metadata.gltf.extras.felDress as HeroSheet, k = sheet.keys!, near = (a: number[], c: readonly number[]): void => c.forEach((v, i) => expect(a[i]).toBeCloseTo(v, 4));
+    dressHeroOne(b.body, player({}, null, sex), b.scene, tier);   // nobody picked a colour: the kit as it was made, the figures in its own white
+    const q = paintOf(b.mat(`jersey.${kit}`))!; near([...q.keyTrim], k.main); near([...q.keyMain], k.trim);
+    near(at('tops').m, k.main); near(at('tops').w, k.trim); near(at('tops').p, k.panel); expect([at('tops').p[3], at('tops').w[3], at('shorts').m[3], at('shoes').m[3]]).toEqual([1, 1, 2, 2]);
+    dressHeroOne(b.body, player({}, { jersey: '#F4F4F0', shorts: '#0E6B3C', accent: '#0E6B3C' }, sex), b.scene, tier);
+    near(at('tops').m, clothAlbedo(linearOf('#F4F4F0'))); near(at('tops').w, clothAlbedo(linearOf('#0E6B3C'))); near(at('shorts').w, k.trim);   // green on green would not read: her own white
+    near(at('shoes').w, clothAlbedo(linearOf('#0E6B3C'))); b.scene.dispose();
+  }, 60_000);
+  it.each([['desktop', desktop], ['mobile', phone]] as const)('%s: a face of their own goes on every part of the head, and the hair is fitted to that head', async (tier, url) => {
+    const b = await up(url, tier), long = (): number[] => b.body.meshes.flatMap((m) => { const g = m.morphTargetManager; return g ? Array.from({ length: g.numTargets }, (_, i) => g.getTarget(i)).filter((t) => t.name === 'faceSquare').map((t) => t.influence) : []; });
+    const wide = (): number => { const f = fitMesh(b.body, b.scene)!; f.refreshBoundingInfo(); const p = f.getVerticesData('position')!; f.dispose(); let s = 0; for (let i = 0; i < p.length; i += 3) if (p[i + 1] > 1.5) s += Math.abs(p[i]); return s; }, was = wide();
+    dressHeroOne(b.body, player({ faceShape: 'Square', hairStyle: 'Afro' }, null, sex), b.scene, tier); expect(long().length).toBeGreaterThan(tier === 'mobile' ? 1 : 2); expect(new Set(long())).toEqual(new Set([0.9])); expect(Math.abs(wide() - was)).toBeGreaterThan(0.01);
+    const built = hairMeshesOf(b.body.root)[0]; dressHeroOne(b.body, player({ faceShape: 'Long', hairStyle: 'Afro' }, null, sex), b.scene, tier); expect(hairMeshesOf(b.body.root)[0]).not.toBe(built);
+    dressHeroOne(b.body, player({ hairStyle: 'Afro' }, null, sex), b.scene, tier); expect(new Set(long())).toEqual(new Set([0])); expect(wide()).toBeCloseTo(was, 6); b.scene.dispose();
+  }, 60_000);
+});
+
 describe('the numbers it paints with', () => {
+  it('a dyed kit’s trim always reads on its cloth', () => {
+    const W = [0.74, 0.72, 0.66] as const, K = [0.012, 0.016, 0.03] as const;
+    for (const cloth of ['#F4F4F0', '#101010', '#B0202A', '#14284B', '#FFD700', '#808080', '#A855F7']) for (const want of ['#FFD700', '#F4F4F0', '#101010', cloth]) { const m = clothAlbedo(linearOf(cloth)), t = trimOnDyed(clothAlbedo(linearOf(want)), m, W, K), a = lum(t) + 0.05, c = lum(m) + 0.05; expect(Math.max(a, c) / Math.min(a, c), `${want} on ${cloth}`).toBeGreaterThan(1.9); }
+  });
   it('panels read on any cloth', () => { expect([panelOn(linearOf('#F4F4F0')), panelOn(linearOf('#14284B')), panelOn(linearOf('#000000'))]).toEqual([INK, CHALK, CHALK]);
     for (const h of ['#B0202A', '#00E5FF', '#A855F7', '#808080', '#0E6B3C', '#FFD700']) { const c = linearOf(h), p = panelOn(c), hi = Math.max(lum(c), lum(p)), lo = Math.min(lum(c), lum(p)); expect((hi + 0.05) / (lo + 0.05), h).toBeGreaterThan(2.2); } });
   it('a paler skin keeps less of the painted man’s contrast, never none', () => { const k = SKIN_TONES.map((t) => skinContrast(linearOf(t))); for (let i = 1; i < k.length; i++) expect(k[i]).toBeGreaterThanOrEqual(k[i - 1]); expect(k[0]).toBeGreaterThan(0.3); expect(k[k.length - 1]).toBeLessThanOrEqual(1.35); });
@@ -70,6 +96,10 @@ describe('the numbers it paints with', () => {
     const navy = clothAlbedo(linearOf('#14284B')); expect(lum(navy)).toBeGreaterThan(lum(linearOf('#14284B')) * 1.5); expect(navy[2]).toBeGreaterThan(navy[0] * 4);
     for (const h of ['#000000', '#B0202A', '#F4F4F0', '#00E5FF']) expect(lum(clothAlbedo(linearOf(h))), h).toBeCloseTo(lum(linearOf(h)), 3);
     expect(trimOn(linearOf('#E4E8EE'), CHALK, navy)).not.toEqual(linearOf('#E4E8EE')); expect(trimOn(linearOf('#FFD700'), INK, linearOf('#F4F4F0'))).toEqual(linearOf('#FFD700'));
+  });
+  it('a number is as wide on her shirt as on his, though hers was painted with two figures; the painted one is always covered', () => {
+    const his: Rect = [0.1793, 0.2259, 0.2371, 0.3181], hers: Rect = [0.1286, 0.2279, 0.2489, 0.3199], shape = (r: Rect): number => (r[2] - r[0]) / (r[3] - r[1]);
+    expect(shape(numberRect(hers)) / shape(numberRect(his))).toBeCloseTo(1, 1); for (const r of [his, hers]) { const q = numberRect(r); expect(q[0]).toBeLessThanOrEqual(r[0]); expect(q[2]).toBeGreaterThanOrEqual(r[2]); }
   });
   it('all ten digits are drawn', () => { expect(Object.keys(DIGITS)).toHaveLength(10); for (const d of Object.values(DIGITS)) for (const r of [d.o, ...(d.h ?? [])]) for (const [x, y] of r) { expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThanOrEqual(6); expect(y).toBeGreaterThanOrEqual(0); expect(y).toBeLessThanOrEqual(10); } });
   it('the wide print stays inside the jersey’s place on both sheets', () => {

@@ -5,7 +5,7 @@ import { defaultEquipped, defaultFace, defaultJersey, SKIN_TONES, WEARABLES } fr
 import { FREE_ITEMS } from '../../closet/ownership';
 import { emptyCreatorDoc } from '../../creator/look/doc';
 import { identityFrom, type HeroBodyAnswer, type PlayerIdentity } from './playerIdentity';
-import { accentChosen, HERO_ONE_CAN, heroOneFor, neverChanged } from './heroOneWho';
+import { accentChosen, CAST_ONE_CAN, canFor, HERO_ONE_CAN, heroOneFor, neverChanged, ownsCut } from './heroOneWho';
 
 const GUEST: HeroBodyAnswer = { body: 'kit-male', guest: true, frame: null, palette: null };
 const IN: HeroBodyAnswer = { ...GUEST, guest: false };
@@ -56,24 +56,46 @@ describe('what keeps today’s body', () => {
       if (drawnToday) expect(v.wear, `${w.itemId}: ${v.why}`).toBe(shown ? 'dress' : null);
     }
   });
-  it('a woman’s body, the scan, another height or build', () => {
-    expect([wear(player({}, { ...IN, body: 'kit-female' })), wear(player({}, { ...IN, body: 'scan' })), wear(player({}, { ...IN, frame: { heightScale: 94 } })), wear(player({}, { ...IN, frame: { buildScale: 110 } }))]).toEqual([null, null, null, null]);
+  it('the scan, another height or build', () => {
+    expect([wear(player({}, { ...IN, body: 'scan' })), wear(player({}, { ...IN, frame: { heightScale: 94 } })), wear(player({}, { ...IN, frame: { buildScale: 110 } }))]).toEqual([null, null, null]);
   });
-  it('a face shape, a slider, and a hair style that is not on the list', () => {
-    for (const face of [{ faceShape: 'Round' }, { eyeShape: 'Monolid' }, { brows: 'Thick' }, { mouth: 'Full' }, { nose: 'Wide' }, { sliders: { jawOpen: 0.4 } }, { hairStyle: 'Hijab' }, { hairStyle: 'Ponytail' }, { hairStyle: 'Bald' }]) expect(wear(player({ face })), JSON.stringify(face)).toBeNull();
+  it('a hair style that is not on the list', () => {
+    for (const face of [{ hairStyle: 'Hijab' }, { hairStyle: 'Ponytail' }, { hairStyle: 'Bald' }]) expect(wear(player({ face })), JSON.stringify(face)).toBeNull();
   });
-  it('Creator work: parts, paint, clothes, a sculpted face or body, a suit, special eyes, a beard', () => {
+  it('Creator work: parts, paint, clothes, a sculpted body, a suit, special eyes, a beard', () => {
     const base = player();
     const empty = emptyCreatorDoc();
     const withDoc = (d: object): string | null => wear({ ...base, creator: { ...empty, ...d } as PlayerIdentity['creator'] });
     expect(withDoc({})).toBe('dress');
-    for (const d of [{ parts: [{}] }, { paint: [{}] }, { clothes: [{}] }, { shape: { face: { noseWide: 1 }, body: {} } }, { shape: { face: {}, body: { chest: 0.5 } } }, { flags: { suit: true } }, { flags: { hide: { hair: true } } }, { eyes: { glow: 1 } }, { hair: { beard: 'full' } }]) expect(withDoc(d), JSON.stringify(d)).toBeNull();
+    for (const d of [{ parts: [{}] }, { paint: [{}] }, { clothes: [{}] }, { shape: { face: {}, body: { chest: 0.5 } } }, { flags: { suit: true } }, { flags: { hide: { hair: true } } }, { eyes: { glow: 1 } }, { hair: { beard: 'full' } }]) expect(withDoc(d), JSON.stringify(d)).toBeNull();
   });
   it('a device that cannot recolour it keeps today’s body for a dressed look, and the made one for a guest', () => {
     expect([heroOneFor(player({ face: { skinTone: '#FBE7D3' } }), undefined, { paint: false }).wear, heroOneFor(identityFrom(null, GUEST, null), undefined, { paint: false }).wear]).toEqual([null, 'own']);
   });
   it('a skin colour no person has', () => { for (const skinTone of ['#3A7BD5', '#3FA34D', '#FFFFFF', '#808080']) expect(wear(player({ face: { skinTone } })), skinTone).toBeNull(); });
-  it('says why', () => { expect(heroOneFor(player({ equipped: { shoes: 'shoes_evo' }, face: { brows: 'Thick' } })).why).toEqual(['brows: Thick', 'shoes: shoes_evo']); });
+  it('says why', () => { expect(heroOneFor(player({ equipped: { shoes: 'shoes_evo' }, face: { hairStyle: 'Hijab' } })).why).toEqual(['hair: Hijab', 'shoes: shoes_evo']); });
 });
 
 it('never changed means just that', () => { expect(neverChanged(player())).toBe(true); expect(neverChanged(player({ jersey: { number: 7, name: '' } }))).toBe(false); });
+
+describe('a face of their own (lane/swap-in: both files carry the shapes)', () => {
+  const FACES = [{ faceShape: 'Round' }, { brows: 'Arched' }, { brows: 'Thick' }, { eyeShape: 'Monolid' }, { mouth: 'Full' }, { nose: 'Wide' }, { sliders: { jawOpen: 0.4 } }];
+  it('a shape, a menu option, a slider and a sculpted face go on', () => {
+    for (const body of ['kit-male', 'kit-female'] as const) for (const face of FACES) expect(wear(player({ face }, { ...IN, body })), JSON.stringify(face)).toBe('dress');
+    const base = player(), empty = emptyCreatorDoc(); expect(wear({ ...base, creator: { ...empty, shape: { ...empty.shape, face: { noseWide: 1 } } } })).toBe('dress');
+  });
+  it('a file without them turns away what shows today, and only that', () => {
+    const bare = { ...HERO_ONE_CAN, faces: false }; expect(FACES.map((face) => heroOneFor(player({ face }), bare).wear)).toEqual([null, null, 'dress', 'dress', 'dress', 'dress', null]);
+  });
+});
+describe('a woman (lane/swap-in)', () => {
+  const HER: HeroBodyAnswer = { ...IN, body: 'kit-female' };
+  it('is asked the same questions as he is, on her own body', () => {
+    expect([canFor('kit-female'), canFor('kit-male'), canFor(null), canFor('scan')]).toEqual([CAST_ONE_CAN, HERO_ONE_CAN, HERO_ONE_CAN, HERO_ONE_CAN]);
+    expect([wear(player({}, HER)), wear(player({ face: { skinTone: SKIN_TONES[0] } }, HER)), wear(player({ equipped: { shoes: 'shoes_evo' } }, HER)), wear(player({}, { ...HER, frame: { heightScale: 94 } }))]).toEqual(['dress', 'dress', null, null]);
+    expect(heroOneFor(player({}, HER), HERO_ONE_CAN).wear).toBeNull(); expect(neverChanged(player({}, HER))).toBe(true);
+  });
+  it('keeps her braids under the style every account starts with; he has his own cut only for his own style', () => {
+    expect(['Box Braids', 'Fade', 'Taper'].map((s) => ownsCut(CAST_ONE_CAN, s))).toEqual([true, true, false]); expect(['Box Braids', 'Fade', 'Taper'].map((s) => ownsCut(HERO_ONE_CAN, s))).toEqual([false, true, false]);
+  });
+});

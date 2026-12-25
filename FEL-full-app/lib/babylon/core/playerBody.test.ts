@@ -9,7 +9,7 @@ import { bodyMark, posterHash } from '../../profile-v2/athletePoster';
 import { demoStageBodyUrl } from '../../library/demoWarm';
 import { COACH_BODY_URL, KIT_BODY_URL, SCAN_BODY_URL } from './heroBody';
 import { NO_DEMO_MODEL_FLAGS } from './demoModels';
-import { bodyFor, HERO_ONE, HERO_ONE_MOBILE_URL, HERO_ONE_URL, HERO_PLACES, HERO_SCREENS, heroOneHere, placeOf } from './playerBody';
+import { bodyFor, HERO_ONE, HERO_WOMAN_MOBILE_URL, HERO_WOMAN_URL, HERO_ONE_MOBILE_URL, HERO_ONE_URL, HERO_PLACES, HERO_SCREENS, heroOneHere, placeOf } from './playerBody';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
 
 const GUEST = identityFrom(null, { body: 'kit-male', guest: true } as never, null);
@@ -39,6 +39,12 @@ describe('the answer', () => {
   it('a finished body always has today’s behind it, and the device’s own file', () => {
     expect(bodyFor({ id: GUEST, place: 'onevone', tier: 'mobile', on: 2 })).toEqual({ url: HERO_ONE_MOBILE_URL, fallback: KIT_BODY_URL.male, finished: true, wear: 'own', why: [] });
     expect(bodyFor({ id: GUEST, place: 'onevone', tier: 'high', on: 1 }).url).toBe(HERO_ONE_URL);
+  });
+  it('a player who chose a woman’s body gets the finished woman by the same rule, today’s woman behind her (lane/swap-in)', () => {
+    const her = player({}, {}, 'kit-female'), file = (tier: string): string => (tier === 'mobile' ? HERO_WOMAN_MOBILE_URL : HERO_WOMAN_URL);
+    for (const place of PLACES.filter((p) => heroOneHere(p, 2))) for (const tier of TIERS) expect(bodyFor({ id: her, place, tier, on: 2, paint: true })).toEqual({ url: file(tier), fallback: KIT_BODY_URL.female, finished: true, wear: 'dress', why: [] });
+    expect(bodyFor({ id: player({}, { shoes: 'shoes_evo' }, 'kit-female'), place: 'onevone', tier: 'desktop', on: 2 })).toMatchObject({ url: KIT_BODY_URL.female, finished: false, why: ['shoes: shoes_evo'] });
+    expect(bodyFor({ id: her, place: 'onevone', tier: 'desktop', on: 1 }).url).toBe(HERO_ONE_URL);   // 1 stays the owner's first preview: him, whoever plays
   });
   it('a look being edited stands on the body its match will, ready to be changed; a second body in that look stays today’s', () => {
     for (const id of [GUEST, player(), player({ eyeColor: '#3A5A7A' }), player({ brows: 'Thick' })]) expect(bodyFor({ id, place: 'closet', tier: 'desktop', on: 3, live: true }).url).toBe(bodyFor({ id, place: 'onevone', tier: 'desktop', on: 3 }).url);
@@ -88,12 +94,12 @@ describe('the doors', () => {
     // the files that spell or map the body files (the rule, its parts, the fallbacks), and one that is not a player: the crowd's cast fans
     const MAY = new Set(['lib/babylon/core/heroBody.ts', 'lib/babylon/core/demoModels.ts', 'lib/babylon/core/playerBody.ts', 'lib/babylon/core/CharacterLibrary.ts', 'lib/babylon/core/kitGarmentSet.ts',
       'lib/babylon/core/athleteRoster.ts', 'lib/babylon/scene/phoneTextureCap.ts', 'lib/library/demoWarm.ts', 'lib/nexus-studio/castLayer.ts']);
-    const PICKS = /\b(urlForHeroBody|planPlayerBody|KIT_BODY_URL|KIT_BODY_MOBILE_URL|SCAN_BODY_URL|COACH_BODY_URL|HERO_ONE_URL|HERO_ONE_MOBILE_URL)\b/;
+    const PICKS = /\b(urlForHeroBody|planPlayerBody|KIT_BODY_URL|KIT_BODY_MOBILE_URL|SCAN_BODY_URL|COACH_BODY_URL|HERO_ONE_URL|HERO_ONE_MOBILE_URL|HERO_WOMAN_URL|HERO_WOMAN_MOBILE_URL)\b/;
     expect(ALL.length).toBeGreaterThan(500);
-    expect(ALL.filter((f) => !MAY.has(f) && f !== 'lib/babylon/core/heroOne.ts' && PICKS.test(code(f)))).toEqual([]);
+    expect(ALL.filter((f) => !MAY.has(f) && f !== 'lib/babylon/core/heroOne.ts' && f !== 'lib/babylon/core/castOne.ts' && PICKS.test(code(f)))).toEqual([]);
     const cast = code('lib/nexus-studio/castLayer.ts'); expect(cast).toMatch(/DEFAULT_HERO_URL, \{\s*wears: id,/); expect(cast.match(/urlForHeroBody\(/g)).toHaveLength(1); expect(cast).toMatch(/urlForHeroBody\(id\.body\), \{\s*identity: false, role: 'opponent'/);
     // the finished body's files are spelled in one place
-    expect(ALL.filter((f) => /players\/hero-one\/hero-one(\.mobile)?\.glb/.test(code(f)))).toEqual(['lib/babylon/core/playerBody.ts']);
+    expect(ALL.filter((f) => /players\/(hero-one\/hero-one|cast-one\/cast-one)(\.mobile)?\.glb/.test(code(f)))).toEqual(['lib/babylon/core/playerBody.ts']);
   });
   it('every mode’s player goes through the same spawn: no mode names a player’s body', () => {
     for (const f of ALL.filter((x) => /^lib\/(babylon\/modes|babylon\/racing|adventure)\//.test(x))) for (const [, url] of code(f).matchAll(/spawnPlayer\(\s*[\w.]+,\s*([^,]+),/g)) expect(url, f).toMatch(/^(DEFAULT_HERO_URL|DUNK_CONFIG\.heroUrl|CFG\.heroUrl|cfg\.heroUrl)$/);

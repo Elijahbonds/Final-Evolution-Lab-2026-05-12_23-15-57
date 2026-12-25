@@ -2788,3 +2788,17 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **Built, waiting for the owner's look:** the library's Muscles tab plays the exercise, the skin fades to drawn muscles, and they light with
   the rep. The switch is `art.muscleLayer`, and it ships 0. Scores, sources and the plan for the rest: `docs/MUSCLE-VIEW.md`.
 - **Waiting for the owner:** the new wording on that tab, and whether a share-alike anatomy set may ever be used (none was).
+
+## The finished players, everywhere (carried out on `lane/swap-in`, 2026-12-25)
+
+- **2026-12-25, owner:** "Let's swap the good models in instead too", then **"All new bodies everywhere, no more weak models"**. The finished pair, the
+  man and the woman, goes on by default. A place that fails its check is fixed, not left on the old body.
+- What that makes the plan: the player's own body first (this lane: the hoops modes, then the hubs, Adventure and the lessons), the opponents and
+  teammates as they are built (`lane/cast-one`), what a player can wear and choose (`lane/builder-bar`), then the sports with a uniform of their own,
+  then the townsfolk, the onlookers and the stands.
+- `art.heroOne` set back to 0 restores the old bodies everywhere, at once.
+- **2026-12-25, owner: "Yes"** to rebuilding the character of his own account from his own scan. The old one is kept, he is shown the new one before
+  anything changes, and it is wired in only after he says so. Until then his account keeps the body it has.
+- **2026-12-25, owner: "Yes"** to the new bodies in the Physics Arena, **bodies only**: how it moves, plays, times, films and lights, and its courts, stay
+  exactly as they are. It goes last, and only with the same replay played on the old and the new body coming out the same.
+- `assumption:` a woman whose saved hair style is the one every account starts with ("Fade") never picked one, so she keeps the braids she was made with.

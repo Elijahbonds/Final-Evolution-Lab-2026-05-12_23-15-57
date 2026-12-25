@@ -1,0 +1,19 @@
+#!/bin/bash
+# swap-in: one gate hold of the static page ./entry.ts builds. Every job is "<tag>|<modes>|<profiles>|<who>|<feel json>":
+#   perf-*  the phone rows (../_perf-sweep.mts, as mobileBudget.json's rows are measured); any other tag: ../one-look/shots.mts, frozen at AT game seconds
+#   SITE=<dir> OUT=<dir> /home/user/wt/gate-run.sh 890 bash scripts/probes/swap-in/hold.sh 'perf-him|dunk|portrait,landscape|fresh|{"art.heroOne":3}' ...
+#   PAR=3 jobs at once; KEEP=1 keeps the built page; a job already done (its .done file) is skipped, so the same call finishes a round over several holds
+set -u
+cd "$(dirname "$0")/../../.."; PORT=${PORT:-3986}; T0=$(date +%s); mkdir -p "$OUT"; echo "hold $(date +%T)"
+[ -n "${KEEP:-}" ] || ENTRY=../swap-in/entry.ts node scripts/probes/hoops-gap/build.mjs "$SITE" si || exit 4
+node scripts/probes/hoops-gap/serve.mjs "$SITE" "$PORT" > "$OUT/serve.log" 2>&1 & SRV=$!; PIDS=()
+trap 'kill $SRV 2>/dev/null; for p in "${PIDS[@]:-}"; do kill $p 2>/dev/null; done; echo "released $(date +%T)"' EXIT; trap 'exit 143' TERM INT; sleep 1
+for j in "$@"; do IFS='|' read -r tag modes profs who feel <<< "$j"; key=$(echo "$tag-$modes-$profs-$who" | tr ',@' '__'); [ -e "$OUT/$key.done" ] && continue
+  while [ "$(jobs -rp | grep -vx $SRV | wc -l)" -ge "${PAR:-3}" ]; do sleep 1; done
+  left=$(( 860 - $(date +%s) + T0 )); [ $left -lt "${NEED:-150}" ] && { echo "SKIP $key"; continue; }
+  f=$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "${feel:-{\}}")
+  case $tag in
+    perf-*) ( PAGE="http://127.0.0.1:$PORT/si.html" QUERY="?perf=off&who=$who&feel=$f" MODES=$modes PROFILES=$profs OUT="$OUT" TAG="$tag" SEED=7 RASTER=4 THROTTLE=4 SECONDS=6 IDLE_REAL_MS=3000 timeout $left npx tsx scripts/probes/_perf-sweep.mts > "$OUT/$key.log" 2>&1 && touch "$OUT/$key.done" ) & ;;
+    *) ( PAGE="http://127.0.0.1:$PORT/si.html" QUERY="&who=$who" MODES=$modes PROFILES=$profs OUT="$OUT" TAG="$tag" FEEL="${feel:-{\}}" BUDGET_S=$left timeout $left npx tsx scripts/probes/one-look/shots.mts > "$OUT/$key.log" 2>&1 && touch "$OUT/$key.done" ) & ;;
+  esac; PIDS+=($!); done
+for p in "${PIDS[@]:-}"; do wait $p; done

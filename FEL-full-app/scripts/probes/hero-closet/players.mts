@@ -13,6 +13,8 @@ export const PLAYERS: Record<string, Who> = {
   // stays on today's body: a bought pair of shoes
   bought: { face: { skinTone: '#8D5524' }, equipped: { shoes: 'shoes_evo' }, jersey: { number: 11, name: 'JAY' } },
   woman: { body: 'kit-female', face: { hairStyle: 'Ponytail' } },
+  // the same account as `fresh`, who chose a woman's body
+  woman0: { body: 'kit-female' },
 };
 export function answers(w: Who): { closet: unknown; body: unknown } {
   const doc = w.hair ? { v: 1, parts: [], paint: [], colours: {}, shape: { face: {}, body: {} }, flags: {}, hair: w.hair } : undefined;

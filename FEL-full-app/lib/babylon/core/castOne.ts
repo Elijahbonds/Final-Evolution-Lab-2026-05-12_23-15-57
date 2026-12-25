@@ -5,12 +5,12 @@
 import type { AbstractMesh } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';
-import { HERO_ONE_MODES } from './heroOne';
+import { HERO_ONE_MODES, HERO_WOMAN_MOBILE_URL, HERO_WOMAN_URL } from './playerBody';
 
 /** art.castOne: 1 = the player in 1v1 is the finished woman; 0 = as before. Waits for the owner's look. */
 export const CAST_ONE = 0;
-export const CAST_ONE_URL = '/models/players/cast-one/cast-one.glb';
-export const CAST_ONE_MOBILE_URL = '/models/players/cast-one/cast-one.mobile.glb';
+/** Her files: playerBody.ts, which gives them to the players who chose a woman's body (art.heroOne). */
+export const CAST_ONE_URL = HERO_WOMAN_URL, CAST_ONE_MOBILE_URL = HERO_WOMAN_MOBILE_URL;
 
 export function readCastOne(): number { const u = urlLook('art.castOne'); return u !== null && Number.isFinite(u) ? u : feel('art.castOne', CAST_ONE); }
 /** Pure: the file the player wears instead, or null (knob off, another mode). */
