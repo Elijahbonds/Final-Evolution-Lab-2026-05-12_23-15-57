@@ -64,6 +64,7 @@ describe.each(BODIES)('captured moves on %s', (file) => {
       if (!off.has(n)) expect(passed.has(n), n).toBe(false);   // a contest trick with no clip of its own today: an older capture stands in for it
       else if (CAPTURED_MOVES[n].set === 2) expect(keys(passed.get(n)!), n).toBe(keys(off.get(n)!));
       expect(trial.get(n)!.targetedAnimations.length, n).toBe(CAPTURED_MOVES[n].upper ? off.get(n)!.targetedAnimations.length : CAPTURED_MOVES[n].bones.length + 1);   // every bone, and the hips' place
+      if (CAPTURED_MOVES[n].way) { expect(off.get(n) ?? passed.get(n) ?? today.get(n), n).toBeUndefined(); continue; }   // a whole take with its own path (core/WholeDunk) stands in for no clip: there is no length to keep
       expect(secs(trial.get(n)!), n).toBeCloseTo(secs((today.get(n) ?? today.get(n.replace('dunk_', 'dunk_mc_')))!), 3);
     }
     for (const n of NAMES.filter(isVersion)) { expect(off.has(n), n).toBe(false); expect(secs(trial.get(n)!), n).toBeCloseTo(secs(trial.get(moveOf(n))!), 3); }

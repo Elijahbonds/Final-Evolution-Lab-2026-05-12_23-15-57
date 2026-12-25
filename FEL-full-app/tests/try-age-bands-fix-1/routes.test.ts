@@ -53,6 +53,8 @@ beforeEach(() => {
 afterEach(() => { if (ORIGINAL === undefined) delete process.env.TRY_AGE_BANDS_ENABLED; else process.env.TRY_AGE_BANDS_ENABLED = ORIGINAL; });
 
 const json = (body: unknown, url = 'http://fel.test/x') => new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+/** What was stored, as text, without the server's own clock: a run at 1798198097162 ms carries the digits of the forged year (1980). */
+const stored = (rows: unknown): string => JSON.stringify(rows, (key, v: unknown) => (key === 'now' && typeof v === 'number' ? undefined : v));
 const FORGED = { age: 40, ageBand: '18+', band: '18+', birthDate: '1980-01-01', birthYear: 1980, adult: true, isAdult: true };
 
 describe('POST /api/guest (F2 backstop; under-13 refused server-side)', () => {
@@ -89,7 +91,7 @@ describe('POST /api/guest (F2 backstop; under-13 refused server-side)', () => {
     // and a forged field on an unflagged browser is never stored
     h.cookies = {};
     await (guestPost as unknown as (r: Request) => Promise<Response>)(json(FORGED, 'http://fel.test/api/guest?ageBand=18%2B'));
-    expect(JSON.stringify(h.creates)).not.toMatch(/1980|18\+|ageBand|isAdult/);
+    expect(stored(h.creates)).not.toMatch(/1980|18\+|ageBand|isAdult/);
   });
 
   it('flag OFF: the minor cookie is not read (today\'s behaviour, one row)', async () => {
@@ -116,7 +118,7 @@ describe('POST /api/challenge/[code]/attempt (F2): a minor posts no attempt', ()
     expect(h.attempts).toEqual([]);
     h.cookies = {};
     expect((await attemptPost(json({ attemptScore: 70, ...FORGED }), { params: { code: 'C1' } })).status).toBe(200);
-    expect(JSON.stringify(h.attempts)).not.toMatch(/1980|ageBand|isAdult/);
+    expect(stored(h.attempts)).not.toMatch(/1980|ageBand|isAdult/);
   });
 
   it('control: no cookie -> the attempt resolves; flag OFF with the cookie -> resolves (today); a signed-in user is decided by their account, not this browser flag', async () => {
