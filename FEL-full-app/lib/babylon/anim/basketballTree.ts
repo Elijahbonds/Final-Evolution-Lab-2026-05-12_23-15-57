@@ -19,6 +19,7 @@ import { plantLeg, claimLeg, releaseLeg } from './FootPlanting';
 import type { CharacterAnimator } from './CharacterAnimator';
 import { rateFor, StrideRateFilter, strideRef } from '../core/StrideMatch';
 import { boneNode, findBone } from './boneLookup';
+import { holdable, KNEE_POLE_MEMORY_M, kneeSide, kneeSideOn } from './legSink';   // lane/motion-dunks
 import { moveFadeSec } from '../core/HandleSystem';   // F4: one turbo crossover fade, the same number doMove uses
 import { MOVE_LEGS_BEAT, type MoveLegs } from './moveLegs';   // H2: the legs keep running under a handle move
 import { feel } from '../../feel-panel/feel';   // AF-11: the anim.holdLast knob (default off); hoops-p04: the plant lock's release fade
@@ -637,6 +638,11 @@ export class FootPlant {
     // ankle (the rig read the hero's thigh at 8–10 000 °/s on such frames): the target now slides from the pin to the clip's ankle
     const w = l.fadeLeft === null ? 1 : Math.max(0, l.fadeLeft) / Math.max(1e-3, plantReleaseFadeSec());
     this.target.set(a.x + (l.pin.x - a.x) * w, a.y, a.z + (l.pin.z - a.z) * w);   // the clip keeps its height
+    if (kneeSideOn()) {   // lane/motion-dunks: only as far as the leg reaches, and with the leg's own knee
+      l.hip.computeWorldMatrix(true); l.knee.computeWorldMatrix(true); l.ankle.computeWorldMatrix(true); const h = l.hip.getAbsolutePosition(), k = l.knee.getAbsolutePosition(), an = l.ankle.getAbsolutePosition(), u = holdable(h, an, l.pin, w, Vector3.Distance(h, k) + Vector3.Distance(k, an));
+      this.target.set(an.x + (l.pin.x - an.x) * u, an.y, an.z + (l.pin.z - an.z) * u); if (u < 1e-3) return;
+      const own = kneeSide(h, k, an, this.target); if (own.length() > KNEE_POLE_MEMORY_M) { plantLeg(l.hip, l.knee, l.ankle, this.target, own.normalize()); return; }
+    }
     plantLeg(l.hip, l.knee, l.ankle, this.target, this.mesh.forward);
   };
 

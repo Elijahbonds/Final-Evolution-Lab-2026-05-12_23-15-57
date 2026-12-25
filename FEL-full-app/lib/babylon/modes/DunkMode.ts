@@ -231,7 +231,7 @@ const PUSH_AFTER_STRIKE = 0.1, STRIDE_ADJUST_MAX = 0.2;
  *  middle and short of it (m); a standing man's hips (m); both palms on the ball this long as it changes hands (s); the run's speed where
  *  the take's last stride picks him up (m/s, the owner's own at 2.8 m from the ring); how far from the ring his pose is taken up (m: the
  *  push foot is on the floor in the run and in the take); how fast the ball leaves the net away from his side (m/s); in a hang the wrist this far under the iron and the shoulder this far under the wrist. */
-const WHOLE_RING_AFTER_SEC = 0.02, WHOLE_OVER_RING_M = 0.11, WHOLE_SHORT_OF_MIDDLE_M = 0.05, WHOLE_STAND_M = 0.95, WHOLE_PASS_SEC = 0.045, WHOLE_JOIN_MPS = 5.2, WHOLE_PREP_M = 3.35, WHOLE_BALL_ASIDE_MPS = 0.9, WHOLE_GRIP_M = 0.14, WHOLE_ARM_M = 0.483;
+const WHOLE_RING_AFTER_SEC = 0.02, WHOLE_OVER_RING_M = 0.11, WHOLE_SHORT_OF_MIDDLE_M = 0.05, WHOLE_STAND_M = 0.95, WHOLE_PASS_SEC = 0.045, WHOLE_JOIN_MPS = 5.2, WHOLE_PREP_M = 3.35, WHOLE_BALL_ASIDE_MPS = 0.9, WHOLE_GRIP_M = 0.14, WHOLE_ARM_REACH = 0.994, WHOLE_BACK_M = 0.06;
 /** How hard the bounce is pulled onto the stride (per second of phase error): a whole bounce out is back in ~a third of a second. */
 const DRIBBLE_LOCK_GAIN = 3;
 /** The tucked off arm of a 360 (clip degrees: X pitch, Y yaw, Z roll) and how far the tuck may pull the clip's own arm. */
@@ -1604,7 +1604,8 @@ export const DunkMode: ModeDefinition = (() => {
     const a = arms[hs('Right')]; if (!a || !hangBase) return;
     const sh = a.shoulder.getAbsolutePosition(); _grip.set(rim.x + whole.ring * 0.24, rim.y - WHOLE_GRIP_M, rim.z + whole.ring * 0.97);
     whole.hung = Math.min(1, hangHeldSec / 0.3); whole.hung *= whole.hung * (3 - 2 * whole.hung); wholeUp(_whUp);   // the body under that hand (WholeBody.hang), along the swing when he swings
-    const k = 1 - Math.exp(-dt / 0.12); hangBase.x += (_grip.x - _whUp.x * WHOLE_ARM_M - sh.x) * k; hangBase.y += (_grip.y - _whUp.y * WHOLE_ARM_M - sh.y) * k; hangBase.z += (_grip.z + 0.06 - sh.z) * k;
+    const el = a.elbow.getAbsolutePosition(), arm = WHOLE_ARM_REACH * (Vector3.Distance(sh, el) + Vector3.Distance(el, a.hand.getAbsolutePosition())), l = Math.sqrt(arm * arm - WHOLE_BACK_M * WHOLE_BACK_M);   // his own arm, all but straight
+    const k = 1 - Math.exp(-dt / 0.12); hangBase.x += (_grip.x - _whUp.x * l - sh.x) * k; hangBase.y += (_grip.y - _whUp.y * l - sh.y) * k; hangBase.z += (_grip.z + WHOLE_BACK_M - sh.z) * k;
     player.root.position.z = hangBase.z;
   }
   /** …and off the iron he comes down as in the take: its own fall from the height he hangs at, and its landing. */

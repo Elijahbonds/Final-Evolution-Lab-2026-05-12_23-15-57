@@ -33,7 +33,7 @@ import { boneNode } from './boneLookup';
 import { bindFrame, type BindFrame } from './bindFrame';
 import { chainRotationToRef, frameAbove, solveChainInFrame } from './TwoBoneIK';
 import { shapeReach } from './HandIK';
-import { kneePoleToRef } from './legSink';
+import { kneePoleToRef, kneeSide, kneeSideOn } from './legSink';
 import { swingSpeed } from './FootPlanting';
 import { animDt } from './motionLayers';
 import { setPostureGaze } from './gazeTarget';
@@ -389,7 +389,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   const frame: TransformNode | null = hips ? frameAbove(hips) : null;
   const bf: BindFrame | null = hips ? bindFrame(skeleton) : null;
   const bindInv = new Map<TransformNode, Quaternion>();
-  for (const n of [neck, head, chest]) {
+  for (const n of [neck, head, chest, ...legs.map((l) => l.hip)]) {
     if (!n || !bf) continue;
     const b = bf.bind.get(n), Rp = bf.parentRot.get(n) ?? Quaternion.Identity();
     bindInv.set(n, Quaternion.Inverse(b ? Rp.multiply(b.q) : Quaternion.Identity()));
@@ -479,6 +479,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       save(l.hip); save(l.knee); save(l.ankle);
       const chain = lq(l.hip).multiplyToRef(lq(l.knee), _a).multiplyToRef(lq(l.ankle), _q).clone();
       const bend = l.knee.getAbsolutePosition().subtractToRef(l.hip.getAbsolutePosition().addToRef(t, _mid).scaleInPlace(0.5), _bend);
+      if (kneeSideOn()) bend.copyFrom(kneeSide(l.hip.getAbsolutePosition(), l.knee.getAbsolutePosition(), l.ankle.getAbsolutePosition(), t));
       const miss = solveChainInFrame(l.hip, l.knee, l.ankle, t, kneePole(l, bend, fwd)).miss;
       if (l.s.mode === 'locked' && miss > LOCK_MISS_M) { l.ankle.computeWorldMatrix(true); const a = l.ankle.getAbsolutePosition(); l.s.mode = 'catch'; l.s.t = 0; l.s.from = { x: a.x, y: a.y, z: a.z }; l.s.last = { ...l.s.from }; }
       // the foot keeps its turn (as footGlide does): the ankle's chain product is what it was
@@ -605,6 +606,25 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     easedNodes.length = 0; debug.eased = n0;
   };
   /**
+   * THE KNEES (knob `anim.polishKnee`, with the carry): what is left of a knee that swings round the line from hip to ankle in one frame is given back over
+   * the same sixth of a second as every other join. Only that swing is touched, about that line, and a foot held in the world is turned back by as much: the ankle
+   * (and that foot) stay exactly where they are drawn, so this cannot slide a planted foot, which carrying the whole leg did.
+   */
+  const knees = legs.map(() => ({ dir: null as Vector3 | null, ax: new Vector3(), turn: 0, c: carryIdle(), /** the foot swung with the leg (it was not held in the world): it goes with it now too */ along: false, foot: new Quaternion() }));
+  const applyKnees = (dt: number): void => {
+    if (!frame) return; const inv = frame.getWorldMatrix().invertToRef(_inv);
+    legs.forEach((l, i) => {
+      const k = knees[i], x = Vector3.TransformCoordinates(l.ankle.getAbsolutePosition(), inv).subtractInPlace(Vector3.TransformCoordinates(l.hip.getAbsolutePosition(), inv)); if (x.lengthSquared() < 1e-6) return; x.normalize();
+      const f = frameFwd(l.hip, new Vector3()); f.subtractInPlace(x.scale(Vector3.Dot(f, x))); if (f.length() < 0.2) { k.dir = null; k.c.in1 = null; return; } f.normalize();   // the front of the thigh, square to the line
+      if (k.dir) { const was = kneeSide(Vector3.ZeroReadOnly as Vector3, k.dir, k.ax, x); k.turn += Math.atan2(Vector3.Dot(Vector3.Cross(was, f), x), Vector3.Dot(was, f)); }
+      k.dir = f; k.ax.copyFrom(x);
+      const own = Quaternion.RotationAxis(UP as Vector3, k.turn), off = turnVec(own, stepCarry(k.c, own, dt), new Vector3()).y;
+      if (k.c.on && k.c.fresh) k.along = turnVec(k.foot, lq(l.ankle), new Vector3()).length() < 0.35 * Math.abs(off); k.foot.copyFrom(lq(l.ankle)); if (Math.abs(off) < 1e-3) return;
+      save(l.hip); save(l.knee); save(l.ankle); rotateInFrame(l.hip, Quaternion.RotationAxis(x, off)); if (!k.along) rotateInFrame(l.ankle, Quaternion.RotationAxis(x, -off));
+      for (const n of [l.hip, l.knee, l.ankle]) n.computeWorldMatrix(true);
+    });
+  };
+  /**
    * THE ARM, LAST (with the carry): whatever the layers before made of it, a hand that jumps is brought there over about a tenth of a second, and
    * each part of the arm turns there at a pace an arm has. The game's own arm takes and gives up the ball in one frame (anim/ballCarry); this is only how that is
    * DRAWN: the ball, its flight and the press are as they were. An arm that has just taken the ball is drawn at most HELD_OFF_M away, the ball in it;
@@ -682,6 +702,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     const carry = sw.blend && feel('anim.polishCarryOn', POLISH_CARRY) >= 0.5;
     if (carry) applyCarry(dt); else if (sw.blend) applyBlend(dt); else resetBlend();
     if (sw.foot) applyFeet(dt); else { rootSeen = rootSeen2 = false; for (const l of legs) l.s = lockIdle(); }
+    if (carry && kneeSideOn()) applyKnees(dt); else for (const k of knees) { k.dir = null; k.c.in1 = null; }
     if (sw.hand) applyHands(dt, carry); else for (const a of arms) { a.w = 0; a.off.set(0, 0, 0); }
     if (carry) applyArms(dt);
     if (sw.look) applyLook(dt, !phone()); else { lookYaw = lookPitch = lookYawV = lookPitchV = 0; }
