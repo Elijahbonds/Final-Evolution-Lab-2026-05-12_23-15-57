@@ -8690,3 +8690,17 @@ on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the re
 
 It needs `anim.captureMovesOn` at 2 and a new game. The slam window keeps its length in real seconds (0.30 s; 0.42 s on a first jump, as before). Lobs,
 passes and props keep the jump they had, and so does any other trick called in the air: the body goes back to its own clips.
+
+**Numbers this switch sets, from what to what** (only while the take plays; with the switch at 0 every one of them is as it was):
+
+| What | From | To | Why |
+|---|---|---|---|
+| Flight camera, distance from the ring | 3.47 m | 4.67 m (upright phone 6.07 m) | his feet and half the pass under the leg were below the picture |
+| Flight camera, aim over the floor point under him | 1.5 m | 0.5 m (upright phone: 2.2 to 0.6 m) | the same; the camera keeps its side and, sideways, its height of 1.15 m (upright phone 1.5 m) |
+| Flight camera, how long it holds | to the press | to the feet on the floor (through a hang) | the cut at the press moved the picture in the middle of the slam |
+| The ball off the floor after the slam | up to 5 m, through the net again | 1.0 m at most, then as any ball, rolling away from him at 0.9 m/s | it came back through the ring |
+| The roar after the landing | from its start (he stood up, then sank again) | from 0.45 s in | one rise out of the crouch, no second dip |
+
+A **one-foot** run-up keeps today's dunk: this take leaves the floor off two feet. A **missed** slam finishes the take without the ball. A **held** slam
+hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. A trick called **too late** for the take (more
+than 0.1 s after the feet leave) is today's trick. The **replay** shows the take as it was drawn.

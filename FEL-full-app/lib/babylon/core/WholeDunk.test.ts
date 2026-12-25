@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BETWEEN_LEGS as T, SLOWEST, WHOLE_DUNK_ON, joinAt, realSecs, slowFor, worldRate } from './WholeDunk';
+import { Vector3 } from '@babylonjs/core';
+import { BETWEEN_LEGS as T, SLAM_BOUNCE_M, SLOWEST, WHOLE_DUNK_ON, WholeBody, joinAt, realSecs, slamBounceMps, slowFor, wholeCamSpot, worldRate } from './WholeDunk';
+import { RIM_CUT_OFFSET, rimCutSpot } from './dunkCamFraming';
 import { CAPTURED_MOVES } from '../anim/authored/capturedMoves';
 import { EASTBAY_TIMING } from '../anim/authored/timing';
 
@@ -26,4 +28,16 @@ describe('the whole dunk (lane/motion-dunks)', () => {
   it('he rises and falls as gravity has it: nothing in the air is stretched', () => {
     const h = 0.1; for (const l of [0.95, 1.1, 1.2, 1.45]) { const g = (y(l + h) - 2 * y(l) + y(l - h)) / (h * h); expect(g, `at ${l}`).toBeLessThan(-6); expect(g, `at ${l}`).toBeGreaterThan(-13.5); }
   });
+  it('the lift to the ring comes in over the whole rise and is gone at the floor: no step in his speed', () => {
+    const b = new WholeBody(T, data, { targetedAnimations: [] } as never, null as never), at = (l: number, n: number): number => { b.nudge.set(0, n, 0); return b.way(l, new Vector3()).y; }, up = (l: number) => at(l, 0.29) - at(l, 0);
+    expect(up(T.off)).toBeCloseTo(0, 6); expect(up(T.ring)).toBeCloseTo(0.29, 6); expect(up(T.down)).toBeCloseTo(0, 6);
+    let last = 0; for (let l = T.off; l < T.down - 2 / 120; l += 1 / 120) {   // (to the last frame before the feet are down)
+      const v = up(l + 1 / 120) - up(l); expect(Math.abs(v - last) * 120).toBeLessThan(0.12); last = v; }   // m/s from one frame to the next
+  });
+  it('the camera: on the same side as today, further back, aimed lower; further still on an upright phone', () => {
+    const rim = { x: 0, y: 3.05, z: -10.28 }, far = (p: { x: number; z: number }) => Math.hypot(p.x - rim.x, p.z - rim.z), now = rimCutSpot(rim, 16 / 9), w = wholeCamSpot(rim, RIM_CUT_OFFSET, 16 / 9), u = wholeCamSpot(rim, RIM_CUT_OFFSET, 390 / 844);
+    expect(far(w.at) - far(now.at)).toBeCloseTo(1.2, 3); expect(w.aimH).toBeLessThan(now.aimH); expect(far(u.at)).toBeGreaterThan(far(w.at));
+    expect(Math.atan2(w.at.x - rim.x, w.at.z - rim.z)).toBeCloseTo(Math.atan2(now.at.x - rim.x, now.at.z - rim.z), 6);
+  });
+  it('the ball comes back up to about a waist, not to the ring', () => { const r = 0.12; expect(r + slamBounceMps(r) ** 2 / (2 * 9.81)).toBeCloseTo(SLAM_BOUNCE_M, 6); expect(SLAM_BOUNCE_M).toBeLessThan(1.1); });
 });

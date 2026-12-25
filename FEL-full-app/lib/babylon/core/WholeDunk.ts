@@ -54,6 +54,21 @@ export function joinAt(t: WholeTake, way: readonly number[], fps: number, dist: 
   if (k === 0) return t.t0; const a = -way[k * 3 - 1] / 1000, b = -way[k * 3 + 2] / 1000; return t.t0 + (k - (a > b ? Math.min(1, Math.max(0, (dist - b) / (a - b))) : 0)) / fps;
 }
 
+/** The flight's camera while a take plays: today's rim cut (dunkCamFraming RIM_CUT_OFFSET: 2.9, 1.15 up, 1.9 off the ring, aim 1.5) lost his feet and
+ *  half the pass under the leg off the bottom of the picture. The same side and the same height, 1.2 m further back and aimed 1 m lower: from the
+ *  cut to the landing the ball, both shoes and the ring stay inside 90 % of the picture (measured on the take, 16:9). Upright phones: 2.6 m back. */
+export const WHOLE_CAM = { wide: { backM: 1.2, y: 1.15, aimH: 0.5 }, upright: { backM: 2.6, y: 1.5, aimH: 0.6 } } as const;
+export function wholeCamSpot(rim: { x: number; z: number }, off: { x: number; z: number }, aspect: number): { at: { x: number; y: number; z: number }; aimH: number } {
+  const c = aspect > 0 && aspect < 1 ? WHOLE_CAM.upright : WHOLE_CAM.wide, l = Math.hypot(off.x, off.z), k = (l + c.backM) / l;
+  return { at: { x: rim.x + off.x * k, y: c.y, z: rim.z + off.z * k }, aimH: c.aimH };
+}
+/** The slam's ball off the floor: this high at most (m, its middle: about a man's waist), then as any ball. Thrown down at up to 12 m/s it came
+ *  back through the net to 5 m. */
+export const SLAM_BOUNCE_M = 1.0;
+export const slamBounceMps = (ballR: number): number => Math.sqrt(2 * 9.81 * (SLAM_BOUNCE_M - ballR));
+/** Where in a celebration a man still in his crouch comes in (s): the roar stands up first and sinks again, and after a landing that is a second dip. */
+export const CELEB_FROM_CROUCH: Readonly<Record<string, number>> = { dunk_celeb_roar: 0.45 };
+
 /** A take on a body: its pose and its way at any second of it, blended over whatever the clips have put there. */
 export class WholeBody {
   private readonly rows: { n: TransformNode; a: Animation; arm: boolean }[] = [];
@@ -69,7 +84,7 @@ export class WholeBody {
   way(life: number, out: Vector3): Vector3 {
     const w = this.data.way!, n = w.length / 3, f = Math.min(n - 1.001, Math.max(0, (life - this.take.t0) * this.data.fps)), i = Math.floor(f), u = f - i, at = (k: number, c: number) => w[Math.min(n - 1, Math.max(0, k)) * 3 + c] / 1000;
     const v = (c: number): number => { const p0 = at(i - 1, c), p1 = at(i, c), p2 = at(i + 1, c), p3 = at(i + 2, c); return 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u); };
-    const k = ease((life - this.take.off) / (this.take.ring - this.take.off)), up = k * (1 - ease((life - this.take.ring) / (this.take.down - this.take.ring)));
+    const k = ease((life - this.take.off) / (this.take.ring - this.take.off)), d = Math.min(1, Math.max(0, (life - this.take.ring) / (this.take.down - this.take.ring))), up = k * (1 - d * d);   // the lift comes in over the whole rise and goes as a fall does: a smooth-step back down was a second, harder pull (16 m/s2)
     return out.set(v(0) + this.nudge.x * k, v(1) + this.nudge.y * up, v(2) + this.nudge.z * k);
   }
   /** The bones as the clips left them, put back before the clips run again: nothing this writes is ever read as a clip's. */

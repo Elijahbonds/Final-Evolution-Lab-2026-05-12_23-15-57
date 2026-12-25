@@ -5,6 +5,8 @@
 //   dunk: tomahawk windmill spin360 betweenlegs eastbay reverse power (called on the practice runway) · onevone: crossjumper scoop
 //   env: MB_EVERY (a picture every n frames, 3 = 20 a second) MB_CAM=game|near (near: a plain camera three metres to the side)
 //        MB_FOOT=two (the gather held: off both feet)
+//        MB_FILM=betweenlegs:nopress (also :hang :late :one = no slam press, slam held, the trick called half a second late, off one foot)
+//        MB_CONTEST=1 (the contest itself, with its replay, not the practice runway) MB_TAIL=110 (frames after the press)
 //        MB_NODRAW=1 (bones only, no pictures: a check run)
 // (frames are counted from the start of each move's own film; `log` gives the game's lines on those frames)
 // Writes <out>/film-<TAG>/<move>/NNN.jpg and <move>.json: for every frame the bones, the ball, the rim and what the clip was.
@@ -31,7 +33,8 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
         was = scene.activeCamera; probe.fov = 2 * Math.atan(own.h / 2 / (f * 1000)); const P = go([cx, cy, cz], 1), T = P.add(go(d, 0)), Up = go(up, 0).normalize(), Mx = probe.getViewMatrix().constructor;
         probe._getViewMatrix = function () { this._position.copyFrom(P); Mx.LookAtLHToRef(P, T, Up, this._viewMatrix); return this._viewMatrix; }; scene.activeCamera = probe; probe.minZ = 2;
         // nothing that stands behind his ring in the venue may stand in front of this camera (the picture only: the game has them)
-        M.hid = scene.meshes.filter((m) => { if (!m.isVisible || !m.isEnabled() || m.isDescendantOf(root) || m === ball() || /rim|net|hoop|board|glass|floor|court|ground|sky|line|paint/i.test(m.name)) return false; const b = m.getBoundingInfo().boundingBox; return b.minimumWorld.z < rim.z - 0.5 && b.minimumWorld.z > -60 && b.maximumWorld.y > 0.3 && b.maximumWorld.z < 6; }); for (const m of M.hid) m.isVisible = false; M.hidden = M.hid.map((m) => m.name).join(',').slice(0, 1500);   // (the game's camera is one that turns round a point: its view is written whole) probe.getViewMatrix(true); return;
+        M.hid = scene.meshes.filter((m) => { if (!m.isVisible || !m.isEnabled() || m.isDescendantOf(root) || m === ball() || /rim|net|hoop|board|glass|floor|court|ground|sky|line|paint/i.test(m.name)) return false; const b = m.getBoundingInfo().boundingBox; return b.minimumWorld.z < rim.z - 0.5 && b.minimumWorld.z > -60 && b.maximumWorld.y > 0.3 && b.maximumWorld.z < 6; }); for (const m of scene.meshes) if (m.isVisible && /^(player_ring|player_tag|shot_meter|fr_shock)/.test(m.name)) M.hid.push(m); for (const m of M.hid) m.isVisible = false;   // (and no rings, tag or meter)
+        M.hidden = M.hid.map((m) => m.name).join(',').slice(0, 1500);   // (the game's camera is one that turns round a point: its view is written whole) probe.getViewMatrix(true); return;
       }
       const h = hips.getAbsolutePosition(); M.eye = M.eye || new V3(h.x + 3.4, 1.9, h.z - 2.2); M.eye.z += (h.z - 1.4 - M.eye.z) * 0.12; const at = new V3(h.x, Math.max(1.1, h.y + 0.35), h.z - 0.2);
       was = scene.activeCamera; if (probe.setPosition) { probe.setTarget(at); probe.setPosition(M.eye.clone()); } else { probe.position.copyFrom(M.eye); probe.setTarget(at); } scene.activeCamera = probe; probe.getViewMatrix(true);
@@ -57,15 +60,15 @@ export default async function ({ ev, runFrames, say, result, OUT }) {
     fs.writeFileSync(path.join(dir, name + '.json'), JSON.stringify({ ...got, L: undefined, ...extra, log: (await logs(f0, '.')).map(([i, m]) => [Math.max(0, got.L.findIndex((n) => n > i)), m]) })); say(`${name}: ${got.f.length} frames, ${pics.length} pictures; nearest other head to the camera ${got.close.join(' ')}; ` + (await logs(f0, 'DUNK-(LAUNCH|TRICK|SLAM|PRACTICE)|shot|SHOT|finish|MOVE\\]')).slice(0, 7).map((l) => l.join(' ').slice(0, 110)).join(' | '));
   };
   if (MODE === 'dunk') {
-    await runFrames(90); await tap('R1'); await runFrames(60);
-    for (const name of LIST) {
-      const f0 = await frame(); await start(); await stick(0, -1); await runFrames(30); await turbo(1); if (process.env.MB_FOOT === 'two') await emit({ t: 'trigger', side: 'L', value: 1 });
+    await runFrames(90); if (process.env.MB_CONTEST !== '1') await tap('R1'); await runFrames(60);
+    for (const entry of LIST) { const [name, how = ''] = entry.split(':'), two = process.env.MB_FOOT === 'two' && how !== 'one';
+      const f0 = await frame(); await start(); await stick(0, -1); await runFrames(30); await turbo(1); if (two) await emit({ t: 'trigger', side: 'L', value: 1 });
       let up = 0; for (let k = 0; k < 90 && !up; k++) { await runFrames(3); up = (await logs(f0, 'DUNK-LAUNCH')).length; if (k === 50 && !up) await turbo(0); }
-      if (process.env.MB_FOOT === 'two') await emit({ t: 'trigger', side: 'L', value: 0 }); await turbo(0); await stick(0, 0); const T = TRICK[name];
+      if (two) await emit({ t: 'trigger', side: 'L', value: 0 }); await turbo(0); await stick(0, 0); const T = TRICK[name]; if (how === 'late') await runFrames(30);
       if (T) { await emit({ t: 'dpad', dir: T[0], pressed: true }); await runFrames(T[1] === 'A' ? 13 : 5); await tap(T[1], 4);   // (an A too soon after the take-off is the take-off's own)
       await runFrames(3); await emit({ t: 'dpad', dir: T[0], pressed: false }); } else if (SLAM[name]) await stick(...SLAM[name]);
       let open = false; for (let k = 0; k < 80 && !open; k++) { await runFrames(1); open = await ev(() => /open|beat/.test(String((window.__hudNow || {}).slamBeat || ''))); }
-      await runFrames(2); await tap('A', 5); await stick(0, 0); await runFrames(110); await save(name, f0, { rim: await ev(() => { const m = window.__FEL_DEV__.scene.meshes.find((m) => /rim/i.test(m.name) && m.isEnabled()); const p = m && m.getAbsolutePosition(); return p ? [m.name, p.x, p.y, p.z] : null; }) });
+      await runFrames(2); if (how !== 'nopress') await tap('A', how === 'hang' ? 75 : 5); await stick(0, 0); await runFrames(Number(process.env.MB_TAIL ?? 110)); await save(how ? name + '-' + how : name, f0, { rim: await ev(() => { const m = window.__FEL_DEV__.scene.meshes.find((m) => /rim/i.test(m.name) && m.isEnabled()); const p = m && m.getAbsolutePosition(); return p ? [m.name, p.x, p.y, p.z] : null; }) });
       await runFrames(260);   // the practice runway comes back by itself
     }
   } else {
