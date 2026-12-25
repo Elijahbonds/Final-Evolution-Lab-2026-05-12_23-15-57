@@ -8661,3 +8661,13 @@ it as made. Anyone with something it cannot show (a bought or earned garment, Cr
 as today, and the console says why (`[FEL-HERO]`). The full list is `docs/HERO-CLOSET.md`.
 
 Built by `scripts/avatar/hero-one/build.py` with no hand steps; sources and licences are in `public/models/players/hero-one/CREDITS.md`.
+
+## muscle-view: the library's Muscles tab, moving (group "Art · players", lane/muscle-view, 2026-12-24)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `art.muscleLayer` | 0 | 1 = the Muscles tab plays the exercise, the skin fades to the muscles, and they light with the rep; slow motion, pause, front and back. 0 = as before: a coloured body standing still, and nothing of the layer loads |
+
+It is read when an exercise opens (or `?art.muscleLayer=1` on a page load). Bodies with a muscle layer: the kit man, the kit woman and the
+finished 1v1 player. Any other body (the 3D scan) keeps the coloured view. Three exercises have checked timing: a squat, a hinge, a push-up;
+on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the rest.

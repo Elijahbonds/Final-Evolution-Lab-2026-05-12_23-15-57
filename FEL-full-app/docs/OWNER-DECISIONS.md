@@ -2774,3 +2774,13 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - The order: the screens (the profile, the Closet, the Creator, the workouts), then the hoops modes, each inside today's phone rows. The owner's own
   account keeps his scan body everywhere.
 - `assumption:` a colour nobody picked stays the one the kit was made in, so changing the skin or the hair never changes the clothes.
+
+## The muscle view (carried out on `lane/muscle-view`, 2026-12-24)
+
+- **2026-12-24, owner,** after asking whether the same new model demos the workouts: "Models that beat the competition", then "And beating
+  muscle in motion".
+- `assumption:` read as the exercise anatomy app the owner named as a benchmark on 2026-10-20 and 2026-10-25. It is a quality bar only: its
+  name never appears in app text or code, and nothing of it is opened, copied, traced or measured.
+- **Built, waiting for the owner's look:** the library's Muscles tab plays the exercise, the skin fades to drawn muscles, and they light with
+  the rep. The switch is `art.muscleLayer`, and it ships 0. Scores, sources and the plan for the rest: `docs/MUSCLE-VIEW.md`.
+- **Waiting for the owner:** the new wording on that tab, and whether a share-alike anatomy set may ever be used (none was).
