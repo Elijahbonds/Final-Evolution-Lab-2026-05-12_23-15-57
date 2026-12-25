@@ -1,0 +1,104 @@
+# The builder to the bar (`lane/builder-bar`, 2026-12-25)
+
+Owner, 2026-12-24: "make sure the builder for the features, face, skin, tattoos etc meet the bar." The bar: a player can make themself, or anyone, and be
+proud of it. Everything new sits behind `art.builderBar` (0 = the builder as it was; `?art.builderBar=1` on the Closet's address).
+
+## The score of the builder as it was
+
+Read off pictures of the real page, phone (390 x 844) and desktop, by the maker. These are the maker's own scores, for deciding what to work on; they are
+not a vote. 10: nothing to point at. 7: good. 5: works, and looks it. 3: the first thing you would complain about.
+
+| Screen | Phone | Desktop | Where it loses |
+|---|---|---|---|
+| Camera | 2 | 3 | The Face tab opens on the back of a turning head, from chest distance |
+| Light | 2 | 2 | **A fault**: the main light shines on his back. The face is lit by the cool rim alone, dim and yellow-grey |
+| Face | 3 | 3 | One person with seven sliders. Eye shapes, mouths, noses and four of six brows do nothing. All sliders at full: two horns on the skull |
+| Skin | 4 | 4 | Twelve tones, no undertone; every tone is pulled toward the skin picture's own. No freckle, mole, scar, line or patch of vitiligo |
+| Eyes | 6 | 6 | Colour, size, pupil all work. Left as they are |
+| Brows | 3 | 3 | One of the five choices beside the plain brow works |
+| Hair | 6 | 6 | Many shapes; plastic up close (the finished body's own hair is the answer) |
+| Beard | 4 | 4 | Reads as clay, stands off the lip |
+| Tattoos and marks | 3 | 3 | Flat stickers: cut at the shoulder and the elbow, squeezed up to ten-fold on the forearm, no design set |
+| Body | 5 | 5 | Good ranges; the shirt's edges are torn (the finished body's uniform is the answer) |
+| Clothes | 5 | 5 | A lot to pick; same torn edges |
+| Speed | 5 | 6 | Fine once it is up |
+| Undo | 7 | 7 | Always on the stage, and it names the step. The jersey's number and name are not on it |
+| One hand on a phone | 2 | - | Two paragraphs, five characters, a share code and a publish button come before the first control; eight buttons crowd the character |
+
+## What is new
+
+**Stage.** The main light is on the face, the rim and the colour behind him. The Face tab opens on the face, from the front, still. A tattoo's place fills the
+frame and turns to the camera. On a phone the shots are down the left edge, the tools down the right, the character clear between them. The tabs come first; the
+characters, sharing and the privacy choices follow the editor, all still there, with a "My characters" chip that goes to them.
+
+**Faces** (`lib/creator/look/faces.ts`). Sixteen starting faces (adults, many ancestries, called by what the face is like and never by where it is from), a mix
+toward any of them, and the sliders grouped by the part they move. A slider never makes a monster: shapes that push the same bone share a limit, and the one in hand
+wins. The faces are written by shape NAME: today's body has seven of the names, the finished bodies all of them (docs/CAST-ONE.md).
+
+**Skin** (`lib/creator/look/skin.ts`, `lib/babylon/creator/paint/skinMarks.ts`). Twelve depths in three undertones, matched to the picked colour. Freckles, moles,
+vitiligo, lines of age, stubble, a natural flush and five scars. They are worked out from the skin's own place in space, so they have no seams, and are drawn under
+the paint and the tattoos. `doc.skin` holds a few numbers (no picture, no schema change). They describe a body as the face sliders do, so **they leave the device
+only with the same opt-in, and an under-18 look never does**.
+
+**Tattoos** (`tattooArt.ts`, `skinSurface.ts`, `composite.ts`). 24 designs drawn here in code: 16 pieces, 5 sleeves, 3 bands. A piece is laid on the skin itself,
+outwards from its spot, so it runs whole over a joint or from one part to the next and keeps its proportions. A sleeve goes all the way round, meets itself, narrows
+with the wrist and fades out. The ink takes the skin's own light and lets some of it through. Pick a design, tap a place; then turn, size, mirror and fade it, or drag it.
+
+**The forearm** (`bodyChart.ts`, found by lane/cast-one). A second chart follows the elbow. New layers use it; a layer saved before keeps the old one, texel for texel.
+
+| Forearm, front | before | after |
+|---|---|---|
+| kit woman: skin counted twice | 33.8% | 0% |
+| kit woman: the worst stretch (95th percentile) | 10.4 x | 1.7 x |
+| kit man: the worst stretch | 5.7 x | 1.3 x |
+| finished woman (cast-one's file): counted twice | 15.0% | 0% |
+| finished woman: the worst stretch | 7.1 x | 1.35 x |
+
+## The hair library (`lib/babylon/creator/hair/fine*.ts`)
+
+One set of hair for the finished bodies, used by the builder, by a player in a match and by anybody the game dresses through `dressHeroOne`. It goes in under the same
+35 style ids and the seven beard ids, so nothing a player owns or saved is renamed. Today's body keeps its own hair.
+
+- **Made on the head the player made**, at the time it is worn, not baked into a body's file: a long jaw, a wide skull and either body get a hairline of their own.
+- **Coverage, not colour, is what thins it.** A hairline, a fade and a beard's edge are places where fewer hairs grow, with the skin between them.
+- One picture for all of it, `public/models/hair/hair.webp` (sixteen bands) with its relief, and a small one for phones. Drawn by `scripts/avatar/hair/atlas.ts`.
+- Inside the hair budget as it stood (`HAIR_BUDGET`: 24,000 triangles on a computer, 12,000 on a phone, 5,000 in a crowd, two draws), the longest beard included.
+- **To add a style**: write its recipe in `fineStyles.ts` from the parts in `fineKit.ts` (`crown`, `combed`, `lock`, `fall`, `toTie`, `curls`), then look at it on both
+  bodies without a browser: `npx tsx scripts/probes/builder-bar/hair-look.ts out.jpg her "Wavy,Afro+full"`. `fineStyles.test.ts` holds every style to the budget, to a
+  hairline that thins out, and to never growing over the face.
+
+## What is worn on a finished body (`lib/babylon/core/finishedAcc.ts`)
+
+Headbands, wristbands, sleeves, socks and the chain are cut from the body's own skin, lifted a millimetre or two and moved by the same joints. They were stiff rings hung
+on the bones; now a sleeve bends with the elbow and a band sits on this forehead. Everything worn is at most two draws.
+
+## Who still falls back to the old body (owner, 2026-12-25: "All new bodies everywhere, no more weak models")
+
+The list is docs/HERO-CLOSET.md, sections 1, 2 and 5. "Closed" = the rule (`heroOneWho.ts`) lets the player wear the finished body with that part showing on it.
+
+| What sent a player back | Now | How, or why not |
+|---|---|---|
+| 17 of the 35 hair styles, Bald | closed | the hair library, every style on both bodies; the painted stubble comes off with the file's clean face |
+| Beards (7) | closed | the same library, on the jaw the player made |
+| Beads, cuffs, bands, a second hair colour | closed | placed on the new styles |
+| Face options, sliders, a sculpted face | closed | the files' 26 face shapes. Thick, Thin, Straight and Bold brows have no shape on either body, old or new: still open |
+| Special eyes | closed | |
+| A woman | closed | cast-one |
+| Another height or build | closed | the same scale as on the old body |
+| A sculpted body, girth | closed | carried over from the old body's surface (`finishedRef.ts`) |
+| Paint, tattoos, skin marks | closed | the same chart, carried over, so everything already placed stays in its place |
+| Parts, Creator clothes, full suit, hidden parts, the Lab Visor | closed | the same way |
+| Headbands, wristbands, sleeves, socks, chain | closed | cut from the body's own skin (`finishedAcc.ts`) |
+| Bought and earned jerseys and shorts | closed | in their own colours; the two jerseys with a cut of their own are let out to these bodies |
+| Bought shoes | closed, **for the owner to decide** | see below |
+| Blue, green or grey skin | closed | worn as picked |
+| The owner's scan | open | his own body; not touched |
+| A look that could not be read (no network) | open, on purpose | a guess could hide something he owns |
+| A device drawing through WebGPU | open | the recolouring is WebGL only, which is what the game uses |
+| The Muscles tab | open | no finished body has muscles modelled under its clothes |
+| Sports, fights, boards and vehicles with an outfit of their own | open | each needs its outfit on these bodies (HERO-CLOSET.md section 6) |
+
+**What a buyer of shoes sees.** The store has two pairs: Flight Trainers (every account is born with them) and Evolution Low-Tops (800 coins). On the old body they are two
+different shoes. On the finished bodies there is one modelled shoe, so the Evolution pair is **the same shoe as the free one, in its own cyan** (or the colour the buyer picks);
+the free pair stays white and black as made until a colour is picked. A free player who picks the same cyan looks the same as the buyer. Nothing is lost from the account and no
+price changed. The choices: leave it at colour, or model a second shoe for both bodies (body-file work, the same for each later pair).

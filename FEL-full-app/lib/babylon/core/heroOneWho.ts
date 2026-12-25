@@ -12,21 +12,35 @@
 // It is asked once, before the body's file is loaded, from the identity the session already holds: nothing swaps while a match runs.
 
 import { FREE_ITEMS } from '../../closet/ownership';
-import { defaultFace, getWearable, type FaceConfig } from '../../closet/wearable-catalog';
-import type { AccessoryId } from './accessories';
+import { defaultFace, getWearable, HAIR_STYLES, type FaceConfig } from '../../closet/wearable-catalog';
+import { BEARD_STYLES } from '../../creator/look/doc';
+import { hasSkinMarks } from '../../creator/look/skin';
+import { ACCESSORY_IDS, type AccessoryId } from './accessoryIds';
 import type { HeroBodyKind } from './heroBody';
 import type { PlayerIdentity } from './playerIdentity';
 
 /** What one finished body can show. A better body changes this record, not the rule. */
 export interface HeroCan {
+  /** false: its file is not in the game yet */
+  ready?: boolean;
   /** the kit body it stands in for */
   sex: HeroBodyKind;
   /** the catalogue's hair style its own modelled hair stands for */
   ownHair: string;
   /** the styles the code-built hair fits on its head (looked at one by one in 1v1; docs/HERO-CLOSET.md) */
   builtHair: ReadonlySet<string>;
-  /** garments its modelled outfit stands for, per slot; an empty slot (the sport's own kit) always does */
-  outfit: Readonly<Record<'tops' | 'shorts' | 'shoes', ReadonlySet<string>>>;
+  /** garments with a cut of their own that nothing on this body stands for yet: whoever wears one keeps today's body */
+  missing: ReadonlySet<string>;
+  /** lane/builder-bar: a height and build of their own (the root's scale, as on today's body) */
+  frame?: boolean;
+  /** its file carries the 26 face shapes (docs/CAST-ONE.md 7), so a shape, a menu option or a slider shows */
+  faces?: boolean;
+  /** Creator work: paint, tattoos, skin marks, parts, clothes, a sculpted body, a suit, hidden parts, beads and cuffs in the hair (finishedRef.ts) */
+  layers?: boolean;
+  /** special eyes: another white, pupil, size or glow */
+  eyes?: boolean;
+  /** the beards that fit its jaw */
+  beards?: ReadonlySet<string>;
   /** worn accessories that sit right on it */
   accessories: ReadonlySet<AccessoryId>;
 }
@@ -35,15 +49,21 @@ export interface HeroCan {
 export const HERO_ONE_CAN: HeroCan = {
   sex: 'kit-male',
   ownHair: 'Fade',
-  // looked at one by one on this head, front and back. Left out on purpose: 'Bald' (his shaved stubble is painted into the scalp), and the
-  // long and tied styles and the wraps (assumption: they are more often a woman's look, and an account that never picked a body reads as a man)
-  builtHair: new Set(['Fade', 'Afro', 'Cornrows', 'Durag', 'Buzz', 'Cropped', 'Waves', 'High-Top Fade', 'Taper', 'Drop Fade', 'Mohawk', 'Frohawk', 'Spiky', 'Swept', 'Mullet', 'Box Braids', 'Locs', 'Twists']),
-  // assumption: the three free starters every account is dressed in count as "the outfit", so the modelled one may stand for them in their
-  // own colours. A bought or earned garment is a thing a player owns: it keeps today's body.
-  outfit: { tops: new Set(['top_lab']), shorts: new Set(['shorts_court']), shoes: new Set(['shoes_flight']) },
-  // none yet: the headband stands off this brow, the sleeve cuts into this arm, the chain goes under this collar (pictures, 2026-12-24)
-  accessories: new Set(),
+  // lane/builder-bar, 2026-12-25: every style. The painted stubble comes off with the made cut where the file brings a face without it (`clean`)
+  builtHair: new Set(HAIR_STYLES),
+  frame: true, faces: true, layers: true, eyes: true, beards: new Set(BEARD_STYLES),
+  // Everything a player can own is, on today's body too, a colour and a cut every body has: the
+  // Bonds jersey is the kit body's tank, the Glitch Shorts are the Court Shorts' own mesh, an earned item is the body's garment in its colour. The modelled
+  // kit wears those colours. assumption: the two store shoes share the modelled shoe, told apart by colour alone.
+  missing: new Set(),   // the two jerseys with a cut of their own are let out to this body (finishedPack.ts)
+  // cut from this body's own skin (finishedAcc.ts), so they fit it and bend with it
+  accessories: new Set(ACCESSORY_IDS),
 };
+
+/** cast-one, the finished woman (docs/CAST-ONE.md): her file and her looks are asked for as his are. */
+export const CAST_ONE_CAN: HeroCan = { ...HERO_ONE_CAN, sex: 'kit-female', ownHair: 'Box Braids' };
+/** The finished body that stands in for this one, or none. */
+export function canFor(kind: HeroBodyKind | null | undefined): HeroCan { return kind === 'kit-female' && CAST_ONE_CAN.ready !== false ? CAST_ONE_CAN : HERO_ONE_CAN; }
 
 export interface HeroVerdict { wear: 'own' | 'dress' | null; why: string[] }
 
@@ -59,20 +79,24 @@ export function isSkinHue(hex: string): boolean { const [r, g, b] = [1, 3, 5].ma
 
 /** The face's options no finished body carries a shape for: the kit body's morph presets and sliders. */
 const FACE_SHAPED = ['faceShape', 'eyeShape', 'brows', 'mouth', 'nose'] as const;
+/** What a face option does on today's body: a shape is lost if this body lacks it; the rest has no shape there either (faceMorphs.featureHonesty), so nothing is lost. */
+const shapedToday = (k: (typeof FACE_SHAPED)[number], v: string): boolean => k === 'faceShape' || (k === 'brows' && v === 'Arched');
 const slid = (f: FaceConfig): string[] => Object.entries(f.sliders ?? {}).filter(([, v]) => Number(v) > 0.001).map(([k]) => k);
 const framed = (id: PlayerIdentity): boolean => [id.proportions?.heightScale, id.proportions?.buildScale].some((v) => v != null && Math.abs(v - 1) > 1e-3);
 /** What the Creator doc puts on a body, beyond colours and hair (both shown). */
-function docExtras(id: PlayerIdentity): string[] {
+function docExtras(id: PlayerIdentity, can?: HeroCan): string[] {
   const d = id.creator; if (!d) return [];
   const out: string[] = [];
+  if (Object.keys(d.eyes ?? {}).length && !can?.eyes) out.push('special eyes');
+  if (Object.keys(d.shape.face).length && !can?.faces) out.push('a sculpted face');
+  if (can?.layers) return out;
   if (d.parts.length) out.push('Creator parts');
   if (d.paint.some((l) => !l.hidden)) out.push('body paint');
+  if (hasSkinMarks(d.skin)) out.push('skin marks');
   if (d.clothes?.length) out.push('Creator clothes');
-  if (Object.keys(d.shape.face).length) out.push('a sculpted face');
   if (Object.keys(d.shape.body).length || Object.keys(d.shape.girth ?? {}).length) out.push('a sculpted body');
   if (d.flags.suit) out.push('a full suit');
   if (Object.values(d.flags.hide ?? {}).some(Boolean)) out.push('hidden body parts');
-  if (Object.keys(d.eyes ?? {}).length) out.push('special eyes');
   return out;
 }
 
@@ -91,6 +115,7 @@ export function neverChanged(id: PlayerIdentity): boolean {
  *  changes the clothes. `palette`: the colours in force, when a draft lays its own over the saved ones. */
 export function colourChosen(id: PlayerIdentity, slot: (typeof SLOTS)[number], palette: PlayerIdentity['palette'] = id.palette): boolean {
   const item = id.wardrobe[slot], c = COLOUR_OF[slot];
+  if (item && !FREE_ITEMS.has(item)) return true;   // bought or earned: it shows in its own colour, as on today's body, never as the kit every account is born in
   return !same(palette[c], (item && getWearable(item)?.accent) || GUEST[c]);
 }
 export function accentChosen(id: PlayerIdentity, palette: PlayerIdentity['palette'] = id.palette): boolean { return !same(palette.accent, id.card?.accent ?? GUEST.accent); }
@@ -105,18 +130,17 @@ export function heroOneFor(id: PlayerIdentity | null, can: HeroCan = HERO_ONE_CA
   if (!id.custom && neverChanged(id)) return { wear: 'own', why: [] };
   const why: string[] = [], f = id.face, d = defaultFace();
   if (opts.paint === false) why.push('this device cannot recolour the finished body');
-  if (framed(id)) why.push('their own height or build');
-  for (const k of FACE_SHAPED) if (!same(f[k], d[k])) why.push(`${k}: ${f[k]}`);
-  if (slid(f).length) why.push('face sliders');
+  if (framed(id) && !can.frame) why.push('their own height or build');
+  for (const k of FACE_SHAPED) if (!same(f[k], d[k]) && !can.faces && shapedToday(k, f[k])) why.push(`${k}: ${f[k]}`);
+  if (slid(f).length && !can.faces) why.push('face sliders');
   if (!HEX.test(f.skinTone) || !HEX.test(f.hairColor) || !HEX.test(f.eyeColor)) why.push('a colour that is not a hex');
-  else if (!isSkinHue(f.skinTone)) why.push('a skin colour no person has');
-  why.push(...docExtras(id));
+  why.push(...docExtras(id, can));
   const x = id.creator?.hair, built = !same(f.hairStyle, can.ownHair) || !!(x?.colour2 || x?.acc?.length || x?.beard);
   if (built && !can.builtHair.has(f.hairStyle)) why.push(`hair: ${f.hairStyle}`);
-  if (x?.acc?.length) why.push('hair accessories');
-  if (x?.beard) why.push(`beard: ${x.beard}`);
-  for (const s of SLOTS) { const item = id.wardrobe[s]; if (item && !can.outfit[s].has(item)) why.push(`${s}: ${item}`); }
+  if (x?.acc?.length && !can.layers) why.push('hair accessories');
+  if (x?.beard && !can.beards?.has(x.beard)) why.push(`beard: ${x.beard}`);
+  for (const s of SLOTS) { const item = id.wardrobe[s]; if (item && can.missing.has(item)) why.push(`${s}: ${item}`); }
   for (const a of id.accessories ?? []) if (!can.accessories.has(a)) why.push(`accessory: ${a}`);
-  if (id.wornParts?.length) why.push('a worn part (the Lab Visor)');
+  if (id.wornParts?.length && !can.layers) why.push('a worn part (the Lab Visor)');
   return why.length ? { wear: null, why } : { wear: 'dress', why: [] };
 }

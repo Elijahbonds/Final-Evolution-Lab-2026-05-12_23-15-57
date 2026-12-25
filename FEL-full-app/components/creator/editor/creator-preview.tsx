@@ -80,6 +80,7 @@ export default function CreatorPreview({ binding, poseClip = null, height = 420 
       const { CharacterLibrary } = await import('@/lib/babylon/core/CharacterLibrary');
       const { applyProportions } = await import('@/lib/babylon/core/playerIdentity');
       const { DEFAULT_HERO_URL } = await import('@/lib/babylon/core/athleteRoster');
+      const { bareScale } = await import('@/lib/babylon/core/heroOneDress');
       if (disposed || !canvasRef.current) return;
 
       const box = canvasRef.current;
@@ -140,7 +141,7 @@ export default function CreatorPreview({ binding, poseClip = null, height = 420 
         spawned?.dispose();
         spawned = next; spawnedUrl = url;
         // The scale the hero arrived with. Every later apply is measured from THIS, never from the last one.
-        baseScale = next.root.scaling.clone();
+        baseScale = bareScale(next.root);
       };
       applyRef.current = (b: PreviewBinding) => {
         if (spawned && spawnedUrl === urlFor(b)) { paint(spawned, b); return; }

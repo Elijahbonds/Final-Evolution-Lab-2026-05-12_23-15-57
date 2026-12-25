@@ -18,8 +18,8 @@
 import { Color3, Color4, DirectionalLight, HemisphericLight, MeshBuilder, SpotLight, StandardMaterial, Vector3 } from '@babylonjs/core';
 import type { ArcRotateCamera, Mesh, Scene, TransformNode } from '@babylonjs/core';
 import {
-  AUTO_SPIN, BODY_HEIGHT, SPIN_PER_PX, approach, approachAngle, clampTilt, clampZoom, decaySpin, frameShot, settled,
-  type CameraPose, type Framing, type StudioShot,
+  AUTO_SPIN, BAR_SHOTS, BODY_HEIGHT, SPIN_PER_PX, approach, approachAngle, clampTilt, clampZoom, decaySpin, frameShot, settled,
+  type CameraPose, type Framing, type ShotDef, type StudioShot,
 } from '../../../creator/look/studio/framing';
 import { RenderGate } from '../../../creator/look/studio/renderGate';
 import type { StudioPose, StudioVenue } from '../../../creator/look/studio/poses';
@@ -38,6 +38,15 @@ export interface LightSpec { key: string; keyI: number; rim: string; rimI: numbe
 export const STUDIO_LIGHT: LightSpec = {
   key: '#FFF1E0', keyI: 1.25, rim: '#D8ECFF', rimI: 1.1, back: '#00E5FF', backI: 2.2, sky: '#8C9BB0', ground: '#0C0C11', fillI: 0.45, env: 'nightGame',
 };
+
+/** The new builder's light (art.builderBar, lane/builder-bar 2026-12-25). Today's key shines on the body's BACK (it was aimed before the
+ *  camera moved to the front), so the face is lit by the cool rim alone. Here: a soft warm key from the camera's upper left, the rim and the
+ *  coloured light behind him, and more fill, so a deep skin keeps its shape and a pale one is not burnt. */
+export const BAR_LIGHT: LightSpec = {
+  key: '#FFF3E6', keyI: 2.1, rim: '#D8ECFF', rimI: 1.5, back: '#00E5FF', backI: 1.4, sky: '#C9CFDA', ground: '#4A403A', fillI: 0.75, env: 'nightGame',
+};
+/** Where each light stands: [key, rim, the back light's place, the back light's aim]. The camera is at +z and sees +x on its left. */
+const AIM = { today: [[0.45, -0.75, 0.6], [-0.35, -0.35, -0.85], [0, 1.4, 1.6], [0, -0.15, -1]], bar: [[-0.5, -0.5, -0.85], [0.6, -0.4, 0.8], [-0.7, 1.9, -1.4], [0.45, -0.25, 1]] } as const;
 
 /** A venue's light, from its mood (scene/moods.ts): the key is the mood's sun, the fill its sky and ground, the back
  *  light its sky; the environment map is built from the same mood. */
@@ -62,6 +71,7 @@ export class StudioStage {
   /** the framing the editor asked for */
   shot: StudioShot = 'full';
   facing: number | null = null;
+  private def: ShotDef | undefined;
   /** the player's own offsets on top of the shot (pinch / wheel / triggers, tilt, orbit) */
   zoom = 1;
   tilt = 0;
@@ -77,13 +87,15 @@ export class StudioStage {
   private envOk: boolean;
   private poseClip: string | null = null;
 
-  constructor(private scene: Scene, private camera: ArcRotateCamera, private opts: { tier: StudioTier; env?: boolean; now?: () => number }) {
+  constructor(private scene: Scene, private camera: ArcRotateCamera, private opts: { tier: StudioTier; env?: boolean; now?: () => number; bar?: boolean }) {
     this.gate = new RenderGate(opts.now);
     this.envOk = opts.env !== false;
     scene.clearColor = new Color4(0, 0, 0, 0);
-    const key = new DirectionalLight('studioKey', new Vector3(0.45, -0.75, 0.6), scene);
-    const rim = new DirectionalLight('studioRim', new Vector3(-0.35, -0.35, -0.85), scene);
-    const back = new SpotLight('studioBack', new Vector3(0, 1.4, 1.6), new Vector3(0, -0.15, -1), Math.PI / 2.2, 2, scene);
+    const [k, r, bp, bd] = AIM[opts.bar ? 'bar' : 'today'].map(([x, y, z]) => new Vector3(x, y, z));
+    if (opts.bar) { this.autoSpin = false; this.shot = 'face'; this.facing = 0; }
+    const key = new DirectionalLight('studioKey', k, scene);
+    const rim = new DirectionalLight('studioRim', r, scene);
+    const back = new SpotLight('studioBack', bp, bd, Math.PI / 2.2, 2, scene);
     const fill = new HemisphericLight('studioFill', new Vector3(0, 1, 0), scene);
     this.lights = { key, rim, back, fill };
     this.buildPlinth();
@@ -112,7 +124,7 @@ export class StudioStage {
   /** The venue's light (read-only for the look). */
   setVenue(venue: StudioVenue['id']): void {
     this.venue = venue;
-    const L = lightFor(venue);
+    const L = this.opts.bar && venue === 'studio' ? BAR_LIGHT : lightFor(venue);
     const { key, rim, back, fill } = this.lights;
     key.diffuse = Color3.FromHexString(L.key); key.intensity = L.keyI;
     key.specular = key.diffuse.scale(0.6);
@@ -172,8 +184,8 @@ export class StudioStage {
   /** Move to the framing the editor wants (a tab or a selection). Resets the player's zoom and tilt; a facing turns the
    *  turntable to show that side and stops the auto spin. */
   frame(f: Framing): void {
-    if (f.shot === this.shot && f.facing === this.facing) return;
-    this.shot = f.shot;
+    if (f.shot === this.shot && f.facing === this.facing && f.def === this.def) return;
+    this.shot = f.shot; this.def = f.def;
     this.facing = f.facing;
     this.zoom = 1; this.tilt = 0;
     if (f.facing != null) { this.autoSpin = false; this.spinVelocity = 0; }
@@ -229,7 +241,7 @@ export class StudioStage {
 
   /** The camera pose the framing and the player's offsets ask for. */
   target(): CameraPose {
-    const s = frameShot(this.shot, this.height, this.presentation);
+    const s = frameShot(this.shot, this.height, this.presentation, this.def ?? (this.opts.bar ? BAR_SHOTS[this.shot] : undefined));
     return { targetY: s.targetY, radius: s.radius * this.zoom, beta: s.beta + this.tilt };
   }
 

@@ -113,3 +113,6 @@ step in code, and the finished characters are still behind a switch that is off 
 
 A new hair style, colour or face shape is a change to the tables in `scripts/avatar/hero-one/character.ts`, not to a
 character's file. How the builder works, and what was measured, is in `docs/CAST-ONE.md`.
+
+**Hair for a player** is another thing: it is made in the game, on the player's own head, by the hair library (`docs/BUILDER-BAR.md`, "The hair library"). A character
+made here keeps the hair in its file.
