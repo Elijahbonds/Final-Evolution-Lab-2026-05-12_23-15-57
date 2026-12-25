@@ -1607,7 +1607,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       }
       // DEFENSE-LOOK: the jump shot's hop — the same arc the finishes ride (finishHopY), on the jumper's own clock
       if (riseHop && !finish && !dunking) {
-        const rf = riseHop.step(dt, meShotWin === 'load'); me.root.position.y = rf.y;   // lane/h3-handler (#314 port, core/JumperHop): the load on the floor, the apex at the release
+        const rf = riseHop.step(dt, meShotWin === 'load'); me.root.position.y = rf.y; contact?.holdHeight('me');   // lane/h3-handler (#314 port, core/JumperHop): the load on the floor, the apex at the release
         if (rf.clipScale !== null) me.animator.setPlaybackScale('jumpshot', rf.clipScale);   // (#314 port) a late release HANGS at the set point instead of looping
         if (rf.land) { riseHop = null; me.root.position.y = 0; meAnimTree.beat('bball_land_absorb', { fadeSec: 0.08 }); }   // HOOPS-DEPTH S4: feet-down is an absorb, not the loop
       } else if (riseHop) riseHop = null;
@@ -3180,7 +3180,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       toDunkHand(flightMs / 1000);
       const k = Math.min(1, flightMs / flightTotal);
       { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, me.root.position, ball.getAbsolutePosition()), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); me.root.position.x = p.x; me.root.position.z = p.z; }   // DUNK-FANATIC: the root is at the iron BY the resolve (the ball used to leave the hand 1 m in front of the ring)
-      me.root.position.y = driveDunkY(k);
+      me.root.position.y = driveDunkY(k); contact?.holdHeight('me');   // lane/rig-bar (hoops.heldHeight): drawn at the height set here
       // BIOMECH-HOOPS-WAVE1 G1/G3: the chest eases onto the iron through the flight (it kept the drive's heading — a slam
       // from a body yawed 40° off the rim); the posture windows ride the flight clock (rise / hang / extend / jam / brace)
       face(me.root, slewYaw(me.root.rotation.y, yawTo(me.root.position, RIM) + (picked.reverse ? Math.PI : 0), FACE_RIM_RATE * (picked.reverse ? 2 : 1), fdt));   // a REVERSE turns its back to the iron
@@ -3484,7 +3484,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     // HOOPS-MOVE-KIT-B M4: a fadeaway does not stride at the rim — it GIVES GROUND, ballistically, from the push-off to
     // feet-down (fadeDrift), which is the separation the shot exists to buy.
     driveBody('me', me.root, finish.plan.style === 'fadeaway' ? fadeDrift(finish.plan) : finishStride(finish.plan.style, me.root.position, RIM_FLOOR, finish.released), dt);
-    me.root.position.y = finishHopY(finish.plan.style, k);
+    me.root.position.y = finishHopY(finish.plan.style, k); contact?.holdHeight('me');   // lane/rig-bar (hoops.heldHeight): drawn at the height set here
     if (k < 1) return;
     me.root.position.y = 0;
     if (meShotWin === 'fade' || meShotWin === 'hook') { meShotWin = 'follow'; meShotSec = 0; }   // the lean / the sweep holds to feet-down, then the follow-through
@@ -4595,7 +4595,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       toDunkHandF(flightMs / 1000);
       const k = Math.min(1, flightMs / DRIVE_DUNK.flightMs);
       { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, foe.root.position, ball.getAbsolutePosition()), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); foe.root.position.x = p.x; foe.root.position.z = p.z; }   // DUNK-FANATIC
-      foe.root.position.y = driveDunkY(k);
+      foe.root.position.y = driveDunkY(k); contact?.holdHeight('foe');   // lane/rig-bar (hoops.heldHeight): drawn at the height set here
       face(foe.root, slewYaw(foe.root.rotation.y, yawTo(foe.root.position, RIM), FACE_RIM_RATE, fdt));
       foeDunkFlight = { k, made: resolved ? made && !swatted : null };
       foeReach?.set(rimReachWeight(k, DRIVE_DUNK.resolveK, swatted));   // HAND AND RIM: his too
