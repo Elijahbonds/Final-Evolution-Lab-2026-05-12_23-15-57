@@ -2812,3 +2812,16 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **Built, waiting for the owner's look:** the library's Muscles tab plays the exercise, the skin fades to drawn muscles, and they light with
   the rep. The switch is `art.muscleLayer`, and it ships 0. Scores, sources and the plan for the rest: `docs/MUSCLE-VIEW.md`.
 - **Waiting for the owner:** the new wording on that tab, and whether a share-alike anatomy set may ever be used (none was).
+
+## The owner's own dunks, and what they are called (carried out on `lane/motion-dunks`, 2026-12-25)
+
+- **2026-12-25, owner,** naming the dunks in three clips of himself: "1 and 2 are 360 scoops, one off lob , 2 off dribble. 6 ish an Air up there
+  AUT 360". So:
+  - a **360 scoop off a lob** and a **360 scoop off the dribble** are the same dunk with two ways in, and it is not a windmill: the ball goes out
+    wide and low on one open hand and comes up over the top;
+  - the two-handed 360 with the ball swung low is the **AUT 360**. The game had no such dunk.
+- The AUT 360 pays homage to a late dunker. **2026-12-25, owner,** asked whether that dunker's name may be shown: "No, if his family wants him to have a
+  creator card later yes, for now, no." The label on screen is "AUT 360", the credit stays FLIGHT NIGHT, and no real name goes on screen. A creator
+  card is for later, and only if the family wants it.
+- `assumption:` the one-foot catches off a lob, the 360 between the legs and the plain between the legs in the same clips are named by us, not by him.
+- **Waiting for the owner:** a button, a score and a place in a signature chain for the AUT 360. It has none of them yet.

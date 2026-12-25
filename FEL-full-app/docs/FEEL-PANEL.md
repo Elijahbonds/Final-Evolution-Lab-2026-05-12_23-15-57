@@ -8681,3 +8681,12 @@ No speed, distance, timing window or hitbox changes with any of them. What was m
 It is read when an exercise opens (or `?art.muscleLayer=1` on a page load). Bodies with a muscle layer: the kit man, the kit woman and the
 finished 1v1 player. Any other body (the 3D scan) keeps the coloured view. Three exercises have checked timing: a squat, a hinge, a push-up;
 on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the rest.
+
+## motion-dunks: one whole dunk (group "Anim · hoops", lane/motion-dunks, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.wholeDunkOn` | 0 | 1 = the contest's between-the-legs is one take, from the last stride to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. 0 = the moves laid on the game's own jump |
+
+It needs `anim.captureMovesOn` at 2 and a new game. The slam window keeps its length in real seconds (0.30 s; 0.42 s on a first jump, as before). Lobs,
+passes and props keep the jump they had, and so does any other trick called in the air: the body goes back to its own clips.
