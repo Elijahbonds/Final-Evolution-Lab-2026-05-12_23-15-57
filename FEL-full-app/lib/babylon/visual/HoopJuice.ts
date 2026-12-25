@@ -128,7 +128,11 @@ export class HoopJuice {
       const near = Vector3.Distance(bb.centerWorld, this.rim) < 3 || (bb.minimumWorld.z - 1 < this.rim.z && bb.maximumWorld.z + 1 > this.rim.z && Math.abs(bb.centerWorld.x - this.rim.x) < 1.5);
       if (!near) continue;
       let clone = seen.get(m.material.uniqueId);
-      if (!clone) { clone = m.material.clone(`${m.material.name}_juice`); seen.set(m.material.uniqueId, clone); out.push({ mat: clone, base: clone.emissiveColor.clone() }); if (!this.used.flash.includes(`${m.name}:${clone.name}`)) this.used.flash.push(`${m.name}:${clone.name}`); }
+      if (!clone) {
+        // a make happens inside the frame: a copy that throws (a plugin Babylon cannot find by name) would stop the game, so that mesh just does not flash
+        try { clone = m.material.clone(`${m.material.name}_juice`); } catch (e) { console.warn('[JUICE-LOOK] the hoop material could not be copied: no flash', e); continue; }
+        seen.set(m.material.uniqueId, clone); out.push({ mat: clone, base: clone.emissiveColor.clone() }); if (!this.used.flash.includes(`${m.name}:${clone.name}`)) this.used.flash.push(`${m.name}:${clone.name}`);
+      }
       this.swapped.push({ mesh: m, original: m.material });
       m.material = clone;
     }

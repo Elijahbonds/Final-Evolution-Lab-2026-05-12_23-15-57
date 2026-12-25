@@ -64,12 +64,17 @@ describe('v2: the demo stage, the body context and setting 4', () => {
   const lib = readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8');
   const harness = readFileSync('lib/babylon/core/ModeHarness.ts', 'utf8');
   it('the library stage spawns exactly as on 12b817a3 (no demonstrator: setting 5 is gone), and never stamps the /try dunk context', () => {
-    expect(stage.match(/CharacterLibrary\.spawn\(/g)).toHaveLength(1);
+    // lane/hero-closet: a second one only where the finished body stands (`bare` is unset only then): today's body, for the Muscles tab
+    expect(stage.match(/CharacterLibrary\.spawn\(/g)).toHaveLength(2);
+    expect(stage).toMatch(/if \(!finished\) bare = hero;/);
+    expect(stage).toMatch(/bare \?\? \(bareLoad \?\?= CharacterLibrary\.spawn\(scene, DEFAULT_HERO_URL, \{ role: 'player', startClip: 'idle_stand', deferHeroCapture: true, todayBody: true \}\)/);
     expect(stage).toMatch(/CharacterLibrary\.spawn\(scene, DEFAULT_HERO_URL, \{ role: 'player', startClip: 'idle_stand', deferHeroCapture: true \}\)/);
     expect(stage).not.toMatch(/demonstrator|felTryDunkGuest|DEMO-MODELS/);
   });
   it('the player branch plans with the scene\'s explicit context; nothing of setting 5 is left', () => {
-    expect(lib).toMatch(/const plan = planPlayerBody\(\{ kind: id\?\.body \?\? 'kit-male', context: playerBodyContextOf\(scene\), flags: demoModelFlags\(\) \}\);/);
+    // lane/hero-closet: the plan is asked for in playerBody.ts, the one answer every door reads; the spawn hands it the same context and settings
+    expect(lib).toMatch(/return bodyFor\(\{\s*id, place: placeOf\(scene\), tier: heroTierOf\(scene\), context: playerBodyContextOf\(scene\), flags: demoModelFlags\(\)/);
+    expect(readFileSync('lib/babylon/core/playerBody.ts', 'utf8')).toMatch(/const plan = planPlayerBody\(\{ kind: a\.id\?\.body \?\? a\.kind \?\? 'kit-male', context: a\.context \?\? 'other', flags: a\.flags \?\? NO_DEMO_MODEL_FLAGS \}\);/);
     expect(lib).toMatch(/return md\?\.felTryDunkGuest === true && md\.felModeId === 'dunk' && signedOutVisitor\(\) \? 'tryDunkGuest' : 'other';/);
     expect(lib).not.toMatch(/demonstrator|libraryCoach/);
     expect(lib).toMatch(/opts\.identity !== false\) \{/);

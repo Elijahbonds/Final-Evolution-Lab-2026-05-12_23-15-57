@@ -2783,3 +2783,32 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
   (`scripts/mocap/solved/`): no picture of him or of the friend who holds the ball, and nothing of the friend's looks.
 - **Waiting for the owner:** with the knob on, the ball on the two contest 360s reaches the ring 0.3 s sooner than today; and whether the contest jump should be
   quicker, nearer to his own 0.9 s. Numbers and one option are in `docs/DUNK-COMPARE.md`. Nothing of that jump is built.
+
+## The finished player and the Closet (carried out on `lane/hero-closet`, 2026-12-24)
+
+- **2026-12-24, owner**, after seeing the finished 1v1 player beside today's: **"Use the new models"**, then that the ones to use are those that
+  clear a higher bar than the first one does. Those bodies are being built on `lane/cast-one`.
+- He had been told the finished player could not wear Closet items yet, so the order is opponents first, then "make this work with the Closet and
+  switch players over". This lane is that second half: `art.heroOne` takes a value 2, which still ships at 0.
+- **The rule:** the finished body only where every part of the player's look shows on it. Nothing a player made, bought or earned goes missing;
+  anyone it cannot show in full keeps today's body. The list is `docs/HERO-CLOSET.md`.
+- **Not switched on.** It waits for the better bodies and the owner's look at them.
+- `assumption:` the three free starter items are what an account is born in, so the modelled kit may stand for them, in the player's colours.
+- `assumption:` long and tied hair, buns, puffs and wraps keep today's body until there is a finished woman.
+- **2026-12-24, owner:** "Are the new characters/models in all modes and the ones in the builder? Same model on your profile- PRQ page and the same
+  model demoing workouts?" and "Models that beat the competition". The coordinator reads it as the goal: **one character, the same one, everywhere a
+  player sees themself.** `art.heroOne` 2 now means every place that has been checked with the finished body (today: 1v1, the profile, the Closet, the Creator and the workouts), 3 adds the places still being
+  checked; both ship off. Every door asks one rule (`lib/babylon/core/playerBody.ts`), and a test fails if one stops asking.
+- The order: the screens (the profile, the Closet, the Creator, the workouts), then the hoops modes, each inside today's phone rows. The owner's own
+  account keeps his scan body everywhere.
+- `assumption:` a colour nobody picked stays the one the kit was made in, so changing the skin or the hair never changes the clothes.
+
+## The muscle view (carried out on `lane/muscle-view`, 2026-12-24)
+
+- **2026-12-24, owner,** after asking whether the same new model demos the workouts: "Models that beat the competition", then "And beating
+  muscle in motion".
+- `assumption:` read as the exercise anatomy app the owner named as a benchmark on 2026-10-20 and 2026-10-25. It is a quality bar only: its
+  name never appears in app text or code, and nothing of it is opened, copied, traced or measured.
+- **Built, waiting for the owner's look:** the library's Muscles tab plays the exercise, the skin fades to drawn muscles, and they light with
+  the rep. The switch is `art.muscleLayer`, and it ships 0. Scores, sources and the plan for the rest: `docs/MUSCLE-VIEW.md`.
+- **Waiting for the owner:** the new wording on that tab, and whether a share-alike anatomy set may ever be used (none was).

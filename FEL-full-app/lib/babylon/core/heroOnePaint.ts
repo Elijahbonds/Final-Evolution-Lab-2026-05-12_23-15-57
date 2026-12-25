@@ -1,0 +1,264 @@
+// HERO-CLOSET (lane/hero-closet, 2026-12-24) — a finished body's own maps, in a player's colours. One material plugin: no extra draw, no
+// extra material, no second set of maps, and nothing read back from the GPU (a phone's maps are compressed). A body nobody dressed never
+// gets it, so it draws exactly as it was made.
+//
+// CLOTH. The kit's map is painted in three colours (`HeroKeys`: the cloth, the panels and lettering, the trim), and every texel is one of
+// them, or a blend at an edge, times a fold's shade. The shader splits it back into those shares and puts the player's three colours in
+// their place, shade kept: the folds, the knit and the crisp edges stay the ones that were baked. `HeroZone`s say which part of the sheet
+// is which garment: a phone wears one mesh and one sheet.
+// SKIN. A texel is the body's mean skin times its detail (pores, palms, lips, knuckles). The player's tone replaces the mean and the
+// detail's light and dark is kept as a RATIO, raised to `skinContrast`: the painted man is dark-skinned, and his full range on a pale tone
+// would read as dirt, where a real pale skin's is narrow. Its hue is kept, so lips and cheeks stay redder than the skin round them.
+// EYES. The iris takes the player's colour, its streaks kept; the white and the pupil stay.
+// PRINT. The painted number (and the small word over the back's) gives way to the player's own, drawn once into one small mask.
+//
+// WebGL (GLSL). On WebGPU `canPaint` says no and the rule (heroOneWho.ts) leaves a dressed look on today's body.
+
+import { Color3, DynamicTexture, MaterialPluginBase, PBRMaterial, RegisterClass, ShaderLanguage, Texture, Vector4 } from '@babylonjs/core';
+import type { AbstractEngine, BaseTexture, Material, Nullable, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
+
+export type RGB = readonly [number, number, number];
+export type Rect = readonly [number, number, number, number];   // u0, v0, u1, v1 on the sheet
+/** The three colours (linear) a kit's map is painted in. The cloth and the panels must be near grey and the trim saturated. */
+export interface HeroKeys { main: RGB; panel: RGB; trim: RGB }
+/** One garment's place on its sheet; the first zone whose rect holds the texel wins, `rect` null is everything left. */
+export interface HeroZone { part: 'tops' | 'shorts' | 'shoes' | 'soles' | 'hair'; rect: Rect | null }
+/** What the file says about its own maps (`felDress`, docs/HERO-CLOSET.md). */
+export interface HeroSheet {
+  keys?: HeroKeys;
+  zones?: readonly HeroZone[];
+  /** where the painted number and the word over the back's sit; `mirrored`: painted reversed, as the game draws bodies */
+  print?: { front: Rect; back: Rect; name: Rect };
+  /** the mean colour (linear) of the skin the map shows, clothes and hair left out */
+  skin?: RGB;
+  /** the mean colour (linear) of the hair */
+  hair?: RGB;
+  /** the iris's own colour (linear) */
+  iris?: RGB;
+}
+export const MAX_ZONES = 5;
+
+/** sRGB hex → linear. */
+export function linearOf(hex: string): [number, number, number] {
+  const c = Color3.FromHexString(/^#[0-9a-f]{6}$/i.test(hex) ? hex : '#808080');
+  const f = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return [f(c.r), f(c.g), f(c.b)];
+}
+export const lum = (c: RGB): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+
+/** Panels and lettering must read on the cloth: dark ink on a light one, off-white on a dark one. assumption: the line, by eye. */
+export const INK: RGB = [0.030, 0.036, 0.050], CHALK: RGB = [0.72, 0.73, 0.74], INK_OVER = 0.16;
+export const panelOn = (main: RGB): RGB => (lum(main) > INK_OVER ? INK : CHALK);
+
+/** How much of the painted skin's light-to-dark range a tone keeps: more than all of it on the deepest, where cheek, brow and lip would
+ *  otherwise sink into one dark shape, down to a third on the palest. assumption: the two ends, by eye (docs/HERO-CLOSET.md has the strip). */
+export const SKIN_CONTRAST: readonly [number, number] = [1.35, 0.32];
+export function skinContrast(tone: RGB): number {
+  const l = Math.max(0.004, lum(tone)), t = Math.min(1, Math.max(0, (Math.log(l) - Math.log(0.02)) / (Math.log(0.75) - Math.log(0.02))));
+  return SKIN_CONTRAST[0] + (SKIN_CONTRAST[1] - SKIN_CONTRAST[0]) * t;
+}
+
+/** The swatch is a flat picture of a tone; a face is lit. The palest swatches are near white and read as chalk, so they keep a pale skin's
+ *  warmth under the light; the deepest are near black and take the face's shape with them, so they stop at a real deep skin's depth (half way,
+ *  so two deep tones stay two). The body of today bends both ends too (playerIdentity: a tone is 0.35 to 1.25 of the photographed skin).
+ *  In between, the brown swatches are more orange than any skin (their blue is a third of a real one's), so they take SKIN_HUE of a real one's.
+ *  assumption: the five numbers, by eye. */
+export const PALE_FROM = 0.4, PALE_WARM: RGB = [0.92, 0.66, 0.56], DEEP_FROM = 0.06, DEEP_KEEP = 0.45, SKIN_HUE = 0.35;
+export function skinAlbedo(tone: RGB): [number, number, number] {
+  const l = lum(tone), x = Math.min(1, Math.max(0, (l - PALE_FROM) / 0.45)), t = x * x * (3 - 2 * x), k = l < DEEP_FROM ? (Math.max(l, 1e-3) / DEEP_FROM) ** (DEEP_KEEP - 1) : 1;
+  const real: RGB = [2.17, 1.0, 0.66], w = SKIN_HUE * (1 - t);   // a brown skin's own hue at brightness 1
+  return [0, 1, 2].map((i) => (tone[i] * (1 - w) + (real[i] * l * w) / lum(real)) * (1 + (PALE_WARM[i] - 1) * t) * k) as [number, number, number];
+}
+/** Cloth in a player's colour. A deep colour (navy, wine, forest) is nearly black as a flat swatch and turns black in a fold's shade: it is
+ *  lifted until its hue shows. Black, grey and everything lighter are left alone. assumption: the line and the strength, by eye. */
+export const DEEP_CLOTH = 0.07;
+export function clothAlbedo(c: RGB): [number, number, number] {
+  const l = Math.max(lum(c), 1e-3), hi = Math.max(...c), sat = hi > 0 ? (hi - Math.min(...c)) / hi : 0, k = l < DEEP_CLOTH && hi > 0.012 ? 1 + ((DEEP_CLOTH / l) ** 0.6 - 1) * Math.min(1, sat * 1.2) : 1;
+  return c.map((v) => Math.min(1, v * k)) as [number, number, number];
+}
+/** The lettering's edge: the player's accent, unless it is the lettering's own colour over again (white on white closes a letter up). Then it is
+ *  half way to the cloth, and the lettering carries the accent. */
+export function trimOn(accent: RGB, panel: RGB, main: RGB): RGB {
+  const a = lum(accent) + 0.05, b = lum(panel) + 0.05;
+  return Math.max(a, b) / Math.min(a, b) > 1.5 ? accent : [0, 1, 2].map((i) => main[i] * 0.6 + accent[i] * 0.4) as unknown as RGB;
+}
+
+/** Can this device recolour a finished body? (GLSL only) */
+export function canPaint(engine: { isWebGPU?: boolean } | null | undefined): boolean { return !engine?.isWebGPU; }
+
+const NAME = 'FELHeroPaint';
+type Mode = 'off' | 'cloth' | 'skin' | 'eyes';
+const V0 = (): Vector4 => new Vector4(0, 0, 0, 0);
+export class HeroPaintPlugin extends MaterialPluginBase {
+  private mode: Mode = 'off';
+  keyMain: RGB = [1, 1, 1]; keyTrim: RGB = [0, 1, 1]; keyPanel: RGB = [0, 0, 0];
+  /** per zone: its rect, the cloth colour (w: 1 = one colour only, the hair; 2: left as it was made), the panel colour */
+  rects = Array.from({ length: MAX_ZONES }, V0); mains = Array.from({ length: MAX_ZONES }, V0); panels = Array.from({ length: MAX_ZONES }, V0);
+  trim: RGB = [0, 1, 1];
+  tone: RGB = [1, 1, 1]; mean: RGB = [1, 1, 1]; contrast = 1;
+  printRects = [V0(), V0(), V0()];
+  print: Nullable<BaseTexture> = null;
+  constructor(material: Material) { super(material, NAME, 205, { FEL_HP_CLOTH: false, FEL_HP_SKIN: false, FEL_HP_EYES: false, FEL_HP_PRINT: false }); }
+  getClassName(): string { return 'HeroPaintPlugin'; }
+  isCompatible(lang: ShaderLanguage): boolean { return lang === ShaderLanguage.GLSL; }
+  get kind(): Mode { return this.mode; }
+  set kind(v: Mode) { this.mode = v; this.markAllDefinesAsDirty(); this._enable(v !== 'off'); }
+  prepareDefines(d: Record<string, unknown>): void {
+    d.FEL_HP_CLOTH = this.mode === 'cloth'; d.FEL_HP_SKIN = this.mode === 'skin'; d.FEL_HP_EYES = this.mode === 'eyes';
+    d.FEL_HP_PRINT = this.mode === 'cloth' && !!this.print;
+  }
+  getSamplers(s: string[]): void { s.push('felHpPrint'); }
+  getActiveTextures(a: BaseTexture[]): void { if (this.print) a.push(this.print); }
+  hasTexture(t: BaseTexture): boolean { return this.print === t; }
+  isReadyForSubMesh(): boolean { return this.mode !== 'cloth' || !this.print || this.print.isReady(); }
+  private names(): { n: string; v: () => Vector4 | RGB }[] {
+    const out: { n: string; v: () => Vector4 | RGB }[] = [];
+    for (let i = 0; i < MAX_ZONES; i++) out.push({ n: `felHpR${i}`, v: () => this.rects[i] }, { n: `felHpM${i}`, v: () => this.mains[i] }, { n: `felHpP${i}`, v: () => this.panels[i] });
+    for (let i = 0; i < 3; i++) out.push({ n: `felHpQ${i}`, v: () => this.printRects[i] });
+    out.push({ n: 'felHpKM', v: () => this.keyMain }, { n: 'felHpKP', v: () => this.keyPanel }, { n: 'felHpKT', v: () => this.keyTrim }, { n: 'felHpT', v: () => this.trim },
+      { n: 'felHpTone', v: () => new Vector4(this.tone[0], this.tone[1], this.tone[2], this.contrast) }, { n: 'felHpMean', v: () => this.mean });
+    return out;
+  }
+  private readonly vars = this.names();
+  getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
+    const ubo = this.vars.map((x) => ({ name: x.n, size: 4, type: 'vec4' }));
+    return { ubo, fragment: `\n#if defined(FEL_HP_CLOTH) || defined(FEL_HP_SKIN) || defined(FEL_HP_EYES)\n${ubo.map((u) => `uniform vec4 ${u.name};`).join('\n')}\n#endif\n` };
+  }
+  bindForSubMesh(ubo: UniformBuffer, _scene: Scene, _engine: AbstractEngine, _subMesh: SubMesh): void {
+    if (this.mode === 'off') return;
+    for (const x of this.vars) { const v = x.v(); if (v instanceof Vector4) ubo.updateFloat4(x.n, v.x, v.y, v.z, v.w); else ubo.updateFloat4(x.n, v[0], v[1], v[2], 0); }
+    if (this.print && this.mode === 'cloth') ubo.setTexture('felHpPrint', this.print);
+  }
+  getCustomCode(shaderType: string, lang?: ShaderLanguage): Nullable<Record<string, string>> {
+    if (shaderType !== 'fragment' || lang === ShaderLanguage.WGSL) return null;
+    const pick = Array.from({ length: MAX_ZONES }, (_, i) => `if (!got && felHpIn(felHpR${i}, uv) > 0.5) { got = true; M = felHpM${i}; P = felHpP${i}; }`).join('\n');
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: `
+        #if defined(FEL_HP_CLOTH) || defined(FEL_HP_SKIN) || defined(FEL_HP_EYES)
+        float felHpLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+        float felHpIn(vec4 r, vec2 q) { return step(r.x, q.x) * step(q.x, r.z) * step(r.y, q.y) * step(q.y, r.w); }
+        // the share of the painted trim: its hue is the only saturated one, so the part of a texel's colour that leans its way measures it
+        float felHpTrim(vec3 a) { vec3 u = felHpKT.rgb - vec3(dot(felHpKT.rgb, vec3(1.0 / 3.0))), c = a - vec3(dot(a, vec3(1.0 / 3.0))); return clamp(dot(c, u) / max(dot(u, u), 1e-5) * 1.15 - 0.12, 0.0, 1.0); }
+        #endif
+        #ifdef FEL_HP_PRINT
+        uniform sampler2D felHpPrint;
+        #endif
+      `,
+      CUSTOM_FRAGMENT_UPDATE_ALBEDO: `
+        #ifdef FEL_HP_CLOTH
+        {
+          vec2 uv = fract(vAlbedoUV); vec4 M = vec4(1.0), P = vec4(0.0); bool got = false;
+          ${pick}
+          if (got) {
+            vec3 a = surfaceAlbedo;
+            // the hair: one colour, its strands kept (a little closer together on a light one, or its tips burn); 2 = as it was made
+            if (M.w > 0.5) { if (M.w < 1.5) surfaceAlbedo = M.rgb * 0.75 * pow(clamp(felHpLum(a) / max(felHpLum(felHpMean.rgb), 1e-4), 0.02, 2.5), 0.7); }
+            else {
+              float t = felHpTrim(a), l = felHpLum(max(a - t * felHpKT.rgb, vec3(0.0))) / max(1.0 - t, 0.08), lp = felHpLum(felHpKP.rgb), lm = felHpLum(felHpKM.rgb);
+              float m = clamp((l - lp * 1.35) / (lm * 0.68 - lp * 1.35), 0.0, 1.0);
+              float shade = clamp(felHpLum(a) / max(felHpLum(mix(mix(felHpKP.rgb, felHpKM.rgb, m), felHpKT.rgb, t)), 1e-4), 0.0, 1.5);
+              // the panels are nearly black: their few levels of grey are mostly the compression's, so a light colour in their place takes half
+              shade = mix(sqrt(shade), shade, max(m, t));
+              vec3 p = P.rgb, w = felHpT.rgb;
+              #ifdef FEL_HP_PRINT
+              for (int i = 0; i < 3; i++) {
+                vec4 q = i == 0 ? felHpQ0 : (i == 1 ? felHpQ1 : felHpQ2);
+                // (4 px more than the painted figure is cleared: its outline's soft edge is in the maps too)
+                if (q.z <= q.x || felHpIn(q + vec4(-0.002, -0.002, 0.002, 0.002), uv) < 0.5) continue;
+                vec2 s = clamp((uv - q.xy) / (q.zw - q.xy), 0.0, 1.0); s.x = 1.0 - s.x;
+                vec4 k = texture2D(felHpPrint, i == 2 ? vec2(s.x, 0.6875 + s.y * 0.3125) : vec2(s.x * 0.65625, s.y * 0.6640625));
+                m = mix(1.0, 0.0, k.g); t = clamp(k.r - k.g, 0.0, 1.0); shade = clamp(shade, 0.85, 1.05);
+              }
+              #endif
+              surfaceAlbedo = mix(mix(p, M.rgb, m), w, t) * shade;
+            }
+          }
+        }
+        #endif
+        #ifdef FEL_HP_SKIN
+        {
+          // light and dark keep felHpTone.w of their range; the hue (lips, cheeks) keeps its own, all of it on a deep skin and over half on a pale one, never cooler than the skin:
+          // a beard's grey shadow is neutral on a brown skin and would read green on a pale one
+          vec3 d = max(surfaceAlbedo / max(felHpMean.rgb, vec3(1e-4)), vec3(0.02)); float dl = felHpLum(d); vec3 h = d / dl;
+          h = min(h, vec3(h.r)); h = pow(h / felHpLum(h), vec3(mix(0.55, 1.1, clamp((felHpTone.w - 0.32) / 1.03, 0.0, 1.0))));
+          surfaceAlbedo = min(felHpTone.rgb * h * pow(dl, felHpTone.w), vec3(0.95));
+        }
+        #endif
+        #ifdef FEL_HP_EYES
+        {
+          // the iris is the one saturated thing in the eye: the white, its veins and the pupil are all near grey
+          float hi = max(surfaceAlbedo.r, max(surfaceAlbedo.g, surfaceAlbedo.b)), t = smoothstep(0.42, 0.66, (hi - min(surfaceAlbedo.r, min(surfaceAlbedo.g, surfaceAlbedo.b))) / max(hi, 1e-4));
+          surfaceAlbedo = mix(surfaceAlbedo, felHpT.rgb * clamp(felHpLum(surfaceAlbedo) / max(felHpLum(felHpKT.rgb), 1e-4), 0.0, 2.2), t);
+        }
+        #endif
+      `,
+      // the clothes carry the light rig's 6 % floor in their own colours (heroOne.ts HERO_ONE_OWN), so in the player's now
+      CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
+        #ifdef FEL_HP_CLOTH
+        finalEmissive = surfaceAlbedo * finalEmissive;
+        #endif
+        // and the skin its share of it: a flat 6 % of white is more than a deep skin's own colour, and greyed it
+        #ifdef FEL_HP_SKIN
+        finalEmissive *= min(vec3(1.0), pow(surfaceAlbedo / max(felHpMean.rgb, vec3(1e-4)), vec3(0.75)));
+        #endif
+      `,
+    };
+  }
+}
+RegisterClass('BABYLON.HeroPaintPlugin', HeroPaintPlugin);
+
+export function paintOf(mat: Material): HeroPaintPlugin | null {
+  const have = (mat as unknown as { pluginManager?: { getPlugin(n: string): unknown } }).pluginManager?.getPlugin(NAME) as HeroPaintPlugin | null | undefined;
+  return have ?? (mat instanceof PBRMaterial ? new HeroPaintPlugin(mat) : null);
+}
+
+// ── the player's number and name ────────────────────────────────────────────────────────────────────────────────────────────────────
+type P2 = readonly [number, number][];
+/** Chamfered block digits on a 6 × 10 grid (x right, y up), the painted lettering's own shape; `h` are holes. */
+export const DIGITS: Readonly<Record<string, { o: P2; h?: readonly P2[] }>> = {
+  0: { o: [[1, 0], [5, 0], [6, 1], [6, 9], [5, 10], [1, 10], [0, 9], [0, 1]], h: [[[2, 2], [4, 2], [4, 8], [2, 8]]] },
+  1: { o: [[2.4, 0], [2.4, 7.2], [1, 6.4], [1, 8.4], [3.2, 10], [4.6, 10], [4.6, 0]] },
+  2: { o: [[0, 10], [5, 10], [6, 9], [6, 5], [5, 4], [2, 4], [2, 2], [6, 2], [6, 0], [0, 0], [0, 5], [1, 6], [4, 6], [4, 8], [0, 8]] },
+  3: { o: [[0, 10], [5, 10], [6, 9], [6, 5.8], [5.3, 5], [6, 4.2], [6, 1], [5, 0], [0, 0], [0, 2], [4, 2], [4, 4], [1, 4], [1, 6], [4, 6], [4, 8], [0, 8]] },
+  4: { o: [[0, 10], [2, 10], [2, 5.5], [4, 5.5], [4, 10], [6, 10], [6, 0], [4, 0], [4, 3.5], [0, 3.5]] },
+  5: { o: [[0, 10], [6, 10], [6, 8], [2, 8], [2, 6.2], [5, 6.2], [6, 5.2], [6, 1], [5, 0], [1, 0], [0, 1], [0, 3], [2, 3], [2, 2], [4, 2], [4, 4.2], [0, 4.2]] },
+  6: { o: [[1, 10], [6, 10], [6, 8], [2, 8], [2, 6], [5, 6], [6, 5], [6, 1], [5, 0], [1, 0], [0, 1], [0, 9]], h: [[[2, 2], [4, 2], [4, 4], [2, 4]]] },
+  7: { o: [[0, 10], [6, 10], [6, 8], [3.6, 0], [1.5, 0], [3.9, 8], [0, 8]] },
+  8: { o: [[1, 0], [5, 0], [6, 1], [6, 4.2], [5.3, 5], [6, 5.8], [6, 9], [5, 10], [1, 10], [0, 9], [0, 5.8], [0.7, 5], [0, 4.2], [0, 1]], h: [[[2, 2], [4, 2], [4, 4.1], [2, 4.1]], [[2, 5.9], [4, 5.9], [4, 8], [2, 8]]] },
+  9: { o: [[5, 0], [0, 0], [0, 2], [4, 2], [4, 4], [1, 4], [0, 5], [0, 9], [1, 10], [5, 10], [6, 9], [6, 1]], h: [[[2, 6], [4, 6], [4, 8], [2, 8]]] },
+};
+/** The mask: the number in 336 × 255 px at its top left, the name in the 512 × 120 strip under it. R = the letter and its outline, G = the
+ *  letter alone (so it is drawn in the panel's colour, edged in the trim's). */
+export const PRINT_W = 512, PRINT_H = 384, NUM_W = 336, NUM_H = 255, NAME_Y = 264;
+/** How far past the painted figure the print reaches sideways: two digits, twelve letters. The rects keep the cells' shapes. */
+export const NUM_WIDE = 2.1, NAME_WIDE = 2.5;
+export const widen = (r: Rect, k: number): Rect => { const c = (r[0] + r[2]) / 2, h = ((r[2] - r[0]) / 2) * k; return [c - h, r[1], c + h, r[3]]; };
+
+export function drawPrint(ctx: CanvasRenderingContext2D, jersey: { number: number; name: string }): void {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, PRINT_W, PRINT_H);
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'miter'; ctx.miterLimit = 3;
+  const digits = String(Math.max(0, Math.min(99, Math.round(jersey.number)))), edge = 13, u = (NUM_H - 2 * edge) / 10, gap = 1.4;
+  const w = digits.length * 6 + (digits.length - 1) * gap, x0 = NUM_W / 2 - (w * u) / 2;
+  const path = new Path2D();
+  [...digits].forEach((d, i) => {
+    const g = DIGITS[d], at = (p: readonly [number, number]): [number, number] => [x0 + (i * (6 + gap) + p[0]) * u, NUM_H - edge - p[1] * u];
+    for (const ring of [g.o, ...(g.h ?? [])]) { ring.forEach((p, k) => { const [x, y] = at(p); if (k) path.lineTo(x, y); else path.moveTo(x, y); }); path.closePath(); }
+  });
+  ctx.fillStyle = '#ff0000'; ctx.strokeStyle = '#ff0000'; ctx.lineWidth = edge * 1.7; ctx.fill(path, 'evenodd'); ctx.stroke(path);
+  ctx.fillStyle = '#00ff00'; ctx.fill(path, 'evenodd');
+  if (jersey.name) {
+    let size = 104; const font = (s: number): string => `900 ${s}px "Arial Black", Arial, sans-serif`; ctx.font = font(size);
+    size = Math.min(size, (size * (PRINT_W - 26)) / Math.max(1, ctx.measureText(jersey.name).width)); ctx.font = font(size);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const y = NAME_Y + (PRINT_H - NAME_Y) / 2 + size * 0.04;
+    ctx.fillStyle = '#ff0000'; ctx.lineWidth = 12; ctx.strokeText(jersey.name, PRINT_W / 2, y); ctx.fillText(jersey.name, PRINT_W / 2, y);
+    ctx.fillStyle = '#00ff00'; ctx.fillText(jersey.name, PRINT_W / 2, y);
+  }
+}
+/** The print's texture (null where there is no canvas: tests, workers). */
+export function printTexture(scene: Scene, jersey: { number: number; name: string }): DynamicTexture | null {
+  if (typeof document === 'undefined') return null;
+  const t = new DynamicTexture('felHeroPrint', { width: PRINT_W, height: PRINT_H }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
+  drawPrint(t.getContext() as unknown as CanvasRenderingContext2D, jersey); t.update(false);
+  t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; t.anisotropicFilteringLevel = 4;
+  return t;
+}
