@@ -88,6 +88,13 @@ export const FLOOR_TAU_SEC = 0.5;
 export const LOCK_SWING_MPS = 0.6;
 /** The body counts as still under this ground speed (m/s; footGlide's STILL_BODY_MPS): no new lock. */
 export const LOCK_FROM_MPS = 0.5;
+/** A foot that comes down slows as it comes down (1) / slides in at the clip's own speed (0). Knob `anim.polishLand`. (lane/motion-dunks) */
+export const POLISH_LAND = 0;
+/** The landing: over the last LAND_FROM_M to the floor the foot's pace over it goes from LAND_TOP_MPS down to nothing at LAND_FLAT_M; what the
+ *  clip travels on meanwhile is the lock's drift, made up when the foot next lifts. Swept on recorded minutes of 1v1 and 3v3 (docs/MOTION-BAR.md). */
+export const LAND_FROM_M = 0.035, LAND_FLAT_M = 0.006, LAND_TOP_MPS = 3.8;
+/** The most a landing foot `up` m over its floor travels (m/s). Pure. */
+export const landPace = (up: number): number => LAND_TOP_MPS * Math.max(0, Math.min(1, (up - LAND_FLAT_M) / (LAND_FROM_M - LAND_FLAT_M)));
 /** A move longer than this in one frame (m) is a placement, not a step: every lock is dropped. */
 export const TELEPORT_M = 0.8;
 
@@ -226,7 +233,7 @@ export const ARM_CARRY_SEC = 0.035;
 
 // ── pure: the foot lock ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 export type LockMode = 'free' | 'locked' | 'catch';
-export interface LockState { mode: LockMode; at: { x: number; y: number; z: number }; from: { x: number; y: number; z: number }; t: number; lastH: number; /** where a catch drew the ankle last frame */ last: { x: number; y: number; z: number }; /** a foot landing from a catch: its height coming down */ drop: number; /** on the floor last frame */ down: boolean }
+export interface LockState { mode: LockMode; at: { x: number; y: number; z: number }; from: { x: number; y: number; z: number }; t: number; lastH: number; /** where a catch drew the ankle last frame */ last: { x: number; y: number; z: number }; /** a foot landing from a catch: its height coming down */ drop: number; /** on the floor last frame */ down: boolean; /** the clip's foot last frame (only the landing reads it) */ was?: { x: number; z: number } }
 export const lockIdle = (): LockState => ({ mode: 'free', at: { x: 0, y: 0, z: 0 }, from: { x: 0, y: 0, z: 0 }, t: 0, lastH: NaN, last: { x: 0, y: 0, z: 0 }, drop: -Infinity, down: false });
 export interface LockIn {
   /** The ankle as the layers before drew it (world); its height over the root; its speed over the floor (m/s). */
@@ -240,6 +247,8 @@ export interface LockIn {
   swing?: number;
   /** Knob values: the drift that lets a lock go, the catch-up time. */
   driftM?: number; catchSec?: number;
+  /** Knob `anim.polishLand`: a foot slows as it comes down. */
+  land?: boolean;
 }
 /** One foot, one frame (pure): where to draw its ankle (world), or null to leave it where the layers before drew it. Mutates `s`. */
 export function stepLock(s: LockState, i: LockIn): { x: number; y: number; z: number } | null {
@@ -252,6 +261,10 @@ export function stepLock(s: LockState, i: LockIn): { x: number; y: number; z: nu
   const grounded = down && s.down;   // two frames on the floor: a one-frame touch (a clip's foot brushing it mid-swing) is not a stance
   s.down = down;
   const drift = i.driftM ?? LOCK_DRIFT_M, catchSec = Math.max(0.02, i.catchSec ?? CATCH_SEC);
+  const up = i.h - i.floor, was = s.was; s.was = { x: i.c.x, z: i.c.z };
+  if (i.land && s.mode === 'locked' && up > LAND_FLAT_M) {   // still coming down: the held point goes on toward the clip's foot, slower and slower
+    const gx = i.c.x - s.at.x, gz = i.c.z - s.at.z, g = Math.hypot(gx, gz), k = g > 1e-6 ? Math.min(1, landPace(up) * i.dt / g) : 0; s.at.x += gx * k; s.at.z += gz * k;
+  }
   if (s.mode === 'locked') {
     const d = Math.hypot(i.c.x - s.at.x, i.c.z - s.at.z);
     // let go: a lock the clip never pulled from (a foot it only touched down) hands straight back; any other catches up in the air
@@ -271,6 +284,11 @@ export function stepLock(s: LockState, i: LockIn): { x: number; y: number; z: nu
     s.mode = 'free';
     if (grounded && !i.bodyStill && !((i.swing ?? 0) > LOCK_SWING_MPS)) { s.mode = 'locked'; s.at = { x: i.c.x, y: i.c.y, z: i.c.z }; s.drop = -Infinity; }
     return null;
+  }
+  // free, coming down faster over the floor than a landing foot may: held from here, a pace's worth on from where it was drawn last
+  if (i.land && was && !i.bodyStill && !rising && up < LAND_FROM_M && i.v > landPace(up)) {
+    const k = landPace(up) / i.v; s.mode = 'locked'; s.drop = -Infinity;
+    s.at = { x: was.x + (i.c.x - was.x) * k, y: i.c.y, z: was.z + (i.c.z - was.z) * k }; return { x: s.at.x, y: Math.max(i.c.y, floorW), z: s.at.z };
   }
   // free: a grounded foot that is not swinging locks where it is now (no jump: the lock starts on the drawn point) — while the body
   // moves: a still body's feet are footGlide's (it holds them and steps them in place)
@@ -440,7 +458,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
     const rsx = rootSeen2 ? rp.x - lastRootX : 0, rsz = rootSeen2 ? rp.z - lastRootZ : 0; lastRootX = rp.x; lastRootZ = rp.z; rootSeen2 = true;
     const yaw = Math.atan2(root.getWorldMatrix().m[8], root.getWorldMatrix().m[10]);
     const fwd = _fwd.set(Math.sin(yaw), 0, Math.cos(yaw));
-    const driftM = feel('anim.polishLockDriftM', LOCK_DRIFT_M), catchSec = feel('anim.polishCatchSec', CATCH_SEC);
+    const driftM = feel('anim.polishLockDriftM', LOCK_DRIFT_M), catchSec = feel('anim.polishCatchSec', CATCH_SEC), land = feel('anim.polishLand', POLISH_LAND) >= 0.5;
     for (let i = 0; i < 2; i++) {
       const l = legs[i];
       const c = _v.copyFrom(l.ankle.getAbsolutePosition());   // as cached: the base's own read
@@ -452,7 +470,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       const v = jumped ? 0 : mv / dt, h = c.y - rootY;
       if (!rise && v < FLOOR_STILL_MPS && h >= FLOOR_BAND_M[0] && h <= FLOOR_BAND_M[1]) l.floor = Number.isFinite(l.floor) ? l.floor + (h - l.floor) * (1 - Math.exp(-dt / FLOOR_TAU_SEC)) : h;
       l.lift = jumped ? 0 : stepLift(l.lift, l.shift, Number.isFinite(l.floor) ? h + rise - l.floor : 0, dt);
-      const tg = stepLock(l.s, { c, h, v, floor: l.floor - rise, rootY, dt, driftM, catchSec, bodyStill: placed || step / dt < LOCK_FROM_MPS, swing: sw });
+      const tg = stepLock(l.s, { c, h, v, floor: l.floor - rise, rootY, dt, driftM, catchSec, bodyStill: placed || step / dt < LOCK_FROM_MPS, swing: sw, land });
       debug.feet[i] = l.s.mode;
       if (!tg && l.lift < 1e-4) continue;
       const t = tg ? _tgt.set(tg.x, tg.y + l.lift, tg.z) : _tgt.set(c.x, c.y + l.lift, c.z);

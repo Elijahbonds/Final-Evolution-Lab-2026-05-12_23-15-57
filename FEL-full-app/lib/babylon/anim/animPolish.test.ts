@@ -3,6 +3,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import {
+  LAND_FLAT_M, LAND_FROM_M, LAND_TOP_MPS, POLISH_LAND, landPace,
   carryIdle, stepCarry, stepLift, STEP_LIFT_MAX_M,
   BALL_R, CATCH_LIFT_M, CATCH_MIN_M, CATCH_SEC, LOCK_DRIFT_M, LOCK_GROUND_M, LOCK_LIFT_M, MAN_CHEST_Y, PALM_M, POLISH_FOOT_LOCK, POLISH_HAND_BALL, POLISH_LOOK, POLISH_PHONE,
   SNAP_FLOOR_DEG_S, SNAP_K, damp, handWeight, lockIdle, snapPace, lookWant, palmOnBall, polishLookTarget, polishSwitches, stepLock, type LockIn, type LockState,
@@ -25,6 +26,14 @@ describe('the foot lock', () => {
     expect(out[2]!.x).toBeCloseTo(0.002, 6);   // held at the touch-down point while the clip slid it 2, 5 cm
     expect(out[4]!.x).toBeCloseTo(0.002, 6);
     expect(out[4]!.y).toBeCloseTo(0.072, 6);    // at the clip's height (a heel it lifts), never under the floor
+  });
+  it('a landing foot slows as it comes down and stands where it touches, only with the knob on', () => {
+    expect(POLISH_LAND).toBe(0); expect(landPace(LAND_FROM_M)).toBeCloseTo(LAND_TOP_MPS, 6); expect(landPace(LAND_FLAT_M)).toBe(0);
+    const step = 0.045, hs = [0.05, 0.03, 0.02, 0.01, 0.0, 0.0], ins = (land: boolean) => hs.map((h, k) => foot(k * step, h, { v: step / DT, swing: 2, land }));   // 2.7 m/s, coming down
+    expect(run(lockIdle(), ins(false)).every((x) => x === null)).toBe(true);   // as before: it slides in
+    const s = lockIdle(), out = run(s, ins(true)), xs = out.map((o, k) => o?.x ?? k * step), d = xs.slice(1).map((x, k) => x - xs[k]);
+    expect(out[0]).toBeNull(); for (let k = 2; k < d.length; k++) expect(d[k]).toBeLessThanOrEqual(d[k - 1] + 1e-9);   // never faster on the way down
+    expect(d[4]).toBeCloseTo(0, 6); expect(s.mode).toBe('locked'); for (const o of out) if (o) expect(o.y).toBeGreaterThanOrEqual(0.07);
   });
   it('a one-frame touch (a swing brushing the floor) never locks', () => {
     const s = lockIdle();
