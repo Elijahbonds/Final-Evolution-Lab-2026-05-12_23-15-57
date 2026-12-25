@@ -18,7 +18,7 @@ import { applyEyes, ownEyes } from '../creator/eyes/renderEyes';
 import { clearHair, syncHair } from '../creator/hair/renderHair';
 import { accentChosen, canFor, colourChosen, type HeroCan } from './heroOneWho';
 import { clothAlbedo, linearOf, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, printTexture, skinAlbedo, skinContrast, trimOn, widen, type HeroPaintPlugin, type HeroSheet, type HeroZone, type Rect } from './heroOnePaint';
-import { wearPlayerAccessories } from './playerAccessories';
+import { wearOnSkin } from './finishedAcc';
 import { applyProportions, dressPackTop, type PlayerIdentity } from './playerIdentity';
 import { applyCreatorLayers } from './creatorLook';
 import { applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
@@ -131,7 +131,7 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
   const { root } = body, doc = id.creator ?? null, hidden = hiddenParts(doc), f = id.face, suit = !!doc?.flags.suit;
   if (id.proportions) applyProportions(body as never, playScales(id.proportions, playContextOf(scene.metadata)), w.size);   // (a preview that sizes the body itself asks with none, from `bareScale`)
   const weights = shapeAmounts(finishedFace(id)); wearShapes(body.meshes, weights);
-  const cover = hairCover(doc, { accessories: id.accessories, wornParts: id.wornParts }), x = doc?.hair;
+  const own_ = hairCover(doc, { accessories: id.accessories, wornParts: id.wornParts }), cover = own_ === 'none' && id.accessories?.includes('wideband') ? 'compress' : own_, x = doc?.hair;   // (hair lies flat under either band)
   // this file's own cut stays for the style it stands for, bare or under a band; anything that covers or changes the hair takes it off
   const own = f.hairStyle === can.ownHair && !x?.colour2 && !x?.acc?.length && !hidden.hair && cover !== 'hide', shape = Object.entries(weights).filter(([, v]) => v);
   const hairKey = JSON.stringify([f.hairStyle, f.hairColor, x ?? null, hidden, cover, shape]);
@@ -152,7 +152,7 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
   for (const m of body.meshes) { if (isOwnCut(m)) m.isVisible = own; else if (HEAD_PARTS.test(m.name)) m.isVisible = !(hidden.head || (hidden.eyes && /eyes/.test(m.name))); }
   const built = (R?.body.metadata as { felClothHide?: Uint8Array } | null)?.felClothHide ?? null, cloth = built && pack ? built.map((v, i) => v | pack.hide[i]) : built ?? pack?.hide ?? null;
   if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}`);
-  wearPlayerAccessories(body, id.accessories ?? [], colours.accent);
+  if (R) wearOnSkin(root, R.body, id.accessories ?? [], colours.accent, phone, scene);
 }
 /** The scale a body arrived with, before a player's own height and build: what a preview measures them from. */
 export function bareScale(root: TransformNode): Vector3 { return (worn.get(root)?.size ?? root.scaling).clone(); }

@@ -9,6 +9,10 @@ import '@babylonjs/loaders/glTF';
 import { gateContainerRig } from '../../../lib/babylon/anim/rigNormalize';
 import { finishHeroOne } from '../../../lib/babylon/core/heroOne';
 import { skinOf } from '../../../lib/babylon/core/heroOneDress';
+import type { AccessoryId } from '../../../lib/babylon/core/accessories';
+import { chainOf, clothOf, cutsOf } from '../../../lib/babylon/core/finishedAcc';
+import { absRest } from '../../../lib/babylon/creator/paint/surfaceMap';
+import { bareBoneName } from '../../../lib/babylon/anim/boneLookup';
 import type { CreatorSkin } from '../../../lib/creator/look/doc';
 import { atomIndex } from '../../../lib/babylon/creator/paint/bodyChart';
 import { faceFrame, marksAt } from '../../../lib/babylon/creator/paint/skinMarks';
@@ -22,7 +26,7 @@ import { hairColours } from '../../../lib/babylon/creator/hair/renderHair';
 import { FINE_FILES } from '../../../lib/babylon/creator/hair/fine';
 
 type V = [number, number, number];
-interface Person { skin?: CreatorSkin; hair?: string; beard?: string; colour?: string; tone?: string; shapes?: Record<string, number> }
+interface Person { acc?: AccessoryId[]; skin?: CreatorSkin; hair?: string; beard?: string; colour?: string; tone?: string; shapes?: Record<string, number> }
 /** Smooth normals of a mesh by its places (seams together). */
 function normals(P: ArrayLike<number>, I: ArrayLike<number>): Float32Array {
   const N = new Float32Array(P.length), at = new Map<string, number>(), w = new Int32Array(P.length / 3); for (let v = 0; v < w.length; v++) { const k = `${Math.round(P[v * 3] * 2e4)},${Math.round(P[v * 3 + 1] * 2e4)},${Math.round(P[v * 3 + 2] * 2e4)}`; if (!at.has(k)) at.set(k, v); w[v] = at.get(k)!; }
@@ -95,9 +99,16 @@ async function main(): Promise<void> {
       }
     }
     if (name !== 'own') { const look = { style: name, beard: beard ?? null, acc: [], colour: hex ?? '#1C1614', colour2: null, tone: 'tips', accColour: '#C0A040', beardColour: hex ?? '#1C1614', skin: '#8A5A3C' } as never, g = buildHair(H, look, { tier, winding: F.winding, follow: true, fine: true }); part = { P: g.P, N: g.N, UV: g.UV, I: g.ind, C: hairColours(g, H, look, true), tex: sheet, nrm: rel, cut: 0.4, tint: [1, 1, 1], gloss: 0.025 }; console.log(st, 'triangles', g.tris, 'chains', g.chains.length, Date.now() - t, 'ms'); }
+    const extra: Part[] = []; if (who_?.acc) {
+      const F2 = clothFieldOf(ref.body)!, js: Record<string, [number, number, number]> = {}; for (const b of ref.body.skeleton!.bones) { const q = absRest(b).getTranslation(); js[bareBoneName(b.name)] = [q.x, q.y, q.z]; }
+      const g = clothOf(F2, cutsOf(F2, H0, js, who_.acc, 'Right'), { accent: [0.7, 0.05, 0.05], dark: [0.02, 0.02, 0.03], white: [0.75, 0.75, 0.72] }), c2 = who_.acc.includes('chain') ? chainOf(F2, H0, phone) : null;
+      for (const [q, tint] of [[g, [1, 1, 1]], [c2, [0.75, 0.5, 0.15]]] as const) if (q) { extra.push({ P: q.P, N: q.N, UV: q.UV, I: q.I, C: q.C, tex: null, nrm: null, cut: 0, tint: [...tint] as V, gloss: q === c2 ? 1.2 : 0.02 }); console.log('acc triangles', q.I.length / 3); }
+    }
     for (const [i, v] of V_.entries()) {
+      const spot = ({ body: [0, -0.75, 0, 3.4, 0.62], armR: [-0.42, -0.2, 0, 1.3, 0.62], armL: [0.42, -0.2, 0, 1.3, 0.62], legs: [0, -1.25, 0, 1.9, 0.6], neck: [0, -0.14, 0.05, 0.62, 0.5] } as Record<string, number[]>)[v];
+      if (spot) { const L2 = [0, 1, 2].map((j) => H.c[j] + spot[0] * H.X[j] + spot[1] * H.Y[j] + spot[2] * H.Z[j]) as V, E = [0, 1, 2].map((j) => L2[j] + spot[3] * (H.Z[j] * 0.93 + H.Y[j] * 0.12 + H.X[j] * 0.3)) as V; tiles.push({ input: draw([...base, part, ...extra], E, L2, px, spot[4]), raw: { width: px, height: px, channels: 3 }, left: i * px, top: row * px }); continue; }
       const a = { front: 0, three: 38, side: 90, back: 180, close: 25, top: 0 }[v] ?? +v, d = v === 'close' ? 0.42 : 0.92, el = v === 'top' ? 0.9 : 0.05, R = (x: number, y: number, z: number): V => [H.c[0] + x * H.X[0] + y * H.Y[0] + z * H.Z[0], H.c[1] + x * H.X[1] + y * H.Y[1] + z * H.Z[1], H.c[2] + x * H.X[2] + y * H.Y[2] + z * H.Z[2]], A = (a * Math.PI) / 180;
-      tiles.push({ input: draw([...base, part], R(Math.sin(A) * d * Math.cos(el), Math.sin(el) * d, Math.cos(A) * d * Math.cos(el)), R(0, v === 'close' ? 0 : -0.045, 0), px, v === 'close' ? 0.52 : 0.46), raw: { width: px, height: px, channels: 3 }, left: i * px, top: row * px });
+      tiles.push({ input: draw([...base, part, ...extra], R(Math.sin(A) * d * Math.cos(el), Math.sin(el) * d, Math.cos(A) * d * Math.cos(el)), R(0, v === 'close' ? 0 : -0.045, 0), px, v === 'close' ? 0.52 : 0.46), raw: { width: px, height: px, channels: 3 }, left: i * px, top: row * px });
     }
     row++;
   }

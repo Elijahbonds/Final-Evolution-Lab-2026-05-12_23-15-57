@@ -15,7 +15,7 @@ import { FREE_ITEMS } from '../../closet/ownership';
 import { defaultFace, getWearable, HAIR_STYLES, type FaceConfig } from '../../closet/wearable-catalog';
 import { BEARD_STYLES } from '../../creator/look/doc';
 import { hasSkinMarks } from '../../creator/look/skin';
-import type { AccessoryId } from './accessories';
+import { ACCESSORY_IDS, type AccessoryId } from './accessories';
 import type { HeroBodyKind } from './heroBody';
 import type { PlayerIdentity } from './playerIdentity';
 
@@ -52,12 +52,12 @@ export const HERO_ONE_CAN: HeroCan = {
   // lane/builder-bar, 2026-12-25: every style. The painted stubble comes off with the made cut where the file brings a face without it (`clean`)
   builtHair: new Set(HAIR_STYLES),
   frame: true, faces: true, layers: true, eyes: true, beards: new Set(BEARD_STYLES),
-  // Two jerseys are garments of their own (kit.ts KIT_PACKS). Everything else a player can own is, on today's body too, a colour and a cut every body has: the
+  // Everything a player can own is, on today's body too, a colour and a cut every body has: the
   // Bonds jersey is the kit body's tank, the Glitch Shorts are the Court Shorts' own mesh, an earned item is the body's garment in its colour. The modelled
   // kit wears those colours. assumption: the two store shoes share the modelled shoe, told apart by colour alone.
-  missing: new Set(['top_baseball', 'top_football']),
-  // none yet: the headband stands off this brow, the sleeve cuts into this arm, the chain goes under this collar (pictures, 2026-12-24)
-  accessories: new Set(),
+  missing: new Set(),   // the two jerseys with a cut of their own are let out to this body (finishedPack.ts)
+  // cut from this body's own skin (finishedAcc.ts), so they fit it and bend with it
+  accessories: new Set(ACCESSORY_IDS),
 };
 
 /** cast-one, the finished woman (docs/CAST-ONE.md): her file and her looks are asked for as his are. */

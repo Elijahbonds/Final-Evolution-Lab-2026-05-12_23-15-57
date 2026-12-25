@@ -52,7 +52,7 @@ describe('what the body can wear', () => {
 
 describe('what keeps today’s body', () => {
   it('a garment with a cut of its own that this body lacks; every other bought or earned one is shown in its colour', () => {
-    expect([...HERO_ONE_CAN.missing].sort()).toEqual(Object.keys(KIT_PACKS).sort());
+    expect([...HERO_ONE_CAN.missing]).toEqual([]);   // (the two jerseys with a cut of their own are let out to him now: finishedPack.ts)
     for (const w of [...WEARABLES, ...ALL_SEASON_WEARABLES, ...ALL_EARNED_LOOKS]) {
       if (w.slot === 'headwear' || w.slot === 'accessory') continue;
       expect(wear(player({ equipped: { [w.slot]: w.itemId } })), w.itemId).toBe(HERO_ONE_CAN.missing.has(w.itemId) ? null : 'dress');
