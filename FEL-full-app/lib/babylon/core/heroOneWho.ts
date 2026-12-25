@@ -27,6 +27,8 @@ export interface HeroCan {
   sex: HeroBodyKind;
   /** the catalogue's hair style its own modelled hair stands for */
   ownHair: string;
+  /** the style every account starts on (the catalogue's default) shows as its own cut too: see CAST_ONE_CAN */
+  startsOwn?: boolean;
   /** the styles the code-built hair fits on its head (looked at one by one in 1v1; docs/HERO-CLOSET.md) */
   builtHair: ReadonlySet<string>;
   /** garments with a cut of their own that nothing on this body stands for yet: whoever wears one keeps today's body */
@@ -60,10 +62,14 @@ export const HERO_ONE_CAN: HeroCan = {
   accessories: new Set(ACCESSORY_IDS),
 };
 
-/** cast-one, the finished woman (docs/CAST-ONE.md): her file and her looks are asked for as his are. */
-export const CAST_ONE_CAN: HeroCan = { ...HERO_ONE_CAN, sex: 'kit-female', ownHair: 'Box Braids' };
+/** cast-one, the finished woman (docs/CAST-ONE.md): her file and her looks are asked for as his are. `startsOwn` (lane/swap-in), assumption: every account
+ *  is born with the hair style 'Fade' saved on it, so on a woman's account 'Fade' nearly always means nobody picked a hair style, and she keeps the
+ *  braids she was made with. A woman who wants the cut has 'Taper', 'Drop Fade' and 'High-Top Fade'. */
+export const CAST_ONE_CAN: HeroCan = { ...HERO_ONE_CAN, sex: 'kit-female', ownHair: 'Box Braids', startsOwn: true };
 /** The finished body that stands in for this one, or none. */
 export function canFor(kind: HeroBodyKind | null | undefined): HeroCan { return kind === 'kit-female' && CAST_ONE_CAN.ready !== false ? CAST_ONE_CAN : HERO_ONE_CAN; }
+/** Does this style show as the hair the body was made with? */
+export function ownsCut(can: HeroCan, style: string): boolean { return same(style, can.ownHair) || (!!can.startsOwn && same(style, defaultFace().hairStyle)); }
 
 export interface HeroVerdict { wear: 'own' | 'dress' | null; why: string[] }
 
@@ -77,7 +83,7 @@ const HEX = /^#[0-9A-F]{6}$/i;
 /** A person's skin colour, as opposed to a blue, a green or a white one: red leads, blue trails. */
 export function isSkinHue(hex: string): boolean { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r > g * 1.02 && g > b * 1.02; }
 
-/** The face's options no finished body carries a shape for: the kit body's morph presets and sliders. */
+/** The face's options that are shapes, not colours: the kit body's morph presets and sliders. */
 const FACE_SHAPED = ['faceShape', 'eyeShape', 'brows', 'mouth', 'nose'] as const;
 /** What a face option does on today's body: a shape is lost if this body lacks it; the rest has no shape there either (faceMorphs.featureHonesty), so nothing is lost. */
 const shapedToday = (k: (typeof FACE_SHAPED)[number], v: string): boolean => k === 'faceShape' || (k === 'brows' && v === 'Arched');
@@ -105,7 +111,7 @@ function docExtras(id: PlayerIdentity, can?: HeroCan): string[] {
 export function neverChanged(id: PlayerIdentity): boolean {
   const f = id.face, d = defaultFace();
   if ((Object.keys(d) as (keyof FaceConfig)[]).some((k) => k !== 'sliders' && !same(f[k], d[k])) || slid(f).length) return false;
-  if (id.body !== 'kit-male' || framed(id) || id.accessories?.length || id.wornParts?.length || docExtras(id).length) return false;
+  if (id.body === 'scan' || framed(id) || id.accessories?.length || id.wornParts?.length || docExtras(id).length) return false;
   if (id.creator && (Object.keys(id.creator.colours).length || Object.keys(id.creator.hair ?? {}).length)) return false;
   if (id.jersey && (id.jersey.number > 0 || id.jersey.name)) return false;
   for (const s of SLOTS) { const item = id.wardrobe[s]; if ((item && !FREE_ITEMS.has(item)) || colourChosen(id, s)) return false; }
@@ -124,7 +130,7 @@ export function accentChosen(id: PlayerIdentity, palette: PlayerIdentity['palett
  * Does this player wear the finished body, and how? `paint` false: this device cannot recolour it (heroOnePaint.ts), so only a look
  * nobody chose may.
  */
-export function heroOneFor(id: PlayerIdentity | null, can: HeroCan = HERO_ONE_CAN, opts: { paint?: boolean } = {}): HeroVerdict {
+export function heroOneFor(id: PlayerIdentity | null, can: HeroCan = canFor(id?.body), opts: { paint?: boolean } = {}): HeroVerdict {
   if (!id || id.unread) return { wear: null, why: ['the saved look could not be read'] };
   if (id.body !== can.sex) return { wear: null, why: [id.body === 'scan' ? 'the owner’s scan body' : 'a body no finished one stands for yet'] };
   if (!id.custom && neverChanged(id)) return { wear: 'own', why: [] };
@@ -135,7 +141,7 @@ export function heroOneFor(id: PlayerIdentity | null, can: HeroCan = HERO_ONE_CA
   if (slid(f).length && !can.faces) why.push('face sliders');
   if (!HEX.test(f.skinTone) || !HEX.test(f.hairColor) || !HEX.test(f.eyeColor)) why.push('a colour that is not a hex');
   why.push(...docExtras(id, can));
-  const x = id.creator?.hair, built = !same(f.hairStyle, can.ownHair) || !!(x?.colour2 || x?.acc?.length || x?.beard);
+  const x = id.creator?.hair, built = !ownsCut(can, f.hairStyle) || !!(x?.colour2 || x?.acc?.length || x?.beard);
   if (built && !can.builtHair.has(f.hairStyle)) why.push(`hair: ${f.hairStyle}`);
   if (x?.acc?.length && !can.layers) why.push('hair accessories');
   if (x?.beard && !can.beards?.has(x.beard)) why.push(`beard: ${x.beard}`);

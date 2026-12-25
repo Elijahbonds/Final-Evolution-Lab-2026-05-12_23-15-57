@@ -1,0 +1,34 @@
+// swap-in: ../grade-rig/sweep-entry.mjs's page (the REAL mode through runMode) for a chosen player: ?who=<name in ../hero-closet/players.mts> answers the
+// two reads the spawn makes (the closet, the body) here, so ../_perf-sweep.mts and ../one-look/shots.mts measure and picture that player's body. No ?who=: a guest,
+// as the sweep's own page. ?feel=<json> as there. Read-only: nothing here ships.
+import { answers, PLAYERS } from '../hero-closet/players.mts';
+import { setAgentRunHooksAllowed } from '@/lib/agentRunHooks';
+import { runMode, InputBus } from '@/lib/babylon';
+import { MODES } from '@/lib/babylon/modes/registry';
+import { readCourtLocation } from '@/lib/babylon/nexus/courtLocations';
+import { setFeelUser, setFeelSession, setFeelOverride } from '@/lib/feel-panel/feel';
+
+const W = window as unknown as Record<string, any>, q = new URLSearchParams(window.location.search), who = PLAYERS[q.get('who') ?? 'guest'], said = answers(who);
+W.__hudNow = {}; setAgentRunHooksAllowed(true);
+const real = window.fetch.bind(window), json = (v: unknown, status = 200): Response => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (/\/api\/v1\/closet/.test(url)) return Promise.resolve(said.closet ? json(said.closet) : json({ error: 'x' }, 401));
+  if (/\/api\/v1\/hero-body/.test(url)) return Promise.resolve(json(said.body));
+  return real(input, init);
+};
+void (async () => {
+  if (q.get('feel')) { const o = JSON.parse(q.get('feel')!) as Record<string, number>; setFeelUser(true); setFeelSession(null); for (const [k, v] of Object.entries(o)) setFeelOverride(k, Number(v)); W.__feel = o; }
+  const def = MODES[q.get('mode') ?? 'onevone']; if (!def) { W.__err = 'no mode'; return; }
+  const bus = new InputBus(); W.__bus = bus;
+  try {
+    W.__stop = await runMode(def, {
+      canvas: document.getElementById('c') as HTMLCanvasElement, location: readCourtLocation(), input: bus, guest: !!who.guest,
+      onPhase: (p: string, d?: unknown) => {
+        W.__phase = p; (W.__marks ||= []).push([p, performance.now()]); if (p === 'error') W.__err = String(d);
+        if (p === 'ready') setTimeout(() => { bus.emit({ t: 'button', btn: 'START', pressed: true }); bus.emit({ t: 'button', btn: 'START', pressed: false }); }, 60);
+      },
+      onHud: (u: object) => { Object.assign(W.__hudNow, u); }, resultSink: async () => {},
+    } as Parameters<typeof runMode>[1]);
+  } catch (e) { W.__err = String((e as Error)?.message ?? e); }
+})();
