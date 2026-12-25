@@ -32,6 +32,7 @@ import { StudioLibrary } from '../music/StudioLibrary';
 import { Color3, Color4, MeshBuilder, Space, StandardMaterial, Tools, Vector3, type Mesh } from '@babylonjs/core';
 import { TransformNode } from '@babylonjs/core';
 import { dressBall } from '../visual/meshyProps';
+import { OFF_FLOOR } from '../visual/contactShadow';   // lane/motion-dunks: a hang is not a new floor
 import type { AbstractMesh, AnimationGroup, Camera, Observer, ParticleSystem, PBRMaterial, Scene } from '@babylonjs/core';
 import { mirrorGroupsInPlace, mirrorSide } from '../anim/groupMirror';   // DUNK MOTION phase 8: the right-handed dunker
 import { planGather, fitGather, gatherFitDist, gatherProgress, gatherSpeedAt, gatherDistAt, GATHER_CLIP_SEC, GATHER_BRAKE_FROM } from '../core/DunkGatherRun';   // …and push 1-2 at speed
@@ -775,6 +776,7 @@ export const DunkMode: ModeDefinition = (() => {
   const arms: { Left: ArmChain | null; Right: ArmChain | null } = { Left: null, Right: null };   // H1: built once at spawn
   let handIkT = 0;                            // H1: 0..1 ease of the wrist reach
   let handIkObs: Observer<Scene> | null = null, ikScene: Scene | null = null;
+  let offFloorObs: { remove: () => void } | null = null;   // lane/motion-dunks: his floor shadow through a hang
   let hingeObs: Observer<Scene> | null = null; let motion: MotionLayers | null = null;   // DUNK MOTION phase 9: the arms' last writer (HandIK.hingeArmApply, through MotionLayers)
   const handIkTarget = new Vector3(), handIkPole = new Vector3();
   let clipToken = 0;                          // H5: a superseded clip's onEnd chain is dead (Babylon fires it on stop() too)
@@ -1533,6 +1535,8 @@ export const DunkMode: ModeDefinition = (() => {
     limbDrag = motion.drag; wristLayer = motion.wrists;
     motionKeep(player, motion);   // RUNUP-STALL-5 (knob on only)
     if (ikScene && handIkObs) ikScene.onAfterAnimationsObservable.remove(handIkObs);
+    // lane/motion-dunks: on the iron (or up in the whole take) his floor shadow stays on the floor; after 1.6 s it lit up under his feet in the air
+    { const sc = ctx.scene, o = sc.onAfterAnimationsObservable.add(() => { const r = player?.root, up = hangOn || (whole.on && (r?.position.y ?? 0) > 0.02); if (r && !!r.metadata?.[OFF_FLOOR] !== up) r.metadata = { ...r.metadata, [OFF_FLOOR]: up }; }); offFloorObs?.remove(); offFloorObs = { remove: () => { sc.onAfterAnimationsObservable.remove(o); } }; }
     ikScene = ctx.scene; handIkObs = ctx.scene.onAfterAnimationsObservable.add(() => { handIkApply(); if (hangOn && whole.w > 0 && !replaying) wholeDraw(); });
     dribble?.dispose();
     dribble = mountBallCarry({ scene: ctx.scene, ball, root: player.root, skeleton: player.skeleton, side: hs('Right'), params: { ...DEFAULT_DRIBBLE, hzIdle: 1.8, hzFast: 2.8 } });
@@ -3062,6 +3066,7 @@ export const DunkMode: ModeDefinition = (() => {
       dribble?.dispose(); dribble = null;
       polish?.dispose(); polish = null;   // lane/anim-polish
       if (ikScene && handIkObs) ikScene.onAfterAnimationsObservable.remove(handIkObs);   // A+ P8 H1
+      offFloorObs?.remove(); offFloorObs = null;
       if (ikScene && hingeObs) ikScene.onAfterAnimationsObservable.remove(hingeObs); hingeObs = null;
       handIkObs = null; ikScene = null; handIkT = 0; landAbsorb?.dispose(); landAbsorb = null;
       ring?.dispose(); ring = null;

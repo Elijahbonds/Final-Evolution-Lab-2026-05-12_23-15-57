@@ -8720,6 +8720,9 @@ of the thigh and out past it now, as in the video (14 frames of one arm; `dunk_b
 of 0.45 m; it holds the iron that is seen (0.296 m to its middle, `SCAN_RING_M`; lane/rig-bar measures the same iron in `seenIron.ts` and the two become one
 number when both have landed). The ring, its glow and the iron a lob meets are as they were.
 
+**One drawing fault fixed for every contest hang, on in today's game:** hanging on the rim longer than 1.6 s in all brought his floor shadow back at full strength
+under his feet in the air, and it came down with him. It stays on the floor now (`visual/contactShadow.ts` `OFF_FLOOR`, set by the contest). Nothing else reads it.
+
 ### Feet and arms, as a match draws them (group "Anim · polish", lane/motion-dunks, 2026-12-25)
 
 | Knob | Ships | What it does |
