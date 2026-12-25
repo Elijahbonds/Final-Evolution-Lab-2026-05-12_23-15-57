@@ -29,14 +29,33 @@ legs = lambda W: W[:, B['LeftUpLeg']] + W[:, B['LeftLeg']] - W[:, B['RightUpLeg'
 def down(S, depth):      # the fold goes straight down into the skin that ships, so where the two meet is as even as the edge
     def f(P, N, W): r = [S.find_nearest(Vector(p.tolist())) for p in P]; return np.array([np.array(q[0]) - np.array(q[1]) * depth for q in r]), sk.on(P, 0)[1]      # and moves with that skin, or its lower edge comes up through it in teeth when the arm hangs
     return f
+def into_cloth(m, tag):
+    """For every point of an edge (np.unique order, as turn_in hands them over): the way from the edge down into the garment, evened out along it."""
+    v = np.unique(loops_of(m, tag)); X = m['P'][v]; d = cKDTree(X).query(m['P'])[0]; far = m['P'][(d > .007) & (d < .024)]; G = far[cKDTree(far).query(X, k=6)[1]].mean(1) - X
+    G /= np.linalg.norm(G, axis=1, keepdims=True); k = np.exp(-(np.linalg.norm(X[:, None] - X[None], axis=2) / .016) ** 2); G = k @ G; return G / np.linalg.norm(G, axis=1, keepdims=True)
+def behind(m):
+    """→ f(X, off): the points `off` behind the cloth nearest to X, each held to its own triangle, so what is folded in there stays there however the cloth moves."""
+    t = BVHTree.FromPolygons(m['P'].tolist(), m['F'].tolist()); A, B_, C_, WA, WB, WC = (m[k][m['F'][:, i]].copy() for k in ('P', 'W') for i in range(3)); N_ = vnormals(m['P'], m['F'], m['w'])[m['F']]
+    def f(X, off):
+        r = [t.find_nearest(Vector(x.tolist())) for x in X]; q = np.array([tuple(a[0]) for a in r]); k = np.array([a[2] for a in r]); u, v, w = B_[k] - A[k], C_[k] - A[k], q - A[k]; uu, uv_, vv, wu, wv = ((a * c).sum(1) for a, c in ((u, u), (u, v), (v, v), (w, u), (w, v))); de = uu * vv - uv_ ** 2 + 1e-18; y, z = (vv * wu - uv_ * wv) / de, (uu * wv - uv_ * wu) / de
+        b = np.clip(np.stack([1 - y - z, y, z], 1), 0, 1); b /= b.sum(1, keepdims=True); n = np.einsum('nk,nkd->nd', b, N_[k]); n /= np.linalg.norm(n, axis=1, keepdims=True); return q - n * off, WA[k] * b[:, :1] + WB[k] * b[:, 1:2] + WC[k] * b[:, 2:]
+    return f
 def cap(P, N, W): p, w = sk.on(P + UP * .034, .002, legs(W)); return p, W * .5 + w * .5
 def tailor(S, hj, hs, lift_, ij=4, is_=5, like=None):
     """Both garments as game meshes: (spacing, edge spacing), their edges bound to the skin S and turned in."""
     ms = game_mesh(d, H, *hs, is_); mj = game_mesh(d, J, *hj, ij); mj['nf'] = len(mj['F']); ms['nf'] = len(ms['F'])
     if like: mj = follow(mj, like)
-    for t in ('neck', 'arm'): mj = turn_in(lay_edge(mj, t, S, lift_), t, [lambda P, N, W: (P - N * .0013, W), down(S, .015)], (.0012, .0056))
-    mj = turn_in(mj, 'hem', [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: (P - N * .001 + UP * .016, W)], (.002, .010)); ms = turn_in(ms, 'hem', [lambda P, N, W: (P - N * .003, W), lambda P, N, W: (P - N * .004 + UP * .030, W), cap], (.002, .012, .014)); ms = turn_in(ms, 'waist', [lambda P, N, W: (P - N * .0075 - UP * .001, W)], (.003,)); return mj, ms
-mj, ms = tailor(BVHTree.FromPolygons(b['p'].tolist(), b['idx'].tolist()), (.0127, .0095), (.0152, .0125), .0030)
+    mj = turn_in(lay_edge(mj, 'neck', S, lift_), 'neck', [lambda P, N, W: (P - N * .0013, W), down(S, .015)], (.0012, .0056))
+    mj = lay_edge(mj, 'arm', S, lift_); G = into_cloth(mj, 'arm'); hid = behind(mj); fold = lambda P, N, W: (P + G * .013 - N * .0028, hid(P + G * .013, 0)[1])      # an armhole folds back down inside the shirt first, and meets the skin out of sight below its lip: bridged straight across, it ran level with the skin under the arm and showed as a ragged dark edge
+    mj = turn_in(mj, 'arm', [lambda P, N, W: (P - N * .0013, W), fold, lambda P, N, W: down(S, .012)(*fold(P, N, W)[:1], N, W)], (.0012, .0016, .0020))
+    mj = turn_in(mj, 'hem', [lambda P, N, W: (P - N * .0025, W), lambda P, N, W: hid(P + UP * .016, .0028)], (.002, .010)); ms = turn_in(ms, 'hem', [lambda P, N, W: (P - N * .003, W), lambda P, N, W: (P - N * .004 + UP * .030, W), cap], (.002, .012, .014)); ms = turn_in(ms, 'waist', [lambda P, N, W: (P - N * .0075 - UP * .001, W)], (.003,)); return mj, ms
+wide = .0127; as_hung = dict(J), dict(H)
+while True:      # a loose shirt on a broad back has more cloth: it is cut a little coarser until it is inside the bar's 8,000 triangles, edges and all
+    J.clear(); J.update(as_hung[0]); H.clear(); H.update(as_hung[1])      # cutting eases the hung cloth a little: every try starts from it as it hung, or the second is another shirt
+    mj, ms = tailor(BVHTree.FromPolygons(b['p'].tolist(), b['idx'].tolist()), (wide, .0095), (.0152, .0125), .0030)
+    if len(mj['F']) <= 7950: break
+    wide *= 1.02
+print('jersey', len(mj['F']), 'triangles at', round(wide * 1000, 2), 'mm')
 
 # ── the skin that is left ──
 cov = covered(d, [J, H], b); bare = ~(cov[b['idx']] > .034).all(1); feet = C[:, 1] < SOCK_TOP - .012; bare &= ~feet[b['idx']].all(1)
