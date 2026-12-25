@@ -22,7 +22,7 @@
 //
 // The shadow map draws the scan with its own depth shader, so the board still throws its (solid) shadow: a finding, left as is.
 
-import { Color3, MaterialPluginBase, Mesh, MeshBuilder, PBRMaterial, ShaderLanguage } from '@babylonjs/core';
+import { Color3, MaterialPluginBase, Mesh, MeshBuilder, PBRMaterial, RegisterClass, ShaderLanguage } from '@babylonjs/core';
 import type { AbstractMesh, BaseTexture, Material, Nullable, Scene, TransformNode } from '@babylonjs/core';
 
 /** The Physics Arena's glass (arena/arenaCourt.ts GLASS), copied so the court bundle does not pull the arena in; a test holds them equal. */
@@ -114,6 +114,7 @@ export class GlassCutPlugin extends MaterialPluginBase {
   get phoneDither(): boolean { return this.dither; }
   set phoneDither(v: boolean) { if (this.dither === v) return; this.dither = v; this.markAllDefinesAsDirty(); }
   getClassName(): string { return 'GlassCutPlugin'; }
+  copyTo(plugin: MaterialPluginBase): void { super.copyTo(plugin); if (plugin instanceof GlassCutPlugin) { plugin.phoneDither = this.dither; plugin.isEnabled = this.on; } }   // the copy is glass too
   isCompatible(): boolean { return true; }
   prepareDefines(defines: Record<string, unknown>): void { defines.ART_GLASS_CUT = this.on; defines.ART_GLASS_DITHER = this.on && this.dither; }
   getCustomCode(shaderType: string, shaderLanguage?: ShaderLanguage): Nullable<Record<string, string>> {
@@ -142,6 +143,8 @@ export class GlassCutPlugin extends MaterialPluginBase {
     };
   }
 }
+
+RegisterClass('BABYLON.GlassCutPlugin', GlassCutPlugin);   // Material.clone builds plugins by this name: without it a made shot (HoopJuice copies the hoop's materials) threw and stopped the frame loop
 
 export function glassCutOf(mat: Material): GlassCutPlugin {
   return (mat.pluginManager?.getPlugin(PLUGIN) as GlassCutPlugin | null) ?? new GlassCutPlugin(mat);
