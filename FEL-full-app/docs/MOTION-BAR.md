@@ -1,7 +1,8 @@
 # How our players move: measured, cleaned, and what is next
 
 Owner, 2026-12-24: *"Make sure the quality of movement is good and beats those standards as well."* · *"Clean up any sloppy movement with
-blender"* · *"Create transitions or anything else needed"* · *"Moves need to beat our competitors."*
+blender"* · *"Create transitions or anything else needed"* · *"Moves need to beat our
+competitors."* · 2026-12-25: *"Compare it to footage of me"* (`docs/DUNK-COMPARE.md`)
 
 Everything below is behind three knobs that ship at 0, so nobody's game has changed. To see it all: `anim.cleanClipsOn` 1,
 `anim.captureMovesOn` 2, `anim.polishCarryOn` 1 (feel panel, group "Anim · hoops"). No speed, distance, timing window, jump or hitbox changes.
@@ -14,16 +15,28 @@ bounces differently, so read these as "about".
 
 | Mode | Who | Pops a minute, today | with the knobs | Hard ones, today | with the knobs |
 |---|---|---|---|---|---|
-@@NUM@@
+| 1v1 | You | 204 | 90 | 34 | 1 |
+| 1v1 | Opponent | 200 | 74 | 19 | 3 |
+| 3v3 | You | 239 | 81 | 19 | 5 |
+| 3v3 | Your two teammates | 150, 154 | 18, 28 | 2, 4 | 0, 0 |
+| 3v3 | Their three | 100, 149, 153 | 33, 43, 25 | 4, 9, 13 | 1, 0, 0 |
+| 3-Point | You | 284 | 90 | 13 | 0 |
+| Dunk duel | You | 18 | 26 | 4 | 2 |
+| Flight Night | You | 126 | 100 | 4 | 5 |
 
 **The bar is 2 a minute, and we are not there.** This counter is stricter than the one behind the older numbers (19 to 64 a minute on
 2026-11-12): it counts every bone on every frame, small wrists included. Hard pops are the closer match to what the bar means, and in most
 rows they are now at or near 0. What is left is listed in section 6.
 
-**Feet.** @@SLIDE@@
+**Feet.** How far a planted foot moves in one frame, 9 frames in 10 stay under this (the bar is 3 cm). 1v1: you 2.5 → 3.4 cm, the opponent 2.2 → 3.5.
+3v3: you 2.5 → 6.5, the others 2 to 5 → 6 to 8. **This got worse, and it is the price of the smoother joins:** a body that carries its speed into
+the next move is still travelling when the foot is down. It is the first thing to close next (section 6). 3-Point reads 12.7 cm before,
+Flight Night 18.8 → 14.2 and the dunk duel 12.0 → 14.5: there the count is taken on feet that are leaving or meeting the floor in a jump.
 
 **Press to motion** (the first frame a bone answers): 17 ms in the middle case in the 3-Point and the dunk duel, before and after. The older
-reading was 17 to 33 ms in 1v1 and 3v3. Under the 100 ms bar, and nothing here adds to it: a move still starts on the frame it did.
+reading was 17 to 33 ms in 1v1 and 3v3. Flight Night reads about 220 ms before and 230 ms after, over the 100 ms bar both times: most of its presses are calls
+made in the air, which the game keeps until their beat. Nothing here adds a wait: a move still starts on the frame it did. All of this is
+from the test machine, not a phone in a hand.
 
 **The clips themselves**, before and after the Blender pass:
 
@@ -31,7 +44,7 @@ reading was 17 to 33 ms in 1v1 and 3v3. Under the 100 ms bar, and nothing here a
 |---|---|---|---|---|---|
 | Hoops and dunks (second versions included) | 284 | 65 → 0 | 199 → 5 | 85 → 1 | 90 → 0 |
 | The other modes | 127 | 3 → 0 | 65 → 5 | 25 → 5 | 36 → 0 |
-| Workout demos | 942 | 36 → 0 | 257 → 18 | 62 → 58 | left alone: a folded elbow is often the exercise |
+| Workout demos (226 of them changed) | 942 | 36 → 0 | 214 → 11 | 57 → 53 | left alone: a folded elbow is often the exercise |
 
 A foot that slides more than 3 cm a frame inside a clip went 40 → 32 in hoops. Most of those are clips the game carries across the floor.
 
@@ -54,7 +67,10 @@ My own eye on strips from the same moments, so a guess until you have looked. 10
 | 11 | Celebrations | 5 | 6 | Four of the big one, in turn |
 
 **Other modes** (one quick look each, today → with the knobs): fight 4 → 6 (a light hit used to lay the man flat and stand him up a frame later),
-free run 6 → 6, penalty kick 6 → 6, volleyball 4 → 4 (the spike has no wind-up of the hips), tennis, golf, football, baseball and board modes: @@OTHER@@.
+free run 6 → 6, penalty kick 6 → 6, volleyball 4 → 4 (the spike has no wind-up of the hips), golf 6 → 6 and baseball 6 → 6
+(hips and shoulders turn, a real follow-through), tennis 5 → 5 (the serve never bends the knees and the front foot never steps), football 5 → 5 (a good throw, a plain run),
+skate, surf and snow 4 → 4 (the ollie hardly tucks, the push barely pushes: the first ones to redo). In all of these the new clips fix feet and pops, not the acting.
+They were judged on the clip alone, not in their mode. In Home Run Derby the bat's streak is now a thin line off the end of the barrel, not a white sheet over the batter.
 **Workout demos** 6 → 7: the floor contact and the jumps are clean, but see section 7.
 
 ## 3. Every move, mode by mode
@@ -154,7 +170,9 @@ The Physics Arena is frozen and keeps its old clips.
 |---|---|
 | IMG_0185 | The gather before every dunk, the power slam, the deep landing |
 | My_Movie_91 | The second power slam |
-| My_Movie_18 | Tomahawk, two hand, double clutch |
+| Your video of 2026-12-25, two angles | The between-the-legs, the pass in the 360 version of it, a second gather (last stride, arms thrown back) and a second, deeper landing |
+| My_Movie_123 | The tomahawk |
+| My_Movie_18 | Two hand, double clutch |
 | IMG_8593, IMG_8594 | The two windmills |
 | IMG_0178, My_Movie_7 | The two 360s |
 | basketball_dunk__elijah | The reverse |
@@ -165,41 +183,45 @@ Labels for all 47 are in `docs/CAPTURE-TAKES.md`, one page, all guesses: **pleas
 
 ## 6. What still falls short
 
-1. **The ball hand.** The biggest pops left in 1v1 are the arm taking or giving up the ball in one frame. The mode puts the hand on the ball itself; no clip can fix that.
-2. **Computer players who coast.** In 3v3 a man can glide for a moment in his standing pose. The game asks for the pose before it stops him.
-3. **The hard defensive slide and the close-out.** Their legs run at the wrong length for the speed the game moves them. A longer stride would need the stride number
+1. **The ball hand.** Eased now: the arm takes or gives up the ball over a tenth of a second, as drawn. The ball, its flight and the button are as they were, and a hand that has just
+   caught it is never drawn more than 10 cm from where it holds it. The pops that
+   came from it went 93 → 90 a minute for you and 99 → 74 for the opponent in 1v1, the hard ones 3 → 1 and 8 → 3.
+2. **Feet at the joins.** With the smoother joins on, a planted foot moves 3.4 cm a frame in 1v1 and 6 to 8 in 3v3, over the 3 cm bar and over today's. A foot that
+   is down should end the carry in that leg. First in line.
+3. **Computer players who coast.** In 3v3 a man can glide for a moment in his standing pose. The game asks for the pose before it stops him.
+4. **The hard defensive slide and the close-out.** Their legs run at the wrong length for the speed the game moves them. A longer stride would need the stride number
    in the game changed (3.6 m a second today): your call.
-4. **Contact.** Two bodies never share one move.
-5. **36 clips outside basketball keep today's version**, because the cleaned one was not better or there was nothing to clean: the board rides, the falls and get-ups
+5. **Contact.** Two bodies never share one move.
+6. **36 clips outside basketball keep today's version**, because the cleaned one was not better or there was nothing to clean: the board rides, the falls and get-ups
    on the floor, the baseball swing, the two plain kicks, the keeper's dive.
-6. **Three chained dribbles** (slip and slide, momentum behind the back, steezo roll) borrow another move's body.
+7. **Three chained dribbles** (slip and slide, momentum behind the back, steezo roll) borrow another move's body.
 
 ## 7. Workout demos, for the workout stage
 
 - The cleaned demos need one line in `components/library/exercise-stage.tsx` before the clip is built: `await readyCleanDemo(clip)` (from `lib/babylon/anim/cleanClips.ts`).
 - Worst today, all clean in the new copies: hurdle hops (14 pops), shuttle 5-10-5 (11), one-foot and one-step approach jumps (10), one-foot approach (9), three-step
   slow-down (8, and feet 16 cm in the floor), squat thrust, burpee, double broad jump (8 each).
-- **Please look at the form of these, I only measured them:** 14 floor flows and planks where a knee seems to bend the wrong way, and squat thrust, burpee, mountain
-  climber and the inchworm, where a toe is still 4 cm in the floor.
+- **Fourteen floor demos my knee check called wrong are right, and keep today's clip.** Checked against each exercise's own text: in all of them the hip is wide open, so the knee
+  points out to the side and the check misreads it. The five butterfly and frog flows ("knees wide on the floor"): `butterfly_frog`, `butterfly_frog_child`,
+  `butterfly_frog_catcamel`, `butterfly_frog_thread`, `frog_butterfly_ninety`. The seven pigeon and 90/90 flows ("two right angles on the floor"): `ninety_pigeon`,
+  `lizard_pigeon_ninety`, `dog_pigeon_ninety`, `child_pigeon_ninety`, `pigeon_ninety_shinbox`, `kneel_ninety_pigeon`, `butterfly_ninety_pigeon`. Two planks ("one knee toward
+  the same-side elbow"): `plank_forearm_knee`, `plank_long_knee`. *Unsure:* the crossing from frog to sitting passes through a face-down roll nobody would do. Film one if you use these.
+- **My first cleaned planks were wrong, and are gone.** The clean-up treated a body on its hands like one standing, and flattened its feet. A demo with weight on
+  the hands (planks, crawls, push-ups, burpees) now keeps its feet exactly as they were. Squat thrust, burpee, mountain climber and the inchworm still have a toe 4 cm in the floor today.
 - An overhead throw's elbow folds a little more than before (56 to 46 degrees) in four rotation drills. Compare them before turning the knob on.
 
-## 8. Fingers and twist joints (for the lanes that build the bodies)
+## 8. Fingers and twist joints
 
-- **The data exists.** Every take has 30 finger joints. The ones in the game are already saved: `scripts/mocap/capture-fingers.json`, 20 pictures a second, each joint's turn
-  against its parent, named `LeftHandThumb1` to `RightHandPinky3`.
-- **What the bodies must add:** those 30 joints under the two hands, rest pose a flat open hand, the 22 bones untouched in name, order and bind. Then one twist joint in each
-  upper arm, forearm and thigh, taking half of the limb's roll. Skin weights for the palm and wrist must be shared again, at four bones a vertex.
-- **What the game must add:** open the hand to those tracks when the body has the joints; a "ball" hand shape for every clip that has no capture; half of the wrist's roll
-  given to the forearm joint each frame. The import check already accepts extra joints.
-- **Cost:** 36 more joints a body. On a phone keep fingers for the player and the close-ups only, and measure it against `config/mobileBudget.json` first.
+- **The clips need no change for the new skeleton** (checked by the lane that builds it). They move the 22 bones and nothing else: the added finger and twist joints are never keyed here.
+- **Hand shapes come from the new skeleton's own pose library.** Your takes do have 30 finger joints, but one camera reads them too roughly to use, so the file of
+  finger movement this lane once kept (`capture-fingers.json`) is gone and nothing writes it any more. A close-up of your hands in the next capture could change that.
 
 ## 9. The plan for the rest
 
 1. You look at `first-look.mp4` and turn the knobs on in 1v1. Say which dunks are right. (Nothing ships before this.)
 2. Low dribbling and the idle from My_Movie_198 and IMG_2138. Punches from IMG_0945. Lunge, split squat and hinge for the demos.
-3. The arm and the ball, in the modes' code: ease the hand onto the ball. The largest number left.
-4. A capture day (below), then its moves in this order: stops and cuts, jumpers, contact layups, defence, the drawn dunks.
-5. Two-body moves: one bump, one contact dunk, one block, each filmed with a partner.
+3. A capture day (below), then its moves in this order: stops and cuts, jumpers, contact layups, defence, the drawn dunks.
+4. Two-body moves: one bump, one contact dunk, one block, each filmed with a partner.
 
 ## 10. Worth filming you
 
