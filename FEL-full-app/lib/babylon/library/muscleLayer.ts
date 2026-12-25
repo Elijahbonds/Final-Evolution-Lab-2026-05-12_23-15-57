@@ -131,7 +131,7 @@ export async function mountMuscleLayer(scene: Scene, spawned: Spawned, tier: str
   for (const m of skins) { const r = restOf(m); if (!r) return null; rests.set(m, r.P); if (m === body) toRest = r.toRest; const head = shareOf(m, /^Head$/); for (let i = 0; i < head.length; i++) if (head[i] > 0.6) for (let k = 0; k < 3; k++) { const x = r.P[i * 3 + k]; if (x < face[k]) face[k] = x; if (x > face[k + 3]) face[k + 3] = x; } }
   const who = whoseFace(face, idx.bodies); if (!who || !toRest) { console.info('[FEL-LIBRARY] no muscle layer for this body', face.map((x) => +x.toFixed(4))); return null; }
   const small = tier === 'mobile' ? '.mobile' : '';
-  const picture = (n: string, nearest = false) => { const t = new Texture(`${DIR}muscle.${n}${small}.webp`, scene, nearest, false, nearest ? Texture.NEAREST_SAMPLINGMODE : Texture.TRILINEAR_SAMPLINGMODE); t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; t.anisotropicFilteringLevel = nearest ? 1 : tier === 'mobile' ? 2 : 8; return t; };
+  const picture = (n: string, nearest = false) => { const t = new Texture(`${DIR}muscle.${n}${small}.webp`, scene, nearest, false, nearest ? Texture.NEAREST_SAMPLINGMODE : Texture.TRILINEAR_SAMPLINGMODE); t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; t.anisotropicFilteringLevel = nearest || tier === 'mobile' ? 1 : 8; return t; };
   const tex = { colour: picture('color'), relief: picture('relief'), which: picture('which', true) }; const drop = () => Object.values(tex).forEach((t) => t.dispose());
   let file: LayerFile;
   try { const [buf] = await Promise.all([fetch(`${DIR}${who}${small}.felm`).then((r) => { if (!r.ok) throw new Error(`muscle layer ${r.status}`); return r.arrayBuffer(); }), ...Object.values(tex).map(wait)]); file = readLayer(buf); } catch (e) { drop(); throw e; }
@@ -167,18 +167,20 @@ export async function mountMuscleLayer(scene: Scene, spawned: Spawned, tier: str
     const nv = m.getTotalVertices(); m.setIndices([...kept, ...gone]); const ghost = m.clone(`${m.name}_fade`, m.parent, true); ghost.skeleton = m.skeleton; ghost.isPickable = false; ghost.alwaysSelectAsActiveMesh = true;
     m.subMeshes = []; new SubMesh(0, 0, nv, 0, kept.length, m); ghost.subMeshes = []; new SubMesh(0, 0, nv, kept.length, gone.length, ghost); cuts.push({ mesh: m, index: ix, kept, gone, ghost }); fading.add(ghost);
   };
+  const always = new Map<Mesh, boolean>();      // a push-up is framed low, and the box a part is culled by is the standing one's: the hair left the picture
   const take = () => {
     if (split) return; split = true;
     for (const m of everyMesh()) {
+      if (m !== mesh && !m.name.startsWith(MERGED_PREFIX)) { always.set(m, m.alwaysSelectAsActiveMesh); m.alwaysSelectAsActiveMesh = true; }
       if (m === mesh || !m.isEnabled() || !m.isVisible || m.name.startsWith(MERGED_PREFIX)) continue;      // (the one-mesh body is only a stand-in for these parts: a part that changes brings the parts back)
       if (isBody(m) && m.skeleton) { const R = rests.get(m) ?? restOf(m)?.P; if (R) cutMesh(m, (a, b, c) => !covered(R, a, b, c)); continue; }
       if (KEEP.test(m.name)) continue;
-      if (m.skeleton && /^Kit_(?!tops|shorts|bottoms|socks)/i.test(m.name)) { const foot = shareOf(m, /Foot$|ToeBase$/); cutMesh(m, (a, b, c) => foot[a] + foot[b] + foot[c] > 1.5); continue; }      // a phone file that keeps the clothes and the shoes in one piece
+      if (m.skeleton && /^Kit_(?!tops|shorts|bottoms|socks)/i.test(m.name)) { const foot = shareOf(m, /Foot$|ToeBase$|^Head$/); cutMesh(m, (a, b, c) => foot[a] + foot[b] + foot[c] > 1.5); continue; }      // a phone file that keeps the clothes, the shoes and the hair in one piece
       let up: { parent: unknown; name?: string } | null = m; let head = false; while (up) { if (/Head|Kit_shoes/.test(up.name ?? '')) { head = true; break; } up = up.parent as typeof up; } if (!head) fading.add(m);
     }
   };
   const giveBack = () => {
-    if (!split) return; split = false; for (const m of fading) if (!m.isDisposed()) { m.visibility = 1; if (!hiddenBy.has(m)) m.setEnabled(true); }
+    if (!split) return; split = false; for (const [m, was] of always) m.alwaysSelectAsActiveMesh = was; always.clear(); for (const m of fading) if (!m.isDisposed()) { m.visibility = 1; if (!hiddenBy.has(m)) m.setEnabled(true); }
     for (const c of cuts) { c.ghost?.dispose(true, false); if (!c.mesh.isDisposed()) c.mesh.setIndices(c.index as number[]); } cuts.length = 0; fading.clear(); hiddenBy.clear();
   };
   const hiddenBy = new Set<Mesh>(); const prepass = new Map<Material, [boolean, number | null]>();
@@ -202,9 +204,12 @@ export async function mountMuscleLayer(scene: Scene, spawned: Spawned, tier: str
       told = undefined;
     },
     fade(to, now = false) { goal = to; if (now) { at = to; apply(); } },
-    restore() { scene.onBeforeRenderObservable.remove(tick); goal = 0; at = 0; setPrepass(false); giveBack(); mesh.dispose(); mat.dispose(); litTex.dispose(); drop(); },
+    restore() { scene.onBeforeRenderObservable.remove(tick); goal = 0; at = 0; shade(false); setPrepass(false); giveBack(); mesh.dispose(); mat.dispose(); litTex.dispose(); drop(); },
   };
+  // seen from under the floor, the soft shadow at the feet is a dark disc in front of the body
+  let below = false; const shade = (off: boolean) => { if (off === below) return; below = off; for (const m of scene.meshes) if (/_contact$/.test(m.name)) m.isVisible = !off; };
   const tick = scene.onBeforeRenderObservable.add(() => {
+    shade(at > 0 && scene.activeCamera!.globalPosition.y < 0);
     if (at !== goal) { const s = Math.min(0.05, scene.getEngine().getDeltaTime() / 1000) / FADE_SEC; at = goal > at ? Math.min(goal, at + s) : Math.max(goal, at - s * 2.2); apply(); }
     if (at <= 0 || !plan) return; const u = loopAt(), show = Math.max(0, (at - 0.5) * 2); lit.fill(0);
     for (const b of bySlot) { const l = levelAt(b.curve, u), g = (b.main ? l : l * HELPER) * show; lit[b.slot * 4 + (b.main ? 0 : 1)] = Math.round(g * 255); lit[b.slot * 4 + 2] = b.curve ? Math.round(Math.max(0, (l - LEVEL.ease) / (1 - LEVEL.ease)) * 255) : 0; }

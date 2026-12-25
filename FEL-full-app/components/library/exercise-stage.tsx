@@ -226,8 +226,8 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     if (layered(p) && p.clip) {
       const f = p.side === 'front' ? 1 : -1;
       // face down on the floor, the front of the body is seen from under it (the floor is one-sided: from below it is not there)
-      if (FLOOR_CLIPS.has(p.clip)) return { alpha: f > 0 ? 0.62 : 0.42, beta: f > 0 ? 2.5 : 0.8, radius: 2.45, y: 0.3 };
-      return { alpha: f * FRONT_ALPHA - f * 0.42, beta: 1.42, radius: DEMO_PROPS[p.clip] ? 3.2 : 2.75, y: 0.84 };
+      if (FLOOR_CLIPS.has(p.clip)) return { alpha: f > 0 ? 0.62 : 0.42, beta: f > 0 ? 2.5 : 0.8, radius: f > 0 ? 2 : 2.15, y: 0.3 };
+      return { alpha: f * FRONT_ALPHA - f * 0.42, beta: 1.42, radius: DEMO_PROPS[p.clip] ? 3.2 : 2.5, y: 0.86 };
     }
     if (p.view === 'muscles') return { alpha: p.side === 'front' ? FRONT_ALPHA : -FRONT_ALPHA, beta: 1.47, radius: 2.5, y: 0.9 };
     if (p.clip && FLOOR_CLIPS.has(p.clip)) return { alpha: 0.3, beta: 1.25, radius: 2.3, y: 0.3 };

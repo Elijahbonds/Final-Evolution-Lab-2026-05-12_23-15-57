@@ -206,17 +206,17 @@ async function uiJob(): Promise<void> {
   ];
   const results: Record<string, unknown> = {};
   let ok = true;
-  for (const width of [390, 1280]) for (const s of SCENES) {
+  for (const width of [390, 1280]) for (const s of SCENES.filter((x) => !process.env.UI || process.env.UI.split(',').includes(x.name))) {
     const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, deviceScaleFactor: width === 390 ? 2 : 1, isMobile: width === 390, hasTouch: width === 390 }); await page.addInitScript(NAME_SHIM);
     const errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e)));
-    await page.goto(`${url}/#ui`);
+    await page.goto(`${url}/${process.env.QS ? `?${process.env.QS}` : ''}#ui`);
     try {
       await page.waitForSelector('[data-testid="library-browser"]', { timeout: 60_000 });
       await page.fill('input[aria-label="Search the exercise library"]', s.q); await page.waitForTimeout(700);
       if (s.tab !== 'card') {
         await page.locator(`[data-testid="library-card"]`).first().locator(`[data-testid="card-link-${s.tab}"]`).click();
         await page.waitForSelector('[data-testid="library-sheet"]');
-        if (s.tab === 'demo' || s.tab === 'muscles') { try { await stageReady(page, 240_000); } catch { /* the cue card has no stage */ } await page.waitForTimeout(1200); }
+        if (s.tab === 'demo' || s.tab === 'muscles') { try { await stageReady(page, 240_000); } catch { /* the cue card has no stage */ } await page.waitForTimeout(Number(process.env.SETTLE ?? 1200)); }
       }
     } catch (e) { errors.push(String(e)); }
     const r = await page.evaluate(`(() => ({ scrollWidth: document.documentElement.scrollWidth, sheetScrollWidth: document.querySelector('[data-testid="library-sheet"]')?.scrollWidth ?? null, sheetWidth: document.querySelector('[data-testid="library-sheet"]')?.clientWidth ?? null,

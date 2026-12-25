@@ -8,11 +8,32 @@ The switch is `art.muscleLayer`. It ships 0: nothing of this loads and the Muscl
 
 ## 1. Where we stand, 0 to 10
 
-@SCORES@
+Judged by eye from our own pictures: the stage on a phone-sized screen and on a desktop-sized one, front and back, before (`art.muscleLayer` 0)
+and after (1). "After" is the three proof exercises; the rest of the library is in the last column.
+
+| What a person sees | Before | After, on the three | What the rest of the library gets with the switch on |
+|---|---|---|---|
+| Body quality | 4: today's kit body | 5 on the kit body, 7 on the finished 1v1 player | The same body |
+| Muscle shape and detail | 2: flat patches of paint on a grey body | 7: separate muscles with fibres, tendons, gaps and height | The same 7: the shapes are on the body, not on the exercise |
+| Muscles lighting in time with the rep | 0: the body stood still | 7: bright on the working part, dimmer on the return, dark at rest | 3: the exercise plays, the right muscles are lit, evenly. No timing is claimed |
+| Main and helping muscles told apart | 5: yellow and blue patches | 8: gold muscles, dimmer blue helpers, everything else steps back | 8 |
+| Camera and speed control | 4: turn only | 7: turn, pause, normal, half and quarter speed | 7 |
+| Front, back, turn | 7 | 8: it opens on the side that shows the main muscle, and a push-up is seen from under it | 7: most floor moves have not been looked at one by one |
+| Cues and common mistakes | 7: every entry has both, about 3 cues and 2 mistakes, in words | 7: unchanged | 7 |
+| Exercises with a true moving demo | 5: 2,650 of 5,026 (247 more are held poses, 2,129 have none) | 5: unchanged, this lane adds none | 5 |
+| Phone speed | 7 | 6: see section 5 | 6 |
 
 ### The gaps, in the order a person training would notice them
 
-@GAPS@
+1. **Two in five exercises have nothing to watch** (2,129 of 5,026). Section 6 is the plan.
+2. **The timing is right on 240 entries only.** The other moving ones light evenly. Section 6, part A.
+3. **The person.** The kit body's shirt, hands and hair are the weak part of the picture now. The finished man and woman fix it (section 4).
+4. **One layer deep.** We draw what lies on top. A deep muscle (the rotator cuff, the deep hip and tummy muscles) lights the area over it,
+   with no way to lift the top one off.
+5. **Mistakes are words, not pictures.** Showing the wrong rep next to the right one would need a second loop an exercise.
+6. **Muscles do not really bulge.** They rise a little when they work; they do not shorten and thicken like the real thing.
+7. **The push-up's hands are not planted.** Measured on the kit body: the wrists ride up and down 3 cm through the rep and the toes sit
+   2 to 3 cm in the floor. That is the move, not the muscles, and it was there before this lane. A fix for whoever owns the loop.
 
 ## 2. Where real muscle shapes can come from
 
@@ -78,7 +99,23 @@ hip and leg) and TeachMeAnatomy (the page named).
 writes `public/models/muscle/<id>.felm`, its phone file, and the head's box in `muscles.json` that tells the stage whose layer it is. The
 pictures are shared, so a new body never needs new art. Then add the id to the list in `lib/babylon/library/muscleLayer.test.ts`.
 
-@NEEDS@
+**It works on a man, a woman, and the finished player.** `kit-male`, `kit-female` and `hero-one` are built. `hero-one` is the test that
+matters: that file has no skin under the clothes, so the command finishes the body from the kit it was made from (91 % of the skin that is
+there matches it within 1.5 mm).
+
+**What the lanes building the new people need to give us** (`cast-one`, `hero-closet`; nothing of theirs was changed):
+
+1. The same 22 joints, in the same resting places. If a joint moves by more than 4 mm the stage refuses the layer and shows today's view.
+2. The skin still in the kit's vertex order. Best: the whole naked body saved beside the file as `body.npz` (`p` positions in metres, `W`
+   weights to the 22 joints, `sex`). Then `--who body.npz` is exact, even if the body's build was changed.
+   Without it, a body whose build differs from the kit's gets the kit's shape under the clothes.
+3. The head's skin left in the file, in a mesh named `Body` or `Body_face`: it is how the stage knows whose body it is. Two people with the
+   same head to 4 mm would be taken for each other.
+4. Clothes named `Kit_tops…`, `Kit_shorts…`, `Kit_shoes…`, and hair on the head joint. A phone file that joins them in one piece works too.
+5. One run of the command for each person, and a look at the pictures: `OUT=<dir> WEAR=<file> FADE=1 npx tsx scripts/probes/_library-anatomy.mts layer`.
+
+The library stage wears whatever body the player wears (`exercise-stage.tsx` asks the same place as every mode), so once `hero-closet` puts a
+new person on, the muscles follow with nothing to change here.
 
 ## 5. What it costs on a phone
 
