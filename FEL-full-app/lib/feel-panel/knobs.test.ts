@@ -1359,4 +1359,12 @@ describe('the feel knob catalogue', () => {
     const [file, name] = k.source.split(' ');
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
+
+  it('lane/rig-bar: the extended skeleton ships 0, beside its constant, and waits for the owner', () => {
+    const k = FEEL_KNOB_BY_ID.get('anim.rigExtras')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Art · players']);
+    expect(k.label + k.hint).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
 });
