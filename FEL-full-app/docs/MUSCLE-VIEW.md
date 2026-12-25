@@ -134,7 +134,7 @@ today's Muscles tab against the new one, in the same run. This is not a phone: r
 
 | | Today's Muscles tab | Muscle layer | The Demo tab, same squat |
 |---|---|---|---|
-| Extra download | 0 | 0.6 MB of shapes and pictures, and 44 KB of code | 0 |
+| Extra download | 0 | 0.7 MB of shapes and pictures, and 44 KB of code | 0 |
 | Stage ready | 9.8 s | 12.7 s (box noise: the other pair was 13.7 and 14.5) | 12.9 s |
 | The muscles, after the stage is ready | in the first picture | 1.4 to 2.4 s later. The person shows first, then fades | not shown |
 | Script time a frame, middle | 20 ms | 6 ms (the other pair 21 and 14) | 9 ms |
@@ -145,6 +145,8 @@ today's Muscles tab against the new one, in the same run. This is not a phone: r
 
 The library stage has no row of its own in `mobileBudget.json`. With 7 parts and one body it is
 under the smallest parts limit of any mode; the 13 MB of pictures was counted, the stage's whole picture memory was not. With the switch at 0 the page asks for none of the muscle files.
+The pictures were redrawn on 2026-12-25 with sharper fibres (0.1 MB more to download, the same size in memory). If the muscle pictures
+cannot be drawn on a device, the person stays whole: nothing is faded until the layer is ready.
 
 **Not measured: a real phone.** The frame time there is the graphics chip's, and this box has none. That is the check to do before the
 switch goes to 1.
