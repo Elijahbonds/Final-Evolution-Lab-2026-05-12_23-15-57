@@ -3542,6 +3542,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'At 1 a bone that would jump in one frame goes on at the speed it had and gives the jump back over about a sixth of a second, and the arm that catches the ball comes back smoothly with the ball in its hand. At 0 it is held to the pace of the row above, which starts and stops in one frame. The clips keep their own clock: no press is answered later.',
   },
   {
+    id: 'anim.polishLand', label: 'A foot that lands: slides in at the speed of the clip (0) / slows as it comes down (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · polish',
+    source: 'lib/babylon/anim/animPolish.ts POLISH_LAND',
+    hint: 'At 1 a foot that comes down while the body moves slows over the last few centimetres and stands where it touches; what it is short of the clip it makes up the next time it lifts. It only changes how the feet are drawn: the body, its speed and every press stay as they were. Needs the foot lock on. The trade, read in live games with the other motion switches on: planted feet 2.0 to 6.0 cm a frame go to 1.6 to 2.2; joint pops for you in 1v1 go from 106 a minute to 116 (today 204).',
+  },
+  {
     id: 'anim.polishPhone', label: 'Animation polish on a phone: none (0) / feet (1) / + hands (2) / + head and eyes (3)', def: 3, min: 0, max: 3, step: 1, unit: '', group: 'Anim · polish',
     source: 'lib/babylon/anim/animPolish.ts POLISH_PHONE',
     hint: 'How much of the polish a phone runs (it is CPU: a few bones a body). The knobs above still switch each part.',
@@ -4093,6 +4098,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'anim.cleanClipsOn', label: 'Clips cleaned in Blender: as before (0) / the cleaned ones (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
     source: 'lib/babylon/anim/cleanClips.ts CLEAN_CLIPS_ON',
     hint: 'Read when a body spawns (a new game). Every clip that has a cleaned version plays it: feet on the floor instead of through it, no one frame jumps, elbows that do not fold through the arm, the spine and the shoulder blades sharing a turn. Same names, same lengths, same timing. Every mode except the Physics Arena.',
+  },
+  // ── lane/motion-dunks (2026-12-25, owner on the rebuilt between-the-legs: "It looks awkward") ──
+  {
+    id: 'anim.wholeDunkOn', label: 'Contest between-the-legs: moves laid on the jump, as before (0) / one whole take, the world slowed in the air (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/core/WholeDunk.ts WHOLE_DUNK_ON',
+    hint: 'Needs anim.captureMovesOn at 2, and a new game. From the last stride to the end of the landing the body and its path are one take of ours at life speed; the player, ball, net and crowd slow together in the air. The slam window is as long in real seconds as before. Props, lobs and passes keep the jump they had.',
   },
   // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
   {

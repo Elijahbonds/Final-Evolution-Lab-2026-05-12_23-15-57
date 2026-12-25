@@ -29,8 +29,8 @@ bounces differently, so read these as "about".
 rows they are now at or near 0. What is left is listed in section 6.
 
 **Feet.** How far a planted foot moves in one frame, 9 frames in 10 stay under this (the bar is 3 cm). 1v1: you 2.5 → 3.4 cm, the opponent 2.2 → 3.5.
-3v3: you 2.5 → 6.5, the others 2 to 5 → 6 to 8. **This got worse, and it is the price of the smoother joins:** a body that carries its speed into
-the next move is still travelling when the foot is down. It is the first thing to close next (section 6). 3-Point reads 12.7 cm before,
+3v3: you 2.5 → 6.5, the others 2 to 5 → 6 to 8. **This got worse, and it was a fault, not the price of the smoother joins** (corrected 2026-12-25): the rule
+that keeps a standing leg out of a join never found a leg on a player in a match. Fixed; the new readings are in section 6. 3-Point reads 12.7 cm before,
 Flight Night 18.8 → 14.2 and the dunk duel 12.0 → 14.5: there the count is taken on feet that are leaving or meeting the floor in a jump.
 
 **Press to motion** (the first frame a bone answers): 17 ms in the middle case in the 3-Point and the dunk duel, before and after. The older
@@ -192,8 +192,8 @@ Labels for all 47 are in `docs/CAPTURE-TAKES.md`, one page, all guesses: **pleas
 1. **The ball hand.** Eased now: the arm takes or gives up the ball over a tenth of a second, as drawn. The ball, its flight and the button are as they were, and a hand that has just
    caught it is never drawn more than 10 cm from where it holds it. The pops that
    came from it went 93 → 90 a minute for you and 99 → 74 for the opponent in 1v1, the hard ones 3 → 1 and 8 → 3.
-2. **Feet at the joins.** With the smoother joins on, a planted foot moves 3.4 cm a frame in 1v1 and 6 to 8 in 3v3, over the 3 cm bar and over today's. A foot that
-   is down should end the carry in that leg. First in line.
+2. **Feet at the joins.** Closed on 2026-12-25, behind `anim.polishCarryOn` and the new `anim.polishLand` (both off). A leg is now kept out of a join as it was meant to be, and a landing foot slows before it touches.
+   Live: 1v1 1.6 and 1.9 cm a frame, 3v3 2.0 to 2.2 for all six (today 2.2 to 6.9; bar 3.0). The table and the trade: `docs/FEEL-PANEL.md`, next to the knob.
 3. **Computer players who coast.** In 3v3 a man can glide for a moment in his standing pose. The game asks for the pose before it stops him.
 4. **The hard defensive slide and the close-out.** Their legs run at the wrong length for the speed the game moves them. A longer stride would need the stride number
    in the game changed (3.6 m a second today): your call.
