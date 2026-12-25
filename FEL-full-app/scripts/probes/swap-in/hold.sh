@@ -14,6 +14,6 @@ for j in "$@"; do IFS='|' read -r tag modes profs who feel <<< "$j"; key=$(echo 
   f=$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "${feel:-{\}}")
   case $tag in
     perf-*) ( PAGE="http://127.0.0.1:$PORT/si.html" QUERY="?perf=off&who=$who&feel=$f" MODES=$modes PROFILES=$profs OUT="$OUT" TAG="$tag" SEED=7 RASTER=4 THROTTLE=4 SECONDS=6 IDLE_REAL_MS=3000 timeout $left npx tsx scripts/probes/_perf-sweep.mts > "$OUT/$key.log" 2>&1 && touch "$OUT/$key.done" ) & ;;
-    *) ( PAGE="http://127.0.0.1:$PORT/si.html" QUERY="&who=$who" MODES=$modes PROFILES=$profs OUT="$OUT" TAG="$tag" FEEL="${feel:-{\}}" BUDGET_S=$left timeout $left npx tsx scripts/probes/one-look/shots.mts > "$OUT/$key.log" 2>&1 && touch "$OUT/$key.done" ) & ;;
+    *) ( PAGE="http://127.0.0.1:$PORT/si.html" QUERY="&who=$who" MODES=$modes PROFILES=$profs OUT="$OUT" TAG="$tag" FEEL="${feel:-{\}}" BUDGET_S=$left timeout $left npx tsx scripts/probes/one-look/shots.mts > "$OUT/$key.log" 2>&1; ls "$OUT/$tag-$modes-$profs.jpg" > /dev/null 2>&1 && touch "$OUT/$key.done" ) & ;;
   esac; PIDS+=($!); done
 for p in "${PIDS[@]:-}"; do wait $p; done
