@@ -3800,6 +3800,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/library/muscleLayerKnob.ts MUSCLE_LAYER',
     hint: 'The main muscles light gold through the working part of the rep and ease in the return; the helpers are blue and dimmer. Slow motion, pause, front and back. Bodies with a muscle layer: the man, the woman and the finished 1v1 player; any other body keeps the coloured view. 0 = nothing of it loads. Reopen the exercise to see a change.',
   },
+  // ── cast-one (lane/cast-one, 2026-12-24): the second finished character, a woman, for the owner's look ──
+  {
+    id: 'art.castOne', label: 'The 1v1 player: the finished woman, a preview (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/castOne.ts CAST_ONE',
+    hint: 'The second finished character, made by the same command as the first: her own face, braids, body and kit in one file, on the same skeleton and moves. Only the player in 1v1 and only while this is on; the finished man goes first when both are on. 0 = nothing of it loads. Takes a new match, or ?art.castOne=1 for one load.',
+  },
+  {
+    id: 'art.skinEdge', label: 'Finished players only: soft warm light where skin turns out of the light (1) / a hard edge (0)', def: 1, min: 0, max: 2, step: 0.1, unit: 'x', group: 'Art · players',
+    source: 'lib/babylon/core/skinEdge.ts SKIN_EDGE',
+    hint: 'Light goes a little way into skin and comes out redder, so a face has no hard line between lit and dark. Costs no texture and no draw. It only reaches the finished players (art.heroOne, art.castOne), which ship off, so nothing in the game changes with this alone. Takes a new match.',
+  },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',

@@ -8662,6 +8662,16 @@ as today, and the console says why (`[FEL-HERO]`). The full list is `docs/HERO-C
 
 Built by `scripts/avatar/hero-one/build.py` with no hand steps; sources and licences are in `public/models/players/hero-one/CREDITS.md`.
 
+## Finished players: the woman, and soft skin edges (lane/cast-one, 2026-12-25)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `art.castOne` | 0 | 1 = the 1v1 player is the finished woman, a preview. 0 = as before: none of it loads |
+| `art.skinEdge` | 1 | Finished players only: soft, warmer light where skin turns out of the light. 0 = a hard edge |
+
+Both do nothing while `art.heroOne` and `art.castOne` are 0. Read when the body spawns: start a new match, or open the page with `?art.castOne=1`.
+How these characters are made and scored: `docs/CAST-ONE.md`. How to make another: `docs/MAKE-A-CHARACTER.md`.
+
 ## motion-bar: how the players move (group "Anim · hoops", lane/motion-bar, 2026-12-24)
 
 | knob | ships | what it does |

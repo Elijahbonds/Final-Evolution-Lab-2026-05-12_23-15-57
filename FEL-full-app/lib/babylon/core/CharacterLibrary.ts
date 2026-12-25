@@ -45,6 +45,8 @@ import { bodyFor, isHeroOneUrl, placeOf, type BodyAnswer } from './playerBody'; 
 import { dressHeroOne, isDressed } from './heroOneDress';
 import { canPaint } from './heroOnePaint';
 import { finishHeroOne, isFinishedBody, markFinished } from './heroOne';   // lane/hero-one (art.heroOne)
+import { castOneUrl, hideUnderBody, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
+import { softenSkinEdge } from './skinEdge';   // lane/cast-one: finished bodies only
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
 import { ownMaterials } from './mirrorLook';   // models-q: a second body in the player's own look
 import { optOutAccessories, playerWearsOwnAccessories } from './playerAccessories';
@@ -336,6 +338,9 @@ export const CharacterLibrary = {
       url = body.url; playerFallback = body.fallback;
       if (body.finished && body.wear === 'dress') heroLook = id;
       if (body.finished || body.why.length) console.info(`[FEL-HERO] ${body.finished ? body.wear : `today's body: ${body.why.join('; ')}`}`);
+      // lane/cast-one (art.castOne, 0 = never): the finished woman on the live 1v1 player, a preview; today's body if her file will not load
+      const cast = role === 'player' && !mirror && !opts.wears && !opts.todayBody && !body.finished ? castOneUrl((scene.metadata?.felModeId as string | undefined) ?? null, heroTierOf(scene), readCastOne()) : null;
+      if (cast) { playerFallback = body.url; url = cast; }
     }
     // M105 (Path A): the Meshy hero GLB is visually broken. When
     // PROCEDURAL_CHARACTERS is on, bypass the GLB entirely and spawn a clean,
@@ -437,7 +442,7 @@ export const CharacterLibrary = {
     root.rotation = new Vector3(0, opts.yawRad ?? 0, 0);
     root.scaling.setAll(opts.scale ?? 1);
 
-    const finished = isHeroOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
+    const finished = isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl);   // lane/hero-one: a body that arrives dressed; the steps that dress a body skip it
     if (finished) markFinished(root);
     const dressed = finished ? heroLook : null;
     if (mirror || dressed) ownMaterials(root, meshes);   // models-q: before the shading and the identity write on one
@@ -503,6 +508,7 @@ export const CharacterLibrary = {
         refuse(scene, dressed); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, opts);
       }
     } else applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
+    if (finished) { softenSkinEdge(meshes); hideUnderBody(meshes); }   // lane/cast-one
     // ACCESSORIES (appearance pass, 2026-09-16) — OPT-IN, and here is why.
     //
     // The wardrobe is two tops, one short and two shoes, so without something every character in the game is the same

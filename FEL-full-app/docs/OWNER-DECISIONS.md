@@ -2752,7 +2752,11 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
   recommended replacing players built from loose parts with single finished characters: the clothes modelled in, on the same skeleton
   and moves. Whole outfits swap, instead of mixing any shirt with any shorts.
 - **Owner: "Yes"** to building ONE player for 1v1 first, with nothing in the live game changing until the owner approves it.
-- **Not approved yet:** the rollout (the player's body, then the 24 rivals). It waits for the owner's look at that first player.
+- **Approved as the new standard, with a higher bar (owner, 2026-12-24, after seeing the side-by-side sheet):** "Use the new models." and
+  then "The ones that beat Avaturn and jump force and 2k." He had set the same bar on 2026-12-21: "My character models need to beat 2k and
+  jump force." So hero-one is the approach, not the finished quality: `lane/cast-one` raises him and one woman to that bar before anyone
+  builds a cast (`docs/CAST-ONE.md`). Those names are quality bars only: nothing of theirs is copied, and no game text or code names them.
+  The rollout (the player's body, then the 24 rivals) waits for the owner's look at those two; both stay behind knobs at 0.
 - `assumption:` the base body is MakeHuman's, not Meshy's, because of the owner's 2026-10-16 call. The coordinator's choice, flagged.
 - The switch is `art.heroOne`, and it ships 0.
 
