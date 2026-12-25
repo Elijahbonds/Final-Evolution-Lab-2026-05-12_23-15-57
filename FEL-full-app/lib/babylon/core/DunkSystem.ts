@@ -163,12 +163,13 @@ export function runwayTrickById(id: RunwayTrick['id']): RunwayTrick { return RUN
 export const RUN_COMMIT_TEACH = 'GO UP';
 /** Runway tricks thrown from standing, not on the run. */
 export const STANDING_ONLY = new Set(['selflob']);
-export function runwayTeachLine(s: { distToLine: number; speed: number; ballThrown: boolean; committed?: boolean; dubble?: boolean }): string {
+export function runwayTeachLine(s: { distToLine: number; speed: number; ballThrown: boolean; committed?: boolean; dubble?: boolean; also?: string }): string {
   if (s.ballThrown) return 'CATCH IT — take it to the rim';
   if (s.dubble) return 'DUBBLE UP — A to go up over him · the ball comes off his head in the air';   // DUNK MOTION phase 10
   const moves = RUNWAY_TRICKS.filter((t) => t.teach && !STANDING_ONLY.has(t.id))
     .map((t) => `${t.btn}${t.dir ? `+${t.dir.toUpperCase()}` : ''} ${t.teach}`);
   if (!s.committed) moves.unshift(`Y ${RUN_COMMIT_TEACH}`);
+  if (s.also) moves.push(s.also);   // lane/motion-dunks: the between-the-legs on the last steps, while its switch is on
   return `${moves.join(' · ')} — then release to jump`;
 }
 /** A dunk that catches its own toss (or a passer's) is judged on top of the flight. */

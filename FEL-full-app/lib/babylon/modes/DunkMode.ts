@@ -23,7 +23,7 @@ import {
   freshStakes, call as callTrick, spendAttempt, attemptsLeft, canRetry,
   stakesScale, callLanded, stakesLabel, callPreview, type Stakes,
 } from '../core/DunkStakes';
-import { nextPropCategory, stepPropInCategory, guestSlamFactor, idleTip, trickInput, PROP_CATEGORY_LABEL, RUNWAY_TIPS, type PropCategory, type PropRing } from '../core/DunkAssist';   // IMPROVE (2026-10-06)
+import { nextPropCategory, stepPropInCategory, guestSlamFactor, idleTip, trickInput, PROP_CATEGORY_LABEL, RUNWAY_TIPS, WHOLE_TEACH, WHOLE_TIP, type PropCategory, type PropRing } from '../core/DunkAssist';   // IMPROVE (2026-10-06)
 import { readWalkOut, saveWalkOut, countPlay, musicCredential, type WalkOut } from '../music/WalkOut';
 import { resolveWalkOut, walkOutLine, type WalkOutCue } from '../music/WalkOutCue';
 // PIPELINES (2026-10-06): the walk-out plays on the MUSIC bus, from your song or a soundtrack hype track, credited.
@@ -927,7 +927,7 @@ export const DunkMode: ModeDefinition = (() => {
   let launchRange = 0, launchSide = 'HEAD-ON';
   let standingTips: readonly string[] = RUNWAY_TIPS;
   /** The standing tips, rebuilt only when the night's memory changes (never per frame). */
-  function refreshTips(): void { standingTips = [...RUNWAY_TIPS, freshTip(nightMemory, DUNK_TRICKS)]; }
+  function refreshTips(): void { standingTips = [...RUNWAY_TIPS, freshTip(nightMemory, DUNK_TRICKS)]; if (feel('anim.wholeDunkOn', WHOLE_DUNK_ON) >= 0.5) standingTips = [...standingTips, WHOLE_TIP]; }
   function clearBeats(ctx: ModeContext): void {
     beatAt = -1; beatMarks = []; armedGrade = null; beatSlam = null;
     if (beatStripSent !== '') { beatStripSent = ''; ctx.setHud({ beats: '' }); }
@@ -2419,7 +2419,7 @@ export const DunkMode: ModeDefinition = (() => {
         // list now, and it turns into DOUBLE-UP the moment the double-up is actually on. Only pushed on CHANGE: a HUD
         // write every frame is a React render every frame.
         if (!runwayBeat) {
-          const line = runwayTeachLine({ distToLine: player.root.position.z - gatherLine(), speed: holdRunSpeed, ballThrown: lob.thrown, committed: curveSide !== 0, dubble: isDubble(prop) });
+          const line = runwayTeachLine({ distToLine: player.root.position.z - gatherLine(), speed: holdRunSpeed, ballThrown: lob.thrown, committed: curveSide !== 0, dubble: isDubble(prop), also: wholeWanted() ? WHOLE_TEACH : undefined });
           if (line !== teachHint && turn === 'player') { teachHint = line; ctx.setHud({ hint: line }); }   // (phase 11: the move list is the player's — the rival's turn keeps his line)
         }
         // the SELF-LOB prop tosses itself ahead of the takeoff when the runner has not thrown it by hand

@@ -8710,6 +8710,9 @@ passes and props keep the jump they had, and so does any other dunk: nothing sta
 
 A second trick on top of it takes him back to the game's own jump over 0.35 s.
 
+**FLAG, a press that changes with the switch:** down + B in about the last 0.3 s of the run was the kick-up; it is this dunk there. The line on the run ("B+DOWN on the last
+steps BETWEEN THE LEGS"), a standing tip and a row on the controls sheet say so, each only while the switch is on (the sheet reads the shipped value).
+
 **Numbers this switch sets, from what to what** (only while the take plays; with the switch at 0 every one of them is as it was):
 
 | What | From | To | Why |
