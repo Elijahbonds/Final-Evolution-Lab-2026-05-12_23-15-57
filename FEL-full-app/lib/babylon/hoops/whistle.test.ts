@@ -31,8 +31,9 @@ describe('the whistle stops the play', () => {
   it('both modes ask it wherever a shot starts, and every call that waits goes through it', () => {
     for (const f of ['OneVOneMode', 'ThreeVThreeMode']) {
       const s = readFileSync(path.resolve(__dirname, `../modes/${f}.ts`), 'utf8'), body = (name: string): string => s.slice(s.indexOf(`function ${name}(`), s.indexOf(`function ${name}(`) + 420);
-      for (const n of ['startDunk', 'startFootwork', 'stripBall', 'handCheckFoul']) expect(body(n), `${f} ${n}`).toContain('if (whistle.dead) return');
-      expect(s).toMatch(/if \(!whistle\.dead && [^\n]*actionHeld > 0\.02 \|\| shotBuffer\.consume\(\)/);
+      for (const n of ['startDunk', 'startFootwork', 'stripBall', 'handCheckFoul', ...(f === 'ThreeVThreeMode' ? ['teammateShoots'] : [])]) expect(body(n), `${f} ${n}`).toContain('if (whistle.dead) return');
+      expect(s).toMatch(/if \(whistle\.dead\) shotBuffer\.clear\(\);[^\n]*\n\s*else\n\s*if \([^\n]*actionHeld > 0\.02 \|\| shotBuffer\.consume\(\)/);   // on its own line: the shot's own line is other guards' to read
+      expect(s).toMatch(/if \(!whistle\.dead\)[^\n]*\n\s*\{ \/\/ H2e [^\n]*THE HOP STEP ON A DOUBLE TAP/);
       // a call from the book is never carried out by a bare timer while the ball is live
       expect(s.match(/[^a-zA-Z]later\(\d+, \(\) => \(call\.ball === 'me'/g) ?? [], f).toEqual([]);
     }
