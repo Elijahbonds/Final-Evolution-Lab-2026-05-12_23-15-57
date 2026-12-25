@@ -8691,3 +8691,12 @@ No speed, distance, timing window or hitbox changes with any of them. What was m
 It is read when an exercise opens (or `?art.muscleLayer=1` on a page load). Bodies with a muscle layer: the kit man, the kit woman and the
 finished 1v1 player. Any other body (the 3D scan) keeps the coloured view. Three exercises have checked timing: a squat, a hinge, a push-up;
 on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the rest.
+
+## swap-in (2026-12-25): the finished players are on
+
+| knob | was | ships | what changes |
+|---|---|---|---|
+| `art.heroOne` | 0 | **2** | the player stands in the finished body, in their own skin, hair, face, colours, number and name, in 1v1, 3v3, 3-Point, the Dunk Contest, Dunk Duel, the profile, the Closet, the Creator and the workouts. A player who chose a woman's body gets the finished woman |
+
+Set it to 0 and every old body is back, at once. A player whose look the finished body cannot show in full keeps the body they had. The owner's account keeps its
+scan. The Physics Arena is untouched. `docs/HERO-CLOSET.md` has the table of looks, places and numbers.

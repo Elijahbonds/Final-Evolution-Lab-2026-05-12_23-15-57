@@ -2,11 +2,12 @@
 
 Owner, 2026-12-24: the finished character is the body he wants on the player, and the goal is **one character, the same one, everywhere a player sees
 themself**: the modes, the builder, the profile, the workouts. This page says what of a player's own look that body can show, who gets it, where, and
-what is still needed. The knob is **`art.heroOne`**, which ships **0** (today's player, nothing new loads):
+what is still needed. The knob is **`art.heroOne`**. It ships **2** since 2026-12-25 (`lane/swap-in`; owner:
+"Let's swap the good models in instead too", "All new bodies everywhere, no more weak models"). Set to **0** it brings every old body back, and nothing new loads:
 
 | value | what happens |
 |---|---|
-| 0 | as before, everywhere |
+| 0 | the old bodies, everywhere |
 | 1 | the preview hero-one shipped: in 1v1 every player gets the finished body as it was made, whatever they chose |
 | **2** | **the finished body, in every place checked with it (section 6; the four hoops modes, Dunk Duel, the profile, the Closet, the Creator and the workouts), where every part of the player's look shows on it; everybody else keeps today's body, unchanged** |
 | 3 | the same, and also in the places still being checked: for judging, not for players |
@@ -120,8 +121,8 @@ Same names and it drops in with no code change:
 | **Creator** | **checked** | nothing; the same swap. On a phone it loads the finished body's phone file (2.2 MB; today's body there is the computer's, 3 MB) |
 | **Workouts, the exercise library, drills** | **checked** | nothing. **The Muscles tab stands on today's body**, coloured, as before: the finished body has no skin under its clothes. It is fetched when the tab is first opened. One body for both needs a bare finished one. Hands meet the pull-up and dip bars exactly where today's do: neither body closes its fingers on them |
 | **Motion lessons** | being checked | hands and feet against the recording |
-| 3v3, 3-Point, Carnival | being checked | the phone rows with it in them |
-| Dunk, Dunk Duel | being checked | the phone rows; the dunks' own clips checked for tearing |
+| **3v3, 3-Point, Dunk, Dunk Duel** | **checked** (`lane/swap-in`) | section 8 |
+| Carnival | being checked | the phone rows with it in them |
 | Venice hub, the Coast, the city, the Sanctuary | being checked | the phone rows |
 | Adventure, Adventure BR | being checked | the phone rows; what he carries sits on today's measurements |
 | Karate (both), Showdown, Duel, Mixed Combat | today's body | their own outfit on this body: a basketball kit is wrong there |
@@ -164,3 +165,31 @@ When a finished body gets extra arm and hand joints, code that reads its weights
 | `scripts/probes/hero-closet/shots.mts` | poses every body by joint name, and aims its cameras at Head | a joint missing from the frozen pose keeps its rest pose |
 
 `playerBody.ts`, `heroOneWho.ts`, `heroOnePaint.ts`, `heroOne.ts` and `heroOneSwitch.ts` read no joint and no weight.
+
+## 8. The hoops modes, today to new (`lane/swap-in`, 2026-12-25)
+
+**No clip tears.** Every clip each mode may play, on today's two bodies and the finished pair, computer and phone files (`scripts/probes/swap-in/tear.mts`): the
+longest an edge of the body or its clothes grows past its rest length, scaled to the body.
+
+| clips of | today's man | today's woman | him, computer / phone | her, computer / phone |
+|---|---|---|---|---|
+| 1v1, 3v3 (184), Dunk, Dunk Duel (72) | 27.8 cm | 41.8 cm | TEAR_HIM | TEAR_HER |
+| 3-Point (131) | 16.7 cm | 26.2 cm | TEAR3_HIM | TEAR3_HER |
+
+All of them are the shorts between spread legs.
+
+**Who keeps today's body.** Of the 212 choices the Closet offers (106 for a man, the same for a woman), taken one at a time, **160 show on the finished pair**
+(`scripts/probes/swap-in/covered.mts` asks the rule and lists them). The rest, each with the lane that opens it:
+
+| still on today's body | how many of the choices | opened by |
+|---|---|---|
+| 17 hair styles: Curly, Straight, Wavy, Bun, Ponytail, Bald, Hijab, Bantu Knots, Afro Puffs, Headwrap, Long Layered, Bob, Top Knot, Space Buns, Pigtails, Braided Ponytail, Streaks | 17 of 35 | `lane/builder-bar` |
+| Lab Visor, Flow Headband, Shard Chain, Power Sleeve | 4 of 4 | `lane/builder-bar` |
+| Bonds, Diamond Club and Gridiron jerseys, Glitch Shorts, Evolution Low-Tops, and everything from the season pass | 5 of 8 in the store | `lane/builder-bar` |
+| Creator parts, paint, clothes, suits, special eyes; a sculpted body; a height or build of their own; beards; beads and cuffs | | `lane/builder-bar` |
+| the owner's account | | his rebuilt character, once he has seen it and said yes |
+
+**Hair.** Each of the 18 open styles was put beside today's body in the same picture, on him and on her: none looks worse than today's. At the 1v1 camera these still
+read as a smooth cap: Cropped, Swept, Buzz, Waves, Taper, Drop Fade, High-Top Fade, Frohawk, Mullet, and the Afro as a helmet. Locs, Twists and his Box Braids
+still stand up in loops at the parting. `lane/builder-bar` is remaking all of them under the same names. A woman in another cut than her braids shows a faint
+painted hairline on her forehead close up, until the cleaned skin pictures beside her file are used (the same lane).
