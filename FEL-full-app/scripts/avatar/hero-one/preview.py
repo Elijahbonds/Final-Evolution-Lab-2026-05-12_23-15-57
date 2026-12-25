@@ -14,7 +14,7 @@ POSES = {
     'crouch': {'Spine': R(X, 22), 'Spine1': R(X, 12), 'LeftUpLeg': R(X, -88) @ R(Z, 14), 'RightUpLeg': R(X, -88) @ R(Z, -14), 'LeftLeg': R(X, 105), 'RightLeg': R(X, 105), 'LeftArm': R(Y, -60) @ R(Z, -45), 'RightArm': R(Y, 60) @ R(Z, 45), 'LeftForeArm': R(Y, -40), 'RightForeArm': R(Y, 40)},
     'layup': {'LeftArm': R(Z, -60), 'RightArm': R(Z, -75), 'RightShoulder': R(Z, -20), 'RightUpLeg': R(X, -95), 'RightLeg': R(X, 95), 'LeftUpLeg': R(X, 12), 'Spine1': R(Y, 12)},
 }
-def game_pose(s): f, k = s.split('#'); q = json.load(open(f))[k]; return np.stack([np.array(q[b], float).reshape(4, 4) for b in BONES])   # scripts/probes/hero-one/poses.ts
+def game_pose(s): f, k = s.split('#'); q = json.load(open(f))[k]; return np.stack([np.array([*q[b][:12], 0, 0, 0, 1], float).reshape(4, 4) for b in BONES])   # scripts/probes/hero-one/poses.ts
 g = Glb(SRC); bpy.ops.wm.read_factory_settings(use_empty=True); addon_utils.enable('cycles'); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SPP; sc.cycles.use_denoising = False; sc.cycles.seed = 1; sc.cycles.transparent_max_bounces = 64      # hair is a stack of see-through layers
 try: sc.cycles.use_denoising = True; sc.cycles.denoiser = 'OPENIMAGEDENOISE'
 except Exception: pass
@@ -76,12 +76,12 @@ V = {   # target, distance, yaw (0 = in front), pitch, vertical fov, aspect
     'neck': (head + [0, -.02, 0], .8, 75, 5, 14, 1), 'neckb': (head + [0, -.03, 0], .8, 205, 8, 14, 1), 'chin': (head + [0, .0, .04], .8, 30, -25, 14, 1),
     'hips': (hips + [0, -.15, 0], 1.7, 25, 2, 27, .85), 'hipsb': (hips + [0, -.15, 0], 1.7, 205, 2, 27, .85), 'under': (hips + [0, -.2, 0], 1.5, 20, -28, 27, .85),
     'full': (mid, 4.6, 24, 6, 27, .55), 'fullb': (mid, 4.6, 204, 6, 27, .55), 'fulls': (mid, 4.6, 90, 6, 27, .55), 'play': (mid, 9, 30, 28, 14, .7),
-    'shoe': (np.array([.09, lo[1] + .07, .06]), .8, 62, 18, 27, 1.3), 'shoes': (np.array([0, lo[1] + .08, .05]), .95, 20, 25, 27, 1.3), 'shoeb': (np.array([0, lo[1] + .08, .05]), .95, 160, 15, 27, 1.3), 'hand': (None, .5, 40, 10, 27, 1),
+    'shoe': (np.array([.09, lo[1] + .07, .06]), .8, 62, 18, 27, 1.3), 'shoes': (np.array([0, lo[1] + .08, .05]), .95, 20, 25, 27, 1.3), 'shoeb': (np.array([0, lo[1] + .08, .05]), .95, 160, 15, 27, 1.3), 'hand': (None, .5, 40, 10, 27, 1), 'fingers': (None, .48, 15, 62, 27, 1), 'nails': (None, .5, 75, 30, 27, 1),
 }
 shots = []
 for v in VIEWS:
     t, dist, yaw, pit, fov, asp = V[v]
-    if t is None: t = skin(rig.at[[B['LeftHand']]], np.eye(22)[[B['LeftHand']]], M)[0]
+    if t is None: t = skin(rig.at[[B['LeftHand']]] + (0 if v == 'hand' else np.array([[.11, -.02, .02]])), np.eye(22)[[B['LeftHand']]], M)[0]
     y, q = math.radians(yaw), math.radians(pit); d = np.array([math.sin(y) * math.cos(q), math.sin(q), math.cos(y) * math.cos(q)]); e = t + d * dist
     co.location = (e[0], -e[2], e[1]); co.rotation_euler = (Vector((t[0], -t[2], t[1])) - co.location).to_track_quat('-Z', 'Y').to_euler(); cam.angle = math.radians(fov); sc.render.resolution_y = PX; sc.render.resolution_x = int(PX * asp); sc.render.filepath = f'{tmp}/{v}.png'; sc.render.image_settings.file_format = 'PNG'
     import contextlib

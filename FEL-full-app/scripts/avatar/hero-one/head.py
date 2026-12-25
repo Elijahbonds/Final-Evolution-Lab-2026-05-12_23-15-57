@@ -46,7 +46,7 @@ def join(ms):
         for k in ('p', 'n', 'uv', 'W'): r[k].append(m[k])
         r['idx'].append(m['idx'] + o); o += len(m['p'])
     return {k: np.concatenate(v) for k, v in r.items()}
-IRIS = (.046, .0165, .0060)
+IRIS = (.066, .0230, .0078)      # a warm dark brown; .046 read as the colour of the sky it reflected
 def IRIS_MEAN(iris): return np.array(iris or IRIS) * .75
 def eye_map(size=1024, iris=None):
     """The white (warm, veined toward the corners, dark under the upper lid), the limbal ring, an iris that is dished: its fibres, the
@@ -84,7 +84,8 @@ def refine(P, F, N, attrs, mask, k=.75):
     """Split the marked faces and lift the new points onto the smooth surface the normals describe (Phong tessellation)."""
     n0 = len(P); e = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); ue, inv = np.unique(e, axis=0, return_inverse=True); inv = inv.ravel(); cut = np.zeros(len(ue), bool); n = len(F)
     for r in range(3): cut[inv[r * n:(r + 1) * n][mask]] = True
+    w = weld_ids(P); wk = np.sort(w[ue], 1); _, g = np.unique(wk, axis=0, return_inverse=True); g = g.ravel()
     if not mask.all():      # the two sides of a texture seam split together, or a crack opens along it
-        w = weld_ids(P); wk = np.sort(w[ue], 1); _, g = np.unique(wk, axis=0, return_inverse=True); g = g.ravel(); hit = np.zeros(g.max() + 1, bool); hit[g[cut]] = True; cut = hit[g]
-    a, b = ue[cut].T; m = (P[a] + P[b]) / 2; pa = m - ((m - P[a]) * N[a]).sum(1, keepdims=True) * N[a]; pb = m - ((m - P[b]) * N[b]).sum(1, keepdims=True) * N[b]; q = m + k * ((pa + pb) / 2 - m)
+        hit = np.zeros(g.max() + 1, bool); hit[g[cut]] = True; cut = hit[g]
+    a, b = ue[cut].T; m = (P[a] + P[b]) / 2; pa = m - ((m - P[a]) * N[a]).sum(1, keepdims=True) * N[a]; pb = m - ((m - P[b]) * N[b]).sum(1, keepdims=True) * N[b]; q = m + k * ((pa + pb) / 2 - m); rim = (np.bincount(g, np.bincount(inv, minlength=len(ue)))[g] < 2)[cut]; q[rim] = m[rim]      # where this piece meets another the new points stay on the edge, or slits open there
     P2, F2, *A = subdivide(P, F, *attrs, mask=mask); P2[n0:] = q; return P2, F2, A

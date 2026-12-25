@@ -1,7 +1,7 @@
 // models-q: the static zone page (scripts/probes/trim-3v3/build-site.mjs's shape) for ./lod-ab.mts. The bundle's copy of
 // CharacterLibrary.ts is patched as it is read, in the PROBE'S bundle only: a spawn can be told its roster person, its look key and its
 // file, and says which it took. The app's file is untouched; a patch whose text is no longer there stops the build.
-//   node scripts/probes/models-q/build-site.mjs <siteDir>
+//   node scripts/probes/models-q/build-site.mjs <siteDir>      (ENTRY=<file.ts>: another page entry, scripts/probes/hero-closet)
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +19,7 @@ const PATCH = [
 ];
 const esbuild = createRequire(path.join(APP, 'package.json'))('esbuild');
 await esbuild.build({
-  absWorkingDir: APP, entryPoints: [path.join(HERE, 'entry.ts')], bundle: true, minify: true, format: 'iife', platform: 'browser', target: 'es2020',
+  absWorkingDir: APP, entryPoints: [path.resolve(process.env.ENTRY ?? path.join(HERE, 'entry.ts'))], bundle: true, minify: true, format: 'iife', platform: 'browser', target: 'es2020',
   tsconfig: path.join(APP, 'tsconfig.json'), define: { 'process.env.NODE_ENV': JSON.stringify(ENV) }, banner: { js: `window.process=window.process||{env:{NODE_ENV:"${ENV}"}};` },
   loader: { '.glb': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.wasm': 'dataurl' }, logLevel: 'error', outfile: path.join(SITE, 'zone.js'),
   plugins: [{ name: 'models-q', setup(b) { b.onLoad({ filter: /lib\/babylon\/core\/CharacterLibrary\.ts$/ }, (a) => {

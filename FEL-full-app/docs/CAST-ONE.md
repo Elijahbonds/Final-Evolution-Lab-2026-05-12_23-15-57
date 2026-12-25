@@ -40,6 +40,16 @@ of the running 1v1 in its own light.
 The coordinator's expected order had skin first and shoulders fifth. The pictures put the body first: hero-one kept the kit body below the neck
 exactly, and that body is slim.
 
+## Rounds 1 to 5: what changed
+
+| Round | What it did |
+|---|---|
+| 1 | A stronger body under the same 22 joints; skin made of tone, melanin and blood place by place; layered curls in place of chips; a designed jersey with real drape |
+| 2 | Her, by the same command: her own head, build and braids. Phone files cut from the desktop ones |
+| 3 | Soft shoulders in every pose, turned-in hems, face at rest, lids and lashes, numbers that read the right way round |
+| 4 | Her own face and build (she had read as him with other hair), round braids with a weave, one skin chart, the face shapes, the skin under the clothes |
+| 5 | Calm brows, brown eyes, a lower hairline, open hands with nails, no line at the neck, dark mouth corners, clean armholes |
+
 ## What a finished file carries for the creator
 
 This answers `docs/HERO-CLOSET.md` section 5, item by item. `lib/babylon/core/castOne.test.ts` and `castPaint.test.ts` hold all four files to it.
@@ -69,9 +79,14 @@ for chest, shoulders and back; one for each arm and leg, one for the neck, one f
 one ear. 12 pixels to the centimetre everywhere at 2048 (the kit body: 10, with a cut down the middle of the back and along every limb).
 
 **Saved paint moves over by itself.** Tattoos and stripes are stored in metres round and along the parts of the body, read off the bones
-(`lib/babylon/creator/paint/bodyChart.ts`), never on a picture chart. The same eleven marks on today's body and on a finished one land 1 cm apart
-on average, 2.5 cm at most, on bodies that differ by up to 3 cm. The painter must be given all the skin parts (`Body`, `Body_face`,
-`Body_under`), not `Body` alone.
+(`lib/babylon/creator/paint/bodyChart.ts`), never on a picture chart. Eleven marks on today's body and on each finished file land 0.7 cm apart
+on average, 2.6 cm at most (`castPaint.test.ts`). The painter must be given all the skin parts (`Body`, `Body_face`, `Body_under`), not `Body` alone.
+
+**What the painter must fix (lane hero-closet's file): the front of the forearm.** `bodyChart.ts` measures an arm round one straight line from
+the shoulder to the wrist. The elbow is bent 11 degrees at rest, so at mid-forearm that line runs just under the skin of the front: 5 mm under
+on the kit body, 5 mm on him, and 5 to 7 mm outside the skin on her. There the front half of the angles (-110 to 110 degrees) has no skin of
+its own, and a design laid over it shows twice, squeezed. On today's body it is squeezed already. The mend that keeps saved designs: shift the arm's line
+back into the middle of the flesh by the same amount on every body and keep the old line only to read old designs.
 
 ### The skin under the clothes
 
@@ -85,6 +100,17 @@ Put `rig_step.py` beside `build.py` with one function, `extend(prims, rig, b, wh
 and the phone file. Each part has `p n uv idx`, `W` (one column a joint of `rig.names`) and `targets`; `hlib.Rig(ibm, names, parent)` takes more joints. The
 first 22 must stay as they are (the build stops if not). `b['hands']` has the ten fingers' joints already measured. Corrective shapes are extra
 `targets`. Nothing else in the build knows how many joints there are.
+`b['felRig']`, when a step sets it, goes into the file's extras so the game knows the body has more joints. The two committed files keep the 22.
+
+`hands.py` opens the resting hand (it was half a fist) by changing the finger angles before anything is fitted to it, and makes the fingers
+fuller at the tips. It writes the new angles into `body.CURL`, which is where a rig step reads them. **Not tried together with one yet.**
+
+### Two more things a build leaves
+
+- `<work>/build/<id>/body.npz`: the whole bare body as numbers (`p` in metres, `W` weights to the 22 joints, `idx`, `sex`), in the kit's point order. The
+  muscle layer is made from it. It stays in the work folder: never commit it, never publish a picture of it.
+- `felEye` on the `eyes` material: how wet and how bright the spot on this eye may be, `coat` and `glint`. `eyeLife.ts` reads it and never goes over
+  today's values; a body without it is as before.
 
 ## The system: one spec, one command
 
@@ -101,7 +127,7 @@ expects in `public/models/players/<file name>/`: the desktop file, the phone fil
 | `face` | the face, by named sliders |
 | `skin` | `tone` (linear colour), `lips`, `palm`, `nail`; `melanin` and `blood`: how much these vary from place to place; `lines`, `veins`, `relief`, `freckles`; `photo`: the CC0 skin its fine detail comes from |
 | `hair` | `style` (`coils` or `braids`), `ink` (colour), `line` (the hairline: degrees round from the nose, height), `fade`, `fade_side`, `fade_from`, `fade_to`, `short`, `long`; for braids where rows start and how long they hang |
-| `beard`, `brow`, `open_eyes`, `iris` | optional |
+| `beard`, `brow`, `open_eyes`, `iris` | optional. `brow_level` (metres) lifts the inner ends of the brows: her resting face looked cross without it. `skin.folds` (1 as painted, 0.25 on her) softens the lines from nose to mouth |
 | `rest` | the face at rest: named face shapes and how much of each (a hint of a smile, a brow), pressed into the file, so nobody stares blankly |
 | `kit` | `number`, `main`, `panel`, `trim`, `loose` (how wide the jersey is cut) |
 

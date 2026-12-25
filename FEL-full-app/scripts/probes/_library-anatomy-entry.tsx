@@ -42,6 +42,10 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   return realFetch(input, init);
 };
 
+// ?wear=<url>: the stage's player wears this body file (the finished 1v1 player: /models/players/hero-one/hero-one.glb)
+const wear = new URLSearchParams(location.search).get('wear');
+const dressed = !wear ? Promise.resolve() : import('@/lib/babylon/core/CharacterLibrary').then(({ CharacterLibrary }) => { const spawn = CharacterLibrary.spawn.bind(CharacterLibrary); CharacterLibrary.spawn = (scene, url, o) => { (scene.metadata ??= {}).felHeroOverride = wear; console.info('[FEL-LIBRARY] wears', wear); return spawn(scene, url, o); }; });
+
 (window as unknown as { __rig: unknown }).__rig = { mode, a, b, entries: entries.length };
 
 function Stage() {
@@ -49,12 +53,17 @@ function Stage() {
   // LIBRARY-ANATOMY-2: the rig's sheet job swaps the clip on one loaded stage (window.__rigSetClip) instead of a page per clip
   const [shown, setShown] = useState<{ clip: string | null; hold: number | null }>({ clip: a || null, hold: b ? Number(b) : null });
   (window as unknown as { __rigSetClip?: (clip: string | null, hold?: number | null) => void }).__rigSetClip = (clip, hold = null) => setShown({ clip, hold });
+  const [turned, setTurned] = useState<{ view: 'demo' | 'muscles'; side: 'front' | 'back' }>({ view: new URLSearchParams(location.search).get('open') === 'demo' ? 'demo' : 'muscles', side: b === 'back' ? 'back' : 'front' });
+  (window as unknown as { __rigTurn?: (t: Partial<typeof turned>) => void }).__rigTurn = (t) => setTurned((was) => ({ ...was, ...t }));
   if (mode === 'stage') {
     return createElement(ExerciseStage, { view: 'demo', clip: shown.clip, hold: shown.hold, muscles: { primary: [], secondary: [] }, side: 'front', onState: () => force((n) => n + 1) });
   }
   const e = byId(a);
   if (!e) return createElement('p', null, `no entry ${a}`);
-  return createElement(ExerciseStage, { view: 'muscles', clip: null, muscles: muscleMap(e), side: (b === 'back' ? 'back' : 'front'), onState: () => force((n) => n + 1) });
+  // lane/muscle-view (2026-12-24): ?layer=1 plays the entry's loop under the muscle layer, as the Muscles tab does with art.muscleLayer on;
+  // window.__rigTurn({ side, view }) turns it and changes tabs on the one loaded stage
+  const layer = new URLSearchParams(location.search).get('layer') === '1', d = demoFor(e);
+  return createElement(ExerciseStage, { view: turned.view, clip: layer || turned.view === 'demo' ? d?.clip ?? null : null, hold: layer ? d?.hold ?? null : null, muscles: muscleMap(e), side: turned.side, layer, onState: () => force((n) => n + 1) });
 }
 
 function Ui() {
@@ -76,7 +85,7 @@ if (mode === 'avatar') {
   // ?w=&h= sizes the stage like the sheet does on a phone (358×268 at 390 px); default: the whole window
   const q = new URLSearchParams(location.search);
   const size = q.get('w') ? { width: `${q.get('w')}px`, height: `${q.get('h')}px` } : { width: '100vw', height: '100vh' };
-  root.render(createElement('div', { style: { ...size, background: '#07070d' } }, createElement(Stage)));
+  void dressed.then(() => root.render(createElement('div', { style: { ...size, background: '#07070d' } }, createElement(Stage))));      // (the first page raced the spawn and kept the kit body)
 } else {
   root.render(createElement('div', { className: 'min-h-screen bg-[#050505] pb-20' }, createElement(Ui)));
 }

@@ -20,8 +20,8 @@ describe('art.castOne', () => {
   });
   it('the library asks for her only for the player, after him, with the body she replaced to fall back on, and treats her as finished', () => {
     const lib = readFileSync('lib/babylon/core/CharacterLibrary.ts', 'utf8');
-    expect(lib).toContain("const cast = !one && role === 'player' && !mirror ? castOneUrl(");
-    expect(lib).toContain('if (cast) { playerFallback = plan.url; url = cast; }');
+    expect(lib).toContain("const cast = role === 'player' && !mirror && !opts.wears && !opts.todayBody && !body.finished ? castOneUrl(");
+    expect(lib).toContain('if (cast) { playerFallback = body.url; url = cast; }');
     expect(lib).toContain('isHeroOneUrl(effectiveUrl) || isCastOneUrl(effectiveUrl)');
     expect(lib).toContain('if (finished) { softenSkinEdge(meshes); hideUnderBody(meshes); }');
   });

@@ -4,8 +4,9 @@
 import sys, os, pickle; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '../hero-one'))
 from hlib import *; import rig_step as rs
 def body_of(who, data, body=None):
-    if body: return pickle.load(open(body, 'rb'))
-    from body import build_body; w = json.load(open(who)); b = build_body(os.path.join(HERE, '../../..'), data, w); b.pop('base', None); return b
+    from hands import fuller      # the build's own next step: it opens the resting hand and sets body.CURL, which the finger joints are worked out from
+    if body: return fuller(pickle.load(open(body, 'rb')))
+    from body import build_body; w = json.load(open(who)); b = build_body(os.path.join(HERE, '../../..'), data, w); b.pop('base', None); return fuller(b)
 def onto(src, out, b):
     raw = open(src, 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; g = json.loads(raw[20:20 + n]); bin_ = bytearray(raw[20 + n + 8:]); G = Glb(src); sk = g['skins'][0]; names = [g['nodes'][q]['name'] for q in sk['joints']]; assert sorted(names) == sorted(BONES), 'this file has its joints already'
     mine = [i for i, nd in enumerate(g['nodes']) if 'mesh' in nd]; prims = []
