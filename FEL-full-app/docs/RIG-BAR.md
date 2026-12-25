@@ -85,7 +85,7 @@ files, so 0 loads exactly the bytes it did. **If the owner approves:** build in 
 - **Hanging on the rim.** `rimReach.ts` `hang()` moves the hips until the palm's skin is on the iron with a nearly straight arm (97 %), by at most 60 cm up
   or 35 cm down, eased over 0.045 s, and puts them back after. The game's own hang decides when. **The iron is the one on the screen** (`seenIron.ts`): the
   scanned hoop's, 0.323 m to the middle of its bar and 1.2 cm under the rim's point (the bar runs from 0.302 to 0.344 m; the net's collar starts right inside it).
-  The dunk contest's whole-dunk hang reads the same number (`DunkMode`, was `SCAN_RING_M` 0.296). The built `rim` ring (0.45 m) is hidden, and the glow ring dips where the scan does not.
+  The contest's hang, the slam's glow and the lob read the same number on lane/motion-dunks-on. The built `rim` ring (0.45 m) is hidden, and the glow ring dips where the scan does not.
   The other hand takes hold too when the clip brings its wrist within 25 cm of the iron, and the body comes as high as the shorter reach asks. Each hand's place
   and the side its palm comes from are chosen once, when it takes hold, and so is the way the elbow points: read again every frame, the hand crept round the bar.
   A 1v1 body is also moved after the animations: its physics body keeps falling through the dunk while the flight sets its height, so it is drawn up to
