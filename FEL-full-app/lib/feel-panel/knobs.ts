@@ -1174,6 +1174,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/hoops/contactPoses.ts CHEST_LEAN_DEG',
     hint: 'How far the defender\'s chest leans into the handler at full contact.',
   },
+  // lane/rig-bar (2026-12-25): the body fell in the physics while its flight set the height by hand (core/ContactSystem.ts holdHeight)
+  {
+    id: 'hoops.heldHeight', label: '1v1, bodies in the air: drawn at the height the move sets, and down softly (1) / falling a little all the way and popping up off the floor, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · contact',
+    source: 'lib/babylon/core/ContactSystem.ts HELD_HEIGHT',
+    hint: 'A dunk, a rim hang, a finish and a jump shot set how high the body is. Until now gravity pulled on it as well: 3 to 8 cm too low in a plain dunk, 12 to 13 cm by the end of a rim hang. 1 lets only the move set the height. Blocks, bumps and the way across the floor stay the same.',
+  },
   // BS-11 (2026-10-20, rebuilt 2026-11-20): NEW, off by default; its off value is the dunk as before (core/ContactDunk.ts)
   {
     id: 'hoops.apexRecheckOn', label: 'Contact dunk: re-read at the apex (1) / takeoff only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · contact',
@@ -2555,6 +2561,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The crowd on the rail only ever stands and cheers, so on it skips building the rest. They look the same. Off: as before.',
   },
   // ── lane/improve-hoops-2 (2026-11-22, phase 4): hoops rules, one way in both modes ──
+  // ── lane/rig-bar-whistle (2026-12-25): the whistle stops the play, both modes, both teams ──
+  {
+    id: 'hoops.whistleStopsPlay', label: 'A whistle stops the play: no shot or dunk until the ball is handed over (1) / play went on under it (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
+    source: 'lib/babylon/hoops/whistle.ts WHISTLE_STOPS_PLAY',
+    hint: 'After a charge, three seconds, a hand check or a reach the ball changes hands a moment later. Until now a player could still jump in that moment, and lost the ball while hanging on the rim. On: nothing starts after the whistle, a body in the air lands first, and a basket by the team that was called does not count.',
+  },
   {
     id: 'hoops.makeBeatHoldsShot', label: '1v1: no shot in the beat after your make (1) / a shot can start (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
     source: 'lib/babylon/hoops/oneRule.ts MAKE_BEAT_HOLDS_SHOT',
