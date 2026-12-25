@@ -60,6 +60,10 @@ export function skinContrast(tone: RGB): number {
   return SKIN_CONTRAST[0] + (SKIN_CONTRAST[1] - SKIN_CONTRAST[0]) * t;
 }
 
+/** How dark a texel of the skin map is, over the map's mean skin, where it is all painted hair and where it is all skin. The two maps' scalps lie
+ *  under 0.12 and a beard's stubble over 0.30 (measured on both files, 2026-12-25). */
+export const PAINTED_HAIR: readonly [number, number] = [0.12, 0.30];
+
 /** The swatch is a flat picture of a tone; a face is lit. The palest swatches are near white and read as chalk, so they keep a pale skin's
  *  warmth under the light; the deepest are near black and take the face's shape with them, so they stop at a real deep skin's depth (half way,
  *  so two deep tones stay two). The body of today bends both ends too (playerIdentity: a tone is 0.35 to 1.25 of the photographed skin).
@@ -209,7 +213,10 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           // a beard's grey shadow is neutral on a brown skin and would read green on a pale one
           vec3 d = max(surfaceAlbedo / max(felHpMean.rgb, vec3(1e-4)), vec3(0.02)); float dl = felHpLum(d); vec3 h = d / dl;
           h = min(h, vec3(h.r)); h = pow(h / felHpLum(h), vec3(mix(0.55, 1.1, clamp((felHpTone.w - 0.32) / 1.03, 0.0, 1.0))));
-          surfaceAlbedo = min(felHpTone.rgb * h * pow(dl, felHpTone.w), vec3(0.95));
+          // hair painted on the scalp (the shaved sides and back under a cut, the brows) is not skin: it stays the colour it was painted, or it turns
+          // into a brown patch with a hard edge beside the modelled hair
+          vec3 made = surfaceAlbedo; float hair = 1.0 - smoothstep(${PAINTED_HAIR[0].toFixed(2)}, ${PAINTED_HAIR[1].toFixed(2)}, dl);
+          surfaceAlbedo = mix(min(felHpTone.rgb * h * pow(dl, felHpTone.w), vec3(0.95)), made, hair);
         }
         #endif
         #ifdef FEL_HP_EYES

@@ -9,6 +9,8 @@ export const PLAYERS: Record<string, Who> = {
   red: { face: { skinTone: '#4A2C17' }, palette: { jersey: '#B0202A', shorts: '#B0202A', shoes: '#F2F2F2', accent: '#FFD700' }, jersey: { number: 23, name: 'ACE' } },
   navy: { face: { skinTone: '#FBE7D3', hairColor: '#8D5524', eyeColor: '#3A5A7A', hairStyle: 'Swept' }, palette: { jersey: '#14284B', shorts: '#14284B', shoes: '#14284B', accent: '#E4E8EE' }, jersey: { number: 7, name: 'NORTH' } },
   green: { face: { skinTone: '#8D5524', hairStyle: 'Cornrows' }, palette: { jersey: '#F4F4F0', shorts: '#0E6B3C', shoes: '#0E6B3C', accent: '#0E6B3C' }, jersey: { number: 10, name: '' } },
+  // the made cut on the palest and the deepest swatch, him and her: the hair painted on the scalp must stay hair (lane/swap-in)
+  pale: { face: { skinTone: '#FBE7D3' } }, pale0: { body: 'kit-female', face: { skinTone: '#FBE7D3' } }, deep0: { body: 'kit-female', face: { skinTone: '#4A2C17' } },
   locs: { face: { skinTone: '#8D5524', hairStyle: 'Locs' } },
   // stays on today's body: a bought pair of shoes
   bought: { face: { skinTone: '#8D5524' }, equipped: { shoes: 'shoes_evo' }, jersey: { number: 11, name: 'JAY' } },

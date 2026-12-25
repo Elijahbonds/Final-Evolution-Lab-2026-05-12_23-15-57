@@ -9,7 +9,7 @@ import { hairMeshesOf } from '../creator/hair/renderHair';
 import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
 import { CAST_ONE_MOBILE_URL, CAST_ONE_URL } from './castOne';
 import { dressHeroOne, fitMesh, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS } from './heroOneDress';
-import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, numberRect, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroSheet, type Rect } from './heroOnePaint';
+import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, numberRect, PAINTED_HAIR, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroSheet, type Rect } from './heroOnePaint';
 import { canFor } from './heroOneWho';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
 import { ownMaterials } from './mirrorLook';
@@ -105,6 +105,11 @@ describe('the numbers it paints with', () => {
   it('the wide print stays inside the jersey’s place on both sheets', () => {
     for (const [s, x1] of [[HERO_ONE_SHEETS['jersey.hero_one'], 0.42], [HERO_ONE_PHONE_SHEET, 0.305]] as const) for (const r of [widen(s.print!.front, NUM_WIDE), widen(s.print!.back, NUM_WIDE), widen(s.print!.name, NAME_WIDE)] as Rect[]) { expect(r[0]).toBeGreaterThan(0); expect(r[2]).toBeLessThan(x1); }
     for (const s of [...Object.values(HERO_ONE_SHEETS), HERO_ONE_PHONE_SHEET]) expect((s.zones ?? []).length).toBeLessThanOrEqual(MAX_ZONES);
+  });
+  it('hair painted on the scalp stays hair, whatever the skin: both files measured, scalp under the line, a beard over it', () => {
+    expect(PAINTED_HAIR[0]).toBeGreaterThanOrEqual(0.12); expect(PAINTED_HAIR[1]).toBeLessThanOrEqual(0.3);
+    const s = new Scene(new NullEngine()), code = new HeroPaintPlugin(new PBRMaterial('m', s)).getCustomCode('fragment', ShaderLanguage.GLSL)!.CUSTOM_FRAGMENT_UPDATE_ALBEDO; s.dispose();
+    expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/mix\(min\(felHpTone[^;]*made, hair\)/);
   });
   it('WebGPU is not painted', () => { expect([canPaint({ isWebGPU: true }), canPaint({})]).toEqual([false, true]); const s = new Scene(new NullEngine()), p = new HeroPaintPlugin(new PBRMaterial('m', s)); expect([p.isCompatible(ShaderLanguage.WGSL), p.getCustomCode('fragment', ShaderLanguage.WGSL)]).toEqual([false, null]); s.dispose(); });
 });

@@ -2,8 +2,8 @@
 
 Owner, 2026-12-24: the finished character is the body he wants on the player, and the goal is **one character, the same one, everywhere a player sees
 themself**: the modes, the builder, the profile, the workouts. This page says what of a player's own look that body can show, who gets it, where, and
-what is still needed. The knob is **`art.heroOne`**. It ships **2** since 2026-12-25 (`lane/swap-in`; owner:
-"Let's swap the good models in instead too", "All new bodies everywhere, no more weak models"). Set to **0** it brings every old body back, and nothing new loads:
+what is still needed. The knob is **`art.heroOne`**. It ships **0**; the last commit of `lane/swap-in` makes it 2 (owner,
+2026-12-25: "Let's swap the good models in instead too", "All new bodies everywhere, no more weak models"). At **0** every old body stands, and nothing new loads:
 
 | value | what happens |
 |---|---|
@@ -166,7 +166,7 @@ When a finished body gets extra arm and hand joints, code that reads its weights
 
 `playerBody.ts`, `heroOneWho.ts`, `heroOnePaint.ts`, `heroOne.ts` and `heroOneSwitch.ts` read no joint and no weight.
 
-## 8. The hoops modes, today to new (`lane/swap-in`, 2026-12-25)
+## 9. The hoops modes, today to new (`lane/swap-in`, 2026-12-25)
 
 **No clip tears.** Every clip each mode may play, on today's two bodies and the finished pair, computer and phone files (`scripts/probes/swap-in/tear.mts`): the
 longest an edge of the body or its clothes grows past its rest length, scaled to the body.
@@ -193,3 +193,18 @@ All of them are the shorts between spread legs.
 read as a smooth cap: Cropped, Swept, Buzz, Waves, Taper, Drop Fade, High-Top Fade, Frohawk, Mullet, and the Afro as a helmet. Locs, Twists and his Box Braids
 still stand up in loops at the parting. `lane/builder-bar` is remaking all of them under the same names. A woman in another cut than her braids shows a faint
 painted hairline on her forehead close up, until the cleaned skin pictures beside her file are used (the same lane).
+
+**The phone.** The same six seconds of play on the phone profile (4x slower processor, both ways up; `scripts/probes/swap-in/hold.sh`), today beside him and her:
+
+PHONE_TABLE
+
+The row is the mode's limit in `lib/babylon/config/mobileBudget.json`; no row was raised. `scripts/hoops-phone-budget-tests.ts` now holds 1v1, 3v3, 3-Point and
+the Dunk with either finished body.
+
+**The computer.** Picture memory with one new player in the scene (the ceiling is 512 MB):
+
+DESKTOP_TABLE
+
+His eleven maps are 259 MB and hers 227 MB, because the computer files hold plain pictures. That is one body. **Before the opponents and teammates change over on a
+computer, the maps have to be shared or made smaller**: his two hair maps at half size give back 32 MB, the three shine maps at half size 48 MB, and compressed maps
+(as the phone files already have) about three quarters of all of it.
