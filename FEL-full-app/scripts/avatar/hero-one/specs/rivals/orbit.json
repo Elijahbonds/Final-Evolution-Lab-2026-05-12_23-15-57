@@ -1,0 +1,37 @@
+{
+  "name": "orbit",
+  "role": "opponent",
+  "note": "Bruiser, heavy.",
+  "sex": "man",
+  "age": 36,
+  "build": "heavy",
+  "roots": {
+    "african": 35,
+    "european": 60,
+    "asian": 5
+  },
+  "skin": "tan",
+  "eyes": "brown",
+  "expression": "friendly",
+  "face": {
+    "shape": "round",
+    "brows": "natural",
+    "brow_shape": "soft",
+    "cheeks": 3,
+    "nose_width": 2,
+    "jaw_width": 2,
+    "lips": 1,
+    "eye_size": -1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "dark brown"
+  },
+  "kit": {
+    "number": 96,
+    "main": "#5f9497",
+    "side": "#24393a",
+    "trim": "cream",
+    "shorts": "#7f6a4f"
+  }
+}
