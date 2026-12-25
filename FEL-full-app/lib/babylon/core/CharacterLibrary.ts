@@ -40,6 +40,7 @@ const STYLE_FIGHT_MODES: ReadonlySet<string> = new Set(['karate', 'karate_vs', '
 import { applySkinShading } from './skinShading';
 import { finishHeroOne, heroOneUrl, isHeroOneUrl, markFinished, readHeroOne } from './heroOne';   // lane/hero-one (art.heroOne)
 import { castOneUrl, hideUnderBody, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
+import { installRigExtras, readRigExtras, rigFileFor } from '../anim/rigExtras';   // lane/rig-bar
 import { softenSkinEdge } from './skinEdge';   // lane/cast-one: finished bodies only
 import { attachAccessories, lookFor, bakedLook, type AccessorySet } from './accessories';
 import { ownMaterials } from './mirrorLook';   // models-q: a second body in the player's own look
@@ -210,7 +211,8 @@ function splitUrl(url: string): { rootUrl: string; filename: string } {
 /** DEMO-SPEED (2026-10-27): a User Timing mark (the GLB's load and parse, on a phone's profile); never throws. */
 function userMark(name: string, url: string): void { try { performance.mark(name, { detail: url }); } catch { /* no User Timing */ } }
 
-async function loadContainer(scene: Scene, url: string): Promise<AssetContainer> {
+async function loadContainer(scene: Scene, asked: string): Promise<AssetContainer> {
+  const url = rigFileFor(asked, readRigExtras());   // lane/rig-bar (anim.rigExtras, 0 = the file asked for)
   const cache = containersFor(scene);
   let p = cache.get(url);
   if (!p) {
@@ -451,6 +453,7 @@ export const CharacterLibrary = {
     // run BEFORE the first clip starts so there is no one-frame bind-pose flash.
     const restPose = solveArmsDown(skeleton);
     applyRestPoseToSkeleton(skeleton, restPose);
+    if (finished) installRigExtras({ scene, root, skeleton, clip: () => animator.currentGroup?.name ?? '', tier: tierOf(scene) });   // lane/rig-bar (anim.rigExtras, 0 = nothing is mounted)
 
     // ── Phase 2 (ship pass, 2026-09-02): the material set and the two
     // motion layers that make the forge hero read as a person. All three key

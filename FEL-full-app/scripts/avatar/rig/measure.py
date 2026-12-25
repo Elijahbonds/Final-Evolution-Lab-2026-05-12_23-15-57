@@ -40,7 +40,8 @@ def load(path):
     for n in g.j['nodes']:
         for c in n.get('children', []): par[g.j['nodes'][c].get('name')] = n.get('name')
     rig = Rig(np.linalg.inv(bind), names, {x: par.get(x) if par.get(x) in names else None for x in names}); ex = next((n['extras'].get('felRig') for n in g.j['nodes'] if 'felRig' in n.get('extras', {})), None)
-    if ex: rig.hands = {S: dict(curl=np.array(ex['curl'][S]), axes=np.array([[bind[names.index(f'{S}Hand{f}{k}')][:3, :3] for k in (1, 2, 3)] for f in rs.FINGERS])) for S in rs.SIDES}
+    rig.ex = ex
+    if ex: rig.hands = {S: dict(curl=np.array(ex['hands'][S]['curl']), axes=np.array([[bind[names.index(f'{S}Hand{f}{k}')][:3, :3] for k in (1, 2, 3)] for f in rs.FINGERS])) for S in rs.SIDES}
     return P, F, W, rig
 def pose22(rig, rot):
     r = Rig(rig.ibm[:22]); return r.pose(rot)
@@ -53,7 +54,7 @@ def measure(path, plain=False):
         vol = lambda X, o: np.abs(np.einsum('ni,ni->', np.cross(X[f[:, 0]] - o, X[f[:, 1]] - o), X[f[:, 2]] - o)) / 6; e = edges_of(f); L0 = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1); L1 = np.linalg.norm(Q[e[:, 0]] - Q[e[:, 1]], axis=1); s = np.where(L0 > 5e-4, L1 / np.maximum(L0, 1e-9), 1)
         n0 = np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]); n1 = np.cross(Q[f[:, 1]] - Q[f[:, 0]], Q[f[:, 2]] - Q[f[:, 0]]); T = np.einsum('vb,bij->vij', W[f].mean(1), M)[:, :3, :3]; nx = np.einsum('nij,nj->ni', T, n0); bad = (nx * n1).sum(1) < 0
         v = rig.at[at[{'ForeArm': 'LeftHand', 'Hand': 'LeftHand', 'Arm': 'LeftForeArm', 'Leg': 'LeftFoot', 'UpLeg': 'LeftLeg', 'Foot': 'LeftFoot'}[bone[4:]]]]; o0 = rig.at[at[{'LeftHand': 'LeftForeArm', 'LeftFoot': 'LeftLeg'}.get(bone, bone)]]; ax = unit(v - o0); t = (P - a) @ ax; grp = [i for i, n in enumerate(rig.names) if n.startswith('Left') and (('Arm' in n or 'Hand' in n) if 'Arm' in bone or 'Hand' in bone else 'Leg' in n or 'Foot' in n)]; r2 = np.linalg.norm(P - a - t[:, None] * ax, axis=1)
-        lo, hi = {'LeftArm': (.03, .12), 'LeftUpLeg': (.03, .14), 'fore': (-.16, .07), 'upper': (-.10, .13)}.get(area_, (-reach * .8, reach * .8)); m = (W[:, grp].sum(1) > .5) & (t > lo) & (t < hi) & (r2 < .16); thin = ring(P, Q, t, m) if m.sum() > 20 else np.nan
+        lo, hi = {'LeftArm': (.03, .12), 'LeftUpLeg': (.03, .14), 'fore': (-.16, .10), 'upper': (-.10, .13)}.get(area_, (-reach * .8, reach * .8)); m = (W[:, grp].sum(1) > .5) & (t > lo) & (t < hi) & (r2 < .16); thin = ring(P, Q, t, m) if m.sum() > 20 else np.nan
         if len(f) < 20: continue
         out[name] = dict(volume=round(float(vol(Q, ap) / vol(P, apex)), 3), girth=round(float(thin), 3), stretch=round(float(np.percentile(s, 95)), 2), squash=round(float(np.percentile(s, 5)), 2), folds=round(float(np.linalg.norm(n1[bad], axis=1).sum() / 2 * 1e4), 1))
     return out

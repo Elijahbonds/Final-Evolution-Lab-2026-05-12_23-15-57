@@ -1,0 +1,121 @@
+// lane/rig-bar: the extended skeleton. The game's driver against the Python one that judged the pictures (rigExtras.fixture.json, made by
+// scripts/avatar/rig/fixture.py), the 22 joints against the same body's plain file for every clip, the import gate, and the hand on a ball.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import '@babylonjs/loaders/glTF';
+import { LoadAssetContainerAsync, Matrix, NullEngine, Quaternion, Scene, Vector3, type AssetContainer, type Skeleton, type TransformNode } from '@babylonjs/core';
+import { beforeAll, describe, expect, it } from 'vitest';
+import fixture from './rigExtras.fixture.json';
+import { REQUIRED_BONES } from '../types/avatar';
+import { boneNode } from './boneLookup';
+import { CharacterAnimator } from './CharacterAnimator';
+import { registerAuthoredClips } from './authored';
+import { registerMirroredClips, SPAWN_MIRROR_BASES } from './mirrored-clips';
+import { gateContainerRig } from './rigNormalize';
+import { EXTRA_PARENT, foldWeights, isExtended } from './rigNames';
+import { HAND_SHAPES, shapeForClip, type HandShapeName } from './handShapes';
+import { ballThing, fingerRoom, len, ringThing, seat, sub, unit, wrap, type Q, type V } from './handGrip';
+import { RigExtras, auditExtras, felRigOf, rigFileFor, swingTwist } from './rigExtras';
+import { handPointsFromMeshes, handFlexAxisFromPoints } from './WristLayer';
+
+const dir = path.resolve(__dirname, '../../../public/models/players');
+const load = async (scene: Scene, f: string): Promise<AssetContainer> => LoadAssetContainerAsync(`data:model/gltf-binary;base64,${readFileSync(path.join(dir, f)).toString('base64')}`, scene, { pluginExtension: '.glb', pluginOptions: { gltf: { skipMaterials: true } } });
+interface Body { skeleton: Skeleton; root: TransformNode; nodes: TransformNode[]; groups: ReturnType<AssetContainer['instantiateModelsToScene']>['animationGroups'] }
+const spawn = (c: AssetContainer, k: number): Body => { const i = c.instantiateModelsToScene((n) => `${n}_c${k}`, false, { doNotInstantiate: true }), root = i.rootNodes[0] as TransformNode; return { skeleton: i.skeletons[0], root, nodes: [root, ...root.getDescendants(false)] as TransformNode[], groups: i.animationGroups }; };
+const FILES = ['hero-one/hero-one', 'cast-one/cast-one'];
+const scene = new Scene(new NullEngine()), at = new Map<string, AssetContainer>();
+beforeAll(async () => { for (const f of FILES) for (const x of ['', '.rig']) at.set(f + x, await load(scene, `${f}${x}.glb`)); }, 120_000);
+const deg = (a: number[], b: Quaternion): number => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b.x + a[1] * b.y + a[2] * b.z + a[3] * b.w))) * 180 / Math.PI;
+
+describe('the driver does the sum the pictures were judged on', () => {
+  it.each(fixture.cases.map((c) => [c.name, c] as const))('%s', (_n, c) => {
+    const b = spawn(at.get(FILES[0] + '.rig')!, 1), x = new RigExtras(b.skeleton, felRigOf(b.nodes)!), J = c.joints as Record<string, number[]>;
+    for (const [n, l] of Object.entries(J)) boneNode(b.skeleton, n)!.rotationQuaternion = new Quaternion(l[0], l[1], l[2], l[3]);
+    const own = { flex: [0, 1, 2, 3, 4].map(() => [0, 0, 0] as V), spread: [0, 0, 0, 0, 0] };
+    for (const s of ['Left', 'Right'] as const) {
+      const g = (c.ball as Record<string, number[]> | null)?.[s];
+      if (c.shape) x.setHand(s, HAND_SHAPES[c.shape as HandShapeName], g ? ballThing(g as V, 0.12) : null, g ? 1 : 0, -1);
+      else x.setHand(s, { flex: x.rig.hands[s].curl, spread: own.spread }, null, 0, -1);
+    }
+    x.apply(1);
+    for (const [n, l] of Object.entries(c.extras as Record<string, number[]>)) {
+      const j = boneNode(b.skeleton, n)!; expect(deg(l, j.rotationQuaternion!), `${n} turn`).toBeLessThan(0.35);
+      expect(Vector3.Distance(j.position, new Vector3(l[4], l[5], l[6])), `${n} place`).toBeLessThan(2e-4);
+    }
+    b.root.dispose();
+  });
+});
+
+describe('the 22 joints', () => {
+  it.each(FILES)('%s: same names, parents and bind as the plain file; every added joint only on top', (f) => {
+    const a = spawn(at.get(f)!, 2), b = spawn(at.get(f + '.rig')!, 3), bare = (s: Skeleton) => s.bones.map((q) => q.name.replace(/_c\d+$/, ''));
+    expect(isExtended(a.skeleton.bones)).toBe(false); expect(isExtended(b.skeleton.bones)).toBe(true);
+    expect(bare(b.skeleton).slice(0, 22)).toEqual(bare(a.skeleton)); expect(b.skeleton.bones.length).toBe(22 + EXTRA_PARENT.size);
+    for (let i = 0; i < 22; i++) {
+      expect(b.skeleton.bones[i].getParent()?.name.replace(/_c\d+$/, '')).toBe(a.skeleton.bones[i].getParent()?.name.replace(/_c\d+$/, ''));
+      expect(b.skeleton.bones[i].getAbsoluteInverseBindMatrix().equalsWithEpsilon(a.skeleton.bones[i].getAbsoluteInverseBindMatrix(), 1e-5)).toBe(true);
+    }
+    for (const n of REQUIRED_BONES) expect(bare(b.skeleton)).toContain(n);
+    a.root.dispose(); b.root.dispose();
+  });
+  it.each(FILES)('%s: every clip gives them the same pose with the extras driven', (f) => {
+    const make = (c: AssetContainer, k: number) => { const b = spawn(c, k); for (const g of b.groups) g.name = g.name.replace(/_c\d+$/, ''); const an = new CharacterAnimator(scene, b.groups); registerAuthoredClips(an, scene, b.skeleton); registerMirroredClips(an, scene, b.skeleton, SPAWN_MIRROR_BASES); return { b, an, groups: (an as unknown as { groups: Map<string, import('@babylonjs/core').AnimationGroup> }).groups }; };
+    const A = make(at.get(f)!, 4), B = make(at.get(f + '.rig')!, 5), x = new RigExtras(B.b.skeleton, felRigOf(B.b.nodes)!);
+    expect([...B.groups.keys()].sort()).toEqual([...A.groups.keys()].sort()); expect(A.groups.size).toBeGreaterThan(200);
+    const pose = (g: import('@babylonjs/core').AnimationGroup, u: number) => { for (const t of g.targetedAnimations) { const v = t.animation.evaluate(g.from + (g.to - g.from) * u) as { clone?: () => unknown } | number, p = t.animation.targetProperty; (t.target as Record<string, unknown>)[p] = typeof v === 'object' && v?.clone ? v.clone() : v; } };
+    const nodes = REQUIRED_BONES.map((n) => [n, boneNode(A.b.skeleton, n)!, boneNode(B.b.skeleton, n)!] as const); let worst = 0, where = '', n = 0;
+    for (const [name, g] of A.groups) for (const u of [0, 0.35, 0.8]) {
+      pose(g, u); pose(B.groups.get(name)!, u); x.setHand('Right', HAND_SHAPES.fist, null, 0, -1); x.apply(1);
+      for (const [bn, p, q] of nodes) { const e = Vector3.Distance(p.position, q.position) + Math.max(...(['x', 'y', 'z', 'w'] as const).map((k) => Math.abs(p.rotationQuaternion![k] - q.rotationQuaternion![k]))); if (e > worst) { worst = e; where = `${name} ${bn}`; } } n++;
+    }
+    expect(n).toBeGreaterThan(600); expect(worst, where).toBeLessThan(1e-9);
+    A.b.root.dispose(); B.b.root.dispose();
+  }, 120_000);
+  it.each(FILES)('%s: the wrist layer reads the same hand off it', (f) => {
+    const [a, b] = ['', '.rig'].map((x, i) => { const q = spawn(at.get(f + x)!, 6 + i); return handFlexAxisFromPoints(handPointsFromMeshes(q.root.getChildMeshes().filter((m) => m.name.startsWith('Body')) as never, boneNode(q.skeleton, 'LeftHand')!, 'LeftHand'), 'Left')!; });
+    expect(a).toBeTruthy(); expect(Vector3.Dot(a, b)).toBeGreaterThan(0.999);
+  });
+  it('at rest an added joint is its parent: a body nobody drives moves as its 22 joints do', () => {
+    const b = spawn(at.get(FILES[0] + '.rig')!, 8), x = new RigExtras(b.skeleton, felRigOf(b.nodes)!); boneNode(b.skeleton, 'LeftForeArm')!.rotationQuaternion = new Quaternion(0.3, 0.5, 0.1, 0.8).normalize(); x.apply(1); x.apply(0);
+    const skin = (n: string): Matrix => { const i = b.skeleton.bones.findIndex((q) => q.name.replace(/_c\d+$/, '') === n), t = boneNode(b.skeleton, n)!; t.computeWorldMatrix(true); return b.skeleton.bones[i].getAbsoluteInverseBindMatrix().multiply(t.getWorldMatrix()); };
+    for (const [n, p] of EXTRA_PARENT) expect(skin(n).equalsWithEpsilon(skin(p), 2e-4), n).toBe(true);
+    b.root.dispose();
+  });
+});
+
+describe('gate 0', () => {
+  it('takes both skeletons', () => { for (const f of FILES) for (const x of ['', '.rig']) expect(gateContainerRig(at.get(f + x)!, f + x)).toBe(true); });
+  it('turns away an extended skeleton that lost a joint, hangs one from the wrong place, or carries a broken note', () => {
+    const c = at.get(FILES[0] + '.rig')!, sk = c.skeletons[0], rig = felRigOf(c.transformNodes)!, find = (n: string) => sk.bones.findIndex((b) => b.name === n);
+    const without = { bones: sk.bones.filter((b) => b.name !== 'LeftForeArmTwist2') } as unknown as Skeleton; expect(auditExtras(without, rig).join()).toContain('missing LeftForeArmTwist2');
+    const wrong = { bones: sk.bones.map((b, i) => (i === find('RightHandIndex2') ? { name: b.name, getParent: () => sk.bones[find('RightHand')] } : b)) } as unknown as Skeleton; expect(auditExtras(wrong, rig).join()).toContain('RightHandIndex2 hangs from RightHand');
+    expect(auditExtras(sk, { ...rig, drive: { ...rig.drive, foreB: undefined as unknown as number } }).join()).toContain('drive.foreB'); expect(auditExtras(sk, { ...rig, v: 9 }).join()).toContain('version 9');
+    expect(auditExtras(sk, rig)).toEqual([]); expect(auditExtras(at.get(FILES[0])!.skeletons[0], null)).toEqual([]);
+    const name = sk.bones[find('LeftHandThumb2')].name; sk.bones[find('LeftHandThumb2')].name = 'Oops'; expect(() => gateContainerRig(c, 'x')).toThrow(/extended skeleton: missing LeftHandThumb2/); sk.bones[find('Oops')].name = name;
+  });
+});
+
+describe('the hands', () => {
+  const hand = (f: string, s: 'Left' | 'Right') => { const b = spawn(at.get(f + '.rig')!, 9), h = new RigExtras(b.skeleton, felRigOf(b.nodes)!).hand(s); b.root.dispose(); return h; };
+  it.each(FILES.flatMap((f) => (['Left', 'Right'] as const).map((s) => [f, s] as const)))('%s %s: no finger goes into a held, dribbled or palmed ball, and the fingertips are on it', (f, s) => {
+    const h = hand(f, s);
+    for (const n of ['hold', 'dribble', 'palm'] as const) for (const off of [[0, 0, 0], [0.004, 0, -0.004], [-0.004, 0.005, 0]] as V[]) {
+      const c: V = [h.ball[0] + off[0], h.ball[1] + off[1], h.ball[2] + off[2]], t = ballThing(c, 0.12), q = seat(h, t), F = wrap(h, q.turn, t, HAND_SHAPES[n]); let on = 0;
+      for (let i = 0; i < 5; i++) { const r = fingerRoom(h, q.turn, i, F[i], HAND_SHAPES[n].spread[i], t, i ? 0 : 1); expect(r, `${n} finger ${i}`).toBeGreaterThan(-0.0005); if (i && r < 0.002) on++; }
+      expect(on, `${n}: fingers on the ball`).toBeGreaterThanOrEqual(3); expect(Math.abs(q.bend)).toBeLessThan(12);
+    }
+  });
+  it.each(FILES)('%s: the fingers close round the iron and not through it', (f) => {
+    const h = hand(f, 'Left'), l = unit(h.knuckles), n = h.palm, tube = 0.0275, near: V = [0, 1, 2].map((i) => h.knuckles[i] + n[i] * (tube + 0.014)) as V, k = n[0] * l[0] + n[1] * l[1] + n[2] * l[2], up = unit([-(n[0] - l[0] * k), -(n[1] - l[1] * k), -(n[2] - l[2] * k)]);
+    const t = ringThing([0, 1, 2].map((i) => near[i] + l[i] * 0.2286) as V, up, 0.2286, tube), q = seat(h, t), F = wrap(h, q.turn, t, HAND_SHAPES.rim); let on = 0;
+    for (let i = 1; i < 5; i++) { const r = fingerRoom(h, q.turn, i, F[i], HAND_SHAPES.rim.spread[i], t); expect(r).toBeGreaterThan(-0.0005); if (r < 0.002) on++; } expect(on).toBeGreaterThanOrEqual(3);
+  });
+  it('the ball moves less than 5 cm from where the game carried it', () => { for (const f of FILES) for (const [s, o] of [['Left', [-0.12, -0.04, -0.08]], ['Right', [0.12, -0.04, -0.08]]] as const) expect(len(sub(hand(f, s).ball, o as unknown as V))).toBeLessThan(0.05); });
+  it('a clip name picks a hand', () => { expect(shapeForClip('bball_defend_stance')).toBe('open'); expect(shapeForClip('boxing_jab')).toBe('fist'); expect(shapeForClip('run')).toBe('loose'); expect(shapeForClip('jumpshot')).toBe('release'); for (const s of Object.values(HAND_SHAPES)) { expect(s.flex.length).toBe(5); expect(s.spread.length).toBe(5); } });
+});
+
+describe('small sums', () => {
+  it('the twist follows past the half turn instead of flipping', () => { const z: V = [0, 0, 1], q = (a: number): Q => [0, 0, Math.sin(a / 2), Math.cos(a / 2)]; expect(swingTwist(q(3.3), z, 3.0).twist).toBeCloseTo(3.3, 5); expect(swingTwist(q(-3.3), z, -3.0).twist).toBeCloseTo(-3.3, 5); expect(swingTwist(q(0.4), z, 0).twist).toBeCloseTo(0.4, 5); });
+  it('the file a body loads: only the finished players, only with the knob on', () => { const u = '/models/players/hero-one/hero-one.mobile.glb'; expect(rigFileFor(u, 0)).toBe(u); expect(rigFileFor(u, 1)).toBe('/models/players/hero-one/hero-one.mobile.rig.glb'); expect(rigFileFor('/models/elijah-hero.glb', 1)).toBe('/models/elijah-hero.glb'); });
+  it('folding leaves another body alone', () => { const I = [0, 1, 0, 0], W = [0.5, 0.5, 0, 0], r = foldWeights([{ name: 'LeftHand' }, { name: 'LeftHandThumb1' }], I, W); expect(r.idx).toBe(I); expect(r.w).toBe(W); });
+});

@@ -21,7 +21,9 @@ export const PALM_OFFSET_READONLY: Readonly<Vector3> = PALM_OFFSET;
 // (the dunk's does); other modes keep their tuned left-hand carries until they are re-eyed.
 const PALM_OFFSET_LEFT = new Vector3(-PALM_OFFSET.x, PALM_OFFSET.y, PALM_OFFSET.z);
 /** The ball's centre in `hand`'s frame for this ball (the mirrored left palm when the ball opted in). */
-export function palmOffsetOf(ball: AbstractMesh, hand: 'LeftHand' | 'RightHand' | string): Readonly<Vector3> {
+export function palmOffsetOf(ball: AbstractMesh, hand: 'LeftHand' | 'RightHand' | string, node?: TransformNode | null): Readonly<Vector3> {
+  // lane/rig-bar: a body with fingers says where its own palm holds a ball (rigExtras, knob anim.rigExtras; no other body carries it)
+  const own = (node?.metadata as { felPalm?: Vector3 } | null | undefined)?.felPalm; if (own) return own;
   return ball.metadata?.felPalmMirrorLeft && /Left/.test(hand) ? PALM_OFFSET_LEFT : PALM_OFFSET;
 }
 
@@ -38,7 +40,7 @@ export function attachBallToHand(
   endBallGather(ball);   // a snap supersedes any gather still easing the ball in
   ball.setParent(node);
   (ball.metadata ??= {}).felReleased = false;
-  ball.position.copyFrom(palmOffsetOf(ball, hand));
+  ball.position.copyFrom(palmOffsetOf(ball, hand, node));
   ball.rotationQuaternion = null;
   return true;
 }
@@ -103,7 +105,7 @@ export function gatherBallToHand(ball: AbstractMesh, skeleton: Skeleton, hand: '
   const scene = ball.getScene();
   ball.computeWorldMatrix(true);
   const at = ball.getAbsolutePosition().clone();
-  const palm = palmWorld(node, palmOffsetOf(ball, hand), new Vector3());
+  const palm = palmWorld(node, palmOffsetOf(ball, hand, node), new Vector3());
   if (!(sec > 0) || !ball.isEnabled() || Vector3.Distance(at, palm) > GATHER_MAX_M) return attachBallToHand(ball, skeleton, hand);
   endBallGather(ball);
   ball.setParent(node);   // the world transform kept: the ball has not moved yet
@@ -147,7 +149,7 @@ export function stepBallGather(ball: AbstractMesh, dt: number, stepCap?: number)
   const bodyStep = Vector3.Distance(bp, g.prevBody); g.prevBody.copyFrom(bp);
   const speedCap = Math.max(stepCap ?? GATHER_MPS * dt, bodyStep < 0.5 ? bodyStep + GATHER_OVER_MPS * dt : 0);   // (a reset is not travel)
   const k0 = Math.min(1, g.t / g.dur), k = k0 * k0 * (3 - 2 * k0);
-  const target = palmOffsetOf(ball, g.hand);
+  const target = palmOffsetOf(ball, g.hand, g.node);
   Vector3.LerpToRef(g.from, target, k, _gl);
   g.node.computeWorldMatrix(true);
   const m = g.node.getWorldMatrix();
@@ -203,10 +205,10 @@ export function runHandOffPath(
     return false;
   }
   if (state.inLeftHand !== toLeft || ball.parent !== takeNode) { attachBallToHand(ball, skeleton, spec.to); state.inLeftHand = toLeft; swapped = true; }
-  if (t >= spec.at + blend) { ball.position.copyFrom(palmOffsetOf(ball, spec.to)); return swapped; }
+  if (t >= spec.at + blend) { ball.position.copyFrom(palmOffsetOf(ball, spec.to, takeNode)); return swapped; }
   // inside the blend: world ease from the giving palm to the receiving palm, expressed in the receiving hand's frame
   const k0 = (t - (spec.at - blend)) / (2 * blend), k = k0 * k0 * (3 - 2 * k0);
-  palmWorld(giveNode, palmOffsetOf(ball, spec.from), _palmA); palmWorld(takeNode, palmOffsetOf(ball, spec.to), _palmB);
+  palmWorld(giveNode, palmOffsetOf(ball, spec.from, giveNode), _palmA); palmWorld(takeNode, palmOffsetOf(ball, spec.to, takeNode), _palmB);
   Vector3.LerpToRef(_palmA, _palmB, k, _palmA);
   takeNode.getWorldMatrix().invertToRef(_inv);
   Vector3.TransformCoordinatesToRef(_palmA, _inv, ball.position);

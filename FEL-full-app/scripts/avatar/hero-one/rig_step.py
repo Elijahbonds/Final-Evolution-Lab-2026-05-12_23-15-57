@@ -6,21 +6,23 @@
 #   {S}ArmTwist      under {S}Arm, at the shoulder:     half the arm's swing and little of its roll, so the deltoid keeps its shape
 #   {S}ArmElbow      under {S}Arm, at the elbow:        a third of the elbow's bend
 #   {S}ForeArmElbow  under {S}ForeArm, at the elbow:    two thirds of it, and none of the forearm's roll
-#   {S}ForeArmTwist, {S}ForeArmTwist2  under {S}ForeArm: their shares of the roll from elbow to hand
+#   {S}ForeArmTwist, 2, 3  under {S}ForeArm: their shares of the roll from elbow to hand
+#   {S}HandTurn      under {S}Hand, at the wrist:       the whole hand's skin (the fingers hang from it): it sets the palm on the ball or the rim
 #   {S}UpLegTwist, {S}UpLegKnee, {S}LegKnee             the same at the hip and the knee
 # THE RULE THAT MAKES IT SAFE: a helper only takes weight from its own parent. Left at rest it moves exactly as its parent does, so a body
 # whose helpers nobody drives (the knob off, a far phone body, an older tool) is the 22-joint body, point for point.
 from hlib import *
 import os
 SIDES = ('Left', 'Right'); FINGERS = ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky'); VERSION = 1
-HELPERS = {'ArmTwist': 'Arm', 'ArmElbow': 'Arm', 'ForeArmElbow': 'ForeArm', 'ForeArmTwist': 'ForeArm', 'ForeArmTwist2': 'ForeArm', 'UpLegTwist': 'UpLeg', 'UpLegKnee': 'UpLeg', 'LegKnee': 'Leg'}
+HELPERS = {'ArmTwist': 'Arm', 'ArmElbow': 'Arm', 'ForeArmElbow': 'ForeArm', 'ForeArmTwist': 'ForeArm', 'ForeArmTwist2': 'ForeArm', 'ForeArmTwist3': 'ForeArm', 'HandTurn': 'Hand', 'UpLegTwist': 'UpLeg', 'UpLegKnee': 'UpLeg', 'LegKnee': 'Leg'}
 # how far each helper goes. The game reads them from the file (extras.felRig.drive), so the body and its driver never disagree.
-DRIVE = dict(shoulderSwing=.55, shoulderRoll=.30, elbowA=.34, elbowB=.67, elbowRoll=.05, foreA=.30, foreB=.72, hipSwing=.55, hipRoll=.2, kneeA=.34, kneeB=.67, elbowPush=.010, kneePush=.014)
+DRIVE = dict(shoulderSwing=.55, shoulderRoll=.30, elbowA=.34, elbowB=.67, armRoll=.05, elbowRollA=.10, elbowRollB=.16, foreA=.30, foreB=.53, foreC=.78, hipSwing=.55, hipRoll=.2, kneeA=.34, kneeB=.67, elbowPush=.010, kneePush=.014)
 EXTRA = [S + h for S in SIDES for h in HELPERS] + [f'{S}Hand{f}{k}' for S in SIDES for f in FINGERS for k in (1, 2, 3)]
 def parent_of(n):
     for h, p in HELPERS.items():
         if n in ('Left' + h, 'Right' + h): return n[:-len(h)] + p
-    return n[:-1] + str(int(n[-1]) - 1) if n[-1] in '23' else ('Left' if n.startswith('Left') else 'Right') + 'Hand'
+    return n[:-1] + str(int(n[-1]) - 1) if n[-1] in '23' else ('Left' if n.startswith('Left') else 'Right') + 'HandTurn'
+PLACE = dict(foreA=.30, foreB=.55, foreC=.80)      # where the forearm's three stand, as a share of its length
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
 # ── where the finger joints are ──
@@ -43,14 +45,14 @@ def extended_rig(rig, b):
     for n in EXTRA:
         S = 'Left' if n.startswith('Left') else 'Right'; h = n[len(S):]; M = np.eye(4)
         if h in HELPERS:      # it stands in its parent's own axes, so at rest its local turn is none
-            M[:3, :3] = rig.bind[B[S + HELPERS[h]]][:3, :3]; a, e = at[S + HELPERS[h]], at[S + {'Arm': 'ForeArm', 'ForeArm': 'Hand', 'UpLeg': 'Leg', 'Leg': 'Foot'}[HELPERS[h]]]
-            M[:3, 3] = {'ArmTwist': a, 'ArmElbow': e, 'ForeArmElbow': a, 'ForeArmTwist': a + (e - a) * DRIVE['foreA'], 'ForeArmTwist2': a + (e - a) * DRIVE['foreB'], 'UpLegTwist': a, 'UpLegKnee': e, 'LegKnee': a}[h]
+            M[:3, :3] = rig.bind[B[S + HELPERS[h]]][:3, :3]; a, e = at[S + HELPERS[h]], at[S + {'Arm': 'ForeArm', 'ForeArm': 'Hand', 'UpLeg': 'Leg', 'Leg': 'Foot', 'Hand': 'Hand'}[HELPERS[h]]]
+            M[:3, 3] = {'ArmTwist': a, 'ArmElbow': e, 'ForeArmElbow': a, 'HandTurn': a, 'ForeArmTwist': a + (e - a) * PLACE['foreA'], 'ForeArmTwist2': a + (e - a) * PLACE['foreB'], 'ForeArmTwist3': a + (e - a) * PLACE['foreC'], 'UpLegTwist': a, 'UpLegKnee': e, 'LegKnee': a}[h]
         else: f = FINGERS.index(h[4:-1]); q = int(h[-1]) - 1; M[:3, :3] = H[S]['axes'][f, q]; M[:3, 3] = H[S]['at'][f, q]
         bind.append(M)
     bind = np.stack(bind); out = Rig(np.linalg.inv(bind), names, parent); out.ibm[:22] = rig.ibm; out.hands = H; return out
 
 # ── the weights ──
-RADIUS = np.array([[.013, .0085, .007], [.0085, .0065, .0055], [.0085, .0065, .0055], [.0085, .0065, .0055], [.008, .006, .005]])      # half the length of skin that bends at each knuckle. assumption: by eye
+RADIUS = np.array([[.013, .011, .009], [.010, .010, .008], [.010, .010, .008], [.010, .010, .008], [.009, .009, .007]])      # half the length of skin that bends at each knuckle. assumption: by eye
 def finger_field(b, H):
     """Per body point (this body's own mesh), how the hand's weight is split: (n, 2 sides, 1 + 15), the first is the hand itself."""
     n = len(b['p']); out = np.zeros((n, 2, 16)); out[:, :, 0] = 1; weld = b['weld']; A = adjacency(weld[b['idx']], weld.max() + 1)
@@ -76,8 +78,10 @@ def shoulders(rig, P, W):
     for S in SIDES:
         t, _ = along(rig, P, S + 'Arm', S + 'ForeArm'); a = W[:, B[S + 'Arm']] + W[:, B[S + 'ForeArm']] + W[:, B[S + 'Hand']]; below = np.maximum(rig.at[B[S + 'Arm']][1] - P[:, 1] - .06, 0); new = np.where(a > .02, np.maximum(a, smoothstep(*SHOULDER, t - below)), a); r = (1 - new) / np.maximum(1 - a, 1e-9); arm = [B[S + x] for x in ('Arm', 'ForeArm', 'Hand')]
         O = W * np.where(a < 1 - 1e-6, r, 1)[:, None]; O[:, arm] = W[:, arm] * (new / np.maximum(a, 1e-9))[:, None]; m = a > 1e-6; W[m] = O[m]
+        # the line from the neck out: with the collarbone, not with the ribs, or it stays down when the shoulder comes up
+        t, L = along(rig, P, S + 'Shoulder', S + 'Arm'); high = P[:, 1] - (rig.at[B[S + 'Shoulder']][1] + (rig.at[B[S + 'Arm']][1] - rig.at[B[S + 'Shoulder']][1]) * np.clip(t / L, 0, 1)); g = RISE[0] * smoothstep(RISE[1], RISE[2], t) * smoothstep(-.06, .0, high) * (np.sign(P[:, 0]) == (1 if S == 'Left' else -1)); T = [B[x] for x in ('Spine1', 'Spine2', 'Neck', 'Head')]; W[:, B[S + 'Shoulder']] += W[:, T].sum(1) * g; W[:, T] *= (1 - g)[:, None]
     return W / W.sum(1, keepdims=True)
-SHOULDER = (-.01, .07)
+RISE = (.80, -.005, .075); SHOULDER = (-.01, .07)
 def split(rig, P, W, loose=False):
     """The 22 joints' weights shared with the helpers, each from its own parent only, by where on the limb the point is. (metres along the bone)
     loose: clothes, which hang from the shoulder and the hip and do not bend with the elbow and the knee."""
@@ -86,8 +90,8 @@ def split(rig, P, W, loose=False):
         w = O[:, at[par]].copy(); 
         for h, s in shares: O[:, at[h]] += w * s; O[:, at[par]] -= w * s
     for S in SIDES:
-        t, L = along(rig, P, S + 'Arm', S + 'ForeArm'); top = 1 - ramp(t, .02, .72 * L); low = smoothstep(L - .055, L + .010, t) * (not loose); give(S + 'Arm', [(S + 'ArmTwist', top * (1 - low)), (S + 'ArmElbow', low)])
-        t, L = along(rig, P, S + 'ForeArm', S + 'Hand'); near = 1 - smoothstep(-.004, .075, t); far = ramp(t, .34 * L, .80 * L) * (1 - near); give(S + 'ForeArm', [(S + 'ForeArmElbow', near), (S + 'ForeArmTwist2', far), (S + 'ForeArmTwist', 1 - near - far)])
+        t, L = along(rig, P, S + 'Arm', S + 'ForeArm'); top = 1 - ramp(t, .02, .72 * L); low = smoothstep(L - .085, L + .012, t) * (not loose); give(S + 'Arm', [(S + 'ArmTwist', top * (1 - low)), (S + 'ArmElbow', low)])
+        t, L = along(rig, P, S + 'ForeArm', S + 'Hand'); near = 1 - smoothstep(-.004, PLACE['foreA'] * L, t); q = ramp(t, PLACE['foreA'] * L, PLACE['foreB'] * L); far = ramp(t, PLACE['foreB'] * L, PLACE['foreC'] * L); give(S + 'ForeArm', [(S + 'ForeArmElbow', near), (S + 'ForeArmTwist3', far), (S + 'ForeArmTwist2', q - far), (S + 'ForeArmTwist', 1 - near - q)])
         t, L = along(rig, P, S + 'UpLeg', S + 'Leg'); top = 1 - ramp(t, .0, .60 * L); low = smoothstep(L - .085, L + .015, t) * (not loose); give(S + 'UpLeg', [(S + 'UpLegTwist', top * (1 - low)), (S + 'UpLegKnee', low)])
         t, L = along(rig, P, S + 'Leg', S + 'Foot'); near = (1 - smoothstep(-.010, .095, t)) * (not loose); give(S + 'Leg', [(S + 'LegKnee', near)])
     return O
@@ -96,7 +100,7 @@ def fingers_on(rig, b, pr, O, field):
     if not len(m) or np.linalg.norm(pr['p'][m] - rig.at[B['LeftHand']], axis=1).min() > .3 and np.linalg.norm(pr['p'][m] - rig.at[B['RightHand']], axis=1).min() > .3: return O
     f, bc = nearest_on(b['p'], b['idx'], pr['p'][m])
     for si, S in enumerate(SIDES):
-        G = np.einsum('nk,nkd->nd', bc, field[f, si]); w = O[m, B[S + 'Hand']]; cols = [B[S + 'Hand']] + [i[f'{S}Hand{g}{k}'] for g in FINGERS for k in (1, 2, 3)]; O[np.ix_(m, cols[1:])] = 0; O[m, B[S + 'Hand']] = 0; O[np.ix_(m, cols)] += w[:, None] * G
+        G = np.einsum('nk,nkd->nd', bc, field[f, si]); w = O[m, B[S + 'Hand']] + O[m, i[S + 'HandTurn']]; cols = [i[S + 'HandTurn']] + [i[f'{S}Hand{g}{k}'] for g in FINGERS for k in (1, 2, 3)]; O[np.ix_(m, cols)] = 0; O[m, B[S + 'Hand']] = 0; O[np.ix_(m, cols)] += w[:, None] * G
     return O
 def _up(rig, n):
     while n: yield n; n = rig.parent[n]
@@ -146,14 +150,38 @@ def body_field(R, b):
 def extend(prims, rig, b, who, phone):
     """build.py's last step. FEL_RIG22=1 (or "rig": 22 in the spec) keeps the plain 22 joints."""
     if os.environ.get('FEL_RIG22') or who.get('rig') == 22: return prims, rig
-    if 'rigField' not in b: R = extended_rig(rig, b); b['rigField'] = (R, finger_field(b, R.hands), *body_field(R, b))
+    if 'rigField' not in b: R = extended_rig(rig, b); fld = finger_field(b, R.hands); b['rigField'] = (R, fld, *body_field(R, b)); R.grip = grip_facts(R, b, fingers_on(R, b, dict(p=b['p']), split(R, b['p'], b['W']), fld))
     R, field, O0, O1 = b['rigField']; home = [next(B[q] for q in _up(R, n) if q in B) for n in R.names]; out = []; t = cKDTree(b['p'])
     for pr in prims:
         O = split(R, pr['p'], shoulders(R, pr['p'], pr['W']), pr.get('name', '').startswith('Kit_')); d, i = t.query(pr['p'], k=6); k = 1 / (d + 5e-4) ** 2; k /= k.sum(1, keepdims=True)
         # what the fit changed on the skin nearest to it: all of it on the skin, less and less on cloth that hangs away from it. assumption: gone at 5 cm
         O = np.maximum(O + np.einsum('nk,nkd->nd', k, (O1 - O0)[i]) * smoothstep(.05, .008, d[:, :1]), 0); O /= O.sum(1, keepdims=True); O = fingers_on(R, b, pr, O, field); out.append({**pr, 'W': four(O, home)})
     b['felRig'] = felrig(R, who); return out, R
-def felrig(R, who): return {'v': VERSION, 'drive': DRIVE, 'curl': {S: np.round(R.hands[S]['curl'], 2).tolist() for S in SIDES}}
+def felrig(R, who): return {'v': VERSION, 'drive': DRIVE, 'hands': R.grip}
+def grip_facts(R, b, W):
+    """What the game needs to lay this hand on a ball: in the Hand joint's own frame, the way the palm faces, the line of the forearm, points on
+    the palm's skin, each finger bone's half thickness on the palm side and the last bone's length."""
+    out = {}; i = {n: k for k, n in enumerate(R.names)}
+    for S in SIDES:
+        h = R.hands[S]; Hi = np.linalg.inv(R.bind[i[S + 'Hand']]); q = Hi[:3, :3]; at = lambda x: x @ q.T + Hi[:3, 3]; P = b['p']; me = P[:, 0] * (1 if S == 'Left' else -1) > 0; wrist = R.at[i[S + 'Hand']]; fore = unit(wrist - R.at[i[S + 'ForeArm']]); K = h['at'][1:, 0].mean(0); pads = np.zeros((5, 3)); tip = np.zeros(5)
+        w = W[:, i[S + 'HandTurn']] * me; m = w > .6; across = unit(np.cross(fore, h['palm'])); flat = unit(np.cross(h['at'][4, 0] - h['at'][1, 0], K - wrist)); flat = flat * np.sign(flat @ h['palm']); u = (P - wrist) @ unit(K - wrist); v = (P - K) @ across; L = np.linalg.norm(K - wrist); pts = []
+        for lo, hi in ((.15, .4), (.4, .65), (.65, .9), (.9, 1.12)):
+            for a, c in ((-.045, -.012), (-.012, .012), (.012, .045)):
+                c_ = np.flatnonzero(m & (u > lo * L) & (u < hi * L) & (v > a) & (v < c))
+                if len(c_): pts.append(P[c_[(P[c_] @ flat).argmax()]])
+        for f, g in enumerate(FINGERS):
+            for k in range(3):
+                o = h['at'][f, k]; X = h['axes'][f, k]; n = i[f'{S}Hand{g}{k + 1}']; c_ = np.flatnonzero(me & (W[:, n] > .55)); d = P[c_] - o; y = d @ X[:, 1]
+                if k == 2: tip[f] = y.max() - .006      # the middle of the fingertip's round end
+                pads[f, k] = min(np.percentile(d @ X[:, 2], 96), .018)      # (the thumb's root bone is the ball of the thumb: that belongs to the palm)
+        # where a basketball (r 0.12) rides in this palm: over the knuckles, 3 mm off the skin, on the side of the hand the game has always carried it
+        pts = np.array(pts); old = R.bind[i[S + 'Hand']] @ np.r_[-.12 if S == 'Left' else .12, -.04, -.08, 1]; best = None; l = unit(K - wrist); lift = unit(flat - l * (flat @ l))
+        for far in np.linspace(.12, .17, 51):
+            c_ = wrist + l * .100 + lift * far
+            if np.linalg.norm(pts - c_, axis=1).min() >= .123: break
+        for a in range(-90, 91, 2): x = axis_angle(fore, np.radians(a)) @ (c_ - wrist) + wrist; e = np.linalg.norm(x - old[:3]); best = (e, x) if best is None or e < best[0] else best
+        out[S] = dict(ball=np.round(at(best[1]), 4).tolist(), under=np.round(at(c_), 4).tolist(), knuckles=np.round(at(K), 4).tolist(), palm=np.round(q @ flat, 4).tolist(), fore=np.round(q @ fore, 4).tolist(), pts=np.round(at(np.array(pts)), 4).tolist(), pads=np.round(pads, 4).tolist(), tip=np.round(tip, 4).tolist(), curl=np.round(h['curl'], 2).tolist())
+    return out
 
 # ── how the game drives them (lib/babylon/anim/rigExtras.ts does the same sum; scripts/avatar/rig/measure.py uses this one) ──
 def quat(R):
@@ -167,17 +195,18 @@ def drive(R, M22, hand=None, on=True):
     from scipy.spatial.transform import Rotation as Ro; D = DRIVE; at = {n: i for i, n in enumerate(R.names)}; M = np.zeros((len(R.names), 4, 4)); M[:22] = M22; rot = lambda v: Ro.from_rotvec(v).as_matrix()
     def push(ax_, sw, m): d = ax_ - rot(sw) @ ax_; c = np.linalg.norm(d); return d / max(c, 1e-6) * m * min(1, c * c / 2)      # the point of the elbow and the kneecap: away from the fold, growing with the bend (all of it from 90 degrees)
     def put(n, Rw, base, move=0): p = R.at[at[n]]; q = M[at[base]] @ np.r_[p, 1] + np.r_[np.zeros(3) + move, 0]; T = np.eye(4); T[:3, :3] = Rw; T[:3, 3] = q[:3] - Rw @ p; M[at[n]] = T
+    turn = {S: np.asarray((hand or {}).get(S, {}).get('turn', np.eye(3))) for S in SIDES}      # hand[side]['turn']: the hand's own turn on the ball, in the rest pose's axes
     for S in SIDES:
         r = lambda n: M[at[n]][:3, :3]; ax = lambda a, e: unit(R.at[at[S + e]] - R.at[at[S + a]])
         for h in HELPERS: M[at[S + h]] = M[at[S + HELPERS[h]]]
         if on:
-            x = ax('Arm', 'ForeArm'); s, t = swing_twist(r(S + 'Shoulder').T @ r(S + 'Arm'), x); put(S + 'ArmTwist', r(S + 'Shoulder') @ rot(s * D['shoulderSwing']) @ rot(x * t * D['shoulderRoll']), S + 'Arm')
-            y = ax('ForeArm', 'Hand'); s, t = swing_twist(r(S + 'Arm').T @ r(S + 'ForeArm'), y); _, th = swing_twist(r(S + 'ForeArm').T @ r(S + 'Hand'), y); a = r(S + 'Arm'); o = a @ push(y, s, D['elbowPush']); put(S + 'ArmElbow', a @ rot(s * D['elbowA']), S + 'Arm', o); put(S + 'ForeArmElbow', a @ rot(s * D['elbowB']) @ rot(y * (t + th) * D['elbowRoll']), S + 'ForeArm', o); [put(S + h, a @ rot(s) @ rot(y * (t + th) * D[k]), S + 'ForeArm') for h, k in (('ForeArmTwist', 'foreA'), ('ForeArmTwist2', 'foreB'))]
+            x = ax('Arm', 'ForeArm'); s, t = swing_twist(r(S + 'Shoulder').T @ r(S + 'Arm'), x); y = ax('ForeArm', 'Hand'); s2, t2 = swing_twist(r(S + 'Arm').T @ r(S + 'ForeArm'), y); _, th = swing_twist(r(S + 'ForeArm').T @ r(S + 'Hand') @ turn[S], y); th = t2 + th; put(S + 'ArmTwist', r(S + 'Shoulder') @ rot(s * D['shoulderSwing']) @ rot(x * (t * D['shoulderRoll'] + th * D['armRoll'])), S + 'Arm')
+            s = s2; a = r(S + 'Arm'); o = a @ push(y, s, D['elbowPush']); put(S + 'ArmElbow', a @ rot(s * D['elbowA']) @ rot(x * th * D['elbowRollA']), S + 'Arm', o); put(S + 'ForeArmElbow', a @ rot(s * D['elbowB']) @ rot(y * th * D['elbowRollB']), S + 'ForeArm', o); [put(S + h, a @ rot(s) @ rot(y * th * D[k]), S + 'ForeArm') for h, k in (('ForeArmTwist', 'foreA'), ('ForeArmTwist2', 'foreB'), ('ForeArmTwist3', 'foreC'))]; put(S + 'HandTurn', r(S + 'Hand') @ turn[S], S + 'Hand')
             z = ax('UpLeg', 'Leg'); s, t = swing_twist(r('Hips').T @ r(S + 'UpLeg'), z); put(S + 'UpLegTwist', r('Hips') @ rot(s * D['hipSwing']) @ rot(z * t * D['hipRoll']), S + 'UpLeg')
             z = ax('Leg', 'Foot'); s, t = swing_twist(r(S + 'UpLeg').T @ r(S + 'Leg'), z); a = r(S + 'UpLeg'); o = a @ push(z, s, D['kneePush']); put(S + 'UpLegKnee', a @ rot(s * D['kneeA']), S + 'UpLeg', o); put(S + 'LegKnee', a @ rot(s * D['kneeB']) @ rot(z * t), S + 'Leg', o)
         for f, g in enumerate(FINGERS):
             for k in range(3):
                 n = f'{S}Hand{g}{k + 1}'; p = R.parent[n]; x_ = R.hands[S]['axes'][f, k]; q = np.eye(3)
-                if hand is not None and on: q = rot(x_[:, 0] * -np.radians(R.hands[S]['curl'][f, k])) @ rot(x_[:, 2] * np.radians(hand[S]['spread'][f] * (1 if S == 'Left' else -1)) * (k == 0)) @ rot(x_[:, 0] * np.radians(hand[S]['flex'][f][k]))
+                if hand and S in hand and on: q = rot(x_[:, 0] * -np.radians(R.hands[S]['curl'][f, k])) @ rot(x_[:, 2] * np.radians(hand[S]['spread'][f] * (1 if S == 'Left' else -1)) * (k == 0)) @ rot(x_[:, 0] * np.radians(hand[S]['flex'][f][k]))
                 put(n, r(p) @ q, p)
     return M
