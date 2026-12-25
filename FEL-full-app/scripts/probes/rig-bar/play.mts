@@ -63,9 +63,9 @@ const PLAY = `(() => {
   S.trace = []; const chainOf = (h) => { const o = []; for (let n = B.get(h); n; n = n.parent) o.unshift(n); return o; }, L = chainOf('LeftHand'), R = chainOf('RightHand');
   const where = () => { for (const c of [L, R]) for (const n of c) n.computeWorldMatrix(true); const b = ball(); if (b) b.computeWorldMatrix(true); return [B.get('Hips'), B.get('LeftArm'), B.get('LeftHand'), B.get('RightHand')].map((n) => n.getAbsolutePosition().asArray().map((x) => +x.toFixed(3))).concat([b ? b.getAbsolutePosition().asArray().map((x) => +x.toFixed(3)) : 0]); };
   const spy = (tag) => { for (const k of ['onBeforeAnimationsObservable', 'onAfterAnimationsObservable', 'onBeforeRenderObservable', 'onBeforeCameraRenderObservable', 'onBeforeActiveMeshesEvaluationObservable', 'onAfterRenderObservable']) scene[k].observers.forEach((o, i) => { const f = o.callback, src = String(f).replace(/\s+/g, ' ').slice(0, 110); o.callback = function (...a) { const p = where(); const r = f.apply(this, a); const q = where(); if (p.some((v, j) => v && q[j] && Math.hypot(v[0] - q[j][0], v[1] - q[j][1], v[2] - q[j][2]) > 0.004)) S.trace.push([tag, k.slice(2, -10), i, src, q]); return r; }; S.unspy.push(() => { o.callback = f; }); }); };
-  S.unspy = []; const tracing = ${process.env.TRACE ? 'true' : 'false'};
+  S.f = ${process.env.FROM === '2' ? 170 : 0}; S.unspy = []; const tracing = ${process.env.TRACE ? 'true' : 'false'};
   // step after the frame is drawn; what is held is the pose that was drawn (seen, above)
-  scene.onAfterRenderObservable.add(() => { if (S.moment || S.end) return; if (scene.activeCamera.layerMask) fast(true); S.f++; S.all++; if (S.all % 60 === 0) S.beat = S.all; if (tracing) { for (const u of S.unspy) u(); S.unspy = []; if ((!S.hang && S.step < 2 && !handOf() && (S.free = (S.free || 0) + 1) < 6) || (S.hang && S.all - S.hang < 16 && (S.all - S.hang) % 4 === 1)) spy(S.all); } const b = ball(); if (!b || !M()) return;
+  scene.onAfterRenderObservable.add(() => { if (S.moment || S.end) return; if (scene.activeCamera.layerMask) fast(true); S.f++; S.all++; { const w = M() && M().possession(); if (w !== S.whose) { S.log.push('ball: ' + w + '@' + S.all); S.whose = w; } } if (S.all % 60 === 0) S.beat = S.all; if (tracing) { for (const u of S.unspy) u(); S.unspy = []; if ((!S.hang && S.step < 2 && !handOf() && (S.free = (S.free || 0) + 1) < 6) || (S.hang && S.all - S.hang < 16 && (S.all - S.hang) % 4 === 1)) spy(S.all); } const b = ball(); if (!b || !M()) return;
     if (S.all > ${process.env.MAX_FRAMES ?? 2600}) { S.end = 'time'; return; }
     // the live dribble: the ball at its lowest, then (three bounces on, so the wrist's whole path is in the curve) at the top of a steady bounce
     if (S.step === 0 && S.beat0) { const y = at(b).y; if (!handOf()) { if (S.beat0 === 1 && S.y0 < 0.4 && y > S.y0) { S.beat0 = 2; S.y0 = y; hold('low', near()); return; } if (S.beat0 >= 2 && S.y0 > 0.6 && y < S.y0 && S.up) { S.beat0++; if (S.beat0 === 6) { S.y0 = y; hold('top', near()); next(); return; } } S.up = y > S.y0; } S.y0 = y; if (S.f > 700) { S.log.push('no steady dribble'); next(); } return; }
@@ -88,6 +88,11 @@ const CAM = (k: string): string => `(() => { const S = window.__S, V = S.V, q = 
 // the darkness under a set piece (fel_decal_footprint, a copy each): from the player's side, a few metres off. POOL=1
 const POOLCAM = `(() => { const S = window.__S, V = S.V, m = S.scene.getMeshByName('fel_decal_footprint'); if (!m) return 'no pools'; const H = S.B.get('Hips').getAbsolutePosition(), W = m.computeWorldMatrix(true), all = m.thinInstanceGetWorldMatrices().map((w) => V.TransformCoordinates(new V(0, 0, 0), w.multiply(W))).sort((a, b) => V.Distance(a, H) - V.Distance(b, H)), t = all[0], d = H.subtract(t); d.y = 0; d.normalize(); S.cam = null; S.put(); S.close(true); S.cam = { t, p: new V(t.x + d.x * 3.2, t.y + 1.9, t.z + d.z * 3.2) }; const e = m.subMeshes[0].effect; return all.length + ' pools, enabled ' + m.isEnabled() + ' visible ' + m.isVisible + ' drawn with a ready shader ' + !!(e && e.isReady()) + ', copies in it ' + !!(e && /#define INSTANCES\\n/.test(e.defines)); })()`;
 const settle = async (p: Page, n: number): Promise<void> => { const f = (): Promise<number> => p.evaluate(() => (window as any).__S.scene.getFrameId()); const f0 = await f(); while ((await f()) < f0 + n) await p.waitForTimeout(80); };
+async function still(p: Page): Promise<Buffer> {   // a film's frame: smaller and drawn twice, not eight times
+  const url = await p.evaluate(`(() => { const s = window.__S.scene, e = s.getEngine(), c = e.getRenderingCanvas(), hw = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw * 1.4);
+    for (let i = 0; i < 2; i++) { e.beginFrame(); s.render(); e.endFrame(); } const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); const u = k.toDataURL('image/jpeg', 0.92); e.setHardwareScalingLevel(hw); return u; })()`) as string;
+  return Buffer.from(url.split(',')[1], 'base64');
+}
 async function grab(p: Page): Promise<Buffer> {
   await settle(p, 4);
   const url = await p.evaluate(`(() => { const s = window.__S.scene, e = s.getEngine(), c = e.getRenderingCanvas(), hw = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw);
@@ -107,14 +112,15 @@ for (const side of SIDES) {
   p.on('pageerror', (e) => { bad.push(`${side} ${e.message.slice(0, 200)}`); say(`${side} PAGE ERROR ${e.message.slice(0, 300)}`); }); p.on('console', (m) => { if (/JUICE-LOOK|FEL-CHAR\]|FEL-RIG|1V1-CONTACT|3V3-DUNK|3V3-CONTACT|Unable|undeclared/i.test(m.text())) say(`${side} ${m.text().slice(0, 200)}`); });
   const got: string[] = []; p.on('request', (r) => { if (/hero-one|cast-one/.test(r.url())) got.push(r.url().split('/').pop()!); });
   try {
-    await p.goto(`${PAGE}?mode=${MODE}&dummy=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ [`art.${WHO}`]: 1, [VARY]: Number(side), 'art.glassBackboard': 1 }))}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${PAGE}?mode=${MODE}&dummy=1&perf=off&feel=${encodeURIComponent(JSON.stringify({ [`art.${WHO}`]: TRIO ? 3 : 1, [VARY]: Number(side), 'art.glassBackboard': 1 }))}`, { waitUntil: 'domcontentloaded' });
     for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(300); continue; } held = 0; await p.waitForTimeout(500); }
     if (await p.evaluate(() => (window as any).__phase) !== 'playing') { say(`${side} never played`); continue; }
     await p.evaluate(DEEPF); await p.evaluate(PLAY); const out: Record<string, unknown> = {}; info[side] = out; say(`${side} files ${got} joints ${await p.evaluate('window.__S.me.body.skeleton.bones.length')}`);
     for (;;) {
       for (let n = 0, end = Date.now() + 500000; Date.now() < end; n++) { if (await p.evaluate(() => { const S = (window as any).__S; return !!(S.moment || S.end); })) break; if (n % 60 === 59) say(`${side} .. ${await p.evaluate('window.__R()')}`); await p.waitForTimeout(250); }
       say(`${side} frame ${await p.evaluate('window.__S.all')} ${await p.evaluate('window.__R()')}`); const m = await p.evaluate(() => (window as any).__S.moment) as string | null; if (!m) break;
-      if (m === 'film') { await sharp(await grab(p)).jpeg({ quality: 90 }).toFile(`${OUT}/film-${side}-${String(await p.evaluate('window.__S.all')).padStart(5, '0')}.jpg`); await p.evaluate('window.__S.go()'); continue; }
+      if (FILM && m !== 'film') { await p.evaluate('window.__S.go()'); continue; }
+      if (m === 'film') { fs.writeFileSync(`${OUT}/film-${side}-${String(await p.evaluate('window.__S.all')).padStart(5, '0')}.jpg`, await still(p)); await p.evaluate('window.__S.go()'); continue; }
       out[m] = await p.evaluate(DEEP); say(`${side} ${m} ${JSON.stringify(out[m])}`);
       await sharp(await grab(p)).jpeg({ quality: 93 }).toFile(`${OUT}/${PROFILE}-${m}-play-${side}.jpg`);
       for (const k of process.env.CLOSE ? process.env.CLOSE.split(',') : VIEWS[m] ?? ['out']) { await p.evaluate(CAM(k)); await sharp(await grab(p)).jpeg({ quality: 93 }).toFile(`${OUT}/${PROFILE}-${m}-${k}-${side}.jpg`); }
