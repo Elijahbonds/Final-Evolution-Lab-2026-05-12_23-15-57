@@ -119,7 +119,25 @@ new person on, the muscles follow with nothing to change here.
 
 ## 5. What it costs on a phone
 
-@COST@
+Measured on the rig's phone profile (390 × 844, DPR 3, 4× slower CPU, the stage 358 × 268, software drawing on this shared box), the squat,
+today's Muscles tab against the new one, in the same run. This is not a phone: read it as "about the same", not as frame rates.
+
+| | Today's Muscles tab | Muscle layer | The Demo tab, same squat |
+|---|---|---|---|
+| Extra download | 0 | 0.6 MB of shapes and pictures, and 44 KB of code | 0 |
+| Stage ready | 9.8 s | 12.7 s (box noise: the other pair was 13.7 and 14.5) | 12.9 s |
+| The muscles, after the stage is ready | in the first picture | 1.4 to 2.4 s later. The person shows first, then fades | not shown |
+| Script time a frame, middle | 20 ms | 6 ms (the other pair 21 and 14) | 9 ms |
+| Whole frame, middle | 51 ms | 45 ms (the other pair 49 and 93, with other work on the box) | 77 ms |
+| Script memory | 130 MB | 104 MB | 111 MB |
+| Picture memory | today's | today's + 13 MB | today's |
+| Parts drawn | 4 | 7 | 5 |
+
+The library stage has no row of its own in `mobileBudget.json`. With 7 parts and one body it is
+under the smallest parts limit of any mode; the 13 MB of pictures was counted, the stage's whole picture memory was not. With the switch at 0 the page asks for none of the muscle files.
+
+**Not measured: a real phone.** The frame time there is the graphics chip's, and this box has none. That is the check to do before the
+switch goes to 1.
 
 ## 6. The rest, in batches
 

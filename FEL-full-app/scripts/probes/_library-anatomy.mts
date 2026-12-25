@@ -209,6 +209,7 @@ async function uiJob(): Promise<void> {
   for (const width of [390, 1280]) for (const s of SCENES.filter((x) => !process.env.UI || process.env.UI.split(',').includes(x.name))) {
     const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, deviceScaleFactor: width === 390 ? 2 : 1, isMobile: width === 390, hasTouch: width === 390 }); await page.addInitScript(NAME_SHIM);
     const errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e)));
+    const layer: string[] = []; page.on('request', (r) => { if (/\/models\/muscle\//.test(r.url())) layer.push(r.url().replace(/^.*\//, '')); });      // lane/muscle-view: at 0 this stays empty
     await page.goto(`${url}/${process.env.QS ? `?${process.env.QS}` : ''}#ui`);
     try {
       await page.waitForSelector('[data-testid="library-browser"]', { timeout: 60_000 });
@@ -225,7 +226,7 @@ async function uiJob(): Promise<void> {
     const shot = join(OUT, `ui-${s.name}-${width}.png`);
     await page.screenshot({ path: shot, fullPage: false });
     if (s.tab !== 'card') { const sheet = page.locator('[data-testid="library-sheet"]'); if (await sheet.count()) await sheet.screenshot({ path: join(OUT, `ui-${s.name}-${width}-sheet.png`) }); }
-    results[`${s.name}@${width}`] = { ...r, errors };
+    results[`${s.name}@${width}`] = { ...r, layer, note: await page.locator('[data-testid="muscle-note"]').count(), errors };
     if (r.scrollWidth > width || (r.sheetScrollWidth ?? 0) > (r.sheetWidth ?? Infinity) + 1 || errors.length) ok = false;
     await page.close();
   }
