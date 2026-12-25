@@ -127,11 +127,16 @@ knowledge of the leading basketball and arena fighting games, used as a bar only
 | One and two-foot take-off | jump | 1 each | **Yes** (gather is yours) | — |
 | Power, 360, windmill | direction and button | 2 | **Yes, yours** | — |
 | Tomahawk, reverse, two hand, double clutch | direction and button | 1 | **Yes, yours** | — |
-| Eastbay, 360 eastbay, double eastbay, between the legs, scorpion, cradle, lost and found, hide and seek, behind the back, both fakes, 360 windmill, 720, tap | direction and button | 1 each | Fair, drawn | Real hips under a real ball. **You can do these: film them first** |
+| Between the legs, 360 eastbay | direction and button | 1 each | **Yes, yours** | — |
+| Eastbay, double eastbay, scorpion, cradle, lost and found, hide and seek, behind the back, both fakes, 360 windmill, 720, tap | direction and button | 1 each | Fair, drawn | Real hips under a real ball. **You can do these: film them first** |
 | Off the glass, bounce, self lob, kick up, cartwheel, handspring, flip | set-up buttons | 1 each | Fair | — |
 | Land, hang, celebrate | after the slam | 1 to 4 | Mostly | Longer, funnier, with the crowd |
 
-Here we already have more named dunks than anyone. The gap is not number: 14 of them are drawn by hand.
+Here we already have more named dunks than anyone. The gap is not number: 12 of them are drawn by hand.
+
+**Between the legs is yours now**, solved from your video of 2026-12-25, and the 360 version uses its pass. With it, every contest dunk got your arm swing at the
+take-off, your slam with the arm long (it was folded: 44 to 95 degrees on four of seven, now 82 to 173), and your landing (47 to 76 degrees of fold). To give the arm room the drawn
+body hangs up to 40 cm lower at the ring; the jump itself is untouched. Picture by picture, with the times: `docs/DUNK-COMPARE.md`.
 
 ### Dunk duel
 

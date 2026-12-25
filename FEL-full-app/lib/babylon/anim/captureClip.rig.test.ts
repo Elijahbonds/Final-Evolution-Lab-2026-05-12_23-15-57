@@ -63,7 +63,7 @@ describe.each(BODIES)('captured moves on %s', (file) => {
       const keys = (g: AnimationGroup) => g.targetedAnimations.map((t) => t.animation.getKeys().length).join();
       if (!off.has(n)) expect(passed.has(n), n).toBe(false);   // a contest trick with no clip of its own today: an older capture stands in for it
       else if (CAPTURED_MOVES[n].set === 2) expect(keys(passed.get(n)!), n).toBe(keys(off.get(n)!));
-      expect(trial.get(n)!.targetedAnimations.length, n).toBe(CAPTURED_MOVES[n].bones.length + 1);   // every bone, and the hips' place
+      expect(trial.get(n)!.targetedAnimations.length, n).toBe(CAPTURED_MOVES[n].upper ? off.get(n)!.targetedAnimations.length : CAPTURED_MOVES[n].bones.length + 1);   // every bone, and the hips' place
       expect(secs(trial.get(n)!), n).toBeCloseTo(secs((today.get(n) ?? today.get(n.replace('dunk_', 'dunk_mc_')))!), 3);
     }
     for (const n of NAMES.filter(isVersion)) { expect(off.has(n), n).toBe(false); expect(secs(trial.get(n)!), n).toBeCloseTo(secs(trial.get(moveOf(n))!), 3); }
@@ -78,8 +78,8 @@ describe.each(BODIES)('captured moves on %s', (file) => {
   });
 
   it('every captured move passes the clip checks', () => {
-    const trial = clips(2);
-    for (const n of NAMES) { const c = clipChecks(track(trial.get(n)!), /[lrb]/.test(CAPTURED_MOVES[n].floor), CAPTURED_MOVES[n].floor); for (const k of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) if (LIMITS[k].max !== null) expect(c[k], `${n}: ${LIMITS[k].what}`).toBeLessThanOrEqual(LIMITS[k].max!); }
+    const trial = clips(2), today = clips(0);   // (an arms-only capture stands on today's own legs: they are held to what they are today)
+    for (const n of NAMES) { const legs = CAPTURED_MOVES[n].upper ? clipChecks(track(today.get(n)!), true, CAPTURED_MOVES[n].floor) : null, c = clipChecks(track(trial.get(n)!), /[lrb]/.test(CAPTURED_MOVES[n].floor), CAPTURED_MOVES[n].floor); for (const k of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) if (LIMITS[k].max !== null) expect(c[k], `${n}: ${LIMITS[k].what}`).toBeLessThanOrEqual(Math.max(LIMITS[k].max!, legs?.[k] ?? 0)); }
   });
 
   it('every slam: the dunking hand is well over the head when the ball leaves it, 0.55 of the way through the clip', () => {

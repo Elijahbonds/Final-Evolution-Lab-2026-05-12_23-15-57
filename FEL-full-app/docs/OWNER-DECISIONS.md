@@ -2778,3 +2778,8 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **2026-12-25, owner:** "Compare it to footage of me." His public page refuses us without a sign-in, and nobody goes round that or looks for him
   elsewhere. Done instead: his own raw takes beside the game's dunks, measured, and a local tool that is ready for a video he hands us:
   `docs/DUNK-COMPARE.md`. Pictures of him stay on the machine: never committed, never sent anywhere.
+- **2026-12-25, owner:** he sent a real dunk of his, a between-the-legs, from two angles ("Here's some old footage"). It was solved from both videos and replaces the
+  drawn one, behind `anim.captureMovesOn`; its stride, arms, long arm at the ring and landing now serve every contest dunk. Only joint turns are in the project
+  (`scripts/mocap/solved/`): no picture of him or of the friend who holds the ball, and nothing of the friend's looks.
+- **Waiting for the owner:** with the knob on, the ball on the two contest 360s reaches the ring 0.3 s sooner than today; and whether the contest jump should be
+  quicker, nearer to his own 0.9 s. Numbers and one option are in `docs/DUNK-COMPARE.md`. Nothing of that jump is built.

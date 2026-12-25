@@ -21,6 +21,7 @@
     "dunk_land_crouch~2": {"take": "between-legs", "knots": [[1.65, 0], [1.87, 0.16], [2.08, 0.45]], "yaw": "hold", "floor": [[0, 0.45, "B"]]},
     "dunk_gather_two": {"take": "between-legs", "knots": [[0.27, 0], [0.6, 0.5]], "yaw": "follow", "followSec": 0.2, "moving": true},
     "dunk_land_absorb_deep": {"take": "between-legs", "knots": [[1.63, 0], [1.87, 0.17], [2.08, 0.55]], "yaw": "hold", "floor": [[0, 1, "B"]]},
-    "dunk_flush_one": {"take": "between-legs", "knots": [[1.24, 0], [1.335, 0.16], [1.56, 0.5]], "yaw": "follow", "followSec": 0.2, "keep": [[0, -15], [0.5, -15]], "moving": true}
+    "dunk_flush_one": {"take": "between-legs", "knots": [[1.24, 0], [1.335, 0.16], [1.56, 0.5]], "yaw": "follow", "followSec": 0.2, "keep": [[0, -15], [0.5, -15]], "moving": true},
+    "dunk_take_off_one": {"take": "between-legs-swap", "knots": [[0.59, 0], [0.73, 0.1], [0.82, 0.32], [0.95, 0.82]], "yaw": "follow", "followSec": 0.2, "moving": true, "upper": [0.2, 0.42]}
   }
 }

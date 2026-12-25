@@ -37,8 +37,25 @@ export function capturedBuilders(scene: Scene, sk: Skeleton, moves: Readonly<Rec
   return [...table, ...extra].flatMap(([n, build]): Builder[] => {
     if (!capturedMovePlays(moves, n)) return [[n, build]];
     const more: Builder[] = []; for (let i = 2; moves[`${n}~${i}`]; i++) if (capturedMovePlays(moves, `${n}~${i}`)) more.push([`${n}~${i}`, () => buildCaptureClip(scene, sk, `${n}~${i}`, moves[`${n}~${i}`])]);   // another take of the same move (moveVersions.ts)
-    return [[n, () => buildCaptureClip(scene, sk, n, moves[n]) ?? build()], ...more];
+    return [[n, () => (moves[n].upper ? withCapturedUpper(build(), buildCaptureClip(scene, sk, n, moves[n]), moves[n].upper!) : buildCaptureClip(scene, sk, n, moves[n])) ?? build()], ...more];
   });
+}
+
+const UPPER_RE = /(Spine\d?|Neck|Head|Shoulder|Arm|Hand)$/;
+/** Today's clip with the capture's trunk, head and arms laid over its first part (a one-foot take-off keeps its own legs and gets his arm swing). */
+export function withCapturedUpper(today: AnimationGroup | null, capture: AnimationGroup | null, [full, gone]: readonly [number, number]): AnimationGroup | null {
+  if (!today || !capture) { capture?.dispose(); return today; }
+  for (const c of capture.targetedAnimations) {
+    const own = today.targetedAnimations.find((t) => t.target === c.target && t.animation.targetProperty === 'rotationQuaternion')?.animation;
+    if (!own || c.animation.targetProperty !== 'rotationQuaternion' || !UPPER_RE.test(String((c.target as TransformNode).name))) continue;
+    const fps = own.framePerSecond, sec = (today.to - today.from) / fps, n = Math.max(1, Math.round(sec * 60)); let last: Quaternion | null = null;
+    own.setKeys(Array.from({ length: n + 1 }, (_, i) => {
+      const t = (i / n) * sec, u = Math.min(1, Math.max(0, (gone - t) / (gone - full))), w = u * u * (3 - 2 * u), a = (own.evaluate(today.from + t * fps) as Quaternion).clone();
+      const q = w > 0 ? Quaternion.Slerp(a, c.animation.evaluate(t * c.animation.framePerSecond) as Quaternion, w) : a;
+      if (last && Quaternion.Dot(last, q) < 0) q.scaleInPlace(-1); last = q; return { frame: today.from + t * fps, value: q };
+    }));
+  }
+  capture.dispose(); today.metadata = { own: true }; return today;
 }
 
 export type CaptureVec3 = readonly [number, number, number];
@@ -54,6 +71,8 @@ export interface CaptureClipData {
   /** Per frame: which feet are on the floor and stay on their spot. L, R, B (both) or - (none). Small l, r, b = on the floor under a
    *  body the game is moving (a run, a slide): the height is held, the spot is the game's. */
   floor: string;
+  /** The trunk, head and arms only, over today's own legs and hips: the capture fully until the first second, gone by the next. */
+  upper?: readonly [number, number];
   /** The capture's rest line of each limb bone (unit vectors, the body's own axes: +x its left, +y up, +z front). */
   rest: Readonly<Record<string, CaptureVec3>>;
 }
