@@ -2755,3 +2755,23 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **Not approved yet:** the rollout (the player's body, then the 24 rivals). It waits for the owner's look at that first player.
 - `assumption:` the base body is MakeHuman's, not Meshy's, because of the owner's 2026-10-16 call. The coordinator's choice, flagged.
 - The switch is `art.heroOne`, and it ships 0.
+
+## The four-area interview (branch `claude/bold-mayer-in5glq`, 2026-12-25)
+
+- **2026-12-25, owner:** "Let's make the basketball simulation gameplay beat 2k", "Combat beat sparking zero", "Open world beat GTA", "Story beat
+  Kingdom hearts", then "Interview me for answers so we can build". The named games are quality bars only: nothing of them (names, characters,
+  moves, art, worlds, plot) is copied. The answers below are the owner's picks from that interview.
+- **Build order: basketball first**, then the other three areas.
+- **3v3 defenders recover (`hoops.aiRecover3v3On`): keep it on** for PRO and ELITE. Measured headless only; the owner has not felt it on a phone.
+- **Combat — build all four, in this order:** the chase dash (Showdown and Duel), the strike clash (with a no-mash option), the energy blast and
+  beam (Showdown first), a rival who strings moves and can launch the player. The last one may need the rival's tuned power re-balanced: flag
+  the numbers.
+- **Open world (the city) — build all four:** the mini-map and waypoints, street activities (no XP or coins unless the owner says so), the camera
+  kept out of buildings and wall-running on them, people who notice the player (walking pedestrians on desktop and TV only).
+- **Story, Chapter 2:** the title is **Play Through It**. The shadow rival is **Greyside**. All four real-life slots (the court, what pulled the
+  player away, the mentor, the friend) **stay fictional**.
+  - **Still open, the owner's:** the names of the mentor and the friend (the game refuses names the owner did not pick), the names of the Downpour
+    and the storm foes, the approval of Chapter 2's words, and the yes to turn `story.ch2` on. Chapter 2 stays off until then.
+- **Story, Chapter 1 — build all four, no new words:** the partner's evolution as a moment, cutscene staging on the approved lines, the
+  Stillwarden's fight telling his story, and the Chapter 1 choice mattering with bond tiers teaching Give and Go and Alley-Oop (the unlock
+  points are new tuning: flag them).
