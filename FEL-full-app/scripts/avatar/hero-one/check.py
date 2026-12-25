@@ -2,6 +2,7 @@
 # already left out, every part posed in world space) and looks at it from eight sides, the way a camera would.
 #   python -P check.py <dump.json> [--json out.json]        exits 1 when the character fails, 2 when the dump cannot be judged
 #   python -P check.py <file.glb> --shapes              the face shapes instead: each alone, the creator's presets, and all of them at once
+#   python -P check.py --eyes                               does the eye check itself still tell an eye with a white from one without?
 #   python -P check.py <file.glb>                           the same, without the game: the built file over the recorded game poses (poses.json).
 # The game's dump stays the last word (it knows what the game hides); the file's own check is what a build can run by itself.
 # Fails on: open cloth or skin (the inside of a shell in view), skin through cloth, torn edges, a part without a normal map, eyes without white.
@@ -106,7 +107,26 @@ def white(d, P):
         t = ib[(ib >= 0)]; t = t[d.part[t] == i]
         if best is None or len(t) > len(best): best = t
     if not len(best): return 0.0
-    u = U[d.F[best] - d.off[i]].mean(1); c = T[np.clip((u[:, 1] * h).astype(int), 0, h - 1), np.clip((u[:, 0] * w).astype(int), 0, w - 1)]; return round(float(((c.max(1) > .55) & (c.max(1) - c.min(1) < .25)).mean()), 2)
+    return share_white(T, U[d.F[best] - d.off[i]].mean(1))
+WHITER = 2.2      # assumption: white is at least this many times the iris's own light, and nearly without colour
+def share_white(T, u):
+    """Judged against this person's own iris, not a fixed brightness: a dark eye in a dark face has a dark white, and a pale blue eye with no white
+    at all is bright. (A white painted almost as dark as a dark iris lands on the bar.) --eyes runs it on eyes that must pass and must fail."""
+    from head import EYE_UV, IRIS_R
+    L = np.array([.2126, .7152, .0722]); lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); h, w = T.shape[:2]; y, x = np.mgrid[0:h, 0:w]
+    r = np.min([np.hypot((x + .5) / w - a, (y + .5) / h - b) for a, b in EYE_UV], 0); iris = np.median(lin(T[(r > IRIS_R * .45) & (r < IRIS_R * .80)]) @ L)
+    c = lin(T[np.clip((u[:, 1] * h).astype(int), 0, h - 1), np.clip((u[:, 0] * w).astype(int), 0, w - 1)]); return round(float(((c @ L > WHITER * iris) & (c.min(1) > .45 * c.max(1))).mean()), 2)
+def eyes_test():
+    """→ the wrong answers: eyes with a white must pass, eyes without one must fail, whatever their colour. Looked at all over the eye, not only between lids."""
+    from head import EYE_UV, EYE_R, IRIS_R, IRIS, eye_map
+    y, x = np.mgrid[0:512, 0:512]; r = np.min([np.hypot((x + .5) / 512 - a, (y + .5) / 512 - b) for a, b in EYE_UV], 0); m = (r < EYE_R * .75) & (r > 0); u = np.stack([(x[m] + .5) / 512, (y[m] + .5) / 512], 1); bad = []
+    for n, iris, w in (('brown', IRIS, 1.), ('dark brown, dark white', [.0165, .0068, .0034], .34), ('hazel', [.13, .10, .05], 1.), ('pale grey', [.16, .17, .17], 1.), ('pale blue', [.10, .16, .24], 1.)):
+        T = eye_map(512, iris, w) / 255.; none = T.copy(); none[r > IRIS_R] = np.median(T[(r > IRIS_R * .45) & (r < IRIS_R * .80)], 0); red = T.copy(); red[r > IRIS_R] = [.6, .12, .1]
+        for what, pic, ok in ((n, T, True), (n + ', no white', none, False), (n + ', red all over', red, False)):
+            s = share_white(pic, u); print(f'{what:40s} {s:.2f}', 'white' if s >= BARS['eye_white'] else 'no white'); bad += [what] if (s >= BARS['eye_white']) != ok else []
+    for n, v in (('black', .03), ('flat grey', .6)):
+        s = share_white(np.full((512, 512, 3), v), u); bad += [n] if s >= BARS['eye_white'] else []; print(f'{n:40s} {s:.2f}')
+    return bad
 SHAPES = dict(fold_cm2=1.0, crack_mm=.5, hair_mm=2.0, hair_part=.05, lid_mm=.6)      # assumption: the bars, by eye against pictures of the same faces
 def mirrored(d):
     """How much of a skin's chart is the body in a mirror: a tattoo drawn there would read backwards, and the skin's relief is lit from the wrong side."""
@@ -144,6 +164,7 @@ def shapes(path):
     out['fails'] = [k for k, v in out['worst'].items() if v[0] > SHAPES[k]] + (['missing'] if miss else [])
     out['mirrored'] = [k for k, v in {n['name']: mirrored(g.prim(n['name'])) for n in g.j['nodes'] if 'mesh' in n and n['name'].startswith('Body')}.items() if v > .01]; out['fails'] += ['mirrored'] if out['mirrored'] else []; return out
 if __name__ == '__main__':
+    if '--eyes' in sys.argv: bad = eyes_test(); print('FAIL ' + '; '.join(bad) if bad else 'PASS'); sys.exit(1 if bad else 0)
     if '--shapes' in sys.argv: r = shapes(sys.argv[1]); print(json.dumps(r)); '--json' in sys.argv and json.dump(r, open(sys.argv[sys.argv.index('--json') + 1], 'w')); print('FAIL ' + ', '.join(r['fails']) if r['fails'] else 'PASS'); sys.exit(1 if r['fails'] else 0)
     d = Dump(sys.argv[1]); w = whole(d)
     if w: print(f'NOT CHECKED: this dump is not a whole person ({w})'); sys.exit(2)
