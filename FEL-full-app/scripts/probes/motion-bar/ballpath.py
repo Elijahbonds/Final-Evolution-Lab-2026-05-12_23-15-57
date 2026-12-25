@@ -9,6 +9,11 @@ import glob, json, math, os, sys
 R_IRON, Y_IRON, TUBE, BALL, LOWER = 0.323, -0.012, 0.019, 0.12, 0.03
 NEED = Y_IRON + TUBE + BALL   # the ball's middle over the ring's when it just clears the bar
 def makes(d): return [i for i, m in d['log'] if 'JUICE-LOOK] punch' in m]
+SLAMS = ('plain', 'power', 'reverse', 'rim')
+def thrown(path, d):
+    """Was the dunk the film is named for really called? A probe that did not know the 720 threw a plain slam, and its numbers were read as a 720's."""
+    want = [t for t in os.path.basename(path)[:-5].replace('+', '-').split('-')[:1] if t not in SLAMS]
+    return not want or any('DUNK-TRICK] air ' + want[0] in m or 'DUNK-TRICK] runway ' + want[0] in m or (want[0] in ('betweenlegs', 'aut360') and 'DUNK-WHOLE] ' in m) for _, m in d['log'])
 def way(d, make, show=False):
     N, rim = d['names'], d['rim']; gap, cross, near, last = 0, None, 9, None
     for f in range(max(0, make - 60), min(make + 1, len(d['ball']))):
@@ -31,13 +36,14 @@ if sys.argv[1] == '--table':
     for p in sorted(glob.glob(os.path.join(sys.argv[2], '*.json'))):
         q = os.path.join(sys.argv[3], os.path.basename(p))
         if not os.path.exists(q): continue
-        A, B = json.load(open(p)), json.load(open(q)); a, b = [way(A, m) for m in makes(A)] or [None], [way(B, m) for m in makes(B)] or [None]
+        A, B = json.load(open(p)), json.load(open(q)); a, b = [way(A, m) for m in makes(A)] or [None], [way(B, m) for m in makes(B)] or [None]; T = thrown(p, A), thrown(q, B)
         for k in range(max(len(a), len(b))):
-            x, y = a[k] if k < len(a) else None, b[k] if k < len(b) else None; ok = y is not None and y[3] and (x is None or x[0] is None or y[0] >= x[0] - LOWER); bad |= not ok
-            print(f'{os.path.basename(p)[:-5] + (f" #{k + 1}" if k else ""):28s} {fmt(x)} | {fmt(y)}  {"ok" if ok else "<-- LOOK"}')
+            x, y = a[k] if k < len(a) else None, b[k] if k < len(b) else None; ok = all(T) and y is not None and y[3] and (x is None or x[0] is None or y[0] >= x[0] - LOWER); bad |= not ok
+            print(f'{os.path.basename(p)[:-5] + (f" #{k + 1}" if k else ""):28s} {fmt(x)} | {fmt(y)}  {"ok" if ok else "<-- LOOK"}{"" if all(T) else " NOT THROWN: " + ("both" if not any(T) else "on" if T[0] else "off")}')
 else:
     for path in sys.argv[1:]:
         d = json.load(open(path)); M = makes(d)
+        if not thrown(path, d): print(path, 'FAIL: this dunk was never called in this film (a plain slam?)'); bad = 1; continue
         if not M: print(path, 'NO MAKE'); bad = 1
         for m in M:
             c, near, gap, ok = way(d, m, True); bad |= not ok
