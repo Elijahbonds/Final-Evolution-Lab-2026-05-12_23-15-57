@@ -118,18 +118,23 @@ def shapes(path):
     for n in g.j['nodes']:
         if 'mesh' in n and n['name'] != 'Body_under': d = g.prim(n['name']); d['mat'] = g.j['materials'][g.j['meshes'][n['mesh']]['primitives'][0]['material']]['name']; parts[n['name']] = d
     skin = [d for k, d in parts.items() if k.startswith('Body')]; hair = [d for k, d in parts.items() if k.startswith('Hair_') and k != 'Hair_lashes']; eyes = parts['eyes']['p']; own = [k for k in (*SEVEN, *SCULPT) if any(k in d['targets'] for d in skin)]
-    miss = [k for k in SEVEN if k not in own]; P0 = np.concatenate([d['p'] for d in skin]); o = np.cumsum([0] + [len(d['p']) for d in skin]); F = np.concatenate([d['idx'] + o[i] for i, d in enumerate(skin)]); w = weld_ids(P0); up = (P0[F][..., 1] > eyes[:, 1].mean() - .16).all(1); F = F[up]
-    at = lambda ds, sets: np.concatenate([d['p'] + sum((v * d['targets'][k] for k, v in sets.items() if k in d['targets']), np.zeros_like(d['p'])) for d in ds]); cr = lambda P: np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); rest = {}
+    lean = any(n.get('extras', {}).get('role') == 'opponent' for n in g.j['nodes']); miss = [] if lean else [k for k in SEVEN if k not in own];      # nobody shapes an opponent's face: his file has none of the builder's shapes, by design
+    if lean: own = []
+    P0 = np.concatenate([d['p'] for d in skin]); o = np.cumsum([0] + [len(d['p']) for d in skin]); F = np.concatenate([d['idx'] + o[i] for i, d in enumerate(skin)]); w = weld_ids(P0); up = (P0[F][..., 1] > eyes[:, 1].mean() - .16).all(1); F = F[up]
+    at = lambda ds, sets: np.zeros((0, 3)) if not ds else np.concatenate([d['p'] + sum((v * d['targets'][k] for k, v in sets.items() if k in d['targets']), np.zeros_like(d['p'])) for d in ds]); cr = lambda P: np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); rest = {}
     ones = {}; [ones.setdefault(k, []).append(i) for i, k in enumerate(w)]; pair = np.array([(v[0], x) for v in ones.values() for x in v[1:]])
     H0 = at(hair, {}); head = np.unique(F); N0 = vnormals(P0, F, w); c = np.array([eyes[eyes[:, 0] * s > 0].mean(0) for s in (1, -1)]); lids = [head[(np.linalg.norm(P0[head] - e, axis=1) < .0215)] for e in c]
-    def above(H, P, N): d, i = cKDTree(P[head]).query(H, k=1); return ((H - P[head][i]) * N[head][i]).sum(1), i
+    def above(H, P, N):
+        if not len(H): return np.zeros(0), None      # no hair in the file
+        d, i = cKDTree(P[head]).query(H, k=1); return ((H - P[head][i]) * N[head][i]).sum(1), i
     h0, _ = above(H0, P0, N0); near = h0 < .02; talk = {'eyeBlinkLeft': 1., 'eyeBlinkRight': 1., 'mouthSmileLeft': 1., 'mouthSmileRight': 1.}; sets = {k: {k: 1.} for k in own}
     for k, v in (('faceRound', .85), ('faceSquare', .9), ('faceHeart', .8), ('faceDiamond', .8), ('faceLong', .75)): sets[k + ' + jaw, brow'] = {k: v, 'jawOpen': 1., 'browRaise': 1.}; sets[k + ' + blink, smile'] = {k: v, **talk}
-    sets['two shapes'] = {'faceSquare': .9, 'faceLong': .75}; sets['two others'] = {'faceRound': .85, 'faceDiamond': .8}; sets['all seven'] = {k: 1. for k in SEVEN}; sets['a made-up face'] = dict(faceRound=.6, noseButton=1., lipsFull=1., eyesUpturned=1., cheeksFull=1., browRaise=.5); sets['another'] = dict(faceSquare=.8, noseAquiline=1., mouthWide=1., eyesHooded=1., jawWide=1., chinStrong=1., earsLarge=1.); out = {'missing': miss, 'worst': {}}
+    sets = {'blink, smile': talk, 'jaw, brow': {'jawOpen': 1., 'browRaise': 1.}} if lean else sets
+    if not lean: sets['two shapes'] = {'faceSquare': .9, 'faceLong': .75}; sets['two others'] = {'faceRound': .85, 'faceDiamond': .8}; sets['all seven'] = {k: 1. for k in SEVEN}; sets['a made-up face'] = dict(faceRound=.6, noseButton=1., lipsFull=1., eyesUpturned=1., cheeksFull=1., browRaise=.5); sets['another'] = dict(faceSquare=.8, noseAquiline=1., mouthWide=1., eyesHooded=1., jawWide=1., chinStrong=1., earsLarge=1.); out = {'missing': miss, 'worst': {}}
     for name, q in sets.items():
         said = {k: v for k, v in q.items() if k in talk}; key = bool(said); rest.setdefault(key, cr(at(skin, said))); n0 = rest[key]; a0 = np.linalg.norm(n0, axis=1)      # a blink folds the lid by itself: what counts is what the shape adds to it
         P = at(skin, q); n = cr(P); a = np.linalg.norm(n, axis=1); fold = ((n * n0).sum(1) < 0) & (a0 > 1e-8); N = vnormals(P, F, w); r_ = dict(fold_cm2=float(a0[fold].sum() / 2 * 1e4), crack_mm=float(np.linalg.norm(P[pair[:, 0]] - P[pair[:, 1]], axis=1).max() * 1000) if len(pair) else 0.)
-        h, _ = above(at(hair, q), P, N); sunk = np.maximum(0, np.minimum(h0, .0005) - h)[near & (h0 > -.0005)] * 1000; r_['hair_mm'] = float(np.percentile(sunk, 99)); r_['hair_part'] = float((sunk > 1).mean())
+        h, _ = above(at(hair, q), P, N); sunk = np.maximum(0, np.minimum(h0, .0005) - h)[near & (h0 > -.0005)] * 1000; r_['hair_mm'] = float(np.percentile(sunk, 99)) if len(sunk) else 0.; r_['hair_part'] = float((sunk > 1).mean()) if len(sunk) else 0.
         R = [np.percentile(np.linalg.norm(eyes[(eyes[:, 0] * s > 0)] - e, axis=1), 90) for s, e in zip((1, -1), c)]; r_['lid_mm'] = 0. if 'eyeBlinkLeft' in q else float(max(max(0, (np.linalg.norm(P0[l] - e, axis=1).clip(max=R_ + .0002) - np.linalg.norm(P[l] - e, axis=1)).max()) for l, e, R_ in zip(lids, c, R)) * 1000)
         if len(pair) and r_['crack_mm'] > .15: j = np.linalg.norm(P[pair[:, 0]] - P[pair[:, 1]], axis=1).argmax(); r_['crack_mm'] = r_['crack_mm']; out['crack_at'] = P0[pair[j, 0]].round(3).tolist()
         r_ = {k: round(v, 2) for k, v in r_.items()}; bad = [k for k in r_ if r_[k] > SHAPES[k]]; print(f'  {name:32}', r_, '<-- ' + ', '.join(bad) if bad else ''); 

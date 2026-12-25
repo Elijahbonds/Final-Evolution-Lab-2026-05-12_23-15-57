@@ -44,8 +44,10 @@ If a step stops, the message says whether to change the file or whether it is th
 | Line | Choices |
 | --- | --- |
 | `name` | small letters and hyphens: `river`, `river-two` |
+| `role` | `player` (someone may dress them and shape their face) or `opponent` (they are who they are: a smaller file without the builder's extra shapes) |
 | `sex` | `man`, `woman` |
-| `build` | `slim`, `athletic`, `strong`, `heavy` |
+| `build` | `slim`, `athletic`, `strong`, `heavy` (soft and wide), `big` (heavy with a lot of muscle) |
+| `age` | 18 to 60; 25 when left out |
 | `roots` | the bones of the face, in parts that add up to 100: `african`, `european`, `asian` |
 | `skin` | `deep`, `dark`, `brown`, `tan`, `olive`, `light`, `fair` |
 | `freckles` | `none`, `few`, `many` |
@@ -56,12 +58,12 @@ If a step stops, the message says whether to change the file or whether it is th
 | `face.brows` | `thin`, `natural`, `thick` |
 | `face.brow_shape` | `straight`, `arched`, `soft`, `full` |
 | other `face` lines | a number from -3 to 3, 0 is average: `jaw_width`, `chin`, `cheekbones`, `cheeks`, `nose_width`, `nose_length`, `nose_bridge`, `lips`, `mouth_width`, `eye_size`, `eye_tilt` |
-| `hair.style` | `curls`, `short curls`, `buzz`, `cornrows` |
+| `hair.style` | `curls`, `short curls`, `buzz`, `cornrows`, or `none` (no hair in the file: the game puts one of its own hair styles on) |
 | `hair.colour` | `black`, `dark brown`, `brown`, `auburn`, `blonde`, `grey` |
 | `hair.fade` | `none`, `low`, `high` (not with cornrows) |
 | `hair.hairline` | `low`, `natural`, `high` |
 | `kit.number` | 0 to 99 |
-| `kit.main`, `kit.side`, `kit.trim` | `black`, `white`, `grey`, `navy`, `blue`, `sky`, `teal`, `green`, `lime`, `yellow`, `gold`, `orange`, `red`, `maroon`, `pink`, `purple`, `cream`, or a code like `#1f56b5` |
+| `kit.main`, `kit.side`, `kit.trim`, `kit.shorts` | `black`, `white`, `grey`, `navy`, `blue`, `sky`, `teal`, `green`, `lime`, `yellow`, `gold`, `orange`, `red`, `maroon`, `pink`, `purple`, `cream`, or a code like `#1f56b5`. `kit.shorts` is the same as `kit.main` when left out |
 | `kit.fit` | `close`, `regular`, `loose` |
 
 Needed: `name`, `sex`, `roots`, `skin`, `hair.style`, `kit.number`, `kit.main`. Anything else left out gets a sensible value.
@@ -108,6 +110,8 @@ picture before `--install`.
 
 `--install` only adds files. Nothing in the game loads them yet, on purpose: choosing who appears in which mode is a separate
 step in code, and the finished characters are still behind a switch that is off (`art.castOne`, `lib/babylon/core/castOne.ts`).
+
+The game's 24 opponents have their short specs in `specs/rivals/`, made the same way.
 
 ## New looks
 

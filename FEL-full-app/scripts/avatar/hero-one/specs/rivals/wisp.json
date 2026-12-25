@@ -1,0 +1,39 @@
+{
+  "name": "wisp",
+  "role": "opponent",
+  "note": "Quick, long hair.",
+  "sex": "woman",
+  "age": 20,
+  "build": "slim",
+  "roots": {
+    "african": 20,
+    "european": 30,
+    "asian": 50
+  },
+  "skin": "light",
+  "eyes": "dark brown",
+  "expression": "calm",
+  "face": {
+    "shape": "heart",
+    "brows": "thin",
+    "brow_shape": "soft",
+    "jaw_width": -2,
+    "nose_width": -1,
+    "nose_length": -1,
+    "eye_tilt": 2,
+    "eye_size": 1,
+    "lips": 1,
+    "cheeks": -1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 38,
+    "main": "#c4389f",
+    "side": "#2f4568",
+    "trim": "white",
+    "shorts": "#4f74a8"
+  }
+}

@@ -88,7 +88,7 @@ def bake(garments, lows, size, mirror, ao, who):
                 if D[nm].min() < 9: D[nm] = cKDTree(np.concatenate([resample(c, max(2, int(arc(c) * px * 1.5)), c)[0] for c in loops])).query(lerp(lo['P'], f2, t2, b2)[both], workers=4)[0]
             D['shoulder'] = cKDTree(np.concatenate(S['sh'])).query(np.stack([x, y], 1), workers=4)[0] if 'sh' in S else np.full(len(x), 9.)
             D.setdefault('line', np.full(len(x), 9.)); aa = lambda d: np.clip(d * px + .5, 0, 1)                                         # 1 where d > 0, one pixel soft
-            col = np.tile(WHITE, (len(x), 1)); ro = np.full(len(x), .84); h = np.zeros(len(x)); mix = lambda c, k: col * (1 - k[:, None]) + c * k[:, None]
+            col = np.tile(WHITE if g['name'] == 'jersey' else np.array(K.get('shorts', K['main'])), (len(x), 1)); ro = np.full(len(x), .84); h = np.zeros(len(x)); mix = lambda c, k: col * (1 - k[:, None]) + c * k[:, None]
             cx = np.median(p.U[np.abs(p.X[:, 3]) < .006, 0]) if g['name'] == 'jersey' else 0
             knit = np.ones(len(x))
             if g['name'] == 'jersey':

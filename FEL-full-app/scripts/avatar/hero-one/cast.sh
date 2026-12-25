@@ -11,5 +11,7 @@ cp "$WORK/$ID.glb" "$OUT/$NAME.glb"; cp "$WORK/$ID".clean*.webp "$OUT/"
 for f in "$OUT/$NAME.glb" "$WORK/$ID.phone.glb"; do "$PY" -P scripts/avatar/hero-one/check.py "$f" --shapes; done
 npx tsx scripts/avatar/hero-one/phone.mts "$WORK/$ID.phone.glb" "$OUT/$NAME.mobile.glb"
 npx tsx scripts/art/lod-build.mts --finished
+# the finer skeleton beside it, off until anim.rigExtras: made from the finished files, whose fingerprint it carries
+for f in "$NAME" "$NAME.mobile"; do "$PY" -P scripts/avatar/rig/onto.py "$OUT/$f.glb" "$OUT/$f.rig.glb" --who "scripts/avatar/hero-one/specs/$ID.json" --data "$DATA"; done
 for d in "$@"; do "$PY" -P scripts/avatar/hero-one/check.py "$d"; done
 sha256sum "$OUT"/*.glb
