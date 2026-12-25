@@ -1,0 +1,38 @@
+{
+  "name": "mako",
+  "role": "opponent",
+  "note": "Center, very tall.",
+  "sex": "man",
+  "age": 30,
+  "build": "strong",
+  "roots": {
+    "african": 30,
+    "european": 40,
+    "asian": 30
+  },
+  "skin": "olive",
+  "eyes": "dark brown",
+  "expression": "calm",
+  "face": {
+    "shape": "long",
+    "brows": "thick",
+    "brow_shape": "straight",
+    "jaw_width": 2,
+    "chin": 2,
+    "nose_length": 3,
+    "nose_width": 1,
+    "eye_size": -1,
+    "cheekbones": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 75,
+    "main": "#36ab9c",
+    "side": "#12403a",
+    "trim": "#f2f2ee",
+    "shorts": "#d9d9d6"
+  }
+}

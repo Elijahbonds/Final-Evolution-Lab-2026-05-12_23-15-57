@@ -1,0 +1,37 @@
+{
+  "name": "ace",
+  "role": "opponent",
+  "note": "Tall wing, lean.",
+  "sex": "man",
+  "age": 24,
+  "build": "slim",
+  "roots": {
+    "african": 90,
+    "european": 5,
+    "asian": 5
+  },
+  "skin": "deep",
+  "eyes": "dark brown",
+  "expression": "sure",
+  "face": {
+    "shape": "long",
+    "brows": "natural",
+    "brow_shape": "full",
+    "jaw_width": 1,
+    "cheekbones": 2,
+    "nose_width": 1,
+    "lips": 1,
+    "eye_tilt": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 37,
+    "main": "#f2f2ee",
+    "side": "#1d2a6b",
+    "trim": "#1d2a6b",
+    "shorts": "#1d2a6b"
+  }
+}

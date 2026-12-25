@@ -1,0 +1,37 @@
+{
+  "name": "yara",
+  "role": "opponent",
+  "note": "Wing, south asian.",
+  "sex": "woman",
+  "age": 25,
+  "build": "athletic",
+  "roots": {
+    "african": 30,
+    "european": 20,
+    "asian": 50
+  },
+  "skin": "tan",
+  "eyes": "brown",
+  "expression": "sure",
+  "face": {
+    "shape": "oval",
+    "brows": "thick",
+    "brow_shape": "arched",
+    "nose_bridge": 2,
+    "nose_length": 1,
+    "eye_size": 3,
+    "lips": 2,
+    "cheekbones": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 49,
+    "main": "#ffa93a",
+    "side": "#12665e",
+    "trim": "#0f5a53",
+    "shorts": "#2ec4b6"
+  }
+}

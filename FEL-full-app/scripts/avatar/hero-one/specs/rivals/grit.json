@@ -1,0 +1,38 @@
+{
+  "name": "grit",
+  "role": "opponent",
+  "note": "Enforcer, broad.",
+  "sex": "man",
+  "age": 40,
+  "build": "strong",
+  "roots": {
+    "african": 60,
+    "european": 40,
+    "asian": 0
+  },
+  "skin": "brown",
+  "eyes": "brown",
+  "expression": "focused",
+  "face": {
+    "shape": "square",
+    "brows": "thick",
+    "brow_shape": "straight",
+    "jaw_width": 3,
+    "nose_width": 3,
+    "nose_bridge": 1,
+    "lips": -1,
+    "eye_size": -2,
+    "cheeks": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 58,
+    "main": "#b04656",
+    "side": "#3b1119",
+    "trim": "#e8c547",
+    "shorts": "#e8c547"
+  }
+}

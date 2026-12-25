@@ -13,6 +13,9 @@ GLYPH = {   # strokes of a chamfered block letter on a 6 × 10 grid (x right, y 
     '3': [[(0, 1), (0, 3), (2, 3), (2, 2), (4, 2), (4, 4.1), (1.6, 4.1), (1.6, 6), (4, 6), (4, 8), (2, 8), (2, 7), (0, 7), (0, 9), (1, 10), (5, 10), (6, 9), (6, 5.8), (5.3, 5.05), (6, 4.3), (6, 1), (5, 0), (1, 0)]],
     '7': [[(0, 10), (6, 10), (6, 7.6), (3.4, 0), (1.2, 0), (3.7, 8), (0, 8)]],
     '8': [[(0, 1), (0, 4.3), (.7, 5.05), (0, 5.8), (0, 9), (1, 10), (5, 10), (6, 9), (6, 5.8), (5.3, 5.05), (6, 4.3), (6, 1), (5, 0), (1, 0)], [(2, 2), (4, 2), (4, 4.1), (2, 4.1)], [(2, 6), (4, 6), (4, 8), (2, 8)]],
+    '4': [[(4, 0), (4, 2.2), (0, 2.2), (0, 10), (2, 10), (2, 4.2), (4, 4.2), (4, 10), (6, 10), (6, 0)]],
+    '6': [[(0, 1), (0, 9), (1, 10), (5, 10), (6, 9), (6, 7), (4, 7), (4, 8), (2, 8), (2, 6), (5, 6), (6, 5), (6, 1), (5, 0), (1, 0)], [(2, 2), (4, 2), (4, 4), (2, 4)]],
+    '9': [[(6, 9), (6, 1), (5, 0), (1, 0), (0, 1), (0, 3), (2, 3), (2, 2), (4, 2), (4, 4), (1, 4), (0, 5), (0, 9), (1, 10), (5, 10)], [(4, 8), (2, 8), (2, 6), (4, 6)]],
     '1': [[(1.6, 0), (1.6, 7.2), (.2, 6.4), (.2, 8.4), (2.4, 10), (3.8, 10), (3.8, 0)]],
 }
 def text_mask(txt, height, px, gap=1.3):
@@ -88,7 +91,7 @@ def bake(garments, lows, size, mirror, ao, who):
                 if D[nm].min() < 9: D[nm] = cKDTree(np.concatenate([resample(c, max(2, int(arc(c) * px * 1.5)), c)[0] for c in loops])).query(lerp(lo['P'], f2, t2, b2)[both], workers=4)[0]
             D['shoulder'] = cKDTree(np.concatenate(S['sh'])).query(np.stack([x, y], 1), workers=4)[0] if 'sh' in S else np.full(len(x), 9.)
             D.setdefault('line', np.full(len(x), 9.)); aa = lambda d: np.clip(d * px + .5, 0, 1)                                         # 1 where d > 0, one pixel soft
-            col = np.tile(WHITE, (len(x), 1)); ro = np.full(len(x), .84); h = np.zeros(len(x)); mix = lambda c, k: col * (1 - k[:, None]) + c * k[:, None]
+            col = np.tile(WHITE if g['name'] == 'jersey' else np.array(K.get('shorts', K['main'])), (len(x), 1)); ro = np.full(len(x), .84); h = np.zeros(len(x)); mix = lambda c, k: col * (1 - k[:, None]) + c * k[:, None]
             cx = np.median(p.U[np.abs(p.X[:, 3]) < .006, 0]) if g['name'] == 'jersey' else 0
             knit = np.ones(len(x))
             if g['name'] == 'jersey':

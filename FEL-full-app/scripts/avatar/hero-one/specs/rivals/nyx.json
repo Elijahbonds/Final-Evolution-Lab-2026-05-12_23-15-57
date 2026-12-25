@@ -1,0 +1,38 @@
+{
+  "name": "nyx",
+  "role": "opponent",
+  "note": "Lockdown, cornrows.",
+  "sex": "woman",
+  "age": 29,
+  "build": "strong",
+  "roots": {
+    "african": 75,
+    "european": 25,
+    "asian": 0
+  },
+  "skin": "brown",
+  "eyes": "hazel",
+  "expression": "focused",
+  "face": {
+    "shape": "square",
+    "brows": "thick",
+    "brow_shape": "arched",
+    "jaw_width": 2,
+    "cheekbones": 1,
+    "nose_width": 1,
+    "lips": 1,
+    "eye_tilt": 2,
+    "eye_size": -1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 63,
+    "main": "#cf3a40",
+    "side": "#4a4a48",
+    "trim": "cream",
+    "shorts": "#4a4a48"
+  }
+}
