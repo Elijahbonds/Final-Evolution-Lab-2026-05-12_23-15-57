@@ -15,13 +15,14 @@
 import { Color3, Color4, DynamicTexture, Engine, Mesh, MeshBuilder, ParticleSystem, StandardMaterial, Texture, Vector3 } from '@babylonjs/core';
 import type { Scene } from '@babylonjs/core';
 import { EffectsKit } from '../visual/EffectsKit';
+import { SCAN_IRON } from '../anim/seenIron';
 import { ShockRing } from '../visual/ShockRing';
 import { unlitDiffuse } from '../visual/unlit';
 import { motionPolicy } from '../../a11y/reducedMotion';
 import { MAKE_LOOK, PHONE_FLAME_CROWN, easeToward, fireLevel, flameRate, phoneCrown, type FireLevel, type MakeTier } from './hoopsLook';
 
-/** The iron's radius (m) — HoopJuice's torus is 0.9 across. */
-export const RIM_R = 0.45;
+/** The iron's radius (m): the ring you see (lane/motion-dunks, the owner's word 2026-12-25; it was the built ring's 0.45, so the net's glow stood 9 cm outside the iron). */
+export const RIM_R = SCAN_IRON.r;
 /** Flame particles the system can hold (the rate is what a tier and a level change). */
 export const FLAME_CAP = 110;
 
@@ -69,7 +70,7 @@ export function mountRimFx(scene: Scene, rim: Vector3, tier: string | undefined,
   const glowMat = new StandardMaterial('hoops_netglow_m', scene);
   glowMat.disableLighting = true; glowMat.diffuseColor = unlitDiffuse(); glowMat.specularColor = Color3.Black();
   glowMat.emissiveColor = new Color3(1, 0.62, 0.22); glowMat.alphaMode = Engine.ALPHA_ADD; glowMat.disableDepthWrite = true; glowMat.alpha = 0; glowMat.backFaceCulling = false;
-  const sock: Mesh = MeshBuilder.CreateCylinder('hoops_netglow', { height: 0.5, diameterTop: 0.84, diameterBottom: 0.4, tessellation: 14, cap: Mesh.NO_CAP }, scene);
+  const sock: Mesh = MeshBuilder.CreateCylinder('hoops_netglow', { height: 0.5, diameterTop: RIM_R * 1.867, diameterBottom: RIM_R * 0.889, tessellation: 14, cap: Mesh.NO_CAP }, scene);
   sock.position.set(rim.x, rim.y - 0.26, rim.z); sock.material = glowMat; sock.isPickable = false; sock.receiveShadows = false; sock.setEnabled(false);
   owned.push(sock, glowMat);
 

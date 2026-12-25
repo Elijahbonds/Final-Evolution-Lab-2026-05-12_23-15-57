@@ -8728,6 +8728,7 @@ right inside the bar, was counted in.
 |---|---|---|---|
 | the slam's glow, ring (TUNED) | 0.45 m | 0.323 m, and 1.2 cm lower, the middle of the bar | the glow, in every mode with a made basket (the same scanned hoop) |
 | the slam's glow, net, top / bottom | 0.82 / 0.44 m across | 0.589 / 0.316 m | the same share of the ring as before |
+| the net's light and the ring of fire (`hoops/RimFx.ts` `RIM_R`, TUNED) | 0.45 m; the light 0.84 / 0.40 m across | 0.323 m; 0.603 / 0.287 m | Dunk Contest, Dunk Duel, 3-Point: the light stood 9 cm outside the iron |
 | the glow's dip on a slam / in a hang | 3.5 / 5 cm | 1.1 cm at most | the scan does not bend, so more than that drew a second ring under the iron |
 | the iron a lob can clank off (TUNED) | 0.45 m | 0.323 m | the Dunk Contest |
 | the hand in a hang | 0.296 m | 0.323 m | the Dunk Contest |
@@ -8737,9 +8738,20 @@ The shot's ring (0.2286 m), the dunk's contact test (0.225 m) and the built hoop
 **A drawing fault fixed, on in every mode with a made basket:** the post and the board flashed white with the ring, and again when a hang let go. The scanned hoop is
 one piece with one material, and the flash lit that material. Only the glow's ring and net flash now, once, on the make; the hoop's material is left alone.
 
-@@RING@@
+Read in the running game, from the hoop's own points in the world (`scripts/probes/motion-bar/iron-ext.mjs`): the bar runs from 0.301 to 0.344 m, the same in the
+Dunk Contest and in 1v1. The same eight throws of each kind (`lobs-ext.mjs`, the same dice), the lob's iron at 0.45 m and at 0.323 m:
 
-@@ONOFF@@
+| | 0.45 m | 0.323 m |
+|---|---|---|
+| Lobs off the iron | 7 of 35 | 7 of 35 |
+| Caught / lost | 29 / 6 | 28 / 7 |
+| Slams made, of 40 jumps | 33 | 33 |
+
+The seven are all off-glass lobs thrown on the run, seven of the eight, before and after: that lob rises into the front of the iron. Not touched here.
+
+**On against off** (the same presses, a contest round with judges, one round each): the slam window (0.30 s, 0.34 s on the second jump), its centre, the marks line
+("0/1 on the beat", 78 and 79 %) and the rival's choice are the same. On a phone (390 x 844, the mobile level, two runs each) a frame of the dunk takes 7.0 and 7.4 ms with
+it on, 6.3 and 7.5 ms with it off; the slowest twentieth 9.5 and 10.2 against 8.8 and 9.8. About six more objects are in the picture, because the camera stands further back.
 
 **One drawing fault fixed for every contest hang, on in today's game:** hanging on the rim longer than 1.6 s in all brought his floor shadow back at full strength
 under his feet in the air, and it came down with him. It stays on the floor now (`visual/contactShadow.ts` `OFF_FLOOR`, set by the contest). Nothing else reads it.
