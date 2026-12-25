@@ -232,6 +232,8 @@ const PUSH_AFTER_STRIKE = 0.1, STRIDE_ADJUST_MAX = 0.2;
  *  the take's last stride picks him up (m/s, the owner's own at 2.8 m from the ring); how far from the ring his pose is taken up (m: the
  *  push foot is on the floor in the run and in the take); how fast the ball leaves the net away from his side (m/s); in a hang the wrist this far under the iron, the shoulder this much of his own arm under it and this far out from the board side. */
 const WHOLE_RING_AFTER_SEC = 0.02, WHOLE_OVER_RING_M = 0.11, WHOLE_SHORT_OF_MIDDLE_M = 0.05, WHOLE_STAND_M = 0.95, WHOLE_PASS_SEC = 0.045, WHOLE_JOIN_MPS = 5.2, WHOLE_PREP_M = 3.35, WHOLE_BALL_ASIDE_MPS = 0.9, WHOLE_GRIP_M = 0.14, WHOLE_ARM_REACH = 1, WHOLE_BACK_M = 0.06;
+/** The take's slam hand is brought to the ring by about 0.45 m; more than this and it is not the slam hand (a guard, no feel number). */
+const WHOLE_NUDGE_MAX_M = 0.8;
 /** How hard the bounce is pulled onto the stride (per second of phase error): a whole bounce out is back in ~a third of a second. */
 const DRIBBLE_LOCK_GAIN = 3;
 /** The tucked off arm of a 360 (clip degrees: X pitch, Y yaw, Z roll) and how far the tuck may pull the clip's own arm. */
@@ -1561,16 +1563,16 @@ export const DunkMode: ModeDefinition = (() => {
     wholeStop(); whole.w = 0; whole.hung = 0; wholeObs?.remove(); wholeObs = null;
     // (the one take alone, built here for the player: the other captured moves stay behind anim.captureMovesOn)
     const takes = (player.animator as unknown as { groups: Map<string, AnimationGroup> }).groups;
-    if (feel('anim.wholeDunkOn', WHOLE_DUNK_ON) >= 0.5 && !takes.has(BETWEEN_LEGS.clip)) { const g = buildCaptureClip(ctx.scene, player.skeleton, BETWEEN_LEGS.clip, CAPTURED_MOVES[BETWEEN_LEGS.clip]); if (g) player.animator.register(g); }
+    if (feel('anim.wholeDunkOn', WHOLE_DUNK_ON) >= 0.5 && !takes.has(BETWEEN_LEGS.clip)) { const g = buildCaptureClip(ctx.scene, player.skeleton, BETWEEN_LEGS.clip, CAPTURED_MOVES[BETWEEN_LEGS.clip]); if (g) { player.animator.register(g); if (RIGHT_HANDED) mirrorGroupsInPlace([g], player.skeleton); } }   // (built after the dunk clips were mirrored at load: unmirrored, his other arm went up and the ball went through the side of the net)
     whole.body = feel('anim.wholeDunkOn', WHOLE_DUNK_ON) >= 0.5 ? wholeBody(player.skeleton, BETWEEN_LEGS, CAPTURED_MOVES[BETWEEN_LEGS.clip], takes.get(BETWEEN_LEGS.clip)) : null;
     whole.first = whole.body; whole.scoop = null; whole.prev = null;
     if (whole.body && feel('anim.wholeScoopOn', WHOLE_SCOOP_ON) >= 0.5) {   // the 360 scoop: a second take for him to go over to
-      if (!takes.has(SCOOP_360.clip)) { const g = buildCaptureClip(ctx.scene, player.skeleton, SCOOP_360.clip, CAPTURED_MOVES[SCOOP_360.clip]); if (g) player.animator.register(g); }
+      if (!takes.has(SCOOP_360.clip)) { const g = buildCaptureClip(ctx.scene, player.skeleton, SCOOP_360.clip, CAPTURED_MOVES[SCOOP_360.clip]); if (g) { player.animator.register(g); if (RIGHT_HANDED) mirrorGroupsInPlace([g], player.skeleton); } }
       whole.scoop = wholeBody(player.skeleton, SCOOP_360, CAPTURED_MOVES[SCOOP_360.clip], takes.get(SCOOP_360.clip));
     }
     whole.lob = null; lobScoop.called = false; lobScoop.on = false;
     if (whole.body && feel('anim.wholeLobScoopOn', WHOLE_LOB_SCOOP_ON) >= 0.5) {   // the 360 scoop off a lob: its own take
-      if (!takes.has(SCOOP_LOB.clip)) { const g = buildCaptureClip(ctx.scene, player.skeleton, SCOOP_LOB.clip, CAPTURED_MOVES[SCOOP_LOB.clip]); if (g) player.animator.register(g); }
+      if (!takes.has(SCOOP_LOB.clip)) { const g = buildCaptureClip(ctx.scene, player.skeleton, SCOOP_LOB.clip, CAPTURED_MOVES[SCOOP_LOB.clip]); if (g) { player.animator.register(g); if (RIGHT_HANDED) mirrorGroupsInPlace([g], player.skeleton); } }
       whole.lob = wholeBody(player.skeleton, SCOOP_LOB, CAPTURED_MOVES[SCOOP_LOB.clip], takes.get(SCOOP_LOB.clip));
     }
     if (whole.body) { const sc = ctx.scene, o = sc.onBeforeAnimationsObservable.add(() => { whole.lob?.restore(); whole.scoop?.restore(); whole.first?.restore(); }); wholeObs = { remove: () => { sc.onBeforeAnimationsObservable.remove(o); } }; console.info('[DUNK-WHOLE] the take is on this body'); }
@@ -1598,7 +1600,7 @@ export const DunkMode: ModeDefinition = (() => {
   /** THE 360 IS CALLED while the between-the-legs has him: he goes over to the scoop's take at the same moment after the floor, in the air, the one pose
    *  into the other. The slam's moment on the clock stays the one it was. */
   function wholeToScoop(): void {
-    const a = whole.scoop, b = whole.body; if (!a || !b || a === b || b === whole.lob || !whole.on || whole.want <= 0 || !wholeWanted()) return;
+    const a = whole.scoop, b = whole.body; if (!a || !b || a === b || b === whole.lob || !whole.on || whole.want <= 0) return;   // (being in the take says it was wanted: the gather button is let go by now)
     const t = a.take, life = t.off + Math.max(0, whole.life - b.take.off), p = player.root, was = _whB.copyFrom(p.position);
     whole.prev = { b, life: whole.life, x0: whole.x0, from: whole.from };
     whole.body = a; whole.x0 = 0; whole.from = 0; whole.off.set(0, 0, 0); a.nudge.set(0, 0, 0);
@@ -1659,6 +1661,7 @@ export const DunkMode: ModeDefinition = (() => {
     // the ball meets the ring exactly: where his palm has it at that moment, against the top of the ring
     whole.x0 = 0; whole.from = 0; wholeAt(t.ring, _whHips); b.pose(t.ring, 1, _whHips); wholePalm(hs('Right'), _whA); b.restore();
     b.nudge.set(rim.x - _whA.x, rim.y + WHOLE_OVER_RING_M - _whA.y, _whA.z - (rim.z + WHOLE_SHORT_OF_MIDDLE_M));
+    if (b.nudge.length() > WHOLE_NUDGE_MAX_M) console.warn(`[DUNK-WHOLE] the slam hand is ${b.nudge.length().toFixed(2)} m off the ring in this take: a wrong hand?`);
     whole.life = joinAt(t, b.data.way!, b.data.fps, dist); b.way(whole.life, _wh); whole.from = prepped ? from : whole.life; whole.x0 = prepped ? x0 : player.root.position.x - rim.x - _wh.x;
     whole.min = slowFor(t, whole.life, EASTBAY_TIMING.extend + slamWindowBase() / 2 + WHOLE_RING_AFTER_SEC);
     whole.on = true; whole.slam = true; whole.go = 1; whole.want = 1; if (!prepped) { whole.w = 0; whole.arm = 0; whole.held = 0; } whole.rate?.end(); whole.rate = ctx.juice.worldRate();

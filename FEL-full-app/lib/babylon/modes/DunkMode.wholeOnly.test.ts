@@ -25,4 +25,8 @@ describe('only this dunk goes on', () => {
     expect(LOB_CATCH_CLIP_T).toBe(0.62); expect(code.match(/lobScoop\.called = true/g)).toHaveLength(1);   // one place calls it, and it asks for the take first
     expect(code).toMatch(/function callLobScoop[^\n]*\n\s*if \(!whole\.lob \|\| !lob\.live \|\| lob\.kind !== 'plain'/);
   });
+  it('every take built here is made right-handed like the other dunk clips: they are mirrored at load, before it exists', () => {
+    const built = code.split('\n').filter((l) => l.includes('buildCaptureClip(')); expect(built.length).toBeGreaterThan(0);
+    for (const l of built) expect(l).toMatch(/if \(g\) \{ player\.animator\.register\(g\); if \(RIGHT_HANDED\) mirrorGroupsInPlace\(\[g\], player\.skeleton\); \}/);
+  });
 });
