@@ -16,8 +16,9 @@ import { defaultFace } from '../../closet/wearable-catalog';
 import { eyeParams } from '../creator/eyes/eyeTexture';
 import { applyEyes, ownEyes } from '../creator/eyes/renderEyes';
 import { clearHair, syncHair } from '../creator/hair/renderHair';
+import { BROW_PLACE, BROW_STYLES, PHONE_FACE } from './finishedBrows';
 import { accentChosen, canFor, colourChosen, ownsCut, type HeroCan } from './heroOneWho';
-import { clothAlbedo, linearOf, MAX_ZONES, NAME_WIDE, NAPE_THIN, numberRect, paintOf, panelOn, printTexture, SCALP_SHADE, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroPaintPlugin, type HeroSheet, type HeroZone, type Rect, type RGB } from './heroOnePaint';
+import { clothAlbedo, linearOf, MAX_ZONES, NAME_WIDE, NAPE_THIN, numberRect, paintOf, PANEL_SHADE, panelOn, printTexture, SCALP_SHADE, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroPaintPlugin, type HeroSheet, type HeroZone, type Rect, type RGB } from './heroOnePaint';
 import { wearOnSkin } from './finishedAcc';
 import { applyProportions, dressPackTop, type PlayerIdentity } from './playerIdentity';
 import { applyCreatorLayers } from './creatorLook';
@@ -106,6 +107,7 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
     const sheet = sheetOf(mat, phone), name = mat.name.toLowerCase(); if (!sheet) continue;
     if (sheet.skin && name.startsWith('skin')) {
       const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = skinAlbedo(tone); p.contrast = skinContrast(tone); scalpOn(p, sheet, body.meshes, phone); p.kind = 'skin'; out.skin++;
+      const b = BROW_STYLES[f.brows]; p.brow = b && (phone || name.startsWith('skin.face')) ? { place: BROW_PLACE[can.sex === 'kit-female' ? 'kit-female' : 'kit-male'], style: b, size: phone ? PHONE_FACE : [1, 1] } : null;
     } else if (sheet.iris && name.startsWith('eyes')) {
       const p = paintOf(mat); if (!p || f.eyeColor.toUpperCase() === defaultFace().eyeColor) { if (p) p.kind = 'off'; continue; }
       p.keyTrim = sheet.iris; p.trim = linearOf(f.eyeColor); p.kind = 'eyes';
@@ -121,13 +123,15 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
       // a dyed kit's side panels stay its own near black under any colour; its trim is the accent once one is picked, else the white it was made with,
       // and the shoes carry the shirt's colour, as they were made to
       const inked = sheet.keys?.panel ?? KEYS.panel, shirt = pick.tops ? part.tops : madeShirt ?? top, bright = accent ? cloth(colours.accent) : pale;
+      // (where only near black reads on the cloth, the panels and the letters' edge are a shade of the cloth: black in black closed the letters up)
+      const dark = (z: HeroZone, c: RGB): boolean => dyed && z.sat === 'main' && trimFor(z, c) === inked;
       const trimFor = (z: HeroZone, c: RGB): RGB => (madeShirt && (z.part === 'shoes' || z.part === 'soles') ? trimOnDyed(accent ? cloth(colours.accent) : shirt, z.part === 'soles' ? pale : c, pale, inked) : dyed ? trimOnDyed(bright, c, pale, inked) : line);
       for (let i = 0; i < MAX_ZONES; i++) {
         const z = zones[i]; if (!z) { p.rects[i].set(2, 2, 2, 2); continue; }
         const r = z.rect ?? FULL, made = z.sat === 'main' ? top : pale, own = z.part === 'hair' ? false : !pick[z.part === 'soles' ? 'shoes' : z.part];
         const c = z.part === 'soles' || own ? made : part[z.part], b = own ? (sheet.keys?.panel ?? KEYS.panel) : panelOn(z.part === 'soles' ? part.shoes : c);
         // the sole and the sock keep their white; what is painted dark on them takes the shoe's own colour, so the pair is one shoe
-        const pn = z.part === 'soles' && !own ? part.shoes : dyed && z.sat === 'main' ? inked : b, asMade = own && !any && !accent && !(z.part === 'tops' && numbered);
+        const pn = z.part === 'soles' && !own ? part.shoes : dark(z, c) ? ([c[0] * PANEL_SHADE, c[1] * PANEL_SHADE, c[2] * PANEL_SHADE] as RGB) : dyed && z.sat === 'main' ? inked : b, asMade = own && !any && !accent && !(z.part === 'tops' && numbered);
         p.rects[i].set(r[0], r[1], r[2], r[3]); p.mains[i].set(c[0], c[1], c[2], z.part === 'hair' ? (madeHair ? 2 : 1) : asMade ? 2 : 0); p.panels[i].set(pn[0], pn[1], pn[2], z.sat === 'main' ? 1 : 0); const tr = trimFor(z, c); p.trims[i].set(tr[0], tr[1], tr[2], z.sat === 'main' ? 1 : 0);
       }
       if (sheet.print) {
