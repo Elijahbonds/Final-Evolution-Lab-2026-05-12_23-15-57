@@ -114,6 +114,7 @@ export class GlassCutPlugin extends MaterialPluginBase {
   get phoneDither(): boolean { return this.dither; }
   set phoneDither(v: boolean) { if (this.dither === v) return; this.dither = v; this.markAllDefinesAsDirty(); }
   getClassName(): string { return 'GlassCutPlugin'; }
+  copyTo(plugin: MaterialPluginBase): void { super.copyTo(plugin); if (plugin instanceof GlassCutPlugin) { plugin.phoneDither = this.dither; plugin.isEnabled = this.on; } }   // the copy is glass too
   isCompatible(): boolean { return true; }
   prepareDefines(defines: Record<string, unknown>): void { defines.ART_GLASS_CUT = this.on; defines.ART_GLASS_DITHER = this.on && this.dither; }
   getCustomCode(shaderType: string, shaderLanguage?: ShaderLanguage): Nullable<Record<string, string>> {
