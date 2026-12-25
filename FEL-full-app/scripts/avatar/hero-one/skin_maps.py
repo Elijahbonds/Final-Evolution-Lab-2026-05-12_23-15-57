@@ -49,9 +49,13 @@ def on_brow(q, V, F, U):
     t = BVHTree.FromPolygons(V.tolist(), F.tolist()); hit = [t.find_nearest(Vector(p.tolist())) for p in q]; f = F[[h[2] for h in hit]]; p = np.array([tuple(h[0]) for h in hit]); N = np.array([tuple(h[1]) for h in hit]); a, b, c = (V[f[:, k]] for k in range(3)); u, v, w = b - a, c - a, p - a; d00, d01, d11, d20, d21 = (u * u).sum(1), (u * v).sum(1), (v * v).sum(1), (w * u).sum(1), (w * v).sum(1); den = d00 * d11 - d01 * d01 + 1e-18
     y, z = np.clip((d11 * d20 - d01 * d21) / den, 0, 1), np.clip((d00 * d21 - d01 * d20) / den, 0, 1); return U[f[:, 0]] * (1 - y - z)[:, None] + U[f[:, 1]] * y[:, None] + U[f[:, 2]] * z[:, None], np.array([h[3] for h in hit]), np.linalg.norm((q - p) - N * ((q - p) * N).sum(1, keepdims=True), axis=1)
 def turn_of(uv, old, F):
-    """Per triangle: (cos, sin) of the turn that carries a direction on the photo's chart to the same direction on ours (in normal-map axes: x right, y up)."""
+    """Per corner point: (cos, sin) of the turn that carries a direction on the photo's chart to the same direction on ours (in normal-map axes: x right, y up).
+    Each triangle has its own; the points take the mean of the triangles round them, twice over, and a pixel blends its three points: a turn that jumps
+    from triangle to triangle cuts the relief into facets, which showed as hard-edged patches on the neck."""
     a, b = uv[F[:, 1]] - uv[F[:, 0]], uv[F[:, 2]] - uv[F[:, 0]]; c, d = old[F[:, 1]] - old[F[:, 0]], old[F[:, 2]] - old[F[:, 0]]; de = c[:, 0] * d[:, 1] - c[:, 1] * d[:, 0]; de = np.where(np.abs(de) < 1e-14, 1e-14, de); M = lambda i: np.stack([(a[:, i] * d[:, 1] - b[:, i] * c[:, 1]) / de, (b[:, i] * c[:, 0] - a[:, i] * d[:, 0]) / de], 1)
-    x, y = M(0), M(1); q = np.stack([x[:, 0] + y[:, 1], -(y[:, 0] - x[:, 1])], 1); return q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9)      # the nearest pure turn; the picture's rows run down, so its sine is reversed
+    x, y = M(0), M(1); q = np.stack([x[:, 0] + y[:, 1], -(y[:, 0] - x[:, 1])], 1); q = q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-9); ar = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])[:, None] + 1e-12; n = len(uv); v = None
+    for _ in range(3): v = sum(np.stack([np.bincount(F[:, k], (q * ar)[:, j], n) for j in range(2)], 1) for k in range(3)); v /= np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-12); q = v[F].mean(1)
+    return v      # each triangle's was the nearest pure turn; the picture's rows run down, so its sine is reversed
 def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=False, brows=None, rows=None, scalp=True):
     """One of the skin's two texture sets. Its colour is made the way skin's is: a tone, then more or less melanin and more or less blood
     from place to place; the CC0 photo skin gives only its fine detail. C: each vertex's place on the reference body."""
@@ -134,7 +138,7 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     col = col * (1 - .45 * (1 - np.clip(a, 0, 1))[:, None] * np.array([.80, 1., 1.06]))
     if face: wet = lips * (1 - smoothstep(.12, .55, a)); col = col * (1 - .85 * wet)[:, None]      # the inner edge of the lips: dark, or the rim light draws a white line at the corner of the mouth
     # ── shine: oily down the middle of the face, wet lips, glossy nails, dry elbows ──
-    nr = sample(src['normal'], uo) * 2 - 1; nr[:, :2] *= (1 - plain)[:, None]; tw = turn_of(uv_new, uv_old, F)[tri[m]]; nr[:, :2] = np.stack([nr[:, 0] * tw[:, 0] - nr[:, 1] * tw[:, 1], nr[:, 0] * tw[:, 1] + nr[:, 1] * tw[:, 0]], 1); sp = sample(src['spec'], uo)[:, 0]; rough = .56 - .22 * (sp - sp.mean()) - .13 * nose - .09 * np.clip(blood, 0, .5) + .09 * f3 + .05 * f2 - .05 * pit
+    nr = sample(src['normal'], uo) * 2 - 1; nr[:, :2] *= (1 - plain)[:, None]; tw = lerp(turn_of(uv_new, uv_old, F), F, tri, bc)[m]; tw /= np.maximum(np.linalg.norm(tw, axis=1, keepdims=True), 1e-9); nr[:, :2] = np.stack([nr[:, 0] * tw[:, 0] - nr[:, 1] * tw[:, 1], nr[:, 0] * tw[:, 1] + nr[:, 1] * tw[:, 0]], 1); sp = sample(src['spec'], uo)[:, 0]; rough = .56 - .22 * (sp - sp.mean()) - .13 * nose - .09 * np.clip(blood, 0, .5) + .09 * f3 + .05 * f2 - .05 * pit
     if face: tz = np.exp(-(c[:, 0] / .022) ** 2) * (c[:, 1] > 1.57) + smoothstep(1.632, 1.655, c[:, 1]) * np.exp(-(c[:, 0] / .035) ** 2); rough = rough - .08 * tz - .20 * lips + .45 * wet
     rough = rough * (1 - crop) + .92 * crop; rough = rough * (1 - nail) + .28 * nail + .12 * palm
     H = np.zeros((h, w)); H[m] = hgt; X = np.full((h, w, 3), np.nan); X[m] = q; tx = np.nanmedian(np.linalg.norm(np.diff(X, axis=1), axis=2)); ty = np.nanmedian(np.linalg.norm(np.diff(X, axis=0), axis=2)); gy, gx = np.gradient(H); det = np.stack([-gx / tx, gy / ty, np.ones_like(H)], -1)

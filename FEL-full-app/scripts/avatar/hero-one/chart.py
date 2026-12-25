@@ -72,7 +72,8 @@ def make(look=None):
     U = U * np.where(hand, 1.2, np.where(foot, .8, 1.))[:, None, None]      # assumption: hands a little finer (they are seen close), feet and their soles a little coarser
     out = fit([U[isl == i] for i in range(nc)]); out = np.concatenate(out)[np.argsort(np.argsort(isl, kind='stable'))]; assert out.min() >= 0 and out.max() <= 1
     # quality: how even the density is, and how far any spot is stretched
-    a = np.abs(ar(out)); dens = np.sqrt(a / np.maximum(A3, 1e-12)) * 2048 / 100; big = A3 > 1e-7; print('islands', nc, 'px per cm at 2048: mean', round(float(np.average(dens[big], weights=A3[big])), 1), '5% / 95%', np.percentile(np.repeat(dens[big], np.maximum(1, (A3[big] * 1e6 / 4)).astype(int)), [5, 95]).round(1), 'filled', round(float(a.sum()), 2), 'flipped faces', int((ar(out) < 0).sum()), 'smallest island', int(np.bincount(isl).min()))
+    out[..., 1] = 1 - out[..., 1]      # a picture's rows run down: without this the chart is the body in a mirror, and writing drawn on it comes out backwards
+    a = np.abs(ar(out)); dens = np.sqrt(a / np.maximum(A3, 1e-12)) * 2048 / 100; big = A3 > 1e-7; print('islands', nc, 'px per cm at 2048: mean', round(float(np.average(dens[big], weights=A3[big])), 1), '5% / 95%', np.percentile(np.repeat(dens[big], np.maximum(1, (A3[big] * 1e6 / 4)).astype(int)), [5, 95]).round(1), 'filled', round(float(a.sum()), 2), 'flipped faces', int((ar(out) > 0).sum()), 'smallest island', int(np.bincount(isl).min()))
     np.savez_compressed(FILE, faces=len(F), f=fi.astype(np.uint16), uv=np.round(out * 65535).astype(np.uint16)); print(os.path.getsize(FILE) // 1024, 'KB', len(fi), 'faces')
     if look:
         from PIL import ImageDraw; im = Image.new('RGB', (1400, 1400), 'white'); dr = ImageDraw.Draw(im); col = np.array([[230, 120, 90], [90, 170, 120], [100, 140, 220], [220, 190, 80], [170, 110, 200], [90, 190, 200]])

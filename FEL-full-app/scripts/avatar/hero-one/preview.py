@@ -14,7 +14,7 @@ POSES = {
     'crouch': {'Spine': R(X, 22), 'Spine1': R(X, 12), 'LeftUpLeg': R(X, -88) @ R(Z, 14), 'RightUpLeg': R(X, -88) @ R(Z, -14), 'LeftLeg': R(X, 105), 'RightLeg': R(X, 105), 'LeftArm': R(Y, -60) @ R(Z, -45), 'RightArm': R(Y, 60) @ R(Z, 45), 'LeftForeArm': R(Y, -40), 'RightForeArm': R(Y, 40)},
     'layup': {'LeftArm': R(Z, -60), 'RightArm': R(Z, -75), 'RightShoulder': R(Z, -20), 'RightUpLeg': R(X, -95), 'RightLeg': R(X, 95), 'LeftUpLeg': R(X, 12), 'Spine1': R(Y, 12)},
 }
-def game_pose(s): f, k = s.split('#'); q = json.load(open(f))[k]; return np.stack([np.array(q[b], float).reshape(4, 4) for b in BONES])   # scripts/probes/hero-one/poses.ts
+def game_pose(s): f, k = s.split('#'); q = json.load(open(f))[k]; return np.stack([np.array([*q[b][:12], 0, 0, 0, 1], float).reshape(4, 4) for b in BONES])   # scripts/probes/hero-one/poses.ts
 g = Glb(SRC); bpy.ops.wm.read_factory_settings(use_empty=True); addon_utils.enable('cycles'); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SPP; sc.cycles.use_denoising = False; sc.cycles.seed = 1; sc.cycles.transparent_max_bounces = 64      # hair is a stack of see-through layers
 try: sc.cycles.use_denoising = True; sc.cycles.denoiser = 'OPENIMAGEDENOISE'
 except Exception: pass
