@@ -468,6 +468,7 @@ describe('the feel knob catalogue', () => {
     expect(REAL_JUMP_PERSONAL).toBe(0);
     expect(def('dunk.slamVariants')).toBe(SLAM_VARIANTS_ON);          // dunk-flagship Phase 7 (new, off)
     expect(SLAM_VARIANTS_ON).toBe(1);   // test changed (owner 2026-11-10, "turn all 4 on"): the default is ON; 0 still restores the old slam (DunkSlamVariant.test)
+    expect(def('dunk.armRoomOn')).toBe(0);   // lane/motion-dunks: ships off (the owner's eye)
     expect(def('dunk.slamPower')).toBe(SLAM_POWER_ON); expect(SLAM_POWER_ON).toBe(1);
     expect(def('dunk.landAbsorbDeep')).toBe(LAND_ABSORB_DEEP); expect(LAND_ABSORB_DEEP).toBe(1);
     expect(RUNWAY_STRIDE_SCALE).toBe(1.1);   // TUNED 1 → 1.1 (owner 2026-11-10)

@@ -1058,6 +1058,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The TWO-HAND POWER on its own (with the slam variants on). Off: the stick up calls nothing; the REVERSE is unchanged.',
   },
   {
+    id: 'dunk.armRoomOn', label: 'Slam: the body runs in under the ring and the hand waits in front of it, as today (0) / stops where the arm has room (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
+    source: 'lib/babylon/core/DunkOverRing.ts ARM_ROOM_ON',
+    hint: 'For the dunks whose trick ends at the press (360, 720, tomahawk, eastbay). The press window, its judging and the score are the same; the ball reaches the iron sooner because the hand no longer waits.',
+  },
+  {
     id: 'dunk.landAbsorbDeep', label: 'Landing: deep absorb', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · landing',
     source: 'lib/babylon/core/DunkFlagship.ts LAND_ABSORB_DEEP',
     hint: 'On (default since 2026-11-10): the knees take about 25 cm of the landing in about 0.12 s. Off: the shallower landing as before.',

@@ -165,6 +165,16 @@ export function overRingDeepStep(leg: OverRingLeg | null, ballZ: number, rimZ: n
   return (goal - rootZ) * Math.min(1, tau > 0 ? dt / tau : 1);
 }
 
+/** THE BODY LEAVES ROOM FOR THE ARM (lane/motion-dunks, knob `dunk.armRoomOn`, 0 = as shipped). A dunk whose trick ends at the press has its ball a long way out, and
+ *  the body carried on in by that much: the shoulder came to rest right under the ring, where no arm can fold enough to bring the ball over the middle, and the hand
+ *  hung in front of the iron until `giveUpSec` (0.45-0.58 s from the press to the iron; a plain slam 0.07-0.15). The body now stops where the ball's shoulder is
+ *  this far out from the ring's middle (a good slam's own: 0.35-0.45). Never pushes him back out. */
+export const ARM_ROOM_ON = 0;
+export const ARM_ROOM_M = 0.38;
+export function armRoomZ(wasZ: number, wantZ: number, shoulderZ: number, rimZ: number, room = ARM_ROOM_M): number {
+  return Math.max(wantZ, Math.min(wasZ, wasZ - (shoulderZ - rimZ) + room));
+}
+
 export function overRingFollows(leg: OverRingLeg | null): boolean {
   return leg === 'in' || leg === 'down';
 }
