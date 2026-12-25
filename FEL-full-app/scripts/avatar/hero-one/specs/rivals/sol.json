@@ -1,0 +1,36 @@
+{
+  "name": "sol",
+  "role": "opponent",
+  "note": "Athletic, south asian.",
+  "sex": "man",
+  "age": 26,
+  "build": "athletic",
+  "roots": {
+    "african": 30,
+    "european": 15,
+    "asian": 55
+  },
+  "skin": "brown",
+  "eyes": "dark brown",
+  "expression": "sure",
+  "face": {
+    "shape": "oval",
+    "brows": "thick",
+    "brow_shape": "full",
+    "nose_bridge": 2,
+    "nose_length": 1,
+    "eye_size": 2,
+    "lips": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 48,
+    "main": "#f46b63",
+    "side": "#34343a",
+    "trim": "#26262b",
+    "shorts": "#34343a"
+  }
+}
