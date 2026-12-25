@@ -3,10 +3,10 @@
 // WHY. The place every mode puts a held ball (ballRig PALM_OFFSET, measured on an earlier body) is 60 mm INSIDE the left hand and 44 mm inside the
 // right of today's bodies, off the little-finger edge (scripts/avatar/rig, 2026-12-25). So a body with fingers says where its own palm holds a
 // ball (extras.felRig.hands.*.ball), the hand turns to meet the ball, and each finger closes until it touches it.
-// Everything is in the Hand joint's own frame, metres. scripts/avatar/rig/grip.py is the same sum in Python; handGrip.test.ts holds the two together.
+// Everything is in the Hand joint's own frame, metres. scripts/avatar/rig/grip.py is the same sum in Python; rigExtras.test.ts holds the two together.
 export type V = [number, number, number];
 export type Q = [number, number, number, number];
-const { sin, cos, sqrt, min, max, atan2, PI, acos } = Math;
+const { sin, cos, sqrt, min, max, atan2, PI, acos, abs } = Math;
 export const RAD = PI / 180;
 export const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const add = (a: V, b: V, k = 1): V => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -39,8 +39,9 @@ export interface HandFacts {
 }
 export interface HandShape { flex: V[]; spread: number[] }
 /** Something to hold: how far a point is from its surface, and where it lies against a hand at rest. */
-export interface Thing { room(p: V): number; aim(h: HandFacts): [V, V] }
-export const ballThing = (c: V, r: number): Thing => ({ room: (p) => len(sub(p, c)) - r, aim: (h) => [h.under, c] });
+/** `round`: a ball, which straight fingers must clear too when the palm goes to it (they go over a rim's iron on purpose). */
+export interface Thing { room(p: V): number; aim(h: HandFacts): [V, V]; round?: boolean }
+export const ballThing = (c: V, r: number): Thing => ({ room: (p) => len(sub(p, c)) - r, aim: (h) => [h.under, c], round: true });
 export function ringThing(c: V, up: V, R: number, r: number): Thing {
   const near = (p: V): V => { const d = sub(p, c), o = unit(add(d, up, -dot(d, up))); return add(c, o, R); };
   return { room: (p) => len(sub(p, near(p))) - r, aim: (h) => [add(h.knuckles, h.palm, r + 0.012), near(h.knuckles)] };
@@ -67,26 +68,35 @@ export function fingerRoom(h: GripHand, T: Q, f: number, flex: V, spread: number
   }
   return least;
 }
+const OPEN: V = [-22, 0, 0];      // a finger as straight as it goes, bent back at the knuckle
 export const SEAT = { maxRoll: 145, back: 50, fwd: 20, gap: 0.003, step: 1.5 } as const;
 /** How far (degrees) the hand would turn about the forearm's line to bring the palm to a thing at c. */
 export function rollTo(h: GripHand, c: V): number { const l = h.fore, flat = (v: V): V => unit(add(v, l, -dot(v, l))), a = flat(h.under), b = flat(c); return atan2(dot(l, cross(a, b)), dot(a, b)) / RAD; }
-/** The hand's own turn that lays the palm on the thing: about the forearm's line, then at the wrist. */
-export function seat(h: GripHand, thing: Thing): { turn: Q; roll: number; bend: number } {
-  const [ref, at] = thing.aim(h), l = h.fore, flat = (v: V): V => unit(add(v, l, -dot(v, l))), a = flat(ref), b = flat(at);
-  const roll = max(-SEAT.maxRoll * RAD, min(SEAT.maxRoll * RAD, atan2(dot(l, cross(a, b)), dot(a, b))));
-  const A = about(l, roll), e = unit(cross(l, turn(A, h.palm)));
-  const room = (w: number): number => { const q = mul(about(e, w * RAD), A); let m = Infinity; for (const p of h.pts) m = min(m, thing.room(turn(q, p))); return m - SEAT.gap; };
+/** The turn about the forearm's line that brings the palm to the thing (radians). `now`: where the hand is, so past the limit it stays on its own side
+ *  and does not swing all the way round. */
+export function rollFor(h: GripHand, thing: Thing, now = 0): number {
+  const [ref, at] = thing.aim(h), l = h.fore, flat = (v: V): V => unit(add(v, l, -dot(v, l))), a = flat(ref), b = flat(at), raw = atan2(dot(l, cross(a, b)), dot(a, b)), top = SEAT.maxRoll * RAD;
+  let best = 0, least = Infinity; for (const r of [raw, raw - 2 * PI, raw + 2 * PI]) { const c = max(-top, min(top, r)), cost = abs(c - r) + 0.25 * abs(c - now); if (cost < least) { least = cost; best = c; } }
+  return best;
+}
+/** The bend at the wrist (radians, + the fingers toward the palm) that lays the palm on the thing when the hand is turned by `roll`. */
+export function bendFor(h: GripHand, thing: Thing, roll: number): number {
+  const room = (w: number): number => { const q = handTurn(h, roll, w * RAD); let m = Infinity; for (const p of h.pts) m = min(m, thing.room(turn(q, p))); m -= SEAT.gap; if (thing.round) for (let f = 1; f < 5 && m > 0; f++) m = min(m, fingerRoom(h, q, f, OPEN, 0, thing)); return m; };
   let w = 0;
   if (room(0) < 0) while (w > -SEAT.back && room(w) < 0) w -= SEAT.step;
   else while (w < SEAT.fwd && room(w + SEAT.step) > 0) w += SEAT.step;
-  return { turn: mul(about(e, w * RAD), A), roll: roll / RAD, bend: w };
+  return w * RAD;
 }
+/** A hand turned about the forearm's line, then bent at the wrist. */
+export function handTurn(h: GripHand, roll: number, bend: number): Q { const A = about(unit(h.fore), roll), q = mul(about(unit(cross(h.fore, turn(A, h.palm))), bend), A), n = Math.hypot(...q); return [q[0] / n, q[1] / n, q[2] / n, q[3] / n]; }
+/** The hand's own turn that lays the palm on the thing. */
+export function seat(h: GripHand, thing: Thing): { turn: Q; roll: number; bend: number } { const r = rollFor(h, thing), w = bendFor(h, thing, r); return { turn: handTurn(h, r, w), roll: r / RAD, bend: w / RAD }; }
 /** The fingers: each comes down from straight as one arc until it touches, then the bones past the touch close on. A finger that finds nothing to
  *  touch does what the shape says. -> 5 x 3 degrees. */
 export function wrap(h: GripHand, T: Q, thing: Thing, shape: HandShape): V[] {
   const out: V[] = [];
   for (let f = 0; f < 5; f++) {
-    const s = shape.spread[f], x = shape.flex[f], a: V = f ? [-22, 0, 0] : [-34, -8, -6], b: V = [x[0] + 12, x[1] + 16, x[2] + 12], k0 = f ? 0 : 1, N = 18;   // 10 steps to the shape, then on to nearly twice it: a ball a few mm further off is still held
+    const s = shape.spread[f], x = shape.flex[f], a: V = f ? OPEN : [-34, -8, -6], b: V = [x[0] + 12, x[1] + 16, x[2] + 12], k0 = f ? 0 : 1, N = 18;   // 10 steps to the shape, then on to nearly twice it: a ball a few mm further off is still held
     const cur = (u: number): V => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
     const room = (v: V, k = k0): number => fingerRoom(h, T, f, v, s, thing, k);
     let n = 0; while (n < N && room(cur((n + 1) / 10)) >= 0) n++;
