@@ -8696,9 +8696,9 @@ on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the re
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.wholeDunkOn` | 0 | 1 = the contest's between-the-legs is one take, from the last stride to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. 0 = the moves laid on the game's own jump |
+| `anim.wholeDunkOn` | **0** (the owner said yes to this dunk on 2026-12-25; held back, see below) | 1 = the contest's between-the-legs is one take, from the last stride to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. 0 = the moves laid on the game's own jump |
 
-It needs `anim.captureMovesOn` at 2 and a new game. The slam window keeps its length in real seconds (0.30 s; 0.42 s on a first jump, as before). Lobs,
+It no longer needs `anim.captureMovesOn`, which stays 0: only this one take is built for the contest, no other captured move comes on with it. A change takes a new game. The slam window keeps its length in real seconds (0.30 s; 0.42 s on a first jump, as before). Lobs,
 passes and props keep the jump they had, and so does any other trick called in the air: the body goes back to its own clips.
 
 **Numbers this switch sets, from what to what** (only while the take plays; with the switch at 0 every one of them is as it was):
@@ -8715,10 +8715,55 @@ A **one-foot** run-up keeps today's dunk: this take leaves the floor off two fee
 hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. A trick called **too late** for the take (more
 than 0.1 s after the feet leave) is today's trick. The **replay** shows the take as it was drawn.
 
-**Two fixes to it (2026-12-25, still off).** After the pass under the leg the free hand came back straight through the hanging thigh; it goes across the front
+**Two fixes to it (2026-12-25).** After the pass under the leg the free hand came back straight through the hanging thigh; it goes across the front
 of the thigh and out past it now, as in the video (14 frames of one arm; `dunk_between_legs` and `dunk_360_eastbay` share them). The hang held a hidden ring
-of 0.45 m; it holds the iron that is seen, with the arm at its full length and the body straight under that hand (0.296 m to its middle, `SCAN_RING_M`; lane/rig-bar measures the same iron in `seenIron.ts` and the two become one
-number when both have landed). The ring, its glow and the iron a lob meets are as they were.
+of 0.45 m; it holds the iron that is seen, with the arm at its full length and the body straight under that hand (`SCAN_RING_M`; lane/rig-bar measures the same iron in `seenIron.ts` and the two become one
+number when both have landed).
+
+**The ring is one number now, on** (owner, 2026-12-25: match the rim you see). It is `SCAN_IRON.r` in `anim/seenIron.ts`: 0.323 m, the middle of the iron on the
+screen, whose bar runs from 0.302 to 0.344 m out from the centre. Two earlier readings were smaller, 0.296 and 0.31, because the net's collar, which starts
+right inside the bar, was counted in.
+
+| Number | From | To | What it moves |
+|---|---|---|---|
+| the slam's glow, ring (TUNED) | 0.45 m | 0.323 m, and 1.2 cm lower, the middle of the bar | the glow, in every mode with a made basket (the same scanned hoop) |
+| the slam's glow, net, top / bottom | 0.82 / 0.44 m across | 0.589 / 0.316 m | the same share of the ring as before |
+| the net's light and the ring of fire (`hoops/RimFx.ts` `RIM_R`, TUNED) | 0.45 m; the light 0.84 / 0.40 m across | 0.323 m; 0.603 / 0.287 m | Dunk Contest, Dunk Duel, 3-Point: the light stood 9 cm outside the iron |
+| the glow's dip on a slam / in a hang | 3.5 / 5 cm | 1.1 cm at most | the scan does not bend, so more than that drew a second ring under the iron |
+| the iron a lob can clank off (TUNED) | 0.45 m | 0.323 m | the Dunk Contest |
+| the hand in a hang | 0.296 m | 0.323 m | the Dunk Contest |
+
+The shot's ring (0.2286 m), the dunk's contact test (0.225 m) and the built hoop (`DUNK_RIM_RADIUS` 0.45 m, hidden under the scan, seen in the city) are not touched.
+
+**A drawing fault fixed, on in every mode with a made basket:** the post and the board flashed white with the ring, and again when a hang let go. The scanned hoop is
+one piece with one material, and the flash lit that material. Only the glow's ring and net flash now, once, on the make; the hoop's material is left alone.
+
+Read in the running game, from the hoop's own points in the world (`scripts/probes/motion-bar/iron-ext.mjs`): the bar runs from 0.301 to 0.344 m, the same in the
+Dunk Contest and in 1v1. The same eight throws of each kind (`lobs-ext.mjs`, the same dice), the lob's iron at 0.45 m and at 0.323 m:
+
+| | 0.45 m | 0.323 m |
+|---|---|---|
+| Lobs off the iron | 7 of 35 | 7 of 35 |
+| Caught / lost | 29 / 6 | 28 / 7 |
+| Slams made, of 40 jumps | 33 | 33 |
+
+The seven are all off-glass lobs thrown on the run, seven of the eight, before and after: that lob rises into the front of the iron. See the off-glass lob below.
+
+**A basket, then five seconds of play, no error:** Dunk Contest (`scripts/probes/release/basket.mts`) and Dunk Duel (`scripts/probes/motion-bar/duel-ext.mjs`) pass; 3-Point
+made its basket and played 3.9 of the five seconds when its time ran out.
+
+**Why it is still 0** (2026-12-25): off two feet every jump starts in this take, and a trick other than the between-the-legs, or none, came out of it too low. The ball's
+middle over the rim as it crossed the iron (0.127 m clears it), switch off / on, one run each: 360 +0.200 / -0.445, tomahawk +0.159 / -0.287, windmill +0.370 / +0.099, plain slam +0.414 / +0.115.
+It goes on when every other dunk is as it is with the switch off.
+
+**The hand** (2026-12-25, caught by the coordinator on the first film of this switch): the take is built after the contest has made its dunk clips right-handed, so it was
+played left-handed: the empty arm went up and the ball went through the side of the net, 0.22 m under the rim. It is made right-handed as it is built now, and the console warns when the slam
+hand is more than 0.8 m off the ring. The ball crosses the iron 0.15 to 0.17 m over the rim (0.127 clears it), comes no nearer the bar than 0.147 m from its middle (its radius is 0.12) and does not leave the hand before the make:
+`scripts/probes/motion-bar/ballpath.py`, which fails on the wrong film.
+
+**On against off** (the same presses, a contest round with judges, one round each): the slam window (0.30 s, 0.34 s on the second jump), its centre, the marks line
+("0/1 on the beat", 78 and 79 %) and the rival's choice are the same. On a phone (390 x 844, the mobile level, two runs each) a frame of the dunk takes 7.0 and 7.4 ms with
+it on, 6.3 and 7.5 ms with it off; the slowest twentieth 9.5 and 10.2 against 8.8 and 9.8. About six more objects are in the picture, because the camera stands further back. (These runs were made before the hand was put right.)
 
 **One drawing fault fixed for every contest hang, on in today's game:** hanging on the rim longer than 1.6 s in all brought his floor shadow back at full strength
 under his feet in the air, and it came down with him. It stays on the floor now (`visual/contactShadow.ts` `OFF_FLOOR`, set by the contest). Nothing else reads it.
@@ -8802,3 +8847,19 @@ scan. The Physics Arena is untouched. `docs/HERO-CLOSET.md` has the table of loo
 
 It is read when the Closet opens (or `?art.builderBar=1` on a page load). It changes only what the editor offers: a look made with it is drawn the same in every mode
 with the knob on or off, so turning it off takes nothing from anyone. `docs/BUILDER-BAR.md` has the score of the old builder, picture by picture, and what is new.
+
+## motion-dunks: the off-glass lob on the run goes over the iron (group "Dunk · lobs", lane/motion-dunks-glass, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.glassClearOn` | **1** (a plain fix, 2026-12-25) | 1 = an off-glass lob thrown on the run is met on the first beat whose flight goes over the front of the iron, 0.62 to 0.80 s into the jump. 0 = always at 0.62 s, as before |
+
+**Why it clanked.** The throw leaves in the last metre of the run. At the launch it was aimed again to be caught 0.59 s later, and a flight that short meets the board at about 3.1 m:
+its way there is up through the front of the ring. The same throw caught 0.04 to 0.18 s later meets the board at 3.4 to 3.5 m and passes over it.
+
+**The same eight throws, called 7 to 3.4 m from the ring** (`scripts/probes/motion-bar/lobs-ext.mjs`, three seeds, each off and on): clanked 7 -> 1, caught and made 1 -> 7, the same on every seed. Every other lob is as it was, off and on: the bounce, the kick-up, the
+one off the billboard, the cartwheel's, off the glass asked for standing, the passer's lob and the passer's off the glass (25 of 25 caught or dribbled in, and made). The rival throws no lobs. The one that is
+left was called 3.4 m out, a stride before the line: no beat up to 0.80 s saves it. A throw that clears the iron today keeps its beat.
+
+**What it changes for the player:** the catch comes up to 0.18 s later on the throws that used to be lost, so there is that much less time from the catch to the slam. The slam
+window, the button and the score are the same.

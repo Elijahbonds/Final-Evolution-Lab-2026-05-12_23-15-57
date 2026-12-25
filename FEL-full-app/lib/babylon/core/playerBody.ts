@@ -15,6 +15,7 @@ import { HERO_ONE } from './heroOneSwitch';
 import { canFor, heroOneFor, type HeroCan, type HeroVerdict } from './heroOneWho';
 import type { HeroBodyKind } from './heroBody';
 import type { PlayerIdentity } from './playerIdentity';
+import { ownerOneUrl, readOwnerOne } from './ownerOne';
 
 export { HERO_ONE } from './heroOneSwitch';
 export const HERO_ONE_URL = '/models/players/hero-one/hero-one.glb';
@@ -89,6 +90,8 @@ export interface BodyAsk {
   tier: string | null | undefined;
   /** art.heroOne (read here when left out) */
   on?: number;
+  /** art.ownerOne (read here when left out) */
+  own?: number;
   context?: PlayerBodyContext;
   flags?: DemoModelFlags;
   /** this device can recolour the finished body (heroOnePaint.canPaint) */
@@ -115,6 +118,9 @@ export interface BodyAnswer {
 export function bodyFor(a: BodyAsk): BodyAnswer {
   const plan = planPlayerBody({ kind: a.id?.body ?? a.kind ?? 'kit-male', context: a.context ?? 'other', flags: a.flags ?? NO_DEMO_MODEL_FLAGS });
   const today: BodyAnswer = { url: plan.url, fallback: plan.fallback, finished: false, wear: null, why: [] };
+  // lane/owner-one (art.ownerOne, 0 = never): the scan's own account, as made, in every place the scan stands but the Physics Arena
+  const own = a.today || (a.context ?? 'other') !== 'other' ? null : ownerOneUrl(a.id?.body ?? a.kind, a.tier, a.own ?? readOwnerOne(), !!a.place && Object.prototype.hasOwnProperty.call(HERO_PLACES, a.place) && HERO_PLACES[a.place].needs === FROZEN);
+  if (own) return { url: own, fallback: plan.url, finished: true, wear: 'own', why: [] };
   const v = a.on ?? readHeroOne(), one = a.today ? null : heroOneUrl(a.place, a.tier, v);
   if (!one) return today;
   if (v < 1.5) return { url: one, fallback: plan.url, finished: true, wear: 'own', why: [] };

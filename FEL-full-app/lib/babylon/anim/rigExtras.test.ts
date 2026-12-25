@@ -1,5 +1,6 @@
 // lane/rig-bar: the extended skeleton. The game's driver against the Python one that judged the pictures (rigExtras.fixture.json, made by
 // scripts/avatar/rig/fixture.py), the 22 joints against the same body's plain file for every clip, the import gate, and the hand on a ball.
+// The game loops here run on their own clock, both ways of asking the time: without a window Babylon times its clips by Date.now.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -177,7 +178,7 @@ describe('the hands', () => {
     rim.isVisible = far.isVisible = false; new Mesh('meshy_hoop_0_Mesh_0', s); i = seenIron(s, RIM)!; expect([i.R, i.tube]).toEqual([SCAN_IRON.r, SCAN_IRON.tube]); expect(i.at.y).toBeCloseTo(3.05 + SCAN_IRON.y, 5); s.dispose();
   });
   it.each(FILES.flatMap((f) => [[f, 0, 1], [f, 0.09, 1], [f, 0, 2], [f, 0.09, 2]] as const))('%s: a rim hang in the game\'s own order, the body moved %s m by the physics after the animations, by %s hand(s): the skin lies on the iron, the fingers over the top', (f, falls, hands) => {
-    const s = new Scene(new NullEngine()); let T = 5000; const now = vi.spyOn(performance, 'now').mockImplementation(() => T), RIM = new Vector3(0, 3.05, -0.6); vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60);
+    const s = new Scene(new NullEngine()); let T = 5000; const now = vi.spyOn(performance, 'now').mockImplementation(() => T), day = vi.spyOn(Date, 'now').mockImplementation(() => T), RIM = new Vector3(0, 3.05, -0.6); vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60);
     new FreeCamera('c', new Vector3(0, 2, -3), s); setFeelUser(true); setFeelSession(null); setFeelOverride('anim.rigExtras', 1);
     return load(s, `${f}.rig.glb`).then((c) => {
       const rim = MeshBuilder.CreateTorus('rim', { diameter: 0.9, thickness: 0.055 }, s); rim.position.copyFrom(RIM); rim.isVisible = false; new Mesh('meshy_hoop_0_Mesh_0', s);
@@ -192,7 +193,7 @@ describe('the hands', () => {
       for (const side of ['LeftHand', 'RightHand'].slice(0, hands)) { let least = 9, on = 0, over = 0; const v = new Vector3(), names = b.skeleton.bones.map((q) => q.name.replace(/_c\d+$/, ''));
       for (const m of b.root.getChildMeshes().filter((q) => q.skeleton && /body/i.test(q.name) && !/under/i.test(q.name) && q.getTotalVertices())) { const J = m.getVerticesData('matricesIndices')!, w = m.getVerticesData('matricesWeights')!, P = m.getPositionData(true, true)!, W = m.computeWorldMatrix(true); for (let i = 0; i < J.length / 4; i++) { let h = 0; for (let k = 0; k < 4; k++) if (names[J[i * 4 + k]].startsWith(side)) h += w[i * 4 + k]; if (h < 0.6) continue; Vector3.TransformCoordinatesFromFloatsToRef(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], W, v); const d = Math.hypot(Math.hypot(v.x, v.z + 0.6) - SCAN_IRON.r, v.y - 3.05 - SCAN_IRON.y) - SCAN_IRON.tube; least = Math.min(least, d); if (Math.abs(d) < 0.006) on++; if (v.y > 3.05 + SCAN_IRON.y + SCAN_IRON.tube) over++; } }
       expect(least, `${side} not in the iron`).toBeGreaterThan(-0.004); expect(least, `${side} on it`).toBeLessThan(0.004); expect(on).toBeGreaterThan(15); expect(over, 'fingers over the top').toBeGreaterThan(50); }
-      setFeelOverride('anim.rigExtras', 0); setFeelSession('UNKNOWN'); setFeelUser(false); now.mockRestore(); s.dispose();
+      setFeelOverride('anim.rigExtras', 0); setFeelSession('UNKNOWN'); setFeelUser(false); now.mockRestore(); day.mockRestore(); s.dispose();
     });
   }, 60_000);
   it('the polish leaves a dribbling hand with its own palm to the carry, and any other body as before', () => {
@@ -210,7 +211,7 @@ describe('the hands', () => {
     b.root.dispose();
   });
   it.each(FILES)('%s: whole bounces with the polish on: the palm meets the ball at the top, lets it go to the floor, and never jumps', async (f) => {
-    const s = new Scene(new NullEngine()); let T = 5000; const now = vi.spyOn(performance, 'now').mockImplementation(() => T); vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60); new FreeCamera('c', new Vector3(0, 1, -3), s);
+    const s = new Scene(new NullEngine()); let T = 5000; const now = vi.spyOn(performance, 'now').mockImplementation(() => T), day = vi.spyOn(Date, 'now').mockImplementation(() => T); vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60); new FreeCamera('c', new Vector3(0, 1, -3), s);
     setFeelUser(true); setFeelSession(null); setFeelOverride('anim.rigExtras', 1);
     const b = spawn(await load(s, `${f}.rig.glb`), 18), hand = boneNode(b.skeleton, 'LeftHand')!; b.root.scaling.setAll(1); for (const g of b.groups) g.name = g.name.replace(/_c\d+$/, ''); const an = new CharacterAnimator(s, b.groups); registerAuthoredClips(an, s, b.skeleton);
     installRigExtras({ scene: s, root: b.root, skeleton: b.skeleton, clip: () => an.currentGroup?.name ?? '', tier: 'desktop' }); const ball = MeshBuilder.CreateSphere('b', { diameter: 0.24 }, s); ball.metadata = { felPalmMirrorLeft: true }; attachBallToHand(ball, b.skeleton, 'LeftHand');
@@ -222,7 +223,7 @@ describe('the hands', () => {
     const mid = rows.slice(1, -1), tops = mid.filter((r, k) => r.y > rows[k].y && r.y >= rows[k + 2].y), lows = mid.filter((r, k) => r.y < rows[k].y && r.y <= rows[k + 2].y); expect(tops.length).toBeGreaterThan(3); expect(lows.length).toBeGreaterThan(3);
     for (const r of tops) expect(Math.abs(r.gap), 'the palm is on the ball at the top').toBeLessThan(0.006); for (const r of lows) expect(r.gap, 'the hand is away from it at the floor').toBeGreaterThan(0.4);
     expect(rows.filter((r) => r.gap < -0.005).length, 'frames with the hand in the ball').toBeLessThan(10); expect(Math.min(...rows.map((r) => r.gap))).toBeGreaterThan(-0.02); expect(Math.max(...mid.map((r, k) => Vector3.Distance(r.w, rows[k].w))), 'the wrist never jumps').toBeLessThan(0.065);
-    setFeelOverride('anim.rigExtras', 0); setFeelSession('UNKNOWN'); setFeelUser(false); now.mockRestore(); s.dispose();
+    setFeelOverride('anim.rigExtras', 0); setFeelSession('UNKNOWN'); setFeelUser(false); now.mockRestore(); day.mockRestore(); s.dispose();
   }, 60_000);
   it('after a shot the wrist is bent down over the fingers, by no more than the clip lacks', () => {
     const b = spawn(at.get(FILES[0] + '.rig')!, 11), x = new RigExtras(b.skeleton, felRigOf(b.nodes)!);

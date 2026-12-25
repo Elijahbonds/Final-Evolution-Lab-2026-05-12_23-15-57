@@ -10,11 +10,13 @@
 // slam's window is as long on the clock on the wall as it is today. The take meets the ring at one fixed moment, just after that window
 // closes: a press anywhere in it is a slam that is already on its way.
 import { bareBoneName } from '../anim/boneLookup';
+import { SCAN_IRON } from '../anim/seenIron';
 import { Matrix, Quaternion, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, Animation, Skeleton } from '@babylonjs/core';
 import type { CaptureClipData } from '../anim/captureClip';
 
-/** Knob `anim.wholeDunkOn`: 1 = the contest's between-the-legs is the owner's whole take, with the world slowed in the air. Ships 0. */
+/** Knob `anim.wholeDunkOn`: 1 = the contest's between-the-legs is the owner's whole take, with the world slowed in the air. The owner said yes to the
+ *  between-the-legs (2026-12-25), but off two feet it also starts every other dunk, and their ball then came in too low: 0 until those are as they were. */
 export const WHOLE_DUNK_ON = 0;
 
 /** The moments of a take, in its own seconds (life speed). */
@@ -65,9 +67,9 @@ export function wholeCamSpot(rim: { x: number; z: number }, off: { x: number; z:
   const c = aspect > 0 && aspect < 1 ? WHOLE_CAM.upright : WHOLE_CAM.wide, l = Math.hypot(off.x, off.z), k = (l + c.backM) / l;
   return { at: { x: rim.x + off.x * k, y: c.y, z: rim.z + off.z * k }, aimH: c.aimH };
 }
-/** The scanned hoop's ring as it stands in the game (visual/meshyProps dressHoop), centre to the middle of the iron (m): fitted to its drawn
- *  points in Dunk, Dunk duel, 1v1, 3v3 and 3-Point on 2026-12-25 (inner edge 0.26, outer 0.33). A hang holds this iron. */
-export const SCAN_RING_M = 0.296;
+/** The scanned hoop's iron as it stands in the game, centre to the middle of the bar (m): the one number for it, anim/seenIron SCAN_IRON. A hang
+ *  holds this iron. (It read 0.296 here before: that fit had the net's collar in it.) */
+export const SCAN_RING_M = SCAN_IRON.r;
 /** The slam's ball off the floor: this high at most (m, its middle: about a man's waist), then as any ball. Thrown down at up to 12 m/s it came
  *  back through the net to 5 m. */
 export const SLAM_BOUNCE_M = 1.0;

@@ -317,6 +317,21 @@ export const CREDITS: Credit[] = [
     covers: ['models/coach/'],
     manifestLicences: ['CC0 (MakeHuman community assets)'],
   },
+  // lane/owner-one (2026-12-25): the owner's own likeness as a finished body, behind art.ownerOne, on his account only
+  {
+    id: 'owner-body',
+    section: 'models',
+    title: 'The owner’s finished body (his own likeness)',
+    by: 'Likeness by the owner; MakeHuman Community (base mesh and sculpting targets); skin detail by Mindfront',
+    used: 'The owner’s own character, shown on his account only. Built from the MakeHuman base mesh and shaped only to measurements of his own scan, which is already in the game. His likeness is his own: only the sources are CC0.',
+    licence: 'CC0',
+    licenceUrl: OPEN_LICENCES.CC0,
+    status: 'open',
+    link: 'https://github.com/makehumancommunity/mpfb2',
+    recordedIn: ['lib/babylon/core/ownerOne.ts', 'public/models/players/owner-one/CREDITS.md'],
+    covers: ['models/players/owner-one/'],
+    manifestLicences: ['CC0 (MakeHuman community assets)'],
+  },
   {
     id: 'openai-image',
     section: 'models',
