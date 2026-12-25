@@ -84,6 +84,7 @@ const MEASURE = `((dark, V) => {
     if (body) { body.diffuse.copyFrom(V.bodySky ? { r: C(V.bodySky)[0], g: C(V.bodySky)[1], b: C(V.bodySky)[2] } : hemi.diffuse); body.groundColor.copyFrom(hemi.groundColor); body.intensity = (V.bodyHemi || hemi.intensity) * share; }
     if (kick && V.kicker) { kick.diffuse.set(...C(V.kicker.color)); kick.specular.set(...C(V.kicker.color)); kick.intensity *= V.kicker.intensity / (V.kicker.was || V.kicker.intensity); }
     if (V.exposure) ip.exposure = V.exposure; if (V.contrast) ip.contrast = V.contrast;
+    { const pl = (scene.postProcessRenderPipelineManager.supportedPipelines || []).find((x) => x.bloomThreshold !== undefined); if (pl && (V.bloomThreshold || V.bloomWeight)) { const bt = pl.bloomThreshold, bw = pl.bloomWeight; undoV.push(() => { pl.bloomThreshold = bt; pl.bloomWeight = bw; }); if (V.bloomThreshold) pl.bloomThreshold = V.bloomThreshold; if (V.bloomWeight) pl.bloomWeight = V.bloomWeight; } }
     if (V.vignetteWeight) { ip.vignetteWeight = V.vignetteWeight; ip.vignetteColor.set(...V.vignetteColor); }
     if (V.curves && ip.colorCurves) { const k = V.curves, cc = ip.colorCurves; cc.globalSaturation = k[0]; cc.highlightsHue = k[1]; cc.highlightsDensity = k[2]; cc.highlightsSaturation = k[3]; cc.shadowsHue = k[4]; cc.shadowsDensity = k[5]; cc.shadowsSaturation = k[6]; } }
   const undoDark = []; if (dark) for (const l of scene.lights) { const was = l.intensity; l.intensity = was * 0.1; undoDark.push(() => { l.intensity = was; }); }
@@ -166,11 +167,13 @@ for (const place of (process.env.LOCATIONS ?? 'rooftop').split(',')) for (const 
   try {
     await ctx.addInitScript({ content: INIT });
     const p = await ctx.newPage(); p.setDefaultTimeout(600000);
-    p.on('console', (m) => { if (process.env.VERBOSE === '2' || /FEL-MOOD|FEL-COURT|COURT-BED/.test(m.text())) console.log(`  [${name}] ${m.text().slice(0, 300)}`); });
+    p.on('console', (m) => { if (process.env.VERBOSE === '2' || /FEL-MOOD|FEL-COURT|COURT-BED|WATCHDOG/.test(m.text())) console.log(`  [${name}] ${m.text().slice(0, 300)}`); });
     p.on('pageerror', (e) => console.log(`  [${name}] pageerror ${e.message.slice(0, 200)}`));
     await p.goto(`${process.env.PAGE}?mode=${MODE}&location=${place}&perf=off&seed=7&feel=${encodeURIComponent(process.env.FEEL ?? '{}')}`, { waitUntil: 'domcontentloaded' });
     const until = async (js: string, ms: number, what: string): Promise<void> => { for (const end = Date.now() + ms; !(await p.evaluate(js));) { if (Date.now() > end) throw new Error(what + ' (phase ' + await p.evaluate('window.__phase + " g " + window.__g') + ')'); if (process.env.VERBOSE && Date.now() - said > 15000) { said = Date.now(); console.log(`  [${name}] ${sec()} ` + await p.evaluate('window.__phase + " g " + window.__g + " err " + window.__err')); } await new Promise((q) => setTimeout(q, 400)); } };
     let said = Date.now();
+    // SNAP=1: a picture of the page every 1.5 s of wall time while it loads and plays (what did the black-screen watchdog see?)
+    let snapN = 0; const snap = process.env.SNAP === '1' ? setInterval(() => { void p.screenshot({ path: `${OUT}/${name}-snap-${String(snapN++).padStart(2, '0')}.png` }).catch(() => {}); }, 1500) : null;
     const all: Record<string, unknown> = { place, mode: MODE, profile: prof, feel: process.env.FEEL ?? '{}', control: DARK ? 'dark' : null };
     for (const stop of ['start', 'dusk'] as const) {
       await until('!!(window.__freeze === true || window.__err)', 900000, 'never reached the stop');
@@ -182,7 +185,7 @@ for (const place of (process.env.LOCATIONS ?? 'rooftop').split(',')) for (const 
       console.log(`${name} ${stop} at ${sec()} (g ${r.m.g}, ${r.m.size}, ${r.m.tier}): ball ${q('ball')} hero ${q('hero')} rival ${q('rival')} ballFloor ${r.m.ballFloor ? r.m.ballFloor.ratio + '/' + r.m.ballFloor.dRgb : 'none'} lines ${r.m.lines?.ratio ?? r.m.lines?.note}/${r.m.lines?.dRgb} lum ${JSON.stringify(r.m.lum)}`);
       // the same frozen frame at the end of a game: the dusk put at 1 at once, and one frame drawn with the frame's own observers on so the lights take it
       if (stop === 'start' && VARIANTS) { for (const [vn, V] of Object.entries(VARIANTS)) { const q2 = await p.evaluate(`${MEASURE}(false, ${JSON.stringify(V)})`) as { url: string; m: Record<string, any> }; fs.writeFileSync(`${OUT}/${name}-v-${vn}.png`, Buffer.from(q2.url.split(',')[1], 'base64')); const z = (k: string): string => (q2.m[k]?.px ? `${q2.m[k].ratio}/${q2.m[k].dRgb}` : 'none');
-        console.log(`${name} VARIANT ${vn}: ball ${z('ball')} hero ${z('hero')} rival ${z('rival')} ballFloor ${q2.m.ballFloor?.ratio}/${q2.m.ballFloor?.dRgb} lines ${q2.m.lines?.ratio}/${q2.m.lines?.dRgb} lum ${q2.m.lum.mean}`); } break; }
+        console.log(`${name} VARIANT ${vn}: ball ${z('ball')} hero ${z('hero')} rival ${z('rival')} ballFloor ${q2.m.ballFloor?.ratio}/${q2.m.ballFloor?.dRgb} lines ${q2.m.lines?.ratio}/${q2.m.lines?.dRgb} lum ${q2.m.lum.mean} ballPx ${q2.m.ball?.px} ballRgb ${q2.m.ball?.rgb}`); } break; }
       if (stop === 'start') await p.evaluate(`(() => { const sc = window.__FEL_DEV__.scene, e = sc.getEngine(), h = sc.metadata && sc.metadata.felHoops; window.__dusk = 1; if (h) h.force(1, true); e.beginFrame(); sc.render(); e.endFrame(); })()`);
     }
     // GOLDEN: after both stops are measured and pictured (a moved sun leaves the phone's baked shadows where they were, so it goes last)

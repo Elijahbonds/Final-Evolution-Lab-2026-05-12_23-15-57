@@ -20,12 +20,11 @@ import type { MoodCurves, MoodDef } from './moods';
 
 /**
  * `court.ownLight`'s shipped value: 1 = each picked court has its own hour, 0 = the golden hour everywhere, as before.
- * SHIPS 0 (the rule it was built under: on only if every readability number holds on all four courts). Most rose, on the same frozen
- * frame against the golden rig (docs/FEEL-PANEL.md, "Courts: each court's own hour and sound"), but three did not hold: the ball
- * against what is behind it on a phone in Orbit (1.43 from 1.63) and at Blossom Park (1.57 from 1.66), and the court lines on a
- * desktop on the Night Rooftop at the start of a game (3.09 from 3.25). The owner's eye decides: it is one flip.
+ * SHIPS 1 (owner 2026-12-25, "Tune both on"). The table below was tuned until, on the same frozen frame against the golden rig, no
+ * readability number falls by more than 2 % on any of the four courts: 1v1 on a phone held sideways, a phone held upright and a
+ * desktop, and 3v3 on a phone (docs/FEEL-PANEL.md, "Courts: each court's own hour and sound"). Nobody has judged it by eye.
  */
-export const COURT_OWN_LIGHT = 0;
+export const COURT_OWN_LIGHT = 1;
 
 /** What the game's dusk does on a court (hoopsDusk.ts): the values at the END of a game. */
 export interface CourtDusk {
@@ -57,50 +56,58 @@ export type OwnHourCourt = Exclude<CourtLocationId, 'venice'>;
 
 /**
  * Every number here is new on 2026-12-25 and has not been seen by the owner. They were set against the probe's numbers, not by eye
- * (scripts/probes/court-hours/shots.mts; docs/FEEL-PANEL.md "court hours"), and the numbers decided more than the hour did:
- *   · the courts' floor is a blue-green paint and the ball is orange, so a key with more green or blue in it than the golden hour's
- *     lights the floor up and the ball down. A white or cool key cost the ball 20–30 % of its contrast against the floor (measured);
- *     what brought it back was a key no higher than the golden hour's, a dimmer fill with little green in it (rose, violet), and a
- *     steeper grade (contrast 1.3–1.4 against the golden hour's 1.12) with the exposure raised to carry the painted lines;
- *   · so the Night Rooftop is a FLOODLIT violet night, not a dark one. The darker night that was tried first read better as a night
- *     and worse as a game (ball against floor 3.13 → 2.33 on a phone), and was not kept.
+ * (scripts/probes/court-hours/shots.mts; docs/FEEL-PANEL.md), and the numbers decided more than the hour did. What the tuning found:
+ *   · the floor is a blue paint, the ball is orange, the home shirt is teal. A key with more green or blue in it than the golden
+ *     hour's lights the floor and the shirt up and the ball down (a white or cool key cost the ball 20–30 % against the floor);
+ *   · the painted lines want a BRIGHT floor (key strength, fill, exposure: they fell 5–7 % on a desktop and in 3v3 whenever the floor
+ *     got darker), while your own player against the backdrop and the ball against the body behind it want it DIMMER. The golden hour
+ *     sits in the middle of that, so every court's own hour is a narrow step away from it, not a different world;
+ *   · so the Night Rooftop is a FLOODLIT lilac night, not a dark one. Darker versions were tried three ways (a cool dim key, a low
+ *     fill, a heavy dark vignette around the court): each read better as a night and lost the ball, the lines on a desktop, or the
+ *     lines in 3v3 (3.96 → 3.67 with the vignette at 3), and none was kept. Its night shows in the colour, and in a game that ends
+ *     with the key down and the court's own lamps up;
+ *   · Orbit's sky is not left black: with a black dome and a heavy vignette the 3v3 opening shot was dark enough for the black-screen
+ *     watchdog (core/RenderWatchdog.ts) to end the game with "Display problem detected". A faint blue band and a light vignette keep
+ *     that shot as bright as it is with the knob off.
  * The image light (EnvironmentIBL) is left as the mood's: the bodies' and the ball's ambient comes from it, and a blue or violet
  * palette there cost more than the key did. The glossy reflections therefore keep the golden hour's sky.
  */
 export const COURT_HOURS: Readonly<Record<OwnHourCourt, CourtHour>> = {
-  // BLOSSOM PARK — the pink hour of a spring afternoon: a rose-cream sun, the shade filled by the blossom.
+  // BLOSSOM PARK — the pink hour of a spring afternoon: a peach-rose sun from where the golden hour's comes, the shade filled pink by
+  // the blossom. Its dusk is a short one (the lines on a desktop fell 5 % at the end of a game with a deeper one).
   blossom: {
     hour: 'spring afternoon, the pink hour',
     light: {
-      sun: '#ffd4cc', sunIntensity: 2.6, sunDir: [-0.6, -0.75, -0.4], sky: '#e8a0c8', ground: '#5a4852', hemiIntensity: 0.6,
-      exposure: 1.22, contrast: 1.35, clearColor: '#7e5c8e', bloomThreshold: 0.65, bloomWeight: 0.35,
+      sun: '#ffc4a8', sunIntensity: 2.6, sunDir: [-0.6, -1, -0.35], sky: '#e8a0c8', ground: '#5a4852', hemiIntensity: 0.6,
+      exposure: 1.2, contrast: 1.35, clearColor: '#7e5c8e', bloomThreshold: 0.65, bloomWeight: 0.35,
       vignetteColor: [0.2, 0.08, 0.14, 0], vignetteWeight: 1.4, curves: curves(8, 20, 16, 285, 14, 4),
     },
     kicker: { color: '#ffdbe8', intensity: 1.4 },
     sky: { disc: false, glow: 0.2, haze: '#e8b8cc', hazeAmt: 0.28, clouds: true },
-    dusk: { sunEnd: 0.88, hemiEnd: 0.88, sun: '#ff9a7c', sky: '#b48ac6', mix: 0.6, lampGain: 2.2, glowGain: 1.3 },
+    dusk: { sunEnd: 0.94, hemiEnd: 0.94, sun: '#ff9a7c', sky: '#b48ac6', mix: 0.5, lampGain: 2.2, glowGain: 1.3 },
   },
-  // ORBIT — no hour and no air: one hard sun low over the edge of the court (a warm star: a white one cost the players their colour
-  // against the floor), a black sky, a pale lilac off the planet as the only fill (a saturated violet
-  // fill cost the court lines 5–7 % of their contrast on a desktop), and the hardest grade of the five. Nothing moves over a game.
+  // ORBIT — no hour and no air: one hard amber sun low over the edge of the court (the ball against the teal shirt behind it fell
+  // 12 % under a paler star and came back as the key went amber), a pale lilac off the planet as the fill (a saturated violet one
+  // cost the lines 5–7 % on a desktop), and the hardest grade of the five. Nothing moves over a game. The sky keeps a faint blue
+  // band and the vignette is light: see the watchdog note above.
   orbit: {
     hour: 'no hour: one hard sun on a black sky',
     light: {
-      sun: '#ffc8a4', sunIntensity: 2.9, sunDir: [-0.75, -0.68, -0.4], sky: '#b4a8d4', ground: '#26264a', hemiIntensity: 0.38,
+      sun: '#ff9444', sunIntensity: 2.4, sunDir: [-0.75, -0.68, -0.4], sky: '#b4a8d4', ground: '#4a4038', hemiIntensity: 0.55,
       exposure: 1.46, contrast: 1.4, clearColor: '#03040c', bloomThreshold: 0.65, bloomWeight: 0.35,
-      vignetteColor: [0, 0.02, 0.08, 0], vignetteWeight: 1.6, curves: curves(4, 215, 8, 250, 16),
+      vignetteColor: [0, 0.02, 0.08, 0], vignetteWeight: 0.4, curves: curves(8, 38, 22, 250, 18, 6),
     },
     kicker: { color: '#bcd2ff', intensity: 1.5 },
-    sky: { disc: false, glow: 0, haze: '#070a1a', hazeAmt: 0, clouds: false },
+    sky: { disc: false, glow: 0.3, haze: '#34366a', hazeAmt: 0.8, clouds: false },
     dusk: null,
   },
-  // CANOPY COURT — the afternoon under the leaves: a pale-gold sun, the fill green-gold off the trees. Over a game the sun comes
-  // down to gold (this court's dusk ends where the others begin).
+  // CANOPY COURT — the afternoon under the leaves: a pale-gold sun a little lower than the golden hour's, the fill a warm leaf-gold
+  // (with more green in it the rival lost his edge against the floor). Over a game the sun comes down to gold.
   canopy: {
     hour: 'afternoon under the leaves',
     light: {
-      sun: '#ffe6b0', sunIntensity: 2.6, sunDir: [-0.5, -0.82, -0.3], sky: '#dfe6a8', ground: '#3e4a30', hemiIntensity: 0.5,
-      exposure: 1.16, contrast: 1.3, clearColor: '#2c4426', bloomThreshold: 0.65, bloomWeight: 0.35,
+      sun: '#ffdca0', sunIntensity: 2.6, sunDir: [-0.6, -0.75, -0.4], sky: '#f0dc9c', ground: '#3e4a30', hemiIntensity: 0.5,
+      exposure: 1.16, contrast: 1.36, clearColor: '#2c4426', bloomThreshold: 0.65, bloomWeight: 0.35,
       vignetteColor: [0.05, 0.12, 0.04, 0], vignetteWeight: 1.4, curves: curves(8, 50, 14, 165, 10),
     },
     kicker: { color: '#f2ffd6', intensity: 1.4 },
@@ -108,17 +115,18 @@ export const COURT_HOURS: Readonly<Record<OwnHourCourt, CourtHour>> = {
     dusk: { sunEnd: 0.9, hemiEnd: 0.84, sun: '#ffb36b', sky: '#e8d29a', mix: 0.6, lampGain: 2.2, glowGain: 1.3 },
   },
   // NIGHT ROOFTOP — night from the first frame: the court's floodlights are the key (a lilac white, over the camera's shoulder), the
-  // city's glow the fill (a pale lilac, for the lines' sake, as in Orbit). It does not "go to dusk".
+  // city's glow the fill (a pale lilac, for the lines' sake, as in Orbit). It never turns to a sunset.
   rooftop: {
     hour: 'night, under the court floodlights',
     light: {
-      sun: '#eedcff', sunIntensity: 2.5, sunDir: [-0.6, -0.72, -0.38], sky: '#b4a8d4', ground: '#221a38', hemiIntensity: 0.3,
-      exposure: 1.38, contrast: 1.38, clearColor: '#0b0e16', bloomThreshold: 0.65, bloomWeight: 0.35,
-      vignetteColor: [0.04, 0.02, 0.1, 0], vignetteWeight: 1.8, curves: curves(6, 265, 8, 250, 18, 0, 4),
+      sun: '#eedcff', sunIntensity: 2.7, sunDir: [-0.5, -0.82, -0.35], sky: '#b4a8d4', ground: '#221a38', hemiIntensity: 0.3,
+      exposure: 1.38, contrast: 1.38, clearColor: '#0b0e16', bloomThreshold: 0.65, bloomWeight: 0.15,   // under this key the ball bloomed into a pale halo (measured: its mask grew 25 %)
+      vignetteColor: [0.02, 0.02, 0.08, 0], vignetteWeight: 1.8, curves: curves(6, 265, 8, 250, 18, 0, 4),
     },
     kicker: { color: '#c4a6ff', intensity: 1.8 },
     sky: { disc: false, glow: 0, haze: '#3a2a5e', hazeAmt: 0.18, clouds: false },
-    dusk: null,
+    // not a dusk: the night deepens. The key and the city's glow come down a little and the court's own lamps come up, colours unchanged.
+    dusk: { sunEnd: 0.89, hemiEnd: 0.8, sun: '#eedcff', sky: '#b4a8d4', mix: 0, lampGain: 2.2, glowGain: 1.3 },
   },
 };
 

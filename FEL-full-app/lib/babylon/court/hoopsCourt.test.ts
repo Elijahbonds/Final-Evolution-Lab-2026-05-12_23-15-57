@@ -281,7 +281,7 @@ describe('a court\'s own dusk', () => {
     expect(a.sun.direction.equals(a.dir0)).toBe(true);
     ha.dispose(); hb.dispose();
   });
-  it('\'none\' (the Night Rooftop, Orbit): nothing moves at the end of a game, no observer is left, and the probes\' snap still reads', () => {
+  it('\'none\' (Orbit): nothing moves at the end of a game, no observer is left, and the probes\' snap still reads', () => {
     const k = litRig(), before = k.scene.onBeforeRenderObservable.observers.length;
     const h = mountDusk(k.ctx, () => 1, 'none');
     expect(k.scene.onBeforeRenderObservable.observers.length).toBe(before);

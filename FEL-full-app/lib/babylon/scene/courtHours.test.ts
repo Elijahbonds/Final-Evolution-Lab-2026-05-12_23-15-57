@@ -60,20 +60,21 @@ describe('each court lit by its own hour', () => {
     }
   });
 
-  it('the Night Rooftop is a night: a cool key and fill, no sun in its sky, and it does not go to dusk; Orbit does not either', () => {
+  it('the Night Rooftop is a night: a cool key and fill, no sun in its sky, and no dusk colour (its night only deepens); Orbit has no dusk at all', () => {
     const R = COURT_HOURS.rooftop, sun = Color3.FromHexString(R.light.sun), sky = Color3.FromHexString(R.light.sky), gold = Color3.FromHexString(MOODS.goldenHour.sun);
     expect(sun.b).toBeGreaterThan(sun.r); expect(sky.b).toBeGreaterThan(sky.r + 0.1);
     expect(gold.r).toBeGreaterThan(gold.b + 0.3);   // the control: the golden hour's key is what this test would fail
     expect(R.sky.disc).toBe(false); expect(R.sky.glow).toBe(0);
-    expect(R.dusk).toBeNull(); expect(COURT_HOURS.orbit.dusk).toBeNull();
+    expect(COURT_HOURS.orbit.dusk).toBeNull();
+    expect(R.dusk).not.toBeNull(); expect([R.dusk!.mix, R.dusk!.sun, R.dusk!.sky]).toEqual([0, R.light.sun, R.light.sky]);   // strength only, never a sunset colour
     expect(COURT_HOURS.blossom.dusk).not.toBeNull(); expect(COURT_HOURS.canopy.dusk).not.toBeNull();
   });
 
   it('a court\'s dusk ends a notch down, never a night: the key and the fill keep most of their strength', () => {
     for (const id of places) {
       const d = COURT_HOURS[id as keyof typeof COURT_HOURS].dusk; if (!d) continue;
-      for (const k of [d.sunEnd, d.hemiEnd]) { expect(k, id).toBeGreaterThanOrEqual(0.8); expect(k, id).toBeLessThanOrEqual(1); }
-      expect(d.mix, id).toBeGreaterThan(0); expect(d.mix, id).toBeLessThan(1);
+      for (const k of [d.sunEnd, d.hemiEnd]) { expect(k, id).toBeGreaterThanOrEqual(0.6); expect(k, id).toBeLessThanOrEqual(1); }
+      expect(d.mix, id).toBeGreaterThanOrEqual(0); expect(d.mix, id).toBeLessThan(1);
       expect(d.lampGain, id).toBeGreaterThanOrEqual(1); expect(d.glowGain, id).toBeGreaterThanOrEqual(1);
     }
   });

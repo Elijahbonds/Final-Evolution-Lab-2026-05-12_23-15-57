@@ -5044,9 +5044,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── court hours and beds (owner 2026-12-25): each picked hoops court lit by its own hour, with its own sound under the crowd ──
   {
-    id: 'court.ownLight', label: 'Each picked court lit by its own hour (1) / the golden hour on every court (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Courts · hour and sound',
+    id: 'court.ownLight', label: 'Each picked court lit by its own hour (1) / the golden hour on every court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · hour and sound',
     source: 'lib/babylon/scene/courtHours.ts COURT_OWN_LIGHT',
-    hint: '1v1, 3v3 and 3-Point on Blossom Park, Orbit, the Canopy Court and the Night Rooftop: the sun, the sky fill, the grade, the rim light on the players and what the dusk of a game does belong to the place (the rooftop is night from the first frame and does not go to dusk; Orbit does not either). Venice keeps its sunset. Numbers on lights that are already there: no draw, mesh or texture is added. Set it before a game loads. 0 = as before. Ships 0: measured on frozen frames most readability numbers rose, but the ball against the player behind it fell on a phone in Orbit and at Blossom Park, and the lines fell on a desktop on the rooftop, so it waits for an eye.',
+    hint: '1v1, 3v3 and 3-Point on Blossom Park, Orbit, the Canopy Court and the Night Rooftop: the sun, the sky fill, the grade, the rim light on the players and what the end of a game does belong to the place (the rooftop is a floodlit night that deepens, Orbit does not change). Venice keeps its sunset. Numbers on lights that are already there: no draw, mesh or texture is added. Tuned on frozen frames until no readability number fell more than 2 % against the golden hour; nobody has judged it by eye. Set it before a game loads. 0 = as before.',
   },
   {
     id: 'court.ownSound', label: 'Each court has its own sound under the crowd (1) / the crowd alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · hour and sound',

@@ -2879,3 +2879,18 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **The monster maker's 3D builder is code-built** from the drawing (outline inflated to a body, painted with the drawing, fitted to an
   existing monster skeleton). No AI model; it runs on the player's device and the drawing does not leave it.
 - **Chapter 1's reward is the Stonerise Wristband.**
+
+## Courts on, Nexus and the Hub, and the Hub builder (2026-12-25)
+
+- **"Tune both on."** Each court's own light and own sound ship ON, tuned by measurement (nobody has seen or heard them yet).
+- **"Connect Nexus and the Hub."** A Hub agent answers with a "Nexus request"; the Studio's "Paste from Hub" reviews it and applies it as
+  one undo step. An agent can never publish. This lifts the "no Nexus/Cell orchestration code in this repo" firewall for this intake,
+  inside `/studio` and `lib/nexus-studio` only. See `docs/NEXUS-HUB.md`.
+- **"I should be able to chat normal language and get changes like I do with you."** A **builder agent on the owner's Mac Mini**, in the Hub:
+  - It works in its own copy of the game, runs the full gate, pushes only its own `hub/...` branch and opens a pull request against
+    `lane/finish-release` that **the owner merges**.
+  - **Only the owner's own typed messages** can start or steer a build.
+  - It may change, without asking first: look and screens; gameplay and feel numbers (flagged from → to); Nexus Studio and content tools
+    (never published); online and server code (never a deploy). Everything on the stop-and-ask list still stops and asks.
+  - Up to about an hour per job, one at a time. Its own "Builder" chat with a thread per change, plus @mention from any room.
+  - It reuses the Mini's existing GitHub sign-in; no key is added anywhere. Cyber reviews it before it is switched on.

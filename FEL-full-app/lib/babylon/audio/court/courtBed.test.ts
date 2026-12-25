@@ -39,7 +39,7 @@ describe('which bed each court selects', () => {
     expect(on('venice')).toEqual(['gulls', 'waves', 'wind']);
     expect(on('blossom')).toEqual(['birds', 'wind']);
     expect(on('canopy')).toEqual(['birds', 'wind']);
-    expect(on('orbit')).toEqual(['hum']);
+    expect(on('orbit')).toEqual(['hum', 'wind']);
     expect(on('rooftop')).toEqual(['hum', 'wind']);
   });
   it('never the envWeather crowd layer (the crowd is SoundKit\'s own bed), every level 0..1, and the level knob multiplies them', () => {
@@ -83,7 +83,7 @@ describe('the court\'s bed on the audio graph', () => {
     run(b);
     expect(b.state().allowed).toBe(false); expect(b.state().levels.hum).toBe(0); expect(fake.started).toBe(0);
     fake.bed = 'synth'; run(b);
-    expect(b.state().levels.hum).toBeCloseTo(HUM_GAIN, 9); expect(fake.started).toBeGreaterThan(0);
+    expect(b.state().levels.hum).toBeCloseTo(HUM_GAIN * COURT_BEDS.orbit.hum!, 9); expect(fake.started).toBeGreaterThan(0);
     fake.muted = true; run(b);
     expect(b.state().levels.hum).toBe(0);
     b.dispose();
@@ -105,7 +105,7 @@ describe('the court\'s bed on the audio graph', () => {
     const h = mountCourtBed(scene)!;   // no page, no pick: Venice
     expect(h.state().location).toBe('venice');
     for (let i = 0; i < 20; i++) scene.onBeforeRenderObservable.notifyObservers(scene);
-    expect(h.state().levels.wind).toBeCloseTo(BED_GAIN.wind * 0.3, 9); expect(fake.live.size).toBeGreaterThan(0);
+    expect(h.state().levels.wind).toBeCloseTo(BED_GAIN.wind * COURT_BEDS.venice.wind!, 9); expect(fake.live.size).toBeGreaterThan(0);
     h.dispose();
     expect(scene.onBeforeRenderObservable.hasObservers()).toBe(before > 0); expect((scene.metadata ?? {}).felCourtBed).toBeUndefined(); expect(fake.live.size).toBe(0);
     const n = fake.started; for (let i = 0; i < 20; i++) scene.onBeforeRenderObservable.notifyObservers(scene);

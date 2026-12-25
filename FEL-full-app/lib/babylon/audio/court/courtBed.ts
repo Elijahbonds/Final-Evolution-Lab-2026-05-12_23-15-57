@@ -34,12 +34,19 @@ export type CourtBedMix = Readonly<Partial<Record<CourtBedLayer, number>>>;
 /** The place under the crowd, per court: each layer's level, 0..1 (× BED_GAIN or the cue's own volume in envWeather/plan.ts). The
  *  envWeather 'crowd' layer is never used here: the crowd is SoundKit's own bed. All first guesses, unheard. */
 export const COURT_BEDS: Readonly<Record<CourtLocationId, CourtBedMix>> = {
-  venice: { waves: 0.7, gulls: 0.3, wind: 0.3 },   // the sea beyond the fence, a gull now and then, a sea breeze
-  blossom: { birds: 0.8, wind: 0.35 },              // songbirds in the cherry trees, the petals' breeze
-  canopy: { birds: 1, wind: 0.6 },                  // a wood full of birds, the leaves moving
-  orbit: { hum: 1 },                                // no air: the station's hum and nothing else
+  venice: { waves: 1, gulls: 0.3, wind: 0.6 },     // the sea beyond the fence, a gull now and then, a sea breeze
+  blossom: { birds: 0.8, wind: 0.8 },               // songbirds in the cherry trees, the petals' breeze
+  canopy: { birds: 1, wind: 0.9 },                  // a wood full of birds, the leaves moving
+  orbit: { hum: 0.85, wind: 0.5 },                  // the station's hum, and its air handling (the part a phone's speaker can carry)
   rooftop: { wind: 0.8, hum: 0.6 },                 // wind over the roof, the city's low rumble under it
 };
+/**
+ * × the volume of a court's scheduled cues (a wave, a bird, a gull), not how often they come. TUNED BY MEASUREMENT, unheard
+ * (scripts/probes/court-hours/sound.mts): the recorded crowd bed reads -45.5 dBFS RMS on its bus in a live 1v1. At the worlds' volume
+ * a bird sounded at -43 (over the crowd) and peaked at -27; a wave peaked at -30. With these every cue sounds at least 6 dB under
+ * the crowd and each court's whole bed sits 8 to 10 dB under it.
+ */
+export const COURT_CUE_TRIM: Readonly<Record<CourtLocationId, number>> = { venice: 0.5, blossom: 0.35, canopy: 0.35, orbit: 1, rooftop: 1 };
 
 /** Pure: the layers a court asks for at a level knob (`on` false, an unknown place or level 0: null = nothing is mounted). */
 export function courtBedMix(location: string | null | undefined, on: boolean, level = 1): Record<CourtBedLayer, number> | null {
@@ -59,12 +66,13 @@ const allowedNow = (): boolean => !!SoundKit.graph() && !SoundKit.muted && Sound
 export function createCourtBed(location: string = readCourtLocation(), on = feel('court.ownSound', COURT_OWN_SOUND) >= 0.5, level = feel('court.ownSoundLevel', COURT_OWN_SOUND_LEVEL), beds: Beds = mountBeds()): CourtBedHandle | null {
   const mix = courtBedMix(location, on, level);
   if (!mix) { beds.dispose(); return null; }
+  const cueTrim = isCourtLocationId(location) ? COURT_CUE_TRIM[location] : 1;
   let hum: ReturnType<typeof buildLoop> | null = null, humLevel = 0, allowed = false, disposed = false, said = false;
   return {
     mix,
     update(dt) {
       if (disposed) return;
-      beds.update(dt, { mix, sky: CLEAR, life: 1, place: 1, weatherSound: false });
+      beds.update(dt, { mix, sky: CLEAR, life: 1, place: 1, weatherSound: false, cueTrim });
       allowed = allowedNow();
       humLevel = allowed ? HUM_GAIN * mix.hum : 0;
       const g = SoundKit.graph();
