@@ -2842,3 +2842,20 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
   global knobs stay 0, so 3v3 is as before. Measured in 1v1 play (browser rig, 5 seeds): the rival's planted foot 2.08 / 9.52 → 1.14 / 7.91
   cm a frame (p50 / p90). The owner has not seen it; the retreat-run clips were authored blind.
 - **Chapter 2's reward** is the **Stormside Headband**. (Chapter 1's wristband was not asked about and keeps its placeholder name.)
+
+## Basketball courts and 5-on-5 (interview, 2026-12-25)
+
+- **2026-12-25, owner:** "Let's make our basketball environments beat 2k, 1v1, 3v3 and 5 on 5 basketball like Rec beat 2k." The named game is a
+  quality bar only; nothing of it is copied.
+- **Courts — build all four, in this order:** each court lit by its own hour (Night Rooftop at night); each court with its own sound bed;
+  the moving net everywhere (phones, 3-Point, Dunk) if it measures inside the phone rows; real-sky reflections and weather moods, only if
+  they measure inside the texture budget.
+- **The indoor gym: yes, build it** as a sixth court and the home of 5-on-5. Code-built hardwood gym. It ships switched off until the owner
+  has looked at it. (This is the owner's call on "the indoor arena" recorded 2026-12-02.)
+- **5-on-5: online first.** Ten humans is the goal, not an offline mode with online later.
+  - Not the owner's to wait on, so built first: the full court (two rims), the full-court rules, a team-size-neutral game core, ten seats.
+  - **Waiting on the owner (irreversible / deploy):** the game server (netd) redeploy with the room cap raised from 6 to 10. Until then
+    5-on-5 can only run with fewer humans and AI in the other seats.
+- **Who is matched with strangers:** verified adults only. Teens play invited friends, with AI in the other seats (the existing rule).
+- **Not decided:** the place's name; game length, fouls and free throws; positions; rewards and ranking; whether to pay for a server that
+  runs the game itself (today one player's page runs it, which can be cheated); what phones get if ten bodies do not fit their budget.
