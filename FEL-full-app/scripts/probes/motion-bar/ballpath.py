@@ -15,13 +15,13 @@ def way(d, make, show=False):
         b = d['ball'][f]
         if not b: continue
         r, h = math.hypot(b[0] - rim[1], b[2] - rim[3]), b[1] - rim[2]; g = min(math.dist(b[:3], d['P'][f][N.index(s + 'Hand')]) for s in ('Left', 'Right'))
-        if f >= make - 24:   # (a lob is met before this)
-            gap = max(gap, g)
-            if show: print(f'  {f - make:+d}  over the rim {h:+.3f}  from its middle {r:.3f}  wrist to ball {g:.2f}')
+        if last and last[0] > R_IRON >= r: u = (last[0] - R_IRON) / (last[0] - r); c = last[1] + (h - last[1]) * u; cross = c if f < make - 24 or cross is None else min(cross, c); near = 9 if f < make - 24 else near   # its last way in before the window, the lowest in it: a 720 has the ball over the ring for 0.4 s and more
+        if f >= make - 24 or (last and max(last[0], r) <= R_IRON):   # (a lob is met before this)
+            if f >= make - 24: gap = max(gap, g)
+            if show and f >= make - 24: print(f'  {f - make:+d}  over the rim {h:+.3f}  from its middle {r:.3f}  wrist to ball {g:.2f}')
             if last:
                 for k in range(21):   # between the frames as well
                     u = k / 20; ri, hi = last[0] + (r - last[0]) * u, last[1] + (h - last[1]) * u; near = min(near, math.hypot(ri - R_IRON, hi - Y_IRON) - TUBE)
-                if last[0] > R_IRON >= r and cross is None: u = (last[0] - R_IRON) / (last[0] - r); cross = last[1] + (h - last[1]) * u
         last = (r, h)
     return cross, near, gap, cross is not None and cross >= NEED and near >= BALL and gap < 0.31
 fmt = lambda w: '   no make    ' if w is None else f"{'%+.3f' % w[0] if w[0] is not None else ' none '} {w[1]:.3f} {w[2]:.2f} {'PASS' if w[3] else 'FAIL'}"
