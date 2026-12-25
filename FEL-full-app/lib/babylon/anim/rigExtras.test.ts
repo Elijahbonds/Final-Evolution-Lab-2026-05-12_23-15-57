@@ -14,8 +14,8 @@ import { registerMirroredClips, SPAWN_MIRROR_BASES } from './mirrored-clips';
 import { gateContainerRig } from './rigNormalize';
 import { EXTRA_PARENT, foldWeights, isExtended } from './rigNames';
 import { HAND_SHAPES, shapeForClip, type HandShapeName } from './handShapes';
-import { ballThing, fingerRoom, len, ringThing, seat, sub, unit, wrap, type Q, type V } from './handGrip';
-import { RigExtras, auditExtras, felRigOf, rigFileFor, swingTwist } from './rigExtras';
+import { about, ballThing, fingerRoom, len, ringThing, seat, sub, turn, unit, wrap, type Q, type V } from './handGrip';
+import { RigExtras, SNAP, auditExtras, felRigOf, leanTo, rigFileFor, swingTwist } from './rigExtras';
 import { handPointsFromMeshes, handFlexAxisFromPoints } from './WristLayer';
 
 const dir = path.resolve(__dirname, '../../../public/models/players');
@@ -110,8 +110,22 @@ describe('the hands', () => {
     const t = ringThing([0, 1, 2].map((i) => near[i] + l[i] * 0.2286) as V, up, 0.2286, tube), q = seat(h, t), F = wrap(h, q.turn, t, HAND_SHAPES.rim); let on = 0;
     for (let i = 1; i < 5; i++) { const r = fingerRoom(h, q.turn, i, F[i], HAND_SHAPES.rim.spread[i], t); expect(r).toBeGreaterThan(-0.0005); if (r < 0.002) on++; } expect(on).toBeGreaterThanOrEqual(3);
   });
-  it('the ball moves less than 5 cm from where the game carried it', () => { for (const f of FILES) for (const [s, o] of [['Left', [-0.12, -0.04, -0.08]], ['Right', [0.12, -0.04, -0.08]]] as const) expect(len(sub(hand(f, s).ball, o as unknown as V))).toBeLessThan(0.05); });
-  it('a clip name picks a hand', () => { expect(shapeForClip('bball_defend_stance')).toBe('open'); expect(shapeForClip('boxing_jab')).toBe('fist'); expect(shapeForClip('run')).toBe('loose'); expect(shapeForClip('jumpshot')).toBe('release'); for (const s of Object.values(HAND_SHAPES)) { expect(s.flex.length).toBe(5); expect(s.spread.length).toBe(5); } });
+  it('the ball moves less than 6 cm from where the game carried it', () => { for (const f of FILES) for (const [s, o] of [['Left', [-0.12, -0.04, -0.08]], ['Right', [0.12, -0.04, -0.08]]] as const) expect(len(sub(hand(f, s).ball, o as unknown as V))).toBeLessThan(0.06); });
+  it.each(['bball_pullup_gather', 'bball_stepback_gather', 'dunk_charge_gather', 'dunk_gather_one'])('two hands on one ball: in %s the ball leans to the second hand, and that hand lies on it', (clip) => {
+    const b = spawn(at.get(FILES[0] + '.rig')!, 10); for (const g of b.groups) g.name = g.name.replace(/_c\d+$/, ''); const an = new CharacterAnimator(scene, b.groups); registerAuthoredClips(an, scene, b.skeleton);
+    const g = (an as unknown as { groups: Map<string, import('@babylonjs/core').AnimationGroup> }).groups.get(clip)!, x = new RigExtras(b.skeleton, felRigOf(b.nodes)!), L = x.hand('Left'), R = x.hand('Right'), nodes = [boneNode(b.skeleton, 'LeftHand')!, boneNode(b.skeleton, 'RightHand')!];
+    for (const t of g.targetedAnimations) { const v = t.animation.evaluate(g.from + (g.to - g.from) * 0.5) as { clone?: () => unknown } | number; (t.target as Record<string, unknown>)[t.animation.targetProperty] = typeof v === 'object' && v?.clone ? v.clone() : v; }
+    for (const n of nodes) { const up: TransformNode[] = []; for (let p: TransformNode | null = n; p; p = p.parent as TransformNode | null) up.push(p); for (const p of up.reverse()) p.computeWorldMatrix(true); }
+    const M = nodes[0].getWorldMatrix().multiply(nodes[1].getWorldMatrix().clone().invert()), over = (c: V): V => Vector3.TransformCoordinates(Vector3.FromArray(c), M).asArray() as V;
+    const to = leanTo(L, R, over); expect(to.w).toBeGreaterThan(0.9);
+    expect(room).toBeGreaterThan(0); expect(room).toBeLessThan(0.02); b.root.dispose();
+  });
+  it('after a shot the wrist is bent down over the fingers, by no more than the clip lacks', () => {
+    const b = spawn(at.get(FILES[0] + '.rig')!, 11), x = new RigExtras(b.skeleton, felRigOf(b.nodes)!);
+    for (const s of ['Left', 'Right'] as const) { expect(Math.abs(x.bentNow(s))).toBeLessThan(0.02); x.setHand(s, HAND_SHAPES.release, null, 0, -1, '', 40); const h = x.hand(s), tips = turn(x.handState(s).turn, h.fore); expect((Math.acos(Math.min(1, tips[0] * h.fore[0] + tips[1] * h.fore[1] + tips[2] * h.fore[2])) * 180) / Math.PI).toBeCloseTo(40, 0); expect(tips[0] * h.palm[0] + tips[1] * h.palm[1] + tips[2] * h.palm[2]).toBeGreaterThan(h.fore[0] * h.palm[0] + h.fore[1] * h.palm[1] + h.fore[2] * h.palm[2]); }
+    expect(SNAP.most).toBeLessThan(SNAP.deg); b.root.dispose();
+  });
+  it('a clip name picks a hand', () => { expect(shapeForClip('bball_defend_stance')).toBe('open'); expect(shapeForClip('boxing_jab')).toBe('fist'); expect(shapeForClip('run')).toBe('loose'); expect(shapeForClip('jumpshot')).toBe('loose'); for (const s of Object.values(HAND_SHAPES)) { expect(s.flex.length).toBe(5); expect(s.spread.length).toBe(5); } });
 });
 
 describe('small sums', () => {

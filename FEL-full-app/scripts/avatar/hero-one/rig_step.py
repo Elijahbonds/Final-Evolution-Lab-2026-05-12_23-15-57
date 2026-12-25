@@ -16,12 +16,13 @@ import os
 SIDES = ('Left', 'Right'); FINGERS = ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky'); VERSION = 1
 HELPERS = {'ArmTwist': 'Arm', 'ArmElbow': 'Arm', 'ForeArmElbow': 'ForeArm', 'ForeArmTwist': 'ForeArm', 'ForeArmTwist2': 'ForeArm', 'ForeArmTwist3': 'ForeArm', 'HandTurn': 'Hand', 'UpLegTwist': 'UpLeg', 'UpLegKnee': 'UpLeg', 'LegKnee': 'Leg'}
 # how far each helper goes. The game reads them from the file (extras.felRig.drive), so the body and its driver never disagree.
-DRIVE = dict(shoulderSwing=.55, shoulderRoll=.30, elbowA=.34, elbowB=.67, armRoll=.05, elbowRollA=.10, elbowRollB=.16, foreA=.30, foreB=.53, foreC=.78, hipSwing=.55, hipRoll=.2, kneeA=.34, kneeB=.67, elbowPush=.010, kneePush=.014)
+DRIVE = dict(shoulderSwing=.55, shoulderRoll=.30, elbowA=.34, elbowB=.67, armRoll=.05, elbowRollA=.05, elbowRollB=.08, foreA=.20, foreB=.45, foreC=.75, hipSwing=.55, hipRoll=.2, kneeA=.34, kneeB=.67, elbowPush=.010, kneePush=.014)
 EXTRA = [S + h for S in SIDES for h in HELPERS] + [f'{S}Hand{f}{k}' for S in SIDES for f in FINGERS for k in (1, 2, 3)]
 def parent_of(n):
     for h, p in HELPERS.items():
         if n in ('Left' + h, 'Right' + h): return n[:-len(h)] + p
     return n[:-1] + str(int(n[-1]) - 1) if n[-1] in '23' else ('Left' if n.startswith('Left') else 'Right') + 'HandTurn'
+PALM_AT = .84
 PLACE = dict(foreA=.30, foreB=.55, foreC=.80)      # where the forearm's three stand, as a share of its length
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
@@ -174,10 +175,11 @@ def grip_facts(R, b, W):
                 o = h['at'][f, k]; X = h['axes'][f, k]; n = i[f'{S}Hand{g}{k + 1}']; c_ = np.flatnonzero(me & (W[:, n] > .55)); d = P[c_] - o; y = d @ X[:, 1]
                 if k == 2: tip[f] = y.max() - .006      # the middle of the fingertip's round end
                 pads[f, k] = min(np.percentile(d @ X[:, 2], 96), .018)      # (the thumb's root bone is the ball of the thumb: that belongs to the palm)
-        # where a basketball (r 0.12) rides in this palm: over the knuckles, 3 mm off the skin, on the side of the hand the game has always carried it
+        # where a basketball (r 0.12) rides in this palm: under the front of it, .84 of the way to the knuckles, so the fingers lie along it (nearer the
+        # wrist the heel of the hand holds the knuckles off and the fingers stand on it like a claw), 3 mm off the skin, on the side of the hand the game has always carried it
         pts = np.array(pts); old = R.bind[i[S + 'Hand']] @ np.r_[-.12 if S == 'Left' else .12, -.04, -.08, 1]; best = None; l = unit(K - wrist); lift = unit(flat - l * (flat @ l))
-        for far in np.linspace(.12, .17, 51):
-            c_ = wrist + l * .100 + lift * far
+        for far in np.linspace(.10, .18, 81):
+            c_ = wrist + l * np.linalg.norm(K - wrist) * PALM_AT + lift * far
             if np.linalg.norm(pts - c_, axis=1).min() >= .123: break
         for a in range(-90, 91, 2): x = axis_angle(fore, np.radians(a)) @ (c_ - wrist) + wrist; e = np.linalg.norm(x - old[:3]); best = (e, x) if best is None or e < best[0] else best
         out[S] = dict(ball=np.round(at(best[1]), 4).tolist(), under=np.round(at(c_), 4).tolist(), knuckles=np.round(at(K), 4).tolist(), palm=np.round(q @ flat, 4).tolist(), fore=np.round(q @ fore, 4).tolist(), pts=np.round(at(np.array(pts)), 4).tolist(), pads=np.round(pads, 4).tolist(), tip=np.round(tip, 4).tolist(), curl=np.round(h['curl'], 2).tolist())

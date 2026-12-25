@@ -8665,5 +8665,5 @@ Built by `scripts/avatar/hero-one/build.py` with no hand steps; sources and lice
 | `anim.rigExtras` | 0 | 1 = the finished man and woman get finger bones and small helper bones: the palm turns to the ball, the fingers close until they touch it or the rim, and turned forearms, bent elbows and knees and raised shoulders keep their thickness. 0 = the same file and bones as before |
 
 It does nothing unless `art.heroOne` or `art.castOne` is on. Every move keeps its pose on the 22 main bones. **One number moves with it at 1:** the held ball
-sits 2 to 4 cm further out, in the palm, where before it was inside the edge of the hand; a shot leaves from there. Takes a new match, or
+sits up to 6 cm further out, in the palm, where before it was inside the edge of the hand; a shot leaves from there. Takes a new match, or
 `?anim.rigExtras=1` on a page load. Measurements and pictures: `docs/RIG-BAR.md`.

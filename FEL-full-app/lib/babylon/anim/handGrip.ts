@@ -67,7 +67,9 @@ export function fingerRoom(h: GripHand, T: Q, f: number, flex: V, spread: number
   }
   return least;
 }
-export const SEAT = { maxRoll: 100, back: 20, fwd: 20, gap: 0.003, step: 1.5 } as const;
+export const SEAT = { maxRoll: 130, back: 50, fwd: 20, gap: 0.003, step: 1.5 } as const;
+/** How far (degrees) the hand would turn about the forearm's line to bring the palm to a thing at c. */
+export function rollTo(h: GripHand, c: V): number { const l = h.fore, flat = (v: V): V => unit(add(v, l, -dot(v, l))), a = flat(h.under), b = flat(c); return atan2(dot(l, cross(a, b)), dot(a, b)) / RAD; }
 /** The hand's own turn that lays the palm on the thing: about the forearm's line, then at the wrist. */
 export function seat(h: GripHand, thing: Thing): { turn: Q; roll: number; bend: number } {
   const [ref, at] = thing.aim(h), l = h.fore, flat = (v: V): V => unit(add(v, l, -dot(v, l))), a = flat(ref), b = flat(at);

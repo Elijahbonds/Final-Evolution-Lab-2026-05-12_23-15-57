@@ -23,7 +23,7 @@ class Hand:
     def clear(self, T, f, flex, spread, thing, first=0):
         """The least room between the finger's skin and the thing: at the middle and the end of each bone from `first` on."""
         P, _ = self.finger(T, f, flex, spread); return min(thing(P[k] * (1 - u) + P[k + 1] * u)[0] - self.pads[f, k] for k in range(first, 3) for u in (.5, 1))
-    def seat(self, thing, max_roll=100, back=20, fwd=20, gap=.003):
+    def seat(self, thing, max_roll=130, back=50, fwd=20, gap=.003):
         """The hand's own turn (about the forearm, then at the wrist) that lays the palm on the thing."""
         ref, at = thing.aim(self)      # where the thing lies in a hand at rest, and where it is
         l = self.fore; p = lambda v: unit(v - l * (v @ l)); a, b = p(ref), p(at); roll = np.arctan2(l @ np.cross(a, b), a @ b); roll = np.clip(roll, -rad(max_roll), rad(max_roll)); A = axis_angle(l, roll); e = unit(np.cross(l, A @ self.n))      # + about e: the fingers toward the palm

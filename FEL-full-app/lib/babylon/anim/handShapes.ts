@@ -6,13 +6,14 @@ import type { HandShape } from './handGrip';
 export type HandShapeName = 'loose' | 'hold' | 'dribble' | 'palm' | 'release' | 'fist' | 'open' | 'guard' | 'rim' | 'point';
 export const HAND_SHAPES = data.shapes as unknown as Record<HandShapeName, HandShape>;
 
-/** A clip's name to the hand it wants while nothing is held. First match wins; anything else is a loose hand. `assumption:` the lists, by the clips' names. */
+/** A clip's name to the hand it wants while nothing is held. First match wins; anything else is a loose hand (the release after a shot is
+ *  the driver's own: it needs to know which hand let the ball go). `assumption:` the lists, by the clips' names. */
 const BY_CLIP: readonly [RegExp, HandShapeName][] = [
   [/point|call_ball|callout/i, 'point'],
   [/(jab|punch|^hook$|uppercut|boxing|fist|flex|victory|celebrat|chest_bump)/i, 'fist'],
   [/(guard_|_guard$|^guard$|block_stance|fight)/i, 'guard'],
   [/(defend|defense|defence|block|contest|closeout|steal|rebound|catch|receive|land|fall|crouch)/i, 'open'],
-  [/(jumpshot|shot|free_throw|floater|finger_roll|layup|hook_shot)/i, 'release'],
+  [/(jumpshot|shot|free_throw|floater|finger_roll|follow_through|hook_shot)/i, 'loose'],
 ];
 export function shapeForClip(clip: string): HandShapeName {
   for (const [re, s] of BY_CLIP) if (re.test(clip)) return s;
