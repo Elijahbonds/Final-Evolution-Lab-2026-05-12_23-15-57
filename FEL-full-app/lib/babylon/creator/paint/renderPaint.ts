@@ -56,7 +56,7 @@ import { scheduleBodyMask } from '../../core/bodyMask';
 import { syncGarmentVisibility } from '../../core/garmentFixes';
 import { SKIN_LIBRARY } from '../../core/skinLibrary';
 import {
-  atomBitsOf, cachedSurfaceMap, chartForBody, clearSurfaceCache, geometryKey, isPaintBody, storeSurfaceMap, surfaceMapKey, surfaceMapSteps,
+  atomBitsOf, cachedSurfaceMap, chartForBody, clearSurfaceCache, geometryKey, isPaintBody, storeSurfaceMap, surfaceMapKey, surfaceMapSteps, wrapForBody,
 } from './surfaceMap';
 import { ATOM_MIRROR, regionLabelMask, type BodyChart } from './bodyChart';
 import type { SurfaceMap } from './rasterise';
@@ -129,6 +129,8 @@ interface BodyPaint {
   suit: boolean;
   chart: BodyChart | null;
   chartKey: string;
+  /** lane/builder-bar: the body's second chart, once a layer placed on it is worn */
+  wrap: BodyChart | null;
   /** phase 4a: the regions cut out of the skin (hide.ears / hide.head), their label table and signature */
   cut: PaintRegion[];
   cutTable: Uint8Array | null;
@@ -202,7 +204,7 @@ export function syncPaint(
   if (!visible && !suit && !cut.length) { if (P) releasePaint(root); return { targets: 0, layers: 0 }; }
   const scene = root.getScene();
   if (!P) {
-    P = { root, scene, tier: tierOf(scene), targets: new Map(), layers: [], marks: [], suit: false, chart: null, chartKey: '', cut: [], cutTable: null, cutSig: '' };
+    P = { root, scene, tier: tierOf(scene), targets: new Map(), layers: [], marks: [], suit: false, chart: null, chartKey: '', wrap: null, cut: [], cutTable: null, cutSig: '' };
     bodies.set(root, P);
     let set = live.get(scene);
     if (!set) { set = new Set(); live.set(scene, set); }
@@ -221,6 +223,7 @@ export function syncPaint(
   // what gets painted: the skin when a layer paints it; each shown garment a layer paints (never in suit mode)
   const body = meshes.find((m) => isPaintBody(m.name)) as Mesh | undefined;
   if (body && !P.chart) { P.chart = chartForBody(body); P.chartKey = geometryKey(body); }
+  if (body && !P.wrap && layers.some((l) => l.wrap === 2)) P.wrap = wrapForBody(body);
   const want = new Map<Mesh, 'skin' | 'garment'>();
   if (body && (cut.length || layers.some((l) => layerApplies(l, { target: 'skin', suit })))) want.set(body, 'skin');
   const garmentLayers = suit ? [] : layers.filter((l) => layerApplies(l, { target: 'garment', suit }));
@@ -238,6 +241,9 @@ export function syncPaint(
   for (const [mesh, kind] of want) {
     let t = P.targets.get(mesh);
     if (!t) { t = newTarget(P, mesh, kind, clothBaseOf(mesh) && body ? body : mesh); P.targets.set(mesh, t); }
+    // the first layer on the second chart: the map that carries both replaces the one that does not
+    const key = surfaceMapKey(t.mapMesh, P.chartKey, t.size, !!P.wrap);
+    if (key !== t.mapKey) { t.mapKey = key; t.map = null; t.below = null; t.dirty?.fill(1); }
     updateTarget(P, t);
   }
   if (opts.sync) flushPaint(root);
@@ -247,7 +253,7 @@ export function syncPaint(
 function newTarget(P: BodyPaint, mesh: Mesh, kind: 'skin' | 'garment', mapMesh: Mesh = mesh): Target {
   const size = PAINT_SIZES[P.tier][kind];
   return {
-    mesh, kind, mapMesh, cloth: clothBaseOf(mesh), size, mapKey: surfaceMapKey(mapMesh, P.chartKey, size), map: null, mat: null, src: null, tex: null, out: null,
+    mesh, kind, mapMesh, cloth: clothBaseOf(mesh), size, mapKey: surfaceMapKey(mapMesh, P.chartKey, size, !!P.wrap), map: null, mat: null, src: null, tex: null, out: null,
     base: null, baseKey: '', baseState: 'none', flat: [0.5, 0.5, 0.5], tint: [1, 1, 1], compiled: [], dirty: null, complete: false,
     up: null, below: null, cutSig: '', alphaSaved: null, emit: null, emitTex: null, emitUp: null, emitSaved: null,
   };
@@ -259,7 +265,7 @@ function mapFor(P: BodyPaint, t: Target): SurfaceMap | null {
   const hit = cachedSurfaceMap(t.mapKey);
   if (hit) { t.map = hit; return hit; }
   if (hit === undefined && !mapJobs.has(t.mapKey) && P.chart) {
-    const it = surfaceMapSteps(t.mapMesh, P.chart, t.size);
+    const it = surfaceMapSteps(t.mapMesh, P.chart, t.size, P.wrap);
     if (it) mapJobs.set(t.mapKey, it); else storeSurfaceMap(t.mapKey, null);
   }
   return null;
@@ -301,7 +307,8 @@ function updateTarget(P: BodyPaint, t: Target): void {
   }
   const map = mapFor(P, t);
   const chart = P.chart!;
-  const info: ChartInfo = { radius: chart.groups.map((g) => g.radius), extent: chart.extent };
+  const wrap = P.wrap?.wrap ? { radius: P.wrap.groups.map((g) => g.radius), extent: P.wrap.extent, round: P.wrap.wrap } : null;
+  const info: ChartInfo = { radius: chart.groups.map((g) => g.radius), extent: chart.extent, wrap };
   const next = compileLayers(P.layers, info, { target: t.kind, suit: P.suit, aa: map?.metresPerTexel ?? 0.002, glowCap: GLOW_LAYER_CAP[P.tier], marks: P.marks });
   // phase 4c: the emission buffer exists only while a layer glows. A new one starts dark, which is right everywhere no glow
   // layer reaches; the tiles a glow layer reaches are dirty anyway (its signature is new), so they fill it.

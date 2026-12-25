@@ -15,7 +15,7 @@
 
 import type { Matrix } from '@babylonjs/core';
 import type { Bone, Mesh, Skeleton } from '@babylonjs/core';
-import { ATOM_COUNT, CHART_JOINTS, bareBone, buildBodyChart, classify, type BodyChart, type ChartJoint, type SkinInput, type V3 } from './bodyChart';
+import { ATOM_COUNT, CHART_JOINTS, bareBone, buildBodyChart, classify, wrapChart, type BodyChart, type ChartJoint, type SkinInput, type V3 } from './bodyChart';
 import { rasteriseSteps, type SurfaceMap } from './rasterise';
 
 /** A bone's absolute REST matrix in the skeleton's space (its rest matrix times its parents'). Phase 4b's shape reads it too. */
@@ -99,8 +99,19 @@ export function chartForBody(body: Mesh): BodyChart | null {
   return chart;
 }
 
+const wraps = new Map<string, BodyChart | null>();
+/** lane/builder-bar: the same body's second chart (bodyChart.ChartWrap): the one a layer with `wrap: 2` was placed on. Cached the same way. */
+export function wrapForBody(body: Mesh): BodyChart | null {
+  const key = geometryKey(body);
+  if (wraps.has(key)) return wraps.get(key) ?? null;
+  const first = chartForBody(body), skin = first ? restSkin(body) : null;
+  const w = first && skin ? wrapChart(first, { ...skin, F: fullIndices(body) }) : null;
+  wraps.set(key, w);
+  return w;
+}
+
 /** The cache key of a mesh's surface map at `size` against a body chart. */
-export const surfaceMapKey = (mesh: Mesh, chartKey: string, size: number): string => `${chartKey}>${geometryKey(mesh)}@${size}`;
+export const surfaceMapKey = (mesh: Mesh, chartKey: string, size: number, wrapped = false): string => `${chartKey}>${geometryKey(mesh)}@${size}${wrapped ? '+w' : ''}`;
 
 /** A cached surface map (null: known not paintable; undefined: not built yet). */
 export const cachedSurfaceMap = (key: string): SurfaceMap | null | undefined => maps.get(key);
@@ -108,11 +119,11 @@ export const storeSurfaceMap = (key: string, map: SurfaceMap | null): void => { 
 
 /** The steps that build a mesh's surface map (renderPaint spreads them over frames), or null when the mesh cannot be
  *  painted (no UVs, no skin). */
-export function surfaceMapSteps(mesh: Mesh, chart: BodyChart, size: number): Generator<void, SurfaceMap, void> | null {
+export function surfaceMapSteps(mesh: Mesh, chart: BodyChart, size: number, wrap: BodyChart | null = null): Generator<void, SurfaceMap, void> | null {
   const skin = restSkin(mesh);
   const uv = mesh.getVerticesData('uv');
   const ind = fullIndices(mesh);
-  return skin && uv && ind ? rasteriseSteps({ uv, indices: ind, P: skin.P, cls: classify(chart, skin) }, size) : null;
+  return skin && uv && ind ? rasteriseSteps({ uv, indices: ind, P: skin.P, cls: classify(chart, skin), ang2: wrap ? classify(wrap, skin).ang : null }, size) : null;
 }
 
 /** A mesh's surface map at `size`, against the body's chart (the body itself, or a garment on it), built now if it is
@@ -148,10 +159,10 @@ export function atomBitsOf(mesh: Mesh, chart: BodyChart, chartKey: string): numb
 /** How many surface maps and charts are cached, and their bytes (for the memory report). */
 export function surfaceCacheStats(): { maps: number; charts: number; bytes: number } {
   let bytes = 0;
-  for (const m of maps.values()) if (m) bytes += m.label.byteLength + m.ang.byteLength + m.tt.byteLength + m.covered.byteLength;
+  for (const m of maps.values()) if (m) bytes += m.label.byteLength + m.ang.byteLength + m.tt.byteLength + m.covered.byteLength + (m.wrap?.ang.byteLength ?? 0);
   return { maps: maps.size, charts: charts.size, bytes };
 }
 
 /** Tests and probes: forget every cached chart and map. */
-export function clearSurfaceCache(): void { charts.clear(); maps.clear(); atomSets.clear(); }
+export function clearSurfaceCache(): void { charts.clear(); wraps.clear(); maps.clear(); atomSets.clear(); }
 

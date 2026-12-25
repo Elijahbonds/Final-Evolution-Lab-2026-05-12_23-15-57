@@ -267,6 +267,9 @@ export interface PaintLayer {
   blend?: PaintBlend;
   hidden?: boolean;
   weight?: number;
+  /** lane/builder-bar (2026-12-25): the body chart this layer was placed on (lib/babylon/creator/paint/bodyChart.ts ChartWrap). Absent = the first, so every layer
+   *  saved before is drawn where it was; 2 = the one that follows the elbow and the limb's real girth. */
+  wrap?: 2;
 }
 
 export interface CreatorShape {

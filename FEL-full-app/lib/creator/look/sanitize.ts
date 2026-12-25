@@ -134,6 +134,7 @@ export function sanitizePaintLayer(raw: unknown): PaintLayer | null {
   if (raw.hidden === true) layer.hidden = true;
   const weight = clampNum(raw.weight, RANGES.paintWeight[0], RANGES.paintWeight[1], 0.5);
   if (weight !== 0.5) layer.weight = weight;
+  if (raw.wrap === 2) layer.wrap = 2;   // lane/builder-bar: which body chart it was placed on (absent = the first)
   // each type carries exactly the one id it needs; a type missing it is not a layer
   if (type === 'pattern') { const p = pick(raw.pattern, PAINT_PATTERNS); if (!p) return null; layer.pattern = p; }
   if (type === 'stamp') { const s = pick(raw.stamp, PAINT_STAMPS); if (!s) return null; layer.stamp = s; }

@@ -11,7 +11,7 @@ import { Matrix, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Camera, Mesh, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { boneNode } from '../../anim/boneLookup';
 import { bareBone, classify, type Atom, type BodyChart, type V3 } from '../paint/bodyChart';
-import { chartForBody, geometryKey, isPaintBody, restSkin } from '../paint/surfaceMap';
+import { chartForBody, geometryKey, isPaintBody, restSkin, wrapForBody } from '../paint/surfaceMap';
 import { rigFrames, type RigFrames } from '../parts/rigFrames';
 import { nodeMatrix } from '../parts/placement';
 import { atomAt, lerpAt, rayTriangles, type TriHit } from './pickMath';
@@ -61,12 +61,16 @@ export class BodyPicker {
   private posed = new Map<AbstractMesh, Float32Array>();
   private chart: BodyChart | null = null;
   private chartKey = '';
+  private skin: Mesh | null = null;
   constructor(private body: PickBody) {
     const b = body.meshes.find((m) => isPaintBody(m.name)) as Mesh | undefined;
+    this.skin = b ?? null;
     if (b) { this.chart = chartForBody(b); this.chartKey = geometryKey(b); }
   }
 
   get bodyChart(): BodyChart | null { return this.chart; }
+  /** The chart a layer sits on: its own (lane/builder-bar: `wrap` 2 is the second one; absent, the first). */
+  chartOf(l: { wrap?: 2 }): BodyChart | null { return l.wrap === 2 && this.skin ? wrapForBody(this.skin) : this.chart; }
 
   /** The pose moved on: skin again at the next pick. */
   invalidate(): void { this.posed.clear(); }

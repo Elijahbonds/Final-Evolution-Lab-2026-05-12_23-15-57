@@ -24,7 +24,7 @@
 
 import {
   ATOM_COUNT as ATOM_COUNT_, ATOM_GROUP as ATOM_GROUP_, ATOM_MIRROR, GROUP_COUNT as GROUP_COUNT_, GROUP_MIRROR, GROUPS,
-  REGION_ATOMS, atomIndex, regionAnchor, regionLabelMask,
+  REGION_ATOMS, WRAP_STEP as WRAP_STEP_, atomIndex, regionAnchor, regionLabelMask,
 } from './bodyChart';
 import { ANG_Q, T_Q, TILE, arcsOverlap, type SurfaceMap } from './rasterise';
 import { PATTERN_PERIOD, gradientMix, samplePattern } from './patterns';
@@ -37,6 +37,7 @@ const ATOM_COUNT = ATOM_COUNT_;
 const GROUP_COUNT = GROUP_COUNT_;
 const ATOM_GROUP = Uint8Array.from(ATOM_GROUP_);
 const TWO_PI = Math.PI * 2;
+const WRAP_STEP = WRAP_STEP_;
 
 /** A stamp at scale 1 is this wide (m); text this tall. */
 export const STAMP_SIZE = 0.12;
@@ -48,7 +49,15 @@ export interface ChartInfo {
   radius: ArrayLike<number>;
   /** per atom: tMin, tMax, max |s| from the front, max |s| from the back */
   extent: ArrayLike<number>;
+  /** lane/builder-bar: the second chart (bodyChart.ChartWrap), for the layers placed on it (`wrap: 2`) */
+  wrap?: { radius: ArrayLike<number>; extent: ArrayLike<number>; round: RoundTable } | null;
 }
+/** The second chart's girth ÷ 2π by height, per group (bodyChart.ChartWrap): a stamp is laid out at the size of the limb where it sits. */
+export interface RoundTable { t0: ArrayLike<number>; n: ArrayLike<number>; round: readonly Float32Array[] }
+const roundOf = (R: RoundTable, g: number, t: number): number => {
+  const tab = R.round[g], n = R.n[g], x = (t - R.t0[g]) / WRAP_STEP, i = x <= 0 ? 0 : x >= n - 1 ? n - 1 : x | 0, j = i + 1 < n ? i + 1 : i, f = x <= 0 ? 0 : x >= n - 1 ? 0 : x - i;
+  return tab[i] + (tab[j] - tab[i]) * f;
+};
 
 interface Frame { s0: number; t0: number; tSpan: number; flipS: number; fold: boolean; back: boolean }
 interface Instance { groupBits: number; group: number; back: boolean; s0: number; t0: number; cos: number; sin: number; hw: number; hh: number; flip: number; reach: number; angLo: number; angSpan: number; tLo: number; tHi: number }
@@ -80,6 +89,9 @@ export interface CompiledLayer {
   /** per group (null where the region has no atom in that group) */
   frames: (Frame | null)[];
   inst: Instance[];
+  /** lane/builder-bar: placed on the second chart: its girths and mean radii (null: the first chart, as every older layer) */
+  round: RoundTable | null;
+  radius: ArrayLike<number> | null;
 }
 
 const hexRgb = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
@@ -144,7 +156,9 @@ export function compileLayers(layers: readonly PaintLayer[], chart: ChartInfo, o
   return out;
 }
 
-export function compileLayer(l: PaintLayer, chart: ChartInfo, aa: number, glow = l.blend === 'glow', markData: string | null = null): CompiledLayer {
+export function compileLayer(l: PaintLayer, first: ChartInfo, aa: number, glow = l.blend === 'glow', markData: string | null = null): CompiledLayer {
+  const second = l.wrap === 2 && first.wrap ? first.wrap : null;
+  const chart: ChartInfo = second ?? first;
   const atoms = REGION_ATOMS[l.region].map(atomIndex);
   const labels = regionLabelMask(l.region);
   const placedKind = l.type === 'stamp' || l.type === 'text' || l.type === 'mark';
@@ -195,9 +209,12 @@ export function compileLayer(l: PaintLayer, chart: ChartInfo, aa: number, glow =
       const R = chart.radius[group] || 0.1;
       let groupBits = 0;
       for (let a = 0; a < ATOM_COUNT; a++) if (ATOM_GROUP[a] === group && labels[a + 1]) groupBits |= 1 << (a + 1);
+      // the narrowest the limb is where the stamp reaches: the most of the way round it can cover
+      let least = R;
+      if (second) for (let q = -4; q <= 4; q++) least = Math.min(least, roundOf(second.round, group, t0 + (reach * q) / 4));
       return {
         groupBits, group, back, s0: sx, t0, cos: Math.cos(r), sin: Math.sin(r), hw, hh, flip, reach,
-        angLo: (sx - reach) / R + (back ? Math.PI : 0), angSpan: (2 * reach) / R, tLo: t0 - reach, tHi: t0 + reach,
+        angLo: (second ? sx / R - reach / least : (sx - reach) / R) + (back ? Math.PI : 0), angSpan: (2 * reach) / least, tLo: t0 - reach, tHi: t0 + reach,
       };
     };
     inst.push(mk(anchor.group, s0, rot, 1));
@@ -207,13 +224,13 @@ export function compileLayer(l: PaintLayer, chart: ChartInfo, aa: number, glow =
   const stretch = l.at.stretch;
   return {
     id: l.id,
-    sig: JSON.stringify([l.type, l.region, l.pattern, l.stamp, l.text, l.at, l.colours, l.opacity, l.mirror, l.blend, weight, ...(glow ? ['glow'] : []), ...(markData ? [markData] : [])]),
+    sig: JSON.stringify([l.type, l.region, l.pattern, l.stamp, l.text, l.at, l.colours, l.opacity, l.mirror, l.blend, weight, ...(glow ? ['glow'] : []), ...(markData ? [markData] : []), ...(second ? ['w2'] : [])]),
     kind, labels, labelBits, multiply: l.blend === 'multiply', glow, opacity: l.opacity, col, ncol: Math.min(3, l.colours.length), weight,
     pattern: l.pattern ?? null, stamp: l.stamp ?? null, mark: markData ? markField(markData) : null, text: l.text ?? '',
     cos: Math.cos(rot), sin: Math.sin(rot),
     invPeriod: 1 / (PATTERN_PERIOD * l.at.scale), invStretch: 1 / stretch,
     textUy, textUx,
-    frames, inst,
+    frames, inst, round: second?.round ?? null, radius: second?.radius ?? null,
   };
 }
 
@@ -221,7 +238,7 @@ export function compileLayer(l: PaintLayer, chart: ChartInfo, aa: number, glow =
 
 /** Can this layer change any texel of tile k? */
 export function layerTouchesTile(L: CompiledLayer, map: SurfaceMap, k: number): boolean {
-  const T = map.tiles;
+  const T = L.round && map.wrap ? map.wrap.tiles : map.tiles;
   if (!(T.labels[k] & L.labelBits)) return false;
   if (!L.inst.length) return true;
   for (const I of L.inst) {
@@ -317,7 +334,7 @@ export interface BelowCache { from: number; buf: Uint8Array; valid: Uint8Array }
 function tilePass(B: PaintBuffers, layers: readonly CompiledLayer[], from: number, to: number, k: number, src: Uint8Array | null, dst: Uint8Array): void {
   const { map } = B;
   const base = src ?? B.base, out = dst;
-  const label = map.label, angQ = map.ang, ttQ = map.tt, radius = B.radius, aa = B.aa;
+  const label = map.label, angQ = map.ang, ttQ = map.tt, radius = B.radius, aa = B.aa, ang2 = map.wrap?.ang ?? null;
   const size = map.size, n = map.tiles.n;
   const x0 = (k % n) * TILE, y0 = Math.floor(k / n) * TILE;
   const x1 = Math.min(size, x0 + TILE), y1 = Math.min(size, y0 + TILE);
@@ -355,7 +372,7 @@ function tilePass(B: PaintBuffers, layers: readonly CompiledLayer[], from: numbe
           if (L.kind === 'fill') {   // the common case, inline
             a = L.opacity; rgba[0] = L.col[0]; rgba[1] = L.col[1]; rgba[2] = L.col[2];
           } else {
-            if (!layerColour(L, grp, angF, t, R, aa, rgba)) continue;
+            if (!(L.round ? layerColour(L, grp, ang2 ? ang2[i] / ANG_Q : angF, t, L.radius![grp], aa, rgba) : layerColour(L, grp, angF, t, R, aa, rgba))) continue;
             a = rgba[3] * L.opacity;
           }
           if (a <= 0) continue;
@@ -426,7 +443,9 @@ function layerColour(L: CompiledLayer, grp: number, angF: number, t: number, R: 
     if (I.group !== grp) continue;
     let ang = angF;
     if (I.back) { ang -= Math.PI; if (ang <= -Math.PI) ang += TWO_PI; }
-    const ds = ang * R - I.s0, dt = t - I.t0;
+    let ds = ang * R - I.s0;
+    const dt = t - I.t0;
+    if (L.round) ds *= roundOf(L.round, grp, t) / R;   // metres on the skin at this height
     if (ds > I.reach || ds < -I.reach || dt > I.reach || dt < -I.reach) continue;
     const u = (ds * I.cos + dt * I.sin) * I.flip, v = -ds * I.sin + dt * I.cos;
     let sd: number, unit: number, ow: number;

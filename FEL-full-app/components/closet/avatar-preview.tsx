@@ -326,7 +326,7 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
       const moveStickerTo = (pt: Pt) => {
         const st = studioRef.current;
         const l = st?.sticker;
-        const chart = pickerOf().bodyChart;
+        const chart = l ? pickerOf().chartOf(l) : null;
         if (!st || !l || !chart) return;
         const h = hitAt(pt);
         if (!h?.atom) return;
@@ -342,7 +342,7 @@ export default function AvatarPreview(props: AvatarPreviewProps) {
         pickerOf().invalidate();
         const h = hitAt(pt);
         if (!h?.atom) { st.events.onTapEmpty(); return; }
-        const chart = pickerOf().bodyChart;
+        const chart = pickerOf().chartOf(st.wrap ? { wrap: 2 } : {});
         const finest = ATOM_REGION[h.atom];
         feel('select', { pad: usingPad() });
         st.events.onTapBody({ region: tapRegion(h.atom, st.region), atom: h.atom, finest, xy: chart ? stampAt(chart, finest, h.rest) : null });

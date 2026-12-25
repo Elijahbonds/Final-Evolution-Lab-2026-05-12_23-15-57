@@ -3795,6 +3795,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/library/muscleLayerKnob.ts MUSCLE_LAYER',
     hint: 'The main muscles light gold through the working part of the rep and ease in the return; the helpers are blue and dimmer. Slow motion, pause, front and back. Bodies with a muscle layer: the man, the woman and the finished 1v1 player; any other body keeps the coloured view. 0 = nothing of it loads. Reopen the exercise to see a change.',
   },
+  // ── builder-bar (lane/builder-bar, 2026-12-25; owner: "make sure the builder for the features, face, skin, tattoos etc meet the bar") ──
+  {
+    id: 'art.builderBar', label: 'Character builder: starting faces and a mix, skin marks, tattoos that sit in the skin, a closer camera and better light (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/creator/look/builderKnob.ts BUILDER_BAR',
+    hint: 'What the Closet offers. A look made with it is drawn the same in every match, on or off, and a look saved before is untouched. 0 = the Closet of today. Reopen the Closet to see a change, or ?art.builderBar=1 for one load.',
+  },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
