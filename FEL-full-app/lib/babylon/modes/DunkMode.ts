@@ -48,7 +48,7 @@ import { firstNight, nextNight, cardWon, cardVerdict, dunkOffDecide, dunkOffRule
 import { neverBindPose } from '../anim/importSanitizer';
 import { installSafePlay, SPORT_CLIP } from '../anim/clipRegistry';
 import { MOCAP_DUNK, DUNK_FINISH_VARIETY } from '../nexus/dressingFlags';
-import { attachBallToHand, releaseBall, runHandOffPath, handOffK, clankOffRim, palmOffsetOf, HAND_OFF_BLEND, EASTBAY_PASSES, handOffSpecAt, type HandOffSpec } from '../anim/ballRig';
+import { attachBallToHand, polishDribbleHand, releaseBall, runHandOffPath, handOffK, clankOffRim, palmOffsetOf, HAND_OFF_BLEND, EASTBAY_PASSES, handOffSpecAt, type HandOffSpec } from '../anim/ballRig';
 import { Matrix, Quaternion } from '@babylonjs/core';
 import { bindFrame, type BindFrame } from '../anim/bindFrame';
 import { mountBallCarry, type BallCarry } from '../anim/ballCarry';
@@ -1557,7 +1557,7 @@ export const DunkMode: ModeDefinition = (() => {
     wholeStop(); whole.w = 0; wholeObs?.remove(); wholeObs = null;
     whole.body = captureMovesLevel() >= 2 && feel('anim.wholeDunkOn', WHOLE_DUNK_ON) >= 0.5 ? wholeBody(player.skeleton, BETWEEN_LEGS, CAPTURED_MOVES[BETWEEN_LEGS.clip], (player.animator as unknown as { groups: Map<string, AnimationGroup> }).groups.get(BETWEEN_LEGS.clip)) : null;
     if (whole.body) { const sc = ctx.scene, o = sc.onBeforeAnimationsObservable.add(() => whole.body?.restore()); wholeObs = { remove: () => { sc.onBeforeAnimationsObservable.remove(o); } }; console.info('[DUNK-WHOLE] the take is on this body'); }
-    polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => (dribble?.active ? dribble.handBone : null) });
+    polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => polishDribbleHand(player.skeleton, dribble?.active ? dribble.handBone : null) });
     ctx.camDirector.snapTo(player.root.position, rim);
     ctx.heroRef.current = player.root;
   }

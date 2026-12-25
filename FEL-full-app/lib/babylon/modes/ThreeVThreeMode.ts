@@ -104,7 +104,7 @@ import { BallSim } from '../core/BallPhysics';
 import { FreeThrowLine, ftBody, ftIdleInput, FT_STILL } from '../core/FreeThrowLine';   // hoops-shot-content: free throws (the line's own scene half)
 import { BankLook, riseClipFor, gatherClipFor } from '../hoops/shotLooks';   // hoops-shot-content: the step-back's gather and release, the bank's look
 import type { GatherKind } from '../core/HoopsMoves';
-import { attachBallToHand, gatherBallToHand, releaseBall } from '../anim/ballRig';
+import { attachBallToHand, gatherBallToHand, polishDribbleHand, releaseBall } from '../anim/ballRig';
 import { passStartFor, passCatchPoint } from '../hoops/ballHandoff';   // hoops-p05 (phase 5): a teammate's pass leaves from the ball, not from root + 1.2 m
 import { rightHandHoops, rightHandBall, hoopsHand, leftDribbleTwins } from '../anim/hoopsHand';   // HOOPS MOTION phase 3: right-handed on screen, every body
 import { sideAwayFrom, sideOfVector } from '../anim/athleteSide'; // HOOPS MOTION phase 3: the one visual-side helper (phase 4b: a crossing move's side is its end hand's; the bite's is still sideAwayFrom's)
@@ -1433,7 +1433,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         const onBallDefender = (): Body | null => { const c = holder(); if (!c) return null; const team = carrierId === 'foeTeam' ? [me, ...mates] : foes; let best: Body | null = null, bd = Infinity; for (const t of team) { const d = distXZ(t.char.root.position, c.char.root.position); if (d < bd) { bd = d; best = t; } } return best; };
         polishes = [me, ...mates, ...foes].map((b, i) => mountAnimPolish({ scene: ctx.scene, skeleton: b.char.skeleton, root: b.char.root, ball, tag: i === 0 ? 'me' : i < 3 ? `mate${i - 1}` : `foe${i - 3}`,
           role: () => (onBall(b) ? 'carrier' : onBallDefender() === b ? 'defender' : 'offball'), man: () => holder()?.char.root.position ?? null, ballLoose: loose, onBall: () => onBall(b),
-          dribbleHand: () => { const c = carries.get(b); return c?.active ? (c.crossing ? 'both' : c.handBone) : null; } })); }
+          dribbleHand: () => { const c = carries.get(b); return polishDribbleHand(b.char.skeleton, c?.active ? (c.crossing ? 'both' : c.handBone) : null); } })); }
       popGuard?.dispose(); popGuard = mountPopGuard(ctx.scene, [me, ...mates, ...foes].map((b) => b.char), () => ball);   // lane/hoops-anim: the drawn pose's pops eased (anim.popGuard), mounted after the polish
       ballSim = new BallSim(ball, 0.12);
       shotMeter = new ShotMeter();

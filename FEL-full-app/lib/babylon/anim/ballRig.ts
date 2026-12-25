@@ -42,6 +42,14 @@ export function wristForPalm(hand: TransformNode, elbow: TransformNode, target: 
   target.y -= above; target.addInPlace(_wn.scaleInPlace(m.off)).subtractInPlace(_wd.scaleInPlace(m.along));
 }
 
+/**
+ * lane/rig-bar: the hand the polish may put on a live dribble (animPolish `dribbleHand`). The polish knows one palm for every body and would pull a hand
+ * that already lies on the ball 8 cm into it: a body with its own palm place is left to the carry, which put it there. Any other body: `hand` as given.
+ */
+export function polishDribbleHand<T>(skeleton: Skeleton, hand: T): T | null {
+  return hand !== null && (boneNode(skeleton, 'LeftHand')?.metadata as { felPalmAt?: unknown } | null | undefined)?.felPalmAt ? null : hand;
+}
+
 function handNode(skeleton: Skeleton, hand: 'LeftHand' | 'RightHand'): TransformNode | null {
   return boneNode(skeleton, hand);
 }

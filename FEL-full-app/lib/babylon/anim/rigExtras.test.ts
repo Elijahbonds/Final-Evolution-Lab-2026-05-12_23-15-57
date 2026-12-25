@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import '@babylonjs/loaders/glTF';
-import { LoadAssetContainerAsync, Matrix, Mesh, NullEngine, Quaternion, Scene, Vector3, type AssetContainer, type Skeleton, type TransformNode } from '@babylonjs/core';
+import { FreeCamera, LoadAssetContainerAsync, Matrix, Mesh, MeshBuilder, NullEngine, Quaternion, Scene, Vector3, type AssetContainer, type Skeleton, type TransformNode } from '@babylonjs/core';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import fixture from './rigExtras.fixture.json';
 import { REQUIRED_BONES } from '../types/avatar';
@@ -12,13 +12,16 @@ import { boneNode } from './boneLookup';
 import { CharacterAnimator } from './CharacterAnimator';
 import { registerAuthoredClips } from './authored';
 import { registerMirroredClips, SPAWN_MIRROR_BASES } from './mirrored-clips';
-import { wristForPalm } from './ballRig';
+import { polishDribbleHand, wristForPalm } from './ballRig';
+import { mountMotionLayers } from './motionLayers';
+import { SCAN_IRON, seenIron } from './seenIron';
+import { setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import { mountRimReach } from './rimReach';
 import { gateContainerRig } from './rigNormalize';
 import { EXTRA_PARENT, foldWeights, isExtended } from './rigNames';
 import { HAND_SHAPES, shapeForClip, type HandShapeName } from './handShapes';
 import { about, ballThing, fingerRoom, len, ringThing, seat, sub, turn, unit, wrap, type Q, type V } from './handGrip';
-import { RigExtras, SNAP, auditExtras, felRigOf, leanTo, rigFileFor, swingTwist } from './rigExtras';
+import { RigExtras, SNAP, auditExtras, felRigOf, installRigExtras, leanTo, rigFileFor, swingTwist } from './rigExtras';
 import { handPointsFromMeshes, handFlexAxisFromPoints } from './WristLayer';
 
 const dir = path.resolve(__dirname, '../../../public/models/players');
@@ -163,6 +166,33 @@ describe('the hands', () => {
     expect(off, `${off.toFixed(3)} m from the iron`).toBeLessThan(0.04); expect(w.y).toBeLessThan(RIM.y);
     reach.hang(false); reach.set(0); for (let i = 0; i < 60; i++) step(); expect(hips.position.equalsWithEpsilon(rest, 1e-4)).toBe(true);
     reach.dispose(); dt.mockRestore(); ball.dispose(); b.root.dispose();
+  });
+  it('the iron a hand takes is the one on the screen, not the wider hidden ring or the glow', () => {
+    const s = new Scene(new NullEngine()), RIM = new Vector3(0, 3.05, -0.6); expect(seenIron(s, RIM)).toBeNull();
+    const far = MeshBuilder.CreateTorus('rim', { diameter: 0.9, thickness: 0.055, tessellation: 32 }, s), rim = MeshBuilder.CreateTorus('rim', { diameter: 0.9, thickness: 0.055, tessellation: 32 }, s); far.position.set(0, 3.05, 20); rim.position.copyFrom(RIM);
+    let i = seenIron(s, RIM)!; expect(i.R).toBeCloseTo(0.45, 2); expect(i.at.z).toBeCloseTo(-0.6, 5);      // a court with no scan: its own ring is the one seen
+    rim.isVisible = far.isVisible = false; new Mesh('meshy_hoop_0_Mesh_0', s); i = seenIron(s, RIM)!; expect([i.R, i.tube]).toEqual([SCAN_IRON.r, SCAN_IRON.tube]); expect(i.at.y).toBeCloseTo(3.05 + SCAN_IRON.y, 5); s.dispose();
+  });
+  it.each(FILES)('%s: a rim hang in the game\'s own order: the hand\'s skin lies on the iron, its fingers over the top', (f) => {
+    const s = new Scene(new NullEngine()); let T = 5000; const now = vi.spyOn(performance, 'now').mockImplementation(() => T), RIM = new Vector3(0, 3.05, -0.6); vi.spyOn(s.getEngine(), 'getDeltaTime').mockReturnValue(1000 / 60);
+    new FreeCamera('c', new Vector3(0, 2, -3), s); setFeelUser(true); setFeelSession(null); setFeelOverride('anim.rigExtras', 1);
+    return load(s, `${f}.rig.glb`).then((c) => {
+      const rim = MeshBuilder.CreateTorus('rim', { diameter: 0.9, thickness: 0.055 }, s); rim.position.copyFrom(RIM); rim.isVisible = false; new Mesh('meshy_hoop_0_Mesh_0', s);
+      const b = spawn(c, 16), n = (x: string): TransformNode => boneNode(b.skeleton, x)!; b.root.scaling.setAll(1); for (const g of b.groups) g.name = g.name.replace(/_c\d+$/, ''); const an = new CharacterAnimator(s, b.groups); registerAuthoredClips(an, s, b.skeleton);
+      const ball = MeshBuilder.CreateSphere('b', { diameter: 0.24 }, s), layers = mountMotionLayers({ scene: s, skeleton: b.skeleton, root: b.root, ball, hinge: false }), reach = mountRimReach({ scene: s, skeleton: b.skeleton, root: b.root, ball, rim: RIM, ringR: 0.2286 }); layers.mountHinge(); ball.position.set(0, 0.2, 3);
+      expect(installRigExtras({ scene: s, root: b.root, skeleton: b.skeleton, clip: () => an.currentGroup?.name ?? '', tier: 'desktop' })).not.toBeNull();
+      const go = (k: number): void => { for (let i = 0; i < k; i++) { T += 1000 / 60; s.render(); } }; an.play('dunk_score_hang', { loop: false }); go(40); n('Hips').computeWorldMatrix(true); b.root.position.addInPlace(new Vector3(-0.02, 1.64, -0.62).subtract(n('Hips').getAbsolutePosition())); go(5);
+      reach.set(1, 'Left'); go(10); reach.hang(true); go(24); b.skeleton.prepare(true);
+      let least = 9, on = 0, over = 0; const v = new Vector3(), names = b.skeleton.bones.map((q) => q.name.replace(/_c\d+$/, ''));
+      for (const m of b.root.getChildMeshes().filter((q) => q.skeleton && /body/i.test(q.name) && !/under/i.test(q.name) && q.getTotalVertices())) { const J = m.getVerticesData('matricesIndices')!, w = m.getVerticesData('matricesWeights')!, P = m.getPositionData(true, true)!, W = m.computeWorldMatrix(true); for (let i = 0; i < J.length / 4; i++) { let h = 0; for (let k = 0; k < 4; k++) if (names[J[i * 4 + k]].startsWith('LeftHand')) h += w[i * 4 + k]; if (h < 0.6) continue; Vector3.TransformCoordinatesFromFloatsToRef(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], W, v); const d = Math.hypot(Math.hypot(v.x, v.z + 0.6) - SCAN_IRON.r, v.y - 3.05 - SCAN_IRON.y) - SCAN_IRON.tube; least = Math.min(least, d); if (Math.abs(d) < 0.006) on++; if (v.y > 3.05 + SCAN_IRON.y + SCAN_IRON.tube) over++; } }
+      expect(least, 'not in the iron').toBeGreaterThan(-0.004); expect(least, 'on it').toBeLessThan(0.004); expect(on).toBeGreaterThan(15); expect(over, 'fingers over the top').toBeGreaterThan(50);
+      setFeelOverride('anim.rigExtras', 0); setFeelSession('UNKNOWN'); setFeelUser(false); now.mockRestore(); s.dispose();
+    });
+  }, 60_000);
+  it('the polish leaves a dribbling hand with its own palm to the carry, and any other body as before', () => {
+    const b = spawn(at.get(FILES[0] + '.rig')!, 17), hand = boneNode(b.skeleton, 'LeftHand')!; hand.metadata = null; expect(polishDribbleHand(b.skeleton, 'LeftHand')).toBe('LeftHand'); expect(polishDribbleHand(b.skeleton, null)).toBeNull();
+    hand.metadata = { felPalmAt: { along: 0.1, off: 0.1 } }; expect(polishDribbleHand(b.skeleton, 'LeftHand')).toBeNull(); b.root.dispose();
+    for (const f of ['OneVOne', 'ThreeVThree', 'ThreePoint', 'Dunk']) { const src = readFileSync(path.resolve(__dirname, `../modes/${f}Mode.ts`), 'utf8'), all = src.match(/dribbleHand: /g)!.length; expect(src.match(/polishDribbleHand\(/g)!.length, f).toBe(all); }
   });
   it('a live dribble: the wrist stands behind the ball by the palm\'s own place, and any other body\'s target is not touched', () => {
     const b = spawn(at.get(FILES[0] + '.rig')!, 15), f = felRigOf(b.nodes)!.hands.Left, hand = boneNode(b.skeleton, 'LeftHand')!, elbow = boneNode(b.skeleton, 'LeftForeArm')!, c = elbow.computeWorldMatrix(true) && elbow.getAbsolutePosition().add(new Vector3(0.1, -0.12, 0.25));
