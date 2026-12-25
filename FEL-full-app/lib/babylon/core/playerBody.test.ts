@@ -18,10 +18,10 @@ const player = (face: object = {}, equipped: object = {}, body = 'kit-male', fra
 const PLACES = Object.keys(HERO_PLACES), TIERS = ['mobile', 'desktop', 'high'];
 
 describe('the answer', () => {
-  it('ships off: today’s body in every place, for everyone, on every device', () => {
-    expect(HERO_ONE).toBe(0);
+  it('ships 2 (lane/swap-in, owner 2026-12-25); set back to 0, today’s body stands in every place, for everyone, on every device, and no finished file is named', () => {
+    expect(HERO_ONE).toBe(2);
     for (const place of PLACES) for (const tier of TIERS) for (const [id, url] of [[GUEST, KIT_BODY_URL.male], [player({}, {}, 'kit-female'), KIT_BODY_URL.female], [player({}, {}, 'scan'), SCAN_BODY_URL], [null, KIT_BODY_URL.male]] as const) {
-      expect(bodyFor({ id, place, tier })).toEqual({ url, fallback: null, finished: false, wear: null, why: [] });
+      expect(bodyFor({ id, place, tier, on: 0 })).toEqual({ url, fallback: null, finished: false, wear: null, why: [] });
     }
   });
   it('one player, one body: every place that shows the finished body gives the same answer', () => {
