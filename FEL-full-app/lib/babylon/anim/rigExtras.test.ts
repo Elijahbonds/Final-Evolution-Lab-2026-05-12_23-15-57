@@ -137,6 +137,16 @@ describe('the hands', () => {
       for (const f of [1, 2, 3, 4]) expect(fingerRoom(h, q.turn, f, q.flex[f], q.spread[f], t)).toBeGreaterThan(-0.004); }
     b.root.dispose();
   });
+  it('the free hand meets a ball that comes to it, and lets go of it: a real gather, frame by frame', () => {      // where the ball was in that hand's frame, read in the 1v1 (desktop, the man)
+    const path_ = [[0.381, 0.269, -0.154], [0.381, 0.269, -0.154], [0.339, 0.195, -0.24], [0.319, 0.168, -0.234], [0.351, 0.203, -0.189], [0.382, 0.236, -0.143], [0.41, 0.252, -0.094], [0.43, 0.225, -0.038], [0.425, 0.149, 0.023], [0.335, 0.064, 0.041], [0.254, -0.013, 0.035], [0.205, -0.065, 0.013], [0.171, -0.096, 0.004], [0.149, -0.115, 0.008], [0.132, -0.127, 0.017], [0.129, -0.131, 0.038], [0.143, -0.122, 0.033], [0.142, -0.123, 0.045], [0.143, -0.123, 0.035], [0.149, -0.118, 0.022], [0.172, -0.107, 0.006], [0.225, -0.089, -0.001], [0.261, -0.084, 0.037], [0.247, -0.105, 0.108], [0.199, -0.133, 0.157], [0.189, -0.144, 0.179], [0.193, -0.147, 0.205], [0.193, -0.144, 0.234]] as V[];
+    const b = spawn(at.get(FILES[0] + '.rig')!, 13), x = new RigExtras(b.skeleton, felRigOf(b.nodes)!), h = x.hand('Right'), deep: number[] = []; let was = path_[0];
+    path_.forEach((c, i) => { const t = ballThing(c, 0.12), gap = Math.max(0, len(sub(c, h.knuckles)) - 0.12), up = (v: number): number => { const k = Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); }, near = up((0.21 - gap) / 0.16);
+      x.setHand('Right', HAND_SHAPES.dribble, t, near, 1 / 60, String(i), 0, Math.max(near, up((0.5 - gap) / 0.28)), ballThing(c.map((v, k) => v + (v - was[k]) * 1.2) as V, 0.12)); was = c;
+      const q = x.handState('Right'); deep.push(-1000 * Math.min(...h.pts.map((p) => t.room(turn(q.turn, p))), ...[0, 1, 2, 3, 4].map((f) => fingerRoom(h, q.turn, f, q.flex[f], q.spread[f], t, f ? 0 : 1)))); });
+    const said = deep.map((d) => d.toFixed(0)).join(' ');      // before this was solved where the hand is: 74 and 90 mm, 9 frames over 20
+    expect(Math.max(...deep), said).toBeLessThan(30); expect(deep.filter((d) => d > 20).length, said).toBeLessThanOrEqual(1); expect(deep.filter((d) => d > 5).length, said).toBeLessThanOrEqual(5);
+    b.root.dispose();
+  });
   it('after a shot the wrist is bent down over the fingers, by no more than the clip lacks', () => {
     const b = spawn(at.get(FILES[0] + '.rig')!, 11), x = new RigExtras(b.skeleton, felRigOf(b.nodes)!);
     for (const s of ['Left', 'Right'] as const) { expect(Math.abs(x.bentNow(s))).toBeLessThan(0.02); x.setHand(s, HAND_SHAPES.release, null, 0, -1, '', 40); const h = x.hand(s), tips = turn(x.handState(s).turn, h.fore); expect((Math.acos(Math.min(1, tips[0] * h.fore[0] + tips[1] * h.fore[1] + tips[2] * h.fore[2])) * 180) / Math.PI).toBeCloseTo(40, 0); expect(tips[0] * h.palm[0] + tips[1] * h.palm[1] + tips[2] * h.palm[2]).toBeGreaterThan(h.fore[0] * h.palm[0] + h.fore[1] * h.palm[1] + h.fore[2] * h.palm[2]); }
