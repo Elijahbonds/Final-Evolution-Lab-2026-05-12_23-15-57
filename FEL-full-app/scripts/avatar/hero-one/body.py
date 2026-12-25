@@ -56,7 +56,7 @@ def build_body(app, data, who):
     d = Glb(app + '/public/models/candidates/fel-kit-male.glb').prim('Body'); rig = Rig(d['ibm']); base = Base(data); T = base.target
     k2b, e = base.to_kit(d['uv']); assert e.max() < 2e-3, e.max()
     P0 = d['p']; W = dense_w(d['j'], d['w']); weld = k2b; y = P0[:, 1]; n = len(base.V)
-    macro = lambda race, sex: sum(w * T(f'macrodetails/{r}-{sex}-young') for r, w in race.items()); morph = macro({'african': 1 / 3, 'caucasian': 1 / 3, 'asian': 1 / 3}, 'male')      # the kit's own recipe, found by fitting: every limb to 0.1-3.5 mm
+    macro = lambda race, sex, old=0.: sum(w * (T(f'macrodetails/{r}-{sex}-young') * (1 - old) + (T(f'macrodetails/{r}-{sex}-old') * old if old else 0)) for r, w in race.items()); morph = macro({'african': 1 / 3, 'caucasian': 1 / 3, 'asian': 1 / 3}, 'male')      # the kit's own recipe, found by fitting: every limb to 0.1-3.5 mm
     X = base.V + morph; h = W[:, B['Head']] > .99; body = who['body']
     # each limb's turn and scale from MakeHuman's stance to the kit's T
     R = np.zeros((22, 3, 3)); K = np.zeros(22)
@@ -72,7 +72,7 @@ def build_body(app, data, who):
     head = smoothstep(1.455, 1.53, y) * smoothstep(0.20, 0.12, np.abs(P0[:, 0])); ref = (head > .99) & (y < 1.56)
     Dr = macro(REF_RACE, 'male') - morph + sum(w * T(t) for t, w in REF_FACE.items()); dr = Dr[k2b] * scale; C = P0 + (dr - dr[ref].mean(0)) * head[:, None]
     # ── below the neck ──
-    s = body.get('size', 1.0); D = s * (base.V + macro(who['race'], who['sex'])) - X
+    s = body.get('size', 1.0); D = s * (base.V + macro(who['race'], who['sex'], who['body'].get('old', 0.))) - X
     for m, w in body.get('macro', {}).items(): D = D + s * w * T(m)
     for t, w in body.get('shape', {}).items():
         for q in PAIR(t): D = D + s * w * T(q)
@@ -87,7 +87,7 @@ def build_body(app, data, who):
     raw[:, 2] -= np.interp(y, ys, line) * smoothstep(1.00, 1.14, y) * sp
     A = adjacency(weld[d['idx']], n); low = raw; g = np.zeros((n, 3)); g[weld] = low; low = smooth(g, A, 3)[weld] * smoothstep(.20, .30, y)[:, None]      # the ankle stays the kit's: the sock and the shoe are made on it
     # ── the head: its own shape, no drift off its joint, a little smaller on an athlete ──
-    H = macro(who['race'], who['sex']) - morph
+    H = macro(who['race'], who['sex'], who['body'].get('old', 0.)) - morph
     for t, w in who['face'].items():
         for q in PAIR(t): H = H + w * T(q)
     dh = H[k2b] * scale; dh = dh - dh[ref].mean(0); hs = body.get('head', 1.0); at = np.array([0, jp[B['Head']][1] + .02, jp[B['Head']][2]]); dh = (P0 + dh - at) * hs + at - P0

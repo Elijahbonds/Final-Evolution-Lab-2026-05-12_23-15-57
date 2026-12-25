@@ -3,7 +3,7 @@
 // off, desktop only). This is the old cheap stand-in: each lamp's light wraps a little past the edge, red the most, and gives the same amount
 // back on the lit side so nothing gets brighter overall. A few instructions a lamp; no map, no pass, no draw, so phones have it too.
 // Only on finished bodies (heroOne.ts, castOne.ts): every other body's skin is as it was.
-import { Color3, MaterialPluginBase, PBRMaterial, ShaderLanguage } from '@babylonjs/core';
+import { Color3, MaterialPluginBase, PBRMaterial, RegisterClass, ShaderLanguage } from '@babylonjs/core';
 import type { AbstractMesh, Material, UniformBuffer } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 
@@ -15,7 +15,7 @@ export const SKIN_WRAP = new Color3(0.34, 0.13, 0.06);
 /** Pure: what one lamp gives a point of skin, n = the cosine between the surface and the lamp. The same light in all, spread wider. */
 export function wrapped(n: number, w: number): number { return Math.max(0, n + w) / ((1 + w) * (1 + w)); }
 
-class SkinEdgePlugin extends MaterialPluginBase {
+export class SkinEdgePlugin extends MaterialPluginBase {
   amount = SKIN_EDGE;
   constructor(m: Material) { super(m, 'FELSkinEdge', 320, { FEL_SKIN_EDGE: false }); this._enable(true); }
   isCompatible(): boolean { return true; }   // under WGSL it adds no code
@@ -35,6 +35,7 @@ class SkinEdgePlugin extends MaterialPluginBase {
 #endif` };
   }
 }
+RegisterClass('BABYLON.SkinEdgePlugin', SkinEdgePlugin);   // Material.clone builds plugins by name
 /** The line of the engine's light loop it follows, in either of the engine's two forms with light through the skin on or off (9.23). */
 const LAMP = '!info\\.diffuse=compute(?:DiffuseLighting|DiffuseTransmittedLighting)\\(preInfo,diffuse(\\d+)\\.rgb(?:,subSurfaceOut\\.transmittance)?\\)(?:\\*\\(1\\.0-subSurfaceOut\\.translucencyIntensity\\))?;';
 export const lampPattern = (): RegExp => new RegExp(LAMP.slice(1), 'g');

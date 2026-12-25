@@ -1,0 +1,37 @@
+{
+  "name": "colt",
+  "role": "opponent",
+  "note": "Young, wiry.",
+  "sex": "man",
+  "age": 20,
+  "build": "slim",
+  "roots": {
+    "african": 20,
+    "european": 10,
+    "asian": 70
+  },
+  "skin": "tan",
+  "eyes": "dark brown",
+  "expression": "calm",
+  "face": {
+    "shape": "oval",
+    "brows": "thin",
+    "brow_shape": "straight",
+    "jaw_width": -2,
+    "nose_bridge": -1,
+    "eye_tilt": 2,
+    "cheeks": -1,
+    "lips": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 64,
+    "main": "#3f9a68",
+    "side": "black",
+    "trim": "white",
+    "shorts": "#6b705c"
+  }
+}

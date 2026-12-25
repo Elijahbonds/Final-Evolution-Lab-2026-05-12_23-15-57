@@ -1,0 +1,39 @@
+{
+  "name": "jinx",
+  "role": "opponent",
+  "note": "Shooter, slim.",
+  "sex": "man",
+  "age": 21,
+  "build": "slim",
+  "roots": {
+    "african": 5,
+    "european": 75,
+    "asian": 20
+  },
+  "skin": "fair",
+  "eyes": "hazel",
+  "expression": "sure",
+  "face": {
+    "shape": "long",
+    "brows": "thin",
+    "brow_shape": "straight",
+    "jaw_width": -1,
+    "nose_length": 2,
+    "nose_width": -2,
+    "lips": -2,
+    "cheeks": -2,
+    "mouth_width": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "brown"
+  },
+  "kit": {
+    "number": 89,
+    "main": "#ff7f50",
+    "side": "#2e2e33",
+    "trim": "#23232a",
+    "shorts": "#2e2e33"
+  },
+  "freckles": "many"
+}
