@@ -262,6 +262,19 @@ export const CREDITS: Credit[] = [
     manifestLicences: [],
   },
   {
+    // lane/builder-bar (2026-12-25): the hair library's one sheet, painted by our own script (no photograph, no asset pack)
+    id: 'fel-hair',
+    section: 'models',
+    title: 'Hair and beard sheet',
+    by: 'Final Evolution Lab',
+    used: 'The strands of every hair style and beard on the finished players, painted by code.',
+    licence: 'Our own work',
+    status: 'first-party',
+    recordedIn: ['scripts/avatar/hair/atlas.ts'],
+    covers: ['models/hair/'],
+    manifestLicences: [],
+  },
+  {
     id: 'makehuman',
     section: 'models',
     title: 'MakeHuman community assets (MPFB2)',

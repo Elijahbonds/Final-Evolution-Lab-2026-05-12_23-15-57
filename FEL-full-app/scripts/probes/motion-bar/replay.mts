@@ -10,7 +10,7 @@ import * as BABYLON from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const imp = async (rel: string) => { const m = await import(pathToFileURL(path.join(APP, rel)).href) as Record<string, unknown>; return (m.default && typeof m.default === 'object' ? { ...(m.default as object), ...m } : m) as Record<string, any>; };
-const { FreeCamera, Matrix, NullEngine, Quaternion, Scene, SceneLoader, TransformNode, Vector3 } = ((BABYLON as unknown as { default?: typeof BABYLON }).default ?? BABYLON) as typeof BABYLON;
+const { FreeCamera, Matrix, NullEngine, Quaternion, Scene, SceneLoader, Vector3 } = ((BABYLON as unknown as { default?: typeof BABYLON }).default ?? BABYLON) as typeof BABYLON;
 const { setFeelOverride, setFeelSession, setFeelUser } = await imp('lib/feel-panel/feel.ts'), { mountAnimPolish } = await imp('lib/babylon/anim/animPolish.ts'), { gateContainerRig } = await imp('lib/babylon/anim/rigNormalize.ts'), { boneNode } = await imp('lib/babylon/anim/boneLookup.ts');
 setFeelUser(true); setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(process.env.FEEL ?? '{}'))) setFeelOverride(k, Number(v));
 const [IN, OUT, ...ONLY] = process.argv.slice(2), d = JSON.parse(readFileSync(IN, 'utf8')), { frames: F, NB, NW, K, watch, ids } = d;
@@ -21,17 +21,18 @@ for (let b = 0; b < NB; b++) {
   const engine = new NullEngine(); (engine as unknown as { getDeltaTime: () => number }).getDeltaTime = () => step * 1000;
   const scene = new Scene(engine); new FreeCamera('c', new Vector3(0, 1.5, -4), scene);
   const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + raw, scene, undefined, '.glb'); gateContainerRig(c, 'fel-hero.glb'); c.addAllToScene(); for (const g of c.animationGroups) g.stop(); for (const m of c.meshes) m.isVisible = false;
-  const sk = c.skeletons[0], root = c.rootNodes[0] as BABYLON.TransformNode, top = new TransformNode('top', scene), nodes = watch.map((w: string) => boneNode(sk, w)) as BABYLON.TransformNode[], hips = nodes[0], lf = boneNode(sk, 'LeftFoot'), rf = boneNode(sk, 'RightFoot'), hipRest = hips.position.clone();
-  root.parent = top;
+  for (const n of [...c.transformNodes]) n.name += '_c1';   // as on a spawned body in a match: a rule that knows a bone by the end of its name must fail here too
+  const sk = c.skeletons[0], root = c.rootNodes[0] as BABYLON.TransformNode, top = root, own = (root.rotationQuaternion ?? Quaternion.Identity()).clone(), own1 = root.scaling.clone(), nodes = watch.map((w: string) => boneNode(sk, w)) as BABYLON.TransformNode[], hips = nodes[0], lf = boneNode(sk, 'LeftFoot'), rf = boneNode(sk, 'RightFoot'), hipRest = hips.position.clone();
+  // the model's own root stays the topmost node: the leg solve takes its frame from there (a node over it, and every held foot missed by a centimetre)
   const all = [hips, ...hips.getDescendants(false)] as BABYLON.TransformNode[], settle = () => { top.computeWorldMatrix(true); for (let p = hips.parent as BABYLON.TransformNode | null, ch: BABYLON.TransformNode[] = []; ; p = p.parent as BABYLON.TransformNode | null) { if (!p) { for (const n of ch.reverse()) n.computeWorldMatrix(true); break; } ch.push(p); } for (const n of all) n.computeWorldMatrix(true); };
   const pose = (q: Float32Array, i: number) => { for (let j = 0; j < NW; j++) { const o = ((i * NB + b) * NW + j) * 4; if (Number.isFinite(q[o])) nodes[j].rotationQuaternion = new Quaternion(q[o], q[o + 1], q[o + 2], q[o + 3]); } };
-  const place = (i: number, yaw: number) => { const o = (i * NB + b) * K; top.position.set(pos[o], pos[o + 1], pos[o + 2]); top.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), pos[o + 3] + yaw); };
+  const place = (i: number, yaw: number) => { const o = (i * NB + b) * K; top.position.set(pos[o], pos[o + 1], pos[o + 2]); top.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), pos[o + 3] + yaw).multiply(own); };
   const at = (i: number, k: number) => { const o = (i * NB + b) * K + k; return new Vector3(pos[o], pos[o + 1], pos[o + 2]); };
   const miss = (i: number) => lf.getAbsolutePosition().subtract(rf.getAbsolutePosition()).subtract(at(i, 4).subtract(at(i, 7))).length();
   // which way round this body is drawn, and how big
   let best = { e: Infinity, yaw: 0, mx: 1, s: 1 }; const PROBE = [0.1, 0.25, 0.4, 0.55, 0.7, 0.85].map((x) => Math.floor(x * F));
-  for (const yaw of [0, Math.PI]) for (const mx of [1, -1]) for (let s = 0.9; s <= 1.12; s += 0.01) { top.scaling.set(mx * s, s, s); let e = 0; for (const i of PROBE) { place(i, yaw); pose(qd, i); settle(); e += miss(i); } if (e < best.e) best = { e, yaw, mx, s }; }
-  top.scaling.set(best.mx * best.s, best.s, best.s);
+  for (const yaw of [0, Math.PI]) for (const mx of [1, -1]) for (let s = 0.9; s <= 1.12; s += 0.01) { top.scaling.set(own1.x * mx * s, own1.y * s, own1.z * s); let e = 0; for (const i of PROBE) { place(i, yaw); pose(qd, i); settle(); e += miss(i); } if (e < best.e) best = { e, yaw, mx, s }; }
+  top.scaling.set(own1.x * best.mx * best.s, own1.y * best.s, own1.z * best.s);
   const pol = mountAnimPolish({ scene, skeleton: sk, root: top, ball: null, tag: 'r' }); let fit = 0;
   scene.onAfterRenderObservable.add(() => {
     const i = frame, o = (i * NB + b) * K, l = lf.getAbsolutePosition(), r = rf.getAbsolutePosition(); pos[o + 4] = l.x; pos[o + 5] = l.y; pos[o + 6] = l.z; pos[o + 7] = r.x; pos[o + 8] = r.y; pos[o + 9] = r.z;

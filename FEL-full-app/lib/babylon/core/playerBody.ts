@@ -12,13 +12,16 @@
 import { feel } from '../../feel-panel/feel';
 import { NO_DEMO_MODEL_FLAGS, planPlayerBody, type DemoModelFlags, type PlayerBodyContext } from './demoModels';
 import { HERO_ONE } from './heroOneSwitch';
-import { HERO_ONE_CAN, heroOneFor, type HeroCan, type HeroVerdict } from './heroOneWho';
+import { canFor, heroOneFor, type HeroCan, type HeroVerdict } from './heroOneWho';
 import type { HeroBodyKind } from './heroBody';
 import type { PlayerIdentity } from './playerIdentity';
 
 export { HERO_ONE } from './heroOneSwitch';
 export const HERO_ONE_URL = '/models/players/hero-one/hero-one.glb';
 export const HERO_ONE_MOBILE_URL = '/models/players/hero-one/hero-one.mobile.glb';
+/** The finished woman (docs/CAST-ONE.md). */
+export const HERO_WOMAN_URL = '/models/players/cast-one/cast-one.glb';
+export const HERO_WOMAN_MOBILE_URL = '/models/players/cast-one/cast-one.mobile.glb';
 /** The modes the preview value (1) reaches: the finished body as made, whoever plays. */
 export const HERO_ONE_MODES: readonly string[] = ['onevone'];
 
@@ -114,7 +117,8 @@ export function bodyFor(a: BodyAsk): BodyAnswer {
   const v = a.on ?? readHeroOne(), one = a.today ? null : heroOneUrl(a.place, a.tier, v);
   if (!one) return today;
   if (v < 1.5) return { url: one, fallback: plan.url, finished: true, wear: 'own', why: [] };
-  const who = heroOneFor(a.id, a.can ?? HERO_ONE_CAN, { paint: a.paint });
+  const can = a.can ?? canFor(a.id?.body), who = heroOneFor(a.id, can, { paint: a.paint });
   if (!who.wear) return { ...today, why: who.why };
-  return { url: one, fallback: plan.url, finished: true, wear: a.live && a.paint !== false ? 'dress' : who.wear, why: [] };
+  const url = can.sex === 'kit-female' ? (a.tier === 'mobile' ? HERO_WOMAN_MOBILE_URL : HERO_WOMAN_URL) : one;
+  return { url, fallback: plan.url, finished: true, wear: a.live && a.paint !== false ? 'dress' : who.wear, why: [] };
 }

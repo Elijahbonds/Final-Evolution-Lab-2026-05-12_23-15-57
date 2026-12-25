@@ -4,12 +4,18 @@ import { describe, expect, it } from 'vitest';
 import { NullEngine, PBRMaterial, Scene, SceneLoader, ShaderLanguage, TransformNode, type AbstractMesh, type Mesh } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { gateContainerRig } from '../anim/rigNormalize';
-import { defaultEquipped, defaultFace, SKIN_TONES } from '../../closet/wearable-catalog';
+import { defaultEquipped, defaultFace, SKIN_TONES, WEARABLES } from '../../closet/wearable-catalog';
 import { hairMeshesOf } from '../creator/hair/renderHair';
 import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
-import { dressHeroOne, fitMesh, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS } from './heroOneDress';
+import { bareScale, dressHeroOne, skinOf, finishedFace, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS, sheetOf } from './heroOneDress';
 import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, widen, type HeroSheet, type Rect } from './heroOnePaint';
-import { HERO_ONE_CAN } from './heroOneWho';
+import { KIT_PACKS } from './kit';
+import { canFor, HERO_ONE_CAN } from './heroOneWho';
+import { CAST_ONE_MOBILE_URL, CAST_ONE_URL } from './castOne';
+import { ALL_EARNED_LOOKS } from '../../rewards/earnedLooks';
+import { ALL_SEASON_WEARABLES } from '../../season/golden-hour';
+import { finishedPaintOf } from '../creator/paint/renderPaint';
+import { emptyCreatorDoc as blankDoc } from '../../creator/look/doc';
 import { identityFrom, type PlayerIdentity } from './playerIdentity';
 import { ownMaterials } from './mirrorLook';
 
@@ -45,20 +51,35 @@ describe.each([['desktop', HERO_ONE_URL], ['mobile', HERO_ONE_MOBILE_URL]] as co
     expect(hair).toBeTruthy(); expect(hairMeshesOf(b.body.root)[0]).toBe(hair);
     expect(isDressed(b.body.root)).toBe(true); b.body.root.dispose(); expect(isDressed(b.body.root)).toBe(false); b.scene.dispose();
   }, 60_000);
-  it('the hair is fitted to one bare head, and that mesh does not stay', async () => {
-    const b = await up(url, tier), n = b.scene.meshes.length, fit = fitMesh(b.body, b.scene)!;
-    fit.refreshBoundingInfo(); expect(fit.getBoundingInfo().boundingBox.maximum.y).toBeLessThan(1.714);   // the scalp, not the twists over it (1.72)
-    fit.dispose(); expect(b.scene.meshes.length).toBe(n); b.scene.dispose();
+  it('the body is one bare skin for what is laid on it: hidden, whole, and gone with the body', async () => {
+    const b = await up(url, tier), n = b.scene.meshes.length, R = skinOf(b.body, b.scene)!;
+    R.body.refreshBoundingInfo(); expect(R.body.getBoundingInfo().boundingBox.maximum.y).toBeLessThan(1.714);   // the scalp, not the twists over it (1.72)
+    expect([R.body.isEnabled(), R.body.isVisible, R.body.getTotalVertices()]).toEqual([false, false, R.body.getTotalVertices()]); expect(R.parts.reduce((a, p) => a + p.count, 0)).toBeGreaterThan(3000);
+    expect(skinOf(b.body, b.scene)).toBe(R);
+    b.body.root.dispose(); expect(b.scene.meshes.length).toBeLessThan(n); expect(R.body.isDisposed()).toBe(true); b.scene.dispose();
   }, 60_000);
   it('a built style takes the own cut off and its own comes back', async () => {
     const b = await up(url, tier), can = { ...HERO_ONE_CAN, builtHair: new Set(['Afro']) };
-    const drawn = (): number => b.body.meshes.filter((m) => m.isVisible).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0), whole = drawn();
+    const drawn = (): number => b.body.meshes.filter((m) => m.isVisible).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0);
+    dressHeroOne(b.body, id(), b.scene, tier, can); const whole = drawn();
     expect(dressHeroOne(b.body, id({ hairStyle: 'Afro' }), b.scene, tier, can).hair).toBe('Afro');
     expect(hairMeshesOf(b.body.root).length).toBeGreaterThan(0); expect(drawn()).toBeLessThan(whole);
     const lashes = b.body.meshes.find((m) => m.material?.name === 'hair.brows'); if (lashes) expect(lashes.isVisible).toBe(true);
     dressHeroOne(b.body, id(), b.scene, tier, can); expect([hairMeshesOf(b.body.root).length, drawn()]).toEqual([0, whole]);
     b.scene.dispose();
   }, 60_000);
+  it('height, build, a beard, paint and a full suit all go on, and all come off again', async () => {
+    const b = await up(url, tier), doc = blankDoc(), drawn = (): number => b.body.meshes.filter((m) => m.isVisible && m.isEnabled(false)).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0), was = b.body.root.scaling.clone();
+    dressHeroOne(b.body, id(), b.scene, tier); const whole = drawn();   // (dressed as he comes: the skin under his own kit is left out from then on)
+    doc.hair = { ...(doc.hair ?? {}), beard: 'full' } as never;
+    doc.paint = [{ id: 'a', type: 'fill', region: 'forearmLeft', surface: 'both', at: { x: 0.5, y: 0.5, rot: 0, scale: 1, stretch: 1 }, colours: ['#1040C0'], opacity: 1, mirror: false }] as never;
+    dressHeroOne(b.body, { ...id(), proportions: { heightScale: 1.03, buildScale: 1.02 } as never, creator: doc }, b.scene, tier);
+    expect(b.body.root.scaling.y / was.y).toBeCloseTo(1.03, 3); expect(b.body.root.scaling.x / was.x).toBeGreaterThan(1.03);
+    expect(hairMeshesOf(b.body.root).length).toBeGreaterThan(0);
+    const R = skinOf(b.body, b.scene)!; expect(finishedPaintOf(R.body)!.pages.length).toBe(new Set(R.parts.map((p) => p.mesh.material)).size);
+    const suit = blankDoc(); suit.flags.suit = true; dressHeroOne(b.body, { ...id(), creator: suit }, b.scene, tier); expect(drawn()).not.toBe(whole);
+    dressHeroOne(b.body, id(), b.scene, tier); expect(drawn()).toBe(whole); expect(bareScale(b.body.root).y).toBeCloseTo(was.y, 6); b.scene.dispose();
+  }, 120_000);
 });
 
 describe('the numbers it paints with', () => {
@@ -78,3 +99,26 @@ describe('the numbers it paints with', () => {
   });
   it('WebGPU is not painted', () => { expect([canPaint({ isWebGPU: true }), canPaint({})]).toEqual([false, true]); const s = new Scene(new NullEngine()), p = new HeroPaintPlugin(new PBRMaterial('m', s)); expect([p.isCompatible(ShaderLanguage.WGSL), p.getCustomCode('fragment', ShaderLanguage.WGSL)]).toEqual([false, null]); s.dispose(); });
 });
+describe('a menu option is a face shape', () => {
+  it('and a slider of the same name wins', () => {
+    expect(finishedFace(id({ nose: 'Wide', mouth: 'Full' }))).toMatchObject({ noseWide: 0.8, lipsFull: 0.85 });
+    expect(finishedFace(id({ nose: 'Wide', sliders: { noseWide: 0.2 } })).noseWide).toBeCloseTo(0.2, 5);
+    expect(Object.values(finishedFace(id())).filter((v) => v > 0)).toEqual([]);
+  });
+});
+
+/** How far apart two linear colours look (CIE Lab distance; about 2 is the least an eye tells, 20 is another colour). */
+const lab = (c: readonly number[]): number[] => { const [r, g, b] = c, f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+const apart = (a: readonly number[], b: readonly number[]): number => { const p = lab(a), q = lab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+it.each([['him', 'desktop', HERO_ONE_URL], ['him', 'mobile', HERO_ONE_MOBILE_URL], ['her', 'desktop', CAST_ONE_URL], ['her', 'mobile', CAST_ONE_MOBILE_URL]] as const)('%s, %s: everything a player buys or earns looks different from the plain made kit', async (who, tier, url) => {
+  const b = await up(url, tier), sex = who === 'him' ? 'kit-male' as const : 'kit-female' as const, free = defaultEquipped(), same: string[] = [];
+  const wearing = (slot: 'tops' | 'shorts' | 'shoes', item: string | null): PlayerIdentity => identityFrom({ skins: [], look: { face: { ...defaultFace(), skinTone: SKIN_TONES[0] }, equipped: { ...free, ...(item ? { [slot]: item } : {}) }, jersey: { number: 0, name: '' } } }, { body: sex, guest: false, frame: null, palette: null }, null);
+  /** the garment's own colour on every part of the body that draws it */
+  const drawn = (slot: string, id: PlayerIdentity): number[][] => { dressHeroOne(b.body, id, b.scene, tier, canFor(sex)); const out: number[][] = []; for (const m of new Set(b.body.meshes.map((q) => q.material))) { if (!(m instanceof PBRMaterial)) continue; const p = paintOf(m); if (p?.kind !== 'cloth') continue; sheetOf(m, tier === 'mobile')?.zones?.forEach((z, i) => { if (z.part === slot) out.push([p.mains[i].x, p.mains[i].y, p.mains[i].z]); }); } return out; };
+  for (const slot of ['tops', 'shorts', 'shoes'] as const) {
+    const plain = drawn(slot, wearing(slot, null)); expect(plain.length, slot).toBeGreaterThan(0);
+    for (const w of [...WEARABLES, ...ALL_EARNED_LOOKS, ...ALL_SEASON_WEARABLES]) { if (w.slot !== slot || w.itemId === free[slot] || KIT_PACKS[w.itemId]) continue;   // (a jersey with a cut of its own is told by the cut: the Gridiron's dark red is near her kit's)
+      const d = Math.max(...drawn(slot, wearing(slot, w.itemId)).map((c, i) => apart(c, plain[i]))); if (d < 20) same.push(`${w.itemId} (${w.accent}): ${d.toFixed(1)}`); }
+  }
+  expect(same).toEqual([]); b.scene.dispose();
+}, 60_000);

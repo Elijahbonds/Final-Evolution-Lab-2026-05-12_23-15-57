@@ -39,12 +39,13 @@ from one take of yours, from the last stride to the end of the landing, at your 
 | Landing | down, absorb, up | stands, dips, stands | down, absorb, up |
 
 **Still not the same as you.** He is lifted 0.29 m over the rise, because he is shorter than you against the ring, and moved 0.28 m sideways and 0.20 m on to meet
-its middle. The ring and net in the contest are drawn nearly twice as wide as a real one, so the ball looks small going in. His fingers do not close on the
-ball or on the iron. The end of the dribble before the last stride still has a quick arm (today has a quicker one).
+its middle. The ring that is seen in the contest is about a third wider than a real one (0.30 m to the middle of the iron, a real one 0.23), so the ball looks a little small
+going in; the gold ring that lights up after the slam is wider still (0.45 m) and waits for your word. With `anim.rigExtras` at 1 his fingers close on the ball and on the iron. The end of the dribble before the last stride still has a quick arm (today has a quicker one).
 
 ## What it taught the other dunks
 
-The long stride, the arms, the off arm, the long arm at the ring and the deep landing now belong to every contest dunk. Do your own takes agree?
+The long stride, the arms, the off arm, the long arm at the ring and the deep landing now belong to every contest dunk. (Corrected 2026-12-25: off **one** foot the
+arm swing did not play in a match until that day's fix.) Do your own takes agree?
 
 | | In your takes | |
 |---|---|---|

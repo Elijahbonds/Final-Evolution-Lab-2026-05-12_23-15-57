@@ -8715,6 +8715,44 @@ A **one-foot** run-up keeps today's dunk: this take leaves the floor off two fee
 hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. A trick called **too late** for the take (more
 than 0.1 s after the feet leave) is today's trick. The **replay** shows the take as it was drawn.
 
+**Two fixes to it (2026-12-25, still off).** After the pass under the leg the free hand came back straight through the hanging thigh; it goes across the front
+of the thigh and out past it now, as in the video (14 frames of one arm; `dunk_between_legs` and `dunk_360_eastbay` share them). The hang held a hidden ring
+of 0.45 m; it holds the iron that is seen (0.296 m to its middle, `SCAN_RING_M`; lane/rig-bar measures the same iron in `seenIron.ts` and the two become one
+number when both have landed). The ring, its glow and the iron a lob meets are as they were.
+
+**One drawing fault fixed for every contest hang, on in today's game:** hanging on the rim longer than 1.6 s in all brought his floor shadow back at full strength
+under his feet in the air, and it came down with him. It stays on the floor now (`visual/contactShadow.ts` `OFF_FLOOR`, set by the contest). Nothing else reads it.
+
+### Feet and arms, as a match draws them (group "Anim · polish", lane/motion-dunks, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.polishLand` | 0 | 1 = a foot that comes down while the body moves slows over the last 3.5 cm (3.8 m/s to nothing at 0.6 cm) and stands where it touches; what it is short of the clip it makes up the next time it lifts. 0 = it slides in at the clip's own speed. Needs `anim.polishFootLock` |
+
+**The trade, read in live games** (night field, PRO, the same presses; planted feet = the fastest tenth, cm a frame, bar 3.0; one run each, so small
+differences in pops are inside the noise):
+
+| | Today | The three motion switches on (clean clips, captures at 2, the carry) | …and `anim.polishLand` |
+|---|---|---|---|
+| Planted feet, 1v1 (you / rival) | 2.5 / 2.2 | 2.4 / 2.0 | **1.6 / 1.9** |
+| Planted feet, 3v3 (six bodies) | 2.2 to 6.9 | 2.2 to 6.0 | **2.0 to 2.2** |
+| Joint pops a minute, you in 1v1 | 204 | 106 | 116 |
+| Joint pops a minute, you in 3v3 | 188 | 121 | 89 |
+
+On the build before the name fault was fixed the same pair read 62 and 109 for you in 1v1. The gain in the feet is large; the price is that some small pops come back, still
+about half of today's.
+
+**A name fault, fixed in two places (both behind switches that ship off).** On a player spawned for a match every node's name carries a suffix (`LeftFoot_c86`).
+A rule that looks for the END of a name never finds one there.
+
+| Where | What it did in a match | What changes, and behind which switch |
+|---|---|---|
+| `animPolish.ts`, the carry's legs | no leg was known as a leg, so each was carried on its own and planted feet slid | a leg is carried only when the body changes clip with it · `anim.polishCarryOn` |
+| `captureClip.ts`, a captured upper body over today's legs | the one-foot take-off (`dunk_take_off_one`) kept today's arms | the captured arm swing plays, today's legs and length stay · `anim.captureMovesOn` 2 |
+| `core/OccluderFade.ts` line 140 | **not changed, reported:** head, chest and hips are never found, so what stands between them and the camera is judged at 1.6, 1.1 and 0.9 m over the floor point instead | on in today's game, so it is the owner's and that file's owner's call |
+
+`lib/babylon/anim/matchNames.test.ts` spawns a body as a match does and runs every such rule on it; it refuses a new one in the animation code.
+
 ## rig-bar: the finished players' skeleton (group "Art · players", lane/rig-bar, 2026-12-25)
 
 | knob | ships | what it does |
@@ -8724,3 +8762,12 @@ than 0.1 s after the feet leave) is today's trick. The **replay** shows the take
 It does nothing unless `art.heroOne` or `art.castOne` is on. Every move keeps its pose on the 22 main bones. **One number moves with it at 1:** the held ball
 sits up to 6 cm further out, in the palm, where before it was inside the edge of the hand; a shot leaves from there. Takes a new match, or
 `?anim.rigExtras=1` on a page load. Measurements and pictures: `docs/RIG-BAR.md`.
+
+## builder-bar: the new character builder (group "Art · players", lane/builder-bar, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `art.builderBar` | 0 | 1 = the Closet opens as the new builder: starting faces and a mix, skin with its undertone and marks, tattoos that sit in the skin, the light and the camera on the face, tabs first on a phone. 0 = the Closet as it was |
+
+It is read when the Closet opens (or `?art.builderBar=1` on a page load). It changes only what the editor offers: a look made with it is drawn the same in every mode
+with the knob on or off, so turning it off takes nothing from anyone. `docs/BUILDER-BAR.md` has the score of the old builder, picture by picture, and what is new.

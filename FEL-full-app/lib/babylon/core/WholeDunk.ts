@@ -29,6 +29,8 @@ export interface WholeTake {
 }
 export const BETWEEN_LEGS: WholeTake = { clip: 'dunk_whole_between_legs', t0: 0.2, off: 0.71, callBy: 0.78, slowFrom: 0.92, slowTo: 1.2, ring: 1.335, down: 1.66, end: 2.06, ball: [[0, 'Right'], [0.79, 'Left'], [1.02, 'Right']] };
 
+/** The arms and the hips by their node's name, the suffix of a spawned body included (anim/matchNames.test.ts). */
+export const WHOLE_ARM_RE = /(Shoulder|Arm|Hand)(_|$)/, WHOLE_HIPS_RE = /(^|:)Hips(_|$)/;
 const ease = (u: number): number => { const x = Math.min(1, Math.max(0, u)); return x * x * (3 - 2 * x); };
 /** How fast the world runs at `life` (1 = real speed), with the slowest part at `min`. */
 export function worldRate(t: WholeTake, life: number, min: number): number {
@@ -62,6 +64,9 @@ export function wholeCamSpot(rim: { x: number; z: number }, off: { x: number; z:
   const c = aspect > 0 && aspect < 1 ? WHOLE_CAM.upright : WHOLE_CAM.wide, l = Math.hypot(off.x, off.z), k = (l + c.backM) / l;
   return { at: { x: rim.x + off.x * k, y: c.y, z: rim.z + off.z * k }, aimH: c.aimH };
 }
+/** The scanned hoop's ring as it stands in the game (visual/meshyProps dressHoop), centre to the middle of the iron (m): fitted to its drawn
+ *  points in Dunk, Dunk duel, 1v1, 3v3 and 3-Point on 2026-12-25 (inner edge 0.26, outer 0.33). A hang holds this iron. */
+export const SCAN_RING_M = 0.296;
 /** The slam's ball off the floor: this high at most (m, its middle: about a man's waist), then as any ball. Thrown down at up to 12 m/s it came
  *  back through the net to 5 m. */
 export const SLAM_BOUNCE_M = 1.0;
@@ -78,7 +83,7 @@ export class WholeBody {
   readonly nudge = new Vector3();
   constructor(readonly take: WholeTake, readonly data: CaptureClipData, group: AnimationGroup, hips: TransformNode) {
     this.hips = hips;
-    for (const t of group.targetedAnimations) if (t.animation.targetProperty === 'rotationQuaternion') { this.rows.push({ n: t.target as TransformNode, a: t.animation, arm: /(Shoulder|Arm|Hand)(_|$)/.test((t.target as TransformNode).name) }); this.base.push(new Quaternion()); }
+    for (const t of group.targetedAnimations) if (t.animation.targetProperty === 'rotationQuaternion') { this.rows.push({ n: t.target as TransformNode, a: t.animation, arm: WHOLE_ARM_RE.test((t.target as TransformNode).name) }); this.base.push(new Quaternion()); }
   }
   /** The hips' way at `life`: left, up, onward (m), the ring's middle at 0, 0. */
   way(life: number, out: Vector3): Vector3 {
@@ -107,6 +112,6 @@ export class WholeBody {
   private refresh(n: TransformNode): void { n.computeWorldMatrix(true); for (const c of n.getChildTransformNodes(true)) this.refresh(c); }
 }
 export function wholeBody(sk: Skeleton, take: WholeTake, data: CaptureClipData | undefined, group: AnimationGroup | undefined): WholeBody | null {
-  const hips = sk.bones.map((b) => b.getTransformNode()).find((n) => n && /(^|:)Hips(_|$)/.test(n.name)) as TransformNode | undefined;
+  const hips = sk.bones.map((b) => b.getTransformNode()).find((n) => n && WHOLE_HIPS_RE.test(n.name)) as TransformNode | undefined;
   return data?.way && group && hips?.parent ? new WholeBody(take, data, group, hips) : null;
 }
