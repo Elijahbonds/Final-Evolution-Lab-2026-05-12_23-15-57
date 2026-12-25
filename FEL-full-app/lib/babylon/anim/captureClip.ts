@@ -41,7 +41,9 @@ export function capturedBuilders(scene: Scene, sk: Skeleton, moves: Readonly<Rec
   });
 }
 
-const UPPER_RE = /(Spine\d?|Neck|Head|Shoulder|Arm|Hand)$/;
+/** The trunk, head and arms by their node's name. A spawned body's nodes carry a suffix (`LeftArm_c86`): matched at the end only, the captured upper
+ *  body never reached a player in a match. */
+export const UPPER_RE = /(Spine\d?|Neck|Head|Shoulder|Arm|Hand)(_|$)/;
 /** Today's clip with the capture's trunk, head and arms laid over its first part (a one-foot take-off keeps its own legs and gets his arm swing). */
 export function withCapturedUpper(today: AnimationGroup | null, capture: AnimationGroup | null, [full, gone]: readonly [number, number]): AnimationGroup | null {
   if (!today || !capture) { capture?.dispose(); return today; }
