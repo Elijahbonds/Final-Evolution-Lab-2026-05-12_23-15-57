@@ -8792,3 +8792,14 @@ sits up to 6 cm further out, in the palm, where before it was inside the edge of
 
 It is read when the Closet opens (or `?art.builderBar=1` on a page load). It changes only what the editor offers: a look made with it is drawn the same in every mode
 with the knob on or off, so turning it off takes nothing from anyone. `docs/BUILDER-BAR.md` has the score of the old builder, picture by picture, and what is new.
+
+## rig-bar: a body in the air is drawn where the move puts it (group "Hoops · contact", lane/rig-bar-air, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.heldHeight` | 0 | 1 = in the 1v1 a dunk, a rim hang, a finish and a jump shot alone set how high the body is. 0 = gravity pulls on it as well, as before |
+
+**The fault, in today's game.** Those moves write the body's height every frame, but its physics capsule went on gathering fall speed. By the end of a poster's
+hang the body is drawn 14 cm under the height that was set, and at feet-down that speed drives it into the floor, which throws it 15 cm back up for about a third of
+a second. At 1 both are 0 on the real physics (`scripts/contact-system-tests.ts`, part D). The way across the floor, bumps in the air, and a defender's own jump are
+not touched. The 3v3 has no such capsule, so nothing changes there.
