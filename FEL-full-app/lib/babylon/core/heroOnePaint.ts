@@ -66,11 +66,14 @@ export function skinContrast(tone: RGB): number {
 /** How dark a texel of the skin map is, over the map's mean skin, where it is all painted hair and where it is all skin. The two maps' scalps lie
  *  under 0.12 and a beard's stubble over 0.30 (measured on both files, 2026-12-25). */
 export const PAINTED_HAIR: readonly [number, number] = [0.12, 0.30];
-/** Where the scalp's hair thins out down the back of the neck, on the face's chart: from, to (across it), and how far off its middle line (the brows are
- *  inside that). The scalp's own depth on that chart, and the share of the modelled hair's colour it takes: close-cut hair sits in its own shade.
+/** Where the scalp's hair thins out down the back of the neck, on the face's chart: from, to (across it), and how far off its middle line (the cheeks
+ *  are inside that). The scalp's own depth on that chart, and the share of the modelled hair's colour it takes: close-cut hair sits in its own shade.
  *  assumption: the places read off his chart, the two amounts by eye. */
 export const NAPE: readonly [number, number, number] = [0.50, 0.69, 0.20], NAPE_THIN = 0.7, SCALP_DL = 0.085, SCALP_SHADE = 0.35;
 
+/** The brows on that chart: past the first, and nearer its middle line than the second. Theirs end 0.09 off it on both faces, and the temples' hair begins at 0.12
+ *  (measured on both maps): at 0.20 the line ran through the sideburn and left a brown square in front of the ear. */
+export const BROWS: readonly [number, number] = [0.44, 0.105];
 /** Under his curls the short hair starts as dark as they are and lightens on its way down (from, to on that chart, and its share of the colour at the top):
  *  the curls stand in their own shade, and without this the hair below them began on a line of lighter brown. The curls end at 0.40 behind and 0.46 at
  *  the sides (measured on his file). assumption: the share, by eye. */
@@ -279,7 +282,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           vec3 toned = felHpTone.w > 0.0 ? min(felHpTone.rgb * h * pow(dl, felHpTone.w), vec3(0.95)) : surfaceAlbedo;
           {
             vec2 q = (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy); float side = step(${NAPE[2].toFixed(2)}, abs(q.y - 0.5));
-            float hair = (1.0 - smoothstep(${PAINTED_HAIR[0].toFixed(2)}, ${PAINTED_HAIR[1].toFixed(2)}, dl)) * max(side, 1.0 - step(0.44, q.x));   // (the brows are left to the skin)
+            float hair = (1.0 - smoothstep(${PAINTED_HAIR[0].toFixed(2)}, ${PAINTED_HAIR[1].toFixed(2)}, dl)) * max(step(${BROWS[1].toFixed(3)}, abs(q.y - 0.5)), 1.0 - step(${BROWS[0].toFixed(2)}, q.x));   // (the brows are left to the skin)
             float under = felHpSc.w >= 1.0 ? mix(${UNDER_CURLS[2].toFixed(2)}, 1.0, smoothstep(${UNDER_CURLS[0].toFixed(2)}, ${UNDER_CURLS[1].toFixed(2)}, q.x)) : 1.0;
             float nape = fract(felHpSc.w) * smoothstep(${NAPE[0].toFixed(2)}, ${NAPE[1].toFixed(2)}, q.x) * side;
             vec3 skin = felHpTone.w > 0.0 ? felHpTone.rgb : felHpMean.rgb;
