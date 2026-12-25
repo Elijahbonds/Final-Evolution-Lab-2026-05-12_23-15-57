@@ -129,22 +129,22 @@ new person on, the muscles follow with nothing to change here.
 
 ## 5. What it costs on a phone
 
-Measured on the rig's phone profile (390 × 844, DPR 3, 4× slower CPU, the stage 358 × 268, software drawing on this shared box), the squat,
-today's Muscles tab against the new one, in the same run. This is not a phone: read it as "about the same", not as frame rates.
+Measured on the rig's phone profile (390 × 844, DPR 3, 4× slower CPU, the stage 358 × 268, software drawing on a shared box) on
+2026-12-25: the squat, today's Muscles tab against the new one, two pairs one after the other. This is not a phone.
 
-| | Today's Muscles tab | Muscle layer | The Demo tab, same squat |
-|---|---|---|---|
-| Extra download | 0 | 0.7 MB of shapes and pictures, and 44 KB of code | 0 |
-| Stage ready | 9.8 s | 12.7 s (box noise: the other pair was 13.7 and 14.5) | 12.9 s |
-| The muscles, after the stage is ready | in the first picture | 1.4 to 2.4 s later. The person shows first, then fades | not shown |
-| Script time a frame, middle | 20 ms | 6 ms (the other pair 21 and 14) | 9 ms |
-| Whole frame, middle | 51 ms | 45 ms (the other pair 49 and 93, with other work on the box) | 77 ms |
-| Script memory | 130 MB | 104 MB | 111 MB |
-| Picture memory | today's | today's + 13 MB | today's |
-| Parts drawn | 4 | 7 | 5 |
+| | Today's Muscles tab | Muscle layer |
+|---|---|---|
+| Extra download | 0 | 0.7 MB of shapes and pictures, and 44 KB of code |
+| Stage ready | 7.8 and 8.6 s | 9.2 and 9.7 s |
+| The muscles, after the stage is ready | in the first picture | 0.9 and 1.0 s later. The person shows first, then fades |
+| Whole frame, middle | 29 and 31 ms | 41 and 37 ms: about a third longer |
+| Script time a frame, middle | 16 and 16 ms | 5 and 5 ms |
+| Script memory | 156 and 124 MB | 129 and 108 MB |
+| Picture memory counted by the rig | 1.2 MB | 13.9 MB |
+| Parts drawn | 4 | 7 |
 
 The library stage has no row of its own in `mobileBudget.json`. With 7 parts and one body it is
-under the smallest parts limit of any mode; the 13 MB of pictures was counted, the stage's whole picture memory was not. With the switch at 0 the page asks for none of the muscle files.
+under the smallest parts limit of any mode. With the switch at 0 the page asks for none of the muscle files.
 The pictures were redrawn on 2026-12-25 with sharper fibres (0.1 MB more to download, the same size in memory). If the muscle pictures
 cannot be drawn on a device, the person stays whole: nothing is faded until the layer is ready.
 
