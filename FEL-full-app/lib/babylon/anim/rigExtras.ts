@@ -9,6 +9,8 @@ import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';
+import { isCastOneUrl } from '../core/castOne';
+import { isHeroOneUrl } from '../core/playerBody';
 import { bareBoneName, boneNode } from './boneLookup';
 import { RAD, about, add, ballThing, cross, dot, fingerTurn, fromVec, inv, len, mul, ringThing, fingerRoom, rollTo, rollFor, bendFor, handTurn, slerp, sub, toVec, turn, unit, wrap, type GripHand, type HandFacts, type HandShape, type Q, type Thing, type V } from './handGrip';
 import { EXTRA_PARENT, FINGERS, SIDES } from './rigNames';
@@ -17,10 +19,9 @@ import { HAND_SHAPES, shapeForClip, type HandShapeName } from './handShapes';
 /** anim.rigExtras: 1 = a finished player loads the file with the extended skeleton and it is driven; 0 = the file and the skeleton of today. */
 export const RIG_EXTRAS = 0;
 export function readRigExtras(): number { const u = urlLook('anim.rigExtras'); return u !== null && Number.isFinite(u) ? u : feel('anim.rigExtras', RIG_EXTRAS); }
-/** The files that exist with the extended skeleton beside them (`x.glb` -> `x.rig.glb`), made by scripts/avatar/rig/onto.py. */
-export const RIG_FILES: readonly string[] = ['/models/players/hero-one/hero-one.glb', '/models/players/hero-one/hero-one.mobile.glb', '/models/players/cast-one/cast-one.glb', '/models/players/cast-one/cast-one.mobile.glb'];
-/** Pure: the file to fetch for a body. Any other body, or the knob at 0: the same one. */
-export function rigFileFor(url: string, on: number): string { return on >= 0.5 && RIG_FILES.includes(url) ? url.replace(/\.glb$/, '.rig.glb') : url; }
+/** The finished players' files have a twin with the extended skeleton beside them (`x.glb` -> `x.rig.glb`), made by scripts/avatar/rig/onto.py. Pure: the
+ *  file to fetch for a body. Any other body, or the knob at 0: the same one. */
+export function rigFileFor(url: string, on: number): string { return on >= 0.5 && (isHeroOneUrl(url) || isCastOneUrl(url)) ? url.replace(/\.glb$/, '.rig.glb') : url; }
 
 export interface RigDrive { shoulderSwing: number; shoulderRoll: number; elbowA: number; elbowB: number; armRoll: number; elbowRollA: number; elbowRollB: number; foreA: number; foreB: number; foreC: number; hipSwing: number; hipRoll: number; kneeA: number; kneeB: number; elbowPush: number; kneePush: number }
 export interface FelRig { v: number; drive: RigDrive; hands: Record<'Left' | 'Right', HandFacts> }

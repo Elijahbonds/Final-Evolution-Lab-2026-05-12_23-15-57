@@ -69,7 +69,7 @@ files, so 0 loads exactly the bytes it did. **If the owner approves:** build in 
 
 - `anim/rigExtras.ts`: which file loads, the import check, and the driver. The driver reads the 22 after every other layer and writes only the extras.
 - `anim/handGrip.ts`: the hand on a thing. The palm turns to it, seats on it, and each finger closes until it touches.
-- `anim/handShapes.ts` + `config/handShapes.json`: loose, hold, dribble, palm, release, fist, open, guard, rim, point.
+- `anim/handShapes.ts` + `config/handShapes.json`: loose, hold, dribble, palm, release, fist, open, raised, rim, point.
 - `anim/rigNames.ts`: `limbNames` and `foldWeights` for code that asks which limb a point is on (the wrist layer and the paint chart use them).
 - **Two hands on the ball.** While one hand holds it, the ball may ride up to 40° round that forearm toward the other hand, and on a shot's gather the
   free hand turns its palm to the ball before it lands (from 50 cm off, all the way by 22 cm).
