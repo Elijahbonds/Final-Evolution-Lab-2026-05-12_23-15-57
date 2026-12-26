@@ -4,6 +4,7 @@ import { Fragment, cloneElement, createElement as h, isValidElement, type ReactE
 import { createRoot } from 'react-dom/client';
 import { StatusRail } from '@/components/shell/status-rail';
 import { TabBar } from '@/components/shell/tab-bar';
+import { ErrorScreen, LoadingScreen } from '@/components/ui/fel/page-states';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each page takes its own props; the scene supplies them
 type PageModule = { default: (props: any) => Promise<ReactNode> | ReactNode };
@@ -71,6 +72,9 @@ const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; l
   'work-with-us-owner': { path: '/work-with-us', signedIn: true, role: 'admin', load: () => import('@/app/work-with-us/page'), props: { searchParams: {}, params: {} } },
   'press-owner': { path: '/press', signedIn: true, role: 'admin', load: () => import('@/app/press/page'), props: { searchParams: {}, params: {} } },
   'media-kit-owner': { path: '/media-kit', signedIn: true, role: 'admin', load: () => import('@/app/media-kit/page'), props: { searchParams: {}, params: {} } },
+  // QUALITY-PLAN Q10 (2026-12-26): the kit's waiting and failure screens, as app/**/loading.tsx and error.tsx draw them
+  'state-error': { path: '/train', signedIn: true, load: async () => ({ default: () => h(ErrorScreen, { homeHref: '/train', homeLabel: 'Back to Train' }) }) },
+  'state-loading': { path: '/modes', signedIn: true, load: async () => ({ default: () => h(LoadingScreen, {}) }) },
 };
 
 
