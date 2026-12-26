@@ -177,7 +177,7 @@ export function mountCh2View(scene: Scene, map: StoryMap, dir: Ch2Director): Ch2
   sm.alpha = STORM.alpha; sm.backFaceCulling = false; sm.disableLighting = true; sm.emissiveColor = Color3.FromHexString(STORM.color);
   storm.material = sm; storm.parent = root;
   const lit = feel('story.ch2FightLight', STORY_CH2_FIGHT_LIGHT) >= 0.5 ? mountFightLight(scene, statMat) : null;   // lane/monster-bar: the storm lights its fights
-  if (lit) innerFaceOnly(storm);
+  if (lit) { innerFaceOnly(storm); owned.push(lit); }
   const lid = keepMesh(MeshBuilder.CreateDisc('ch2_storm_lid', { radius: 1, tessellation: 40, sideOrientation: Mesh.DOUBLESIDE }, scene));
   lid.rotation.x = Math.PI / 2; lid.material = sm; lid.parent = root; lid.setEnabled(false);
 

@@ -22,7 +22,7 @@ def build(mod, stem, out, png=False):
         if mm: d['min'] = np.atleast_1d(a.min(0)).tolist(); d['max'] = np.atleast_1d(a.max(0)).tolist()
         acc.append(d); return len(acc) - 1
     f4 = lambda a: np.asarray(a, np.float32); nn = np.where(np.linalg.norm(N, axis=1, keepdims=True) < .5, (0, 1., 0), N); nn /= np.linalg.norm(nn, axis=1, keepdims=True); Q = z['Q'].astype(float).copy()
-    if hasattr(M, 'EYES'):       # on stone the first number is free: how much of its glow is the eyes' own light, so it goes out with them
+    if len(getattr(M, 'EYES', ())):       # on stone the first number is free: how much of its glow is the eyes' own light, so it goes out with them
         near = np.isin(z['part'], [i for i, q in enumerate(P) if q.mat == 'board' or q.name.startswith('brow')]); Q[z['part'] >= 0, 2] = 0; l = np.min([np.linalg.norm(z['V'] - e, axis=1) for e in M.EYES], 0); Q[near, 2] = np.clip(1.6 * np.exp(-np.clip(l[near] - .15, 0, None) / .085), 0, 1)
     at = {'POSITION': access(f4(V[p]), 5126, 'VEC3', target=34962, mm=True), 'NORMAL': access(f4(nn[p]), 5126, 'VEC3', target=34962), 'TEXCOORD_0': access(f4(U[p]), 5126, 'VEC2', target=34962), 'TEXCOORD_1': access(f4(Q[p][:, :2]), 5126, 'VEC2', target=34962), 'TEXCOORD_2': access(f4(np.c_[np.clip(Q[p][:, 2], 0, 4), flag[p]]), 5126, 'VEC2', target=34962), 'JOINTS_0': access(J[p].astype(np.uint8), 5121, 'VEC4', target=34962), 'WEIGHTS_0': access(w8.astype(np.uint8), 5121, 'VEC4', True, 34962)}
     ind = access(F.astype(np.uint16 if len(V) < 65535 else np.uint32).ravel(), 5123 if len(V) < 65535 else 5125, 'SCALAR', target=34963); nb = len(rig.names); pre = M.NAME + '_'

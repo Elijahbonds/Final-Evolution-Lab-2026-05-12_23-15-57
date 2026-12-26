@@ -9236,3 +9236,14 @@ computer, not on a phone.
 
 New numbers (`world/ch2/fightLight.ts`, `host/seeThrough.ts`), looks only: the low light 9 m behind the foe and 5 m up; the court's cool light 0.05, its
 streak 0.55, its sheen 0.20; the stand-in's edge 0.55; the see-through cone 1.7 m wide at the player, 0.3 m at the eye, one point in twelve left standing.
+
+Added to the three above (lane/monster-bar, 2026-12-26):
+
+| Knob | Ships | What it does |
+| --- | --- | --- |
+| `story.foeFacing` | **0** | 1 = the drawn body of a foe turns to whoever it is after, you or your partner. A blow turns a foe the way it was pushed, so you fought its back. The fight's own facing (guard, lock points, where a blow lands) is unchanged. |
+
+`host/foeFacing.ts`, looks only: turns at 4.5 rad/s at most, held through a strike. Changed since the lines above: the court's streak 0.55 to 0.30 (it
+read as pink beside the red danger mark), and half the court's light once no foe is up. A beaten sculpted body that would stand before the player drops
+flat in 0.26 s and is under the court 0.16 s later, in place of the see-through it had. On a computer the see-through things of the fight stay out of
+the depth the corner-darkening reads (`story.ch2FightLight`).

@@ -72,7 +72,7 @@ def density(u, v, t):
     return .52 * vn(u * 26 + 40, v * 2.2 - t * 5.5 + 90) + .33 * vn(u * 61 + 9, v * 5.0 - t * 9.5 + 90) + .15 * vn(u * 120, v * 16 - t * 24 + 90)
 @njit(inline='always')
 def wetness(u, v, thin, t):
-    d = density(u, v, t); keep = d - (thin * .86 - .06); f = min(max((d - .50) / .22, 0.), 1.); e = 1 - min(max(keep / .13, 0.), 1.) if thin > .06 else 0.; f = max(f, e * .85)
+    d = density(u, v, t); keep = d - (thin * .86 - .06); f = min(max((d - .50) / .22, 0.), 1.); e = 1 - min(max(keep / .13, 0.), 1.) if thin > .06 else 0.; f = max(f, e * .45)
     return keep, f
 @njit(parallel=True)
 def wet(Q, t=0.):

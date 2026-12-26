@@ -4772,6 +4772,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On the Chapter 2 courts the camera can sit behind a hoop and lose you behind its post. With this on, what stands between the camera and you is drawn with fine holes. The camera, the hoop and the shots are unchanged.',
   },
   {
+    id: 'story.foeFacing', label: 'Story: a foe you hit is drawn facing who it is fighting (1) / turned the way it was pushed (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    source: 'lib/babylon/adventure/host/foeFacing.ts STORY_FOE_FACING',
+    hint: 'A blow pushes a foe and turns it the way it was pushed, so you fight its back. With this on the drawn body turns to its own target, you or your partner. The fight is unchanged: guard, lock points and where its blows land.',
+  },
+  {
     id: 'look.felGoldenRig', label: 'FEL Look: golden rig (warm low-sun key, cool fill; 0 = as before)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/scene/felGoldenRig.ts FEL_GOLDEN_RIG',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = a warm gold low-sun key with a cool pale-blue hemisphere fill, a warm clear colour and a warm rim light; tone mapping and shadow bias are unchanged. 0 = every mode lit exactly as before. ?look=legacy always wins. Applies on the next game load.',

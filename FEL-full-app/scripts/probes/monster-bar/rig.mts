@@ -17,8 +17,8 @@ fs.mkdirSync(OUT, { recursive: true });
 const server = spawn(process.execPath, [path.join(APP, 'scripts/probes/hoops-gap/serve.mjs'), SITE, String(PORT)], { stdio: 'ignore' }); process.on('exit', () => server.kill());
 for (let i = 0; i < 40; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/`)).status < 500) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 250)); }
 const TAKE = `(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(), A = s.metadata.adventure, h = A.host; const loops = e._activeRenderLoops.slice(); e.stopRenderLoop(); let ms = 1000 / 30; e.getDeltaTime = () => ms;
-  const M = window.__M = { s, e, A, h, foe: () => h.world.actors.get(${JSON.stringify(WHO)}), tell: () => h.combat.telegraphOf(${JSON.stringify(WHO)}), scale: e.getHardwareScalingLevel(), safe: true,
-    frame() { const p = h.player; if (M.safe) { p.stats.hp.cur = p.stats.hp.max; } if (A.session.paused) A.session.runner.skipScene(); for (const f of loops) f(); },
+  const M = window.__M = { s, e, A, h, foe: () => h.world.actors.get(${JSON.stringify(WHO)}), tell: () => h.combat.telegraphOf(${JSON.stringify(WHO)}), scale: e.getHardwareScalingLevel(), safe: true, demo: ${!!E.DEMO},
+    frame() { const p = h.player; if (M.safe && !M.demo) { p.stats.hp.cur = p.stats.hp.max; } if (A.session.paused && !M.demo) A.session.runner.skipScene(); for (const f of loops) f(); },
     fast(n, until) { e.setHardwareScalingLevel(12); let i = 0; for (; i < n; i++) { M.frame(); if (until && until(M)) break; } e.setHardwareScalingLevel(M.scale); return i; },
     brain() { const g = Map.prototype.get; let b = null; Map.prototype.get = function (k) { const v = g.call(this, k); if (v && v.brain) b = v.brain; return v; }; try { M.tell(); } finally { Map.prototype.get = g; } return b; },
     next(id) { const b = M.brain(); if (b) b.forced = b.attacks.find((x) => x.id === id) || null; },
@@ -33,7 +33,7 @@ async function boot(v: string, feel: Record<string, number>): Promise<{ page: Pa
   const V = VIEW[v], ctx = await browser.newContext({ viewport: { width: V.w, height: V.h }, deviceScaleFactor: V.dpr, isMobile: V.touch, hasTouch: V.touch }); await ctx.addInitScript('window.__name = (f) => f');
   const page = await ctx.newPage(), errs: string[] = []; let props = false;
   page.on('pageerror', (e) => errs.push(String(e).slice(0, 300))); page.on('console', (m) => { const t = m.text(); if (/story dress: \d+ props/.test(t)) props = true; if (/FEL-MONSTER|FEL-CH2|shader|Shader|GLSL/i.test(t)) { errs.push(t.slice(0, 600)); console.log('   page:', t.slice(0, 600)); } });
-  await page.goto(`http://127.0.0.1:${PORT}/play/adventure/index.html?beat=${BEAT}&perf=off&feel=${encodeURIComponent(JSON.stringify(feel))}`, { waitUntil: 'load' });
+  await page.goto(`http://127.0.0.1:${PORT}/play/adventure/index.html?beat=${BEAT}&perf=off${E.DEMO ? '&demo=1' : ''}&feel=${encodeURIComponent(JSON.stringify(feel))}`, { waitUntil: 'load' });
   const press = (sel: string) => (V.touch ? page.locator(sel).first().tap() : page.locator(sel).first().click()).catch(() => {});
   const first = await page.waitForSelector('[data-testid="adventure-partner-picker"], [data-testid="adventure-start"]', { timeout: 180000 }).then((x) => x.getAttribute('data-testid'));
   if (first === 'adventure-partner-picker') { await press('[data-testid^="partner-species-"]'); await page.waitForTimeout(300); await press('[data-testid="adventure-partner-confirm"]'); }
@@ -72,18 +72,26 @@ try {
         ['3-no-shadows', 's.shadowsEnabled = false', 's.shadowsEnabled = true'],
         ['4-no-posts', 's.postProcessesEnabled = false', 's.postProcessesEnabled = true'],
         ['5-no-pipes', "window.__p = c._postProcesses.slice(); c._postProcesses.forEach((p, i) => { if (p && /ssao|SSAO|depth|dof|ao/i.test(p.name)) c._postProcesses[i] = null; })", 'c._postProcesses = window.__p'],
+        ['6-no-ao', "window.__a = c._postProcesses.slice(); s.postProcessRenderPipelineManager.detachCamerasFromRenderPipeline('felSsao', c)", "s.postProcessRenderPipelineManager.attachCamerasToRenderPipeline('felSsao', c)"],
+        ['7-no-glow', 's.effectLayers.forEach((l) => { l.isEnabled = false; })', 's.effectLayers.forEach((l) => { l.isEnabled = true; })'],
+        ['8-no-image', 'window.__i = s.imageProcessingConfiguration.isEnabled; s.imageProcessingConfiguration.isEnabled = false', 's.imageProcessingConfiguration.isEnabled = window.__i'],
       ];
       for (const [n, go, back] of off) { await page.evaluate(`(() => { const s = window.__M.s, c = s.activeCamera; ${go}; s.render(); s.render(); })()`); await lum(n); await page.evaluate(`(() => { const s = window.__M.s, c = s.activeCamera; ${back}; s.render(); })()`); }
       await done(); continue;
     }
-    if (JOB === 'film') {
-      const n = Number(E.FRAMES ?? 330); fs.mkdirSync(path.join(OUT, `${tag}-film`), { recursive: true });
-      const plan = JSON.parse(E.PLAN ?? '{}') as Record<string, string>;
-      for (let i = 0; i < n; i++) { if (plan[i]) await page.evaluate(plan[i]); await page.evaluate('window.__M.frame()'); await page.screenshot({ path: path.join(OUT, `${tag}-film`, `${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 86, timeout: 120000 }); if (i % 60 === 0) console.log(tag, 'film', i, JSON.stringify(await page.evaluate(SEE)), `${Math.round((Date.now() - t0) / 1000)}s`); }
-      await done(); continue;
+    if (JOB === 'film') {   // DEMO=1: the story's own driver plays, through the real inputs (AdventureMode ?demo=1); nothing is placed, forced or healed. STEP game frames (30 a second) to a picture
+      const n = Number(E.FRAMES ?? 420), step = Number(E.STEP ?? 2), from = Number(E.FROM ?? 20), dir = path.join(OUT, `${tag}-film`); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+      console.log(tag, 'walked for', await page.evaluate(`window.__M.fast(2400, (M) => { const f = M.foe(), p = M.h.player; return !!f && Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) < ${from}; })`), 'frames');
+      let after = 0; const log: unknown[] = [];
+      for (let i = 0; i < n && after < Number(E.AFTER ?? 45); i++) {
+        const st = await page.evaluate(`(() => { const M = window.__M; for (let i = 0; i < ${step}; i++) M.frame(); const f = M.foe(), t = M.tell(); return { hp: f ? f.stats.hp.cur : 0, tell: t && t.attackId + ' ' + t.phase, me: Math.round(M.h.player.stats.hp.cur), stun: f ? f.stunSec > 0 : false, beat: M.A.state().beat, paused: M.A.state().paused }; })()`) as { hp: number };
+        log.push(st); if (st.hp <= 0) after++;
+        await page.screenshot({ path: path.join(dir, `${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 84, timeout: 120000 }); if (i % 60 === 0) console.log(tag, 'film', i, JSON.stringify(st), `${Math.round((Date.now() - t0) / 1000)}s`);
+      }
+      fs.writeFileSync(path.join(dir, 'log.json'), JSON.stringify(log)); await done(); continue;
     }
     await page.evaluate('window.__M.fast(6)'); await both('1-heap');
-    await page.evaluate(stand(FAR)); await page.evaluate('window.__M.fast(42)'); await both('2-rise');
+    if (E.PLACE !== '0') await page.evaluate(stand(FAR)); await page.evaluate('window.__M.fast(42)'); await both('2-rise');
     await page.evaluate('window.__M.fast(60, (M) => { const f = M.foe(); return Math.hypot(f.vel.x, f.vel.z) > 1.5; })'); await page.evaluate('window.__M.fast(9)'); await both('3-walk');
     for (const [n, id] of ATTACKS) {
       await page.evaluate(stand(CLOSE)); const got = await page.evaluate(`(() => { const M = window.__M; M.fast(120, (M) => !M.tell()); M.next(${JSON.stringify(id)}); M.fast(150, (M) => !!M.tell()); const t = M.tell(); return t && t.attackId; })()`); if (got !== id) console.log(tag, 'wanted', id, 'got', got);

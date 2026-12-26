@@ -3,7 +3,7 @@
 import numpy as np
 from sdf import *
 import stuff, water, move
-NAME = 'drizzle'; SCALE = 1 / 3; MAPS = (1024, 512); SHARE = .84
+NAME = 'drizzle'; SCALE = 1 / 3; MAPS = (1024, 512); SHARE = .82
 BALLC = np.array((.0, 1.20, .07)); EYES = [np.array((.19, 1.80, .17)), np.array((-.19, 1.80, .17))]
 SPINE = smooth_path([(0, .84, -.36, .22), (0, 1.12, -.35, .31), (0, 1.42, -.32, .45), (0, 1.78, -.27, .485), (.03, 2.12, -.29, .37), (.11, 2.36, -.36, .17), (.25, 2.54, -.47, .035)], 6)
 BONES = [('Root', None, (0, 0, 0)), ('Shoe', 'Root', (0, .02, -.05)), ('Ankle', 'Shoe', (0, .55, -.33)), ('Tongue', 'Shoe', (0, .62, -.02)), ('Drop1', 'Ankle', (0, 1.02, -.35)), ('Drop2', 'Drop1', (0, 1.55, -.30)), ('Drop3', 'Drop2', (.02, 2.10, -.29)), ('Tip', 'Drop3', (.12, 2.36, -.37)),

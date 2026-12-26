@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { NullEngine, PBRMaterial, Scene, ShaderLanguage } from '@babylonjs/core';
+import { FreeCamera, Vector3, NullEngine, PBRMaterial, Scene, ShaderLanguage } from '@babylonjs/core';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { MONSTERS } from '../adventure/combat/monsters/defs';
 import { CH2_BESTIARY, isStormBornId } from '../adventure/world/ch2/bestiary';
@@ -124,7 +124,10 @@ describe('the bodies (art.monsterOne)', () => {
     // beaten: the story clears the foe at once, the body plays its clip to the end, sinks and is given back; the same foe again ends it
     const c = actor(id), d = all.take(c)!; tick(2); c.stats.hp.cur = 0; tick(4); d.dispose(); expect([d.leaving(), d.root.isDisposed()]).toEqual([true, false]); tick(60); expect(d.motion.out.clip).toBe('defeat'); expect(d.root.isDisposed()).toBe(false);
     tick(300); expect(d.root.isDisposed()).toBe(true); expect(all.state[id]).toBe('ready');
-    const e = actor(id), g = all.take(e)!; e.stats.hp.cur = 0; tick(4); g.dispose(); const again = all.take(actor(id)); expect(g.root.isDisposed()).toBe(true); expect(again).not.toBeNull(); all.dispose(); s.dispose();
+    const e = actor(id), g = all.take(e)!; e.stats.hp.cur = 0; tick(4); g.dispose(); const again = all.take(actor(id)); expect(g.root.isDisposed()).toBe(true); expect(again).not.toBeNull(); again!.end();
+    // beaten between the camera and the player: it drops flat and is gone in half a second, never standing in front of him
+    new FreeCamera('c', new Vector3(0, 3, -6), s); s.activeCamera!.computeWorldMatrix(true); const k = actor(id), m = all.take(k, null, () => ({ x: 0, z: 4 }))!; tick(2); k.stats.hp.cur = 0; tick(1); m.dispose(); tick(18); expect(m.root.scaling.y).toBeLessThan(0.2); tick(12); expect(m.root.isDisposed()).toBe(true);
+    all.dispose(); s.dispose();
   }), 60000);
 
   it('three of a kind: one set of maps, a light of their own each, never in step', async () => withKnob(1, async () => {

@@ -31,6 +31,11 @@ export const STORM_TIME_WRAP = 512;
  * the dark court is lost behind the storm's wall. Looks only. [new, this lane] */
 const STORM_RIM_NEAR = 0.22, STORM_RIM_FAR = 0.9, STORM_WATER_FAR = 4;
 
+/** A computer darkens a body's hollows (scene/QualityTier.ts mountSsao), its eyes with them; a phone does not. What gives the computer the phone's look:
+ * the eyes' and the ball's light, a cool fill on the stone, the rim; each times this. Looks only. [new, this lane] */
+export interface StormLook { eyes: number; fill: number; rim: number }
+export const LOOK_PHONE: StormLook = { eyes: 1, fill: 0, rim: 1 }, LOOK_COMPUTER: StormLook = { eyes: 1.6, fill: 0.10, rim: 1.35 };
+
 const REST: StormGlow = { time: 0, ball: 1, eyes: 1, thin: 0 };
 /** Each body's own light and water, by its mesh: bodies of one kind share one material (three of a swarm are one set of maps). */
 const GLOW = new WeakMap<AbstractMesh, StormGlow>();
@@ -38,6 +43,7 @@ const GLOW = new WeakMap<AbstractMesh, StormGlow>();
 const PLUGIN = 'FELStormWater';
 export class StormWaterPlugin extends MaterialPluginBase {
   private on = false;
+  look: StormLook = LOOK_PHONE;
   constructor(material: Material) { super(material, PLUGIN, 280, { FEL_STORM_WATER: false }); this.registerForExtraEvents = true; }   // without it hardBindForSubMesh is never called: no light, no time
   get isEnabled(): boolean { return this.on; }
   set isEnabled(v: boolean) { if (this.on === v) return; this.on = v; this.markAllDefinesAsDirty(); this._enable(v); }
@@ -45,8 +51,8 @@ export class StormWaterPlugin extends MaterialPluginBase {
   isCompatible(): boolean { return true; }
   prepareDefines(defines: Record<string, unknown>): void { defines.FEL_STORM_WATER = this.on; }
   getUniforms(shaderLanguage?: ShaderLanguage): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
-    const ubo = [{ name: 'felStorm', size: 4, type: 'vec4' }];
-    return { ubo, fragment: shaderLanguage === ShaderLanguage.WGSL ? '' : '#ifdef FEL_STORM_WATER\nuniform vec4 felStorm;\n#endif\n' };
+    const ubo = [{ name: 'felStorm', size: 4, type: 'vec4' }, { name: 'felLook', size: 4, type: 'vec4' }];
+    return { ubo, fragment: shaderLanguage === ShaderLanguage.WGSL ? '' : '#ifdef FEL_STORM_WATER\nuniform vec4 felStorm;\nuniform vec4 felLook;\n#endif\n' };
   }
   getCustomCode(shaderType: string, shaderLanguage?: ShaderLanguage): Nullable<Record<string, string>> {
     if (shaderLanguage === ShaderLanguage.WGSL) return null;
@@ -77,7 +83,7 @@ export class StormWaterPlugin extends MaterialPluginBase {
           float felKeep = felD - (felThin * 0.86 - 0.06);
           if (felKeep < 0.0) discard;
           felWet = 1.0; felFoam = clamp((felD - 0.5) / 0.22, 0.0, 1.0);
-          if (felThin > 0.06) felFoam = max(felFoam, 0.85 * (1.0 - clamp(felKeep / 0.13, 0.0, 1.0)));
+          if (felThin > 0.06) felFoam = max(felFoam, 0.45 * (1.0 - clamp(felKeep / 0.13, 0.0, 1.0)));
         }
         #endif
       `,
@@ -87,24 +93,25 @@ export class StormWaterPlugin extends MaterialPluginBase {
         #if defined(FEL_STORM_WATER) && defined(UV2) && defined(UV3)
         float felOff = smoothstep(5.0, 14.0, distance(vEyePosition.xyz, vPositionW));   // the storm's wall stands between a far camera and the body
         if (felWet > 0.5) finalEmissive = (vec3(0.010, 0.025, 0.035) + felFoam * vec3(0.03, 0.04, 0.05)) * (1.0 + ${STORM_WATER_FAR.toFixed(2)} * felOff);
-        else finalEmissive *= vFelFlow.w > 2.5 ? felStorm.z : mix(felStorm.y, felStorm.z, vFelFlow.w < 0.5 ? clamp(vFelFlow.z, 0.0, 1.0) : 0.0);
+        else finalEmissive *= felLook.x * (vFelFlow.w > 2.5 ? felStorm.z : mix(felStorm.y, felStorm.z, vFelFlow.w < 0.5 ? clamp(vFelFlow.z, 0.0, 1.0) : 0.0));
+        if (vFelFlow.w < 0.5) finalEmissive += surfaceAlbedo * vec3(0.72, 0.88, 1.0) * felLook.y;
         if (vFelFlow.w < 1.5) { float felRim = 1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0);
-          finalEmissive += vec3(0.42, 0.62, 0.80) * felRim * felRim * felRim * (0.35 + 0.65 * clamp(normalW.y * 0.5 + 0.5, 0.0, 1.0)) * mix(${STORM_RIM_NEAR.toFixed(2)}, ${STORM_RIM_FAR.toFixed(2)}, felOff); }
+          finalEmissive += vec3(0.42, 0.62, 0.80) * felRim * felRim * felRim * (0.35 + 0.65 * clamp(normalW.y * 0.5 + 0.5, 0.0, 1.0)) * mix(${STORM_RIM_NEAR.toFixed(2)}, ${STORM_RIM_FAR.toFixed(2)}, felOff) * felLook.z; }
         #endif
       `,
     };
   }
   hardBindForSubMesh(ubo: UniformBuffer, _scene: Scene, _engine: AbstractEngine, subMesh: SubMesh): void {
     if (!this.on) return;
-    const g = GLOW.get(subMesh.getMesh()) ?? REST; ubo.updateFloat4('felStorm', g.time, g.ball, g.eyes, g.thin);
+    const g = GLOW.get(subMesh.getMesh()) ?? REST; ubo.updateFloat4('felStorm', g.time, g.ball, g.eyes, g.thin); ubo.updateFloat4('felLook', this.look.eyes, this.look.fill, this.look.rim, 0);
   }
 }
 RegisterClass('BABYLON.StormWaterPlugin', StormWaterPlugin);   // a clone of the material builds its plugins again by name (clothSway.ts says why)
 
 /** The term on this body's material (once), switched on; returns the body's own light and water, to be written each frame. */
-export function stormWaterOn(mesh: AbstractMesh, mat: Material): StormGlow {
+export function stormWaterOn(mesh: AbstractMesh, mat: Material, look?: StormLook): StormGlow {
   const p = (mat.pluginManager?.getPlugin(PLUGIN) as StormWaterPlugin | null) ?? new StormWaterPlugin(mat);
-  p.isEnabled = true;
+  p.isEnabled = true; if (look) p.look = look;
   const g = GLOW.get(mesh) ?? { ...REST }; GLOW.set(mesh, g);
   return g;
 }

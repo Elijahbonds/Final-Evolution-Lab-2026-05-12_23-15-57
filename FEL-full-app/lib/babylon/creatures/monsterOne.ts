@@ -15,7 +15,6 @@
  *
  * Knob art.monsterOne: 0 = today's bodies, nothing fetched. Ships 0: turning it on is the owner's.
  */
-import { seeThrough } from '../adventure/host/seeThrough';
 import {
   BoundingInfo, Color3, PBRMaterial, Quaternion, TransformNode, Vector3,
   type Animation, type AnimationGroup, type Mesh, type Observer, type Scene, type StandardMaterial,
@@ -27,7 +26,7 @@ import type { PlaceholderBody } from '../adventure/world/view';
 import type { FoeTellSource } from '../adventure/world/foeBodies';
 import { loadCreature, type LoadedCreature } from './creatureLoader';
 import type { GateRules } from './creatureGate';
-import { stormWaterOn, STORM_TIME_WRAP, type StormGlow } from './stormWater';
+import { LOOK_COMPUTER, LOOK_PHONE, stormWaterOn, STORM_TIME_WRAP, type StormGlow } from './stormWater';
 import { CLIP_FPS, MonsterMotion, STRIDE, addPose, lidAt, mixPose, sampleClip, type Clip, type MotionSpec } from './monsterMotion';
 
 /** art.monsterOne: 1 = the storm-born that have a sculpted body wear it; 0 = today's bodies. Ships 0. */
@@ -83,7 +82,7 @@ export const MONSTER_FILES: Readonly<Record<string, MonsterFile>> = {
 };
 export const PHONE_MAX_TRIANGLES = 5000;
 /** A number from a name, 0..1: three of a kind do not breathe in step. */
-const seedOf = (id: string) => { let h = 7; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973; return h / 9973; };
+const seedOf = (id: string) => { let h = 7; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973; return (h * 0.6180339887) % 1; };   // the golden step: neighbours in name are far apart in time
 
 /** The clips of a loaded file as numbers, on the skeleton's own nodes in `names` order. A bone a clip leaves alone keeps its rest. */
 export function clipOf(g: AnimationGroup, key: string, names: readonly string[], rest: Float32Array): Clip {
@@ -109,7 +108,7 @@ export function clipOf(g: AnimationGroup, key: string, names: readonly string[],
 /** A body in the scene, hidden until an actor takes it. */
 interface Ready { creature: LoadedCreature; mesh: Mesh; water: StormGlow; nodes: TransformNode[]; rest: Float32Array; clips: Map<string, Clip>; spec: MotionSpec }
 
-function prepare(scene: Scene, f: MonsterFile, c: LoadedCreature, twin: Ready | undefined): Ready {
+function prepare(scene: Scene, f: MonsterFile, c: LoadedCreature, twin: Ready | undefined, phone: boolean): Ready {
   const mesh = c.meshes.find((m) => m.getTotalVertices() > 0) as Mesh | undefined, sk = c.skeleton;
   if (mesh && twin) { const own = mesh.material; mesh.material = twin.mesh.material; own?.dispose(false, true); }   // another of the same kind: the first one's maps
   const mat = mesh?.material;
@@ -126,7 +125,7 @@ function prepare(scene: Scene, f: MonsterFile, c: LoadedCreature, twin: Ready | 
   // the box the camera culls by: the rest shape and all its clips reach
   const w = f.reach.side; mesh.setBoundingInfo(new BoundingInfo(new Vector3(-w, -0.6, -w), new Vector3(w, f.reach.up, w)));
   c.root.setEnabled(false);
-  return { creature: c, mesh, water: stormWaterOn(mesh, mat), nodes, rest, clips, spec: { ...f.motion, sec } };
+  return { creature: c, mesh, water: stormWaterOn(mesh, mat, phone ? LOOK_PHONE : LOOK_COMPUTER), nodes, rest, clips, spec: { ...f.motion, sec } };
 }
 
 /** How fast the storm's answer fades (s to a third) and how bright it gets (added to the wall's own glow). One soft swell, never a strobe. [new, this lane] */
@@ -134,8 +133,8 @@ const STORM_FADE_SEC = 0.35, STORM_GAIN = 0.42;
 
 /** Beaten, it finishes its own clip even when the story has already moved on, then goes back into the court: how long that takes (s) and how deep (m). [new, this lane; looks only] */
 const SINK_SEC = 0.9, SINK_M = 2.6;
-/** In the player's way: how fast it turns see-through (s), and how long into its fall it starts to go down (s). [new, this lane; looks only] */
-const SEE_SEC = 0.15, CLEAR_SEC = 0.75;
+/** In the player's way: how fast it drops flat (s), how flat (of its height), and how fast what is left goes under (s). [new, this lane; looks only] */
+const FLAT_SEC = 0.26, FLAT = 0.1, GONE_SEC = 0.16;
 
 /** Does it stand between the camera and the player? The story moves on, and turns the camera, the moment a foe is beaten. */
 export function inTheWay(cam: { x: number; z: number }, player: { x: number; z: number }, body: { x: number; z: number }, wide: number): boolean {
@@ -156,8 +155,7 @@ function wear(scene: Scene, f: MonsterFile, r: Ready, a: AdventureActor, tell: F
   pose.parent = root; r.creature.root.parent = root; r.creature.root.setEnabled(true);
   const seed = Math.floor(seedOf(a.id) * 97), motion = new MonsterMotion(r.spec, seedOf(a.id)), n = r.rest.length, now = new Float32Array(n), walk = new Float32Array(n), flinch = new Float32Array(n), old = new Float32Array(n);
   const at = (s: string) => r.nodes.findIndex((x) => x.name === `${f.id}_${s}`) * STRIDE, fx = at('Fx'), lids = [at('EyeL'), at('EyeR')].filter((i) => i >= 0);
-  now.set(r.rest); let fade = 0, fadeOf = 1, yaw = a.facingYaw, t = 0, flash = 0, gone = false, leaving = false, clear = false, sunk = 0, floor = 0;
-  const see = seeThrough(r.mesh, r.mesh.material!, 0);
+  now.set(r.rest); let fade = 0, fadeOf = 1, yaw = a.facingYaw, t = 0, flash = 0, gone = false, leaving = false, clear = false, flat = 0, sunk = 0, floor = 0;
   // the storm's wall round the court (world/ch2/view.ts): it lights softly when the body rises and when a blow lands
   let wall: { m: StandardMaterial; own: Color3 } | null = null;
   const stormWall = () => { if (!wall) { const m = scene.getMaterialByName('ch2_storm_mat') as StandardMaterial | null; if (m?.emissiveColor) wall = { m, own: m.emissiveColor.clone() }; } return wall; };
@@ -171,17 +169,20 @@ function wear(scene: Scene, f: MonsterFile, r: Ready, a: AdventureActor, tell: F
   const obs: Observer<Scene> | null = scene.onBeforeRenderObservable.add(() => {
     const raw = scene.getEngine().getDeltaTime(), dt = raw > 0 ? Math.min(0.1, raw / 1000) : 1 / 60;
     t += dt;
-    const turn = Math.atan2(Math.sin(a.facingYaw - yaw), Math.cos(a.facingYaw - yaw)) / dt; yaw = a.facingYaw;
-    const at2 = player?.();
-    const o = motion.step({ dt, speed: Math.hypot(a.vel?.x ?? 0, a.vel?.z ?? 0), turn, hp: a.stats?.hp?.cur ?? 1, stunned: (a.stunSec ?? 0) > 0, near: at2 ? Math.hypot(at2.x - a.pos.x, at2.z - a.pos.z) < f.wakeM : true, tell: tell ? tell(a.id) : null });
+    const at2 = player?.(), told = tell ? tell(a.id) : null, was = yaw;
+    yaw = root.rotation.y;   // as it is drawn (host/foeFacing.ts), so its feet step when it is turned
+    const turn = Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was)) / dt;
+    const o = motion.step({ dt, speed: Math.hypot(a.vel?.x ?? 0, a.vel?.z ?? 0), turn, hp: a.stats?.hp?.cur ?? 1, stunned: (a.stunSec ?? 0) > 0, near: at2 ? Math.hypot(at2.x - a.pos.x, at2.z - a.pos.z) < f.wakeM : true, tell: told });
     if (o.moments.length && motionPolicy().flash) for (const m of o.moments) flash = Math.max(flash, f.storm[m] ?? 0);   // reduced motion: the wall stays dark
     if (flash > 0) { const w = stormWall(); flash = flash > 0.01 ? flash * Math.exp(-dt / STORM_FADE_SEC) : 0; if (w) w.m.emissiveColor.set(w.own.r + flash * STORM_GAIN, w.own.g + flash * STORM_GAIN * 1.05, w.own.b + flash * STORM_GAIN * 1.2); }
     r.water.time = (r.water.time + dt) % STORM_TIME_WRAP;
-    if (leaving && at2 && scene.activeCamera) {   // it must never hide the player: it is seen through, and goes back into the court at once
-      if (!clear) clear = inTheWay(scene.activeCamera.globalPosition, at2, root.position, f.reach.side);
-      see.way = Math.min(1, Math.max(0, see.way + (clear ? dt : -dt) / SEE_SEC));
+    if (leaving) {
+      if (!clear && at2 && scene.activeCamera) clear = inTheWay(scene.activeCamera.globalPosition, at2, root.position, f.reach.side);
+      if (clear) {   // it must never hide the player: its stones drop flat, and the court takes them at once
+        flat = Math.min(1, flat + dt / FLAT_SEC); const low = 1 - (1 - FLAT) * flat * flat, wide = 1 + 0.12 * flat; root.scaling.set(wide, low, wide);
+        if (flat >= 1) { sunk += dt / GONE_SEC; if (sunk >= 1) { end(); return; } root.position.y = floor - f.reach.up * FLAT * sunk; }
+      } else if (o.t >= r.spec.sec.defeat) { sunk += dt / SINK_SEC; if (sunk >= 1) { end(); return; } root.position.y = floor - SINK_M * sunk * sunk; }
     }
-    if (leaving && ((clear && o.t >= CLEAR_SEC) || o.t >= r.spec.sec.defeat)) { sunk += dt / SINK_SEC; if (sunk >= 1) { end(); return; } root.position.y = floor - SINK_M * sunk * sunk; }
     if (!root.isEnabled()) return;
     if (o.fade > 0) { old.set(now); fade = fadeOf = o.fade; }
     const clip = r.clips.get(o.clip); if (!clip) return;
@@ -228,7 +229,7 @@ export function mountMonsterOne(scene: Scene, o: { phone: boolean; shadow?: (m: 
     try {
       c = await loadCreature(scene, { id: f.id, lods: f.lods }, { lod: o.phone ? 1 : 0, rules: { ...f.rules, maxTriangles: o.phone ? PHONE_MAX_TRIANGLES : f.rules.maxTriangles } });
       if (over || scene.isDisposed) { c.dispose(); return; }
-      const r = prepare(scene, f, c, [...ready].find(([o]) => files[o].id === f.id)?.[1]);
+      const r = prepare(scene, f, c, [...ready].find(([k]) => files[k].id === f.id)?.[1], o.phone);
       await r.mesh.material!.forceCompilationAsync(r.mesh).catch(() => {});   // its shader now, not on the frame it steps out
       if (over || scene.isDisposed) { c.dispose(); return; }
       ready.set(id, r); state[id] = 'ready';

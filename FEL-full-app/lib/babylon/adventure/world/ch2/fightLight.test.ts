@@ -13,8 +13,9 @@ describe('the storm lights its fights (story.ch2FightLight)', () => {
   it('the low light stands behind the foe as the camera sees it; it comes on softly and goes with the storm', () => {
     const mat = new StandardMaterial('court', s), l = mountFightLight(s, mat), p = mat.pluginManager!.getPlugin('FELStormCourt') as StormCourtPlugin;
     l.sync({ x: 0, z: 0, r: 7 }, { x: 0, z: 2 }, 1 / 30); expect(p.lamp[2]).toBeCloseTo(2 + FIGHT.behindM, 5); expect(p.zone[3]).toBeGreaterThan(0); expect(p.zone[3]).toBeLessThan(0.1);
-    for (let i = 0; i < 200; i++) l.sync({ x: 0, z: 0, r: 7 }, null, 1 / 30); expect(p.zone[3]).toBeGreaterThan(0.99); for (let i = 0; i < 200; i++) l.sync(null, null, 1 / 30); expect(p.zone[3]).toBeLessThan(0.01);
+    for (let i = 0; i < 200; i++) l.sync({ x: 0, z: 0, r: 7 }, { x: 0, z: 2 }, 1 / 30); expect(p.zone[3]).toBeGreaterThan(0.99); for (let i = 0; i < 200; i++) l.sync({ x: 0, z: 0, r: 7 }, null, 1 / 30); expect(p.zone[3]).toBeCloseTo(FIGHT.alone, 2); for (let i = 0; i < 200; i++) l.sync(null, null, 1 / 30); expect(p.zone[3]).toBeLessThan(0.01);
     expect(p.getCustomCode('fragment', ShaderLanguage.WGSL)).toBeNull();
+    const g = { renderTransparentMeshes: true }; Object.defineProperty(s, 'geometryBufferRenderer', { value: g, configurable: true }); l.sync(null, null, 1 / 30); expect(g.renderTransparentMeshes).toBe(false); l.dispose(); expect(g.renderTransparentMeshes).toBe(true);   // the storm's wall stays out of the depth the corner-darkening reads
   });
   it('a stand-in keeps its colour in the middle and gets the cool edge', () => {
     const m = new StandardMaterial('b', s); m.emissiveColor.set(0.1, 0.1, 0.12); stormRim(m); expect(m.emissiveFresnelParameters!.rightColor.r).toBeCloseTo(0.1); expect(m.emissiveFresnelParameters!.leftColor.b).toBeGreaterThan(m.emissiveFresnelParameters!.leftColor.r);

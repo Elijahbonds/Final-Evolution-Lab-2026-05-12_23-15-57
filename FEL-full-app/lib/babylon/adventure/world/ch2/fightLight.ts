@@ -6,7 +6,8 @@
  *   the wall     the cause (measured by switching one thing off at a time, rig JOB=why, the floor right of the fight in 0..255 red): 11 as it
  *                was, 108 without the wall, 11 with every shadow off, 29 with the picture's finishing passes off. The wall stood between the
  *                camera and the fight, drawn twice over at 38%, and a computer's corner-darkening then read the wall's own depth and took the
- *                floor to black. Now only its far side is drawn, behind the fight. It leaves the shadow map too: it showed no shadow there.
+ *                floor to black. Now only its far side is drawn, behind the fight, and what is see-through stays out of the depth that pass reads (the
+ *                snowboard mode's own switch, SnowboardSlalomMode.ts). It leaves the shadow map too: it showed no shadow there.
  *   the court    wet: the storm's cool light lies on it round the fight, brighter toward a low light behind the foe, broken by standing
  *                water. Always darker than a wind-up's red mark, which stays the brightest thing on the floor.
  *   the foe      a cool edge on today's stand-ins; the sculpted bodies carry their own (creatures/stormWater.ts).
@@ -18,8 +19,8 @@ import type { AbstractEngine, Mesh, Nullable, Scene, StandardMaterial, SubMesh, 
 
 /** story.ch2FightLight: 1 = the storm lights its fights; 0 = as before. */
 export const STORY_CH2_FIGHT_LIGHT = 0;
-/** The light behind the foe: how far behind it and how high (m), as the camera sees it. How strong the cool light and the wet streak are. [new, this lane; looks only] */
-export const FIGHT = { behindM: 9, upM: 5, ambient: 0.050, streak: 0.55, sheen: 0.20, rim: 0.55 } as const;
+/** The light behind the foe: how far behind it and how high (m), as the camera sees it. How strong the cool light and the wet streak are, and how much of it is left with no foe up. [new, this lane; looks only] */
+export const FIGHT = { behindM: 9, upM: 5, ambient: 0.050, streak: 0.30, alone: 0.5, sheen: 0.20, rim: 0.55 } as const;
 
 const PLUGIN = 'FELStormCourt';
 export class StormCourtPlugin extends MaterialPluginBase {
@@ -80,11 +81,14 @@ export function stormRim(m: StandardMaterial): void {
 }
 
 /** The court's light, following the fight: `foe` where the biggest foe stands (else the storm's middle). */
-export function mountFightLight(scene: Scene, court: Material): { sync(storm: { x: number; z: number; r: number } | null, foe: { x: number; z: number } | null, dt: number): void } {
+export function mountFightLight(scene: Scene, court: Material): { sync(storm: { x: number; z: number; r: number } | null, foe: { x: number; z: number } | null, dt: number): void; dispose(): void } {
   const p = new StormCourtPlugin(court); p.isEnabled = true;
+  const depth = () => (scene as unknown as { geometryBufferRenderer?: { renderTransparentMeshes: boolean } | null }).geometryBufferRenderer;
   return {
+    dispose() { const g = depth(); if (g) g.renderTransparentMeshes = true; },
     sync(st, foe, dt) {
-      p.zone[3] += ((st ? 1 : 0) - p.zone[3]) * Math.min(1, dt * 2);
+      const g = depth(); if (g?.renderTransparentMeshes) g.renderTransparentMeshes = false;
+      p.zone[3] += ((st ? (foe ? 1 : FIGHT.alone) : 0) - p.zone[3]) * Math.min(1, dt * 2);
       if (!st) return;
       p.zone[0] = st.x; p.zone[1] = st.z; p.zone[2] = st.r;
       const c = scene.activeCamera?.globalPosition, x = foe?.x ?? st.x, z = foe?.z ?? st.z; if (!c) return;

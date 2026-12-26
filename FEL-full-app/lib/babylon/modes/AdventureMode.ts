@@ -57,6 +57,7 @@ import { createPlaythroughDriver, playthroughSaveCh2, type PlaythroughDriver } f
 import { mountCh2View, type Ch2Mount } from '../adventure/world/ch2/view';
 import { mountCh2Grey } from '../adventure/world/ch2/grey';
 import { aimSeeThrough } from '../adventure/host/seeThrough';   // lane/monster-bar
+import { STORY_FOE_FACING, faceTarget } from '../adventure/host/foeFacing';   // lane/monster-bar
 import { mountMonsterOne, type MonsterOnes } from '../creatures/monsterOne';   // lane/monster-bar (art.monsterOne): the sculpted storm-born
 import { CH2, ch2GreyOn } from '../adventure/story/ch2';
 import { loadStorySave, partnerFromPick, storeStorySave } from '../adventure/story/party';
@@ -811,6 +812,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   T.frame++;
   if (T.ch2?.monsters && h.player.pos.z > (s.map.worlds.get('w2')?.area.minZ ?? Infinity)) T.ch2.monsters.want();   // lane/monster-bar: fetched once he is in the storm's world
   if (T.dress && T.frame === DRESS_PROPS_AFTER_FRAMES) void T.dress.loadProps().then((n) => { T.spp?.propsLanded(); try { T.art?.propsLanded(); } catch (e) { console.warn('[FEL-W1] art props', e); } console.info(`[FEL-PERF] story dress: ${n} props`); });
+  const facing = feel('story.foeFacing', STORY_FOE_FACING) >= 0.5;   // lane/monster-bar
   // bodies: the encounters' monsters come and go with the story runtime
   for (const a of h.world.actors.values()) {
     if (T.bodies.has(a.id)) continue;
@@ -837,6 +839,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
     const a = h.world.actors.get(id);
     if (!a || (b.ph && T.ch2?.monsters?.late(id) && a.stats.hp.cur > 0 && !h.combat.telegraphOf(id))) { b.view.dispose(); b.ph?.dispose(); T.bodies.delete(id); T.budget.forget(id); continue; }   // lane/monster-bar: a sculpted body that arrived late is taken up between blows
     placeBody(b.root, a);
+    if (facing && a.kind === 'monster') faceTarget(b.root, a, (x) => h.world.actors.get(x), h.combat.telegraphOf(id)?.phase === 'strike', dt);
     const visible = (a.kind !== 'partner' || partnerBodyVisible(a)) && T.budget.of(id) !== 'culled';
     if (b.root.isEnabled() !== visible) b.root.setEnabled(visible);
     if (visible && BodyBudget.animates(T.budget.of(id), T.frame)) b.view.sync(dt);
