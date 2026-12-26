@@ -2894,3 +2894,13 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
     (never published); online and server code (never a deploy). Everything on the stop-and-ask list still stops and asks.
   - Up to about an hour per job, one at a time. Its own "Builder" chat with a thread per change, plus @mention from any room.
   - It reuses the Mini's existing GitHub sign-in; no key is added anywhere. Cyber reviews it before it is switched on.
+
+## Four open calls answered (decision card, 2026-12-26)
+
+- **The Hub's Nexus skill and Builder go to Cyber as one pull request** (`fel-agent-hub#27`). The Builder uses **the Mac Mini's existing
+  Claude sign-in**.
+- **The black-screen check learns about dark courts.** A court may declare itself dark on purpose; the check then judges the lit court
+  floor. A truly black screen is still caught. Only Orbit declares it.
+- **Unfinished public sections are hidden.** On `/team`, `/work-with-us`, `/press` and `/media-kit` a section that still holds an owner
+  blank or an EXAMPLE figure is not drawn for the public; an admin still sees every marker. **This supersedes the 2026-10-16 line
+  "PLACEHOLDER copy … LEAVE AS IS" for what the public sees**; the data itself is untouched and still the owner's to fill.

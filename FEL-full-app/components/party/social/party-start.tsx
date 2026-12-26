@@ -134,6 +134,7 @@ export function StartCountdown({ s }: { s: PartyState }) {
       c.patch({ start: null });
       if (!offer.seat) return;
       const q = new URLSearchParams({ net: offer.room, peer: offer.seat, party: '1' });
+      if (offer.st) q.set('st', offer.st);   // netd-redeploy: the signed seat (a party server that signs them); the match room reads it at its door
       // lane/br-online: how many are on their way, so the match starts the moment the last one has loaded
       if (offer.mode === 'adventure_br') q.set('n', String(Math.min(6, c.getState().members.filter((m) => m.connected).length)));
       // lane/hoops-online: a bracket game against a bot plays the bot's level (the host's bracket names the game in play)
@@ -169,7 +170,9 @@ export function StartCountdown({ s }: { s: PartyState }) {
           <p className="text-sm">The party is starting <b>{offer.title}</b>. It seats {(() => { const m = ONLINE_MODES.find((x) => x.id === offer.mode); return m ? humansFor(m, s.features) : 2; })()} — you&apos;re staying in the party this time.</p>
           {/* lane/online-play: a seat on the bench — the shared game, drawn here, nothing sent (netd: a w… peer) */}
           <button type="button" data-testid="party-start-watch" onClick={() => {
-            const q = new URLSearchParams({ net: offer.room, peer: `w${Math.random().toString(36).slice(2, 8)}`, party: '1' });
+            // netd-redeploy: the bench the party server signed for this member, when it signs seats; otherwise a name of the page's own
+            const q = new URLSearchParams({ net: offer.room, peer: offer.watch?.peer ?? `w${Math.random().toString(36).slice(2, 8)}`, party: '1' });
+            if (offer.watch) q.set('st', offer.watch.st);
             const venice = partyVeniceReturn(partyClient().getState().members);
             if (venice) { q.set(FROM_PARAM, FROM_VENICE); q.set(SPOT_PARAM, venice); writeReturn({ id: venice, route: offer.path }, Date.now()); }
             const city = venice ? null : partyCityReturn(partyClient().getState().members);   // lane/city-c2

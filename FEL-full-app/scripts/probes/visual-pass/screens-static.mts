@@ -3,6 +3,7 @@
 // answering empty) over ./screens-entry.tsx's wider list, served with public/ by scripts/probes/hoops-gap/serve.mjs.
 // What it shows is a NEW ACCOUNT'S EMPTY STATE of each screen; a screen that needs Babylon or real rows is listed as an error.
 //   npx tsx scripts/probes/visual-pass/screens-static.mts <outDir> [--only=a,b] [--sizes=phone,side,desk] [--port=3615]
+//   … --full                                                  the whole page instead of the first viewport
 //   … --entry=games --waits=25,60,95 --tap='tap to start'     ./games-entry.tsx (Babylon bundled): the game shells; pictures at those seconds
 // Writes <outDir>/static/<size>-<scene>.jpg (the first viewport) and <outDir>/screens-static.json (the in-page reading).
 import { chromium } from 'playwright-core';
@@ -23,6 +24,7 @@ const ONLY = (arg('only') ?? '').split(',').filter(Boolean);
 const SZ = ((arg('sizes') ?? 'phone,side,desk').split(',')) as SizeId[];
 const ENTRY = arg('entry') ?? 'screens';   // screens | games (Babylon bundled)
 const WAITS = (arg('waits') ?? '').split(',').filter(Boolean).map(Number);   // extra pictures at these seconds after ready (a game loading)
+const FULL = process.argv.includes('--full');   // the whole page, not the first viewport (a section under the fold: what did a change hide?)
 const TAP = arg('tap') ?? '';   // a button's name (regex) to press after the first wait
 const SITE = path.join(OUT, `site-${ENTRY}`);
 const SHOTS = path.join(OUT, ENTRY === 'screens' ? 'static' : ENTRY);
@@ -64,7 +66,7 @@ for (const size of SZ) {
       const err = await page.evaluate(() => document.body.dataset.a11yError ?? null);
       await page.waitForTimeout(700);
       const file = path.join(SHOTS, `${size}-${scene}.jpg`);
-      await page.screenshot({ path: file, type: 'jpeg', quality: 82, timeout: 150000 });
+      await page.screenshot({ path: file, type: 'jpeg', quality: 82, timeout: 150000, fullPage: FULL });
       let prev = 0;
       for (const [wi, w] of WAITS.entries()) {
         // a game's pre-game card is pictured at the first wait, then tapped away so the later waits show play and its HUD

@@ -9,18 +9,24 @@
 //   · OUT OF BOUNDS, and the throw-in spot [23, 17]
 //   · the THROW-IN: five seconds to release it [17]; after a made basket, from behind that end line
 //   · the GAME: to a target score, or on a game clock in halves or quarters with overtime on a tie [8]
-//   · who has the ball and what state the ball is in: LIVE / DEAD / INBOUND / FREE THROWS (a hook: fouls are not built) / OVER
+//   · who has the ball and what state the ball is in: LIVE / DEAD / INBOUND / FREE THROWS / OVER
+//   · FOULS (five-on-five foundations, owner 2026-12-25; ./fouls): the count, the bonus from the fifth team foul in a quarter, the
+//     foul-out at six, and the FREE THROWS as a ball state — `foul()` rules, `freeThrow(made)` is each shot, a miss of the last one
+//     is a live ball for the rebound [34, 41, 43]
 //
-// NOT here (slice 1): fouls and the team-foul bonus, free throws themselves, three seconds, five-second closely guarded, travelling,
-// goaltending, substitutions, timeouts, the alternating-possession arrow. core/Ref.ts has several of these for the half court.
+// NOT here: three seconds, five-second closely guarded, travelling, goaltending, substitutions, timeouts, the alternating-possession
+// arrow, technical and unsportsmanlike fouls, a loose-ball foul, a free-throw violation (stepping in early, an air ball).
+// core/Ref.ts has several of these for the half court.
 //
 // core/ShotClock.ts (the 1v1 / 3v3 player's clock) is NOT reused: it is a one-sided, ELITE-only HUD clock keyed on "ours" and a
 // possession token, with one length a mode; a 24 / 14 clock for both teams would have meant changing it under 3v3. It is untouched.
 //
-// EVERY NUMBER HERE IS NEW. The game's lengths are UNDECIDED (docs/OWNER-DECISIONS.md, "Not decided: game length"): they are config,
-// and the defaults are marked `assumption:`.
+// EVERY NUMBER HERE IS NEW. THE GAME'S LENGTH IS DECIDED (owner 2026-12-25): four 5-minute quarters, REC_LENGTH below. It is still
+// config: a caller may pass another, and the target-score game is kept as an option.
+import type { RuleId } from '../../core/Ref';
 import { attackEnd, inFrontcourt, isOutOfBounds, type End, type Team, type XZ } from './court';
 import { inboundAfterMake, inboundSpotFor, INBOUND_SEC, type InboundSpot } from './inbound';
+import { FoulBook, type FoulCall, type FoulKind } from './fouls';
 
 /** The shot clock (s). FIBA art. 29.1.1; the same in every major rule set. */
 export const SHOT_CLOCK_SEC = 24;
@@ -37,8 +43,12 @@ export type GameLength =
   /** A game clock: `periods` of `periodSec` (2 = halves, 4 = quarters), ends changed at half time, `overtimeSec` periods on a tie. */
   | { kind: 'clock'; periods: 2 | 4; periodSec: number; overtimeSec: number };
 
-/** assumption: a pickup game to 21 by ones-and-twos is NOT what this is; the default is a short timed game — four 3-minute quarters,
- *  a 90-second overtime — so a full game is ~12 minutes of clock. The owner has not decided the length; change it here or pass your own. */
+/** THE GAME (owner 2026-12-25: "Four 5-minute quarters"): 20 minutes of clock.
+ *  assumption: an overtime is 150 s — half a quarter, the same share of the game as the real rules' five minutes after forty
+ *  (FIBA art. 8.7) and as slice 1's 90 s after four 3-minute quarters. The owner chose the quarters, not the overtime. */
+export const REC_LENGTH: GameLength = { kind: 'clock', periods: 4, periodSec: 300, overtimeSec: 150 };
+/** Slice 1's stand-in from before the owner chose (four 3-minute quarters, a 90-second overtime). NOT the game's length any more:
+ *  kept because slice 1's tests and probe name it. The default is REC_LENGTH. */
 export const DEFAULT_LENGTH: GameLength = { kind: 'clock', periods: 4, periodSec: 180, overtimeSec: 90 };
 /** assumption: the target-score variant's default (first to 21, win by 2, capped at 25). */
 export const DEFAULT_TARGET: GameLength = { kind: 'target', target: 21, winBy: 2, cap: 25 };
@@ -53,7 +63,7 @@ export interface FullCourtConfig {
   firstBall: Team;
 }
 export const DEFAULT_CONFIG: FullCourtConfig = {
-  length: DEFAULT_LENGTH, shotClockSec: SHOT_CLOCK_SEC, offReboundSec: SHOT_CLOCK_OFF_REBOUND_SEC, backcourtSec: BACKCOURT_SEC,
+  length: REC_LENGTH, shotClockSec: SHOT_CLOCK_SEC, offReboundSec: SHOT_CLOCK_OFF_REBOUND_SEC, backcourtSec: BACKCOURT_SEC,
   inboundSec: INBOUND_SEC, firstBall: 0,
 };
 
@@ -64,7 +74,7 @@ export type BallState =
   | 'dead'
   /** An inbounder holds it out of bounds: the five-second count runs, the game clock and the shot clock do not. */
   | 'inbound'
-  /** A hook for the next slice: the caller runs the free throws and says when they are done. */
+  /** At the line: nothing runs. The caller reports each shot with `freeThrow(made)`; a miss of the last one makes the ball live. */
   | 'freeThrows'
   | 'over';
 
@@ -75,6 +85,13 @@ export type Violation = 'shot_clock' | 'eight_seconds' | 'backcourt' | 'out_of_b
 export type Whistle =
   | { t: 'violation'; kind: Violation; by: Team; ballTo: Team; spot: InboundSpot }
   | { t: 'made'; by: Team; points: number; ballTo: Team; spot: InboundSpot }
+  /** A foul, counted and ruled. `shots` > 0: free throws for seat `on` of the other team (the state is 'freeThrows'); 0: `ballTo`
+   *  throws in at `spot`. `counted`: the points of a basket that went in under the foul (an and-one), already on the score. */
+  | { t: 'foul'; rule: RuleId; kind: FoulKind; by: Team; seat: number; on: number; personal: number; teamFouls: number; bonus: boolean; shots: number; counted: number; ballTo: Team; spot: InboundSpot | null }
+  /** His sixth: the seat is an AI's from here. */
+  | { t: 'foul_out'; team: Team; seat: number }
+  /** One free throw. After the last: made → `spot` (the other team throws in, as after any basket); missed → `live` (rebound it). */
+  | { t: 'free_throw'; by: Team; seat: number; made: boolean; n: number; of: number; last: boolean; live: boolean; spot: InboundSpot | null }
   | { t: 'period_end'; period: number }
   | { t: 'game_over'; winner: Team | null };
 
@@ -110,6 +127,10 @@ export class FullCourtGame {
   /** The possession the offence holds was won live (a steal, a defensive board), not from a throw-in: the sim's fast-break read. */
   liveStart = false;
   elapsed = 0;
+  /** The foul count: personal by seat, team by quarter, who has fouled out. */
+  readonly fouls = new FoulBook();
+  /** The trip to the line in progress: who shoots, how many, how many taken and made. */
+  ft: { team: Team; seat: number; total: number; taken: number; made: number } | null = null;
 
   constructor(cfg: Partial<FullCourtConfig> = {}) {
     this.cfg = { ...DEFAULT_CONFIG, ...cfg };
@@ -254,7 +275,81 @@ export class FullCourtGame {
     return [{ t: 'violation', kind: 'out_of_bounds', by: lastTouch, ballTo: this.offence, spot }];
   }
 
-  /** HOOK (fouls are the next slice): stop play for `n` free throws by `shooter`'s team; `freeThrowsDone` restarts it. */
+  // ── fouls and the line (./fouls) ────────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * A FOUL, at `at` (world). Counts it (personal, team this quarter), rules on it and stops play:
+   *   · on a shot → free throws for the shooter (2, 3 on a three, 1 if it went in: then `points` count first);
+   *   · by the defence, not on a shot → the offence throws it in — or two free throws once the team is in the bonus;
+   *   · by the offence (a charge) → the other team's ball, never free throws.
+   * A sixth personal foul adds a `foul_out` whistle. Returns [] for a rule that is not a foul, or when the ball is not live.
+   */
+  foul(call: FoulCall & { at: XZ; points?: number }): Whistle[] {
+    if (this.state !== 'live') return [];
+    const r = this.fouls.record(call);
+    if (!r) return [];
+    const out: Whistle[] = [];
+    const fouled = (1 - call.by) as Team;
+    this.shotUp = false; this.rimTouched = false;
+    const counted = r.kind === 'shooting' && call.shot?.made ? Math.max(0, call.points ?? POINTS.two) : 0;
+    if (counted) this.score[fouled] += counted;
+    const say = (ballTo: Team, spot: InboundSpot | null) => {
+      out.push({ t: 'foul', rule: call.rule, kind: r.kind, by: call.by, seat: call.seat, on: call.on, personal: r.personal, teamFouls: r.teamFouls, bonus: r.bonus, shots: r.shots, counted, ballTo, spot });
+      if (r.fouledOut) out.push({ t: 'foul_out', team: call.by, seat: call.seat });
+    };
+    const won = counted ? this.winnerNow() : undefined;
+    if (won !== undefined) { say(fouled, null); this.state = 'over'; out.push({ t: 'game_over', winner: won }); return out; }
+    if (r.shots > 0) {
+      if (this.offence !== fouled) this.startPossession(fouled, false);   // (a foul on a team without the ball: it shoots, so it is the offence)
+      this.state = 'freeThrows'; this.spot = null;
+      this.ft = { team: fouled, seat: call.on, total: r.shots, taken: 0, made: 0 };
+      say(fouled, null);
+      return out;
+    }
+    if (r.kind === 'offensive') { const spot = inboundSpotFor(call.at); this.award(fouled, spot); say(fouled, spot); return out; }
+    // the defence fouled and it is not shots: the offence keeps the ball. FIBA art. 29.2.1 / 50: a new 24 in the backcourt; in the
+    // frontcourt the clock stays, or goes up to 14.
+    const spot = inboundSpotFor(call.at);
+    const front = inFrontcourt(this.attackEndOf(this.offence), call.at);
+    this.shotClock = front ? Math.max(this.shotClock, this.cfg.offReboundSec) : this.cfg.shotClockSec;
+    this.state = 'dead'; this.spot = spot; this.inboundSec = 0;
+    say(this.offence, spot);
+    return out;
+  }
+
+  /**
+   * One FREE THROW was taken. A make is one point. After the LAST one: made → the other team throws in from behind that end line,
+   * as after any basket; missed → the ball is LIVE off the rim (report who comes up with it with `rebound`).
+   * assumption: a missed free throw touches the rim (an air ball, a violation in the real rules, is not built).
+   */
+  freeThrow(made: boolean): Whistle[] {
+    const ft = this.ft;
+    if (this.state !== 'freeThrows' || !ft) return [];
+    const out: Whistle[] = [];
+    ft.taken++;
+    if (made) { ft.made++; this.score[ft.team] += POINTS.freeThrow; }
+    const last = ft.taken >= ft.total;
+    const w: Whistle = { t: 'free_throw', by: ft.team, seat: ft.seat, made, n: ft.taken, of: ft.total, last, live: false, spot: null };
+    out.push(w);
+    const won = made ? this.winnerNow() : undefined;
+    if (won !== undefined) { this.ft = null; this.state = 'over'; out.push({ t: 'game_over', winner: won }); return out; }
+    if (!last) return out;
+    this.ft = null;
+    if (made) {
+      const to = (1 - ft.team) as Team;
+      const spot = inboundAfterMake(this.attackEndOf(ft.team));
+      w.spot = spot;
+      if (this.cfg.length.kind === 'clock' && this.periodLeft <= 0) { this.endPeriod(out); return out; }
+      this.award(to, spot);
+      return out;
+    }
+    // missed: live off the rim. The shot clock is satisfied (the rim was touched); `rebound` resets it for whoever gets the ball.
+    w.live = true;
+    this.state = 'live'; this.shotUp = true; this.rimTouched = true;
+    return out;
+  }
+
+  /** The older hook (slice 1), kept: stop play for free throws the CALLER runs whole; `freeThrowsDone` restarts it. */
   freeThrows(): void { if (this.state === 'live' || this.state === 'dead') this.state = 'freeThrows'; }
   /** The free throws are over: `made` points to `by`, then `ballTo` throws in (or rebounds it, the caller's call next slice). */
   freeThrowsDone(by: Team, points: number, ballTo: Team): Whistle[] {
@@ -310,6 +405,7 @@ export class FullCourtGame {
     if (regulationDone && this.score[0] !== this.score[1]) { this.state = 'over'; out.push({ t: 'game_over', winner: this.score[0] > this.score[1] ? 0 : 1 }); return; }
     this.period++;
     this.periodLeft = regulationDone ? L.overtimeSec : L.periodSec;
+    this.fouls.newPeriod(this.period, L.periods);
     // assumption: each period starts with a throw-in at the centre line, the teams taking turns from the first ball (the real game's
     // alternating-possession arrow, without the jump ball that sets it)
     const team = ((this.cfg.firstBall + this.period - 1) % 2) as Team;

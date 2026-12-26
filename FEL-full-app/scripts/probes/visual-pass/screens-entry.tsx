@@ -8,7 +8,7 @@ import { TabBar } from '@/components/shell/tab-bar';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each page takes its own props; the scene supplies them
 type PageModule = { default: (props: any) => Promise<ReactNode> | ReactNode };
 
-const SCENES: Record<string, { path: string; signedIn: boolean; load: () => Promise<PageModule>; props?: Record<string, unknown> }> = {
+const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; load: () => Promise<PageModule>; props?: Record<string, unknown> }> = {
   'landing': { path: '/', signedIn: false, load: () => import('@/app/page'), props: { searchParams: {}, params: {} } },
   'login': { path: '/login', signedIn: false, load: () => import('@/app/login/page'), props: { searchParams: {}, params: {} } },
   'signup': { path: '/signup', signedIn: false, load: () => import('@/app/signup/page'), props: { searchParams: {}, params: {} } },
@@ -63,6 +63,14 @@ const SCENES: Record<string, { path: string; signedIn: boolean; load: () => Prom
   'live': { path: '/live', signedIn: true, load: () => import('@/app/live/page'), props: { searchParams: {}, params: {} } },
   'camp': { path: '/camp', signedIn: false, load: () => import('@/app/camp/page'), props: { searchParams: {}, params: {} } },
   'team': { path: '/team', signedIn: false, load: () => import('@/app/team/page'), props: { searchParams: {}, params: {} } },
+  // owner 2026-12-26 ("Hide the unfinished sections"): the four public pages as the public sees them, and as the signed-in admin does (-owner)
+  'work-with-us': { path: '/work-with-us', signedIn: false, load: () => import('@/app/work-with-us/page'), props: { searchParams: {}, params: {} } },
+  'press': { path: '/press', signedIn: false, load: () => import('@/app/press/page'), props: { searchParams: {}, params: {} } },
+  'media-kit': { path: '/media-kit', signedIn: false, load: () => import('@/app/media-kit/page'), props: { searchParams: {}, params: {} } },
+  'team-owner': { path: '/team', signedIn: true, role: 'admin', load: () => import('@/app/team/page'), props: { searchParams: {}, params: {} } },
+  'work-with-us-owner': { path: '/work-with-us', signedIn: true, role: 'admin', load: () => import('@/app/work-with-us/page'), props: { searchParams: {}, params: {} } },
+  'press-owner': { path: '/press', signedIn: true, role: 'admin', load: () => import('@/app/press/page'), props: { searchParams: {}, params: {} } },
+  'media-kit-owner': { path: '/media-kit', signedIn: true, role: 'admin', load: () => import('@/app/media-kit/page'), props: { searchParams: {}, params: {} } },
 };
 
 
@@ -72,7 +80,7 @@ const scene = (location.hash.slice(1).split('?')[0] || 'play');
 const cfg = SCENES[scene] ?? Object.values(SCENES)[0];
 w.__SCENE = scene;
 w.__PATH = cfg.path;
-w.__SESSION = cfg.signedIn ? { user: { id: 'u1', name: 'Jordan Reyes', email: 'jordan@example.com' }, expires: '2099-01-01' } : null;
+w.__SESSION = cfg.signedIn ? { user: { id: 'u1', name: 'Jordan Reyes', email: 'jordan@example.com', ...(cfg.role ? { role: cfg.role } : {}) }, expires: '2099-01-01' } : null;
 try { localStorage.clear(); } catch { /* a fresh page anyway */ }
 
 // Every API answers "nothing yet": the page's empty state, which is what a new account sees.
