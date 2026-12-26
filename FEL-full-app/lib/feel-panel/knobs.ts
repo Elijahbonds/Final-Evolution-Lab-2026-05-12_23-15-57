@@ -2625,6 +2625,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phase A3. The PRQ ring is drawn once it has a number (never an empty ring and a dash), and the Play screen six doors are an even two-column grid on a phone. Wider screens unchanged. Not a play page: the shipped value, changed by a commit.',
   },
   {
+    id: 'ui.oneStartCard', label: 'Start card: title, one start button, the rest under Options (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/firstRun.ts ONE_START_CARD',
+    hint: 'Quality plan Q6. Ships OFF: the owner has not answered decision 7. At 1 the controls table and every picker fold under one Options button and the start button is the one cyan. Not a physics number.',
+  },
+  {
     id: 'ui.cardOverlapFixes', label: 'USB line in the dots menu upright, end title balanced, home fits sideways, sign-in glow not cut (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/firstRun.ts CARD_OVERLAP_FIXES',
     hint: 'Phase A3. Before play on an upright phone the USB controller line sat on the loading card venue line: it is in the dots menu there (same words). The results card title wraps balanced, so no word is left alone. The home page fits a phone held sideways (PLAY NOW on the first screen) and the sign-in card glow is no longer cut. Off: as before.',

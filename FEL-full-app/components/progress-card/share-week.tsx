@@ -69,7 +69,7 @@ export function ShareWeek({ minor, phoneOnly }: { minor: boolean; phoneOnly: boo
 
   const btn = 'inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-bold transition-colors disabled:opacity-50';
   return (
-    <section aria-labelledby="share-week-h" className="mt-6 rounded-2xl border border-white/[0.07] bg-[#0c0c11] p-4">
+    <section aria-labelledby="share-week-h" className="mt-6 rounded-2xl border border-white/[0.07] bg-fel-surface p-4">
       <h2 id="share-week-h" className="fel-heading text-[16px] font-bold text-white">Share your week</h2>
       <p className="mt-1 text-base leading-snug text-white/50">
         An image of this card. You see it first; nothing is posted unless you share it.
@@ -82,18 +82,18 @@ export function ShareWeek({ minor, phoneOnly }: { minor: boolean; phoneOnly: boo
           <input type="checkbox" checked={withName} data-share-name="choice"
             onChange={(e) => { setWithName(e.target.checked); setPhase({ kind: 'idle' }); setSaid(null); }}
             className="peer sr-only" />
-          <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[12px] peer-focus-visible:ring-2 peer-focus-visible:ring-[#00E5FF] ${withName ? 'border-[#00E5FF] bg-[#00E5FF]/20 text-[#00E5FF]' : 'border-white/30'}`}>{withName ? '✓' : ''}</span>
+          <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[12px] peer-focus-visible:ring-2 peer-focus-visible:ring-fel-cyan ${withName ? 'border-fel-cyan bg-fel-cyan/20 text-fel-cyan' : 'border-white/30'}`}>{withName ? '✓' : ''}</span>
           Put my name on it
         </label>
       )}
       {phase.kind !== 'ready' && (
         <button type="button" onClick={make} disabled={phase.kind === 'making'} data-testid="share-week-make"
-          className={`${btn} mt-3 border border-[#00E5FF]/45 bg-[#00E5FF]/[0.1] text-white hover:bg-[#00E5FF]/20`}>
-          {phase.kind === 'making' ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <ImageIcon aria-hidden className="h-4 w-4 text-[#00E5FF]" />}
+          className={`${btn} mt-3 border border-fel-cyan/45 bg-fel-cyan/[0.1] text-white hover:bg-fel-cyan/20`}>
+          {phase.kind === 'making' ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <ImageIcon aria-hidden className="h-4 w-4 text-fel-cyan" />}
           {phase.kind === 'making' ? 'Making the image…' : 'Make the image'}
         </button>
       )}
-      {phase.kind === 'failed' && <p role="alert" className="mt-2 text-[12px] text-[#FF7A2F]">{phase.why}</p>}
+      {phase.kind === 'failed' && <p role="alert" className="mt-2 text-[12px] text-fel-ember">{phase.why}</p>}
       {phase.kind === 'ready' && (
         <div className="mt-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- a blob: URL of the image about to be shared */}
@@ -101,8 +101,8 @@ export function ShareWeek({ minor, phoneOnly }: { minor: boolean; phoneOnly: boo
             className="h-auto w-full max-w-[240px] rounded-xl border border-white/10" />
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={share} data-testid="share-week-share"
-              className={`${btn} border border-[#00E5FF]/45 bg-[#00E5FF]/[0.14] text-white hover:bg-[#00E5FF]/25`}>
-              <Share2 aria-hidden className="h-4 w-4 text-[#00E5FF]" /> Share
+              className={`${btn} border border-fel-cyan/45 bg-fel-cyan/[0.14] text-white hover:bg-fel-cyan/25`}>
+              <Share2 aria-hidden className="h-4 w-4 text-fel-cyan" /> Share
             </button>
             <button type="button" onClick={save} className={`${btn} border border-white/10 text-white/75 hover:bg-white/[0.05]`}>
               <Download aria-hidden className="h-4 w-4" /> Save
@@ -110,7 +110,7 @@ export function ShareWeek({ minor, phoneOnly }: { minor: boolean; phoneOnly: boo
           </div>
         </div>
       )}
-      {said && <p role="status" className="mt-2 text-[12px] text-[#00FF9D]">{said}</p>}
+      {said && <p role="status" className="mt-2 text-[12px] text-fel-emerald">{said}</p>}
     </section>
   );
 }

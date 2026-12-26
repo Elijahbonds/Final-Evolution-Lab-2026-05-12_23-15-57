@@ -58,16 +58,16 @@ export function DrillRunning({ slot, drillId, onHurt }: { slot: DrillRunningSlot
         </div>
         {step?.rep && (
           <p className="shrink-0 text-right" data-daily-rep={`${step.rep.at}/${step.rep.of}`}>
-            <span className="block font-mono text-[48px] font-black leading-none tabular-nums text-[#00FF9D]">{step.rep.at}</span>
+            <span className="block font-mono text-[48px] font-black leading-none tabular-nums text-fel-emerald">{step.rep.at}</span>
             <span className="font-mono text-[13px] text-white/55">/ {step.rep.of}</span>
           </p>
         )}
       </div>
 
       {step?.rest ? (
-        <div className="rounded-2xl border border-[#00E5FF]/30 bg-[#00E5FF]/[0.06] p-5 text-center" data-daily-rest>
+        <div className="rounded-2xl border border-fel-cyan/30 bg-fel-cyan/[0.06] p-5 text-center" data-daily-rest>
           <p className="text-4xl font-black text-white">{REST_TITLE}</p>
-          <p className="mt-1 font-mono text-6xl font-black tabular-nums text-[#00E5FF]" aria-live="polite">{left !== null ? clock(left) : ''}</p>
+          <p className="mt-1 font-mono text-6xl font-black tabular-nums text-fel-cyan" aria-live="polite">{left !== null ? clock(left) : ''}</p>
         </div>
       ) : null}
 
@@ -88,7 +88,7 @@ export function DrillRunning({ slot, drillId, onHurt }: { slot: DrillRunningSlot
       {phase?.pacer && run && <BreathPacer spec={{ ...phase.pacer, restSec: 0 }} elapsedSec={run.phaseSec} size="sm" id="daily-drill" />}
 
       {/* always on screen: pause, stop, and the pain stop (the existing pain check-in) */}
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-white/10 bg-[#050505]/95 px-4 py-3 md:bottom-0" data-daily-controls>
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-white/10 bg-fel-bg/95 px-4 py-3 md:bottom-0" data-daily-controls>
         <div className="mx-auto flex max-w-3xl gap-2">
           <button type="button" onClick={slot.pause} data-daily-pause className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/25 text-[15px] font-bold text-white">
             <Pause aria-hidden className="h-4 w-4" /> {PAUSE_LABEL}
@@ -108,7 +108,7 @@ export function DrillRunning({ slot, drillId, onHurt }: { slot: DrillRunningSlot
 export function ClaimLine({ claim }: { claim: Claim }) {
   if (claim.state === 'done') {
     return (
-      <p className="flex items-start gap-2 rounded-xl border border-[#00FF9D]/35 bg-[#00FF9D]/[0.07] px-3 py-2.5 text-[15px] text-white" data-daily-claim="done">
+      <p className="flex items-start gap-2 rounded-xl border border-fel-emerald/35 bg-fel-emerald/[0.07] px-3 py-2.5 text-[15px] text-white" data-daily-claim="done">
         <CheckCircle2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-[#00FF9D]" />
         <span>{doneLine(claim.amount, claim.streakDays)}</span>
       </p>
@@ -124,7 +124,7 @@ export function DrillResultView({ slot, drillId, refs, tomorrow, claim }: { slot
   const done = slot.result.status === 'complete';
   const row = (label: string, text: string, key: string) => (
     <div className="rounded-xl bg-white/[0.04] px-4 py-3" data-daily-read={key}>
-      <p className="font-mono text-[12px] font-bold uppercase tracking-[0.14em] text-[#00E5FF]">{label}</p>
+      <p className="font-mono text-[12px] font-bold uppercase tracking-[0.14em] text-fel-cyan">{label}</p>
       <p className="mt-1 text-[16px] leading-snug text-white">{text}</p>
     </div>
   );
@@ -138,7 +138,7 @@ export function DrillResultView({ slot, drillId, refs, tomorrow, claim }: { slot
       <p className="text-[12px] text-white/50">{RESULT_ESTIMATE_LINE}</p>
       <p className="text-[12px] text-white/50" data-drill-kept>{KEPT_LINE}</p>
       <div className="flex flex-col gap-2 pt-1">
-        <Link href="/train" className="flex min-h-[48px] items-center justify-center rounded-2xl bg-[#00FF9D] text-[16px] font-black text-black" data-daily-back>Back to Train</Link>
+        <Link href="/train" className="flex min-h-[48px] items-center justify-center rounded-2xl bg-fel-emerald text-[16px] font-black text-black" data-daily-back>Back to Train</Link>
         <button type="button" onClick={slot.again} className="min-h-[44px] rounded-2xl border border-white/20 text-[15px] font-bold text-white/80">{START_AGAIN_LABEL}</button>
       </div>
     </section>

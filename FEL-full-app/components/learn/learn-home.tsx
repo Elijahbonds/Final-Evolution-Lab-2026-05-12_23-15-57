@@ -28,6 +28,7 @@ import { warmLessonDemo } from '@/components/education/warm-demo';
 import { demoForLesson } from '@/lib/education/lessonDemo';
 import { continueTarget } from './continue';
 import { practiceRows } from './practice';
+import { roomOpen } from '@/lib/nav/rooms';
 
 /** The hero picture: the owner's own dunk photograph (public/brand, credited in lib/credits/credits.ts, owner-brand). */
 export const LEARN_HERO_IMAGE = '/brand/bonds-dunk-arena.jpg';
@@ -116,7 +117,7 @@ export function LearnHome() {
           <div className="mt-2">
             <ListRow href="/learn/feed" icon={Layers} title="Quick cards" line="A minute at a time. Reviews come back." testId="learn-feed-door" />
             {/* PLAT-P10 (EDU-01): the teacher platform's door (opens soon until the teacher SQL is applied) */}
-            <ListRow href="/teach" icon={GraduationCap} title="Teach on FEL" line="Apply, then build a free course." testId="learn-teach-door" />
+            {roomOpen('/teach') && <ListRow href="/teach" icon={GraduationCap} title="Teach on FEL" line="Apply, then build a free course." testId="learn-teach-door" />}
           </div>
         </section>
 

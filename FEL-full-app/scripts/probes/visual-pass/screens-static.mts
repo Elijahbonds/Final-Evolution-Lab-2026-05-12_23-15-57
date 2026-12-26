@@ -3,6 +3,7 @@
 // answering empty) over ./screens-entry.tsx's wider list, served with public/ by scripts/probes/hoops-gap/serve.mjs.
 // What it shows is a NEW ACCOUNT'S EMPTY STATE of each screen; a screen that needs Babylon or real rows is listed as an error.
 //   npx tsx scripts/probes/visual-pass/screens-static.mts <outDir> [--only=a,b] [--sizes=phone,side,desk] [--port=3615]
+//   … --babylon                                               bundle the engine too (the start-card scenes card-<mode> need it)
 //   … --full                                                  the whole page instead of the first viewport
 //   … --entry=games --waits=25,60,95 --tap='tap to start'     ./games-entry.tsx (Babylon bundled): the game shells; pictures at those seconds
 // Writes <outDir>/static/<size>-<scene>.jpg (the first viewport) and <outDir>/screens-static.json (the in-page reading).
@@ -31,7 +32,7 @@ const SHOTS = path.join(OUT, ENTRY === 'screens' ? 'static' : ENTRY);
 fs.mkdirSync(SHOTS, { recursive: true });
 
 if (!fs.existsSync(path.join(SITE, 'pages.js')) || process.env.REBUILD === '1') {
-  await buildRig(SITE, { entry: path.join(HERE, `${ENTRY}-entry.tsx`), fontBase: '/__fonts', ...(ENTRY === 'games' ? { external: ['@mediapipe/tasks-vision'] } : {}) });
+  await buildRig(SITE, { entry: path.join(HERE, `${ENTRY}-entry.tsx`), fontBase: '/__fonts', ...(ENTRY === 'games' || process.argv.includes('--babylon') ? { external: ['@mediapipe/tasks-vision'] } : {}) });
   fs.mkdirSync(path.join(SITE, '__fonts'), { recursive: true });
   for (const f of fs.readdirSync(path.join(APP, 'app/fonts'))) fs.copyFileSync(path.join(APP, 'app/fonts', f), path.join(SITE, '__fonts', f));
   // VISUAL-PASS-2: the a11y rig's page has Tailwind and theme.css only; the app's layout also loads app/game-surface.css (the

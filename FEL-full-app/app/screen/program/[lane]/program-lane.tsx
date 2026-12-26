@@ -91,8 +91,8 @@ export function LaneBody({ lane, s, dunkHref = null }: { lane: LaneSlug; s: Scre
         <p {...notice('medical')} className="text-[16px] text-white/60">{DISCLAIMER}</p>
         <StopLine />
       </div>
-      <section data-lane-header className="rounded-3xl border border-[#00E5FF]/30 bg-[#00E5FF]/[0.05] p-4">
-        <div className="flex items-center gap-2 text-[#00E5FF]"><Dumbbell aria-hidden className="h-5 w-5" /><span className="text-[16px] font-bold uppercase tracking-[0.16em]">Program lane</span></div>
+      <section data-lane-header className="rounded-3xl border border-fel-cyan/30 bg-fel-cyan/[0.05] p-4">
+        <div className="flex items-center gap-2 text-fel-cyan"><Dumbbell aria-hidden className="h-5 w-5" /><span className="text-[16px] font-bold uppercase tracking-[0.16em]">Program lane</span></div>
         <h2 className="mt-1 text-[22px] font-black leading-tight">{L.name}</h2>
         <div className="mt-1.5"><BandChip band={band} /></div>
       </section>

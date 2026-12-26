@@ -145,21 +145,21 @@ export function VeniceStage({ signedIn }: { signedIn: boolean }) {
           <div className="mt-2 flex flex-col gap-2">
             {boat && (
               <button type="button" data-testid="venice-boat" onClick={takeBoat}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black">
                 <Sailboat aria-hidden className="h-4 w-4" /> Take the boat to the coast
                 {wayfinding && !touch && <span className="ml-1 rounded border border-black/30 px-1 text-xs font-bold" aria-hidden>Enter · X</span>}
               </button>
             )}
             {gate && (
               <button type="button" data-testid="venice-story" onClick={enterStory}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black">
                 <BookOpen aria-hidden className="h-4 w-4" /> {STORY_PLAY_LABEL}
                 {wayfinding && !touch && <span className="ml-1 rounded border border-black/30 px-1 text-xs font-bold" aria-hidden>Enter · X</span>}
               </button>
             )}
             {choices.map((choice, index) => (
               <button key={choice.mode} type="button" data-testid={index === 0 ? 'venice-play' : `venice-play-${choice.mode}`} onClick={() => play(choice.href)}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black">
                 <Play aria-hidden className="h-4 w-4" /> {signedIn ? `Play ${choice.label}` : `Sign in to play ${choice.label}`}
                 {index === 0 && wayfinding && !touch && <span className="ml-1 rounded border border-black/30 px-1 text-xs font-bold" aria-hidden>Enter · X</span>}
               </button>

@@ -115,7 +115,7 @@ function Running({ view, drill, onEnd }: { view: LiveDrillView; drill: Drill; on
       {phase?.pacer && run && (
         <BreathPacer spec={{ ...phase.pacer, restSec: 0 }} elapsedSec={run.phaseSec} size="md" id="drill" />
       )}
-      {view.caption && <p className="text-sm text-[#00E5FF]" data-drill-caption>Coach: {view.caption}</p>}
+      {view.caption && <p className="text-sm text-fel-cyan" data-drill-caption>Coach: {view.caption}</p>}
       <button type="button" onClick={onEnd} className="rounded-2xl border border-white/20 px-4 py-2.5 text-sm font-bold text-white/75">End the drill</button>
     </section>
   );
@@ -178,7 +178,7 @@ export function DrillLive({ drill, onLeave, onResult, keptLine, renderRunning, r
   } else if ((view.phase === 'setup' || view.phase === 'paused') && body.stage !== 'off') {
     stage = body.collapsed ? (
       <button type="button" onClick={() => bodyPlay.collapse(false)}
-        className="rounded-full border border-[#00FF9D]/50 px-3 py-1 text-[12px] font-bold text-[#00FF9D]">Space check on · Show</button>
+        className="rounded-full border border-fel-emerald/50 px-3 py-1 text-[12px] font-bold text-fel-emerald">Space check on · Show</button>
     ) : (
       <div className="relative min-h-[78vh] overflow-hidden rounded-2xl" data-drill-space="">
         {/* body play's panel offers "Wake-up first?" once the space is set (WARMUP_HREF, a link to this page): here the

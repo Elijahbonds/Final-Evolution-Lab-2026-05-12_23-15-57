@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { PublicTopBar } from '@/components/public-chrome';
 import { EXAMPLE_RATE_NOTE } from '@/lib/creator/creatorCatalog';
+import { Title } from '@/components/ui/fel/title';
 
 /**
  * Shared chrome for /team, /media-kit and /work-with-us. Same look as the Press frame.
@@ -35,7 +36,7 @@ export function CreatorFrame({
             <p className="text-[12px] font-semibold uppercase tracking-[0.22em] text-white/50">
               <Link href="/" className="inline-flex min-h-11 items-center hover:text-white/70">Final Evolution Lab</Link>
             </p>
-            <h1 className="fel-heading text-[30px] text-white sm:text-5xl">{title}</h1>
+            <Title>{title}</Title>
             <p className="mt-2 max-w-xl text-base text-white/60">{lede}</p>
           </div>
           <nav className="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-wider">

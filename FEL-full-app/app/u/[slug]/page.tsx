@@ -58,7 +58,7 @@ export default async function ViewProfilePage({ params }: { params: { slug: stri
     <TabPage eyebrow={answer.as === 'coach' ? 'Your athlete' : 'Profile'} title={data.identity.name} accent="#FFD700">
       {self && (
         <p className="mb-5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-[12px] text-white/60">
-          This is how {as === 'public' ? 'anyone with your link' : 'your coaches'} see{as === 'public' ? 's' : ''} your profile. <Link href="/profile" className="font-bold text-[#00E5FF] underline-offset-2 hover:underline">Back to yours</Link>
+          This is how {as === 'public' ? 'anyone with your link' : 'your coaches'} see{as === 'public' ? 's' : ''} your profile. <Link href="/profile" className="font-bold text-fel-cyan underline-offset-2 hover:underline">Back to yours</Link>
         </p>
       )}
       <ProgressHeader data={data} viewer />

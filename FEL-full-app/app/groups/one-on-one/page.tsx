@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { oneOnOneBoard, type GroupDb } from '@/lib/group-booking/server';
 import { SHOP_LOOK as L } from '@/components/shop/look';
 import { OneOnOneBooker, type OneOnOneView } from '@/components/group-booking/one-on-one-booker';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Book a 1:1 · Final Evolution', robots: { index: false, follow: true } };
@@ -19,7 +20,7 @@ export default async function OneOnOnePage() {
   return (
     <main className={L.page} data-page="one-on-one">
       <p className={L.eyebrow}>Train 1:1</p>
-      <h1 className={L.title}>Book a session</h1>
+      <Title className="mt-2">Book a session</Title>
       <OneOnOneBooker view={view} />
       <div className={L.section}><Link href="/groups" className={L.buy}>Groups</Link></div>
     </main>

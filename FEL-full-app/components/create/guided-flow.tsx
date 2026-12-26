@@ -31,6 +31,7 @@ import type { ScenePublishPayload } from '@/components/creator/modes/scene-mode'
 import type { CookingPublishPayload } from '@/components/creator/modes/cooking-mode';
 import type { WritingPublishPayload } from '@/components/creator/modes/writing-mode';
 import type { FashionPublishPayload } from '@/components/creator/modes/fashion-mode';
+import { Title } from '@/components/ui/fel/title';
 /** LANG-PASS L2: the 402 card-slot answer is a sentence for the player; other thrown errors are not shown. */
 class SlotsFullError extends Error {}
 const slotsLine = (e: unknown): boolean => e instanceof SlotsFullError;
@@ -136,7 +137,7 @@ export default function GuidedFlow({ discipline, entry, ...props }: FlowProps & 
     const v = statusOf(done, ctx);
     return (
       <div className="mx-auto max-w-2xl p-5 text-neutral-100" data-qa="submitted">
-        <h1 className="text-3xl font-black">{v.status === 'pending' ? 'Submitted for review' : 'Saved'}</h1>
+        <Title>{v.status === 'pending' ? 'Submitted for review' : 'Saved'}</Title>
         <p className="mt-2 text-sm text-neutral-300">“{done.title}” · <span className="font-bold">{v.label}</span></p>
         {v.detail && <p className="mt-1 text-sm text-neutral-400">{v.detail}</p>}
         {v.status === 'pending' && <p className="mt-3 text-sm text-neutral-400">You will see a note here on Create when it is approved, or why it was not.</p>}

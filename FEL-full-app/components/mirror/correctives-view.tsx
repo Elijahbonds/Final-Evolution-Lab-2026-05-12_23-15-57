@@ -21,6 +21,7 @@ import { BAND_DRILLS, CORRECTIVE_CAUTION, MIRROR_SIGNAL_READ, breathFor, dosageF
 import { RELEASE_ZONES, releaseProtocol } from '@/lib/babylon/nexus/neuro-mirror/rules/smr-pin-stretch';
 import { CAMERA_NOT_DIAGNOSIS, type YouthGate } from '@/lib/mirror/screenCorrectives';
 import { sentence } from './session-correctives';
+import { Title } from '@/components/ui/fel/title';
 
 export interface CorrectivesViewProps {
   youth: YouthGate;
@@ -52,8 +53,8 @@ export function CorrectivesView({ youth, program, hold = null }: CorrectivesView
           <ArrowLeft className="h-[18px] w-[18px]" />
         </Link>
         <div className="min-w-0">
-          <p className="font-mono text-[12px] font-bold uppercase tracking-[0.22em] text-[#00E5FF]">The Mirror</p>
-          <h1 className="fel-heading truncate pb-[2px] text-[22px] font-black leading-tight tracking-tight text-white md:text-[26px]">Correctives</h1>
+          <p className="font-mono text-[12px] font-bold uppercase tracking-[0.22em] text-fel-cyan">The Mirror</p>
+          <Title kind="sheet" className="truncate pb-[2px]">Correctives</Title>
         </div>
       </header>
 
@@ -69,7 +70,7 @@ export function CorrectivesView({ youth, program, hold = null }: CorrectivesView
       ) : hold ? (
         <p data-correctives-hold className="mt-5 rounded-2xl border border-white/8 bg-white/[0.02] p-5 text-[16px] leading-relaxed text-white/65">
           {hold}{' '}
-          <Link href="/play/mirror" className="font-semibold text-[#00E5FF] hover:underline">Open the Mirror</Link>
+          <Link href="/play/mirror" className="font-semibold text-fel-cyan hover:underline">Open the Mirror</Link>
         </p>
       ) : (
         <>
@@ -94,7 +95,7 @@ export function CorrectivesView({ youth, program, hold = null }: CorrectivesView
                 const d = BAND_DRILLS[sig];
                 const b = breathFor(sig, 4);
                 return (
-                  <li key={sig} data-band={sig} className="rounded-xl border border-[#00E5FF]/20 bg-black/20 px-4 py-3 text-[12.5px] leading-relaxed">
+                  <li key={sig} data-band={sig} className="rounded-xl border border-fel-cyan/20 bg-black/20 px-4 py-3 text-[12.5px] leading-relaxed">
                     <p className="text-[14px] font-semibold text-white/85">{d.title}</p>
                     <p className="mt-0.5 text-white/50">For a set where the camera read {MIRROR_SIGNAL_READ[sig]}.</p>
                     <p className="mt-1 text-white/65">{d.setup}</p>

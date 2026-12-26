@@ -35,7 +35,7 @@ export function TogetherChips({ on }: { on: boolean }) {
     <div aria-hidden className="pointer-events-none absolute inset-0 z-[5]">
       {chips.map((c) => (
         <span key={c.peer} data-testid="city-friend-chip" style={{ left: c.x, top: c.y }}
-          className="absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-full bg-black/70 px-2 py-0.5 text-xs font-bold text-[#facc15]">{c.name}</span>
+          className="absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-full bg-black/70 px-2 py-0.5 text-xs font-bold text-fel-them">{c.name}</span>
       ))}
     </div>
   );
@@ -122,7 +122,7 @@ export function TogetherPortalLines({ on, portals, party }: { on: boolean; porta
             <p className="text-sm text-white/80">{`${list(names)} ${names.length > 1 ? 'are' : 'is'} playing ${p.title} now.`}</p>
             {hrefs ? (
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" data-testid="city-made-join" onClick={() => { if (hrefs.join) router.push(hrefs.join); else if (p.def && p.ver) t?.joinMade(p.def, p.ver); }} className="min-h-[44px] rounded-xl bg-[#facc15] px-2 text-sm font-bold text-black">Join</button>
+                <button type="button" data-testid="city-made-join" onClick={() => { if (hrefs.join) router.push(hrefs.join); else if (p.def && p.ver) t?.joinMade(p.def, p.ver); }} className="min-h-[44px] rounded-xl bg-fel-them px-2 text-sm font-bold text-black">Join</button>
                 <button type="button" data-testid="city-made-watch" onClick={() => router.push(hrefs.watch)} className="min-h-[44px] rounded-xl border border-white/30 px-2 text-sm font-bold">Watch</button>
               </div>
             ) : <p data-testid="city-made-soon" className="text-sm text-white/60">Joining and watching made games online opens soon. Practice only: no session, no pay.</p>}

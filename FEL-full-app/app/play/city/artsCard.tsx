@@ -43,7 +43,7 @@ export function ArtsCardBody({ door, flags, signedIn, canEnter, onOpen, onEnter 
       </div>
       {canEnter && (
         <button type="button" data-testid="city-arts-enter" onClick={onEnter}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#facc15]/60 px-4 text-base font-bold text-white">
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-fel-them/60 px-4 text-base font-bold text-white">
           <DoorOpen aria-hidden className="h-4 w-4" /> Go inside
         </button>
       )}
@@ -53,7 +53,7 @@ export function ArtsCardBody({ door, flags, signedIn, canEnter, onOpen, onEnter 
 
 export function RoomExitBody({ name, onExit }: { name: string; onExit: () => void }) {
   return (
-    <button type="button" data-testid="city-room-exit" onClick={onExit} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
+    <button type="button" data-testid="city-room-exit" onClick={onExit} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black">
       <DoorClosed aria-hidden className="h-4 w-4" /> Step outside{name ? ` of ${name.replace(/ \(.*\)$/, '')}` : ''}
     </button>
   );

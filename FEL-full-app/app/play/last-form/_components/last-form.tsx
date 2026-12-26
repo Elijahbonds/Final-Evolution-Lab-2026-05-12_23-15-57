@@ -14,6 +14,7 @@ import { Bracket } from '@/components/hoops/last-form-bracket';
 import { loadCup, saveCup } from '@/lib/hoops/lastFormStore';
 import { TIERS, type Tier } from '@/lib/babylon/core/Difficulty';
 import { useCourtMenuMusic } from '@/components/hoops/court-menu-music';   // lane/hoops-sound: the bracket's own groove
+import { Title } from '@/components/ui/fel/title';
 
 const GOLD = '#facc15', CYAN = '#22d3ee', PINK = '#f43f5e';
 const MODE_LABEL: Record<CupMode, string> = { onevone: '1V1', threevthree: '3V3' };
@@ -25,7 +26,7 @@ function Pick<T extends string | number>({ label, value, options, onPick, name }
       <div className="flex gap-2">
         {options.map((o) => (
           <button key={String(o)} type="button" onClick={() => onPick(o)} aria-pressed={o === value}
-            className={`rounded-full border px-4 py-1.5 text-sm font-black ${o === value ? 'border-[#facc15] bg-[#facc15] text-black' : 'border-white/25 text-white/80 hover:bg-white/10'}`}>
+            className={`rounded-full border px-4 py-1.5 text-sm font-black ${o === value ? 'border-fel-them bg-fel-them text-black' : 'border-white/25 text-white/80 hover:bg-white/10'}`}>
             {name(o)}
           </button>
         ))}
@@ -59,7 +60,7 @@ export function LastFormStanding({ playerName }: { playerName: string }) {
       <div className="mx-auto max-w-4xl space-y-5">
         <header className="space-y-1">
           <p className="text-[12px] font-black tracking-[0.35em] text-fel-dim">HOOPS · TOURNAMENT</p>
-          <h1 className="text-3xl font-black tracking-wide">LAST FORM STANDING</h1>
+          <Title>LAST FORM STANDING</Title>
           <p className="text-sm text-white/65">Single elimination. Win and you evolve to the next round; lose and you are out. Bots fill every empty spot.</p>
         </header>
 

@@ -41,6 +41,7 @@ import { CUE_TAGS, adultCsv, adultShareText, sessionSummary, type Rep, type Summ
 import { HandsUpGesture } from '@/lib/session-setup/gesture';
 import { ScanSaveCard } from '@/components/privacy/scan-save-card';
 import { naturalSpeaker } from '@/lib/babylon/audio/voice/speakNatural';
+import { Title } from '@/components/ui/fel/title';
 
 const CYAN = '#00E5FF';
 const GOLD = '#FFD700';
@@ -628,7 +629,7 @@ export default function ProveIt({
       {!watching && (<>
       <div className="flex items-center gap-3">
         <Camera className="h-8 w-8" style={{ color: PINK }} />
-        <h1 className="fel-heading text-3xl font-bold">PROVE <span style={{ color: PINK }}>IT</span></h1>
+        <Title>PROVE <span style={{ color: PINK }}>IT</span></Title>
         <button
           type="button"
           onClick={toggleMute}

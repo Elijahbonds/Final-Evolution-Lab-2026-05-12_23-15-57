@@ -371,7 +371,7 @@ function KbCueCard({ ex }: { ex: Exercise }) {
           <video src={video.src} className="h-full w-full" autoPlay muted loop playsInline preload="metadata" title={`${ex.name} video`} />
         </div>
       ) : (
-        <a href={video.href} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#FF3366]/40 px-3 text-xs text-[#FF3366]">
+        <a href={video.href} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-fel-crimson/40 px-3 text-xs text-fel-crimson">
           <Play className="h-3.5 w-3.5" aria-hidden /> Coach video on YouTube (opens outside FEL)
         </a>
       ))}

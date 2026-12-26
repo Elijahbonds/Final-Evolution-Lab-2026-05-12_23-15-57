@@ -12,7 +12,7 @@ export const REVIEWS_API = '/api/coach/reviews';
 export function Stars({ n, size = 14 }: { n: number; size?: number }) {
   return (
     <span className="inline-flex" aria-label={`${n} of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((i) => <Star key={i} style={{ width: size, height: size }} className={i <= Math.round(n) ? 'fill-[#FFD700] text-[#FFD700]' : 'text-white/50'} />)}
+      {[1, 2, 3, 4, 5].map((i) => <Star key={i} style={{ width: size, height: size }} className={i <= Math.round(n) ? 'fill-fel-gold text-fel-gold' : 'text-white/50'} />)}
     </span>
   );
 }
@@ -37,10 +37,10 @@ export function ReviewForm({ slug, api = REVIEWS_API }: { slug: string; api?: st
     <section className="mx-auto mt-6 max-w-3xl rounded-xl border border-white/10 p-4 text-white" data-review-form>
       <h2 className="text-sm font-bold">{ctx.mine ? 'Your review' : 'Review this coach'}</h2>
       <div className="mt-2 flex gap-1">
-        {[1, 2, 3, 4, 5].map((i) => <button key={i} type="button" aria-label={`${i} stars`} onClick={() => setStars(i)} className="min-h-10 min-w-10"><Star className={`h-6 w-6 ${i <= stars ? 'fill-[#FFD700] text-[#FFD700]' : 'text-white/50'}`} /></button>)}
+        {[1, 2, 3, 4, 5].map((i) => <button key={i} type="button" aria-label={`${i} stars`} onClick={() => setStars(i)} className="min-h-10 min-w-10"><Star className={`h-6 w-6 ${i <= stars ? 'fill-fel-gold text-fel-gold' : 'text-white/50'}`} /></button>)}
       </div>
       <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={600} rows={3} placeholder="What was it like to train with them? (optional)" className="mt-2 w-full rounded-lg border border-white/10 bg-[#0b0d12] p-2 text-sm" />
-      <button type="button" disabled={!stars} onClick={() => void send()} className="mt-2 min-h-10 rounded-lg bg-[#00E5FF]/15 px-4 text-sm text-[#00E5FF] disabled:opacity-40">Save review</button>
+      <button type="button" disabled={!stars} onClick={() => void send()} className="mt-2 min-h-10 rounded-lg bg-fel-cyan/15 px-4 text-sm text-fel-cyan disabled:opacity-40">Save review</button>
       {msg && <p className="mt-2 text-xs text-white/60">{msg}</p>}
     </section>
   );

@@ -43,7 +43,7 @@ function Slots({ ev, athleteId, st }: { ev: CombineEvent; athleteId: string; st:
             <span className="block text-[12px] uppercase tracking-wider text-fel-dim">Try {i + 1}</span>
             <span className="block font-mono text-sm font-bold tabular-nums text-white">{s ? (s.value === null ? 'No mark' : formatValue(st.kind, s.value)) : '—'}</span>
             {s?.touchCm != null && <span className="block text-[12px] text-white/50">touch {formatValue('approach', s.touchCm)}</span>}
-            {s?.method === 'camera' && <span className="block text-[12px] text-[#00E5FF]" data-slot-camera>camera</span>}
+            {s?.method === 'camera' && <span className="block text-[12px] text-fel-cyan" data-slot-camera>camera</span>}
           </li>
         );
       })}

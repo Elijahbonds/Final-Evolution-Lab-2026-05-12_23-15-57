@@ -11,6 +11,7 @@ import { programsForAccess } from '@/lib/coach-store/programsForAccess';
 import { getProgramLibrarySeed, type ProgramLibraryVideoEntry } from '@/lib/coach-store/programLibrarySeed';
 import { storePriceByKey } from '@/lib/coach-store/storePrices';
 import { siteOrigin } from '@/lib/stripe/site-origin';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +50,7 @@ export default async function ProgramPlayerPage({ params }: { params: { accessId
     if (!programAccessOpen(access, new Date())) {
       return (
         <main className="mx-auto max-w-xl px-4 py-8 text-white">
-          <h1 className="text-2xl font-black">Your program</h1>
+          <Title>Your program</Title>
           <p className="mt-2 text-sm text-white/70">This program isn&apos;t active.</p>
         </main>
       );
@@ -67,7 +68,7 @@ export default async function ProgramPlayerPage({ params }: { params: { accessId
       const unlockUrl = origin ? `${origin}/program/unlock` : '/program/unlock';
       return (
         <main className="mx-auto max-w-xl px-4 py-8 text-white">
-          <h1 className="text-2xl font-black">Your program</h1>
+          <Title>Your program</Title>
           <p className="mt-2 text-sm text-white/70">Re-screens sit on days 14, 28, 42 and 56.</p>
           {keys.length === 0 ? <p className="mt-4 text-sm">Nothing to show yet.</p> : (
             <>
@@ -90,7 +91,7 @@ export default async function ProgramPlayerPage({ params }: { params: { accessId
     }
     return (
       <main className="mx-auto max-w-xl px-4 py-8 text-white">
-        <h1 className="text-2xl font-black">Your program</h1>
+        <Title>Your program</Title>
         <p className="mt-2 text-sm text-white/70">{isTeen ? 'Your progress stays on this phone.' : 'Re-screens sit on days 14, 28, 42 and 56.'}</p>
         {keys.length === 0 ? <p className="mt-4 text-sm">Nothing to show yet.</p> : null}
         {showDunkWeeks ? DUNK_WEEKS.map((week) => (

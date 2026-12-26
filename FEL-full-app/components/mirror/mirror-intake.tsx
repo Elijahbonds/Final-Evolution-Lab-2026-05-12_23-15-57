@@ -8,13 +8,14 @@ import Link from 'next/link';
 import { recall, tabStorage } from '@/lib/screen/store';
 import { ASSESS_PATH } from '@/lib/screen/routes';
 import { INTAKE_COPY as C, intakeNextStep, type IntakeNextStep } from '@/lib/coach/mirrorIntake';
+import { Title } from '@/components/ui/fel/title';
 
 export function MirrorIntake() {
   const [next, setNext] = useState<IntakeNextStep | null>(null);
   useEffect(() => { setNext(intakeNextStep(recall(tabStorage())?.summary ?? null)); }, []);
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6 pb-28 text-white" data-mirror-intake="open">
-      <h1 className="fel-heading text-3xl font-black leading-tight">{C.heading}</h1>
+      <Title>{C.heading}</Title>
       <p className="mt-2 text-[13.5px] leading-snug text-white/70">{C.intro}</p>
       <p className="mt-2 text-[13.5px] leading-snug text-white/70" data-intake-disclaimer>{C.disclaimer}</p>
       <ul className="mt-4 list-disc space-y-1 pl-5 text-[12.5px] leading-snug text-white/60">
@@ -22,7 +23,7 @@ export function MirrorIntake() {
       </ul>
       {/* A plain anchor on purpose (Cyber F1): a full page load, so the screen gets its own headers (middleware.ts), not this page's. */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a href={ASSESS_PATH} data-intake-start className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#00E5FF] px-5 text-sm font-bold text-black">{C.start}</a>
+      <a href={ASSESS_PATH} data-intake-start className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-fel-cyan px-5 text-sm font-bold text-black">{C.start}</a>
 
       <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5" aria-live="polite" data-intake-next={next?.kind ?? 'reading'}>
         <h2 className="text-sm font-bold uppercase tracking-wide text-white/80">{C.nextHeading}</h2>

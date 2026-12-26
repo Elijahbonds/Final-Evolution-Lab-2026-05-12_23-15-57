@@ -78,10 +78,10 @@ export function CellOrb() {
       {/* Orb button */}
       <button
         onClick={() => setOpen((o) => !o)}
-        className="fixed bottom-24 right-4 z-[60] flex h-14 w-14 items-center justify-center rounded-full border border-[#A855F7]/50 bg-[#0F0F13] shadow-[0_0_28px_rgba(168,85,247,0.55)] transition hover:scale-105"
+        className="fixed bottom-24 right-4 z-[60] flex h-14 w-14 items-center justify-center rounded-full border border-fel-violet/50 bg-[#0F0F13] shadow-[0_0_28px_rgba(168,85,247,0.55)] transition hover:scale-105"
         aria-label="Open CELL"
       >
-        <span className="absolute inset-0 animate-pulse rounded-full bg-[#A855F7]/20" />
+        <span className="absolute inset-0 animate-pulse rounded-full bg-fel-violet/20" />
         <Sparkles className="relative h-6 w-6 text-[#C79BFF]" />
       </button>
 
@@ -91,13 +91,13 @@ export function CellOrb() {
             initial={{ opacity: 0, y: 20, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.96 }}
-            className="fixed bottom-40 right-4 z-[60] flex h-[440px] w-[min(92vw,360px)] flex-col overflow-hidden rounded-2xl border border-[#A855F7]/40 bg-[#0B0B0F]/95 backdrop-blur-md"
+            className="fixed bottom-40 right-4 z-[60] flex h-[440px] w-[min(92vw,360px)] flex-col overflow-hidden rounded-2xl border border-fel-violet/40 bg-[#0B0B0F]/95 backdrop-blur-md"
           >
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-[#C79BFF]" />
                 <span className="fel-heading text-sm font-bold text-white">CELL</span>
-                <span className="rounded bg-[#A855F7]/20 px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wider text-[#C79BFF]">Nexus</span>
+                <span className="rounded bg-fel-violet/20 px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wider text-[#C79BFF]">Nexus</span>
               </div>
               <div className="flex items-center gap-1">
                 <Link href={CELL_STUDIO_HREF} className="rounded p-1 text-white/50 hover:text-white" aria-label="Open Creator Studio"><Maximize2 className="h-4 w-4" /></Link>
@@ -114,7 +114,7 @@ export function CellOrb() {
               )}
               {messages.map((m) => (
                 <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-xs ${m.role === 'user' ? 'bg-[#A855F7] text-white' : 'bg-white/[0.06] text-white/85'}`}>
+                  <div className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-xs ${m.role === 'user' ? 'bg-fel-violet text-white' : 'bg-white/[0.06] text-white/85'}`}>
                     {m.content || (busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : '')}
                   </div>
                 </div>
@@ -127,9 +127,9 @@ export function CellOrb() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
                 placeholder="Ask CELL…"
-                className="flex-1 rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-white/50 focus:border-[#A855F7]/60 focus:outline-none"
+                className="flex-1 rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-white/50 focus:border-fel-violet/60 focus:outline-none"
               />
-              <button onClick={send} disabled={busy || !input.trim()} className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#A855F7] text-white transition hover:bg-[#9333EA] disabled:opacity-50">
+              <button onClick={send} disabled={busy || !input.trim()} className="flex h-9 w-9 items-center justify-center rounded-lg bg-fel-violet text-white transition hover:bg-[#9333EA] disabled:opacity-50">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               </button>
             </div>
