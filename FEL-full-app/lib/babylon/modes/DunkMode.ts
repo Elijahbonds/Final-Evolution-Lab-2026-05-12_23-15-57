@@ -1571,7 +1571,7 @@ export const DunkMode: ModeDefinition = (() => {
     ctx.camDirector.snapTo(player.root.position, rim);
     ctx.heroRef.current = player.root;
   }
-  // ── lane/motion-dunks: THE WHOLE TAKE (core/WholeDunk, knob anim.wholeDunkOn, ships 0) ─────────────────────────────────────────────
+  // ── lane/motion-dunks: THE WHOLE TAKE (core/WholeDunk, knob anim.wholeDunkOn, ships 1) ─────────────────────────────────────────────
   // From the call in the air to the end of the landing the body and its way through the air are one take of the owner's, at life speed; the
   // world slows round him. The run, the take-off and every other dunk are today's, untouched: nothing here moves before the between-the-legs
   // goes off as the flight's first trick, or is called in the last strides (then those strides and the take-off are his too).

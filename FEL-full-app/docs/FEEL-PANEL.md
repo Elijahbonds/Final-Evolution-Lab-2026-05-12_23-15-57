@@ -8696,7 +8696,7 @@ on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the re
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.wholeDunkOn` | **0** (the owner said yes to this dunk on 2026-12-25; held back, see below) | 1 = the contest's between-the-legs is one take, from its call to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. Every other dunk is the game's own, untouched, from the run to the floor. 0 = the moves laid on the game's own jump |
+| `anim.wholeDunkOn` | **1** (0 until 2026-12-26: the owner saw it on film with the other dunks left alone, and said yes) | 1 = the contest's between-the-legs is one take, from its call to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. Every other dunk is the game's own, untouched, from the run to the floor. 0 = the moves laid on the game's own jump |
 
 It no longer needs `anim.captureMovesOn`, which stays 0: only this one take is built for the contest, no other captured move comes on with it. A change takes a new game. The slam window keeps its length in real seconds (0.30 s; 0.42 s on a first jump, as before). Lobs,
 passes and props keep the jump they had, and so does any other dunk: nothing starts before the between-the-legs is called.
@@ -8765,7 +8765,22 @@ made its basket and played 3.9 of the five seconds when its time ran out.
 
 **Why it went back to 0** (2026-12-25): off two feet every jump started in this take, and a trick other than the between-the-legs, or none, came out of it too low. The ball's
 middle over the rim as it crossed the iron (0.127 m clears it), switch off / on, one run each: 360 +0.200 / -0.445, tomahawk +0.159 / -0.287, windmill +0.370 / +0.099, plain slam +0.414 / +0.115.
-So he stays in the game's own jump now until the dunk is called. It goes on when the owner has seen it like that.
+So he stays in the game's own jump now until the dunk is called. The owner saw it like that and said yes (2026-12-26): it is on.
+
+**The two checks it waited for** (2026-12-26, switch off and on, the code it ships in; the ball's middle to the bar in metres, its radius is 0.12):
+
+| | Off | On |
+|---|---|---|
+| Between-the-legs, off two feet: early in the air / on the beat / late | 0.143 / 0.129 / **0.112, brushes the bar** | 0.149 / 0.150 / 0.150 |
+| ...called on the last steps | the kick-up | 0.152 |
+| ...with a second trick on top; laid on a 360 | 0.179; 0.145 | 0.151; 0.145 |
+| ...off one foot | 0.153 | 0.153 (today's dunk: the take is two-footed) |
+| The 19 other dunks and the plain slam after a lob, off two feet, and 20 off one foot | today's | the same to the millimetre, but the 720 on the beat (0.163, now 0.208) |
+| Phone picture, the flights only: usual frame, two runs | 6.5 / 6.7 ms | 6.6 / 6.6 ms |
+| ...the slowest 5 % of frames | 9.1 / 10.7 ms | 9.7 / 10.5 ms |
+| ...memory in use after a clean-up | 298 / 294 MB | 294 / 294 MB |
+
+The first seed (7) said the same. Dunks that brush the bar today (eastbay, 720, 360 windmill, behind the back, a plain slam after a lob) still do, off and on: `dunk.ironGuardOn` in its own PR.
 
 **The hand** (2026-12-25, caught by the coordinator on the first film of this switch): the take is built after the contest has made its dunk clips right-handed, so it was
 played left-handed: the empty arm went up and the ball went through the side of the net, 0.22 m under the rim. It is made right-handed as it is built now, and the console warns when the slam

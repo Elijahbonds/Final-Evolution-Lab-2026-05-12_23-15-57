@@ -8,7 +8,7 @@ import { BETWEEN_LEGS, WHOLE_DUNK_ON } from '../core/WholeDunk';
 
 const code = readFileSync('lib/babylon/modes/DunkMode.ts', 'utf8');
 describe('only this dunk goes on', () => {
-  it('the take is off, and so are the other captures', () => { expect(WHOLE_DUNK_ON).toBe(0); expect(CAPTURE_MOVES_ON).toBe(0); expect(captureMovesLevel()).toBe(0); });
+  it('the take is on (the owner\'s yes), and the other captures stay off', () => { expect(WHOLE_DUNK_ON).toBe(1); expect(CAPTURE_MOVES_ON).toBe(0); expect(captureMovesLevel()).toBe(0); });
   it('the clip table is the one it was: not one move is swapped, not one is added', () => {
     const table: [string, () => null][] = [['dunk_between_legs', () => null], ['jump_shot', () => null]]; expect(capturedBuilders(null as never, null as never, CAPTURED_MOVES, table)).toBe(table);
   });
