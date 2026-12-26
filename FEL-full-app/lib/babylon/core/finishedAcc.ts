@@ -171,16 +171,30 @@ export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean
     if (before && row.y !== undefined && row.y < L.chin.y + 0.02) { const dy = Math.abs(row.y - at[at.length - 1][0][1]); for (let c = 0; c <= cols; c++) if (edge[at.length][c] > 0.004) out[c] = mix(Math.max(out[c], before[c] - dy * mix(6, 1.7, smooth(0.35, 1, Math.min(a[c], TAU - a[c])))), out[c], low); }   // (and closes on the throat at its hem: held to that slope, it hung out under the chin as a lip)
     before = out; at.push(out.map((x, c) => [Math.sin(a[c]) * x, q[c][1] + rise[c], Math.cos(a[c]) * x])); ang.push(a); skin.push(q.map(([x, y], c) => [Math.sin(a[c]) * x, y, Math.cos(a[c]) * x]));
   }
+  // the points of the skin under the cloth: between the cloth's own points the skin bulges, and the cloth must know it
+  const bulge: number[][] = []; for (let v = 0; v < F.n; v++) {
+    if (F.armW[v] + F.handW[v] + F.legW[v] > 0.3 || ear?.[v]) continue; const p = [0, 1, 2].map((j) => F.P[v * 3 + j] - H.c[j]), q = [H.X, H.Y, H.Z].map((A) => p[0] * A[0] + p[1] * A[1] + p[2] * A[2]); if (q[1] < hem + 0.002 || (q[1] < L.chin.y && Math.hypot(q[0], q[2] - L.neckZ) > L.neckR + 0.03)) continue;
+    bulge.push(q);
+  }
   // from the temple to the jaw, and from the back of the head to the neck, the cloth is drawn straight: it spans what the head has hollow there, so its outline is one curve.
   // (at one bearing at a time: beside the opening the points of two rows do not lie over each other)
   if (!full) {
     const K = cols * 2, T: number[][] = Array.from({ length: K }, (_, b) => at.map((row, r) => { const a = (b / K) * TAU, g = ang[r], x = ((a - g[0]) / (g[cols] - g[0])) * cols; if (x < 0 || x > cols) return 0; const c = Math.min(cols - 1, Math.floor(x)); return mix(Math.hypot(row[c][0], row[c][2]), Math.hypot(row[c + 1][0], row[c + 1][2]), x - c); }));
-    const Y = at.map((row) => row[cols >> 1][1]), floor = T.map((q) => [...q]);
-    for (const q of T) {
-      const top: number[] = [], own = [...q]; for (let i = 0; i < Y.length; i++) { if (!q[i]) { top.length = 0; continue; } while (top.length > 1) { const a = top[top.length - 2], b = top[top.length - 1]; if ((Y[b] - Y[a]) * (own[i] - own[a]) - (own[b] - own[a]) * (Y[i] - Y[a]) > 0) break; top.pop(); } top.push(i); }
-      for (let n = 1; n < top.length; n++) for (let m = top[n - 1] + 1; m < top[n]; m++) q[m] = mix(own[m], Math.max(own[m], mix(own[top[n - 1]], own[top[n]], (Y[m] - Y[top[n - 1]]) / (Y[top[n]] - Y[top[n - 1]] || 1e-9))), 0.75);
+    const Y = at.map((row) => row[cols >> 1][1]), up: number[][] = T.map((q) => q.map(() => 0));
+    // where the skin stands out between two of the cloth's points, all four round it move out with it, before the cloth is drawn straight: moved later it stood as a lump beside a dent
+    for (const [x, y, z] of bulge) {
+      let r = 0; while (r < Y.length - 1 && Y[r + 1] > y) r++; if (r >= Y.length - 1 || y > Y[r]) continue; const g = ((Math.atan2(x, z) + TAU) % TAU) / TAU * K, b = Math.floor(g) % K, n = (b + 1) % K, u = (y - Y[r]) / (Y[r + 1] - Y[r] || 1e-9), v = g - Math.floor(g), q = [T[b][r], T[n][r], T[b][r + 1], T[n][r + 1]]; if (!q.every(Boolean)) continue;
+      const d = Math.min(0.006, Math.hypot(x, z) + lift * 0.4 - mix(mix(q[0], q[1], v), mix(q[2], q[3], v), u)); if (d > 0) for (const [c, i] of [[b, r], [n, r], [b, r + 1], [n, r + 1]]) up[c][i] = Math.max(up[c][i], d);
     }
+    for (let b = 0; b < K; b++) for (let i = 0; i < Y.length; i++) T[b][i] += up[b][i];
+    const floor = T.map((q) => [...q]);
+    const span = (): void => { for (const q of T) {
+      const top: number[] = [], own = [...q]; for (let i = 0; i < Y.length; i++) { if (!q[i]) { top.length = 0; continue; } while (top.length > 1) { const a = top[top.length - 2], b = top[top.length - 1]; if ((Y[b] - Y[a]) * (own[i] - own[a]) - (own[b] - own[a]) * (Y[i] - Y[a]) > 0) break; top.pop(); } top.push(i); }
+      for (let n = 1; n < top.length; n++) for (let m = top[n - 1] + 1; m < top[n]; m++) q[m] = mix(own[m], Math.max(own[m], mix(own[top[n - 1]], own[top[n]], (Y[m] - Y[top[n - 1]]) / (Y[top[n]] - Y[top[n - 1]] || 1e-9))), 0.92);
+    } };
+    span();
     for (let t = 0; t < 10; t++) { const was = T.map((q) => [...q]); for (let b = 0; b < K; b++) for (let i = 1; i < Y.length - 1; i++) { const q = was[b], l = was[(b + K - 1) % K][i], n = was[(b + 1) % K][i]; if (q[i - 1] && q[i] && q[i + 1] && l && n) T[b][i] = Math.max(floor[b][i], q[i] * 0.4 + (q[i - 1] + q[i + 1] + l + n) * 0.15); } }
+    span();   // (again: beside a point the skin holds out, the smoothing sank the cloth back in)
     for (let r = 0; r < at.length; r++) for (let c = 0; c <= cols; c++) {
       const x = (ang[r][c] / TAU) * K, b = Math.floor(x) % K, u = T[b][r], v = T[(b + 1) % K][r]; if (!u || !v) continue; const R = Math.hypot(at[r][c][0], at[r][c][2]), z = mix(R, Math.max(R, mix(u, v, x - Math.floor(x))), smooth(0.003, 0.02, edge[r][c])); at[r][c][0] = Math.sin(ang[r][c]) * z; at[r][c][2] = Math.cos(ang[r][c]) * z;
     }
@@ -195,10 +209,6 @@ export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean
   }
   const P: number[] = [], UV: number[] = [], J: number[] = [], W: number[] = [], C: number[] = [], I: number[] = [], N0: number[] = [], dir = (v: readonly number[]): number[] => [0, 1, 2].map((j) => H.X[j] * v[0] + H.Y[j] * v[1] + H.Z[j] * v[2]);
   // the cloth's points lie off the skin, but between them the skin bulges further than a flat triangle: such a triangle is moved out until every point of the skin is under it
-  const bulge: number[][] = []; for (let v = 0; v < F.n; v++) {
-    if (F.armW[v] + F.handW[v] + F.legW[v] > 0.3 || ear?.[v]) continue; const p = [0, 1, 2].map((j) => F.P[v * 3 + j] - H.c[j]), q = [H.X, H.Y, H.Z].map((A) => p[0] * A[0] + p[1] * A[1] + p[2] * A[2]); if (q[1] < hem + 0.002 || (q[1] < L.chin.y && Math.hypot(q[0], q[2] - L.neckZ) > L.neckR + 0.03)) continue;
-    bulge.push(q);
-  }
   const slope = at.map((row) => { const e = row.map((p) => Math.atan2(p[1], Math.hypot(p[0], p[2]))); return [Math.min(...e) - 0.06, Math.max(...e) + 0.06]; });   // (which rows a point can lie between, by its elevation)
   const PUSH = 0.006, out3 = at.map((row) => row.map(() => 0));   // (at most so far: beside the opening only one corner of a triangle can give, and it grew into a spike)
   for (let t = 0, moved = 1; t < 8 && moved; t++) { moved = 0; for (const q of bulge) {

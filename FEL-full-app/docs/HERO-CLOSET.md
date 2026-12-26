@@ -218,3 +218,6 @@ New numbers, measured: MAPS_TABLE
 His eleven maps are 259 MB and hers 227 MB, because the computer files hold plain pictures. That is one body. **Before the opponents and teammates change over on a
 computer, the maps have to be shared or made smaller**: his two hair maps at half size give back 32 MB, the three shine maps at half size 48 MB, and compressed maps
 (as the phone files already have) about three quarters of all of it.
+
+**Hair, 2026-12-26 (`lane/builder-bar`).** This replaces the hair rows above. "Fade (its own cut)" and the 17 styles that fell back to today's body are now the hair
+library's (`docs/BUILDER-BAR.md`), on both bodies. His own cut is no longer worn as Fade. Hers stays as **Cornrow Ponytail**, the hair a new woman starts with.
