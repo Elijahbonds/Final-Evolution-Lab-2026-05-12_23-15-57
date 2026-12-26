@@ -247,6 +247,7 @@ import { evoMomentum, evoSpeed, POWERS } from '../hoops/evolutions';
 import { mountPlayerRing, type PlayerRingHandle } from '../visual/PlayerRing';   // PLAYER RING (2026-09-17): stamina at the feet, the creator glyph over the head
 import { readPlayerIcon } from '../visual/playerIcon';
 import { netExitVelocity, netExitKindOf, netExitMph, type NetExitKind } from '../core/NetExit';   // NET EXIT (2026-09-17)
+import { madeBallWayPast } from '../hoops/madeBallWay';   // lane/rig-bar-drop: a dunked ball passes the body under the ring (hoops.madeBallClear)
 import { SHOWTIME_FLUSH_K, SHOWTIME_GOOD_K, showtimeAsked, pickShowtime, judgeShowtime, showtimeMeterT, posterRide, SHOWTIME_FLIGHT_MS, SHOWTIME_HANG_FROM, SHOWTIME_HANG_TO, SHOWTIME_HANG_SCALE, SHOWTIME_DEADLINE_K, SHOWTIME_PCT } from '../core/ShowtimeDunk';   // SHOWTIME (2026-09-17)
 import type { ParticleSystem } from '@babylonjs/core';   // suite pass: the hot hand's shot trails (the dunk contest's ball trail, on the game)
 import { mountHandleFx, type HandleFx } from '../court/mount/handleFx';   // hoops-defense-fx (2026-10-20): the handle's squeak, slap, rumble, punch and ooh
@@ -1833,7 +1834,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         // (measured: every game dunk's ball reached rim height 1.0 m in front of the ring, then slid in)
         if (!dunkFlush.st) dunkFlush.st = startFlush(dunkFlush.releasePos, RIM, RIM_RADIUS, 0.12, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE);
         const st = stepFlush(dunkFlush.st, RIM, RIM_RADIUS, 0.12, dt); ball.position.set(st.pos.x, st.pos.y, st.pos.z);
-        if (st.phase === 'free') { const v = netExitVelocity(dunkFlush.kind); launchLoose(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[1V1-NET] ${dunkFlush.kind} exit ${netExitMph(dunkFlush.kind)} mph`); dunkFlush = null; }
+        if (st.phase === 'free') { const v = netExitVelocity(dunkFlush.kind, madeBallWayPast(RIM, [me, foe])); launchLoose(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[1V1-NET] ${dunkFlush.kind} exit ${netExitMph(dunkFlush.kind)} mph`); dunkFlush = null; }
       }
 
       // ══ MY POSSESSION ══
@@ -3206,7 +3207,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       meReach?.fly(k, picked.reverse);   // lane/rig-bar (anim.rigExtras): in front of the iron, facing it, and down where he hung
       dunkFlight = { k, made: resolved ? made : null };
       meter3d?.set(showtime ? showtimeMeterT(k) : k, headOf(me.root));
-      meReach?.hang(hangLeft > 0);   // lane/rig-bar (anim.rigExtras)
+      meReach?.hang(hangLeft > 0, hangLeft);   // lane/rig-bar (anim.rigExtras)
       meReach?.set(rimReachWeight(k, DRIVE_DUNK.resolveK, swatted));   // HAND AND RIM: the ball hand onto the iron through the flush and the hang
       if (!showtime) putHud(ctx, { shotMeterT: k, shotMeterGreen: hudGreen });
       // THE TRICK STICK (owner, 2026-09-16). Once the feet leave, the right stick stops being the camera orbit and
