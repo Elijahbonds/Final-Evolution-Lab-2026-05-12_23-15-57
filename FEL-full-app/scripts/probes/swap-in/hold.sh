@@ -9,7 +9,7 @@ set -u
 P=$(cd "$(dirname "$0")/.." && pwd); cd "${APP:-$P/../..}"; PORT=${PORT:-3986}; T0=$(date +%s); mkdir -p "$OUT"; echo "hold $(date +%T)"
 # (APP=<another checkout>/FEL-full-app measures that one's game with these probes)
 # (a kept page is built again when the game's code or the player list is newer than it)
-{ [ -n "${KEEP:-}" ] && [ -z "$(find lib scripts/probes/hero-closet scripts/probes/swap-in/entry.mts public/models/players -newer "$SITE/si.html" -type f -print -quit)" ]; } || ENTRY=../swap-in/entry.mts node scripts/probes/hoops-gap/build.mjs "$SITE" si || exit 4
+{ [ -n "${KEEP:-}" ] && [ -s "$SITE/si.html" ] && [ -s "$SITE/si.js" ] && [ -z "$(find lib scripts/probes/hero-closet scripts/probes/swap-in/entry.mts public/models/players -newer "$SITE/si.html" -type f -print -quit)" ]; } || ENTRY=../swap-in/entry.mts node scripts/probes/hoops-gap/build.mjs "$SITE" si || exit 4
 node scripts/probes/hoops-gap/serve.mjs "$SITE" "$PORT" > "$OUT/serve.log" 2>&1 & SRV=$!; PIDS=()
 trap 'kill $SRV 2>/dev/null; for p in "${PIDS[@]:-}"; do kill $p 2>/dev/null; done; echo "released $(date +%T)"' EXIT; trap 'exit 143' TERM INT; sleep 1
 # ($OUT/tex.txt, the same list as TEX, is measured first, once)
