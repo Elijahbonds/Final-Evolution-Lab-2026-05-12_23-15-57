@@ -44,7 +44,7 @@ const REACH_POLE_CAP = Math.PI / 2;
  *  is let go to his landing (`landBy`: the root has followed him out by then); `fall`: the clock's pace on the way down after a hang, which starts half an arm higher than the clip's; `straight`: how much of the arm's length hangs between the shoulder and the wrist; `lift`, `drop`: at most this much higher or lower than the
  *  clip (m); `take`, `take2`, `let`: the ball hand's, the other hand's way to the iron, and letting go (s); `wide`: how far apart the hands are, of the shoulders' width; `face`: the least the chest looks at the ring
  *  (cosine), or the hang stays the clip's own; `clear`: this much air under the palm, which the wrist's own bend closes (m). The iron is the one on the screen (seenIron). `assumption:` by eye. */
-export const RIM_GRIP = { body: 0.42, soft: 0.05, slideTo: 0.3, liftFrom: 0.15, liftTo: 0.5, letFrom: 0.64, landBy: 0.88, letTo: 0.99, fall: 0.7, straight: 0.97, lift: 0.6, drop: 0.35, take: 0.1, take2: 0.18, let: 0.24, wide: 0.95, face: 0.5, clear: 0.014, round: 0.05, dip: 0.1, wrist: 0.8, slide: 0.05, back: 0.12, over: 0.09, under: 0.8 } as const;
+export const RIM_GRIP = { body: 0.42, soft: 0.05, slideTo: 0.3, liftFrom: 0.15, liftTo: 0.5, letFrom: 0.64, landBy: 0.88, letTo: 0.99, fall: 0.7, straight: 0.97, lift: 0.6, drop: 0.35, take: 0.1, take2: 0.18, let: 0.24, wide: 0.95, face: 0.5, clear: 0.014, round: 0.05, dip: 0.1, wrist: 0.8, slide: 0.05, back: 0.12, over: 0.02, under: 0.8 } as const;
 /** lane/rig-bar-drop, the second hang (knob anim.hangTurn, 0): he takes the iron the same way, lets go with one hand and swings round to that side to come down facing the court. `lead`: this long before
  *  the hang ends one hand lets go and the turn begins; `time`: the whole turn, through the drop; `ramp`: the share of it that speeds up, and slows down; `either`: this near to a half turn both ways round are as
  *  good, and the ball hand is the one that holds; `low`: how soon the free hand is down (s), to `side`, `down` and `ahead` of its shoulder (m), and back to the clip from `back` to `done` on the flight's clock. `assumption:` by eye. */
@@ -122,7 +122,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     gt = grasp(gripAt, offing, gt, RIM_GRIP.take, dt); gt2 = grasp(grip2At, offing || turning >= 0, gt2, RIM_GRIP.take2, dt); gk = smooth(0, 1, gt); gk2 = smooth(0, 1, gt2);
     if (!hanging && gt <= 0 && gt2 <= 0) gripAt = elbowTo = grip2At = elbow2 = null;
     if (wrote) raise(null);
-    const flying = stamp - flown <= 1 && fk < 1 && on; if (turning >= 0 && !flying) { turning = -1; free = carry = null; }
+    const flying = stamp - flown <= 1 && fk < 1 && on; if (!flying) onRim(false); if (turning >= 0 && !flying) { turning = -1; free = carry = null; }
     placed = w > 0.001 || gk > 0 || flying; if (placed) { o.root.computeWorldMatrix(true); before.copyFrom(o.root.getAbsolutePosition()); } else slip.setAll(0);
     if ((flying || gt > 0 || gt2 > 0) && fingers()) { undo ??= []; for (const s of ['Left', 'Right'] as const) for (const n of [arms[s]!.shoulder, arms[s]!.elbow, arms[s]!.hand]) if (n.rotationQuaternion) undo.push([n, n.rotationQuaternion.clone()]); }
     if (flying) hold();
@@ -236,6 +236,8 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     const shaped = shapeReach(sh, el, hd, want2, poleW, undefined, REACH_POLE_CAP * gk2); shaped.pole.copyFrom(poleW);
     reachArm(arm, shaped.target, shaped.pole, 1); limitElbowSwing(arm, Math.min(0.05, o.scene.getEngine().getDeltaTime() / 1000), stamp, REACH_SWING_RATE_DEG);
   };
+  /** Tells the posture layer that the hang faces him now: it turned the chest to the rim from the root, which hangs past the ring, and held it 60 degrees round for the whole hang. */
+  const onRim = (v: boolean): void => { const m = (o.root.metadata ??= {}) as { felOnRim?: boolean }; if ((m.felOnRim ?? false) !== v) m.felOnRim = v; };
   // What this put on the body comes off again before the next frame: the layers that write the hips and the arms look for what THEY left there. Without it one of them took the
   // way out for a new pose and added its own centimetre to it every frame of the hang (measured in the 1v1: 25 cm by the end).
   const clean = (): void => { if (wrote && undo) raise(null); if (undo) for (const [n, q] of undo) n.rotationQuaternion?.copyFrom(q); undo = null; };
@@ -249,7 +251,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     },
     hang(on, left) { hanging = on && fingers(); leftMs = left ?? Infinity; },
     fly(k, reverse) {
-      if (reverse || !fingers()) { on = false; return; }
+      onRim(!reverse && fingers() && k >= RIM_GRIP.liftFrom && k < 1); if (reverse || !fingers()) { on = false; return; }
       const r = o.root, p = r.position; if (stamp - flown > 3 || k < fk - 0.01) { on = false; hungBy = false; outBy = 0; turning = -1; free = carry = null; } const first = !on; flown = stamp; fk = k; on = true;
       if (first) { iron = seenIron(o.scene, o.rim) ?? { at: o.rim, R: o.ringR, tube: 0.02 }; faced = r.rotation.y; }
       if (first || k < RIM_GRIP.liftFrom) {      // the way he comes in by, off the ring's middle; right under it: the way he looks
