@@ -333,6 +333,86 @@ Each ships alone. Each ends with before and after sheets and the numbers.
 Order of value: 1 and 2 change what every visitor sees and are low risk; 3 is approved; 4 waits on art, so its brief should go
 out now, while 1 to 3 run.
 
+### 7.3 Phase 3, the in-game screens: audit and kit plan (2026-12-26)
+
+You chose "Quality plan phase 3: in-game screens". This is the audit, the kit, and what the first slices did. Pictures first:
+28 game scenes were shot on the rig (`scripts/probes/quality-p3/states.mts`: start card, first second, play, pause) with
+`app/game-surface.css` loaded, and the design of all 21 game hosts was counted from source (`scripts/probes/quality-p3/inventory.mts`).
+
+**What was already one thing.** The HUD pieces (plates, chips, score numbers, banners, meters: `components/games/tv-hud/`, all
+21 hosts on it), the start card, the loading card, the countdown, the pause layer and the end screen (one `EndScreen`, one
+`BootSplash`). The touch controls are one overlay in 20 of 21 hosts.
+
+**What was not (measured before).**
+
+| Piece | Before | After the first slices |
+|---|---|---|
+| Score / clock bar, written by hand in the host | 18 hosts, 13 different rows | 5 hosts; 13 hosts draw `HudTopBar` |
+| Pause | 3 looks: tap-to-resume (14 hosts), the Resume / Restart / Quit sheet behind `ui.pauseSheet` 0 (6), one host's own | the same, plus the kit's sheet behind `ui.inGameKit` 0 for the four hoops modes |
+| Typefaces on one pause screen | 3 (the headline's, a typewriter face for the controls, a third for long lines: it changes line by line) | 2 with the switch on (one for titles and buttons, one for reading) |
+| Pause controls list cut off at the bottom | 1v1 and 3v3, upright and sideways (sideways it ran under the shell's buttons) | it scrolls inside the card with the switch on |
+| Restart or Quit from the pause | 0 of the four hoops modes | all four with the switch on |
+| Buttons written by hand in the hosts | 99, in 53 looks | unchanged (see "left") |
+| Colours by hand in `components/games` | 2,871 | 2,311 |
+| Raw text sizes in the hosts | 132 `text-[Npx]`, 56 in em | unchanged |
+| Faces named in the hosts | typewriter 21, console heading 15, display 36 | unchanged |
+
+Other things seen and written down, not changed:
+
+- **Three arrangements of the score among four hoops modes.** 1v1: score left, target right. 3v3: a wrapping row with assists,
+  synergy and the clock. 3-Point: a centred large score with the clock. The Dunk: a left cluster. The score number is 18 px in
+  three of them and 30 px in 3-Point. Making these one arrangement moves things players read mid-play, so it is a call for you
+  (section 9), not a refactor.
+- **Contrast.** HUD text is drawn on a dark plate, so over the brightest court sample (sunlit sand) the main text is 8.8:1 and the
+  quiet text 4.5:1. Two tones fall under 3:1 there: the last-seconds red (2.7:1) and the purple power tone (2.4:1). Over a dark
+  court every tone is at least 4.9:1. Held in `components/games/tv-hud/kit.test.tsx` as a named finding; the tones are not edited.
+- **Tap targets under 44 px:** the start card's "Play with your body" button (42 px tall), and in the shell (not the game) the
+  capture dots (34 px) and the body-play corner button (38 px wide). The kit's own buttons are 48 px.
+- **The pause still shows the HUD through it**, dimmed, with the tap-to-resume layer. The kit's sheet covers it.
+
+**The kit** (`components/games/tv-hud/kit.tsx`: it extends the HUD system, it is not a second one).
+
+- `HudTopBar`: the score / clock row, with slots. Four shapes, each exactly a row a host used to write: split, wrapping, stacked
+  (centred), and in-flow for the Dunk's upright zones. Moving a host onto it changes no pixel; that is tested class for class.
+- `HudButton`: primary, secondary, quiet. 48 px, tokens only.
+- `HudSheet`: the pause frame. Mode name in the mode's accent above the title (the start card's rule), the actions, then anything
+  long in a part that scrolls. Sideways the long part is a second column. It keeps clear of the shell's corner menu upright and
+  of its bottom buttons sideways.
+- `HudCountdown`: the 3, 2, 1 with the HUD's shadow, GO! in the mode's accent.
+- Prompts and toasts already had one piece each (`HudLine`, `HudBanner`); the kit adds none.
+- The end screen is already one frame. Its six actions are Q18, in phase 2's list; not touched here.
+
+**Slices.**
+
+1. *Done.* The kit; the four hoops hosts' bars on `HudTopBar` (no pixel change); the kit's pause and countdown for Ones, Threes,
+   Downtown and Flight Night behind **`ui.inGameKit`, default 0**. 3-Point's shot-input picker moves inside the sheet when it is on.
+2. *Done.* Nine more hosts' bars on `HudTopBar`, class for class (the planes, boards, carnival, dunk duel, football, free run,
+   the karate run, the kart, the scene quiz).
+3. *Done.* 560 see-through white / black classes in `components/games` renamed to their exact-match tokens by the codemod
+   (`--open=components/games/`, same safety rule). Eight files whose class text a test quotes were left.
+4. *Next.* You look at the before / after sheets and turn `ui.inGameKit` on, or say what to change. Then: the kit's pause for the
+   other modes, a few at a time, each with pictures at three sizes (`IN_GAME_KIT_MODES` in `lib/ui/inGameKit.ts`).
+5. *Next.* The last five hand-written bars. Each needs a decision, not a rename: two anchor a column at the top-left (Big Air,
+   the sprint), one changes padding at a breakpoint (Brain Brawl), one is sized in px for the console zoom (the timing games),
+   one is a bare box (the duel). The three fighters draw the combat band, which is its own piece.
+6. *Next.* The 99 hand-written buttons (most are the Dunk's chips, the scene quiz's answers and option pills): onto `HudButton`
+   and `HudChip`. Their class text is quoted by tests in several places, so each is a stop-and-ask.
+7. *Next.* Moment text through `HudBanner` only (Q17).
+
+**Left alone because a test holds the old look, word for word.** Listed so you can release them:
+
+- The tap-to-resume layer's markup (`components/games/pausedLayer.scan.test.ts`). The kit's sheet is therefore a second look
+  behind a switch, not a replacement.
+- The controls panel's classes, including the typewriter face (`tests/every-screen/phase7`, `phase8`, `phase10`). The kit's sheet
+  changes the face from outside the panel; the panel's file is untouched.
+- The two pause lines in the start card's file and the first sheet's attributes (`tests/fel-quality-phase1`).
+- Colour classes in `controls-panel.tsx`, `paused-layer.tsx`, `hoops-evo.tsx` and five board-sport files.
+
+**Guards added.** `components/games/tv-hud/kit.scan.test.ts`: a host on the kit writes no score bar, pause, countdown or end
+frame of its own; the not-yet list is 8 and can only shrink; the switch's modes are exactly the hosts on the kit.
+`kit.test.tsx`: 44 px taps, contrast of every kit colour on its surface and of HUD text over a bright and a dark court sample,
+and the switch at 0 drawing exactly the old markup.
+
 ---
 
 ## 8. Guard rails, so it does not slide back
@@ -375,6 +455,9 @@ content fail, that is reported as a finding and the content is not edited to pas
 | 11 | The older game hosts. | **Remove the 8 that nothing uses**; keep the rest until it is known whether they are fallbacks |
 | 12 | The stale documents in section 2. | **Mark them superseded and move the root copies to history**; rewrite `STYLE_GUIDE.md` from the code |
 | 13 | Order against the 2026-12-25 asks (basketball first). | **Phases 1 and 2 run beside the basketball lanes**: they touch pages, not game files |
+| 14 | Phase 3: the new pause (Resume, Restart, Quit to games, controls in one typeface) and countdown for the four hoops modes are built and off (`ui.inGameKit` 0). | **Turn it on** after you have looked at the before / after sheets; then the other modes follow a few at a time |
+| 15 | Phase 3: the four hoops modes arrange the score three ways and at two sizes. | **One arrangement: score left, clock or target right, 18 px**; 3-Point keeps its larger centred score because the score is the whole game there. Moves things players read mid-play, so it ships behind a switch |
+| 16 | Phase 3: the last-seconds red and the purple power tone are under 3:1 over sunlit sand. | **Lighten both tones** until they pass 4.5:1 on the plate over the bright sample; nothing else changes |
 
 ---
 
