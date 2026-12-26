@@ -128,6 +128,8 @@ export function canPaint(engine: { isWebGPU?: boolean } | null | undefined): boo
 const NAME = 'FELHeroPaint';
 type Mode = 'off' | 'cloth' | 'skin' | 'eyes';
 const V0 = (): Vector4 => new Vector4(0, 0, 0, 0);
+/** A painted beard's hairs across the face's picture and down it: a third of a millimetre by a millimetre and a half. assumption: by eye. */
+const BEARD_GRAIN = [900, 230] as const;
 export class HeroPaintPlugin extends MaterialPluginBase {
   private mode: Mode = 'off';
   keyMain: RGB = [1, 1, 1]; keyTrim: RGB = [0, 1, 1]; keyPanel: RGB = [0, 0, 0];
@@ -158,6 +160,8 @@ export class HeroPaintPlugin extends MaterialPluginBase {
   set brow(b: typeof this.browOn) { const was = !!this.browOn; this.browOn = b; if (was !== !!b) this.markAllDefinesAsDirty(); }
   /** hair painted on the scalp under a library cut (creator/hair/scalpPaint.ts): how much of it, on the face's own layout, and its colour. Null: none */
   private lineTex: Nullable<BaseTexture> = null; ink: RGB = [0, 0, 0];
+  /** a beard painted on the face in the same picture's second colour: its own colour; w 0 = there is none */
+  beardInk = new Vector4(0, 0, 0, 0);
   get line(): Nullable<BaseTexture> { return this.lineTex; }
   set line(t: Nullable<BaseTexture>) { const was = !!this.lineTex; this.lineTex = t; if (was !== !!t) this.markAllDefinesAsDirty(); }
   constructor(material: Material) { super(material, NAME, 205, { FEL_HP_CLOTH: false, FEL_HP_SKIN: false, FEL_HP_EYES: false, FEL_HP_PRINT: false, FEL_HP_OVER: false, FEL_HP_CLEAN: false, FEL_HP_BROW: false, FEL_HP_LINE: false }); }
@@ -182,7 +186,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
     for (let i = 0; i < MAX_ZONES; i++) out.push({ n: `felHpR${i}`, v: () => this.rects[i] }, { n: `felHpM${i}`, v: () => this.mains[i] }, { n: `felHpP${i}`, v: () => this.panels[i] }, { n: `felHpW${i}`, v: () => this.trims[i] });
     for (let i = 0; i < 3; i++) out.push({ n: `felHpQ${i}`, v: () => this.printRects[i] });
     out.push({ n: 'felHpKM', v: () => this.keyMain }, { n: 'felHpKP', v: () => this.keyPanel }, { n: 'felHpKT', v: () => this.keyTrim }, { n: 'felHpT', v: () => this.trim },
-      { n: 'felHpTone', v: () => new Vector4(this.tone[0], this.tone[1], this.tone[2], this.contrast) }, { n: 'felHpMean', v: () => this.mean }, { n: 'felHpCR', v: () => this.cleanRect }, { n: 'felHpSc', v: () => this.scalp }, { n: 'felHpInk', v: () => this.ink });
+      { n: 'felHpTone', v: () => new Vector4(this.tone[0], this.tone[1], this.tone[2], this.contrast) }, { n: 'felHpMean', v: () => this.mean }, { n: 'felHpCR', v: () => this.cleanRect }, { n: 'felHpSc', v: () => this.scalp }, { n: 'felHpInk', v: () => this.ink }, { n: 'felHpInkB', v: () => this.beardInk });
     const b = () => this.browOn; out.push({ n: 'felHpB0', v: () => { const p = b()?.place; return new Vector4(p?.mid ?? 0, p?.from ?? 0, p?.to ?? 1, p?.half ?? 1); } }, { n: 'felHpB1', v: () => { const l = b()?.place.line; return new Vector4(l?.[0] ?? 0, l?.[1] ?? 0, l?.[2] ?? 0, b()?.style.straight ?? 0); } }, { n: 'felHpB2', v: () => new Vector4(b()?.style.open ?? 0, b()?.style.dark ?? 0, b()?.size[0] ?? 1, b()?.size[1] ?? 1) });
     return out;
   }
@@ -224,6 +228,8 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         #ifdef FEL_HP_LINE
         uniform sampler2D felHpLine;
         float felHpInked = 0.0;
+        float felHpH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float felHpN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(felHpH(i), felHpH(i + vec2(1.0, 0.0)), f.x), mix(felHpH(i + vec2(0.0, 1.0)), felHpH(i + vec2(1.0, 1.0)), f.x), f.y); }
         #endif
         #ifdef FEL_HP_BROW${BROW_GLSL}
         #endif
@@ -310,7 +316,10 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           }
           surfaceAlbedo = toned;
           #ifdef FEL_HP_LINE
-          if (felHpIn(felHpCR, vAlbedoUV) > 0.5) { felHpInked = texture2D(felHpLine, (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy)).r; surfaceAlbedo = pow(mix(pow(max(surfaceAlbedo, vec3(0.0)), vec3(1.0 / 2.2)), pow(max(felHpInk.rgb, vec3(0.0)), vec3(1.0 / 2.2)), felHpInked), vec3(2.2)); }   // (even to the eye: mixed as light, half a fade was still pale skin and the cards above it ended in a step)
+          if (felHpIn(felHpCR, vAlbedoUV) > 0.5) { vec2 hq = (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy); vec4 hs = texture2D(felHpLine, hq); felHpInked = hs.r; surfaceAlbedo = pow(mix(pow(max(surfaceAlbedo, vec3(0.0)), vec3(1.0 / 2.2)), pow(max(felHpInk.rgb, vec3(0.0)), vec3(1.0 / 2.2)), felHpInked), vec3(2.2));
+            if (felHpInkB.w > 0.5 && hs.g > 0.004) {   // (a beard thins hair by hair, not as a shadow: short fine strokes, until they are too small to see)
+              vec2 w = hq * vec2(${BEARD_GRAIN[0].toFixed(1)}, ${BEARD_GRAIN[1].toFixed(1)}); float far = smoothstep(0.7, 1.8, max(fwidth(w.x), fwidth(w.y))), n = mix(0.65 * felHpN(w) + 0.35 * felHpN(w * 1.9 + 7.3), 0.5, far), k = clamp(hs.g + (n - 0.5) * 3.4 * hs.g * (1.12 - hs.g), 0.0, 1.0);
+              surfaceAlbedo = pow(mix(pow(max(surfaceAlbedo, vec3(0.0)), vec3(1.0 / 2.2)), pow(max(felHpInkB.rgb * (0.55 + 0.9 * n), vec3(0.0)), vec3(1.0 / 2.2)), k), vec3(2.2)); felHpInked = max(felHpInked, k); } }   // (even to the eye: mixed as light, half a fade was still pale skin and the cards above it ended in a step)
           #endif
           #ifdef FEL_HP_OVER
           surfaceAlbedo = min(felHpLay(surfaceAlbedo, vAlbedoUV, pow(dl, felHpTone.w * 0.4545)), vec3(0.95));

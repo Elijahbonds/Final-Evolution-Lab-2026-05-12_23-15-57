@@ -36,6 +36,8 @@ export interface HairGeo {
   chains: HairChain[];
   /** the hair painted on the scalp under it (GeoBuilder.skin); null: none */
   skin: GeoBuilder['skin'];
+  /** and the beard's, on the face (GeoBuilder.beard) */
+  beard?: GeoBuilder['beard'];
   verts: number; tris: number;
 }
 
@@ -137,6 +139,6 @@ function finish(H: HeadField, g: GeoBuilder, winding: 1 | -1, follow: boolean): 
     P, N, UV: Float32Array.from(g.UV), hf, ind, J, W,
     kind: Uint8Array.from(g.kind), along: Float32Array.from(g.along), streak: Float32Array.from(g.streak),
     dens: Float32Array.from(g.dens), shade: Float32Array.from(g.shade), root: Float32Array.from(g.root), alpha: Float32Array.from(g.alpha), chain: Int8Array.from(g.chain),
-    chains, skin: g.skin, verts: n, tris: ind.length / 3,
+    chains, skin: g.skin, beard: g.beard, verts: n, tris: ind.length / 3,
   };
 }

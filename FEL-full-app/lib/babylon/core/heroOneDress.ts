@@ -15,7 +15,7 @@ import { effectivePalette } from '../../creator/look/palette';
 import { defaultFace } from '../../closet/wearable-catalog';
 import { eyeParams } from '../creator/eyes/eyeTexture';
 import { applyEyes, ownEyes } from '../creator/eyes/renderEyes';
-import { clearHair, scalpInk, syncHair, type HairSummary } from '../creator/hair/renderHair';
+import { clearHair, scalpInk, beardInk, syncHair, type HairSummary } from '../creator/hair/renderHair';
 import { headFieldOf } from '../creator/hair/headField';
 import { SCALP_PX, scalpPicture } from '../creator/hair/scalpPaint';
 import { BROW_PLACE, BROW_STYLES, PHONE_FACE } from './finishedBrows';
@@ -267,7 +267,7 @@ function wear(mat: PBRMaterial, p: HeroPaintPlugin, s: Shave, on: boolean): void
 /** The scalp pictures made lately: the same cut on the same head is one picture. */
 const scalps = new Map<string, Uint8Array>(), SCALPS_MAX = 8;
 /** Paint a library cut's hairline, fade and partings into the skin under it (creator/hair/scalpPaint.ts), or take them off. */
-function paintScalp(body: Body, scene: Scene, R: FinishedRef | null, fit: Mesh | null, on: { got: { key: string; skin: NonNullable<HairSummary['skin']> } | { key: string; hood: true }; ink: readonly [number, number, number] } | null): void {
+function paintScalp(body: Body, scene: Scene, R: FinishedRef | null, fit: Mesh | null, on: { got: { key: string; skin: HairSummary['skin']; beard: HairSummary['beardSkin'] } | { key: string; hood: true }; ink: readonly [number, number, number]; inkB?: readonly [number, number, number] } | null): void {
   const w = worn.get(body.root), phone = (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile', faces = body.meshes.flatMap((m) => { const mat = m.material, c = mat instanceof PBRMaterial ? sheetOf(mat, phone)?.clean : null, p = c ? paintOf(mat as PBRMaterial) : null; return c && p ? [{ m, c, p }] : []; });
   const H = on && fit ? headFieldOf(fit) : null; let t: RawTexture | null = null;
   if (on && fit && R && H && faces.length) {
@@ -277,11 +277,14 @@ function paintScalp(body: Body, scene: Scene, R: FinishedRef | null, fit: Mesh |
       for (let v = 0; v < n; v++) { const q = [0, 1, 2].map((k) => V[v * 3 + k] * s + o[k] - H.c[k]); [H.X, H.Y, H.Z].forEach((A, k) => { P[v * 3 + k] = q[0] * A[0] + q[1] * A[1] + q[2] * A[2]; }); UV[v * 2] = (U[v * 2] - r[0]) / (r[2] - r[0]); UV[v * 2 + 1] = (U[v * 2 + 1] - r[1]) / (r[3] - r[1]); }
       const inside = (v: number): boolean => UV[v * 2] >= -0.001 && UV[v * 2] <= 1.001 && UV[v * 2 + 1] >= -0.001 && UV[v * 2 + 1] <= 1.001;
       for (const p of R.parts) if (its.has(p.mesh)) { const all = wholeIndices(p.mesh); for (let i = 0; i + 2 < all.length; i += 3) { const a = p.start + all[i], b = p.start + all[i + 1], c = p.start + all[i + 2]; if (inside(a) && inside(b) && inside(c)) I.push(a, b, c); } }
-      px = 'hood' in on.got ? scalpPicture((_a, _b, p) => (underHijab(H.L, p) ? 1 : 0), { P, UV, I }, size, -0.3) : scalpPicture(on.got.skin, { P, UV, I }, size); scalps.set(key, px); if (scalps.size > SCALPS_MAX) scalps.delete(scalps.keys().next().value!);
+      px = 'hood' in on.got ? scalpPicture((_a, _b, p) => (underHijab(H.L, p) ? 1 : 0), { P, UV, I }, size, -0.3) : scalpPicture(on.got.skin ?? (() => 0), { P, UV, I }, size);
+      // (a beard is the same picture's second colour)
+      if ('beard' in on.got && on.got.beard) { const f = on.got.beard, b = scalpPicture((_a, _b, p) => f(p), { P, UV, I }, size, -0.21), two = new Uint8Array(size * size * 4); for (let i = 0; i < b.length; i++) { two[i * 4] = px[i]; two[i * 4 + 1] = b[i]; two[i * 4 + 3] = 255; } px = two; }
+      scalps.set(key, px); if (scalps.size > SCALPS_MAX) scalps.delete(scalps.keys().next().value!);
     }
-    t = RawTexture.CreateLuminanceTexture(px, size, size, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE); t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; t.name = 'hero_scalp';
+    t = (px.length > size * size ? RawTexture.CreateRGBATexture : RawTexture.CreateLuminanceTexture)(px, size, size, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE); t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; t.name = 'hero_scalp';
   }
-  for (const { c, p } of faces) { if (c.rect) p.cleanRect.set(...c.rect); if (on) p.ink = on.ink; p.line = t; }
+  for (const { c, p } of faces) { if (c.rect) p.cleanRect.set(...c.rect); if (on) { p.ink = on.ink; const b = on.inkB; p.beardInk.set(b?.[0] ?? 0, b?.[1] ?? 0, b?.[2] ?? 0, b ? 1 : 0); } p.line = t; }
   if (w) { w.line?.dispose(); w.line = t; }
 }
 
@@ -304,6 +307,6 @@ function dressHair(body: Body, id: PlayerIdentity, scene: Scene, own: boolean, c
     if (!got && hair.style !== 'Bald') throw new Error(`the hair ${id.face.hairStyle} does not fit this head`);
     if (!own) out.hair = hijab && cover !== 'hide' ? 'Hijab' : got?.style ?? 'Bald';
     const cloth = !own && hijab && cover !== 'hide' ? Color3.FromHexString(HEX6.test(id.face.hairColor) ? id.face.hairColor : '#1C1614').toLinearSpace() : null;
-    paintScalp(body, scene, R, fit, cloth ? { got: { key: `hijab|${R?.body.name}|${JSON.stringify(weights)}`, hood: true }, ink: [cloth.r, cloth.g, cloth.b] } : got?.skin ? { got: { key: got.key, skin: got.skin }, ink: scalpInk(hair) } : null);
+    paintScalp(body, scene, R, fit, cloth ? { got: { key: `hijab|${R?.body.name}|${JSON.stringify(weights)}`, hood: true }, ink: [cloth.r, cloth.g, cloth.b] } : got?.skin || got?.beardSkin ? { got: { key: got.key, skin: got.skin, beard: got.beardSkin }, ink: scalpInk(hair), inkB: got.beardSkin ? beardInk(hair) : undefined } : null);
   } finally { fit?.dispose(); }
 }

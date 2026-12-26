@@ -269,6 +269,9 @@ export function scalpInk(h: ResolvedHair): RGB {
   return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi)); return own * (1 - 0.85 * pale - 0.45 * bright) + (0.85 * pale * 0.68 + 0.45 * bright * 0.5) * Math.pow(skin[j], 2.2); }) as RGB;
 }
 
+/** The colour (linear) of a beard painted on the face: a scalp under pale hair shows its skin, a beard its hairs. */
+export function beardInk(h: ResolvedHair): RGB { const c = rgb(h.beardColour), lo = [0.021, 0.0165, 0.014], hi = Math.pow(Math.max(...c), 2.2); return [0, 1, 2].map((j) => Math.max(lo[j], Math.pow(c[j], 2.2)) * (0.48 + 0.2 * sm(0.03, 0.4, hi))) as RGB; }
+
 /**
  * The scene's one hair material: white albedo × the detail texture × vertex colour; two-sided, like the cloth (a curtain's
  * inside is hair). Desktop adds the detail as a normal map and a soft sheen, so the strands catch the light along their
@@ -318,7 +321,7 @@ export interface HairSummary {
   draws: number;
   rebuilt: boolean;
   /** the hair painted on the scalp under it, and what it was built for */
-  skin: HairGeo['skin']; key: string;
+  skin: HairGeo['skin']; beardSkin: HairGeo['beard']; key: string;
 }
 
 function release(st: HairState): void {
@@ -458,7 +461,7 @@ export function syncHair(
     root.metadata = { ...(root.metadata ?? {}), felHair: { style: eff.style, beard: eff.beard, verts: s.geo?.verts ?? 0, tris: s.geo?.tris ?? 0, chains: s.geo?.chains.length ?? 0 } };
     return {
       style: eff.style, beard: eff.beard, mesh: s.mesh, sway: s.sway?.mesh ?? null, verts: s.geo?.verts ?? 0, tris: s.geo?.tris ?? 0,
-      chains: s.geo?.chains.length ?? 0, draws: (s.mesh ? 1 : 0) + (s.sway ? 1 : 0), rebuilt, skin: s.geo?.skin ?? null, key: s.geoKey,
+      chains: s.geo?.chains.length ?? 0, draws: (s.mesh ? 1 : 0) + (s.sway ? 1 : 0), rebuilt, skin: s.geo?.skin ?? null, beardSkin: s.geo?.beard ?? null, key: s.geoKey,
     };
   };
   if (eff.style === 'Bald' && !eff.beard) { release(st); return summary(false); }

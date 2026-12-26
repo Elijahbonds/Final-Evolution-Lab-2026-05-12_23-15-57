@@ -14,6 +14,7 @@ import { FB, FINE_BANDS, FINE_FILES } from './fine';
 import { FINE_COVERS } from './fineCovers';
 import { FINE_STYLES } from './fineStyles';
 import { K } from './geo';
+import { HeadKit } from './headKit';
 import { followSkin, followSkinQuick } from './headSkin';
 import { angOf, headFieldOf, sampleMap, type HeadField } from './headField';
 import { HAIR_BUDGET, hairColours } from './renderHair';
@@ -52,6 +53,16 @@ describe('the hair library', () => {
     // (the heaviest styles with every other beard too: a short one is made of more, finer strands)
     for (const tier of ['desktop', 'mobile'] as const) for (const style of ['Box Braids', 'Afro', 'Curly', 'Twists'] as const) for (const beard of ['short', 'full', 'goatee'] as const) expect(make(f, style, tier, beard).tris, `${style} ${beard} ${tier}`).toBeLessThanOrEqual(HAIR_BUDGET[tier].tris);
   }, 240_000);
+  it.each(['hero-one', 'cast-one'])('%s: a beard is painted on the face under its hairs: whole on the jaw, thinning at the cheek, off the lips, the eyes and the ears', (f) => {
+    const k = new HeadKit(heads[f].H), L = k.L, on = (g: ReturnType<typeof make>, x: number, y: number): number => { const a = Math.atan2(x, 0.09); return g.beard!(k.surf(a, k.betaAt(a, y))); };
+    for (const beard of ['stubble', 'short', 'full', 'long'] as const) {
+      const g = make(f, 'Bald', 'desktop', beard); expect(on(g, 0.05, L.chin.y + 0.012), `${beard} jaw`).toBeGreaterThan(0.5);
+      expect(on(g, 0, L.mouth.y), `${beard} lips`).toBe(0); expect(on(g, 0, L.brow), `${beard} brow`).toBe(0); expect(g.beard!([0.09, L.ear.bottom, -0.06]), `${beard} behind the ear`).toBe(0);
+      const up = Array.from({ length: 80 }, (_, i) => on(g, 0.055, L.chin.y + 0.01 + i * 0.001)); let step = 0; for (let i = 1; i < up.length; i++) step = Math.max(step, Math.abs(up[i] - up[i - 1])); expect(step, `${beard}: no line at the cheek`).toBeLessThan(0.35);
+    }
+    const m = make(f, 'Bald', 'desktop', 'mustache'); for (let x = 0.04; x < 0.12; x += 0.004) for (let y = L.chin.y; y < L.subnasal + 0.01; y += 0.003) { const b = Math.atan2(x, 0.09), p = k.surf(b, k.betaAt(b, y)); if (Math.abs(p[0]) > 0.037) expect(m.beard!(p), 'a moustache on the cheek').toBe(0); }
+    expect(make(f, 'Bald', 'desktop').beard).toBeNull();
+  });
   it.each(['hero-one', 'cast-one'])('%s: no hair under the scalp or over the eyes, and the hairline is a thinning, never an edge', (f) => {
     const { H } = heads[f];
     for (const style of ['Fade', 'Waves', 'Afro', 'Taper', 'Straight', 'Wavy', 'Bob', 'Ponytail', 'Bun', 'Afro Puffs', 'Box Braids', 'Cornrows', 'Buzz']) {
@@ -74,7 +85,7 @@ describe('the hair library', () => {
     console.info(`${f} grid: mean ${(sum / n).toFixed(4)} worst ${worst.toFixed(3)} of ${n}`); expect(sum / n).toBeLessThan(0.02); expect(worst).toBeLessThan(0.3);
   });
   it('beards: skin between the hairs, thinner at the cheek and the lip, and the mouth open', () => {
-    const { H } = heads['hero-one'], cover = (b: string): number => { const g = make('hero-one', 'Bald', 'desktop', b); let s = 0; for (const a of g.alpha) s += a > 0.4 ? a : 0; return s / g.verts; };
+    const { H } = heads['hero-one'], cover = (b: string): number => { const g = make('hero-one', 'Bald', 'desktop', b); let s = 0; for (const a of g.alpha) s += a > 0.4 ? a : 0; return s / Math.max(1, g.verts); };   // (stubble is all paint)
     expect(cover('stubble')).toBeLessThan(cover('short')); expect(cover('short')).toBeLessThan(cover('full') + 0.05);
     for (const b of BEARD_STYLES) { const g = make('hero-one', 'Bald', 'desktop', b); expect(g.tris, b).toBeLessThan(8_000); let lips = 0; for (let v = 0; v < g.verts; v++) if (g.alpha[v] > 0.4 && Math.abs(g.hf[v * 3]) < 0.014 && Math.abs(g.hf[v * 3 + 1] - H.L.mouth.y) < 0.0035 && g.hf[v * 3 + 2] > 0.05 && g.hf[v * 3 + 2] < H.L.mouth.z + 0.004) lips++; expect(lips, b).toBeLessThan(6); }
   });
