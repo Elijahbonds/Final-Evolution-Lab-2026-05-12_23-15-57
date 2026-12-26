@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { driveDunkXZ, RIM_REACH, LAND_CARRY, driveDunkKFor, handForward, handShiftTarget, stepShift, driveDunkPos, HAND_SHIFT, slideStep, VICTIM_SLIDE, hangWanted, RIM_HANG, rimProtectorJump, rimProtectorSwats, RIM_PROTECT, chestRide, CHEST_RIDE } from './DriveFlight';
+import { driveDunkXZ, RIM_REACH, LAND_CARRY, driveDunkKFor, handForward, handShiftTarget, stepShift, driveDunkPos, HAND_SHIFT, slideStep, VICTIM_SLIDE, hangWanted, hangMayCome, RIM_HANG, rimProtectorJump, rimProtectorSwats, RIM_PROTECT, chestRide, CHEST_RIDE } from './DriveFlight';
 
 const RIM = { x: 0, z: -0.6 }, LAND = { x: 0, z: -0.1 };
 describe('driveDunkXZ', () => {
@@ -32,6 +32,10 @@ describe('driveDunkXZ', () => {
   });
 });
 describe('hangWanted', () => {
+  it('every flight that ends in a hang said so from the take-off (hangMayCome), and a plain dunk or a miss never does', () => {
+    for (const made of [true, false]) for (const kind of ['dunk', 'poster', 'standing'] as const) for (const judge of [null, 'perfect', 'good', 'early', 'late', 'none'] as const) for (const flashy of [true, false]) if (hangWanted(made, kind, judge, flashy) > 0) expect(hangMayCome(made, kind, judge !== null, flashy)).toBe(true);
+    for (const kind of ['dunk', 'standing'] as const) expect(hangMayCome(true, kind, false, false)).toBe(false); expect(hangMayCome(false, 'poster', false, true)).toBe(false);
+  });
   it('a poster or a perfect showtime flush hangs longest; a plain make drops through; a miss never hangs', () => {
     expect(hangWanted(true, 'poster', null, false)).toBe(RIM_HANG.posterMs);
     expect(hangWanted(true, 'dunk', 'perfect', false)).toBe(RIM_HANG.posterMs);

@@ -32,7 +32,7 @@ export interface RimReachHandle {
   hang(on: boolean, leftMs?: number): void;   // `leftMs`: how much of the hang is left (anim.hangTurn lets go with one hand before it ends)
   /** lane/rig-bar: one frame of the flight, after the mode has placed and turned the body. A body with fingers stops in front of the iron, keeps the way it came in by (it does
    *  not turn round as its feet pass under the ring) and comes down where it hung. `reverse`: a slam with the back to the ring, which stays the mode's own. Every other body: nothing. */
-  fly(k: number, reverse?: boolean): void;
+  fly(k: number, reverse?: boolean, hangMayCome?: boolean): void;
   /** How fast the flight's clock runs after the hang: 1 for every body but one that hung by its hands. */
   fall(): number;
   dispose(): void;
@@ -43,8 +43,8 @@ const REACH_POLE_CAP = Math.PI / 2;
  *  down to that (m); `slideTo`, `liftFrom`, `liftTo`, `letFrom`, `letTo`: on the flight's clock (it stands still in the hang, at 0.62 to 0.64), when he is held out in full, when he is up at arm's length, and when he
  *  is let go to his landing (`landBy`: the root has followed him out by then); `fall`: the clock's pace on the way down after a hang, which starts half an arm higher than the clip's; `straight`: how much of the arm's length hangs between the shoulder and the wrist; `lift`, `drop`: at most this much higher or lower than the
  *  clip (m); `take`, `take2`, `let`: the ball hand's, the other hand's way to the iron, and letting go (s); `wide`: how far apart the hands are, of the shoulders' width; `face`: the least the chest looks at the ring
- *  (cosine), or the hang stays the clip's own; `clear`: this much air under the palm, which the wrist's own bend closes (m). The iron is the one on the screen (seenIron). `assumption:` by eye. */
-export const RIM_GRIP = { body: 0.42, soft: 0.05, slideTo: 0.3, liftFrom: 0.15, liftTo: 0.5, letFrom: 0.64, landBy: 0.88, letTo: 0.99, fall: 0.7, own: 0.05, straight: 0.97, lift: 0.6, drop: 0.35, take: 0.1, take2: 0.18, let: 0.24, wide: 0.95, face: 0.5, clear: 0.014, round: 0.05, dip: 0.1, wrist: 0.8, slide: 0.05, back: 0.12, over: 0.02, under: 0.8 } as const;
+ *  (cosine), or the hang stays the clip's own; `clear`: this much air under the palm, which the wrist's own bend closes (m). The iron is the one on the screen (seenIron). `into`: how long the way out takes when the hang is only earned in the air (s). `assumption:` by eye. */
+export const RIM_GRIP = { body: 0.42, soft: 0.05, slideTo: 0.3, liftFrom: 0.15, liftTo: 0.5, letFrom: 0.64, landBy: 0.88, letTo: 0.99, fall: 0.7, own: 0.05, into: 0.15, straight: 0.97, lift: 0.6, drop: 0.35, take: 0.1, take2: 0.18, let: 0.24, wide: 0.95, face: 0.5, clear: 0.014, round: 0.05, dip: 0.1, wrist: 0.8, slide: 0.05, back: 0.12, over: 0.02, under: 0.8 } as const;
 /** lane/rig-bar-drop, the second hang (knob anim.hangTurn, 0): he takes the iron the same way, lets go with one hand and swings round to that side to come down facing the court. `lead`: this long before
  *  the hang ends one hand lets go and the turn begins; `time`: the whole turn, through the drop; `ramp`: the share of it that speeds up, and slows down; `either`: this near to a half turn both ways round are as
  *  good, and the ball hand is the one that holds; `low`: how soon the free hand is down (s), to `side`, `down` and `ahead` of its shoulder (m), and back to the clip from `back` to `done` on the flight's clock. `assumption:` by eye. */
@@ -91,7 +91,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const ballR = o.ballR ?? 0.12;
   const arms: Record<'Left' | 'Right', ArmChain | null> = { Left: armChain(o.skeleton, 'Left'), Right: armChain(o.skeleton, 'Right') };
   let w = 0, side: 'Left' | 'Right' = 'Right', lagLive = false, stamp = 0;
-  let hanging = false, gk = 0, gt = 0, gt2 = 0, fk = 0, flown = -9, on = false, faced = 0, outBy = 0, hungBy = false, undo: [TransformNode, Quaternion][] | null = null; const outW = new Vector3(), sideW = new Vector3(), headW = new Vector3(), moveW = new Vector3(), at2 = new Vector3(), grip = new Vector3(), wrist = new Vector3(), hung = new Vector3(), inv = Matrix.Identity(); let gripAt: Hold | null = null, elbowTo: Vector3 | null = null, grip2At: Hold | null = null, elbow2: Vector3 | null = null, gk2 = 0; const grip2 = new Vector3(), want2 = new Vector3(); let iron: { at: Vector3; R: number; tube: number } = { at: o.rim, R: o.ringR, tube: 0.02 }, wrote: number[] | null = null;
+  let into = 1, hanging = false, gk = 0, gt = 0, gt2 = 0, fk = 0, flown = -9, on = false, faced = 0, outBy = 0, hungBy = false, undo: [TransformNode, Quaternion][] | null = null; const outW = new Vector3(), sideW = new Vector3(), headW = new Vector3(), moveW = new Vector3(), at2 = new Vector3(), grip = new Vector3(), wrist = new Vector3(), hung = new Vector3(), inv = Matrix.Identity(); let gripAt: Hold | null = null, elbowTo: Vector3 | null = null, grip2At: Hold | null = null, elbow2: Vector3 | null = null, gk2 = 0; const grip2 = new Vector3(), want2 = new Vector3(); let iron: { at: Vector3; R: number; tube: number } = { at: o.rim, R: o.ringR, tube: 0.02 }, wrote: number[] | null = null;
   const hips = boneNode(o.skeleton, 'Hips'), head = boneNode(o.skeleton, 'Head'), alongOf = (h: TransformNode): number | null => rimAtOf(h)?.along ?? null, palmW = new Vector3(), lineW = new Vector3(), poleW = new Vector3(), elbowW = new Vector3(), foreW = new Vector3(), onIron = new Vector3(), ringW = new Vector3();
   const chainTo = (n: TransformNode | null): TransformNode[] => { const out: TransformNode[] = []; for (let q = n; q && q !== hips; q = q.parent as TransformNode | null) out.unshift(q); return out; };
   const torso = { Left: chainTo(arms.Left?.shoulder ?? null), Right: chainTo(arms.Right?.shoulder ?? null) };
@@ -205,7 +205,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const hold = (): void => {
     const L = arms.Left!, R = arms.Right!; raise(null); for (const a of [L, R]) for (const q of [a.shoulder, a.elbow, a.hand]) q.computeWorldMatrix(true);
     const near: TransformNode[] = []; for (let q: TransformNode | null = head; q && q !== hips; q = q.parent as TransformNode | null) near.unshift(q); for (const q of near) q.computeWorldMatrix(true);
-    const h = holdAt(fk); headW.copyFrom(head!.getAbsolutePosition()).subtractInPlace(iron.at).addInPlace(slip); const s = heldOut(headW.x * outW.x + headW.z * outW.z); if (fk <= RIM_GRIP.letFrom) outBy = s * h.out; outW.scaleToRef(s * h.out, moveW);
+    const h = holdAt(fk); { const g = smooth(0, 1, into); h.out *= g; h.up *= g; } headW.copyFrom(head!.getAbsolutePosition()).subtractInPlace(iron.at).addInPlace(slip); const s = heldOut(headW.x * outW.x + headW.z * outW.z); if (fk <= RIM_GRIP.letFrom) outBy = s * h.out; outW.scaleToRef(s * h.out, moveW);
     const facing = Vector3.Dot(chest(), outW) < -RIM_GRIP.face; let up = -9, was = -9;
     for (const [a, b] of [[L, R], [R, L]]) { const s = a.shoulder.getAbsolutePosition(), e = a.elbow.getAbsolutePosition(); at2.copyFrom(s).addInPlace(moveW); const u = hangFrom(at2, Vector3.Distance(s, e) + Vector3.Distance(e, a.hand.getAbsolutePosition()), ringAt((free && (a === free ? left : carry)) || gripFor(a, b), grip), alongOf(a.hand)!, want2); if (a === free) was = u; else up = Math.max(up, u); }
     if (free && was > up) up += (was - up) * (1 - smooth(RIM_GRIP.slide, RIM_GRIP.slide + RIM_TURN.low, turning));   // the arm that let go is off the bar before he settles under the one that holds: dropping at once drew its hand through
@@ -260,9 +260,10 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
       if (turning >= 0) return; if (s) side = s; else { const p = o.ball.parent; if (p && /LeftHand/.test(p.name)) side = 'Left'; else if (p && /RightHand/.test(p.name)) side = 'Right'; }
     },
     hang(on, left) { hanging = on && fingers(); leftMs = left ?? Infinity; },
-    fly(k, reverse) {
-      onRim(!reverse && fingers() && k >= RIM_GRIP.liftFrom && k < 1); if (reverse || !fingers()) { on = false; return; }
-      const r = o.root, p = r.position; if (stamp - flown > 3 || k < fk - 0.01) { on = false; hungBy = false; outBy = 0; turning = -1; free = carry = null; } const first = !on; flown = stamp; fk = k; on = true;
+    fly(k, reverse, hangMayCome = true) {
+      if (stamp - flown > 3 || k < fk - 0.01) on = false; const here = !reverse && fingers() && (on || hangMayCome);   // a dunk that cannot hang is flown as every other body flies it: held out, he let the ball go 25 cm further out, and it came down on him after he had landed
+      onRim(here && k >= RIM_GRIP.liftFrom && k < 1); if (!here) { on = false; return; }
+      const r = o.root, p = r.position; if (!on) { into = k < 0.1 ? 1 : 0; hungBy = false; outBy = 0; turning = -1; free = carry = null; } const first = !on; flown = stamp; fk = k; on = true; into = Math.min(1, into + o.scene.getEngine().getDeltaTime() / 1000 / RIM_GRIP.into);
       if (first) { iron = seenIron(o.scene, o.rim) ?? { at: o.rim, R: o.ringR, tube: 0.02 }; faced = r.rotation.y; }
       if (first || k < RIM_GRIP.liftFrom) {      // the way he comes in by, off the ring's middle; right under it: the way he looks
         const x = p.x - iron.at.x, z = p.z - iron.at.z, l = Math.hypot(x, z), c = o.court; if (l > 0.15) outW.set(x / l, 0, z / l); else if (first) outW.set(-Math.sin(faced), 0, -Math.cos(faced));
