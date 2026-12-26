@@ -2976,3 +2976,7 @@ Each answer below is the owner's own words from the card, carried out as its own
 - **The first four outfits are named by the owner** (no longer placeholders): pro athletic **"Tip-Off Set"**, high-fantasy adventurer
   **"Wayfarer Coat"**, anime fighter **"First Form"**, streetwear **"After Hours"**. The starter kit and hero-one's set keep their
   working names and their `[PLACEHOLDER]` marks.
+- **The Store's eight tab names: "Approve as listed".** Coins, Shards, Cards, Card shop, Books, Marketplace, Pro, Wallet. The
+  "needs approval" marker in `lib/nav/store.ts` is removed. What a player sees today is unchanged by this: four tabs (Coins, Shards,
+  Cards, Wallet), because the Card shop, Books, Marketplace and Pro rooms are closed; a closed shop's tab shows only on its own
+  page when reached by link, and each returns the day its room opens.
