@@ -82,6 +82,30 @@ const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; w
 
 const w = window as unknown as Window & { __PATH: string; __SESSION: unknown; __SCENE: string };
 const scene = (location.hash.slice(1).split('?')[0] || 'play');
+// QUALITY-PLAN Q6: a mode's start card, as shipped (card-<mode>) and with ui.oneStartCard on (card1-<mode>). The card
+// fills its parent, so the scene gives it the screen.
+const CARD_MODES: Record<string, { title: string; goal: string }> = {
+  dunk: { title: 'FLIGHT NIGHT', goal: 'First to 21 style points.' },
+  onevone: { title: 'ONES', goal: 'First to 11.' },
+  karate: { title: 'THE HUNDRED', goal: 'Survive the waves.' },
+  velocitykart: { title: 'VELOCITY KART', goal: 'Three laps. First across the line.' },
+  golf: { title: 'GOLF', goal: 'Fewest strokes wins.' },
+  skateboard: { title: 'SKATEBOARDING', goal: 'Land tricks, hold the line.' },
+  mixedcombat: { title: 'RING\'S EDGE', goal: 'Win the round.' },
+};
+for (const [id, m] of Object.entries(CARD_MODES)) {
+  for (const on of [0, 1]) {
+    SCENES[`card${on ? '1' : ''}-${id}`] = {
+      path: `/play/${id}`, signedIn: true,
+      load: async () => {
+        const [{ SplashCard }, feelMod] = await Promise.all([import('@/components/games/boot-splash'), import('@/lib/feel-panel/feel')]);
+        if (on) { feelMod.setFeelUser(true); feelMod.setFeelSession(null); feelMod.setFeelOverride('ui.oneStartCard', 1); }
+        return { default: () => h('div', { style: { position: 'fixed', inset: 0 } }, h(SplashCard, { modeId: id, title: m.title, goal: m.goal, phase: 'ready', onStart: () => {}, onRetry: () => {} })) };
+      },
+    };
+  }
+}
+
 (window as unknown as { __SCENES: string[] }).__SCENES = Object.keys(SCENES);
 const cfg = SCENES[scene] ?? Object.values(SCENES)[0];
 w.__SCENE = scene;
