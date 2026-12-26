@@ -71,18 +71,18 @@ export function ShareWeek({ minor, phoneOnly }: { minor: boolean; phoneOnly: boo
   return (
     <section aria-labelledby="share-week-h" className="mt-6 rounded-2xl border border-white/[0.07] bg-fel-surface p-4">
       <h2 id="share-week-h" className="fel-heading text-[16px] font-bold text-white">Share your week</h2>
-      <p className="mt-1 text-base leading-snug text-white/50">
+      <p className="mt-1 text-base leading-snug text-fel-white-50">
         An image of this card. You see it first; nothing is posted unless you share it.
         {phoneOnly && ' Numbers kept only on this phone aren’t on it.'}
       </p>
       {minor ? (
-        <p data-share-name="never" className="mt-2 text-[12px] leading-snug text-white/50">Under 18, your name and photo are never on the image.</p>
+        <p data-share-name="never" className="mt-2 text-[12px] leading-snug text-fel-white-50">Under 18, your name and photo are never on the image.</p>
       ) : (
-        <label className="mt-3 flex min-h-11 items-center gap-2.5 text-[13px] text-white/75">
+        <label className="mt-3 flex min-h-11 items-center gap-2.5 text-[13px] text-fel-white-75">
           <input type="checkbox" checked={withName} data-share-name="choice"
             onChange={(e) => { setWithName(e.target.checked); setPhase({ kind: 'idle' }); setSaid(null); }}
             className="peer sr-only" />
-          <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[12px] peer-focus-visible:ring-2 peer-focus-visible:ring-fel-cyan ${withName ? 'border-fel-cyan bg-fel-cyan/20 text-fel-cyan' : 'border-white/30'}`}>{withName ? '✓' : ''}</span>
+          <span aria-hidden className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[12px] peer-focus-visible:ring-2 peer-focus-visible:ring-fel-cyan ${withName ? 'border-fel-cyan bg-fel-cyan/20 text-fel-cyan' : 'border-fel-wire-30'}`}>{withName ? '✓' : ''}</span>
           Put my name on it
         </label>
       )}
@@ -98,13 +98,13 @@ export function ShareWeek({ minor, phoneOnly }: { minor: boolean; phoneOnly: boo
         <div className="mt-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- a blob: URL of the image about to be shared */}
           <img src={phase.url} alt="Your week, as the image you would share" width={1080} height={1350}
-            className="h-auto w-full max-w-[240px] rounded-xl border border-white/10" />
+            className="h-auto w-full max-w-[240px] rounded-xl border border-fel-wire-10" />
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={share} data-testid="share-week-share"
               className={`${btn} border border-fel-cyan/45 bg-fel-cyan/[0.14] text-white hover:bg-fel-cyan/25`}>
               <Share2 aria-hidden className="h-4 w-4 text-fel-cyan" /> Share
             </button>
-            <button type="button" onClick={save} className={`${btn} border border-white/10 text-white/75 hover:bg-white/[0.05]`}>
+            <button type="button" onClick={save} className={`${btn} border border-fel-wire-10 text-white/75 hover:bg-white/[0.05]`}>
               <Download aria-hidden className="h-4 w-4" /> Save
             </button>
           </div>

@@ -59,7 +59,7 @@ export function VenueShelf({ heading = t('shell.venues.heading') }: { heading?: 
           const card = (
             <div
               className={`group relative overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02]
-                          transition-all duration-500 ${venue.playable ? 'hover:border-white/20' : ''}`}
+                          transition-all duration-500 ${venue.playable ? 'hover:border-fel-wire-20' : ''}`}
             >
               <div className="relative aspect-video bg-fel-surface">
                 {venue.image ? (
@@ -74,7 +74,7 @@ export function VenueShelf({ heading = t('shell.venues.heading') }: { heading?: 
                   // A venue whose art has not shipped yet gets a branded tile rather than a grey hole.
                   <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(168,85,247,0.35)_0%,rgba(0,229,255,0.14)_55%,rgba(5,5,5,0.95)_100%)]">
                     <div className="absolute inset-0 flex items-center justify-center px-4 text-center">
-                      <span className="fel-heading text-[20px] font-black uppercase leading-none tracking-tight text-white/80">
+                      <span className="fel-heading text-[20px] font-black uppercase leading-none tracking-tight text-fel-white-80">
                         {venue.name}
                       </span>
                     </div>
@@ -82,7 +82,7 @@ export function VenueShelf({ heading = t('shell.venues.heading') }: { heading?: 
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-fel-bg via-fel-bg/20 to-transparent" />
                 {venue.playable && (
-                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-md bg-black/70 px-2 py-0.5
+                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-md bg-fel-backdrop-70 px-2 py-0.5
                                    font-sans text-[12px] font-semibold uppercase tracking-[0.14em] text-fel-emerald ring-1 ring-fel-emerald/40">
                     <Play className="h-2.5 w-2.5" /> {t('shell.venues.liveBadge')}
                   </span>

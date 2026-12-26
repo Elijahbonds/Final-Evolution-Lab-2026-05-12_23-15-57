@@ -341,7 +341,7 @@ export function ArenaView() {
 
   if (loading) {
     return (
-      <div className="mt-10 flex items-center justify-center gap-2 font-mono text-sm text-white/50">
+      <div className="mt-10 flex items-center justify-center gap-2 font-mono text-sm text-fel-white-50">
         <Loader2 className="h-4 w-4 animate-spin" />
         Loading Practice Duels…
       </div>
@@ -357,7 +357,7 @@ export function ArenaView() {
           <div>
             {/* LANG-PASS B12 (owner 2026-12-17): stake words softened: "Your War Chest", "LC staked", "on the line", "INSUFFICIENT LC" */}
             <div className="fel-heading text-base font-bold text-white">Your Lab Credits</div>
-            <div className="font-mono text-[12px] text-white/50">
+            <div className="font-mono text-[12px] text-fel-white-50">
               House rake {rakePercent}% per settled pot &middot; ties fully refunded
             </div>
           </div>
@@ -381,14 +381,14 @@ export function ArenaView() {
       )}
 
       {/* Create a duel */}
-      <section className="fel-card rounded-xl border border-white/10 bg-[#0B0B0F] p-5">
+      <section className="fel-card rounded-xl border border-fel-wire-10 bg-[#0B0B0F] p-5">
         <div className="flex items-center gap-2">
           <Plus className="h-5 w-5 text-fel-cyan" />
           <h2 className="fel-heading text-xl font-bold text-white">POST A DUEL</h2>
         </div>
 
         <div className="mt-4">
-          <div className="font-mono text-[12px] uppercase tracking-wider text-white/50">Choose your arena</div>
+          <div className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Choose your arena</div>
           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {config?.modes.map((m) => (
               <button
@@ -397,18 +397,18 @@ export function ArenaView() {
                 className={`rounded-lg border px-3 py-2 text-left transition-all ${
                   pickMode === m.key
                     ? 'border-[#00E5FF] bg-[#00E5FF]/10 text-white'
-                    : 'border-white/10 bg-white/[0.02] text-white/60 hover:border-white/25'
+                    : 'border-fel-wire-10 bg-white/[0.02] text-fel-white-60 hover:border-fel-wire-25'
                 }`}
               >
                 <div className="font-mono text-xs font-bold">{m.name}</div>
-                <div className="truncate font-mono text-[12px] text-white/50">{m.venue}</div>
+                <div className="truncate font-mono text-[12px] text-fel-white-50">{m.venue}</div>
               </button>
             ))}
           </div>
           {/* MUSIC-SUITE P1 (2026-09-25, owner decision #9: "pause staking both now"): the paused modes are named here so a
               player looking for them reads why they are missing. Free play is open; a duel already running still plays. */}
           {(config?.pausedModes?.length ?? 0) > 0 && (
-            <p className="mt-2 font-mono text-[12px] leading-relaxed text-white/50">
+            <p className="mt-2 font-mono text-[12px] leading-relaxed text-fel-white-50">
               Staking paused: {config!.pausedModes!.map((p) => p.name).join(', ')} &mdash; while their duels are made
               fair. Free play is open, and a duel you already have still plays and settles.
             </p>
@@ -423,7 +423,7 @@ export function ArenaView() {
         </div>
 
         <div className="mt-5">
-          <div className="font-mono text-[12px] uppercase tracking-wider text-white/50">Entry (Lab Credits)</div>
+          <div className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Entry (Lab Credits)</div>
           <div className="mt-2 flex flex-wrap gap-2">
             {config?.feeTiers.map((fee) => {
               const affordable = balance >= fee;
@@ -436,8 +436,8 @@ export function ArenaView() {
                     pickFee === fee
                       ? 'border-fel-gold bg-fel-gold/10 text-[#FFD700]'
                       : affordable
-                        ? 'border-white/10 bg-white/[0.02] text-white/70 hover:border-fel-gold/40'
-                        : 'cursor-not-allowed border-white/5 bg-white/[0.01] text-white/50'
+                        ? 'border-fel-wire-10 bg-white/[0.02] text-fel-white-70 hover:border-fel-gold/40'
+                        : 'cursor-not-allowed border-fel-wire-5 bg-white/[0.01] text-fel-white-50'
                   }`}
                 >
                   {fee} LC
@@ -448,15 +448,15 @@ export function ArenaView() {
         </div>
 
         {preview && (
-          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border border-white/5 bg-white/[0.02] px-4 py-3 font-mono text-xs">
-            <span className="text-white/50">
+          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-lg border border-fel-wire-5 bg-white/[0.02] px-4 py-3 font-mono text-xs">
+            <span className="text-fel-white-50">
               Total pot <span className="text-white">{preview.pot} LC</span>
             </span>
-            <span className="text-white/50">
+            <span className="text-fel-white-50">
               Winner takes <span className="text-fel-emerald">{preview.payout} LC</span>
             </span>
-            <span className="text-white/50">
-              Rake <span className="text-white/60">{preview.rake} LC</span>
+            <span className="text-fel-white-50">
+              Rake <span className="text-fel-white-60">{preview.rake} LC</span>
             </span>
           </div>
         )}
@@ -479,7 +479,7 @@ export function ArenaView() {
             {canAfford || pickFee <= 0 ? 'ENTER & POST DUEL' : 'NOT ENOUGH LC YET'}
           </button>
         </div>
-        <p className="mt-2 max-w-xl font-mono text-[12px] leading-relaxed text-white/50">
+        <p className="mt-2 max-w-xl font-mono text-[12px] leading-relaxed text-fel-white-50">
           QUICK MATCH seats a House Rival instantly — a simulated athlete whose
           score is drawn from the match seed, banded to your own recent form in
           the mode. ENTER &amp; POST waits for a human challenger.
@@ -492,11 +492,11 @@ export function ArenaView() {
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 text-fel-cyan" />
             <h2 className="fel-heading text-xl font-bold text-white">OPEN CHALLENGES</h2>
-            <span className="font-mono text-xs text-white/50">{open.length}</span>
+            <span className="font-mono text-xs text-fel-white-50">{open.length}</span>
           </div>
           <button
             onClick={refreshAll}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 font-mono text-[12px] text-white/50 transition-colors hover:border-fel-cyan/40 hover:text-fel-cyan"
+            className="inline-flex items-center gap-1.5 rounded-md border border-fel-wire-10 px-2.5 py-1 font-mono text-[12px] text-fel-white-50 transition-colors hover:border-fel-cyan/40 hover:text-fel-cyan"
           >
             <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} />
             REFRESH
@@ -504,7 +504,7 @@ export function ArenaView() {
         </div>
 
         {open.length === 0 ? (
-          <div className="mt-3 rounded-xl border border-dashed border-white/10 px-5 py-8 text-center font-mono text-xs text-white/50">
+          <div className="mt-3 rounded-xl border border-dashed border-fel-wire-10 px-5 py-8 text-center font-mono text-xs text-fel-white-50">
             No open duels right now. Post one above and be the first on the board.
           </div>
         ) : (
@@ -516,11 +516,11 @@ export function ArenaView() {
                   key={d.id}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="fel-card flex items-center justify-between rounded-xl border border-white/10 bg-[#0B0B0F] px-4 py-3"
+                  className="fel-card flex items-center justify-between rounded-xl border border-fel-wire-10 bg-[#0B0B0F] px-4 py-3"
                 >
                   <div className="min-w-0">
                     <div className="fel-heading text-sm font-bold text-white">{d.name}</div>
-                    <div className="truncate font-mono text-[12px] text-white/50">
+                    <div className="truncate font-mono text-[12px] text-fel-white-50">
                       by {d.creator ?? 'Athlete'} &middot; winner takes{' '}
                       <span className="text-fel-emerald">{pv.payout} LC</span>
                     </div>
@@ -548,11 +548,11 @@ export function ArenaView() {
         <div className="flex items-center gap-2">
           <Trophy className="h-5 w-5 text-[#FFD700]" />
           <h2 className="fel-heading text-xl font-bold text-white">MY DUELS</h2>
-          <span className="font-mono text-xs text-white/50">{mine.length}</span>
+          <span className="font-mono text-xs text-fel-white-50">{mine.length}</span>
         </div>
 
         {mine.length === 0 ? (
-          <div className="mt-3 rounded-xl border border-dashed border-white/10 px-5 py-8 text-center font-mono text-xs text-white/50">
+          <div className="mt-3 rounded-xl border border-dashed border-fel-wire-10 px-5 py-8 text-center font-mono text-xs text-fel-white-50">
             You haven&rsquo;t entered any duels yet.
           </div>
         ) : (
@@ -564,7 +564,7 @@ export function ArenaView() {
               return (
                 <div
                   key={d.id}
-                  className="fel-card rounded-xl border border-white/10 bg-[#0B0B0F] px-4 py-3"
+                  className="fel-card rounded-xl border border-fel-wire-10 bg-[#0B0B0F] px-4 py-3"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -577,7 +577,7 @@ export function ArenaView() {
                           {meta.label}
                         </span>
                       </div>
-                      <div className="mt-0.5 truncate font-mono text-[12px] text-white/50">
+                      <div className="mt-0.5 truncate font-mono text-[12px] text-fel-white-50">
                         vs {d.opponent ?? 'awaiting challenger'}
                         {d.ghost && (
                           <span className="ml-1.5 inline-flex items-center gap-0.5 rounded bg-fel-cyan/10 px-1 py-px align-middle text-[12px] text-fel-cyan">
@@ -597,7 +597,7 @@ export function ArenaView() {
                           </>
                         )}
                         {d.status === 'VOIDED' && <span className="text-fel-violet-text"> &middot; refunded</span>}
-                        {left && <span className="text-white/50"> &middot; {left}</span>}
+                        {left && <span className="text-fel-white-50"> &middot; {left}</span>}
                       </div>
                       {/* MUSIC-SUITE P6 (owner decision #30): what an expiry did, in words */}
                       {d.expired === 'refunded' && (
@@ -631,7 +631,7 @@ export function ArenaView() {
                         </div>
                       )}
                       {d.pastExpiry && !d.expired && (
-                        <div className="mt-1 font-mono text-[12px] text-white/50">
+                        <div className="mt-1 font-mono text-[12px] text-fel-white-50">
                           This duel passed its deadline and can&rsquo;t be played. Unplayed stakes are refunded; a side that played wins by forfeit.
                         </div>
                       )}
@@ -641,7 +641,7 @@ export function ArenaView() {
                         </div>
                       )}
                       {(d.myScore !== null || d.oppScore !== null || d.oppSubmitted) && (
-                        <div className="mt-1 font-mono text-[12px] text-white/55">
+                        <div className="mt-1 font-mono text-[12px] text-fel-white-55">
                           You{' '}
                           <span className="text-white">{d.myScore ?? '—'}</span> &middot; Opponent{' '}
                           {/* HOTFIX (2026-09-24): their score is held back until you post yours — say that they posted */}
@@ -682,7 +682,7 @@ export function ArenaView() {
                         </Link>
                       )}
                       {d.status === 'ACTIVE' && d.mySubmitted && !d.pastExpiry && (
-                        <span className="inline-flex items-center gap-1 font-mono text-[12px] text-white/50">
+                        <span className="inline-flex items-center gap-1 font-mono text-[12px] text-fel-white-50">
                           <Clock className="h-3 w-3" />
                           awaiting opponent
                         </span>
@@ -693,7 +693,7 @@ export function ArenaView() {
                         <button
                           onClick={() => cancelDuel(d)}
                           disabled={busyId === d.id}
-                          className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2.5 py-1.5 font-mono text-[12px] text-white/50 transition-colors hover:border-fel-crimson/50 hover:text-fel-crimson disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-md border border-fel-wire-10 px-2.5 py-1.5 font-mono text-[12px] text-fel-white-50 transition-colors hover:border-fel-crimson/50 hover:text-fel-crimson disabled:opacity-40"
                         >
                           {busyId === d.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />}
                           CANCEL
@@ -713,7 +713,7 @@ export function ArenaView() {
           athlete plays their own run of the mode. It now says that, and what the server does check: a mode's limit is
           the most its rules can award, or — for a mode with no maximum (a combo, endless waves) — the Arena's own limit
           (lib/arena-score-integrity.ts BOUND_MARGIN × a flawless run), never a claim that the score was impossible. */}
-      <div className="flex items-start gap-2 rounded-lg border border-white/5 bg-white/[0.02] px-4 py-3 font-mono text-[12px] text-white/50">
+      <div className="flex items-start gap-2 rounded-lg border border-fel-wire-5 bg-white/[0.02] px-4 py-3 font-mono text-[12px] text-fel-white-50">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00FF9D]" />
         <span>
           Lab Credits are an in-app skill currency with no cash value and cannot be

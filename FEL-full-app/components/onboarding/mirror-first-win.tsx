@@ -45,25 +45,25 @@ export function MirrorFirstWin() {
     <div className="mx-auto w-full max-w-xl px-4 py-6 pb-28 text-white" data-mirror-first-win data-first-win-done={done ? 'true' : 'false'}>
       <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em]" style={{ color: FIRST_WIN.accent }}>{C.eyebrow} · about {Math.round(total)} seconds</p>
       <Title className="mt-1">{C.heading}</Title>
-      <p className="mt-2 text-[13.5px] leading-snug text-white/70">{C.intro}</p>
+      <p className="mt-2 text-[13.5px] leading-snug text-fel-white-70">{C.intro}</p>
       <ol className="mt-3 space-y-1.5">
         {FIRST_WIN.steps.map((s, i) => (
-          <li key={s.text} className="flex gap-2 text-[14px] leading-snug text-white/75">
+          <li key={s.text} className="flex gap-2 text-[14px] leading-snug text-fel-white-75">
             <span className="font-mono text-[12px] font-bold" style={{ color: FIRST_WIN.accent }}>{i + 1}</span>
             <span>{s.text}</span>
           </li>
         ))}
       </ol>
-      <p className="mt-2 text-[12px] leading-snug text-white/60" data-first-win-safety>{C.safety}</p>
+      <p className="mt-2 text-[12px] leading-snug text-fel-white-60" data-first-win-safety>{C.safety}</p>
 
-      <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5" aria-live="polite">
+      <section className="mt-5 rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5" aria-live="polite">
         {done ? (
           <div data-you-did-it>
             <span className="grid h-12 w-12 place-items-center rounded-full" style={{ background: `${FIRST_WIN.accent}22` }}>
               <Check aria-hidden className="h-6 w-6" style={{ color: FIRST_WIN.accent }} strokeWidth={3} />
             </span>
             <p className="fel-heading mt-3 text-2xl font-black">{C.doneTitle}</p>
-            <p className="mt-1 text-sm text-white/70">{C.doneLine}</p>
+            <p className="mt-1 text-sm text-fel-white-70">{C.doneLine}</p>
             <Link href={FIRST_WIN.next.href} data-first-win-next className="mt-4 inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-bold text-black" style={{ background: FIRST_WIN.accent }}>{FIRST_WIN.next.label}</Link>
           </div>
         ) : t0 === null ? (
@@ -78,10 +78,10 @@ export function MirrorFirstWin() {
               <span aria-hidden className="absolute inset-0 rounded-full transition-transform duration-100 ease-linear" style={{ background: `${FIRST_WIN.accent}26`, transform: `scale(${scale})` }} />
               <span className="relative text-center">
                 <span className="fel-heading block text-xl font-black">{at ? BEAT_WORD[at.beat] : ''}</span>
-                <span className="font-mono text-sm text-white/70">{at && at.beat !== 'done' ? Math.ceil(at.left) : ''}</span>
+                <span className="font-mono text-sm text-fel-white-70">{at && at.beat !== 'done' ? Math.ceil(at.left) : ''}</span>
               </span>
             </div>
-            <p className="mt-3 font-mono text-[12px] uppercase tracking-wider text-white/60">
+            <p className="mt-3 font-mono text-[12px] uppercase tracking-wider text-fel-white-60">
               {at && at.round > 0 ? `Breath ${Math.min(at.round, rounds)} of ${rounds}` : `${rounds} breaths`}
             </p>
           </div>

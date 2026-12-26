@@ -34,14 +34,14 @@ export function ReviewForm({ slug, api = REVIEWS_API }: { slug: string; api?: st
     setMsg(r?.ok ? 'Thanks — your review is saved.' : REVIEW_ERROR_COPY[(j as { error?: string }).error ?? ''] ?? 'Not saved. Try again.');
   };
   return (
-    <section className="mx-auto mt-6 max-w-3xl rounded-xl border border-white/10 p-4 text-white" data-review-form>
+    <section className="mx-auto mt-6 max-w-3xl rounded-xl border border-fel-wire-10 p-4 text-white" data-review-form>
       <h2 className="text-sm font-bold">{ctx.mine ? 'Your review' : 'Review this coach'}</h2>
       <div className="mt-2 flex gap-1">
         {[1, 2, 3, 4, 5].map((i) => <button key={i} type="button" aria-label={`${i} stars`} onClick={() => setStars(i)} className="min-h-10 min-w-10"><Star className={`h-6 w-6 ${i <= stars ? 'fill-fel-gold text-fel-gold' : 'text-white/50'}`} /></button>)}
       </div>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={600} rows={3} placeholder="What was it like to train with them? (optional)" className="mt-2 w-full rounded-lg border border-white/10 bg-[#0b0d12] p-2 text-sm" />
+      <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={600} rows={3} placeholder="What was it like to train with them? (optional)" className="mt-2 w-full rounded-lg border border-fel-wire-10 bg-[#0b0d12] p-2 text-sm" />
       <button type="button" disabled={!stars} onClick={() => void send()} className="mt-2 min-h-10 rounded-lg bg-fel-cyan/15 px-4 text-sm text-fel-cyan disabled:opacity-40">Save review</button>
-      {msg && <p className="mt-2 text-xs text-white/60">{msg}</p>}
+      {msg && <p className="mt-2 text-xs text-fel-white-60">{msg}</p>}
     </section>
   );
 }
@@ -56,13 +56,13 @@ export function CoachReviewsPanel({ api = REVIEWS_API }: { api?: string }) {
   const avg = rows.filter((r) => r.status === 'shown').reduce((a, r, _i, all) => a + r.stars / all.length, 0);
   return (
     <details className="fel-card min-w-0 rounded-xl p-4" data-coach-reviews>
-      <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-[12px] uppercase tracking-wider text-white/50">Client reviews · {rows.length} <Stars n={avg} size={12} /></summary>
+      <summary className="flex cursor-pointer flex-wrap items-center gap-2 text-[12px] uppercase tracking-wider text-fel-white-50">Client reviews · {rows.length} <Stars n={avg} size={12} /></summary>
       <ul className="mt-2 space-y-2">
         {rows.map((r) => (
-          <li key={r.id} className="min-w-0 rounded-lg border border-white/8 p-2 text-xs">
+          <li key={r.id} className="min-w-0 rounded-lg border border-fel-wire-8 p-2 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-white"><Stars n={r.stars} size={12} /> {r.name}</span>
-              <button type="button" className="min-h-9 rounded-md border border-white/15 px-2 text-white/60" onClick={() => void fetch(api, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: r.status === 'shown' ? 'hide' : 'show', id: r.id }) }).then(load)}>{r.status === 'shown' ? 'Hide from my page' : 'Show on my page'}</button></div>
-            {r.text && <p className="mt-1 break-words text-white/65">{r.text}</p>}
+              <button type="button" className="min-h-9 rounded-md border border-fel-wire-15 px-2 text-fel-white-60" onClick={() => void fetch(api, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: r.status === 'shown' ? 'hide' : 'show', id: r.id }) }).then(load)}>{r.status === 'shown' ? 'Hide from my page' : 'Show on my page'}</button></div>
+            {r.text && <p className="mt-1 break-words text-fel-white-65">{r.text}</p>}
           </li>
         ))}
       </ul>

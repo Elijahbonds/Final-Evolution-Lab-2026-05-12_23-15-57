@@ -25,7 +25,7 @@ export function LocalPartyFallback({ outdated = false }: { outdated?: boolean })
   const signedIn = visitor === 'signed-in';
   const href = signedIn ? '/play/party' : loginPath('/play/party');
   return (
-    <section data-testid="party-local-fallback" className="space-y-3 rounded-xl bg-white/[0.06] p-4 text-base text-white/70">
+    <section data-testid="party-local-fallback" className="space-y-3 rounded-xl bg-white/[0.06] p-4 text-base text-fel-white-70">
       <p role="status" data-testid={outdated ? 'party-outdated' : undefined}>
         {outdated
           ? 'Parties need a server update. Everything else works as usual.'
@@ -47,7 +47,7 @@ export function LocalPartyFallback({ outdated = false }: { outdated?: boolean })
         </Link>
         <Link href="/join" className="inline-flex min-h-11 items-center font-semibold text-[#00E5FF] underline underline-offset-2">Got a code? Join a game</Link>
       </div>
-      {signedIn ? null : <p className="text-white/55">Hosting signs you in first. Making an account is free.</p>}
+      {signedIn ? null : <p className="text-fel-white-55">Hosting signs you in first. Making an account is free.</p>}
     </section>
   );
 }
@@ -83,9 +83,9 @@ export function PartyHub({ initialCode = '' }: { initialCode?: string }) {
   return (
     <main data-live={live ? '1' : '0'} className="mx-auto flex min-h-[80dvh] w-full max-w-md flex-col gap-5 px-4 pb-28 pt-8 text-white">
       <div>
-        <p className="font-mono text-xs tracking-[0.3em] text-white/50">PARTY</p>
+        <p className="font-mono text-xs tracking-[0.3em] text-fel-white-50">PARTY</p>
         <Title className="mt-1">Play with friends, together</Title>
-        <p className="mt-1 text-base text-white/55">Up to {PARTY_MAX} people. Chat, quick chat and emotes — and voice for 18+ accounts. Everyone plays their own game, or the host starts one for everybody. Nothing said in a party is recorded or kept.</p>
+        <p className="mt-1 text-base text-fel-white-55">Up to {PARTY_MAX} people. Chat, quick chat and emotes — and voice for 18+ accounts. Everyone plays their own game, or the host starts one for everybody. Nothing said in a party is recorded or kept.</p>
       </div>
 
       {s.status === 'unavailable' ? (
@@ -96,18 +96,18 @@ export function PartyHub({ initialCode = '' }: { initialCode?: string }) {
         <section className="space-y-3" aria-label="Your party">
           {s.status === 'waiting' ? (
             <p role="status" data-testid="party-waiting" className="rounded-xl bg-white/[0.06] p-4 text-sm">You&apos;re at the door — the host will let you in.</p>
-          ) : s.code ? <InviteBlock code={s.code} /> : <p className="flex items-center gap-2 text-sm text-white/60"><Loader2 className="h-4 w-4 animate-spin" /> Joining…</p>}
+          ) : s.code ? <InviteBlock code={s.code} /> : <p className="flex items-center gap-2 text-sm text-fel-white-60"><Loader2 className="h-4 w-4 animate-spin" /> Joining…</p>}
           <div className="flex gap-2">
             <button type="button" data-testid="party-open" onClick={() => window.dispatchEvent(new Event('fel:party-open'))} className="flex-1 rounded-xl bg-fel-cyan py-3 font-bold text-black">Open party</button>
-            <Link href="/play" className="flex-1 rounded-xl border border-white/20 py-3 text-center font-bold">Go play</Link>
+            <Link href="/play" className="flex-1 rounded-xl border border-fel-wire-20 py-3 text-center font-bold">Go play</Link>
           </div>
-          <p className="text-xs text-white/50">The party stays with you on every page and in every game.</p>
+          <p className="text-xs text-fel-white-50">The party stays with you on every page and in every game.</p>
         </section>
       ) : (
         <>
           {s.notice ? <p role="alert" data-testid="party-notice" className="rounded-xl bg-amber-400/10 p-3 text-sm text-amber-200">{s.notice}</p> : null}
           <label className="block">
-            <span className="mb-1 block text-xs font-bold tracking-wide text-white/60">YOUR PARTY NAME</span>
+            <span className="mb-1 block text-xs font-bold tracking-wide text-fel-white-60">YOUR PARTY NAME</span>
             <input
               data-testid="party-name"
               value={name}
@@ -115,16 +115,16 @@ export function PartyHub({ initialCode = '' }: { initialCode?: string }) {
               maxLength={32}
               placeholder="NAME"
               autoComplete="off"
-              className="w-full rounded-xl bg-white/10 px-4 py-3 font-mono text-lg font-bold uppercase tracking-wider outline-none focus:ring-2 focus:ring-fel-cyan/60"
+              className="w-full rounded-xl bg-fel-wash-10 px-4 py-3 font-mono text-lg font-bold uppercase tracking-wider outline-none focus:ring-2 focus:ring-fel-cyan/60"
             />
-            <span className="mt-1 block text-[12px] text-white/50">Shown to the party as {cleanName || 'PLAYER'} — letters, numbers, up to {PLAYER_NAME_MAX}. Not your real name.</span>
+            <span className="mt-1 block text-[12px] text-fel-white-50">Shown to the party as {cleanName || 'PLAYER'} — letters, numbers, up to {PLAYER_NAME_MAX}. Not your real name.</span>
           </label>
           <button type="button" data-testid="party-create" disabled={busy} onClick={() => go('create')}
             className="flex items-center justify-center gap-2 rounded-xl bg-fel-cyan py-4 font-bold text-black disabled:opacity-50">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Users className="h-5 w-5" />} Start a party
           </button>
           <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); go('join'); }}>
-            <span className="block text-xs font-bold tracking-wide text-white/60">OR JOIN WITH A CODE</span>
+            <span className="block text-xs font-bold tracking-wide text-fel-white-60">OR JOIN WITH A CODE</span>
             <div className="flex gap-2">
               <input
                 data-testid="party-join-code"
@@ -133,11 +133,11 @@ export function PartyHub({ initialCode = '' }: { initialCode?: string }) {
                 aria-label="Party code"
                 placeholder={'·'.repeat(PARTY_CODE_LEN)}
                 autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
-                className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-3 text-center font-mono text-xl font-black tracking-[0.25em] text-fel-cyan outline-none focus:ring-2 focus:ring-fel-cyan/60"
+                className="min-w-0 flex-1 rounded-xl bg-fel-wash-10 px-3 py-3 text-center font-mono text-xl font-black tracking-[0.25em] text-fel-cyan outline-none focus:ring-2 focus:ring-fel-cyan/60"
               />
-              <button type="submit" data-testid="party-join" disabled={busy || !parsed} className="rounded-xl border border-white/25 px-5 font-bold disabled:opacity-40">Join</button>
+              <button type="submit" data-testid="party-join" disabled={busy || !parsed} className="rounded-xl border border-fel-wire-25 px-5 font-bold disabled:opacity-40">Join</button>
             </div>
-            <p className="text-[12px] text-white/50">Got a link or a QR? Opening it brings you here with the code filled in.</p>
+            <p className="text-[12px] text-fel-white-50">Got a link or a QR? Opening it brings you here with the code filled in.</p>
           </form>
         </>
       )}

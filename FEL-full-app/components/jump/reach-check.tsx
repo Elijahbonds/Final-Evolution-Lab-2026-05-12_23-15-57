@@ -49,24 +49,24 @@ export function ReachCheck({ decode, storage, now = () => new Date() }: { decode
 
   if (!open) {
     return (
-      <button type="button" data-reach-open onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-white/20 px-4 text-[16px] font-bold text-white/90">
+      <button type="button" data-reach-open onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-fel-wire-20 px-4 text-[16px] font-bold text-fel-white-90">
         <Hand aria-hidden className="h-5 w-5" /> {kept ? 'Standing reach: checked' : 'Standing reach: one-time check'}
       </button>
     );
   }
   return (
-    <section data-reach className="space-y-3 rounded-3xl border border-white/15 bg-white/[0.04] p-5">
+    <section data-reach className="space-y-3 rounded-3xl border border-fel-wire-15 bg-white/[0.04] p-5">
       <h2 className="text-[18px] font-black text-white">Standing reach</h2>
       {kept ? (
-        <p data-reach-kept className="text-[16px] text-white/80">
+        <p data-reach-kept className="text-[16px] text-fel-white-80">
           Checked on {new Date(kept.at).toLocaleDateString()}. Your approach jumps show your touch height.
         </p>
       ) : null}
       {phase.kind === 'saved' ? <p data-reach-saved className="text-[16px] font-bold text-fel-emerald">Saved on this phone. Read an approach jump to see your touch height.</p> : null}
-      {phase.kind === 'reading' ? <p data-reach-reading className="text-[16px] text-white/80">Reading the video on this phone…</p> : null}
+      {phase.kind === 'reading' ? <p data-reach-reading className="text-[16px] text-fel-white-80">Reading the video on this phone…</p> : null}
       {phase.kind !== 'reading' ? (
         <>
-          <ol className="list-decimal space-y-1 pl-5 text-[16px] leading-snug text-white/80">
+          <ol className="list-decimal space-y-1 pl-5 text-[16px] leading-snug text-fel-white-80">
             {REACH_STEPS.map((s) => <li key={s}>{s}</li>)}
           </ol>
           <label className="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-2xl bg-white px-4 text-[16px] font-black text-black">
@@ -77,7 +77,7 @@ export function ReachCheck({ decode, storage, now = () => new Date() }: { decode
       ) : null}
       {phase.kind === 'error' ? <p data-reach-error className="text-[16px] font-bold text-[#FFB020]">{phase.why}</p> : null}
       {kept ? (
-        <button type="button" data-reach-forget onClick={() => { forgetReach(storage); setKept(null); setPhase({ kind: 'idle' }); }} className="min-h-12 w-full text-[16px] font-bold text-white/80 underline">
+        <button type="button" data-reach-forget onClick={() => { forgetReach(storage); setKept(null); setPhase({ kind: 'idle' }); }} className="min-h-12 w-full text-[16px] font-bold text-fel-white-80 underline">
           Forget my reach on this phone
         </button>
       ) : null}

@@ -20,21 +20,21 @@ export function KidResults({ jumpIn, lastIn, onRunAgain }: { jumpIn: number | nu
     <div data-kid-results className="space-y-3">
       <div className="space-y-1">
         <p {...notice('medical')} data-disclaimer className="text-[16px] font-bold leading-snug text-white">{DISCLAIMER}</p>
-        <p {...notice('medical')} data-stop-line className="text-[16px] text-white/70">{STOP_LINE}</p>
+        <p {...notice('medical')} data-stop-line className="text-[16px] text-fel-white-70">{STOP_LINE}</p>
       </div>
       {jumpIn !== null ? (
-        <section data-kid-number className="rounded-3xl border border-white/15 bg-white/[0.04] p-5 text-center">
-          <p className="text-[16px] text-white/80">{KID_JUMP}: <b data-kid-jump className="text-[32px] font-black text-white">{aboutInches(jumpIn)}</b></p>
-          {change ? <p data-kid-change className="mt-1 text-[16px] font-bold text-white/85">{jumpChangeLine(change)}</p> : null}
-          <p data-kid-save-line className="mt-3 text-[16px] leading-snug text-white/75">{KID_SAVE_LINE}</p>
+        <section data-kid-number className="rounded-3xl border border-fel-wire-15 bg-white/[0.04] p-5 text-center">
+          <p className="text-[16px] text-fel-white-80">{KID_JUMP}: <b data-kid-jump className="text-[32px] font-black text-white">{aboutInches(jumpIn)}</b></p>
+          {change ? <p data-kid-change className="mt-1 text-[16px] font-bold text-fel-white-85">{jumpChangeLine(change)}</p> : null}
+          <p data-kid-save-line className="mt-3 text-[16px] leading-snug text-fel-white-75">{KID_SAVE_LINE}</p>
         </section>
       ) : (
-        <section data-kid-no-jump className="rounded-3xl border border-white/15 bg-white/[0.04] p-5 text-center">
+        <section data-kid-no-jump className="rounded-3xl border border-fel-wire-15 bg-white/[0.04] p-5 text-center">
           <p className="text-[17px] font-bold leading-snug text-white">{KID_NO_JUMP}</p>
         </section>
       )}
       <button type="button" data-primary data-run-again onClick={onRunAgain} className={primaryBtn}>{RUN_IT_AGAIN}</button>
-      <p className="text-center text-[16px] text-white/60">
+      <p className="text-center text-[16px] text-fel-white-60">
         <Link href={PRIVACY_PATH} prefetch={false} data-privacy-link className="underline">{PRIVACY_LINK}</Link>
       </p>
     </div>
@@ -49,12 +49,12 @@ export function KidResults({ jumpIn, lastIn, onRunAgain }: { jumpIn: number | nu
 export function KidNoCamera({ onRestart }: { onRestart: () => void }) {
   return (
     <div data-kid-no-camera className="space-y-3">
-      <section className="rounded-3xl border border-white/15 bg-white/[0.04] p-5">
+      <section className="rounded-3xl border border-fel-wire-15 bg-white/[0.04] p-5">
         <h2 className="text-[21px] font-black leading-tight">{KID_NO_CAMERA_TITLE}</h2>
-        <p className="mt-2 text-[16px] leading-snug text-white/75">{KID_NO_CAMERA_BODY}</p>
+        <p className="mt-2 text-[16px] leading-snug text-fel-white-75">{KID_NO_CAMERA_BODY}</p>
       </section>
       <button type="button" data-primary data-restart onClick={onRestart} className={primaryBtn}>{KID_NO_CAMERA_BUTTON}</button>
-      <p className="text-center text-[16px] text-white/60">
+      <p className="text-center text-[16px] text-fel-white-60">
         <Link href={PRIVACY_PATH} prefetch={false} data-privacy-link className="underline">{PRIVACY_LINK}</Link>
       </p>
     </div>

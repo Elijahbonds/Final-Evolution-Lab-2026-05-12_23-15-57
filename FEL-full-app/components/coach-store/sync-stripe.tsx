@@ -42,11 +42,11 @@ export function SyncWithStripe() {
         type="button"
         onClick={run}
         disabled={busy}
-        className="rounded-lg border border-white/20 px-3 py-1 text-sm disabled:opacity-50"
+        className="rounded-lg border border-fel-wire-20 px-3 py-1 text-sm disabled:opacity-50"
       >
         {busy ? 'Syncing…' : 'Sync with Stripe'}
       </button>
-      {result ? <span className="text-sm text-white/70" role="status">{result}</span> : null}
+      {result ? <span className="text-sm text-fel-white-70" role="status">{result}</span> : null}
     </span>
   );
 }

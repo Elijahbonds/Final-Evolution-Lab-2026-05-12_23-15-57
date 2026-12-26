@@ -62,8 +62,8 @@ export default function DevMirrorCorrectivesPage({ searchParams }: { searchParam
       <div className="mx-auto max-w-[900px] px-4">
         <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-white/35">In the Mirror: beside the pattern tabs</p>
         <CorrectivesPicker youth={c.youth} />
-        <section className="mt-2 rounded-2xl border border-white/8 bg-white/[0.02] p-5">
-          <h2 className="fel-heading text-[15px] font-bold text-white/80">In the Mirror: under a press/row set&apos;s summary · estimated</h2>
+        <section className="mt-2 rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-5">
+          <h2 className="fel-heading text-[15px] font-bold text-fel-white-80">In the Mirror: under a press/row set&apos;s summary · estimated</h2>
           <SessionCorrectives summary={SUMMARY} youth={c.youth} />
         </section>
       </div>

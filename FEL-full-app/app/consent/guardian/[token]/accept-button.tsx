@@ -94,13 +94,13 @@ export function AcceptButton({ token, flow = 'camp', askBirthYear = false }: { t
     <>
       {askBirthYear && (
         <label className="mt-6 flex w-full max-w-xs flex-col gap-1.5 text-left">
-          <span className="text-xs text-white/60">Your birth year — the person confirming has to be an adult. It&apos;s saved to your own FEL account.</span>
+          <span className="text-xs text-fel-white-60">Your birth year — the person confirming has to be an adult. It&apos;s saved to your own FEL account.</span>
           <input
             value={birthYear}
             onChange={(e) => setBirthYear(e.target.value.replace(/[^0-9]/g, '').slice(0, 4))}
             placeholder="e.g. 1984"
             inputMode="numeric"
-            className="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-3 text-[15px] text-white outline-none"
+            className="w-full rounded-xl border border-fel-wire-15 bg-fel-backdrop-30 px-4 py-3 text-[15px] text-white outline-none"
           />
         </label>
       )}

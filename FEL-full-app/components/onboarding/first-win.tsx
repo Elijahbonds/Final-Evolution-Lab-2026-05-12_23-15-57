@@ -68,7 +68,7 @@ export function FirstWin(props: FirstWinProps) {
       </p>
       <Title className="mt-1">{w.title}</Title>
 
-      <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5" aria-live="polite">
+      <section className="mt-5 rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5" aria-live="polite">
         {done ? (
           <Done path={path} />
         ) : (
@@ -109,7 +109,7 @@ function Done({ path }: { path: OnboardingPath }) {
         <Check aria-hidden className="h-6 w-6" style={{ color: w.accent }} strokeWidth={3} />
       </span>
       <p className="fel-heading mt-3 text-2xl font-black text-white">{w.doneTitle}</p>
-      <p className="mt-1 text-sm text-white/70">{w.doneLine}</p>
+      <p className="mt-1 text-sm text-fel-white-70">{w.doneLine}</p>
       <Door href={w.next.href} label={w.next.label} accent={w.accent} />
     </div>
   );
@@ -171,10 +171,10 @@ function Breath({ onDone, accent }: { onDone: () => void; accent: string }) {
           style={{ background: `${accent}26`, transform: `scale(${scale})` }} />
         <span className="relative text-center">
           <span className="fel-heading block text-xl font-black text-white">{at ? BEAT_WORD[at.beat] : ''}</span>
-          <span className="font-mono text-sm text-white/70">{at && at.beat !== 'done' ? Math.ceil(at.left) : ''}</span>
+          <span className="font-mono text-sm text-fel-white-70">{at && at.beat !== 'done' ? Math.ceil(at.left) : ''}</span>
         </span>
       </div>
-      <p className="mt-3 font-mono text-[12px] uppercase tracking-wider text-white/55">
+      <p className="mt-3 font-mono text-[12px] uppercase tracking-wider text-fel-white-55">
         {at && at.round > 0 ? `Breath ${Math.min(at.round, rounds)} of ${rounds}` : `${rounds} breaths`}
       </p>
     </div>
@@ -201,8 +201,8 @@ function PlaybookCard({ card, onDone, accent }: { card: LessonCard | null; onDon
       <article className="rounded-xl border p-4" style={{ borderColor: `${accent}40`, background: `${accent}0D` }} data-playbook-card={card.id}>
         <p className="font-mono text-[12px] font-bold uppercase tracking-[0.16em]" style={{ color: accent }}>The Playbook</p>
         <h2 className="fel-heading mt-1 text-xl font-bold text-white">{card.headline}</h2>
-        {card.lines.map((l) => <p key={l} className="mt-2 text-[14px] leading-relaxed text-white/80">{l}</p>)}
-        <p className="mt-3 text-[12px] leading-snug text-white/50">{card.source}</p>
+        {card.lines.map((l) => <p key={l} className="mt-2 text-[14px] leading-relaxed text-fel-white-80">{l}</p>)}
+        <p className="mt-3 text-[12px] leading-snug text-fel-white-50">{card.source}</p>
       </article>
       <button type="button" onClick={gotIt} disabled={!ready} data-card-got-it
         className="mt-4 inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-bold text-black disabled:opacity-50" style={{ background: accent }}>
@@ -263,8 +263,8 @@ export function Invite({ onDone, accent }: { onDone: () => void; accent: string 
   }
   return (
     <div data-invite-ready>
-      <p className="break-all rounded-lg border border-white/10 bg-black/40 px-3 py-2 font-mono text-[12px] text-white/85" data-invite-url>{url}</p>
-      {code && <p className="mt-2 text-[12px] text-white/60">Or they type the code <span className="font-mono font-bold tracking-[0.15em] text-white">{formatCode(code)}</span></p>}
+      <p className="break-all rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 font-mono text-[12px] text-fel-white-85" data-invite-url>{url}</p>
+      {code && <p className="mt-2 text-[12px] text-fel-white-60">Or they type the code <span className="font-mono font-bold tracking-[0.15em] text-white">{formatCode(code)}</span></p>}
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={copy} data-invite-copy
           className="inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold text-black" style={{ background: accent }}>
@@ -272,12 +272,12 @@ export function Invite({ onDone, accent }: { onDone: () => void; accent: string 
         </button>
         {canShare && (
           <button type="button" onClick={share} data-invite-share
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-5 text-sm font-bold text-white">
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-fel-wire-20 px-5 text-sm font-bold text-white">
             <Share2 aria-hidden className="h-4 w-4" /> Share
           </button>
         )}
         {error && (
-          <button type="button" onClick={onDone} className="inline-flex min-h-11 items-center rounded-xl border border-white/20 px-5 text-sm font-bold text-white">Sent</button>
+          <button type="button" onClick={onDone} className="inline-flex min-h-11 items-center rounded-xl border border-fel-wire-20 px-5 text-sm font-bold text-white">Sent</button>
         )}
       </div>
       {error && <p role="alert" className="mt-3 text-xs text-[#FF8FA8]">{error}</p>}

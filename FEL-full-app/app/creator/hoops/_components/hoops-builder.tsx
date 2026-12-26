@@ -217,7 +217,7 @@ export default function HoopsBuilder() {
 function StepButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" aria-label={label} disabled={disabled} onClick={onClick}
-      className="fel-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.12] disabled:opacity-40">
+      className="fel-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-fel-wire-15 bg-white/[0.06] text-white hover:bg-white/[0.12] disabled:opacity-40">
       {children}
     </button>
   );

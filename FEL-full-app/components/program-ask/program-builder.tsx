@@ -47,7 +47,7 @@ const CHIP = 'inline-flex min-h-11 items-center gap-1 rounded-full border px-3';
 // EVERY-SCREEN P3: the − and + are 44 px wide (they were 36: under the tap-target floor)
 function ChipControl({ c, onEdit, busy }: { c: ProgramChip; onEdit: (f: RequestField, v: string | number) => void; busy: boolean }) {
   const [open, setOpen] = useState(false);
-  const tone = c.assumed ? 'border-white/15 bg-white/[0.04] text-fel-soft' : 'border-fel-cyan/40 bg-fel-cyan/[0.12] text-fel-cyan';
+  const tone = c.assumed ? 'border-fel-wire-15 bg-white/[0.04] text-fel-soft' : 'border-fel-cyan/40 bg-fel-cyan/[0.12] text-fel-cyan';
   if (c.step) {
     const s = c.step;
     return (
@@ -65,7 +65,7 @@ function ChipControl({ c, onEdit, busy }: { c: ProgramChip; onEdit: (f: RequestF
         {c.label}<ChevronDown className="h-3.5 w-3.5" aria-hidden />
       </button>
       {open && (
-        <span role="listbox" className="absolute left-0 top-12 z-20 flex min-w-[180px] flex-col rounded-xl border border-white/10 bg-fel-surface p-1 shadow-xl">
+        <span role="listbox" className="absolute left-0 top-12 z-20 flex min-w-[180px] flex-col rounded-xl border border-fel-wire-10 bg-fel-surface p-1 shadow-xl">
           {(c.options ?? []).map((o) => (
             <button key={o.value} type="button" role="option" aria-selected={o.value === c.value} onClick={() => { setOpen(false); if (o.value !== c.value) onEdit(c.field, o.value); }}
               className={`min-h-11 rounded-lg px-3 text-left ${TYPE.small} ${o.value === c.value ? 'text-fel-cyan' : 'text-white'} hover:bg-white/[0.06]`}>{o.label}</button>
@@ -85,7 +85,7 @@ export function readLine(labels: string[], max = 4): string {
 
 function DayCard({ d, locked, next }: { d: ProgramDay; locked: boolean; next: boolean }) {
   return (
-    <details data-day={d.id} className={`group rounded-2xl border ${next ? 'border-fel-cyan/50' : 'border-white/8'} bg-[#0c0c11] ${locked ? 'opacity-50' : ''}`}>
+    <details data-day={d.id} className={`group rounded-2xl border ${next ? 'border-fel-cyan/50' : 'border-fel-wire-8'} bg-[#0c0c11] ${locked ? 'opacity-50' : ''}`}>
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
         <span>
           <span className={`${TYPE.label} text-fel-soft`}>{d.day} · about {d.minutes} min{next ? ' · next' : ''}</span>
@@ -96,18 +96,18 @@ function DayCard({ d, locked, next }: { d: ProgramDay; locked: boolean; next: bo
       <ol className="space-y-2 px-4 pb-4">
         <li className={`${TYPE.small} text-fel-soft`}>Warm-up · {Math.round(d.warmup.reduce((a, s) => a + s.seconds, 0) / 60)} min</li>
         {d.blocks.map((b) => b.items.map((i) => (
-          <li key={i.key} data-ex={i.exId} className="border-t border-white/6 pt-2">
+          <li key={i.key} data-ex={i.exId} className="border-t border-fel-wire-6 pt-2">
             <p className={`${TYPE.body} text-white`}><span className="mr-2 text-fel-cyan">{i.label}</span>{i.name}</p>
             <p className={`${lineSize(`${doseText(i)} · ${i.effortWords}`)} text-fel-soft`}>{doseText(i)} · {i.effortWords}</p>
             {/* EVERY-SCREEN P3: a line of more than 12 words is body size (READABLE.md); a short one keeps 14 px */}
             {(i.note || i.bandSetup || i.harder || i.easier) && (
-              <div className="mt-1 space-y-0.5 text-white/75">
+              <div className="mt-1 space-y-0.5 text-fel-white-75">
                 {[i.note, i.bandSetup, i.harder, i.easier].filter((x): x is string => !!x).map((x) => <p key={x} className={lineSize(x)}>{x}</p>)}
               </div>
             )}
           </li>
         )))}
-        <li className={`border-t border-white/6 pt-2 ${TYPE.small} text-fel-soft`}>Cool-down · {Math.round(d.cooldown.reduce((a, s) => a + s.seconds, 0) / 60)} min</li>
+        <li className={`border-t border-fel-wire-6 pt-2 ${TYPE.small} text-fel-soft`}>Cool-down · {Math.round(d.cooldown.reduce((a, s) => a + s.seconds, 0) / 60)} min</li>
       </ol>
     </details>
   );
@@ -242,7 +242,7 @@ export function ProgramBuilder({ initialQuestion = '' }: { initialQuestion?: str
       <form hidden={!askOpen} onSubmit={(e) => { e.preventDefault(); setEdits({}); void ask(q, {}); }} className="space-y-3">
         <label htmlFor="program-ask" className={`${TYPE.label} text-fel-soft`}>What do you have, and what do you want?</label>
         <textarea id="program-ask" data-testid="program-ask-input" value={q} onChange={(e) => setQ(e.target.value)} rows={3} maxLength={400} placeholder={ASK_PLACEHOLDER}
-          className={`w-full rounded-2xl border border-white/10 bg-[#0c0c11] p-4 ${TYPE.body} text-white placeholder:text-white/50 focus:border-fel-cyan/60 focus:outline-none`} />
+          className={`w-full rounded-2xl border border-fel-wire-10 bg-[#0c0c11] p-4 ${TYPE.body} text-white placeholder:text-fel-white-50 focus:border-fel-cyan/60 focus:outline-none`} />
         <button type="submit" disabled={busy || !q.trim()} data-testid="program-ask-build" className={`min-h-11 rounded-full border border-fel-cyan/50 px-6 ${TYPE.label} text-fel-cyan disabled:opacity-40`}>{busy ? 'Building…' : ASK_BUTTON}</button>
         {error && <p role="alert" className={`${TYPE.small} text-[#ff6b8b]`}>{error}</p>}
       </form>
@@ -293,8 +293,8 @@ export function ProgramBuilder({ initialQuestion = '' }: { initialQuestion?: str
               <p className={`${TYPE.body} text-white/85`}>{CHECKPOINT_LINES.question}</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => answerCheckpoint(true, false)} className={`${CHIP} ${TYPE.label} border-fel-cyan/50 text-fel-cyan`}>{CHECKPOINT_LINES.yes}</button>
-                <button type="button" onClick={() => answerCheckpoint(false, false)} className={`${CHIP} ${TYPE.label} border-white/15 text-white`}>{CHECKPOINT_LINES.no}</button>
-                <button type="button" onClick={() => answerCheckpoint(null, true)} className={`${CHIP} ${TYPE.label} border-white/15 text-white`}>Something hurt</button>
+                <button type="button" onClick={() => answerCheckpoint(false, false)} className={`${CHIP} ${TYPE.label} border-fel-wire-15 text-white`}>{CHECKPOINT_LINES.no}</button>
+                <button type="button" onClick={() => answerCheckpoint(null, true)} className={`${CHIP} ${TYPE.label} border-fel-wire-15 text-white`}>Something hurt</button>
               </div>
             </div>
           )}
@@ -304,7 +304,7 @@ export function ProgramBuilder({ initialQuestion = '' }: { initialQuestion?: str
             <div role="tablist" aria-label="Weeks" className="flex gap-1 overflow-x-auto pb-1">
               {weeks.map((w) => (
                 <button key={w.n} role="tab" aria-selected={w.n === shown.n} onClick={() => setWeek(w.n)} data-week={w.n}
-                  className={`inline-flex min-h-11 min-w-11 shrink-0 items-center rounded-full border px-3 ${TYPE.label} ${w.n === shown.n ? 'border-fel-cyan/60 bg-fel-cyan/[0.12] text-fel-cyan' : 'border-white/10 text-fel-soft'}`}>
+                  className={`inline-flex min-h-11 min-w-11 shrink-0 items-center rounded-full border px-3 ${TYPE.label} ${w.n === shown.n ? 'border-fel-cyan/60 bg-fel-cyan/[0.12] text-fel-cyan' : 'border-fel-wire-10 text-fel-soft'}`}>
                   W{w.n}{w.lighter ? ' · L' : ''}{accessOf(w.n) === 'locked' && <Lock aria-label="FEL Pro" className="ml-1 inline h-3 w-3" />}
                 </button>
               ))}
@@ -316,11 +316,11 @@ export function ProgramBuilder({ initialQuestion = '' }: { initialQuestion?: str
             <p className={`${lineSize(WEEK_LINE)} text-fel-soft`}>{WEEK_LINE}</p>
           </div>
 
-          <details className="rounded-2xl border border-white/8 bg-fel-surface px-4">
+          <details className="rounded-2xl border border-fel-wire-8 bg-fel-surface px-4">
             <summary className={`min-h-12 cursor-pointer py-3 ${TYPE.label} text-white`}>Why this plan</summary>
             <p className={`pb-3 ${lineSize(p.why)} text-white/85`}>{answer?.ai.used && p.whyBy === 'ai' && <Sparkles aria-hidden className="mr-1 inline h-3.5 w-3.5 text-fel-violet" />}{p.why}</p>
             {p.jumps.line && <p className={`pb-3 ${lineSize(p.jumps.line)} text-white/75`}>{p.jumps.line}</p>}
-            <ul className="list-disc space-y-1 pb-4 pl-5 text-white/75">{p.notes.map((n) => <li key={n} className={lineSize(n)}>{n}</li>)}</ul>
+            <ul className="list-disc space-y-1 pb-4 pl-5 text-fel-white-75">{p.notes.map((n) => <li key={n} className={lineSize(n)}>{n}</li>)}</ul>
           </details>
         </section>
       )}

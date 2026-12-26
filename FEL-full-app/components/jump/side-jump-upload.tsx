@@ -65,7 +65,7 @@ export function SideJumpUpload({ kind, decode, storage }: { kind: SideKind; deco
   const Icon = kind === 'approach' ? ArrowUpRight : Box;
   if (!open) {
     return (
-      <button type="button" data-side-open={kind} onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-white/20 px-4 text-[16px] font-bold text-white/90">
+      <button type="button" data-side-open={kind} onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-fel-wire-20 px-4 text-[16px] font-bold text-fel-white-90">
         <Icon aria-hidden className="h-5 w-5" /> {OPEN[kind]}
       </button>
     );
@@ -73,15 +73,15 @@ export function SideJumpUpload({ kind, decode, storage }: { kind: SideKind; deco
   const r = phase.kind === 'done' ? phase.r : null;
   const source = r?.ok && r.fps >= 120 ? 'slowmo' as const : 'live' as const;
   return (
-    <section data-side={kind} className="space-y-3 rounded-3xl border border-white/15 bg-white/[0.04] p-5">
+    <section data-side={kind} className="space-y-3 rounded-3xl border border-fel-wire-15 bg-white/[0.04] p-5">
       <h2 className="text-[18px] font-black text-white">{TITLE[kind]}</h2>
       {phase.kind === 'idle' || phase.kind === 'error' ? (
         <>
-          <ol className="list-decimal space-y-1 pl-5 text-[16px] leading-snug text-white/80">
+          <ol className="list-decimal space-y-1 pl-5 text-[16px] leading-snug text-fel-white-80">
             {SIDE_STEPS[kind].map((s) => <li key={s}>{s}</li>)}
           </ol>
           {kind === 'approach' && !reach ? (
-            <p data-side-no-reach className="text-[16px] text-white/70">For your touch height, do the standing-reach check once (below).</p>
+            <p data-side-no-reach className="text-[16px] text-fel-white-70">For your touch height, do the standing-reach check once (below).</p>
           ) : null}
           <label className="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-2xl bg-white px-4 text-[16px] font-black text-black">
             Pick a video
@@ -92,24 +92,24 @@ export function SideJumpUpload({ kind, decode, storage }: { kind: SideKind; deco
       ) : null}
       {phase.kind === 'reading' ? (
         <div data-side-reading className="space-y-2">
-          <p className="text-[16px] text-white/80">Reading every frame on this phone{phase.total ? `: ${phase.done} of ${phase.total}` : '…'}</p>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-white/10"><div className="h-full bg-fel-emerald" style={{ width: `${phase.total ? Math.round((phase.done / phase.total) * 100) : 3}%` }} /></div>
-          <button type="button" onClick={() => abortRef.current?.abort()} className="min-h-12 text-[16px] font-bold text-white/80 underline">Stop</button>
+          <p className="text-[16px] text-fel-white-80">Reading every frame on this phone{phase.total ? `: ${phase.done} of ${phase.total}` : '…'}</p>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-fel-wash-10"><div className="h-full bg-fel-emerald" style={{ width: `${phase.total ? Math.round((phase.done / phase.total) * 100) : 3}%` }} /></div>
+          <button type="button" onClick={() => abortRef.current?.abort()} className="min-h-12 text-[16px] font-bold text-fel-white-80 underline">Stop</button>
         </div>
       ) : null}
       {r && !r.ok ? (
         <>
           <p data-side-refused className="text-[16px] font-bold text-[#FFB020]">{r.why}</p>
-          <button type="button" onClick={() => setPhase({ kind: 'idle' })} className="min-h-12 text-[16px] font-bold text-white/80 underline">Try another video</button>
+          <button type="button" onClick={() => setPhase({ kind: 'idle' })} className="min-h-12 text-[16px] font-bold text-fel-white-80 underline">Try another video</button>
         </>
       ) : null}
       {r?.ok && r.kind === 'approach' ? <ApproachHeadline r={r} reach={reach} source={source} /> : null}
       {r?.ok && r.kind === 'drop' ? <DropHeadline r={r} source={source} /> : null}
       {r?.ok ? (
         <>
-          <p className="text-center text-[16px] text-white/70">Read at {Math.round(r.fps)} frames a second{r.stretch > 1 ? ` (the video played ${r.stretch}× slow)` : ''}</p>
+          <p className="text-center text-[16px] text-fel-white-70">Read at {Math.round(r.fps)} frames a second{r.stretch > 1 ? ` (the video played ${r.stretch}× slow)` : ''}</p>
           <JumpSessionCard t5={r.t5} source={source} />
-          <button type="button" onClick={() => setPhase({ kind: 'idle' })} className="min-h-12 w-full text-[16px] font-bold text-white/80 underline">Read another video</button>
+          <button type="button" onClick={() => setPhase({ kind: 'idle' })} className="min-h-12 w-full text-[16px] font-bold text-fel-white-80 underline">Read another video</button>
         </>
       ) : null}
     </section>
@@ -124,16 +124,16 @@ function ApproachHeadline({ r, reach, source }: { r: Extract<SideResult, { ok: t
   return (
     <div data-approach-best className="space-y-1 text-center">
       <p className="text-[40px] font-black leading-none text-white">
-        {inch(best.heightCm)} in<span className="ml-2 text-[18px] font-bold text-white/70">±{Math.max(0.1, best.plusMinusCm / IN).toFixed(1)}</span>
+        {inch(best.heightCm)} in<span className="ml-2 text-[18px] font-bold text-fel-white-70">±{Math.max(0.1, best.plusMinusCm / IN).toFixed(1)}</span>
       </p>
-      <p className="text-[16px] text-white/70">max vertical, {best.heightCm.toFixed(1)} cm{best.takeoffFoot ? ` · off ${best.takeoffFoot === 'both' ? 'both feet' : `the ${best.takeoffFoot} foot`}` : ''}{best.speedMps !== null ? ` · ${best.speedMps.toFixed(1)} m/s across` : ''}</p>
+      <p className="text-[16px] text-fel-white-70">max vertical, {best.heightCm.toFixed(1)} cm{best.takeoffFoot ? ` · off ${best.takeoffFoot === 'both' ? 'both feet' : `the ${best.takeoffFoot} foot`}` : ''}{best.speedMps !== null ? ` · ${best.speedMps.toFixed(1)} m/s across` : ''}</p>
       {t ? (
         <p data-touch className="pt-1 text-[22px] font-black text-white">
-          Touch {feetInches(t.touchCm)}<span className="ml-2 text-[16px] font-bold text-white/70">±{Math.max(0.5, Math.round((t.plusMinusCm / IN) * 2) / 2)} in</span>
-          <span className="block text-[16px] font-normal text-white/70">standing reach {feetInches(t.reachCm)} + {inch(t.verticalCm)} in</span>
+          Touch {feetInches(t.touchCm)}<span className="ml-2 text-[16px] font-bold text-fel-white-70">±{Math.max(0.5, Math.round((t.plusMinusCm / IN) * 2) / 2)} in</span>
+          <span className="block text-[16px] font-normal text-fel-white-70">standing reach {feetInches(t.reachCm)} + {inch(t.verticalCm)} in</span>
         </p>
       ) : (
-        <p data-touch-missing className="pt-1 text-[16px] text-white/70">Touch height needs your standing reach: do the check once, below.</p>
+        <p data-touch-missing className="pt-1 text-[16px] text-fel-white-70">Touch height needs your standing reach: do the check once, below.</p>
       )}
       <p data-approach-verified={v.verified} className="text-[16px] font-bold" style={{ color: v.verified ? '#00FF9D' : 'rgba(255,255,255,0.7)' }}>
         {v.verified ? 'Verified jump' : `Not verified: ${BLOCK_WORDS[v.blocks[0] ?? 'notValid']}`}
@@ -149,10 +149,10 @@ function DropHeadline({ r, source }: { r: Extract<SideResult, { ok: true; kind: 
     <div data-drop-best className="space-y-1 text-center">
       {d.rsi !== null ? (
         <p className="text-[40px] font-black leading-none text-white">
-          RSI {d.rsi.toFixed(2)}<span className="ml-2 text-[18px] font-bold text-white/70">±{(d.rsiPlusMinus ?? 0).toFixed(2)}</span>
+          RSI {d.rsi.toFixed(2)}<span className="ml-2 text-[18px] font-bold text-fel-white-70">±{(d.rsiPlusMinus ?? 0).toFixed(2)}</span>
         </p>
       ) : <p className="text-[18px] font-bold text-[#FFB020]">{d.invalidWhy}</p>}
-      <p className="text-[16px] text-white/70">
+      <p className="text-[16px] text-fel-white-70">
         {d.contactMs} ms on the ground ±{Math.round(1.96 * d.contactSdMs)} · rebound {inch(d.heightCm)} in ±{Math.max(0.1, d.plusMinusCm / IN).toFixed(1)}
         {d.boxCm !== null ? ` · box about ${Math.round(d.boxCm)} cm` : ''}{source === 'live' && r.fps < 120 ? ' (estimate)' : ''}
       </p>

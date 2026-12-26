@@ -91,7 +91,7 @@ export function AttentionPanel() {
   if (failed) return null;
   if (!board) {
     return (
-      <div className="mb-4 flex items-center gap-2 rounded-xl border border-white/6 bg-[#0f0f13] p-4 text-sm text-fel-dim">
+      <div className="mb-4 flex items-center gap-2 rounded-xl border border-fel-wire-6 bg-[#0f0f13] p-4 text-sm text-fel-dim">
         <Loader2 className="h-4 w-4 animate-spin" /> Reading your roster…
       </div>
     );
@@ -102,9 +102,9 @@ export function AttentionPanel() {
   const readiness = board.readiness ?? [];
 
   return (
-    <section className="mb-4 rounded-xl border border-white/6 bg-[#0f0f13] p-4" aria-labelledby="attention-heading">
+    <section className="mb-4 rounded-xl border border-fel-wire-6 bg-[#0f0f13] p-4" aria-labelledby="attention-heading">
       {/* COACH-TOOLS-EASY (2026-11-02): it said "Needs you today", the home queue's own name, over different contents */}
-      <h2 id="attention-heading" className="text-sm font-semibold text-white/80">Readiness, pain and missed sessions</h2>
+      <h2 id="attention-heading" className="text-sm font-semibold text-fel-white-80">Readiness, pain and missed sessions</h2>
       <p className="mt-0.5 text-xs text-fel-dim">{board.headline ?? board.triage.summary}</p>
       <div className="mt-3 empty:hidden"><FormReviewCount /></div>
       <div className="empty:hidden"><ReadinessPanel /></div>
@@ -115,8 +115,8 @@ export function AttentionPanel() {
           {waiting.map((d) => (
             <li key={d.clientId} className="flex items-start gap-2 rounded-lg bg-fel-gold/8 px-3 py-2 text-sm">
               <Timer className="mt-0.5 h-4 w-4 shrink-0 text-fel-gold" aria-hidden="true" />
-              <span><span className="font-medium text-white/90">{d.name}</span>{' '}
-                <span className="text-white/55">{d.note}</span></span>
+              <span><span className="font-medium text-fel-white-90">{d.name}</span>{' '}
+                <span className="text-fel-white-55">{d.note}</span></span>
             </li>
           ))}
         </ul>
@@ -133,9 +133,9 @@ export function AttentionPanel() {
               >
                 <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${f.positive ? 'text-fel-emerald' : 'text-fel-crimson'}`} aria-hidden="true" />
                 <span>
-                  <span className="font-medium text-white/90">{f.displayName}</span>{' '}
-                  <span className="text-white/55">{f.observed}</span>{' '}
-                  <span className="text-white/80">{f.action}</span>
+                  <span className="font-medium text-fel-white-90">{f.displayName}</span>{' '}
+                  <span className="text-fel-white-55">{f.observed}</span>{' '}
+                  <span className="text-fel-white-80">{f.action}</span>
                 </span>
               </li>
             );
@@ -150,8 +150,8 @@ export function AttentionPanel() {
             return (
               <li key={d.clientId} className="flex items-start gap-2 rounded-lg bg-white/4 px-3 py-2 text-sm">
                 <Icon className="mt-0.5 h-4 w-4 shrink-0 text-fel-gold" aria-hidden="true" />
-                <span><span className="font-medium text-white/90">{d.name}</span>{' '}
-                  <span className="text-white/55">{d.note}</span></span>
+                <span><span className="font-medium text-fel-white-90">{d.name}</span>{' '}
+                  <span className="text-fel-white-55">{d.note}</span></span>
               </li>
             );
           })}
@@ -168,12 +168,12 @@ export function AttentionPanel() {
             <li key={p.clientId} className="rounded-lg bg-fel-crimson/8 px-3 py-2 text-sm" data-pain-flag={p.clientId} data-detailed={p.view.detailed}>
               <div className="flex items-start gap-2">
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-fel-crimson" aria-hidden="true" />
-                <span><span className="font-medium text-white/90">{p.name}</span>{' '}<span className="text-white/70">{p.view.label}</span></span>
+                <span><span className="font-medium text-fel-white-90">{p.name}</span>{' '}<span className="text-fel-white-70">{p.view.label}</span></span>
               </div>
               {p.view.detailed && p.view.items && (
                 <ul className="mt-1 ml-6 space-y-0.5">
                   {p.view.items.map((it, i) => (
-                    <li key={i} className="text-xs text-white/50">{it.exerciseName} · {it.copy}</li>
+                    <li key={i} className="text-xs text-fel-white-50">{it.exerciseName} · {it.copy}</li>
                   ))}
                 </ul>
               )}
@@ -196,8 +196,8 @@ export function AttentionPanel() {
                 <li key={r.clientId} className="flex items-start gap-2 rounded-lg bg-white/4 px-3 py-2 text-sm" data-readiness={r.clientId} data-level={r.view.level}>
                   <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${r.view.level === 'low' ? 'text-fel-gold' : 'text-fel-emerald'}`} aria-hidden="true" />
                   <span>
-                    <span className="font-medium text-white/90">{r.name}</span>{' '}
-                    <span className="text-white/70">{r.view.label}.</span>{' '}
+                    <span className="font-medium text-fel-white-90">{r.name}</span>{' '}
+                    <span className="text-fel-white-70">{r.view.label}.</span>{' '}
                     <span className="text-fel-dim" data-readiness-day={r.view.date}>{readinessDayLabel(r.view.date)} · {r.view.summary}</span>
                   </span>
                 </li>
@@ -208,7 +208,7 @@ export function AttentionPanel() {
       )}
 
       {flags.length === 0 && waiting.length === 0 && drifting.length === 0 && painFlags.length === 0 && !(board.alerts?.length) && (
-        <p className="mt-3 flex items-center gap-2 text-sm text-white/55">
+        <p className="mt-3 flex items-center gap-2 text-sm text-fel-white-55">
           <CheckCircle2 className="h-4 w-4 text-fel-emerald" aria-hidden="true" />
           {board.triage.clear > 0 ? `All ${board.triage.clear} training normally.` : 'Nothing to read yet.'}
         </p>

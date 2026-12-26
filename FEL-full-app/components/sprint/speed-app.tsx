@@ -59,7 +59,7 @@ function Fold({ on, label, children }: { on: boolean; label: string; children: R
 function Chip({ on, onClick, children, data }: { on: boolean; onClick: () => void; children: React.ReactNode; data?: string }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} data-sprint-chip={data}
-      className={`min-h-11 rounded-lg border px-3 text-sm font-bold ${on ? 'border-fel-cyan bg-fel-cyan/15 text-fel-cyan' : 'border-white/15 text-white/70'}`}>{children}</button>
+      className={`min-h-11 rounded-lg border px-3 text-sm font-bold ${on ? 'border-fel-cyan bg-fel-cyan/15 text-fel-cyan' : 'border-fel-wire-15 text-fel-white-70'}`}>{children}</button>
   );
 }
 
@@ -141,13 +141,13 @@ export function SpeedApp({ adult = true }: { adult?: boolean }) {
       <section className="mt-3 space-y-3" data-sprint-settings>
         {test === 'gate' && (
           <>
-            <div className="text-xs font-semibold text-white/60">Distance</div>
+            <div className="text-xs font-semibold text-fel-white-60">Distance</div>
             <div className="flex flex-wrap gap-2">{GATE_DISTANCES.map((d) => <Chip key={d.id} on={gateDist === d.id} onClick={() => setGateDist(d.id)} data={`dist:${d.id}`}>{d.label}</Chip>)}</div>
           </>
         )}
         {(test === 'gate' || test === 'agility') && (
           <>
-            <div className="text-xs font-semibold text-white/60">Start</div>
+            <div className="text-xs font-semibold text-fel-white-60">Start</div>
             <div className="flex flex-wrap gap-2">
               <Chip on={start === 'go'} onClick={() => setStart('go')} data="start:go">The phone says Go</Chip>
               <Chip on={start === 'movement'} onClick={() => setStart('movement')} data="start:movement">First movement (start in view)</Chip>
@@ -156,33 +156,33 @@ export function SpeedApp({ adult = true }: { adult?: boolean }) {
         )}
         {(test === 'gate' || test === 'flying') && (
           <>
-            <div className="text-xs font-semibold text-white/60">Timed on</div>
+            <div className="text-xs font-semibold text-fel-white-60">Timed on</div>
             <div className="flex flex-wrap gap-2">{BODY_POINTS.map((p) => <Chip key={p} on={point === p} onClick={() => setPoint(p)} data={`point:${p}`}>{BODY_POINT_LABEL[p]}</Chip>)}</div>
           </>
         )}
         {test === 'flying' && (
           <div className="grid grid-cols-2 gap-2">
-            <label className="text-xs text-white/60">Lines apart (m)<input inputMode="decimal" value={flyM} onChange={(e) => setFlyM(e.target.value)} data-sprint-fly-m className="mt-1 min-h-11 w-full rounded-lg border border-white/15 bg-black/40 px-3 text-base text-white" /></label>
-            <label className="text-xs text-white/60">Phone to lane (m, optional)<input inputMode="decimal" value={camM} onChange={(e) => setCamM(e.target.value)} placeholder="e.g. 15" className="mt-1 min-h-11 w-full rounded-lg border border-white/15 bg-black/40 px-3 text-base text-white placeholder:text-white/50" /></label>
+            <label className="text-xs text-fel-white-60">Lines apart (m)<input inputMode="decimal" value={flyM} onChange={(e) => setFlyM(e.target.value)} data-sprint-fly-m className="mt-1 min-h-11 w-full rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 text-base text-white" /></label>
+            <label className="text-xs text-fel-white-60">Phone to lane (m, optional)<input inputMode="decimal" value={camM} onChange={(e) => setCamM(e.target.value)} placeholder="e.g. 15" className="mt-1 min-h-11 w-full rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 text-base text-white placeholder:text-fel-white-50" /></label>
           </div>
         )}
         {test === 'trace' && (
           <>
-            <div className="text-xs font-semibold text-white/60">Start</div>
+            <div className="text-xs font-semibold text-fel-white-60">Start</div>
             <div className="flex flex-wrap gap-2">
               <Chip on={traceStart === 'movement'} onClick={() => setTraceStart('movement')} data="tstart:movement">From still, in view</Chip>
               <Chip on={traceStart === 'go'} onClick={() => setTraceStart('go')} data="tstart:go">The phone says Go</Chip>
               <Chip on={traceStart === 'none'} onClick={() => setTraceStart('none')} data="tstart:none">Already running</Chip>
             </div>
-            <div className="text-xs font-semibold text-white/60">Scale</div>
+            <div className="text-xs font-semibold text-fel-white-60">Scale</div>
             <div className="flex flex-wrap gap-2">
               <Chip on={useMarkers} onClick={() => setUseMarkers(true)} data="scale:markers">Two markers (best)</Chip>
               <Chip on={!useMarkers} onClick={() => setUseMarkers(false)} data="scale:height">The athlete&apos;s height</Chip>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              {useMarkers && <label className="text-xs text-white/60">Markers apart (m)<input inputMode="decimal" value={markerM} onChange={(e) => setMarkerM(e.target.value)} data-sprint-marker-m className="mt-1 min-h-11 w-full rounded-lg border border-white/15 bg-black/40 px-3 text-base text-white" /></label>}
-              <label className="text-xs text-white/60">Height (cm{useMarkers ? ', optional' : ''})<input inputMode="decimal" value={heightCm} onChange={(e) => setHeightCm(e.target.value)} data-sprint-height className="mt-1 min-h-11 w-full rounded-lg border border-white/15 bg-black/40 px-3 text-base text-white" /></label>
-              {adult && <label className="text-xs text-white/60">Body mass (kg, optional, never kept)<input inputMode="decimal" value={massKg} onChange={(e) => setMassKg(e.target.value)} data-sprint-mass className="mt-1 min-h-11 w-full rounded-lg border border-white/15 bg-black/40 px-3 text-base text-white" /></label>}
+              {useMarkers && <label className="text-xs text-fel-white-60">Markers apart (m)<input inputMode="decimal" value={markerM} onChange={(e) => setMarkerM(e.target.value)} data-sprint-marker-m className="mt-1 min-h-11 w-full rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 text-base text-white" /></label>}
+              <label className="text-xs text-fel-white-60">Height (cm{useMarkers ? ', optional' : ''})<input inputMode="decimal" value={heightCm} onChange={(e) => setHeightCm(e.target.value)} data-sprint-height className="mt-1 min-h-11 w-full rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 text-base text-white" /></label>
+              {adult && <label className="text-xs text-fel-white-60">Body mass (kg, optional, never kept)<input inputMode="decimal" value={massKg} onChange={(e) => setMassKg(e.target.value)} data-sprint-mass className="mt-1 min-h-11 w-full rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 text-base text-white" /></label>}
             </div>
           </>
         )}
@@ -194,17 +194,17 @@ export function SpeedApp({ adult = true }: { adult?: boolean }) {
 
       <section className={`fel-card space-y-2 rounded-xl p-4 ${cameraOn || !runs.length ? 'hidden' : ''}`} data-sprint-history>
         <div className="flex items-center justify-between">
-          <div className="text-sm font-semibold text-white">History <span className="font-normal text-white/50">(this phone)</span></div>
+          <div className="text-sm font-semibold text-white">History <span className="font-normal text-fel-white-50">(this phone)</span></div>
           <div className="flex gap-2">
-            <button type="button" onClick={exportCsv} disabled={!runs.length} data-sprint-csv className="flex min-h-11 items-center gap-1.5 rounded-lg border border-white/20 px-3 text-xs font-bold text-white disabled:opacity-40"><Download className="h-3.5 w-3.5" /> CSV</button>
-            <button type="button" onClick={() => { if (window.confirm('Clear every run kept on this phone?')) { clearRuns(runStorage()); setRuns([]); } }} disabled={!runs.length} aria-label="Clear history" className="flex min-h-11 items-center rounded-lg border border-white/20 px-3 text-white/70 disabled:opacity-40"><Trash2 className="h-3.5 w-3.5" /></button>
+            <button type="button" onClick={exportCsv} disabled={!runs.length} data-sprint-csv className="flex min-h-11 items-center gap-1.5 rounded-lg border border-fel-wire-20 px-3 text-xs font-bold text-white disabled:opacity-40"><Download className="h-3.5 w-3.5" /> CSV</button>
+            <button type="button" onClick={() => { if (window.confirm('Clear every run kept on this phone?')) { clearRuns(runStorage()); setRuns([]); } }} disabled={!runs.length} aria-label="Clear history" className="flex min-h-11 items-center rounded-lg border border-fel-wire-20 px-3 text-fel-white-70 disabled:opacity-40"><Trash2 className="h-3.5 w-3.5" /></button>
           </div>
         </div>
-        {runs.length === 0 ? <p className="text-sm text-white/50">No runs yet.</p> : (
+        {runs.length === 0 ? <p className="text-sm text-fel-white-50">No runs yet.</p> : (
           <ul className="divide-y divide-white/10" data-sprint-history-list>
             {runs.slice(0, 30).map((r) => (
               <li key={r.id} className="flex items-baseline justify-between gap-3 py-2 text-sm">
-                <span className="min-w-0 truncate text-white/80">{r.label} <span className="text-white/50">· {new Date(r.at).toLocaleDateString()}</span></span>
+                <span className="min-w-0 truncate text-fel-white-80">{r.label} <span className="text-fel-white-50">· {new Date(r.at).toLocaleDateString()}</span></span>
                 <span className="shrink-0 font-mono tabular-nums text-white">{r.timeS !== null ? timeWithBand(r.timeS, r.sdS) : r.topSpeed !== null ? speedWithBand(r.topSpeed, r.topSpeedSd) : '—'}</span>
               </li>
             ))}
@@ -212,7 +212,7 @@ export function SpeedApp({ adult = true }: { adult?: boolean }) {
         )}
       </section>
       </div>
-      <p className="text-center text-xs text-white/50"><Link href="/train" className="inline-flex min-h-11 items-center underline">Back to Train</Link></p>
+      <p className="text-center text-xs text-fel-white-50"><Link href="/train" className="inline-flex min-h-11 items-center underline">Back to Train</Link></p>
     </div>
   );
 }

@@ -20,7 +20,7 @@ export default function DevUiPage() {
   if (process.env.NODE_ENV !== 'development') notFound();
   const sw = (name: string, v: string) => (
     <div key={name} className="flex flex-col gap-2">
-      <span className="h-14 rounded-[16px] border border-white/10" style={{ background: v }} />
+      <span className="h-14 rounded-[16px] border border-fel-wire-10" style={{ background: v }} />
       <span className={`${TYPE.label} text-fel-dim`}>{name}</span>
     </div>
   );

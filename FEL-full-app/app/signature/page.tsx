@@ -20,7 +20,7 @@ export default async function SignaturePage() {
         <Title>
           SIGNATURE <span className="text-fel-gold">CHALLENGE</span>
         </Title>
-        <p className="mt-1 font-sans text-[16px] leading-[1.5] text-white/60">
+        <p className="mt-1 font-sans text-[16px] leading-[1.5] text-fel-white-60">
           Three seeded hoops challenges — same for every athlete this week. One shot a day. Climb the board.
         </p>
         <SignatureView />

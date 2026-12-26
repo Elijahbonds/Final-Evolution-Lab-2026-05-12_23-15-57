@@ -9,19 +9,19 @@ export const FORGOTTEN_LINE = 'Forgotten — this phone keeps no Mirror history 
 export function ProgressLine({ view, forgotten = false, onForget }: { view: ProgressView; forgotten?: boolean; onForget?: () => void }) {
   return (
     <section
-      className="mt-6 rounded-2xl border border-white/8 bg-white/[0.02] p-5"
+      className="mt-6 rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-5"
       data-progress={view.kind}
       data-progress-source={view.source}
       aria-label={view.heading}
     >
-      <h2 className="fel-heading text-[15px] font-bold text-white/80">{view.heading}</h2>
-      <p className="mt-2 text-[13px] leading-relaxed text-white/70">{forgotten ? FORGOTTEN_LINE : view.line}</p>
-      {!forgotten && <p className="mt-2 font-mono text-[12px] uppercase tracking-[0.12em] text-white/50">{view.where}</p>}
+      <h2 className="fel-heading text-[15px] font-bold text-fel-white-80">{view.heading}</h2>
+      <p className="mt-2 text-[13px] leading-relaxed text-fel-white-70">{forgotten ? FORGOTTEN_LINE : view.line}</p>
+      {!forgotten && <p className="mt-2 font-mono text-[12px] uppercase tracking-[0.12em] text-fel-white-50">{view.where}</p>}
       {view.source === 'device' && !forgotten && onForget && (
         <button
           type="button"
           onClick={onForget}
-          className="mt-3 min-h-10 rounded-lg border border-white/12 px-3 text-[12px] text-white/60 hover:text-white/85"
+          className="mt-3 min-h-10 rounded-lg border border-white/12 px-3 text-[12px] text-fel-white-60 hover:text-fel-white-85"
         >
           {FORGET_LABEL}
         </button>

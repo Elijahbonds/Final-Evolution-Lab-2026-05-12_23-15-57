@@ -42,7 +42,7 @@ export function AgeTurnAway() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#050505] px-3 py-6 sm:px-4">
       <div className="fel-panel relative w-full max-w-md rounded-2xl p-5 text-center sm:p-8">
-        <p className="text-sm text-white/70">{AGE_TURN_AWAY}</p>
+        <p className="text-sm text-fel-white-70">{AGE_TURN_AWAY}</p>
       </div>
     </div>
   );
@@ -148,13 +148,13 @@ export function AgeStep({
 
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <p className="text-center text-sm text-white/70">{AGE_QUESTION}</p>
+      <p className="text-center text-sm text-fel-white-70">{AGE_QUESTION}</p>
       {locked === null ? (
         <select
           aria-label="Birth year"
           value={year}
           onChange={(e) => { setYear(e.target.value); setInvalid(null); }}
-          className="w-full rounded-md border border-white/10 bg-[#16161A] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#00E5FF]/60"
+          className="w-full rounded-md border border-fel-wire-10 bg-[#16161A] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#00E5FF]/60"
         >
           <option value="" disabled>Select year</option>
           {birthYearOptions().map((y) => (
@@ -162,7 +162,7 @@ export function AgeStep({
           ))}
         </select>
       ) : (
-        <p className="rounded-md border border-white/10 bg-[#16161A] px-4 py-3 text-sm text-white">{locked}</p>
+        <p className="rounded-md border border-fel-wire-10 bg-[#16161A] px-4 py-3 text-sm text-white">{locked}</p>
       )}
       {locked === null ? (
         <div className="flex gap-3">
@@ -175,7 +175,7 @@ export function AgeStep({
             aria-label="Month"
             value={month}
             onChange={(e) => { setMonth(e.target.value); setInvalid(null); }}
-            className="w-1/2 rounded-md border border-white/10 bg-[#16161A] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#00E5FF]/60"
+            className="w-1/2 rounded-md border border-fel-wire-10 bg-[#16161A] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#00E5FF]/60"
           />
           <input
             type="number"
@@ -186,11 +186,11 @@ export function AgeStep({
             aria-label="Day"
             value={day}
             onChange={(e) => { setDay(e.target.value); setInvalid(null); }}
-            className="w-1/2 rounded-md border border-white/10 bg-[#16161A] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#00E5FF]/60"
+            className="w-1/2 rounded-md border border-fel-wire-10 bg-[#16161A] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-[#00E5FF]/60"
           />
         </div>
       ) : null}
-      {invalid ? <p className="text-xs text-white/50">{invalid}</p> : null}
+      {invalid ? <p className="text-xs text-fel-white-50">{invalid}</p> : null}
       {locked === null ? (
         <button
           type="button"

@@ -111,7 +111,7 @@ export default async function ChallengePage({ params, searchParams }: { params: 
         {!v2 ? (
           <div className="fel-panel rounded-xl p-8 text-center">
             <Title>Challenge not found</Title>
-            <p className="mt-2 text-sm text-white/60">
+            <p className="mt-2 text-sm text-fel-white-60">
               This challenge link is invalid or has expired.
             </p>
             <a

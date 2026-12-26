@@ -335,12 +335,12 @@ export function LearnFeed() {
     <div className="fixed inset-0 z-[60] bg-fel-bg text-white" data-learn-root>
       {/* top bar */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 bg-gradient-to-b from-fel-bg via-[#050505cc] to-transparent px-3 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-6">
-        <Link href={closeHref} aria-label="Close the feed" className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-white/8 text-white/85 hover:bg-white/15">
+        <Link href={closeHref} aria-label="Close the feed" className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-white/8 text-white/85 hover:bg-fel-wash-15">
           <X className="h-5 w-5" />
         </Link>
         <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/8 px-3 py-1.5" aria-label={`${Math.min(done, DAILY_GOAL)} of ${DAILY_GOAL} cards today, ${streak}-day streak`}>
           <span className="font-black tracking-wide md:text-lg">Learn</span>
-          <span className="mx-1 h-4 w-px bg-white/15" />
+          <span className="mx-1 h-4 w-px bg-fel-wash-15" />
           <Flame className="h-4 w-4 text-orange-400" />
           <span className="font-display text-[16px] font-extrabold tabular-nums" data-learn-streak>{streak}</span>
           <span className="ml-1 flex items-center gap-1">
@@ -349,10 +349,10 @@ export function LearnFeed() {
           </span>
         </div>
         <div className="pointer-events-auto flex gap-2">
-          <button type="button" onClick={() => setView('topics')} aria-label="Change topics" className="grid h-11 w-11 place-items-center rounded-full bg-white/8 text-white/85 hover:bg-white/15">
+          <button type="button" onClick={() => setView('topics')} aria-label="Change topics" className="grid h-11 w-11 place-items-center rounded-full bg-white/8 text-fel-white-85 hover:bg-fel-wash-15">
             <SlidersHorizontal className="h-5 w-5" />
           </button>
-          <button type="button" onClick={() => setView('progress')} aria-label="Your progress" data-learn-open-progress className="grid h-11 w-11 place-items-center rounded-full bg-white/8 text-white/85 hover:bg-white/15">
+          <button type="button" onClick={() => setView('progress')} aria-label="Your progress" data-learn-open-progress className="grid h-11 w-11 place-items-center rounded-full bg-white/8 text-fel-white-85 hover:bg-fel-wash-15">
             <BarChart3 className="h-5 w-5" />
           </button>
         </div>
@@ -377,7 +377,7 @@ export function LearnFeed() {
         {exhausted && (
           <section className="flex h-full snap-start snap-always flex-col items-center justify-center gap-4 px-6 text-center" data-learn-end>
             <h2 className="text-[clamp(1.6rem,4vw,3rem)] font-black">You're all caught up</h2>
-            <p className="max-w-md text-white/65 md:text-xl">Missed questions come back for review, and new reviews are due over the next few days. Add a topic for more.</p>
+            <p className="max-w-md text-fel-white-65 md:text-xl">Missed questions come back for review, and new reviews are due over the next few days. Add a topic for more.</p>
             {playbookLocked > 0 && (
               <Link href={loginPath('/learn/feed')} className="rounded-full border border-fel-emerald/50 px-5 py-2.5 font-bold text-fel-emerald" data-learn-signin>
                 Sign in for {playbookLocked} more Playbook cards
@@ -402,7 +402,7 @@ export function LearnFeed() {
       )}
 
       {view === 'feed' && active === 0 && slides.length > 1 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 flex flex-col items-center text-white/50" aria-hidden>
+        <div className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 flex flex-col items-center text-fel-white-50" aria-hidden>
           <ChevronUp className={reduced ? 'h-5 w-5' : 'h-5 w-5 animate-bounce'} />
           <span className="text-[12px] font-bold uppercase tracking-[0.2em] md:text-sm">Swipe · scroll · ↓ · d-pad</span>
         </div>
@@ -446,8 +446,8 @@ export function LearnFeed() {
 function RailButton({ label, on, onClick, icon, activeColor }: { label: string; on: boolean; onClick: () => void; icon: React.ReactNode; activeColor: string }) {
   return (
     <button type="button" onClick={(e) => { e.currentTarget.blur(); onClick(); }} aria-label={label} aria-pressed={on}
-      className="flex flex-col items-center gap-0.5 text-[12px] font-bold uppercase tracking-wider text-white/70 md:text-xs">
-      <span className="grid h-11 w-11 place-items-center rounded-full bg-white/10 backdrop-blur md:h-12 md:w-12" style={{ color: on ? activeColor : '#fff' }}>{icon}</span>
+      className="flex flex-col items-center gap-0.5 text-[12px] font-bold uppercase tracking-wider text-fel-white-70 md:text-xs">
+      <span className="grid h-11 w-11 place-items-center rounded-full bg-fel-wash-10 backdrop-blur md:h-12 md:w-12" style={{ color: on ? activeColor : '#fff' }}>{icon}</span>
       {label}
     </button>
   );

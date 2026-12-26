@@ -474,7 +474,7 @@ export default function ExerciseStage(props: ExerciseStageProps) {
     <div className="relative h-full w-full">
       <div ref={boxRef} className="h-full w-full" />
       {state !== 'ready' && (
-        <p className="absolute inset-0 flex items-center justify-center text-center text-[12px] text-white/50">
+        <p className="absolute inset-0 flex items-center justify-center text-center text-[12px] text-fel-white-50">
           {state === 'loading' ? 'Loading your athlete…' : 'Couldn’t load 3D on this device.'}
         </p>
       )}

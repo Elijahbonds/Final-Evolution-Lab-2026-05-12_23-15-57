@@ -45,7 +45,7 @@ export default async function TodayDrillPage() {
             <section className="space-y-2" data-daily-stopped>
               <p className="font-sans text-[12px] font-semibold uppercase tracking-[0.14em] text-fel-emerald">{DAILY_EYEBROW}</p>
               <Title>Paused today</Title>
-              <p className="rounded-xl border border-amber-300/25 p-4 text-[16px] text-white/80">{STOPPED_LINE}</p>
+              <p className="rounded-xl border border-amber-300/25 p-4 text-[16px] text-fel-white-80">{STOPPED_LINE}</p>
             </section>
           )}
       </div>

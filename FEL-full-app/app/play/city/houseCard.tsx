@@ -18,7 +18,7 @@ export function DailyCardLines({ daily, onOpen }: { daily: DailyCityCard | undef
       <p className="text-sm font-bold text-fel-them">Today&apos;s card to beat</p>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" data-testid="city-daily-card-open" onClick={() => onOpen(cardHref(daily.slug))}
-          className="inline-flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-white/20 bg-white/[0.06] px-3 text-left text-sm font-bold leading-tight text-white">
+          className="inline-flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-fel-wire-20 bg-white/[0.06] px-3 text-left text-sm font-bold leading-tight text-white">
           <IdCard aria-hidden className="h-4 w-4 shrink-0" style={{ color: daily.accent }} />
           <span className="min-w-0 truncate">{daily.displayName}</span>
         </button>

@@ -91,7 +91,7 @@ export function WorkBreath({ spec, sec }: { spec: PacerSpec; sec: number }) {
       <BreathPacer id="work-breath" spec={spec} elapsedSec={sec} size="sm" liveCaption />
       <div className="min-w-0 space-y-0.5">
         <div className="text-xs font-medium text-white">{POST_SESSION_BREATH.name}</div>
-        <div className="text-[12px] text-white/60">{POST_SESSION_BREATH.cue}</div>
+        <div className="text-[12px] text-fel-white-60">{POST_SESSION_BREATH.cue}</div>
       </div>
     </div>
   );
@@ -204,19 +204,19 @@ export function SetTimer({ timers, onWorkLogged, testId, onRunChange, settleBloc
     setSettle(settleChip(restSpec.seconds, at).spec);
   };
   return (
-    <div className="rounded-lg border border-white/8 bg-black/20 p-2 space-y-2" data-testid={testId}>
+    <div className="rounded-lg border border-fel-wire-8 bg-black/20 p-2 space-y-2" data-testid={testId}>
       <div className="flex flex-wrap items-center gap-1.5">
         <Timer className="h-3.5 w-3.5 text-fel-dim" aria-hidden="true" />
         {timers.map((t) => (
           <button key={t.kind} type="button" onClick={() => start(t)} data-timer={t.kind}
-            className={`rounded-md border px-2 py-1 text-xs ${run?.kind === t.kind ? 'border-fel-cyan/50 bg-fel-cyan/10 text-fel-cyan' : 'border-white/10 text-white/70'}`}>
+            className={`rounded-md border px-2 py-1 text-xs ${run?.kind === t.kind ? 'border-fel-cyan/50 bg-fel-cyan/10 text-fel-cyan' : 'border-fel-wire-10 text-fel-white-70'}`}>
             {t.label}
           </button>
         ))}
         {chip.show && (
           <button type="button" onClick={tapSettle} disabled={!settling && !chip.spec} aria-pressed={settling} data-settle-chip
             title={!settling && chip.why ? SETTLE_WHY_LINE[chip.why] : BETWEEN_SET_SETTLE.lead} data-settle-why={chip.why ?? undefined}
-            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs disabled:opacity-30 ${settling ? 'border-fel-cyan/50 bg-fel-cyan/10 text-fel-cyan' : 'border-white/10 text-white/70'}`}>
+            className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs disabled:opacity-30 ${settling ? 'border-fel-cyan/50 bg-fel-cyan/10 text-fel-cyan' : 'border-fel-wire-10 text-fel-white-70'}`}>
             <Wind className="h-3 w-3" aria-hidden="true" />{settling ? 'Stop settle' : chip.label}
           </button>
         )}
@@ -230,11 +230,11 @@ export function SetTimer({ timers, onWorkLogged, testId, onRunChange, settleBloc
             <div className="text-[12px] uppercase tracking-wider text-fel-dim">{run.kind}{view.done ? ' · done' : view.paused ? ' · paused' : ''}</div>
             <div className="font-mono text-2xl tabular-nums text-white" data-testid={testId ? `${testId}-clock` : undefined} aria-live="off">{formatClock(view.remaining)}</div>
             <div className="flex items-center gap-1">
-              {!view.done && <button type="button" onClick={togglePause} aria-label={view.paused ? 'Resume' : 'Pause'} className="rounded-md border border-white/10 p-1.5 text-white/70">{view.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}</button>}
-              <button type="button" onClick={stop} aria-label={view.done ? 'Close the timer' : run.kind === 'work' ? 'Stop and log the time' : 'Stop'} className="rounded-md border border-white/10 p-1.5 text-white/70"><Square className="h-3.5 w-3.5" /></button>
+              {!view.done && <button type="button" onClick={togglePause} aria-label={view.paused ? 'Resume' : 'Pause'} className="rounded-md border border-fel-wire-10 p-1.5 text-fel-white-70">{view.paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}</button>}
+              <button type="button" onClick={stop} aria-label={view.done ? 'Close the timer' : run.kind === 'work' ? 'Stop and log the time' : 'Stop'} className="rounded-md border border-fel-wire-10 p-1.5 text-fel-white-70"><Square className="h-3.5 w-3.5" /></button>
             </div>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+          <div className="h-1.5 overflow-hidden rounded-full bg-fel-wash-10">
             <div className={`h-full ${run.kind === 'rest' ? 'bg-white/40' : 'bg-fel-cyan'}`} style={{ width: `${Math.round(view.fraction * 100)}%` }} />
           </div>
           {run.kind === 'work' && <div className="text-[12px] text-fel-dim">{view.done ? 'Logged in the next set.' : 'Stop early and the seconds you worked go in the next set.'}</div>}
@@ -244,7 +244,7 @@ export function SetTimer({ timers, onWorkLogged, testId, onRunChange, settleBloc
               <BreathPacer id="settle" spec={settle} elapsedSec={view.elapsed} size="sm" liveCaption />
               <div className="min-w-0 space-y-0.5">
                 <div className="text-xs font-medium text-white">{BETWEEN_SET_SETTLE.name}</div>
-                <div className="text-[12px] text-white/60">{BETWEEN_SET_SETTLE.cue}</div>
+                <div className="text-[12px] text-fel-white-60">{BETWEEN_SET_SETTLE.cue}</div>
               </div>
             </div>
           )}

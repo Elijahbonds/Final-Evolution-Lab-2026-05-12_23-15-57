@@ -56,7 +56,7 @@ export function LiveView({ scheduleEnabled = false }: { scheduleEnabled?: boolea
     <div className="mx-auto max-w-6xl px-4 py-6">
       <div className="mb-5">
         <Title className="flex items-center gap-2"><Radio className="h-6 w-6 text-red-400" /> Live</Title>
-        <p className="text-base text-white/50">Classes, creator highlights, and live training with Elijah Bonds and the FEL studio.</p>
+        <p className="text-base text-fel-white-50">Classes, creator highlights, and live training with Elijah Bonds and the FEL studio.</p>
       </div>
 
       {scheduleEnabled && (
@@ -68,7 +68,7 @@ export function LiveView({ scheduleEnabled = false }: { scheduleEnabled?: boolea
             <span className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-red-200">
               <Calendar className="h-4 w-4" /> Weekly stream schedule
             </span>
-            <span className="mt-1 block text-sm text-white/55">
+            <span className="mt-1 block text-sm text-fel-white-55">
               See the Pacific-time Twitch and FEL live slots before a class goes on air.
             </span>
           </span>
@@ -89,17 +89,17 @@ export function LiveView({ scheduleEnabled = false }: { scheduleEnabled?: boolea
 
       {/* Class passes */}
       <div className="mb-8 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+        <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-white"><Ticket className="h-4 w-4 text-cyan-400" /> Single Class Pass</div>
-          <p className="mt-1 text-xs text-white/50">Drop into any one live class.</p>
-          <button onClick={() => buyPass('class_pass_single')} disabled={!singleOnSale || buying === 'class_pass_single'} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 py-2 text-sm font-bold text-white transition hover:bg-white/20 disabled:bg-white/[0.06] disabled:text-white/75">
+          <p className="mt-1 text-xs text-fel-white-50">Drop into any one live class.</p>
+          <button onClick={() => buyPass('class_pass_single')} disabled={!singleOnSale || buying === 'class_pass_single'} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-fel-wash-10 py-2 text-sm font-bold text-white transition hover:bg-white/20 disabled:bg-white/[0.06] disabled:text-fel-white-75">
             {!singleOnSale ? 'Not on sale yet' : <>{buying === 'class_pass_single' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-purple-300" />} 40 shards</>}
           </button>
         </div>
         <div className="rounded-2xl border border-purple-400/30 bg-purple-400/[0.06] p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-white"><Ticket className="h-4 w-4 text-purple-300" /> Monthly All-Access</div>
-          <p className="mt-1 text-xs text-white/50">Unlimited live classes for a month.</p>
-          <button onClick={() => buyPass('class_monthly')} disabled={!monthlyOnSale || buying === 'class_monthly'} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-purple-500 py-2 text-sm font-bold text-white transition hover:bg-purple-400 disabled:bg-white/[0.06] disabled:text-white/75">
+          <p className="mt-1 text-xs text-fel-white-50">Unlimited live classes for a month.</p>
+          <button onClick={() => buyPass('class_monthly')} disabled={!monthlyOnSale || buying === 'class_monthly'} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-purple-500 py-2 text-sm font-bold text-white transition hover:bg-purple-400 disabled:bg-white/[0.06] disabled:text-fel-white-75">
             {!monthlyOnSale ? 'Not on sale yet' : <>{buying === 'class_monthly' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} 300 shards</>}
           </button>
         </div>
@@ -111,7 +111,7 @@ export function LiveView({ scheduleEnabled = false }: { scheduleEnabled?: boolea
       {live.length > 0 && (
         <section className="mb-8">
           <h2 className="mb-1 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-red-400/85"><span className="inline-flex h-2 w-2 rounded-full bg-red-500/60" /> Live classes</h2>
-          <p className="mb-3 text-xs text-white/50">Not streaming yet. These run live once the studio connects a stream.</p>
+          <p className="mb-3 text-xs text-fel-white-50">Not streaming yet. These run live once the studio connects a stream.</p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {live.map((p) => <ProgramCard key={p.id} p={p} live />)}
           </div>
@@ -121,14 +121,14 @@ export function LiveView({ scheduleEnabled = false }: { scheduleEnabled?: boolea
       {/* On demand / scheduled. HOTFIX (2026-09-24): this said "Classes & on-demand", as if these could be watched now;
           nothing plays here yet, so it is the program guide. */}
       <section className="mb-8">
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-white/60">Program guide</h2>
+        <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-fel-white-60">Program guide</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {onDemand.map((p) => <ProgramCard key={p.id} p={p} />)}
         </div>
       </section>
 
       {/* Provider note (honest) */}
-      <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-base text-white/50">
+      <div className="flex items-start gap-3 rounded-2xl border border-fel-wire-10 bg-white/[0.02] p-4 text-base text-fel-white-50">
         <ShieldQuestion className="mt-0.5 h-4 w-4 shrink-0 text-white/50" />
         <p>Live video streams connect to a licensed streaming provider when configured. No class can be watched here yet: the video player activates once a stream URL is provided by the studio, and class passes go on sale then, so nothing is charged before a class can be watched. Chat is disabled for members under 18.</p>
       </div>
@@ -142,15 +142,15 @@ function ProgramCard({ p, live }: { p: StreamProgram; live?: boolean }) {
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
       <div className="relative h-28" style={{ background: `linear-gradient(135deg, ${accent}, transparent)` }}>
         <span className="absolute left-3 top-3 rounded bg-black/65 px-2 py-0.5 text-[12px] font-bold uppercase tracking-wider text-white">{p.category}</span>
-        {live && <span className="absolute right-3 top-3 rounded bg-black/50 px-2 py-0.5 text-[12px] font-bold text-red-300">LIVE CLASS · NOT ON AIR YET</span>}
+        {live && <span className="absolute right-3 top-3 rounded bg-fel-backdrop-50 px-2 py-0.5 text-[12px] font-bold text-red-300">LIVE CLASS · NOT ON AIR YET</span>}
         <button className="absolute inset-0 flex items-center justify-center" onClick={() => toast('Stream player activates when the studio provides a live URL.', { icon: '📺' })} aria-label={`Play ${p.title}`}>
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-black/50 backdrop-blur transition hover:scale-110"><Play className="h-5 w-5 text-white" /></span>
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-fel-backdrop-50 backdrop-blur transition hover:scale-110"><Play className="h-5 w-5 text-white" /></span>
         </button>
       </div>
       <div className="p-4">
         <div className="text-sm font-bold text-white">{p.title}</div>
-        <div className="text-xs text-white/50">{p.host}</div>
-        <p className="mt-1.5 text-xs text-white/55">{p.blurb}</p>
+        <div className="text-xs text-fel-white-50">{p.host}</div>
+        <p className="mt-1.5 text-xs text-fel-white-55">{p.blurb}</p>
       </div>
     </motion.div>
   );

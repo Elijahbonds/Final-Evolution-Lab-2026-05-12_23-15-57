@@ -57,16 +57,16 @@ export default async function GuardianAcceptPage({ params }: { params: { token: 
 
   return (
     <Shell>
-      <p className="font-mono text-[12px] uppercase tracking-widest text-white/50">Guardian consent</p>
+      <p className="font-mono text-[12px] uppercase tracking-widest text-fel-white-50">Guardian consent</p>
       {consent.revokedAt ? (
         <>
           <Title className="mt-3">This request was withdrawn</Title>
-          <p className="mt-3 max-w-sm text-base text-white/55">Ask {menteeName} to send a fresh link if this is still needed.</p>
+          <p className="mt-3 max-w-sm text-base text-fel-white-55">Ask {menteeName} to send a fresh link if this is still needed.</p>
         </>
       ) : consent.acceptedAt ? (
         <>
           <Title className="mt-3">Already confirmed</Title>
-          <p className="mt-3 max-w-sm text-base text-white/55">
+          <p className="mt-3 max-w-sm text-base text-fel-white-55">
             You (or someone with this link) already said yes, on {new Date(consent.acceptedAt).toLocaleDateString()}. Nothing else to do.
           </p>
         </>
@@ -75,9 +75,9 @@ export default async function GuardianAcceptPage({ params }: { params: { token: 
       ) : (
         <>
           <Title className="mt-3">
-            {menteeName} <span className="text-white/50">wants your OK</span>
+            {menteeName} <span className="text-fel-white-50">wants your OK</span>
           </Title>
-          <p className="mt-4 max-w-sm text-base leading-relaxed text-white/60">
+          <p className="mt-4 max-w-sm text-base leading-relaxed text-fel-white-60">
             {guardianConsentAsk(menteeName)} That&apos;s all this does — it doesn&apos;t create an account for you, and
             FEL never contacts you about anything else.
           </p>

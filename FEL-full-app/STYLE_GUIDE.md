@@ -88,8 +88,10 @@ inline styles, use `HUB_LOOK` (section 5).
 ### The ratchet
 
 `lib/design/token-ratchet.test.ts` holds the numbers in `lib/design/token-ratchet.json`: the share of colour classes
-that are tokens may only rise (13.2 % at the audit, 23.8 % on 2026-12-26); hex literals, arbitrary colour classes and
-white/black alpha classes may each only fall; no folder may hold more hand-made colours than it did.
+that are tokens may only rise (13.2 % at the audit; on 2026-12-26, 23.8 % after the exact hex matches and 69.5 % after
+the see-through scale); hex literals, arbitrary colour classes and white/black alpha classes written by hand may each
+only fall; no folder may hold more hand-made colours than it did. A see-through token counts as a token; a
+`white/NN` or `black/NN` written by hand counts as hand-made whether or not a step exists for it.
 Measure with `npx tsx scripts/probes/quality-audit/token-ratchet.ts`; save a lower baseline with `--write`. Never raise
 the baseline to pass.
 
@@ -105,10 +107,24 @@ later one in the stylesheet wins, whatever order you typed them in. `bg-[#00E5FF
 ```
 
 When you migrate a colour, check that no other class of the same property and variant can land on the same element
-(or use one conditional that picks exactly one class). The 2026-12-26 migration left 198 exact matches alone for this
-reason. `components/auth-form.tsx`, `workout-view.tsx`, `soundtrack/soundtrack-dock.tsx`,
+(or use one conditional that picks exactly one class). The 2026-12-26 hex migration left 198 exact matches alone for
+this reason. `components/auth-form.tsx`, `workout-view.tsx`, `soundtrack/soundtrack-dock.tsx`,
 `coach-store/store-offer-links.tsx`, `age-step.tsx` and one line of `signature-view.tsx` are pinned word for word by
 tests and were left too.
+
+The see-through scale has the same trap and one more. `text-white` sorts before `text-white/60` and after
+`text-fel-white-60`; `border-transparent` sorts before `border-white/10` and after `border-fel-wire-10`. So:
+
+```tsx
+<p className={`text-white/60 ${on ? 'text-white' : ''}`} />        // white/60 wins today (a bug, but the picture)
+<p className={`text-fel-white-60 ${on ? 'text-white' : ''}`} />    // white wins after the rename
+```
+
+`scripts/probes/quality-audit/see-through-codemod.mts` does the rename and holds these back: it compiles every class,
+old and new, with the app's config and renames a class only where nothing it can meet on its element changes sides.
+Run it without `--write` to see what it would do; `--held=<file>` lists what it left and why. On 2026-12-26 it renamed
+4,153 classes and held back 143. It left `components/games` (phase 3 of the quality plan), `components/closet` (being
+rebuilt on another branch) and 16 files a test pins word for word (named in the script, each with its test).
 
 ---
 

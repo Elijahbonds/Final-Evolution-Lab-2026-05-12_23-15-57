@@ -81,10 +81,10 @@ export default function CreatorEditor({ table, values, onChange, axes, issues = 
     <div className="flex h-full min-h-0 flex-col gap-3 p-3 text-white">
       {/* breadcrumb + title (§1) */}
       <div>
-        <p className="font-mono text-[12px] uppercase tracking-widest text-white/50">/{table.section}</p>
+        <p className="font-mono text-[12px] uppercase tracking-widest text-fel-white-50">/{table.section}</p>
         <h2 className="fel-heading text-2xl font-bold">{table.title}</h2>
         {meters.length > 0 && (
-          <p className="mt-1 font-mono text-[12px] uppercase tracking-wide text-white/50">{meters.join(' · ')}</p>
+          <p className="mt-1 font-mono text-[12px] uppercase tracking-wide text-fel-white-50">{meters.join(' · ')}</p>
         )}
       </div>
 
@@ -97,7 +97,7 @@ export default function CreatorEditor({ table, values, onChange, axes, issues = 
             {tabs.map((t, i) => (
               <button key={t} onClick={() => { setTabIdx(i); setFocusId(null); }}
                 className={`min-h-11 whitespace-nowrap rounded-lg px-3 py-1 font-mono text-[12px] uppercase tracking-wide transition-colors ${
-                  i === tabIdx ? 'bg-[var(--fel-cyan)] text-black' : 'fel-panel text-white/70'}`}>
+                  i === tabIdx ? 'bg-[var(--fel-cyan)] text-black' : 'fel-panel text-fel-white-70'}`}>
                 {t}
               </button>
             ))}
@@ -105,11 +105,11 @@ export default function CreatorEditor({ table, values, onChange, axes, issues = 
         </div>
         <button onClick={() => page(1)} disabled={tabIdx >= tabs.length - 1}
           className="fel-panel min-h-11 min-w-11 px-2 py-1 font-mono text-xs disabled:opacity-30" aria-label="Next tab">R</button>
-        <span className="font-mono text-[12px] text-white/50">{tabIdx + 1}/{tabs.length}</span>
+        <span className="font-mono text-[12px] text-fel-white-50">{tabIdx + 1}/{tabs.length}</span>
       </div>
 
       <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter…" aria-label="Filter"
-        className="fel-panel min-h-11 w-full rounded-lg px-3 py-1.5 font-mono text-xs text-white placeholder:text-white/50" />
+        className="fel-panel min-h-11 w-full rounded-lg px-3 py-1.5 font-mono text-xs text-white placeholder:text-fel-white-50" />
 
       <div className="flex min-h-0 flex-1 gap-3">
         {/* the row list — one renderer, three row kinds */}
@@ -117,7 +117,7 @@ export default function CreatorEditor({ table, values, onChange, axes, issues = 
           {loose.map((i, n) => (
             <p key={`loose-${n}`} className={`mb-2 font-mono text-[12px] ${i.kind === 'violation' ? 'text-[var(--fel-red)]' : 'text-[var(--fel-gold)]'}`}>{i.message}</p>
           ))}
-          {rows.length === 0 && <p className="px-2 py-6 font-mono text-xs text-white/50">Nothing matches that filter.</p>}
+          {rows.length === 0 && <p className="px-2 py-6 font-mono text-xs text-fel-white-50">Nothing matches that filter.</p>}
           {rows.map((row) => {
             const focused = focusId === row.id;
             const val = values[row.id] ?? null;
@@ -127,10 +127,10 @@ export default function CreatorEditor({ table, values, onChange, axes, issues = 
             return (
               <div key={row.id} onClick={() => { setFocusId(row.id); onFocus?.(row.id); }}
                 className={`mb-1 rounded-xl px-3 py-2 transition-colors ${
-                  focused ? 'bg-white/10 ring-1 [--tw-ring-color:color-mix(in_srgb,var(--fel-cyan)_60%,transparent)]' : 'bg-white/[0.03]'} ${bad ? 'ring-1 ![--tw-ring-color:color-mix(in_srgb,var(--fel-red)_70%,transparent)]' : ''}`}>
+                  focused ? 'bg-fel-wash-10 ring-1 [--tw-ring-color:color-mix(in_srgb,var(--fel-cyan)_60%,transparent)]' : 'bg-white/[0.03]'} ${bad ? 'ring-1 ![--tw-ring-color:color-mix(in_srgb,var(--fel-red)_70%,transparent)]' : ''}`}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-mono text-[12px] uppercase tracking-wide text-white/70">{row.label}</p>
+                    <p className="truncate font-mono text-[12px] uppercase tracking-wide text-fel-white-70">{row.label}</p>
                     {row.kind === 'rated' && ceilingNote(row, axes) && (
                       <p className="font-mono text-[12px] text-[var(--fel-gold)]">
                         {canStep(row, val, 1, axes) ? ceilingNote(row, axes) : `Locked. ${ceilingNote(row, axes)}`}
@@ -148,7 +148,7 @@ export default function CreatorEditor({ table, values, onChange, axes, issues = 
                         between picking a skin tone and reading a hex dump, and the component still has no
                         idea Appearance exists. */}
                     {isHex(displayValue(row, val)) && (
-                      <span aria-hidden className="h-4 w-4 shrink-0 rounded border border-white/25"
+                      <span aria-hidden className="h-4 w-4 shrink-0 rounded border border-fel-wire-25"
                         style={{ backgroundColor: displayValue(row, val) }} />
                     )}
                     <span className={`min-w-[7ch] text-right fel-stat font-mono text-sm ${bad ? 'text-[var(--fel-red)]' : ''}`}>
@@ -185,11 +185,11 @@ export default function CreatorEditor({ table, values, onChange, axes, issues = 
         </div>
 
         {/* live preview pane — a consumer of everything else, never a dependency of it (§10 step 6) */}
-        {preview && <div className="hidden w-[38%] shrink-0 overflow-hidden rounded-xl bg-black/30 md:block">{preview}</div>}
+        {preview && <div className="hidden w-[38%] shrink-0 overflow-hidden rounded-xl bg-fel-backdrop-30 md:block">{preview}</div>}
       </div>
 
       {/* footer hint bar (§1) */}
-      <div className="flex items-center gap-3 font-mono text-[12px] uppercase tracking-wide text-white/50">
+      <div className="flex items-center gap-3 font-mono text-[12px] uppercase tracking-wide text-fel-white-50">
         <span>Rotate</span><span>·</span><span>Select</span>
         {focusId && <><span>·</span><span>Glossary</span></>}
         <span>·</span>
@@ -198,14 +198,14 @@ export default function CreatorEditor({ table, values, onChange, axes, issues = 
 
       {/* glossary modal — every row carries its text (§6), tiers included where there are tiers */}
       {glossaryFor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setGlossaryFor(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-fel-backdrop-70 p-4" onClick={() => setGlossaryFor(null)}>
           <div className="fel-panel max-w-md rounded-2xl p-5" onClick={(e) => e.stopPropagation()}>
             <h3 className="fel-heading text-lg font-bold">{glossaryFor.label}</h3>
-            <p className="mt-2 text-sm text-white/80">{glossaryFor.glossary}</p>
+            <p className="mt-2 text-sm text-fel-white-80">{glossaryFor.glossary}</p>
             {glossaryFor.kind === 'trait' && (
               <ul className="mt-3 space-y-1">
                 {glossaryFor.tiers.map((t, i) => (
-                  <li key={t} className="font-mono text-[12px] text-white/60">
+                  <li key={t} className="font-mono text-[12px] text-fel-white-60">
                     <span className="text-[var(--fel-gold)]">{t}</span> · {glossaryFor.tierText[i]} · {glossaryFor.cost[i]} pts
                   </li>
                 ))}

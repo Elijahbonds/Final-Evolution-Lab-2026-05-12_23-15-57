@@ -32,16 +32,16 @@ export function CreatorHub() {
   return (
     <div className="min-h-screen w-full" style={{ background: BG, color: '#fff' }}>
       <div className="mx-auto max-w-5xl px-5 py-10">
-        <div className="mb-2 text-xs font-semibold tracking-[0.4em] text-white/50">FEL · CREATOR</div>
+        <div className="mb-2 text-xs font-semibold tracking-[0.4em] text-fel-white-50">FEL · CREATOR</div>
         <Title>Creator Hub</Title>
-        <p className="mt-3 max-w-2xl text-base text-white/55">
+        <p className="mt-3 max-w-2xl text-base text-fel-white-55">
           Nine creator disciplines, one arena. Pick a craft and perform or publish — each one scores or showcases
           what you actually do, not a menu you tap through.
         </p>
 
         <Link
           href="/creator/athlete"
-          className="mt-8 flex flex-col gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-6 transition hover:border-white/25 sm:flex-row sm:items-center sm:justify-between"
+          className="mt-8 flex flex-col gap-4 rounded-3xl border border-fel-wire-10 bg-white/[0.04] p-6 transition hover:border-fel-wire-25 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-center gap-4">
             <div
@@ -51,9 +51,9 @@ export function CreatorHub() {
               <UserRound className="h-7 w-7 text-white" />
             </div>
             <div>
-              <div className="text-xs font-semibold uppercase tracking-[0.32em] text-white/50">Character Creator</div>
+              <div className="text-xs font-semibold uppercase tracking-[0.32em] text-fel-white-50">Character Creator</div>
               <h2 className="mt-1 text-[20px] font-black">Build your athlete</h2>
-              <p className="mt-2 max-w-2xl text-base text-white/55">
+              <p className="mt-2 max-w-2xl text-base text-fel-white-55">
                 Shape the hero every shipped mode wears — face, body, palette, nameplate, and active look.
               </p>
             </div>
@@ -66,7 +66,7 @@ export function CreatorHub() {
         {/* lane/hoops-builder (owner 2026-11-12): the hoops part of the same athlete */}
         <Link
           href="/creator/hoops"
-          className="mt-4 flex flex-col gap-4 rounded-3xl border border-white/10 bg-white/[0.04] p-6 transition hover:border-white/25 sm:flex-row sm:items-center sm:justify-between"
+          className="mt-4 flex flex-col gap-4 rounded-3xl border border-fel-wire-10 bg-white/[0.04] p-6 transition hover:border-fel-wire-25 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-center gap-4">
             <div
@@ -76,9 +76,9 @@ export function CreatorHub() {
               <Trophy className="h-7 w-7 text-fel-gold" />
             </div>
             <div>
-              <div className="text-xs font-semibold uppercase tracking-[0.32em] text-white/50">Hoops builder</div>
+              <div className="text-xs font-semibold uppercase tracking-[0.32em] text-fel-white-50">Hoops builder</div>
               <h2 className="mt-1 text-[20px] font-black">Your hoops player</h2>
-              <p className="mt-2 max-w-2xl text-base text-white/55">
+              <p className="mt-2 max-w-2xl text-base text-fel-white-55">
                 Pick a position and a height, then raise five ratings with points you earn by playing.
               </p>
             </div>
@@ -109,7 +109,7 @@ export function CreatorHub() {
                 <div className="flex items-center gap-2">
                   <h2 className="text-xl font-bold">{d.name}</h2>
                 </div>
-                <p className="mt-2 flex-1 text-base text-white/50">{d.tagline}</p>
+                <p className="mt-2 flex-1 text-base text-fel-white-50">{d.tagline}</p>
                 <div className="mt-4 inline-flex items-center gap-1 text-sm font-semibold" style={{ color: d.color }}>
                   Enter <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                 </div>

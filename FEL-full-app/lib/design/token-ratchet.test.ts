@@ -31,9 +31,9 @@ describe('token ratchet: colours through the tokens, hand-made colours only fall
     expect(countTokens('<p className="text-white/45 border-white/12 bg-black/85">')).toEqual({ hex: 0, arbitrary: 0, alpha: 3, token: 0 });   // no step: stays hand-made
   });
 
-  it('the token share may only rise (13.2 % at the audit, 23.7 % on 2026-12-26)', () => {
+  it('the token share may only rise (13.2 % at the audit, 23.8 % after the exact hex matches, 69.5 % after the see-through scale, all 2026-12-26)', () => {
     expect(tokenShare(now.total)).toBeGreaterThanOrEqual(tokenShare(was.total) - 1e-9);
-    expect(tokenShare(was.total)).toBeGreaterThan(23.5);
+    expect(tokenShare(was.total)).toBeGreaterThan(69);
   });
 
   it('hex literals, arbitrary colour classes and white/black alpha classes may each only fall', () => {
@@ -55,6 +55,6 @@ describe('token ratchet: colours through the tokens, hand-made colours only fall
   it('the saved baseline is never above the 2026-12-26 measurement', () => {
     expect(was.total.hex).toBeLessThanOrEqual(3461);
     expect(was.total.arbitrary).toBeLessThanOrEqual(1482);
-    expect(was.total.alpha).toBeLessThanOrEqual(5448);
+    expect(was.total.alpha).toBeLessThanOrEqual(1295);   // 5448 before the see-through scale (owner 2026-12-26)
   });
 });

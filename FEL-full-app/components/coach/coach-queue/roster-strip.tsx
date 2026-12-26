@@ -17,7 +17,7 @@ export function RosterStrip({ roster, onOpen }: { roster: RosterStripRow[]; onOp
             <span className={LOOK.avatar} aria-hidden>{initials(r.name)}</span>
             <span className={`${LOOK.quiet} w-full truncate text-center`} aria-hidden>{r.name.split(/\s+/)[0]}</span>
             <span className={LOOK.dots} aria-hidden>
-              {(r.days.length ? r.days : Array(7).fill(0)).map((d, i) => <span key={i} className={`${LOOK.dot} ${d ? 'bg-fel-emerald' : 'bg-white/15'}`} />)}
+              {(r.days.length ? r.days : Array(7).fill(0)).map((d, i) => <span key={i} className={`${LOOK.dot} ${d ? 'bg-fel-emerald' : 'bg-fel-wash-15'}`} />)}
             </span>
           </button>
         ))}

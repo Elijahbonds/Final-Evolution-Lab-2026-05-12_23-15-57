@@ -16,13 +16,13 @@ export function SplashHarness({ modeId }: { modeId: string }) {
             key={m}
             href={`/dev/splash?mode=${m}`}
             className={`rounded-lg border px-3 py-1.5 text-xs ${
-              m === modeId ? 'border-fel-cyan/60 bg-fel-cyan/10 text-fel-cyan' : 'border-white/12 text-white/60'
+              m === modeId ? 'border-fel-cyan/60 bg-fel-cyan/10 text-fel-cyan' : 'border-white/12 text-fel-white-60'
             }`}
           >{m}</a>
         ))}
         <button
           onClick={() => setPhase((p) => (p === 'ready' ? 'loading' : 'ready'))}
-          className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-white/60"
+          className="rounded-lg border border-white/12 px-3 py-1.5 text-xs text-fel-white-60"
         >phase: {phase}</button>
       </div>
       <BootSplash

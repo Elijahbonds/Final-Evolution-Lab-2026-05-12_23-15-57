@@ -141,7 +141,7 @@ export function PlayShelf({ initialFamily }: { initialFamily?: string }) {
                       <li key={m.key}>
                         <Link
                           href={m.href}
-                          className={`fel-press flex items-center gap-3 rounded-[16px] border border-white/8 px-3 py-3 ${surface.className}`}
+                          className={`fel-press flex items-center gap-3 rounded-[16px] border border-fel-wire-8 px-3 py-3 ${surface.className}`}
                           style={surface.style}
                           onMouseEnter={(e) => { e.currentTarget.style.borderColor = `${m.color}66`; }}
                           onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'; }}

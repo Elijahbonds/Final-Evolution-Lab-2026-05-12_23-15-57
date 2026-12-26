@@ -90,7 +90,7 @@ export function ShopView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Title>CREATOR CARD SHOP</Title>
-          <p className="text-sm text-white/50">Cards made by FEL. Your balance is kept on our side, not on this device.</p>
+          <p className="text-sm text-fel-white-50">Cards made by FEL. Your balance is kept on our side, not on this device.</p>
         </div>
         <span className="inline-flex items-center gap-2 rounded-lg border border-fel-gold/40 bg-fel-gold/10 px-4 py-2 font-mono text-[20px] font-bold text-fel-gold">
           <Coins className="h-5 w-5" />
@@ -100,7 +100,7 @@ export function ShopView({
 
       {/* HOTFIX (2026-09-24): these cards unlock nothing yet, so they are shown but not sold. See shopCardOnSale. */}
       {SHOP_CARDS.some((c) => !shopCardOnSale(c.key)) && (
-        <p className="mt-3 text-base text-white/55">
+        <p className="mt-3 text-base text-fel-white-55">
           Cards marked NOT ON SALE YET don&apos;t unlock anything in the game yet, so this shop won&apos;t take Lab Credits for
           them. The cards on sale today are in{' '}
           <Link href="/cards" className="text-[#00E5FF] hover:underline">Creator Cards</Link>.
@@ -128,7 +128,7 @@ export function ShopView({
               initial={{ y: 16 }}
               animate={{ y: 0 }}
               transition={{ delay: Math.min(0.03 * i, 0.24) }}
-              className="fel-card flex flex-col rounded-xl p-5 transition-all hover:border-white/20"
+              className="fel-card flex flex-col rounded-xl p-5 transition-all hover:border-fel-wire-20"
               style={{ borderTop: `2px solid ${card.accent}` }}
             >
               <div className="flex items-center gap-3">
@@ -140,10 +140,10 @@ export function ShopView({
                 </div>
                 <div>
                   <h3 className="fel-heading text-[20px] font-bold leading-tight text-white">{card.name}</h3>
-                  <span className="font-mono text-[12px] uppercase tracking-wider text-white/50">{meta?.label}</span>
+                  <span className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">{meta?.label}</span>
                 </div>
               </div>
-              <p className="mt-3 flex-1 text-xs leading-relaxed text-white/55">{card.description}</p>
+              <p className="mt-3 flex-1 text-xs leading-relaxed text-fel-white-55">{card.description}</p>
               <button
                 onClick={() => buy(card.key)}
                 disabled={isOwned || !onSale || !canAfford || busy === card.key}
@@ -154,7 +154,7 @@ export function ShopView({
                       : 'cursor-default bg-fel-gold/10 text-[#FFE680]'
                     : onSale && canAfford
                       ? 'bg-fel-cyan text-black hover:bg-fel-cyan/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]'
-                      : 'cursor-not-allowed bg-white/10 text-white/50'
+                      : 'cursor-not-allowed bg-fel-wash-10 text-fel-white-50'
                 }`}
               >
                 {busy === card.key ? (
@@ -182,7 +182,7 @@ export function ShopView({
           <div className="fel-panel mt-3 divide-y divide-white/5 rounded-xl">
             {ledger.map((row: any) => (
               <div key={row?.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
-                <span className="text-white/70">{shopLedgerReason(row?.reason)}</span>
+                <span className="text-fel-white-70">{shopLedgerReason(row?.reason)}</span>
                 <span className={`font-mono font-bold ${(row?.amount ?? 0) >= 0 ? 'text-[#00FF9D]' : 'text-[#FF3366]'}`}>
                   {(row?.amount ?? 0) >= 0 ? '+' : ''}
                   {row?.amount} LC

@@ -29,7 +29,7 @@ function ProductVideos({ title, videos }: { title: string; videos: ProgramLibrar
         {videos.map((v) => (
           <li key={v.videoId} className="mt-1">
             {/* COACH-DELIVERY COA-09: a plain outbound link, labelled — never an embed or a player on FEL */}
-            <a className="underline" href={`https://youtu.be/${v.videoId}`} target="_blank" rel="noreferrer noopener">{v.videoTitle}</a> <span className="text-white/50">(YouTube, opens outside FEL)</span>
+            <a className="underline" href={`https://youtu.be/${v.videoId}`} target="_blank" rel="noreferrer noopener">{v.videoTitle}</a> <span className="text-fel-white-50">(YouTube, opens outside FEL)</span>
           </li>
         ))}
       </ul>
@@ -51,7 +51,7 @@ export default async function ProgramPlayerPage({ params }: { params: { accessId
       return (
         <main className="mx-auto max-w-xl px-4 py-8 text-white">
           <Title>Your program</Title>
-          <p className="mt-2 text-sm text-white/70">This program isn&apos;t active.</p>
+          <p className="mt-2 text-sm text-fel-white-70">This program isn&apos;t active.</p>
         </main>
       );
     }
@@ -69,7 +69,7 @@ export default async function ProgramPlayerPage({ params }: { params: { accessId
       return (
         <main className="mx-auto max-w-xl px-4 py-8 text-white">
           <Title>Your program</Title>
-          <p className="mt-2 text-sm text-white/70">Re-screens sit on days 14, 28, 42 and 56.</p>
+          <p className="mt-2 text-sm text-fel-white-70">Re-screens sit on days 14, 28, 42 and 56.</p>
           {keys.length === 0 ? <p className="mt-4 text-sm">Nothing to show yet.</p> : (
             <>
               {keys.map((key) => (
@@ -83,7 +83,7 @@ export default async function ProgramPlayerPage({ params }: { params: { accessId
                 </section>
               ))}
               <p className="mt-6 text-sm">On your teen&apos;s phone, open {unlockUrl} and type the unlock code from checkout. Lost it? Re-issue a code from Account, then Coaching.</p>
-              <p className="mt-2 text-sm text-white/70">Your teen&apos;s progress stays on their phone. They can share a one-page summary with you from there.</p>
+              <p className="mt-2 text-sm text-fel-white-70">Your teen&apos;s progress stays on their phone. They can share a one-page summary with you from there.</p>
             </>
           )}
         </main>
@@ -92,7 +92,7 @@ export default async function ProgramPlayerPage({ params }: { params: { accessId
     return (
       <main className="mx-auto max-w-xl px-4 py-8 text-white">
         <Title>Your program</Title>
-        <p className="mt-2 text-sm text-white/70">{isTeen ? 'Your progress stays on this phone.' : 'Re-screens sit on days 14, 28, 42 and 56.'}</p>
+        <p className="mt-2 text-sm text-fel-white-70">{isTeen ? 'Your progress stays on this phone.' : 'Re-screens sit on days 14, 28, 42 and 56.'}</p>
         {keys.length === 0 ? <p className="mt-4 text-sm">Nothing to show yet.</p> : null}
         {showDunkWeeks ? DUNK_WEEKS.map((week) => (
           <section key={week.week} className="mt-4">
