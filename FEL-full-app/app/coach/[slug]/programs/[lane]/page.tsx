@@ -43,8 +43,8 @@ export default async function ProgramProductPage({ params }: { params: { slug: s
       <Title>{params.lane === 'dunking' ? 'Dunking & Plyometrics' : params.lane === 'posture' ? 'Static & Dynamic Posture' : 'Correctives'}</Title>
       {coming ? null : (
         <>
-          <p className="mt-3 text-sm text-white/70">Eight weeks. Lifetime access once bought. Re-screens on days 14, 28, 42 and 56. {DUNK_PROGRAM_STATUS}.</p>
-          <p className="mt-2 text-sm text-white/60">Your original clip is deleted 30 days after your review, on the video-review product. This program does not upload video.</p>
+          <p className="mt-3 text-sm text-fel-white-70">Eight weeks. Lifetime access once bought. Re-screens on days 14, 28, 42 and 56. {DUNK_PROGRAM_STATUS}.</p>
+          <p className="mt-2 text-sm text-fel-white-60">Your original clip is deleted 30 days after your review, on the video-review product. This program does not upload video.</p>
           <ol className="mt-4 space-y-2 text-sm">
             {DUNK_WEEKS.map((w) => <li key={w.week}>Week {w.week}: {w.title}</li>)}
           </ol>

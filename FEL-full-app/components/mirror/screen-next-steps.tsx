@@ -42,31 +42,31 @@ export function ScreenNextSteps({ screen, grades, youth = 'unknownAge' }: Screen
   // athletePlan's work items are the flagged outcomes, in order (screenCorrectives.ts athletePlan)
   const flagged = outcomes.filter((o) => o.status === 'flag');
   return (
-    <section aria-labelledby="screen-next-steps-heading" className="mt-4 rounded-2xl border border-white/8 bg-white/[0.02] p-5" data-next-steps>
-      <h2 id="screen-next-steps-heading" className="fel-heading text-[15px] font-bold text-white/80">What to work on · estimated</h2>
+    <section aria-labelledby="screen-next-steps-heading" className="mt-4 rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-5" data-next-steps>
+      <h2 id="screen-next-steps-heading" className="fel-heading text-[15px] font-bold text-fel-white-80">What to work on · estimated</h2>
       {/* CUE-REWRITE (2026-10-27): the Quick Screen's plain words for the preview label ("Early version"), not the
           sign-off sheet's ("PROPOSED · preview · Scoring thresholds are proposed and pending coach approval") */}
       <p className="mt-1 text-[12px] text-[#FFB020]/85" data-preview-label title={PREVIEW_LINE}>
         <span className="font-bold uppercase tracking-[0.08em]">{EARLY_VERSION}</span> · {EARLY_VERSION_LINE}.
       </p>
-      <p className="mt-1 text-[13px] leading-relaxed text-white/70">{plan.headline}</p>
+      <p className="mt-1 text-[13px] leading-relaxed text-fel-white-70">{plan.headline}</p>
 
       {plan.work.length > 0 && (
         <ol className="mt-4 grid gap-3">
           {plan.work.map((w, i) => (
             <li key={i} className="rounded-xl border border-[#FFC24B]/25 bg-black/20 px-4 py-3" data-work-item>
-              <p className="text-[13.5px] font-semibold text-white/85">{w.title}</p>
-              <p className="mt-1 break-words text-[12.5px] leading-relaxed text-white/55">{w.saw}</p>
+              <p className="text-[13.5px] font-semibold text-fel-white-85">{w.title}</p>
+              <p className="mt-1 break-words text-[12.5px] leading-relaxed text-fel-white-55">{w.saw}</p>
               {/* CUE-REWRITE: what it means, between what was seen and what to do (docs/CUE-STYLE.md) */}
-              <p data-means className="mt-1 text-[12.5px] leading-relaxed text-white/70">{w.means}</p>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/75"><span className="font-bold text-white/85">What to do: </span>{w.todo}</p>
+              <p data-means className="mt-1 text-[12.5px] leading-relaxed text-fel-white-70">{w.means}</p>
+              <p className="mt-1.5 text-[12.5px] leading-relaxed text-fel-white-75"><span className="font-bold text-fel-white-85">What to do: </span>{w.todo}</p>
               {w.block && (
                 w.blockShownAbove
-                  ? <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/55">Same block as above: {w.block.title}.</p>
+                  ? <p className="mt-1.5 text-[12.5px] leading-relaxed text-fel-white-55">Same block as above: {w.block.title}.</p>
                   : (
-                    <div className="mt-1.5 text-[12.5px] leading-relaxed text-white/65">
-                      <p><span className="font-bold text-white/80">{w.block.title}</span> · about {w.block.minutes} min</p>
-                      <ul className="mt-0.5 list-disc pl-5 text-white/55">
+                    <div className="mt-1.5 text-[12.5px] leading-relaxed text-fel-white-65">
+                      <p><span className="font-bold text-fel-white-80">{w.block.title}</span> · about {w.block.minutes} min</p>
+                      <ul className="mt-0.5 list-disc pl-5 text-fel-white-55">
                         {w.block.movements.map((m) => <li key={m}>{m}</li>)}
                       </ul>
                     </div>
@@ -79,17 +79,17 @@ export function ScreenNextSteps({ screen, grades, youth = 'unknownAge' }: Screen
       )}
 
       {plan.blocksNote && (
-        <p className="mt-3 text-[12.5px] leading-relaxed text-white/55" data-blocks-off>{plan.blocksNote}</p>
+        <p className="mt-3 text-[12.5px] leading-relaxed text-fel-white-55" data-blocks-off>{plan.blocksNote}</p>
       )}
 
       {plan.retest.length > 0 && (
         <div className="mt-4">
-          <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-white/50">Run these again</p>
+          <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Run these again</p>
           <ul className="mt-2 grid gap-2">
             {plan.retest.map((r, i) => (
-              <li key={i} className="rounded-xl border border-white/8 px-4 py-2.5" data-retest-item>
-                <span className="block text-[13px] font-semibold text-white/80">{r.title}</span>
-                <span className="mt-0.5 block text-[12px] leading-relaxed text-white/50">{r.why}</span>
+              <li key={i} className="rounded-xl border border-fel-wire-8 px-4 py-2.5" data-retest-item>
+                <span className="block text-[13px] font-semibold text-fel-white-80">{r.title}</span>
+                <span className="mt-0.5 block text-[12px] leading-relaxed text-fel-white-50">{r.why}</span>
               </li>
             ))}
           </ul>
@@ -97,10 +97,10 @@ export function ScreenNextSteps({ screen, grades, youth = 'unknownAge' }: Screen
       )}
 
       {plan.nothing.length > 0 && (
-        <p className="mt-4 text-[12.5px] leading-relaxed text-white/55">Nothing to work on from: {plan.nothing.join(', ')}.</p>
+        <p className="mt-4 text-[12.5px] leading-relaxed text-fel-white-55">Nothing to work on from: {plan.nothing.join(', ')}.</p>
       )}
 
-      <p className="mt-4 border-t border-white/8 pt-3 text-[12.5px] font-semibold text-white/60">{plan.note}</p>
+      <p className="mt-4 border-t border-fel-wire-8 pt-3 text-[12.5px] font-semibold text-fel-white-60">{plan.note}</p>
     </section>
   );
 }
@@ -112,8 +112,8 @@ function WrittenCorrective({ checkId, side, youth }: { checkId: string | undefin
   // MIRROR-COACH P9 fix: "release first:" with no drill after it read as a cut-off line (the knee has a release only)
   const parts = [c.release ? `${c.drill ? 'release first' : 'release'}: ${c.release.tissue.toLowerCase()}` : null, c.drill ? `band drill: ${c.drill.title}` : null].filter(Boolean);
   return (
-    <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/60" data-written-corrective={checkId}>
-      <span className="font-bold text-white/75">Extra drill: </span>
+    <p className="mt-1.5 text-[12.5px] leading-relaxed text-fel-white-60" data-written-corrective={checkId}>
+      <span className="font-bold text-fel-white-75">Extra drill: </span>
       {parts.join(' · ')}.{' '}
       {c.drill && <span data-screen-setup>{c.drill.setup}{' '}</span>}
       <Link href={c.href} className="font-semibold text-fel-cyan hover:underline">See the drill →</Link>

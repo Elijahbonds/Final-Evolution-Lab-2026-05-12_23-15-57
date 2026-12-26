@@ -37,7 +37,7 @@ export default async function ArenaPage() {
               PRACTICE <span className="text-fel-cyan">DUELS</span>
             </Title>
           </div>
-          <p className="mt-1 max-w-2xl font-mono text-sm text-white/70">{TEEN_ARENA_COPY.intro}</p>
+          <p className="mt-1 max-w-2xl font-mono text-sm text-fel-white-70">{TEEN_ARENA_COPY.intro}</p>
           <TeenArenaView
             prize={teenPrizeLc()}
             dailyCap={teenDailyCapLc()}
@@ -58,7 +58,7 @@ export default async function ArenaPage() {
         </div>
         {/* HOTFIX (2026-09-24): "the same seeded challenge" was never true — no mode reads the match seed. Each player
             plays their own run of the same mode. */}
-        <p className="mt-1 max-w-2xl font-mono text-xs text-white/50">
+        <p className="mt-1 max-w-2xl font-mono text-xs text-fel-white-50">
           {/* LANG-PASS B12 (owner 2026-12-17): stake words softened. Was "wagered in Lab Credits. Post a stake … takes the pot". */}
           Head-to-head skill duels for Lab Credits. Enter some LC, match an
           opponent, then each of you plays the same mode. Highest score wins

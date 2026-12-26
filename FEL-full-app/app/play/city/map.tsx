@@ -49,13 +49,13 @@ export function CityMap({ onClose, district, tab0 = 'map', doors = DOORS_OFF }: 
   return (
     <div data-testid="city-map" role="dialog" aria-label={`${CITY_NAME} map`} className="absolute inset-0 z-30 flex flex-col bg-black/85 p-3 pt-16 backdrop-blur">
       <div className="mx-auto flex w-full max-w-2xl items-center gap-2">
-        <p className="flex-1 text-lg font-bold">{CITY_NAME}{here ? <span className="ml-2 text-base font-normal text-white/75">· you are in {here.name}</span> : null}</p>
-        <button type="button" onClick={onClose} data-testid="city-map-close" aria-label="Close the map" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/25"><X aria-hidden className="h-5 w-5" /></button>
+        <p className="flex-1 text-lg font-bold">{CITY_NAME}{here ? <span className="ml-2 text-base font-normal text-fel-white-75">· you are in {here.name}</span> : null}</p>
+        <button type="button" onClick={onClose} data-testid="city-map-close" aria-label="Close the map" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-fel-wire-25"><X aria-hidden className="h-5 w-5" /></button>
       </div>
       <div className="mx-auto mt-2 flex w-full max-w-2xl gap-2" role="tablist">
         {(['map', 'modes'] as const).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} data-testid={`city-tab-${t}`} onClick={() => setTab(t)}
-            className={`min-h-[44px] flex-1 rounded-xl px-3 text-base font-bold ${tab === t ? 'bg-fel-them text-black' : 'border border-white/25 text-white'}`}>
+            className={`min-h-[44px] flex-1 rounded-xl px-3 text-base font-bold ${tab === t ? 'bg-fel-them text-black' : 'border border-fel-wire-25 text-white'}`}>
             {t === 'map' ? 'Map · go to' : 'Modes'}
           </button>
         ))}
@@ -85,7 +85,7 @@ export function CityMap({ onClose, district, tab0 = 'map', doors = DOORS_OFF }: 
             {CITY_STOPS.map((s) => (
               <li key={s.id}>
                 <button type="button" data-testid={`city-go-${s.id}`} onClick={() => go(s.id)}
-                  className="inline-flex min-h-[44px] w-full items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 text-left text-base font-bold">
+                  className="inline-flex min-h-[44px] w-full items-center gap-2 rounded-xl border border-fel-wire-20 bg-fel-wash-5 px-3 text-left text-base font-bold">
                   <MapPin aria-hidden className="h-4 w-4 shrink-0 text-[#facc15]" /> {s.name}
                 </button>
               </li>
@@ -96,10 +96,10 @@ export function CityMap({ onClose, district, tab0 = 'map', doors = DOORS_OFF }: 
         <div className="mx-auto mt-3 min-h-0 w-full max-w-2xl flex-1 overflow-y-auto pb-4" data-testid="city-modes">
           {quickModes().map((f) => (
             <section key={f.family} className="mt-2">
-              <p className="text-base font-bold text-white/80">{f.family}</p>
+              <p className="text-base font-bold text-fel-white-80">{f.family}</p>
               <div className="mt-1 grid grid-cols-2 gap-2">
                 {f.modes.map((m) => (
-                  <Link key={m.key} href={m.href} className="inline-flex min-h-[44px] items-center rounded-xl border border-white/20 bg-white/5 px-3 text-base font-bold">{m.name}</Link>
+                  <Link key={m.key} href={m.href} className="inline-flex min-h-[44px] items-center rounded-xl border border-fel-wire-20 bg-fel-wash-5 px-3 text-base font-bold">{m.name}</Link>
                 ))}
               </div>
             </section>

@@ -11,7 +11,7 @@
 // Pure: string in, findings out.
 import tailwindColors from 'tailwindcss/colors';
 import { contrastRatio, composite, luminance, parseColor, type Rgba } from '@/lib/a11y/wcag';
-import { COLOR, TAILWIND_FEL, TEXT_SURFACES } from '@/lib/design/tokens';
+import { COLOR, TAILWIND_FEL, TAILWIND_FEL_SEE_THROUGH, TEXT_SURFACES } from '@/lib/design/tokens';
 import { READABLE } from './rules';
 
 export interface SizeFinding { line: number; match: string; px: number }
@@ -49,10 +49,24 @@ for (const name of Object.keys(tailwindColors).filter((k) => !RENAMED.has(k))) {
   else if (v && typeof v === 'object') for (const [step, hex] of Object.entries(v as Record<string, string>)) PALETTE_HEX[`${name}-${step}`] = hex;
 }
 for (const [k, hex] of Object.entries(TAILWIND_FEL)) PALETTE_HEX[`fel-${k}`] = hex;
+// Q2 (2026-12-26): the see-through scale carries its alpha in the value (`fel-white-60` is rgb(255 255 255 / 0.6)), and the
+// scan judges it AT that alpha, exactly as it judges `text-white/60`: a rename to a token must not hide a colour from the floor.
+for (const [k, rgba] of Object.entries(TAILWIND_FEL_SEE_THROUGH)) PALETTE_HEX[`fel-${k}`] = rgba;
 
-/** The hex a Tailwind text colour name resolves to (`white`, `slate-400`, `fel-dim`), or null for anything else. */
+/** The CSS colour a Tailwind text colour name resolves to (`white`, `slate-400`, `fel-dim`; an rgb() with its alpha for the
+ *  see-through scale), or null for anything else. */
 export function textColourHex(name: string): string | null {
   return PALETTE_HEX[name] ?? null;
+}
+
+/**
+ * The alpha a text colour class is drawn at: its `/NN` modifier if it has one (a modifier replaces a colour's own alpha,
+ * as Tailwind does), else the colour's own: 1 for a solid, 0.6 for `fel-white-60`. null for a name that is not a colour.
+ */
+export function textColourAlpha(name: string, modifierPercent?: number): number | null {
+  const c = parseColor(textColourHex(name));
+  if (!c) return null;
+  return modifierPercent != null ? modifierPercent / 100 : c.a;
 }
 
 const SURFACES: Rgba[] = TEXT_SURFACES.map((k) => parseColor(COLOR[k])!);
@@ -79,7 +93,7 @@ export function scanTextColours(src: string): ColourFinding[] {
     if (!hex) continue;
     const c = parseColor(hex)!;
     if (luminance(c) < 0.05) continue;
-    const alpha = m[3] != null ? Number(m[3]) / 100 : 1;
+    const alpha = textColourAlpha(m[2], m[3] != null ? Number(m[3]) : undefined)!;
     const ratio = contrastOnSurfaces(hex, alpha);
     if (ratio < 4.5) out.push({ line: lineAt(src, m.index!), match: m[0], ratio, minAlpha: minPassingAlpha(hex, alpha) });
   }

@@ -49,10 +49,10 @@ export function StartStep({ onJump, onFull, jumpHref, fullHref }: {
       <p {...notice('medical')} data-disclaimer className="mt-3 text-[16px] font-bold leading-snug">{DISCLAIMER}</p>
       <div className="mt-2"><PreviewLabel /></div>
       <h2 className="mt-4 text-[18px] font-black">One camera</h2>
-      <ul data-start-checks className="mt-2 space-y-1 text-[16px] text-white/75">
+      <ul data-start-checks className="mt-2 space-y-1 text-[16px] text-fel-white-75">
         {PROTOCOL.filter((t) => !t.notBuilt).map((t) => <li key={t.id}>{testName(t)}{t.sided ? ', each side' : ''}</li>)}
       </ul>
-      <p {...notice('privacy')} className="mt-3 text-[16px] leading-snug text-white/60">
+      <p {...notice('privacy')} className="mt-3 text-[16px] leading-snug text-fel-white-60">
         {DEVICE_ONLY_LINE}{' '}
         <Link href={PRIVACY_PATH} prefetch={false} data-privacy-link className="underline">{PRIVACY_LINK}</Link>
       </p>
@@ -79,8 +79,8 @@ export function GrownUpStep({ onContinue }: { onContinue: () => void }) {
   return (
     <StepCard testId="grown-up">
       <h2 className="text-[21px] font-black leading-tight">{GROWN_UP_TITLE}</h2>
-      <p className="mt-2 text-[16px] leading-snug text-white/75">{GROWN_UP_BODY}</p>
-      <label className="mt-4 flex items-start gap-3 rounded-2xl border border-white/15 bg-white/[0.03] p-3 text-[16px] font-bold leading-snug">
+      <p className="mt-2 text-[16px] leading-snug text-fel-white-75">{GROWN_UP_BODY}</p>
+      <label className="mt-4 flex items-start gap-3 rounded-2xl border border-fel-wire-15 bg-white/[0.03] p-3 text-[16px] font-bold leading-snug">
         <input type="checkbox" data-grown-up-box checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-0.5 h-12 w-12 shrink-0 accent-fel-cyan" />
         <span>{GROWN_UP_CHECKBOX}</span>
       </label>
@@ -93,10 +93,10 @@ export function PainStep({ onAnswer }: { onAnswer: (hurts: boolean) => void }) {
   return (
     <StepCard testId="pain">
       <h2 className="text-[22px] font-black leading-tight">{PAIN_QUESTION}</h2>
-      <p {...notice('medical')} className="mt-1 text-[16px] text-white/60">{DISCLAIMER}</p>
+      <p {...notice('medical')} className="mt-1 text-[16px] text-fel-white-60">{DISCLAIMER}</p>
       {/* SCREEN-EASY: Train's card opens the full screen without the start card, so its privacy line is said here too
           (the privacy page itself is one tap away on the results, under "More detail") */}
-      <p data-pain-privacy className="mt-1 text-[16px] text-white/60">{VIDEO_STAYS}</p>
+      <p data-pain-privacy className="mt-1 text-[16px] text-fel-white-60">{VIDEO_STAYS}</p>
       <div className="mt-4 space-y-2.5">
         <button type="button" data-primary data-pain="no" onClick={() => onAnswer(false)} className={primaryBtn}>No, nothing hurts</button>
         <button type="button" data-pain="yes" onClick={() => onAnswer(true)} className={quietBtn}>Yes, something hurts</button>
@@ -110,7 +110,7 @@ export function TakeoffStep({ onAnswer }: { onAnswer: (side: 'left' | 'right' | 
   return (
     <StepCard testId="takeoff">
       <h2 className="text-[22px] font-black leading-tight">{TAKEOFF_QUESTION}</h2>
-      <p className="mt-1 text-[16px] text-white/60">{TAKEOFF_NOTE}</p>
+      <p className="mt-1 text-[16px] text-fel-white-60">{TAKEOFF_NOTE}</p>
       <div role="group" aria-label={TAKEOFF_QUESTION} className="mt-4 space-y-2.5">
         {TAKEOFF_OPTIONS.map((o, i) => (
           <button key={o.label} type="button" {...(i === 0 ? { 'data-primary': true } : {})} data-takeoff={o.side ?? 'unsure'}
@@ -126,7 +126,7 @@ export function CameraInfoStep({ onCamera }: { onCamera: () => void }) {
   return (
     <StepCard testId="camera-info">
       <h2 className="text-[21px] font-black leading-tight">{CAMERA_INFO_TITLE}</h2>
-      <ul data-camera-info className="mt-3 space-y-2 text-[16px] leading-snug text-white/85">
+      <ul data-camera-info className="mt-3 space-y-2 text-[16px] leading-snug text-fel-white-85">
         {CAMERA_INFO_LINES.map((l) => <li key={l}>{l}</li>)}
       </ul>
       <button type="button" data-primary onClick={onCamera} className={`${primaryBtn} mt-4`}>{CAMERA_INFO_BUTTON}</button>
@@ -139,7 +139,7 @@ export function PainStopStep({ onRestart }: { onRestart: () => void }) {
     <StepCard testId="pain-stop">
       <h2 className="text-[21px] font-black leading-tight">Let&apos;s not run the screen today</h2>
       <p data-pain-stop className="mt-2 text-[16px] font-bold leading-snug text-[#FFB020]">{PAIN_STOP}</p>
-      <p className="mt-2 text-[16px] text-white/60">{DISCLAIMER} Nothing was recorded.</p>
+      <p className="mt-2 text-[16px] text-fel-white-60">{DISCLAIMER} Nothing was recorded.</p>
       <button type="button" data-primary onClick={onRestart} className={`${quietBtn} mt-4`}>Back to the start</button>
     </StepCard>
   );

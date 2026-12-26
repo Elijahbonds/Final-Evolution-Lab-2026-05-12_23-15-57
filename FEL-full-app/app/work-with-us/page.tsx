@@ -31,26 +31,26 @@ export default async function WorkWithUsPage({ searchParams }: { searchParams: {
       lede={PUBLIC_PAGE_COPY.workWithUs.lede}
     >
       {/* ONB-05: Appendix B as approved (2026-10-20); [OWNER: …] marks a blank the owner still fills (drawn for the admin only). */}
-      <PublicCopy ownerView={ownerView} parts={PUBLIC_PAGE_COPY.workWithUs.body} className="mt-6 max-w-2xl text-base leading-relaxed text-white/75" />
-      <section className="mt-8 rounded-2xl border border-white/10 bg-[#101010] p-5">
+      <PublicCopy ownerView={ownerView} parts={PUBLIC_PAGE_COPY.workWithUs.body} className="mt-6 max-w-2xl text-base leading-relaxed text-fel-white-75" />
+      <section className="mt-8 rounded-2xl border border-fel-wire-10 bg-[#101010] p-5">
         <SectionTitle>{profile ? `Inquiry for ${profile.name}` : 'Inquiry'}</SectionTitle>
         {open ? (
           <>
             <InquiryForm budgets={BUDGET_RANGES} profile={profile?.slug ?? null} source={source} />
-            <p className="mt-4 text-[12px] text-white/50">
+            <p className="mt-4 text-[12px] text-fel-white-50">
               We store your name, email and message to reply to you, and delete them after 12 months. See the <Link href="/privacy" className="underline">privacy policy</Link>.
             </p>
           </>
         ) : (
-          <p className="mt-4 rounded-md border border-white/10 bg-white/5 px-4 py-3 text-base text-white/80" role="status">
+          <p className="mt-4 rounded-md border border-fel-wire-10 bg-fel-wash-5 px-4 py-3 text-base text-fel-white-80" role="status">
             {INQUIRIES_UNAVAILABLE_MESSAGE} You can reach us through <Link href="/support" className="inline-flex min-h-11 items-center underline">Support</Link>.
           </p>
         )}
       </section>
       {isB2bMirrorDemoEnabled() ? (
-        <section className="mt-6 rounded-2xl border border-white/10 bg-[#101010] p-5" data-b2b-demo-entry>
+        <section className="mt-6 rounded-2xl border border-fel-wire-10 bg-[#101010] p-5" data-b2b-demo-entry>
           <SectionTitle>{B2B_DEMO_COPY.entryHeading}</SectionTitle>
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-white/75">{B2B_DEMO_COPY.entryBody}</p>
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-fel-white-75">{B2B_DEMO_COPY.entryBody}</p>
           <Link href={B2B_DEMO_LINK.href} className="mt-4 inline-flex min-h-11 items-center rounded-md bg-[#F5C518] px-5 text-sm font-semibold text-black hover:bg-[#ffd84a]" data-b2b-demo-entry-link>{B2B_DEMO_COPY.entryCta}</Link>
         </section>
       ) : null}

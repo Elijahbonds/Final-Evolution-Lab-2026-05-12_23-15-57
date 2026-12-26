@@ -38,13 +38,13 @@ export default async function TeamPage() {
             return (
               <div
                 key={profile.slug}
-                className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#101010] p-4 hover:border-white/30"
+                className="flex flex-col gap-3 rounded-2xl border border-fel-wire-10 bg-[#101010] p-4 hover:border-fel-wire-30"
               >
                 <Link href={`/team/${profile.slug}`} className="flex gap-4">
                   <ProfilePhoto name={profile.name} photoUrl={profile.photoUrl} />
                   <div className="min-w-0">
                     <p className="fel-heading text-[20px] text-white">{profile.name}</p>
-                    <p className="text-xs text-white/50">{publicProfileSpecialty(profile)}</p>
+                    <p className="text-xs text-fel-white-50">{publicProfileSpecialty(profile)}</p>
                   </div>
                 </Link>
                 {bookHref ? (
@@ -59,7 +59,7 @@ export default async function TeamPage() {
             );
           })}
         </div>
-        {profiles.length === 0 ? <p className="mt-3 text-sm text-white/50">No profiles are published yet.</p> : null}
+        {profiles.length === 0 ? <p className="mt-3 text-sm text-fel-white-50">No profiles are published yet.</p> : null}
       </section>
     </CreatorFrame>
   );

@@ -69,8 +69,8 @@ export function DevModeRunner({ modeKey }: { modeKey: string }) {
     <div className="relative h-screen w-screen overflow-hidden bg-black font-mono text-xs text-white">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" />
 
-      <div className="pointer-events-none absolute left-3 top-3 z-20 max-w-[46%] rounded bg-black/70 p-2">
-        <p className="text-white/50">
+      <div className="pointer-events-none absolute left-3 top-3 z-20 max-w-[46%] rounded bg-fel-backdrop-70 p-2">
+        <p className="text-fel-white-50">
           DEV · <span className="text-fel-cyan">{modeKey}</span> · {phase}
           {err ? <span className="text-red-400"> · {err}</span> : null}
         </p>

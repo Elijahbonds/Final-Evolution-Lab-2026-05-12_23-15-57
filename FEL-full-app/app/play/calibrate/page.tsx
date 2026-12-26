@@ -27,12 +27,12 @@ export default async function CalibratePage({ searchParams }: { searchParams?: R
         {/* MUSIC-SUITE P2 (2026-09-25): the dance room (DanceMode.ts) and the Academy's PERFORM stage (StudioMode.tsx)
             read the saved offset now, and nothing else does — so the copy names those two and no more.
             lib/feel/rhythm-calibrate.test.ts holds every room named here to a file that reads the offset. */}
-        <p className="mt-1 text-sm text-white/50">
+        <p className="mt-1 text-sm text-fel-white-50">
           Tap in time with the click to measure your device&apos;s audio delay. The offset is saved on this
           device: the Cypher and the Groove Academy&apos;s PERFORM stage judge your taps by it. Other rhythm modes
           don&apos;t use it yet.
         </p>
-        <p className="mt-1 text-xs text-white/50">
+        <p className="mt-1 text-xs text-fel-white-50">
           Measure on the speakers or headphones you play with: Bluetooth headphones often add 200–300 ms, and a TV can
           add more. Switched devices? Measure again.
         </p>

@@ -41,6 +41,7 @@ function fitIssues(o: OutfitDef, body: string, fit: OutfitFit): string[] {
     if (sw > MAX_OUTFIT_SWING) say(`${sw} swinging pieces, an outfit may add ${MAX_OUTFIT_SWING}`);
     for (const p of fit.swing ?? []) { if (!isSwingShape(p.shape)) say(`${p.shape} cannot swing (capeStrip, strand, tailSeg can)`); if (!(p.swing! > 0)) say('a swinging piece needs swing > 0'); }
     for (const p of fit.parts ?? []) if (p.swing) say('a piece that swings belongs in `swing`, which ships behind closet.outfitSwing');
+    if (fit.art) for (const u of [fit.art.url, fit.art.mobileUrl]) if (!new RegExp(`^/models/outfits/${o.id}/${o.id}-${body}(\\.mobile)?\\.glb$`).test(u)) say(`tailored file ${u} is not /models/outfits/${o.id}/${o.id}-${body}[.mobile].glb`);
   } else if (fit.kind === 'finished') {
     for (const u of [fit.url, fit.mobileUrl]) if (!/^\/models\/players\/[a-z0-9-]+\/[a-z0-9.-]+\.glb$/.test(u)) say(`file ${u} is not under /models/players/<id>/`);
     if (!fit.modes.length || !fit.knob) say('a finished set names the modes it may be worn in and its knob');

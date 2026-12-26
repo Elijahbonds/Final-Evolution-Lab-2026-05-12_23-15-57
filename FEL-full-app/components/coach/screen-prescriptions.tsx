@@ -182,7 +182,7 @@ export type AddState = 'adding' | 'added' | 'failed';
 /** One prescription's key: a check, and a leg for the single-leg stance. */
 export const prescriptionKey = (p: Pick<Prescription, 'findingId' | 'side'>) => `${p.findingId}|${p.side ?? ''}`;
 
-const TONE: Record<CameraRow['status'], string> = { flag: 'text-[#FFC24B]', pass: 'text-fel-emerald', retest: 'text-white/55' };
+const TONE: Record<CameraRow['status'], string> = { flag: 'text-[#FFC24B]', pass: 'text-fel-emerald', retest: 'text-fel-white-55' };
 const DOT: Record<CameraRow['status'], string> = { flag: '#FFC24B', pass: '#00FF9D', retest: 'rgba(255,255,255,0.3)' };
 const KIND_WORD = { release: 'release', activate: 'activate', pattern: 'pattern' } as const;
 
@@ -210,8 +210,8 @@ export function DraftView({ clientId, draft, sessions, into, onInto, added, onAd
   const blockBodies = canAdd ? blockAddBodies(pending, into) : [];
 
   return (
-    <section className="rounded-lg border border-white/6 bg-white/[0.02] p-3 text-xs" aria-labelledby={`presc-${clientId}`} data-screen-review>
-      <h4 id={`presc-${clientId}`} className="flex flex-wrap items-center gap-1.5 font-semibold text-white/80">
+    <section className="rounded-lg border border-fel-wire-6 bg-white/[0.02] p-3 text-xs" aria-labelledby={`presc-${clientId}`} data-screen-review>
+      <h4 id={`presc-${clientId}`} className="flex flex-wrap items-center gap-1.5 font-semibold text-fel-white-80">
         <ClipboardList className="h-3.5 w-3.5 text-fel-cyan" aria-hidden="true" />
         From their screen
         {draft.screenAt && <span className="font-normal text-fel-quiet">· {new Date(draft.screenAt).toLocaleDateString()}{draft.screen ? ` · ${draft.screen}` : ''}</span>}
@@ -221,8 +221,8 @@ export function DraftView({ clientId, draft, sessions, into, onInto, added, onAd
       )}
       {draft.newerPartial && <p className="mt-1 text-fel-quiet" data-newer-partial>{newerPartialLine(draft.newerPartial)}</p>}
       {/* owner decision #31: the score over what was read, never without the count (the camera rows below list the rest) */}
-      {scoreLine(draft) && <p className="mt-1 font-semibold text-white/75" data-score>{scoreLine(draft)}</p>}
-      {draft.headline && <p className="mt-1 text-white/60">{draft.headline}</p>}
+      {scoreLine(draft) && <p className="mt-1 font-semibold text-fel-white-75" data-score>{scoreLine(draft)}</p>}
+      {draft.headline && <p className="mt-1 text-fel-white-60">{draft.headline}</p>}
       {draft.reason && <p className="mt-1 text-fel-dim" data-draft-reason={draft.reason}>{emptyDraftLine(draft.reason, { newerRunUngraded: false, retests: draft.retests })}</p>}
       {!draft.reason && !!draft.retests && (
         <p className="mt-1 text-fel-dim">{retestLine(draft.retests)}</p>
@@ -239,21 +239,21 @@ export function DraftView({ clientId, draft, sessions, into, onInto, added, onAd
       <h5 className="mt-3 font-mono text-[12px] uppercase tracking-[0.14em] text-fel-dim" data-group="camera">{REVIEW_GROUPS.camera}</h5>
       <ul className="mt-1.5 space-y-2">
         {review.camera.map((r) => (
-          <li key={`${r.checkId}|${r.side ?? ''}`} className="border-l-2 border-white/10 pl-2" data-check={r.checkId} data-status={r.status}>
+          <li key={`${r.checkId}|${r.side ?? ''}`} className="border-l-2 border-fel-wire-10 pl-2" data-check={r.checkId} data-status={r.status}>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: DOT[r.status] }} aria-hidden="true" />
-              <span className="text-white/85">{r.title}</span>
+              <span className="text-fel-white-85">{r.title}</span>
               <span className={`font-mono text-[12px] uppercase tracking-[0.1em] ${TONE[r.status]}`}>{r.statusLabel}</span>
             </p>
-            {r.value && <p className="break-words text-white/50">{r.value}</p>}
-            {r.fix && <p className="mt-0.5 text-white/70"><span className="font-semibold text-white/80">Fix: </span>{r.fix}</p>}
+            {r.value && <p className="break-words text-fel-white-50">{r.value}</p>}
+            {r.fix && <p className="mt-0.5 text-fel-white-70"><span className="font-semibold text-fel-white-80">Fix: </span>{r.fix}</p>}
             {r.block && (
-              <p className="mt-0.5 text-white/55">
-                <span className="font-semibold text-white/70">Corrective block ({KIND_WORD[r.block.kind]}): </span>
+              <p className="mt-0.5 text-fel-white-55">
+                <span className="font-semibold text-fel-white-70">Corrective block ({KIND_WORD[r.block.kind]}): </span>
                 {r.block.title} — {r.block.movements.join('; ')} · about {r.block.minutes} min
               </p>
             )}
-            {r.retest && <p className="mt-0.5 text-white/50">{r.retest}</p>}
+            {r.retest && <p className="mt-0.5 text-fel-white-50">{r.retest}</p>}
           </li>
         ))}
       </ul>
@@ -265,7 +265,7 @@ export function DraftView({ clientId, draft, sessions, into, onInto, added, onAd
           {sessions.length > 1 && (
             <label className="mt-1.5 flex items-center gap-2 text-fel-dim">
               Add into
-              <select value={into} onChange={(e) => onInto(e.target.value)} className="min-h-[36px] rounded bg-[#0f0f13] px-2 py-1 text-white/80">
+              <select value={into} onChange={(e) => onInto(e.target.value)} className="min-h-[36px] rounded bg-[#0f0f13] px-2 py-1 text-fel-white-80">
                 {sessions.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
               </select>
             </label>
@@ -276,13 +276,13 @@ export function DraftView({ clientId, draft, sessions, into, onInto, added, onAd
               return (
                 <li key={prescriptionKey(p)} className="flex items-start justify-between gap-2" data-prescription={p.findingId}>
                   <span className="min-w-0">
-                    <span className="text-white/85">{p.exercise ? p.exercise.name : 'No match in your catalogue'}</span>
+                    <span className="text-fel-white-85">{p.exercise ? p.exercise.name : 'No match in your catalogue'}</span>
                     <span className="text-fel-dim"> — {p.sets}×{p.reps} · Prep</span>
                     <br />
                     <span className="text-fel-dim">for {p.title}</span>
                     {/* MIRROR-COACH P9 (2026-09-30): the matching written corrective, adults only — text for the coach, never an add */}
                     {p.corrective && (
-                      <span className="mt-0.5 block text-white/55" data-written-corrective={p.findingId}>
+                      <span className="mt-0.5 block text-fel-white-55" data-written-corrective={p.findingId}>
                         Written corrective: {screenCorrectiveLine(p.corrective)}
                       </span>
                     )}
@@ -333,7 +333,7 @@ export function DraftView({ clientId, draft, sessions, into, onInto, added, onAd
           <ul className="mt-1.5 space-y-1.5">
             {review.answers.map((a) => (
               <li key={a.questionId} data-answer={a.questionId}>
-                <span className="text-white/60">{a.question}</span> <span className="text-white/85">{a.said}</span>
+                <span className="text-fel-white-60">{a.question}</span> <span className="text-fel-white-85">{a.said}</span>
               </li>
             ))}
           </ul>
@@ -346,14 +346,14 @@ export function DraftView({ clientId, draft, sessions, into, onInto, added, onAd
       {review.coachChecks.length > 0 ? (
         <ul className="mt-1.5 space-y-1">
           {review.coachChecks.map((c) => (
-            <li key={c.checkId} data-coach-check={c.checkId}><span className="text-white/85">{c.label}</span> <span className="text-fel-dim">— {c.line}</span></li>
+            <li key={c.checkId} data-coach-check={c.checkId}><span className="text-fel-white-85">{c.label}</span> <span className="text-fel-dim">— {c.line}</span></li>
           ))}
         </ul>
       ) : (
         <p className="mt-1.5 text-fel-dim">{review.coachChecksNote}</p>
       )}
 
-      <p className="mt-3 border-t border-white/6 pt-2 text-fel-dim">{CAMERA_NOT_DIAGNOSIS}</p>
+      <p className="mt-3 border-t border-fel-wire-6 pt-2 text-fel-dim">{CAMERA_NOT_DIAGNOSIS}</p>
     </section>
   );
 }

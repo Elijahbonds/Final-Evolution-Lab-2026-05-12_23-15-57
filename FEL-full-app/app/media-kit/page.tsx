@@ -40,7 +40,7 @@ export default async function MediaKitPage() {
         <div>
           {shown.bio ? <SectionTitle>Bio</SectionTitle> : null}
           <p className="fel-heading mt-1 text-3xl text-white">{profile?.name ?? 'Final Evolution Lab'}</p>
-          {shown.bio ? <p className="mt-2 text-sm text-white/70">{publicProfileBio(profile)}</p> : null}
+          {shown.bio ? <p className="mt-2 text-sm text-fel-white-70">{publicProfileBio(profile)}</p> : null}
           <Link href="/work-with-us?source=media-kit" className="mt-4 inline-flex min-h-11 items-center rounded-md bg-[#F5C518] px-4 py-2 text-sm font-semibold text-black hover:bg-[#ffd84a]">
             Inquire
           </Link>
@@ -50,7 +50,7 @@ export default async function MediaKitPage() {
       {shown.highlights ? (
       <section className="mt-10" data-kit-section="highlights">
         <SectionTitle>Highlights</SectionTitle>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-white/70">
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-fel-white-70">
           {MEDIA_KIT.highlights.map((h) => <li key={h}>{publicMediaKitHighlight(h)}</li>)}
         </ul>
       </section>
@@ -66,14 +66,14 @@ export default async function MediaKitPage() {
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {audience.stats.map((s) => (
-            <div key={s.label} className="rounded-xl border border-white/10 bg-[#141414] p-4">
-              <p className="text-[12px] uppercase tracking-wider text-white/50">{s.label}</p>
+            <div key={s.label} className="rounded-xl border border-fel-wire-10 bg-[#141414] p-4">
+              <p className="text-[12px] uppercase tracking-wider text-fel-white-50">{s.label}</p>
               <p className="fel-heading mt-1 text-3xl text-white">{s.value}</p>
             </div>
           ))}
         </div>
         {audience.isExample ? (
-          <p className="mt-2 text-[12px] text-white/50">Fixture numbers, not real stats.</p>
+          <p className="mt-2 text-[12px] text-fel-white-50">Fixture numbers, not real stats.</p>
         ) : null}
       </section>
       )}
@@ -86,7 +86,7 @@ export default async function MediaKitPage() {
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {MEDIA_KIT.pastPartners.map((name) => (
-            <span key={name} className="rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/80">{name}</span>
+            <span key={name} className="rounded-md border border-fel-wire-10 bg-fel-wash-5 px-3 py-1.5 text-xs text-fel-white-80">{name}</span>
           ))}
         </div>
       </section>
@@ -97,9 +97,9 @@ export default async function MediaKitPage() {
         <SectionTitle>Packages and rates</SectionTitle>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {shown.packages.map((p) => (
-            <div key={p.id} className="rounded-xl border border-white/10 bg-[#141414] p-4">
+            <div key={p.id} className="rounded-xl border border-fel-wire-10 bg-[#141414] p-4">
               <p className="text-sm font-semibold text-white">{p.name}</p>
-              <p className="mt-1 text-xs text-white/50">{publicMediaKitPackageDetail(p)}</p>
+              <p className="mt-1 text-xs text-fel-white-50">{publicMediaKitPackageDetail(p)}</p>
               <p className="mt-2 text-sm text-white">
                 From {formatUsd(p.priceCents)}
                 {p.priceIsExample ? <ExampleBadge /> : null}

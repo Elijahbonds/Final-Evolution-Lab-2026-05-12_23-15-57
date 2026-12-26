@@ -18,7 +18,7 @@ export function DoorsRow({ tab, hide = [] }: { tab: Door['tab']; hide?: readonly
           <li key={d.href}>
             <Link
               href={d.href}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center font-sans text-[12px] uppercase tracking-[0.14em] text-fel-quiet transition-colors hover:text-white/70"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center font-sans text-[12px] uppercase tracking-[0.14em] text-fel-quiet transition-colors hover:text-fel-white-70"
             >
               {d.label}
             </Link>

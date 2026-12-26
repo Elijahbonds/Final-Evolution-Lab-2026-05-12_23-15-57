@@ -67,7 +67,7 @@ export function MultiplayerLobby() {
           <span className="text-fel-crimson">VERSUS</span>
         </Title>
       </div>
-      <p className="mt-1 font-mono text-xs text-white/50">
+      <p className="mt-1 font-mono text-xs text-fel-white-50">
         Async challenges — play on your own time. Winner banks shards, both players earn coins.
       </p>
 
@@ -86,7 +86,7 @@ export function MultiplayerLobby() {
       <h2 className="mt-10 fel-heading text-xl font-bold text-white">Your matches</h2>
       <div className="mt-3 space-y-2">
         {matches.length === 0 ? (
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm text-white/60">
+          <div className="rounded-xl border border-fel-wire-10 bg-white/[0.03] p-4 text-sm text-fel-white-60">
             <p>No matches yet. Create a challenge to get started.</p>
             <button
               type="button"
@@ -109,7 +109,7 @@ function TabBtn({ active, onClick, icon, label }: { active: boolean; onClick: ()
     <button
       onClick={onClick}
       className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
-        active ? 'bg-fel-crimson text-fel-bg' : 'border border-white/10 bg-white/[0.03] text-white/60 hover:text-white'
+        active ? 'bg-fel-crimson text-fel-bg' : 'border border-fel-wire-10 bg-white/[0.03] text-fel-white-60 hover:text-white'
       }`}
     >
       {icon}
@@ -128,14 +128,14 @@ function ModeSelect({ value, onChange }: { value: string; onChange: (v: string) 
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-white"
+        className="w-full rounded-xl border border-fel-wire-10 bg-fel-backdrop-50 px-4 py-3 text-white"
       >
         {MP_CHALLENGE_MODES.map((m) => (
           <option key={m.key} value={m.key} className="bg-[#0a0a0a]">{m.label}</option>
         ))}
       </select>
       {MP_PAUSED_MODES.length > 0 && (
-        <p className="mt-1.5 font-mono text-[12px] leading-relaxed text-white/50">
+        <p className="mt-1.5 font-mono text-[12px] leading-relaxed text-fel-white-50">
           Challenges paused: {MP_PAUSED_MODES.map((m) => m.label).join(', ')} &mdash; while their duels are made fair.
           Free play is open, and a challenge code you already have can still be accepted.
         </p>
@@ -174,8 +174,8 @@ function OnlinePanel({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      <label className="font-mono text-[12px] uppercase tracking-wider text-white/50">Choose a mode</label>
+    <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5">
+      <label className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Choose a mode</label>
       <div className="mt-2"><ModeSelect value={mode} onChange={setMode} /></div>
       <button
         onClick={create}
@@ -188,17 +188,17 @@ function OnlinePanel({ onDone }: { onDone: () => void }) {
 
       {code && (
         <div className="mt-5 rounded-xl border border-fel-cyan/25 bg-fel-cyan/[0.06] p-4">
-          <p className="text-sm text-white/70">
+          <p className="text-sm text-fel-white-70">
             Your challenge for <span className="font-semibold text-white">{mpModeLabel(mode)}</span> is live — your score to beat:{' '}
             <span className="font-black text-fel-cyan">{hostScore ?? 0}</span>.
           </p>
           <div className="mt-3 flex items-stretch gap-2">
-            <div className="flex-1 truncate rounded-lg border border-white/10 bg-black/40 px-3 py-2 font-mono text-sm text-white/80">{link}</div>
+            <div className="flex-1 truncate rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 font-mono text-sm text-fel-white-80">{link}</div>
             <button onClick={copy} className="inline-flex items-center gap-2 rounded-lg bg-fel-cyan px-3 py-2 font-semibold text-black">
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? 'Copied' : 'Copy'}
             </button>
           </div>
-          <p className="mt-2 font-mono text-[12px] text-white/50">Code: {code}</p>
+          <p className="mt-2 font-mono text-[12px] text-fel-white-50">Code: {code}</p>
         </div>
       )}
     </div>
@@ -236,24 +236,24 @@ function JoinPanel({ onDone, initialCode = '' }: { onDone: () => void; initialCo
   };
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      <label className="font-mono text-[12px] uppercase tracking-wider text-white/50">Enter a challenge code</label>
+    <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5">
+      <label className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Enter a challenge code</label>
       <div className="mt-2 flex gap-2">
         <input
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           placeholder="e.g. K7QP2M"
           maxLength={10}
-          className="flex-1 rounded-xl border border-white/10 bg-black/50 px-4 py-3 font-mono uppercase tracking-widest text-white placeholder:text-white/50"
+          className="flex-1 rounded-xl border border-fel-wire-10 bg-fel-backdrop-50 px-4 py-3 font-mono uppercase tracking-widest text-white placeholder:text-fel-white-50"
         />
         <button onClick={join} disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-fel-crimson px-5 py-3 font-bold text-white transition-transform hover:scale-[1.03] disabled:opacity-50">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Swords className="h-4 w-4" />}Accept
         </button>
       </div>
-      <p className="mt-2 font-mono text-[12px] text-white/50">Your best recorded score for that mode is used automatically.</p>
+      <p className="mt-2 font-mono text-[12px] text-fel-white-50">Your best recorded score for that mode is used automatically.</p>
 
       {result && (
-        <div className="mt-5 rounded-xl border border-white/10 bg-black/30 p-4">
+        <div className="mt-5 rounded-xl border border-fel-wire-10 bg-fel-backdrop-30 p-4">
           <div className="flex items-center gap-2">
             <Trophy className={`h-5 w-5 ${result.youWon ? 'text-fel-gold' : 'text-white/50'}`} />
             <span className="font-bold text-white">{mpModeLabel(result.mode)} — {result.outcome === 'tie' ? 'Tie' : result.youWon ? 'You won' : 'You lost'}</span>
@@ -298,29 +298,29 @@ function LocalPanel({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-      <label className="font-mono text-[12px] uppercase tracking-wider text-white/50">Mode</label>
+    <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5">
+      <label className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Mode</label>
       <div className="mt-2"><ModeSelect value={mode} onChange={setMode} /></div>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div>
-          <label className="font-mono text-[12px] uppercase tracking-wider text-white/50">Your score</label>
-          <input value={p1} onChange={(e) => setP1(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" placeholder="0" className="mt-1 w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-white" />
+          <label className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Your score</label>
+          <input value={p1} onChange={(e) => setP1(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" placeholder="0" className="mt-1 w-full rounded-xl border border-fel-wire-10 bg-fel-backdrop-50 px-4 py-3 text-white" />
         </div>
         <div>
-          <label className="font-mono text-[12px] uppercase tracking-wider text-white/50">Opponent score</label>
-          <input value={p2} onChange={(e) => setP2(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" placeholder="0" className="mt-1 w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-white" />
+          <label className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Opponent score</label>
+          <input value={p2} onChange={(e) => setP2(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" placeholder="0" className="mt-1 w-full rounded-xl border border-fel-wire-10 bg-fel-backdrop-50 px-4 py-3 text-white" />
         </div>
       </div>
       <div className="mt-3">
-        <label className="font-mono text-[12px] uppercase tracking-wider text-white/50">Opponent name</label>
-        <input value={p2name} onChange={(e) => setP2name(e.target.value)} maxLength={40} className="mt-1 w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-white" />
+        <label className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Opponent name</label>
+        <input value={p2name} onChange={(e) => setP2name(e.target.value)} maxLength={40} className="mt-1 w-full rounded-xl border border-fel-wire-10 bg-fel-backdrop-50 px-4 py-3 text-white" />
       </div>
       <button onClick={submit} disabled={busy} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-fel-emerald px-5 py-3 font-bold text-black transition-transform hover:scale-[1.03] disabled:opacity-50">
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Users className="h-4 w-4" />}Record match
       </button>
 
       {result && (
-        <div className="mt-5 rounded-xl border border-white/10 bg-black/30 p-4">
+        <div className="mt-5 rounded-xl border border-fel-wire-10 bg-fel-backdrop-30 p-4">
           <div className="flex items-center gap-2">
             <Trophy className={`h-5 w-5 ${result.youWon ? 'text-fel-gold' : 'text-white/50'}`} />
             <span className="font-bold text-white">{result.outcome === 'tie' ? 'Tie game' : result.youWon ? 'You won' : `${result.guestName} won`}</span>
@@ -337,8 +337,8 @@ function LocalPanel({ onDone }: { onDone: () => void }) {
 
 function ScoreBox({ name, score }: { name: string | null; score: number | null }) {
   return (
-    <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3 text-center">
-      <div className="truncate text-xs text-white/60">{name ?? '—'}</div>
+    <div className="rounded-lg border border-fel-wire-10 bg-white/[0.03] p-3 text-center">
+      <div className="truncate text-xs text-fel-white-60">{name ?? '—'}</div>
       <div className="text-2xl font-black text-white">{score ?? 0}</div>
     </div>
   );
@@ -347,19 +347,19 @@ function ScoreBox({ name, score }: { name: string | null; score: number | null }
 function MatchCard({ m }: { m: MatchRow }) {
   const settled = m.status === 'settled';
   return (
-    <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] p-3">
+    <div className="flex items-center justify-between rounded-xl border border-fel-wire-10 bg-white/[0.03] p-3">
       <div>
         <div className="flex items-center gap-2">
           <span className="font-semibold text-white">{mpModeLabel(m.mode)}</span>
-          <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[12px] uppercase text-white/50">{m.kind}</span>
+          <span className="rounded-full bg-fel-wash-10 px-2 py-0.5 font-mono text-[12px] uppercase text-fel-white-50">{m.kind}</span>
           {settled && (
-            <span className={`rounded-full px-2 py-0.5 font-mono text-[12px] uppercase ${m.youWon ? 'bg-fel-gold/15 text-fel-gold' : 'bg-white/10 text-white/50'}`}>
+            <span className={`rounded-full px-2 py-0.5 font-mono text-[12px] uppercase ${m.youWon ? 'bg-fel-gold/15 text-fel-gold' : 'bg-fel-wash-10 text-fel-white-50'}`}>
               {m.winnerId ? (m.youWon ? 'Won' : 'Lost') : 'Tie'}
             </span>
           )}
           {!settled && <span className="rounded-full bg-fel-cyan/15 px-2 py-0.5 font-mono text-[12px] uppercase text-fel-cyan">{m.status}</span>}
         </div>
-        <div className="mt-1 font-mono text-[12px] text-white/50">
+        <div className="mt-1 font-mono text-[12px] text-fel-white-50">
           {m.hostName} {m.hostScore ?? 0} — {m.guestScore ?? 0} {m.guestName ?? 'waiting…'} · code {m.code}
         </div>
       </div>

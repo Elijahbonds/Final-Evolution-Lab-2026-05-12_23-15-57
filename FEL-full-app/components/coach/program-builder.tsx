@@ -97,7 +97,7 @@ export interface ProgramBuilderProps {
 export const gateSignature = (tree: ProgramTree): string =>
   tree.blocks.flatMap((b) => b.sessions.flatMap((s) => s.exercises.map((e) => `${e.id}:${e.exerciseId}`))).join('|');
 
-const input = 'rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-white text-xs';
+const input = 'rounded-lg bg-fel-wash-5 border border-fel-wire-10 px-2 py-1 text-white text-xs';
 
 export function ProgramBuilder({ tree, completedSessionIds, catalogue, onTree, endpoint, notes, gatesEndpoint, initialGates, onCatalogueChange }: ProgramBuilderProps) {
   const [open, setOpen] = useState<string | null>(null);
@@ -178,11 +178,11 @@ export function ProgramBuilder({ tree, completedSessionIds, catalogue, onTree, e
           {TEMPLATES.filter((t) => t.audience === 'youth').map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </optgroup>
       </select>
-      <div className="text-[12px] text-white/70" data-template-summary>{picked.summary}</div>
-      <div className="text-[12px] text-white/50" data-template-shape>{templateShapeLine(picked)} · Needs: {picked.equipmentLine}</div>
-      {picked.kind === 'program' && <div className="text-[12px] text-white/50" data-template-wave>{WAVE_LINE}</div>}
-      {picked.audience === 'adult' && <div className="text-[12px] text-white/50" data-template-adult>{ADULT_TEMPLATE_LINE}</div>}
-      {picked.dailyTargetMinutes != null && <div className="text-[12px] text-white/50" data-template-target>{dailyTargetLine(picked.dailyTargetMinutes)}</div>}
+      <div className="text-[12px] text-fel-white-70" data-template-summary>{picked.summary}</div>
+      <div className="text-[12px] text-fel-white-50" data-template-shape>{templateShapeLine(picked)} · Needs: {picked.equipmentLine}</div>
+      {picked.kind === 'program' && <div className="text-[12px] text-fel-white-50" data-template-wave>{WAVE_LINE}</div>}
+      {picked.audience === 'adult' && <div className="text-[12px] text-fel-white-50" data-template-adult>{ADULT_TEMPLATE_LINE}</div>}
+      {picked.dailyTargetMinutes != null && <div className="text-[12px] text-fel-white-50" data-template-target>{dailyTargetLine(picked.dailyTargetMinutes)}</div>}
       <div className="text-[12px] text-fel-dim">{CLONE_LINE}</div>
       <button disabled={busy} onClick={() => void cloneTemplate()} className="rounded-lg border border-fel-cyan/40 px-2.5 py-1 text-xs text-fel-cyan disabled:opacity-30" data-clone-template>
         Use this template
@@ -190,14 +190,14 @@ export function ProgramBuilder({ tree, completedSessionIds, catalogue, onTree, e
     </div>
   );
 
-  if (tree.blocks.length === 0) return <div className="space-y-3">{templatePicker}<div className="text-sm text-white/50">This program has no weeks yet.</div></div>;
+  if (tree.blocks.length === 0) return <div className="space-y-3">{templatePicker}<div className="text-sm text-fel-white-50">This program has no weeks yet.</div></div>;
 
   return (
     <div className="space-y-3" data-testid="program-builder">
       {libraryFor && (
         <div className="fixed inset-0 z-[55] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="Find in the library">
-          <div className="absolute inset-0 bg-black/70" onClick={() => setLibraryFor(null)} />
-          <div className="relative max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border border-white/10 bg-[#0b0b0f] p-4 sm:max-w-xl sm:rounded-2xl">
+          <div className="absolute inset-0 bg-fel-backdrop-70" onClick={() => setLibraryFor(null)} />
+          <div className="relative max-h-[90vh] w-full overflow-y-auto rounded-t-2xl border border-fel-wire-10 bg-[#0b0b0f] p-4 sm:max-w-xl sm:rounded-2xl">
             <button onClick={() => setLibraryFor(null)} aria-label="Close" className="absolute right-3 top-3 text-fel-dim hover:text-white"><X className="h-5 w-5" /></button>
             <LibraryBrowser canAdd onUse={pickFromLibrary} title={<div className="pr-8 text-sm text-white">Find in the library</div>} />
           </div>
@@ -211,9 +211,9 @@ export function ProgramBuilder({ tree, completedSessionIds, catalogue, onTree, e
         );
         return (
         <div key={b.id} className="space-y-2">
-          <div className="text-sm text-white/70 font-medium">{b.label}</div>
+          <div className="text-sm text-fel-white-70 font-medium">{b.label}</div>
           {balance && (
-            <div className="flex items-start gap-1.5 rounded-md border border-fel-cyan/15 bg-fel-cyan/[0.04] px-2 py-1.5 text-[12px] text-white/70" data-testid="pull-push" data-sure={balance.sure ? '1' : '0'}>
+            <div className="flex items-start gap-1.5 rounded-md border border-fel-cyan/15 bg-fel-cyan/[0.04] px-2 py-1.5 text-[12px] text-fel-white-70" data-testid="pull-push" data-sure={balance.sure ? '1' : '0'}>
               <Scale className="mt-0.5 h-3 w-3 shrink-0 text-fel-cyan/70" aria-hidden="true" /> <span>{balance.text}</span>
             </div>
           )}
@@ -223,7 +223,7 @@ export function ProgramBuilder({ tree, completedSessionIds, catalogue, onTree, e
             const warnings = sessionWarnings(s.exercises);
             const add = adding[s.id] ?? { exerciseId: catalogue[0]?.id ?? '', section: 'key' as SessionSection };
             return (
-              <div key={s.id} className={`rounded-lg bg-white/[0.03] border p-3 space-y-2 ${s.kind === 'recovery' ? 'border-dashed border-[#7BD389]/30' : 'border-white/6'}`} data-session={s.id} data-kind={s.kind ?? 'training'}>
+              <div key={s.id} className={`rounded-lg bg-white/[0.03] border p-3 space-y-2 ${s.kind === 'recovery' ? 'border-dashed border-[#7BD389]/30' : 'border-fel-wire-6'}`} data-session={s.id} data-kind={s.kind ?? 'training'}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 text-xs text-white">
                     {s.kind === 'recovery' && <span className="mr-1.5 inline-flex items-center gap-0.5 rounded bg-[#7BD389]/15 px-1 text-[12px] font-semibold text-[#7BD389]" data-off-day-badge><Leaf className="h-2.5 w-2.5" aria-hidden="true" />OFF DAY</span>}
@@ -246,15 +246,15 @@ export function ProgramBuilder({ tree, completedSessionIds, catalogue, onTree, e
                   <div key={g.section} className="space-y-1" data-section={g.section}>
                     <div className="text-[12px] uppercase tracking-wider text-fel-dim">{g.label}</div>
                     {g.items.map((e, i) => (
-                      <div key={e.id} className="rounded-md border border-white/6 bg-black/20">
+                      <div key={e.id} className="rounded-md border border-fel-wire-6 bg-black/20">
                         {/* PLATFORM PHASE 5 (2026-10-27): the name has the whole row and the four controls sit on their own line
                             under it — beside four 44 px tap targets (COA-06's floor) a long name wrapped into a narrow column */}
-                        <div className="flex flex-col gap-1 px-2 py-1.5 text-xs text-white/80" data-builder-row>
+                        <div className="flex flex-col gap-1 px-2 py-1.5 text-xs text-fel-white-80" data-builder-row>
                           <button onClick={() => edit(e)} className="min-w-0 text-left" aria-expanded={open === e.id}>
                             {labels[e.id] && <span className="mr-1.5 rounded bg-fel-cyan/15 px-1 text-[12px] font-semibold text-fel-cyan">{labels[e.id]}</span>}
                             {e.isKeySet && <span className="mr-1.5 inline-flex items-center gap-0.5 rounded bg-fel-gold/15 px-1 text-[12px] font-semibold text-fel-gold"><KeyRound className="h-2.5 w-2.5" aria-hidden="true" />KEY</span>}
                             <span className="text-white">{e.name}</span>
-                            <span className="text-white/50"> — {doseLine(e)}</span>
+                            <span className="text-fel-white-50"> — {doseLine(e)}</span>
                             {e.setupCues.length > 0 && <span className="text-fel-quiet"> · {e.setupCues.length} cue{e.setupCues.length > 1 ? 's' : ''}</span>}
                           </button>
                           <span className="flex items-center justify-end gap-1" data-builder-row-controls>
@@ -297,7 +297,7 @@ export function ProgramBuilder({ tree, completedSessionIds, catalogue, onTree, e
                   <button
                     disabled={busy}
                     onClick={() => setLibraryFor({ sessionId: s.id, section: add.section })}
-                    className="shrink-0 rounded-lg border border-white/15 text-white/70 px-2 py-1 disabled:opacity-30"
+                    className="shrink-0 rounded-lg border border-fel-wire-15 text-fel-white-70 px-2 py-1 disabled:opacity-30"
                     aria-label="Find in the library" title="Find in the library" data-library-pick
                   ><Search className="h-3.5 w-3.5" /></button>
                 </div>
@@ -338,7 +338,7 @@ export function ExerciseEditor({ draft: d, pattern, busy, onChange, onSave, onCa
   const mismatch = bandMismatchLine(d);
   const label = 'text-[12px] uppercase tracking-wider text-fel-dim';
   return (
-    <div className="space-y-3 border-t border-white/6 px-2 py-2.5 text-xs" data-testid="exercise-editor">
+    <div className="space-y-3 border-t border-fel-wire-6 px-2 py-2.5 text-xs" data-testid="exercise-editor">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <label className="space-y-1">
           <span className={label}>Section</span>
@@ -372,7 +372,7 @@ export function ExerciseEditor({ draft: d, pattern, busy, onChange, onSave, onCa
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex items-center gap-1.5 pb-1">
           <input type="checkbox" checked={d.timed} onChange={(e) => set({ timed: e.target.checked })} />
-          <Timer className="h-3.5 w-3.5 text-white/50" aria-hidden="true" /><span className="text-white/80">Timed</span>
+          <Timer className="h-3.5 w-3.5 text-white/50" aria-hidden="true" /><span className="text-fel-white-80">Timed</span>
         </label>
         {d.timed && <label className="space-y-1"><span className={label}>Work s / set</span><input value={d.workSeconds} onChange={(e) => set({ workSeconds: e.target.value })} inputMode="numeric" className={`w-16 ${input}`} /></label>}
         {/* P2 review: the reps box is hidden for a timed item, so the text after the seconds ("each side") had nowhere to
@@ -385,15 +385,15 @@ export function ExerciseEditor({ draft: d, pattern, busy, onChange, onSave, onCa
       <fieldset className="space-y-1">
         <legend className={label}>Effort band</legend>
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Effort band">
-          <button type="button" role="radio" aria-checked={!d.effortBand} onClick={() => set({ effortBand: '' })} className={`rounded-lg border px-2 py-1 ${!d.effortBand ? 'border-white/40 text-white' : 'border-white/10 text-white/50'}`}>Not set</button>
+          <button type="button" role="radio" aria-checked={!d.effortBand} onClick={() => set({ effortBand: '' })} className={`rounded-lg border px-2 py-1 ${!d.effortBand ? 'border-white/40 text-white' : 'border-fel-wire-10 text-fel-white-50'}`}>Not set</button>
           {EFFORT_BANDS.map((b) => (
             <button key={b.id} type="button" role="radio" aria-checked={d.effortBand === b.id} onClick={() => set({ effortBand: b.id })} title={b.meaning}
-              className={`rounded-lg border px-2 py-1 ${d.effortBand === b.id ? 'border-fel-cyan/60 bg-fel-cyan/10 text-fel-cyan' : suggestion === b.id ? 'border-fel-cyan/30 text-white/80' : 'border-white/10 text-white/60'}`}>
+              className={`rounded-lg border px-2 py-1 ${d.effortBand === b.id ? 'border-fel-cyan/60 bg-fel-cyan/10 text-fel-cyan' : suggestion === b.id ? 'border-fel-cyan/30 text-fel-white-80' : 'border-fel-wire-10 text-fel-white-60'}`}>
               {b.label} <span className="text-fel-quiet">RPE {b.rpe[0] === b.rpe[1] ? b.rpe[0] : `${b.rpe[0]}–${b.rpe[1]}`}</span>
             </button>
           ))}
         </div>
-        <p className="text-[12px] text-white/50">
+        <p className="text-[12px] text-fel-white-50">
           {band ? <>{band.label}: {band.meaning} {!band.youthAllowed && <span className="text-fel-gold/80">Adults only.</span>}</>
             : suggestion ? <>Your load says {d.load.trim()}, which reads as {effortBand(suggestion)?.label}. Tap it to use it.</>
             : 'How hard the set should feel, and how much brace to build.'}
@@ -409,7 +409,7 @@ export function ExerciseEditor({ draft: d, pattern, busy, onChange, onSave, onCa
             const full = !on && d.setupCues.length >= MAX_SETUP_CUES;
             return (
               <button key={c.id} type="button" aria-pressed={on} disabled={full} onClick={() => onChange(toggleCue(d, c.id))}
-                className={`rounded-lg border px-2 py-1 text-left ${on ? 'border-[#7BD389]/60 bg-[#7BD389]/10 text-[#7BD389]' : 'border-white/10 text-white/60'} disabled:opacity-30`}>
+                className={`rounded-lg border px-2 py-1 text-left ${on ? 'border-[#7BD389]/60 bg-[#7BD389]/10 text-[#7BD389]' : 'border-fel-wire-10 text-fel-white-60'} disabled:opacity-30`}>
                 {c.text}
               </button>
             );
@@ -425,7 +425,7 @@ export function ExerciseEditor({ draft: d, pattern, busy, onChange, onSave, onCa
 
       <div className="flex gap-2">
         <button disabled={busy} onClick={onSave} className="rounded-lg border border-fel-cyan/50 bg-fel-cyan/10 px-3 py-1 text-fel-cyan disabled:opacity-40">Save</button>
-        <button onClick={onCancel} className="rounded-lg border border-white/10 px-3 py-1 text-white/60">Cancel</button>
+        <button onClick={onCancel} className="rounded-lg border border-fel-wire-10 px-3 py-1 text-fel-white-60">Cancel</button>
       </div>
     </div>
   );

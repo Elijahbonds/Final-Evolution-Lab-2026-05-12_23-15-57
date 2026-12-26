@@ -34,7 +34,7 @@ const Frame = ({ label, children }: { label: string; children: React.ReactNode }
 
 function DraftNowPlaying({ title, creator, cover, playing, onToggle }: { title: string; creator: string; cover?: string; playing: boolean; onToggle: () => void }) {
   return (
-    <div data-qa="now-playing" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/70 p-3 backdrop-blur">
+    <div data-qa="now-playing" className="flex items-center gap-3 rounded-2xl border border-fel-wire-10 bg-fel-backdrop-70 p-3 backdrop-blur">
       <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {cover && /^https:\/\//.test(cover) && <img src={cover} alt="" className="h-full w-full object-cover" />}
@@ -42,7 +42,7 @@ function DraftNowPlaying({ title, creator, cover, playing, onToggle }: { title: 
       <div className="min-w-0 flex-1">
         <div className="text-[12px] uppercase tracking-widest text-emerald-300">Now playing</div>
         <div className="truncate text-sm font-bold text-white">{title || 'Untitled'}</div>
-        <div className="truncate text-xs text-white/60">by {creator}</div>
+        <div className="truncate text-xs text-fel-white-60">by {creator}</div>
       </div>
       <button onClick={onToggle} aria-label={playing ? 'Pause' : 'Play'} className="h-10 w-10 rounded-full bg-white text-[20px] font-black text-black">{playing ? '❚❚' : '▶'}</button>
     </div>
@@ -98,12 +98,12 @@ function MusicPreview({ art, url, title, creator }: { art: Extract<ArtPayloadBod
         <div className={`relative h-56 overflow-hidden rounded-2xl p-4 ${stage === 'menu' ? 'bg-gradient-to-br from-neutral-900 via-indigo-950 to-black' : 'bg-gradient-to-b from-sky-900 via-emerald-900 to-neutral-900'}`}>
           {stage === 'menu' ? (
             <div className="space-y-2">
-              {['PLAY', 'CREATE', 'CLOSET', 'STORY'].map((m) => <div key={m} className="w-40 rounded-lg bg-white/5 px-3 py-2 text-sm font-black tracking-widest text-white/70">{m}</div>)}
+              {['PLAY', 'CREATE', 'CLOSET', 'STORY'].map((m) => <div key={m} className="w-40 rounded-lg bg-fel-wash-5 px-3 py-2 text-sm font-black tracking-widest text-fel-white-70">{m}</div>)}
             </div>
           ) : (
-            <div className="flex h-full items-start justify-between text-white/80">
-              <span className="rounded bg-black/40 px-2 py-1 font-mono text-xs">HOME 21 · 18 AWAY</span>
-              <span className="rounded bg-black/40 px-2 py-1 font-mono text-xs">Q4 0:42</span>
+            <div className="flex h-full items-start justify-between text-fel-white-80">
+              <span className="rounded bg-fel-backdrop-40 px-2 py-1 font-mono text-xs">HOME 21 · 18 AWAY</span>
+              <span className="rounded bg-fel-backdrop-40 px-2 py-1 font-mono text-xs">Q4 0:42</span>
             </div>
           )}
           <div className="absolute bottom-3 left-3 right-3 sm:left-auto sm:w-80">
@@ -186,7 +186,7 @@ function ScenePreview({ art }: { art: Extract<ArtPayloadBody, { kind: 'scene' }>
         <div className="grid grid-cols-2 gap-2">
           {q.options.map((o, k) => (
             <button key={k} disabled={picked !== null} onClick={() => { setPicked(k); if (k === q.answer) setScore((s) => s + 1); window.setTimeout(() => { setPicked(null); setI((n) => n + 1); }, 900); }}
-              className={`rounded-lg px-3 py-2 text-sm ${picked === null ? 'bg-white/10 text-white' : k === q.answer ? 'bg-emerald-500 text-black' : k === picked ? 'bg-red-500 text-white' : 'bg-white/5 text-white/50'}`}>{o}</button>
+              className={`rounded-lg px-3 py-2 text-sm ${picked === null ? 'bg-fel-wash-10 text-white' : k === q.answer ? 'bg-emerald-500 text-black' : k === picked ? 'bg-red-500 text-white' : 'bg-fel-wash-5 text-fel-white-50'}`}>{o}</button>
           ))}
         </div>
       </div>
@@ -199,7 +199,7 @@ function ActingPreview({ art, url, creator }: { art: Extract<ArtPayloadBody, { k
   return (
     <Frame label={`The MC moment: ${art.voiceLineIds[0]?.replace(/_/g, ' ') ?? 'a game moment'}`}>
       <div className="space-y-3 rounded-2xl bg-gradient-to-b from-amber-950 to-neutral-950 p-4">
-        <div className="rounded-lg bg-black/60 px-3 py-2 text-center text-sm text-white">🎙 <b>{creator}</b>: “{prompt?.line ?? 'your line'}”</div>
+        <div className="rounded-lg bg-fel-backdrop-60 px-3 py-2 text-center text-sm text-white">🎙 <b>{creator}</b>: “{prompt?.line ?? 'your line'}”</div>
         {url ? <audio src={url} controls className="w-full" /> : <p className="text-xs text-neutral-400">Record again in step 1 to hear it.</p>}
         <p className="text-xs text-neutral-400">Approved lines play as an occasional crowd-mic call, captioned with your name (wiring routed to the voice lane).</p>
       </div>

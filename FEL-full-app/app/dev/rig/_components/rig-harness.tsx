@@ -52,10 +52,10 @@ export function RigHarness() {
     <div className="min-h-screen bg-fel-bg text-white p-4 space-y-3">
       <div>
         <h1 className="text-xl font-bold text-fel-cyan">Phase 0 — Rig Validation Gate</h1>
-        <p className="text-sm text-white/70">Candidate: <code className="text-fel-gold">{avatarUrl}</code> · Anim: <code className="text-fel-gold">{animUrl}</code></p>
+        <p className="text-sm text-fel-white-70">Candidate: <code className="text-fel-gold">{avatarUrl}</code> · Anim: <code className="text-fel-gold">{animUrl}</code></p>
       </div>
 
-      <div className="relative aspect-video w-full max-w-4xl rounded-lg overflow-hidden bg-[#0d0f14] border border-white/10">
+      <div className="relative aspect-video w-full max-w-4xl rounded-lg overflow-hidden bg-[#0d0f14] border border-fel-wire-10">
         <canvas ref={canvasRef} className="h-full w-full block" />
       </div>
 
@@ -81,7 +81,7 @@ export function RigHarness() {
       </div>
 
       <div className="flex items-center gap-3 max-w-xl">
-        <span className="text-xs text-white/60">scrub</span>
+        <span className="text-xs text-fel-white-60">scrub</span>
         <input type="range" min={0} max={1} step={0.01} value={scrub} disabled={status !== 'ready'}
           onChange={(e) => { const v = parseFloat(e.target.value); setScrub(v); h()?.scrub(v); }}
           className="flex-1" />

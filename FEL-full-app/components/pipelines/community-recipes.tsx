@@ -20,28 +20,28 @@ export async function CommunityRecipes() {
         <h2 id="community-recipes" className="fel-heading text-lg font-bold text-white">Community recipes</h2>
         <Link href="/create/cooking" className="text-xs font-bold text-fel-cyan hover:underline">Share one →</Link>
       </div>
-      <p className="mt-1 text-xs text-white/50">{NOT_IN_PLAN_NOTE}</p>
+      <p className="mt-1 text-xs text-fel-white-50">{NOT_IN_PLAN_NOTE}</p>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
         {items.map((r) => (
           <li key={r.id} className="fel-panel rounded-xl p-3" data-recipe-card={r.id}>
             <h3 className="text-sm font-bold text-white">{r.title}</h3>
-            <p className="mt-0.5 text-[12px] text-white/50">by {r.href ? <Link href={r.href} className="underline decoration-white/30 hover:text-white">{r.by}</Link> : r.by}</p>
+            <p className="mt-0.5 text-[12px] text-fel-white-50">by {r.href ? <Link href={r.href} className="underline decoration-white/30 hover:text-white">{r.by}</Link> : r.by}</p>
             <p className="mt-2 rounded-md border border-[#FFB020]/30 bg-[#FFB020]/10 px-2 py-1 text-[12px] text-[#FFB020]" data-testid="chef-allergens">
               {r.allergenLine}
             </p>
-            <details className="mt-2 text-xs text-white/75">
-              <summary className="cursor-pointer text-white/60">Ingredients and steps</summary>
+            <details className="mt-2 text-xs text-fel-white-75">
+              <summary className="cursor-pointer text-fel-white-60">Ingredients and steps</summary>
               <ul className="mt-1 list-disc pl-4">{r.ingredients.map((i, k) => <li key={k}>{i}</li>)}</ul>
               <ol className="mt-2 list-decimal pl-4">{r.steps.map((s, k) => <li key={k}>{s}</li>)}</ol>
-              {r.moreSteps > 0 && <p className="mt-1 text-white/50">+{r.moreSteps} more steps</p>}
+              {r.moreSteps > 0 && <p className="mt-1 text-fel-white-50">+{r.moreSteps} more steps</p>}
             </details>
             {r.tags.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1">{r.tags.map((t) => <span key={t} className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wider text-white/60">{t}</span>)}</div>
+              <div className="mt-2 flex flex-wrap gap-1">{r.tags.map((t) => <span key={t} className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-wider text-fel-white-60">{t}</span>)}</div>
             )}
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[12px] text-white/50">{CHEF_DECLARED_NOTE}</p>
+      <p className="mt-2 text-[12px] text-fel-white-50">{CHEF_DECLARED_NOTE}</p>
     </section>
   );
 }

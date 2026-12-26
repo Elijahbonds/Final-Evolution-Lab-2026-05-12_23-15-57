@@ -62,7 +62,7 @@ export function CityBackChip() {
       onClick={() => { spendServiceMark(session()); void import('@/lib/adventure/city/cityBackCards').then((m) => spendServiceMark(session(), m.backCardById)).catch(() => {}); }}
       // phone: the left edge above the tab bar (the soundtrack chip sits right, the party bar one row higher); desktop: top left,
       // under the rail, where the page's centred column leaves room
-      className="fixed bottom-[calc(env(safe-area-inset-bottom)+76px)] left-3 z-40 inline-flex min-h-[44px] items-center gap-1 rounded-full border border-fel-them/60 bg-black/80 px-3 text-sm font-bold text-white shadow-lg backdrop-blur md:bottom-auto md:top-[76px]"
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)+76px)] left-3 z-40 inline-flex min-h-[44px] items-center gap-1 rounded-full border border-fel-them/60 bg-fel-backdrop-80 px-3 text-sm font-bold text-white shadow-lg backdrop-blur md:bottom-auto md:top-[76px]"
     >
       <ChevronLeft aria-hidden className="h-4 w-4 text-fel-them" /> {t('shell.cityBack.label')}
     </Link>

@@ -52,7 +52,7 @@ export default async function DrillsPage({ searchParams }: { searchParams?: Reco
   return (
     <div className="min-h-screen bg-fel-bg pb-20">
       <div className="mx-auto max-w-3xl space-y-5 px-4 pt-6">
-        <Link href="/train" className="inline-flex items-center gap-1.5 text-[13px] text-white/50 hover:text-white">
+        <Link href="/train" className="inline-flex items-center gap-1.5 text-[13px] text-fel-white-50 hover:text-white">
           <ArrowLeft aria-hidden className="h-4 w-4" /> Train
         </Link>
         <header className="space-y-1">
@@ -60,12 +60,12 @@ export default async function DrillsPage({ searchParams }: { searchParams?: Reco
           {shelf === 'hoops' || drill?.source.book === 'fel' ? (
             <>
               <Title>Ball skills, on your camera</Title>
-              <p className="text-[16px] text-white/55">Shooting form, footwork and defense, in place. Follow the targets.</p>
+              <p className="text-[16px] text-fel-white-55">Shooting form, footwork and defense, in place. Follow the targets.</p>
             </>
           ) : (
             <>
               <Title>The Playbook&apos;s drills, on your camera</Title>
-              <p className="text-[16px] text-white/55">The wake-up from chapter 5 and the jump-and-land drills from chapter 6. Set the phone up, run the space check, follow the targets.</p>
+              <p className="text-[16px] text-fel-white-55">The wake-up from chapter 5 and the jump-and-land drills from chapter 6. Set the phone up, run the space check, follow the targets.</p>
             </>
           )}
         </header>

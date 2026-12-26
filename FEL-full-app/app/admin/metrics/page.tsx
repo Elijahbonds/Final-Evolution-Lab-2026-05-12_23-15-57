@@ -24,7 +24,7 @@ export default async function AdminMetricsPage() {
         <Title>
           GROWTH <span className="text-fel-cyan fel-glow-cyan">METRICS</span>
         </Title>
-        <p className="mt-1 font-mono text-xs text-white/50">
+        <p className="mt-1 font-mono text-xs text-fel-white-50">
           First-party analytics — retention, virality &amp; conversion. Updated on demand.
         </p>
         <MetricsDashboard />

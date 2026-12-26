@@ -203,7 +203,7 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
     }
   }, [decoder, filmedAt, heightM, lift, liftId, loadKg, settle, stopPct]);
 
-  if (!ctx) return <p className="text-sm text-white/50" data-vbt-loading>Loading…</p>;
+  if (!ctx) return <p className="text-sm text-fel-white-50" data-vbt-loading>Loading…</p>;
   if (!ctx.ok) return null;
 
   const read = view?.read ?? null;
@@ -226,7 +226,7 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
 
   return (
     <div className="space-y-4" data-vbt-session data-vbt-phase={phase}>
-      {ctx.tier === 'teen' && <p className="fel-card rounded-xl p-3 text-sm text-white/75" data-vbt-teen>{TEEN_LINE}</p>}
+      {ctx.tier === 'teen' && <p className="fel-card rounded-xl p-3 text-sm text-fel-white-75" data-vbt-teen>{TEEN_LINE}</p>}
 
       {!liveish && phase !== 'summary' && (
         <div className="fel-card space-y-3 rounded-xl p-4" data-vbt-setup>
@@ -234,29 +234,29 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
             {families.map((f) => (
               <button key={f.id} type="button" role="tab" aria-selected={family === f.id} data-vbt-family={f.id}
                 onClick={() => { setFamily(f.id); setLiftId(LIFT_IDS.find((id) => LIFTS[id].family === f.id)!); }}
-                className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-bold ${family === f.id ? 'border-fel-cyan bg-[#00E5FF]/15 text-[#00E5FF]' : 'border-white/15 text-white/70'}`}>{f.label}</button>
+                className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-bold ${family === f.id ? 'border-fel-cyan bg-[#00E5FF]/15 text-[#00E5FF]' : 'border-fel-wire-15 text-fel-white-70'}`}>{f.label}</button>
             ))}
           </div>
           <div className="flex flex-wrap gap-1.5">
             {LIFT_IDS.filter((id) => LIFTS[id].family === family).map((id) => (
               <button key={id} type="button" data-vbt-lift={id} aria-pressed={liftId === id} onClick={() => setLiftId(id)}
-                className={`min-h-11 rounded-full border px-3 text-[13px] ${liftId === id ? 'border-white bg-white text-black' : 'border-white/15 text-white/75'}`}>{LIFTS[id].name}</button>
+                className={`min-h-11 rounded-full border px-3 text-[13px] ${liftId === id ? 'border-white bg-white text-black' : 'border-fel-wire-15 text-fel-white-75'}`}>{LIFTS[id].name}</button>
             ))}
           </div>
           <div className="grid grid-cols-2 gap-2">
             {lift.loaded && (
-              <label className="text-xs text-white/55">{LOAD_LABEL}
+              <label className="text-xs text-fel-white-55">{LOAD_LABEL}
                 <input inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value.replace(/[^0-9.]/g, ''))} data-vbt-load
-                  className="mt-1 block min-h-11 w-full rounded-lg border border-white/15 bg-black/40 px-3 text-base text-white" placeholder="100" />
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 text-base text-white" placeholder="100" />
               </label>
             )}
-            <label className="text-xs text-white/55">Your height (cm)
+            <label className="text-xs text-fel-white-55">Your height (cm)
               <input inputMode="numeric" value={height} onChange={(e) => setHeight(e.target.value.replace(/[^0-9]/g, ''))} data-vbt-height
-                className="mt-1 block min-h-11 w-full rounded-lg border border-white/15 bg-black/40 px-3 text-base text-white" placeholder="178" />
+                className="mt-1 block min-h-11 w-full rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 text-base text-white" placeholder="178" />
             </label>
           </div>
           {features?.readiness && lift.loaded && (
-            <label className="flex min-h-11 items-center gap-2 text-sm text-white/75">
+            <label className="flex min-h-11 items-center gap-2 text-sm text-fel-white-75">
               <input type="checkbox" checked={warmup} onChange={(e) => setWarmup(e.target.checked)} data-vbt-warmup className="h-5 w-5" />
               Warm-up readiness read (same lift, a load you use often)
             </label>
@@ -267,7 +267,7 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
           {/* TOOLS-EASY (2026-10-28): where the phone goes, as a picture and one line; the rest of the tips one tap away */}
           <div className="flex items-center gap-3" data-vbt-setup-picture>
             <SideSetup className="h-14 w-auto shrink-0" />
-            <p className="text-sm text-white/80">{setupLines(lift.family)[0]}</p>
+            <p className="text-sm text-fel-white-80">{setupLines(lift.family)[0]}</p>
           </div>
           <Fold summary={TIPS_LABEL} className="text-white/60" testId="vbt-guide">
             <ul className="list-disc space-y-1 pl-4" data-vbt-guide>
@@ -280,19 +280,19 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
       )}
 
       {/* collapsed (not unmounted) outside a set: the camera attaches to it on Start (record-set.tsx's pattern) */}
-      <div className={`relative overflow-hidden rounded-xl border border-white/10 bg-black ${liveish ? '' : 'hidden'}`} style={{ aspectRatio: '3 / 4' }} data-camera-box>
+      <div className={`relative overflow-hidden rounded-xl border border-fel-wire-10 bg-black ${liveish ? '' : 'hidden'}`} style={{ aspectRatio: '3 / 4' }} data-camera-box>
         {/* Z-P4-4: the camera picture is shown in one place only, SelfView */}
         <SelfView className="absolute inset-0 h-full w-full rounded-none" style={{ aspectRatio: 'auto' }} />
         {/* TOOLS-EASY: before the first rep the setup card below says it once; the status box waits for the first number */}
         {phase === 'live' && (head || !setup) && (
-          <div className="absolute inset-x-3 top-3 rounded-xl bg-black/70 px-3 py-2 text-center" aria-live="polite" data-vbt-live>
+          <div className="absolute inset-x-3 top-3 rounded-xl bg-fel-backdrop-70 px-3 py-2 text-center" aria-live="polite" data-vbt-live>
             {head ? (
               <>
                 <div className="text-[56px] font-black leading-none tabular-nums" style={{ color: zone!.color }} data-vbt-speed data-zone={zone!.id}>{head.value.toFixed(2)}</div>
-                <div className="mt-1 text-xs text-white/70">m/s {head.kind === 'mcv' ? 'mean' : head.kind === 'pv' ? 'peak' : 'release'} · ± {head.pm.toFixed(2)} · {zone!.name}</div>
+                <div className="mt-1 text-xs text-fel-white-70">m/s {head.kind === 'mcv' ? 'mean' : head.kind === 'pv' ? 'peak' : 'release'} · ± {head.pm.toFixed(2)} · {zone!.name}</div>
               </>
             ) : <div className="py-3 text-base font-bold text-white" data-vbt-status>{statusLine(view?.status ?? 'waiting')}</div>}
-            <div className="mt-1 flex justify-center gap-3 text-sm text-white/80">
+            <div className="mt-1 flex justify-center gap-3 text-sm text-fel-white-80">
               <span data-vbt-reps>{view?.throws ? `${view.throws.length} throws` : `${counted.length} reps`}</span>
               {counted.length > 1 && <span data-vbt-loss>−{counted[counted.length - 1].lossPct ?? 0}%</span>}
             </div>
@@ -328,15 +328,15 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
               <Fold summary={SLOWMO_LABEL} className="fel-card rounded-xl p-3" testId="vbt-slowmo">
                 <div className="space-y-2" data-vbt-slowmo>
                 <p className={`${lineSize(SLOWMO_LINE)} text-white/60`}>{SLOWMO_LINE}</p>
-                <div className="flex flex-wrap items-center gap-2 text-sm text-white/60">
+                <div className="flex flex-wrap items-center gap-2 text-sm text-fel-white-60">
                   Filmed at
                   {[30, 60, 120, 240].map((f) => (
                     <button key={f} type="button" onClick={() => setFilmedAt(f)} aria-pressed={filmedAt === f} data-vbt-filmed={f}
-                      className={`min-h-11 min-w-11 rounded-md border px-2 ${filmedAt === f ? 'border-fel-cyan text-[#00E5FF]' : 'border-white/15'}`}>{f}</button>
+                      className={`min-h-11 min-w-11 rounded-md border px-2 ${filmedAt === f ? 'border-fel-cyan text-[#00E5FF]' : 'border-fel-wire-15'}`}>{f}</button>
                   ))}
                   fps
                 </div>
-                <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/15 text-sm font-bold text-white/80">
+                <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-fel-wire-15 text-sm font-bold text-fel-white-80">
                   <Film className="h-4 w-4" /> Pick a slow-mo video
                   <input type="file" accept="video/*" className="sr-only" data-vbt-file onChange={(e) => { const f = e.target.files?.[0]; if (f) void importClip(f); e.target.value = ''; }} />
                 </label>
@@ -372,18 +372,18 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
             </div>
             {view.throws ? (
               <ol className="space-y-1" data-vbt-throws>
-                {view.throws.map((t) => <li key={t.index} className="flex justify-between text-sm tabular-nums text-white/85"><span>Throw {t.index}</span><span>{speedText(t.speed, t.speedPm)} · {t.angleDeg}°</span></li>)}
+                {view.throws.map((t) => <li key={t.index} className="flex justify-between text-sm tabular-nums text-fel-white-85"><span>Throw {t.index}</span><span>{speedText(t.speed, t.speedPm)} · {t.angleDeg}°</span></li>)}
               </ol>
             ) : (
               <>
                 <dl className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-lg bg-white/5 p-2"><dt className="text-[12px] text-fel-dim">Reps</dt><dd className="font-bold tabular-nums text-white" data-vbt-sum-reps>{read?.counted ?? 0}{read?.partials ? ` +${read.partials}` : ''}</dd></div>
-                  <div className="rounded-lg bg-white/5 p-2"><dt className="text-[12px] text-fel-dim">Best (m/s)</dt><dd className="font-bold tabular-nums text-white" data-vbt-sum-best>{read?.bestMcv != null ? read.bestMcv.toFixed(2) : '—'}</dd></div>
-                  <div className="rounded-lg bg-white/5 p-2"><dt className="text-[12px] text-fel-dim">Slowed by</dt><dd className="font-bold tabular-nums text-white" data-vbt-sum-loss>{read?.lossPct != null ? `${read.lossPct}%` : '—'}</dd></div>
+                  <div className="rounded-lg bg-fel-wash-5 p-2"><dt className="text-[12px] text-fel-dim">Reps</dt><dd className="font-bold tabular-nums text-white" data-vbt-sum-reps>{read?.counted ?? 0}{read?.partials ? ` +${read.partials}` : ''}</dd></div>
+                  <div className="rounded-lg bg-fel-wash-5 p-2"><dt className="text-[12px] text-fel-dim">Best (m/s)</dt><dd className="font-bold tabular-nums text-white" data-vbt-sum-best>{read?.bestMcv != null ? read.bestMcv.toFixed(2) : '—'}</dd></div>
+                  <div className="rounded-lg bg-fel-wash-5 p-2"><dt className="text-[12px] text-fel-dim">Slowed by</dt><dd className="font-bold tabular-nums text-white" data-vbt-sum-loss>{read?.lossPct != null ? `${read.lossPct}%` : '—'}</dd></div>
                 </dl>
                 <ol className="space-y-1" data-vbt-reps-list>
                   {read?.reps.map((x) => (
-                    <li key={x.index} className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-[13px] tabular-nums ${x.partial ? 'text-white/50' : 'text-white/85'}`} data-vbt-rep={x.index}>
+                    <li key={x.index} className={`flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-[13px] tabular-nums ${x.partial ? 'text-fel-white-50' : 'text-fel-white-85'}`} data-vbt-rep={x.index}>
                       <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: zoneOf(x.mcv).color }} />Rep {x.index}{x.partial ? ' · partial' : x.bounce ? ' · bounce' : ''}</span>
                       <span>{speedText(x.mcv, x.mcvPm)}{x.lossPct != null ? ` · −${x.lossPct}%` : ''}</span>
                     </li>
@@ -391,11 +391,11 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
                 </ol>
                 {view.stop && <p className="text-xs text-[#FF4D8D]" data-vbt-sum-stop>{stopLine(stopPct)}</p>}
                 {/* CUE-REWRITE: what we saw / what it means / what next — the meaning is the card's line, all three here */}
-                <div className="space-y-0.5 text-sm" data-vbt-result><p className="text-white/85">{r.saw}</p><p className="text-white/70" data-vbt-means>{r.means}</p><p className="font-bold text-white" data-vbt-next>{r.next.text}</p></div>
+                <div className="space-y-0.5 text-sm" data-vbt-result><p className="text-fel-white-85">{r.saw}</p><p className="text-fel-white-70" data-vbt-means>{r.means}</p><p className="font-bold text-white" data-vbt-next>{r.next.text}</p></div>
               </>
             )}
             <p className="text-[12px] text-fel-dim" data-vbt-source>{sourceLine(view.source)} {ESTIMATE_LINE}</p>
-            <p className="flex items-center gap-1.5 text-xs text-white/50" data-vbt-kept={kept ?? ''}>
+            <p className="flex items-center gap-1.5 text-xs text-fel-white-50" data-vbt-kept={kept ?? ''}>
               {kept === 'server' ? <><CheckCircle2 className="h-3.5 w-3.5 text-[#00FF9D]" /> Saved to your history.</> : kept === 'device' ? NOT_SAVED_LINE : ctx.tier === 'teen' ? 'Not kept.' : ''}
             </p>
           </div>
@@ -404,7 +404,7 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
             <div className="space-y-1" data-vbt-readiness data-band={warmRead.read.band}>
               <div className="text-[12px] uppercase tracking-wider text-fel-dim">Warm-up readiness · bar speed</div>
               <div className="text-lg font-black text-white">{BAND_LABEL[warmRead.read.band]}</div>
-              <p className="text-sm text-white/70">
+              <p className="text-sm text-fel-white-70">
                 {warmRead.facts.baseline ? `Best ${(warmRead.kept.bestMcv).toFixed(2)} m/s at ${loadKg} kg against your normal ${(warmRead.facts.baseline.bestCm / 100).toFixed(2)} (${warmRead.facts.dropPct != null && warmRead.facts.dropPct > 0 ? '−' : '+'}${Math.abs(warmRead.facts.dropPct ?? 0)}%).` : 'Building your normal: three warm-ups on other days at this load and this compares you with yourself.'}
               </p>
             </div>
@@ -416,10 +416,10 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
               {profile.ok ? (
                 <>
                   {profile.e1rmKg != null && <div className="text-lg font-black text-white" data-vbt-e1rm>Estimated max ≈ {profile.e1rmKg} ± {profile.e1rmPmKg} kg</div>}
-                  {zoneLoads && <p className="text-sm text-white/75" data-vbt-zone-loads>{ZONES[targetZone].name} today: {zoneLoads.loKg}–{zoneLoads.hiKg} kg</p>}
+                  {zoneLoads && <p className="text-sm text-fel-white-75" data-vbt-zone-loads>{ZONES[targetZone].name} today: {zoneLoads.loKg}–{zoneLoads.hiKg} kg</p>}
                   <p className="text-[12px] text-fel-dim">{profile.loads.length} loads{profile.r2 != null ? ` · fit ${profile.r2} (closer to 1 is better)` : ''}. {E1RM_LINE}</p>
                 </>
-              ) : <p className="text-sm text-white/60">{profile.why === 'few_loads' ? 'Film a second and third weight (5 kg or more apart) to see how your speed changes with weight.' : 'The bar did not slow as the load rose: track the loads again.'}</p>}
+              ) : <p className="text-sm text-fel-white-60">{profile.why === 'few_loads' ? 'Film a second and third weight (5 kg or more apart) to see how your speed changes with weight.' : 'The bar did not slow as the load rose: track the loads again.'}</p>}
             </div>
           )}
           </div>
@@ -428,7 +428,7 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
           {fresh.length > 0 && (
             <div className="fel-card rounded-xl p-4" data-vbt-milestones>
               <div className="text-[12px] uppercase tracking-wider text-fel-dim">Unlocked · practice challenges</div>
-              <ul className="mt-1 space-y-1 text-sm text-white/80">
+              <ul className="mt-1 space-y-1 text-sm text-fel-white-80">
                 {MILESTONES.filter((m) => fresh.includes(m.id)).map((m) => <li key={m.id} data-vbt-milestone={m.id}><b>{m.label}</b> — {m.challenge}</li>)}
               </ul>
             </div>

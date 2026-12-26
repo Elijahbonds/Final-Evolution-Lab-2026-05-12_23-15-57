@@ -31,7 +31,7 @@ export function SpeedChart({ trace }: { trace: NonNullable<Extract<RunResult, { 
         <text x={10} y={14} fill="#ffffff80" fontSize={9}>{(vMax / 1.1).toFixed(1)} m/s</text>
         <text x={312} y={116} fill="#ffffff80" fontSize={9} textAnchor="end">{(t1 - t0).toFixed(1)} s in view</text>
       </svg>
-      <figcaption className="text-[12px] text-white/50">Green: the speed the camera saw. {fit ? 'Dashed: the smooth sprint curve that fits it best.' : ''}</figcaption>
+      <figcaption className="text-[12px] text-fel-white-50">Green: the speed the camera saw. {fit ? 'Dashed: the smooth sprint curve that fits it best.' : ''}</figcaption>
     </figure>
   );
 }
@@ -69,7 +69,7 @@ export function RunResultCard({ result, last = null, onAgain, note = null }: { r
           {r.splits.length > 0 && (
             <dl className="grid grid-cols-2 gap-2 text-center" data-sprint-splits>
               {r.splits.map((s) => (
-                <div key={s.label} className="rounded-lg bg-white/5 p-2"><dt className={LOOK.detail}>{s.label}</dt><dd className="font-bold tabular-nums text-white">{r.test === 'flying' ? s.s.toFixed(s.label === 'mph' ? 1 : 2) : `${s.s.toFixed(2)} s`}</dd></div>
+                <div key={s.label} className="rounded-lg bg-fel-wash-5 p-2"><dt className={LOOK.detail}>{s.label}</dt><dd className="font-bold tabular-nums text-white">{r.test === 'flying' ? s.s.toFixed(s.label === 'mph' ? 1 : 2) : `${s.s.toFixed(2)} s`}</dd></div>
               ))}
             </dl>
           )}
@@ -78,10 +78,10 @@ export function RunResultCard({ result, last = null, onAgain, note = null }: { r
             <div className="space-y-1.5" data-sprint-profile>
               <div className={LOOK.detail}>Sprint profile · estimate</div>
               <dl className="grid grid-cols-2 gap-2">
-                <div className="rounded-lg bg-white/5 p-2"><dt className={LOOK.detail}>Top speed (curve)</dt><dd className="font-bold text-white" data-sprint-vmax>{speedWithBand(tr.model.vmax, tr.model.vmaxSd)}</dd></div>
-                <div className="rounded-lg bg-white/5 p-2"><dt className={LOOK.detail}>Time to speed up</dt><dd className="font-bold text-white">{tr.model.tau.toFixed(2)} s ± {Math.max(0.01, 2 * tr.model.tauSd).toFixed(2)}</dd></div>
-                <div className="rounded-lg bg-white/5 p-2"><dt className={LOOK.detail}>Starting push</dt><dd className="font-bold text-white">{tr.profile.f0PerKg.toFixed(1)} N/kg{tr.profile.f0N ? ` · ${Math.round(tr.profile.f0N)} N` : ''}</dd></div>
-                <div className="rounded-lg bg-white/5 p-2"><dt className={LOOK.detail}>Max power</dt><dd className="font-bold text-white">{tr.profile.pmaxPerKg.toFixed(1)} W/kg{tr.profile.pmaxW ? ` · ${Math.round(tr.profile.pmaxW)} W` : ''}</dd></div>
+                <div className="rounded-lg bg-fel-wash-5 p-2"><dt className={LOOK.detail}>Top speed (curve)</dt><dd className="font-bold text-white" data-sprint-vmax>{speedWithBand(tr.model.vmax, tr.model.vmaxSd)}</dd></div>
+                <div className="rounded-lg bg-fel-wash-5 p-2"><dt className={LOOK.detail}>Time to speed up</dt><dd className="font-bold text-white">{tr.model.tau.toFixed(2)} s ± {Math.max(0.01, 2 * tr.model.tauSd).toFixed(2)}</dd></div>
+                <div className="rounded-lg bg-fel-wash-5 p-2"><dt className={LOOK.detail}>Starting push</dt><dd className="font-bold text-white">{tr.profile.f0PerKg.toFixed(1)} N/kg{tr.profile.f0N ? ` · ${Math.round(tr.profile.f0N)} N` : ''}</dd></div>
+                <div className="rounded-lg bg-fel-wash-5 p-2"><dt className={LOOK.detail}>Max power</dt><dd className="font-bold text-white">{tr.profile.pmaxPerKg.toFixed(1)} W/kg{tr.profile.pmaxW ? ` · ${Math.round(tr.profile.pmaxW)} W` : ''}</dd></div>
               </dl>
               <p className={LOOK.detail}>{tr.profile.withAir ? 'Air resistance included (from height and body mass).' : 'Per kilogram, without air resistance (no body mass given).'} Strength-to-speed balance (force-velocity slope) {tr.profile.slopePerKg.toFixed(2)}. {FV_SLOPE_LINE}</p>
             </div>

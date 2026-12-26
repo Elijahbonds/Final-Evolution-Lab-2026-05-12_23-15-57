@@ -5,7 +5,7 @@ import { useState } from 'react';
 interface Option { value: string; label: string }
 type Issue = { field: string; message: string };
 
-const input = 'mt-1 w-full rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none placeholder:text-white/50 focus:border-[#F5C518]/70';
+const input = 'mt-1 w-full rounded-md border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 text-sm text-white outline-none placeholder:text-fel-white-50 focus:border-[#F5C518]/70';
 
 /** Posts to /api/creator/inquiry. The server re-validates everything; these checks are only for the user. */
 export function InquiryForm({ budgets, profile, source }: { budgets: readonly Option[]; profile: string | null; source: string }) {
@@ -56,44 +56,44 @@ export function InquiryForm({ budgets, profile, source }: { budgets: readonly Op
 
   const issueFor = (field: string) => issues.find((i) => i.field === field)?.message;
 
-  if (status === 'done') return <p className="mt-4 rounded-md border border-white/10 bg-white/5 px-4 py-3 text-sm text-white/80">{message}</p>;
+  if (status === 'done') return <p className="mt-4 rounded-md border border-fel-wire-10 bg-fel-wash-5 px-4 py-3 text-sm text-fel-white-80">{message}</p>;
 
   return (
     <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2" noValidate>
-      <label className="text-xs text-white/60">Brand
+      <label className="text-xs text-fel-white-60">Brand
         <input name="brand" required maxLength={120} className={input} />
         {issueFor('brand') ? <span className="text-[#ff8b8b]">{issueFor('brand')}</span> : null}
       </label>
-      <label className="text-xs text-white/60">Contact name
+      <label className="text-xs text-fel-white-60">Contact name
         <input name="contactName" required maxLength={120} autoComplete="name" className={input} />
         {issueFor('contactName') ? <span className="text-[#ff8b8b]">{issueFor('contactName')}</span> : null}
       </label>
-      <label className="text-xs text-white/60">Email
+      <label className="text-xs text-fel-white-60">Email
         <input name="email" type="email" required maxLength={200} autoComplete="email" className={input} />
         {issueFor('email') ? <span className="text-[#ff8b8b]">{issueFor('email')}</span> : null}
       </label>
-      <label className="text-xs text-white/60">Budget range
+      <label className="text-xs text-fel-white-60">Budget range
         <select name="budgetRange" required defaultValue="" className={input}>
           <option value="" disabled>Choose one</option>
           {budgets.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
         </select>
         {issueFor('budgetRange') ? <span className="text-[#ff8b8b]">Choose a budget range.</span> : null}
       </label>
-      <label className="text-xs text-white/60 sm:col-span-2">Dates
+      <label className="text-xs text-fel-white-60 sm:col-span-2">Dates
         <input name="dates" maxLength={200} placeholder="Campaign window, event date, or flexible" className={input} />
       </label>
-      <label className="text-xs text-white/60 sm:col-span-2">Deliverables
+      <label className="text-xs text-fel-white-60 sm:col-span-2">Deliverables
         <textarea name="deliverables" required maxLength={1000} rows={3} placeholder="Reels, stories, appearance, usage rights…" className={input} />
         {issueFor('deliverables') ? <span className="text-[#ff8b8b]">{issueFor('deliverables')}</span> : null}
       </label>
-      <label className="text-xs text-white/60 sm:col-span-2">Message
+      <label className="text-xs text-fel-white-60 sm:col-span-2">Message
         <textarea name="message" maxLength={4000} rows={4} className={input} />
       </label>
       {/* Honeypot: hidden from people, filled by bots. A filled value is accepted and dropped. */}
       <div aria-hidden="true" className="absolute left-[-10000px] top-auto h-px w-px overflow-hidden">
         <label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>
-      <label className="flex items-start gap-2 text-xs text-white/70 sm:col-span-2">
+      <label className="flex items-start gap-2 text-xs text-fel-white-70 sm:col-span-2">
         <input name="consent" type="checkbox" required className="mt-0.5" />
         <span>
           I agree that Final Evolution Lab may store these details to reply to this inquiry.
