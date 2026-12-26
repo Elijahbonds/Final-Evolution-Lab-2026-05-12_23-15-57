@@ -1,3 +1,4 @@
+import { SIGNED_FACE_MORPHS, clampSigned, faceMorphsOn } from '@/lib/babylon/core/faceMorphSwitch';
 // THE FACE MORPH LIST, DATA-DRIVEN (IMPROVE (2026-10-06), CREATOR-PLAN phase 4c; moved from 4b).
 //
 // WHY. The Closet's face sliders were a hard-coded table of the forge's seven morphs (faceLong … browRaise), and every
@@ -70,6 +71,18 @@ export function faceMorphList(names: Iterable<unknown>): FaceMorphSlider[] {
   return orderMorphNames(names).map((key) => ({ key, label: labelFor(key) }));
 }
 
+/** Blink, smile, viseme and tongue morphs: expressions, not Closet face sliders while ui.closetFaceMorphs is on. */
+export const EXPRESSION_FACE_MORPHS: ReadonlySet<string> = new Set([
+  'eyeBlinkLeft', 'eyeBlinkRight', 'mouthSmileLeft', 'mouthSmileRight',
+  'jawOpen', 'mouthPucker', 'mouthClosed', 'mouthFV', 'mouthOSH', 'tongueUp',
+]);
+
+/** The Closet's face sliders. While ui.closetFaceMorphs is on, the expression morphs are left out; off, faceMorphList as it is. */
+export function closetFaceSliders(names: Iterable<unknown>, on: boolean = faceMorphsOn()): FaceMorphSlider[] {
+  const all = faceMorphList(names);
+  return on ? all.filter((s) => !EXPRESSION_FACE_MORPHS.has(s.key)) : all;
+}
+
 /**
  * Morph weights, sanitised: finite numbers clamped to 0..1 and rounded to 3 decimals, under valid names only, in the
  * canonical order, at most MAX_FACE_MORPHS. `keepZero` keeps an explicit 0 (the doc's face values may pin a morph to 0
@@ -81,10 +94,11 @@ export function sanitizeMorphWeights(input: unknown, keepZero: boolean): Record<
   const src = input as Record<string, unknown>;
   const names = orderMorphNames(Object.keys(src).filter((k) => typeof src[k] === 'number' && Number.isFinite(src[k] as number)));
   for (const k of names) {
-    const c = Math.max(0, Math.min(1, src[k] as number));
+    const signed = SIGNED_FACE_MORPHS.has(k) && faceMorphsOn();
+    const c = signed ? clampSigned(src[k] as number) : Math.max(0, Math.min(1, src[k] as number));
     const r = Math.round(c * 1000) / 1000;
     // `c > 0`, not `r > 0`: exactly the old sliders rule (a value under 0.0005 is kept, as 0), so an old face round-trips
-    if (c > 0 || keepZero) out[k] = r === 0 ? 0 : r;
+    if (signed ? c !== 0 || keepZero : c > 0 || keepZero) out[k] = r === 0 ? 0 : r;
   }
   return out;
 }
