@@ -125,7 +125,7 @@ export function TeenArenaView({ prize, dailyCap, birthYearHref }: { prize: numbe
           ))}
         </div>
         <button onClick={play} disabled={!pick || busy !== null}
-          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#00FF9D] px-5 py-2.5 font-mono text-sm font-bold text-black disabled:opacity-40">
+          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#00FF9D] px-5 py-2.5 font-mono text-sm font-bold text-black disabled:bg-white/10 disabled:text-white/75">
           {busy === 'play' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}
           {C.play}
         </button>

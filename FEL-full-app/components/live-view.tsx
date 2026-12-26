@@ -91,14 +91,14 @@ export function LiveView({ scheduleEnabled = false }: { scheduleEnabled?: boolea
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-white"><Ticket className="h-4 w-4 text-cyan-400" /> Single Class Pass</div>
           <p className="mt-1 text-xs text-white/50">Drop into any one live class.</p>
-          <button onClick={() => buyPass('class_pass_single')} disabled={!singleOnSale || buying === 'class_pass_single'} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 py-2 text-sm font-bold text-white transition hover:bg-white/20 disabled:opacity-60">
+          <button onClick={() => buyPass('class_pass_single')} disabled={!singleOnSale || buying === 'class_pass_single'} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 py-2 text-sm font-bold text-white transition hover:bg-white/20 disabled:bg-white/[0.06] disabled:text-white/75">
             {!singleOnSale ? 'Not on sale yet' : <>{buying === 'class_pass_single' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-purple-300" />} 40 shards</>}
           </button>
         </div>
         <div className="rounded-2xl border border-purple-400/30 bg-purple-400/[0.06] p-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-white"><Ticket className="h-4 w-4 text-purple-300" /> Monthly All-Access</div>
           <p className="mt-1 text-xs text-white/50">Unlimited live classes for a month.</p>
-          <button onClick={() => buyPass('class_monthly')} disabled={!monthlyOnSale || buying === 'class_monthly'} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-purple-500 py-2 text-sm font-bold text-white transition hover:bg-purple-400 disabled:opacity-60">
+          <button onClick={() => buyPass('class_monthly')} disabled={!monthlyOnSale || buying === 'class_monthly'} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-purple-500 py-2 text-sm font-bold text-white transition hover:bg-purple-400 disabled:bg-white/[0.06] disabled:text-white/75">
             {!monthlyOnSale ? 'Not on sale yet' : <>{buying === 'class_monthly' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} 300 shards</>}
           </button>
         </div>
