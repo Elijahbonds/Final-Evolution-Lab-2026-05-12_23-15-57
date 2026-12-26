@@ -136,13 +136,14 @@ export function sparse(P: readonly V3[], tol: number): number[] {
   return [...keep].sort((a, b) => a - b);
 }
 
-export interface LockLook { band: number; wide: number; shade?: number; streak?: number; chain?: number; /** the last share of the sheet it shows */ v1?: number; v0?: number; flat?: boolean; tol?: number; alpha?: (t: number) => number; /** soon as wide as it gets */ blunt?: boolean; /** it starts among other hair: no thinning and no shadow at its root */ inner?: boolean; /** the shade it leaves the hair under it with (a share of its own) */ from?: number; along0?: number }
+export interface LockLook { /** a short hair standing on skin or a bed: lit as the place it grows on. By its own face the few that stand up looked away from the eye and drew black (fineShade.ts) */ short?: boolean; band: number; wide: number; shade?: number; streak?: number; chain?: number; /** the last share of the sheet it shows */ v1?: number; v0?: number; flat?: boolean; tol?: number; alpha?: (t: number) => number; /** soon as wide as it gets */ blunt?: boolean; /** it starts among other hair: no thinning and no shadow at its root */ inner?: boolean; /** the shade it leaves the hair under it with (a share of its own) */ from?: number; along0?: number }
+const mixV = (a: V3, b: V3, t: number): V3 => (t <= 0 ? a : [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]);
 /** One flat lock along a path, its face turned the way N looks, a little bowed. `at`: where along the whole hair this piece starts (0..1) and ends. */
 export function lock(c: Ctx, P: readonly V3[], N: readonly V3[], o: LockLook, at: [number, number] = [0, 1]): void {
   const g = c.g, keep = sparse(P, o.tol ?? (c.tier === 'desktop' ? 0.0011 : 0.0028)), S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + len(sub(P[i], P[i - 1])));
   const total = S[P.length - 1] || 1, three = !o.flat && c.tier === 'desktop'; let last: number[] = [];
   g.with({ chain: o.chain ?? -1, streak: o.streak ?? 0 }, () => keep.forEach((i, j) => {
-    const t = mix(at[0], at[1], S[i] / total), T = norm(sub(P[Math.min(P.length - 1, i + 1)], P[Math.max(0, i - 1)])), side = norm(cross(T, N[i])), n = norm(cross(side, T));
+    const t = mix(at[0], at[1], S[i] / total), T = norm(sub(P[Math.min(P.length - 1, i + 1)], P[Math.max(0, i - 1)])), side = norm(cross(T, N[i])), n = norm(mixV(norm(cross(side, T)), N[i], o.short ? 0.85 : smooth(0.4, 0.75, Math.abs(dot(T, N[i])))));
     const far = at[0] > 0 ? 1 : S[i], w = o.wide * (o.blunt ? smooth(-0.01, 0.014, far) : smooth(-0.012, 0.03, far)) * keyed([[0, 1], [0.75, 1], [1, 0.72]], t) / 2, v = mix(o.v0 ?? 0.01, o.v1 ?? 0.99, t), gp = (p: V3): GP => ({ p, along: mix(o.along0 ?? 0, 1, t), root: 0, ...(o.streak ? { streak: o.streak * smooth(0.02, 0.09, far) } : {}), shade: mix(o.from ?? Math.min(o.inner ? 0.9 : 0.74, o.shade ?? 1), o.shade ?? 1, smooth(0, 0.04, far)), alpha: o.alpha?.(t) ?? mix(o.inner ? 0.42 : 0.45, 1, smooth(0, o.inner ? 0.05 : 0.028, far)) });
     // (a phone's wide flat strand bends with the head across its width too: over the corner of the forehead its edge stood out like a folded card)
     const hug = (e: V3): V3 => { if (c.tier !== 'mobile' || P[i][1] < c.k.L.ear.y) return e; const [a, b] = angOf(P[i][0], P[i][1], P[i][2]), [ea, eb] = angOf(e[0], e[1], e[2]), most = c.k.r(ea, eb) + Math.max(0, len(P[i]) - c.k.r(a, b)) + 0.0008, l = len(e); return l > most ? scale(e, most / l) : e; };
@@ -170,6 +171,8 @@ export interface FallSpec {
   snug?: number;
   /** past the widest part of the head it hangs from there: never back in toward the neck */
   straight?: boolean;
+  /** it lies down from its very root: a wide strand that rose first stood at the hairline like a slat */
+  lies?: boolean;
   /** where the parting runs (x): beside it hair lies low, or its edge stood up over the parting and one saw in under it */
   part?: number;
 }
@@ -189,7 +192,7 @@ export function fall(c: Ctx, q: Spot, o: FallSpec): { P: V3[]; N: V3[] } {
     if (x[1] > chinY) {
       // the skull without the ears: hair passes over them (they are flat under it), it never catches on them
       const R = len(x), need = Math.max(k.r(a, b) + want, k.r(a, b, true) + 0.002 * smooth(0.02, 0.06, l) - 0.012 * (1 - smooth(0.02, 0.05, l)));
-      n = dirOf(a, b); if (R < need) x = scale(n, need); else if (R > need + (o.straight ? 0.001 : 0.003) && l > (o.straight ? 0 : 0.03) && x[1] > (o.straight ? L.ear.y + 0.012 : L.ear.bottom)) x = scale(n, mix(R, need + (o.straight ? 0.001 : 0.003), o.straight ? 0.6 : 0.35));
+      n = dirOf(a, b); if (R < need) x = scale(n, need); else if (R > need + (o.straight ? 0.001 : o.lies ? 0.0014 : 0.003) && l > (o.straight || o.lies ? 0 : 0.03) && x[1] > (o.straight ? L.ear.y + 0.012 : L.ear.bottom)) x = scale(n, mix(R, need + (o.straight ? 0.001 : o.lies ? 0.0014 : 0.003), o.straight || o.lies ? 0.6 : 0.35));
     } else {
       // over the shoulder: in front of it or behind it, never out along the arm. In front it hangs straight down and only comes forward to clear the chest
       if (Math.abs(a) < 84 * DEG) {
