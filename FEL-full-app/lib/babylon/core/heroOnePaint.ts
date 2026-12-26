@@ -233,7 +233,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         #endif
         #ifdef FEL_HP_LINE
         uniform sampler2D felHpLine;
-        float felHpInked = 0.0;
+        float felHpInked = 0.0, felHpDim = 0.0;
         float felHpH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float felHpN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(felHpH(i), felHpH(i + vec2(1.0, 0.0)), f.x), mix(felHpH(i + vec2(0.0, 1.0)), felHpH(i + vec2(1.0, 1.0)), f.x), f.y); }
         #endif
@@ -343,6 +343,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           vec2 e = vAlbedoUV - (vAlbedoUV.y > vAlbedoUV.x ? vec2(${EYE_AT[0].map((v) => v.toFixed(3)).join(', ')}) : vec2(${EYE_AT[1].map((v) => v.toFixed(3)).join(', ')}));
           float lid = max(smoothstep(${LID_SHADE[0].toFixed(3)}, ${LID_SHADE[1].toFixed(3)}, -e.y), 0.7 * smoothstep(0.09, 0.19, abs(e.x)));
           surfaceAlbedo *= mix(felHpTone.w * (1.0 - ${LID_SHADE[2].toFixed(2)} * lid * (1.0 - smoothstep(0.6, 1.0, felHpTone.w))), 1.0, t);
+          felHpDim = (1.0 - smoothstep(0.5, 1.0, felHpTone.w)) * mix(0.62, 0.85, lid);
         }
         #endif
       `,
@@ -356,6 +357,10 @@ export class HeroPaintPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
         #if defined(FEL_HP_LINE) && defined(FEL_HP_SKIN) && defined(SPECULARTERM)
         finalSpecularScaled *= 1.0 - 0.8 * felHpInked;
+        #endif
+        // (an eye in its socket mirrors lid and cheek, not the open sky: on a deep skin that mirror was most of the light in it, and made a brown iris grey)
+        #if defined(FEL_HP_EYES) && defined(REFLECTION)
+        finalRadianceScaled *= 1.0 - felHpDim;
         #endif
         #if defined(FEL_HP_CLOTH) && !defined(EMISSIVE)
         finalEmissive = surfaceAlbedo * finalEmissive;
