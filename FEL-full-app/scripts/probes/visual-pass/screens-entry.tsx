@@ -9,7 +9,7 @@ import { ErrorScreen, LoadingScreen } from '@/components/ui/fel/page-states';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each page takes its own props; the scene supplies them
 type PageModule = { default: (props: any) => Promise<ReactNode> | ReactNode };
 
-const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; load: () => Promise<PageModule>; props?: Record<string, unknown> }> = {
+const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; wallet?: { coins: number; shards: number; lc: number }; load: () => Promise<PageModule>; props?: Record<string, unknown> }> = {
   'landing': { path: '/', signedIn: false, load: () => import('@/app/page'), props: { searchParams: {}, params: {} } },
   'login': { path: '/login', signedIn: false, load: () => import('@/app/login/page'), props: { searchParams: {}, params: {} } },
   'signup': { path: '/signup', signedIn: false, load: () => import('@/app/signup/page'), props: { searchParams: {}, params: {} } },
@@ -45,6 +45,8 @@ const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; l
   'creator': { path: '/creator', signedIn: true, load: () => import('@/app/creator/page'), props: { searchParams: {}, params: {} } },
   'create': { path: '/create', signedIn: true, load: () => import('@/app/create/page'), props: { searchParams: {}, params: {} } },
   'store': { path: '/store', signedIn: true, load: () => import('@/app/store/page'), props: { searchParams: {}, params: {} } },
+  // QUALITY-PLAN Q4: the same page for a player who holds Lab Credits (the top bar names the one balance)
+  'store-held': { path: '/store', signedIn: true, wallet: { coins: 500, shards: 3, lc: 240 }, load: () => import('@/app/store/page'), props: { searchParams: {}, params: {} } },
   'shop': { path: '/shop', signedIn: true, load: () => import('@/app/shop/page'), props: { searchParams: {}, params: {} } },
   'wallet': { path: '/wallet', signedIn: true, load: () => import('@/app/wallet/page'), props: { searchParams: {}, params: {} } },
   'market': { path: '/market', signedIn: true, load: () => import('@/app/market/page'), props: { searchParams: {}, params: {} } },
@@ -91,6 +93,7 @@ try { localStorage.clear(); } catch { /* a fresh page anyway */ }
 window.fetch = (async (input: RequestInfo | URL) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const path = url.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+  if (path === '/api/v1/wallet' && cfg.wallet) return Response.json(cfg.wallet);
   if (path === '/api/profile') return Response.json({ profile: { xp: 0 }, role: 'user', prq: null });
   // routes whose clients read a nested shape: unanswered, so the client keeps its own empty state
   if (path === '/api/health/consent') return Response.json({ error: 'not_found' }, { status: 404 });

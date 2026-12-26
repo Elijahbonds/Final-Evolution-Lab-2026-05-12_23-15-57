@@ -19,6 +19,7 @@ import { signOut, useSession } from 'next-auth/react';
 import { BarChart3, BookOpen, LogOut } from 'lucide-react';
 import { WALLET_REFRESH_EVENT } from '@/components/wallet-chip';
 import { DualWalletChip } from '@/components/dual-wallet-chip';
+import { STORE_HOME } from '@/lib/nav/store';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
 import { TabBar, chromeHiddenFor } from '@/components/shell/tab-bar';
 import { isSignedInOnly } from '@/lib/screen/config';
@@ -79,6 +80,7 @@ export function StatusRail() {
     };
   }, [status]);
 
+  const [creditsShown, setCreditsShown] = useState(false);
   const ring = data && data.prq.score !== null ? ringGeometry(28, 6, data.prq.score, 100) : null;
   const compact = compactAppHeader();
   // A running mode gets the whole screen. A signed-out visitor gets PublicTopBar, which the legal pages mount.
@@ -140,8 +142,12 @@ export function StatusRail() {
                 {!data || data.prq.score === null ? '—' : Math.round(data.prq.score)}
                 {data && <span className="hidden text-fel-dim sm:inline">{data.prq.status}</span>}
               </Link>}
-              <Link href="/store" aria-label={t('shell.rail.openStore')} className="inline-flex min-h-11 items-center transition-transform active:scale-95">
-                <DualWalletChip />
+              {/* QUALITY-PLAN Q4 (owner, 2026-12-26): Lab Credits only, by name, and only when the player holds some. With
+                  nothing to show the link takes no room and is not a stop for the keyboard or a screen reader. */}
+              <Link href={STORE_HOME} aria-label={t('shell.rail.openStore')} className="inline-flex min-h-11 items-center transition-transform active:scale-95"
+                tabIndex={creditsShown ? undefined : -1} aria-hidden={creditsShown ? undefined : true} data-rail-credits={creditsShown ? 'shown' : 'none'}
+                style={creditsShown ? undefined : { width: 0, marginLeft: -8, pointerEvents: 'none' }}>
+                <DualWalletChip onHeld={setCreditsShown} />
               </Link>
               {data?.isAdmin && (
                 <>

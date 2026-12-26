@@ -17,15 +17,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
-import { Coins, Gem, Landmark } from 'lucide-react';
+import { Landmark } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { WALLET_EARN_EVENT, WALLET_SYNC_EVENT, reportEarn, type WalletEarnDetail, type WalletSyncDetail } from '@/lib/wallet/client';
-import { shardSaleCopy } from '@/lib/wallet/purchases';
 // LANG-PASS B10: the chip's tooltips are the one sentence per currency (were "Coins — earned by playing, buyable in the shop",
 // "Credits — arena stake & shop").
-import { CURRENCY_LINE } from '@/lib/wallet/currencyCopy';
-import { usePurchasesEnabled } from '@/lib/wallet/use-purchases-enabled';
+import { CURRENCY_LINE, CURRENCY_NAME } from '@/lib/wallet/currencyCopy';
 import { refundToastTexts, unseenRefundNotes, type RefundNote } from '@/lib/wallet/dead-buys';
 import { ptDay } from '@/lib/wallet/dailyKey';
 
@@ -66,6 +64,8 @@ function showRefundNotes(notes: unknown): void {
 
 interface DualWalletChipProps {
   className?: string;
+  /** told whether the chip is showing anything (a Lab Credits balance above zero), so the bar can drop its link when not */
+  onHeld?: (held: boolean) => void;
 }
 
 function useCountUp() {
@@ -81,11 +81,9 @@ function useCountUp() {
   return { display, set };
 }
 
-export function DualWalletChip({ className }: DualWalletChipProps) {
+export function DualWalletChip({ className, onHeld }: DualWalletChipProps) {
   const [state, setState] = useState<FetchState>('loading');
-  // FEATURES-UX-SHOP: the tooltip said shards are "bought as packs in the Shard Store" on every page while the store said
-  // COMING SOON — it now reads the same purchases truth as the stores.
-  const shardsTitle = shardSaleCopy(usePurchasesEnabled()).chipShardsTitle;
+  const [held, setHeld] = useState(0);
   const coins = useCountUp();
   const shards = useCountUp();
   const lc = useCountUp();   // lab credits — the arena's and the shop's currency, folded into the wallet 2026-09-04
@@ -132,6 +130,7 @@ export function DualWalletChip({ className }: DualWalletChipProps) {
       coins.set(Number.isFinite(data.coins) ? data.coins : 0);
       shards.set(Number.isFinite(data.shards) ? data.shards : 0);
       lc.set(Number.isFinite(data.lc ?? NaN) ? (data.lc as number) : 0);
+      setHeld(Number.isFinite(data.lc ?? NaN) ? (data.lc as number) : 0);
       setState('ready');
       showRefundNotes(data.refund_notes);
     } catch {
@@ -148,7 +147,7 @@ export function DualWalletChip({ className }: DualWalletChipProps) {
       if (detail?.balances) {
         coins.set(detail.balances.coins);
         shards.set(detail.balances.shards);
-        if (typeof detail.balances.lc === 'number') lc.set(detail.balances.lc);
+        if (typeof detail.balances.lc === 'number') { lc.set(detail.balances.lc); setHeld(detail.balances.lc); }
         setState('ready');
       }
       const g = detail?.granted;
@@ -199,57 +198,34 @@ export function DualWalletChip({ className }: DualWalletChipProps) {
     };
   }, [refresh, coins, shards, lc]);
 
+  // QUALITY-PLAN Q4 (owner, 2026-12-26): "the top bar shows Lab Credits only, named, and only when held". Layout only:
+  // the three balances, the daily claim and every earn are exactly as they were (coins and shards are on /wallet and in
+  // the Store); the bar stopped showing three unnamed "0 0 0" chips. `held` is the last Lab Credits balance read.
+  const shown = state === 'ready' && held > 0;
+  useEffect(() => { onHeld?.(shown); }, [shown, onHeld]);
+
   return (
     <div
       className={cn('relative inline-flex items-center gap-1.5', className)}
-      aria-label="Coins, shards and lab credits balance"
+      aria-label={shown ? `${CURRENCY_NAME.lc} balance` : undefined}
+      data-wallet-chip={shown ? 'lc' : 'empty'}
     >
       <span role="status" aria-live="polite" data-wallet-gain={gain ? '1' : '0'}
-        className={cn('pointer-events-none absolute left-0 top-full z-10 mt-1 whitespace-nowrap rounded-md bg-fel-gold px-2 py-0.5 font-mono text-xs font-bold text-black transition-opacity', gain ? 'opacity-100' : 'opacity-0')}>
+        className={cn('pointer-events-none absolute right-0 top-full z-10 mt-1 whitespace-nowrap rounded-md bg-fel-gold px-2 py-0.5 font-mono text-xs font-bold text-black transition-opacity', gain ? 'opacity-100' : 'opacity-0')}>
         {gain ?? ''}
       </span>
-      {/* Coins */}
-      <span
-        className="inline-flex items-center gap-1.5 rounded-md border border-fel-gold/40 bg-fel-gold/5 px-2.5 py-1 font-mono text-xs text-fel-gold"
-        title={CURRENCY_LINE.coins}
-      >
-        <Coins className="h-3.5 w-3.5" aria-hidden="true" />
-        {state === 'error' ? (
-          <span className="tabular-nums">—</span>
-        ) : (
-          <motion.span className={cn('tabular-nums', state === 'loading' && 'animate-pulse opacity-60')}>
-            {coins.display}
-          </motion.span>
-        )}
-      </span>
-      {/* Shards */}
-      <span
-        className="inline-flex items-center gap-1.5 rounded-md border border-fel-violet/40 bg-fel-violet/5 px-2.5 py-1 font-mono text-xs text-[#C79BFF]"
-        title={shardsTitle}
-      >
-        <Gem className="h-3.5 w-3.5" aria-hidden="true" />
-        {state === 'error' ? (
-          <span className="tabular-nums">—</span>
-        ) : (
-          <motion.span className={cn('tabular-nums', state === 'loading' && 'animate-pulse opacity-60')}>
-            {shards.display}
-          </motion.span>
-        )}
-      </span>
-      {/* Lab credits — the arena's and the shop's currency, folded into the wallet 2026-09-04 */}
-      <span
-        className="inline-flex items-center gap-1.5 rounded-md border border-fel-cyan/40 bg-fel-cyan/5 px-2.5 py-1 font-mono text-xs text-[#7FEFFF]"
-        title={CURRENCY_LINE.lc}
-      >
-        <Landmark className="h-3.5 w-3.5" aria-hidden="true" />
-        {state === 'error' ? (
-          <span className="tabular-nums">—</span>
-        ) : (
-          <motion.span className={cn('tabular-nums', state === 'loading' && 'animate-pulse opacity-60')}>
-            {lc.display}
-          </motion.span>
-        )}
-      </span>
+      {/* Lab Credits: the arena's and the shop's currency, by name */}
+      {shown && (
+        <span
+          className="inline-flex items-center gap-1.5 rounded-md border border-fel-cyan/40 bg-fel-cyan/5 px-2.5 py-1 font-mono text-xs text-fel-cyan"
+          title={CURRENCY_LINE.lc}
+          data-wallet-lc
+        >
+          <Landmark className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="font-sans font-semibold">{CURRENCY_NAME.lc}</span>
+          <motion.span className="tabular-nums">{lc.display}</motion.span>
+        </span>
+      )}
     </div>
   );
 }

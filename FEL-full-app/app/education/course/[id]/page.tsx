@@ -6,6 +6,7 @@ import { readCourse } from '@/lib/teach/api';
 import { PLAYBOOK_COURSE_ID, playbookCourse } from '@/lib/teach/playbookCourse';
 import { sessionUserId, teachApiDeps } from '@/lib/teach/server';
 import { TEACH_LOOK as L } from '@/components/teach/look';
+import { roomOpen } from '@/lib/nav/rooms';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,7 @@ export default async function CoursePage({ params, searchParams }: { params: { i
           <div className="space-y-1 pt-2">
             <p className={L.label} data-course-name>{course.title}</p>
             {/* PLAT-P10: the door to teaching (the teacher platform's home), below the lesson */}
-            <Link href="/teach" className={`${L.label} inline-flex min-h-11 items-center text-fel-cyan`} data-course-teach-door>Teach a course on FEL</Link>
+            {roomOpen('/teach') && <Link href="/teach" className={`${L.label} inline-flex min-h-11 items-center text-fel-cyan`} data-course-teach-door>Teach a course on FEL</Link>}
           </div>
         )} />
       </main>

@@ -10,6 +10,7 @@ import { purchasesEnabledFromEnv, shardSaleCopy } from '@/lib/wallet/purchases';
 import { allowlistPermits } from '@/lib/payments/allowlist';
 import { DEFAULT_REWARD_RULES, REASON } from '@/lib/wallet/reward-rules';
 import { Title } from '@/components/ui/fel/title';
+import { StoreTabs } from '@/components/shop/store-tabs';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +28,7 @@ export default async function WalletPage() {
   const lc = (code: string) => `+${DEFAULT_REWARD_RULES[code]?.baseAmount ?? 0} LC`;
   return (
     <div className="min-h-screen bg-fel-bg">
+      <StoreTabs current="/wallet" />
       <main className={L.page}>
         <p className={L.eyebrow}>Wallet</p>
         <Title className="mb-6 mt-2">Your balances</Title>

@@ -7,6 +7,7 @@ import { prisma } from '@/lib/db';
 import { readWallet } from '@/lib/wallet/wallet-service';
 import { ownedFromEntitlements } from '@/lib/cards/boosts';
 import { BoostShelf } from '@/components/cards/boost-shelf';
+import { StoreTabs } from '@/components/shop/store-tabs';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,7 @@ export default async function CardsPage() {
   ]);
   return (
     <div className="min-h-screen bg-fel-bg pb-20">
+      <StoreTabs current="/cards" />
       <CardsView />
       <div className="mx-auto max-w-[1100px] px-4"><BoostShelf shards={wallet?.shards ?? 0} owned={ownedFromEntitlements(entitlements.map((e) => e.skuId))} /></div>
     </div>

@@ -8,6 +8,8 @@
 // them, listed small, in one row, in the tab they belong to. lib/nav/reachability.test.ts walks the app directory
 // and fails if a route exists with nothing pointing at it, so the next thing that gets built cannot go quiet.
 
+import { openOrPinned } from './rooms';
+
 export interface Door { href: string; label: string; tab: 'play' | 'train' | 'profile' }
 
 /**
@@ -55,6 +57,17 @@ export const DOORS: Door[] = [
   { href: '/support', label: 'Support', tab: 'profile' },
 ];
 
+/**
+ * The doors a tab SHOWS. QUALITY-PLAN Q12 (owner, 2026-12-26): a room that is not open is off the menus and still opens by
+ * its address (lib/nav/rooms.ts is the one list; reopening a room is one line there). DOORS itself keeps every room, so
+ * the orphan test still finds a pointer to each page and a reopened room comes back in the place it had.
+ */
 export function doorsFor(tab: Door['tab']): Door[] {
+  // two doors are still pinned by older tests (rooms.ts `doorPinnedBy`); they leave the row when those tests are updated
+  return openOrPinned(DOORS.filter((d) => d.tab === tab));
+}
+
+/** Every door of a tab, the closed rooms included (the list a reopened room returns to). */
+export function allDoorsFor(tab: Door['tab']): Door[] {
   return DOORS.filter((d) => d.tab === tab);
 }

@@ -1,10 +1,10 @@
 {
  "measured": "2026-12-26",
  "total": {
-  "hex": 3461,
-  "arbitrary": 1482,
+  "hex": 3459,
+  "arbitrary": 1480,
   "alpha": 5448,
-  "token": 2154
+  "token": 2157
  },
  "areas": {
   "app/(root)": {
@@ -197,7 +197,7 @@
    "hex": 0,
    "arbitrary": 0,
    "alpha": 0,
-   "token": 2
+   "token": 3
   },
   "app/media-kit": {
    "hex": 7,
@@ -422,10 +422,10 @@
    "token": 1
   },
   "components/(root)": {
-   "hex": 236,
-   "arbitrary": 150,
+   "hex": 234,
+   "arbitrary": 148,
    "alpha": 364,
-   "token": 153
+   "token": 149
   },
   "components/account": {
    "hex": 3,
@@ -869,7 +869,7 @@
    "hex": 0,
    "arbitrary": 0,
    "alpha": 0,
-   "token": 2
+   "token": 8
   },
   "components/signature": {
    "hex": 7,
