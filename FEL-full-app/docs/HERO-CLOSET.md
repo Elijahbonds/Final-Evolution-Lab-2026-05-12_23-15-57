@@ -192,9 +192,10 @@ time, so a frame counts at its fastest over the runs, which takes out what else 
 
 | mode (way up) | runs each | half the frames under, today / him / her | the slowest 5 % over | textures, MB | row | draws at worst | row |
 |---|---|---|---|---|---|---|---|
-| 1v1 (upright) | 1 | 62.0 / 57.8 / 56.5 ms | 107.5 / 96.3 / 97.8 ms | 135 / 112 / 112 | 156 | 86 / 73 / 73 | 126 |
+| 1v1 (upright) | 3 | 50.8 / 48.0 / 47.4 ms | 73.3 / 71.1 / 75.5 ms | 135 / 112 / 112 | 156 | 86 / 73 / 73 | 126 |
 | 3v3 (upright) | 4 | 78.0 / 75.7 / 77.6 ms | 115.1 / 105.2 / 109.5 ms | 171 / 148 / 148 | 174 | 185 / 176 / 177 | 208 |
 | 3v3 (sideways) | 3 | 78.4 / 76.1 / 74.4 ms | 109.1 / 105.7 / 105.4 ms | 171 / 148 / 148 | 174 | 187 / 174 / 174 | 208 |
+| 3-Point (upright) | 2 | 65.9 / 65.0 / 64.9 ms | 115.1 / 100.5 / 102.0 ms | 164 / 140 / 140 | 173 | 149 / 136 / 136 | 264 |
 | Dunk (upright) | 3 | 45.6 / 41.2 / 39.1 ms | 62.9 / 58.0 / 55.9 ms | 203 / 191 / 191 | 220 | 82 / 69 / 69 | 155 |
 
 The milliseconds are this test machine's, not a phone's: they compare the columns with each other. What is not in the table yet is being measured.
@@ -217,7 +218,16 @@ each): face, bare skin, uniform, three maps each, plus the hair's two and nothin
 win there. `art.heroMaps` (1, `lib/babylon/scene/heroMapCap.ts`) lets the hair, the three shine maps and the bare skin's one even colour go up at 1024 and the
 shoes' shine, the eyes and the teeth at 512: about 153 MB for him and 143 MB for her. The face, the uniform and every relief stay whole. A player with another
 haircut wears a second face without the painted stubble, so in a match the made face and hair they never show go up small: about 162 MB, where it was 334.
-New numbers, measured: MAPS_TABLE
+Measured in the running game (`scripts/probes/swap-in/textures.mts`, pictures only, without the screens the game draws into): he holds 153 MB, she 153 MB. The list then reads
+
+| mode | him | her | him with another haircut |
+|---|---|---|---|
+| Dunk | 307 MB | 307 MB | 315 MB |
+| 3v3 | 386 MB | | 395 MB |
+| 3-Point | 339 MB | | |
+| 1v1 | 337 MB | 337 MB | |
+
+These are not to be set beside the 294 to 510 MB above, which count those screens too; the same count for the new maps comes with the mode pictures.
 
 His eleven maps are 259 MB and hers 227 MB, because the computer files hold plain pictures. That is one body. **Before the opponents and teammates change over on a
 computer, the maps have to be shared or made smaller**: his two hair maps at half size give back 32 MB, the three shine maps at half size 48 MB, and compressed maps
