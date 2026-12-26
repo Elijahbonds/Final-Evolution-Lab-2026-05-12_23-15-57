@@ -252,6 +252,8 @@
  },
  "open_eyes": 0.03,
  "rest": {"mouthSmileLeft": 0.18, "mouthSmileRight": 0.18, "browInnerUp": 0.14, "mouthPressLeft": 0.3, "mouthPressRight": 0.3},
+  "cheek": 24,
+  "round_skull": true,
   "sculpt": [
     [0, 1.566, 0.167, 0, 0.4, 1.0],
     [0, 1.577, 0.16, 0, 0, 0.8],

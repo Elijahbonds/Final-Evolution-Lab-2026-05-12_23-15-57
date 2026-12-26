@@ -266,6 +266,8 @@
  "brow_style": "eyebrow002",
  "brow_fit": "surface",
  "brow_level": 0.0036,
+  "cheek": 24,
+  "round_skull": true,
   "sculpt": [
     [0, 1.566, 0.167, 0, 0.4, 1.0],
     [0, 1.577, 0.16, 0, 0, 0.8],

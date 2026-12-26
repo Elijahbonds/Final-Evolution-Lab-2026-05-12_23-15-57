@@ -94,6 +94,7 @@ def build_body(app, data, who):
     k = head[:, None]; P = P0 + low * (1 - k) + dh * k
     mv = np.array(body.get('head_move', [0, 0, 0]), float); lift = smoothstep(1.415, 1.535, y) * smoothstep(.20, .12, np.abs(P0[:, 0])); P = P + mv * lift[:, None]      # a head carried higher or further forward than the kit's on the same joints: the neck stretches evenly to meet it
     cut = sculpt(who['sculpt'], C) if who.get('sculpt') else np.zeros_like(P); P = P + cut
+    if who.get('cheek'): P = P + cheek_plane(P, C, d['idx'], weld, who['cheek'])
     ext = np.full((n, 3), np.nan); Q = np.linalg.lstsq(np.c_[X[k2b][h], np.ones(h.sum())], P0[h], rcond=None)[0]; eyes = []      # MakeHuman's helper parts of the head, moved with it
     head_at = lambda ids: (np.c_[X[ids], np.ones(len(ids))] @ Q + H[ids] * scale - (H[k2b] * scale)[ref].mean(0) - at) * hs + at
     for g_ in ('helper-l-eye', 'helper-r-eye'): q = head_at(np.array(sorted(base.groups[g_]))) + mv; c = np.linalg.lstsq(np.c_[2 * q, np.ones(len(q))], (q * q).sum(1), rcond=None)[0]; eyes.append((c[:3], float(np.sqrt(c[3] + c[:3] @ c[:3]))))
@@ -112,6 +113,15 @@ def sculpt(pts, C):
     A = np.array(pts, float); c, v = A[:, :3], A[:, 3:6] / 1000; off = np.abs(c[:, 0]) > 1e-4; c = np.r_[c, c[off] * [-1, 1, 1]]; v = np.r_[v, v[off] * [-1, 1, 1]]; g = lambda a: np.sqrt(((a[:, None] - c[None]) ** 2).sum(2) + .009 ** 2)
     w = np.linalg.solve(np.block([[-g(c) + 1e-4 * np.eye(len(c)), np.ones((len(c), 1))], [np.ones((1, len(c))), np.zeros((1, 1))]]), np.r_[v, np.zeros((1, 3))]); out = np.zeros_like(C); near = C[:, 1] > 1.40
     out[near] = -g(C[near]) @ w[:-1] + w[-1]; return out
+
+def cheek_plane(P, C, F, weld, rounds):
+    """The small creases between nose and jaw eased into one plane: neighbours averaged, then pushed back out (Taubin), so the cheek does not sink."""
+    n = weld.max() + 1; Q = np.zeros((n, 3)); Q[weld] = P; R = np.zeros((n, 3)); R[weld] = C; G = weld[F]; e = np.unique(np.sort(np.concatenate([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]]), 1), axis=0); e = e[e[:, 0] != e[:, 1]]; e = np.r_[e, e[:, ::-1]]; k = np.maximum(np.bincount(e[:, 0], minlength=n), 1)[:, None]
+    x = np.abs(R[:, 0]); y, z = R[:, 1], R[:, 2]; N = np.zeros((n, 3)); N[weld] = vnormals(P, F, weld); out = np.sign(R[:, 0]) * N[:, 0] + .6 * N[:, 2] > .15
+    m = (smoothstep(.034, .046, x) * smoothstep(1.510, 1.526, y) * smoothstep(1.596, 1.582, y) * smoothstep(.030, .050, z) * out)[:, None]; S = Q.copy()
+    for i in range(rounds):
+        for lam in (.6, -.52): S = S + lam * m * (np.stack([np.bincount(e[:, 0], S[e[:, 1], j], n) for j in range(3)], 1) / k - S)
+    d = S - Q; print('cheek eased: mean', (np.linalg.norm(d, axis=1)[m[:, 0] > .5].mean() * 1000).round(2), 'most', (np.linalg.norm(d, axis=1).max() * 1000).round(2), 'mm'); return d[weld]
 
 def finger_sets(base, k2b, W, X, P0, low, R, K):
     """The joints of all ten fingers in the kit's place, and how much of each joint every skin point takes."""
