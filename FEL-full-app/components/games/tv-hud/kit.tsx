@@ -100,7 +100,8 @@ export const HUD_SHEET_ATTR = 'data-hud-sheet';
  * card's title is the same two). `aside` is a second column on a wide screen and a block under the actions on a narrow one
  * (the pause's controls): it scrolls inside the card, so nothing is cut off and the actions never leave the screen.
  * Upright the card starts 64 px down, under the shell's capture menu (⋯, top-left, 68 px tall, drawn over every layer); on a short
- * sideways screen it ends 56 px up, over the shell's bottom-centre buttons.
+ * sideways screen it ends 56 px up, over the shell's bottom-centre buttons. A desktop or TV keeps the 64 px at the top: the
+ * shell's buttons are along the top there (seen at 1440 x 900: with 16 px the card's edge ran under them).
  */
 export function HudSheet({ title, eyebrow, accent, children, aside, footer, label, className = '', ...rest }: {
   title: ReactNode;
@@ -119,7 +120,7 @@ export function HudSheet({ title, eyebrow, accent, children, aside, footer, labe
   const accentStyle: CSSProperties | undefined = accent ? { color: accent } : undefined;
   return (
     <div {...{ [HUD_SHEET_ATTR]: '' }} {...rest}
-      className={`absolute inset-0 z-[25] flex items-center justify-center bg-fel-backdrop-80 px-4 pb-4 pt-16 font-sans landscape:pt-4 [@media(orientation:landscape)_and_(max-height:520px)]:pb-14 ${className}`}>
+      className={`absolute inset-0 z-[25] flex items-center justify-center bg-fel-backdrop-80 px-4 pb-4 pt-16 font-sans [@media(orientation:landscape)_and_(max-height:520px)]:pb-14 [@media(orientation:landscape)_and_(max-height:520px)]:pt-4 ${className}`}>
       <div role="dialog" aria-modal="true" aria-label={label}
         className={`flex max-h-full w-full min-h-0 flex-col gap-4 rounded-[20px] border border-fel-line bg-fel-surface p-5 text-fel-text shadow-2xl ${aside ? 'max-w-sm landscape:max-w-3xl landscape:flex-row landscape:items-stretch' : 'max-w-sm'}`}>
         <div className="flex min-w-0 shrink-0 flex-col gap-3 landscape:w-64">
