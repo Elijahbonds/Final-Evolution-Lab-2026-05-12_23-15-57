@@ -1018,9 +1018,9 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
                         <div key={w.itemId} data-item={w.itemId} className="rounded-xl border p-3 transition" style={{ borderColor: isOn ? w.accent : 'rgba(255,255,255,0.1)', backgroundColor: isOn ? `${w.accent}18` : 'rgba(255,255,255,0.02)' }}>
                           <div className="mb-2 h-10 rounded-lg" style={{ background: `linear-gradient(135deg, ${w.accent}, transparent)` }} />
                           <div className="text-xs font-semibold text-white">{wearableLabel(w)}</div>
-                          {earned && <div className="text-[12px] text-white/50">Earned</div>}
+                          {earned && <div className="text-[12px] text-fel-dim">Earned</div>}
                           {draw === null ? (
-                            <p className="mt-2 rounded-lg border border-white/10 py-1.5 text-center text-[12px] text-white/50">Yours. Not wearable yet.</p>
+                            <p className="mt-2 rounded-lg border border-fel-line py-1.5 text-center text-[12px] text-fel-dim">Yours. Not wearable yet.</p>
                           ) : isOwned ? (
                             <button onClick={() => setEquipped((p) => ({ ...p, [slot]: w.itemId }))} className="mt-2 w-full rounded-lg py-1.5 text-[12px] font-bold" style={{ backgroundColor: isOn ? w.accent : 'rgba(255,255,255,0.08)', color: isOn ? '#050505' : '#fff' }}>{isOn ? 'Equipped' : 'Equip'}</button>
                           ) : (

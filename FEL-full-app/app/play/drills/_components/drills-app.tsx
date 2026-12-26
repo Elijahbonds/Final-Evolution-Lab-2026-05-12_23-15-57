@@ -117,7 +117,7 @@ function BookWords({ lessons, chapterHref }: { lessons: BookLesson[]; chapterHre
   if (!lessons.length) return null;
   return (
     <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.02] p-4" data-drill-book>
-      <h3 className="flex items-center gap-2 font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-fel-violet">
+      <h3 className="flex items-center gap-2 font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-fel-violet-text">
         <BookOpen aria-hidden className="h-3.5 w-3.5" /> From the Playbook
       </h3>
       {lessons.map((l) => (

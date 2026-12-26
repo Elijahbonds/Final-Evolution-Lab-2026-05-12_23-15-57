@@ -56,7 +56,7 @@ export function ReferralCard() {
   return (
     <div className="mx-auto mt-6 max-w-[680px] rounded-2xl border border-fel-violet/25 bg-fel-violet/[0.06] p-5">
       <div className="flex items-center gap-2">
-        <Gift className="h-5 w-5 text-fel-violet" />
+        <Gift className="h-5 w-5 stroke-fel-violet" />
         <h3 className="fel-heading text-lg font-bold text-white">Share the game, earn rewards</h3>
       </div>
       {/* LANG-PASS B14: was "Invite & earn shards … the currency you can't buy" (shards can be bought where the store is open) */}

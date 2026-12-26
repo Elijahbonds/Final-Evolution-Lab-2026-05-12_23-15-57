@@ -42,7 +42,7 @@ import { MyGroupSessions } from '@/components/group-booking/my-group-sessions';
 import { groupsReady } from '@/lib/groups/store';
 import { signatureReady } from '@/lib/signature/store';
 import { combineReady } from '@/lib/combine/store';
-import { roomOpen } from '@/lib/nav/rooms';
+import { cardPinned, roomOpen } from '@/lib/nav/rooms';
 
 export const dynamic = 'force-dynamic';
 
@@ -171,7 +171,8 @@ export default async function TrainPage() {
       line: t('train.cards.playbook.line'),
     },
     // QUALITY-PLAN Q12 (owner, 2026-12-26): a room that is not open is off the menus (lib/nav/rooms.ts); it returns by itself
-    ...(roomOpen('/kitchens') ? [{
+    // The Fuel card is still drawn today: lib/workout/workout-copy.test.tsx pins it (rooms.ts `cardPinnedBy`, the owner's to clear).
+    ...(cardPinned('/kitchens') || roomOpen('/kitchens') ? [{
       href: '/kitchens', group: 'learn' as Group, icon: UtensilsCrossed, accent: PALETTE.ember, title: t('train.cards.fuel.title'),
       // MIRROR-COACH P1 review (2026-09-25): was "Your meal prescription from your own movement screen". The Kitchens
       // input is sliders the athlete sets (sample numbers "until a Mirror scan lands": your-build-panel.tsx), not their

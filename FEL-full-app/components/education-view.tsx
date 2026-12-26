@@ -107,12 +107,12 @@ export function EducationView() {
         <section className="mt-8">
           <div className="fel-panel rounded-xl p-5" style={{ borderTop: '2px solid #A855F7' }}>
             <div className="flex items-center gap-3">
-              <Brain className="h-6 w-6 text-fel-violet" />
+              <Brain className="h-6 w-6 stroke-fel-violet" />
               <div>
                 <h2 className="fel-heading text-2xl font-bold text-white">NEXUS QUEUE</h2>
                 <p className="text-xs text-white/50">Adaptive lessons — personalised by the sequencer</p>
               </div>
-              <span className="ml-auto rounded-full bg-fel-violet/15 px-3 py-1 font-mono text-xs font-bold text-fel-violet">
+              <span className="ml-auto rounded-full bg-fel-violet/15 px-3 py-1 font-mono text-xs font-bold text-fel-violet-text">
                 {nexusQueue.length} item{nexusQueue.length !== 1 ? 's' : ''}
               </span>
             </div>
@@ -125,7 +125,7 @@ export function EducationView() {
                 return (
                   <div key={item.id} className="fel-card rounded-lg hover:border-fel-violet/30 transition-colors">
                     <div className="flex items-center gap-3 px-4 py-3">
-                      <Zap className="h-5 w-5 shrink-0 text-fel-violet" />
+                      <Zap className="h-5 w-5 shrink-0 stroke-fel-violet" />
                       <div className="flex-1 min-w-0">
                         <span className="text-sm font-medium text-white/85 block truncate">{item.title}</span>
                         <span className="text-xs text-white/50 block truncate">{item.reason}</span>
@@ -137,7 +137,7 @@ export function EducationView() {
                       )}
                       <Link
                         href={href}
-                        className="fel-heading shrink-0 rounded-md border border-fel-violet/40 px-3 py-1.5 text-xs font-bold text-fel-violet transition-colors hover:bg-fel-violet/15"
+                        className="fel-heading shrink-0 rounded-md border border-fel-violet/40 px-3 py-1.5 text-xs font-bold text-fel-violet-text transition-colors hover:bg-fel-violet/15"
                       >
                         LAUNCH
                       </Link>

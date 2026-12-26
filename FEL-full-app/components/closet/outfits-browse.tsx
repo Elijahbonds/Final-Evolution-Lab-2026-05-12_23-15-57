@@ -6,6 +6,7 @@
 // "Take off". Pure presentation: wearing writes the look through lib/outfits/wear.ts and the Closet's own undo history.
 import { useMemo, useState } from 'react';
 import { Check, Shirt } from 'lucide-react';
+import { COLOR } from '@/lib/design/tokens';   // STYLE_GUIDE section 1: colours by name (the token ratchet counts hand-made ones)
 import { OUTFITS, outfitThumb, outfitsForFamily } from '@/lib/outfits/registry';
 import { OUTFIT_CHANNELS, OUTFIT_CHANNEL_LABELS, OUTFIT_FAMILIES, OUTFIT_FAMILY_LABELS, type OutfitChannel, type OutfitDef, type OutfitFamily, type OutfitPick } from '@/lib/outfits/types';
 import { PLACEHOLDER } from '@/lib/outfits/validate';
@@ -45,14 +46,14 @@ export function OutfitsBrowse(p: OutfitsBrowseProps) {
   const colours = worn ? outfitColours(worn.outfit, { colours: worn.colours }) : null;
 
   return (
-    <section aria-label="Outfits" className="rounded-xl border border-white/10 bg-white/[0.02] p-4" data-testid="outfits-browse">
-      <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold text-white/80"><Shirt className="h-4 w-4 text-cyan-400" aria-hidden /> Outfits</h3>
-      <p className="mb-3 text-[12px] text-white/50">A whole set at a time. Pick one, then make its colours and trim yours. Free.</p>
+    <section aria-label="Outfits" className="rounded-xl border border-fel-line bg-white/[0.02] p-4" data-testid="outfits-browse">
+      <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold text-fel-soft"><Shirt className="h-4 w-4 text-cyan-400" aria-hidden /> Outfits</h3>
+      <p className="mb-3 text-[12px] text-fel-dim">A whole set at a time. Pick one, then make its colours and trim yours. Free.</p>
       <div className="mb-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Outfit styles">
         {OUTFIT_FAMILIES.map((f) => (
           <button key={f} type="button" role="tab" aria-selected={family === f} onClick={() => setFamily(f)}
             className="min-h-11 rounded-full border px-3 text-[12px] font-semibold transition"
-            style={{ borderColor: family === f ? '#00E5FF' : 'rgba(255,255,255,0.12)', backgroundColor: family === f ? 'rgba(0,229,255,0.12)' : 'transparent', color: family === f ? '#fff' : 'rgba(255,255,255,0.7)' }}>
+            style={{ borderColor: family === f ? COLOR.cyan : 'rgba(255,255,255,0.12)', backgroundColor: family === f ? 'rgba(0,229,255,0.12)' : 'transparent', color: family === f ? COLOR.text : 'rgba(255,255,255,0.7)' }}>
             {OUTFIT_FAMILY_LABELS[f]}
           </button>
         ))}
@@ -63,15 +64,15 @@ export function OutfitsBrowse(p: OutfitsBrowseProps) {
           const fits = fitsBody(o, p.body);
           const can = fits && canWearOutfit(o, p.owned);
           return (
-            <li key={o.id} data-outfit={o.id} className="overflow-hidden rounded-xl border transition" style={{ borderColor: on ? '#00E5FF' : 'rgba(255,255,255,0.1)', backgroundColor: on ? 'rgba(0,229,255,0.08)' : 'rgba(255,255,255,0.02)' }}>
+            <li key={o.id} data-outfit={o.id} className="overflow-hidden rounded-xl border transition" style={{ borderColor: on ? COLOR.cyan : 'rgba(255,255,255,0.1)', backgroundColor: on ? 'rgba(0,229,255,0.08)' : 'rgba(255,255,255,0.02)' }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- a small static picture; next/image is not set up for /public renders here */}
-              <img src={outfitThumb(o.id, thumbBody)} alt={`${outfitLabel(o)} on the body`} width={240} height={320} loading="lazy" className="block aspect-[3/4] w-full bg-[#0b0d12] object-cover" />
+              <img src={outfitThumb(o.id, thumbBody)} alt={`${outfitLabel(o)} on the body`} width={240} height={320} loading="lazy" className="block aspect-[3/4] w-full bg-fel-surface object-cover" />
               <div className="p-2.5">
                 <div className="text-xs font-semibold text-white">{outfitLabel(o)}</div>
-                <div className="mt-0.5 text-[12px] leading-snug text-white/50">{o.blurb}</div>
+                <div className="mt-0.5 text-[12px] leading-snug text-fel-dim">{o.blurb}</div>
                 <button type="button" disabled={!can || on} onClick={() => wear(o, {})}
                   className="mt-2 flex min-h-11 w-full items-center justify-center gap-1 rounded-lg text-[12px] font-bold disabled:opacity-70"
-                  style={{ backgroundColor: on ? '#00E5FF' : 'rgba(255,255,255,0.08)', color: on ? '#050505' : '#fff' }}>
+                  style={{ backgroundColor: on ? COLOR.cyan : 'rgba(255,255,255,0.08)', color: on ? COLOR.bg : COLOR.text }}>
                   {on ? <><Check className="h-3.5 w-3.5" aria-hidden /> Wearing</> : !fits ? 'Not fitted to this body yet' : can ? 'Wear' : 'Needs items you do not own'}
                 </button>
               </div>
@@ -80,24 +81,24 @@ export function OutfitsBrowse(p: OutfitsBrowseProps) {
         })}
       </ul>
       {worn && colours && (
-        <div className="mt-4 space-y-3 rounded-lg border border-white/10 p-3" aria-label={`${outfitLabel(worn.outfit)} options`}>
+        <div className="mt-4 space-y-3 rounded-lg border border-fel-line p-3" aria-label={`${outfitLabel(worn.outfit)} options`}>
           <div className="flex flex-wrap items-end gap-3">
             {usedChannels(worn.outfit, p.body).map((c) => (
-              <label key={c} className="flex flex-col gap-1 text-[12px] text-white/60">
+              <label key={c} className="flex flex-col gap-1 text-[12px] text-fel-dim">
                 <span>{OUTFIT_CHANNEL_LABELS[c]}</span>
                 <input type="color" value={colours[c].toLowerCase()} aria-label={`${OUTFIT_CHANNEL_LABELS[c]} colour`}
                   onChange={(e) => wear(worn.outfit, { trim: worn.trim, colours: { ...worn.colours, [c]: e.target.value.toUpperCase() } }, `outfit:${worn.outfit.id}:${c}`)}
-                  className="h-11 w-12 cursor-pointer rounded border border-white/15 bg-transparent" />
+                  className="h-11 w-12 cursor-pointer rounded border border-fel-line bg-transparent" />
               </label>
             ))}
-            <button type="button" onClick={() => wear(worn.outfit, { trim: worn.trim })} className="min-h-11 rounded-lg border border-white/15 px-3 text-[12px] text-white/70 hover:border-white/30">Reset colours</button>
-            <button type="button" onClick={() => p.onWear(removeOutfit(p.look))} className="min-h-11 rounded-lg border border-white/15 px-3 text-[12px] text-white/70 hover:border-white/30">Take off</button>
+            <button type="button" onClick={() => wear(worn.outfit, { trim: worn.trim })} className="min-h-11 rounded-lg border border-fel-line px-3 text-[12px] text-fel-soft hover:border-fel-dim">Reset colours</button>
+            <button type="button" onClick={() => p.onWear(removeOutfit(p.look))} className="min-h-11 rounded-lg border border-fel-line px-3 text-[12px] text-fel-soft hover:border-fel-dim">Take off</button>
           </div>
           {worn.outfit.trims.length > 1 && (
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Trim">
               {worn.outfit.trims.map((t) => (
                 <button key={t.id} type="button" aria-pressed={worn.trim === t.id} onClick={() => wear(worn.outfit, { trim: t.id, colours: worn.colours })}
-                  className="min-h-11 rounded-md border px-3 text-[12px]" style={{ borderColor: worn.trim === t.id ? '#00E5FF' : 'rgba(255,255,255,0.1)', backgroundColor: worn.trim === t.id ? 'rgba(0,229,255,0.12)' : 'rgba(255,255,255,0.02)', color: 'rgba(255,255,255,0.85)' }}>
+                  className="min-h-11 rounded-md border px-3 text-[12px]" style={{ borderColor: worn.trim === t.id ? COLOR.cyan : 'rgba(255,255,255,0.1)', backgroundColor: worn.trim === t.id ? 'rgba(0,229,255,0.12)' : 'rgba(255,255,255,0.02)', color: 'rgba(255,255,255,0.85)' }}>
                   {t.label}
                 </button>
               ))}

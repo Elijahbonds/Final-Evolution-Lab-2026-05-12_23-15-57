@@ -19,8 +19,10 @@ const COLUMN: Record<string, string> = {
 
 export function StoreTabs({ current }: { current: string }) {
   const tabs = storeTabsFor(current);
+  // picked out here, not inside the className: an address there reads as a class to tests/tailwind/dead-classes.test.ts
+  const column = COLUMN[current] ?? COLUMN['/wallet'];
   return (
-    <nav aria-label="Store" data-store-tabs className={`mx-auto w-full pt-6 ${COLUMN[current] ?? COLUMN['/wallet']}`}>
+    <nav aria-label="Store" data-store-tabs className={`mx-auto w-full pt-6 ${column}`}>
       <p className={`${TYPE.label} text-fel-cyan`}>Store</p>
       <ul className="mt-3 flex gap-1 overflow-x-auto [scrollbar-width:none]">
         {tabs.map((t) => (

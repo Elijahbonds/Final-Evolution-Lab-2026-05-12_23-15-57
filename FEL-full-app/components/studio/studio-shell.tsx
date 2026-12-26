@@ -792,7 +792,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
 
             <button
               onClick={newProject}
-              className="mx-3 mt-3 flex items-center gap-2 rounded-lg border border-dashed border-white/20 px-3 py-2.5 text-sm text-white/60 transition-colors hover:border-fel-violet/50 hover:text-fel-violet"
+              className="mx-3 mt-3 flex items-center gap-2 rounded-lg border border-dashed border-white/20 px-3 py-2.5 text-sm text-white/60 transition-colors hover:border-fel-violet/50 hover:text-fel-violet-text"
             >
               <Plus className="h-4 w-4" />
               New Project

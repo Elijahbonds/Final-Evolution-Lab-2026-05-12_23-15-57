@@ -596,12 +596,12 @@ export function ArenaView() {
                             )}
                           </>
                         )}
-                        {d.status === 'VOIDED' && <span className="text-fel-violet"> &middot; refunded</span>}
+                        {d.status === 'VOIDED' && <span className="text-fel-violet-text"> &middot; refunded</span>}
                         {left && <span className="text-white/50"> &middot; {left}</span>}
                       </div>
                       {/* MUSIC-SUITE P6 (owner decision #30): what an expiry did, in words */}
                       {d.expired === 'refunded' && (
-                        <div className="mt-1 font-mono text-[12px] text-fel-violet/80">
+                        <div className="mt-1 font-mono text-[12px] text-fel-violet-text">
                           Nobody played before the deadline — your {d.feeLc} LC stake came back in full.
                         </div>
                       )}
@@ -611,7 +611,7 @@ export function ArenaView() {
                         </div>
                       )}
                       {d.expired === 'lost_by_forfeit' && (
-                        <div className="mt-1 font-mono text-[12px] text-fel-crimson/80">
+                        <div className="mt-1 font-mono text-[12px] text-fel-crimson">
                           {/* MUSIC-SUITE P6 FIX PASS: a Quick Match nobody played goes to the house (arena-reclaim GHOST_UNPLAYED) */}
                           {d.ghost
                             ? <>You didn&rsquo;t play before the deadline — the {d.feeLc} LC stake went to the house.</>
