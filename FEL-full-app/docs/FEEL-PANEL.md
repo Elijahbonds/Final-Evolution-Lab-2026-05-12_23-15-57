@@ -8895,16 +8895,22 @@ in that time: the ball handler could still jump, and the ball left his hands whi
 **Why a clean slam was called SHORT OF THE IRON.** The contact is asked for on each picture, in a band 10 cm high at the ring. A slam falls faster than that between two pictures, the more so
 when a picture lasts longer, so the ball was over the band on one and under it on the next, went down through the net in his hand, and half a second later the dunk was a miss.
 
-Twenty clean slams (ten dunks, two seeds, one of them with the fingered hands on), each judged CLEAN at the press (`scripts/probes/motion-bar/film-ext.mjs`, `PROBE_FPS`):
+Slams judged CLEAN at the press and then called short (`scripts/probes/motion-bar/film-ext.mjs`, `PROBE_FPS`; the contest with `MB_CONTEST=1`):
 
-| Pictures a second | Called short before | Called short now |
-|---|---|---|
-| 60 | 0 of 20 | 0 of 20 |
-| 30 | 5 of 20 | 0 of 20 |
-| 20 | 6 of 20 | 0 of 20 |
+| | Pictures a second | Before | Now |
+|---|---|---|---|
+| Practice runway, ten dunks on two seeds, one with the fingered hands | 60 | 0 of 20 | 0 of 20 |
+| | 30 | 5 of 20 | 0 of 20 |
+| | 20 | 6 of 20 | 0 of 20 |
+| The contest itself, three each way, the player | 30 | 6 of 15 | 0 of 12 |
+| | 20 | 7 of 14 | 0 of 12 |
+| The same contests, the rival | 30 | 0 of 5 | 0 of 12 |
+| | 20 | 0 of 3 | 1 of 11 |
 
-The windmill was lost every time at 30 and at 20. Presses too early and too late are misses at all three with the check on. At 60 it is rare, not impossible: one two-hand slam was lost there in an earlier film, with the fingered hands on.
-The rival's slams are judged by the same line, so he keeps the ones he used to lose on a slow phone as well.
+On the practice runway the windmill was lost every time at 30 and at 20, in the contest the two-hand slam. At 60 it is rare, not impossible: one two-hand slam was lost there in an earlier film, with the
+fingered hands on. The rival's one is a real miss: his ball came down 0.4 m from the middle, outside the iron. His slams are judged by the same line. Thirty presses too early or too late, ten at each speed, are all misses.
+
+The way is asked every centimetre with the rule a picture is judged by, from half across the lip inward, where a picture lets the ball go too. A ball that only grazes the outside of the iron is no make.
 
 **What does not change:** the radius a ball in the ring is judged by, the band, the press window, its judging, the score, the 0.6 s after which a slam is short. Only a press already judged good can come to
 the iron at all, so a bad press stays a miss. 1v1 and 3v3 do not have the fault: there the ring decides a dunk when he takes off, whatever the pictures do.
