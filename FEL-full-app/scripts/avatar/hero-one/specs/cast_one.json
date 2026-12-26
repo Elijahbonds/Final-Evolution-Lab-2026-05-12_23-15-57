@@ -9,7 +9,7 @@
  },
  "body": {
   "size": 1.02,
-  "head": 0.945,
+  "head": 0.945, "head_big": 1.13,
   "macro": {
    "macrodetails/universal-female-young-averagemuscle-averageweight": 0.35,
    "macrodetails/universal-female-young-maxmuscle-averageweight": 0.18
