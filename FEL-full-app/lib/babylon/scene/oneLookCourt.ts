@@ -12,6 +12,7 @@ import { readCourtLocation } from '../nexus/courtLocations';
 import { oneLookOn } from './oneLook';
 import { ONE_COURTS } from './lookPolicy';
 import type { MoodDef } from './moods';
+import { hourMood, pickedCourtHour, type CourtHour } from './courtHours';   // owner 2026-12-25: each picked court's own hour (court.ownLight)
 
 /** Is this a hoops court the one look reaches? */
 export const oneLookCourt = (modeId: string | null | undefined): boolean => !!modeId && ONE_COURTS.has(modeId) && oneLookOn(modeId);
@@ -19,7 +20,8 @@ const onVenice = (): boolean => { try { return readCourtLocation() === 'venice';
 
 /** The evening's light: the mood's own warm key brought lower, so it runs along the ground; the fill takes the sky's rose. */
 export const COURT_SUNSET = { sun: '#ffb473', sunIntensity: 2.7, sunDir: [-0.72, -0.66, -0.42] as [number, number, number], sky: '#f3cdbb', ground: '#5b4a46', hemiIntensity: 0.68 };
-export function courtMood(M: MoodDef, venice = onVenice()): MoodDef { return venice ? { ...M, ...COURT_SUNSET, sunDir: [...COURT_SUNSET.sunDir] } : M; }
+/** Off Venice: the picked court's own hour (courtHours.ts, `court.ownLight`); with none, the mood itself, as before. */
+export function courtMood(M: MoodDef, venice = onVenice(), hour: CourtHour | null = venice ? null : pickedCourtHour()): MoodDef { return venice ? { ...M, ...COURT_SUNSET, sunDir: [...COURT_SUNSET.sunDir] } : hourMood(M, hour); }
 
 /** The evening's air, in the sky's own colour at the horizon, and the sea under it. */
 export const COURT_AIR = { color: '#e3a08d', density: 0.0023 };
