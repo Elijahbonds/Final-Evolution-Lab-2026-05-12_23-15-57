@@ -9239,3 +9239,9 @@ Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, i
 
 Replayed on 70 dunks recorded in the 1v1 (today's body, him, her): the ball touched the dunker in 62, and in 8 with this; in 7 of those 8 it is still in the net beside him, which no way out can change.
 The number is `MADE_BALL_PLAIN_DRIFT` in `lib/babylon/hoops/madeBallWay.ts`, by eye and by that replay. Turn it on together with `anim.rigExtras`.
+
+## rig-dunk-release: a standing dunk keeps its ball (lane/rig-dunk-release, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.standDunkHolds` | **1 (changes today's game)** | 1v1 and 3v3. A short lean of the stick with the dunk button was also read as a jab during the 0.22 s squat: the ball stayed behind, 0.95 m up, while he flew to the rim without it, and it flew up into the ring by itself. He also drifted up to 35 cm in the squat and jumped back to where he had pressed. 1 = no jab while he shoots, gathers, spins or dunks, and the flight begins where he stands. 0 = as it was |

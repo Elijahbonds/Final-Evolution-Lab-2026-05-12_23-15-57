@@ -247,6 +247,7 @@ import { evoMomentum, evoSpeed, POWERS } from '../hoops/evolutions';
 import { mountPlayerRing, type PlayerRingHandle } from '../visual/PlayerRing';   // PLAYER RING (2026-09-17): stamina at the feet, the creator glyph over the head
 import { readPlayerIcon } from '../visual/playerIcon';
 import { netExitVelocity, netExitKindOf, netExitMph, type NetExitKind } from '../core/NetExit';   // NET EXIT (2026-09-17)
+import { flyFromHere, jabStillOn } from '../hoops/standDunk';   // lane/rig-dunk-release (hoops.standDunkHolds)
 import { madeBallExit } from '../hoops/madeBallWay';   // lane/rig-bar-drop: a dunked ball passes the body under the ring (hoops.madeBallClear)
 import { SHOWTIME_FLUSH_K, SHOWTIME_GOOD_K, showtimeAsked, pickShowtime, judgeShowtime, showtimeMeterT, posterRide, SHOWTIME_FLIGHT_MS, SHOWTIME_HANG_FROM, SHOWTIME_HANG_TO, SHOWTIME_HANG_SCALE, SHOWTIME_DEADLINE_K, SHOWTIME_PCT } from '../core/ShowtimeDunk';   // SHOWTIME (2026-09-17)
 import type { ParticleSystem } from '@babylonjs/core';   // suite pass: the hot hand's shot trails (the dunk contest's ball trail, on the game)
@@ -1903,8 +1904,9 @@ export const OneVOneMode: ModeDefinition = (() => {
         // stick direction is both the lie and the truth — a TAP jabs, a LEAN drives — which is why the jab
         // cannot have its own button without losing the thing that makes it work.
         const stickMag = Math.hypot(mx, my);
+        const handsBusy = shooting || dunking || !!finish || !!gather || !!spin;
         const threatening = inTripleThreat({
-          carrying, speed01: drib.speed01, busy: shooting || dunking || !!finish || !!gather || !!spin, posting,
+          carrying, speed01: drib.speed01, busy: handsBusy, posting,
         });
         if (stickMag > 0.45) {
           // LATCH the stance at the START of the push. Evaluating it at the release was wrong: the tap
@@ -1914,7 +1916,7 @@ export const OneVOneMode: ModeDefinition = (() => {
           stickHeld += dt; stickPeak = Math.max(stickPeak, stickMag);
         }
         else {
-          if (jabEligible && stickHeld > 0 && isJabInput(stickHeld, stickPeak) && canJab(threat)) {
+          if (jabEligible && stickHeld > 0 && isJabInput(stickHeld, stickPeak) && jabStillOn(handsBusy) && canJab(threat)) {
             const dist = distXZ(me.root.position, foe.root.position);
             const live = foeStunSec === 0 && !foeFloored;
             let odds = 0, bought = false;
@@ -3189,7 +3191,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     // Same clock otherwise (real time, its own freeze / slow / hang), so the harness's hit-stop does not freeze it twice.
     meFlightTick = (realMs: number): void => {
       const fdt = realMs / 1000;
-      if (gatherLeft > 0) { gatherLeft -= realMs; if (gatherLeft <= 0) meAnimTree.beat(picked.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked, flightTotal / 1000) }); return; }   // the squat before the two-foot flight
+      if (gatherLeft > 0) { gatherLeft -= realMs; if (gatherLeft <= 0) { flyFromHere(from, me.root.position); meAnimTree.beat(picked.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked, flightTotal / 1000) }); } return; }   // the squat before the two-foot flight
       let scale = 1;
       if (freezeMs > 0) { freezeMs -= realMs; scale = 0; }
       else if (slowMs > 0) { slowMs -= realMs; scale = BUMP_SLOW; }
