@@ -3164,3 +3164,6 @@ Each answer below is the owner's own words from the card, carried out as its own
   then Stonebanner and the Stillwarden. Writing it into the repo is the send; nothing was posted anywhere. It takes every name and
   story fact from approved text and lists 13 gaps the owner has not written (the creatures' looks, the Stillwarden's history, who
   Stonebanner is, the attack names).
+- **The four storm monsters' designs (2026-12-26): "Yes the monster designs are good."** The Downpour (an old hoop), Drizzle (a lost sneaker), Gust (a
+  torn umbrella) and Storm Skitter (a walking street lamp) are built to those designs. The approval is for the designs only: `art.monsterOne` stays 0
+  until the owner has seen each one move in the real fight and says yes to switching it on. (Recorded by lane/monster-bar from the coordinator's relay.)

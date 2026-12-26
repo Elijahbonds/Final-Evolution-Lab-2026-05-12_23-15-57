@@ -48,7 +48,7 @@ export interface MonsterFile {
   wakeM: number;
   /** Drawn no nearer to the player than this (m): it leans over him and would hide him. The fight's own place is untouched. */
   stanceM?: number;
-  /** Beaten, it comes apart into these (bones; crumble.ts) and the court takes them. None: it goes under whole. */
+  /** Beaten, it comes apart into these (bones; crumble.ts) and the court takes them. The chest goes with the hips: one stone fills both. None: it goes under whole. */
   pieces?: readonly string[];
   /** The soft dark under its feet (m across, how dark; visual/contactShadow.ts, one shared draw on a phone). None for what hangs in the air. */
   ground?: { diameter: number; strength: number };
@@ -84,7 +84,7 @@ export const MONSTER_FILES: Readonly<Record<string, MonsterFile>> = {
       attacks: { 'brute.overhead': { clip: 'attack_overhead', tell: 0.7, land: 0.88 }, 'brute.sweep': { clip: 'attack_sweep', tell: 0.55, land: 0 } },
       strideM: 2.646, riseAt: 1.55, fallAt: 0.68,
     },
-    pieces: ['Hips', 'Chest', 'ShoulderR', 'UpperR', 'ForeR', 'FistR', 'ShoulderL', 'UpperL', 'ForeL', 'FistL', 'ThighR', 'ShinR', 'FootR', 'ThighL', 'ShinL', 'FootL', 'Neck1', 'Ball', 'SlabA', 'SlabB', 'SlabC'],
+    pieces: ['Hips', 'ShoulderR', 'UpperR', 'ForeR', 'FistR', 'ShoulderL', 'UpperL', 'ForeL', 'FistL', 'ThighR', 'ShinR', 'FootR', 'ThighL', 'ShinL', 'FootL', 'Neck1', 'Ball', 'SlabA', 'SlabB', 'SlabC'],
     stanceM: 1.8,
     wakeM: 30, ground: { diameter: 3.6, strength: 0.75 },
     reach: { side: 2.6, up: 4 },
@@ -206,7 +206,7 @@ function wear(scene: Scene, f: MonsterFile, r: Ready, a: AdventureActor, tell: F
         puff(scene, new Vector3(root.position.x, floor + 0.3, root.position.z), 2.2);
       } else if (clear || o.t >= r.spec.sec.defeat) { sunk += dt / (clear ? GONE_SEC : SINK_SEC); if (sunk >= 1) { end(); return; } root.position.y = floor - (clear ? f.reach.up : SINK_M) * sunk * sunk; }
     }
-    if (apart) { sunk += dt; r.water.thin = Math.max(r.water.thin, Math.min(1.4, r.water.thin + (dt / DRY_SEC) * 1.4)); r.water.ball *= Math.exp(-5 * dt); r.water.eyes = 0; if (sunk >= crumbleSec(0.7)) { end(); return; } apart(sunk); return; }
+    if (apart) { sunk += dt; r.water.thin = Math.max(r.water.thin, Math.min(1.4, r.water.thin + (dt / DRY_SEC) * 1.4)); r.water.ball *= Math.exp(-5 * dt); r.water.eyes = 0; if (sunk >= crumbleSec(1)) { end(); return; } apart(sunk); return; }
     if (!root.isEnabled()) return;
     if (o.fade > 0) { old.set(now); fade = fadeOf = o.fade; }
     const clip = r.clips.get(o.clip); if (!clip) return;

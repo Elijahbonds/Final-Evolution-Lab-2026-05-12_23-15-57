@@ -17,8 +17,10 @@ export const STORY_SEE_THROUGH = 0;
 export const SEE = { near: 0.9, hold: 0.35, sec: 0.16 } as const;
 
 export interface Thing { x: number; z: number; w: number; d: number }
-const AIM = { ex: 0, ez: 0, cx: 0, cz: 0 };
-export function aimSeeThrough(eye: { x: number; z: number }, feet: { x: number; z: number }): void { AIM.ex = eye.x; AIM.ez = eye.z; AIM.cx = feet.x; AIM.cz = feet.z; }
+const AIM = { ex: 0, ez: 0, cx: 0, cz: 0, cut: true };
+/** A camera that jumps this far in a frame (m) has cut: nothing fades over a cut. */
+const CUT_M = 2.5;
+export function aimSeeThrough(eye: { x: number; z: number }, feet: { x: number; z: number }): void { AIM.cut = Math.hypot(eye.x - AIM.ex, eye.z - AIM.ez) > CUT_M; AIM.ex = eye.x; AIM.ez = eye.z; AIM.cx = feet.x; AIM.cz = feet.z; }
 /** Does `t` stand between the eye and the player (its box, grown by `by` m, crossed by the line)? Seen from above. */
 export function between(t: Thing, by: number): boolean {
   const dx = AIM.cx - AIM.ex, dz = AIM.cz - AIM.ez; if (dx * dx + dz * dz < 0.01) return false;
@@ -64,8 +66,8 @@ export function seeThrough(_mesh: AbstractMesh, mat: Material, things: readonly 
   return {
     sync(dt) {
       const stays = !!of && between(of, SEE.near + SEE.hold);
-      p.much = Math.min(1, Math.max(0, p.much + (stays ? dt : -dt) / SEE.sec));
-      if (p.much <= 0) { of = things.find((t) => between(t, SEE.near)) ?? null; if (of) { p.gone[0] = of.x; p.gone[1] = of.z; p.gone[2] = of.w; p.gone[3] = of.d; } }
+      p.much = Math.min(1, Math.max(0, p.much + (AIM.cut ? (stays ? 1 : -1) : (stays ? dt : -dt) / SEE.sec)));
+      if (p.much <= 0) { of = things.find((t) => between(t, SEE.near)) ?? null; if (of) { p.gone[0] = of.x; p.gone[1] = of.z; p.gone[2] = of.w; p.gone[3] = of.d; if (AIM.cut) p.much = 1; } }
     },
     hidden: () => p.much > 0,
   };
