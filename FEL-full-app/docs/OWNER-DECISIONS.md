@@ -2993,3 +2993,8 @@ Each answer below is the owner's own words from the card, carried out as its own
   the pickers were still drawn with Options closed, and the Options button stood as a loose third column that pushed the title off
   the left edge; it now sits under START in the left column. The word "Options" is still a new on-screen word the owner has not
   named. Switching the knob back to 0 draws the card as it was.
+- **Creature art, the partner line and Chapter 1's two bosses: "Yes, send the brief".** The brief for the owner's 3D art agent is
+  `docs/art-briefs/CREATURES-BRIEF.md`: Hearthpup, Skipwing and Mossbud at three stages with Kaelor's frame and its four finishes,
+  then Stonebanner and the Stillwarden. Writing it into the repo is the send; nothing was posted anywhere. It takes every name and
+  story fact from approved text and lists 13 gaps the owner has not written (the creatures' looks, the Stillwarden's history, who
+  Stonebanner is, the attack names).
