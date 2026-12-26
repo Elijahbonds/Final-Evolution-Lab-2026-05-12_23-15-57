@@ -1748,9 +1748,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: a body its mode seats in a vehicle (the Aero Aces pilot) holds no foot plant. Off: the old behaviour, the seated feet were pinned to the ground as the plane flew and the knees snapped 50 to 60 degrees in a frame.',
   },
   {
-    id: 'anim.footUndo', label: 'Feet: a layer turns the foot for one frame only on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    id: 'anim.footUndo', label: 'Feet and hands: a layer turns them for one frame only on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/footUndo.ts FOOT_UNDO_ON',
-    hint: 'On: the turn the leg layers give an ankle is taken back before the next frame. Off: the old behaviour, on a clip that does not move the feet the turns piled up until the soles faced the camera (3v3).',
+    hint: 'On: the turn the crouch and foot layers give an ankle or a hand is taken back before the next frame. Off: the old behaviour, the turns piled up until the soles faced the camera and the hands turned over at the wrist (1v1, 3v3).',
   },
   {
     id: 'anim.fadeHoldEnded', label: 'Crossfade: hold a move that ends mid-blend on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',

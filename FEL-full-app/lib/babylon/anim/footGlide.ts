@@ -30,7 +30,7 @@ import { plantLeg } from './FootPlanting';
 import { kneeSide, kneeSideOn, legPole } from './legSink';
 import { animDt } from './motionLayers';
 import { feel } from '../../feel-panel/feel';
-import { noteFootTurn } from './footUndo';
+import { noteTurn } from './footUndo';
 
 /** A foot moving over the floor slower than this (m/s) is left where it is drawn: a planted foot, a settling one. (new) */
 export const GLIDE_FROM_MPS = 0.5;
@@ -263,7 +263,7 @@ export class FootGlide {
       // node, as before (a reference anything kept to the old one must not see this write).
       const was = lq(l.ankle);
       l.ankle.rotationQuaternion = Quaternion.InverseToRef(lq(l.hip).multiplyToRef(lq(l.knee), this.q3), this.q3).multiply(chain);
-      noteFootTurn(l.ankle, was);   // lane/foot-base: this frame only (a clip without foot keys stacked it)
+      noteTurn(l.ankle, was);   // lane/foot-base: this frame only (a clip without foot keys stacked it)
       l.ankle.computeWorldMatrix(true);
     }
   }
