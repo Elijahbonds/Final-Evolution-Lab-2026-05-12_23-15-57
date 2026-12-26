@@ -369,6 +369,13 @@ Other things seen and written down, not changed:
 - **Tap targets under 44 px:** the start card's "Play with your body" button (42 px tall), and in the shell (not the game) the
   capture dots (34 px) and the body-play corner button (38 px wide). The kit's own buttons are 48 px.
 - **The pause still shows the HUD through it**, dimmed, with the tap-to-resume layer. The kit's sheet covers it.
+- **The other 24 scenes** (phone upright, play and pause, `audit-other-modes-phone-A/B.jpg`): every one pauses with the same
+  tap-to-resume layer, its headline at a different height in each (it floats with the length of the controls list), over a HUD
+  that still shows. In Spot the Scene the stage is a third of the screen tall, so the pause headline is cut off at the top and
+  the list at the bottom. Free Run did not start on the rig and was not seen.
+- **Under the sheet, sideways,** the controller lobby's "USB controller? Plug it in" line is drawn over every layer. With the
+  switch on, the Dunk and 3-Point fold the lobby while paused, as they do in play.
+- **The shot-input picker on 3-Point's pause** is 24 px tall. Its file is not part of this pass.
 
 **The kit** (`components/games/tv-hud/kit.tsx`: it extends the HUD system, it is not a second one).
 
