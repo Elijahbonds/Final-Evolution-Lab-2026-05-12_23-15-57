@@ -3,11 +3,14 @@
 // cycle. Modes spawning a BARE hero (no tint/skinTone chosen) get the player's
 // saved look applied automatically; explicit colors always win (rivals/NPCs).
 
-import { applyHairStyle, applyCoachHairHide } from './hairStyles';
+import { applyHairStyle, applyCoachHairHide, applyKitCoachHair } from './hairStyles';
+import { silhouetteFactorFor, silhouetteStandardFrame, type SilhouetteStamp } from './heightSilhouette';
+import { heightSilhouetteOn } from './heightSilhouetteSwitch';
 import { demoModelFlagsFrom, setDemoModelFlags } from './demoModels';
 import { applyKit, type Wardrobe } from './kit';
 import { reportDiag } from './diag';
 import { applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
+import { styleBrowPreset } from './heroBrows';
 import { Color3, DynamicTexture, MeshBuilder, PBRMaterial, StandardMaterial, Texture, Vector3 } from '@babylonjs/core';
 import { SKIN_DETAIL_NORMAL, SKIN_LIBRARY, type SkinEntry } from './skinLibrary';
 import { phoneSkin2048On, phoneSkinAlbedo } from './phoneSkinMap';   // lane/phone-skin2048
@@ -284,9 +287,27 @@ const REACH_JOINTS = ['LeftForeArm', 'LeftHand', 'RightForeArm', 'RightHand'];
 export interface ProportionScales { heightScale?: number; buildScale?: number; reachScale?: number }
 
 export function applyProportions(spawn: Pick<SpawnedCharacter, 'root' | 'skeleton'>, p: ProportionScales, base?: Vector3): void {
-  const { heightScale: h, buildScale: b } = playScales(p);   // the cosmetic clamp; reach is never read
+  const scales = playScales(p);   // the cosmetic clamp; reach is never read
+  const b = scales.buildScale;
   const s0 = base ?? spawn.root.scaling.clone();
-  spawn.root.scaling.set(s0.x * h * b, s0.y * h, s0.z * h * b);
+  // Quality Phase 2 height silhouette: the spawn folded a standing-height factor into the root. Take it out of the base and put
+  // back the factor this scene should carry now (1 when the switch is off or the frame is ranked / standard).
+  const sil = (spawn.root.metadata as { felSilhouette?: SilhouetteStamp } | null)?.felSilhouette;
+  const standard = !!sil && silhouetteStandardFrame(spawn.root);
+  const h = sil && standard && heightSilhouetteOn() ? 1 : scales.heightScale;
+  if (sil) {
+    const now = silhouetteFactorFor(spawn.root);
+    const k = now / (sil.folded || 1);
+    spawn.root.scaling.set(s0.x * k * h * b, s0.y * k * h, s0.z * k * h * b);
+    // The base carries `sil.folded`. After this call the root carries `now`, so a later call without a base must not fold it twice.
+    if (base) {
+      // base is the spawn's own scale, which carries sil.folded. Leave sil.folded as the spawn's factor.
+    } else {
+      sil.folded = now;
+    }
+  } else {
+    spawn.root.scaling.set(s0.x * h * b, s0.y * h, s0.z * h * b);
+  }
   recordPlayScale(spawn.root, { heightScale: h, buildScale: b });
   for (const name of REACH_JOINTS) {
     const n = boneNode(spawn.skeleton, name); if (!n) continue;
@@ -330,6 +351,7 @@ export function applyIdentity(
     faceShape: id.face.faceShape, brows: id.face.brows, eyeShape: id.face.eyeShape, mouth: id.face.mouth, nose: id.face.nose,
     sliders: { ...(id.face.sliders ?? {}), ...(doc?.shape.face ?? {}) } as never,
   }));
+  styleBrowPreset(spawn.meshes, id.face.brows);
   // CREATOR-PLAN phase 4a (tool #3): eye colour is honest now — the eyeballs wear a code-drawn texture (the base's eye
   // colour, the doc's sclera / iris size / pupil / glow), or are hidden. (This line used to tint an `iris` material the
   // kit never had.)
@@ -344,6 +366,8 @@ export function applyIdentity(
   // DEMO-MODELS-1: the coach body's own hair node (CoachHair_*, which applyHairStyle never matches) takes the same hide paths: Bald,
   // a doc that hides the hair or the head, a raised hood or a helmet. A no-op on every body without one.
   applyCoachHairHide(spawn.meshes, id.face.hairStyle === 'Bald' || hidden.hair || hidden.head || cover === 'hide');
+  // Quality Phase 2 face morphs: the coach hairstyle the player chose in the builder, on a kit body's face-morph copy.
+  applyKitCoachHair(spawn.meshes, doc?.hair?.coachCoily === true, id.face.hairStyle === 'Bald' || hidden.hair || hidden.head || cover === 'hide');
   watchReadiness(spawn);
   if (parts === 'body') return;
   // 3) Wardrobe palette — jersey/shorts/shoes tints by mesh/material slot name. The doc's colours win (a no-op when
