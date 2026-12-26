@@ -79,6 +79,7 @@ Nothing in this session sells anything. It needs no Stripe key.
   | The adult opt-in to save movement numbers (form review needs it) | `2026-10-04-adult-optin-ab04.sql` |
   | Teaching on FEL (`/teach`) | `2026-11-03-teacher.sql` |
   | Combine day, bar speed | `2026-10-25-combine-day.sql`, `2026-10-26-vbt.sql` |
+  | Keeping the day and month of a date of birth (sign-up already asks). **Read `docs/PROPOSAL-DATE-OF-BIRTH.md` first: it needs your sign-off and has its own five steps and deploy order in the file's header** | `2026-10-19-user-dob.sql` |
 
 - **Unlocks:** each feature probes for its table and lights up on its own; no deploy is needed
   (`docs/PENDING-SQL.md` §1). A running instance may keep a "not there" answer until it restarts.

@@ -14,7 +14,7 @@
 //   extra buffer year). Used for the creator card and guardian-consent surfaces: lib/creator/cardProgression-server.ts
 //   isAdult, lib/camp/certification.ts needsGuardianConsent, lib/consent/guardianGate.ts needsGuardian.
 //
-// Pure and import-free ON PURPOSE (same reason lib/privacy/verifiedAdult.ts was: lib/health/intake.ts and other
+// Pure ON PURPOSE, importing only its pure sibling ./ageOn (same reason lib/privacy/verifiedAdult.ts was: lib/health/intake.ts and other
 // client components import this rule's result transitively, so it must not drag next/server or a database type into
 // a browser bundle).
 //
@@ -26,6 +26,8 @@
 // the fullest, most-guarded implementation of each rule (lib/privacy/verifiedAdult.ts and
 // lib/creator/cardProgression-server.ts isAdult); every other file re-exports or thinly wraps one of these two, or
 // (where its own guard clause differs) calls the matching raw boundary function below and keeps its own guard.
+
+import { isAdultOn } from './ageOn';
 
 /** The earliest birth year taken as real; anything before it is a typo or a placeholder, not a verified age. */
 const EARLIEST_BIRTH_YEAR = 1900;
@@ -66,10 +68,12 @@ export function gapUnderEighteenYears(dobYear: number, now: Date = new Date()): 
  * verbatim) — a year gap of exactly 18 may still be a 17-year-old, so it is NOT treated as verified 18+.
  */
 export function isVerifiedAdultStrict(dobYear: number | null | undefined, now: Date = new Date()): boolean {
-  if (typeof dobYear !== 'number' || !Number.isInteger(dobYear)) return false;
-  const thisYear = now.getFullYear();
-  if (dobYear < EARLIEST_BIRTH_YEAR || dobYear > thisYear) return false;
-  return gapExceedsEighteenYears(dobYear, now);
+  // 2026-12-26: the answer is read from the one age rule (./ageOn), which gives a year alone the strict reading: the
+  // youngest the person can be. For a year that is this same `> 18` line, with these same guards; ageOn.test.ts holds a
+  // frozen copy of the lines that stood here and proves the two agree for every year and every odd input. Only a
+  // number is passed on, so a string or a date handed to this function is still refused, as it always was.
+  if (typeof dobYear !== 'number') return false;
+  return isAdultOn(now, dobYear);
 }
 
 /**
