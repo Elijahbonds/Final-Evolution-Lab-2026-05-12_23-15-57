@@ -221,3 +221,99 @@ counted and is visible on the filmstrips.
 **The stage light** (`JOB=stage`, male, before to after): white jersey chest luminance 144 to 165, blue minus red +5 to −20 (the
 cloth's own colour is −10); slate hoodie blue minus red +31 to +13 (its own colour is +19); face luminance 90 to 95; blown-out share
 of the picture 0.0247 to 0.0234.
+
+## 9. Tailored outfits cut here, in Blender (2026-12-26)
+
+The owner approved Blender in the cloud container (a tool in the environment, not a repo dependency). An outfit can now be cut by a
+script instead of waiting for an art file: `scripts/avatar/outfits/`.
+
+**Install (worked 2026-12-26 on the cloud container: Linux x86-64, system Python 3.13; PyPI only, no other host needed).** Kept
+outside the repo. These are the lines for an environment setup script:
+
+```
+mkdir -p "$BL" && cd "$BL"                       # BL = any folder outside the repo, about 1.7 GB
+pip download bpy --no-deps -d ./whl               # bpy-5.3.1-cp313-cp313-manylinux_2_28_x86_64.whl, 428 MB
+python3 -m venv venv
+./venv/bin/pip install ./whl/bpy-5.3.1-cp313-cp313-manylinux_2_28_x86_64.whl numpy scipy pillow
+./venv/bin/python -c "import bpy; print(bpy.app.version_string)"     # 5.3.1
+```
+
+Do not name a script `inspect.py` (or any standard-library name) in the folder you run from: Blender's start-up imports it and dies.
+
+**Build** (from `FEL-full-app/`, about one minute a body on four cores):
+
+```
+$BL/venv/bin/python scripts/avatar/outfits/build.py adventurer_first            # both bodies -> public/models/outfits/adventurer_first/
+npx tsx scripts/outfit-validate.ts public/models/outfits/adventurer_first/adventurer_first-male.glb public/models/outfits/adventurer_first/adventurer_first-female.glb
+JOB=tailored OUT=<dir> ONLY=adventurer_first npx tsx scripts/probes/outfits/rig.mts   # before | after sheets in the game's renderer
+```
+
+**How a piece is made** (`tailor.py`). Two ways, both measured off the kit body's own mesh (never its joints: the female kit's
+skeleton is not where her mesh is), so one design script fits both bodies:
+- `shell`: the body's own surface, stood off the skin, relaxed so it does not show every muscle, cut along planes, its open edges
+  turned in. It keeps the body's skin weights exactly, so it bends as the body bends and nothing under it can come through.
+- lofted rings (`slab`, `tube`, `frame`): skirt panels, collar, cuffs, belt, strap, boots, laid round the body's measured outline,
+  with real thickness.
+`build.py` then unwraps everything into one atlas, bakes the maps in Cycles (normal with weave, quilting and grain; ambient
+occlusion; base; roughness and metal; the colour mask) and writes the file itself (`glb.py`), with the body's own 22 joints and
+inverse bind matrices.
+
+**How it reaches a body.** A built fit may name its tailored file (`art` in `lib/outfits/types.ts`). The worn pieces stay the
+record, so nothing saved changes; `lib/babylon/creator/clothes/tailored.ts` draws the file as one mesh and one material on the
+body's skeleton in place of the built pieces and the hung belt, and hides the skin under it. The built pieces show until the file
+has loaded, if it fails, on the scanned body, and with `closet.tailored` at 0. Colours are vertex colours by channel over a neutral
+base map; the trim options work (Edged, Shoulders = the yoke takes the trim colour, Plain = the trim is the main colour, deeper).
+
+**Wayfarer Coat (`adventurer_first`), measured in the game's renderer, on top of the bare body (second pass, 2026-12-26):**
+
+| | triangles | draws | GPU texture | ceiling |
+|---|---|---|---|---|
+| male, desktop | 16,427 | 1 | 47.88 MB | 23,000 / 4 / 80 MB |
+| female, desktop | 16,438 | 1 | 47.88 MB | 23,000 / 4 / 80 MB |
+| male, phone | 16,427 | 1 | 3.99 MB | 16,500 / 3 / 4.5 MB |
+| female, phone | 16,438 | 1 | 3.99 MB | 16,500 / 3 / 4.5 MB |
+
+Desktop file: base and normal maps 2048, roughness/metal/occlusion 1024 (one seen face gets about 1.2 mm a texel). Phone file: the
+same mesh, three 512 maps. The probe's texture figure is read as (after wearing) minus (the stand-in page's figure): the body's own
+maps finish loading after the "bare" reading, so the raw difference (92.02 / 15.38 MB) counts them too. assumption: that 44.14 /
+11.39 MB is the body, because it is the same on the page that never loads the tailored file, and the remainder is exactly the
+maps' size.
+
+**The black cracked strokes were not the ink.** The Closet stage draws no outline at all. They were the tailored material's
+slope-scaled depth bias (`zOffset -4`, borrowed from the built garments): on two-sided cloth with real thickness the steep inner
+faces of a cuff, hem or fold were pulled forward further than the flat outer faces and won the depth test. Measured: strokes at -4,
+none at 0. The tailored material now uses a constant bias only (`TAILORED_Z_UNITS`); nothing else in the game changed.
+
+**Second pass, what changed in the cut.** Lofted pieces carry their own flat pattern (the atlas went from 26-34% to 50-52% used);
+the yoke is one ray-laid sheet with a folded hem and piping; sleeves are lofted rings with gathers inside the elbow, a taper and a
+welted armhole seam; cuffs are 7 mm thick with a piped edge; pouch has a bevelled body, flap, strap loop and stud; buckles are round
+wire; stitched seams are painted into normal, base and occlusion; cloth is a fine twill, leather a finer grain.
+`JOB=tailoredBig` shoots the large close-up and motion sheets (`SHAPE=` a girth json, `TAG=` a suffix).
+
+**Where it stands against the owner's bar (honest, after two serious passes).** Better, and still NOT at the bar. Holds: no black
+cracks; clean piped yoke line; thick cuffs; pouch and buckles read as objects; weave and stitching read up close; the male strap lies
+on the yoke. Falls short: the throat shows a black ring between shirt band and chin; the female strap's top end is torn at the
+shoulder and her yoke has ragged notches at the shoulder tops; with the arms overhead the sleeve head tears into a ragged edge at
+the armpit; in the run the back-side skirt panel balloons with the trailing leg and the hem stays stiff; the sleeve folds read as
+ribbing, not drape; the cloth is one even tone with no wear; boot-fold tops carry dark blotches. So the other three families were
+NOT built. `closet.outfits` stays 0.
+
+**What a person has to do that this script cannot.** Sculpt or simulate the drape (sleeve, skirt, yoke) and bake it down; cut the
+armhole and paint the shoulder/armpit weights by eye in the raised-arm pose; fit the female pattern by eye rather than by rays;
+give the skirt its own bones; paint the base map by hand (wear at edges, tone variation, dirt at the hem).
+
+**Swing (`closet.outfitSwing`).** Not wired. The swing chains are each a separate small skeleton and are built from the Creator's
+own strip shapes; a mesh has one skeleton, and the tailored skirt is skinned to the body's hips and thighs so the legs push it.
+Driving it from chain bones needs either bones added to the body skeleton (a rig change, not allowed) or a private skeleton in the
+loader that holds the body's nodes plus chain nodes (possible, contained in the loader, not built). Note: `tailoredLook().rest`
+keeps the stand-in's swinging strips, so with the switch on they would be drawn over the tailored coat; not judged by eye.
+
+**Creator bulk.** Measured at girth 1.6 on neck, chest, belly, arms and legs: the coat does not change at all (a bulked body looks
+standard in it) and the thickened neck comes through the collar as ragged skin. Handing the mesh to the garment inflate
+(`syncShape`) was tried and rejected: it moves each vertex along its own normal, so hard pieces burst (the buckle became a ball,
+seams tore). Proposed, contained in the outfit files and loader, not built: store for each tailored vertex its nearest body vertex
+at build time, and have the loader add that body vertex's bulk delta; hard pieces move by their centre's delta only.
+
+**Other limits.** The female file is cut for the `v0` female rig (the default); a re-rigged female file needs its own build. Phone
+files are the same cloth with 512 maps, not KTX2; there is no lower-triangle phone mesh. "Deep squat" is not a Closet clip: the
+motion sheet uses the dunk-landing crouch. A 2048 build of both bodies takes about six minutes, not one.

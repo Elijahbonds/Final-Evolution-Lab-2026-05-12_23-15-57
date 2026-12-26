@@ -4,7 +4,7 @@
 //
 // Owner decision (2026-10-25, held 2026-10-27): authored loops only, never a wrong movement.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, STAND, HANG, HANG_POLES, SEATED, SEAT_Y, both, bothDir, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { ANKLE, TOE_ANKLE, STAND, HANG, HANG_POLES, SEATED, SEAT_Y, both, bothDir, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
 import { run, at, sx, other } from './exerciseBody';
 import { SUPINE, PRONE } from './exerciseFloor';
 
@@ -419,10 +419,18 @@ function powerLayup(scene: Scene, sk: Skeleton): AnimationGroup | null {
  *  then the crossover step: the right foot steps across in front of the left, the ball swung low across the body to the
  *  left hip, the shoulder dipping into the drive; back to the threat. */
 function jabCrossover(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const threat = (o: Partial<Pose> = {}): Pose => ({ bones: { Hips: [22, 0, 0], Spine: [6, 0, 0], Neck: [-14, 0, 0], LeftFoot: [-20, 0, 0], RightFoot: [-20, 0, 0] }, feet: { Left: [-0.16, ANKLE, 0.02], Right: [0.16, ANKLE, 0.08] }, kneePoles: bothDir(0.2, 0, 1), hands: { Right: [0.28, 0.98, 0.10], Left: [0.10, 1.00, 0.18] }, poles: bothDir(0.6, -0.6, -0.2), hipsY: -0.22, ...o });
+  // ANIM-FIX (2026-12-26): the hands were keyed at z 0.10 to 0.28 in the final frame, but the trunk is pitched 28 to 38° over
+  // dropped hips, so at hand height the spine itself is at z 0.13 to 0.25: both wrists sat inside the trunk for the whole
+  // loop (5 to 9 cm from the spine line; the front view showed no hands at all, the side view showed them out of the back).
+  // The ball is now held in FRONT of the trunk: at the right hip pocket in the threat, swung low to the outside of the
+  // left knee in the crossover, the two wrists a ball apart (0.24 m).
+  const threat = (o: Partial<Pose> = {}): Pose => ({ bones: { Hips: [22, 0, 0], Spine: [6, 0, 0], Neck: [-14, 0, 0], LeftFoot: [-20, 0, 0], RightFoot: [-20, 0, 0] }, feet: { Left: [-0.16, ANKLE, 0.02], Right: [0.16, ANKLE, 0.08] }, kneePoles: bothDir(0.2, 0, 1), hands: { Right: [0.36, 0.86, 0.36], Left: [0.14, 0.88, 0.46] }, poles: bothDir(0.6, -0.6, -0.2), hipsY: -0.22, ...o });
   const jab = threat({ feet: { Left: [-0.16, ANKLE, 0.02], Right: [0.18, ANKLE, 0.42] }, bones: { Hips: [26, 0, 0], Spine: [6, 0, 0], Neck: [-14, 0, 0], LeftFoot: [-26, 0, 0], RightFoot: [-10, 0, 0] }, hipsZ: 0.10 });
-  const cross = threat({ feet: { Left: [-0.16, ANKLE, 0.02], Right: [-0.30, ANKLE, 0.44] }, bones: { Hips: [30, 18, 0], Spine: [8, 10, 0], Neck: [-14, -10, 0], LeftFoot: [-24, 0, 0], RightFoot: [-16, 0, 0] }, hands: { Right: [-0.10, 0.80, 0.28], Left: [-0.30, 0.84, 0.18] }, hipsX: -0.12, hipsZ: 0.14, hipsY: -0.24 });
-  return run(scene, sk, 'ex_jab_crossover', 3.0, [at(threat(), 0, true), at(jab, 0.35, true), at(threat(), 0.75, true), at(cross, 1.2, true), at(cross, 1.6, true), at(threat(), 2.4, true)]);
+  const cross = threat({ feet: { Left: [-0.16, ANKLE, 0.02], Right: [-0.30, ANKLE, 0.44] }, bones: { Hips: [30, 18, 0], Spine: [8, 10, 0], Neck: [-14, -10, 0], LeftFoot: [-24, 0, 0], RightFoot: [-16, 0, 0] }, hands: { Right: [-0.16, 0.72, 0.56], Left: [-0.38, 0.72, 0.46] }, hipsX: -0.12, hipsZ: 0.14, hipsY: -0.24 });
+  // the swing between the two: the ball low and out in front of the knees, half-way across (a straight line from hip to hip
+  // would carry the wrists back through the belly)
+  const sweep: Pose = { ...mix(threat(), cross, 0.5), hands: { Right: [0.10, 0.68, 0.60], Left: [-0.13, 0.70, 0.56] } };
+  return run(scene, sk, 'ex_jab_crossover', 3.0, [at(threat(), 0, true), at(jab, 0.35, true), at(threat(), 0.75, true), at(sweep, 0.98), at(cross, 1.2, true), at(cross, 1.6, true), at(sweep, 2.0), at(threat(), 2.4, true)]);
 }
 
 export const SIGNATURE_BUILDERS: [string, Builder][] = [
