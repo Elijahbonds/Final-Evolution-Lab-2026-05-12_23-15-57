@@ -795,10 +795,10 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
           </div>
         </div>
 
-        {compare && <div className="pointer-events-none absolute left-1/2 top-16 -translate-x-1/2 rounded-full border border-[#FFD700]/60 bg-black/60 px-3 py-1 font-display text-[12px] font-bold uppercase tracking-[0.25em] text-[#FFD700]">Before</div>}
+        {compare && <div className="pointer-events-none absolute left-1/2 top-16 -translate-x-1/2 rounded-full border border-fel-gold/60 bg-black/60 px-3 py-1 font-display text-[12px] font-bold uppercase tracking-[0.25em] text-fel-gold">Before</div>}
 
         {showPose && (
-          <div className="absolute inset-x-3 top-[7.5rem] z-10 rounded-xl border border-white/10 bg-[#0c0c11]/90 p-3 backdrop-blur md:left-auto md:w-[340px]" aria-label="Pose and light">
+          <div className="absolute inset-x-3 top-[7.5rem] z-10 rounded-xl border border-white/10 bg-fel-surface/90 p-3 backdrop-blur md:left-auto md:w-[340px]" aria-label="Pose and light">
             <div className="mb-1.5 font-display text-[12px] uppercase tracking-[0.2em] text-white/50">Pose — from the modes</div>
             <div className="mb-2 flex flex-wrap gap-1.5">{STUDIO_POSES.map((p) => <button key={p.id} type="button" className={hudBtn} style={on(pose === p.id)} onClick={() => playPose(p.id)}>{p.label}</button>)}</div>
             <div className="mb-1.5 font-display text-[12px] uppercase tracking-[0.2em] text-white/50">Light — each venue&apos;s</div>
@@ -808,13 +808,13 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
         )}
 
         {askDevice && (
-          <div role="dialog" aria-modal="true" aria-label="Use the character saved on this device?" className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-4 md:items-center">
-            <div className="w-full max-w-[420px] rounded-2xl border border-[#FFD700]/40 bg-[#0c0c11] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white">
+          <div role="dialog" aria-modal="true" aria-label="Use the character saved on this device?" className="fixed inset-0 z-[80] flex items-end justify-center bg-fel-bg/70 p-4 md:items-center">
+            <div className="w-full max-w-[420px] rounded-2xl border border-fel-gold/40 bg-fel-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white">
               <p className="font-display text-[20px] font-bold leading-tight">Use the character saved on this device?</p>
-              <p className="mt-2 text-[14px] text-white/70">Your account has no saved character yet. Nothing is saved to it until you press Save Look.</p>
+              <p className="mt-2 text-[14px] text-fel-soft">Your account has no saved character yet. Nothing is saved to it until you press Save Look.</p>
               <div className="mt-4 grid grid-cols-2 gap-2">
-                <button type="button" autoFocus onClick={useDeviceLook} className="min-h-[48px] rounded-lg bg-[#FFD700] px-3 font-display text-[14px] font-bold uppercase text-black">Use it</button>
-                <button type="button" onClick={() => setAskDevice(false)} className="min-h-[48px] rounded-lg border border-white/25 px-3 font-display text-[14px] font-bold uppercase text-white">Start fresh</button>
+                <button type="button" autoFocus onClick={useDeviceLook} className="min-h-[48px] rounded-lg bg-fel-gold px-3 font-display text-[14px] font-bold uppercase text-black">Use it</button>
+                <button type="button" onClick={() => setAskDevice(false)} className="min-h-[48px] rounded-lg border border-fel-line px-3 font-display text-[14px] font-bold uppercase text-white">Start fresh</button>
               </div>
             </div>
           </div>
