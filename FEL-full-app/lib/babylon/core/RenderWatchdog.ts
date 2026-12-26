@@ -28,6 +28,89 @@ export function watchdogShouldSample(tick: number, cleanStreak: number, strikes:
   return tick % BACKOFF_EVERY === 0;
 }
 
+// DARK ON PURPOSE (owner 2026-12-26, "teach the check about dark courts"). On the Orbit court the sky is black space, and the opening
+// shot of 3v3 is mostly sky: the whole-frame mean read 6–8 with the court fully lit, the watchdog called it a black screen, multiplied
+// every light by 1.5 for the rest of the game and, under load, ended the game with "Display problem detected". A place whose backdrop is
+// black BY DESIGN declares the floor that must be lit (scene.metadata.felDarkBackdrop, set by NexusVenue from the court location). For
+// such a scene — and only when the whole frame has ALREADY read black — the watchdog reads the pixels the floor covers in the same
+// sample and judges those against the same BLACK_LUMA. A screen that is really black is black on the floor too, so it is still caught.
+// A scene that declares nothing never reaches this code.
+/** The world rectangle of a floor that is lit whenever the scene is drawing (metres; y is its height). */
+export interface LitFloor { minX: number; maxX: number; minZ: number; maxZ: number; y: number }
+/** What a dark-on-purpose scene puts on `scene.metadata.felDarkBackdrop`. */
+export interface DarkBackdrop { floor: LitFloor }
+/** The sample is SAMPLE_PX × SAMPLE_PX. */
+export const SAMPLE_PX = 64;
+/** Points tried along each side of the floor (FLOOR_GRID² projections, only on a sample that read black). */
+export const FLOOR_GRID = 32;
+/** Fewer sample pixels on the floor than this and the floor is not judged: the whole frame's verdict stands, as before. */
+export const MIN_FLOOR_PX = 24;
+
+/**
+ * Pure: the sample's pixels (indices into the SAMPLE_PX² grid, each once) that the floor covers, seen through `viewProj` (the camera's
+ * view × projection, Babylon's row-vector layout) on a frame of frameW × frameH. CreateScreenshot fits the frame INSIDE the square
+ * sample, centred, keeping its shape (a wide frame leaves empty bands above and below; they are part of the whole-frame mean, as they
+ * always were), so the same fit is applied here. Points behind the camera or off the frame are dropped.
+ */
+export function floorSamplePixels(floor: LitFloor, viewProj: ArrayLike<number>, frameW: number, frameH: number, size = SAMPLE_PX): number[] {
+  if (!(frameW > 0) || !(frameH > 0)) return [];
+  const m = viewProj, k = Math.min(size / frameW, size / frameH), w = frameW * k, h = frameH * k, ox = (size - w) / 2, oy = (size - h) / 2;
+  const seen = new Set<number>();
+  for (let i = 0; i < FLOOR_GRID; i++) for (let j = 0; j < FLOOR_GRID; j++) {
+    const x = floor.minX + (floor.maxX - floor.minX) * (i + 0.5) / FLOOR_GRID, z = floor.minZ + (floor.maxZ - floor.minZ) * (j + 0.5) / FLOOR_GRID, y = floor.y;
+    const cw = x * m[3] + y * m[7] + z * m[11] + m[15];
+    if (!(cw > 1e-4)) continue;                                             // behind the camera
+    const u = ((x * m[0] + y * m[4] + z * m[8] + m[12]) / cw + 1) / 2, v = (1 - (x * m[1] + y * m[5] + z * m[9] + m[13]) / cw) / 2;
+    if (!(u >= 0 && u < 1 && v >= 0 && v < 1)) continue;                    // off the frame
+    const px = Math.floor(ox + u * w), py = Math.floor(oy + v * h);
+    if (px < 0 || px >= size || py < 0 || py >= size) continue;
+    seen.add(py * size + px);
+  }
+  return [...seen];
+}
+
+/** Pure: Rec. 709 luma (0–255) of an RGBA sample, over the whole of it (`pixels` omitted: exactly the sum the watchdog always made) or over the listed pixels. */
+export function sampleLuma(rgba: ArrayLike<number>, pixels?: readonly number[]): number {
+  let sum = 0;
+  if (!pixels) {
+    for (let i = 0; i < rgba.length; i += 4) sum += 0.2126 * rgba[i] + 0.7152 * rgba[i + 1] + 0.0722 * rgba[i + 2];
+    return sum / (rgba.length / 4);
+  }
+  if (!pixels.length) return 0;
+  for (const p of pixels) { const i = p * 4; sum += 0.2126 * rgba[i] + 0.7152 * rgba[i + 1] + 0.0722 * rgba[i + 2]; }
+  return sum / pixels.length;
+}
+
+export interface WatchdogVerdict {
+  /** Is this sample a black screen? */
+  black: boolean;
+  /** The whole frame's luma. */
+  luma: number;
+  /** The floor's luma and how many sample pixels it covered; null when the scene declares no dark backdrop, or the frame was not black. */
+  floor: { luma: number; px: number } | null;
+}
+
+/**
+ * Pure: the watchdog's decision on one sample. `dark` = the scene's declaration with the camera it was sampled through; null (every
+ * scene but a dark-on-purpose one) is the old rule to the letter: black when the whole frame's luma is not above BLACK_LUMA.
+ */
+export function watchdogVerdict(rgba: ArrayLike<number>, dark: { floor: LitFloor; viewProj: ArrayLike<number>; frameW: number; frameH: number } | null): WatchdogVerdict {
+  const luma = sampleLuma(rgba);
+  if (luma > BLACK_LUMA) return { black: false, luma, floor: null };
+  if (!dark) return { black: true, luma, floor: null };
+  const px = floorSamplePixels(dark.floor, dark.viewProj, dark.frameW, dark.frameH, Math.round(Math.sqrt(rgba.length / 4)));
+  if (px.length < MIN_FLOOR_PX) return { black: true, luma, floor: { luma: 0, px: px.length } };   // the floor is not in the shot: the whole frame's verdict stands
+  const fl = sampleLuma(rgba, px);
+  return { black: !(fl > BLACK_LUMA), luma, floor: { luma: fl, px: px.length } };
+}
+
+/** What the watchdog last saw (scene.metadata.felWatchdog): read by the probes, never by the game. */
+export interface WatchdogSeen {
+  samples: number; luma: number; floor: { luma: number; px: number } | null; black: boolean; strikes: number; rescued: boolean; failed: boolean;
+  /** The last sample's pixels, and on a dark-on-purpose scene the camera it was judged through (the tests' fixtures are these). */
+  rgba: Uint8ClampedArray | null; view: { viewProj: number[]; frameW: number; frameH: number } | null;
+}
+
 export class RenderWatchdog {
   private timer: number | null = null;
   private strikes = 0;
@@ -35,6 +118,7 @@ export class RenderWatchdog {
   private sampling = false;
   private tick = 0;
   private clean = 0;
+  private readonly seen: WatchdogSeen = { samples: 0, luma: -1, floor: null, black: false, strikes: 0, rescued: false, failed: false, rgba: null, view: null };
 
   constructor(
     private scene: Scene,
@@ -42,7 +126,9 @@ export class RenderWatchdog {
     private camera: Camera,
     private isPlaying: () => boolean,     // phase gate — v2 requirement
     private onFail: (message: string) => void,
-  ) {}
+  ) {
+    if (scene.metadata && typeof scene.metadata === 'object') (scene.metadata as { felWatchdog?: WatchdogSeen }).felWatchdog = this.seen;
+  }
 
   arm(): void {
     if (this.timer !== null) return;
@@ -60,20 +146,22 @@ export class RenderWatchdog {
     if (!watchdogShouldSample(++this.tick, this.clean, this.strikes)) return;   // PERF-GUARD: backed off after a clean run
     this.sampling = true;
     try {
-      const luma = await this.finalFrameLuma();
-      if (luma > BLACK_LUMA) { this.strikes = 0; this.clean++; return; }
+      const v = await this.finalFrameVerdict();
+      this.seen.samples++; this.seen.luma = v.luma; this.seen.floor = v.floor; this.seen.black = v.black;
+      if (!v.black) { this.strikes = 0; this.seen.strikes = 0; this.clean++; return; }
       this.clean = 0;
       this.strikes++;
+      this.seen.strikes = this.strikes;
 
       if (this.strikes === STRIKES_BEFORE_RESCUE && !this.rescued) {
-        this.rescued = true;
-        console.warn('[FEL-WATCHDOG] confirmed black output — running rescue');
+        this.rescued = true; this.seen.rescued = true;
+        console.warn(`[FEL-WATCHDOG] confirmed black output — running rescue (luma ${v.luma.toFixed(2)}${v.floor ? `, lit floor ${v.floor.luma.toFixed(2)} over ${v.floor.px} px` : ''})`);
         const fixed = liftBlackMaterials(this.scene);
         for (const light of this.scene.lights) light.intensity *= 1.5;
         console.warn(`[FEL-WATCHDOG] rescue done (materials fixed: ${fixed})`);
       }
       if (this.strikes >= STRIKES_BEFORE_ERROR) {
-        this.disarm();
+        this.disarm(); this.seen.failed = true;
         console.error('[FEL-WATCHDOG] still black after rescue — surfacing error');
         this.onFail('Display problem detected — tap RETRY to reload the arena.');
       }
@@ -82,16 +170,26 @@ export class RenderWatchdog {
     }
   }
 
+  /** The scene's dark-on-purpose declaration with the camera of this sample, or null (every other scene). */
+  private darkBackdrop(cam: Camera): Parameters<typeof watchdogVerdict>[1] {
+    const d = (this.scene.metadata as { felDarkBackdrop?: DarkBackdrop } | null | undefined)?.felDarkBackdrop;
+    if (!d || !d.floor) return null;
+    // a copy: the camera moves on before the sample comes back
+    return { floor: d.floor, viewProj: Array.from(cam.getTransformationMatrix().m), frameW: this.engine.getRenderWidth(), frameH: this.engine.getRenderHeight() };
+  }
+
   /**
-   * Luma of the FINAL composited frame (includes DefaultRenderingPipeline
+   * The verdict on the FINAL composited frame (includes DefaultRenderingPipeline
    * output) via a 64×64 screenshot — the same pixels the player sees.
    */
-  private finalFrameLuma(): Promise<number> {
+  private finalFrameVerdict(): Promise<WatchdogVerdict> {
+    const cant: WatchdogVerdict = { black: false, luma: 255, floor: null };
     return new Promise((resolve) => {
       try {
         // PERF-GUARD: the camera the player is looking through. A camera that is not the scene's active one (a replay cut
         // had taken over) makes Babylon render the WHOLE scene again into a target just for this sample.
         const cam = this.scene.activeCamera ?? this.camera;
+        const dark = this.darkBackdrop(cam);            // the camera's matrix as the sampled frame was drawn
         Tools.CreateScreenshot(this.engine, cam, { width: 64, height: 64 }, (dataUrl) => {
           const img = new Image();
           img.onload = () => {
@@ -100,17 +198,14 @@ export class RenderWatchdog {
             const ctx = c.getContext('2d', { willReadFrequently: true })!;
             ctx.drawImage(img, 0, 0);
             const d = ctx.getImageData(0, 0, 64, 64).data;
-            let sum = 0;
-            for (let i = 0; i < d.length; i += 4) {
-              sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-            }
-            resolve(sum / (64 * 64));
+            this.seen.rgba = d; this.seen.view = dark ? { viewProj: dark.viewProj as number[], frameW: dark.frameW, frameH: dark.frameH } : null;
+            resolve(watchdogVerdict(d, dark));
           };
-          img.onerror = () => resolve(255);            // never false-positive on decode issues
+          img.onerror = () => resolve(cant);           // never false-positive on decode issues
           img.src = dataUrl;
         });
       } catch {
-        resolve(255);                                   // can't sample → don't judge
+        resolve(cant);                                  // can't sample → don't judge
       }
     });
   }
