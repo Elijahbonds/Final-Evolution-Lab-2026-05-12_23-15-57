@@ -261,13 +261,47 @@ const CHEST_ROW = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.02, -0.
 const PAD_Y = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.24, 0.30, 0.42), bothDir(0.4, 1, 0)), t: [0.8, 0.3, 1.0, 0.3] as [number, number, number, number] };
 const PAD_T = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.52, -0.06, 0.02), bothDir(0.2, 1, 0)), t: [0.8, 0.3, 1.0, 0.3] as [number, number, number, number] };
 const PAD_W = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.28, -0.08, -0.12), bothDir(0.4, 0.4, -1)), t: [0.8, 0.3, 1.0, 0.3] as [number, number, number, number] };
-/** The preacher curl: seated, the upper arms down a pad sloping away in front: from the arms long down the pad to curled up. */
+/**
+ * The preacher curl: seated, the upper arms down a pad sloping away in front (demo.ts PROP_SHAPES preacher), the elbows held
+ * on it: from the arms long down the pad to curled up.
+ *
+ * ANIM-FIX (2026-12-26). It was a two-pose rep (the arms long, the arms curled), and two things were wrong in it:
+ *  1. the long-arm pose's elbow pole pointed UP (0.3, 1, 0.4). A straight arm hides its pole, so that pose looked right, but
+ *     a rep's in-between keys are solved with the nearer end's pole on a BENT arm: on the way down the elbows rose 0.19 m
+ *     ABOVE the shoulders and 0.37 m out to the side (the arms went through a T, the hands over the head);
+ *  2. the in-between keys carried the wrists along the straight line between the two ends, so the elbow, which the pad
+ *     holds still, wandered 10 cm through a rep.
+ * The wrist now travels the arc a forearm makes about a FIXED elbow (the point the long-arm pose rests on the pad), solved
+ * at every sixth of the way, the elbow pole down throughout.
+ */
 const PREACHER_BASE: Pose = { ...SEATED, bones: { ...SEATED.bones, Hips: [8, 0, 0] }, hipsY: SEAT_Y };
-const PREACHER = {
-  a: { ...PREACHER_BASE, hands: both(0.18, 0.54, 0.58), poles: bothDir(0.3, 1, 0.4) },
-  b: { ...PREACHER_BASE, hands: both(0.17, 1.00, 0.30), poles: bothDir(0.2, -0.4, 1) },
-  t: [0.8, 0.2, 1.0, 0.3] as [number, number, number, number],
+/** The elbow on the pad (the seated shoulder plus the upper arm, 0.25 m, down the slope), the slope, and the forearm (final frame, the
+ *  right arm, the kit bodies' own metres). */
+const PREACHER_ELBOW: V3 = [0.18, 0.847, 0.238];
+const PREACHER_SLOPE = (46 * Math.PI) / 180, PREACHER_FOREARM = 0.235;
+/** The right wrist with the elbow bent by `deg` (0 = the arm straight down the pad). */
+const preacherWrist = (deg: number): V3 => {
+  const a = PREACHER_SLOPE - (deg * Math.PI) / 180;   // the forearm's angle below the horizontal, turning up as the elbow bends
+  return [PREACHER_ELBOW[0] - 0.01 * (deg / 110), PREACHER_ELBOW[1] - PREACHER_FOREARM * Math.sin(a), PREACHER_ELBOW[2] + PREACHER_FOREARM * Math.cos(a)];
 };
+/** The bottom of the rep: the arm long down the pad, a few degrees short of locked. The top: the forearm 64° above level, the
+ *  fists in front of the shoulders (at 138° the open hands stood in front of the face on the stage). */
+const PREACHER_LONG = 12, PREACHER_TOP = 110;
+function preacher(scene: Scene, sk: Skeleton, name: string, single: boolean): AnimationGroup | null {
+  const pose = (deg: number): Pose => {
+    const r = preacherWrist(deg), l = preacherWrist(single ? PREACHER_LONG : deg);
+    // handsAt (this body's own metres): a pad is a thing in the room, so the wrist is not re-scaled by the arm's length as `hands` is
+    return { ...PREACHER_BASE, handsAt: { Right: r, Left: [-l[0], l[1], l[2]] }, poles: bothDir(0.1, -1, 0.3) };
+  };
+  const ease = (u: number) => u * u * (3 - 2 * u);
+  const [up, hold, down] = [0.8, 0.2, 1.0], N = 6;   // 2.3 s with the 0.3 s rest, as before
+  const keys: ExKey[] = [{ ...pose(PREACHER_LONG), t: 0, hold: true }];
+  for (let n = 1; n < N; n++) keys.push({ ...pose(PREACHER_LONG + (PREACHER_TOP - PREACHER_LONG) * ease(n / N)), t: (up * n) / N });
+  keys.push({ ...pose(PREACHER_TOP), t: up, hold: true }, { ...pose(PREACHER_TOP), t: up + hold, hold: true });
+  for (let n = 1; n < N; n++) keys.push({ ...pose(PREACHER_TOP + (PREACHER_LONG - PREACHER_TOP) * ease(n / N)), t: up + hold + (down * n) / N });
+  keys.push({ ...pose(PREACHER_LONG), t: up + hold + down, hold: true });
+  return loop(scene, sk, name, 2.3, keys, { pivot: true });
+}
 /** The concentration curl: seated, leaning over, the right elbow braced inside the right thigh: the dumbbell curls up. */
 function concentration(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const base: Pose = { ...SEATED, bones: { ...SEATED.bones, Hips: [30, 0, 0], Spine: [10, 0, 0], Neck: [-20, 0, 0] }, feet: both(0.30, ANKLE, 0.44), kneePoles: bothDir(0.5, 0.3, 1), hipsY: SEAT_Y };
@@ -307,5 +341,5 @@ export const PROP_BUILDERS: readonly [string, Builder][] = [
   ['ex_plyo_pushup', plyoPushup], ['ex_hand_release', handRelease],
   two('ex_incline_curl', INCLINE_CURL), alt('ex_incline_curl_alt', INCLINE_CURL),
   two('ex_spider_curl', SPIDER_CURL), two('ex_chest_row', CHEST_ROW), two('ex_incline_y', PAD_Y), two('ex_incline_t', PAD_T), two('ex_incline_w', PAD_W),
-  two('ex_preacher_curl', PREACHER), one('ex_preacher_curl_one', PREACHER), ['ex_concentration_curl', concentration],
+  ['ex_preacher_curl', (scene, sk) => preacher(scene, sk, 'ex_preacher_curl', false)], ['ex_preacher_curl_one', (scene, sk) => preacher(scene, sk, 'ex_preacher_curl_one', true)], ['ex_concentration_curl', concentration],
 ];
