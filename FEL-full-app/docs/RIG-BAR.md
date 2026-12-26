@@ -82,14 +82,19 @@ files, so 0 loads exactly the bytes it did. **If the owner approves:** build in 
   these bodies (`PALM_BOUNCE_LOWER`): it had been lifted until a wrist standing on the ball could follow it, and with a real palm the wrist met the shoulder.
   The polish (`animPolish.ts`) knows one palm for every body and pulled that hand 8 cm into the ball, so a body with its own palm tells it there is no
   dribble hand (`ballRig.polishDribbleHand`, one word in each mode).
-- **Hanging on the rim.** `rimReach.ts` `hang()` moves the hips until the palm's skin is on the iron with a nearly straight arm (97 %), by at most 60 cm up
-  or 35 cm down, eased over 0.045 s, and puts them back after. The game's own hang decides when. **The iron is the one on the screen** (`seenIron.ts`): the
-  scanned hoop's, 0.323 m to the middle of its bar and 1.2 cm under the rim's point (the bar runs from 0.302 to 0.344 m; the net's collar starts right inside it).
-  The contest's hang, the slam's glow and the lob read the same number on lane/motion-dunks-on. The built `rim` ring (0.45 m) is hidden, and the glow ring dips where the scan does not.
-  The other hand takes hold too when the clip brings its wrist within 25 cm of the iron, and the body comes as high as the shorter reach asks. Each hand's place
-  and the side its palm comes from are chosen once, when it takes hold, and so is the way the elbow points: read again every frame, the hand crept round the bar.
-  A 1v1 body is also moved after the animations: its physics body keeps falling through the dunk while the flight sets its height, so it is drawn up to
-  14 cm lower than it was posed (every body, with this knob or without it; a 3v3 body has no such physics body). The hang aims for the place the hand is drawn; the flight is not touched.
+- **Hanging on the rim, by both hands, in front of the ring** (reworked 2026-12-26). The game parks a dunker right under the middle of the ring, and because "face the ring" flips as he
+  passes under it, he turns half round while he hangs (17 of 24 recorded hangs, with this knob or without). A body with fingers now (`rimReach.ts` `fly()`, one line in each mode after
+  the mode's own):
+  - slows down as it comes in and stops with the head 0.42 m in front of the ring's middle; it is never drawn back, only held out, and it keeps the way it came in by;
+  - comes up to arm's length under the iron on the flight's own clock, so there is no jump when the hang begins;
+  - takes the iron with both hands, one shoulder's width apart, palms away from him, each hand laid along its forearm; the hand and forearm are set, the clip's bent wrist is not used;
+  - comes down where it hung, not back under the ring, and at 0.7 of the clock's pace, because it starts higher.
+  What this puts on the body is taken off again before the next frame, or another layer that shifts the hips takes it for a new pose and adds to it (14 cm of drift in the running 1v1).
+  A slam with the back to the ring, and a chest that does not look at it, keep the hang they had. **The iron is the one on the screen** (`seenIron.ts`): the scanned hoop's, 0.323 m to
+  the middle of its bar, 1.9 cm thick from there, 1.2 cm under the rim's point.
+  Measured on 24 real dunks (1v1 and 3v3, from straight on to 80 degrees round), before to after: both hands on the iron 1 to 24 of 24; head or torso in the net 22 to 0; nearest the head and
+  torso come to the iron 25 cm; the hands within 2 mm. The same for 48 made-up starts from 5 cm to 90 cm off the ring's middle, for the woman, and for the man at 92 and 110 %.
+  `rimHang.test.ts` plays six of them again.
 - A hand that finds itself inside the ball gets out in 0.02 s; otherwise a turn takes 0.07 s.
 - Gate 0 (`anim/rigNormalize.ts`): a file that says it has the extended skeleton must have all of it, hung in the right places. `REQUIRED_BONES` is as it was.
 - Cost, measured in node: 0.05 ms a body, and 0.17 ms for a hand on a moving ball.
