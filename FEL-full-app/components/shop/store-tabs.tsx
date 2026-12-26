@@ -5,12 +5,24 @@ import Link from 'next/link';
 import { TYPE } from '@/lib/design/type';
 import { storeTabsFor } from '@/lib/nav/store';
 
+// Each shop keeps the column it had; the tabs take the same one, so the row lines up with the page under it.
+const COLUMN: Record<string, string> = {
+  '/store': 'max-w-4xl px-4',
+  '/shop/shards': 'max-w-3xl px-4',
+  '/cards': 'max-w-[1100px] px-4',
+  '/shop': 'max-w-[1100px] px-4',
+  '/press': 'max-w-5xl px-4',
+  '/market': 'max-w-[1080px] px-5',
+  '/pro': 'max-w-3xl px-5',
+  '/wallet': 'max-w-3xl px-5',
+};
+
 export function StoreTabs({ current }: { current: string }) {
   const tabs = storeTabsFor(current);
   return (
-    <nav aria-label="Store" data-store-tabs className="mx-auto w-full max-w-3xl px-5 pt-6">
+    <nav aria-label="Store" data-store-tabs className={`mx-auto w-full pt-6 ${COLUMN[current] ?? COLUMN['/wallet']}`}>
       <p className={`${TYPE.label} text-fel-cyan`}>Store</p>
-      <ul className="-mx-1 mt-3 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]">
+      <ul className="mt-3 flex gap-1 overflow-x-auto [scrollbar-width:none]">
         {tabs.map((t) => (
           <li key={t.href} className="shrink-0">
             <Link href={t.href} aria-current={t.href === current ? 'page' : undefined} data-store-tab={t.href}

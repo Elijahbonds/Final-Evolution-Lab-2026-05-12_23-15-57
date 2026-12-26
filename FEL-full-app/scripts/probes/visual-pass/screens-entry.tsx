@@ -93,7 +93,9 @@ try { localStorage.clear(); } catch { /* a fresh page anyway */ }
 window.fetch = (async (input: RequestInfo | URL) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const path = url.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
-  if (path === '/api/v1/wallet' && cfg.wallet) return Response.json(cfg.wallet);
+  // the wallet always answers with three numbers (a new account: zeros). An empty object made /wallet throw on a missing
+  // balance, and with no boundary in the rig the whole scene went black.
+  if (path === '/api/v1/wallet') return Response.json(cfg.wallet ?? { coins: 0, shards: 0, lc: 0 });
   if (path === '/api/profile') return Response.json({ profile: { xp: 0 }, role: 'user', prq: null });
   // routes whose clients read a nested shape: unanswered, so the client keeps its own empty state
   if (path === '/api/health/consent') return Response.json({ error: 'not_found' }, { status: 404 });
