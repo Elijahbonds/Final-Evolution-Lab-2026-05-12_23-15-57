@@ -1,6 +1,6 @@
 // THE HAIR LIBRARY (lane/builder-bar, 2026-12-25). Pure. Every style on the finished bodies: the player's, the opponents' and the pair's own heads wear this one set. A style
 // is one of a few families (coily, brushed waves, loose locks, tied, two puffs, plaits) with its own numbers, made on the head it is worn on (fineKit.ts). The ids are the
-// catalog's, so whatever a player saved or bought keeps its name and gets this hair; a covering (hijab, durag, headwrap) keeps today's cloth.
+// catalog's, so whatever a player saved or bought keeps its name and gets this hair; the durag and the headwrap are fineCovers.ts's, the hijab finishedAcc.ts's.
 
 import { DEG, FB, Scalp, combed, crown, earTop, packed, tufts, fall, fineLine, lock, net, rootsOf, sparse, spotAt, toTie, type Layer, type Spot } from './fineKit';
 import { add, clamp, cross, hash, keyed, len, mix, noise3, norm, scale, smooth, sub, type V3 } from './geo';
@@ -214,7 +214,7 @@ R.Swept = (c) => { const L = c.k.L, e = earTop(c.k); coilyUnder(c, 0.0035); loos
 R.Spiky = (c) => {
   // hair drawn up into points, each thick at the foot and lying a little back, short at the sides; combed hair under and between them
   coilyUnder(c, 0.004); const S = drawn(c), e = c.k.L.ear.top; combed(c, S, dirOf(Math.PI, 62 * DEG), [{ band: FB.comb, off: () => at(c, 0.003, 0.004, 0.005), grow: (q) => smooth(BACK, 0.024, ragged(q) - nape(q)), shade: () => 0.72 }]);
-  for (const [id, q] of rootsOf(c, S, at(c, 0.0155, 0.0185, 0.026), 540, { inside: 0.007, close: 0.9, keep: (q) => q.y > e + 0.018 + 0.03 * smooth(100, 170, deg(q.a)) }).entries()) {
+  for (const [id, q] of rootsOf(c, S, at(c, 0.0155, 0.0185, 0.026), 540, { inside: 0.007, close: 0.9, keep: (q) => q.y > e + 0.012 }).entries()) {
     const tall = mix(0.014, 0.036, smooth(e, e + 0.055, q.y)) * (0.8 + 0.4 * hash(id, 4)), d = norm(add(add(q.d, [0, 0.55, -0.32], smooth(e - 0.02, e + 0.05, q.y)), [hash(id, 1) - 0.5, hash(id, 2) - 0.5, hash(id, 3) - 0.5], 0.45)), lean = [0, -0.1, -0.35] as V3, P: V3[] = [];
     for (let j = 0; j <= 4; j++) { const t = j / 4; P.push(add(add(q.p, d, tall * t - 0.003), lean, tall * 0.35 * t * t)); }
     c.g.with({ tex: 0, vLen: 0.05, shade: 0.85 + 0.3 * hash(id, 7) }, () => c.g.tube(P, (t) => at(c, 0.0088, 0.0104, 0.014) * mix(0.55, 1, smooth(0.03, 0.055, q.y - e + 0.05)) * (1 - t) ** 0.75 + 0.0003, at(c, 7, 5, 4), { profile: (_, phi) => 0.8 + 0.2 * Math.cos(phi * 2 + id), attrs: (t) => ({ along: t, root: 0 }) }));

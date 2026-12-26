@@ -12,6 +12,7 @@ import { followSkin, followSkinQuick, HEAD_BAND_MIN } from './headSkin';
 import { emptyAnchors, type Ctx } from './prims';
 import { STYLE_RECIPES } from './styles';
 import { beard } from './beards';
+import { FINE_COVERS } from './fineCovers';
 import { FINE_STYLES } from './fineStyles';
 import { fineBeard } from './fineBeards';
 import { accessories } from './accessories';
@@ -84,7 +85,7 @@ export function buildHair(H: HeadField, hair: Pick<ResolvedHair, 'style' | 'bear
     g, k, d: HAIR_DETAIL[o.tier], tier: o.tier, sway, acc: new Set<HairAcc>(hair.acc), compress: o.cover === 'compress', anchors: emptyAnchors(),
   };
   g.fine = !!o.fine;
-  const recipe = (o.fine ? FINE_STYLES[hair.style] : undefined) ?? STYLE_RECIPES[hair.style] ?? (o.fine ? FINE_STYLES : STYLE_RECIPES).Straight;
+  const recipe = (o.fine ? FINE_STYLES[hair.style] ?? FINE_COVERS[hair.style] : undefined) ?? STYLE_RECIPES[hair.style] ?? (o.fine ? FINE_STYLES : STYLE_RECIPES).Straight;
   recipe(ctx);
   if (hair.acc.length) accessories(ctx, hair.acc);
   if (hair.beard && (BEARD_STYLES as readonly string[]).includes(hair.beard)) (o.fine ? fineBeard : beard)(ctx, hair.beard as BeardStyle);

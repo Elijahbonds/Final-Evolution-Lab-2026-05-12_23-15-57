@@ -78,6 +78,7 @@ starting face, and a style changed in the Athlete Creator. It is one yes in the 
 picked before this carries no mark, so she sees her braids until she picks it again. The Athlete Creator does the same: with no mark it shows her Cornrow Ponytail as worn, so a tap on Fade there is a change and gets the mark.
 - **Two styles, two names (coordinator, 2026-12-26).** Her file's own hair is **Cornrow Ponytail**: what a new woman starts with, free, one tap to go back to on the Hair tab, in no store list. A picked
   "Box Braids" is the loose braids on both bodies, and "Braided Ponytail" stays the one long braid its owners have.
+- **Durag and Headwrap** are made for these heads too (`fineCovers.ts`): the durag a tight cap with a sewn edge, a seam and a short tail outside the jersey, the headwrap five pleated turns.
 - **On a phone his Fade is the library's**, the same cut as hers: the fade in his phone file is a block with a hard edge at the temple.
 
 ## What is worn on a finished body (`lib/babylon/core/finishedAcc.ts`)

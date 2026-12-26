@@ -11,6 +11,7 @@ import { ownMaterials } from '../../core/mirrorLook';
 import { clothFieldOf } from '../clothes/bodyField';
 import { buildHair, type HairGeo } from './build';
 import { FB, FINE_BANDS, FINE_FILES } from './fine';
+import { FINE_COVERS } from './fineCovers';
 import { FINE_STYLES } from './fineStyles';
 import { K } from './geo';
 import { followSkin, followSkinQuick } from './headSkin';
@@ -31,6 +32,14 @@ describe('the hair library', () => {
   it('has hair of its own for every style a player can own; only cloth and a bare head are made the old way', () => {
     expect(HAIR_STYLES.filter((s) => !FINE_STYLES[s])).toEqual(expect.arrayContaining(COVERINGS)); expect(HAIR_STYLES.filter((s) => !FINE_STYLES[s]).length).toBe(COVERINGS.length);
     expect(Object.keys(FINE_STYLES).filter((s) => !(HAIR_STYLES as readonly string[]).includes(s))).toEqual([]);
+  });
+  it.each(['hero-one', 'cast-one'])('%s: the durag and the headwrap are cloth over the whole scalp, and leave the face and the ears free', (f) => {
+    const { H } = heads[f];
+    for (const style of Object.keys(FINE_COVERS)) for (const tier of ['desktop', 'mobile'] as const) {
+      const g = make(f, style, tier); let face = 0; const seen = new Set<number>(); expect([...g.kind].every((k) => k === K.fabric || k === K.trim), style).toBe(true);
+      for (let v = 0; v < g.verts; v++) { const x = g.hf[v * 3], y = g.hf[v * 3 + 1], z = g.hf[v * 3 + 2], [a, b] = angOf(x, y, z); if (z > 0.04 && y < H.L.brow + 0.004) face++; if (b > 0.6 && Math.hypot(x, y, z) > sampleMap(H.R, a, b) + 0.001) seen.add(Math.floor((a + Math.PI) / (Math.PI / 6))); }
+      expect(face, `${style} over the face`).toBe(0); expect(seen.size, `${style} ${tier}: all round`).toBeGreaterThanOrEqual(12);
+    }
   });
   it('its picture ships, one for a computer and one for a phone', () => { for (const f of Object.values(FINE_FILES)) expect(existsSync(`public${f}`), f).toBe(true); expect(Math.max(FB.coils, FB.curl)).toBeLessThan(FINE_BANDS); });
   it.each(['hero-one', 'cast-one'])('%s: every style, alone and with the longest beard, stays inside the budget and is drawn from the sheet', (f) => {
