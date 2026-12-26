@@ -2,6 +2,7 @@
 // (PARTY-CHAT lane, 2026-10-13). Pure. From the mounted game (sessionStore's modeId) or the page, never more than that.
 import { PARTY_MODES } from '@/lib/party/catalog';
 import { ONLINE_MODES } from '@/server/netd/src/partyRules';
+import { knownActivity } from '@/server/netd/src/activityLines';
 
 const titleCase = (id: string): string => id.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()).trim();
 
@@ -11,7 +12,7 @@ export function activityLine(modeId: string | null, path: string): string | null
     const t = PARTY_MODES.find((m) => m.id === modeId || m.infoKey === modeId)?.title
       ?? ONLINE_MODES.find((m) => m.id === modeId)?.title
       ?? titleCase(modeId);
-    return `Playing ${t}`.slice(0, 40);
+    return knownActivity(`Playing ${t}`);   // the party's fixed list; a mode missing there shows as in the menus
   }
   if (path.startsWith('/play/')) return 'Picking a game';
   return null;
