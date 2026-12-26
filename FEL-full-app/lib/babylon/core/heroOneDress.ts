@@ -21,7 +21,7 @@ import { SCALP_PX, scalpPicture } from '../creator/hair/scalpPaint';
 import { BROW_PLACE, BROW_STYLES, PHONE_FACE } from './finishedBrows';
 import { accentChosen, canFor, colourChosen, ownsCut, type HeroCan } from './heroOneWho';
 import { clothAlbedo, linearOf, MAX_ZONES, NAME_WIDE, NAPE_THIN, numberRect, paintOf, PANEL_SHADE, panelOn, printTexture, SCALP_SHADE, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroPaintPlugin, type HeroSheet, type HeroZone, type Rect, type RGB } from './heroOnePaint';
-import { wearOnSkin } from './finishedAcc';
+import { underHijab, wearOnSkin } from './finishedAcc';
 import { applyProportions, dressPackTop, type PlayerIdentity } from './playerIdentity';
 import { applyCreatorLayers } from './creatorLook';
 import { applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
@@ -266,7 +266,7 @@ function wear(mat: PBRMaterial, p: HeroPaintPlugin, s: Shave, on: boolean): void
 /** The scalp pictures made lately: the same cut on the same head is one picture. */
 const scalps = new Map<string, Uint8Array>(), SCALPS_MAX = 8;
 /** Paint a library cut's hairline, fade and partings into the skin under it (creator/hair/scalpPaint.ts), or take them off. */
-function paintScalp(body: Body, scene: Scene, R: FinishedRef | null, fit: Mesh | null, on: { got: HairSummary; ink: readonly [number, number, number] } | null): void {
+function paintScalp(body: Body, scene: Scene, R: FinishedRef | null, fit: Mesh | null, on: { got: { key: string; skin: NonNullable<HairSummary['skin']> } | { key: string; hood: true }; ink: readonly [number, number, number] } | null): void {
   const w = worn.get(body.root), phone = (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile', faces = body.meshes.flatMap((m) => { const mat = m.material, c = mat instanceof PBRMaterial ? sheetOf(mat, phone)?.clean : null, p = c ? paintOf(mat as PBRMaterial) : null; return c && p ? [{ m, c, p }] : []; });
   const H = on && fit ? headFieldOf(fit) : null; let t: RawTexture | null = null;
   if (on && fit && R && H && faces.length) {
@@ -276,7 +276,7 @@ function paintScalp(body: Body, scene: Scene, R: FinishedRef | null, fit: Mesh |
       for (let v = 0; v < n; v++) { const q = [0, 1, 2].map((k) => V[v * 3 + k] * s + o[k] - H.c[k]); [H.X, H.Y, H.Z].forEach((A, k) => { P[v * 3 + k] = q[0] * A[0] + q[1] * A[1] + q[2] * A[2]; }); UV[v * 2] = (U[v * 2] - r[0]) / (r[2] - r[0]); UV[v * 2 + 1] = (U[v * 2 + 1] - r[1]) / (r[3] - r[1]); }
       const inside = (v: number): boolean => UV[v * 2] >= -0.001 && UV[v * 2] <= 1.001 && UV[v * 2 + 1] >= -0.001 && UV[v * 2 + 1] <= 1.001;
       for (const p of R.parts) if (its.has(p.mesh)) { const all = wholeIndices(p.mesh); for (let i = 0; i + 2 < all.length; i += 3) { const a = p.start + all[i], b = p.start + all[i + 1], c = p.start + all[i + 2]; if (inside(a) && inside(b) && inside(c)) I.push(a, b, c); } }
-      px = scalpPicture(on.got.skin!, { P, UV, I }, size); scalps.set(key, px); if (scalps.size > SCALPS_MAX) scalps.delete(scalps.keys().next().value!);
+      px = 'hood' in on.got ? scalpPicture((_a, _b, p) => (underHijab(H.L, p) ? 1 : 0), { P, UV, I }, size, -0.3) : scalpPicture(on.got.skin, { P, UV, I }, size); scalps.set(key, px); if (scalps.size > SCALPS_MAX) scalps.delete(scalps.keys().next().value!);
     }
     t = RawTexture.CreateLuminanceTexture(px, size, size, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE); t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; t.name = 'hero_scalp';
   }
@@ -302,6 +302,7 @@ function dressHair(body: Body, id: PlayerIdentity, scene: Scene, own: boolean, c
     const got = fit ? syncHair({ root: body.root, skeleton: body.skeleton, meshes: [fit] }, hair, { cover, fit, from: R!.body }) : null;
     if (!got && hair.style !== 'Bald') throw new Error(`the hair ${id.face.hairStyle} does not fit this head`);
     if (!own) out.hair = hijab && cover !== 'hide' ? 'Hijab' : got?.style ?? 'Bald';
-    paintScalp(body, scene, R, fit, got?.skin ? { got, ink: scalpInk(hair) } : null);
+    const cloth = !own && hijab && cover !== 'hide' ? Color3.FromHexString(HEX6.test(id.face.hairColor) ? id.face.hairColor : '#1C1614').toLinearSpace() : null;
+    paintScalp(body, scene, R, fit, cloth ? { got: { key: `hijab|${R?.body.name}|${JSON.stringify(weights)}`, hood: true }, ink: [cloth.r, cloth.g, cloth.b] } : got?.skin ? { got: { key: got.key, skin: got.skin }, ink: scalpInk(hair) } : null);
   } finally { fit?.dispose(); }
 }

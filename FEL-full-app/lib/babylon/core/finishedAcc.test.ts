@@ -10,7 +10,7 @@ import { headFieldOf, type HeadField } from '../creator/hair/headField';
 import { nearest } from '../creator/hair/headSkin';
 import { absRest } from '../creator/paint/surfaceMap';
 import { ACCESSORY_IDS, type AccessoryId } from './accessories';
-import { both, chainOf, clothOf, cutsOf, hoodOf, hoodOpen, wearOnSkin } from './finishedAcc';
+import { both, chainOf, clothOf, cutsOf, hoodOf, hoodOpen, underHijab, wearOnSkin } from './finishedAcc';
 import { skinOf } from './heroOneDress';
 import { ownMaterials } from './mirrorLook';
 
@@ -45,6 +45,8 @@ describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
     }
     expect(bad.slice(0, 12)).toEqual([]); expect(shut).toBeGreaterThan(400); expect(open).toBeGreaterThan(200); expect(g.I.length / 3).toBeLessThan(6000); expect(hood.P.every(Number.isFinite)).toBe(true);
     for (let v = 0; v < hood.W.length; v += 4) expect(hood.W[v] + hood.W[v + 1] + hood.W[v + 2] + hood.W[v + 3]).toBeCloseTo(1, 3);
+    // the skin painted in the cloth's colour lies under the cloth, and the face stays its own
+    let inked = 0; for (let v = 0; v < F.n; v++) { if (F.armW[v] + F.handW[v] > 0.2) continue; const q = at(F.P, v); if (!underHijab(L, q)) continue; inked++; if (q[1] > L.chin.y) expect(Math.abs(Math.atan2(q[0], q[2])) > hoodOpen(L, q[1]) || q[1] > L.brow + 0.026).toBe(true); } expect(inked).toBeGreaterThan(400);
     // it is one cloth with the skin under it: a point of the hood is moved by the joints of the skin it lies on, so the cheek and the jaw keep their cover when the head turns
     const [col] = [g.C.slice(0, 4)]; expect(col[2]).toBeGreaterThan(col[0]);
   });

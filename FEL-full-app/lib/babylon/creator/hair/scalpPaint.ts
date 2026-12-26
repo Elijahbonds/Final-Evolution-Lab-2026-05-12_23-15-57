@@ -17,10 +17,10 @@ export const SCALP_PX = { desktop: 384, mobile: 256 } as const;
 const LOW = -0.13;
 
 /** One byte a texel, how much hair: laid out as `s.UV`, grown two texels past every edge so no seam shows a light line. */
-export function scalpPicture(skin: (a: number, b: number, p: V3) => number, s: ScalpSkin, size: number): Uint8Array {
+export function scalpPicture(skin: (a: number, b: number, p: V3) => number, s: ScalpSkin, size: number, low = LOW): Uint8Array {
   const out = new Uint8Array(size * size), has = new Uint8Array(size * size), { P, UV, I } = s;
   for (let t = 0; t + 2 < I.length; t += 3) {
-    const id = [I[t], I[t + 1], I[t + 2]]; if (id.every((v) => P[v * 3 + 1] < LOW)) continue;
+    const id = [I[t], I[t + 1], I[t + 2]]; if (id.every((v) => P[v * 3 + 1] < low)) continue;
     const x = id.map((v) => UV[v * 2] * size - 0.5), y = id.map((v) => UV[v * 2 + 1] * size - 0.5), A = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]); if (Math.abs(A) < 1e-9) continue;
     const x0 = Math.max(0, Math.ceil(Math.min(...x) - 0.01)), x1 = Math.min(size - 1, Math.floor(Math.max(...x) + 0.01)), y0 = Math.max(0, Math.ceil(Math.min(...y) - 0.01)), y1 = Math.min(size - 1, Math.floor(Math.max(...y) + 0.01));
     for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {

@@ -48,9 +48,9 @@ export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<
         const p = [0, 1, 2].map((j) => F.P[v * 3 + j] - H.c[j]), x = p[0] * H.X[0] + p[1] * H.X[1] + p[2] * H.X[2], y = p[0] * H.Y[0] + p[1] * H.Y[1] + p[2] * H.Y[2], z = p[0] * H.Z[0] + p[1] * H.Z[1] + p[2] * H.Z[2]; if (F.handW[v] > 0.05 || y > L.chin.y + 0.02) continue;
         f[v] = Math.max(y - top, L.chin.y - 0.122 - y, Math.hypot(x, z - L.neckZ) - L.neckR - 0.05); if (f[v] > 0.02) continue; (under?.[v] ? near : bare).push(v);   // (the neck's own skin: a shoulder in an armhole is as bare)
       }
-      // under the jersey it goes on for 35 mm (a collar stands open that far) and thins to half a millimetre there: nothing of it comes through the cloth when an arm goes up
+      // under the jersey it goes on for 35 mm (a collar stands open that far) and goes in to the skin there: nothing of it comes through the cloth when an arm goes up
       for (const v of near) { let d = 1; for (const q of bare) d = Math.min(d, (F.P[q * 3] - F.P[v * 3]) ** 2 + (F.P[q * 3 + 1] - F.P[v * 3 + 1]) ** 2 + (F.P[q * 3 + 2] - F.P[v * 3 + 2]) ** 2); f[v] = Math.max(f[v], Math.sqrt(d) - 0.035); }
-      out.push({ id, f, lift: (d) => 0.0006 + 0.0012 * smooth(0.012, 0.03, d), colour: 'scarf' });
+      out.push({ id, f, lift: (d) => mix(-0.0015, 0.0018, smooth(0.004, 0.022, d)), colour: 'scarf' });
     } else if (id === 'armsleeve') span(id, side, 'arm', ARM.armsleeve!, cloth(0.0013), 'dark');
     else if (id === 'armband') span(id, other, 'arm', ARM.armband!, terry(0.0026, 0.012), 'accent');
     else if (id === 'wristbands') for (const s of ['Left', 'Right'] as const) span(id, s, 'arm', ARM.wristbands!, terry(0.0042, 0.018), 'accent');
@@ -101,6 +101,11 @@ function lit(P: readonly number[], I: readonly number[], N0: readonly number[]):
 }
 /** The hijab's face opening at a height: how far to each side it reaches, from just above the brow to under the chin, wide to the cheeks' edge (the same opening the long drape has). */
 export function hoodOpen(L: HeadLandmarks, y: number): number { const top = L.brow + 0.026, bot = L.chin.y - 0.016, h = (top - bot) / 2; return (64 * Math.PI / 180) * Math.sqrt(Math.max(0, 1 - ((y - (top + bot) / 2) / h) ** 2)); }
+/** Whether the fitted hijab lies over a point of the skin (head frame), well inside its edges: such skin is painted in the cloth's colour, so a point of it that comes through in a pose is not seen. */
+export function underHijab(L: HeadLandmarks, p: readonly number[]): boolean {
+  const [x, y, z] = p, o = hoodOpen(L, y); if (y > L.chin.y) return o ? (Math.abs(Math.atan2(x, z)) - o) * Math.hypot(x, z) > 0.009 : y > L.brow + 0.036;
+  return y > L.chin.y - 0.115 && (o ? (Math.abs(Math.atan2(x, z)) - o) * Math.hypot(x, z) > 0.009 : y < L.chin.y - 0.025 || z < L.chin.z - 0.03) && Math.hypot(x, z - L.neckZ) < L.neckR + 0.04;
+}
 /** The height of the hood's lower hem, on the neck (head frame). */
 export const hoodHem = (H: HeadField): number => Math.min(H.L.neckTop, H.L.chin.y) - 0.03;
 /**
@@ -142,6 +147,20 @@ export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean
     }
   }
   const P: number[] = [], UV: number[] = [], J: number[] = [], W: number[] = [], C: number[] = [], I: number[] = [], N0: number[] = [], dir = (v: readonly number[]): number[] => [0, 1, 2].map((j) => H.X[j] * v[0] + H.Y[j] * v[1] + H.Z[j] * v[2]);
+  // the cloth's points lie off the skin, but between them the skin bulges further than a flat triangle: such a triangle is moved out until every point of the skin is under it
+  for (let t = 0; t < 4; t++) for (let v = 0; v < F.n; v++) {
+    if (F.armW[v] + F.handW[v] + F.legW[v] > 0.3) continue; const p = [0, 1, 2].map((j) => F.P[v * 3 + j] - H.c[j]), q = [H.X, H.Y, H.Z].map((A) => p[0] * A[0] + p[1] * A[1] + p[2] * A[2]); if (q[1] < hem + 0.002 || (q[1] < L.chin.y && Math.hypot(q[0], q[2] - L.neckZ) > L.neckR + 0.03)) continue;
+    const b0 = (Math.atan2(q[0], q[2]) + TAU) % TAU, y0 = q[1], len = Math.hypot(q[0], q[2]), up = y0 > 0 ? y0 / Math.hypot(len, y0) : 0, across = y0 > 0 ? len / Math.hypot(len, y0) : 1; if (len < 0.03 && y0 < 0.05) continue;
+    for (let r = 1; r < at.length; r++) {
+      const spot = (row: number): [number, number, number, number, number] | null => { const g = ang[row], x = ((b0 - g[0]) / (g[cols] - g[0])) * cols; if (x < 0 || x > cols) return null; const c = Math.min(cols - 1, Math.floor(x)), w = x - c, A = at[row][c], B = at[row][c + 1]; return [c, mix(Math.hypot(A[0], A[2]), Math.hypot(B[0], B[2]), w), mix(A[1], B[1], w), Math.min(edge[row][c], edge[row][c + 1]), w]; };
+      const a = spot(r - 1), b = spot(r); if (!a || !b) continue;
+      // where the line out from the head's middle (from the neck's, under it) meets this strip of cloth, seen at the point's own bearing
+      const oy = y0 > 0 ? 0 : y0, ex = b[1] - a[1], ey = b[2] - a[2], den = across * ey - up * ex; if (Math.abs(den) < 1e-9) continue; const k0 = (a[1] * ey - (a[2] - oy) * ex) / den, s = Math.abs(ey) > Math.abs(ex) ? (oy + up * k0 - a[2]) / ey : (across * k0 - a[1]) / ex; if (k0 <= 0 || s < -0.001 || s > 1.001) continue;
+      const e = mix(a[3], b[3], s), want = lift * 0.6 * smooth(0.004, 0.012, e) - 0.003 * (1 - smooth(0.004, 0.012, e)), miss = want - (k0 - Math.hypot(len, y0 > 0 ? y0 : 0)); if (miss <= 0 || miss > 0.02) continue;
+      for (const [row, m] of [[r - 1, a], [r, b]] as const) for (const c of [m[0], m[0] + 1]) { if (edge[row][c] < 0.004) continue; const g = ang[row][c]; at[row][c][0] += Math.sin(g) * across * miss; at[row][c][2] += Math.cos(g) * across * miss; at[row][c][1] += up * miss; }
+      break;
+    }
+  }
   const near: number[] = [], cell = 0.02, grid = new Map<number, number[]>(), key = (x: number, y: number, z: number): number => (Math.floor(x / cell) + 512) * 1048576 + (Math.floor(y / cell) + 512) * 1024 + Math.floor(z / cell) + 512;
   for (let v = 0; v < F.n; v++) { if (F.armW[v] + F.handW[v] + F.legW[v] > 0.3) continue; const y = [0, 1, 2].reduce((s, j) => s + (F.P[v * 3 + j] - H.c[j]) * H.Y[j], 0); if (y < hem - 0.03) continue; near.push(v); const id = key(F.P[v * 3], F.P[v * 3 + 1], F.P[v * 3 + 2]), g = grid.get(id); if (g) g.push(v); else grid.set(id, [v]); }
   for (let r = 0; r < at.length; r++) for (let c = 0; c <= cols; c++) {
