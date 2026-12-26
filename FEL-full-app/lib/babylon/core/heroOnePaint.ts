@@ -55,6 +55,9 @@ export const lum = (c: RGB): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * 
 export const INK: RGB = [0.030, 0.036, 0.050], CHALK: RGB = [0.72, 0.73, 0.74], INK_OVER = 0.16;
 export const panelOn = (main: RGB): RGB => (lum(main) > INK_OVER ? INK : CHALK);
 
+/** The white of the eye beside a skin tone: one white for everyone glowed in the shade of the deepest skin. As the file has it from a medium tone up, three quarters of it on the deepest.
+ *  assumption: by eye, in the 1v1's low sun (lane/builder-bar, 2026-12-26). */
+export function eyeWhite(tone: RGB): number { const l = 0.2126 * tone[0] + 0.7152 * tone[1] + 0.0722 * tone[2], t = Math.min(1, Math.max(0, (l - 0.02) / 0.12)); return 0.72 + 0.28 * t; }
 /** How much of the painted skin's light-to-dark range a tone keeps: more than all of it on the deepest, where cheek, brow and lip would
  *  otherwise sink into one dark shape, down to a third on the palest. assumption: the two ends, by eye (docs/HERO-CLOSET.md has the strip). */
 export const SKIN_CONTRAST: readonly [number, number] = [1.35, 0.32];
@@ -309,7 +312,8 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         {
           // the iris is the one saturated thing in the eye: the white, its veins and the pupil are all near grey
           float hi = max(surfaceAlbedo.r, max(surfaceAlbedo.g, surfaceAlbedo.b)), t = smoothstep(0.42, 0.66, (hi - min(surfaceAlbedo.r, min(surfaceAlbedo.g, surfaceAlbedo.b))) / max(hi, 1e-4));
-          surfaceAlbedo = mix(surfaceAlbedo, felHpT.rgb * clamp(felHpLum(surfaceAlbedo) / max(felHpLum(felHpKT.rgb), 1e-4), 0.0, 2.2), t);
+          surfaceAlbedo = mix(surfaceAlbedo, felHpT.rgb * clamp(felHpLum(surfaceAlbedo) / max(felHpLum(felHpKT.rgb), 1e-4), 0.0, 2.2), t * felHpTone.x);
+          surfaceAlbedo *= mix(felHpTone.w, 1.0, t);   // (the white round it: eyeWhite)
         }
         #endif
       `,
