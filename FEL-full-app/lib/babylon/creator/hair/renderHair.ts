@@ -39,7 +39,7 @@ import { headFieldOf, withPlainOf, type HeadField } from './headField';
 import { buildHair, hairGeometryKey, type HairGeo } from './build';
 import { K, TEX_MARGIN, smooth } from './geo';
 import { HAIR_FOLLOW } from './headSkin';
-import { FINE_FILES } from './fine';
+import { FB, FINE_BANDS, FINE_FILES } from './fine';
 import { FineHairPlugin } from './fineShade';
 import type { HairTier } from './headKit';
 
@@ -118,6 +118,8 @@ export const hairColourKey = (h: ResolvedHair): string => JSON.stringify([h.colo
 
 /** The library's Streaks: light bands down the lengths, dark at the roots. By where the hair hangs, not strand by strand: where strands cross, one dark and one light, it came out in patches. */
 const streakAt = (x: number, y: number, z: number, top: number, ear: number): number => { const a = Math.atan2(x, z); return sm(-0.45, 0.85, Math.sin(a * 6 + 0.9 * Math.sin(a * 3 + 1))) * (1 - sm(ear - 0.06, top - 0.04, y)); };
+/** How much lighter a bright colour's coils are drawn. */
+export const COIL_LIGHT = 0.35;
 /**
  * Every vertex's colour (RGBA, 0..1): its kind's colour — the hair (with the second colour where the tone puts it), the
  * beard, the accessories, a covering's fabric and trim, the skin — blended to the skin by its density (a fade's shaved
@@ -161,6 +163,8 @@ export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair, linear 
     let s = geo.shade[v] * (k === K.hair || k === K.beard ? 1 - (1 - ROOT_SHADE) * geo.root[v] : 1);
     // fair and bright hair passes light on from strand to strand: its depths are never far from its top. Shaded as black hair is, every lock's root drew a dark scale on it
     if (linear && (k === K.hair || k === K.beard) && s > 0) s = Math.pow(s, 1 - (h.style === 'Streaks' ? 0.88 : 0.6) * sm(0.06, 0.45, Math.pow(Math.max(...c), 2.2)));
+    // (coils hold their light as well: beside combed hair of the same red or blond they drew a darker rim and a darker puff. Seen in the 1v1, 2026-12-26; assumption: a third, by eye)
+    if (linear && k === K.hair && geo.UV[v * 2] * FINE_BANDS < FB.cuts) s *= 1 + COIL_LIGHT * sm(0.1, 0.45, Math.pow(Math.max(...c), 2.2));
     // the shader reads a vertex colour as light, not as a swatch: taken as it is, black hair drew mid grey (seen 2026-12-25). The finished bodies get it right;
     // today's body keeps the look it was tuned to
     if (linear) {
@@ -264,9 +268,9 @@ function libraryTextures(scene: Scene, phone: boolean): { albedo: Texture; norma
 
 /** The colour (linear) of hair painted on a finished body's scalp: as deep as the cards over it draw. */
 export function scalpInk(h: ResolvedHair): RGB {
-  const c = rgb(h.colour), hi = Math.pow(Math.max(...c), 2.2), up = 1.5 - 0.4 * sm(0.03, 0.25, hi), lo = [0.021, 0.0165, 0.014], pale = sm(0.12, 0.4, 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2), skin = rgb(h.skin);
+  const c = rgb(h.colour), hi = Math.pow(Math.max(...c), 2.2), up = 1.5 - 0.4 * sm(0.03, 0.25, hi), lo = [0.021, 0.0165, 0.014], pale = sm(0.12, 0.4, 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2), skin = rgb(h.skin), vivid = 1 - Math.min(...c) / Math.max(...c, 1e-3);   // (a red or a pink one stood darker than the hair it runs into; a fair one shows scalp)
   // (between pale hairs the scalp shows in their shade too. All scalp and no hair, a pale or a red hairline was a card's torn edge on bare skin: seen in the 1v1, 2026-12-26)
-  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi)); return own * (1 - 0.25 * pale) + 0.25 * pale * 0.68 * Math.pow(skin[j], 2.2); }) as RGB;
+  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi) + 0.25 * vivid * sm(0.2, 0.5, hi)); return own * (1 - 0.25 * pale) + 0.25 * pale * 0.68 * Math.pow(skin[j], 2.2); }) as RGB;
 }
 /** How much the painted hairline breaks up hair by hair (0..1): dark hair's is a shadow and reads as one, a fair or a red one's was a smear. */
 export function scalpGrain(h: ResolvedHair): number { return sm(0.05, 0.3, Math.pow(Math.max(...rgb(h.colour)), 2.2)); }
