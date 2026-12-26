@@ -80,7 +80,10 @@ picked before this carries no mark, so she sees her braids until she picks it ag
   "Box Braids" is the loose braids on both bodies, and "Braided Ponytail" stays the one long braid its owners have.
 - **Durag and Headwrap** are made for these heads too (`fineCovers.ts`): the durag a tight cap with a sewn edge, a seam and a short tail outside the jersey, the headwrap five pleated turns.
 - **His Fade is the library's**, the same cut as hers, on a phone and a computer (coordinator, 2026-12-26): the fade in his file has a hard edge at the back and the temple, and its sides are painted black. An untouched account wears it too.
+- **A beard is painted on the face under its hairs** (`fineBeards.ts`, `GeoBuilder.beard`): the second colour of the scalp's picture, drawn as fine strokes in the skin's shader, so it thins to
+  skin hair by hair. The net and the strands stand inside that edge. Stubble is all paint. A combed net lies under the coils of a thick beard (on a phone it is combed all through).
 - **Long hair lies on the back** (`parts/swing.ts`, `on`): a hanging chain never swings further into the body than where it was laid, so it does not sink into the shoulders when the body bends forward with the head up.
+- **What hangs is put on the head last** (`parts/swing.ts`): once more just before the frame is drawn, because a pose written after the swing's own step left the hair standing off the scalp.
 
 ## What is worn on a finished body (`lib/babylon/core/finishedAcc.ts`)
 
