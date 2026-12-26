@@ -13,7 +13,7 @@ still **no playable mode**, `hoops.fiveOn` is still 0, and nothing here is visib
 
 | Decided | Built | Where |
 |---|---|---|
-| Four 5-minute quarters | The default game. `assumption:` overtime is 150 s (half a quarter). The game to a target score is kept as an option. | `rules.ts` `REC_LENGTH` |
+| Four 5-minute quarters | The default game. Overtime is 2 minutes 30 seconds (150 s; owner 2026-12-26). The game to a target score is kept as an option. | `rules.ts` `REC_LENGTH` |
 | Fouls with free throws and a bonus | The count (personal by seat, team by quarter), shooting fouls to the line (2, 3 on a three, 1 after a make), every foul to the line from the fifth team foul in a quarter, out at six with the seat going to an AI. Free throws are a ball state: lane, shooter, and a live rebound when the last one misses. The existing handbook and line code are reused, not edited. | `fouls.ts`, `rules.ts` `foul()` / `freeThrow()` |
 | Your build decides the position | Five builds in, PG / SG / SF / PF / C out, each once. Height first, then how the ratings lean. No picker. | `positions.ts` |
 | The place is "Evolution Rec" | The name, as one constant. | `rec.ts` `EVOLUTION_REC` |
@@ -214,7 +214,7 @@ outlasts the shot clock. What it also shows, as findings for the next slices, no
    `docs/NETD-REDEPLOY-CHECKLIST.md`. Ten seats stay off (`NETD_FIVE_ON` unset) until there is a mode.
 2. ~~A server that runs the game, or one player's page.~~ **Answered 2026-12-25: a real game server, on the owner's Google Cloud,
    sized from a load test.** Not started in this slice.
-3. ~~Game length.~~ **Answered 2026-12-25: four 5-minute quarters.** Built (above). Overtime length is still an assumption (150 s).
+3. ~~Game length.~~ **Answered 2026-12-25: four 5-minute quarters.** Built (above). **Overtime answered 2026-12-26: 2 minutes 30 seconds** (`rules.ts` `REC_OVERTIME_SEC`).
 4. ~~Fouls and free throws.~~ **Answered 2026-12-25: fouls with free throws and a bonus.** Built as rules (above).
 5. ~~Positions.~~ **Answered 2026-12-25: your build decides.** Built (above). No picker.
 6. ~~Rewards and ranking.~~ **Answered 2026-12-25: XP and a win-loss record only, until the game server exists.** Built as a rule (above).
@@ -256,7 +256,7 @@ open target because most threes in the sim are contested. Threes are still 28% o
 
 None has been felt by the owner.
 
-- Game (`rules.ts`): four quarters of 300 s (owner). `assumption:` overtime 150 s.
+- Game (`rules.ts`): four quarters of 300 s (owner). Overtime 150 s (owner 2026-12-26; it was an assumption until then).
 - Fouls (`fouls.ts`): out at 6 personal fouls and the bonus from the 5th team foul in a quarter (owner); 2 free throws in the bonus
   [41]. `assumption:` an AI that takes a fouled-out seat starts with no fouls; overtime carries the fourth quarter's team fouls [41];
   a missed free throw touches the rim. Lane places 1.75 m from the end line, 0.85 m each, a 0.4 m gap after the first [2.4]; a body
