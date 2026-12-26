@@ -1,5 +1,5 @@
 diff --git a/FEL-full-app/lib/babylon/core/heroOnePaint.ts b/FEL-full-app/lib/babylon/core/heroOnePaint.ts
-index 5bec739ea..5101adc14 100644
+index 8716b76f5..7cc2097d6 100644
 --- a/FEL-full-app/lib/babylon/core/heroOnePaint.ts
 +++ b/FEL-full-app/lib/babylon/core/heroOnePaint.ts
 @@ -64,11 +64,24 @@ export const EYE_AT: readonly (readonly [number, number])[] = [[0.288, 0.708], [
