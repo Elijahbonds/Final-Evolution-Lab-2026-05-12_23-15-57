@@ -48,19 +48,19 @@ export function AdventureCombatBars(p: AdventureCombatBarsProps) {
     <div className="space-y-1" data-testid="adventure-combat-bars-s2">
       <FightBar labelWidth="4.7em" figureWidth="3.6em" value={p.hp} max={p.hpMax} tone="you" px={FIGHT_BAR_PX.health} label="HEART" figure={`${p.hp}/${p.hpMax}`} title="Heart" />
       <div className="flex items-center gap-1.5" data-testid="adventure-stam-bar" aria-label={`Stamina ${p.stamina} of ${p.staminaMax}`}>
-        <span className="w-[4.7em] shrink-0 text-[11px] font-bold tracking-wider text-slate-200">STAM</span>
+        <span className="w-[4.7em] shrink-0 text-[12px] font-bold tracking-wider text-slate-200">STAM</span>
         <div className="relative h-2 flex-1 overflow-hidden rounded bg-slate-900/85 ring-1 ring-fel-wire-25">
           <div
             className="absolute inset-y-0 left-0 bg-sky-100"
             style={{ width: pct(p.stamina, p.staminaMax), transition: reduced ? 'none' : 'width 90ms linear' }}
           />
         </div>
-        <span className="w-[3.6em] shrink-0 text-right text-[11px] font-semibold tabular-nums text-slate-100">{`${p.stamina}/${p.staminaMax}`}</span>
+        <span className="w-[3.6em] shrink-0 text-right text-[12px] font-semibold tabular-nums text-slate-100">{`${p.stamina}/${p.staminaMax}`}</span>
       </div>
       <FightBar labelWidth="4.7em" figureWidth="3.6em" value={p.energy} max={p.energyMax} tone="info" px={FIGHT_BAR_PX.energy} label="MAGIC" figure={p.energy} title="Magic" />
       {p.energyOn ? (
         <div className="flex items-center gap-1.5" data-testid="adventure-drive-bar" aria-label={`Drive ${Math.round(safeDrive)} of ${DRIVE_MAX}`}>
-          <span className="w-[4.7em] shrink-0 text-[11px] font-bold tracking-wider text-teal-200">DRIVE</span>
+          <span className="w-[4.7em] shrink-0 text-[12px] font-bold tracking-wider text-teal-200">DRIVE</span>
           <div className="flex h-2.5 flex-1 gap-1">
             {segs.map((s, idx) => (
               <div key={idx} className={`relative flex-1 overflow-hidden rounded bg-slate-900/85 ${s.ready ? 'ring-1 ring-teal-300' : 'ring-1 ring-fel-wire-20'}`}>
@@ -74,7 +74,7 @@ export function AdventureCombatBars(p: AdventureCombatBarsProps) {
               </div>
             ))}
           </div>
-          <span className="w-[3.6em] shrink-0 text-right text-[11px] font-semibold tabular-nums text-teal-100">{`${Math.round(safeDrive)}%`}</span>
+          <span className="w-[3.6em] shrink-0 text-right text-[12px] font-semibold tabular-nums text-teal-100">{`${Math.round(safeDrive)}%`}</span>
         </div>
       ) : (
         <FightBar labelWidth="4.7em" figureWidth="3.6em" value={p.special} max={100} tone="power" px={FIGHT_BAR_PX.energy} label="SPELL" figure={`${p.special}%`} glow={p.special >= 100} title={p.special >= 100 ? 'Spell full: a super is ready' : 'Spell'} />
@@ -85,14 +85,14 @@ export function AdventureCombatBars(p: AdventureCombatBarsProps) {
           data-testid="adventure-locked-target-bar"
           data-finisher-ready={p.finisherReady && p.energyOn ? '1' : '0'}
         >
-          <span className="w-[4.7em] shrink-0 truncate text-[11px] font-bold tracking-wider text-fel-info">◎ {lockLabel}</span>
+          <span className="w-[4.7em] shrink-0 truncate text-[12px] font-bold tracking-wider text-fel-info">◎ {lockLabel}</span>
           <div className="relative h-2 flex-1 overflow-hidden rounded bg-slate-800">
             <div
               className="absolute inset-y-0 left-0 bg-rose-400"
               style={{ width: pct(p.lockHp, p.lockHpMax), transition: reduced ? 'none' : 'width 90ms linear' }}
             />
           </div>
-          <span className="w-[3.6em] shrink-0 text-right text-[11px] font-semibold tabular-nums text-fel-info">{`${p.lockHp}/${p.lockHpMax}`}</span>
+          <span className="w-[3.6em] shrink-0 text-right text-[12px] font-semibold tabular-nums text-fel-info">{`${p.lockHp}/${p.lockHpMax}`}</span>
         </div>
       )}
     </div>
