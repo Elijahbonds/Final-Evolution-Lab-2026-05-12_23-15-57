@@ -40,7 +40,7 @@ import { sanitizeSlotPresentation, sanitizeStampText } from '@/lib/creator/look/
 import type { StudioApi, StudioEvents, PreviewLook } from '@/components/closet/avatar-preview';
 import { HistoryStrip } from '@/components/closet/studio/history-strip';
 import { WalkthroughCard } from '@/components/closet/studio/walkthrough-card';
-import { walkthroughPlaces } from '@/components/closet/sideways';   // look pass C3 (ui.closetSideways)
+import { toolRail, walkthroughPlaces } from '@/components/closet/sideways';   // look pass C3 (ui.closetSideways)
 import { closetSidewaysOn } from '@/lib/ui/closetSideways';
 import { STUDIO_SHOTS, type StudioFocus, type StudioTab } from '@/lib/creator/look/studio/framing';
 import { cycle, isFieldTarget, keyAction, type StudioAction } from '@/lib/creator/look/studio/input';
@@ -672,6 +672,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   const dirty = !!savedSig && sigNow !== savedSig;
   const stageH = fullBleed ? 'h-[100dvh]' : 'h-[calc(100dvh-3.5rem)] max-md:h-[calc(100dvh-3.5rem-4.5rem)]';
   const hudBtn = 'pointer-events-auto flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-white/10 bg-black/55 px-2.5 py-1.5 max-md:px-2 max-md:py-1 font-display text-[12px] font-semibold uppercase tracking-wider text-white/80 backdrop-blur transition hover:border-cyan-400/50';
+  const rail = toolRail(sideways);   // VISUAL-PASS-3: a phone on its side keeps the stage's buttons off the athlete (components/closet/sideways.ts)
   const on = (v: boolean) => (v ? { borderColor: 'var(--fel-cyan)', color: 'var(--fel-cyan)', background: 'rgba(0,229,255,0.12)' } : undefined);
   const selLabel = tab === 'parts' && selectedPart ? `Part · ${selectedPart.shape}` : tab === 'paint' && selectedLayer ? `Layer · ${REGION_LABELS[selectedLayer.region]}`
     : selectedCloth ? `Wearing · ${clothLabel(selectedCloth)}` : null;
@@ -722,18 +723,18 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Save Look
             </button>
             )}
-            <div className="flex flex-wrap justify-end gap-1" role="group" aria-label="Camera">
+            <div className={`flex flex-wrap justify-end gap-1 ${rail.btn}`} role="group" aria-label="Camera">
               {STUDIO_SHOTS.map((sh, i) => <button key={sh} type="button" className={hudBtn} onClick={() => act({ shot: sh })} title={`${sh} (${i + 1})`}>{sh}</button>)}
             </div>
             {/* EVERY-SCREEN P8b: at 44 px a phone's row of five ran across the character's face; two columns down the
                 stage's right edge keep him clear */}
-            <div className="flex flex-wrap justify-end gap-1 max-md:grid max-md:grid-cols-2">
-              <button type="button" className={hudBtn} style={on(autoSpin)} onClick={() => setAutoSpin(!autoSpin)} aria-pressed={autoSpin} title="Turntable (T, pad L3) — or drag the stage to spin"><RotateCw className="h-3.5 w-3.5" /> <span className="max-md:hidden">Spin</span></button>
-              <button type="button" className={hudBtn} style={on(compare)} onClick={() => setCompare((c) => !c)} aria-pressed={compare} title="Before / after (B, pad Select)"><SplitSquareHorizontal className="h-3.5 w-3.5" /> <span className="max-md:hidden">Before</span></button>
-              <button type="button" className={hudBtn} style={on(showPose)} onClick={() => setShowPose((v) => !v)} aria-pressed={showPose} title="Poses and venue light"><Sun className="h-3.5 w-3.5" /> <span className="max-md:hidden">Pose</span></button>
-              <button type="button" className={hudBtn} onClick={() => setPhotoOpen(true)} title="Photo mode (P, pad Start)"><Camera className="h-3.5 w-3.5" /> <span className="max-md:hidden">Photo</span></button>
+            <div className={`flex flex-wrap justify-end gap-1 max-md:grid max-md:grid-cols-2 ${rail.tools} ${rail.btn}`}>
+              <button type="button" className={hudBtn} style={on(autoSpin)} onClick={() => setAutoSpin(!autoSpin)} aria-pressed={autoSpin} title="Turntable (T, pad L3) — or drag the stage to spin"><RotateCw className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Spin</span></button>
+              <button type="button" className={hudBtn} style={on(compare)} onClick={() => setCompare((c) => !c)} aria-pressed={compare} title="Before / after (B, pad Select)"><SplitSquareHorizontal className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Before</span></button>
+              <button type="button" className={hudBtn} style={on(showPose)} onClick={() => setShowPose((v) => !v)} aria-pressed={showPose} title="Poses and venue light"><Sun className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Pose</span></button>
+              <button type="button" className={hudBtn} onClick={() => setPhotoOpen(true)} title="Photo mode (P, pad Start)"><Camera className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Photo</span></button>
               {/* NEXUS STUDIO: hidden while editing a Studio character (it opens the slot bar's paste, which that tab does not show) */}
-              {!studioEdit && <button type="button" className={hudBtn} onClick={() => setOpenPaste((n) => n + 1)} title="Paste a share code as a new character"><ClipboardPaste className="h-3.5 w-3.5" /> <span className="max-md:hidden">Code</span></button>}
+              {!studioEdit && <button type="button" className={hudBtn} onClick={() => setOpenPaste((n) => n + 1)} title="Paste a share code as a new character"><ClipboardPaste className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Code</span></button>}
             </div>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { Fragment, cloneElement, createElement as h, isValidElement, type ReactE
 import { createRoot } from 'react-dom/client';
 import { StatusRail } from '@/components/shell/status-rail';
 import { TabBar } from '@/components/shell/tab-bar';
+import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each page takes its own props; the scene supplies them
 type PageModule = { default: (props: any) => Promise<ReactNode> | ReactNode };
@@ -31,6 +32,13 @@ const SCENES: Record<string, { path: string; signedIn: boolean; load: () => Prom
   'splash-karate': { path: '/dev/splash/karate', signedIn: true, load: async () => { const m = await import('@/app/dev/splash/[modeId]/client'); return { default: () => h(m.DevSplash, { modeId: 'karate' }) }; } },
   'splash-velocitykart': { path: '/dev/splash/velocitykart', signedIn: true, load: async () => { const m = await import('@/app/dev/splash/[modeId]/client'); return { default: () => h(m.DevSplash, { modeId: 'velocitykart' }) }; } },
   'splash-skateboard': { path: '/dev/splash/skateboard', signedIn: true, load: async () => { const m = await import('@/app/dev/splash/[modeId]/client'); return { default: () => h(m.DevSplash, { modeId: 'skateboard' }) }; } },
+  // VISUAL-PASS-3: the modes pass 1 never saw
+  'velocitykart': { path: '/play/velocity-kart', signedIn: true, load: async () => { const m = await import('@/app/play/velocity-kart/_components/loader'); return { default: () => h(m.VelocityKartLoader) }; } },
+  'skateboard': { path: '/play/skateboard', signedIn: true, load: async () => { const m = await import('@/app/play/skateboard/_components/loader'); return { default: () => h(m.SkateboardLoader) }; } },
+  'adventure-br': { path: '/play/adventure-br', signedIn: true, load: async () => { const m = await import('@/app/play/adventure-br/loader'); return { default: () => h(m.AdventureBRLoader as (p: { signedIn?: boolean }) => JSX.Element, { signedIn: true }) }; } },
+  'city': { path: '/play/city', signedIn: true, load: async () => { const m = await import('@/app/play/city/loader'); return { default: () => h(m.CityLoader, { signedIn: true }) }; } },
+  'mixedcombat': { path: '/play/mixedcombat', signedIn: true, load: async () => { const m = await import('@/app/play/mixedcombat/_components/loader'); return { default: () => h(m.MixedCombatLoader, { dobYear: 1990 }) }; } },
+  'karate-vs': { path: '/play/karate-vs', signedIn: true, load: async () => { const m = await import('@/app/play/karate-vs/_components/loader'); return { default: () => h(m.KarateVsLoader, { dobYear: 1990 }) }; } },
   'closet': { path: '/closet', signedIn: true, load: () => import('@/app/closet/page'), props: { searchParams: {} } },
   'studio': { path: '/studio', signedIn: true, load: () => import('@/app/studio/page'), props: { searchParams: {} } },
   'story': { path: '/story', signedIn: true, load: () => import('@/app/story/page'), props: { searchParams: {} } },
@@ -49,6 +57,10 @@ w.__SCENE = scene;
 w.__PATH = cfg.path;
 w.__SESSION = cfg.signedIn ? { user: { id: 'u1', name: 'Jordan Reyes', email: 'jordan@example.com' }, expires: '2099-01-01' } : null;
 try { localStorage.clear(); } catch { /* a fresh page anyway */ }
+// VISUAL-PASS-3: `#scene?feel=ui.hudSafeZones:1,touch.tagsInside:1` shoots a scene with feel-panel switches set, the way the owner's
+// own device would read them (the panel open for this user, a run where overrides apply). No shipped default is touched.
+{ const q = new URLSearchParams(location.hash.split('?')[1] ?? ''); const f = (q.get('feel') ?? '').split(',').filter(Boolean);
+  if (f.length) { setFeelUser(true); setFeelSession(null); for (const kv of f) { const [k, v] = kv.split(':'); setFeelOverride(k, Number(v)); } } }
 
 // Every API answers "nothing yet": the page's empty state, which is what a new account sees.
 window.fetch = (async (input: RequestInfo | URL) => {
