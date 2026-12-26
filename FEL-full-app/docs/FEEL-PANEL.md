@@ -8885,3 +8885,16 @@ and a defender's own jump are not touched. The 3v3 has no such capsule, so nothi
 **The fault it fixes.** A charge, three seconds, a hand check or a reach is carried out 0.6 to 0.9 s after the whistle, so the call can be read. Nothing else stopped
 in that time: the ball handler could still jump, and the ball left his hands while he hung on the rim. One rule for the 1v1 and the 3v3 and for both teams
 (`lib/babylon/hoops/whistle.ts`). The team that was fouled keeps a shot it already had in the air. A play without a whistle is not touched.
+
+## rig-bar-dead: a basket ends the play, and the body's height in the air goes on (group "Hoops · rules" and "Hoops · contact", lane/rig-bar-dead, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.noCallAfterBasket` | 1 | 1 = from a counted basket to the check-up nothing is called, on either player or team, in the 1v1 and the 3v3. 0 = as before |
+| `hoops.heldHeight` | 1 (was 0) | as described above; it now ships on |
+
+**The fault it fixes.** After a basket the ball stays the scorer's for 0.7 to 1.6 s, until the check-up, and the referee went on calling. Measured with
+`hoops.whistleStopsPlay` at 0 and at 1, so it is older than that rule: in the 3v3, waiting under the ring and then laying it in, one of five baskets was followed by a
+three-seconds call 15 frames later. At `hoops.noCallAfterBasket` 1: none of five, the score is the same, and the ball goes where the check-up sends it. In the 1v1 no such call was seen
+in play (its three-second count starts again at the release); the rule covers it as well, because the code could reach a charge, a reach or a hand check there.
+Covered: three seconds, out of bounds, charges, reaches, hand checks and body fouls. Not covered: a clean steal, which is not a call. A call after the check-up stands.

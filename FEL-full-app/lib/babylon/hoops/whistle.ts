@@ -5,8 +5,9 @@
 //   whoever is already in the air comes down first, and the basket of the team that was called does not count.
 // `hoops.whistleStopsPlay` 1 ships; 0 = as before.
 // AND A BASKET ENDS THE PLAY (2026-12-25). Between a counted basket and the check-up (0.7 to 1.6 s) the possession is still the scorer's, and
-// the referee went on calling: three seconds ran out under the ring after the layup had dropped, a charge was given to a man whose basket had
-// counted, and the ball went to the wrong side. From the basket to the check-up nothing is called, on either team.
+// the referee went on calling: in 3v3 three seconds ran out under the ring a quarter of a second after the layup had dropped (measured, and
+// older than the whistle rule). The other calls (charge, reach-in, hand check, out of bounds) can be reached in the same gap by the code; none
+// was seen in play. From the basket to the check-up nothing is called, on either team.
 // `hoops.noCallAfterBasket` 1 ships; 0 = as before.
 import { feel } from '../../feel-panel/feel';
 
