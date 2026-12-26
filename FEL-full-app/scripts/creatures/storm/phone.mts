@@ -9,7 +9,7 @@ import { KHRTextureBasisu } from '@gltf-transform/extensions';
 import fs from 'node:fs';
 import sharp from 'sharp';
 import { encodeMapKtx2, ktx2Size } from '../../art/ktx2Map.mts';
-const HOLLOW = 0.7, EDGE = 1.5, CRACK = 2.6, EDGE_MAX = 0.45, CRACK_MAX = 0.6;   // by eye
+const HOLLOW = 0.35, EDGE = 1.5, CRACK = 2.4, EDGE_MAX = 0.4, CRACK_MAX = 0.48;   // by eye
 const [src, out, look] = process.argv.slice(2);
 const io = new NodeIO().registerExtensions([KHRTextureBasisu]), doc = await io.read(src), tex = doc.getRoot().listTextures(), mat = doc.getRoot().listMaterials()[0];
 const raw = async (k: string, blur = 0) => { let s = sharp(tex.find((t) => t.getName().endsWith(`_${k}`))!.getImage()!).removeAlpha().toColourspace('srgb'); if (blur) s = s.blur(blur); return s.raw().toBuffer({ resolveWithObject: true }); };

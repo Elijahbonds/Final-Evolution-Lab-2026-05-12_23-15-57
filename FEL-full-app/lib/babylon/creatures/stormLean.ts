@@ -13,8 +13,8 @@ import { DirectionalLight, HemisphericLight, MaterialPluginBase, RawTexture, Reg
 import type { AbstractEngine, AbstractMesh, BaseTexture, Material, Nullable, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
 import { stormLights } from './stormWater';
 
-/** How strongly the sky, the sun, the court's bounce, the wet shine and the storm's rim light it, matched by eye to the computer's material in the same fight. Looks only. [new, this lane] */
-export const LEAN = { sky: 1.0, fill: 0.16, sun: 0.42, bounce: 0.16, shine: 0.5, rim: 0.55, glow: 1.0 } as const;
+/** How strongly the sky, the sun, the wet stone's cool sheen (what its reflections gave it), the court's bounce, the wet shine and the storm's rim light it, matched by eye to the computer's material in the same fight. Looks only. [new, this lane] */
+export const LEAN = { sky: 0.8, fill: 0.16, wet: 0.88, sun: 0.42, bounce: 0.22, shine: 0.5, rim: 0.55, glow: 1.25 } as const;
 /** The water's noise: random numbers on a square this wide, joined softly by the sampler. */
 export const NOISE = 64;
 export function leanNoise(n: number = NOISE): Uint8Array {
@@ -52,7 +52,7 @@ export class StormLeanPlugin extends MaterialPluginBase {
           vFelFlow = vec4(uv2, max(uv3.x + felS.w, 0.0), felKind);
           vec3 felN = normalize(vNormalW), felV = normalize(felCam.xyz - vPositionW); float felUp = felN.y * 0.5 + 0.5, felOff = smoothstep(5.0, 14.0, distance(felCam.xyz, vPositionW));
           vec3 felL = mix(felGround.rgb, felSky.rgb, felUp) + felSun.rgb * max(dot(felN, felSunAt.xyz), 0.0);
-          if (!felWater) felL += vec3(1.0, 0.34, 0.30) * (${f(LEAN.bounce)} * max(-felN.y, 0.0));
+          if (!felWater) felL += vec3(0.80, 0.90, 1.06) * (felSky.w * ${f(LEAN.wet)}) + vec3(1.0, 0.34, 0.30) * (${f(LEAN.bounce)} * max(-felN.y, 0.0));
           float felShine = pow(max(dot(felN, normalize(felV + felSunAt.xyz)), 0.0), felWater ? 40.0 : 14.0) * (felWater ? 1.0 : 0.35);
           vFelLit = vec4(felL, felKind > 2.5 ? felS.z : (felKind > 1.5 ? felS.y : mix(felS.y, felS.z, clamp(uv3.x, 0.0, 1.0))));   // w: how bright its glow is now
           float felRim = 1.0 - clamp(abs(dot(felN, felV)), 0.0, 1.0);
@@ -77,7 +77,7 @@ export class StormLeanPlugin extends MaterialPluginBase {
           felC = (vec3(0.055, 0.185, 0.270) + felFoam * vec3(0.62, 0.62, 0.57)) * vFelLit.rgb + (vec3(0.010, 0.025, 0.035) + felFoam * vec3(0.03, 0.04, 0.05)) * (1.0 + 4.0 * vFelAdd.w);
         } else {
           vec3 felA = baseColor.rgb * baseColor.rgb; float felG = baseColor.a * baseColor.a;
-          felC = felA * vFelLit.rgb + mix(vec3(1.0), felA / max(max(felA.r, felA.g), max(felA.b, 0.02)), 0.55) * vec3(1.0, 0.80, 0.52) * (felG * vFelLit.w * ${f(LEAN.glow)});
+          felC = felA * vFelLit.rgb + mix(vec3(1.0, 0.48, 0.13), vec3(1.0, 0.80, 0.42), felG) * (felG * vFelLit.w * ${f(LEAN.glow)});   // the hotter the paler
         }
         color.rgb = felC + vFelAdd.rgb;
         #endif
@@ -88,7 +88,7 @@ export class StormLeanPlugin extends MaterialPluginBase {
     const g = stormLights(subMesh.getMesh()); V4.slice(0, 3).forEach((n, i) => ubo.updateFloat4(n, g[i].time, g[i].ball, g[i].eyes, g[i].thin));
     const h = scene.lights.find((l): l is HemisphericLight => l instanceof HemisphericLight && l.isEnabled()), s = scene.lights.find((l): l is DirectionalLight => l instanceof DirectionalLight && l.isEnabled()), c = scene.activeCamera?.globalPosition;
     const hi = (h?.intensity ?? 0.6) * LEAN.sky, si = (s?.intensity ?? 0) * LEAN.sun, fl = LEAN.fill;
-    ubo.updateFloat4('felSky', (h?.diffuse.r ?? 1) * hi + fl, (h?.diffuse.g ?? 1) * hi + fl, (h?.diffuse.b ?? 1) * hi + fl, 0); ubo.updateFloat4('felGround', (h?.groundColor.r ?? 0.3) * hi + fl, (h?.groundColor.g ?? 0.3) * hi + fl, (h?.groundColor.b ?? 0.3) * hi + fl, 0);
+    ubo.updateFloat4('felSky', (h?.diffuse.r ?? 1) * hi + fl, (h?.diffuse.g ?? 1) * hi + fl, (h?.diffuse.b ?? 1) * hi + fl, h?.intensity ?? 0.6); ubo.updateFloat4('felGround', (h?.groundColor.r ?? 0.3) * hi + fl, (h?.groundColor.g ?? 0.3) * hi + fl, (h?.groundColor.b ?? 0.3) * hi + fl, 0);
     ubo.updateFloat4('felSun', (s?.diffuse.r ?? 1) * si, (s?.diffuse.g ?? 1) * si, (s?.diffuse.b ?? 1) * si, 0);
     const d = s?.direction, l = d ? d.length() || 1 : 1; ubo.updateFloat4('felSunAt', d ? -d.x / l : 0, d ? -d.y / l : 1, d ? -d.z / l : 0, 0); ubo.updateFloat4('felCam', c?.x ?? 0, c?.y ?? 1, c?.z ?? 0, 0);
   }
