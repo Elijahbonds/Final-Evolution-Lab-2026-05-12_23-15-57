@@ -20,6 +20,7 @@
 import { copyFileSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { PIN_EXERCISE } from '../../lib/coach/taxonomy';
+import { coachMuscles } from './coachMuscles';
 import { clipKeyFor } from '../../lib/library/demo';
 import { nameKey, slugify, terms } from '../../lib/library/search/text';
 import type { LibraryExercise } from '../../lib/library/types';
@@ -148,7 +149,7 @@ export function mapRow(r: SeedRow, sha: string): { entry: LibraryExercise; famil
     // families) go live; FEL-authored batches stay drafts for the owner's review.
     review: { status: 'approved', reviewer: SEED_REVIEWER, batch: `seed-${category}` },
   };
-  return { entry, family: f.id };
+  return { entry: coachMuscles(entry), family: f.id };
 }
 
 function main() {
