@@ -1647,7 +1647,7 @@ export const OneVOneMode: ModeDefinition = (() => {
           if (whistle.waves(possession === 'mine' ? 'me' : 'foe')) {   // the shot was up when the whistle blew: it goes in, and does not count
             meShotWin = 'none'; foeShotWin = 'none'; bannerFlash(ctx, 'NO BASKET', 900); console.info('[1V1-REF] no basket: the whistle came first');
           } else if (possession === 'mine') {
-            myScore += evoC.points(arcPoints); evoC.play('me', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers
+            whistle.basket(); myScore += evoC.points(arcPoints); evoC.play('me', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers
             box.fgm++; if (arcPoints === 3) box.threes++;   // IMPROVE (2026-10-06) #4
             swing('big_make');
             meShotWin = 'none'; meCelebrateSec = CELEBRATE_SEC; meAnimTree.beat('bball_score_celebrate', { fadeSec: 0.26 });   // BIOMECH-HOOPS-WAVE1 G5: the make's end pose
@@ -1682,7 +1682,7 @@ export const OneVOneMode: ModeDefinition = (() => {
             if (checkGameOver(ctx)) return;
             later(700, () => { ctx.setHud({ banner: '' }); ftAfter(andOne, false, () => resetPositions()); });   // hoops-shot-content: an and-one shoots its one first   // make it, take it
           } else {
-            foeScore += evoC.points(arcPoints); evoC.play('foe', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers
+            whistle.basket(); foeScore += evoC.points(arcPoints); evoC.play('foe', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers
             foeShotWin = 'none';
             SoundKit.play('crowdGroan', { volume: 0.4 });
             // your defence is graded on their makes too — a wide-open look
@@ -1783,7 +1783,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (possession === 'mine' && carrying && !dunking && !ended) {
         paintSec = paintClock(paintSec, distXZ(me.root.position, RIM_FLOOR) < PAINT_RADIUS, dt);
         if (paintSec === 0) paintWarned = false;
-        if (paintSec >= THREE_SECOND_LIMIT && !whistle.dead) {
+        if (paintSec >= THREE_SECOND_LIMIT && !whistle.dead && !whistle.scored) {
           paintSec = 0;
           const call = judge('three_seconds', { offense: 'me' });
           console.info(`[1V1-REF] ${call.id} → ${call.ball}`);
@@ -1816,7 +1816,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         console.info(`[1V1-REF] ${call.id} (ball y ${ball.position.y.toFixed(2)} falling ${ballVelY.toFixed(1)}) → ${call.ball}`);
         if (call.whistle) SoundKit.play('whistle');
         arc.active = false;
-        foeScore += evoC.points(arcPoints || 2);   // lane/hoops-powers: the card's price
+        whistle.basket(); foeScore += evoC.points(arcPoints || 2);   // lane/hoops-powers: the card's price
         ctx.setHud({ foeScore, banner: call.banner });
         micBucket('them', { moment: 'game.foul', priority: 1, crowd: { moment: 'crowd.groan', n: 1 } });   // THE MIC: the whistle, and the basket counts for him
         later(900, () => { ctx.setHud({ banner: '' }); if (!checkGameOver(ctx)) resetPositions(); });
@@ -2250,7 +2250,7 @@ export const OneVOneMode: ModeDefinition = (() => {
           const outZ = p.z >= COURT_DEPTH - OOB_EPSILON;
           const pushingOut = (outX && Math.sign(mx) === Math.sign(p.x) && Math.abs(mx) > 0.3) || (outZ && my > 0.3);
           oobSec = outX || outZ ? oobSec + dt : 0;
-          if (pushingOut && oobSec >= OOB_GRACE_SEC) {
+          if (pushingOut && oobSec >= OOB_GRACE_SEC && !whistle.scored) {
             oobSec = 0;
             const call = judge('out_of_bounds', { offense: 'me', shooter: 'me' });
             if (call.whistle) SoundKit.play('whistle');
@@ -2422,7 +2422,8 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (contact?.isReady) {
         for (const c of contact.drainContacts()) {
           if (process.env.NODE_ENV === 'development') { devContacts.push({ t: performance.now(), severity: c.severity, closing: c.closingSpeed, attacker: c.attacker, victim: c.victim, attackerSpeed: c.attackerSpeed }); if (devContacts.length > 40) devContacts.shift(); }
-          if (c.severity === 'foul') {
+          if (c.severity === 'foul' && whistle.scored) hardHit(ctx, c.attacker, c.victim, c.closingSpeed);   // lane/rig-bar-dead: a basket ends the play: the bodies still meet, nobody whistles
+          else if (c.severity === 'foul') {
             // A SCRAMBLE IS NOT A POSSESSION. Every branch below asks whose ball it is, so a foul-speed collision
             // while the ball is LOOSE — the one moment neither team is on offence — had nowhere to land and was
             // dropped. `loose_ball_foul` has been in the handbook the whole time, awarding it to whoever was
@@ -2609,7 +2610,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         if (takingCharge) {
           chargeSetSec += dt;
           const closing = foeVelLast.length();
-          if (chargeSetSec >= CHARGE_SET_SEC && distXZ(me.root.position, foe.root.position) <= CHARGE_RANGE && closing >= FOUL_CLOSING_SPEED) {
+          if (!whistle.scored && chargeSetSec >= CHARGE_SET_SEC && distXZ(me.root.position, foe.root.position) <= CHARGE_RANGE && closing >= FOUL_CLOSING_SPEED) {
             SoundKit.play('whistle');
             swing('steal');
             ctx.setHud({ momentum });
@@ -2740,7 +2741,7 @@ export const OneVOneMode: ModeDefinition = (() => {
             // A REACH THROUGH THE BODY IS A FOUL — `reach_in` has been in the handbook the whole time with nothing
             // calling it. Only when you actually arrive on him at speed; a reach at thin air is a whiff, and keeps
             // the answer it always had.
-            if (dist <= BODY_STANDOFF + 0.25 && meDribble.vel.length() >= REACH_FOUL_SPEED) {
+            if (dist <= BODY_STANDOFF + 0.25 && meDribble.vel.length() >= REACH_FOUL_SPEED && !whistle.scored) {
               const call = judge('reach_in', { offense: 'foe', fouled: 'foe' });
               if (call.whistle) SoundKit.play('whistle');
               console.info(`[1V1-REF] ${call.id} at ${dist.toFixed(2)} m → ${call.ball}`);
@@ -3362,7 +3363,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         // 2s and 3s — but only the JUMP SHOT path was updated. The dunk kept
         // awarding 1, so the best shot in basketball stayed worth half a jumper,
         // the exact bug that fix was written to remove. 3v3 had it too.
-        myScore += evoC.points(2, true); evoC.play('me', 'dunk');   // lane/hoops-powers
+        whistle.basket(); myScore += evoC.points(2, true); evoC.play('me', 'dunk');   // lane/hoops-powers
         box.fgm++;   // IMPROVE (2026-10-06) #4
         const posterized = kind === 'poster';
         swing(posterized ? 'posterize' : 'highlight_dunk');
@@ -4332,7 +4333,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         SoundKit.play('score'); SoundKit.play('swish', { volume: 0.6 }); EffectsKit.burst(ctx.scene, RIM, 'net');
         console.info(`[1V1-BOARD] TIP-IN by ${who} contest ${contest.toFixed(2)}`);
         if (who === 'me') {
-          myScore += evoC.points(2); evoC.play('me', 'make');   // lane/hoops-powers
+          whistle.basket(); myScore += evoC.points(2); evoC.play('me', 'make');   // lane/hoops-powers
           box.fga++; box.fgm++;   // IMPROVE (2026-10-06) #4: a tip-in is a shot and a make
           meAnimTree.beat('bball_score_celebrate', { fadeSec: 0.2 });
           ctx.setHud({ score: myScore, momentum });
@@ -4340,7 +4341,7 @@ export const OneVOneMode: ModeDefinition = (() => {
           if (checkGameOver(ctx)) return;
           later(700, () => { ctx.setHud({ banner: '' }); resetPositions(); });   // make it, take it — same cadence as every other make
         } else {
-          foeScore += evoC.points(2); evoC.play('foe', 'make');   // lane/hoops-powers
+          whistle.basket(); foeScore += evoC.points(2); evoC.play('foe', 'make');   // lane/hoops-powers
           foeAnimTree.beat('bball_score_celebrate', { fadeSec: 0.2 });
           ctx.setHud({ foeScore });
           bannerFlash(ctx, 'THEY TIP IT IN', 900);
@@ -4457,6 +4458,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       console.info(`[1V1-DEF] ai reach resolve ${out} (strip read ${stealDiceOn() ? 'off — the roll' : sr.lands ? 'ON THE BALL' : 'no'} reach ${sr.reach.toFixed(2)} clear ${sr.clear.toFixed(2)} ball y ${sr.ballY.toFixed(2)})`); }
     if (out === 'strip') { stripBall(ctx, 'STRIPPED!', true); return true; }   // D2: the ball goes LOOSE from the hand
     if (out === 'whiff') { foeStunSec = Math.max(foeStunSec, aiReachStunSec()); return false; }
+    if (whistle.scored) return false;   // lane/rig-bar-dead: a basket ends the play
     const call = judge('reach_in', { offense: 'me', fouled: 'me' });
     if (call.whistle) SoundKit.play('whistle');
     meCarry?.update(0, 0, false);
@@ -4473,6 +4475,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   /** lane/hoops-round2 HOP-04: too many hand-checks — the Ref's HAND-CHECK; the handler's side keeps the ball (core/Ref). */
   function handCheckFoul(ctx: ModeContext, by: 'ai' | 'me'): void {
     if (whistle.dead) return;   // lane/rig-bar-whistle
+    if (whistle.scored) return;   // lane/rig-bar-dead: a basket ends the play
     const call = judge('hand_check', by === 'ai' ? { offense: 'me', fouled: 'me' } : { offense: 'foe', fouled: 'foe' });
     if (call.whistle) SoundKit.play('whistle');
     console.info(`[1V1-REF] ${call.id} (${by === 'ai' ? 'his hand on me' : 'my hand on him'}) → ${call.ball}`);
@@ -4656,7 +4659,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       foeAnimTree.beat(SPORT_CLIP.dunkLandCrouch, { fadeSec: 0.08 });
       if (made && whistle.waves('foe')) { bannerFlash(ctx, 'NO BASKET', 900); console.info('[1V1-REF] no basket: the whistle came first'); return; }
       if (made) {
-        foeScore += evoC.points(2, true); evoC.play('foe', 'dunk');   // lane/hoops-powers
+        whistle.basket(); foeScore += evoC.points(2, true); evoC.play('foe', 'dunk');   // lane/hoops-powers
         SoundKit.play('score', { pitch: 0.9 }); SoundKit.play('crowdGroan', { volume: 0.5 });
         contactPunch(ctx);
         EffectsKit.burst(ctx.scene, RIM, 'net');

@@ -164,9 +164,11 @@ export class JuiceKit {
       if (i >= 0) this.slows.splice(i, 1);
       this.applyClock();
     };
-    setTimeout(end, hold);
+    setTimeout(end, hold); this.endLastSlowMo = end;
     return end;
   }
+  /** lane/motion-dunks: ends the newest slow-mo early (nothing happens if it is over already), for a caller that did not keep what slowMo gave back. */
+  endLastSlowMo: (() => void) | null = null;
 
   /** A world speed one caller sets frame by frame, on the same clock (lane/motion-dunks: a whole dunk slows the world in the air, never the
    *  body's own movement). Part of the move, so reduced motion keeps it, as it does the flight's own slow-mo. `set(1)` or `end()` gives it back. */
