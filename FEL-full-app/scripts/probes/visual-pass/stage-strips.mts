@@ -60,11 +60,17 @@ await page.waitForTimeout(600);
 // in the page: freeze the started group named `clip` at `frac`, wait two drawn frames, read the joints and the undrawn meshes
 const AT = `async (clip, frac) => {
   const st = window.__FEL_LIBRARY_STAGE__; const sc = st.scene;
-  const g = sc.animationGroups.find((x) => x.name === clip && x.isStarted) ?? sc.animationGroups.find((x) => x.name === clip);
-  if (!g) return null;
-  g.goToFrame(g.from + (g.to - g.from) * frac); g.pause();
+  // VISUAL-PASS-2: a court clip may be REPLACED by the player's capture (another group, another name) and the idle may still be
+  // easing out: freezing only the group named for the clip left the one that drives the body running (pass 1's out-of-order hoops
+  // strips). Every started group but the idle is put on the same fraction and paused; the first of them is the one reported.
+  const named = sc.animationGroups.find((x) => x.name === clip && x.isStarted) ?? sc.animationGroups.find((x) => x.name === clip);
+  if (!named) return null;
+  const live = sc.animationGroups.filter((x) => x.isStarted && (clip === 'idle_stand' || x.name !== 'idle_stand'));
+  if (!live.includes(named)) live.unshift(named);
+  for (const x of live) { x.goToFrame(x.from + (x.to - x.from) * frac); x.pause(); }
+  const g = named;
   await new Promise((r) => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(r)), 220));   // the animator settles on the frame (the library rig waits 250 ms)
-  const out = { joints: {}, culled: [], from: g.from, to: g.to };
+  const out = { joints: {}, culled: [], from: g.from, to: g.to, live: live.map((x) => x.name) };
   for (const b of st.hero.skeleton.bones) { const p = b.getTransformNode() ? b.getTransformNode().getAbsolutePosition() : b.getAbsolutePosition(st.hero.meshes[0]); out.joints[b.name] = [+p.x.toFixed(4), +p.y.toFixed(4), +p.z.toFixed(4)]; }
   // Babylon's own cull test (a skinned mesh's box is its bind pose's unless it is refreshed)
   for (const m of st.hero.meshes) if (m.isEnabled() && m.isVisible && m.getTotalVertices() > 0 && !m.alwaysSelectAsActiveMesh && !m.isInFrustum(sc.frustumPlanes)) out.culled.push(m.name);

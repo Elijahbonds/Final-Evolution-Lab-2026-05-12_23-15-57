@@ -32,6 +32,10 @@ if (!fs.existsSync(path.join(SITE, 'pages.js')) || process.env.REBUILD === '1') 
   await buildRig(SITE, { entry: path.join(HERE, `${ENTRY}-entry.tsx`), fontBase: '/__fonts', ...(ENTRY === 'games' ? { external: ['@mediapipe/tasks-vision'] } : {}) });
   fs.mkdirSync(path.join(SITE, '__fonts'), { recursive: true });
   for (const f of fs.readdirSync(path.join(APP, 'app/fonts'))) fs.copyFileSync(path.join(APP, 'app/fonts', f), path.join(SITE, '__fonts', f));
+  // VISUAL-PASS-2: the a11y rig's page has Tailwind and theme.css only; the app's layout also loads app/game-surface.css (the
+  // phone game surface: where the shell's corner buttons, the HUD frame and the touch deck go). Without it pass 1's sideways
+  // game shots were not the game's layout. Every stylesheet app/layout.tsx imports is on the page now.
+  { const html = path.join(SITE, 'index.html'); const h = fs.readFileSync(html, 'utf8'); if (!h.includes('data-vp-game-surface')) fs.writeFileSync(html, h.replace('</head>', () => `<style data-vp-game-surface>${fs.readFileSync(path.join(APP, 'app/game-surface.css'), 'utf8')}</style></head>`)); }
   console.log('built', (fs.statSync(path.join(SITE, 'pages.js')).size / 1e6).toFixed(1), 'MB');
 }
 const server = spawn(process.execPath, [path.join(APP, 'scripts/probes/hoops-gap/serve.mjs'), SITE, String(PORT)], { stdio: 'ignore' });
