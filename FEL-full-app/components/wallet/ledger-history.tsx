@@ -98,7 +98,7 @@ export function LedgerHistory() {
                 {positive ? '+' : ''}{e.delta.toLocaleString('en-US')}
                 {e.currency === 'shards' ? <Gem className="h-3.5 w-3.5 text-[#C79BFF]" aria-label="shards" />
                   : e.currency === 'lc' ? <Landmark className="h-3.5 w-3.5 text-[#7FEFFF]" aria-label="Lab Credits" />
-                  : <Coins className="h-3.5 w-3.5 text-[#FFD700]" aria-label="coins" />}
+                  : <Coins className="h-3.5 w-3.5 text-fel-gold" aria-label="coins" />}
               </div>
               <div className="w-16 shrink-0 text-right font-mono text-[12px] text-white/50">{e.balance_after.toLocaleString('en-US')}</div>
             </li>
@@ -106,7 +106,7 @@ export function LedgerHistory() {
         })}
       </ul>
 
-      {err && <div className="mt-4 text-center text-sm text-[#FF3366]">Could not load history. <button onClick={() => loadMore(true)} className="inline-flex min-h-11 items-center px-1 underline">Retry</button></div>}
+      {err && <div className="mt-4 text-center text-sm text-fel-crimson">Could not load history. <button onClick={() => loadMore(true)} className="inline-flex min-h-11 items-center px-1 underline">Retry</button></div>}
 
       {!done && !err && (
         <div className="mt-4 flex justify-center">

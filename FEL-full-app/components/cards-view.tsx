@@ -157,7 +157,7 @@ export function CardsView() {
             Earn Lab Credits by training, then unlock drills, challenges &amp; cosmetics.
           </p>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-lg border border-[#FFD700]/40 bg-[#FFD700]/10 px-4 py-2 font-mono text-[20px] font-bold text-[#FFD700]">
+        <span className="inline-flex items-center gap-2 rounded-lg border border-fel-gold/40 bg-fel-gold/10 px-4 py-2 font-mono text-[20px] font-bold text-fel-gold">
           <Coins className="h-5 w-5" />
           {balance ?? '–'} LC
         </span>
@@ -208,7 +208,7 @@ export function CardsView() {
                     <button
                       onClick={() => launchDrill((card.unlocks as any).drillId)}
                       disabled={busy === `launch:${(card.unlocks as any).drillId}`}
-                      className="fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-[#00E5FF] py-2.5 text-base font-bold text-black transition-all hover:bg-[#00E5FF]/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]"
+                      className="fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-fel-cyan py-2.5 text-base font-bold text-black transition-all hover:bg-fel-cyan/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]"
                     >
                       {busy === `launch:${(card.unlocks as any).drillId}` ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -224,8 +224,8 @@ export function CardsView() {
                       disabled={busy === `equip:${assetId}`}
                       className={`fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md py-2.5 text-base font-bold transition-all ${
                         isEquipped
-                          ? 'bg-[#A855F7]/15 text-[#A855F7]'
-                          : 'bg-[#A855F7] text-white hover:bg-[#A855F7]/85 hover:shadow-[0_0_18px_rgba(168,85,247,0.4)]'
+                          ? 'bg-fel-violet/15 text-[#A855F7]'
+                          : 'bg-fel-violet text-white hover:bg-fel-violet/85 hover:shadow-[0_0_18px_rgba(168,85,247,0.4)]'
                       }`}
                     >
                       {busy === `equip:${assetId}` ? (
@@ -241,7 +241,7 @@ export function CardsView() {
                       )}
                     </button>
                   ) : (
-                    <div className="fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-[#00FF9D]/15 py-2.5 text-base font-bold text-[#00FF9D]">
+                    <div className="fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-fel-emerald/15 py-2.5 text-base font-bold text-fel-emerald">
                       <Check className="h-4 w-4" /> UNLOCKED
                     </div>
                   )}
@@ -310,9 +310,9 @@ export function CardsView() {
                           disabled={isOwned || !canAfford || busy === card.id}
                           className={`fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md py-2.5 text-base font-bold transition-all ${
                             isOwned
-                              ? 'cursor-default bg-[#00FF9D]/15 text-[#00FF9D]'
+                              ? 'cursor-default bg-fel-emerald/15 text-[#00FF9D]'
                               : canAfford
-                                ? 'bg-[#00E5FF] text-black hover:bg-[#00E5FF]/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]'
+                                ? 'bg-fel-cyan text-black hover:bg-fel-cyan/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]'
                                 : 'cursor-not-allowed bg-white/10 text-white/50'
                           }`}
                         >

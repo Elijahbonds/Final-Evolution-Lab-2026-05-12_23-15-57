@@ -56,7 +56,7 @@ export function CoachSetup({ adult }: { adult: boolean }) {
           return (
             <li key={s.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4" data-coach-setup-step={s.id} data-done={ok ? 'true' : 'false'}>
               <div className="flex gap-3">
-                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full font-mono text-[12px] font-bold ${ok ? 'bg-[#00FF9D] text-black' : 'border border-white/25 text-white/70'}`}>
+                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full font-mono text-[12px] font-bold ${ok ? 'bg-fel-emerald text-black' : 'border border-white/25 text-white/70'}`}>
                   {ok ? <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
                 </span>
                 <span className="min-w-0">
@@ -130,7 +130,7 @@ function OfferStep({ adult, picked, onPick, onNext }: { adult: boolean; picked: 
     <div className="space-y-2" data-coach-setup-offers>
       {offerTemplatesFor({ adult }).map((t) => (
         <button key={t.id} type="button" onClick={() => onPick(t)} data-offer-template={t.id} aria-pressed={picked?.id === t.id}
-          className={`block w-full rounded-xl border px-4 py-3 text-left ${picked?.id === t.id ? 'border-[#00E5FF] bg-[#00E5FF]/10' : 'border-white/15'}`}>
+          className={`block w-full rounded-xl border px-4 py-3 text-left ${picked?.id === t.id ? 'border-fel-cyan bg-fel-cyan/10' : 'border-white/15'}`}>
           <span className="block text-[13.5px] font-bold text-white">{t.label}</span>
           <span className="mt-0.5 block text-[12.5px] leading-snug text-white/60">{t.line}</span>
         </button>

@@ -75,7 +75,7 @@ export function OnlineOffers() {
 function WaysOut({ quick }: { quick: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
-      <Link href={quick ? HERE : '/party'} className={`${BTN} bg-[#00E5FF] text-black`}>{quick ? 'FIND ANOTHER GAME' : 'BACK TO THE PARTY'}</Link>
+      <Link href={quick ? HERE : '/party'} className={`${BTN} bg-fel-cyan text-black`}>{quick ? 'FIND ANOTHER GAME' : 'BACK TO THE PARTY'}</Link>
       <a href={HERE} className={`${BTN} border border-white/25`}>PLAY AGAINST BOTS</a>
     </div>
   );
@@ -111,7 +111,7 @@ export function Lobby({ v, link, quick }: { v: BrView; link: BrLink; quick: bool
         ))}
       </ul>
       <p role="status" className="max-w-sm text-center text-sm text-white/80" data-testid="br-net-line">{v.line}</p>
-      {v.canStart && <button type="button" data-testid="br-start-now" onClick={(e) => { e.currentTarget.blur(); link.online.begin(); }} className={`${BTN} bg-[#00E5FF] text-black`}>START NOW</button>}
+      {v.canStart && <button type="button" data-testid="br-start-now" onClick={(e) => { e.currentTarget.blur(); link.online.begin(); }} className={`${BTN} bg-fel-cyan text-black`}>START NOW</button>}
     </Cover>
   );
 }
@@ -138,7 +138,7 @@ export function OnlineEnding({ link, quick }: { link: BrLink; quick: boolean }) 
     <>
       <p className="text-base font-bold" data-testid="br-winner">{e.winner} WON</p>
       <ol className="w-full max-w-xs space-y-1 text-left" aria-label="How everyone did" data-testid="br-standings">
-        {e.rows.map((r) => <li key={r.name} className={`flex justify-between rounded px-3 py-1 text-sm ${r.you ? 'bg-[#00E5FF]/20' : 'bg-white/10'}`}><span className="font-bold">#{r.place} {r.name}{r.you ? ' (YOU)' : ''}</span><span>{r.kos} KO</span></li>)}
+        {e.rows.map((r) => <li key={r.name} className={`flex justify-between rounded px-3 py-1 text-sm ${r.you ? 'bg-fel-cyan/20' : 'bg-white/10'}`}><span className="font-bold">#{r.place} {r.name}{r.you ? ' (YOU)' : ''}</span><span>{r.kos} KO</span></li>)}
       </ol>
       <p className="text-[12px] text-white/60">Online match · nothing found in a match carries out of it · no rewards</p>
       <WaysOut quick={quick} />

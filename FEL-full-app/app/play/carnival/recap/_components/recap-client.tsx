@@ -25,7 +25,7 @@ export function CarnivalRecapClient() {
   const best = run?.results.reduce((b, r) => (r.score > (b?.score ?? -1) ? r : b), run.results[0]);
 
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <main className="mx-auto max-w-[560px] px-4 py-8 text-center">
         {!run || cleared ? (
           <div className="fel-card rounded-2xl p-8">
@@ -33,7 +33,7 @@ export function CarnivalRecapClient() {
             <Link
               href="/play/carnival"
               onClick={() => clearCarnivalRun()}
-              className="fel-heading mt-4 inline-flex items-center gap-2 rounded-md bg-[#FFD700] px-5 py-3 text-sm font-bold text-black hover:bg-[#FFD700]/85"
+              className="fel-heading mt-4 inline-flex items-center gap-2 rounded-md bg-fel-gold px-5 py-3 text-sm font-bold text-black hover:bg-fel-gold/85"
             >
               <PartyPopper className="h-4 w-4" /> START A NEW NIGHT
             </Link>
@@ -42,14 +42,14 @@ export function CarnivalRecapClient() {
           <div className="fel-panel rounded-2xl p-8">
             <PartyPopper className="mx-auto h-12 w-12 text-[#FFD700]" />
             <Title className="mt-3">CARNIVAL NIGHT COMPLETE</Title>
-            <p className="mt-1 font-mono text-lg text-[#FFD700]">Total score: {total}</p>
+            <p className="mt-1 font-mono text-lg text-fel-gold">Total score: {total}</p>
 
             <div className="mt-6 space-y-2 text-left">
               {run.results.map((r, i) => (
                 <div
                   key={`${r.stop}-${i}`}
                   className={`fel-card flex items-center justify-between rounded-lg px-4 py-3 ${
-                    best && r === best ? 'border-[#FFD700]/50 bg-[#FFD700]/[0.06]' : ''
+                    best && r === best ? 'border-fel-gold/50 bg-fel-gold/[0.06]' : ''
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -57,7 +57,7 @@ export function CarnivalRecapClient() {
                     <span className="text-sm font-semibold text-white">{carnivalStopLabel(r.stop)}</span>
                   </div>
                   <span className="font-mono text-sm text-white/70">
-                    {r.score} {r.won && <span className="text-[#00FF9D]">· WON</span>}
+                    {r.score} {r.won && <span className="text-fel-emerald">· WON</span>}
                   </span>
                 </div>
               ))}
@@ -67,14 +67,14 @@ export function CarnivalRecapClient() {
               <Link
                 href="/play/carnival"
                 onClick={finish}
-                className="fel-heading flex flex-1 items-center justify-center gap-2 rounded-md bg-[#FFD700] py-3 text-sm font-bold text-black transition-all hover:bg-[#FFD700]/85"
+                className="fel-heading flex flex-1 items-center justify-center gap-2 rounded-md bg-fel-gold py-3 text-sm font-bold text-black transition-all hover:bg-fel-gold/85"
               >
                 <RotateCcw className="h-4 w-4" /> ANOTHER NIGHT
               </Link>
               <Link
                 href="/"
                 onClick={finish}
-                className="fel-heading flex flex-1 items-center justify-center gap-2 rounded-md border border-white/15 py-3 text-sm font-bold text-white/80 transition-colors hover:border-[#00E5FF]/60 hover:text-[#00E5FF]"
+                className="fel-heading flex flex-1 items-center justify-center gap-2 rounded-md border border-white/15 py-3 text-sm font-bold text-white/80 transition-colors hover:border-fel-cyan/60 hover:text-fel-cyan"
               >
                 <Home className="h-4 w-4" /> HUB
               </Link>

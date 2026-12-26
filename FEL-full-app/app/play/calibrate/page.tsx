@@ -21,7 +21,7 @@ export default async function CalibratePage({ searchParams }: { searchParams?: R
     redirect(loginPath(here));
   }
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <main className="mx-auto max-w-[720px] px-4 py-6">
         <Title>AUDIO CALIBRATION</Title>
         {/* MUSIC-SUITE P2 (2026-09-25): the dance room (DanceMode.ts) and the Academy's PERFORM stage (StudioMode.tsx)

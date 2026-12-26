@@ -15,10 +15,10 @@ export default async function SignaturePage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect(loginPath('/signature'));
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <main className="mx-auto max-w-[900px] px-4 py-8">
         <Title>
-          SIGNATURE <span className="text-[#FFD700]">CHALLENGE</span>
+          SIGNATURE <span className="text-fel-gold">CHALLENGE</span>
         </Title>
         <p className="mt-1 font-sans text-[16px] leading-[1.5] text-white/60">
           Three seeded hoops challenges — same for every athlete this week. One shot a day. Climb the board.

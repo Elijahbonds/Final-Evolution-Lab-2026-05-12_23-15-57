@@ -92,7 +92,7 @@ export function ShopView({
           <Title>CREATOR CARD SHOP</Title>
           <p className="text-sm text-white/50">First-party cards. Server-authoritative wallet.</p>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-lg border border-[#FFD700]/40 bg-[#FFD700]/10 px-4 py-2 font-mono text-[20px] font-bold text-[#FFD700]">
+        <span className="inline-flex items-center gap-2 rounded-lg border border-fel-gold/40 bg-fel-gold/10 px-4 py-2 font-mono text-[20px] font-bold text-fel-gold">
           <Coins className="h-5 w-5" />
           {credits ?? '–'} LC
         </span>
@@ -107,7 +107,7 @@ export function ShopView({
         </p>
       )}
       {hollowOwned.length > 0 && (
-        <p className="mt-2 rounded-md border border-[#FFD700]/30 bg-[#FFD700]/[0.06] px-3 py-2 text-xs text-[#FFE680]">
+        <p className="mt-2 rounded-md border border-fel-gold/30 bg-fel-gold/[0.06] px-3 py-2 text-xs text-[#FFE680]">
           {hollowOwned.length === 1
             ? 'You own a card from before this shop stopped selling them. It unlocks nothing yet.'
             : `You own ${hollowOwned.length} cards from before this shop stopped selling them. They unlock nothing yet.`}{' '}
@@ -150,10 +150,10 @@ export function ShopView({
                 className={`fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md py-2.5 text-base font-bold transition-all ${
                   isOwned
                     ? onSale
-                      ? 'cursor-default bg-[#00FF9D]/15 text-[#00FF9D]'
-                      : 'cursor-default bg-[#FFD700]/10 text-[#FFE680]'
+                      ? 'cursor-default bg-fel-emerald/15 text-[#00FF9D]'
+                      : 'cursor-default bg-fel-gold/10 text-[#FFE680]'
                     : onSale && canAfford
-                      ? 'bg-[#00E5FF] text-black hover:bg-[#00E5FF]/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]'
+                      ? 'bg-fel-cyan text-black hover:bg-fel-cyan/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]'
                       : 'cursor-not-allowed bg-white/10 text-white/50'
                 }`}
               >

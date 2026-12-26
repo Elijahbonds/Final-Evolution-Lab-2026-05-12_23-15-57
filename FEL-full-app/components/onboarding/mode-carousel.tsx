@@ -127,7 +127,7 @@ export function ModeCarousel({ lead, value, onChange, accent }: CarouselProps) {
                     style={{ background: `linear-gradient(160deg, ${accentOf}33 0%, rgba(5,5,5,0.95) 70%)` }}
                   />
                 )}
-                <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/35 to-transparent" />
+                <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-fel-bg via-fel-bg/35 to-transparent" />
                 <span className="absolute inset-x-0 bottom-0 p-3">
                   <span className="fel-heading block text-[14px] font-bold leading-tight text-white">{info.name}</span>
                   <span className="mt-1 block font-mono text-[12px] uppercase leading-tight tracking-[0.06em] text-white/60">

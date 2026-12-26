@@ -116,7 +116,7 @@ function WrittenCorrective({ checkId, side, youth }: { checkId: string | undefin
       <span className="font-bold text-white/75">Extra drill: </span>
       {parts.join(' · ')}.{' '}
       {c.drill && <span data-screen-setup>{c.drill.setup}{' '}</span>}
-      <Link href={c.href} className="font-semibold text-[#00E5FF] hover:underline">See the drill →</Link>
+      <Link href={c.href} className="font-semibold text-fel-cyan hover:underline">See the drill →</Link>
     </p>
   );
 }

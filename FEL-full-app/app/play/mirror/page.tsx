@@ -74,7 +74,7 @@ export default async function MirrorPage(props: { searchParams?: { pattern?: str
   // Mirror's results by canSaveScan (a verified adult who has opted in). Everyone else runs both in page memory and sends
   // nothing. MIRROR-COACH P5's GuardianConsentGate is no longer in this flow; the component stays, for /consent/guardian.
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <HealthIntakeGate canWriteHealth={canWriteHealth} localStatus={localStatus}>
         <MirrorHarness
           youth={youthGateFor(user?.dobYear)}

@@ -21,7 +21,7 @@ export default async function CardsPage() {
     me ? readWallet(prisma, me).catch(() => null) : null,
   ]);
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <CardsView />
       <div className="mx-auto max-w-[1100px] px-4"><BoostShelf shards={wallet?.shards ?? 0} owned={ownedFromEntitlements(entitlements.map((e) => e.skuId))} /></div>
     </div>

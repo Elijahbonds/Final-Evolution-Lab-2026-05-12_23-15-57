@@ -51,12 +51,12 @@ export function CoachReferralCard({ initial }: { initial: CoachReferralView }) {
         {view.code ? (
           <>
             <p className="break-all rounded-xl border border-white/10 bg-black/40 px-4 py-3 font-mono text-sm text-white/80" data-referral-link>{link}</p>
-            <button type="button" onClick={copy} className="mt-3 min-h-11 rounded-xl bg-[#00E5FF] px-5 text-sm font-bold text-black" data-referral-copy>{copied ? C.copied : C.copy}</button>
+            <button type="button" onClick={copy} className="mt-3 min-h-11 rounded-xl bg-fel-cyan px-5 text-sm font-bold text-black" data-referral-copy>{copied ? C.copied : C.copy}</button>
           </>
         ) : (
           <>
             <p className="text-[13px] text-white/60">{C.noLink}</p>
-            <button type="button" onClick={create} disabled={busy} className="mt-3 min-h-11 rounded-xl bg-[#00E5FF] px-5 text-sm font-bold text-black disabled:opacity-60" data-referral-create>{C.create}</button>
+            <button type="button" onClick={create} disabled={busy} className="mt-3 min-h-11 rounded-xl bg-fel-cyan px-5 text-sm font-bold text-black disabled:opacity-60" data-referral-create>{C.create}</button>
             {failed && <p className="mt-2 text-[12.5px] text-white/60" role="status">{C.unavailable}</p>}
           </>
         )}

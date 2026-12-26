@@ -16,7 +16,7 @@ export default async function GuardianReportPage({ params }: { params: { token: 
   if (!report) notFound();
   const last = report.lastSessionDaysAgo == null ? 'No coached session yet' : report.lastSessionDaysAgo === 0 ? 'Today' : `${report.lastSessionDaysAgo} day${report.lastSessionDaysAgo === 1 ? '' : 's'} ago`;
   return (
-    <div className="min-h-screen bg-[#050505] px-4 py-10 text-white sm:px-6">
+    <div className="min-h-screen bg-fel-bg px-4 py-10 text-white sm:px-6">
       <main className="mx-auto max-w-lg">
         <p className="font-mono text-[12px] uppercase tracking-widest text-white/50">Training report · {report.asOf}</p>
         <Title className="mt-2">{report.athlete}&apos;s training</Title>
@@ -37,7 +37,7 @@ export default async function GuardianReportPage({ params }: { params: { token: 
                     <span className="min-w-0 break-words text-sm">{p.name}</span>
                     <span className="shrink-0 text-xs text-white/50">{p.active ? 'current' : 'finished'}</span>
                   </div>
-                  <div className="mt-2 h-1.5 rounded-full bg-white/10"><div className="h-1.5 rounded-full bg-[#00E5FF]" style={{ width: `${p.planned ? Math.round((p.done / p.planned) * 100) : 0}%` }} /></div>
+                  <div className="mt-2 h-1.5 rounded-full bg-white/10"><div className="h-1.5 rounded-full bg-fel-cyan" style={{ width: `${p.planned ? Math.round((p.done / p.planned) * 100) : 0}%` }} /></div>
                   <div className="mt-1 text-xs text-white/50">{p.done} of {p.planned} sessions done</div>
                 </li>
               ))}

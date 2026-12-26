@@ -235,7 +235,7 @@ export function HostLobby({ config, onInput, collapsed, onPeers, onPadInput, laz
             ) : (
               <div className="mx-auto mt-2 grid h-40 w-40 place-items-center rounded border border-white/10 text-[12px] text-white/50">Opening a room…</div>
             )}
-            <p className="mt-2 text-center text-3xl font-bold tracking-[0.25em] text-[#00E5FF]">
+            <p className="mt-2 text-center text-3xl font-bold tracking-[0.25em] text-fel-cyan">
               {code || '····'}
             </p>
             <Steps steps={PHONE_STEPS} />
@@ -256,7 +256,7 @@ export function HostLobby({ config, onInput, collapsed, onPeers, onPadInput, laz
           type="button"
           data-testid="tv-mode-toggle"
           onClick={toggleTv}
-          className={`shrink-0 rounded-md border px-2 py-1 text-[12px] font-bold ${display.mode === 'mirrored' ? 'border-[#00E5FF] text-[#00E5FF]' : 'border-white/25 text-white/70'}`}
+          className={`shrink-0 rounded-md border px-2 py-1 text-[12px] font-bold ${display.mode === 'mirrored' ? 'border-fel-cyan text-[#00E5FF]' : 'border-white/25 text-white/70'}`}
         >
           {display.mode === 'mirrored' ? 'TV MODE ON' : 'TV MODE OFF'}
         </button>
@@ -300,7 +300,7 @@ function Steps({ steps }: { steps: readonly string[] }) {
   return (
     <ol className="mt-1.5 space-y-1 text-[12px] leading-snug text-white/75">
       {steps.map((s, i) => (
-        <li key={i} className="flex gap-1.5"><span className="text-[#00E5FF]">{i + 1}.</span><span>{s}</span></li>
+        <li key={i} className="flex gap-1.5"><span className="text-fel-cyan">{i + 1}.</span><span>{s}</span></li>
       ))}
     </ol>
   );

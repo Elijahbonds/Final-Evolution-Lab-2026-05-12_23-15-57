@@ -205,12 +205,12 @@ export function DualWalletChip({ className }: DualWalletChipProps) {
       aria-label="Coins, shards and lab credits balance"
     >
       <span role="status" aria-live="polite" data-wallet-gain={gain ? '1' : '0'}
-        className={cn('pointer-events-none absolute left-0 top-full z-10 mt-1 whitespace-nowrap rounded-md bg-[#FFD700] px-2 py-0.5 font-mono text-xs font-bold text-black transition-opacity', gain ? 'opacity-100' : 'opacity-0')}>
+        className={cn('pointer-events-none absolute left-0 top-full z-10 mt-1 whitespace-nowrap rounded-md bg-fel-gold px-2 py-0.5 font-mono text-xs font-bold text-black transition-opacity', gain ? 'opacity-100' : 'opacity-0')}>
         {gain ?? ''}
       </span>
       {/* Coins */}
       <span
-        className="inline-flex items-center gap-1.5 rounded-md border border-[#FFD700]/40 bg-[#FFD700]/5 px-2.5 py-1 font-mono text-xs text-[#FFD700]"
+        className="inline-flex items-center gap-1.5 rounded-md border border-fel-gold/40 bg-fel-gold/5 px-2.5 py-1 font-mono text-xs text-fel-gold"
         title={CURRENCY_LINE.coins}
       >
         <Coins className="h-3.5 w-3.5" aria-hidden="true" />
@@ -224,7 +224,7 @@ export function DualWalletChip({ className }: DualWalletChipProps) {
       </span>
       {/* Shards */}
       <span
-        className="inline-flex items-center gap-1.5 rounded-md border border-[#A855F7]/40 bg-[#A855F7]/5 px-2.5 py-1 font-mono text-xs text-[#C79BFF]"
+        className="inline-flex items-center gap-1.5 rounded-md border border-fel-violet/40 bg-fel-violet/5 px-2.5 py-1 font-mono text-xs text-[#C79BFF]"
         title={shardsTitle}
       >
         <Gem className="h-3.5 w-3.5" aria-hidden="true" />
@@ -238,7 +238,7 @@ export function DualWalletChip({ className }: DualWalletChipProps) {
       </span>
       {/* Lab credits — the arena's and the shop's currency, folded into the wallet 2026-09-04 */}
       <span
-        className="inline-flex items-center gap-1.5 rounded-md border border-[#00E5FF]/40 bg-[#00E5FF]/5 px-2.5 py-1 font-mono text-xs text-[#7FEFFF]"
+        className="inline-flex items-center gap-1.5 rounded-md border border-fel-cyan/40 bg-fel-cyan/5 px-2.5 py-1 font-mono text-xs text-[#7FEFFF]"
         title={CURRENCY_LINE.lc}
       >
         <Landmark className="h-3.5 w-3.5" aria-hidden="true" />

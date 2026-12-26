@@ -73,7 +73,7 @@ export function CreatorHub() {
               className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl"
               style={{ background: 'rgba(255, 215, 0, 0.1)', border: '1px solid rgba(255,215,0,0.35)' }}
             >
-              <Trophy className="h-7 w-7 text-[#FFD700]" />
+              <Trophy className="h-7 w-7 text-fel-gold" />
             </div>
             <div>
               <div className="text-xs font-semibold uppercase tracking-[0.32em] text-white/50">Hoops builder</div>

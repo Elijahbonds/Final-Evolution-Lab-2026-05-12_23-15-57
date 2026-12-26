@@ -13,7 +13,7 @@ import { Title } from '@/components/ui/fel/title';
 interface Overview { ready: boolean; programs: ReviewRow[] }
 
 const STATUS_STYLE: Record<string, string> = {
-  approved: 'bg-[#00FF9D]/15 text-[#00FF9D]', draft: 'bg-[#FFD700]/15 text-[#FFD700]', rejected: 'bg-red-400/15 text-red-300',
+  approved: 'bg-fel-emerald/15 text-fel-emerald', draft: 'bg-fel-gold/15 text-fel-gold', rejected: 'bg-red-400/15 text-red-300',
 };
 
 function NumberBox({ label, value, onChange }: { label: string; value: number | undefined; onChange: (v: number | undefined) => void }) {
@@ -62,8 +62,8 @@ function ProgramCardReview({ row, onSaved }: { row: ReviewRow; onSaved: (o: Over
       </p>
       {row.problems.length > 0
         ? <p data-problems className="mt-1 flex gap-1.5 text-[12.5px] text-red-300"><XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{row.problems.length} problems: {row.problems.slice(0, 3).join('; ')}</p>
-        : <p data-checks-ok className="mt-1 flex gap-1.5 text-[12.5px] text-[#00FF9D]"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />Every check holds: library, doses, youth rules, contacts, length, copy.</p>}
-      <details className="mt-2 text-[12px] text-[#FFD700]/80">
+        : <p data-checks-ok className="mt-1 flex gap-1.5 text-[12.5px] text-fel-emerald"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />Every check holds: library, doses, youth rules, contacts, length, copy.</p>}
+      <details className="mt-2 text-[12px] text-fel-gold/80">
         <summary className="min-h-[44px] cursor-pointer py-3 font-bold">Gaps the books do not cover ({row.gaps.length})</summary>
         <ul className="grid list-disc gap-1 pb-2 pl-4">{row.gaps.map((g) => <li key={g}>{g}</li>)}</ul>
       </details>
@@ -73,7 +73,7 @@ function ProgramCardReview({ row, onSaved }: { row: ReviewRow; onSaved: (o: Over
           <p className="pb-2">{row.draftExercises.map((x) => row.names[x] ?? x).join(', ')}</p>
         </details>
       )}
-      <button type="button" onClick={() => setOpen((o) => !o)} className="flex min-h-[44px] items-center gap-1 text-[12.5px] font-bold text-[#00E5FF]">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="flex min-h-[44px] items-center gap-1 text-[12.5px] font-bold text-fel-cyan">
         <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} /> {open ? 'Hide the sessions' : 'Edit the sessions'}
       </button>
       {open && (
@@ -120,7 +120,7 @@ function ProgramCardReview({ row, onSaved }: { row: ReviewRow; onSaved: (o: Over
       </label>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" data-save-edits disabled={busy} onClick={() => act({ action: 'edit', edits })} className="min-h-[44px] rounded-xl border border-white/15 px-4 text-[13px] font-bold text-white hover:bg-white/[0.05] disabled:opacity-50">Save edits</button>
-        <button type="button" data-approve disabled={busy} onClick={() => act({ action: 'approve' })} className="min-h-[44px] rounded-xl bg-[#00FF9D] px-4 text-[13px] font-black text-black disabled:opacity-50">Approve</button>
+        <button type="button" data-approve disabled={busy} onClick={() => act({ action: 'approve' })} className="min-h-[44px] rounded-xl bg-fel-emerald px-4 text-[13px] font-black text-black disabled:opacity-50">Approve</button>
         <button type="button" data-reject disabled={busy} onClick={() => act({ action: 'reject' })} className="min-h-[44px] rounded-xl border border-red-400/40 px-4 text-[13px] font-bold text-red-300 disabled:opacity-50">Reject</button>
         {row.status !== 'draft' && <button type="button" disabled={busy} onClick={() => act({ action: 'draft' })} className="min-h-[44px] rounded-xl border border-white/15 px-4 text-[13px] font-bold text-white/70 disabled:opacity-50">Back to draft</button>}
       </div>
@@ -139,7 +139,7 @@ export function ProgramReview({ initial }: { initial?: Overview | null }) {
   useEffect(() => { if (!initial) void load(); }, [initial, load]);
   return (
     <div data-testid="signature-review" className="mx-auto max-w-[860px] px-5 pt-8">
-      <p className="font-mono text-[12px] font-bold uppercase tracking-[0.22em] text-[#FFD700]"><ShieldCheck className="mr-1 inline h-3.5 w-3.5" />Owner review</p>
+      <p className="font-mono text-[12px] font-bold uppercase tracking-[0.22em] text-fel-gold"><ShieldCheck className="mr-1 inline h-3.5 w-3.5" />Owner review</p>
       <Title className="mt-2">Signature programs</Title>
       <p className="mt-2 max-w-xl text-[13px] text-white/50">The owner approved all four programs as drafted (2026-10-27), so each one is approved until you reject it or send it back to draft here. Only an approved program is shown to athletes. Edit any exercise (a library id) or dose; the checks run before anything saves.</p>
       {data && !data.ready && <p data-not-ready className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[12.5px] text-white/60">The review tables are not applied yet (prisma/pending/2026-10-25-signature-programs.sql): you can read every program and its checks; approving and editing open once they are.</p>}

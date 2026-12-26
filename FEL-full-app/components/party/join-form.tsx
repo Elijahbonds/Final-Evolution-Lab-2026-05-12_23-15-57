@@ -56,10 +56,10 @@ export function JoinForm({ initialCode = '' }: { initialCode?: string }) {
           autoCorrect="off"
           spellCheck={false}
           inputMode="text"
-          className="w-full rounded-xl bg-white/10 px-4 py-4 text-center font-mono text-3xl font-black tracking-[0.3em] text-[#00E5FF] outline-none placeholder:text-white/50 focus:ring-2 focus:ring-[#00E5FF]/60"
+          className="w-full rounded-xl bg-white/10 px-4 py-4 text-center font-mono text-3xl font-black tracking-[0.3em] text-fel-cyan outline-none placeholder:text-white/50 focus:ring-2 focus:ring-fel-cyan/60"
         />
         <button type="submit" data-testid="join-go" disabled={busy || !parsed.ok}
-          className="flex items-center justify-center gap-2 rounded-xl bg-[#00E5FF] px-6 py-4 font-bold text-black disabled:bg-[#12333a] disabled:text-white/75">
+          className="flex items-center justify-center gap-2 rounded-xl bg-fel-cyan px-6 py-4 font-bold text-black disabled:bg-[#12333a] disabled:text-white/75">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} JOIN
         </button>
         <p data-testid="join-problem" className="min-h-[2.5em] text-center text-xs text-[#ffd75e]">

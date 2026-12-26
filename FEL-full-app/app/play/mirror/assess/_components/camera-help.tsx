@@ -72,7 +72,7 @@ export function CameraHelp({ why, onRetry, onBack }: { why: string | null; onRet
   const k = CAMERA_HELP[kind];
   return (
     <div data-camera-card={kind} role="alertdialog" aria-labelledby="camera-card-title"
-      className="fixed inset-0 z-[60] overflow-y-auto bg-[#050505] text-white" style={{ fontFamily: SYSTEM_FONT_STACK }}>
+      className="fixed inset-0 z-[60] overflow-y-auto bg-fel-bg text-white" style={{ fontFamily: SYSTEM_FONT_STACK }}>
       <div className="mx-auto flex min-h-full max-w-[560px] flex-col justify-center px-5 py-8">
         <CameraOff aria-hidden className="h-10 w-10 text-[#FFB020]" />
         <Title id="camera-card-title" className="mt-3">{k.title}</Title>
@@ -81,7 +81,7 @@ export function CameraHelp({ why, onRetry, onBack }: { why: string | null; onRet
           {k.steps.map((s) => <li key={s}>{s}</li>)}
         </ul>
         <p className="mt-3 text-[16px] font-bold text-white">{k.next}</p>
-        <button type="button" data-primary data-retry onClick={onRetry} className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#00E5FF] px-6 text-[16px] font-black text-black">
+        <button type="button" data-primary data-retry onClick={onRetry} className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-fel-cyan px-6 text-[16px] font-black text-black">
           Try again
         </button>
         {onBack ? <button type="button" onClick={onBack} className="mt-2 inline-flex min-h-12 w-full items-center justify-center text-[16px] text-white/60">Back to the start</button> : null}

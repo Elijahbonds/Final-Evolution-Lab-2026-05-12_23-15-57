@@ -25,7 +25,7 @@ export default async function DunkDuelPage() {
   const dobYear = userId ? await readDobYear(prisma, userId, 'prove_it_page') : null;
   const optedIn = userId ? await canSaveScanNumbers(prisma, userId) : false;
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <ProveIt dobYear={dobYear} optedIn={optedIn} />
     </div>
   );

@@ -26,7 +26,7 @@ function Pick<T extends string | number>({ label, value, options, onPick, name }
       <div className="flex gap-2">
         {options.map((o) => (
           <button key={String(o)} type="button" onClick={() => onPick(o)} aria-pressed={o === value}
-            className={`rounded-full border px-4 py-1.5 text-sm font-black ${o === value ? 'border-[#facc15] bg-[#facc15] text-black' : 'border-white/25 text-white/80 hover:bg-white/10'}`}>
+            className={`rounded-full border px-4 py-1.5 text-sm font-black ${o === value ? 'border-fel-them bg-fel-them text-black' : 'border-white/25 text-white/80 hover:bg-white/10'}`}>
             {name(o)}
           </button>
         ))}

@@ -37,10 +37,10 @@ export default async function AdminFunnelPage() {
   const wins = firstWinSummary(attr.firstWins);
 
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <main className="mx-auto max-w-[1100px] px-4 py-8">
         <Title>
-          MARKETING <span className="text-[#00FF9D]">FUNNEL</span>
+          MARKETING <span className="text-fel-emerald">FUNNEL</span>
         </Title>
         <p className="mt-1 font-mono text-xs text-white/50">
           First-party leads &amp; lifecycle stages. {counts.total} total leads ·{' '}

@@ -175,7 +175,7 @@ export function ReadinessCheck({ api = READINESS_API }: { api?: string }) {
           <div className="flex gap-2" role="radiogroup" aria-label="How do you feel, 1 to 5">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} type="button" role="radio" aria-checked={feel === n} onClick={() => setFeel(feel === n ? null : n)} data-feel={n}
-                className={`min-h-11 flex-1 rounded-lg border text-base font-bold ${feel === n ? 'border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]' : 'border-white/15 text-white/70'}`}>{n}</button>
+                className={`min-h-11 flex-1 rounded-lg border text-base font-bold ${feel === n ? 'border-fel-cyan bg-[#00E5FF]/15 text-[#00E5FF]' : 'border-white/15 text-white/70'}`}>{n}</button>
             ))}
           </div>
           <div className="flex justify-between text-[12px] text-fel-dim"><span>Drained</span><span>Great</span></div>
@@ -200,7 +200,7 @@ export function ReadinessCheck({ api = READINESS_API }: { api?: string }) {
           </button>
         ) : (
           <button type="button" onClick={() => void start()} disabled={!ctx || phase === 'starting' || phase === 'reading'} data-readiness-start
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#00E5FF] px-4 font-bold text-black disabled:opacity-50">
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-fel-cyan px-4 font-bold text-black disabled:opacity-50">
             {phase === 'starting' || phase === 'reading' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
             {phase === 'reading' ? 'Reading…' : START_CAMERA}
           </button>

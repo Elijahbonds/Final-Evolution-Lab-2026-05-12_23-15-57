@@ -49,7 +49,7 @@ export function PlayerRequest({ step, token, menteeName }: { step: PlayerAcceptS
           We ask for an account so the yes comes from an adult&apos;s account, not from the athlete&apos;s own phone.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href={loginPath(back)} className="rounded-xl bg-[#00E5FF] px-6 py-3 font-bold text-[#050505]">Sign in</Link>
+          <Link href={loginPath(back)} className="rounded-xl bg-fel-cyan px-6 py-3 font-bold text-fel-bg">Sign in</Link>
           <Link href={`/signup?next=${encodeURIComponent(back)}`} className="rounded-xl border border-white/20 px-6 py-3 font-bold text-white">Make an account</Link>
         </div>
       </>

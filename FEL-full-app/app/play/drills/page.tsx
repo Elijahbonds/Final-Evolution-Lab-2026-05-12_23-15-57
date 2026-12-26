@@ -50,13 +50,13 @@ export default async function DrillsPage({ searchParams }: { searchParams?: Reco
   const access = drillsAccess(ctx);
 
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <div className="mx-auto max-w-3xl space-y-5 px-4 pt-6">
         <Link href="/train" className="inline-flex items-center gap-1.5 text-[13px] text-white/50 hover:text-white">
           <ArrowLeft aria-hidden className="h-4 w-4" /> Train
         </Link>
         <header className="space-y-1">
-          <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-[#00FF9D]">Drills</p>
+          <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-emerald">Drills</p>
           {shelf === 'hoops' || drill?.source.book === 'fel' ? (
             <>
               <Title>Ball skills, on your camera</Title>

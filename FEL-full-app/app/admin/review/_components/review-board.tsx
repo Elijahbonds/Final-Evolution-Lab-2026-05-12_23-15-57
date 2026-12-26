@@ -47,7 +47,7 @@ export function ReviewBoard() {
       <div className="flex flex-wrap items-center gap-2">
         {VIEWS.map((v) => (
           <button key={v.id} type="button" onClick={() => { setView(v.id); setOpen(null); }}
-            className={`rounded-lg px-3 py-1.5 font-mono text-xs uppercase tracking-wider ${view === v.id ? 'bg-[#00E5FF] text-[#050505]' : 'bg-white/5 text-white/70 hover:bg-white/10'}`}>
+            className={`rounded-lg px-3 py-1.5 font-mono text-xs uppercase tracking-wider ${view === v.id ? 'bg-fel-cyan text-fel-bg' : 'bg-white/5 text-white/70 hover:bg-white/10'}`}>
             {v.label}
           </button>
         ))}
@@ -71,7 +71,7 @@ export function ReviewBoard() {
               {it.staysPrivate && <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[12px] text-amber-200">stays private: under 18 or age unknown</span>}
               {!it.staysPrivate && !it.wantsPublic && <span className="rounded bg-white/10 px-1.5 py-0.5 text-[12px] text-white/60">creator chose private</span>}
               {it.flags > 0 && <span className="rounded bg-red-500/20 px-1.5 py-0.5 text-[12px] text-red-200">{it.flags} flag{it.flags > 1 ? 's' : ''}</span>}
-              {it.rotation && it.rotation !== 'pulled' && <span className="rounded bg-[#00E5FF]/20 px-1.5 py-0.5 text-[12px] text-[#9ff3ff]">{it.rotation === 'featured' ? 'featured' : 'in rotation'}</span>}
+              {it.rotation && it.rotation !== 'pulled' && <span className="rounded bg-fel-cyan/20 px-1.5 py-0.5 text-[12px] text-[#9ff3ff]">{it.rotation === 'featured' ? 'featured' : 'in rotation'}</span>}
               {it.plays > 0 && <span className="text-[12px] text-white/50">{it.plays} plays</span>}
               <span className="ml-auto font-mono text-[12px] text-white/50">{new Date(it.createdAt).toLocaleString()}</span>
             </button>
@@ -133,7 +133,7 @@ function ReviewDetail({ item, approver, onDone }: { item: QueueItem; approver: b
                 <option value="none">Approve without rotation</option>
               </select>
             )}
-            <button type="button" disabled={busy} onClick={() => review('approved')} className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-[#050505] disabled:opacity-50">Approve</button>
+            <button type="button" disabled={busy} onClick={() => review('approved')} className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-fel-bg disabled:opacity-50">Approve</button>
           </>
         )}
         {approver && item.reviewState !== 'rejected' && (
@@ -143,7 +143,7 @@ function ReviewDetail({ item, approver, onDone }: { item: QueueItem; approver: b
         )}
         {approver && item.primary === 'music' && item.reviewState === 'approved' && (
           <>
-            {item.rotation !== 'featured' && <button type="button" disabled={busy} onClick={() => rotate('featured')} className="rounded-lg bg-[#00E5FF] px-3 py-1.5 text-xs font-bold text-[#050505] disabled:opacity-50">Feature in rotation</button>}
+            {item.rotation !== 'featured' && <button type="button" disabled={busy} onClick={() => rotate('featured')} className="rounded-lg bg-fel-cyan px-3 py-1.5 text-xs font-bold text-fel-bg disabled:opacity-50">Feature in rotation</button>}
             {item.rotation !== 'on' && <button type="button" disabled={busy} onClick={() => rotate('on')} className="rounded-lg bg-white/10 px-3 py-1.5 text-xs text-white disabled:opacity-50">{item.rotation === 'featured' ? 'Unfeature' : 'Add to rotation'}</button>}
             {(item.rotation === 'on' || item.rotation === 'featured') && <button type="button" disabled={busy} onClick={() => rotate('pulled')} className="rounded-lg bg-white/10 px-3 py-1.5 text-xs text-white disabled:opacity-50">Pull from rotation</button>}
           </>

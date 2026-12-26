@@ -56,7 +56,7 @@ export function SessionCorrectives({ summary, youth = 'unknownAge' }: SessionCor
               <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-white/50">Band drills</p>
               <ol className="mt-1.5 grid gap-2">
                 {c.band.map((d) => (
-                  <li key={d.signal} data-band={d.signal} className="rounded-xl border border-[#00E5FF]/20 px-3.5 py-2.5 text-[12.5px] leading-relaxed">
+                  <li key={d.signal} data-band={d.signal} className="rounded-xl border border-fel-cyan/20 px-3.5 py-2.5 text-[12.5px] leading-relaxed">
                     <p className="font-semibold text-white/85">
                       {d.title} · {d.dosage.sets} x {d.dosage.reps}, {d.dosage.holdSec}s hold
                     </p>
@@ -79,7 +79,7 @@ export function SessionCorrectives({ summary, youth = 'unknownAge' }: SessionCor
       {!c.off && (
         <>
           <p className="mt-3 text-[12px] leading-relaxed text-white/50">{c.caution}</p>
-          <Link href={CORRECTIVES_PATH} className="mt-2 inline-block text-[12.5px] font-semibold text-[#00E5FF] hover:underline">
+          <Link href={CORRECTIVES_PATH} className="mt-2 inline-block text-[12.5px] font-semibold text-fel-cyan hover:underline">
             All correctives and your program →
           </Link>
         </>
@@ -99,7 +99,7 @@ export function CorrectivesPicker({ youth = 'unknownAge' }: { youth?: YouthGate 
     <nav aria-label="Correctives" data-corrective-picker className="-mt-2 mb-4 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[12px]">
       <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-white/50">Correctives</span>
       {MIRROR_CORRECTIVE_SESSIONS.map((c) => (
-        <Link key={c.id} href={c.href} className="font-bold text-[#00E5FF]/80 hover:text-[#00E5FF]">{c.label}</Link>
+        <Link key={c.id} href={c.href} className="font-bold text-fel-cyan/80 hover:text-fel-cyan">{c.label}</Link>
       ))}
     </nav>
   );

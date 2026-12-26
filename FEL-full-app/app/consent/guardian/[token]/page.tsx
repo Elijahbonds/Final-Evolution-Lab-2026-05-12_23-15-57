@@ -90,9 +90,9 @@ export default async function GuardianAcceptPage({ params }: { params: { token: 
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#050505] px-6 text-center">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-fel-bg px-6 text-center">
       <Link href="/" className="fel-heading mb-10 text-lg font-bold text-white">
-        FINAL <span className="text-[#00E5FF]">EVOLUTION</span> LAB
+        FINAL <span className="text-fel-cyan">EVOLUTION</span> LAB
       </Link>
       {children}
     </div>

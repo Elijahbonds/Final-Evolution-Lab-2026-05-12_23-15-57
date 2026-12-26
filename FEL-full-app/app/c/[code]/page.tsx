@@ -105,7 +105,7 @@ export default async function ChallengePage({ params, searchParams }: { params: 
   }
 
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       {session ? null : <PublicTopBar />}
       <main className="mx-auto max-w-[640px] px-4 py-10">
         {!v2 ? (
@@ -116,7 +116,7 @@ export default async function ChallengePage({ params, searchParams }: { params: 
             </p>
             <a
               href="/try"
-              className="mt-6 inline-block rounded-lg bg-[#00E5FF] px-6 py-3 font-bold text-black transition-transform hover:scale-[1.03]"
+              className="mt-6 inline-block rounded-lg bg-fel-cyan px-6 py-3 font-bold text-black transition-transform hover:scale-[1.03]"
             >
               Try a dunk instead
             </a>

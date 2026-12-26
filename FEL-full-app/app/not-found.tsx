@@ -6,13 +6,13 @@ const RECOVERY_LINKS = [
     href: '/try',
     label: 'Play now',
     detail: 'Drop into the guest dunk session.',
-    tone: 'border-[#00E5FF]/60 bg-[#00E5FF]/15 text-[#00E5FF]',
+    tone: 'border-fel-cyan/60 bg-fel-cyan/15 text-fel-cyan',
   },
   {
     href: '/play',
     label: 'Game shelf',
     detail: 'Pick up from the main mode list.',
-    tone: 'border-[#FFD700]/50 bg-[#FFD700]/10 text-[#FFD700]',
+    tone: 'border-fel-gold/50 bg-fel-gold/10 text-fel-gold',
   },
   {
     href: '/support',
@@ -26,10 +26,10 @@ export default function NotFound() {
   return (
     <main
       data-testid="fel-not-found"
-      className="flex min-h-[calc(100vh-5rem)] items-center justify-center bg-[#050505] px-4 py-16 text-white"
+      className="flex min-h-[calc(100vh-5rem)] items-center justify-center bg-fel-bg px-4 py-16 text-white"
     >
-      <section className="w-full max-w-3xl rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 text-center shadow-2xl shadow-[#00E5FF]/10 sm:p-10">
-        <p className="font-mono text-xs font-bold uppercase tracking-[0.35em] text-[#00E5FF]">
+      <section className="w-full max-w-3xl rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 text-center shadow-2xl shadow-fel-cyan/10 sm:p-10">
+        <p className="font-mono text-xs font-bold uppercase tracking-[0.35em] text-fel-cyan">
           Route lost
         </p>
         <Title kind="hero" className="mt-4">

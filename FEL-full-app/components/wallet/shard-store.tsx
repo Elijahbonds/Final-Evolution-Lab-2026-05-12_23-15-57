@@ -135,7 +135,7 @@ export function ShardStore({ initialPurchasesEnabled = null }: { initialPurchase
               className="relative flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-5 transition hover:border-[#C79BFF]/40 hover:bg-[#C79BFF]/[0.04]"
             >
               {pack.badge && (
-                <span className="absolute -top-2 right-4 rounded-full bg-[#A855F7] px-2.5 py-0.5 text-[12px] font-bold uppercase tracking-wide text-white shadow-lg">
+                <span className="absolute -top-2 right-4 rounded-full bg-fel-violet px-2.5 py-0.5 text-[12px] font-bold uppercase tracking-wide text-white shadow-lg">
                   {pack.badge}
                 </span>
               )}
@@ -146,7 +146,7 @@ export function ShardStore({ initialPurchasesEnabled = null }: { initialPurchase
                 <span className="text-sm text-white/50">shards</span>
               </div>
               {pack.bonus > 0 && (
-                <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-[#00FF9D]">
+                <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-fel-emerald">
                   <Sparkles className="h-3.5 w-3.5" /> includes +{pack.bonus.toLocaleString()} bonus
                 </div>
               )}

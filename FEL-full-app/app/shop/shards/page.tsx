@@ -12,7 +12,7 @@ export default async function ShardShopPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect(loginPath('/shop/shards'));
   return (
-    <div className="min-h-screen bg-[#050505] pb-24">
+    <div className="min-h-screen bg-fel-bg pb-24">
       <Suspense fallback={null}>
         {/* EVERY-SCREEN P10: the server's answer (the same one GET /api/v1/wallet/config gives), so the packs are drawn, or
             not, from the first paint: they used to show while the flag loaded and then vanish (layout shift 0.272) */}

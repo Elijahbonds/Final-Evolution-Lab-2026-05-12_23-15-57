@@ -144,7 +144,7 @@ export default async function SharePage({ params }: { params: { token: string } 
       </div>
 
       {publicInvite && (
-        <div className="mt-4 rounded-xl border border-[#00E5FF]/25 bg-[#00E5FF]/[0.06] p-4">
+        <div className="mt-4 rounded-xl border border-fel-cyan/25 bg-fel-cyan/[0.06] p-4">
           <p className="flex items-center gap-2 text-sm font-medium text-white">
             <UserPlus className="h-4 w-4 text-[#00E5FF]" />
             Want {share.by.displayName} to program for you?
@@ -154,7 +154,7 @@ export default async function SharePage({ params }: { params: { token: string } 
           </p>
           <Link
             href={invitePath(publicInvite.token)}
-            className="mt-3 inline-block rounded-lg bg-[#00E5FF] px-4 py-2 text-sm font-bold text-[#050505]"
+            className="mt-3 inline-block rounded-lg bg-fel-cyan px-4 py-2 text-sm font-bold text-[#050505]"
           >
             Train with {share.by.displayName}
           </Link>

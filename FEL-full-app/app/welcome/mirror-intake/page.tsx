@@ -43,7 +43,7 @@ export default async function MirrorIntakePage() {
     );
   }
   return (
-    <div className="min-h-screen bg-[#050505]">
+    <div className="min-h-screen bg-fel-bg">
       <MirrorIntake />
     </div>
   );

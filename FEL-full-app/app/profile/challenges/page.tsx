@@ -73,7 +73,7 @@ export default async function ChallengesPage() {
                     <div className="truncate text-sm text-white">{challengeTitle(r.modeKey, { metric: null })}</div>
                     <div className="font-mono text-[12px] text-white/50">You {formatChallengeScore({ metric: null }, r.score)} · them {formatChallengeScore({ metric: null }, r.target)} · {o === 'won' ? 'you won' : o === 'tie' ? 'tie' : 'they won'}</div>
                   </div>
-                  <Link href={`/c/${encodeURIComponent(r.code)}`} className="shrink-0 rounded-md border border-[#00E5FF]/40 px-3 py-1.5 font-mono text-[12px] text-[#00E5FF]">Rematch</Link>
+                  <Link href={`/c/${encodeURIComponent(r.code)}`} className="shrink-0 rounded-md border border-fel-cyan/40 px-3 py-1.5 font-mono text-[12px] text-[#00E5FF]">Rematch</Link>
                 </li>
               );
             })}

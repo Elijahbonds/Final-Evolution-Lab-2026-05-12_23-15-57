@@ -53,7 +53,7 @@ export function LandingUnlock({ access, live = LANDING_UNLOCK_LIVE }: { access: 
   if (!live || !access.landingCheck) return null;
   return (
     <a href={LANDING_CHECK_ENTRY} data-drill-landing-unlock
-      className="inline-flex items-center gap-2 rounded-2xl border border-[#00E5FF]/40 bg-[#00E5FF]/[0.07] px-4 py-2.5 text-sm font-black text-[#00E5FF] hover:border-[#00E5FF]/70">
+      className="inline-flex items-center gap-2 rounded-2xl border border-fel-cyan/40 bg-fel-cyan/[0.07] px-4 py-2.5 text-sm font-black text-fel-cyan hover:border-fel-cyan/70">
       {LANDING_UNLOCK_LABEL}
     </a>
   );
@@ -117,7 +117,7 @@ function BookWords({ lessons, chapterHref }: { lessons: BookLesson[]; chapterHre
   if (!lessons.length) return null;
   return (
     <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.02] p-4" data-drill-book>
-      <h3 className="flex items-center gap-2 font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-[#A855F7]">
+      <h3 className="flex items-center gap-2 font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-fel-violet">
         <BookOpen aria-hidden className="h-3.5 w-3.5" /> From the Playbook
       </h3>
       {lessons.map((l) => (

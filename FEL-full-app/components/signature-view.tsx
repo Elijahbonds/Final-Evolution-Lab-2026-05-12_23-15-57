@@ -32,7 +32,7 @@ function SignatureCard({ sig }: { sig: Sig }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="fel-heading text-[20px] font-bold text-white">{sig.modeLabel}</div>
-          <div className="mt-0.5 inline-flex items-center gap-1.5 rounded-full border border-[#FFD700]/30 bg-[#FFD700]/10 px-2.5 py-0.5 font-mono text-[12px] text-[#FFD700]">
+          <div className="mt-0.5 inline-flex items-center gap-1.5 rounded-full border border-fel-gold/30 bg-fel-gold/10 px-2.5 py-0.5 font-mono text-[12px] text-fel-gold">
             {sig.modifier.name}
           </div>
         </div>
@@ -40,7 +40,7 @@ function SignatureCard({ sig }: { sig: Sig }) {
           <div className="flex items-center gap-1 font-mono text-xs text-white/50">
             <Target className="h-3.5 w-3.5" /> TARGET
           </div>
-          <div className="fel-heading text-[30px] font-bold text-[#00E5FF]">{sig.targetScore}</div>
+          <div className="fel-heading text-[30px] font-bold text-fel-cyan">{sig.targetScore}</div>
         </div>
       </div>
 
@@ -52,7 +52,7 @@ function SignatureCard({ sig }: { sig: Sig }) {
           <span className={beaten ? 'text-[#00FF9D]' : 'text-white/80'}>
             {sig.myBest ?? '—'}
           </span>
-          {beaten && <span className="ml-1 text-[#00FF9D]">✓ beaten</span>}
+          {beaten && <span className="ml-1 text-fel-emerald">✓ beaten</span>}
         </span>
         <span className="text-white/50">Week {sig.weekKey}</span>
       </div>
@@ -60,7 +60,7 @@ function SignatureCard({ sig }: { sig: Sig }) {
       {sig.canAttempt ? (
         <Link
           href={playHref}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-[#00E5FF] px-4 py-2.5 fel-heading font-bold text-black transition-transform hover:scale-[1.02]"
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-fel-cyan px-4 py-2.5 fel-heading font-bold text-black transition-transform hover:scale-[1.02]"
         >
           <Play className="h-4 w-4" /> PLAY TODAY&apos;S ATTEMPT
         </Link>
@@ -86,7 +86,7 @@ function SignatureCard({ sig }: { sig: Sig }) {
                   <span className="mr-2 text-white/50">#{r.rank}</span>
                   {r.name}
                 </span>
-                <span className="font-bold text-[#00E5FF]">{r.score}</span>
+                <span className="font-bold text-fel-cyan">{r.score}</span>
               </li>
             ))}
           </ol>
@@ -108,7 +108,7 @@ export function SignatureView() {
   }, []);
 
   if (error) {
-    return <div className="mt-8 font-mono text-sm text-[#FF3366]">Error loading challenges: {error}</div>;
+    return <div className="mt-8 font-mono text-sm text-fel-crimson">Error loading challenges: {error}</div>;
   }
   if (!sigs) {
     return (

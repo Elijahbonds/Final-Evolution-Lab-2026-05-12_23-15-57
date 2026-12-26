@@ -192,7 +192,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
       )}
       {playing && ui.needsPartner && !picking && (
         <button type="button" data-testid="sanctuary-choose-partner" onClick={() => setPicking(true)}
-          className="absolute inset-x-4 top-[4.25rem] z-10 mx-auto flex min-h-[44px] max-w-sm items-center justify-center gap-2 rounded-2xl bg-[#facc15] px-4 text-base font-bold text-black">
+          className="absolute inset-x-4 top-[4.25rem] z-10 mx-auto flex min-h-[44px] max-w-sm items-center justify-center gap-2 rounded-2xl bg-fel-them px-4 text-base font-bold text-black">
           <Sparkles aria-hidden className="h-5 w-5" /> Choose your partner
         </button>
       )}
@@ -263,7 +263,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
               {Array.from({ length: HEARTS_MAX }, (_, i) => <Heart key={i} aria-hidden className={`h-4 w-4 ${i < near.hearts ? 'fill-[#ff4d6d] text-[#ff4d6d]' : 'text-white/50'}`} />)}
             </span>
             <span className="flex-1" aria-label={`Fullness ${Math.round(near.full)} percent`}>
-              <span className="block h-2 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-[#facc15]" style={{ width: `${Math.round(near.full)}%` }} /></span>
+              <span className="block h-2 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-fel-them" style={{ width: `${Math.round(near.full)}%` }} /></span>
             </span>
           </div>
           {ui.careOn && (
@@ -309,7 +309,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
               )}
               {near.following !== null && (
                 <button type="button" data-testid="sanctuary-follow" onClick={() => sanctuaryUi.toggleFollow()}
-                  className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#facc15] px-3 text-base font-bold text-black">
+                  className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-fel-them px-3 text-base font-bold text-black">
                   <Footprints aria-hidden className="h-4 w-4" /> {near.following ? 'Let them roam' : 'Follow me'}
                 </button>
               )}
@@ -334,7 +334,7 @@ export function SanctuaryStage({ signedIn }: { signedIn: boolean }) {
                   <label className="sr-only" htmlFor="sanctuary-rename">New name</label>
                   <input id="sanctuary-rename" data-testid="sanctuary-rename" value={newName} maxLength={16} onChange={(e) => setNewName(e.target.value)} placeholder="New name"
                     className="min-h-[44px] min-w-0 flex-1 rounded-xl bg-white/10 px-3 uppercase text-white placeholder:normal-case placeholder:text-white/50" />
-                  <button type="submit" className="min-h-[44px] rounded-xl bg-[#facc15] px-3 font-bold text-black">Rename</button>
+                  <button type="submit" className="min-h-[44px] rounded-xl bg-fel-them px-3 font-bold text-black">Rename</button>
                 </form>
               )}
             </div>

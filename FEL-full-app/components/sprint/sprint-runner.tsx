@@ -229,7 +229,7 @@ export function SprintRunner({ base, onResult, facingMode = 'environment', onLiv
 
       {phase === 'idle' || phase === 'starting' ? (
         <button type="button" onClick={() => void startCamera()} disabled={phase === 'starting'} data-sprint-camera
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#00E5FF] px-4 font-bold text-black disabled:opacity-50">
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-fel-cyan px-4 font-bold text-black disabled:opacity-50">
           {phase === 'starting' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />} Start the camera
         </button>
       ) : phase === 'calibrate' ? (
@@ -243,7 +243,7 @@ export function SprintRunner({ base, onResult, facingMode = 'environment', onLiv
         </div>
       ) : phase === 'ready' ? (
         <div className="flex gap-2">
-          <button type="button" onClick={arm} data-sprint-arm className="flex min-h-12 flex-[2] items-center justify-center gap-2 rounded-xl bg-[#00FF9D] px-4 font-black text-black">
+          <button type="button" onClick={arm} data-sprint-arm className="flex min-h-12 flex-[2] items-center justify-center gap-2 rounded-xl bg-fel-emerald px-4 font-black text-black">
             <Play className="h-4 w-4" /> {startLabel(base)}
           </button>
           {prompts.length > 0 && (

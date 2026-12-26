@@ -194,7 +194,7 @@ export function LocalPlayer() {
       <p className="mt-2 text-xs text-white/50">{PICKER_COPY.helper}</p>
       <input ref={inputRef} type="file" accept={LOCAL_FILE_ACCEPT} className="sr-only" onChange={onPick} data-gb-local-input />
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="button" className="rounded-lg bg-[#00E5FF] px-3 py-2 text-xs font-bold text-black" onClick={() => inputRef.current?.click()}>
+        <button type="button" className="rounded-lg bg-fel-cyan px-3 py-2 text-xs font-bold text-black" onClick={() => inputRef.current?.click()}>
           {PICKER_COPY.button}
         </button>
         {mounted ? (

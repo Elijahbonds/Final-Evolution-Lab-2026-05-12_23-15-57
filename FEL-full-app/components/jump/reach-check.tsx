@@ -62,7 +62,7 @@ export function ReachCheck({ decode, storage, now = () => new Date() }: { decode
           Checked on {new Date(kept.at).toLocaleDateString()}. Your approach jumps show your touch height.
         </p>
       ) : null}
-      {phase.kind === 'saved' ? <p data-reach-saved className="text-[16px] font-bold text-[#00FF9D]">Saved on this phone. Read an approach jump to see your touch height.</p> : null}
+      {phase.kind === 'saved' ? <p data-reach-saved className="text-[16px] font-bold text-fel-emerald">Saved on this phone. Read an approach jump to see your touch height.</p> : null}
       {phase.kind === 'reading' ? <p data-reach-reading className="text-[16px] text-white/80">Reading the video on this phone…</p> : null}
       {phase.kind !== 'reading' ? (
         <>

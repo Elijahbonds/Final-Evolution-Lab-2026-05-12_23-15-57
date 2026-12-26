@@ -9,7 +9,7 @@ import { Title } from '@/components/ui/fel/title';
 
 function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center text-[#00E5FF] hover:underline">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center text-fel-cyan hover:underline">
       {children}
     </a>
   );
@@ -59,7 +59,7 @@ export function CreditsList({ credits = CREDITS }: { credits?: Credit[] }) {
             {notices.map((c) => (
               <li key={c.id}>
                 <p className="text-xs text-white/50">{c.title}</p>
-                <blockquote className="mt-1 border-l-2 border-[#A855F7]/40 pl-3 text-base text-white/80">{c.notice}</blockquote>
+                <blockquote className="mt-1 border-l-2 border-fel-violet/40 pl-3 text-base text-white/80">{c.notice}</blockquote>
               </li>
             ))}
           </ul>
@@ -81,7 +81,7 @@ export function CreditsList({ credits = CREDITS }: { credits?: Credit[] }) {
 
       <p className="mt-6 text-center text-xs text-white/50">
         Something missing or wrong? Write to{' '}
-        <a href="mailto:support@finalevolutionlab.com" className="inline-flex min-h-11 items-center text-[#00E5FF] hover:underline">support@finalevolutionlab.com</a>.
+        <a href="mailto:support@finalevolutionlab.com" className="inline-flex min-h-11 items-center text-fel-cyan hover:underline">support@finalevolutionlab.com</a>.
       </p>
     </div>
   );

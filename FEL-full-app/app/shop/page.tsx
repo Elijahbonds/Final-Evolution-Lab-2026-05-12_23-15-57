@@ -10,7 +10,7 @@ export default async function ShopPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect(loginPath('/shop'));
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <ShopView />
     </div>
   );

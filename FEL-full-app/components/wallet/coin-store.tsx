@@ -129,10 +129,10 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
           </Link>
         </div>
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-2 rounded-lg border border-[#FFD700]/40 bg-[#FFD700]/5 px-3 py-2 font-mono text-sm text-[#FFD700]">
+          <span className="inline-flex items-center gap-2 rounded-lg border border-fel-gold/40 bg-fel-gold/5 px-3 py-2 font-mono text-sm text-fel-gold">
             <Coins className="h-4 w-4" /> {balances.coins.toLocaleString('en-US')}
           </span>
-          <span className="inline-flex items-center gap-2 rounded-lg border border-[#A855F7]/40 bg-[#A855F7]/5 px-3 py-2 font-mono text-sm text-[#C79BFF]">
+          <span className="inline-flex items-center gap-2 rounded-lg border border-fel-violet/40 bg-fel-violet/5 px-3 py-2 font-mono text-sm text-[#C79BFF]">
             <Gem className="h-4 w-4" /> {balances.shards.toLocaleString('en-US')}
           </span>
         </div>
@@ -157,12 +157,12 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
                 initial={{ y: 12 }}
                 animate={{ y: 0 }}
                 transition={{ delay: i * 0.05, duration: 0.35 }}
-                className="relative flex flex-col rounded-xl border border-[#FFD700]/25 bg-gradient-to-b from-[#FFD700]/[0.06] to-transparent p-4"
+                className="relative flex flex-col rounded-xl border border-fel-gold/25 bg-gradient-to-b from-fel-gold/[0.06] to-transparent p-4"
               >
                 {pack.tag && (
-                  <span className="absolute -top-2 right-3 rounded-full bg-[#00E5FF] px-2 py-0.5 text-[12px] font-bold uppercase tracking-wide text-black">{pack.tag}</span>
+                  <span className="absolute -top-2 right-3 rounded-full bg-fel-cyan px-2 py-0.5 text-[12px] font-bold uppercase tracking-wide text-black">{pack.tag}</span>
                 )}
-                <div className="mb-1 flex items-center gap-2 text-[#FFD700]">
+                <div className="mb-1 flex items-center gap-2 text-fel-gold">
                   <Coins className="h-5 w-5" />
                   <span className="font-mono text-xl font-bold">{total.toLocaleString('en-US')}</span>
                 </div>
@@ -171,7 +171,7 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
                 <button
                   onClick={() => buyPack(pack.id)}
                   disabled={busy === pack.id}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FFD700] px-3 py-2 text-sm font-bold text-black transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-fel-gold px-3 py-2 text-sm font-bold text-black transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {busy === pack.id ? <Loader2 className="h-4 w-4 animate-spin" /> : usd(pack.priceUsdCents)}
                 </button>
@@ -202,7 +202,7 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
                   <span className="block text-sm font-semibold text-white">{w.place}</span>
                   <span className="block text-xs text-white/50">{w.what}</span>
                 </span>
-                <span className={`inline-flex items-center gap-1 text-xs ${isShard ? 'text-[#C79BFF]' : 'text-[#FFD700]'}`}>
+                <span className={`inline-flex items-center gap-1 text-xs ${isShard ? 'text-[#C79BFF]' : 'text-fel-gold'}`}>
                   {isShard ? <Gem className="h-3.5 w-3.5" /> : <Coins className="h-3.5 w-3.5" />} {w.currency}
                   <ChevronRight className="h-4 w-4 text-white/50" />
                 </span>

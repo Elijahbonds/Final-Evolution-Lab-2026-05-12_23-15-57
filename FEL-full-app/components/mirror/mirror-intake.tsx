@@ -23,7 +23,7 @@ export function MirrorIntake() {
       </ul>
       {/* A plain anchor on purpose (Cyber F1): a full page load, so the screen gets its own headers (middleware.ts), not this page's. */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a href={ASSESS_PATH} data-intake-start className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#00E5FF] px-5 text-sm font-bold text-black">{C.start}</a>
+      <a href={ASSESS_PATH} data-intake-start className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-fel-cyan px-5 text-sm font-bold text-black">{C.start}</a>
 
       <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5" aria-live="polite" data-intake-next={next?.kind ?? 'reading'}>
         <h2 className="text-sm font-bold uppercase tracking-wide text-white/80">{C.nextHeading}</h2>
