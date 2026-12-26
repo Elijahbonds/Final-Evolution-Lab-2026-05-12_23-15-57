@@ -61,7 +61,7 @@ const RIG = (P: string | null): string => `(() => {
   const apply = () => {
     P.bodies.forEach((q, k) => { const r = match[k]; if (!r) return; if (r.body.root.isEnabled(false) !== q.on) r.body.root.setEnabled(q.on); const c = chain(r.body.root), b = bones(r); q.chain.forEach((l, i) => { if (c[i]) put(c[i], l); });
       for (const [n, l] of (q.role === 'player' && R.clip) || q.bones) { const t = b.get(n); if (t) put(t, l); } });
-    R.pose && R.pose(); for (const m of balls()) { const l = P.balls.find((x) => x[0] === m.name); if (l) put(m, l[1]); if (R.clip) m.position.y = -50; }
+    R.pose && R.pose(); for (const m of balls()) { const l = P.balls.find((x) => x[0] === m.name); if (l) put(m, l[1]); m.setEnabled(!R.clip);   /* (the clock is stopped: with anim.rigExtras the hands keep the grip of the frozen moment, so their turn in the arms shots is not the pose) */ }
     const c = scene.activeCamera, q = R.cam, C = P.cam; c.position.copyFrom(q ? q.p : V.FromArray(C.p)); c.upVector.fromArray(C.up); c.setTarget(q ? q.t : V.FromArray(C.t)); c.fov = q ? 0.62 : C.fov; c.minZ = q ? 0.05 : C.minZ;
   };
   // a frozen frame can fall in a blink: the lids of every body are held open, both sides alike
