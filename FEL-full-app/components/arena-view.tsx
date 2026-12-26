@@ -383,7 +383,7 @@ export function ArenaView() {
       {/* Create a duel */}
       <section className="fel-card rounded-xl border border-white/10 bg-[#0B0B0F] p-5">
         <div className="flex items-center gap-2">
-          <Plus className="h-5 w-5 text-[#00E5FF]" />
+          <Plus className="h-5 w-5 text-fel-cyan" />
           <h2 className="fel-heading text-xl font-bold text-white">POST A DUEL</h2>
         </div>
 
@@ -490,7 +490,7 @@ export function ArenaView() {
       <section>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-[#00E5FF]" />
+            <Users className="h-5 w-5 text-fel-cyan" />
             <h2 className="fel-heading text-xl font-bold text-white">OPEN CHALLENGES</h2>
             <span className="font-mono text-xs text-white/50">{open.length}</span>
           </div>

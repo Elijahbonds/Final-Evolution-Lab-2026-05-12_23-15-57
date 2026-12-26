@@ -1,10 +1,10 @@
 {
  "measured": "2026-12-26",
  "total": {
-  "hex": 3459,
-  "arbitrary": 1480,
+  "hex": 3458,
+  "arbitrary": 1479,
   "alpha": 5448,
-  "token": 2157
+  "token": 2161
  },
  "areas": {
   "app/(root)": {
@@ -422,10 +422,10 @@
    "token": 1
   },
   "components/(root)": {
-   "hex": 234,
-   "arbitrary": 148,
+   "hex": 233,
+   "arbitrary": 147,
    "alpha": 364,
-   "token": 149
+   "token": 150
   },
   "components/account": {
    "hex": 3,
@@ -863,7 +863,7 @@
    "hex": 3,
    "arbitrary": 0,
    "alpha": 7,
-   "token": 25
+   "token": 28
   },
   "components/shop": {
    "hex": 0,

@@ -108,7 +108,7 @@ export function SignatureView() {
   }, []);
 
   if (error) {
-    return <div className="mt-8 font-mono text-sm text-fel-crimson">Error loading challenges: {error}</div>;
+    return <div className="mt-8 font-mono text-sm text-[#FF3366]">Error loading challenges: {error}</div>;
   }
   if (!sigs) {
     return (
