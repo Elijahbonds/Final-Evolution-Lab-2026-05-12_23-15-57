@@ -16,6 +16,7 @@ import {
 } from '@/lib/creator/look/hair';
 import { HAIR_COLORS } from '@/lib/closet/wearable-catalog';
 import { ColourRow } from './character-controls';
+import { lit } from './lit';
 
 export interface HairTabProps {
   style: string;
@@ -74,9 +75,9 @@ export function HairTab(p: HairTabProps) {
       {p.own && (
         <Section title="Her own hair">
           <button type="button" aria-pressed={p.style === p.own.label} onClick={p.own.onPick} className="min-h-[56px] w-full rounded-xl border px-3 py-2 text-left transition"
-            style={{ borderColor: p.style === p.own.label ? '#00E5FF' : 'rgba(255,255,255,0.1)', backgroundColor: p.style === p.own.label ? 'rgba(0,229,255,0.12)' : 'rgba(255,255,255,0.03)' }}>
-            <div className="text-xs font-semibold text-white/90">{p.own.label}</div>
-            <div className="mt-0.5 text-[12px] leading-snug text-white/50">{p.own.blurb}</div>
+            style={lit(p.style === p.own.label)}>
+            <div className="text-xs font-semibold">{p.own.label}</div>
+            <div className="mt-0.5 text-[12px] leading-snug text-fel-dim">{p.own.blurb}</div>
           </button>
         </Section>
       )}

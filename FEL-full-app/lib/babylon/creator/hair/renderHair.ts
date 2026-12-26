@@ -116,6 +116,8 @@ const sm = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.m
 /** The colour inputs, as a key (a change here rewrites the colour buffers only). */
 export const hairColourKey = (h: ResolvedHair): string => JSON.stringify([h.colour, h.colour2, h.tone, h.accColour, h.beardColour, h.skin, h.style]);
 
+/** The library's Streaks: light bands down the lengths, dark at the roots. By where the hair hangs, not strand by strand: where strands cross, one dark and one light, it came out in patches. */
+const streakAt = (x: number, y: number, z: number, top: number, ear: number): number => { const a = Math.atan2(x, z); return sm(0.0, 0.7, Math.sin(a * 8 + 0.9 * Math.sin(a * 3 + 1))) * (1 - sm(ear + 0.012, top - 0.012, y)); };
 /**
  * Every vertex's colour (RGBA, 0..1): its kind's colour — the hair (with the second colour where the tone puts it), the
  * beard, the accessories, a covering's fabric and trim, the skin — blended to the skin by its density (a fade's shaved
@@ -144,7 +146,7 @@ export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair, linear 
         const y = geo.hf[v * 3 + 1];
         let t = 0;
         if (tone === 'tips') t = strands ? sm(0.55, 0.78, geo.along[v]) : sm(L.top - 0.05, L.top - 0.015, y) * 0.9;
-        else if (tone === 'streaks') t = geo.streak[v] ? 1 : Math.sin(Math.atan2(geo.hf[v * 3], geo.hf[v * 3 + 2]) * 9) > 0.72 ? 0.9 : 0;
+        else if (tone === 'streaks') t = linear && h.style === 'Streaks' ? streakAt(geo.hf[v * 3], y, geo.hf[v * 3 + 2], L.top, L.ear.top) : geo.streak[v] ? geo.streak[v] : Math.sin(Math.atan2(geo.hf[v * 3], geo.hf[v * 3 + 2]) * 9) > 0.72 ? 0.9 : 0;
         else if (tone === 'top') t = sm(L.ear.top + 0.03, L.ear.top + 0.05, y);
         else t = 1 - sm(L.ear.top - 0.012, L.ear.top + 0.01, y);
         c = mixRGB(hair, second, t);

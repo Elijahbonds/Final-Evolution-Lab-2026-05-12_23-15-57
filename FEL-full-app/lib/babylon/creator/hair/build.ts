@@ -25,7 +25,7 @@ export interface HairGeo {
   ind: Uint32Array;
   /** skin: 4 joints / weights per vertex into the BODY's skeleton */
   J: Float32Array; W: Float32Array;
-  kind: Uint8Array; along: Float32Array; streak: Uint8Array; dens: Float32Array; shade: Float32Array;
+  kind: Uint8Array; along: Float32Array; /** 1 in a light strand, 0 in a dark one; the library's strands turn light a little way out from the head */ streak: Float32Array; dens: Float32Array; shade: Float32Array;
   /** 1 at a strand's root (it reads darker), 0 out along it */
   root: Float32Array;
   /** coverage (the dither keeps less of it under 1) */
@@ -135,7 +135,7 @@ function finish(H: HeadField, g: GeoBuilder, winding: 1 | -1, follow: boolean): 
   });
   return {
     P, N, UV: Float32Array.from(g.UV), hf, ind, J, W,
-    kind: Uint8Array.from(g.kind), along: Float32Array.from(g.along), streak: Uint8Array.from(g.streak),
+    kind: Uint8Array.from(g.kind), along: Float32Array.from(g.along), streak: Float32Array.from(g.streak),
     dens: Float32Array.from(g.dens), shade: Float32Array.from(g.shade), root: Float32Array.from(g.root), alpha: Float32Array.from(g.alpha), chain: Int8Array.from(g.chain),
     chains, skin: g.skin, verts: n, tris: ind.length / 3,
   };

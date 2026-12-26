@@ -132,7 +132,7 @@ export const hoodHem = (H: HeadField): number => Math.min(H.L.neckTop, H.L.chin.
 export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean, ear: ArrayLike<number> | null = null): Worn {
   const L = H.L, k = new HeadKit(H, 0), full = !ear, hem = hoodHem(H), cols = phone ? 48 : 72, TAU = Math.PI * 2, o0 = L.brow + 0.026, o1 = hoodChin(L), lift = phone ? 0.0034 : 0.0026;
   // the rows, by their height in front: over the crown (null: by elevation), then close together where the opening starts and ends, so its edge is round
-  const crown = phone ? 6 : 10, steps = phone ? 14 : 20, rows: { b?: number; y?: number }[] = [], bTop = k.betaAt(0, o0 + 0.013, full); for (let i = 0; i <= crown; i++) rows.push({ b: mix(89 * (Math.PI / 180), bTop, i / crown) }); for (const up of [0.0085, 0.0045, 0]) rows.push({ b: k.betaAt(0, o0 + up, full) });
+  const crown = phone ? 6 : 10, steps = phone ? 14 : 20, rows: { b?: number; y?: number }[] = [], bTop = k.betaAt(0, o0 + 0.013, full); for (let i = 0; i <= crown; i++) rows.push({ b: mix(89.97 * (Math.PI / 180), bTop, i / crown) }); for (const up of [0.0085, 0.0045, 0]) rows.push({ b: k.betaAt(0, o0 + up, full) });
   for (let i = 1; i <= steps; i++) { const y = mix(o0, o1, 0.5 - 0.5 * Math.cos((Math.PI * i) / steps)); rows.push(y > 0 ? { b: k.betaAt(0, y, full) } : { y }); } for (let i = 1, n = phone ? 4 : 6; i <= n; i++) rows.push({ y: mix(o1, hem, i / n) });
   // under the chin the skin itself is asked, not its map: that one lies up to 8 mm outside it there, and the opening's lower edge hung out as a lip
   const low3: number[][] = []; for (let t = 0; t < F.ind.length; t += 3) { if (F.armW[F.ind[t]] + F.handW[F.ind[t]] + F.legW[F.ind[t]] > 0.3 || ear?.[F.ind[t]] || ear?.[F.ind[t + 1]] || ear?.[F.ind[t + 2]]) continue; const q = [0, 1, 2].flatMap((i) => { const v = F.ind[t + i], p = [0, 1, 2].map((j) => F.P[v * 3 + j] - H.c[j]); return [H.X, H.Y, H.Z].map((A) => p[0] * A[0] + p[1] * A[1] + p[2] * A[2]); }); if (Math.max(q[1], q[4], q[7]) > L.neckBase - 0.05 && Math.min(q[1], q[4], q[7]) < L.chin.y + 0.05) low3.push(q); }
@@ -184,13 +184,13 @@ export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean
     // where the skin stands out between two of the cloth's points, all four round it move out with it, before the cloth is drawn straight: moved later it stood as a lump beside a dent
     for (const [x, y, z] of bulge) {
       let r = 0; while (r < Y.length - 1 && Y[r + 1] > y) r++; if (r >= Y.length - 1 || y > Y[r]) continue; const g = ((Math.atan2(x, z) + TAU) % TAU) / TAU * K, b = Math.floor(g) % K, n = (b + 1) % K, u = (y - Y[r]) / (Y[r + 1] - Y[r] || 1e-9), v = g - Math.floor(g), q = [T[b][r], T[n][r], T[b][r + 1], T[n][r + 1]]; if (!q.every(Boolean)) continue;
-      const d = Math.min(0.006, Math.hypot(x, z) + lift * 0.4 - mix(mix(q[0], q[1], v), mix(q[2], q[3], v), u)); if (d > 0) for (const [c, i] of [[b, r], [n, r], [b, r + 1], [n, r + 1]]) up[c][i] = Math.max(up[c][i], d);
+      const d = Math.min(0.006, Math.hypot(x, z) + lift * 0.25 - mix(mix(q[0], q[1], v), mix(q[2], q[3], v), u)); if (d > 0) for (const [c, i] of [[b, r], [n, r], [b, r + 1], [n, r + 1]]) up[c][i] = Math.max(up[c][i], d);
     }
     for (let b = 0; b < K; b++) for (let i = 0; i < Y.length; i++) T[b][i] += up[b][i];
     const floor = T.map((q) => [...q]);
     const span = (): void => { for (const q of T) {
       const top: number[] = [], own = [...q]; for (let i = 0; i < Y.length; i++) { if (!q[i]) { top.length = 0; continue; } while (top.length > 1) { const a = top[top.length - 2], b = top[top.length - 1]; if ((Y[b] - Y[a]) * (own[i] - own[a]) - (own[b] - own[a]) * (Y[i] - Y[a]) > 0) break; top.pop(); } top.push(i); }
-      for (let n = 1; n < top.length; n++) for (let m = top[n - 1] + 1; m < top[n]; m++) q[m] = mix(own[m], Math.max(own[m], mix(own[top[n - 1]], own[top[n]], (Y[m] - Y[top[n - 1]]) / (Y[top[n]] - Y[top[n - 1]] || 1e-9))), 0.92);
+      for (let n = 1; n < top.length; n++) for (let m = top[n - 1] + 1; m < top[n]; m++) q[m] = mix(own[m], Math.max(own[m], mix(own[top[n - 1]], own[top[n]], (Y[m] - Y[top[n - 1]]) / (Y[top[n]] - Y[top[n - 1]] || 1e-9))), 0.78);
     } };
     span();
     for (let t = 0; t < 10; t++) { const was = T.map((q) => [...q]); for (let b = 0; b < K; b++) for (let i = 1; i < Y.length - 1; i++) { const q = was[b], l = was[(b + K - 1) % K][i], n = was[(b + 1) % K][i]; if (q[i - 1] && q[i] && q[i + 1] && l && n) T[b][i] = Math.max(floor[b][i], q[i] * 0.4 + (q[i - 1] + q[i + 1] + l + n) * 0.15); } }
@@ -263,13 +263,14 @@ export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean
     for (let i = 0; i <= n; i++) cut.forEach((_, j) => { const { a, y, own, base: x } = ring[j][i]; put([Math.sin(a) * x, y, Math.cos(a) * x], [Math.sin(a) * own, y, Math.cos(a) * own], j < 2 ? 0.7 : j === seam ? (phone ? 0.72 : i % 3 ? thread : 0.7) : j > seam ? 0.78 : 1, i / 24, j / 8); if (i && j) quad(cut.length); });
   }
   { // round the neck it lies loose, in soft folds that hang a little under the chin and at the nape
-    const n = phone ? 32 : 72, m = phone ? 14 : 26, prev: number[][] = [], on: number[][] = [], tall = Array.from({ length: n + 1 }, (_, c) => { const q = 0.5 + 0.5 * Math.cos((c / n) * TAU); return [mix(L.nape - 0.012, L.chin.y - 0.012, q), mix(L.neckBase - 0.004, L.neckBase - 0.042, q * q)]; });
+    const n = phone ? 32 : 72, m = phone ? 14 : 26, prev: number[][] = [], on: number[][] = [], tall = Array.from({ length: n + 1 }, (_, c) => { const q = 0.5 + 0.5 * Math.cos((c / n) * TAU); return [mix(L.nape - 0.012, L.chin.y - 0.012, q), mix(L.neckBase + 0.006, L.neckBase - 0.042, q * q)]; });
     const y = (r: number, c: number): number => mix(tall[c][0], tall[c][1], r / m);
     for (let r = 0; r <= m; r++) {
       const own = tall.map((_, c) => under((c / n) * TAU, y(r, c)) || prev[r - 1]?.[c] || 0.05), span = own.map((x, c) => { const b = prev[r - 1]?.[c], dy = r ? y(r - 1, c) - y(r, c) : 0; return Math.max(hood((c / n) * TAU, y(r, c)), b ? Math.min(Math.max(x + 0.002, b - 0.8 * dy), b + 0.7 * dy) : x + 0.002); });   // (where the shoulder comes out it goes in under it: it never lies out on it, or an arm raised pushed it through the jersey)
       on.push(own); prev.push(tight(span.map((x, c) => [Math.sin((c / n) * TAU) * x, Math.cos((c / n) * TAU) * x]), span.map((_, c) => (c / n) * TAU)));
     }
     for (let t = 0; t < 3; t++) { const was = prev.map((row) => [...row]); for (let r = 1; r < m; r++) for (let c = 0; c <= n; c++) prev[r][c] = was[r][c] * 0.5 + (was[r - 1][c] + was[r + 1][c]) * 0.25; }
+    for (let r = 2; r < m; r++) for (let c = 0; c <= n; c++) prev[r][c] = Math.max(prev[r][c], hood((c / n) * TAU, y(r, c)) + 0.0004);   // (over the hood's own end, which came through where it smoothed in)
     for (let r = 0; r <= m; r++) for (let c = 0; c <= n; c++) {
       const a = (c / n) * TAU, v = r / m, q = Math.cos(a), sag = 2.7 * v + 0.42 * q * q * q + 0.1 * Math.sin(2 * a + 0.8), wave = (0.5 + 0.5 * Math.sin(TAU * sag)) ** 1.4, body = Math.sin(Math.PI * Math.min(1, v * 1.02)) ** 0.6, h = mix(-0.0014, 0.0022 + (0.0018 + (q > 0 ? 0.0032 : 0.0014) * q * q) * wave, body) - 0.012 * smooth(0.86, 1, v), x = prev[r][c] + h;
       put([Math.sin(a) * x, y(r, c), Math.cos(a) * x], [Math.sin(a) * on[r][c], y(r, c), Math.cos(a) * on[r][c]], mix(1, 0.62 + 0.38 * wave, body), (c / n) * 3, r / 12); if (r && c) quad(n + 1);
