@@ -42,13 +42,14 @@ describe('the one list of rooms', () => {
 
 describe('a closed room is on no menu', () => {
   it('the doors under each tab leave the closed rooms out, and DOORS still holds them for the day they open', () => {
-    // STOPPED: three doors are pinned word for word by older tests (rooms.ts `doorPinnedBy`). This count only falls.
-    const pinned = CLOSED_ROOMS.filter((r) => r.doorPinnedBy).map((r) => r.href);
-    expect(pinned).toEqual(['/press', '/squads', '/ladder']);
+    // TEST CHANGED (owner, decision card 2026-12-26: "Yes, take all four off"): this held a list of three pinned doors
+    // ('/press', '/squads', '/ladder') and let them through. There are no pins now: no room carries a pin field, and every
+    // door shown is in an open room.
+    expect(ROOMS.filter((r) => 'doorPinnedBy' in r || 'cardPinnedBy' in r).map((r) => r.href)).toEqual([]);
     for (const tab of ['play', 'train', 'profile'] as const) {
-      for (const d of doorsFor(tab)) expect(roomOpen(d.href) || pinned.includes(d.href), `${tab} ${d.href}`).toBe(true);
+      for (const d of doorsFor(tab)) expect(roomOpen(d.href), `${tab} ${d.href}`).toBe(true);
       const html = renderToStaticMarkup(h(DoorsRow, { tab }));
-      for (const r of CLOSED_ROOMS) if (!r.doorPinnedBy) expect(html, `${tab} ${r.href}`).not.toContain(`href="${r.href}"`);
+      for (const r of CLOSED_ROOMS) expect(html, `${tab} ${r.href}`).not.toContain(`href="${r.href}"`);
     }
     expect(doorsFor('profile').map((d) => d.href)).not.toContain('/market');
     expect(allDoorsFor('profile').map((d) => d.href)).toContain('/market');

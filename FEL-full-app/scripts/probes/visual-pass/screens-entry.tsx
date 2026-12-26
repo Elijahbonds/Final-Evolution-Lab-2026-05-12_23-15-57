@@ -95,14 +95,22 @@ const CARD_MODES: Record<string, { title: string; goal: string }> = {
   skateboard: { title: 'SKATEBOARDING', goal: 'Land tricks, hold the line.' },
   mixedcombat: { title: 'RING\'S EDGE', goal: 'Win the round.' },
 };
+// card-<mode>: the knob at 0. card1-<mode>: at 1, Options closed. card1o-<mode>: at 1, Options opened (the button is pressed
+// once the card is up). A phone held sideways gets the stage the game shell gives it there (data-fel-console and its frame
+// variables, components/games/game-shell.tsx), because app/game-surface.css lays the card out in two columns under it: without
+// that wrapper the rig's sideways picture was not the game's layout (and the first pictures of this card could not show
+// where Options lands sideways).
 for (const [id, m] of Object.entries(CARD_MODES)) {
-  for (const on of [0, 1]) {
-    SCENES[`card${on ? '1' : ''}-${id}`] = {
+  for (const variant of ['', '1', '1o'] as const) {
+    SCENES[`card${variant}-${id}`] = {
       path: `/play/${id}`, signedIn: true,
       load: async () => {
-        const [{ SplashCard }, feelMod] = await Promise.all([import('@/components/games/boot-splash'), import('@/lib/feel-panel/feel')]);
-        if (on) { feelMod.setFeelUser(true); feelMod.setFeelSession(null); feelMod.setFeelOverride('ui.oneStartCard', 1); }
-        return { default: () => h('div', { style: { position: 'fixed', inset: 0 } }, h(SplashCard, { modeId: id, title: m.title, goal: m.goal, phase: 'ready', onStart: () => {}, onRetry: () => {} })) };
+        const [{ SplashCard }, feelMod, { consoleLayout, consoleStageVars }] = await Promise.all([import('@/components/games/boot-splash'), import('@/lib/feel-panel/feel'), import('@/lib/ui/consoleView')]);
+        feelMod.setFeelUser(true); feelMod.setFeelSession(null); feelMod.setFeelOverride('ui.oneStartCard', variant ? 1 : 0);
+        const sideways = window.innerHeight <= 520 && window.innerWidth > window.innerHeight;
+        const stage: Record<string, unknown> = sideways ? { 'data-fel-console': '1', style: { position: 'fixed', inset: 0, ...consoleStageVars(consoleLayout(window.innerWidth, window.innerHeight)) } } : { style: { position: 'fixed', inset: 0 } };
+        if (variant === '1o') setTimeout(() => (document.querySelector('[data-splash-options]') as HTMLElement | null)?.click(), 350);
+        return { default: () => h('div', stage, h(SplashCard, { modeId: id, title: m.title, goal: m.goal, phase: 'ready', onStart: () => {}, onRetry: () => {} })) };
       },
     };
   }

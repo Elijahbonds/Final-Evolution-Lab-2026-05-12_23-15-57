@@ -49,8 +49,8 @@ export const MIN_FLOOR_PX = 24;
 /**
  * Pure: the sample's pixels (indices into the SAMPLE_PX² grid, each once) that the floor covers, seen through `viewProj` (the camera's
  * view × projection, Babylon's row-vector layout) on a frame of frameW × frameH. CreateScreenshot fits the frame INSIDE the square
- * sample, centred, keeping its shape (a wide frame leaves empty bands above and below; they are part of the whole-frame mean, as they
- * always were), so the same fit is applied here. Points behind the camera or off the frame are dropped.
+ * sample, centred, keeping its shape (a wide frame leaves empty bands above and below; since 2026-12-26 they are no longer part of the
+ * frame's mean: frameSamplePixels), so the same fit is applied here. Points behind the camera or off the frame are dropped.
  */
 export function floorSamplePixels(floor: LitFloor, viewProj: ArrayLike<number>, frameW: number, frameH: number, size = SAMPLE_PX): number[] {
   if (!(frameW > 0) || !(frameH > 0)) return [];
@@ -69,6 +69,28 @@ export function floorSamplePixels(floor: LitFloor, viewProj: ArrayLike<number>, 
   return [...seen];
 }
 
+// THE EMPTY BORDER (owner 2026-12-26, "ignore the empty border"). The sample is SQUARE and CreateScreenshot fits the frame inside it,
+// centred, keeping its shape. Whatever the frame does not cover is empty (alpha 0, so r = g = b = 0) and the mean over the whole square
+// counted it as black: a phone's frame (844×390 or 390×844) covers 30 of the 64 rows or columns, a 1440×900 desktop's 40, a 16:9
+// one 36. So the luma the watchdog compared with BLACK_LUMA was the frame's own × 0.47 on a phone, × 0.63 and × 0.56 on those
+// desktops: "8" was really about 17 of 255 on a phone and 13–14 on a desktop. The mean is now taken over the pixels the frame covers,
+// so 8 means 8 of 255 of the picture on every screen. The threshold, the strikes, the rescue and the messages did not move.
+/**
+ * Pure: the sample's pixels (indices into the size² grid) that a frame of frameW × frameH covers once it is fitted inside the square
+ * sample, or null when it covers all of it (a square frame: the caller then makes exactly the sum the watchdog always made).
+ * The rows / columns are the ones CreateScreenshot fills: from round(offset) up to round(offset + extent), never fewer than one.
+ */
+export function frameSamplePixels(frameW: number, frameH: number, size = SAMPLE_PX): number[] | null {
+  if (!(frameW > 0) || !(frameH > 0) || !Number.isFinite(frameW) || !Number.isFinite(frameH)) return null;   // nothing known: the whole sample, as before
+  const k = Math.min(size / frameW, size / frameH), w = frameW * k, h = frameH * k, ox = (size - w) / 2, oy = (size - h) / 2;
+  const span = (o: number, e: number): [number, number] => { const a = Math.max(0, Math.min(size - 1, Math.round(o))); return [a, Math.max(a + 1, Math.min(size, Math.round(o + e)))]; };
+  const [x0, x1] = span(ox, w), [y0, y1] = span(oy, h);
+  if (x0 === 0 && x1 === size && y0 === 0 && y1 === size) return null;
+  const px: number[] = [];
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) px.push(y * size + x);
+  return px;
+}
+
 /** Pure: Rec. 709 luma (0–255) of an RGBA sample, over the whole of it (`pixels` omitted: exactly the sum the watchdog always made) or over the listed pixels. */
 export function sampleLuma(rgba: ArrayLike<number>, pixels?: readonly number[]): number {
   let sum = 0;
@@ -84,7 +106,7 @@ export function sampleLuma(rgba: ArrayLike<number>, pixels?: readonly number[]):
 export interface WatchdogVerdict {
   /** Is this sample a black screen? */
   black: boolean;
-  /** The whole frame's luma. */
+  /** The frame's luma: over the pixels the frame covers when the frame's size was given, else over the whole sample. */
   luma: number;
   /** The floor's luma and how many sample pixels it covered; null when the scene declares no dark backdrop, or the frame was not black. */
   floor: { luma: number; px: number } | null;
@@ -93,12 +115,18 @@ export interface WatchdogVerdict {
 /**
  * Pure: the watchdog's decision on one sample. `dark` = the scene's declaration with the camera it was sampled through; null (every
  * scene but a dark-on-purpose one) is the old rule to the letter: black when the whole frame's luma is not above BLACK_LUMA.
+ * `frame` = the size of the frame that was sampled (owner 2026-12-26): the luma is then the mean over the pixels the frame covers,
+ * and the floor's pixels are kept to those too. Omitted: the mean over the whole square sample, as it was before that decision
+ * (the live watchdog always gives it).
  */
-export function watchdogVerdict(rgba: ArrayLike<number>, dark: { floor: LitFloor; viewProj: ArrayLike<number>; frameW: number; frameH: number } | null): WatchdogVerdict {
-  const luma = sampleLuma(rgba);
+export function watchdogVerdict(rgba: ArrayLike<number>, dark: { floor: LitFloor; viewProj: ArrayLike<number>; frameW: number; frameH: number } | null, frame?: { frameW: number; frameH: number } | null): WatchdogVerdict {
+  const size = Math.round(Math.sqrt(rgba.length / 4));
+  const covered = frame ? frameSamplePixels(frame.frameW, frame.frameH, size) : null;
+  const luma = covered ? sampleLuma(rgba, covered) : sampleLuma(rgba);
   if (luma > BLACK_LUMA) return { black: false, luma, floor: null };
   if (!dark) return { black: true, luma, floor: null };
-  const px = floorSamplePixels(dark.floor, dark.viewProj, dark.frameW, dark.frameH, Math.round(Math.sqrt(rgba.length / 4)));
+  let px = floorSamplePixels(dark.floor, dark.viewProj, dark.frameW, dark.frameH, size);
+  if (covered) { const on = new Set(covered); px = px.filter((p) => on.has(p)); }   // the floor is judged on the frame's own pixels only
   if (px.length < MIN_FLOOR_PX) return { black: true, luma, floor: { luma: 0, px: px.length } };   // the floor is not in the shot: the whole frame's verdict stands
   const fl = sampleLuma(rgba, px);
   return { black: !(fl > BLACK_LUMA), luma, floor: { luma: fl, px: px.length } };
@@ -106,7 +134,12 @@ export function watchdogVerdict(rgba: ArrayLike<number>, dark: { floor: LitFloor
 
 /** What the watchdog last saw (scene.metadata.felWatchdog): read by the probes, never by the game. */
 export interface WatchdogSeen {
-  samples: number; luma: number; floor: { luma: number; px: number } | null; black: boolean; strikes: number; rescued: boolean; failed: boolean;
+  samples: number; luma: number;
+  /** The mean over the whole square sample, empty border and all: what `luma` was before 2026-12-26 (for the probes' before → after). */
+  lumaWholeSample: number;
+  /** The size of the frame the last sample was taken from. */
+  frame: { frameW: number; frameH: number } | null;
+  floor: { luma: number; px: number } | null; black: boolean; strikes: number; rescued: boolean; failed: boolean;
   /** The last sample's pixels, and on a dark-on-purpose scene the camera it was judged through (the tests' fixtures are these). */
   rgba: Uint8ClampedArray | null; view: { viewProj: number[]; frameW: number; frameH: number } | null;
 }
@@ -118,7 +151,7 @@ export class RenderWatchdog {
   private sampling = false;
   private tick = 0;
   private clean = 0;
-  private readonly seen: WatchdogSeen = { samples: 0, luma: -1, floor: null, black: false, strikes: 0, rescued: false, failed: false, rgba: null, view: null };
+  private readonly seen: WatchdogSeen = { samples: 0, luma: -1, lumaWholeSample: -1, frame: null, floor: null, black: false, strikes: 0, rescued: false, failed: false, rgba: null, view: null };
 
   constructor(
     private scene: Scene,
@@ -190,6 +223,7 @@ export class RenderWatchdog {
         // had taken over) makes Babylon render the WHOLE scene again into a target just for this sample.
         const cam = this.scene.activeCamera ?? this.camera;
         const dark = this.darkBackdrop(cam);            // the camera's matrix as the sampled frame was drawn
+        const frame = { frameW: this.engine.getRenderWidth(), frameH: this.engine.getRenderHeight() };   // the frame the screenshot fits into the square
         Tools.CreateScreenshot(this.engine, cam, { width: 64, height: 64 }, (dataUrl) => {
           const img = new Image();
           img.onload = () => {
@@ -198,8 +232,8 @@ export class RenderWatchdog {
             const ctx = c.getContext('2d', { willReadFrequently: true })!;
             ctx.drawImage(img, 0, 0);
             const d = ctx.getImageData(0, 0, 64, 64).data;
-            this.seen.rgba = d; this.seen.view = dark ? { viewProj: dark.viewProj as number[], frameW: dark.frameW, frameH: dark.frameH } : null;
-            resolve(watchdogVerdict(d, dark));
+            this.seen.rgba = d; this.seen.frame = frame; this.seen.lumaWholeSample = sampleLuma(d); this.seen.view = dark ? { viewProj: dark.viewProj as number[], frameW: dark.frameW, frameH: dark.frameH } : null;
+            resolve(watchdogVerdict(d, dark, frame));
           };
           img.onerror = () => resolve(cant);           // never false-positive on decode issues
           img.src = dataUrl;

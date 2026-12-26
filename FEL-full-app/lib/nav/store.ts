@@ -6,8 +6,8 @@ import { openOnly, roomOpen } from './rooms';
 
 export interface StoreTab { href: string; label: string }
 
-/** NEEDS OWNER APPROVAL (2026-12-26): the tab names are new on-screen words, shortened from each shop's own title. */
-export const STORE_TAB_LABELS_NEED_APPROVAL = true;
+/** The tab names are the OWNER'S (decision card 2026-12-26, "Approve as listed"): Coins, Shards, Cards, Card shop, Books, Marketplace,
+ *  Pro, Wallet. Shortened from each shop's own title; a change to one is a new question for the owner. */
 
 export const STORE_TABS: readonly StoreTab[] = [
   { href: '/store', label: 'Coins' },            // Coin Store

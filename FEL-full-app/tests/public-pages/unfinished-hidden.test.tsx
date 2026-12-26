@@ -23,7 +23,7 @@ import WorkWithUsPage from '@/app/work-with-us/page';
 import PressPage from '@/app/press/page';
 import MediaKitPage from '@/app/media-kit/page';
 import { AUDIENCE_STATS, MEDIA_KIT, PROFILES, PUBLIC_PAGE_COPY, mediaKitProfile, ownerBlanks } from '@/lib/creator/creatorCatalog';
-import { copyFinished, copySentences, linePending, mediaKitShown, publicCopyText, seesOwnerMarks, sentenceFinished } from '@/lib/creator/publicSections';
+import { OWNER_HELD_SENTENCES, copyFinished, copySentences, linePending, mediaKitShown, publicCopyText, seesOwnerMarks, sentenceFinished } from '@/lib/creator/publicSections';
 import type { CopyPart } from '@/lib/creator/creatorCatalog';
 import { PublicCopy } from '@/components/public-copy/owner-copy';
 
@@ -90,9 +90,12 @@ describe('the public sees no unfinished section', () => {
     const press = await render('/press', PUBLIC);
     for (const title of ['Audiobooks', 'My Library', 'More from Elijah', 'Join the Lab']) expect(press, title).toContain(title);
     expect(press).toContain('data-product-card="book"');
-    // owner 2026-12-26 ("hide only the sentence with the blank"): the heading is back, over the one finished sentence of its copy
-    expect(press).toContain('About Final Evolution Lab');
-    expect(words(press)).toContain('About Final Evolution Lab The books behind it are below. My Library');
+    // TEST CHANGED (owner, decision card 2026-12-26: "Hide until you rewrite"): these two lines required the About heading over the one
+    // finished sentence, "The books behind it are below." The owner holds that sentence, so the public gets neither it nor a heading
+    // over nothing; the admin still gets both.
+    expect(press).not.toContain('About Final Evolution Lab');
+    expect(words(press)).not.toContain('The books behind it are below.');
+    expect(words(await render('/press', ADMIN))).toContain('The books behind it are below.');
     expect(press).not.toContain('data-price');                         // an EXAMPLE price is not a price to show
     const kit = await render('/media-kit', PUBLIC);
     expect(words(kit)).toContain(PUBLIC_PAGE_COPY.mediaKit.lede);
@@ -160,7 +163,10 @@ describe('the rule (lib/creator/publicSections.ts)', () => {
     // owner 2026-12-26 ("hide only the sentence with the blank"): the whole paragraph is nothing only when no sentence of it is finished
     expect(renderToStaticMarkup(<PublicCopy parts={PUBLIC_PAGE_COPY.workWithUs.body} ownerView={false} />)).toBe('');
     expect(renderToStaticMarkup(<PublicCopy parts={PUBLIC_PAGE_COPY.team.body} ownerView={false} />)).toBe('');
-    expect(words(renderToStaticMarkup(<PublicCopy parts={open} ownerView={false} />)).trim()).toBe('The books behind it are below.');
+    // TEST CHANGED (owner, decision card 2026-12-26: "Hide until you rewrite"): was toBe('The books behind it are below.'); that
+    // sentence is owner-held, so the public gets nothing of this paragraph and the admin gets the sentence, word for word
+    expect(renderToStaticMarkup(<PublicCopy parts={open} ownerView={false} />)).toBe('');
+    expect(words(renderToStaticMarkup(<PublicCopy parts={open} ownerView />))).toContain('The books behind it are below.');
     expect(renderToStaticMarkup(<PublicCopy parts={open} ownerView />)).toContain('[OWNER: number]');
     expect(renderToStaticMarkup(<PublicCopy parts={done} ownerView={false} />)).toBe(renderToStaticMarkup(<PublicCopy parts={done} ownerView />));
     expect(renderToStaticMarkup(<PublicCopy parts={done} ownerView={false} />)).toContain('Finished words.');
@@ -199,8 +205,13 @@ describe('owner 2026-12-26: only the sentence with the blank is hidden', () => {
 
   it('the four pages, sentence by sentence: what is public again and what stays hidden', () => {
     expect(text(PUBLIC_PAGE_COPY.mediaKit.body)).toBe("We don't run ads. Brands appear as credited, family-safe sponsorships: a venue players play in, a weekly challenge, or a team page. Sponsors receive aggregate results only, never player data.");
-    expect(text(PUBLIC_PAGE_COPY.press.body)).toBe('The books behind it are below.');
-    expect(text([PUBLIC_PAGE_COPY.team.lede, ' ', ...PUBLIC_PAGE_COPY.team.body])).toBe('The people building Final Evolution Lab.');
+    // TEST CHANGED (owner, decision card 2026-12-26: "Hide until you rewrite"): these two were toBe('The books behind it are below.')
+    // and toBe('The people building Final Evolution Lab.'). Both sentences are owner-held: nothing of either paragraph is public.
+    expect(text(PUBLIC_PAGE_COPY.press.body)).toBe('');
+    expect(text([PUBLIC_PAGE_COPY.team.lede, ' ', ...PUBLIC_PAGE_COPY.team.body])).toBe('');
+    expect(OWNER_HELD_SENTENCES).toEqual(['The books behind it are below.', 'The people building Final Evolution Lab.']);
+    expect(PUBLIC_PAGE_COPY.team.lede).toBe('The people building Final Evolution Lab.');                 // the words are untouched
+    expect(PUBLIC_PAGE_COPY.press.body.some((p) => typeof p === 'string' && p.includes('The books behind it are below.'))).toBe(true);
     expect(text(PUBLIC_PAGE_COPY.workWithUs.body)).toBe('');           // every sentence of it holds a blank: the paragraph is not drawn
     expect(split(PUBLIC_PAGE_COPY.mediaKit.body)).toEqual(["We don't run ads.", 'Brands appear as credited, family-safe sponsorships: a venue players play in, a weekly challenge, or a team page.',
       '[monthly players, as of date], [packages and rates].', 'Sponsors receive aggregate results only, never player data.']);
@@ -212,9 +223,13 @@ describe('owner 2026-12-26: only the sentence with the blank is hidden', () => {
     const kit = words(await render('/media-kit', PUBLIC));
     expect(kit).toContain("We don't run ads. Brands appear as credited, family-safe sponsorships: a venue players play in, a weekly challenge, or a team page. Sponsors receive aggregate results only, never player data.");
     const team = words(await render('/team', PUBLIC));
-    expect(team).toContain('The people building Final Evolution Lab.');
+    // TEST CHANGED (owner, decision card 2026-12-26: "Hide until you rewrite"): both were toContain; the public no longer reads
+    // either sentence, and the admin (below) still does
+    expect(team).not.toContain('The people building Final Evolution Lab.');
     const press = words(await render('/press', PUBLIC));
-    expect(press).toContain('The books behind it are below.');
+    expect(press).not.toContain('The books behind it are below.');
+    expect(words(await render('/team', ADMIN))).toContain('The people building Final Evolution Lab.');
+    expect(words(await render('/press', ADMIN))).toContain('The books behind it are below.');
     for (const gone of ['sports and movement modes', 'Press and partnership questions']) expect(press).not.toContain(gone);
     const work = words(await render('/work-with-us', PUBLIC));
     for (const gone of ['Teachers can apply to teach on FEL', 'family-safe partners only', 'We reply within']) expect(work).not.toContain(gone);

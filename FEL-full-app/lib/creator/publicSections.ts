@@ -14,6 +14,9 @@
 // sentence at a time: the public is shown the finished sentences, in order, word for word; a sentence that holds a blank, an EXAMPLE, a
 // "pending confirmation" or a placeholder marker is not drawn; a paragraph with no finished sentence is not drawn at all, as before.
 // The structured sections (bio, highlights, past partners, packages) are still shown or hidden whole.
+//
+// HELD SENTENCES (owner, decision card 2026-12-26: "Hide until you rewrite"): two finished sentences that read oddly alone are also
+// not drawn for the public, by name (OWNER_HELD_SENTENCES below).
 import { ownerBlanks, type CopyPart, type CreatorProfile, type MediaKit } from './creatorCatalog';
 
 /**
@@ -80,6 +83,19 @@ export function copySentences(parts: readonly CopyPart[]): CopyPart[][] {
   return out;
 }
 
+/**
+ * OWNER-HELD SENTENCES (owner, decision card 2026-12-26: "Hide until you rewrite"). Finished sentences that read oddly once the
+ * sentences around them are hidden, so the owner holds them back from the public until they are rewritten. An explicit list, matched
+ * word for word: no rule guesses at what "reads oddly". The admin still sees them, and the catalog keeps every word.
+ * TO RELEASE ONE: rewrite it in lib/creator/creatorCatalog.ts (it no longer matches) or delete its line here.
+ */
+export const OWNER_HELD_SENTENCES: readonly string[] = [
+  // /press, the About paragraph: with its neighbours hidden it stood alone under the heading, pointing at books that are above it.
+  'The books behind it are below.',
+  // /team: it repeated the line just above it on the page.
+  'The people building Final Evolution Lab.',
+];
+
 /** The words of a sentence (a blank reads as nothing). */
 const sentenceText = (sentence: readonly CopyPart[]): string => sentence.map((p) => (typeof p === 'string' ? p : '')).join('');
 
@@ -88,6 +104,7 @@ export function sentenceFinished(sentence: readonly CopyPart[]): boolean {
   if (ownerBlanks(sentence).length > 0) return false;
   const t = sentenceText(sentence).trim();
   if (!/[\p{L}\p{N}]/u.test(t)) return false;                                  // "." left over between two blanks
+  if (OWNER_HELD_SENTENCES.includes(t)) return false;                          // held by the owner until rewritten
   return !(/\bEXAMPLE\b/i.test(t) || /\[\s*(OWNER|PLACEHOLDER)\b/i.test(t) || linePending(t));
 }
 

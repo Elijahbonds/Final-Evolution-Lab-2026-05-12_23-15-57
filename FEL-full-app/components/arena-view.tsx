@@ -343,7 +343,7 @@ export function ArenaView() {
     return (
       <div className="mt-10 flex items-center justify-center gap-2 font-mono text-sm text-white/50">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Loading the Arena…
+        Loading Practice Duels…
       </div>
     );
   }
@@ -626,7 +626,7 @@ export function ArenaView() {
                       {d.status === 'ACTIVE' && !d.mySubmitted && d.musicAttempt && !d.pastExpiry && (
                         <div className="mt-1 font-mono text-[12px] text-fel-gold/80">
                           {d.musicAttempt === 'finished'
-                            ? 'Your set is played but its score never reached the Arena — PLAY posts it.'
+                            ? 'Your set is played but its score never reached Practice Duels — PLAY posts it.'
                             : 'Your one attempt was started and left — it scores 0. PLAY posts it now; otherwise it counts at the deadline.'}
                         </div>
                       )}
@@ -717,11 +717,11 @@ export function ArenaView() {
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00FF9D]" />
         <span>
           Lab Credits are an in-app skill currency with no cash value and cannot be
-          purchased. The Arena is a game of skill &mdash; both athletes play the
+          purchased. Practice Duels is a game of skill &mdash; both athletes play the
           same mode, each on their own run (the runs are not seeded alike), and the
           higher score wins. A score above a mode&apos;s limit is refused, never
           settled: the limit is the most its rules can award or, for an open-ended
-          mode, the Arena&apos;s own limit &mdash; twice a flawless run of the mode&apos;s
+          mode, the Practice Duels limit &mdash; twice a flawless run of the mode&apos;s
           length (30 minutes where it has no clock). Duels labelled
           HOUSE are played against simulated athletes whose scores are drawn from
           the match seed, banded to your own recent form &mdash; never from your

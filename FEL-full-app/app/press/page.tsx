@@ -50,7 +50,7 @@ export default async function PressPage() {
   // and the price with its Example tag too: the bar is then the buyer's notice that checkout is in test mode, not a placeholder.
   const anyBuy = audio.some((a) => a.item.state === 'buy');
   const marksShown = ownerView || anyBuy;
-  const aboutShown = ownerView || publicCopyText(PUBLIC_PAGE_COPY.press.body) !== '';   // the heading stands while a finished sentence is under it
+  const aboutShown = ownerView || publicCopyText(PUBLIC_PAGE_COPY.press.body) !== '';   // the heading stands only while a sentence the public may read is under it (none today: its one finished sentence is owner-held)
   return (
     <>
     {session ? <StoreTabs current="/press" /> : null}

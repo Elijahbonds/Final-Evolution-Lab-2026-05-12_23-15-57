@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     const updated = await prisma.$transaction(async (tx: any) => {
       const match = await tx.competitionMatch.findUnique({ where: { id: matchId } });
       if (!match) throw new ArenaError('NOT_FOUND', 'Match not found', 404);
-      if (match.currency !== 'LC') throw new ArenaError('WRONG_BOOK', 'Not an Arena match', 400);
+      if (match.currency !== 'LC') throw new ArenaError('WRONG_BOOK', 'Not a Practice Duels match', 400);
       if (match.player1Id !== userId) throw new ArenaError('NOT_OWNER', 'Only the creator can cancel this duel.', 403);
       if (match.status !== 'WAITING') throw new ArenaError('NOT_CANCELLABLE', 'This duel can no longer be canceled.', 409);
 
