@@ -6,7 +6,8 @@ import { inquiriesReady, type RawDb } from '@/lib/creator/inquiryStore';
 import { currentViewer } from '@/lib/creator/creatorViewer';
 import { CreatorFrame, SectionTitle } from '@/components/creator-platform/creator-frame';
 import { InquiryForm } from '@/components/creator-platform/inquiry-form';
-import { OwnerCopy } from '@/components/public-copy/owner-copy';
+import { PublicCopy } from '@/components/public-copy/owner-copy';
+import { seesOwnerMarks } from '@/lib/creator/publicSections';
 import { isB2bMirrorDemoEnabled } from '@/lib/flags';
 import { B2B_DEMO_COPY, B2B_DEMO_LINK } from '@/lib/marketing/b2bDemo';
 
@@ -15,6 +16,7 @@ export const metadata = { title: 'Work with us — Final Evolution Lab' };
 
 export default async function WorkWithUsPage({ searchParams }: { searchParams: { profile?: string; source?: string } }) {
   const viewer = await currentViewer();
+  const ownerView = seesOwnerMarks(viewer);   // owner 2026-12-26: the open blanks are the admin's to see, not the public's
   // The form needs the CreatorInquiry table (pending SQL). Until it exists, say so instead of taking input we cannot keep.
   const open = await inquiriesReady(prisma as unknown as RawDb);
   const profile = searchParams.profile ? getApprovedProfile(searchParams.profile) : undefined;
@@ -24,11 +26,12 @@ export default async function WorkWithUsPage({ searchParams }: { searchParams: {
   return (
     <CreatorFrame
       signedIn={viewer.signedIn}
+      ownerView={ownerView}
       title={<>Work <span className="text-[#F5C518]">with us</span></>}
       lede={PUBLIC_PAGE_COPY.workWithUs.lede}
     >
-      {/* ONB-05: Appendix B as approved (2026-10-20); [OWNER: …] marks a blank the owner still fills. */}
-      <OwnerCopy parts={PUBLIC_PAGE_COPY.workWithUs.body} className="mt-6 max-w-2xl text-base leading-relaxed text-white/75" />
+      {/* ONB-05: Appendix B as approved (2026-10-20); [OWNER: …] marks a blank the owner still fills (drawn for the admin only). */}
+      <PublicCopy ownerView={ownerView} parts={PUBLIC_PAGE_COPY.workWithUs.body} className="mt-6 max-w-2xl text-base leading-relaxed text-white/75" />
       <section className="mt-8 rounded-2xl border border-white/10 bg-[#101010] p-5">
         <SectionTitle>{profile ? `Inquiry for ${profile.name}` : 'Inquiry'}</SectionTitle>
         {open ? (

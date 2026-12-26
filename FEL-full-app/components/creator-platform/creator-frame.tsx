@@ -2,14 +2,21 @@ import Link from 'next/link';
 import { PublicTopBar } from '@/components/public-chrome';
 import { EXAMPLE_RATE_NOTE } from '@/lib/creator/creatorCatalog';
 
-/** Shared chrome for /team, /media-kit and /work-with-us. Same look as the Press frame. */
+/**
+ * Shared chrome for /team, /media-kit and /work-with-us. Same look as the Press frame.
+ * `ownerView` (owner 2026-12-26, "Hide the unfinished sections"): the red EXAMPLE bar and the footer's EXAMPLE line are the owner's
+ * reminders, drawn for the signed-in admin only (lib/creator/publicSections.ts seesOwnerMarks). The public is shown neither, and
+ * no EXAMPLE rate either (the pages hide those sections).
+ */
 export function CreatorFrame({
   signedIn,
+  ownerView = false,
   title,
   lede,
   children,
 }: {
   signedIn: boolean;
+  ownerView?: boolean;
   title: React.ReactNode;
   lede: string;
   children: React.ReactNode;
@@ -17,9 +24,11 @@ export function CreatorFrame({
   return (
     <div className="min-h-screen bg-[#070707] pb-24 text-white">
       {signedIn ? null : <PublicTopBar />}
-      <p className="bg-[#3a1214] px-4 py-2 text-center text-base leading-relaxed text-[#ffb4b4]">
-        {EXAMPLE_RATE_NOTE}
-      </p>
+      {ownerView ? (
+        <p className="bg-[#3a1214] px-4 py-2 text-center text-base leading-relaxed text-[#ffb4b4]" data-owner-note>
+          {EXAMPLE_RATE_NOTE}
+        </p>
+      ) : null}
       <main className="mx-auto max-w-5xl px-4 py-8">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -40,7 +49,7 @@ export function CreatorFrame({
           <Link href="/terms" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-white/70">Terms</Link>
           <Link href="/privacy" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-white/70">Privacy</Link>
           <Link href="/support" className="inline-flex min-h-11 min-w-11 items-center justify-center hover:text-white/70">Support</Link>
-          <span>Profiles, rates and stats marked EXAMPLE are draft information.</span>
+          {ownerView ? <span data-owner-note>Profiles, rates and stats marked EXAMPLE are draft information.</span> : null}
         </footer>
       </main>
     </div>

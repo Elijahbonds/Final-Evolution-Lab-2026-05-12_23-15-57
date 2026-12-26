@@ -2915,3 +2915,158 @@ not "fix" it again.
 
 - The finished characters' two-handed hang (`anim.rigExtras`, off) faces the board the whole time. The owner sees it with and without the
   turn before it goes on.
+
+## The two sessions of 2026-12-24 to 26, joined (coordinator, 2026-12-26)
+
+**2026-12-26, owner: "Yes"** to bringing the rest of `claude/bold-mayer-in5glq` into the version after next, piece by piece, with pictures of the
+courts first. The sections below are that branch's record, as written there. Where one says "on this branch" it means that one. Chapter 2's words
+came first, on their own (`lane/ch2-words`).
+
+## The four-area interview (branch `claude/bold-mayer-in5glq`, 2026-12-25)
+
+- **2026-12-25, owner:** "Let's make the basketball simulation gameplay beat 2k", "Combat beat sparking zero", "Open world beat GTA", "Story beat
+  Kingdom hearts", then "Interview me for answers so we can build". The named games are quality bars only: nothing of them (names, characters,
+  moves, art, worlds, plot) is copied. The answers below are the owner's picks from that interview.
+- **Build order: basketball first**, then the other three areas.
+- **3v3 defenders recover (`hoops.aiRecover3v3On`): keep it on** for PRO and ELITE. Measured headless only; the owner has not felt it on a phone.
+- **Combat — build all four, in this order:** the chase dash (Showdown and Duel), the strike clash (with a no-mash option), the energy blast and
+  beam (Showdown first), a rival who strings moves and can launch the player. The last one may need the rival's tuned power re-balanced: flag
+  the numbers.
+- **Open world (the city) — build all four:** the mini-map and waypoints, street activities (no XP or coins unless the owner says so), the camera
+  kept out of buildings and wall-running on them, people who notice the player (walking pedestrians on desktop and TV only).
+- **Story, Chapter 2:** the title is **Play Through It**. The shadow rival is **Greyside**. All four real-life slots (the court, what pulled the
+  player away, the mentor, the friend) **stay fictional**.
+  - **Still open, the owner's:** the names of the mentor and the friend (the game refuses names the owner did not pick), the names of the Downpour
+    and the storm foes, the approval of Chapter 2's words, and the yes to turn `story.ch2` on. Chapter 2 stays off until then.
+- **Story, Chapter 1 — build all four, no new words:** the partner's evolution as a moment, cutscene staging on the approved lines, the
+  Stillwarden's fight telling his story, and the Chapter 1 choice mattering with bond tiers teaching Give and Go and Alley-Oop (the unlock
+  points are new tuning: flag them).
+
+### The remaining story answers (same interview, 2026-12-25)
+
+- **The mentor is The Timekeeper. The friend is Dez.**
+- **The storm names are approved as they stand:** the Downpour, Drizzle, Gust, Storm Skitter.
+- **The board of people you helped is The Lifted.**
+- **Chapter 2's three open lines, the owner's picks:**
+  - The court (the owner's own words, typed): "First Dunk, one side is 2 inches lower than regulation, only those who tried to dunk on it
+    would know." `assumption:` it is spoken as "My first dunk was on this rim. One side sits two inches lower than regulation. Only the ones
+    who tried to dunk on it would know." — the wording waits for the owner's yes on the script page.
+  - The Timekeeper: "I've seen this storm before. It doesn't stop. You learn to play in it."
+  - Dez: "Me? I've never even made one."
+- **Not approved yet:** Chapter 2's words as a whole, and turning `story.ch2` on. The owner asked to see the whole script first. Nothing in
+  the chapter's files has been changed; it stays off.
+
+### Chapter 2 approved and turned on (same interview, 2026-12-25; carried out on a worktree branch off `claude/bold-mayer-in5glq`)
+
+- **2026-12-25, owner:** "I approve this story." Written after reading the whole Chapter 2 script, as shown. This closes the two points the
+  section above lists as "Not approved yet".
+- **The words are placed, exactly as shown.** `lib/adventure/story/chapters/02-stormside.json` is `placeholder: false` and cites
+  `owner 2026-12-25 (interview)` (names.ts `OWNER_CARD_2026_12_25`); `ch2-index.json` carries the title, the cast (The Timekeeper, Greyside,
+  Dez) and the "to be continued" line. The court line is the spoken wording the script page showed ("My first dunk was on this rim. One side
+  sits two inches lower than regulation. Only the ones who tried to dunk on it would know."), so the `assumption:` above is settled.
+  `story/data.test.ts` pins every line, objective, choice and the end card word for word.
+- **The names are in the owner-name set** (names.ts `CH2_NAMES`): Chapter 2 — Play Through It, Greyside, The Timekeeper, Dez, The Downpour,
+  Drizzle, Gust, Storm Skitter, and The Lifted (recorded only: nothing is built for it yet).
+- **`story.ch2` 0 → 1 on this branch.** `assumption:` "I approve this story" answered a question that asked for both the approval and the
+  switch; it is one knob and reversible (0 puts the story back to Chapter 1 only).
+- **Left as approved, flagged:** Dez says "Me? I've never even made one." in beat 17, after making a basket in beat 16. The owner saw the
+  script in that order.
+- **Not asked about, so still marked:** the rim anchor's name (`[PLACEHOLDER] Rim`), and the three callers' labels
+  (`[REAL-LIFE SLOT: …]`, which a player reads as "…": the slots stay fictional and no line was written for them).
+- **Fixed with it:** finishing Chapter 1 now goes on to Chapter 2 in the same session (dismissing the end card starts it); before, Chapter 2
+  began only after a reload. The end card's button still reads "Keep exploring": its wording when a next chapter follows is the owner's.
+- **For the owner to know:** the chapter-pay rule of 2026-12-17 (once per chapter per account: 2,000 XP, 300 season XP, 100 Lab Credits, one
+  cosmetic) lists Chapter 2 already, so wherever that pay is switched on, finishing Chapter 2 pays it. Chapter 2's own beats pay nothing.
+  Nothing about pay was changed here.
+- **Not seen on a screen.** Checked by tests and the headless playthrough only (Chapter 1 then Chapter 2 in one session, start to end).
+
+## Creator stories and the monster maker (interview, 2026-12-25; nothing built yet)
+
+- **2026-12-25, owner:** "On the creator cards- I want people to be able to create their own story mode- like DLC experience tied into/connected
+  to the creator cards … I want there to be many story mode experiences too. Also like sparking zeros story mode how they have different
+  timelines." and "Let people be able to draw and create monsters too." The named games are quality bars only; every pack is original.
+- **Who publishes a story pack:** verified adults. Teens build, but their packs stay private.
+- **Before a pack is public:** an automatic word and name filter, then the owner's approval of each pack.
+- **Money:** free first; the price slot is built but off. Paid packs wait for the owner to switch payments on.
+- **Timelines:** creators may branch the main story too (labelled not canon, through the same review), as well as their own packs.
+- **Monster maker — the look:** the drawing becomes a 3D model, made by **an in-house builder that is free and part of our own ecosystem**
+  (the owner's words: "3rd choice but have a in house builder that's free do it. Make it part of our ecosystem."). Not an outside paid
+  service. `assumption:` drawings do not leave our own systems. How the in-house builder is made is not decided; a new dependency or a model
+  run on the owner's machines still needs the owner's yes.
+- **Monster maker — what a creator sets:** stats within a point budget; an element and attacks from the moves that exist; a name and a
+  description (through the filter and approval); a boss version.
+- **Where drawn monsters appear:** the creator's own story packs; a gallery on their Creator Card; as a partner creature; a shared library
+  other creators can use, with credit.
+- **Teens:** draw and play privately (themselves and invited friends); nothing of theirs is public.
+
+### Four follow-up answers (same interview, 2026-12-25)
+
+- **Chapter 2's callers:** "Homework, a shift, your little brother". Placed as "Homework" (the first caller), "Your little brother needs
+  picking up" and "A shift at the store". `assumption:` the wording of the second and third is the one shown to the owner on the question.
+- **The end card's button** reads **"Next chapter"** when a next chapter exists; "Keep exploring" stays for the last one.
+- **Defenders' feet: on in 1v1 only.** `hoops.defFeet1v1On` 1 turns the stepping clips and the travel route on while a 1v1 runs; the two
+  global knobs stay 0, so 3v3 is as before. Measured in 1v1 play (browser rig, 5 seeds): the rival's planted foot 2.08 / 9.52 → 1.14 / 7.91
+  cm a frame (p50 / p90). The owner has not seen it; the retreat-run clips were authored blind.
+- **Chapter 2's reward** is the **Stormside Headband**. (Chapter 1's wristband was not asked about and keeps its placeholder name.)
+
+## Basketball courts and 5-on-5 (interview, 2026-12-25)
+
+- **2026-12-25, owner:** "Let's make our basketball environments beat 2k, 1v1, 3v3 and 5 on 5 basketball like Rec beat 2k." The named game is a
+  quality bar only; nothing of it is copied.
+- **Courts — build all four, in this order:** each court lit by its own hour (Night Rooftop at night); each court with its own sound bed;
+  the moving net everywhere (phones, 3-Point, Dunk) if it measures inside the phone rows; real-sky reflections and weather moods, only if
+  they measure inside the texture budget.
+- **The indoor gym: yes, build it** as a sixth court and the home of 5-on-5. Code-built hardwood gym. It ships switched off until the owner
+  has looked at it. (This is the owner's call on "the indoor arena" recorded 2026-12-02.)
+- **5-on-5: online first.** Ten humans is the goal, not an offline mode with online later.
+  - Not the owner's to wait on, so built first: the full court (two rims), the full-court rules, a team-size-neutral game core, ten seats.
+  - **Waiting on the owner (irreversible / deploy):** the game server (netd) redeploy with the room cap raised from 6 to 10. Until then
+    5-on-5 can only run with fewer humans and AI in the other seats.
+- **Who is matched with strangers:** verified adults only. Teens play invited friends, with AI in the other seats (the existing rule).
+- **Not decided:** the place's name; game length, fouls and free throws; positions; rewards and ranking; whether to pay for a server that
+  runs the game itself (today one player's page runs it, which can be cheated); what phones get if ten bodies do not fit their budget.
+
+## Online, the game server, 5-on-5 rules, and two names (decision card, 2026-12-25)
+
+- **The netd redeploy: prepare it; the owner triggers it.** Agents write and test the server changes and a one-page checklist: the cap of
+  10 for 5-on-5, input sent to the host only, per-room socket lists, an explicit connection limit, size and rate limits, signed seats.
+  Nothing goes live until the owner runs the deploy.
+- **A server that runs the game itself: yes, and straight for basketball** (not battle royale first). It runs on the owner's Google Cloud,
+  sized from a load test, with a monthly cost estimate brought to the owner **before anything is switched on**.
+- **Dependencies: ask each time.** The standing rule holds, for the game server too.
+- **The city: friends only, with a bigger party** than six once the server is redeployed. Strangers are never shown.
+- **5-on-5:**
+  - **Four 5-minute quarters.**
+  - **Fouls with free throws and a bonus:** shooting fouls go to the line; from the fifth team foul in a quarter every foul does; six fouls
+    and the player fouls out, replaced by AI.
+  - **Positions: your build decides** (height and ratings set it; no picker).
+  - **Rewards: XP and a win-loss record only** until the game server exists. No rank, no Lab Credits, no stakes.
+  - **The place is called Evolution Rec.** The indoor gym is its home.
+- **The monster maker's 3D builder is code-built** from the drawing (outline inflated to a body, painted with the drawing, fitted to an
+  existing monster skeleton). No AI model; it runs on the player's device and the drawing does not leave it.
+- **Chapter 1's reward is the Stonerise Wristband.**
+
+## Courts on, Nexus and the Hub, and the Hub builder (2026-12-25)
+
+- **"Tune both on."** Each court's own light and own sound ship ON, tuned by measurement (nobody has seen or heard them yet).
+- **"Connect Nexus and the Hub."** A Hub agent answers with a "Nexus request"; the Studio's "Paste from Hub" reviews it and applies it as
+  one undo step. An agent can never publish. This lifts the "no Nexus/Cell orchestration code in this repo" firewall for this intake,
+  inside `/studio` and `lib/nexus-studio` only. See `docs/NEXUS-HUB.md`.
+- **"I should be able to chat normal language and get changes like I do with you."** A **builder agent on the owner's Mac Mini**, in the Hub:
+  - It works in its own copy of the game, runs the full gate, pushes only its own `hub/...` branch and opens a pull request against
+    `lane/finish-release` that **the owner merges**.
+  - **Only the owner's own typed messages** can start or steer a build.
+  - It may change, without asking first: look and screens; gameplay and feel numbers (flagged from → to); Nexus Studio and content tools
+    (never published); online and server code (never a deploy). Everything on the stop-and-ask list still stops and asks.
+  - Up to about an hour per job, one at a time. Its own "Builder" chat with a thread per change, plus @mention from any room.
+  - It reuses the Mini's existing GitHub sign-in; no key is added anywhere. Cyber reviews it before it is switched on.
+
+## Four open calls answered (decision card, 2026-12-26)
+
+- **The Hub's Nexus skill and Builder go to Cyber as one pull request** (`fel-agent-hub#27`). The Builder uses **the Mac Mini's existing
+  Claude sign-in**.
+- **The black-screen check learns about dark courts.** A court may declare itself dark on purpose; the check then judges the lit court
+  floor. A truly black screen is still caught. Only Orbit declares it.
+- **Unfinished public sections are hidden.** On `/team`, `/work-with-us`, `/press` and `/media-kit` a section that still holds an owner
+  blank or an EXAMPLE figure is not drawn for the public; an admin still sees every marker. **This supersedes the 2026-10-16 line
+  "PLACEHOLDER copy … LEAVE AS IS" for what the public sees**; the data itself is untouched and still the owner's to fill.

@@ -24,8 +24,8 @@ export interface EarnedLook {
 
 /** One look per story chapter (rw2: "one chapter cosmetic"). */
 export const CHAPTER_LOOKS: Readonly<Record<string, EarnedLook>> = {
-  ch01: { itemId: 'earned_ch01_wristband', slot: 'accessory', name: '[PLACEHOLDER] Chapter 1 Wristband', accent: '#FFB347', from: 'chapter' },
-  ch02: { itemId: 'earned_ch02_headband', slot: 'headwear', name: '[PLACEHOLDER] Chapter 2 Headband', accent: '#5AC8FA', from: 'chapter' },
+  ch01: { itemId: 'earned_ch01_wristband', slot: 'accessory', name: 'Stonerise Wristband', accent: '#FFB347', from: 'chapter' },
+  ch02: { itemId: 'earned_ch02_headband', slot: 'headwear', name: 'Stormside Headband', accent: '#5AC8FA', from: 'chapter' },
 };
 
 /** The friends ladder (R31): a look at 1, 3, 5 and 10 friends who finish week one. The Neon Visor (the sign-up referral's

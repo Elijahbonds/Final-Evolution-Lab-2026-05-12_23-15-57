@@ -2,19 +2,25 @@ import Link from 'next/link';
 import { PublicTopBar } from '@/components/public-chrome';
 import { EXAMPLE_PRICE_NOTE } from '@/lib/books/bookCatalog';
 
+/** `notice` (default on): the red EXAMPLE / test-mode bar. /press turns it off for the public while nothing on the page can be bought
+ *  (owner 2026-12-26, "Hide the unfinished sections"); every page with a live Buy button keeps it. */
 export function PressFrame({
   signedIn,
+  notice = true,
   children,
 }: {
   signedIn: boolean;
+  notice?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div className="min-h-screen bg-[#070707] pb-24 text-white">
       {signedIn ? null : <PublicTopBar />}
-      <p className="bg-[#3a1214] px-4 py-2 text-center text-base leading-relaxed text-[#ffb4b4]">
-        {EXAMPLE_PRICE_NOTE} Checkout is Stripe test mode. Buy buttons do not charge a live card.
-      </p>
+      {notice ? (
+        <p className="bg-[#3a1214] px-4 py-2 text-center text-base leading-relaxed text-[#ffb4b4]" data-owner-note>
+          {EXAMPLE_PRICE_NOTE} Checkout is Stripe test mode. Buy buttons do not charge a live card.
+        </p>
+      ) : null}
       <main className="mx-auto max-w-5xl px-4 py-8">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>

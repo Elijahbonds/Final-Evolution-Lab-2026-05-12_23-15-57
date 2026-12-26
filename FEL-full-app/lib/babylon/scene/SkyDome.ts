@@ -30,6 +30,7 @@ import { feel } from '@/lib/feel-panel/feel';
 import { SKY_NIGHT, SKY_NIGHT_PARAMS, felNightRigOn, felNightSkyClouds } from './felNightRig';
 import { oneLookToSun, sceneOneLook } from './oneLook';
 import { oneLookCourt } from './oneLookCourt';
+import type { CourtHour } from './courtHours';
 import { mountOneSky, onePlace } from './oneLookSky';
 import { pickedPlace } from './moodResolver';
 import { felHazeForMood, felHazeOn } from './felHaze';
@@ -237,7 +238,7 @@ export function skyDomeWanted(tier: QualityTier, modeId: string | null, off = fa
 }
 
 /** Give the scene's sky domes (bk_dome, nexus_sky) the live sky. Call after load(); the rig's captureVenue does. */
-export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, off = false): SkyDomeHandle | null {
+export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, off = false, hour: CourtHour | null = null): SkyDomeHandle | null {
   const phone = tier === 'mobile';
   const one = sceneOneLook(scene) && !oneLookCourt(sceneModeId(scene));   // the sunset courts keep the sky they have
   if (!off && one) {   // lane/one-look: the place's own sky, where the photograph shows somewhere else
@@ -249,8 +250,10 @@ export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, o
   if (!golden && !skyDomeWanted(tier, sceneModeId(scene), off, phone ? (urlLook('look.phoneSkySoft') ?? feel('look.phoneSkySoft', PHONE_SKY_SOFT)) : 0)) return null;
   const domes = ['nexus_sky', 'bk_dome'].map((n) => scene.getMeshByName(n)).filter((m): m is AbstractMesh => !!m && !!m.material && m.material.getClassName() === 'StandardMaterial');
   if (!domes.length) return null;
-  const M = MOODS[mood];
-  const sun = towardSun(mood);
+  // `hour`: a picked hoops court's own hour (courtHours.ts, court.ownLight). The dome's sun, its glow, its clouds' light and the band at the
+  // horizon are the place's, not the golden hour's (a sun disc with an orange glow stood in the Night Rooftop's sky). Null = as before.
+  const M = hour ? { ...MOODS[mood], ...hour.light } : MOODS[mood];
+  const sun = hour ? (() => { const [x, y, z] = hour.light.sunDir, l = Math.hypot(x, y, z) || 1; return { x: -x / l, y: -y / l, z: -z / l }; })() : towardSun(mood);
   const sunC = Color3.FromHexString(M.sun), skyC = Color3.FromHexString(M.sky), grd = Color3.FromHexString(M.ground);
   const plugins: { mesh: AbstractMesh; p: SkyPlugin; key: string }[] = [];
   const configure = (e: { mesh: AbstractMesh; p: SkyPlugin; key: string }): void => {
@@ -260,6 +263,7 @@ export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, o
     const L = SKY_LOOKS[key];
     e.p.soften = L.soften; e.p.softenFrom = L.softenFrom; e.p.cover = phone ? 0 : L.clouds; e.p.cloudFrom = L.cloudFrom;
     e.p.disc = !phone && L.disc && sun.y > 0.05 ? 1 : 0;
+    if (hour) { e.p.disc = !phone && hour.sky.disc ? 1 : 0; if (!hour.sky.clouds) e.p.cover = 0; }
     if (night) { e.p.soften = 0; e.p.cover = felNightSkyClouds(tier) ? SKY_NIGHT_PARAMS.cloudCover : 0; e.p.cloudFrom = 0.2; e.p.disc = phone ? 0 : 1; }
     else if (golden) { e.p.soften = 0; e.p.cover = felSkyGoldenClouds(tier) ? SKY_GOLDEN_PARAMS.cloudCover : 0; e.p.cloudFrom = 0.2; e.p.disc = phone ? 0 : 1; }
   };
@@ -273,6 +277,7 @@ export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, o
     p.cloudShade.copyFrom(Color3.Lerp(skyC, grd, 0.45).scale(0.85));
     p.haze.copyFrom(Color3.FromHexString(hazeColor(mood)));
     p.hazeAmt = mood === 'indoorArena' ? 0 : 0.32;
+    if (hour) { p.glow = phone ? 0 : hour.sky.glow; p.haze.copyFrom(Color3.FromHexString(hour.sky.haze)); p.hazeAmt = hour.sky.hazeAmt; }
     if (night) {
       const [sx, sy, sz] = SKY_NIGHT_PARAMS.moonToward, sl = Math.hypot(sx, sy, sz);
       p.sun.set(sx / sl, sy / sl, sz / sl);
