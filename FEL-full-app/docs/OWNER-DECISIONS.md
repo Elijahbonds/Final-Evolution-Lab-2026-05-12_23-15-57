@@ -3028,3 +3028,83 @@ Each answer below is the owner's own words from the card, carried out as its own
   the repo is the send; nothing was posted anywhere. It turns each thing the scripted coat could not do into a requirement, and
   lists five points not decided yet (the skirt bones' naming, the bulk data's format, the extra colourways, piece names, any fifth
   outfit). The scripted Wayfarer Coat stays in the game as the placeholder.
+
+## Beating the fitness bars (decision card, 2026-12-26)
+
+The owner asked for questions on how to beat three kinds of product: the leading anatomy-and-exercise app, the creator
+app-builders and the coach software. These are the answers. The other products are quality bars only: nothing of theirs is
+copied (no names, art, layouts, text or look). The measured audit and the build order are in `docs/LIBRARY-VS-BAR.md`.
+
+- **What an exercise demo shows: "Both, switchable".** The player's own avatar by default, with the working muscles lit while it
+  moves. One tap peels to a separate muscle-and-skeleton anatomy figure doing the same movement.
+- **A free-rotate 3D anatomy explorer: "Yes, and tapping a muscle opens its exercises".**
+- **Who writes the training knowledge (cues, common mistakes, theory lessons, research summaries): "I draft with sources, you or a
+  coach approve".** Every claim carries its source. Nothing is public until the owner or a coach approves it.
+- **Footage: "Coaches can attach their own clips".** Otherwise demos stay fully 3D. FEL does not film or license footage of people.
+- **What creators and coaches get: "Their own branded space inside FEL".** They may sell programmes and plans, 1-to-1 coaching,
+  courses and challenges, and game content. Payments are still not live; this decides what gets built, not what is charged.
+- **What a coach must be able to do with a client:** build and assign programmes; see graded reps and results; message and check
+  in; run groups and teams.
+- **Money between FEL and coaches: "Coach pays a monthly fee, keeps client income".**
+- **What "the most premium service in fitness" means: all three.** A real human coach on top of everything, the best self-guided
+  product, and a concierge tier.
+- **Who it is for first: "Everyone, tiered".** Free game, paid training, premium coaching.
+- **Build first: "Exercise library that beats the anatomy bar".**
+- **The coach-software bar** is all the leading ones, not one product.
+
+## Fitness service card (2026-12-26)
+
+The third decision card of the day, asked from `docs/LIBRARY-VS-BAR.md` §5 and `docs/PREMIUM-FITNESS-RESEARCH.md` §6.
+Each answer is the owner's own words from the card. It builds on "Beating the fitness bars" above, whose answers stand:
+the demo is the player's avatar with the working muscles lit, switchable to an anatomy figure; a 3D explorer where
+tapping a muscle opens its exercises; knowledge drafted with sources and approved by the owner or a coach; coaches can
+attach their own clips; creators and coaches get a branded space inside FEL; the coach pays a monthly fee and keeps
+client income; premium is a human coach, the best self-guided product and a concierge tier, tiered for everyone.
+
+**The exercise library**
+
+- **173 of 942 exercise animations fail a basic motion check; fix them by fault type, with a before/after strip for
+  each: "Yes, all fault types".** Legs snapping at the loop join, hands passing through the body, feet dragging.
+  Carried out by the library lane.
+- **64 visible exercises have demos that fail the check; what players see until they are fixed: "Hide the clearly
+  broken demos".** The exercise stays on the shelf; its demo is not shown until it is fixed. Library lane.
+- **Nothing held in the hand is drawn today; draw simple original equipment in the hands: "Yes, ball and bar first".**
+  Original shapes, made here. Library lane; attaching to hands is RIG-ADJACENT and is flagged per clip.
+- **Where the muscle-and-skeleton figure comes from: "Art agent builds an original; placeholder here meanwhile".**
+  FEL owns it outright; no share-alike source is used. The brief is `docs/art-briefs/ANATOMY-FIGURE-BRIEF.md`.
+  Writing it into the repo is the send; nothing was posted anywhere.
+- **4,153 exercises are drafts players cannot see; how they are approved: "In batches by family, clean demos first".**
+  The proposed batches are `docs/LIBRARY-DRAFT-BATCHES.md`. **Nothing is approved by that file or by any agent:**
+  approval is the owner's or a coach's.
+- **Where bookmarks and viewing history are stored: "Device only for under-18s, account for adults".** A requirement
+  on slice 4 of `docs/LIBRARY-VS-BAR.md`. Not built yet.
+- **"Your library" sits inside the closed Books room, so owners cannot reach their books; open the library alone:
+  "Yes, keep owned books reachable".** `/press/library` is open; the `/press` room, the Store's Books tab and every
+  other door to the shop stay closed. One line in `lib/nav/rooms.ts`, the way `/shop/shards` is open under `/shop`.
+
+**Coaches and money**
+
+- **The code still took 15% in the coach store and 5% from free-plan coaches; change the fees: "0% on paid plans, 5% on
+  free, retire 15%".** What a coach earns from a client pays FEL by the coach's plan and nothing else: 0% on a paid
+  coach plan, 5% on the free plan. One table, `lib/fees.ts`. Payments are still not live; this changes the arithmetic
+  only. What is not coach income (the creator marketplace's 15%, the card shop, Practice Duels, the ladder) is
+  unchanged.
+  - Found while doing it, not on the card: the legacy coach block (`/api/stripe/checkout` `COACH_PROGRAM`) took **30%**.
+    It is coach income, so it now follows the same plan rule. `assumption:` the owner's "keeps client income" covers it.
+  - A consequence: the coach store's referral reward is a share of FEL's fee, so a sale by a coach on a paid plan
+    (fee 0) pays no referral reward. The store terms say FEL "may pay" one, so no policy sentence changed.
+  - `assumption:` "paid plan" is what `lib/coach-business/plan.ts` already calls Pro: an active FEL Coach or FEL
+    Facility subscription, or a coach on the store allow-list (the owner's own store).
+- **Premium coaching and concierge at launch, who can buy and who coaches: "Adults only, you as first coach".** Buyers
+  are verified adults. The owner is the first coach. Teens follow only when the guardian wording and the withdraw path
+  are live. A requirement on steps 3 and 9 of `docs/PREMIUM-FITNESS-RESEARCH.md` §5.4. Not built yet.
+- **A lawyer reads the premium pages, the camera and health data handling, and the coach terms before anything premium
+  sells: "Yes, before premium sells".** What to hand them is `docs/LEGAL-REVIEW-PACK.md`: facts from the code, and the
+  questions for counsel kept apart. It draws no legal conclusion.
+- **Most coach and store features are built but switched off, waiting on steps only the owner can do; prepare a single
+  guided switch-on session: "Yes, prepare the checklist".** `docs/SWITCH-ON-SESSION.md`, in three sessions: the coach
+  loop without money, paid training, premium coaching. Agents change nothing live.
+
+**Order of work**
+
+- **The second track while the library is built: "Finish the in-game screens phase".** Quality plan phase 3.

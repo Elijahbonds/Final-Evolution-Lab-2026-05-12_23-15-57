@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PLATFORM_FEE_RATE } from '@/lib/fees';
+import { COACH_FEE_BPS, PLATFORM_FEE_RATE } from '@/lib/fees';
 import { addressRejected } from './address';
-import { coachStorePostings, coachStoreSplit, decideReferral, nextReviewCredits, referralShareOfFee } from './money';
+import { STORE_FEE_LINE, coachStoreFeeCents, coachStorePostings, coachStoreSplit, decideReferral, nextReviewCredits, referralShareOfFee } from './money';
 import { decideCancel, decideJoin } from './policy';
 import { clipRejected, originalsDue, reviewOpening } from './reviews';
 import { openSlots } from './slots';
@@ -19,22 +19,50 @@ import { splitPayment } from '@/lib/store/split';
 import { ptParts } from '@/lib/sessions/schedule';
 
 describe('coach store money', () => {
-  it('keeps 15 percent and takes the Stripe fee from the coach', () => {
-    const split = coachStoreSplit(10000, 320);
-    expect(PLATFORM_FEE_RATE).toBe(0.15);
-    expect(split.platformFeeCents).toBe(1500);
-    expect(split.coachCents).toBe(10000 - 1500 - 320);
+  // Owner, 2026-12-26 ("0% on paid plans, 5% on free, retire 15%"). This test was 'keeps 15 percent and takes the
+  // Stripe fee from the coach': platformFeeCents 1500 → 500 (free) / 0 (paid), coachCents 8180 → 9180 / 9680, and
+  // the referral cut 300 → 100 (free) / none (paid: the cut is a share of FEL's fee, and the fee is 0).
+  it('keeps 5 percent from a free-plan coach and takes the Stripe fee from the coach', () => {
+    expect(COACH_FEE_BPS).toEqual({ free: 500, pro: 0 });
+    const fee = coachStoreFeeCents('free', 'store_program', 10000);
+    const split = coachStoreSplit(10000, 320, fee);
+    expect(split.platformFeeCents).toBe(500);
+    expect(split.coachCents).toBe(10000 - 500 - 320);
     const postings = coachStorePostings(split, 'coach');
     expect(postings.reduce((n, p) => n + p.amount, 0)).toBe(0);
     const referral = decideReferral({
       referrerUserId: 'ref', buyerUserId: 'buy', coachUserId: 'coach',
-      referrerIsAdult: true, buyerIsAdult: true, priceCents: 10000, platformFeeCents: 1500,
+      referrerIsAdult: true, buyerIsAdult: true, priceCents: 10000, platformFeeCents: split.platformFeeCents,
       renewalIndex: 0, source: 'program', billing: 'one_time', weeklyCents: null, monthCutCents: 0, share: 0.2,
       paidAt: new Date('2026-06-01T00:00:00Z'), sessionEndsAt: null,
     });
-    expect(referral.cutCents).toBe(300);
+    expect(referral.cutCents).toBe(100);
     expect(referral.cutCents).toBeLessThanOrEqual(split.platformFeeCents);
-    expect(split.coachCents).toBe(8180);
+    expect(split.coachCents).toBe(9180);
+  });
+
+  it('keeps nothing from a coach on a paid plan: the coach gets the price less the Stripe fee, and no referral is cut', () => {
+    const fee = coachStoreFeeCents('pro', 'store_program', 10000);
+    const split = coachStoreSplit(10000, 320, fee);
+    expect(split.platformFeeCents).toBe(0);
+    expect(split.coachCents).toBe(9680);
+    const postings = coachStorePostings(split, 'coach');
+    expect(postings.some((p) => p.type === 'PLATFORM_REVENUE')).toBe(false);   // the ledger refuses a zero posting
+    expect(postings.reduce((n, p) => n + p.amount, 0)).toBe(0);
+    const referral = decideReferral({
+      referrerUserId: 'ref', buyerUserId: 'buy', coachUserId: 'coach',
+      referrerIsAdult: true, buyerIsAdult: true, priceCents: 10000, platformFeeCents: split.platformFeeCents,
+      renewalIndex: 0, source: 'program', billing: 'one_time', weeklyCents: null, monthCutCents: 0, share: 0.2,
+      paidAt: new Date('2026-06-01T00:00:00Z'), sessionEndsAt: null,
+    });
+    expect(referral).toMatchObject({ cutCents: 0, reason: 'zero_cut' });
+  });
+
+  it('the 15 percent rate is the creator marketplace only, and the store line names no plan', () => {
+    expect(PLATFORM_FEE_RATE).toBe(0.15);
+    expect(STORE_FEE_LINE).toBe("FEL keeps at most 5% of the price. Stripe's card fee comes out of the coach's share. You pay one price.");
+    expect(() => coachStoreSplit(10000, 320, 10001)).toThrow();
+    expect(() => coachStoreSplit(10000, 320, -1)).toThrow();
   });
 
   it('refuses the referral guardrails', () => {
