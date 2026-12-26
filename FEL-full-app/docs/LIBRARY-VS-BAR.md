@@ -122,6 +122,74 @@ over-report on crossed-leg and hands-on-head poses; the gate in phase 3 needs an
 Most jump "pops" are hands at 15 to 19 m/s in the arm swing. They look plausible in stills. Whether they flick in motion
 is the owner's eye, not a number.
 
+### The motion guard and the fix list (slice 3, 2026-12-26)
+
+`npx tsx scripts/library-clip-quality-tests.ts` now runs in the CI suite. It reads every loop on both kit bodies with the
+audit's measures (moved to `lib/babylon/anim/authored/clipQuality.ts`) and fails on any failing loop that is not on
+`scripts/library-clip-quality-allowlist.ts`. That list can only shrink: a fixed loop must come off it, a listed loop may
+not get worse, and nothing may be added. Cold it takes about 2.5 minutes (CI allows 10; nothing is sampled); on the same
+machine a loop whose keys have not changed is not read again (about 20 seconds).
+
+**False positives fixed by rule, not by a list.** The first checks counted every frame a wrist was near the skull or two
+leg bones were near each other, so a hand held at the head and legs held crossed read as faults. The measure now counts a
+near frame only when the limb is passing (moving against the other faster than 0.3 m/s) or buried (wrist under 3.5 cm
+from the skull's centre, leg bones under 2 cm apart). 173 failing loops became **164**. Cleared: the five poses the audit
+named (`ex_copenhagen_knee`, `ex_dancer_stretch`, `ex_iron_cross_stretch`, `ex_seat_twist`, `ex_rope_crunch_kneel`) and
+four more of the same two kinds (`ex_copenhagen_raise_knee`, `ex_hip_adduction_stand`, `ex_rope_crunch_twist`,
+`ex_quad_t_rot`). Two things to know:
+
+- `ex_quad_t_rot` was on the audit's picture-certain list ("the hand merges into the head"). By the numbers it is the same
+  held pose as the seat twist the audit cleared (wrist 4.0 cm from the skull's centre against 4.8 cm). I opened the
+  audit's frames again: the hand does sink into the head on one frame. **The guard cannot see it**; it stays on the fix
+  list below as a picture finding. No approved exercise plays it.
+- `ex_kneeling_reach_rock` and `ex_flow_dog_spider_inchworm` (read fine in stills) still fail, on the planter check, not
+  on a pose check. See class D.
+- The four extra cleared loops were not photographed by me. `assumption:` they are poses like the five that were.
+
+**Controls.** The squat passes on both bodies. On the tree before 2026-12-26's fixes the same measure fails all five
+fixed loops (preacher curl and one-arm preacher curl: elbow wanders 0.37 m; machine triceps 0.19 m; kneeling rock:
+planter 0.12 to 0.16 m; jab crossover: arm in the trunk 10%); on today's tree all five pass. The guard also puts one
+fault of each kind into the squat's own frames on every run and checks that each is seen, and that a held hand and held
+crossed legs are not.
+
+**The fix list, grouped for approval by defect class.** 164 loops; 58 approved exercises play one of them. The per-loop
+line (what fails, the reading, the likely cause) is the allowlist file. "Likely" means read from the numbers and the
+builder code; only the rows marked *seen* were confirmed in a picture.
+
+| Class | Loops | Likely root cause | Where the fix lives |
+|---|---|---|---|
+| A. Arm or hand inside the trunk | 45 | A hand or elbow IK target keyed inside the body (hand target inside trunk). *Seen*: sit-up, 3/4 sit-up, russian twist, heel touch, side bend, shot put, landmine 180, back toss. | Authored clip data (the pose's `hands` / `rel` targets and poles). |
+| A2. Resting arm 1 cm inside the trunk line, whole loop | 7 | A held arm keyed at 6.3 to 7.0 cm from the spine line against a 7 cm gate. Borderline; may be a pose. `ex_decline_skull_one`'s real fault (the body bridges off the bench, *seen*) is not one this guard measures. | Needs a picture each before any change. |
+| B. One-frame pop, arm swing | 26 | Key spacing: the arms go from low to overhead between two keys a few frames apart (hands at 10 to 19 m/s). Plausible in stills. | Authored key times, if the owner's eye says they flick. |
+| B2. One-frame pop, feet and knees | 18 | Key spacing: a foot target changes sides inside one or two frames. | Authored key times. |
+| B3. One-frame pop, elbow | 16 | Elbow pole: the pole flips side between two keys, so the elbow jumps while the hand barely moves (the preacher curl's class). | Authored poles. |
+| C. Limb through limb | 2 | `ex_leg_raise_side`: the swinging leg is keyed across the standing leg (bones 2 mm apart). `ex_backtoss_standing`: the wrists pass through the skull (*seen*). | Authored targets. |
+| D. Foot planter would drag a foot (body down) | 55 | Planter band: on a lying, kneeling or all-fours loop an ankle sits in the planter's contact band while the clip slides it. **Root cause is shared code** (the planter has no notion of a floor loop), so I stopped on this class. Not confirmed on the stage; the two the audit photographed read fine. | The planter or the stage (not authored data). Owner decision. |
+| E. Loop-join jump on the stage | 3+ | Sit-up 0.276 m, russian twist 0.336 m, heel touch 0.259 m at the join **on the stage**, but every loop's keys close exactly (seam 0.000 m on all 942). So the jump is most likely added after the keys, by the stage's shared layers (not traced). | Likely shared code. Not attempted; needs tracing on the stage first. |
+| Picture only | 1 | `ex_quad_t_rot`, above. | Authored hand target. |
+
+Order inside each class: loops an approved exercise plays first, worst reading first (the allowlist file is in that order
+within a class). Loops per class:
+
+- **A:** `ex_shuttle_5105`, `ex_db_vertical_swing`, `ex_box_pushoff`, `ex_stride_jump`, `ex_situp_34`, `ex_russian_twist`, `ex_heel_touch`, `ex_seat_side_bend`, `ex_landmine_180`, `ex_rope_crunch_stand`, `ex_rope_crunch_seat`, `ex_side_bend`, `ex_bear_tap`, `ex_situp`, `ex_turn_stop`, `ex_stretch_side_reach`, `ex_shotput_standing`, `ex_shotput_tk`, `ex_shotput_hk`, `ex_shotput_split`, `ex_shotput_stepin`, `ex_shotput_single`, `ex_open_book_rock`, `ex_scoop_tk`, `ex_scoop_hk`, `ex_chop_hk`, `ex_chop_standing`, `ex_split_jump`, `ex_scoop_standing`, `ex_scoop_split`, `ex_scoop_stepin`, `ex_scoop_single`, `ex_sidetoss_standing`, `ex_sidetoss_tk`, `ex_sidetoss_hk`, `ex_sidetoss_split`, `ex_sidetoss_stepin`, `ex_sidetoss_single`, `ex_arm_swing_up`, `ex_lift_hk`, `ex_lift_standing`, `ex_stretch_reach_up`, `ex_stride_jump_cross`, `ex_band_shoulder_sink`, `ex_backtoss_standing`
+- **A2:** `ex_decline_skull_one`, `ex_decline_fly_one`, `ex_side_quad`, `ex_pos_side`, `ex_pos_clamshell`, `ex_pos_sideraise`, `ex_pos_sideer`
+- **B:** `ex_rebound_chin`, `ex_approach_jump_two_step`, `ex_broad_jump_double`, `ex_snap_down`, `ex_approach_two`, `ex_approach_jump_one_step`, `ex_approach_one`, `ex_approach_jump_three_step`, `ex_box_jump`, `ex_launch`, `ex_squat_jump_stick`, `ex_wake_up`, `ex_broad_jump_stick`, `ex_approach_jump_one_foot`, `ex_burpee`, `ex_box_jump_lat`, `ex_spiderman_lunge_walk`, `ex_power_layup`, `ex_combo_cross_between`, `ex_drop_landing`, `ex_cross_layup`, `ex_dead_bug_press`, `ex_rip_through`, `ex_db_vertical_swing`, `ex_box_pushoff`, `ex_stride_jump`
+- **B2:** `ex_butt_kick_one`, `ex_slide_run_slide`, `ex_mountain_climber`, `ex_squat_thrust`, `ex_butt_kicks`, `ex_fast_skip`, `ex_circle_hip`, `ex_bb_split_snatch`, `ex_sprint_spot`, `ex_rope_highknee`, `ex_two_point_start`, `ex_kb_split_jerk_one`, `ex_jump_stop`, `ex_change_pace_dribble`, `ex_kb_split_snatch_one`, `ex_lateral_skip`, `ex_speed_layup`, `ex_shuttle_5105`
+- **B3:** `ex_lateral_hop_stick`, `ex_bb_clean`, `ex_sl_hop_stick`, `ex_bb_power_clean`, `ex_bb_clean_press`, `ex_bb_clean_jerk`, `ex_bb_split_clean`, `ex_combo_between_behind`, `ex_fast_leg`, `ex_kb_snatch_one`, `ex_kb_snatch_two`, `ex_kb_clean_one`, `ex_kb_clean_two`, `ex_kb_clean_jerk_one`, `ex_kb_dead_clean`, `ex_bb_power_snatch`
+- **D:** `ex_flow_dog_spider_inchworm`, `ex_flow_fold_inchworm_spider`, `ex_kneeling_reach_rock`, `ex_flow_inchworm_spider_lowlunge`, `ex_flow_inchworm_spider_squat`, `ex_flow_halfsplit_spider_inchworm`, `ex_flow_dog_spider_lowlunge`, `ex_flow_dog_spider_squat`, `ex_flow_dog_spider_lizard`, `ex_flow_butterfly_ninety_kneel`, `ex_flow_butterfly_ninety_pigeon`, `ex_flow_butterfly_ninety_shinbox`, `ex_lying_leg_out`, `ex_flow_pigeon_child`, `ex_flow_pigeon_child_thread`, `ex_flow_inchworm_spider_lizard`, `ex_flow_frog_squat_spider`, `ex_flow_butterfly_squat_spider`, `ex_flow_cossack_squat_spider`, `ex_flow_cobra_child_pigeon`, `ex_flow_child_pigeon_lizard`, `ex_pushup_t`, `ex_flow_bear_inchworm_spider`, `ex_flow_ninety_butterfly_squat`, `ex_flow_fold_squat_spider`, `ex_flow_halfsplit_spider_squat`, `ex_flow_lowlunge_spider_squat`, `ex_flow_couch_lowlunge_spider`, `ex_flow_couch_lowlunge_kneel`, `ex_flow_frog_butterfly_ninety`, `ex_flow_lizard_spider_squat`, `ex_groiner`, `ex_flow_squat_spider`, `ex_flow_child_pigeon_ninety`, `ex_flow_halfsplit_kneel_ninety`, `ex_flow_dog_pigeon_ninety`, `ex_flow_lowlunge_kneel_ninety`, `ex_flow_inchworm_spider`, `ex_flow_pigeon_ninety_shinbox`, `ex_flow_lizard_pigeon_ninety`, `ex_upper_back_smr`, `ex_flow_kneel_ninety_pigeon`, `ex_flow_cobra_child`, `ex_flow_cobra_child_thread`, `ex_flow_cobra_child_frog`, `ex_flow_butterfly_ninety`, `ex_flow_fold_squat_frog`, `ex_flow_frog_child_pigeon`, `ex_flow_catcamel_child_pigeon`, `ex_flow_bear_child_pigeon`, `ex_flow_bear_child_cobra`, `ex_flow_catcamel_child_cobra`, `ex_flow_ninety_pigeon`, `ex_flow_couch_lowlunge`, `ex_slider_curl`
+
+**Unreadable only because the ball or bar is not drawn** (left on the list for the hand-held equipment work; fixing the
+hands first would be guessing where the ball is): the six shot puts, the six scoop tosses, the six side tosses,
+`ex_backtoss_standing`, `ex_landmine_180`, `ex_chop_hk`, `ex_chop_standing`, `ex_lift_hk`, `ex_lift_standing`,
+`ex_rope_crunch_stand`, `ex_rope_crunch_seat`, `ex_rebound_chin`, `ex_power_layup`, `ex_cross_layup`, `ex_speed_layup`,
+`ex_combo_cross_between`, `ex_combo_between_behind`, `ex_rip_through`, `ex_change_pace_dribble`, and the barbell and
+kettlebell cleans and snatches in B3 (a bar would also show whether the elbow jump is real).
+
+**Hidden until fixed (owner, 2026-12-26).** Seven loops broken beyond doubt in pictures draw no demo
+(`lib/library/demo.ts` `HIDDEN_DEMOS`): `ex_situp`, `ex_situp_34`, `ex_russian_twist`, `ex_heel_touch`, `ex_side_bend`,
+`ex_landmine_180`, `ex_backtoss_standing`. Eight approved exercises show the cue card instead, with their words and
+muscles unchanged.
+
 ### Screens
 
 Run: `npx tsx scripts/probes/library-audit/screens.mts <out>` (the real library screen, with the library API answered by
@@ -310,7 +378,10 @@ library files come off raw hex and hand-set sizes as each is touched.
 
 ## 7. Rig faults found on the way (not product code, not fixed)
 
-- `scripts/probes/_library-anatomy.mts`: its `ui` job looks for `card-link-<tab>`, which no longer exists.
-- `scripts/probes/visual-pass/screens-static.mts`: the `programs` page errors (`process.cwd is not a function`), and it
-  has no library page, so its `library` shot is blank.
-- `clip-quality.ts` flags crossed-leg and hands-on-head poses as faults (see the worst-20 notes).
+- `scripts/probes/_library-anatomy.mts`: the `ui` and `ttfc` jobs looked for `card-link-<tab>`, which no longer exists.
+  Changed 2026-12-26 to open the tile and press the sheet's own tab. **Not run since the change.**
+- `scripts/probes/visual-pass/screens-static.mts`: the `programs` page error (`process.cwd is not a function`) is fixed
+  (2026-12-26, picture opened: the page draws). The `library` shot is **still blank** there; use
+  `scripts/probes/library-audit/screens.mts` for the library.
+- ~~`clip-quality.ts` flags crossed-leg and hands-on-head poses as faults~~ Fixed 2026-12-26 by the held-or-through rule
+  (see "The motion guard and the fix list").
