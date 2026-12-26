@@ -20,8 +20,9 @@ const nape = (q: { a: number }): number => 0.012 * smooth(98, 128, deg(q.a));
 const seen = (f: number): number => 1 - Math.max(0, 1 - f) ** 2.2;
 /** Hair painted on the scalp itself (scalpPaint.ts), the way the finished pair's was: solid under the hair, a few millimetres of soft edge at the line, thinning down a fade. */
 function painted(c: Ctx, S: Scalp, o: { fade?: (q: Spot) => number; most?: number; seam?: (p: V3) => number; reach?: number } = {}): void {
-  c.g.skin = (a, b, p) => { if (p[1] < S.low(a) - 0.02) return 0; const e = S.edge(a, b, p); if (e < -0.006) return 0; const q: Spot = { a, b, d: norm(p), p, r: len(p), e, y: p[1] };
-    return (o.most ?? 0.96) * smooth(-0.005, (o.reach ?? 0.009) + nape(q), e + 0.6 * Scalp.ragged(p)) * seen(o.fade?.(q) ?? 1) * (o.seam?.(p) ?? 1); };
+  // (not on the ear: it stands off the skull this is measured on, and a dyed bob painted its rim)
+  c.g.skin = (a, b, p) => { if (p[1] < S.low(a) - 0.02) return 0; const e = S.edge(a, b, p); if (e < -0.006) return 0; const r = len(p), ear = Math.abs(a) > 60 * DEG && Math.abs(a) < 125 * DEG && p[1] < c.k.L.ear.top + 0.01 ? smooth(0.006, 0.003, r - c.k.r(a, b)) : 1; if (ear <= 0) return 0; const q: Spot = { a, b, d: norm(p), p, r, e, y: p[1] };
+    return ear * (o.most ?? 0.96) * smooth(-0.005, (o.reach ?? 0.009) + nape(q), e + 0.6 * Scalp.ragged(p)) * seen(o.fade?.(q) ?? 1) * (o.seam?.(p) ?? 1); };
 }
 /** Short fine hairs across the hairline, from one temple to the other: no head of hair starts on a drawn line. They grow just outside it and lie back into the hair. */
 function shorts(c: Ctx, S: Scalp, skip?: (q: Spot) => boolean): void {

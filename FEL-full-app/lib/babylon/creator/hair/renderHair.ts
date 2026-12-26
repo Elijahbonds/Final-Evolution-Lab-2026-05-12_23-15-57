@@ -266,7 +266,7 @@ function libraryTextures(scene: Scene, phone: boolean): { albedo: Texture; norma
 export function scalpInk(h: ResolvedHair): RGB {
   const c = rgb(h.colour), hi = Math.pow(Math.max(...c), 2.2), up = 1.5 - 0.4 * sm(0.03, 0.25, hi), lo = [0.021, 0.0165, 0.014], pale = sm(0.12, 0.4, 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2), skin = rgb(h.skin);
   // (between pale hairs the scalp shows in their shade too. All scalp and no hair, a pale or a red hairline was a card's torn edge on bare skin: seen in the 1v1, 2026-12-26)
-  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi)); return own * (1 - 0.45 * pale) + 0.45 * pale * 0.68 * Math.pow(skin[j], 2.2); }) as RGB;
+  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi)); return own * (1 - 0.25 * pale) + 0.25 * pale * 0.68 * Math.pow(skin[j], 2.2); }) as RGB;
 }
 /** How much the painted hairline breaks up hair by hair (0..1): dark hair's is a shadow and reads as one, a fair or a red one's was a smear. */
 export function scalpGrain(h: ResolvedHair): number { return sm(0.05, 0.3, Math.pow(Math.max(...rgb(h.colour)), 2.2)); }
