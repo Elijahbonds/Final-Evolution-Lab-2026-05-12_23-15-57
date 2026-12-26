@@ -44,7 +44,7 @@ export function StoryEndCard({ ending, exit, onExplore }: { ending: ChapterEndin
         )}
         <div className="flex flex-col gap-2 pt-1 sm:flex-row">
           <button type="button" data-testid="story-end-explore" onClick={(e) => { e.currentTarget.blur(); onExplore(); }}
-            className="min-h-[44px] flex-1 rounded-xl bg-[#00E5FF] px-4 font-bold text-black">Keep exploring</button>
+            className="min-h-[44px] flex-1 rounded-xl bg-[#00E5FF] px-4 font-bold text-black">{ending.next ? 'Next chapter' : 'Keep exploring'}</button>
           <a href={exit.href} data-testid="story-end-exit"
             className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-white/25 px-4 font-bold text-white/90">{exit.label}</a>
         </div>

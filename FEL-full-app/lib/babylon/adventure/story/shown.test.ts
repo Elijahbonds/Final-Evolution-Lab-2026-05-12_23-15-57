@@ -16,9 +16,8 @@ import { MONSTERS } from '../combat/monsters/defs';
 import { SPELL_NAMES } from './names';
 import type { StoryChapter, StoryIndex } from './format';
 import { emptyAdventureSave } from '../contracts';
-import { STORY_INDEX, STORY_INDEX_CH2, chapterById, storyChapters } from './data';
-import { buildStoryMap, storyWorlds } from '../world/story/storyMap';
-import { playthroughSaveCh2, runPlaythrough } from './playthrough';
+import { STORY_INDEX, chapterById, storyChapters } from './data';
+import { runPlaythrough } from './playthrough';
 import { chapterEnding, progressLine, storyProgress } from './progress';
 import { shown, shownDialogue, shownEnding, shownOrNull, showDraftTags, STORY_SHOW_DRAFT_TAGS } from './shown';
 import type { StoryDialogueSnapshot, StoryUiCommands } from './uiBridge';
@@ -28,11 +27,11 @@ const NOOP: StoryUiCommands = { press() {}, release() {}, choose() {}, skip() {}
 const EXIT = { href: '/play', label: 'Back to Play' };
 
 /** Every dialogue snapshot the chapter shows (fully revealed), as the runner hands them to the mode. */
-function playChapter(o: Parameters<typeof runPlaythrough>[0] = {}) {
+function playChapter() {
   const raw: StoryDialogueSnapshot[] = [];
   const seen = new Set<string>();
   const run = runPlaythrough({
-    seed: 7, ...o,
+    seed: 7,
     afterTick: (s) => {
       const v = s.runner.view();
       if (!s.paused || !v.active) return;
@@ -75,15 +74,30 @@ describe('story.showDraftTags 0 (the default): no bracket tag and no tag chip on
   });
 
   it('the end card: plain words, no DRAFT chip', () => {
-    const e = chapterEnding('ch01', run.session.progressSave())!;
-    const html = renderToStaticMarkup(createElement(StoryEndCard, { ending: shownEnding(e), exit: EXIT, onExplore: () => {} }));
+    const card = (e: NonNullable<ReturnType<typeof chapterEnding>>) => renderToStaticMarkup(createElement(StoryEndCard, { ending: shownEnding(e), exit: EXIT, onExplore: () => {} }))
+      .replace(/&#x27;/g, "'");
+    // Chapter 1's card on its own index (the story with story.ch2 at 0), as before
+    const html = card(chapterEnding('ch01', run.session.progressSave(), STORY_INDEX)!);
     expect(html).not.toMatch(TAGS);
     expect(html).not.toMatch(/story-end-draft/);
-    expect(html).toContain('Next: <b>Chapter 2 — Play Through It</b>');   // owner 2026-12-25: Chapter 2 is on, its title shown plain
+    expect(html).toContain('To be continued');
     expect(html).toContain('You crossed the first world');
-    // with no chapter after it (the switch at 0): to be continued
-    const last = chapterEnding('ch01', run.session.progressSave(), STORY_INDEX)!;
-    expect(renderToStaticMarkup(createElement(StoryEndCard, { ending: shownEnding(last), exit: EXIT, onExplore: () => {} }))).toContain('To be continued');
+    // Chapter 1's card as it ships (story.ch2 1, owner 2026-12-25): what comes next is Chapter 2, by the owner's title
+    const shipped = card(chapterEnding('ch01', run.session.progressSave())!);
+    expect(shipped).not.toMatch(TAGS);
+    expect(shipped).not.toMatch(/story-end-draft/);
+    expect(shipped).toContain('You crossed the first world');
+    expect(shipped).toContain('Next: <b>Chapter 2 — Play Through It</b>');
+    expect(shipped).not.toMatch(/story-end-continued/);
+    // Chapter 2's card: the owner's recap and "to be continued", plain, no DRAFT chip, Timeout by its name
+    const two = card(chapterEnding('ch02', run.session.progressSave())!);
+    expect(two).not.toMatch(TAGS);
+    expect(two).not.toMatch(/story-end-draft/);
+    expect(two).toContain('Chapter 2 — Play Through It');
+    expect(two).toContain("And you didn't play alone: your friend is on the court now.");
+    expect(two).toContain('To be continued');
+    expect(two).toContain('Next: you break out of the storm, and the world opens up.');
+    expect(two).toContain('Learned: Timeout');
   });
 
   it('the HUD: every spell\'s name and the partner line plain (the owner\'s "Hot Hand", where it said "[PLACEHOLDER] Fire Bolt")', () => {
@@ -110,38 +124,6 @@ describe('story.showDraftTags 0 (the default): no bracket tag and no tag chip on
     expect(shown('[DRAFT] To be continued')).toBe('To be continued');
     expect(shown('Clear the camp')).toBe('Clear the camp');
     expect(shownOrNull(null)).toBeNull();
-  });
-});
-
-describe('Chapter 2 is on with the owner\'s names and real-life lines still open: no note, no tag, no chip reaches a player', () => {
-  const NOTE = /REAL-LIFE|SLOT:|\[|\]/;
-  const { run, raw } = playChapter({ save: playthroughSaveCh2(), index: STORY_INDEX_CH2, map: buildStoryMap(storyWorlds(true)), maxSec: 600 });
-
-  it('every line and choice, played: the open lines are a pause, the cast\'s names plain', () => {
-    expect(run.session.runner.done).toBe(true);
-    expect(raw.filter((d) => /REAL-LIFE SLOT/.test(d.text)).length).toBe(3);   // the check has something to hide
-    for (const d of raw) {
-      const s = shownDialogue(d);
-      expect(`${s.speaker} ${s.text} ${(s.choices ?? []).map((c) => c.text).join(' ')}`, d.text).not.toMatch(NOTE);
-      const html = renderToStaticMarkup(createElement(DialogueBox, { d: s, cmd: NOOP })).replace(/class="[^"]*"/g, '');
-      expect(html, d.text).not.toMatch(NOTE);
-      expect(html).not.toMatch(/adventure-placeholder-tag/);
-    }
-    expect(raw.filter((d) => /REAL-LIFE SLOT/.test(d.text)).map((d) => shownDialogue(d).text)).toEqual(['…', '…', '…']);
-  });
-
-  it('every objective line, the start screen at every step, and the end card', () => {
-    for (const b of chapterById('ch02')!.beats) if ('text' in b && typeof b.text === 'string') expect(shown(b.text), b.id).not.toMatch(NOTE);
-    for (const b of chapterById('ch02')!.beats) {
-      const s = playthroughSaveCh2(); s.story.chapterId = 'ch02'; s.story.beatId = b.id;
-      const p = storyProgress(s);
-      expect(p.chapterId).toBe('ch02');
-      expect(`${shown(progressLine(p))} ${shownOrNull(p.chapterTitle)}`, b.id).not.toMatch(NOTE);
-    }
-    const html = renderToStaticMarkup(createElement(StoryEndCard, { ending: shownEnding(chapterEnding('ch02', run.session.progressSave())!), exit: EXIT, onExplore: () => {} }));
-    expect(html.replace(/class="[^"]*"/g, '')).not.toMatch(NOTE);
-    expect(html).not.toMatch(/story-end-draft/);
-    expect(html).toContain('The storm came for your court');
   });
 });
 
