@@ -8,7 +8,7 @@ import { readToast } from '@/components/ui/fel/toast';
 import { Loader2, Shirt, Palette, Check, Coins, Sparkles, Undo2, Redo2, Shuffle, Lock, Unlock, Camera, RotateCw, SplitSquareHorizontal, FlipHorizontal, ClipboardPaste, Sun, X } from 'lucide-react';
 import { newIdempotencyKey } from '@/lib/wallet/client';
 import { LookConsent } from '@/components/creator/look-consent';
-import { readConsent, readLocalLook, writeConsent, writeLocalLook, type StoredConsent } from '@/lib/creator/localLook';
+import { askForDeviceLook, readConsent, readLocalLook, writeConsent, writeLocalLook, type StoredConsent } from '@/lib/creator/localLook';
 import { closetSaveRequest, decideLookHold } from '@/lib/creator/lookPrivacy';
 import { invalidateIdentity } from '@/lib/babylon/core/characterPipeline';
 import { canEquip as canEquipItem } from '@/lib/closet/ownership';
@@ -204,6 +204,10 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   const opened = useRef<string | null>(null);
   /** The server gave no answer: what is on screen is the device's copy, not the account's. */
   const unread = useRef(false);
+  /** The account has no saved character and this device keeps one: the player is asked which to open (askForDeviceLook). */
+  const [askDevice, setAskDevice] = useState(false);
+  /** Until the answer, and after "Start fresh" until the first save, the device's copy is not written to. */
+  const deviceKept = useRef(false);
   // ── CREATOR-PLAN phase 4d: the Studio's own state (none of it is saved; it is how the editor is looked at) ──
   const studioApi = useRef<StudioApi | null>(null);
   const [partSel, setPartSel] = useState<string | null>(null);
@@ -278,6 +282,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
           let nextFace: StoredFace = { ...defaultFace(), ...(j.look?.face ?? {}) };
           // The server copy is whatever the hold allowed. The device copy wins for the rest (phase 4a: per slot).
           if (!hold.uploadLook && local?.face) nextFace = { ...local.face };
+          else if (askForDeviceLook(j.look?.face, local)) { deviceKept.current = true; setAskDevice(true); }
           else if (local?.face && !hold.uploadNumbers) nextFace = mergeDeviceNumbers(nextFace, local.face) as unknown as StoredFace;
           const serverEquipped = { ...defaultEquipped(), ...(j.look?.equipped ?? {}) };
           loadSlots(nextFace, slotBodyOf(kind), !hold.uploadLook && local?.equipped ? { ...defaultEquipped(), ...local.equipped } : serverEquipped);
@@ -296,7 +301,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   const storedFace = useMemo(() => buildStoredFace(allSlots, activeId), [allSlots, activeId]);
   const activeEquippedNow = useMemo(() => ({ ...defaultEquipped(), ...(allSlots.find((s) => s.id === activeId)?.equipped ?? {}) }), [allSlots, activeId]);
   useEffect(() => {
-    if (!hydrated.current || loading || studioEdit) return;   // a Studio character is not the device's look
+    if (!hydrated.current || loading || studioEdit || deviceKept.current) return;   // a Studio character is not the device's look
     // opening is not a change: only what the player does here reaches the saved look (with nothing saved yet, the look the server gave starts one)
     const shown = JSON.stringify([allSlots, activeId, jersey]), kept = readLocalLook();
     if (opened.current === null) { opened.current = shown; if (kept || unread.current) return; }
@@ -318,6 +323,14 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
     setSavedSig(JSON.stringify([list, r.active]));
     baseline.current = new Map(list.map((s) => [s.id, s]));
   }
+  /** "Use it": the device's characters open here, not saved yet; Save Look is what sends them to the account. */
+  const useDeviceLook = () => {
+    const local = readLocalLook(); setAskDevice(false); deviceKept.current = false; if (!local?.face) return;
+    opened.current = null;
+    loadSlots({ ...local.face }, slotBodyOf(serverBody), { ...defaultEquipped(), ...(local.equipped ?? {}) });
+    if (local.jersey) setJersey(sanitizeJersey(local.jersey));
+    setSavedSig('device');
+  };
   /** Go to a slot of `next` (the slot list after an operation), keeping each slot's own undo history. */
   const goTo = (next: CreatorSlotV2[], id: string) => {
     stash.current.set(selectedId, hist);
@@ -696,6 +709,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
       walkDo('saved');
       cue('saved');
       writeConsent(consent);
+      deviceKept.current = false;
       writeLocalLook({ ...(readLocalLook() ?? {}), face: out as FaceConfig, equipped: eqOut, jersey });
       invalidateIdentity(); // next spawn picks up the new look everywhere
       toast.success(adult
@@ -790,6 +804,19 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             <div className="mb-1.5 font-display text-[12px] uppercase tracking-[0.2em] text-white/50">Light — each venue&apos;s</div>
             <div className="flex flex-wrap gap-1.5">{STUDIO_VENUES.map((v) => <button key={v.id} type="button" className={hudBtn} style={on(venue === v.id)} onClick={() => setVenue(v.id)}>{v.label}</button>)}</div>
             <p className="mt-2 text-[12px] text-white/50">Poses and light are for looking only — they never change the look or the save.</p>
+          </div>
+        )}
+
+        {askDevice && (
+          <div role="dialog" aria-modal="true" aria-label="Use the character saved on this device?" className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-4 md:items-center">
+            <div className="w-full max-w-[420px] rounded-2xl border border-[#FFD700]/40 bg-[#0c0c11] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white">
+              <p className="font-display text-[20px] font-bold leading-tight">Use the character saved on this device?</p>
+              <p className="mt-2 text-[14px] text-white/70">Your account has no saved character yet. Nothing is saved to it until you press Save Look.</p>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button type="button" autoFocus onClick={useDeviceLook} className="min-h-[48px] rounded-lg bg-[#FFD700] px-3 font-display text-[14px] font-bold uppercase text-black">Use it</button>
+                <button type="button" onClick={() => setAskDevice(false)} className="min-h-[48px] rounded-lg border border-white/25 px-3 font-display text-[14px] font-bold uppercase text-white">Start fresh</button>
+              </div>
+            </div>
           </div>
         )}
 
