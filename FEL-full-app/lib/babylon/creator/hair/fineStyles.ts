@@ -272,7 +272,8 @@ interface Ropes { /** how far a strand may leave its own path to save triangles 
 /** Ropes of hair, each from its own root, falling the way loose hair does. */
 function ropes(c: Ctx, o: Ropes): Scalp {
   const S = new Scalp(c.k), g = c.g, L = c.k.L, all: { P: V3[]; N: V3[]; r: number; cut: number; id: number }[] = [], y = c.sway > 0 ? swingFrom(L) : -9, px = o.part ?? 0;
-  const from = rootsOf(c, S, o.gap * at(c, 1, o.r < 0.0045 ? 1.38 : 1.22, 1.9), 500, { inside: 0.003, close: o.back ? 0.66 : 1, row: !o.back, dense: (q) => (o.back ? 1 : mix(1, (o.r * 1.2 + 0.0035) / o.gap, Math.max(smooth(0.024, 0.012, q.e) * smooth(100, 60, deg(q.a)), smooth(0.06, 0.045, q.e) * smooth(62, 45, deg(q.a)), smooth(0.75, 0.9, q.d[1]) * smooth(0.02, -0.02, q.p[2]), 0.9 * smooth(0.02, 0.009, Math.abs(q.p[0] - px)) * smooth(-0.03, 0, q.p[2])))) });
+  // (a larger head has its braids a little further apart, not more of them: the count is what a frame can carry)
+  const from = rootsOf(c, S, o.gap * Math.max(1, L.halfWidth / 0.0775) * at(c, 1, o.r < 0.0045 ? 1.38 : 1.22, 1.9), 500, { inside: 0.003, close: o.back ? 0.66 : 1, row: !o.back, dense: (q) => (o.back ? 1 : mix(1, (o.r * 1.2 + 0.0035) / o.gap, Math.max(smooth(0.024, 0.012, q.e) * smooth(100, 60, deg(q.a)), smooth(0.06, 0.045, q.e) * smooth(62, 45, deg(q.a)), smooth(0.75, 0.9, q.d[1]) * smooth(0.02, -0.02, q.p[2]), 0.9 * smooth(0.02, 0.009, Math.abs(q.p[0] - px)) * smooth(-0.03, 0, q.p[2])))) });
   // the scalp between the roots is painted: hair, and a thin paler parting where two roots' shares meet (as the owner's own locs have it)
   painted(c, S, { most: 0.98, seam: (p) => { let a = 9, b = 9; for (const q of from) { const d = Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return 1 - 0.02 * smooth(0.003, 0.0006, b - a); } });
   shorts(c, S);
