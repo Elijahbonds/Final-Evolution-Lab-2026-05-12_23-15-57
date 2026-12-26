@@ -287,21 +287,29 @@ const preacherWrist = (deg: number): V3 => {
 /** The bottom of the rep: the arm long down the pad, a few degrees short of locked. The top: the forearm 64° above level, the
  *  fists in front of the shoulders (at 138° the open hands stood in front of the face on the stage). */
 const PREACHER_LONG = 12, PREACHER_TOP = 110;
-function preacher(scene: Scene, sk: Skeleton, name: string, single: boolean): AnimationGroup | null {
+/**
+ * A rep at the preacher pad between two elbow angles, the elbow held on its point of the pad and the wrist on the forearm's arc,
+ * solved at every sixth of the way (`single`: the left arm stays long). `from` is the rest pose; [out, hold, back] in seconds.
+ */
+export function padElbowRep(scene: Scene, sk: Skeleton, name: string, single: boolean, from: number, to: number, [out, hold, back]: [number, number, number], sec: number): AnimationGroup | null {
   const pose = (deg: number): Pose => {
     const r = preacherWrist(deg), l = preacherWrist(single ? PREACHER_LONG : deg);
     // handsAt (this body's own metres): a pad is a thing in the room, so the wrist is not re-scaled by the arm's length as `hands` is
     return { ...PREACHER_BASE, handsAt: { Right: r, Left: [-l[0], l[1], l[2]] }, poles: bothDir(0.1, -1, 0.3) };
   };
   const ease = (u: number) => u * u * (3 - 2 * u);
-  const [up, hold, down] = [0.8, 0.2, 1.0], N = 6;   // 2.3 s with the 0.3 s rest, as before
-  const keys: ExKey[] = [{ ...pose(PREACHER_LONG), t: 0, hold: true }];
-  for (let n = 1; n < N; n++) keys.push({ ...pose(PREACHER_LONG + (PREACHER_TOP - PREACHER_LONG) * ease(n / N)), t: (up * n) / N });
-  keys.push({ ...pose(PREACHER_TOP), t: up, hold: true }, { ...pose(PREACHER_TOP), t: up + hold, hold: true });
-  for (let n = 1; n < N; n++) keys.push({ ...pose(PREACHER_TOP + (PREACHER_LONG - PREACHER_TOP) * ease(n / N)), t: up + hold + (down * n) / N });
-  keys.push({ ...pose(PREACHER_LONG), t: up + hold + down, hold: true });
-  return loop(scene, sk, name, 2.3, keys, { pivot: true });
+  const N = 6;
+  const keys: ExKey[] = [{ ...pose(from), t: 0, hold: true }];
+  for (let n = 1; n < N; n++) keys.push({ ...pose(from + (to - from) * ease(n / N)), t: (out * n) / N });
+  keys.push({ ...pose(to), t: out, hold: true }, { ...pose(to), t: out + hold, hold: true });
+  for (let n = 1; n < N; n++) keys.push({ ...pose(to + (from - to) * ease(n / N)), t: out + hold + (back * n) / N });
+  keys.push({ ...pose(from), t: out + hold + back, hold: true });
+  return loop(scene, sk, name, sec, keys, { pivot: true });
 }
+/** The elbow angles of the pad's two ends, for the machine that shares it (exerciseFamilies8.ts ex_machine_triceps). */
+export const PAD_ELBOW = { long: PREACHER_LONG, bent: PREACHER_TOP } as const;
+// 2.3 s with the 0.3 s rest, as before
+const preacher = (scene: Scene, sk: Skeleton, name: string, single: boolean): AnimationGroup | null => padElbowRep(scene, sk, name, single, PREACHER_LONG, PREACHER_TOP, [0.8, 0.2, 1.0], 2.3);
 /** The concentration curl: seated, leaning over, the right elbow braced inside the right thigh: the dumbbell curls up. */
 function concentration(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const base: Pose = { ...SEATED, bones: { ...SEATED.bones, Hips: [30, 0, 0], Spine: [10, 0, 0], Neck: [-20, 0, 0] }, feet: both(0.30, ANKLE, 0.44), kneePoles: bothDir(0.5, 0.3, 1), hipsY: SEAT_Y };

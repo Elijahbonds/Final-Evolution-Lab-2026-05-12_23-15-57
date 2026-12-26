@@ -21,7 +21,7 @@ import { PROP_SHAPES } from '@/lib/library/demo';
 
 const BODIES = { male: 'public/models/candidates/fel-kit-male.glb', female: 'public/models/candidates/fel-kit-female.glb' } as const;
 type Body = keyof typeof BODIES;
-const CLIPS = ['ex_jab_crossover', 'ex_pos_kneerock', 'ex_preacher_curl', 'ex_preacher_curl_one'] as const;
+const CLIPS = ['ex_jab_crossover', 'ex_pos_kneerock', 'ex_preacher_curl', 'ex_preacher_curl_one', 'ex_machine_triceps'] as const;
 const BODY_LIST = Object.keys(BODIES) as Body[];
 const rigs: Partial<Record<Body, { scene: Scene; sk: Skeleton; bind: Map<TransformNode, { p: Vector3; q: Quaternion }>; clips: Map<string, AnimationGroup> }>> = {};
 
@@ -171,6 +171,40 @@ describe.each(['ex_preacher_curl', 'ex_preacher_curl_one'])('%s: the elbows stay
   });
 });
 
+// ANIM-FIX-2 (2026-12-26, an extension of the three-clip approval: the same defect class as the preacher curl). The machine
+// triceps extension sits at the same pad; its arms-long pose carried the same upward elbow pole (0.3, 1, 0.4).
+describe('ex_machine_triceps: the elbows stay on the pad', () => {
+  it('no elbow rises to the shoulders or swings out to the side', () => {
+    const bad: string[] = [];
+    for (const body of BODY_LIST) frames(body, 'ex_machine_triceps').forEach((f, i) => {
+      for (const s of ['Left', 'Right']) {
+        const e = f[`${s}ForeArm`], sh = f[`${s}Arm`];
+        const out = Math.abs(Vector3.Dot(trunk(f, e).off, trunk(f, e).right));
+        if (e.y > sh.y - 0.12 || out > 0.24) bad.push(`${body} frame ${i} ${s}: ${(e.y - sh.y).toFixed(3)} m to the shoulder, ${out.toFixed(3)} m out`);
+      }
+    });
+    expect(bad).toEqual([]);
+  });
+  it('each elbow stays within 3 cm of one point through the rep', () => {
+    for (const body of BODY_LIST) {
+      const fs = frames(body, 'ex_machine_triceps');
+      for (const s of ['Left', 'Right']) {
+        const e = fs.map((f) => f[`${s}ForeArm`]);
+        expect(Math.max(...e.map((p) => Vector3.Distance(p, e[0]))), `${body} ${s}`).toBeLessThan(0.03);
+      }
+    }
+  });
+  it('starts bent with the hands up by the shoulders and pushes the arms long down the pad, both arms together', () => {
+    for (const body of BODY_LIST) {
+      const fs = frames(body, 'ex_machine_triceps');
+      const dy = fs.map((f) => f.RightHand.y - f.RightForeArm.y);
+      expect(dy[0], `${body} start`).toBeGreaterThan(0.15);
+      expect(Math.min(...dy), `${body} long`).toBeLessThan(-0.10);
+      for (const f of fs) expect(Math.abs(f.LeftHand.y - f.RightHand.y), `${body} sides`).toBeLessThan(0.02);
+    }
+  });
+});
+
 describe('the preacher pad the stage draws', () => {
   it('slopes down and away under the upper arm, its top face just under the elbow', () => {
     const pad = PROP_SHAPES.preacher[1];
@@ -186,7 +220,7 @@ describe('the preacher pad the stage draws', () => {
   });
 });
 
-describe('all three loops', () => {
+describe('all the fixed loops', () => {
   it('still close (the last frame is the first)', () => {
     for (const body of BODY_LIST) for (const clip of CLIPS) {
       const fs = frames(body, clip);
