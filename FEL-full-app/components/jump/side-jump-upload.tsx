@@ -93,7 +93,7 @@ export function SideJumpUpload({ kind, decode, storage }: { kind: SideKind; deco
       {phase.kind === 'reading' ? (
         <div data-side-reading className="space-y-2">
           <p className="text-[16px] text-white/80">Reading every frame on this phone{phase.total ? `: ${phase.done} of ${phase.total}` : '…'}</p>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#00FF9D]" style={{ width: `${phase.total ? Math.round((phase.done / phase.total) * 100) : 3}%` }} /></div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-white/10"><div className="h-full bg-fel-emerald" style={{ width: `${phase.total ? Math.round((phase.done / phase.total) * 100) : 3}%` }} /></div>
           <button type="button" onClick={() => abortRef.current?.abort()} className="min-h-12 text-[16px] font-bold text-white/80 underline">Stop</button>
         </div>
       ) : null}

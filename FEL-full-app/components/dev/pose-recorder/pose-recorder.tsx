@@ -404,13 +404,13 @@ export default function PoseRecorder() {
 
   return (
     <div className="min-h-screen bg-[#07090d] p-4 font-mono text-xs text-white">
-      <h1 className="text-lg font-bold text-[#00E5FF]">Pose recorder (dev)</h1>
+      <h1 className="text-lg font-bold text-fel-cyan">Pose recorder (dev)</h1>
       <p className="mt-1 text-white/50">
         Record your own moves to tune the movement-play detectors. Stand about 3 m back, whole body in the shot.
       </p>
 
-      <section className="mt-3 max-w-4xl rounded-lg border border-[#00FF9D]/30 bg-[#00FF9D]/5 p-3 leading-relaxed text-white/80">
-        <b className="text-[#00FF9D]">NUMBERS ONLY. NOTHING IS UPLOADED.</b> The camera picture is shown on this page and
+      <section className="mt-3 max-w-4xl rounded-lg border border-fel-emerald/30 bg-fel-emerald/5 p-3 leading-relaxed text-white/80">
+        <b className="text-fel-emerald">NUMBERS ONLY. NOTHING IS UPLOADED.</b> The camera picture is shown on this page and
         nowhere else. It is never saved and never sent. What is kept is the 33 body points per frame (positions and
         visibility), in this tab&apos;s memory, until you download them as one .json file to this Mac. This page sends
         nothing to any server. The only network use is the pose model&apos;s one-time download from this site (/pose).
@@ -433,26 +433,26 @@ export default function PoseRecorder() {
                   {live.present ? 'BODY' : 'NO BODY'}
                 </span>
                 {live.hint && (
-                  <span className={`rounded bg-black/70 px-2 py-1 ${live.ok ? 'text-white/70' : 'text-[#FFD700]'}`}>{live.hint}</span>
+                  <span className={`rounded bg-black/70 px-2 py-1 ${live.ok ? 'text-white/70' : 'text-fel-gold'}`}>{live.hint}</span>
                 )}
               </div>
             )}
 
             {runView && (
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/35 p-6 text-center">
-                <div className="text-3xl font-bold text-[#00E5FF]">{runView.spec.label}</div>
+                <div className="text-3xl font-bold text-fel-cyan">{runView.spec.label}</div>
                 <div className="mt-3 max-w-3xl text-2xl leading-snug text-white">{runView.spec.prompt}</div>
                 {runView.stage === 'lead' && (
                   <div className="mt-6 text-2xl text-white/70">Get in place… {runView.n}</div>
                 )}
                 {runView.stage === 'count' && (
-                  <div className="mt-4 text-[9rem] font-bold leading-none text-[#FFD700]">{runView.n}</div>
+                  <div className="mt-4 text-[9rem] font-bold leading-none text-fel-gold">{runView.n}</div>
                 )}
                 {runView.stage === 'go' && (
                   <>
-                    <div className="mt-4 text-7xl font-bold text-[#00FF9D]">GO · {runView.n}</div>
+                    <div className="mt-4 text-7xl font-bold text-fel-emerald">GO · {runView.n}</div>
                     <div className="mt-4 h-3 w-2/3 overflow-hidden rounded bg-white/15">
-                      <div className="h-full bg-[#00FF9D]" style={{ width: `${Math.min(100, runView.progress * 100)}%` }} />
+                      <div className="h-full bg-fel-emerald" style={{ width: `${Math.min(100, runView.progress * 100)}%` }} />
                     </div>
                   </>
                 )}
@@ -462,13 +462,13 @@ export default function PoseRecorder() {
             {cam !== 'live' && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
                 {cam === 'off' || cam === 'error' ? (
-                  <button onClick={startCamera} className="rounded-lg bg-[#00E5FF] px-5 py-3 text-sm font-bold text-black">
+                  <button onClick={startCamera} className="rounded-lg bg-fel-cyan px-5 py-3 text-sm font-bold text-black">
                     Start camera
                   </button>
                 ) : (
                   <p className="text-sm text-white/70">{cam === 'camera' ? 'Waiting for the camera…' : 'Loading the pose model…'}</p>
                 )}
-                {err && <p className="max-w-lg text-[#FF3366]">{err}</p>}
+                {err && <p className="max-w-lg text-fel-crimson">{err}</p>}
               </div>
             )}
           </div>
@@ -476,7 +476,7 @@ export default function PoseRecorder() {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               onClick={recordRemaining} disabled={cam !== 'live' || busy || !remaining}
-              className="rounded bg-[#00E5FF] px-3 py-2 font-bold text-black disabled:opacity-30"
+              className="rounded bg-fel-cyan px-3 py-2 font-bold text-black disabled:opacity-30"
             >
               Record all remaining ({remaining})
             </button>
@@ -526,8 +526,8 @@ export default function PoseRecorder() {
           </label>
 
           {set === 'capture' && (
-            <section className="flex flex-col gap-2 rounded-lg border border-[#FFD700]/30 bg-[#FFD700]/5 p-3 text-white/80">
-              <b className="text-[#FFD700]">Mirror capture: adults only, an alias, never a name.</b>
+            <section className="flex flex-col gap-2 rounded-lg border border-fel-gold/30 bg-fel-gold/5 p-3 text-white/80">
+              <b className="text-fel-gold">Mirror capture: adults only, an alias, never a name.</b>
               <div className="flex gap-2">
                 <label className="flex flex-1 flex-col gap-1">
                   Person
@@ -564,11 +564,11 @@ export default function PoseRecorder() {
               return (
                 <li
                   key={s.id}
-                  className={`flex items-center gap-2 rounded border px-2 py-1.5 ${active ? 'border-[#00E5FF] bg-[#00E5FF]/10' : 'border-white/10'}`}
+                  className={`flex items-center gap-2 rounded border px-2 py-1.5 ${active ? 'border-fel-cyan bg-[#00E5FF]/10' : 'border-white/10'}`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="text-white">{i + 1}. {s.label}</div>
-                    <div className={t && bodyPct < 90 ? 'text-[#FFD700]' : 'text-white/50'}>
+                    <div className={t && bodyPct < 90 ? 'text-fel-gold' : 'text-white/50'}>
                       {t
                         ? `${t.frames.length} frames · ${t.detectFps} fps · body ${bodyPct}% · ${((t.endT - t.goT) / 1000).toFixed(1)} s`
                         : `${s.seconds} s after GO`}
@@ -595,7 +595,7 @@ export default function PoseRecorder() {
           </label>}
           <button
             onClick={download} disabled={!takeCount || busy || (set === 'capture' && !captureMeta)}
-            className="rounded-lg bg-[#00FF9D] px-3 py-3 text-sm font-bold text-black disabled:opacity-30"
+            className="rounded-lg bg-fel-emerald px-3 py-3 text-sm font-bold text-black disabled:opacity-30"
           >
             Download all takes (.json): {takeCount} take{takeCount === 1 ? '' : 's'}, ~{((totalFrames * BYTES_PER_FRAME) / 1e6).toFixed(1)} MB
           </button>

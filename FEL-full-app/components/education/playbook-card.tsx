@@ -10,11 +10,11 @@ import { LEARN_PATH, PLAYBOOK_PATH } from '@/lib/education/links';
 export function PlaybookCard() {
   return (
     <section data-playbook-card className="mx-auto max-w-[900px] px-4 pt-6">
-      <div className="rounded-2xl border border-[#00FF9D]/25 bg-[#00FF9D]/[0.04] p-5" style={{ borderTop: '2px solid #00FF9D' }}>
+      <div className="rounded-2xl border border-fel-emerald/25 bg-fel-emerald/[0.04] p-5" style={{ borderTop: '2px solid #00FF9D' }}>
         <div className="flex items-start gap-3">
           <BookOpen aria-hidden className="mt-0.5 h-6 w-6 shrink-0 text-[#00FF9D]" />
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-[#00FF9D]">The Playbook</p>
+            <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-emerald">The Playbook</p>
             <h2 className="fel-heading mt-1 text-xl font-bold leading-tight text-white">How the body actually moves</h2>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-white/60">
               {CHAPTERS.length} chapters from The Neuro-Mechanic Playbook: the joints, the jump, the landing, the reset.
@@ -26,7 +26,7 @@ export function PlaybookCard() {
           <Link
             href={PLAYBOOK_PATH}
             data-playbook-open
-            className="inline-flex items-center gap-2 rounded-xl bg-[#00FF9D] px-4 py-2.5 text-[13.5px] font-bold text-[#050505]"
+            className="inline-flex items-center gap-2 rounded-xl bg-fel-emerald px-4 py-2.5 text-[13.5px] font-bold text-[#050505]"
           >
             Open the Playbook <ArrowRight aria-hidden className="h-4 w-4" />
           </Link>

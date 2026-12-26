@@ -128,7 +128,7 @@ function PartyBar({ s, place, onOpen }: { s: PartyState; place: DockPlace; onOpe
         {v.joined ? (
           <button type="button" data-testid="party-bar-mute" aria-pressed={v.muted} aria-label={v.muted ? 'Unmute your microphone' : 'Mute your microphone'}
             onClick={() => v.setMuted(!v.muted)}
-            className={`rounded-full p-1.5 ${v.muted ? 'bg-rose-500/20 text-rose-300' : 'text-[#00FF9D] hover:bg-white/10'}`}>
+            className={`rounded-full p-1.5 ${v.muted ? 'bg-rose-500/20 text-rose-300' : 'text-fel-emerald hover:bg-white/10'}`}>
             {v.muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
           </button>
         ) : null}

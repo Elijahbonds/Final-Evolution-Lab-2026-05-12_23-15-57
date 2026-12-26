@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { loginPath } from '@/lib/auth/safeNext';
 import { safeReturnPath } from '@/lib/feel/rhythm-calibrate';
 import { CalibrateClient } from './_components/calibrate-client';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,9 +21,9 @@ export default async function CalibratePage({ searchParams }: { searchParams?: R
     redirect(loginPath(here));
   }
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <main className="mx-auto max-w-[720px] px-4 py-6">
-        <h1 className="fel-heading text-3xl font-bold text-white">AUDIO CALIBRATION</h1>
+        <Title>AUDIO CALIBRATION</Title>
         {/* MUSIC-SUITE P2 (2026-09-25): the dance room (DanceMode.ts) and the Academy's PERFORM stage (StudioMode.tsx)
             read the saved offset now, and nothing else does — so the copy names those two and no more.
             lib/feel/rhythm-calibrate.test.ts holds every room named here to a file that reads the offset. */}

@@ -130,7 +130,7 @@ export default function RootLayout({
         <link rel="manifest" href={MANIFEST_HREF} />
         <link rel="apple-touch-icon" href={APPLE_TOUCH_ICON_HREF} />
       </head>
-      <body className="font-sans min-h-screen bg-[#050505]">
+      <body className="font-sans min-h-screen bg-fel-bg">
         <Providers>
           {/* THE ONE BAR (2026-09-20). Above the page, not inside it: thirty-three routes each mounted their own
               AppHeader and BottomNav, which meant nine chips at the top and, once the tabs arrived, two navigation

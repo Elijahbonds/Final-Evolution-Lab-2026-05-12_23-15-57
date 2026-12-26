@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Check, Loader2, Pencil, X } from 'lucide-react';
 import type { LibraryCard } from '@/lib/library/server';
+import { Title } from '@/components/ui/fel/title';
 
 interface Batch { batch: string; total: number; draft: number; approved: number; rejected: number }
 interface Submission { id: string; coachName?: string | null; createdAt?: string; payload: { name: string; category: string; pattern: string | null; primaryCues: string[]; commonFaults: { fault: string; correctionCue: string }[]; equipment: string[] } }
@@ -51,17 +52,17 @@ export function LibraryReview() {
   return (
     <main className="mx-auto max-w-[960px] space-y-4 px-4 py-6" data-testid="library-review">
       <header className="space-y-1">
-        <h1 className="fel-heading text-xl text-white">Exercise library review</h1>
+        <Title kind="sheet">Exercise library review</Title>
         <p className="text-base text-white/50">Drafts are seed facts in FEL&apos;s words and FEL-authored entries. Nothing reaches a coach by default, or any athlete, until it is approved here.</p>
-        {!data.ready && <p className="rounded-lg border border-[#FFD700]/30 bg-[#FFD700]/[0.06] px-3 py-2 text-xs text-[#FFD700]/90">{NOT_READY}</p>}
+        {!data.ready && <p className="rounded-lg border border-fel-gold/30 bg-fel-gold/[0.06] px-3 py-2 text-xs text-fel-gold/90">{NOT_READY}</p>}
       </header>
 
       <section className="space-y-2">
         <h2 className="text-[12px] uppercase tracking-wider text-white/50">Batches</h2>
         <div className="flex flex-wrap gap-1.5">
-          <button onClick={() => { setBatch(null); setOffset(0); }} className={`min-h-11 min-w-11 rounded-lg border px-2 py-1 text-[12px] ${!batch ? 'border-[#00E5FF]/40 text-[#00E5FF]' : 'border-white/10 text-white/60'}`}>All</button>
+          <button onClick={() => { setBatch(null); setOffset(0); }} className={`min-h-11 min-w-11 rounded-lg border px-2 py-1 text-[12px] ${!batch ? 'border-fel-cyan/40 text-fel-cyan' : 'border-white/10 text-white/60'}`}>All</button>
           {data.batches.map((b) => (
-            <button key={b.batch} onClick={() => { setBatch(b.batch); setOffset(0); }} className={`min-h-11 min-w-11 rounded-lg border px-2 py-1 text-[12px] ${batch === b.batch ? 'border-[#00E5FF]/40 text-[#00E5FF]' : 'border-white/10 text-white/60'}`}>
+            <button key={b.batch} onClick={() => { setBatch(b.batch); setOffset(0); }} className={`min-h-11 min-w-11 rounded-lg border px-2 py-1 text-[12px] ${batch === b.batch ? 'border-fel-cyan/40 text-fel-cyan' : 'border-white/10 text-white/60'}`}>
               {b.batch} <span className="text-white/50">{b.draft}/{b.total}</span>
             </button>
           ))}
@@ -93,7 +94,7 @@ export function LibraryReview() {
               <div className="flex shrink-0 gap-1">
                 <button disabled={busy} onClick={() => void act({ action: 'approve', ids: [e.id] }, `${e.name} approved`)} aria-label={`Approve ${e.name}`} className="grid h-11 w-11 place-items-center rounded-lg text-[#7BD389]/80 hover:text-[#7BD389]"><Check className="h-4 w-4" /></button>
                 <button disabled={busy} onClick={() => setEditing(e)} aria-label={`Edit ${e.name}`} className="grid h-11 w-11 place-items-center rounded-lg text-white/50 hover:text-white"><Pencil className="h-4 w-4" /></button>
-                <button disabled={busy} onClick={() => void act({ action: 'reject', ids: [e.id] }, `${e.name} rejected`)} aria-label={`Reject ${e.name}`} className="grid h-11 w-11 place-items-center rounded-lg text-white/50 hover:text-[#FF3366]"><X className="h-4 w-4" /></button>
+                <button disabled={busy} onClick={() => void act({ action: 'reject', ids: [e.id] }, `${e.name} rejected`)} aria-label={`Reject ${e.name}`} className="grid h-11 w-11 place-items-center rounded-lg text-white/50 hover:text-fel-crimson"><X className="h-4 w-4" /></button>
               </div>
             </div>
             <ul className="list-disc pl-4 text-[12px] text-white/65">{e.cues.map((c) => <li key={c}>{c}</li>)}</ul>
@@ -130,14 +131,14 @@ function EditEntry({ e, busy, onCancel, onSave }: { e: LibraryCard; busy: boolea
   const [cues, setCues] = useState(e.cues.join('\n'));
   const [faults, setFaults] = useState(e.faults.map((f) => `${f.fault} | ${f.fix}`).join('\n'));
   const [level, setLevel] = useState(e.level);
-  const input = 'w-full rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white focus:border-[#00E5FF]/40 focus:outline-none';
+  const input = 'w-full rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-sm text-white focus:border-fel-cyan/40 focus:outline-none';
   const build = (): LibraryCard => ({
     ...e, name: name.trim(), setup: setup.trim(), level,
     cues: cues.split('\n').map((c) => c.trim()).filter(Boolean).slice(0, 3),
     faults: faults.split('\n').map((l) => l.split('|')).filter((p) => p[0]?.trim()).map(([fault, fix]) => ({ fault: fault.trim(), fix: (fix ?? '').trim() })).slice(0, 4),
   });
   return (
-    <div className="fel-card space-y-2 rounded-xl border border-[#00E5FF]/20 p-4" data-testid="review-edit">
+    <div className="fel-card space-y-2 rounded-xl border border-fel-cyan/20 p-4" data-testid="review-edit">
       <div className="text-sm text-white">Edit {e.name}</div>
       <label className="block space-y-1 text-[12px] text-white/50">Name<input value={name} onChange={(x) => setName(x.target.value)} className={input} /></label>
       <label className="block space-y-1 text-[12px] text-white/50">Set-up<textarea value={setup} onChange={(x) => setSetup(x.target.value)} rows={2} className={input} /></label>

@@ -7,6 +7,7 @@ import { Check } from 'lucide-react';
 import { Motif } from './card-visual';
 import type { Topic, TopicId } from '@/lib/knowledge/types';
 import { TYPE } from '@/lib/design/type';
+import { Title } from '@/components/ui/fel/title';
 
 /** The movement pack, built from the owner's book (lib/knowledge/playbookPack.ts): Learn's own subject, so it leads. */
 const PLAYBOOK_TOPIC: TopicId = 'playbook';
@@ -28,7 +29,7 @@ export function TopicPicker({
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col px-4 pb-10 pt-20 md:px-8" data-learn-picker>
-      <h1 className={`${TYPE.display} text-white`}>{title}</h1>
+      <Title kind="hero">{title}</Title>
       {/* PREMIUM-UI P7: was 20 words ("Pick a few — bite-sized cards from these, mixed with quick reviews …") */}
       <p className={`${TYPE.small} mt-3 text-fel-soft`}>Pick a few. Change them any time.</p>
       {/* PLAT-P04 (2026-10-27): the Playbook pack first, on its own row; the general packs under "More topics".
@@ -69,7 +70,7 @@ export function TopicPicker({
           </div>
         </section>
       ))}
-      <div className="sticky bottom-0 mt-6 flex gap-3 bg-gradient-to-t from-[#050505] via-[#050505] to-transparent pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+      <div className="sticky bottom-0 mt-6 flex gap-3 bg-gradient-to-t from-fel-bg via-fel-bg to-transparent pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
         {onCancel && (
           <button type="button" data-pad-focus onClick={onCancel}
             className="fel-press min-h-14 rounded-full border border-white/15 px-6 text-base font-bold text-white/85 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
@@ -82,7 +83,7 @@ export function TopicPicker({
           data-learn-start
           disabled={picked.length === 0}
           onClick={() => onDone(picked)}
-          className="fel-press min-h-14 flex-1 rounded-full bg-gradient-to-b from-[#4df0ff] via-[#00E5FF] to-[#00c8e0] px-6 font-display text-[20px] font-extrabold uppercase tracking-[0.04em] text-[#021014] shadow-[0_10px_28px_-8px_rgba(0,229,255,0.55)] disabled:from-[#12333a] disabled:via-[#12333a] disabled:to-[#12333a] disabled:text-white/75 disabled:shadow-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          className="fel-press min-h-14 flex-1 rounded-full bg-gradient-to-b from-[#4df0ff] via-fel-cyan to-[#00c8e0] px-6 font-display text-[20px] font-extrabold uppercase tracking-[0.04em] text-[#021014] shadow-[0_10px_28px_-8px_rgba(0,229,255,0.55)] disabled:from-[#12333a] disabled:via-[#12333a] disabled:to-[#12333a] disabled:text-white/75 disabled:shadow-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           {picked.length === 0 ? 'Pick at least one topic' : `${cta} · ${picked.length} topic${picked.length === 1 ? '' : 's'}`}
         </button>

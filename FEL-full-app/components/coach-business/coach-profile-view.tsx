@@ -11,6 +11,7 @@ import { cardLine, coachPackageItem } from '@/lib/shop/model';
 import { ProductCard } from '@/components/shop/product-card';
 import { SHOP_LOOK as L } from '@/components/shop/look';
 import { FeeBreakdown } from './fee-breakdown';
+import { Title } from '@/components/ui/fel/title';
 
 export interface ProfilePackage extends CoachPackage { spotsLeft: number | null; action: PackageAction | null }
 
@@ -44,7 +45,7 @@ export function CoachProfileView(p: CoachProfileViewProps) {
       {p.marketOn ? <Link href="/coaches" className={L.eyebrow}>← Find a coach</Link> : <p className={L.eyebrow}>Coach</p>}
 
       <header>
-        <h1 className={L.title}>{profile.displayName}</h1>
+        <Title className="mt-2">{profile.displayName}</Title>
         {profile.headline ? <p className={L.lede}>{profile.headline}</p> : null}
         {profile.specialties.length || p.sports.length ? (
           <ul className={`${L.chips} mt-3`} aria-label="Specialties">

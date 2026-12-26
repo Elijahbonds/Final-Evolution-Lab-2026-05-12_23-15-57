@@ -27,7 +27,7 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 export function arenaRefusal(status: number, body: unknown): Refusal | null {
   if (!REFUSED.has(status)) return null;
   const b = obj(body);
-  return { error: str(b.error) ?? 'REFUSED', line: str(b.detail) ?? 'The Arena did not accept this score.' };
+  return { error: str(b.error) ?? 'REFUSED', line: str(b.detail) ?? 'Practice Duels did not accept this score.' };
 }
 
 /** The Story node did not complete (app/api/story/complete: the verdict, or `{ error }`). */

@@ -89,17 +89,17 @@ function Weeks({ weeks, current, premiumLine }: { weeks: WeekView[]; current: nu
       <ol className="grid gap-2">
         {shown.map((w) => (
           <li key={w.n} data-week={w.n} data-access={w.access} data-current={w.n === current ? '1' : '0'}
-            className={`rounded-xl border p-3 ${w.n === current ? 'border-[#00E5FF]/40 bg-[#00E5FF]/[0.05]' : 'border-white/8 bg-white/[0.02]'}`}>
+            className={`rounded-xl border p-3 ${w.n === current ? 'border-fel-cyan/40 bg-fel-cyan/[0.05]' : 'border-white/8 bg-white/[0.02]'}`}>
             <div className="flex items-center justify-between gap-2">
               <p className="min-w-0 text-[13.5px] font-bold text-white">Week {w.n} · {w.label}{w.repeat ? ' (again)' : ''}</p>
               {w.access === 'locked' ? <Lock aria-label="FEL Pro" className="h-3.5 w-3.5 shrink-0 text-white/50" />
-                : w.access === 'free' ? <span className="shrink-0 font-mono text-[12px] uppercase tracking-[0.12em] text-[#00FF9D]">Free</span> : null}
+                : w.access === 'free' ? <span className="shrink-0 font-mono text-[12px] uppercase tracking-[0.12em] text-fel-emerald">Free</span> : null}
             </div>
             <p className="text-[12px] text-white/50">{w.phaseLabel}{w.easier ? ' · easier week' : ''}</p>
             <ul className="mt-1.5 flex flex-wrap gap-1.5">
               {w.sessions.map((s) => (
                 <li key={s.id} data-session-stub={s.id} data-state={s.state}
-                  className={`rounded-lg px-2 py-1 text-[12px] ${s.state === 'done' ? 'bg-[#00FF9D]/15 text-[#00FF9D]' : s.state === 'next' ? 'bg-[#00E5FF]/15 text-[#00E5FF]' : 'bg-white/[0.04] text-white/55'}`}>
+                  className={`rounded-lg px-2 py-1 text-[12px] ${s.state === 'done' ? 'bg-fel-emerald/15 text-[#00FF9D]' : s.state === 'next' ? 'bg-fel-cyan/15 text-[#00E5FF]' : 'bg-white/[0.04] text-white/55'}`}>
                   {s.state === 'done' ? '✓ ' : ''}{s.day} · {s.label}{s.retest.length ? ' · re-test' : ''}
                 </li>
               ))}
@@ -109,7 +109,7 @@ function Weeks({ weeks, current, premiumLine }: { weeks: WeekView[]; current: nu
         ))}
       </ol>
       {weeks.length > shown.length || open ? (
-        <button type="button" onClick={() => setOpen((o) => !o)} className="mt-2 flex min-h-[44px] items-center gap-1 text-[12.5px] font-bold text-[#00E5FF]">
+        <button type="button" onClick={() => setOpen((o) => !o)} className="mt-2 flex min-h-[44px] items-center gap-1 text-[12.5px] font-bold text-fel-cyan">
           <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} /> {open ? 'Show fewer weeks' : `Show all ${weeks.length} weeks`}
         </button>
       ) : null}
@@ -234,7 +234,7 @@ export function ProgramPage({ initial, clips = {} }: { initial: ProgramView; cli
           <p className={SIG_LOOK.body} data-preview>Programs open once the owner approves them.</p>
         )}
         {view.premium.locked && view.premium.checkout && (
-          <a href={view.premium.checkout.monthly} data-checkout className="mt-2 inline-flex min-h-[44px] items-center text-[13px] font-bold text-[#00E5FF]">Get FEL Pro →</a>
+          <a href={view.premium.checkout.monthly} data-checkout className="mt-2 inline-flex min-h-[44px] items-center text-[13px] font-bold text-fel-cyan">Get FEL Pro →</a>
         )}
       </section>
 
@@ -254,7 +254,7 @@ export function ProgramPage({ initial, clips = {} }: { initial: ProgramView; cli
             <li key={ph.id} className="rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2">
               <p className="text-[13px] font-bold text-white">{i + 1}. {ph.label} <span className="font-normal text-white/50">· {ph.weeks} {ph.weeks === 1 ? 'week' : 'weeks'}</span></p>
               <p className={`${lineSize(ph.goal, 'text-[12px]')} text-white/55`}>{ph.goal}</p>
-              {ph.retests.length > 0 && <p className="mt-0.5 text-[12px] text-[#00E5FF]/85">Re-tests: {ph.retests.map((r) => RETEST[r].label).join(', ')}</p>}
+              {ph.retests.length > 0 && <p className="mt-0.5 text-[12px] text-fel-cyan/85">Re-tests: {ph.retests.map((r) => RETEST[r].label).join(', ')}</p>}
             </li>
           ))}
         </ol>
@@ -263,7 +263,7 @@ export function ProgramPage({ initial, clips = {} }: { initial: ProgramView; cli
           <ul className="grid gap-1 pb-2">{view.sources.map((s) => <li key={s}>{s}</li>)}</ul>
         </details>
         {view.gaps && (
-          <details data-gaps className="text-[12px] text-[#FFD700]/80">
+          <details data-gaps className="text-[12px] text-fel-gold/80">
             <summary className="min-h-[44px] cursor-pointer py-3 font-bold">Draft gaps for the owner ({view.gaps.length})</summary>
             <ul className="grid list-disc gap-1 pb-2 pl-4">{view.gaps.map((g) => <li key={g}>{g}</li>)}</ul>
           </details>

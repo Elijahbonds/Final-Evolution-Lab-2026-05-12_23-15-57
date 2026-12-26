@@ -51,7 +51,7 @@ export function YourBuildPanel({ metrics, prq0to100, onChange, onReset }: {
             <input
               type="range" aria-label={f.label} min={f.min} max={f.max} step={f.step} value={metrics[f.key]}
               onChange={(e) => set(f.key, e.target.value)}
-              className="mt-1 min-h-11 w-full accent-[#00E5FF]"
+              className="mt-1 min-h-11 w-full accent-fel-cyan"
             />
             <span className="block text-[12px] text-white/50">{f.hint}</span>
           </label>
@@ -59,8 +59,8 @@ export function YourBuildPanel({ metrics, prq0to100, onChange, onReset }: {
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
-        <span className="rounded-full border border-[#A855F7]/40 bg-[#A855F7]/10 px-2.5 py-1 text-xs font-bold text-[#C79BFF]" data-testid="derived-leak">LEAK · {LEAK_LABEL[leak].toUpperCase()}</span>
-        <span className="rounded-full border border-[#00E5FF]/40 bg-[#00E5FF]/10 px-2.5 py-1 text-xs font-bold text-[#00E5FF]" data-testid="derived-band">{band ? BAND_LABEL[band] : 'LOAD · reading PRQ…'}</span>
+        <span className="rounded-full border border-fel-violet/40 bg-fel-violet/10 px-2.5 py-1 text-xs font-bold text-[#C79BFF]" data-testid="derived-leak">LEAK · {LEAK_LABEL[leak].toUpperCase()}</span>
+        <span className="rounded-full border border-fel-cyan/40 bg-fel-cyan/10 px-2.5 py-1 text-xs font-bold text-fel-cyan" data-testid="derived-band">{band ? BAND_LABEL[band] : 'LOAD · reading PRQ…'}</span>
         <span className="font-mono text-[12px] text-white/50">weakest {PILLAR_LABELS[screen.weakest]} · screen {screen.overall}</span>
       </div>
     </section>

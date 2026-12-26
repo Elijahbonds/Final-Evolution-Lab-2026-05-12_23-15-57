@@ -8,6 +8,7 @@ import { coachCardItem } from '@/lib/shop/model';
 import { ProductCard } from '@/components/shop/product-card';
 import { OpensSoon } from '@/components/shop/opens-soon';
 import { SHOP_LOOK as L } from '@/components/shop/look';
+import { Title } from '@/components/ui/fel/title';
 
 function Chip({ href, on, children }: { href: string; on: boolean; children: React.ReactNode }) {
   return (
@@ -30,7 +31,7 @@ export function MarketplaceView({ q, cards, ready }: { q: MarketQuery; cards: Ma
   return (
     <main className={L.page} data-marketplace>
       <p className={L.eyebrow}>Coaches</p>
-      <h1 className={L.title}>Find a coach</h1>
+      <Title className="mt-2">Find a coach</Title>
 
       {/* PLAT-P07: two filter chips, each opening its list (a <details>: no script, every link stays crawlable). The lists
           stay closed on the first screen, so a phone sees the coaches, not sixteen labels. */}

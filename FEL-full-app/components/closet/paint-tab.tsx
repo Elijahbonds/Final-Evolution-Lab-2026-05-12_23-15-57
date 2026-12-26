@@ -95,7 +95,7 @@ export function PaintTab({ layers, suit, onChange, onSuit, accent, marks, onMark
   return (
     <div className="space-y-5">
       {bar && <TattooPanel layers={layers} selected={selected} onChange={onChange} onSelect={setSelectedId} />}
-      {bar && <h2 className="border-t border-white/10 pt-4 text-sm font-semibold text-white/80">Body paint</h2>}
+      {bar && <h2 className="border-t border-fel-line pt-4 text-sm font-semibold text-fel-soft">Body paint</h2>}
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3">
         <div className="min-w-[140px] flex-1">
           <div className="flex items-center justify-between text-[12px] text-white/60">

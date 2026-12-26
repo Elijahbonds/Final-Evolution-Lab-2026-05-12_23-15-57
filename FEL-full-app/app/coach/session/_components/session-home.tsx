@@ -13,6 +13,7 @@ import { DRILL_CARDS, drillByLane, drillPhase, type TrainingLane } from '@/lib/s
 import { PROGRAM_LANES_HEADER } from '@/lib/screen/PROPOSED-program-lanes';
 import { notice } from '@/lib/every-screen/notices';
 import { COURT_NAMES_LINE, COURT_NUMBERS_KEPT_LINE, COURT_NUMBERS_NOT_SENT_LINE } from '@/lib/session-setup/copy';
+import { Title } from '@/components/ui/fel/title';
 
 const CLAIMS: { id: ClaimedAge; label: string }[] = [
   { id: '13-17', label: '13–17' },
@@ -74,7 +75,7 @@ export function SessionHome({ serverVerified, optedIn }: { serverVerified: boole
 
   return (
     <main className="mx-auto max-w-[720px] overflow-x-hidden px-4 py-6 text-base text-white">
-      <h1 className="text-4xl font-black">Court session</h1>
+      <Title>Court session</Title>
       {/* COACH-WORDS (2026-11-12): privacy wording, unchanged word for word (the same text, the same order); each line is
           marked as an approved privacy notice */}
       <p className="mt-2 text-base text-white/70">

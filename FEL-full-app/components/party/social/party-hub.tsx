@@ -13,6 +13,7 @@ import { loginPath } from '@/lib/auth/safeNext';
 import { useVisitorKind } from '@/components/auth/use-visitor';
 import { useParty } from './use-party';
 import { InviteBlock } from './party-bits';
+import { Title } from '@/components/ui/fel/title';
 
 export function LocalPartyFallback({ outdated = false }: { outdated?: boolean }) {
   // PUBLIC-POLISH (2026-11-02, live sweep D1): a signed-out visitor met "Online parties aren't switched on here yet" and a
@@ -41,7 +42,7 @@ export function LocalPartyFallback({ outdated = false }: { outdated?: boolean })
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Link href={href} className="inline-flex min-h-11 items-center rounded-xl bg-[#00E5FF] px-4 py-2 font-bold text-black">
+        <Link href={href} className="inline-flex min-h-11 items-center rounded-xl bg-fel-cyan px-4 py-2 font-bold text-black">
           Open local party room
         </Link>
         <Link href="/join" className="inline-flex min-h-11 items-center font-semibold text-[#00E5FF] underline underline-offset-2">Got a code? Join a game</Link>
@@ -83,7 +84,7 @@ export function PartyHub({ initialCode = '' }: { initialCode?: string }) {
     <main data-live={live ? '1' : '0'} className="mx-auto flex min-h-[80dvh] w-full max-w-md flex-col gap-5 px-4 pb-28 pt-8 text-white">
       <div>
         <p className="font-mono text-xs tracking-[0.3em] text-white/50">PARTY</p>
-        <h1 className="fel-heading mt-1 text-3xl font-black">Play with friends, together</h1>
+        <Title className="mt-1">Play with friends, together</Title>
         <p className="mt-1 text-base text-white/55">Up to {PARTY_MAX} people. Chat, quick chat and emotes — and voice for 18+ accounts. Everyone plays their own game, or the host starts one for everybody. Nothing said in a party is recorded or kept.</p>
       </div>
 
@@ -97,7 +98,7 @@ export function PartyHub({ initialCode = '' }: { initialCode?: string }) {
             <p role="status" data-testid="party-waiting" className="rounded-xl bg-white/[0.06] p-4 text-sm">You&apos;re at the door — the host will let you in.</p>
           ) : s.code ? <InviteBlock code={s.code} /> : <p className="flex items-center gap-2 text-sm text-white/60"><Loader2 className="h-4 w-4 animate-spin" /> Joining…</p>}
           <div className="flex gap-2">
-            <button type="button" data-testid="party-open" onClick={() => window.dispatchEvent(new Event('fel:party-open'))} className="flex-1 rounded-xl bg-[#00E5FF] py-3 font-bold text-black">Open party</button>
+            <button type="button" data-testid="party-open" onClick={() => window.dispatchEvent(new Event('fel:party-open'))} className="flex-1 rounded-xl bg-fel-cyan py-3 font-bold text-black">Open party</button>
             <Link href="/play" className="flex-1 rounded-xl border border-white/20 py-3 text-center font-bold">Go play</Link>
           </div>
           <p className="text-xs text-white/50">The party stays with you on every page and in every game.</p>
@@ -114,12 +115,12 @@ export function PartyHub({ initialCode = '' }: { initialCode?: string }) {
               maxLength={32}
               placeholder="NAME"
               autoComplete="off"
-              className="w-full rounded-xl bg-white/10 px-4 py-3 font-mono text-lg font-bold uppercase tracking-wider outline-none focus:ring-2 focus:ring-[#00E5FF]/60"
+              className="w-full rounded-xl bg-white/10 px-4 py-3 font-mono text-lg font-bold uppercase tracking-wider outline-none focus:ring-2 focus:ring-fel-cyan/60"
             />
             <span className="mt-1 block text-[12px] text-white/50">Shown to the party as {cleanName || 'PLAYER'} — letters, numbers, up to {PLAYER_NAME_MAX}. Not your real name.</span>
           </label>
           <button type="button" data-testid="party-create" disabled={busy} onClick={() => go('create')}
-            className="flex items-center justify-center gap-2 rounded-xl bg-[#00E5FF] py-4 font-bold text-black disabled:opacity-50">
+            className="flex items-center justify-center gap-2 rounded-xl bg-fel-cyan py-4 font-bold text-black disabled:opacity-50">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Users className="h-5 w-5" />} Start a party
           </button>
           <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); go('join'); }}>
@@ -132,7 +133,7 @@ export function PartyHub({ initialCode = '' }: { initialCode?: string }) {
                 aria-label="Party code"
                 placeholder={'·'.repeat(PARTY_CODE_LEN)}
                 autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
-                className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-3 text-center font-mono text-xl font-black tracking-[0.25em] text-[#00E5FF] outline-none focus:ring-2 focus:ring-[#00E5FF]/60"
+                className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-3 text-center font-mono text-xl font-black tracking-[0.25em] text-fel-cyan outline-none focus:ring-2 focus:ring-fel-cyan/60"
               />
               <button type="submit" data-testid="party-join" disabled={busy || !parsed} className="rounded-xl border border-white/25 px-5 font-bold disabled:opacity-40">Join</button>
             </div>

@@ -6,6 +6,7 @@ import { playerAcceptStep, type PlayerAcceptStep } from '@/lib/consent/guardianA
 import { guardianConsentAsk } from '@/lib/consent/guardianGate';
 import { AcceptButton } from './accept-button';
 import { PlayerRequest } from './player-request';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,12 +60,12 @@ export default async function GuardianAcceptPage({ params }: { params: { token: 
       <p className="font-mono text-[12px] uppercase tracking-widest text-white/50">Guardian consent</p>
       {consent.revokedAt ? (
         <>
-          <h1 className="fel-heading mt-3 text-2xl font-bold text-white">This request was withdrawn</h1>
+          <Title className="mt-3">This request was withdrawn</Title>
           <p className="mt-3 max-w-sm text-base text-white/55">Ask {menteeName} to send a fresh link if this is still needed.</p>
         </>
       ) : consent.acceptedAt ? (
         <>
-          <h1 className="fel-heading mt-3 text-2xl font-bold text-white">Already confirmed</h1>
+          <Title className="mt-3">Already confirmed</Title>
           <p className="mt-3 max-w-sm text-base text-white/55">
             You (or someone with this link) already said yes, on {new Date(consent.acceptedAt).toLocaleDateString()}. Nothing else to do.
           </p>
@@ -73,9 +74,9 @@ export default async function GuardianAcceptPage({ params }: { params: { token: 
         <PlayerRequest step={step} token={token} menteeName={menteeName} />
       ) : (
         <>
-          <h1 className="fel-heading mt-3 text-3xl font-bold text-white">
+          <Title className="mt-3">
             {menteeName} <span className="text-white/50">wants your OK</span>
-          </h1>
+          </Title>
           <p className="mt-4 max-w-sm text-base leading-relaxed text-white/60">
             {guardianConsentAsk(menteeName)} That&apos;s all this does — it doesn&apos;t create an account for you, and
             FEL never contacts you about anything else.
@@ -89,9 +90,9 @@ export default async function GuardianAcceptPage({ params }: { params: { token: 
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#050505] px-6 text-center">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-fel-bg px-6 text-center">
       <Link href="/" className="fel-heading mb-10 text-lg font-bold text-white">
-        FINAL <span className="text-[#00E5FF]">EVOLUTION</span> LAB
+        FINAL <span className="text-fel-cyan">EVOLUTION</span> LAB
       </Link>
       {children}
     </div>

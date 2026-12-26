@@ -3070,3 +3070,97 @@ came first, on their own (`lane/ch2-words`).
 - **Unfinished public sections are hidden.** On `/team`, `/work-with-us`, `/press` and `/media-kit` a section that still holds an owner
   blank or an EXAMPLE figure is not drawn for the public; an admin still sees every marker. **This supersedes the 2026-10-16 line
   "PLACEHOLDER copy … LEAVE AS IS" for what the public sees**; the data itself is untouched and still the owner's to fill.
+
+## The clothes and the Closet (decision card, 2026-12-26; carried out on a worktree branch off `claude/bold-mayer-in5glq`)
+
+- **The bar: beat the best-looking modern games.** High-fantasy RPG outfits, anime arena-fighter outfits and the top basketball sim's
+  apparel are the **quality bar only**. Every outfit is an original FEL design; never reproduce another game's outfit, character, logo or
+  name.
+- **Outfits are whole outfits, with colour and trim choices**: one finished, tailored set per outfit, not freely mixed pieces. **This
+  approves the rollout of the 2026-12-24 note** "Whole outfits swap, instead of mixing any shirt with any shorts."
+- **The first style families, all four:** pro athletic; high-fantasy adventurer; anime fighter; streetwear.
+- **Where the art comes from: both.** The scripted tailoring pipeline already in the repo (hero-one's pattern-and-drape scripts,
+  `scripts/avatar/hero-one/`) and the owner's 3D art agent supplying bases that are finished here.
+- **Cloth motion: the question was skipped, so the 2026-11-13 rule stands:** "a sway in the renderer, no rig change". No cloth bones on
+  the 22-bone spec. Swinging pieces on their own small chains (as `lib/babylon/creator/parts/swing.ts` does) are inside the rule.
+- `assumption:` existing item ids, owned looks and the Lab Credits rule ("Never sold for coins or money") are untouched by any of this;
+  an outfit is put on by writing the fields a character already saves.
+- What was built, what it measures and what still needs art: `docs/OUTFITS.md`.
+
+## Quality: closed rooms, one Store, Play, and honest grades (decision card, 2026-12-26)
+
+Asked from `docs/QUALITY-PLAN.md` section 9. The owner's standing line for this work: **quality is the priority; the app must look
+designed, not vibe-coded.**
+
+- **Rooms that are not open come off the menus.** They stay reachable by direct link, nothing is deleted, and each returns to the
+  menus the day it opens. (Plan call 1.)
+- **One Store with tabs instead of six shops.** The top bar shows **Lab Credits only, named, and only when the player holds some.**
+  Layout only: nothing about what anything costs or how anything is bought changes. (Plan calls 2 and 4.)
+- **Play leads with one main button and four choices that follow the player** (most recent / most played), with defaults for a new
+  player. "All modes" is cut to at most four phone screens. (Plan call 6.)
+  - `assumption:` the new-player defaults are **The Dunk, Ones (1v1), Story, Lanternside**, the audit's recommendation. The owner chose
+    "let it follow the player" and did not name the defaults.
+- **Grades stay honest from the first run: "An F is an F."** First-run grades are **not** softened. This declines the grade part of
+  plan item Q11 (call 5); the rest of the copy sweep stands.
+- **Not answered yet** (still the owner's): call 3 (three things called "Arena"), call 7 (one start-button colour), and calls 8 to 13.
+
+## Four more calls answered: 5-on-5 threes and overtime, the alarm on phones, sentences (decision card, 2026-12-26)
+
+- **5-on-5: an open three by a pro-level AI goes in about 40%** (rookie lower, elite a little higher). A first value for the owner to
+  feel. Built as 5-on-5's own model on top of the shared shot model, which is not edited: PRO 40% (feel knob `hoops.fiveThreeProPct`);
+  `assumption:` ROOKIE 30%, ELITE 45%. Twos, 1v1 and 3v3 are untouched.
+- **5-on-5 overtime is 2 minutes 30 seconds.** (It was the assumed value; it is now the owner's.)
+- **The black-screen alarm ignores the empty border of its sample**, so it means the same on a phone as on desktop. The threshold, the
+  strikes, the rescue and the messages are unchanged.
+  Measured when built: the border was counted on desktops too, not only on phones. The old "8" was about 17 of 255 on a phone,
+  12.8 on a 1440×900 desktop, 14.2 on a 16:9 one, and 8 only on a square window. So every screen's reading goes up (phone × 2.13,
+  1440×900 × 1.6, 16:9 × 1.78) and the alarm is less jumpy on all of them, not on phones alone. A truly black screen reads 0 and is
+  still caught everywhere.
+  *Merged (2026-12-26):* this was first held back because the card had not said desktop is affected too (readings rise about ×1.6
+  at 1440×900). The owner saw the desktop numbers and chose **"Merge as built"**.
+- **Public pages hide only the sentence that still has a blank**, not the whole paragraph. A paragraph with no finished sentence is still
+  not drawn; wholly unfinished sections (bio, highlights, past partners, packages) stay hidden; an admin still sees everything. This
+  refines "Unfinished public sections are hidden" in the section above.
+
+
+## Decision card answers (2026-12-26)
+
+Each answer below is the owner's own words from the card, carried out as its own commit on a worktree branch off
+`claude/bold-mayer-in5glq`.
+
+- **The black-screen alarm fix: "Merge as built".** Asked: the fix also makes the alarm less sensitive on desktop (readings rise about
+  ×1.6 at 1440×900), not only on phones; a truly black screen is still caught. The change is in: the alarm reads the frame's own
+  pixels, not the empty border of its square sample. Threshold, strikes, rescue and messages are unchanged.
+- **Four menu entries kept only by old tests: "Yes, take all four off".** The Books door (Profile row), the Ladder door (Play row), the
+  Squads card and the Fuel card (Train) follow the closed-rooms list like every other closed room. Each page still opens by its
+  address, nothing is deleted, and each returns to its place the day its room opens (one line in `lib/nav/rooms.ts`). The pin fields
+  that kept them are removed.
+- **Two sentences that read oddly alone: "Hide until you rewrite".** On `/press`, "The books behind it are below." and on `/team`,
+  "The people building Final Evolution Lab." (it repeated the line above it) are not drawn for the public until the owner rewrites
+  them. The admin view, the data and the words are unchanged; `/press` shows no "About" heading over nothing. They are held by name
+  in `lib/creator/publicSections.ts` (`OWNER_HELD_SENTENCES`); rewriting a sentence, or deleting its line there, releases it.
+- **The first four outfits are named by the owner** (no longer placeholders): pro athletic **"Tip-Off Set"**, high-fantasy adventurer
+  **"Wayfarer Coat"**, anime fighter **"First Form"**, streetwear **"After Hours"**. The starter kit and hero-one's set keep their
+  working names and their `[PLACEHOLDER]` marks.
+- **The Store's eight tab names: "Approve as listed".** Coins, Shards, Cards, Card shop, Books, Marketplace, Pro, Wallet. The
+  "needs approval" marker in `lib/nav/store.ts` is removed. What a player sees today is unchanged by this: four tabs (Coins, Shards,
+  Cards, Wallet), because the Card shop, Books, Marketplace and Pro rooms are closed; a closed shop's tab shows only on its own
+  page when reached by link, and each returns the day its room opens.
+- **Three places called "Arena": "Practice Duels and Versus".** The **Physics Arena** keeps its name. The room at `/arena` is
+  **Practice Duels** and the room at `/multiplayer` is **Versus** wherever a player reads a name: titles, door and link labels, the
+  end-of-run card, the wallet's history lines and the refusal lines. Routes, file names, identifiers, analytics keys and stored values
+  are unchanged. Left as they were: venue names (Triumph Arena in Lanternside, Glitch Arena, Neuro Arena, Dunk Duel Arena, the fight
+  modes' "ARENA" stage picker) and the music room's own in-game lines.
+  - `assumption:` the adult, Lab-Credits-entry view of `/arena` (it was titled "TRIUMPH ARENA") also takes the name Practice Duels,
+    since the answer names the room, not one view of it. The teen view was "PRACTICE ARENA".
+- **Start screens, one start-button colour with the mode's colour on its title: "Yes, switch it on".** `ui.oneStartCard` 0 → 1. Every
+  mode's start card is its title in the mode's own colour, one start button in the one cyan, and one "Options" button that holds
+  the controls table and every picker. Two faults were found in the pictures and fixed before the switch: on a phone held sideways
+  the pickers were still drawn with Options closed, and the Options button stood as a loose third column that pushed the title off
+  the left edge; it now sits under START in the left column. The word "Options" is still a new on-screen word the owner has not
+  named. Switching the knob back to 0 draws the card as it was.
+- **Creature art, the partner line and Chapter 1's two bosses: "Yes, send the brief".** The brief for the owner's 3D art agent is
+  `docs/art-briefs/CREATURES-BRIEF.md`: Hearthpup, Skipwing and Mossbud at three stages with Kaelor's frame and its four finishes,
+  then Stonebanner and the Stillwarden. Writing it into the repo is the send; nothing was posted anywhere. It takes every name and
+  story fact from approved text and lists 13 gaps the owner has not written (the creatures' looks, the Stillwarden's history, who
+  Stonebanner is, the attack names).

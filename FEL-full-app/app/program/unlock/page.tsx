@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { DUNK_WEEKS } from '@/lib/coach-store/dunkProgram';
 import { TEEN_OFFLINE_GRACE_DAYS } from '@/lib/coach-store/constants';
 import { ParentSummary } from '@/components/coach-store/parent-summary';
+import { Title } from '@/components/ui/fel/title';
 
 const LAST_OK = 'fel-teen-last-ok';
 
@@ -53,7 +54,7 @@ export default function UnlockPage() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-10 text-white">
-      <h1 className="text-2xl font-black">Teen program</h1>
+      <Title>Teen program</Title>
       <p className="mt-2 text-sm">{message}</p>
       {open ? (
         <>

@@ -18,6 +18,7 @@ import { SHARD_PACKS, shardPackTotal, usd, type ShardPack } from '@/lib/shard-pa
 import { shardSaleCopy } from '@/lib/wallet/purchases';
 import { usePurchasesEnabled } from '@/lib/wallet/use-purchases-enabled';
 import { postVerifyCheckoutSession } from '@/components/stripe/verify-checkout-session';
+import { Title } from '@/components/ui/fel/title';
 
 /** `initialPurchasesEnabled`: the server's answer (app/shop/shards/page.tsx), as /store does (coin-store.tsx). */
 export function ShardStore({ initialPurchasesEnabled = null }: { initialPurchasesEnabled?: boolean | null } = {}) {
@@ -106,12 +107,12 @@ export function ShardStore({ initialPurchasesEnabled = null }: { initialPurchase
     <div className="mx-auto max-w-3xl px-4 pt-6">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-white">
+          <Title className="flex items-center gap-2">
             <Gem className="h-6 w-6 text-[#C79BFF]" /> Get Shards
             {copy.badge && (
               <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-white/50">{copy.badge}</span>
             )}
-          </h1>
+          </Title>
           <p className="mt-1 text-sm text-white/50">{copy.shardStoreIntro}</p>
         </div>
         <div className="shrink-0 rounded-xl border border-[#C79BFF]/30 bg-[#C79BFF]/5 px-3 py-2 text-right">
@@ -134,7 +135,7 @@ export function ShardStore({ initialPurchasesEnabled = null }: { initialPurchase
               className="relative flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-5 transition hover:border-[#C79BFF]/40 hover:bg-[#C79BFF]/[0.04]"
             >
               {pack.badge && (
-                <span className="absolute -top-2 right-4 rounded-full bg-[#A855F7] px-2.5 py-0.5 text-[12px] font-bold uppercase tracking-wide text-white shadow-lg">
+                <span className="absolute -top-2 right-4 rounded-full bg-fel-violet px-2.5 py-0.5 text-[12px] font-bold uppercase tracking-wide text-white shadow-lg">
                   {pack.badge}
                 </span>
               )}
@@ -145,7 +146,7 @@ export function ShardStore({ initialPurchasesEnabled = null }: { initialPurchase
                 <span className="text-sm text-white/50">shards</span>
               </div>
               {pack.bonus > 0 && (
-                <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-[#00FF9D]">
+                <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-fel-emerald">
                   <Sparkles className="h-3.5 w-3.5" /> includes +{pack.bonus.toLocaleString()} bonus
                 </div>
               )}

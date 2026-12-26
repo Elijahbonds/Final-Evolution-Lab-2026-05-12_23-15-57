@@ -6,6 +6,7 @@ import { lineSize } from '@/lib/design/type';
 import { DarkInstead } from '@/components/every-screen/dark-instead';
 import { notice } from '@/lib/every-screen/notices';
 import { HIGHLIGHT_CONSENT_LINE } from '@/lib/coach-business/highlight-copy';
+import { Title } from '@/components/ui/fel/title';
 
 /** EVERY-SCREEN P1 (2026-11-10): what the screen says when the result does not load. A 503 is the feature switched off
  *  (its pending tables), not a link meant for someone else: it said "This link is not for this account." either way. */
@@ -41,7 +42,7 @@ export function HighlightConsent({ id, api = '/api/coach/business/highlights' }:
   };
   return (
     <main className="mx-auto max-w-xl px-4 py-12 text-white" data-highlight-consent>
-      <h1 className="text-2xl font-black">Share a result?</h1>
+      <Title>Share a result?</Title>
       {/* COACH-WORDS (2026-11-12): consent wording, unchanged word for word; marked as an approved consent notice */}
       <p {...notice('consent')} className="mt-2 text-base text-white/70">{HIGHLIGHT_CONSENT_LINE}</p>
       {h ? (

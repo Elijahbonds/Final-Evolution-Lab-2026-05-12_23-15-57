@@ -35,7 +35,7 @@ export function DailyDrillCard({ view }: { view: DailyDrillView | null }) {
       className="fel-surface mb-6 p-4 sm:p-5"
     >
       <div className="flex items-start gap-4">
-        <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#00FF9D]/15">
+        <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-fel-emerald/15">
           {done ? <CheckCircle2 className="h-5 w-5 text-[#00FF9D]" /> : <Target className="h-5 w-5 text-[#00FF9D]" />}
         </span>
         <div className="min-w-0 flex-1">
@@ -62,7 +62,7 @@ export function DailyDrillCard({ view }: { view: DailyDrillView | null }) {
         <Link
           href={view.newcomer ? DAILY_DRILL_PATH : `${DAILY_DRILL_PATH}?start=1`}
           data-daily-start
-          className="fel-press mt-4 flex min-h-14 items-center justify-center rounded-full bg-gradient-to-b from-[#4df0ff] via-[#00E5FF] to-[#00c8e0] px-6 font-display text-[20px] font-extrabold uppercase tracking-[0.04em] text-[#021014] shadow-[0_10px_28px_-8px_rgba(0,229,255,0.55),inset_0_1px_0_rgba(255,255,255,0.45)]"
+          className="fel-press mt-4 flex min-h-14 items-center justify-center rounded-full bg-gradient-to-b from-[#4df0ff] via-fel-cyan to-[#00c8e0] px-6 font-display text-[20px] font-extrabold uppercase tracking-[0.04em] text-[#021014] shadow-[0_10px_28px_-8px_rgba(0,229,255,0.55),inset_0_1px_0_rgba(255,255,255,0.45)]"
         >
           {START_CTA} →
         </Link>

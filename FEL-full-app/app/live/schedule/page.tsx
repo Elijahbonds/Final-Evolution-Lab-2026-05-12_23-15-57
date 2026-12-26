@@ -4,6 +4,7 @@ import { isLiveStreamScheduleEnabled } from '@/lib/flags';
 import { LIVE_STREAM_SLOTS } from '@/lib/live/schedule';
 import { nextLiveSlots } from '@/lib/live/nextSlots';
 import { formatSlotPT } from '@/lib/live/format';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export default function LiveStreamSchedulePage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-8 text-white">
       <p className="text-xs uppercase tracking-widest text-white/50">Final Evolution</p>
-      <h1 className="mt-1 text-2xl font-semibold">Live stream schedule</h1>
+      <Title className="mt-1">Live stream schedule</Title>
       <p className="mt-2 text-white/70">On Twitch and FEL.</p>
 
       <ul className="mt-4 space-y-2 text-white/80">

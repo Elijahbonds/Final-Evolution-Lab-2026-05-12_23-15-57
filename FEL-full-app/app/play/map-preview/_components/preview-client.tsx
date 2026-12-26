@@ -137,7 +137,7 @@ export default function MapPreviewClient() {
               onClick={() => { setActiveMap(k); setPerf(null); }}
               className={`px-3 py-1.5 text-xs font-mono rounded transition-all ${
                 k === activeMap
-                  ? 'bg-[#00E5FF]/20 text-[#00E5FF] ring-1 ring-[#00E5FF]/50'
+                  ? 'bg-fel-cyan/20 text-fel-cyan ring-1 ring-fel-cyan/50'
                   : 'text-white/50 hover:text-white/80 hover:bg-white/5'
               }`}
             >

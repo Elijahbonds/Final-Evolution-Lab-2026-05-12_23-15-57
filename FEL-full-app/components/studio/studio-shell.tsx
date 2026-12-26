@@ -206,7 +206,7 @@ function statusIcon(status: string) {
 function PlanMessageCard({ plan }: { plan: BuildPlanData }) {
   const [showJson, setShowJson] = useState(false);
   return (
-    <div className="rounded-xl border border-[#A855F7]/30 bg-[#A855F7]/5 overflow-hidden">
+    <div className="rounded-xl border border-fel-violet/30 bg-fel-violet/5 overflow-hidden">
       <div className="border-b border-white/10 px-4 py-3">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-[#A855F7]" />
@@ -264,7 +264,7 @@ export function StudioShell() {
   const [ai, markComingSoon] = useAiStatus('studio');
   if (ai === 'available') return <StudioWorkspace onComingSoon={markComingSoon} />;
   return (
-    <div className="flex h-screen items-center justify-center bg-[#050505] text-white">
+    <div className="flex h-screen items-center justify-center bg-fel-bg text-white">
       {/* NP-1: while the Studio AI is off, nothing is shown (hidden, never labelled). */}
       {ai === 'coming_soon' ? null : (
         <Loader2 className="h-6 w-6 animate-spin text-white/50" aria-label="Loading" />
@@ -769,7 +769,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
     : null;
 
   return (
-    <div className="flex h-screen bg-[#050505] text-white overflow-hidden">
+    <div className="flex h-screen bg-fel-bg text-white overflow-hidden">
       {/* ── Sidebar: Projects ── */}
       <AnimatePresence initial={false}>
         {sidebarOpen && (
@@ -781,7 +781,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
             className="flex shrink-0 flex-col border-r border-white/10 bg-[#0a0a0a] overflow-hidden"
           >
             <div className="flex items-center gap-3 border-b border-white/10 px-4 py-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-[#A855F7] to-[#00E5FF]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-fel-violet to-fel-cyan">
                 <Brain className="h-5 w-5 text-white" />
               </div>
               <div>
@@ -792,7 +792,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
 
             <button
               onClick={newProject}
-              className="mx-3 mt-3 flex items-center gap-2 rounded-lg border border-dashed border-white/20 px-3 py-2.5 text-sm text-white/60 transition-colors hover:border-[#A855F7]/50 hover:text-[#A855F7]"
+              className="mx-3 mt-3 flex items-center gap-2 rounded-lg border border-dashed border-white/20 px-3 py-2.5 text-sm text-white/60 transition-colors hover:border-fel-violet/50 hover:text-fel-violet-text"
             >
               <Plus className="h-4 w-4" />
               New Project
@@ -823,7 +823,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
 
             <div className="border-t border-white/10 px-4 py-3">
               <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-[#00FF9D] animate-pulse" />
+                <div className="h-2 w-2 rounded-full bg-fel-emerald animate-pulse" />
                 <span className="font-mono text-[12px] text-white/50">CELL online</span>
               </div>
             </div>
@@ -869,10 +869,10 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                 <Loader2 className="h-3 w-3 animate-spin text-[#00E5FF]" />
               )}
               {panel === 'preview' && artifactHtml && !building && (
-                <span className="h-1.5 w-1.5 rounded-full bg-[#00FF9D]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-fel-emerald" />
               )}
               {panel === 'costs' && costs && costs.total.costUsd > 0 && (
-                <span className="ml-0.5 rounded-full bg-[#00FF9D]/15 px-1.5 text-[12px] text-[#00FF9D]">
+                <span className="ml-0.5 rounded-full bg-fel-emerald/15 px-1.5 text-[12px] text-fel-emerald">
                   {fmtUsd(costs.total.costUsd)}
                 </span>
               )}
@@ -965,7 +965,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
               {/* Input */}
               <div className="border-t border-white/10 bg-[#0a0a0a]/80 p-4">
                 <div className="mx-auto flex max-w-[900px] items-end gap-3">
-                  <div className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/5 focus-within:border-[#A855F7]/50 transition-colors">
+                  <div className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/5 focus-within:border-fel-violet/50 transition-colors">
                     <textarea
                       ref={inputRef}
                       value={input}
@@ -985,7 +985,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                   <button
                     onClick={sendMessage}
                     disabled={streaming || !input.trim()}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#A855F7] text-white transition-all hover:bg-[#A855F7]/80 disabled:opacity-40"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-fel-violet text-white transition-all hover:bg-fel-violet/80 disabled:opacity-40"
                   >
                     {streaming ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
@@ -1025,7 +1025,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                       <button
                         onClick={() => projectId && startBuild(projectId)}
                         disabled={!projectId}
-                        className="flex items-center gap-2 rounded-lg bg-[#00E5FF] px-4 py-2 text-sm font-bold text-black transition-all hover:bg-[#00E5FF]/80 disabled:opacity-40"
+                        className="flex items-center gap-2 rounded-lg bg-fel-cyan px-4 py-2 text-sm font-bold text-black transition-all hover:bg-fel-cyan/80 disabled:opacity-40"
                       >
                         <Hammer className="h-4 w-4" />
                         {projectStatus === 'ready' && artifactHtml ? 'Rebuild' : 'Start Build'}
@@ -1043,7 +1043,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                       </button>
                     )}
                     {building && (
-                      <span className="flex items-center gap-2 rounded-lg bg-[#00E5FF]/15 px-4 py-2 text-sm font-bold text-[#00E5FF]">
+                      <span className="flex items-center gap-2 rounded-lg bg-fel-cyan/15 px-4 py-2 text-sm font-bold text-fel-cyan">
                         <Loader2 className="h-4 w-4 animate-spin" />
                         Building…
                       </span>
@@ -1053,7 +1053,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                   {building && (
                     <div className="mb-4 h-1 w-full overflow-hidden rounded-full bg-white/10">
                       <div
-                        className="h-full bg-gradient-to-r from-[#A855F7] to-[#00E5FF] transition-all duration-500"
+                        className="h-full bg-gradient-to-r from-fel-violet to-fel-cyan transition-all duration-500"
                         style={{
                           width: laneProgress
                             ? `${Math.round((laneProgress.done / Math.max(1, laneProgress.total)) * 100)}%`
@@ -1110,7 +1110,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                   {projectStatus === 'ready' && artifactHtml && !building && (
                     <button
                       onClick={() => setActivePanel('preview')}
-                      className="mt-6 flex items-center gap-2 rounded-lg bg-[#00FF9D] px-4 py-2.5 text-sm font-bold text-black transition-all hover:bg-[#00FF9D]/80"
+                      className="mt-6 flex items-center gap-2 rounded-lg bg-fel-emerald px-4 py-2.5 text-sm font-bold text-black transition-all hover:bg-fel-emerald/80"
                     >
                       <Play className="h-4 w-4" />
                       View Preview
@@ -1198,7 +1198,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                                 projectId && selectedFile && regenerateFile(projectId, selectedFile)
                               }
                               disabled={!!regenerating || building}
-                              className="flex items-center gap-1.5 rounded-md border border-white/15 px-2.5 py-1 text-[12px] text-white/60 transition-colors hover:border-[#00E5FF]/40 hover:text-[#00E5FF] disabled:opacity-40"
+                              className="flex items-center gap-1.5 rounded-md border border-white/15 px-2.5 py-1 text-[12px] text-white/60 transition-colors hover:border-fel-cyan/40 hover:text-fel-cyan disabled:opacity-40"
                             >
                               {regenerating === selectedFile ? (
                                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -1208,7 +1208,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                               Regenerate
                             </button>
                           </div>
-                          <div className="min-h-0 flex-1 overflow-auto bg-[#050505]">
+                          <div className="min-h-0 flex-1 overflow-auto bg-fel-bg">
                             <CodeViewer
                               key={selectedFile}
                               path={selectedFile}
@@ -1306,7 +1306,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                     {buildPlan && projectId && (
                       <button
                         onClick={() => startBuild(projectId)}
-                        className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#00E5FF] px-4 py-2 text-sm font-bold text-black hover:bg-[#00E5FF]/80"
+                        className="mt-4 inline-flex items-center gap-2 rounded-lg bg-fel-cyan px-4 py-2 text-sm font-bold text-black hover:bg-fel-cyan/80"
                       >
                         <Hammer className="h-4 w-4" />
                         Start Build
@@ -1351,9 +1351,9 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                 <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-5">
                   {/* Cumulative totals */}
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <div className="rounded-xl border border-[#00FF9D]/25 bg-[#00FF9D]/5 p-3">
+                    <div className="rounded-xl border border-fel-emerald/25 bg-fel-emerald/5 p-3">
                       <div className="text-[12px] uppercase tracking-wider text-white/50">Total Cost</div>
-                      <div className="mt-1 font-mono text-lg font-bold text-[#00FF9D]">{fmtUsd(costs.total.costUsd)}</div>
+                      <div className="mt-1 font-mono text-lg font-bold text-fel-emerald">{fmtUsd(costs.total.costUsd)}</div>
                     </div>
                     <div className="rounded-xl border border-white/10 bg-white/5 p-3">
                       <div className="text-[12px] uppercase tracking-wider text-white/50">Input Tokens</div>
@@ -1365,7 +1365,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                     </div>
                     <div className="rounded-xl border border-white/10 bg-white/5 p-3">
                       <div className="text-[12px] uppercase tracking-wider text-white/50">Escalations</div>
-                      <div className="mt-1 font-mono text-lg font-bold text-[#FFD700]">{costs.total.escalations}</div>
+                      <div className="mt-1 font-mono text-lg font-bold text-fel-gold">{costs.total.escalations}</div>
                     </div>
                   </div>
 
@@ -1394,7 +1394,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                                   <div className="flex items-center gap-1.5">
                                     <span className="text-white/80">{l.laneTitle}</span>
                                     {l.escalated && (
-                                      <span className="rounded bg-[#FFD700]/15 px-1 text-[12px] text-[#FFD700]">esc</span>
+                                      <span className="rounded bg-fel-gold/15 px-1 text-[12px] text-fel-gold">esc</span>
                                     )}
                                   </div>
                                   <div className="text-[12px] text-white/50">{l.role}</div>
@@ -1405,7 +1405,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                                 </td>
                                 <td className="px-3 py-2 text-right font-mono text-white/50">{fmtTok(l.inputTokens)}</td>
                                 <td className="px-3 py-2 text-right font-mono text-white/50">{fmtTok(l.outputTokens)}</td>
-                                <td className="px-3 py-2 text-right font-mono text-[#00FF9D]">{fmtUsd(l.costUsd)}</td>
+                                <td className="px-3 py-2 text-right font-mono text-fel-emerald">{fmtUsd(l.costUsd)}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -1427,11 +1427,11 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                             <span className="font-mono text-white/50">{b.buildId.slice(0, 8)}</span>
                             <span className="text-white/50">{b.calls} calls</span>
                             {b.escalations > 0 && (
-                              <span className="text-[#FFD700]">{b.escalations} esc</span>
+                              <span className="text-fel-gold">{b.escalations} esc</span>
                             )}
                             <div className="flex-1" />
                             <span className="font-mono text-white/50">{fmtTok(b.inTok + b.outTok)} tok</span>
-                            <span className="font-mono font-bold text-[#00FF9D]">{fmtUsd(b.costUsd)}</span>
+                            <span className="font-mono font-bold text-fel-emerald">{fmtUsd(b.costUsd)}</span>
                           </div>
                         ))}
                       </div>
@@ -1494,7 +1494,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                     <button
                       onClick={saveBudget}
                       disabled={savingSettings}
-                      className="rounded-lg bg-[#00E5FF] px-4 py-2 text-sm font-bold text-black transition-opacity hover:opacity-80 disabled:opacity-40"
+                      className="rounded-lg bg-fel-cyan px-4 py-2 text-sm font-bold text-black transition-opacity hover:opacity-80 disabled:opacity-40"
                     >
                       Save
                     </button>
@@ -1518,7 +1518,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                 {/* API keys */}
                 <div>
                   <div className="mb-1 flex items-center gap-1.5">
-                    <KeyRound className="h-3.5 w-3.5 text-[#FFD700]" />
+                    <KeyRound className="h-3.5 w-3.5 text-fel-gold" />
                     <label className="text-xs font-semibold text-white/70">Your provider API keys (optional)</label>
                   </div>
                   <p className="mb-3 text-[12px] text-white/50">
@@ -1533,7 +1533,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                           <div className="mb-2 flex items-center gap-2">
                             <span className="text-xs font-medium text-white/80">{label}</span>
                             {existing ? (
-                              <span className="rounded bg-[#00FF9D]/15 px-1.5 py-0.5 font-mono text-[12px] text-[#00FF9D]">
+                              <span className="rounded bg-fel-emerald/15 px-1.5 py-0.5 font-mono text-[12px] text-fel-emerald">
                                 ••••{existing.hint}
                               </span>
                             ) : (
@@ -1543,7 +1543,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                               <button
                                 onClick={() => deleteKey(prov)}
                                 disabled={savingSettings}
-                                className="ml-auto rounded p-1 text-white/50 hover:bg-white/10 hover:text-[#FF3366] disabled:opacity-40"
+                                className="ml-auto rounded p-1 text-white/50 hover:bg-white/10 hover:text-fel-crimson disabled:opacity-40"
                                 title="Remove key"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -1556,12 +1556,12 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                               value={keyInputs[prov] || ''}
                               onChange={(e) => setKeyInputs((k) => ({ ...k, [prov]: e.target.value }))}
                               placeholder={existing ? 'Replace key…' : `Paste ${label} API key…`}
-                              className="flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs text-white outline-none placeholder:text-white/50 focus:border-[#A855F7]/50"
+                              className="flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs text-white outline-none placeholder:text-white/50 focus:border-fel-violet/50"
                             />
                             <button
                               onClick={() => saveKey(prov)}
                               disabled={savingSettings || !(keyInputs[prov] || '').trim()}
-                              className="rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-white/70 transition-colors hover:border-[#A855F7]/50 hover:text-white disabled:opacity-30"
+                              className="rounded-lg border border-white/15 px-3 py-2 text-xs font-medium text-white/70 transition-colors hover:border-fel-violet/50 hover:text-white disabled:opacity-30"
                             >
                               Save
                             </button>
@@ -1570,7 +1570,7 @@ export function StudioWorkspace({ onComingSoon }: { onComingSoon: () => void }) 
                       );
                     })}
                   </div>
-                  {keyError && <p className="mt-2 text-[12px] text-[#FF3366]">{keyError}</p>}
+                  {keyError && <p className="mt-2 text-[12px] text-fel-crimson">{keyError}</p>}
                 </div>
               </div>
             </motion.div>

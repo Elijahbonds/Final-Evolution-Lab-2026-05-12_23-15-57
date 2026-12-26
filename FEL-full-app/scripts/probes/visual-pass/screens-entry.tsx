@@ -4,11 +4,12 @@ import { Fragment, cloneElement, createElement as h, isValidElement, type ReactE
 import { createRoot } from 'react-dom/client';
 import { StatusRail } from '@/components/shell/status-rail';
 import { TabBar } from '@/components/shell/tab-bar';
+import { ErrorScreen, LoadingScreen } from '@/components/ui/fel/page-states';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each page takes its own props; the scene supplies them
 type PageModule = { default: (props: any) => Promise<ReactNode> | ReactNode };
 
-const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; load: () => Promise<PageModule>; props?: Record<string, unknown> }> = {
+const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; wallet?: { coins: number; shards: number; lc: number }; load: () => Promise<PageModule>; props?: Record<string, unknown> }> = {
   'landing': { path: '/', signedIn: false, load: () => import('@/app/page'), props: { searchParams: {}, params: {} } },
   'login': { path: '/login', signedIn: false, load: () => import('@/app/login/page'), props: { searchParams: {}, params: {} } },
   'signup': { path: '/signup', signedIn: false, load: () => import('@/app/signup/page'), props: { searchParams: {}, params: {} } },
@@ -44,7 +45,11 @@ const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; l
   'creator': { path: '/creator', signedIn: true, load: () => import('@/app/creator/page'), props: { searchParams: {}, params: {} } },
   'create': { path: '/create', signedIn: true, load: () => import('@/app/create/page'), props: { searchParams: {}, params: {} } },
   'store': { path: '/store', signedIn: true, load: () => import('@/app/store/page'), props: { searchParams: {}, params: {} } },
+  // QUALITY-PLAN Q4: the same page for a player who holds Lab Credits (the top bar names the one balance)
+  'store-held': { path: '/store', signedIn: true, wallet: { coins: 500, shards: 3, lc: 240 }, load: () => import('@/app/store/page'), props: { searchParams: {}, params: {} } },
   'shop': { path: '/shop', signedIn: true, load: () => import('@/app/shop/page'), props: { searchParams: {}, params: {} } },
+  // QUALITY-PLAN Q11: the page a dead link lands on
+  'not-found': { path: '/nope', signedIn: false, load: () => import('@/app/not-found') as unknown as Promise<PageModule>, props: {} },
   'wallet': { path: '/wallet', signedIn: true, load: () => import('@/app/wallet/page'), props: { searchParams: {}, params: {} } },
   'market': { path: '/market', signedIn: true, load: () => import('@/app/market/page'), props: { searchParams: {}, params: {} } },
   'pro': { path: '/pro', signedIn: true, load: () => import('@/app/pro/page'), props: { searchParams: {}, params: {} } },
@@ -71,11 +76,46 @@ const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; l
   'work-with-us-owner': { path: '/work-with-us', signedIn: true, role: 'admin', load: () => import('@/app/work-with-us/page'), props: { searchParams: {}, params: {} } },
   'press-owner': { path: '/press', signedIn: true, role: 'admin', load: () => import('@/app/press/page'), props: { searchParams: {}, params: {} } },
   'media-kit-owner': { path: '/media-kit', signedIn: true, role: 'admin', load: () => import('@/app/media-kit/page'), props: { searchParams: {}, params: {} } },
+  // QUALITY-PLAN Q10 (2026-12-26): the kit's waiting and failure screens, as app/**/loading.tsx and error.tsx draw them
+  'state-error': { path: '/train', signedIn: true, load: async () => ({ default: () => h(ErrorScreen, { homeHref: '/train', homeLabel: 'Back to Train' }) }) },
+  'state-loading': { path: '/modes', signedIn: true, load: async () => ({ default: () => h(LoadingScreen, {}) }) },
 };
 
 
 const w = window as unknown as Window & { __PATH: string; __SESSION: unknown; __SCENE: string };
 const scene = (location.hash.slice(1).split('?')[0] || 'play');
+// QUALITY-PLAN Q6: a mode's start card, as shipped (card-<mode>) and with ui.oneStartCard on (card1-<mode>). The card
+// fills its parent, so the scene gives it the screen.
+const CARD_MODES: Record<string, { title: string; goal: string }> = {
+  dunk: { title: 'FLIGHT NIGHT', goal: 'First to 21 style points.' },
+  onevone: { title: 'ONES', goal: 'First to 11.' },
+  karate: { title: 'THE HUNDRED', goal: 'Survive the waves.' },
+  velocitykart: { title: 'VELOCITY KART', goal: 'Three laps. First across the line.' },
+  golf: { title: 'GOLF', goal: 'Fewest strokes wins.' },
+  skateboard: { title: 'SKATEBOARDING', goal: 'Land tricks, hold the line.' },
+  mixedcombat: { title: 'RING\'S EDGE', goal: 'Win the round.' },
+};
+// card-<mode>: the knob at 0. card1-<mode>: at 1, Options closed. card1o-<mode>: at 1, Options opened (the button is pressed
+// once the card is up). A phone held sideways gets the stage the game shell gives it there (data-fel-console and its frame
+// variables, components/games/game-shell.tsx), because app/game-surface.css lays the card out in two columns under it: without
+// that wrapper the rig's sideways picture was not the game's layout (and the first pictures of this card could not show
+// where Options lands sideways).
+for (const [id, m] of Object.entries(CARD_MODES)) {
+  for (const variant of ['', '1', '1o'] as const) {
+    SCENES[`card${variant}-${id}`] = {
+      path: `/play/${id}`, signedIn: true,
+      load: async () => {
+        const [{ SplashCard }, feelMod, { consoleLayout, consoleStageVars }] = await Promise.all([import('@/components/games/boot-splash'), import('@/lib/feel-panel/feel'), import('@/lib/ui/consoleView')]);
+        feelMod.setFeelUser(true); feelMod.setFeelSession(null); feelMod.setFeelOverride('ui.oneStartCard', variant ? 1 : 0);
+        const sideways = window.innerHeight <= 520 && window.innerWidth > window.innerHeight;
+        const stage: Record<string, unknown> = sideways ? { 'data-fel-console': '1', style: { position: 'fixed', inset: 0, ...consoleStageVars(consoleLayout(window.innerWidth, window.innerHeight)) } } : { style: { position: 'fixed', inset: 0 } };
+        if (variant === '1o') setTimeout(() => (document.querySelector('[data-splash-options]') as HTMLElement | null)?.click(), 350);
+        return { default: () => h('div', stage, h(SplashCard, { modeId: id, title: m.title, goal: m.goal, phase: 'ready', onStart: () => {}, onRetry: () => {} })) };
+      },
+    };
+  }
+}
+
 (window as unknown as { __SCENES: string[] }).__SCENES = Object.keys(SCENES);
 const cfg = SCENES[scene] ?? Object.values(SCENES)[0];
 w.__SCENE = scene;
@@ -87,6 +127,9 @@ try { localStorage.clear(); } catch { /* a fresh page anyway */ }
 window.fetch = (async (input: RequestInfo | URL) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   const path = url.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+  // the wallet always answers with three numbers (a new account: zeros). An empty object made /wallet throw on a missing
+  // balance, and with no boundary in the rig the whole scene went black.
+  if (path === '/api/v1/wallet') return Response.json(cfg.wallet ?? { coins: 0, shards: 0, lc: 0 });
   if (path === '/api/profile') return Response.json({ profile: { xp: 0 }, role: 'user', prq: null });
   // routes whose clients read a nested shape: unanswered, so the client keeps its own empty state
   if (path === '/api/health/consent') return Response.json({ error: 'not_found' }, { status: 404 });

@@ -130,7 +130,7 @@ export function CombineSetup({ ctx, onStart, onCancel }: { ctx: CombineCtx; onSt
                 {(s.kind === 'sprint' || s.kind === 'agility') && timingChoices(s.kind, s.variant).includes('camera') && (
                   <button type="button" onClick={() => setTiming(s.id)} data-combine-timing={s.timing ?? 'hand'}
                     className="mt-1.5 min-h-9 rounded-lg border border-white/15 px-2.5 text-xs font-bold text-white/80">
-                    Timed by: <span className="text-[#00E5FF]">{s.timing === 'camera' ? 'camera' : 'hand'}</span> · switch
+                    Timed by: <span className="text-fel-cyan">{s.timing === 'camera' ? 'camera' : 'hand'}</span> · switch
                   </button>
                 )}
               </span>

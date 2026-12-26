@@ -39,6 +39,7 @@ import { ResultCard } from '@/components/result-card/result-card';
 import { formReviewView } from '@/lib/coach-tools/reviewResult';
 import { notice } from '@/lib/every-screen/notices';
 import { NOT_RECORDED_LINE } from '@/lib/coach/formReview/copy';
+import { Title } from '@/components/ui/fel/title';
 
 /** The movements that start standing, so the standing framing check reads them (a push-up is read lying down: no card). */
 const STANDING_START: ReadonlySet<string> = new Set(['squat', 'lunge', 'hinge']);
@@ -191,7 +192,7 @@ export function RecordSet({ ctx, api = FORM_REVIEWS_API }: { ctx: RecordContext;
       <div className="fel-card space-y-2 rounded-xl p-4">
         {/* COACH-WORDS option A (owner-approved 2026-11-12): was "Film a set for your coach" */}
         <div className="text-[12px] uppercase tracking-wider text-fel-dim">For your coach</div>
-        <h1 className="text-lg font-bold text-white">{ctx.exerciseName}</h1>
+        <Title kind="sheet">{ctx.exerciseName}</Title>
         <p className={`${lineSize(spec.setup)} text-white/65`}>{spec.setup}</p>
         {/* COACH-WORDS (owner 2026-11-12: shorter first-screen wording, reviewed by the owner in docs/COACH-WORDING-REVIEW.md).
             Was "The camera counts your reps and reads each one." "Every number is an estimate." is unchanged, word for word. */}

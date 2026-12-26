@@ -6,7 +6,7 @@ import { Vector3 } from '@babylonjs/core';
 import {
   FOUL_OUT_AT, BONUS_FROM_TEAM_FOUL, BONUS_SHOTS, FoulBook, foulKindOf, freeThrowsAwarded, shootingFoulRule, freeThrowLineUp,
 } from './fouls';
-import { FullCourtGame, REC_LENGTH, DEFAULT_CONFIG, DEFAULT_TARGET, SHOT_CLOCK_SEC, SHOT_CLOCK_OFF_REBOUND_SEC, type Frame, type Whistle, type BallStatus } from './rules';
+import { FullCourtGame, REC_LENGTH, REC_OVERTIME_SEC, DEFAULT_CONFIG, DEFAULT_TARGET, SHOT_CLOCK_SEC, SHOT_CLOCK_OFF_REBOUND_SEC, type Frame, type Whistle, type BallStatus } from './rules';
 import { FULL_COURT, BASELINE_LOCAL_Z, RIM_LOCAL, inLane } from './court';
 import { rule, shotFoul } from '../../core/Ref';
 import { freeThrowsFor, FREE_THROW_POINTS, FREE_THROW_M } from '../../core/FreeThrows';
@@ -31,8 +31,9 @@ const AT = { x: 1, z: 8 };
 const again = (g: FullCourtGame) => { g.readyInbound(); g.inboundTouched(g.offence, { x: 0, z: g.attackEndOf(g.offence) === 1 ? 6 : -6 }); };
 
 describe('the game is four 5-minute quarters (owner 2026-12-25)', () => {
-  it('REC_LENGTH is the default; the overtime is half a quarter (an assumption); the target game is still there to ask for', () => {
+  it('REC_LENGTH is the default; the overtime is 2 minutes 30 seconds (owner 2026-12-26); the target game is still there to ask for', () => {
     expect(REC_LENGTH).toEqual({ kind: 'clock', periods: 4, periodSec: 300, overtimeSec: 150 });
+    expect(REC_OVERTIME_SEC).toBe(150); expect(REC_LENGTH.kind === 'clock' && REC_LENGTH.overtimeSec).toBe(REC_OVERTIME_SEC);
     expect(DEFAULT_CONFIG.length).toBe(REC_LENGTH);
     const g = new FullCourtGame();
     expect(g.periods).toBe(4); expect(g.periodLeft).toBe(300);

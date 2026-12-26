@@ -95,7 +95,7 @@ export function EducationView() {
   return (
     <div data-academy>
       <div className="flex items-center gap-3">
-        <GraduationCap aria-hidden className="h-7 w-7 text-[#00E5FF]" />
+        <GraduationCap aria-hidden className="h-7 w-7 text-fel-cyan" />
         <div>
           <h2 id="academy" className={`${TYPE.heading} text-white`}>Academy</h2>
           <p className="text-sm text-white/50">Learn the theory. Run the drill. Earn Lab Credits.</p>
@@ -107,12 +107,12 @@ export function EducationView() {
         <section className="mt-8">
           <div className="fel-panel rounded-xl p-5" style={{ borderTop: '2px solid #A855F7' }}>
             <div className="flex items-center gap-3">
-              <Brain className="h-6 w-6 text-[#A855F7]" />
+              <Brain className="h-6 w-6 stroke-fel-violet" />
               <div>
                 <h2 className="fel-heading text-2xl font-bold text-white">NEXUS QUEUE</h2>
                 <p className="text-xs text-white/50">Adaptive lessons — personalised by the sequencer</p>
               </div>
-              <span className="ml-auto rounded-full bg-[#A855F7]/15 px-3 py-1 font-mono text-xs font-bold text-[#A855F7]">
+              <span className="ml-auto rounded-full bg-fel-violet/15 px-3 py-1 font-mono text-xs font-bold text-fel-violet-text">
                 {nexusQueue.length} item{nexusQueue.length !== 1 ? 's' : ''}
               </span>
             </div>
@@ -123,9 +123,9 @@ export function EducationView() {
                 const modeInfo = MODE_INFO[canonicalModeKey(item.mode)];
                 const href = modeInfo?.href ?? '/modes';
                 return (
-                  <div key={item.id} className="fel-card rounded-lg hover:border-[#A855F7]/30 transition-colors">
+                  <div key={item.id} className="fel-card rounded-lg hover:border-fel-violet/30 transition-colors">
                     <div className="flex items-center gap-3 px-4 py-3">
-                      <Zap className="h-5 w-5 shrink-0 text-[#A855F7]" />
+                      <Zap className="h-5 w-5 shrink-0 stroke-fel-violet" />
                       <div className="flex-1 min-w-0">
                         <span className="text-sm font-medium text-white/85 block truncate">{item.title}</span>
                         <span className="text-xs text-white/50 block truncate">{item.reason}</span>
@@ -137,7 +137,7 @@ export function EducationView() {
                       )}
                       <Link
                         href={href}
-                        className="fel-heading shrink-0 rounded-md border border-[#A855F7]/40 px-3 py-1.5 text-xs font-bold text-[#A855F7] transition-colors hover:bg-[#A855F7]/15"
+                        className="fel-heading shrink-0 rounded-md border border-fel-violet/40 px-3 py-1.5 text-xs font-bold text-fel-violet-text transition-colors hover:bg-fel-violet/15"
                       >
                         LAUNCH
                       </Link>
@@ -204,7 +204,7 @@ export function EducationView() {
                               className="flex w-full items-center gap-3 px-4 py-3 text-left"
                             >
                               {isDone ? (
-                                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#00FF9D]" />
+                                <CheckCircle2 className="h-5 w-5 shrink-0 text-fel-emerald" />
                               ) : (
                                 <Circle className="h-5 w-5 shrink-0 text-white/50" />
                               )}
@@ -234,7 +234,7 @@ export function EducationView() {
                                     <div className="mt-4 flex flex-wrap gap-2">
                                       <Link
                                         href={track.href}
-                                        className="fel-heading rounded-md border border-white/15 px-4 py-2 text-sm font-bold text-white/80 transition-colors hover:border-[#00E5FF]/60 hover:text-[#00E5FF]"
+                                        className="fel-heading rounded-md border border-white/15 px-4 py-2 text-sm font-bold text-white/80 transition-colors hover:border-fel-cyan/60 hover:text-fel-cyan"
                                       >
                                         RUN DRILL
                                       </Link>
@@ -242,7 +242,7 @@ export function EducationView() {
                                         <button
                                           onClick={() => markComplete(track.key, mod.key, lesson.key)}
                                           disabled={busy === id}
-                                          className="fel-heading flex items-center gap-2 rounded-md bg-[#00E5FF] px-4 py-2 text-sm font-bold text-black transition-all hover:bg-[#00E5FF]/85 disabled:opacity-50"
+                                          className="fel-heading flex items-center gap-2 rounded-md bg-fel-cyan px-4 py-2 text-sm font-bold text-black transition-all hover:bg-fel-cyan/85 disabled:opacity-50"
                                         >
                                           {busy === id ? <Loader2 className="h-4 w-4 animate-spin" /> : 'MARK COMPLETE (+10 LC)'}
                                         </button>

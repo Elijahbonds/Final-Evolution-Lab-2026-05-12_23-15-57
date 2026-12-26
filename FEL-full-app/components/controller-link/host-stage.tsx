@@ -321,7 +321,7 @@ export function HostStage({ modeId: initialModeId, couch = false, exitHref }: Ho
 
           <div data-testid="host-stage-status" className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex flex-col items-center gap-2 px-4 font-mono text-xs text-white/60">
             {typeof hud.banner === 'string' && hud.banner ? (
-              <span className="rounded-lg border border-[#00E5FF]/25 bg-black/65 px-4 py-1 text-base font-bold tracking-[0.12em] text-[#00E5FF]">{hud.banner}</span>
+              <span className="rounded-lg border border-fel-cyan/25 bg-black/65 px-4 py-1 text-base font-bold tracking-[0.12em] text-fel-cyan">{hud.banner}</span>
             ) : null}
             {result ? (
               <span className="rounded bg-black/65 px-3 py-1 text-[#ffd75e]">
@@ -353,7 +353,7 @@ export function CouchSplash({ title, phase, error, onStart }: { title: string; p
         {phase === 'loading' ? <p className="font-mono text-xs tracking-widest text-white/60">LOADING…</p> : null}
         {phase === 'ready' ? (
           <button type="button" onClick={(e) => { e.currentTarget.blur(); onStart(); }}
-            className="rounded-2xl bg-[#00E5FF] px-10 py-4 text-lg font-black text-black">TAP TO START</button>
+            className="rounded-2xl bg-fel-cyan px-10 py-4 text-lg font-black text-black">TAP TO START</button>
         ) : null}
         {phase === 'error' ? (
           <>

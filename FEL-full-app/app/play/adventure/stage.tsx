@@ -182,7 +182,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn:
           <div className="flex items-center gap-3">
             {back}
             <button type="button" disabled={phase !== 'ready'} onClick={(e) => { e.currentTarget.blur(); start(); }} data-testid="adventure-start"
-              className="rounded bg-[#00E5FF] px-6 py-2 font-bold text-black disabled:opacity-40">
+              className="rounded bg-fel-cyan px-6 py-2 font-bold text-black disabled:opacity-40">
               {phase === 'ready' ? startWord : 'LOADING…'}
             </button>
           </div>
@@ -195,7 +195,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn:
           <p className="text-[12px] tracking-[0.3em] text-white/50">PAUSED{ui.objective ? ` · ${ui.objective.toUpperCase()}` : ''}</p>
           <div className="flex gap-2">
             <button type="button" data-testid="adventure-mirror-toggle" onClick={(e) => { e.currentTarget.blur(); storyUi.command.setMirror(!ui.mirror); }}
-              className={`rounded px-3 py-1 font-bold ${ui.mirror ? 'bg-[#facc15] text-black' : 'bg-white/10'}`}>
+              className={`rounded px-3 py-1 font-bold ${ui.mirror ? 'bg-fel-them text-black' : 'bg-white/10'}`}>
               MIRROR {ui.mirror ? 'ON' : 'OFF'}
             </button>
             <button type="button" onClick={(e) => { e.currentTarget.blur(); setRebind((v) => !v); }} className="rounded bg-white/10 px-3 py-1 font-bold">
@@ -206,7 +206,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn:
           {rebind ? <RebindPanel onSaved={() => storyUi.command.reloadBindings()} /> : <Controls />}
           <div className="flex items-center gap-3">
             {back}
-            <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded bg-[#00E5FF] px-6 py-2 font-bold text-black">RESUME</button>
+            <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded bg-fel-cyan px-6 py-2 font-bold text-black">RESUME</button>
           </div>
           {saveWhere
             ? <p className="text-[12px] text-white/50" data-testid="adventure-save-where">{SAVE_WHERE_LINE[saveWhere]}</p>
