@@ -30,6 +30,7 @@ import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } 
 import { MODES } from '@/lib/babylon/modes/registry';
 import { rackPips, SHOT_TARGET, GOOD_BAND } from '@/lib/babylon/core/shootoutHud';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
+import { HUD_SAFE_ROW } from '@/lib/ui/hudSafeZones';   // VISUAL-PASS-3: the release column joins the upright deck's safe-zone rule (ui.hudSafeZones)
 import { PadChips } from '@/lib/babylon/ui/PadChips';
 import { HostLobby } from '@/components/controller-link/host-lobby';
 import { controllerConfigFor } from '@/lib/controller-link/schemas/registry';
@@ -409,7 +410,12 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
       {phase === 'playing' && (
         // hoops-p08: on a sideways phone (a short screen) the column sits lower — the touch deck is at the sides there, and at 6 rem up
         // the column (the MC's line, the call, the meter) reached the score stack's CUT chip (measured, scripts/probes/hoops-p08)
-        <div className="absolute inset-x-0 bottom-24 z-20 flex flex-col items-center gap-2 [@media(orientation:landscape)_and_(max-height:520px)]:bottom-6">
+        // VISUAL-PASS-3 (measured at 844 x 390, scripts/probes/visual-pass/hud-geom.mts): at 1.5 rem up the 520 px release bar ran under
+        // the d-pad's down arrow (16 px), the LOOK stick (28 px) and the shell's bottom-centre buttons (12 px). On that screen the column
+        // stands 2.5 rem up, on top of the shell's row (the 40 px game-surface.css rule 3 gives a mode's bottom lines), and the bar is as
+        // wide as the gap between the two thumb clusters (314 px there). The column's top stays 90 px under the CUT chip. The bar's
+        // width is the only thing that changes about it: the windows it draws are the mode's own, as fractions of that width.
+        <div {...HUD_SAFE_ROW} className="absolute inset-x-0 bottom-24 z-20 flex flex-col items-center gap-2 [@media(orientation:landscape)_and_(max-height:520px)]:bottom-10 [@media(orientation:landscape)_and_(max-height:520px)]:[&_[data-hud-meter-bar]]:!w-[min(38vw,calc(100vw-530px))]">
           {/* hoops-p08: THE MIC in this column, over the call and the meter. At 12 rem up as a layer of its own it landed on the rack
               pips, the CUT chip and the timing key on a sideways phone (docs/HOOPS-AAA-GAP-SHOW.md 3.5); here nothing can sit on it */}
           <MicCaption flow text={micLine.text} who={micLine.who} voiced={hud.micVoiced} />
