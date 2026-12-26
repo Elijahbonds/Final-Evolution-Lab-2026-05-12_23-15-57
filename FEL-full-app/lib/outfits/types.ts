@@ -74,7 +74,7 @@ export interface OutfitDef {
   /** two characters [a-z0-9], unique, APPEND ONLY: it is written into the ids of the worn pieces (wear.ts), which ARE saved. */
   code: string;
   family: OutfitFamily;
-  /** the screen name. An invented one starts with `[PLACEHOLDER]` until the owner names it. */
+  /** the screen name. An invented one starts with `[PLACEHOLDER]` until the owner names it (four are named: registry.ts NAMES). */
   name: string;
   source: OutfitSource;
   /** one line for the card */

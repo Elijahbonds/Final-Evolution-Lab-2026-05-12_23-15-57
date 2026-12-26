@@ -2973,3 +2973,6 @@ Each answer below is the owner's own words from the card, carried out as its own
   "The people building Final Evolution Lab." (it repeated the line above it) are not drawn for the public until the owner rewrites
   them. The admin view, the data and the words are unchanged; `/press` shows no "About" heading over nothing. They are held by name
   in `lib/creator/publicSections.ts` (`OWNER_HELD_SENTENCES`); rewriting a sentence, or deleting its line there, releases it.
+- **The first four outfits are named by the owner** (no longer placeholders): pro athletic **"Tip-Off Set"**, high-fantasy adventurer
+  **"Wayfarer Coat"**, anime fighter **"First Form"**, streetwear **"After Hours"**. The starter kit and hero-one's set keep their
+  working names and their `[PLACEHOLDER]` marks.
