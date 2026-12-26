@@ -168,21 +168,24 @@ export interface FallSpec {
   snug?: number;
   /** past the widest part of the head it hangs from there: never back in toward the neck */
   straight?: boolean;
+  /** where the parting runs (x): beside it hair lies low, or its edge stood up over the parting and one saw in under it */
+  part?: number;
 }
 /** A lock from its root: over the hair below it, then down, on the head and the shoulders. */
 export function fall(c: Ctx, q: Spot, o: FallSpec): { P: V3[]; N: V3[] } {
   const k = c.k, L = k.L, st = 0.006, rnd = (i: number): number => hash(o.seed, i) * 2 - 1, P: V3[] = [add(q.p, q.d, 0.0005)], N: V3[] = [q.d], face = (o.face ?? 66) * DEG, chinY = L.chin.y - 0.015;
+  const low = (x: V3): number => (o.part == null ? 1 : mix(0.2, 1, smooth(0.004, 0.05, Math.hypot(x[0] - o.part, 0.6 * Math.max(0, -0.03 - x[2])))));
   let v = norm(add([o.comb[0] + (o.messy ?? 0.06) * rnd(1), o.comb[1] + (o.messy ?? 0.06) * rnd(2), o.comb[2] + (o.messy ?? 0.06) * rnd(3)], q.d, o.rise ?? 0.3)), l = 0;
   for (let i = 0; i < 160 && l < o.length; i++) {
     v = norm(add(v, [0, -1, 0], st / (o.fall ?? 0.035))); if (o.swept) v = norm(add(v, [0, 0, -1], o.swept * smooth(0.18, 0.12, l) * smooth(-0.045, 0.0, P[P.length - 1][2])));
-    let x = add(P[P.length - 1], v, st), n: V3; const [a, b] = angOf(x[0], x[1], x[2]), want = (o.off + Math.min(0.009 * (1 - 0.8 * (o.snug ?? 0)), 0.08 * l) + (o.body ?? 0) * smooth(0, 0.09, l)) * Math.min(1, (i + 1) / (o.length > 0.12 ? 9 : 5));
+    let x = add(P[P.length - 1], v, st), n: V3; const [a, b] = angOf(x[0], x[1], x[2]), want = (o.off + Math.min(0.009 * (1 - 0.8 * (o.snug ?? 0)), 0.08 * l) + (o.body ?? 0) * smooth(0, 0.09, l)) * Math.min(1, (i + 1) / (o.length > 0.12 ? 9 : 5)) * low(x);
     if (x[1] < L.ear.y) v = norm(add(scale(v, 0.6), [0, -1, 0]));   // (past the widest part of the head it hangs: straight down, never on inward)
     // (swept back it goes behind the ear, never over it in a loop)
     if (o.straight && x[1] < L.ear.top + 0.024 && x[1] > L.ear.bottom && Math.abs(a) < 106 * DEG) { const R = Math.hypot(x[0], x[2]), A = Math.sign(a || 1) * Math.min(106 * DEG, Math.abs(a) + (3.2 * st) / Math.max(R, 0.03) * smooth(L.ear.top + 0.024, L.ear.top + 0.01, x[1])); x = [Math.sin(A) * R, x[1], Math.cos(A) * R]; }
     if (x[1] > chinY) {
       // the skull without the ears: hair passes over them (they are flat under it), it never catches on them
       const R = len(x), need = Math.max(k.r(a, b) + want, k.r(a, b, true) + 0.002 * smooth(0.02, 0.06, l) - 0.012 * (1 - smooth(0.02, 0.05, l)));
-      n = dirOf(a, b); if (R < need) x = scale(n, need); else if (R > need + 0.003 && l > 0.03 && x[1] > (o.straight ? L.ear.y + 0.012 : L.ear.bottom)) x = scale(n, mix(R, need + 0.003, 0.35));
+      n = dirOf(a, b); if (R < need) x = scale(n, need); else if (R > need + (o.straight ? 0.001 : 0.003) && l > (o.straight ? 0 : 0.03) && x[1] > (o.straight ? L.ear.y + 0.012 : L.ear.bottom)) x = scale(n, mix(R, need + (o.straight ? 0.001 : 0.003), o.straight ? 0.6 : 0.35));
     } else {
       // over the shoulder: in front of it or behind it, never out along the arm. In front it hangs straight down and only comes forward to clear the chest
       if (Math.abs(a) < 84 * DEG) {
@@ -204,7 +207,7 @@ export function fall(c: Ctx, q: Spot, o: FallSpec): { P: V3[]; N: V3[] } {
   // over the shoulder it bends, it never kinks
   for (let s = 0; s < 14; s++) for (let i = 1; i < P.length - 1; i++) if (P[i][1] < chinY + 0.035) P[i] = add(scale(P[i], 0.5), add(P[i - 1], P[i + 1]), 0.25);
   if (o.to != null && o.to < chinY) for (let s = 0; s < 10; s++) { const was = N.slice(); for (let i = 1; i < N.length - 1; i++) if (P[i][1] < chinY + 0.05) N[i] = norm(add(scale(was[i], 0.5), add(was[i - 1], was[i + 1]), 0.25)); }   // (its face turns as slowly)
-  if (o.wave) { let s = 0; const ph = 6.28 * hash(o.seed, 9); for (let i = 1; i < P.length; i++) { s += st; const T = norm(sub(P[i], P[i - 1])), side = norm(cross(T, N[i])), k1 = o.wave.amp * smooth(0.015, 0.08, s); P[i] = add(add(P[i], side, k1 * Math.sin((s / o.wave.period) * 6.28 + ph)), N[i], o.wave.amp * smooth(0.035, 0.12, s) * 0.5 * (1 + Math.cos((s / o.wave.period) * 6.28 + ph))); } }
+  if (o.wave) { let s = 0; const ph = 6.28 * hash(o.seed, 9); for (let i = 1; i < P.length; i++) { s += st; const T = norm(sub(P[i], P[i - 1])), side = norm(cross(T, N[i])), k1 = o.wave.amp * smooth(0.015, 0.08, s); P[i] = add(add(P[i], side, k1 * Math.sin((s / o.wave.period) * 6.28 + ph)), N[i], o.wave.amp * low(P[i]) * smooth(0.035, 0.12, s) * 0.5 * (1 + Math.cos((s / o.wave.period) * 6.28 + ph))); } }
   return { P, N };
 }
 

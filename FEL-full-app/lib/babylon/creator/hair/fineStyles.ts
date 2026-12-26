@@ -42,14 +42,14 @@ const dirs = (n: number, seed: number, low = -0.45): V3[] => Array.from({ length
 
 /** The sheet's cuts the outline's small points are made of: on a phone the closed ones, many small whole points standing in the hair; the open ones came apart into crumbs beside it. */
 const POINTS = (c: Ctx): readonly [number, number] => (c.tier === 'desktop' ? [5, 6] : [0, 1]);
-interface Coily { line?: (a: number) => number; h: (q: Spot) => number; fade?: (q: Spot) => number; layers?: number; curls?: number; curl?: number; full?: boolean; solid?: number; soft?: number; n?: number; per?: number; streak?: (q: Spot) => number }
+interface Coily { /** where a ridge's own wall stands (1): it runs down to the skin instead of thinning out over it */ wall?: (q: Spot) => number; line?: (a: number) => number; h: (q: Spot) => number; fade?: (q: Spot) => number; layers?: number; curls?: number; curl?: number; full?: boolean; solid?: number; soft?: number; n?: number; per?: number; streak?: (q: Spot) => number }
 function coily(c: Ctx, o: Coily): Scalp {
   const S = new Scalp(c.k, o.line), n = o.layers ?? at(c, 5, 3, 2), soft = o.soft ?? 0.012, solid = o.solid ?? 0.3, H = new Map<Spot, number>();
   painted(c, S, { fade: o.fade });
   const h = (q: Spot): number => { let v = H.get(q); if (v === undefined) { v = o.h(q) * (0.86 + 0.28 * noise3(q.p[0] * 90, q.p[1] * 90, q.p[2] * 90)) * smooth(0.005, 0.026, q.e); H.set(q, v); } return v; };
   const grow = (q: Spot, t: number): number => Math.min(smooth(BACK, BACK + soft + 0.012 * t, ragged(q) - nape(q)), thick(o.fade?.(q) ?? 1));
   // nothing shows through where the hair is long; where it is cut to a few millimetres the scalp does
-  const ls: Layer[] = [{ band: FB.coils, off: (q) => h(q) * solid, grow: (q) => grow(q, 0) * smooth(0.0035, 0.007, h(q)), shade: () => 0.6, streak: o.streak }];
+  const ls: Layer[] = [{ band: FB.coils, off: (q) => h(q) * solid, grow: (q) => grow(q, 0) * Math.max(smooth(0.0035, 0.007, h(q)), o.wall?.(q) ?? 0), shade: () => 0.6, streak: o.streak }];
   // the scalp's own crop: fine hairs where the cut is short and all the way out to the hairline and down the fade
   ls.push({ band: FB.cut + 2, crop: true, off: () => 0.0003, grow: (q) => grow(q, 0), shade: () => 0.8, streak: o.streak });
   // (a phone's outermost net keeps more of its coils: at the sheet's thinnest they came apart into crumbs round the outline)
@@ -74,25 +74,29 @@ interface Loose {
 function loose(c: Ctx, o: Loose): Scalp {
   const S = new Scalp(c.k, o.line); painted(c, S); shorts(c, S); const g = c.g, L = c.k.L, px = o.part ?? 0, press = c.compress ? 0.45 : 1;
   // (what stands off the head has hair under it, not air)
-  const bulk = (q: Spot): number => ((o.length ?? 1) < 0.07 ? 0 : o.flat ? 0.0008 : 0.004 + 0.8 * (o.body ?? 0)) * press * smooth(-0.004, 0.04, Math.hypot(q.p[0] - px, 0.5 * Math.max(0, -0.03 - q.p[2]))) * smooth(0.008, 0.035, q.e);
+  const from0 = (q: Spot): number => Math.hypot(q.p[0] - px, 0.5 * Math.max(0, -0.03 - q.p[2])), puffed = !!o.flat && (o.body ?? 0) > 0.0055;
+  const bulk = (q: Spot): number => { const d = from0(q);
+    // (hair with body stands up from its parting as its locks do, a little under them: with a low cap one saw in under the far side's locks from the other side)
+    if (puffed) return 0.9 * (at(c, 0.007, 0.009, 0.005) + (o.body ?? 0) * smooth(0, 0.07, d)) * mix(0.1, 1, smooth(0.004, 0.05, d)) * press * smooth(0.008, 0.035, q.e);
+    return ((o.length ?? 1) < 0.07 ? 0 : (o.flat ? 0.0006 : 0.004) + (o.flat ? 0.7 : 0.8) * (o.body ?? 0)) * press * smooth(-0.004, 0.04, d) * smooth(0.008, 0.035, q.e); };
   crown(c, S, [{ band: FB.comb, off: (q) => at(c, 0.0006, o.flat ? 0.0008 : 0.0016, 0.003) + bulk(q), grow: (q) => smooth(0.01, 0.024, ragged(q, 0.8)) * (o.keep && !o.keep(q) ? 0 : 1), shade: () => 0.55 }], { turn: true, n: at(c, 42, 24, 12) });
   const depths = c.tier === 'desktop' ? [[0.001, 1], [0.0032, 1.15], [0.0056, (o.length ?? 1) < 0.07 ? 1.45 : 1.1]] : c.tier === 'mobile' ? (o.flat ? [[0.0036, 1.25], [0.0066, 1.45]] : [[0.0024, 1.25], [0.0062, 1.6]]) : [[0.004, 2.2]];
   // the hair on top comes from beside the parting (and, behind it, from the crown) and runs its whole length: a lock that starts half way down lies under it, its root unseen
   const fromPart = (q: Spot, li: number): boolean => { const back = q.p[2] < -0.045 ? 0.6 * (-0.045 - q.p[2]) : 0; return q.d[1] > 0.45 && Math.abs(q.p[0] - px) < (li === 1 ? 0.05 : mix(0.034, 0.044, smooth(-0.01, 0.03, q.p[2]))) + 0.006 * hash(Math.round(q.a * 50), 8) + back; };
   const over = (q: Spot): number => ((o.length ?? 1) < 0.07 ? 0 : (o.flat ? 0.0012 : 0.0036) * smooth(0.075, 0.004, Math.hypot(q.p[0] - px, 0.7 * Math.max(0, -0.045 - q.p[2]))));   // nearer the parting, further out
-  const all: { P: V3[]; N: V3[]; wide: number; band: number; shade: number; streak: number; flat: boolean; inner: boolean; soft: boolean; even: boolean }[] = [];
+  const all: { P: V3[]; N: V3[]; wide: number; band: number; shade: number; streak: number; flat: boolean; inner: boolean; soft: boolean; even: boolean; close: boolean }[] = [];
   depths.forEach(([off, wide], li) => rootsOf(c, S, (o.gap ?? 0.0155) * wide * at(c, 1, 1.02, 1.5), 100 + li, { inside: 0.006 + 0.004 * li, keep: (q) => (!o.keep || o.keep(q)) && (!o.flat || Math.abs(deg(q.a)) > 112 || q.p[1] > L.ear.y + 0.035) && ((li === 0 && !(o.flat && q.d[1] > 0.42)) || (o.length ?? 1) < 0.07 || fromPart(q, li) || (!!o.flat && li === 1 && q.d[1] > 0.4 && q.p[2] < -0.015)) }).forEach((q, i) => {
     const id = li * 1000 + i, side = Math.sign(q.p[0] - px) || 1, back = smooth(...((o.length ?? 1) < 0.07 ? [0.03, -0.05] : [0.0, -0.075]) as [number, number], q.p[2]), wall = smooth(0.85, 0.35, q.d[1]) * ((o.length ?? 1) > 0.07 ? smooth(42, 74, deg(q.a)) : 1);
     const own = o.comb?.(q), ahead = o.flat ? smooth(0.0, 0.05, q.p[2]) : 0, comb: V3 = own ?? (ahead ? [side, 0, -0.75 * ahead] : null) ?? [mix(side * (1 - back), 0, wall), -wall, mix(-0.12 - 0.88 * back, -0.15 * back, wall)];
     const to = keyed(o.to, deg(q.a)) + (o.ragged ?? 0.012) * 2 * (hash(id, 3) - 0.5), long = (o.length ?? 1) * (0.8 + 0.35 * hash(id, 4)) * mix(o.sides ?? 1, 1, smooth(L.ear.top, L.ear.top + 0.06, q.y)), cutTo = o.trim ? Math.min(long, o.trim(q)) : long;
-    const F = fall(c, q, { to, length: cutTo, off: (off * (o.lift ?? 1) + over(q)) * press, comb, seed: id, messy: o.messy, wave: o.wave, rise: (o.rise ?? 0.05) * (1 - 0.5 * wall) * (li === 2 && (o.length ?? 1) > 0.07 ? 0.5 : 1), fall: o.fall, face: o.face ?? (o.flat ? 76 : undefined), body: (o.body ?? 0) * press, swept: o.flat ? 0.22 * ahead : undefined, straight: o.flat, snug: o.flat ? 0.75 : undefined });
+    const F = fall(c, q, { to, length: cutTo, off: (off * (o.lift ?? 1) + over(q)) * press, comb, seed: id, messy: o.messy, wave: o.wave, rise: (o.rise ?? 0.05) * (1 - 0.5 * wall) * (li === 2 && (o.length ?? 1) > 0.07 ? 0.5 : 1), fall: o.fall, face: o.face ?? (o.flat ? 76 : undefined), body: (o.body ?? 0) * press, swept: o.flat ? 0.22 * ahead : undefined, straight: o.flat, part: o.flat ? px : undefined, snug: o.flat ? 0.75 : undefined });
     if (F.P.length < 4) return;
-    all.push({ ...F, wide: (o.wide ?? 0.02) * at(c, 1, 1.5, 2.4) * (0.8 + 0.4 * hash(id, 5)) * (q.e < 0.01 ? 0.8 : 1), band: li === 0 ? FB.lock + (i % 3) : o.band ?? FB.lock + Math.floor(3 * hash(id, 6)), shade: (li === 0 && depths.length > 1 ? 0.66 : li === 1 && depths.length > 2 ? 0.86 : 1) * (0.88 + 0.24 * hash(id, 7)), streak: o.streak?.(id, q) ? 1 : 0, flat: li === 0, soft: (!!o.flat || (o.length ?? 1) < 0.07) && q.e > 0.02, even: !!o.even, inner: q.e > 0.012 && Math.abs(q.p[0] - px) > 0.02 });
+    all.push({ ...F, wide: (o.wide ?? 0.02) * at(c, 1, 1.5, 2.4) * (0.8 + 0.4 * hash(id, 5)) * (q.e < 0.01 ? 0.8 : 1), band: li === 0 ? FB.lock + (i % 3) : o.band ?? FB.lock + Math.floor(3 * hash(id, 6)), shade: (li === 0 && depths.length > 1 ? 0.66 : li === 1 && depths.length > 2 ? 0.86 : 1) * (0.88 + 0.24 * hash(id, 7)), streak: o.streak?.(id, q) ? 1 : 0, flat: li === 0, soft: (!!o.flat || (o.length ?? 1) < 0.07) && q.e > 0.02, even: !!o.even, close: !!o.flat || !!o.keep, inner: q.e > 0.012 && Math.abs(q.p[0] - px) > 0.02 });
   }));
   hang(c, all, o.swing !== false && c.sway > 0 ? swingFrom(L) : null);
   return S;
 }
-interface Hair { P: V3[]; N: V3[]; wide: number; band: number; shade: number; streak: number; flat: boolean; inner?: boolean; /** its root thins out over the hair it starts on */ soft?: boolean; /** cut straight across: it keeps its hair to the end and thins only over the last of it */ even?: boolean }
+interface Hair { P: V3[]; N: V3[]; wide: number; band: number; shade: number; streak: number; flat: boolean; inner?: boolean; /** its root thins out over the hair it starts on */ soft?: boolean; /** it lies close: drawn finer on a phone, so it does not cut in under what it lies on */ close?: boolean; /** cut straight across: it keeps its hair to the end and thins only over the last of it */ even?: boolean }
 /** Draw locks, each one piece from root to tip; one that hangs under `y` rides one of a few swing chains by where it hangs: on the head it is the head's, below `y` the swing's. */
 function hang(c: Ctx, all: readonly Hair[], y: number | null): void {
   const g = c.g, cut = all.map((h) => (y == null ? -1 : h.P.findIndex((p, i) => p[1] < y && i > 1 && i < h.P.length - 3))), sector = (p: V3): number => { const a = angOf(p[0], 0, p[2])[0]; return Math.floor((((a < 0 ? a + 2 * Math.PI : a) / (2 * Math.PI)) * 4 + 4) % 4); };
@@ -100,7 +104,7 @@ function hang(c: Ctx, all: readonly Hair[], y: number | null): void {
   all.forEach((h, i) => { if (cut[i] < 0) return; const s = sum[sector(h.P[cut[i]])]; s.n++; s.root = add(s.root, h.P[cut[i]]); s.end = add(s.end, h.P[h.P.length - 1]); });
   const chain = sum.map((s) => { if (!s.n) return -1; const root = scale(s.root, 1 / s.n), end = scale(s.end, 1 / s.n), d = sub(end, root); return g.addChain({ attach: 'Neck', root, dir: norm(d), length: Math.max(0.02, len(d)), swing: c.sway, from: y! }); });
   all.forEach((h, i) => {
-    const look = { band: h.band, wide: h.wide, shade: h.shade, streak: h.streak, flat: h.flat, inner: h.inner, alpha: h.soft || h.even ? (t: number) => (h.soft ? mix(0.4, 1, smooth(0, 0.12, t)) : mix(0.45, 1, smooth(0, 0.06, t))) * (h.even ? mix(1, 0.5, smooth(0.955, 1, t)) : 1) : undefined, v1: h.even ? 0.8 : undefined, tol: h.band === FB.curl ? at(c, 0.0022, 0.0045, 0.008) : h.even && c.tier === 'mobile' ? 0.0012 : undefined }, m = cut[i];
+    const look = { band: h.band, wide: h.wide, shade: h.shade, streak: h.streak, flat: h.flat, inner: h.inner, alpha: h.soft || h.even ? (t: number) => (h.soft ? mix(0.4, 1, smooth(0, 0.12, t)) : mix(0.45, 1, smooth(0, 0.06, t))) * (h.even ? mix(1, 0.5, smooth(0.955, 1, t)) : 1) : undefined, v1: h.even ? 0.8 : undefined, tol: h.band === FB.curl ? at(c, 0.0022, 0.0028, 0.008) : (h.even || h.close) && c.tier === 'mobile' ? 0.0013 : undefined }, m = cut[i];
     lock(c, h.P, h.N, m < 0 ? look : { ...look, chain: chain[sector(h.P[m])] });
   });
 }
@@ -190,8 +194,8 @@ R.Afro = (c) => {
   const L = k.L, line = (a: number): number => keyed([[0, L.hairFront], [28, L.hairFront - 0.003], [44, L.hairFront - 0.014], [56, earTop(k) + 0.018], [63, earTop(k) - 0.008], [70, L.ear.bottom + 0.026], [80, L.ear.bottom + 0.016], [108, L.ear.bottom + 0.008], [126, L.nape + 0.014], [180, L.nape]], deg(a));
   coily(c, { line, full: true, solid: 0.8, soft: 0.01, h: (q) => Math.max(0.004, (rayEllipsoid(q.d, ctr, rad) - k.r(q.a, q.b, true)) * Math.pow(smooth(-0.002, mix(0.034, 0.012, smooth(45, 75, deg(q.a))), q.e), 0.6) * (0.93 + 0.08 * noise3(q.d[0] * 4, q.d[1] * 4, q.d[2] * 4) + 0.06 * noise3(q.d[0] * 13, q.d[1] * 13, q.d[2] * 13))), curls: 5600, curl: 0.0068, n: at(c, 40, 24, 16), per: 2, layers: at(c, 4, 3, 2) });
 };
-R.Mohawk = (c) => { coily(c, { h: (q) => mix(0.0016, 0.052 * (1 - 0.35 * smooth(0, -0.09, q.p[2])), smooth(0.030, 0.016, Math.abs(q.p[0]))), fade: (q) => mix(0.45, 1, smooth(0.036, 0.022, Math.abs(q.p[0]))), solid: 0.72, curls: 700, curl: 0.012, n: at(c, 60, 32, 20) }); };
-R.Frohawk = (c) => { const e = earTop(c.k) + 0.012; coily(c, { h: (q) => mix(top(q, 0.002, 0.007, e, e + 0.05), 0.046 * (1 - 0.3 * smooth(-0.02, -0.1, q.p[2])), smooth(0.052, 0.022, Math.abs(q.p[0]))), fade: (q) => Math.max(fadeAt(c, () => e + 0.03, 0.05, 0.3)(q), smooth(0.05, 0.03, Math.abs(q.p[0]))), solid: 0.6, curls: 480, curl: 0.013, n: at(c, 46, 28, 18) }); };
+R.Mohawk = (c) => { coily(c, { h: (q) => mix(0.0016, 0.052 * (1 - 0.35 * smooth(0, -0.09, q.p[2])), smooth(0.030, 0.016, Math.abs(q.p[0]))), fade: (q) => mix(0.45, 1, smooth(0.042, 0.034, Math.abs(q.p[0]))), wall: (q) => smooth(0.038, 0.034, Math.abs(q.p[0])), solid: 0.72, curls: 700, curl: 0.012, n: at(c, 60, 40, 20) }); };
+R.Frohawk = (c) => { const e = earTop(c.k) + 0.012; coily(c, { h: (q) => mix(top(q, 0.002, 0.007, e, e + 0.05), 0.046 * (1 - 0.3 * smooth(-0.02, -0.1, q.p[2])), smooth(0.052, 0.022, Math.abs(q.p[0]))), fade: (q) => Math.max(fadeAt(c, () => e + 0.03, 0.05, 0.3)(q), smooth(0.05, 0.03, Math.abs(q.p[0]))), wall: (q) => smooth(0.06, 0.056, Math.abs(q.p[0])), solid: 0.6, curls: 480, curl: 0.013, n: at(c, 46, 36, 18) }); };
 R.Waves = (c) => {
   // brushed waves: rings round the crown's whorl, a little swirl, no two rings alike
   const S = new Scalp(c.k), pole = dirOf(Math.PI, 60 * DEG), ring = (d: number, t: number): number => 0.5 + 0.5 * Math.sin((d / 0.0145) * Math.PI * 2 + 0.55 * Math.sin(t * 3 + d * 40) + 0.3 * Math.sin(t * 7 + 1)), e = earTop(c.k) + 0.012, f = fadeAt(c, (a) => mix(e, c.k.L.nape + 0.028, smooth(84, 140, deg(a))), 0.026);
@@ -200,10 +204,10 @@ R.Waves = (c) => {
   combed(c, S, pole, [{ band: FB.comb, off: () => 0.0018, wave: ring, grow: (q) => Math.min(smooth(BACK, 0.026, ragged(q) - nape(q)), thick(f(q))), shade: () => 0.95 }], { rows: at(c, 84, 60, 20), cols: at(c, 48, 36, 20), deep: 1, even: true });
 };
 R.Straight = (c) => { const L = c.k.L; loose(c, { part: 0, flat: true, even: true, ragged: 0.0035, to: [[0, L.neckBase - 0.05], [90, L.neckBase - 0.07], [180, L.neckBase - 0.12]], wave: { amp: 0.0006, period: 0.09 }, body: 0.0015, messy: 0.02, rise: 0 }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 80, 0.03)); };
-R.Streaks = (c) => { const L = c.k.L; loose(c, { part: -0.016, flat: true, rise: 0, to: [[0, L.neckBase], [90, L.neckBase - 0.01], [180, L.neckBase - 0.05]], wave: { amp: 0.002, period: 0.11 }, body: 0.004, streak: (i) => hash(i, 77) < 0.26 }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 80, 0.03)); };
+R.Streaks = (c) => { const L = c.k.L; loose(c, { part: -0.016, flat: true, rise: 0, to: [[0, L.neckBase], [90, L.neckBase - 0.01], [180, L.neckBase - 0.05]], wave: { amp: 0.002, period: 0.11 }, body: 0.004, streak: (_, q) => q.d[1] > 0.5 && deg(q.a) > at(c, 0, 75, 0) && hash(Math.floor((deg(q.a) + 4) / 9) + (q.a < 0 ? 40 : 0), 77) < 0.36 }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 80, 0.03)); };
 R.Wavy = (c) => { const L = c.k.L; loose(c, { gap: 0.0162, wide: 0.0195, part: 0.022, flat: true, rise: 0.02, to: [[0, L.neckBase - 0.02], [90, L.neckBase - 0.04], [180, L.neckBase - 0.09]], wave: { amp: 0.0045, period: 0.085 }, body: 0.006, ragged: 0.018, messy: 0.07 }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 80, 0.034)); };
 R['Long Layered'] = (c) => { const L = c.k.L; loose(c, { part: -0.02, flat: true, rise: 0.02, to: [[0, L.neckBase - 0.03], [90, L.neckBase - 0.08], [180, L.neckBase - 0.14]], wave: { amp: 0.003, period: 0.12 }, body: 0.005, ragged: 0.075, messy: 0.1 }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 80, 0.034)); };
-R.Curly = (c) => { const L = c.k.L; loose(c, { part: 0.018, to: [[0, L.neckBase + 0.03], [90, L.neckBase + 0.02], [180, L.neckBase - 0.02]], band: FB.curl, wide: 0.028, gap: at(c, 0.0205, 0.0168, 0.0168), wave: { amp: 0.007, period: 0.04 }, flat: true, body: 0.012, ragged: 0.035, messy: 0.2, rise: 0.12 }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 80, 0.045)); };
+R.Curly = (c) => { const L = c.k.L; loose(c, { part: 0.018, to: [[0, L.neckBase + 0.03], [90, L.neckBase + 0.02], [180, L.neckBase - 0.02]], band: FB.curl, wide: at(c, 0.026, 0.02, 0.028), gap: at(c, 0.0205, 0.0145, 0.0168), wave: { amp: 0.007, period: 0.04 }, flat: true, body: 0.01, ragged: 0.035, messy: 0.14, rise: 0 }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 80, 0.045)); };
 R.Bob = (c) => { const L = c.k.L; loose(c, { part: -0.014, to: [[0, L.chin.y + 0.004], [90, L.chin.y - 0.004], [180, L.chin.y - 0.004]], ragged: 0.0035, even: true, flat: true, rise: 0, body: 0.005, wave: { amp: 0.0006, period: 0.09 } }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 75, 0.03)); };
 R.Mullet = (c) => { const L = c.k.L; loose(c, { part: 0.01, gap: 0.0132, wide: 0.0155, length: 0.24, sides: 1, to: [[0, L.hairFront - 0.02], [40, L.hairFront - 0.025], [70, L.ear.top - 0.005], [105, L.ear.bottom], [130, L.neckBase - 0.01], [180, L.neckBase - 0.03]], body: 0.006, messy: 0.2, ragged: 0.03, face: 0, wave: { amp: 0.003, period: 0.08 } }); };
 R.Cropped = (c) => {
@@ -252,7 +256,7 @@ function ropes(c: Ctx, o: Ropes): Scalp {
   });
   if (c.tier !== 'crowd') packed(c, all, o.r * at(c, 1, 1.25, 1.6) * 1.6);
   // each comes out of the scalp: its first hand's breadth of points lies down to the skin (held off it, the row at the forehead stood a centimetre behind its own hairline)
-  for (const h of all) for (let i = 0; i < Math.min(6, h.P.length); i++) { const p = h.P[i], l = len(p), [a, b] = angOf(p[0], p[1], p[2]), R0 = c.k.r(a, b); if (l > R0) h.P[i] = scale(p, (R0 + (l - R0) * smooth(-0.004, 0.032, i * 0.006) - 0.45 * h.r * (1 - smooth(0, 2.5, i))) / l); }   // (its cut end just under the skin)
+  for (const h of all) for (let i = 0; i < Math.min(6, h.P.length); i++) { const p = h.P[i], l = len(p), [a, b] = angOf(p[0], p[1], p[2]), R0 = c.k.r(a, b); if (l > R0) h.P[i] = scale(p, (R0 + (l - R0) * smooth(-0.004, 0.032, i * 0.006) - 0.3 * h.r * (1 - smooth(0, 2, i))) / l); }   // (its cut end just under the skin)
   for (const h of all) h.cut = h.P.findIndex((p, i) => p[1] < y && i > 1 && i < h.P.length - 3);
   const sec = (p: V3): number => { const a = Math.atan2(p[0], p[2]); return Math.floor((((a < 0 ? a + 2 * Math.PI : a) / (2 * Math.PI)) * 5 + 5) % 5); }, sum = [0, 1, 2, 3, 4].map(() => ({ n: 0, root: [0, 0, 0] as V3, end: [0, 0, 0] as V3 }));
   for (const h of all) if (h.cut > 0) { const m = sum[sec(h.P[h.cut])]; m.n++; m.root = add(m.root, h.P[h.cut]); m.end = add(m.end, h.P[h.P.length - 1]); }
