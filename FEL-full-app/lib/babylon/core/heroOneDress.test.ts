@@ -63,7 +63,7 @@ describe.each([['desktop', 'kit-male', 'hero_one', HERO_ONE_URL], ['mobile', 'ki
   it('a built style takes the own cut off and its own comes back', async () => {
     const b = await up(url, tier), can = { ...canFor(sex), builtHair: new Set(['Afro']) };
     const drawn = (): number => b.body.meshes.filter((m) => m.isVisible).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0);
-    dressHeroOne(b.body, id(), b.scene, tier, can); const whole = drawn(), own = hairMeshesOf(b.body.root).length, lib = tier === 'mobile' && sex === 'kit-male';   // (his phone cut is the library's from the start)
+    dressHeroOne(b.body, id(), b.scene, tier, can); const whole = drawn(), own = hairMeshesOf(b.body.root).length, lib = sex === 'kit-male';   // (his cut is the library's from the start, on every device)
    
     expect(dressHeroOne(b.body, id({ hairStyle: 'Afro' }), b.scene, tier, can).hair).toBe('Afro');
     expect(hairMeshesOf(b.body.root).length).toBeGreaterThan(0); expect(own > 0).toBe(lib); if (lib) expect(drawn()).toBe(whole); else expect(drawn()).toBeLessThan(whole);

@@ -74,9 +74,9 @@ interface Loose {
 function loose(c: Ctx, o: Loose): Scalp {
   const S = new Scalp(c.k, o.line); painted(c, S); shorts(c, S); const g = c.g, L = c.k.L, px = o.part ?? 0, press = c.compress ? 0.45 : 1;
   // (what stands off the head has hair under it, not air)
-  const bulk = (q: Spot): number => ((o.length ?? 1) < 0.07 ? 0 : 0.004 + 0.8 * (o.body ?? 0)) * press * smooth(-0.004, 0.04, Math.hypot(q.p[0] - px, 0.5 * Math.max(0, -0.03 - q.p[2]))) * smooth(0.008, 0.035, q.e);
-  crown(c, S, [{ band: FB.comb, off: (q) => at(c, 0.0006, 0.0016, 0.003) + bulk(q), grow: (q) => smooth(0.01, 0.024, ragged(q, 0.8)) * (o.keep && !o.keep(q) ? 0 : 1), shade: () => 0.55 }], { turn: true, n: at(c, 42, 24, 12) });
-  const depths = c.tier === 'desktop' ? [[0.001, 1], [0.0032, 1.15], [0.0056, (o.length ?? 1) < 0.07 ? 1.45 : 1.1]] : c.tier === 'mobile' ? [[0.0024, 1.25], [0.0062, 1.6]] : [[0.004, 2.2]];
+  const bulk = (q: Spot): number => ((o.length ?? 1) < 0.07 ? 0 : o.flat ? 0.0008 : 0.004 + 0.8 * (o.body ?? 0)) * press * smooth(-0.004, 0.04, Math.hypot(q.p[0] - px, 0.5 * Math.max(0, -0.03 - q.p[2]))) * smooth(0.008, 0.035, q.e);
+  crown(c, S, [{ band: FB.comb, off: (q) => at(c, 0.0006, o.flat ? 0.0008 : 0.0016, 0.003) + bulk(q), grow: (q) => smooth(0.01, 0.024, ragged(q, 0.8)) * (o.keep && !o.keep(q) ? 0 : 1), shade: () => 0.55 }], { turn: true, n: at(c, 42, 24, 12) });
+  const depths = c.tier === 'desktop' ? [[0.001, 1], [0.0032, 1.15], [0.0056, (o.length ?? 1) < 0.07 ? 1.45 : 1.1]] : c.tier === 'mobile' ? (o.flat ? [[0.0036, 1.25], [0.0066, 1.45]] : [[0.0024, 1.25], [0.0062, 1.6]]) : [[0.004, 2.2]];
   // the hair on top comes from beside the parting (and, behind it, from the crown) and runs its whole length: a lock that starts half way down lies under it, its root unseen
   const fromPart = (q: Spot, li: number): boolean => { const back = q.p[2] < -0.045 ? 0.6 * (-0.045 - q.p[2]) : 0; return q.d[1] > 0.45 && Math.abs(q.p[0] - px) < (li === 1 ? 0.05 : mix(0.034, 0.044, smooth(-0.01, 0.03, q.p[2]))) + 0.006 * hash(Math.round(q.a * 50), 8) + back; };
   const over = (q: Spot): number => ((o.length ?? 1) < 0.07 ? 0 : (o.flat ? 0.0012 : 0.0036) * smooth(0.075, 0.004, Math.hypot(q.p[0] - px, 0.7 * Math.max(0, -0.045 - q.p[2]))));   // nearer the parting, further out
@@ -100,7 +100,7 @@ function hang(c: Ctx, all: readonly Hair[], y: number | null): void {
   all.forEach((h, i) => { if (cut[i] < 0) return; const s = sum[sector(h.P[cut[i]])]; s.n++; s.root = add(s.root, h.P[cut[i]]); s.end = add(s.end, h.P[h.P.length - 1]); });
   const chain = sum.map((s) => { if (!s.n) return -1; const root = scale(s.root, 1 / s.n), end = scale(s.end, 1 / s.n), d = sub(end, root); return g.addChain({ attach: 'Neck', root, dir: norm(d), length: Math.max(0.02, len(d)), swing: c.sway, from: y! }); });
   all.forEach((h, i) => {
-    const look = { band: h.band, wide: h.wide, shade: h.shade, streak: h.streak, flat: h.flat, inner: h.inner, alpha: h.soft || h.even ? (t: number) => (h.soft ? mix(0.4, 1, smooth(0, 0.12, t)) : mix(0.45, 1, smooth(0, 0.06, t))) * (h.even ? mix(1, 0.5, smooth(0.955, 1, t)) : 1) : undefined, v1: h.even ? 0.8 : undefined, tol: h.band === FB.curl ? at(c, 0.0022, 0.0045, 0.008) : undefined }, m = cut[i];
+    const look = { band: h.band, wide: h.wide, shade: h.shade, streak: h.streak, flat: h.flat, inner: h.inner, alpha: h.soft || h.even ? (t: number) => (h.soft ? mix(0.4, 1, smooth(0, 0.12, t)) : mix(0.45, 1, smooth(0, 0.06, t))) * (h.even ? mix(1, 0.5, smooth(0.955, 1, t)) : 1) : undefined, v1: h.even ? 0.8 : undefined, tol: h.band === FB.curl ? at(c, 0.0022, 0.0045, 0.008) : h.even && c.tier === 'mobile' ? 0.0012 : undefined }, m = cut[i];
     lock(c, h.P, h.N, m < 0 ? look : { ...look, chain: chain[sector(h.P[m])] });
   });
 }
@@ -252,7 +252,7 @@ function ropes(c: Ctx, o: Ropes): Scalp {
   });
   if (c.tier !== 'crowd') packed(c, all, o.r * at(c, 1, 1.25, 1.6) * 1.6);
   // each comes out of the scalp: its first hand's breadth of points lies down to the skin (held off it, the row at the forehead stood a centimetre behind its own hairline)
-  for (const h of all) for (let i = 0; i < Math.min(6, h.P.length); i++) { const p = h.P[i], l = len(p), [a, b] = angOf(p[0], p[1], p[2]), R0 = c.k.r(a, b); if (l > R0) h.P[i] = scale(p, (R0 + (l - R0) * smooth(-0.004, 0.032, i * 0.006)) / l); }
+  for (const h of all) for (let i = 0; i < Math.min(6, h.P.length); i++) { const p = h.P[i], l = len(p), [a, b] = angOf(p[0], p[1], p[2]), R0 = c.k.r(a, b); if (l > R0) h.P[i] = scale(p, (R0 + (l - R0) * smooth(-0.004, 0.032, i * 0.006) - 0.45 * h.r * (1 - smooth(0, 2.5, i))) / l); }   // (its cut end just under the skin)
   for (const h of all) h.cut = h.P.findIndex((p, i) => p[1] < y && i > 1 && i < h.P.length - 3);
   const sec = (p: V3): number => { const a = Math.atan2(p[0], p[2]); return Math.floor((((a < 0 ? a + 2 * Math.PI : a) / (2 * Math.PI)) * 5 + 5) % 5); }, sum = [0, 1, 2, 3, 4].map(() => ({ n: 0, root: [0, 0, 0] as V3, end: [0, 0, 0] as V3 }));
   for (const h of all) if (h.cut > 0) { const m = sum[sec(h.P[h.cut])]; m.n++; m.root = add(m.root, h.P[h.cut]); m.end = add(m.end, h.P[h.P.length - 1]); }

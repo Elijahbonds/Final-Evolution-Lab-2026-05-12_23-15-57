@@ -402,8 +402,10 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
     }
     if (!indices.length) return;
     // whole strands lie on the back (or the chest): with the head up and the body bent forward they went into it, and the skin over the collar showed in notches between them
-    const back = H && ch.from != null ? pinOn.find((q) => q.j === joints!.spine2) : null, front = H ? Math.sign([0, 1, 2].reduce((q, j) => q + (ch.root[j] - H.c[j]) * H.Z[j], 0)) || -1 : -1;
-    const off = back ? Vector3.TransformNormal(new Vector3(H!.Z[0] * front, H!.Z[1] * front, H!.Z[2] * front), toRoot) : null, on = off ? { node: back!.node, restNode: back!.restNode, out: [off.x, off.y, off.z] as const } : undefined;
+    // (straight out from the neck, and the less the further to the side: there it lies over the shoulder, which falls away under it)
+    const back = H && ch.from != null ? pinOn.find((q) => q.j === joints!.spine2) : null, by = (A: readonly number[], less: number): number => [0, 1, 2].reduce((q, j) => q + (ch.root[j] - H!.c[j]) * A[j], -less);
+    const x = back ? by(H!.X, 0) : 0, z = back ? by(H!.Z, H!.L.neckZ) : 0, r = Math.hypot(x, z) || 1;
+    const off = back ? Vector3.TransformNormal(new Vector3(...([0, 1, 2].map((j) => (H!.X[j] * x + H!.Z[j] * z) / r) as [number, number, number])), toRoot) : null, on = off ? { node: back!.node, restNode: back!.restNode, out: [off.x, off.y, off.z] as const, hold: (z / r) ** 2 } : undefined;
     order.push(...own);
     items.push({ part: chainPart(ch.swing, sy, ch.attach), mirrored: false, m, node, restNode, geo: { positions, normals, indices }, colours: cols, pin: pinOn.length ? pin : undefined, on });
   });

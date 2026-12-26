@@ -89,8 +89,7 @@ export function finishHeroOne(meshes: readonly AbstractMesh[], scene: Scene, tie
       ss.isTranslucencyEnabled = true; ss.translucencyIntensity = HERO_ONE_THROUGH;
       ss.tintColor = new Color3(0.82, 0.36, 0.28); ss.minimumThickness = 0.4; ss.maximumThickness = 2.0;
       lightThroughSkin(mat);                   // in the skin's own colour, or a sun behind him washes out beard, brows and lips (skinThrough.ts)
-    } else if (name.startsWith('jersey') || name.startsWith('shorts')) {
-      if (tier !== 'mobile') { mat.sheen.isEnabled = true; mat.sheen.intensity = 0.12; mat.sheen.color = new Color3(1, 1, 1); }
+      // (the cloth has no sheen: with the sun low behind it, that term and the weave's relief drew single bright pixels across the back; a phone never had it)
     } else if (name === 'hair.brows') { mat.zOffset = -2; mat.twoSidedLighting = true; }
     if (name.startsWith('hair')) mat.metadata.felHairFlow = true;   // the flowing highlight sets one flat 0.42 roughness, which made matte twists look wet: his maps stay
   }

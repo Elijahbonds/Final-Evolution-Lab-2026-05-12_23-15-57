@@ -57,6 +57,9 @@ describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
     const k = new HeadKit(H, 0), side = [0.015, 0, -0.015, -0.03].map((y) => { const w = V.slice(0, rows).filter((q) => Math.abs(q[1] - y) < 0.009).map((q) => Math.abs(q[0])); return Math.max(...w); });
     for (const v of all.slice(0, rows)) { const q = at(hood.P, v), a = Math.atan2(q[0], q[2]); if (Math.abs(Math.abs(a) - 1.6) > 0.35 || q[1] > L.ear.top || q[1] < L.ear.y) continue; const b = k.betaAt(a, q[1]); expect(Math.hypot(q[0], q[2]) - k.r(a, b) * Math.cos(b)).toBeLessThan(0.0095); }
     for (let i = 1; i < side.length - 1; i++) expect(side[i]).toBeGreaterThan((side[i - 1] + side[i + 1]) / 2 - 0.002);
+    // the hood, its hem and its folds all face out: a piece turned the other way is not drawn, and the skin showed under the hem
+    let away = 0; for (let t = 0; t < hood.I.length; t += 3) { const [a, b, c] = [0, 1, 2].map((i) => at(hood.P, hood.I[t + i])), e = b.map((x, j) => x - a[j]), h = c.map((x, j) => x - a[j]), n = [e[1] * h[2] - e[2] * h[1], e[2] * h[0] - e[0] * h[2], e[0] * h[1] - e[1] * h[0]], l = Math.hypot(...n), m = a.map((x, j) => (x + b[j] + c[j]) / 3); if (l < 1e-9) continue; const out = (n[0] * m[0] + n[1] * Math.max(0, m[1]) + n[2] * m[2]) / l / Math.hypot(m[0], Math.max(0, m[1]), m[2]); if (out * F.winding < -0.6) away++; }
+    expect(away).toBeLessThan(hood.I.length / 3 * 0.02);
     // it is one cloth with the skin under it: a point of the hood is moved by the joints of the skin it lies on, so the cheek and the jaw keep their cover when the head turns
     const [col] = [g.C.slice(0, 4)]; expect(col[2]).toBeGreaterThan(col[0]);
   });
