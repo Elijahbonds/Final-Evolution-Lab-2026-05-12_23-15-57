@@ -116,7 +116,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
   const [
     { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, MeshBuilder, StandardMaterial, Mesh },
     { CharacterLibrary }, { DEFAULT_HERO_URL }, { reducedMotion }, { atBindPose, bindPoseDeviationDeg }, { buildAuthoredClip },
-    { FLOOR_CLIPS, SIDE_CLIPS, TRAVEL_CLIPS, DEMO_PROPS, PROP_SHAPES }, { deviceTierDecision }, { installPhoneTextureCap }, { cachedIdentity }, { isFinishedBody },
+    { FLOOR_CLIPS, SIDE_CLIPS, TRAVEL_CLIPS, DEMO_PROPS, PROP_SHAPES }, { deviceTierDecision }, { installPhoneTextureCap }, { cachedIdentity }, { isFinishedBody }, { anchorContactShadow },
   ] = await Promise.all([
     import('@babylonjs/core'),
     import('@/lib/babylon/core/CharacterLibrary'),
@@ -129,6 +129,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     import('@/lib/babylon/scene/phoneTextureCap'),
     import('@/lib/babylon/core/playerIdentity'),
     import('@/lib/babylon/core/heroOne'),
+    import('@/lib/babylon/visual/contactShadow'),
   ]);
   // the Muscles view's module is needed only there: loaded up front when the stage opens on it, otherwise after the first frame
   let anatomyMod: typeof import('@/lib/babylon/library/anatomyLook') | null = null;
@@ -155,6 +156,11 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
   const scene = new Scene(engine);
   (scene.metadata ??= {}).felModeId = 'library';
   scene.metadata.felPlace = 'workouts';   // lane/hero-closet: playerBody.ts answers which body, as everywhere
+  // VISUAL-PASS-2 (2026-12-26): a skinned mesh is culled by its BIND pose's box (standing). Lying down for a push-up, plank,
+  // bridge or pike, the hair's and the eyes' standing boxes left the view and they were not drawn: a bald, eyeless head
+  // (measured: isInFrustum false on every sample of six floor loops; never standing). One body, a floor and a prop: nothing
+  // here is worth culling, so nothing is.
+  scene.skipFrustumClipping = true;
   // the tier a mode would get on this device (phone: the scan's phone file, the phone texture cap, the phone skin shading)
   const tier = deviceTierDecision().tier;
   scene.metadata.felTier = tier;
@@ -202,6 +208,9 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     }
     return ms;
   };
+  // VISUAL-PASS-2: a loop that travels (TRAVEL_CLIPS: the hurdle hops go 1.9 m) left the 1.3 m disc: the floor is as wide as the
+  // widest of them needs while one plays, and the body's contact shadow lies under its hips, not under the root it left.
+  const travelFloor = (clip: string | null) => { floor.scaling.setAll(clip && TRAVEL_CLIPS[clip] ? 2.2 : 1); };
   const showProp = (clip: string | null) => { const want = clip ? DEMO_PROPS[clip] : undefined; if (want) propMeshes(want); for (const [k, ms] of props) for (const m of ms) m.setEnabled(k === want); };
   mark('scene');
   // the early fetch has the body in the HTTP cache (or failed: the loader then fetches it itself)
@@ -217,6 +226,10 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
   if (anatomyFirst) await anatomyFirst.then(first.layer ? () => undefined : loadMuscles).catch(() => null);
   if (gone()) { if (bare !== hero) (bare as Hero | null)?.dispose(); hero.dispose(); scene.dispose(); engine.dispose(); return null; }
   mark('spawned');
+  {
+    const hips = hero.skeleton.bones.find((b) => b.name === 'Hips')?.getTransformNode() ?? null;
+    if (hips) anchorContactShadow(hero.root, () => { const w = hips.getAbsolutePosition(); return { x: w.x, z: w.z }; });
+  }
   const lookAtSpawn = cachedIdentity();
 
   const still = reducedMotion();
@@ -322,7 +335,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
     if (p.view !== shownView || (p.view === 'demo' && (p.clip !== shownClip || p.hold !== shownHold))) {
       if (p.view === 'muscles') {
         play('idle_stand', null);
-        showProp(null);
+        showProp(null); travelFloor(null);
         if (!anatomy && !anatomyFailed && anatomyMod && bare) {
           const t0 = performance.now();
           anatomy = anatomyMod.applyAnatomy(scene, bare, p.muscles); anatomyFailed = !anatomy; shownMuscles = musclesKey; showBare(!!anatomy);
@@ -331,7 +344,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
       } else {
         anatomy?.restore(); anatomy = null; showBare(false);
         play(p.clip ?? 'idle_stand', p.clip ? p.hold : null);
-        showProp(p.clip);
+        showProp(p.clip); travelFloor(p.clip);
       }
     }
     if (p.view === 'muscles' && !anatomy && !anatomyFailed && anatomyMod && bare) {

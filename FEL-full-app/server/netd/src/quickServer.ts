@@ -8,7 +8,7 @@
 // The ticket is the party's (ticket.ts): verified adults only. Nothing is logged or kept past the match.
 import { randomBytes } from 'node:crypto';
 import { QuickQueue, QUICK_FEATURES } from './quick.js';
-import { verifyTicket } from './ticket.js';
+import { verifyTicket, signSeat, SEAT_TTL_MS } from './ticket.js';
 
 /** The part of a `ws` socket this needs (structural: the file type-checks in the app's tsc, which has no `ws`). */
 export interface QuickSocket {
@@ -69,7 +69,10 @@ export function sweepQuick(now: number): void {
     for (const s of m.seats) {
       const ws = sockets.get(s.id)?.ws;
       sockets.delete(s.id);
-      send(ws, { t: 'q_match', mode: m.mode, path: m.path, room: m.room, seat: s.seat, bots: m.bots });
+      // netd-redeploy (signed seats): the seat's ticket rides beside it (`st`) when this netd has the secret; an older page ignores it
+      const secret = process.env.PARTY_TICKET_SECRET || undefined;
+      const st = secret && m.room && s.seat ? signSeat(m.room, s.seat, now + SEAT_TTL_MS, secret) : null;
+      send(ws, { t: 'q_match', mode: m.mode, path: m.path, room: m.room, seat: s.seat, bots: m.bots, ...(st ? { st } : {}) });
       ws?.close(1000, 'matched');
     }
   }

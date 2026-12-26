@@ -8,7 +8,7 @@
 // storage, sent to the app's API, or logged.
 
 import { parseCup, type Cup } from '@/lib/hoops/lastForm';   // lane/hoops-online: the party's bracket
-import { EMOTES, QUICK_CHAT, PARTY_MAX, emoteById, quickLine } from '@/server/netd/src/partyRules';
+import { EMOTES, QUICK_CHAT, PARTY_MAX, PARTY_MAX_FIVE, emoteById, quickLine } from '@/server/netd/src/partyRules';
 
 export type PartyStatus =
   | 'idle'          // not in a party
@@ -56,6 +56,11 @@ export interface StartOffer {
   /** Local clock (Date.now()) when everyone is pulled in. */
   at: number;
   declined: boolean;
+  /** netd-redeploy (signed seats): the seat's ticket, from a party server that signs them (absent from one that does not). It rides
+   *  the game page's address as `st` and opens the match room's door (server/netd/src/ticket.ts signSeat). */
+  st?: string;
+  /** netd-redeploy: the bench for a member with no seat: a receive-only peer and its ticket (absent: the page names its own). */
+  watch?: { peer: string; st: string };
 }
 
 export interface PartyState {
@@ -81,7 +86,15 @@ export interface PartyState {
   lastResult: { id: string; mode: string; winners: string[]; losers: string[]; score: [number, number] | null; at: number } | null;
   /** lane/hoops-online (bracket1): the party's Last Form Standing bracket — the host's own, or the copy the host sent (p_cup). */
   cup?: Cup | null;
+  /** netd-redeploy (the bigger party; owner 2026-12-25): how many this party holds, when the server says something other than
+   *  PARTY_MAX (a 5-on-5 party, or a server started with NETD_PARTY_MAX). Absent = PARTY_MAX, as on every server before it. */
+  max?: number;
 }
+
+/** How many this party holds (PARTY_MAX unless its server said more). */
+export const partyCap = (s: Pick<PartyState, 'max'>): number => s.max ?? PARTY_MAX;
+/** A seat ticket as it arrives: base64url text and one dot, or nothing. */
+const ticket = (v: unknown): string => (typeof v === 'string' && v.length <= 1024 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(v) ? v : '');
 
 export const FEED_MAX = 60;
 const NAME_MAX = 12;
@@ -165,18 +178,22 @@ export function applyFrame(s: PartyState, f: Record<string, unknown>, blockedPub
     case 'p_wait':
       return { ...s, status: 'waiting', code: str(f.code, 6) || s.code };
     case 'p_state': {
-      const members = Array.isArray(f.members) ? (f.members as unknown[]).slice(0, PARTY_MAX).map(member).filter((m): m is PartyMember => !!m) : [];
+      // netd-redeploy: the server says how many this party holds (`max`); a list is read up to that, never past the biggest party there is
+      const cap = typeof f.max === 'number' && Number.isInteger(f.max) ? Math.max(PARTY_MAX, Math.min(PARTY_MAX_FIVE, f.max)) : PARTY_MAX;
+      const members = Array.isArray(f.members) ? (f.members as unknown[]).slice(0, cap).map(member).filter((m): m is PartyMember => !!m) : [];
       const knocking = Array.isArray(f.knocking)
-        ? (f.knocking as unknown[]).slice(0, PARTY_MAX).flatMap((k) => {
+        ? (f.knocking as unknown[]).slice(0, cap).flatMap((k) => {
           const o = (k ?? {}) as Record<string, unknown>;
           return id(o.peer) ? [{ peer: id(o.peer), name: str(o.name, NAME_MAX) || 'PLAYER' }] : [];
         })
         : [];
       const me = (f.me ?? {}) as Record<string, unknown>;
-      return {
+      const next: PartyState = {
         ...s, status: 'live', code: str(f.code, 6) || s.code, you: id(f.you) || s.you, host: id(f.host) || null, members, knocking,
         inviteOnly: f.inviteOnly === true, rights: { text: me.text === true, voice: me.voice === true },
       };
+      if (cap !== PARTY_MAX) next.max = cap; else delete next.max;
+      return next;
     }
     case 'p_left': {
       const name = nameOf(s, id(f.peer), f.name);
@@ -204,6 +221,7 @@ export function applyFrame(s: PartyState, f: Record<string, unknown>, blockedPub
     }
     case 'p_error': {
       const code = str(f.code, 32);
+      if (code === 'full' && s.max) return { ...s, notice: `The party is full (${s.max}).` };   // netd-redeploy: a bigger party says its own size
       return { ...s, notice: PARTY_ERRORS[code] ?? null };
     }
     case 'p_refused':
@@ -221,6 +239,8 @@ export function applyFrame(s: PartyState, f: Record<string, unknown>, blockedPub
         start: {
           id: id(f.id), mode: id(f.mode), title: str(f.title, 40), path, room: id(f.room),
           seat: f.seat === null ? null : id(f.seat) || null, at: now + inMs, declined: false,
+          ...(ticket(f.st) ? { st: ticket(f.st) } : {}),
+          ...(() => { const w = (f.watch ?? null) as { peer?: unknown; st?: unknown } | null; return w && /^w[A-Za-z0-9_-]{1,23}$/.test(String(w.peer)) && ticket(w.st) ? { watch: { peer: String(w.peer), st: ticket(w.st) } } : {}; })(),
         },
       };
     }
@@ -231,7 +251,7 @@ export function applyFrame(s: PartyState, f: Record<string, unknown>, blockedPub
       return push(s, { key: `declined-${id(f.peer)}-${id(f.id)}`, kind: 'system', from: null, name, text: `${name} is sitting this one out`, self: id(f.peer) === s.you, at: now });
     }
     case 'p_result': {
-      const ids = (v: unknown): string[] => (Array.isArray(v) ? (v as unknown[]).map(id).filter(Boolean).slice(0, PARTY_MAX) : []);
+      const ids = (v: unknown): string[] => (Array.isArray(v) ? (v as unknown[]).map(id).filter(Boolean).slice(0, partyCap(s)) : []);   // (six, unless this party's server said it holds more)
       const sc = Array.isArray(f.score) && f.score.length === 2 && f.score.every((n) => typeof n === 'number') ? [f.score[0] as number, f.score[1] as number] as [number, number] : null;
       const winners = ids(f.winners), losers = ids(f.losers);
       const names = (ps: string[]) => ps.map((p) => nameOf(s, p, '')).join(' & ');

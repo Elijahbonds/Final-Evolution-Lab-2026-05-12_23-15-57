@@ -3812,6 +3812,8 @@ Owner pick 8 Dec, "beat the 3v3 streetball benchmark", item 1. Group **Hoops · 
 | `net.quickMatch` | **0** | today: no pickup button | FIND A PICKUP GAME on the 1v1 / 3v3 start cards: netd's queue (`/match`, `quick1`), verified adults only, bots fill after 20 s (1v1) / 30 s (3v3). Off until the owner says public matchmaking is wanted. |
 | `net.predictLocal` | **0** | today: drawn as the world says | Prototype: a page that DRAWS the shared game leads its own player by its stick (speed × the lag its input has), eased and capped. Measured in docs/ONLINE-FINISH-PLAN.md §9. |
 | `net.predictMaxM` | 0.9 m | (new number) | The prototype's cap on the lead. |
+| `net.inputToRunner` | **1** | 0 = every page hears every page's buttons | netd-redeploy (2026-12-26): a page that draws a shared game addresses its input to the page that runs it. A game server with the December update relays it to that page alone; an older one ignores the address. Not used in 1v1's possession swap. Traffic: `docs/NETD-REDEPLOY-CHECKLIST.md`. |
+| `net.orderedTakeover` | **1** | 0 = every drawing page takes over at once, settled by peer id | netd-redeploy (2026-12-26): the pages take a shared game over in seat order (the next one at once, each one further down 1 s later), and the newer hand-over always wins. A fix: `tests/online-play/takeover-order.test.ts`. Not seen on real devices. |
 
 The feel panel's session gate keeps overrides off in online and party runs, so the two `net.*` switches are set in code for real games;
 the lane's rig turns them on through its own seam (`scripts/probes/hoops-online/stage-entry.tsx ?feel=`).

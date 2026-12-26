@@ -41,6 +41,9 @@ export interface Room {
   emptySince: number | null;
   /** The most peers this room holds (maxPlayersFor, fixed when the room is made). Absent on a room made by older code: MAX_PLAYERS. */
   cap?: number;
+  /** netd-redeploy (signed seats): the peer ids this room has let in on a signed seat ticket. A page that drops and comes back (a
+   *  reload, a network switch) is let in again on the same ticket even after it has expired, for as long as the room lives. */
+  seated?: Set<string>;
 }
 
 export function createRoom(id: string, mode: string, now: number, fiveOn = false): Room {
@@ -69,7 +72,11 @@ export function leave(room: Room, peerId: string, now: number): { newAuthority: 
   if (room.authority !== peerId) return { newAuthority: room.authority, changed: false };
   // AUTHORITY HANDOVER. The whole point of a server-held room: the match does not die with the
   // host. The longest-present remaining peer takes it, which is stable and needs no election.
-  const next = [...room.peers.values()].sort((a, b) => a.lastSeen - b.lastSeen)[0] ?? null;
+  // netd-redeploy (2026-12-26) FIX: this sorted by `lastSeen` ascending, which is not "longest present" but "heard from LEAST
+  // recently": with three or more in the room it handed the game to the peer nearest its own timeout. `peers` is a Map, and a Map
+  // keeps insertion order, which IS join order (a peer that left and came back was deleted and set again, so it is last).
+  // tests/net/room-handover.test.ts fails on the old line.
+  const next = room.peers.values().next().value ?? null;
   room.authority = next ? next.id : null;
   return { newAuthority: room.authority, changed: true };
 }

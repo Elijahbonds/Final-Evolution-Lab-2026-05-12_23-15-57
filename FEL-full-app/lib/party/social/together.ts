@@ -24,9 +24,14 @@ export interface TogetherHost {
 /** A friend in the city, as drawn. `at` is this page's clock at their last frame. */
 export interface Remote extends CityPlace { peer: string; name: string; at: number }
 /** The party's game in play, as a receive-only seat. */
-export interface WatchOffer { id: string; mode: string; title: string; path: string; room: string; playing: string[]; peer: string }
+export interface WatchOffer { id: string; mode: string; title: string; path: string; room: string; playing: string[]; peer: string;
+  /** netd-redeploy (signed seats): the watcher seat's ticket, from a server that signs them. */
+  st?: string }
 /** The party's made-game room. */
-export interface MadeView { id: string; def: string; ver: number; room: string; players: Array<{ peer: string; seat: string }>; max: number }
+export interface MadeView { id: string; def: string; ver: number; room: string; players: Array<{ peer: string; seat: string }>; max: number;
+  /** netd-redeploy (signed seats): THIS member's own tickets for the room, from a server that signs them: `st` for its seat, `watch` for
+   *  a receive-only one. */
+  st?: string; watch?: { peer: string; st: string } }
 
 /** A friend's figure is dropped this long after their last frame (ms): they send one a second at rest. [TUNE] */
 export const REMOTE_STALE_MS = 4000;
@@ -157,7 +162,18 @@ export class Together {
       w.resolve(readWatch(f));
       return;
     }
-    if (t === 'p_made') { this.madeNow = readMade(f.made); this.changed(); }
+    if (t === 'p_made') {
+      const made = readMade(f.made), was = this.madeNow;
+      // netd-redeploy: this member's own tickets ride beside the room; a frame without them (a member left) keeps the ones already held
+      if (made) {
+        const w = (f.watch ?? null) as { peer?: unknown; st?: unknown } | null;
+        const st = seatTicket(f.st) || (was && was.id === made.id && was.players.some((p) => p.peer === this.host.getState().you) ? was.st ?? '' : '');
+        const watch = w && /^w[A-Za-z0-9_-]{1,23}$/.test(String(w.peer)) && seatTicket(w.st) ? { peer: String(w.peer), st: seatTicket(w.st) } : was && was.id === made.id ? was.watch : undefined;
+        if (st) made.st = st;
+        if (watch) made.watch = watch;
+      }
+      this.madeNow = made; this.changed();
+    }
   }
 
   private onState(): void {
@@ -177,13 +193,16 @@ export class Together {
   }
 }
 
+/** A seat ticket as it arrives: base64url text and one dot, or ''. */
+const seatTicket = (v: unknown): string => (typeof v === 'string' && v.length <= 1024 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(v) ? v : '');
+
 /** A p_watch answer, checked (null: none in play, or malformed). The path must be a game's page; the peer a watcher's (`w…`). */
 export function readWatch(f: Record<string, unknown>): WatchOffer | null {
   if (f.none === true) return null;
   const s = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
   const o = { id: s(f.id, 32), mode: s(f.mode, 32), title: s(f.title, 40), path: s(f.path, 64), room: s(f.room, 80), playing: Array.isArray(f.playing) ? f.playing.filter((x): x is string => typeof x === 'string').slice(0, 6) : [], peer: s(f.peer, 24) };
   if (!/^\/play\/[a-z0-9-]+$/.test(o.path) || !o.room || !/^w[A-Za-z0-9_-]+$/.test(o.peer)) return null;
-  return o;
+  return seatTicket(f.st) ? { ...o, st: seatTicket(f.st) } : o;
 }
 
 /** A p_made room, checked (null: none). */
