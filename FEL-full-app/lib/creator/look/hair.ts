@@ -1,3 +1,4 @@
+import { faceMorphsOn } from '@/lib/babylon/core/faceMorphSwitch';
 // CODE-BUILT HAIR — the pure half (2026-10-07; owner: the hair expansion, four packs, every style its own silhouette).
 // No Babylon: the Hair tab, the randomiser and the renderer (lib/babylon/creator/hair) all read it, so the editor can never
 // offer a style or an accessory the renderer would then drop.
@@ -17,6 +18,7 @@ import {
 } from './doc';
 import { sanitizeHairExtras } from './sanitize';
 import { hoodUp } from './clothes';
+import { builderTabsOn } from '../../ui/closetBuilderTabs';
 
 export const HAIR_PACKS = [
   { id: 'textured', label: 'Textured & protective', styles: ['Afro', 'Box Braids', 'Locs', 'Cornrows', 'Twists', 'Bantu Knots', 'Afro Puffs', 'Durag', 'Headwrap', 'Hijab'] },
@@ -114,6 +116,10 @@ export interface ResolvedHair {
   colour: string;
   colour2: string | null;
   tone: HairTone;
+  /** Quality Phase 2 builder tabs: how much of colour2 shows; absent when the builder tabs are off or nothing is set */
+  highlightPct?: number;
+  /** Quality Phase 2 face morphs: the coach hairstyle is worn */
+  coachCoily?: true;
   /** only the accessories that fit this style */
   acc: HairAcc[];
   accColour: string;
@@ -140,6 +146,8 @@ export function resolveHair(
     style, colour,
     colour2: extras.colour2 ?? null,
     tone: extras.tone ?? HAIR_DEFAULTS.tone,
+    ...(extras.highlightPct !== undefined && builderTabsOn() ? { highlightPct: extras.highlightPct } : {}),
+  ...(extras.coachCoily === true && faceMorphsOn() ? { coachCoily: true as const } : {}),
     acc: (extras.acc ?? []).filter((a) => accFits(a, style)),
     accColour: extras.accColour ?? HAIR_DEFAULTS.accColour,
     beard: hide.head ? null : extras.beard ?? null,

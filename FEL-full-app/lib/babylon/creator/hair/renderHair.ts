@@ -1,3 +1,5 @@
+import { faceMorphsOn } from '@/lib/babylon/core/faceMorphSwitch';
+import { isKitCoachHairBody } from '@/lib/babylon/core/hairStyles';
 // CODE-BUILT HAIR ON A BODY (2026-10-07, the hair expansion). The Babylon half of build.ts. Called by playerIdentity.
 // applyIdentity on every apply (after the face morphs, so the head it measures is the face the player made), so the hair
 // shows in every mode that spawns the player, in the Studio and in photo mode.
@@ -26,6 +28,7 @@
 import { BoundingInfo, Color3, Engine, Matrix, Mesh, PBRMaterial, RawTexture, Texture, Vector3, VertexBuffer, VertexData } from '@babylonjs/core';
 import type { AbstractMesh, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import type { CreatorPart } from '../../../creator/look/doc';
+import { highlightAmount } from '../../../ui/closetBuilderTabs';
 import type { ResolvedHair } from '../../../creator/look/hair';
 import { isCovering } from '../../../creator/look/hair';
 import { boneNode, findBone } from '../../anim/boneLookup';
@@ -114,7 +117,7 @@ export const SKIN_SHADE = 0.42;
 const sm = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
 /** The colour inputs, as a key (a change here rewrites the colour buffers only). */
-export const hairColourKey = (h: ResolvedHair): string => JSON.stringify([h.colour, h.colour2, h.tone, h.accColour, h.beardColour, h.skin, h.style]);
+export const hairColourKey = (h: ResolvedHair): string => JSON.stringify(h.highlightPct === undefined ? [h.colour, h.colour2, h.tone, h.accColour, h.beardColour, h.skin, h.style] : [h.colour, h.colour2, h.tone, h.accColour, h.beardColour, h.skin, h.style, h.highlightPct]);
 
 /** The library's Streaks: light bands down the lengths, dark at the roots. By where the hair hangs, not strand by strand: where strands cross, one dark and one light, it came out in patches. */
 const streakAt = (x: number, y: number, z: number, top: number, ear: number): number => { const a = Math.atan2(x, z); return sm(-0.45, 0.85, Math.sin(a * 6 + 0.9 * Math.sin(a * 3 + 1))) * (1 - sm(ear - 0.06, top - 0.04, y)); };
@@ -151,13 +154,14 @@ export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair, linear 
         else if (tone === 'streaks') t = linear && h.style === 'Streaks' ? streakAt(geo.hf[v * 3], y, geo.hf[v * 3 + 2], L.top, L.ear.top) : geo.streak[v] ? geo.streak[v] : Math.sin(Math.atan2(geo.hf[v * 3], geo.hf[v * 3 + 2]) * 9) > 0.72 ? 0.9 : 0;
         else if (tone === 'top') t = sm(L.ear.top + 0.03, L.ear.top + 0.05, y);
         else t = 1 - sm(L.ear.top - 0.012, L.ear.top + 0.01, y);
+        if (h.highlightPct !== undefined) t = highlightAmount(t, h.highlightPct);
         c = mixRGB(hair, second, t);
       }
       c = mixRGB(skin, c, geo.dens[v]);
     } else if (k === K.beard) c = mixRGB(skin, beard, geo.dens[v]);
     else if (k === K.acc) c = acc;
     else if (k === K.fabric) c = fabric;
-    else if (k === K.trim) c = trim;
+    else if (k === K.trim) c = h.highlightPct === undefined ? trim : mixRGB(fabric, trim, highlightAmount(1, h.highlightPct));
     else c = mixRGB(skin, hair, geo.dens[v] * 0.25);
     // a strand's root reads darker than its length (and the light catches the length): ROOT_SHADE at the root
     let s = geo.shade[v] * (k === K.hair || k === K.beard ? 1 - (1 - ROOT_SHADE) * geo.root[v] : 1);
@@ -461,7 +465,8 @@ export function syncHair(
   for (const m of meshes) if (/^Hair_/.test(m.name)) m.isVisible = false;
   // under a raised hood or a helmet the hair is off (a covering too); the beard stays
   const cover = opts.cover ?? 'none';
-  const eff: ResolvedHair = cover === 'hide' ? { ...hair, style: 'Bald', acc: [] } : hair;
+  const coach = faceMorphsOn() && hair.coachCoily === true && isKitCoachHairBody(meshes);
+  const eff: ResolvedHair = cover === 'hide' ? { ...hair, style: 'Bald', acc: [] } : coach ? { ...hair, style: 'Bald' } : hair;
   const summary = (rebuilt: boolean): HairSummary => {
     const s = st!;
     root.metadata = { ...(root.metadata ?? {}), felHair: { style: eff.style, beard: eff.beard, verts: s.geo?.verts ?? 0, tris: s.geo?.tris ?? 0, chains: s.geo?.chains.length ?? 0 } };
