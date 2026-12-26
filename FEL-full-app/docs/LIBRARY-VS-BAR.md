@@ -413,3 +413,73 @@ library files come off raw hex and hand-set sizes as each is touched.
   `scripts/probes/library-audit/screens.mts` for the library.
 - ~~`clip-quality.ts` flags crossed-leg and hands-on-head poses as faults~~ Fixed 2026-12-26 by the held-or-through rule
   (see "The motion guard and the fix list").
+
+### Fixed, batch 2: the lying base pose (2026-12-27)
+
+`scripts/probes/library-audit/band-read.ts` reads every loop where the body is down (268 loops) against the planter's contact
+band on both kit bodies. 23 of them rested an ankle within 1.5 cm over the band without being planted in the headless rig. On
+the real stage six of those threw a knee at the loop join; the rest read clean (join 0.000 to 0.002 m).
+
+| Loop | Stage join before | after |
+| --- | --- | --- |
+| ex_crunch | 0.272 m | 0.001 |
+| ex_crunch_overhead | 0.267 | 0.001 |
+| ex_crunch_weight | 0.262 | 0.001 |
+| ex_breathe_supine | 0.265 | 0.001 |
+| ex_floor_press_alt | 0.470 | 0.001 |
+| ex_supine_throw_one | 0.078 | 0.001 |
+
+Fix: resting ankles from `ANKLE` to `ANKLE + 0.02` in `SUPINE` (exerciseFloor.ts), the crunch, overhead crunch and weighted
+crunch builders, and `FLOOR_BASE` (exerciseFamilies7.ts). Also moved by the base pose, already clean and still clean:
+ex_pos_supine, ex_supine_chest_throw, ex_ham_leg_up, ex_floor_press_one. Held by `exerciseFixes2.test.ts`.
+
+**The motion guard still cannot see this fault.** No headless number separates the six from the seventeen that read clean
+(ex_floor_press rests at 0.095 and is clean; ex_crunch at 0.094 is not): it depends on the stage body and the planter running
+live. The stage sweep (`stage-strips.mts`, field `drawnSeamM`) is the measure. Still resting within 1.5 cm of the band and
+clean on stage today: ex_floor_press, ex_pos_lizard, ex_pos_pike, ex_pos_straddle, ex_adductor_squeeze, ex_piriformis_smr,
+ex_frog_situp, ex_leg_over_floor_press, ex_dead_bug. Not measured on stage: ex_copenhagen_raise_knee, ex_dancer_stretch,
+ex_iron_cross_stretch and the side-lying poses (0.097). ex_spider_crawl is a different fault (stage slide 1.3 m).
+
+### Class D, planter drag (55 loops): evidence for the owner, no change made
+
+Owner: "Fix clips only; bring me the planter evidence."
+
+1. **It is not the band-edge issue.** In all 55 the ankle is well inside the band (lowest ankle 0.026 to 0.087 m) for 5% to 100%
+   of the loop, because the foot or shin really is on the floor: kneeling, pigeon, ninety-ninety, low lunge, spider. Raising
+   an ankle 2 cm would lift a foot that should be down.
+2. **What goes wrong.** The planter decides "stood on" from ankle height and speed alone. In a floor flow the leg is laid down,
+   then slid to the next position. The planter pins the ankle where it first rested and holds it until it has drifted 0.32 m
+   (`maxDrift`), then lets go. The guard measures 0.11 to 0.32 m of that drag.
+3. **The stage disagrees with the guard on some.** Ten sampled on the real stage: four drag badly (ex_pushup_t 1.49 m,
+   ex_flow_dog_spider_inchworm 0.74, ex_kneeling_reach_rock 0.53, ex_upper_back_smr 0.43), six read clean or near clean
+   (ex_lying_leg_out 0.00, ex_slider_curl 0.00, ex_flow_butterfly_ninety 0.00, ex_flow_couch_lowlunge 0.00,
+   ex_flow_pigeon_child 0.05, ex_groiner 0.05). So the guard's planter reading overstates the class; the true count needs the
+   remaining 45 run on stage.
+4. **Proposed change (needs sign-off, not made):** the planter should not plant a foot while the body is down (hips under half
+   their standing height), or a loop should be able to declare "feet are not stood on". Either is a change to shared code
+   every character runs, so standing, walking and game characters must be re-measured with it.
+5. **Clip-only route, if the planter must stay as is:** re-key each flow so a leg lifts over 0.15 m between positions. That
+   changes how the flows look (a step instead of a slide) and is 55 loops of hand work; not started.
+
+### Muscles lit: clothes fade (2026-12-27, behind `library.musclesLit`, still 0)
+
+Owner: "Clothes fade over the lit area". Built as the knob's behaviour (`LIT_CLOTHES = 'fade'`): over a MAIN muscle a garment
+keeps one pixel in four (a faint shell) and is not tinted; the skin is lit as before; when most main muscles are on the back the
+stage camera mirrors to the rear three-quarter. No draw, mesh, material or texture added.
+
+**Not ready to switch on. What the pictures show:**
+- Works where the skin exists under the cloth: the pull-up's lats read through the tee from behind, on both bodies and the
+  darkest skin.
+- Fails under the shorts, and in patches under the tee: the body is NOT DRAWN under a garment (core/bodyMask.ts removes the
+  covered skin so it cannot poke through). The faded cloth opens onto nothing, so a squat, lunge, jump and hinge show a dark
+  stipple with the background through it, and red only below the hem.
+- Abs in a plank still cannot be seen (they face the floor).
+
+**What it needs (not done, shared code):** while the muscles are lit, the body mask has to be lifted under the garments that
+fade. bodyMask.ts is shared by every character, so that is a change for the owner to sign off. The alternative is to wait for
+the anatomy figure.
+
+**Colour (proposal only, nothing added):** the lit hue is still the crimson token, which is also the error colour. A dedicated
+"work" accent token would separate the two meanings. It was not added: it needs the owner's choice of hue, then a check on all
+three skin tones and AA for the legend.
+

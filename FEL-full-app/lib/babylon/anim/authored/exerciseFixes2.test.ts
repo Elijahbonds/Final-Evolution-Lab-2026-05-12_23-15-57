@@ -16,13 +16,17 @@ import { readLoop, type QFrame } from './clipQuality';
 import { BODY_LIST, loadRig, type Body } from '@/scripts/probes/library-audit/rig';
 
 const CLIPS = ['ex_situp', 'ex_situp_34', 'ex_heel_touch', 'ex_russian_twist', 'ex_side_bend'] as const;
+// CLIP-FIX batch 2 (2026-12-27): the lying base pose itself (exerciseFloor.ts SUPINE) and the four builders that carry their own
+// copy of its feet. Stage join before -> after: crunch 0.272 -> 0.001 m, overhead crunch 0.267 -> 0.001, weighted crunch
+// 0.262 -> 0.001, supine breathing 0.265 -> 0.001, alternating floor press 0.470 -> 0.001, one-arm supine throw 0.078 -> 0.001.
+const SUPINE_CLEAR = ['ex_crunch', 'ex_crunch_overhead', 'ex_crunch_weight', 'ex_breathe_supine', 'ex_floor_press_alt', 'ex_floor_press_one', 'ex_supine_throw_one', 'ex_supine_chest_throw', 'ex_pos_supine'] as const;
 const frames: Partial<Record<Body, Record<string, QFrame[]>>> = {};
 const stand: Partial<Record<Body, QFrame>> = {};
 beforeAll(async () => {
   for (const body of BODY_LIST) {
     const rig = await loadRig(body);
     stand[body] = rig.stand; frames[body] = {};
-    for (const c of CLIPS) { const g = rig.build(c)!; frames[body]![c] = rig.frames(g); g.dispose(); }
+    for (const c of [...CLIPS, ...SUPINE_CLEAR]) { const g = rig.build(c)!; frames[body]![c] = rig.frames(g); g.dispose(); }
   }
 }, 120_000);
 const toSpine = (f: QFrame, p: Vector3) => { const ab = f.Neck.subtract(f.Hips), t = Math.min(1, Math.max(0, Vector3.Dot(p.subtract(f.Hips), ab) / ab.lengthSquared())); return Vector3.Distance(p, f.Hips.add(ab.scale(t))); };
@@ -65,7 +69,7 @@ describe('arms outside the body', () => {
 });
 
 describe('a body on its back does not stand on its feet', () => {
-  it.each(['ex_situp', 'ex_situp_34', 'ex_heel_touch', 'ex_russian_twist'])('%s: both ankles rest 1.5 cm or more clear of the planter\'s contact band, and stay down', (c) => {
+  it.each(['ex_situp', 'ex_situp_34', 'ex_heel_touch', 'ex_russian_twist', ...SUPINE_CLEAR])('%s: both ankles rest 1.5 cm or more clear of the planter\'s contact band, and stay down', (c) => {
     for (const body of BODY_LIST) for (const f of frames[body]![c]) for (const s of ['LeftFoot', 'RightFoot']) {
       expect(f[s].y, `${body} ${s}`).toBeGreaterThan(DEFAULT_CONTACT.downAt + 0.015);
       expect(f[s].y, `${body} ${s}`).toBeLessThan(0.14);

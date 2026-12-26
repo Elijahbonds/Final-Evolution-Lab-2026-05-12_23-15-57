@@ -20,6 +20,9 @@ import { muscleWeights } from '@/lib/library/anatomy';
 import { LIT_CLOTHES, LIT_LOOK, LIT_REGIONS, litAny, litWeights } from '@/lib/library/musclesLit';
 import { measureBody } from './anatomyLook';
 
+// (the stage reaches the framing through this lazily loaded module, so a stage that lights nothing never loads it)
+export { litFrame } from '@/lib/library/musclesLit';
+
 export const LIT_KIND = 'felLit';
 export const LIT_PLUGIN_NAME = 'FELMusclesLit';
 
@@ -28,11 +31,13 @@ type MuscleMap = { primary: readonly string[]; secondary: readonly string[] };
 export class MusclesLitPlugin extends MaterialPluginBase {
   /** 0..1: the fade (the stage eases it; 1 at rest) */
   amount = 1;
+  /** a garment in 'fade' clothes: over a lit zone its pixels are dropped down to a faint shell, and it is not tinted */
+  ghost = false;
   color = Color3.FromHexString(LIT_LOOK.color);
   private _enabled = false;
 
   constructor(material: Material) {
-    super(material, LIT_PLUGIN_NAME, 270, { FEL_LIT: false });
+    super(material, LIT_PLUGIN_NAME, 270, { FEL_LIT: false, FEL_LIT_GHOST: false });
   }
 
   // (read off the material each time: Babylon asks a plugin for its code from inside the base constructor, before a field
@@ -50,6 +55,7 @@ export class MusclesLitPlugin extends MaterialPluginBase {
   // per mesh: a mesh that wears this material and lights nothing (no buffer) compiles the shader it always had
   prepareDefines(defines: Record<string, unknown>, _scene: Scene, mesh: AbstractMesh): void {
     defines.FEL_LIT = this._enabled && mesh.isVerticesDataPresent(LIT_KIND);
+    defines.FEL_LIT_GHOST = defines.FEL_LIT && this.ghost;
   }
 
   getClassName(): string { return 'MusclesLitPlugin'; }
@@ -108,11 +114,25 @@ export class MusclesLitPlugin extends MaterialPluginBase {
             varying vec2 vFelLit;
           #endif
         `,
+      // 'fade' clothes: a garment's pixels over a lit zone are dropped in a fixed 2x2 screen pattern, down to a faint shell.
+      // No blending, no sorting, no second draw: the cloth stays an opaque surface with holes, and the lit skin shows through.
+      CUSTOM_FRAGMENT_MAIN_BEGIN: `
+          #ifdef FEL_LIT_GHOST
+          {
+            float felGp = smoothstep(${f(e0)}, ${f(e1)}, vFelLit.x);
+            float felGs = smoothstep(${f(e0)}, ${f(e1)}, vFelLit.y);
+            float felGk = max(felGp, felGs * ${f(LIT_LOOK.alsoFade)}) * felLitAmt.x / ${f(LIT_LOOK.primaryMix)} * ${f(1 - LIT_LOOK.shell)};
+            vec2 felGq = floor(mod(gl_FragCoord.xy, 2.0));
+            float felGd = (felGq.x + felGq.y * 2.0 + 0.5) / 4.0;
+            if (felGk > felGd) discard;
+          }
+          #endif
+        `,
     };
     if (this._pbr) {
       // the surface colour, before it is lit: the zone is shaded by the stage's lights like the skin round it
       code.CUSTOM_FRAGMENT_UPDATE_ALBEDO = `
-          #ifdef FEL_LIT
+          #if defined(FEL_LIT) && !defined(FEL_LIT_GHOST)
           {${zones}
             surfaceAlbedo = mix(surfaceAlbedo, felLitColor, felLitK);
           }
@@ -120,7 +140,7 @@ export class MusclesLitPlugin extends MaterialPluginBase {
         `;
       // the main zones' own light, a little more toward the silhouette
       code.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION = `
-          #if defined(FEL_LIT) && !defined(UNLIT)
+          #if defined(FEL_LIT) && !defined(UNLIT) && !defined(FEL_LIT_GHOST)
           {
             float felLitG = smoothstep(${f(e0)}, ${f(e1)}, vFelLit.x);
             float felLitNV = clamp(dot(normalize(normalW), viewDirectionW), 0.0, 1.0);
@@ -130,14 +150,14 @@ export class MusclesLitPlugin extends MaterialPluginBase {
         `;
     } else {
       code.CUSTOM_FRAGMENT_UPDATE_DIFFUSE = `
-          #ifdef FEL_LIT
+          #if defined(FEL_LIT) && !defined(FEL_LIT_GHOST)
           {${zones}
             baseColor.rgb = mix(baseColor.rgb, felLitColor, felLitK);
           }
           #endif
         `;
       code.CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR = `
-          #ifdef FEL_LIT
+          #if defined(FEL_LIT) && !defined(FEL_LIT_GHOST)
           {
             float felLitG = smoothstep(${f(e0)}, ${f(e1)}, vFelLit.x);
             color.rgb += felLitColor * felLitG * felLitAmt.z;
@@ -179,14 +199,16 @@ export interface MusclesLitHandle {
 
 /**
  * Light the muscles on a spawned body. null when the body cannot be measured (no skinned body mesh).
- * `clothes`: 'through' lights the cloth over a muscle too; 'skin' only the skin that shows.
+ * `clothes`: 'through' lights the cloth over a muscle too; 'skin' only the skin that shows.; 'fade' lights the skin and
+ * drops the cloth over a lit muscle to a faint shell (the owner's choice, 2026-12-26).
  */
-export function applyMusclesLit(scene: Scene, spawned: { root: TransformNode; meshes: AbstractMesh[] }, map: MuscleMap, opts: { clothes?: 'through' | 'skin' } = {}): MusclesLitHandle | null {
+export function applyMusclesLit(scene: Scene, spawned: { root: TransformNode; meshes: AbstractMesh[] }, map: MuscleMap, opts: { clothes?: 'through' | 'skin' | 'fade' } = {}): MusclesLitHandle | null {
   const meshesNow = (): AbstractMesh[] => [...new Set([...spawned.meshes, ...spawned.root.getChildMeshes(false)])];
   const body = bodyMeshOf(meshesNow());
   if (!body || !measureBody(body)) return null;
   const bodyKey = geometryKey(body);
   const clothes = opts.clothes ?? LIT_CLOTHES;
+  const skinMat = body.material instanceof MultiMaterial ? null : body.material;
   // every mesh looked at, with the material it wore then (no plugins: it lights nothing)
   const done = new Map<Mesh, { plugins: MusclesLitPlugin[]; mat: Material | null }>();
   let current = map;
@@ -209,6 +231,10 @@ export function applyMusclesLit(scene: Scene, spawned: { root: TransformNode; me
     const mats = mat instanceof MultiMaterial ? mat.subMaterials.filter((m): m is Material => !!m) : [mat];
     return mats.map((m) => {
       const plugin = pluginOf(m);
+      // assumption: the skin is the material the body mesh wears, or one named 'skin' / 'skin_*' (CharacterLibrary's names for it, also
+      // under a phone's merged body); every other material on a lit mesh is a garment
+      const ghost = clothes === 'fade' && m !== skinMat && !/^skin(_|$)/.test(m.name);
+      if (plugin.ghost !== ghost) { plugin.ghost = ghost; plugin.markAllDefinesAsDirty(); }
       plugin.amount = amount;
       plugin.isEnabled = true;
       m.markAsDirty(1 << 4 /* Material.AttributesDirtyFlag */);

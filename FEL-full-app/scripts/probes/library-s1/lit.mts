@@ -46,7 +46,7 @@ async function bundle(): Promise<void> {
           let src = readFileSync(a.path, 'utf8');
           for (const [from, to] of [
             ['export const LIBRARY_MUSCLES_LIT = 0;', "export const LIBRARY_MUSCLES_LIT = new URLSearchParams(location.search).get('lit') === '1' ? 1 : 0;"],
-            ["export const LIT_CLOTHES: 'through' | 'skin' = 'through';", "export const LIT_CLOTHES: 'through' | 'skin' = new URLSearchParams(location.search).get('clothes') === 'skin' ? 'skin' : 'through';"],
+            ["export const LIT_CLOTHES: 'through' | 'skin' | 'fade' = 'fade';", "export const LIT_CLOTHES: 'through' | 'skin' | 'fade' = (new URLSearchParams(location.search).get('clothes') as 'through' | 'skin' | null) ?? 'fade';"],
           ]) { if (!src.includes(from)) throw new Error(`lit.mts: "${from}" moved`); src = src.replace(from, to); }
           return { contents: src, loader: 'ts' };
         });
@@ -165,7 +165,7 @@ async function stripsJob(): Promise<void> {
     await page.waitForTimeout(2200);   // the camera eases to the loop's framing
     const shot = async (lit: boolean) => {
       await set(page, { lit });
-      await page.waitForTimeout(lit ? 900 : 400);
+      await page.waitForTimeout(lit ? 2400 : 400);
       for (const [k, f] of FRACS.entries()) { await freeze(page, clip, f); const file = join(dir, `${name}-${lit ? 'after' : 'before'}-${k}.png`); await page.screenshot({ path: file }); tiles.push([`${name} · ${lit ? 'lit' : 'before'} · ${Math.round(f * 100)}%`, file]); }
     };
     await shot(false); await shot(true);

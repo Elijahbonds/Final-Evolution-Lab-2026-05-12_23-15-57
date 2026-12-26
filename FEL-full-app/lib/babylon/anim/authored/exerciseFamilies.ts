@@ -362,7 +362,7 @@ const barLegRaise: Builder = (scene, sk) => {
 /** ex_crunch_overhead — the crunch (exercise.ts ex_crunch's numbers) with the arms long overhead beside the ears, carried up
  *  with the trunk as it curls. */
 const crunchOverhead: Builder = (scene, sk) => {
-  const feet = both(0.14, ANKLE, 0.50);
+  const feet = both(0.14, ANKLE + 0.02, 0.50); // CLIP-FIX (2026-12-27): clear of the foot planter band (exerciseFloor.ts SUPINE)
   const down: Pose = { bones: { Hips: [-84, 0, 0], Spine: [0, 0, 0], Spine1: [0, 0, 0], Neck: [10, 0, 0] }, feet, kneePoles: bothDir(0.1, 1, 0.2), rel: { Left: [0.10, 0.06, -0.56], Right: [-0.10, 0.06, -0.56] }, poles: bothDir(1, 0.2, 0), hipsY: -0.82 };
   const up: Pose = { bones: { Hips: [-80, 0, 0], Spine: [18, 0, 0], Spine1: [14, 0, 0], Neck: [14, 0, 0] }, feet, kneePoles: bothDir(0.1, 1, 0.2), rel: { Left: [0.10, 0.36, -0.44], Right: [-0.10, 0.36, -0.44] }, poles: bothDir(1, 0.2, 0), hipsY: -0.82 };
   return run(scene, sk, 'ex_crunch_overhead', 2.1, [at(down, 0, true), at(up, 0.7, true), at(up, 1.0, true), at(down, 1.8, true)], true);

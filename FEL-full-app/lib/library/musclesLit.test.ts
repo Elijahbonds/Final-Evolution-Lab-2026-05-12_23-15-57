@@ -7,7 +7,7 @@ import { ATOMS, ATOM_COUNT, GROUP_COUNT, type Classified } from '@/lib/babylon/c
 import { MUSCLE_REGIONS, anatomyLegend, muscleWeights } from './anatomy';
 import { demoFor, muscleMap } from './demo';
 import { loadLibraryFiles } from './files';
-import { LIBRARY_MUSCLES_LIT, LIT_CLOTHES, LIT_LOOK, LIT_MARK, LIT_REGIONS, litAny, litWeights, musclesLitOn } from './musclesLit';
+import { BACK_MUSCLES, litFrame, LIBRARY_MUSCLES_LIT, LIT_CLOTHES, LIT_LOOK, LIT_MARK, LIT_REGIONS, litAny, litWeights, musclesLitOn } from './musclesLit';
 
 const ALL = loadLibraryFiles();
 const WITH_LOOP = ALL.filter((e) => demoFor(e)?.clip);
@@ -89,10 +89,28 @@ describe('the look', () => {
     expect(LIT_LOOK.primaryMix).toBeGreaterThan(LIT_LOOK.secondaryMix * 1.8);
     expect(LIT_MARK.primary).toBe('bg-fel-crimson');
     expect(LIT_MARK.secondary).toBe('border-2 border-fel-crimson');   // a ring: told from the dot by shape, not by shade
-    expect(LIT_CLOTHES).toBe('through');
+    expect(LIT_CLOTHES).toBe('fade');   // owner, 2026-12-26: "Clothes fade over the lit area"
   });
   it('the legend\'s text is AA on the card (names and the Main / Also word), and the marks are seen against it (3:1)', () => {
     for (const t of [COLOR.text, COLOR.textSoft, COLOR.textDim]) for (const s of [COLOR.surface, COLOR.surface2]) expect(contrastRatio(hex(t), hex(s))).toBeGreaterThanOrEqual(4.5);
     for (const s of [COLOR.surface, COLOR.surface2]) expect(contrastRatio(hex(LIT_LOOK.color), hex(s))).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('clothes fade and the framing while lit (owner, 2026-12-26: "Clothes fade over the lit area")', () => {
+  const base = { alpha: Math.PI / 2 - 0.5, beta: 1.4, radius: 2.55, y: 0.86 };
+  it('a movement whose main muscles are on the back is framed from behind: the same framing, mirrored', () => {
+    expect(litFrame(base, { primary: ['lats'] })).toEqual({ ...base, alpha: -base.alpha });
+    expect(litFrame(base, { primary: ['hamstrings', 'glutes', 'quads'] }).alpha).toBe(-base.alpha);
+  });
+  it('front muscles, a tie, and no main muscle keep the demo\'s own framing', () => {
+    expect(litFrame(base, { primary: ['quads'] })).toBe(base);
+    expect(litFrame(base, { primary: ['chest', 'triceps'] })).toBe(base);
+    expect(litFrame(base, { primary: [] })).toBe(base);
+  });
+  it('every back muscle is a muscle the chart draws', () => { for (const m of BACK_MUSCLES) expect(Object.keys(LIT_REGIONS)).toContain(m); });
+  it('a faint shell of the cloth is always kept, and only a main muscle opens it', () => {
+    expect(LIT_LOOK.shell).toBeGreaterThanOrEqual(0.25);
+    expect(LIT_LOOK.alsoFade).toBe(0);
   });
 });

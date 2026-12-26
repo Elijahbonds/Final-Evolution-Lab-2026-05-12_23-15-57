@@ -44,6 +44,11 @@ export const LIT_LOOK = {
   edge: [0.12, 0.88] as readonly [number, number],
   /** the fade in and out (ms); with reduced motion it is not animated */
   fadeMs: 280,
+  /** 'fade' clothes: the share of a garment's pixels kept over a main zone (a faint shell, so the body is never bare), and how
+   *  far an "also" zone fades the cloth compared with a main one (0: only a MAIN muscle opens the cloth; at 0.6 a deadlift's
+   *  six "also" muscles stippled the whole tee) */
+  shell: 0.25,
+  alsoFade: 0,
 } as const;
 
 /** The zones the lit demo draws: the still chart's (anatomy.ts MUSCLE_REGIONS), but the forearms stop at the wrist. On the
@@ -52,12 +57,27 @@ export const LIT_LOOK = {
 export const LIT_REGIONS: Readonly<Record<string, readonly RegionPart[]>> = { ...MUSCLE_REGIONS, forearms: [{ atoms: ['forearmL', 'forearmR'] }] };
 
 /**
- * Where the zones are drawn when clothes cover them. Shot both ways (the sheets' `clothes-*` strips):
- *   'through' — on the cloth over the muscle as well as on the skin: a squat's quads read through the shorts;
- *   'skin'    — only on skin that shows: under a shirt and shorts most of a squat, a row or a press lights nothing.
- * 'through' is the clearer one and is what ships. (Ghosting the clothes was not built: it shows the bare body under them.)
+ * Where the zones are drawn when clothes cover them. Shot three ways (scripts/probes/library-s1):
+ *   'through' — the hue on the cloth over the muscle: honest read, it looked like red shorts and a pink patch on the tee;
+ *   'skin'    — only on skin that shows: under a shirt and shorts most of a squat, a row or a press lights nothing;
+ *   'fade'    — the cloth goes see-through over a lit muscle (a faint shell of it is kept, LIT_LOOK.shell) and the lit skin
+ *               shows through. Owner, 2026-12-26: "Clothes fade over the lit area". This is what the knob does.
  */
-export const LIT_CLOTHES: 'through' | 'skin' = 'through';
+export const LIT_CLOTHES: 'through' | 'skin' | 'fade' = 'fade';
+
+/** Muscles on the back of the body: when an exercise's MAIN muscles are mostly these, the stage camera goes round behind. */
+export const BACK_MUSCLES: ReadonlySet<string> = new Set(['traps', 'lats', 'triceps', 'glutes', 'hamstrings', 'calves', 'soleus']);
+
+export interface LitFrame { alpha: number; beta: number; radius: number; y: number }
+/**
+ * The stage camera's framing while the muscles are lit (stage camera only: no clip, body or prop moves). The demo's own framing
+ * is a front three-quarter; when more than half of the main muscles are on the back, the same framing is mirrored to the rear
+ * three-quarter (the body faces +z, so the mirror is the angle's sign). Anything else keeps the demo's framing.
+ */
+export function litFrame(base: LitFrame, muscles: { primary: readonly string[] }): LitFrame {
+  const back = muscles.primary.filter((m) => BACK_MUSCLES.has(m)).length;
+  return back * 2 > muscles.primary.length ? { ...base, alpha: -base.alpha } : base;
+}
 
 /** The legend's marks, as classes on the hue's token: a filled dot for a main muscle, a ring for an "also" one. Shape as
  *  well as strength, so the two are told apart without colour, and both are the full hue (seen at 3:1 on the card). */

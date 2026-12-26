@@ -49,7 +49,7 @@ const seatedLegTuck: Builder = (scene, sk) => {
 
 /** ex_crunch_weight — the crunch (exercise.ts ex_crunch's numbers) holding a weight to the chest with both hands. */
 const crunchWeight: Builder = (scene, sk) => {
-  const feet = both(0.14, ANKLE, 0.50);
+  const feet = both(0.14, ANKLE + 0.02, 0.50); // CLIP-FIX (2026-12-27): clear of the foot planter band (exerciseFloor.ts SUPINE)
   const hands: Pair = { Left: [0.15, 0.14, 0.12], Right: [-0.15, 0.14, 0.12] };
   const down: Pose = { bones: { Hips: [-84, 0, 0], Spine: [0, 0, 0], Spine1: [0, 0, 0], Neck: [10, 0, 0] }, feet, kneePoles: bothDir(0.1, 1, 0.2), rel: hands, poles: bothDir(1, -0.2, 0), hipsY: -0.82 };
   const up: Pose = { ...down, bones: { Hips: [-80, 0, 0], Spine: [18, 0, 0], Spine1: [14, 0, 0], Neck: [14, 0, 0] } };
