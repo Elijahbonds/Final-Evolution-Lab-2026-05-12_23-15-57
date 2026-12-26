@@ -15,6 +15,18 @@ def band_top(L):
     vertices; at +46 mm the band cut into the chin and stood 8 to 13 mm off the throat, open at the top)."""
     return L['neck'] + min(.034, .88 * (L['chin'] - L['neck']))
 
+def sleeve_weights(b, G, xk, x0, head=.15):
+    """A sleeve's skin weights. Each ring vertex first reads the skin nearest to it; in the sleeve HEAD (the first `head` metres from
+    the armhole) that reading is then evened out round each ring and along the sleeve. Read alone, two neighbours under the arm
+    took their weights from different skin (one from the arm's underside, the next from the flank), so with the arm overhead one
+    went up with the arm and the next stayed on the ribs: the saw-toothed armpit. Evened out, the underarm is shared between the
+    flank and the arm ring by ring, which is what a gusset does: it stretches as one piece."""
+    ns, n = G.shape[:2]; W = b.weights_at(G.reshape(-1, 3)).reshape(ns, n, -1); k = (1 - sstep(head * .6, head, np.asarray(xk) - x0))[:, None, None]
+    for _ in range(14):
+        ring = (np.roll(W, 1, 1) + np.roll(W, -1, 1) + 2 * W) / 4; along = ring.copy(); along[1:-1] = (ring[:-2] + ring[2:] + 2 * ring[1:-1]) / 4
+        W = W * (1 - k) + along * k
+    W = W.reshape(ns * n, -1); return W / W.sum(1, keepdims=True)
+
 def _w(p, uvw): return {**p, 'uvw': np.full(len(p['F']), float(uvw))}
 def sew(name, pts): STITCH.append((name, np.asarray(pts, float)))
 
@@ -72,13 +84,14 @@ def build(b):
             fore = sstep(xe + .03, xe + .09, x) * (1 - sstep(x1 - .05, x1, x)); twist = .0042 * fore * np.sin(2 * np.pi * (x - xe) / .085 + 2 * a * sgn)
             sag = .010 * np.exp(-((x - (x0 + xe) / 2) / .07) ** 2) * np.maximum(0, -np.sin(a))  # the upper sleeve hangs a little under the arm
             r = rs[k] + ease + fold + twist + sag + .008 * (1 - sstep(0, .10, u))                  # the sleeve head is full: the body's cloth lies inside it
-            if k == 0: r = rs[k] + .006                                                          # the sleeve head goes in under the coat's body: the seam
+            # (the sleeve head lies OVER the coat's body all the way: tucked under it at the first ring, the two sheets crossed each other
+            # along a stepped line as soon as the arm went up)
             G.append(cs[k] + np.outer(np.cos(a), Z) * r[:, None] + np.outer(np.sin(a), Y) * r[:, None])
         G = np.array(G); P0 = G.reshape(-1, 3); F0 = grid_faces(len(G), n, True)
         U0 = grid_uv(G, True)[0]
         if (vnormals(P0, F0) * (P0 - np.repeat(np.array(cs), n, 0))).sum() < 0: F0 = F0[:, ::-1]; U0 = U0[:, ::-1]
-        Wt = b.weights_at(P0); add(part('sleeve_' + side, P0, F0, Wt, 'primary', 'wool', 'coat', sharp=180, uvf=U0))
-        ks = int(np.argmin(np.abs(xk - (scye + .004)))); Pp, Fp, src = tube(G[ks], .0048, 4, normal=unit(G[ks] - cs[ks]), closed=True); add(part('seam_' + side, Pp, Fp, Wt.reshape(len(G), n, -1)[ks][src], 'primary', 'wool2', 'coat', sharp=180, uvf=tube.uv))
+        Wt = sleeve_weights(b, G, xk, x0); add(part('sleeve_' + side, P0, F0, Wt, 'primary', 'wool', 'coat', sharp=180, uvf=U0))
+        ks = 0; Pp, Fp, src = tube(G[ks], .0048, 4, normal=unit(G[ks] - cs[ks]), closed=True); add(part('seam_' + side, Pp, Fp, Wt.reshape(len(G), n, -1)[ks][src], 'primary', 'wool2', 'coat', sharp=180, uvf=tube.uv))
         sew('sleeve_' + side, np.r_[G[ks + 1], G[ks + 1][:1]])
         # the cuff, turned back: four rings, real thickness, a piped edge
         cn = 20; ca = np.arange(cn) * 2 * np.pi / cn; xs = sgn * (wr - np.array([.008, .030, .060, .088])); Gc = []; cc = np.array([0, L['armY'], L['armZ']])
