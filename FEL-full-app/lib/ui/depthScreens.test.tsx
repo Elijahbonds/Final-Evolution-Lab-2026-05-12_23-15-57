@@ -153,6 +153,9 @@ describe('phase 10: the cards at each step', () => {
     expect(CARD_VIGNETTE).toMatch(/^radial-gradient\(/);
   });
   it('2: the venue photograph where one ships (each a credited file), the drawn art elsewhere', () => {
+    // dojo.jpg and musclebeachstage.jpg are texture sheets under a picture's name: no card may show them
+    expect(Object.values(VENUE_PHOTO)).not.toContain('/venues/dojo.jpg');
+    expect(Object.values(VENUE_PHOTO)).not.toContain('/venues/musclebeachstage.jpg');
     for (const [id, src] of Object.entries(VENUE_PHOTO)) {
       expect(existsSync(`public${src}`), src).toBe(true);
       expect(credited(src), src).toBe(true);

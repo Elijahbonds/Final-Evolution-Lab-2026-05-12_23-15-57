@@ -6,7 +6,7 @@ import '@babylonjs/loaders/glTF';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { defaultEquipped, defaultFace, SKIN_TONES, WEARABLES } from '../../closet/wearable-catalog';
 import { hairMeshesOf } from '../creator/hair/renderHair';
-import { finishHeroOne, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
+import { finishHeroOne, steadyShapes, HERO_ONE_MOBILE_URL, HERO_ONE_URL } from './heroOne';
 import { CAST_ONE_MOBILE_URL, CAST_ONE_URL } from './castOne';
 import { bareScale, dressHeroOne, scalpAsMade, skinOf, finishedFace, isDressed, HERO_ONE_PHONE_SHEET, HERO_ONE_SHEETS, sheetOf } from './heroOneDress';
 import { canPaint, CHALK, clothAlbedo, DIGITS, HeroPaintPlugin, INK, linearOf, lum, MAX_ZONES, NAME_WIDE, NUM_WIDE, numberRect, PAINTED_HAIR, paintOf, panelOn, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroSheet, type Rect } from './heroOnePaint';
@@ -133,7 +133,7 @@ describe('the numbers it paints with', () => {
   it('hair painted on the scalp stays hair, whatever the skin: both files measured, scalp under the line, a beard over it', () => {
     expect(PAINTED_HAIR[0]).toBeGreaterThanOrEqual(0.12); expect(PAINTED_HAIR[1]).toBeLessThanOrEqual(0.3);
     const s = new Scene(new NullEngine()), code = new HeroPaintPlugin(new PBRMaterial('m', s)).getCustomCode('fragment', ShaderLanguage.GLSL)!.CUSTOM_FRAGMENT_UPDATE_ALBEDO; s.dispose();
-expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/toned = mix\(toned, mix\(felHpSc[^;]*nape\), hair\)/);
+expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/toned = mix\(toned, mix\(felHpSc[^;]*skin, bare\), hair\)/);
   });
   it('a body worn as made keeps its painted skin, and its scalp still takes the hair’s colour', async () => {
     for (const [url, tier] of [[HERO_ONE_URL, 'desktop'], [HERO_ONE_MOBILE_URL, 'mobile'], [CAST_ONE_URL, 'desktop'], [CAST_ONE_MOBILE_URL, 'mobile']] as const) {
@@ -144,6 +144,13 @@ expect(code).toContain('smoothstep(0.12, 0.30, dl)'); expect(code).toMatch(/tone
   }, 60_000);
   it('WebGPU is not painted', () => { expect([canPaint({ isWebGPU: true }), canPaint({})]).toEqual([false, true]); const s = new Scene(new NullEngine()), p = new HeroPaintPlugin(new PBRMaterial('m', s)); expect([p.isCompatible(ShaderLanguage.WGSL), p.getCustomCode('fragment', ShaderLanguage.WGSL)]).toEqual([false, null]); s.dispose(); });
 });
+it.each([HERO_ONE_MOBILE_URL, CAST_ONE_MOBILE_URL, HERO_ONE_URL, CAST_ONE_URL])('%s: a blink or a shout needs no new shader: every mesh that moves says its most up front', async (url) => {
+  const b = await up(url, url.includes('mobile') ? 'mobile' : 'desktop'), of = () => b.body.meshes.filter((m) => m.morphTargetManager?.numTargets).map((m) => m.morphTargetManager!);
+  const asked = () => of().map((M) => M.numMaxInfluencers || M.numInfluencers);   // what the engine builds the shader for
+  expect(steadyShapes(b.body.meshes)).toBe(of().length); expect(of().length).toBeGreaterThan(1); const was = asked(); expect(was).toEqual(of().map((M) => M.numTargets));
+  for (const M of of()) for (let t = 0; t < M.numTargets; t += 3) M.getTarget(t).influence = 0.5; expect(asked()).toEqual(was); expect(steadyShapes(b.body.meshes)).toBe(0); b.scene.dispose();
+}, 60_000);
+
 describe('a menu option is a face shape', () => {
   it('and a slider of the same name wins', () => {
     expect(finishedFace(player({ nose: 'Wide', mouth: 'Full' }))).toMatchObject({ noseWide: 0.8, lipsFull: 0.85 });
