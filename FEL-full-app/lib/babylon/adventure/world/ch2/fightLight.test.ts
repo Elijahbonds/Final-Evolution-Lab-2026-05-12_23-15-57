@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FreeCamera, Mesh, MeshBuilder, NullEngine, Scene, ShaderLanguage, StandardMaterial, Vector3 } from '@babylonjs/core';
-import { FIGHT, STORY_CH2_FIGHT_LIGHT, StormCourtPlugin, innerFaceOnly, mountFightLight, stormRim } from './fightLight';
+import { FIGHT, STORY_CH2_FIGHT_LIGHT, StormCourtPlugin, innerFaceOnly, mountFightLight, stormRim, wetMap } from './fightLight';
 import { SEE, STORY_SEE_THROUGH, SeeThroughPlugin, aimSeeThrough, between, seeThrough } from '../../host/seeThrough';
 
 describe('the storm lights its fights (story.ch2FightLight)', () => {
@@ -16,6 +16,11 @@ describe('the storm lights its fights (story.ch2FightLight)', () => {
     for (let i = 0; i < 200; i++) l.sync({ x: 0, z: 0, r: 7 }, { x: 0, z: 2 }, 1 / 30); expect(p.zone[3]).toBeGreaterThan(0.99); for (let i = 0; i < 200; i++) l.sync({ x: 0, z: 0, r: 7 }, null, 1 / 30); expect(p.zone[3]).toBeCloseTo(FIGHT.alone, 2); for (let i = 0; i < 200; i++) l.sync(null, null, 1 / 30); expect(p.zone[3]).toBeLessThan(0.01);
     expect(p.getCustomCode('fragment', ShaderLanguage.WGSL)).toBeNull();
     const g = { renderTransparentMeshes: true }; Object.defineProperty(s, 'geometryBufferRenderer', { value: g, configurable: true }); l.sync(null, null, 1 / 30); expect(g.renderTransparentMeshes).toBe(false); l.dispose(); expect(g.renderTransparentMeshes).toBe(true);   // the storm's wall stays out of the depth the corner-darkening reads
+  });
+  it('the wet map meets itself at its edges and holds puddles and dry floor both', () => {
+    const n = 128, d = wetMap(n), at = (x: number, y: number, k: number) => d[(((y + n) % n) * n + ((x + n) % n)) * 4 + k]; let seam = 0, inside = 0, wet = 0;
+    for (let i = 0; i < n; i++) { seam = Math.max(seam, Math.abs(at(0, i, 0) - at(-1, i, 0)), Math.abs(at(i, 0, 0) - at(i, -1, 0))); for (let j = 1; j < n; j++) { inside = Math.max(inside, Math.abs(at(j, i, 0) - at(j - 1, i, 0))); if (at(j, i, 0) > 0.52 * 255) wet++; } }
+    expect(seam).toBeLessThanOrEqual(inside); expect(wet / (n * n)).toBeGreaterThan(0.2); expect(wet / (n * n)).toBeLessThan(0.7);
   });
   it('a stand-in keeps its colour in the middle and gets the cool edge', () => {
     const m = new StandardMaterial('b', s); m.emissiveColor.set(0.1, 0.1, 0.12); stormRim(m); expect(m.emissiveFresnelParameters!.rightColor.r).toBeCloseTo(0.1); expect(m.emissiveFresnelParameters!.leftColor.b).toBeGreaterThan(m.emissiveFresnelParameters!.leftColor.r);

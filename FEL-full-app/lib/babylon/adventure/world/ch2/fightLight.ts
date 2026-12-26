@@ -14,43 +14,62 @@
  *
  * WebGPU (WGSL): the court's term is not added, the rest is.
  */
-import { Color3, FresnelParameters, Material, MaterialPluginBase, RegisterClass, ShaderLanguage, VertexData } from '@babylonjs/core';
-import type { AbstractEngine, Mesh, Nullable, Scene, StandardMaterial, SubMesh, UniformBuffer } from '@babylonjs/core';
+import { Color3, FresnelParameters, Material, MaterialPluginBase, RawTexture, RegisterClass, ShaderLanguage, Texture, VertexData } from '@babylonjs/core';
+import type { AbstractEngine, BaseTexture, Mesh, Nullable, Scene, StandardMaterial, SubMesh, UniformBuffer } from '@babylonjs/core';
 
 /** story.ch2FightLight: 1 = the storm lights its fights; 0 = as before. */
 export const STORY_CH2_FIGHT_LIGHT = 0;
 /** The light behind the foe: how far behind it and how high (m), as the camera sees it. How strong the cool light and the wet streak are, and how much of it is left with no foe up. [new, this lane; looks only] */
 export const FIGHT = { behindM: 9, upM: 5, ambient: 0.050, streak: 0.30, alone: 0.5, sheen: 0.20, rim: 0.55 } as const;
 
+/** Where the wet lies: its pattern repeats after this many metres, the ripples' after this many; one small map of both, made once. */
+const WET = { size: 256, tileM: 32, rippleM: 8 } as const;
+const cell = (x: number, y: number, seed: number) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(seed, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+/** Soft noise over a square 0..1, `n` cells across, that meets itself at the edges. */
+function soft(u: number, v: number, n: number, seed: number): number {
+  const x = u * n, y = v * n, i = Math.floor(x), j = Math.floor(y), e = (t: number) => t * t * (3 - 2 * t), a = e(x - i), b = e(y - j), at = (k: number, l: number) => cell(k % n, l % n, seed);
+  return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
+}
+/** R how deep the water stands (puddles 1.8 m and 0.5 m across), G and B the ripple's lean (0.17 m). Was summed anew for every point of the floor, every frame. */
+export function wetMap(n: number = WET.size): Uint8Array {
+  const d = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, o = (y * n + x) * 4; d[o] = Math.round(255 * (soft(u, v, 18, 1) * 0.7 + soft(u, v, 61, 2) * 0.3)); d[o + 1] = Math.round(255 * soft(u, v, 48, 3)); d[o + 2] = Math.round(255 * soft(u, v, 48, 4)); d[o + 3] = 255; }
+  return d;
+}
+
 const PLUGIN = 'FELStormCourt';
 export class StormCourtPlugin extends MaterialPluginBase {
   private on = false;
   /** The storm's middle and radius (m), and how strongly it lights (0..1); the low light's place. */
   readonly zone = [0, 0, 1, 0]; readonly lamp = [0, 5, 0];
+  wet: BaseTexture | null = null;
   constructor(material: Material) { super(material, PLUGIN, 265, { FEL_STORM_COURT: false }); this.registerForExtraEvents = true; }
   get isEnabled(): boolean { return this.on; }
   set isEnabled(v: boolean) { if (this.on === v) return; this.on = v; this.markAllDefinesAsDirty(); this._enable(v); }
   getClassName(): string { return 'StormCourtPlugin'; }
   isCompatible(): boolean { return true; }
-  prepareDefines(defines: Record<string, unknown>): void { defines.FEL_STORM_COURT = this.on; }
+  prepareDefines(defines: Record<string, unknown>): void { defines.FEL_STORM_COURT = this.on && !!this.wet; }
+  isReadyForSubMesh(): boolean { return !this.on || !this.wet || this.wet.isReady(); }
+  getActiveTextures(list: BaseTexture[]): void { if (this.on && this.wet) list.push(this.wet); }
+  hasTexture(t: BaseTexture): boolean { return this.wet === t; }
+  getSamplers(samplers: string[]): void { samplers.push('felWetMap'); }
+  bindForSubMesh(ubo: UniformBuffer): void { if (this.on && this.wet) ubo.setTexture('felWetMap', this.wet); }
   getUniforms(lang?: ShaderLanguage): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
     return { ubo: [{ name: 'felZone', size: 4, type: 'vec4' }, { name: 'felLamp', size: 4, type: 'vec4' }, { name: 'felEye', size: 4, type: 'vec4' }], fragment: lang === ShaderLanguage.WGSL ? '' : '#ifdef FEL_STORM_COURT\nuniform vec4 felZone;\nuniform vec4 felLamp;\nuniform vec4 felEye;\n#endif\n' };
   }
   getCustomCode(shaderType: string, lang?: ShaderLanguage): Nullable<Record<string, string>> {
     if (lang === ShaderLanguage.WGSL || shaderType !== 'fragment') return null;
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS: `
-        #ifdef FEL_STORM_COURT
-        float felCh(vec2 p) { vec3 q = fract(vec3(p.x, p.y, p.x) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-        float felCn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(felCh(i), felCh(i + vec2(1.0, 0.0)), f.x), mix(felCh(i + vec2(0.0, 1.0)), felCh(i + vec2(1.0, 1.0)), f.x), f.y); }
-        #endif`,
+      CUSTOM_FRAGMENT_DEFINITIONS: '#ifdef FEL_STORM_COURT\nuniform sampler2D felWetMap;\n#endif',
       CUSTOM_FRAGMENT_BEFORE_FOG: `
         #ifdef FEL_STORM_COURT
-        if (felZone.w > 0.0 && vPositionW.y < 0.4) {
-          float felIn = felZone.w * (1.0 - smoothstep(felZone.z * 0.85, felZone.z * 1.25, length(vPositionW.xz - felZone.xy)));
-          float felPuddle = smoothstep(0.42, 0.62, felCn(vPositionW.xz * 0.55) * 0.7 + felCn(vPositionW.xz * 1.9 + 7.0) * 0.3);
+        vec2 felOut = vPositionW.xz - felZone.xy;
+        if (felZone.w > 0.0 && vPositionW.y < 0.4 && dot(felOut, felOut) < felZone.z * felZone.z * 1.5625) {   // outside the storm's round nothing is worked out
+          float felIn = felZone.w * (1.0 - smoothstep(felZone.z * 0.85, felZone.z * 1.25, length(felOut)));
+          float felPuddle = smoothstep(0.42, 0.62, textureLod(felWetMap, vPositionW.xz * ${(1 / WET.tileM).toFixed(5)}, 0.0).r);
+          vec2 felRip = (textureLod(felWetMap, vPositionW.xz * ${(1 / WET.rippleM).toFixed(5)}, 0.0).gb - 0.5) * 0.10 * (1.0 - felPuddle);
           vec3 felV = normalize(felEye.xyz - vPositionW), felL = normalize(felLamp.xyz - vPositionW);
-          vec3 felN2 = normalize(vec3((felCn(vPositionW.xz * 6.0) - 0.5) * 0.10 * (1.0 - felPuddle), 1.0, (felCn(vPositionW.xz * 6.0 + 31.0) - 0.5) * 0.10 * (1.0 - felPuddle)));
+          vec3 felN2 = normalize(vec3(felRip.x, 1.0, felRip.y));
           float felSt = pow(max(dot(felN2, normalize(felV + felL)), 0.0), mix(38.0, 160.0, felPuddle)) * mix(0.45, 1.0, felPuddle);
           float felSh = pow(1.0 - max(felV.y, 0.0), 4.0) * mix(0.5, 1.0, felPuddle);
           color.rgb += felIn * (vec3(0.55, 0.75, 1.0) * ${FIGHT.ambient.toFixed(3)} * mix(1.0, 0.55, felPuddle) + vec3(0.62, 0.80, 1.0) * (felSt * ${FIGHT.streak.toFixed(2)} + felSh * ${FIGHT.sheen.toFixed(2)}));
@@ -82,10 +101,11 @@ export function stormRim(m: StandardMaterial): void {
 
 /** The court's light, following the fight: `foe` where the biggest foe stands (else the storm's middle). */
 export function mountFightLight(scene: Scene, court: Material): { sync(storm: { x: number; z: number; r: number } | null, foe: { x: number; z: number } | null, dt: number): void; dispose(): void } {
-  const p = new StormCourtPlugin(court); p.isEnabled = true;
+  const p = new StormCourtPlugin(court), wet = RawTexture.CreateRGBATexture(wetMap(), WET.size, WET.size, scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
+  wet.name = 'ch2_wet'; wet.wrapU = wet.wrapV = Texture.WRAP_ADDRESSMODE; p.wet = wet; p.isEnabled = true;
   const depth = () => (scene as unknown as { geometryBufferRenderer?: { renderTransparentMeshes: boolean } | null }).geometryBufferRenderer;
   return {
-    dispose() { const g = depth(); if (g) g.renderTransparentMeshes = true; },
+    dispose() { const g = depth(); if (g) g.renderTransparentMeshes = true; p.isEnabled = false; p.wet = null; wet.dispose(); },
     sync(st, foe, dt) {
       const g = depth(); if (g?.renderTransparentMeshes) g.renderTransparentMeshes = false;
       p.zone[3] += ((st ? (foe ? 1 : FIGHT.alone) : 0) - p.zone[3]) * Math.min(1, dt * 2);
