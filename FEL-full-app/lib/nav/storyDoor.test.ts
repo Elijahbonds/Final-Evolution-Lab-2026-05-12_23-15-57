@@ -21,11 +21,12 @@ describe('the Play tab\'s Story door', () => {
     expect(DOORS.filter((d) => d.label === 'Story')).toHaveLength(1);
     // TEST CHANGED (owner, decision card 2026-12-26: "Yes, take all four off"): the list held 'Ladder'. The Ladder room is
     // closed, so its door is off the Play row; it returns to the place it had when the room opens.
-    expect(doorsFor('play').map((d) => d.label)).toEqual(['Venues', 'Arena', 'Story', 'Big screen', 'Join a game', 'Party chat', 'All modes']);
+    // TEST CHANGED again (same card: "Practice Duels and Versus"): the /arena door's label was 'Arena' in both lists below.
+    expect(doorsFor('play').map((d) => d.label)).toEqual(['Venues', 'Practice Duels', 'Story', 'Big screen', 'Join a game', 'Party chat', 'All modes']);
     const ladder = ROOMS.find((r) => r.href === '/ladder') as { open: boolean };
     ladder.open = true;
     try {
-      expect(doorsFor('play').map((d) => d.label)).toEqual(['Venues', 'Arena', 'Ladder', 'Story', 'Big screen', 'Join a game', 'Party chat', 'All modes']);
+      expect(doorsFor('play').map((d) => d.label)).toEqual(['Venues', 'Practice Duels', 'Ladder', 'Story', 'Big screen', 'Join a game', 'Party chat', 'All modes']);
     } finally { ladder.open = false; }
   });
 });

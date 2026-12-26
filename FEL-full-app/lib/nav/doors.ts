@@ -26,7 +26,7 @@ export function storyDoorHref(env: Record<string, string | undefined> = { NEXT_P
 export const DOORS: Door[] = [
   // PLAY — the rooms around the games rather than the games themselves.
   { href: '/venues', label: 'Venues', tab: 'play' },
-  { href: '/arena', label: 'Arena', tab: 'play' },
+  { href: '/arena', label: 'Practice Duels', tab: 'play' },   // owner 2026-12-26: the name of this room (the route keeps its address)
   { href: '/ladder', label: 'Ladder', tab: 'play' },
   { href: storyDoorHref(), label: 'Story', tab: 'play' },
   { href: '/host', label: 'Big screen', tab: 'play' },

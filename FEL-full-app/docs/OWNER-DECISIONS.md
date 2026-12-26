@@ -2980,3 +2980,10 @@ Each answer below is the owner's own words from the card, carried out as its own
   "needs approval" marker in `lib/nav/store.ts` is removed. What a player sees today is unchanged by this: four tabs (Coins, Shards,
   Cards, Wallet), because the Card shop, Books, Marketplace and Pro rooms are closed; a closed shop's tab shows only on its own
   page when reached by link, and each returns the day its room opens.
+- **Three places called "Arena": "Practice Duels and Versus".** The **Physics Arena** keeps its name. The room at `/arena` is
+  **Practice Duels** and the room at `/multiplayer` is **Versus** wherever a player reads a name: titles, door and link labels, the
+  end-of-run card, the wallet's history lines and the refusal lines. Routes, file names, identifiers, analytics keys and stored values
+  are unchanged. Left as they were: venue names (Triumph Arena in Lanternside, Glitch Arena, Neuro Arena, Dunk Duel Arena, the fight
+  modes' "ARENA" stage picker) and the music room's own in-game lines.
+  - `assumption:` the adult, Lab-Credits-entry view of `/arena` (it was titled "TRIUMPH ARENA") also takes the name Practice Duels,
+    since the answer names the room, not one view of it. The teen view was "PRACTICE ARENA".

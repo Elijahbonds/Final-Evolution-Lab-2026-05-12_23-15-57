@@ -64,7 +64,7 @@ export function MultiplayerLobby() {
       <div className="flex items-center gap-2">
         <Swords className="h-6 w-6 text-fel-crimson" />
         <Title>
-          VERSUS <span className="text-fel-crimson">ARENA</span>
+          <span className="text-fel-crimson">VERSUS</span>
         </Title>
       </div>
       <p className="mt-1 font-mono text-xs text-white/50">
