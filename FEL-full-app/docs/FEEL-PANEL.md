@@ -8955,3 +8955,12 @@ What happens to the shot, the score and the time of the slam is the same. At 0: 
 | `hoops.dunkNoTurn` | 0 | 1 = in the 1v1 and the 3v3 a dunker looks along the line he jumped on until he lands. 0 = as before: he turns to the ring from where he is, and because his body passes under it he spins half round (17 of 24 recorded hangs) |
 
 Every body, both sides. Where he flies, the ball and the odds do not change. The dunk contests have their own flight code and are not touched.
+
+## rig-bar-drop: two ways down from the rim (group "Art · players", lane/rig-bar-drop, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `anim.hangTurn` | 0 | Needs `anim.rigExtras` 1. 1 = he lets go of the rim with one hand first and turns to land facing the court. 0 = he faces the board until he lands |
+
+Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, in both: the hands come off over the top of the bar 0.05 s before he drops. Numbers by eye: `RIM_TURN` and `RIM_GRIP` in
+`lib/babylon/anim/rimReach.ts`. `hoops.dunkNoTurn` stays 0 for good: the owner saw both on 2026-12-26 and liked the turn better.

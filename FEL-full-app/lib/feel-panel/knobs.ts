@@ -3883,6 +3883,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Adds finger bones and small helper bones to the finished man and woman (art.heroOne, art.castOne). The palm turns to the ball and each finger closes until it touches; a turned forearm, a bent elbow or knee and a raised shoulder keep their thickness. Every move stays the same on the main bones. The held ball sits up to 4 cm further out, in the palm. 0 = the same file and bones as before. Takes a new match, or ?anim.rigExtras=1 for one load.',
   },
   {
+    id: 'anim.hangTurn', label: 'The finished players hang on the rim: lets go with one hand and turns to land facing the court (1) / faces the board until he lands (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/anim/rimReach.ts HANG_TURN',
+    hint: 'Needs the finger bones (anim.rigExtras). Both hands take the iron the same way in both. At 1 one hand lets go 0.2 s before the hang ends, he swings round to that side and comes down facing the court, the way every other body lands.',
+  },
+  {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/visual/AnimeInk.ts INK_DAYLIGHT_SOFT',

@@ -3239,7 +3239,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       meReach?.fly(k, picked3.reverse);   // lane/rig-bar (anim.rigExtras): in front of the iron, facing it, and down where he hung
       dunkFlight = { k, made: resolved ? made : null };
       meter3d?.set(showtime ? showtimeMeterT(k) : k, me.char.root.position.add(new Vector3(0, 1.72, 0)));
-      meReach?.hang(hangLeft > 0);   // lane/rig-bar (anim.rigExtras)
+      meReach?.hang(hangLeft > 0, hangLeft);   // lane/rig-bar (anim.rigExtras)
       meReach?.set(rimReachWeight(k, DRIVE_DUNK.resolveK, swatted));   // HAND AND RIM
       if (!showtime) putHud(ctx, { shotMeterT: k, shotMeterGreen: hudGreen });
       // DUNK-FANATIC: the RIM PROTECTOR leaves the floor to meet me — a swat (REJECTED) or a body to go over

@@ -92,6 +92,10 @@ files, so 0 loads exactly the bytes it did. **If the owner approves:** build in 
     wrist). A finger that is in the bar gets out in 0.012 s. Before this the hands were up to 18 mm in the bar for as long as 0.25 s (seen in the running 1v1, him and her); now a hand
     touches it for one to four frames as it lands and is clear 0.2 s after the hang begins;
   - comes down where it hung, not back under the ring, and at 0.7 of the clock's pace, because it starts higher.
+  - lets go by itself 0.05 s before the hang ends: the hands come back off the bar over its top and stay on the court's side of the net on the way down (they were dragged through both).
+  `anim.hangTurn` 1 is a second way down, for the owner to choose: 0.16 s before the hang ends one hand lets go and comes down beside him, he swings round to that side about the hand that holds, and
+  lands facing the court (within 23 degrees; at most 530 degrees a second, where every other body turns at 344). Off the middle he takes the short way round; straight on, the ball hand is the one that holds.
+  On the 24 dunks: nothing in the net, no hand through it; letting go, no finger touches the bar in all 24 facing the board, and with the turn one finger does for two frames in 7 of 24.
   What this puts on the body is taken off again before the next frame, or another layer that shifts the hips takes it for a new pose and adds to it (14 cm of drift in the running 1v1).
   A slam with the back to the ring, and a chest that does not look at it, keep the hang they had. **The iron is the one on the screen** (`seenIron.ts`): the scanned hoop's, 0.323 m to
   the middle of its bar, 1.9 cm thick from there, 1.2 cm under the rim's point.
