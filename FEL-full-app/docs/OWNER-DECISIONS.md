@@ -3028,3 +3028,26 @@ Each answer below is the owner's own words from the card, carried out as its own
   the repo is the send; nothing was posted anywhere. It turns each thing the scripted coat could not do into a requirement, and
   lists five points not decided yet (the skirt bones' naming, the bulk data's format, the extra colourways, piece names, any fifth
   outfit). The scripted Wayfarer Coat stays in the game as the placeholder.
+
+## Beating the fitness bars (decision card, 2026-12-26)
+
+The owner asked for questions on how to beat three kinds of product: the leading anatomy-and-exercise app, the creator
+app-builders and the coach software. These are the answers. The other products are quality bars only: nothing of theirs is
+copied (no names, art, layouts, text or look). The measured audit and the build order are in `docs/LIBRARY-VS-BAR.md`.
+
+- **What an exercise demo shows: "Both, switchable".** The player's own avatar by default, with the working muscles lit while it
+  moves. One tap peels to a separate muscle-and-skeleton anatomy figure doing the same movement.
+- **A free-rotate 3D anatomy explorer: "Yes, and tapping a muscle opens its exercises".**
+- **Who writes the training knowledge (cues, common mistakes, theory lessons, research summaries): "I draft with sources, you or a
+  coach approve".** Every claim carries its source. Nothing is public until the owner or a coach approves it.
+- **Footage: "Coaches can attach their own clips".** Otherwise demos stay fully 3D. FEL does not film or license footage of people.
+- **What creators and coaches get: "Their own branded space inside FEL".** They may sell programmes and plans, 1-to-1 coaching,
+  courses and challenges, and game content. Payments are still not live; this decides what gets built, not what is charged.
+- **What a coach must be able to do with a client:** build and assign programmes; see graded reps and results; message and check
+  in; run groups and teams.
+- **Money between FEL and coaches: "Coach pays a monthly fee, keeps client income".**
+- **What "the most premium service in fitness" means: all three.** A real human coach on top of everything, the best self-guided
+  product, and a concierge tier.
+- **Who it is for first: "Everyone, tiered".** Free game, paid training, premium coaching.
+- **Build first: "Exercise library that beats the anatomy bar".**
+- **The coach-software bar** is all the leading ones, not one product.
