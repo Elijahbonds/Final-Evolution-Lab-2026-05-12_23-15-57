@@ -8,11 +8,17 @@ const h = vi.hoisted(() => ({
   messages: [] as { id: string; programId: string; authorId: string; body: string; createdAt: Date; readAt?: Date | null }[],
   executed: [] as unknown[][],
   selects: [] as unknown[],
+  dobYear: 1985 as number | null,
+  consents: [] as unknown[],
+  since: null as Date | null,
 }));
+vi.mock('@/lib/coach/coachConsent', async (orig) => (await import('@/tests/helpers/coachConsent')).coachConsentAt(await orig(), () => h.since));
 vi.mock('next-auth', () => ({ getServerSession: async () => h.session }));
 vi.mock('@/lib/auth', () => ({ authOptions: {} }));
 vi.mock('@/lib/db', () => ({
   prisma: {
+    user: { findUnique: async ({ where }: any) => (where.id === 'teen' ? { dobYear: h.dobYear } : { dobYear: 1985 }) },
+    guardianConsent: { findMany: async () => h.consents },
     coachingProgram: { findUnique: async ({ where }: any) => (where.id === 'p1' ? { id: 'p1', coachId: 'coach', clientId: 'teen' } : null) },
     programMessage: {
       findMany: async ({ orderBy, take, select }: any) => {
@@ -56,6 +62,9 @@ beforeEach(() => {
   h.column = false;
   h.executed = [];
   h.selects = [];
+  h.dobYear = 1985;
+  h.consents = [];
+  h.since = null;
   h.messages = Array.from({ length: 105 }, (_, i) => ({ id: `m${i}`, programId: 'p1', authorId: i % 2 ? 'teen' : 'coach', body: `msg ${i}`, createdAt: new Date(Date.UTC(2026, 9, 1, 0, i)) }));
 });
 
@@ -144,5 +153,35 @@ describe('GET /api/coach/messages/unread', () => {
   it('signed out: 401', async () => {
     h.session = null;
     expect((await unreadGET()).status).toBe(401);
+  });
+});
+
+describe('POST /api/coach/messages: no typed words to or from a teen before their guardian approves', () => {
+  const year = new Date().getUTCFullYear();
+  const as = (id: string) => { h.session = { user: { id } }; };
+  const say = async () => { const n = h.messages.length; const r = await threadPOST(postThread({ programId: 'p1', body: 'hi' })); return { status: r.status, json: await r.json(), written: h.messages.length - n }; };
+
+  it('a camp plan drafted a program for a 15-year-old: the coach cannot write, and is not told why', async () => {
+    h.dobYear = year - 15; as('coach');
+    const r = await say();
+    expect(r).toMatchObject({ status: 403, written: 0, json: { error: 'thread_not_open' } });
+    expect(JSON.stringify(r.json)).not.toMatch(/guardian|parent|\bage\b|year|13/i);
+  });
+  it('the teen cannot write either, and reads what is needed', async () => {
+    h.dobYear = year - 15; as('teen');
+    expect(await say()).toMatchObject({ status: 403, written: 0, json: { error: 'guardian_consent_required' } });
+  });
+  it('an unanswered birth year is not an adult', async () => {
+    h.dobYear = null; as('coach');
+    expect(await say()).toMatchObject({ status: 403, written: 0 });
+  });
+  it('with the guardian approved for coach training, both write; a withdrawn approval closes it again', async () => {
+    h.dobYear = year - 15; h.since = new Date('2026-01-01');
+    const row = { requestedAt: new Date('2026-02-01'), acceptedAt: new Date('2026-02-02'), revokedAt: null as Date | null, menteeBirthYear: year - 15 };
+    h.consents = [row];
+    as('coach'); expect(await say()).toMatchObject({ status: 200, written: 1 });
+    as('teen'); expect(await say()).toMatchObject({ status: 200, written: 1 });
+    h.consents = [{ ...row, revokedAt: new Date('2026-03-01') }];
+    as('coach'); expect(await say()).toMatchObject({ status: 403, written: 0 });
   });
 });

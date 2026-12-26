@@ -7,6 +7,7 @@
 // EPHEMERAL: the feed lives in memory only, capped at FEED_MAX, and is gone with the page. Nothing here is written to
 // storage, sent to the app's API, or logged.
 
+import { knownActivity } from '@/server/netd/src/activityLines';
 import { parseCup, type Cup } from '@/lib/hoops/lastForm';   // lane/hoops-online: the party's bracket
 import { EMOTES, QUICK_CHAT, PARTY_MAX, PARTY_MAX_FIVE, emoteById, quickLine } from '@/server/netd/src/partyRules';
 
@@ -142,7 +143,7 @@ function member(raw: unknown): PartyMember | null {
   return {
     peer, name: str(m.name, NAME_MAX) || 'PLAYER', pub: id(m.pub), host: m.host === true, connected: m.connected !== false,
     voice: m.voice === true, muted: m.muted === true, deafened: m.deafened === true,
-    activity: typeof m.activity === 'string' ? m.activity.slice(0, 40) : null,
+    activity: knownActivity(m.activity),   // one of our lines or nothing: never typed words
   };
 }
 

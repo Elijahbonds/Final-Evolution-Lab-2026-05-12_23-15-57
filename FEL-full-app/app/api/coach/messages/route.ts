@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { currentUserId, bad } from '@/lib/camp/server';
 import { accessRole, validateMessage } from '@/lib/coach/loop';
+import { threadGateRefusal } from '@/lib/coach/teenGateServer';
 import { decorateThread, threadReadStates, type RawDb } from '@/lib/coach/messageReads';
 
 const THREAD_MESSAGE_SELECT = {
@@ -44,7 +45,10 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ messages: decorateThread(messages, userId, r.program.coachId, reads), reads: reads !== null });
 }
 
-/** POST /api/coach/messages — { programId, body } — either side writes. */
+/**
+ * POST /api/coach/messages — { programId, body } — either side writes. A camp plan drafts a program before a guardian is
+ * asked, so the thread asks the teen gate itself: no typed words to or from a teen until their guardian has approved.
+ */
 export async function POST(req: NextRequest) {
   const userId = await currentUserId();
   if (!userId) return bad('unauthorized', 401);
@@ -54,6 +58,8 @@ export async function POST(req: NextRequest) {
   if ('error' in r) return r.error;
   const text = validateMessage(body.body);
   if (!text) return bad('body_required');
+  const refused = await threadGateRefusal(prisma, r.program, userId);
+  if (refused) return refused;
   const m = await prisma.programMessage.create({
     data: { programId: r.program.id, authorId: userId, body: text },
     select: THREAD_MESSAGE_SELECT,
