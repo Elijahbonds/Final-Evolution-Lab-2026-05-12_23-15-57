@@ -1,3 +1,5 @@
+> **SUPERSEDED (marked 2026-12-26).** This is no longer the source of truth. The Adventure replaced Story (2026-10-20) and The Nexus Initiative is an archive: see `docs/ADVENTURE-PLAN.md` and `docs/OWNER-DECISIONS.md`. Kept for history.
+
 # Final Evolution: The Nexus Initiative — Story Mode Spec
 
 > Source-of-truth design document. All implementation must conform to this spec.
