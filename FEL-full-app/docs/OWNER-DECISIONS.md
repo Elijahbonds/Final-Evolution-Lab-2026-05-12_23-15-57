@@ -2965,3 +2965,7 @@ Each answer below is the owner's own words from the card, carried out as its own
 - **The black-screen alarm fix: "Merge as built".** Asked: the fix also makes the alarm less sensitive on desktop (readings rise about
   ×1.6 at 1440×900), not only on phones; a truly black screen is still caught. The change is in: the alarm reads the frame's own
   pixels, not the empty border of its square sample. Threshold, strikes, rescue and messages are unchanged.
+- **Four menu entries kept only by old tests: "Yes, take all four off".** The Books door (Profile row), the Ladder door (Play row), the
+  Squads card and the Fuel card (Train) follow the closed-rooms list like every other closed room. Each page still opens by its
+  address, nothing is deleted, and each returns to its place the day its room opens (one line in `lib/nav/rooms.ts`). The pin fields
+  that kept them are removed.

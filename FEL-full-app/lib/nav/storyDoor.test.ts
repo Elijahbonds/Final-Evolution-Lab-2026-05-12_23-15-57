@@ -2,6 +2,7 @@
 // Story door opens the Adventure's story, and NEXT_PUBLIC_STORY_DOOR=nexus puts it back on The Nexus Initiative.
 import { describe, expect, it } from 'vitest';
 import { DOORS, STORY_DOOR_ADVENTURE, STORY_DOOR_NEXUS, doorsFor, storyDoorHref } from './doors';
+import { ROOMS } from './rooms';
 
 describe('the Play tab\'s Story door', () => {
   it('opens the Adventure\'s story by default', () => {
@@ -18,6 +19,13 @@ describe('the Play tab\'s Story door', () => {
   });
   it('there is one Story door, and every other Play door is where it was', () => {
     expect(DOORS.filter((d) => d.label === 'Story')).toHaveLength(1);
-    expect(doorsFor('play').map((d) => d.label)).toEqual(['Venues', 'Arena', 'Ladder', 'Story', 'Big screen', 'Join a game', 'Party chat', 'All modes']);
+    // TEST CHANGED (owner, decision card 2026-12-26: "Yes, take all four off"): the list held 'Ladder'. The Ladder room is
+    // closed, so its door is off the Play row; it returns to the place it had when the room opens.
+    expect(doorsFor('play').map((d) => d.label)).toEqual(['Venues', 'Arena', 'Story', 'Big screen', 'Join a game', 'Party chat', 'All modes']);
+    const ladder = ROOMS.find((r) => r.href === '/ladder') as { open: boolean };
+    ladder.open = true;
+    try {
+      expect(doorsFor('play').map((d) => d.label)).toEqual(['Venues', 'Arena', 'Ladder', 'Story', 'Big screen', 'Join a game', 'Party chat', 'All modes']);
+    } finally { ladder.open = false; }
   });
 });

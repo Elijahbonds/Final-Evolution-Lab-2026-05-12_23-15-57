@@ -8,7 +8,7 @@
 // them, listed small, in one row, in the tab they belong to. lib/nav/reachability.test.ts walks the app directory
 // and fails if a route exists with nothing pointing at it, so the next thing that gets built cannot go quiet.
 
-import { openOrPinned } from './rooms';
+import { openOnly } from './rooms';
 
 export interface Door { href: string; label: string; tab: 'play' | 'train' | 'profile' }
 
@@ -63,8 +63,7 @@ export const DOORS: Door[] = [
  * the orphan test still finds a pointer to each page and a reopened room comes back in the place it had.
  */
 export function doorsFor(tab: Door['tab']): Door[] {
-  // two doors are still pinned by older tests (rooms.ts `doorPinnedBy`); they leave the row when those tests are updated
-  return openOrPinned(DOORS.filter((d) => d.tab === tab));
+  return openOnly(DOORS.filter((d) => d.tab === tab));
 }
 
 /** Every door of a tab, the closed rooms included (the list a reopened room returns to). */
