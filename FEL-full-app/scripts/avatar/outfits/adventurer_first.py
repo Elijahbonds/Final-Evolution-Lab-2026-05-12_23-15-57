@@ -10,6 +10,11 @@ ID = 'adventurer_first'
 STITCH = []          # (part name, points along a seam): build.py sews these into the maps
 X, Y, Z = np.eye(3)
 
+def band_top(L):
+    """The top of the shirt's collar band: under the jaw on both bodies (the neck is 36 to 38 mm from its base to the head's first
+    vertices; at +46 mm the band cut into the chin and stood 8 to 13 mm off the throat, open at the top)."""
+    return L['neck'] + min(.034, .88 * (L['chin'] - L['neck']))
+
 def _w(p, uvw): return {**p, 'uvw': np.full(len(p['F']), float(uvw))}
 def sew(name, pts): STITCH.append((name, np.asarray(pts, float)))
 
@@ -117,7 +122,7 @@ def build(b):
     add(part('braid_yoke', Pp, Fp, b.weights_at(path)[src], 'trim', 'braid', 'layer', sharp=180, uvf=tube.uv))
     sew('yoke', np.concatenate([(G[:, 0] * .5 + G[:, 1] * .5)[1:-1], G[-1, 1:-1] * .5 + G[-2, 1:-1] * .5, (G[:, -1] * .5 + G[:, -2] * .5)[-2:0:-1]]))
     # ── standing collar ──
-    zn = float(np.median(P[b.neck > .5, 2])); n = 40; rows = [(yn + .002, .013), (yn + .026, .017), (yn + .05, .024)]; gap = 40
+    zn = float(np.median(P[b.neck > .5, 2])); n = 40; rows = [(yn + .002, .014), (yn + .026, .021), (yn + .05, .031)]; gap = 40        # it stands open: 9 to 26 mm clear of the shirt's band, so the throat is lit
     a = np.radians(np.linspace(90 + gap, 450 - gap, 21)); G = []
     for y, o in rows:
         r = b.ring(np.array([0, y, zn]), X, Z, n); rr = np.interp(np.degrees(a) % 360, np.arange(n + 1) * 360 / n, np.r_[r, r[:1]]) + o
@@ -128,11 +133,12 @@ def build(b):
     Pp, Fp, src = tube(G[-1], .0045, 4, normal=unit(G[-1] - G[-2])); add(part('braid_collar', Pp, Fp, W[:len(src)] * 0 + W[:1], 'trim', 'braid', 'coat', sharp=180, uvf=tube.uv))
     # ── shirt: quilted, high collar, seen in the V ──
     shirt, _ = shell(b, 'shirt', (b.head < .25) & (P[:, 1] > yw - .08) & (b.arm < .3), .006, 'secondary', 'quilt', 'layer',
-        cuts=[((0, yw - .014, 0), -Y, True), ((0, yn + .040, 0), Y, True), ((0, yn - .03, 0), Y, False), ((.09, 0, 0), X, False), ((-.09, 0, 0), -X, False)],
+        cuts=[((0, yw - .014, 0), -Y, True), ((0, yn + .018, 0), Y, True), ((0, yn - .03, 0), Y, False), ((.09, 0, 0), X, False), ((-.09, 0, 0), -X, False)],   # (it ends inside the band)
         drop=lambda c: c[1] < yn - .03 and (abs(c[0]) > .09 or c[2] < zc))
     add(_w(decimate(b, shirt, 520), .8))
     nb = 24; ab = np.arange(nb) * 2 * np.pi / nb; Gb = []                     # the shirt's own collar band: a clean edge at the throat
-    for y, o in ((yn + .012, .0085), (yn + .030, .0075), (yn + .046, .0085)):
+    yb = band_top(L)                                                          # it closes onto the neck at the top: nothing to look down into
+    for y, o in ((yn + .006, .0090), ((yn + .006 + yb) / 2, .0070), (yb, .0050)):
         r = b.ring(np.array([0, y, zn]), X, Z, nb) + o; Gb.append(np.stack([r * np.cos(ab), np.full(nb, y), zn + r * np.sin(ab)], 1))
     Pp, Fp, rc = slab(np.array(Gb), .004, closed=True, centre=[0, yn, zn]); add(part('shirt_band', Pp, Fp, one(len(Pp), 'Neck') * .6 + one(len(Pp), 'Spine2') * .4, 'secondary', 'quilt', 'layer', sharp=50, uvw=slab_inner(Fp, len(Pp) // 2), uvf=slab.uv))
     # ── trousers ──
@@ -245,7 +251,7 @@ def _hull_pts(p):
 
 def hide(b):
     """The skin not drawn under the outfit: everything below the shirt's collar (or out past the neck) and inside the gloves' knuckle line."""
-    return dict(neckY=b.L['neck'] + .028, neckX=.10, handX=b.L['wrist'] + .078)
+    return dict(neckY=band_top(b.L) - .010, neckX=.10, handX=b.L['wrist'] + .078)
 
 def hidden(b):
     h = hide(b); return ((b.P[:, 1] < h['neckY']) | (np.abs(b.P[:, 0]) > h['neckX'])) & (np.abs(b.P[:, 0]) < h['handX'])

@@ -214,6 +214,11 @@ def build(sex):
     # the final vertices: one per (vertex, uv) pair
     key = np.concatenate([lv[:, None], np.round(uv * 8192).astype(np.int64)], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
     v_of = lv[first]; P2 = P[v_of]; N2 = N[v_of]; W2 = W[v_of]; UV2 = np.stack([uv[first][:, 0], 1 - uv[first][:, 1]], 1); F2 = inv[lf]; part_of = vp[v_of]
+    if '--report' in A:                                     # how dark each part was baked (a part far below the rest is a fault: faces inside other cloth, or a cup the light cannot reach)
+        aoc = maps['ao'][..., 0]; px = np.clip((uv[lf].mean(1) * [1, 1] * SIZE).astype(int), 0, SIZE - 1); fa = aoc[SIZE - 1 - px[:, 1], px[:, 0]]
+        for i, p in enumerate(parts):
+            m = (fp == i) & (fw > .9)
+            if m.any(): print(f"   ao {p['name']:16s} mean {fa[m].mean():.2f} p10 {np.percentile(fa[m], 10):.2f} min {fa[m].min():.2f}")
     sewn = sew(maps, getattr(design, 'STITCH', []), parts, P, F, fp, uv, lf, SIZE)
     ao = maps['ao'][..., :1]; base = srgb(np.clip(maps['base'] * (.42 + .58 * ao), 0, 1)); orm = np.concatenate([ao, maps['rm'][..., 1:3]], 2)
     mk = maps['mask']; metal = np.minimum(mk[..., 0], mk[..., 1]); mask = np.stack([mk[..., 0] - metal, mk[..., 1] - metal, mk[..., 2], metal], 2)
