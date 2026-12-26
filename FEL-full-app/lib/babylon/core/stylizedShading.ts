@@ -5,7 +5,7 @@
 //   - Hair: soft specular highlight sheen and gentle rim separation so dark hair reads cleanly without turning flat black.
 //   - Fabric: matte cloth response (no plastic shine on clothes, clearcoat off, high roughness floor, soft diffuse roll-off, subtle background-separation rim).
 // Adapts rim tint to scene lighting (warm golden-hour rim vs clean neutral-cool gym rim).
-import { Color3, MaterialPluginBase, ShaderLanguage, Vector3 } from '@babylonjs/core';
+import { Color3, MaterialPluginBase, RegisterClass, ShaderLanguage, Vector3 } from '@babylonjs/core';
 import type { AbstractEngine, AbstractMesh, Light, Material, Nullable, Observer, PBRMaterial, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
 import { isBuilderBodyUrl, isCoachBodyUrl } from './heightSilhouetteSwitch';
 import { stylizedShadingOn } from './stylizedShadingSwitch';
@@ -126,14 +126,14 @@ export function detectLightingMood(diffuse?: { r: number; g: number; b: number }
 export const STYLIZED_SHADING_PLUGIN_NAME = 'FELStylizedShading';
 
 export class FelStylizedShadingPlugin extends MaterialPluginBase {
-  readonly surface: Exclude<ShadingSurfaceKind, 'other'>;
-  readonly profile: SurfaceShadingProfile;
+  surface: Exclude<ShadingSurfaceKind, 'other'>;
+  profile: SurfaceShadingProfile;
   /** Direction TOWARD the scene's key light (world space). */
   keyToward = new Vector3(0.45, 0.78, 0.42);
   rimColor = Color3.FromHexString(STYLIZED_RIM_COLORS.golden);
   private _enabled = false;
 
-  constructor(material: Material, surface: Exclude<ShadingSurfaceKind, 'other'>) {
+  constructor(material: Material, surface: Exclude<ShadingSurfaceKind, 'other'> = 'skin') {
     super(material, STYLIZED_SHADING_PLUGIN_NAME, 285, { FEL_STYLIZED_SHADING: false });
     this.surface = surface;
     this.profile = STYLIZED_SHADING_PROFILES[surface];
@@ -145,6 +145,14 @@ export class FelStylizedShadingPlugin extends MaterialPluginBase {
     this._enabled = value;
     this.markAllDefinesAsDirty();
     this._enable(value);
+  }
+
+  /** A copied material (the player's look is put on copies, after the spawn: characterPipeline.ts) is shaded as its source is: the same surface,
+   *  the same key light (one vector, so whoever aims the source aims the copy) and the same rim. */
+  copyTo(to: MaterialPluginBase): void {
+    super.copyTo(to);
+    const t = to as FelStylizedShadingPlugin;
+    t.surface = this.surface; t.profile = this.profile; t.keyToward = this.keyToward; t.rimColor = this.rimColor; t.isEnabled = this._enabled;
   }
 
   prepareDefines(defines: Record<string, unknown>): void {
@@ -247,6 +255,8 @@ export class FelStylizedShadingPlugin extends MaterialPluginBase {
   }
 }
 
+RegisterClass('BABYLON.FelStylizedShadingPlugin', FelStylizedShadingPlugin);   // Material.clone builds plugins by this name: without it the player's own look was lost (lane/art-on)
+
 interface SavedPbrState {
   mat: PBRMaterial;
   roughness: number | null;
@@ -348,7 +358,7 @@ export function mountStylizedShading(
         sharedPbrState.set(mat, entry);
       }
 
-      entry.plugin.rimColor = rimColor.clone();
+      entry.plugin.rimColor.copyFrom(rimColor);
       if (key?.direction) entry.plugin.keyToward.set(-key.direction.x, -key.direction.y, -key.direction.z);
       entry.plugin.isEnabled = true;
       plugins.push(entry.plugin);

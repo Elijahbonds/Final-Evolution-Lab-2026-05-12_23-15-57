@@ -25,12 +25,14 @@ import {
   FelStylizedShadingPlugin,
   mountStylizedShading,
   STYLIZED_RIM_COLORS,
+  STYLIZED_SHADING_PLUGIN_NAME,
   STYLIZED_SHADING_PROFILES,
   stylizedRampTone,
   stylizedRimWeight,
 } from '@/lib/babylon/core/stylizedShading';
 import { applySetFabric, type SetGarment } from '@/lib/babylon/core/kitGarmentSet';
 import { CharacterLibrary } from '@/lib/babylon/core/CharacterLibrary';
+import { KIT_BODY_URL } from '@/lib/babylon/core/heroBody';
 import { CLOTHING_FABRIC } from '@/lib/babylon/core/clothingFabricSwitch';
 import { HEIGHT_SILHOUETTE } from '@/lib/babylon/core/heightSilhouetteSwitch';
 
@@ -206,6 +208,20 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
 
     scene.dispose();
     engine.dispose();
+  });
+
+  // lane/art-on (2026-12-26): the player's look goes on COPIES of the body's materials after the spawn (characterPipeline.ts). The shading could not be
+  // copied, the copy threw, and the player stood there in the file's own skin, hair and kit.
+  it('a copied material is shaded as its source is, and follows the same key light', () => {
+    const engine = new NullEngine(), scene = new Scene(engine), mesh = new Mesh('Body', scene), skin = new PBRMaterial('skin', scene);
+    mesh.material = skin;
+    setFeelOverride('ui.stylizedShading', 1);
+    const handle = mountStylizedShading(scene, [mesh], KIT_BODY_URL.male)!, mine = handle.plugins[0];
+    const copy = skin.clone('skin_skin') as PBRMaterial, its = copy.pluginManager!.getPlugin(STYLIZED_SHADING_PLUGIN_NAME) as FelStylizedShadingPlugin;
+    expect(its).toBeTruthy(); expect(its).not.toBe(mine);
+    expect([its.isEnabled, its.surface, its.profile]).toEqual([true, mine.surface, mine.profile]);
+    mine.keyToward.set(0, 0, 1); expect(its.keyToward.z).toBe(1);
+    handle.dispose(); scene.dispose(); engine.dispose();
   });
 
   it('Cyber N-2: revokes every fabric blob URL created by applySetFabric when the scene disposes', () => {
