@@ -15,7 +15,7 @@ import { effectivePalette } from '../../creator/look/palette';
 import { defaultFace } from '../../closet/wearable-catalog';
 import { eyeParams } from '../creator/eyes/eyeTexture';
 import { applyEyes, ownEyes } from '../creator/eyes/renderEyes';
-import { clearHair, scalpInk, beardInk, syncHair, type HairSummary } from '../creator/hair/renderHair';
+import { clearHair, scalpGrain, scalpInk, beardInk, syncHair, type HairSummary } from '../creator/hair/renderHair';
 import { headFieldOf } from '../creator/hair/headField';
 import { SCALP_PX, scalpPicture } from '../creator/hair/scalpPaint';
 import { BROW_PLACE, BROW_STYLES, PHONE_FACE } from './finishedBrows';
@@ -267,7 +267,7 @@ function wear(mat: PBRMaterial, p: HeroPaintPlugin, s: Shave, on: boolean): void
 /** The scalp pictures made lately: the same cut on the same head is one picture. */
 const scalps = new Map<string, Uint8Array>(), SCALPS_MAX = 8;
 /** Paint a library cut's hairline, fade and partings into the skin under it (creator/hair/scalpPaint.ts), or take them off. */
-function paintScalp(body: Body, scene: Scene, R: FinishedRef | null, fit: Mesh | null, on: { got: { key: string; skin: HairSummary['skin']; beard: HairSummary['beardSkin'] } | { key: string; hood: true }; ink: readonly [number, number, number]; inkB?: readonly [number, number, number] } | null): void {
+function paintScalp(body: Body, scene: Scene, R: FinishedRef | null, fit: Mesh | null, on: { got: { key: string; skin: HairSummary['skin']; beard: HairSummary['beardSkin'] } | { key: string; hood: true }; ink: readonly [number, number, number]; grain?: number; inkB?: readonly [number, number, number] } | null): void {
   const w = worn.get(body.root), phone = (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile', faces = body.meshes.flatMap((m) => { const mat = m.material, c = mat instanceof PBRMaterial ? sheetOf(mat, phone)?.clean : null, p = c ? paintOf(mat as PBRMaterial) : null; return c && p ? [{ m, c, p }] : []; });
   const H = on && fit ? headFieldOf(fit) : null; let t: RawTexture | null = null;
   if (on && fit && R && H && faces.length) {
@@ -284,7 +284,7 @@ function paintScalp(body: Body, scene: Scene, R: FinishedRef | null, fit: Mesh |
     }
     t = (px.length > size * size ? RawTexture.CreateRGBATexture : RawTexture.CreateLuminanceTexture)(px, size, size, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE); t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE; t.name = 'hero_scalp';
   }
-  for (const { c, p } of faces) { if (c.rect) p.cleanRect.set(...c.rect); if (on) { p.ink = on.ink; const b = on.inkB; p.beardInk.set(b?.[0] ?? 0, b?.[1] ?? 0, b?.[2] ?? 0, b ? 1 : 0); } p.line = t; }
+  for (const { c, p } of faces) { if (c.rect) p.cleanRect.set(...c.rect); if (on) { p.ink = on.ink; p.inkGrain = on.grain ?? 0; const b = on.inkB; p.beardInk.set(b?.[0] ?? 0, b?.[1] ?? 0, b?.[2] ?? 0, b ? 1 : 0); } p.line = t; }
   if (w) { w.line?.dispose(); w.line = t; }
 }
 
@@ -307,6 +307,6 @@ function dressHair(body: Body, id: PlayerIdentity, scene: Scene, own: boolean, c
     if (!got && hair.style !== 'Bald') throw new Error(`the hair ${id.face.hairStyle} does not fit this head`);
     if (!own) out.hair = hijab && cover !== 'hide' ? 'Hijab' : got?.style ?? 'Bald';
     const cloth = !own && hijab && cover !== 'hide' ? Color3.FromHexString(HEX6.test(id.face.hairColor) ? id.face.hairColor : '#1C1614').toLinearSpace() : null;
-    paintScalp(body, scene, R, fit, cloth ? { got: { key: `hijab|${R?.body.name}|${JSON.stringify(weights)}`, hood: true }, ink: [cloth.r, cloth.g, cloth.b] } : got?.skin || got?.beardSkin ? { got: { key: got.key, skin: got.skin, beard: got.beardSkin }, ink: scalpInk(hair), inkB: got.beardSkin ? beardInk(hair) : undefined } : null);
+    paintScalp(body, scene, R, fit, cloth ? { got: { key: `hijab|${R?.body.name}|${JSON.stringify(weights)}`, hood: true }, ink: [cloth.r, cloth.g, cloth.b] } : got?.skin || got?.beardSkin ? { got: { key: got.key, skin: got.skin, beard: got.beardSkin }, ink: scalpInk(hair), grain: scalpGrain(hair), inkB: got.beardSkin ? beardInk(hair) : undefined } : null);
   } finally { fit?.dispose(); }
 }

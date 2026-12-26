@@ -77,7 +77,7 @@ interface Loose {
 }
 function loose(c: Ctx, o: Loose): Scalp {
   // (long hair takes its sides with it: under it a barber's sideburn hung alone before the ear, a dark tab. A few short hairs' worth of it stay)
-  const S = new Scalp(c.k, o.line ?? (o.flat ? fineLine(c.k, { burn: 0.25 }) : undefined)); painted(c, S, o.flat && !o.line ? { fade: (q) => mix(1, smooth(-0.004, 0.012, q.y - earTop(c.k)), smooth(56, 61, deg(q.a)) * smooth(84, 78, deg(q.a))) } : {}); shorts(c, S); const g = c.g, L = c.k.L, px = o.part ?? 0, press = c.compress ? 0.45 : 1;
+  const S = new Scalp(c.k, o.line ?? (o.flat ? fineLine(c.k, { burn: 0.4 }) : undefined)); painted(c, S, o.flat && !o.line ? { fade: (q) => mix(1, smooth(mix(-0.013, -0.004, smooth(66, 74, deg(q.a))), 0.011, q.y - earTop(c.k)), smooth(56, 61, deg(q.a)) * smooth(84, 78, deg(q.a))) } : {}); shorts(c, S); const g = c.g, L = c.k.L, px = o.part ?? 0, press = c.compress ? 0.45 : 1;
   // (what stands off the head has hair under it, not air)
   const from0 = (q: Spot): number => Math.hypot(q.p[0] - px, 0.5 * Math.max(0, -0.03 - q.p[2])), puffed = !!o.flat && (o.body ?? 0) > 0.0055;
   const bulk = (q: Spot): number => { const d = from0(q);
@@ -232,7 +232,7 @@ R.Cropped = (c) => {
   loose(c, { gap: 0.0115, wide: 0.0135, length: 0.044, to: [[0, L.hairFront - 0.014], [180, L.nape - 0.01]], comb: (q) => { const v = sub(q.p, W), u = norm(add(v, q.d, -(v[0] * q.d[0] + v[1] * q.d[1] + v[2] * q.d[2]))), t = cross(q.d, u); return add(add(u, t, 0.3), [hash(q.p[0] * 90, 5) - 0.5, hash(q.p[1] * 90, 6) - 0.5, 0], 0.3); },
     trim: (q) => { const fr = smooth(40, 22, deg(q.a)) * smooth(0, 0.05, q.p[2]); return Math.min(mix(0.017, 0.044, smooth(L.ear.top + 0.01, L.ear.top + 0.05, q.y)) * mix(0.55, 1, smooth(0.008, 0.035, len(sub(q.p, W)))), Math.max(0.008, q.e + mix(0.003, 0.013, fr))); }, messy: 0.16, rise: 0.16, fall: 0.055, face: 0, ragged: 0.008, swing: false });
 };
-R.Swept = (c) => { const L = c.k.L, e = earTop(c.k); coilyUnder(c, 0.0035); loose(c, { keep: (q) => q.y > e + 0.016 + 0.01 * noise3(q.p[0] * 90, q.p[1] * 90, q.p[2] * 90), gap: 0.013, wide: 0.017, length: 0.1, sides: 0.35, to: [[0, L.nape - 0.01], [180, L.nape - 0.01]], comb: (q) => [q.p[0] * 3 + 0.25, -0.75 * smooth(L.ear.top + 0.05, L.ear.top, q.y), -1], messy: 0.1, rise: 0.6, fall: 0.075, face: 0, ragged: 0.01, body: 0.01, swing: false }); };
+R.Swept = (c) => { const L = c.k.L, e = earTop(c.k); coilyUnder(c, 0.0035); loose(c, { keep: (q) => q.y > e + 0.016 + 0.01 * noise3(q.p[0] * 90, q.p[1] * 90, q.p[2] * 90), gap: at(c, 0.0098, 0.0082, 0.013), wide: at(c, 0.0115, 0.0072, 0.017), length: 0.1, sides: 0.35, to: [[0, L.nape - 0.01], [180, L.nape - 0.01]], comb: (q) => [q.p[0] * 3 + 0.25, -0.75 * smooth(L.ear.top + 0.05, L.ear.top, q.y), -1], messy: 0.1, rise: 0.6, fall: 0.075, face: 0, ragged: 0.01, body: 0.01, swing: false }); };
 R.Spiky = (c) => {
   // hair drawn up into points, each thick at the foot and lying a little back, short at the sides; combed hair under and between them
   coilyUnder(c, 0.004); const S = drawn(c), e = c.k.L.ear.top; combed(c, S, dirOf(Math.PI, 62 * DEG), [{ band: FB.comb, off: () => at(c, 0.003, 0.004, 0.005), grow: (q) => smooth(BACK, 0.024, ragged(q) - nape(q)), shade: () => 0.72 }]);

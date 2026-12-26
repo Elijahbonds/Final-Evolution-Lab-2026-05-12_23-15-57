@@ -55,9 +55,13 @@ export const lum = (c: RGB): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * 
 export const INK: RGB = [0.030, 0.036, 0.050], CHALK: RGB = [0.72, 0.73, 0.74], INK_OVER = 0.16;
 export const panelOn = (main: RGB): RGB => (lum(main) > INK_OVER ? INK : CHALK);
 
-/** The white of the eye beside a skin tone: one white for everyone glowed in the shade of the deepest skin. As the file has it from a medium tone up, three quarters of it on the deepest.
+/** The white of the eye beside a skin tone: one white for everyone glowed in the shade of the deepest skin. As the file has it from a medium tone up, half of it on the deepest,
+ *  and less again where the upper lid hangs over it (EYE_AT). The iris keeps its own light.
  *  assumption: by eye, in the 1v1's low sun (lane/builder-bar, 2026-12-26). */
-export function eyeWhite(tone: RGB): number { const l = 0.2126 * tone[0] + 0.7152 * tone[1] + 0.0722 * tone[2], t = Math.min(1, Math.max(0, (l - 0.02) / 0.12)); return 0.72 + 0.28 * t; }
+export function eyeWhite(tone: RGB): number { const l = 0.2126 * tone[0] + 0.7152 * tone[1] + 0.0722 * tone[2], t = Math.min(1, Math.max(0, (l - 0.02) / 0.12)); return 0.5 + 0.5 * t; }
+/** The middle of each eye on the eyes' own picture (both files, every size: measured 2026-12-26), and how far up from it, in the picture's units (0.279 = the ball's 15 mm), the lid's shade starts and is full. */
+export const EYE_AT: readonly (readonly [number, number])[] = [[0.288, 0.708], [0.703, 0.298]];
+export const LID_SHADE: readonly [number, number, number] = [0.01, 0.085, 0.5];
 /** How much of the painted skin's light-to-dark range a tone keeps: more than all of it on the deepest, where cheek, brow and lip would
  *  otherwise sink into one dark shape, down to a third on the palest. assumption: the two ends, by eye (docs/HERO-CLOSET.md has the strip). */
 export const SKIN_CONTRAST: readonly [number, number] = [1.35, 0.32];
@@ -160,6 +164,8 @@ export class HeroPaintPlugin extends MaterialPluginBase {
   set brow(b: typeof this.browOn) { const was = !!this.browOn; this.browOn = b; if (was !== !!b) this.markAllDefinesAsDirty(); }
   /** hair painted on the scalp under a library cut (creator/hair/scalpPaint.ts): how much of it, on the face's own layout, and its colour. Null: none */
   private lineTex: Nullable<BaseTexture> = null; ink: RGB = [0, 0, 0];
+  /** how much that hair's edge breaks up hair by hair (renderHair.ts scalpGrain): 0 = the soft shadow it was */
+  inkGrain = 0;
   /** a beard painted on the face in the same picture's second colour: its own colour; w 0 = there is none */
   beardInk = new Vector4(0, 0, 0, 0);
   get line(): Nullable<BaseTexture> { return this.lineTex; }
@@ -186,7 +192,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
     for (let i = 0; i < MAX_ZONES; i++) out.push({ n: `felHpR${i}`, v: () => this.rects[i] }, { n: `felHpM${i}`, v: () => this.mains[i] }, { n: `felHpP${i}`, v: () => this.panels[i] }, { n: `felHpW${i}`, v: () => this.trims[i] });
     for (let i = 0; i < 3; i++) out.push({ n: `felHpQ${i}`, v: () => this.printRects[i] });
     out.push({ n: 'felHpKM', v: () => this.keyMain }, { n: 'felHpKP', v: () => this.keyPanel }, { n: 'felHpKT', v: () => this.keyTrim }, { n: 'felHpT', v: () => this.trim },
-      { n: 'felHpTone', v: () => new Vector4(this.tone[0], this.tone[1], this.tone[2], this.contrast) }, { n: 'felHpMean', v: () => this.mean }, { n: 'felHpCR', v: () => this.cleanRect }, { n: 'felHpSc', v: () => this.scalp }, { n: 'felHpInk', v: () => this.ink }, { n: 'felHpInkB', v: () => this.beardInk });
+      { n: 'felHpTone', v: () => new Vector4(this.tone[0], this.tone[1], this.tone[2], this.contrast) }, { n: 'felHpMean', v: () => this.mean }, { n: 'felHpCR', v: () => this.cleanRect }, { n: 'felHpSc', v: () => this.scalp }, { n: 'felHpInk', v: () => new Vector4(this.ink[0], this.ink[1], this.ink[2], this.inkGrain) }, { n: 'felHpInkB', v: () => this.beardInk });
     const b = () => this.browOn; out.push({ n: 'felHpB0', v: () => { const p = b()?.place; return new Vector4(p?.mid ?? 0, p?.from ?? 0, p?.to ?? 1, p?.half ?? 1); } }, { n: 'felHpB1', v: () => { const l = b()?.place.line; return new Vector4(l?.[0] ?? 0, l?.[1] ?? 0, l?.[2] ?? 0, b()?.style.straight ?? 0); } }, { n: 'felHpB2', v: () => new Vector4(b()?.style.open ?? 0, b()?.style.dark ?? 0, b()?.size[0] ?? 1, b()?.size[1] ?? 1) });
     return out;
   }
@@ -316,7 +322,9 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           }
           surfaceAlbedo = toned;
           #ifdef FEL_HP_LINE
-          if (felHpIn(felHpCR, vAlbedoUV) > 0.5) { vec2 hq = (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy); vec4 hs = texture2D(felHpLine, hq); felHpInked = hs.r; surfaceAlbedo = pow(mix(pow(max(surfaceAlbedo, vec3(0.0)), vec3(1.0 / 2.2)), pow(max(felHpInk.rgb, vec3(0.0)), vec3(1.0 / 2.2)), felHpInked), vec3(2.2));
+          if (felHpIn(felHpCR, vAlbedoUV) > 0.5) { vec2 hq = (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy); vec4 hs = texture2D(felHpLine, hq); felHpInked = hs.r; vec3 hk = felHpInk.rgb;
+            if (felHpInk.w > 0.0 && hs.r > 0.004) { vec2 w = hq * vec2(${BEARD_GRAIN[0].toFixed(1)}, ${BEARD_GRAIN[1].toFixed(1)}); float n = mix(felHpN(w), 0.5, smoothstep(0.7, 1.8, max(fwidth(w.x), fwidth(w.y)))); felHpInked = mix(hs.r, clamp(hs.r + (n - 0.5) * 2.8 * hs.r * (1.1 - hs.r), 0.0, 1.0), felHpInk.w); hk *= mix(1.0, 0.65 + 0.7 * n, felHpInk.w); }
+            surfaceAlbedo = pow(mix(pow(max(surfaceAlbedo, vec3(0.0)), vec3(1.0 / 2.2)), pow(max(hk, vec3(0.0)), vec3(1.0 / 2.2)), felHpInked), vec3(2.2));
             if (felHpInkB.w > 0.5 && hs.g > 0.004) {   // (a beard thins hair by hair, not as a shadow: short fine strokes, until they are too small to see)
               vec2 w = hq * vec2(${BEARD_GRAIN[0].toFixed(1)}, ${BEARD_GRAIN[1].toFixed(1)}); float far = smoothstep(0.7, 1.8, max(fwidth(w.x), fwidth(w.y))), n = mix(0.65 * felHpN(w) + 0.35 * felHpN(w * 1.9 + 7.3), 0.5, far), k = clamp(hs.g + (n - 0.5) * 3.4 * hs.g * (1.12 - hs.g), 0.0, 1.0);
               surfaceAlbedo = pow(mix(pow(max(surfaceAlbedo, vec3(0.0)), vec3(1.0 / 2.2)), pow(max(felHpInkB.rgb * (0.55 + 0.9 * n), vec3(0.0)), vec3(1.0 / 2.2)), k), vec3(2.2)); felHpInked = max(felHpInked, k); } }   // (even to the eye: mixed as light, half a fade was still pale skin and the cards above it ended in a step)
@@ -331,7 +339,10 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           // the iris is the one saturated thing in the eye: the white, its veins and the pupil are all near grey
           float hi = max(surfaceAlbedo.r, max(surfaceAlbedo.g, surfaceAlbedo.b)), t = smoothstep(0.42, 0.66, (hi - min(surfaceAlbedo.r, min(surfaceAlbedo.g, surfaceAlbedo.b))) / max(hi, 1e-4));
           surfaceAlbedo = mix(surfaceAlbedo, felHpT.rgb * clamp(felHpLum(surfaceAlbedo) / max(felHpLum(felHpKT.rgb), 1e-4), 0.0, 2.2), t * felHpTone.x);
-          surfaceAlbedo *= mix(felHpTone.w, 1.0, t);   // (the white round it: eyeWhite)
+          // (the white round it: eyeWhite; in the lid's shade darker still, the more the deeper the skin)
+          vec2 e = vAlbedoUV - (vAlbedoUV.y > vAlbedoUV.x ? vec2(${EYE_AT[0].map((v) => v.toFixed(3)).join(', ')}) : vec2(${EYE_AT[1].map((v) => v.toFixed(3)).join(', ')}));
+          float lid = max(smoothstep(${LID_SHADE[0].toFixed(3)}, ${LID_SHADE[1].toFixed(3)}, -e.y), 0.7 * smoothstep(0.09, 0.19, abs(e.x)));
+          surfaceAlbedo *= mix(felHpTone.w * (1.0 - ${LID_SHADE[2].toFixed(2)} * lid * (1.0 - smoothstep(0.6, 1.0, felHpTone.w))), 1.0, t);
         }
         #endif
       `,

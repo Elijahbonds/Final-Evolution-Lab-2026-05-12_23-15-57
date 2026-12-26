@@ -264,10 +264,12 @@ function libraryTextures(scene: Scene, phone: boolean): { albedo: Texture; norma
 
 /** The colour (linear) of hair painted on a finished body's scalp: as deep as the cards over it draw. */
 export function scalpInk(h: ResolvedHair): RGB {
-  const c = rgb(h.colour), hi = Math.pow(Math.max(...c), 2.2), up = 1.5 - 0.4 * sm(0.03, 0.25, hi), lo = [0.021, 0.0165, 0.014], pale = sm(0.12, 0.4, 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2), bright = sm(0.2, 0.55, hi) * (1 - pale), skin = rgb(h.skin);
-  // (between pale hairs it is the scalp in their shade that shows, not the hair's own colour: painted in that, it was a flat grey cap. Fair, that is: a red or a blue is deep hair, and its roots are its own colour)
-  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi)); return own * (1 - 0.85 * pale - 0.45 * bright) + (0.85 * pale * 0.68 + 0.45 * bright * 0.5) * Math.pow(skin[j], 2.2); }) as RGB;
+  const c = rgb(h.colour), hi = Math.pow(Math.max(...c), 2.2), up = 1.5 - 0.4 * sm(0.03, 0.25, hi), lo = [0.021, 0.0165, 0.014], pale = sm(0.12, 0.4, 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2), skin = rgb(h.skin);
+  // (between pale hairs the scalp shows in their shade too. All scalp and no hair, a pale or a red hairline was a card's torn edge on bare skin: seen in the 1v1, 2026-12-26)
+  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi)); return own * (1 - 0.45 * pale) + 0.45 * pale * 0.68 * Math.pow(skin[j], 2.2); }) as RGB;
 }
+/** How much the painted hairline breaks up hair by hair (0..1): dark hair's is a shadow and reads as one, a fair or a red one's was a smear. */
+export function scalpGrain(h: ResolvedHair): number { return sm(0.05, 0.3, Math.pow(Math.max(...rgb(h.colour)), 2.2)); }
 
 /** The colour (linear) of a beard painted on the face: a scalp under pale hair shows its skin, a beard its hairs. */
 export function beardInk(h: ResolvedHair): RGB { const c = rgb(h.beardColour), lo = [0.021, 0.0165, 0.014], hi = Math.pow(Math.max(...c), 2.2); return [0, 1, 2].map((j) => Math.max(lo[j], Math.pow(c[j], 2.2)) * (0.48 + 0.2 * sm(0.03, 0.4, hi))) as RGB; }
