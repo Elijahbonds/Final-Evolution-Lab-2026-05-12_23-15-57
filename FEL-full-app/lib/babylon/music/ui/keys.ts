@@ -189,7 +189,7 @@ export const KEY_HELP: readonly { keys: string; does: string; where: 'STUDIO' | 
   // MUSIC-SUITE P6 (2026-09-25): PERFORM plays four lanes (performInput.ts) — P2's one-lane TAP on Space / J is gone from the
   // set (a tap with no lane took any note); Space / J / Enter are still the TIMING CHECK's tap on the studio floor
   { keys: 'H J K L · ← ↓ ↑ →', does: 'PERFORM\'s four lanes: KICK · SNARE · HATS · FLIP (a pad: X A Y B or the D-pad)', where: 'PERFORM' },
-  { keys: 'Space', does: 'PERFORM: pause / resume a free-play set (an Arena set runs to its end)', where: 'PERFORM' },
+  { keys: 'Space', does: 'PERFORM: pause / resume a free-play set (a Practice Duels set runs to its end)', where: 'PERFORM' },
   { keys: 'Space · J · Enter', does: 'TAP during CHECK MY TIMING', where: 'STUDIO' },
   { keys: '1-4 · Q-R · A-F · Z-V', does: 'the 16 pads — on the FLIP tab only', where: 'FLIP' },
   { keys: '?', does: 'this key map · Esc closes it', where: 'ANY' },
