@@ -2896,3 +2896,12 @@ Two answers on the owner's launch card, which only the owner can write to. The c
   write: until then players see plain names (Mentor, Shadow, Friend, Downpour) and a pause for an open line.
 - **"Kaelor's frame on grown partners" → "Rebuild the wings as real wing shapes, then show me".** The rebuild was already in since 2026-12-23
   (PR #862, `art.kaelorLine` 1), and the card still showed the old question. The before and after pictures went to the owner the same day.
+
+## owner 2026-12-26: the between-the-legs goes on
+
+Asked, after two new films (today's beside the rebuilt one; called in the last strides beside called in the air): "Want me to turn on your
+between-the-legs in the Dunk Contest once the second round of dunk tests and the phone speed check pass?" **2026-12-26, owner: "Yes".**
+
+- `anim.wholeDunkOn` goes 0 → 1 once both checks pass: no other dunk worse with it on, and the phone no slower than before.
+- What the owner was told changes: it is on for everyone in the Dunk Contest, and down + B in the last few steps calls this dunk instead of the
+  kick-up.
