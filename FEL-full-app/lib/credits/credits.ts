@@ -278,9 +278,11 @@ export const CREDITS: Credit[] = [
       // lane/players-cc0 (2026-12-07): the CC0 face rig (faceunits01 by Mika Suominen, the high-poly eyes, teeth_base, tongue01, eyelashes01)
       'scripts/art/face-cc0-build.mts', 'public/models/players/face-cc0/CREDITS.md',
       // lane/hero-one (2026-12-24): the finished 1v1 player (skins02's male skin by Mindfront; the system pack's brow; MakeHuman's face targets)
-      'scripts/avatar/hero-one/build.py', 'public/models/players/hero-one/CREDITS.md'],
+      'scripts/avatar/hero-one/build.py', 'public/models/players/hero-one/CREDITS.md',
+      // outfits (2026-12-26): the Closet's outfit cards are our own renders of these CC0 kit bodies in code-built clothes
+      'scripts/probes/outfits', 'docs/OUTFITS.md'],
     // HOTFIX (2026-09-24): models/_forge/ left this entry for 'fel': it holds the code-built FORGE hero, not a kit body.
-    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/', 'models/players/face-cc0/', 'models/players/hero-one/'],
+    covers: ['models/skins/', 'models/fel-hero.glb', 'models/fel-hero.json', 'models/fel-hero.mobile.glb', 'models/candidates/', 'models/rivals/', 'models/kits/sets/', 'models/players/face-cc0/', 'models/players/hero-one/', 'outfits/thumbs/'],
     manifestLicences: ['CC0 (MakeHuman community assets)'],
   },
   // DEMO-MODELS-1 (2026-11-09; owner "Yes full swap"): the coach body that replaces the Meshy scan behind DEMO_COACH_BODY_ENABLED
