@@ -343,7 +343,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           vec2 e = vAlbedoUV - (vAlbedoUV.y > vAlbedoUV.x ? vec2(${EYE_AT[0].map((v) => v.toFixed(3)).join(', ')}) : vec2(${EYE_AT[1].map((v) => v.toFixed(3)).join(', ')}));
           float lid = max(smoothstep(${LID_SHADE[0].toFixed(3)}, ${LID_SHADE[1].toFixed(3)}, -e.y), 0.7 * smoothstep(0.09, 0.19, abs(e.x)));
           surfaceAlbedo *= mix(felHpTone.w * (1.0 - ${LID_SHADE[2].toFixed(2)} * lid * (1.0 - smoothstep(0.6, 1.0, felHpTone.w))), 1.0, t);
-          felHpDim = (1.0 - smoothstep(0.5, 1.0, felHpTone.w)) * mix(0.62, 0.85, lid);
+          felHpDim = mix(mix(0.45, 0.75, lid), mix(0.62, 0.85, lid), 1.0 - smoothstep(0.5, 1.0, felHpTone.w));
         }
         #endif
       `,
@@ -358,7 +358,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         #if defined(FEL_HP_LINE) && defined(FEL_HP_SKIN) && defined(SPECULARTERM)
         finalSpecularScaled *= 1.0 - 0.8 * felHpInked;
         #endif
-        // (an eye in its socket mirrors lid and cheek, not the open sky: on a deep skin that mirror was most of the light in it, and made a brown iris grey)
+        // (an eye in its socket mirrors lid and cheek, not the open sky: that mirror made a brown iris grey, most of all in a deep skin. The sun's own glint stays. assumption: the four shares, by eye)
         #if defined(FEL_HP_EYES) && defined(REFLECTION)
         finalRadianceScaled *= 1.0 - felHpDim;
         #endif

@@ -111,7 +111,7 @@ export function dressHeroOne(body: Body, id: PlayerIdentity, scene: Scene, tier:
       const p = paintOf(mat); if (!p) continue; p.mean = sheet.skin; p.tone = skinAlbedo(tone); p.contrast = skinContrast(tone); scalpOn(p, sheet, body.meshes, phone); p.kind = 'skin'; out.skin++;
       const b = BROW_STYLES[f.brows]; p.brow = b && (phone || name.startsWith('skin.face')) ? { place: BROW_PLACE[can.sex === 'kit-female' ? 'kit-female' : 'kit-male'], style: b, size: phone ? PHONE_FACE : [1, 1] } : null;
     } else if (sheet.iris && name.startsWith('eyes')) {
-      const p = paintOf(mat), white = eyeWhite(tone), own = f.eyeColor.toUpperCase() === defaultFace().eyeColor; if (!p || (own && white === 1)) { if (p) p.kind = 'off'; continue; }
+      const p = paintOf(mat), white = eyeWhite(tone), own = f.eyeColor.toUpperCase() === defaultFace().eyeColor; if (!p) continue;
       p.keyTrim = sheet.iris; p.trim = linearOf(f.eyeColor); p.tone = own ? [0, 0, 0] : [1, 1, 1]; p.contrast = white; p.kind = 'eyes';
     } else if (sheet.keys || sheet.hair) {
       const p = paintOf(mat); if (!p) continue;
