@@ -8927,3 +8927,8 @@ The way is asked every centimetre with the rule a picture is judged by, from hal
 
 **What does not change:** the radius a ball in the ring is judged by, the band, the press window, its judging, the score, the 0.6 s after which a slam is short. Only a press already judged good can come to
 the iron at all, so a bad press stays a miss. 1v1 and 3v3 do not have the fault: there the ring decides a dunk when he takes off, whatever the pictures do.
+
+## Shadows of the default shorts (lane/skinned-shadows, 2026-12-26)
+
+- `look.skinnedShadows` **0** (`scene/phoneCasters.ts` `SKINNED_SHADOWS`). The light rig tells a floor from a thing by its name, and the default shorts are named after a court. So on today's bodies
+  they caught shadows, cast none, and stayed out of the body's joined mesh. 1 = a mesh with a skeleton is part of a body, whatever it is called. 0 = by the name alone, as before. Read as a scene opens.

@@ -16,7 +16,7 @@ import { NPC_BODY_VARIETY, NPC_ACCESSORY_VARIETY, NPC_SHOE_VARIETY } from '@/lib
 import { GAME_SWEAT, GAME_SWEAT_FULL_MIN } from '@/lib/babylon/visual/gameSweat';   // variety-presentation
 import { INTRO_CLOSE_UP, CELEBRATE_CAM, PRES_DOF, BROADCAST_GRADE, BROADCAST_TONEMAP } from '@/lib/babylon/scene/presentationCams';   // variety-presentation
 import { INK_HEAD_OFF } from '@/lib/babylon/visual/AnimeInk';   // art-p1 (owner 2026-12-04: off on heads in the sports)
-import { PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH } from '@/lib/babylon/scene/phoneCasters';   // depth-light (depth pass phase 1)
+import { PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH, SKINNED_SHADOWS } from '@/lib/babylon/scene/phoneCasters';   // depth-light (depth pass phase 1)
 import { BODY_FORM_LIGHT } from '@/lib/babylon/scene/bodyFill';   // depth-light (depth pass phase 2)
 import { VENUE_PROBE_TIERS } from '@/lib/babylon/scene/QualityTier';   // depth-light (depth pass phase 3)
 import { GLOSSY_COURT_ONES } from '@/lib/babylon/scene/GlossyFloor';   // depth-light (depth pass phase 3)
@@ -572,7 +572,7 @@ describe('the feel knob catalogue', () => {
     expect(def('arena.xpOn')).toBe(ARENA_XP_ON);   // owner 2026-11-24: XP and progress, ON once tested end to end against a throwaway database
     expect(ARENA.ARENA_ON).toBe(1); expect(ARENA.ARENA_PHYSICS_HOOPS).toBe(1); expect(ARENA.CAM_POV).toBe(1); expect(ARENA.POV_BOB_M).toBe(0);
     // depth-light (depth pass, lane L): every switch ships at today's look until the bar of docs/DEPTH-PASS-AUDIT.md section 4 says otherwise
-    expect(def('look.phoneFeetPool')).toBe(PHONE_FEET_POOL); expect(def('look.discOverCourt')).toBe(DISC_OVER_COURT); expect(def('look.phoneShadowFit')).toBe(PHONE_SHADOW_FIT); expect(def('look.phoneShadowDepth')).toBe(PHONE_SHADOW_DEPTH);
+    expect(def('look.phoneFeetPool')).toBe(PHONE_FEET_POOL); expect(def('look.discOverCourt')).toBe(DISC_OVER_COURT); expect(def('look.phoneShadowFit')).toBe(PHONE_SHADOW_FIT); expect(def('look.phoneShadowDepth')).toBe(PHONE_SHADOW_DEPTH); expect(def('look.skinnedShadows')).toBe(SKINNED_SHADOWS);
     expect(def('look.bodyFormLight')).toBe(BODY_FORM_LIGHT);
     expect(def('look.venueProbeTiers')).toBe(VENUE_PROBE_TIERS); expect(def('look.glossyCourtOnes')).toBe(GLOSSY_COURT_ONES);
     expect(def('look.phoneSkySoft')).toBe(PHONE_SKY_SOFT); expect(def('look.desktopPcss')).toBe(DESKTOP_PCSS);

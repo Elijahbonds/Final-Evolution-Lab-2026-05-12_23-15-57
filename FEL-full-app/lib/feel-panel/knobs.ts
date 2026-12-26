@@ -3072,6 +3072,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Desktop and high only, phones never. Contact-hardening shadows: a shadow is crisp where it touches what casts it (a shoe on the court) and softens with distance, so a landing player shadow tightens under them. The value is how quickly it softens. 0 = evenly soft, as before. Applies on the next game load.',
   },
   {
+    // lane/skinned-shadows (2026-12-26): the default shorts are named after a court, so the light rig took them for one
+    id: 'look.skinnedShadows', label: 'Players: the shorts cast a shadow like the rest of the body (1) / catch them like a floor, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
+    source: 'lib/babylon/scene/phoneCasters.ts SKINNED_SHADOWS',
+    hint: 'The default shorts are named after a court, so the light took them for a floor: they caught shadows, threw none, and were drawn apart from the rest of the body. 1 treats every part with a skeleton as a body. Applies on the next game load.',
+  },
+  {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'look.ringChevronFit', label: 'Player badge: the pointer under it drawn whole (1) / cut off into a dash, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/visual/PlayerRing.ts RING_CHEVRON_FIT',

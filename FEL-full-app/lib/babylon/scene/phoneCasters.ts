@@ -20,6 +20,13 @@
 // MOBILE TIER ONLY. Desktop and high keep every caster they had: their map is 4096² with cascades, where nothing here is
 // asked to change. The main pass is untouched on every tier (each part still draws where the camera sees it).
 
+/** look.skinnedShadows (lane/skinned-shadows): the light rig reads a mesh's name to tell a floor from a thing standing on it, and the default kit's shorts are
+ *  called Kit_shorts_shorts_court: they caught shadows like the court, cast none, and (unlike the rest of the body) stayed out of its joined mesh.
+ *  1 = a mesh that has a skeleton is a body's, whatever it is called; 0 = by the name alone, as before (until its pictures and phone rows are in). */
+export const SKINNED_SHADOWS = 0;
+/** How many frames a floor-named mesh is asked for its skeleton: a file's mesh is in the scene before its skin is read. */
+export const SKIN_WAIT = 600;
+
 /** Caster names a phone keeps out of its shadow map. */
 export const PHONE_NO_CAST = /^(acc_|eyes(_|$)|KitSole_|threat_(cue|arrow)_|mook_bar_|juice_(rim|net)$|dunk_takeoff_mark$)/;
 

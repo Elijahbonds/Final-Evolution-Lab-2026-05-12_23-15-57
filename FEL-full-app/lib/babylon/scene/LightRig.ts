@@ -41,7 +41,7 @@ import { felNightRigOn, nightMood, NIGHT_RIG } from './felNightRig';   // FEL Lo
 import { felCyanRimOn, mountFelCyanRim, type FelCyanRimHandle } from './felCyanRim';   // FEL Look slice 4 (look.felCyanRim, 0 = today)
 import { motionPolicy } from '../../a11y/reducedMotion';
 import { FLASH_GAIN, stepFlashLevel } from '../core/ImpactFrame';
-import { phoneSkipsCaster, phoneSkipsCasterMaterial, PHONE_SOCK_CAST, phoneFitDrops, PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH } from './phoneCasters';   // phone-perf (2026-10-14); depth pass phase 1
+import { phoneSkipsCaster, phoneSkipsCasterMaterial, PHONE_SOCK_CAST, phoneFitDrops, PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH, SKINNED_SHADOWS, SKIN_WAIT } from './phoneCasters';   // phone-perf (2026-10-14); depth pass phase 1
 import { feel } from '@/lib/feel-panel/feel';   // hoops-p08: perf.phoneSockCast
 import { setGradeExposure } from './gradeUniform';   // perf-lag: the flash beat's exposure without a scene-wide define pass
 
@@ -260,9 +260,18 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   // instances. A disabled source renders nothing into the shadow map, so the "optimisation" was
   // scenery shadows quietly vanishing. Reverted: instances are registered individually again.
   // The real fix is thin instances (one draw including shadows) in VenueProps, not a change here.
+  // lane/skinned-shadows: a floor-named mesh that turns out to have a skeleton is a body's (the shorts named after a court): it casts like the rest of him
+  const bySkin = feel('look.skinnedShadows', SKINNED_SHADOWS) >= 0.5, maybe = new Map<AbstractMesh, number>();
+  const askSkins = scene.onBeforeRenderObservable.add(() => {
+    for (const [m, left] of maybe) {
+      if (m.skeleton && !m.isDisposed()) { maybe.delete(m); m.receiveShadows = false; classify(m); }
+      else if (left <= 0 || m.isDisposed()) maybe.delete(m);
+      else maybe.set(m, left - 1);
+    }
+  });
   const classify = (mesh: AbstractMesh): void => {
     if (!mesh.name || mesh.name.startsWith('__')) return;
-    if (RECEIVER_HINTS.test(mesh.name)) { mesh.receiveShadows = true; return; }
+    if (RECEIVER_HINTS.test(mesh.name) && !(bySkin && mesh.skeleton)) { mesh.receiveShadows = true; if (bySkin) maybe.set(mesh, SKIN_WAIT); return; }
     if (NEVER_CAST.test(mesh.name)) return;
     if (phoneSkipsCaster(mesh.name, tier)) return;   // phone-perf: a phone's map skips parts hidden in a bigger part's shadow, and HUD pieces (phoneCasters.ts)
     // hoops-p08: and the sock (phoneCasters.ts), by its material — a cloned part is added before its material is set, so it is asked
@@ -448,6 +457,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
     composeFlashInHarness() { harnessPaints = true; },
     dispose() {
       if (autoObserver) scene.onNewMeshAddedObservable.remove(autoObserver);
+      scene.onBeforeRenderObservable.remove(askSkins); maybe.clear();
       if (flashObs) scene.onBeforeRenderObservable.remove(flashObs);
       if ((scene.metadata as { felGradeOwner?: string } | null)?.felGradeOwner === 'rig') delete scene.metadata.felGradeOwner;
       shadowCache?.dispose();
