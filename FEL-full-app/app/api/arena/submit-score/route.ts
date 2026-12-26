@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
     const outcome = await prisma.$transaction(async (tx: any) => {
       const match = await tx.competitionMatch.findUnique({ where: { id: matchId } });
       if (!match) throw new ArenaError('NOT_FOUND', 'Match not found', 404);
-      if (match.currency !== 'LC') throw new ArenaError('WRONG_BOOK', 'Not an Arena match', 400);
+      if (match.currency !== 'LC') throw new ArenaError('WRONG_BOOK', 'Not a Practice Duels match', 400);
 
       const isP1 = match.player1Id === userId;
       const isP2 = match.player2Id === userId;
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
       // the one side that did. Before this nothing read expiresAt, so a duel stayed open to a score forever.
       if (isExpired(match.expiresAt, new Date())) {
         // ARENA-AGE-1: a practice duel's refusal uses practice words (T6); the entry-duel wording is unchanged.
-        throw new ArenaError('EXPIRED', isTeenPractice(match) ? 'This practice duel has expired. Start a new one from the Arena.' : 'This duel has expired: stakes nobody played for are refunded, and a side that played wins by forfeit.', 409);
+        throw new ArenaError('EXPIRED', isTeenPractice(match) ? 'This practice duel has expired. Start a new one from Practice Duels.' : 'This duel has expired: stakes nobody played for are refunded, and a side that played wins by forfeit.', 409);
       }
       // A duel needs both players before scores count.
       if (!match.player2Id) throw new ArenaError('WAITING_OPPONENT', 'Waiting for an opponent to join.', 409);

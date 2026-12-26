@@ -66,11 +66,17 @@ export function skinContrast(tone: RGB): number {
 /** How dark a texel of the skin map is, over the map's mean skin, where it is all painted hair and where it is all skin. The two maps' scalps lie
  *  under 0.12 and a beard's stubble over 0.30 (measured on both files, 2026-12-25). */
 export const PAINTED_HAIR: readonly [number, number] = [0.12, 0.30];
-/** Where the scalp's hair thins out down the back of the neck, on the face's chart: from, to (across it), and how far off its middle line (the brows are
- *  inside that). The scalp's own depth on that chart, and the share of the modelled hair's colour it takes: close-cut hair sits in its own shade.
- *  assumption: the places read off his chart, the two amounts by eye. */
-export const NAPE: readonly [number, number, number] = [0.50, 0.69, 0.20], NAPE_THIN = 0.7, SCALP_DL = 0.085, SCALP_SHADE = 0.35;
+/** Where the scalp's hair ends on the face's chart: how far off its middle line (the cheeks are inside that) the edge is the back of the head's, where that edge
+ *  starts beside the ear (off the line, along it), how fast it runs down from there and the nape it stops at. Read off his map; hers ends inside it. */
+export const HAIR_EDGE = { off: 0.24, from: 0.255, at: 0.45, slope: 2.3, nape: 0.687 } as const;
+/** How far above that edge it starts to thin, beside the ear and at the nape: it ends on plain skin, wherever the map ends it. assumption: both by eye. */
+export const HAIR_FADE: readonly [number, number] = [0.02, 0.18];
+/** The scalp's own depth on that chart, and the share of the modelled hair's colour it takes: close-cut hair sits in its own shade. assumption: by eye. */
+export const SCALP_DL = 0.085, SCALP_SHADE = 0.35;
 
+/** The brows on that chart: past the first, and nearer its middle line than the second. Theirs end 0.09 off it on both faces, and the temples' hair begins at 0.12
+ *  (measured on both maps): at 0.20 the line ran through the sideburn and left a brown square in front of the ear. */
+export const BROWS: readonly [number, number] = [0.44, 0.105];
 /** Under his curls the short hair starts as dark as they are and lightens on its way down (from, to on that chart, and its share of the colour at the top):
  *  the curls stand in their own shade, and without this the hair below them began on a line of lighter brown. The curls end at 0.40 behind and 0.46 at
  *  the sides (measured on his file). assumption: the share, by eye. */
@@ -139,7 +145,7 @@ export class HeroPaintPlugin extends MaterialPluginBase {
   set over(t: Nullable<BaseTexture>) { const was = !!this.overTex; this.overTex = t; if (was !== !!t) this.markAllDefinesAsDirty(); }
   /** the face without its painted stubble, and its place on this sheet; set once it has loaded, so the face is never missing while it comes */
   private cleanTex: Nullable<BaseTexture> = null; cleanRect = new Vector4(0, 0, 1, 1);
-  /** the hair painted on the scalp: its colour, and how much it thins at the nape */
+  /** the hair painted on the scalp: its colour, and whether it thins at its edge (1; 2 = and starts dark under curls that hang over it) */
   scalp = new Vector4(0.009, 0.0068, 0.0056, 0);
   get clean(): Nullable<BaseTexture> { return this.cleanTex; }
   set clean(t: Nullable<BaseTexture>) { const was = !!this.cleanTex; this.cleanTex = t; if (was !== !!t) this.markAllDefinesAsDirty(); }
@@ -278,13 +284,16 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           // it takes that hair's own colour, its painted grain kept, and at the nape it thins out over the skin (the map ends it on a line)
           vec3 toned = felHpTone.w > 0.0 ? min(felHpTone.rgb * h * pow(dl, felHpTone.w), vec3(0.95)) : surfaceAlbedo;
           {
-            vec2 q = (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy); float side = step(${NAPE[2].toFixed(2)}, abs(q.y - 0.5));
-            float hair = (1.0 - smoothstep(${PAINTED_HAIR[0].toFixed(2)}, ${PAINTED_HAIR[1].toFixed(2)}, dl)) * max(side, 1.0 - step(0.44, q.x));   // (the brows are left to the skin)
-            float under = felHpSc.w >= 1.0 ? mix(${UNDER_CURLS[2].toFixed(2)}, 1.0, smoothstep(${UNDER_CURLS[0].toFixed(2)}, ${UNDER_CURLS[1].toFixed(2)}, q.x)) : 1.0;
-            float nape = fract(felHpSc.w) * smoothstep(${NAPE[0].toFixed(2)}, ${NAPE[1].toFixed(2)}, q.x) * side;
+            vec2 q = (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy); float k = abs(q.y - 0.5), side = step(${HAIR_EDGE.off.toFixed(2)}, k) * step(0.5, felHpSc.w);
+            float hair = (1.0 - smoothstep(${PAINTED_HAIR[0].toFixed(2)}, ${PAINTED_HAIR[1].toFixed(2)}, dl)) * max(step(${BROWS[1].toFixed(3)}, k), 1.0 - step(${BROWS[0].toFixed(2)}, q.x));   // (the brows are left to the skin)
+            // the edge follows the head from the ear down to the nape: q.x at which the map stops the hair, and how much of the fade is done there
+            float edge = clamp(${HAIR_EDGE.at.toFixed(2)} + ${HAIR_EDGE.slope.toFixed(2)} * (k - ${HAIR_EDGE.from.toFixed(3)}), ${HAIR_EDGE.at.toFixed(2)}, ${HAIR_EDGE.nape.toFixed(3)});
+            float fade = mix(${HAIR_FADE[0].toFixed(2)}, ${HAIR_FADE[1].toFixed(2)}, (edge - ${HAIR_EDGE.at.toFixed(2)}) / ${(HAIR_EDGE.nape - HAIR_EDGE.at).toFixed(3)});
+            float bare = side * smoothstep(-fade, -0.012, q.x - edge);
+            float under = felHpSc.w >= 1.5 ? mix(${UNDER_CURLS[2].toFixed(2)}, 1.0, smoothstep(${UNDER_CURLS[0].toFixed(2)}, ${UNDER_CURLS[1].toFixed(2)}, q.x)) : 1.0;
             vec3 skin = felHpTone.w > 0.0 ? felHpTone.rgb : felHpMean.rgb;
-            toned = mix(toned, skin, nape * (1.0 - smoothstep(0.30, 0.90, dl)));   // (the soft edge the map ends the hair with, or it stays as a dark line)
-            toned = mix(toned, mix(felHpSc.rgb * under * clamp(dl / ${SCALP_DL.toFixed(3)}, 0.5, 2.0), skin * 0.8, nape), hair);
+            toned = mix(toned, skin, bare * (1.0 - smoothstep(0.60, 1.0, dl)) * (1.0 - smoothstep(0.04, 0.08, q.x - edge)));   // (the soft edge the map ends the hair with, or it stays as a dark line)
+            toned = mix(toned, mix(felHpSc.rgb * under * clamp(dl / ${SCALP_DL.toFixed(3)}, 0.6, 1.6), skin, bare), hair);
           }
           surfaceAlbedo = toned;
           #ifdef FEL_HP_OVER

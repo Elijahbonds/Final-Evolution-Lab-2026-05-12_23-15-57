@@ -732,7 +732,7 @@ const NOT_RECORDED = 'The score was not recorded and nothing was settled.';
 export function aboveCeilingDetail(score: number, c: ScoreCeiling): string {
   return c.kind === 'rules'
     ? `${score} is more than this mode can award: ${c.max} (${c.why}). ${NOT_RECORDED}`
-    : `${score} is above the Arena's limit for this mode, ${c.max} (${c.why}). A run past that limit can't be verified yet. ${NOT_RECORDED}`;
+    : `${score} is above the Practice Duels limit for this mode, ${c.max} (${c.why}). A run past that limit can't be verified yet. ${NOT_RECORDED}`;
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -792,7 +792,7 @@ export function isRejudgedStakeMode(mode: string | null | undefined): boolean {
  */
 export const NOT_STAKEABLE_HERE = {
   code: 'NOT_STAKEABLE_HERE',
-  detail: (mode: string | null | undefined): string => `A ${canonicalStakeMode(String(mode ?? ''))} entry duel is settled only in the Arena, from a recorded attempt — it can't be entered here.`,
+  detail: (mode: string | null | undefined): string => `A ${canonicalStakeMode(String(mode ?? ''))} entry duel is settled only in Practice Duels, from a recorded attempt — it can't be entered here.`,
 } as const;
 
 /**

@@ -19,6 +19,7 @@ import type { ModeDefinition } from '@/lib/babylon/core/ModeHarness';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { baseballHeadline } from '@/lib/babylon/modes/baseballGame';   // BASEBALL-3INN: the card line read off the posted score
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
+import { HUD_SAFE_ROW } from '@/lib/ui/hudSafeZones';   // VISUAL-PASS-3: the swing meters join the upright deck's safe-zone rule (ui.hudSafeZones)
 import { hnode } from './hud-format';
 import {
   HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, ScoreCell, ScoreDivider, ScoreValue, Scorebug, hudColor, hudType, HudLowerThird } from './tv-hud';
@@ -326,7 +327,7 @@ export function makeTimingHost(opts: TimingHostOpts) {
           </div>
         )}
         {typeof hud.meterT === 'number' && (
-          <div className="absolute inset-x-0 bottom-28 flex flex-col items-center gap-1">
+          <div {...HUD_SAFE_ROW} className="absolute inset-x-0 bottom-28 flex flex-col items-center gap-1">
             <HudChip tone={hud.swingPhase === 'accuracy' ? 'score' : 'you'}>
               {hud.swingPhase === 'accuracy' ? 'ACCURACY — strike in the band' : 'POWER — press at the top'}
             </HudChip>
@@ -423,7 +424,7 @@ export function makeTimingHost(opts: TimingHostOpts) {
             return s;
           });
           return (
-            <div className="absolute inset-x-0 bottom-28 flex flex-col items-center gap-1">
+            <div {...HUD_SAFE_ROW} className="absolute inset-x-0 bottom-28 flex flex-col items-center gap-1">
               <HudChip tone="you">POWER — KICK again to strike{typeof hud.kickShape === 'string' && hud.kickShape ? ` · ${hud.kickShape}` : ''}</HudChip>
               {/* SOCCER UPGRADE (PES bar): ZONES with lines — soft, driven, top bins, and OVER (the ball clears the bar) */}
               <HudMeter className="mt-4" height="swing" width="min(520px, 70vw)" framed segments={segs}
@@ -436,7 +437,7 @@ export function makeTimingHost(opts: TimingHostOpts) {
         {typeof hud.shotMeterT === 'number' && hud.shotMeterT > 0 && typeof hud.shotMeterBands === 'string' && hud.shotMeterBands && (() => {
           const [ok, good, perfect] = hud.shotMeterBands.split(',').map(Number);
           return (
-            <div className="absolute inset-x-0 bottom-28 flex flex-col items-center gap-1">
+            <div {...HUD_SAFE_ROW} className="absolute inset-x-0 bottom-28 flex flex-col items-center gap-1">
               <HudChip tone="you">SWING — in the gold at the edge</HudChip>
               <HudMeter
                 className="mt-4"

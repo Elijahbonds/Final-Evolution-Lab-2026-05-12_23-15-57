@@ -43,6 +43,7 @@ import { fieldMaterial } from '../visual/PlacePack';
 import type { CombatArena } from '../combat/arenas';
 import type { PlaceLook } from '../nexus/placeLooks';
 import { onePerFrame } from './onePerFrame';   // RUNUP-STALL-4
+import type { DarkBackdrop } from './RenderWatchdog';   // owner 2026-12-26: a place whose sky is black by design
 
 export interface VenueHandle {
   /** Ship pass 4, phase 3: the walkable-area navmesh baked from this venue's map (null until loaded, or when the venue has no map). */
@@ -279,6 +280,13 @@ export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOpt
     }
   }
   if (location?.decorate) location.decorate(ctx.scene, built.root);   // blossom trees, starfields: meshes after the build, under the venue root
+  // DARK ON PURPOSE (owner 2026-12-26): on a place whose sky is black by design the watchdog judges the court's floor when the whole
+  // frame reads black (core/RenderWatchdog.ts). The floor is the spec's own ground rectangle, the one the court is painted on.
+  if (location?.darkBackdrop) {
+    const b = venueBounds(spec);
+    const dark: DarkBackdrop = { floor: { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, y: b.minY } };
+    (ctx.scene.metadata ??= {}).felDarkBackdrop = dark;
+  }
   // The scanned court is mounted for the half-court rim (z −1.32). Dunk's rim is at z −11, so under dunk the scan slides −9 so
   // its north baseline meets the rim (owner's Luma reference, 2026-09-06: the hoop stands on the apron right behind the paint).
   // Per-mode slide of the mounted map along z (metres), applied once the async mount lands:

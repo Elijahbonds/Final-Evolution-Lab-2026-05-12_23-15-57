@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 export default function DevCreatorPage() {
   if (process.env.NODE_ENV !== 'development') notFound();
   return (
-    <div className="min-h-screen bg-[#050505] text-white">
+    <div className="min-h-screen bg-fel-bg text-white">
       <AthleteCreator axes={null} profileId="dev" />
     </div>
   );

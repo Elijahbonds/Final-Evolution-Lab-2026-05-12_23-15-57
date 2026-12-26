@@ -10,15 +10,17 @@ import { validateMonsterDef } from '../../combat/monsters/defs';
 import { validateBossDef } from '../../combat/bosses/defs';
 
 const map = buildStoryMap();
+/** The map with story.ch2 at 0: the story as it was before Chapter 2. */
+const mapOff = buildStoryMap(storyWorlds(false));
 const g = (x: number, z: number) => groundYOf(map.pieces, x, z);
 
 describe('the story map', () => {
   it('validates: rails, spawns on the ground, encounters from the bestiary, gates to real spawns, unique ids, no overlap', () => {
     expect(validateStoryMap(map)).toEqual([]);
-    expect([...map.worlds.keys()]).toEqual(['hub', 'w1', 'w2']);   // owner 2026-12-25: Chapter 2 is on
-    const one = buildStoryMap(storyWorlds(false));                  // the switch at 0: Chapter 1's map
-    expect(validateStoryMap(one)).toEqual([]);
-    expect([...one.worlds.keys()]).toEqual(['hub', 'w1']);
+    expect([...map.worlds.keys()]).toEqual(['hub', 'w1', 'w2']);   // story.ch2 ships 1 (owner 2026-12-25): World 2 is in the map
+    // with the knob at 0 the map is the hub and World 1, as before, and still validates
+    expect(validateStoryMap(mapOff)).toEqual([]);
+    expect([...mapOff.worlds.keys()]).toEqual(['hub', 'w1']);
   });
 
   it('the bestiary\'s additions keep A2\'s rules (readable tells, [PLACEHOLDER] names)', () => {
@@ -62,11 +64,12 @@ describe('the story map', () => {
   it('the hub\'s upper level is eight metres up (flight only) and holds the flight-sealed gate', () => {
     expect(g(0, 30)).toBe(8);
     const w2 = map.worlds.get('hub')!.gates.find((x) => x.id === 'gate.w2')!;
+    // story.ch2 ships 1 (owner 2026-12-25): the upper gate leads to World 2, opened by Chapter 2; World 3's still leads nowhere
     expect(w2).toMatchObject({ requires: 'flight', to: { worldId: 'w2', spawnId: 'w2.start' }, opensWith: 'ch02' });
-    // Worlds 1 and 2 open: every other gate leads nowhere yet
-    expect(map.worlds.get('hub')!.gates.filter((x) => x.to).map((x) => x.id).sort()).toEqual(['gate.w1', 'gate.w2']);
-    const one = buildStoryMap(storyWorlds(false)).worlds.get('hub')!.gates;   // the switch at 0: only World 1
-    expect(one.find((x) => x.id === 'gate.w2')).toMatchObject({ requires: 'flight', to: null });
-    expect(one.filter((x) => x.to).map((x) => x.id)).toEqual(['gate.w1']);
+    expect(map.worlds.get('hub')!.gates.filter((x) => x.to).map((x) => x.id)).toEqual(['gate.w1', 'gate.w2']);
+    // with the knob at 0: only World 1 opens, every other gate leads nowhere (as before)
+    const hubOff = mapOff.worlds.get('hub')!;
+    expect(hubOff.gates.find((x) => x.id === 'gate.w2')).toMatchObject({ requires: 'flight', to: null });
+    expect(hubOff.gates.filter((x) => x.to).map((x) => x.id)).toEqual(['gate.w1']);
   });
 });

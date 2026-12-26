@@ -28,7 +28,7 @@ export default async function ChallengePlayPage({ params }: { params: { code: st
   const key = canonicalModeKey(found.modeKey);
   if (terms.metric || !GUEST_HOST_MODES.includes(key)) redirect(back);
   return (
-    <div className="min-h-screen bg-[#050505] pb-10">
+    <div className="min-h-screen bg-fel-bg pb-10">
       <GuestChallengeRun
         code={found.code} modeKey={key} title={challengeTitle(found.modeKey, terms)} targetScore={found.score} theirName={displayTag(found.tag)}
         ageBands={isTryAgeBandsEnabled()}   // TRY-AGE-BANDS-FIX-1 v2 N3 (default off)

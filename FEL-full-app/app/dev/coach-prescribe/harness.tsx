@@ -39,11 +39,11 @@ export function CoachPrescribeHarness({ devCase, reset, screenId }: { devCase: s
       <div className="fel-card space-y-3 rounded-xl p-4" data-testid="coach-side">
         <div className="text-[11px] uppercase tracking-wider text-white/40">Programs I coach · {loaded.tree.name}</div>
         <ScreenPrescriptions clientId="dev-client" sessions={loaded.sessions} onAdd={add} draftUrl={`${api}&op=draft`} />
-        <div className="rounded-lg border border-white/6 p-3 text-xs" data-testid="prep">
+        <div className="rounded-lg border border-fel-wire-6 p-3 text-xs" data-testid="prep">
           <div className="text-white/45">Prep, as a fresh load of the program returns it ({prep.length})</div>
           <ul className="mt-1 space-y-1">
             {prep.map((e) => (
-              <li key={e.id} data-prep-exercise={e.exerciseId} className="text-white/80">
+              <li key={e.id} data-prep-exercise={e.exerciseId} className="text-fel-white-80">
                 {e.where}: {e.name} — {e.sets}×{e.reps}{e.load ? ` @ ${e.load}` : ''} · rest {e.restSeconds}s
                 <span className="block text-white/40">{e.coachNote}</span>
               </li>

@@ -24,7 +24,7 @@ export default function DevCoachPrescribePage({ searchParams }: { searchParams: 
   // ?case=live&screenId=… reads the screen /dev/mirror-coach-p3-screen stored from the served harness (MIRROR-COACH P3 live proof)
   const c = searchParams.case === 'live' ? 'live' : isDevCase(searchParams.case) ? searchParams.case : 'flags';
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <main className="mx-auto max-w-[900px] px-4 py-4">
         <CoachPrescribeHarness devCase={c} reset={searchParams.reset === '1'} screenId={searchParams.screenId} />
       </main>

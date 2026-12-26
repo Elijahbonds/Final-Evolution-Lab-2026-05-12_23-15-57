@@ -7,6 +7,7 @@ import { isMissingTable, logStoreUnavailable } from '@/lib/coach-store/gate';
 import { parseManifest } from '@/lib/coach-store/manifest';
 import { continueLabel, listingPriceLabel } from '@/lib/coach-store/priceLabel';
 import { slotFromSearchParams } from '@/lib/coach-store/signInReturn';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { robots: { index: false, follow: false }, title: 'Book' };
@@ -36,7 +37,7 @@ export default async function BookPage({
   const initialStartsAt = slotFromSearchParams(searchParams?.slot) ?? '';
   return (
     <main className="mx-auto max-w-xl px-4 py-8">
-      <h1 className="mb-4 text-2xl font-black text-white">{listing.title}</h1>
+      <Title className="mb-4">{listing.title}</Title>
       <p className="mb-4 text-sm font-bold text-white">{listingPriceLabel(listing.priceUsd, manifest)}</p>
       <BookForm slug={params.slug} listingId={listing.id} kind={kind} durationMin={durationMin} audience={audience} continueLabel={continueLabel(listing.priceUsd, manifest)} initialStartsAt={initialStartsAt} />
     </main>

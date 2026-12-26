@@ -313,8 +313,8 @@ export function TodayView({ api = TODAY_API, onSession }: { api?: TodayApi; onSe
   if (data.hardStopped) return (
     <div className="fel-card rounded-xl p-6 text-center space-y-3" data-testid="today-hard-stopped">
       <p className="text-[15px] font-semibold leading-snug text-[#FFB020]">{data.redFlagCopy}</p>
-      <p className="text-xs text-white/50">Training is paused here until you&apos;ve checked with a clinician and cleared it from the Mirror. This isn&apos;t a diagnosis — it&apos;s just a pause.</p>
-      <Link href="/play/mirror" className="inline-block rounded-lg bg-white/10 px-4 py-2 text-xs font-semibold text-white/85">
+      <p className="text-xs text-fel-white-50">Training is paused here until you&apos;ve checked with a clinician and cleared it from the Mirror. This isn&apos;t a diagnosis — it&apos;s just a pause.</p>
+      <Link href="/play/mirror" className="inline-block rounded-lg bg-fel-wash-10 px-4 py-2 text-xs font-semibold text-white/85">
         Go to the Mirror
       </Link>
     </div>
@@ -409,14 +409,14 @@ export function TodayView({ api = TODAY_API, onSession }: { api?: TodayApi; onSe
         </div>
         {today.week && today.week.entries.length > 1 && <WeekStrip label={today.week.label} entries={today.week.entries} />}
       </div>
-      {today.session.exercises.length === 0 && !today.session.held?.length && <div className="fel-card rounded-xl p-4 text-sm text-white/60">Your coach has made this session but not put anything in it yet.</div>}
+      {today.session.exercises.length === 0 && !today.session.held?.length && <div className="fel-card rounded-xl p-4 text-sm text-fel-white-60">Your coach has made this session but not put anything in it yet.</div>}
       {/* MIRROR-COACH P8: items the protocol gate holds back today (no ungated easier step on their ladder) */}
       {today.session.held && <GateHeldList items={today.session.held} />}
       {today.session.exercises.length > 0 && showsGeneratedWarmup(today.session.kind) && <WarmupPrep exercises={today.session.exercises} contextUrl={api.warmup ?? null} readiness={readiness} />}
       {layout.map((sec) => (
         <section key={sec.section} className="space-y-2" data-section={sec.section} aria-label={sec.label}>
           <div className="px-1">
-            <div className="text-[12px] uppercase tracking-wider text-white/50">{sec.label}</div>
+            <div className="text-[12px] uppercase tracking-wider text-fel-white-50">{sec.label}</div>
             <div className="text-[12px] text-fel-quiet">{sec.meaning}</div>
           </div>
           {sec.blocks.map((b) => b.kind === 'single' ? card(b.item, b.label) : (
@@ -436,7 +436,7 @@ export function TodayView({ api = TODAY_API, onSession }: { api?: TodayApi; onSe
           endpoint={api.cooldown ?? null} done={!!data.open?.cooldownDone || cooldownDoneIds.includes(today.session.id)} onDone={() => markCooldown(today.session.id)} />
       )}
       <div className="flex gap-2">
-        <button disabled={busy} onClick={() => submit(false)} className="flex-1 rounded-xl border border-white/10 py-3 text-sm text-white/80">Save</button>
+        <button disabled={busy} onClick={() => submit(false)} className="flex-1 rounded-xl border border-fel-wire-10 py-3 text-sm text-fel-white-80">Save</button>
         <button disabled={busy} onClick={() => submit(true)} className="flex-1 rounded-xl bg-fel-cyan/15 border border-fel-cyan/40 py-3 text-sm font-medium text-fel-cyan flex items-center justify-center gap-2"><CheckCircle2 className="h-4 w-4" /> Done</button>
       </div>
       </div>
@@ -449,13 +449,13 @@ export function TodayView({ api = TODAY_API, onSession }: { api?: TodayApi; onSe
         {data.recentComments.length > 0 && (
           <div className="fel-card rounded-xl p-4 space-y-2">
             <div className="text-[12px] uppercase tracking-wider text-fel-dim">Coach comments</div>
-            {data.recentComments.map((c, i) => <div key={i} className="text-sm text-white/80"><span className="text-white/50">{c.exercise}:</span> {c.comment}</div>)}
+            {data.recentComments.map((c, i) => <div key={i} className="text-sm text-fel-white-80"><span className="text-fel-white-50">{c.exercise}:</span> {c.comment}</div>)}
           </div>
         )}
         <div className="fel-card rounded-xl p-4 space-y-2">
           <div className="flex items-center gap-2 text-[12px] uppercase tracking-wider text-fel-dim"><MessageSquare className="h-3.5 w-3.5" /> Thread with {program.coachName}<UnreadPill n={unread} /><LiveSessionLink programId={program.id} role="client" /></div>
           <ThreadMessages thread={thread} />
-          <div className="flex gap-2"><input value={msg} onChange={(e) => setMsg(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void send(); }} placeholder="Message your coach" className="flex-1 min-w-0 rounded-lg bg-white/5 border border-white/10 px-2 py-1.5 text-white text-sm" /><button onClick={send} className="rounded-lg border border-white/10 px-3 text-sm text-white/80">Send</button></div>
+          <div className="flex gap-2"><input value={msg} onChange={(e) => setMsg(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void send(); }} placeholder="Message your coach" className="flex-1 min-w-0 rounded-lg bg-fel-wash-5 border border-fel-wire-10 px-2 py-1.5 text-white text-sm" /><button onClick={send} className="rounded-lg border border-fel-wire-10 px-3 text-sm text-fel-white-80">Send</button></div>
         </div>
         </div>
         </LauncherSheet>
@@ -533,7 +533,7 @@ export const showsNextCooldown = (finished: { sessionId: string } | null): boole
  */
 export function WeekDots({ label, entries }: { label: string; entries: readonly WeekEntry[] }) {
   const look = (e: WeekEntry) => e.state === 'today' ? 'bg-fel-cyan' : e.state === 'done' ? 'bg-[#7BD389]'
-    : e.kind === 'recovery' ? 'border border-dashed border-[#7BD389]/60' : 'bg-white/15';
+    : e.kind === 'recovery' ? 'border border-dashed border-[#7BD389]/60' : 'bg-fel-wash-15';
   const said = entries.map((e) => `${e.label}${e.state === 'done' ? ', done' : e.state === 'today' ? ', today' : ''}`).join('; ');
   return (
     <ol className="mt-4 flex gap-1.5" aria-label={`This week, ${label}: ${said}`} data-testid="week-dots">
@@ -549,7 +549,7 @@ export function WeekDots({ label, entries }: { label: string; entries: readonly 
 export function WeekStrip({ label, entries }: { label: string; entries: readonly WeekEntry[] }) {
   const look = (e: WeekEntry) => e.state === 'today' ? 'border-fel-cyan/60 bg-fel-cyan/10 text-fel-cyan'
     : e.state === 'done' ? 'border-[#7BD389]/40 bg-[#7BD389]/10 text-[#7BD389]'
-      : e.kind === 'recovery' ? 'border-dashed border-[#7BD389]/40 text-[#7BD389]/80' : 'border-white/15 text-white/60';
+      : e.kind === 'recovery' ? 'border-dashed border-[#7BD389]/40 text-[#7BD389]/80' : 'border-fel-wire-15 text-white/60';
   return (
     <div className="mt-3 space-y-1" data-testid="week-strip">
       <div className="text-[12px] uppercase tracking-wider text-fel-quiet">This week · {label}</div>
@@ -605,7 +605,7 @@ function ExerciseCard({ e, label, draft, unit, error, prev, simpleLog = false, r
           {e.isKeySet && <span className="inline-flex items-center gap-0.5 rounded bg-fel-gold/15 px-1 text-[12px] font-semibold text-fel-gold" data-key-badge><KeyRound className="h-2.5 w-2.5" aria-hidden="true" />KEY SET</span>}
           <span className="text-white font-medium" data-name>{e.name}</span>
         </div>
-        <div className="text-xs text-white/60" data-dose>{e.dose} · tempo {e.tempo} · rest {e.restSeconds}s</div>
+        <div className="text-xs text-fel-white-60" data-dose>{e.dose} · tempo {e.tempo} · rest {e.restSeconds}s</div>
         {lastTime && <div className="text-xs text-fel-cyan/75" data-last-time>{lastTime}</div>}
         {tags && <div className="text-[12px] text-fel-quiet">{tags}</div>}
         {e.isKeySet && <div className="text-[12px] text-fel-gold/80">{KEY_SET_LINE}</div>}
@@ -615,27 +615,27 @@ function ExerciseCard({ e, label, draft, unit, error, prev, simpleLog = false, r
       {/* MIRROR-COACH P7: the Dial-Up Breath, before set-up and the first set — rendered only when the server says so */}
       {rampEndpoint && <RampBreath sessionExerciseId={e.id} endpoint={rampEndpoint} started={keySetUnderWay(draft.sets, timerUsed)} onDone={toTheSet} onRunningChange={setRampBusy} />}
 
-      {c.band && <div className="text-xs text-white/70" data-band={c.band.id}><span className="font-medium text-white">{c.band.label}</span> <span className="text-fel-dim">({c.band.rir})</span>: {c.band.meaning}</div>}
+      {c.band && <div className="text-xs text-fel-white-70" data-band={c.band.id}><span className="font-medium text-white">{c.band.label}</span> <span className="text-fel-dim">({c.band.rir})</span>: {c.band.meaning}</div>}
       {c.setup.length > 0 && (
         <div className="space-y-0.5" data-setup>
           <div className="text-[12px] uppercase tracking-wider text-fel-dim">Before the first rep</div>
-          {c.setup.map((s) => <div key={s.id} className="text-sm text-white/85">· {s.text}</div>)}
+          {c.setup.map((s) => <div key={s.id} className="text-sm text-fel-white-85">· {s.text}</div>)}
         </div>
       )}
       {e.coachNote && <CoachNote note={e.coachNote} />}
       {c.cues.length > 0 && (
         <div className="space-y-0.5" data-cues>
           <div className="text-[12px] uppercase tracking-wider text-fel-dim">Cues</div>
-          {c.cues.map((q) => <div key={q} className="text-sm text-white/85">· {q}</div>)}
+          {c.cues.map((q) => <div key={q} className="text-sm text-fel-white-85">· {q}</div>)}
         </div>
       )}
       {c.faults.length > 0 && (
         <div className="space-y-0.5" data-faults>
           <div className="text-[12px] uppercase tracking-wider text-fel-dim">Common faults</div>
-          {c.faults.map((f) => <div key={f.fault} className="text-sm text-white/75"><span className="text-white/90">{f.fault}</span>{f.fix && <span className="text-white/55"> → {f.fix}</span>}</div>)}
+          {c.faults.map((f) => <div key={f.fault} className="text-sm text-fel-white-75"><span className="text-fel-white-90">{f.fault}</span>{f.fix && <span className="text-fel-white-55"> → {f.fix}</span>}</div>)}
         </div>
       )}
-      {c.easier && <div className="text-xs text-white/60" data-easier>{easierLine(c.easier.name)}</div>}
+      {c.easier && <div className="text-xs text-fel-white-60" data-easier>{easierLine(c.easier.name)}</div>}
       {c.demo && (
         <div data-demo={c.demo.kind}>
           {/* COACH-DELIVERY COA-09: never an embed. A YouTube demo is a labelled outbound link; FEL's own video autoplays
@@ -643,7 +643,7 @@ function ExerciseCard({ e, label, draft, unit, error, prev, simpleLog = false, r
           {c.demo.kind === 'link' ? (
             <a href={c.demo.href} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center gap-1 text-xs text-fel-cyan"><ExternalLink className="h-3.5 w-3.5" /> {c.demo.site === 'youtube' ? 'Demo on YouTube (opens outside FEL)' : 'Watch the demo'}</a>
           ) : (
-            <video src={c.demo.src} autoPlay muted loop playsInline preload="metadata" aria-label={`${e.name} demo`} className="w-full rounded-lg border border-white/10 bg-black" />
+            <video src={c.demo.src} autoPlay muted loop playsInline preload="metadata" aria-label={`${e.name} demo`} className="w-full rounded-lg border border-fel-wire-10 bg-black" />
           )}
         </div>
       )}
@@ -651,7 +651,7 @@ function ExerciseCard({ e, label, draft, unit, error, prev, simpleLog = false, r
       <SetTimer timers={e.timers} onWorkLogged={timed ? onWork : undefined} testId={`timer-${e.id}`}
         onRunChange={onRunChange} settleBlocked={rampBusy} breath={e.breath ?? null} />
       {earlier?.kind === 'legacy' && (
-        <div className="rounded-lg border border-white/8 bg-white/[0.03] px-2 py-1.5 text-xs text-white/55" data-legacy-log>
+        <div className="rounded-lg border border-fel-wire-8 bg-white/[0.03] px-2 py-1.5 text-xs text-fel-white-55" data-legacy-log>
           Saved earlier: {earlier.lines[0]}
         </div>
       )}
@@ -659,10 +659,10 @@ function ExerciseCard({ e, label, draft, unit, error, prev, simpleLog = false, r
       {error && <div className="text-xs text-fel-crimson" role="alert" data-set-error>{error}</div>}
       {/* the client's free-text line to the coach — kept alongside the pain check-in (phase 5), not replaced by it: a
          note can say "felt off" about form or effort with no pain in it at all. */}
-      <textarea value={draft.clientNote} onChange={(ev) => onNote(ev.target.value)} placeholder={NOTE_PROMPT} aria-label={`${e.name}: note to your coach`} rows={2} maxLength={500} className="w-full resize-y rounded-lg bg-white/5 border border-white/10 px-2 py-1.5 text-white text-sm" />
+      <textarea value={draft.clientNote} onChange={(ev) => onNote(ev.target.value)} placeholder={NOTE_PROMPT} aria-label={`${e.name}: note to your coach`} rows={2} maxLength={500} className="w-full resize-y rounded-lg bg-fel-wash-5 border border-fel-wire-10 px-2 py-1.5 text-white text-sm" />
       <PainCheckInChip exerciseName={e.name} programExerciseId={e.exerciseId} />
       <FilmSetLink exercise={e} />
-      <div className="flex items-center gap-2"><Video className="h-4 w-4 shrink-0 text-fel-dim" /><input value={draft.videoUrl} onChange={(ev) => onVideo(ev.target.value)} placeholder="Form video link (https://…)" aria-label={`${e.name}: form video link`} className="flex-1 min-w-0 rounded-lg bg-white/5 border border-white/10 px-2 py-1.5 text-white text-sm" /></div>
+      <div className="flex items-center gap-2"><Video className="h-4 w-4 shrink-0 text-fel-dim" /><input value={draft.videoUrl} onChange={(ev) => onVideo(ev.target.value)} placeholder="Form video link (https://…)" aria-label={`${e.name}: form video link`} className="flex-1 min-w-0 rounded-lg bg-fel-wash-5 border border-fel-wire-10 px-2 py-1.5 text-white text-sm" /></div>
     </div>
   );
 }

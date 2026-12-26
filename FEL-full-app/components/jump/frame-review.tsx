@@ -72,15 +72,15 @@ export function FrameReview({ frames, stretch, fileFps, file, jump, aspect, onAp
   const step = (d: number) => setEdges((e) => nudge(frames, e, which, d));
   const rel = f ? Math.round((f.t - frames[auto.takeoffIdx].t)) : 0;
   return (
-    <section data-frame-review className="space-y-3 rounded-2xl border border-white/15 bg-black/40 p-4">
+    <section data-frame-review className="space-y-3 rounded-2xl border border-fel-wire-15 bg-fel-backdrop-40 p-4">
       <h3 className="text-[18px] font-black text-white">Check the frames: jump {jump.index}</h3>
-      <p className="text-[16px] leading-snug text-white/75">
+      <p className="text-[16px] leading-snug text-fel-white-75">
         Take-off is the first frame with both feet off the floor. Landing is the first frame with a foot back on it.
       </p>
       <div className="flex gap-2" role="tablist">
         {(['takeoff', 'land'] as const).map((w) => (
           <button key={w} type="button" role="tab" aria-selected={which === w} data-edge={w} onClick={() => setWhich(w)}
-            className={`min-h-12 flex-1 rounded-full px-3 text-[16px] font-bold ${which === w ? 'bg-white text-black' : 'border border-white/20 text-white/85'}`}>
+            className={`min-h-12 flex-1 rounded-full px-3 text-[16px] font-bold ${which === w ? 'bg-white text-black' : 'border border-fel-wire-20 text-fel-white-85'}`}>
             {w === 'takeoff' ? 'Take-off' : 'Landing'}
           </button>
         ))}
@@ -92,33 +92,33 @@ export function FrameReview({ frames, stretch, fileFps, file, jump, aspect, onAp
         <canvas ref={canvasRef} width={480} height={Math.round(480 / aspect)} aria-hidden className="absolute inset-0 h-full w-full" />
       </div>
       <div className="flex items-center justify-between gap-2">
-        <button type="button" data-step="-1" aria-label="One frame back" onClick={() => step(-1)} className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-white/20 text-white">
+        <button type="button" data-step="-1" aria-label="One frame back" onClick={() => step(-1)} className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-fel-wire-20 text-white">
           <ChevronLeft aria-hidden className="h-6 w-6" />
         </button>
-        <p data-frame-at className="text-center text-[16px] text-white/85">
-          Frame {idx + 1} of {frames.length}<span className="block text-white/60">{rel >= 0 ? '+' : ''}{rel} ms from the app&apos;s take-off</span>
+        <p data-frame-at className="text-center text-[16px] text-fel-white-85">
+          Frame {idx + 1} of {frames.length}<span className="block text-fel-white-60">{rel >= 0 ? '+' : ''}{rel} ms from the app&apos;s take-off</span>
         </p>
-        <button type="button" data-step="1" aria-label="One frame on" onClick={() => step(1)} className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-white/20 text-white">
+        <button type="button" data-step="1" aria-label="One frame on" onClick={() => step(1)} className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-full border border-fel-wire-20 text-white">
           <ChevronRight aria-hidden className="h-6 w-6" />
         </button>
       </div>
       {read ? (
         <p data-manual-read className="text-center text-[16px] text-white">
           <span className="text-[24px] font-black">{(read.heightCm / IN).toFixed(1)} in</span>
-          <span className="text-white/70"> ±{Math.max(0.1, read.plusMinusCm / IN).toFixed(1)} · {read.heightCm.toFixed(1)} cm · {(read.flightMs / 1000).toFixed(3)} s in the air</span>
+          <span className="text-fel-white-70"> ±{Math.max(0.1, read.plusMinusCm / IN).toFixed(1)} · {read.heightCm.toFixed(1)} cm · {(read.flightMs / 1000).toFixed(3)} s in the air</span>
         </p>
       ) : <p className="text-center text-[16px] text-[#FFB020]">The landing has to come after the take-off.</p>}
-      <p className="text-[16px] leading-snug text-white/65">
+      <p className="text-[16px] leading-snug text-fel-white-65">
         {moved ? 'Frames picked by hand are marked "manual frames" and are not verified.' : 'These are the app’s own frames.'}
       </p>
       <div className="flex gap-2">
         <button type="button" data-manual-apply disabled={!moved || !read} onClick={() => onApply(read)}
           className="min-h-12 flex-1 rounded-2xl bg-white px-4 text-[16px] font-black text-black disabled:opacity-40">Use these frames</button>
-        <button type="button" data-manual-reset onClick={() => { setEdges(auto); onApply(null); }} className="min-h-12 flex-1 rounded-2xl border border-white/20 px-4 text-[16px] font-bold text-white/85">
+        <button type="button" data-manual-reset onClick={() => { setEdges(auto); onApply(null); }} className="min-h-12 flex-1 rounded-2xl border border-fel-wire-20 px-4 text-[16px] font-bold text-fel-white-85">
           App&apos;s frames
         </button>
       </div>
-      <button type="button" onClick={onClose} className="min-h-12 w-full text-[16px] font-bold text-white/80 underline">Close</button>
+      <button type="button" onClick={onClose} className="min-h-12 w-full text-[16px] font-bold text-fel-white-80 underline">Close</button>
     </section>
   );
 }

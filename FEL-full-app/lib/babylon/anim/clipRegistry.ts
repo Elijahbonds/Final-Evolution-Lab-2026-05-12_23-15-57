@@ -135,6 +135,7 @@ export const REAL_CLIPS = new Set<string>([
   'bball_euro_step_left', 'bball_defend_backpedal', 'bball_closeout', 'bball_closeout_step', 'bball_contact_react', 'bball_defend_slide_hard_left',
   'bball_defend_slide_hard_right',
   'bball_defend_slide_left_v2', 'bball_defend_slide_right_v2', 'bball_defend_slide_hard_left_v2', 'bball_defend_slide_hard_right_v2',   // lane/hoops-anim: the stepping slide (§6b #1–#4)
+  'bball_def_retreat_run_left', 'bball_def_retreat_run_right',   // hoops-step-route: the turn-and-run (§6b #5–#6)
   'bball_catch',   // HOOPS-10PHASE-2 phase 6: authored/basketball.ts — hands out to meet a pass, in to secure it
   'bball_pass_chest', 'bball_pass_lob', 'bball_pass_bounce',   // lane/motion-bar: the thrower's body (hoops/passBody.ts)
   // the quiz podium (BRAINBRAWL-MAJOR, 2026-09-24): authored/party.ts

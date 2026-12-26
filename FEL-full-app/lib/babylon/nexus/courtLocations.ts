@@ -44,6 +44,12 @@ export interface CourtLocation {
   propSet?: string | null;
   /** Meshes and particles added after the scene builds, parented under the venue root. */
   decorate?: (scene: Scene, root: TransformNode) => void;
+  /**
+   * DARK ON PURPOSE (owner 2026-12-26): the place's backdrop is black by design (space), so a shot that is mostly backdrop is a dark
+   * FRAME and not a broken display. NexusVenue tells the black-screen watchdog (core/RenderWatchdog.ts) to judge the court's floor on
+   * such a place when the whole frame reads black. Only a place whose sky is really black says this: it is not a way to quiet the check.
+   */
+  darkBackdrop?: true;
 }
 
 const grade = { exposure: 1.15, contrast: 1.35, vignette: 0.35 };
@@ -70,6 +76,7 @@ export const COURT_LOCATIONS: Record<CourtLocationId, CourtLocation> = {
     environment: { skyTop: '#03040c', skyBottom: '#070a1a', fogColor: '#070a1a', fogDensity: 0.0, ambient: 0.55, sunDirection: [-0.3, -0.9, 0.2], sunColor: '#E4ECFF', grade },
     surround: [], propSet: '',
     decorate: decorateOrbit,
+    darkBackdrop: true,
   },
   canopy: {
     id: 'canopy', name: 'Canopy Court', sub: 'CANOPY COURT', tint: '#9be37a', thumb: 'canopy-court', ready: true,

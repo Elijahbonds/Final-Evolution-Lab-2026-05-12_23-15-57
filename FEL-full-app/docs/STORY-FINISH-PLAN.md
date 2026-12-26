@@ -95,7 +95,7 @@ Sizes: S ≤ 1 day, M 2–4 days, L a week or more. Order is the build order.
 | 8 | Continue proof from every step, and the story walk in a browser | Tests | S | **Built** |
 | 9 | Names for everything marked `[PLACEHOLDER]` | **Owner** | — | **Done** (owner 2026-12-03, card v14; `lane/story-apply`): every story name picked and applied, display text only, ids and save keys unchanged (§4). The move names, the A2 monsters' names and the Battle Royale's names were not on the card and keep their `[PLACEHOLDER]` |
 | 10 | Chapter 1's 16 lines, its recap and "to be continued": the real words | **Owner** (or approve the drafts) | — | **Done** (owner 2026-12-03, card v14: "approve the draft"): `docs/STORY-PROPOSALS-2026-12.md` §2 applied word for word; the chapter is `placeholder: false` with `approved: "owner 2026-12-03 (card v14)"`, no `[PLACEHOLDER]` or `[DRAFT]` mark left |
-| 11 | Chapters 2 onward (the autobiography: ADVENTURE-PLAN Phase E) | **Owner** fills Chapter 2's real-life slots; then code M per chapter (world pieces, encounters, beats) | L | Chapter 2's **outline approved** (card v14; STORY-PROPOSALS §3), **not built**: it waits on the real-life slots. Chapters 3 onward: the ladder is recorded (§4), nothing built |
+| 11 | Chapters 2 onward (the autobiography: ADVENTURE-PLAN Phase E) | **Owner** fills Chapter 2's real-life slots; then code M per chapter (world pieces, encounters, beats) | L | Chapter 2's **outline approved** (card v14; STORY-PROPOSALS §3), **built** (2026-12-18) and **on** since the owner approved its words on 2026-12-25 (the slots kept fictional). Chapters 3 onward: the ladder is recorded (§4), nothing built |
 | 12 | Account XP and Lab Credits for a chapter | **Owner** decides the amounts (money); then code S | S | Waiting |
 | 13 | The save on the account, across devices | **Owner** approves the `AdventureSave` table (a database change); then code M | M | **Built** on `lane/cloud-save` (owner 2026-12-03 "Yes, add it"), switch `ADVENTURE_CLOUD_SAVE_ENABLED` off; the table already existed; the owner's steps: `docs/CLOUD-SAVE-OWNER-STEPS.md` |
 | 14 | Creature and boss bodies (today: placeholder shapes); the 3D Art agent's Kaelor, gym and rival models | **Owner / art** (the Grok `.glb` files are not in the repo) | L | Waiting |
@@ -130,7 +130,7 @@ now say "`[PLACEHOLDER]`, or a name the owner picked" (`namedOrPlaceholder`): a 
 kept, the same beats, line ids, speakers, choices, objectives, numbers and flags. The format gained a third state for it: a chapter
 the owner approved on a card (`approved`), which needs no manuscript and may carry no `[PLACEHOLDER]` or `[DRAFT]` mark anywhere.
 
-**Chapter 2's outline: approved** (STORY-PROPOSALS §3). Not built.
+**Chapter 2's outline: approved** (STORY-PROPOSALS §3). Built on 2026-12-18; its names and words approved by the owner and `story.ch2` turned on, 2026-12-25 (`docs/OWNER-DECISIONS.md`).
 
 **The ladder** (STORY-PROPOSALS §4.2), recorded only; nothing is built, and it comes after Chapter 2:
 

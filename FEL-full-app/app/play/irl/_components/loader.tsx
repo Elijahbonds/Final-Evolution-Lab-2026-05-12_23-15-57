@@ -5,7 +5,7 @@ import { GameShell } from '@/components/games/game-shell';
 import { GameLoading } from '@/components/games/game-loading';
 
 const spinner = () => (
-  <GameLoading className="h-[80vh] bg-[#050505]" label="Loading VERT…" />
+  <GameLoading className="h-[80vh] bg-fel-bg" label="Loading VERT…" />
 );
 
 const IrlGame = dynamic(() => import('@/components/games/irl-game'), { ssr: false, loading: spinner });

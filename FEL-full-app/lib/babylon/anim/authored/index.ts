@@ -17,7 +17,7 @@ import { buildMocapDunk } from './mocapDunk';
 import { buildCarryUpOne, buildCarryUpLeft, buildCarryUpTwo, buildFlushOne, buildFlushLeft, buildFlushTwo } from './dunkFlush';   // DUNK MOTION phase 4
 import { buildGatherOne, buildGatherTwo, buildTakeOffOne } from './dunkTakeoff';   // DUNK MOTION phase 7: push 1-2 and the one-foot take-off
 import { buildFinishWindmill, buildFinishTomahawk, buildFinishBlown, buildCelebrateBig, buildFinishReverse, buildFinishPower, buildFinishTwoHand } from './dunkFinishes';
-import { buildDefendBackpedal, buildCloseout, buildCloseoutStep, buildDefendSlideHard, buildDefendSlideStep, buildContactReact, buildPassBody, buildCatchBall } from './basketball';   // DEFENSE-LOOK (2026-09-17) + HOOPS-10PHASE-2 phase 6 (the catch)
+import { buildDefendBackpedal, buildCloseout, buildCloseoutStep, buildDefendSlideHard, buildDefendSlideStep, buildDefRetreatRun, buildContactReact, buildPassBody, buildCatchBall } from './basketball';   // DEFENSE-LOOK (2026-09-17) + HOOPS-10PHASE-2 phase 6 (the catch)
 import { buildScoopLayup, buildSpinLayup, buildHangLayup, buildShimmy, buildDropStep } from './basketball';   // ACROBATIC LAYUPS + THE POST GAME (2026-09-18)
 import { buildStackBase, buildStackRider, buildRowStand, buildRowCrouch, buildDubbleHold, buildDubbleKneel, buildBikeRider, buildSkateRider } from './stackProp';
 import { buildCelebSpidermanSplits, buildCelebItsOver, buildCelebRoar, buildCelebTooSmall } from './dunkCelebrations';
@@ -270,6 +270,8 @@ function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () => Anim
     ['bball_defend_slide_right_v2', () => buildDefendSlideStep(scene, skeleton, 'right')],
     ['bball_defend_slide_hard_left_v2', () => buildDefendSlideStep(scene, skeleton, 'left', true)],
     ['bball_defend_slide_hard_right_v2', () => buildDefendSlideStep(scene, skeleton, 'right', true)],
+    ['bball_def_retreat_run_left', () => buildDefRetreatRun(scene, skeleton, 'left')],            // hoops-step-route: the turn-and-run (§6b #5–#6; played by hoops.steppingDefenceOn on a beaten diagonal)
+    ['bball_def_retreat_run_right', () => buildDefRetreatRun(scene, skeleton, 'right')],
     ['bball_block_reach', () => buildBlockReach(scene, skeleton)],
     ['bball_steal_reach', () => buildStealReach(scene, skeleton)],
     ['bball_follow_through', () => buildFollowThrough(scene, skeleton)],   // BIOMECH-HOOPS-WAVE1 (2026-09-08): the shot's follow-through (G5)

@@ -381,6 +381,8 @@ export interface PlaythroughOptions extends Partial<StorySessionOptions> {
   pick?: PartnerPick;
   /** The longest the run may take, in story seconds (it stops when the chapter is done and the party is home). */
   maxSec?: number;
+  /** Play on through every chapter the index lists: at a chapter's end the session goes on to the next (session.advance), as the page does. */
+  through?: boolean;
   now?: () => number;
   beforeRun?: (s: StorySession) => void;
   afterTick?: (s: StorySession, tick: number) => void;
@@ -422,6 +424,7 @@ export function runPlaythrough(o: PlaythroughOptions = {}): PlaythroughResult {
     if (!bossDown && p.state === 'flight') flewBeforeBoss = true;
     if (p.fusion.grantsFlight && h.save.story.flags.flightUnlocked !== true) flightGrantedEarly = true;
     o.afterTick?.(session, ticks);
+    if (o.through && session.runner.done && session.advance() === 'chapter') continue;
     if (session.runner.done && homeAt < 0) homeAt = ticks;
     if (homeAt >= 0 && ticks - homeAt > 60) { ticks++; break; }
   }

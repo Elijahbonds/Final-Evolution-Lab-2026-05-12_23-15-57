@@ -18,7 +18,7 @@ const HOSTS: Record<string, ComponentType<GameProps>> = {
 
 export function DevRaceLoader({ modeKey }: { modeKey: string }) {
   const Host = HOSTS[modeKey];
-  if (!Host) return <p className="p-4 font-mono text-sm text-white/60">no racing host for “{modeKey}” — try {Object.keys(HOSTS).join(', ')}</p>;
+  if (!Host) return <p className="p-4 font-mono text-sm text-fel-white-60">no racing host for “{modeKey}” — try {Object.keys(HOSTS).join(', ')}</p>;
   const onEnd = (r: GameResult) => { (window as unknown as { __DEV_END?: GameResult }).__DEV_END = r; console.log('[dev] end ' + JSON.stringify(r)); };
   return (
     <div className="min-h-screen bg-[#07090d] p-4">

@@ -16,14 +16,14 @@ export default async function CoachTermsPage() {
   const session = await getServerSession(authOptions);
   const html = renderStoreTerms(COACH_TERMS_SECTIONS);
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       {session ? null : <PublicTopBar />}
       <main className="mx-auto max-w-[700px] px-4 py-8">
         <div className="fel-panel rounded-xl p-6">
           <div className={`${LEGAL_PROSE} ${LEGAL_QUOTE_GOLD}`}>
             <div dangerouslySetInnerHTML={{ __html: html }} />
           </div>
-          <div className="mt-4 text-center text-[12px] text-white/50">
+          <div className="mt-4 text-center text-[12px] text-fel-white-50">
             Coach terms version: {COACH_TERMS_DOC_VERSION}
           </div>
         </div>

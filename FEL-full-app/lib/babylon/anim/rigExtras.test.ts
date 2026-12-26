@@ -222,6 +222,16 @@ describe('the hands', () => {
     for (const s of ['Left', 'Right'] as const) { expect(Math.abs(x.bentNow(s))).toBeLessThan(0.02); x.setHand(s, HAND_SHAPES.release, null, 0, -1, '', 40); const h = x.hand(s), tips = turn(x.handState(s).turn, h.fore); expect((Math.acos(Math.min(1, tips[0] * h.fore[0] + tips[1] * h.fore[1] + tips[2] * h.fore[2])) * 180) / Math.PI).toBeCloseTo(40, 0); expect(tips[0] * h.palm[0] + tips[1] * h.palm[1] + tips[2] * h.palm[2]).toBeGreaterThan(h.fore[0] * h.palm[0] + h.fore[1] * h.palm[1] + h.fore[2] * h.palm[2]); }
     expect(SNAP.most).toBeLessThan(SNAP.deg); b.root.dispose();
   });
+  it.each(FILES)('%s: a hand that has let go of the rim does not turn its palm back to it', async (f) => {
+    const s = new Scene(new NullEngine()); setFeelUser(true); setFeelSession(null); setFeelOverride('anim.rigExtras', 1); new FreeCamera('c', new Vector3(0, 1, -3), s);
+    const b = spawn(await load(s, `${f}.rig.glb`), 21), rim = MeshBuilder.CreateTorus('rim', { diameter: 0.9, thickness: 0.055 }, s); rim.isVisible = false; new Mesh('meshy_hoop_0_Mesh_0', s); b.root.scaling.setAll(1); b.root.computeWorldMatrix(true);
+    const x = installRigExtras({ scene: s, root: b.root, skeleton: b.skeleton, clip: () => '', tier: 'desktop' })!, hand = boneNode(b.skeleton, 'LeftHand')!, h = x.extras.hand('Left'); let q: TransformNode | null = hand; const up: TransformNode[] = []; while (q) { up.unshift(q); q = q.parent as TransformNode | null; } for (const n of up) n.computeWorldMatrix(true);
+    // the bar passes behind the back of the hand, 5 cm off it, and he falls past it
+    const back = Vector3.TransformNormal(Vector3.FromArray(h.palm), hand.getWorldMatrix()).normalize().scale(-1); back.y = 0; back.normalize(); const k = Vector3.TransformCoordinates(Vector3.FromArray(h.knuckles), hand.getWorldMatrix()), most = (word: true | 'off'): number => {
+      (hand.metadata as { felOnIron?: unknown }).felOnIron = word; let far = 0; for (let i = 0; i < 40; i++) { rim.position.copyFrom(k).addInPlace(back.scale(0.05 + SCAN_IRON.r)); rim.position.y += -0.1 + i * 0.005; rim.computeWorldMatrix(true); x.step(1 / 60); const T = x.extras.handState('Left').turn; far = Math.max(far, 2 * Math.acos(Math.min(1, Math.abs(T[3]))) * 180 / Math.PI); } for (let i = 0; i < 60; i++) { rim.position.y = 50; rim.computeWorldMatrix(true); x.step(1 / 60); } return far; };
+    const holds = most(true), leaves = most('off'); expect(holds, 'the control: a hand on its way to the bar does turn').toBeGreaterThan(40); expect(leaves).toBeLessThan(8);
+    setFeelOverride('anim.rigExtras', 0); setFeelSession('UNKNOWN'); setFeelUser(false); s.dispose();
+  });
   it('a clip name picks a hand', () => { expect(shapeForClip('bball_defend_stance')).toBe('open'); expect(shapeForClip('boxing_jab')).toBe('fist'); expect(shapeForClip('run')).toBe('loose'); expect(shapeForClip('jumpshot')).toBe('loose'); for (const s of Object.values(HAND_SHAPES)) { expect(s.flex.length).toBe(5); expect(s.spread.length).toBe(5); } });
 });
 

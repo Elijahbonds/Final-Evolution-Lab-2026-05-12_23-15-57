@@ -184,19 +184,29 @@ everything bought or earned show too. Left on today's body: the owner's account 
 hide something), and a device that cannot recolour the body.
 
 **Hair.** All 35 styles and the beards are `lane/builder-bar`'s, made for these two heads (`docs/BUILDER-BAR.md`). Under his own cut the hair painted on the scalp was
-recoloured as skin and read as a brown patch with a hard edge. It now takes the modelled hair's colour and thins out at the nape (`PAINTED_HAIR`, `NAPE`, `NAPE_THIN` 0.7,
-`SCALP_SHADE` 0.35 in `heroOnePaint.ts`; `assumption:` the amounts, by eye), for a guest too. It stays dark under a dyed top.
+recoloured as skin and read as a brown patch with a hard edge. It now takes the modelled hair's colour and fades into skin along its own edge, from the ear down to the nape
+(`PAINTED_HAIR`, `HAIR_EDGE`, `HAIR_FADE`, `SCALP_SHADE` 0.35 in `heroOnePaint.ts`; `assumption:` the amounts, by eye), for a guest too. It stays dark under a dyed top.
 
-**The phone.** The same six seconds of play on the phone profile (4x slower processor, both ways up; `scripts/probes/swap-in/hold.sh`), today beside him and her:
+**The phone.** The same six seconds of play on the phone profile (4x slower processor, both ways up; `scripts/probes/swap-in/hold.sh`), today beside him and her. The play is the same every
+time, so a frame counts at its fastest over the runs, which takes out what else this machine was doing:
 
-| mode (way up) | half the frames under, today / him / her | textures, today / him / her | row | draws at worst, today / him / her | row |
-|---|---|---|---|---|---|
-| 3v3 (upright) | 75.3 / 71.2 / 74.3 ms | 171 / 148 / 148 MB | 174 | 185 / 175 / 175 | 208 |
-| 3v3 (sideways) | 78.0 / 74.4 / 76.7 ms | 171 / 148 / 148 MB | 174 | 187 / 174 / 174 | 208 |
-| Dunk (upright) | 43.0 / 41.4 / 40.5 ms | 203 / 191 / 191 MB | 220 | 82 / 69 / 69 | 155 |
-| Dunk (sideways) | 52.3 / 49.0 / 52.0 ms | 203 / 191 / 191 MB | 220 | 131 / 118 / 118 | 155 |
+| mode (way up) | runs each | half the frames under, today / him / her | the slowest 5 % over | textures, MB | row | draws at worst | row |
+|---|---|---|---|---|---|---|---|
+| 1v1 (upright) | 5 | 41.8 / 40.3 / 39.9 ms | 58.7 / 56.3 / 57.9 ms | 135 / 112 / 112 | 156 | 86 / 75 / 73 | 126 |
+| 1v1 (sideways) | 1 | 75.9 / 69.4 / 71.0 ms | 133.3 / 141.3 / 134.7 ms | 135 / 112 / 112 | 156 | 98 / 85 / 85 | 126 |
+| 3v3 (upright) | 5 | 73.9 / 70.2 / 72.9 ms | 104.9 / 96.4 / 103.5 ms | 171 / 148 / 148 | 174 | 185 / 177 / 177 | 208 |
+| 3v3 (sideways) | 3 | 78.4 / 76.1 / 74.4 ms | 109.1 / 105.7 / 105.4 ms | 171 / 148 / 148 | 174 | 187 / 174 / 174 | 208 |
+| 3-Point (upright) | 5 | 55.1 / 50.0 / 49.9 ms | 77.7 / 73.9 / 72.7 ms | 164 / 140 / 140 | 173 | 149 / 136 / 136 | 264 |
+| 3-Point (sideways) | 1 | 84.7 / 80.2 / 81.4 ms | 150.9 / 156.3 / 153.3 ms | 164 / 140 / 140 | 173 | 239 / 226 / 226 | 264 |
+| Dunk (upright) | 3 | 45.6 / 41.2 / 39.1 ms | 62.9 / 58.0 / 55.9 ms | 203 / 191 / 191 | 220 | 82 / 69 / 69 | 155 |
+| Dunk (sideways) | 1 | 74.8 / 68.3 / 69.0 ms | 163.5 / 157.7 / 173.7 ms | 203 / 191 / 191 | 220 | 132 / 119 / 119 | 155 |
+| Dunk Duel (upright) | 3 | 39.3 / 36.4 / 35.7 ms | 54.3 / 50.5 / 52.4 ms | 194 / 171 / 171 | 219 | 108 / 88 / 88 | 172 |
+| Dunk Duel (sideways) | 1 | 66.0 / 61.4 / 60.0 ms | 111.0 / 105.5 / 102.5 ms | 194 / 171 / 171 | 219 | 142 / 129 / 129 | 172 |
 
-The milliseconds are this test machine's, not a phone's: they compare the columns with each other. 1v1, 3-Point and Dunk Duel are being measured.
+The milliseconds are this test machine's, not a phone's: they compare the columns with each other. What is not in the table yet is being measured.
+
+Two stalls in the middle of play are gone. The new face built a shader each time a blink or a shout changed how many shapes it moved (`steadyShapes`: one shader, sized for all
+of them, before play). And the court's first shoe scuff built its shader when it landed, on today's bodies too (`WARM_SCUFFS` in `visual/GroundDecals.ts`: built as the mode opens).
 
 The row is the mode's limit in `lib/babylon/config/mobileBudget.json`; no row was raised. `scripts/hoops-phone-budget-tests.ts` now holds 1v1, 3v3, 3-Point and
 the Dunk with either finished body.
@@ -206,14 +216,15 @@ the Dunk with either finished body.
 | mode | today | him | her |
 |---|---|---|---|
 | 1v1 | 294 MB | 448 MB | 416 MB |
-| Dunk | 313 MB | 510 MB | being measured |
+| Dunk | 313 MB | 510 MB | not measured |
 
 Those are the numbers before the maps were cut down. What held the extra 200 MB: one copy each of 17 plain maps, nothing doubled. Eleven of his are 2048 (21.3 MB
 each): face, bare skin, uniform, three maps each, plus the hair's two and nothing else; the body they replace has one. An opponent is 10 MB, so there was nothing to
 win there. `art.heroMaps` (1, `lib/babylon/scene/heroMapCap.ts`) lets the hair, the three shine maps and the bare skin's one even colour go up at 1024 and the
 shoes' shine, the eyes and the teeth at 512: about 153 MB for him and 143 MB for her. The face, the uniform and every relief stay whole. A player with another
 haircut wears a second face without the painted stubble, so in a match the made face and hair they never show go up small: about 162 MB, where it was 334.
-New numbers, measured: MAPS_TABLE
+Measured in the running game: he holds 153 MB and she 153 MB, and the whole Dunk counts **406 MB with him and with her** (today's 313, 510 before). The other modes come with
+their pictures.
 
 His eleven maps are 259 MB and hers 227 MB, because the computer files hold plain pictures. That is one body. **Before the opponents and teammates change over on a
 computer, the maps have to be shared or made smaller**: his two hair maps at half size give back 32 MB, the three shine maps at half size 48 MB, and compressed maps

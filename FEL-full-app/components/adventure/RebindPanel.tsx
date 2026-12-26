@@ -40,23 +40,23 @@ export function RebindPanel({ onSaved }: { onSaved: () => void }) {
   };
   const reset = () => { storeBindings({}); setStored({}); setDraft(Object.fromEntries(ADVENTURE_ACTIONS.map((a) => [a, primary(null, a)]))); onSaved(); };
   return (
-    <div className="w-full max-w-2xl rounded-lg border border-white/10 bg-black/60 p-3 text-[12px]" data-testid="adventure-rebind">
-      <p className="mb-2 text-[12px] font-black tracking-[0.3em] text-white/50">REBIND (PAD)</p>
+    <div className="w-full max-w-2xl rounded-lg border border-fel-wire-10 bg-fel-backdrop-60 p-3 text-[12px]" data-testid="adventure-rebind">
+      <p className="mb-2 text-[12px] font-black tracking-[0.3em] text-fel-white-50">REBIND (PAD)</p>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
         {ADVENTURE_ACTIONS.map((a) => (
           <label key={a} className="flex items-center justify-between gap-2">
-            <span className="text-white/60">{a.toUpperCase()}</span>
+            <span className="text-fel-white-60">{a.toUpperCase()}</span>
             <select value={draft[a]} onChange={(e) => setDraft((d) => ({ ...d, [a]: e.target.value }))}
-              className="rounded bg-white/10 px-1 py-0.5 text-white">
+              className="rounded bg-fel-wash-10 px-1 py-0.5 text-white">
               {OPTIONS.map((o) => <option key={o.key} value={o.key} className="text-black">{o.label}</option>)}
             </select>
           </label>
         ))}
       </div>
       <div className="mt-2 flex gap-2">
-        <button type="button" onClick={(e) => { e.currentTarget.blur(); save(); }} className="rounded bg-white/15 px-3 py-1 font-bold">SAVE BINDINGS</button>
-        <button type="button" onClick={(e) => { e.currentTarget.blur(); reset(); }} className="rounded px-3 py-1 text-white/60">DEFAULTS</button>
-        {stored && Object.keys(stored).length > 0 && <span className="self-center text-white/50">{Object.keys(stored).length} CHANGED</span>}
+        <button type="button" onClick={(e) => { e.currentTarget.blur(); save(); }} className="rounded bg-fel-wash-15 px-3 py-1 font-bold">SAVE BINDINGS</button>
+        <button type="button" onClick={(e) => { e.currentTarget.blur(); reset(); }} className="rounded px-3 py-1 text-fel-white-60">DEFAULTS</button>
+        {stored && Object.keys(stored).length > 0 && <span className="self-center text-fel-white-50">{Object.keys(stored).length} CHANGED</span>}
       </div>
     </div>
   );

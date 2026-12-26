@@ -87,7 +87,7 @@ export function ArenaCard({ r, onNavigate }: { r: EndArenaResult; onNavigate: (h
           : 'border-[#FF3366]/40 bg-[#FF3366]/10'
       }`}
     >
-      <p className="text-[0.8em] font-bold tracking-wide text-white/80">TRIUMPH ARENA</p>
+      <p className="text-[0.8em] font-bold tracking-wide text-white/80">PRACTICE DUELS</p>
       {r.refused ? (
         <ArenaRefusedLine refusal={r.refused} />
       ) : !r.settled ? (
@@ -102,7 +102,7 @@ export function ArenaCard({ r, onNavigate }: { r: EndArenaResult; onNavigate: (h
       {r.settled && typeof r.myScore === 'number' && typeof r.oppScore === 'number' && (
         <p className="mt-[0.2em] font-display tabular-nums text-[0.8em] text-white/65">Your {n(r.myScore)} vs the house rival&apos;s {n(r.oppScore)}</p>
       )}
-      <NavLink href="/arena" id="arena" onNavigate={onNavigate}>Back to the Arena</NavLink>
+      <NavLink href="/arena" id="arena" onNavigate={onNavigate}>Back to Practice Duels</NavLink>
     </div>
   );
 }

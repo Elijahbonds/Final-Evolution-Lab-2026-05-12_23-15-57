@@ -54,7 +54,7 @@ export function ClockChip({ on, stormside }: { on: boolean; stormside: boolean }
         <Clock aria-hidden className="h-4 w-4" /> {clockLabel(hour)}
       </button>
       {open && (
-        <div data-testid="city-today" className="absolute right-0 top-[3.25rem] w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/15 bg-black/85 p-3 backdrop-blur">
+        <div data-testid="city-today" className="absolute right-0 top-[3.25rem] w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-fel-wire-15 bg-black/85 p-3 backdrop-blur">
           <div className="flex items-center justify-between">
             <p className="text-base font-bold">Today in the city: {PART_NAME[part].toLowerCase()}</p>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center"><X aria-hidden className="h-5 w-5" /></button>
@@ -63,11 +63,11 @@ export function ClockChip({ on, stormside }: { on: boolean; stormside: boolean }
             {routinesFor(part, stormside).map((r) => (
               <li key={`${r.place}:${r.line}`}>
                 <button type="button" data-testid={`city-routine-${r.place}`} onClick={() => { setOpen(false); cityUi.travel(r.stop); }}
-                  className="inline-flex min-h-[44px] w-full items-center rounded-xl border border-white/20 px-3 text-left text-sm font-bold">{r.line}</button>
+                  className="inline-flex min-h-[44px] w-full items-center rounded-xl border border-fel-wire-20 px-3 text-left text-sm font-bold">{r.line}</button>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-white/60">Whenever you like: nothing here runs out or waits for you.</p>
+          <p className="mt-2 text-xs text-fel-white-60">Whenever you like: nothing here runs out or waits for you.</p>
         </div>
       )}
     </>
@@ -87,7 +87,7 @@ export function RackCardBody() {
   const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black';
   return (
     <>
-      <p data-testid="city-rack-line" className="text-base text-white/80">A bike for the streets and the bike path. Leave it at any rack, or just get off.</p>
+      <p data-testid="city-rack-line" className="text-base text-fel-white-80">A bike for the streets and the bike path. Leave it at any rack, or just get off.</p>
       {ride.ride === 'bike'
         ? <button type="button" data-testid="city-rack-leave" onClick={() => rideUi.request('none')} className={btn}><Bike aria-hidden className="h-4 w-4" /> Leave the bike</button>
         : <button type="button" data-testid="city-rack-take" onClick={() => rideUi.request('bike')} className={btn}><Bike aria-hidden className="h-4 w-4" /> Take a bike</button>}
@@ -126,20 +126,20 @@ export function ErrandCardBody({ place, signedIn, party, onOpen }: { place: Erra
   const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black';
   return (
     <>
-      <p data-testid="city-errand-line" className="text-base text-white/80">{place.line}</p>
+      <p data-testid="city-errand-line" className="text-base text-fel-white-80">{place.line}</p>
       {mailbox && (
-        <div data-testid="city-mailbox" className="flex flex-col gap-1 rounded-xl border border-white/15 p-2 text-sm">
+        <div data-testid="city-mailbox" className="flex flex-col gap-1 rounded-xl border border-fel-wire-15 p-2 text-sm">
           <p className="font-bold"><Mail aria-hidden className="mr-1 inline h-4 w-4" />Your squads</p>
-          {!signedIn && <p className="text-white/70">Sign in to see your squads.</p>}
-          {signedIn && squads === null && <p className="text-white/70">Checking…</p>}
-          {signedIn && squads !== null && !squads.length && <p className="text-white/70">No squads yet.</p>}
+          {!signedIn && <p className="text-fel-white-70">Sign in to see your squads.</p>}
+          {signedIn && squads === null && <p className="text-fel-white-70">Checking…</p>}
+          {signedIn && squads !== null && !squads.length && <p className="text-fel-white-70">No squads yet.</p>}
           {signedIn && squads?.map((s) => <p key={s.id} className="truncate">{s.name}</p>)}
           <p className="mt-1 font-bold">Your party</p>
-          <p className="text-white/70">{PARTY_LINE[party.status] ?? 'No party right now.'}{party.status === 'live' ? ` ${party.members.length} in it.` : ''}</p>
-          {party.notice && <p className="text-white/70">{party.notice}</p>}
+          <p className="text-fel-white-70">{PARTY_LINE[party.status] ?? 'No party right now.'}{party.status === 'live' ? ` ${party.members.length} in it.` : ''}</p>
+          {party.notice && <p className="text-fel-white-70">{party.notice}</p>}
         </div>
       )}
-      <p data-testid="city-errand-note" className="text-sm text-white/70">{place.note}</p>
+      <p data-testid="city-errand-note" className="text-sm text-fel-white-70">{place.note}</p>
       {place.opens.map((o, i) => (
         <button key={o.href} type="button" data-testid={i === 0 ? 'city-errand-open' : `city-errand-open-${i}`} onClick={() => onOpen(o.href)} className={btn}>{o.label}</button>
       ))}

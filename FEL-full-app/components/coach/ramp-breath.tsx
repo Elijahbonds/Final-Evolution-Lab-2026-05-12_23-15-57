@@ -73,7 +73,7 @@ export function RampStopLine() {
 export function RampOffer({ onOpen }: { onOpen: () => void }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-fel-gold/20 bg-fel-gold/5 px-2.5 py-1.5" data-ramp="offer">
-      <div className="min-w-0 text-xs text-white/70"><span className="font-medium text-white/90">{RAMP_NAME}</span> · {RAMP_OFFER}</div>
+      <div className="min-w-0 text-xs text-fel-white-70"><span className="font-medium text-fel-white-90">{RAMP_NAME}</span> · {RAMP_OFFER}</div>
       <button type="button" onClick={onOpen} data-ramp-open className="inline-flex items-center gap-1 rounded-md border border-fel-gold/40 px-2 py-1 text-xs font-medium text-fel-gold">
         <Wind className="h-3.5 w-3.5" aria-hidden="true" /> {RAMP_OFFER_BUTTON}
       </button>
@@ -84,16 +84,16 @@ export function RampOffer({ onOpen }: { onOpen: () => void }) {
 /** The one-screen explanation, with the stop line and Start / Not today. Presentational. */
 export function RampExplain({ usesLeft, busy = false, onStart, onSkip }: { usesLeft: number; busy?: boolean; onStart: () => void; onSkip: () => void }) {
   return (
-    <div className="rounded-lg border border-fel-gold/30 bg-black/30 p-3 space-y-2" data-ramp="explain" role="group" aria-label={RAMP_NAME}>
+    <div className="rounded-lg border border-fel-gold/30 bg-fel-backdrop-30 p-3 space-y-2" data-ramp="explain" role="group" aria-label={RAMP_NAME}>
       <div className="text-sm font-semibold text-white">{RAMP_NAME}</div>
       <ul className="space-y-1">
-        {rampExplainLines(usesLeft).map((l) => <li key={l.id} data-ramp-line={l.id} className="text-xs text-white/75">{l.text}</li>)}
+        {rampExplainLines(usesLeft).map((l) => <li key={l.id} data-ramp-line={l.id} className="text-xs text-fel-white-75">{l.text}</li>)}
       </ul>
       <RampStopLine />
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={onStart} disabled={busy} data-ramp-start
           className="rounded-lg bg-fel-gold/15 border border-fel-gold/40 px-3 py-1.5 text-sm font-medium text-fel-gold disabled:opacity-50">{RAMP_START_BUTTON}</button>
-        <button type="button" onClick={onSkip} disabled={busy} data-ramp-skip className="rounded-lg border border-white/10 px-3 py-1.5 text-sm text-white/70">{RAMP_SKIP_BUTTON}</button>
+        <button type="button" onClick={onSkip} disabled={busy} data-ramp-skip className="rounded-lg border border-fel-wire-10 px-3 py-1.5 text-sm text-fel-white-70">{RAMP_SKIP_BUTTON}</button>
       </div>
     </div>
   );
@@ -102,7 +102,7 @@ export function RampExplain({ usesLeft, busy = false, onStart, onSkip }: { usesL
 /** The breath running: the ring, what to do now, the stop line, Stop. Presentational (the host owns the clock). */
 export function RampRun({ spec, sec, onStop }: { spec: PacerSpec; sec: number; onStop: () => void }) {
   return (
-    <div className="rounded-lg border border-fel-gold/30 bg-black/30 p-3 space-y-2" data-ramp="running">
+    <div className="rounded-lg border border-fel-gold/30 bg-fel-backdrop-30 p-3 space-y-2" data-ramp="running">
       <div className="flex items-center gap-3">
         {/* the ring shows which breath (its parts are 1 s: a seconds count would read 1 throughout); the host line below
             is the one live region */}
@@ -110,7 +110,7 @@ export function RampRun({ spec, sec, onStop }: { spec: PacerSpec; sec: number; o
         <div className="min-w-0 flex-1 space-y-1">
           <div className="text-[12px] uppercase tracking-wider text-fel-dim">{RAMP_NAME}</div>
           <div className="text-sm text-white" aria-live="polite" data-ramp-now>{rampLineAt(spec, sec)}</div>
-          <button type="button" onClick={onStop} data-ramp-stop className="inline-flex items-center gap-1 rounded-md border border-white/15 px-2 py-1 text-xs text-white/80">
+          <button type="button" onClick={onStop} data-ramp-stop className="inline-flex items-center gap-1 rounded-md border border-fel-wire-15 px-2 py-1 text-xs text-fel-white-80">
             <Square className="h-3 w-3" aria-hidden="true" /> Stop
           </button>
         </div>
@@ -215,13 +215,13 @@ export function RampBreath({ sessionExerciseId, endpoint, started = false, onDon
     case 'interrupted': {
       const shown = rampShown(phase, started);
       return (
-        <div className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5 space-y-1.5" data-ramp={shown}>
-          <div className="text-sm text-white/85" data-ramp-after>{shown === 'done' ? RAMP_DONE_LINE : shown === 'interrupted' ? RAMP_INTERRUPTED_LINE : RAMP_PHASE_LINES.after}</div>
+        <div className="rounded-lg border border-fel-wire-10 bg-white/[0.03] p-2.5 space-y-1.5" data-ramp={shown}>
+          <div className="text-sm text-fel-white-85" data-ramp-after>{shown === 'done' ? RAMP_DONE_LINE : shown === 'interrupted' ? RAMP_INTERRUPTED_LINE : RAMP_PHASE_LINES.after}</div>
           <RampStopLine />
         </div>
       );
     }
-    case 'refused': return <div className="text-xs text-white/60" role="status" data-ramp="refused">{refused}</div>;
+    case 'refused': return <div className="text-xs text-fel-white-60" role="status" data-ramp="refused">{refused}</div>;
     default: return null;
   }
 }

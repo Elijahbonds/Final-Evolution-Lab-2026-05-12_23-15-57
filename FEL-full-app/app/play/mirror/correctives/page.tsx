@@ -57,7 +57,7 @@ export default async function MirrorCorrectivesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <CorrectivesView youth={youth} hold={hold} program={programView(rows, youth, { keeping })} />
     </div>
   );

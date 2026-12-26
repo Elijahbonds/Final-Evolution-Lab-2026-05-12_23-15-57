@@ -304,17 +304,23 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
               HOME — one stray click on the header and a guest's contest is gone, with no confirm and nothing to come
               back to (a guest run is not saved anywhere). It stays plain text while the run is live and becomes the
               way out again once the card is up, which is this shell's "quit". */}
+          {/* VISUAL-PASS-3: at 390 px the full name, the guest pill and QUIT did not fit one row, so the name broke in two and
+              the pill in two (measured: a 71 px header for one line of content). On a phone the name is the app's short mark
+              (FEL, as the signed-in bar writes it) and nothing in the row wraps; from 640 px it is the full name, as before.
+              With RESULT or CLAIM also in the row, a phone's pill keeps to GUEST. */}
           {result ? (
-            <Link href="/" className="fel-heading text-lg font-bold text-white">
-              <span className="text-[#00E5FF] fel-glow-cyan">FINAL EVOLUTION</span> LAB
+            <Link href="/" className="fel-heading whitespace-nowrap text-lg font-bold text-white" aria-label="Final Evolution Lab">
+              <span className="text-[#00E5FF] fel-glow-cyan sm:hidden">FEL</span>
+              <span className="hidden sm:inline"><span className="text-[#00E5FF] fel-glow-cyan">FINAL EVOLUTION</span> LAB</span>
             </Link>
           ) : (
-            <span className="fel-heading text-lg font-bold text-white" aria-label="Final Evolution Lab">
-              <span className="text-[#00E5FF] fel-glow-cyan">FINAL EVOLUTION</span> LAB
+            <span className="fel-heading whitespace-nowrap text-lg font-bold text-white" aria-label="Final Evolution Lab">
+              <span className="text-[#00E5FF] fel-glow-cyan sm:hidden">FEL</span>
+              <span className="hidden sm:inline"><span className="text-[#00E5FF] fel-glow-cyan">FINAL EVOLUTION</span> LAB</span>
             </span>
           )}
-          <span className="ml-auto rounded-md border border-[#00FF9D]/40 px-2.5 py-1 font-mono text-[12px] text-[#00FF9D]">
-            GUEST · NO ACCOUNT NEEDED
+          <span className="ml-auto whitespace-nowrap rounded-md border border-[#00FF9D]/40 px-2.5 py-1 font-mono text-[12px] text-[#00FF9D]">
+            GUEST<span className={!result && (!!resultHref || (gate === 'adult' && cards > 0)) ? 'hidden sm:inline' : undefined}> · NO ACCOUNT NEEDED</span>
           </span>
           {/* TRY-ONBOARD G3: after the first night the claim is ALWAYS reachable and NEVER in
               front of the game — one quiet link in the chrome. The old shape was the opposite:

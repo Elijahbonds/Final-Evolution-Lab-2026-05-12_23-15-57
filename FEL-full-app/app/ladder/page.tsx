@@ -11,7 +11,7 @@ export default async function LadderPage() {
   const session = await getServerSession(authOptions);
   if (!session) redirect(loginPath('/ladder'));
   return (
-    <div className="min-h-screen bg-[#050505] pb-24 text-white">
+    <div className="min-h-screen bg-fel-bg pb-24 text-white">
       <LadderView />
     </div>
   );

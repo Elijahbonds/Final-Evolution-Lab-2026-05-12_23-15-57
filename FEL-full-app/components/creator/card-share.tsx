@@ -44,7 +44,7 @@ export function CardShare({ slug, accent, refCode = null, refShards = 0, refLc =
   return (
     <div className="mt-6 flex flex-col items-center gap-3">
       {qr && (
-        <div className="rounded-2xl border border-white/10 bg-white p-2.5">
+        <div className="rounded-2xl border border-fel-wire-10 bg-white p-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qr} alt={`QR code for ${url}`} className="h-40 w-40" />
         </div>
@@ -59,7 +59,7 @@ export function CardShare({ slug, accent, refCode = null, refShards = 0, refLc =
           {copied ? 'LINK COPIED' : 'COPY THE LINK'}
         </button>
       </div>
-      <p className="flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-wider text-white/50">
+      <p className="flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-wider text-fel-white-50">
         <QrCode className="h-3 w-3" /> Bio link · sticker · flyer — one scan is the card
       </p>
       {/* LANG-PASS B14 (owner 2026-10-20, confirmed 2026-12-17): sharing the game pays Lab Credits plus a cosmetic, adults only */}
@@ -71,10 +71,10 @@ export function CardShare({ slug, accent, refCode = null, refShards = 0, refLc =
           <span className="font-mono text-[12px] font-bold uppercase tracking-wider" style={{ color: accent }}>
             Share the game: {refLc} Lab Credits a signup
           </span>
-          <span className="text-[12px] leading-snug text-white/55">
+          <span className="text-[12px] leading-snug text-fel-white-55">
             Someone scans this card and makes an account: you earn {refLc} Lab Credits, plus a cosmetic the first time. Adult
             accounts only. Your code is{' '}
-            <span className="font-mono font-bold text-white/80">{refCode}</span> — it travels in the link.
+            <span className="font-mono font-bold text-fel-white-80">{refCode}</span> — it travels in the link.
           </span>
         </div>
       )}
@@ -86,9 +86,9 @@ export function CardShare({ slug, accent, refCode = null, refShards = 0, refLc =
           <span className="font-mono text-[12px] font-bold uppercase tracking-wider" style={{ color: accent }}>
             {refShards} shards a signup
           </span>
-          <span className="text-[12px] leading-snug text-white/55">
+          <span className="text-[12px] leading-snug text-fel-white-55">
             Someone scans this card, makes an account, and the shards land in your wallet. Your code is{' '}
-            <span className="font-mono font-bold text-white/80">{refCode}</span> — it travels in the link.
+            <span className="font-mono font-bold text-fel-white-80">{refCode}</span> — it travels in the link.
           </span>
         </div>
       )}

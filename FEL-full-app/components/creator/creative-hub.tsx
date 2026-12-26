@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { ALL_GUIDES, visibleShowcases } from '@/lib/create/disciplines';
 import { useMyCards } from '@/lib/create/use-my-cards';
 import MyCreations from './my-creations';
+import { Title } from '@/components/ui/fel/title';
 
 export default function CreativeHub({ publicCreator }: { publicCreator: boolean }) {
   const { cards, loading } = useMyCards({ publicCreator });
@@ -17,7 +18,7 @@ export default function CreativeHub({ publicCreator }: { publicCreator: boolean 
   return (
     <div className="min-h-screen bg-neutral-950 pb-20 text-neutral-100">
       <div className="p-5">
-        <h1 className="text-3xl font-black">Create</h1>
+        <Title>Create</Title>
         <p className="mt-1 max-w-2xl text-base text-neutral-400">
           Make it, set it up in three steps, see where it lands. FEL reviews every public card first, then plays it in the game, credited to you.
         </p>

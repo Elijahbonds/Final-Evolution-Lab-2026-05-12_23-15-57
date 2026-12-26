@@ -23,12 +23,12 @@ export function PlanUpdateBody({ view, coachName }: { view: PlanUpdateView; coac
         <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> {PLAN_UPDATE_COPY.heading}
       </h2>
       {view.lines.length > 0 && (
-        <ul className="space-y-1 text-sm text-white/85">
+        <ul className="space-y-1 text-sm text-fel-white-85">
           {view.lines.map((l, i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="text-fel-cyan">•</span><span>{l}</span></li>)}
         </ul>
       )}
       {view.notes.map((n, i) => (
-        <p key={i} className="rounded-lg bg-white/[0.04] px-3 py-2 text-sm text-white/80">
+        <p key={i} className="rounded-lg bg-white/[0.04] px-3 py-2 text-sm text-fel-white-80">
           <span className="text-[12px] uppercase tracking-wider text-fel-dim">{coachName ? `${coachName}` : PLAN_UPDATE_COPY.note}: </span>{n}
         </p>
       ))}

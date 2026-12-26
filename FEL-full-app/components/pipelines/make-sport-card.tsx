@@ -9,7 +9,7 @@ import { PublishAsCardLink } from '@/components/create/publish-as-card';
 export function MakeSportCard({ title, className }: { title?: string; className?: string }) {
   return (
     <PublishAsCardLink discipline="sport" entry={{ from: 'end-screen', ...(title ? { title } : {}) }} qa="make-sport-card"
-      className={className ?? 'rounded-xl border border-white/15 px-4 py-2 text-sm font-bold text-white/85 hover:bg-white/10'}>
+      className={className ?? 'rounded-xl border border-fel-wire-15 px-4 py-2 text-sm font-bold text-fel-white-85 hover:bg-fel-wash-10'}>
       Make a card
     </PublishAsCardLink>
   );

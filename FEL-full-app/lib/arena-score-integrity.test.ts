@@ -718,12 +718,13 @@ describe('checkStakeScore', () => {
       if (r.ok) throw new Error(mode);
       if (c.kind === 'bound') {
         expect(r.detail, mode).not.toContain('more than this mode can award');
-        expect(r.detail, mode).toContain("above the Arena's limit for this mode");
+        // TEST CHANGED (owner, decision card 2026-12-26: /arena is "Practice Duels"): this and the toBe below read "above the Arena's limit for this mode"
+        expect(r.detail, mode).toContain("above the Practice Duels limit for this mode");
         expect(r.detail, mode).toContain("can't be verified yet");
       } else expect(r.detail, mode).toContain('more than this mode can award');
     }
     const skate: ScoreCeiling = SCORE_CEILINGS.skateboarding;
-    expect(aboveCeilingDetail(skate.max + 1, skate)).toBe(`${skate.max + 1} is above the Arena's limit for this mode, ${skate.max} (${skate.why}). A run past that limit can't be verified yet. The score was not recorded and nothing was settled.`);
+    expect(aboveCeilingDetail(skate.max + 1, skate)).toBe(`${skate.max + 1} is above the Practice Duels limit for this mode, ${skate.max} (${skate.why}). A run past that limit can't be verified yet. The score was not recorded and nothing was settled.`);
   });
 
   it('pins the arena footnote to the same two kinds (the lobby promises what the server does)', () => {

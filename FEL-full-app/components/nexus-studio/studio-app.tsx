@@ -30,6 +30,7 @@ import { CharactersTrack } from './characters';
 import { ScriptsTrack } from './script-editor';
 import { AiVenuePanel } from './ai-venue-panel';
 import { AiModePanel } from './ai-mode-panel';   // finish-p10 (NEX-07): "Describe a mode", shown only with STUDIO_MODES_ENABLED
+import { HubPastePanel } from './hub-paste-panel';   // NEXUS ⇄ HUB (docs/NEXUS-HUB.md): paste an agent's Nexus request; no model, no network
 import { AccountSave } from './account-save';
 import { C, ToolButton } from './ui';
 
@@ -158,7 +159,7 @@ export function NexusStudioApp({ modes = false }: { modes?: boolean } = {}) {
       {track === 'venue' && <SkipLinks />}
       <header className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5" style={{ borderColor: C.line, background: C.surface }}>
         {/* STUDIO-EASY: the Studio fills the screen (no app bar above it), so it carries its own way back */}
-        <Link href="/play" aria-label="Leave the Studio" title="Back to FEL" className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-white/5 max-md:h-11 max-md:w-11" style={{ color: C.dim }}><ArrowLeft className="h-4 w-4" aria-hidden /></Link>
+        <Link href="/play" aria-label="Leave the Studio" title="Back to FEL" className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-fel-wash-5 max-md:h-11 max-md:w-11" style={{ color: C.dim }}><ArrowLeft className="h-4 w-4" aria-hidden /></Link>
         <h1 className="font-display text-[13px] font-bold uppercase tracking-[0.22em]" style={{ color: C.cyan }}>Nexus Studio</h1>
         <input aria-label="Project name" value={doc.name} maxLength={60} onChange={(e) => studio.run(renameProject(e.target.value || 'Untitled project'))} onBlur={studio.seal}
           className="w-32 rounded border bg-transparent px-2 py-0.5 text-[12px] outline-none max-md:min-h-11 md:w-44 focus:border-[color:var(--fel-cyan)]" style={{ borderColor: C.line }} />
@@ -220,6 +221,8 @@ export function NexusStudioApp({ modes = false }: { modes?: boolean } = {}) {
               onBuildByHand={() => setTrack('venue')} onGuide={startGuide} />
             {/* finish-p10 (NEX-07): Describe a mode — one undo step; practice only. Absent while the flag is off. */}
             {modes && <AiModePanel studio={studio} onApplied={() => setMessage('CELL’s mode draft is in the project as one step — Undo takes it back.')} />}
+            {/* NEXUS ⇄ HUB: a Hub agent's request, reviewed here and applied as one undo step. A venue request opens the venue to look at it. */}
+            <HubPastePanel studio={studio} modes={modes} onApplied={(m, goTo) => { if (goTo === 'venue') setTrack('venue'); setMessage(m); }} />
           </aside>
           {/* CELL's game-file builder, unchanged (its file holds the ABACUS guard lines) */}
           <button type="button" onClick={() => setCellOpen((v) => !v)} aria-expanded={cellOpen} className="min-h-11 border-b px-3 text-left text-[12px] md:hidden" style={{ borderColor: C.line, color: C.dim }} data-testid="cell-toggle">

@@ -30,9 +30,9 @@ export function ArtsCardBody({ door, flags, signedIn, canEnter, onOpen, onEnter 
   const opens = artsButtons(door, flags);
   return (
     <>
-      <p data-testid="city-arts-line" className="text-base text-white/80">{door.line}</p>
-      {door.note && <p data-testid="city-arts-note" className="text-sm text-white/70">{door.note}</p>}
-      {door.isDrained && door.drained && <p data-testid="city-arts-drained" className="text-sm text-white/70">{door.drained}</p>}
+      <p data-testid="city-arts-line" className="text-base text-fel-white-80">{door.line}</p>
+      {door.note && <p data-testid="city-arts-note" className="text-sm text-fel-white-70">{door.note}</p>}
+      {door.isDrained && door.drained && <p data-testid="city-arts-drained" className="text-sm text-fel-white-70">{door.drained}</p>}
       <div className={`grid gap-2 ${opens.length > 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
         {opens.map((o, i) => (
           <button key={o.href} type="button" data-testid={i === 0 ? 'city-arts-open' : `city-arts-open-${i}`} onClick={() => onOpen(o)}
@@ -43,7 +43,7 @@ export function ArtsCardBody({ door, flags, signedIn, canEnter, onOpen, onEnter 
       </div>
       {canEnter && (
         <button type="button" data-testid="city-arts-enter" onClick={onEnter}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#facc15]/60 px-4 text-base font-bold text-white">
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-fel-them/60 px-4 text-base font-bold text-white">
           <DoorOpen aria-hidden className="h-4 w-4" /> Go inside
         </button>
       )}
@@ -53,7 +53,7 @@ export function ArtsCardBody({ door, flags, signedIn, canEnter, onOpen, onEnter 
 
 export function RoomExitBody({ name, onExit }: { name: string; onExit: () => void }) {
   return (
-    <button type="button" data-testid="city-room-exit" onClick={onExit} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
+    <button type="button" data-testid="city-room-exit" onClick={onExit} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black">
       <DoorClosed aria-hidden className="h-4 w-4" /> Step outside{name ? ` of ${name.replace(/ \(.*\)$/, '')}` : ''}
     </button>
   );

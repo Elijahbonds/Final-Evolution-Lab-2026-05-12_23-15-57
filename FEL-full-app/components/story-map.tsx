@@ -26,6 +26,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Award, ChevronRight, Lock, Play, Star, Trophy, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { CampaignStatus, NodeStatus, ZoneStatus } from '@/lib/progression';
+import { Title } from '@/components/ui/fel/title';
 
 // ---------------------------------------------------------------------------
 
@@ -118,9 +119,9 @@ export default function StoryMap({ initialData, className }: StoryMapProps) {
           <p className="text-[12px] font-medium uppercase tracking-[0.35em] text-cyan-400/70">
             Archive {/* LANG-PASS B21: the first story, kept as an archive; Open Run is the story now */}
           </p>
-          <h1 className="mt-1 text-xl font-bold tracking-tight text-white">
+          <Title kind="sheet" className="mt-1">
             {data.campaign.title}
-          </h1>
+          </Title>
           <p className="mt-0.5 text-xs text-slate-400">{data.campaign.tagline}</p>
         </div>
         <div className="text-right">

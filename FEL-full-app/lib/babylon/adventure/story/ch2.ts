@@ -4,11 +4,10 @@
  *
  *   story.ch2       1 = Chapter 2 is in the story: the hub's upper gate leads to World 2 (Stormside Courts), the index lists the chapter
  *                   after Chapter 1, and the start screen, the end card and CONTINUE follow it. 0 = the story exactly as before (Chapter 1,
- *                   then "to be continued"; the upper gate leads nowhere). SHIPS 1 since 2026-12-25 (the owner's card: "Switch it on now").
- *                   It waited until the whole chapter played start to end on the rig
- *                   and measures inside the `adventure-story` phone row (the brief's rule). Both held on 2026-12-18 (scripts/probes/story-ch2/
- *                   ch2-rig.mts; docs/FEEL-PANEL.md "story-ch2"). Its names, title and real-life lines are still the owner's to write: a
- *                   player sees the names plain and a pause ("…") for an open line, never the note (story/shown.ts; shown.test.ts plays it).
+ *                   then "to be continued"; the upper gate leads nowhere). It shipped 0 until the whole chapter played start to end on the rig
+ *                   and measured inside the `adventure-story` phone row (both held on 2026-12-18: scripts/probes/story-ch2/ch2-rig.mts;
+ *                   docs/FEEL-PANEL.md "story-ch2") and the owner approved its words. SHIPS 1 since 2026-12-25: the owner read the
+ *                   whole script and wrote "I approve this story" (docs/OWNER-DECISIONS.md). 0 puts the story back as it was.
  *   story.ch2Grey   1 = the creeping grey: World 2's own surfaces drain toward grey as the storm closes and their colour comes back as
  *                   you play (world/ch2/grey.ts). 0 = World 2 keeps its colours. Its own knob, off until measured (§3.1): measured inside
  *                   the phone row with it on (2026-12-18), so it ships 1 (it draws nothing while story.ch2 is 0).

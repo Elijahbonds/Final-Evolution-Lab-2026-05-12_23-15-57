@@ -46,6 +46,34 @@ const NINETY: Pose = { bones: { Hips: [-4, 0, 0], Spine: [0, 0, 0], Neck: [0, 0,
 /** Sitting with both knees up, the feet flat in front, the hands behind on the floor (the 90/90 switch's middle). */
 const SEATED_KNEES_UP: Pose = { bones: { Hips: [-8, 0, 0], Spine: [0, 0, 0], Neck: [0, 0, 0] }, feet: both(0.24, ANKLE, 0.42), kneePoles: bothDir(0.2, 1, 0.6), hands: both(0.26, 0.05, -0.20), poles: bothDir(0.5, 0, -1), hipsY: -0.80 };
 
+/**
+ * ANIM-FIX (2026-12-26): THE KNEE ROCK. On the back, knees bent, the feet on the floor: both knees fall to one side (`u` 1 =
+ * the body's right, −1 = its left, 0 = straight up), the feet rolling onto their edges where they are, the shoulders flat.
+ * The legs used to be keyed by bone rotations alone (no foot targets), which left the lower ankle hanging 7.6 cm off the
+ * floor: inside the foot planter's contact band (FootPlanting DEFAULT_CONTACT.downAt, 0.09). The planter pinned that foot
+ * as if the body stood on it, and when the knees began to fall it threw the knee to a standing leg's pole: 0.5 m in three
+ * frames (6.9 m/s on the stage), one leg at a time, twice a loop. The feet are now targets (the ankles 11.5 cm up, clear
+ * of the band at every frame) and the knees fall by their poles, 62° from upright at the ends.
+ */
+const KNEE_ROCK_MAX = (62 * Math.PI) / 180;
+function kneeRockAt(u: number): Pose {
+  const th = u * KNEE_ROCK_MAX, sx = 0.05 * u;
+  return { ...SUPINE, feet: { Left: [-0.10 + sx, ANKLE + 0.02, 0.50], Right: [0.10 + sx, ANKLE + 0.02, 0.50] }, kneePoles: { Left: [Math.sin(th), Math.cos(th), 0.15], Right: [Math.sin(th), Math.cos(th), 0.15] }, hands: both(0.62, 0.05, -0.40), poles: bothDir(0, 1, 0) };
+}
+/** ex_pos_kneerock: held to one side for a breath, an eased swing over to the other (solved every eighth of the way, so
+ *  the knees travel the arc instead of cutting across it), held, and back. 3.2 s, as before. */
+function kneeRock(scene: Scene, sk: Skeleton): AnimationGroup | null {
+  const HOLD = 0.6, MOVE = 1.0, N = 8;
+  const ease = (x: number) => x * x * (3 - 2 * x);
+  const keys: ExKey[] = [];
+  [1, -1].forEach((from, i) => {
+    const t0 = i * (HOLD + MOVE);
+    keys.push({ ...kneeRockAt(from), t: t0, hold: true }, { ...kneeRockAt(from), t: t0 + HOLD, hold: true });
+    for (let n = 1; n < N; n++) keys.push({ ...kneeRockAt(from * (1 - 2 * ease(n / N))), t: t0 + HOLD + (MOVE * n) / N });
+  });
+  return loop(scene, sk, 'ex_pos_kneerock', 2 * (HOLD + MOVE), keys, { pivot: true });
+}
+
 /** The same pose on the other side: Left and Right swapped, x negated (a bone's yaw and roll flip, its pitch does not). */
 export function mirror(p: Pose): Pose {
   const sw = (n: string) => (n.startsWith('Left') ? `Right${n.slice(4)}` : n.startsWith('Right') ? `Left${n.slice(5)}` : n);
@@ -143,7 +171,8 @@ export const POSITIONS: Readonly<Record<string, readonly Pose[]>> = Object.fromE
   // happy baby: on the back, the knees wide and bent, the hands holding the soles, rocking side to side
   happybaby: [-1, 1].map((k): Pose => ({ ...LIE_BACK, bones: { ...LIE_BACK.bones, Hips: [-86, 0, 6 * k], LeftUpLeg: [-118, 0, 34], RightUpLeg: [-118, 0, -34], LeftLeg: [92, 0, 0], RightLeg: [92, 0, 0], LeftFoot: [-20, 0, 0], RightFoot: [-20, 0, 0] }, hands: both(0.36, 0.56, -0.10), poles: bothDir(1, -0.3, -0.3) })),
   // the supine knee rock / twist: on the back, knees bent together, falling to one side and then the other, the shoulders flat
-  kneerock: [1, -1].map((k): Pose => ({ ...SUPINE, bones: { ...SUPINE.bones, Hips: [-86, 0, 0], LeftUpLeg: [-55, 0, 40 * k], RightUpLeg: [-55, 0, 40 * k], LeftLeg: [100, 0, 0], RightLeg: [100, 0, 0] }, feet: undefined, kneePoles: undefined, hands: both(0.62, 0.05, -0.40), poles: bothDir(0, 1, 0) })),
+  // ANIM-FIX (2026-12-26): the two ends of the rock (the loop itself is kneeRock below; these are what a flow would hold)
+  kneerock: [1, -1].map((k): Pose => kneeRockAt(k)),
   // figure-4 on the back: the right ankle crossed over the left knee, the hands pulling the left thigh in
   figure4: [{ ...LIE_BACK, bones: { ...LIE_BACK.bones, Neck: [14, 0, 0], LeftUpLeg: [-100, 0, 0], LeftLeg: [90, 0, 0], RightUpLeg: [-80, 0, -50], RightLeg: [110, 0, 0] }, hands: both(0.06, 0.40, 0.02), poles: bothDir(1, 0.2, -0.3) }],
   // the lying hamstring stretch: on the back, the right leg straight up held behind the thigh, the left long on the floor
@@ -255,6 +284,6 @@ export function flow(scene: Scene, sk: Skeleton, name: string, seq: readonly str
 export const POSITION_NAMES = Object.keys(POSITIONS);
 type Builder = (scene: Scene, sk: Skeleton) => AnimationGroup | null;
 export const FLOOR_BUILDERS: readonly [string, Builder][] = [
-  ...POSITION_NAMES.map((p) => [`ex_pos_${p}`, (scene: Scene, sk: Skeleton) => position(scene, sk, p)] as [string, Builder]),
+  ...POSITION_NAMES.map((p) => [`ex_pos_${p}`, (scene: Scene, sk: Skeleton) => (p === 'kneerock' ? kneeRock(scene, sk) : position(scene, sk, p))] as [string, Builder]),
   ...FLOW_SEQS.map((s) => [flowClip(s), (scene: Scene, sk: Skeleton) => flow(scene, sk, flowClip(s), s.split('-'))] as [string, Builder]),
 ];

@@ -8,7 +8,7 @@ import { readToast } from '@/components/ui/fel/toast';
 import { Loader2, Shirt, Palette, Check, Coins, Sparkles, Undo2, Redo2, Shuffle, Lock, Unlock, Camera, RotateCw, SplitSquareHorizontal, FlipHorizontal, ClipboardPaste, Sun, X } from 'lucide-react';
 import { newIdempotencyKey } from '@/lib/wallet/client';
 import { LookConsent } from '@/components/creator/look-consent';
-import { readConsent, readLocalLook, writeConsent, writeLocalLook, type StoredConsent } from '@/lib/creator/localLook';
+import { askForDeviceLook, readConsent, readLocalLook, writeConsent, writeLocalLook, type StoredConsent } from '@/lib/creator/localLook';
 import { closetSaveRequest, decideLookHold } from '@/lib/creator/lookPrivacy';
 import { invalidateIdentity } from '@/lib/babylon/core/characterPipeline';
 import { canEquip as canEquipItem } from '@/lib/closet/ownership';
@@ -41,8 +41,13 @@ import { sanitizeSlotPresentation, sanitizeStampText } from '@/lib/creator/look/
 import type { StudioApi, StudioEvents, PreviewLook } from '@/components/closet/avatar-preview';
 import { HistoryStrip } from '@/components/closet/studio/history-strip';
 import { WalkthroughCard } from '@/components/closet/studio/walkthrough-card';
-import { walkthroughPlaces } from '@/components/closet/sideways';   // look pass C3 (ui.closetSideways)
+import { toolRail, walkthroughPlaces } from '@/components/closet/sideways';   // look pass C3 (ui.closetSideways)
 import { closetSidewaysOn } from '@/lib/ui/closetSideways';
+// the outfit pass (2026-12-26): whole outfits (closet.outfits) and the earned looks in the slot lists (closet.wearEarned)
+import { OutfitsBrowse } from '@/components/closet/outfits-browse';
+import { closetItemsForSlot } from '@/lib/closet/closetShelf';
+import { closetOutfitSwingOn, closetOutfitsOn, closetWearEarnedOn } from '@/lib/outfits/switches';
+import type { OutfitLook } from '@/lib/outfits/wear';
 import { BUILDER_KEPT_TABS, BUILDER_TABS, builderStudioTab, builderTabsOn, type BuilderTabId } from '@/lib/ui/closetBuilderTabs';
 import { subscribeFeel } from '@/lib/feel-panel/feel';
 import { BuilderTabBar, BuilderPanel } from '@/components/closet/builder-tabs';
@@ -204,6 +209,10 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   const opened = useRef<string | null>(null);
   /** The server gave no answer: what is on screen is the device's copy, not the account's. */
   const unread = useRef(false);
+  /** The account has no saved character and this device keeps one: the player is asked which to open (askForDeviceLook). */
+  const [askDevice, setAskDevice] = useState(false);
+  /** Until the answer, and after "Start fresh" until the first save, the device's copy is not written to. */
+  const deviceKept = useRef(false);
   // ── CREATOR-PLAN phase 4d: the Studio's own state (none of it is saved; it is how the editor is looked at) ──
   const studioApi = useRef<StudioApi | null>(null);
   const [partSel, setPartSel] = useState<string | null>(null);
@@ -286,6 +295,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
           let nextFace: StoredFace = { ...defaultFace(), ...(j.look?.face ?? {}) };
           // The server copy is whatever the hold allowed. The device copy wins for the rest (phase 4a: per slot).
           if (!hold.uploadLook && local?.face) nextFace = { ...local.face };
+          else if (askForDeviceLook(j.look?.face, local)) { deviceKept.current = true; setAskDevice(true); }
           else if (local?.face && !hold.uploadNumbers) nextFace = mergeDeviceNumbers(nextFace, local.face) as unknown as StoredFace;
           const serverEquipped = { ...defaultEquipped(), ...(j.look?.equipped ?? {}) };
           loadSlots(nextFace, slotBodyOf(kind), !hold.uploadLook && local?.equipped ? { ...defaultEquipped(), ...local.equipped } : serverEquipped);
@@ -304,7 +314,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   const storedFace = useMemo(() => buildStoredFace(allSlots, activeId), [allSlots, activeId]);
   const activeEquippedNow = useMemo(() => ({ ...defaultEquipped(), ...(allSlots.find((s) => s.id === activeId)?.equipped ?? {}) }), [allSlots, activeId]);
   useEffect(() => {
-    if (!hydrated.current || loading || studioEdit) return;   // a Studio character is not the device's look
+    if (!hydrated.current || loading || studioEdit || deviceKept.current) return;   // a Studio character is not the device's look
     // opening is not a change: only what the player does here reaches the saved look (with nothing saved yet, the look the server gave starts one)
     const shown = JSON.stringify([allSlots, activeId, jersey]), kept = readLocalLook();
     if (opened.current === null) { opened.current = shown; if (kept || unread.current) return; }
@@ -326,6 +336,14 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
     setSavedSig(JSON.stringify([list, r.active]));
     baseline.current = new Map(list.map((s) => [s.id, s]));
   }
+  /** "Use it": the device's characters open here, not saved yet; Save Look is what sends them to the account. */
+  const useDeviceLook = () => {
+    const local = readLocalLook(); setAskDevice(false); deviceKept.current = false; if (!local?.face) return;
+    opened.current = null;
+    loadSlots({ ...local.face }, slotBodyOf(serverBody), { ...defaultEquipped(), ...(local.equipped ?? {}) });
+    if (local.jersey) setJersey(sanitizeJersey(local.jersey));
+    setSavedSig('device');
+  };
   /** Go to a slot of `next` (the slot list after an operation), keeping each slot's own undo history. */
   const goTo = (next: CreatorSlotV2[], id: string) => {
     stash.current.set(selectedId, hist);
@@ -453,6 +471,15 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
     const out = { ...d };
     if (next.length) out.clothes = next; else delete out.clothes;
     return { ...p, creator: out };
+  }, group);
+  /** The outfit pass (2026-12-26): what an outfit reads and writes on the selected character, as one undo step. */
+  const outfitLook = useMemo<OutfitLook>(() => ({ equipped, clothes: doc?.clothes ?? [], parts: doc?.parts ?? [], colours: doc?.colours ?? {} }), [equipped, doc]);
+  const setOutfitLook = (next: OutfitLook, group?: string) => setSlot((s) => {
+    const f = slotFace(s) as StoredFace;
+    const d = readCreatorDoc(f) ?? emptyCreatorDoc();
+    const out = { ...d, parts: [...next.parts], colours: { ...next.colours } as typeof d.colours };
+    if (next.clothes.length) out.clothes = [...next.clothes]; else delete out.clothes;
+    return { ...withFace(s, { ...f, creator: out }), equipped: { ...defaultEquipped(), ...next.equipped } };
   }, group);
   const rollClothes = () => setFace((p) => {
     const d = readCreatorDoc(p) ?? emptyCreatorDoc();
@@ -717,6 +744,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
       walkDo('saved');
       cue('saved');
       writeConsent(consent);
+      deviceKept.current = false;
       writeLocalLook({ ...(readLocalLook() ?? {}), face: out as FaceConfig, equipped: eqOut, jersey });
       invalidateIdentity(); // next spawn picks up the new look everywhere
       toast.success(adult
@@ -732,7 +760,8 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
 
   const dirty = !!savedSig && sigNow !== savedSig;
   const stageH = fullBleed ? 'h-[100dvh]' : 'h-[calc(100dvh-3.5rem)] max-md:h-[calc(100dvh-3.5rem-4.5rem)]';
-  const hudBtn = 'pointer-events-auto flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-white/10 bg-black/55 px-2.5 py-1.5 max-md:px-2 max-md:py-1 font-display text-[12px] font-semibold uppercase tracking-wider text-white/80 backdrop-blur transition hover:border-cyan-400/50';
+  const hudBtn = 'pointer-events-auto flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-fel-wire-10 bg-black/55 px-2.5 py-1.5 max-md:px-2 max-md:py-1 font-display text-[12px] font-semibold uppercase tracking-wider text-white/80 backdrop-blur transition hover:border-cyan-400/50';
+  const rail = toolRail(sideways);   // VISUAL-PASS-3: a phone on its side keeps the stage's buttons off the athlete (components/closet/sideways.ts)
   const on = (v: boolean) => (v ? { borderColor: 'var(--fel-cyan)', color: 'var(--fel-cyan)', background: 'rgba(0,229,255,0.12)' } : undefined);
   const selLabel = tab === 'parts' && selectedPart ? `Part · ${selectedPart.shape}` : tab === 'paint' && selectedLayer ? `Layer · ${REGION_LABELS[selectedLayer.region]}`
     : selectedCloth ? `Wearing · ${clothLabel(selectedCloth)}` : null;
@@ -742,7 +771,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   // CREATOR-PLAN phase 4d: THE STUDIO — a full-screen stage (the preview, its HUD, the history strip) and the editor
   // beside it (below it on a phone), one editor: every tab below is the Closet's, unchanged.
   return (
-    <div className={`flex ${stageH} flex-col overflow-hidden bg-[#050505] md:grid md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]`} style={bar ? { overflow: 'clip' } : undefined /* a focused slider may not slide the stage off the top of a phone */}>
+    <div className={`flex ${stageH} flex-col overflow-hidden bg-fel-bg md:grid md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]`} style={bar ? { overflow: 'clip' } : undefined /* a focused slider may not slide the stage off the top of a phone */}>
       <section aria-label="Studio stage" className="relative min-h-0 flex-[0_0_54%] overflow-hidden md:h-full"
         style={{ background: `radial-gradient(ellipse at 50% 42%, ${back.glow}30 0%, transparent 58%), linear-gradient(180deg, #0c0c11 0%, ${back.base} 100%)` }}>
         {/* The actual game model (forged fel-hero) wearing the draft look —
@@ -757,7 +786,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
         <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-3">
           <div className="min-w-[7rem]">
             <h1 className="flex items-center gap-2 font-display text-lg font-bold uppercase tracking-[0.22em] text-white max-md:text-base max-md:tracking-[0.15em]"><Shirt className="h-5 w-5 text-cyan-400" /> Studio</h1>
-            <p className="truncate font-display text-[12px] uppercase tracking-[0.18em] text-white/55">{slot.label || 'This character'}{dirty ? ' · unsaved' : ''}</p>
+            <p className="truncate font-display text-[12px] uppercase tracking-[0.18em] text-fel-white-55">{slot.label || 'This character'}{dirty ? ' · unsaved' : ''}</p>
             {selLabel && (
               <div className="pointer-events-auto mt-2 flex items-center gap-1.5">
                 <span className="rounded-md bg-black/55 px-2 py-1 font-display text-[12px] uppercase tracking-wider text-cyan-200 backdrop-blur">{selLabel}</span>
@@ -771,7 +800,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
                 <button type="button" className={hudBtn} onClick={() => addAt('fill')}>+ Fill</button>
                 <button type="button" className={hudBtn} onClick={() => addAt('pattern')}>+ Pattern</button>
                 <button type="button" className={hudBtn} onClick={() => addAt('stamp')}>+ Stamp here</button>
-                <button type="button" className="pointer-events-auto grid h-11 w-11 place-items-center rounded text-white/50 hover:text-white" onClick={() => setTapped(null)} aria-label="Clear"><X className="h-3.5 w-3.5" /></button>
+                <button type="button" className="pointer-events-auto grid h-11 w-11 place-items-center rounded text-fel-white-50 hover:text-white" onClick={() => setTapped(null)} aria-label="Clear"><X className="h-3.5 w-3.5" /></button>
               </div>
             )}
           </div>
@@ -785,39 +814,52 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Save Look
             </button>
             )}
-            <div className={bar ? 'flex justify-end gap-1 max-md:absolute max-md:left-3 max-md:top-[4.5rem] max-md:flex-col' : 'flex flex-wrap justify-end gap-1'} role="group" aria-label="Camera">
+            <div className={bar ? 'flex justify-end gap-1 max-md:absolute max-md:left-3 max-md:top-[4.5rem] max-md:flex-col' : `flex flex-wrap justify-end gap-1 ${rail.btn}`} role="group" aria-label="Camera">
               {STUDIO_SHOTS.map((sh, i) => <button key={sh} type="button" className={hudBtn} onClick={() => act({ shot: sh })} title={`${sh} (${i + 1})`}>{sh}</button>)}
             </div>
             {/* EVERY-SCREEN P8b: at 44 px a phone's row of five ran across the character's face; two columns down the
                 stage's right edge keep him clear */}
-            <div className="flex flex-wrap justify-end gap-1 max-md:grid max-md:grid-cols-2">
-              <button type="button" className={hudBtn} style={on(autoSpin)} onClick={() => setAutoSpin(!autoSpin)} aria-pressed={autoSpin} title="Turntable (T, pad L3) — or drag the stage to spin"><RotateCw className="h-3.5 w-3.5" /> <span className="max-md:hidden">Spin</span></button>
-              <button type="button" className={hudBtn} style={on(compare)} onClick={() => setCompare((c) => !c)} aria-pressed={compare} title="Before / after (B, pad Select)"><SplitSquareHorizontal className="h-3.5 w-3.5" /> <span className="max-md:hidden">Before</span></button>
-              <button type="button" className={hudBtn} style={on(showPose)} onClick={() => setShowPose((v) => !v)} aria-pressed={showPose} title="Poses and venue light"><Sun className="h-3.5 w-3.5" /> <span className="max-md:hidden">Pose</span></button>
-              <button type="button" className={hudBtn} onClick={() => setPhotoOpen(true)} title="Photo mode (P, pad Start)"><Camera className="h-3.5 w-3.5" /> <span className="max-md:hidden">Photo</span></button>
+            <div className={`flex flex-wrap justify-end gap-1 max-md:grid max-md:grid-cols-2 ${rail.tools} ${rail.btn}`}>
+              <button type="button" className={hudBtn} style={on(autoSpin)} onClick={() => setAutoSpin(!autoSpin)} aria-pressed={autoSpin} title="Turntable (T, pad L3) — or drag the stage to spin"><RotateCw className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Spin</span></button>
+              <button type="button" className={hudBtn} style={on(compare)} onClick={() => setCompare((c) => !c)} aria-pressed={compare} title="Before / after (B, pad Select)"><SplitSquareHorizontal className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Before</span></button>
+              <button type="button" className={hudBtn} style={on(showPose)} onClick={() => setShowPose((v) => !v)} aria-pressed={showPose} title="Poses and venue light"><Sun className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Pose</span></button>
+              <button type="button" className={hudBtn} onClick={() => setPhotoOpen(true)} title="Photo mode (P, pad Start)"><Camera className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Photo</span></button>
               {/* NEXUS STUDIO: hidden while editing a Studio character (it opens the slot bar's paste, which that tab does not show) */}
-              {!studioEdit && !bar && <button type="button" className={hudBtn} onClick={() => setOpenPaste((n) => n + 1)} title="Paste a share code as a new character"><ClipboardPaste className="h-3.5 w-3.5" /> <span className="max-md:hidden">Code</span></button>}
+              {!studioEdit && !bar && <button type="button" className={hudBtn} onClick={() => setOpenPaste((n) => n + 1)} title="Paste a share code as a new character"><ClipboardPaste className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Code</span></button>}
             </div>
           </div>
         </div>
 
-        {compare && <div className="pointer-events-none absolute left-1/2 top-16 -translate-x-1/2 rounded-full border border-[#FFD700]/60 bg-black/60 px-3 py-1 font-display text-[12px] font-bold uppercase tracking-[0.25em] text-[#FFD700]">Before</div>}
+        {compare && <div className="pointer-events-none absolute left-1/2 top-16 -translate-x-1/2 rounded-full border border-fel-gold/60 bg-fel-backdrop-60 px-3 py-1 font-display text-[12px] font-bold uppercase tracking-[0.25em] text-fel-gold">Before</div>}
 
         {showPose && (
-          <div className="absolute inset-x-3 top-[7.5rem] z-10 rounded-xl border border-white/10 bg-[#0c0c11]/90 p-3 backdrop-blur md:left-auto md:w-[340px]" aria-label="Pose and light">
-            <div className="mb-1.5 font-display text-[12px] uppercase tracking-[0.2em] text-white/50">Pose — from the modes</div>
+          <div className="absolute inset-x-3 top-[7.5rem] z-10 rounded-xl border border-fel-wire-10 bg-fel-surface/90 p-3 backdrop-blur md:left-auto md:w-[340px]" aria-label="Pose and light">
+            <div className="mb-1.5 font-display text-[12px] uppercase tracking-[0.2em] text-fel-white-50">Pose — from the modes</div>
             <div className="mb-2 flex flex-wrap gap-1.5">{STUDIO_POSES.map((p) => <button key={p.id} type="button" className={hudBtn} style={on(pose === p.id)} onClick={() => playPose(p.id)}>{p.label}</button>)}</div>
-            <div className="mb-1.5 font-display text-[12px] uppercase tracking-[0.2em] text-white/50">Light — each venue&apos;s</div>
+            <div className="mb-1.5 font-display text-[12px] uppercase tracking-[0.2em] text-fel-white-50">Light — each venue&apos;s</div>
             <div className="flex flex-wrap gap-1.5">{STUDIO_VENUES.map((v) => <button key={v.id} type="button" className={hudBtn} style={on(venue === v.id)} onClick={() => setVenue(v.id)}>{v.label}</button>)}</div>
-            <p className="mt-2 text-[12px] text-white/50">Poses and light are for looking only — they never change the look or the save.</p>
+            <p className="mt-2 text-[12px] text-fel-white-50">Poses and light are for looking only — they never change the look or the save.</p>
+          </div>
+        )}
+
+        {askDevice && (
+          <div role="dialog" aria-modal="true" aria-label="Use the character saved on this device?" className="fixed inset-0 z-[80] flex items-end justify-center bg-fel-bg/70 p-4 md:items-center">
+            <div className="w-full max-w-[420px] rounded-2xl border border-fel-gold/40 bg-fel-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white">
+              <p className="font-display text-[20px] font-bold leading-tight">Use the character saved on this device?</p>
+              <p className="mt-2 text-[14px] text-fel-soft">Your account has no saved character yet. Nothing is saved to it until you press Save Look.</p>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button type="button" autoFocus onClick={useDeviceLook} className="min-h-[48px] rounded-lg bg-fel-gold px-3 font-display text-[14px] font-bold uppercase text-black">Use it</button>
+                <button type="button" onClick={() => setAskDevice(false)} className="min-h-[48px] rounded-lg border border-fel-line px-3 font-display text-[14px] font-bold uppercase text-white">Start fresh</button>
+              </div>
+            </div>
           </div>
         )}
 
         {offer && !studioEdit && (   /* NEXUS STUDIO: one character only — no "keep a copy" slot */
-          <div role="status" className="absolute left-1/2 top-[7.5rem] z-10 flex w-[min(420px,calc(100%-1.5rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-[#FFD700]/40 bg-[#0c0c11]/92 px-3 py-2 text-[12px] text-white/80 backdrop-blur" style={bar ? { top: 'auto', bottom: '4.25rem' } : undefined /* under the face, not over it */}>
+          <div role="status" className="absolute left-1/2 top-[7.5rem] z-10 flex w-[min(420px,calc(100%-1.5rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-fel-gold/40 bg-fel-surface/92 px-3 py-2 text-[12px] text-fel-soft backdrop-blur" style={bar ? { top: 'auto', bottom: '4.25rem' } : undefined /* under the face, not over it */}>
             <span className="flex-1">Big change. Keep the look from before it as a new character?</span>
             <button type="button" onClick={keepBefore} className="rounded-md bg-[#FFD700]/90 px-2.5 py-1 font-display text-[12px] font-bold uppercase text-black">Keep a copy</button>
-            <button type="button" onClick={() => setOffer(null)} className="text-[12px] text-white/50 hover:text-white">No thanks</button>
+            <button type="button" onClick={() => setOffer(null)} className="text-[12px] text-fel-white-50 hover:text-white">No thanks</button>
           </div>
         )}
 
@@ -838,14 +880,14 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
       </section>
 
       {/* scroll-padding: whatever the editor scrolls into view (a picked row, a focused field) lands below the sticky tabs */}
-      <aside aria-label="Editor" className="min-h-0 flex-1 scroll-pt-16 overflow-y-auto border-t border-white/10 bg-[#0a0a0f] px-4 py-4 md:scroll-pt-28 md:border-l md:border-t-0" style={bar ? { display: 'flex', flexDirection: 'column', position: 'relative' } : undefined}>
+      <aside aria-label="Editor" className="min-h-0 flex-1 scroll-pt-16 overflow-y-auto border-t border-fel-wire-10 bg-[#0a0a0f] px-4 py-4 md:scroll-pt-28 md:border-l md:border-t-0" style={bar ? { display: 'flex', flexDirection: 'column', position: 'relative' } : undefined}>
         {/* a phone's stage is small: the walkthrough sits at the top of the editor there */}
         <div className={`mb-3 md:hidden ${walkAt.editor}`}><WalkthroughCard state={walk} onNext={() => walkDo('next')} onSkip={() => walkDo('skip')} {...(studioEdit ? { studioEdit: true } : {})} /></div>
         {/* the new builder opens on what you came to change: the characters, sharing and privacy choices follow it, all still here */}
-        <div ref={mineRef} className={bar ? 'order-2 mt-8 scroll-mt-16 space-y-3 border-t border-white/10 pt-4' : 'mb-4 space-y-3'}>
-          <p className="text-base text-white/50">Design your avatar&apos;s face, gear, and card skin. Everyone belongs here — the options are built to represent you. Tap the body to choose a region, drag the stage to spin, pinch or scroll to zoom.</p>
+        <div ref={mineRef} className={bar ? 'order-2 mt-8 scroll-mt-16 space-y-3 border-t border-fel-line pt-4' : 'mb-4 space-y-3'}>
+          <p className="text-base text-fel-white-50">Design your avatar&apos;s face, gear, and card skin. Everyone belongs here — the options are built to represent you. Tap the body to choose a region, drag the stage to spin, pinch or scroll to zoom.</p>
           {studioEdit ? (
-            <p className="rounded-lg border border-cyan-400/30 bg-cyan-400/5 px-3 py-2 text-[12px] text-white/75" role="status">Editing <b>{studioEdit.name}</b> for Nexus Studio. Nothing here is saved to your Closet; <b>Back to Nexus Studio</b> hands the look back.</p>
+            <p className="rounded-lg border border-cyan-400/30 bg-cyan-400/5 px-3 py-2 text-[12px] text-fel-white-75" role="status">Editing <b>{studioEdit.name}</b> for Nexus Studio. Nothing here is saved to your Closet; <b>Back to Nexus Studio</b> hands the look back.</p>
           ) : (<>
           <LookConsent adult={adult} consent={consent} onChange={(next) => { setConsent(next); writeConsent(next); }} />
           {/* CREATOR-PLAN phase 4a: the characters (up to 5) — select one to edit it, "Play as" to wear it in every mode */}
@@ -930,7 +972,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               {faceScan ? (
                 <div>
                   <button onClick={() => setScanning(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-400/10 text-sm font-bold text-cyan-300 transition hover:bg-cyan-400/20"><Sparkles className="h-4 w-4" /> Scan My Face</button>
-                  <p className="mt-1.5 text-[12px] leading-relaxed text-white/50">Auto-build your avatar from your camera or a photo. Runs entirely in your browser — nothing is uploaded. You can fine-tune every option below afterwards.</p>
+                  <p className="mt-1.5 text-[12px] leading-relaxed text-fel-white-50">Auto-build your avatar from your camera or a photo. Runs entirely in your browser — nothing is uploaded. You can fine-tune every option below afterwards.</p>
                 </div>
               ) : null}
               <FacePanel numbersSaved={!!studioEdit || (consent.saveLookNumbers && adult)} tone={face.skinTone} eyeColor={face.eyeColor} brows={face.brows} shapes={{ ...(face.sliders ?? {}), ...(doc?.shape.face ?? {}) } as Record<string, number>} sliders={faceSliders}
@@ -948,21 +990,21 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
           {!builderOn && !bar && tab === 'face' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
               {/* the 2D sketch: where the face options without a 3D shape yet still show */}
-              <div className="rounded-xl border border-white/10 bg-white/[0.02] py-3"><FacePreview face={face} accent={accent} /></div>
+              <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] py-3"><FacePreview face={face} accent={accent} /></div>
               {faceScan ? (
                 <>
                   <button onClick={() => setScanning(true)}
                     className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-400/10 py-2.5 text-sm font-bold text-cyan-300 transition hover:bg-cyan-400/20">
                     <Sparkles className="h-4 w-4" /> Scan My Face
                   </button>
-                  <p className="-mt-3 text-[12px] leading-relaxed text-white/50">Auto-build your avatar from your camera or a photo. Runs entirely in your browser — nothing is uploaded. You can fine-tune every option below afterwards.</p>
+                  <p className="-mt-3 text-[12px] leading-relaxed text-fel-white-50">Auto-build your avatar from your camera or a photo. Runs entirely in your browser — nothing is uploaded. You can fine-tune every option below afterwards.</p>
                 </>
               ) : null}
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-fel-wire-10 bg-white/[0.02] p-3">
                 <button type="button" onClick={() => setHist(undo)} disabled={!canUndo(hist)} aria-label="Undo" title="Undo (Ctrl+Z)"
-                  className="flex items-center gap-1 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-white/80 transition hover:bg-white/10 disabled:opacity-30"><Undo2 className="h-3.5 w-3.5" /> Undo</button>
+                  className="flex items-center gap-1 rounded-lg bg-fel-wash-5 px-2.5 py-1.5 text-xs text-fel-white-80 transition hover:bg-fel-wash-10 disabled:opacity-30"><Undo2 className="h-3.5 w-3.5" /> Undo</button>
                 <button type="button" onClick={() => setHist(redo)} disabled={!canRedo(hist)} aria-label="Redo" title="Redo (Shift+Ctrl+Z)"
-                  className="flex items-center gap-1 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-white/80 transition hover:bg-white/10 disabled:opacity-30"><Redo2 className="h-3.5 w-3.5" /> Redo</button>
+                  className="flex items-center gap-1 rounded-lg bg-fel-wash-5 px-2.5 py-1.5 text-xs text-fel-white-80 transition hover:bg-fel-wash-10 disabled:opacity-30"><Redo2 className="h-3.5 w-3.5" /> Redo</button>
                 <button type="button" onClick={roll} disabled={locks.length === RANDOM_SECTIONS.length}
                   className="flex min-h-11 items-center gap-1 rounded-lg bg-cyan-400/15 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-400/25 disabled:opacity-30"><Shuffle className="h-3.5 w-3.5" /> Randomise</button>
                 <div className="flex flex-wrap gap-1.5">
@@ -988,7 +1030,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               {/* CREATOR-PLAN phase 4a (tool #5): any colour for skin, hair and eyes */}
               <Group title="Skin Tone"><ColourRow label="Skin tone" swatches={SKIN_TONES} value={face.skinTone} group="colour:skin" onPick={(h, g) => setFace((p) => ({ ...p, skinTone: h }), g)} /></Group>
               <Group title="Face Shape"><div className="flex flex-wrap gap-2">{FACE_SHAPES.map((s) => <Chip key={s} label={s} active={face.faceShape === s} onClick={() => setF('faceShape', s)} />)}</div></Group>
-              <Group title="Hair"><button type="button" onClick={() => setTab('hair')} className="min-h-[44px] w-full rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-left text-xs text-white/75 hover:bg-white/[0.06]">{face.hairStyle} · styles, colours, accessories and beards are on the Hair tab →</button></Group>
+              <Group title="Hair"><button type="button" onClick={() => setTab('hair')} className="min-h-[44px] w-full rounded-xl border border-fel-wire-10 bg-white/[0.03] px-3 py-2 text-left text-xs text-fel-white-75 hover:bg-white/[0.06]">{face.hairStyle} · styles, colours, accessories and beards are on the Hair tab →</button></Group>
               <Group title="Eye Shape" soon={soonField('eyeShape', EYE_SHAPES, finished)}><div className="flex flex-wrap gap-2">{EYE_SHAPES.map((s) => <Chip key={s} label={s} active={face.eyeShape === s} onClick={() => setF('eyeShape', s)} />)}</div></Group>
               <Group title="Eye Color"><ColourRow label="Eye colour" swatches={EYE_COLORS} value={face.eyeColor} group="colour:eye" onPick={(h, g) => setFace((p) => ({ ...p, eyeColor: h }), g)} /></Group>
               {/* CREATOR-PLAN phase 4a (tool #3): the procedural eyes */}
@@ -997,20 +1039,20 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               <Group title="Hide"><HideControls hide={doc?.flags.hide} onChange={setHide} /></Group>
               <Group title="Brows" soon={soonField('brows', BROWS, finished)}>
                 <div className="flex flex-wrap gap-2">{BROWS.map((s) => <Chip key={s} label={faceOptionRenders('brows', s, finished) ? s : `${s} · soon`} active={face.brows === s} onClick={() => setF('brows', s)} />)}</div>
-                {!finished && faceFieldRenders('brows', BROWS) && <p className="mt-1.5 text-[12px] text-white/50">Options marked “soon” show in the sketch only until their 3D shapes land.</p>}
+                {!finished && faceFieldRenders('brows', BROWS) && <p className="mt-1.5 text-[12px] text-fel-white-50">Options marked “soon” show in the sketch only until their 3D shapes land.</p>}
               </Group>
               <Group title="Mouth" soon={soonField('mouth', MOUTHS, finished)}><div className="flex flex-wrap gap-2">{MOUTHS.map((s) => <Chip key={s} label={s} active={face.mouth === s} onClick={() => setF('mouth', s)} />)}</div></Group>
               <Group title="Nose" soon={soonField('nose', NOSES, finished)}><div className="flex flex-wrap gap-2">{NOSES.map((s) => <Chip key={s} label={s} active={face.nose === s} onClick={() => setF('nose', s)} />)}</div></Group>
               <Group title="Fine-tune">
-                <p className="mb-2 text-[12px] text-white/50">Sculpt on top of the shape preset. These are the same morphs the game renders.</p>
+                <p className="mb-2 text-[12px] text-fel-white-50">Sculpt on top of the shape preset. These are the same morphs the game renders.</p>
                 <div className="space-y-2">
-                  {!faceSliders.length && <p className="text-[12px] text-white/50">This body has no face shapes to sculpt. Saved values are kept for a body that has them.</p>}
+                  {!faceSliders.length && <p className="text-[12px] text-fel-white-50">This body has no face shapes to sculpt. Saved values are kept for a body that has them.</p>}
                   {faceSliders.map(({ key, label }) => (
-                    <label key={key} className="flex items-center gap-3 text-xs text-white/70">
+                    <label key={key} className="flex items-center gap-3 text-xs text-fel-white-70">
                       <span className="w-24 shrink-0">{label}</span>
                       <input type="range" min={faceMorphsOn() && SIGNED_FACE_MORPHS.has(key) ? -100 : 0} max={100} value={Math.round(((face.sliders?.[key] ?? 0) as number) * 100)}
                         onChange={(e) => setSlider(key, Number(e.target.value) / 100)} className="w-full accent-cyan-400" aria-label={label} />
-                      <span className="w-8 text-right tabular-nums text-white/50">{Math.round(((face.sliders?.[key] ?? 0) as number) * 100)}</span>
+                      <span className="w-8 text-right tabular-nums text-fel-white-50">{Math.round(((face.sliders?.[key] ?? 0) as number) * 100)}</span>
                     </label>
                   ))}
                   <button type="button" onClick={() => setFace((p) => ({ ...p, sliders: {} }))} className="text-[12px] text-cyan-300/80 hover:text-cyan-200">Reset sculpt</button>
@@ -1067,42 +1109,45 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
 
           {(!builderOn || builderTab === null) && tab === 'wear' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-                <h3 className="mb-1 text-sm font-semibold text-white/80">Jersey ID</h3>
-                <p className="mb-3 text-[12px] text-white/50">Your number and name plate, rendered on your hero&apos;s back in every mode.</p>
+              {closetOutfitsOn() && (
+                <OutfitsBrowse body={slot.body} look={outfitLook} owned={owned} swing={closetOutfitSwingOn()} onWear={setOutfitLook} />
+              )}
+              <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4">
+                <h3 className="mb-1 text-sm font-semibold text-fel-white-80">Jersey ID</h3>
+                <p className="mb-3 text-[12px] text-fel-white-50">Your number and name plate, rendered on your hero&apos;s back in every mode.</p>
                 <div className="flex items-center gap-3">
                   <div>
-                    <label className="mb-1 block text-[12px] uppercase tracking-wider text-white/50">Number</label>
+                    <label className="mb-1 block text-[12px] uppercase tracking-wider text-fel-white-50">Number</label>
                     <input
                       type="number" min={0} max={99} value={jersey.number}
                       onChange={(e) => setJersey((j) => sanitizeJersey({ ...j, number: e.target.value }))}
-                      className="w-20 rounded-md border border-white/10 bg-white/5 px-3 py-2 text-center font-mono text-lg font-bold text-white"
+                      className="w-20 rounded-md border border-fel-wire-10 bg-fel-wash-5 px-3 py-2 text-center font-mono text-lg font-bold text-white"
                     />
                   </div>
                   <div className="flex-1">
-                    <label className="mb-1 block text-[12px] uppercase tracking-wider text-white/50">Name plate</label>
+                    <label className="mb-1 block text-[12px] uppercase tracking-wider text-fel-white-50">Name plate</label>
                     <input
                       type="text" maxLength={12} value={jersey.name} placeholder="YOUR NAME"
                       onChange={(e) => setJersey((j) => sanitizeJersey({ ...j, name: e.target.value }))}
-                      className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 font-mono text-sm font-bold uppercase tracking-wider text-white placeholder:text-white/50"
+                      className="w-full rounded-md border border-fel-wire-10 bg-fel-wash-5 px-3 py-2 font-mono text-sm font-bold uppercase tracking-wider text-white placeholder:text-fel-white-50"
                     />
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-                <h3 className="mb-1 text-sm font-semibold text-white/80">Kit colours</h3>
-                <p className="mb-3 text-[12px] text-white/50">Any colour, on top of each item&apos;s own. Shows in every mode. Reset hands a slot back to the item&apos;s colour.</p>
+              <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4">
+                <h3 className="mb-1 text-sm font-semibold text-fel-white-80">Kit colours</h3>
+                <p className="mb-3 text-[12px] text-fel-white-50">Any colour, on top of each item&apos;s own. Shows in every mode. Reset hands a slot back to the item&apos;s colour.</p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {KIT_COLOUR_SLOTS.map(([slot, label]) => {
                     const own = doc?.colours[slot];
                     const shown = (own ?? previewPalette[slot]).slice(0, 7).toLowerCase();
                     return (
-                      <label key={slot} className="flex flex-col gap-1 text-[12px] text-white/60">
+                      <label key={slot} className="flex flex-col gap-1 text-[12px] text-fel-white-60">
                         <span>{label}</span>
                         <span className="flex items-center gap-2">
                           <input type="color" value={/^#[0-9a-f]{6}$/.test(shown) ? shown : '#000000'} aria-label={`${label} colour`}
-                            onChange={(e) => setKitColour(slot, e.target.value)} className="h-8 w-10 cursor-pointer rounded border border-white/15 bg-transparent" />
-                          <span className="font-mono text-[12px] uppercase text-white/50">{shown}</span>
+                            onChange={(e) => setKitColour(slot, e.target.value)} className="h-8 w-10 cursor-pointer rounded border border-fel-wire-15 bg-transparent" />
+                          <span className="font-mono text-[12px] uppercase text-fel-white-50">{shown}</span>
                         </span>
                         {own && <button type="button" onClick={() => setKitColour(slot, null)} className="self-start text-[12px] text-cyan-300/80 hover:text-cyan-200">Reset</button>}
                       </label>
@@ -1112,20 +1157,23 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               </div>
               {SLOTS.map((slot) => (
                 <div key={slot}>
-                  <h3 className="mb-2 text-sm font-semibold capitalize text-white/80">{slot}</h3>
+                  <h3 className="mb-2 text-sm font-semibold capitalize text-fel-white-80">{slot}</h3>
                   {builtOver(slot) && (
                     <p className="mb-2 text-[12px] text-[#FFD700]/80" role="note">Your built {builtOver(slot)} is worn over this slot (Clothing tab) — the item here shows again when you take it off.</p>
                   )}
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    <button onClick={() => setEquipped((p) => ({ ...p, [slot]: null }))} className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-left text-xs text-white/50 transition hover:border-white/25">None</button>
-                    {wearablesForSlot(slot).map((w) => {
+                    <button onClick={() => setEquipped((p) => ({ ...p, [slot]: null }))} className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-3 text-left text-xs text-fel-white-50 transition hover:border-fel-wire-25">None</button>
+                    {(closetWearEarnedOn() ? closetItemsForSlot(slot, owned) : wearablesForSlot(slot).map((item) => ({ item, earned: false, draw: 'garment' as const }))).map(({ item: w, earned, draw }) => {
                       const isOwned = canEquip(w.itemId);
                       const isOn = equipped[slot] === w.itemId;
                       return (
-                        <div key={w.itemId} className="rounded-xl border p-3 transition" style={{ borderColor: isOn ? w.accent : 'rgba(255,255,255,0.1)', backgroundColor: isOn ? `${w.accent}18` : 'rgba(255,255,255,0.02)' }}>
+                        <div key={w.itemId} data-item={w.itemId} className="rounded-xl border p-3 transition" style={{ borderColor: isOn ? w.accent : 'rgba(255,255,255,0.1)', backgroundColor: isOn ? `${w.accent}18` : 'rgba(255,255,255,0.02)' }}>
                           <div className="mb-2 h-10 rounded-lg" style={{ background: `linear-gradient(135deg, ${w.accent}, transparent)` }} />
                           <div className="text-xs font-semibold text-white">{wearableLabel(w)}</div>
-                          {isOwned ? (
+                          {earned && <div className="text-[12px] text-fel-dim">Earned</div>}
+                          {draw === null ? (
+                            <p className="mt-2 rounded-lg border border-fel-line py-1.5 text-center text-[12px] text-fel-dim">Yours. Not wearable yet.</p>
+                          ) : isOwned ? (
                             <button onClick={() => setEquipped((p) => ({ ...p, [slot]: w.itemId }))} className="mt-2 w-full rounded-lg py-1.5 text-[12px] font-bold" style={{ backgroundColor: isOn ? w.accent : 'rgba(255,255,255,0.08)', color: isOn ? '#050505' : '#fff' }}>{isOn ? 'Equipped' : 'Equip'}</button>
                           ) : (
                             <button onClick={() => buy(w.itemId)} disabled={buying === w.itemId} className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg bg-yellow-400/90 py-1.5 text-[12px] font-bold text-black disabled:opacity-60">
@@ -1143,19 +1191,19 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
 
           {(!builderOn || builderTab === null) && tab === 'skins' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-              <p className="mb-3 flex items-center gap-2 text-sm text-white/60"><Sparkles className="h-4 w-4 text-purple-400" /> Apply one of your Creator Cards as your avatar&apos;s aura skin.</p>
+              <p className="mb-3 flex items-center gap-2 text-sm text-fel-white-60"><Sparkles className="h-4 w-4 text-purple-400" /> Apply one of your Creator Cards as your avatar&apos;s aura skin.</p>
               {skins.length === 0 ? (
-                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-6 text-center text-sm text-white/50">No Creator Cards yet. Build one from the Cards tab to unlock card skins.</div>
+                <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-6 text-center text-sm text-fel-white-50">No Creator Cards yet. Build one from the Cards tab to unlock card skins.</div>
               ) : (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  <button onClick={() => setSkinCardId(null)} className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-left text-xs text-white/50 transition hover:border-white/25">No skin</button>
+                  <button onClick={() => setSkinCardId(null)} className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4 text-left text-xs text-fel-white-50 transition hover:border-fel-wire-25">No skin</button>
                   {skins.map((s) => {
                     const on = skinCardId === s.id;
                     return (
                       <button key={s.id} onClick={() => setSkinCardId(s.id)} className="rounded-xl border p-4 text-left transition" style={{ borderColor: on ? s.accent : 'rgba(255,255,255,0.1)', backgroundColor: on ? `${s.accent}18` : 'rgba(255,255,255,0.02)' }}>
                         <div className="mb-2 h-12 rounded-lg" style={{ background: `linear-gradient(135deg, ${s.accent}, transparent)` }} />
                         <div className="text-xs font-semibold text-white">{s.displayName}</div>
-                        <div className="text-[12px] uppercase text-white/50">{s.rarity}</div>
+                        <div className="text-[12px] uppercase text-fel-white-50">{s.rarity}</div>
                         {on && <div className="mt-1 text-[12px] font-bold" style={{ color: s.accent }}>Applied</div>}
                       </button>
                     );
@@ -1187,10 +1235,10 @@ function soonField(field: FaceField, options: readonly string[], finished: boole
 function Group({ title, soon = false, children }: { title: string; soon?: boolean; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-white/80">
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-fel-white-80">
         <Palette className="h-3.5 w-3.5 text-cyan-400" /> {title}
       </h3>
-      {soon ? <p className="mb-2 text-[12px] text-white/50">Saved with your look; 3D shape not on body yet.</p> : null}
+      {soon ? <p className="mb-2 text-[12px] text-fel-white-50">Saved with your look; 3D shape not on body yet.</p> : null}
       {children}
     </div>
   );

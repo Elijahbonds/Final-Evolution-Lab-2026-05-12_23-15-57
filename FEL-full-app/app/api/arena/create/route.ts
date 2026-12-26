@@ -37,13 +37,13 @@ export async function POST(req: NextRequest) {
   const feeLc = Number(body?.feeLc);
 
   if (!isArenaMode(mode)) {
-    return NextResponse.json({ error: 'invalid_mode', detail: 'That mode is not available in the Arena.' }, { status: 400 });
+    return NextResponse.json({ error: 'invalid_mode', detail: 'That mode is not available in Practice Duels.' }, { status: 400 });
   }
   // IRON-PARADISE-OUT (2026-10-03): a parked mode (lib/unlisted-modes.ts) takes no NEW duel — its /play route
   // redirects, so the stake could never be played out. Duels posted before the parking still settle (lib/arena.ts
   // keeps the row).
   if (isUnlistedMode(mode)) {
-    return NextResponse.json({ error: 'invalid_mode', detail: 'That mode is not available in the Arena.' }, { status: 400 });
+    return NextResponse.json({ error: 'invalid_mode', detail: 'That mode is not available in Practice Duels.' }, { status: 400 });
   }
   // MUSIC-SUITE P1 (2026-09-25, owner decision #9: "pause staking both now"): a posted duel on a paused mode (music,
   // dance) is refused here, before the transaction — no row, no event, no Lab Credits locked. lib/stakingPause.ts holds

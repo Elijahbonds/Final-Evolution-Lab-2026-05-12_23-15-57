@@ -57,12 +57,12 @@ export default async function CardPage({ params }: { params: { slug: string } })
   const refShards = REFERRAL_SIGNUP_PAYS_LC > 0 ? 0 : (DEFAULT_REWARD_RULES[REASON.REFERRAL_BONUS]?.baseAmount ?? 0);
 
   return (
-    <div className="min-h-screen bg-[#050505]">
+    <div className="min-h-screen bg-fel-bg">
       <div className="mx-auto flex max-w-[900px] flex-col items-center px-4 py-12">
         <Link href="/" className="fel-heading text-xl font-bold text-white">
-          FINAL <span className="text-[#00E5FF]">EVOLUTION</span> LAB
+          FINAL <span className="text-fel-cyan">EVOLUTION</span> LAB
         </Link>
-        <p className="mt-2 font-mono text-[12px] uppercase tracking-widest text-white/50">Creator Card</p>
+        <p className="mt-2 font-mono text-[12px] uppercase tracking-widest text-fel-white-50">Creator Card</p>
 
         <div className="mt-8">
           <CreatorCard
@@ -88,11 +88,11 @@ export default async function CardPage({ params }: { params: { slug: string } })
 
         <Link
           href={signupPathFor(refCode)}
-          className="mt-8 inline-flex items-center gap-2 rounded-xl bg-[#00E5FF] px-6 py-3 font-bold text-[#050505] transition-transform hover:scale-[1.03]"
+          className="mt-8 inline-flex items-center gap-2 rounded-xl bg-fel-cyan px-6 py-3 font-bold text-fel-bg transition-transform hover:scale-[1.03]"
         >
           <Sparkles className="h-4 w-4" /> Build your own card
         </Link>
-        <p className="mt-3 text-xs text-white/50">Train across {card.wins >= 0 ? '20+' : '20+'} modes. Earn your rarity.</p>
+        <p className="mt-3 text-xs text-fel-white-50">Train across {card.wins >= 0 ? '20+' : '20+'} modes. Earn your rarity.</p>
       </div>
     </div>
   );

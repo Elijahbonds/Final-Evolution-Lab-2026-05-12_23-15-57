@@ -509,6 +509,8 @@ interface StoryState {
   probe: boolean;
   /** lane/story (story.endCard): the end card of the chapter just finished, until the player dismisses it. */
   ending: ChapterEnding | null;
+  /** The hand-off (2026-12-25): a chapter ended with no end card to dismiss (story.endCard 0), so the next frame goes on to the next chapter. */
+  goOn: boolean;
   /** The harness's backdrop meshes (found once), carried with the camera. */
   sky?: AbstractMesh[];
   /** improve pass phase 5 (story.sfxOn): the sound effects; null with the knob off. */
@@ -589,7 +591,9 @@ async function loadStory(ctx: ModeContext): Promise<void> {
       // lane/rewards-a (L7, rewards.chapterPay): stamp a chapter's start on its first beat this visit, claim its pay at its end
       if (T && !T.probe && e.kind === 'beat') chapterSeen(T.session.progressSave().story.chapterId);
       if (T && !T.probe && e.kind === 'chapter') chapterFinished(e.chapterId);
-      if (!T || e.kind !== 'chapter' || feel('story.endCard', STORY_END_CARD) < 0.5) return;
+      if (!T || e.kind !== 'chapter') return;
+      // the hand-off: with no end card the next frame goes on to the next chapter; with one, dismissing it does (storyGoOn)
+      if (feel('story.endCard', STORY_END_CARD) < 0.5) { T.goOn = true; return; }
       T.ending = chapterEnding(e.chapterId, T.session.progressSave());
     },
   });
@@ -673,7 +677,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, baseFov: ctx.camera.fov, fovBoost: 0,
     hudSec: 0, uiSec: 0, saveSec: 0, frame: 0, lastHud: '', mirror: session.save.settings.mirror === true, preset: 'runner', rigKey: '',
     snap: true, flight: flightUnlockedIn(session.save.story.flags), demo: null, offKeys: null, probe: at >= 0,
-    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, sfx: storySfxFor(host), dress, art, spp,
+    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, goOn: false, sfx: storySfxFor(host), dress, art, spp,
     // lane/env-restore: the save's story progress, read live and never written; blended by the camera's z (the hub stays alive)
     life: lifeWanted() ? mountLife(scene, ctx.lights, {
       id: 'stonerise', level: targetLife('stonerise', () => session.save.story), weight: () => stoneriseWeight(ctx.camera.globalPosition.z),
@@ -727,7 +731,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     choose: (i) => session.runner.choose(i), skip: () => session.runner.skipScene(),
     setMirror: (on) => { S.mirror = on; session.save.settings.mirror = on; storeStory(S); },
     reloadBindings: () => { const b = loadBindings(); for (const a of ADVENTURE_ACTIONS) mapper.rebind(a, b?.[a] ?? DEFAULT_BINDINGS[a]); },
-    dismissEnding: () => { S.ending = null; },
+    dismissEnding: () => { S.ending = null; storyGoOn(S); },
   });
 
   ctx.heroRef.current = me.root;
@@ -768,7 +772,21 @@ function storyInput(T: StoryState, e: FelInput): void {
   routeStoryInput(e, T.session.runner, T.mapper, T.inputSt);
 }
 
+/**
+ * The hand-off (2026-12-25, with Chapter 2 on): a finished chapter goes on to the next one in the same session (session.advance).
+ * Before, the end card's button only cleared the card: the session stayed in free roam, `reached('ch02')` stayed false and the upper
+ * gate stayed shut, so Chapter 2 began only after a reload. With every chapter played this is free roam, as before.
+ */
+function storyGoOn(T: StoryState): void {
+  const s = T.session;
+  if (s.runner.running || s.advance() !== 'chapter') return;
+  const c = s.runner.chapterId ? chapterById(s.runner.chapterId) : null;
+  T.chapterTitle = c?.title ?? null; T.placeholder = !!c?.placeholder;
+  storeStory(T);
+}
+
 function storyUpdate(ctx: ModeContext, T: StoryState, dt: number): void {
+  if (T.goOn) { T.goOn = false; storyGoOn(T); }
   settleStoryInput(T.session.runner, T.mapper, T.inputSt);
   if (T.demo && T.session.paused) T.demo.step();   // the script taps through the scenes too
   T.session.frame(dt);

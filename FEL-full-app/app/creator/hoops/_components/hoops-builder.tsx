@@ -22,6 +22,7 @@ import {
 } from '@/lib/babylon/hoops/ratings';
 import { UNITS_DEFAULT, UNITS_LABEL, readUnits, writeUnits, type UnitSystem } from '@/lib/units/units';
 import { POINTS_DAY_CAP, POINTS_PER_GAME, POINTS_PER_WIN, pointsSpent, stepCost, type HoopsView } from '@/lib/creator/hoops/hoopsBuild';
+import { Title } from '@/components/ui/fel/title';
 
 const ZERO: HoopsRatings = { speed: 0, handle: 0, shooting: 0, finishing: 0, defense: 0 };
 const FULL: HoopsRatings = { speed: RATING_MAX, handle: RATING_MAX, shooting: RATING_MAX, finishing: RATING_MAX, defense: RATING_MAX };
@@ -106,7 +107,7 @@ export default function HoopsBuilder() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-6">
       <header className="flex flex-col gap-2">
         <p className={`${TYPE.label} text-fel-soft`}>Creator · Hoops</p>
-        <h1 className={`${TYPE.title} text-white`}>Your hoops player</h1>
+        <Title>Your hoops player</Title>
         <p className={`${TYPE.body} text-fel-soft`}>Pick a position and a height, then spend the points you earn by playing.</p>
       </header>
 
@@ -216,7 +217,7 @@ export default function HoopsBuilder() {
 function StepButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" aria-label={label} disabled={disabled} onClick={onClick}
-      className="fel-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.12] disabled:opacity-40">
+      className="fel-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-fel-wire-15 bg-white/[0.06] text-white hover:bg-white/[0.12] disabled:opacity-40">
       {children}
     </button>
   );

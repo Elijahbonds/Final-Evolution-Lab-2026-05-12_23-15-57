@@ -94,8 +94,8 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
     const trust = s.trust ? worstTrust(s.trust.filter((r) => r.id !== 'jump.height' && checkById(r.id).test === test)) : null;
     return (
       <li key={test} data-check-card={test} data-priority={isTop ? test : undefined} aria-label={`${SCREEN_TEST_NAMES[test]}: ${word === 'unread' ? 'not read' : word}${trust ? `, ${TRUST_WORDS[trust.level]}` : ''}`}
-        className={`rounded-2xl border border-white/10 bg-white/[0.03] ${pad}`} style={{ borderLeft: `4px solid ${BAND_COLOUR[word]}` }}>
-        {isTop ? <p data-top-priority className="text-[16px] font-bold uppercase tracking-[0.14em] text-white/55">Top priority</p> : null}
+        className={`rounded-2xl border border-fel-wire-10 bg-white/[0.03] ${pad}`} style={{ borderLeft: `4px solid ${BAND_COLOUR[word]}` }}>
+        {isTop ? <p data-top-priority className="text-[16px] font-bold uppercase tracking-[0.14em] text-fel-white-55">Top priority</p> : null}
         <p className={isTop ? 'text-[16px] font-black leading-snug' : 'text-[16px] font-bold leading-snug'}>{SCREEN_TEST_NAMES[test]}</p>
         <div className="mt-0.5"><BandChip band={band} /></div>
         {trust ? (
@@ -106,7 +106,7 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
         ) : null}
         {row ? (
           <>
-            <p data-check-row={row.id} className="mt-1 text-[16px] font-bold leading-snug text-white/90">
+            <p data-check-row={row.id} className="mt-1 text-[16px] font-bold leading-snug text-fel-white-90">
               {rowName(row.id)}
             </p>
             {row.sides ? <SideRow left={row.sides.left} right={row.sides.right} /> : null}
@@ -144,13 +144,13 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
       <section data-overall={read.kind} {...(s.clean ? { 'data-win-card': true } : {})} {...(read.kind === 'unread' ? { 'data-no-pick': true } : {})}
         className="rounded-3xl border p-4" style={{ borderColor: `${BAND_COLOUR[read.colour]}66`, background: `${BAND_COLOUR[read.colour]}0f` }}>
         <p data-overall-word className="text-[clamp(30px,9vw,40px)] font-black leading-none" style={{ color: BAND_COLOUR[read.colour] }}>{read.word}</p>
-        <p className="mt-2 text-[16px] font-bold leading-snug text-white/85">{read.line}</p>
+        <p className="mt-2 text-[16px] font-bold leading-snug text-fel-white-85">{read.line}</p>
         {/* EVERY-SCREEN P4: how the checks were read, and how sure (lib/results/trust.ts) */}
-        <p data-screen-sure className="mt-2 text-[16px] leading-snug text-white/70"><span className="text-white/85">{quickScreenSure().method}.</span> {quickScreenSure().sure}</p>
+        <p data-screen-sure className="mt-2 text-[16px] leading-snug text-fel-white-70"><span className="text-fel-white-85">{quickScreenSure().method}.</span> {quickScreenSure().sure}</p>
       </section>
 
       {/* MIRROR-TRUST-RATING: the one info line, above the cards and "Your checks" */}
-      {s.trust?.length ? <p data-trust-info className="px-1 text-[16px] leading-snug text-white/70">{TRUST_INFO_LINE}</p> : null}
+      {s.trust?.length ? <p data-trust-info className="px-1 text-[16px] leading-snug text-fel-white-70">{TRUST_INFO_LINE}</p> : null}
       {top.length ? <ul data-check-cards data-priorities className="space-y-2">{top.map(card)}</ul> : null}
 
       <div data-next-step className="pt-1">
@@ -158,15 +158,15 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
         <a href={KINDLE_BOOK_URL} target="_blank" rel="noopener noreferrer" data-cta="book" data-primary className={primaryBtn}>{KINDLE_BOOK_LABEL}</a>
       </div>
 
-      <details data-more-detail className="group rounded-2xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5">
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[16px] font-bold text-white/80">
+      <details data-more-detail className="group rounded-2xl border border-fel-wire-10 bg-white/[0.02] px-3.5 py-2.5">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[16px] font-bold text-fel-white-80">
           {MORE_DETAIL}<ChevronDown aria-hidden className="h-5 w-5 transition-transform group-open:rotate-180" />
         </summary>
         <div className="space-y-3 pb-1 pt-2">
-          <h2 className="px-1 text-[16px] font-bold uppercase tracking-[0.14em] text-white/60">Your checks</h2>
+          <h2 className="px-1 text-[16px] font-bold uppercase tracking-[0.14em] text-fel-white-60">Your checks</h2>
           {rest.length ? <ul data-check-cards className="space-y-2">{rest.map((c, i) => card(c, top.length + i))}</ul> : null}
           {s.jumpBestIn !== null ? (
-            <section data-personal-best className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <section data-personal-best className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] px-4 py-3">
               {jumpTrust?.level === 'low' ? (
                 // a Low jump hides the inches and shows only the reason (MIRROR-TRUST-RATING §5)
                 <div data-jump-trust-hidden>
@@ -175,16 +175,16 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
                 </div>
               ) : (
                 <>
-                  <p className="text-[16px] text-white/80">Your best jump: <b className="text-[16px] text-white">{aboutInches(s.jumpBestIn)}</b></p>
+                  <p className="text-[16px] text-fel-white-80">Your best jump: <b className="text-[16px] text-white">{aboutInches(s.jumpBestIn)}</b></p>
                   {jumpTrust ? (
                     <div data-trust-row className="mt-0.5">
                       <TrustChip level={jumpTrust.level} reasons={jumpTrust.reasons} />
                       <TrustReasonLine level={jumpTrust.level} reasons={jumpTrust.reasons} />
                     </div>
                   ) : null}
-                  <p data-means className="text-[16px] text-white/70">{JUMP_BEST_MEANS}</p>
-                  <p data-next className="text-[16px] text-white/55">{JUMP_BEST_NEXT}</p>
-                  <p data-jump-sure className="text-[16px] text-white/70"><span className="text-white/85">{jumpSure('in').method}.</span> {jumpSure('in').sure}</p>
+                  <p data-means className="text-[16px] text-fel-white-70">{JUMP_BEST_MEANS}</p>
+                  <p data-next className="text-[16px] text-fel-white-55">{JUMP_BEST_NEXT}</p>
+                  <p data-jump-sure className="text-[16px] text-fel-white-70"><span className="text-fel-white-85">{jumpSure('in').method}.</span> {jumpSure('in').sure}</p>
                 </>
               )}
             </section>
@@ -195,8 +195,8 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
               <a href={trainWithElijahHref} data-train-with-elijah>Train with Elijah</a>
             </p>
           ) : null}
-          <p data-screenshot-line className="text-center text-[16px] text-white/70">{SCREENSHOT_LINE}</p>
-          <p className="text-center text-[16px] text-white/60">
+          <p data-screenshot-line className="text-center text-[16px] text-fel-white-70">{SCREENSHOT_LINE}</p>
+          <p className="text-center text-[16px] text-fel-white-60">
             <Link href={PRIVACY_PATH} prefetch={false} data-privacy-link className="underline">{PRIVACY_LINK}</Link>
           </p>
         </div>
@@ -225,8 +225,8 @@ function SideRow({ left, right }: { left: BandWord | null; right: BandWord | nul
   return (
     <div data-side-row className="mt-1.5 grid grid-cols-2 gap-2">
       {([['left', 'Left', left], ['right', 'Right', right]] as const).map(([key, label, band]) => (
-        <div key={key} data-side={key} data-side-band={band ?? 'unread'} className="rounded-xl border border-white/10 bg-white/[0.02] px-2.5 py-1.5">
-          <p className="text-[16px] font-bold text-white/60">{label}</p>
+        <div key={key} data-side={key} data-side-band={band ?? 'unread'} className="rounded-xl border border-fel-wire-10 bg-white/[0.02] px-2.5 py-1.5">
+          <p className="text-[16px] font-bold text-fel-white-60">{label}</p>
           <BandChip band={band} />
         </div>
       ))}

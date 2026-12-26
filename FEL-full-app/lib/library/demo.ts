@@ -1272,7 +1272,8 @@ export type DemoProp = 'seat' | 'bench' | 'incline' | 'box' | 'boxside' | 'stepb
   | 'pullbar' | 'lowbar' | 'dipbars' | 'dipbench' | 'legcurl' | 'proneincline' | 'decline' | 'preacher' | 'wall' | 'calfstep' | 'wallback' | 'rowseat' | 'dowel' | 'cphbench' | 'roller' | 'rollerseat'
   | 'doorpost' | 'doorway' | 'seatwall' | 'rollerthigh' | 'rollerquad' | 'rollerback' | 'rollerlow' | 'rollerit' | 'rollershin' | 'wallhinge' | 'wallhead' | 'lowbarfeet' | 'hyper45' | 'legpress' | 'hackpad' | 'rollerlat' | 'cphlong'
   | 'feetbox' | 'lowstep' | 'rowbench' | 'kneelbench' | 'rails' | 'ramp' | 'lyingpad';
-/** A plain box (metres, the body's frame: +x its right, +y up, +z its front; rx tips it about x — negative raises its −z end).
+/** A plain box (metres, the body's frame: +x its right, +y up, +z its front; rx tips it about x — NEGATIVE RAISES ITS +z (FRONT) END on the stage
+ *  (measured 2026-12-26 on the preacher pad; this line said the −z end, and the pad was authored to it, backwards).
  *  (The stage puts the body's +x at its own −x: the spawned root carries the importer's mirror.) */
 export interface PropBox { w: number; h: number; d: number; x?: number; y: number; z: number; rx?: number; /** DEMO-LOOPS: a roller — a cylinder across the body, `w` long, `h` across */ cyl?: true }
 /** Each prop's boxes. The first three are the first pass's own (exercise-stage.tsx drew them inline; same sizes). */
@@ -1300,7 +1301,10 @@ export const PROP_SHAPES: Readonly<Record<DemoProp, readonly PropBox[]>> = {
   // LIBRARY-ANATOMY-2: the decline bench as exerciseVariants.ts lies on it (the pad 14° head-down, its top 0.60 at the hips;
   // the roller in front of the ankles at its high end)
   decline: [{ w: 0.30, h: 0.07, d: 1.20, y: 0.458, z: -0.42, rx: 0.25 }, { w: 0.24, h: 0.40, d: 0.24, y: 0.20, z: -0.40 }, { w: 0.06, h: 0.30, d: 0.06, y: 0.15, z: 0.52 }, { w: 0.40, h: 0.08, d: 0.08, y: 0.30, z: 0.51 }],
-  preacher: [{ w: 0.34, h: 0.44, d: 0.42, y: 0.22, z: -0.02 }, { w: 0.40, h: 0.05, d: 0.36, y: 0.86, z: 0.30, rx: -0.8 }],
+  // ANIM-FIX (2026-12-26): the pad was tipped the wrong way (rx −0.8 raises its FRONT end on the stage, measured: the far end
+  // stood at shoulder height and the arms went through it). It now slopes DOWN and away at the upper arm's 46°, its top
+  // face 4.5 cm under the elbow joint the loop holds still (exerciseProps.ts PREACHER_ELBOW), its near end at the chest.
+  preacher: [{ w: 0.34, h: 0.44, d: 0.42, y: 0.22, z: -0.02 }, { w: 0.44, h: 0.05, d: 0.26, y: 0.77, z: 0.215, rx: 0.80 }],
   wall: [{ w: 1.40, h: 2.10, d: 0.06, y: 1.05, z: 0.72 }],
   // the calf-raise step: its back edge just behind the balls of the feet (exerciseVariants.ts CALF_STEP)
   calfstep: [{ w: 0.50, h: 0.20, d: 0.30, y: 0.10, z: 0.33 }],

@@ -15,7 +15,8 @@
 
 import type { ReactNode } from 'react';
 import { HeroHeader } from '@/components/ui/fel/hero-header';
-import { TYPE, lineSize } from '@/lib/design/type';
+import { PageHeader } from '@/components/ui/fel/title';
+import { lineSize } from '@/lib/design/type';
 // DEPTH-SCREENS phase 9 (ui.menuDepthV1 = 2, the owner's call): the hero's picture carries on behind the list
 import { MenuBackdrop } from '@/components/shell/menu-backdrop';
 import { menuDepth } from '@/lib/ui/depthScreens';
@@ -44,14 +45,7 @@ export function TabPage({
   const column = (
     <main data-couch-scale className={`fel-fade relative mx-auto max-w-[1080px] px-5 ${hero ? 'pt-2' : 'pt-8 md:pt-10'} ${hero?.primary ? 'pb-[8.75rem] md:pb-0' : ''}`}>
       {!hero && (
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div className="flex min-w-0 flex-col gap-2">
-            <p className={`${TYPE.label} text-fel-cyan`}>{eyebrow}</p>
-            <h1 className={`${TYPE.title} text-white`}>{title}</h1>
-            {lede && <p className={`${lineSize(lede)} max-w-lg text-fel-soft`}>{lede}</p>}
-          </div>
-          {aside}
-        </header>
+        <PageHeader eyebrow={eyebrow} title={title} lede={lede} ledeClass={lineSize(lede)} aside={aside} />
       )}
       {children}
     </main>

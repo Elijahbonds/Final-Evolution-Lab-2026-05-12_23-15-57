@@ -19,7 +19,7 @@ export function DrillsLink({ lessonId }: { lessonId: string }) {
           key={l.drillId}
           href={l.href}
           data-drill-link={l.drillId}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#00FF9D]/30 bg-[#00FF9D]/[0.06] px-3.5 py-2 text-[13px] font-bold text-[#00FF9D] transition-colors hover:border-[#00FF9D]/60"
+          className="inline-flex items-center gap-2 rounded-xl border border-fel-emerald/30 bg-fel-emerald/[0.06] px-3.5 py-2 text-[13px] font-bold text-fel-emerald transition-colors hover:border-fel-emerald/60"
         >
           <Activity aria-hidden className="h-4 w-4 shrink-0" />
           {l.label}
