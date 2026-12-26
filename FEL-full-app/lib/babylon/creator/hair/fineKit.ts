@@ -21,7 +21,8 @@ export const cover = (x: number): number => (x <= 0 ? 0 : BARE + (1 - BARE) * Ma
 export function fineLine(k: HeadKit, o: { low?: number; temple?: number; /** no sideburn: hair drawn back off the face */ back?: boolean } = {}): (a: number) => number {
   const L = k.L, hf = L.hairFront - (o.low ?? 0), et = earTop(k), eb = L.ear.bottom, t = o.temple ?? 1;
   const keys: [number, number][] = [[0, hf], [18, hf + 0.001], [30, hf - 0.002], [38, hf - 0.011 * t], [47, mix(hf - 0.014, hf - 0.022, t)], [57, et + 0.012], ...(o.back ? [[66, et + 0.004], [76, et + 0.004], [84, et + 0.008]] as [number, number][] : [[62, et - 0.004], [66, et - 0.02], [72, et - 0.022], [76, et - 0.004], [82, et + 0.007]] as [number, number][]), [98, et + 0.010], [112, et + 0.002], [122, eb + 0.014], [142, L.nape + 0.008], [180, L.nape]];
-  return (a) => keyed(keys, Math.abs(a) / DEG);
+  // (the corner at the temple is round, as a barber leaves it: a mean over a few degrees either way, none of it at the ear)
+  return (a) => { const d = Math.abs(a) / DEG, w = 11 * smooth(12, 34, d) * smooth(63, 52, d); if (w < 0.5) return keyed(keys, d); let y = 0; for (let i = -4; i <= 4; i++) y += keyed(keys, Math.abs(d + (w * i) / 4)); return y / 9; };
 }
 
 const ears = new WeakMap<HeadKit, number>();
@@ -218,25 +219,26 @@ export function toTie(c: Ctx, q: Spot, tie: V3, off: number, n = 22): { P: V3[];
 }
 
 /** A net combed from the hairline to a point on the head (`pole`), its hairs running that way; `wave` lifts rings round the point (brushed waves). */
-export function combed(c: Ctx, S: Scalp, pole: V3, layers: readonly (Layer & { wave?: (dist: number, turn: number) => number })[], o: { rows?: number; cols?: number; from?: number } = {}): void {
-  const per = c.tier === 'desktop' ? 3 : 2, cols = o.cols ?? (c.tier === 'desktop' ? 66 : c.tier === 'mobile' ? 40 : 24), rows = o.rows ?? (c.tier === 'desktop' ? 22 : c.tier === 'mobile' ? 13 : 8), P = norm(pole), X = norm(cross(P, Math.abs(P[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0])), Y = cross(P, X);
+export function combed(c: Ctx, S: Scalp, pole: V3, layers: readonly (Layer & { wave?: (dist: number, turn: number) => number })[], o: { rows?: number; cols?: number; from?: number; /** 0..1: how much further the waves are lifted and shaded */ deep?: number; /** every column reaches as far as the longest: rings about the crown cross the net's rows squarely and do not break where the hairline turns */ even?: boolean } = {}): void {
+  const per = c.tier === 'desktop' ? 3 : 2, deep = o.deep ?? 0, cols = o.cols ?? (c.tier === 'desktop' ? 66 : c.tier === 'mobile' ? 40 : 24), rows = o.rows ?? (c.tier === 'desktop' ? 22 : c.tier === 'mobile' ? 13 : 8), P = norm(pole), X = norm(cross(P, Math.abs(P[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0])), Y = cross(P, X);
   const dirAt = (phi: number, th: number): V3 => norm(add(add(scale(P, Math.cos(th)), X, Math.sin(th) * Math.cos(phi)), Y, Math.sin(th) * Math.sin(phi)));
   const spot = (phi: number, th: number): Spot => { const d = dirAt(phi, th), [a, b] = angOf(d[0], d[1], d[2]); return spotAt(c, S, a, b); };
   const reach: number[] = []; for (let i = 0; i <= cols; i++) { const phi = (i / cols) * Math.PI * 2; let th = 0.1, out = 0; for (let s = 1; s <= 60 && out < 9; s++) { const t = 0.1 + s * 0.045; if (spot(phi, t).e < -0.004) out++; else { th = t; out = 0; } } reach.push(th + 0.03); }
   // (neighbours reach about as far as each other: over the ear the hair starts high, beside it low, and the net must not tear between them)
   for (let q = 0; q < 2; q++) { const was = [...reach]; for (let i = 0; i < cols; i++) reach[i] = Math.max(was[(i + cols - 1) % cols] - 0.05, was[i], was[(i + 1) % cols] - 0.05); }
+  if (o.even) reach.fill(Math.max(...reach));
   reach[cols] = reach[0];
   const Q: Spot[][] = [], D: number[][] = []; for (let r = 0; r <= rows; r++) { Q.push([]); D.push([]); for (let i = 0; i <= cols; i++) { const th = mix(reach[i], o.from ?? 0.02, r / rows); Q[r].push(spot((i / cols) * Math.PI * 2, th)); D[r].push(th * 0.095); } }
-  for (const l of layers) net(c, rows, cols, per, l.band, (r, i) => { const q = Q[r][i], w = l.wave?.(D[r][i], (i / cols) * Math.PI * 2) ?? 0; return { p: scale(q.d, q.r + 0.0007 + l.off(q) + 0.0016 * w), alpha: cover(l.grow(q)), shade: (l.shade?.(q) ?? 1) * (l.wave ? 0.62 + 0.55 * w : 1), dens: l.dens?.(q) ?? 1, along: 0, streak: l.streak?.(q) ?? 0 }; }, (r, i) => D[r][i] / 0.09, (p) => p);
+  for (const l of layers) net(c, rows, cols, per, l.band, (r, i) => { const q = Q[r][i], w = l.wave?.(D[r][i], (i / cols) * Math.PI * 2) ?? 0; return { p: scale(q.d, q.r + 0.0007 + l.off(q) + mix(0.0016, 0.002, deep) * w), alpha: cover(l.grow(q)), shade: (l.shade?.(q) ?? 1) * (l.wave ? mix(0.62, 0.34, deep) + mix(0.55, 0.95, deep) * w : 1), dens: l.dens?.(q) ?? 1, along: 0, streak: l.streak?.(q) ?? 0 }; }, (r, i) => D[r][i] / 0.09, (p) => p);
 }
 
 /** The outline of coily hair: many small points of open coil (the sheet's thinnest cuts) with sky between them, none big enough to have a shape of its own.
  *  Lit as the hair they stand in (the surface's own normal), so none of them catches the sun alone. */
-export function tufts(c: Ctx, n: number, at: (i: number) => { p: V3; n: V3; long: number; wide: number; shade?: number; chain?: number; streak?: number } | null): void {
+export function tufts(c: Ctx, n: number, at: (i: number) => { p: V3; n: V3; long: number; wide: number; shade?: number; chain?: number; streak?: number } | null, bands: readonly [number, number] = [5, 6]): void {
   const g = c.g;
   for (let i = 0; i < n; i++) {
     const q = at(i); if (!q) continue;
-    const a = 6.283 * hash(i, 51), u0 = norm(cross(q.n, [0.31, 0.2, 0.93])), side = norm(add(scale(u0, Math.cos(a)), cross(q.n, u0), Math.sin(a))), up = norm(add(add(q.n, side, 0.9 * (hash(i, 52) - 0.5)), cross(q.n, side), 0.9 * (hash(i, 53) - 0.5))), w = q.wide / 2, u1 = Math.min(1, q.wide / 0.025), x0 = (1 - u1) * hash(i, 54), v0 = hash(i, 55), band = 5 + Math.floor(2 * hash(i, 56));
+    const a = 6.283 * hash(i, 51), u0 = norm(cross(q.n, [0.31, 0.2, 0.93])), side = norm(add(scale(u0, Math.cos(a)), cross(q.n, u0), Math.sin(a))), up = norm(add(add(q.n, side, 0.9 * (hash(i, 52) - 0.5)), cross(q.n, side), 0.9 * (hash(i, 53) - 0.5))), w = q.wide / 2, u1 = Math.min(1, q.wide / 0.025), x0 = (1 - u1) * hash(i, 54), v0 = hash(i, 55), band = bands[Math.floor(2 * hash(i, 56))];
     g.with({ chain: q.chain ?? -1, streak: q.streak ?? 0 }, () => {
       const v = ([[-1, 0], [1, 0], [hash(i, 57) - 0.5, 1]] as const).map(([s, r]) => g.vert({ p: add(add(q.p, up, (r - 0.3) * q.long), side, s * w), alpha: 1, shade: (q.shade ?? 1) * (r ? 1 : 0.85), along: 0.5 }, q.n, fineU(band, x0 + (u1 * (s + 1)) / 2), v0 + (r * q.long) / 0.1));
       g.I.push(v[0], v[1], v[2]);

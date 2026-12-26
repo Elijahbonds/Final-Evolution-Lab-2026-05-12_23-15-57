@@ -23,7 +23,7 @@ import { faceMorphList } from '@/lib/creator/look/faceMorphList';
 import { accessoriesForEquipped, wornPartsForEquipped } from '@/lib/closet/wearableAccessories';
 import { CLOTH_KIT_SLOT, MAX_SLOTS, emptyCreatorDoc, type ClothKind, type CreatorCloth, type CreatorMark, type ColourSlot, type CreatorEyes, type CreatorHair, type CreatorPart, type CreatorShape, type CreatorSlotV2, type HideKey, type PaintLayer, type PaintRegion, type SlotBody, type SlotFrame } from '@/lib/creator/look/doc';
 import { readCreatorDoc, faceOnly, type StoredFace } from '@/lib/creator/look/storage';
-import { hairCover, pickHair, withHairExtras } from '@/lib/creator/look/hair';
+import { BORN_STYLE, hairCover, pickHair, withHairExtras } from '@/lib/creator/look/hair';
 import {
   addSlot, blankSlot, canAddSlot, duplicateSlot, ensureSlots, heroBodyForSlot, mergeDeviceNumbers, newSlotId, newSlotLabel,
   removeSlot, renameSlot, replaceSlot, slotBodyOf, slotFace, withFace,
@@ -53,7 +53,7 @@ import { readBuilderBar } from '@/lib/creator/look/builderKnob';   // lane/build
 import { tattooKind } from '@/lib/creator/look/tattooPlaces';
 import { FacePanel } from '@/components/closet/face-panel';
 import { humanShapes, wearFace } from '@/lib/creator/look/faces';
-import { canFor, styleWorn } from '@/lib/babylon/core/heroOneWho';
+import { OWN_BRAIDS, canFor, styleWorn } from '@/lib/babylon/core/heroOneWho';
 import { withSkin } from '@/lib/creator/look/skin';
 import { clothLabel, randomiseClothes, resolveCloth } from '@/lib/creator/look/clothes';
 import type { FeelCue } from '@/lib/babylon/creator/studio/feel';
@@ -979,7 +979,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
 
           {tab === 'hair' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-              <HairTab style={hairWorn} colour={face.hairColor} extras={doc?.hair}
+              <HairTab style={hairWorn} own={finished && slot.body === 'female' ? { label: OWN_BRAIDS, blurb: 'Cornrows drawn back to a tail of braids', onPick: () => setFace((p) => ({ ...p, hairStyle: BORN_STYLE, creator: withHairExtras(readCreatorDoc(p) ?? emptyCreatorDoc(), { picked: null }) })) } : undefined} colour={face.hairColor} extras={doc?.hair}
                 onStyle={(st) => setFace((p) => ({ ...p, hairStyle: st, creator: pickHair(readCreatorDoc(p) ?? emptyCreatorDoc(), st) }))}
                 onColour={(h, g) => setFace((p) => ({ ...p, hairColor: h }), g)}
                 onExtras={setHairExtras}

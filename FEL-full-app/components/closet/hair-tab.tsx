@@ -19,6 +19,8 @@ import { ColourRow } from './character-controls';
 
 export interface HairTabProps {
   style: string;
+  /** the hair this body was made with, when it is in no pack: worn until a style is picked, and one tap to go back to */
+  own?: { label: string; blurb: string; onPick: () => void };
   colour: string;
   /** the doc's hair block (undefined: nothing set) */
   extras: CreatorHair | undefined;
@@ -68,6 +70,16 @@ export function HairTab(p: HairTabProps) {
         </div>
       </div>
       {p.covered && <div className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[12px] text-amber-200">Your hood or helmet is covering the hair right now.</div>}
+
+      {p.own && (
+        <Section title="Her own hair">
+          <button type="button" aria-pressed={p.style === p.own.label} onClick={p.own.onPick} className="min-h-[56px] w-full rounded-xl border px-3 py-2 text-left transition"
+            style={{ borderColor: p.style === p.own.label ? '#00E5FF' : 'rgba(255,255,255,0.1)', backgroundColor: p.style === p.own.label ? 'rgba(0,229,255,0.12)' : 'rgba(255,255,255,0.03)' }}>
+            <div className="text-xs font-semibold text-white/90">{p.own.label}</div>
+            <div className="mt-0.5 text-[12px] leading-snug text-white/50">{p.own.blurb}</div>
+          </button>
+        </Section>
+      )}
 
       <Section title="Style">
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Hair packs">

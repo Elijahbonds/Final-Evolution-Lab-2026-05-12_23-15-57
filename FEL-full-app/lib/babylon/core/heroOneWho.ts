@@ -29,6 +29,8 @@ export interface HeroCan {
   ownHair: string;
   /** the style every account starts on (the catalogue's default) shows as its own cut too: see CAST_ONE_CAN */
   startsOwn?: boolean;
+  /** the file's own hair is worn on a phone too. Without it a phone wears the library's cut of that name (his phone file's fade is a block with a hard edge) */
+  ownHairOnPhone?: boolean;
   /** the styles the code-built hair fits on its head (looked at one by one in 1v1; docs/HERO-CLOSET.md) */
   builtHair: ReadonlySet<string>;
   /** garments with a cut of their own that nothing on this body stands for yet: whoever wears one keeps today's body */
@@ -62,10 +64,13 @@ export const HERO_ONE_CAN: HeroCan = {
   accessories: new Set(ACCESSORY_IDS),
 };
 
+/** Her file's own hair, by name: cornrows drawn back to a tail of braids. It is what a new woman starts with, free, and one tap to go back to; it is in no store list (coordinator, 2026-12-26). A
+ *  picked 'Box Braids' is the library's loose braids, as on him, and 'Braided Ponytail' stays the one long braid it was sold as. */
+export const OWN_BRAIDS = 'Cornrow Ponytail';
 /** cast-one, the finished woman (docs/CAST-ONE.md): her file and her looks are asked for as his are. `startsOwn` (lane/swap-in), assumption: every account
  *  is born with the hair style 'Fade' saved on it, so on a woman's account 'Fade' nearly always means nobody picked a hair style, and she keeps the
  *  braids she was made with. A woman who wants the cut has 'Taper', 'Drop Fade' and 'High-Top Fade'. */
-export const CAST_ONE_CAN: HeroCan = { ...HERO_ONE_CAN, sex: 'kit-female', ownHair: 'Box Braids', startsOwn: true };
+export const CAST_ONE_CAN: HeroCan = { ...HERO_ONE_CAN, sex: 'kit-female', ownHair: OWN_BRAIDS, startsOwn: true, ownHairOnPhone: true };
 /** The finished body that stands in for this one, or none. */
 export function canFor(kind: HeroBodyKind | null | undefined): HeroCan { return kind === 'kit-female' && CAST_ONE_CAN.ready !== false ? CAST_ONE_CAN : HERO_ONE_CAN; }
 /** Does this style show as the hair the body was made with? `picked`: the player picked it (doc.hair.picked), so the style accounts are born with is the

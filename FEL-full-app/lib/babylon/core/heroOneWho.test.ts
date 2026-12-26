@@ -111,7 +111,7 @@ describe('a woman (lane/swap-in)', () => {
     expect(heroOneFor(player({}, HER), HERO_ONE_CAN).wear).toBeNull(); expect(neverChanged(player({}, HER))).toBe(true);
   });
   it('keeps her braids under the style every account starts with; he has his own cut only for his own style', () => {
-    expect(['Box Braids', 'Fade', 'Taper'].map((s) => ownsCut(CAST_ONE_CAN, s))).toEqual([true, true, false]); expect(['Box Braids', 'Fade', 'Taper'].map((s) => ownsCut(HERO_ONE_CAN, s))).toEqual([false, true, false]);
+    expect(['Box Braids', 'Fade', 'Taper'].map((s) => ownsCut(CAST_ONE_CAN, s))).toEqual([false, true, false]); expect(['Box Braids', 'Fade', 'Taper'].map((s) => ownsCut(HERO_ONE_CAN, s))).toEqual([false, true, false]);
   });
 });
 it('a bought or earned garment shows in its own colour with nobody picking one; what an account is born in stays as made', () => {
