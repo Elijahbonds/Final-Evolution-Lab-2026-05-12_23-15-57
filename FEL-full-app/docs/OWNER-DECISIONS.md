@@ -3108,3 +3108,40 @@ client income; premium is a human coach, the best self-guided product and a conc
 **Order of work**
 
 - **The second track while the library is built: "Finish the in-game screens phase".** Quality plan phase 3.
+
+## Group sessions, in-game screens and service answers not yet built (decision cards, 2026-12-26)
+
+Recorded so they are not lost: the builds paused on a usage limit before these were handed over. Each is the owner's
+answer, quoted. Nothing here is built unless another section says so.
+
+**Group sessions** (request: "Make my training sessions in the app group sessions. Mirror what I was doing at the dstrkt.")
+- Format: "Stations / circuit". Size: "Small group, 3-8". Attend: "Live online, each on their own phone".
+- What made them his (all four): "Competition and leaderboards", "Your coaching voice and cues", "Testing and measurable
+  progress", "Community and accountability".
+- Shape of a session: "25 min strength and conditioning  25 min skill/ movement/ plyos".
+- Stations per block: "5-6 stations, quick rotations". Rotation: "The clock, and I can hold or skip".
+- Scoring: "Graded reps only". Plyo and skill stations: "Jump measures where possible, coach-entered otherwise".
+- Coach voice: "Live voice, adults only".
+- Testing to track session to session: "Vertical / broad jump", "Strength numbers".
+- Joining: "Both" (a standing crew he invites has first claim; unfilled spots open for booking).
+- Sold as: "Included with premium coaching only".
+- Equipment: "Body weight and a band- Best case a PJF band. Best case ever they have a total body board for a 1 on 1."
+  `assumption:` these are named products he used; they appear as equipment an athlete can tick, with no brand name or
+  artwork used in the app until he says so.
+- Recap (all four): "Winners and personal records to the crew", "Attendance and streak for each athlete", "Your notes to
+  each athlete", "Shareable card" (adults only; never for teens).
+
+**In-game screens**
+- New pause menu and countdown: "Yes, on for the four". One score layout: "Yes, one layout, switch it on".
+- Faint red and purple over bright sand: "Yes, lighten both". Small tap targets: "Yes, all four to 44 px".
+
+**Library and animation**
+- "I approve the animations being built." Foot planter: "Fix clips only; bring me the planter evidence".
+- Muscle view until the anatomy figure exists: "Clothes fade over the lit area". Colour: "A dedicated warm red, its own token".
+
+**Service**
+- Date of birth: "Build everything up to the database step". Founders: "Founders = first 10 of the 25, at $129 locked".
+- Training pay: "XP per completed session, daily cap; teens by training day only".
+- Reminders: "Build to the edge, I apply at switch-on".
+- Live-session button word: "Change the button to 'Turn on video'" (the sentence under it stays).
+- Privacy corrections: "Send me the eight as a card, one by one" (owed to the owner; no policy page changes until then).
