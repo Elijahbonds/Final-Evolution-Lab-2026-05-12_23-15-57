@@ -8863,3 +8863,21 @@ left was called 3.4 m out, a stride before the line: no beat up to 0.80 s saves 
 
 **What it changes for the player:** the catch comes up to 0.18 s later on the throws that used to be lost, so there is that much less time from the catch to the slam. The slam
 window, the button and the score are the same.
+
+## motion-dunks: the ball goes round the iron, and the hand no longer waits for it (group "Dunk · finishes", lane/motion-dunks-hover, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.ironGuardOn` | **1** (a plain fix; 0 = as it was) | the ball that comes up from low in front of the ring is held out by the arm until it is over the bar |
+| `dunk.armRoomOn` | 0 (the owner decides on the film) | 1 = from the press the arm puts the BALL where the hand is aimed, and the body stops where the arm has room |
+
+**What was wrong.** (1) The eastbay, the double eastbay and the double clutch end with the ball low in front of the ring, and the arm brought it up through the front bar. (2) On the dunks whose
+trick ends at the press (360, 720, eastbay, double eastbay, tomahawk, cradle, tap, 360 windmill, hide & seek) the ball met the iron 450 to 583 ms after the press, a plain slam 67 to 150: the reach
+aims the wrist by the ball's place in the palm, the solve turns the forearm and the ball with it, so it circled 0.2 to 0.4 m off its point until the 0.4 s limit; and the body had been carried in so
+deep that the arm had no room over the ring.
+
+**How.** `anim/carryTo.ts` takes the ball as the end of the forearm: the elbow bends till the distance is right, the arm swings at the shoulder till it is there. One exact step, no elbow hint.
+`core/DunkOverRing.ts` has the two rules (`ironGuardR`, `armRoomZ`). The press window, its judging, the score, the jump and the contact test are the same. The player's own live slam only: not the
+rival's, not the replay's reach, not lobs in the air, not the whole takes, and nothing in ranked, staked or challenge play.
+
+@@HOVER@@

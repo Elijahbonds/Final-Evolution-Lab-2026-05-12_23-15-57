@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Vector3 } from '@babylonjs/core';
 import { FINISH_OVER_RING, OVER_RING, overRingOn, overRingLeg, overRingAim, overRingDefers, overRingHoldsBody, overRingFollows, overRingSideStep, overRingDeepStep, flatOf, type V3, type OverRingLeg } from './DunkOverRing';
-import { ARM_ROOM_ON, ARM_ROOM_M, armRoomZ, IRON_GUARD, IRON_GUARD_ON, ironGuardR } from './DunkOverRing';
+import { ARM_ROOM_ON, ARM_ROOM_M, armRoomZ, IRON_GUARD, IRON_GUARD_ON, ironGuardR, ironGuardIn, reverseWay } from './DunkOverRing';
 import { jamIronStep, JAM_SHORT_SEC } from './DunkContact';
 import { lagToward, jamRootStep, jamFollowExtra, WRIST_LAG_TAU } from './DunkHands';
 import { sweptTouch, clearOfIron } from './RimFlush';
@@ -263,10 +263,30 @@ describe('the ball goes where the hand was aimed, round the iron (lane/motion-du
     for (let y = -0.3; y <= 0.2; y += 0.002) { const r = ironGuardR(y); if (r > 0) expect(Math.hypot(r - IRON_GUARD.r, Math.max(0, y - IRON_GUARD.y))).toBeGreaterThanOrEqual(0.12 + 0.019); expect(r).toBeLessThanOrEqual(last + 1e-9); last = r; }
     expect(ironGuardR(0.15)).toBe(0); expect(ironGuardR(-0.7)).toBe(0); expect(ironGuardR(-0.35)).toBeGreaterThan(0.4);   // over it, far under it, beside the net
   });
+  it('nor on the way down: inside the seen ring by the same room, never past its middle, and asked for nothing over it or under it', () => {
+    for (let y = -0.16; y <= 0.14; y += 0.002) { const r = ironGuardIn(y); expect(r).toBeGreaterThan(0.12); if (r < Infinity) expect(Math.hypot(r - IRON_GUARD.r, y - IRON_GUARD.y)).toBeGreaterThanOrEqual(0.12 + 0.019); }
+    expect(ironGuardIn(0.15)).toBe(Infinity); expect(ironGuardIn(-0.2)).toBe(Infinity);
+    expect(mode).toContain("inBy = phase === 'resolve' && r < IRON_GUARD.r && (over || finishVariant === 'reverse')");   // a ball that is not over it yet is held out in front, never pulled through
+  });
   it('both work on the arm alone, last, for the player\'s own live slam: the press, the window and the contact are asked nothing', () => {
     expect(mode).toContain('    ballToAim(); roundTheIron();\n'); expect(mode.match(/ballToAim\(\)/g)).toHaveLength(2); expect(mode.match(/roundTheIron\(\)/g)).toHaveLength(2);
     const a = mode.slice(mode.indexOf('function ballToAim'), mode.indexOf('function handIkApply'));
-    expect(a).not.toMatch(/qteAccuracy|slamNow|setWin|contactPunch|jamSec =|qteHit =|root\.position/); expect(a).toMatch(/turn === 'player' && !replaying && !lob\.live && !whole\.on && finishVariant !== 'reverse'/);
+    expect(a).not.toMatch(/qteAccuracy|slamNow|setWin|contactPunch|jamSec =|qteHit =|root\.position/); expect(a).toMatch(/turn === 'player' && !replaying && !lob\.live && !whole\.on && !switchBlocked\(\)/); expect(a).toContain("const need = over || finishVariant === 'reverse' || dz <= 0 ? 0 :");
     expect(a).toContain("phase === 'resolve' && overLeg === 'down'");   // the leg of the dunk before this one is not this one's
   });
+});
+
+describe('the reverse goes in over the middle (lane/motion-dunks)', () => {
+  const near = (p: { x: number; y: number; z: number }): number => Math.hypot(Math.hypot(p.x, p.z) - IRON_GUARD.r, p.y - IRON_GUARD.y);
+  it('from where the press finds the ball to the hole: never in the bar, held while he turns, down once he has', () => {
+    for (const from of [{ x: -0.01, y: 0.36, z: 0.18 }, { x: -0.07, y: 0.3, z: 0.27 }, { x: 0.1, y: 0.2, z: 0.4 }]) for (const turned of [0.05, 0.16, 0.25]) for (const hz of [20, 60]) {
+      const out = { x: 0, y: 0, z: 0 }; let last = 9, held = 9;
+      for (let t = 1 / hz; t < 0.5; t += 1 / hz) {
+        expect(reverseWay(from, t, t < turned ? -1 : t - turned, out)).toBe(true); expect(near(out)).toBeGreaterThan(IRON_GUARD.gap - 1e-6);
+        if (t < turned) held = Math.min(held, out.y); last = out.y;
+      }
+      expect(held).toBeGreaterThanOrEqual(0.164); expect(last).toBeCloseTo(0.03, 6); expect(Math.hypot(out.x, out.z)).toBeLessThan(1e-9);
+    }
+  });
+  it('a ball still under and outside the ring is not led through it', () => expect(reverseWay({ x: 0, y: 0, z: 0.5 }, 0.1, -1, { x: 0, y: 0, z: 0 })).toBe(false));
 });

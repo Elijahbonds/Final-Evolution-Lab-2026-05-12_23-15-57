@@ -185,6 +185,22 @@ export function ironGuardR(y: number): number {
   if (d > 0) return IRON_GUARD.r + Math.sqrt(IRON_GUARD.gap * IRON_GUARD.gap - d * d);
   return (IRON_GUARD.r + IRON_GUARD.gap) * Math.max(0, Math.min(1, 1 + (d + IRON_GUARD.netM) / 0.15));
 }
+/** …and once it is over: how far from the ring's middle the ball in the hand may be on its way down, to clear the bar's inside (Infinity: any distance). */
+export function ironGuardIn(y: number): number {
+  const d = y - IRON_GUARD.y; return d >= IRON_GUARD.gap || d <= -IRON_GUARD.gap ? Infinity : IRON_GUARD.r - Math.sqrt(IRON_GUARD.gap * IRON_GUARD.gap - d * d);
+}
+
+/** THE REVERSE'S WAY IN. He has the ball over the hole at the press and then turns his back to it for a fifth of a second; the over-the-ring path leaves the reverse out, so
+ *  nothing led the ball and the arm swung it back out over the iron and in through the bar. It goes over the middle while he turns, clear of the bar, and straight down once
+ *  the turn lets it (`turnedSec`: how long ago, negative while he turns). Metres from the ring's middle, `from` where the press found it; false: too low outside the ring to lead. */
+export const REVERSE_WAY = { inSec: 0.14, holdM: 0.165, downMps: 2.4, endM: 0.03 } as const;
+export function reverseWay(from: V3, sec: number, turnedSec: number, out: V3): boolean {
+  const r0 = Math.hypot(from.x, from.z); if (r0 > IRON_GUARD.r - 0.1 && from.y < IRON_GUARD.y + IRON_GUARD.gap) return false;
+  const u = Math.max(0, Math.min(1, sec / REVERSE_WAY.inSec)), k = u * u * (3 - 2 * u); out.x = from.x * (1 - k); out.z = from.z * (1 - k);
+  const held = from.y + (REVERSE_WAY.holdM - from.y) * k; out.y = Math.max(Math.min(held, REVERSE_WAY.endM), held - REVERSE_WAY.downMps * Math.max(0, turnedSec));
+  const r = r0 * (1 - k); if (r > IRON_GUARD.r - IRON_GUARD.gap) out.y = Math.max(out.y, IRON_GUARD.y + Math.sqrt(Math.max(0, IRON_GUARD.gap ** 2 - (r - IRON_GUARD.r) ** 2)));
+  return true;
+}
 
 export function overRingFollows(leg: OverRingLeg | null): boolean {
   return leg === 'in' || leg === 'down';
