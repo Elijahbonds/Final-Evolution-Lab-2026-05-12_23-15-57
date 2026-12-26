@@ -27,10 +27,10 @@ export function scalpPicture(skin: (a: number, b: number, p: V3) => number, s: S
     const x = id.map((v) => UV[v * 2] * size - 0.5), y = id.map((v) => UV[v * 2 + 1] * size - 0.5), A = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]); if (Math.abs(A) < 1e-9) continue;
     const x0 = Math.max(0, Math.ceil(Math.min(...x) - 0.01)), x1 = Math.min(size - 1, Math.floor(Math.max(...x) + 0.01)), y0 = Math.max(0, Math.ceil(Math.min(...y) - 0.01)), y1 = Math.min(size - 1, Math.floor(Math.max(...y) + 0.01));
     for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
-      const o = j * size + i; if (has[o]) continue;
+      const o = j * size + i; if (out[o] === 255) continue;
       const b1 = ((i - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (j - y[0])) / A, b2 = ((x[1] - x[0]) * (j - y[0]) - (i - x[0]) * (y[1] - y[0])) / A, b0 = 1 - b1 - b2; if (b0 < -0.001 || b1 < -0.001 || b2 < -0.001) continue;
       const p = [0, 1, 2].map((k) => P[id[0] * 3 + k] * b0 + P[id[1] * 3 + k] * b1 + P[id[2] * 3 + k] * b2) as V3, [a, b] = angOf(p[0], p[1], p[2]), k = skin(a, b, p);
-      has[o] = 1; out[o] = Math.round(255 * Math.min(1, k <= 0 ? 0 : k * (1 - 0.3 * (1 - k) * hash(o, 7))));
+      has[o] = 1; out[o] = Math.max(out[o], Math.round(255 * Math.min(1, k <= 0 ? 0 : k * (1 - 0.3 * (1 - k) * hash(o, 7)))));   // (where two pieces of skin share a place on the picture, the one with hair or cloth on it has it)
     }
   }
   for (let g = 0; g < GROW; g++) { const was = has.slice(); for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const o = j * size + i; if (was[o]) continue; for (const q of [i ? o - 1 : -1, i < size - 1 ? o + 1 : -1, o - size, o + size]) if (q >= 0 && q < was.length && was[q]) { out[o] = out[q]; has[o] = 1; break; } } }
