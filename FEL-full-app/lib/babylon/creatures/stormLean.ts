@@ -14,7 +14,7 @@ import type { AbstractEngine, AbstractMesh, BaseTexture, Material, Nullable, Sce
 import { stormLights } from './stormWater';
 
 /** How strongly the sky, the sun, the wet stone's cool sheen (what its reflections gave it), the court's bounce, the wet shine and the storm's rim light it, matched by eye to the computer's material in the same fight. Looks only. [new, this lane] */
-export const LEAN = { sky: 0.8, fill: 0.16, wet: 0.88, sun: 0.42, bounce: 0.22, shine: 0.5, rim: 0.55, glow: 1.25 } as const;
+export const LEAN = { sky: 1.0, fill: 0.16, wet: 0.25, sun: 0.42, bounce: 0.22, shine: 0.5, rim: 0.55, glow: 1.15 } as const;
 /** The water's noise: random numbers on a square this wide, joined softly by the sampler. */
 export const NOISE = 64;
 export function leanNoise(n: number = NOISE): Uint8Array {
@@ -27,10 +27,12 @@ const PLUGIN = 'FELStormLean', ON = 'defined(FEL_STORM_LEAN) && defined(UV2) && 
 const f = (x: number) => x.toFixed(3);
 export class StormLeanPlugin extends MaterialPluginBase {
   noise: BaseTexture | null = null;
-  constructor(material: Material) { super(material, PLUGIN, 281, { FEL_STORM_LEAN: false }); this.registerForExtraEvents = true; this._enable(true); }
+  /** The painted map: some devices hand it over already in linear light, some do not. */
+  map: BaseTexture | null = null;
+  constructor(material: Material) { super(material, PLUGIN, 281, { FEL_STORM_LEAN: false, FEL_STORM_LEAN_GAMMA: false }); this.registerForExtraEvents = true; this._enable(true); }
   getClassName(): string { return 'StormLeanPlugin'; }
   isCompatible(): boolean { return true; }
-  prepareDefinesBeforeAttributes(defines: Record<string, unknown>): void { defines.FEL_STORM_LEAN = !!this.noise; defines._needNormals = true; defines._needUVs = true; }   // unlit materials leave the normals out
+  prepareDefinesBeforeAttributes(defines: Record<string, unknown>): void { defines.FEL_STORM_LEAN = !!this.noise; defines.FEL_STORM_LEAN_GAMMA = !!this.map?.gammaSpace; defines._needNormals = true; defines._needUVs = true; }   // unlit materials leave the normals out
   isReadyForSubMesh(): boolean { return !this.noise || this.noise.isReady(); }
   getActiveTextures(list: BaseTexture[]): void { if (this.noise) list.push(this.noise); }
   hasTexture(t: BaseTexture): boolean { return this.noise === t; }
@@ -71,13 +73,17 @@ export class StormLeanPlugin extends MaterialPluginBase {
           vec2 felP = vFelFlow.xy; float felT = felStorm.x;
           float felD = 0.52 * texture2D(felNoise, vec2(felP.x * 26.0 + 40.5, felP.y * 2.2 - felT * 5.5 + 0.5) * ${(1 / NOISE).toFixed(6)}).r
             + 0.33 * texture2D(felNoise, vec2(felP.x * 61.0 + 9.5, felP.y * 5.0 - felT * 9.5 + 0.5) * ${(1 / NOISE).toFixed(6)}).r
-            + 0.15 * texture2D(felNoise, vec2(felP.x * 120.0 + 0.5, felP.y * 16.0 - felT * 24.0 + 0.5) * ${(1 / NOISE).toFixed(6)}).r;
+            + 0.075;   // the finest threads are smaller than a phone's pixel: their average
           float felKeep = felD - (vFelFlow.z * 0.86 - 0.06); if (felKeep < 0.0) discard;
           float felFoam = clamp((felD - 0.5) / 0.22, 0.0, 1.0); if (vFelFlow.z > 0.06) felFoam = max(felFoam, 0.45 * (1.0 - clamp(felKeep / 0.13, 0.0, 1.0)));
           felC = (vec3(0.055, 0.185, 0.270) + felFoam * vec3(0.62, 0.62, 0.57)) * vFelLit.rgb + (vec3(0.010, 0.025, 0.035) + felFoam * vec3(0.03, 0.04, 0.05)) * (1.0 + 4.0 * vFelAdd.w);
         } else {
-          vec3 felA = baseColor.rgb * baseColor.rgb; float felG = baseColor.a * baseColor.a;
-          felC = felA * vFelLit.rgb + mix(vec3(1.0, 0.48, 0.13), vec3(1.0, 0.80, 0.42), felG) * (felG * vFelLit.w * ${f(LEAN.glow)});   // the hotter the paler
+          vec3 felA = baseColor.rgb;
+          #ifdef FEL_STORM_LEAN_GAMMA
+          felA = pow(felA, vec3(2.2));
+          #endif
+          float felG = baseColor.a * baseColor.a;
+          felC = felA * vFelLit.rgb + mix(vec3(1.0, 0.42, 0.10), vec3(1.0, 0.64, 0.22), felG) * (felG * vFelLit.w * ${f(LEAN.glow)});   // the hotter the paler
         }
         color.rgb = felC + vFelAdd.rgb;
         #endif
@@ -96,10 +102,10 @@ export class StormLeanPlugin extends MaterialPluginBase {
 RegisterClass('BABYLON.StormLeanPlugin', StormLeanPlugin);
 
 /** The phone's material over a file's painted map. Dispose with `dispose(true, false)`: the map stays the file's, the noise goes with the material. */
-export function stormLean(scene: Scene, name: string, map: BaseTexture): StandardMaterial {
-  const m = new StandardMaterial(name, scene), p = new StormLeanPlugin(m), noise = RawTexture.CreateRGBATexture(leanNoise(), NOISE, NOISE, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
-  noise.name = `${name}_noise`; noise.wrapU = noise.wrapV = Texture.WRAP_ADDRESSMODE; noise.anisotropicFilteringLevel = 1; map.anisotropicFilteringLevel = 1;
-  m.diffuseTexture = map; m.disableLighting = true; m.specularColor.set(0, 0, 0); m.backFaceCulling = true; p.noise = noise; m.markDirty(true);
+export function stormLean(scene: Scene, name: string, map: BaseTexture & { updateSamplingMode?(mode: number): void }): StandardMaterial {
+  const m = new StandardMaterial(name, scene), p = new StormLeanPlugin(m), noise = RawTexture.CreateRGBATexture(leanNoise(), NOISE, NOISE, scene, true, false, Texture.BILINEAR_SAMPLINGMODE);
+  noise.name = `${name}_noise`; noise.wrapU = noise.wrapV = Texture.WRAP_ADDRESSMODE; noise.anisotropicFilteringLevel = 1; map.anisotropicFilteringLevel = 1; map.updateSamplingMode?.(Texture.BILINEAR_SAMPLINGMODE);
+  m.diffuseTexture = map; m.disableLighting = true; m.specularColor.set(0, 0, 0); m.backFaceCulling = true; p.noise = noise; p.map = map; m.markDirty(true);
   m.onDisposeObservable.add(() => noise.dispose());
   return m;
 }

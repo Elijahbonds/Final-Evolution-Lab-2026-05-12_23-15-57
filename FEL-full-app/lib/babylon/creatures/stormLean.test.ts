@@ -26,13 +26,13 @@ describe('stormLean', () => {
     expect(mean).toBeGreaterThan(0.47); expect(mean).toBeLessThan(0.53);
     for (let k = 0; k < 4; k++) { const n = v.filter((x) => x >= k / 4 && x < (k + 1) / 4 + (k === 3 ? 1 : 0)).length / v.length; expect(n).toBeGreaterThan(0.2); expect(n).toBeLessThan(0.3); }
     // running for as long as the clock goes before it starts again, the flow is back on the same spot of the map
-    for (const speed of [5.5, 9.5, 24]) expect((512 * speed) % NOISE).toBe(0);
+    for (const speed of [5.5, 9.5]) expect((512 * speed) % NOISE).toBe(0);
   });
 
   it('the same water as the computer: how thick it must be, where it foams, its colours', () => {
     const s = new Scene(new NullEngine()), of = (p: { getCustomCode(t: string, l?: ShaderLanguage): Record<string, string> | null }) => Object.values(p.getCustomCode('fragment', ShaderLanguage.GLSL)!).join('\n');
     const phone = of(new StormLeanPlugin(new StandardMaterial('a', s))), computer = of(new StormWaterPlugin(new PBRMaterial('b', s)));
-    for (const bit of ['* 0.86 - 0.06', '(felD - 0.5) / 0.22', 'felKeep / 0.13', 'vec3(0.055, 0.185, 0.270) + felFoam * vec3(0.62, 0.62, 0.57)', 'felP.y * 2.2 - felT * 5.5', 'felP.y * 5.0 - felT * 9.5', 'felP.y * 16.0 - felT * 24.0']) { expect(phone, bit).toContain(bit); expect(computer, bit).toContain(bit); }
+    for (const bit of ['* 0.86 - 0.06', '(felD - 0.5) / 0.22', 'felKeep / 0.13', 'vec3(0.055, 0.185, 0.270) + felFoam * vec3(0.62, 0.62, 0.57)', 'felP.y * 2.2 - felT * 5.5', 'felP.y * 5.0 - felT * 9.5']) { expect(phone, bit).toContain(bit); expect(computer, bit).toContain(bit); }
     expect(new StormLeanPlugin(new StandardMaterial('c', s)).getCustomCode('fragment', ShaderLanguage.WGSL)).toBeNull(); s.dispose();
   });
 

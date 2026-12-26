@@ -23,7 +23,7 @@ const px = Buffer.alloc(W * H * 4);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   const i = y * W + x, b = bend(fine.data, x, y, 1) * 0.6 + bend(wide.data, x, y, 3) * 0.4, g = Math.max(lin(glow.data[i * 3]), lin(glow.data[i * 3 + 1]), lin(glow.data[i * 3 + 2]));
   const k = (1 - HOLLOW * (1 - orm.data[i * 3] / 255)) * (1 + (b > 0 ? Math.min(EDGE_MAX, b * EDGE) : -Math.min(CRACK_MAX, -b * CRACK)));
-  for (let c = 0; c < 3; c++) px[i * 4 + c] = Math.min(255, Math.round(255 * Math.min(1, lin(color.data[i * 3 + c]) * k) ** 0.5));   // squared again in the shader
+  for (let c = 0; c < 3; c++) px[i * 4 + c] = Math.min(255, Math.round(255 * Math.min(1, lin(color.data[i * 3 + c]) * k) ** (1 / 2.2)));
   px[i * 4 + 3] = Math.round(255 * Math.min(1, g) ** 0.5);
 }
 const png = await sharp(px, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer(); if (look) fs.writeFileSync(look, png);
