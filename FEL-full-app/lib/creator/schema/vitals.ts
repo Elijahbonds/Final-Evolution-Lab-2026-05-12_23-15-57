@@ -32,6 +32,7 @@
 
 import type { RatedRow, SectionTable } from './types';
 import { COSMETIC_CLAMP } from '../../babylon/core/playFrame';
+import { SILHOUETTE_HEIGHT_SCALE, heightSilhouetteOn } from '../../babylon/core/heightSilhouetteSwitch';
 
 const percent = (r: readonly [number, number]) => [Math.round(r[0] * 100), Math.round(r[1] * 100)] as const;
 
@@ -70,6 +71,15 @@ export function normalizeVitals(vitals: Record<string, unknown> | null | undefin
   return out;
 }
 
+/** Quality Phase 2 height silhouette: while ui.heightSilhouette is on, the Height row offers the wider range. Off: the row as authored. */
+function silhouetteHeightRow(row: RatedRow): RatedRow {
+  const min = row.min, max = row.max;
+  return Object.defineProperties({ ...row }, {
+    min: { enumerable: true, get: () => heightSilhouetteOn() ? Math.round(SILHOUETTE_HEIGHT_SCALE[0] * 100) : min },
+    max: { enumerable: true, get: () => heightSilhouetteOn() ? Math.round(SILHOUETTE_HEIGHT_SCALE[1] * 100) : max },
+  });
+}
+
 /** 100 is the standard frame — what an untouched creator and a guest both are. */
 export const VITAL_DEFAULT = 100;
 
@@ -85,8 +95,8 @@ export const VITALS: SectionTable<RatedRow> = {
   section: 'vitals',
   title: 'Vitals',
   rows: [
-    dim('heightScale', 'Height', VITAL_RANGE.height,
-      'How tall your athlete looks, as a percent of standard. Cosmetic only: it changes the look, never how they play. Some modes show every athlete at 100.'),
+    silhouetteHeightRow(dim('heightScale', 'Height', VITAL_RANGE.height,
+      'How tall your athlete looks, as a percent of standard. Cosmetic only: it changes the look, never how they play. Some modes show every athlete at 100.')),
     dim('buildScale', 'Build', VITAL_RANGE.build,
       'How broad your athlete looks through the torso and limbs, as a percent of standard. Cosmetic only: it changes the look, never how they play.'),
     {

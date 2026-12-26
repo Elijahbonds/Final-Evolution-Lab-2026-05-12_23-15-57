@@ -15,6 +15,7 @@
 // the iris alone (the sclera never glows).
 
 import { EYE_DEFAULTS, EYE_RANGES, type CreatorEyes, type PupilShape } from '../../../creator/look/doc';
+import { builderTabsOn } from '../../../ui/closetBuilderTabs';
 
 /** The iris centres in UV (u right, v down), measured off the kit's eye texture (see the header). */
 export const EYE_CENTRES: readonly (readonly [number, number])[] = [[0.288, 0.708], [0.703, 0.298]];
@@ -34,6 +35,10 @@ export interface EyeParams {
   pupilSize: number;
   /** 0..1 */
   glow: number;
+  /** Quality Phase 2 builder tabs: the left eye's own pupil, only when the builder tabs are on and it is set */
+  leftPupil?: { pupil: PupilShape; pupilSize: number };
+  /** Quality Phase 2 builder tabs: the right eye's own pupil, only when the builder tabs are on and it is set */
+  rightPupil?: { pupil: PupilShape; pupilSize: number };
 }
 
 /** The look's eyes: the base's eye colour, the doc's eyes block, the defaults for the rest (clamped again). */
@@ -47,7 +52,20 @@ export function eyeParams(eyeColor: string | null | undefined, eyes: CreatorEyes
     pupil: e.pupil === 'slit' || e.pupil === 'none' ? e.pupil : 'round',
     pupilSize: cl(e.pupilSize, EYE_RANGES.pupilSize, EYE_DEFAULTS.pupilSize),
     glow: cl(e.glow, EYE_RANGES.glow, 0),
+    ...sidePupils(e, cl),
   };
+}
+
+function sidePupils(e: CreatorEyes, cl: (v: number | undefined, r: readonly [number, number], d: number) => number): Pick<EyeParams, 'leftPupil' | 'rightPupil'> {
+  if (!builderTabsOn()) return {};
+  const shared = e.pupil === 'slit' || e.pupil === 'none' ? e.pupil : 'round';
+  const sharedSize = cl(e.pupilSize, EYE_RANGES.pupilSize, EYE_DEFAULTS.pupilSize);
+  const one = (side: CreatorEyes['leftPupil']) => side ? {
+    pupil: side.pupil === 'slit' || side.pupil === 'none' || side.pupil === 'round' ? side.pupil : shared,
+    pupilSize: cl(side.pupilSize, EYE_RANGES.pupilSize, sharedSize),
+  } : undefined;
+  const left = one(e.leftPupil), right = one(e.rightPupil);
+  return { ...(left ? { leftPupil: left } : {}), ...(right ? { rightPupil: right } : {}) };
 }
 const isHex = (v: unknown): boolean => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
 const rgb = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
@@ -56,7 +74,10 @@ const smooth = (e0: number, e1: number, x: number) => { const t = clamp01((x - e
 
 /** A cache key: two looks with the same signature draw the same texels. */
 export function eyeSig(p: EyeParams): string {
-  return [p.iris, p.sclera, p.size, p.pupil, p.pupilSize, p.glow].join('|');
+  const base = [p.iris, p.sclera, p.size, p.pupil, p.pupilSize, p.glow].join('|');
+  if (!p.leftPupil && !p.rightPupil) return base;
+  const side = (x: EyeParams['leftPupil']) => (x ? `${x.pupil}:${x.pupilSize}` : '');
+  return `${base}|${side(p.leftPupil)}|${side(p.rightPupil)}`;
 }
 
 /** How much of a point (in iris units: 1 = the iris edge) is pupil. A slit is a tall ellipse (v is up and down the eye). */
@@ -86,8 +107,8 @@ export function drawEyes(p: EyeParams, size = EYE_TEX_SIZE): { albedo: Uint8Arra
     for (let x = 0; x < size; x++) {
       const u = (x + 0.5) / size;
       // the nearer eye
-      let best = Infinity, cu = 0, cv = 0;
-      for (const [eu, ev] of EYE_CENTRES) { const d = Math.hypot(u - eu, v - ev); if (d < best) { best = d; cu = eu; cv = ev; } }
+      let best = Infinity, cu = 0, cv = 0, eye = 0;
+      for (let i = 0; i < EYE_CENTRES.length; i++) { const [eu, ev] = EYE_CENTRES[i]; const d = Math.hypot(u - eu, v - ev); if (d < best) { best = d; cu = eu; cv = ev; eye = i; } }
       const dx = (u - cu) / R, dy = (v - cv) / R;
       const r = best / R;
       // sclera, darker towards the edge of the eyeball (it curves away)
@@ -99,7 +120,8 @@ export function drawEyes(p: EyeParams, size = EYE_TEX_SIZE): { albedo: Uint8Arra
         const f = fibre(Math.atan2(dy, dx));
         const k = (0.62 + 0.5 * f) * (1 - 0.55 * smooth(0.72, 1, r));   // fibres, and the dark limbal ring
         let pr = ir * k, pg = ig * k, pb = ib * k;
-        const pc = pupilCover(dx, dy, p.pupil, p.pupilSize, aa);
+        const side = eye === 0 ? p.leftPupil : p.rightPupil;
+        const pc = side ? pupilCover(dx, dy, side.pupil, side.pupilSize, aa) : pupilCover(dx, dy, p.pupil, p.pupilSize, aa);
         pr *= 1 - pc; pg *= 1 - pc; pb *= 1 - pc;
         cr += (pr - cr) * inIris; cg += (pg - cg) * inIris; cb += (pb - cb) * inIris;
         if (emissive) { const gk = p.glow * inIris * (1 - pc) * (0.75 + 0.25 * f); er = ir * gk; eg = ig * gk; eb = ib * gk; }
