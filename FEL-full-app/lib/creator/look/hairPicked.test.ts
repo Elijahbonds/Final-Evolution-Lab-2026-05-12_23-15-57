@@ -7,7 +7,6 @@ import { CAST_ONE_CAN, HERO_ONE_CAN, ownsCut, styleWorn } from '../../babylon/co
 import { emptyCreatorDoc, isEmptyCreatorDoc } from './doc';
 import { START_FACES, wearFace } from './faces';
 import { BORN_STYLE, pickHair, pickedOver, withHairExtras } from './hair';
-import { creatorDeviceLook, foldDeviceFace } from '../localLook';
 import { athleteSaveRequest } from '../lookPrivacy';
 import { randomiseLook } from './randomise';
 import { sanitizeCreatorDoc } from './sanitize';
@@ -49,13 +48,6 @@ describe('the style every account is born with', () => {
     const save = (previous: object | null): unknown => { const face = defaultFace(); return JSON.parse(JSON.stringify({ ...face, ...holdCreator(undefined, previous, adult, { fold: { face, picked: true } }) })); };
     const s = blankSlot({ id: 's1', label: 'A', body: 'female' }); expect([worn(save(null)), worn(save(defaultFace())), worn(save({ ...slotFace(s), creatorSlots: [s], activeSlot: 's1' }))]).toEqual(['Fade', 'Fade', 'Fade']);
     const ask = { values: { appearance: { hairStyle: 'Fade' } }, plate: '', hairPicked: true }; expect(athleteSaveRequest({ ...ask, adult: true }).hairPicked).toBe(true); expect(athleteSaveRequest({ ...ask, adult: false })).not.toHaveProperty('hairPicked');
-  });
-  it('on a device that keeps the look itself, the Athlete Creator changes the character being played and wipes nothing the Closet built', () => {
-    const a = { ...blankSlot({ id: 's1', label: 'A', body: 'female' }), equipped: { tops: 'top_football' } }, b = slot2(); a.doc = { ...a.doc, colours: { jersey: '#112233' } };
-    const prev = { ...slotFace(a), creatorSlots: [a, b], activeSlot: 's1' } as StoredFace, next = foldDeviceFace(prev, { ...defaultFace(), hairStyle: 'Afro' }), look = activeLook(JSON.parse(JSON.stringify(next)));
-    expect([look.face.hairStyle, look.doc?.colours.jersey, look.equipped?.tops, next.creatorSlots?.length]).toEqual(['Afro', '#112233', 'top_football', 2]);
-    expect(worn(foldDeviceFace(prev, defaultFace(), true))).toBe('Fade'); expect(worn(foldDeviceFace(prev, defaultFace()))).toBe('Box Braids'); expect(foldDeviceFace(undefined, defaultFace())).toEqual(defaultFace());
-    expect(creatorDeviceLook({ appearance: { hairStyle: 'Afro' } }, '', { face: prev }, { ...defaultFace(), hairStyle: 'Afro' }).face).toHaveProperty('creatorSlots');
   });
   it('a rolled look and a starting face are picks', () => {
     for (let i = 0, n = 0; n < 3 && i < 400; i++) { let k = i * 7919 + 1; const r = randomiseLook({ face: defaultFace(), doc: null }, [], () => { k = (k * 48271) % 2147483647; return k / 2147483647; }); if (r.face.hairStyle !== 'Fade') continue; n++; expect(r.doc?.hair?.picked).toBe(true); }

@@ -16,7 +16,7 @@ import CreatorEditor from '@/components/creator/editor/creator-editor';
 import { bindPreview, bindFace } from '@/lib/creator/editor/previewBinding';
 import { clipForChoice } from '@/lib/creator/schema/animations';
 import { LookConsent } from '@/components/creator/look-consent';
-import { creatorDeviceLook, overlayDeviceLook, readConsent, readLocalLook, writeConsent, writeLocalLook, type StoredConsent } from '@/lib/creator/localLook';
+import { editDeviceLook, overlayDeviceLook, readConsent, readLocalLook, writeConsent, writeLocalLook, type CreatorScreen, type StoredConsent } from '@/lib/creator/localLook';
 import { athleteSaveRequest, decideLookHold } from '@/lib/creator/lookPrivacy';
 import { canFor, styleWorn } from '@/lib/babylon/core/heroOneWho';
 import { heroOneHere, readHeroOne } from '@/lib/babylon/core/playerBody';
@@ -60,6 +60,8 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
   /** lane/builder-bar: the player picked the hair style. Beside the style every account is born with, that is the difference between a Fade and her own hair */
   const [hairPicked, setHairPicked] = useState(false);
   const ready = useRef(false);
+  /** The screen as the device's look last saw it. Only what differs from this is ever written there (editDeviceLook). */
+  const written = useRef<CreatorScreen>({ values: {}, plate: '', face: bindFace(undefined) });
 
   const entry = SIDEBAR.find((s) => s.key === openKey) ?? SIDEBAR[6];
 
@@ -110,9 +112,11 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
         const filled = overlayDeviceLook(body.values as Values, typeof body.plate === 'string' ? body.plate : '', local, hold);
         const nextValues: Values = {};
         for (const [section, rows] of Object.entries(filled.values)) if (rows) nextValues[section] = rows;
+        const picked = hold.uploadFace ? body.hairPicked === true : activeLook(local?.face).doc?.hair?.picked === true;
+        written.current = { values: nextValues, plate: filled.plate, face: bindFace(nextValues.appearance), picked };
         setValues(nextValues);
         setPlate(filled.plate);
-        setHairPicked(hold.uploadFace ? body.hairPicked === true : activeLook(local?.face).doc?.hair?.picked === true);
+        setHairPicked(picked);
         ready.current = true;
       } catch { /* offline: the editor still works, it just starts empty */ }
     })();
@@ -120,10 +124,15 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
   }, []);
 
   // Under 18 the server never keeps the face. Write it here so a refresh before Finalize still has it.
-  useEffect(() => {
-    if (!ready.current) return;
-    writeLocalLook(creatorDeviceLook(values, plate, readLocalLook(), bindFace(values.appearance), hairPicked));
+  // Opening the page writes nothing: this copy holds every character the player made, and may be the only one.
+  const keep = useCallback((always: boolean) => {
+    const now: CreatorScreen = { values, plate, face: bindFace(values.appearance), picked: hairPicked }, prev = readLocalLook();
+    if (!always && JSON.stringify([now.values, now.plate, !!now.picked]) === JSON.stringify([written.current.values, written.current.plate, !!written.current.picked])) return;
+    const next = editDeviceLook(prev, written.current, now);
+    if (next !== prev) writeLocalLook(next);
+    written.current = now;
   }, [values, plate, hairPicked]);
+  useEffect(() => { if (ready.current) keep(false); }, [keep]);
 
   const doSave = useCallback(async () => {
     setSaving(true); setSaveNote(''); setServerIssues([]);
@@ -157,8 +166,8 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
     } finally {
       setSaving(false);
     }
-    writeLocalLook(creatorDeviceLook(values, plate, readLocalLook(), bindFace(values.appearance), hairPicked));
-  }, [values, plate, consent, isAdult, hairPicked]);
+    keep(true);
+  }, [values, plate, consent, isAdult, keep]);
 
   const onChange = useCallback((section: string, rowId: string, next: RowValue) => {
     setValues((v) => ({ ...v, [section]: { ...(v[section] ?? {}), [rowId]: next } }));
