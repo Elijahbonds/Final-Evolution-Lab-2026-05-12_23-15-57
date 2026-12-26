@@ -3,3 +3,5 @@ NOT landed. lib/babylon/core/heroOnePaint.ts belongs to lane/builder-bar, which 
 round1-rejected.patch  against finish-release 374c72a47. Seen in the 1v1: right on brows, beard, lips; turned tan brick red and brown burgundy. Do not use.
 make-round2.py         writes round two onto builder-bar's file as of 512b12b27:  python3 make-round2.py <in.ts> <out.ts> HUE BLOOD DEEPKEEP DEEPCON GLOW FILL
                        settings being pictured: v1 0.40 1.5 0.40 1.20 1.5 1.15 | v2 0.50 1.5 0.35 1.10 2.2 1.30 | v3 0.45 1.8 0.30 1.05 3.0 1.45
+round2-on-9645fb05b.patch  the final mix as it stands, against builder-bar's 9645fb05b: hue .50, blood 1.6 on lips and nose only, deep: glow 3.0, fill 1.45.
+                       heroOneDress.test.ts and castPaint.test.ts pass on it. This mix itself has not been pictured yet.
