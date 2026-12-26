@@ -141,7 +141,7 @@ export function sparse(P: readonly V3[], tol: number): number[] {
   return [...keep].sort((a, b) => a - b);
 }
 
-export interface LockLook { /** a short hair standing on skin or a bed: lit as the place it grows on. By its own face the few that stand up looked away from the eye and drew black (fineShade.ts) */ short?: boolean; band: number; wide: number; shade?: number; streak?: number; chain?: number; /** the last share of the sheet it shows */ v1?: number; v0?: number; flat?: boolean; tol?: number; alpha?: (t: number) => number; /** soon as wide as it gets */ blunt?: boolean; /** it starts among other hair: no thinning and no shadow at its root */ inner?: boolean; /** the shade it leaves the hair under it with (a share of its own) */ from?: number; along0?: number }
+export interface LockLook { /** a field of coils: half the band across it, so its coils are twice as big */ big?: boolean; /** a short hair standing on skin or a bed: lit as the place it grows on. By its own face the few that stand up looked away from the eye and drew black (fineShade.ts) */ short?: boolean; band: number; wide: number; shade?: number; streak?: number; chain?: number; /** the last share of the sheet it shows */ v1?: number; v0?: number; flat?: boolean; tol?: number; alpha?: (t: number) => number; /** soon as wide as it gets */ blunt?: boolean; /** it starts among other hair: no thinning and no shadow at its root */ inner?: boolean; /** the shade it leaves the hair under it with (a share of its own) */ from?: number; along0?: number }
 const mixV = (a: V3, b: V3, t: number): V3 => (t <= 0 ? a : [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]);
 /** One flat lock along a path, its face turned the way N looks, a little bowed. `at`: where along the whole hair this piece starts (0..1) and ends. */
 export function lock(c: Ctx, P: readonly V3[], N: readonly V3[], o: LockLook, at: [number, number] = [0, 1]): void {
@@ -153,7 +153,7 @@ export function lock(c: Ctx, P: readonly V3[], N: readonly V3[], o: LockLook, at
     // (a phone's wide flat strand bends with the head across its width too: over the corner of the forehead its edge stood out like a folded card)
     const hug = (e: V3): V3 => { if (c.tier !== 'mobile' || P[i][1] < c.k.L.ear.y) return e; const [a, b] = angOf(P[i][0], P[i][1], P[i][2]), [ea, eb] = angOf(e[0], e[1], e[2]), most = c.k.r(ea, eb) + Math.max(0, len(P[i]) - c.k.r(a, b)) + 0.0008, l = len(e); return l > most ? scale(e, most / l) : e; };
     const row = three ? [g.vert(gp(add(add(P[i], side, -w), n, -w * 0.22)), norm(add(n, side, -0.45)), fineU(o.band, 0), v), g.vert(gp(add(P[i], n, w * 0.1)), n, fineU(o.band, 0.5), v), g.vert(gp(add(add(P[i], side, w), n, -w * 0.22)), norm(add(n, side, 0.45)), fineU(o.band, 1), v)]
-      : [g.vert(gp(hug(add(P[i], side, -w))), norm(add(n, side, -0.35)), fineU(o.band, 0), v), g.vert(gp(hug(add(P[i], side, w))), norm(add(n, side, 0.35)), fineU(o.band, 1), v)];
+      : [g.vert(gp(hug(add(P[i], side, -w))), norm(add(n, side, -0.35)), fineU(o.band, o.big ? 0.25 : 0), v), g.vert(gp(hug(add(P[i], side, w))), norm(add(n, side, 0.35)), fineU(o.band, o.big ? 0.75 : 1), v)];
     if (j) for (let q = 0; q + 1 < row.length; q++) g.I.push(last[q], last[q + 1], row[q + 1], last[q], row[q + 1], row[q]);
     last = row;
   }));
@@ -287,14 +287,14 @@ export function packed(c: Ctx, all: readonly { P: V3[]; N: V3[] }[], D: number):
 }
 
 /** Loose curls (or single hairs) standing off a surface: `at(i)` gives a root, the way out, a length. */
-export function curls(c: Ctx, n: number, at: (i: number) => { p: V3; n: V3; long: number; wide: number; shade?: number; lean?: V3; chain?: number; streak?: number } | null, band: number = FB.curl, kind: 0 | 1 = 0): void {
+export function curls(c: Ctx, n: number, at: (i: number) => { p: V3; n: V3; long: number; wide: number; shade?: number; lean?: V3; chain?: number; streak?: number } | null, band: number = FB.curl, kind: 0 | 1 = 0, /** a field of coils: this share of the sheet's height on each, from anywhere on it */ span?: number): void {
   const g = c.g;
   for (let i = 0; i < n; i++) {
     const q = at(i); if (!q) continue;
     const t0 = norm(add(cross(q.n, [hash(i, 31) - 0.5, hash(i, 32) - 0.5, hash(i, 33) - 0.5]), q.n, 0)), dir = norm(add(add(q.n, t0, 0.9 * (hash(i, 34) - 0.2)), q.lean ?? [0, 0, 0])), side = norm(cross(dir, add(q.n, t0, 0.3))), face = norm(add(q.n, dir, 0.2)), bend = add(scale(dir, 0.55), t0, 0.25 * (hash(i, 35) - 0.5));
     const pts: V3[] = [add(q.p, q.n, -0.001), add(q.p, bend, q.long), add(q.p, dir, q.long)], w = q.wide / 2, flip = hash(i, 36) < 0.5; let last: number[] = [];
     g.with({ chain: q.chain ?? -1, kind, streak: q.streak ?? 0 }, () => pts.forEach((p, j) => {
-      const row = [-1, 1].map((s) => g.vert({ p: add(p, side, s * w * [0.8, 1, 0.8][j]), alpha: 1, shade: (q.shade ?? 1) * [0.6, 0.9, 1][j], along: j / 2 }, norm(add(face, side, s * 0.4)), fineU(band, flip ? (1 - s) / 2 : (1 + s) / 2), [0.02, 0.5, 0.98][j]));
+      const row = [-1, 1].map((s) => g.vert({ p: add(p, side, s * w * [0.8, 1, 0.8][j]), alpha: 1, shade: (q.shade ?? 1) * [0.6, 0.9, 1][j], along: j / 2 }, norm(add(face, side, s * 0.4)), fineU(band, span ? hash(i, 38) * 0.5 + (1 + s) / 4 : flip ? (1 - s) / 2 : (1 + s) / 2), span ? hash(i, 37) + span * [0, 0.5, 1][j] : [0.02, 0.5, 0.98][j]));
       if (j) g.I.push(last[0], last[1], row[1], last[0], row[1], row[0]); last = row;
     }));
   }
