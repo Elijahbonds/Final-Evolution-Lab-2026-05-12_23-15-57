@@ -29,6 +29,19 @@ const INIT = `(() => {
     sc.onBeforeActiveMeshesEvaluationObservable.add(() => { for (const [n, p, k, q, r] of pose) { if (n.isDisposed()) continue; n.position.copyFrom(p); n.scaling.copyFrom(k); if (q && n.rotationQuaternion) n.rotationQuaternion.copyFrom(q); else if (!q) n.rotation.copyFrom(r); } }); };
   // TRACE=1: every body's hips and lowest foot bone against the floor in each fifth played frame, and frames exactly as play drew them
   window.__tr = {}; window.__trPics = {}; let trN = 0;
+  // EYES=1: the picture waits, 0.6 s at most, until the player is not blinking (the log says when it was taken)
+  window.__eyesOpen = (dev) => { const h = dev.hero && dev.hero(); if (!h) return true; for (const m of dev.scene.meshes) { const t = m.morphTargetManager; if (!t || !m.isDescendantOf(h)) continue; for (let i = 0; i < t.numTargets; i++) { const q = t.getTarget(i); if (/blink/i.test(q.name) && q.influence > 0.12) return false; } } return true; };
+  // FEET=1: every played frame, how far each of the player's ankles is turned from its rest (degrees) and its height over the root; W: his wrists, left then right, each
+  // [the whole turn, the bend alone]; O: the most turned ankle of every other body near the court, by its name; and the clips on the player (* = the clip turns the feet itself)
+  window.__feet = (g, dev) => { if (window.__freeze) return; const h = dev.hero && dev.hero(); if (!h) return; const L = (window.__feetLog ||= []), sc = dev.scene, top = (n) => { while (n.parent) n = n.parent; return n; }; let F = window.__feetOf;
+    const jointsOf = (sk, re) => sk.bones.flatMap((b) => { const m = re.exec(b.name), n = m && b.getTransformNode(); if (!n || !n.rotationQuaternion) return []; const q = n.rotationQuaternion.clone(); b.getRestMatrix().decompose(n.scaling.clone(), q, n.position.clone()); return [[m[1][0], n, q.normalize()]]; });
+    const turn = (n, q) => { const c = n.rotationQuaternion; return Math.round(2 * Math.acos(Math.min(1, Math.abs(c.x * q.x + c.y * q.y + c.z * q.z + c.w * q.w) / Math.hypot(c.x, c.y, c.z, c.w))) * 57.2958); };
+    const along = (q) => { const l = Math.hypot(q.x, q.y, q.z, q.w), x = q.x / l, y = q.y / l, z = q.z / l, w = q.w / l; return [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)]; }, bend = (n, q) => { const a = along(n.rotationQuaternion), b = along(q); return Math.round(Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * 57.2958); };
+    if (!F || F.h !== h || (L.length % 60) === 0) { const sk = sc.meshes.find((m) => m.skeleton && m.isDescendantOf(h)); if (!sk) return; F = window.__feetOf = { h, feet: jointsOf(sk.skeleton, /(Left|Right)Foot$/), hands: jointsOf(sk.skeleton, /(Left|Right)Hand$/), others: new Map() };
+      for (const m of sc.meshes) if (m.skeleton && m.isEnabled() && !m.isDescendantOf(h) && !F.others.has(m.skeleton)) { const j = jointsOf(m.skeleton, /(Left|Right)Foot$/); if (j.length === 2) F.others.set(m.skeleton, [top(m).name + '#' + top(m).uniqueId, j, top(m)]); } }
+    const row = [+g.toFixed(3)]; for (const [s, n, q] of F.feet) row.push(s, turn(n, q), +(n.getAbsolutePosition().y - h.getAbsolutePosition().y).toFixed(2));
+    row.push('W', F.hands.map(([, n, q]) => [turn(n, q), bend(n, q)]), 'O', Object.fromEntries([...F.others.values()].filter(([, , r]) => r.isEnabled()).map(([k, j]) => [k, Math.max(...j.map(([, n, q]) => turn(n, q)))])));
+    row.push(sc.animationGroups.filter((a) => a.isPlaying && a.targetedAnimations.some((t) => t.target && t.target.isDescendantOf && t.target.isDescendantOf(h))).map((a) => { const w = a.animatables && a.animatables[0] ? a.animatables[0].weight : a.weight; return a.name.split(/[|:]/).pop() + (a.targetedAnimations.some((t) => F.feet.some((x) => x[1] === t.target) && /rotation/i.test(t.animation.targetProperty)) ? '*' : '') + '@' + (+w).toFixed(2); }).join(' ')); L.push(row); };
   window.__trace = (g, dev, e) => { if (trN++ % 5 || window.__freeze) return; const sc = dev.scene, seen = new Set(), hero = dev.hero && dev.hero();
     for (const m of sc.meshes) if (m.skeleton && m.isEnabled()) { const y = {}; let up = null; for (const b of m.skeleton.bones) { const t = b.getTransformNode(), k = b.name.replace(/^.*:/, ''); if (t && /^(Hips|LeftFoot|RightFoot|LeftToeBase|RightToeBase)$/.test(k)) { const at = t.getAbsolutePosition(); y[k] = at.y; if (k === 'Hips') up = t; } }
       if (!up || y.LeftFoot === undefined || seen.has(up.uniqueId)) continue; seen.add(up.uniqueId); let r = up, mine = false; for (; r; r = r.parent) if (r === hero) mine = true;
@@ -57,7 +70,7 @@ const INIT = `(() => {
       navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
       if (!${process.env.NO_JUMP ? 1 : 0} && !/slalom/.test(location.search)) vt = Math.max(vt, 3e5);   // (the Slalom moves its rider by the whole jump: 11 km downhill, where skin and hair fight over the last millimetre) the same time of day in every run: a load takes a different while each time, and a sway reads the clock
       window.__t0 = performance.now(); window.__at = ${Number(process.env.AT ?? 5)};
-      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (${process.env.TRACE ? 1 : 0}) window.__trace(g, dev, e); if (g >= window.__at && !window.__freeze) { window.__freeze = true; window.__hold(dev.scene); } });
+      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (${process.env.TRACE ? 1 : 0}) window.__trace(g, dev, e); if (${process.env.FEET ? 1 : 0}) window.__feet(g, dev); if (g >= window.__at && !window.__freeze && (!${process.env.EYES ? 1 : 0} || g > window.__at + 0.6 || window.__eyesOpen(dev))) { window.__froze = +g.toFixed(2); window.__freeze = true; window.__hold(dev.scene); } });
   };
   let ph; Object.defineProperty(window, '__phase', { get: () => ph, set: (v) => { const first = v === 'playing' && ph !== 'playing'; ph = v; if (first) { window.__reseed(); window.__go(); } } });
 })()`;
@@ -78,6 +91,7 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
     await ctx.addInitScript({ content: INIT });
     const p = await ctx.newPage(); p.setDefaultTimeout(Math.max(20000, Math.min(240000, LIMIT - Date.now())));
     p.on('console', (m) => { if (/FEL-ONE|FEL-SET|\[FEL-SKY\]/.test(m.text())) console.log(`  [${name}] ${m.text().slice(0, 400)}`); });
+    const got = new Set<string>(); p.on('response', (r) => { const m = /models\/(.*\.glb)/.exec(r.url()); if (m) got.add(`${m[1]}${r.status() === 200 ? '' : ' HTTP ' + r.status()}`); });   // the body files the run asked for
     p.on('pageerror', (e) => console.log(`  [${name}] pageerror ${e.message.slice(0, 200)}`));
     const feel = encodeURIComponent(process.env.FEEL ?? '{}');
     await p.goto(`${process.env.PAGE}?mode=${mode}&perf=off&seed=7${place ? `&place=${place}&arena=${place}` : ''}&feel=${feel}${Q}`, { waitUntil: 'domcontentloaded' });
@@ -85,6 +99,7 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
     // asked from here, not by a timer in the page: the page's own timers stand still with its clock
     await until('!!(window.__freeze === true || window.__err)', Math.max(20000, Math.min(800000, LIMIT - Date.now() - 5000)), 'never reached AT');
     const err = await p.evaluate(() => (window as any).__err); if (err) { console.log(`${name} FAILED ${err}`); continue; }
+    if (process.env.FEET) { const L = await p.evaluate('window.__feetLog || []'); fs.writeFileSync(`${OUT}/${name}-feet.json`, JSON.stringify(L)); console.log(`${name} feet: ${(L as unknown[]).length} frames`); }
     const r = await p.evaluate(`(() => {
       const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), c = e.getRenderingCanvas(), obs = scene.onBeforeRenderObservable, kept = obs._observers;
       ${process.env.OLDKIT === '1' ? "for (const m of scene.meshes) if (/^Kit_tops_top_(basketball|football)/.test(m.name)) m.sideOrientation = 1 - m.sideOrientation;" : ''} obs._observers = []; scene.animationsEnabled = false; e.setHardwareScalingLevel(window.__hw);
@@ -96,10 +111,11 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
       const cam = scene.activeCamera, hero = window.__FEL_DEV__.hero && window.__FEL_DEV__.hero(), hp = hero && hero.getAbsolutePosition && hero.getAbsolutePosition();
       window.__kept = kept;
       for (const at of ${JSON.stringify((process.env.PICK ?? '').split(';').filter(Boolean))}) { const [x, y] = at.split(',').map(Number), k = window.__hw, h = scene.pick(x * k, y * k, (m) => m.isVisible && m.isEnabled(), false, cam); (audit.picked ||= []).push(at + ' ' + (h && h.hit ? h.pickedMesh.name + ' | ' + (h.pickedMesh.material || {}).name + ' at ' + h.pickedPoint.asArray().map((n) => n.toFixed(1)) : 'nothing')); }
-      return { url, audit: { ...audit, place: ${JSON.stringify(place ?? null)}, draws, meshes, texMb: Math.round(tex / 1048576), size: c.width + 'x' + c.height, camera: cam.globalPosition.asArray().map((n) => +n.toFixed(2)), hero: hp ? hp.asArray().map((n) => +n.toFixed(2)) : null } };
+      return { url, audit: { ...audit, at: window.__froze, place: ${JSON.stringify(place ?? null)}, draws, meshes, texMb: Math.round(tex / 1048576), size: c.width + 'x' + c.height, camera: cam.globalPosition.asArray().map((n) => +n.toFixed(2)), hero: hp ? hp.asArray().map((n) => +n.toFixed(2)) : null } };
     })()`) as { url: string; audit: Record<string, unknown> & { sky?: unknown; plainShare?: number; shadow?: unknown } };
     fs.writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
     fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify(r.audit, null, 1));
+    console.log(`${name} files ${[...got].join(' ')}`);
     if (r.audit.picked) console.log(`  [${name}] picked ${JSON.stringify(r.audit.picked)}`);
     console.log(`${name} ${r.audit.size} at ${sec()}: draws ${r.audit.draws} meshes ${r.audit.meshes} tex ${r.audit.texMb} MB; plain ${r.audit.plainShare}; sky ${JSON.stringify(r.audit.sky)}; cam ${JSON.stringify(r.audit.camera)}`);
     if (process.env.TRACE) { const q = await p.evaluate('({ tr: window.__tr, pics: window.__trPics })') as { tr: Record<string, [number, number, number][]>; pics: Record<string, string> }; for (const [k, u] of Object.entries(q.pics)) fs.writeFileSync(`${OUT}/${name}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));

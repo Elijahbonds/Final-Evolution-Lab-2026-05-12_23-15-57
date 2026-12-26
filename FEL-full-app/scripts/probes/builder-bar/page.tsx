@@ -1,6 +1,7 @@
 // lane/builder-bar: the Studio on a static page for ./shots.mts.
 //   studio.html?view=studio      the whole Closet (components/closet-view.tsx), its two answers served by the probe
 //   studio.html?view=stage       the stage alone; __look(<look>) dresses it, __cam(<numbers>) puts the camera somewhere exact
+import '../art-on/knobs';
 import { createElement as h, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import AvatarPreview, { type StudioApi } from '@/components/closet/avatar-preview';
