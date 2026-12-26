@@ -206,6 +206,11 @@ These are places where two statements can be laid side by side. Whether any is a
 5. The age line is a birth year and `> 18` (A3). The policy says "18 and over".
 6. `docs/DRAFT-coach-terms.md` and the live Coach Terms differ on the fee (A1).
 
+Draft replacement sentences for each of these, and for two more found on the way (date of birth missing from "Data We
+Collect"; the connection server and connection data), are in `docs/DRAFT-privacy-corrections.md` (2026-12-26). They
+are drafts for the owner to approve and counsel to read. Since 2026-12-26 live video needs both people's agreement
+during the session (`docs/COACH-LIVE.md`), which item 2 there reflects.
+
 ---
 
 ## Part B. Questions for counsel
