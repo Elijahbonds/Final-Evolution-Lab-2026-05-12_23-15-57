@@ -16,6 +16,7 @@ import {
 } from '@/lib/creator/look/hair';
 import { HAIR_COLORS } from '@/lib/closet/wearable-catalog';
 import { ColourRow } from './character-controls';
+import { COACH_HAIR_BLACK, COACH_HAIR_LABEL, faceMorphsOn } from '@/lib/babylon/core/faceMorphSwitch';
 
 export interface HairTabProps {
   style: string;
@@ -28,6 +29,8 @@ export interface HairTabProps {
   onExtras: (patch: Partial<Record<keyof CreatorHair, unknown>>, group?: string) => void;
   /** a raised hood or a helmet hides the hair: say so */
   covered?: boolean;
+  /** the builder's Hairstyle tab already offers Coily Taper above this tab */
+  coachAbove?: boolean;
 }
 
 const ACC_SWATCHES = ['#D4AF37', '#C0C0C0', '#B87333', '#F2EEE6', '#1A1A1A', '#00E5FF', '#FF3366', '#A855F7'];
@@ -68,6 +71,19 @@ export function HairTab(p: HairTabProps) {
         </div>
       </div>
       {p.covered && <div className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[12px] text-amber-200">Your hood or helmet is covering the hair right now.</div>}
+
+      {faceMorphsOn() && !p.coachAbove && (
+        <Section title="Coach hairstyle">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Coach hairstyle">
+            <Pill label={COACH_HAIR_LABEL} active={x.coachCoily === true} onClick={() => {
+              const next = x.coachCoily !== true;
+              p.onExtras(next ? { coachCoily: true } : { coachCoily: undefined });
+              if (next) p.onColour(COACH_HAIR_BLACK, 'colour:hair');
+            }} />
+          </div>
+          <p className="text-[12px] text-white/50">A short, tight coily top with a mid-high taper fade and a sharp lineup.</p>
+        </Section>
+      )}
 
       <Section title="Style">
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Hair packs">

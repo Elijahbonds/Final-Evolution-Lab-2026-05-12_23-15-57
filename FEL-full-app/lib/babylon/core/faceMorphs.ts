@@ -9,6 +9,7 @@
 
 import type { AbstractMesh } from '@babylonjs/core';
 import { isFaceMorphName, orderMorphNames } from '../../creator/look/faceMorphList';
+import { SIGNED_FACE_MORPHS, clampSigned, faceMorphsOn } from './faceMorphSwitch';
 
 export const FACE_MORPH_NAMES = ['faceLong', 'faceRound', 'faceSquare', 'faceHeart', 'faceDiamond', 'jawOpen', 'browRaise'] as const;
 export type FaceMorphName = typeof FACE_MORPH_NAMES[number];
@@ -51,9 +52,54 @@ const ALWAYS_3D_FIELDS = new Set<string>(['eyeColor']);
 
 export type FaceField = 'faceShape' | 'brows' | 'eyeShape' | 'mouth' | 'nose' | 'eyeColor';
 
+/** Quality Phase 2 face morphs: the nose, mouth, brow and eye-shape presets on the coach body's face morphs. Used only while
+ *  ui.closetFaceMorphs is on. The first option of each field is the untouched face. */
+export const COACH_FEATURE_WEIGHTS: Record<'brows' | 'eyeShape' | 'mouth' | 'nose', Record<string, FaceWeights>> = {
+  brows: {
+    Arched:   { browRaise: 0.35, browArch: 1 },
+    Straight: { browArch: -1 },
+    Thick:    { browDown: 1, browArch: -0.6 },
+    Thin:     { browRaise: 0.8 },
+    Bold:     { browRaise: 0.55, browArch: 1, browInnerUp: 0.35 },
+  },
+  eyeShape: {
+    Round:      { eyeOpen: 1, eyeTilt: -0.4 },
+    Monolid:    { eyeHood: 1, eyeOpen: -0.5 },
+    Hooded:     { eyeHood: 1, eyeOpen: 0.3 },
+    Upturned:   { eyeTilt: 1 },
+    Downturned: { eyeTilt: -1 },
+    Wide:       { eyeOpen: 1, eyeTilt: 0.5 },
+  },
+  mouth: {
+    Full:    { lipFullness: 1 },
+    Wide:    { mouthWidth: 1 },
+    Soft:    { lipFullness: 0.75, mouthWidth: -0.35 },
+    Defined: { mouthWidth: -1, mouthClosed: 1 },
+  },
+  nose: {
+    Rounded:  { noseLength: -0.5, noseWidth: 0.5 },
+    Wide:     { noseWidth: 1 },
+    Narrow:   { noseWidth: -1 },
+    Button:   { noseLength: -1 },
+    Aquiline: { noseBridge: 1, noseLength: 0.5 },
+  },
+};
+const COACH_BASELINE: Record<string, string> = { brows: 'Natural', eyeShape: 'Almond', mouth: 'Neutral', nose: 'Straight' };
+
+/** A face morph weight held to its own range: −1..1 for a signed morph while ui.closetFaceMorphs is on, else 0..1. */
+export function clampFaceWeight(name: string, v: number): number {
+  if (SIGNED_FACE_MORPHS.has(name) && faceMorphsOn()) return clampSigned(v);
+  return Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0));
+}
+
 /** True when picking `option` for `field` changes the 3D body (or is the field's untouched baseline). */
 export function faceOptionRenders(field: FaceField, option: string, finished = false): boolean {
   if (finished) return true;   // the finished bodies show every option of every field (heroOneDress FINISHED_FEATURES, finishedBrows.ts)
+  if (field !== 'faceShape' && field !== 'eyeColor' && faceMorphsOn()) {
+    if (COACH_BASELINE[field] === option) return true;
+    const table = COACH_FEATURE_WEIGHTS[field as keyof typeof COACH_FEATURE_WEIGHTS];
+    if (table && Object.prototype.hasOwnProperty.call(table, option)) return true;
+  }
   if (NO_3D_FIELDS.has(field)) return false;
   if (ALWAYS_3D_FIELDS.has(field)) return true;
   if (BASELINE[field] === option) return true;
@@ -97,15 +143,17 @@ export function resolveFaceWeights(i: FaceMorphInput): number[] {
  * is driven the moment it is in the GLB.
  */
 export function resolveFaceWeightMap(i: FaceMorphInput): Record<string, number> {
+  const on = faceMorphsOn();
+  const presets = on ? COACH_FEATURE_WEIGHTS : { brows: BROW_WEIGHTS, ...FEATURE_WEIGHTS };
   const w: FaceWeights = {
-    ...(FACE_SHAPE_WEIGHTS[i.faceShape ?? ''] ?? {}), ...(BROW_WEIGHTS[i.brows ?? ''] ?? {}),
-    ...(FEATURE_WEIGHTS.eyeShape[i.eyeShape ?? ''] ?? {}), ...(FEATURE_WEIGHTS.mouth[i.mouth ?? ''] ?? {}),
-    ...(FEATURE_WEIGHTS.nose[i.nose ?? ''] ?? {}),
+    ...(FACE_SHAPE_WEIGHTS[i.faceShape ?? ''] ?? {}), ...(presets.brows[i.brows ?? ''] ?? {}),
+    ...(presets.eyeShape[i.eyeShape ?? ''] ?? {}), ...(presets.mouth[i.mouth ?? ''] ?? {}),
+    ...(presets.nose[i.nose ?? ''] ?? {}),
   };
   if (i.sliders) for (const [k, v] of Object.entries(i.sliders)) if (v != null) w[k] = v;
   const out: Record<string, number> = {};
   for (const k of FACE_MORPH_NAMES) out[k] = 0;
-  for (const k of orderMorphNames(Object.keys(w))) out[k] = clamp01(w[k] ?? 0);
+  for (const k of orderMorphNames(Object.keys(w))) out[k] = on ? clampFaceWeight(k, w[k] ?? 0) : clamp01(w[k] ?? 0);
   return out;
 }
 
@@ -126,10 +174,14 @@ export function applyFaceMorphs(meshes: AbstractMesh[], weights: number[] | Reco
   for (const m of meshes) {
     const mgr = mgrOf(m);
     if (!mgr || mgr.numTargets === 0) continue;
+    if (faceMorphsOn()) (mgr as MorphMgr & { useTextureToStoreTargets?: boolean }).useTextureToStoreTargets = true;
     for (let t = 0; t < mgr.numTargets; t++) {
       const target = mgr.getTarget(t);
       if (byName) {
-        if (isFaceMorphName(target.name)) target.influence = clamp01((weights as Record<string, number>)[target.name] ?? 0);
+        if (isFaceMorphName(target.name)) {
+          const v = (weights as Record<string, number>)[target.name] ?? 0;
+          target.influence = faceMorphsOn() ? clampFaceWeight(target.name, v) : clamp01(v);
+        }
         continue;
       }
       const idx = (FACE_MORPH_NAMES as readonly string[]).indexOf(target.name);

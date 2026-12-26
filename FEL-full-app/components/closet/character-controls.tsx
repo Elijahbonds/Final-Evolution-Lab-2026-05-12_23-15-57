@@ -5,6 +5,7 @@
 // Pure presentation: every change goes back to the Closet, which records it as an undo step on the selected slot.
 
 import { COSMETIC_CLAMP } from '@/lib/babylon/core/playFrame';
+import { BUILDER_STANDING_M, SILHOUETTE_HEIGHT_M, heightSilhouetteOn } from '@/lib/babylon/core/heightSilhouetteSwitch';
 import {
   EYE_DEFAULTS, EYE_RANGES, HIDE_KEYS, PUPIL_SHAPES,
   type CreatorEyes, type HideKey, type PupilShape, type SlotBody, type SlotFrame,
@@ -65,8 +66,13 @@ export function BodyControls({ body, frame, scanOwned, numbersSaved, onBody, onF
       </div>
       {body !== 'scan' && (
         <div className="space-y-1.5">
-          <NumSlider label="Height" value={f.heightScale} min={COSMETIC_CLAMP.height[0]} max={COSMETIC_CLAMP.height[1]} step={0.005}
-            onChange={(v) => onFrame({ ...f, heightScale: v }, 'frame:height')} />
+          {heightSilhouetteOn() ? (
+            <NumSlider label="Height (m)" value={Number((BUILDER_STANDING_M * f.heightScale).toFixed(2))} min={SILHOUETTE_HEIGHT_M[0]} max={SILHOUETTE_HEIGHT_M[1]} step={0.01}
+              onChange={(v) => onFrame({ ...f, heightScale: v / BUILDER_STANDING_M }, 'frame:height')} />
+          ) : (
+            <NumSlider label="Height" value={f.heightScale} min={COSMETIC_CLAMP.height[0]} max={COSMETIC_CLAMP.height[1]} step={0.005}
+              onChange={(v) => onFrame({ ...f, heightScale: v }, 'frame:height')} />
+          )}
           <NumSlider label="Build" value={f.buildScale} min={COSMETIC_CLAMP.build[0]} max={COSMETIC_CLAMP.build[1]} step={0.005}
             onChange={(v) => onFrame({ ...f, buildScale: v }, 'frame:build')} />
           <p className="text-[12px] leading-snug text-white/50">

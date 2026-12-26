@@ -19,7 +19,8 @@ import {
   wearablesForSlot, getWearable, wearableLabel, type FaceConfig, type WearableSlot, type JerseyConfig,
 } from '@/lib/closet/wearable-catalog';
 import { FACE_MORPH_NAMES, faceFieldRenders, faceOptionRenders, type FaceField } from '@/lib/babylon/core/faceMorphs';
-import { faceMorphList } from '@/lib/creator/look/faceMorphList';
+import { SIGNED_FACE_MORPHS, faceMorphsOn } from '@/lib/babylon/core/faceMorphSwitch';
+import { closetFaceSliders } from '@/lib/creator/look/faceMorphList';
 import { accessoriesForEquipped, wornPartsForEquipped } from '@/lib/closet/wearableAccessories';
 import { CLOTH_KIT_SLOT, MAX_SLOTS, emptyCreatorDoc, type ClothKind, type CreatorCloth, type CreatorMark, type ColourSlot, type CreatorEyes, type CreatorHair, type CreatorPart, type CreatorShape, type CreatorSlotV2, type HideKey, type PaintLayer, type PaintRegion, type SlotBody, type SlotFrame } from '@/lib/creator/look/doc';
 import { readCreatorDoc, faceOnly, type StoredFace } from '@/lib/creator/look/storage';
@@ -42,6 +43,10 @@ import { HistoryStrip } from '@/components/closet/studio/history-strip';
 import { WalkthroughCard } from '@/components/closet/studio/walkthrough-card';
 import { walkthroughPlaces } from '@/components/closet/sideways';   // look pass C3 (ui.closetSideways)
 import { closetSidewaysOn } from '@/lib/ui/closetSideways';
+import { BUILDER_KEPT_TABS, BUILDER_TABS, builderStudioTab, builderTabsOn, type BuilderTabId } from '@/lib/ui/closetBuilderTabs';
+import { subscribeFeel } from '@/lib/feel-panel/feel';
+import { BuilderTabBar, BuilderPanel } from '@/components/closet/builder-tabs';
+import type { VoiceChoice } from '@/lib/creator/look/doc';
 import { STUDIO_SHOTS, type StudioFocus, type StudioTab } from '@/lib/creator/look/studio/framing';
 import { cycle, isFieldTarget, keyAction, type StudioAction } from '@/lib/creator/look/studio/input';
 import { isBigChange, jumpHistory, keepCopy, stripEntries, visibleEntries } from '@/lib/creator/look/studio/historyStrip';
@@ -187,7 +192,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   // CREATOR-PLAN phase 4c: the face sliders come from the morph targets the LOADED body carries (the preview reports them
   // on every spawn), so a morph baked into the GLB in phase 5 appears here without code; the forge's seven until it reports
   const [morphNames, setMorphNames] = useState<string[]>(() => [...FACE_MORPH_NAMES]);
-  const faceSliders = useMemo(() => faceMorphList(morphNames), [morphNames]);
+  const faceSliders = useMemo(() => closetFaceSliders(morphNames, faceMorphsOn()), [morphNames, faceMorphsOn()]);
   const finished = faceSliders.length > FACE_MORPH_NAMES.length;   // the body on the stage is a finished one: every option shows on it
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -218,6 +223,14 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   // look pass C3 (ui.closetSideways): read after mount (the feel panel lives in the browser)
   const [sideways, setSideways] = useState(false);
   useEffect(() => { setSideways(closetSidewaysOn()); }, []);
+  // Quality Phase 2 builder tabs (ui.closetBuilderTabs): off unless the Feel Panel turns it on.
+  const [builderOn, setBuilderOn] = useState(false);
+  const [builderTab, setBuilderTab] = useState<BuilderTabId | null>('body');
+  useEffect(() => {
+    const sync = () => setBuilderOn(builderTabsOn());
+    sync();
+    return subscribeFeel(sync);
+  }, []);
   const [openPaste, setOpenPaste] = useState(0);
   const [tapped, setTapped] = useState<{ region: PaintRegion; finest: PaintRegion; xy: { x: number; y: number } | null } | null>(null);
   const [walk, setWalk] = useState<WalkState>(WALK_DONE);
@@ -400,7 +413,10 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   const previewAccessories = useMemo(() => accessoriesForEquipped(equipped), [equipped]);
   const previewWornParts = useMemo(() => wornPartsForEquipped(equipped), [equipped]);
   const previewFace = useMemo(() => faceOnly(face) as FaceConfig, [face]);
-  const setF = (k: keyof FaceConfig, v: string) => setFace((p) => ({ ...p, [k]: v }));
+  const setF = (k: keyof FaceConfig, v: string) => {
+    setFace((p) => ({ ...p, [k]: v }));
+    if (k === 'hairStyle' && doc?.hair?.coachCoily) setHairExtras({ coachCoily: undefined });
+  };
   const setSlider = (k: string, v: number) => setFace((p) => ({ ...p, sliders: { ...(p.sliders ?? {}), [k]: v } }), `slider:${k}`);
   /** One kit colour on the Creator doc; null hands the slot back to the equipped item's own colour. */
   const setKitColour = (slot: ColourSlot, hex: string | null) => setFace((p) => {
@@ -457,6 +473,18 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
     return { ...p, creator: { ...d, eyes: e } };
   }, group);
   /** What the doc hides (phase 4a), as one undo step. */
+  const setEars = (colour: string | null, group?: string) => setFace((p) => {
+    const d = readCreatorDoc(p) ?? emptyCreatorDoc();
+    const out = { ...d };
+    if (colour) out.ears = { colour: colour.toUpperCase() }; else delete out.ears;
+    return { ...p, creator: out };
+  }, group);
+  const setVoice = (choice: VoiceChoice | null) => setFace((p) => {
+    const d = readCreatorDoc(p) ?? emptyCreatorDoc();
+    const out = { ...d };
+    if (choice) out.voice = { choice }; else delete out.voice;
+    return { ...p, creator: out };
+  });
   const setHide = (h: Partial<Record<HideKey, true>>) => setFace((p) => {
     const d = readCreatorDoc(p) ?? emptyCreatorDoc();
     return { ...p, creator: { ...d, flags: { ...d.flags, hide: h } } };
@@ -520,7 +548,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
     const l = newLayer(doc?.paint ?? [], type, colours, over);
     if (!l) { cue('deny'); toast.error('The paint budget is full.'); return; }
     editPaint((ls) => [...ls, l]);
-    setTab('paint'); setLayerSel(l.id); setTapped(null);
+    if (builderOn) setBuilderTab(null); setTab('paint'); setLayerSel(l.id); setTapped(null);
   };
   const events: StudioEvents = {
     onTapBody: ({ region, finest, xy }) => {
@@ -531,7 +559,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
         setTapped(null);
       } else setTapped({ region, finest, xy });
     },
-    onTapPart: (id) => { setTab('parts'); setPartSel(id); setTapped(null); },
+    onTapPart: (id) => { if (builderOn) setBuilderTab(null); setTab('parts'); setPartSel(id); setTapped(null); },
     onTapEmpty: () => { setTapped(null); if (tab === 'parts') setPartSel(null); if (tab === 'paint') setLayerSel(null); },
     onMovePart: (id, at, group) => editParts((ps) => updatePart(ps, id, at), group),
     onTransformPart: (id, patch, group) => editParts((ps) => updatePart(ps, id, patch), group),
@@ -545,7 +573,14 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
     switch (a) {
       case 'undo': setHist(undo); cue('undo'); break;
       case 'redo': setHist(redo); cue('undo'); break;
-      case 'prevTab': case 'nextTab': setTab((t) => cycle(STUDIO_TABS, t, a === 'nextTab' ? 1 : -1)); break;
+      case 'prevTab': case 'nextTab':
+        if (builderOn) {
+          const order: string[] = [...BUILDER_TABS.map((b) => b.id), ...BUILDER_KEPT_TABS];
+          const next = cycle(order, builderTab ?? tab, a === 'nextTab' ? 1 : -1);
+          const b = BUILDER_TABS.find((x) => x.id === next);
+          if (b) { setBuilderTab(b.id); setTab(builderStudioTab(b.id)); } else { setBuilderTab(null); setTab(next as StudioTab); }
+        } else setTab((t) => cycle(STUDIO_TABS, t, a === 'nextTab' ? 1 : -1));
+        break;
       case 'prevItem': case 'nextItem': {
         const dir = a === 'nextItem' ? 1 : -1;
         if (tab === 'parts' && doc?.parts.length) setPartSel((id) => cycle(doc.parts.map((p) => p.id), id ?? doc.parts[0].id, dir));
@@ -614,7 +649,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, slot.id, loading]);
   const walkStep = walkCurrent(walk);
-  useEffect(() => { const t = walkStep ? WALK_COPY[walkStep].tab : null; if (t) setTab(t); }, [walkStep]);
+  useEffect(() => { const t = walkStep ? WALK_COPY[walkStep].tab : null; if (t) setTab(t); if (t && builderOn) setBuilderTab(null); }, [walkStep]);
   /** What Before shows: the selected character as it was opened or last saved. */
   const beforeLook: PreviewLook | null = useMemo(() => {
     const b = compare ? baseline.current.get(slot.id) : null;
@@ -828,6 +863,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               setFace((p) => ({ ...p, ...partial }));
               setScanning(false);
               setTab('face');
+              if (builderOn) setBuilderTab('features');
               toast.success(adult
                 ? 'Avatar built from your scan — review and Save Look.'
                 : 'Built on this device. Your look is not uploaded.');
@@ -838,6 +874,11 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
           {/* the tabs stick flush to the top of the editor (-top-4 takes back its padding: nothing shows above them), and
               on a phone they are ONE row that scrolls sideways — two rows of chips hid a third of the 390 × 844 editor
               (seen 2026-10-06: the Clothing list's rows cut behind them) */}
+          {builderOn ? (
+          <BuilderTabBar tab={builderTab} onTab={(t) => { setBuilderTab(t); setTab(builderStudioTab(t)); }} kept={<>
+            {BUILDER_KEPT_TABS.map((k) => <Chip key={k} label={{ parts: 'Parts', paint: 'Paint', clothes: 'Clothing', wear: 'Wearables', skins: 'Card Skins' }[k]} active={builderTab === null && tab === k} onClick={() => { setBuilderTab(null); setTab(k); }} accent={k === 'skins' ? '#A855F7' : '#00E5FF'} />)}
+          </>} />
+          ) : (
           <div className="sticky -top-4 z-20 -mx-4 mb-4 flex gap-2 bg-[#0a0a0f] px-4 py-2 shadow-[0_6px_10px_-6px_rgba(0,0,0,0.8)] max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap [&>*]:shrink-0">
             <Chip label="Face" active={tab === 'face'} onClick={() => setTab('face')} />
             <Chip label="Hair" active={tab === 'hair'} onClick={() => setTab('hair')} />
@@ -851,8 +892,36 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             <Chip label="Card Skins" active={tab === 'skins'} onClick={() => setTab('skins')} accent="#A855F7" />
             {bar && !studioEdit && <Chip label="My characters" active={false} onClick={() => mineRef.current?.scrollIntoView({ block: 'start' })} />}
           </div>
+          )}
 
-          {bar && tab === 'face' && (
+          {builderOn && builderTab && (
+            <BuilderPanel tab={builderTab} face={face} doc={doc} sliders={faceSliders}
+              sketch={<div className="rounded-xl border border-white/10 bg-white/[0.02] py-3"><FacePreview face={face} accent={accent} /></div>}
+              body={<BodyControls body={slot.body} frame={slot.frame ?? null} scanOwned={scanOwned} numbersSaved={consent.saveLookNumbers && adult}
+                onBody={(b) => setSlot((s) => ({ ...s, body: b }))}
+                onFrame={(f: SlotFrame | null, g?: string) => setSlot((s) => { const n = { ...s }; if (f) n.frame = f; else delete n.frame; return n; }, g)}
+                {...(studioEdit ? { studioEdit: true } : {})} />}
+              shape={<ShapeTab shape={doc?.shape ?? emptyCreatorDoc().shape} presentation={slot.presentation?.scale ?? null}
+                onShape={setShape} onPresentation={setPresentation} locks={shapeLocks} onLocks={setShapeLocks} onRoll={rollShape}
+                canUndo={canUndo(hist)} canRedo={canRedo(hist)} onUndo={() => setHist(undo)} onRedo={() => setHist(redo)}
+                numbersSaved={consent.saveLookNumbers && adult} {...(studioEdit ? { studioEdit: true } : {})} />}
+              hair={<HairTab style={face.hairStyle} colour={face.hairColor} extras={doc?.hair} coachAbove
+                onStyle={(st) => setF('hairStyle', st)}
+                onColour={(h, g) => setFace((p) => ({ ...p, hairColor: h }), g)}
+                onExtras={setHairExtras}
+                covered={hairCover(doc, { accessories: previewAccessories, wornParts: previewWornParts }) === 'hide'} />}
+              onFace={setF}
+              onSlider={setSlider}
+              onEyes={setEyes}
+              onHair={setHairExtras}
+              onHide={setHide}
+              onEars={setEars}
+              onVoice={setVoice}
+              onSkin={(h, g) => setFace((p) => ({ ...p, skinTone: h }), g)}
+              onEyeColour={(h, g) => setFace((p) => ({ ...p, eyeColor: h }), g)} />
+          )}
+
+          {!builderOn && bar && tab === 'face' && (
             <div className="space-y-6">
               <BodyControls body={slot.body} frame={slot.frame ?? null} scanOwned={scanOwned} numbersSaved={consent.saveLookNumbers && adult}
                 onBody={(b) => setSlot((s) => ({ ...s, body: b }))}
@@ -876,7 +945,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             </div>
           )}
 
-          {!bar && tab === 'face' && (
+          {!builderOn && !bar && tab === 'face' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
               {/* the 2D sketch: where the face options without a 3D shape yet still show */}
               <div className="rounded-xl border border-white/10 bg-white/[0.02] py-3"><FacePreview face={face} accent={accent} /></div>
@@ -939,7 +1008,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
                   {faceSliders.map(({ key, label }) => (
                     <label key={key} className="flex items-center gap-3 text-xs text-white/70">
                       <span className="w-24 shrink-0">{label}</span>
-                      <input type="range" min={0} max={100} value={Math.round(((face.sliders?.[key] ?? 0) as number) * 100)}
+                      <input type="range" min={faceMorphsOn() && SIGNED_FACE_MORPHS.has(key) ? -100 : 0} max={100} value={Math.round(((face.sliders?.[key] ?? 0) as number) * 100)}
                         onChange={(e) => setSlider(key, Number(e.target.value) / 100)} className="w-full accent-cyan-400" aria-label={label} />
                       <span className="w-8 text-right tabular-nums text-white/50">{Math.round(((face.sliders?.[key] ?? 0) as number) * 100)}</span>
                     </label>
@@ -950,7 +1019,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             </motion.div>
           )}
 
-          {tab === 'shape' && (
+          {!builderOn && tab === 'shape' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <ShapeTab shape={doc?.shape ?? emptyCreatorDoc().shape} presentation={slot.presentation?.scale ?? null}
                 onShape={setShape} onPresentation={setPresentation} locks={shapeLocks} onLocks={setShapeLocks} onRoll={rollShape}
@@ -959,7 +1028,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             </motion.div>
           )}
 
-          {tab === 'parts' && (
+          {(!builderOn || builderTab === null) && tab === 'parts' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <PartsTab parts={doc?.parts ?? []} onChange={setParts} accent={previewPalette.accent}
                 canUndo={canUndo(hist)} canRedo={canRedo(hist)} onUndo={() => setHist(undo)} onRedo={() => setHist(redo)}
@@ -967,7 +1036,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             </motion.div>
           )}
 
-          {tab === 'paint' && (
+          {(!builderOn || builderTab === null) && tab === 'paint' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <PaintTab layers={doc?.paint ?? []} suit={doc?.flags.suit ?? false} onChange={setPaint} onSuit={setSuit} accent={previewPalette.accent} marks={doc?.marks ?? []} onMarks={setPaintMarks}
                 canUndo={canUndo(hist)} canRedo={canRedo(hist)} onUndo={() => setHist(undo)} onRedo={() => setHist(redo)}
@@ -975,7 +1044,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             </motion.div>
           )}
 
-          {tab === 'hair' && (
+          {!builderOn && tab === 'hair' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <HairTab style={face.hairStyle} colour={face.hairColor} extras={doc?.hair}
                 onStyle={(st) => setF('hairStyle', st)}
@@ -985,18 +1054,18 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             </motion.div>
           )}
 
-          {tab === 'clothes' && (
+          {(!builderOn || builderTab === null) && tab === 'clothes' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <ClothesTab clothes={doc?.clothes ?? []} onChange={setClothes} accent={previewPalette.accent}
                 locks={clothLocks} onLocks={setClothLocks} onRoll={rollClothes}
                 canUndo={canUndo(hist)} canRedo={canRedo(hist)} onUndo={() => setHist(undo)} onRedo={() => setHist(redo)}
                 selectedId={clothSel} onSelect={setClothSel}
                 storeItems={{ tops: equipped.tops ? labelOf(equipped.tops) : null, shorts: equipped.shorts ? labelOf(equipped.shorts) : null, shoes: equipped.shoes ? labelOf(equipped.shoes) : null }}
-                onStore={() => setTab('wear')} />
+                onStore={() => { if (builderOn) setBuilderTab(null); setTab('wear'); }} />
             </motion.div>
           )}
 
-          {tab === 'wear' && (
+          {(!builderOn || builderTab === null) && tab === 'wear' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
               <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
                 <h3 className="mb-1 text-sm font-semibold text-white/80">Jersey ID</h3>
@@ -1072,7 +1141,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             </motion.div>
           )}
 
-          {tab === 'skins' && (
+          {(!builderOn || builderTab === null) && tab === 'skins' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <p className="mb-3 flex items-center gap-2 text-sm text-white/60"><Sparkles className="h-4 w-4 text-purple-400" /> Apply one of your Creator Cards as your avatar&apos;s aura skin.</p>
               {skins.length === 0 ? (

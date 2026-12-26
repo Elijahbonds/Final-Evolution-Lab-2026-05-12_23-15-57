@@ -323,7 +323,25 @@ export interface CreatorEyes {
   pupil?: PupilShape;
   pupilSize?: number;
   glow?: number;
+  /** Quality Phase 2 builder tabs: the left eye's own pupil. Optional, so an older look stays valid. */
+  leftPupil?: CreatorPupil;
+  /** Quality Phase 2 builder tabs: the right eye's own pupil. Optional, so an older look stays valid. */
+  rightPupil?: CreatorPupil;
 }
+
+/** Quality Phase 2 builder tabs: one eye's pupil, apart from the other eye's. */
+export interface CreatorPupil {
+  pupil?: PupilShape;
+  pupilSize?: number;
+}
+
+/** Quality Phase 2 builder tabs: the ears' own colour. */
+export interface CreatorEars { colour?: string }
+
+/** Quality Phase 2 builder tabs: the voice choices a look can keep. */
+export const VOICE_CHOICES = ['low', 'warm', 'bright', 'light'] as const;
+export type VoiceChoice = typeof VOICE_CHOICES[number];
+export interface CreatorVoice { choice: VoiceChoice }
 
 // ── CODE-BUILT CLOTHES (phase 4e, 2026-10-06; owner: "You should be able to change their clothing too.") ─────────────
 //
@@ -497,6 +515,10 @@ export interface CreatorHair {
   beard?: BeardStyle;
   /** the beard's colour (the hair colour when absent); dropped without a beard */
   beardColour?: string;
+  /** Quality Phase 2 builder tabs: how much of colour2 shows, 0..1 (0.5 is the tone's own amount); dropped without a colour2 */
+  highlightPct?: number;
+  /** Quality Phase 2 face morphs: the coach hairstyle (CoachHair_coily) is worn; read only while ui.closetFaceMorphs is on */
+  coachCoily?: true;
 }
 
 /** THE SKIN'S OWN MARKS (lane/builder-bar, 2026-12-25): optional, stored only when something is set, every amount 0..1. No picture: a few numbers,
@@ -530,6 +552,10 @@ export interface CreatorDoc {
   hair?: CreatorHair;
   /** lane/builder-bar (2026-12-25): what lives in the skin (freckles, moles, vitiligo, lines, stubble, scars, a flush) */
   skin?: CreatorSkin;
+  /** Quality Phase 2 builder tabs: the ears' colour; stored only when set. */
+  ears?: CreatorEars;
+  /** Quality Phase 2 builder tabs: the voice choice; stored only when set. */
+  voice?: CreatorVoice;
 }
 
 /** One saved character, v1 (phase 1): `label` through the jersey name rule, `doc` a full CreatorDoc. Still accepted by
@@ -585,7 +611,8 @@ export function isEmptyCreatorDoc(d: CreatorDoc): boolean {
     && !Object.keys(d.shape.face).length && !Object.keys(d.shape.body).length && !Object.keys(d.shape.girth ?? {}).length
     && !d.flags.suit
     && !Object.keys(d.flags.hide ?? {}).length && !Object.keys(d.eyes ?? {}).length && !d.clothes?.length
-    && !Object.keys(d.hair ?? {}).length && !Object.keys(d.skin ?? {}).length;
+    && !Object.keys(d.hair ?? {}).length && !Object.keys(d.skin ?? {}).length
+    && !Object.keys(d.ears ?? {}).length && !d.voice;
 }
 
 /** What the doc hides, resolved: `head` takes the ears, the eyes and the hair with it. */

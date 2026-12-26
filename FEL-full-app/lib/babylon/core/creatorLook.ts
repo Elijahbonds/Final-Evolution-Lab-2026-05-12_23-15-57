@@ -30,6 +30,7 @@ import { syncPaint } from '../creator/paint/renderPaint';
 import { bulkPushFor, syncShape } from '../creator/shape/renderShape';
 import { syncClothes } from '../creator/clothes/renderClothes';
 import { hairMeshOf } from '../creator/hair/renderHair';
+import { withEarPaint } from '../../ui/closetBuilderTabs';
 
 export interface CreatorLayers {
   /** JSON of the doc last applied (cheap change test for a live editor) */
@@ -74,7 +75,7 @@ export function applyCreatorLayers(
   // it alongside the body's own meshes (it is never pushed into spawn.meshes)
   const cloth = syncClothes(spawn, doc)?.mesh ?? null;
   const dressed = cloth ? { ...spawn, meshes: [...(spawn.meshes ?? spawn.root.getChildMeshes()), cloth] } : spawn;
-  syncPaint(dressed, doc);
+  syncPaint(dressed, withEarPaint(doc));
   if (!(prev && prev.sig === sig)) layersChanged(spawn, root, doc, worn, sig, summary);
   // SHAPE (phase 4b, 2026-10-06) on every call too, after the parts: the place decides the values (a standard-frame mode
   // plays the frame keys at 1.0), applyIdentity may have just re-set the root, and a part on a hand is scaled with it

@@ -18,12 +18,17 @@
 //   · `add`: a new mesh `Kit_<slot>_<item>` on the target garment's skeleton and parent, wearing a copy of its material renamed
 //     `<jersey|shorts>.<item>` (the Closet's tint lands by that prefix).
 // With both knobs at 0 nothing is fetched and nothing changes. A set that fails to load leaves the body exactly as it was.
-import { Mesh, VertexBuffer, VertexData } from '@babylonjs/core';
+import { Mesh, PBRMaterial, Texture, VertexBuffer, VertexData } from '@babylonjs/core';
 import type { AssetContainer, Skeleton } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_PHONE_KTX2_URL, KIT_BODY_URL, type BodyType } from './heroBody';
 import { isFrozenArena, sceneModeId } from '../scene/lookPolicy';
 import { lodSourceOf } from './lodSpec';
+import { kitOfFaceMorphCopy } from './faceMorphSwitch';
+import { heightSilhouetteOn, kitOfSilhouetteCopy } from './heightSilhouetteSwitch';
+import { isStandardFrame, playContextOf } from './playFrame';
+import { sourceOfFabricCopy, withoutFabric } from './clothingFabricSwitch';
+import { withoutAnatomicalSculpt } from './anatomicalSculptSwitch';
 import { NEW_JERSEYS } from './sportKitDefaults';
 import { applyInseamShade, joiningShare } from './inseamShade';
 import { printSafe } from './jerseyDecals';
@@ -39,7 +44,10 @@ export const KIT_GARMENT_SETS: Readonly<Record<GarmentSetKind, Readonly<Record<B
 
 /** Which kit body a file is (desktop or phone), or null for any other file. Pure. */
 export function kitBodyOf(url: string): BodyType | null {
+  url = withoutFabric(withoutAnatomicalSculpt(url));   // Quality Phase 2 clothing fabric: a fabric copy wears its body's garment sets
+  url = kitOfSilhouetteCopy(url) ?? url;   // Quality Phase 2 height silhouette: a silhouette copy wears its body's garment sets
   url = lodSourceOf(url);   // art-pipeline: a kit body's LOD file (`.lodN.glb`) wears its body's garment sets
+  url = kitOfFaceMorphCopy(url) ?? url;   // Quality Phase 2 face morphs: a kit body's face-morph copy wears its body's garment sets
   for (const sex of ['male', 'female'] as const) if (url === KIT_BODY_URL[sex] || url === KIT_BODY_MOBILE_URL[sex] || url === KIT_BODY_PHONE_KTX2_URL[sex]) return sex;   // (owner-picks-1208: + the KTX2 phone file)
   return null;
 }
@@ -53,7 +61,17 @@ export function garmentSetKnobs(): Record<GarmentSetKind, boolean> {
 export function garmentSetsFor(url: string, knobs: Record<GarmentSetKind, boolean>): string[] {
   const sex = kitBodyOf(url);
   if (!sex) return [];
-  return (['shorts', 'jerseys'] as const).filter((k) => knobs[k]).map((k) => KIT_GARMENT_SETS[k][sex]);
+  const sets = (['shorts', 'jerseys'] as const).filter((k) => knobs[k]).map((k) => KIT_GARMENT_SETS[k][sex]);
+  const sil = heightSilhouetteOn() && kitOfSilhouetteCopy(url) ? sets.map((u) => u.replace(/\.glb$/, '.silhouette.glb')) : sets;
+  // Quality Phase 2 clothing fabric: a fabric body copy takes the fabric copies of its garment sets.
+  if (sourceOfFabricCopy(url)) return sil.map((u) => u.replace(/\.glb$/, '.fabric.glb'));
+  return sil;
+}
+
+export interface SetFabricMaps {
+  color: { bytes: Uint8Array; mime: string } | null;
+  normal: { bytes: Uint8Array; mime: string } | null;
+  orm: { bytes: Uint8Array; mime: string } | null;
 }
 
 export interface SetGarment {
@@ -61,6 +79,8 @@ export interface SetGarment {
   positions: Float32Array; normals: Float32Array; uv: Float32Array | null; uv2: Float32Array | null;
   /** joint indices into `jointNames`, 4 a vertex */
   joints: Float32Array; weights: Float32Array; jointNames: string[]; indices: Uint32Array;
+  /** Quality Phase 2 clothing fabric: the set garment's own fabric maps, when the set file carries them. */
+  fabric?: SetFabricMaps;
 }
 
 const NCOMP: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
@@ -88,7 +108,24 @@ export function parseGarmentSet(buf: ArrayBuffer): SetGarment[] {
     if (node.mesh == null || node.skin == null) return;
     const mesh = json.meshes[node.mesh], g = mesh.extras?.felKitGarment, p = mesh.primitives[0];
     if (!g || !p) return;
+    const mat = p.material != null ? json.materials?.[p.material] : null;
+    const img = (texIdx: number | undefined) => {
+      if (texIdx == null) return null;
+      const tex = json.textures?.[texIdx];
+      const src = tex?.extensions?.EXT_texture_webp?.source ?? tex?.source;
+      const im = src != null ? json.images?.[src] : null;
+      if (!im || im.bufferView == null) return null;
+      const bv = json.bufferViews[im.bufferView];
+      const start = binOff + (bv.byteOffset ?? 0);
+      return { bytes: new Uint8Array(buf, start, bv.byteLength).slice(), mime: im.mimeType ?? 'image/png' };
+    };
+    const pbr = mat?.pbrMetallicRoughness;
+    const color = img(pbr?.baseColorTexture?.index);
+    const normal = img(mat?.normalTexture?.index);
+    const orm = img(pbr?.metallicRoughnessTexture?.index);
+    const fabric = color || normal || orm ? { color, normal, orm } : undefined;
     out.push({
+      ...(fabric ? { fabric } : {}),
       name: mesh.name, target: g.target, mode: g.mode, slot: g.slot, items: g.items ?? [], material: g.material,
       positions: read(p.attributes.POSITION), normals: read(p.attributes.NORMAL),
       uv: p.attributes.TEXCOORD_0 != null ? read(p.attributes.TEXCOORD_0) : null, uv2: p.attributes.TEXCOORD_1 != null ? read(p.attributes.TEXCOORD_1) : null,
@@ -175,6 +212,72 @@ export function applyGarmentSet(container: AssetContainer, set: readonly SetGarm
   return done;
 }
 
+const fabricTex = new WeakMap<object, Map<string, Texture>>();
+const fabricBlobUrls = new WeakMap<object, string[]>();
+function fabricTexture(scene: AssetContainer['scene'], map: { bytes: Uint8Array; mime: string }, key: string): Texture {
+  let cache = fabricTex.get(scene);
+  if (!cache) { cache = new Map(); fabricTex.set(scene, cache); }
+  let t = cache.get(key);
+  if (!t) {
+    const url = URL.createObjectURL(new Blob([map.bytes as BlobPart], { type: map.mime }));
+    let urls = fabricBlobUrls.get(scene);
+    if (!urls) {
+      urls = [];
+      fabricBlobUrls.set(scene, urls);
+      scene.onDisposeObservable?.addOnce(() => {
+        const list = fabricBlobUrls.get(scene);
+        if (!list) return;
+        for (const u of list) { try { URL.revokeObjectURL(u); } catch { /* noop */ } }
+        list.length = 0;
+        fabricBlobUrls.delete(scene);
+        fabricTex.delete(scene);
+      });
+    }
+    urls.push(url);
+    t = new Texture(url, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
+    cache.set(key, t);
+  }
+  return t;
+}
+
+/** Quality Phase 2 clothing fabric: put a fabric set garment's own maps on the body's garment material. */
+export function applySetFabric(container: AssetContainer, g: SetGarment, names: readonly string[], setUrl: string): void {
+  const f = g.fabric;
+  if (!f || !sourceOfFabricCopy(setUrl)) return;
+  const scene = container.scene;
+  for (const name of names) {
+    const m = container.meshes.find((x) => x.name === name) as Mesh | undefined;
+    const mat = m?.material;
+    if (!m || !(mat instanceof PBRMaterial)) continue;
+    const key = `${setUrl}|${g.name}`;
+    if (f.color) {
+      const t = fabricTexture(scene, f.color, key + '|c');
+      t.gammaSpace = true;
+      mat.albedoTexture = t;
+      mat.useAlphaFromAlbedoTexture = false;
+    }
+    if (f.normal) {
+      const t = fabricTexture(scene, f.normal, key + '|n');
+      t.gammaSpace = false;
+      mat.bumpTexture = t;
+      mat.invertNormalMapX = false;
+      mat.invertNormalMapY = false;
+    }
+    if (f.orm) {
+      const t = fabricTexture(scene, f.orm, key + '|o');
+      t.gammaSpace = false;
+      mat.metallicTexture = t;
+      mat.useRoughnessFromMetallicTextureGreen = true;
+      mat.useMetallnessFromMetallicTextureBlue = true;
+      mat.useAmbientOcclusionFromMetallicTextureRed = true;
+      mat.metallic = 1;
+      mat.roughness = 1;
+    }
+    mat.backFaceCulling = false;
+    m.metadata = { ...(m.metadata ?? {}), felClothingFabric: true };
+  }
+}
+
 const setCache = new Map<string, Promise<SetGarment[] | null>>();
 function fetchSet(url: string): Promise<SetGarment[] | null> {
   let p = setCache.get(url);
@@ -218,6 +321,7 @@ export async function loadGarmentSets(container: AssetContainer, url: string, kn
       mark('fel-kit:set-apply', `${u.split('/').pop()} ${g.name}`);
       try {
         const one = applyGarmentSet(container, [g]);
+        if (g.fabric) applySetFabric(container, g, [...one.replaced, ...one.added], u);
         r.replaced.push(...one.replaced); r.added.push(...one.added);
       } catch (e) { console.warn(`[FEL-KIT] garment set ${u} skipped ${g.name}: ${String((e as Error)?.message ?? e).slice(0, 120)}`); }
       mark('fel-kit:set-applied', `${u.split('/').pop()} ${g.name}`);
