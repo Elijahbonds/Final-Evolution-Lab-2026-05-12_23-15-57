@@ -91,7 +91,9 @@ export const OUTFITS: readonly OutfitDef[] = [
     colours: { primary: '#5B3A21', secondary: '#2C3A33', trim: '#C9A25A', metal: '#C9A25A' },
     trims: [TRIM_EDGE, TRIM_YOKE, TRIM_PLAIN],
     // the tailored file's cost (2026-12-26): one mesh, one material, three maps (1024 on desktop, 512 on a phone). The built stand-in is inside it too.
-    budget: { desktop: { tris: 16500, draws: 3, textureMB: 16.5 }, mobile: { tris: 16500, draws: 3, textureMB: 4.5 } },
+    // desktop texture raised 16.5 -> 49 MB (2026-12-26): the tailored file's base and normal maps went 1024 -> 2048 so the weave and
+    // the stitching read in the close-up (measured 47.88 MB; the ceiling is 80). The phone file is unchanged: three 512 maps.
+    budget: { desktop: { tris: 16500, draws: 3, textureMB: 49 }, mobile: { tris: 16500, draws: 3, textureMB: 4.5 } },
     requires: [],
   },
   {

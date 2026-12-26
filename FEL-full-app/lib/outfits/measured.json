@@ -57,24 +57,24 @@
   "adventurer_first": {
    "male": {
     "desktop": {
-     "tris": 16115,
+     "tris": 16427,
      "draws": 1,
-     "textureMB": 15.96
+     "textureMB": 47.88
     },
     "mobile": {
-     "tris": 16115,
+     "tris": 16427,
      "draws": 1,
      "textureMB": 3.99
     }
    },
    "female": {
     "desktop": {
-     "tris": 16369,
+     "tris": 16438,
      "draws": 1,
-     "textureMB": 15.96
+     "textureMB": 47.88
     },
     "mobile": {
-     "tris": 16369,
+     "tris": 16438,
      "draws": 1,
      "textureMB": 3.99
     }

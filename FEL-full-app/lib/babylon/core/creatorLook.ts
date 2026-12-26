@@ -95,6 +95,10 @@ export function applyCreatorLayers(
   // THE HAIR EXPANSION (2026-10-07): the code-built hair (applyIdentity built it just before) is shaped like a garment
   // (a bigger head carries its hair out with it); it is not painted
   const hair = hairMeshOf(root);
+  // THE TAILORED FILE IS NOT SHAPED HERE (measured 2026-12-26, docs/OUTFITS.md §9): handed to syncShape like a garment, the inflate
+  // moves each vertex along its OWN normal, and a tailored file is full of hard pieces (a buckle's wire, a hem's fold, a collar):
+  // at bulk 1.6 the buckle blew up into a ball and the seams tore. Its bulk has to come from the body under it (the body's own
+  // delta at the nearest skin vertex), which is the loader's job, not this pass's.
   syncShape(hair ? { ...dressed, meshes: [...(dressed.meshes ?? []), hair] } : dressed, doc);
   return summary;
 }

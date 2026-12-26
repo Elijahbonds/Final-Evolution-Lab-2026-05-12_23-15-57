@@ -17,7 +17,8 @@ import type { CreatorDoc } from '../../../creator/look/doc';
 import { TAILORED_CHANNELS, tailoredLook, type RGB3, type TailoredLook } from '../../../outfits/tailored';
 import { closetTailoredOn } from '../../../outfits/switches';
 import type { OutfitBodyKind } from '../../../outfits/types';
-import { GARMENT_Z_OFFSET } from '../../core/garmentFixes';
+/** The tailored cloth's depth bias: constant units only (see the material below). */
+export const TAILORED_Z_UNITS = -2;
 import { geometryKey, restSkin } from '../paint/surfaceMap';
 import { bodyMeshOf } from '../shape/renderShape';
 import { clothFieldOf } from './bodyField';
@@ -208,7 +209,11 @@ export function syncTailored(spawn: { root: TransformNode; skeleton?: Skeleton |
     mat.useRoughnessFromMetallicTextureAlpha = false; mat.useRoughnessFromMetallicTextureGreen = true; mat.useMetallnessFromMetallicTextureBlue = true; mat.useAmbientOcclusionFromMetallicTextureRed = true;
     mat.invertNormalMapX = !scene.useRightHandedSystem; mat.invertNormalMapY = scene.useRightHandedSystem;   // the glTF loader's rule for a file's normal map
     mat.backFaceCulling = false; mat.twoSidedLighting = true;
-    mat.zOffset = GARMENT_Z_OFFSET;
+    // NOT the kit garments' slope-scaled bias (garmentFixes GARMENT_Z_OFFSET as `zOffset`): this cloth is two-sided and has real
+    // thickness, and a slope-scaled offset pulls a steep face further forward than a flat one, so the INSIDE of every cuff, hem
+    // and fold won the depth test over the outside next to it and drew as black cracked strokes (measured on the Closet stage,
+    // which has no ink: strokes with zOffset -4, none with 0). A constant bias does the same job against the skin at a hem.
+    mat.zOffset = 0; mat.zOffsetUnits = TAILORED_Z_UNITS;
     mat.metadata = { felTailored: true };
     const mesh = new Mesh(`Tailored_${root.name}`, scene);
     const vd = new VertexData();

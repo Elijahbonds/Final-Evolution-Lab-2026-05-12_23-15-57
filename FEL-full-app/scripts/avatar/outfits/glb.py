@@ -93,7 +93,7 @@ def write(path, src, meshes, images, extras=None):
         data = images[key]; mime = 'image/png' if data[:4] == b'\x89PNG' else 'image/jpeg'
         imgs.append({'name': key, 'mimeType': mime, 'bufferView': view(data)}); texs.append({'name': key, 'source': len(imgs) - 1, 'sampler': 0})
     for m in meshes:
-        P = (m['P'] @ Minv[:3, :3].T + Minv[:3, 3]).astype(np.float32); N = m['N'] @ Minv[:3, :3].T; N = (N / np.linalg.norm(N, axis=1, keepdims=True)).astype(np.float32)
+        P = (m['P'] @ Minv[:3, :3].T + Minv[:3, 3]).astype(np.float32); N = m['N'] @ Minv[:3, :3].T; ln = np.linalg.norm(N, axis=1, keepdims=True); N = np.where(ln > 1e-9, N / np.maximum(ln, 1e-9), [0, 1, 0]).astype(np.float32)   # (a vertex of zero-area faces only has no normal)
         Wb = m['W']; top = np.argsort(-Wb, 1)[:, :4]; w = np.take_along_axis(Wb, top, 1); w = w / w.sum(1, keepdims=True); top = np.where(w > 0, top, top[:, :1])
         at = {'POSITION': accessor(P, 5126, 'VEC3', 34962, mm=True), 'NORMAL': accessor(N, 5126, 'VEC3', 34962), 'TEXCOORD_0': accessor(m['UV'].astype(np.float32), 5126, 'VEC2', 34962),
               'JOINTS_0': accessor(back[top].astype(np.uint8), 5121, 'VEC4', 34962), 'WEIGHTS_0': accessor(w.astype(np.float32), 5126, 'VEC4', 34962),

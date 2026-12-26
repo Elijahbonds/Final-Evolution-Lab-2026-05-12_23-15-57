@@ -107,18 +107,28 @@ def _hull(p):
     return np.array(lo[:-1] + up[:-1])
 
 # ── parts ──
-def part(name, P, F, W, chan, mat, slot, sharp=40, Bp=None):
-    return dict(name=name, P=np.asarray(P, float), F=np.asarray(F, np.int64), W=W, chan=chan, mat=mat, slot=slot, sharp=sharp, Bp=Bp)
+def part(name, P, F, W, chan, mat, slot, sharp=40, Bp=None, uvw=1.0, uvf=None):
+    """uvw: how much of the maps this part's faces get, against a seen outer face at 1 (one number, or one per face): the inside
+    of a hem and the trousers under a coat do not need the texels a yoke does."""
+    F = np.asarray(F, np.int64); return dict(name=name, P=np.asarray(P, float), F=F, W=W, chan=chan, mat=mat, slot=slot, sharp=sharp, Bp=Bp, uvw=np.broadcast_to(np.asarray(uvw, float), (len(F),)).copy(), uvf=uvf)   # uvf: its own unwrap, [face, corner, 2] in metres (a lofted piece knows its own flat pattern)
+
+def stand(body, off, off_cap=.42, relax=0):
+    """The body's surface stood `off` metres off the skin (per vertex), relaxed so the cloth bridges the hollows under it."""
+    o = np.minimum(np.broadcast_to(off, (len(body.P),)).astype(float), body.room * off_cap); o = smooth(o, body.E, 2)
+    Pd = body.P + body.Ns * o[:, None]
+    if relax: Pr = smooth(Pd, body.E, relax); d = ((Pr - body.P) * body.Ns).sum(1); Pd = Pr + body.Ns * np.maximum(o - d, 0)[:, None]
+    return Pd, o
+
+def surface(body, off, keep, relax=10):
+    """A BVH of the stood-off surface where `keep` (per vertex): what a lofted piece (a yoke, a cape) is laid on by ray casts."""
+    Pd, _ = stand(body, off, relax=relax); return BVHTree.FromPolygons([Vector(p) for p in Pd], body.F[keep[body.F].all(1)].tolist())
 
 def shell(body, name, keep, off, chan, mat, slot, cuts=(), drop=None, rim=.002, sharp=180, off_cap=.42, relax=0):
     """The body's surface where `keep` (per vertex), stood `off` metres off the skin (per vertex), cut along planes. cuts: (point,
     normal, clear) with clear=True removing what the normal points at, or False to only score the cloth there so `drop` (a
     predicate on face centres) can take a clean-edged piece out. The open edges are turned in toward the skin (`rim` above it).
     `relax`: smoothing passes that let the cloth hang off the body's high points instead of following every hollow."""
-    o = np.minimum(np.broadcast_to(off, (len(body.P),)).astype(float), body.room * off_cap); o = smooth(o, body.E, 2)
-    Pd = body.P + body.Ns * o[:, None]
-    if relax:                                              # cloth bridges the hollows of the body under it: it does not show every muscle
-        Pr = smooth(Pd, body.E, relax); d = ((Pr - body.P) * body.Ns).sum(1); Pd = Pr + body.Ns * np.maximum(o - d, 0)[:, None]
+    Pd, o = stand(body, off, off_cap, relax)
     fm = keep[body.F].all(1); used = np.unique(body.F[fm]); idx = -np.ones(len(body.P), int); idx[used] = np.arange(len(used))
     bm = bmesh.new(); L = [bm.verts.layers.float.new(k) for k in 'xyzo']
     vs = []
@@ -152,7 +162,7 @@ def decimate(body, p, ratio):
     if ratio > 1: ratio = min(1.0, ratio / len(p['F']))          # a triangle count, not a share
     md = ob.modifiers.new('d', 'DECIMATE'); md.ratio = ratio; ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); m2 = ev.to_mesh()
     P = np.array([v.co[:] for v in m2.vertices]); F = np.array([pl.vertices[:] for pl in m2.polygons if len(pl.vertices) == 3], np.int64); ev.to_mesh_clear(); bpy.data.objects.remove(ob); bpy.data.meshes.remove(me)
-    Bp = np.array([body.tree.find_nearest(Vector(q))[0][:] for q in P]); return {**p, 'P': P, 'F': F, 'Bp': Bp, 'W': body.weights_at(Bp)}
+    Bp = np.array([body.tree.find_nearest(Vector(q))[0][:] for q in P]); return {**p, 'P': P, 'F': F, 'Bp': Bp, 'W': body.weights_at(Bp), 'uvw': np.full(len(F), float(p['uvw'].mean())), 'uvf': None}
 
 def grid_faces(ny, nx, closed):
     F = []
@@ -161,31 +171,99 @@ def grid_faces(ny, nx, closed):
             a, b = j * nx + i, j * nx + (i + 1) % nx; c, d = a + nx, b + nx; F += [[a, b, d], [a, d, c]]
     return np.array(F, np.int64)
 
+def grid_uv(G, closed=False):
+    """A grid's flat pattern, in metres: per face corner (the order grid_faces makes them), and the u of each column / v of each row."""
+    ny, nx = G.shape[:2]; Gx = np.concatenate([G, G[:, :1]], 1) if closed else G
+    u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Gx, axis=1), axis=2).mean(0))]; v = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2).mean(1))]; out = []
+    for j in range(ny - 1):
+        for i in range(nx if closed else nx - 1):
+            a, b, c, d = (u[i], v[j]), (u[i + 1], v[j]), (u[i], v[j + 1]), (u[i + 1], v[j + 1]); out += [[a, b, d], [a, d, c]]
+    return np.array(out), u, v
+
 def slab(G, t, closed=False, flip=False, centre=None):
     """A sheet of cloth from a grid of points G[ny, nx, 3] (its outer face), `t` thick, closed all round. Returns P, F and each
     vertex's (row, col) so the caller can weight and colour it. `centre` (a point, or one per grid point): the side that is NOT out."""
     ny, nx = G.shape[:2]; P0 = G.reshape(-1, 3); F0 = grid_faces(ny, nx, closed)
     if centre is not None: flip = float((vnormals(P0, F0) * (P0 - np.asarray(centre).reshape(-1, 3))).sum()) < 0
-    if flip: F0 = F0[:, ::-1]
+    U0, uu, vv = grid_uv(G, closed)
+    if flip: F0 = F0[:, ::-1]; U0 = U0[:, ::-1]
     N = vnormals(P0, F0); tt = np.broadcast_to(t, (ny, nx)).reshape(-1, 1) if not np.isscalar(t) else t; P1 = P0 - N * tt; n = len(P0); F = [F0, F0[:, ::-1] + n]
-    def strip(idx):                                         # the rim between the two faces along an edge
+    tm = float(np.mean(t)); UV = [U0, U0[:, ::-1] * .5 + 7.0]                                   # the inner face: its own small island
+    def strip(idx, uvs, out):                               # the rim between the two faces along an edge; in the pattern it is the edge carried outward
         a, b = np.array(idx[:-1]), np.array(idx[1:]); q = np.concatenate([np.stack([a, b + n, b], 1), np.stack([a, a + n, b + n], 1)]); F.append(q)
+        ua, ub = np.array(uvs[:-1], float), np.array(uvs[1:], float); o = np.array(out, float) * tm; UV.append(np.concatenate([np.stack([ua, ub + o, ub], 1), np.stack([ua, ua + o, ub + o], 1)]))
+    cu = list(range(nx)) + ([nx] if closed else [])
     row = lambda j: [j * nx + i for i in range(nx)] + ([j * nx] if closed else []); col = lambda i: [j * nx + i for j in range(ny)]
+    rowuv = lambda j: [(uu[i], vv[j]) for i in cu]; coluv = lambda i: [(uu[i], vv[j]) for j in range(ny)]
     o = -1 if flip else 1
-    strip(row(0)[::-o]); strip(row(ny - 1)[::o])
-    if not closed: strip(col(0)[::o]); strip(col(nx - 1)[::-o])
+    strip(row(0)[::-o], rowuv(0)[::-o], (0, -1)); strip(row(ny - 1)[::o], rowuv(ny - 1)[::o], (0, 1))
+    if not closed: strip(col(0)[::o], coluv(0)[::o], (-1, 0)); strip(col(nx - 1)[::-o], coluv(nx - 1)[::-o], (1, 0))
+    slab.uv = np.concatenate(UV)
     rc = np.stack(np.meshgrid(np.arange(ny), np.arange(nx), indexing='ij'), -1).reshape(-1, 2)
     return np.concatenate([P0, P1]), np.concatenate(F), np.concatenate([rc, rc])
+
+def slab_inner(F, n_half):
+    """Per face of a slab: 1 for the outer face and the rim, .3 for the inner face (all three corners on the inner sheet)."""
+    return np.where((np.asarray(F) >= n_half).all(1), .3, 1.0)
+
+def sheet(G, t=.004, lip=.007, closed=False, centre=None):
+    """One layer of cloth from a grid G[ny, nx, 3] with a FOLDED HEM at every open edge: the edge turns down `t` and back in
+    under itself by `lip`. Half the triangles of a slab, and (drawn two-sided) the same from every side. Returns P, F, (row, col)
+    per vertex and the per-face map share (the turned-under lip is rarely seen)."""
+    ny, nx = G.shape[:2]; P0 = G.reshape(-1, 3); F0 = grid_faces(ny, nx, closed)
+    U0, uu, vv = grid_uv(G, closed)
+    if centre is not None and float((vnormals(P0, F0) * (P0 - np.asarray(centre).reshape(-1, 3))).sum()) < 0: F0 = F0[:, ::-1]; U0 = U0[:, ::-1]
+    N = vnormals(P0, F0); ix = lambda j, i: j * nx + i % nx
+    loops = []                                              # (vertex, the neighbour toward the inside) round each open edge
+    if closed:
+        loops.append(([(ix(0, i), ix(1, i)) for i in range(nx)], True)); loops.append(([(ix(ny - 1, i), ix(ny - 2, i)) for i in range(nx)], True))
+    else:
+        run = [(ix(0, i), ix(1, min(max(i, 1), nx - 2))) for i in range(nx)] + [(ix(j, nx - 1), ix(j, nx - 2)) for j in range(1, ny - 1)] \
+            + [(ix(ny - 1, i), ix(ny - 2, min(max(i, 1), nx - 2))) for i in range(nx - 1, -1, -1)] + [(ix(j, 0), ix(j, 1)) for j in range(ny - 2, 0, -1)]
+        loops.append((run, True))
+    P = [P0]; F = [F0]; W = [np.ones(len(F0))]; src = [np.arange(len(P0))]; n = len(P0); UV = [U0]; uvof = lambda q: np.stack([uu[q % nx], vv[q // nx]], 1)
+    for run, cyc in loops:
+        b = np.array([a for a, _ in run]); inn = np.array([c for _, c in run]); m = len(b); d_in = unit(P0[inn] - P0[b]); d_in = unit(d_in - (d_in * N[b]).sum(1, keepdims=True) * N[b])
+        P1 = P0[b] - N[b] * t; P2 = P1 + d_in * lip; a1 = n + np.arange(m); a2 = n + m + np.arange(m); P += [P1, P2]; src += [b, b]; n += 2 * m
+        k = np.arange(m if cyc else m - 1); k2 = (k + 1) % m
+        ub = uvof(b); uo = unit(ub - uvof(inn)); un = ub[k2].copy()
+        if closed: un[k2 == 0, 0] = uu[nx]                  # round the seam of a closed ring
+        lay = {id(b): (ub[k], un), id(a1): (ub[k] + uo[k] * t, un + uo[k2] * t), id(a2): (ub[k] + uo[k] * (t + lip), un + uo[k2] * (t + lip))}
+        for A, Bq, ref in ((b, a1, -d_in), (a1, a2, -N[b])):
+            (uA, uA2), (uB, uB2) = lay[id(A)], lay[id(Bq)]; fu = np.concatenate([np.stack([uA, uA2, uB2], 1), np.stack([uA, uB2, uB], 1)])
+            f = np.concatenate([np.stack([A[k], A[k2], Bq[k2]], 1), np.stack([A[k], Bq[k2], Bq[k]], 1)]); Pc = np.concatenate(P)
+            fn = np.cross(Pc[f[:, 1]] - Pc[f[:, 0]], Pc[f[:, 2]] - Pc[f[:, 0]]); r = np.concatenate([ref[k], ref[k]]); bad = (fn * r).sum(1) < 0; f[bad] = f[bad][:, ::-1]; fu[bad] = fu[bad][:, ::-1]
+            F.append(f); UV.append(fu); W.append(np.full(len(f), 1.0 if ref is not None and Bq is a1 else .3))
+    src = np.concatenate(src); rc = np.stack([src // nx, src % nx], 1)
+    sheet.uv = np.concatenate(UV); return np.concatenate(P), np.concatenate(F), rc, np.concatenate(W)
+
+def rrect(c, u, v, w, h, rad, per=3):
+    """A rounded rectangle's outline (w x h, corner radius rad) in the plane (u, v) about c: a buckle's wire runs round it."""
+    pts = []
+    for su, sv, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        cc = c + su * (w / 2 - rad) * u + sv * (h / 2 - rad) * v
+        for k in range(per + 1): a = np.radians(a0 + 90 * k / per); pts.append(cc + rad * (np.cos(a) * u + np.sin(a) * v))
+    return np.array(pts)
+
+def bevel_box(c, ax, ay, az, bev, seg=2):
+    """A box with its edges rounded off (Blender's bevel): a pouch, a stud, a keeper."""
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=2.0)
+    for v in bm.verts: v.co = Vector(c + v.co.x * ax + v.co.y * ay + v.co.z * az)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bev, segments=seg, profile=.5, affect='EDGES'); bmesh.ops.triangulate(bm, faces=bm.faces[:]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.verts.index_update(); P = np.array([v.co[:] for v in bm.verts]); F = np.array([[v.index for v in f.verts] for f in bm.faces], np.int64); bm.free()
+    return P, outward(P, F)
 
 def tube(path, r, sides=4, normal=None, closed=False):
     """Piping along a line of points (a hem's edge)."""
     path = np.asarray(path); n = len(path); T = unit(np.roll(path, -1, 0) - np.roll(path, 1, 0)) if closed else unit(np.gradient(path, axis=0))
     up = unit(normal if normal is not None else np.tile([0, 1., 0], (n, 1))); side = unit(np.cross(T, up)); up = unit(np.cross(side, T)); P = []
     for k in range(sides): a = 2 * np.pi * (k + .5) / sides; P.append(path + r * (np.cos(a) * side + np.sin(a) * up))
-    P = np.stack(P, 1).reshape(-1, 3); F = []
+    P = np.stack(P, 1).reshape(-1, 3); F = []; U = []; pp = np.concatenate([path, path[:1]]) if closed else path; sl = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pp, axis=0), axis=1))]; w = 2 * r * np.sin(np.pi / sides)
     for i in range(n if closed else n - 1):
         for k in range(sides):
             a, b = i * sides + k, i * sides + (k + 1) % sides; c, d = ((i + 1) % n) * sides + k, ((i + 1) % n) * sides + (k + 1) % sides; F += [[a, c, d], [a, d, b]]
+            ua, ub, uc, ud = (sl[i], k * w), (sl[i], (k + 1) * w), (sl[i + 1], k * w), (sl[i + 1], (k + 1) * w); U += [[ua, uc, ud], [ua, ud, ub]]
+    tube.uv = np.array(U)
     return P, np.array(F, np.int64), np.repeat(np.arange(n), sides)
 
 def chains(edges):
