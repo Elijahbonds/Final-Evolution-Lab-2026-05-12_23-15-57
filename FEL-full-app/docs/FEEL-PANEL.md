@@ -8863,3 +8863,38 @@ left was called 3.4 m out, a stride before the line: no beat up to 0.80 s saves 
 
 **What it changes for the player:** the catch comes up to 0.18 s later on the throws that used to be lost, so there is that much less time from the catch to the slam. The slam
 window, the button and the score are the same.
+
+## motion-dunks: both hands on the ball in the two-hand slam (group "Dunk · finishes", lane/motion-dunks-twohand, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.twoHandUpOn` | **1** (a plain fix; 0 = as it was) | 1 = with the stick up, the free hand stays beside the ball from 0.5 s into the jump until it is through the iron |
+
+**Measured** (five slams each way, seeds 8 to 12, one of them held and one off one foot; the first one read, `scripts/probes/motion-bar/film-ext.mjs`, the wrist to the ball's middle, frames before the iron): both hands had the ball till frame -12; then the free one
+went off it, so the TWO-HAND POWER was a one-hand slam. Off: 0.43 m at -9, 0.55 at -6, 0.49 at the iron. On: 0.16, 0.17, 0.13.
+All five: off 0.48 at the iron (0.68 off one foot), on 0.14 or less, from -9 on. The ball is at the iron 67 ms after the press both ways, the execution is the same, and the free hand's
+top speed goes from 19.5 to 17.4 m/s. The plain slam, the REVERSE and the tomahawk are the same frame for frame.
+Only the free arm moves. The finish is still decided by the stick at the press, the ball, the window, the contact and the score are as they were. Called tricks, the REVERSE, lobs in the air,
+props and the rival are left alone. New numbers: 0.5 s, 0.14 s to ease, 0.17 m.
+
+## rig-bar: a body in the air is drawn where the move puts it (group "Hoops · contact", lane/rig-bar-air, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.heldHeight` | 0 | 1 = in the 1v1 a dunk, a rim hang, a finish and a jump shot alone set how high the body is. 0 = gravity pulls on it as well, as before |
+
+**The fault, in today's game.** Those moves write the body's height every frame, but its physics capsule went on gathering fall speed, so the body is drawn under
+the height that was set: in the 1v1 itself 3.5 cm at the slam and 7.8 cm just before landing on a plain dunk, 12 to 13 cm by the end of a rim hang. After landing it
+is off the floor by 1 to 2 cm for about a quarter of a second (15 cm in the physics test
+without the game round it). At 1 both are 0, in the game and in that test (`scripts/contact-system-tests.ts`, part D). The way across the floor, bumps in the air,
+and a defender's own jump are not touched. The 3v3 has no such capsule, so nothing changes there.
+
+## rig-bar-whistle: the whistle stops the play (group "Hoops · rules", lane/rig-bar-whistle, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.whistleStopsPlay` | 1 | 1 = from a whistle to its hand-over no shot and no dunk starts; a body in the air lands first; a basket by the team that was called does not count. 0 = as before |
+
+**The fault it fixes.** A charge, three seconds, a hand check or a reach is carried out 0.6 to 0.9 s after the whistle, so the call can be read. Nothing else stopped
+in that time: the ball handler could still jump, and the ball left his hands while he hung on the rim. One rule for the 1v1 and the 3v3 and for both teams
+(`lib/babylon/hoops/whistle.ts`). The team that was fouled keeps a shot it already had in the air. A play without a whistle is not touched.
