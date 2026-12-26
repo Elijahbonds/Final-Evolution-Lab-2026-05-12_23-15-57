@@ -15,7 +15,7 @@ def cached(name, fn, *scripts, on=(), by=()):
     h = hashlib.sha256((SRC('hlib.py', *scripts) + json.dumps([who.get(k) for k in on], sort_keys=True) + str((SZ, MIRROR))).encode() + b''.join(np.ascontiguousarray(x).round(6).tobytes() for x in by)).hexdigest()[:12]; f = f'{WORK}/{name}-{h}.pkl'
     if os.path.exists(f): return pickle.load(open(f, 'rb'))
     v = fn(); [os.remove(f'{WORK}/{o}') for o in os.listdir(WORK) if o.startswith(name + '-') and o.endswith('.pkl')]; pickle.dump(v, open(f, 'wb')); return v
-SHAPE = ('sex', 'race', 'body', 'face', 'kit'); CLOTH = ('body.py', 'weights.py', 'cloth.py', 'garments.py')
+SHAPE = ('sex', 'race', 'body', 'face', 'kit', *(['sculpt'] if who.get('sculpt') else [])); CLOTH = ('body.py', 'weights.py', 'cloth.py', 'garments.py')
 import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
 
 # ── the person ──
@@ -78,7 +78,9 @@ def hair_of(desk):
     if locked: from locs import locs; return locs(b, who, desk)
     if not braided: return coils(b, who) if desk else coils(b, who, layers=4, split=0, strips=0, tile=288, size=.0050, low=.40, high=.72)
     return braids(b, who) if desk else braids(b, who, sides=4, step=.0125, hang=14, fuzz=False, tex=576)
-hr, hair_im, hair_n = cached('hair', lambda: hair_of(True), *SKN, 'locks.py', *EXTRA, on=HON); rows = cKDTree(np.concatenate([resample(r[:, :3], 90, r[:, :3])[0] for r in rows_of(b, who)[0]])) if braided and not locked else None; say('hair', len(hr['idx']))
+def facing(m):      # every triangle turned the way its own normals point. Her braids were made inside out (90 % of them), so a renderer that trusts the order lit their backs
+    I = m['idx']; x = np.cross(m['p'][I[:, 1]] - m['p'][I[:, 0]], m['p'][I[:, 2]] - m['p'][I[:, 0]]); bad = (x * m['n'][I].sum(1)).sum(1) < 0; m = dict(m); m['idx'] = np.where(bad[:, None], I[:, ::-1], I); say('hair turned to face out', int(bad.sum()), 'of', len(I)); return m
+hr, hair_im, hair_n = cached('hair', lambda: hair_of(True), *SKN, 'locks.py', *EXTRA, on=HON); hr = facing(hr) if len(hr['idx']) else hr; rows = cKDTree(np.concatenate([resample(r[:, :3], 90, r[:, :3])[0] for r in rows_of(b, who)[0]])) if braided and not locked else None; say('hair', len(hr['idx']))
 fw = footwear(b, sk, .82)
 at, cloth = cached('clothmap', lambda: bake((J, H), (mj, ms), SZ, MIRROR, ao, who), *CLOTH, 'skinfit.py', 'cloth_maps.py', on=SHAPE, by=(mj['P'], ms['P'])); mj['uv'], ms['uv'] = mesh_uv(at, J, mj), mesh_uv(at, H, ms); say('cloth maps')
 sm = cached('shoemap', lambda: shoe_maps(SZ // 2, sk, b, MIRROR, who), 'shoes.py', on=('kit',))
@@ -173,7 +175,10 @@ prims = [dict(name='Body_face', p=Pf, n=Nf, uv=uvf, idx=Ff, W=Wf, mat='skin.face
          dict(name=f'Kit_tops_{ID}', **worn_part(mj, False), mat=f'jersey.{ID}'), dict(name=f'Kit_shorts_{ID}', **worn_part(ms, True), mat=f'shorts.{ID}'), dict(name=f'Kit_shoes_{ID}', **fw, mat=f'shoes.{ID}'), dict(name='Hair_' + who['hair']['style'], **hr, mat=HAIR, targets=hairt)]
 SHOE = [{'part': 'shoes', 'rect': [0, 0, 1, .335], 'sat': 'trim'}, {'part': 'soles', 'rect': None}]
 mats = [flat('teeth', 'teeth', .6, extensions={'KHR_materials_specular': {'specularFactor': .35}}), mat('skin.face', 'face', **SKINF0, **face_note(None)), mat('skin', 'body', **SKINF0, **skin_note), eye_mat, lash_mat, mat(f'jersey.{ID}', 'cloth', doubleSided=True, **CLOTHF0, **dress_note({'keys': keys, 'zones': [{'part': 'tops', 'rect': None, 'sat': 'main'}], 'print': prn()})), mat(f'shorts.{ID}', 'cloth', doubleSided=True, **CLOTHF0, **dress_note({'keys': keys, 'zones': [{'part': 'shorts', 'rect': None, 'sat': 'main'}]})), mat(f'shoes.{ID}', 'shoe', **dress_note({'keys': {'main': [.76, .765, .77], 'panel': keys['panel'], 'trim': keys['main']}, 'zones': SHOE})), hair_mat]
-images = {'eye': em, 'lash': lim, 'teeth': tim, 'hair': hair_im, 'hair_n': hair_n}
+def square2(im):      # a map whose sides are powers of two: only such a one has all its smaller copies on every device (his hair was 2040 across, the lashes 320 high)
+    if im is None: return None
+    a = np.asarray(im); w, h = (2 ** round(np.log2(x)) for x in (a.shape[1], a.shape[0])); return a if (w, h) == (a.shape[1], a.shape[0]) else np.asarray(Image.fromarray(a).resize((w, h), Image.LANCZOS))
+images = {'eye': em, 'lash': square2(lim), 'teeth': tim, 'hair': square2(hair_im), 'hair_n': square2(hair_n)}
 for t, s in (('face', fm), ('body', bm), ('cloth', cloth), ('shoe', sm)): images[t] = s['base']; images[t + '_n'] = s['normal']; images[t + '_orm'] = s['orm']
 n = written(OUT, prims, mats, images, False); say('wrote', OUT, 'tris', n, {p['name']: len(p['idx']) for p in prims}, os.path.getsize(OUT) // 1024, 'KB')
 def no_specks(im):
@@ -187,7 +192,7 @@ if '--phone' in A:
     sk2, st = ph.decimate(full, who.get('phone', {}).get('skin', .64), keep[al_], {**{k: b['targets'][k][al_] for k in pn}, '_lips': np.maximum(masks['lips'], masks['corner'])[al_][:, None] * 1., '_pocket': pocket[al_][:, None]}); un2, _ = ph.decimate({**under, 'uv': ph.place(under['uv'], S, *BP)}, min(1, 1000 / len(under['idx'])), fork(under['p'])); sk2['n'] = quiet(sk2['n'], np.clip(st.pop('_lips')[:, 0], 0, 1), np.clip(st.pop('_pocket')[:, 0], 0, 1)); say('phone skin', len(sk2['idx']))
     gj, gs = tailor(BVHTree.FromPolygons(sk2['p'].tolist(), sk2['idx'].tolist()), (.0185, .0100), (.0225, .0180), .0048, like=mj)
     at2, cloth2 = cached('clothphone', lambda: bake((J, H), (gj, gs), SZ, MIRROR, ao, who), *CLOTH, 'skinfit.py', 'cloth_maps.py', on=SHAPE, by=(gj['P'], gs['P'])); cl = [worn_part(m, g is H, ph.place(mesh_uv(at2, g, m), S, *CP)) for g, m in zip((J, H), (gj, gs))]; say('phone cloth')      # its own map: folds and stripes painted for its own, coarser cloth
-    fp = footwear(b, sk, .5); fp['uv'] = ph.place(fp['uv'], S, *SP); hp, hi2, hn2 = cached('hairphone', lambda: hair_of(False), *SKN, 'locks.py', *EXTRA, on=HON); hi2 = no_specks(hi2) if not braided and not NOHAIR else hi2; hp['uv'] = np.c_[hp['uv'][:, 0], hp['uv'][:, 1] % 1.0 if braided else hp['uv'][:, 1]]; hp = {**hp, 'uv': ph.place(hp['uv'], S, *HP)}; worn = join([*cl, fp]); head2 = sk2['idx'][(sk2['p'][sk2['idx']][:, :, 1] > b['p'][b['idx'][isf]][:, 1].min()).all(1)]; hpt = {} if NOHAIR else ride(hp['p'], sk2['p'], head2, {k: st[k] for k in NAMED}); ey = eyeballs(b, 16, 7)
+    fp = footwear(b, sk, .5); fp['uv'] = ph.place(fp['uv'], S, *SP); hp, hi2, hn2 = cached('hairphone', lambda: hair_of(False), *SKN, 'locks.py', *EXTRA, on=HON); hp = facing(hp) if len(hp['idx']) else hp; hi2 = no_specks(hi2) if not braided and not NOHAIR else hi2; hp['uv'] = np.c_[hp['uv'][:, 0], hp['uv'][:, 1] % 1.0 if braided else hp['uv'][:, 1]]; hp = {**hp, 'uv': ph.place(hp['uv'], S, *HP)}; worn = join([*cl, fp]); head2 = sk2['idx'][(sk2['p'][sk2['idx']][:, :, 1] > b['p'][b['idx'][isf]][:, 1].min()).all(1)]; hpt = {} if NOHAIR else ride(hp['p'], sk2['p'], head2, {k: st[k] for k in NAMED}); ey = eyeballs(b, 16, 7)
     # the hair shares the clothes' material on a phone, which shines more than hair does: its sheet is rough and a little shaded to make up for it. assumption: by eye against the desktop's
     A1, A2 = ph.sheet(S, [(fm, *FP), (bm, *BP)]), ph.sheet(S, [(cloth2, *CP), (sm, *SP), ({'base': hi2, 'orm': np.full((8, 8, 3), [215, 215, 0], np.uint8), **({'normal': hn2} if hn2 is not None else {})}, *HP)]); al = np.full((S, S), 255, np.uint8); al[HP[1]:HP[1] + HP[3], HP[0]:HP[0] + HP[2]] = np.asarray(Image.fromarray(hi2[..., 3]).resize(HP[2:], Image.LANCZOS)); A2['base'] = np.dstack([A2['base'], al])
     im2 = {'eye': np.asarray(Image.fromarray(em).resize((512, 512), Image.LANCZOS))}

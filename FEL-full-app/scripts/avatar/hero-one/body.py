@@ -92,13 +92,26 @@ def build_body(app, data, who):
         for q in PAIR(t): H = H + w * T(q)
     dh = H[k2b] * scale; dh = dh - dh[ref].mean(0); hs = body.get('head', 1.0); at = np.array([0, jp[B['Head']][1] + .02, jp[B['Head']][2]]); dh = (P0 + dh - at) * hs + at - P0
     k = head[:, None]; P = P0 + low * (1 - k) + dh * k
+    mv = np.array(body.get('head_move', [0, 0, 0]), float); lift = smoothstep(1.415, 1.535, y) * smoothstep(.20, .12, np.abs(P0[:, 0])); P = P + mv * lift[:, None]      # a head carried higher or further forward than the kit's on the same joints: the neck stretches evenly to meet it
+    cut = sculpt(who['sculpt'], C) if who.get('sculpt') else np.zeros_like(P); P = P + cut
     ext = np.full((n, 3), np.nan); Q = np.linalg.lstsq(np.c_[X[k2b][h], np.ones(h.sum())], P0[h], rcond=None)[0]; eyes = []      # MakeHuman's helper parts of the head, moved with it
     head_at = lambda ids: (np.c_[X[ids], np.ones(len(ids))] @ Q + H[ids] * scale - (H[k2b] * scale)[ref].mean(0) - at) * hs + at
-    for g_ in ('helper-l-eye', 'helper-r-eye'): q = head_at(np.array(sorted(base.groups[g_]))); c = np.linalg.lstsq(np.c_[2 * q, np.ones(len(q))], (q * q).sum(1), rcond=None)[0]; eyes.append((c[:3], float(np.sqrt(c[3] + c[:3] @ c[:3]))))
+    for g_ in ('helper-l-eye', 'helper-r-eye'): q = head_at(np.array(sorted(base.groups[g_]))) + mv; c = np.linalg.lstsq(np.c_[2 * q, np.ones(len(q))], (q * q).sum(1), rcond=None)[0]; eyes.append((c[:3], float(np.sqrt(c[3] + c[:3] @ c[:3]))))
+    for i_, (c_, r_) in enumerate(eyes):      # the eyeball goes with its lids
+        near = np.linalg.norm(P - cut - c_, axis=1) < r_ + .003; eyes[i_] = (c_ + cut[near & h].mean(0), r_)
+    if body.get('head_big'):      # the finished head larger or smaller by this much about the middle of its crown: the crown stays, so height, joints and reach do too; all above the jaw follows exactly (hair, hats and beards can use the same rule), and the neck eases back to its place by the collar
+        big = float(body['head_big']); crown = np.array([0, P[head > .98][:, 1].max(), jp[B['Head']][2]]); P = P + (crown + big * (P - crown) - P) * (smoothstep(1.415, 1.488, P[:, 1]) * smoothstep(.20, .12, np.abs(P0[:, 0])))[:, None]; eyes = [(crown + big * (c_ - crown), r_ * big) for c_, r_ in eyes]; print('head', big, 'about', crown.round(4).tolist())
     # ── the hands: fingers let go a little (the kit's are flat as a board) ──
     hands = finger_sets(base, k2b, W, X, P0, low, R, K); P = curl(P, hands, body.get('curl', 1.0))
     print('body', who['id'], 'height', round(P[:, 1].max() - P[:, 1].min(), 3), 'moved below the neck: mean', (np.linalg.norm(low, axis=1)[head < .01].mean() * 1000).round(1), 'max', (np.linalg.norm(low, axis=1)[head < .01].max() * 1000).round(1), 'mm; eyes', [(c.round(4).tolist(), round(r, 4)) for c, r in eyes])
     return dict(p=P, c=C, p0=P0, idx=d['idx'], uv=d['uv'], W=W, weld=weld, rig=rig, eyes=eyes, targets=d['targets'], base=base, k2b=k2b, who=who, hands=hands, head_scale=hs)
+
+def sculpt(pts, C):
+    """A face brought to measured points: each row is a place on the reference head and how far the skin moves there (mm), the same on both sides.
+    Between the points the skin follows smoothly (a thin plate), and it stays as it is where no point is near."""
+    A = np.array(pts, float); c, v = A[:, :3], A[:, 3:6] / 1000; off = np.abs(c[:, 0]) > 1e-4; c = np.r_[c, c[off] * [-1, 1, 1]]; v = np.r_[v, v[off] * [-1, 1, 1]]; g = lambda a: np.sqrt(((a[:, None] - c[None]) ** 2).sum(2) + .009 ** 2)
+    w = np.linalg.solve(np.block([[-g(c) + 1e-4 * np.eye(len(c)), np.ones((len(c), 1))], [np.ones((1, len(c))), np.zeros((1, 1))]]), np.r_[v, np.zeros((1, 3))]); out = np.zeros_like(C); near = C[:, 1] > 1.40
+    out[near] = -g(C[near]) @ w[:-1] + w[-1]; return out
 
 def finger_sets(base, k2b, W, X, P0, low, R, K):
     """The joints of all ten fingers in the kit's place, and how much of each joint every skin point takes."""
