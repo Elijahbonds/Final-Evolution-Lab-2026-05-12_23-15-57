@@ -49,8 +49,8 @@ export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<
         f[v] = Math.max(Math.min(y - top, Math.max(y - top - 0.029, 0.014 - (Math.abs(Math.atan2(x, z)) - hoodOpen(L, y)) * Math.hypot(x, z))), L.chin.y - 0.158 - y, Math.hypot(x, z - L.neckZ) - L.neckR - 0.07); if (f[v] > 0.02) continue; (under?.[v] ? near : bare).push(v);   // (the neck's own skin: a shoulder in an armhole is as bare)
       }
       // (beside the throat it goes on up under the hood: where the hood gives in a turn of the head, it is this cloth that shows)
-      // under the jersey it goes on for 18 mm and in under the skin there: a phone's jersey is coarse, and more of it came through when an arm went up
-      for (const v of near) { let d = 1; for (const q of bare) d = Math.min(d, (F.P[q * 3] - F.P[v * 3]) ** 2 + (F.P[q * 3 + 1] - F.P[v * 3 + 1]) ** 2 + (F.P[q * 3 + 2] - F.P[v * 3 + 2]) ** 2); f[v] = Math.max(f[v], Math.sqrt(d) - 0.018); }
+      // under the jersey it goes on for 12 mm and soon in under the skin there: a phone's jersey is coarse, and more of it came through when an arm went up
+      for (const v of near) { let d = 1; for (const q of bare) d = Math.min(d, (F.P[q * 3] - F.P[v * 3]) ** 2 + (F.P[q * 3 + 1] - F.P[v * 3 + 1]) ** 2 + (F.P[q * 3 + 2] - F.P[v * 3 + 2]) ** 2); f[v] = Math.max(f[v], 1.5 * Math.sqrt(d) - 0.018); }
       // (its end lies under the jersey everywhere: ended at the collar's own height, it went in to the skin in the open and left slits there)
       out.push({ id, f, lift: (d) => mix(-0.005, 0.0018, smooth(0, 0.016, d)), colour: 'scarf' });
     } else if (id === 'armsleeve') span(id, side, 'arm', ARM.armsleeve!, cloth(0.0013), 'dark');
@@ -112,10 +112,11 @@ function lit(P: readonly number[], I: readonly number[], N0: readonly number[]):
   return out;
 }
 /** The hijab's face opening at a height: how far to each side it reaches, from just above the brow to under the chin, wide to the cheeks' edge (the same opening the long drape has). */
-export function hoodOpen(L: HeadLandmarks, y: number): number { const top = L.brow + 0.026, bot = L.chin.y - 0.009, h = (top - bot) / 2; return (64 * Math.PI / 180) * Math.sqrt(Math.max(0, 1 - ((y - (top + bot) / 2) / h) ** 2)); }
+export function hoodOpen(L: HeadLandmarks, y: number): number { const top = L.brow + 0.026, bot = L.chin.y - 0.006, h = (top - bot) / 2; return (64 * Math.PI / 180) * Math.sqrt(Math.max(0, 1 - ((y - (top + bot) / 2) / h) ** 2)); }
 /** Whether the fitted hijab lies over a point of the skin (head frame), well inside its edges: such skin is painted in the cloth's colour, so a point of it that comes through in a pose is not seen. */
 export function underHijab(L: HeadLandmarks, p: readonly number[]): boolean {
-  const [x, y, z] = p, o = hoodOpen(L, y); if (y > L.chin.y) return o ? (Math.abs(Math.atan2(x, z)) - o) * Math.hypot(x, z) > 0.016 : y > L.brow + 0.042;
+  const [x, y, z] = p, o = hoodOpen(L, y), t = Math.abs(Math.atan2(x, z)), w = 64 * Math.PI / 180, top = L.brow + 0.026, half = (top - L.chin.y + 0.006) / 2;
+  if (y > L.chin.y) return (o > 0 && (t - o) * Math.hypot(x, z) > 0.011) || (!o && (t > w + 0.15 || y > top - half + half * Math.sqrt(Math.max(0, 1 - (t / w) ** 2)) + 0.011));
   return y > L.chin.y - 0.115 && (o ? (Math.abs(Math.atan2(x, z)) - o) * Math.hypot(x, z) > 0.016 : y < L.chin.y - 0.032 || z < L.chin.z - 0.03) && Math.hypot(x, z - L.neckZ) < L.neckR + 0.055;
 }
 /** The height of the hood's lower hem, on the neck (head frame). */
@@ -125,11 +126,26 @@ export const hoodHem = (H: HeadField): number => Math.min(H.L.neckTop, H.L.chin.
  * Its edge goes in to the skin, and every point moves with the skin under it, so no gap opens at the cheek or the jaw's corner when the head turns.
  */
 export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean): Worn {
-  const L = H.L, k = new HeadKit(H, 0), hem = hoodHem(H), cols = phone ? 48 : 72, TAU = Math.PI * 2, o0 = L.brow + 0.026, o1 = L.chin.y - 0.009, lift = phone ? 0.0034 : 0.0026;
+  const L = H.L, k = new HeadKit(H, 0), hem = hoodHem(H), cols = phone ? 48 : 72, TAU = Math.PI * 2, o0 = L.brow + 0.026, o1 = L.chin.y - 0.006, lift = phone ? 0.0034 : 0.0026;
   // the rows, by their height in front: over the crown (null: by elevation), then close together where the opening starts and ends, so its edge is round
   const crown = phone ? 6 : 10, steps = phone ? 14 : 20, rows: { b?: number; y?: number }[] = [], bTop = k.betaAt(0, o0 + 0.013, true); for (let i = 0; i <= crown; i++) rows.push({ b: mix(89 * (Math.PI / 180), bTop, i / crown) }); for (const up of [0.0085, 0.0045, 0]) rows.push({ b: k.betaAt(0, o0 + up, true) });
   for (let i = 1; i <= steps; i++) { const y = mix(o0, o1, 0.5 - 0.5 * Math.cos((Math.PI * i) / steps)); rows.push(y > 0 ? { b: k.betaAt(0, y, true) } : { y }); } for (let i = 1, n = phone ? 4 : 6; i <= n; i++) rows.push({ y: mix(o1, hem, i / n) });
-  const reach = (row: { b?: number; y?: number }, a: number): [number, number] => { if (row.b !== undefined) { const q = k.r(a, row.b, true); return [q * Math.cos(row.b), q * Math.sin(row.b)]; } return [k.horiz(a, row.y!), row.y!]; };
+  // under the chin the skin itself is asked, not its map: that one lies up to 8 mm outside it there, and the opening's lower edge hung out as a lip
+  const low3: number[][] = []; for (let t = 0; t < F.ind.length; t += 3) { if (F.armW[F.ind[t]] + F.handW[F.ind[t]] + F.legW[F.ind[t]] > 0.3) continue; const q = [0, 1, 2].flatMap((i) => { const v = F.ind[t + i], p = [0, 1, 2].map((j) => F.P[v * 3 + j] - H.c[j]); return [H.X, H.Y, H.Z].map((A) => p[0] * A[0] + p[1] * A[1] + p[2] * A[2]); }); if (Math.max(q[1], q[4], q[7]) > hem - 0.01 && Math.min(q[1], q[4], q[7]) < L.chin.y + 0.05) low3.push(q); }
+  const cuts = new Map<number, number[][]>(), cutAt = (mm: number): number[][] => {   // the skin's outline at a height, once a millimetre
+    let out = cuts.get(mm); if (out) return out; const y = mm / 1000 + 1e-6; out = [];
+    for (const q of low3) {
+      const p: number[] = []; for (let i = 0; i < 9; i += 3) { const j = (i + 3) % 9, h = q[i + 1] - y, g = q[j + 1] - y; if (h * g < 0) { const w = h / (h - g); p.push(mix(q[i], q[j], w), mix(q[i + 2], q[j + 2], w)); } } if (p.length === 4) out.push(p);
+    }
+    cuts.set(mm, out); return out;
+  };
+  const under = (a: number, y: number): number => {
+    const dx = Math.sin(a), dz = Math.cos(a); let R = 0;
+    for (const [ax, az, bx, bz] of cutAt(Math.round(y * 1000))) { const ex = bx - ax, ez = bz - az, den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue; const t = (ax * ez - az * ex) / den, s = Math.abs(ex) > Math.abs(ez) ? (dx * t - ax) / ex : (dz * t - az) / ez; if (t > R && t < 0.13 && s > -0.01 && s < 1.01) R = t; }
+    return R;
+  };
+  const flat = (a: number, y: number): number => { const R = k.horiz(a, y), w = smooth(L.chin.y + 0.012, L.chin.y, y); if (y > L.chin.y + 0.045) return R; const u = under(a, y); return u ? mix(Math.min(Math.max(R, u), R + 0.006), Math.min(R, u), w) : R; };   // (and at the jaw's corner, where the map lies up to 5 mm inside)
+  const reach = (row: { b?: number; y?: number }, a: number): [number, number] => { if (row.b !== undefined) { const q = k.r(a, row.b, true); return [q * Math.cos(row.b), q * Math.sin(row.b)]; } return [flat(a, row.y!), row.y!]; };
   // over the ears: the furthest the skin comes a little way round a point, so no rim of an ear stands through the cloth between two of its points
   const swell = (row: { b?: number; y?: number }, a: number, y: number, R: number): number => {
     const t = Math.abs(a > Math.PI ? a - TAU : a); if (t < 1.05 || t > 2.3 || y > L.ear.top + 0.03 || y < L.ear.bottom - 0.03) return R; let m = R;
@@ -145,9 +161,9 @@ export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean
     let o = 0; for (let i = 0; i < 6; i++) o = (o + hoodOpen(L, reach(row, o)[1])) / 2; if (row.b !== undefined && reach(row, 0)[1] >= o0 - 1e-4) o = 0;
     const a = Array.from({ length: cols + 1 }, (_, c) => o + (c / cols) * (TAU - 2 * o)), q = a.map((x) => reach(row, x)), pts = q.map(([R0, y], c) => { const R = swell(row, a[c], y, R0); return [Math.sin(a[c]) * R, Math.cos(a[c]) * R]; }), R = tight(pts, a), cb = row.b === undefined ? 1 : Math.cos(row.b), sb = row.b === undefined ? 0 : Math.sin(row.b);
     const rise: number[] = [], low = row.y === undefined ? 0 : smooth(hem + 0.03, hem, row.y);
-    const out = q.map(([R0], c) => { const e = away(Math.min(a[c], TAU - a[c]), q[c][1], R0, o); edge[at.length] ??= []; edge[at.length].push(e); const h = mix(-0.003, lift, smooth(0, 0.008, e)); rise.push(h * sb); return mix(mix(R0, R[c], smooth(0, 0.02, e)), R0, low) + h * cb; });
+    const out = q.map(([R0], c) => { const e = away(Math.min(a[c], TAU - a[c]), q[c][1], R0, o); edge[at.length] ??= []; edge[at.length].push(e); const jaw = row.y === undefined ? 0 : smooth(L.chin.y + 0.045, L.chin.y + 0.02, row.y), h = mix(mix(-0.003, -0.0012, jaw), lift, smooth(0, mix(0.008, 0.004, jaw), e)); rise.push(h * sb); return mix(mix(R0, R[c], smooth(0, 0.02, e)), R0, low) + h * cb; });
     // under the jaw the cloth spans to the neck; it does not follow the skin into the corner
-    if (before && row.y !== undefined && row.y < L.chin.y + 0.02) { const dy = Math.abs(row.y - at[at.length - 1][0][1]); for (let c = 0; c <= cols; c++) if (edge[at.length][c] > 0.004) out[c] = mix(Math.max(out[c], before[c] - dy * 1.7), out[c], low); }   // (and closes on the throat at its hem: held to that slope, it hung out under the chin as a lip)
+    if (before && row.y !== undefined && row.y < L.chin.y + 0.02) { const dy = Math.abs(row.y - at[at.length - 1][0][1]); for (let c = 0; c <= cols; c++) if (edge[at.length][c] > 0.004) out[c] = mix(Math.max(out[c], before[c] - dy * mix(6, 1.7, smooth(0.35, 1, Math.min(a[c], TAU - a[c])))), out[c], low); }   // (and closes on the throat at its hem: held to that slope, it hung out under the chin as a lip)
     before = out; at.push(out.map((x, c) => [Math.sin(a[c]) * x, q[c][1] + rise[c], Math.cos(a[c]) * x])); ang.push(a); skin.push(q.map(([x, y], c) => [Math.sin(a[c]) * x, y, Math.cos(a[c]) * x]));
   }
   // a light pass across the rows: a knit has no creases of its own; the opening's edge and the hem stay
@@ -165,6 +181,7 @@ export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean
     bulge.push(q);
   }
   const slope = at.map((row) => { const e = row.map((p) => Math.atan2(p[1], Math.hypot(p[0], p[2]))); return [Math.min(...e) - 0.06, Math.max(...e) + 0.06]; });   // (which rows a point can lie between, by its elevation)
+  const PUSH = 0.006, out3 = at.map((row) => row.map(() => 0));   // (at most so far: beside the opening only one corner of a triangle can give, and it grew into a spike)
   for (let t = 0, moved = 1; t < 8 && moved; t++) { moved = 0; for (const q of bulge) {
     const b0 = (Math.atan2(q[0], q[2]) + TAU) % TAU, y0 = q[1], len = Math.hypot(q[0], q[2]), up = y0 > 0 ? y0 / Math.hypot(len, y0) : 0, across = y0 > 0 ? len / Math.hypot(len, y0) : 1; if (len < 0.03 && y0 < 0.05) continue;
     const el = Math.atan2(y0, len); for (let r = 1; r < at.length; r++) {
@@ -172,10 +189,10 @@ export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean
       const a = spot(r - 1), b = spot(r); if (!a || !b) continue;
       // where the line out from the head's middle (from the neck's, under it) meets this strip of cloth, seen at the point's own bearing
       const oy = y0 > 0 ? 0 : y0, ex = b[1] - a[1], ey = b[2] - a[2], den = across * ey - up * ex; if (Math.abs(den) < 1e-9) continue; const k0 = (a[1] * ey - (a[2] - oy) * ex) / den, s = Math.abs(ey) > Math.abs(ex) ? (oy + up * k0 - a[2]) / ey : (across * k0 - a[1]) / ex; if (k0 <= 0 || s < -0.001 || s > 1.001) continue;
-      const e = mix(a[3], b[3], s), want = lift * 0.85 * smooth(0.002, 0.007, e) - 0.003 * (1 - smooth(0.002, 0.007, e)), R = (row: number, c: number): number => Math.hypot(at[row][c][0], at[row][c][2]), fold = R(r - 1, a[0]) - R(r - 1, a[0] + 1) - R(r, b[0]) + R(r, b[0] + 1);
+      const e = mix(a[3], b[3], s), in0 = y0 < L.chin.y + 0.045 ? smooth(0.0005, 0.004, e) : smooth(0.002, 0.007, e), want = lift * 0.85 * in0 - 0.003 * (1 - in0), R = (row: number, c: number): number => Math.hypot(at[row][c][0], at[row][c][2]), fold = R(r - 1, a[0]) - R(r - 1, a[0] + 1) - R(r, b[0]) + R(r, b[0] + 1);
       // (the two triangles of a cell, not the curved patch between its corners)
       const flat = s < b[4] ? s * (1 - b[4]) * fold : b[4] * (1 - s) * fold, miss = want - (k0 + flat * across - Math.hypot(len, y0 > 0 ? y0 : 0)); if (miss <= 1e-5 || miss > 0.02) continue; moved = 1;
-      for (const [row, k0] of [[r - 1, a[0]], [r, b[0]]] as const) for (const c of [k0, k0 + 1]) { const m = miss * smooth(0.001, 0.008, edge[row][c]), g = ang[row][c]; at[row][c][0] += Math.sin(g) * across * m; at[row][c][2] += Math.cos(g) * across * m; at[row][c][1] += up * m; }
+      for (const [row, k0] of [[r - 1, a[0]], [r, b[0]]] as const) for (const c of [k0, k0 + 1]) { const m = Math.min(miss * smooth(0.0005, 0.006, edge[row][c]), PUSH - out3[row][c]), g = ang[row][c]; if (m <= 0) continue; out3[row][c] += m; at[row][c][0] += Math.sin(g) * across * m; at[row][c][2] += Math.cos(g) * across * m; at[row][c][1] += up * m; }
       break;
     }
   }
@@ -238,7 +255,7 @@ export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly Acces
   const c = scarf ? Color3.FromHexString(scarf.hex).toLinearSpace() : null, knit: RGB = c ? [c.r, c.g, c.b] : [0, 0, 0];
   const cut = both(clothOf(F, cutsOf(F, H, joints, scarf ? [...items, 'scarf'] : items, side, scarf?.under), { accent: rgb(1), dark: rgb(0.12, 0.004), white: [0.78, 0.78, 0.75], scarf: knit }), scarf && H ? hoodOf(F, H, knit, phone) : null);
   // (dull: the low sun drew small bright spots on it that read as skin. The hood has no weave: its rows run together at the crown, and the ribs drew stripes over the brow)
-  if (cut) { const m = new PBRMaterial(`acc_cloth_${root.uniqueId}`, scene); m.metallic = 0; applyFabric(m, 'sock', { weave: !scarf }); m.specularIntensity = 0; m.albedoColor = Color3.White(); mats.push(m); add(cut, 'Acc_cloth', m); }
+  if (cut) { const m = new PBRMaterial(`acc_cloth_${root.uniqueId}`, scene); m.metallic = 0; applyFabric(m, 'sock', { weave: !scarf }); m.specularIntensity = 0; if (scarf) m.sheen.isEnabled = false; m.albedoColor = Color3.White(); mats.push(m); add(cut, 'Acc_cloth', m); }
   if (items.includes('chain') && H) { const m = new PBRMaterial(`acc_chain_${root.uniqueId}`, scene); m.metallic = 1; m.roughness = 0.28; m.albedoColor = new Color3(0.83, 0.61, 0.23); mats.push(m); add(chainOf(F, H, phone), 'Acc_chain', m); }
   const dispose = (): void => { for (const m of made) if (!m.isDisposed()) m.dispose(false, false); for (const m of mats) m.dispose(false, false); }; sets.set(root, { sig, dispose }); root.onDisposeObservable.addOnce(() => { if (sets.get(root)?.sig === sig) { dispose(); sets.delete(root); } });
   return made;

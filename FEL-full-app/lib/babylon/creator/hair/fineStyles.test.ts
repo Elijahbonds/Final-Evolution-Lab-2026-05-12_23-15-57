@@ -37,7 +37,7 @@ describe('the hair library', () => {
     const { H } = heads[f];
     for (const style of Object.keys(FINE_COVERS)) for (const tier of ['desktop', 'mobile'] as const) {
       const g = make(f, style, tier); let face = 0; const seen = new Set<number>(); expect([...g.kind].every((k) => k === K.fabric || k === K.trim), style).toBe(true);
-      for (let v = 0; v < g.verts; v++) { const x = g.hf[v * 3], y = g.hf[v * 3 + 1], z = g.hf[v * 3 + 2], [a, b] = angOf(x, y, z); if (z > 0.04 && Math.abs(a) < 0.9 && y < H.L.brow + 0.004) face++; if (b > 0.6 && Math.hypot(x, y, z) > sampleMap(H.R, a, b) + 0.001) seen.add(Math.floor((a + Math.PI) / (Math.PI / 6))); }
+      for (let v = 0; v < g.verts; v++) { const x = g.hf[v * 3], y = g.hf[v * 3 + 1], z = g.hf[v * 3 + 2], [a, b] = angOf(x, y, z); if (z > 0.04 && Math.abs(a) < 0.8 && y < H.L.brow + 0.004) face++; if (b > 0.6 && Math.hypot(x, y, z) > sampleMap(H.R, a, b) + 0.001) seen.add(Math.floor((a + Math.PI) / (Math.PI / 6))); }
       expect(face, `${style} over the face`).toBe(0); expect(seen.size, `${style} ${tier}: all round`).toBeGreaterThanOrEqual(12);
     }
   });

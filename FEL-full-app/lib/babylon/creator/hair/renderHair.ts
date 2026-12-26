@@ -156,7 +156,9 @@ export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair, linear 
     else if (k === K.trim) c = trim;
     else c = mixRGB(skin, hair, geo.dens[v] * 0.25);
     // a strand's root reads darker than its length (and the light catches the length): ROOT_SHADE at the root
-    const s = geo.shade[v] * (k === K.hair || k === K.beard ? 1 - (1 - ROOT_SHADE) * geo.root[v] : 1);
+    let s = geo.shade[v] * (k === K.hair || k === K.beard ? 1 - (1 - ROOT_SHADE) * geo.root[v] : 1);
+    // fair and bright hair passes light on from strand to strand: its depths are never far from its top. Shaded as black hair is, every lock's root drew a dark scale on it
+    if (linear && (k === K.hair || k === K.beard) && s > 0) s = Math.pow(s, 1 - 0.6 * sm(0.06, 0.45, Math.pow(Math.max(...c), 2.2)));
     // the shader reads a vertex colour as light, not as a swatch: taken as it is, black hair drew mid grey (seen 2026-12-25). The finished bodies get it right;
     // today's body keeps the look it was tuned to
     if (linear) {
@@ -260,9 +262,9 @@ function libraryTextures(scene: Scene, phone: boolean): { albedo: Texture; norma
 
 /** The colour (linear) of hair painted on a finished body's scalp: as deep as the cards over it draw. */
 export function scalpInk(h: ResolvedHair): RGB {
-  const c = rgb(h.colour), hi = Math.pow(Math.max(...c), 2.2), up = 1.5 - 0.4 * sm(0.03, 0.25, hi), lo = [0.021, 0.0165, 0.014], pale = sm(0.12, 0.4, 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2), skin = rgb(h.skin);
+  const c = rgb(h.colour), hi = Math.pow(Math.max(...c), 2.2), up = 1.5 - 0.4 * sm(0.03, 0.25, hi), lo = [0.021, 0.0165, 0.014], pale = sm(0.12, 0.4, 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2), bright = sm(0.2, 0.55, hi) * (1 - pale), skin = rgb(h.skin);
   // (between pale hairs it is the scalp in their shade that shows, not the hair's own colour: painted in that, it was a flat grey cap. Fair, that is: a red or a blue is deep hair, and its roots are its own colour)
-  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi)); return own * (1 - 0.65 * pale) + 0.65 * pale * 0.42 * Math.pow(skin[j], 2.2); }) as RGB;
+  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi)); return own * (1 - 0.85 * pale - 0.45 * bright) + (0.85 * pale * 0.68 + 0.45 * bright * 0.5) * Math.pow(skin[j], 2.2); }) as RGB;
 }
 
 /**

@@ -34,7 +34,8 @@ describe.each([['desktop', 'kit-male', 'hero_one', HERO_ONE_URL], ['mobile', 'ki
   const id = (face: object = {}, palette: Record<string, string> | null = null): PlayerIdentity => player(face, palette, sex);
   it('every material it dresses is found by name, and the shared file’s own materials are never written', async () => {
     const b = await up(url, tier), d = dressHeroOne(b.body, id({ skinTone: SKIN_TONES[0], eyeColor: '#3A5A7A' }, { jersey: '#B0202A' }), b.scene, tier);
-    expect(d).toEqual(tier === 'mobile' ? { hair: 'own', skin: 1, cloth: 1 } : { hair: 'own', skin: 2, cloth: 4 });
+    expect(d).toEqual(tier === 'mobile' ? { hair: sex === 'kit-male' ? 'Fade' : 'own', skin: 1, cloth: 1 }   /* (his phone file's own cut is a block with a hard edge: a phone wears the library's Fade; owner's coordinator, 2026-12-25) */
+      : { hair: 'own', skin: 2, cloth: 4 });
     expect([kind(b.mat('skin')), kind(b.mat('eyes')), kind(b.mat(`jersey.${kit}`))]).toEqual(['skin', 'eyes', 'cloth']);
     expect(paintOf(b.mat('skin'))!.tone).toEqual(skinAlbedo(linearOf(SKIN_TONES[0])));
     for (const m of b.shared) expect((m as unknown as { pluginManager?: { getPlugin(n: string): unknown } })?.pluginManager?.getPlugin('FELHeroPaint') ?? null).toBeNull();
@@ -62,11 +63,12 @@ describe.each([['desktop', 'kit-male', 'hero_one', HERO_ONE_URL], ['mobile', 'ki
   it('a built style takes the own cut off and its own comes back', async () => {
     const b = await up(url, tier), can = { ...canFor(sex), builtHair: new Set(['Afro']) };
     const drawn = (): number => b.body.meshes.filter((m) => m.isVisible).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0);
-    dressHeroOne(b.body, id(), b.scene, tier, can); const whole = drawn();
+    dressHeroOne(b.body, id(), b.scene, tier, can); const whole = drawn(), own = hairMeshesOf(b.body.root).length, lib = tier === 'mobile' && sex === 'kit-male';   // (his phone cut is the library's from the start)
+   
     expect(dressHeroOne(b.body, id({ hairStyle: 'Afro' }), b.scene, tier, can).hair).toBe('Afro');
-    expect(hairMeshesOf(b.body.root).length).toBeGreaterThan(0); expect(drawn()).toBeLessThan(whole);
+    expect(hairMeshesOf(b.body.root).length).toBeGreaterThan(0); expect(own > 0).toBe(lib); if (lib) expect(drawn()).toBe(whole); else expect(drawn()).toBeLessThan(whole);
     const lashes = b.body.meshes.find((m) => m.material?.name === 'hair.brows'); if (lashes) expect(lashes.isVisible).toBe(true);
-    dressHeroOne(b.body, id(), b.scene, tier, can); expect([hairMeshesOf(b.body.root).length, drawn()]).toEqual([0, whole]);
+    dressHeroOne(b.body, id(), b.scene, tier, can); expect([hairMeshesOf(b.body.root).length, drawn()]).toEqual([own, whole]);
     b.scene.dispose();
   }, 60_000);
   it('height, build, a beard, paint and a full suit all go on, and all come off again', async () => {

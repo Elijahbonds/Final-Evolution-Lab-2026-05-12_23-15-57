@@ -51,7 +51,7 @@ describe('the Hair tab', () => {
   it('the Closet wires it to FaceConfig and the doc\'s hair block, as undo steps', () => {
     const src = readFileSync('components/closet-view.tsx', 'utf8');
     expect(src).toContain('<HairTab style={hairWorn} own={finished && slot.body === \'female\' ? '); expect(src).toContain(' colour={face.hairColor} extras={doc?.hair}');
-    expect(src).toContain("onStyle={(st) => setF('hairStyle', st)}");
+    expect(src).toContain('onStyle={(st) => setFace((p) => ({ ...p, hairStyle: st, creator: pickHair(readCreatorDoc(p) ?? emptyCreatorDoc(), st) }))}');
     expect(src).toMatch(/const setHairExtras = \(patch: Partial<Record<keyof CreatorHair, unknown>>, group\?: string\) => setFace\(/);
     expect(src).toContain('creator: withHairExtras(d, patch)');
     expect(src).toContain('<Chip label="Hair" active={tab === \'hair\'}');

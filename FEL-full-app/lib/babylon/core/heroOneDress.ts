@@ -19,7 +19,7 @@ import { clearHair, scalpInk, syncHair, type HairSummary } from '../creator/hair
 import { headFieldOf } from '../creator/hair/headField';
 import { SCALP_PX, scalpPicture } from '../creator/hair/scalpPaint';
 import { BROW_PLACE, BROW_STYLES, PHONE_FACE } from './finishedBrows';
-import { accentChosen, canFor, colourChosen, ownsCut, type HeroCan } from './heroOneWho';
+import { darkHair, accentChosen, canFor, colourChosen, ownsCut, type HeroCan } from './heroOneWho';
 import { clothAlbedo, linearOf, MAX_ZONES, NAME_WIDE, NAPE_THIN, numberRect, paintOf, PANEL_SHADE, panelOn, printTexture, SCALP_SHADE, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroPaintPlugin, type HeroSheet, type HeroZone, type Rect, type RGB } from './heroOnePaint';
 import { underHijab, wearOnSkin } from './finishedAcc';
 import { applyProportions, dressPackTop, type PlayerIdentity } from './playerIdentity';
@@ -162,7 +162,7 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
   const weights = shapeAmounts(finishedFace(id)); wearShapes(body.meshes, weights);
   const own_ = hairCover(doc, { accessories: id.accessories, wornParts: id.wornParts }), cover = own_ === 'none' && id.accessories?.includes('wideband') ? 'compress' : own_, x = doc?.hair;   // (hair lies flat under either band)
   // this file's own cut stays for the style it stands for, bare or under a band; anything that covers or changes the hair takes it off
-  const own = ownsCut(can, f.hairStyle, x?.picked) && (!phone || !!can.ownHairOnPhone) && !x?.colour2 && !x?.acc?.length && !hidden.hair && cover !== 'hide', shape = Object.entries(weights).filter(([, v]) => v);
+  const own = ownsCut(can, f.hairStyle, x?.picked) && (!phone || !!can.ownHairOnPhone) && (!can.ownHairDark || darkHair(f.hairColor)) && !x?.colour2 && !x?.acc?.length && !hidden.hair && cover !== 'hide', shape = Object.entries(weights).filter(([, v]) => v);
   const hairKey = JSON.stringify([f.hairStyle, f.hairColor, x ?? null, hidden, cover, shape]);
   if (hairKey !== w.hairKey) { w.hairKey = ''; dressHair(body, id, scene, own, cover, weights, out); w.hairKey = hairKey; w.hair = out.hair; } else out.hair = w.hair;
   shave(body.meshes, phone, !own && !hidden.head, scene);
