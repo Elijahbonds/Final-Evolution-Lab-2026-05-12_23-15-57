@@ -20,7 +20,7 @@ export const CLOSE_JS = `((cfg) => {
   const setShare = (n) => { share = n; for (const [m, k] of mats) m.environmentIntensity = share0 > 0 ? k * n / share0 : k; };
   const pipe = (sc.postProcessRenderPipelineManager.supportedPipelines || []).filter((q) => q.depthOfFieldEnabled); 
   const look = (kind, b) => { if (kind === 'play') { cam.position.copyFrom(was.p); cam.setTarget(was.t); cam.fov = was.fov; cam.minZ = was.minZ; return; }
-    const S = { face: ['Head', 0.085, 0.75], waist: ['Spine2', 0.06, 1.8], full: ['Hips', -0.05, 3.4] }[kind], f = facing(b), a = 28 * Math.PI / 180, p = at(b, S[0]), x = f.x * Math.cos(a) + f.z * Math.sin(a), z = -f.x * Math.sin(a) + f.z * Math.cos(a);
+    const S = { face: ['Head', 0.085, 0.75], waist: ['Spine2', 0.06, 1.8], full: ['Hips', -0.05, 3.4], rhand: ['RightHand', 0, 0.7], lhand: ['LeftHand', 0, 0.7] }[kind], f = facing(b), a = 28 * Math.PI / 180, p = at(b, S[0]), x = f.x * Math.cos(a) + f.z * Math.sin(a), z = -f.x * Math.sin(a) + f.z * Math.cos(a);
     cam.minZ = 0.05; cam.fov = 0.7; const c = new V(p.x + x * S[2], p.y + S[1] + 0.04 * S[2], p.z + z * S[2]); cam.position.copyFrom(c); cam.setTarget(new V(p.x, p.y + S[1], p.z)); };
   const light = (spec, b) => { sun.direction.copyFrom(was.sun); const [n, extra] = spec.split('+'); setShare(parseFloat(n)); for (const [m, o] of tops) m.sideOrientation = extra === 'old' ? 1 - o : o;
     if (extra === 'sun') { const f = facing(b), h = Math.hypot(was.sun.x, was.sun.z); sun.direction = new V(-f.x * h, was.sun.y, -f.z * h); } };
