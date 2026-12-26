@@ -34,6 +34,11 @@ export function followFloor(st: FloorState, y: number, t: number): void {
 // height, the growth, the hide for a body still materialising); what moves out of the material is the per-body alpha, which
 // rides each instance's colour (the instance colour multiplies the disc's vertex alpha, as the per-disc material alpha did).
 // Desktop and high keep a disc and a material per body.
+// VISUAL-PASS-2 (2026-12-26): a body whose LOOP travels (the library stage's hurdle hops: the hips go 1.9 m, the root stays) left
+// its disc at the start spot. A root may be given an anchor: where on the floor (x, z) its disc lies. No anchor = the root, as before.
+const anchors = new WeakMap<TransformNode, () => { x: number; z: number } | null>();
+/** Lay `root`'s disc under `at()` (world x, z) instead of under the root; null (or `at` returning null) = under the root again. */
+export function anchorContactShadow(root: TransformNode, at: (() => { x: number; z: number } | null) | null): void { if (at) anchors.set(root, at); else anchors.delete(root); }
 const POOL_START = 16;
 interface Slot { root: TransformNode; st: FloorState; d: number; strength: number; /** lane/one-look: a prop that stands still; written once. */ still?: boolean }
 interface Pool {
@@ -161,6 +166,7 @@ function tickPool(pool: Pool): void {
     const s = slots[i];
     if (!s || s.still) continue;
     const p = s.root.position;
+    const at = anchors.get(s.root)?.() ?? p;
     followFloor(s.st, p.y, t);
     const floorY = s.st.floorY;
     const h = Math.max(0, p.y - floorY);
@@ -168,10 +174,10 @@ function tickPool(pool: Pool): void {
     const shown = k > 0.02 && s.root.isEnabled() && s.root.scaling.x > 0.25;   // a body still materialising casts nothing
     const sc = shown ? s.d * (1 + h * 0.35) : 0;
     if (shape) {
-      _scale.set(sc * shape.stretch, sc, sc); _pos.set(p.x + shape.leanX * sc, floorY + 0.02, p.z + shape.leanZ * sc);
+      _scale.set(sc * shape.stretch, sc, sc); _pos.set(at.x + shape.leanX * sc, floorY + 0.02, at.z + shape.leanZ * sc);
       Matrix.ComposeToRef(_scale, _rot, _pos, _m);
     } else {
-      _scale.set(sc, sc, sc); _pos.set(p.x, floorY + 0.02, p.z);
+      _scale.set(sc, sc, sc); _pos.set(at.x, floorY + 0.02, at.z);
       Matrix.ComposeToRef(_scale, _flat, _pos, _m);
     }
     _m.copyToArray(matrices, i * 16);
@@ -244,7 +250,8 @@ export function attachContactShadow(scene: Scene, root: TransformNode, opts: Con
     const floorY = st.floorY;
     const h = Math.max(0, p.y - floorY);
     const k = Math.max(0, 1 - h / 2.6);
-    disc.position.set(p.x, floorY + 0.02, p.z);
+    const at = anchors.get(root)?.() ?? p;
+    disc.position.set(at.x, floorY + 0.02, at.z);
     disc.scaling.setAll(1 + h * 0.35);
     mat.alpha = strength * k * k;
     disc.isVisible = k > 0.02 && root.isEnabled() && root.scaling.x > 0.25;   // a body still materialising (scaled to nothing) casts nothing — a lone disc read as an eye sore
