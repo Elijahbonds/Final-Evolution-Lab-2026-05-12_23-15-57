@@ -113,11 +113,12 @@ export function crown(c: Ctx, S: Scalp, layers: readonly Layer[], o: { full?: bo
 export function spotAt(c: Ctx, S: Scalp, a: number, b: number): Spot { const d = dirOf(a, b), R = c.k.r(a, b), p = scale(d, R); return { a, b, d, p, r: R, e: S.edge(a, b, p), y: p[1] }; }
 
 /** Roots over the scalp about `gap` apart, never on a grid, closer along the hairline. */
-export function rootsOf(c: Ctx, S: Scalp, gap: number, seed: number, o: { inside?: number; keep?: (q: Spot) => boolean; close?: number; /** closer here: a share of the gap */ dense?: (q: Spot) => number } = {}): Spot[] {
+export function rootsOf(c: Ctx, S: Scalp, gap: number, seed: number, o: { inside?: number; keep?: (q: Spot) => boolean; close?: number; /** closer here: a share of the gap */ dense?: (q: Spot) => number; /** the hairline's own roots go in one after another along it: an even row, no holes */ row?: boolean } = {}): Spot[] {
   const out: Spot[] = [], g2 = o.close ?? 0.7, n = Math.round(1.3 / (gap * gap) * 0.09 * (o.dense ? 3 : 1));   // (many more to choose from where some are to stand closer than the rest)
   // candidates evenly over the sphere (a golden spiral), shuffled a little, kept when far enough from the ones already there; the hairline's first
   const cand: Spot[] = []; for (let i = 0; i < n * 3; i++) { const y = 1 - 1.55 * ((i + 0.5) / (n * 3)), t = i * 2.399963 + 0.9 * hash(i, seed), r = Math.sqrt(1 - y * y), [a, b] = angOf(Math.sin(t) * r, y, Math.cos(t) * r), q = spotAt(c, S, a, b); if (q.e > (o.inside ?? 0.002) && (!o.keep || o.keep(q))) cand.push(q); }
   cand.sort((x, y) => (x.e < 0.01 ? 0 : 1) - (y.e < 0.01 ? 0 : 1));
+  if (o.row) { const first = cand.filter((q) => q.e < 0.0065).sort((x, y) => x.a - y.a), rest = cand.filter((q) => q.e >= 0.0065); cand.splice(0, cand.length, ...first, ...rest); }
   for (const q of cand) { const d = gap * (q.e < 0.01 ? g2 : 1) * (o.dense?.(q) ?? 1); if (out.every((x) => (x.p[0] - q.p[0]) ** 2 + (x.p[1] - q.p[1]) ** 2 + (x.p[2] - q.p[2]) ** 2 > d * d)) out.push(q); }
   return out;
 }

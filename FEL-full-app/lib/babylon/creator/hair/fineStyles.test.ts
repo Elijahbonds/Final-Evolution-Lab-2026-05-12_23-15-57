@@ -67,6 +67,11 @@ describe('the hair library', () => {
     expect(cover('stubble')).toBeLessThan(cover('short')); expect(cover('short')).toBeLessThan(cover('full') + 0.05);
     for (const b of BEARD_STYLES) { const g = make('hero-one', 'Bald', 'desktop', b); expect(g.tris, b).toBeLessThan(8_000); let lips = 0; for (let v = 0; v < g.verts; v++) if (g.alpha[v] > 0.4 && Math.abs(g.hf[v * 3]) < 0.014 && Math.abs(g.hf[v * 3 + 1] - H.L.mouth.y) < 0.0035 && g.hf[v * 3 + 2] > 0.05 && g.hf[v * 3 + 2] < H.L.mouth.z + 0.004) lips++; expect(lips, b).toBeLessThan(6); }
   });
+  it('a colour is turned into light once: a navy hijab is navy, and fair hair stays fair', () => {
+    const { H } = heads['cast-one'], most = (style: string, colour: string): number[] => { const g = make('cast-one', style, 'mobile'), C = hairColours(g, H, { style, beard: null, acc: [], colour, colour2: null, tone: 'tips', accColour: '#FFFFFF', beardColour: colour, skin: '#8A5A3C' } as never, true), m = [0, 0, 0]; for (let v = 0; v < g.verts; v++) for (let j = 0; j < 3; j++) m[j] = Math.max(m[j], C[v * 4 + j]); return m; };
+    const navy = most('Hijab', '#2B3A67'); [0x2b, 0x3a, 0x67].forEach((q, j) => { const want = (q / 255) ** 2.2; expect(navy[j]).toBeGreaterThan(want * 0.85); expect(navy[j]).toBeLessThan(want * 1.15); });
+    expect(most('Bob', '#D4AF37')[0]).toBeGreaterThan(0.6);
+  });
   it('black hair is as dark as the finished pair’s and never darker; a light colour is not blown out', () => {
     const { H } = heads['cast-one'], g = make('cast-one', 'Bob', 'mobile'), look = (c: string) => hairColours(g, H, { style: 'Bob', beard: null, acc: [], colour: c, colour2: null, tone: 'tips', accColour: '#FFFFFF', beardColour: c, skin: '#8A5A3C' } as never, true);
     const top = (c: string): number => { const C = look(c); let m = 0; for (let v = 0; v < g.verts; v++) m = Math.max(m, C[v * 4]); return m; }; expect(top('#000000')).toBeGreaterThan(0.02); expect(top('#000000')).toBeLessThan(0.06); expect(top('#F0DCA8')).toBeLessThan(1.35);

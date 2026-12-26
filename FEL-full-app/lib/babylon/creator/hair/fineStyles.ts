@@ -207,7 +207,7 @@ R.Bun = (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 20 * DEG
 R['Top Knot'] = (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 68 * DEG, { knot: 0.004 }); strays(c, S, knot, at(c, 14, 0, 0)); c.anchors.bases.push({ p: knot, t: n, r: 0.028, chain: -1 }); bunOf(c, knot, norm(add(n, [0, 0.3, 0])), 0.034, 2.3); };
 R['Space Buns'] = (c) => { const S = drawn(c); for (const s of [1, -1]) { const { knot, n } = slick(c, S, s * 74 * DEG, 50 * DEG, { knot: 0.003, keep: (q) => q.p[0] * s > -0.001 }); c.anchors.bases.push({ p: knot, t: n, r: 0.024, chain: -1 }); bunOf(c, knot, norm(add(n, [0, 0.25, 0])), 0.028); } strays(c, S, [0, 0.1, -0.05], at(c, 10, 0, 0)); };
 R.Pigtails = (c) => { const S = drawn(c); for (const s of [1, -1]) { const a = s * 116 * DEG, { knot, n } = slick(c, S, a, c.k.betaAt(a, c.k.L.ear.bottom + 0.014), { keep: (q) => q.p[0] * s > -0.001 }); band(c, knot, n, 0.009); tailOf(c, knot, norm(add(n, [0, 0.1, 0])), { long: 0.22, count: 24, wide: 0.018, bush: 0.012, front: 44 }); } strays(c, S, [0, 0.02, -0.05], at(c, 10, 0, 0)); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 75, 0.035)); };
-R['Afro Puffs'] = (c) => { const S = drawn(c); for (const s of [1, -1]) { const { n } = slick(c, S, s * 96 * DEG, 44 * DEG, { coily: true, off: 0.6, keep: (q) => q.p[0] * s > -0.001 }); puff(c, c.k.surf(s * 96 * DEG, 44 * DEG, 0.002), norm(add(n, [0, 0.12, -0.05])), 0.053); } strays(c, S, [0, 0.1, 0], at(c, 12, 0, 0), 0.018); };
+R['Afro Puffs'] = (c) => { const S = drawn(c); for (const s of [1, -1]) { const { n } = slick(c, S, s * 96 * DEG, 44 * DEG, { coily: true, off: at(c, 0.6, 1.9, 1.9), keep: (q) => q.p[0] * s > -0.001 }); puff(c, c.k.surf(s * 96 * DEG, 44 * DEG, 0.002), norm(add(n, [0, 0.12, -0.05])), 0.053); } strays(c, S, [0, 0.1, 0], at(c, 12, 0, 0), 0.018); };
 
 // ── plaits, twists and locs ───────────────────────────────────────────────────────────────────────────────────────────
 
@@ -215,7 +215,7 @@ interface Ropes { /** how far a strand may leave its own path to save triangles 
 /** Ropes of hair, each from its own root, falling the way loose hair does. */
 function ropes(c: Ctx, o: Ropes): Scalp {
   const S = new Scalp(c.k), g = c.g, L = c.k.L, all: { P: V3[]; N: V3[]; r: number; cut: number; id: number }[] = [], y = c.sway > 0 ? swingFrom(L) : -9, px = o.part ?? 0;
-  const from = rootsOf(c, S, o.gap * at(c, 1, 1.4, 1.9), 500, { inside: 0.003, close: o.back ? 0.66 : 1, dense: (q) => (o.back ? 1 : mix(1, (o.r * 1.2 + 0.0035) / o.gap, Math.max(smooth(0.024, 0.012, q.e) * smooth(100, 60, deg(q.a)), smooth(0.06, 0.045, q.e) * smooth(62, 45, deg(q.a)), smooth(0.75, 0.9, q.d[1]) * smooth(0.02, -0.02, q.p[2])))) });
+  const from = rootsOf(c, S, o.gap * at(c, 1, o.r < 0.0045 ? 1.36 : 1.18, 1.9), 500, { inside: 0.003, close: o.back ? 0.66 : 1, row: !o.back, dense: (q) => (o.back ? 1 : mix(1, (o.r * 1.2 + 0.0035) / o.gap, Math.max(smooth(0.024, 0.012, q.e) * smooth(100, 60, deg(q.a)), smooth(0.06, 0.045, q.e) * smooth(62, 45, deg(q.a)), smooth(0.75, 0.9, q.d[1]) * smooth(0.02, -0.02, q.p[2])))) });
   // the scalp between the roots is painted: hair, and a thin paler parting where two roots' shares meet (as the owner's own locs have it)
   painted(c, S, { most: 0.98, seam: (p) => { let a = 9, b = 9; for (const q of from) { const d = Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return 1 - 0.02 * smooth(0.003, 0.0006, b - a); } });
   from.forEach((q, id) => {

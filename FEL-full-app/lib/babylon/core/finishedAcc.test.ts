@@ -8,26 +8,28 @@ import { gateContainerRig } from '../anim/rigNormalize';
 import { clothFieldOf, type ClothBodyField } from '../creator/clothes/bodyField';
 import { headFieldOf, type HeadField } from '../creator/hair/headField';
 import { nearest } from '../creator/hair/headSkin';
+import { hoodOpen } from '../creator/hair/styles';
 import { absRest } from '../creator/paint/surfaceMap';
 import { ACCESSORY_IDS, type AccessoryId } from './accessories';
 import { chainOf, clothOf, cutsOf, wearOnSkin } from './finishedAcc';
 import { skinOf } from './heroOneDress';
 import { ownMaterials } from './mirrorLook';
 
-const B: Record<string, { F: ClothBodyField; H: HeadField; J: Record<string, [number, number, number]>; root: TransformNode; ref: Mesh; scene: Scene }> = {}, COL = { accent: [1, 0, 0], dark: [0, 0, 0], white: [1, 1, 1] } as const, out = new Float64Array(2);
+const B: Record<string, { F: ClothBodyField; H: HeadField; J: Record<string, [number, number, number]>; root: TransformNode; ref: Mesh; scene: Scene; under: Uint8Array }> = {}, COL = { accent: [1, 0, 0], dark: [0, 0, 0], white: [1, 1, 1] } as const, out = new Float64Array(2);
 beforeAll(async () => {
   for (const f of ['hero-one', 'cast-one']) {
     const scene = new Scene(new NullEngine()), c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + readFileSync(`public/models/players/${f}/${f}.mobile.glb`).toString('base64'), scene, undefined, '.glb'); gateContainerRig(c, f);
-    const inst = c.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true }), root = inst.rootNodes[0] as TransformNode, meshes = root.getChildMeshes(false) as AbstractMesh[]; ownMaterials(root, meshes); const ref = skinOf({ root, skeleton: inst.skeletons[0], meshes } as never, scene)!.body, J: Record<string, [number, number, number]> = {};
-    for (const b of ref.skeleton!.bones) { const t = absRest(b).getTranslation(); J[bareBoneName(b.name)] = [t.x, t.y, t.z]; } B[f] = { F: clothFieldOf(ref)!, H: headFieldOf(ref)!, J, root, ref, scene };
+    const inst = c.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true }), root = inst.rootNodes[0] as TransformNode, meshes = root.getChildMeshes(false) as AbstractMesh[]; ownMaterials(root, meshes); const R = skinOf({ root, skeleton: inst.skeletons[0], meshes } as never, scene)!, ref = R.body, under = new Uint8Array(R.atom.length), J: Record<string, [number, number, number]> = {};
+    for (const b of ref.skeleton!.bones) { const t = absRest(b).getTranslation(); J[bareBoneName(b.name)] = [t.x, t.y, t.z]; } B[f] = { F: clothFieldOf(ref)!, H: headFieldOf(ref)!, J, root, ref, scene, under }; for (const p of R.parts) if (p.under) under.fill(1, p.start, p.start + p.count);
   }
 }, 120_000);
 describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
-  it('the lower half of the hijab covers all the skin from the jaw to under the collar, a millimetre or two off it, and nothing else', () => {
-    const { F, H, J } = B[f], [cut] = cutsOf(F, H, J, ['scarf'], 'Right'), g = clothOf(F, [cut], { ...COL, scarf: [0, 0, 1] })!, at = (P: ArrayLike<number>, v: number): number[] => { const p = [0, 1, 2].map((j) => P[v * 3 + j] - H.c[j]); return [H.X, H.Y, H.Z].map((A) => p[0] * A[0] + p[1] * A[1] + p[2] * A[2]); };
-    const cloth = Array.from({ length: g.P.length / 3 }, (_, v) => at(g.P, v)); let n = 0;
-    for (let v = 0; v < F.n; v++) { const q = at(F.P, v); if (F.handW[v] > 0.05 || Math.abs(q[0]) > 0.1 || q[1] > H.L.chin.y - 0.016 || q[1] < H.L.neckBase - 0.06) continue; n++; expect(Math.min(...cloth.map((c) => Math.hypot(c[0] - q[0], c[1] - q[1], c[2] - q[2])))).toBeLessThan(0.0025); }
-    expect(n).toBeGreaterThan(40); for (const c of cloth) { expect(Math.abs(c[0])).toBeLessThan(0.112); expect(c[1]).toBeLessThan(H.L.chin.y - 0.009); } expect(g.C[2]).toBeGreaterThan(g.C[0]); expect(g.I.length / 3).toBeLessThan(3000);
+  it('the layer under the hijab covers the ears, the corner of the jaw and the neck, leaves the face free, and goes no further under the jersey than a finger’s breadth', () => {
+    const { F, H, J, under } = B[f], g = clothOf(F, cutsOf(F, H, J, ['scarf'], 'Right', under), { ...COL, scarf: [0, 0, 1] })!, at = (P: ArrayLike<number>, v: number): number[] => { const p = [0, 1, 2].map((j) => P[v * 3 + j] - H.c[j]); return [H.X, H.Y, H.Z].map((A) => p[0] * A[0] + p[1] * A[1] + p[2] * A[2]); };
+    const cloth = Array.from({ length: g.P.length / 3 }, (_, v) => at(g.P, v)), to = (q: number[], S: number[][]): number => Math.sqrt(S.reduce((d, c) => Math.min(d, (c[0] - q[0]) ** 2 + (c[1] - q[1]) ** 2 + (c[2] - q[2]) ** 2), 9)), bare: number[][] = [], L = H.L; let n = 0;
+    for (let v = 0; v < F.n; v++) { const q = at(F.P, v); if (F.handW[v] > 0.05 || under[v]) continue; bare.push(q); if (Math.abs(q[0]) > 0.1 || q[1] > L.ear.top || q[1] < L.chin.y - 0.1 || (q[1] > L.chin.y - 0.03 && Math.abs(Math.atan2(q[0], q[2])) < hoodOpen(L, q[1]) + 0.25)) continue; n++; expect(to(q, cloth)).toBeLessThan(0.0035); }
+    expect(n).toBeGreaterThan(300); for (const c of cloth) { if (c[1] > L.chin.y + 0.014) expect(Math.abs(Math.atan2(c[0], c[2]))).toBeGreaterThan(hoodOpen(L, c[1]) - 0.02); expect(to(c, bare)).toBeLessThan(0.017); }
+    expect(g.C[2]).toBeGreaterThan(g.C[0]); expect(g.I.length / 3).toBeLessThan(5000);
   });
   it.each(ACCESSORY_IDS.filter((a) => a !== 'chain'))('%s lies on the skin, a few millimetres off it at most, and moves with it', (id) => {
     const { F, H, J } = B[f], g = clothOf(F, cutsOf(F, H, J, [id], 'Right'), COL)!; expect(g, id).not.toBeNull(); expect(g.I.length / 3).toBeGreaterThan(20); expect(g.I.length / 3).toBeLessThan(6000);

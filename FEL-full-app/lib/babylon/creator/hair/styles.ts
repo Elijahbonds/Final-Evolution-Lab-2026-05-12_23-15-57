@@ -16,7 +16,7 @@
 // Every number is a first guess, flagged TUNED in the commit: the owner's eye is the judge.
 
 import { HeadKit, DEG } from './headKit';
-import { angOf, dirOf } from './headField';
+import { angOf, dirOf, type HeadLandmarks } from './headField';
 import {
   K, add, clumps, coil, coilKnot, cross, curtain, hash, len, mix, noise3, norm, rayColumn, rayEllipsoid, scalpRoots, scale, shell, smooth, strands, sub, tail,
   type Ctx, type V3,
@@ -738,12 +738,12 @@ R['Headwrap'] = (c) => {
   });
 };
 
+/** The hijab's face opening at a height: how far to each side it reaches, from just above the brow to under the chin, wide to the cheeks' edge. */
+export function hoodOpen(L: HeadLandmarks, y: number): number { const top = L.brow + 0.026, bot = L.chin.y - 0.016, h = (top - bot) / 2; return 64 * DEG * Math.sqrt(Math.max(0, 1 - ((y - (top + bot) / 2) / h) ** 2)); }
 R['Hijab'] = (c) => {
   const k = c.k, L = k.L;
-  // the face opening: from just above the brow to under the chin, wide to the cheeks' edge
-  const yTop = L.brow + 0.026, yBot = L.chin.y - 0.016, yc = (yTop + yBot) / 2, hh = (yTop - yBot) / 2;
-  const W = 64 * DEG;
-  const open = (y: number) => W * Math.sqrt(Math.max(0, 1 - ((y - yc) / hh) ** 2));
+  const yTop = L.brow + 0.026, yBot = L.chin.y - 0.016;
+  const open = (y: number): number => hoodOpen(L, y);
   const snug = c.g.fine, gapAt = (y: number) => (snug ? 0.0065 : 0.016 + 0.006 * smooth(yBot, yTop + 0.04, y));
   c.g.with({ kind: K.fabric }, () => {
     // the crown, closed over the top

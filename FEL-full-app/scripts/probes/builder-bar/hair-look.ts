@@ -150,7 +150,7 @@ async function main(): Promise<void> {
     }
     if (who_?.acc) {
       const F2 = clothFieldOf(ref.body)!, js: Record<string, [number, number, number]> = {}; for (const b of ref.body.skeleton!.bones) { const q = absRest(b).getTranslation(); js[bareBoneName(b.name)] = [q.x, q.y, q.z]; }
-      const g = clothOf(F2, cutsOf(F2, H0, js, who_.acc, 'Right'), { scarf: [0.05, 0.08, 0.2], accent: [0.7, 0.05, 0.05], dark: [0.02, 0.02, 0.03], white: [0.75, 0.75, 0.72] }), c2 = who_.acc.includes('chain') ? chainOf(F2, H0, phone) : null;
+      const g = clothOf(F2, cutsOf(F2, H0, js, who_.acc, 'Right', (() => { const u = new Uint8Array(F2.n); for (const p of ref.parts) if (p.under) u.fill(1, p.start, p.start + p.count); return u; })()), { scarf: [1, 3, 5].map((i) => (parseInt((who_.colour ?? '#2B3A67').slice(i, i + 2), 16) / 255) ** 2.2) as V, accent: [0.7, 0.05, 0.05], dark: [0.02, 0.02, 0.03], white: [0.75, 0.75, 0.72] }), c2 = who_.acc.includes('chain') ? chainOf(F2, H0, phone) : null;
       for (const [q, tint] of [[g, [1, 1, 1]], [c2, [0.75, 0.5, 0.15]]] as const) if (q) { extra.push({ P: q.P, N: q.N, UV: q.UV, I: q.I, C: q.C, tex: null, nrm: null, cut: 0, tint: [...tint] as V, gloss: q === c2 ? 1.2 : 0.02 }); console.log('acc triangles', q.I.length / 3); }
     }
     for (const [i, v] of V_.entries()) {
