@@ -11,7 +11,7 @@
 //     replaces each one under the same id.
 //
 // THE SCANNED BODY wears the male fit: the builder cuts every piece from the surface of whatever body is loaded, so it follows the
-// scan's own shape (measured on the rig, docs/OUTFITS.md §3). A finished outfit is a whole character, so it replaces a scan
+// scan's own shape (seen on the rig: JOB=sheet BODIES=scan, docs/OUTFITS.md §8). A finished outfit is a whole character, so it replaces a scan
 // rather than dressing it, and is only ever offered for the kit bodies.
 // RIVALS do not wear outfits. A rival's clothes are its team's (playerIdentity.tintGuestKit / the seeded roster), which is what
 // lets a player tell the sides apart, and 3v3 on a phone has 4 draws to spare (lib/babylon/config/mobileBudget.json).

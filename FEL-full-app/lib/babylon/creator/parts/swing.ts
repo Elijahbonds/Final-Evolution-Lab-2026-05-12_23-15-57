@@ -82,6 +82,30 @@ export function springStep(st: Float32Array, o: number, tx: number, tz: number, 
   if (st[o + 1] > SWING_MAX_ANGLE) { st[o + 1] = SWING_MAX_ANGLE; st[o + 3] = 0; } else if (st[o + 1] < -SWING_MAX_ANGLE) { st[o + 1] = -SWING_MAX_ANGLE; st[o + 3] = 0; }
 }
 
+/** KEEP-OUT (the outfit pass, 2026-12-26; owner's standing rule: "a sway in the renderer, no rig change"). An outfit's swinging piece
+ *  (a coat tail, a sash end) hangs beside the hips or a leg; the spring alone lets it swing INTO them. A chain with an `out`
+ *  direction (the horizontal way from its bone to where it is attached, in the chain's own space) may lean this far towards the
+ *  body (radians) and no further: the leg and hip "collision" is this one half-plane per chain, a few multiplies, no shapes and
+ *  no bones on the body. Only an outfit's pieces get one (ids `zo…`); a player's own cape swings as it always has. NEW, unseen. */
+export const SWING_KEEP_OUT_ALLOW = 0.06;
+/** The prefix of an outfit piece's id (lib/outfits/wear.ts OUTFIT_ID_PREFIX; repeated here so the part library imports nothing of it). */
+export const SWING_KEEP_OUT_IDS = /^zo[a-z0-9]{4,6}$/;
+/**
+ * Hold one chain's swing out of the body. A rotation vector (rx, rz) moves the tip of the rest direction (0, sign, 0) by
+ * (−sign·rz, sign·rx) in x–z; the part of that pointing against `out` is the lean towards the body. Past `allow` the excess is
+ * taken off the angle, and any speed still going inwards is stopped. Writes in place; returns true when it had to act.
+ */
+export function keepOut(st: Float32Array, o: number, outX: number, outZ: number, sign: number, allow = SWING_KEEP_OUT_ALLOW): boolean {
+  const gx = -sign * outZ, gz = sign * outX;          // d(inward) / d(rx, rz); unit length when `out` is
+  const inward = st[o] * gx + st[o + 1] * gz;
+  if (inward <= allow) return false;
+  const e = inward - allow;
+  st[o] -= e * gx; st[o + 1] -= e * gz;
+  const vin = st[o + 2] * gx + st[o + 3] * gz;
+  if (vin > 0) { st[o + 2] -= vin * gx; st[o + 3] -= vin * gz; }
+  return true;
+}
+
 /**
  * The rotation vector (x, z) that turns the chain's rest direction (0, sign, 0) onto the unit direction `u` (its axis is
  * rest × u, in the x–z plane; its length the angle between them). Written to out[0], out[1].
@@ -157,6 +181,8 @@ export interface SwingChain {
   k: number; c: number; swing: number;
   /** whether this chain simulates (the phone's cap) */
   live: boolean;
+  /** KEEP-OUT: the horizontal direction away from the body in the chain's own space (x, z), for an outfit's piece; absent = free */
+  out?: [number, number];
 }
 
 export interface SwingRig {
@@ -177,6 +203,16 @@ const tierOf = (scene: Scene): 'desktop' | 'mobile' => ((scene.metadata as { fel
 const M1 = new Matrix(), M2 = new Matrix(), INV = new Matrix(), LOC = new Matrix();
 const Q = new Quaternion(), AXIS = new Vector3(), T = new Vector3(), ONE = new Vector3(1, 1, 1), P = new Vector3(), G = new Vector3();
 const ROT = new Float32Array(2);
+
+/** Pure: the way out of the body for a chain placed by `m` (chain frame → bone node): from the bone's own axis to the attach point,
+ *  flattened, in the chain's own space. Undefined when the piece sits on the axis (under 2 cm off it): nothing to keep out of. */
+export function outwardOf(m: Matrix): [number, number] | undefined {
+  const t = m.getTranslation();
+  if (Math.hypot(t.x, t.z) < 0.02) return undefined;
+  const v = Vector3.TransformNormal(new Vector3(t.x, 0, t.z), m.clone().invert());
+  const l = Math.hypot(v.x, v.z);
+  return l > 1e-6 ? [v.x / l, v.z / l] : undefined;
+}
 
 /** Build the swing rig for these chains on a body: a skeleton, and one skinned mesh per finish holding their geometry. */
 export function buildSwingRig(
@@ -203,6 +239,7 @@ export function buildSwingRig(
     chains.push({
       part: it.part, mirrored: it.mirrored, m: it.m.clone(), node: it.node, bones, sign: ax.sign, seg, rest: new Float32Array(3), k, c, swing,
       live: ci < SWING_MAX_CHAINS[tier],
+      out: SWING_KEEP_OUT_IDS.test(it.part.id) ? outwardOf(it.m) : undefined,
     });
     let f = perFinish.get(it.part.finish);
     if (!f) { f = { geo: { positions: [], normals: [], indices: [] }, colours: [], idx: [], wts: [] }; perFinish.set(it.part.finish, f); }
@@ -336,6 +373,7 @@ export function stepSwing(rig: SwingRig, dt: number): number {
       // the turn from how gravity sat as placed to where it pulls now, and only `swing` of it
       rotationBetween(ch.rest[0], ch.rest[1], ch.rest[2], G.x, G.y, G.z, ROT);
       springStep(st, o, ROT[0] * ch.swing, ROT[1] * ch.swing, ch.k, ch.c, h);
+      if (ch.out) keepOut(st, o, ch.out[0], ch.out[1], ch.sign);
     }
   }
   attachChains(rig);
@@ -361,7 +399,7 @@ export function disposeSwingRig(rig: SwingRig): void {
 }
 
 /** The functions that run every frame (swing.test.ts checks their source allocates nothing). */
-export const SWING_FRAME_PATH: readonly ((...a: never[]) => unknown)[] = [stepSwing, attachChains, springStep, rotationBetween, stepsFor];
+export const SWING_FRAME_PATH: readonly ((...a: never[]) => unknown)[] = [stepSwing, attachChains, springStep, rotationBetween, stepsFor, keepOut];
 
 /** How many rigs a scene is stepping (tests). */
 export const swingRigCount = (scene: Scene): number => rigs.get(scene)?.size ?? 0;
