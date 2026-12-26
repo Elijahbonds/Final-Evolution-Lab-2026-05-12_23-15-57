@@ -337,6 +337,8 @@ library files come off raw hex and hand-set sizes as each is touched.
 - Recommendations from history and, for verified adults, readiness. No new service.
 - Size L. Risk **LOW to MEDIUM**.
 - Behind a switch: the new home, yes. Bookmarks and history wait on owner decision 4 (where an under-18's list lives).
+- **Decided (owner, 2026-12-26): "Device only for under-18s, account for adults."** Bookmarks and viewing history are
+  kept on the device only for a player under 18 or of unknown age, and on the account for a verified adult. Not built yet.
   The words on the chips and rows wait on owner decision 9.
 
 ### Slice 5. Exercise detail
@@ -379,6 +381,7 @@ library files come off raw hex and hand-set sizes as each is touched.
    bulgarian. *Recommend:* approve in batches by family, clean-loop strength and conditioning first.
 3. **Drawing hand-held equipment.** *Recommend:* yes, simple original shapes, ball and bar first.
 4. **Where bookmarks and history are kept.** *Recommend:* on the device only for under-18s, on the account for adults.
+   **Decided (owner, 2026-12-26): "Device only for under-18s, account for adults."**
 5. **Coach-attached clips.** Storage is a new cost, and footage can show minors. *Recommend:* visible only to that
    coach's own athletes until reviewed; no clip showing an under-18 without guardian consent; storage choice is yours.
 6. **A camera door from the library** for the 727 mapped exercises. *Recommend:* adults only, labelled an estimate,

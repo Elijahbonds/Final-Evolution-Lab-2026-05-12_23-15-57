@@ -19,7 +19,10 @@
 import type Stripe from 'stripe';
 import { getStripe } from '@/lib/stripe';
 import { PLATFORM_TAKE_RATE } from '@/lib/stripe';
-import { splitPayment } from '@/lib/store/split';
+import { coachFeeCents } from '@/lib/fees';
+import { assertConserved } from '@/lib/store/split';
+import { readCoachPlan } from '@/lib/coach-business/planServer';
+import { platformFeePolicy } from '@/lib/coach-business/config';
 import { prisma } from '@/lib/db';
 import {
   ledgerCosmeticPurchase,
@@ -180,10 +183,11 @@ export async function fulfilCheckoutSession(
     return { kind: 'studio_credits', userId, itemKey, credits };
   }
 
-  // A coach's training block. Separate from MARKETPLACE because the rate is different and the split is
-  // computed rather than rounded: coaching takes PLATFORM_TAKE (30%, lib/marketing/referralTree.ts), where
-  // cosmetics take PLATFORM_TAKE_RATE (15%, lib/stripe.ts). Two near-identically-named constants for two
-  // genuinely different products — importing the wrong one here would silently underpay a coach by half.
+  // A coach's training block. Separate from MARKETPLACE because the rate is different: this is COACH INCOME, so FEL's
+  // share follows the coach's plan (lib/fees.ts; owner 2026-12-26: 0% on a paid coach plan, 5% on the free plan), where
+  // cosmetics take PLATFORM_TAKE_RATE (15%, lib/stripe.ts). Until 2026-12-26 this branch took PLATFORM_TAKE (30%,
+  // lib/marketing/referralTree.ts) through splitPayment; a one-off block never paid the referral tree (it is not a
+  // QUALIFYING_KIND), so no commission is lost by leaving that path.
   if (product === 'COACH_PROGRAM') {
     const listingId = meta.listingId ?? '';
     const coachId = meta.coachId ?? '';
@@ -193,17 +197,16 @@ export async function fulfilCheckoutSession(
       return { kind: 'none' };
     }
 
-    const split = splitPayment(
-      { id: session.id, payerId: userId, amountCents: totalCents, kind: 'program_purchase', recurring: false },
-      [],
-    );
-    // a one-off block is not a QUALIFYING_KIND, so the tree pays nothing and the whole take stays with the
-    // platform. Asserted rather than assumed: if that boundary ever moves, this ledger call would quietly
-    // book commission money as platform revenue.
-    if (split.commissionCents !== 0) {
-      console.error('unexpected commission on a program purchase', session.id);
+    if (!Number.isSafeInteger(totalCents)) {
+      console.error('coach program webhook: amount is not whole cents', session.id);
       return { kind: 'none' };
     }
+    // FEL's share, floored (the odd cent stays with the coach). A replay re-reads the plan, but the ledger's
+    // idempotency key keeps the first delivery's postings, so one payment is one split.
+    const felCents = coachFeeCents(await readCoachPlan(prisma, coachId), 'coach_program_block', totalCents, platformFeePolicy());
+    // coach + platform === gross, re-checked by the split module before the ledger is touched (it throws otherwise).
+    // No commissions: a one-off block was never a QUALIFYING_KIND of the referral tree.
+    assertConserved({ grossCents: totalCents, coachCents: totalCents - felCents, platformCents: felCents, commissions: [], commissionCents: 0, commissionsRejected: null });
 
     await prisma.$transaction(async (tx: any) => {
       const order = await tx.order.upsert({
@@ -222,8 +225,8 @@ export async function fulfilCheckoutSession(
       const { transactionId } = await ledgerMarketplaceSale(tx, {
         buyerId: userId,
         creatorId: coachId,
-        totalCents: split.grossCents,
-        platformCutCents: split.platformCents,     // coach receives gross - platform, which is split.coachCents
+        totalCents,
+        platformCutCents: felCents,                 // the coach receives totalCents - felCents
         idempotencyKey,
         metadata: { stripeSessionId: session.id, listingId, coachId, kind: 'coach_program' },
       });
