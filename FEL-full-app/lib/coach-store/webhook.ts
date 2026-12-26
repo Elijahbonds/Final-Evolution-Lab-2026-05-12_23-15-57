@@ -2,18 +2,21 @@ import type Stripe from 'stripe';
 import { prisma } from '@/lib/db';
 import { postTransaction } from '@/lib/ledger';
 import { getStripe } from '@/lib/stripe';
-import { PLATFORM_FEE_RATE } from '@/lib/fees';
+import { readCoachPlan } from '@/lib/coach-business/planServer';
+import { platformFeePolicy } from '@/lib/coach-business/config';
 import { termsVersionStatus } from '@/lib/store-terms';
 import { isVerifiedAdult } from './adult';
 import { slotStillFree } from './slotCheck';
 import { isFoundersCapEnabled } from '@/lib/flags';
 import { FOUNDERS_CLOSED_STATUSES, foundersStep, isFoundersListing, markFoundersRefundDue, withFoundersSpot } from './foundersCap';
 import {
+  coachStoreFeeCents,
   coachStorePostings,
   coachStoreSplit,
   decideReferral,
   nextReviewCredits,
   referralShareOfFee,
+  type CoachStoreProduct,
   type ReferralSource,
 } from './money';
 import { invoiceChargeOrIntent, invoiceSubscriptionId, subscriptionPeriodEndUnix } from './stripeShapes';
@@ -124,8 +127,20 @@ async function feeFromIds(ids: { paymentIntentId: string | null; chargeId: strin
   throw new Error('stripe fee not ready');
 }
 
-async function postSale(idempotencyKey: string, price: number, fee: number, coachUserId: string, rowId: string): Promise<void> {
-  const split = coachStoreSplit(price, fee);
+/**
+ * FEL's share of a store sale, decided when it is paid: the coach's plan (lib/coach-business/planServer.ts: the store
+ * allowlist or an active paid coach subscription is 'pro') through the one rule in lib/fees.ts. Owner, 2026-12-26:
+ * 0% on a paid coach plan, 5% on the free plan; the store's flat 15% is retired. The rates honour the same env
+ * overrides as Connect (PLATFORM_FEE_BPS_FREE / _PRO); the Connect monthly cap is not applied here.
+ */
+async function storeFeeCents(coachUserId: string, product: CoachStoreProduct, priceCents: number): Promise<number> {
+  const plan = await readCoachPlan(prisma, coachUserId);
+  return coachStoreFeeCents(plan, product, priceCents, platformFeePolicy());
+}
+
+/** `platformFee` is FEL's share for THIS sale: storeFeeCents when it is first paid, the row's stored amount on a replay. */
+async function postSale(idempotencyKey: string, price: number, fee: number, coachUserId: string, rowId: string, platformFee: number): Promise<void> {
+  const split = coachStoreSplit(price, fee, platformFee);
   const postings = coachStorePostings(split, coachUserId).map((p) => ({
     account: { type: p.type, currency: 'USD_CENTS' as const, ...(p.userId ? { userId: p.userId } : {}) },
     amount: p.amount,
@@ -154,7 +169,7 @@ async function onCheckoutSession(session: Stripe.Checkout.Session, meta: Meta, _
   const booking = await prisma.booking.findUnique({ where: { id: meta.rowId } });
   if (booking) {
     if (booking.status === 'PAID') {
-      await postSale(idempotencyKey, booking.priceCents, booking.stripeFeeCents, booking.coachUserId, booking.id);
+      await postSale(idempotencyKey, booking.priceCents, booking.stripeFeeCents, booking.coachUserId, booking.id, booking.platformFeeCents);
       return 'fulfilled';
     }
     if (booking.status === 'REFUND_DUE') {
@@ -162,6 +177,7 @@ async function onCheckoutSession(session: Stripe.Checkout.Session, meta: Meta, _
       return 'refund_due';
     }
     const paymentIntentId = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id ?? null;
+    const platformFee = await storeFeeCents(booking.coachUserId, booking.kind === 'video_review' ? 'store_video_review' : 'store_live_1on1', booking.priceCents);
 
     // STORE-READY B6 (F2): a paid booking is never dropped silently, and the null-slotLock "taken" bug is gone.
     // For a live_1on1 paid after its hold the notice/maxDaysAhead check runs from the BOOKING's createdAt (the
@@ -179,7 +195,7 @@ async function onCheckoutSession(session: Stripe.Checkout.Session, meta: Meta, _
         });
         // The sale is posted ONCE (the ledger key dedupes); a refund-due booking still took the money, and the
         // referral guard below — only PAID bookings refer — keeps it out of the referral tree.
-        if (due.count === 1) await postSale(idempotencyKey, booking.priceCents, fee, booking.coachUserId, booking.id);
+        if (due.count === 1) await postSale(idempotencyKey, booking.priceCents, fee, booking.coachUserId, booking.id, platformFee);
         await prisma.order.updateMany({ where: { stripeSessionId: session.id }, data: { status: 'PAID' } });
         if (booking.status === 'EXPIRED') console.warn(`[coach-store] coach_store_paid_after_expiry row=${booking.id} outcome=refund_due`);
         return 'refund_due';
@@ -202,7 +218,7 @@ async function onCheckoutSession(session: Stripe.Checkout.Session, meta: Meta, _
             status: 'PAID',
             slotLock: `${booking.instructorId}:${booking.startsAt.toISOString()}`,
             stripeFeeCents: fee,
-            platformFeeCents: Math.floor(booking.priceCents * PLATFORM_FEE_RATE),
+            platformFeeCents: platformFee,
             stripePaymentIntentId: paymentIntentId,
           },
         }).catch((err) => {
@@ -211,9 +227,9 @@ async function onCheckoutSession(session: Stripe.Checkout.Session, meta: Meta, _
         });
         if (moved.count === 1) {
           if (booking.status === 'EXPIRED') console.warn(`[coach-store] coach_store_paid_after_expiry row=${booking.id} outcome=paid`);
-          await postSale(idempotencyKey, booking.priceCents, fee, booking.coachUserId, booking.id);
+          await postSale(idempotencyKey, booking.priceCents, fee, booking.coachUserId, booking.id, platformFee);
           await recordReferral({
-            meta, priceCents: booking.priceCents, coachUserId: booking.coachUserId, sourceId: booking.id,
+            meta, priceCents: booking.priceCents, platformFeeCents: platformFee, coachUserId: booking.coachUserId, sourceId: booking.id,
             source: 'live_1on1', renewalIndex: 0, sessionEndsAt: booking.endsAt, billing: 'one_time',
           });
           await prisma.order.updateMany({ where: { stripeSessionId: session.id }, data: { status: 'PAID' } });
@@ -226,7 +242,7 @@ async function onCheckoutSession(session: Stripe.Checkout.Session, meta: Meta, _
         where: { id: booking.id, status: { in: ['HELD', 'EXPIRED'] } },
         data: { status: 'REFUND_DUE', slotLock: null, stripePaymentIntentId: paymentIntentId },
       });
-      if (due.count === 1) await postSale(idempotencyKey, booking.priceCents, fee, booking.coachUserId, booking.id);
+      if (due.count === 1) await postSale(idempotencyKey, booking.priceCents, fee, booking.coachUserId, booking.id, platformFee);
       await prisma.order.updateMany({ where: { stripeSessionId: session.id }, data: { status: 'PAID' } });
       if (booking.status === 'EXPIRED') console.warn(`[coach-store] coach_store_paid_after_expiry row=${booking.id} outcome=refund_due`);
       return 'refund_due';
@@ -239,15 +255,15 @@ async function onCheckoutSession(session: Stripe.Checkout.Session, meta: Meta, _
       data: {
         status: 'PAID',
         stripeFeeCents: fee,
-        platformFeeCents: Math.floor(booking.priceCents * PLATFORM_FEE_RATE),
+        platformFeeCents: platformFee,
         stripePaymentIntentId: paymentIntentId,
       },
     });
     if (moved.count === 0) return 'noop';
     if (booking.status === 'EXPIRED') console.warn(`[coach-store] coach_store_paid_after_expiry row=${booking.id} outcome=paid`);
-    await postSale(idempotencyKey, booking.priceCents, fee, booking.coachUserId, booking.id);
+    await postSale(idempotencyKey, booking.priceCents, fee, booking.coachUserId, booking.id, platformFee);
     await recordReferral({
-      meta, priceCents: booking.priceCents, coachUserId: booking.coachUserId, sourceId: booking.id,
+      meta, priceCents: booking.priceCents, platformFeeCents: platformFee, coachUserId: booking.coachUserId, sourceId: booking.id,
       source: booking.kind === 'video_review' ? 'video_review' : 'live_1on1',
       renewalIndex: 0, sessionEndsAt: booking.endsAt, billing: 'one_time',
     });
@@ -258,7 +274,7 @@ async function onCheckoutSession(session: Stripe.Checkout.Session, meta: Meta, _
   const access = await prisma.programAccess.findUnique({ where: { id: meta.rowId } });
   if (!access || access.status === 'ACTIVE') {
     if (access?.status === 'ACTIVE') {
-      await postSale(idempotencyKey, access.priceCents, access.stripeFeeCents, await coachOf(access.instructorId), access.id);
+      await postSale(idempotencyKey, access.priceCents, access.stripeFeeCents, await coachOf(access.instructorId), access.id, access.platformFeeCents);
       // A replay still closes the bookkeeping row: the buy lane writes a PENDING Order at checkout time
       // (lib/coach-store/checkout.ts), so the Order status is not proof the sale was posted.
       await prisma.order.updateMany({
@@ -272,12 +288,13 @@ async function onCheckoutSession(session: Stripe.Checkout.Session, meta: Meta, _
   const subscription = session.mode === 'subscription';
   const fee = subscription ? 0 : await stripeFeeCents(session);
   const instructor = await prisma.instructor.findUnique({ where: { id: access.instructorId }, select: { userId: true } });
+  const platformFee = await storeFeeCents(instructor?.userId ?? '', subscription ? 'store_membership' : 'store_program', access.priceCents);
   const activate = (db: typeof prisma) => db.programAccess.updateMany({
     where: { id: access.id, status: 'PENDING' },
     data: {
       status: 'ACTIVE',
       stripeFeeCents: fee,
-      platformFeeCents: Math.floor(access.priceCents * PLATFORM_FEE_RATE),
+      platformFeeCents: platformFee,
       startedAt: new Date(),
       stripePaymentIntentId: typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id ?? null,
       stripeSubscriptionId: typeof session.subscription === 'string' ? session.subscription : session.subscription?.id ?? null,
@@ -316,9 +333,9 @@ async function onCheckoutSession(session: Stripe.Checkout.Session, meta: Meta, _
   if (moved.count === 0) return 'noop';
   // A subscription's money is recorded on invoice.paid so the first invoice and the checkout event are not two sales.
   if (!subscription && instructor) {
-    await postSale(idempotencyKey, access.priceCents, fee, instructor.userId, access.id);
+    await postSale(idempotencyKey, access.priceCents, fee, instructor.userId, access.id, platformFee);
     await recordReferral({
-      meta, priceCents: access.priceCents, coachUserId: instructor.userId, sourceId: access.id,
+      meta, priceCents: access.priceCents, platformFeeCents: platformFee, coachUserId: instructor.userId, sourceId: access.id,
       source: 'program',
       renewalIndex: 0, sessionEndsAt: null, billing: 'one_time',
     });
@@ -398,11 +415,13 @@ async function onInvoicePaid(event: Stripe.Event, meta: Meta, idempotencyKey: st
     await prisma.programAccess.update({ where: { id: access.id }, data: { stripeFeeCents: fee } });
     const instructor = await prisma.instructor.findUnique({ where: { id: access.instructorId }, select: { userId: true } });
     if (instructor) {
-      await postSale(idempotencyKey, invoice.amount_paid, fee, instructor.userId, access.id);
+      const platformFee = await storeFeeCents(instructor.userId, 'store_membership', invoice.amount_paid);
+      await postSale(idempotencyKey, invoice.amount_paid, fee, instructor.userId, access.id, platformFee);
       const prior = await prisma.coachStoreReferral.count({ where: { sourceId: access.id, sourceKind: 'membership' } });
       await recordReferral({
         meta: { ...meta, referrerUserId: meta.referrerUserId ?? '' },
         priceCents: invoice.amount_paid,
+        platformFeeCents: platformFee,
         coachUserId: instructor.userId,
         sourceId: access.id,
         source: 'membership',
@@ -466,6 +485,8 @@ async function onReverse(meta: Meta, dispute: boolean): Promise<void> {
 async function recordReferral(input: {
   meta: Meta;
   priceCents: number;
+  /** FEL's share of this sale (storeFeeCents). The referral cut is a share of it, so 0 here means no cut. */
+  platformFeeCents: number;
   coachUserId: string;
   sourceId: string;
   source: ReferralSource;
@@ -487,7 +508,7 @@ async function recordReferral(input: {
     where: { referrerUserId: referrer, status: { in: ['PENDING', 'PAYABLE', 'PAID'] }, createdAt: { gte: monthStart } },
     _sum: { cutCents: true },
   });
-  const platformFeeCents = Math.floor(input.priceCents * PLATFORM_FEE_RATE);
+  const platformFeeCents = input.platformFeeCents;
   const decision = decideReferral({
     referrerUserId: referrer,
     buyerUserId: buyer,

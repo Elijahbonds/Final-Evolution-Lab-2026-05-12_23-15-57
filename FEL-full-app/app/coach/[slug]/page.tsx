@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { isCoachStoreEnabled } from '@/lib/flags';
 import { isMissingTable, logStoreUnavailable, reviewsCanBeSold } from '@/lib/coach-store/gate';
 import { parseManifest } from '@/lib/coach-store/manifest';
+import { STORE_FEE_LINE } from '@/lib/coach-store/money';
 import { listingPriceLabel } from '@/lib/coach-store/priceLabel';
 import { SCREEN_CONTACT_EMAIL } from '@/lib/screen/copy';
 import { isTestKey } from '@/lib/coach-store/stripeMode';
@@ -96,7 +97,7 @@ export default async function CoachStorePage({ params }: { params: { slug: strin
         lines: [
           `Seller of record: Final Evolution LLC. ${SCREEN_CONTACT_EMAIL}`,
           ...(instructor.businessMailingAddress ? [instructor.businessMailingAddress] : []),
-          'FEL keeps 15%. Stripe\'s card fee comes out of the coach\'s share. You pay one price.',
+          STORE_FEE_LINE,
           `Free cancel or reschedule until ${instructor.clientFullRefundHours} hours before the start. Inside that window there is no refund and one free reschedule.`,
         ],
       };
