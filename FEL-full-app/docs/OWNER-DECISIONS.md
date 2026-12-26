@@ -3108,3 +3108,65 @@ client income; premium is a human coach, the best self-guided product and a conc
 **Order of work**
 
 - **The second track while the library is built: "Finish the in-game screens phase".** Quality plan phase 3.
+
+## Fitness service card 2 (2026-12-26)
+
+The fourth decision card of the day. Each answer is the owner's own words from the card. It builds on "Fitness service
+card" above, whose answers stand. Carried out on a worktree branch off `claude/bold-mayer-in5glq`, one commit per item;
+nothing was pushed, deployed or switched on, no database command was run, and no policy page was edited.
+
+**Money and age**
+
+- **If Stripe replays a checkout event for an active coach subscription, a sale may be recorded twice; fix it now:
+  "Yes, fix it now".** Payments are off and stay off. Fixed in `lib/coach-store/webhook.ts`: a membership's money is
+  recorded on its paid invoice and nowhere else, so a checkout event that finds the membership already open records
+  nothing. Measured before the fix on one $29.99 payment: two sales, the coach credited $58.80; after: one sale,
+  $29.40. The same fault also fired with no replay at all, when the buyer's return page and the webhook both ran, or
+  when the invoice event arrived first. `lib/coach-store/membership-replay.test.ts`.
+- **The age check uses birth year with "older than 18", so someone in the year they turn 18 is not treated as an
+  adult; how it should work: "Ask for full date of birth".** This is the shared Profile and a database change, so it
+  is a plan, not a build: `docs/PROPOSAL-DATE-OF-BIRTH.md`. **It needs the owner's sign-off before any Profile or
+  schema work.** Until then the year-only rule is unchanged. Built now: one pure age rule (`lib/age/ageOn.ts`) that
+  reads a year or a full date and keeps the strict reading for a year alone.
+- **The privacy policy says the camera picture "never leaves your browser", but adult live coaching sessions send
+  video directly between coach and client; it also states two different rules for under-18 health data: "I draft
+  corrections, you approve".** The draft is `docs/DRAFT-privacy-corrections.md`. No policy page was touched; every
+  proposal is marked for the owner's approval and a lawyer's read.
+- **The referral share on coach sales is a cut of FEL's fee, so it is zero when the coach is on a paid plan; how
+  referrals are paid: "Accept zero on paid plans".** No change to the code: a sale by a coach on a paid plan pays no
+  referral reward. This closes the consequence noted in the section above.
+
+**Live coaching sessions**
+
+- **What the coach sees of the client: "Skeleton and rep count by default, video if both agree".** The default a
+  coach receives is the stick figure and the rep count. Video is sent only after both people say yes during the
+  session; either can take it back at any moment and the picture stops at once; an under-18 or an account of unknown
+  age can never turn video on; both people can see the state. Live sessions stay switched off.
+
+**Prices and places**
+
+- **The paid training tier above the $9.99 FEL Pro game upgrade: "One training plan at the low end, $15-20 a month".**
+  One plan. The exact price inside $15 to $20 is not chosen yet: it stays the owner's step
+  (`docs/SWITCH-ON-SESSION.md` 2.1). FEL Pro stays the game upgrade.
+- **Premium coaching with the owner as first coach, where in the $149-300 a month range: "Around $199".**
+- **How many premium coaching clients the owner personally takes at launch: "Up to 25".**
+
+**Exercise words**
+
+- **The draft exercises' cues and mistakes are heavily templated and none cites a source; how their words are brought
+  up to the bar before approval: "I rewrite per exercise with sources, you or a coach approve batches".** The pipeline
+  is `docs/LIBRARY-WORDS-PIPELINE.md`. No words were written yet.
+- **The named reviewer for training knowledge alongside the owner: "Just me for now".** The owner alone approves
+  training knowledge for now. Where an earlier line says "the owner or a coach", read "the owner" until a coach is
+  named.
+
+**Phone and game**
+
+- **Push notifications and an installable phone app, when: "Installable web app with reminders, soon".** The plan is
+  `docs/PROPOSAL-INSTALLABLE-APP.md`. Notifications to under-18s stay off, and so do they for an account of unknown
+  age. The 2026-10-20 order (web launch first, stores after) is unchanged: this is the web app made installable, not a
+  store app.
+- **Should workouts and programmes pay out inside the game (XP, looks, season progress) so training upgrades the
+  player: "Yes, graded reps earn in-game progress".** Honest grades only; no pay for unverified reps. The plan is
+  `docs/PROPOSAL-TRAINING-EARNS.md`. Built now: one pure rule with caps, wired to nothing, paying 0 until the owner
+  sets the numbers.
