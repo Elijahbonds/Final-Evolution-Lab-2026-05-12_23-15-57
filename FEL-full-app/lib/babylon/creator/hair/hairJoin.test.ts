@@ -56,7 +56,9 @@ describe('hair that hangs', () => {
   }, 120_000);
 
   it('the shade on its inside is worked out from what the colour block can see', async () => {   // (it is a function of its own: a local of main() there is no shader, and the hair is not drawn at all)
-    const { FineHairPlugin } = await import('./fineShade'), h = await head('cast-one'), code = new FineHairPlugin(new PBRMaterial('t', h.scene)).getCustomCode('fragment')!.CUSTOM_FRAGMENT_UPDATE_ALBEDO; expect(code).toContain('felInside'); expect(code).not.toMatch(/viewDirectionW|\bnormalW\b/); h.scene.dispose();
+    const { FineHairPlugin } = await import('./fineShade'), h = await head('cast-one'), code = new FineHairPlugin(new PBRMaterial('t', h.scene)).getCustomCode('fragment')!.CUSTOM_FRAGMENT_UPDATE_ALBEDO; expect(code).toContain('felInside'); expect(code).not.toMatch(/viewDirectionW|\bnormalW\b/);
+    // a combed sheet ends hair by hair, not on one line
+    expect(code).toContain('if (felFull < stop) alpha = 0.0;'); expect(code.split('{').length).toBe(code.split('}').length); h.scene.dispose();
   }, 60_000);
 
   it('its colour is its own: the rig that lifts black materials leaves it', async () => {
