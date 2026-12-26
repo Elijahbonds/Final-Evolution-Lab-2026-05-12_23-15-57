@@ -461,3 +461,25 @@ Owner: "Fix clips only; bring me the planter evidence."
 5. **Clip-only route, if the planter must stay as is:** re-key each flow so a leg lifts over 0.15 m between positions. That
    changes how the flows look (a step instead of a slide) and is 55 loops of hand work; not started.
 
+### Muscles lit: clothes fade (2026-12-27, behind `library.musclesLit`, still 0)
+
+Owner: "Clothes fade over the lit area". Built as the knob's behaviour (`LIT_CLOTHES = 'fade'`): over a MAIN muscle a garment
+keeps one pixel in four (a faint shell) and is not tinted; the skin is lit as before; when most main muscles are on the back the
+stage camera mirrors to the rear three-quarter. No draw, mesh, material or texture added.
+
+**Not ready to switch on. What the pictures show:**
+- Works where the skin exists under the cloth: the pull-up's lats read through the tee from behind, on both bodies and the
+  darkest skin.
+- Fails under the shorts, and in patches under the tee: the body is NOT DRAWN under a garment (core/bodyMask.ts removes the
+  covered skin so it cannot poke through). The faded cloth opens onto nothing, so a squat, lunge, jump and hinge show a dark
+  stipple with the background through it, and red only below the hem.
+- Abs in a plank still cannot be seen (they face the floor).
+
+**What it needs (not done, shared code):** while the muscles are lit, the body mask has to be lifted under the garments that
+fade. bodyMask.ts is shared by every character, so that is a change for the owner to sign off. The alternative is to wait for
+the anatomy figure.
+
+**Colour (proposal only, nothing added):** the lit hue is still the crimson token, which is also the error colour. A dedicated
+"work" accent token would separate the two meanings. It was not added: it needs the owner's choice of hue, then a check on all
+three skin tones and AA for the legend.
+
