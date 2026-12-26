@@ -2886,3 +2886,32 @@ The coordinator asked three questions in one message. **2026-12-25, owner:** "Ye
 - **Order, as told to the owner:** built after the new characters are in and the public launch is out.
 - **Still waiting for the owner:** the new brand line and `/media-kit` words in place of "no ads", the prices, a lawyer's read, the new tables, and
   payments going live.
+
+## owner 2026-12-25 (the launch card): Chapter 2 on, and Kaelor's wings
+
+Two answers on the owner's launch card, which only the owner can write to. The coordinator read them about six hours late.
+
+- **"Story Chapter 2: on now, or after your words?" → "Switch it on now".** `story.ch2` 0 → 1 (`lane/story-ch2-on`). It replaces the
+  assumption of 2026-12-22 that the chapter stays off until it is written. The names, the title and the real-life lines stay the owner's to
+  write: until then players see plain names (Mentor, Shadow, Friend, Downpour) and a pause for an open line.
+- **"Kaelor's frame on grown partners" → "Rebuild the wings as real wing shapes, then show me".** The rebuild was already in since 2026-12-23
+  (PR #862, `art.kaelorLine` 1), and the card still showed the old question. The before and after pictures went to the owner the same day.
+
+## owner 2026-12-26: the between-the-legs goes on
+
+Asked, after two new films (today's beside the rebuilt one; called in the last strides beside called in the air): "Want me to turn on your
+between-the-legs in the Dunk Contest once the second round of dunk tests and the phone speed check pass?" **2026-12-26, owner: "Yes".**
+
+- `anim.wholeDunkOn` goes 0 → 1 once both checks pass: no other dunk worse with it on, and the phone no slower than before.
+- What the owner was told changes: it is on for everyone in the Dunk Contest, and down + B in the last few steps calls this dunk instead of the
+  kick-up.
+- Both checks passed the same day (second seed: no other dunk worse; phone: level).
+
+## owner 2026-12-26: the turn under the rim stays
+
+Shown a 1v1 film, today beside a fix that keeps the dunker facing the backboard: "It looks good with the turn", then "I liked the today side
+better". So `hoops.dunkNoTurn` stays 0: after a dunk in the 1v1 and 3v3 the player swings round under the net and lands facing the court. Do
+not "fix" it again.
+
+- The finished characters' two-handed hang (`anim.rigExtras`, off) faces the board the whole time. The owner sees it with and without the
+  turn before it goes on.

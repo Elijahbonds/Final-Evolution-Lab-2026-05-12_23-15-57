@@ -8,6 +8,7 @@
 
 import { sanitizeJersey, type FaceConfig, type JerseyConfig } from '../closet/wearable-catalog';
 import { APPEARANCE } from './schema/appearance';
+import { readSlots } from './look/slots';
 import type { RowValue } from './editor/rowState';
 
 export const LOCAL_LOOK_KEY = 'fel.myplayer.look.v1';
@@ -116,6 +117,76 @@ export function creatorDeviceLook(
 
 type Values = Record<string, Record<string, RowValue> | undefined>;
 
+/** The Athlete Creator's screen at one moment. `face` is the whole face its Appearance rows make (previewBinding.bindFace). */
+export interface CreatorScreen { values: Values; plate: string; face: FaceConfig }
+
+type Raw = Record<string, unknown>;
+const isRaw = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v);
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+/** The rows of a section that differ between two moments. */
+const changed = (was: Record<string, RowValue> | undefined, now: Record<string, RowValue> | undefined): Record<string, RowValue> =>
+  Object.fromEntries(Object.entries(now ?? {}).filter(([k, v]) => v !== undefined && !same(v, was?.[k])));
+
+/**
+ * What the Athlete Creator may change in the look this device keeps: the rows the player changed between `was` and `now`,
+ * and nothing else (lane/look-keep, 2026-12-25). For anyone who is not a verified adult this copy is the only one, and it
+ * holds far more than this page shows: several characters, clothes, parts, paint, tattoos, sculpted shapes. The page used
+ * to write the plain face it rebuilds from its own rows over all of that, as soon as it had opened.
+ *
+ * A face row goes to the character being played, in both places it is kept (the face's top level and its slot).
+ * Returns `prev` itself when nothing changed, so a caller can tell there is nothing to write.
+ */
+export function editDeviceLook(prev: StoredLook | null, was: CreatorScreen, now: CreatorScreen): StoredLook {
+  if (!prev) return creatorDeviceLook(now.values, now.plate, null, now.face);
+  const next: StoredLook = { ...prev };
+  const a = was.face as unknown as Raw, b = now.face as unknown as Raw;
+  const rows: Raw = {};
+  for (const k of Object.keys(b)) if (k !== 'sliders' && !same(a[k], b[k])) rows[k] = b[k];
+  const from = was.face.sliders ?? {}, to = now.face.sliders ?? {};
+  const slid = [...new Set([...Object.keys(from), ...Object.keys(to)])].filter((k) => from[k] !== to[k]);
+  if (Object.keys(rows).length || slid.length) {
+    next.face = prev.face ? editFace(prev.face as unknown as Raw, rows, slid, to) : now.face;
+    const shown = changed(was.values.appearance, now.values.appearance);
+    if (Object.keys(shown).length) next.appearance = { ...(prev.appearance ?? {}), ...shown } as Record<string, string | number>;
+  }
+  for (const key of ['gear', 'accessories', 'animations'] as const) {
+    const d = changed(was.values[key], now.values[key]);
+    if (key === 'gear') for (const k of Object.keys(d)) if (!(WORN_GEAR as readonly string[]).includes(k)) delete d[k];
+    if (key === 'animations') for (const k of Object.keys(d)) if (typeof d[k] !== 'string') d[k] = null;
+    if (Object.keys(d).length) (next as Raw)[key] = { ...(prev[key] ?? {}), ...d };
+  }
+  const v = changed(was.values.vitals, now.values.vitals);
+  if (typeof v.heightScale === 'number') next.heightScale = v.heightScale;
+  if (typeof v.buildScale === 'number') next.buildScale = v.buildScale;
+  const plated = now.plate !== was.plate;
+  if (plated) next.plate = now.plate;
+  if (plated || typeof v.jerseyNumber === 'number') {
+    next.jersey = sanitizeJersey({
+      number: typeof v.jerseyNumber === 'number' ? v.jerseyNumber : prev.jersey?.number ?? 0,
+      name: (plated && now.plate) || prev.jersey?.name || '',
+    });
+  }
+  return same(next, prev) ? prev : next;
+}
+
+/** The changed rows put into a stored face: its top level, and the slot it names as the one being played. */
+function editFace(face: Raw, rows: Raw, slid: readonly string[], to: Partial<Record<string, number>>): FaceConfig {
+  const slide = (o: Raw): Raw => {
+    if (!slid.length) return o;
+    const s: Raw = { ...(isRaw(o.sliders) ? o.sliders : {}) };
+    for (const k of slid) if (to[k] === undefined) delete s[k]; else s[k] = to[k];
+    const { sliders: _old, ...rest } = o; void _old;
+    return Object.keys(s).length ? { ...rest, sliders: s } : rest;
+  };
+  const out = slide({ ...face, ...rows });
+  if (Array.isArray(face.creatorSlots)) {
+    // a character saved before slots were whole takes what it lacks from the face beside it: it is filled in first, or this edit would show on it too
+    const slots = (face.creatorSlots.every((s) => isRaw(s) && isRaw(s.base)) ? face.creatorSlots : readSlots(face)) as Raw[];
+    out.creatorSlots = slots.map((s) => (s.id === face.activeSlot ? slide({ ...s, base: { ...(isRaw(s.base) ? s.base : {}), ...rows } }) : s));
+  }
+  return out as unknown as FaceConfig;
+}
+
 /**
  * Refill the editor from the device for everything the server was not allowed to keep.
  * A minor's face, worn items, plate, animations, and height/build all come from here.
@@ -129,8 +200,9 @@ export function overlayDeviceLook(
   if (!local) return { values, plate };
   const next: Values = { ...values };
   if (!hold.uploadLook) {
-    if (local.appearance) next.appearance = { ...local.appearance };
-    else if (local.face) next.appearance = appearanceFromFace(local.face);
+    // the face is what the player wears; `appearance` is only this page's own copy of it, and the Closet does not keep that one up to date
+    if (local.face) next.appearance = appearanceFromFace(local.face);
+    else if (local.appearance) next.appearance = { ...local.appearance };
     if (local.animations) next.animations = { ...(next.animations ?? {}), ...local.animations };
     if (local.gear) next.gear = { ...(next.gear ?? {}), ...local.gear };
     if (local.accessories) next.accessories = { ...(next.accessories ?? {}), ...local.accessories };
@@ -143,8 +215,9 @@ export function overlayDeviceLook(
   if (!hold.uploadFace && local.face) next.appearance = appearanceFromFace(local.face);
   if (!hold.uploadNumbers) {
     if (local.face?.sliders) {
-      const base = next.appearance ?? {};
-      next.appearance = { ...base, ...appearanceFromFace({ ...(local.face), sliders: local.face.sliders }) };
+      // the numbers only: hair, skin and the rest are the server's, and the device may still hold another character's
+      const numbers = Object.entries(appearanceFromFace(local.face)).filter(([, v]) => typeof v === 'number');
+      next.appearance = { ...(next.appearance ?? {}), ...Object.fromEntries(numbers) };
     }
     next.vitals = { ...(next.vitals ?? {}) };
     if (typeof local.heightScale === 'number') next.vitals.heightScale = local.heightScale;
