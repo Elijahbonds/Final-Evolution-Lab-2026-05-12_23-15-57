@@ -36,12 +36,14 @@ describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
       }
       return best;
     };
+    /** metres to the nearest point of the face opening's rim, where the cloth goes in to the skin */
+    const top = L.brow + 0.026, bot = L.chin.y - 0.016, rim = (a: number, y: number, R: number): number => { let d = 9; for (let i = 0; i <= 200; i++) { const h = bot + ((top - bot) * i) / 200; d = Math.min(d, Math.hypot((a - hoodOpen(L, h)) * R, y - h)); } return d; };
     let shut = 0, open = 0; const bad: string[] = [];
     for (let v = 0; v < F.n; v++) {
       const q = at(F.P, v); if (F.armW[v] + F.handW[v] > 0.2 || under[v] || q[1] < L.chin.y - 0.06 || Math.hypot(q[0], q[2] - L.neckZ) > (q[1] < L.chin.y ? L.neckR + 0.02 : 1)) continue; const a = Math.abs(Math.atan2(q[0], q[2])), R = Math.hypot(q[0], q[2]), o = hoodOpen(L, q[1]);
       if (R < 0.04 && q[1] < 0.05) continue;   // (inside the mouth, the nose)
       if (o > 0 && (a - o) * R < -0.012 && q[1] < L.brow + 0.01 && q[1] > L.chin.y - 0.004) { open++; const d = over(q); if (d !== null && d > 0.0005) bad.push(`cloth over the face ${q.map((x) => x.toFixed(3))}`); }
-      else if (o === 0 ? q[1] > L.brow + 0.034 || q[1] < L.chin.y - 0.024 : (a - o) * R > 0.012) { shut++; const d = over(q); if (d === null || d < 0) bad.push(`bare ${q.map((x) => x.toFixed(3))} ${d?.toFixed(4)}`); }
+      else if (a > o && rim(a, q[1], R) > 0.008) { shut++; const d = over(q); if (d === null || d < 0) bad.push(`bare ${q.map((x) => x.toFixed(3))} ${d?.toFixed(4)}`); }
     }
     expect(bad.slice(0, 12)).toEqual([]); expect(shut).toBeGreaterThan(400); expect(open).toBeGreaterThan(200); expect(g.I.length / 3).toBeLessThan(6000); expect(hood.P.every(Number.isFinite)).toBe(true);
     for (let v = 0; v < hood.W.length; v += 4) expect(hood.W[v] + hood.W[v + 1] + hood.W[v + 2] + hood.W[v + 3]).toBeCloseTo(1, 3);

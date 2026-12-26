@@ -46,11 +46,11 @@ export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<
       const L = H.L, top = hoodHem(H) + 0.016, f = new Float32Array(F.n).fill(1), near: number[] = [], bare: number[] = [];
       for (let v = 0; v < F.n; v++) {
         const p = [0, 1, 2].map((j) => F.P[v * 3 + j] - H.c[j]), x = p[0] * H.X[0] + p[1] * H.X[1] + p[2] * H.X[2], y = p[0] * H.Y[0] + p[1] * H.Y[1] + p[2] * H.Y[2], z = p[0] * H.Z[0] + p[1] * H.Z[1] + p[2] * H.Z[2]; if (F.handW[v] > 0.05 || y > L.chin.y + 0.02) continue;
-        f[v] = Math.max(y - top, L.chin.y - 0.122 - y, Math.hypot(x, z - L.neckZ) - L.neckR - 0.05); if (f[v] > 0.02) continue; (under?.[v] ? near : bare).push(v);   // (the neck's own skin: a shoulder in an armhole is as bare)
+        f[v] = Math.max(y - top, L.chin.y - 0.122 - y, Math.hypot(x, z - L.neckZ) - L.neckR - 0.062); if (f[v] > 0.02) continue; (under?.[v] ? near : bare).push(v);   // (the neck's own skin: a shoulder in an armhole is as bare)
       }
       // under the jersey it goes on for 35 mm (a collar stands open that far) and goes in to the skin there: nothing of it comes through the cloth when an arm goes up
       for (const v of near) { let d = 1; for (const q of bare) d = Math.min(d, (F.P[q * 3] - F.P[v * 3]) ** 2 + (F.P[q * 3 + 1] - F.P[v * 3 + 1]) ** 2 + (F.P[q * 3 + 2] - F.P[v * 3 + 2]) ** 2); f[v] = Math.max(f[v], Math.sqrt(d) - 0.035); }
-      out.push({ id, f, lift: (d) => mix(-0.0015, 0.0018, smooth(0.004, 0.022, d)), colour: 'scarf' });
+      out.push({ id, f, lift: (d) => mix(-0.0015, 0.0018, smooth(0, 0.012, d)), colour: 'scarf' });
     } else if (id === 'armsleeve') span(id, side, 'arm', ARM.armsleeve!, cloth(0.0013), 'dark');
     else if (id === 'armband') span(id, other, 'arm', ARM.armband!, terry(0.0026, 0.012), 'accent');
     else if (id === 'wristbands') for (const s of ['Left', 'Right'] as const) span(id, s, 'arm', ARM.wristbands!, terry(0.0042, 0.018), 'accent');
@@ -104,7 +104,7 @@ export function hoodOpen(L: HeadLandmarks, y: number): number { const top = L.br
 /** Whether the fitted hijab lies over a point of the skin (head frame), well inside its edges: such skin is painted in the cloth's colour, so a point of it that comes through in a pose is not seen. */
 export function underHijab(L: HeadLandmarks, p: readonly number[]): boolean {
   const [x, y, z] = p, o = hoodOpen(L, y); if (y > L.chin.y) return o ? (Math.abs(Math.atan2(x, z)) - o) * Math.hypot(x, z) > 0.009 : y > L.brow + 0.036;
-  return y > L.chin.y - 0.115 && (o ? (Math.abs(Math.atan2(x, z)) - o) * Math.hypot(x, z) > 0.009 : y < L.chin.y - 0.025 || z < L.chin.z - 0.03) && Math.hypot(x, z - L.neckZ) < L.neckR + 0.04;
+  return y > L.chin.y - 0.115 && (o ? (Math.abs(Math.atan2(x, z)) - o) * Math.hypot(x, z) > 0.009 : y < L.chin.y - 0.025 || z < L.chin.z - 0.03) && Math.hypot(x, z - L.neckZ) < L.neckR + 0.055;
 }
 /** The height of the hood's lower hem, on the neck (head frame). */
 export const hoodHem = (H: HeadField): number => Math.min(H.L.neckTop, H.L.chin.y) - 0.03;
