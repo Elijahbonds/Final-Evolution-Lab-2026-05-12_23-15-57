@@ -5131,6 +5131,46 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/scene/oneLook.ts ONE_LOOK',
     hint: 'One standard for the whole picture: light with a direction, a sky that belongs to the place, no large surface left one flat colour, and people and props that stand on the ground on a phone too. Skateboarding, Karate Versus, the Dunk and the Dunk Duel already have their look and never change. Set it before a game loads. 0 = every mode as before.',
   },
+  {
+    id: 'ui.closetBuilderTabs', label: 'Closet builder: ten builder tabs (1) / today\'s Closet tabs (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/closetBuilderTabs.ts CLOSET_BUILDER_TABS',
+    hint: '1 = the Closet builder shows Body, Hairstyle, Eyebrow, Ear, Eyes, Pupils, Nose, Mouth & Jaw, Features and Voice, with Parts, Paint, Clothing, Wearables and Card Skins still reachable. 0 = today\'s Closet, unchanged.',
+  },
+  {
+    id: 'ui.closetFaceMorphs', label: 'Closet builder: face presets on the 3D body and the coach hairstyle (1) / today\'s face and hair (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/faceMorphSwitch.ts CLOSET_FACE_MORPHS',
+    hint: '1 = the nose, mouth, brow and eye-shape presets change the 3D builder body, and the builder offers the coach hairstyle. The kit bodies load copies that carry the coach body\'s face morphs. 0 = today\'s builder bodies and hair, unchanged.',
+  },
+  {
+    id: 'ui.heightSilhouette', label: 'Body height and athletic silhouette (1) / today\'s body size (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/heightSilhouetteSwitch.ts HEIGHT_SILHOUETTE',
+    hint: '1 = the coach body stands at 1.91 m in the Closet preview and casual modes, the builder stands at the height the Height control chooses, in metres, and the builder bodies take athletic shoulder, arm and leg proportions. Ranked and standard-frame modes stay at 1.0. 0 = today\'s bodies, unchanged.',
+  },
+  {
+    id: 'ui.clothingFabric', label: 'Fabric on the kit and coach garments (1) / today\'s garments (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/clothingFabricSwitch.ts CLOTHING_FABRIC',
+    hint: '1 = the builder kit tops and shorts, the kit garment sets, the baseball and football tops, and the coach garments load copies with fabric weave, seams and folds. 0 = today\'s garments, unchanged.',
+  },
+  {
+    id: 'ui.stylizedShading', label: 'Soft skin, hair highlights and matte fabric shading (1) / today\'s shading (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/stylizedShadingSwitch.ts STYLIZED_SHADING',
+    hint: '1 = smooth soft shadows on skin, soft highlights on hair, matte cloth without plastic shine, and subtle rim light for clean background separation on builder and coach bodies. 0 = today\'s shading, unchanged.',
+  },
+  {
+    id: 'ui.cleanRigging', label: 'Clean ball-in-hand, grounded feet and steady joints (1) / today\'s rigging (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/cleanRiggingSwitch.ts CLEAN_RIGGING',
+    hint: '1 = keeps the left hand cleanly on the basketball without clipping through it, keeps feet at or above the floor on standing, running and jump clips, and keeps shoulders, elbows, hips and knees holding clean shape in motion. 0 = today\'s rigging, unchanged.',
+  },
+  {
+    id: 'ui.anatomicalSculpt', label: 'Defined athletic muscle and body detail (1) / today\'s bodies (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/anatomicalSculptSwitch.ts ANATOMICAL_SCULPT',
+    hint: '1 = loads sculpted athlete, coach and crowd bodies with baked muscle, tendon and collar detail for crisp lighting at close-up and court distance. 0 = today\'s bodies, unchanged.',
+  },
+  {
+    id: 'ui.muscleDeformation', label: 'Joint and muscle volume in motion (1) / today\'s motion (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/muscleDeformationSwitch.ts MUSCLE_DEFORMATION',
+    hint: '1 = keeps shoulders, arms, thighs and calves holding natural shape through overhead reaches, squats, sprints and swings across player, coach and crowd bodies. 0 = today\'s motion, unchanged.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

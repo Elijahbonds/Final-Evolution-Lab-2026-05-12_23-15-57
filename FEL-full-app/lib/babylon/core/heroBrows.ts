@@ -18,6 +18,7 @@ import { BoundingInfo, Color3, Engine, Mesh, MorphTarget, MorphTargetManager, PB
 import type { AbstractMesh, Observer, Scene, Skeleton } from '@babylonjs/core';
 import { BROW_BODY_VERTS, BROW_VERTS, BROW_TRIS, BROW_SHAPE, LID_MARGINS } from './heroBrowsData';
 import { findBone } from '../anim/boneLookup';
+import { faceMorphsOn } from './faceMorphSwitch';
 
 /** The brow card stands at least this far off the skin (Head-bone units ≈ m): the rival's card dips 0.8 mm into the kit's skin. */
 export const BROW_MIN_LIFT = 0.0007;
@@ -83,7 +84,85 @@ function rawMap(scene: Scene, w: number, h: number, alpha: (u: number, v: number
   return t;
 }
 
+/** Quality Phase 2 face morphs r2: the Thick and Bold brow cards. Thick is a broad, low, heavy brow; Bold is a darker,
+ *  sharply arched brow. Natural and the other presets keep the brow card as it is. */
+export type BrowPresetStyle = 'Thick' | 'Bold';
+export function browPresetAlpha(style: BrowPresetStyle, u: number, v: number): number {
+  let a = 0;
+  for (let k = 0; k < BROW_SHAPE.length; k++) {
+    const s = browShapeAt(k, u);
+    if (s.half <= 0) continue;
+    // the brow's run along the card: 0 at the inner head, 1 at the tail
+    const t = Math.max(0, Math.min(1, (u - 0.06) / 0.86));
+    const arch = Math.sin(Math.PI * Math.min(1, t * 1.15));
+    if (style === 'Thick') {
+      const vc = s.vc - s.half * 0.35;
+      const half = s.half * 1.85;
+      const d = (v - vc) / half;
+      if (Math.abs(d) > 1.25) continue;
+      const body = 1 - ss(0.7, 1.2, Math.abs(d));
+      const x = u * 170 + d * 2.2;
+      const line = Math.abs(x - Math.round(x));
+      const strand = 1 - ss(0.2, 0.5, line);
+      a = Math.max(a, Math.min(1, s.dens * 1.55) * body * (0.7 + 0.3 * strand));
+    } else {
+      const vc = s.vc + s.half * (1.6 * arch - 0.2);
+      const half = s.half * (1.35 - 0.55 * t);
+      const d = (v - vc) / half;
+      if (Math.abs(d) > 1.15) continue;
+      const body = 1 - ss(0.85, 1.1, Math.abs(d));
+      a = Math.max(a, body);
+    }
+  }
+  return Math.min(1, a);
+}
+const BOLD_BROW_COLOUR = new Color3(0.02, 0.015, 0.012);
+const THICK_BROW_COLOUR = new Color3(0.05, 0.035, 0.028);
+
 const mats = new WeakMap<Scene, { brow: PBRMaterial; lash: PBRMaterial }>();
+const presetMats = new WeakMap<Scene, Partial<Record<BrowPresetStyle, PBRMaterial>>>();
+
+/** The brow card's material for a Thick or Bold preset, one per scene. */
+function presetBrowMaterial(scene: Scene, style: BrowPresetStyle): PBRMaterial {
+  let have = presetMats.get(scene);
+  if (!have) { have = {}; presetMats.set(scene, have); scene.onDisposeObservable.addOnce(() => presetMats.delete(scene)); }
+  const kept = have[style];
+  if (kept && scene.materials.includes(kept)) return kept;
+  const m = new PBRMaterial(`felBrows${style}`, scene);
+  m.albedoTexture = rawMap(scene, BROW_TEX, BROW_TEX, (u, v) => browPresetAlpha(style, u, v), `felBrowsMap${style}`);
+  m.albedoColor = (style === 'Bold' ? BOLD_BROW_COLOUR : THICK_BROW_COLOUR).clone();
+  m.useAlphaFromAlbedoTexture = true;
+  m.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHABLEND;
+  m.metallic = 0; m.roughness = 0.72;
+  m.backFaceCulling = false; m.twoSidedLighting = true;
+  m.zOffset = -2;
+  m.metadata = { felShaded: true, felBrows: true };
+  have[style] = m;
+  return m;
+}
+
+/** Wear the Thick or Bold brow card on this body's brow mesh while ui.closetFaceMorphs is on. The choice is kept on the body so
+ *  brows attached later take it too. Off, or any other preset: the brow card as it is. */
+export function styleBrowPreset(meshes: readonly AbstractMesh[], preset: string | null | undefined): void {
+  const style: BrowPresetStyle | null = faceMorphsOn() && (preset === 'Thick' || preset === 'Bold') ? preset : null;
+  const seen = new Set<AbstractMesh>();
+  const visit = (m: AbstractMesh) => {
+    if (seen.has(m)) return;
+    seen.add(m);
+    if (m instanceof Mesh && /^__felBrows_/.test(m.name)) {
+      const scene = m.getScene();
+      const want = style ? presetBrowMaterial(scene, style) : materials(scene).brow;
+      if (m.material !== want) m.material = want;
+    }
+    if (style || (m.metadata && (m.metadata as { felBrowPreset?: string | null }).felBrowPreset)) {
+      if (m.metadata && typeof m.metadata === 'object') (m.metadata as { felBrowPreset?: string | null }).felBrowPreset = style;
+      else m.metadata = { felBrowPreset: style };
+    }
+    for (const c of m.getChildMeshes(true)) visit(c);
+  };
+  for (const m of meshes) visit(m);
+}
+
 function materials(scene: Scene): { brow: PBRMaterial; lash: PBRMaterial } {
   const have = mats.get(scene);
   if (have && scene.materials.includes(have.brow) && scene.materials.includes(have.lash)) return have;
@@ -170,6 +249,8 @@ export function attachBrows(scene: Scene, meshes: readonly AbstractMesh[], skele
     });
     const m = skinnedPart(scene, `__felBrows_${body.uniqueId}`, body, headIdx, pos, nrm, uv, BROW_TRIS);
     m.material = browMat;
+    const preset = (body.metadata as { felBrowPreset?: BrowPresetStyle | null } | null)?.felBrowPreset;
+    if (faceMorphsOn() && (preset === 'Thick' || preset === 'Bold')) m.material = presetBrowMaterial(scene, preset);
     if (mgr) {
       const tm = new MorphTargetManager(scene);
       for (let t = 0; t < mgr.numTargets; t++) {

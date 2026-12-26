@@ -1,0 +1,252 @@
+// cleanRigging — Quality Phase 2 item #12 (lane/fel-quality-phase2-rigging):
+// Behind ui.cleanRigging (default 0 = today's behavior, byte-identical):
+//   1. Left-hand ball clearance math (paired with ballRig.ts palmOffsetOf mirroring LeftHand when cleanRiggingOn()).
+//   2. Per-frame floor-dip clamp: keeps feet at or above floorY across standing, walk/run/sprint, and jump clips
+//      by lifting Hips cleanly when animated soles dip below floorY (never touching root.position, never breaking jump airtime).
+//   3. Joint-volume twist guards on shoulders, elbows, hips, and knees: swing-twist decomposition clamps excessive axial twist
+//      to prevent candy-wrapper collapse while preserving full athletic swing range.
+import { Quaternion, Vector3 } from '@babylonjs/core';
+import type { AbstractMesh, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
+import { boneNode } from '../anim/boneLookup';
+import { cleanRiggingOn } from './cleanRiggingSwitch';
+
+/** Standard basketball radius (m) and hand half-thickness (m). */
+export const BALL_RADIUS_M = 0.12;
+export const HAND_HALF_THICKNESS_M = 0.015;
+/** Maximum single-frame floor-dip hip lift (m) — protects against stray bounds without interfering with falls or elevated ledges. */
+export const MAX_FLOOR_DIP_LIFT_M = 0.25;
+
+/**
+ * Pure: compute signed penetration (m, > 0 means hand penetrates ball) between a hand palm point
+ * and a basketball at `ballCenter` with radius `ballRadius` and hand half-thickness `handHalfThickness`.
+ */
+export function handBallPenetrationM(
+  handLocalPoint: Readonly<{ x: number; y: number; z: number }>,
+  ballCenterLocal: Readonly<{ x: number; y: number; z: number }>,
+  ballRadius = BALL_RADIUS_M,
+  handHalfThickness = HAND_HALF_THICKNESS_M,
+): number {
+  const dx = ballCenterLocal.x - handLocalPoint.x;
+  const dy = ballCenterLocal.y - handLocalPoint.y;
+  const dz = ballCenterLocal.z - handLocalPoint.z;
+  const dist = Math.hypot(dx, dy, dz);
+  const minClearDist = ballRadius + handHalfThickness;
+  return Math.max(0, minClearDist - dist);
+}
+
+/**
+ * Pure: compute vertical lift (m >= 0) needed so the lowest foot sole stays at or above `floorY`.
+ * Returns 0 whenever the character is already on or above the floor (preserving jump airtime),
+ * and clamps to MAX_FLOOR_DIP_LIFT_M so off-ledge or invalid readings never teleport the body.
+ */
+export function computeFloorDipLift(
+  lowestFootBoneY: number,
+  soleOffsetM: number,
+  floorY = 0,
+  maxLiftM = MAX_FLOOR_DIP_LIFT_M,
+): number {
+  if (!Number.isFinite(lowestFootBoneY) || !Number.isFinite(soleOffsetM) || !Number.isFinite(floorY) || !Number.isFinite(maxLiftM) || maxLiftM <= 0) return 0;
+  const lowestSoleY = lowestFootBoneY - soleOffsetM;
+  if (lowestSoleY >= floorY) return 0;
+  return Math.min(maxLiftM, floorY - lowestSoleY);
+}
+
+/** Joint-volume axial twist limits (radians) for shoulders, elbows, hips, and knees. */
+export const JOINT_TWIST_LIMITS_RAD: Readonly<Record<string, number>> = {
+  LeftArm: (65 * Math.PI) / 180,
+  RightArm: (65 * Math.PI) / 180,
+  LeftForeArm: (75 * Math.PI) / 180,
+  RightForeArm: (75 * Math.PI) / 180,
+  LeftUpLeg: (55 * Math.PI) / 180,
+  RightUpLeg: (55 * Math.PI) / 180,
+  LeftLeg: (25 * Math.PI) / 180,
+  RightLeg: (25 * Math.PI) / 180,
+};
+
+/**
+ * Pure: decompose quaternion `q` into `swing * twist` around unit `axis`, returning twist angle in [-pi, pi].
+ */
+export function decomposeSwingTwist(
+  q: Quaternion,
+  axis: Vector3,
+): { swing: Quaternion; twist: Quaternion; twistAngleRad: number } {
+  const normQ = q.clone().normalize();
+  const a = axis.clone().normalize();
+  const dot = normQ.x * a.x + normQ.y * a.y + normQ.z * a.z;
+  const twist = new Quaternion(a.x * dot, a.y * dot, a.z * dot, normQ.w);
+  const len = twist.length();
+  if (len < 1e-6) {
+    return { swing: normQ, twist: Quaternion.Identity(), twistAngleRad: 0 };
+  }
+  twist.scaleInPlace(1 / len);
+  if (twist.w < 0) {
+    twist.scaleInPlace(-1);
+  }
+  const swing = normQ.multiply(Quaternion.Inverse(twist)).normalize();
+  const sinHalf = Math.hypot(twist.x, twist.y, twist.z);
+  const sign = twist.x * a.x + twist.y * a.y + twist.z * a.z >= 0 ? 1 : -1;
+  const twistAngleRad = sign * 2 * Math.atan2(sinHalf, twist.w);
+  return { swing, twist, twistAngleRad };
+}
+
+/**
+ * Pure: clamp excessive axial twist of `q` around `axis` to `[-maxTwistRad, +maxTwistRad]`,
+ * preserving the full swing orientation while preventing candy-wrapper joint collapse.
+ */
+export function clampJointTwist(
+  q: Quaternion,
+  axis: Vector3,
+  maxTwistRad: number,
+): { result: Quaternion; clamped: boolean; rawTwistRad: number; clampedTwistRad: number } {
+  const { swing, twistAngleRad } = decomposeSwingTwist(q, axis);
+  const clampedTwistRad = Math.max(-maxTwistRad, Math.min(maxTwistRad, twistAngleRad));
+  if (Math.abs(clampedTwistRad - twistAngleRad) < 1e-5) {
+    return { result: q.clone().normalize(), clamped: false, rawTwistRad: twistAngleRad, clampedTwistRad };
+  }
+  const clampedTwist = Quaternion.RotationAxis(axis.clone().normalize(), clampedTwistRad);
+  return {
+    result: swing.multiply(clampedTwist).normalize(),
+    clamped: true,
+    rawTwistRad: twistAngleRad,
+    clampedTwistRad,
+  };
+}
+
+export interface CleanRiggingHandle {
+  readonly floorY: number;
+  readonly soleOffsetM: number;
+  lastLiftM: number;
+  lastClampedJoints: number;
+  step(): void;
+  dispose(): void;
+}
+
+const FOOT_BONES = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'] as const;
+const LIMB_AXES: ReadonlyArray<readonly [string, string]> = [
+  ['LeftArm', 'LeftForeArm'],
+  ['RightArm', 'RightForeArm'],
+  ['LeftForeArm', 'LeftHand'],
+  ['RightForeArm', 'RightHand'],
+  ['LeftUpLeg', 'LeftLeg'],
+  ['RightUpLeg', 'RightLeg'],
+  ['LeftLeg', 'LeftFoot'],
+  ['RightLeg', 'RightFoot'],
+];
+
+function measureMinMeshY(meshes: readonly AbstractMesh[]): number {
+  let minY = Number.POSITIVE_INFINITY;
+  for (const m of meshes) {
+    if (!m.getTotalVertices || m.getTotalVertices() <= 0) continue;
+    try {
+      m.computeWorldMatrix(true);
+      m.refreshBoundingInfo(true, true);
+      const y = m.getBoundingInfo().boundingBox.minimumWorld.y;
+      if (Number.isFinite(y)) minY = Math.min(minY, y);
+    } catch { /* ignore */ }
+  }
+  return minY;
+}
+
+/**
+ * Mount clean rigging (floor-dip grounding clamp + joint-volume twist guards) on a spawned character
+ * when ui.cleanRigging is on. Returns null immediately (zero-touch no-op) when the switch is off.
+ */
+export function mountCleanRigging(
+  scene: Scene,
+  root: TransformNode,
+  meshes: readonly AbstractMesh[],
+  skeleton: Skeleton,
+  floorY = 0,
+): CleanRiggingHandle | null {
+  if (!cleanRiggingOn()) return null;
+
+  const hipsNode = boneNode(skeleton, 'Hips');
+  const footNodes = FOOT_BONES
+    .map((name) => boneNode(skeleton, name))
+    .filter((n): n is TransformNode => !!n);
+
+  // Measure sole clearance once after initial snapToGround so any body height/shoe works cleanly.
+  root.computeWorldMatrix(true);
+  let initFootY = Number.POSITIVE_INFINITY;
+  for (const f of footNodes) {
+    f.computeWorldMatrix(true);
+    const fy = f.getAbsolutePosition().y;
+    if (Number.isFinite(fy)) initFootY = Math.min(initFootY, fy);
+  }
+  const initMeshMinY = measureMinMeshY(meshes);
+  const soleOffsetM =
+    Number.isFinite(initFootY) && Number.isFinite(initMeshMinY) && initFootY >= initMeshMinY
+      ? Math.min(0.18, initFootY - initMeshMinY)
+      : 0.045;
+
+  // Resolve limb joint nodes & local longitudinal axes (parent -> child bone direction).
+  const joints: Array<{ node: TransformNode; axis: Vector3; maxTwistRad: number }> = [];
+  for (const [parentName, childName] of LIMB_AXES) {
+    const node = boneNode(skeleton, parentName);
+    const child = boneNode(skeleton, childName);
+    const maxTwistRad = JOINT_TWIST_LIMITS_RAD[parentName];
+    if (!node || !maxTwistRad) continue;
+    const axis = child && child.position.lengthSquared() > 1e-6
+      ? child.position.clone().normalize()
+      : new Vector3(0, 1, 0);
+    joints.push({ node, axis, maxTwistRad });
+  }
+
+  let disposed = false;
+  const handle: CleanRiggingHandle = {
+    floorY,
+    soleOffsetM,
+    lastLiftM: 0,
+    lastClampedJoints: 0,
+    step() {
+      if (disposed) return;
+
+      // 1. Joint-volume twist guard on shoulders, elbows, hips, and knees.
+      let clampedCount = 0;
+      for (const j of joints) {
+        const rq = j.node.rotationQuaternion;
+        if (!rq) continue;
+        const out = clampJointTwist(rq, j.axis, j.maxTwistRad);
+        if (out.clamped) {
+          rq.copyFrom(out.result);
+          clampedCount++;
+        }
+      }
+      handle.lastClampedJoints = clampedCount;
+
+      // 2. Floor-dip grounding clamp (lifts Hips only when animated feet dip below floorY; never alters root.position).
+      if (!hipsNode || footNodes.length === 0) {
+        handle.lastLiftM = 0;
+        return;
+      }
+      let lowestFootY = Number.POSITIVE_INFINITY;
+      for (const f of footNodes) {
+        f.computeWorldMatrix(true);
+        const fy = f.getAbsolutePosition().y;
+        if (Number.isFinite(fy)) lowestFootY = Math.min(lowestFootY, fy);
+      }
+      const liftM = computeFloorDipLift(lowestFootY, soleOffsetM, floorY);
+      handle.lastLiftM = liftM;
+      if (liftM > 1e-4) {
+        // Cyber N-4: use hips parent's actual world Y scale and skip if non-finite.
+        const parentNode = (hipsNode.parent as TransformNode | null) ?? root;
+        const wm = parentNode.computeWorldMatrix(true);
+        const col1Y = Math.hypot(wm.m[4], wm.m[5], wm.m[6]);
+        const parentScaleY = Number.isFinite(col1Y) && col1Y > 1e-4 ? col1Y : Math.abs(root.scaling?.y ?? 1);
+        const deltaY = Number.isFinite(parentScaleY) && parentScaleY > 1e-4 ? liftM / parentScaleY : NaN;
+        if (Number.isFinite(deltaY)) {
+          hipsNode.position.y += deltaY;
+          hipsNode.computeWorldMatrix(true);
+        }
+      }
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      scene.onAfterAnimationsObservable.remove(obs);
+    },
+  };
+
+  const obs: Observer<Scene> = scene.onAfterAnimationsObservable.add(() => handle.step());
+  return handle;
+}

@@ -25,6 +25,7 @@
 // container's geometry are untouched: the body takes a unique geometry once, and its loaded indices are kept on the mesh
 // so every re-mask starts from the full body.
 import { BoundingInfo, Matrix, Vector3 } from '@babylonjs/core';
+import { clothingFabricOn } from './clothingFabricSwitch';
 import type { AbstractMesh, IndicesArray, Mesh, Scene, TransformNode } from '@babylonjs/core';
 import { boneNode } from '../anim/boneLookup';
 import { tubeCoverage, trimSpan, type TubeSpan } from './accessoryFit';
@@ -657,7 +658,7 @@ export function maskSlotOf(name: string): string | null {
   if (/^KitSole_/.test(name)) return 'shoes';
   const kit = SLOT_RE.exec(name)?.[1];
   if (kit) return kit;
-  return demoModelFlags().coachBodyMask ? coachGarmentSlotOf(name) : null;
+  return demoModelFlags().coachBodyMask || clothingFabricOn() ? coachGarmentSlotOf(name) : null;
 }
 /** The kit body's skin mesh: `Body` (loader clones append `_c<n>`). */
 export function isBodyMesh(name: string): boolean { return /^Body(_c\d+)?$/.test(name); }

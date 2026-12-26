@@ -20,6 +20,9 @@ import { Matrix, SceneLoader, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, AssetContainer, Geometry, Mesh, MorphTargetManager, Nullable, Observer, Scene, TransformNode } from '@babylonjs/core';
 import { FAR_ENTER, autoLodOn, hasLodSet, isFar } from './autoLod';
 import { lodUrl } from './lodSpec';
+import { faceFarLodUrl, faceLodSetOf } from './faceMorphSwitch';
+import { withoutFabric } from './clothingFabricSwitch';
+import { withoutAnatomicalSculpt } from './anatomicalSculptSwitch';
 
 /** A standing body's height, metres, for the size-on-screen measure (the kit body's Head top is ~1.8 m at scale 1). */
 export const BODY_HEIGHT_M = 1.8;
@@ -101,8 +104,15 @@ function rigList(scene: Scene): AutoLodFarHandle[] {
 }
 
 export function mountAutoLodDistance(scene: Scene, root: TransformNode, meshes: AbstractMesh[], sourceUrl: string, tier: string): AutoLodFarHandle | null {
-  if (!autoLodOn(tier, (scene.metadata as { felModeId?: string } | null)?.felModeId ?? null) || !hasLodSet(sourceUrl)) return null;   // models-p: + the mode (perf.autoLodRows)
-  const url = lodUrl(sourceUrl, 3);
+  // Quality Phase 2 face morphs r2: a kit face-morph copy keeps its kit's LOD set, and its far LOD is that set's LOD3 face copy.
+  const withoutSculpt = withoutAnatomicalSculpt(sourceUrl);
+  const plainSource = withoutFabric(withoutSculpt);
+  const fabric = plainSource !== withoutSculpt;
+  const faceSet = faceLodSetOf(sourceUrl);
+  const setUrl = faceSet ?? plainSource;
+  if (!autoLodOn(tier, (scene.metadata as { felModeId?: string } | null)?.felModeId ?? null) || !hasLodSet(setUrl)) return null;   // models-p: + the mode (perf.autoLodRows)
+  const farUrl = faceSet ? faceFarLodUrl(sourceUrl)! : lodUrl(plainSource, 3);
+  const url = fabric && !faceSet ? farUrl.replace(/\.glb$/, '.fabric.glb') : farUrl;
   let far = false, switches = 0, acc = 0, disposed = false;
   let swaps: PartSwap[] | null = null; let loading: Promise<void> | null = null;
   const vp = Matrix.Identity(); const a = new Vector3(), b = new Vector3(), pa = new Vector3(), pb = new Vector3();

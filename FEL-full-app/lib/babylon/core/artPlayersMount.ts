@@ -56,6 +56,11 @@ export function mountArtPlayers(scene: Scene, body: { root: TransformNode; meshe
     try { if (isOn(readEyeLife())) out.eyes = mountEyeLife(scene, body.meshes, body.skeleton, look); } catch (e) { console.warn('[FEL-ART] eyes skipped:', e); }
     try { if (desk && isOn(readHairFlow())) out.hair = applyHairFlow([...body.meshes, ...hairMeshesOf(body.root)], scene, o.tier); } catch (e) { console.warn('[FEL-ART] hair skipped:', e); }
     try { if (desk && isOn(readHeroBrows())) out.brows = attachBrows(scene, body.meshes, body.skeleton); } catch (e) { console.warn('[FEL-ART] brows skipped:', e); }
+    // Quality Phase 2 face morphs r2: a LOD face-morph copy carries its own brow card; it follows art.heroBrows.
+    try {
+      const show = isOn(readHeroBrows());
+      for (const m of body.root.getChildMeshes(false)) if (m.name.startsWith('__felBrows_lod')) m.isVisible = show;
+    } catch (e) { console.warn('[FEL-ART] lod brows skipped:', e); }
     // lane/players-cc0: the face rig (its pack loads once; the parts and every new variant are made inside the load) and its life
     try { mountFace(); } catch (e) { console.warn('[FEL-ART] face skipped:', e); }
   });

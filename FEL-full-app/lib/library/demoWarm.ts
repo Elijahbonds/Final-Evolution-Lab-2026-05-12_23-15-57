@@ -21,12 +21,13 @@ import { COACH_BODY_MOBILE_URL, COACH_BODY_URL, KIT_BODY_MOBILE_URL, KIT_BODY_PH
 import { deviceTierDecision } from '@/lib/babylon/scene/tierRule';
 import { demoModelFlagsFrom } from '@/lib/babylon/core/demoModels';
 import { bodyFor, heroOneHere, readHeroOne } from '@/lib/babylon/core/playerBody';
+import { faceMorphLoadUrl } from '@/lib/babylon/core/faceMorphSwitch';
 import type { PlayerIdentity } from '@/lib/babylon/core/playerIdentity';
 import type { HeroBodyAnswer } from '@/lib/babylon/core/playerIdentity';
 
 /** The body file a stage on this device spawns, for a body kind and a tier (the rule CharacterLibrary loads by). */
 export function demoBodyUrl(kind: HeroBodyKind | null | undefined, tier: string): string {
-  return bodyUrlForTier(urlForHeroBody(kind ?? 'kit-male'), tier);
+  return faceMorphLoadUrl(bodyUrlForTier(urlForHeroBody(kind ?? 'kit-male'), tier));
 }
 
 /** DEMO-MODELS-1 (2026-11-09; v2): the file a DEMO stage spawns for this hero-body answer, by the rule CharacterLibrary spawns by
@@ -34,7 +35,7 @@ export function demoBodyUrl(kind: HeroBodyKind | null | undefined, tier: string)
  *  only setting that changes it is 1, and only for the scan owner's own view (his own body is the coach body then). With no
  *  `demo` on the answer (every setting off) it is exactly demoBodyUrl(answer.body, tier). */
 export function demoStageBodyUrl(answer: HeroBodyAnswer | null | undefined, tier: string, look: { place?: string; id?: PlayerIdentity | null; on?: number } = {}): string {
-  return bodyUrlForTier(bodyFor({ id: look.id ?? null, kind: answer?.body, place: look.place, tier, on: look.on, flags: demoModelFlagsFrom(answer?.demo) }).url, tier);
+  return faceMorphLoadUrl(bodyUrlForTier(bodyFor({ id: look.id ?? null, kind: answer?.body, place: look.place, tier, on: look.on, flags: demoModelFlagsFrom(answer?.demo) }).url, tier));
 }
 
 /** The visitor's data-saver setting (Chrome / Android: navigator.connection.saveData). */

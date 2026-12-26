@@ -8,6 +8,7 @@
 
 import type { AbstractMesh } from '@babylonjs/core';
 import { isCoachHairName } from './demoModels';
+import { faceMorphsOn } from './faceMorphSwitch';
 
 export type HairNodeKey = 'cap' | 'afro' | 'buzz' | 'bun' | 'ponytail' | 'braids' | 'hijab';
 export const HAIR_NODE_KEYS: readonly HairNodeKey[] = ['cap', 'afro', 'buzz', 'bun', 'ponytail', 'braids', 'hijab'];
@@ -83,4 +84,32 @@ export function applyCoachHairHide(meshes: AbstractMesh[], hide: boolean): numbe
     m.isVisible = !hide;
   }
   return found;
+}
+
+/** Quality Phase 2 face morphs: a kit body's face-morph copy carries the coach body's CoachHair_coily beside the kit's Hair_* nodes. */
+export function isKitCoachHairBody(meshes: readonly AbstractMesh[]): boolean {
+  let kit = false, coach = false;
+  for (const m of meshes) {
+    if (HAIR_RE.test(m.name)) kit = true;
+    if (isCoachHairName(m.name)) coach = true;
+  }
+  return kit && coach;
+}
+
+/** Hide the coach hairstyle on a kit body's face-morph copy until the player's look asks for it. */
+export function hideKitCoachHair(meshes: AbstractMesh[]): void {
+  if (!isKitCoachHairBody(meshes)) return;
+  for (const m of meshes) if (isCoachHairName(m.name)) m.isVisible = false;
+}
+
+/** Show the coach hairstyle on a kit body's face-morph copy, and hide the code-built hair, while ui.closetFaceMorphs is on and the
+ *  player chose it. With the switch off, or on any other body, nothing here changes. */
+export function applyKitCoachHair(meshes: AbstractMesh[], chosen: boolean, hidden: boolean): boolean {
+  if (!isKitCoachHairBody(meshes)) return false;
+  const show = faceMorphsOn() && chosen && !hidden;
+  for (const m of meshes) {
+    if (isCoachHairName(m.name)) m.isVisible = show;
+    else if (show && (HAIR_RE.test(m.name) || /^HairBuilt_|^HairSway_/.test(m.name))) m.isVisible = false;
+  }
+  return show;
 }
