@@ -29,6 +29,12 @@ const INIT = `(() => {
     sc.onBeforeActiveMeshesEvaluationObservable.add(() => { for (const [n, p, k, q, r] of pose) { if (n.isDisposed()) continue; n.position.copyFrom(p); n.scaling.copyFrom(k); if (q && n.rotationQuaternion) n.rotationQuaternion.copyFrom(q); else if (!q) n.rotation.copyFrom(r); } }); };
   // TRACE=1: every body's hips and lowest foot bone against the floor in each fifth played frame, and frames exactly as play drew them
   window.__tr = {}; window.__trPics = {}; let trN = 0;
+  // FEET=1: every played frame, how far each of the player's ankles is turned from its rest (degrees), its height over the root, and the clips playing
+  window.__feet = (g, dev) => { if (window.__freeze) return; const h = dev.hero && dev.hero(); if (!h) return; const L = (window.__feetLog ||= []); let F = window.__feetOf;
+    if (!F || F.h !== h) { F = window.__feetOf = { h, feet: [] }; const sk = dev.scene.meshes.find((m) => m.skeleton && m.isDescendantOf(h)); if (!sk) { window.__feetOf = null; return; }
+      for (const b of sk.skeleton.bones) { const m = /(Left|Right)Foot$/.exec(b.name); const n = m && b.getTransformNode(); if (n) { const r = n.position.clone(), q = n.rotationQuaternion.clone(), z = n.scaling.clone(); b.getRestMatrix().decompose(z, q, r); F.feet.push([m[1][0], n, q.normalize()]); } } }
+    const row = [+g.toFixed(3)]; for (const [s, n, q] of F.feet) { const c = n.rotationQuaternion, d = Math.abs(c.x * q.x + c.y * q.y + c.z * q.z + c.w * q.w) / Math.hypot(c.x, c.y, c.z, c.w); row.push(s, Math.round(2 * Math.acos(Math.min(1, d)) * 57.2958), +(n.getAbsolutePosition().y - h.getAbsolutePosition().y).toFixed(2)); }
+    row.push(dev.scene.animationGroups.filter((a) => a.isPlaying && (a.weight < 0 || a.weight > 0.05) && a.targetedAnimations.some((t) => F.feet.some((x) => x[1] === t.target))).map((a) => a.name.split(/[|:]/).pop() + '@' + (+a.weight).toFixed(2)).join(' ')); L.push(row); };
   window.__trace = (g, dev, e) => { if (trN++ % 5 || window.__freeze) return; const sc = dev.scene, seen = new Set(), hero = dev.hero && dev.hero();
     for (const m of sc.meshes) if (m.skeleton && m.isEnabled()) { const y = {}; let up = null; for (const b of m.skeleton.bones) { const t = b.getTransformNode(), k = b.name.replace(/^.*:/, ''); if (t && /^(Hips|LeftFoot|RightFoot|LeftToeBase|RightToeBase)$/.test(k)) { const at = t.getAbsolutePosition(); y[k] = at.y; if (k === 'Hips') up = t; } }
       if (!up || y.LeftFoot === undefined || seen.has(up.uniqueId)) continue; seen.add(up.uniqueId); let r = up, mine = false; for (; r; r = r.parent) if (r === hero) mine = true;
@@ -57,7 +63,7 @@ const INIT = `(() => {
       navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
       if (!${process.env.NO_JUMP ? 1 : 0} && !/slalom/.test(location.search)) vt = Math.max(vt, 3e5);   // (the Slalom moves its rider by the whole jump: 11 km downhill, where skin and hair fight over the last millimetre) the same time of day in every run: a load takes a different while each time, and a sway reads the clock
       window.__t0 = performance.now(); window.__at = ${Number(process.env.AT ?? 5)};
-      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (${process.env.TRACE ? 1 : 0}) window.__trace(g, dev, e); if (g >= window.__at && !window.__freeze) { window.__freeze = true; window.__hold(dev.scene); } });
+      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (${process.env.TRACE ? 1 : 0}) window.__trace(g, dev, e); if (${process.env.FEET ? 1 : 0}) window.__feet(g, dev); if (g >= window.__at && !window.__freeze) { window.__freeze = true; window.__hold(dev.scene); } });
   };
   let ph; Object.defineProperty(window, '__phase', { get: () => ph, set: (v) => { const first = v === 'playing' && ph !== 'playing'; ph = v; if (first) { window.__reseed(); window.__go(); } } });
 })()`;
@@ -85,6 +91,7 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
     // asked from here, not by a timer in the page: the page's own timers stand still with its clock
     await until('!!(window.__freeze === true || window.__err)', Math.max(20000, Math.min(800000, LIMIT - Date.now() - 5000)), 'never reached AT');
     const err = await p.evaluate(() => (window as any).__err); if (err) { console.log(`${name} FAILED ${err}`); continue; }
+    if (process.env.FEET) { const L = await p.evaluate('window.__feetLog || []'); fs.writeFileSync(`${OUT}/${name}-feet.json`, JSON.stringify(L)); console.log(`${name} feet: ${(L as unknown[]).length} frames`); }
     const r = await p.evaluate(`(() => {
       const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), c = e.getRenderingCanvas(), obs = scene.onBeforeRenderObservable, kept = obs._observers;
       ${process.env.OLDKIT === '1' ? "for (const m of scene.meshes) if (/^Kit_tops_top_(basketball|football)/.test(m.name)) m.sideOrientation = 1 - m.sideOrientation;" : ''} obs._observers = []; scene.animationsEnabled = false; e.setHardwareScalingLevel(window.__hw);
