@@ -9224,5 +9224,15 @@ New numbers, looks only, flagged for the owner's eye (`lib/babylon/creatures/mon
 a blow, 0.22 s into the open stand, 0.28 s back to standing, 0.18 s and 0.12 s into waking and the defeat; the walk is a full walk from 0.9 m/s;
 the storm's wall lights softly once when it rises, when the overhead lands and when it falls (+0.42 at most, a third of it left after 0.35 s;
 none with reduced motion).
-It lies as a heap until the player is 30 m away (its notice range, 20 m, is untouched). Beaten, it finishes its own 2.9 s even though the next scene has begun,
-then goes back into the court in 0.9 s. It casts a shadow on a computer, not on a phone.
+It lies as a heap until the player is 30 m away (its notice range, 20 m, is untouched). Beaten, it finishes its own 2.05 s even though the next scene has begun,
+then goes back into the court in 0.9 s; if it stands between the camera and the player it turns see-through in 0.15 s and starts to go down after 0.75 s.
+It stands 5% larger than it was sculpted (3.27 m at rest, 3.4 m reared up; the hit shape stays 3.2 m tall and 1.1 m round). It casts a shadow on a
+computer, not on a phone.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `story.ch2FightLight` | **0** | 1 = the storm lights its own fights, whichever body the foe wears: the storm's wall is drawn behind the fight only (between the camera and the fight it was what turned the floor black), the court is wet and catches a low cool light from behind the foe, the stand-ins get a cool edge. No lamp, no draw added. |
+| `story.seeThrough` | **0** | 1 = a hoop's post between the camera and the player is drawn with fine holes, so it never hides you. The camera, the hoop and the shots are unchanged. |
+
+New numbers (`world/ch2/fightLight.ts`, `host/seeThrough.ts`), looks only: the low light 9 m behind the foe and 5 m up; the court's cool light 0.05, its
+streak 0.55, its sheen 0.20; the stand-in's edge 0.55; the see-through cone 1.7 m wide at the player, 0.3 m at the eye, one point in twelve left standing.

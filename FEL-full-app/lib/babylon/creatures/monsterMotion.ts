@@ -57,7 +57,8 @@ export class MonsterMotion {
   private idleT = 0;
   private walk = 0;
   private attack: { id: string; struck: boolean } | null = null;
-  constructor(private readonly spec: MotionSpec) {}
+  /** `seed` 0..1: where in its stand it starts, so several of a kind are not in step. */
+  constructor(private readonly spec: MotionSpec, seed = 0) { this.idleT = seed * (spec.sec.idle ?? 4); }
 
   private to(clip: string, t: number, fade: number): void { this.out.clip = clip; this.out.t = t; this.out.fade = fade; }
   private mark(clip: string, at: number, before: number, what: string): void { if (this.out.clip === clip && at > 0 && before < at && this.out.t >= at) this.out.moments.push(what); }

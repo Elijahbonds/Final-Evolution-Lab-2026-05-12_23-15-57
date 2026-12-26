@@ -9,7 +9,7 @@ from PIL import Image
 import sdf, stuff, water
 from stuff import full, grad
 ap = argparse.ArgumentParser(); ap.add_argument('mod'); ap.add_argument('out'); ap.add_argument('--phone', action='store_true'); ap.add_argument('--size', type=int, default=0); ap.add_argument('--quick', action='store_true'); ap.add_argument('--maps', default=''); ap.add_argument('--norig', action='store_true')
-A = ap.parse_args(); M = importlib.import_module(A.mod); SIZE = A.size or (1024 if A.phone else 2048); T0 = time.time(); say = lambda *a: print(f'[{time.time() - T0:5.0f}s]', *a, flush=True)
+A = ap.parse_args(); M = importlib.import_module(A.mod); SIZE = A.size or getattr(M, 'MAPS', (2048, 1024))[A.phone]; T0 = time.time(); say = lambda *a: print(f'[{time.time() - T0:5.0f}s]', *a, flush=True)
 P = [p for p in M.parts() if p.kw['tris'][A.phone]]; ALL = M.parts(); PK = stuff.packed(ALL); IX = {p.name: i for i, p in enumerate(ALL)}; BN = [b[0] for b in M.BONES]
 kinds = np.array([stuff.KIND[p.mat] for p in ALL]); seeds = np.array([stuff.seed_of(p) for p in ALL]); tints = np.array([p.kw.get('tint', 0.) for p in ALL])
 def tri(F): F = np.asarray(F); return np.concatenate([F[:, :3], F[:, [0, 2, 3]]]) if F.shape[1] == 4 else F
@@ -41,10 +41,10 @@ def hidden(p, V):
     return bad
 obs = []; LV = []; LF = []; LU = []; LW = []
 for p in P:
-    want = p.kw['tris'][A.phone]; small = p.mat in ('rim', 'eye', 'iron', 'leaf', 'flower', 'ember'); V, F = stuff.high(p, (.011 if small else .016) * (1.5 if A.quick or (A.phone and not small) else 1)); F = tri(F)
+    want = p.kw['tris'][A.phone] * (1 if A.phone else getattr(M, 'SHARE', 1.)); small = p.mat in ('rim', 'eye', 'iron', 'leaf', 'flower', 'ember'); V, F = stuff.high(p, (.011 if small else .016) * (1.5 if A.quick or (A.phone and not small) else 1)); F = tri(F)
     if p.name != 'sprig' and p.mat != 'dark': F = pieces(F, len(V), .04)      # crumbs the cuts left hanging in the air
     # down to its share while it is still a closed skin (it cuts clean), then what the body hides is dropped, then the rest of the way
-    V, F = cut(V, F, want * 1.6); bad = hidden(p, V); F = F[~bad[F].all(1)]; F = pieces(F, len(V), .05 if p.mat != 'dark' else .01) if p.name != 'sprig' else F; V, F = cut(V, F, want); obs.append(body(p.name, V, F))
+    V, F = cut(V, F, want * 1.6); bad = hidden(p, V)[F].all(1); F = F if bad.all() else F[~bad]; F = pieces(F, len(V), .05 if p.mat != 'dark' else .01) if p.name != 'sprig' else F; V, F = cut(V, F, want); obs.append(body(p.name, V, F))
 say('cut to', sum(len(o.data.polygons) for o in obs))
 def charts(X, t, R, least):
     """Which way each face mostly looks (six ways, the part's own axes), tidied: no crumbs, every chart one piece."""

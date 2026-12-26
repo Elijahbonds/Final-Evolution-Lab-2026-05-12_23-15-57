@@ -4762,6 +4762,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'World 2 surfaces lose their colour as the court light falls and get it back as you play. A colour shift on the story own materials, no extra pass. Measured inside the phone row with it on, so it ships 1; it does nothing while story.ch2 is 0.',
   },
   {
+    id: 'story.ch2FightLight', label: 'Story: Chapter 2 storm fights are lit by the storm, wet court and cool edges (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    source: 'lib/babylon/adventure/world/ch2/fightLight.ts STORY_CH2_FIGHT_LIGHT',
+    hint: 'The storm wall is drawn behind the fight only, no longer between you and it, the court is wet and catches a low cool light from behind the foe, and the stand-ins get a cool edge. No lamp and no draw added; the red wind-up marks stay the brightest thing on the floor. Works with either body.',
+  },
+  {
+    id: 'story.seeThrough', label: 'Story: a hoop post between the camera and you is drawn see-through (1) / it hides you (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    source: 'lib/babylon/adventure/host/seeThrough.ts STORY_SEE_THROUGH',
+    hint: 'On the Chapter 2 courts the camera can sit behind a hoop and lose you behind its post. With this on, what stands between the camera and you is drawn with fine holes. The camera, the hoop and the shots are unchanged.',
+  },
+  {
     id: 'look.felGoldenRig', label: 'FEL Look: golden rig (warm low-sun key, cool fill; 0 = as before)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/scene/felGoldenRig.ts FEL_GOLDEN_RIG',
     hint: 'First-wave modes only (Venice Lines, Storm Duel, Dunk). 1 = a warm gold low-sun key with a cool pale-blue hemisphere fill, a warm clear colour and a warm rim light; tone mapping and shadow bias are unchanged. 0 = every mode lit exactly as before. ?look=legacy always wins. Applies on the next game load.',

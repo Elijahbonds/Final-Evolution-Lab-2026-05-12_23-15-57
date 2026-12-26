@@ -27,6 +27,9 @@ export interface StormGlow {
   thin: number;
 }
 export const STORM_TIME_WRAP = 512;
+/** The storm's light along a wet edge, close by and from the play camera, and how much more the water shows from there. Without it a dark body on
+ * the dark court is lost behind the storm's wall. Looks only. [new, this lane] */
+const STORM_RIM_NEAR = 0.22, STORM_RIM_FAR = 0.9, STORM_WATER_FAR = 4;
 
 const REST: StormGlow = { time: 0, ball: 1, eyes: 1, thin: 0 };
 /** Each body's own light and water, by its mesh: bodies of one kind share one material (three of a swarm are one set of maps). */
@@ -82,8 +85,11 @@ export class StormWaterPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_UPDATE_METALLICROUGHNESS: '#if defined(FEL_STORM_WATER) && defined(UV2) && defined(UV3)\nif (felWet > 0.5) metallicRoughness = vec2(0.0, 0.10 + 0.30 * felFoam);\n#endif\n',
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
         #if defined(FEL_STORM_WATER) && defined(UV2) && defined(UV3)
-        if (felWet > 0.5) finalEmissive = vec3(0.010, 0.025, 0.035) + felFoam * vec3(0.03, 0.04, 0.05);
+        float felOff = smoothstep(5.0, 14.0, distance(vEyePosition.xyz, vPositionW));   // the storm's wall stands between a far camera and the body
+        if (felWet > 0.5) finalEmissive = (vec3(0.010, 0.025, 0.035) + felFoam * vec3(0.03, 0.04, 0.05)) * (1.0 + ${STORM_WATER_FAR.toFixed(2)} * felOff);
         else finalEmissive *= vFelFlow.w > 2.5 ? felStorm.z : mix(felStorm.y, felStorm.z, vFelFlow.w < 0.5 ? clamp(vFelFlow.z, 0.0, 1.0) : 0.0);
+        if (vFelFlow.w < 1.5) { float felRim = 1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0);
+          finalEmissive += vec3(0.42, 0.62, 0.80) * felRim * felRim * felRim * (0.35 + 0.65 * clamp(normalW.y * 0.5 + 0.5, 0.0, 1.0)) * mix(${STORM_RIM_NEAR.toFixed(2)}, ${STORM_RIM_FAR.toFixed(2)}, felOff); }
         #endif
       `,
     };

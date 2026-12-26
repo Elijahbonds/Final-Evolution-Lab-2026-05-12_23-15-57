@@ -26,6 +26,7 @@ const TAKE = `(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(), A 
     near(ex, ey, ez, ty) { const f = M.foe() || M.last; if (!f) return () => {}; M.last = f; const c = s.activeCamera, y = f.facingYaw, X = new c.position.constructor(f.pos.x + Math.cos(y) * ex + Math.sin(y) * ez, f.pos.y + ey, f.pos.z - Math.sin(y) * ex + Math.cos(y) * ez), keep = [c.position.clone(), c.fov, c.rotationQuaternion && c.rotationQuaternion.clone(), c.rotation.clone()]; c.position.copyFrom(X); c.setTarget(new X.constructor(f.pos.x, f.pos.y + ty, f.pos.z)); c.fov = 0.62; M.still(); return () => { c.position.copyFrom(keep[0]); c.fov = keep[1]; c.rotation.copyFrom(keep[3]); if (keep[2]) c.rotationQuaternion = keep[2]; }; } };
   return A.state(); })()`;
 const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const ATTACKS = (E.ATTACKS ?? '4-overhead=brute.overhead,5-sweep=brute.sweep').split(',').filter(Boolean).map((x) => x.split('=')), FAR = Number(E.FAR ?? 14), CLOSE = Number(E.STAND ?? 2.6);
 const NEAR = E.NEAR ?? '1.3, 1.9, 5.6, 1.6';   // where the close camera stands, from the foe: inside the storm's wall (7 m at its smallest)
 const facts: Record<string, unknown>[] = [];
 async function boot(v: string, feel: Record<string, number>): Promise<{ page: Page; done: () => Promise<void>; errs: string[] }> {
@@ -56,6 +57,25 @@ try {
       console.log(tag, n, JSON.stringify(await page.evaluate(SEE)), `${Math.round((Date.now() - t0) / 1000)}s`);
     };
     const found = await page.evaluate('window.__M.fast(900, (M) => !!M.foe())'); console.log(tag, 'the foe after', found, 'frames', JSON.stringify(await page.evaluate(SEE)));
+    if (JOB === 'why') {   // what darkens the floor: the play camera at a wind-up, one suspect switched off at a time
+      await page.evaluate(stand(FAR)); await page.evaluate('window.__M.fast(90)'); await page.evaluate(stand(CLOSE)); await page.evaluate('window.__M.fast(20)');
+      const lum = async (n: string) => { await page.evaluate('window.__M.still()'); await shot(page, `${tag}-why-${n}`); };
+      console.log(tag, JSON.stringify(await page.evaluate(`(() => { const s = window.__M.s, c = s.activeCamera, f = window.__M.foe().pos, near = (m) => { const b = m.getBoundingInfo().boundingBox; return b.minimumWorld.x < f.x + 2 && b.maximumWorld.x > f.x - 2 && b.minimumWorld.z < f.z + 2 && b.maximumWorld.z > f.z - 2; };
+        return { fog: [s.fogMode, s.fogDensity, s.fogStart, s.fogEnd], env: s.environmentIntensity, eye: [c.position.x, c.position.y, c.position.z, c.fov], exposure: s.imageProcessingConfiguration.exposure, contrast: s.imageProcessingConfiguration.contrast,
+          lights: s.lights.map((l) => [l.name, l.getClassName(), l.intensity, l.isEnabled(), l.range, l.position && [l.position.x, l.position.y, l.position.z].map(Math.round), l.getShadowGenerator && l.getShadowGenerator() ? [l.getShadowGenerator().getClassName(), l.getShadowGenerator().darkness, (l.getShadowGenerator().getShadowMap().renderList || []).map((m) => m.name)] : null]),
+          posts: (c._postProcesses || []).filter(Boolean).map((p) => p.name), pipes: Object.keys(s.postProcessRenderPipelineManager._renderPipelines || {}),
+          under: s.meshes.filter((m) => m.isEnabled() && m.isVisible && m.getTotalVertices() && near(m)).map((m) => [m.name, m.material && m.material.name, m.material && m.material.getClassName(), m.material && m.material.alpha, m.visibility, +m.getBoundingInfo().boundingBox.minimumWorld.y.toFixed(2), +m.getBoundingInfo().boundingBox.maximumWorld.y.toFixed(2), m.renderingGroupId]) }; })()`)));
+      await lum('0-as-it-is');
+      const off: [string, string, string][] = [
+        ['1-no-storm', "s.getMeshByName('ch2_storm').visibility = 0", "s.getMeshByName('ch2_storm').visibility = 1"],
+        ['2-storm-casts-nothing', "window.__g = s.lights.map((l) => l.getShadowGenerator && l.getShadowGenerator()).find(Boolean); if (window.__g) { const l = window.__g.getShadowMap().renderList; window.__k = l.slice(); for (let i = l.length; i--;) if (/^ch2_storm/.test(l[i].name)) l.splice(i, 1); }", "if (window.__g) { const l = window.__g.getShadowMap().renderList; l.length = 0; l.push(...window.__k); }"],
+        ['3-no-shadows', 's.shadowsEnabled = false', 's.shadowsEnabled = true'],
+        ['4-no-posts', 's.postProcessesEnabled = false', 's.postProcessesEnabled = true'],
+        ['5-no-pipes', "window.__p = c._postProcesses.slice(); c._postProcesses.forEach((p, i) => { if (p && /ssao|SSAO|depth|dof|ao/i.test(p.name)) c._postProcesses[i] = null; })", 'c._postProcesses = window.__p'],
+      ];
+      for (const [n, go, back] of off) { await page.evaluate(`(() => { const s = window.__M.s, c = s.activeCamera; ${go}; s.render(); s.render(); })()`); await lum(n); await page.evaluate(`(() => { const s = window.__M.s, c = s.activeCamera; ${back}; s.render(); })()`); }
+      await done(); continue;
+    }
     if (JOB === 'film') {
       const n = Number(E.FRAMES ?? 330); fs.mkdirSync(path.join(OUT, `${tag}-film`), { recursive: true });
       const plan = JSON.parse(E.PLAN ?? '{}') as Record<string, string>;
@@ -63,15 +83,16 @@ try {
       await done(); continue;
     }
     await page.evaluate('window.__M.fast(6)'); await both('1-heap');
-    await page.evaluate(stand(14)); await page.evaluate('window.__M.fast(42)'); await both('2-rise');
+    await page.evaluate(stand(FAR)); await page.evaluate('window.__M.fast(42)'); await both('2-rise');
     await page.evaluate('window.__M.fast(60, (M) => { const f = M.foe(); return Math.hypot(f.vel.x, f.vel.z) > 1.5; })'); await page.evaluate('window.__M.fast(9)'); await both('3-walk');
-    for (const [n, id] of [['4-overhead', 'brute.overhead'], ['5-sweep', 'brute.sweep']]) {
-      await page.evaluate(stand(2.6)); const got = await page.evaluate(`(() => { const M = window.__M; M.fast(120, (M) => !M.tell()); M.next(${JSON.stringify(id)}); M.fast(150, (M) => !!M.tell()); const t = M.tell(); return t && t.attackId; })()`); if (got !== id) console.log(tag, 'wanted', id, 'got', got);
+    for (const [n, id] of ATTACKS) {
+      await page.evaluate(stand(CLOSE)); const got = await page.evaluate(`(() => { const M = window.__M; M.fast(120, (M) => !M.tell()); M.next(${JSON.stringify(id)}); M.fast(150, (M) => !!M.tell()); const t = M.tell(); return t && t.attackId; })()`); if (got !== id) console.log(tag, 'wanted', id, 'got', got);
       await page.evaluate('window.__M.fast(40, (M) => { const t = M.tell(); return !t || t.phase === "strike" || t.t01 > 0.9; })'); await both(`${n}-windup`);
       await page.evaluate(`window.__M.fast(40, (M) => { const t = M.tell(); return !t || t.phase === "strike"; })`); await page.evaluate(`window.__M.fast(${n === '4-overhead' ? 5 : 6})`); await both(`${n}-blow`);
       await page.evaluate('window.__M.fast(60, (M) => !M.tell())');
     }
-    await page.evaluate('window.__M.foe().stats.hp.cur -= 12'); await page.evaluate('window.__M.fast(3)'); await both('6-hurt');
+    await page.evaluate('window.__M.fast(24, (M) => !!M.tell())'); await page.evaluate('window.__M.foe().stats.hp.cur -= 12'); await page.evaluate('window.__M.fast(3)');   // its last recovery first, so the flinch is seen on its own
+    await both('6-hurt');
     await page.evaluate('window.__M.foe().stunSec = 2'); await page.evaluate('window.__M.fast(16)'); await both('7-open');
     await page.evaluate('window.__M.foe().stats.hp.cur = 0'); await page.evaluate('window.__M.fast(26)'); await both('8-beaten'); await page.evaluate('window.__M.fast(40)').catch(() => {}); await both('9-out');
     facts.push({ tag, errs, sec: Math.round((Date.now() - t0) / 1000) }); fs.writeFileSync(path.join(OUT, 'facts.json'), JSON.stringify(facts, null, 1)); await done();

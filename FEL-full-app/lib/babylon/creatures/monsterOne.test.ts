@@ -11,9 +11,9 @@ import { CH2_BESTIARY, isStormBornId } from '../adventure/world/ch2/bestiary';
 import type { AdventureActor } from '../adventure/contracts';
 import { countSkinnedBodies } from '../core/skinnedBodies';
 import { factsFromGltf, gateCreature, glbJson } from './creatureGate';
-import { ART_MONSTER_ONE, MONSTER_FILES, PHONE_MAX_TRIANGLES, mountMonsterOne, type MonsterFile } from './monsterOne';
+import { ART_MONSTER_ONE, MONSTER_FILES, PHONE_MAX_TRIANGLES, inTheWay, mountMonsterOne, type MonsterFile } from './monsterOne';
 import { MonsterMotion, STRIDE, addPose, lidAt, mixPose, sampleClip, type Clip, type MotionInput, type MotionSpec } from './monsterMotion';
-import { StormWaterPlugin } from './stormWater';
+import { StormWaterPlugin, stormWaterOn } from './stormWater';
 
 const PUB = path.resolve(__dirname, '../../../public'), bytes = (u: string) => new Uint8Array(readFileSync(path.join(PUB, u)));
 const ids = Object.keys(MONSTER_FILES);
@@ -28,19 +28,22 @@ describe('the shipped files', () => {
     f.lods.forEach((u, phone) => {
       const j = glbJson(bytes(u)), facts = factsFromGltf(j), g = gateCreature(facts, f.rules);
       expect(g, u).toMatchObject({ ok: true, prefix: f.rules.prefix, errors: [], notes: [] });
-      expect(facts.triangles, u).toBeLessThanOrEqual(phone ? PHONE_MAX_TRIANGLES : 40000);
+      expect(facts.triangles, u).toBeLessThanOrEqual(phone ? PHONE_MAX_TRIANGLES : f.rules.maxTriangles!);
       expect([j.meshes!.length, j.meshes![0].primitives.length, j.materials!.length], u).toEqual([1, 1, 1]);
       for (const k of ['TEXCOORD_1', 'TEXCOORD_2', 'JOINTS_0', 'WEIGHTS_0', 'NORMAL']) expect(j.meshes![0].primitives[0].attributes[k], `${u} ${k}`).toBeDefined();
     });
   });
 
   it('the clips are cut to the fight, not the other way round: wind-up, blow, strike and recovery add up to the clip', () => {
-    const d = CH2_BESTIARY.downpour, f = MONSTER_FILES['mid.downpour'], j = glbJson(bytes(f.lods[0])) as unknown as { animations: { name: string; samplers: { input: number }[] }[]; accessors: { max?: number[] }[] };
-    expect(d.attacks.map((a) => a.id).sort()).toEqual(Object.keys(f.motion.attacks).sort());
-    for (const a of d.attacks) {
-      const m = f.motion.attacks[a.id], c = j.animations.find((x) => x.name === `downpour_${m.clip}`)!, sec = Math.max(...c.samplers.map((s) => j.accessors[s.input].max![0]));
-      expect(m.tell, a.id).toBeCloseTo(a.tellSec, 6); expect(Math.abs(sec - (a.tellSec + a.strikeSec + a.recoverSec)), a.id).toBeLessThan(0.04);
-      if (m.land) expect(m.land, a.id).toBeCloseTo(a.tellSec + a.landAt, 6);
+    const of: [string, string][] = [['downpour', 'mid.downpour'], ['drizzle', 'storm.drizzle.1'], ['gust', 'storm.gust.1'], ['debris', 'debris.1']], d = CH2_BESTIARY.downpour;
+    for (const [def, id] of of) {
+      const b = CH2_BESTIARY[def], f = MONSTER_FILES[id], j = glbJson(bytes(f.lods[0])) as unknown as { animations: { name: string; samplers: { input: number }[] }[]; accessors: { max?: number[] }[] };
+      if (def !== 'debris') expect(b.attacks.map((a) => a.id).sort()).toEqual(Object.keys(f.motion.attacks).sort());   // the skitter hangs over the drop and never fights
+      for (const a of def === 'debris' ? [] : b.attacks) {
+        const m = f.motion.attacks[a.id], c = j.animations.find((x) => x.name === `${f.id}_${m.clip}`)!, sec = Math.max(...c.samplers.map((q) => j.accessors[q.input].max![0]));
+        expect(m.tell, a.id).toBeCloseTo(a.tellSec, 6); expect(Math.abs(sec - (a.tellSec + a.strikeSec + a.recoverSec)), a.id).toBeLessThan(0.04);
+        if (m.land) expect(m.land, a.id).toBeCloseTo(a.tellSec + a.landAt, 6);
+      }
     }
     expect(MONSTERS.brute.attacks).toBe(d.attacks);   // nothing of the fight was changed for it
   });
@@ -123,6 +126,20 @@ describe('the bodies (art.monsterOne)', () => {
     tick(300); expect(d.root.isDisposed()).toBe(true); expect(all.state[id]).toBe('ready');
     const e = actor(id), g = all.take(e)!; e.stats.hp.cur = 0; tick(4); g.dispose(); const again = all.take(actor(id)); expect(g.root.isDisposed()).toBe(true); expect(again).not.toBeNull(); all.dispose(); s.dispose();
   }), 60000);
+
+  it('three of a kind: one set of maps, a light of their own each, never in step', async () => withKnob(1, async () => {
+    const s = new Scene(new NullEngine()), ks = ['storm.drizzle.1', 'storm.drizzle.2', 'storm.drizzle.3'], files = Object.fromEntries(ks.map((k) => { const f = MONSTER_FILES[k]; return [k, { ...f, lods: [data(f.lods[0]), data(f.lods[1])] as [string, string] }]; }));
+    const all = mountMonsterOne(s, { phone: false, files })!; all.want(); await until(() => ks.every((k) => all.state[k] === 'ready' || all.state[k] === 'failed')); expect(ks.map((k) => all.state[k])).toEqual(['ready', 'ready', 'ready']);
+    const b = ks.map((k) => all.take(actor(k))!); expect(new Set(b.map((x) => x.meshes[0].material)).size).toBe(1); expect(new Set(b.map((x) => x.meshes[0])).size).toBe(3);
+    for (let i = 0; i < 200; i++) s.onBeforeRenderObservable.notifyObservers(s); expect(new Set(b.map((x) => x.motion.out.t.toFixed(3))).size).toBe(3);
+    const lights = b.map((x) => stormWaterOn(x.meshes[0], x.meshes[0].material!)); expect(new Set(lights).size).toBe(3); all.dispose(); s.dispose();
+  }), 60000);
+
+  it('a beaten body is in the way only between the camera and the player', () => {
+    const cam = { x: 0, z: -8 }, p = { x: 0, z: 0 };
+    expect(inTheWay(cam, p, { x: 0.5, z: -4 }, 1.6)).toBe(true); expect(inTheWay(cam, p, { x: 3, z: -4 }, 1.6)).toBe(false);
+    expect(inTheWay(cam, p, { x: 0, z: 3 }, 1.6)).toBe(false); expect(inTheWay(cam, p, { x: 0, z: -12 }, 1.6)).toBe(false); expect(inTheWay(p, p, p, 1.6)).toBe(false);
+  });
 
   it('a file that is not there, or fails the gate: null, the stand-in is built, and it is not asked for again', async () => withKnob(1, async () => {
     const id = 'mid.downpour', f = MONSTER_FILES[id], warn = console.warn; console.warn = () => {};

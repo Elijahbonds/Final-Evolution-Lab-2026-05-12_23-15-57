@@ -221,6 +221,8 @@ export class Ch2Director {
 
   /** Where the player is (the view's carried light). */
   playerPos(): Readonly<Vec3> { return this.host.player.pos; }
+  /** Where the storm's big foe stands (the Downpour, the shadow), or null: the fight's light follows it (lane/monster-bar). */
+  foePos(): Readonly<Vec3> | null { return this.alive('mid.downpour') ? this.host.world.actors.get('mid.downpour')!.pos : this.shadow()?.pos ?? null; }
 
   /** A caller's state (tests, the view). */
   callerState(id: string): CallerState | null { return this.callers.get(id)?.state ?? null; }

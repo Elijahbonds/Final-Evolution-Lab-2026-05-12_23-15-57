@@ -6,7 +6,7 @@
 import numpy as np
 from numba import njit, prange
 
-ELL, BOX, CAP, TOR, CYL, ROCK, PATH, NET, SHEET = range(9)
+ELL, BOX, CAP, TOR, CYL, ROCK, PATH, NET, SHEET, CLOTH = range(10)
 W = 28
 
 # ── noise ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -58,6 +58,10 @@ def sstep(a, b, x):
 
 # ── one prim's distance ───────────────────────────────────────────────────────────────────────────────────
 @njit(fastmath=True)
+def canopy(t, lift):
+    """An open umbrella's height along a rib, t 0 the hub, 1 the tip."""
+    return .30 * np.sin(min(t, 1.3) * 2.4) + lift * t * t - .40 * t * t * t
+@njit(fastmath=True)
 def prim(r, T, px, py, pz):
     k = int(r[0]); dx = px - r[3]; dy = py - r[4]; dz = pz - r[5]; sd = int(r[21])
     x = r[6] * dx + r[7] * dy + r[8] * dz; y = r[9] * dx + r[10] * dy + r[11] * dz; z = r[12] * dx + r[13] * dy + r[14] * dz
@@ -107,6 +111,10 @@ def prim(r, T, px, py, pz):
         t = sz * (0.75 + 0.55 * st) - (1 - fr) ** 3 * sz * (1.1 - 1.6 * st)
         a = abs(x) - sx * (1 + 0.06 * noise(y * 3, 1., 2., sd + 5)); b = abs(y) - sy; c = abs(z) - t
         return max(a, b, c * 0.7)
+    if k == 9:                         # a panel of cloth stretched between two ribs that meet at the middle: T two rows (angle, reach, lift, how much of it is left). sy its thickness, sz its sag
+        a0, r0, l0, k0 = T[o]; a1, r1, l1, k1 = T[o + 1]; an = np.arctan2(x, z); u = (an - a0 + 3 * np.pi) % (2 * np.pi) - np.pi; u /= (a1 - a0); q = np.sqrt(x * x + z * z); v = min(max(u, 0.0), 1.0); arc = 4 * v * (1 - v); R = r0 + (r1 - r0) * v; t = q / R; left = k0 + (k1 - k0) * v
+        lim = R * (1 - .20 * arc) * left + (.10 + .16 * (1 - left)) * noise(an * 6, 1.0, 2.0, sd) + (1 - left) * .35 * noise(an * 15, 3.0, 2.0, sd + 1)
+        h = canopy(t, l0 + (l1 - l0) * v) - sz * arc * t * (1 + .25 * np.sin(t * 9 + sd)); return max((abs(y - h) - sy * (1 - .35 * min(t, 1.0))) * .62, q - lim, (abs(u - .5) - .5) * abs(a1 - a0) * max(q, .02))
     return 9.0
 
 @njit(fastmath=True)
@@ -177,6 +185,7 @@ class Part:
         if T is not None: s.T.extend(np.asarray(T, float).tolist())
         if count: r[20] = count
         b = {CAP: size[1] + max(size[0], size[2]), TOR: size[0] + size[1], NET: size[1] + size[0]}.get(kind, float(np.linalg.norm(size)))
+        if kind == CLOTH: b = float(np.array(T)[:, 1].max()) * 1.15
         if kind == PATH: b = max(np.linalg.norm(np.array(T)[:, :3], axis=1) + np.array(T)[:, 3])
         r[25] = b * 1.1 + warp + 0.02; s.R.append(r); return s
     def rock(s, c, half, R=None, seed=1, cuts=14, soft=0.035, chip=0.02, warp=0.02, square=0.75, k=0.03, op=0, planes=()):

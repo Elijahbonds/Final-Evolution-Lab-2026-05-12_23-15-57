@@ -9,10 +9,13 @@ def weights(M, z):
     for i, p in enumerate(P):
         m = part == i
         if not m.any(): continue
-        if 'along' in p.kw:
+        own = M.hang_part(p, V[m], ix) if hasattr(M, 'hang_part') else None
+        if own is not None: D[m] = own
+        elif 'along' in p.kw:
             b = [ix[a] for a in p.kw['along']]; pts = at[b]; seg = V[m]; best = np.full(m.sum(), 1e9); who = np.zeros(m.sum())
             for k in range(len(b) - 1): d = pts[k + 1] - pts[k]; t = np.clip(((seg - pts[k]) @ d) / (d @ d), 0, 1); q = np.linalg.norm(seg - pts[k] - t[:, None] * d, axis=1); w = q < best; best[w] = q[w]; who[w] = (k + t)[w]
             chain(m, np.clip(who - .5, 0, len(b) - 1), [(k, p.kw['along'][k]) for k in range(len(b))])
+        elif 'blend' in p.kw: chain(m, V[m][:, p.kw['blend'][0]], p.kw['blend'][1])      # shared between bones along one axis
         elif p.name == 'core': chain(m, V[m][:, 1], [(.80, 'Hips'), (1.05, 'Chest')])
         else: D[m, ix[p.bone]] = 1
     w = part < 0

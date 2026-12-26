@@ -1142,6 +1142,13 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOBS.filter((x) => x.id === 'art.monsterOne').length).toBe(1);
   });
 
+  it('lane/monster-bar: the fight light and the see-through post are two switches of Chapter 2, constants in their files, shipped off', () => {
+    for (const [id, file, name] of [['story.ch2FightLight', 'lib/babylon/adventure/world/ch2/fightLight.ts', 'STORY_CH2_FIGHT_LIGHT'], ['story.seeThrough', 'lib/babylon/adventure/host/seeThrough.ts', 'STORY_SEE_THROUGH']] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!; expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([0, 0, 1, 1, 'Story · chapter 2']); expect(k.label, id).not.toMatch(/'/); expect(k.source, id).toBe(`${file} ${name}`);
+      expect(readFileSync(file, 'utf8'), id).toMatch(new RegExp(`export const ${name} = 0;`)); expect(FEEL_KNOBS.filter((x) => x.id === id).length, id).toBe(1);
+    }
+  });
+
   it('lane/models-c: the creature knobs are switches in the Art · models group, constants in their files, each shipped at its measured default', () => {
     const MODELS_C: ReadonlyArray<readonly [string, string, string]> = [
       ['art.creatureBodyV1', 'lib/babylon/adventure/world/creatureBody.ts', 'ART_CREATURE_BODY_V1'],

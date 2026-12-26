@@ -15,6 +15,7 @@
  *
  * Knob art.monsterOne: 0 = today's bodies, nothing fetched. Ships 0: turning it on is the owner's.
  */
+import { seeThrough } from '../adventure/host/seeThrough';
 import {
   BoundingInfo, Color3, PBRMaterial, Quaternion, TransformNode, Vector3,
   type Animation, type AnimationGroup, type Mesh, type Observer, type Scene, type StandardMaterial,
@@ -46,6 +47,23 @@ export interface MonsterFile {
   /** The storm answers it: how much a rise, a landed blow and the fall light the storm's wall (0 = not at all). */
   storm: Readonly<Record<string, number>>;
 }
+/** The three small ones. Several of a kind stand together, so they are one download and one set of maps. */
+const CLIPS = ['idle', 'move', 'wake', 'hit', 'open', 'defeat'], small = (id: string) => [`/models/story/${id}.glb`, `/models/story/${id}.lod1.glb`] as const;
+/** A shower that moved into a lost shoe. It hops. */
+const DRIZZLE: MonsterFile = {
+  id: 'drizzle', lods: small('drizzle'), rules: { prefix: 'drizzle', maxBones: 70, clips: [...CLIPS, 'attack'], morphs: [], maxMaterials: 1, maxTriangles: 8000 },
+  motion: { attacks: { 'swarm.nip': { clip: 'attack', tell: 0.4, land: 0 } }, strideM: 1, riseAt: 0.62, fallAt: 0.72 }, wakeM: 22, reach: { side: 1, up: 1.6 }, storm: {},
+};
+/** An umbrella that got away. It beats, and folds shut to dive. */
+const GUST: MonsterFile = {
+  id: 'gust', lods: small('gust'), rules: { prefix: 'gust', maxBones: 70, clips: [...CLIPS, 'attack'], morphs: [], maxMaterials: 1, maxTriangles: 8000 },
+  motion: { attacks: { 'flyer.dive': { clip: 'attack', tell: 0.5, land: 0 } }, strideM: 1.76, riseAt: 0.6, fallAt: 1.2 }, wakeM: 26, reach: { side: 1.6, up: 2 }, storm: {},
+};
+/** A street lamp the wind broke off, paddling over the drop. It never fights (bestiary.ts: an anchor). */
+const SKITTER: MonsterFile = {
+  id: 'skitter', lods: small('skitter'), rules: { prefix: 'skitter', maxBones: 70, clips: CLIPS, morphs: [], maxMaterials: 1, maxTriangles: 8000 },
+  motion: { attacks: {}, strideM: 0.8, riseAt: 0.7, fallAt: 1.2 }, wakeM: 45, reach: { side: 1.2, up: 1.8 }, storm: {},
+};
 /** Which actors have a sculpted body: the actor's id → its file. */
 export const MONSTER_FILES: Readonly<Record<string, MonsterFile>> = {
   'mid.downpour': {
@@ -54,14 +72,18 @@ export const MONSTER_FILES: Readonly<Record<string, MonsterFile>> = {
     rules: { prefix: 'downpour', maxBones: 70, clips: ['idle', 'move', 'wake', 'attack_overhead', 'attack_sweep', 'hit', 'open', 'defeat'], morphs: [], maxMaterials: 1, maxTriangles: 40000 },
     motion: {
       attacks: { 'brute.overhead': { clip: 'attack_overhead', tell: 0.7, land: 0.88 }, 'brute.sweep': { clip: 'attack_sweep', tell: 0.55, land: 0 } },
-      strideM: 2.52, riseAt: 1.55, fallAt: 0.68,
+      strideM: 2.646, riseAt: 1.55, fallAt: 0.68,
     },
     wakeM: 30,
     reach: { side: 2.6, up: 4 },
     storm: { rise: 1, land: 0.55, fall: 0.35 },
   },
+  'storm.drizzle.1': DRIZZLE, 'storm.drizzle.2': DRIZZLE, 'storm.drizzle.3': DRIZZLE, 'storm.gust.1': GUST,
+  'debris.1': SKITTER, 'debris.2': SKITTER, 'debris.3': SKITTER,
 };
 export const PHONE_MAX_TRIANGLES = 5000;
+/** A number from a name, 0..1: three of a kind do not breathe in step. */
+const seedOf = (id: string) => { let h = 7; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973; return h / 9973; };
 
 /** The clips of a loaded file as numbers, on the skeleton's own nodes in `names` order. A bone a clip leaves alone keeps its rest. */
 export function clipOf(g: AnimationGroup, key: string, names: readonly string[], rest: Float32Array): Clip {
@@ -111,7 +133,16 @@ function prepare(scene: Scene, f: MonsterFile, c: LoadedCreature, twin: Ready | 
 const STORM_FADE_SEC = 0.35, STORM_GAIN = 0.42;
 
 /** Beaten, it finishes its own clip even when the story has already moved on, then goes back into the court: how long that takes (s) and how deep (m). [new, this lane; looks only] */
-const SINK_SEC = 0.9, SINK_M = 2.4;
+const SINK_SEC = 0.9, SINK_M = 2.6;
+/** In the player's way: how fast it turns see-through (s), and how long into its fall it starts to go down (s). [new, this lane; looks only] */
+const SEE_SEC = 0.15, CLEAR_SEC = 0.75;
+
+/** Does it stand between the camera and the player? The story moves on, and turns the camera, the moment a foe is beaten. */
+export function inTheWay(cam: { x: number; z: number }, player: { x: number; z: number }, body: { x: number; z: number }, wide: number): boolean {
+  const dx = player.x - cam.x, dz = player.z - cam.z, l2 = dx * dx + dz * dz; if (l2 < 1e-6) return false;
+  const u = ((body.x - cam.x) * dx + (body.z - cam.z) * dz) / l2; if (u <= 0 || u >= 1) return false;
+  return Math.hypot(cam.x + dx * u - body.x, cam.z + dz * u - body.z) < wide;
+}
 
 export interface MonsterOneBody extends PlaceholderBody {
   motion: MonsterMotion;
@@ -123,9 +154,10 @@ export interface MonsterOneBody extends PlaceholderBody {
 function wear(scene: Scene, f: MonsterFile, r: Ready, a: AdventureActor, tell: FoeTellSource | null | undefined, player: (() => { x: number; z: number }) | undefined, done: () => void): MonsterOneBody {
   const root = new TransformNode(`adv_${a.id}`, scene), pose = new TransformNode(`adv_${a.id}_pose`, scene);
   pose.parent = root; r.creature.root.parent = root; r.creature.root.setEnabled(true);
-  const motion = new MonsterMotion(r.spec), n = r.rest.length, now = new Float32Array(n), walk = new Float32Array(n), flinch = new Float32Array(n), old = new Float32Array(n);
+  const seed = Math.floor(seedOf(a.id) * 97), motion = new MonsterMotion(r.spec, seedOf(a.id)), n = r.rest.length, now = new Float32Array(n), walk = new Float32Array(n), flinch = new Float32Array(n), old = new Float32Array(n);
   const at = (s: string) => r.nodes.findIndex((x) => x.name === `${f.id}_${s}`) * STRIDE, fx = at('Fx'), lids = [at('EyeL'), at('EyeR')].filter((i) => i >= 0);
-  now.set(r.rest); let fade = 0, fadeOf = 1, yaw = a.facingYaw, t = 0, flash = 0, gone = false, leaving = false, sunk = 0, floor = 0;
+  now.set(r.rest); let fade = 0, fadeOf = 1, yaw = a.facingYaw, t = 0, flash = 0, gone = false, leaving = false, clear = false, sunk = 0, floor = 0;
+  const see = seeThrough(r.mesh, r.mesh.material!, 0);
   // the storm's wall round the court (world/ch2/view.ts): it lights softly when the body rises and when a blow lands
   let wall: { m: StandardMaterial; own: Color3 } | null = null;
   const stormWall = () => { if (!wall) { const m = scene.getMaterialByName('ch2_storm_mat') as StandardMaterial | null; if (m?.emissiveColor) wall = { m, own: m.emissiveColor.clone() }; } return wall; };
@@ -145,7 +177,11 @@ function wear(scene: Scene, f: MonsterFile, r: Ready, a: AdventureActor, tell: F
     if (o.moments.length && motionPolicy().flash) for (const m of o.moments) flash = Math.max(flash, f.storm[m] ?? 0);   // reduced motion: the wall stays dark
     if (flash > 0) { const w = stormWall(); flash = flash > 0.01 ? flash * Math.exp(-dt / STORM_FADE_SEC) : 0; if (w) w.m.emissiveColor.set(w.own.r + flash * STORM_GAIN, w.own.g + flash * STORM_GAIN * 1.05, w.own.b + flash * STORM_GAIN * 1.2); }
     r.water.time = (r.water.time + dt) % STORM_TIME_WRAP;
-    if (leaving && o.t >= r.spec.sec.defeat) { sunk += dt / SINK_SEC; if (sunk >= 1) { end(); return; } root.position.y = floor - SINK_M * sunk * sunk; }
+    if (leaving && at2 && scene.activeCamera) {   // it must never hide the player: it is seen through, and goes back into the court at once
+      if (!clear) clear = inTheWay(scene.activeCamera.globalPosition, at2, root.position, f.reach.side);
+      see.way = Math.min(1, Math.max(0, see.way + (clear ? dt : -dt) / SEE_SEC));
+    }
+    if (leaving && ((clear && o.t >= CLEAR_SEC) || o.t >= r.spec.sec.defeat)) { sunk += dt / SINK_SEC; if (sunk >= 1) { end(); return; } root.position.y = floor - SINK_M * sunk * sunk; }
     if (!root.isEnabled()) return;
     if (o.fade > 0) { old.set(now); fade = fadeOf = o.fade; }
     const clip = r.clips.get(o.clip); if (!clip) return;
@@ -153,7 +189,7 @@ function wear(scene: Scene, f: MonsterFile, r: Ready, a: AdventureActor, tell: F
     if (o.clip === 'idle' && o.walk > 0) { sampleClip(r.clips.get('move')!, o.walkT, walk, true); mixPose(now, walk, o.walk); }
     if (fade > 0) { fade = Math.max(0, fade - dt); const u = fade / fadeOf; mixPose(now, old, u * u * (3 - 2 * u)); }
     const seen = o.hitT >= 0 && o.clip !== 'defeat' ? r.clips.get('hit') : null;
-    const lid = o.clip === 'idle' || o.clip === 'open' ? lidAt(t) : 1;
+    const lid = o.clip === 'idle' || o.clip === 'open' ? lidAt(t, seed) : 1;
     if (seen) { sampleClip(seen, o.hitT, flinch); walk.set(now); addPose(walk, flinch, r.rest); }
     const p = seen ? walk : now;
     r.nodes.forEach((node, i) => {

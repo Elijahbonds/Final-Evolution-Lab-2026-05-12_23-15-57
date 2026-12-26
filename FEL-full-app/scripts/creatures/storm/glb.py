@@ -11,7 +11,7 @@ def order(F, n, cache=24):
     from scipy.sparse.csgraph import reverse_cuthill_mckee
     a = np.r_[F[:, 0], F[:, 1], F[:, 2]]; b = np.r_[F[:, 1], F[:, 2], F[:, 0]]; p = reverse_cuthill_mckee(coo_matrix((np.ones(len(a)), (a, b)), (n, n)).tocsr(), symmetric_mode=False); r = np.empty(n, np.int64); r[p] = np.arange(n); G = r[F]; return p, G[np.argsort(G.min(1), kind='stable')]
 def build(mod, stem, out, png=False):
-    M = importlib.import_module(mod); z = np.load(stem + '.npz'); rig = move.Rig(M.BONES); J, W = hang.weights(M, z); P = M.parts(); V, N, U = z['V'], z['N'], z['U']; flag = np.where(z['wet'] > 0, 1, 0).astype(float); mats = np.array([{'ember': 2, 'eye': 3}.get(p.mat, 0) for p in P] + [1]); flag = np.where(z['part'] >= 0, mats[z['part']], 1).astype(float)
+    M = importlib.import_module(mod); z = np.load(stem + '.npz'); rig = move.Rig(M.BONES); raw = move.Rig(M.BONES); J, W = hang.weights(M, z); P = M.parts(); K = getattr(M, 'SCALE', 1.); V, N, U = z['V'] * K, z['N'], z['U']; rig.at = rig.at * K; fxi = rig.ix['Fx']; rig.off = rig.off * K; flag = np.where(z['wet'] > 0, 1, 0).astype(float); mats = np.array([{'ember': 2, 'glass': 2, 'eye': 3, 'pupil': 3}.get(p.mat, 0) for p in P] + [1]); flag = np.where(z['part'] >= 0, mats[z['part']], 1).astype(float)
     p, F = order(z['F'], len(V)); w8 = np.round(W[p] * 255).astype(int); w8[np.arange(len(p)), w8.argmax(1)] += 255 - w8.sum(1); bufs = []; views = []; acc = []; off = 0
     def view(b, target=None):
         nonlocal off
@@ -23,7 +23,7 @@ def build(mod, stem, out, png=False):
         acc.append(d); return len(acc) - 1
     f4 = lambda a: np.asarray(a, np.float32); nn = np.where(np.linalg.norm(N, axis=1, keepdims=True) < .5, (0, 1., 0), N); nn /= np.linalg.norm(nn, axis=1, keepdims=True); Q = z['Q'].astype(float).copy()
     if hasattr(M, 'EYES'):       # on stone the first number is free: how much of its glow is the eyes' own light, so it goes out with them
-        near = np.isin(z['part'], [i for i, q in enumerate(P) if q.mat == 'board' or q.name.startswith('brow')]); Q[z['part'] >= 0, 2] = 0; l = np.min([np.linalg.norm(V - e, axis=1) for e in M.EYES], 0); Q[near, 2] = np.clip(1.6 * np.exp(-np.clip(l[near] - .15, 0, None) / .085), 0, 1)
+        near = np.isin(z['part'], [i for i, q in enumerate(P) if q.mat == 'board' or q.name.startswith('brow')]); Q[z['part'] >= 0, 2] = 0; l = np.min([np.linalg.norm(z['V'] - e, axis=1) for e in M.EYES], 0); Q[near, 2] = np.clip(1.6 * np.exp(-np.clip(l[near] - .15, 0, None) / .085), 0, 1)
     at = {'POSITION': access(f4(V[p]), 5126, 'VEC3', target=34962, mm=True), 'NORMAL': access(f4(nn[p]), 5126, 'VEC3', target=34962), 'TEXCOORD_0': access(f4(U[p]), 5126, 'VEC2', target=34962), 'TEXCOORD_1': access(f4(Q[p][:, :2]), 5126, 'VEC2', target=34962), 'TEXCOORD_2': access(f4(np.c_[np.clip(Q[p][:, 2], 0, 4), flag[p]]), 5126, 'VEC2', target=34962), 'JOINTS_0': access(J[p].astype(np.uint8), 5121, 'VEC4', target=34962), 'WEIGHTS_0': access(w8.astype(np.uint8), 5121, 'VEC4', True, 34962)}
     ind = access(F.astype(np.uint16 if len(V) < 65535 else np.uint32).ravel(), 5123 if len(V) < 65535 else 5125, 'SCALAR', target=34963); nb = len(rig.names); pre = M.NAME + '_'
     ibm = np.tile(np.eye(4), (nb, 1, 1)); ibm[:, :3, 3] = -rig.at; ib = access(f4(ibm.transpose(0, 2, 1)).reshape(nb, 16), 5126, 'MAT4')
@@ -36,7 +36,7 @@ def build(mod, stem, out, png=False):
         if k not in times: times[k] = access(f4(np.arange(n) / move.FPS) if T is None else f4([0, T]), 5126, 'SCALAR', mm=True)
         return times[k]
     for name, (T, tr, loops) in M.clips().items():
-        R, X, S = M.pose(rig, T, tr, loops, name == 'hit'); n = len(R); ch = []; sa = []
+        R, X, S = M.pose(raw, T, tr, loops, name == 'hit'); lit = X[:, fxi].copy(); X = X * K; X[:, fxi] = lit; n = len(R); ch = []; sa = []
         def put(i, path, a, ct, ty, norm=False, rest=None):
             still = np.abs(a.astype(float) - a[0]).max() <= (1 if norm else 2e-5)
             if still and rest is not None and np.abs(a[0].astype(float) - rest).max() <= (1 if norm else 1e-5): return

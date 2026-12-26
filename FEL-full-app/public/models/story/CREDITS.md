@@ -7,3 +7,6 @@ loaded, copied or traced, and nothing here is a likeness of another work's creat
   stood up: its board is the face, its bent pole the neck, falling rain the net, and a lost ball burns in it. Sculpted as solids
   (`downpour.py`), its stone, paint, rust and moss written as sums (`stuff.py`), its water (`water.py`), cut down and baked (`build.py`, free
   Blender and our own reader), its moves written as keys and springs (`downpour.py`, `move.py`), put together by `glb.py` and `phone.mts`.
+- `drizzle.glb`, `drizzle.lod1.glb`: the Drizzle, a shower that moved into a lost shoe (`drizzle.py`). The shoe is our own shape and carries no maker's mark.
+- `gust.glb`, `gust.lod1.glb`: the Gust, an umbrella that got away in the wind (`gust.py`).
+- `skitter.glb`, `skitter.lod1.glb`: the Storm Skitter, a street lamp the wind broke off, its light still on (`skitter.py`).

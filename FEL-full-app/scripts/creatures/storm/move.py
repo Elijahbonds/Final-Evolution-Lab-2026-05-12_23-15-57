@@ -47,3 +47,24 @@ def spring(drive, hz, damp, dt, cycles=1):
             for q in range(sub): tgt = a + (drive[i] - a) * (q + 1) / sub; v += (w * w * (tgt - x) - 2 * damp * w * v) * dt / sub; x = x + v * dt / sub
             o[i] = x
     return o
+
+def soft(M, rig, seconds, tracks, loops, additive=False):
+    """A small body's clip as bones: every bone's own tracks (`Name.rx` degrees, `Name.py` metres, `Name.sy`), the face, and what is loose dragging
+    behind. M.LOOSE: (bone, swings a second, damping, degrees for one g): hung or standing, it leans against the push its root feels."""
+    n = int(round(seconds * FPS)) + 1; t = np.arange(n) / FPS; get = lambda k, d=0.: (np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(tracks[k])), tracks[k]) if isinstance(tracks.get(k), np.ndarray) else track(tracks[k], t)) if k in tracks else np.full(n, d)
+    N = len(rig.names); R = np.tile(np.eye(3), (n, N, 1, 1)); T = np.tile(rig.off, (n, 1, 1)); S = np.ones((n, N, 3)); ix = rig.ix; base = 0. if additive else 1.; H = getattr(M, 'HR', np.eye(3))
+    for b in rig.names:
+        r = [get(f'{b}.r{a}') for a in 'xyz']
+        if any(np.any(x) for x in r): R[:, ix[b]] = np.stack([rot(*q) for q in np.stack(r, 1)])
+        for a, c in enumerate('xyz'): T[:, ix[b], a] += get(f'{b}.p{c}'); S[:, ix[b], a] = get(f'{b}.s{c}', 1.)
+    br, by, ey = get('brow.r', 3 * base), get('brow.y'), get('eye', .9 * base)
+    for s, L in ((1, 'L'), (-1, 'R')):
+        if 'Brow' + L in ix:
+            for f in range(n): R[f, ix['Brow' + L]] = H @ rot(0, 0, -s * br[f]) @ H.T; T[f, ix['Brow' + L]] += H @ np.array((-s * max(-br[f], 0) * .0010, by[f] - max(-br[f], 0) * .0014, 0))
+        if 'Eye' + L in ix: S[:, ix['Eye' + L], 1] = ey if not additive else 1 + ey
+    T[:, ix['Fx']] = np.stack([get('ball', base), get('eyes', .9 * base), get('flow')], 1)
+    for b, hz, damp, deg in getattr(M, 'LOOSE', ()):
+        W = [rig.world(R[f], T[f]) for f in range(n)]; j = ix[b]; p = np.stack([w[1][j] for w in W]); q = np.concatenate([p[-6:-1], p, p[1:6]]) if loops else np.pad(p, ((5, 5), (0, 0)), 'edge')
+        a = np.gradient(np.gradient(q, axis=0), axis=0)[5:-5] * FPS * FPS / 9.8 / 3; a = np.clip(a, -2.5, 2.5); lean = spring(np.c_[-a[:, 2], a[:, 0]] * deg, hz, damp, 1 / FPS, 4 if loops else 1)
+        for f in range(n): c = W[f][0][rig.par[j]]; R[f, j] = c.T @ rot(lean[f, 0], 0, lean[f, 1]) @ c @ R[f, j]
+    return R, T, S

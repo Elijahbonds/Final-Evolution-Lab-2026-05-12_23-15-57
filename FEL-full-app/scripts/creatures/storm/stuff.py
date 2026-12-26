@@ -3,8 +3,8 @@
 import numpy as np
 from numba import njit, prange
 from sdf import _h, noise, fbm, cell, sstep, part_d, smin
-STONE, SLAB, IRON, WATER, BALL, EYE, GRAVEL, RIM, BOARD, LEAF, FENCED, FLOWER = range(12)
-KIND = {'stone': STONE, 'slab': SLAB, 'iron': IRON, 'water': WATER, 'ember': BALL, 'eye': EYE, 'dark': GRAVEL, 'rim': RIM, 'board': BOARD, 'leaf': LEAF, 'fenced': FENCED, 'flower': FLOWER}
+STONE, SLAB, IRON, WATER, BALL, EYE, GRAVEL, RIM, BOARD, LEAF, FENCED, FLOWER, CANVAS, RUBBER, ENAMEL, LACE, NYLON, GLASS, PUPIL = range(19)
+KIND = {'stone': STONE, 'slab': SLAB, 'iron': IRON, 'water': WATER, 'ember': BALL, 'eye': EYE, 'dark': GRAVEL, 'rim': RIM, 'board': BOARD, 'leaf': LEAF, 'fenced': FENCED, 'flower': FLOWER, 'canvas': CANVAS, 'rubber': RUBBER, 'enamel': ENAMEL, 'lace': LACE, 'nylon': NYLON, 'glass': GLASS, 'pupil': PUPIL}
 
 @njit(fastmath=True)
 def cracks(x, y, z, s):
@@ -39,6 +39,8 @@ def flake(x, y, z, s):
 def layers(x, y, z, s):
     """How many skins of the board have broken away here: 0, 1, 2 (each about 9 mm)."""
     n = fbm(x * 3.1, y * 3.1, z * 3.1, s + 95, 4); return sstep(.16, .175, n) + sstep(.28, .295, n)
+@njit(fastmath=True)
+def chip(x, y, z, s): return sstep(.12, .15, fbm(x * 4.2, y * 4.2, z * 4.2, s + 33, 4))
 @njit(fastmath=True)
 def rust(x, y, z, s): return sstep(-.08, .12, fbm(x * 9, y * 9, z * 9, s + 90, 4))
 @njit(fastmath=True)
@@ -80,6 +82,14 @@ def relief(k, x, y, z, u, v, w, s, br):
     if k == IRON or k == RIM:
         r = rust(x, y, z, s); a, b, _ = cell(x * 40, y * 40, z * 40, s); return .0022 * r + .0022 * (1 - sstep(.15, .4, a)) * r + .0007 * noise(x * 120, y * 120, z * 120, s)
     if k == BALL: return .006 * seam(u, v, w)
+    if k == CANVAS:                     # soaked cloth: soft folds, a coarse weave, a frayed place now and then
+        f = noise(x * 2.3 + 1.7 * y, y * 4.4 - x, z * 2.3, s); d = .030 * (1 - abs(f)) ** 3 + .012 * fbm(x * 5, y * 5, z * 5, s + 2, 3)
+        q = np.sin((x + z) * 150) * np.sin((y * 1. + .4 * z - .4 * x) * 150); return d + .0016 * q + .003 * max(noise(x * 14, y * 14, z * 14, s + 5), 0.)
+    if k == NYLON: return .004 * noise(x * 7, y * 7, z * 7, s) + .0016 * np.sin(x * 120) * np.sin(z * 120) + .004 * (1 - sstep(.0, .02, abs(noise(x * 1.6, y * 1.6, z * 1.6, s + 3))))      # thin wet cloth: a crease, a weave
+    if k == GLASS: return .010 * (.5 + .5 * np.cos(np.arctan2(u, w) * 34)) * sstep(.10, .3, np.sqrt(u * u + w * w)) + .004 * noise(x * 3, y * 3, z * 3, s)
+    if k == LACE: return .0035 * np.sin((x + y) * 95) * np.sin((y - x + z) * 95) + .003 * noise(x * 20, y * 20, z * 20, s)
+    if k == RUBBER: return .010 * fbm(x * 4, y * 4, z * 4, s, 3) + .012 * sstep(.25, .5, noise(x * 9, y * 9, z * 9, s + 3)) + .0012 * noise(x * 90, y * 90, z * 90, s)
+    if k == ENAMEL: q = chip(x, y, z, s); return .009 * q + .010 * max(noise(x * 2.6, y * 2.6, z * 2.6, s + 7), 0.) + .002 * q * noise(x * 60, y * 60, z * 60, s)
     return 0.0
 @njit(fastmath=True)
 def seam(u, v, w):
@@ -120,9 +130,25 @@ def paint(k, x, y, z, u, v, w, s, nx, ny, nz, cave, edge, tint, hot, o):
         q = min(np.sqrt((u / .125) ** 2 + ((v + .01) / .14) ** 2), 1.); th = np.arctan2(v + .01, u); q2 = np.sqrt(((u - .012) / .125) ** 2 + ((v + .004) / .14) ** 2); fil = noise(np.cos(th) * 5, np.sin(th) * 5, q * 1.5, 91) * sstep(.25, .6, q) * (1 - sstep(.8, 1., q))
         e = mix3((1., .80, .42), (.98, .42, .075), sstep(.10, .52, q2)); e = mix3(e, (.30, .070, .012), sstep(.55, .97, q)); e = (e[0] * (1 + .30 * fil), e[1] * (1 + .45 * fil), e[2] * (1 + .4 * fil)); ho = 1 - sstep(.05, .13, np.sqrt((u + .040) ** 2 + (v - .050) ** 2) * 2.4); e = mix3(e, (1., .97, .86), ho * .9)      # a lamp behind old glass: a hot heart, a burnt rim, one glint
         c = (e[0] * .5, e[1] * .5, e[2] * .5); r = .16
+    elif k == CANVAS or k == LACE or k == NYLON:                   # tint: 0 teal, 1 cream, 2 the court's red, 3 slate, 4 near black
+        t = int(tint + .5) if k != LACE else 1; base = (.045, .235, .245) if t == 0 else (.62, .57, .45) if t == 1 else (.36, .060, .045) if t == 2 else (.150, .195, .250) if t == 3 else (.030, .034, .042)
+        fade = .5 + .5 * slow; c = mix3((base[0] * .62, base[1] * .66, base[2] * .72), base, fade * .8 + .2 * (.5 + .5 * grain)); c = mix3(c, (min(base[0] * 1.7 + .05, .8), min(base[1] * 1.6 + .05, .78), min(base[2] * 1.6 + .05, .7)), edge * .55)
+        c = mix3(c, (c[0] * .30, c[1] * .32, c[2] * .36), min(cave * .9, 1.)); mud = sstep(.1, .5, fbm(x * 3, y * 3, z * 3, 44, 3) + .25 - .5 * y) if t < 2 else 0.; c = mix3(c, (.075, .060, .045), mud * .6); r = .72 - .22 * sstep(-.1, .5, streak)
+        if t == 0 and x > 0:            # somebody drew a sun on it once
+            a = z + .33; b = y - .80; q = np.sqrt(a * a + b * b); an = np.arctan2(b, a); ink = 1 - sstep(.012, .020, abs(q - .085)); sp = an * 8 / (2 * np.pi); sp = abs(sp - np.floor(sp) - .5) * 2 * np.pi / 8 * q
+            if q > .115 and q < .185 + .02 * np.sin(an * 3): ink = max(ink, 1 - sstep(.010, .018, sp))
+            c = mix3(c, (.80, .70, .40), ink * .85)
+    elif k == RUBBER:
+        c = mix3((.42, .35, .23), (.60, .54, .40), .5 + .4 * slow + .2 * grain) if tint < .5 else mix3((.030, .032, .036), (.060, .064, .070), .5 + .5 * grain); c = mix3(c, (.055, .050, .045), min(cave * 1.1, 1.)); c = mix3(c, (.10, .085, .065), .55 * sstep(.0, .4, noise(x * 5, y * 5, z * 5, s + 9))); r = .46
+    elif k == ENAMEL:                   # an old lamp's skin: tint 0 street green, 1 cream (its inside)
+        q = chip(x, y, z, s); base = (.050, .150, .135) if tint < .5 else (.60, .56, .46); c = mix3((base[0] * .75, base[1] * .75, base[2] * .78), base, .5 + .5 * slow); c = mix3(c, mix3((.10, .038, .018), (.25, .088, .028), .5 + .5 * grain), q); c = mix3(c, (min(base[0] + .25, 1.), min(base[1] + .27, 1.), min(base[2] + .26, 1.)), edge * .5 * (1 - q)); run = sstep(.15, .5, noise(x * 9, y * .8, z * 9, 61)) * .35; c = mix3(c, (.16, .062, .026), run); c = mix3(c, (.03, .03, .03), cave * .7); r = .22 + .45 * q; m = .1
+    elif k == GLASS:                    # old lamp glass, ribbed, lit from inside: hot at the middle, honey at the edge, soot along the top
+        n = np.sqrt((u / .62) ** 2 + (w / .70) ** 2); ribs = .5 + .5 * np.cos(np.arctan2(u, w) * 34); f = noise(x * 3, y * 3, z * 3, s); hot2 = 1 - sstep(.0, .95, n); e = mix3((.80, .30, .045), (1., .70, .28), hot2 * .8 + .2 * f); e = (e[0] * (.72 + .28 * ribs), e[1] * (.66 + .34 * ribs), e[2] * (.6 + .4 * ribs)); so = sstep(-.05, .30, v + .12 * f); e = mix3(e, (.16, .035, .005), so * .8)
+        c = (.35, .20, .08); r = .14
+    elif k == PUPIL: c = (.018, .014, .012); r = .12; gl = 1 - sstep(.012, .030, np.sqrt((u + .03) ** 2 + (v - .07) ** 2)); e = (gl * .9, gl * .8, gl * .6)
     elif k == LEAF: c = mix3((.06, .16, .035), (.20, .34, .07), .5 + .5 * grain + .2 * up); r = .55
     elif k == FLOWER: c = mix3((.85, .48, .02), (.95, .70, .08), .5 + .5 * grain); r = .6; e = (c[0] * .10, c[1] * .10, 0.)
-    if hot > 0 and k != BALL and k != EYE: h = hot * (1 - .7 * cave); e = (e[0] + 1.6 * h * (c[0] * .8 + .02), e[1] + .62 * h * (c[1] * .8 + .02), e[2] + .13 * h * (c[2] * .8 + .02))
+    if hot > 0 and k != BALL and k != EYE and k != GLASS and k != PUPIL: h = hot * (1 - .7 * cave); e = (e[0] + 1.6 * h * (c[0] * .8 + .02), e[1] + .62 * h * (c[1] * .8 + .02), e[2] + .13 * h * (c[2] * .8 + .02))
     o[0], o[1], o[2] = c; o[3] = min(max(r, .06), 1.); o[4] = m; o[5], o[6], o[7] = e
 
 # ── a part's full surface: its forms and its relief ───────────────────────────────────────────────────────
@@ -175,7 +201,7 @@ def shade(P, N, who, kinds, seeds, tints, Rs, Ts, ro, to, box, ember, eyes):
             occ += min(v, 1.)
         A[i] = occ / 7; hot = 0.
         if ember[3] > 0:
-            a, b, c = ember[0] - x, ember[1] - y, ember[2] - z; l = np.sqrt(a * a + b * b + c * c); f = max((a * nx + b * ny + c * nz) / l * .85 + .15, 0.); hot = f * min(ember[3] ** 2 / (l * l + .02), 1.) * 1.25 * sstep(1.05, .35, l)
+            a, b, c = ember[0] - x, ember[1] - y, ember[2] - z; l = np.sqrt(a * a + b * b + c * c); f = max((a * nx + b * ny + c * nz) / l * .85 + .15, 0.); hot = f * min(ember[3] ** 2 / (l * l + .02), 1.) * 1.25 * (1 - sstep(.35, 1.05, l))
         for j in range(len(eyes)):        # what the eyes throw on the board round them
             a, b, c = eyes[j, 0] - x, eyes[j, 1] - y, eyes[j, 2] - z; l = np.sqrt(a * a + b * b + c * c)
             if l < .6: hot += .62 * np.exp(-max(l - .15, 0.) / .085) * (.45 + .55 * max((a * nx + b * ny + c * nz) / max(l, 1e-6), 0.))
