@@ -21,4 +21,4 @@ export function lookFor(o: OutfitDef, body: 'male' | 'female' | 'scan', pick?: O
   return identityOf(wearOutfit(bareLook(), o, body, ALL_OWNED, pick, swing));
 }
 /** A mesh that belongs to what is worn (not the body, face or hair): the outfit's cost is counted over these. */
-export const isWornMesh = (name: string): boolean => /^(Cloth_|Kit_|KitSole|felPart|Part_|__felPart|creatorPart|Swing)/i.test(name) || /part/i.test(name) && !/^__felFace|^Body|^Hair/i.test(name);
+export const isWornMesh = (name: string): boolean => /^(Cloth_|Tailored_|Kit_|KitSole|felPart|Part_|__felPart|creatorPart|Swing)/i.test(name) || /part/i.test(name) && !/^__felFace|^Body|^Hair/i.test(name);

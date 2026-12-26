@@ -29,6 +29,8 @@ import { syncParts } from '../creator/parts/renderParts';
 import { syncPaint } from '../creator/paint/renderPaint';
 import { bulkPushFor, syncShape } from '../creator/shape/renderShape';
 import { syncClothes } from '../creator/clothes/renderClothes';
+import { planTailored, syncTailored } from '../creator/clothes/tailored';
+import type { OutfitBodyKind } from '../../outfits/types';
 import { hairMeshOf } from '../creator/hair/renderHair';
 
 export interface CreatorLayers {
@@ -39,6 +41,8 @@ export interface CreatorLayers {
 }
 
 const applied = new WeakMap<TransformNode, CreatorLayers>();
+/** the doc each body was last asked to wear: a tailored file that lands late re-applies only if it is still the one */
+const latest = new WeakMap<TransformNode, { doc: CreatorDoc | null }>();
 const hooked = new WeakSet<TransformNode>();
 
 function release(root: TransformNode): void {
@@ -65,14 +69,24 @@ export function applyCreatorLayers(
   spawn: { root: TransformNode; skeleton?: Skeleton | null; meshes?: readonly AbstractMesh[] },
   doc: CreatorDoc | null,
   worn: readonly CreatorPart[] = [],
+  /** the kit body this is (playerIdentity knows): only a kit body can wear an outfit's tailored file. Default: none, as before. */
+  kitBody: OutfitBodyKind | null = null,
 ): { parts: number; paint: number } {
   const root = spawn.root;
+  // A TAILORED OUTFIT (2026-12-26, creator/clothes/tailored.ts): where the doc wears an outfit that has a tailored file and the file
+  // has arrived, that file is drawn and the outfit's built pieces and hung parts are not (`doc` becomes the doc without them, so
+  // every layer below sees one consistent look). Until it arrives the built pieces show; it calls back here when it lands.
+  const tailored = planTailored(spawn, doc, kitBody, () => { if (!root.isDisposed() && latest.get(root)?.doc === doc) applyCreatorLayers(spawn, doc, worn, kitBody); });
+  latest.set(root, { doc });
+  const tailoredHide = tailored?.hide ?? null;
+  if (tailored) doc = tailored.look.rest;
   const sig = doc || worn.length ? JSON.stringify([doc, worn]) : '';
   const prev = applied.get(root);
   const summary = { parts: doc?.parts.length ?? 0, paint: doc?.paint.length ?? 0 };
   // CLOTHES (phase 4e, 2026-10-06) first: paint reaches the cloth mesh and the shape morph shapes it, so both are handed
   // it alongside the body's own meshes (it is never pushed into spawn.meshes)
-  const cloth = syncClothes(spawn, doc)?.mesh ?? null;
+  const cloth = syncClothes(spawn, doc, tailoredHide)?.mesh ?? null;
+  syncTailored(spawn, tailored);
   const dressed = cloth ? { ...spawn, meshes: [...(spawn.meshes ?? spawn.root.getChildMeshes()), cloth] } : spawn;
   syncPaint(dressed, doc);
   if (!(prev && prev.sig === sig)) layersChanged(spawn, root, doc, worn, sig, summary);

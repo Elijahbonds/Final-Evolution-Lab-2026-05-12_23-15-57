@@ -120,6 +120,16 @@ function release(st: ClothState): void {
   st.mesh = null; st.mat = null; st.geo = null; st.geoKey = ''; st.colourKey = '';
 }
 
+/** Two hide sets as one, the same array for the same pair (setBodyHide re-masks only when the array changes). */
+const both = new WeakMap<Uint8Array, WeakMap<Uint8Array, Uint8Array>>();
+function bothHidden(a: Uint8Array, b: Uint8Array): Uint8Array {
+  let m = both.get(a);
+  if (!m) { m = new WeakMap(); both.set(a, m); }
+  let out = m.get(b);
+  if (!out) { out = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) out[i] = a[i] || b[i] ? 1 : 0; m.set(b, out); }
+  return out;
+}
+
 /** Put the body's hide set where the body mask reads it, and re-mask when it changed. */
 function setBodyHide(body: Mesh, meshes: readonly AbstractMesh[], hide: Uint8Array | null): void {
   const md = (body.metadata ?? {}) as { felClothHide?: Uint8Array };
@@ -144,6 +154,8 @@ function setBodyHide(body: Mesh, meshes: readonly AbstractMesh[], hide: Uint8Arr
 export function syncClothes(
   spawn: { root: TransformNode; skeleton?: Skeleton | null; meshes?: readonly AbstractMesh[] },
   doc: CreatorDoc | null,
+  /** skin a tailored outfit covers (tailored.ts): hidden as well as what the built pieces hide. Default: none, as before. */
+  alsoHide: Uint8Array | null = null,
 ): ClothSummary | null {
   const { root } = spawn;
   if (root.isDisposed()) return null;
@@ -154,7 +166,7 @@ export function syncClothes(
   const field = clothes.length && body ? clothFieldOf(body) : null;
   if (!field || !body?.skeleton) {
     if (st?.mesh) release(st);
-    if (body && (body.metadata as { felClothHide?: unknown } | null)?.felClothHide) setBodyHide(body, meshes, null);
+    if (body && (alsoHide || (body.metadata as { felClothHide?: unknown } | null)?.felClothHide)) setBodyHide(body, meshes, alsoHide);
     if (st) root.metadata = { ...(root.metadata ?? {}), felClothes: null };
     return null;
   }
@@ -222,7 +234,7 @@ export function syncClothes(
     if (k && covered.has(k.slot) && m.isVisible) { m.isVisible = false; syncGarmentVisibility(m); }
     if (geo.hoodUp && /^Hair_/.test(m.name)) m.isVisible = false;
   }
-  setBodyHide(body, meshes, geo.bodyHide);
+  setBodyHide(body, meshes, alsoHide ? bothHidden(geo.bodyHide, alsoHide) : geo.bodyHide);
   let hidden = 0;
   for (let v = 0; v < geo.bodyHide.length; v++) hidden += geo.bodyHide[v];
   const summary: ClothSummary = { mesh: st.mesh, pieces: clothes.length, verts: geo.P.length / 3, tris: geo.ind.length / 3, hidden, covered: [...covered], rebuilt };

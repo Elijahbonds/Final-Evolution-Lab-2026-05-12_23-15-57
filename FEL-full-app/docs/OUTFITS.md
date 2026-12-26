@@ -218,3 +218,65 @@ counted and is visible on the filmstrips.
 **The stage light** (`JOB=stage`, male, before to after): white jersey chest luminance 144 to 165, blue minus red +5 to −20 (the
 cloth's own colour is −10); slate hoodie blue minus red +31 to +13 (its own colour is +19); face luminance 90 to 95; blown-out share
 of the picture 0.0247 to 0.0234.
+
+## 9. Tailored outfits cut here, in Blender (2026-12-26)
+
+The owner approved Blender in the cloud container (a tool in the environment, not a repo dependency). An outfit can now be cut by a
+script instead of waiting for an art file: `scripts/avatar/outfits/`.
+
+**Install (worked 2026-12-26 on the cloud container: Linux x86-64, system Python 3.13; PyPI only, no other host needed).** Kept
+outside the repo. These are the lines for an environment setup script:
+
+```
+mkdir -p "$BL" && cd "$BL"                       # BL = any folder outside the repo, about 1.7 GB
+pip download bpy --no-deps -d ./whl               # bpy-5.3.1-cp313-cp313-manylinux_2_28_x86_64.whl, 428 MB
+python3 -m venv venv
+./venv/bin/pip install ./whl/bpy-5.3.1-cp313-cp313-manylinux_2_28_x86_64.whl numpy scipy pillow
+./venv/bin/python -c "import bpy; print(bpy.app.version_string)"     # 5.3.1
+```
+
+Do not name a script `inspect.py` (or any standard-library name) in the folder you run from: Blender's start-up imports it and dies.
+
+**Build** (from `FEL-full-app/`, about one minute a body on four cores):
+
+```
+$BL/venv/bin/python scripts/avatar/outfits/build.py adventurer_first            # both bodies -> public/models/outfits/adventurer_first/
+npx tsx scripts/outfit-validate.ts public/models/outfits/adventurer_first/adventurer_first-male.glb public/models/outfits/adventurer_first/adventurer_first-female.glb
+JOB=tailored OUT=<dir> ONLY=adventurer_first npx tsx scripts/probes/outfits/rig.mts   # before | after sheets in the game's renderer
+```
+
+**How a piece is made** (`tailor.py`). Two ways, both measured off the kit body's own mesh (never its joints: the female kit's
+skeleton is not where her mesh is), so one design script fits both bodies:
+- `shell`: the body's own surface, stood off the skin, relaxed so it does not show every muscle, cut along planes, its open edges
+  turned in. It keeps the body's skin weights exactly, so it bends as the body bends and nothing under it can come through.
+- lofted rings (`slab`, `tube`, `frame`): skirt panels, collar, cuffs, belt, strap, boots, laid round the body's measured outline,
+  with real thickness.
+`build.py` then unwraps everything into one atlas, bakes the maps in Cycles (normal with weave, quilting and grain; ambient
+occlusion; base; roughness and metal; the colour mask) and writes the file itself (`glb.py`), with the body's own 22 joints and
+inverse bind matrices.
+
+**How it reaches a body.** A built fit may name its tailored file (`art` in `lib/outfits/types.ts`). The worn pieces stay the
+record, so nothing saved changes; `lib/babylon/creator/clothes/tailored.ts` draws the file as one mesh and one material on the
+body's skeleton in place of the built pieces and the hung belt, and hides the skin under it. The built pieces show until the file
+has loaded, if it fails, on the scanned body, and with `closet.tailored` at 0. Colours are vertex colours by channel over a neutral
+base map; the trim options work (Edged, Shoulders = the yoke takes the trim colour, Plain = the trim is the main colour, deeper).
+
+**Wayfarer Coat (`adventurer_first`), measured in the game's renderer, on top of the bare body:**
+
+| | triangles | draws | GPU texture | ceiling |
+|---|---|---|---|---|
+| male, desktop | 16,115 | 1 | 15.96 MB | 23,000 / 4 / 80 MB |
+| female, desktop | 16,369 | 1 | 15.96 MB | 23,000 / 4 / 80 MB |
+| male, phone | 16,115 | 1 | 3.99 MB | 16,500 / 3 / 4.5 MB |
+| female, phone | 16,369 | 1 | 3.99 MB | 16,500 / 3 / 4.5 MB |
+
+**Where it stands against the owner's bar (honest, 2026-12-26).** It is a clear step over the code-built stand-in: a real
+silhouette, layers with thickness, a collar, yoke, belt, strap and boots, and no skin showing in the run or the jump shot. It is
+NOT yet at the bar. What falls short: the ink outline draws cracked black strokes on the yoke and down every skirt fold; the
+sleeves are plain tubes with no modelled folds; the boots are simple; the leather grain is coarse; the skirt panels follow the
+thighs rather than swinging. So the other three families were not built: the method is proven, the look is not signed off.
+`closet.outfits` stays 0.
+
+**Not done / known limits.** The female file is cut for the `v0` female rig (the default); a re-rigged female file would need its
+own build. A Creator bulk morph does not shape the tailored mesh. The swinging tails (`closet.outfitSwing`) are still the built
+strips and were not judged on the tailored coat. Phone files are the same cloth with 512 maps, not KTX2.
