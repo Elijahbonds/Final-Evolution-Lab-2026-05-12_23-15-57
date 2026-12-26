@@ -2904,3 +2904,20 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **Unfinished public sections are hidden.** On `/team`, `/work-with-us`, `/press` and `/media-kit` a section that still holds an owner
   blank or an EXAMPLE figure is not drawn for the public; an admin still sees every marker. **This supersedes the 2026-10-16 line
   "PLACEHOLDER copy … LEAVE AS IS" for what the public sees**; the data itself is untouched and still the owner's to fill.
+
+## Quality: closed rooms, one Store, Play, and honest grades (decision card, 2026-12-26)
+
+Asked from `docs/QUALITY-PLAN.md` section 9. The owner's standing line for this work: **quality is the priority; the app must look
+designed, not vibe-coded.**
+
+- **Rooms that are not open come off the menus.** They stay reachable by direct link, nothing is deleted, and each returns to the
+  menus the day it opens. (Plan call 1.)
+- **One Store with tabs instead of six shops.** The top bar shows **Lab Credits only, named, and only when the player holds some.**
+  Layout only: nothing about what anything costs or how anything is bought changes. (Plan calls 2 and 4.)
+- **Play leads with one main button and four choices that follow the player** (most recent / most played), with defaults for a new
+  player. "All modes" is cut to at most four phone screens. (Plan call 6.)
+  - `assumption:` the new-player defaults are **The Dunk, Ones (1v1), Story, Lanternside**, the audit's recommendation. The owner chose
+    "let it follow the player" and did not name the defaults.
+- **Grades stay honest from the first run: "An F is an F."** First-run grades are **not** softened. This declines the grade part of
+  plan item Q11 (call 5); the rest of the copy sweep stands.
+- **Not answered yet** (still the owner's): call 3 (three things called "Arena"), call 7 (one start-button colour), and calls 8 to 13.
