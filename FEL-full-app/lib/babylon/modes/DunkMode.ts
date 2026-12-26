@@ -1570,7 +1570,7 @@ export const DunkMode: ModeDefinition = (() => {
     if (feel('anim.wholeDunkOn', WHOLE_DUNK_ON) >= 0.5 && !takes.has(BETWEEN_LEGS.clip)) { const g = buildCaptureClip(ctx.scene, player.skeleton, BETWEEN_LEGS.clip, CAPTURED_MOVES[BETWEEN_LEGS.clip]); if (g) { player.animator.register(g); if (RIGHT_HANDED) mirrorGroupsInPlace([g], player.skeleton); } }   // (built after the dunk clips were mirrored at load: unmirrored, his other arm went up and the ball went through the side of the net)
     whole.body = feel('anim.wholeDunkOn', WHOLE_DUNK_ON) >= 0.5 ? wholeBody(player.skeleton, BETWEEN_LEGS, CAPTURED_MOVES[BETWEEN_LEGS.clip], takes.get(BETWEEN_LEGS.clip)) : null;
     if (whole.body) { const sc = ctx.scene, o = sc.onBeforeAnimationsObservable.add(() => whole.body?.restore()); wholeObs = { remove: () => { sc.onBeforeAnimationsObservable.remove(o); } }; console.info('[DUNK-WHOLE] the take is on this body'); }
-    polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => polishDribbleHand(player.skeleton, dribble?.active ? dribble.handBone : null) });
+    polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, guideHand: () => guideHandOn(), dribbleHand: () => polishDribbleHand(player.skeleton, dribble?.active ? dribble.handBone : null) });
     ctx.camDirector.snapTo(player.root.position, rim);
     ctx.heroRef.current = player.root;
   }
@@ -3884,6 +3884,7 @@ export const DunkMode: ModeDefinition = (() => {
     arm.hand.computeWorldMatrix(true); ball.computeWorldMatrix(true); const b = ball.getAbsolutePosition(), dx = b.x - rim.x, dz = b.z - rim.z, r = Math.hypot(dx, dz), y = b.y - rim.y;
     if (phase === 'resolve' && finishVariant === 'reverse') {   // the reverse: over the middle while he turns, then straight down (core/DunkOverRing reverseWay)
       if (!revLed) { revLed = true; revTurnedAt = -1; _revFrom.copyFrom(_revAt); }
+      else if (heldArm === arm && arm.shoulder.rotationQuaternion && arm.elbow.rotationQuaternion) { arm.shoulder.rotationQuaternion.copyFrom(_heldSh); arm.elbow.rotationQuaternion.copyFrom(_heldEl); arm.hand.computeWorldMatrix(true); }   // (on from its own last frame: the clip's arm rolls over up there)
       if (revTurnedAt < 0 && jamSec >= REVERSE_WAY.waitSec && reverseLeft() <= Math.PI - REVERSE_CONTACT_FROM) revTurnedAt = jamSec;
       if (reverseWay(_revFrom, jamSec, revTurnedAt < 0 ? -1 : jamSec - revTurnedAt, _guardAt)) {
         const sh = arm.shoulder.getAbsolutePosition(), el = arm.elbow.getAbsolutePosition(); reverseWithin(_guardAt, sh.subtractToRef(rim, _revSh), (Vector3.Distance(sh, el) + Vector3.Distance(el, b)) * 0.99); _guardAt.addInPlace(rim); carryTo(arm, ball, _guardAt); heldHand(arm); return; }
@@ -3896,13 +3897,16 @@ export const DunkMode: ModeDefinition = (() => {
   }
   /** …and the arm it held is given back to the clip over a fifth of a second, joint by joint: let go on one frame, the hand jumped 0.2-0.3 m as the ball left it. */
   function heldHand(arm: ArmChain): void { const a = arm.shoulder.rotationQuaternion, b = arm.elbow.rotationQuaternion; if (a && b) { _heldSh.copyFrom(a); _heldEl.copyFrom(b); heldArm = arm; heldK = 1; } }
+  /** `now` goes the share `k` of the way from `was` (the last frame's), at most `most` rad; `was` is left on it. Returns how far apart they were. */
+  function easeJoint(was: Quaternion, now: Quaternion, k: number, most: number): number {
+    const off = 2 * Math.acos(Math.min(1, Math.abs(Quaternion.Dot(was, now)))); Quaternion.SlerpToRef(was, now, Math.min(k, off > 1e-4 ? most / off : 1), was); now.copyFrom(was); return off;
+  }
+  /** The reverse's guide hand comes off the ball as he turns his back to the ring (anim/animPolish guideHand, drawn only). */
+  const guideHandOn = (): boolean => !(phase === 'resolve' && finishVariant === 'reverse' && turn === 'player' && !replaying && !switchBlocked() && feel('dunk.ironGuardOn', IRON_GUARD_ON) >= 0.5);
   function handFromIron(dt: number): void {
     const arm = heldArm, a = arm?.shoulder.rotationQuaternion, b = arm?.elbow.rotationQuaternion; if (heldK <= 0 || !arm || !a || !b || phase !== 'resolve' || replaying || hangOn || whole.on) { heldK = 0; heldArm = null; return; }
-    heldK = Math.max(1e-3, heldK - dt / 0.2); const k = Math.min(1, dt / 0.2 / heldK); let left = 0;   // (from where the last frame left it: blended from the held pose itself, the arm changed sides as the clip swung past its opposite)
-    for (const [was, now] of [[_heldSh, a], [_heldEl, b]] as const) {
-      const off = 2 * Math.acos(Math.min(1, Math.abs(Quaternion.Dot(was, now)))); left = Math.max(left, off);
-      Quaternion.SlerpToRef(was, now, Math.min(k, off > 1e-4 ? GIVE_BACK_RADPS * dt / off : 1), was); now.copyFrom(was);
-    }
+    heldK = Math.max(1e-3, heldK - dt / 0.2); const k = Math.min(1, dt / 0.2 / heldK);   // (from where the last frame left it: blended from the held pose itself, the arm changed sides as the clip swung past its opposite)
+    const left = Math.max(easeJoint(_heldSh, a, k, GIVE_BACK_RADPS * dt), easeJoint(_heldEl, b, k, GIVE_BACK_RADPS * dt));
     if (heldK <= 1e-3 && left < GIVE_BACK_RADPS * dt) { heldK = 0; heldArm = null; }
     arm.shoulder.computeWorldMatrix(true); arm.elbow.computeWorldMatrix(true); arm.hand.computeWorldMatrix(true);
   }

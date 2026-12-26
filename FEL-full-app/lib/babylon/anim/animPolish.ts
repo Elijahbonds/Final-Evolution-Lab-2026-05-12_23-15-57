@@ -353,6 +353,9 @@ export interface AnimPolishOpts {
   ballLoose?: () => boolean;
   /** This body is the one on the ball (dribbling or holding it): only then do its hands go to it. */
   onBall?: () => boolean;
+  /** lane/motion-dunks: false = the free hand leaves the ball the other one holds, and its arm turns back to the clip no faster than GUIDE_OFF_RADPS (a one-hand finish that
+   *  turns away from the ball: pulled after it, the elbow flicked over and back, 100 to 136 degrees in a frame). Left out: it may stay, as always. */
+  guideHand?: () => boolean;
   /** The rig hand dribbling now, if this body is dribbling ('both' through a crossing move: the catching hand meets it too). */
   dribbleHand?: () => 'LeftHand' | 'RightHand' | 'both' | null;
   /** A tag for the dev seam. */
@@ -368,7 +371,9 @@ export interface AnimPolishHandle {
   before?: () => void;
 }
 interface PLeg { hip: TransformNode; knee: TransformNode; ankle: TransformNode; pole: Vector3 | null; last: Vector3; lastRel: Vector3; seen: boolean; floor: number; s: LockState; lift: number; shift: number }
-interface PArm { side: 'Left' | 'Right'; shoulder: TransformNode; elbow: TransformNode; hand: TransformNode; w: number; off: Vector3; offV: Vector3; last: CarryState[]; whole: boolean }
+interface PArm { side: 'Left' | 'Right'; shoulder: TransformNode; elbow: TransformNode; hand: TransformNode; w: number; off: Vector3; offV: Vector3; last: CarryState[]; whole: boolean; drawnSh?: Quaternion; drawnEl?: Quaternion }
+/** rad/s: an arm let off the ball turns back no faster than this. (new; `assumption:` a fast free arm) */
+const GUIDE_OFF_RADPS = 22;
 const FORWARD: Readonly<Vector3> = new Vector3(0, 0, 1), RIGHT: Readonly<Vector3> = new Vector3(1, 0, 0), UP: Readonly<Vector3> = new Vector3(0, 1, 0);
 const lq = (n: TransformNode): Quaternion => n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation);
 
@@ -538,6 +543,14 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       // hand while this body dribbles; either hand of the body on a loose ball's catch (onBall with nobody holding it)
       const may = held ? held !== a.hand : onBall && (dribble ? dribble === 'both' || `${a.side}Hand` === dribble : loose);
       const fin = !!held && held !== a.hand && finishReach > 0 && finishOn;   // lane/hoops-anim p-layup2: the guide on a finish
+      if (o.guideHand && a.drawnSh && held && held !== a.hand && !o.guideHand()) {
+        a.offV.set(0, 0, 0); a.w = 0; a.off.set(0, 0, 0); debug.hands[i] = 0; const most = GUIDE_OFF_RADPS * dt;
+        for (const [n, was] of [[a.shoulder, a.drawnSh], [a.elbow, a.drawnEl!]] as const) {
+          const q = lq(n), gone = 2 * Math.acos(Math.min(1, Math.abs(Quaternion.Dot(was, q)))); if (gone <= most) continue;
+          save(n, false); n.rotationQuaternion = Quaternion.Slerp(was, q, most / gone);
+        }
+        a.elbow.computeWorldMatrix(true); a.hand.computeWorldMatrix(true); continue;
+      }
       let want = 0;
       if (may) {
         const gap = fin ? guideOnBall(a, held!, _w) : palmOnBall(_fa.copyFrom(a.elbow.getAbsolutePosition()), _wr.copyFrom(a.hand.getAbsolutePosition()), _bc, _w);
@@ -571,6 +584,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
       a.hand.rotationQuaternion = Quaternion.InverseToRef(lq(a.shoulder).multiplyToRef(lq(a.elbow), _b), _b).multiply(chain);   // the hand keeps its turn
       a.hand.computeWorldMatrix(true);
     }
+    if (o.guideHand) for (const a of arms) { (a.drawnSh ??= new Quaternion()).copyFrom(lq(a.shoulder)); (a.drawnEl ??= new Quaternion()).copyFrom(lq(a.elbow)); }
   };
 
   const qDeg = (a: Quaternion, b: Quaternion): number => 2 * Math.acos(Math.min(1, Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w))) * 180 / Math.PI;
