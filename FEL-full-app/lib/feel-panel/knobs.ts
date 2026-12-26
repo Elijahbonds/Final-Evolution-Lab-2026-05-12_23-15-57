@@ -2663,6 +2663,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phase A3. The PRQ ring is drawn once it has a number (never an empty ring and a dash), and the Play screen six doors are an even two-column grid on a phone. Wider screens unchanged. Not a play page: the shipped value, changed by a commit.',
   },
   {
+    id: 'ui.oneStartCard', label: 'Start card: title, one start button, the rest under Options (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/firstRun.ts ONE_START_CARD',
+    hint: 'Quality plan Q6. Ships OFF: the owner has not answered decision 7. At 1 the controls table and every picker fold under one Options button and the start button is the one cyan. Not a physics number.',
+  },
+  {
     id: 'ui.cardOverlapFixes', label: 'USB line in the dots menu upright, end title balanced, home fits sideways, sign-in glow not cut (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/firstRun.ts CARD_OVERLAP_FIXES',
     hint: 'Phase A3. Before play on an upright phone the USB controller line sat on the loading card venue line: it is in the dots menu there (same words). The results card title wraps balanced, so no word is left alone. The home page fits a phone held sideways (PLAY NOW on the first screen) and the sign-in card glow is no longer cut. Off: as before.',
@@ -5184,6 +5189,27 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'hoops.fiveOn', label: '5-on-5 full court: off (0) / the mode may mount, once it is built (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · 5-on-5',
     source: 'lib/babylon/hoops/fullcourt/knobs.ts FIVE_ON',
     hint: 'Ships 0. Slice 1 built the full-court rules, the five roles, ten seats and a headless ten-AI game (docs/FIVE-ON-FIVE-PLAN.md); there is no playable mode yet, so 1 changes nothing today. Ten humans online also needs the game server updated and switched on, which is the owner\u2019s to do.',
+  },
+  // ── the clothes-and-Closet pass (owner decision card 2026-12-26: whole outfits; docs/OUTFITS.md) ──
+  {
+    id: 'closet.outfits', label: 'Closet: whole outfits by style family (1) / item lists only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
+    source: 'lib/outfits/switches.ts CLOSET_OUTFITS',
+    hint: 'The Wearables tab opens with outfit cards (pro athletic, adventurer, fighter, streetwear), each a whole set with its own colours and trim. The four first sets are built in code and stand in for tailored art (docs/OUTFITS.md). The item lists stay underneath. 0 = the item lists only.',
+  },
+  {
+    id: 'closet.wearEarned', label: 'Closet: looks you earned are listed so you can wear them (1) / store items only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
+    source: 'lib/outfits/switches.ts CLOSET_WEAR_EARNED',
+    hint: 'A season, chapter, Training Kit, friends or Lab Credits look you own shows beside the store items of its slot with a Wear button. Earned looks are never priced. A look whose name draws nothing yet (a trail, an aura) is listed as "not wearable yet". 0 = store items only: an earned look could be owned and never put on.',
+  },
+  {
+    id: 'closet.stageV2', label: 'Closet stage: soft shadow under the feet and the fabric light (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
+    source: 'lib/outfits/switches.ts CLOSET_STAGE_V2',
+    hint: 'A soft dark patch under the feet on the plinth (one more draw), a warmer and lower key light, a neutral fill and a softer cyan back light, so cloth shows its colour and form. Read when the Closet opens. 0 = the stage as before.',
+  },
+  {
+    id: 'closet.outfitSwing', label: 'Outfits: coat tails and sashes swing on their own chains (1) / left off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
+    source: 'lib/outfits/switches.ts CLOSET_OUTFIT_SWING',
+    hint: 'An outfit that has swinging pieces (the coat set\'s tails, the wrap set\'s sash ends) puts them on when you wear it. Each is a bendable piece on its own short chain; the 22-bone body is not changed. Applies the next time you put the outfit on. 0 = those pieces are left off.',
   },
 ];
 

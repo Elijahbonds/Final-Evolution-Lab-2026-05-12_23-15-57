@@ -49,10 +49,10 @@ export function RigHarness() {
   const h = () => handleRef.current;
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white p-4 space-y-3">
+    <div className="min-h-screen bg-fel-bg text-white p-4 space-y-3">
       <div>
-        <h1 className="text-xl font-bold text-[#00E5FF]">Phase 0 — Rig Validation Gate</h1>
-        <p className="text-sm text-white/70">Candidate: <code className="text-[#FFD700]">{avatarUrl}</code> · Anim: <code className="text-[#FFD700]">{animUrl}</code></p>
+        <h1 className="text-xl font-bold text-fel-cyan">Phase 0 — Rig Validation Gate</h1>
+        <p className="text-sm text-white/70">Candidate: <code className="text-fel-gold">{avatarUrl}</code> · Anim: <code className="text-fel-gold">{animUrl}</code></p>
       </div>
 
       <div className="relative aspect-video w-full max-w-4xl rounded-lg overflow-hidden bg-[#0d0f14] border border-white/10">
@@ -69,13 +69,13 @@ export function RigHarness() {
         <button onClick={() => h()?.inspect('full')} disabled={status !== 'ready'}
           className="px-3 py-1.5 rounded bg-[#1a1a20] hover:bg-[#26262e] disabled:opacity-40 text-sm">Full frame</button>
         <button onClick={() => h()?.measure()} disabled={status !== 'ready'}
-          className="px-3 py-1.5 rounded bg-[#A855F7]/30 hover:bg-[#A855F7]/50 disabled:opacity-40 text-sm">measure()</button>
+          className="px-3 py-1.5 rounded bg-fel-violet/30 hover:bg-fel-violet/50 disabled:opacity-40 text-sm">measure()</button>
         <button onClick={() => h()?.toggleSkeleton()} disabled={status !== 'ready'}
           className="px-3 py-1.5 rounded bg-[#1a1a20] hover:bg-[#26262e] disabled:opacity-40 text-sm">Skeleton</button>
         <button onClick={() => h()?.toggleWireframe()} disabled={status !== 'ready'}
           className="px-3 py-1.5 rounded bg-[#1a1a20] hover:bg-[#26262e] disabled:opacity-40 text-sm">Wireframe</button>
         <button onClick={() => h()?.play()} disabled={status !== 'ready'}
-          className="px-3 py-1.5 rounded bg-[#00FF9D]/20 hover:bg-[#00FF9D]/40 disabled:opacity-40 text-sm">Play</button>
+          className="px-3 py-1.5 rounded bg-fel-emerald/20 hover:bg-fel-emerald/40 disabled:opacity-40 text-sm">Play</button>
         <button onClick={() => h()?.pause()} disabled={status !== 'ready'}
           className="px-3 py-1.5 rounded bg-[#1a1a20] hover:bg-[#26262e] disabled:opacity-40 text-sm">Pause</button>
       </div>
@@ -85,7 +85,7 @@ export function RigHarness() {
         <input type="range" min={0} max={1} step={0.01} value={scrub} disabled={status !== 'ready'}
           onChange={(e) => { const v = parseFloat(e.target.value); setScrub(v); h()?.scrub(v); }}
           className="flex-1" />
-        <span className="text-xs text-[#FFD700] w-10 text-right">{scrub.toFixed(2)}</span>
+        <span className="text-xs text-fel-gold w-10 text-right">{scrub.toFixed(2)}</span>
         <button onClick={() => h()?.step(1)} disabled={status !== 'ready'}
           className="px-2 py-1 rounded bg-[#1a1a20] hover:bg-[#26262e] disabled:opacity-40 text-xs">+1f</button>
         <button onClick={() => h()?.step(-1)} disabled={status !== 'ready'}

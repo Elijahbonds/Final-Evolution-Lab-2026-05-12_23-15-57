@@ -46,7 +46,7 @@ export function VoiceSection({ s }: { s: PartyState }) {
       {v.problem ? <p role="alert" data-testid="party-voice-problem" className="rounded-md bg-amber-400/10 px-2 py-1.5 text-xs text-amber-200">{v.problem}</p> : null}
       {!v.joined ? (
         <button type="button" data-testid="party-voice-join" onClick={v.join} disabled={v.mic === 'asking'}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#00FF9D] py-2 text-sm font-bold text-black disabled:opacity-60">
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-fel-emerald py-2 text-sm font-bold text-black disabled:opacity-60">
           <Mic className="h-4 w-4" /> {v.mic === 'asking' ? 'Allow the microphone…' : 'Join voice'}
         </button>
       ) : (
@@ -61,7 +61,7 @@ export function VoiceSection({ s }: { s: PartyState }) {
               {v.deafened ? <HeadphoneOff className="h-3.5 w-3.5" /> : <Headphones className="h-3.5 w-3.5" />} {v.deafened ? 'Undeafen' : 'Deafen'}
             </button>
             <button type="button" data-testid="party-voice-ptt" aria-pressed={v.ptt} onClick={() => v.setPtt(!v.ptt)}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs ${v.ptt ? 'border-[#00E5FF]/60 text-[#00E5FF]' : 'border-white/20'}`}>
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs ${v.ptt ? 'border-fel-cyan/60 text-[#00E5FF]' : 'border-white/20'}`}>
               <Radio className="h-3.5 w-3.5" /> Push to talk {v.ptt ? 'on' : 'off'}
             </button>
             <button type="button" data-testid="party-voice-leave" onClick={v.leave} className="inline-flex items-center gap-1 rounded-md border border-white/20 px-2 py-1.5 text-xs">
@@ -88,7 +88,7 @@ export function TalkButton({ v, compact = false }: { v: VoiceApi; compact?: bool
       onPointerCancel={() => v.talk(false)}
       onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); v.talk(true); } }}
       onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') v.talk(false); }}
-      className={`${compact ? 'h-8 px-3 text-xs' : 'w-full py-3 text-sm'} touch-none select-none rounded-lg font-bold ${v.talking ? 'bg-[#00FF9D] text-black' : 'bg-white/10 text-white/80'}`}
+      className={`${compact ? 'h-8 px-3 text-xs' : 'w-full py-3 text-sm'} touch-none select-none rounded-lg font-bold ${v.talking ? 'bg-fel-emerald text-black' : 'bg-white/10 text-white/80'}`}
     >
       {v.talking ? 'Talking…' : compact ? 'Hold to talk' : 'Hold to talk (or hold ` on a keyboard)'}
     </button>

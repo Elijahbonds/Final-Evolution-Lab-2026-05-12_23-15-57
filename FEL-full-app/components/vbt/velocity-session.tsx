@@ -234,7 +234,7 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
             {families.map((f) => (
               <button key={f.id} type="button" role="tab" aria-selected={family === f.id} data-vbt-family={f.id}
                 onClick={() => { setFamily(f.id); setLiftId(LIFT_IDS.find((id) => LIFTS[id].family === f.id)!); }}
-                className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-bold ${family === f.id ? 'border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]' : 'border-white/15 text-white/70'}`}>{f.label}</button>
+                className={`min-h-11 shrink-0 rounded-lg border px-3 text-sm font-bold ${family === f.id ? 'border-fel-cyan bg-[#00E5FF]/15 text-[#00E5FF]' : 'border-white/15 text-white/70'}`}>{f.label}</button>
             ))}
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -320,7 +320,7 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
             {/* TOOLS-EASY (2026-10-28): no longer locked until a weight is typed — the speed needs none; the weight only adds
                 the set to the max estimate (lib/vbt/sets.ts keeps loadKg null) */}
             <button type="button" onClick={() => void start()} disabled={phase !== 'setup'} data-vbt-start
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#00E5FF] px-4 font-bold text-black disabled:opacity-50">
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-fel-cyan px-4 font-bold text-black disabled:opacity-50">
               {phase === 'starting' || phase === 'reading' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
               {phase === 'reading' ? 'Reading the video…' : START_CAMERA}
             </button>
@@ -332,7 +332,7 @@ export function VelocitySession({ api = VBT_API, grab, decoder }: { api?: string
                   Filmed at
                   {[30, 60, 120, 240].map((f) => (
                     <button key={f} type="button" onClick={() => setFilmedAt(f)} aria-pressed={filmedAt === f} data-vbt-filmed={f}
-                      className={`min-h-11 min-w-11 rounded-md border px-2 ${filmedAt === f ? 'border-[#00E5FF] text-[#00E5FF]' : 'border-white/15'}`}>{f}</button>
+                      className={`min-h-11 min-w-11 rounded-md border px-2 ${filmedAt === f ? 'border-fel-cyan text-[#00E5FF]' : 'border-white/15'}`}>{f}</button>
                   ))}
                   fps
                 </div>

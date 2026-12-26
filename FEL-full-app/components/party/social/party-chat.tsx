@@ -40,11 +40,11 @@ export function ChatSection({ s }: { s: PartyState }) {
           <li key={f.key} data-kind={f.kind} className={f.kind === 'system' ? 'text-xs italic text-white/50' : ''}>
             {f.kind === 'system' ? f.text : (
               <>
-                <span className={`font-bold ${f.self ? 'text-[#00E5FF]' : 'text-white/85'}`}>{f.self ? 'You' : f.name}: </span>
+                <span className={`font-bold ${f.self ? 'text-fel-cyan' : 'text-white/85'}`}>{f.self ? 'You' : f.name}: </span>
                 {f.kind === 'emote' ? (
                   <span><span aria-hidden className="text-lg leading-none">{f.glyph}</span> <span className="text-white/60">{f.text}</span></span>
                 ) : (
-                  <span className={f.kind === 'quick' ? 'text-[#facc15]' : 'text-white/90'}>{f.text}</span>
+                  <span className={f.kind === 'quick' ? 'text-fel-them' : 'text-white/90'}>{f.text}</span>
                 )}
               </>
             )}
@@ -80,9 +80,9 @@ export function ChatSection({ s }: { s: PartyState }) {
             maxLength={CHAT_MAX_LEN}
             placeholder="Message the party"
             autoComplete="off"
-            className="min-w-0 flex-1 rounded-lg bg-white/10 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#00E5FF]/60"
+            className="min-w-0 flex-1 rounded-lg bg-white/10 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-fel-cyan/60"
           />
-          <button type="submit" data-testid="party-chat-send" aria-label="Send message" disabled={!text.trim()} className="rounded-lg bg-[#00E5FF] px-3 text-black disabled:opacity-40">
+          <button type="submit" data-testid="party-chat-send" aria-label="Send message" disabled={!text.trim()} className="rounded-lg bg-fel-cyan px-3 text-black disabled:opacity-40">
             <Send className="h-4 w-4" />
           </button>
         </form>

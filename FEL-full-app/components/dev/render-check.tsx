@@ -149,7 +149,7 @@ export default function RenderCheck() {
     <div className="relative h-screen w-screen bg-black">
       <canvas ref={canvasRef} className="h-full w-full outline-none" />
       <div className="absolute left-4 top-4 flex flex-col gap-3 rounded-lg bg-black/70 p-4 font-mono text-xs text-white backdrop-blur">
-        <div className="text-[#00E5FF]">RENDER CHECK · {backend}</div>
+        <div className="text-fel-cyan">RENDER CHECK · {backend}</div>
         <div className="text-[#ffd75e]">clip: {clip}</div>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={ibl} onChange={(e) => setIbl(e.target.checked)} />

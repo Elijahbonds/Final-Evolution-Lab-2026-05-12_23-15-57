@@ -118,7 +118,7 @@ export function ChapterCheckView({ info, picked, result, busy, error, onPick, on
   const verdict = new Map(result?.results.map((r) => [r.id, r.correct]) ?? []);
 
   return (
-    <section data-chapter-check className="mt-8 rounded-2xl border border-[#A855F7]/30 bg-[#A855F7]/[0.04] p-5">
+    <section data-chapter-check className="mt-8 rounded-2xl border border-fel-violet/30 bg-fel-violet/[0.04] p-5">
       <h3 className="fel-heading flex items-center gap-2 text-[16px] font-bold text-white">
         <ClipboardCheck aria-hidden className="h-4 w-4 text-[#A855F7]" /> {CHECK_COPY.title}
       </h3>
@@ -152,11 +152,11 @@ export function ChapterCheckView({ info, picked, result, busy, error, onPick, on
                     <label
                       key={o}
                       className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-[14px] leading-snug text-white/75 ${
-                        picked[q.id] === o ? 'border-[#A855F7]/60 bg-[#A855F7]/[0.08]' : 'border-white/8'}`}
+                        picked[q.id] === o ? 'border-fel-violet/60 bg-fel-violet/[0.08]' : 'border-white/8'}`}
                     >
                       <input
                         type="radio" name={q.id} value={o} checked={picked[q.id] === o}
-                        onChange={() => onPick(q.id, o)} className="mt-1 accent-[#A855F7]"
+                        onChange={() => onPick(q.id, o)} className="mt-1 accent-fel-violet"
                       />
                       <span>{o}</span>
                     </label>
@@ -168,7 +168,7 @@ export function ChapterCheckView({ info, picked, result, busy, error, onPick, on
         })}
       </ol>
 
-      {error && <p data-check-error role="alert" className="mt-4 text-[14px] font-bold text-[#FF3366]">{CHECK_COPY.error}</p>}
+      {error && <p data-check-error role="alert" className="mt-4 text-[14px] font-bold text-fel-crimson">{CHECK_COPY.error}</p>}
 
       {/* PLAT-P03 (2026-10-28): the score is ONE result card, where the submit button was (it scrolls itself into view) — the %, the arrow against this device's best for
           the chapter (a score has no noise: the same score is "the same"), and the check's own pass / fail line. The
@@ -202,7 +202,7 @@ export function ChapterCheckView({ info, picked, result, busy, error, onPick, on
       {result ? null : (
         <button
           type="button" onClick={onSubmit} disabled={!all || busy} data-check-submit
-          className="mt-5 w-full rounded-xl bg-[#A855F7] px-5 py-3 text-[14px] font-bold text-white transition-opacity disabled:opacity-40"
+          className="mt-5 w-full rounded-xl bg-fel-violet px-5 py-3 text-[14px] font-bold text-white transition-opacity disabled:opacity-40"
         >
           {CHECK_COPY.submit}
         </button>

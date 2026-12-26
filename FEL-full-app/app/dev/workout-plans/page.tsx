@@ -22,7 +22,7 @@ export default function DevWorkoutPlansPage() {
   const revised = revisePlan(legacy, 'adult').weeks;
   const youth = revisePlan(legacyWeeks('mobility', 'program_12w'), 'youth').weeks;
   return (
-    <div className="min-h-screen bg-[#050505] pb-24">
+    <div className="min-h-screen bg-fel-bg pb-24">
       <WorkoutView />
       <div className="mx-auto max-w-3xl px-4">
         <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/30">Dev fixture: a plan bought before 2026-09-25, as GET /api/v1/workout/plan returns it</p>

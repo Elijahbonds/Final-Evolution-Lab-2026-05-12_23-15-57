@@ -9,6 +9,7 @@ import { masteredCount, topicProgress, type LearnState } from '@/lib/knowledge/s
 import { topicById } from '@/lib/knowledge/topics';
 import type { Card, TopicId } from '@/lib/knowledge/types';
 import { TestYourself } from './feed-card';
+import { Title } from '@/components/ui/fel/title';
 
 export function GoalRing({ done, goal = DAILY_GOAL, size = 40, accent = '#00FF9D' }: { done: number; goal?: number; size?: number; accent?: string }) {
   const r = (size - 6) / 2;
@@ -46,7 +47,7 @@ export function ProgressView({
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-20 md:px-8" data-learn-progress>
       <div className="flex items-center justify-between">
-        <h1 className="text-[clamp(1.6rem,4vw,2.6rem)] font-black text-white">Your learning</h1>
+        <Title>Your learning</Title>
         <button type="button" data-pad-focus onClick={onClose} aria-label="Close progress"
           className="grid h-11 w-11 place-items-center rounded-full bg-white/8 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">
           <X className="h-5 w-5" />

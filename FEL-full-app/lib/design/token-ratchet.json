@@ -1,0 +1,965 @@
+{
+ "measured": "2026-12-26",
+ "total": {
+  "hex": 3458,
+  "arbitrary": 1479,
+  "alpha": 5448,
+  "token": 2161
+ },
+ "areas": {
+  "app/(root)": {
+   "hex": 3,
+   "arbitrary": 0,
+   "alpha": 4,
+   "token": 10
+  },
+  "app/account": {
+   "hex": 1,
+   "arbitrary": 0,
+   "alpha": 1,
+   "token": 0
+  },
+  "app/admin": {
+   "hex": 1,
+   "arbitrary": 1,
+   "alpha": 66,
+   "token": 12
+  },
+  "app/age": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "app/arena": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 2,
+   "token": 4
+  },
+  "app/c": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 1,
+   "token": 3
+  },
+  "app/camp": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "app/card": {
+   "hex": 4,
+   "arbitrary": 0,
+   "alpha": 2,
+   "token": 4
+  },
+  "app/cards": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "app/closet": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "app/coach": {
+   "hex": 53,
+   "arbitrary": 33,
+   "alpha": 227,
+   "token": 273
+  },
+  "app/coach-terms": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 1,
+   "token": 1
+  },
+  "app/coaches": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "app/consent": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 19,
+   "token": 12
+  },
+  "app/controller": {
+   "hex": 1,
+   "arbitrary": 1,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/create": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/creator": {
+   "hex": 11,
+   "arbitrary": 0,
+   "alpha": 31,
+   "token": 24
+  },
+  "app/credits": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "app/dev": {
+   "hex": 85,
+   "arbitrary": 28,
+   "alpha": 89,
+   "token": 46
+  },
+  "app/education": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 2
+  },
+  "app/groups": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/guardian": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 10,
+   "token": 2
+  },
+  "app/guidance": {
+   "hex": 1,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/host": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/join": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/kitchens": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 3
+  },
+  "app/ladder": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "app/learn": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/links": {
+   "hex": 1,
+   "arbitrary": 1,
+   "alpha": 7,
+   "token": 7
+  },
+  "app/live": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 4,
+   "token": 1
+  },
+  "app/login": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/market": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 3
+  },
+  "app/media-kit": {
+   "hex": 7,
+   "arbitrary": 7,
+   "alpha": 11,
+   "token": 0
+  },
+  "app/modes": {
+   "hex": 2,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 4
+  },
+  "app/multiplayer": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "app/p": {
+   "hex": 2,
+   "arbitrary": 2,
+   "alpha": 18,
+   "token": 3
+  },
+  "app/party": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/play": {
+   "hex": 229,
+   "arbitrary": 90,
+   "alpha": 660,
+   "token": 155
+  },
+  "app/press": {
+   "hex": 26,
+   "arbitrary": 25,
+   "alpha": 37,
+   "token": 0
+  },
+  "app/privacy": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 1,
+   "token": 1
+  },
+  "app/pro": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "app/profile": {
+   "hex": 4,
+   "arbitrary": 1,
+   "alpha": 13,
+   "token": 3
+  },
+  "app/program": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 5,
+   "token": 0
+  },
+  "app/purchase-terms": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 1,
+   "token": 1
+  },
+  "app/screen": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 16,
+   "token": 5
+  },
+  "app/session": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/sessions": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "app/settings": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/shop": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 2
+  },
+  "app/signature": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 1,
+   "token": 2
+  },
+  "app/signup": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/squads": {
+   "hex": 3,
+   "arbitrary": 0,
+   "alpha": 5,
+   "token": 1
+  },
+  "app/store": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "app/store-terms": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 1,
+   "token": 1
+  },
+  "app/story": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "app/studio": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/support": {
+   "hex": 4,
+   "arbitrary": 4,
+   "alpha": 8,
+   "token": 4
+  },
+  "app/teach": {
+   "hex": 1,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/team": {
+   "hex": 12,
+   "arbitrary": 12,
+   "alpha": 20,
+   "token": 0
+  },
+  "app/terms": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 1,
+   "token": 1
+  },
+  "app/train": {
+   "hex": 22,
+   "arbitrary": 6,
+   "alpha": 38,
+   "token": 29
+  },
+  "app/training": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/try": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "app/u": {
+   "hex": 1,
+   "arbitrary": 0,
+   "alpha": 2,
+   "token": 1
+  },
+  "app/venues": {
+   "hex": 1,
+   "arbitrary": 0,
+   "alpha": 3,
+   "token": 0
+  },
+  "app/wallet": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "app/welcome": {
+   "hex": 1,
+   "arbitrary": 1,
+   "alpha": 1,
+   "token": 4
+  },
+  "app/work-with-us": {
+   "hex": 7,
+   "arbitrary": 7,
+   "alpha": 13,
+   "token": 0
+  },
+  "app/workout": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "components/(root)": {
+   "hex": 233,
+   "arbitrary": 147,
+   "alpha": 364,
+   "token": 150
+  },
+  "components/account": {
+   "hex": 3,
+   "arbitrary": 3,
+   "alpha": 22,
+   "token": 21
+  },
+  "components/adventure": {
+   "hex": 13,
+   "arbitrary": 5,
+   "alpha": 56,
+   "token": 9
+  },
+  "components/arena": {
+   "hex": 9,
+   "arbitrary": 7,
+   "alpha": 27,
+   "token": 9
+  },
+  "components/binjgb": {
+   "hex": 2,
+   "arbitrary": 2,
+   "alpha": 26,
+   "token": 5
+  },
+  "components/breath": {
+   "hex": 1,
+   "arbitrary": 0,
+   "alpha": 6,
+   "token": 4
+  },
+  "components/camp": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 121,
+   "token": 0
+  },
+  "components/capture": {
+   "hex": 29,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "components/cards": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 5,
+   "token": 1
+  },
+  "components/challenges": {
+   "hex": 12,
+   "arbitrary": 12,
+   "alpha": 18,
+   "token": 13
+  },
+  "components/closet": {
+   "hex": 81,
+   "arbitrary": 8,
+   "alpha": 196,
+   "token": 0
+  },
+  "components/coach": {
+   "hex": 89,
+   "arbitrary": 81,
+   "alpha": 545,
+   "token": 465
+  },
+  "components/coach-business": {
+   "hex": 1,
+   "arbitrary": 1,
+   "alpha": 64,
+   "token": 1
+  },
+  "components/coach-store": {
+   "hex": 5,
+   "arbitrary": 2,
+   "alpha": 26,
+   "token": 3
+  },
+  "components/coach-tools": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 2,
+   "token": 3
+  },
+  "components/combine": {
+   "hex": 7,
+   "arbitrary": 7,
+   "alpha": 111,
+   "token": 52
+  },
+  "components/controller-link": {
+   "hex": 68,
+   "arbitrary": 20,
+   "alpha": 52,
+   "token": 16
+  },
+  "components/courts": {
+   "hex": 7,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "components/create": {
+   "hex": 1,
+   "arbitrary": 0,
+   "alpha": 19,
+   "token": 0
+  },
+  "components/creator": {
+   "hex": 51,
+   "arbitrary": 3,
+   "alpha": 92,
+   "token": 9
+  },
+  "components/creator-platform": {
+   "hex": 24,
+   "arbitrary": 24,
+   "alpha": 27,
+   "token": 0
+  },
+  "components/credits": {
+   "hex": 1,
+   "arbitrary": 1,
+   "alpha": 9,
+   "token": 3
+  },
+  "components/daily-drill": {
+   "hex": 7,
+   "arbitrary": 6,
+   "alpha": 1,
+   "token": 15
+  },
+  "components/dev": {
+   "hex": 10,
+   "arbitrary": 8,
+   "alpha": 46,
+   "token": 21
+  },
+  "components/drills": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 4
+  },
+  "components/education": {
+   "hex": 10,
+   "arbitrary": 6,
+   "alpha": 13,
+   "token": 44
+  },
+  "components/every-screen": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 1,
+   "token": 8
+  },
+  "components/facescan": {
+   "hex": 1,
+   "arbitrary": 1,
+   "alpha": 8,
+   "token": 0
+  },
+  "components/feel-panel": {
+   "hex": 1,
+   "arbitrary": 1,
+   "alpha": 23,
+   "token": 4
+  },
+  "components/games": {
+   "hex": 1558,
+   "arbitrary": 639,
+   "alpha": 674,
+   "token": 4
+  },
+  "components/group-booking": {
+   "hex": 3,
+   "arbitrary": 1,
+   "alpha": 2,
+   "token": 12
+  },
+  "components/groups": {
+   "hex": 4,
+   "arbitrary": 2,
+   "alpha": 84,
+   "token": 62
+  },
+  "components/guidance": {
+   "hex": 1,
+   "arbitrary": 0,
+   "alpha": 18,
+   "token": 0
+  },
+  "components/health": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 1
+  },
+  "components/hoops": {
+   "hex": 2,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 2
+  },
+  "components/hoops-cam": {
+   "hex": 16,
+   "arbitrary": 12,
+   "alpha": 41,
+   "token": 1
+  },
+  "components/input": {
+   "hex": 15,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "components/jump": {
+   "hex": 23,
+   "arbitrary": 16,
+   "alpha": 151,
+   "token": 6
+  },
+  "components/kitchens": {
+   "hex": 9,
+   "arbitrary": 9,
+   "alpha": 52,
+   "token": 21
+  },
+  "components/layouts": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "components/learn": {
+   "hex": 35,
+   "arbitrary": 13,
+   "alpha": 51,
+   "token": 17
+  },
+  "components/library": {
+   "hex": 21,
+   "arbitrary": 21,
+   "alpha": 91,
+   "token": 42
+  },
+  "components/lift": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 7,
+   "token": 1
+  },
+  "components/marketing": {
+   "hex": 12,
+   "arbitrary": 7,
+   "alpha": 49,
+   "token": 14
+  },
+  "components/mirror": {
+   "hex": 5,
+   "arbitrary": 3,
+   "alpha": 119,
+   "token": 9
+  },
+  "components/modes": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 6
+  },
+  "components/motion-lesson": {
+   "hex": 2,
+   "arbitrary": 2,
+   "alpha": 5,
+   "token": 1
+  },
+  "components/mp": {
+   "hex": 1,
+   "arbitrary": 1,
+   "alpha": 46,
+   "token": 18
+  },
+  "components/nexus-studio": {
+   "hex": 100,
+   "arbitrary": 1,
+   "alpha": 31,
+   "token": 0
+  },
+  "components/onboarding": {
+   "hex": 12,
+   "arbitrary": 10,
+   "alpha": 62,
+   "token": 9
+  },
+  "components/party": {
+   "hex": 46,
+   "arbitrary": 28,
+   "alpha": 165,
+   "token": 43
+  },
+  "components/perf-readout": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 3,
+   "token": 0
+  },
+  "components/pipelines": {
+   "hex": 3,
+   "arbitrary": 3,
+   "alpha": 16,
+   "token": 2
+  },
+  "components/press": {
+   "hex": 37,
+   "arbitrary": 33,
+   "alpha": 47,
+   "token": 0
+  },
+  "components/privacy": {
+   "hex": 1,
+   "arbitrary": 0,
+   "alpha": 6,
+   "token": 7
+  },
+  "components/pro": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 2
+  },
+  "components/profile": {
+   "hex": 3,
+   "arbitrary": 0,
+   "alpha": 11,
+   "token": 11
+  },
+  "components/profile-v2": {
+   "hex": 25,
+   "arbitrary": 4,
+   "alpha": 24,
+   "token": 62
+  },
+  "components/program-ask": {
+   "hex": 3,
+   "arbitrary": 3,
+   "alpha": 19,
+   "token": 40
+  },
+  "components/progress": {
+   "hex": 1,
+   "arbitrary": 0,
+   "alpha": 1,
+   "token": 2
+  },
+  "components/progress-card": {
+   "hex": 8,
+   "arbitrary": 0,
+   "alpha": 10,
+   "token": 34
+  },
+  "components/public-copy": {
+   "hex": 3,
+   "arbitrary": 3,
+   "alpha": 0,
+   "token": 0
+  },
+  "components/pwa": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 6,
+   "token": 4
+  },
+  "components/readiness": {
+   "hex": 8,
+   "arbitrary": 5,
+   "alpha": 14,
+   "token": 15
+  },
+  "components/reliability": {
+   "hex": 7,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "components/result-card": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 1,
+   "token": 0
+  },
+  "components/rewards": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 10,
+   "token": 1
+  },
+  "components/screen": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 4,
+   "token": 0
+  },
+  "components/screen-easy": {
+   "hex": 9,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "components/seller": {
+   "hex": 2,
+   "arbitrary": 2,
+   "alpha": 0,
+   "token": 0
+  },
+  "components/session-player": {
+   "hex": 1,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 2
+  },
+  "components/sessions": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 11,
+   "token": 1
+  },
+  "components/settings": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 13,
+   "token": 9
+  },
+  "components/shell": {
+   "hex": 3,
+   "arbitrary": 0,
+   "alpha": 7,
+   "token": 28
+  },
+  "components/shop": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 8
+  },
+  "components/signature": {
+   "hex": 7,
+   "arbitrary": 6,
+   "alpha": 37,
+   "token": 33
+  },
+  "components/social-proof": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 3,
+   "token": 0
+  },
+  "components/soundtrack": {
+   "hex": 7,
+   "arbitrary": 5,
+   "alpha": 20,
+   "token": 2
+  },
+  "components/sprint": {
+   "hex": 17,
+   "arbitrary": 5,
+   "alpha": 48,
+   "token": 5
+  },
+  "components/stripe": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "components/studio": {
+   "hex": 38,
+   "arbitrary": 33,
+   "alpha": 163,
+   "token": 45
+  },
+  "components/teach": {
+   "hex": 2,
+   "arbitrary": 2,
+   "alpha": 5,
+   "token": 6
+  },
+  "components/three": {
+   "hex": 190,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "components/tools-easy": {
+   "hex": 8,
+   "arbitrary": 4,
+   "alpha": 6,
+   "token": 1
+  },
+  "components/training": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 6
+  },
+  "components/training-day": {
+   "hex": 0,
+   "arbitrary": 0,
+   "alpha": 3,
+   "token": 4
+  },
+  "components/ui": {
+   "hex": 8,
+   "arbitrary": 3,
+   "alpha": 17,
+   "token": 30
+  },
+  "components/vbt": {
+   "hex": 10,
+   "arbitrary": 9,
+   "alpha": 60,
+   "token": 13
+  },
+  "components/vertical": {
+   "hex": 11,
+   "arbitrary": 0,
+   "alpha": 0,
+   "token": 0
+  },
+  "components/wallet": {
+   "hex": 32,
+   "arbitrary": 30,
+   "alpha": 36,
+   "token": 21
+  }
+ }
+}

@@ -61,7 +61,7 @@ export function ExerciseDemo({ exercise }: { exercise: ExerciseDemoData }) {
   const showTabs = hasAvatar && hasVideo;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0c0c11]">
+    <div className="overflow-hidden rounded-xl border border-white/10 bg-fel-surface">
       {showTabs && (
         <div className="flex border-b border-white/8">
           {(['avatar', 'video'] as Tab[]).map((t) => (

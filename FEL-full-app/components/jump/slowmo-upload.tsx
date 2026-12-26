@@ -114,7 +114,7 @@ export function SlowMoUpload({ decode, storage, pilot = pilotEnabled() }: { deco
       {phase.kind === 'reading' ? (
         <div data-slowmo-reading className="space-y-2">
           <p className="text-[16px] text-white/80">Reading every frame on this phone{phase.total ? `: ${phase.done} of ${phase.total}` : '…'}</p>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#00FF9D]" style={{ width: `${phase.total ? Math.round((phase.done / phase.total) * 100) : 3}%` }} /></div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-white/10"><div className="h-full bg-fel-emerald" style={{ width: `${phase.total ? Math.round((phase.done / phase.total) * 100) : 3}%` }} /></div>
           <button type="button" onClick={() => abortRef.current?.abort()} className="min-h-12 text-[16px] font-bold text-white/80 underline">Stop</button>
         </div>
       ) : null}
@@ -146,7 +146,7 @@ export function SlowMoUpload({ decode, storage, pilot = pilotEnabled() }: { deco
           ) : (
             <button type="button" data-review-open onClick={() => setReviewing(true)} className="min-h-12 w-full rounded-2xl border border-white/20 px-4 text-[16px] font-bold text-white/90">Check the frames</button>
           )}
-          {keptId ? <p data-slowmo-kept className="text-center text-[16px] font-bold text-[#00FF9D]">Kept in your history on this phone.</p> : (
+          {keptId ? <p data-slowmo-kept className="text-center text-[16px] font-bold text-fel-emerald">Kept in your history on this phone.</p> : (
             <button type="button" data-slowmo-keep disabled={!store} onClick={keep} className="min-h-12 w-full rounded-2xl bg-white px-4 text-[16px] font-black text-black disabled:opacity-40">Keep in my history on this phone</button>
           )}
           <button type="button" onClick={() => setPhase({ kind: 'idle' })} className="min-h-12 w-full text-[16px] font-bold text-white/80 underline">Read another video</button>

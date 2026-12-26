@@ -14,6 +14,7 @@ import { JoinForm } from '@/components/press/join-form';
 import { PublicCopy } from '@/components/public-copy/owner-copy';
 import { copyFinished, seesOwnerMarks } from '@/lib/creator/publicSections';
 import { PUBLIC_PAGE_COPY } from '@/lib/creator/creatorCatalog';
+import { StoreTabs } from '@/components/shop/store-tabs';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Press — Final Evolution Lab' };
@@ -51,6 +52,8 @@ export default async function PressPage() {
   const marksShown = ownerView || anyBuy;
   const aboutShown = ownerView || copyFinished(PUBLIC_PAGE_COPY.press.body);
   return (
+    <>
+    {session ? <StoreTabs current="/press" /> : null}
     <PressFrame signedIn={session} notice={marksShown}>
       <section className="mt-6" data-press-audiobooks>
         <h2 className={L.sectionTitle}>Audiobooks</h2>
@@ -120,5 +123,6 @@ export default async function PressPage() {
         <p className="mt-2 text-[12px] text-white/50">The free chapter is the Blueprint sample. Unsubscribe any time.</p>
       </section>
     </PressFrame>
+    </>
   );
 }

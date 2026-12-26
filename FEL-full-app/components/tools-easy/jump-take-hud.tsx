@@ -24,7 +24,7 @@ export function JumpTakeHud({ v, setup, who }: { v: JumpTakeHudView; setup: Setu
       ) : v.step === 'jump' ? (
         <>
           <div data-take-count className="absolute inset-x-0 top-10 z-[6] text-center font-black leading-none text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]">
-            <span className="block text-[clamp(32px,9vw,44px)] text-[#00FF9D]">{TAKE_JUMP_WORD}</span>
+            <span className="block text-[clamp(32px,9vw,44px)] text-fel-emerald">{TAKE_JUMP_WORD}</span>
             <span className="mt-2 block text-[clamp(64px,20vw,112px)] tabular-nums">{takeCount(v.jumps, v.asked)}</span>
           </div>
           {v.refusal ? <RefusalCard line={v.refusal} /> : null}

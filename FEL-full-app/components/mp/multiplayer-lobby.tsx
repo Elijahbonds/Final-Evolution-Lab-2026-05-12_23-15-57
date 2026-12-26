@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { readToast } from '@/components/ui/fel/toast';
 import { MP_CHALLENGE_MODES, MP_PAUSED_MODES, mpModeLabel } from '@/lib/mp/match-core';
 import { syncWalletBalances } from '@/lib/wallet/client';
+import { Title } from '@/components/ui/fel/title';
 
 interface MatchRow {
   id: string; code: string; mode: string; kind: string; status: string;
@@ -61,10 +62,10 @@ export function MultiplayerLobby() {
   return (
     <div className="mx-auto max-w-[820px] px-4 py-8">
       <div className="flex items-center gap-2">
-        <Swords className="h-6 w-6 text-[#FF3366]" />
-        <h1 className="fel-heading text-3xl font-bold text-white">
-          VERSUS <span className="text-[#FF3366]">ARENA</span>
-        </h1>
+        <Swords className="h-6 w-6 text-fel-crimson" />
+        <Title>
+          VERSUS <span className="text-fel-crimson">ARENA</span>
+        </Title>
       </div>
       <p className="mt-1 font-mono text-xs text-white/50">
         Async challenges — play on your own time. Winner banks shards, both players earn coins.
@@ -90,7 +91,7 @@ export function MultiplayerLobby() {
             <button
               type="button"
               onClick={showChallengePanel}
-              className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#00E5FF] px-4 font-bold text-black"
+              className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-fel-cyan px-4 font-bold text-black"
             >
               Create a challenge
             </button>
@@ -108,7 +109,7 @@ function TabBtn({ active, onClick, icon, label }: { active: boolean; onClick: ()
     <button
       onClick={onClick}
       className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
-        active ? 'bg-[#FF3366] text-[#050505]' : 'border border-white/10 bg-white/[0.03] text-white/60 hover:text-white'
+        active ? 'bg-fel-crimson text-fel-bg' : 'border border-white/10 bg-white/[0.03] text-white/60 hover:text-white'
       }`}
     >
       {icon}
@@ -179,21 +180,21 @@ function OnlinePanel({ onDone }: { onDone: () => void }) {
       <button
         onClick={create}
         disabled={busy}
-        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#00E5FF] px-5 py-3 font-bold text-black transition-transform hover:scale-[1.03] disabled:opacity-50"
+        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-fel-cyan px-5 py-3 font-bold text-black transition-transform hover:scale-[1.03] disabled:opacity-50"
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Swords className="h-4 w-4" />}
         Create challenge
       </button>
 
       {code && (
-        <div className="mt-5 rounded-xl border border-[#00E5FF]/25 bg-[#00E5FF]/[0.06] p-4">
+        <div className="mt-5 rounded-xl border border-fel-cyan/25 bg-fel-cyan/[0.06] p-4">
           <p className="text-sm text-white/70">
             Your challenge for <span className="font-semibold text-white">{mpModeLabel(mode)}</span> is live — your score to beat:{' '}
-            <span className="font-black text-[#00E5FF]">{hostScore ?? 0}</span>.
+            <span className="font-black text-fel-cyan">{hostScore ?? 0}</span>.
           </p>
           <div className="mt-3 flex items-stretch gap-2">
             <div className="flex-1 truncate rounded-lg border border-white/10 bg-black/40 px-3 py-2 font-mono text-sm text-white/80">{link}</div>
-            <button onClick={copy} className="inline-flex items-center gap-2 rounded-lg bg-[#00E5FF] px-3 py-2 font-semibold text-black">
+            <button onClick={copy} className="inline-flex items-center gap-2 rounded-lg bg-fel-cyan px-3 py-2 font-semibold text-black">
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? 'Copied' : 'Copy'}
             </button>
           </div>
@@ -245,7 +246,7 @@ function JoinPanel({ onDone, initialCode = '' }: { onDone: () => void; initialCo
           maxLength={10}
           className="flex-1 rounded-xl border border-white/10 bg-black/50 px-4 py-3 font-mono uppercase tracking-widest text-white placeholder:text-white/50"
         />
-        <button onClick={join} disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-[#FF3366] px-5 py-3 font-bold text-white transition-transform hover:scale-[1.03] disabled:opacity-50">
+        <button onClick={join} disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-fel-crimson px-5 py-3 font-bold text-white transition-transform hover:scale-[1.03] disabled:opacity-50">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Swords className="h-4 w-4" />}Accept
         </button>
       </div>
@@ -254,7 +255,7 @@ function JoinPanel({ onDone, initialCode = '' }: { onDone: () => void; initialCo
       {result && (
         <div className="mt-5 rounded-xl border border-white/10 bg-black/30 p-4">
           <div className="flex items-center gap-2">
-            <Trophy className={`h-5 w-5 ${result.youWon ? 'text-[#FFD700]' : 'text-white/50'}`} />
+            <Trophy className={`h-5 w-5 ${result.youWon ? 'text-fel-gold' : 'text-white/50'}`} />
             <span className="font-bold text-white">{mpModeLabel(result.mode)} — {result.outcome === 'tie' ? 'Tie' : result.youWon ? 'You won' : 'You lost'}</span>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-3 text-sm">
@@ -314,14 +315,14 @@ function LocalPanel({ onDone }: { onDone: () => void }) {
         <label className="font-mono text-[12px] uppercase tracking-wider text-white/50">Opponent name</label>
         <input value={p2name} onChange={(e) => setP2name(e.target.value)} maxLength={40} className="mt-1 w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-white" />
       </div>
-      <button onClick={submit} disabled={busy} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#00FF9D] px-5 py-3 font-bold text-black transition-transform hover:scale-[1.03] disabled:opacity-50">
+      <button onClick={submit} disabled={busy} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-fel-emerald px-5 py-3 font-bold text-black transition-transform hover:scale-[1.03] disabled:opacity-50">
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Users className="h-4 w-4" />}Record match
       </button>
 
       {result && (
         <div className="mt-5 rounded-xl border border-white/10 bg-black/30 p-4">
           <div className="flex items-center gap-2">
-            <Trophy className={`h-5 w-5 ${result.youWon ? 'text-[#FFD700]' : 'text-white/50'}`} />
+            <Trophy className={`h-5 w-5 ${result.youWon ? 'text-fel-gold' : 'text-white/50'}`} />
             <span className="font-bold text-white">{result.outcome === 'tie' ? 'Tie game' : result.youWon ? 'You won' : `${result.guestName} won`}</span>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-3 text-sm">
@@ -352,11 +353,11 @@ function MatchCard({ m }: { m: MatchRow }) {
           <span className="font-semibold text-white">{mpModeLabel(m.mode)}</span>
           <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[12px] uppercase text-white/50">{m.kind}</span>
           {settled && (
-            <span className={`rounded-full px-2 py-0.5 font-mono text-[12px] uppercase ${m.youWon ? 'bg-[#FFD700]/15 text-[#FFD700]' : 'bg-white/10 text-white/50'}`}>
+            <span className={`rounded-full px-2 py-0.5 font-mono text-[12px] uppercase ${m.youWon ? 'bg-fel-gold/15 text-fel-gold' : 'bg-white/10 text-white/50'}`}>
               {m.winnerId ? (m.youWon ? 'Won' : 'Lost') : 'Tie'}
             </span>
           )}
-          {!settled && <span className="rounded-full bg-[#00E5FF]/15 px-2 py-0.5 font-mono text-[12px] uppercase text-[#00E5FF]">{m.status}</span>}
+          {!settled && <span className="rounded-full bg-fel-cyan/15 px-2 py-0.5 font-mono text-[12px] uppercase text-fel-cyan">{m.status}</span>}
         </div>
         <div className="mt-1 font-mono text-[12px] text-white/50">
           {m.hostName} {m.hostScore ?? 0} — {m.guestScore ?? 0} {m.guestName ?? 'waiting…'} · code {m.code}

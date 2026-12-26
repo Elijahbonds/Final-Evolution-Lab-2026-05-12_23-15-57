@@ -42,6 +42,7 @@ import { MyGroupSessions } from '@/components/group-booking/my-group-sessions';
 import { groupsReady } from '@/lib/groups/store';
 import { signatureReady } from '@/lib/signature/store';
 import { combineReady } from '@/lib/combine/store';
+import { cardPinned, roomOpen } from '@/lib/nav/rooms';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,8 +79,9 @@ export default async function TrainPage() {
     todayCardFor(prisma, me),
     loadDailyDrill(prisma, me, { warmupContext: (id, now) => loadWarmupContext(prisma, id, now) }).catch(() => null),
     // EVERY-SCREEN P5: the doors to group training and 1:1s, only once booking is open (the owner set, the tables applied)
-    groupBookingOpen(prisma as unknown as GroupDb),
-    pendingReady(groupsReady),
+    // QUALITY-PLAN Q12 (owner, 2026-12-26): and only while the room is open on the one list (lib/nav/rooms.ts)
+    roomOpen('/groups') ? groupBookingOpen(prisma as unknown as GroupDb) : false,
+    pendingReady(groupsReady),   // squads: its Train card is pinned by tests/every-screen/train-shelf-readiness.test.tsx (rooms.ts doorPinnedBy)
     pendingReady(signatureReady),
     pendingReady(combineReady),
   ]);
@@ -168,13 +170,15 @@ export default async function TrainPage() {
       href: '/learn', group: 'learn' as Group, icon: BookOpen, accent: PALETTE.violet, title: t('train.cards.playbook.title'),
       line: t('train.cards.playbook.line'),
     },
-    {
+    // QUALITY-PLAN Q12 (owner, 2026-12-26): a room that is not open is off the menus (lib/nav/rooms.ts); it returns by itself
+    // The Fuel card is still drawn today: lib/workout/workout-copy.test.tsx pins it (rooms.ts `cardPinnedBy`, the owner's to clear).
+    ...(cardPinned('/kitchens') || roomOpen('/kitchens') ? [{
       href: '/kitchens', group: 'learn' as Group, icon: UtensilsCrossed, accent: PALETTE.ember, title: t('train.cards.fuel.title'),
       // MIRROR-COACH P1 review (2026-09-25): was "Your meal prescription from your own movement screen". The Kitchens
       // input is sliders the athlete sets (sample numbers "until a Mirror scan lands": your-build-panel.tsx), not their
       // screen, and "prescription" is a treatment word (lib/share/screen.ts). Said as what it is.
       line: t('train.cards.fuel.line'),
-    },
+    }] : []),
     ...(groupsOpen ? [{
       href: '/groups', group: 'program' as Group, icon: Users, accent: PALETTE.emerald, title: GROUP_COPY.title,
       line: GROUP_COPY.inPerson,

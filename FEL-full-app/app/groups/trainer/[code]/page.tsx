@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth';
 import { loginPath } from '@/lib/auth/safeNext';
 import { SHOP_LOOK as L } from '@/components/shop/look';
 import { AcceptTrainerInvite } from '@/components/group-booking/accept-trainer';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Trainer invite · Final Evolution', robots: { index: false, follow: false } };
@@ -17,7 +18,7 @@ export default async function TrainerInvitePage({ params }: { params: { code: st
   return (
     <main className={L.page}>
       <p className={L.eyebrow}>Trainer invite</p>
-      <h1 className={L.title}>Join the team</h1>
+      <Title className="mt-2">Join the team</Title>
       <AcceptTrainerInvite code={params.code} />
     </main>
   );

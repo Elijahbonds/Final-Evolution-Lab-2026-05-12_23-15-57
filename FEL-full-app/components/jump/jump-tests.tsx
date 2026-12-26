@@ -196,7 +196,7 @@ function TestRun({ id, pilot, run, onRead, onAbort, onUpdate, storage, hipsBest 
       {run?.phase === 'reading' ? (
         <div data-test-reading className="space-y-2">
           <p className="text-[16px] text-white/80">Reading every frame on this phone{run.total ? `: ${run.done} of ${run.total}` : '…'}</p>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-white/10"><div className="h-full bg-[#00FF9D]" style={{ width: `${run.total ? Math.round((run.done / run.total) * 100) : 3}%` }} /></div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-white/10"><div className="h-full bg-fel-emerald" style={{ width: `${run.total ? Math.round((run.done / run.total) * 100) : 3}%` }} /></div>
           <button type="button" onClick={onAbort} className="min-h-12 text-[16px] font-bold text-white/80 underline">Stop</button>
         </div>
       ) : null}
@@ -298,7 +298,7 @@ function TestResult({ id, pilot, run, onUpdate, storage, hipsBest }: {
       {card ? (
         <ResultCard view={card} onNext={canKeep ? keep : again} details={<div className="space-y-3">{detail}</div>} />
       ) : <div className="space-y-3">{detail}</div>}
-      {run.kept ? <p data-test-kept className="text-center text-[16px] font-bold text-[#00FF9D]">Kept in your history on this phone.</p> : null}
+      {run.kept ? <p data-test-kept className="text-center text-[16px] font-bold text-fel-emerald">Kept in your history on this phone.</p> : null}
       {canKeep || !card ? <button type="button" onClick={again} className="min-h-12 w-full text-[16px] font-bold text-white/80 underline">{AGAIN_WORDS}</button> : null}
     </div>
   );

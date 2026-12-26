@@ -14,7 +14,7 @@ import {
 import { claimGrandfatherKits, claimStorage } from '@/lib/babylon/music/kitGrandfather';
 
 const spinner = () => (
-  <GameLoading className="h-[80vh] bg-[#050505]" label="Loading the Academy…" />
+  <GameLoading className="h-[80vh] bg-fel-bg" label="Loading the Academy…" />
 );
 
 const StudioMode = dynamic(() => import('@/lib/babylon/music/StudioMode'), { ssr: false, loading: spinner });

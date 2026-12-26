@@ -351,7 +351,7 @@ export function ArenaView() {
   return (
     <div className="mt-6 space-y-8">
       {/* Balance + rake banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FF3366]/25 bg-gradient-to-r from-[#FF3366]/10 to-transparent px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-fel-crimson/25 bg-gradient-to-r from-fel-crimson/10 to-transparent px-5 py-4">
         <div className="flex items-center gap-3">
           <Swords className="h-6 w-6 text-[#FF3366]" />
           <div>
@@ -362,7 +362,7 @@ export function ArenaView() {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 rounded-lg border border-[#FFD700]/40 px-3 py-1.5 font-mono text-sm text-[#FFD700]">
+        <div className="flex items-center gap-2 rounded-lg border border-fel-gold/40 px-3 py-1.5 font-mono text-sm text-fel-gold">
           <Coins className="h-4 w-4" />
           {balance.toLocaleString('en-US')} LC
         </div>
@@ -383,7 +383,7 @@ export function ArenaView() {
       {/* Create a duel */}
       <section className="fel-card rounded-xl border border-white/10 bg-[#0B0B0F] p-5">
         <div className="flex items-center gap-2">
-          <Plus className="h-5 w-5 text-[#00E5FF]" />
+          <Plus className="h-5 w-5 text-fel-cyan" />
           <h2 className="fel-heading text-xl font-bold text-white">POST A DUEL</h2>
         </div>
 
@@ -416,7 +416,7 @@ export function ArenaView() {
           {/* MUSIC-SUITE P6 (2026-09-26, owner decisions #12 and #29): music is staked again, on the match's house beat
               with one attempt — said here before anything is staked, and by the room again before its count-in. */}
           {pickMode === 'music' && (
-            <p className="mt-2 font-mono text-[12px] leading-relaxed text-[#00E5FF]/70">
+            <p className="mt-2 font-mono text-[12px] leading-relaxed text-fel-cyan/70">
               Groove Academy duels: {HOUSE_ARENA_RULES}
             </p>
           )}
@@ -434,9 +434,9 @@ export function ArenaView() {
                   disabled={!affordable}
                   className={`rounded-lg border px-4 py-2 font-mono text-sm transition-all ${
                     pickFee === fee
-                      ? 'border-[#FFD700] bg-[#FFD700]/10 text-[#FFD700]'
+                      ? 'border-fel-gold bg-fel-gold/10 text-[#FFD700]'
                       : affordable
-                        ? 'border-white/10 bg-white/[0.02] text-white/70 hover:border-[#FFD700]/40'
+                        ? 'border-white/10 bg-white/[0.02] text-white/70 hover:border-fel-gold/40'
                         : 'cursor-not-allowed border-white/5 bg-white/[0.01] text-white/50'
                   }`}
                 >
@@ -453,7 +453,7 @@ export function ArenaView() {
               Total pot <span className="text-white">{preview.pot} LC</span>
             </span>
             <span className="text-white/50">
-              Winner takes <span className="text-[#00FF9D]">{preview.payout} LC</span>
+              Winner takes <span className="text-fel-emerald">{preview.payout} LC</span>
             </span>
             <span className="text-white/50">
               Rake <span className="text-white/60">{preview.rake} LC</span>
@@ -465,7 +465,7 @@ export function ArenaView() {
           <button
             onClick={quickMatch}
             disabled={quickMatching || creating || !pickMode || pickFee <= 0 || !canAfford}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#00FF9D] px-5 py-2.5 font-mono text-sm font-bold text-black transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-lg bg-fel-emerald px-5 py-2.5 font-mono text-sm font-bold text-black transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {quickMatching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
             {canAfford || pickFee <= 0 ? 'QUICK MATCH — PLAY NOW' : 'NOT ENOUGH LC YET'}
@@ -473,7 +473,7 @@ export function ArenaView() {
           <button
             onClick={createDuel}
             disabled={creating || quickMatching || !pickMode || pickFee <= 0 || !canAfford}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#FF3366] px-5 py-2.5 font-mono text-sm font-bold text-white transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-lg bg-fel-crimson px-5 py-2.5 font-mono text-sm font-bold text-white transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Swords className="h-4 w-4" />}
             {canAfford || pickFee <= 0 ? 'ENTER & POST DUEL' : 'NOT ENOUGH LC YET'}
@@ -490,13 +490,13 @@ export function ArenaView() {
       <section>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Users className="h-5 w-5 text-[#00E5FF]" />
+            <Users className="h-5 w-5 text-fel-cyan" />
             <h2 className="fel-heading text-xl font-bold text-white">OPEN CHALLENGES</h2>
             <span className="font-mono text-xs text-white/50">{open.length}</span>
           </div>
           <button
             onClick={refreshAll}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 font-mono text-[12px] text-white/50 transition-colors hover:border-[#00E5FF]/40 hover:text-[#00E5FF]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 font-mono text-[12px] text-white/50 transition-colors hover:border-fel-cyan/40 hover:text-fel-cyan"
           >
             <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} />
             REFRESH
@@ -522,15 +522,15 @@ export function ArenaView() {
                     <div className="fel-heading text-sm font-bold text-white">{d.name}</div>
                     <div className="truncate font-mono text-[12px] text-white/50">
                       by {d.creator ?? 'Athlete'} &middot; winner takes{' '}
-                      <span className="text-[#00FF9D]">{pv.payout} LC</span>
+                      <span className="text-fel-emerald">{pv.payout} LC</span>
                     </div>
                   </div>
                   <div className="ml-3 flex flex-col items-end gap-1.5">
-                    <span className="font-mono text-xs text-[#FFD700]">{d.feeLc} LC</span>
+                    <span className="font-mono text-xs text-fel-gold">{d.feeLc} LC</span>
                     <button
                       onClick={() => joinDuel(d)}
                       disabled={busyId === d.id || balance < d.feeLc}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-[#00E5FF] px-3 py-1.5 font-mono text-[12px] font-bold text-black transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-fel-cyan px-3 py-1.5 font-mono text-[12px] font-bold text-black transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {busyId === d.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Swords className="h-3 w-3" />}
                       {balance < d.feeLc ? 'NEED LC' : 'ACCEPT'}
@@ -580,7 +580,7 @@ export function ArenaView() {
                       <div className="mt-0.5 truncate font-mono text-[12px] text-white/50">
                         vs {d.opponent ?? 'awaiting challenger'}
                         {d.ghost && (
-                          <span className="ml-1.5 inline-flex items-center gap-0.5 rounded bg-[#00E5FF]/10 px-1 py-px align-middle text-[12px] text-[#00E5FF]">
+                          <span className="ml-1.5 inline-flex items-center gap-0.5 rounded bg-fel-cyan/10 px-1 py-px align-middle text-[12px] text-fel-cyan">
                             <Bot className="h-2.5 w-2.5" /> HOUSE
                           </span>
                         )}
@@ -590,28 +590,28 @@ export function ArenaView() {
                             {' '}
                             &middot;{' '}
                             {d.iWon ? (
-                              <span className="text-[#00FF9D]">you won +{pv.payout} LC</span>
+                              <span className="text-fel-emerald">you won +{pv.payout} LC</span>
                             ) : (
-                              <span className="text-[#FF3366]">you lost</span>
+                              <span className="text-fel-crimson">you lost</span>
                             )}
                           </>
                         )}
-                        {d.status === 'VOIDED' && <span className="text-[#A855F7]"> &middot; refunded</span>}
+                        {d.status === 'VOIDED' && <span className="text-fel-violet-text"> &middot; refunded</span>}
                         {left && <span className="text-white/50"> &middot; {left}</span>}
                       </div>
                       {/* MUSIC-SUITE P6 (owner decision #30): what an expiry did, in words */}
                       {d.expired === 'refunded' && (
-                        <div className="mt-1 font-mono text-[12px] text-[#A855F7]/80">
+                        <div className="mt-1 font-mono text-[12px] text-fel-violet-text">
                           Nobody played before the deadline — your {d.feeLc} LC stake came back in full.
                         </div>
                       )}
                       {d.expired === 'won_by_forfeit' && (
-                        <div className="mt-1 font-mono text-[12px] text-[#00FF9D]/80">
+                        <div className="mt-1 font-mono text-[12px] text-fel-emerald/80">
                           {d.opponent ?? 'Your opponent'} didn&rsquo;t play before the deadline — you took the pot by forfeit.
                         </div>
                       )}
                       {d.expired === 'lost_by_forfeit' && (
-                        <div className="mt-1 font-mono text-[12px] text-[#FF3366]/80">
+                        <div className="mt-1 font-mono text-[12px] text-fel-crimson">
                           {/* MUSIC-SUITE P6 FIX PASS: a Quick Match nobody played goes to the house (arena-reclaim GHOST_UNPLAYED) */}
                           {d.ghost
                             ? <>You didn&rsquo;t play before the deadline — the {d.feeLc} LC stake went to the house.</>
@@ -624,7 +624,7 @@ export function ArenaView() {
                         </div>
                       )}
                       {d.status === 'ACTIVE' && !d.mySubmitted && d.musicAttempt && !d.pastExpiry && (
-                        <div className="mt-1 font-mono text-[12px] text-[#FFD700]/80">
+                        <div className="mt-1 font-mono text-[12px] text-fel-gold/80">
                           {d.musicAttempt === 'finished'
                             ? 'Your set is played but its score never reached the Arena — PLAY posts it.'
                             : 'Your one attempt was started and left — it scores 0. PLAY posts it now; otherwise it counts at the deadline.'}
@@ -636,7 +636,7 @@ export function ArenaView() {
                         </div>
                       )}
                       {d.unlistedMode && (d.status === 'ACTIVE' || d.status === 'WAITING') && !d.pastExpiry && (
-                        <div className="mt-1 font-mono text-[12px] text-[#FFD700]/80">
+                        <div className="mt-1 font-mono text-[12px] text-fel-gold/80">
                           {d.name} is parked right now, so PLAY is hidden instead of sending you to a redirect. Waiting duels can still be cancelled; live duels settle when the Arena deadline runs.
                         </div>
                       )}
@@ -651,7 +651,7 @@ export function ArenaView() {
                       {/* MUSIC-SUITE P1 (2026-09-25): nobody can accept a posted duel on a paused mode, so its creator is
                           told the way out — CANCEL refunds the stake in full (/api/arena/cancel has no mode check). */}
                       {d.stakingPaused && d.status === 'WAITING' && d.role === 'p1' && (
-                        <div className="mt-1 font-mono text-[12px] text-[#FFD700]/80">
+                        <div className="mt-1 font-mono text-[12px] text-fel-gold/80">
                           Staking on {d.name} is paused, so nobody can accept this duel. Cancel it to get your {d.feeLc} LC back.
                         </div>
                       )}
@@ -693,7 +693,7 @@ export function ArenaView() {
                         <button
                           onClick={() => cancelDuel(d)}
                           disabled={busyId === d.id}
-                          className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2.5 py-1.5 font-mono text-[12px] text-white/50 transition-colors hover:border-[#FF3366]/50 hover:text-[#FF3366] disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-md border border-white/10 px-2.5 py-1.5 font-mono text-[12px] text-white/50 transition-colors hover:border-fel-crimson/50 hover:text-fel-crimson disabled:opacity-40"
                         >
                           {busyId === d.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />}
                           CANCEL

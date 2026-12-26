@@ -65,7 +65,7 @@ function ChipControl({ c, onEdit, busy }: { c: ProgramChip; onEdit: (f: RequestF
         {c.label}<ChevronDown className="h-3.5 w-3.5" aria-hidden />
       </button>
       {open && (
-        <span role="listbox" className="absolute left-0 top-12 z-20 flex min-w-[180px] flex-col rounded-xl border border-white/10 bg-[#0c0c11] p-1 shadow-xl">
+        <span role="listbox" className="absolute left-0 top-12 z-20 flex min-w-[180px] flex-col rounded-xl border border-white/10 bg-fel-surface p-1 shadow-xl">
           {(c.options ?? []).map((o) => (
             <button key={o.value} type="button" role="option" aria-selected={o.value === c.value} onClick={() => { setOpen(false); if (o.value !== c.value) onEdit(c.field, o.value); }}
               className={`min-h-11 rounded-lg px-3 text-left ${TYPE.small} ${o.value === c.value ? 'text-fel-cyan' : 'text-white'} hover:bg-white/[0.06]`}>{o.label}</button>
@@ -316,7 +316,7 @@ export function ProgramBuilder({ initialQuestion = '' }: { initialQuestion?: str
             <p className={`${lineSize(WEEK_LINE)} text-fel-soft`}>{WEEK_LINE}</p>
           </div>
 
-          <details className="rounded-2xl border border-white/8 bg-[#0c0c11] px-4">
+          <details className="rounded-2xl border border-white/8 bg-fel-surface px-4">
             <summary className={`min-h-12 cursor-pointer py-3 ${TYPE.label} text-white`}>Why this plan</summary>
             <p className={`pb-3 ${lineSize(p.why)} text-white/85`}>{answer?.ai.used && p.whyBy === 'ai' && <Sparkles aria-hidden className="mr-1 inline h-3.5 w-3.5 text-fel-violet" />}{p.why}</p>
             {p.jumps.line && <p className={`pb-3 ${lineSize(p.jumps.line)} text-white/75`}>{p.jumps.line}</p>}

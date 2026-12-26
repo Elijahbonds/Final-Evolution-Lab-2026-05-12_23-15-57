@@ -8,15 +8,15 @@ import Link from 'next/link';
  */
 export function PublicTopBar() {
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#050505]/85 backdrop-blur-md">
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-fel-bg/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1200px] items-center justify-between px-4 py-3">
         <Link href="/" className="fel-heading inline-flex min-h-11 items-center text-[20px] font-bold text-white">
           {/* one inline box inside the flex link: a flex link drops the space before " LAB" (EVERY-SCREEN P8b) */}
-          <span><span className="text-[#00E5FF] fel-glow-cyan">FINAL EVOLUTION</span> LAB</span>
+          <span><span className="text-fel-cyan fel-glow-cyan">FINAL EVOLUTION</span> LAB</span>
         </Link>
         <Link
           href="/login"
-          className="inline-flex min-h-[44px] items-center rounded-md border border-white/10 px-4 font-mono text-xs text-white/70 transition-colors hover:border-[#00E5FF]/50 hover:text-[#00E5FF]"
+          className="inline-flex min-h-[44px] items-center rounded-md border border-white/10 px-4 font-mono text-xs text-white/70 transition-colors hover:border-fel-cyan/50 hover:text-fel-cyan"
         >
           LOG IN
         </Link>

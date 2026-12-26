@@ -9,6 +9,8 @@ import { SHOP_LOOK as L } from '@/components/shop/look';
 import { purchasesEnabledFromEnv, shardSaleCopy } from '@/lib/wallet/purchases';
 import { allowlistPermits } from '@/lib/payments/allowlist';
 import { DEFAULT_REWARD_RULES, REASON } from '@/lib/wallet/reward-rules';
+import { Title } from '@/components/ui/fel/title';
+import { StoreTabs } from '@/components/shop/store-tabs';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,12 +25,13 @@ export default async function WalletPage() {
   if (!session) redirect(loginPath('/wallet'));
   // FEATURES-UX-SHOP: "Get Shards" led to a store that said COMING SOON — the button now carries the purchases truth itself.
   const shardCopy = shardSaleCopy(purchasesEnabledFromEnv() && allowlistPermits('shards'));
-  const lc = (code: string) => `+${DEFAULT_REWARD_RULES[code]?.baseAmount ?? 0} LC`;
+  const lc = (code: string) => `+${DEFAULT_REWARD_RULES[code]?.baseAmount ?? 0} Lab Credits`;
   return (
     <div className="min-h-screen bg-fel-bg">
+      <StoreTabs current="/wallet" />
       <main className={L.page}>
         <p className={L.eyebrow}>Wallet</p>
-        <h1 className={`${L.title} mb-6`}>Your balances</h1>
+        <Title className="mb-6 mt-2">Your balances</Title>
         <WalletBalances
           earn={[
             { label: "Today's drill", amount: lc(REASON.DAILY_DRILL_COMPLETE), href: '/train/today-drill' },

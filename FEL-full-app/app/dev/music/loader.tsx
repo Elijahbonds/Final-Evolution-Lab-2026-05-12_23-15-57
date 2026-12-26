@@ -229,7 +229,7 @@ export function DevMusicLoader() {
             <div className="rounded-xl border border-white/20 bg-[#0b0d14] px-6 py-4 text-center text-white">
               <div className="text-lg font-black">{ended.headline} · {ended.score}</div>
               <div className="mt-1 text-xs text-white/60">{ended.outcome ?? ''} · won {String(ended.won)}</div>
-              <button data-dev="replay" onClick={replay} className="mt-3 rounded-md border border-[#00E5FF]/60 px-4 py-2 text-sm text-[#00E5FF]">REPLAY</button>
+              <button data-dev="replay" onClick={replay} className="mt-3 rounded-md border border-fel-cyan/60 px-4 py-2 text-sm text-fel-cyan">REPLAY</button>
             </div>
           </div>
         )}

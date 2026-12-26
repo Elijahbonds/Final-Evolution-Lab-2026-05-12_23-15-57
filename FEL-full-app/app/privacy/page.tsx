@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function PrivacyPage() {
   const session = await getServerSession(authOptions);
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       {session ? null : <PublicTopBar />}
       <main className="mx-auto max-w-[700px] px-4 py-8">
         <div className="fel-panel rounded-xl p-6">

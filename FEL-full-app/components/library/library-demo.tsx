@@ -109,7 +109,7 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
   const stageShown = has3d && stageOpened && (tab === 'muscles' || (tab === 'demo' && !!clip));
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0c0c11]" data-testid="library-demo">
+    <div className="overflow-hidden rounded-xl border border-white/10 bg-fel-surface" data-testid="library-demo">
       <div role="tablist" aria-label="Ways to see this exercise" className="flex border-b border-white/[0.08]">
         {tabs.map((t) => {
           const Icon = ICON[t];
@@ -133,7 +133,7 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
             <StagePreview entry={entry} view={stageView} legend={legend} secondary={secondary} state={stageState} cuesShown={cuesShown} />
           </div>
           {tab === 'demo' && stageState === 'ready' && (
-            <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[12px] font-bold tracking-wider text-[#00E5FF]">
+            <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[12px] font-bold tracking-wider text-fel-cyan">
               YOUR ATHLETE{entry.avatarHold != null ? ' · HOLD' : ''}
             </span>
           )}
@@ -205,7 +205,7 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
           )}
           {layer && has3d && <p className="text-[12px] text-white/50" data-testid="muscle-note">{TEACHING_NOTE}</p>}
           {legend.some((m) => m.view !== 'both' && m.view !== side) && (
-            <button onClick={() => setSide(side === 'front' ? 'back' : 'front')} className="inline-flex items-center gap-1 text-[12px] text-[#00E5FF]/80">
+            <button onClick={() => setSide(side === 'front' ? 'back' : 'front')} className="inline-flex items-center gap-1 text-[12px] text-fel-cyan/80">
               <RotateCcw className="h-3 w-3" aria-hidden /> Turn to the {side === 'front' ? 'back' : 'front'}
             </button>
           )}
@@ -221,7 +221,7 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
           {entry.faults.length > 0 && (
             <div>
               <h5 className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-white/50">Watch for</h5>
-              <ul className="space-y-1 text-[13px] text-white/75">{entry.faults.slice(0, 2).map((f) => <li key={f.fault}>{f.fault}. <span className="text-[#00E5FF]/85">{f.fix}</span></li>)}</ul>
+              <ul className="space-y-1 text-[13px] text-white/75">{entry.faults.slice(0, 2).map((f) => <li key={f.fault}>{f.fault}. <span className="text-fel-cyan/85">{f.fix}</span></li>)}</ul>
             </div>
           )}
         </div>

@@ -3,6 +3,7 @@ import type { PlayerAcceptStep } from '@/lib/consent/guardianAccept';
 import { guardianConsentAsk } from '@/lib/consent/guardianGate';
 import { loginPath } from '@/lib/auth/safeNext';
 import { AcceptButton } from './accept-button';
+import { Title } from '@/components/ui/fel/title';
 
 // MIRROR-COACH P6 (2026-09-29): what a PLAYER-REQUESTED guardian link shows, one screen per
 // lib/consent/guardianAccept.ts playerAcceptStep — the same function app/api/v1/camp/consent refuses or accepts with,
@@ -17,9 +18,9 @@ import { AcceptButton } from './accept-button';
 export function PlayerRequest({ step, token, menteeName }: { step: PlayerAcceptStep; token: string; menteeName: string }) {
   const intro = (
     <>
-      <h1 className="fel-heading mt-3 text-3xl font-bold text-white">
+      <Title className="mt-3">
         {menteeName} <span className="text-white/50">wants your OK</span>
-      </h1>
+      </Title>
       <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/60">
         {guardianConsentAsk(menteeName)} FEL never contacts you about anything else.
       </p>
@@ -29,7 +30,7 @@ export function PlayerRequest({ step, token, menteeName }: { step: PlayerAcceptS
   if (step === 'is_mentee') {
     return (
       <>
-        <h1 className="fel-heading mt-3 text-2xl font-bold text-white">This one is for your parent or guardian</h1>
+        <Title className="mt-3">This one is for your parent or guardian</Title>
         <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/55">
           You&apos;re signed in as {menteeName}, the athlete this is for. A parent or guardian confirms it from their own
           FEL account — send them the link.
@@ -48,7 +49,7 @@ export function PlayerRequest({ step, token, menteeName }: { step: PlayerAcceptS
           We ask for an account so the yes comes from an adult&apos;s account, not from the athlete&apos;s own phone.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href={loginPath(back)} className="rounded-xl bg-[#00E5FF] px-6 py-3 font-bold text-[#050505]">Sign in</Link>
+          <Link href={loginPath(back)} className="rounded-xl bg-fel-cyan px-6 py-3 font-bold text-fel-bg">Sign in</Link>
           <Link href={`/signup?next=${encodeURIComponent(back)}`} className="rounded-xl border border-white/20 px-6 py-3 font-bold text-white">Make an account</Link>
         </div>
       </>

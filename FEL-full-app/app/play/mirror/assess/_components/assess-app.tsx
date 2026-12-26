@@ -487,7 +487,7 @@ export function AssessApp({ initialRun = null, accountAge = null }: { initialRun
               <span className="flex-1">
                 <span className="block text-[16px]">{COACH_READY}</span>
                 <span role="progressbar" aria-valuetext={COACH_READY} className="mt-2 block h-2 overflow-hidden rounded-full bg-white/10">
-                  <span className="block h-full w-1/3 motion-safe:animate-pulse bg-[#00E5FF]" />
+                  <span className="block h-full w-1/3 motion-safe:animate-pulse bg-fel-cyan" />
                 </span>
               </span>
             ) : <span className="text-[16px]">Asking for the camera…</span>}
@@ -602,7 +602,7 @@ function DeviceCheck({ status, poseHz, tech, onContinue, onLite, autoContinue, o
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" data-primary onClick={onContinue} disabled={!poseHz}
-          className="inline-flex min-h-12 items-center rounded-full bg-[#00E5FF] px-5 text-[16px] font-black text-black disabled:opacity-40">
+          className="inline-flex min-h-12 items-center rounded-full bg-fel-cyan px-5 text-[16px] font-black text-black disabled:opacity-40">
           {slow ? 'Continue anyway' : 'Continue'}
         </button>
         {slow && status?.model !== 'lite' ? (

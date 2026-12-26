@@ -1,3 +1,5 @@
+> **SUPERSEDED (marked 2026-12-26).** History. Several of these features were built since; what is decided now is in `FEL-full-app/docs/OWNER-DECISIONS.md` and what is planned in `FEL-full-app/docs/QUALITY-PLAN.md`.
+
 # FEL Future Feature Roadmap — Architecture Lock & Decision Matrix
 
 **Date**: 2026-08-27  

@@ -43,3 +43,11 @@ export const HERO_SHORT_LANDSCAPE_CLASS = {
 /** The sign-in carousel's rail: room under the cards for the chosen card's glow (its shadow reaches about 40 px below the card), taken
  *  back by a negative margin so nothing under the rail moves. */
 export const RAIL_GLOW_CLASS = 'pb-10 -mb-8';
+
+// QUALITY-PLAN Q6 (2026-12-26), `ui.oneStartCard`: ONE start card. At 1 a mode's start card is its title, one start button
+// in the app's one button colour, and everything else (the controls table and every picker) one tap away under "Options".
+// Ships 0: the owner has not answered decision 7, so the card is exactly as before until they have seen both pictures.
+export const ONE_START_CARD = 0;
+export const oneStartCard = (): boolean => feel('ui.oneStartCard', ONE_START_CARD) >= 0.5;
+/** The fold's one word. NEEDS OWNER APPROVAL (a new on-screen word). */
+export const START_CARD_OPTIONS_LABEL = 'Options';

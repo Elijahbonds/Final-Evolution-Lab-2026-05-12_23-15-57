@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { PublicTopBar } from '@/components/public-chrome';
 import { CheckoutThanks } from '@/components/coach-business/checkout-thanks';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,7 @@ export default async function CoachBusinessThanksPage({ searchParams }: { search
       <div className="min-h-screen bg-fel-bg">
         {signedIn ? null : <PublicTopBar />}
         <main className="mx-auto max-w-xl px-4 py-16 text-white" data-thanks="none">
-          <h1 className="text-2xl font-black">Nothing to show here</h1>
+          <Title>Nothing to show here</Title>
           {/* COACH-WORDS (owner 2026-11-12: shorter first-screen wording, the owner reviews docs/COACH-WORDING-REVIEW.md). The
               first sentence was "This page opens after you pay for a coach's package, to confirm the booking." The payment
               sentence after it is unchanged, word for word. */}

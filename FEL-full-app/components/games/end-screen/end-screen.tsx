@@ -578,7 +578,7 @@ export function EndScreen(props: EndScreenProps) {
                         )}
                       </div>
                     ) : (
-                      <div data-recap="none" className="rounded-2xl border border-white/10 bg-white/[0.03] p-[0.6em] text-center text-[0.85em] text-white/55">No rewards recorded for this run.</div>
+                      <div data-recap="none" className="rounded-2xl border border-white/10 bg-white/[0.03] p-[0.6em] text-center text-[0.85em] text-white/55">No rewards from this run.</div>
                     )
                   )}
                   {lvl && recap.xp > 0 && (

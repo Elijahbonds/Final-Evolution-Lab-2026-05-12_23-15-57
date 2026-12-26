@@ -14,6 +14,7 @@ import { useBabylonBootRetry } from './use-babylon-boot-retry';
 import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
+import { HUD_SAFE_ROW } from '@/lib/ui/hudSafeZones';   // VISUAL-PASS-3: the prompt chips and TARGET join the upright deck's safe-zone rule (ui.hudSafeZones)
 import { hnode } from './hud-format';
 import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudPlate, HudText, ScoreValue, Scorebug, hudColor, hudLineStep, hudLineTrim, HUD_LINE_PAD, DANGER_CHIP_FILL } from './tv-hud';
 import { footballHeadline, footballSessionWon, gameResultFromSession } from '@/lib/sessions/gameResultFromSession';
@@ -193,14 +194,14 @@ export default function FootballBabylon({ onEnd }: GameProps) {
       )}
       {/* IMPROVE (2026-10-06) #10: the live reads as button chips — B VAULT, A CATAPULT, R1 ARM — when each one will act */}
       {typeof hud.prompts === 'string' && hud.prompts && (
-        <div className="absolute inset-x-0 bottom-36 flex justify-center gap-2">
+        <div {...HUD_SAFE_ROW} className="absolute inset-x-0 bottom-36 flex justify-center gap-2">
           {hud.prompts.split(' · ').map((p) => (
             <HudChip key={p} tone="info" size="body" style={{ border: `1px solid ${hudColor('info', 0.5)}` }}>{p}</HudChip>
           ))}
         </div>
       )}
       {typeof hud.target === 'string' && hud.target && (
-        <div className="absolute inset-x-0 bottom-28 flex justify-center">
+        <div {...HUD_SAFE_ROW} className="absolute inset-x-0 bottom-28 flex justify-center">
           <HudChip tone="danger" size="value">TARGET {hud.target}</HudChip>
         </div>
       )}

@@ -3070,3 +3070,36 @@ came first, on their own (`lane/ch2-words`).
 - **Unfinished public sections are hidden.** On `/team`, `/work-with-us`, `/press` and `/media-kit` a section that still holds an owner
   blank or an EXAMPLE figure is not drawn for the public; an admin still sees every marker. **This supersedes the 2026-10-16 line
   "PLACEHOLDER copy … LEAVE AS IS" for what the public sees**; the data itself is untouched and still the owner's to fill.
+
+## The clothes and the Closet (decision card, 2026-12-26; carried out on a worktree branch off `claude/bold-mayer-in5glq`)
+
+- **The bar: beat the best-looking modern games.** High-fantasy RPG outfits, anime arena-fighter outfits and the top basketball sim's
+  apparel are the **quality bar only**. Every outfit is an original FEL design; never reproduce another game's outfit, character, logo or
+  name.
+- **Outfits are whole outfits, with colour and trim choices**: one finished, tailored set per outfit, not freely mixed pieces. **This
+  approves the rollout of the 2026-12-24 note** "Whole outfits swap, instead of mixing any shirt with any shorts."
+- **The first style families, all four:** pro athletic; high-fantasy adventurer; anime fighter; streetwear.
+- **Where the art comes from: both.** The scripted tailoring pipeline already in the repo (hero-one's pattern-and-drape scripts,
+  `scripts/avatar/hero-one/`) and the owner's 3D art agent supplying bases that are finished here.
+- **Cloth motion: the question was skipped, so the 2026-11-13 rule stands:** "a sway in the renderer, no rig change". No cloth bones on
+  the 22-bone spec. Swinging pieces on their own small chains (as `lib/babylon/creator/parts/swing.ts` does) are inside the rule.
+- `assumption:` existing item ids, owned looks and the Lab Credits rule ("Never sold for coins or money") are untouched by any of this;
+  an outfit is put on by writing the fields a character already saves.
+- What was built, what it measures and what still needs art: `docs/OUTFITS.md`.
+
+## Quality: closed rooms, one Store, Play, and honest grades (decision card, 2026-12-26)
+
+Asked from `docs/QUALITY-PLAN.md` section 9. The owner's standing line for this work: **quality is the priority; the app must look
+designed, not vibe-coded.**
+
+- **Rooms that are not open come off the menus.** They stay reachable by direct link, nothing is deleted, and each returns to the
+  menus the day it opens. (Plan call 1.)
+- **One Store with tabs instead of six shops.** The top bar shows **Lab Credits only, named, and only when the player holds some.**
+  Layout only: nothing about what anything costs or how anything is bought changes. (Plan calls 2 and 4.)
+- **Play leads with one main button and four choices that follow the player** (most recent / most played), with defaults for a new
+  player. "All modes" is cut to at most four phone screens. (Plan call 6.)
+  - `assumption:` the new-player defaults are **The Dunk, Ones (1v1), Story, Lanternside**, the audit's recommendation. The owner chose
+    "let it follow the player" and did not name the defaults.
+- **Grades stay honest from the first run: "An F is an F."** First-run grades are **not** softened. This declines the grade part of
+  plan item Q11 (call 5); the rest of the copy sweep stands.
+- **Not answered yet** (still the owner's): call 3 (three things called "Arena"), call 7 (one start-button colour), and calls 8 to 13.

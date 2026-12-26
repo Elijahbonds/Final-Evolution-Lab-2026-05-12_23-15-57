@@ -20,7 +20,7 @@ export const COUCH_START_LABEL = 'Couch (2–4)';
 const CouchStage = dynamicImport(() => import('./host-stage').then((m) => m.HostStage), {
   ssr: false,
   loading: () => (
-    <div className="grid min-h-screen place-items-center bg-[#05070c]"><Loader2 className="h-8 w-8 animate-spin text-[#00E5FF]" /></div>
+    <div className="grid min-h-screen place-items-center bg-[#05070c]"><Loader2 className="h-8 w-8 animate-spin text-fel-cyan" /></div>
   ),
 });
 
@@ -50,7 +50,7 @@ export function CouchStart({ modeId }: { modeId: string }) {
       href={couchHref(m)}
       data-fel-couch-start
       data-testid="couch-start"
-      className="fixed right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 flex items-center gap-1.5 rounded-full border border-[#00E5FF]/50 bg-black/70 px-3 py-1.5 font-mono text-xs font-bold text-[#00E5FF] backdrop-blur hover:bg-[#00E5FF]/15"
+      className="fixed right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 flex items-center gap-1.5 rounded-full border border-fel-cyan/50 bg-black/70 px-3 py-1.5 font-mono text-xs font-bold text-fel-cyan backdrop-blur hover:bg-fel-cyan/15"
     >
       <Users className="h-4 w-4" />
       {COUCH_START_LABEL}

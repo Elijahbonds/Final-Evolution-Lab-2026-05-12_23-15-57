@@ -34,7 +34,7 @@ export function ReferralPing() {
   }, []);
   if (!line) return null;
   return (
-    <div className="rounded-xl border border-[#FFD700]/30 bg-[#FFD700]/10 px-4 py-3 text-center text-sm text-[#FFD700]" role="status" data-referral-paid>
+    <div className="rounded-xl border border-fel-gold/30 bg-fel-gold/10 px-4 py-3 text-center text-sm text-fel-gold" role="status" data-referral-paid>
       {line}
     </div>
   );

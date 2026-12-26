@@ -5,6 +5,7 @@ import { loginPath } from '@/lib/auth/safeNext';
 import { canFlag } from '@/lib/creator/creative-card-review';
 import { ReviewBoard } from './_components/review-board';
 import { TeacherQueue } from '@/components/teach/teacher-queue';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,11 +22,11 @@ export default async function AdminReviewPage() {
   if (!canFlag(role)) redirect('/');
 
   return (
-    <div className="min-h-screen bg-[#050505] pb-24">
+    <div className="min-h-screen bg-fel-bg pb-24">
       <main className="mx-auto max-w-[1100px] px-4 py-8">
-        <h1 className="fel-heading text-3xl font-bold text-white">
-          CREATOR <span className="text-[#00E5FF]">REVIEW</span>
-        </h1>
+        <Title>
+          CREATOR <span className="text-fel-cyan">REVIEW</span>
+        </Title>
         <p className="mt-1 font-mono text-base text-white/50">
           Everything public passes here first. Approve or reject with a note; music can go into the soundtrack rotation.
         </p>

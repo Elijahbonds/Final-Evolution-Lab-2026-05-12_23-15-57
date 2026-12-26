@@ -79,7 +79,7 @@ export function ExerciseSheet({ e, tab, onClose, onUse, canAdd = false, onAdded,
         <div className={L.head}>
           <div className="min-w-0">
             <h3 className={L.title}>{e.name}</h3>
-            {e.review.status === 'draft' && <p className={`${L.section} mt-1 text-[#FFD700]/80`} data-testid="draft-badge">Draft</p>}
+            {e.review.status === 'draft' && <p className={`${L.section} mt-1 text-fel-gold/80`} data-testid="draft-badge">Draft</p>}
           </div>
           <button type="button" onClick={onClose} aria-label={SHEET_COPY.close} className={L.close}><X className="h-5 w-5" /></button>
         </div>

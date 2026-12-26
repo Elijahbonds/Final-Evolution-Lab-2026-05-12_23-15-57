@@ -1,6 +1,7 @@
 import {
   CREDITS, LICENCE_PENDING, SECTION_ORDER, SECTION_TITLES, creditsInSection, type Credit,
 } from '@/lib/credits/credits';
+import { Title } from '@/components/ui/fel/title';
 
 // HOTFIX (2026-09-24): the credits the app never had. Rendered straight from lib/credits/credits.ts, so the page and
 // the test that checks the manifests read the same list. A licence the owner is still confirming is shown as exactly
@@ -8,7 +9,7 @@ import {
 
 function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center text-[#00E5FF] hover:underline">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center text-fel-cyan hover:underline">
       {children}
     </a>
   );
@@ -43,7 +44,7 @@ export function CreditsList({ credits = CREDITS }: { credits?: Credit[] }) {
   const notices = credits.filter((c) => c.notice);
   return (
     <div>
-      <h1 className="fel-heading text-3xl font-bold text-white">CREDITS &amp; LICENCES</h1>
+      <Title>CREDITS &amp; LICENCES</Title>
       <p className="mt-2 text-base text-white/60">
         Final Evolution Lab is built on other people’s work as well as our own. These are the outside assets, models,
         motion, voices, typefaces and engines the app ships, what each is used for, and the licence it comes under.
@@ -58,7 +59,7 @@ export function CreditsList({ credits = CREDITS }: { credits?: Credit[] }) {
             {notices.map((c) => (
               <li key={c.id}>
                 <p className="text-xs text-white/50">{c.title}</p>
-                <blockquote className="mt-1 border-l-2 border-[#A855F7]/40 pl-3 text-base text-white/80">{c.notice}</blockquote>
+                <blockquote className="mt-1 border-l-2 border-fel-violet/40 pl-3 text-base text-white/80">{c.notice}</blockquote>
               </li>
             ))}
           </ul>
@@ -80,7 +81,7 @@ export function CreditsList({ credits = CREDITS }: { credits?: Credit[] }) {
 
       <p className="mt-6 text-center text-xs text-white/50">
         Something missing or wrong? Write to{' '}
-        <a href="mailto:support@finalevolutionlab.com" className="inline-flex min-h-11 items-center text-[#00E5FF] hover:underline">support@finalevolutionlab.com</a>.
+        <a href="mailto:support@finalevolutionlab.com" className="inline-flex min-h-11 items-center text-fel-cyan hover:underline">support@finalevolutionlab.com</a>.
       </p>
     </div>
   );

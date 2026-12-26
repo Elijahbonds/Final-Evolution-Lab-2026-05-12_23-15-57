@@ -138,6 +138,7 @@ import { forgetDeviceProgress, recordDeviceProgress } from '@/lib/mirror/deviceP
 import { ProgressLine } from './progress-line';
 import { ScanSaveCard } from '@/components/privacy/scan-save-card';
 import { mirrorCanSave, mirrorScanSaveOffered } from '@/lib/privacy/mirrorScanSaveOptIn';
+import { Title } from '@/components/ui/fel/title';
 
 /** What the screen panel says when a finished screen was not kept (offline, signed out, a server error). */
 const SCREEN_NOT_SAVED = 'Screen finished — it could not be saved, so nothing was paid for it.';
@@ -1044,7 +1045,7 @@ export function MirrorHarness({
   const showFrameBudget = process.env.NODE_ENV !== 'production';
 
   return (
-    <div className="relative min-h-screen bg-[#050505] text-white">
+    <div className="relative min-h-screen bg-fel-bg text-white">
       {/* One wash of colour behind the stage, so the page has a light source instead of being a flat black sheet. */}
       <div
         aria-hidden
@@ -1066,10 +1067,10 @@ export function MirrorHarness({
             <ArrowLeft className="h-[18px] w-[18px]" />
           </Link>
           <div className="min-w-0">
-            <p className="font-mono text-[12px] font-bold uppercase tracking-[0.22em] text-[#00E5FF]">The Mirror</p>
-            <h1 className="fel-heading truncate pb-[2px] text-[22px] font-black leading-tight tracking-tight text-white md:text-[26px]">
+            <p className="font-mono text-[12px] font-bold uppercase tracking-[0.22em] text-fel-cyan">The Mirror</p>
+            <Title kind="sheet" className="truncate pb-[2px]">
               {PATTERN_TITLE[pattern]}
-            </h1>
+            </Title>
           </div>
           <span
             className="ml-auto inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 font-mono
@@ -1134,14 +1135,14 @@ export function MirrorHarness({
           </p>
         )}
         {!live && !paused && scanSaveOffered && (
-          <section data-mirror-scan-save-opt-in className="-mt-1 mb-4 rounded-2xl border border-[#00E5FF]/25 bg-[#00E5FF]/[0.045] p-3">
+          <section data-mirror-scan-save-opt-in className="-mt-1 mb-4 rounded-2xl border border-fel-cyan/25 bg-fel-cyan/[0.045] p-3">
             <p className="mb-2 text-[12.5px] leading-relaxed text-white/60">
               Want Mirror progress saved to your account instead of this page only? You can turn that on here before
               this set starts.
             </p>
             <ScanSaveCard checked={scanSaveChecked} disabled={scanSaveBusy} onChange={(next) => { void setMirrorScanSave(next); }} />
             {scanSaveGranted && !scanSaveError && (
-              <p data-mirror-scan-save-on className="mt-2 text-[12px] font-semibold text-[#00FF9D]">
+              <p data-mirror-scan-save-on className="mt-2 text-[12px] font-semibold text-fel-emerald">
                 Saving is on.
               </p>
             )}
@@ -1284,7 +1285,7 @@ export function MirrorHarness({
                 ) : pattern === 'jump' ? (
                   jumps.length > 0 && (
                     <>
-                      <p className="fel-heading text-[40px] font-black leading-none text-[#FFD700]">
+                      <p className="fel-heading text-[40px] font-black leading-none text-fel-gold">
                         {Math.max(...jumps.map((j) => j.verticalCm))}
                         <span className="ml-1 text-[16px]">cm</span>
                       </p>
@@ -1361,7 +1362,7 @@ export function MirrorHarness({
               <>
                 <button
                   onClick={() => { void resume(); }}
-                  className="rounded-2xl bg-[#00E5FF] px-7 py-3 text-[14px] font-black text-black shadow-[0_10px_40px_-12px_#00E5FF]
+                  className="rounded-2xl bg-fel-cyan px-7 py-3 text-[14px] font-black text-black shadow-[0_10px_40px_-12px_#00E5FF]
                              transition-transform hover:scale-[1.02] active:scale-[0.99]"
                 >
                   Resume
@@ -1369,7 +1370,7 @@ export function MirrorHarness({
                 <button
                   onClick={endSession}
                   className="rounded-2xl border border-white/20 bg-black/50 px-6 py-3 text-[14px] font-bold text-white
-                             backdrop-blur-md transition-colors hover:border-[#FF3366]/60 hover:text-[#FF3366]"
+                             backdrop-blur-md transition-colors hover:border-fel-crimson/60 hover:text-fel-crimson"
                 >
                   End session
                 </button>
@@ -1380,7 +1381,7 @@ export function MirrorHarness({
               // with "Measure my vertical" and the jump check. Its one action is now the front door; the dunk progress
               // below (what you jumped before) stays.
               <Link href={MEASURE_VERTICAL_HREF} data-measure-vertical-primary
-                className="rounded-2xl bg-[#00E5FF] px-7 py-3 text-[14px] font-black text-black shadow-[0_10px_40px_-12px_#00E5FF]">
+                className="rounded-2xl bg-fel-cyan px-7 py-3 text-[14px] font-black text-black shadow-[0_10px_40px_-12px_#00E5FF]">
                 {MEASURE_VERTICAL}
               </Link>
             ) : !live ? (
@@ -1388,7 +1389,7 @@ export function MirrorHarness({
                 <button
                   onClick={start}
                   disabled={status === 'requesting' || status === 'loading-model'}
-                  className="rounded-2xl bg-[#00E5FF] px-7 py-3 text-[14px] font-black text-black shadow-[0_10px_40px_-12px_#00E5FF]
+                  className="rounded-2xl bg-fel-cyan px-7 py-3 text-[14px] font-black text-black shadow-[0_10px_40px_-12px_#00E5FF]
                              transition-transform hover:scale-[1.02] active:scale-[0.99] disabled:opacity-50"
                 >
                   Start session
@@ -1400,7 +1401,7 @@ export function MirrorHarness({
                 <button
                   onClick={endSession}
                   className="rounded-2xl border border-white/20 bg-black/50 px-6 py-3 text-[14px] font-bold text-white
-                             backdrop-blur-md transition-colors hover:border-[#FF3366]/60 hover:text-[#FF3366]"
+                             backdrop-blur-md transition-colors hover:border-fel-crimson/60 hover:text-fel-crimson"
                 >
                   End session
                 </button>
@@ -1486,7 +1487,7 @@ export function MirrorHarness({
         {pattern === 'pushup' && live && <SideRepCaption spec={PUSHUP_LIVE} state={pushupSession} setupLine={PUSHUP_SETUP_LINE} />}
 
         {error && (
-          <p className="mt-4 rounded-xl border border-[#FF3366]/30 bg-[#FF3366]/10 px-4 py-3 text-[13px] text-[#ff8da8]">
+          <p className="mt-4 rounded-xl border border-fel-crimson/30 bg-fel-crimson/10 px-4 py-3 text-[13px] text-[#ff8da8]">
             {error}
           </p>
         )}
@@ -1709,7 +1710,7 @@ export function MirrorHarness({
                       <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-white/50">
                         Your best · estimated
                       </p>
-                      <p className="fel-heading text-[40px] font-black leading-none text-[#FFD700]">
+                      <p className="fel-heading text-[40px] font-black leading-none text-fel-gold">
                         {Math.round(dunkProgress.best?.verticalCm ?? 0)}
                         <span className="ml-1 text-[16px]">cm</span>
                       </p>
@@ -1778,7 +1779,7 @@ export function MirrorHarness({
 
                   {dunkProgress.next && (
                     <div className="mt-5 border-t border-white/[0.06] pt-4">
-                      <p className="font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-[#00E5FF]">
+                      <p className="font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-fel-cyan">
                         Next dunk · {dunkProgress.next.family}
                       </p>
                       <p className="mt-1.5 text-[13.5px] leading-relaxed text-white/70">{dunkProgress.next.ask}</p>
@@ -1788,7 +1789,7 @@ export function MirrorHarness({
                   {dunkProgress.landed.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {dunkProgress.landed.map((f) => (
-                        <span key={f} className="rounded-md bg-[#00FF9D]/12 px-2 py-0.5 font-mono text-[12px] uppercase tracking-[0.12em] text-[#00FF9D]">
+                        <span key={f} className="rounded-md bg-fel-emerald/12 px-2 py-0.5 font-mono text-[12px] uppercase tracking-[0.12em] text-fel-emerald">
                           {f}
                         </span>
                       ))}
@@ -1798,7 +1799,7 @@ export function MirrorHarness({
               )}
 
               {dunkSaid && (
-                <p className="mb-4 text-[15px] font-bold text-[#FFD700]">{dunkSaid}</p>
+                <p className="mb-4 text-[15px] font-bold text-fel-gold">{dunkSaid}</p>
               )}
 
               {/* "estimated", not "measured" (MIRROR-COACH P1, 2026-09-25): a 2-D camera read at ~30 fps, where one frame of
@@ -1814,7 +1815,7 @@ export function MirrorHarness({
                     <li key={i} className="flex items-baseline justify-between gap-3 rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-3">
                       <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-white/50">Jump {i + 1}</span>
                       <span className="text-right">
-                        <span className="fel-heading text-[20px] font-black text-[#FFD700]">{j.verticalCm}<span className="text-[12px]">cm</span></span>
+                        <span className="fel-heading text-[20px] font-black text-fel-gold">{j.verticalCm}<span className="text-[12px]">cm</span></span>
                         <span className="mt-0.5 block font-mono text-[12px] text-white/50">{j.flightTimeMs}ms · {j.takeoff}</span>
                       </span>
                     </li>
@@ -1877,7 +1878,7 @@ export function MirrorHarness({
                   <ul className="mt-2 space-y-1.5">
                     {cueableFaults(squatFindings).map((f) => (
                       <li key={f} className="flex gap-2 text-[13px] text-white/70">
-                        <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-[#FF3366]" />
+                        <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-fel-crimson" />
                         {SQUAT_FAULT_LABEL[f]}
                       </li>
                     ))}
@@ -1963,7 +1964,7 @@ export function MirrorHarness({
                       <ul className="mt-2 space-y-1.5">
                         {(Object.entries(r.faultRepCounts) as [LungeFault, number][]).map(([id, n]) => (
                           <li key={id} className="flex gap-2 text-[13px] text-white/70">
-                            <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-[#FF3366]" />
+                            <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-fel-crimson" />
                             {repsLine(LUNGE_FAULT_LABEL[id], n, r.reps)}
                           </li>
                         ))}

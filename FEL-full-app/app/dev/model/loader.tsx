@@ -144,7 +144,7 @@ export function ModelViewer() {
     <div className="relative h-screen w-screen overflow-hidden bg-black font-mono text-xs text-white">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" />
       <div className="pointer-events-none absolute left-3 top-3 z-20 max-w-[60%] rounded bg-black/70 p-2">
-        <p className="text-white/60">DEV · model · <span className="text-[#00E5FF]">{url}</span> · {clip}</p>
+        <p className="text-white/60">DEV · model · <span className="text-fel-cyan">{url}</span> · {clip}</p>
         <p className="mt-1 text-[10px] text-white/50" id="fel-model-msg">{msg}</p>
       </div>
     </div>

@@ -53,7 +53,7 @@ export function ScanSaveAccountPanel(props: {
           className="peer sr-only"
         />
         {/* EVERY-SCREEN P8: the real checkbox is above (named by this label's words); this is its picture */}
-        <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[12px] peer-focus-visible:ring-2 peer-focus-visible:ring-[#00E5FF] ${props.optedIn ? 'border-[#00E5FF] bg-[#00E5FF]/20 text-[#00E5FF]' : 'border-white/30'} ${props.busy ? 'opacity-50' : ''}`}>{props.optedIn ? '✓' : ''}</span>
+        <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[12px] peer-focus-visible:ring-2 peer-focus-visible:ring-fel-cyan ${props.optedIn ? 'border-fel-cyan bg-fel-cyan/20 text-fel-cyan' : 'border-white/30'} ${props.busy ? 'opacity-50' : ''}`}>{props.optedIn ? '✓' : ''}</span>
         <span>{SCAN_SAVE_CONSENT_TEXT}</span>
       </label>
       {!props.optedIn && props.hasSaved ? (
@@ -62,7 +62,7 @@ export function ScanSaveAccountPanel(props: {
           data-testid="scan-save-delete"
           disabled={props.busy}
           onClick={props.onDelete}
-          className="mt-3 rounded-md border border-[#FF3366]/30 bg-[#FF3366]/10 px-3 py-1.5 text-xs font-bold text-[#FF3366]"
+          className="mt-3 rounded-md border border-fel-crimson/30 bg-fel-crimson/10 px-3 py-1.5 text-xs font-bold text-fel-crimson"
         >
           Delete my saved history
         </button>
