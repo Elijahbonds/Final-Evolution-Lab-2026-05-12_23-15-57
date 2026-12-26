@@ -513,6 +513,13 @@ yet.
   rig; none with the planter off). Aero now marks its pilot seated. 0 = the mark is ignored, exactly the old layer. Feel-check: Aero
   Aces, watch the pilot's knees through a loop.
 
+- Same group (`anim/footUndo.ts`, lane/foot-base, 2026-12-26), **NEW (on / off, no tuned number)**: `anim.footUndo` 1. A leg layer's
+  turn of the foot lasts one frame. footGlide, the crossover dip and the protect sink turn each ankle back so the foot stays flat, from
+  whatever is on the bone; no hoops clip measured moves the feet itself, so that was their own last turn and the turns piled up: in 1v1
+  and 3v3 the soles ended up facing the camera (ankles up to 180 degrees over; on the bench 6 of 6 clips, now 0 of 6). 0 = the old
+  behaviour. A body with only the posture layer on its feet (karate, the sprints, dance) is unchanged. Feel-check: 1v1, stand and dribble
+  for ten seconds, watch the shoes.
+
 **assumption:** the bounds (0 to 0.4 s) are safe, not tuned. A ranked, staked or head-to-head run reads the defaults.
 
 ## Owner calls, 2026-11-10 (delegated: "handle those 5 open calls"; lane/owner-calls-1110)

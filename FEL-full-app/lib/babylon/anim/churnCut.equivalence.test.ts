@@ -4,7 +4,9 @@
 // (tests/helpers/rigLegacy/*.churn.legacy.ts, lane/finish-release 87e4b9f0) and through the live ones, and every bone's local position,
 // rotation and world matrix must match BIT FOR BIT on every frame. No tolerance: each ToRef form is its allocating form's own maths.
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('../../feel-panel/feel', () => ({ feel: (id: string, def: number) => (id === 'anim.plantEngageSec' || id === 'anim.hipYawFold' || id === 'anim.plantReleaseSec' || id === 'anim.plantReplantEase' || id === 'anim.plantSeatedOff' ? 0 : def) }));
+// (lane/foot-base: the frozen footGlide stacked its turns of a foot no clip keys; the fix is a knob, `anim.footUndo`, held at 0 here: this
+// file proves the allocation pass. The fix has its own tests: footUndo.test.)
+vi.mock('../../feel-panel/feel', () => ({ feel: (id: string, def: number) => (id === 'anim.plantEngageSec' || id === 'anim.hipYawFold' || id === 'anim.plantReleaseSec' || id === 'anim.plantReplantEase' || id === 'anim.plantSeatedOff' || id === 'anim.footUndo' ? 0 : def) }));
 import { Vector3 } from '@babylonjs/core';
 import type { Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { firstDifference, runRigScenario, type RigImpl, type RigScenario } from '@/tests/helpers/rigEquivalence';
