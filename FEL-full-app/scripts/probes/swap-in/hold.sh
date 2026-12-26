@@ -1,5 +1,5 @@
 #!/bin/bash
-# swap-in: one gate hold of the static page ./entry.mts builds. Every job is "<tag>|<modes>|<profiles>|<who>|<feel json>":
+# swap-in: one gate hold of the static page ./entry.mts builds. Every job is "<tag>|<modes>|<profiles>|<who>|<feel json>" and, for a picture, "|<game seconds>" (5):
 #   perf-*  the phone rows (../_perf-sweep.mts, as mobileBudget.json's rows are measured); any other tag: ../one-look/shots.mts, frozen at AT game seconds
 #   (feet-*: the same picture later on, with the player's ankles written down for every frame)
 #   SITE=<dir> OUT=<dir> /home/user/wt/gate-run.sh 890 bash scripts/probes/swap-in/hold.sh 'perf-him|dunk|portrait,landscape|fresh|{"art.heroOne":3}' ...
@@ -15,13 +15,13 @@ trap 'kill $SRV 2>/dev/null; for p in "${PIDS[@]:-}"; do kill $p 2>/dev/null; do
 [ -s "$OUT/tex.txt" ] && [ ! -e "$OUT/tex.done" ] && { JOBS="$(cat "$OUT/tex.txt")" PAGE="http://127.0.0.1:$PORT/si.html" timeout 600 npx tsx "$P/swap-in/textures.mts" > "$OUT/textures-first.txt" 2>&1; [ "$(grep -c ' total ' "$OUT/textures-first.txt")" -ge 3 ] && touch "$OUT/tex.done"; }
 # ($OUT/jobs.txt, one job a line, replaces the list: a hold that waited an hour takes the list as it stands when it starts)
 [ -s "$OUT/jobs.txt" ] && { mapfile -t J < "$OUT/jobs.txt"; set -- "${J[@]}"; }
-for j in "$@"; do IFS='|' read -r tag modes profs who feel <<< "$j"; key=$(echo "$tag-$modes-$profs-$who" | tr ',@' '__'); [ -e "$OUT/$key.done" ] && continue
+for j in "$@"; do IFS='|' read -r tag modes profs who feel at <<< "$j"; key=$(echo "$tag-$modes-$profs-$who" | tr ',@' '__'); [ -e "$OUT/$key.done" ] && continue
   while [ "$(jobs -rp | grep -vx $SRV | wc -l)" -ge "${PAR:-3}" ]; do sleep 1; done
   left=$(( 860 - $(date +%s) + T0 )); need=${NEED:-230}; [[ $profs = *desktop* && $tag != perf-* ]] && need=${NEED_PC:-520}; [ $left -lt $need ] && { echo "SKIP $key"; continue; }
   f=$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "${feel:-{\}}")
   case $tag in
     perf-*) ( PAGE="http://127.0.0.1:$PORT/si.html" QUERY="?perf=off&who=$who&feel=$f" MODES=$modes PROFILES=$profs OUT="$OUT" TAG="$tag" FRAMES=1 SEED=7 RASTER=4 THROTTLE=4 SECONDS=${SECS:-6} IDLE_REAL_MS=${IDLE:-0} PLAY_CAP_S=${CAP:-240} timeout $left npx tsx "$P/_perf-sweep.mts" > "$OUT/$key.log" 2>&1 && touch "$OUT/$key.done" ) & ;;
-    *) ( export EYES=1; [[ $tag = feet-* ]] && export FEET=1 AT=${FEET_AT:-12}; PAGE="http://127.0.0.1:$PORT/si.html" QUERY="&who=$who" MODES=$modes PROFILES=$profs OUT="$OUT" TAG="$tag" FEEL="${feel:-{\}}" BUDGET_S=$left timeout $left npx tsx "$P/one-look/shots.mts" > "$OUT/$key.log" 2>&1; ls "$OUT/$tag-$modes-$profs.jpg" > /dev/null 2>&1 && touch "$OUT/$key.done" ) & ;;
+    *) ( export EYES=1; [[ $tag = feet-* ]] && export FEET=1 AT=${FEET_AT:-12}; [ -n "$at" ] && export AT=$at; PAGE="http://127.0.0.1:$PORT/si.html" QUERY="&who=$who" MODES=$modes PROFILES=$profs OUT="$OUT" TAG="$tag" FEEL="${feel:-{\}}" BUDGET_S=$left timeout $left npx tsx "$P/one-look/shots.mts" > "$OUT/$key.log" 2>&1; ls "$OUT/$tag-$modes-$profs.jpg" > /dev/null 2>&1 && touch "$OUT/$key.done" ) & ;;
   esac; PIDS+=($!); done
 for p in "${PIDS[@]:-}"; do [ -n "$p" ] && wait $p; done   # (a bare wait waits for the server)
 left=$(( 870 - $(date +%s) + T0 )); [ -n "${TEX:-}" ] && [ $left -gt 150 ] && { JOBS="$TEX" PAGE="http://127.0.0.1:$PORT/si.html" timeout $left npx tsx "$P/swap-in/textures.mts" > "$OUT/textures-$(date +%H%M).txt" 2>&1; }
