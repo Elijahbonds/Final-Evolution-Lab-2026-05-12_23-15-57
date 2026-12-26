@@ -358,6 +358,16 @@ Sizes as in `docs/PLATFORM-ROADMAP.md`: S up to a day, M 2 to 5 days, L 1 to 2 w
 
 Steps 1 to 3 are mostly switches. They are where FEL passes the coach bar on what a user can reach.
 
+**Decided (owner, fitness service card 2026-12-26)**, recorded in `docs/OWNER-DECISIONS.md`:
+
+- **Step 3 and step 9:** premium coaching and concierge launch for **adults only, with the owner as the first coach**.
+- **Money:** a coach pays a monthly fee and keeps client income: FEL takes **0% on paid coach plans, 5% on the free
+  plan**, and the coach store's 15% is retired (`lib/fees.ts`).
+- **Step 1:** the owner's steps are one ordered list in `docs/SWITCH-ON-SESSION.md`.
+- **Before step 3:** a lawyer reads `docs/LEGAL-REVIEW-PACK.md`.
+- **Step 0:** drafts are approved in batches by family, clean demos first (`docs/LIBRARY-DRAFT-BATCHES.md`); bookmarks and
+  history are kept on the device only for under-18s and on the account for adults.
+
 ### 5.5 Risks
 
 | Risk | Why it bites | What the repo already does | What is still needed |
