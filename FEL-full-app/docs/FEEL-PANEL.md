@@ -8973,3 +8973,10 @@ the iron at all, so a bad press stays a miss. 1v1 and 3v3 do not have the fault:
 three-seconds call 15 frames later. At `hoops.noCallAfterBasket` 1: none of five, the score is the same, and the ball goes where the check-up sends it. In the 1v1 no such call was seen
 in play (its three-second count starts again at the release); the rule covers it as well, because the code could reach a charge, a reach or a hand check there.
 Covered: three seconds, out of bounds, charges, reaches, hand checks and body fouls. Not covered: a clean steal, which is not a call. A call after the check-up stands.
+
+## rig-bar-hang: the rim hang of the finished players (group "Art · players", lane/rig-bar-hang, 2026-12-26)
+
+No new knob: it is part of `anim.rigExtras` (still 0), and only a body with finger bones has it. At 1 a dunker who earns a hang stops in front of the ring, takes it with both hands, keeps
+facing it and comes down where he hung. **Numbers it brings with it at 1** (`RIM_GRIP` in `lib/babylon/anim/rimReach.ts`, by eye): the head stays 0.42 m in front of the ring's middle on
+every such dunk, hang or not, so he also lands up to about half a metre further out than before; the way down after a hang runs at 0.7 of its pace (0.21 s becomes 0.30 s).
+What happens to the shot, the score and the time of the slam is the same. At 0: everything as before, also his half turn under the ring, which is an old fault of every body.
