@@ -2915,3 +2915,51 @@ not "fix" it again.
 
 - The finished characters' two-handed hang (`anim.rigExtras`, off) faces the board the whole time. The owner sees it with and without the
   turn before it goes on.
+
+## Chapter 2's words, brought over from `claude/bold-mayer-in5glq` (coordinator, 2026-12-26)
+
+The owner gave and approved these on 2026-12-25 in another session. This branch had switched the chapter on without them, so it showed "…" for
+the open lines. Only the story part of that branch is here; the rest (5-on-5, the game server, the outfits, the courts' hours and sound) still
+waits there. The two sections below are that branch's record, copied as written; where they say "on this branch" they mean that one.
+
+### The remaining story answers (same interview, 2026-12-25)
+
+- **The mentor is The Timekeeper. The friend is Dez.**
+- **The storm names are approved as they stand:** the Downpour, Drizzle, Gust, Storm Skitter.
+- **The board of people you helped is The Lifted.**
+- **Chapter 2's three open lines, the owner's picks:**
+  - The court (the owner's own words, typed): "First Dunk, one side is 2 inches lower than regulation, only those who tried to dunk on it
+    would know." `assumption:` it is spoken as "My first dunk was on this rim. One side sits two inches lower than regulation. Only the ones
+    who tried to dunk on it would know." — the wording waits for the owner's yes on the script page.
+  - The Timekeeper: "I've seen this storm before. It doesn't stop. You learn to play in it."
+  - Dez: "Me? I've never even made one."
+- **Not approved yet:** Chapter 2's words as a whole, and turning `story.ch2` on. The owner asked to see the whole script first. Nothing in
+  the chapter's files has been changed; it stays off.
+
+### Chapter 2 approved and turned on (same interview, 2026-12-25; carried out on a worktree branch off `claude/bold-mayer-in5glq`)
+
+- **2026-12-25, owner:** "I approve this story." Written after reading the whole Chapter 2 script, as shown. This closes the two points the
+  section above lists as "Not approved yet".
+- **The words are placed, exactly as shown.** `lib/adventure/story/chapters/02-stormside.json` is `placeholder: false` and cites
+  `owner 2026-12-25 (interview)` (names.ts `OWNER_CARD_2026_12_25`); `ch2-index.json` carries the title, the cast (The Timekeeper, Greyside,
+  Dez) and the "to be continued" line. The court line is the spoken wording the script page showed ("My first dunk was on this rim. One side
+  sits two inches lower than regulation. Only the ones who tried to dunk on it would know."), so the `assumption:` above is settled.
+  `story/data.test.ts` pins every line, objective, choice and the end card word for word.
+- **The names are in the owner-name set** (names.ts `CH2_NAMES`): Chapter 2 — Play Through It, Greyside, The Timekeeper, Dez, The Downpour,
+  Drizzle, Gust, Storm Skitter, and The Lifted (recorded only: nothing is built for it yet).
+- **`story.ch2` 0 → 1 on this branch.** `assumption:` "I approve this story" answered a question that asked for both the approval and the
+  switch; it is one knob and reversible (0 puts the story back to Chapter 1 only).
+- **Left as approved, flagged:** Dez says "Me? I've never even made one." in beat 17, after making a basket in beat 16. The owner saw the
+  script in that order.
+- **Not asked about then, so still marked:** the rim anchor's name (`[PLACEHOLDER] Rim`), and the three callers' labels
+  (`[REAL-LIFE SLOT: …]`, which a player reads as "…": the slots stay fictional and no line was written for them).
+- **Fixed with it:** finishing Chapter 1 now goes on to Chapter 2 in the same session (dismissing the end card starts it); before, Chapter 2
+  began only after a reload. The end card's button still reads "Keep exploring": its wording when a next chapter follows is the owner's.
+- **For the owner to know:** the chapter-pay rule of 2026-12-17 (once per chapter per account: 2,000 XP, 300 season XP, 100 Lab Credits, one
+  cosmetic) lists Chapter 2 already, so wherever that pay is switched on, finishing Chapter 2 pays it. Chapter 2's own beats pay nothing.
+  Nothing about pay was changed here.
+- **Not seen on a screen.** Checked by tests and the headless playthrough only (Chapter 1 then Chapter 2 in one session, start to end).
+
+**Later the same day, the owner:** the callers' words are "Homework, a shift, your little brother" (placed as "Homework", "Your little brother
+needs picking up", "A shift at the store"); the end card's button reads "Next chapter" when one follows; Chapter 2's reward is the Stormside
+Headband and Chapter 1's is the Stonerise Wristband.
