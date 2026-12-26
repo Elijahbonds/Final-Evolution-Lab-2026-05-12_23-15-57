@@ -17,7 +17,7 @@ const player = (l: Look = {}, body: HeroBodyAnswer = IN): PlayerIdentity => iden
 const wear = (id: PlayerIdentity | null) => heroOneFor(id).wear;
 
 describe('nobody chose anything', () => {
-  it('a guest gets the body as made', () => { expect(heroOneFor(identityFrom(null, GUEST, null))).toEqual({ wear: 'own', why: [] }); });
+  it('a guest gets the body as made, with the library’s cut on it; made whole where this device cannot recolour it', () => { expect([heroOneFor(identityFrom(null, GUEST, null)), heroOneFor(identityFrom(null, GUEST, null), undefined, { paint: false })]).toEqual([{ wear: 'dress', why: [] }, { wear: 'own', why: [] }]); });
   it('a new account wears it in the skin tone its Closet shows, in the three free starters', () => { expect(wear(player())).toBe('dress'); expect(neverChanged(player())).toBe(true); });
   it('and one whose equipped card only colours the ring', () => {
     const id = identityFrom(closet({ skinCardId: 'c1' }, [{ id: 'c1', displayName: 'X', accent: '#FF3366', mode: 'dunk' }]), IN, null);
@@ -110,8 +110,8 @@ describe('a woman (lane/swap-in)', () => {
     expect([wear(player({}, HER)), wear(player({ face: { skinTone: SKIN_TONES[0] } }, HER)), wear(player({ equipped: { shoes: 'shoes_evo' } }, HER)), wear(player({}, { ...HER, frame: { heightScale: 94 } }))]).toEqual(['dress', 'dress', 'dress', 'dress']);
     expect(heroOneFor(player({}, HER), HERO_ONE_CAN).wear).toBeNull(); expect(neverChanged(player({}, HER))).toBe(true);
   });
-  it('keeps her braids under the style every account starts with; he has his own cut only for his own style', () => {
-    expect(['Box Braids', 'Fade', 'Taper'].map((s) => ownsCut(CAST_ONE_CAN, s))).toEqual([false, true, false]); expect(['Box Braids', 'Fade', 'Taper'].map((s) => ownsCut(HERO_ONE_CAN, s))).toEqual([false, true, false]);
+  it('keeps her braids under the style every account starts with; he wears the library’s cut for every style', () => {
+    expect(['Box Braids', 'Fade', 'Taper'].map((s) => ownsCut(CAST_ONE_CAN, s))).toEqual([false, true, false]); expect(['Box Braids', 'Fade', 'Taper'].map((s) => ownsCut(HERO_ONE_CAN, s))).toEqual([false, false, false]);
   });
 });
 it('a bought or earned garment shows in its own colour with nobody picking one; what an account is born in stays as made', () => {

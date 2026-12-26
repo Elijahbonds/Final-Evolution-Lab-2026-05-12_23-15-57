@@ -37,7 +37,7 @@ describe('the answer', () => {
     for (const p of ['nowhere', 'library', 'toString', '', null, undefined]) expect(heroOneHere(p, 3), String(p)).toBe(false);
   });
   it('a finished body always has today’s behind it, and the device’s own file', () => {
-    expect(bodyFor({ id: GUEST, place: 'onevone', tier: 'mobile', on: 2 })).toEqual({ url: HERO_ONE_MOBILE_URL, fallback: KIT_BODY_URL.male, finished: true, wear: 'own', why: [] });
+    expect(bodyFor({ id: GUEST, place: 'onevone', tier: 'mobile', on: 2 })).toEqual({ url: HERO_ONE_MOBILE_URL, fallback: KIT_BODY_URL.male, finished: true, wear: 'dress', why: [] });
     expect(bodyFor({ id: GUEST, place: 'onevone', tier: 'high', on: 1 }).url).toBe(HERO_ONE_URL);
   });
   it('a player who chose a woman’s body gets the finished woman by the same rule, today’s woman behind her (lane/swap-in)', () => {

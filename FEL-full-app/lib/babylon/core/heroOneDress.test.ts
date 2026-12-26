@@ -34,8 +34,8 @@ describe.each([['desktop', 'kit-male', 'hero_one', HERO_ONE_URL], ['mobile', 'ki
   const id = (face: object = {}, palette: Record<string, string> | null = null): PlayerIdentity => player(face, palette, sex);
   it('every material it dresses is found by name, and the shared file’s own materials are never written', async () => {
     const b = await up(url, tier), d = dressHeroOne(b.body, id({ skinTone: SKIN_TONES[0], eyeColor: '#3A5A7A' }, { jersey: '#B0202A' }), b.scene, tier);
-    expect(d).toEqual(tier === 'mobile' ? { hair: sex === 'kit-male' ? 'Fade' : 'own', skin: 1, cloth: 1 }   /* (his phone file's own cut is a block with a hard edge: a phone wears the library's Fade; owner's coordinator, 2026-12-25) */
-      : { hair: 'own', skin: 2, cloth: 4 });
+    // (his file's own cut has a hard edge at the back and the temple: he wears the library's Fade, as she can; coordinator, 2026-12-26)
+    expect(d).toEqual({ hair: sex === 'kit-male' ? 'Fade' : 'own', ...(tier === 'mobile' ? { skin: 1, cloth: 1 } : { skin: 2, cloth: 4 }) });
     expect([kind(b.mat('skin')), kind(b.mat('eyes')), kind(b.mat(`jersey.${kit}`))]).toEqual(['skin', 'eyes', 'cloth']);
     expect(paintOf(b.mat('skin'))!.tone).toEqual(skinAlbedo(linearOf(SKIN_TONES[0])));
     for (const m of b.shared) expect((m as unknown as { pluginManager?: { getPlugin(n: string): unknown } })?.pluginManager?.getPlugin('FELHeroPaint') ?? null).toBeNull();

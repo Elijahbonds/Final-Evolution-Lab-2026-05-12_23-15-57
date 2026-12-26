@@ -17,8 +17,25 @@ import { partsOn, syncParts } from './renderParts';
 import { shapeGeo, swingGeo } from './shapes';
 import {
   CHAIN_FLOATS, SWING_MAX_ANGLE, SWING_MAX_CHAINS, SWING_SEGMENTS, chainWeights, rotationTo, springFor, springStep, stepSwing, stepsFor,
-  SWING_FRAME_PATH, swingRigCount, type SwingRig,
+  SWING_FRAME_PATH, buildSwingRig, disposeSwingRig, swingRigCount, type SwingRig,
 } from './swing';
+
+describe('a chain placed on a body (lane/builder-bar)', () => {
+  it('never hangs further into it than where it lay, whichever way the bone it hangs from turns; off the body it swings as before', () => {
+    const scene = new Scene(new NullEngine()), root = new TransformNode('root', scene), back = new TransformNode('back', scene), neck = new TransformNode('neck', scene); back.parent = root; neck.parent = back; back.position.y = 1; neck.position.y = 0.4;
+    const world = (n: TransformNode): Matrix => { root.computeWorldMatrix(true); back.computeWorldMatrix(true); neck.computeWorldMatrix(true); return n.getWorldMatrix().clone(); }, atNeck = world(neck), atBack = world(back);
+    const item = (on: boolean) => ({ part: sanitizePart({ id: 'h', shape: 'strand', bone: 'Neck', pos: [0, 0, 0], rot: [0, 0, 0], scale: [1, 3, 1], colour: '#FFFFFF', finish: 'matte', mirror: false, swing: 0.4 })!, mirrored: false, m: Matrix.Translation(0, 0, -0.1), node: neck, restNode: atNeck,
+      geo: { positions: [0, 0, 0, 0, -0.1, 0, 0.01, 0, 0], normals: [0, 0, -1, 0, 0, -1, 0, 0, -1], indices: [0, 1, 2] }, colours: Array(12).fill(1), ...(on ? { on: { node: back, restNode: atBack, out: [0, 0, -1] as const } } : {}) });
+    const tip = (on: boolean, bow: number, nod: number): number => {
+      back.rotation.set(bow, 0, 0); neck.rotation.set(nod, 0, 0); world(neck); const { rig } = buildSwingRig(root, [item(on)] as never, () => null as never, `t${on}`); back.rotation.set(bow, 0, 0); neck.rotation.set(nod, 0, 0); world(neck); for (let i = 0; i < 400; i++) stepSwing(rig, 1 / 60); rig.skeleton.prepare(true);
+      const b = rig.chains[0].bones, at = Vector3.TransformCoordinates(new Vector3(0, -0.3, 0), b[0].getLocalMatrix()), p = Vector3.TransformCoordinates(at, world(back).invert()); disposeSwingRig(rig); return -p.z;   // how far behind the back's own middle the end of it hangs
+    };
+    expect(tip(true, 0, 0)).toBeCloseTo(0.1, 2);
+    expect(tip(false, 0.3, -0.4)).toBeLessThan(0.05); expect(tip(true, 0.3, -0.4)).toBeGreaterThan(0.098);   // bent forward, the head up: it went into the back
+    expect(tip(true, -0.3, 0.2)).toBeCloseTo(tip(false, -0.3, 0.2), 3); expect(tip(true, -0.3, 0.2)).toBeGreaterThan(0.1);
+    scene.dispose();
+  });
+});
 
 describe('the spring (pure)', () => {
   it('settles on its target, damped (no overshoot past 35 %), and never blows up at the slowest step', () => {

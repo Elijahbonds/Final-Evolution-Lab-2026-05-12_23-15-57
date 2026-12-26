@@ -19,7 +19,7 @@ import { clearHair, scalpInk, syncHair, type HairSummary } from '../creator/hair
 import { headFieldOf } from '../creator/hair/headField';
 import { SCALP_PX, scalpPicture } from '../creator/hair/scalpPaint';
 import { BROW_PLACE, BROW_STYLES, PHONE_FACE } from './finishedBrows';
-import { darkHair, accentChosen, canFor, colourChosen, ownsCut, type HeroCan } from './heroOneWho';
+import { accentChosen, canFor, colourChosen, ownsCut, type HeroCan } from './heroOneWho';
 import { clothAlbedo, linearOf, MAX_ZONES, NAME_WIDE, NAPE_THIN, numberRect, paintOf, PANEL_SHADE, panelOn, printTexture, SCALP_SHADE, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroPaintPlugin, type HeroSheet, type HeroZone, type Rect, type RGB } from './heroOnePaint';
 import { underHijab, wearOnSkin } from './finishedAcc';
 import { applyProportions, dressPackTop, type PlayerIdentity } from './playerIdentity';
@@ -31,7 +31,7 @@ import { packOn, wearPack } from './finishedPack';
 import { asOver, finishedRef, type FinishedRef, hideOn, paintPages, shapedRef, wholeIndices, type KitPart } from './finishedRef';
 import { playContextOf, playScales } from './playFrame';
 import { finishedPaintOf, type PaintOver } from '../creator/paint/renderPaint';
-import type { Atom } from '../creator/paint/bodyChart';
+import { ATOMS, type Atom } from '../creator/paint/bodyChart';
 
 /** hero-one's own sheets (scripts/avatar/hero-one/build.py: WHITE, INK, TEAL; the places measured off its two files, 2026-12-24). A file that
  *  carries `extras.felDress` on a material says its own. */
@@ -162,7 +162,7 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
   const weights = shapeAmounts(finishedFace(id)); wearShapes(body.meshes, weights);
   const own_ = hairCover(doc, { accessories: id.accessories, wornParts: id.wornParts }), cover = own_ === 'none' && id.accessories?.includes('wideband') ? 'compress' : own_, x = doc?.hair;   // (hair lies flat under either band)
   // this file's own cut stays for the style it stands for, bare or under a band; anything that covers or changes the hair takes it off
-  const own = ownsCut(can, f.hairStyle, x?.picked) && (!phone || !!can.ownHairOnPhone) && (!can.ownHairDark || darkHair(f.hairColor)) && !x?.colour2 && !x?.acc?.length && !hidden.hair && cover !== 'hide', shape = Object.entries(weights).filter(([, v]) => v);
+  const own = ownsCut(can, f.hairStyle, x?.picked) && !x?.colour2 && !x?.acc?.length && !hidden.hair && cover !== 'hide', shape = Object.entries(weights).filter(([, v]) => v);
   const hairKey = JSON.stringify([f.hairStyle, f.hairColor, x ?? null, hidden, cover, shape]);
   if (hairKey !== w.hairKey) { w.hairKey = ''; dressHair(body, id, scene, own, cover, weights, out); w.hairKey = hairKey; w.hair = out.hair; } else out.hair = w.hair;
   shave(body.meshes, phone, !own && !hidden.head, scene);
@@ -180,8 +180,9 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
   const worn = body.meshes.filter((m): m is Mesh => m instanceof Mesh && isWorn(m) && !isOwnCut(m) && m.material instanceof PBRMaterial).map((mesh) => ({ mesh, zones: wornZones(mesh, phone) }));
   for (const m of body.meshes) { if (isOwnCut(m)) m.isVisible = own; else if (HEAD_PARTS.test(m.name)) m.isVisible = !(hidden.head || (hidden.eyes && /eyes/.test(m.name))); }
   const built = (R?.body.metadata as { felClothHide?: Uint8Array } | null)?.felClothHide ?? null, cloth = built && pack ? built.map((v, i) => v | pack.hide[i]) : built ?? pack?.hide ?? null;
-  if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}`);
-  if (R) wearOnSkin(root, R.body, id.accessories ?? [], colours.accent, phone, scene, 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined, f.hairStyle === 'Hijab' && !hidden.hair && !hidden.head && cover !== 'hide' ? { hex: HEX6.test(f.hairColor) ? f.hairColor : '#1C1614', under: underOf(R, kit.has('tops'), cloth), key: `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}` } : null);
+  const hijab = f.hairStyle === 'Hijab' && !hidden.hair && !hidden.head && cover !== 'hide';   // (fitted: the ears are flat under it, not two bumps in it)
+  if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears || hijab ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}`);
+  if (R) wearOnSkin(root, R.body, id.accessories ?? [], colours.accent, phone, scene, 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined, hijab ? { hex: HEX6.test(f.hairColor) ? f.hairColor : '#1C1614', under: underOf(R, kit.has('tops'), cloth), ear: Uint8Array.from(R.atom, (a) => Number(ATOMS[a] === 'ears')), key: `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}` } : null);
 }
 const HEX6 = /^#[0-9a-f]{6}$/i;
 /** Which of the one skin's vertices a top covers: the file's own jersey (its `Body_under`), or the garment worn in its place. */

@@ -16,10 +16,12 @@ const BACK = 0.008;
 const swingFrom = (L: Ctx['k']['L']): number => Math.max(L.neckTop - 0.006, L.chin.y + 0.025);
 /** At the nape the paint runs further out from under them, as a barber leaves it: how much further in the cards begin there. */
 const nape = (q: { a: number }): number => 0.012 * smooth(98, 128, deg(q.a));
+/** A fade that looks even: ink is mixed in light, where half of it still looks like skin, so a fade that fell evenly there ended in a step under the hair. */
+const seen = (f: number): number => 1 - Math.max(0, 1 - f) ** 2.2;
 /** Hair painted on the scalp itself (scalpPaint.ts), the way the finished pair's was: solid under the hair, a few millimetres of soft edge at the line, thinning down a fade. */
 function painted(c: Ctx, S: Scalp, o: { fade?: (q: Spot) => number; most?: number; seam?: (p: V3) => number; reach?: number } = {}): void {
   c.g.skin = (a, b, p) => { if (p[1] < S.low(a) - 0.02) return 0; const e = S.edge(a, b, p); if (e < -0.006) return 0; const q: Spot = { a, b, d: norm(p), p, r: len(p), e, y: p[1] };
-    return (o.most ?? 0.96) * smooth(-0.005, (o.reach ?? 0.009) + nape(q), e + 0.6 * Scalp.ragged(p)) * (o.fade?.(q) ?? 1) * (o.seam?.(p) ?? 1); };
+    return (o.most ?? 0.96) * smooth(-0.005, (o.reach ?? 0.009) + nape(q), e + 0.6 * Scalp.ragged(p)) * seen(o.fade?.(q) ?? 1) * (o.seam?.(p) ?? 1); };
 }
 /** Short fine hairs across the hairline, from one temple to the other: no head of hair starts on a drawn line. They grow just outside it and lie back into the hair. */
 function shorts(c: Ctx, S: Scalp, skip?: (q: Spot) => boolean): void {

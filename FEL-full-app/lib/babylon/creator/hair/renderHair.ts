@@ -354,9 +354,9 @@ function topsOf(geo: HairGeo, ci: number): Map<number, number> {
 }
 
 /** Build the sway mesh: every chain's vertices in its own shape space (y down the chain), on the creator's swing rig. */
-function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colours: Float32Array, mat: PBRMaterial, name: string, sideOrientation: number, joints: HeadField['joints'] | null = null): HairState['sway'] {
+function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colours: Float32Array, mat: PBRMaterial, name: string, sideOrientation: number, H: HeadField | null = null): HairState['sway'] {
   if (!geo.chains.length) return null;
-  const frames = rigFrames(skeleton, root);
+  const frames = rigFrames(skeleton, root), joints = H?.joints ?? null;
   if (!frames) return null;
   const items: Parameters<typeof buildSwingRig>[1] = [];
   const order: number[] = [];
@@ -401,8 +401,11 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
       if (a != null && b != null && c != null) indices.push(a, b, c);
     }
     if (!indices.length) return;
+    // whole strands lie on the back (or the chest): with the head up and the body bent forward they went into it, and the skin over the collar showed in notches between them
+    const back = H && ch.from != null ? pinOn.find((q) => q.j === joints!.spine2) : null, front = H ? Math.sign([0, 1, 2].reduce((q, j) => q + (ch.root[j] - H.c[j]) * H.Z[j], 0)) || -1 : -1;
+    const off = back ? Vector3.TransformNormal(new Vector3(H!.Z[0] * front, H!.Z[1] * front, H!.Z[2] * front), toRoot) : null, on = off ? { node: back!.node, restNode: back!.restNode, out: [off.x, off.y, off.z] as const } : undefined;
     order.push(...own);
-    items.push({ part: chainPart(ch.swing, sy, ch.attach), mirrored: false, m, node, restNode, geo: { positions, normals, indices }, colours: cols, pin: pinOn.length ? pin : undefined });
+    items.push({ part: chainPart(ch.swing, sy, ch.attach), mirrored: false, m, node, restNode, geo: { positions, normals, indices }, colours: cols, pin: pinOn.length ? pin : undefined, on });
   });
   if (!items.length) return null;
   const { rig, meshes } = buildSwingRig(root, items, () => mat, name, pinOn);
@@ -510,7 +513,7 @@ export function syncHair(
       mesh.setBoundingInfo(new BoundingInfo(mn, mx, mesh.computeWorldMatrix(true)));
       st.mesh = mesh;
     }
-    st.sway = buildSway(root, body.skeleton, geo, colours, mat, `HairSway_${root.uniqueId}`, body.sideOrientation, opts.fit ? H.joints : null);
+    st.sway = buildSway(root, body.skeleton, geo, colours, mat, `HairSway_${root.uniqueId}`, body.sideOrientation, opts.fit ? H : null);
     st.geo = geo; st.geoKey = key; st.colourKey = colourKey;
     rebuilt = true;
   } else if (st.colourKey !== colourKey) {

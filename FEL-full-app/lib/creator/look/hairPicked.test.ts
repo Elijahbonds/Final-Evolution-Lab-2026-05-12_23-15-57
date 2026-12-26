@@ -57,7 +57,7 @@ describe('the style every account is born with', () => {
     for (const bad of [1, 'yes', {}, false, null]) expect(sanitizeCreatorDoc({ ...emptyCreatorDoc(), hair: { picked: bad } })?.hair).toBeUndefined();
     const d = pickHair(withHairExtras(emptyCreatorDoc(), { beard: 'full' }), 'Fade'); expect(d.hair).toEqual({ beard: 'full', picked: true }); expect(pickHair(d, 'Afro').hair).toEqual({ beard: 'full' }); expect(isEmptyCreatorDoc(pickHair(pickHair(emptyCreatorDoc(), 'Fade'), 'Afro'))).toBe(true);
   });
-  it('his own cut is the same cut, picked or not', () => { expect([ownsCut(HERO_ONE_CAN, 'Fade'), ownsCut(HERO_ONE_CAN, 'Fade', true)]).toEqual([true, true]); });
+  it('no style stands for his file’s own cut: his Fade is the library’s, as hers is, picked or not', () => { expect([ownsCut(HERO_ONE_CAN, 'Fade'), ownsCut(HERO_ONE_CAN, 'Fade', true), styleWorn(HERO_ONE_CAN, 'Fade')]).toEqual([false, false, 'Fade']); });
   it('box braids are the library’s on her too, and her own hair is one tap away again from any style', () => {
     expect(ownsCut(CAST_ONE_CAN, 'Box Braids')).toBe(false); expect(ownsCut(CAST_ONE_CAN, 'Braided Ponytail')).toBe(false); expect(HAIR_STYLES as readonly string[]).not.toContain(OWN_BRAIDS);
     for (const from of ['Locs', 'Fade', 'Box Braids']) { const f = JSON.parse(JSON.stringify(tapped({}, from))) as StoredFace, back = { ...f, hairStyle: BORN_STYLE, creator: withHairExtras(f.creator ?? emptyCreatorDoc(), { picked: null }) }; expect(worn(f)).toBe(from); expect(worn(holdCreatorOver(back))).toBe(OWN_BRAIDS); }

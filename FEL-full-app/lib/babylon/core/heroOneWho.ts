@@ -25,14 +25,10 @@ export interface HeroCan {
   ready?: boolean;
   /** the kit body it stands in for */
   sex: HeroBodyKind;
-  /** the catalogue's hair style its own modelled hair stands for */
-  ownHair: string;
+  /** the hair style its own modelled hair stands for. None: every style on it, the one it was made with too, is the library's (his file's fade ends in a hard edge at the back and the temple, and its sides are painted black) */
+  ownHair?: string;
   /** the style every account starts on (the catalogue's default) shows as its own cut too: see CAST_ONE_CAN */
   startsOwn?: boolean;
-  /** the file's own hair is worn on a phone too. Without it a phone wears the library's cut of that name (his phone file's fade is a block with a hard edge) */
-  ownHairOnPhone?: boolean;
-  /** the file's own hair is worn in dark colours only: its sides are painted black on the skin, and under a fair or bright top they stayed so. In those the library's cut of that name is worn */
-  ownHairDark?: boolean;
   /** the styles the code-built hair fits on its head (looked at one by one in 1v1; docs/HERO-CLOSET.md) */
   builtHair: ReadonlySet<string>;
   /** garments with a cut of their own that nothing on this body stands for yet: whoever wears one keeps today's body */
@@ -54,7 +50,6 @@ export interface HeroCan {
 /** hero-one, the 1v1 man. */
 export const HERO_ONE_CAN: HeroCan = {
   sex: 'kit-male',
-  ownHair: 'Fade', ownHairDark: true,
   // lane/builder-bar, 2026-12-25: every style. The painted stubble comes off with the made cut where the file brings a face without it (`clean`)
   builtHair: new Set(HAIR_STYLES),
   frame: true, faces: true, layers: true, eyes: true, beards: new Set(BEARD_STYLES),
@@ -72,16 +67,14 @@ export const OWN_BRAIDS = 'Cornrow Ponytail';
 /** cast-one, the finished woman (docs/CAST-ONE.md): her file and her looks are asked for as his are. `startsOwn` (lane/swap-in), assumption: every account
  *  is born with the hair style 'Fade' saved on it, so on a woman's account 'Fade' nearly always means nobody picked a hair style, and she keeps the
  *  braids she was made with. A woman who wants the cut has 'Taper', 'Drop Fade' and 'High-Top Fade'. */
-export const CAST_ONE_CAN: HeroCan = { ...HERO_ONE_CAN, sex: 'kit-female', ownHair: OWN_BRAIDS, startsOwn: true, ownHairOnPhone: true, ownHairDark: false };
+export const CAST_ONE_CAN: HeroCan = { ...HERO_ONE_CAN, sex: 'kit-female', ownHair: OWN_BRAIDS, startsOwn: true };
 /** The finished body that stands in for this one, or none. */
 export function canFor(kind: HeroBodyKind | null | undefined): HeroCan { return kind === 'kit-female' && CAST_ONE_CAN.ready !== false ? CAST_ONE_CAN : HERO_ONE_CAN; }
 /** Does this style show as the hair the body was made with? `picked`: the player picked it (doc.hair.picked), so the style accounts are born with is the
  *  cut it names, and no longer her own hair. */
-export function ownsCut(can: HeroCan, style: string, picked = false): boolean { return same(style, can.ownHair) || (!!can.startsOwn && !picked && same(style, defaultFace().hairStyle)); }
-/** A dark hair colour: black to mid brown (#6B4423 is; a dyed red, a blue, a blond, a grey are not). assumption: the line, by eye. */
-export function darkHair(hex: string | undefined): boolean { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? ''); return !m || Math.max(...m.slice(1).map((x) => parseInt(x, 16))) < 125; }
+export function ownsCut(can: HeroCan, style: string, picked = false): boolean { return (!!can.ownHair && same(style, can.ownHair)) || (!!can.startsOwn && !picked && same(style, defaultFace().hairStyle)); }
 /** The style a body shows for a saved one: what the Closet names and marks as worn. */
-export function styleWorn(can: HeroCan, style: string, picked = false): string { return ownsCut(can, style, picked) ? can.ownHair : style; }
+export function styleWorn(can: HeroCan, style: string, picked = false): string { return ownsCut(can, style, picked) ? can.ownHair ?? style : style; }
 
 export interface HeroVerdict { wear: 'own' | 'dress' | null; why: string[] }
 
@@ -145,7 +138,8 @@ export function accentChosen(id: PlayerIdentity, palette: PlayerIdentity['palett
 export function heroOneFor(id: PlayerIdentity | null, can: HeroCan = canFor(id?.body), opts: { paint?: boolean } = {}): HeroVerdict {
   if (!id || id.unread) return { wear: null, why: ['the saved look could not be read'] };
   if (id.body !== can.sex) return { wear: null, why: [id.body === 'scan' ? 'the owner’s scan body' : 'a body no finished one stands for yet'] };
-  if (!id.custom && neverChanged(id)) return { wear: 'own', why: [] };
+  // (a file whose own hair no style stands for is dressed even so: its hair comes from the library)
+  if (!id.custom && neverChanged(id)) return { wear: can.ownHair || opts.paint === false ? 'own' : 'dress', why: [] };
   const why: string[] = [], f = id.face, d = defaultFace();
   if (opts.paint === false) why.push('this device cannot recolour the finished body');
   if (framed(id) && !can.frame) why.push('their own height or build');

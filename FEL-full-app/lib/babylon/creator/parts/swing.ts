@@ -157,6 +157,8 @@ export interface SwingChain {
   k: number; c: number; swing: number;
   /** whether this chain simulates (the phone's cap) */
   live: boolean;
+  /** the body it was placed lying on (lane/builder-bar): where the chain lay on it, in that bone's space, and the way off it. It never hangs further in than that. */
+  on?: { node: TransformNode; m: Matrix; out: Vector3 };
 }
 
 export interface SwingRig {
@@ -191,12 +193,15 @@ const tierOf = (scene: Scene): 'desktop' | 'mobile' => ((scene.metadata as { fel
 
 // scratch (no per-frame allocation)
 const M1 = new Matrix(), M2 = new Matrix(), INV = new Matrix(), LOC = new Matrix();
+const K1 = new Matrix(), OFF = new Vector3();
 const Q = new Quaternion(), AXIS = new Vector3(), T = new Vector3(), ONE = new Vector3(1, 1, 1), P = new Vector3(), G = new Vector3();
 const ROT = new Float32Array(2);
+/** The furthest a chain is turned to stay off the body (radians). */
+export const SWING_MAX_LIFT = 0.8;
 
 /** Build the swing rig for these chains on a body: a skeleton, and one skinned mesh per finish holding their geometry. */
 export function buildSwingRig(
-  root: TransformNode, items: { part: CreatorPart; mirrored: boolean; m: Matrix; node: TransformNode; restNode: Matrix; geo: Geo; colours: number[]; pin?: number[] }[],
+  root: TransformNode, items: { part: CreatorPart; mirrored: boolean; m: Matrix; node: TransformNode; restNode: Matrix; geo: Geo; colours: number[]; pin?: number[]; on?: { node: TransformNode; restNode: Matrix; out: readonly [number, number, number] } }[],
   // `m`: the placement at scale 1 (the chain's frame); the part's own scale is applied to its vertices here
   // `pins`: body bones a chain's vertices may stay on in part (item.pin), so hair that hangs leaves the head without a step
   material: (f: Finish) => Material, name: string, pins: readonly { node: TransformNode; restNode: Matrix }[] = [],
@@ -221,6 +226,7 @@ export function buildSwingRig(
     chains.push({
       part: it.part, mirrored: it.mirrored, m: it.m.clone(), node: it.node, bones, sign: ax.sign, seg, rest: new Float32Array(3), k, c, swing,
       live: ci < SWING_MAX_CHAINS[tier],
+      ...(it.on ? { on: { node: it.on.node, m: attach.multiply(it.on.restNode.clone().invert()), out: Vector3.TransformNormal(new Vector3(it.on.out[0], it.on.out[1], it.on.out[2]), it.on.restNode.clone().invert()) } } : {}),
     });
     let f = perFinish.get(it.part.finish);
     if (!f) { f = { geo: { positions: [], normals: [], indices: [] }, colours: [], idx: [], wts: [] }; perFinish.set(it.part.finish, f); }
@@ -294,6 +300,30 @@ function gravityIn(ch: SwingChain, root: TransformNode, out: Vector3): Vector3 {
   return out.normalize();
 }
 
+/**
+ * How far a chain has to turn (radians, about the axis that takes it straight off the body) so that no part of it hangs further into the body than where it was placed on it.
+ * `chain` takes the chain's own space to the world, now; `rx`, `rz` its swing. The way off the body, in the chain's own x and z, goes to ROT.
+ */
+function liftOff(ch: SwingChain, on: NonNullable<SwingChain['on']>, chain: Matrix, rx: number, rz: number): number {
+  chain.invertToRef(INV);
+  on.node.getWorldMatrix().multiplyToRef(INV, K1);
+  Vector3.TransformNormalToRef(on.out, K1, OFF);
+  const flat = Math.hypot(OFF.x, OFF.z);
+  if (flat < 0.3 * OFF.length() || flat < 1e-6) return 0;   // (it hangs along the way off: nothing to turn)
+  const nx = OFF.x / flat, nz = OFF.z / flat, long = ch.seg * SWING_SEGMENTS, a = Math.hypot(rx, rz), q = a > 1e-6 ? Math.sin(a) / a : 1;
+  const out = ch.sign * (rx * nz - rz * nx) * q;             // how far off a point one unit down the chain hangs now
+  on.m.multiplyToRef(K1, K1);
+  let need = 0;
+  for (let i = 1; i <= 3; i++) {
+    const l = (long * i) / 3;
+    T.set(0, ch.sign * l, 0);
+    Vector3.TransformCoordinatesToRef(T, K1, T);              // where it lay on the body
+    need = Math.max(need, (T.x * nx + T.z * nz) / l - out);
+  }
+  ROT[0] = nx; ROT[1] = nz;
+  return Math.min(SWING_MAX_LIFT, need);
+}
+
 /** Re-attach every chain's root to its body bone (every frame; cheap) and write each link's bend. */
 function attachChains(rig: SwingRig): void {
   rig.root.getWorldMatrix().invertToRef(M2);   // world → the mesh's (root's) space
@@ -302,11 +332,13 @@ function attachChains(rig: SwingRig): void {
     const ch = rig.chains[i];
     const o = i * CHAIN_FLOATS;
     ch.m.multiplyToRef(ch.node.getWorldMatrix(), M1);
+    let lx = 0, lz = 0;
+    if (ch.on) { const t = liftOff(ch, ch.on, M1, rig.state[o], rig.state[o + 1]); if (t > 0) { lx = ch.sign * ROT[1] * t; lz = -ch.sign * ROT[0] * t; } }
     M1.multiplyToRef(M2, M1);                 // shape space → mesh space, now
     for (let k = 0; k < ch.bones.length; k++) {
       // the root turns by the swing; each further link trails by a little of its angular speed, about its own joint
       let rx: number, rz: number;
-      if (k === 0) { rx = rig.state[o]; rz = rig.state[o + 1]; }
+      if (k === 0) { rx = rig.state[o] + lx; rz = rig.state[o + 1] + lz; }
       else {
         rx = -rig.state[o + 2] * SWING_TRAIL[k]; rz = -rig.state[o + 3] * SWING_TRAIL[k];
         const t = Math.hypot(rx, rz);
@@ -381,7 +413,7 @@ export function disposeSwingRig(rig: SwingRig): void {
 }
 
 /** The functions that run every frame (swing.test.ts checks their source allocates nothing). */
-export const SWING_FRAME_PATH: readonly ((...a: never[]) => unknown)[] = [stepSwing, attachChains, springStep, rotationBetween, stepsFor];
+export const SWING_FRAME_PATH: readonly ((...a: never[]) => unknown)[] = [stepSwing, attachChains, liftOff, springStep, rotationBetween, stepsFor];
 
 /** How many rigs a scene is stepping (tests). */
 export const swingRigCount = (scene: Scene): number => rigs.get(scene)?.size ?? 0;
