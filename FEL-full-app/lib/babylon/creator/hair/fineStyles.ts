@@ -236,7 +236,7 @@ interface Ropes { /** how far a strand may leave its own path to save triangles 
 /** Ropes of hair, each from its own root, falling the way loose hair does. */
 function ropes(c: Ctx, o: Ropes): Scalp {
   const S = new Scalp(c.k), g = c.g, L = c.k.L, all: { P: V3[]; N: V3[]; r: number; cut: number; id: number }[] = [], y = c.sway > 0 ? swingFrom(L) : -9, px = o.part ?? 0;
-  const from = rootsOf(c, S, o.gap * at(c, 1, o.r < 0.0045 ? 1.36 : 1.18, 1.9), 500, { inside: 0.003, close: o.back ? 0.66 : 1, row: !o.back, dense: (q) => (o.back ? 1 : mix(1, (o.r * 1.2 + 0.0035) / o.gap, Math.max(smooth(0.024, 0.012, q.e) * smooth(100, 60, deg(q.a)), smooth(0.06, 0.045, q.e) * smooth(62, 45, deg(q.a)), smooth(0.75, 0.9, q.d[1]) * smooth(0.02, -0.02, q.p[2]), 0.9 * smooth(0.02, 0.009, Math.abs(q.p[0] - px)) * smooth(-0.03, 0, q.p[2])))) });
+  const from = rootsOf(c, S, o.gap * at(c, 1, o.r < 0.0045 ? 1.38 : 1.22, 1.9), 500, { inside: 0.003, close: o.back ? 0.66 : 1, row: !o.back, dense: (q) => (o.back ? 1 : mix(1, (o.r * 1.2 + 0.0035) / o.gap, Math.max(smooth(0.024, 0.012, q.e) * smooth(100, 60, deg(q.a)), smooth(0.06, 0.045, q.e) * smooth(62, 45, deg(q.a)), smooth(0.75, 0.9, q.d[1]) * smooth(0.02, -0.02, q.p[2]), 0.9 * smooth(0.02, 0.009, Math.abs(q.p[0] - px)) * smooth(-0.03, 0, q.p[2])))) });
   // the scalp between the roots is painted: hair, and a thin paler parting where two roots' shares meet (as the owner's own locs have it)
   painted(c, S, { most: 0.98, seam: (p) => { let a = 9, b = 9; for (const q of from) { const d = Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return 1 - 0.02 * smooth(0.003, 0.0006, b - a); } });
   shorts(c, S);
@@ -249,6 +249,8 @@ function ropes(c: Ctx, o: Ropes): Scalp {
     if (F.P.length > 4) all.push({ P: F.P, N: F.N, r: o.r * at(c, 1, 1.25, 1.6) * (0.86 + 0.28 * hash(id, 5)), cut: -1, id });
   });
   if (c.tier !== 'crowd') packed(c, all, o.r * at(c, 1, 1.25, 1.6) * 1.6);
+  // each comes out of the scalp: its first hand's breadth of points lies down to the skin (held off it, the row at the forehead stood a centimetre behind its own hairline)
+  for (const h of all) for (let i = 0; i < Math.min(4, h.P.length); i++) { const p = h.P[i], l = len(p), [a, b] = angOf(p[0], p[1], p[2]), R0 = c.k.r(a, b); if (l > R0) h.P[i] = scale(p, (R0 + (l - R0) * smooth(-0.004, 0.02, i * 0.006)) / l); }
   for (const h of all) h.cut = h.P.findIndex((p, i) => p[1] < y && i > 1 && i < h.P.length - 3);
   const sec = (p: V3): number => { const a = Math.atan2(p[0], p[2]); return Math.floor((((a < 0 ? a + 2 * Math.PI : a) / (2 * Math.PI)) * 5 + 5) % 5); }, sum = [0, 1, 2, 3, 4].map(() => ({ n: 0, root: [0, 0, 0] as V3, end: [0, 0, 0] as V3 }));
   for (const h of all) if (h.cut > 0) { const m = sum[sec(h.P[h.cut])]; m.n++; m.root = add(m.root, h.P[h.cut]); m.end = add(m.end, h.P[h.P.length - 1]); }
@@ -257,7 +259,7 @@ function ropes(c: Ctx, o: Ropes): Scalp {
     const total = h.P.length - 1, piece = (a: number, b: number, ch: number): void => {
       const P = h.P.slice(a, b + 1), keep = [...new Set([0, 2, ...sparse(P, at(c, o.tol ?? 0.0026, 0.0035, 0.006))])].filter((i) => i < P.length).sort((x, y) => x - y), Q = keep.map((i) => P[i]), T = keep.map((i) => (a + i) / total), real = (t: number): number => { const x = t * (T.length - 1), i = Math.min(T.length - 2, Math.floor(x)); return mix(T[i], T[i + 1], x - i); };
       void real; const f0 = a / total, f1 = b / total;
-      g.with({ chain: ch, tex: o.tex, vLen: o.vLen, uSpan: o.uSpan ?? 1, shade: 0.8 + 0.3 * hash(h.id, 9) }, () => g.tube(Q, (t) => { const u = mix(f0, f1, t); return h.r * mix(0.14, 1, smooth(-0.002, 0.01, u * total * 0.006)) * (1 - (1 - (o.end ?? 0.55)) * smooth(0.86, 1, u)); }, at(c, o.sides ?? 6, 5, 4), {
+      g.with({ chain: ch, tex: o.tex, vLen: o.vLen, uSpan: o.uSpan ?? 1, shade: 0.8 + 0.3 * hash(h.id, 9) }, () => g.tube(Q, (t) => { const u = mix(f0, f1, t); return h.r * mix(0.3, 1, smooth(-0.002, 0.01, u * total * 0.006)) * (1 - (1 - (o.end ?? 0.55)) * smooth(0.86, 1, u)); }, at(c, o.sides ?? 6, 5, 4), {
         profile: (t, phi) => (o.lobes ? 1 - o.lobes + 2 * o.lobes * Math.abs(Math.cos(phi)) : 1) * (1 + (o.lump ?? 0) * (noise3(t * 14 + h.id, Math.cos(phi) * 1.3, Math.sin(phi) * 1.3) - 0.5)), twist: o.twist ? (t) => t * o.twist! + h.id : undefined, attrs: (t) => ({ along: mix(f0, f1, t), root: 0 }) }));
     };
     piece(0, total, h.cut > 0 ? chain[sec(h.P[h.cut])] : -1);
@@ -266,7 +268,7 @@ function ropes(c: Ctx, o: Ropes): Scalp {
   strays(c, S, [0, 0.05, -0.12], at(c, 18, 0, 0), 0.016);
   return S;
 }
-R['Box Braids'] = (c) => { const L = c.k.L; ropes(c, { part: 0.012, gap: 0.0178, r: 0.0038, to: [[0, L.neckBase - 0.03], [90, L.neckBase - 0.06], [180, L.neckBase - 0.14]], uneven: 0.02, tex: 1, vLen: 0.03, sides: 5, end: 0.5, tol: 0.0036 }); };
+R['Box Braids'] = (c) => { const L = c.k.L; ropes(c, { part: 0.012, gap: 0.0188, r: 0.0038, to: [[0, L.neckBase - 0.03], [90, L.neckBase - 0.06], [180, L.neckBase - 0.14]], uneven: 0.02, tex: 1, vLen: 0.03, sides: 5, end: 0.5, tol: 0.0036 }); };
 R.Twists = (c) => { const L = c.k.L; ropes(c, { part: -0.01, gap: 0.0185, r: 0.0052, to: [[0, L.mouth.y], [90, L.chin.y - 0.01], [180, L.neckTop - 0.01]], length: 0.2, uneven: 0.018, tex: 1, uSpan: 0.5, vLen: 0.036, lobes: 0.14, twist: 26, sides: 6, end: 0.6, messy: 0.3 }); };
 R.Locs = (c) => { const L = c.k.L; ropes(c, { part: 0.008, gap: 0.02, r: 0.0058, to: [[0, L.neckBase], [90, L.neckBase - 0.02], [180, L.neckBase - 0.07]], uneven: 0.03, tex: 2, vLen: 0.05, lump: 0.3, sides: 5, end: 0.45, messy: 0.16 }); };
 /** Rows plaited flat to the scalp from the hairline to the nape, the skin clean between them, and a short plait hanging from each. */
@@ -278,7 +280,7 @@ R.Cornrows = (c) => {
   for (let i = 0; i < n; i++) {
     // each row runs back from its own place on the hairline, drawing in toward the nape
     const x0 = mix(-1, 1, i / (n - 1)) * 0.97, P: V3[] = [];
-    for (let j = 0; j <= 72; j++) { const t = j / 72, phi = mix(-78, 208, t) * DEG, x = Math.sin(x0 * 1.25) * wide * mix(1, 0.7, smooth(0.45, 1, t)), p = k.rayToScalp([x, 0, 0], [0, Math.cos(phi), Math.sin(-phi)], false, r * 0.42); if (!p) continue; const [a, b] = angOf(p[0], p[1], p[2]), e = spotAt(c, S, a, b).e; if (e < 0.002) { if (P.length > 6) break; P.length = 0; continue; } P.push(p); }
+    for (let j = 0; j <= 72; j++) { const t = j / 72, phi = mix(-78, 208, t) * DEG, x = Math.sin(x0 * 1.25) * wide * mix(1, 0.7, smooth(0.45, 1, t)), p = k.rayToScalp([x, 0, 0], [0, Math.cos(phi), Math.sin(-phi)], false, r * 0.6); if (!p) continue; const [a, b] = angOf(p[0], p[1], p[2]), e = spotAt(c, S, a, b).e; if (e < 0.002) { if (P.length > 6) break; P.length = 0; continue; } P.push(p); }
     if (P.length < 14) continue;
     const Q = sparse(P, at(c, 0.0007, 0.0013, 0.004)).map((q) => P[q]); c.g.with({ tex: 1, vLen: 0.026, shade: 0.9 + 0.15 * hash(i, 5) }, () => c.g.tube(Q, (t) => r * (0.45 + 0.55 * smooth(0, 0.05, t)), at(c, 6, 5, 4), { attrs: () => ({ root: 0 }) }));
     const e = P[P.length - 1], T: V3[] = []; for (let j = 0; j <= 7; j++) { const y = e[1] - 0.0105 * j, a = Math.atan2(e[0], e[2]), R0 = Math.max(Math.hypot(e[0], e[2]) - 0.002 * j, k.horiz(a, y) + 0.005); T.push(j ? [Math.sin(a) * R0, y, Math.cos(a) * R0] : e); } tails.push(T);

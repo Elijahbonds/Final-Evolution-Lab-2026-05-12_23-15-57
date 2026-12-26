@@ -260,8 +260,8 @@ function libraryTextures(scene: Scene, phone: boolean): { albedo: Texture; norma
 
 /** The colour (linear) of hair painted on a finished body's scalp: as deep as the cards over it draw. */
 export function scalpInk(h: ResolvedHair): RGB {
-  const c = rgb(h.colour), hi = Math.pow(Math.max(...c), 2.2), up = 1.5 - 0.4 * sm(0.03, 0.25, hi), lo = [0.021, 0.0165, 0.014], pale = sm(0.04, 0.35, hi), skin = rgb(h.skin);
-  // (between pale hairs it is the scalp in their shade that shows, not the hair's own colour: painted in that, it was a flat grey cap)
+  const c = rgb(h.colour), hi = Math.pow(Math.max(...c), 2.2), up = 1.5 - 0.4 * sm(0.03, 0.25, hi), lo = [0.021, 0.0165, 0.014], pale = sm(0.12, 0.4, 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2), skin = rgb(h.skin);
+  // (between pale hairs it is the scalp in their shade that shows, not the hair's own colour: painted in that, it was a flat grey cap. Fair, that is: a red or a blue is deep hair, and its roots are its own colour)
   return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi)); return own * (1 - 0.65 * pale) + 0.65 * pale * 0.42 * Math.pow(skin[j], 2.2); }) as RGB;
 }
 
