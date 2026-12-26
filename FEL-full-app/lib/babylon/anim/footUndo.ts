@@ -11,18 +11,12 @@
 // after the crouch: both know their own last write, and find it, or the clip's value, again). On a clip that keys the bone nothing
 // changes: the clip writes over the restored value.
 //
-// A LIMIT as well: a foot held on the floor while the clip swings the leg leaves the ankle to take up the whole difference (measured on
-// bball_dribble_idle_left, a body standing still in the protect: 100 degrees). No layer may take a foot or a hand further than TURN_MAX_DEG
-// from what the clip had on it; past that the bone goes with its shin or forearm. assumption: 50, about an ankle's own range.
-//
 // Feel knob `anim.footUndo` (1 on; 0 = the turns stack, as before). Drawn only: no speed, timer, window, root or ball is read or written.
 import { Quaternion } from '@babylonjs/core';
 import type { Scene, TransformNode } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 
 export const FOOT_UNDO_ON = 1;
-export const TURN_MAX_DEG = 50;
-const COS_HALF_MAX = Math.cos((TURN_MAX_DEG * Math.PI) / 360);
 export const footUndoOn = (): boolean => feel('anim.footUndo', FOOT_UNDO_ON) >= 0.5;
 
 interface Note { n: TransformNode | null; pre: Quaternion }
@@ -49,16 +43,8 @@ function putBack(s: Notes): void {
 export function noteTurn(n: TransformNode, pre: Quaternion): void {
   if (!footUndoOn()) return;
   const s = notesOf(n.getScene());
-  for (let i = 0; i < s.count; i++) if (s.list[i].n === n) { limit(n, s.list[i].pre); return; }   // the first note of the frame stands
+  for (let i = 0; i < s.count; i++) if (s.list[i].n === n) return;   // the first note of the frame stands
   let e = s.list[s.count];
   if (!e) { e = { n: null, pre: new Quaternion() }; s.list.push(e); }
   e.n = n; e.pre.copyFrom(pre); s.count++;
-  limit(n, e.pre);
-}
-/** `n` no further than TURN_MAX_DEG from `from` (the clip's own value this frame). */
-function limit(n: TransformNode, from: Quaternion): void {
-  const q = n.rotationQuaternion; if (!q) return;
-  const c = Math.min(1, Math.abs(Quaternion.Dot(q, from)));
-  if (c >= COS_HALF_MAX) return;
-  Quaternion.SlerpToRef(from, q, TURN_MAX_DEG / ((2 * Math.acos(c) * 180) / Math.PI), q);
 }

@@ -518,8 +518,7 @@ yet.
   whatever is on the bone; no hoops clip measured moves the feet itself, so that was their own last turn and the turns piled up: in 1v1
   and 3v3 the soles ended up facing the camera (ankles up to 180 degrees over; on the bench 6 of 6 clips, now 0 of 6). 0 = the old
   behaviour. A body with only the posture layer on its feet (karate, the sprints, dance) is unchanged. Feel-check: 1v1, stand and dribble
-  for ten seconds, watch the shoes. Since lane/hand-base the same switch covers the hands: the crouch layers turned them the same way. It also
-  limits any one frame's turn to 50 degrees from the clip (assumption), for a foot held on the floor under a swinging leg.
+  for ten seconds, watch the shoes. Since lane/hand-base the same switch covers the hands: the crouch layers turned them the same way.
 
 **assumption:** the bounds (0 to 0.4 s) are safe, not tuned. A ranked, staked or head-to-head run reads the defaults.
 

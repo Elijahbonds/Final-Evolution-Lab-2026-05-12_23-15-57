@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FreeCamera, NullEngine, Quaternion, Scene, SceneLoader, TransformNode, Vector3 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
-import { FOOT_UNDO_ON, TURN_MAX_DEG, noteTurn } from './footUndo';
+import { FOOT_UNDO_ON, noteTurn } from './footUndo';
 import { FootGlide } from './footGlide';
 import { ProtectSink } from './ProtectSink';
 import { WristLayer } from './WristLayer';
@@ -44,9 +44,6 @@ describe('footUndo', () => {
     for (const d of rig({ keyed: false, layers: [4, 3, -2] })) expect(d).toBeCloseTo(5, 1);
     for (const d of rig({ keyed: false, layers: [4], after: 6 })) expect(d).toBeCloseTo(10, 1);
   });
-  it('no layer, nor several together, takes the bone further than the limit from the clip', () => {
-    for (const d of rig({ keyed: false, layers: [40, 40, 40] })) expect(d).toBeCloseTo(TURN_MAX_DEG, 1);
-  });
   it('off, the turns stack: the fault as it was', () => {
     off();
     expect(Math.max(...rig({ keyed: false, layers: [4] }))).toBeGreaterThan(170);
@@ -78,6 +75,7 @@ describe('on the hero: three seconds of protect, standing', () => {
     const wrist = new WristLayer(); wrist.add('Right', nodes[3], Vector3.Right());
     scene.onAfterAnimationsObservable.add(() => wrist.apply(1 / 60, { Right: 14 }, 1));
     FootGlide.for(scene, sk, root);
+    expect([...an.clipNames], clip).toContain(clip);
     an.play(clip, { loop: true });
     const worst = { foot: 0, hand: 0 };
     for (let i = 0; i < 180; i++) {
@@ -87,13 +85,14 @@ describe('on the hero: three seconds of protect, standing', () => {
     scene.dispose(); engine.dispose();
     return worst;
   }
-  for (const clip of ['bball_mc_dribble_idle', 'bball_dribble_idle_left', 'bball_mc_defend_stance']) {
+  // (clips this rig has: a name it lacks leaves the legs folded and proves nothing)
+  for (const clip of ['bball_mc_dribble_idle', 'bball_mc_defend_stance', 'bball_idle_stand']) {
     it(`${clip}: no hand and no foot turns over; off, they do`, async () => {
       const on = await protect(clip);
       off();
       const was = await protect(clip);
       if (process.env.SHOW) process.stderr.write(`${clip} on ${JSON.stringify(on)} off ${JSON.stringify(was)}\n`);
-      expect(on.foot).toBeLessThan(60); expect(on.hand).toBeLessThan(65);   // the limit, and the wrist's own 14
+      expect(on.foot).toBeLessThan(60); expect(on.hand).toBeLessThan(65);
       expect(was.foot).toBeGreaterThan(120); expect(was.hand).toBeGreaterThan(on.hand + 30);
     }, 60_000);
   }
