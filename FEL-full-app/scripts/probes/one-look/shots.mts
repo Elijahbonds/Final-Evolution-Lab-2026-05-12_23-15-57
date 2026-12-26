@@ -90,7 +90,7 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
     if (SITE) await ctx.route('**/*', async (r) => { if (!r.request().url().startsWith(new URL(process.env.PAGE!).origin)) return r.abort(); const f = fileFor(r.request().url()); return f ? r.fulfill({ path: f, contentType: TYPE[path.extname(f).toLowerCase()] ?? 'application/octet-stream' }) : r.fulfill({ status: 404, body: 'not found' }); });
     await ctx.addInitScript({ content: INIT });
     const p = await ctx.newPage(); p.setDefaultTimeout(Math.max(20000, Math.min(240000, LIMIT - Date.now())));
-    p.on('console', (m) => { if (/FEL-ONE|FEL-SET|\[FEL-SKY\]/.test(m.text())) console.log(`  [${name}] ${m.text().slice(0, 400)}`); });
+    let loud = 0; p.on('console', (m) => { if (/FEL-ONE|FEL-SET|\[FEL-SKY\]/.test(m.text()) || (/error|warning/.test(m.type()) && !/GL Driver|GPU stall|404/.test(m.text()) && ++loud <= 15)) console.log(`  [${name}] ${m.text().slice(0, 400)}`); });
     const got = new Set<string>(); p.on('response', (r) => { const m = /models\/(.*\.glb)/.exec(r.url()); if (m) got.add(`${m[1]}${r.status() === 200 ? '' : ' HTTP ' + r.status()}`); });   // the body files the run asked for
     p.on('pageerror', (e) => console.log(`  [${name}] pageerror ${e.message.slice(0, 200)}`));
     const feel = encodeURIComponent(process.env.FEEL ?? '{}');

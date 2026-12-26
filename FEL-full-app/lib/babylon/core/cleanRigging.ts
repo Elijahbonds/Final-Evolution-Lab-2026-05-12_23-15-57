@@ -133,6 +133,13 @@ const LIMB_AXES: ReadonlyArray<readonly [string, string]> = [
   ['RightLeg', 'RightFoot'],
 ];
 
+/** The turn a joint rests in: the skeleton's own resting pose, not the node, which may already be in a clip when this is asked. */
+function restTurnOf(skeleton: Skeleton, name: string): Quaternion {
+  const node = boneNode(skeleton, name), q = new Quaternion();
+  const bone = skeleton.bones.find((b) => b.getTransformNode() === node);
+  return bone && bone.getRestMatrix().decompose(undefined, q) ? q.normalize() : Quaternion.Identity();
+}
+
 function measureMinMeshY(meshes: readonly AbstractMesh[]): number {
   let minY = Number.POSITIVE_INFINITY;
   for (const m of meshes) {
@@ -180,7 +187,9 @@ export function mountCleanRigging(
       : 0.045;
 
   // Resolve limb joint nodes & local longitudinal axes (parent -> child bone direction).
-  const joints: Array<{ node: TransformNode; axis: Vector3; maxTwistRad: number }> = [];
+  // lane/art-on (2026-12-26): twist is counted from the joint's RESTING turn. The game's skeletons rest their thighs 168 to 177 degrees round
+  // their own length, so a limit counted from zero unwound every thigh on every frame and folded the legs the wrong way.
+  const joints: Array<{ node: TransformNode; axis: Vector3; maxTwistRad: number; rest: Quaternion; unrest: Quaternion }> = [];
   for (const [parentName, childName] of LIMB_AXES) {
     const node = boneNode(skeleton, parentName);
     const child = boneNode(skeleton, childName);
@@ -189,7 +198,8 @@ export function mountCleanRigging(
     const axis = child && child.position.lengthSquared() > 1e-6
       ? child.position.clone().normalize()
       : new Vector3(0, 1, 0);
-    joints.push({ node, axis, maxTwistRad });
+    const rest = restTurnOf(skeleton, parentName);
+    joints.push({ node, axis, maxTwistRad, rest, unrest: Quaternion.Inverse(rest) });
   }
 
   let disposed = false;
@@ -206,9 +216,9 @@ export function mountCleanRigging(
       for (const j of joints) {
         const rq = j.node.rotationQuaternion;
         if (!rq) continue;
-        const out = clampJointTwist(rq, j.axis, j.maxTwistRad);
+        const out = clampJointTwist(j.unrest.multiply(rq), j.axis, j.maxTwistRad);
         if (out.clamped) {
-          rq.copyFrom(out.result);
+          j.rest.multiplyToRef(out.result, rq);
           clampedCount++;
         }
       }

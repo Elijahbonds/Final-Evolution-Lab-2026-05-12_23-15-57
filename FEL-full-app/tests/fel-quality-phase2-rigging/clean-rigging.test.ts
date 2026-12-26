@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   Bone,
@@ -9,10 +10,13 @@ import {
   PBRMaterial,
   Quaternion,
   Scene,
+  SceneLoader,
   Skeleton,
   TransformNode,
   Vector3,
 } from '@babylonjs/core';
+import '@babylonjs/loaders/glTF';
+import { boneNode } from '@/lib/babylon/anim/boneLookup';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
 import { CLEAN_RIGGING, cleanRiggingOn } from '@/lib/babylon/core/cleanRiggingSwitch';
@@ -213,6 +217,26 @@ describe('Quality Phase 2 #12 — clean rigging, ball-in-hand, floor-dip clamp &
     scene.dispose();
     engine.dispose();
   });
+
+  // lane/art-on (2026-12-26): the limit was counted from zero, and these bodies rest their thighs 168 to 177 degrees round their own length:
+  // every thigh was unwound on every frame and the legs folded the wrong way, on everybody on court.
+  it.each(['/models/candidates/fel-kit-male.mobile.glb', '/models/rivals/echo.glb', '/models/coach/fel-elijah-coach.prep2.mobile.glb'])('%s: a resting body stays as it rests, and only a twist past the limit FROM REST is taken back', async (url) => {
+    const engine = new NullEngine(), scene = new Scene(engine);
+    const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + readFileSync('public' + url).toString('base64'), scene, undefined, '.glb');
+    const spawned = c.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true }), skeleton = spawned.skeletons[0], root = spawned.rootNodes[0] as TransformNode;
+    spawned.animationGroups.forEach((g) => g.stop());
+    setFeelOverride('ui.cleanRigging', 1);
+    const thigh = boneNode(skeleton, 'LeftUpLeg')!, rest = thigh.rotationQuaternion!.clone(), axis = boneNode(skeleton, 'LeftLeg')!.position.clone().normalize();
+    thigh.rotationQuaternion = rest.multiply(Quaternion.RotationAxis(axis, 0.3));   // a clip is already turning the thigh when the guard is mounted
+    const handle = mountCleanRigging(scene, root, [], skeleton, -10)!;
+    thigh.rotationQuaternion = rest.clone(); handle.step();
+    expect(handle.lastClampedJoints).toBe(0);
+    expect(Math.abs(Quaternion.Dot(thigh.rotationQuaternion!, rest))).toBeGreaterThan(0.999999);
+    thigh.rotationQuaternion = rest.multiply(Quaternion.RotationAxis(axis, (90 * Math.PI) / 180)); handle.step();
+    expect(handle.lastClampedJoints).toBe(1);
+    expect(Math.abs(Quaternion.Dot(thigh.rotationQuaternion!, rest.multiply(Quaternion.RotationAxis(axis, JOINT_TWIST_LIMITS_RAD.LeftUpLeg))))).toBeGreaterThan(0.99999);
+    handle.dispose(); scene.dispose(); engine.dispose();
+  }, 60_000);
 
   it('Cyber L-1: ref-counts shared PBR materials in stylizedShading so disposing one body never restores values under another live body', () => {
     const engine = new NullEngine();
