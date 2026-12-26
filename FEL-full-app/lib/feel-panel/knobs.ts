@@ -2625,7 +2625,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phase A3. The PRQ ring is drawn once it has a number (never an empty ring and a dash), and the Play screen six doors are an even two-column grid on a phone. Wider screens unchanged. Not a play page: the shipped value, changed by a commit.',
   },
   {
-    id: 'ui.oneStartCard', label: 'Start card: title, one start button, the rest under Options (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    id: 'ui.oneStartCard', label: 'Start card: title, one start button, the rest under Settings (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/firstRun.ts ONE_START_CARD',
     hint: 'Quality plan Q6. ON since the owner answer of 2026-12-26 (Yes, switch it on). At 1 the controls table and every picker fold under one Options button, the start button is the one cyan and the mode colour is on its title. 0 = the card as it was. Not a physics number.',
   },

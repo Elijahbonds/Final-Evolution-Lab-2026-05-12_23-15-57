@@ -56,6 +56,9 @@ import { SERVICE_FLAGS_OFF, serviceOpens, type ServiceFlags } from '@/lib/advent
 // house promo (FEL's own, label 'FEL'; no tracking) and a closed room says it opens soon
 import { houseCardById } from '@/lib/adventure/city/cityServiceLinks';
 import { cityPromoOpen } from '@/lib/adventure/city/cityHouse';
+// owner 2026-12-26 ("Show 'Opens soon'"): a door to a room that is not open (lib/nav/rooms.ts) says so and goes nowhere
+import { cityOpensSplit, cityPageOpen } from '@/lib/adventure/city/cityClosedRooms';
+import { SoonLines } from './soonLines';
 // lane/city-c4a: the arts and the party (city.arts) and their rooms (city.artsRooms)
 import { artsDoorById, artsRoomOf } from '@/lib/adventure/city/cityArts';
 import { cityArtsRoomsOn } from '@/lib/adventure/city/cityUi';
@@ -184,10 +187,16 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   // lane/city-c3: a service door's pages, told they came from the city (the chip reads it); a page closed by a server switch is not offered
   const house = houseCardById(svc?.id);   // lane/city-c4b
   const promo = house?.promo && svc ? cityPromoOpen(svc.id, Date.now()) : null;
-  const svcOpens: Array<{ key: string; label: string; href: string; at?: string }> = svc ? [...(promo ? [{ key: `promo:${promo.path}`, label: promo.cta, href: promo.at ? '' : `${cityDoorHref(svc, promo.path)}${promo.hash}`, at: promo.at }] : []),
-    ...serviceOpens(svc, flags).map((o) => ({ key: o.href, label: o.label, href: cityDoorHref(svc, o.href) }))] : [];
+  // owner 2026-12-26: a button whose page is in a closed room is not offered; its words are drawn as an "Opens soon" line (svcSoon).
+  // A promo for a closed room (the channel's /live) is the same: its headline stays, its button is a line.
+  const promoOpen = !!promo && (!!promo.at || cityPageOpen(promo.path));
+  const svcSplit = cityOpensSplit(svc ? serviceOpens(svc, flags) : []);
+  const svcOpens: Array<{ key: string; label: string; href: string; at?: string }> = svc ? [...(promo && promoOpen ? [{ key: `promo:${promo.path}`, label: promo.cta, href: promo.at ? '' : `${cityDoorHref(svc, promo.path)}${promo.hash}`, at: promo.at }] : []),
+    ...svcSplit.open.map((o) => ({ key: o.href, label: o.label, href: cityDoorHref(svc, o.href) }))] : [];
+  const svcSoon: Array<{ label: string }> = svc ? [...(promo && !promoOpen ? [{ label: promo.cta }] : []), ...svcSplit.soon].filter((o, i, all) => all.findIndex((x) => x.label === o.label) === i) : [];
   // a door's page (its own route and query), told it came from the city; the Physics Arena's only while its own switch is on
-  const doorOpens = door && (door.needs !== 'arena' || c2.arena) ? door.opens.map((o) => ({ key: o.href, label: o.mode ? `Play ${MODE_INFO[o.mode]?.name ?? o.label}` : o.label, href: cityDoorHref(door, o.href) })) : [];
+  const doorSplit = cityOpensSplit(door && (door.needs !== 'arena' || c2.arena) ? door.opens : []);
+  const doorOpens = door && (door.needs !== 'arena' || c2.arena) ? doorSplit.open.map((o) => ({ key: o.href, label: o.mode ? `Play ${MODE_INFO[o.mode]?.name ?? o.label}` : o.label, href: cityDoorHref(door, o.href) })) : [];
   // the party seat (city.partySeat): the party's host on a court with an online seat; your party only, never strangers
   const partyMode = c2.seat ? cityPartyMode(spot?.id) : undefined;
   const crowd = party.members.filter((m) => m.connected).length;
@@ -198,7 +207,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   // every door leaves a way back: the browser's Back lands beside the place (the page reads ?spot=)
   const markBack = (id: string) => { try { window.history.replaceState(window.history.state, '', cityHrefFor(id)); } catch { /* history is a convenience */ } };
   const play = (href: string | undefined = choices[0]?.href ?? doorOpens[0]?.href) => {
-    if (!spot || !href) return;
+    if (!spot || !href || !cityPageOpen(href)) return;
     writeCityReturn(spot.id, href, Date.now());
     markBack(spot.id);
     router.push(cityNavigationHref(href, signedIn));
@@ -210,7 +219,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const openMenu = () => { setMapTab('modes'); setMapOpen(true); };
   // lane/city-c3: a service page opens directly — the page's own gate (sign-in, age, coaches only) decides, never the city
   const openService = (href: string | undefined = svcOpens[0]?.href) => {
-    if (!spot || !href) return;
+    if (!spot || !href || !cityPageOpen(href)) return;
     writeCityReturn(spot.id, href, Date.now());
     markBack(spot.id);
     router.push(href);
@@ -218,7 +227,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   // lane/city-c4a: an arts button — a game as a door's game (sign-in for a guest, its end screen comes back), a page as a service's
   // (opened directly, its own gate decides); the way back is the place's door, inside a room too
   const openArts = (o: { href: string; game: boolean } | undefined = art ? artsButtons(art, flags)[0] : undefined) => {
-    if (!art || !o) return;
+    if (!art || !o || !cityPageOpen(o.href)) return;
     const href = cityDoorHref(art, o.href);
     // lane/city-c7 (city.restore): a place with no game (the Corner Store, the Fence) is relit by opening its page from its door;
     // a game relights its place when its end screen brings you back (cityReturn.consumeCityReturnHref)
@@ -230,7 +239,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const canEnter = !!art && !inRoom && ((roomsOn && !!artsRoomOf(art.id)) || !!stormRoomOf(art.id));   // lane/city-c7: the Corner Store's room
   // lane/city-c5: a sports button, as an arts button (a game: sign-in for a guest; a page: its own gate decides, the fights' age rule too)
   const openSports = (o: { href: string; game: boolean } | undefined = sport ? artsButtons(sport, flags)[0] : undefined) => {
-    if (!sport || !o) return;
+    if (!sport || !o || !cityPageOpen(o.href)) return;
     const href = cityDoorHref(sport, o.href);
     writeCityReturn(sport.id, href, Date.now());
     markBack(sport.id);
@@ -240,7 +249,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const canEnterHouse = !!svc && !inRoom && houseRoomsOn && !!houseRoomOf(svc.id);   // lane/city-finish
   // lane/city-c6: an edges button, as an arts button (a mode: sign-in for a guest, its end screen comes back to the place or grid)
   const openEdges = (o: { href: string; game: boolean } | undefined = edge ? artsButtons(edge, flags)[0] : undefined) => {
-    if (!edge || !o) return;
+    if (!edge || !o || !cityPageOpen(o.href)) return;
     const href = cityDoorHref(edge, o.href);
     writeCityReturn(edge.id, href, Date.now());
     markBack(edge.id);
@@ -249,14 +258,14 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const canEnterEdge = !!edge && !inRoom && edgesRoomsOn && !!edgesRoomOf(edge.id);
   // lane/city-c8: a life card's button: a card page opens directly (public); a game (a court's, a portal's) as a door's game
   const openLife = (href: string, game: boolean) => {
-    if (!life) return;
+    if (!life || !cityPageOpen(href)) return;
     writeCityReturn(life.id, href, Date.now());
     markBack(life.id);
     router.push(game ? cityNavigationHref(href, signedIn) : href);
   };
   // lane/city-c9: an errand place's page opens directly (its own gate decides); the way back is beside the place
-  const openErrand = (href: string | undefined = errand?.opens[0]?.href) => {
-    if (!errand || !href) return;
+  const openErrand = (href: string | undefined = errand ? cityOpensSplit(errand.opens).open[0]?.href : undefined) => {
+    if (!errand || !href || !cityPageOpen(href)) return;
     writeCityReturn(errand.id, href, Date.now());
     markBack(errand.id);
     router.push(href);
@@ -311,7 +320,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
             {door && c2.doors.life && <CourtLifeLines doorId={door.id} life={lifeData} />}{/* lane/city-c8 */}
             {door && doorDrained(door, c2.doors) && <p data-testid="city-door-drained" className="text-base text-fel-white-70">{door.drained}</p>}
             {restoreOn && door && doorDrained(door, c2.doors) && <p data-testid="city-play-relights" className="text-sm text-fel-white-70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
-            {door && !doorOpens.length && <p className="text-base text-fel-white-70">Closed for now.</p>}
+            {door && !doorOpens.length && !doorSplit.soon.length && <p className="text-base text-fel-white-70">Closed for now.</p>}
+            {door && <SoonLines soon={doorSplit.soon} />}
             {doorOpens.map((o, i) => (
               <button key={o.key} type="button" data-testid={i === 0 ? 'city-door-open' : `city-door-open-${i}`} onClick={() => play(o.href)} className={btn}>
                 <Play aria-hidden className="h-4 w-4" /> {signedIn ? o.label : `Sign in: ${o.label}`}
@@ -340,6 +350,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
                     </button>
                   ))}
                 </div>
+                <SoonLines soon={svcSoon} />
               </>
             )}
             {art && inRoom?.kind === 'exit' && <RoomExitBody name={sweepPlaceholder(art.name)} onExit={fade.exit} />}

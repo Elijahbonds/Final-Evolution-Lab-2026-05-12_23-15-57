@@ -14,13 +14,20 @@ import { serviceOpens, type ServiceFlags } from '@/lib/adventure/city/cityServic
 import type { ArtsDoor } from '@/lib/adventure/city/cityArts';
 import type { ArtsOpen } from '@/lib/adventure/city/cityArtsLinks';
 import { roomUi } from '@/lib/adventure/city/interior/cityRooms';
+import { cityOpensSplit } from '@/lib/adventure/city/cityClosedRooms';
+import { SoonLines } from './soonLines';
 
 /** The fade's length each way (ms). [TUNE] */
 export const ROOM_FADE_MS = 220;
 
-/** A card's buttons with these switches: a game reads "Play …" (as the shelf names it), a page its own words. */
+/** A card's buttons with these switches: a game reads "Play …" (as the shelf names it), a page its own words. A page in a room that
+ *  is not open is not a button (owner 2026-12-26: "Show 'Opens soon'"): artsSoon lists those, and the card says so in a line. */
 export function artsButtons(door: Pick<ArtsDoor, 'opens'>, flags: ServiceFlags): Array<ArtsOpen & { game: boolean; words: string }> {
-  return serviceOpens(door, flags).map((o) => ({ ...o, game: !!o.mode, words: o.mode ? `Play ${o.label}` : o.label }));
+  return cityOpensSplit(serviceOpens(door, flags)).open.map((o) => ({ ...o, game: !!o.mode, words: o.mode ? `Play ${o.label}` : o.label }));
+}
+/** The card's buttons whose room is closed today (lib/nav/rooms.ts): drawn as "<its words>: Opens soon", never as a button. */
+export function artsSoon(door: Pick<ArtsDoor, 'opens'>, flags: ServiceFlags): ArtsOpen[] {
+  return cityOpensSplit(serviceOpens(door, flags)).soon;
 }
 
 export function ArtsCardBody({ door, flags, signedIn, canEnter, onOpen, onEnter }: {
@@ -28,6 +35,7 @@ export function ArtsCardBody({ door, flags, signedIn, canEnter, onOpen, onEnter 
   onOpen: (o: { href: string; game: boolean }) => void; onEnter: () => void;
 }) {
   const opens = artsButtons(door, flags);
+  const soon = artsSoon(door, flags);
   return (
     <>
       <p data-testid="city-arts-line" className="text-base text-fel-white-80">{door.line}</p>
@@ -41,6 +49,7 @@ export function ArtsCardBody({ door, flags, signedIn, canEnter, onOpen, onEnter 
           </button>
         ))}
       </div>
+      <SoonLines soon={soon} />
       {canEnter && (
         <button type="button" data-testid="city-arts-enter" onClick={onEnter}
           className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-fel-them/60 px-4 text-base font-bold text-white">

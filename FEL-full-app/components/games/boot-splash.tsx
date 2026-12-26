@@ -511,7 +511,7 @@ export function SplashCard(props: BootSplashProps) {
             own words — which the harness now keeps off the play screen (lib/babylon/ui/staticControls.ts). The pause
             shows the same panel (PausedLayer). It replaces the card slot's collapsed BUTTONS line. */}
         {/* QUALITY-PLAN Q6 (ui.oneStartCard; ON since the owner's "Yes, switch it on", 2026-12-26): the controls and every picker
-            sit under one "Options" button, so the card is its title and one start button. At 0 the button is not drawn and the
+            sit under one "Settings" button, so the card is its title and one start button. At 0 the button is not drawn and the
             card is as it was. The button is the last thing in the main column before what it opens, so sideways it sits under
             START in the left column (it used to be a loose third column there, which pushed the title off the left edge). */}
         {oneCard && (props.phase === 'ready' || props.phase === 'loading') && (
@@ -527,7 +527,7 @@ export function SplashCard(props: BootSplashProps) {
 
         {/* display: contents everywhere but a sideways screen, so the column above is unchanged in portrait */}
         {/* data-splash-folded: sideways, app/game-surface.css gives the pickers `display: flex !important`, which beat the inline
-            display: none and drew every picker with Options closed; the stylesheet folds them by this mark there. */}
+            display: none and drew every picker with Settings closed; the stylesheet folds them by this mark there. */}
         <div data-splash-folded={oneCard && !optsOpen ? '' : undefined} data-splash-pickers className="contents" style={oneCard && !optsOpen ? { display: 'none' } : undefined}>
         {isCourt && (props.phase === 'ready' || props.phase === 'loading') && readyCourtLocations().length > 1 && (
           <div className="mt-3 flex flex-col items-center gap-1.5">

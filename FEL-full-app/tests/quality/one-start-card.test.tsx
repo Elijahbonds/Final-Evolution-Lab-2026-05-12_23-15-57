@@ -25,22 +25,27 @@ describe('ui.oneStartCard', () => {
     const k = FEEL_KNOB_BY_ID.get('ui.oneStartCard')!;
     expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]);
   });
+  it('the fold button says "Settings", the owner\'s word (decision card 2026-12-26; it said "Options")', () => {
+    expect(START_CARD_OPTIONS_LABEL).toBe('Settings');
+  });
   for (const mode of ['dunk', 'onevone', 'karate', 'velocitykart', 'golf', 'skateboard']) {
-    it(`${mode}: at 0 the card is as before (controls and pickers drawn, no Options button, the mode's own start colour)`, () => {
+    it(`${mode}: at 0 the card is as before (controls and pickers drawn, no Settings button, the mode's own start colour)`, () => {
       set(0);   // TEST CHANGED (same answer): 0 was the shipped value and needed no override; it is now asked for by name
       const html = card(mode);
       expect(html).not.toContain('data-splash-options');
       expect(html).toContain('CONTROLS');
       expect(html).toMatch(/<div data-splash-pickers="true" class="contents">/);
     });
-    it(`${mode}: at 1 it is the title, one start button in the one colour, and Options (closed)`, () => {
+    it(`${mode}: at 1 it is the title, one start button in the one colour, and Settings (closed)`, () => {
       on();
       expect(oneStartCard()).toBe(true);
       const html = card(mode);
       expect(html).toContain('data-splash-options');
       expect(html).toContain(`aria-expanded="false"`);
       expect(html).toContain(START_CARD_OPTIONS_LABEL);
-      expect(html).not.toContain('CONTROLS');                                   // the controls table is under Options
+      expect(html).toMatch(/<\/span>Settings<\/button>/);                        // the owner's word (2026-12-26), on the button itself
+      expect(html).not.toContain('Options');
+      expect(html).not.toContain('CONTROLS');                                   // the controls table is under Settings
       expect(html).toMatch(/data-splash-pickers="true" class="contents" style="display:none"/);   // and so is every picker
       expect(html.match(/TAP TO START/g)).toHaveLength(1);
       expect(html.toLowerCase()).toContain(`background:${COLOR.cyan.toLowerCase()}`);
