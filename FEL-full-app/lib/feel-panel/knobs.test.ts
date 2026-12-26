@@ -100,7 +100,7 @@ import * as P3T from '@/lib/babylon/hoops/teamOffense3v3';   // hoops-p03
 import * as P4T from '@/lib/babylon/anim/hoopsTransitions';   // hoops-p04
 import * as RB from '@/lib/babylon/hoops/rulebook';   // hoops-p09
 import * as P4R from '@/lib/babylon/hoops/releaseTiming';   // hoops-p04
-import { PLANT_RELEASE_FADE_SEC, DEFENSE_LEGS_ON, BACKPEDAL_REVERSE_ON, CLOSEOUT_STEP_ON, LOOP_IN_STEP_ON } from '@/lib/babylon/anim/basketballTree';   // hoops-p04, hoops-p05
+import { PLANT_RELEASE_FADE_SEC, DEFENSE_LEGS_ON, BACKPEDAL_REVERSE_ON, CLOSEOUT_STEP_ON, LOOP_IN_STEP_ON, STEPPING_DEFENCE_ON, STEP_ROUTE_ON, DEF_FEET_1V1_ON } from '@/lib/babylon/anim/basketballTree';   // hoops-p04, hoops-p05
 import * as P5S from '@/lib/babylon/anim/hipSteer';   // hoops-p05
 import { PASS_FROM_HAND_ON, PASS_HOME_ON } from '@/lib/babylon/hoops/ballHandoff';   // hoops-p05, phase 5; hoops-p05b
 import * as P4B from '@/lib/babylon/anim/locoAccent';   // hoops-p04b
@@ -356,6 +356,9 @@ describe('the feel knob catalogue', () => {
     expect(def('hoops.backpedalReverseOn')).toBe(BACKPEDAL_REVERSE_ON);
     expect(def('hoops.closeoutStepOn')).toBe(CLOSEOUT_STEP_ON);   // hoops-p05b
     expect(def('hoops.loopInStepOn')).toBe(LOOP_IN_STEP_ON);   // hoops-p05b
+    expect(def('hoops.steppingDefenceOn')).toBe(STEPPING_DEFENCE_ON);   // hoops-step-route: both pinned to their constants
+    expect(def('hoops.stepRouteOn')).toBe(STEP_ROUTE_ON);
+    expect(def('hoops.defFeet1v1On')).toBe(DEF_FEET_1V1_ON); expect(DEF_FEET_1V1_ON).toBe(1);   // owner 2026-12-25: on in 1v1 only
     expect(def('hoops.hipSteerOn')).toBe(P5S.HIP_STEER_ON);
     expect(def('hoops.hipSteerAllLoopsOn')).toBe(P5S.HIP_STEER_ALL_LOOPS_ON);   // hoops-p05b
     expect(def('hoops.hipSteerMaxDeg')).toBe(P5S.HIP_STEER_MAX_DEG);
@@ -609,6 +612,7 @@ describe('the feel knob catalogue', () => {
   it('lane/ai-defender: the 1v1 rival who defends ships ON (owner 2026-12-04, "Start the next jobs"), each 0 the rival before', () => {
     const def = (id: string) => FEEL_KNOB_BY_ID.get(id)!.def;
     expect(def('hoops.aiRecoverOn')).toBe(AIDEF.AI_RECOVER_ON); expect(AIDEF.AI_RECOVER_ON).toBe(1);
+    expect(def('hoops.aiRecover3v3On')).toBe(AIDEF.AI_RECOVER_3V3_ON); expect(AIDEF.AI_RECOVER_3V3_ON).toBe(1);   // 2026-12-25: 3v3 defenders recover too (0 = before)
     expect(def('hoops.aiRecoverBurstX')).toBe(AIDEF.AI_RECOVER_BURST_X); expect(def('hoops.aiRecoverLeadSec')).toBe(AIDEF.AI_RECOVER_LEAD_SEC);
     expect(def('hoops.aiRecoverRookie')).toBe(AIDEF.AI_RECOVER_ROOKIE); expect(AIDEF.AI_RECOVER_ROOKIE).toBe(0);   // ROOKIE as before (the audit)
     expect(def('hoops.aiChaseJumpOn')).toBe(AIDEF.AI_CHASE_JUMP_ON); expect(AIDEF.AI_CHASE_JUMP_ON).toBe(1);
@@ -1076,7 +1080,7 @@ describe('the feel knob catalogue', () => {
 
   it('lane/fight-perf: the per-mode supers gate is one knob per gated mode in the same group, defs equal to supers.ts COMBAT_SUPERS_BY_MODE', () => {
     const modes = Object.keys(COMBAT_HUD.COMBAT_SUPERS_KNOB) as (keyof typeof COMBAT_HUD.COMBAT_SUPERS_KNOB)[];
-    expect(modes.sort()).toEqual(['duel', 'mixedcombat']);
+    expect(modes.sort()).toEqual(['adventure', 'adventure_br', 'duel', 'karate', 'karate_vs', 'mixedcombat', 'showdown']);   // lane/fight-b: every fighting mode has its own gate now (was the Duel and Mixed Combat)
     for (const m of modes) {
       const id = COMBAT_HUD.COMBAT_SUPERS_KNOB[m]!;
       const k = FEEL_KNOB_BY_ID.get(id)!;
@@ -1104,7 +1108,7 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOB_BY_ID.get('perf.grade')!.def).toBe(1);
   });
 
-  it('lane/story-ch2: Chapter 2 and its grey are two switches in their own group, constants in story/ch2.ts; story.ch2 ships 0, the grey 1 (measured)', () => {
+  it('lane/story-ch2: Chapter 2 and its grey are two switches in their own group, constants in story/ch2.ts; story.ch2 ships 1 (owner 2026-12-25: "I approve this story"), the grey 1 (measured)', () => {
     const src = readFileSync('lib/babylon/adventure/story/ch2.ts', 'utf8');
     for (const [id, name] of [['story.ch2', 'STORY_CH2'], ['story.ch2Grey', 'STORY_CH2_GREY']] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
@@ -1114,7 +1118,7 @@ describe('the feel knob catalogue', () => {
       expect(src, id).toMatch(new RegExp(`export const ${name} = ${k.def};`));
     }
     expect(FEEL_KNOBS.filter((k) => k.id === 'story.ch2' || k.id === 'story.ch2Grey').length).toBe(2);   // unique ids
-    expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([0, 1]);
+    expect([FEEL_KNOB_BY_ID.get('story.ch2')!.def, FEEL_KNOB_BY_ID.get('story.ch2Grey')!.def]).toEqual([1, 1]);
   });
 
   it('lane/models-c: the creature knobs are switches in the Art · models group, constants in their files, each shipped at its measured default', () => {
@@ -1205,11 +1209,12 @@ describe('the feel knob catalogue', () => {
   });
 
   it('lane/fight-perf: the fights phone switches are knobs in their own group, constants in fightPhone.ts', () => {
-    const ids = [['perf.fightPhoneFx', FIGHT_PHONE.FIGHT_PHONE_FX], ['perf.fightPhoneSet', FIGHT_PHONE.FIGHT_PHONE_SET], ['perf.hordePhoneBodies', FIGHT_PHONE.HORDE_PHONE_BODIES], ['perf.fightPhonePlain', FIGHT_PHONE.FIGHT_PHONE_PLAIN], ['perf.hordePhoneCrowd', FIGHT_PHONE.HORDE_PHONE_CROWD], ['perf.fightPhoneFar', FIGHT_PHONE.FIGHT_PHONE_FAR], ['perf.hordePhoneSet', FIGHT_PHONE.HORDE_PHONE_SET]] as const;
+    const ids = [['perf.fightPhoneFx', FIGHT_PHONE.FIGHT_PHONE_FX], ['perf.fightPhoneSet', FIGHT_PHONE.FIGHT_PHONE_SET], ['perf.hordePhoneBodies', FIGHT_PHONE.HORDE_PHONE_BODIES], ['perf.fightPhonePlain', FIGHT_PHONE.FIGHT_PHONE_PLAIN], ['perf.hordePhoneCrowd', FIGHT_PHONE.HORDE_PHONE_CROWD], ['perf.fightPhoneFar', FIGHT_PHONE.FIGHT_PHONE_FAR], ['perf.hordePhoneSet', FIGHT_PHONE.HORDE_PHONE_SET], ['perf.hordeBakedBody', FIGHT_PHONE.HORDE_BAKED_BODY], ['perf.hordeFullNear', FIGHT_PHONE.HORDE_FULL_NEAR],
+      ['perf.fightPhoneOneFx', FIGHT_PHONE.FIGHT_PHONE_ONE_FX], ['perf.fightPhoneFold', FIGHT_PHONE.FIGHT_PHONE_FOLD], ['perf.fightPhoneTight', FIGHT_PHONE.FIGHT_PHONE_TIGHT], ['perf.adventurePhoneStreaks', FIGHT_PHONE.ADVENTURE_PHONE_STREAKS], ['perf.brBakedBody', FIGHT_PHONE.BR_BAKED_BODY], ['perf.brPhoneSet', FIGHT_PHONE.BR_PHONE_SET]] as const;
     expect(FEEL_KNOBS.filter((k) => k.group === 'Combat · phone').map((k) => k.id)).toEqual(ids.map(([id]) => id));
     for (const [id, v] of ids) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
-      expect([k.min, k.max, k.step], id).toEqual([0, 1, 1]);
+      expect([k.min, k.max, k.step], id).toEqual([0, id === 'perf.hordeFullNear' ? 2 : 1, 1]);   // lane/fight-b: hordeFullNear is a count, 0 to 2
       expect(k.def, id).toBe(v);
       expect([0, 1], id).toContain(k.def);
       expect(k.label, id).not.toMatch(/'/);
@@ -1240,6 +1245,17 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOBS.filter((x) => x.id === 'art.sharedSkinGuard').length).toBe(1);
   });
 
+  it('lane/hair-fit: art.hairFollow is one switch, its constant in headSkin.ts', () => {
+    const k = FEEL_KNOB_BY_ID.get('art.hairFollow')!;
+    expect(k).toBeDefined();
+    expect([k.min, k.max, k.step, k.group]).toEqual([0, 1, 1, 'Art · models']);
+    expect(k.label).not.toMatch(/'/);
+    expect(k.hint).not.toMatch(/'/);
+    const src = readFileSync('lib/babylon/creator/hair/headSkin.ts', 'utf8');
+    expect(src).toMatch(new RegExp(`export const HAIR_FOLLOW = ${k.def};`));
+    expect(FEEL_KNOBS.filter((x) => x.id === 'art.hairFollow').length).toBe(1);
+  });
+
   it('lane/models-p: perf.crowdPhoneCastNow is one switch, its constant in CrowdLod.ts', () => {
     const k = FEEL_KNOB_BY_ID.get('perf.crowdPhoneCastNow')!;
     expect(k).toBeDefined();
@@ -1258,10 +1274,110 @@ describe('the feel knob catalogue', () => {
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     }
   });
+  it('lane/fight-b: the horde rig that stands up again is registered beside its constant', () => {
+    const k = FEEL_KNOB_BY_ID.get('combat.hordeStandUp')!; const [file, name] = k.source.split(' ');
+    expect([k.min, k.max, k.step]).toEqual([0, 1, 1]); expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
+
+  it('lane/field-perf: the field modes phone set and the particle cut, each beside its constant', () => {
+    const set = FEEL_KNOB_BY_ID.get('perf.fieldPhoneSet')!, fx = FEEL_KNOB_BY_ID.get('perf.fieldPhoneFx')!, golf = FEEL_KNOB_BY_ID.get('perf.golfPhoneFx')!;
+    expect([fx.def, golf.def]).toEqual([0, 0]);   // the cuts wait for the owner
+    for (const k of [set, fx, golf]) {
+      expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
+      expect(k.label + k.hint).not.toMatch(/'/);
+      expect(FEEL_KNOBS.filter((x) => x.id === k.id).length).toBe(1);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+  });
+
+  it('lane/play-fixes: the merged set ships on and the particle cut waits at 0 for the owner, each beside its constant', () => {
+    const set = FEEL_KNOB_BY_ID.get('perf.playPhoneSet')!, fx = FEEL_KNOB_BY_ID.get('perf.playPhoneFx')!;
+    expect([set.def, fx.def]).toEqual([1, 0]);
+    for (const k of [set, fx]) {
+      expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+  });
+
   it('lane/grade-c: the football defence that reads an idle runner is registered beside its constant', () => {
     const k = FEEL_KNOB_BY_ID.get('football.idleDefence')!;
     expect([k.min, k.max, k.step]).toEqual([0, 1, 1]);
     const [file, name] = k.source.split(' ');
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
+
+  it('lane/play-fixes-b: the keeper saves along the whole path, and tinted scenery stands where it was put: both on, each beside its constant', () => {
+    for (const id of ['soccer.keeperFullPath', 'art.tintedPlacesOwn']) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]);
+      expect(k.label + k.hint).not.toMatch(/'/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+  });
+
+  it('lane/scenery-seat: every knob beside its constant', () => {
+    for (const [id, def] of [['art.scenerySeat', 1], ['art.dressPlacesOwn', 1], ['perf.dunkPhoneSet', 1], ['perf.crowdInkHold', 2], ['perf.shadowAddBake', 1], ['perf.dunkPhoneFxCap', 1]] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.def, k.min, k.max, k.step]).toEqual([def, 0, id === 'perf.crowdInkHold' ? 2 : 1, 1]);
+      expect(k.label + k.hint).not.toMatch(/'/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+  });
+
+  it('lane/br-online: the online battle royale waits at 0 for the owner, beside its constant', () => {
+    const k = FEEL_KNOB_BY_ID.get('net.brOnline')!;
+    expect([k.def, k.min, k.max, k.step]).toEqual([0, 0, 1, 1]);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
+
+  it('lane/one-look: the one look ships on for its proven modes, beside its constant', () => {
+    const k = FEEL_KNOB_BY_ID.get('look.oneLook')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 2, 1, 'Look']);
+    expect(k.label + k.hint).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
+
+  it('lane/hero-one: the finished 1v1 player ships 0, beside its constant, and waits for the owner', () => {
+    const k = FEEL_KNOB_BY_ID.get('art.heroOne')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Art · players']);
+    expect(k.label).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
+
+  it('court hours and beds (owner 2026-12-25): the three knobs in their own group, each beside its constant; 0 = as before', () => {
+    for (const [id, min, max, step] of [['court.ownLight', 0, 1, 1], ['court.ownSound', 0, 1, 1], ['court.ownSoundLevel', 0, 1.5, 0.05]] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.min, k.max, k.step, k.group], id).toEqual([min, max, step, 'Courts · hour and sound']);
+      expect(k.label + k.hint, id).not.toMatch(/'/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8'), id).toContain(`export const ${name} = ${k.def};`);
+    }
+    expect(FEEL_KNOBS.filter((k) => k.group === 'Courts · hour and sound').map((k) => k.id)).toEqual(['court.ownLight', 'court.ownSound', 'court.ownSoundLevel']);
+  });
+
+  it('five-on-five slice 1: 5-on-5 ships 0, beside its constant, and no mode or menu reads it yet', () => {
+    const k = FEEL_KNOB_BY_ID.get('hoops.fiveOn')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Hoops · 5-on-5']);
+    expect(k.label).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    // nothing a player can reach asks for it: no mode in the registry, no page, no component (the next slice adds the mode behind it)
+    const hits: string[] = [];
+    const walk = (dir: string): void => {
+      for (const e of readdirSync(dir)) {
+        const f = join(dir, e);
+        if (statSync(f).isDirectory()) { if (e !== 'node_modules') walk(f); continue; }
+        if (/\.(ts|tsx)$/.test(e) && /hoops\.fiveOn|fullcourt\/knobs/.test(readFileSync(f, 'utf8'))) hits.push(f);
+      }
+    };
+    for (const dir of ['app', 'components', 'lib/babylon/modes', 'lib/net', 'lib/party']) walk(dir);
+    expect(hits).toEqual([]);
   });
 });

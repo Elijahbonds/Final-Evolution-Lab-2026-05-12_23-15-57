@@ -10,6 +10,7 @@
 // The material name contract (skin / jersey / shorts / shoes / hair) is the
 // only thing this keys on. Procedural (StandardMaterial) spawns are ignored.
 
+import { roughOver } from './heroOne';
 import { Color3, DynamicTexture, PBRMaterial } from '@babylonjs/core';
 import type { AbstractMesh, Observer, Scene, TransformNode } from '@babylonjs/core';
 import type { QualityTier } from '../scene/QualityTier';
@@ -176,7 +177,7 @@ export function setSkinSweat(root: TransformNode, k01: number): number {
     const mat = m.material;
     if (!(mat instanceof PBRMaterial) || seen.has(mat) || !mat.metadata?.felShaded || !mat.name.toLowerCase().startsWith('skin')) continue;
     seen.add(mat);
-    mat.roughness = SKIN_DRY.roughness + (SKIN_SWEAT.roughness - SKIN_DRY.roughness) * k;
+    mat.roughness = roughOver(mat, SKIN_DRY.roughness + (SKIN_SWEAT.roughness - SKIN_DRY.roughness) * k, SKIN_DRY.roughness);   // (hero-one: a body with a roughness map)
     mat.specularIntensity = SKIN_DRY.specular + (SKIN_SWEAT.specular - SKIN_DRY.specular) * k;
   }
   return seen.size;

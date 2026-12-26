@@ -162,15 +162,19 @@ const CLIP_FOR: Record<BasketballAnimState, { clip: string; loop: boolean; fadeS
   dejected:        { clip: 'football_tackled_fall', loop: false, fadeSec: 0.2 },
 };
 
-/** The single decision: game context in, clip choice out. Pure. */
-export function chooseBasketballClip(i: AnimTreeInput): AnimChoice {
+/** The single decision: game context in, clip choice out. Pure. `from` is the loop the body is in (the tree's state), `retreatRun`
+ *  whether this rig plays the turn-and-run pair and `steered` whether the body wears the hip steer (the hero): only the defence route
+ *  reads them (hoops.stepRouteOn; off, they are never read). */
+export function chooseBasketballClip(i: AnimTreeInput, from?: BasketballAnimState | null, retreatRun = false, steered = false): AnimChoice {
   let state: BasketballAnimState;
+  const routed = stepRouteOn(steered) ? routeDefence(i, from ?? null, retreatRun) : null;   // hoops-step-route: the defence loop by the travel (null = as before)
   if (i.floored) state = 'floor';
   else if (i.staggered) state = 'contact_stagger';
   else if (i.dunking) state = 'dunk';
   else if (i.shooting) state = 'shot_release';
   else if (i.celebrating) state = 'celebrate';
   else if (i.dejected) state = 'dejected';
+  else if (routed) state = routed;
   else if (i.defending) {
     state = i.bracing ? 'box_out'
       : i.closeout ? 'closeout'
@@ -290,7 +294,15 @@ export const BACKPEDAL_REVERSE_ON = 1;
  *  The beaten diagonal (a retreat whose travel is more than STEP_RETREAT_MIN_DEG off the chest, faster than STEP_RETREAT_ENTER_MPS) plays
  *  the turn-and-run pair inside the backpedal's state. Knob off (the default) = today exactly, whatever the rig owns. */
 export const STEPPING_DEFENCE_ON = 0;
-export function steppingDefenceOn(): boolean { return feel('hoops.steppingDefenceOn', STEPPING_DEFENCE_ON) >= 0.5; }
+/** THE DEFENCE'S FEET, BY MODE (owner 2026-12-25: "On in 1v1 only"). The stepping clips and the route measured better in 1v1 play (the AI
+ *  defender's planted foot 2.08 / 9.52 → 1.14 / 7.91 cm a frame, p50 / p90) and no better in 3v3, so the two global knobs stay 0 and the 1v1
+ *  turns both on for itself: `hoops.defFeet1v1On` (1; 0 = the 1v1 as before, exactly). OneVOneMode sets this while it runs and clears it when
+ *  it ends; every other mode leaves it false. It is the stepping clips plus the route at level 1 (AI defenders; the hero is left out). */
+export const DEF_FEET_1V1_ON = 1;
+let modeDefFeet = false;
+export function setModeDefenceFeet(on: boolean): void { modeDefFeet = on; }
+export function modeDefenceFeet(): boolean { return modeDefFeet; }
+export function steppingDefenceOn(): boolean { return modeDefFeet || feel('hoops.steppingDefenceOn', STEPPING_DEFENCE_ON) >= 0.5; }
 /** The §6b names (without the `bball_` / `bball_mc_` prefix), by the state they replace, and the stride (m/s at rate 1) each is made at. */
 export const STEP_CLIPS: Readonly<Partial<Record<BasketballAnimState, { name: string; strideMps: number }>>> = {
   defend_slide: { name: 'defend_slide_left_v2', strideMps: 2.4 },
@@ -303,6 +315,74 @@ export const STEP_RETREAT_CLIPS = { left: 'def_retreat_run_left', right: 'def_re
 export const STEP_RETREAT_STRIDE_MPS = 4.0, STEP_RETREAT_TRAVEL_DEG = 135;
 /** The diagonal: travel this far off the chest (degrees; 180 is straight back) … and faster than ENTER (in) / EXIT (out) m/s. */
 export const STEP_RETREAT_MIN_DEG = 100, STEP_RETREAT_MAX_DEG = 160, STEP_RETREAT_ENTER_MPS = 2.6, STEP_RETREAT_EXIT_MPS = 2.2;
+/**
+ * hoops-step-route (2026-12-25; owner: "defenders' feet skate"): THE DEFENCE LOOP FOLLOWS THE TRAVEL. The choice above picks a defender's
+ * loop from the mode's flags, and those are about THE MAN, not the chest: `retreat` is "moving away from him", `approach` "running at him
+ * from beyond 2.6 m", `closeout` (the AI's) "his job is a closeout inside 2.4 m" — and anything else that moves is the LATERAL slide. So a
+ * help defender jogging forward to a spot slid sideways, a closeout job backing off chopped forward steps, and the slide played on every
+ * diagonal. Measured in play (scripts/probes/hoops-gap/def-feet-ext.mjs, the AI defenders, 3 seeds of 1v1 + 2 of 3v3, by possession):
+ * the lateral slide under forward travel 303 planted frames at p50 4.0 / p90 13 cm a frame, the closeout step under backward-diagonal
+ * travel 98 at 4.1 / 16.8, against the same slide under sideways travel 1.2 / 10.5.
+ *
+ * With `hoops.stepRouteOn` on (1 = the AI defenders, 2 = the hero too: stepRouteOn below), a MOVING defender whose travel the mode reports (travelOffRad) takes the loop whose feet go that way:
+ *   · within ROUTE_FWD_DEG of the chest: the run (above ROUTE_RUN_ENTER_MPS; out below EXIT), or the closeout's chop when the mode asks;
+ *   · past ROUTE_BACK_DEG: the backpedal (the stepping-defence turn-and-run inside it, when `hoops.steppingDefenceOn` has the pair);
+ *   · between: the lateral loops, the SIDE from the travel — the crossover step when the mode says the slide is out of reach
+ *     (defendRunFor: DEF_RUN_ENTER / EXIT, unchanged) or his whole speed is past the same two numbers, the sat-down slide when
+ *     intense, else the slide.
+ * A sector line moves ROUTE_HYST_DEG toward the loop he is in (a wobbling travel does not flap; the tree's dwell holds the rest).
+ * Returns null — the choice as before — for a body not defending, standing (speed01 <= 0.2), with no travel or speed reported,
+ * creeping forward under the run's speed, or boxing out under it (a box-out that TRAVELS takes the travel's loop: in play the AI's
+ * `boxing` stays up through its 3–5 m/s chase to the board, the seal stance sliding at 4–7 cm a frame).
+ *
+ * THE LINES ARE MEASURED (the slide bench, an AI defender's layers, the v2 clips: `NOSTEER=1 TOP=3.6 slide-bench.mts --state <loop>
+ * --dirs a0,a15,…`; planted-foot p50 / p90 cm a frame at 2.5 m/s): the slide reads 0.0 / 0.0–0.1 from 60 to 120 deg and 0.0 / 5.5–7.5 at
+ * 45 and 135, 0.0 / 11.8 at 30 and 150; the run 0.0 / 2.5–5.4 at 0–30 and 3.2 / 7.4 at 45; the backpedal 0.0 / 1.4–1.9 at 135–150 on
+ * the right, 2.2–3.1 / 5.8–8.7 on the left (the reversed capture travels 145 deg to the right of the chest, not 180), 5.3 at 0–30.
+ * So the forward line sits between 30 and 45 and the backward line between 120 and 135. The run's speed: forward at 1.0 / 1.5 m/s the
+ * run reads 0.0 / 2.0 and 0.0 / 0.0, the slide 1.3 / 6.7 and 2.0 / 10.1. (New numbers, all six; behind the knob.)
+ */
+export const STEP_ROUTE_ON = 0;
+/** 0 = off; 1 = the defenders WITHOUT the hip steer (the AI: mates and rivals); 2 = every defender, the hero too. The hero is left out
+ *  at 1 because in play the route made HIS feet worse (the bot hero on defence, 5 seeds of 1v1: planted-foot p50 / p90 0.30 / 5.72 cm a
+ *  frame before, 0.67–0.96 / 7.1–7.8 routed): his pelvis already turns toward his travel (anim/hipSteer), his closeout's chop steps
+ *  forgive a diagonal, and a person's stick changes the travel faster than a loop can change. `steered` = this body wears the steer. */
+export function stepRouteOn(steered = false): boolean { const v = Math.max(modeDefFeet ? 1 : 0, feel('hoops.stepRouteOn', STEP_ROUTE_ON)); return v >= 1.5 || (v >= 0.5 && !steered); }
+export const ROUTE_FWD_DEG = 38, ROUTE_BACK_DEG = 128, ROUTE_HYST_DEG = 6;
+/** …and the backward line where the turn-and-run pair plays (the rig owns it, `hoops.steppingDefenceOn`, at its speed). The same bench,
+ *  3 / 4 m/s: the pair reads 0.0 / 0.0–1.1 from 112 to 150 deg and 0.0 / 7.5–19 at 105 (the crossover step there: 0.0 / 0.2–0.3). */
+export const ROUTE_RETREAT_DEG = 114;
+export const ROUTE_RUN_ENTER_MPS = 1.2, ROUTE_RUN_EXIT_MPS = 0.9;
+const ROUTE_SIDE: ReadonlySet<BasketballAnimState> = new Set<BasketballAnimState>(['defend_slide', 'defend_slide_right', 'defend_slide_hard', 'defend_slide_hard_right', 'defend_run', 'defend_run_right']);
+/** The travel off the chest in degrees, −180..180 (+ = body-right). */
+const travelDeg = (offRad: number): number => ((offRad * 180 / Math.PI) % 360 + 540) % 360 - 180;
+/** The defence loop for this travel, or null = the choice as before. Pure; `from` is the loop he is in (the hysteresis). */
+export function routeDefence(i: AnimTreeInput, from: BasketballAnimState | null, retreatRun = false): BasketballAnimState | null {
+  const off = i.travelOffRad, sp = i.speedMps;
+  if (!i.defending || off === undefined || sp === undefined || !Number.isFinite(off) || !(i.speed01 > 0.2)) return null;
+  // a box-out is a stance: it holds only while he is not really travelling (in play the AI's `boxing` stays up through a 3–5 m/s chase
+  // to the board: the seal stance, feet still, at 4 cm a frame and more). Into a loop above the run's ENTER, back to the stance below EXIT.
+  if (i.bracing && !(sp > (from && from !== 'box_out' ? ROUTE_RUN_EXIT_MPS : ROUTE_RUN_ENTER_MPS))) return null;
+  const signed = travelDeg(off), deg = Math.abs(signed);
+  const wasFwd = from === 'run' || from === 'closeout', wasBack = from === 'defend_backpedal', wasSide = !!from && ROUTE_SIDE.has(from);
+  if (deg < ROUTE_FWD_DEG + (wasFwd ? ROUTE_HYST_DEG : wasSide ? -ROUTE_HYST_DEG : 0)) {
+    if (i.closeout) return 'closeout';
+    return sp > (from === 'run' ? ROUTE_RUN_EXIT_MPS : ROUTE_RUN_ENTER_MPS) ? 'run' : null;
+  }
+  // the backward line: the turn-and-run pair travels 135 deg off the chest, so where the rig plays it (and he is at its speed) the
+  // line comes forward to ROUTE_RETREAT_DEG
+  const backDeg = retreatRun && sp > (wasBack ? STEP_RETREAT_EXIT_MPS : STEP_RETREAT_ENTER_MPS) ? ROUTE_RETREAT_DEG : ROUTE_BACK_DEG;
+  if (deg > backDeg + (wasBack ? -ROUTE_HYST_DEG : wasSide ? ROUTE_HYST_DEG : 0)) return 'defend_backpedal';
+  const right = signed > 0;
+  // the slide's speed band: past it, the crossover step. The mode's flag reads the SIDEWAYS part of the travel against DEF_RUN_ENTER /
+  // EXIT; inside the cone the whole speed is read against the same two numbers (a 50-degree travel at 4 m/s is 3.1 m/s sideways: the
+  // mode's flag would leave the slide stepping at 1.7x its stride). In play, the AI defenders with it / without it: 1v1 planted-foot
+  // p50 / p90 1.25 / 8.42 against 1.45 / 9.31 cm a frame, 3v3 1.60 / 9.40 against 2.00 / 10.31.
+  const wasRun = from === 'defend_run' || from === 'defend_run_right';
+  if (i.defendRun || sp > (wasRun ? DEF_RUN_EXIT_MPS : DEF_RUN_ENTER_MPS)) return right ? 'defend_run_right' : 'defend_run';
+  if (i.intense) return right ? 'defend_slide_hard_right' : 'defend_slide_hard';
+  return right ? 'defend_slide_right' : 'defend_slide';
+}
 /** The clip this rig owns under `name`, capture first; null = none. */
 export function ownedStepClip(names: ReadonlySet<string> | undefined, name: string): string | null {
   if (!names) return null;
@@ -390,9 +470,12 @@ export class BasketballAnimTree {
     const dtSec = input.dtSec ?? 1 / 60, speedMps = input.speedMps ?? 0;
     if (this.legsBeat && this.legsFree && this.override) {
       // hoops-p05: a defensive beat or hold — the loop the body would be in NOW (it may change under the beat, after the dwell)
-      let c = this.owned(chooseBasketballClip({ ...input, crossover: false, moveActive: true }));
-      const now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
+      // hoops-step-route: …and the STEPPING clip the tree plays for it. This asked only for the table's clip, so with
+      // `hoops.steppingDefenceOn` on the legs under a hand-up played the OLD slide paced at the NEW clip's stride (`ref` below already
+      // reads the stepping strides): basketballTree.route.test. stepping() is the knob's own gate: off, it returns the choice untouched.
       const was = this.legsLoop;
+      let c = this.stepping(this.owned(chooseBasketballClip({ ...input, crossover: false, moveActive: true }, was?.state ?? this.current, this.retreatRunOwned(), !!this.steer)), input);
+      const now = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
       const tr = transitionFor(was?.state ?? null, c.state, c.loop, c.fadeSec);
       if (was && c.state !== was.state && c.loop) {
         const holdSec = transitionRuleOn() ? tr.holdSec : this.sameGroup(was.state, c.state) ? BasketballAnimTree.DWELL_SEC : 0;
@@ -403,7 +486,7 @@ export class BasketballAnimTree {
       if (on && (!was || was.state !== c.state || was.clip !== c.clip)) this.legsLoop = { state: c.state, clip: c.clip, since: now };
       l.drive({ loopClip: on ? c.clip : null, rate: rate ?? 1, speedMps, dtSec, free: true, fadeSec: tr.fadeSec, ...(this.strideSign(c.state) < 0 ? { reverse: true } : {}) });
     } else if (this.legsBeat && !this.legsFree && this.override?.kind === 'beat') {
-      const c = this.owned(chooseBasketballClip({ ...input, crossover: false, moveActive: true }));
+      const c = this.owned(chooseBasketballClip({ ...input, crossover: false, moveActive: true }, this.current, this.retreatRunOwned(), !!this.steer));
       const rate = c.loop ? rateFor(c.state, speedMps, this.ref) : null;
       l.drive({ loopClip: c.loop && rate !== null ? c.clip : null, rate: rate ?? 1, speedMps, dtSec });
     } else if (l.live) {
@@ -433,6 +516,12 @@ export class BasketballAnimTree {
   /** hoops-gap: the states playing a stepping-defence clip now, and the stride each is paced at; the turn-and-run's travel (deg) or null. */
   private readonly stepClip = new Map<BasketballAnimState, number>();
   private stepRetreatDeg: number | null = null;
+  /** hoops-step-route: this rig plays the turn-and-run pair (the knob on, both clips owned) — the route's backward line reads it. */
+  private retreatRunOwned(): boolean {
+    if (!steppingDefenceOn()) return false;
+    const names = (this.animator as { clipNames?: Set<string> }).clipNames;
+    return !!ownedStepClip(names, STEP_RETREAT_CLIPS.left) && !!ownedStepClip(names, STEP_RETREAT_CLIPS.right);
+  }
   /** hoops-gap: swap in the owner's stepping-defence clip for this choice, when the knob is on and the rig owns it (else the choice). */
   private stepping(c: AnimChoice, input: AnimTreeInput | null): AnimChoice {
     const names = (this.animator as { clipNames?: Set<string> }).clipNames;
@@ -443,7 +532,8 @@ export class BasketballAnimTree {
       const off = input.travelOffRad, sp = input.speedMps ?? 0;
       const deg = off === undefined ? 180 : Math.abs(((off * 180 / Math.PI) % 360 + 540) % 360 - 180);
       const inRun = this.stepRetreatDeg !== null;
-      const diag = deg >= STEP_RETREAT_MIN_DEG && deg <= STEP_RETREAT_MAX_DEG && sp > (inRun ? STEP_RETREAT_EXIT_MPS : STEP_RETREAT_ENTER_MPS);
+      const hyst = inRun && stepRouteOn(!!this.steer) ? ROUTE_HYST_DEG : 0;   // hoops-step-route: in the run, the band's edges hold a little longer (off: the edges as before)
+      const diag = deg >= STEP_RETREAT_MIN_DEG - hyst && deg <= STEP_RETREAT_MAX_DEG + hyst && sp > (inRun ? STEP_RETREAT_EXIT_MPS : STEP_RETREAT_ENTER_MPS);
       const side: 'left' | 'right' = (off ?? 0) < 0 ? 'left' : 'right';
       const clip = diag ? ownedStepClip(names, STEP_RETREAT_CLIPS[side]) : null;
       if (clip) { this.stepClip.set('defend_backpedal', STEP_RETREAT_STRIDE_MPS); this.stepRetreatDeg = side === 'left' ? -STEP_RETREAT_TRAVEL_DEG : STEP_RETREAT_TRAVEL_DEG; return { ...c, clip }; }
@@ -480,9 +570,9 @@ export class BasketballAnimTree {
     this.last = input;
     this.stepLegs(input);
     this.stepSteer(input);
-    const raw = this.stepping(this.owned(chooseBasketballClip(input)), input);   // hoops-gap: the stepping-defence clips, by name
+    const raw = this.stepping(this.owned(chooseBasketballClip(input, this.current, this.retreatRunOwned(), !!this.steer)), input);   // hoops-gap: the stepping-defence clips, by name   // hoops-step-route: + the loop he is in
     if (this.settledState && raw.state !== this.settledState) this.settledState = null;
-    const c = this.settledState ? this.stepping(this.owned(chooseBasketballClip(withoutTrigger(input, this.settledState))), input) : raw;
+    const c = this.settledState ? this.stepping(this.owned(chooseBasketballClip(withoutTrigger(input, this.settledState), this.current, this.retreatRunOwned(), !!this.steer)), input) : raw;
     if (this.override) {
       // a mode-owned hold is never interrupted; a beat yields only to a priority state
       const yields = this.override.kind === 'beat' && PRIORITY.has(c.state) && c.state !== this.override.state;

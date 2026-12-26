@@ -7,7 +7,7 @@
 // pause: the controls screen. At the end: the result through the harness's result sink — your place, knockouts,
 // damage, time — and PLAY AGAIN. No reward is posted (no session-route row for the BR yet: plan open decision 7).
 
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { runMode, InputBus, type ModePhase, type HudValue } from '@/lib/babylon';
@@ -19,6 +19,9 @@ import type { BRResult } from '@/lib/babylon/adventure/br/match';
 import { AdventureRadial } from './radial';
 import { FightBar, FIGHT_BAR_PX } from '@/components/games/combat-bars';   // lane/combat-hud: the shared fight bars
 import { combatBars2On } from '@/lib/babylon/combat/supers';
+import { setBrLink } from '@/lib/net/br/current';
+import type { BrLink } from '@/lib/net/br/attach';
+import { joinFromUrl, Lobby, NoServer, OnlineEnding, OnlineHud, OnlineOffers, useBrOnline } from './online';   // lane/br-online
 
 /** The route's name, as app/play/adventure-br/page.tsx titles it. */
 export const ADVENTURE_BR_TITLE = 'Adventure Battle Royale';
@@ -33,6 +36,7 @@ export function AdventureBRStage({ signedIn = false }: { signedIn?: boolean } = 
   const [err, setErr] = useState<string | null>(null);
   const [touch, setTouch] = useState(false);
   const [result, setResult] = useState<BRResult | null>(null);
+  const [net, setNet] = useState<{ link: BrLink | null; noServer: boolean; quick: boolean }>({ link: null, noServer: false, quick: false });   // lane/br-online
 
   useEffect(() => {
     try { setTouch(window.matchMedia('(pointer: coarse)').matches); } catch { setTouch(false); }
@@ -48,8 +52,13 @@ export function AdventureBRStage({ signedIn = false }: { signedIn?: boolean } = 
     busRef.current = bus;
     let stop: (() => void) | null = null;
     let disposed = false;
+    let link: BrLink | null = null;
     const startTimer = setTimeout(() => {
       if (disposed) return;
+      const joined = joinFromUrl();   // lane/br-online: nothing at all without a room in the address and the switch on
+      link = joined.link;
+      if (joined.link || joined.noServer) setNet(joined);
+      if (joined.noServer) return;
       runMode(def, {
         canvas,
         input: bus,
@@ -63,18 +72,23 @@ export function AdventureBRStage({ signedIn = false }: { signedIn?: boolean } = 
       }).then((s) => { if (disposed) s(); else stop = s; })
         .catch((e) => { if (!disposed) setErr(String(e?.message ?? e)); });
     }, 0);
-    return () => { disposed = true; mountedRef.current = false; stop?.(); clearTimeout(startTimer); };
+    return () => { disposed = true; mountedRef.current = false; stop?.(); clearTimeout(startTimer); if (link) { setBrLink(null); link.dispose(); } };
   }, [signedIn]);
 
   const start = () => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true });
+  const next = () => { for (const pressed of [true, false]) busRef.current?.emit({ t: 'button', btn: 'A', pressed }); };   // lane/br-online: whom you watch
+  const view = useBrOnline(net.link, phase, start);
   const playing = (phase === 'playing' || phase === 'countdown') && !result;
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black font-mono text-xs text-white">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" />
       {!playing && <BackToPlayLink />}
-      {playing && <Hud hud={hud} />}
-      {(phase === 'ready' || phase === 'loading') && (
+      {playing && !view?.lobby && <Hud hud={hud} />}
+      {net.noServer && <NoServer />}
+      {net.link && view && !result && <Lobby v={view} link={net.link} quick={net.quick} />}
+      {view && playing && !view.lobby && !view.dead && <OnlineHud v={view} watch={typeof hud.watch === 'string' ? hud.watch : null} out={typeof hud.out === 'number' ? hud.out : null} onNext={next} />}
+      {(phase === 'ready' || phase === 'loading') && !(net.link && (!view || view.lobby || view.dead)) && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/70 p-4">
           {/* PUBLIC-POLISH (2026-11-02, live sweep J5): the route's own name (its page title), not "[PLACEHOLDER]" */}
           <p className="text-[12px] tracking-[0.3em] text-white/50">{`${ADVENTURE_BR_TITLE.toUpperCase()} · 12 FIGHTERS · NO GUNS`}</p>
@@ -83,17 +97,19 @@ export function AdventureBRStage({ signedIn = false }: { signedIn?: boolean } = 
             className="rounded bg-[#00E5FF] px-6 py-2 font-bold text-black disabled:opacity-40" data-testid="br-start">
             {phase === 'ready' ? 'START' : 'LOADING…'}
           </button>
+          {!net.link && <OnlineOffers />}
           {err && <p className="text-red-400">{err}</p>}
         </div>
       )}
       {phase === 'paused' && !result && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/70 p-4">
           <p className="text-[12px] tracking-[0.3em] text-white/50">PAUSED</p>
+          {net.link && <p className="text-sm" data-testid="br-paused-online">The match goes on. A bot has your fighter until you are back.</p>}
           <Controls />
           <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded bg-[#00E5FF] px-6 py-2 font-bold text-black">RESUME</button>
         </div>
       )}
-      {result && <EndScreen r={result} />}
+      {result && <EndScreen r={result} online={net.link ? <OnlineEnding link={net.link} quick={net.quick} /> : null} />}
       {phase === 'error' && <p className="absolute left-3 top-3 z-20 text-red-400">{err}</p>}
       {touch && busRef.current && playing && (
         <>
@@ -157,7 +173,7 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
       <div className="pointer-events-none absolute right-3 top-3 z-10 w-48 space-y-1" style={{ right: 'max(0.75rem, env(safe-area-inset-right))' }} data-testid="br-hud">
         <MiniMap hud={hud} />
         {/* lane/combat-hud (combat.bars2): the same HEART / STAMINA drawn as the shared fight bars; 0 = the meters, as before */}
-        {combatBars2On() ? <>
+        {combatBars2On('adventure_br') ? <>
         <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('hp')} max={n('hpMax')} tone={hud.downed ? 'heat' : 'you'} px={FIGHT_BAR_PX.health} label="HEART" figure={hud.downed ? `DOWN ${n('bleed')}s` : n('hp')} title="Heart" />
         <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('energy')} max={n('energyMax')} tone="info" px={FIGHT_BAR_PX.energy} label="STAMINA" figure={n('energy')} title="Stamina" />
         {typeof hud.special === 'number' && <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('special')} max={100} tone="power" px={FIGHT_BAR_PX.energy} label="SPELL" figure={`${n('special')}%`} glow={n('special') >= 100} title={n('special') >= 100 ? 'Spell full: a super is ready' : 'Spell'} />}
@@ -205,7 +221,7 @@ function Meter({ label, fill, color, text }: { label: string; fill: string; colo
   );
 }
 
-function EndScreen({ r }: { r: BRResult }) {
+function EndScreen({ r, online }: { r: BRResult; online: React.ReactNode }) {
   const mins = Math.floor(r.survivedSec / 60), secs = String(r.survivedSec % 60).padStart(2, '0');
   return (
     <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/75 p-4 text-center" data-testid="br-end">
@@ -214,8 +230,10 @@ function EndScreen({ r }: { r: BRResult }) {
       <div className="flex gap-6 text-sm">
         <span><b>{r.kos}</b> KO</span><span><b>{r.damage}</b> DAMAGE</span><span><b>{mins}:{secs}</b> SURVIVED</span>
       </div>
+      {online ?? <>
       <p className="text-[12px] text-white/50">Offline match · nothing found in a match carries out of it · no rewards yet</p>
       <button type="button" onClick={() => { try { window.location.reload(); } catch { /* fine */ } }} className="rounded bg-[#00E5FF] px-6 py-2 font-bold text-black">PLAY AGAIN</button>
+      </>}
     </div>
   );
 }

@@ -1,0 +1,115 @@
+// lane/one-look: one frozen frame of a mode, at the tier's own resolution, with what is on screen in it (docs/ONE-LOOK.md).
+// On the grade rig's static page (ENTRY=../grade-rig/sweep-entry.mjs hoops-gap/build.mjs <dir> gb), seeded and on a virtual clock: it plays to
+// AT game seconds with a fake pad at a cut backing, stops the clock, restores the backing, draws the frame and writes
+//   <OUT>/<TAG>-<mode>-<profile>.jpg   the canvas
+//   <OUT>/<TAG>-<mode>-<profile>.json  the audit: a GRID of picks (which mesh and what material each part of the picture is), the sky, the
+//                                      shadow map, the counts a phone row is made of
+// The random stream is started again at START, so a before and an after play the same seconds. A FEEL json sets knobs.
+// OLDKIT=1 lights the added jerseys inside out, as they were until 2026-12-24 (kitGarmentSet.ts), for a true before.
+//   PAGE=http://127.0.0.1:3991/gb.html OUT=<dir> MODES=tennis,golf PROFILES=portrait,landscape,desktop AT=5 FEEL='{"look.oneLook":1}' TAG=after npx tsx scripts/probes/one-look/shots.mts
+import { chromium } from 'playwright-core';
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromiumExe } from '../_chromium.mts';
+import * as tbNs from '../../../lib/babylon/core/textureBytes.ts';
+import { AUDIT_JS } from './auditPage.mts';
+import { CLOSE_JS } from './closePage.mts';
+const { TEXTURE_BYTES_JS } = ((tbNs as unknown as { default?: typeof tbNs }).default ?? tbNs);
+const OUT = process.env.OUT ?? '/tmp/one-look', TAG = process.env.TAG ?? 'now', CUT = Number(process.env.CUT ?? 6), Q = process.env.QUERY ?? '';
+const LIMIT = Date.now() + Number(process.env.BUDGET_S ?? 860) * 1000;
+fs.mkdirSync(OUT, { recursive: true });
+const VIEW: Record<string, { width: number; height: number; dpr: number; phone: boolean }> = {
+  portrait: { width: 390, height: 844, dpr: 3, phone: true }, landscape: { width: 844, height: 390, dpr: 3, phone: true }, desktop: { width: 1280, height: 720, dpr: 1, phone: false },
+};
+const CLOSE = (process.env.CLOSE ?? '').split(',').filter(Boolean), SHARES = (process.env.SHARES ?? '0.3,0.6').split(','), COST = Number(process.env.COST ?? 0);   // closePage.mts
+const INIT = `(() => {
+  // the pose play left: every node's place, taken when the clock stops and put back in every frame drawn after it. Without it the frame's own code
+  // bends the joints again on top of the last pose, and two extra draws sank the player's feet through the floor
+  window.__hold = (sc) => { const pose = [...sc.transformNodes, ...sc.meshes].map((n) => [n, n.position.clone(), n.scaling.clone(), n.rotationQuaternion ? n.rotationQuaternion.clone() : null, n.rotation.clone()]);
+    sc.onBeforeActiveMeshesEvaluationObservable.add(() => { for (const [n, p, k, q, r] of pose) { if (n.isDisposed()) continue; n.position.copyFrom(p); n.scaling.copyFrom(k); if (q && n.rotationQuaternion) n.rotationQuaternion.copyFrom(q); else if (!q) n.rotation.copyFrom(r); } }); };
+  // TRACE=1: every body's hips and lowest foot bone against the floor in each fifth played frame, and frames exactly as play drew them
+  window.__tr = {}; window.__trPics = {}; let trN = 0;
+  window.__trace = (g, dev, e) => { if (trN++ % 5 || window.__freeze) return; const sc = dev.scene, seen = new Set(), hero = dev.hero && dev.hero();
+    for (const m of sc.meshes) if (m.skeleton && m.isEnabled()) { const y = {}; let up = null; for (const b of m.skeleton.bones) { const t = b.getTransformNode(), k = b.name.replace(/^.*:/, ''); if (t && /^(Hips|LeftFoot|RightFoot|LeftToeBase|RightToeBase)$/.test(k)) { const at = t.getAbsolutePosition(); y[k] = at.y; if (k === 'Hips') up = t; } }
+      if (!up || y.LeftFoot === undefined || seen.has(up.uniqueId)) continue; seen.add(up.uniqueId); let r = up, mine = false; for (; r; r = r.parent) if (r === hero) mine = true;
+      const low = Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].filter((k) => y[k] !== undefined).map((k) => y[k]));
+      (window.__tr[(mine ? 'hero ' : 'body ') + up.uniqueId] ||= []).push([+g.toFixed(2), +y.Hips.toFixed(3), +low.toFixed(3)]); }
+    if (g > 1.5 && Object.keys(window.__trPics).length < Math.floor((g - 1) * 2)) window.__trPics['real' + g.toFixed(1)] = e.getRenderingCanvas().toDataURL('image/jpeg', 0.92); };
+  let vt = 1000, lastTs = -1; const raf = window.requestAnimationFrame.bind(window), rn = performance.now.bind(performance); let lr = rn();
+  window.__freeze = false; window.__name = (f) => f; window.__rn = rn; window.__st = window.setTimeout.bind(window);
+  performance.now = () => { const r = rn(); if (!window.__freeze && window.__phase !== 'playing' && r - lr > 1000) { vt += r - lr; lr = r; } return vt; };
+  window.requestAnimationFrame = (cb) => raf((ts) => { if (window.__freeze) { window.requestAnimationFrame(cb); return; } if (ts !== lastTs) { lastTs = ts; if (window.__phase === 'playing') window.__go(); vt += 1000 / 60; lr = rn(); if (window.__t0 !== undefined) t = Math.imul(++pf, 2654435761) >>> 0; due(); } cb(vt); });
+  let t = 7 >>> 0, pf = 0;   // each played frame starts its own random stream, so a thing that lands a frame late does not change the rest of the game
+  window.__reseed = () => { t = 7 >>> 0; };
+  Math.random = () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
+  const D = 1.7e12; Date.now = () => D;
+  // in play a timer waits on the virtual clock too, so a before and an after reach the same moment however long a frame took to draw
+  const st = window.setTimeout.bind(window), ct = window.clearTimeout.bind(window), si = window.setInterval.bind(window), ci = window.clearInterval.bind(window);
+  const q = new Map(); let qi = 1e9; const late = () => window.__phase === 'playing' && window.__t0 !== undefined;
+  window.setTimeout = (fn, ms, ...a) => { if (late() && ms > 8 && typeof fn === 'function') { q.set(++qi, { at: vt + ms, fn: () => fn(...a) }); return qi; } return st(fn, ms === 20000 ? 300000 : ms, ...a); };
+  window.setInterval = (fn, ms, ...a) => { if (late() && typeof fn === 'function') { q.set(++qi, { at: vt + ms, fn: () => fn(...a), ev: ms }); return qi; } return si(fn, ms, ...a); };
+  window.clearTimeout = window.clearInterval = (i) => { if (q.delete(i)) return; ct(i); ci(i); };
+  const due = () => { for (const [i, e] of [...q].sort((a, b) => a[1].at - b[1].at)) if (e.at <= vt && q.has(i)) { if (e.ev) e.at = vt + e.ev; else q.delete(i); e.fn(); } };
+  // the pad, the cut backing and the clock start on the very frame play starts, not when the probe hears of it
+  window.__go = () => { if (window.__t0 !== undefined || !window.__FEL_DEV__) return;
+      const dev = window.__FEL_DEV__, e = dev.scene.getEngine(); window.__hw = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw * ${CUT}); window.__si = dev.instrument();
+      const pad = { index: 0, id: 'fake-pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
+      if (!${process.env.NO_JUMP ? 1 : 0} && !/slalom/.test(location.search)) vt = Math.max(vt, 3e5);   // (the Slalom moves its rider by the whole jump: 11 km downhill, where skin and hair fight over the last millimetre) the same time of day in every run: a load takes a different while each time, and a sway reads the clock
+      window.__t0 = performance.now(); window.__at = ${Number(process.env.AT ?? 5)};
+      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (${process.env.TRACE ? 1 : 0}) window.__trace(g, dev, e); if (g >= window.__at && !window.__freeze) { window.__freeze = true; window.__hold(dev.scene); } });
+  };
+  let ph; Object.defineProperty(window, '__phase', { get: () => ph, set: (v) => { const first = v === 'playing' && ph !== 'playing'; ph = v; if (first) { window.__reseed(); window.__go(); } } });
+})()`;
+// SITE=<dir> answers the page's requests from the disk (the built page, then public/), so one frame needs no server and no port
+const SITE = process.env.SITE, PUB = path.resolve('public'), TYPE: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary' };
+const fileFor = (url: string): string | null => { const rel = path.normalize(decodeURIComponent(new URL(url).pathname)).replace(/^\/+/, ''); for (const root of [SITE!, PUB]) { const f = path.join(root, rel); if (f.startsWith(root + path.sep) && fs.existsSync(f) && fs.statSync(f).isFile()) return f; } return null; };
+const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const T00 = performance.now(), sec = (): string => ((performance.now() - T00) / 1000).toFixed(0) + 's';
+for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof of (process.env.PROFILES ?? 'portrait,desktop').split(',')) {
+  const [mode, place] = spec.split('@');
+  const name = `${TAG}-${mode}${place ? '-' + place : ''}-${prof}`;
+  if (process.env.SKIP_DONE === '1' && fs.existsSync(`${OUT}/${name}.jpg`)) continue;
+  if (Date.now() > LIMIT - 60000) { console.log(`SKIP ${name} (the hold is ending)`); continue; }
+  const v = VIEW[prof];
+  const ctx = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr, isMobile: v.phone, hasTouch: v.phone });
+  try {
+    if (SITE) await ctx.route('**/*', async (r) => { if (!r.request().url().startsWith(new URL(process.env.PAGE!).origin)) return r.abort(); const f = fileFor(r.request().url()); return f ? r.fulfill({ path: f, contentType: TYPE[path.extname(f).toLowerCase()] ?? 'application/octet-stream' }) : r.fulfill({ status: 404, body: 'not found' }); });
+    await ctx.addInitScript({ content: INIT });
+    const p = await ctx.newPage(); p.setDefaultTimeout(Math.max(20000, Math.min(240000, LIMIT - Date.now())));
+    p.on('console', (m) => { if (/FEL-ONE|FEL-SET|\[FEL-SKY\]/.test(m.text())) console.log(`  [${name}] ${m.text().slice(0, 400)}`); });
+    p.on('pageerror', (e) => console.log(`  [${name}] pageerror ${e.message.slice(0, 200)}`));
+    const feel = encodeURIComponent(process.env.FEEL ?? '{}');
+    await p.goto(`${process.env.PAGE}?mode=${mode}&perf=off&seed=7${place ? `&place=${place}&arena=${place}` : ''}&feel=${feel}${Q}`, { waitUntil: 'domcontentloaded' });
+    const until = async (js: string, ms: number, what: string): Promise<void> => { for (const end = Date.now() + ms; !(await p.evaluate(js));) { if (Date.now() > end) throw new Error(what); await new Promise((q) => setTimeout(q, 300)); } };
+    // asked from here, not by a timer in the page: the page's own timers stand still with its clock
+    await until('!!(window.__freeze === true || window.__err)', Math.max(20000, Math.min(800000, LIMIT - Date.now() - 5000)), 'never reached AT');
+    const err = await p.evaluate(() => (window as any).__err); if (err) { console.log(`${name} FAILED ${err}`); continue; }
+    const r = await p.evaluate(`(() => {
+      const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), c = e.getRenderingCanvas(), obs = scene.onBeforeRenderObservable, kept = obs._observers;
+      ${process.env.OLDKIT === '1' ? "for (const m of scene.meshes) if (/^Kit_tops_top_(basketball|football)/.test(m.name)) m.sideOrientation = 1 - m.sideOrientation;" : ''} obs._observers = []; scene.animationsEnabled = false; e.setHardwareScalingLevel(window.__hw);
+      for (let i = 0; i < 2; i++) { e.beginFrame(); scene.render(); e.endFrame(); }
+      const url = c.toDataURL('image/jpeg', 0.92);
+      const draws = window.__si.drawCallsCounter.current, meshes = scene.getActiveMeshes().length;
+      const audit = (${AUDIT_JS})(scene, ${prof === 'portrait' ? '[26, 52]' : '[52, 26]'});
+      const RT = new Set([5, 6, 12, 14]); let tex = 0; for (const t of e._internalTexturesCache || []) if (!RT.has(t.source)) tex += (${TEXTURE_BYTES_JS})(t);
+      const cam = scene.activeCamera, hero = window.__FEL_DEV__.hero && window.__FEL_DEV__.hero(), hp = hero && hero.getAbsolutePosition && hero.getAbsolutePosition();
+      window.__kept = kept;
+      for (const at of ${JSON.stringify((process.env.PICK ?? '').split(';').filter(Boolean))}) { const [x, y] = at.split(',').map(Number), k = window.__hw, h = scene.pick(x * k, y * k, (m) => m.isVisible && m.isEnabled(), false, cam); (audit.picked ||= []).push(at + ' ' + (h && h.hit ? h.pickedMesh.name + ' | ' + (h.pickedMesh.material || {}).name + ' at ' + h.pickedPoint.asArray().map((n) => n.toFixed(1)) : 'nothing')); }
+      return { url, audit: { ...audit, place: ${JSON.stringify(place ?? null)}, draws, meshes, texMb: Math.round(tex / 1048576), size: c.width + 'x' + c.height, camera: cam.globalPosition.asArray().map((n) => +n.toFixed(2)), hero: hp ? hp.asArray().map((n) => +n.toFixed(2)) : null } };
+    })()`) as { url: string; audit: Record<string, unknown> & { sky?: unknown; plainShare?: number; shadow?: unknown } };
+    fs.writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
+    fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify(r.audit, null, 1));
+    if (r.audit.picked) console.log(`  [${name}] picked ${JSON.stringify(r.audit.picked)}`);
+    console.log(`${name} ${r.audit.size} at ${sec()}: draws ${r.audit.draws} meshes ${r.audit.meshes} tex ${r.audit.texMb} MB; plain ${r.audit.plainShare}; sky ${JSON.stringify(r.audit.sky)}; cam ${JSON.stringify(r.audit.camera)}`);
+    if (process.env.TRACE) { const q = await p.evaluate('({ tr: window.__tr, pics: window.__trPics })') as { tr: Record<string, [number, number, number][]>; pics: Record<string, string> }; for (const [k, u] of Object.entries(q.pics)) fs.writeFileSync(`${OUT}/${name}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
+      for (const [who, t] of Object.entries(q.tr)) { const low = t.reduce((a, b) => (b[2] < a[2] ? b : a)); console.log(`${name} feet ${who}: ${t.length} frames, lowest foot bone ${low[2]} m at ${low[0]} s (hips ${low[1]}), under -0.06 in ${t.filter((x) => x[2] < -0.06).length}`); } }
+    if (CLOSE.length || COST) {   // the frame's own observers back on (they aim the players' lights), its clock still stopped
+      const q = await p.evaluate(`(() => { window.__FEL_DEV__.scene.onBeforeRenderObservable._observers = window.__kept; return (${CLOSE_JS})(${JSON.stringify({ close: CLOSE, shares: SHARES, cost: COST })}); })()`) as { pics: Record<string, string>; info: unknown; cost?: unknown };
+      for (const [k, u] of Object.entries(q.pics)) fs.writeFileSync(`${OUT}/${name}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
+      console.log(`${name} close-ups at ${sec()}: ${Object.keys(q.pics).length} pictures ${JSON.stringify(q.info)}${q.cost ? ` COST ms ${JSON.stringify(q.cost)}` : ''}`);
+    }
+  } catch (e) { console.log(`${name} FAILED at ${sec()}: ${String((e as Error).message).slice(0, 200)}`); } finally { await Promise.race([ctx.close(), new Promise((q) => setTimeout(q, 15000))]); }
+}
+await b.close();
+process.exit(0);

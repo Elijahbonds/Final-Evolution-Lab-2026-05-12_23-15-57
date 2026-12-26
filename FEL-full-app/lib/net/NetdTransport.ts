@@ -18,7 +18,8 @@ export interface NetdOptions {
 
 export type NetStatus =
   | { kind: 'connecting' }
-  | { kind: 'open'; isAuthority: boolean; peers: string[]; authority?: string | null }
+  /** `features` (lane/br-online): what the server's match rooms speak (partyRules ROOM_FEATURES); [] from a build before it. */
+  | { kind: 'open'; isAuthority: boolean; peers: string[]; authority?: string | null; features?: string[] }
   | { kind: 'peer_join'; peer: string; authority: string | null }
   | { kind: 'peer_leave'; peer: string; authority: string | null; authorityChanged: boolean }
   | { kind: 'closed'; willRetry: boolean }
@@ -77,8 +78,8 @@ export class NetdTransport implements Transport {
       try { msg = JSON.parse(String(ev.data)); } catch { return; }
       const t = (msg as { t?: string }).t;
       if (t === 'welcome') {
-        const w = msg as { isAuthority: boolean; peers: string[]; authority?: string | null };
-        this.opts.onStatus?.({ kind: 'open', isAuthority: w.isAuthority, peers: w.peers, authority: w.authority ?? null });
+        const w = msg as { isAuthority: boolean; peers: string[]; authority?: string | null; features?: unknown };
+        this.opts.onStatus?.({ kind: 'open', isAuthority: w.isAuthority, peers: w.peers, authority: w.authority ?? null, features: Array.isArray(w.features) ? w.features.map(String) : [] });
         return;
       }
       if (t === 'peer_join') { const m = msg as { peer: string; authority: string | null }; this.opts.onStatus?.({ kind: 'peer_join', peer: m.peer, authority: m.authority }); return; }

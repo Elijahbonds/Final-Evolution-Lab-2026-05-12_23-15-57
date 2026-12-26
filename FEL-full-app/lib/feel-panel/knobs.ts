@@ -1467,6 +1467,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/basketballTree.ts STEPPING_DEFENCE_ON',
     hint: '1: the slides, the sat-down slides and the beaten-diagonal turn-and-run play the clips named in HOOPS-GAP-PLAN 6b when the rig owns them, at their own stride; a missing clip plays today\'s. 0: today\'s clips.',
   },
+  // hoops-step-route (2026-12-25): the defence loop follows the travel against the chest (anim/basketballTree routeDefence).
+  {
+    id: 'hoops.defFeet1v1On', label: '1v1: defenders step instead of skating (the stepping clips + the route, 1v1 only)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/basketballTree.ts DEF_FEET_1V1_ON',
+    hint: 'Owner 2026-12-25: on in 1v1 only. While a 1v1 runs, the stepping-defence clips and the travel route (AI defenders) are on for that game, whatever the two knobs below say. Measured in 1v1 play: the rival\'s planted foot 2.08 → 1.14 cm a frame. 3v3 measured no better, so it is not included. 0 = the 1v1 as before, exactly.',
+  },
+  {
+    id: 'hoops.stepRouteOn', label: 'Defence: the loop follows the travel — slide only sideways, run forward, backpedal back (0 = off, 1 = AI defenders, 2 = you too)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/basketballTree.ts STEP_ROUTE_ON',
+    hint: '1: a moving AI defender (mates and rivals) plays the loop whose feet go the way he travels against his chest: the lateral slide only inside its cone and speed, the run going forward (a box-out that travels too), the backpedal going back, with hysteresis on the lines. 2: your own defender too (measured worse in play: see docs/FEEL-PANEL.md). 0: the loop is chosen from the man (retreat / approach / closeout), else the lateral slide, as before.',
+  },
   // hoops-p04 (1v1/3v3 phase 4 "feet and transitions"): one blend + minimum-hold rule (anim/hoopsTransitions), the shot clips on their
   // release (hoops/releaseTiming). Every default is this lane's; the owner has felt none of them.
   {
@@ -3020,9 +3031,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phones only. The phone shadow map measures depth over the casters own range instead of the camera 10 km range, so its depth test can tell a shoe from the court under it. 0 = as before. Applies on the next game load.',
   },
   {
-    id: 'look.bodyFormLight', label: 'Players: share of the soft sky fill on bodies, for a light and a dark side (0 = full fill as before)', def: 0.3, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
+    id: 'look.bodyFormLight', label: 'Players: share of the soft sky fill on bodies, for a light and a dark side (0 = full fill as before)', def: 0.6, min: 0, max: 1, step: 0.05, unit: '', group: 'Look · light and shadow',
     source: 'lib/babylon/scene/bodyFill.ts BODY_FORM_LIGHT',
-    hint: 'Every tier. The players (and only the players) take this share of the even sky fill, so the sun and the rim light shape the torso, arms and face: a lit side and a shaded side. With it on, the rim light also gets stronger when the camera is behind the players. Court, set and sky light unchanged. No colour change. 0 = as before. Applies on the next game load.',
+    hint: 'Every tier. The players (and only the players) take this share of the even sky fill, so the sun and the rim light shape the torso, arms and face: a lit side and a shaded side. With it on, the rim light also gets stronger when the camera is behind the players. Court, set and sky light unchanged. No colour change. Lower = a darker shaded side. The Physics Arena keeps 0.3 until this is moved. 0 = as before. Applies on the next game load.',
   },
   {
     id: 'look.venueProbeTiers', label: 'Shiny surfaces reflect the real place: high tier only as before (0) / and desktop (1) / and phones (2)', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Look · light and shadow',
@@ -3336,6 +3347,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Beaten on a drive, he runs a real recovery path on his own legs: back in front of you on your line to the rim if he can still get there first (the contest at the rim), else beside you where you are going (the chase-down). PRO and ELITE. 0 = he ran to a fixed spot and arrived late, every time.',
   },
   {
+    id: 'hoops.aiRecover3v3On', label: '3v3 defenders: a beaten man sprints back and contests (1) / jogs to a spot (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · AI defender',
+    source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_3V3_ON',
+    hint: 'In 3v3, a defender you beat on the ball runs the same recovery path as the 1v1 rival: back in front of you on your line to the rim if he can get there first, else beside your hip (the chase-down), with the same burst. PRO and ELITE only; needs the 1v1 switch above on. 0 = the 3v3 defence before, exactly.',
+  },
+  {
     id: 'hoops.aiRecoverBurstX', label: '1v1 rival: his sprint while he recovers', def: 1.3, min: 1, max: 1.6, step: 0.05, unit: '×', group: 'Hoops · AI defender',
     source: 'lib/babylon/hoops/aiDefender.ts AI_RECOVER_BURST_X',
     hint: 'His top speed × this while he is beaten and recovering (1.3: 4.3 → 5.6 m/s; your turbo is 6.4). Only with the recovery on. 1 = his normal sprint.',
@@ -3455,6 +3471,26 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.mergeAfterFit', label: 'Body merge waits for the body fitting, so a body merges once (1) / settles on its own clock as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
     source: 'lib/babylon/core/bodyMerge.ts MERGE_AFTER_FIT',
     hint: 'The fitting after a spawn first frame rewrites the skin indices and the garments, which takes a merged body apart. On: a body is not merged while its fitting is still to come (at most 240 frames), so it merges once, after it.',
+  },
+  {
+    id: 'perf.crowdInkHold', label: 'Phone, the Dunk: no ink line on an onlooker (2) / none past 14 m (1) / as before (0)', def: 2, min: 0, max: 2, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/visual/CrowdLod.ts CROWD_INK_HOLD',
+    hint: 'Phones only, looks only. The line round an onlooker is about one pixel wide and cost 10 draws in the slam close shot. The player and the opponent keep theirs. At 0 one or two of the five kept a line they were meant to lose.',
+  },
+  {
+    id: 'perf.shadowAddBake', label: 'Phone, the Dunk: a prop that lands late joins the still shadows on its own (1) / every still shadow is re-drawn for it (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/scene/ShadowCache.ts SHADOW_ADD_BAKE',
+    hint: 'Phones only, the same shadows either way. The corner bus and tent land after the shadows are drawn. At 0 each made one frame draw 31 more.',
+  },
+  {
+    id: 'perf.dunkPhoneFxCap', label: 'Phone, the Dunk: a burst gives way when 12 particles are already up (1) / it always keeps 2 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/visual/ParticleBudget.ts DUNK_PHONE_FX_CAP',
+    hint: 'Phones only, looks only. Only the last small burst of a busy slam is affected: 14 were up on one run in three, and the phone limit is 12.',
+  },
+  {
+    id: 'perf.dunkPhoneSet', label: 'Phone, the Dunk: the still set drawn by a few meshes and the take-off mark kept out of the shadow re-draws (1) / piece by piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · phone budget',
+    source: 'lib/babylon/modes/fieldPhoneSet.ts DUNK_PHONE_SET',
+    hint: 'Phones only, looks only: the same picture in fewer draws. The take-off mark was taken for scenery, so its first showings re-drew every still shadow. Read when the mode loads. 0 = as before.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
@@ -3762,6 +3798,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'art.faceLife', label: 'Faces move: blinks, the eyes look, an effort face on shots and dunks, a shout on a big make (1) / a still face (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/core/faceLife.ts FACE_LIFE',
     hint: 'A blink every 2–6 s; the eyes turn toward what the player watches; brows down and lips pressed while a shot, layup or gather plays (harder on a dunk); the shooter shouts on a dunk, a buzzer or a big make, smiles on a small one, and looks surprised when blocked. Presentation only. 0 = the face holds still.',
+  },
+  // ── hero-one (lane/hero-one, 2026-12-24): one finished character on the 1v1 player, for the owner's look ──
+  {
+    id: 'art.heroOne', label: 'The 1v1 player: one finished character, clothes modelled in (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/heroOne.ts HERO_ONE',
+    hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only the player in 1v1 and only while this is on; the Closet does not dress it. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=1 for one load.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
@@ -4444,7 +4486,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Shows the grade card at the end of Duel (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
   {
-    id: 'perf.gradeKarateEndless', label: 'Performance grade in Karate endless', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
+    id: 'perf.gradeKarateEndless', label: 'Performance grade in Karate endless', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Performance grade',
     source: 'lib/performance-grade/switches.ts PERF_GRADE_KARATE_ENDLESS',
     hint: 'Shows the grade card at the end of Karate endless (and the live chip if it has one). Recipe: lib/performance-grade/specs.ts.',
   },
@@ -4556,12 +4598,37 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_MIXEDCOMBAT',
     hint: 'Mixed Combat held its phone row with both on (worst frame about 122 draws on 160, no particles). 0 = Mixed Combat follows the two switches above, which ship 0.',
   },
-  // ── lane/story-ch2 (Chapter 2 of Open Run, STORY-PROPOSALS §3, approved outline card v14). Group "Story · chapter 2". story.ch2 ships 0
-  // (measured inside the phone row, but at 1 the shipped story tests go red: the owner's flip); story.ch2Grey ships 1 (measured). ── ──────────────────────────────────────
   {
-    id: 'story.ch2', label: 'Story: Chapter 2 on the courts where you first played (1) / the story ends after Chapter 1 (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    id: 'combat.supersShowdown', label: 'Showdown: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_SHOWDOWN',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  {
+    id: 'combat.supersKarateVs', label: 'Karate VS: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_KARATE_VS',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  {
+    id: 'combat.supersKarate', label: 'Karate horde: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_KARATE',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  {
+    id: 'combat.supersAdventure', label: 'Adventure (the yard and the story): the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_ADVENTURE',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  {
+    id: 'combat.supersAdventureBr', label: 'Adventure battle royale: the shared bars and the three supers (special, finisher, ultimate), whatever the two switches above say', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_ADVENTURE_BR',
+    hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
+  },
+  // ── lane/story-ch2 (Chapter 2 of Open Run, STORY-PROPOSALS §3, approved outline card v14). Group "Story · chapter 2". story.ch2 ships 1
+  // (measured inside the phone row; the owner approved its words 2026-12-25, docs/OWNER-DECISIONS.md); story.ch2Grey ships 1 (measured). ── ──────────────────────────────────────
+  {
+    id: 'story.ch2', label: 'Story: Chapter 2 on the courts where you first played (1) / the story ends after Chapter 1 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
     source: 'lib/babylon/adventure/story/ch2.ts STORY_CH2',
-    hint: 'The hub upper gate opens on World 2 once Chapter 1 is done: the childhood court, the storm you play back, the callers, the wall, the Downpour, the shadow rival and the friend. Its names and real-life lines stay placeholders for the owner. 0 = the story index, the hub and the worlds are as before.',
+    hint: 'The hub upper gate opens on World 2 once Chapter 1 is done: the childhood court, the storm you play back, the callers, the wall, the Downpour, the shadow rival and the friend. Its names and words were approved by the owner on 2026-12-25. 0 = the story index, the hub and the worlds are as before.',
   },
   {
     id: 'story.ch2Grey', label: 'Story: Chapter 2 creeping grey drains the court colour where the storm reaches (1) / colours stay (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
@@ -4793,7 +4860,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phone only. Same geometry, maps and colours; the cage panels, its rails, posts and bands, and its pads each become one mesh. 0 = as before.',
   },
   {
-    id: 'perf.hordePhoneBodies', label: 'Karate horde on a phone: each agent loads its lighter body (LOD2 with compressed maps)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    id: 'perf.hordePhoneBodies', label: 'Karate horde on a phone: each agent loads its lighter body (LOD2 with compressed maps)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
     source: 'lib/babylon/combat/fightPhone.ts HORDE_PHONE_BODIES',
     hint: 'Phone only. The agents keep their size, speed, health, moves and count; only the file each one loads changes (the LOD set every rival already has). 0 = as before.',
   },
@@ -4815,6 +4882,46 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.hordePhoneSet', label: 'Karate horde on a phone: take the fights set cuts too (batched lamps, plain accessories, no far scenery)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
     source: 'lib/babylon/combat/fightPhone.ts HORDE_PHONE_SET',
     hint: 'Phone only. The duels ship the set cuts; the horde stays as it was until the owner picks, since even with every looks-only cut it stands over its draw limit. 0 = the horde as before.',
+  },
+  {
+    id: 'perf.hordeBakedBody', label: 'Karate horde on a phone: each agent and onlooker drawn as one mesh, its colours baked in', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts HORDE_BAKED_BODY',
+    hint: 'Phone only. Same skeleton, size, speed, health, moves and count; a part keeps its own colour, read from its map at each vertex, so a print or a face is softer close up. 0 = the parts as before.',
+  },
+  {
+    id: 'perf.hordeFullNear', label: 'Karate horde on a phone: with the one-mesh bodies on, how many of the nearest agents keep their full body', def: 0, min: 0, max: 2, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts HORDE_FULL_NEAR',
+    hint: 'Phone only. Each full body costs about 14 more draws than a one-mesh body. 0 = none.',
+  },
+  {
+    id: 'perf.fightPhoneOneFx', label: 'Fights on a phone: the chi auras and shockwave rings drawn as one mesh, the floor cracks as one', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_ONE_FX',
+    hint: 'Phone only. The same look in fewer draws. 0 = each its own mesh. Read when a match starts.',
+  },
+  {
+    id: 'perf.fightPhoneFold', label: 'Fights on a phone: the venue structures that share one surface drawn as one mesh', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_FOLD',
+    hint: 'Phone only. The flat scenery and the twin lamps too. The same look in fewer draws, but for the faint floor glow (6 percent of a colour), which a join averages. 0 = one mesh a colour. Read when a match starts.',
+  },
+  {
+    id: 'perf.fightPhoneTight', label: 'Karate VS, Showdown and the horde on a phone: smoke, chunks, afterimages and glitches only take particle room that a blow leaves', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts FIGHT_PHONE_TIGHT',
+    hint: 'Phone only. The blow keeps its star, ring and two streaks; the horde chi aura carries 5 motes, not 40; in Showdown a new blow puts out the last star and ring. 0 = each extra keeps two particles whatever is in the air.',
+  },
+  {
+    id: 'perf.adventurePhoneStreaks', label: 'Adventure yard on a phone: at most 10 speed streaks, 5 grind sparks and 9 hit sparks alive (1) / 300, 140 and every spark (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts ADVENTURE_PHONE_STREAKS',
+    hint: 'Phone only. The story keeps its own caps (perf.storyPhoneStreaks). 0 = as before.',
+  },
+  {
+    id: 'perf.brBakedBody', label: 'Adventure battle royale on a phone: each rival drawn as one mesh, its colours baked in', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts BR_BAKED_BODY',
+    hint: 'Phone only. Same skeleton, moves and numbers; you keep your full body. 0 = the parts as before.',
+  },
+  {
+    id: 'perf.brPhoneSet', label: 'Adventure battle royale on a phone: the island as one mesh a surface, rivals out of view not drawn, 480 particles at most', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat · phone',
+    source: 'lib/babylon/combat/fightPhone.ts BR_PHONE_SET',
+    hint: 'Phone only. The island and everyone in view look the same. Fewer sparks in a crowded fight. 0 = as before. Read when a match starts.',
   },
 
 
@@ -4843,9 +4950,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A fix for the kit hair floating above the head on a later spawn of the body in the same scene (finding F11). When a body is switched to CPU skinning (by the SkinningGuard stall check, or when a part shader fails to compile), the engine writes its posed shape into the geometry, which a spawned body shares with the loaded file, so the next body of that file took the posed shape as its rest shape. 1 = that part takes its own copy first and the loaded file stays as loaded. A part on GPU skinning (the normal case) is untouched. 0 = as before. Applies to the next spawned body.',
   },
   {
-    id: 'perf.crowdPhoneCastNow', label: 'Onlookers on a phone: kept out of the shadow map from the moment they land (1) / from the first distance check (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    id: 'art.hairFollow', label: 'Hair: moves with the head and the skin under it (1) / rides the neck, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
+    source: 'lib/babylon/creator/hair/headSkin.ts HAIR_FOLLOW',
+    hint: 'The code-built hair and beards on both kit bodies, every tier. The hair was fixed to the neck and not to the head (its height band ran upside down), so when a player turned, nodded or looked up the hair stayed behind and the skull came out of it: the bald patch at the back of the head. 1 = each strand is bound the way the skin under it is, and by height away from the skin; a beard follows the jaw. Same style, colour and shape, no extra draw or mesh. 0 = as before. Applies to the next spawned body, or the next look change.',
+  },
+  {
+    id: 'perf.crowdPhoneCastNow', label: 'Onlookers on a phone: kept out of the shadow map from the moment they land (1) / from the first distance check (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · models',
     source: 'lib/babylon/visual/CrowdLod.ts CROWD_PHONE_CAST_NOW',
-    hint: 'The phone tier only. On a phone the onlookers never cast a shadow (the disc under their feet is their shadow), but that rule ran once, at the first distance check, on the parts the body had when it landed. A part put back later (a re-fitted garment, the light rig judging a late mesh) or a body the body merge joined while its parts were still in the map kept casting for good: two or more extra shadow draws a frame on the Dunk row, depending on load timing. 1 = the body is taken out when it lands and held out at every check, whatever it is made of by then. 0 = as before.',
+    hint: 'The phone tier only. On a phone the onlookers never cast a shadow (the disc under their feet is their shadow), but that rule ran once, at the first distance check, on the parts the body had when it landed. A part put back later (a re-fitted garment, the light rig judging a late mesh) or a body the body merge joined while its parts were still in the map kept casting for good: two or more extra shadow draws a frame on the Dunk row, depending on load timing. 1 = the body is taken out when it lands and held out at every check, whatever it is made of by then, in the modes listed in CROWD_PHONE_CAST_ROWS, each one added only after its own phone row was measured upright and sideways. The fight modes and the Coast towns are not listed yet and stay as before. 0 = as before everywhere.',
   },
   // ── football-perf (lane/football-perf, 2026-12-23): football back inside its phone row ──
   {
@@ -4858,11 +4970,99 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/modes/footballPhoneFx.ts FOOTBALL_PHONE_FX',
     hint: 'A look cut, phones only: about 3 moths under the lights (28 today) and about 7 pieces off a tackle (68 today). The dust ring and the scuff on the turf stay. The touchdown jets are not held. 0 = as before.',
   },
+  // ── fight-b (lane/fight-b, 2026-12-23): a horde rig that comes back stands up ──
+  {
+    id: 'combat.hordeStandUp', label: 'Karate horde: an agent that comes back in a later wave stands at full height (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/combat/hordeReuse.ts HORDE_STAND_UP',
+    hint: 'Looks only. Before, an agent whose body was used again fought waist-deep in the floor, because its knockdown had lowered its hips. 0 = as before.',
+  },
+  // ── field-perf (lane/field-perf, 2026-12-23): the other field and court modes back inside their phone rows ──
+  {
+    id: 'perf.fieldPhoneSet', label: 'Field modes on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneSet.ts FIELD_PHONE_SET',
+    hint: 'The phone tier only. Penalty, tennis, tiebreak, baseball, derby, Aero Aces and Who Scene It draw their still set with a few meshes, one draw a look. In those and golf and volleyball the sky dome hidden behind the venue sky is not drawn, and the balls, landing marks and planes no longer re-draw every shadow in one frame. The same picture. 0 = as before.',
+  },
+  {
+    id: 'perf.golfPhoneFx', label: 'Golf on a phone: no particles, the drawn shot line alone (1) / dots behind the ball too (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneFx.ts GOLF_PHONE_FX',
+    hint: 'A small look cut, phones only: about 8 faint dots round the ball in flight and the sparks through a ring go. The drawn shot line stays. 0 = as before.',
+  },
+  {
+    id: 'perf.fieldPhoneFx', label: 'Tiebreak and Aero Aces on a phone: particles held to their rows (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · field phone',
+    source: 'lib/babylon/modes/fieldPhoneFx.ts FIELD_PHONE_FX',
+    hint: 'A look cut, phones only. Aero Aces: no speed or boost streaks, sparks, dust or confetti. Tiebreak: a shorter ball trail and fewer sparks off a strike. 0 = as before.',
+  },
   // ── grade-c (lane/grade-c, 2026-12-23): football's defence stops a runner who does nothing ──
   {
     id: 'football.idleDefence', label: 'Football: the defence reads a runner nobody is playing (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Football',
     source: 'lib/babylon/core/idleDefence.ts FOOTBALL_IDLE_DEFENCE',
     hint: 'After a play nobody touched, if still nobody touches anything, the front walks up in front of the runner before the ball comes out and stops him at the line. He still jogs by himself, and one steer, push or button sends the front back to its usual places, so nothing changes for somebody playing. 0 = a player who touches nothing scores on every drive.',
+  },
+  // ── play-fixes (lane/play-fixes, 2026-12-23): skateboarding, Velocity Kart and the carnival over a whole game on a phone ──
+  {
+    id: 'perf.playPhoneSet', label: 'Skate, kart and carnival on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
+    source: 'lib/babylon/modes/playPhoneSet.ts PLAY_PHONE_SET',
+    hint: 'The phone tier only. The skatepark, the kart course, the trick gauntlet and the fair between events are baked into a few meshes with one draw a look, and the board, the karts and the event balls no longer re-bake the shadow map. The same pieces, shadows and collisions; desktop is untouched. 0 = as before.',
+  },
+  {
+    id: 'perf.playPhoneFx', label: 'Skate, kart and carnival on a phone: no live particle, as their rows say (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
+    source: 'lib/babylon/modes/playPhoneFx.ts PLAY_PHONE_FX',
+    hint: 'A look cut, phones only: no grind sparks, speed or boost streaks, exhaust or confetti (up to 429 live in skate, 330 in the kart, 1524 at the carnival trophy today). 0 = as before.',
+  },
+  // ── play-fixes-b (lane/play-fixes-b, 2026-12-24): the soccer keeper saves what crosses his hands ──
+  {
+    id: 'soccer.keeperFullPath', label: 'Soccer: the keeper off his line saves along the whole path of the ball (1) / only where it ends each frame (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Soccer',
+    source: 'lib/babylon/modes/precisionModes.ts KEEPER_FULL_PATH',
+    hint: 'The breakaway. At 0 most shots he reads and gets to go through him, because the save is asked once a frame. At 1 it is asked at every step of the flight. His reach, speed, reads and timing are the same, so scoring is harder. Goals off random seeded shots 47 to 39 in 100; a player who puts it where he is not scores as before. 0 = as before.',
+  },
+  {
+    id: 'art.tintedPlacesOwn', label: 'Scenery placed both plain and tinted stands where it was put (1) / the tinted copies are drawn at the plain ones places (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/visual/VenueProps.ts TINTED_PLACES_OWN',
+    hint: 'Aero Aces canyon, glacier and volcano: 390 rocks and pines along the edges of the course that were never drawn, let into the slopes they stand on. Also a Nexus Studio place that tints a kit model its venue already has. Read when the mode loads. 0 = as before.',
+  },
+  {
+    id: 'art.scenerySeat', label: 'Aero Aces scenery stands on ground it could stand on (1) / wherever it was put, walls too (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/racing/aeroScenery.ts SCENERY_SEAT',
+    hint: 'Every rock, tree, lamp and gate pylon on the five courses. A piece on ground too steep for it slides to the nearest gentle ground (the foot of the wall, a ledge, the rim), rocks lie to their slope, trees stand upright, and all are let in to their base. The same for every player. Read when the course loads. 0 = as before.',
+  },
+  {
+    id: 'art.dressPlacesOwn', label: 'The Adventure: each world draws its own grass, rocks and trees (1) / a model two worlds use is drawn at one of them only (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look · venues',
+    source: 'lib/babylon/adventure/world/dress.ts DRESS_PLACES_OWN',
+    hint: 'The worlds shared one shape a model, and the engine keeps the places on the shape. At 1 each world has its own. Read when the props load, a second into play. 0 = as before.',
+  },
+  // ── br-online (lane/br-online, 2026-12-24): the battle royale with friends ──
+  {
+    id: 'net.brOnline', label: 'Online: the battle royale with up to six people, bots for the rest (1) / offline only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/br/knobs.ts NET_BR_ONLINE',
+    hint: 'Ships 0. It needs the game server updated (docs/BR-ONLINE.md) and a test on real devices. 1 = Start together offers it, and its page has a party button and a pickup game for verified adults. Overrides here are off in online runs: turn it on in the code.',
+  },
+  // ── one-look (lane/one-look, 2026-12-24): one look standard every mode is held to (docs/ONE-LOOK.md) ──
+  {
+    id: 'look.oneLook', label: 'One look: off (0) / the eleven modes it is proven on (1) / every mode, to preview it (2)', def: 1, min: 0, max: 2, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/oneLook.ts ONE_LOOK',
+    hint: 'One standard for the whole picture: light with a direction, a sky that belongs to the place, no large surface left one flat colour, and people and props that stand on the ground on a phone too. Skateboarding, Karate Versus, the Dunk and the Dunk Duel already have their look and never change. Set it before a game loads. 0 = every mode as before.',
+  },
+  // ── court hours and beds (owner 2026-12-25): each picked hoops court lit by its own hour, with its own sound under the crowd ──
+  {
+    id: 'court.ownLight', label: 'Each picked court lit by its own hour (1) / the golden hour on every court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · hour and sound',
+    source: 'lib/babylon/scene/courtHours.ts COURT_OWN_LIGHT',
+    hint: '1v1, 3v3 and 3-Point on Blossom Park, Orbit, the Canopy Court and the Night Rooftop: the sun, the sky fill, the grade, the rim light on the players and what the end of a game does belong to the place (the rooftop is a floodlit night that deepens, Orbit does not change). Venice keeps its sunset. Numbers on lights that are already there: no draw, mesh or texture is added. Tuned on frozen frames until no readability number fell more than 2 % against the golden hour; nobody has judged it by eye. Set it before a game loads. 0 = as before.',
+  },
+  {
+    id: 'court.ownSound', label: 'Each court has its own sound under the crowd (1) / the crowd alone (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · hour and sound',
+    source: 'lib/babylon/audio/court/courtBed.ts COURT_OWN_SOUND',
+    hint: '1v1 and 3v3: waves and gulls at Venice, birds and leaves at Blossom Park and the Canopy Court, a low hum in Orbit, wind and the low rumble of the city on the Night Rooftop. Made on the device, no recordings. It plays through the SFX level, ducks under every voice and is silent when the crowd bed is. Set it before a game loads. 0 = as before.',
+  },
+  {
+    id: 'court.ownSoundLevel', label: 'The sound of each court: how loud (× the table)', def: 1, min: 0, max: 1.5, step: 0.05, unit: '×', group: 'Courts · hour and sound',
+    source: 'lib/babylon/audio/court/courtBed.ts COURT_OWN_SOUND_LEVEL',
+    hint: 'Multiplies every layer of the sound of the court (wind, waves, birds, gulls, hum). 1 = the first values, which nobody has listened to yet. 0 = silent. Read when a game loads.',
+  },
+  // ── five-on-five (slice 1, 2026-12-25): 5-on-5 full court, online first. Foundations only; nothing reads this yet ──
+  {
+    id: 'hoops.fiveOn', label: '5-on-5 full court: off (0) / the mode may mount, once it is built (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · 5-on-5',
+    source: 'lib/babylon/hoops/fullcourt/knobs.ts FIVE_ON',
+    hint: 'Ships 0. Slice 1 built the full-court rules, the five roles, ten seats and a headless ten-AI game (docs/FIVE-ON-FIVE-PLAN.md); there is no playable mode yet, so 1 changes nothing today. Ten humans online also needs the game server updated and switched on, which is the owner\u2019s to do.',
   },
 ];
 

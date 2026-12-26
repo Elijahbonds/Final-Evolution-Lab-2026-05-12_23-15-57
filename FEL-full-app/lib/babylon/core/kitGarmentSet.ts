@@ -22,6 +22,7 @@ import { Mesh, VertexBuffer, VertexData } from '@babylonjs/core';
 import type { AssetContainer, Skeleton } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_PHONE_KTX2_URL, KIT_BODY_URL, type BodyType } from './heroBody';
+import { isFrozenArena, sceneModeId } from '../scene/lookPolicy';
 import { lodSourceOf } from './lodSpec';
 import { NEW_JERSEYS } from './sportKitDefaults';
 import { applyInseamShade, joiningShare } from './inseamShade';
@@ -161,6 +162,10 @@ export function applyGarmentSet(container: AssetContainer, set: readonly SetGarm
       m.skeleton = target.skeleton; m.numBoneInfluencers = target.numBoneInfluencers;
       m.receiveShadows = target.receiveShadows; m.renderingGroupId = target.renderingGroupId; m.layerMask = target.layerMask; m.isPickable = target.isPickable;
       m.isVisible = false;   // applyKit decides
+      // lane/one-look-b (2026-12-24): the loader turns every mesh of a file to the scene's handedness; a mesh made here has to be turned
+      // the same way. Without it the added jerseys were lit inside out since 2026-11-18: dark in the sun, and burnt to white with the sun
+      // behind them. The Physics Arena is frozen and keeps the picture it had.
+      if (!isFrozenArena(sceneModeId(scene))) m.sideOrientation = target.sideOrientation;
       const mat = target.material?.clone(g.material);
       if (mat) { scene.removeMaterial(mat); container.materials.push(mat); m.material = mat; }
       m.metadata = { felKitGarmentSet: g.name };

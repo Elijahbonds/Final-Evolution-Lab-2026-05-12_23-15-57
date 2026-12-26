@@ -121,8 +121,19 @@ export interface MovementSystem extends AdventureSystem {
   bodyOf(id: ActorId): Readonly<BodyState> | null;
   /** Forget a body (respawn, a net handover): the next step rebuilds it from the actor. */
   reset(id?: ActorId): void;
+  /** lane/br-online: write the record of a body another page steps (its clip and tilt are read from it), and enough of its motion that this
+   *  page can step it from there if it takes the match over. */
+  puppet(a: AdventureActor, world: AdventureStepContext['world'], p: PuppetPose): void;
   readonly params: MovementParams;
   readonly flight: FlightParams;
+}
+
+/** What a page that draws knows of a body's traversal (lane/br-online). */
+export interface PuppetPose {
+  tSec: number;
+  cruise: boolean; glide: boolean; bank: number; pitch: number;
+  lean: number; tricking: boolean; switching: boolean;
+  skidding: boolean; airDashing: boolean; homing: boolean;
 }
 
 const NEUTRAL: MoveInput = NEUTRAL_MOVE_INPUT as MoveInput;
@@ -527,6 +538,24 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       env.hint = null;
     },
     inspect,
+    puppet(a, world, p): void {
+      env.world ??= world;
+      const b = bodyFor(a), up = a.vel.y;
+      const wasDown = b.coyote === 0;
+      // the one-beat clips: left the ground going up, and came back to it (how hard: the fall kept from the last frame in the air)
+      if (wasDown && !a.grounded && up > 2) b.jumpedAt = p.tSec;
+      if (!a.grounded) b.landedMps = Math.max(0, -up);
+      else if (!wasDown) b.landedAt = p.tSec;
+      b.coyote = a.grounded ? 0 : Infinity;
+      b.speed = Math.hypot(a.vel.x, a.vel.z);
+      b.heading = b.speed > 0.5 ? Math.atan2(a.vel.x, a.vel.z) : a.facingYaw;
+      b.skidding = p.skidding; b.spinning = !!a.spinning;
+      b.airDashT = p.airDashing ? 0.05 : 0;
+      b.homingId = p.homing ? a.lock?.actorId ?? a.id : null;
+      b.lean = p.lean; b.trickT = p.tricking ? 0.05 : 0; b.hopT = p.switching ? 0.05 : 0;
+      b.fl.mode = p.cruise ? 'cruise' : 'free'; b.fl.glide = p.glide; b.fl.bank = p.bank; b.fl.pitch = p.pitch;
+      b.fl.heading = b.heading; b.fl.speed = Math.hypot(a.vel.x, a.vel.y, a.vel.z);
+    },
     railIndex: () => rails,
     bodyOf: (id) => bodies.get(id) ?? null,
     reset(id?: ActorId): void {

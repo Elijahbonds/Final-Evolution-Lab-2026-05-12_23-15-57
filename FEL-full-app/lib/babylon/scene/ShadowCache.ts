@@ -181,6 +181,17 @@ export const WARMUP_FRAMES = 8, WARMUP_MS = 1000;
 export const SHADOW_BAKE_AT_START = 1;
 export const shadowBakeAtStartOn = (): boolean => feel('perf.shadowBakeAtStart', SHADOW_BAKE_AT_START) >= 0.5;
 
+/**
+ * A LATE CASTER JOINS THE BAKE ON ITS OWN (lane/dunk-row, 2026-12-24; knob `perf.shadowAddBake`). A caster that lands after the bake and holds
+ * still used to re-draw every static into the map to be taken in (the Dunk's corner bus and tent: 31 extra draws on each of two frames).
+ * The baked map already holds the others' depth, so with this on the cache is put back, only the newcomers are drawn over it, and the
+ * result is saved as the new cache: the map keeps the nearest depth either way, so it is the same picture, for the draws the newcomers
+ * cost as movers the frame before. Only when nothing else about the bake has changed; anything else re-bakes in full. 0 = as before.
+ */
+export const SHADOW_ADD_BAKE = 1;
+/** The modes it runs in (scene.metadata.felModeId): measured there. */
+export const SHADOW_ADD_BAKE_ROWS: readonly string[] = ['dunk'];
+
 export type DirtyReason = 'moved' | 'removed' | 'toggled' | 'settled' | '';
 
 export class CasterLedger {
@@ -194,6 +205,8 @@ export class CasterLedger {
   private now = 0;
   /** lane/fight-perf: the name of the caster behind the last reason frame() gave (a probe's read: which static blinked or moved). */
   lastWho = '';
+  /** lane/dunk-row: the casters that joined the statics at the last frame(). */
+  readonly settledNow: CasterLike[] = [];
 
   /** Take the caster set as it is at arm time. `movers` were seen moving during the warm-up. */
   arm(all: readonly CasterLike[], movers: ReadonlySet<CasterLike> = new Set()): void {
@@ -232,7 +245,7 @@ export class CasterLedger {
    * moved become movers for good; late casters that held still long enough become statics.
    */
   frame(now = this.now): DirtyReason {
-    this.now = now;
+    this.now = now; this.settledNow.length = 0;
     let why: DirtyReason = '';
     for (let i = this.statics.length - 1; i >= 0; i--) {
       const m = this.statics[i];
@@ -273,9 +286,9 @@ export class CasterLedger {
       if (++e.still >= SETTLE_FRAMES && now - e.stillSince >= SETTLE_MS) {
         this.mv.delete(m); this.moving.splice(i, 1);
         e.on = shown(m); e.shifted = false;
-        this.st.set(m, e); this.statics.push(m);
+        this.st.set(m, e); this.statics.push(m); this.settledNow.push(m);
         this.version++;
-        why ||= 'settled';
+        if (!why) { why = 'settled'; this.lastWho = m.name; }
       }
     }
     return why;
@@ -362,6 +375,8 @@ export interface ShadowCacheStats {
   bakes: number;
   lastReason: string;
   offReason: string;
+  /** lane/dunk-row: how many times late casters joined the bake on their own (perf.shadowAddBake). */
+  adds?: number;
   /** lane/fight-perf: the caster behind the last re-bake the ledger asked for (its name; '' when none) — a probe's read. */
   lastWho?: string;
 }
@@ -481,7 +496,7 @@ export function mountShadowCache(scene: Scene, gen: ShadowGenerator, light: Dire
   let state: ShadowCacheStats['state'] = 'idle';
   let bakes = 0, lastReason = '', offReason = '';
   let dirty = '';
-  let baking = false, bakeIncomplete = false;
+  let baking = false, bakeIncomplete = false, adding = false, adds = 0;
   let settleWhy = '';   // the START press ended the warm-up (SHADOW_BAKE_AT_START)
   const copier = opts.copier ?? glMapCopier(engine, map);
   const clock = opts.now ?? now;
@@ -533,8 +548,8 @@ export function mountShadowCache(scene: Scene, gen: ShadowGenerator, light: Dire
   });
   // every live render: the cache replaces the clear (the generator's own clear runs first; this overwrites it)
   const clearObs = map.onClearObservable.add(() => {
-    if (state !== 'cached' || baking || !baked) return;
-    copier.restore();
+    if (state !== 'cached' || (baking && !adding) || !baked) return;
+    if (!copier.restore() && adding) bakeIncomplete = true;
   });
 
   const goLive = () => { map.renderList = allNow(); light.autoUpdateExtends = true; baked = null; };
@@ -570,6 +585,31 @@ export function mountShadowCache(scene: Scene, gen: ShadowGenerator, light: Dire
     bakes++; lastReason = reason;
     return true;
   };
+
+  /** perf.shadowAddBake: draw only `late` over the cache and keep the result. False: nothing was kept, bake in full. */
+  const bakeOnto = (late: AbstractMesh[]): boolean => {
+    const s = scene as unknown as { _intermediateRendering: boolean };
+    syncLive();
+    map.renderList = [live[0], ...late];
+    baking = adding = true; bakeIncomplete = false;
+    const wasIntermediate = s._intermediateRendering;
+    s._intermediateRendering = true;
+    try {
+      scene.incrementRenderId();
+      map.render(false);
+    } finally {
+      s._intermediateRendering = wasIntermediate;
+      baking = adding = false;
+      scene.incrementRenderId();
+    }
+    if (bakeIncomplete) return false;
+    liveVersion = -1; syncLive();
+    map.renderList = live;
+    origReset();          // as after a full bake: the movers are drawn this frame
+    adds++;
+    return true;
+  };
+  const addBakeOn = (): boolean => SHADOW_ADD_BAKE_ROWS.includes((scene.metadata as { felModeId?: string } | null)?.felModeId ?? '') && feel('perf.shadowAddBake', SHADOW_ADD_BAKE) >= 0.5;
 
   const lightMoved = (): boolean => {
     if (!baked) return true;
@@ -619,6 +659,7 @@ export function mountShadowCache(scene: Scene, gen: ShadowGenerator, light: Dire
     }
     // cached: does the bake still match the scene?
     const why = ledger.frame(clock());
+    if (why === 'settled' && !dirty && baked && !lightMoved() && addBakeOn() && bakeOnto(ledger.settledNow as AbstractMesh[])) return;   // `settled` is the last reason frame() gives: nothing else changed
     if (why) dirty ||= why;
     if (!dirty && lightMoved()) dirty = 'light or camera depth range changed';
     if (!dirty && frameNo % 15 === 0 && moverEscaped()) dirty = 'a moving caster left the frozen frustum';
@@ -655,7 +696,7 @@ export function mountShadowCache(scene: Scene, gen: ShadowGenerator, light: Dire
       return true;
     },
     setRefreshEvery(n: number) { map.refreshRate = Math.max(1, Math.round(n)); },
-    stats: () => ({ state, statics: statics.length, moving: moving.length, bakes, lastReason, offReason, lastWho: ledger.lastWho }),
+    stats: () => ({ state, statics: statics.length, moving: moving.length, bakes, adds, lastReason, offReason, lastWho: ledger.lastWho }),
     movingByName() {
       const out: Record<string, number> = {};
       for (const m of moving) {

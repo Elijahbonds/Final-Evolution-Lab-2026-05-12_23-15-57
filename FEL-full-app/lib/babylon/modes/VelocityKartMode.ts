@@ -48,7 +48,7 @@ import { locateNear, newLineFix, type LineFix } from '../racing/lineWindow';   /
 // IMPROVE (2026-10-06): the owner-picked pieces — Aero Aces' tested ones reused (banner, rival place, shell warning, map,
 // HUD gate), the kart's own in kartRules
 import { BannerSlot, BANNER_PRIO, racerPlace, incomingThreat, mapFrame, mapPath, mapDots, toMap, hudDue, type BannerPrio, type MapFrame, type Threat } from './aeroAcesRules';
-import { kartScore, HOP, newHop, tryHop, stepHop, hopClear, kartThreatWords, hopNow, looseSlip, kartGhostKey, ghostYaw } from './kartRules';
+import { kartScore, HOP, newHop, tryHop, stepHop, hopClear, kartThreatWords, hopNow, looseSlip, kartGhostKey, ghostYaw, spinDrive } from './kartRules';
 import { locate, pointAlong, cornerRadiusAt, holdableSpeed } from '../racing/racingLine';
 import { onGrid } from '../racing/itemGrid';
 import { edgeLimit, edgeReturn } from '../racing/courseEdge';   // the outside of the course: off-road is a cost, not a door out
@@ -60,6 +60,8 @@ import {
   type PlacedObstacle, buildChevrons, buildGantry, kartSceneryFor, kartSettingFor, buildForest, buildEdgeLights, edgeLightsFor, buildShortcuts, SHORTCUT_CLEAR } from '../racing/kartDressing';
 import { buildCloudDeck, type CloudDeckHandle } from '../visual/CloudDeck';
 import { mountVenueProps, type VenuePropsHandle } from '../visual/VenueProps';
+import { mountPlayPhoneSet } from './playPhoneSet';   // play-fixes: the still course merged on a phone (perf.playPhoneSet)
+import { mountPlayPhoneFx } from './playPhoneFx';
 import { VENUE_PROP_SETS } from '../visual/venuePropSets';
 import { refuse } from '../core/Refusal';
 import { stepDraft, noDraft, DRAFT, type DraftState } from '../racing/Slipstream';   // racing pass phase 7
@@ -127,6 +129,7 @@ let steerWheel: Mesh | null = null;
 let steerGrip: SteerGripHandle | null = null;
 let bodyCockpit: KartCockpit | null = null;
 let venueRoot: TransformNode | null = null;
+let phoneSet: ReturnType<typeof mountPlayPhoneSet> = null, phoneFx: ReturnType<typeof mountPlayPhoneFx> = null;
 let worldGround: Mesh | null = null;
 let trackside: TracksideHandle | null = null;
 let crowd: Onlookers | null = null;
@@ -212,7 +215,7 @@ const S = {
   /** THE FINISH CLOCK (MECHANICS PASS): seconds left to the line once the field's leader is home; null = not running. */
   graceLeft: null as number | null,
   // ITEMS + CONTACT (2026-09-18)
-  held: null as HeldItem | null, shieldT: 0, zipT: 0, spinT: 0,
+  held: null as HeldItem | null, shieldT: 0, zipT: 0, spinT: 0, spinKept: 1,   // spinKept: the share of the held gas a hit leaves (kartRules.spinDrive)
   events: { bumps: 0, punts: 0, punted: 0, nearMisses: 0, fired: 0, hits: 0, picked: 0, slingshots: 0, minis: 0 },
   /** SLIPSTREAM (phase 7): the wake's charge behind the rival ahead, and whether this tow has been called. */
   draft: noDraft() as DraftState, draftSaid: false,
@@ -1180,7 +1183,7 @@ return {
     S.done = false; banner.clear(); S.bestDrift = 0; S.offRoadSec = 0; S.graceLeft = null;
     S.input = { steer: 0, throttle: 0, brake: 0, drift: false, fire: false, boostK: 0 };
     S.boostHeld = false; boost = new BoostKit();
-    S.held = null; S.shieldT = 0; S.zipT = 0; S.spinT = 0; S.events = { bumps: 0, punts: 0, punted: 0, nearMisses: 0, fired: 0, hits: 0, picked: 0, slingshots: 0, minis: 0 };
+    S.held = null; S.shieldT = 0; S.zipT = 0; S.spinT = 0; S.spinKept = 1; S.events = { bumps: 0, punts: 0, punted: 0, nearMisses: 0, fired: 0, hits: 0, picked: 0, slingshots: 0, minis: 0 };
     S.draft = noDraft(); S.draftSaid = false; S.mini = noMini();
     S.start = newStart(); S.burnT = 0; S.wrongT = 0; S.stuckT = 0;
     tyreTrail.reset(); overtake.reset(); goAge = null; replayDue = false;   // VIS-RACE
@@ -1206,6 +1209,8 @@ return {
     kartId = chosenKart.id;
     race = startRace();
 
+    let dressed: Promise<unknown> | null = null;
+    phoneSet?.dispose(); phoneSet = null;   // before the pieces it holds go
     venueRoot = buildCourseVenue(ctx.scene, course);
     worldGround?.dispose(); worldGround = buildWorldGround(ctx.scene, course, WORLD_WALL + 2);   // no void past the road (see buildWorldGround)
     // THE VENUE IS COURT-SIZED AND THE COURSE IS HUNDREDS OF METRES, so the world was a small island near
@@ -1243,7 +1248,7 @@ return {
       shortcutRoot?.dispose(); shortcutRoot = buildShortcuts(ctx.scene, circuit);   // IMPROVE #8: the sand path(s)
       const key = `kart-${circuit.course.id}${vKey ? `-${vKey}` : ''}`; VENUE_PROP_SETS[key] = [...kartSceneryFor(circuit), ...kartSettingFor(circuit)];
       sceneryGone = false; scenery?.dispose(); scenery = null;
-      void mountVenueProps(ctx.scene, key, detailRoot, { snapToGround: true }).then((h) => { if (sceneryGone) h?.dispose(); else scenery = h; });
+      dressed = mountVenueProps(ctx.scene, key, detailRoot, { snapToGround: true }).then((h) => { if (sceneryGone) h?.dispose(); else scenery = h; });
       // w3-crowds (A9.9): people in the circuit's own grandstands; they hear the overtakes (ctx.momentum) and the finish
       stands?.dispose(); stands = mountModeCrowd(ctx, 'velocitykart', { venue: kartCrowdVenue(kartSceneryFor(circuit), worldHeightFn(course), [course.start.at.x, 3, course.start.at.z]) });
     }
@@ -1426,6 +1431,7 @@ return {
       boostPads = new BoostPads(ctx.scene, spots);   // SHARD-PICKUP: one colour for the mechanic
     }
 
+    phoneSet = mountPlayPhoneSet(ctx.scene, 'velocitykart', dressed); phoneFx?.dispose(); phoneFx = mountPlayPhoneFx(ctx.scene, 'velocitykart');
     ctx.heroRef.current = kart;
     ctx.objectiveRef.current = null;
     // THE CAMERA'S BOX IS THE PLAY BOX (SCORECARD VISUALS, 2026-09-15). With no explicit bounds the director derived them
@@ -1483,7 +1489,7 @@ return {
     // SCORECARD CONTROLS (2026-09-15): gas, brake and drift changed a number and nothing a player hears (76 % of presses
     // silent). A kart answers the pedal: the engine revs as the throttle goes down, the tyres squeal on the brake, the
     // drift hisses as it hooks up.
-    if (e.t === 'trigger' && e.side === 'R') { if (S.input.throttle < 0.5 && e.value >= 0.5) SoundKit.play('whoosh', { pitch: 0.55, volume: 0.32 }); S.input.throttle = e.value; }
+    if (e.t === 'trigger' && e.side === 'R') { if (S.input.throttle < 0.5 && e.value >= 0.5) SoundKit.play('whoosh', { pitch: 0.55, volume: 0.32 }); S.input.throttle = e.value; S.spinKept = 1; }
     if (e.t === 'trigger' && e.side === 'L') { if (S.input.brake < 0.5 && e.value >= 0.5) SoundKit.play('squeak', { pitch: 0.9, volume: 0.35 }); S.input.brake = e.value; }
     if (e.t === 'button' && e.btn === 'X') {
       if (e.pressed && !S.input.drift) {
@@ -1571,10 +1577,12 @@ return {
     // ITEMS: a boost balloon's ZIP rides the same ramp the meter does; the shield and a spin count down
     if (S.zipT > 0) { S.zipT = Math.max(0, S.zipT - dt); S.input.boostK = Math.max(S.input.boostK, 1); }
     S.shieldT = Math.max(0, S.shieldT - dt); S.spinT = Math.max(0, S.spinT - dt);
-    if (S.spinT > 0) { S.input.throttle *= 0.3; }
+    // play-fixes (2026-12-23): a hit cuts the DRIVE, never the held trigger, so a held gas pulls again the frame the spin ends
+    S.spinKept = spinDrive(S.spinKept, S.spinT > 0);
+    const gas = S.input.throttle * S.spinKept;
     // a BURNOUT (throttle down on "3") is a beat of lost drive after GO — on a copy, so a held trigger is never rewritten
     if (S.burnT > 0) S.burnT = Math.max(0, S.burnT - dt);
-    stepKart(state, S.burnT > 0 ? { ...S.input, throttle: Math.min(S.input.throttle, BURNOUT_THROTTLE) } : S.input, dt, on, kartSpec);
+    stepKart(state, S.burnT > 0 || S.spinT > 0 ? { ...S.input, throttle: S.burnT > 0 ? Math.min(gas, BURNOUT_THROTTLE) : gas } : S.input, dt, on, kartSpec);
     // IMPROVE #7: the hop's height this frame (visual; the handling never leaves the road). A ramp's air takes over.
     if (S.air.airborne) { hop.t = 0; hopY = 0; } else hopY = stepHop(hop, dt);
 
@@ -1835,7 +1843,7 @@ return {
     // and the burn gets the engine's exhaust note under the whoosh
     speedLines?.update(S.done ? 0 : state.speed / Math.max(1, kartSpec.vMax));
     dustFx?.update(!on ? 'offRoad' : state.drifting ? 'drift' : 'off');
-    exhaustFx?.update(S.done ? 0 : S.input.throttle);   // phase 9: the pipe putters with the throttle
+    exhaustFx?.update(S.done ? 0 : S.input.throttle * S.spinKept);   // phase 9: the pipe putters with the throttle
     if (bev.started) { ctx.feel.impact(0.3); say('BOOST!', 0.6); SoundKit.play('exhaust', { volume: 0.8 }); }
     if (bev.full) say('BOOST READY', 0.8);
     // RACING PASS phase 3: an empty press already ticks and flags the HUD pill; it now also SAYS what fills the tank
@@ -1903,6 +1911,7 @@ return {
   },
 
   dispose(): void {
+    phoneSet?.dispose(); phoneSet = null; phoneFx?.dispose(); phoneFx = null;
     boostFx?.dispose(); boostFx = null; boostPads?.dispose(); boostPads = null;
     weatherFx?.dispose(); weatherFx = null; weather = null; stripOff?.(); stripOff = null;   // w3-atmos
     startLights?.dispose(); startLights = null; replayDue = false; goAge = null;   // VIS-RACE

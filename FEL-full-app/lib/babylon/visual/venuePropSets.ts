@@ -10,6 +10,9 @@ export interface PropPlacement {
   tint?: string | Readonly<Record<string, string>>;
   /** per-axis multiply on top of `scale` — re-proportions a kit model (a Kenney palm drawn as a tall Venice palm) */
   stretch?: readonly [number, number, number];
+  /** scenery-seat (2026-12-24): already stood on the ground. `at` is then the exact place of its base (no drop onto the ground under it), and
+   *  this is which way is up for it: a rock lies to its slope, a tree stands [0, 1, 0] */
+  up?: readonly [number, number, number];
 }
 const ring = (kit: string, model: string, r: number, n: number, y = 0, scale = 1, phase = 0): PropPlacement[] =>
   Array.from({ length: n }, (_, i) => { const a = phase + (i / n) * Math.PI * 2; return { kit, model, at: [Math.sin(a) * r, y, Math.cos(a) * r], yaw: -a, scale }; });

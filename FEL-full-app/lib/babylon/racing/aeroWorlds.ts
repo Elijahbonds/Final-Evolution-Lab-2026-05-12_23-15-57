@@ -11,17 +11,20 @@
 //   · SCENERY along both edges of the corridor — Kenney rocks, palms and pines, thin-instanced (VenueProps).
 //   · a HORIZON ring of mesas / peaks so the world does not end at the terrain's edge.
 
+import { noteFieldVenue } from '../modes/fieldPhoneSet';
 import { Color3, Color4, DynamicTexture, HemisphericLight, Matrix, Mesh, MeshBuilder, ParticleSystem, Quaternion, TransformNode, Vector3, VertexData, type AbstractMesh } from '@babylonjs/core';
 import { PBRMaterial } from '@babylonjs/core';
 import type { Camera, Scene } from '@babylonjs/core';
 import { VenueKit } from '../visual/VenueKit';
 import { groundDetailTexture, type GroundKind } from '../visual/groundTextures';
 import { mountOcean, type OceanHandle } from '../visual/OceanSurface';
-import { mountVenueProps, type VenuePropsHandle } from '../visual/VenueProps';
+import { mountVenueProps, TINTED_PLACES_OWN, type VenuePropsHandle } from '../visual/VenueProps';
+import { feel } from '@/lib/feel-panel/feel';   // play-fixes-b: art.tintedPlacesOwn
 import { VENUE_PROP_SETS, type PropPlacement } from '../visual/venuePropSets';
 import { buildCloudDeck, type CloudDeckHandle } from '../visual/CloudDeck';
 import { locate, pointAlong, type AeroCircuit } from './aeroCircuits';
 import { underlightFor } from './aeroAtmos';
+import { SCENERY_SEAT, archPath, archRadius, seatScenery, terrainGrid } from './aeroScenery';
 
 export interface AeroWorld {
   root: TransformNode;
@@ -44,25 +47,10 @@ const THEME = {
 const hex = (h: string): Color3 => Color3.FromHexString(h);
 
 /** The terrain grid: heights from the circuit, colours from height + steepness. */
-function buildTerrain(scene: Scene, c: AeroCircuit, root: TransformNode): Mesh {
-  const xs = c.line.pts.map((p) => p.x), zs = c.line.pts.map((p) => p.z);
-  const margin = 300;
-  const minX = Math.min(...xs) - margin, maxX = Math.max(...xs) + margin;
-  const minZ = Math.min(...zs) - margin, maxZ = Math.max(...zs) + margin;
-  const cell = 5;
-  const nx = Math.ceil((maxX - minX) / cell), nz = Math.ceil((maxZ - minZ) / cell);
+export function buildTerrain(scene: Scene, c: AeroCircuit, root: TransformNode): Mesh {
+  const { minX, minZ, cell, nx, nz, heights } = terrainGrid(c);   // scenery-seat: the heights moved to aeroScenery, unchanged, so the scenery stands on them
   const pal = THEME[c.theme];
   const cFloor = hex(pal.floor), cLow = hex(pal.low), cHigh = hex(pal.high), cBand = hex(pal.band), cTop = hex(pal.top);
-  const seabed = c.theme === 'island' ? -6 : c.theme === 'city' ? -6 : c.theme === 'volcano' ? -4 : 0;
-
-  const heights = new Float32Array((nx + 1) * (nz + 1));
-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-    const x = minX + i * cell, z = minZ + j * cell;
-    let h = c.floorAt(x, z);
-    if (c.theme === 'island' && h <= 0.01) h = seabed;          // open water: the seabed sits under the sea
-    if (c.theme === 'city' && h <= -5.9) h = seabed;
-    heights[j * (nx + 1) + i] = h;
-  }
   const positions: number[] = [], colors: number[] = [], uvs: number[] = [], indices: number[] = [];
   const col = new Color3();
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
@@ -139,20 +127,9 @@ function buildTerrain(scene: Scene, c: AeroCircuit, root: TransformNode): Mesh {
 
 /** A rock / ice arch spanning the corridor at a distance along the line. */
 function buildArch(scene: Scene, c: AeroCircuit, a: AeroCircuit['arches'][number], root: TransformNode, i: number): void {
-  const { pos, tangent } = pointAlong(c.line, a.dist);
-  const right = new Vector3(tangent.z, 0, -tangent.x);
-  const half = a.span / 2;
-  const top = pos.y + a.height;
-  const path: Vector3[] = [];
-  for (let k = 0; k <= 20; k++) {
-    const t = Math.PI * (k / 20);
-    const across = -Math.cos(t) * half;
-    const base = c.floorAt(pos.x + right.x * across, pos.z + right.z * across);
-    const y = base + (top - base) * Math.sin(t) - 2;
-    path.push(new Vector3(pos.x + right.x * across, y, pos.z + right.z * across));
-  }
+  const path = archPath(c, a);
   const arch = MeshBuilder.CreateTube(`aero_arch_${i}`, {
-    path, radiusFunction: (k) => 6.5 - 2.2 * Math.sin(Math.PI * (k / 20)), tessellation: 9, cap: Mesh.CAP_ALL,
+    path, radiusFunction: archRadius, tessellation: 9, cap: Mesh.CAP_ALL,
   }, scene);
   const m = c.theme === 'glacier'
     ? VenueKit.paint(scene, `aero_arch_mat_${i}`, '#a9d3f5', 0.08, 0.3)
@@ -302,8 +279,38 @@ function buildTowers(scene: Scene, c: AeroCircuit, root: TransformNode): void {
   });
 }
 
+/** play-fixes-b: how far a kit model's foot reaches from its middle, at scale 1 (m): the pines stand on a trunk 0.05 across, the rocks on 0.4 to 0.5. */
+const FOOT = { tree: 0.07, rock: 0.45 };
+/** How much of the drop under its low side a piece is let into a slope: a pine's trunk all of it; a rock 0.6, so it juts from the wall and still shows. */
+const LET_IN = { tree: 1, rock: 0.6 };
+/** A stepped spire (rock_tall…) let into a wall this steep shows as loose shards: over this drop (m) it is left out. */
+const SPIRE_DROP = 5;
+
+/**
+ * play-fixes-b (2026-12-24, `art.tintedPlacesOwn`): the models both bands use. The near band's (tinted) copies were never drawn where they were
+ * put: a tinted copy is a clone of the plain one, the two shared one geometry, and the far band's places, uploaded last, were what both drew.
+ * So N near copies of a model were drawn over the first N far ones instead, in the near tint. Now (VenueProps `ownPlaces`) each draws its own:
+ * the near ones stand where they were put, let into the slope (on the walls they hung clear of the ground on the low side), and those first N far
+ * ones keep the tint they have always been seen in, so nothing that was on screen changes.
+ */
+function seatNearBand(c: AeroCircuit, out: PropPlacement[], tintOnly: boolean): PropPlacement[] {
+  const near = new Map<string, { tint: PropPlacement['tint']; n: number }>(), plain = new Set<string>();
+  for (const p of out) if (p.tint) near.set(p.model, { tint: p.tint, n: (near.get(p.model)?.n ?? 0) + 1 }); else plain.add(p.model);
+  return out.filter((p) => {
+    const both = plain.has(p.model) ? near.get(p.model) : undefined;
+    if (!both) return true;
+    if (!p.tint) { if (both.n-- > 0) p.tint = both.tint; return true; }
+    if (tintOnly) return true;   // scenery-seat (art.scenerySeat): aeroScenery stands every piece, these and the spires below too
+    const kind = p.model.startsWith('tree_') ? 'tree' : 'rock', r = FOOT[kind] * (p.scale ?? 1), here = c.floorAt(p.at[0], p.at[2]);
+    let low = here;
+    for (let i = 0; i < 8; i++) low = Math.min(low, c.floorAt(p.at[0] + Math.cos(i * Math.PI / 4) * r, p.at[2] + Math.sin(i * Math.PI / 4) * r));
+    p.at[1] -= (here - low) * LET_IN[kind];   // the props drop a piece onto the ground and add this height
+    return !(p.model.startsWith('rock_tall') && here - low > SPIRE_DROP);
+  });
+}
+
 /** Scenery along both corridor edges, as a VenueProps set registered for this circuit. */
-function sceneryFor(c: AeroCircuit): PropPlacement[] {
+export function sceneryFor(c: AeroCircuit): PropPlacement[] {
   const out: PropPlacement[] = [];
   const pick = (d: number, list: string[]) => list[Math.abs(Math.floor(d * 0.37)) % list.length];
   const step = c.theme === 'island' ? 26 : 18;   // denser near band (34/26 → 26/18)
@@ -384,7 +391,9 @@ function sceneryFor(c: AeroCircuit): PropPlacement[] {
       }
     }
   }
-  return out;
+  const seat = feel('art.scenerySeat', SCENERY_SEAT) >= 0.5;
+  const set = feel('art.tintedPlacesOwn', TINTED_PLACES_OWN) >= 0.5 ? seatNearBand(c, out, seat) : out;
+  return seat ? seatScenery(c, set) : set;
 }
 
 export async function buildAeroWorld(scene: Scene, c: AeroCircuit): Promise<AeroWorld> {
@@ -442,7 +451,8 @@ export async function buildAeroWorld(scene: Scene, c: AeroCircuit): Promise<Aero
   VENUE_PROP_SETS[key] = sceneryFor(c);
   let props: VenuePropsHandle | null = null;
   let gone = false;
-  void mountVenueProps(scene, key, root, { snapToGround: true }).then((h) => { if (gone) h?.dispose(); else props = h; });
+  const dressed = mountVenueProps(scene, key, root, { snapToGround: true }).then((h) => { if (gone) h?.dispose(); else props = h; });
+  noteFieldVenue(scene, 'aeroaces', root, () => dressed);   // lane/field-perf: the phone set merges the still scenery once it is in
 
   // THE SKY HAS TO ENCLOSE THE COURSE. The harness's painted dome is 280 m across-radius and centred on the origin; a
   // circuit spans ~1.2 km, so most of the lap sat OUTSIDE the sky and the opaque dome hid the whole world behind a flat

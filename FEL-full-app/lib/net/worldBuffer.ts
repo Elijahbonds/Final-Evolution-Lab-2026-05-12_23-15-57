@@ -11,7 +11,9 @@
 //      its ticks are on another clock: a new author empties the buffer.
 import { TICK_MS, type PeerId, type WorldMsg } from './protocol';
 
-interface Held { msg: WorldMsg; at: number }
+/** lane/br-online: what the buffer needs of a message (WorldMsg by default; the battle royale's frames too). */
+export interface Ticked { from: PeerId; tick: number }
+interface Held<M> { msg: M; at: number }
 
 export const WORLD_KEEP = 40;
 /** Adaptive delay: two ticks plus 1.2 × the measured jitter, inside this band (ms). */
@@ -22,17 +24,17 @@ export function adaptiveDelayMs(jitterMs: number): number {
   return Math.round(Math.min(DELAY_MAX_MS, Math.max(DELAY_MIN_MS, TICK_MS * 2 + jitterMs * 1.2)));
 }
 
-export class WorldBuffer {
-  private held: Held[] = [];
+export class WorldBuffer<M extends Ticked = WorldMsg> {
+  private held: Held<M>[] = [];
   private _from: PeerId | null = null;
 
   get from(): PeerId | null { return this._from; }
   get size(): number { return this.held.length; }
-  get newest(): WorldMsg | null { return this.held.length ? this.held[this.held.length - 1].msg : null; }
+  get newest(): M | null { return this.held.length ? this.held[this.held.length - 1].msg : null; }
 
   clear(): void { this.held = []; this._from = null; }
 
-  push(msg: WorldMsg, atMs: number): void {
+  push(msg: M, atMs: number): void {
     if (msg.from !== this._from) { this.held = []; this._from = msg.from; }
     if (this.held.some((h) => h.msg.tick === msg.tick)) return;   // a duplicate
     const i = this.held.findIndex((h) => h.msg.tick > msg.tick);
@@ -68,7 +70,7 @@ export class WorldBuffer {
    * The two worlds that straddle `tick` and how far between them (0..1). Past the newest: the newest, held (a frozen body reads
    * better than one that vanishes or runs on). Before the oldest: the oldest. Null with nothing held.
    */
-  sample(tick: number): { a: WorldMsg; b: WorldMsg; k: number } | null {
+  sample(tick: number): { a: M; b: M; k: number } | null {
     if (!this.held.length) return null;
     const first = this.held[0].msg, last = this.held[this.held.length - 1].msg;
     if (tick <= first.tick) return { a: first, b: first, k: 0 };
@@ -85,8 +87,8 @@ export class WorldBuffer {
   }
 
   /** As sample(), over only the worlds that carry a pose (poses go at NET_POSE_HZ, roots at every tick). */
-  samplePosed(tick: number): { a: WorldMsg; b: WorldMsg; k: number } | null {
-    const posed = this.held.filter((h) => h.msg.bodies.some((b) => b.pose));
+  samplePosed(tick: number): { a: M; b: M; k: number } | null {
+    const posed = this.held.filter((h) => (h.msg as Partial<WorldMsg>).bodies?.some((b) => b.pose));
     if (!posed.length) return null;
     const first = posed[0].msg, last = posed[posed.length - 1].msg;
     if (tick <= first.tick) return { a: first, b: first, k: 0 };

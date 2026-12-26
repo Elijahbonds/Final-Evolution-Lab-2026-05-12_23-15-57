@@ -136,10 +136,22 @@ const INSTRUMENT = `(() => {
     // 2.4 s from 3 s on, the three tiers in turn: the director's start (scene.metadata.felSupers: its pick with a full meter and the
     // stick back / a full meter / a reeling foe at 10%), and 0.3 s later its land with the heavy impact the mode draws for it (felCombatFx:
     // the hit, and the slam a finisher adds). The look of a super on the scene's counters; no damage, no meter, no round changes.
+    // FREEZE_AT=<game s>: the loop stops there, so two runs with different knobs photograph the same moment (with SECONDS the same; SHOT=1)
+    if (${Number(process.env.FREEZE_AT ?? 0)} > 0 && !window.__stFroze && g > ${Number(process.env.FREEZE_AT ?? 0)}) { window.__stFroze = 1; scene.getEngine().stopRenderLoop(); }
     if (${process.env.STAGE_SUPERS === '1'} && g > 3) { try {
       const md = scene.metadata || {}; const S = md.felSupers, F = md.felCombatFx, fi = md.fight;
       const k = Math.floor((g - 3) / 2.4), ph = (g - 3) - k * 2.4;
       const h = window.__FEL_DEV__.hero ? window.__FEL_DEV__.hero() : null; let root = h; while (root && root.parent) root = root.parent;
+      // lane/fight-b: the adventure family has a director but neither the fight seam nor combatFx (its hits come off the bus): the same three
+      // tiers are staged through the director alone, at a foe 1.5 m ahead
+      if (S && !F && !fi && root && root.getAbsolutePosition) {
+        const at = () => root.getAbsolutePosition();   // read live: the runner does not stop for a staged super
+        if (window.__stK !== k) { window.__stK = k; window.__stDef = null;
+          const asks = [{ stickAway: true, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 1, foeHp01: 0.8, foeStaggered: false, inReach: true }, { stickAway: false, meter01: 0.2, foeHp01: 0.1, foeStaggered: true, inReach: true }];
+          const d = S.pick(asks[k % 3], 'stage' + k);
+          if (d) { window.__stDef = d; window.__stN = (window.__stN || 0) + 1; S.start(d, { mine: true, atk: () => ({ x: at().x, z: at().z }), def: () => ({ x: at().x, z: at().z + 1.5 }), windupSec: 0.28 }, undefined, 'stage' + k); } }
+        if (window.__stDef && ph > 0.3) { const d = window.__stDef; window.__stDef = null; S.land(d, true); }
+      }
       if (S && F && fi && fi.foe && root && root.getAbsolutePosition) {
         const me = root.getAbsolutePosition(); const o = fi.foe() || { dx: 0, dz: 1.5 };
         const foe = { x: me.x + o.dx, z: me.z + o.dz };
@@ -151,6 +163,8 @@ const INSTRUMENT = `(() => {
         if (window.__stDef && ph > 0.3) { const d = window.__stDef; window.__stDef = null; S.land(d, true);
           const at = new (me.constructor)(foe.x, 1.2, foe.z); F.hit(at, { x: me.x, z: me.z }, 'heavy'); if (d.tier !== 'special') F.slam(new (me.constructor)(foe.x, 0, foe.z), 1.2, '#ffb070'); }
       }
+      // FREEZE_SUPER=1: near the end the loop stops inside a staged super's beat, so SHOT=1 photographs it (a picture run, not a measured one)
+      if (${process.env.FREEZE_SUPER === '1'} && !window.__stFroze && g > ${Number(process.env.SECONDS ?? 12)} - 4 && ph > 0.18 && ph < 0.9) { window.__stFroze = 1; scene.getEngine().stopRenderLoop(); }
     } catch (e) { window.__stErr = String(e).slice(0, 200); } }
     const h = heap(); if (h > h0) R.churn += h - h0; h0 = h; if (h > R.peak) R.peak = h;
     if (R.frames.length % 10 === 5) { const c0 = now(); let x = 0; for (let i = 0; i < 200000; i++) x += Math.sqrt(i) * 1.0001; R.calib.push(now() - c0 + (x < 0 ? 1 : 0)); }
@@ -435,7 +449,7 @@ if (process.env.WRITE_TABLE || process.env.CHECK) {
   if (process.env.CHECK) {
     const over: string[] = [];
     for (const [mode, m] of Object.entries(worst)) {
-      const row = t.modes[mode];
+      const row = t.modes[mode === 'tiebreak_v' ? 'tiebreak' : mode];   // play-fixes-b: the static page's name for the tiebreak /play/tiebreak really mounts
       if (!row) { console.log(`CHECK ${mode}: no budget row`); continue; }
       for (const k of METRICS) if (m[k] > row.budget[k]) over.push(`${mode}.${k} ${m[k]} > budget ${row.budget[k]}`);
     }

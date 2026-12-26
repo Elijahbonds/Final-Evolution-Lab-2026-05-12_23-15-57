@@ -12,14 +12,19 @@
 //
 // The room ids (`qm-…`) are netd match rooms like a party's (`pt-…`): index.ts relays them unchanged, so the match itself needs no
 // netd change. The seats are the party's (partyRules ONLINE_MODES seatIds): the first is `h…` (it runs the game), then foe / net1…
-import { ONLINE_MODES, onlineMode } from './partyRules.js';
+import { ONLINE_MODES, onlineMode, onlineModeGated, FIVE_MODE_ID, FIVE_HUMANS } from './partyRules.js';
 
 export const QUICK_FEATURES: readonly string[] = ['quick1'];
 /** The modes with a pickup game, and how long the first player waits before the bots fill the rest (ms). New numbers, flagged. */
 export const QUICK_MODES: Readonly<Record<string, { humans: number; fillMs: number }>> = {
   onevone: { humans: 2, fillMs: 20_000 },
   threevthree: { humans: 6, fillMs: 30_000 },
+  adventure_br: { humans: 6, fillMs: 30_000 },   // lane/br-online: 3v3's wait
 };
+/** five-on-five slice 1 (2026-12-25): 5-on-5's pickup game, known only to a queue made with `fiveOn` (quickServer: NETD_FIVE_ON=1).
+ *  NEW numbers: ten humans; the first player waits 45 s before the bots fill (assumption: longer than 3v3's 30 s because ten take longer
+ *  to gather; the owner's to set). Verified adults only, like every pickup game (quickServer refuses everyone else before the queue). */
+export const QUICK_FIVE: { humans: number; fillMs: number } = { humans: FIVE_HUMANS, fillMs: 45_000 };
 /** A bound on memory: the queue never holds more than this many waiters in all. */
 export const QUICK_MAX_WAITING = 2_000;
 
@@ -37,11 +42,20 @@ export interface QuickMatch {
 
 export class QuickQueue {
   private queues = new Map<string, Waiter[]>();
+  /** `fiveOn`: read at every call, so a test (and the shell) can switch it. Absent: 5-on-5 is `bad_mode`, as before. */
+  constructor(private fiveOn: () => boolean = () => false) {}
+  /** The mode's rule, or undefined (no pickup game). */
+  rule(mode: string): { humans: number; fillMs: number } | undefined {
+    if (Object.prototype.hasOwnProperty.call(QUICK_MODES, mode)) return QUICK_MODES[mode];
+    return this.fiveOn() && mode === FIVE_MODE_ID ? QUICK_FIVE : undefined;
+  }
+  /** The modes this queue serves now. */
+  modes(): string[] { return this.fiveOn() ? [...Object.keys(QUICK_MODES), FIVE_MODE_ID] : Object.keys(QUICK_MODES); }
 
   /** Join a mode's queue. The same account (pub) queued again replaces its older entry (a second tab, a reconnect). Returns the
    *  replaced waiter's id (its socket should be told and closed), 'full' when the queue is at its bound, 'bad_mode', or null. */
   join(w: Waiter): string | 'full' | 'bad_mode' | null {
-    if (!QUICK_MODES[w.mode] || !onlineMode(w.mode)) return 'bad_mode';
+    if (!this.rule(w.mode) || !onlineModeGated(w.mode, this.fiveOn())) return 'bad_mode';
     let replaced: string | null = null;
     for (const [mode, q] of this.queues) {
       const i = q.findIndex((x) => x.pub === w.pub);
@@ -70,15 +84,17 @@ export class QuickQueue {
   /** How long until the bots fill for the longest waiter of this mode (ms, ≥ 0), or null with nobody waiting. */
   fillInMs(mode: string, now: number): number | null {
     const q = this.queues.get(mode);
-    if (!q?.length || !QUICK_MODES[mode]) return null;
-    return Math.max(0, q[0].at + QUICK_MODES[mode].fillMs - now);
+    const rule = this.rule(mode);
+    if (!q?.length || !rule) return null;
+    return Math.max(0, q[0].at + rule.fillMs - now);
   }
 
   /** The matches ready now: every full room at once; then, once the longest waiter has waited the fill time, everyone waiting. */
   tick(now: number, rand: () => string): QuickMatch[] {
     const out: QuickMatch[] = [];
     for (const [mode, q] of [...this.queues]) {
-      const rule = QUICK_MODES[mode];
+      const rule = this.rule(mode);
+      if (!rule) continue;   // (a 5-on-5 waiter on a queue whose switch went off: left waiting, never matched)
       while (q.length >= rule.humans) out.push(this.seat(mode, q.splice(0, rule.humans), rand));
       if (q.length && now - q[0].at >= rule.fillMs) out.push(this.seat(mode, q.splice(0, q.length), rand));
       if (!q.length) this.queues.delete(mode);
@@ -87,8 +103,8 @@ export class QuickQueue {
   }
 
   private seat(mode: string, who: Waiter[], rand: () => string): QuickMatch {
-    const m = onlineMode(mode)!;
-    const rule = QUICK_MODES[mode];
+    const m = onlineModeGated(mode, this.fiveOn())!;
+    const rule = this.rule(mode)!;
     if (who.length === 1) return { mode, room: '', path: m.path, seats: [{ id: who[0].id, seat: null }], bots: rule.humans - 1 };
     const seats = who.map((w, i) => ({ id: w.id, seat: i === 0 ? `h${rand()}` : (m.seatIds?.[i - 1] ?? (i === 1 ? m.guestPeer : `g${i}${rand()}`)) }));
     return { mode, room: `qm-${rand()}`, path: m.path, seats, bots: rule.humans - who.length };

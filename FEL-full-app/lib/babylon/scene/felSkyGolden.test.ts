@@ -46,7 +46,7 @@ describe('look.felSkyGolden knob and gating', () => {
     expect(felSkyGoldenOn('dunk')).toBe(false);
     knob(1);
     for (const id of ['skateboard', 'karate-vs', 'dunk', 'dunkduel']) expect(felSkyGoldenOn(id), id).toBe(true);
-    for (const id of ['tennis', 'onevone', null, undefined]) expect(felSkyGoldenOn(id), String(id)).toBe(false);
+    for (const id of ['volleyball', 'onevone', null, undefined]) expect(felSkyGoldenOn(id), String(id)).toBe(false);
     vi.stubGlobal('window', { location: { search: '?look=legacy' } });
     expect(felSkyGoldenOn('dunk')).toBe(false);
   });
@@ -75,7 +75,7 @@ describe('SkyDome with the golden sky', () => {
   });
   it('a non-first-wave mode keeps today\'s sky with the knob at 1', () => {
     knob(1);
-    expect(mount('tennis', 'desktop').p!.golden).toBe(false);
+    expect(mount('volleyball', 'desktop').p!.golden).toBe(false);
   });
   it('on: gradient, sun disc and glow, ocean band, applyFog false, no baked blur', () => {
     knob(1);

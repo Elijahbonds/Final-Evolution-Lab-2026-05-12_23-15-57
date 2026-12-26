@@ -3,10 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { MIN_BURST, PARTICLE_BUDGET, PHONE_BURST_FLOOR, PHONE_MODE_CEILING, PHONE_ONE_HIT_MODES, PHONE_STEADY_CAP, burstFloor, committedParticles, oneHitCeiling, reservedParticles, fitBurst, liveParticles, particleBudget, particleBudgetScale, phoneModeCeiling, phoneSteadyCap, phoneSystemCap, roomUsed, setParticleBudgetScale } from './ParticleBudget';
+import budget from '../config/mobileBudget.json';
+import { ADVENTURE_PHONE_CAPS } from '../combat/fightPhone';
+import { MIN_BURST, PARTICLE_BUDGET, PHONE_BURST_FLOOR, PHONE_MODE_CEILING, PHONE_ONE_HIT_MODES, PHONE_ROW_CAP, PHONE_STEADY_CAP, burstFloor, committedParticles, oneHitCeiling, reservedParticles, fitBurst, liveParticles, particleBudget, particleBudgetScale, phoneModeCeiling, phoneSteadyCap, phoneSystemCap, roomUsed, setParticleBudgetScale } from './ParticleBudget';
 
 const sceneLike = (md: Record<string, unknown> | null, counts: number[] = []) =>
   ({ metadata: md, particleSystems: counts.map((n) => ({ getActiveCount: () => n })) }) as never;
+
+/** lane/fight-b: `f` with perf.fightPhoneTight at 0 (it ships 1): the extras' floor and the horde's motes as they were. */
+const loose = <T,>(f: () => T): T => { setFeelUser(true); setFeelSession(null); setFeelOverride('perf.fightPhoneTight', 0); try { return f(); } finally { resetFeelOverride('perf.fightPhoneTight'); setFeelUser(false); } };
 
 describe('fitBurst', () => {
   it('a burst that fits fires whole', () => {
@@ -60,6 +65,18 @@ describe('a phone mode ceiling', () => {
     expect(phoneModeCeiling({ metadata: { felTier: 'mobile' } })).toBeNull();                       // no mode recorded
   });
 
+  it('dunk-row: in the Dunk on a phone the late small bursts stop at the row (12), and the first ones are as they were', () => {
+    const up = (n: number, mode = 'dunk', tier = 'mobile') => ({ metadata: { felTier: tier, felModeId: mode }, particleSystems: [{ getActiveCount: () => n, manualEmitCount: -1 }] }) as never;
+    expect([0, 4, 8, 10].map((n) => burstFloor(up(n)))).toEqual([2, 2, 2, 2]);
+    expect([11, 12, 14].map((n) => burstFloor(up(n)))).toEqual([1, 0, 0]);
+    // the run that read 14: sparks, confetti, sparks, confetti
+    let n = 0; const got = [2, 60, 20, 60].map((want) => { const k = fitBurst(want, n, particleBudget(up(n)), 1, burstFloor(up(n))); n += k; return k; });
+    expect(got).toEqual([2, 6, 2, 2]);
+    n = 12; expect(fitBurst(60, n, particleBudget(up(n)), 1, burstFloor(up(n)))).toBe(0);
+    expect(PHONE_ROW_CAP.dunk).toBeLessThanOrEqual((budget.modes as Record<string, { budget: { particles: number } }>).dunk.budget.particles);
+    expect(loose(() => burstFloor(up(14, 'karate')))).toBe(PHONE_BURST_FLOOR); expect(burstFloor(up(14, 'dunk', 'desktop'))).toBe(MIN_BURST);   // CONTROLS
+  });
+
   it('trims a burst to the room under it: a dunk spark burst beside a full trail', () => {
     const s = phone('dunk') as never;
     expect(fitBurst(20, 4, particleBudget(s), 1, burstFloor(s))).toBe(4);        // 20 sparks, 4 trail dots in the air, ceiling 8: 4 sparks
@@ -68,13 +85,14 @@ describe('a phone mode ceiling', () => {
   });
 
   it('under a ceiling a burst keeps two, not four: hits landing together do not each hold a full floor', () => {
-    expect(burstFloor(phone('karate') as never)).toBe(PHONE_BURST_FLOOR);
+    expect(burstFloor(phone('karate') as never)).toBe(0);   // lane/fight-b: shipped, an extra takes only the room left
+    expect(loose(() => burstFloor(phone('karate') as never))).toBe(PHONE_BURST_FLOOR);
     expect(burstFloor(phone('onevone') as never)).toBe(MIN_BURST);
     expect(burstFloor({ metadata: { felTier: 'desktop', felModeId: 'karate' } } as never)).toBe(MIN_BURST);
     // four hits at once in karate, each a star and four streaks, on a petal-sprinkled floor, ceiling 12: the sum stays inside the row (24)
     const s = phone('karate') as never, ceiling = particleBudget(s);
     let live = 4;                                                   // the petals
-    for (let hit = 0; hit < 4; hit++) { live += fitBurst(1, live, ceiling, 1, burstFloor(s)); live += fitBurst(4, live, ceiling, 1, burstFloor(s)); }
+    for (let hit = 0; hit < 4; hit++) { live += fitBurst(1, live, ceiling, 1, loose(() => burstFloor(s))); live += fitBurst(4, live, ceiling, 1, loose(() => burstFloor(s))); }
     expect(live).toBeLessThanOrEqual(20);
     expect(live).toBeLessThanOrEqual(24);
     // CONTROL: the tier's floor of four (what ran) keeps 4 + 4 x (1 + 4) = 24 from a ceiling that is already spent
@@ -107,12 +125,27 @@ describe('a phone mode ceiling', () => {
 describe('Karate VS on a phone', () => {
   const phone = (modeId = 'karate-vs') => ({ metadata: { felTier: 'mobile', felModeId: modeId } });
 
+  it('the Adventure yard on a phone: the bursts share what its streaks leave of the row of 24, counted apart from them', () => {   // lane/fight-b
+    const c = ADVENTURE_PHONE_CAPS, sc = { metadata: { felTier: 'mobile', felModeId: 'adventure', felPhoneBurstCap: c.bursts }, particleSystems: [{ getActiveCount: () => 10, manualEmitCount: -1 }, { getActiveCount: () => 3, manualEmitCount: 2 }] };
+    expect(c.streaks + c.sparks + c.bursts).toBeLessThanOrEqual(24);
+    expect([particleBudget(sc as never), roomUsed(sc as never), burstFloor(sc as never)]).toEqual([9, 5, 0]);
+    expect(particleBudget({ metadata: { felTier: 'desktop', felPhoneBurstCap: 9 } } as never)).toBe(PARTICLE_BUDGET.desktop);
+  });
+  it('the battle royale holds under its row of 591 on a phone (perf.brPhoneSet), nowhere else', () => {   // lane/fight-b
+    const t = JSON.parse(readFileSync(join(__dirname, '..', 'config', 'mobileBudget.json'), 'utf8')) as { modes: Record<string, { budget: { particles: number } }> };
+    expect(t.modes.adventure_br.budget.particles).toBe(591);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('perf.brPhoneSet', 1);
+    try { expect(particleBudget(phone('adventure_br') as never)).toBe(480); } finally { resetFeelOverride('perf.brPhoneSet'); setFeelUser(false); }
+    expect(particleBudget({ metadata: { felTier: 'desktop', felModeId: 'adventure_br' } } as never)).toBe(PARTICLE_BUDGET.desktop);
+  });
+
   it('has a ceiling of exactly its row (5), on a phone only', () => {
     const t = JSON.parse(readFileSync(join(__dirname, '..', 'config', 'mobileBudget.json'), 'utf8')) as { modes: Record<string, { budget: { particles: number } }> };
     expect(t.modes.karate_vs.budget.particles).toBe(5);                                    // the row is NOT raised
     expect(PHONE_MODE_CEILING['karate-vs']).toBe(5);
     expect(particleBudget(phone() as never)).toBe(5);
-    expect(burstFloor(phone() as never)).toBe(PHONE_BURST_FLOOR);
+    expect(burstFloor(phone() as never)).toBe(0);   // lane/fight-b, as above
+    expect(loose(() => burstFloor(phone() as never))).toBe(PHONE_BURST_FLOOR);
     expect(particleBudget({ metadata: { felTier: 'desktop', felModeId: 'karate-vs' } } as never)).toBe(PARTICLE_BUDGET.desktop);   // CONTROL: desktop unchanged
     expect(particleBudget({ metadata: { felTier: 'high', felModeId: 'karate-vs' } } as never)).toBe(PARTICLE_BUDGET.high);
     expect(burstFloor({ metadata: { felTier: 'desktop', felModeId: 'karate-vs' } } as never)).toBe(MIN_BURST);
@@ -126,7 +159,8 @@ describe('Karate VS on a phone', () => {
     expect(phoneSteadyCap(phone() as never, 'petals', 1)).toBe(1);                         // never above what the system asked for
     expect(phoneSteadyCap(phone() as never, 'unlisted', 40)).toBe(40);                     // a system the mode does not pin keeps its own cap
     expect(phoneSteadyCap(phone('karate') as never, 'petals', 4)).toBe(4);                 // CONTROL: karate (endless) is not pinned
-    expect(phoneSteadyCap(phone('karate') as never, 'motes', 40)).toBe(40);
+    expect(phoneSteadyCap(phone('karate') as never, 'motes', 40)).toBe(5);                 // lane/fight-b: shipped, the horde's motes are few
+    expect(loose(() => phoneSteadyCap(phone('karate') as never, 'motes', 40))).toBe(40);
     expect(phoneSteadyCap({ metadata: { felTier: 'desktop', felModeId: 'karate-vs' } } as never, 'petals', 60)).toBe(60);
     expect(phoneSteadyCap({ metadata: {} } as never, 'petals', 60)).toBe(60);
   });

@@ -13,6 +13,7 @@ import type { AbstractMesh, ISceneLoaderAsyncResult, Mesh, Scene } from '@babylo
 import '@babylonjs/loaders/glTF';
 import { VENUE_PROP_SETS, type PropPlacement } from './venuePropSets';
 import { MESHY_DIR } from './meshyProps';
+import { ownPlaces } from './ownPlaces';   // play-fixes-b's; its own file since lane/scenery-seat
 import { isPlant, kitSurfaceOn, shareSurface, surfaceKitMesh, varyPlant } from './kitSurfaces';
 import { mountStructures } from './venueStructureBuild';
 import { structureKeys } from './venueStructures';
@@ -189,10 +190,14 @@ export async function mountVenueProps(scene: Scene, venueKey: string, parent?: T
     const px = (p.at[0] === 0 ? 0 : p.at[0] + Math.sign(p.at[0]) * shift) * k;
     const pz = p.at[2] * k;
     holder.position.set(px, p.at[1], pz);
-    if (opts.snapToGround) { const gy = groundYAt(px, pz); if (gy !== null) { holder.position.y = gy + p.at[1]; snapped++; } else missed++; }
+    if (opts.snapToGround && !p.up) { const gy = groundYAt(px, pz); if (gy !== null) { holder.position.y = gy + p.at[1]; snapped++; } else missed++; }
     // 2026-12-17: a row of one model was one stamp; a plant's copies differ in size, turn and light
     const vary = kitSurfaceOn() && isPlant(p.kit, p.model) ? varyPlant(p.at[0], p.at[2], i) : null;
     holder.rotation.y = (p.yaw ?? 0) + (vary?.yaw ?? 0);
+    if (p.up && p.up[1] < 1) {   // scenery-seat: turned first, then laid to its slope
+      const lean = new Quaternion(); Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, Vector3.FromArray(p.up as unknown as number[]), lean);
+      holder.rotationQuaternion = lean.multiply(Quaternion.RotationYawPitchRoll(holder.rotation.y, 0, 0));
+    }
     const s = (p.scale ?? 1) * (vary?.scale ?? 1), [sx, sy, sz] = p.stretch ?? [1, 1, 1]; holder.scaling.set(s * sx, s * sy, s * sz);
     for (const src of meshes) {
       // a tinted placement instances a TINTED MASTER (one hidden clone per source × tint, shared by every placement with that
@@ -259,6 +264,7 @@ export async function mountVenueProps(scene: Scene, venueKey: string, parent?: T
   const byMaster = new Map<Mesh, Matrix[]>(), lights = new Map<Mesh, number[]>();
   for (const t of thin) { const list = byMaster.get(t.master) ?? []; list.push(t.matrix); byMaster.set(t.master, list); const l = lights.get(t.master) ?? []; l.push(t.light); lights.set(t.master, l); }
   const touched: Mesh[] = [];
+  if (feel('art.tintedPlacesOwn', TINTED_PLACES_OWN) >= 0.5) ownPlaces([...byMaster.keys()]);   // play-fixes-b: a tinted copy keeps its own places
   for (const [master, mats] of byMaster) {
     const buf = new Float32Array(mats.length * 16);
     mats.forEach((m, k) => m.copyToArray(buf, k * 16));
@@ -283,6 +289,9 @@ export async function mountVenueProps(scene: Scene, venueKey: string, parent?: T
     },
   };
 }
+
+/** art.tintedPlacesOwn (play-fixes-b, 2026-12-24): 1 = a model placed plain AND tinted stands where each copy was put; 0 = as before. */
+export const TINTED_PLACES_OWN = 1;
 
 /** Each copy's light, multiplied into its colour. Nothing is uploaded when every copy is the same. */
 function lightCopies(mesh: Mesh, lights: readonly number[]): void {

@@ -145,12 +145,17 @@ export const ONLINE_MODES: readonly OnlineMode[] = [
   { id: 'onevone', title: '1v1 Streetball', path: '/play/onevone', humans: 2, guestPeer: 'foe', seatIds: ['foe'] },
   { id: 'threevthree', title: '3v3', path: '/play/threevthree', humans: 6, humansParty1: 2, guestPeer: 'net1', seatIds: ['net1', 'net2', 'net3', 'net4', 'net5'] },
   { id: 'karate', title: 'Karate Endless (co-op)', path: '/play/karate', humans: 2, guestPeer: 'partner' },
+  // lane/br-online (`br1`, ADDITIVE): six people, bots fill the other six fighters. An older netd answers `bad_mode`; the page asks for `br1` first.
+  { id: 'adventure_br', title: 'Adventure Battle Royale', path: '/play/adventure-br', humans: 6, guestPeer: 'net1', seatIds: ['net1', 'net2', 'net3', 'net4', 'net5'] },
 ];
 
 /** What this build of the party speaks (healthz and p_welcome). `party2`: six-seat 3v3, a seat order, match results.
  *  lane/hoops-online (2026-12-08, `bracket1`, ADDITIVE): `p_start` takes `humans` (seat only that many: a bracket game seats its two
  *  friends, or one friend against the AI), and the host's `p_cup` (the bracket, Last Form Standing) is relayed to the party. */
-export const PARTY_FEATURES: readonly string[] = ['party1', 'party2', 'bracket1', 'city1', 'made1'];   // lane/city-c10: city1, made1 (togetherRules.ts TOGETHER_FEATURES, pinned equal by a test)
+export const PARTY_FEATURES: readonly string[] = ['party1', 'party2', 'bracket1', 'city1', 'made1', 'br1'];   // lane/br-online: br1 (below) · lane/city-c10: city1, made1 (togetherRules.ts TOGETHER_FEATURES, pinned equal by a test)
+/** What a MATCH room of this build speaks, in its `welcome` (lane/br-online, ADDITIVE; an older page ignores it, an older netd sends none).
+ *  `br1`: `t: 'br'` frames with a `to` reach that peer only, and carry no ack map (the battle royale has its own, inside its frames). */
+export const ROOM_FEATURES: readonly string[] = ['br1'];
 /** The biggest bracket the host may send (`p_cup`, JSON characters): eight teams and seven games fit in well under 4 000. */
 export const CUP_MAX_CHARS = 6_000;
 
@@ -218,4 +223,35 @@ export function cleanChatText(raw: unknown): string | null {
   if (!s) return null;
   if (s.length > CHAT_MAX_LEN) return null;   // refused, not cut: the client caps the box, so this is a modified client
   return maskProfanity(s);
+}
+
+// ── 5-ON-5: ten seats, GATED (five-on-five slice 1, 2026-12-25; owner: "online first", ten humans) ───────────────────────────────
+//
+// NOT IN `ONLINE_MODES` ON PURPOSE: every client list (the host's start list, the city's doors, the activity lines) is drawn from that
+// array, and 5-on-5 ships switched off with no menu entry. netd knows the mode only when it is started with NETD_FIVE_ON=1 (the socket
+// shells read the variable and pass `fiveOn` down); with it unset every path below answers exactly as before (`bad_mode`, a party of six,
+// a room of six). The redeploy and the variable are the owner's to set. All numbers here are NEW (2026-12-25).
+
+/** The mode's id (lib/net/seats.ts SEAT_LAYOUTS has the same key). */
+export const FIVE_MODE_ID = 'fivevfive';
+/** Ten humans: five a side. */
+export const FIVE_HUMANS = 10;
+/** A party that may start 5-on-5 holds ten (asked for at creation, `p_hello {create, size: 10}`; every other party stays PARTY_MAX). */
+export const PARTY_MAX_FIVE = 10;
+/** What a build started with NETD_FIVE_ON=1 adds to its features (party welcome, healthz, a match room's welcome). */
+export const FIVE_FEATURE = 'five1';
+/** The mode as netd starts it. assumption: the page will be /play/fivevfive (no such page exists yet). */
+export const FIVE_ONLINE_MODE: OnlineMode = {
+  id: FIVE_MODE_ID, title: '5-on-5', path: '/play/fivevfive', humans: FIVE_HUMANS, guestPeer: 'net1',
+  seatIds: ['net1', 'net2', 'net3', 'net4', 'net5', 'net6', 'net7', 'net8', 'net9'],
+};
+
+/** `onlineMode`, plus 5-on-5 when this netd has it switched on. With `fiveOn` false it IS `onlineMode`. */
+export function onlineModeGated(id: unknown, fiveOn: boolean): OnlineMode | null {
+  return onlineMode(id) ?? (fiveOn && id === FIVE_MODE_ID ? FIVE_ONLINE_MODE : null);
+}
+
+/** The cap a new party gets: ten only when 5-on-5 is on AND the creator asked for ten; otherwise PARTY_MAX, as always. */
+export function partyMaxFor(size: unknown, fiveOn: boolean): number {
+  return fiveOn && size === PARTY_MAX_FIVE ? PARTY_MAX_FIVE : PARTY_MAX;
 }

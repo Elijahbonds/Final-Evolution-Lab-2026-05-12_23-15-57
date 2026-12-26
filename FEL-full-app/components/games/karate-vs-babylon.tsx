@@ -109,7 +109,7 @@ export default function KarateVSBabylon({ onEnd }: GameProps) {
   }, [emit]);
 
   const showHud = phase === 'playing';
-  const bars2 = combatBars2On();   // lane/combat-hud
+  const bars2 = combatBars2On('karate_vs');   // lane/combat-hud
   // WAVE 3: during the intro walk-in (hud.intro) and a KO replay (hud.replay) the stat band steps aside — the shot is the picture
   const intro = typeof hud.intro === 'string' ? hud.intro : '';
   const replaying = Number(hud.replay) === 1;

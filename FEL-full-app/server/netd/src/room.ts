@@ -9,6 +9,13 @@
 // the match outlives any one player's browser, so a host closing their tab does not delete it.
 
 export const MAX_PLAYERS = 6;
+/** five-on-five slice 1 (2026-12-25): the modes whose room holds more than MAX_PLAYERS, and only when netd is started with 5-on-5 on
+ *  (index.ts reads NETD_FIVE_ON and passes `fiveOn`). Every other mode, and every mode with it off, keeps MAX_PLAYERS. NEW number: 10. */
+export const BIG_ROOM_CAPS: Readonly<Record<string, number>> = { fivevfive: 10 };
+/** The most peers a room of this mode holds. */
+export function maxPlayersFor(mode: string, fiveOn = false): number {
+  return fiveOn && Object.prototype.hasOwnProperty.call(BIG_ROOM_CAPS, mode) ? BIG_ROOM_CAPS[mode] : MAX_PLAYERS;
+}
 /** A peer silent this long is dropped. Generous: a phone switching networks takes seconds. */
 export const PEER_TIMEOUT_MS = 10_000;
 /** Rooms with nobody in them are collected after this long. */
@@ -32,10 +39,12 @@ export interface Room {
   /** Server tick at room start; the shared clock every peer stamps against. */
   startedAt: number;
   emptySince: number | null;
+  /** The most peers this room holds (maxPlayersFor, fixed when the room is made). Absent on a room made by older code: MAX_PLAYERS. */
+  cap?: number;
 }
 
-export function createRoom(id: string, mode: string, now: number): Room {
-  return { id, mode, createdAt: now, peers: new Map(), authority: null, startedAt: now, emptySince: now };
+export function createRoom(id: string, mode: string, now: number, fiveOn = false): Room {
+  return { id, mode, createdAt: now, peers: new Map(), authority: null, startedAt: now, emptySince: now, cap: maxPlayersFor(mode, fiveOn) };
 }
 
 export type JoinResult =
@@ -44,7 +53,7 @@ export type JoinResult =
 
 export function join(room: Room, peerId: string, now: number): JoinResult {
   if (room.peers.has(peerId)) return { ok: false, reason: 'duplicate' };
-  if (room.peers.size >= MAX_PLAYERS) return { ok: false, reason: 'full' };
+  if (room.peers.size >= (room.cap ?? MAX_PLAYERS)) return { ok: false, reason: 'full' };
   room.peers.set(peerId, { id: peerId, lastSeen: now, lastInputTick: -1 });
   room.emptySince = null;
   // first in owns authority; everyone else inherits it only if the owner leaves

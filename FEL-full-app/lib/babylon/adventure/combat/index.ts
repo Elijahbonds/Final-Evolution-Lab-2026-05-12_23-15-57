@@ -317,7 +317,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     fs.afterDashSec = 0;
     fs.move = move; fs.moveT = 0; fs.moveHitDone = false; fs.moveTarget = t ? t.id : null;
     armedSuper.delete(a.id);
-    if (kind === 'heavy' && combatUltimatesOn()) {   // lane/combat-hud: the heavy reads the super table
+    if (kind === 'heavy' && combatUltimatesOn(superMode)) {   // lane/combat-hud: the heavy reads the super table
       const sup = pickSuper(superMode, {
         stickAway: dir === 'b' && fs.book.history.length === 1, meter01: a.stats.special,
         foeHp01: t ? t.stats.hp.cur / Math.max(1, t.stats.hp.max) : 1, foeStaggered: !!t && t.stunSec > 0,

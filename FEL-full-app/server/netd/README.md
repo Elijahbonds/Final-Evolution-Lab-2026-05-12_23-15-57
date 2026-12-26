@@ -125,3 +125,36 @@ The city's "Together" (WORLD-LOCATIONS-SPEC phase 10) rides the party socket: th
 
 Test: `test/together.socket.test.ts` (real server, real sockets; old-page and other-party isolation included).
 After the redeploy, step 3 above reads `"features":["party1","party2","bracket1","city1","made1"]`.
+
+### br1 (lane/br-online, 2026-12-24) — additive
+
+The battle royale with friends (`docs/BR-ONLINE.md`). Nothing an older page sends or reads changed.
+
+- `welcome` (the match room's first frame) and `p_welcome` / `/healthz` name `br1`. A page that does not see it says the battle
+  royale needs a server update and starts nothing.
+- `adventure_br` may be started from a party (six seats) and asked for on `/match` (6 people, 30 s fill).
+- **`{t: 'br', to?, …}`** in a match room: relayed as it is, stamped with the sender, to one member (`to`) or to all the others, with no
+  `ack` back. The server reads nothing else in it, and keeps nothing.
+
+Test: `test/br.socket.test.ts`. After the redeploy, step 3 above reads
+`"features":["party1","party2","bracket1","city1","made1","br1"]`.
+
+## 5-on-5: ten seats, switched off (`five1`, 2026-12-25)
+
+Code only; nothing here is live until the owner redeploys netd AND starts it with `NETD_FIVE_ON=1`. With the variable unset this
+build answers exactly as the one before it: every room and party holds six, and `fivevfive` is a `bad_mode`.
+
+With `NETD_FIVE_ON=1`:
+
+- a match room whose `mode` is `fivevfive` holds 10 (`room.ts` `BIG_ROOM_CAPS`); every other room still holds 6;
+- a party created with `p_hello {create: true, size: 10}` holds 10 (`partyRules.ts` `PARTY_MAX_FIVE`); every other party holds 6;
+- `p_start {mode: 'fivevfive'}` seats the host and `net1`…`net9` in join order (`FIVE_ONLINE_MODE`); the seats nobody takes are the AI's;
+- `/match` takes `fivevfive`: ten at once, or whoever is waiting after 45 s (`quick.ts` `QUICK_FIVE`), verified adults only as for
+  every pickup game;
+- `five1` is added to the features in `/healthz`, the party welcome and a match room's welcome.
+
+The teen rules are the party's own and are unchanged: a party with a teen in it is invite-only at any size, and a teen has presets
+and emotes only. `fivevfive` is deliberately not in `ONLINE_MODES`, because every client menu is drawn from that list.
+Not done: watching a 5-on-5 game (`p_watch` answers "none" for it), and the app's side of a ten-person party (its lists stop at
+`PARTY_MAX`). Voice in a party of ten would be a mesh of 45 connections and has not been tested.
+Tests: `tests/five/netd-five.test.ts` (the app's suite).

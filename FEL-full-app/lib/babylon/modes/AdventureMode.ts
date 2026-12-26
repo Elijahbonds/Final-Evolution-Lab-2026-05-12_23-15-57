@@ -24,7 +24,8 @@
 //
 // Nothing on screen during play but the HUD (owner rule): no banners, callouts or hints from this mode.
 
-import { Color3, TransformNode, Vector3, type AbstractMesh, type Material, type Scene } from '@babylonjs/core';
+import { TransformNode, Vector3, type AbstractMesh, type Scene } from '@babylonjs/core';
+import { drainLook } from '../core/mirrorLook';   // lane/models-q: Chapter 2's shadow rival, your own look drained to grey
 import type { ModeContext, ModeDefinition, BodyView } from '../core/ModeHarness';
 import type { FelInput } from '../core/InputBus';
 import type { BodyEvent } from '@/lib/pose/BodyReader';
@@ -87,6 +88,7 @@ import { chapterDoneFlag } from '../adventure/story/flags';
 import { kitBed, lifeWanted, mountLife, STONERISE_GLOWS, STONERISE_GROUPS, STONERISE_PARTICLES, targetLife, unmountLife } from '@/lib/worldLife/worlds';
 import type { WorldLife } from '@/lib/worldLife/mount';
 // lane/adv-phone (group "Perf · story phone"): the story inside its phone row (world/storyPhonePerf.ts; phone tier only, 0 = today)
+import { adventurePhoneCaps } from '../combat/fightPhone';   // lane/fight-b: the yard's streaks on a phone
 import { mountStoryPhonePerf, readStoryStreakCaps, STORY_PHONE_FAR_HUB, STORY_PHONE_SCENE, type StoryPhonePerf } from '../adventure/world/storyPhonePerf';
 // improve pass phase 9 (venue.camClearView): the story camera keeps out of the raised blocks, the run-wall and the trees
 import { VENUE_CAM_CLEAR_VIEW, type CamBox } from '../adventure/host/camera';
@@ -278,8 +280,10 @@ export const AdventureMode: ModeDefinition = {
       },
     });
     const magicView = bindMagicView({ scene, bus: host.bus, magic: host.magic, actors: host.world.actors, localPlayerId: host.playerId, juice: ctx.juice });
-    const sparks = new GrindSparksView(scene, me.root, 'player');
-    const speed = new SpeedFlightView(scene, ctx.camera, 'player');
+    const yardCaps = adventurePhoneCaps(scene);   // lane/fight-b (perf.adventurePhoneStreaks): null on a desktop or with the knob at 0
+    if (yardCaps) (scene.metadata ??= {}).felPhoneBurstCap = yardCaps.burstCap;   // visual/ParticleBudget: the hits' share of the row
+    const sparks = new GrindSparksView(scene, me.root, 'player', { sparkCap: yardCaps?.sparkCap });
+    const speed = new SpeedFlightView(scene, ctx.camera, 'player', { streakCap: yardCaps?.streakCap });
 
     // ── input: the mapper fills the player's MoveInput at each step's input stage ──
     const mapper = createInputMapper({ bindings: loadBindings() });
@@ -505,6 +509,8 @@ interface StoryState {
   probe: boolean;
   /** lane/story (story.endCard): the end card of the chapter just finished, until the player dismisses it. */
   ending: ChapterEnding | null;
+  /** The hand-off (2026-12-25): a chapter ended with no end card to dismiss (story.endCard 0), so the next frame goes on to the next chapter. */
+  goOn: boolean;
   /** The harness's backdrop meshes (found once), carried with the camera. */
   sky?: AbstractMesh[];
   /** improve pass phase 5 (story.sfxOn): the sound effects; null with the knob off. */
@@ -585,7 +591,9 @@ async function loadStory(ctx: ModeContext): Promise<void> {
       // lane/rewards-a (L7, rewards.chapterPay): stamp a chapter's start on its first beat this visit, claim its pay at its end
       if (T && !T.probe && e.kind === 'beat') chapterSeen(T.session.progressSave().story.chapterId);
       if (T && !T.probe && e.kind === 'chapter') chapterFinished(e.chapterId);
-      if (!T || e.kind !== 'chapter' || feel('story.endCard', STORY_END_CARD) < 0.5) return;
+      if (!T || e.kind !== 'chapter') return;
+      // the hand-off: with no end card the next frame goes on to the next chapter; with one, dismissing it does (storyGoOn)
+      if (feel('story.endCard', STORY_END_CARD) < 0.5) { T.goOn = true; return; }
       T.ending = chapterEnding(e.chapterId, T.session.progressSave());
     },
   });
@@ -624,11 +632,11 @@ async function loadStory(ctx: ModeContext): Promise<void> {
 
   // the party's bodies (the yard's way: the player through CharacterLibrary.spawn, a creature as a placeholder)
   const bodies = new Map<ActorId, Body>();
-  const skinned = async (a: AdventureActor, tint?: string): Promise<Body> => {
+  const skinned = async (a: AdventureActor, tint?: string, playerLook = false): Promise<Body> => {
     const root = new TransformNode(`adv_${a.id}`, scene);
     const pose = new TransformNode(`adv_${a.id}_pose`, scene);
     pose.parent = root;
-    const char = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: Vector3.Zero(), yawRad: 0, startClip: 'idle_stand', modeId: 'adventure', ...(tint ? { tint } : {}) });
+    const char = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { position: Vector3.Zero(), yawRad: 0, startClip: 'idle_stand', modeId: 'adventure', ...(tint ? { tint } : {}), ...(playerLook ? { playerLook } : {}) });
     installSafePlay(char.animator, 'adventure');
     char.root.parent = pose;
     char.root.position.set(0, 0, 0);
@@ -669,7 +677,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, baseFov: ctx.camera.fov, fovBoost: 0,
     hudSec: 0, uiSec: 0, saveSec: 0, frame: 0, lastHud: '', mirror: session.save.settings.mirror === true, preset: 'runner', rigKey: '',
     snap: true, flight: flightUnlockedIn(session.save.story.flags), demo: null, offKeys: null, probe: at >= 0,
-    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, sfx: storySfxFor(host), dress, art, spp,
+    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, goOn: false, sfx: storySfxFor(host), dress, art, spp,
     // lane/env-restore: the save's story progress, read live and never written; blended by the camera's z (the hub stays alive)
     life: lifeWanted() ? mountLife(scene, ctx.lights, {
       id: 'stonerise', level: targetLife('stonerise', () => session.save.story), weight: () => stoneriseWeight(ctx.camera.globalPosition.z),
@@ -683,12 +691,13 @@ async function loadStory(ctx: ModeContext): Promise<void> {
       if (art) blocks.push(...art.camBoxes.map((b) => ({ ...b, insideOnly: true })));   // env-world1: the stands, columns and arch
       return { blocks, all: blocks, near: [], sec: 0, pulls: 0 };
     })() : null,
-    // lane/story-ch2: the shadow rival wears the player's own look, drained of colour (CharacterLibrary's tint), spawned when it steps out
+    // lane/story-ch2: the shadow rival wears the player's own look, drained of colour (models-q: CharacterLibrary's playerLook,
+    // the player's own file, Closet look and accessories on its own materials, then core/mirrorLook's drain), spawned when it steps out
     ch2: ch2v && session.ch2 ? {
       view: ch2v, grey: ch2GreyOn() ? mountCh2Grey(scene, session.ch2, ch2v.materials) : null, shadow: null, loading: false,
       // the shadow casts no shadow (and so costs the phone's shadow map nothing), and every colour it wears is drained to its grey
-      spawnShadow: () => skinned({ id: 'boss.shadow' } as AdventureActor, '#8b8f96').then((b) => {
-        for (const m of b.root.getChildMeshes()) { ctx.lights?.shadows?.removeShadowCaster(m, false); drainColour(scene, b.root, m); }
+      spawnShadow: () => skinned({ id: 'boss.shadow' } as AdventureActor, undefined, true).then((b) => {
+        drainLook(scene, b.char!.root, { shadows: () => ctx.lights?.shadows ?? null });
         return b;
       }),
     } : null,
@@ -722,7 +731,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     choose: (i) => session.runner.choose(i), skip: () => session.runner.skipScene(),
     setMirror: (on) => { S.mirror = on; session.save.settings.mirror = on; storeStory(S); },
     reloadBindings: () => { const b = loadBindings(); for (const a of ADVENTURE_ACTIONS) mapper.rebind(a, b?.[a] ?? DEFAULT_BINDINGS[a]); },
-    dismissEnding: () => { S.ending = null; },
+    dismissEnding: () => { S.ending = null; storyGoOn(S); },
   });
 
   ctx.heroRef.current = me.root;
@@ -763,7 +772,21 @@ function storyInput(T: StoryState, e: FelInput): void {
   routeStoryInput(e, T.session.runner, T.mapper, T.inputSt);
 }
 
+/**
+ * The hand-off (2026-12-25, with Chapter 2 on): a finished chapter goes on to the next one in the same session (session.advance).
+ * Before, the end card's button only cleared the card: the session stayed in free roam, `reached('ch02')` stayed false and the upper
+ * gate stayed shut, so Chapter 2 began only after a reload. With every chapter played this is free roam, as before.
+ */
+function storyGoOn(T: StoryState): void {
+  const s = T.session;
+  if (s.runner.running || s.advance() !== 'chapter') return;
+  const c = s.runner.chapterId ? chapterById(s.runner.chapterId) : null;
+  T.chapterTitle = c?.title ?? null; T.placeholder = !!c?.placeholder;
+  storeStory(T);
+}
+
 function storyUpdate(ctx: ModeContext, T: StoryState, dt: number): void {
+  if (T.goOn) { T.goOn = false; storyGoOn(T); }
   settleStoryInput(T.session.runner, T.mapper, T.inputSt);
   if (T.demo && T.session.paused) T.demo.step();   // the script taps through the scenes too
   T.session.frame(dt);
@@ -928,16 +951,4 @@ function closeStory(T: StoryState): void {
   T.bodies.clear();
   if (T.ch2) { T.ch2.grey?.dispose(); T.ch2.view.dispose(); if (T.ch2.shadow) { T.ch2.shadow.char?.dispose(); T.ch2.shadow.root.dispose(); } T.ch2 = null; }   // lane/story-ch2
   T.session.dispose();
-}
-
-/** lane/story-ch2: a body part's colour drained to its own grey (luminance, a little darker), IN PLACE: a new material would undo the
- *  body's merge for good (core/bodyMerge.ts unmerges on any material swap; measured: 8 skinned meshes became 15), and a colour is not
- *  a swap. A material some other body also wears is left as it is. Textures keep their pattern; the colour multiplying them goes. */
-function drainColour(scene: Scene, root: TransformNode, m: AbstractMesh): void {
-  const mat = m.material as (Material & { albedoColor?: Color3; diffuseColor?: Color3 }) | null;
-  if (!mat || mat.getClassName() === 'MultiMaterial') return;
-  const c = mat.albedoColor ?? mat.diffuseColor;
-  if (!c || scene.meshes.some((o) => o.material === mat && !o.isDescendantOf(root))) return;
-  const g = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * 0.8;
-  c.set(g, g, g);
 }

@@ -18,6 +18,8 @@
 
 import { Color3, DynamicTexture, Mesh, MeshBuilder, PBRMaterial, TransformNode } from '@babylonjs/core';
 import type { Scene } from '@babylonjs/core';
+import { sceneOneLook } from '../scene/oneLook';
+import { paintCrowdOne } from './oneLookCrowd';
 
 export { lumaHex, FLOOR_LUMA, readableFloorHex, separatedHex, PLACE_BAR, placeVerdict, type PlaceMeasure } from './placeRules';
 
@@ -144,7 +146,7 @@ function mixToward(hex: string, toward: string, t: number): string {
 // ── graffiti ───────────────────────────────────────────────────────────────────────────────────────────
 
 const SPRAY = ['#ff4d6d', '#ffd60a', '#00e5ff', '#7cff6b', '#b15cff', '#ff8a3d', '#f7f3e3'];
-const TAGS = ['FEL', 'VENICE', 'DOGTOWN', 'SKATE', 'LOCALS', 'SEND IT', 'Z-BOYS', 'OG', '310', 'FLOW'];
+const TAGS = ['FEL', 'VENICE', 'DOGTOWN', 'SKATE', 'LOCALS', 'SEND IT', 'FEL CREW', 'OG', '310', 'FLOW'];
 
 /**
  * A painted wall: a primer base, big throw-up letters with an outline and a drop shadow, drips, and a couple of
@@ -236,7 +238,7 @@ export function buildCrowdStand(scene: Scene, parent: TransformNode | null, name
   face.position.set(0, 1.1 + rise / 2, -depth / 2);
   // a plane's front looks down −z: pitch its top back (+z), then yaw it round so the front looks down +z, top toward −z
   face.rotation.set(Math.atan2(depth, rise), Math.PI, 0);
-  face.material = paintedMat(scene, `${name}_crowdM`, 1024, 512, (ctx, W, H) => paintCrowdStand(ctx, W, H, {
+  face.material = paintedMat(scene, `${name}_crowdM`, 1024, 512, (ctx, W, H) => (sceneOneLook(scene) ? paintCrowdOne : paintCrowdStand)(ctx, W, H, {
     rows, accent: o.accent ?? '#ffd60a', seed: o.seed ?? 1, perRow: Math.round(o.width * 1.6),
   }), o.emissive ?? 0.18);
   face.isPickable = false;

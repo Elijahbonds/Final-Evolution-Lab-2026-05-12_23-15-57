@@ -237,7 +237,7 @@ import { dunkStingers } from '../audio/mic/names';
 import { HOOPERS } from '../audio/mic/cast';
 import type { MicEvent } from '../audio/mic/MicDirector';
 import { EffectsKit, applyTrail, type TrailLevel } from '../visual/EffectsKit';
-import { retreatFor, closeoutFor, defendRunFor, approachFor } from '../anim/basketballTree';
+import { retreatFor, closeoutFor, defendRunFor, approachFor, stepRouteOn, setModeDefenceFeet, DEF_FEET_1V1_ON } from '../anim/basketballTree';
 import { applyInertialBlend } from '../anim/inertialize';   // AF-1: inertial clip transitions, behind the anim.inertial knob (default off)
 /** H2c (dev log): the defender states the stepping pass added or re-routed. */
 const H2C_STEP_STATES: ReadonlySet<string> = new Set(['defend_run', 'defend_run_right', 'run', 'closeout']);   // DEFENSE-LOOK (2026-09-17)
@@ -1579,6 +1579,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (foeBrain) foeBrain.closeOnGather = gatherCloseoutOn() && possession === 'mine' && meterJump && shotMeter.active && shotMeter.t * shotMeter.durationSec >= aiReactMs(runTier()) / 1000;
       // lane/ai-defender: the rival's recovery path and cut-off lead (hoops/aiDefender), read each frame (the knobs can move); null = today
       foeMover.speedScale = evoC.speedK('foe') * (possession === 'mine' ? evoC.slideK('foe') : 1);   // (lane/hoops-powers: FAST TWITCH, MIRROR SKIN's slide, the form; 1 off) the recovery burst is set below, on my possession only, while he recovers
+      setModeDefenceFeet(feel('hoops.defFeet1v1On', DEF_FEET_1V1_ON) >= 0.5);   // owner 2026-12-25: the stepping defence and its route, on in 1v1 only (read each frame: the knob can move)
       if (foeBrain) foeBrain.recovery = rivalRecovery();
       foeSlot.poll(dt);
       if (h2h()) sbsDefence(ctx);   // lane/hoops-online: P2's hand up and his block jump are his own buttons, never the AI's reads
@@ -2224,6 +2225,7 @@ export const OneVOneMode: ModeDefinition = (() => {
           retreat: retreatFor(foe.root.position, foeVel, me.root.position), closeout: (foeBrain?.job === 'closeout' && distXZ(foe.root.position, me.root.position) < 2.4) || closeoutFor(foe.root.position, foeVel, me.root.position, Math.min(1, foeVel.length() / 3.6)),   // H2c: the chop wherever he runs the last 2.6 m at me
           defendRun: defendRunFor(foe.root.rotation.y, foeVel, foeAnimTree.state), approach: approachFor(foe.root.position, foeVel, me.root.position, foeAnimTree.state),   // H2c: the crossover step; the sprint at me before the chop
           intense: foeBrain?.job === 'onball' && distXZ(foe.root.position, me.root.position) < 2.0,   // DEFENSE-LOOK
+          ...(stepRouteOn() ? { travelOffRad: travelOff(foe.root.rotation.y, foeVel) } : {}),   // hoops-step-route: the rival's travel against his chest, for the defence route (knob off: not passed, as before)
         });
         if (process.env.NODE_ENV === 'development') { const st = foeAnimTree.state ?? ''; if (st !== lastFoeStepState && (H2C_STEP_STATES.has(st) || H2C_STEP_STATES.has(lastFoeStepState))) console.info(`[1V1-DEF] rival steps ${lastFoeStepState || '-'} → ${st} at ${foeVel.length().toFixed(1)} m/s`); lastFoeStepState = st; }   // H2c: the lab reads the crossover step / the sprint / the chop
         // same standoff fix as the defensive poke: bodies rest ~1.1m apart
@@ -2837,6 +2839,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     },
 
     dispose() {
+      setModeDefenceFeet(false);   // the 1v1's own defence feet end with it (hoops.defFeet1v1On)
       if (keyBus) keyBus.keyRStick = false;
       perfDrop?.(); perfDrop = null;   // lane/perf-grade
       highDir?.setHighView(null); highDir = null;   // lane/hoops-cam

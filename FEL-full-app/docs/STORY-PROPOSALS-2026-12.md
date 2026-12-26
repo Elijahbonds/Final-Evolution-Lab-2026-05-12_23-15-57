@@ -3,8 +3,8 @@
 > **Status (owner card v14, tapped 2026-12-03 22:39 UTC; applied on `lane/story-apply`).** Every recommended pick in §1 was approved,
 > and the names are in the game (display text only; every id and save key is unchanged): `lib/babylon/adventure/story/names.ts`.
 > §2, Chapter 1's script, was approved as drafted and is in `lib/adventure/story/chapters/01-first-gate.json` and `index.json`
-> with its `[DRAFT]` marks removed. §3, the Chapter 2 outline, is **approved**: it is not built, and its `[REAL-LIFE SLOT: …]` marks stay
-> for the owner to fill in. §4.2's ladder is recorded (A on every rung); nothing is built. §5's cast decisions are recorded in
+> with its `[DRAFT]` marks removed. §3, the Chapter 2 outline, is **approved**: it was built on 2026-12-18, and on 2026-12-25 the owner kept its real-life slots fictional,
+> approved its words and turned it on (`docs/OWNER-DECISIONS.md`). §4.2's ladder is recorded (A on every rung); nothing is built. §5's cast decisions are recorded in
 > `docs/STORY-FINISH-PLAN.md` §4; no art or creature is wired in. The decision block is in `docs/OWNER-DECISIONS.md`
 > ("owner 2026-12-03 (card v14)"). The text below is kept as it was proposed, so the options stay readable.
 
@@ -244,7 +244,7 @@ name keep their mark until that name is picked.
 
 ## 3. Chapter 2: the outline (from the owner's interview answers)
 
-**Approved (owner 2026-12-03, card v14).** The outline below is the plan for Chapter 2. It is **not built yet**. The real-life slots
+**Approved (owner 2026-12-03, card v14).** The outline below is the plan for Chapter 2. It was **not built** when this was written (built 2026-12-18; its words approved and `story.ch2` on, 2026-12-25). The real-life slots
 (`[REAL-LIFE SLOT: …]`) stay open for the owner, and the names it still marks `[PLACEHOLDER]` (the Downpour, the shadow rival, the
 storm-born foes, the chapter's title) wait for a later card. What a chapter pays (XP, Lab Credits) is still the separate money decision.
 
