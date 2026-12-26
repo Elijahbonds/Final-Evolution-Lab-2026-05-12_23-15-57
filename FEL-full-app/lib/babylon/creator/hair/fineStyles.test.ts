@@ -49,6 +49,8 @@ describe('the hair library', () => {
       if (!g.P.every(Number.isFinite) || !g.N.every(Number.isFinite)) throw new Error(`${style}: a place that is not a number`);
       if (style !== 'Bald' && tier !== 'crowd') expect(g.kind.includes(K.beard), style).toBe(true);
     }
+    // (the heaviest styles with every other beard too: a short one is made of more, finer strands)
+    for (const tier of ['desktop', 'mobile'] as const) for (const style of ['Box Braids', 'Afro', 'Curly', 'Twists'] as const) for (const beard of ['short', 'full', 'goatee'] as const) expect(make(f, style, tier, beard).tris, `${style} ${beard} ${tier}`).toBeLessThanOrEqual(HAIR_BUDGET[tier].tris);
   }, 240_000);
   it.each(['hero-one', 'cast-one'])('%s: no hair under the scalp or over the eyes, and the hairline is a thinning, never an edge', (f) => {
     const { H } = heads[f];
