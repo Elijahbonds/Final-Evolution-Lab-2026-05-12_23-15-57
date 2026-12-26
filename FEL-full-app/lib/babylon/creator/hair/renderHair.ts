@@ -166,7 +166,7 @@ export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair, linear 
     // a strand's root reads darker than its length (and the light catches the length): ROOT_SHADE at the root
     let s = geo.shade[v] * (k === K.hair || k === K.beard ? 1 - (1 - ROOT_SHADE) * geo.root[v] : 1);
     // fair and bright hair passes light on from strand to strand: its depths are never far from its top. Shaded as black hair is, every lock's root drew a dark scale on it
-    if (linear && (k === K.hair || k === K.beard) && s > 0) s = Math.pow(s, 1 - (h.style === 'Streaks' ? 0.88 : 0.6) * sm(0.06, 0.45, Math.pow(Math.max(...c), 2.2)));
+    if (linear && (k === K.hair || k === K.beard) && s > 0) s = Math.pow(s, 1 - (k === K.beard ? 0.35 : h.style === 'Streaks' ? 0.88 : 0.6) * sm(0.06, 0.45, Math.pow(Math.max(...c), 2.2)));
     // (coils hold their light as well: beside combed hair of the same red or blond they drew a darker rim and a darker puff. Seen in the 1v1, 2026-12-26; assumption: a third, by eye)
     if (linear && k === K.hair && geo.UV[v * 2] * FINE_BANDS < FB.cuts) s *= 1 + COIL_LIGHT * sm(0.1, 0.45, Math.pow(Math.max(...c), 2.2));
     // the shader reads a vertex colour as light, not as a swatch: taken as it is, black hair drew mid grey (seen 2026-12-25). The finished bodies get it right;
