@@ -14,7 +14,7 @@ import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue, t
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode, hnum } from './hud-format';
-import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudLowerThird } from './tv-hud';
+import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudLowerThird, HudTopBar } from './tv-hud';
 import { JudgeCards } from './judge-cards';
 import { MicCaption, MicToggle } from './mic-caption';
 import { useHintDevice } from './use-hoops-hint';   // hoops-p08
@@ -117,7 +117,7 @@ export default function DunkDuelBabylon({ onEnd }: GameProps) {
       {/* TV HUD (A9.13, lane/hud-hoops): the duel's readouts on the shared system — same keys, same gates, same slots. */}
       <HudFrame>
       {showHud && (
-        <div className="absolute inset-x-0 top-0 flex justify-between px-4 py-3">
+        <HudTopBar align="stretch">
           <div className="flex flex-col gap-1">
             <HudChip tone="you" size="value" className="self-start">P1: {hnum(hud.p1Score, 0)}</HudChip>
           </div>
@@ -141,7 +141,7 @@ export default function DunkDuelBabylon({ onEnd }: GameProps) {
           <div className="flex flex-col items-end gap-1">
             <HudChip tone="them" size="value">P2: {hnum(hud.p2Score, 0)}</HudChip>
           </div>
-        </div>
+        </HudTopBar>
       )}
 
       {/* SLAM pulse — the QTE window, impossible to miss (the ping stills under reduced motion) */}

@@ -8,8 +8,20 @@
 //   Quit     the shell's way out (its leave link: the games shelf, or the place the player came from). Outside a shell: /play.
 // While it is up, keys are the sheet's: Escape resumes, and Enter / Space press the focused button without the game reading them as
 // "any key resumes" (the capture-phase guard guest-dunk-shell uses). Keyups pass, so a key held at the pause is still let go.
-import { createContext, useContext, useEffect, useRef } from 'react';
+//
+// QUALITY-PLAN phase 3 (2026-12-26; knob ui.inGameKit, lib/ui/inGameKit.ts): given `kit`, the same sheet — the same three choices, the
+// same words, the same key rule — is drawn with the in-game kit (tv-hud/kit.tsx): the mode's name in the mode's colour over the title
+// (the start card's language), the kit's buttons, how this device or the body resumes, and the mode's CONTROLS under the choices in
+// ONE face (the tap-to-resume layer drew them in the typewriter face, with every line over 12 words in the reading face). The controls
+// scroll inside the card, so no line is cut off and Resume never leaves the screen. Without `kit` it is exactly the sheet above.
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { PAUSE_SHEET_COPY, PAUSE_QUIT_HREF } from '@/lib/ui/pauseSheet';
+import { sessionStore } from '@/lib/babylon/core/sessionStore';
+import { detectDevice } from '@/lib/ui/controlsScreen';
+import { detectPadFamily } from '@/lib/input/padLabels';
+import { ControlsPanel } from './controls-panel';
+import { HandsUpRing, pauseHowLine, pausedLine } from './paused-layer';
+import { HudButton, HudSheet } from './tv-hud';
 
 export interface PauseActions { restart: () => void; quit: () => void }
 /** What the page's shell offers a paused game. Null outside a shell. */
@@ -22,7 +34,36 @@ export function fallbackPauseActions(w: Pick<Window, 'location'> = window): Paus
 
 const BTN = 'min-h-[48px] w-full rounded-xl border px-4 text-base font-black tracking-wide transition-colors';
 
-export function PauseSheet({ onResume, actions }: { onResume: () => void; actions?: PauseActions | null }) {
+/** What the kit's sheet needs from the card that draws it: the mode (its controls), its name and its colour (the start card's title). */
+export interface PauseSheetKit { modeId: string; title: string; accent: string; hint?: string; /** A host's own pause setting, above the controls. */ extra?: ReactNode }
+
+/** The CONTROLS panel inside the kit's sheet: no box of its own (the sheet is the card), full width, and one face — the reading face —
+ *  at one size for every how-to line (16 px: READABLE's size for a line over 12 words, so no line is under its rule), and the button
+ *  names in the app's one cyan (the panel's own is a second, greener cyan, pinned by tests/every-screen/phase7). */
+export const KIT_CONTROLS_CLASS = '!w-full !max-h-none !overflow-visible !rounded-none !border-0 !bg-transparent !p-0 [&_.font-mono]:font-sans [&_[data-controls-rows]>span>span:first-child]:text-fel-cyan [&_[data-controls-lines]>span]:text-[16px] [&_[data-controls-lines]>span]:leading-snug';
+
+/** How this device resumes (a pad's or the keyboard's own button), and the body's line while the camera is on. Read after mount. */
+function KitResumeLines() {
+  const view = useSyncExternalStore(sessionStore.subscribe, sessionStore.view, sessionStore.view);
+  const line = pausedLine(view);
+  const [how, setHow] = useState<string | null>(null);
+  useEffect(() => {
+    const read = (): void => setHow(pauseHowLine({ padFamily: detectPadFamily(), touch: detectDevice() === 'touch' }));
+    read();
+    window.addEventListener('gamepadconnected', read);
+    window.addEventListener('gamepaddisconnected', read);
+    return () => { window.removeEventListener('gamepadconnected', read); window.removeEventListener('gamepaddisconnected', read); };
+  }, []);
+  if (!how && !line) return null;
+  return (
+    <>
+      {how && <span data-pause-device-line>{how}</span>}
+      {line && <span className="flex min-h-[18px] items-center gap-2">{line.ring && <HandsUpRing progress={view.handsUp01} />}<span>{line.text}</span></span>}
+    </>
+  );
+}
+
+export function PauseSheet({ onResume, actions, kit }: { onResume: () => void; actions?: PauseActions | null; kit?: PauseSheetKit }) {
   const fromShell = useContext(PauseActionsContext);
   const act = actions ?? fromShell;
   const first = useRef<HTMLButtonElement>(null);
@@ -37,6 +78,20 @@ export function PauseSheet({ onResume, actions }: { onResume: () => void; action
   }, [onResume]);
   const restart = () => (act ?? fallbackPauseActions()).restart();
   const quit = () => (act ?? fallbackPauseActions()).quit();
+  if (kit) {
+    return (
+      <HudSheet data-pause-sheet label={PAUSE_SHEET_COPY.title} title={PAUSE_SHEET_COPY.title} eyebrow={kit.title} accent={kit.accent}
+        footer={<KitResumeLines />}
+        aside={<>
+          {kit.extra != null && kit.extra !== false && <div data-pause-extra className="mb-3 flex shrink-0 flex-col items-center border-b border-fel-line pb-3">{kit.extra}</div>}
+          <ControlsPanel modeId={kit.modeId} hint={kit.hint} chooser={false} className={KIT_CONTROLS_CLASS} />
+        </>}>
+        <HudButton ref={first} kind="primary" data-pause-action="resume" onClick={onResume}>{PAUSE_SHEET_COPY.resume}</HudButton>
+        <HudButton kind="secondary" data-pause-action="restart" onClick={restart}>{PAUSE_SHEET_COPY.restart}</HudButton>
+        <HudButton kind="quiet" data-pause-action="quit" onClick={quit}>{PAUSE_SHEET_COPY.quit}</HudButton>
+      </HudSheet>
+    );
+  }
   return (
     <div data-pause-sheet className="absolute inset-0 z-40 flex items-center justify-center bg-fel-backdrop-70 p-4">
       <div role="dialog" aria-modal="true" aria-label={PAUSE_SHEET_COPY.title}

@@ -4,7 +4,7 @@
   "hex": 3458,
   "arbitrary": 1479,
   "alpha": 735,
-  "token": 6889
+  "token": 6908
  },
  "areas": {
   "app/(root)": {
@@ -599,7 +599,7 @@
    "hex": 1558,
    "arbitrary": 639,
    "alpha": 114,
-   "token": 566
+   "token": 585
   },
   "components/group-booking": {
    "hex": 3,

@@ -17,7 +17,7 @@ import { mergeHud } from '@/lib/babylon/core/hudMerge';   // IMPROVE (2026-10-06
 import { clockText } from '@/lib/babylon/core/HundredPacing';   // IMPROVE (2026-10-06, #17): the run's clock to the 180 s cap
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode } from './hud-format';
-import { HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudText, ScoreValue, hudColor, hudLineStep, hudLineTrim, HUD_LINE_TRIM_PAD } from './tv-hud';
+import { HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudText, ScoreValue, hudColor, hudLineStep, hudLineTrim, HUD_LINE_TRIM_PAD, HudTopBar } from './tv-hud';
 import { COMBAT_HUD_Z, CombatEdgeCall } from './combat-hud-band';
 import { FighterBars } from './combat-bars';   // lane/combat-hud: the shared fight bars (combat.bars2)
 import { combatBars2On } from '@/lib/babylon/combat/supers';
@@ -130,7 +130,7 @@ export default function KarateBabylon({ onEnd }: GameProps) {
       <HudFrame>
       {/* HUD bezel */}
       {/* lane/fight-b: above a super's black bands (visual/Letterbox, z 1), as the other fights' bars are; upright they covered the health bar */}
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 px-4 py-3" style={bars2 ? { zIndex: COMBAT_HUD_Z } : undefined}>
+      <HudTopBar gap={3} style={bars2 ? { zIndex: COMBAT_HUD_Z } : undefined}>
         <div className="min-w-[7rem] space-y-1">
           {/* lane/combat-hud (combat.bars2): the same hp/chi on the shared fight bars; 0 = the two meters, as before */}
           {bars2 ? <FighterBars side="you" hp={hp} energy={chi} energyLabel="CHI" width="min(34vw, 11rem)" /> : <>
@@ -149,7 +149,7 @@ export default function KarateBabylon({ onEnd }: GameProps) {
           {hud.timeLeft != null && <> · <span style={{ color: hudColor(Number(hud.timeLeft) <= 30 ? 'danger' : 'text'), fontVariantNumeric: 'tabular-nums' }} data-testid="hundred-clock">{clockText(Number(hud.timeLeft))}</span></>}
         </HudChip>
         {phase === 'playing' && <PerfGradeChip mode="karateEndless" />}{/* lane/fight-perf: the live Performance Grade (perf.grade, perf.gradeKarateEndless), under the wave line */}
-      </div>
+      </HudTopBar>
 
       {/* FREEFLOW (THE HUNDRED, 2026-09-15): the flow count, its multiplier, the drop clock draining under it, the meter a
           takedown spends, and the call when one is ready. A number that breaks on a miss has to be seen to be played. */}

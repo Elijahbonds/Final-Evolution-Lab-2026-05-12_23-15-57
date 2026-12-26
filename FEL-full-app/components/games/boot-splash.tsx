@@ -20,6 +20,8 @@ import { PausedLayer } from './paused-layer';
 import { oneStartCard, START_CARD_OPTIONS_LABEL } from '@/lib/ui/firstRun';
 import { COLOR } from '@/lib/design/tokens';
 import { PauseSheet } from './pause-sheet';
+import { HudCountdown } from './tv-hud';
+import { inGameKitFor } from '@/lib/ui/inGameKit';
 import { pauseSheetFor } from '@/lib/ui/pauseSheet';
 import { LearnWhileYouWait } from '@/components/learn/learn-while-you-wait';   // KNOWLEDGE-FEED v1: one card while the arena loads
 import { HoopsMatchupCard, isHoopsMatchupMode } from './hoops-matchup-card';
@@ -153,6 +155,9 @@ export interface BootSplashProps {
   readyExtra?: React.ReactNode;
   /** COUCH TURNS: a host's line under the title on READY (the 3PT's hand-over card: whose run it is). */
   readyLead?: React.ReactNode;
+  /** QUALITY-PLAN phase 3 (ui.inGameKit): a host's own setting for the pause (the 3PT's shot-input picker), drawn inside the kit's
+   *  pause sheet above the controls. Read only while the kit draws the pause; a host that draws its own over the old layer keeps it. */
+  pauseExtra?: React.ReactNode;
 }
 
 /** The splash: the card, and body play beside it (the check over a pause, the corner self-view in play). */
@@ -369,6 +374,7 @@ export function SplashCard(props: BootSplashProps) {
   const depth = cardDepth();
   const oneCard = oneStartCard();   // QUALITY-PLAN Q6 (on: owner 2026-12-26)
   const [optsOpen, setOptsOpen] = useState(false);
+  const kit = inGameKitFor(props.modeId);   // QUALITY-PLAN phase 3 (ui.inGameKit, ships 0): the kit's pause sheet and countdown
   // a hoops court at Venice draws the splash's default art (it has no VENUE_ART row of its own); its photograph is Venice's
   const picture = cardPicture(isCourt && loc === 'venice' && !picked ? 'venice-court' : v.venue, art, depth);
 
@@ -377,6 +383,8 @@ export function SplashCard(props: BootSplashProps) {
   // Step 5 (2026-09-26): Brain Brawl's own copy is gone, and with it the check that drew nothing here for it (the two
   // stacked were 84% black with the headline doubled — the step-4a review); pausedLayer.scan.test holds the two together.
   // quality plan #6 (ui.pauseSheet, 0 = the layer for every mode, as before): the shared Resume / Restart / Quit sheet for the listed modes
+  // quality plan phase 3 (ui.inGameKit, 0 = as before): the same sheet drawn with the in-game kit, for the modes on the kit's list
+  if (props.phase === 'paused' && kit) return <PauseSheet onResume={props.onStart} kit={{ modeId: props.modeId, title: props.title, accent: v.tint, hint: props.controls, extra: props.pauseExtra }} />;
   if (props.phase === 'paused' && pauseSheetFor(props.modeId)) return <PauseSheet onResume={props.onStart} />;
   if (props.phase === 'paused') return <PausedLayer onResume={props.onStart} modeId={props.modeId} hint={props.controls} />;
   if (props.phase === 'playing' || props.phase === 'ended') return null;
@@ -899,7 +907,9 @@ export function SplashCard(props: BootSplashProps) {
         {(props.phase === 'ready' || props.phase === 'loading') && <CardSlot modeId={props.modeId} />}
         </div>
 
-        {props.phase === 'countdown' && (
+        {/* quality plan phase 3 (ui.inGameKit): the kit's countdown — the HUD's face, GO! in the mode's colour — for the modes on its list */}
+        {props.phase === 'countdown' && kit && <HudCountdown key={String(props.detail)} value={props.detail} accent={v.tint} />}
+        {props.phase === 'countdown' && !kit && (
           <div key={String(props.detail)} className="fel-count text-8xl font-black text-white">
             {props.detail === 0 || props.detail === undefined ? 'GO!' : props.detail}
           </div>

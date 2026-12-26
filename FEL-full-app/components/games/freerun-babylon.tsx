@@ -14,7 +14,7 @@ import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } 
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode } from './hud-format';
-import { HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudPips, HudPlate, HudText, ScoreValue, Scorebug, hudLineStep, hudLineTrim, HUD_LINE_PAD, DANGER_CHIP_FILL } from './tv-hud';
+import { HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudPips, HudPlate, HudText, ScoreValue, Scorebug, hudLineStep, hudLineTrim, HUD_LINE_PAD, DANGER_CHIP_FILL, HudTopBar } from './tv-hud';
 import { gameResultFromSession } from '@/lib/sessions/gameResultFromSession';
 
 type Hud = Record<string, HudValue>;
@@ -79,7 +79,7 @@ export default function FreeRunBabylon({ onEnd }: GameProps) {
       {/* TV HUD (A9.13, lane/tv-hud): every readout on the shared system — same keys, same gates, same slots. */}
       <HudFrame>
       {/* top bar: banked + pot on the left, the clock + checkpoint centre, tier + route right */}
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between px-4 py-3">
+      <HudTopBar>
         {/* RIVALS (owner brief 2026-09-18): the rank and the gap to the leader, top-left */}
         {hud.place ? (
           <HudPlate className={`${hudLineStep(placeLine, 'caption') === 'body' ? 'px-2 py-0.5' : 'px-3 py-1.5'}`}>
@@ -110,7 +110,7 @@ export default function FreeRunBabylon({ onEnd }: GameProps) {
           <HudText as="div" size={hudLineStep(tierLine, 'caption')} alpha={0.6}>{tierLine}</HudText>
           <HudText as="div" size="value" tone={hud.lane === 'HIGH' ? 'info' : hud.lane === 'LOW' ? 'heat' : 'text'} alpha={hud.lane === 'HIGH' || hud.lane === 'LOW' ? 1 : 0.8}>{hud.lane ? `${String(hud.lane)} LANE` : hnode(hud.route, 'LOW LINE')}</HudText>
         </HudPlate>
-      </div>
+      </HudTopBar>
 
       {/* speed + the verbs the speed unlocks */}
       {phase === 'playing' && typeof hud.speed === 'number' && (

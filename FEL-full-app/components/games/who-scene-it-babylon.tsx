@@ -14,7 +14,7 @@ import { useBabylonBootRetry } from './use-babylon-boot-retry';
 import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { hnode } from './hud-format';
-import { HudBanner, HudChip, HudFrame, HudPlate, HudText, ScoreCell, ScoreValue, Scorebug, hudColor, hudType, type HudTone } from './tv-hud';
+import { HudBanner, HudChip, HudFrame, HudPlate, HudText, ScoreCell, ScoreValue, Scorebug, hudColor, hudType, type HudTone, HudTopBar } from './tv-hud';
 import { PausedLayer, BodyReadyLine } from './paused-layer';
 import { ControlsPanel } from './controls-panel';
 import { whoSceneItStageBox } from '@/lib/babylon/modes/whoSceneItFrame';
@@ -129,7 +129,7 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
           keep their own layers (they carry the tap targets) and draw with the same palette and 10-foot scale. */}
       <HudFrame>
       {/* top bar: pack · question · clock · score */}
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 px-4 py-3">
+      <HudTopBar gap>
         <div className="flex items-center gap-2">
           <HudChip tone="you">{hnode(hud.pack, '')}</HudChip>
           {hud.question != null && <HudChip alpha={0.7}>{hnode(hud.question)}</HudChip>}
@@ -155,7 +155,7 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
           )}
           {Number(hud.streak) > 1 && <HudChip tone="score" size="value">x{hnode(hud.streak)}</HudChip>}
         </div>
-      </div>
+      </HudTopBar>
       </HudFrame>
 
       {/* the question card + four answers (also the pad's A B X Y) */}

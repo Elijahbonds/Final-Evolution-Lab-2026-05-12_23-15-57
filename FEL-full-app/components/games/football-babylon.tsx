@@ -16,7 +16,7 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { HUD_SAFE_ROW } from '@/lib/ui/hudSafeZones';   // VISUAL-PASS-3: the prompt chips and TARGET join the upright deck's safe-zone rule (ui.hudSafeZones)
 import { hnode } from './hud-format';
-import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudPlate, HudText, ScoreValue, Scorebug, hudColor, hudLineStep, hudLineTrim, HUD_LINE_PAD, DANGER_CHIP_FILL } from './tv-hud';
+import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudPlate, HudText, ScoreValue, Scorebug, hudColor, hudLineStep, hudLineTrim, HUD_LINE_PAD, DANGER_CHIP_FILL, HudTopBar } from './tv-hud';
 import { footballHeadline, footballSessionWon, gameResultFromSession } from '@/lib/sessions/gameResultFromSession';
 import { medalName } from '@/lib/babylon/modes/footballRushRules';
 /** FOOTBALL UPGRADE: the breakaway meter's lines arrive as '0.333,0.667'. */
@@ -111,7 +111,7 @@ export default function FootballBabylon({ onEnd }: GameProps) {
           (the mode's is `evades`), and nothing else: no score, no toGo, no
           breakaway, no truck state. Same family trap as the 3PT board and the
           energy gauge — published state is not a bezel. */}
-      <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-3">
+      <HudTopBar align="center">
         <HudChip size="value">{hnode(hud.down, '1')} & {hnode(hud.toGo, 10)}</HudChip>
         <Scorebug>
           <ScoreValue value={hnode(hud.score, 0)} size="stat" tone="score" />
@@ -121,7 +121,7 @@ export default function FootballBabylon({ onEnd }: GameProps) {
             0.6em at the sides) so the top row, with the field strip's 14 px BALL ON / 1ST AT under it, hides no more of
             the field than it did (measured on the opening HUD, phone and desktop) */}
         <HudChip tone="good" size="body" style={{ paddingBlock: 0, paddingInline: '0.6em' }}>{hnode(hud.yards, 0)} YD · {hnode(hud.evades, 0)} EVA</HudChip>
-      </div>
+      </HudTopBar>
 
       {/* drive state chips: breakaway gear + truck cooldown */}
       <div className="absolute left-4 top-14 flex flex-col items-start gap-1">
