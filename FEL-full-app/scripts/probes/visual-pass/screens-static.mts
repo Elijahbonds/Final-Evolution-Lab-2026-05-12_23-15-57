@@ -64,12 +64,12 @@ for (const size of SZ) {
       const err = await page.evaluate(() => document.body.dataset.a11yError ?? null);
       await page.waitForTimeout(700);
       const file = path.join(SHOTS, `${size}-${scene}.jpg`);
-      await page.screenshot({ path: file, type: 'jpeg', quality: 82 });
+      await page.screenshot({ path: file, type: 'jpeg', quality: 82, timeout: 150000 });
       let prev = 0;
       for (const [wi, w] of WAITS.entries()) {
         // a game's pre-game card is pictured at the first wait, then tapped away so the later waits show play and its HUD
         if (wi === 1 && TAP) { const b = page.getByText(new RegExp(TAP, 'i')).first(); await (SIZES[size].hasTouch ? b.tap({ timeout: 25000, force: true }) : b.click({ timeout: 25000, force: true })).catch((e) => console.log('  tap failed', String(e).slice(0, 80))); }
-        await page.waitForTimeout((w - prev) * 1000); prev = w; await page.screenshot({ path: path.join(SHOTS, `${size}-${scene}-${w}s.jpg`), type: 'jpeg', quality: 84 }); }
+        await page.waitForTimeout((w - prev) * 1000); prev = w; await page.screenshot({ path: path.join(SHOTS, `${size}-${scene}-${w}s.jpg`), type: 'jpeg', quality: 84, timeout: 150000 }); }
       const audit = err ? null : await page.evaluate(AUDIT);
       results.push({ size, scene, error: err ? String(err).slice(0, 240) : null, errors: errors.slice(0, 3), audit });
       console.log(size, scene, err ? `ERROR ${String(err).slice(0, 100)}` : `ok overflowX=${(audit as { overflowX: number }).overflowX} small=${(audit as { smallCount: number }).smallCount} lowC=${(audit as { lowContrastCount: number }).lowContrastCount}`);
