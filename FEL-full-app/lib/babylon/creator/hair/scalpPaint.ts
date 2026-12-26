@@ -16,7 +16,10 @@ export const SCALP_PX = { desktop: 384, mobile: 256 } as const;
 /** Nothing is painted under this height (head frame, metres): the neck and the jaw. */
 const LOW = -0.13;
 
-/** One byte a texel, how much hair: laid out as `s.UV`, grown two texels past every edge so no seam shows a light line. */
+/** Its small copies, seen from afar, mix what lies further out: at two texels a hijab showed a spot of skin at the crown's seam (phone, 2026-12-26). */
+const GROW = 7;
+
+/** One byte a texel, how much hair: laid out as `s.UV`, grown GROW texels past every edge so no seam shows a light line. */
 export function scalpPicture(skin: (a: number, b: number, p: V3) => number, s: ScalpSkin, size: number, low = LOW): Uint8Array {
   const out = new Uint8Array(size * size), has = new Uint8Array(size * size), { P, UV, I } = s;
   for (let t = 0; t + 2 < I.length; t += 3) {
@@ -30,6 +33,6 @@ export function scalpPicture(skin: (a: number, b: number, p: V3) => number, s: S
       has[o] = 1; out[o] = Math.round(255 * Math.min(1, k <= 0 ? 0 : k * (1 - 0.3 * (1 - k) * hash(o, 7))));
     }
   }
-  for (let g = 0; g < 2; g++) { const was = has.slice(); for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const o = j * size + i; if (was[o]) continue; for (const q of [i ? o - 1 : -1, i < size - 1 ? o + 1 : -1, o - size, o + size]) if (q >= 0 && q < was.length && was[q]) { out[o] = out[q]; has[o] = 1; break; } } }
+  for (let g = 0; g < GROW; g++) { const was = has.slice(); for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { const o = j * size + i; if (was[o]) continue; for (const q of [i ? o - 1 : -1, i < size - 1 ? o + 1 : -1, o - size, o + size]) if (q >= 0 && q < was.length && was[q]) { out[o] = out[q]; has[o] = 1; break; } } }
   return out;
 }

@@ -171,6 +171,8 @@ export interface FallSpec {
   snug?: number;
   /** past the widest part of the head it hangs from there: never back in toward the neck */
   straight?: boolean;
+  /** over the top of the head, never further off it than this (metres; the hair's body comes on top): one lock alone up there stood off like a handle */
+  cap?: number;
   /** it lies down from its very root: a wide strand that rose first stood at the hairline like a slat */
   lies?: boolean;
   /** where the parting runs (x): beside it hair lies low, or its edge stood up over the parting and one saw in under it */
@@ -185,7 +187,8 @@ export function fall(c: Ctx, q: Spot, o: FallSpec): { P: V3[]; N: V3[] } {
   let v = norm(add([o.comb[0] + (o.messy ?? 0.06) * rnd(1), o.comb[1] + (o.messy ?? 0.06) * rnd(2), o.comb[2] + (o.messy ?? 0.06) * rnd(3)], q.d, o.rise ?? 0.3)), l = 0;
   for (let i = 0; i < 160 && l < o.length; i++) {
     v = norm(add(v, [0, -1, 0], st / (o.fall ?? 0.035))); if (o.swept) v = norm(add(v, [0, 0, -1], o.swept * smooth(0.18, 0.12, l) * smooth(-0.045, 0.0, P[P.length - 1][2])));
-    let x = add(P[P.length - 1], v, st), n: V3; const [a, b] = angOf(x[0], x[1], x[2]), want = (o.off + Math.min(0.009 * (1 - 0.8 * (o.snug ?? 0)), 0.08 * l) + (o.body ?? 0) * smooth(0, 0.09, l)) * Math.min(1, (i + 1) / (o.length > 0.12 ? 9 : 5)) * low(x);
+    let x = add(P[P.length - 1], v, st), n: V3; const [a, b] = angOf(x[0], x[1], x[2]); let want = (o.off + Math.min(0.009 * (1 - 0.8 * (o.snug ?? 0)), 0.08 * l) + (o.body ?? 0) * smooth(0, 0.09, l)) * Math.min(1, (i + 1) / (o.length > 0.12 ? 9 : 5)) * low(x);
+    if (o.cap != null) want = mix(want, Math.min(want, o.cap + 0.7 * (o.body ?? 0) * smooth(-0.004, 0.04, Math.hypot(x[0] - (o.part ?? 0), 0.5 * Math.max(0, -0.03 - x[2])))), smooth(L.ear.y + 0.012, L.ear.top + 0.02, x[1]));
     if (x[1] < L.ear.y) v = norm(add(scale(v, 0.6), [0, -1, 0]));   // (past the widest part of the head it hangs: straight down, never on inward)
     // (swept back it goes behind the ear, never over it in a loop)
     if (o.straight && x[1] < L.ear.top + 0.024 && x[1] > L.ear.bottom && Math.abs(a) < behind) { const R = Math.hypot(x[0], x[2]), A = Math.sign(a || 1) * Math.min(behind, Math.abs(a) + (3.2 * st) / Math.max(R, 0.03) * smooth(L.ear.top + 0.024, L.ear.top + 0.01, x[1])); x = [Math.sin(A) * R, x[1], Math.cos(A) * R]; }
