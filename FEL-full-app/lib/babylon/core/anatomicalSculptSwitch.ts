@@ -11,24 +11,24 @@ export function anatomicalSculptOn(): boolean {
 }
 
 const withSuffix = (url: string, suffix: string): string => url.replace(/\.glb$/, suffix);
+const KIT_DIR = '/models/candidates/';
+const KIT_BASES = ['fel-kit-male', 'fel-kit-female'] as const;
+const COACH_BASE = '/models/coach/fel-elijah-coach.prep2.glb';
 
 let cachedSources: ReadonlySet<string> | null = null;
 function sculptSources(): ReadonlySet<string> {
   if (!cachedSources) {
+    const kitUrls = KIT_BASES.flatMap((base) => {
+      const root = `${KIT_DIR}${base}.glb`;
+      return [root, `${KIT_DIR}${base}.mobile.glb`, withSuffix(root, '.face.silhouette.fabric.glb')];
+    });
     cachedSources = new Set([
-      // Builder male
-      '/models/candidates/fel-kit-male.glb',
-      '/models/candidates/fel-kit-male.mobile.glb',
-      withSuffix('/models/candidates/fel-kit-male.glb', '.face.silhouette.fabric.glb'),
-      // Builder female
-      '/models/candidates/fel-kit-female.glb',
-      '/models/candidates/fel-kit-female.mobile.glb',
-      withSuffix('/models/candidates/fel-kit-female.glb', '.face.silhouette.fabric.glb'),
+      ...kitUrls,
       // Coach
-      '/models/coach/fel-elijah-coach.prep2.glb',
-      withSuffix('/models/coach/fel-elijah-coach.prep2.glb', '.mobile.glb'),
-      withSuffix('/models/coach/fel-elijah-coach.prep2.glb', '.fabric.glb'),
-      withSuffix('/models/coach/fel-elijah-coach.prep2.glb', '.mobile.fabric.glb'),
+      COACH_BASE,
+      withSuffix(COACH_BASE, '.mobile.glb'),
+      withSuffix(COACH_BASE, '.fabric.glb'),
+      withSuffix(COACH_BASE, '.mobile.fabric.glb'),
       // Crowd / NPC (#65)
       '/models/crowd/scout.glb',
       '/models/crowd/marlow.glb',
