@@ -130,6 +130,12 @@ describe('the numbers it paints with', () => {
     for (const [s, x1] of [[HERO_ONE_SHEETS['jersey.hero_one'], 0.42], [HERO_ONE_PHONE_SHEET, 0.305]] as const) for (const r of [widen(s.print!.front, NUM_WIDE), widen(s.print!.back, NUM_WIDE), widen(s.print!.name, NAME_WIDE)] as Rect[]) { expect(r[0]).toBeGreaterThan(0); expect(r[2]).toBeLessThan(x1); }
     for (const s of [...Object.values(HERO_ONE_SHEETS), HERO_ONE_PHONE_SHEET]) expect((s.zones ?? []).length).toBeLessThanOrEqual(MAX_ZONES);
   });
+  it('the light rig’s floor is in the eye’s own colours: flat, it is more light than a brown iris gives back and turns it slate', () => {
+    const s = new Scene(new NullEngine()), code = new HeroPaintPlugin(new PBRMaterial('m', s)).getCustomCode('fragment', ShaderLanguage.GLSL)!.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION; s.dispose();
+    expect(code).toMatch(/defined\(FEL_HP_EYES\) && !defined\(EMISSIVE\)\s+finalEmissive = max\(vec3\(0\.0\), finalEmissive - vEmissiveColor \* vLightingIntensity\.y \* \(1\.0 - min\(surfaceAlbedo/);
+    const iris = [0.0495, 0.0173, 0.0058], warm = (c: number[]): number => c[0] / c[2], lit = 0.7;
+    expect(warm(iris.map((c) => c * lit + 0.06))).toBeLessThan(1.6); expect(warm(iris.map((c) => c * lit + 0.06 * c))).toBeGreaterThan(8);
+  });
   it('every name the shader uses is declared in the mode that uses it (a card compiles it, no test does: an eye was invisible in the 1v1, 2026-12-26)', () => {
     const s = new Scene(new NullEngine()), p = new HeroPaintPlugin(new PBRMaterial('m', s)), code = p.getCustomCode('fragment', ShaderLanguage.GLSL)!, u = p.getUniforms(); s.dispose();
     const on = (src: string, d: readonly string[]): string => {   // the lines this set of defines keeps

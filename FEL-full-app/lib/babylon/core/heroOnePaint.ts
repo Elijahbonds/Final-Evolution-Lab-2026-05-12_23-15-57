@@ -365,6 +365,11 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         #if defined(FEL_HP_EYES) && defined(REFLECTION)
         finalRadianceScaled *= 1.0 - felHpDim;
         #endif
+        // and the light rig's floor (LightRig.liftBlackMaterials: 6 % of the material's colour, here plain white) in the eye's own colours: it is more light than
+        // a brown iris gives back, and was what turned it slate (taken off, not scaled: the eye's glint is in the same sum)
+        #if defined(FEL_HP_EYES) && !defined(EMISSIVE)
+        finalEmissive = max(vec3(0.0), finalEmissive - vEmissiveColor * vLightingIntensity.y * (1.0 - min(surfaceAlbedo, vec3(1.0))));
+        #endif
         #if defined(FEL_HP_CLOTH) && !defined(EMISSIVE)
         finalEmissive = surfaceAlbedo * finalEmissive;
         #endif
