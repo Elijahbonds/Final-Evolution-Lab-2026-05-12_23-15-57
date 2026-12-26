@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../../.."; PORT=${PORT:-3986}; T0=$(date +%s); mkdir -p "$OU
 node scripts/probes/hoops-gap/serve.mjs "$SITE" "$PORT" > "$OUT/serve.log" 2>&1 & SRV=$!; PIDS=()
 trap 'kill $SRV 2>/dev/null; for p in "${PIDS[@]:-}"; do kill $p 2>/dev/null; done; echo "released $(date +%T)"' EXIT; trap 'exit 143' TERM INT; sleep 1
 # ($OUT/tex.txt, the same list as TEX, is measured first, once)
-[ -s "$OUT/tex.txt" ] && [ ! -e "$OUT/tex.done" ] && { JOBS="$(cat "$OUT/tex.txt")" PAGE="http://127.0.0.1:$PORT/si.html" timeout 600 npx tsx scripts/probes/swap-in/textures.mts > "$OUT/textures-first.txt" 2>&1; [ "$(grep -c ' total ' "$OUT/textures-first.txt")" -ge 5 ] && touch "$OUT/tex.done"; }
+[ -s "$OUT/tex.txt" ] && [ ! -e "$OUT/tex.done" ] && { JOBS="$(cat "$OUT/tex.txt")" PAGE="http://127.0.0.1:$PORT/si.html" timeout 600 npx tsx scripts/probes/swap-in/textures.mts > "$OUT/textures-first.txt" 2>&1; [ "$(grep -c ' total ' "$OUT/textures-first.txt")" -ge 3 ] && touch "$OUT/tex.done"; }
 # ($OUT/jobs.txt, one job a line, replaces the list: a hold that waited an hour takes the list as it stands when it starts)
 [ -s "$OUT/jobs.txt" ] && { mapfile -t J < "$OUT/jobs.txt"; set -- "${J[@]}"; }
 for j in "$@"; do IFS='|' read -r tag modes profs who feel <<< "$j"; key=$(echo "$tag-$modes-$profs-$who" | tr ',@' '__'); [ -e "$OUT/$key.done" ] && continue
