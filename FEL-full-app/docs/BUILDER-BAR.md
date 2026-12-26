@@ -70,12 +70,15 @@ One set of hair for the finished bodies, used by the builder, by a player in a m
   stops at the first shader error.
 - **One piece from root to tip.** A lock or a rope is one strip of triangles. The head holds it as far as the jaw, then the swing takes over a little at a time.
 - **The painted scalp carries the edge** (`scalpPaint.ts`, `heroOnePaint.ts`), so the cards can start a little behind the hairline.
-- **The hijab is a fitted one** on these bodies, the kind an athlete wears, with its hem where the neck meets the shoulders. Today's body keeps the long drape.
+- **The hijab is a fitted one** on these bodies, the kind an athlete wears, in one matte cloth: hair, ears and neck are covered from every side and the neck of it runs on under the collar, so no skin shows between them. Today's body keeps the long drape.
 
 **Fade, and who picked it.** Every account is born with the style `Fade` saved, and the woman was made with braids of her own. `doc.hair.picked` in the saved look says the
 player picked it: with the mark she wears a Fade, without it her braids, and the Closet names the braids as worn. The mark is written by a pick in the Closet, a roll, a
 starting face, and a style changed in the Athlete Creator. It is one yes in the saved look, no table and no column. An older build drops it and shows her braids. A Fade
-picked before this carries no mark, so she sees her braids until she picks it again. The Athlete Creator does the same: with no mark it shows her Box Braids as worn, so a tap on Fade there is a change and gets the mark.
+picked before this carries no mark, so she sees her braids until she picks it again. The Athlete Creator does the same: with no mark it shows her Cornrow Ponytail as worn, so a tap on Fade there is a change and gets the mark.
+- **Two styles, two names (coordinator, 2026-12-26).** Her file's own hair is **Cornrow Ponytail**: what a new woman starts with, free, one tap to go back to on the Hair tab, in no store list. A picked
+  "Box Braids" is the loose braids on both bodies, and "Braided Ponytail" stays the one long braid its owners have.
+- **On a phone his Fade is the library's**, the same cut as hers: the fade in his phone file is a block with a hard edge at the temple.
 
 ## What is worn on a finished body (`lib/babylon/core/finishedAcc.ts`)
 
