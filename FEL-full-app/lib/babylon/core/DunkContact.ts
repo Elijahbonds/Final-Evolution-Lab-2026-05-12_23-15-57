@@ -8,6 +8,7 @@
 //   `ironContact` keeps its tested contract (it still returns true on its timeout); `jamIronStep` asks it the geometric question
 //   only, with the timeout switched off. Nothing here touches Babylon.
 import { ironContact, type IronContactInput } from './DunkHands';
+import { overRingDefers } from './DunkOverRing';
 
 /** The jam's safety: no geometric contact this long after the press is a SHORT miss (DUNK-MODE-PLAN §2 C1), never a flush. */
 export const JAM_SHORT_SEC = 0.60;
@@ -25,6 +26,24 @@ export function jamIronStep(i: IronContactInput, shortSec = JAM_SHORT_SEC): JamI
     return { kind: 'contact', quality: inRing ? 'clean' : 'rimHit' };
   }
   return i.sincePress >= shortSec ? { kind: 'short' } : null;
+}
+
+/** Knob `dunk.sweptContactOn` (lane/motion-dunks, 2026-12-25): the contact asks where the ball IS on a frame, in a band 0.10 m high. A ball going down fast, or a frame that
+ *  is long (30 or 20 a second), is over the band on one frame and under it on the next: it went down through the ring and was called SHORT OF THE IRON. So the frame's own
+ *  question is asked along the way between two frames as well. (new, on) */
+export const SWEPT_CONTACT_ON = 1;
+/** Asked every this far (m) along the way: ten times in the band. */
+export const SWEPT_STEP_M = 0.01;
+/** Where the ball first met the iron on its way down between two frames, or null: the same question as on a frame (`jamIronStep`), and only from half across the lip inward,
+ *  where a frame lets it go too (`overRingDefers`): a ball that only grazes the outside of the iron is never a make here. Only for a ball that has gone down past the band and
+ *  is not at the iron on the frame itself. */
+export function metOnTheWay(prev: { x: number; y: number; z: number }, i: IronContactInput): { x: number; y: number; z: number } | null {
+  const b = i.ball, dx = b.x - prev.x, dy = b.y - prev.y, dz = b.z - prev.z; if (dy >= 0 || b.y >= i.rim.y - 0.03) return null;
+  for (let k = 0, n = Math.ceil(Math.hypot(dx, dy, dz) / SWEPT_STEP_M); k < n; k++) {
+    const u = k / n, ball = { x: prev.x + dx * u, y: prev.y + dy * u, z: prev.z + dz * u };
+    if (jamIronStep({ ...i, ball })?.kind === 'contact' && !overRingDefers(ball, i.rim, i.rimRadius, i.ballRadius, 0)) return ball;
+  }
+  return null;
 }
 
 /** motion-bar: a ball in the palm this near the ring's centre (m) this long after a good press (s) has arrived: which clip carries it there
