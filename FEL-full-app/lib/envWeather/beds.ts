@@ -46,8 +46,11 @@ function noise(ctx: BaseAudioContext): { white: AudioBuffer; brown: AudioBuffer;
   return bufs;
 }
 
-/** Build one continuous layer on `ctx` into `dest` (exported for the rig's offline level check). Its out gain starts at 0. */
-export function buildLoop(ctx: BaseAudioContext, kind: Loop, dest: AudioNode): Voice {
+/** Build one continuous layer on `ctx` into `dest` (exported for the rig's offline level check). Its out gain starts at 0.
+ *  'hum' is not one of the places' layers (mountBeds never builds it): the hoops courts' own beds ask for it (audio/court/courtBed.ts,
+ *  owner 2026-12-25): a low room tone, brown noise under a low-pass (≈ 170 Hz) with a little of it through a band at 420 Hz so a phone's
+ *  small speaker carries a trace of it, breathing very slowly. */
+export function buildLoop(ctx: BaseAudioContext, kind: Loop | 'hum', dest: AudioNode): Voice {
   const nb = noise(ctx);
   const out = ctx.createGain(); out.gain.value = 0; out.connect(dest);
   const srcs: AudioScheduledSourceNode[] = [];
@@ -71,6 +74,12 @@ export function buildLoop(ctx: BaseAudioContext, kind: Loop, dest: AudioNode): V
     const f = bp(2200, 3), g = ctx.createGain(); g.gain.value = 0.6;
     lfo(7.1, 0.25, g.gain, 'triangle'); lfo(3.3, 0.2, g.gain); lfo(0.4, 500, f.frequency);
     src(nb.white, 0.97).connect(f).connect(g).connect(out);
+  } else if (kind === 'hum') {
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 170; lp.Q.value = 0.7;
+    const g = ctx.createGain(); g.gain.value = 0.9; lfo(0.05, 0.1, g.gain);
+    const s = src(nb.brown, 0.8), thin = ctx.createGain(); thin.gain.value = 0.18;
+    s.connect(lp).connect(g); s.connect(bp(420, 1.2)).connect(thin).connect(g);
+    g.connect(out);
   } else {
     const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1000; hp.Q.value = 0.5;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000; lp.Q.value = 0.5;
@@ -114,6 +123,9 @@ export interface BedsInput {
   place?: number;
   /** Rain and thunder may sound (a world with weather). */
   weatherSound: boolean;
+  /** × the volume of the scheduled cues (a wave, a bird, a gull), not how often they come. Absent = 1, as before. The hoops courts' beds
+   *  set it (audio/court/courtBed.ts, owner 2026-12-25): under a crowd a bird at its world volume peaks 18 dB over the crowd bed. */
+  cueTrim?: number;
 }
 
 export interface Beds { update(dt: number, i: BedsInput): void; levels(): Record<string, number>; dispose(): void }
@@ -145,7 +157,7 @@ export function mountBeds(rand: () => number = Math.random): Beds {
       const allowed = !!g0 && !SoundKit.muted && SoundKit.sampleState().bed !== 'none';
       const life = Math.max(0, Math.min(1, i.life));
       const place = Math.max(0, Math.min(1, i.place ?? 1));
-      const m = i.mix;
+      const m = i.mix, trim = Math.max(0, i.cueTrim ?? 1);
       const want = bedLoopLevels(i, allowed);
       if (!g0) return;
       const { ctx, sfx } = g0;
@@ -165,9 +177,9 @@ export function mountBeds(rand: () => number = Math.random): Beds {
         if (Number.isFinite(w)) play();
       };
       if (m) {
-        cue('waves', m.waves, () => playNature('wave', { volume: BED_CUES.waves.volume * Math.min(1, m.waves) * place, pitch: 0.85 + 0.3 * rand(), pan: rand() * 0.8 - 0.4 }));
-        cue('birds', m.birds * life, () => playNature('chirp', { volume: BED_CUES.birds.volume * Math.min(1, m.birds), pitch: 0.8 + 0.5 * rand(), pan: rand() * 1.6 - 0.8 }));
-        cue('gulls', m.gulls * life, () => playNature('gull', { volume: BED_CUES.gulls.volume * Math.min(1, m.gulls), pitch: 0.9 + 0.25 * rand(), pan: rand() * 1.6 - 0.8 }));
+        cue('waves', m.waves, () => playNature('wave', { volume: BED_CUES.waves.volume * Math.min(1, m.waves) * place * trim, pitch: 0.85 + 0.3 * rand(), pan: rand() * 0.8 - 0.4 }));
+        cue('birds', m.birds * life, () => playNature('chirp', { volume: BED_CUES.birds.volume * Math.min(1, m.birds) * trim, pitch: 0.8 + 0.5 * rand(), pan: rand() * 1.6 - 0.8 }));
+        cue('gulls', m.gulls * life, () => playNature('gull', { volume: BED_CUES.gulls.volume * Math.min(1, m.gulls) * trim, pitch: 0.9 + 0.25 * rand(), pan: rand() * 1.6 - 0.8 }));
       }
       if (i.weatherSound && i.sky.storm > 0.05) {
         wait.thunder -= dt;

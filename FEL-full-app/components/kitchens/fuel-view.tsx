@@ -20,6 +20,7 @@ import { AllergenChips, AllergyPicker } from './allergy-picker';
 import { GroceryList } from './grocery-list';
 import { YourBuildPanel } from './your-build-panel';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
+import { Title } from '@/components/ui/fel/title';
 
 const THEME_LABEL: Record<string, string> = {
   recovery: 'Recovery', 'protein-rebuild': 'Protein rebuild', 'anti-inflammatory': 'Anti-inflammatory',
@@ -103,7 +104,7 @@ export function FuelView() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-white/50">FEL Kitchens · Fuel</p>
-          <h1 className="fel-heading mt-1 text-[30px] font-bold text-white">Today&apos;s fuel</h1>
+          <Title className="mt-1">Today&apos;s fuel</Title>
           <p className="mt-1 text-sm text-white/60">Your Build&apos;s current leak and load, as a plate. Food tags only.</p>
         </div>
         <button type="button" onClick={() => void rebuild()} className="flex min-h-11 items-center gap-1 rounded-md border border-white/15 bg-white/[0.04] px-2.5 py-1.5 text-xs font-bold text-white/80 hover:bg-white/10">
@@ -121,8 +122,8 @@ export function FuelView() {
         <>
           <section className="fel-panel mt-4 rounded-2xl p-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#A855F7]/40 bg-[#A855F7]/10 px-2.5 py-1 text-xs font-bold text-[#C79BFF]" data-testid="rx-leak">LEAK · {rx.leakLabel.toUpperCase()}</span>
-              <span className="rounded-full border border-[#00E5FF]/40 bg-[#00E5FF]/10 px-2.5 py-1 text-xs font-bold text-[#00E5FF]" data-testid="rx-band">{BAND_LABEL[rx.loadBand]}</span>
+              <span className="rounded-full border border-fel-violet/40 bg-fel-violet/10 px-2.5 py-1 text-xs font-bold text-[#C79BFF]" data-testid="rx-leak">LEAK · {rx.leakLabel.toUpperCase()}</span>
+              <span className="rounded-full border border-fel-cyan/40 bg-fel-cyan/10 px-2.5 py-1 text-xs font-bold text-fel-cyan" data-testid="rx-band">{BAND_LABEL[rx.loadBand]}</span>
               {shownPrq && <span className="rounded-full border border-white/15 px-2.5 py-1 font-mono text-xs text-white/70">{shownPrq.label}</span>}
               <span className="font-mono text-[12px] text-white/50">scan {rx.sourceScanDate}</span>
             </div>
@@ -138,7 +139,7 @@ export function FuelView() {
               {rx.dayPlan.map((s) => (
                 <li key={`${s.slot}-${s.recipeId}`} className="fel-panel rounded-xl p-3" data-slot={s.slot} data-recipe={s.recipeId}>
                   <div className="flex items-center justify-between">
-                    <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-[#00FF9D]">{s.slot}</span>
+                    <span className="text-[12px] font-bold uppercase tracking-[0.18em] text-fel-emerald">{s.slot}</span>
                     <span className="font-mono text-[12px] text-white/50">{s.minutes} min</span>
                   </div>
                   <p className="mt-1 text-sm font-bold text-white">{s.title}</p>
@@ -160,13 +161,13 @@ export function FuelView() {
             <div className="mt-2 grid gap-2 sm:grid-cols-3">
               {availablePaths({ instacart: instacart.available }).map((o) => (
                 <button key={o.path} type="button" onClick={() => choose(o.path, o.available)} disabled={!o.available}
-                  className={`fel-panel rounded-xl p-3 text-left ${path === o.path && o.available ? 'border border-[#00E5FF]/50' : 'border border-transparent'} ${o.available ? 'hover:bg-white/[0.06]' : 'opacity-60'}`}>
+                  className={`fel-panel rounded-xl p-3 text-left ${path === o.path && o.available ? 'border border-fel-cyan/50' : 'border border-transparent'} ${o.available ? 'hover:bg-white/[0.06]' : 'opacity-60'}`}>
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-bold text-white">{o.label}</span>
                     {!o.available && <Lock className="h-3.5 w-3.5 text-white/50" />}
                   </div>
                   <p className="mt-1 text-[12px] text-white/55">{o.path === 'instacart' && instacart.note ? instacart.note : o.available ? (o.note ?? 'Live now — copy or share the list') : o.note}</p>
-                  {o.path === 'instacart' && instacart.url && <a href={instacart.url} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-[12px] text-[#00E5FF] underline">{instacart.url}</a>}
+                  {o.path === 'instacart' && instacart.url && <a href={instacart.url} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-[12px] text-fel-cyan underline">{instacart.url}</a>}
                 </button>
               ))}
             </div>

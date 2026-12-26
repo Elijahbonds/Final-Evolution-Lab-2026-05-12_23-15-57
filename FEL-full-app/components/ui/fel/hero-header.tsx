@@ -5,6 +5,7 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { TYPE } from '@/lib/design/type';
+import { Title } from './title';
 import { HERO_SHORT_LANDSCAPE_CLASS } from '@/lib/ui/firstRun';
 
 const HEIGHT = {
@@ -51,7 +52,7 @@ export function HeroHeader({
       {/* data-couch-scale (P5): on a TV driven by a pad or a remote, the headline and actions zoom with the page column */}
       <div data-couch-scale className={`relative z-10 mx-auto mt-auto flex w-full max-w-[1080px] flex-col gap-3 px-5 pt-28 ${dockSpace ? 'pb-28' : 'pb-7'} md:pb-9${fitShortLandscape ? ` ${HERO_SHORT_LANDSCAPE_CLASS.box}` : ''}`}>
         {eyebrow && <p className={TYPE.label} style={{ color: accent }}>{eyebrow}</p>}
-        <h1 className={`${TYPE.display} max-w-[14ch] text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.55)]${fitShortLandscape ? ` ${HERO_SHORT_LANDSCAPE_CLASS.title}` : ''}`}>{title}</h1>
+        <Title kind="hero" className={`max-w-[14ch] [text-shadow:0_2px_24px_rgba(0,0,0,0.55)]${fitShortLandscape ? ` ${HERO_SHORT_LANDSCAPE_CLASS.title}` : ''}`}>{title}</Title>
         {line && <p className={`${TYPE.small} max-w-md text-fel-soft`}>{line}</p>}
         {children && <div className="mt-3 flex flex-wrap items-center gap-3">{children}</div>}
       </div>

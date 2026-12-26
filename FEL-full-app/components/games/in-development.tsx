@@ -11,12 +11,13 @@
 // has its tests. This is a navigation gate and nothing more.
 
 import Link from 'next/link';
+import { Title } from '@/components/ui/fel/title';
 
 export function InDevelopment({ title, reason }: { title: string; reason: string }) {
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-4 px-6 text-center">
       <p className="text-[12px] font-black tracking-[0.4em] text-[#FFD700]">IN DEVELOPMENT</p>
-      <h1 className="fel-heading text-3xl font-black text-white">{title}</h1>
+      <Title>{title}</Title>
 
       {/* the real gap, named */}
       <p className="max-w-sm text-sm leading-relaxed text-white/70">{reason}</p>

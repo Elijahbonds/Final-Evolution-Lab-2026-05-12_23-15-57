@@ -7,6 +7,7 @@ import { isPurchaseOpen } from '@/lib/payments/allowlist';
 import { BUYER_TERMS } from '@/lib/payments/terms';
 import { parseProPlan, proBuyHref } from '@/lib/payments/proBuy';
 import { ProBuy } from '@/components/pro/pro-buy';
+import { StoreTabs } from '@/components/shop/store-tabs';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +19,8 @@ export default async function ProPage({ searchParams }: { searchParams?: { plan?
   const session = await getServerSession(authOptions);
   if (!session) redirect(loginPath(proBuyHref(plan)));
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
+      <StoreTabs current="/pro" />
       <ProBuy
         open={isPurchaseOpen('fel_pro')}
         plan={plan}

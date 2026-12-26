@@ -18,7 +18,7 @@ export async function CommunityRecipes() {
     <section className="mx-auto mt-8 max-w-3xl px-4" aria-labelledby="community-recipes" data-testid="community-recipes">
       <div className="flex items-baseline justify-between">
         <h2 id="community-recipes" className="fel-heading text-lg font-bold text-white">Community recipes</h2>
-        <Link href="/create/cooking" className="text-xs font-bold text-[#00E5FF] hover:underline">Share one →</Link>
+        <Link href="/create/cooking" className="text-xs font-bold text-fel-cyan hover:underline">Share one →</Link>
       </div>
       <p className="mt-1 text-xs text-white/50">{NOT_IN_PLAN_NOTE}</p>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">

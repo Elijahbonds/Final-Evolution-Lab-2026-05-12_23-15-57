@@ -18,7 +18,7 @@ export function CoachFirstRun({ invited, setupHref = null }: { invited: boolean;
   return (
     <section className="mt-6 space-y-4" data-coach-first-run>
       {setupHref && (
-        <div className="rounded-2xl border border-[#00E5FF]/40 bg-[#00E5FF]/[0.06] p-5" data-coach-setup-link>
+        <div className="rounded-2xl border border-fel-cyan/40 bg-fel-cyan/[0.06] p-5" data-coach-setup-link>
           <Link href={setupHref} className="text-[13.5px] font-bold text-[#00E5FF] underline">{COACH_SETUP_COPY.linkLabel}</Link>
           <p className="mt-1 text-[12.5px] leading-snug text-white/60">{COACH_SETUP_COPY.linkLine}</p>
         </div>
@@ -30,7 +30,7 @@ export function CoachFirstRun({ invited, setupHref = null }: { invited: boolean;
             const ok = done.has(s.id);
             return (
               <li key={s.id} className="flex gap-3" data-coach-step={s.id} data-done={ok ? 'true' : 'false'}>
-                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full font-mono text-[12px] font-bold ${ok ? 'bg-[#00FF9D] text-black' : 'border border-white/25 text-white/70'}`}>
+                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full font-mono text-[12px] font-bold ${ok ? 'bg-fel-emerald text-black' : 'border border-white/25 text-white/70'}`}>
                   {ok ? <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
                 </span>
                 <span className="min-w-0">

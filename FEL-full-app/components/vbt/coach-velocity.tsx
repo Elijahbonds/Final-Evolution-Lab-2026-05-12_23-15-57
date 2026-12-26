@@ -14,6 +14,7 @@ import { DarkInstead } from '@/components/every-screen/dark-instead';
 import { ZONES, ZONE_IDS, zoneOf, type ZoneId } from '@/lib/vbt/lifts';
 import { LOSS_STOP_PCT } from '@/lib/vbt/thresholds';
 import { ESTIMATE_LINE } from '@/lib/vbt/copy';
+import { Title } from '@/components/ui/fel/title';
 
 export const COACH_VBT_API = '/api/coach/vbt';
 
@@ -70,7 +71,7 @@ export function CoachVelocity({ api = COACH_VBT_API }: { api?: string }) {
   return (
     <div className="space-y-4" data-vbt-coach>
       <div>
-        <h1 className="text-xl font-black text-white">Bar speed</h1>
+        <Title kind="sheet">Bar speed</Title>
         <p className="text-xs text-white/50">{ESTIMATE_LINE}</p>
       </div>
 

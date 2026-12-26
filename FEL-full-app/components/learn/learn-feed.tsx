@@ -314,7 +314,7 @@ export function LearnFeed() {
   }, []);
 
   // ── render ──
-  if (!state) return <div className="fixed inset-0 z-[60] bg-[#050505]" aria-busy="true" />;
+  if (!state) return <div className="fixed inset-0 z-[60] bg-fel-bg" aria-busy="true" />;
 
   const today = localDay();
   const done = doneToday(state.today, today);
@@ -332,9 +332,9 @@ export function LearnFeed() {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] bg-[#050505] text-white" data-learn-root>
+    <div className="fixed inset-0 z-[60] bg-fel-bg text-white" data-learn-root>
       {/* top bar */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 bg-gradient-to-b from-[#050505] via-[#050505cc] to-transparent px-3 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-6">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 bg-gradient-to-b from-fel-bg via-[#050505cc] to-transparent px-3 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-6">
         <Link href={closeHref} aria-label="Close the feed" className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-white/8 text-white/85 hover:bg-white/15">
           <X className="h-5 w-5" />
         </Link>
@@ -379,7 +379,7 @@ export function LearnFeed() {
             <h2 className="text-[clamp(1.6rem,4vw,3rem)] font-black">You're all caught up</h2>
             <p className="max-w-md text-white/65 md:text-xl">Missed questions come back for review, and new reviews are due over the next few days. Add a topic for more.</p>
             {playbookLocked > 0 && (
-              <Link href={loginPath('/learn/feed')} className="rounded-full border border-[#00FF9D]/50 px-5 py-2.5 font-bold text-[#00FF9D]" data-learn-signin>
+              <Link href={loginPath('/learn/feed')} className="rounded-full border border-fel-emerald/50 px-5 py-2.5 font-bold text-fel-emerald" data-learn-signin>
                 Sign in for {playbookLocked} more Playbook cards
               </Link>
             )}
@@ -410,7 +410,7 @@ export function LearnFeed() {
 
       {/* sheets */}
       {view !== 'feed' && (
-        <div className="absolute inset-0 z-40 overflow-y-auto bg-[#050505]" data-learn-sheet>
+        <div className="absolute inset-0 z-40 overflow-y-auto bg-fel-bg" data-learn-sheet>
           {view === 'picker' && <TopicPicker topics={topicsOffered} initial={[]} onDone={onTopicsDone} />}
           {view === 'topics' && (
             <TopicPicker topics={topicsOffered} initial={state.topics} onDone={onTopicsDone} title="Your topics" cta="Update feed" onCancel={() => setView('feed')} />

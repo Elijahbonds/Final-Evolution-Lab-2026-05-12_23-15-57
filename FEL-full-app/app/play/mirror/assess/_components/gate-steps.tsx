@@ -81,7 +81,7 @@ export function GrownUpStep({ onContinue }: { onContinue: () => void }) {
       <h2 className="text-[21px] font-black leading-tight">{GROWN_UP_TITLE}</h2>
       <p className="mt-2 text-[16px] leading-snug text-white/75">{GROWN_UP_BODY}</p>
       <label className="mt-4 flex items-start gap-3 rounded-2xl border border-white/15 bg-white/[0.03] p-3 text-[16px] font-bold leading-snug">
-        <input type="checkbox" data-grown-up-box checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-0.5 h-12 w-12 shrink-0 accent-[#00E5FF]" />
+        <input type="checkbox" data-grown-up-box checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-0.5 h-12 w-12 shrink-0 accent-fel-cyan" />
         <span>{GROWN_UP_CHECKBOX}</span>
       </label>
       <button type="button" data-primary disabled={!ok} onClick={onContinue} className={`${primaryBtn} mt-4`}>Continue</button>

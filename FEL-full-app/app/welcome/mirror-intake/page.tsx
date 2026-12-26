@@ -8,6 +8,7 @@ import { isCoachMirrorIntakeEnabled } from '@/lib/flags';
 import { readDobYear } from '@/lib/privacy/scanSaveGate';
 import { INTAKE_AGE_HREF, TEEN_FREE_LINK, INTAKE_COPY as C, MIRROR_INTAKE_HREF, intakeAccess } from '@/lib/coach/mirrorIntake';
 import { MirrorIntake } from '@/components/mirror/mirror-intake';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Movement check — Final Evolution Lab', robots: { index: false, follow: false } };
@@ -35,14 +36,14 @@ export default async function MirrorIntakePage() {
   if (access === 'teen') {
     return (
       <main className="mx-auto max-w-xl px-4 py-8 text-white" data-mirror-intake="teen">
-        <h1 className="fel-heading text-2xl font-black">{C.teenHeading}</h1>
+        <Title>{C.teenHeading}</Title>
         <p className="mt-2 text-[13.5px] text-white/70">{C.teenLine}</p>
         <Link href={TEEN_FREE_LINK.href} className="mt-4 inline-block text-sm font-bold text-[#F5C518] underline" data-intake-free>{C.teenCta}</Link>
       </main>
     );
   }
   return (
-    <div className="min-h-screen bg-[#050505]">
+    <div className="min-h-screen bg-fel-bg">
       <MirrorIntake />
     </div>
   );

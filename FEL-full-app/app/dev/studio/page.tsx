@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 export default function DevStudioPage() {
   if (process.env.NODE_ENV !== 'development') notFound();
   return (
-    <div className="bg-[#050505] text-white">
+    <div className="bg-fel-bg text-white">
       <ClosetView adult={false} fullBleed />
     </div>
   );

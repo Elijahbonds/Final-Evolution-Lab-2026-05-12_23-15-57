@@ -45,6 +45,9 @@ export interface InputMsg {
   tick: number;
   intent: Intent;
   sent: number;
+  /** netd-redeploy (`to1`): the page that runs the game, when the sender knows it. A netd that speaks `to1` gives the frame to that
+   *  page alone (the other pages only ever threw it away); an older netd ignores `to` and sends it to everyone, as before. */
+  to?: PeerId;
 }
 
 /** One body's transform + animation state at a tick. */

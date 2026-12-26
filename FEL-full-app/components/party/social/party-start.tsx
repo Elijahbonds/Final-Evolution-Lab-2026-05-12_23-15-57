@@ -49,7 +49,7 @@ export function StartSection({ s }: { s: PartyState }) {
         </select>
         <button type="button" data-testid="party-start-go" disabled={brOld || !!s.start && !s.start.declined && s.start.at > Date.now()}
           onClick={() => c.startTogether(pick.id)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#facc15] px-3 text-sm font-bold text-black disabled:opacity-50">
+          className="inline-flex items-center gap-1.5 rounded-lg bg-fel-them px-3 text-sm font-bold text-black disabled:opacity-50">
           <Play className="h-4 w-4" /> Start
         </button>
       </div>
@@ -96,18 +96,18 @@ export function CupSection({ s }: { s: PartyState }) {
         <h3 className="font-mono text-[12px] tracking-[0.25em] text-white/50">LAST FORM STANDING</h3>
         <p className="text-[12px] text-white/60">A knockout bracket for the party: one team each, bots fill the rest. Lose and you are out.</p>
         <div className="flex flex-wrap gap-2">
-          {(['onevone', 'threevthree'] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-full border px-3 py-1 text-xs font-bold ${mode === m ? 'border-[#facc15] bg-[#facc15] text-black' : 'border-white/25'}`}>{m === 'onevone' ? '1V1' : '3V3'}</button>)}
-          {([4, 8] as const).map((n) => <button key={n} type="button" aria-pressed={size === n} onClick={() => setSize(n)} className={`rounded-full border px-3 py-1 text-xs font-bold ${size === n ? 'border-[#facc15] bg-[#facc15] text-black' : 'border-white/25'}`}>{n} TEAMS</button>)}
-          <button type="button" data-testid="party-cup-start" onClick={() => c.startCup(mode, size, 'pro')} className="rounded-lg bg-[#facc15] px-3 py-1 text-xs font-bold text-black">Draw the bracket</button>
+          {(['onevone', 'threevthree'] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-full border px-3 py-1 text-xs font-bold ${mode === m ? 'border-fel-them bg-fel-them text-black' : 'border-white/25'}`}>{m === 'onevone' ? '1V1' : '3V3'}</button>)}
+          {([4, 8] as const).map((n) => <button key={n} type="button" aria-pressed={size === n} onClick={() => setSize(n)} className={`rounded-full border px-3 py-1 text-xs font-bold ${size === n ? 'border-fel-them bg-fel-them text-black' : 'border-white/25'}`}>{n} TEAMS</button>)}
+          <button type="button" data-testid="party-cup-start" onClick={() => c.startCup(mode, size, 'pro')} className="rounded-lg bg-fel-them px-3 py-1 text-xs font-bold text-black">Draw the bracket</button>
         </div>
       </section>
     );
   }
   const champ = cup.champion ? teamById(cup, cup.champion) : null;
   return (
-    <section aria-label="Last Form Standing" data-testid="party-cup" className="space-y-2 rounded-xl border border-[#facc15]/30 bg-white/[0.03] p-3">
+    <section aria-label="Last Form Standing" data-testid="party-cup" className="space-y-2 rounded-xl border border-fel-them/30 bg-white/[0.03] p-3">
       <h3 className="font-mono text-[12px] tracking-[0.25em] text-white/50">LAST FORM STANDING · {cup.mode === 'onevone' ? '1V1' : '3V3'}</h3>
-      {champ ? <p className="text-sm font-bold text-[#facc15]" data-testid="party-cup-champion">{champ.name} is the last form standing.</p> : null}
+      {champ ? <p className="text-sm font-bold text-fel-them" data-testid="party-cup-champion">{champ.name} is the last form standing.</p> : null}
       <Bracket cup={cup} onPlay={host && !champ ? () => { c.playCup(); } : undefined} playLabel="START THIS GAME TOGETHER" />
       {host ? <button type="button" onClick={() => c.endCup()} className="rounded-lg border border-white/25 px-3 py-1 text-xs font-bold">{champ ? 'Close the bracket' : 'Stop the bracket'}</button> : <p className="text-[12px] text-white/50">The host starts each game.</p>}
     </section>
@@ -134,6 +134,7 @@ export function StartCountdown({ s }: { s: PartyState }) {
       c.patch({ start: null });
       if (!offer.seat) return;
       const q = new URLSearchParams({ net: offer.room, peer: offer.seat, party: '1' });
+      if (offer.st) q.set('st', offer.st);   // netd-redeploy: the signed seat (a party server that signs them); the match room reads it at its door
       // lane/br-online: how many are on their way, so the match starts the moment the last one has loaded
       if (offer.mode === 'adventure_br') q.set('n', String(Math.min(6, c.getState().members.filter((m) => m.connected).length)));
       // lane/hoops-online: a bracket game against a bot plays the bot's level (the host's bracket names the game in play)
@@ -161,7 +162,7 @@ export function StartCountdown({ s }: { s: PartyState }) {
   const host = isHost(s);
   return (
     <div className="fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[80] flex justify-center px-3" role="alertdialog" aria-live="assertive" aria-label={`Joining ${offer.title}`}>
-      <div data-testid="party-start-countdown" className="w-full max-w-sm rounded-2xl border border-[#facc15]/40 bg-[#0b0e13]/95 p-3 text-white shadow-2xl backdrop-blur">
+      <div data-testid="party-start-countdown" className="w-full max-w-sm rounded-2xl border border-fel-them/40 bg-[#0b0e13]/95 p-3 text-white shadow-2xl backdrop-blur">
         {offer.declined ? (
           <p className="text-sm">You&apos;re sitting this one out — you&apos;re still in the party.</p>
         ) : !offer.seat ? (
@@ -169,7 +170,9 @@ export function StartCountdown({ s }: { s: PartyState }) {
           <p className="text-sm">The party is starting <b>{offer.title}</b>. It seats {(() => { const m = ONLINE_MODES.find((x) => x.id === offer.mode); return m ? humansFor(m, s.features) : 2; })()} — you&apos;re staying in the party this time.</p>
           {/* lane/online-play: a seat on the bench — the shared game, drawn here, nothing sent (netd: a w… peer) */}
           <button type="button" data-testid="party-start-watch" onClick={() => {
-            const q = new URLSearchParams({ net: offer.room, peer: `w${Math.random().toString(36).slice(2, 8)}`, party: '1' });
+            // netd-redeploy: the bench the party server signed for this member, when it signs seats; otherwise a name of the page's own
+            const q = new URLSearchParams({ net: offer.room, peer: offer.watch?.peer ?? `w${Math.random().toString(36).slice(2, 8)}`, party: '1' });
+            if (offer.watch) q.set('st', offer.watch.st);
             const venice = partyVeniceReturn(partyClient().getState().members);
             if (venice) { q.set(FROM_PARAM, FROM_VENICE); q.set(SPOT_PARAM, venice); writeReturn({ id: venice, route: offer.path }, Date.now()); }
             const city = venice ? null : partyCityReturn(partyClient().getState().members);   // lane/city-c2
@@ -180,7 +183,7 @@ export function StartCountdown({ s }: { s: PartyState }) {
           </div>
         ) : (
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#facc15] font-mono text-xl font-black text-black" aria-hidden>{left}</span>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fel-them font-mono text-xl font-black text-black" aria-hidden>{left}</span>
             <p className="flex-1 text-sm font-bold">Joining {offer.title}… <span className="block text-xs font-normal text-white/55">with your party · {left} s</span></p>
             <button type="button" data-testid="party-start-cancel" onClick={() => partyClient().decline()} className="rounded-lg border border-white/25 px-3 py-2 text-sm font-bold">Cancel</button>
           </div>

@@ -11,23 +11,26 @@ import { bookFormatAllowed, bookOfferAllowed } from '@/lib/books/bookTerms';
 import { PressFrame } from '@/components/press/press-frame';
 import { KindleLink } from '@/components/press/offer-card';
 import { JoinForm } from '@/components/press/join-form';
-import { OwnerCopy } from '@/components/public-copy/owner-copy';
+import { PublicCopy } from '@/components/public-copy/owner-copy';
+import { publicCopyText, seesOwnerMarks } from '@/lib/creator/publicSections';
 import { PUBLIC_PAGE_COPY } from '@/lib/creator/creatorCatalog';
+import { StoreTabs } from '@/components/shop/store-tabs';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Press — Final Evolution Lab' };
 
-async function signedIn(): Promise<boolean> {
+/** Signed in, and the admin (the owner's view of the page: lib/creator/publicSections.ts seesOwnerMarks)? Signed out if the session cannot be read. */
+async function viewerNow(): Promise<{ signedIn: boolean; ownerView: boolean }> {
   try {
     const session = await getServerSession(authOptions);
-    return Boolean(session?.user);
+    return { signedIn: Boolean(session?.user), ownerView: seesOwnerMarks(session?.user as { role?: string } | undefined) };
   } catch {
-    return false;
+    return { signedIn: false, ownerView: false };
   }
 }
 
 export default async function PressPage() {
-  const session = await signedIn();
+  const { signedIn: session, ownerView } = await viewerNow();
   const featured = featuredBook();
   const featuredOffers = featured.offers.filter((o) => bookFormatAllowed(o.format));
 
@@ -42,14 +45,22 @@ export default async function PressPage() {
     return [{ book, offer, item: bookItem({ slug: book.slug, title: book.title, description: publicBookDescription(book), placeholder: publicBookDescription(book) === BOOK_PUBLIC_DESCRIPTION_FALLBACK || /pending confirmation/i.test(publicBookDescription(book)) }, offer, { formatAllowed: bookOfferAllowed(offer), purchasesOpen: booksOpen }) }];
   });
   const lead = audio.find((a) => a.book.slug === featured.slug) ?? audio[0] ?? null;
+  // owner 2026-12-26 ("Hide the unfinished sections"). The red bar and an EXAMPLE price are the owner's reminders: the public is shown
+  // neither WHILE NOTHING HERE CAN BE BOUGHT (every card says Opens soon). The moment a Buy button is live the bar is back for everyone
+  // and the price with its Example tag too: the bar is then the buyer's notice that checkout is in test mode, not a placeholder.
+  const anyBuy = audio.some((a) => a.item.state === 'buy');
+  const marksShown = ownerView || anyBuy;
+  const aboutShown = ownerView || publicCopyText(PUBLIC_PAGE_COPY.press.body) !== '';   // the heading stands only while a sentence the public may read is under it (none today: its one finished sentence is owner-held)
   return (
-    <PressFrame signedIn={session}>
+    <>
+    {session ? <StoreTabs current="/press" /> : null}
+    <PressFrame signedIn={session} notice={marksShown}>
       <section className="mt-6" data-press-audiobooks>
         <h2 className={L.sectionTitle}>Audiobooks</h2>
         <ul className={L.grid}>
           {(lead ? [lead, ...audio.filter((a) => a !== lead)] : audio).map(({ book, offer, item }) => (
             <li key={book.slug} data-book={book.slug}>
-              <ProductCard item={item} titleHref={`/press/${book.slug}`} side={offer.priceIsExample ? <span className="text-[#ff6b6b]">Example</span> : null}>
+              <ProductCard item={offer.priceIsExample && !marksShown ? { ...item, priceLabel: null } : item} titleHref={`/press/${book.slug}`} side={offer.priceIsExample && marksShown ? <span className="text-[#ff6b6b]">Example</span> : null}>
                 <BookBuy item={item} back={`/press/${book.slug}`} />
               </ProductCard>
             </li>
@@ -58,11 +69,14 @@ export default async function PressPage() {
         {featuredOffers.length === 0 ? <KindleLink book={featured} /> : null}
       </section>
 
-      {/* ONB-05: Appendix B as approved (2026-10-20); [OWNER: …] marks a blank the owner still fills. */}
+      {/* ONB-05: Appendix B as approved (2026-10-20); [OWNER: …] marks a blank the owner still fills (drawn for the admin only;
+          the public gets its finished sentences now and the rest once the blanks are filled). */}
+      {aboutShown ? (
       <section className="mt-10" data-press-about>
         <h2 className="text-[12px] font-semibold uppercase tracking-[0.2em] text-[#F5C518]">About Final Evolution Lab</h2>
-        <OwnerCopy parts={PUBLIC_PAGE_COPY.press.body} className="mt-2 max-w-2xl text-base leading-relaxed text-white/75" />
+        <PublicCopy ownerView={ownerView} parts={PUBLIC_PAGE_COPY.press.body} className="mt-2 max-w-2xl text-base leading-relaxed text-white/75" />
       </section>
+      ) : null}
 
       <section className="mt-10">
         <h2 className="text-[12px] font-semibold uppercase tracking-[0.2em] text-[#F5C518]">My Library</h2>
@@ -109,5 +123,6 @@ export default async function PressPage() {
         <p className="mt-2 text-[12px] text-white/50">The free chapter is the Blueprint sample. Unsubscribe any time.</p>
       </section>
     </PressFrame>
+    </>
   );
 }

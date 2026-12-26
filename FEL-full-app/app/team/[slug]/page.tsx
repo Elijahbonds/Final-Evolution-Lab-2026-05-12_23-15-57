@@ -12,6 +12,7 @@ import {
 import { bookHrefWhenStoreOpen } from '@/lib/creator/coachStoreLink';
 import { currentViewer } from '@/lib/creator/creatorViewer';
 import { CreatorFrame, ProfilePhoto, SectionTitle } from '@/components/creator-platform/creator-frame';
+import { linePending, seesOwnerMarks } from '@/lib/creator/publicSections';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,12 +27,14 @@ export default async function TeamProfilePage({ params }: { params: { slug: stri
   if (!profile) notFound();
 
   const viewer = await currentViewer();
+  const ownerView = seesOwnerMarks(viewer);   // owner 2026-12-26: the frame's EXAMPLE bar and a bio still "pending confirmation" are the admin's to see
+  const bioShown = ownerView || !linePending(profile.bio);
   const services = approvedServices(profile);
   // "Book" goes to the existing coach store page (adults-only: sign-in, 18+ and the store terms are checked there).
   const bookHref = bookHrefWhenStoreOpen(coachStoreBookHref(profile));
 
   return (
-    <CreatorFrame signedIn={viewer.signedIn} title={profile.name} lede={publicProfileSpecialty(profile)}>
+    <CreatorFrame signedIn={viewer.signedIn} ownerView={ownerView} title={profile.name} lede={publicProfileSpecialty(profile)}>
       <p className="mt-6 text-xs text-white/50">
         <Link href="/team" className="inline-flex min-h-11 min-w-11 items-center hover:text-white">Team</Link>
         <span> / {profile.name}</span>
@@ -40,8 +43,8 @@ export default async function TeamProfilePage({ params }: { params: { slug: stri
       <section className="mt-4 grid gap-6 md:grid-cols-[180px_1fr]">
         <ProfilePhoto name={profile.name} photoUrl={profile.photoUrl} size="lg" />
         <div>
-          <SectionTitle>Bio</SectionTitle>
-          <p className="mt-2 text-sm text-white/70">{publicProfileBio(profile)}</p>
+          {bioShown ? <SectionTitle>Bio</SectionTitle> : null}
+          {bioShown ? <p className="mt-2 text-sm text-white/70">{publicProfileBio(profile)}</p> : null}
           <div className="mt-4 flex flex-wrap gap-3">
             {bookHref ? (
               <Link

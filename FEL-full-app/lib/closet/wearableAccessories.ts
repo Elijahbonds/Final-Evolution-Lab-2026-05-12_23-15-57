@@ -63,12 +63,22 @@ export const WEARABLE_PARTS: Readonly<Record<string, Omit<CreatorPart, 'colour'>
   cap_nexus: [{ id: 'wnexus', shape: 'visor', bone: 'Head', pos: [0, 0.09, 0.035], rot: [0, 0, 0], scale: [0.95, 1, 1.15], finish: 'glow', mirror: false }],
 };
 
+/** The parts one item renders as. An earned headwear whose name says it is a visor (the season's Electric Lagoon Visor: owned, and
+ *  it drew nothing) wears the store visor's shape in its own colour (2026-12-26, the outfit pass). */
+export function partsForWearable(itemId: string | null | undefined): readonly Omit<CreatorPart, 'colour'>[] | undefined {
+  if (!itemId) return undefined;
+  const own = WEARABLE_PARTS[itemId];
+  if (own) return own;
+  const w = getWearable(itemId);
+  return w && w.slot === 'headwear' && /\bvisor\b/i.test(w.name) ? WEARABLE_PARTS.cap_nexus : undefined;
+}
+
 /** Every part the equipped set renders as, in slot order. Empty for a default (or guest) look. */
 export function wornPartsForEquipped(equipped: Partial<Record<string, string | null>> | null | undefined): CreatorPart[] {
   const out: CreatorPart[] = [];
   for (const slot of ACCESSORY_SLOTS) {
     const id = equipped?.[slot] ?? null;
-    const parts = id ? WEARABLE_PARTS[id] : undefined;
+    const parts = partsForWearable(id);
     if (!parts) continue;
     const colour = (getWearable(id!)?.accent ?? '#FFFFFF').toUpperCase();
     for (const p of parts) out.push({ ...p, pos: [...p.pos], rot: [...p.rot], scale: [...p.scale], colour });

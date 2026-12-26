@@ -31,6 +31,7 @@ import TrainPage from '@/app/train/page';
 import { resetGroupsProbe } from '@/lib/groups/store';
 import { resetSignatureProbe } from '@/lib/signature/store';
 import { resetCombineProbe } from '@/lib/combine/store';
+import { ROOMS } from '@/lib/nav/rooms';
 
 const renderTrain = async () => renderToStaticMarkup(await TrainPage());
 
@@ -55,7 +56,15 @@ describe('/train shelf readiness', () => {
     h.pendingRows = [{ ok: 1 }];
     const html = await renderTrain();
     expect(html).toContain('Signature programs');
-    expect(html).toContain('Squads and teams');
+    // TEST CHANGED (owner, decision card 2026-12-26: "Yes, take all four off"): this line required the Squads card once its
+    // tables answer. The Squads room is closed, so the card stays off Train even then; it needs the tables AND an open room.
+    expect(html).not.toContain('Squads and teams');
     expect(html).toContain('Your combines');
+    const squads = ROOMS.find((r) => r.href === '/squads') as { open: boolean };
+    squads.open = true;
+    try {
+      resetGroupsProbe();
+      expect(await renderTrain()).toContain('Squads and teams');
+    } finally { squads.open = false; }
   });
 });

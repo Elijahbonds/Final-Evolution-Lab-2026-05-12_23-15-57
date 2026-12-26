@@ -24,6 +24,7 @@ import { CARD_COUNT_SEC, FIRST_WINS, breathAt, breathPhase, breathSeconds, BREAT
 import { PathPicker } from './path-picker';
 import { CoachFirstRun } from './coach-first-run';
 import { withRef } from '@/lib/rewards/shareRef';
+import { Title } from '@/components/ui/fel/title';
 
 type LessonCard = Extract<Card, { type: 'lesson' }>;
 
@@ -65,7 +66,7 @@ export function FirstWin(props: FirstWinProps) {
       <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em]" style={{ color: w.accent }}>
         Your first win · about {w.aboutSec} seconds
       </p>
-      <h1 className="fel-heading mt-1 text-3xl font-black leading-tight text-white">{w.title}</h1>
+      <Title className="mt-1">{w.title}</Title>
 
       <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5" aria-live="polite">
         {done ? (

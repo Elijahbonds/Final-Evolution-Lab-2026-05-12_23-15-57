@@ -13,6 +13,7 @@ import { GUIDE_BALL_IN_HAND, GUIDE_BALL_R, GUIDE_PALM_M } from '../poseClip';
 import {
   LAYUP_GUIDE_ON, buildLayupGather, buildFloater, buildFingerRoll, buildMikan, buildUpAndUnder, buildScoopLayup, buildSpinLayup, buildHangLayup,
   buildDefendSlideStep, SLIDE_STEP_M, SLIDE_STRIDE_MPS, SLIDE_HARD_STRIDE_MPS,
+  buildDefRetreatRun, RETREAT_RUN_STRIDE_MPS, RETREAT_RUN_DEG, RETREAT_RUN_SEC,
 } from './basketball';
 
 let scene: Scene; let sk: Skeleton;
@@ -114,4 +115,37 @@ describe('the stepping slide: a planted foot stays put at the stride speed', () 
       });
     }
   }
+});
+
+// hoops-step-route (2026-12-25): the turn-and-run (HOOPS-GAP-PLAN §6b #5–#6), on the same GATE-0 rig.
+describe('the turn-and-run: a planted foot stays put at the stride speed, on its diagonal', () => {
+  for (const side of ['left', 'right'] as const) {
+    it(`retreat run ${side}: the lower foot moves ≤ 1.2 cm a frame in the world while the body runs ${RETREAT_RUN_DEG} deg off the chest at ${RETREAT_RUN_STRIDE_MPS} m/s; each foot lifts; the seam closes`, () => {
+      rest(); const g = buildDefRetreatRun(scene, sk, side)!; expect(g).toBeTruthy(); expect(g.name).toBe(`bball_def_retreat_run_${side}`);
+      const dur = (g.to - g.from) / 30; expect(dur).toBeCloseTo(RETREAT_RUN_SEC, 2);
+      const th = RETREAT_RUN_DEG * Math.PI / 180, sgn = side === 'left' ? -1 : 1;
+      const vel = new Vector3(sgn * Math.sin(th) * RETREAT_RUN_STRIDE_MPS, 0, Math.cos(th) * RETREAT_RUN_STRIDE_MPS);   // back and to his side (+x = his right, +z = his chest's way)
+      const n = Math.round(dur * 120); let worst = 0; let prev: Vector3[] | null = null; const ys: number[][] = [[], []];
+      for (let i = 0; i <= n; i++) {
+        const t = i / 120; at(g, t);
+        const f = ['LeftFoot', 'RightFoot'].map((b) => node(b).getAbsolutePosition().add(vel.scale(t)));
+        f.forEach((p, k) => ys[k].push(p.y));
+        if (prev) { const low = f[0].y <= f[1].y ? 0 : 1; worst = Math.max(worst, Math.hypot(f[low].x - prev[low].x, f[low].z - prev[low].z) * 2); }   // (sampled at 120 Hz: × 2 = a 60 Hz frame)
+        prev = f;
+      }
+      TABLE[`retreat run ${side} at ${RETREAT_RUN_STRIDE_MPS} m/s: worst lower-foot cm/frame`] = +(worst * 100).toFixed(2);
+      expect(worst, 'the planted foot slides').toBeLessThan(0.012);
+      for (let k = 0; k < 2; k++) expect(Math.max(...ys[k]) - Math.min(...ys[k])).toBeGreaterThan(0.03);
+      // a loop: the pose at the end is the pose at the start
+      at(g, 0); const a = ['LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg'].map((b) => node(b).getAbsolutePosition().clone());
+      at(g, dur); const b = ['LeftFoot', 'RightFoot', 'LeftLeg', 'RightLeg'].map((x) => node(x).getAbsolutePosition().clone());
+      a.forEach((p, k) => expect(Vector3.Distance(p, b[k])).toBeLessThan(0.01));
+      g.dispose();
+    });
+  }
+  it('the two sides are mirrors: the left clip\'s left foot is where the right clip\'s right foot is, across the body', () => {
+    rest(); const r = buildDefRetreatRun(scene, sk, 'right')!; at(r, 0.1); const rf = node('RightFoot').getAbsolutePosition().clone(); r.dispose();
+    rest(); const l = buildDefRetreatRun(scene, sk, 'left')!; at(l, 0.1); const lf = node('LeftFoot').getAbsolutePosition().clone(); l.dispose();
+    expect(lf.x).toBeCloseTo(-rf.x, 1); expect(lf.z).toBeCloseTo(rf.z, 1); expect(lf.y).toBeCloseTo(rf.y, 1);
+  });
 });

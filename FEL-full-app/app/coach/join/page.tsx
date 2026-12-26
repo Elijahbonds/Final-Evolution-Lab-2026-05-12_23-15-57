@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { normalizeCode, formatCode } from '@/lib/coach/inviteCode';
 import { CodeForm } from './code-form';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +19,7 @@ export default function JoinByCodePage({ searchParams }: { searchParams?: { code
         FINAL <span className="text-fel-cyan">EVOLUTION</span> LAB
       </Link>
       <p className="font-mono text-[12px] uppercase tracking-widest text-fel-dim">Coach invite</p>
-      <h1 className="fel-heading mt-3 text-2xl font-bold text-white sm:text-3xl">Got a code from your coach?</h1>
+      <Title className="mt-3">Got a code from your coach?</Title>
       <p className="mt-3 max-w-sm text-base text-white/55">Type it in. You will see whose roster it is before you join.</p>
       <CodeForm initial={code ? formatCode(code) : ''} />
     </div>

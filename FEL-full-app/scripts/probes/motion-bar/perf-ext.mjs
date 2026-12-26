@@ -15,6 +15,7 @@ export default async function ({ ev, runFrames, say, OUT }) {
     await ev(() => { window.__cost.on = true; }); await emit({ t: 'dpad', dir, pressed: true }); await runFrames(5); await tap(b, 4); await runFrames(3); await emit({ t: 'dpad', dir, pressed: false }); await runFrames(52); await tap('A'); await runFrames(60);
     await ev(() => { window.__cost.on = false; }); await runFrames(420);
   }
+  const heap = () => ev(() => { if (window.gc) window.gc(); return performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e4) / 100 : 0; });   // MB in use after a clean-up (BROWSER_ARGS='--js-flags=--expose-gc --enable-precise-memory-info')
   const g = await ev(() => window.__cost), q = (a, p) => { const s = [...a].sort((x, y) => x - y); return Math.round(s[Math.min(s.length - 1, Math.floor(p * s.length))] * 100) / 100; };
-  const r = { tag: process.env.TAG, frames: g.ms.length, p50: q(g.ms, 0.5), p95: q(g.ms, 0.95), meshes50: q(g.draws, 0.5), meshes95: q(g.draws, 0.95) }; say(`COST ${JSON.stringify(r)}`); fs.writeFileSync(`${OUT}-cost-${process.env.TAG || 'run'}.json`, JSON.stringify(r));
+  const r = { tag: process.env.TAG, frames: g.ms.length, p50: q(g.ms, 0.5), p95: q(g.ms, 0.95), slow5: (() => { const s = [...g.ms].sort((x, y) => y - x).slice(0, Math.ceil(g.ms.length * 0.05)); return Math.round(s.reduce((x, y) => x + y, 0) / s.length * 100) / 100; })(), heapMB: await heap(), meshes50: q(g.draws, 0.5), meshes95: q(g.draws, 0.95) }; say(`COST ${JSON.stringify(r)}`); fs.writeFileSync(`${OUT}-cost-${process.env.TAG || 'run'}.json`, JSON.stringify(r));
 }

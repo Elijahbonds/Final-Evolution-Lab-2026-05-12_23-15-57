@@ -65,7 +65,7 @@ export function CoachCalendar({ api = COACH_SCHEDULE_API }: { api?: string }) {
     <section className="fel-card min-w-0 space-y-3 rounded-xl p-4" data-coach-calendar>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-[12px] uppercase tracking-wider text-white/50"><CalendarDays className="h-3.5 w-3.5" /> Calendar · next 4 weeks</div>
-        {!adding && <button type="button" onClick={() => setAdding(true)} className="flex min-h-10 items-center gap-1 rounded-lg border border-[#00E5FF]/50 px-3 text-sm text-[#00E5FF]" data-calendar-new><Plus className="h-4 w-4" /> Session</button>}
+        {!adding && <button type="button" onClick={() => setAdding(true)} className="flex min-h-10 items-center gap-1 rounded-lg border border-fel-cyan/50 px-3 text-sm text-fel-cyan" data-calendar-new><Plus className="h-4 w-4" /> Session</button>}
       </div>
       {msg && <p className="break-words text-xs text-white/60" data-calendar-msg>{msg}</p>}
       {adding && (
@@ -84,7 +84,7 @@ export function CoachCalendar({ api = COACH_SCHEDULE_API }: { api?: string }) {
             {(board.roster ?? []).map((r) => <option key={r.id} value={`athlete:${r.id}`}>{r.name}</option>)}
           </select>
           <div className="flex gap-2">
-            <button type="button" onClick={() => void save()} className="min-h-10 flex-1 rounded-lg bg-[#00E5FF]/15 text-sm font-medium text-[#00E5FF]">Add to calendar</button>
+            <button type="button" onClick={() => void save()} className="min-h-10 flex-1 rounded-lg bg-fel-cyan/15 text-sm font-medium text-fel-cyan">Add to calendar</button>
             <button type="button" onClick={() => setAdding(false)} className="min-h-10 rounded-lg border border-white/10 px-3 text-sm text-white/60">Cancel</button>
           </div>
         </div>

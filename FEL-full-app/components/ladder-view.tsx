@@ -40,10 +40,12 @@ export function LadderView() {
 
   return (
     <main className="mx-auto max-w-[900px] px-4 py-6">
-      <div className="mb-6 flex items-baseline justify-between gap-4">
-        <h1 className="fel-heading text-3xl font-bold">MASTERY LADDER</h1>
+      {/* VISUAL-PASS-3: on a 390 px phone the title and the PRQ badge shared one line and both broke in two ("MASTERY / LADDER",
+          "PRQ — · NOT / MEASURED"). Each keeps to one line now; when both do not fit, the badge goes under the title. */}
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 className="fel-heading whitespace-nowrap text-3xl font-bold">MASTERY LADDER</h1>
         {prq && (
-          <div className="flex items-center gap-2 font-mono text-sm" style={{ color: prq.color }}>
+          <div className="flex items-center gap-2 whitespace-nowrap font-mono text-sm" style={{ color: prq.color }}>
             <TrendingUp className="h-4 w-4" /> {prq.badge}
           </div>
         )}
@@ -73,7 +75,7 @@ export function LadderBoard({ current, past, prizesShown = ladderPrizesShown() }
             </div>
             {!prizesShown && <p data-ladder-prizes="paused" className="mb-3 font-mono text-xs text-white/50">{LADDER_PRIZES_PAUSED_LINE}</p>}
             {!current?.season ? (
-              <p className="text-white/60">No season is open this week yet. Play a ranked mode and enter from the Arena to open it.</p>
+              <p className="text-white/60">No season is open this week yet. Play a ranked mode and enter from Practice Duels to open it.</p>
             ) : current.entries.length === 0 ? (
               <p className="text-white/60">The board is empty. The first entry sets the bar.</p>
             ) : (

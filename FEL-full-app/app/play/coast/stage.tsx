@@ -162,7 +162,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
         <p role="status" data-testid="coast-ride-sea" className="absolute right-3 top-[7rem] z-10 rounded-full bg-black/60 px-3 py-2 text-base font-bold text-white">Ride to shore to get off</p>
       ) : (
         <button type="button" data-testid="coast-ride" onClick={pressRide} aria-label={ui.ride === 'can' ? 'Ride your partner' : 'Get off your partner'}
-          className="absolute right-3 top-[7rem] z-10 inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full bg-[#facc15] px-3 text-base font-bold text-black">
+          className="absolute right-3 top-[7rem] z-10 inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-full bg-fel-them px-3 text-base font-bold text-black">
           <PawPrint aria-hidden className="h-5 w-5" /> {ui.ride === 'can' ? 'Ride' : 'Get off'}
         </button>
       ))}
@@ -187,7 +187,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
               <li key={q.id} data-testid={`coast-quest-${q.id}`} className="rounded-xl bg-white/5 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-base font-bold">{q.state > 0 ? q.title.replace('[PLACEHOLDER] ', '') : 'Not taken yet'}</span>
-                  {q.state > 0 && <span className="rounded-full bg-[#facc15] px-2 py-0.5 text-sm font-bold text-black">{q.state === 2 ? 'Done' : 'Taken'}</span>}
+                  {q.state > 0 && <span className="rounded-full bg-fel-them px-2 py-0.5 text-sm font-bold text-black">{q.state === 2 ? 'Done' : 'Taken'}</span>}
                 </div>
                 <p className="text-base text-white/75">{q.state > 0 ? q.ask : 'Someone in town has a job for you.'}</p>
               </li>
@@ -216,7 +216,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
               <li key={e.id} data-testid={`coast-log-${e.id}`} className="rounded-xl bg-white/5 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-base font-bold">{e.level > 0 ? e.name.replace('[PLACEHOLDER] ', '') : 'Not found yet'}</span>
-                  {e.level > 0 && <span className="rounded-full bg-[#facc15] px-2 py-0.5 text-sm font-bold text-black">{e.level === 2 ? 'Met' : 'Seen'}</span>}
+                  {e.level > 0 && <span className="rounded-full bg-fel-them px-2 py-0.5 text-sm font-bold text-black">{e.level === 2 ? 'Met' : 'Seen'}</span>}
                 </div>
                 <p className="text-base text-white/75">{e.where}</p>
               </li>
@@ -229,7 +229,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
           <p className="text-base font-bold">{sport.label.replace('[PLACEHOLDER] ', '')}</p>
           {ui.played.includes(sport.id) && <p data-testid="coast-played" className="mt-0.5 text-base text-white/80">You have played here.</p>}
           <button type="button" data-testid="coast-play" onClick={playSport}
-            className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
+            className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black">
             <Play aria-hidden className="h-4 w-4" /> Play {sport.game}
           </button>
         </div>
@@ -240,7 +240,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
           <p className="mt-1 text-base text-white/85">{personQuest?.state === 2 ? questById(personQuest.id)?.thanks : personQuest?.state === 1 ? personQuest.ask : person.hello}</p>
           {personQuest && personQuest.state === 0 && (
             <button type="button" data-testid="coast-take-quest" onClick={() => zoneUi.takeQuest(personQuest.id)}
-              className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
+              className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black">
               <ScrollText aria-hidden className="h-4 w-4" /> Take the quest
             </button>
           )}
@@ -250,7 +250,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
         <div data-testid="coast-boat" className="absolute inset-x-4 top-[7.25rem] mx-auto max-w-sm rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur">
           <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '')}</p>
           <button type="button" data-testid="coast-to-venice" onClick={() => router.push(back)}
-            className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">
+            className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black">
             <Ship aria-hidden className="h-4 w-4" /> Back to Venice
           </button>
         </div>

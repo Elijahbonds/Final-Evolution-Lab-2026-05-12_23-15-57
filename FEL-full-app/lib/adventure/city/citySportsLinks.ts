@@ -135,9 +135,9 @@ export const SPORTS_CARDS: readonly SportsCard[] = [
   {
     id: 'fh.arena', name: 'Triumph Arena', district: 'floodlight', look: 'gate', room: true,
     line: 'A modern arena bowl: the duels, the contests on the big stage and the ladder.',
-    note: 'The Arena page keeps its own rules: a teen gets the practice Arena there.',
+    note: 'The Practice Duels page keeps its own rules: a teen gets free practice duels there.',
     opens: [
-      { label: 'The Arena duels', href: '/arena' }, { mode: 'dunkContest', label: 'Flight Night', href: '/play/dunk' },
+      { label: 'Practice Duels', href: '/arena' }, { mode: 'dunkContest', label: 'Flight Night', href: '/play/dunk' },
       { mode: 'threePoint', label: 'Downtown', href: '/play/threepoint' }, { label: 'The ladder', href: '/ladder' },
     ],
     colors: { frame: '#3A4250', awning: '#5B8BD9', lit: '#FFF3C4' },

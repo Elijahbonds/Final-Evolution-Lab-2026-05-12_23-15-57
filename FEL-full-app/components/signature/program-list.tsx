@@ -40,7 +40,7 @@ export function ProgramList({ ready, admin, youth, programs }: { ready: boolean;
           return (
             <li key={p.id}>
               <Link href={programHref(p.id)} data-program={p.id} data-status={p.status} className={SIG_LOOK.card}>
-                <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#00FF9D]/12">
+                <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-fel-emerald/12">
                   <Layers className="h-5 w-5 text-[#00FF9D]" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -69,10 +69,10 @@ export function ProgramWeekLine({ card }: { card: ProgramCard | null }) {
   const p = card.progress;
   return (
     <Link href={programHref(card.id)} data-testid="program-week-line" data-program={card.id}
-      className="mt-3 flex min-h-[44px] items-center gap-3 rounded-2xl border border-[#00E5FF]/20 bg-[#00E5FF]/[0.04] px-4 py-2.5 text-[13px] text-white/70 hover:bg-[#00E5FF]/[0.08]">
+      className="mt-3 flex min-h-[44px] items-center gap-3 rounded-2xl border border-fel-cyan/20 bg-fel-cyan/[0.04] px-4 py-2.5 text-[13px] text-white/70 hover:bg-fel-cyan/[0.08]">
       <Layers aria-hidden className="h-4 w-4 shrink-0 text-[#00E5FF]" />
       <span className="min-w-0 flex-1">{card.title}: week {p.week} of {p.of}, {p.weekDone} of {p.weekTotal} sessions this week.</span>
-      <span className="shrink-0 font-mono text-[12px] font-bold uppercase tracking-[0.14em] text-[#00E5FF]">Program →</span>
+      <span className="shrink-0 font-mono text-[12px] font-bold uppercase tracking-[0.14em] text-fel-cyan">Program →</span>
     </Link>
   );
 }

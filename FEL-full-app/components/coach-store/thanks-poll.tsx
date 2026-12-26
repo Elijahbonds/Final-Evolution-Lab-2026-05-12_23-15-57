@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { VerifyCheckoutSession } from '@/components/stripe/verify-checkout-session';
 import { reviewHref, reviewStudioOpen } from '@/lib/coach-store/reviewLink';
+import { Title } from '@/components/ui/fel/title';
 
 export function ThanksPoll({ rowId, sessionId }: { rowId: string; sessionId?: string | null }) {
   const [status, setStatus] = useState('waiting');
@@ -51,7 +52,7 @@ export function ThanksPoll({ rowId, sessionId }: { rowId: string; sessionId?: st
       {/* SEC-F4 NO-WEBHOOK: check with Stripe first so the row flips to paid even with no
           webhook configured; the status poll below then picks it up. Idempotent on reload. */}
       <VerifyCheckoutSession sessionId={sessionId} onResult={(r) => { if (r.state === 'refund_due') setRefundDue(true); }} />
-      <h1 className="text-2xl font-black">Thanks</h1>
+      <Title>Thanks</Title>
       {refundDue ? (
         <p className="mt-2 rounded-xl border border-white/20 p-3 text-sm text-white/80" role="status">
           Your time was taken while you paid. Elijah will refund you in full or rebook you.

@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { KITCHEN_RECIPES } from '@/lib/kitchens/recipes.seed';
 import { filterRecipesForAllergies, loadAllergies, saveAllergies, type Allergen } from '@/lib/kitchens/allergens';
 import { AllergenChips, AllergyPicker } from './allergy-picker';
+import { Title } from '@/components/ui/fel/title';
 
 export function FuelYouthView() {
   const [avoid, setAvoid] = useState<Allergen[]>([]);
@@ -19,7 +20,7 @@ export function FuelYouthView() {
   return (
     <div className="mx-auto max-w-3xl px-4 pt-4" data-testid="fuel-youth">
       <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-white/50">FEL Kitchens · Cook</p>
-      <h1 className="fel-heading mt-1 text-2xl font-bold text-white">Things to cook</h1>
+      <Title className="mt-1">Things to cook</Title>
       <p className="mt-1 text-sm text-white/60">Simple recipes, how long they take and what goes in them.</p>
 
       <AllergyPicker avoid={avoid} onChange={pick} />

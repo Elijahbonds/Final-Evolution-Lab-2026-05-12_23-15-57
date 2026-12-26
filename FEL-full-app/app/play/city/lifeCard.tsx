@@ -56,7 +56,7 @@ export function useCityLife(on: boolean, signedIn: boolean): CityLife {
 }
 
 const cardBtn = 'inline-flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-white/20 bg-white/[0.06] px-3 text-left text-sm font-bold leading-tight text-white';
-const playBtn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-3 text-sm font-bold text-black';
+const playBtn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-fel-them px-3 text-sm font-bold text-black';
 
 function CardButton({ card, sub, onOpen, testId }: { card: PublicCityCard; sub?: string; onOpen: (href: string, game: boolean) => void; testId: string }) {
   return (
@@ -124,7 +124,7 @@ export function CourtLifeLines({ doorId, life }: { doorId: string; life: CityLif
       {who.map((w) => <p key={w} className="text-sm text-white/80">{w}</p>)}
       {poster.length > 0 && (
         <div data-testid="city-life-poster" className="rounded-lg border border-[#D2453A]/50 p-2">
-          <p className="text-sm font-bold text-[#facc15]">This week on the poster</p>
+          <p className="text-sm font-bold text-fel-them">This week on the poster</p>
           {poster.map((p) => <p key={p.mode} className="text-sm text-white/80">{p.label}: {p.twist}. Target {p.target}{p.top !== null ? `, top score ${p.top}` : ''}.</p>)}
         </div>
       )}

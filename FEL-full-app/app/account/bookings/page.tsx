@@ -12,6 +12,7 @@ import { bookingRowView, HIDDEN_BOOKING_STATUSES } from '@/lib/coach-store/myBoo
 import { siteOrigin } from '@/lib/stripe/site-origin';
 import { AddToCalendar } from '@/components/coach-store/add-to-calendar';
 import { SHOP_LOOK as L } from '@/components/shop/look';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { robots: { index: false, follow: false }, title: 'Your bookings' };
@@ -41,7 +42,7 @@ export default async function BookingsPage() {
   } catch (err) {
     if (!isMissingTable(err)) throw err;
     logStoreUnavailable();
-    return <main className={L.page}><h1 className={L.title}>Bought and booked</h1><p className={L.lede}>Coach store is not set up yet.</p></main>;
+    return <main className={L.page}><Title className="mt-2">Bought and booked</Title><p className={L.lede}>Coach store is not set up yet.</p></main>;
   }
 
   const now = new Date();
@@ -54,7 +55,7 @@ export default async function BookingsPage() {
   return (
     <main className={L.page}>
       <p className={L.eyebrow}>Account</p>
-      <h1 className={L.title}>Bought and booked</h1>
+      <Title className="mt-2">Bought and booked</Title>
       <ul className="mt-6 space-y-3" data-bookings>
         {views.map((v) => (
           <li key={v.id} className={L.card} data-booking={v.id}>

@@ -17,6 +17,7 @@ import { toSummaryLine } from '@/lib/share/plaintext';
 import type { Share, SharedItem } from '@/lib/share/shareable';
 import { BadgeCheck, Clock, Lock, UserPlus } from 'lucide-react';
 import { invitePath } from '@/lib/coach/invite';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -116,7 +117,7 @@ export default async function SharePage({ params }: { params: { token: string } 
         {share.forName ? (
           <p className="mb-1 text-sm text-white/50">For {share.forName}</p>
         ) : null}
-        <h1 className="text-2xl font-semibold text-white">{share.title}</h1>
+        <Title>{share.title}</Title>
         <p className="mt-2 flex items-center gap-1.5 text-sm text-white/55">
           From {share.by.displayName}
           {share.by.credentialed ? (
@@ -143,7 +144,7 @@ export default async function SharePage({ params }: { params: { token: string } 
       </div>
 
       {publicInvite && (
-        <div className="mt-4 rounded-xl border border-[#00E5FF]/25 bg-[#00E5FF]/[0.06] p-4">
+        <div className="mt-4 rounded-xl border border-fel-cyan/25 bg-fel-cyan/[0.06] p-4">
           <p className="flex items-center gap-2 text-sm font-medium text-white">
             <UserPlus className="h-4 w-4 text-[#00E5FF]" />
             Want {share.by.displayName} to program for you?
@@ -153,7 +154,7 @@ export default async function SharePage({ params }: { params: { token: string } 
           </p>
           <Link
             href={invitePath(publicInvite.token)}
-            className="mt-3 inline-block rounded-lg bg-[#00E5FF] px-4 py-2 text-sm font-bold text-[#050505]"
+            className="mt-3 inline-block rounded-lg bg-fel-cyan px-4 py-2 text-sm font-bold text-[#050505]"
           >
             Train with {share.by.displayName}
           </Link>

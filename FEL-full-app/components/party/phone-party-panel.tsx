@@ -58,7 +58,7 @@ export function PhonePartyPanel({ party, client, onLeave }: { party: PartyView; 
           </button>
           {party.captain && (
             <button type="button" data-testid="phone-party-start" disabled={!party.canStart} onClick={() => send('start')}
-              className="rounded-xl bg-[#00E5FF] py-4 text-lg font-black tracking-widest text-[#04202a] disabled:opacity-35">
+              className="rounded-xl bg-fel-cyan py-4 text-lg font-black tracking-widest text-[#04202a] disabled:opacity-35">
               START ▶
             </button>
           )}
@@ -67,7 +67,7 @@ export function PhonePartyPanel({ party, client, onLeave }: { party: PartyView; 
 
       {party.phase === 'results' && (party.captain ? (
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" data-testid="phone-party-rematch" onClick={() => send('rematch')} className="rounded-xl bg-[#00E5FF] py-4 font-black tracking-widest text-[#04202a]">REMATCH</button>
+          <button type="button" data-testid="phone-party-rematch" onClick={() => send('rematch')} className="rounded-xl bg-fel-cyan py-4 font-black tracking-widest text-[#04202a]">REMATCH</button>
           <button type="button" onClick={() => send('lobby')} className="rounded-xl border border-white/20 py-4 font-bold text-white/80">CHANGE GAME</button>
         </div>
       ) : <p className="text-center text-xs text-white/50">The first player picks what’s next.</p>)}

@@ -1,221 +1,225 @@
-## Layout
+# FEL style guide
 
-The root layout, `app/layout.tsx`, is the single place for app-wide providers and global infrastructure.
+Rewritten from the code on 2026-12-26. The code is the authority; where this file and the code disagree, the code wins
+and this file is the bug. The earlier guide (DM Sans, Plus Jakarta Sans, light and dark themes, `bg-primary`) described
+a look the app no longer has.
 
-**Do not remove any existing entries without a reason.** Current infrastructure in the layout:
-
-| Entry | Purpose |
-|-------|---------|
-| `ThemeProvider` | Light/dark mode via `next-themes` |
-| `Toaster` | Global toast notifications via Sonner |
-| `ChunkLoadErrorHandler` | Required — prevents known ChunkLoadError race condition bug |
+The app is dark only. One ink, one card surface, seven accents, two page faces, six type roles, one kit.
 
 ---
 
-## Typography
+## 1. Colour: `lib/design/tokens.ts`
 
-| Role | Font | Tailwind Class | Default Usage |
-|------|------|---------------|-------|
-| Body | DM Sans | `font-sans` | All body text, labels, descriptions |
-| Display | Plus Jakarta Sans | `font-display` | Page titles, hero headings, section headers |
-| Mono | JetBrains Mono | `font-mono` | Code snippets, numeric data, IDs, timestamps |
+Every colour has a name. Use the name; do not write a hex or a white-alpha by hand.
 
-**Size hierarchy:** Use Tailwind's scale. Headings: `text-4xl`→`text-3xl`→`text-2xl`→`text-xl`. Body: `text-base`→`text-sm`. Captions: `text-xs`.
+| Token | Tailwind class stem | Value | Use |
+|---|---|---|---|
+| `bg` | `fel-bg` | `#050505` | the page ink |
+| `surface` | `fel-surface` | `#0c0c11` | the one card material |
+| `surface2` | `fel-surface-2` | `#161d27` | a raised or selected surface |
+| `line` | `fel-line` | `#232c38` | hairlines and card borders |
+| `text` | `fel-text` | `#f2f5f9` | body text |
+| `textSoft` | `fel-soft` | `#c3cad3` | secondary text |
+| `textDim` | `fel-dim` | `#8b97a5` | supporting lines |
+| `textQuiet` | `fel-quiet` | `#7d8794` | the quietest text that still passes 4.5:1 |
+| `cyan` | `fel-cyan` | `#00E5FF` | the app's one action colour, eyebrows, links |
+| `gold` | `fel-gold` | `#FFD700` | coins, wins, warnings that are not errors |
+| `ember` | `fel-ember` | `#FF7A2F` | hoops, heat |
+| `crimson` | `fel-crimson` | `#FF3366` | errors, destructive actions, combat |
+| `emerald` | `fel-emerald` | `#00FF9D` | success, gains |
+| `violet` | `fel-violet` | `#A855F7` | shards, craft |
+| `indigo` | `fel-indigo` | `#7B61FF` | craft, story |
+| `them` | `fel-them` | `#facc15` | the rival side on the HUD only |
+| `info` | `fel-info` | `#9ad7ff` | a quiet HUD read only |
+| `violetText`, `indigoText` | `fel-violet-text`, `fel-indigo-text` | `#ad5ff7`, `#876fff` | violet or indigo as text (the accents themselves fail contrast as text) |
 
-Always use `tracking-tight` on large headings (`text-2xl` and above).
+The four text steps (`TEXT_LADDER`) each clear 4.5:1 on each of the three surfaces; `lib/design/tokens.test.ts` measures it.
 
----
+Do:
 
-## Color System (Design Tokens)
-
-All colors use CSS variables — **never hardcode color values**.
-
-| Token | Purpose |
-|-------|---------|
-| `background` / `foreground` | Page-level bg and text |
-| `card` / `card-foreground` | Card surfaces |
-| `primary` / `primary-foreground` | Brand buttons, links, accents |
-| `secondary` / `secondary-foreground` | Secondary buttons, subtle highlights |
-| `muted` / `muted-foreground` | Disabled states, helper text, subtle backgrounds |
-| `accent` / `accent-foreground` | Hover states, active nav items |
-| `destructive` / `destructive-foreground` | Errors, delete actions |
-| `border` | Borders and dividers |
-| `input` | Form input borders |
-| `ring` | Focus rings |
-
-Usage: `bg-primary`, `text-muted-foreground`, `border-border`, etc.
-
----
-
-## Spacing Scale
-
-Based on an 8px grid. Use these CSS variables or Tailwind equivalents:
-
-| Token | Value | Tailwind |
-|-------|-------|----------|
-| `--spacing-xs` | 4px | `p-1`, `gap-1` |
-| `--spacing-sm` | 8px | `p-2`, `gap-2` |
-| `--spacing-md` | 16px | `p-4`, `gap-4` |
-| `--spacing-lg` | 24px | `p-6`, `gap-6` |
-| `--spacing-xl` | 32px | `p-8`, `gap-8` |
-| `--spacing-2xl` | 48px | `p-12`, `gap-12` |
-| `--spacing-3xl` | 64px | `p-16`, `gap-16` |
-
-**Vary spacing rhythm** — don't use the same gap everywhere. Hero → large gap → content → medium gap → footer.
-
----
-
-## Shadow Scale
-
-| Token | Default Usage |
-|-------|-------|
-| `--shadow-sm` | Subtle card lift, input focus |
-| `--shadow-md` | Cards, dropdowns, popovers |
-| `--shadow-lg` | Modals, elevated panels |
-
-These are CSS variables only — use them directly in inline styles or custom CSS as `var(--shadow-sm)` etc. They are not mapped to Tailwind's `shadow-*` utilities.
-
----
-
-## Border Radius
-
-| Token | Value | Default Usage |
-|-------|-------|-------|
-| `--radius` | 0.625rem | Default (buttons, inputs, cards) |
-| `--radius-sm` | calc(var(--radius) - 4px) | Small elements (badges, chips) |
-| `--radius-lg` | calc(var(--radius) + 4px) | Large containers, hero cards |
-| `--radius-full` | 9999px | Avatars, pills, circular buttons |
-
----
-
-## Animation Timing
-
-| Token | Value | Tailwind Class | Default Usage |
-|-------|-------|---------------|-------|
-| `--duration-fast` | 150ms | `duration-fast` | Hover states, toggles |
-| `--duration-normal` | 250ms | `duration-normal` | Page transitions, reveals |
-| `--duration-slow` | 350ms | `duration-slow` | Complex animations, modals |
-
----
-
-## Layout Components
-
-### `Container` — `@/components/layouts/container`
-Centers content with responsive padding. Props: `size` (`sm`|`md`|`lg`|`xl`|`full`).
 ```tsx
-<Container size="lg">{children}</Container>
+<p className="text-fel-dim">Your week, your bests, your record.</p>
+<div className="border border-fel-line bg-fel-surface" />
+<span className="text-fel-cyan/80" />            // an accent with alpha is fine: the token carries it
 ```
 
-### `Section` — `@/components/layouts/section`
-Vertical spacing wrapper for page sections. Props: `id`, `className`.
+Don't:
+
 ```tsx
-<Section id="features">{children}</Section>
+<p className="text-white/50" />                  // 3.9:1 on the ink: under the floor
+<div className="bg-[#0c0c11]" />                 // the same value, unnamed
+<div style={{ color: '#ffb020' }} />             // amber is not in the set (the Marketplace used to be this)
 ```
 
-### `PageHeader` — `@/components/layouts/page-header`
-Title + description + action buttons. Use at top of every app page.
+For inline styles (a colour built from data, a canvas), import `COLOR` and use `COLOR.cyan`. For a room drawn with
+inline styles, use `HUB_LOOK` (section 5).
+
+### The ratchet
+
+`lib/design/token-ratchet.test.ts` holds the numbers in `lib/design/token-ratchet.json`: the share of colour classes
+that are tokens may only rise (13.2 % at the audit, 23.8 % on 2026-12-26); hex literals, arbitrary colour classes and
+white/black alpha classes may each only fall; no folder may hold more hand-made colours than it did.
+Measure with `npx tsx scripts/probes/quality-audit/token-ratchet.ts`; save a lower baseline with `--write`. Never raise
+the baseline to pass.
+
+### The trap: "the same hex" is not "the same picture"
+
+Tailwind 3.3 writes classes of the same property in class-name order, and when two of them meet on one element the
+later one in the stylesheet wins, whatever order you typed them in. `bg-[#00E5FF]` sorts before `bg-black/40`;
+`bg-fel-cyan` sorts after it. So this element changes colour when the hex is renamed to its token:
+
 ```tsx
-<PageHeader title="Dashboard" description="Overview of your account" actions={<Button>Export</Button>} />
+<div className={`bg-black/40 ${on ? 'bg-[#00E5FF]' : ''}`} />   // black wins today
+<div className={`bg-black/40 ${on ? 'bg-fel-cyan' : ''}`} />    // cyan wins after the "exact" rename
 ```
 
-### `AppShell` — `@/components/layouts/app-shell`
-Sidebar + header + main content. The standard layout for dashboards and admin panels.
+When you migrate a colour, check that no other class of the same property and variant can land on the same element
+(or use one conditional that picks exactly one class). The 2026-12-26 migration left 198 exact matches alone for this
+reason. `components/auth-form.tsx`, `workout-view.tsx`, `soundtrack/soundtrack-dock.tsx`,
+`coach-store/store-offer-links.tsx`, `age-step.tsx` and one line of `signature-view.tsx` are pinned word for word by
+tests and were left too.
+
+---
+
+## 2. Type: `lib/design/type.ts`
+
+Faces are local files loaded with `next/font/local` in `app/layout.tsx` (no network font; `lib/design/fonts.test.ts`
+holds it): Barlow Condensed (`font-display`, `--font-display`) for titles and numbers, IBM Plex Sans (`font-sans`,
+`--font-sans`) for reading, JetBrains Mono (`font-mono`) for columns of figures that must line up, not for labels or
+sentences. A fourth face, Chakra Petch (`--fel-font-display`, the `fel-heading` class and the in-game cards), is the
+older console face: it is still on the start card and the HUD; do not add it to a new page.
+
+Six roles. Use `TYPE.<role>`; do not set a size by hand.
+
+| Role | Phone / wide | What it is |
+|---|---|---|
+| `TYPE.display` | 44 / 64 px, extra-bold, uppercase | a tab's hero title |
+| `TYPE.title` | 30 / 36 px, bold | a page's title |
+| `TYPE.heading` | 20 px, bold, uppercase | a section or a sheet |
+| `TYPE.body` | 16 px | reading text; legal and disclosure text is never smaller |
+| `TYPE.small` | 14 px, medium | a supporting line of at most `MAX_SMALL_WORDS` (12) words |
+| `TYPE.label` | 12 px, semibold, uppercase, tracked | eyebrows, tabs, tags |
+
+`lineSize(text)` picks `small` or `body` by the word count. `NUM` is the class for a big figure.
+
+Do:
+
 ```tsx
-<AppShell sidebar={<nav>...</nav>} header={<div>...</div>}>{children}</AppShell>
+<h2 className={`${TYPE.heading} text-white`}>The feed</h2>
+<p className={`${lineSize(lede)} text-fel-dim`}>{lede}</p>
 ```
 
-### `AuthLayout` — `@/components/layouts/auth-layout`
-Centered card on gradient background. Use for login, signup, onboarding flows.
+Don't:
+
 ```tsx
-<AuthLayout title="Welcome back" description="Sign in to continue">{form}</AuthLayout>
+<h2 className="text-[19px] font-black tracking-wide" />
+<p className="font-mono text-xs" />               // typewriter for a sentence
 ```
 
 ---
 
-## Animation Components — `@/components/ui/animate`
+## 3. Space and shape: `lib/design/space.ts`
 
-| Component | Default Usage | Key Props |
-|-----------|-------|-----------|
-| `FadeIn` | Reveal content on scroll | `delay`, `duration` |
-| `ScaleIn` | Pop-in effect | `delay` |
-| `SlideIn` | Directional entrance | `from` (`top`\|`bottom`\|`left`\|`right`), `delay` |
-| `Stagger` + `StaggerItem` | Sequential reveal for lists/grids | `staggerDelay` |
-| `HoverLift` | Lift effect on hover (cards, links) | — |
-| `PressScale` | Press-down feedback for buttons | — |
-| `SkeletonPulse` | Loading placeholder | `className` (set width/height) |
-
-**Pattern:** Wrap page sections in `FadeIn`, list items in `Stagger`/`StaggerItem`, interactive cards in `HoverLift`.
+`SPACE` (Tailwind steps 1, 2, 3, 4, 6, 8, 12), `LAYOUT` (20 px gutter, 32 px between sections, a 1080 px column),
+`RADII` (12, 16, 20 for a card, 28, pill). Every tap target is at least 44 px (`min-h-11`).
 
 ---
 
-## UI Components — `@/components/ui/`
+## 4. The page frame
 
-### Core
-| Component | Import | Key Props |
-|-----------|--------|-----------|
-| `Button` | `@/components/ui/button` | `variant` (`default`\|`secondary`\|`outline`\|`ghost`\|`destructive`\|`link`\|`glass-dark`\|`glass-light`), `size` (`default`\|`xs`\|`sm`\|`lg`\|`icon`\|`icon-sm`), `loading` (boolean). **`glass-dark`**: for dark/vivid backgrounds. **`glass-light`**: for light/pale backgrounds. **Link**: focus uses underline, not ring. |
-| `Badge` | `@/components/ui/badge` | `variant` (`default`\|`secondary`\|`outline`\|`destructive`) |
-| `Card` | `@/components/ui/card` | `variant` (`default`\|`interactive`\|`glass-dark`\|`glass-dark-interactive`\|`glass-light`\|`glass-light-interactive`\|`ghost`). Composed: `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter`. **Interactive**: always wrap in `<a>` or `<button>` for keyboard access. |
-| `Separator` | `@/components/ui/separator` | `orientation` (`horizontal`\|`vertical`) |
+Every page title goes through the kit. `components/ui/fel/title.scan.test.ts` fails a raw `<h1` outside it; the
+allow-list in that test only shrinks.
 
-### Forms
-| Component | Import |
-|-----------|--------|
-| `Input` | `@/components/ui/input` | `variant` (`default`\|`error`\|`success`\|`ghost`), `size` (`default`\|`sm`\|`lg`) |
-| `Textarea` | `@/components/ui/textarea` | `variant` (`default`\|`error`\|`success`\|`ghost`) |
-| `Label` | `@/components/ui/label` |
-| `Select` | `@/components/ui/select` |
-| `Checkbox` | `@/components/ui/checkbox` |
-| `RadioGroup` | `@/components/ui/radio-group` |
-| `Switch` | `@/components/ui/switch` |
-| `Slider` | `@/components/ui/slider` |
-| `Calendar` | `@/components/ui/calendar` |
-| `DateRangePicker` | `@/components/ui/date-range-picker` |
-| `InputOTP` | `@/components/ui/input-otp` |
-| `Form` | `@/components/ui/form` (react-hook-form integration) |
+| Use | For |
+|---|---|
+| `TabPage` (`components/shell/tab-page.tsx`) | a tab or a page with the standard column: eyebrow, title, lede, optional hero |
+| `HeroHeader` | a full-bleed picture header with one primary action |
+| `PageHeader` | eyebrow, title, lede, an optional back link and aside, inside your own layout |
+| `Title kind="hero" \| "page" \| "sheet"` | just the `<h1>`, at 44/64, 30/36 or 20 px |
 
-### Navigation & Layout
-| Component | Import |
-|-----------|--------|
-| `Tabs` | `@/components/ui/tabs` — `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` |
-| `Accordion` | `@/components/ui/accordion` — `Accordion`, `AccordionItem`, `AccordionTrigger`, `AccordionContent` |
-| `NavigationMenu` | `@/components/ui/navigation-menu` |
-| `Breadcrumb` | `@/components/ui/breadcrumb` |
-| `Pagination` | `@/components/ui/pagination` |
-| `Menubar` | `@/components/ui/menubar` |
-| `ScrollArea` | `@/components/ui/scroll-area` |
-| `Resizable` | `@/components/ui/resizable` |
+```tsx
+<PageHeader eyebrow="Wallet" title="Your balances" lede="Earned by training and playing." back={{ href: '/profile', label: 'Profile' }} />
+<Title kind="sheet">Pause</Title>
+```
 
-### Overlays & Feedback
-| Component | Import |
-|-----------|--------|
-| `Dialog` | `@/components/ui/dialog` |
-| `AlertDialog` | `@/components/ui/alert-dialog` |
-| `Sheet` | `@/components/ui/sheet` — side-panel overlay |
-| `Drawer` | `@/components/ui/drawer` — bottom sheet (great for mobile) |
-| `Popover` | `@/components/ui/popover` |
-| `Tooltip` | `@/components/ui/tooltip` |
-| `HoverCard` | `@/components/ui/hover-card` |
-| `ContextMenu` | `@/components/ui/context-menu` |
-| `DropdownMenu` | `@/components/ui/dropdown-menu` |
-| `Command` | `@/components/ui/command` — command palette / searchable list |
-| `Alert` | `@/components/ui/alert` |
-| `toast` | `import { toast } from 'sonner'` — `toast.success()`, `toast.error()` |
+---
 
-### Data Display
-| Component | Import |
-|-----------|--------|
-| `Table` | `@/components/ui/table` — `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell` |
-| `Avatar` | `@/components/ui/avatar` |
-| `Progress` | `@/components/ui/progress` |
-| `Skeleton` | `@/components/ui/skeleton` |
-| `AspectRatio` | `@/components/ui/aspect-ratio` |
-| `Carousel` | `@/components/ui/carousel` |
+## 5. The kit: `components/ui/fel`
 
-### Misc
-| Component | Import |
-|-----------|--------|
-| `Toggle` | `@/components/ui/toggle` |
-| `ToggleGroup` | `@/components/ui/toggle-group` |
-| `Collapsible` | `@/components/ui/collapsible` |
-| `ThemeToggle` | `@/components/theme-toggle` — light/dark mode switch |
+| Component | Use |
+|---|---|
+| `PrimaryCta` | the one main action of a screen. One a page. Cyan |
+| `Chip` | every secondary action and door |
+| `MediaCard`, `StatCard`, `ListRow` | cards and rows |
+| `SegmentedTabs` | switching views in place |
+| `StatRing`, `BigNumber` | a score, a figure |
+| `EmptyState` | nothing here yet: one line and one way forward |
+| `Skeleton`, `SkeletonGroup` | the shape of what is loading |
+| `PageEnter`, `enterDelay` | the entrance |
+| `LoadingScreen` (`page-states.tsx`) | a route's `loading.tsx` |
+| `ErrorScreen` (`page-states.tsx`) | a route's `error.tsx`: plain words, Retry, a way home, never the error text |
+
+Also part of the system:
+
+- `HUB_LOOK` (`lib/design/hubLook.ts`): the same look as inline styles, built only from the tokens, for rooms drawn
+  with inline styles (the Marketplace and FEL Kitchens).
+- `StoreTabs` (`components/shop/store-tabs.tsx`): the tab row every shop page carries. Tabs come from
+  `lib/nav/store.ts`; a tab whose room is closed is not shown.
+- `PlayLead` (`components/shell/play-lead.tsx`): Play's four tiles, which follow the player (`lib/nav/playLead.ts`).
+
+### Loading and failing
+
+```tsx
+// app/<section>/error.tsx
+'use client';
+export default function Error(p: { error: Error; reset: () => void }) {
+  return <ErrorScreen {...p} homeHref="/train" homeLabel="Back to Train" />;
+}
+```
+
+A `loading.tsx` makes Next stream the page, and a streamed page answers 200 before it can `redirect()` or
+`notFound()`. So a `loading.tsx` may only sit above pages that do neither; `tests/quality/page-states.test.tsx` fails
+one that does. That is why `/play`, `/train` and `/profile` have a failure screen and no loading file today.
+
+---
+
+## 6. Navigation
+
+- A room that is not open is on no menu and still opens by its address. `lib/nav/rooms.ts` is the one list; a menu asks
+  `roomOpen(href)` or filters with `openOnly(items)`. To reopen a room, delete its line.
+- A new link into a closed room without asking the list fails `lib/nav/rooms.test.ts`.
+- The doors under each tab come from `lib/nav/doors.ts`; every page must be reachable (`lib/nav/reachability.test.ts`).
+
+---
+
+## 7. Words
+
+- Plain words. No build-log voice ("schema layer", "server-authoritative", "ledger", "resolve") on a player's page.
+  `scripts/lang-guard-tests.ts` and `tests/quality/copy-sweep.test.ts` hold it.
+- Say a currency or a score in full where it is first met: "Lab Credits", "PRQ: your readiness score".
+- Grades are honest from the first run. An F is an F.
+- Legal, disclosure and consent text is never reworded in a look pass, and is never under 16 px.
+- No `[OWNER`, `[PLACEHOLDER]` or debug marker reaches a visitor:
+  `tests/public-pages/no-markers-any-public-route.test.tsx` draws every public route.
+- New on-screen strings in a converted folder go in `messages/en/*.json` and through `t()`
+  (`tests/i18n-ratchet.test.ts`).
+
+---
+
+## 8. Before you call a look change done
+
+Take before and after pictures at 390 x 844, 844 x 390 and 1440 x 900 with
+`scripts/probes/visual-pass/screens-static.mts <outDir> --port=N --only=scene,scene`, and open them. For a change that
+should not be visible, diff the two sets: the rig's own noise is about 0.016 % of pixels.
+
+A new look that the owner has not seen ships behind a knob at 0 (`lib/ui/firstRun.ts`, `lib/feel-panel/knobs.ts`), as
+`ui.oneStartCard` does.
+
+---
+
+## 9. Infrastructure in the root layout
+
+`app/layout.tsx` is the one place for app-wide providers and chrome. Do not remove an entry without a reason. Today it
+mounts: `Providers` (session), `ChunkLoadErrorHandler` (prevents a known chunk-load race), `Toaster`, `StatusRail` and
+`TabBar` (the top bar and the tabs), `NavScrollTop`, `ServiceWorkerRegistrar`, `InstallPrompt`, `PartyDock`,
+`SoundtrackDock`, `CityBackChip` and `AttributionCapture`.

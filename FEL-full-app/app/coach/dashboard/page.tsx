@@ -17,6 +17,7 @@ import { readCoachPlan } from '@/lib/coach-business/planServer';
 import { planDb } from '@/lib/coach-business/server';
 import { sellerNeedsBirthYear } from '@/lib/seller/server';
 import { SellerBirthYearPrompt } from '@/components/seller/birth-year-prompt';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +46,7 @@ export default async function DashboardPage() {
   const earned = bookings.filter((b) => b.status === 'PAID').reduce((n, b) => n + (b.priceCents - b.platformFeeCents - b.stripeFeeCents), 0);
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 text-white">
-      <h1 className="text-2xl font-black">Today</h1>
+      <Title>Today</Title>
       <p className="mt-2 text-sm">All times Pacific.</p>
       {askYear ? <SellerBirthYearPrompt next="/coach/dashboard" /> : null}
       <p className="mt-2 text-sm"><Link className="underline" href="/coach/dashboard/settings">Hours and days off</Link></p>

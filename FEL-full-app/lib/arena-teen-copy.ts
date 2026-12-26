@@ -30,10 +30,10 @@ export const TEEN_ARENA_COPY = {
   olderCancel: 'CANCEL AND GET LAB CREDITS BACK',
   olderCancelled: 'Canceled. Your Lab Credits are back.',
   olderPlay: 'Play it to finish it.',
-  birthYearBanner: 'Add your birth year to see every Arena option. Until then you can play free practice duels.',
+  birthYearBanner: 'Add your birth year to see every Practice Duels option. Until then you can play free practice duels.',
   birthYearLink: 'Add birth year',
   // end-of-run card (components/games/end-screen/outcome-cards.tsx ArenaCard, practice branch)
-  resultTitle: 'PRACTICE ARENA',
+  resultTitle: 'PRACTICE DUELS',
   resultPending: 'Score saved. Your rival is finishing.',
   resultWon: (n: number) => `You won! Prize: +${n} Lab Credits`,
   resultWonCapped: 'You won! You reached today\u2019s prize limit, so no prize this time.',

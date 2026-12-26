@@ -91,7 +91,7 @@ export function MetricsDashboard() {
         <button
           onClick={recompute}
           disabled={recomputing}
-          className="inline-flex items-center gap-2 rounded-md border border-[#00E5FF]/40 px-3 py-1.5 font-mono text-xs text-[#00E5FF] transition-colors hover:bg-[#00E5FF]/10 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-md border border-fel-cyan/40 px-3 py-1.5 font-mono text-xs text-fel-cyan transition-colors hover:bg-fel-cyan/10 disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${recomputing ? 'animate-spin' : ''}`} />
           {recomputing ? 'Recomputing…' : 'Recompute (14d)'}
