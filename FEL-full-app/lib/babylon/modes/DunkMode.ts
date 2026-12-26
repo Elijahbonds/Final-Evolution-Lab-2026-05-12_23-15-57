@@ -2471,7 +2471,7 @@ export const DunkMode: ModeDefinition = (() => {
         if (!hangSlowMoLatch && prevClip < EASTBAY_TIMING.rise && clipTime >= EASTBAY_TIMING.rise) {
           if (!whole.on) {   // (a whole take slows the world itself)
             hangSlowMoLatch = true;
-            hangSlowEnd = ctx.juice.slowMo(0.4, 400, { gameplay: true });   // HOTFIX (2026-09-24): the flight clock above rides this — reduced motion keeps it whole, so the slam window never moves
+            ctx.juice.slowMo(0.4, 400, { gameplay: true }); hangSlowEnd = ctx.juice.endLastSlowMo;   // HOTFIX (2026-09-24): the flight clock above rides this — reduced motion keeps it whole, so the slam window never moves
           }
           hangSlowMoLatch = true;
           ctx.camDirector.pulse(0.4, 0.45); // ~13% soft push-in; rimCamCut stays the one hard cut
