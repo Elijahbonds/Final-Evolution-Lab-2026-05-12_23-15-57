@@ -1,0 +1,5 @@
+The skin tone rule for the finished players (F1 of the owner's "fix the faces and the arms", 2026-12-26). Kept here so a restart cannot lose it; it is
+NOT landed. lib/babylon/core/heroOnePaint.ts belongs to lane/builder-bar, which will take the setting that wins.
+round1-rejected.patch  against finish-release 374c72a47. Seen in the 1v1: right on brows, beard, lips; turned tan brick red and brown burgundy. Do not use.
+make-round2.py         writes round two onto builder-bar's file as of 512b12b27:  python3 make-round2.py <in.ts> <out.ts> HUE BLOOD DEEPKEEP DEEPCON GLOW FILL
+                       settings being pictured: v1 0.40 1.5 0.40 1.20 1.5 1.15 | v2 0.50 1.5 0.35 1.10 2.2 1.30 | v3 0.45 1.8 0.30 1.05 3.0 1.45
