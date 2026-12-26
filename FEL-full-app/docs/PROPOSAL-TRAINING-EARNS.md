@@ -4,7 +4,11 @@
 looks, season progress): **"Yes, graded reps earn in-game progress"**. The card's condition: honest grades only, and no
 pay for unverified reps.
 
-One piece was built, wired to nothing: a pure rule, `trainingEarn()` (`lib/rewards/trainingEarn.ts`, 23 tests). Its
+**Decided the same day** (owner, "Fitness service card 3"), asked what it should pay and to whom: **"XP per completed
+session, daily cap; teens by training day only"**. Sections 4 to 9 below are written to that answer. The earlier
+per-rep draft of this plan is replaced.
+
+One piece is built, wired to nothing: a pure rule, `trainingEarn()` (`lib/rewards/trainingEarn.ts`, 34 tests). Its
 switch is 0 and no route, page or payout imports it. Every number in it is a placeholder for the owner (§8).
 
 ---
@@ -87,34 +91,46 @@ exist.
 little for it, to cap it low, and to let nothing it pays decide a game. Then a cheat gains almost nothing, and nobody
 is told a guess is a fact.
 
-assumption: the owner's "graded reps" means level 1. If it means level 2 only (a coach saw it), far fewer reps pay
-and the rule gets simpler.
+assumption: the owner's "graded reps" means level 1. If it means level 2 only (a coach saw it), far fewer sessions
+pay and the rule gets simpler.
 
 ---
 
-## 4. Earning table: three options
+## 4. What pays: a completed session
 
-| | A. Flat per counted rep (**recommended**) | B. Flat, plus a bonus for a rep with no fault | C. By the set's score |
-|---|---|---|---|
-| A rep pays when | read, and seen clearly | the same | the same |
-| Pay | the same for every paid rep | more for a clean rep | more for a higher score |
-| For | Simple. Nobody is paid to fight the camera or to do fewer, "safer" looking reps | Rewards good form, which is the point of the product | The closest to "graded" |
-| Against | Form does not change pay | A fault the camera imagined costs the player XP: the score is a sorting aid, and paying on it treats it as a measurement | The same, more so; and it invites tuning the phone's position to please the grader |
+**Decided: XP per completed session, with a daily cap.** Not per rep.
 
-The rule that was built does A, and can do B by setting one number (`CLEAN_BONUS_XP`, 0 today). C is not built.
+**What "completed" means, exactly** (the rule's own definition, pinned by tests):
 
-**Placeholders in the rule** (every one is the owner's to set, §8):
+1. A session is the plan's **graded sets**: the sets of a movement the camera can grade (squat, lunge, hip hinge and
+   push-up today). Sets the camera cannot grade are outside this rule. They neither help nor block.
+2. A rep **counts** when the camera's audit read it in its view and the camera saw the body clearly while it happened
+   (at or over the confidence floor's 0.5). A rep that was counted but not read, or seen under the line, or with no
+   number, does not count. Only a set's first 60 reps are looked at.
+3. A set is **done** when its counted reps reach **80% of its planned reps, rounded up** (8 of 10; 4 of 5; 10 of 12).
+   The share is under 100% because the camera misses real reps. It is a placeholder for the owner.
+4. The session is **completed** when it has at least one graded set and **every** graded set is done.
+
+A rep's form never changes the answer. A rep with faults counts like a clean one, because the score is a sorting aid
+and paying on it would treat it as a measurement.
+
+**What it pays** (placeholders, §8):
 
 | What | Placeholder | For scale |
 |---|---|---|
-| Account XP for one paid rep | 1 | A training day pays 20 once; level 2 costs 500; one game run pays 650 to 6,000 |
-| Season XP for one paid rep | 1 | A daily goal pays 100; a tier costs about 500 |
-| Bonus for a clean rep | 0 | |
-| Most reps that pay in a day | 100 | About three or four full sets |
-| Most XP from reps in a day (account XP, and the same of season XP) | 100 | 0.2% of the account's daily XP cap of 50,000 |
+| Account XP for a completed session | 50 | A training day pays 20 once; level 2 costs 500; one game run pays 650 to 6,000 |
+| Season XP for a completed session | 50 | A daily goal pays 100; a tier costs about 500 |
+| Sessions that pay in one day (the daily cap) | 1 | |
+| Share of a set's planned reps the camera must count | 80% | |
 
-**Looks.** The rule pays no look. Looks for training already exist by training weeks (the Training Kit). The proposal
-is to keep looks there, where the unit is a week of showing up, and not to hang a look on a rep count.
+A session that is not completed pays nothing from this rule. There is no part pay.
+
+**Looks.** The rule pays no look. Looks for training already exist by training weeks (the Training Kit), where the unit
+is a week of showing up. This proposal leaves them there.
+
+**How it sits with the training day.** An adult who completes a session has also trained that day, so the existing
+training day pays its 20 XP as well. assumption: the two add (70 XP on such a day with the placeholders). If the owner
+wants the session pay to replace the day's 20, that is one line where it is wired.
 
 ---
 
@@ -122,40 +138,39 @@ is to keep looks there, where the unit is a week of showing up, and not to hang 
 
 Built into `trainingEarn()` and pinned by its tests.
 
-1. **No pay for a rep the camera did not read or did not see clearly.** Not read: 0. Seen under the confidence
-   floor's 0.5, or no number given: 0. These reps are reported back as "not read", never as bad reps.
-2. **Daily caps**, on reps and on XP, whatever is claimed. A count of today's pay that cannot be trusted reads as
-   "cap reached".
-3. **A set pays at most its first 60 reps** (the set reader's own limit).
+1. **No pay for work the camera did not read.** A rep that was not read, or not seen clearly, does not count towards
+   a set. A session made of such reps is not completed and pays nothing.
+2. **A daily cap**, whatever is claimed. A count of today's paid sessions that cannot be trusted reads as "cap
+   reached".
+3. **A set is looked at up to its first 60 reps** (the set reader's own limit), and a planned count that is not a
+   whole number from 1 to 60 can never be done.
 4. **No pressure mechanics, for anyone.** No streak in the rule, no multiplier for coming back, no decay, no loss. A
    day off costs nothing; yesterday is not an input. A test fails if those words enter the file.
-5. **Nothing that wins a game.** The result holds account XP and season XP and no other field. It cannot pay Lab
+5. **Nothing that wins a game.** The result holds account XP and season XP and no other pay. It cannot pay Lab
    Credits, shards, hoops upgrade points, a rating or a ladder place.
-6. **Under-18 and unknown age: nothing, until the owner says so** (§6).
+6. **A teen earns nothing from this rule, and there is no option that changes that** (§6). Unknown age: nothing.
 7. **The switch ships at 0.**
 
 ---
 
 ## 6. Teens
 
-The card's rule: teens get no pressure mechanics and no streak-loss. Rule 4 above gives that to everyone.
+**Decided: teens earn by the training day only.**
 
-A harder question sits underneath. For an under-18, **nothing the camera reads is saved** today, and that is a
-deliberate privacy rule. Paying XP for camera-counted reps means the server keeps, at the least, "this account did N
-counted reps today". That is a number worked out from the camera.
+That is the rule that already exists and already runs for them (`lib/training-day/server.ts`): 20 account XP once a
+day for a training day, the "Train today" goal, and the Training Kit looks by training weeks. It reads rows the server
+already has, and keeps nothing the camera read.
 
-| Option | What a teen gets | What is kept |
-|---|---|---|
-| **T1. Teens earn by the day only, as now** (**recommended until counsel answers**) | The training day's 20 XP, the "Train today" goal, the Training Kit. No per-rep pay | Nothing new |
-| T2. Teens earn per rep like adults | The same table | A daily count of camera-counted reps for a minor |
-| T3. Teens see reps "earn" on the device only | A device-only tally that never reaches the account | Nothing on the server; but it is not real game progress, so it must not be worded as if it were |
+`trainingEarn()` answers a teen with nothing and the reason `teen_training_day`. It does not count a teen's sets at
+all. The earlier draft had a switch that could let teens earn per rep; it is removed, and a test fails if it comes
+back. The training-day code was not touched.
 
-The rule ships T1: `teenPays` is false, and an unknown age never earns. Questions 52 and 53 in
-`docs/LEGAL-REVIEW-PACK.md` §B9 ask counsel about rewards tied to camera data and about pressure on minors.
+Why this is the careful choice: for an under-18, nothing the camera reads is saved today, which is a deliberate
+privacy rule. Paying on camera-counted work would mean the server keeping a number worked out from a minor's camera.
 
-Also for adults: Privacy §5 says health data "never earns Lab Credits, shards or any other reward". Camera reps are
-not what that section calls health data, but the sentence is close enough that counsel should read the two together
-(question 52).
+Still for counsel (`docs/LEGAL-REVIEW-PACK.md` §B9, questions 52 and 53): for adults, Privacy §5 says health data
+"never earns Lab Credits, shards or any other reward". Camera-read training is not what that section calls health
+data, but the sentence is close enough that the two should be read together.
 
 ---
 
@@ -164,33 +179,34 @@ not what that section calls health data, but the sentence is close enough that c
 - Account XP sets a **level**, which is shown, and does not make a player stronger in a match. Season XP moves the
   **season pass**, which pays looks and Lab Credits by tier. Not verified in this pass: that no competitive mode
   reads the level for matchmaking or strength. Check before switching on.
-- Training reps must never pay what decides a game: hoops upgrade points, Creator ceilings, ladder rating, Practice
-  Duels. The rule cannot (rule 5). The training **day** already pays 3 hoops points inside the daily 10; this
-  proposal adds none.
-- The season pass pays Lab Credits at some tiers, so season XP is a slow path to Lab Credits. With the placeholder
-  cap, a full day of reps is about a fifth of one tier.
-- The placeholder day cap is 0.2% of the account's daily XP cap, so a cheat who claims the cap every day gains less
-  than one extra game session a day would.
+- Training must never pay what decides a game: hoops upgrade points, Creator ceilings, ladder rating, Practice Duels.
+  The rule cannot (rule 5). The training **day** already pays 3 hoops points inside the daily 10; this proposal adds
+  none.
+- The season pass pays Lab Credits at some tiers, so season XP is a slow path to Lab Credits. With the placeholders, a
+  completed session is about a tenth of one tier.
+- With the placeholders the most a day can pay is 50 XP, 0.1% of the account's daily XP cap of 50,000 and less than a
+  tenth of one ordinary game run. A cheat who claims it every day gains almost nothing.
 
 ---
 
 ## 8. What the owner sets
 
-**Feel numbers** (all in `lib/rewards/trainingEarn.ts`, marked `assumption:`):
+**Feel numbers** (all in `lib/rewards/trainingEarn.ts`, marked `assumption:`; none has been felt in play):
 
-1. XP per paid rep (`XP_PER_REP`, 1).
-2. Season XP per paid rep (`SEASON_XP_PER_REP`, 1).
-3. Clean-rep bonus (`CLEAN_BONUS_XP`, 0): option A or B.
-4. Daily rep cap (`DAILY_REP_CAP`, 100).
-5. Daily XP cap from reps (`DAILY_XP_CAP_TRAINING`, 100).
+1. XP for a completed session (`XP_PER_SESSION`, 50).
+2. Season XP for a completed session (`SEASON_XP_PER_SESSION`, 50).
+3. Sessions that pay in a day (`SESSIONS_PER_DAY`, 1).
+4. The share of a set's planned reps the camera must count (`SET_DONE_SHARE`, 0.8).
 
 **Calls:**
 
-6. Does "graded" mean counted by the camera (level 1) or seen by a coach (level 2)?
-7. Teens: T1, T2 or T3.
-8. The on-screen words. Draft: "12 reps counted by the camera · +12 XP" and "3 reps not read: move closer, or add
-   more light". Never "verified". Never a word that blames the athlete for a rep the camera missed.
-9. Does a rep done in a coach's live session pay the same as one done alone?
+5. Does "graded" mean counted by the camera (level 1) or seen by a coach (level 2)?
+6. Does the session pay add to the training day's 20 XP, or replace it?
+7. A session with no graded set (all mobility, say) pays nothing here and still earns the training day. Is that right?
+8. The on-screen words. Draft: "Session complete · +50 XP" and, when a set fell short, "Set 2: 6 of 10 reps read.
+   Move closer, or add more light." Never "verified". Never a word that blames the athlete for a rep the camera
+   missed.
+9. Does a session done in a coach's live session, or in a group session, pay the same as one done alone?
 
 ---
 
@@ -200,12 +216,13 @@ not what that section calls health data, but the sentence is close enough that c
 |---|---|---|
 | 1 | The owner's numbers and calls in §8 | **Owner** |
 | 2 | Counsel on questions 52 and 53 | **Counsel** |
-| 3 | A place for "today's paid reps". It fits the pattern the training day uses: one zero-amount ledger row a day, keyed `training_reps:<day>:<user>`, with the counts in its metadata. `assumption:` that needs **no schema change**; not proven here | Build; check the claim first |
+| 3 | A place for "today's paid sessions". It fits the pattern the training day uses: one zero-amount ledger row a day, keyed `training_session:<day>:<user>`. `assumption:` that needs **no schema change**; not proven here | Build; check the claim first |
 | 4 | "How clearly seen" for a rep. The set reader does not give it today; the confidence floor's per-frame read has to be carried onto each rep (the rule's `seen` input) | Build, in the Mirror's files |
-| 5 | A claim route: the phone sends the set's reps (read, seen, fault count, times), the server applies plausibility checks and `trainingEarn()`, and pays inside the existing daily XP cap in one transaction | Build, behind a switch that ships off |
-| 6 | The switch moves to `lib/rewards/switches.ts` as `rewards.trainingEarn`, default 0, with its feel-panel row | Build |
-| 7 | A real-database test of the claim under repeated and simultaneous calls, as the training day has | Build |
-| 8 | Switch on | **Owner** |
+| 5 | The plan's graded sets and their planned reps, handed to the rule from the programme the session came from | Build |
+| 6 | A claim route: the phone sends each graded set's reps (read, seen), the server applies plausibility checks and `trainingEarn()`, and pays inside the existing daily XP cap in one transaction. Adults only; a teen's phone never calls it | Build, behind a switch that ships off |
+| 7 | The switch moves to `lib/rewards/switches.ts` as `rewards.trainingEarn`, default 0, with its feel-panel row | Build |
+| 8 | A real-database test of the claim under repeated and simultaneous calls, as the training day has | Build |
+| 9 | Switch on | **Owner** |
 
 ## Not verified
 
@@ -213,3 +230,5 @@ not what that section calls health data, but the sentence is close enough that c
 - "No schema change" in step 3 is an assumption from how the training day is stored.
 - That level and season XP give no competitive edge was not traced through every mode.
 - The placeholder numbers were not felt in play. They are sized from the constants named above and nothing else.
+- Whether 80% is the right share was not measured against how many real reps the camera misses. The Mirror's fixtures
+  could answer that; it was not run.

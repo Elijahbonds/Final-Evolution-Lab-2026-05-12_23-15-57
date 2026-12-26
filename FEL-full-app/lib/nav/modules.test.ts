@@ -109,7 +109,7 @@ const NOT_IMPORTED: Record<string, string> = {
   // by the change that wires its module. Their own tests pin that nothing imports them yet.
   'lib/coach-store/premiumCoaching.ts': 'premium coaching as data only ($199, 25 places, sellable false, no Stripe id) and the pure places rule; no checkout reads it until the owner writes the offer and creates the price (docs/SWITCH-ON-SESSION.md 3.4)',
   'lib/reminders/eligibility.ts': 'the rule for whether a reminder may be sent (never under 18 or unknown age; quiet hours; daily limit), REMINDERS_ENABLED false; there is no push code or sender yet (docs/PROPOSAL-INSTALLABLE-APP.md)',
-  'lib/rewards/trainingEarn.ts': 'what camera-read reps would earn, TRAINING_EARN_ON 0, wired to no payout; the numbers and the teen call are the owner\'s (docs/PROPOSAL-TRAINING-EARNS.md)',
+  'lib/rewards/trainingEarn.ts': 'what a completed, camera-read training session would earn (adults; teens stay on the training day), TRAINING_EARN_ON 0, wired to no payout; the numbers and the teen call are the owner\'s (docs/PROPOSAL-TRAINING-EARNS.md)',
   'lib/library-words/shape.ts': 'the shape and approval gate for rewritten exercise words; no words file exists and the apply script is the library lane\'s to write (docs/LIBRARY-WORDS-PIPELINE.md)',
 };
 

@@ -1,55 +1,60 @@
 /**
- * lib/rewards/trainingEarn.ts — what a set of camera-read reps would earn in the game (owner, 2026-12-26: "Yes, graded
- * reps earn in-game progress"; honest grades only, no pay for unverified reps).
+ * lib/rewards/trainingEarn.ts — what a completed training session would earn in the game.
+ *
+ * Owner, 2026-12-26: "Yes, graded reps earn in-game progress" (honest grades only, no pay for unverified reps), then,
+ * asked what it should pay and to whom: "XP per completed session, daily cap; teens by training day only".
  *
  * GROUNDWORK. WIRED TO NOTHING. No route, page or payout imports this file, and TRAINING_EARN_ON is 0, so even a
- * caller would get nothing. The plan, the options and the numbers the owner must set are docs/PROPOSAL-TRAINING-EARNS.md.
- * When it is wired, the switch moves to lib/rewards/switches.ts as `rewards.trainingEarn` with its feel-panel row, the
- * way every other reward switch is held.
+ * caller would get nothing. The plan and the numbers the owner must set are docs/PROPOSAL-TRAINING-EARNS.md. When it is
+ * wired, the switch moves to lib/rewards/switches.ts as `rewards.trainingEarn` with its feel-panel row.
  *
- * WHAT PAYS
- *   A rep pays only when ALL of these hold:
- *     - the camera's audit READ it in its view (RepWindow.read, lib/coach/formReview/reader.ts). A rep that was counted
- *       but not read is never paid, exactly as it is never scored and never called clean (./score.ts);
- *     - the camera saw the body clearly while it happened: `seen` at or over MIN_SEEN (the confidence floor's own
- *       line, lib/pose/confidenceFloor.ts CONFIDENCE_FLOOR). No number, or a low one, pays nothing;
- *     - it is inside the set's first MAX_SET_REPS reps (a capture that counts more is not a set).
- *   Every paid rep pays the same. A rep's form score does not change its pay by default (CLEAN_BONUS_XP is 0): the
- *   score is "a sorting aid, not a measurement", and paying for it would pay people to argue with the camera.
+ * WHAT "COMPLETED" MEANS, EXACTLY
+ *   A session is the plan's GRADED SETS: the sets of a movement the camera can grade (squat, lunge, hip hinge,
+ *   push-up today). Sets the camera cannot grade are not part of this rule: they neither help nor block.
+ *     - A rep COUNTS when the camera's audit READ it in its view (RepWindow.read, lib/coach/formReview/reader.ts) and
+ *       the camera saw the body clearly while it happened (`seen` at or over MIN_SEEN, the confidence floor's own
+ *       line). A rep that was counted but not read, or seen under the line, or with no number, does not count.
+ *       Only a set's first MAX_SET_REPS reps are looked at.
+ *     - A set is DONE when its counted reps reach SET_DONE_SHARE of its planned reps, rounded up (8 of 10 at 0.8).
+ *       The share is under 1 because the camera misses real reps; it is the owner's number.
+ *     - The session is COMPLETED when it has at least one graded set and EVERY graded set is done.
+ *   A rep's form never changes the answer: a rep with faults counts like a clean one. The score is "a sorting aid,
+ *   not a measurement" (lib/coach/formReview/score.ts), and paying on it would pay people to argue with the camera.
+ *
+ * WHAT IT PAYS, AND TO WHOM
+ *   - An ADULT: XP_PER_SESSION account XP and SEASON_XP_PER_SESSION season XP for a completed session, at most
+ *     SESSIONS_PER_DAY times a day. A session that is not completed pays nothing: there is no part pay.
+ *   - A TEEN: nothing from this rule, ever. A teen earns by the training day only, the rule that already exists
+ *     (lib/training-day/server.ts: 20 XP once a day, no camera numbers kept). This file does not touch it.
+ *   - UNKNOWN AGE: nothing.
  *
  * WHAT IT CAN NEVER DO
- *   - Pay anything but account XP and season XP. The result has those two numbers and no other, so it cannot touch
- *     Lab Credits, shards, a ladder, a rating, a stat or a hoops upgrade point: nothing that wins a game.
- *   - Take anything away. There is no streak in it, no multiplier for coming back, no decay and no loss: a day off
- *     costs nothing. That holds for everyone, and it is the whole of the teen rule here.
- *   - Pay past the day's caps (reps and XP), whatever is claimed.
- *   - Pay an under-18 or an unknown age, until the owner says so (`teenPays`, false). Nothing read by the camera is
- *     saved for a teen today, so there is no honest record to pay from; the proposal explains the choice.
+ *   - Pay anything but account XP and season XP: nothing that wins a game.
+ *   - Take anything away. No streak, no multiplier for coming back, no decay, no loss. Yesterday is not an input.
+ *   - Pay past the daily cap, whatever is claimed.
  *
  * EVERY NUMBER IS A PLACEHOLDER for the owner (assumption:, listed in the proposal).
  *
  * Pure: no DOM, no database, no clock.
  */
 
-/** The switch. 0: nothing is earned. 1: the table below applies. */
+/** The switch. 0: nothing is earned. 1: the rule below applies. */
 export const TRAINING_EARN_ON = 0;
 
-/** assumption: account XP for one paid rep. A training day already pays 20 XP once (lib/training-day/core.ts). */
-export const XP_PER_REP = 1;
-/** assumption: season-pass XP for one paid rep. */
-export const SEASON_XP_PER_REP = 1;
-/** assumption: extra account XP for a paid rep the audit read with no fault. 0: form does not change pay. */
-export const CLEAN_BONUS_XP = 0;
-/** assumption: the most reps that pay in one day. */
-export const DAILY_REP_CAP = 100;
-/** assumption: the most account XP training reps pay in one day (and the same again of season XP). */
-export const DAILY_XP_CAP_TRAINING = 100;
+/** assumption: account XP for one completed session. A training day already pays 20 once (lib/training-day/core.ts). */
+export const XP_PER_SESSION = 50;
+/** assumption: season-pass XP for one completed session. A daily goal pays 100. */
+export const SEASON_XP_PER_SESSION = 50;
+/** assumption: the most sessions that pay in one day. The daily cap. */
+export const SESSIONS_PER_DAY = 1;
+/** assumption: the share of a set's planned reps the camera must count for the set to be done. */
+export const SET_DONE_SHARE = 0.8;
 /** The most reps one set may hold: lib/coach/formReview/reader.ts MAX_SET_REPS (a test keeps the two equal). */
 export const MAX_SET_REPS = 60;
 /** How clearly the camera must have seen the body: lib/pose/confidenceFloor.ts CONFIDENCE_FLOOR (a test keeps them equal). */
 export const MIN_SEEN = 0.5;
 
-/** Who is training. Unknown is treated as a teen everywhere. */
+/** Who is training. */
 export type EarnBand = 'adult' | 'teen' | 'unknown';
 
 /** One rep, as the set reader closed it. */
@@ -58,89 +63,91 @@ export interface EarnRep {
   read: boolean;
   /** How clearly the camera saw the body during the rep, 0 to 1. null: not known. */
   seen: number | null;
-  /** The audit's faults on the rep. Only its length is used, and only for the clean bonus. */
-  faults?: readonly string[];
+}
+
+/** One graded set of the plan, with what the camera read. */
+export interface EarnSet {
+  /** Reps the plan asked for in this set. A whole number from 1 to MAX_SET_REPS. */
+  planned: number;
+  /** The reps the set reader closed, in order. */
+  reps: readonly EarnRep[];
 }
 
 export interface EarnInput {
-  reps: readonly EarnRep[];
+  /** The plan's graded sets. Sets the camera cannot grade are left out by the caller. */
+  sets: readonly EarnSet[];
   band: EarnBand;
-  /** What training reps have already paid this person today. */
-  today: { reps: number; xp: number; seasonXp: number };
+  /** Sessions this rule has already paid this person today. */
+  paidToday: number;
   /** Defaults to TRAINING_EARN_ON. */
   on?: number;
-  /** The owner's call, default false: do under-18s earn from camera reps at all? Unknown age never does. */
-  teenPays?: boolean;
   table?: Partial<EarnTable>;
 }
 
-export interface EarnTable {
-  xpPerRep: number; seasonXpPerRep: number; cleanBonusXp: number; dailyRepCap: number; dailyXpCap: number;
-}
+export interface EarnTable { xpPerSession: number; seasonXpPerSession: number; sessionsPerDay: number; setDoneShare: number }
 
 export const DEFAULT_EARN_TABLE: EarnTable = {
-  xpPerRep: XP_PER_REP, seasonXpPerRep: SEASON_XP_PER_REP, cleanBonusXp: CLEAN_BONUS_XP,
-  dailyRepCap: DAILY_REP_CAP, dailyXpCap: DAILY_XP_CAP_TRAINING,
+  xpPerSession: XP_PER_SESSION, seasonXpPerSession: SEASON_XP_PER_SESSION, sessionsPerDay: SESSIONS_PER_DAY, setDoneShare: SET_DONE_SHARE,
 };
 
-export type EarnWhy = 'paid' | 'off' | 'age' | 'nothing_read' | 'daily_cap';
+export type EarnWhy = 'paid' | 'off' | 'age' | 'teen_training_day' | 'no_graded_work' | 'not_completed' | 'daily_cap';
 
-/** What a set earns. Two numbers that pay, and the counts that explain them. Nothing else, on purpose. */
+/** What a session earns. Two numbers that pay, and what explains them. Nothing else, on purpose. */
 export interface EarnResult {
   xp: number;
   seasonXp: number;
-  /** Reps that paid. */
-  paidReps: number;
-  /** Reps that did not pay because the camera did not read them or did not see clearly. */
-  unreadReps: number;
-  /** Reps that would have paid but for a cap (the set's or the day's). */
-  cappedReps: number;
+  completed: boolean;
+  setsDone: number;
+  setsPlanned: number;
   why: EarnWhy;
 }
 
 const whole = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
 
-/** Does this rep count for pay? Read, and seen clearly. */
-export function repPays(r: EarnRep | null | undefined): boolean {
+/** Does this rep count? Read, and seen clearly. */
+export function repCounts(r: EarnRep | null | undefined): boolean {
   return !!r && r.read === true && typeof r.seen === 'number' && Number.isFinite(r.seen) && r.seen >= MIN_SEEN && r.seen <= 1;
+}
+
+/** Reps a set needs counted to be done: the share of the planned reps, rounded up. 0 means the set can never be done. */
+export function repsNeeded(planned: unknown, share: number = SET_DONE_SHARE): number {
+  if (typeof planned !== 'number' || !Number.isInteger(planned) || planned < 1 || planned > MAX_SET_REPS) return 0;
+  if (typeof share !== 'number' || !Number.isFinite(share) || share <= 0 || share > 1) return 0;
+  // The small subtraction keeps 0.8 x 10 at 8 rather than 9 (floating point).
+  return Math.max(1, Math.ceil(planned * share - 1e-9));
+}
+
+/** Is this set done? See the header. */
+export function setDone(s: EarnSet | null | undefined, share: number = SET_DONE_SHARE): boolean {
+  if (!s || !Array.isArray(s.reps)) return false;
+  const need = repsNeeded(s.planned, share);
+  if (need === 0) return false;
+  return s.reps.slice(0, MAX_SET_REPS).filter(repCounts).length >= need;
+}
+
+/** Is the session completed? At least one graded set, and every graded set done. */
+export function sessionCompleted(sets: readonly EarnSet[] | null | undefined, share: number = SET_DONE_SHARE): { completed: boolean; setsDone: number; setsPlanned: number } {
+  const list = Array.isArray(sets) ? sets : [];
+  const setsDone = list.filter((s) => setDone(s, share)).length;
+  return { completed: list.length > 0 && setsDone === list.length, setsDone, setsPlanned: list.length };
 }
 
 /** The whole rule. See the header. */
 export function trainingEarn(i: EarnInput): EarnResult {
-  const reps = Array.isArray(i.reps) ? i.reps : [];
-  const nothing = (why: EarnWhy, unreadReps = 0, cappedReps = 0): EarnResult => ({ xp: 0, seasonXp: 0, paidReps: 0, unreadReps, cappedReps, why });
-  if (!((i.on ?? TRAINING_EARN_ON) >= 1)) return nothing('off');
-  if (i.band !== 'adult' && !(i.band === 'teen' && i.teenPays === true)) return nothing('age');
+  const none = (why: EarnWhy, c = { completed: false, setsDone: 0, setsPlanned: 0 }): EarnResult => ({ xp: 0, seasonXp: 0, ...c, why });
+  if (!((i.on ?? TRAINING_EARN_ON) >= 1)) return none('off');
+  if (i.band === 'teen') return none('teen_training_day');
+  if (i.band !== 'adult') return none('age');
 
   const t: EarnTable = { ...DEFAULT_EARN_TABLE, ...(i.table ?? {}) };
-  const xpPerRep = whole(t.xpPerRep), seasonPerRep = whole(t.seasonXpPerRep), bonus = whole(t.cleanBonusXp);
-  const repCap = whole(t.dailyRepCap), xpCap = whole(t.dailyXpCap);
-
-  const inSet = reps.slice(0, MAX_SET_REPS);
-  const good = inSet.filter(repPays);
-  const unreadReps = inSet.length - good.length;
-  const overSet = reps.length - inSet.length;
-  if (good.length === 0) return nothing('nothing_read', unreadReps, overSet);
+  const c = sessionCompleted(i.sets, t.setDoneShare);
+  if (c.setsPlanned === 0) return none('no_graded_work', c);
+  if (!c.completed) return none('not_completed', c);
 
   // A count of what was already paid that cannot be trusted reads as "the cap is reached".
-  const had = i.today ?? { reps: NaN, xp: NaN, seasonXp: NaN };
-  const ok = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0;
-  if (!ok(had.reps) || !ok(had.xp) || !ok(had.seasonXp)) return nothing('daily_cap', unreadReps, overSet + good.length);
+  const paid = i.paidToday;
+  if (typeof paid !== 'number' || !Number.isInteger(paid) || paid < 0 || paid >= whole(t.sessionsPerDay)) return none('daily_cap', c);
 
-  let xpLeft = Math.max(0, xpCap - had.xp);
-  let seasonLeft = Math.max(0, xpCap - had.seasonXp);
-  let repsLeft = Math.max(0, repCap - had.reps);
-  let xp = 0, seasonXp = 0, paidReps = 0;
-  for (const r of good) {
-    if (repsLeft <= 0) break;
-    const wantXp = xpPerRep + ((r.faults?.length ?? 1) === 0 ? bonus : 0);
-    const giveXp = Math.min(wantXp, xpLeft);
-    const giveSeason = Math.min(seasonPerRep, seasonLeft);
-    if (giveXp <= 0 && giveSeason <= 0) break;
-    xp += giveXp; seasonXp += giveSeason; xpLeft -= giveXp; seasonLeft -= giveSeason;
-    paidReps += 1; repsLeft -= 1;
-  }
-  const cappedReps = overSet + (good.length - paidReps);
-  if (paidReps === 0) return nothing('daily_cap', unreadReps, cappedReps);
-  return { xp, seasonXp, paidReps, unreadReps, cappedReps, why: 'paid' };
+  const xp = whole(t.xpPerSession), seasonXp = whole(t.seasonXpPerSession);
+  return { xp, seasonXp, ...c, why: 'paid' };
 }
