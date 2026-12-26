@@ -351,7 +351,7 @@ function Overlay({ rim, suggest, tap, ball, aspect }: { rim: Rim | null; suggest
       {rim && box(rim, 'border-[#FF8A3D]', 'data-hoops-rim')}
       {suggest && box(suggest, 'border-dashed border-[#FFB020]', 'data-hoops-suggest')}
       {tap && <div className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white" style={{ left: `${tap.x * 100}%`, top: `${tap.y * 100}%` }} data-hoops-tap-mark />}
-      {ball && <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#00E5FF]" data-hoops-ball
+      {ball && <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-fel-cyan" data-hoops-ball
         style={{ left: `${ball.x * 100}%`, top: `${ball.y * 100}%`, width: `${Math.max(1.5, (ball.r * 200) / aspect)}%`, height: `${Math.max(1.5 * aspect, ball.r * 200)}%` }} />}
     </>
   );

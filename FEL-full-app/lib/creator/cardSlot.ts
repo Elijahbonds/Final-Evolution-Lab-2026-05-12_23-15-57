@@ -13,6 +13,7 @@
 // direction + button tricks from BoardTricks, and only for the buttons a mode actually routes through that table. A map
 // that listed a move the mode does not perform would be the hollow-picker failure in a new place.
 
+import { WHOLE_DUNK_ON, WHOLE_SHEET_ROW } from '../babylon/core/DunkAssist';
 import { MODE_VERBS, BOOST_MODES } from '../babylon/ui/modeVerbs';
 import { TRICKS_BY_DISCIPLINE, type BoardTrick, type BoardDiscipline } from '../babylon/core/BoardTricks';
 
@@ -80,6 +81,7 @@ const SYSTEM_ROWS: Record<string, ButtonRow[]> = {
     { input: 'R1', action: 'PRACTICE', group: 'system', keys: 'E', touch: null },
     { input: 'HOLD L2', action: 'GATHER (TWO-FOOT)', group: 'system', keys: null, touch: null },
     { input: 'D-PAD + A/B/X/Y', action: 'AIR TRICK', group: 'system', touch: null },
+    ...((WHOLE_DUNK_ON as number) ? [{ ...WHOLE_SHEET_ROW, group: 'system' as const, touch: null }] : []),   // lane/motion-dunks: comes with its switch
     { input: 'SELECT', action: 'CAMERA', group: 'system', keys: 'C', touch: null },
   ],
 };

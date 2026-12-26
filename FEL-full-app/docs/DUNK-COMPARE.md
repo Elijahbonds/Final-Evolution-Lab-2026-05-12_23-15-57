@@ -25,7 +25,7 @@ cannot be seen on the landing, so there it hangs.
 What still differs: the time. Your jump lasts 0.92 seconds and the contest's 2.1, because its height is a number you have already tuned. At your
 own speed the rebuilt dunk matches you in every picture; in the game the same body is played slower, mostly in the hang.
 
-### The new one: a single take (on trial, off, `anim.wholeDunkOn`)
+### The new one: a single take (on since 2026-12-26, `anim.wholeDunkOn`)
 
 The rebuilt dunk above had your joints on the game's own jump, and you called it awkward. The new one takes the body **and** its way through the air
 from one take of yours, from the last stride to the end of the landing, at your speed. The world slows round it in the air instead of the body.

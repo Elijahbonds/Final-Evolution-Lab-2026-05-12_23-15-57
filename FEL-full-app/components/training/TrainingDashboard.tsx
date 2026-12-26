@@ -10,6 +10,7 @@ import { ExerciseLibrary } from './library/ExerciseLibrary';
 import { ProgramEditor } from './builder/ProgramEditor';
 import { ClientProgramsList } from './builder/ClientProgramsList';
 import { ClientSessionView } from './client-view/ClientSessionView';
+import { Title } from '@/components/ui/fel/title';
 
 export function TrainingCoachDashboard() {
   const [activeTab, setActiveTab] = useState('today');
@@ -17,7 +18,7 @@ export function TrainingCoachDashboard() {
   return (
     <div className="w-full h-full bg-gradient-to-b from-slate-900 to-slate-800 text-white p-4 md:p-6">
       <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold mb-6">Coach Programming System</h1>
+        <Title className="mb-6">Coach Programming System</Title>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-4 mb-6">

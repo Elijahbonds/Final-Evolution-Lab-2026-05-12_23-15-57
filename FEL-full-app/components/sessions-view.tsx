@@ -9,6 +9,7 @@ import { CalendarDays, Loader2, Users, Lock, Check, Sparkles, Dumbbell } from 'l
 import { newIdempotencyKey } from '@/lib/wallet/client';
 import { ELIJAH_COACH_STORE_HREF } from '@/lib/creator/coachStoreHrefs';
 import { BookingRow, HostingPanel, type BookingWithLink, type HostingSlot } from '@/components/sessions/join-links';
+import { Title } from '@/components/ui/fel/title';
 
 type GroupSlot = { sessionKey: string; host: string; startsAtIso: string; label: string; shards: number; capacity: number };
 type PrivSlot = { sessionKey: string; startsAtIso: string; label: string; shards: number };
@@ -140,7 +141,7 @@ export function SessionsView() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
       <div className="mb-5">
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><CalendarDays className="h-6 w-6 text-cyan-400" /> Sessions</h1>
+        <Title className="flex items-center gap-2"><CalendarDays className="h-6 w-6 text-cyan-400" /> Sessions</Title>
         <p className="text-sm text-white/50">Live group workouts and private 1-on-1 coaching with Elijah Bonds.</p>
       </div>
 

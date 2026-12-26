@@ -31,7 +31,7 @@ export default async function FirstWinPage() {
   if (access === 'age_required') redirect(FIRST_WIN_AGE_HREF);
   if (access === 'blocked') return stop('blocked');
   return (
-    <div className="min-h-screen bg-[#050505]" data-first-win-page={access}>
+    <div className="min-h-screen bg-fel-bg" data-first-win-page={access}>
       <MirrorFirstWin />
     </div>
   );

@@ -57,6 +57,7 @@ import {
 } from '@/lib/carnival-run';
 import { withRef } from '@/lib/rewards/shareRef';   // lane/rewards-a (L8): the sharer's ?ref= on the challenge link
 import { ShareFelCard } from '@/components/rewards/share-fel-card';   // lane/rewards-a (L8): Share FEL + Friends you brought
+import { Title } from '@/components/ui/fel/title';
 /** lane/hoops-online: the page's query (the results card's actions read it); '' on the server. */
 const pageSearch = (): string => (typeof window !== 'undefined' ? window.location.search : '');
 
@@ -778,7 +779,7 @@ function GameShellInner({
             <ArrowLeft className="h-3.5 w-3.5" /> {leaveHref === '/play' ? 'Home' : 'Venice'}
           </Link>
           <div className="min-w-0">
-            <h1 className="fel-heading text-xl font-bold leading-none text-white">{title}</h1>
+            <Title kind="sheet">{title}</Title>
             <p className="font-mono text-[12px] text-white/50">{headerVenue(mode, venue, court)}</p>
           </div>
           {/* BODY CONTROL, for every mode at once. It is an input device, not a mode feature — poseControl maps

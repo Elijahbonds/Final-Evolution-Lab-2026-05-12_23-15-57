@@ -38,7 +38,7 @@ export function RepChallengeButton({ metric, label, canShowName }: { metric: Rep
   };
   return (
     <div>
-      <button type="button" onClick={tap} disabled={state.s === 'busy'} className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#00E5FF]/40 px-5 py-3 font-mono text-sm text-[#00E5FF] disabled:opacity-60" data-action={`rep-mint-${metric}`}>
+      <button type="button" onClick={tap} disabled={state.s === 'busy'} className="flex w-full items-center justify-center gap-2 rounded-xl border border-fel-cyan/40 px-5 py-3 font-mono text-sm text-fel-cyan disabled:opacity-60" data-action={`rep-mint-${metric}`}>
         <Ruler className="h-4 w-4" aria-hidden /> {state.s === 'busy' ? 'MAKING…' : label}
       </button>
       {canShowName && state.s !== 'sent' && (
@@ -47,10 +47,10 @@ export function RepChallengeButton({ metric, label, canShowName }: { metric: Rep
         </label>
       )}
       {state.s === 'sent' && (
-        <p className="mt-2 flex items-start gap-2 break-all font-mono text-[12px] text-[#00FF9D]"><Check className="h-4 w-4 shrink-0" aria-hidden /> {state.url}</p>
+        <p className="mt-2 flex items-start gap-2 break-all font-mono text-[12px] text-fel-emerald"><Check className="h-4 w-4 shrink-0" aria-hidden /> {state.url}</p>
       )}
       {state.s === 'line' && (
-        <p className="mt-2 text-xs text-white/60" role="status">{state.line} {state.href && <Link href={state.href} className="text-[#00E5FF] underline">Go</Link>}</p>
+        <p className="mt-2 text-xs text-white/60" role="status">{state.line} {state.href && <Link href={state.href} className="text-fel-cyan underline">Go</Link>}</p>
       )}
     </div>
   );

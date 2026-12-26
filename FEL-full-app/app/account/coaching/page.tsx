@@ -9,6 +9,7 @@ import { isMissingTable, logStoreUnavailable } from '@/lib/coach-store/gate';
 import { programAccessOpen } from '@/lib/coach-store/access';
 import { CancelMembership } from '@/components/coach-store/cancel-membership';
 import { ReissueCode } from '@/components/coach-store/reissue-code';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,7 @@ export default async function CoachingAccountPage() {
     const now = new Date();
     return (
       <main className="mx-auto max-w-xl px-4 py-8 text-white">
-        <h1 className="text-2xl font-black">Coaching</h1>
+        <Title>Coaching</Title>
         <ul className="mt-4 space-y-3">
           {rows.map((row) => {
             const open = programAccessOpen(row, now);

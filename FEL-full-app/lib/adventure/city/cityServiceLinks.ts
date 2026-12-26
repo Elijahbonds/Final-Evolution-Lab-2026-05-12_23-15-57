@@ -54,7 +54,7 @@ export const SERVICE_CARDS: readonly ServiceCard[] = [
     line: 'This week\'s challenges pinned up, with the top three.',
     opens: [
       { label: 'Weekly challenges', href: '/signature' }, { label: 'Your challenges', href: '/profile/challenges' },
-      { label: 'Duels', href: '/multiplayer' }, { label: 'Today\'s drill', href: '/train/today-drill' },
+      { label: 'Versus', href: '/multiplayer' }, { label: 'Today\'s drill', href: '/train/today-drill' },
     ],
     colors: { frame: '#5A4632', awning: '#3A3D44', lit: '#C9A46A' },
     paths: ['/c', '/card'],   // lane/city-finish: the daily card's page and its challenge (§4c item 7), so the chip knows them

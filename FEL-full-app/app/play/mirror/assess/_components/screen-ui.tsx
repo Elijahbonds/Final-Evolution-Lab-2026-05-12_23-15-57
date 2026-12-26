@@ -12,6 +12,7 @@ import { tr } from '@/lib/screen/PROPOSED-trust';
 import type { TrustLevel, TrustReason } from '@/lib/screen/trust-rows';
 import { SCREEN_HOME } from '@/lib/screen/routes';
 import { SYSTEM_FONT_STACK } from '@/lib/screen/font';
+import { Title } from '@/components/ui/fel/title';
 
 /** The band's colour token (the app's palette): the chip also carries an icon and a word, so the colour is never alone. */
 export const BAND_COLOUR: Record<BandWord | 'unread', string> = {
@@ -87,8 +88,8 @@ export const StopLine = ({ className = 'text-[16px] text-white/70' }: { classNam
  */
 export function ParentCard() {
   return (
-    <section data-parent-card className="rounded-2xl border border-[#00E5FF]/30 bg-[#00E5FF]/[0.05] p-4">
-      <div className="flex items-center gap-2 text-[#00E5FF]"><Users aria-hidden className="h-5 w-5" /><p className="text-[17px] font-black text-white">{PARENT_TITLE}</p></div>
+    <section data-parent-card className="rounded-2xl border border-fel-cyan/30 bg-fel-cyan/[0.05] p-4">
+      <div className="flex items-center gap-2 text-fel-cyan"><Users aria-hidden className="h-5 w-5" /><p className="text-[17px] font-black text-white">{PARENT_TITLE}</p></div>
       <p className="mt-1.5 text-[16px] leading-snug text-white/75">{PARENT_BODY}</p>
     </section>
   );
@@ -120,8 +121,8 @@ export function ScreenFrame({ children, right, back = SCREEN_HOME, title = 'Quic
             </Link>
           )}
           <div className="min-w-[12rem] flex-1">
-            <p className="text-[16px] font-bold uppercase tracking-[0.18em] text-[#00E5FF]">Free movement check</p>
-            <h1 className="truncate pb-[2px] text-[22px] font-black leading-tight tracking-tight">{title}</h1>
+            <p className="text-[16px] font-bold uppercase tracking-[0.18em] text-fel-cyan">Free movement check</p>
+            <Title kind="sheet" className="truncate pb-[2px]">{title}</Title>
           </div>
           {right ? <div className="ml-auto">{right}</div> : null}
         </header>
@@ -141,6 +142,6 @@ export function StepCard({ children, testId }: { children: ReactNode; testId?: s
 }
 
 // PREMIUM-UI P6: the one accent as the kit's pill (gradient, glow, press); the outline and quiet ones press too
-export const primaryBtn = 'fel-press inline-flex min-h-12 w-full items-center justify-center rounded-full bg-gradient-to-b from-[#4df0ff] via-[#00E5FF] to-[#00c8e0] px-6 py-3.5 text-[16px] font-black text-[#021014] shadow-[0_10px_28px_-8px_rgba(0,229,255,0.55),inset_0_1px_0_rgba(255,255,255,0.45)] disabled:opacity-40';
-export const outlineBtn = 'fel-press inline-flex min-h-12 w-full items-center justify-center rounded-full border-2 border-[#00E5FF] px-6 py-3 text-[16px] font-bold text-[#00E5FF]';
+export const primaryBtn = 'fel-press inline-flex min-h-12 w-full items-center justify-center rounded-full bg-gradient-to-b from-[#4df0ff] via-fel-cyan to-[#00c8e0] px-6 py-3.5 text-[16px] font-black text-[#021014] shadow-[0_10px_28px_-8px_rgba(0,229,255,0.55),inset_0_1px_0_rgba(255,255,255,0.45)] disabled:opacity-40';
+export const outlineBtn = 'fel-press inline-flex min-h-12 w-full items-center justify-center rounded-full border-2 border-fel-cyan px-6 py-3 text-[16px] font-bold text-[#00E5FF]';
 export const quietBtn = 'fel-press inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/20 px-6 py-3 text-[16px] font-bold text-white';

@@ -7,10 +7,10 @@ import { EASTBAY_TIMING } from '../anim/authored/timing';
 
 const data = CAPTURED_MOVES[T.clip], way = data.way!, z = (k: number): number => -way[k * 3 + 2] / 1000, y = (life: number): number => way[Math.round((life - T.t0) * data.fps) * 3 + 1] / 1000;
 describe('the whole dunk (lane/motion-dunks)', () => {
-  it('ships off: on, it lowers the ball in the other two-foot dunks (ballpath.py, 2026-12-25)', () => expect(WHOLE_DUNK_ON).toBe(0));
+  it('ships on: the owner has seen it with the other dunks left alone, and said yes (2026-12-26)', () => expect(WHOLE_DUNK_ON).toBe(1));
   it('the take covers every moment it names, with a place for his hips on every frame', () => {
     expect(way.length / 3).toBeGreaterThanOrEqual(Math.round((T.end - T.t0) * data.fps));
-    const m = [T.t0, T.off, T.callBy, T.slowFrom, T.slowTo, T.ring, T.down, T.end]; expect([...m].sort((a, b) => a - b)).toEqual(m);
+    const m = [T.t0, T.off, T.slowFrom, T.slowTo, T.ring, T.down, T.end]; expect([...m].sort((a, b) => a - b)).toEqual(m);
   });
   it('the world is at full speed on the floor, at the slam and in the fall, and slowest in the air before it', () => {
     for (const l of [T.t0, T.off, T.ring, 1.5, T.down, T.end]) expect(worldRate(T, l, 0.5)).toBe(1);
@@ -20,6 +20,7 @@ describe('the whole dunk (lane/motion-dunks)', () => {
   it('the ball meets the ring just after the slam window closes, off the launch line, and the world never crawls', () => {
     const from = joinAt(T, way, data.fps, 2.78), real = EASTBAY_TIMING.extend + 0.15 + 0.02, min = slowFor(T, from, real);
     expect(realSecs(T, from, T.ring, min)).toBeCloseTo(real, 2); expect(min).toBeGreaterThan(0.4); expect(slowFor(T, from, 99)).toBe(SLOWEST); expect(slowFor(T, from, 0.1)).toBe(1);
+    for (const clip of [0.12, 0.3, 0.5]) { const left = real - clip, m = slowFor(T, T.off, left); expect(realSecs(T, T.off, T.ring, m), `called @${clip}`).toBeCloseTo(left, 2); expect(m, `called @${clip}`).toBeGreaterThan(0.35); }   // called in the air
   });
   it('the run meets the take where his hips are as far from the ring, without a step between frames', () => {
     let last = -1; for (let d = 3.35; d > 2.7; d -= 0.01) { const l = joinAt(T, way, data.fps, d); expect(l).toBeGreaterThanOrEqual(last); if (last >= 0) expect(l - last).toBeLessThan(1 / 60); last = l; }

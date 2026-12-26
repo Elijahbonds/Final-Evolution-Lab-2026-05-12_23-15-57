@@ -8,6 +8,7 @@ import { GameLoading } from '@/components/games/game-loading';
 import {
   drawCarnivalLineup, startCarnivalRun, carnivalStopHref, carnivalStopLabel,
 } from '@/lib/carnival-run';
+import { Title } from '@/components/ui/fel/title';
 
 /** Court Carnival's landing page. Mid-run (URL carries ?carnival=1, set by
  *  GameShell's relay when navigating between stops) it drops straight into
@@ -16,7 +17,7 @@ import {
  *  the native 3D round and the quick mini-game pages — off from stop one. */
 export function CarnivalHubClient() {
   return (
-    <Suspense fallback={<GameLoading className="min-h-screen bg-[#050505]" label="Loading Game Night…" />}>
+    <Suspense fallback={<GameLoading className="min-h-screen bg-fel-bg" label="Loading Game Night…" />}>
       <CarnivalHubInner />
     </Suspense>
   );
@@ -49,23 +50,23 @@ function CarnivalHubInner() {
 
   if (!lineup) {
     return (
-      <GameLoading className="min-h-screen bg-[#050505]" label="Loading Game Night…" />
+      <GameLoading className="min-h-screen bg-fel-bg" label="Loading Game Night…" />
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <main className="mx-auto max-w-[560px] px-4 py-8 text-center">
         <div className="fel-panel rounded-2xl p-8">
-          <PartyPopper className="mx-auto h-12 w-12 text-[#FFD700]" />
-          <h1 className="fel-heading mt-3 text-3xl font-bold text-white">GAME NIGHT</h1>
+          <PartyPopper className="mx-auto h-12 w-12 text-fel-gold" />
+          <Title className="mt-3">GAME NIGHT</Title>
           <p className="mt-1 text-sm text-white/50">Venice Beach Carnival — a party night of quick bursts, back to back.</p>
 
           <div className="mt-6 space-y-2 text-left">
             <p className="text-xs font-bold uppercase tracking-wider text-white/50">Tonight&apos;s lineup</p>
             {lineup.map((stop, i) => (
               <div key={`${stop}-${i}`} className="fel-card flex items-center gap-3 rounded-lg px-4 py-3">
-                <span className="fel-heading flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FFD700]/15 text-xs font-bold text-[#FFD700]">
+                <span className="fel-heading flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-fel-gold/15 text-xs font-bold text-fel-gold">
                   {i + 1}
                 </span>
                 <span className="text-sm font-semibold text-white">{carnivalStopLabel(stop)}</span>
@@ -76,7 +77,7 @@ function CarnivalHubInner() {
           <button
             type="button"
             onClick={startNight}
-            className="fel-heading mt-6 flex w-full items-center justify-center gap-2 rounded-md bg-[#FFD700] py-3.5 text-base font-bold text-black transition-all hover:bg-[#FFD700]/85"
+            className="fel-heading mt-6 flex w-full items-center justify-center gap-2 rounded-md bg-fel-gold py-3.5 text-base font-bold text-black transition-all hover:bg-fel-gold/85"
           >
             <ArrowRight className="h-4 w-4" /> START THE NIGHT
           </button>

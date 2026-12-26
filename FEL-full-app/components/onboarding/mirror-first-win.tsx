@@ -9,6 +9,7 @@ import { Check } from 'lucide-react';
 import { track } from '@/lib/analytics';
 import { BREATH_LEAD_SEC, breathAt, breathPhase, breathSeconds } from '@/lib/onboarding/firstWin';
 import { FIRST_WIN, FIRST_WIN_COPY as C } from '@/lib/onboarding/mirrorFirstWin';
+import { Title } from '@/components/ui/fel/title';
 
 const BEAT_WORD = { ready: 'Get ready', in: 'Breathe in', hold: 'Hold', out: 'Breathe out', done: 'Done' } as const;
 
@@ -43,7 +44,7 @@ export function MirrorFirstWin() {
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6 pb-28 text-white" data-mirror-first-win data-first-win-done={done ? 'true' : 'false'}>
       <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em]" style={{ color: FIRST_WIN.accent }}>{C.eyebrow} · about {Math.round(total)} seconds</p>
-      <h1 className="fel-heading mt-1 text-3xl font-black leading-tight">{C.heading}</h1>
+      <Title className="mt-1">{C.heading}</Title>
       <p className="mt-2 text-[13.5px] leading-snug text-white/70">{C.intro}</p>
       <ol className="mt-3 space-y-1.5">
         {FIRST_WIN.steps.map((s, i) => (

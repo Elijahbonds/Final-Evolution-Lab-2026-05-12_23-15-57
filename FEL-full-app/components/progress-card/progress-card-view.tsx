@@ -12,9 +12,9 @@ const TONE = { better: '#00FF9D', worse: '#FF7A2F', same: '#8b97a5' } as const;
 
 function Games({ games }: { games: CardGames }) {
   return (
-    <div className="mt-4 rounded-2xl border border-white/[0.07] bg-[#0c0c11] p-3.5">
+    <div className="mt-4 rounded-2xl border border-white/[0.07] bg-fel-surface p-3.5">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-[#FFD700]">Games</p>
+        <p className="font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-fel-gold">Games</p>
         {games.runsLine && <p className="text-right text-[12px] text-fel-dim">{games.runsLine}</p>}
       </div>
       {games.modes.length > 0 ? (
@@ -34,7 +34,7 @@ function Games({ games }: { games: CardGames }) {
                   )}
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className={`fel-heading text-[17px] font-black tabular-nums ${m.compare.thisWeek === null ? 'text-white/50' : 'text-[#FFD700]'}`}
+                  <span className={`fel-heading text-[17px] font-black tabular-nums ${m.compare.thisWeek === null ? 'text-white/50' : 'text-fel-gold'}`}
                     aria-label={m.compare.thisWeek === null ? 'not played this week' : undefined}>
                     {m.compare.thisWeek === null ? '—' : Math.round(m.compare.thisWeek).toLocaleString('en-US')}
                   </span>
@@ -47,12 +47,12 @@ function Games({ games }: { games: CardGames }) {
       ) : games.scope === 'device' ? (
         <p className="mt-2 text-[12px] leading-snug text-fel-dim">
           Under 18, or with no birth year on the account, your game scores stay on this phone, so the card counts runs, not scores.{' '}
-          <Link href="/profile#stats" className="font-bold text-[#FFD700] underline-offset-2 hover:underline">Your bests →</Link>
+          <Link href="/profile#stats" className="font-bold text-fel-gold underline-offset-2 hover:underline">Your bests →</Link>
         </p>
       ) : (
         <p className="mt-2 text-[12px] leading-snug text-fel-dim">
           No scored runs in the last two weeks.{' '}
-          <Link href="/play" className="font-bold text-[#FFD700] underline-offset-2 hover:underline">Play a mode →</Link>
+          <Link href="/play" className="font-bold text-fel-gold underline-offset-2 hover:underline">Play a mode →</Link>
         </p>
       )}
     </div>
@@ -65,7 +65,7 @@ export function ProgressCardView({ card }: { card: ProgressCard }) {
       className="rounded-3xl border border-white/[0.08] bg-[linear-gradient(160deg,rgba(11,42,51,0.55)_0%,#08080c_55%)] p-3.5 sm:p-5">
       <div className="flex items-baseline justify-between gap-2">
         <p className="font-sans text-[12px] font-semibold uppercase tracking-[0.14em] text-fel-dim">Your week</p>
-        <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-[#00E5FF]">{weekLabel(card)}</p>
+        <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-fel-cyan">{weekLabel(card)}</p>
       </div>
       <h2 id="week-card-h" className="fel-heading mt-2 text-[21px] font-black leading-tight text-white">{card.headline}</h2>
       <p className="mt-1 text-base text-fel-dim">Last 7 days against the 7 before. A dash is something nobody measured.</p>

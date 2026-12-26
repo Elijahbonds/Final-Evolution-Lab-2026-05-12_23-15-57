@@ -44,7 +44,7 @@ export default async function CoachesPage({ searchParams }: { searchParams: Sear
     console.warn('[coach-business] marketplace read failed', e instanceof Error ? e.name : typeof e);
   }
   return (
-    <div className="min-h-screen bg-[#050505]">
+    <div className="min-h-screen bg-fel-bg">
       <MarketplaceView q={q} cards={cards ? filterCoaches(cards, q) : []} ready={cards !== null} />
     </div>
   );

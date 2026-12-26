@@ -1,14 +1,15 @@
 {
   "formatVersion": 1,
-  "note": "lane/story-ch2: what Chapter 2 adds to index.json while story.ch2 is on (lib/babylon/adventure/story/data.ts storyIndexWithCh2). The chapter, its cast and its end-of-story line stay placeholders until the owner's card; index.json itself is unchanged.",
-  "chapter": { "id": "ch02", "file": "02-stormside", "worldId": "w2", "title": "[PLACEHOLDER] Chapter 2 — Play Through It" },
+  "note": "What Chapter 2 adds to index.json while story.ch2 is on (lib/babylon/adventure/story/data.ts STORY_INDEX_CH2). The chapter, its cast and its end-of-story line are the owner's, approved 2026-12-25 (docs/OWNER-DECISIONS.md); index.json itself is unchanged.",
+  "approved": "owner 2026-12-25 (interview)",
+  "chapter": { "id": "ch02", "file": "02-stormside", "worldId": "w2", "title": "Chapter 2 — Play Through It" },
   "cast": {
-    "mentor": { "name": "[PLACEHOLDER] Mentor" },
-    "shadow": { "name": "[PLACEHOLDER] Shadow" },
-    "friend": { "name": "[PLACEHOLDER] Friend" }
+    "mentor": { "name": "The Timekeeper" },
+    "shadow": { "name": "Greyside" },
+    "friend": { "name": "Dez" }
   },
   "ending": {
-    "title": "[DRAFT] To be continued",
-    "text": "[DRAFT] Next: you break out of the storm, and the world opens up."
+    "title": "To be continued",
+    "text": "Next: you break out of the storm, and the world opens up."
   }
 }

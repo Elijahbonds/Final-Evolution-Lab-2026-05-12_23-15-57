@@ -64,7 +64,7 @@ export function FirstBlockDraft({ program, blank, onTree }: { program: { id: str
 
   if (!open && !applied) {
     if (!blank) return null;
-    return <button type="button" onClick={() => setOpen(true)} className="flex min-h-10 items-center gap-1 rounded-lg border border-[#00E5FF]/40 px-3 text-sm text-[#00E5FF]" data-first-block-open><Sparkles className="h-4 w-4" /> Draft their first block</button>;
+    return <button type="button" onClick={() => setOpen(true)} className="flex min-h-10 items-center gap-1 rounded-lg border border-fel-cyan/40 px-3 text-sm text-fel-cyan" data-first-block-open><Sparkles className="h-4 w-4" /> Draft their first block</button>;
   }
   return (
     <section className="min-w-0 space-y-2 rounded-lg border border-white/10 bg-white/[0.02] p-3" data-first-block>
@@ -76,7 +76,7 @@ export function FirstBlockDraft({ program, blank, onTree }: { program: { id: str
           <select aria-label="Equipment" value={equipment} onChange={(e) => setEquipment(e.target.value === 'gym' ? 'gym' : 'bodyweight')} className="min-h-10 rounded-lg border border-white/10 bg-[#0b0d12] px-2 text-sm text-white">
             <option value="gym">A gym</option><option value="bodyweight">Bodyweight only</option>
           </select>
-          <button type="button" disabled={busy} onClick={() => void load()} className="col-span-2 min-h-10 rounded-lg bg-[#00E5FF]/15 text-sm text-[#00E5FF]">{draft ? 'Draft again' : 'Draft it'}</button>
+          <button type="button" disabled={busy} onClick={() => void load()} className="col-span-2 min-h-10 rounded-lg bg-fel-cyan/15 text-sm text-fel-cyan">{draft ? 'Draft again' : 'Draft it'}</button>
         </div>
       )}
       {msg && <p className="text-xs text-white/65" data-first-block-msg>{msg}</p>}
@@ -84,8 +84,8 @@ export function FirstBlockDraft({ program, blank, onTree }: { program: { id: str
         <div className="space-y-2">
           <p className="text-sm text-white">{draft.templateName}</p>
           <ul className="list-disc space-y-0.5 pl-4 text-xs text-white/55">{draft.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
-          {draft.summary && <p className="text-xs text-[#00E5FF]/80">{draft.summary}</p>}
-          {draft.unmatched.length > 0 && <p className="text-xs text-[#FFD700]/80">No exercise in your catalogue for: {draft.unmatched.map((u) => u.title).join('; ')}.</p>}
+          {draft.summary && <p className="text-xs text-fel-cyan/80">{draft.summary}</p>}
+          {draft.unmatched.length > 0 && <p className="text-xs text-fel-gold/80">No exercise in your catalogue for: {draft.unmatched.map((u) => u.title).join('; ')}.</p>}
           {draft.weeks.map((w) => (
             <details key={w.label} className="text-xs" open={w === draft.weeks[0]}>
               <summary className="cursor-pointer text-white/70">{w.label}</summary>
@@ -95,14 +95,14 @@ export function FirstBlockDraft({ program, blank, onTree }: { program: { id: str
                   {d.items.map((l) => (
                     <label key={l.id} className="flex min-w-0 items-start gap-2" title={l.why} data-first-block-line>
                       <input type="checkbox" className="mt-0.5" checked={!off.has(l.id)} onChange={() => setOff((s) => { const n = new Set(s); if (n.has(l.id)) n.delete(l.id); else n.add(l.id); return n; })} />
-                      <span className="min-w-0 break-words text-white/85">{l.name} <span className="text-white/50">{l.sets ?? ''}×{l.reps ?? (l.workSeconds ? `${l.workSeconds}s` : '')} · {l.section}</span>{l.section === 'prep' ? <span className="block text-[12px] text-[#FFD700]/70">{l.why}</span> : null}</span>
+                      <span className="min-w-0 break-words text-white/85">{l.name} <span className="text-white/50">{l.sets ?? ''}×{l.reps ?? (l.workSeconds ? `${l.workSeconds}s` : '')} · {l.section}</span>{l.section === 'prep' ? <span className="block text-[12px] text-fel-gold/70">{l.why}</span> : null}</span>
                     </label>
                   ))}
                 </div>
               ))}
             </details>
           ))}
-          <button type="button" disabled={busy} onClick={() => void apply()} className="min-h-10 w-full rounded-lg bg-[#00E5FF]/15 text-sm font-medium text-[#00E5FF]">Add to {program.name}</button>
+          <button type="button" disabled={busy} onClick={() => void apply()} className="min-h-10 w-full rounded-lg bg-fel-cyan/15 text-sm font-medium text-fel-cyan">Add to {program.name}</button>
         </div>
       )}
       {applied && <button type="button" disabled={busy} onClick={() => void undo()} className="flex min-h-10 items-center gap-1 rounded-lg border border-white/15 px-3 text-sm text-white/70" data-first-block-undo><Undo2 className="h-4 w-4" /> Undo the first block</button>}

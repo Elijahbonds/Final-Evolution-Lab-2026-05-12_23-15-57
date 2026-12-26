@@ -40,4 +40,6 @@ export const TATTOO_PLACES: Record<TattooKind, readonly TattooPlace[]> = {
 /** What a place writes on a layer. The turn is kept: a player who turned the design meant it. */
 export const atPlace = (p: TattooPlace, rot = 0): Pick<PaintLayer, 'region' | 'at' | 'mirror'> => ({ region: p.region, mirror: !!p.mirror, at: { x: 0.5, y: 0.5, scale: 1, stretch: 1, rot, ...p.at } });
 /** Inks that read on skin, black first. */
+/** A new sleeve's three inks: black, red, green. */
+export const SLEEVE_INKS = ['#1A1D22', '#B02A26', '#2F6B52'];
 export const INKS = ['#1A1D22', '#3A4654', '#23456B', '#2F6B52', '#7A2430', '#B02A26', '#C9702A', '#D3A33A', '#6A4A8C', '#E8E2D6'] as const;

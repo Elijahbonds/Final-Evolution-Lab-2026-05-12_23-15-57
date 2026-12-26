@@ -25,7 +25,7 @@ export function ReengageButton() {
     <button
       onClick={run}
       disabled={busy}
-      className="inline-flex items-center gap-2 rounded-xl border border-[#00FF9D]/30 bg-[#00FF9D]/10 px-4 py-2 text-sm font-semibold text-[#00FF9D] transition-transform hover:scale-[1.03] disabled:opacity-50"
+      className="inline-flex items-center gap-2 rounded-xl border border-fel-emerald/30 bg-fel-emerald/10 px-4 py-2 text-sm font-semibold text-fel-emerald transition-transform hover:scale-[1.03] disabled:opacity-50"
     >
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailCheck className="h-4 w-4" />}
       Run re-engagement sweep

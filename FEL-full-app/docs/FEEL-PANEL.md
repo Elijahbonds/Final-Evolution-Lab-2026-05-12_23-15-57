@@ -1387,6 +1387,7 @@ No existing tuned number moved.
 | `ui.firstRunCard` | **0** (ships off) | 0 | Phase A3 (b). `/try`'s birth-date step on the sign-up card (the glow, the panel, the owner's crest: same words, same rule). A look change, and on the phone tier (390 × 844, DPR 3, CPU 4×) `/try`'s first contentful paint was 296 / 296 / 524 ms before and 304 / 368 / 864 ms with the card (median +24 %, best +3 %; the bar is 10 %; the untouched pages moved as much from run to run). The A/B pictures are the owner's call. Not a play page: the panel's overrides never reach it, so this is the shipped value, changed by a commit. (`lib/ui/firstRun.ts`) |
 | `ui.compactAppHeader` | 1 | 0 | Phase A3 (f). The app's top rail draws the PRQ ring only once it has a number (it was an empty ring and a dash for every unmeasured player; it arrives on the cluster's left, on the cluster's own row, so nothing moves). The wallet stays on its own row on a phone: on the wordmark's row its count-up could wrap the row mid-load (`tests/every-screen/phase2.test.tsx` pins that; not changed here). `/play`'s six doors are a two-column grid on a phone (they wrapped in ragged rows); 640 px and wider unchanged. The shipped value, changed by a commit. (`lib/ui/firstRun.ts`, `components/shell/compact-doors.tsx`) |
 | `ui.cardOverlapFixes` | 1 | 0 | Phase A3 (c, d, e, home). The home hero on a phone held sideways at the phone's display size with less top room, so PLAY NOW is on the first screen (it was at y 597 of a 390 px screen; now 298); the sign-in carousel's chosen-card glow given room below the rail (it was cut flat), taken back with a negative margin. Before play on an upright phone the "USB controller? Plug it in…" line was drawn on the loading and READY card's venue line (Dunk, 3-Point): there it is in the stage's "⋯" menu (the same words; needs the menu, `ui.compactGameHeader` 1, and the zones, `ui.hudZonesUpright` 1); the "connected" line after a join, sideways and desktop are unchanged. The results card's title wraps balanced (CSS `text-wrap: balance`), so "SHOOTOUT COMPLETE · 6 PTS VS / 19" no longer leaves "19" alone. 0: both as before. (`lib/ui/firstRun.ts`) |
+| `ui.oneStartCard` | 1 | 0 | Quality plan Q6. At 1 a mode's start card is its title in the mode's own colour and one start button in the one cyan; the controls table and every picker fold under one "Options" button. **On since the owner's "Yes, switch it on" (decision card, 2026-12-26)**; it shipped 0 before. Sideways on a phone, Options sits under START in the left column and the pickers fold with it (they did not before the switch: `app/game-surface.css` forced them on). Pictures looked at: seven modes, Options closed and opened, at 390×844, 844×390 and 1440×900. |
 
 ## physics-arena, 2026-11-23 (owner: "Make there be a live physics play arena for the sport modes.- all the modes can be played physics based. And POV-"; docs/PHYSICS-ARENA-PLAN.md; the owner has not felt these yet)
 
@@ -2634,6 +2635,7 @@ Every switch below is new, its 0 the rival before, and none of the tuned numbers
 | Knob | Ships | What it does |
 |---|---|---|
 | `hoops.aiRecoverOn` | **1** | A beaten man (the handler nearer the rim than he is) runs a recovery path on his own legs: the first spot on your line to the rim he can still reach before you (the cut-off: back in front, the contest at the rim), else beside your hip on his side where you will be `aiRecoverLeadSec` from now (the trail: the chase-down). 0 = he ran to a fixed point 60 % of the way to the rim. |
+| `hoops.aiRecover3v3On` | **1** | (2026-12-25, branch claude/bold-mayer-in5glq) 3v3: a defender beaten on the ball runs the 1v1 rival's recovery path (cut-off or trail) with the same burst; the recovery only, no cut-off lead, so an unbeaten 3v3 man is unchanged. PRO and ELITE; needs `hoops.aiRecoverOn`. 0 = the 3v3 defence before, exactly. Measured headless only (`scripts/probes/ai-defender/chase-sim.mts --run 3.8`, 300 drives a cell, cut-off lead 0): a turbo spin beat 5 m out, the gap at the release 1.52 → 1.35 m (PRO) / 1.33 m (ELITE) and the contest 0.59 → 0.67 / 0.68; a jog beat and a defender shaken 6 m out are unchanged (0.84; still wide open). Not measured: the 3v3 browser rig, the help defender with it, a phone. A difficulty change: the owner's eye is the judge. |
 | `hoops.aiRecoverBurstX` | **1.3** | His top × this while he recovers (4.32 → 5.6 m/s; your turbo is 6.4). The AiMover's accel / brake limits still hold: no teleport. |
 | `hoops.aiRecoverLeadSec` | **0.35 s** | How far ahead of you the trail aims. |
 | `hoops.aiRecoverRookie` | **0** | ROOKIE gets the whole group too (1). Measured at 1, ROOKIE out-defended ELITE: 3.3 stops in 10, 5 blocks in 22. |
@@ -3811,6 +3813,8 @@ Owner pick 8 Dec, "beat the 3v3 streetball benchmark", item 1. Group **Hoops · 
 | `net.quickMatch` | **0** | today: no pickup button | FIND A PICKUP GAME on the 1v1 / 3v3 start cards: netd's queue (`/match`, `quick1`), verified adults only, bots fill after 20 s (1v1) / 30 s (3v3). Off until the owner says public matchmaking is wanted. |
 | `net.predictLocal` | **0** | today: drawn as the world says | Prototype: a page that DRAWS the shared game leads its own player by its stick (speed × the lag its input has), eased and capped. Measured in docs/ONLINE-FINISH-PLAN.md §9. |
 | `net.predictMaxM` | 0.9 m | (new number) | The prototype's cap on the lead. |
+| `net.inputToRunner` | **1** | 0 = every page hears every page's buttons | netd-redeploy (2026-12-26): a page that draws a shared game addresses its input to the page that runs it. A game server with the December update relays it to that page alone; an older one ignores the address. Not used in 1v1's possession swap. Traffic: `docs/NETD-REDEPLOY-CHECKLIST.md`. |
+| `net.orderedTakeover` | **1** | 0 = every drawing page takes over at once, settled by peer id | netd-redeploy (2026-12-26): the pages take a shared game over in seat order (the next one at once, each one further down 1 s later), and the newer hand-over always wins. A fix: `tests/online-play/takeover-order.test.ts`. Not seen on real devices. |
 
 The feel panel's session gate keeps overrides off in online and party runs, so the two `net.*` switches are set in code for real games;
 the lane's rig turns them on through its own seam (`scripts/probes/hoops-online/stage-entry.tsx ?feel=`).
@@ -6638,11 +6642,14 @@ Flags:
 ## story-ch2 — Chapter 2 of Open Run (group "Story · chapter 2", lane/story-ch2, 2026-12-18)
 
 Chapter 2 is built from the approved outline (`docs/STORY-PROPOSALS-2026-12.md` §3): 17 beats in World 2 (Stormside Courts). The
-chapter keeps `placeholder: true`, the `[PLACEHOLDER]` names and the exact `[REAL-LIFE SLOT: …]` lines, and pays no XP and no Lab Credits.
+chapter's beats pay no XP and no Lab Credits. Its names and words are the owner's since 2026-12-25 (`docs/OWNER-DECISIONS.md`): the
+chapter is `placeholder: false`, cites `owner 2026-12-25 (interview)`, and its lines are pinned word for word in `story/data.test.ts`.
+Two marks are left: the rim anchor's name (`[PLACEHOLDER] Rim`, not asked about) and the three callers' labels (`[REAL-LIFE SLOT: …]`,
+shown to a player as "…": the owner kept them fictional and wrote no line for them).
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `story.ch2` | **0** | 1 = Chapter 2 follows Chapter 1, and the hub's upper gate opens on World 2. 0 = the story exactly as before. |
+| `story.ch2` | **1** (was 0 until 2026-12-25) | 1 = Chapter 2 follows Chapter 1, and the hub's upper gate opens on World 2. 0 = the story exactly as before. |
 | `story.ch2Grey` | **1** | The creeping grey: World 2's own materials drain toward grey as the court light falls. It draws nothing while `story.ch2` is 0. |
 
 **Rig** (`scripts/probes/story-ch2/ch2-rig.mts`, port 3921, phone profile: 390×844 DPR 3 touch, SwiftShader, 4× CPU throttle,
@@ -6672,16 +6679,16 @@ Every cell is inside the row; no limit was raised. Getting there took four cuts,
 
 The shadow rival's body casts no shadow. Its colours are drained in place: a swapped material undid its body merge, and 8 skinned meshes became 15.
 
-**Why `story.ch2` stays 0 although both of the brief's conditions held.** At 1, ten of the shipped story's own tests go red:
+**Why `story.ch2` stayed 0 until 2026-12-25, and what changed.** Both of the brief's conditions held on 2026-12-18, but at 1 the
+shipped story's own tests went red (they pinned the story as Chapter 1 only, with the upper gate leading nowhere) and players would
+have read placeholder text. On 2026-12-25 the owner named the cast, picked the three open lines, read the whole script and wrote
+"I approve this story". The words went in, the knob went 0 → 1, and those tests now pin the two-chapter story (each still holds the
+Chapter 1 only case against the knob-off index and map). Also fixed then: finishing Chapter 1 now goes on to Chapter 2 in the same
+session (`StorySession.advance`, called when the end card is dismissed); before, Chapter 2 began only after a reload. The rig rows
+above are from 2026-12-18 and were not re-run on 2026-12-25: nothing drawn was changed, only words, names and the knob's default.
 
-- `data.test.ts`: 2
-- `progress.test.ts`: 4
-- `shown.test.ts`: 1
-- `storyMap.test.ts`: 2
-- `gates.test.ts`: 1
-
-They pin the shipped story as Chapter 1 only, approved, with no draft marks, and the upper gate leading nowhere. Flipping the knob
-means changing those tests and showing placeholder Chapter 2 text to players. That is the owner's decision.
+**The launch card said the same on 2026-12-25** ("Switch it on now"). `shown.test.ts` plays Chapter 2 to its end and no line, choice, name, objective or end card shows a tag
+or a note to the owner. The once-per-account chapter pay (rw2) pays it wherever `ADVENTURE_CHAPTER_PAY_ENABLED` is set.
 
 Flags:
 - No tuned feel number changed. Every number added (storm radius 7–30 m, the light gains and decays, the 2.2 m wall, the shadow's 9 s
@@ -8696,10 +8703,22 @@ on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the re
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.wholeDunkOn` | **0** (the owner said yes to this dunk on 2026-12-25; held back, see below) | 1 = the contest's between-the-legs is one take, from the last stride to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. 0 = the moves laid on the game's own jump |
+| `anim.wholeDunkOn` | **1** (0 until 2026-12-26: the owner saw it on film with the other dunks left alone, and said yes) | 1 = the contest's between-the-legs is one take, from its call to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. Every other dunk is the game's own, untouched, from the run to the floor. 0 = the moves laid on the game's own jump |
 
 It no longer needs `anim.captureMovesOn`, which stays 0: only this one take is built for the contest, no other captured move comes on with it. A change takes a new game. The slam window keeps its length in real seconds (0.30 s; 0.42 s on a first jump, as before). Lobs,
-passes and props keep the jump they had, and so does any other trick called in the air: the body goes back to its own clips.
+passes and props keep the jump they had, and so does any other dunk: nothing starts before the between-the-legs is called.
+
+| Called (down + B) | What he does |
+|---|---|
+| in the last strides, off two feet (NEW: on the rest of the run that press is still the kick-up) | the take's own strides and take-off too; he runs on at 5.2 m/s instead of braking into today's plant |
+| in the air, before the rise (0.3 s) | today's run and take-off; over to the take 0.12 s into the jump, where the two jumps are 2 cm apart in height |
+| on the rise, up to 0.5 s | today's jump till the call; his height then comes in on the take's rise where it is as high, so he rises to the ring and does not hover |
+| later | today's trick |
+
+A second trick on top of it takes him back to the game's own jump over 0.35 s.
+
+**FLAG, a press that changes with the switch:** down + B in about the last 0.3 s of the run was the kick-up; it is this dunk there. The line on the run ("B+DOWN on the last
+steps BETWEEN THE LEGS"), a standing tip and a row on the controls sheet say so, each only while the switch is on (the sheet reads the shipped value).
 
 **Numbers this switch sets, from what to what** (only while the take plays; with the switch at 0 every one of them is as it was):
 
@@ -8712,8 +8731,7 @@ passes and props keep the jump they had, and so does any other trick called in t
 | The roar after the landing | from its start (he stood up, then sank again) | from 0.45 s in | one rise out of the crouch, no second dip |
 
 A **one-foot** run-up keeps today's dunk: this take leaves the floor off two feet. A **missed** slam finishes the take without the ball. A **held** slam
-hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. A trick called **too late** for the take (more
-than 0.1 s after the feet leave) is today's trick. The **replay** shows the take as it was drawn.
+hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. The **replay** shows the take as it was drawn.
 
 **Two fixes to it (2026-12-25).** After the pass under the leg the free hand came back straight through the hanging thigh; it goes across the front
 of the thigh and out past it now, as in the video (14 frames of one arm; `dunk_between_legs` and `dunk_360_eastbay` share them). The hang held a hidden ring
@@ -8747,14 +8765,29 @@ Dunk Contest and in 1v1. The same eight throws of each kind (`lobs-ext.mjs`, the
 | Caught / lost | 29 / 6 | 28 / 7 |
 | Slams made, of 40 jumps | 33 | 33 |
 
-The seven are all off-glass lobs thrown on the run, seven of the eight, before and after: that lob rises into the front of the iron. Not touched here.
+The seven are all off-glass lobs thrown on the run, seven of the eight, before and after: that lob rises into the front of the iron. See the off-glass lob below.
 
 **A basket, then five seconds of play, no error:** Dunk Contest (`scripts/probes/release/basket.mts`) and Dunk Duel (`scripts/probes/motion-bar/duel-ext.mjs`) pass; 3-Point
 made its basket and played 3.9 of the five seconds when its time ran out.
 
-**Why it is still 0** (2026-12-25): off two feet every jump starts in this take, and a trick other than the between-the-legs, or none, came out of it too low. The ball's
+**Why it went back to 0** (2026-12-25): off two feet every jump started in this take, and a trick other than the between-the-legs, or none, came out of it too low. The ball's
 middle over the rim as it crossed the iron (0.127 m clears it), switch off / on, one run each: 360 +0.200 / -0.445, tomahawk +0.159 / -0.287, windmill +0.370 / +0.099, plain slam +0.414 / +0.115.
-It goes on when every other dunk is as it is with the switch off.
+So he stays in the game's own jump now until the dunk is called. The owner saw it like that and said yes (2026-12-26): it is on.
+
+**The two checks it waited for** (2026-12-26, switch off and on, the code it ships in; the ball's middle to the bar in metres, its radius is 0.12):
+
+| | Off | On |
+|---|---|---|
+| Between-the-legs, off two feet: early in the air / on the beat / late | 0.143 / 0.129 / **0.112, brushes the bar** | 0.149 / 0.150 / 0.150 |
+| ...called on the last steps | the kick-up | 0.152 |
+| ...with a second trick on top; laid on a 360 | 0.179; 0.145 | 0.151; 0.145 |
+| ...off one foot | 0.153 | 0.153 (today's dunk: the take is two-footed) |
+| The 19 other dunks and the plain slam after a lob, off two feet, and 20 off one foot | today's | the same to the millimetre, but the 720 on the beat (0.163, now 0.208) |
+| Phone picture, the flights only: usual frame, two runs | 6.5 / 6.7 ms | 6.6 / 6.6 ms |
+| ...the slowest 5 % of frames | 9.1 / 10.7 ms | 9.7 / 10.5 ms |
+| ...memory in use after a clean-up | 298 / 294 MB | 294 / 294 MB |
+
+The first seed (7) said the same. Dunks that brush the bar today (eastbay, 720, 360 windmill, behind the back, a plain slam after a lob) still do, off and on: `dunk.ironGuardOn` in its own PR.
 
 **The hand** (2026-12-25, caught by the coordinator on the first film of this switch): the take is built after the contest has made its dunk clips right-handed, so it was
 played left-handed: the empty arm went up and the ball went through the side of the net, 0.22 m under the rim. It is made right-handed as it is built now, and the console warns when the slam
@@ -8847,3 +8880,337 @@ scan. The Physics Arena is untouched. `docs/HERO-CLOSET.md` has the table of loo
 
 It is read when the Closet opens (or `?art.builderBar=1` on a page load). It changes only what the editor offers: a look made with it is drawn the same in every mode
 with the knob on or off, so turning it off takes nothing from anyone. `docs/BUILDER-BAR.md` has the score of the old builder, picture by picture, and what is new.
+
+## motion-dunks: the off-glass lob on the run goes over the iron (group "Dunk · lobs", lane/motion-dunks-glass, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.glassClearOn` | **1** (a plain fix, 2026-12-25) | 1 = an off-glass lob thrown on the run is met on the first beat whose flight goes over the front of the iron, 0.62 to 0.80 s into the jump. 0 = always at 0.62 s, as before |
+
+**Why it clanked.** The throw leaves in the last metre of the run. At the launch it was aimed again to be caught 0.59 s later, and a flight that short meets the board at about 3.1 m:
+its way there is up through the front of the ring. The same throw caught 0.04 to 0.18 s later meets the board at 3.4 to 3.5 m and passes over it.
+
+**The same eight throws, called 7 to 3.4 m from the ring** (`scripts/probes/motion-bar/lobs-ext.mjs`, three seeds, each off and on): clanked 7 -> 1, caught and made 1 -> 7, the same on every seed. Every other lob is as it was, off and on: the bounce, the kick-up, the
+one off the billboard, the cartwheel's, off the glass asked for standing, the passer's lob and the passer's off the glass (25 of 25 caught or dribbled in, and made). The rival throws no lobs. The one that is
+left was called 3.4 m out, a stride before the line: no beat up to 0.80 s saves it. A throw that clears the iron today keeps its beat.
+
+**What it changes for the player:** the catch comes up to 0.18 s later on the throws that used to be lost, so there is that much less time from the catch to the slam. The slam
+window, the button and the score are the same.
+
+## motion-dunks: both hands on the ball in the two-hand slam (group "Dunk · finishes", lane/motion-dunks-twohand, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.twoHandUpOn` | **1** (a plain fix; 0 = as it was) | 1 = with the stick up, the free hand stays beside the ball from 0.5 s into the jump until it is through the iron |
+
+**Measured** (five slams each way, seeds 8 to 12, one of them held and one off one foot; the first one read, `scripts/probes/motion-bar/film-ext.mjs`, the wrist to the ball's middle, frames before the iron): both hands had the ball till frame -12; then the free one
+went off it, so the TWO-HAND POWER was a one-hand slam. Off: 0.43 m at -9, 0.55 at -6, 0.49 at the iron. On: 0.16, 0.17, 0.13.
+All five: off 0.48 at the iron (0.68 off one foot), on 0.14 or less, from -9 on. The ball is at the iron 67 ms after the press both ways, the execution is the same, and the free hand's
+top speed goes from 19.5 to 17.4 m/s. The plain slam, the REVERSE and the tomahawk are the same frame for frame.
+Only the free arm moves. The finish is still decided by the stick at the press, the ball, the window, the contact and the score are as they were. Called tricks, the REVERSE, lobs in the air,
+props and the rival are left alone. New numbers: 0.5 s, 0.14 s to ease, 0.17 m.
+
+## rig-bar: a body in the air is drawn where the move puts it (group "Hoops · contact", lane/rig-bar-air, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.heldHeight` | 0 | 1 = in the 1v1 a dunk, a rim hang, a finish and a jump shot alone set how high the body is. 0 = gravity pulls on it as well, as before |
+
+**The fault, in today's game.** Those moves write the body's height every frame, but its physics capsule went on gathering fall speed, so the body is drawn under
+the height that was set: in the 1v1 itself 3.5 cm at the slam and 7.8 cm just before landing on a plain dunk, 12 to 13 cm by the end of a rim hang. After landing it
+is off the floor by 1 to 2 cm for about a quarter of a second (15 cm in the physics test
+without the game round it). At 1 both are 0, in the game and in that test (`scripts/contact-system-tests.ts`, part D). The way across the floor, bumps in the air,
+and a defender's own jump are not touched. The 3v3 has no such capsule, so nothing changes there.
+
+## rig-bar-whistle: the whistle stops the play (group "Hoops · rules", lane/rig-bar-whistle, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.whistleStopsPlay` | 1 | 1 = from a whistle to its hand-over no shot and no dunk starts; a body in the air lands first; a basket by the team that was called does not count. 0 = as before |
+
+**The fault it fixes.** A charge, three seconds, a hand check or a reach is carried out 0.6 to 0.9 s after the whistle, so the call can be read. Nothing else stopped
+in that time: the ball handler could still jump, and the ball left his hands while he hung on the rim. One rule for the 1v1 and the 3v3 and for both teams
+(`lib/babylon/hoops/whistle.ts`). The team that was fouled keeps a shot it already had in the air. A play without a whistle is not touched.
+
+## motion-dunks: a slam that goes down through the ring counts, on any phone (group "Dunk · finishes", lane/motion-dunks-contact, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.sweptContactOn` | **1** (a plain fix, 2026-12-25) | 1 = the ball's way between two pictures is looked at as well, every centimetre, by the same rule a picture is judged by. 0 = only where the ball is on each picture, as before |
+
+**Why a clean slam was called SHORT OF THE IRON.** The contact is asked for on each picture, in a band 10 cm high at the ring. A slam falls faster than that between two pictures, the more so
+when a picture lasts longer, so the ball was over the band on one and under it on the next, went down through the net in his hand, and half a second later the dunk was a miss.
+
+Slams judged CLEAN at the press and then called short (`scripts/probes/motion-bar/film-ext.mjs`, `PROBE_FPS`; the contest with `MB_CONTEST=1`):
+
+| | Pictures a second | Before | Now |
+|---|---|---|---|
+| Practice runway, ten dunks on two seeds, one with the fingered hands | 60 | 0 of 20 | 0 of 20 |
+| | 30 | 5 of 20 | 0 of 20 |
+| | 20 | 6 of 20 | 0 of 20 |
+| The contest itself, three each way, the player | 30 | 6 of 15 | 0 of 12 |
+| | 20 | 7 of 14 | 0 of 12 |
+| The same contests, the rival | 30 | 0 of 5 | 0 of 12 |
+| | 20 | 0 of 3 | 1 of 11 |
+
+On the practice runway the windmill was lost every time at 30 and at 20, in the contest the two-hand slam. At 60 it is rare, not impossible: one two-hand slam was lost there in an earlier film, with the
+fingered hands on. The rival's one is a real miss: his ball came down 0.4 m from the middle, outside the iron. His slams are judged by the same line. Thirty presses too early or too late, ten at each speed, are all misses.
+
+The way is asked every centimetre with the rule a picture is judged by, from half across the lip inward, where a picture lets the ball go too. A ball that only grazes the outside of the iron is no make.
+
+**What does not change:** the radius a ball in the ring is judged by, the band, the press window, its judging, the score, the 0.6 s after which a slam is short. Only a press already judged good can come to
+the iron at all, so a bad press stays a miss. 1v1 and 3v3 do not have the fault: there the ring decides a dunk when he takes off, whatever the pictures do.
+
+## rig-bar-dead: a basket ends the play, and the body's height in the air goes on (group "Hoops · rules" and "Hoops · contact", lane/rig-bar-dead, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.noCallAfterBasket` | 1 | 1 = from a counted basket to the check-up nothing is called, on either player or team, in the 1v1 and the 3v3. 0 = as before |
+| `hoops.heldHeight` | 1 (was 0) | as described above; it now ships on |
+
+**The fault it fixes.** After a basket the ball stays the scorer's for 0.7 to 1.6 s, until the check-up, and the referee went on calling. Measured with
+`hoops.whistleStopsPlay` at 0 and at 1, so it is older than that rule: in the 3v3, waiting under the ring and then laying it in, one of five baskets was followed by a
+three-seconds call 15 frames later. At `hoops.noCallAfterBasket` 1: none of five, the score is the same, and the ball goes where the check-up sends it. In the 1v1 no such call was seen
+in play (its three-second count starts again at the release); the rule covers it as well, because the code could reach a charge, a reach or a hand check there.
+Covered: three seconds, out of bounds, charges, reaches, hand checks and body fouls. Not covered: a clean steal, which is not a call. A call after the check-up stands.
+
+## rig-bar-hang: the rim hang of the finished players (group "Art · players", lane/rig-bar-hang, 2026-12-26)
+
+No new knob: it is part of `anim.rigExtras` (still 0), and only a body with finger bones has it. At 1 a dunker who earns a hang stops in front of the ring, takes it with both hands, keeps
+facing it and comes down where he hung. **Numbers it brings with it at 1** (`RIM_GRIP` in `lib/babylon/anim/rimReach.ts`, by eye): the head stays 0.42 m in front of the ring's middle on
+every such dunk, hang or not, so he also lands up to about half a metre further out than before; the way down after a hang runs at 0.7 of its pace (0.21 s becomes 0.30 s).
+What happens to the shot, the score and the time of the slam is the same. At 0: everything as before, also his half turn under the ring, which is an old fault of every body.
+
+## rig-bar-turn: a dunker does not spin under the ring (group "Hoops · big plays", lane/rig-bar-turn, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.dunkNoTurn` | 0 | 1 = in the 1v1 and the 3v3 a dunker looks along the line he jumped on until he lands. 0 = as before: he turns to the ring from where he is, and because his body passes under it he spins half round (17 of 24 recorded hangs) |
+
+Every body, both sides. Where he flies, the ball and the odds do not change. The dunk contests have their own flight code and are not touched.
+
+## hoops-step-route, 2026-12-25: the defender's loop follows his travel (group "Hoops · transitions")
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.stepRouteOn` | **0 (ships off)** | 1 = a moving AI defender (mates and rivals, 1v1 and 3v3) plays the loop whose feet go the way he travels against his chest. 2 = your own defender too. 0 = as before: the loop is chosen from the man, else the lateral slide. |
+| `hoops.steppingDefenceOn` | 0 (unchanged) | Also finds the new turn-and-run pair `bball_def_retreat_run_left/_right` (it replaces the reversed capture in the 100–160° band at 3.2 m/s and over). |
+
+**What the route does** (`anim/basketballTree.ts` `routeDefence`, pure; the modes pass the AI's `travelOffRad` only while the knob is on):
+
+- within 38° of his chest: the run (from 1.2 m/s; out at 0.9), or the closeout step while he closes out;
+- past 128° (114° where the body plays the turn-and-run pair, at its speed): the backpedal, which the stepping knob turns into the pair;
+- between: the slide on the side he TRAVELS; the crossover step when the mode's flag says so or his whole speed is past
+  `DEF_RUN_ENTER_MPS` (2.6, out at `DEF_RUN_EXIT_MPS` 2.1: both reused, neither changed);
+- 6° of hysteresis on each line, and a box-out that travels faster than 1.2 m/s runs instead of standing.
+
+**New numbers** (all behind the knobs): `ROUTE_FWD_DEG` 38, `ROUTE_BACK_DEG` 128, `ROUTE_RETREAT_DEG` 114, `ROUTE_HYST_DEG` 6,
+`ROUTE_RUN_ENTER_MPS` 1.2, `ROUTE_RUN_EXIT_MPS` 0.9. The turn-and-run clip (`anim/authored/basketball.ts` `buildDefRetreatRun`):
+stride 4.0 m/s, 135° off the chest, loop 0.27 s, foot lift 0.08 m, hips −48°, spine 34°, neck 12°. The lines come from the bench
+(`scripts/probes/hoops-gap/slide-bench.mts --state … --dirs aN`, `NOSTEER=1 TOP=3.6`: an AI body, each loop forced at each angle).
+
+**The legs layer** (`stepLegs()`): confirmed and fixed. Under a held defensive beat (hand up, steal reach) with the stepping knob on,
+the legs played the OLD captured slide while the tree played the `_v2` slide. Bench, hand up over a lateral slide at 1.5 / 2 / 2.5 m/s,
+planted-foot p90 cm a frame: 4.2 / 6.2 / 1.0 before the fix, 1.0 / 0.0 / 0.0 after. It changes nothing while the stepping knob is 0.
+
+**Measured in play** (the rig, `scripts/probes/hoops-gap/def-feet-ext.mjs` + `def-feet-read.mjs`; 1 min of bot play a run, 1v1 seeds
+7 11 23 31 47, 3v3 seeds 7 11 23; EVERY defending frame moving at 0.5 m/s or more, whatever clip plays; planted lower foot, cm a frame,
+p50 / p90):
+
+| | both 0 | stepping 1 | route 1 | stepping 1 + route 1 | stepping 1 + route 2 |
+|---|---|---|---|---|---|
+| 1v1 AI defender | 2.08 / 9.52 | 1.74 / 9.18 | 2.11 / 9.92 | **1.14 / 7.91** | 1.25 / 8.42 |
+| 1v1 you (bot) | 0.30 / 5.72 | 0.49 / 5.89 | 0.54 / 6.71 | 0.61 / 5.53 | 0.96 / 7.82 |
+| 3v3 AI defenders | 2.12 / 10.15 | 2.23 / 10.48 | 1.97 / 10.45 | 1.99 / 10.18 | 1.60 / 9.40 |
+| 3v3 you (bot) | 1.34 / 10.25 | 0.69 / 7.79 | 1.74 / 9.72 | 0.79 / 8.93 | 0.54 / 7.50 |
+
+(The "route 2" column was run before the last two changes to the route, so read it as a guide only.)
+
+**Both ship 0.** The 1v1 AI defender is better in every seed but one at p50 (five seeds: 2.09 → 1.22, 1.87 → 1.17, 1.94 → 0.54,
+2.01 → 1.76, 2.88 → 0.80). The 3v3 AI defenders are not better (three seeds: 1.98 → 2.49, 1.93 → 1.97, 3.40 → 1.86), and your own
+1v1 defender's p50 is worse with the stepping slide on. Each run plays a different game after the first possession, so differences
+under about 0.4 cm at p50 are noise. Nobody has looked at it: the meter reads feet, not how the run or the turn-and-run looks.
+
+**Controls.** The recorder's clip-name subset gives the old meter's number exactly (1v1 seed 7: 140 frames, 1.97 / 9.43, the same as
+`scripts/probes/hoops-anim/anim-ext.mjs`). With both knobs 0 the final build replays the pre-change build bit for bit (1v1 seed 7,
+3 600 frames of every body's root and feet), and the bench's 56 knobs-off rows are identical.
+
+**What still skates with both on** (AI, most frames first): the run and the closeout step when the travel is 20–40° off the chest at
+2.8 m/s and over (p50 2.4–4.5), the stance and idle loops in the 13 frames before a loop may change, the crossover step going forward
+of 60°, and every loop past about 1.5× its stride. The reversed capture backpedal still reads 1–5 cm between 160° and 180°.
+
+### 1v1-only defence feet (owner 2026-12-25: "On in 1v1 only")
+
+| Knob | Default | What it does |
+|---|---|---|
+| `hoops.defFeet1v1On` | **1** | While a 1v1 runs, the stepping-defence clips (`hoops.steppingDefenceOn`) and the travel route at level 1 (`hoops.stepRouteOn`, AI defenders) are on for that game. The two global knobs stay 0, so 3v3 and every other mode are as before. 0 = the 1v1 as before, exactly. Measured in 1v1 play (browser rig, 5 seeds, 1 min each): the rival's planted foot 2.08 / 9.52 → 1.14 / 7.91 cm a frame (p50 / p90). 3v3 measured no better (2.12 / 10.15 → 1.99 / 10.18), so it is left out. Not seen by eye or on a phone. |
+
+## Courts: each court's own hour and sound (owner 2026-12-25, "each court lit by its own hour", "each court has its own sound", then "Tune both on")
+
+Group **Courts · hour and sound**. All three are read when a game loads. Both ship ON. Nobody has seen the light or heard the sound:
+every number below was set by measurement.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `court.ownLight` | **1** | On Blossom Park, Orbit, the Canopy Court and the Night Rooftop (1v1, 3v3, 3-Point) the sun, sky fill, grade, player rim light, sky dome and the end of a game come from `COURT_HOURS` (`lib/babylon/scene/courtHours.ts`). 0 = the golden hour on every court, as before. Venice keeps its sunset either way. Numbers on lights that already exist: nothing is added. |
+| `court.ownSound` | **1** | 1v1 and 3v3 play the place under the crowd (`COURT_BEDS`, `lib/babylon/audio/court/courtBed.ts`), through the weather beds' channel into the SFX bus. 0 = the crowd bed alone, as before (nothing is built). |
+| `court.ownSoundLevel` | **1** (0–1.5) | × every layer of the court's sound. |
+
+**The before pictures.** With the golden hour everywhere the Night Rooftop was lit as a sunset: sun `#FFB36B` at 2.4, sky fill
+`#FFD9A0` at 0.75, a sandy daylight deck under a night skyline, and it "went to dusk" like the others.
+
+**The light table** (`COURT_HOURS`; every number is new):
+
+| Court | Hour | Key | Fill | Exposure / contrast | Rim | End of a game |
+|---|---|---|---|---|---|---|
+| Blossom Park | spring afternoon, the pink hour | `#ffc4a8` 2.6, from [-0.6, -1, -0.35] | `#e8a0c8` 0.6 | 1.2 / 1.35 | `#ffdbe8` 1.4 | sun ×0.94 toward `#ff9a7c`, fill ×0.94 toward `#b48ac6`, mix 0.5 |
+| Orbit | one hard amber sun | `#ff9444` 2.4, from [-0.75, -0.68, -0.4] | `#b4a8d4` 0.55 | 1.46 / 1.4 | `#bcd2ff` 1.5 | nothing moves |
+| Canopy Court | afternoon under the leaves | `#ffdca0` 2.6, from [-0.6, -0.75, -0.4] | `#f0dc9c` 0.5 | 1.16 / 1.36 | `#f2ffd6` 1.4 | sun ×0.9 toward `#ffb36b`, fill ×0.84 toward `#e8d29a`, mix 0.6 |
+| Night Rooftop | night, under the court floodlights | `#eedcff` 2.7, from [-0.5, -0.82, -0.35] | `#b4a8d4` 0.3 | 1.38 / 1.38 | `#c4a6ff` 1.8 | the night deepens: key ×0.89, fill ×0.8, colours unchanged, the court's lamps ×2.2 |
+
+(Golden hour, for comparison: key `#ffb36b` 2.4 from [-0.6, -1, -0.35], fill `#ffd9a0` 0.75, exposure 1.12, contrast 1.12.)
+Also per court: the vignette (Rooftop 1.8 navy, Orbit 0.4, the parks 1.4), the bloom (Rooftop 0.15, the others the golden 0.35: under
+the Rooftop's key the ball bloomed into a pale halo), the colour curves (Orbit keeps the golden hour's) and the sky dome.
+
+**What the tuning found.** The floor is blue paint, the ball is orange and the home shirt is teal. The painted lines want a BRIGHT
+floor (they fell 5–7 % on a desktop and in 3v3 whenever key, fill or exposure came down); your own player against the backdrop and the
+ball against the body behind it want it DIMMER. The golden hour sits in the middle, so each court's own hour is a narrow step from it.
+**The Night Rooftop is still a floodlit lilac night, not a dark one.** Darker was tried three ways and each lost a number: a cool dim
+key (ball against floor 3.13 → 2.33), a low fill (rival against backdrop −4 %, lines on a desktop −5 %), and a heavy dark vignette
+around the court (fine in 1v1, lines in 3v3 3.96 → 3.67). Readability won; the night is in the colour and in how a game ends.
+
+**Readability, measured** (`scripts/probes/court-hours/shots.mts`, `GOLDEN=1`: the real mode, seed 7, frozen 3 game seconds in; WCAG
+contrast ratio; each cell is golden rig → the court's own hour ON THE SAME FROZEN FRAME, so the two differ by the light alone).
+1v1:
+
+| Court | View | Stop | you vs backdrop | rival vs backdrop | ball vs floor | court lines | ball vs what is behind it |
+|---|---|---|---|---|---|---|---|
+| Night Rooftop | phone sideways | start | 2.23 → 2.38 | 1.19 → 1.23 | 3.05 → 3.46 | 3.07 → 3.14 | 1.99 → 2.03 |
+| Night Rooftop | phone sideways | end | 2.45 → 2.52 | 1.29 → 1.28 | 3.22 → 3.60 | 3.02 → 3.12 | 1.99 → 2.05 |
+| Night Rooftop | phone upright | start | 2.44 → 2.54 | 1.12 → 1.16 | 2.90 → 3.01 | 3.02 → 3.07 | 1.83 → 1.87 |
+| Night Rooftop | phone upright | end | 2.69 → 2.70 | 1.22 → 1.20 | 3.09 → 3.13 | 3.01 → 3.09 | 1.80 → 1.87 |
+| Night Rooftop | desktop | start | 2.55 → 3.01 | 1.28 → 1.38 | 3.21 → 4.00 | 3.25 → 3.23 | 2.19 → 2.54 |
+| Night Rooftop | desktop | end | 2.79 → 3.19 | 1.41 → 1.46 | 3.46 → 4.18 | 3.06 → 3.11 | 2.16 → 2.55 |
+| Orbit | phone sideways | start | 2.24 → 2.84 | 1.06 → 1.30 | 2.77 → 3.16 | 3.07 → 3.12 | 1.82 → 1.89 |
+| Orbit | phone sideways | end | 2.45 → 2.84 | 1.15 → 1.30 | 2.94 → 3.15 | 3.01 → 3.12 | 1.82 → 1.89 |
+| Orbit | phone upright | start | 2.46 → 2.94 | 1.07 → 1.30 | 2.61 → 3.09 | 3.04 → 3.14 | 1.93 → 1.90 |
+| Orbit | phone upright | end | 2.70 → 2.94 | 1.16 → 1.29 | 2.79 → 3.09 | 3.04 → 3.13 | 1.93 → 1.90 |
+| Orbit | desktop | start | 2.42 → 3.37 | 1.18 → 1.53 | 3.28 → 4.00 | 3.32 → 3.27 | 2.29 → 2.43 |
+| Orbit | desktop | end | 2.65 → 3.37 | 1.30 → 1.53 | 3.53 → 4.00 | 3.08 → 3.27 | 2.27 → 2.43 |
+| Blossom Park | phone sideways | start | 2.17 → 2.37 | 1.08 → 1.12 | 3.13 → 3.33 | 2.98 → 3.06 | 2.17 → 2.23 |
+| Blossom Park | phone sideways | end | 2.39 → 2.50 | 1.17 → 1.17 | 3.31 → 3.46 | 2.92 → 3.04 | 2.15 → 2.24 |
+| Blossom Park | phone upright | start | 2.39 → 2.58 | 1.08 → 1.12 | 2.86 → 2.90 | 3.02 → 3.14 | 2.21 → 2.24 |
+| Blossom Park | phone upright | end | 2.62 → 2.72 | 1.18 → 1.18 | 3.08 → 3.21 | 3.01 → 3.16 | 2.17 → 2.27 |
+| Blossom Park | desktop | start | 2.44 → 2.75 | 1.21 → 1.27 | 3.17 → 3.50 | 3.16 → 3.23 | 2.10 → 2.21 |
+| Blossom Park | desktop | end | 2.68 → 2.90 | 1.32 → 1.33 | 3.40 → 3.65 | 2.95 → 3.09 | 2.06 → 2.20 |
+| Canopy Court | phone sideways | start | 2.17 → 2.57 | 1.05 → 1.11 | 2.58 → 2.86 | 2.95 → 3.14 | 1.81 → 1.87 |
+| Canopy Court | phone sideways | end | 2.32 → 2.77 | 1.13 → 1.17 | 2.71 → 3.03 | 2.90 → 3.10 | 1.76 → 1.88 |
+| Canopy Court | phone upright | start | 2.33 → 2.98 | 1.05 → 1.11 | 2.57 → 2.89 | 2.96 → 3.18 | 2.02 → 2.13 |
+| Canopy Court | phone upright | end | 2.54 → 3.18 | 1.13 → 1.18 | 2.83 → 3.12 | 2.97 → 3.20 | 2.02 → 2.14 |
+| Canopy Court | desktop | start | 2.45 → 2.90 | 1.19 → 1.29 | 3.13 → 3.63 | 3.14 → 3.31 | 2.82 → 2.88 |
+| Canopy Court | desktop | end | 2.69 → 3.13 | 1.30 → 1.38 | 3.36 → 3.89 | 2.95 → 3.09 | 2.87 → 2.96 |
+
+3v3 (phone sideways):
+
+| Court | View | Stop | you vs backdrop | rival vs backdrop | ball vs floor | court lines | ball vs what is behind it |
+|---|---|---|---|---|---|---|---|
+| Night Rooftop | phone sideways | start | 3.01 → 3.05 | 1.44 → 1.49 | 5.38 → 5.82 | 3.96 → 3.89 | 3.11 → 3.27 |
+| Night Rooftop | phone sideways | end | 3.09 → 3.22 | 1.48 → 1.52 | 5.17 → 5.71 | 3.52 → 3.62 | 2.96 → 3.24 |
+| Orbit | phone sideways | start | 3.05 → 2.75 | 1.44 → 1.64 | 6.12 → 5.51 | 4.08 → 4.92 | 4.28 → 2.57 |
+| Orbit | phone sideways | end | 3.11 → 2.75 | 1.48 → 1.64 | 5.84 → 5.51 | 3.60 → 4.92 | 4.03 → 2.57 |
+| Blossom Park | phone sideways | start | 3.02 → 3.13 | 1.35 → 1.37 | 5.35 → 5.55 | 3.88 → 3.89 | 3.79 → 3.77 |
+| Blossom Park | phone sideways | end | 3.10 → 3.27 | 1.39 → 1.39 | 5.14 → 5.44 | 3.42 → 3.61 | 3.59 → 3.71 |
+| Canopy Court | phone sideways | start | 2.64 → 2.77 | 1.33 → 1.39 | 5.41 → 5.79 | 3.92 → 3.91 | 2.38 → 2.35 |
+| Canopy Court | phone sideways | end | 2.86 → 2.98 | 1.35 → 1.39 | 5.17 → 5.60 | 3.50 → 3.48 | 2.24 → 2.30 |
+
+Worst cells: −1.8 % (Orbit, phone upright, ball vs what is behind it; the Rooftop's lines at the start of a 3v3). Everything else
+is level or up. Three limits of the measure: (1) the golden comparison is made after the end-of-game stop, so the court's lamps
+are at their end-of-game strength in it; (2) the "ball" mask grows when the ball blooms, which is how the Rooftop's bloom was
+found; (3) **3v3 in Orbit is not a clean comparison**: see the next paragraph. Its row compares the court's own hour with every light
+×1.5 against a golden rig at ×1. Against knob-0 loads that had the same ×1.5 (separate loads): you 2.50–2.51 → 2.75, rival
+1.35–1.41 → 1.64, ball vs floor 5.48–5.59 → 5.51, lines 4.93–4.95 → 4.92.
+
+**Found on the way: the black-screen watchdog fires in Orbit 3v3, with the knob off too.** The 3v3 opening shot over Orbit is mostly
+black space. `core/RenderWatchdog.ts` reads it as a black screen and runs its rescue (every light ×1.5 for the rest of the game) on
+every load the probe made, knob 0 and knob 1. That is how Orbit 3v3 plays today on this rig; a real device was not checked. With the
+first own-hour table for Orbit (a black sky dome and a 1.6 vignette) the shot was darker still and the watchdog ended the game with
+"Display problem detected" (3 loads of 3); Orbit's sky now keeps a faint blue band and a 0.4 vignette, the shot is as bright as with
+the knob off or brighter (page luma 15.0 / 17.5 / 17.5 against 14.4 / 17.3 / 17.2), and 3 loads of 3 play (6 of 6 counting the first, dimmer fix). The rescue itself was
+not touched.
+
+**Controls.** Knob 0: the build's lights and grade equal the build before this work value for value (Rooftop and Blossom, start and
+end). Venice: equal with the knob 1. `CONTROL=dark` (every light ×0.15) drops the lines 3.05 → 1.81 and the mean luminance
+0.134 → 0.038 with 43 % of the picture crushed, so the probe tells a bad light from a good one; the contrast ratio alone does not (a
+dark body on a lit deck scores higher), so read it beside the lines. 3-Point on the Rooftop and in Orbit loads and plays with the
+knob on (pictures only: the probe's measure needs a rival).
+
+**Phone rows, Night Rooftop, both knobs 0 → 1** (`scripts/probes/_perf-sweep.mts` on the zone page, SEED 7, RASTER 4, 6 game s,
+THROTTLE 4, `CHECK=1`): the counted rows are the same with the knobs off and on, and the check
+passes both ways ("CHECK: 2 modes inside their budgets").
+
+| Mode | Phone | Draws | Meshes | Vertices | Texture MB |
+|---|---|---|---|---|---|
+| 1v1 | upright | 85 → 85 | 44 → 44 | 152k → 152k | 152 → 152 |
+| 1v1 | sideways | 97 → 97 | 53 → 53 | 178k → 178k | 152 → 152 |
+| 3v3 | upright | 179 → 179 | 69 → 69 | 228k → 228k | 188 → 188 |
+| 3v3 | sideways | 187 → 187 | 73 → 73 | 251k → 251k | 188 → 188 |
+
+**The sound table** (`COURT_BEDS` and `COURT_CUE_TRIM`; **nobody has heard any of it**):
+
+| Court | Layers (level) | Cue volume × |
+|---|---|---|
+| Venice | waves 1, gulls 0.3, wind 0.6 | 0.5 |
+| Blossom Park | birds 0.8, wind 0.8 | 0.35 |
+| Canopy Court | birds 1, wind 0.9 | 0.35 |
+| Orbit | hum 0.85, wind 0.5 (the station's air: the part a phone can carry) | — |
+| Night Rooftop | wind 0.8, hum 0.6 | — |
+
+A level multiplies the weather beds' own gain for a loop (wind 0.028, hum 0.012) and, for a cue (a wave, a bird, a gull), both how
+often it comes and its volume; the cue trim multiplies its volume only (`cueTrim`, a new optional input of `mountBeds`, absent = 1).
+
+**Levels, measured** (`scripts/probes/court-hours/sound.mts`). The crowd bed is the recording; on its bus in a live 1v1, un-ducked,
+its median RMS is −44.2 to −44.7 dBFS (46 ms windows) and it peaks at −19 to −22. Each layer rendered offline at its level:
+
+| Court | Bed, whole (dBFS RMS) | under the crowd | above 300 Hz | loudest single layer while it sounds | highest peak |
+|---|---|---|---|---|---|
+| Venice | −54.2 | 9.8 dB | −55.3 | a wave −51.9 | −32.3 (a wave) |
+| Blossom Park | −55.5 | 11.1 dB | −54.0 | wind −55.7, a bird −56.0 | −38.1 (a bird) |
+| Canopy Court | −54.3 | 9.9 dB | −53.0 | a bird −52.5 | −36.1 (a bird) |
+| Orbit | −54.4 | 10.0 dB | −58.2 | hum −55.9 | −44.5 |
+| Night Rooftop | −54.0 | 9.6 dB | −54.2 | wind −55.7 | −41.7 |
+
+Before the tuning a bird sounded at −43 (over the crowd) and peaked at −27, a wave peaked at −30, Blossom's bed sat at −58.8 and
+Orbit had −71.9 above 300 Hz (the hum alone: nothing a phone would play). On the live 1v1, all five courts: the bed starts with the
+crowd bed, the SFX bus it plays into falls 1 → 0.631 (−4.0 dB) under a voice line, the bed stops with the mode, and with a net and two
+bounces played on top the two buses' peaks sum to −18.4 dBFS at most, 15 dB under the limiter's −3. That last read is thin: the
+slow rig gave 55–108 windows a court, so a short peak can be missed; the bed itself adds at most −32 dBFS to any peak. With
+`court.ownSound` 0 no bed is mounted.
+
+```
+ENTRY=../grade-rig/sweep-entry.mjs node scripts/probes/hoops-gap/build.mjs <site> gb     # the picture page
+ENTRY=../court-hours/sound-entry.mjs node scripts/probes/hoops-gap/build.mjs <site> snd  # the sound page
+node scripts/probes/hoops-gap/serve.mjs <site> 3998
+GOLDEN=1 PAGE=http://127.0.0.1:3998/gb.html OUT=<dir> LOCATIONS=rooftop,orbit,blossom,canopy PROFILES=landscape,portrait,desktop TAG=after npx tsx scripts/probes/court-hours/shots.mts
+GOLDEN=1 MODE=threevthree PAGE=... PROFILES=landscape TAG=after npx tsx scripts/probes/court-hours/shots.mts
+FEEL='{"court.ownLight":0}' ... TAG=before npx tsx scripts/probes/court-hours/shots.mts    # the before pictures
+VARIANTS=<json> ... npx tsx scripts/probes/court-hours/shots.mts                           # try lights on the frozen frame, no rebuild
+BEFORE=<dir> AFTER=<dir> OUT=<dir> npx tsx scripts/probes/court-hours/sheet.mts            # before | after contact sheets
+PAGE=http://127.0.0.1:3998/snd.html LOCATIONS=venice,blossom,canopy,orbit,rooftop SECONDS=32 npx tsx scripts/probes/court-hours/sound.mts
+```
+
+### 5-on-5 (five-on-five slice 1, 2026-12-25; owner: "5 on 5 basketball", online first)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `hoops.fiveOn` | **0** | The switch for the 5-on-5 full-court mode. Slice 1 built the foundations only (the full-court rules, five roles, ten seats, a headless ten-AI game: `docs/FIVE-ON-FIVE-PLAN.md`), so there is no mode to turn on yet and 1 changes nothing today. The next slice's mode mounts only behind it. Ten humans online also needs the game server updated and started with its own switch (`NETD_FIVE_ON=1`), which is the owner's to do. |
+
+### 5-on-5, the AI's three (owner, decision card 2026-12-26: "about 40%")
+
+| Knob | Default | What it does |
+|---|---|---|
+| `hoops.fiveThreeProPct` | **0.40** | How often an OPEN three by a PRO-level AI goes in, in 5-on-5 only. A first value for the owner to feel. The shot model 3-a-side plays with gives a PRO AI 81% on an open jumper from 7.7 m, which on the full court made AI threes go in 56% overall; that shared model is not edited. `lib/babylon/hoops/fullcourt/threes.ts` sits on top of it: an open three goes in at this number, a contested one less, by the shared model's own falloff under that contest. ROOKIE is 30% and ELITE 45% (fixed constants beside it; `assumption:` the owner said "rookie lower, elite a little higher"). Twos are untouched, and so are 1v1 and 3v3. There is no playable 5-on-5 yet, so today it moves the headless ten-AI game only. |
+
+Measured on the headless game (five seeds, four 5-minute quarters, PRO): threes made 87 of 154 (56%) before, 45 of 148 (30%) after; points
+a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 380. `npx tsx scripts/probes/five/five-sim.mts` (add
+`--sim FIVE_THREE_ON=0` for the before, which reproduces the earlier table to the byte).
+

@@ -19,7 +19,7 @@ export function PartyInvite({ modeId, variant = 'chip' }: { modeId: string; vari
   if (variant === 'card') {
     return (
       <Link href={partyHref(m.id)} data-testid="party-invite-card"
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-md border border-[#00E5FF]/50 bg-[#00E5FF]/10 py-2.5 text-sm font-bold text-[#00E5FF] hover:bg-[#00E5FF]/20">
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-md border border-fel-cyan/50 bg-[#00E5FF]/10 py-2.5 text-sm font-bold text-fel-cyan hover:bg-fel-cyan/20">
         <Users className="h-4 w-4" /> PLAY THIS WITH FRIENDS · {playersBadge(m)}
       </Link>
     );

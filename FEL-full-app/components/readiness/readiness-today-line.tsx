@@ -39,7 +39,7 @@ export function ReadinessTodayLine({ note, api }: { note: TodayReadinessNote | u
   if (door !== 'show') return null;
   return (
     <Link href={READINESS_PAGE} className="fel-card flex items-center gap-3 rounded-xl p-3 text-sm text-white/80" data-readiness-door>
-      <Activity className="h-4 w-4 shrink-0 text-[#00E5FF]" />
+      <Activity className="h-4 w-4 shrink-0 text-fel-cyan" />
       <span>Take today&apos;s 30-second jump check before you train.</span>
     </Link>
   );

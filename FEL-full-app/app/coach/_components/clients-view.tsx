@@ -58,6 +58,7 @@ import { SendView } from './send-view';
 import { ExerciseCatalogue } from './exercise-catalogue';
 import { FormFeedback } from './form-feedback';
 import { CoachChat } from './coach-chat';
+import { Title } from '@/components/ui/fel/title';
 
 interface Program { tree: ProgramTree; role: 'coach' | 'client' | null; clientName: string; clientId?: string; completedSessionIds: string[]; plan: { status: string; goalText: string } | null }
 type Catalogue = BuilderCatalogueItem;
@@ -191,7 +192,7 @@ export function ClientsView({ me = null, chatOn = false }: { me?: SharedBy | nul
       {/* the home stays mounted under a sheet (the queue keeps its state) but is not on screen, for a reader or a finger */}
       <div hidden={!!sheet || !!screen}>
       <header className={LOOK.header}>
-        <h1 className={LOOK.title}>Coach</h1>
+        <Title kind="sheet">Coach</Title>
         <button type="button" className={LOOK.outline} onClick={() => setScreen('setup')} data-coach-setup-open><Settings className="h-4 w-4" aria-hidden />Setup</button>
       </header>
 

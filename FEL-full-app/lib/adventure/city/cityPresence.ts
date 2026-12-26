@@ -86,7 +86,7 @@ export function doorPlaying(spot: string | null | undefined, members: readonly M
 }
 /** Where Watch goes: the game's page on its receive-only seat, back to the city beside the door after. */
 export function watchHref(o: WatchOffer, spot: string): string {
-  return `${o.path}?${new URLSearchParams({ net: o.room, peer: o.peer, party: '1', from: 'city', spot }).toString()}`;
+  return `${o.path}?${new URLSearchParams({ net: o.room, peer: o.peer, party: '1', from: 'city', spot, ...(o.st ? { st: o.st } : {}) }).toString()}`;
 }
 
 /** The friends at the bench (within BENCH_R of the court's ring), nearest first. */
@@ -116,9 +116,10 @@ export function madeHrefs(token: string, made: MadeView, you: string | null, wat
   if (!netSeat) return null;
   const base = `/play/shared/${encodeURIComponent(token)}`;
   const mine = made.players.find((p) => p.peer === you)?.seat ?? null;
-  const q = (peer: string) => `${base}?${new URLSearchParams({ net: made.room, peer, party: '1', from: 'city', spot: 'com.portals' }).toString()}`;
+  const q = (peer: string, st?: string) => `${base}?${new URLSearchParams({ net: made.room, peer, party: '1', from: 'city', spot: 'com.portals', ...(st ? { st } : {}) }).toString()}`;
   // Join: your seat once netd has given you one (Together.joinMade first); Watch: a receive-only seat, any time
-  return { join: mine ? q(mine) : null, watch: q(watcher) };
+  // netd-redeploy (signed seats): with a server that signs them, each goes with its ticket, and Watch is the seat the server signed
+  return { join: mine ? q(mine, made.st) : null, watch: made.watch ? q(made.watch.peer, made.watch.st) : q(watcher) };
 }
 
 // ── the page's store: the friends' name chips (the mode writes their screen places a few times a second) ───────────────────

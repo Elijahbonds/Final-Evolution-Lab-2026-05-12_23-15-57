@@ -142,7 +142,7 @@ export function PrqDataRights() {
       <div className="flex flex-wrap gap-3">
         <button
           onClick={handleExport}
-          className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[#00E5FF]/30 bg-[#00E5FF]/10 px-4 py-2 text-xs font-bold text-[#00E5FF] transition-colors hover:bg-[#00E5FF]/20"
+          className="inline-flex min-h-11 items-center gap-2 rounded-md border border-fel-cyan/30 bg-fel-cyan/10 px-4 py-2 text-xs font-bold text-fel-cyan transition-colors hover:bg-fel-cyan/20"
         >
           <Download className="h-3.5 w-3.5" /> EXPORT DATA (JSON)
         </button>
@@ -150,7 +150,7 @@ export function PrqDataRights() {
           <button
             data-test-ignore="opens-confirm-dialog"
             onClick={() => setShowConfirm(true)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[#FF3366]/30 bg-[#FF3366]/10 px-4 py-2 text-xs font-bold text-[#FF3366] transition-colors hover:bg-[#FF3366]/20"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-fel-crimson/30 bg-fel-crimson/10 px-4 py-2 text-xs font-bold text-fel-crimson transition-colors hover:bg-fel-crimson/20"
           >
             <Trash2 className="h-3.5 w-3.5" /> DELETE PRQ + MOVEMENT HISTORY
           </button>
@@ -160,7 +160,7 @@ export function PrqDataRights() {
             <button
               onClick={handleDelete}
               disabled={deleting}
-              className="rounded-md bg-[#FF3366] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+              className="rounded-md bg-fel-crimson px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
             >
               {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'YES, DELETE'}
             </button>
@@ -312,7 +312,7 @@ export function HealthDataSection() {
           <button
             data-test-ignore="opens-confirm-dialog"
             onClick={() => setShowErase(true)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[#FF3366]/30 bg-[#FF3366]/10 px-4 py-2 text-xs font-bold text-[#FF3366] transition-colors hover:bg-[#FF3366]/20"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-fel-crimson/30 bg-fel-crimson/10 px-4 py-2 text-xs font-bold text-fel-crimson transition-colors hover:bg-fel-crimson/20"
           >
             <Trash2 className="h-3.5 w-3.5" /> ERASE HEALTH DATA
           </button>
@@ -322,7 +322,7 @@ export function HealthDataSection() {
             <button
               onClick={handleErase}
               disabled={erasing}
-              className="rounded-md bg-[#FF3366] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+              className="rounded-md bg-fel-crimson px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
             >
               {erasing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'YES, DELETE'}
             </button>
@@ -408,7 +408,7 @@ export function PrqFoundation() {
         <button
           data-test-ignore="opens-log-form"
           onClick={() => openForm()}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[#00E5FF]/40 bg-[#00E5FF]/10 px-3 py-1.5 text-xs font-bold text-[#00E5FF] transition-colors hover:bg-[#00E5FF]/20"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-fel-cyan/40 bg-fel-cyan/10 px-3 py-1.5 text-xs font-bold text-fel-cyan transition-colors hover:bg-fel-cyan/20"
         >
           <Plus className="h-3.5 w-3.5" /> LOG ENTRY
         </button>
@@ -463,7 +463,7 @@ export function PrqFoundation() {
               {val === null && (
                 <button
                   onClick={() => openForm(attr.key)}
-                  className="mt-1 inline-flex min-h-11 items-center text-[12px] font-bold text-[#00E5FF]/70 hover:text-[#00E5FF]"
+                  className="mt-1 inline-flex min-h-11 items-center text-[12px] font-bold text-fel-cyan/70 hover:text-fel-cyan"
                 >
                   + Log measurement
                 </button>
@@ -526,7 +526,7 @@ export function PrqFoundation() {
           <button
             onClick={submit}
             disabled={submitting || !formValue}
-            className="fel-heading mt-4 flex items-center justify-center gap-2 rounded-md bg-[#00E5FF] px-6 py-2.5 text-sm font-bold text-black transition-all hover:bg-[#00E5FF]/85 disabled:cursor-not-allowed disabled:opacity-50"
+            className="fel-heading mt-4 flex items-center justify-center gap-2 rounded-md bg-fel-cyan px-6 py-2.5 text-sm font-bold text-black transition-all hover:bg-fel-cyan/85 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : 'SAVE ENTRY'}
           </button>

@@ -26,7 +26,7 @@ export function StoryEndCard({ ending, exit, onExplore }: { ending: ChapterEndin
         <div className="flex items-center justify-between gap-2">
           <p className="text-[12px] font-black tracking-[0.3em] text-white/50">CHAPTER {ending.chapterNumber} COMPLETE</p>
           {ending.draft && (
-            <span className="rounded bg-[#facc15] px-1.5 py-0.5 text-[12px] font-black text-black" data-testid="story-end-draft" title="More story coming soon">DRAFT</span>
+            <span className="rounded bg-fel-them px-1.5 py-0.5 text-[12px] font-black text-black" data-testid="story-end-draft" title="More story coming soon">DRAFT</span>
           )}
         </div>
         <p className="text-lg font-black leading-tight">{ending.chapterTitle}</p>
@@ -44,7 +44,7 @@ export function StoryEndCard({ ending, exit, onExplore }: { ending: ChapterEndin
         )}
         <div className="flex flex-col gap-2 pt-1 sm:flex-row">
           <button type="button" data-testid="story-end-explore" onClick={(e) => { e.currentTarget.blur(); onExplore(); }}
-            className="min-h-[44px] flex-1 rounded-xl bg-[#00E5FF] px-4 font-bold text-black">Keep exploring</button>
+            className="min-h-[44px] flex-1 rounded-xl bg-fel-cyan px-4 font-bold text-black">{ending.next ? 'Next chapter' : 'Keep exploring'}</button>
           <a href={exit.href} data-testid="story-end-exit"
             className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-white/25 px-4 font-bold text-white/90">{exit.label}</a>
         </div>

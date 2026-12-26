@@ -25,8 +25,8 @@ import { TICK_MS } from './protocol';
 import { WorldBuffer, adaptiveDelayMs } from './worldBuffer';
 import { BodyMirror } from './mirror';
 import { PRIVATE_HUD, flipBanner, flipOutcome, hudForSide, localOrder } from './perspective';
-import { SEAT_LAYOUTS, canonicalOf, localCanonical, isWatcherPeer } from './seats';
-import { netMirrorOn, netPoseHz, netPossessionSwap, netRenderDelayMs } from './knobs';
+import { SEAT_LAYOUTS, canonicalOf, localCanonical, isWatcherPeer, seatRank } from './seats';
+import { netMirrorOn, netPoseHz, netPossessionSwap, netRenderDelayMs, netInputToRunner, netOrderedTakeover, NET_TAKE_STEP_MS } from './knobs';
 import { LocalLead, netPredictLocal } from './localLead';   // lane/hoops-online: the own player drawn ahead by its stick (a prototype, off)
 
 export type PlayRole = 'run' | 'draw';
@@ -72,6 +72,8 @@ export class NetPlay {
   rttMs: () => number | null = () => null;
   /** The peer whose page runs the game, as last seen (a world's author). */
   runner: string | null = null;
+  /** netd-redeploy (ordered take-over): when netd said the running page left (ms), or null. */
+  private runnerLeftAt: number | null = null;
   stats: PlayStats = { role: 'run', worldsIn: 0, worldsOut: 0, bytesOut: 0, handOffs: 0, takeOvers: 0, delayMs: 0, ageMs: Infinity };
 
   constructor(private session: NetSession, readonly mode: string, private now: () => number = () => Date.now(), readonly room = '') {
@@ -99,11 +101,39 @@ export class NetPlay {
   }
   closed(): void { this.open = false; }
 
-  /** A peer left the room. If it was running the game, a drawing page takes over (the first seat still here, in join order). */
+  /**
+   * A peer left the room. If it was running the game, a drawing page takes over.
+   *
+   * netd-redeploy (2026-12-26) FIX, behind `net.orderedTakeover`: this used to make EVERY drawing page take over at the same moment
+   * (in a 3v3 with five drawing pages, five games restarted from a check-up and four of them stepped back a frame later, each having
+   * already told its player "the game is yours to run"). Now the first page in SEAT ORDER takes over at once; each one further down
+   * waits another NET_TAKE_STEP_MS and takes over only if no world has come by then (frame()). tests/online-play/takeover-order.test.ts.
+   */
   peerLeft(peer: string): void {
     if (!this.enabled || this.role === 'run' || this.watcher) return;
     if (peer !== this.runner) return;
-    this.takeOver('left');
+    if (!netOrderedTakeover()) { this.takeOver('left'); return; }
+    this.runnerLeftAt = this.now();
+    if (this.takeRank() === 0) this.takeOver('left');
+  }
+
+  /** How many seated pages are ahead of this one in the order to take a game over (0 = this page is next; -1 = it never does). The
+   *  page that ran it does not count, nor a watcher. */
+  private takeRank(): number {
+    const mine = seatRank(this.mode, this.self);
+    if (mine === null || this.watcher) return -1;
+    let ahead = 0;
+    for (const p of this.session.peers) {
+      if (p === this.runner || p === this.self) continue;
+      const r = seatRank(this.mode, p);
+      if (r !== null && r < mine) ahead++;
+    }
+    return ahead;
+  }
+
+  /** netd-redeploy (`net.inputToRunner`): who this page's input is for — the page that runs the game, once a world has named it. */
+  private inputTo(): string | null {
+    return netInputToRunner() && !this.swaps && this.runner && this.runner !== this.self ? this.runner : null;
   }
 
   private setRole(r: PlayRole): void {
@@ -112,7 +142,7 @@ export class NetPlay {
     this.role = r;
     this.stats.role = r;
     if (r === 'draw') { this.ensureMirror()?.hold(); this.prevHero = null; }
-    else { this.mirror?.release(); this.buf.clear(); this.hudSent = {}; }
+    else { this.mirror?.release(); this.buf.clear(); this.hudSent = {}; this.runnerLeftAt = null; }
   }
 
   private ensureMirror(): BodyMirror | null {
@@ -151,7 +181,7 @@ export class NetPlay {
     if (!this.enabled || this.role === 'run') return false;
     const m = this.ensureMirror();
     const intent = hooks.localIntent(dt);
-    if (intent && !this.watcher) this.session.sendLocalIntent(intent);
+    if (intent && !this.watcher) this.session.sendLocalIntent(intent, this.inputTo());
     const now = this.now();
     const age = this.buf.ageMs(now);
     this.stats.ageMs = age;
@@ -181,7 +211,14 @@ export class NetPlay {
     if (age > STALE_MS && !this.staleShown && this.origHud) { this.staleShown = true; this.origHud({ banner: this.buf.size ? 'RECONNECTING…' : 'WAITING FOR THE OTHER PLAYERS…' }); }
     if (age <= STALE_MS && this.staleShown && this.origHud) { this.staleShown = false; this.origHud({ banner: '' }); }
     // the running page vanished without netd saying so yet (a dead tab): take the game on
-    if (this.buf.size && age > GONE_MS && !this.watcher) this.takeOver('left');
+    if (!netOrderedTakeover()) { if (this.buf.size && age > GONE_MS && !this.watcher) this.takeOver('left'); return true; }
+    // netd-redeploy: in seat order — the first page at GONE_MS (or at once when netd said the runner left), each page further down a
+    // NET_TAKE_STEP_MS later. A world from whoever took over first resets `age` and clears `runnerLeftAt`, so the rest stand down.
+    const rank = this.takeRank();
+    if (rank >= 0) {
+      const wait = rank * NET_TAKE_STEP_MS;
+      if (this.runnerLeftAt !== null ? now - this.runnerLeftAt >= wait : this.buf.size > 0 && age > GONE_MS + wait) this.takeOver('left');
+    }
     return true;
   }
 
@@ -326,7 +363,17 @@ export class NetPlay {
   receive(m: PlayMsg, at: number): void {
     if (!this.enabled) return;
     if (m.t === 'world') {
-      if (this.role === 'run') {
+      if (netOrderedTakeover()) {
+        // netd-redeploy FIX: the hand-over number decides first, as WorldMsg.epoch always said it should ("settle on the higher one").
+        // Before, only the peer ids were compared, so a page that had been taken over from and came back (a backgrounded phone) won
+        // its stale game back whenever its id sorted lower — in 3v3 that is always (`h…` sorts before `net1`).
+        const ep = m.epoch ?? 0;
+        if (ep < this.epoch) return;   // an older hand-over's world: a runner that came back, or a frame that was still in flight
+        // two pages running the same hand-over (a hand-off crossed a take-over): the one with the lower id runs
+        if (this.role === 'run') { if (ep === this.epoch && !(m.from < this.self)) return; this.setRole('draw'); }
+        this.epoch = ep;
+        this.runnerLeftAt = null;
+      } else if (this.role === 'run') {
         // two pages running at once (a hand-off crossed a take-over): the one with the lower id draws
         if (m.from < this.self) this.setRole('draw'); else return;
       }

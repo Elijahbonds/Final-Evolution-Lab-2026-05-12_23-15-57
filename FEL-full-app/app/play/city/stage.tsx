@@ -318,7 +318,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
               </button>
             ))}
             {canPartyStart && (
-              <button type="button" data-testid="city-party" onClick={playParty} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#facc15]/60 px-4 text-base font-bold text-white">
+              <button type="button" data-testid="city-party" onClick={playParty} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-fel-them/60 px-4 text-base font-bold text-white">
                 <Users aria-hidden className="h-4 w-4" /> Play with your party
               </button>
             )}
@@ -328,7 +328,7 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
               <>
                 <p data-testid="city-service-line" className="text-base text-white/80">{svc.line}</p>
                 {svc.note && <p data-testid="city-service-note" className="text-sm text-white/70">{svc.note}</p>}
-                {promo && <p data-testid="city-promo" className="text-base font-bold text-[#facc15]">{promo.headline}</p>}
+                {promo && <p data-testid="city-promo" className="text-base font-bold text-fel-them">{promo.headline}</p>}
                 {canEnterHouse && <EnterRoomButton onEnter={() => fade.enter(svc.id)} />}{/* lane/city-finish: the house rooms */}
                 {svc.id === 'xr.board' && <DailyCardLines daily={lifeData.cards.daily} onOpen={(h) => openService(h)} />}{/* lane/city-finish: the daily card challenge */}
                 {house?.soon && !svcOpens.length && <p data-testid="city-service-soon" className="text-sm text-white/70">{house.soon}</p>}

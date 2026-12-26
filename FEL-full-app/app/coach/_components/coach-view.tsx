@@ -13,6 +13,7 @@ import { TodayView } from './today-view';
 import { ClientsView } from './clients-view';
 import { LOOK } from '@/components/coach/coach-queue/look';
 import type { SharedBy } from '@/lib/share/shareable';
+import { Title } from '@/components/ui/fel/title';
 
 // lane 1 (SPEC-PASSION-PIPELINES): Today = the client's session loop; Clients = the certified coach's builder + inbox.
 // PLATFORM PHASE 5 (2026-10-27): a COACH no longer gets six tabs. /coach is their home — "Needs you today", the roster's
@@ -61,7 +62,7 @@ export function CoachView() {
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-2">
           <p className={`${TYPE.label} text-fel-cyan`}>Train</p>
-          <h1 className={`${TYPE.title} text-white`}>Coach</h1>
+          <Title>Coach</Title>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {hasSession && tab === 'today'

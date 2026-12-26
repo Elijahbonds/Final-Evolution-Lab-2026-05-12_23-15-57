@@ -94,7 +94,7 @@ export function AdventureBRStage({ signedIn = false }: { signedIn?: boolean } = 
           <p className="text-[12px] tracking-[0.3em] text-white/50">{`${ADVENTURE_BR_TITLE.toUpperCase()} · 12 FIGHTERS · NO GUNS`}</p>
           <Controls />
           <button type="button" disabled={phase !== 'ready'} onClick={(e) => { e.currentTarget.blur(); start(); }}
-            className="rounded bg-[#00E5FF] px-6 py-2 font-bold text-black disabled:opacity-40" data-testid="br-start">
+            className="rounded bg-fel-cyan px-6 py-2 font-bold text-black disabled:opacity-40" data-testid="br-start">
             {phase === 'ready' ? 'START' : 'LOADING…'}
           </button>
           {!net.link && <OnlineOffers />}
@@ -106,7 +106,7 @@ export function AdventureBRStage({ signedIn = false }: { signedIn?: boolean } = 
           <p className="text-[12px] tracking-[0.3em] text-white/50">PAUSED</p>
           {net.link && <p className="text-sm" data-testid="br-paused-online">The match goes on. A bot has your fighter until you are back.</p>}
           <Controls />
-          <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded bg-[#00E5FF] px-6 py-2 font-bold text-black">RESUME</button>
+          <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded bg-fel-cyan px-6 py-2 font-bold text-black">RESUME</button>
         </div>
       )}
       {result && <EndScreen r={result} online={net.link ? <OnlineEnding link={net.link} quick={net.quick} /> : null} />}
@@ -226,13 +226,13 @@ function EndScreen({ r, online }: { r: BRResult; online: React.ReactNode }) {
   return (
     <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/75 p-4 text-center" data-testid="br-end">
       <p className="text-[12px] tracking-[0.3em] text-white/50">{r.mode === 'duo' ? 'DUOS' : 'SOLOS'} · BATTLE ROYALE</p>
-      <p className={`text-4xl font-black ${r.won ? 'text-[#00E5FF]' : 'text-white'}`}>{r.won ? 'LAST ONE STANDING' : `#${r.place} OF ${r.teams}`}</p>
+      <p className={`text-4xl font-black ${r.won ? 'text-fel-cyan' : 'text-white'}`}>{r.won ? 'LAST ONE STANDING' : `#${r.place} OF ${r.teams}`}</p>
       <div className="flex gap-6 text-sm">
         <span><b>{r.kos}</b> KO</span><span><b>{r.damage}</b> DAMAGE</span><span><b>{mins}:{secs}</b> SURVIVED</span>
       </div>
       {online ?? <>
       <p className="text-[12px] text-white/50">Offline match · nothing found in a match carries out of it · no rewards yet</p>
-      <button type="button" onClick={() => { try { window.location.reload(); } catch { /* fine */ } }} className="rounded bg-[#00E5FF] px-6 py-2 font-bold text-black">PLAY AGAIN</button>
+      <button type="button" onClick={() => { try { window.location.reload(); } catch { /* fine */ } }} className="rounded bg-fel-cyan px-6 py-2 font-bold text-black">PLAY AGAIN</button>
       </>}
     </div>
   );

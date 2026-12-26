@@ -57,7 +57,7 @@ export default function DevMirrorCorrectivesPage({ searchParams }: { searchParam
   const key = searchParams.case && searchParams.case in CASES ? searchParams.case : 'adult';
   const c = CASES[key];
   return (
-    <div className="min-h-screen bg-[#050505] pb-20 text-white" data-dev-case={key}>
+    <div className="min-h-screen bg-fel-bg pb-20 text-white" data-dev-case={key}>
       <CorrectivesView youth={c.youth} hold={c.hold} program={programView(c.rows, c.youth, { keeping: c.keeping })} />
       <div className="mx-auto max-w-[900px] px-4">
         <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-white/35">In the Mirror: beside the pattern tabs</p>
