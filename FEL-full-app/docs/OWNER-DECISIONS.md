@@ -3143,3 +3143,16 @@ the next lane builds what was chosen.
 - **The switched-off coach and store features: "Yes, prepare the checklist".** One guided switch-on session is prepared for the
   steps only the owner can do (database changes, email, Stripe, a relay for live video, consent wording).
 - **The second track of work while the library is built: "Finish the in-game screens phase".**
+
+### Three more answers for the library lane (2026-12-26)
+
+- **How the demo shows working muscles until the anatomy figure exists: "Clothes fade over the lit area".** Garments go
+  see-through where muscles are lit, and the stage camera is nudged so the muscle is in view. This is what the
+  `library.musclesLit` knob does when on. The knob still ships 0 (off).
+- **The foot planter: "Fix clips only; bring me the planter evidence".** No agent changes the planter. Where a loop's fault is the
+  planter's rule, the evidence and a proposed change go to the owner (see `docs/LIBRARY-VS-BAR.md`).
+- **"I approve the animations being built".** Missing or replacement exercise loops may be authored where a fix is not enough:
+  authored clip data only, under the same motion guard, with strips opened.
+- **Not answered: a dedicated colour for "working muscle".** The lit colour is still the crimson token (which is also the error
+  colour). A separate "work" accent stays a flagged proposal.
+
