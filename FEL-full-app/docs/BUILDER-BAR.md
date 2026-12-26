@@ -87,6 +87,8 @@ picked before this carries no mark, so she sees her braids until she picks it ag
   little room and it keeps the two combed nets.
 - **The painted hairline is the hair's own colour** (`scalpInk`, `scalpGrain`): fair, red and dyed hair breaks up hair by hair at its edge; dark hair keeps the soft shadow. Nothing is painted on the ear.
 - **The white of the eye** (`eyeWhite`, `EYE_AT`, `LID_SHADE`): half its light on the deepest skin, all of it from a medium one up, and darker under the upper lid and in the corners. The iris is left alone.
+- **The eye takes no flat light** (`heroOnePaint.ts`): the light rig adds 6 % of a material's colour to everything, and the eye's is white, so a brown iris drew slate grey. The painter takes that floor in the
+  eye's own colours, and dims the sky the eyeball mirrors, as a socket does.
 - **What hangs is put on the head last** (`parts/swing.ts`): once more just before the frame is drawn, because a pose written after the swing's own step left the hair standing off the scalp.
 
 ## What is worn on a finished body (`lib/babylon/core/finishedAcc.ts`)
@@ -103,7 +105,7 @@ The list is docs/HERO-CLOSET.md, sections 1, 2 and 5. "Closed" = the rule (`hero
 | 17 of the 35 hair styles, Bald | closed | the hair library, every style on both bodies; the painted stubble comes off with the file's clean face |
 | Beards (7) | closed | the same library, on the jaw the player made |
 | Beads, cuffs, bands, a second hair colour | closed | placed on the new styles |
-| Face options, sliders, a sculpted face | closed | the files' 26 face shapes. Thick, Thin, Straight and Bold brows have no shape on either body, old or new: still open |
+| Face options, sliders, a sculpted face | closed | the files' 26 face shapes; Thick, Thin, Straight and Bold brows are drawn on the skin (`finishedBrows.ts`) |
 | Special eyes | closed | |
 | A woman | closed | cast-one |
 | Another height or build | closed | the same scale as on the old body |
