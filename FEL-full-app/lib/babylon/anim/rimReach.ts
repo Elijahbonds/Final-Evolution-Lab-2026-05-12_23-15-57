@@ -44,7 +44,7 @@ const REACH_POLE_CAP = Math.PI / 2;
  *  is let go to his landing (`landBy`: the root has followed him out by then); `fall`: the clock's pace on the way down after a hang, which starts half an arm higher than the clip's; `straight`: how much of the arm's length hangs between the shoulder and the wrist; `lift`, `drop`: at most this much higher or lower than the
  *  clip (m); `take`, `take2`, `let`: the ball hand's, the other hand's way to the iron, and letting go (s); `wide`: how far apart the hands are, of the shoulders' width; `face`: the least the chest looks at the ring
  *  (cosine), or the hang stays the clip's own; `clear`: this much air under the palm, which the wrist's own bend closes (m). The iron is the one on the screen (seenIron). `assumption:` by eye. */
-export const RIM_GRIP = { body: 0.42, soft: 0.05, slideTo: 0.3, liftFrom: 0.15, liftTo: 0.5, letFrom: 0.64, landBy: 0.88, letTo: 0.99, fall: 0.7, straight: 0.97, lift: 0.6, drop: 0.35, take: 0.1, take2: 0.18, let: 0.24, wide: 0.95, face: 0.5, clear: 0.014, round: 0.05, dip: 0.1, wrist: 0.8, slide: 0.05, back: 0.12, over: 0.02, under: 0.8 } as const;
+export const RIM_GRIP = { body: 0.42, soft: 0.05, slideTo: 0.3, liftFrom: 0.15, liftTo: 0.5, letFrom: 0.64, landBy: 0.88, letTo: 0.99, fall: 0.7, own: 0.05, straight: 0.97, lift: 0.6, drop: 0.35, take: 0.1, take2: 0.18, let: 0.24, wide: 0.95, face: 0.5, clear: 0.014, round: 0.05, dip: 0.1, wrist: 0.8, slide: 0.05, back: 0.12, over: 0.02, under: 0.8 } as const;
 /** lane/rig-bar-drop, the second hang (knob anim.hangTurn, 0): he takes the iron the same way, lets go with one hand and swings round to that side to come down facing the court. `lead`: this long before
  *  the hang ends one hand lets go and the turn begins; `time`: the whole turn, through the drop; `ramp`: the share of it that speeds up, and slows down; `either`: this near to a half turn both ways round are as
  *  good, and the ball hand is the one that holds; `low`: how soon the free hand is down (s), to `side`, `down` and `ahead` of its shoulder (m), and back to the clip from `back` to `done` on the flight's clock. `assumption:` by eye. */
@@ -244,6 +244,16 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const cleaned = o.scene.onBeforeAnimationsObservable.add(clean);
   const obs: Observer<Scene> | null = o.scene.onAfterAnimationsObservable.add(apply);
   const drawn = o.scene.onBeforeActiveMeshesEvaluationObservable.add(() => { if (!placed) return; placed = false; o.root.computeWorldMatrix(true).getTranslationToRef(slip); slip.subtractInPlace(before); if (slip.length() > 0.3) slip.setAll(0); });
+  // The polish layer slows a quick turn of an arm (720 degrees a second, drawn only): right for a snap of a clip, wrong for a hand on its way to or off the bar, which it held back in it.
+  // While the hands are at the iron, to the landing, the arms are drawn as they were solved: noted before that layer runs (it keeps itself last), put back before the fingers are.
+  const own = [...new Set([...(hips ? [hips] : []), ...torso.Left, ...torso.Right, ...(['Left', 'Right'] as const).flatMap((s) => (arms[s] ? [arms[s]!.shoulder, arms[s]!.elbow, arms[s]!.hand] : []))])].map((n) => ({ n, q: new Quaternion() })); let mine = 0, noted = false;
+  const note = o.scene.onBeforeCameraRenderObservable.add(() => {
+    if (noted) return; const at = fingers() && (!!gripAt || !!grip2At || (hungBy && on && stamp - flown <= 1 && fk < 1)); mine = Math.min(1, Math.max(0, mine + (at ? 1 : -1) * o.scene.getEngine().getDeltaTime() / 1000 / RIM_GRIP.own));
+    if (mine > 0) { noted = true; for (const b of own) if (b.n.rotationQuaternion) b.q.copyFrom(b.n.rotationQuaternion); }
+  });
+  const back = o.scene.onBeforeActiveMeshesEvaluationObservable.add(() => {
+    if (!noted) return; noted = false; for (const b of own) if (b.n.rotationQuaternion) { Quaternion.SlerpToRef(b.n.rotationQuaternion, b.q, mine, b.n.rotationQuaternion); b.n.computeWorldMatrix(true); }
+  }, undefined, true);
   return {
     set(w01, s) {
       w = Math.max(0, Math.min(1, w01)); if (w <= 0) hanging = false;
@@ -262,7 +272,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
       const by = outBy * holdAt(k).root; p.x += outW.x * by; p.z += outW.z * by;
     },
     fall: () => (hungBy && !hanging && on ? RIM_GRIP.fall : 1),
-    dispose() { if (obs) o.scene.onAfterAnimationsObservable.remove(obs); o.scene.onBeforeActiveMeshesEvaluationObservable.remove(drawn); o.scene.onBeforeAnimationsObservable.remove(cleaned); },
+    dispose() { if (obs) o.scene.onAfterAnimationsObservable.remove(obs); o.scene.onBeforeActiveMeshesEvaluationObservable.remove(drawn); o.scene.onBeforeAnimationsObservable.remove(cleaned); o.scene.onBeforeCameraRenderObservable.remove(note); o.scene.onBeforeActiveMeshesEvaluationObservable.remove(back); },
   };
 }
 
