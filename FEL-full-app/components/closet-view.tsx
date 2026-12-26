@@ -195,6 +195,10 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   const [scanning, setScanning] = useState(false);
   const [consent, setConsent] = useState<StoredConsent>({ saveLookNumbers: false, modelTraining: false });
   const hydrated = useRef(false);
+  /** lane/look-keep: what this page showed first. Until that changes, a look this device already keeps is not written over. */
+  const opened = useRef<string | null>(null);
+  /** The server gave no answer: what is on screen is the device's copy, not the account's. */
+  const unread = useRef(false);
   // ── CREATOR-PLAN phase 4d: the Studio's own state (none of it is saved; it is how the editor is looked at) ──
   const studioApi = useRef<StudioApi | null>(null);
   const [partSel, setPartSel] = useState<string | null>(null);
@@ -228,6 +232,14 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
 
   useEffect(() => {
     (async () => {
+      // lane/look-keep: no answer from the server (offline, an error): the device's own copy opens, whoever it is. A blank character stood here, and the
+      // effect below then saved it over everything the device held.
+      let answered = false;
+      const openDevice = (kind: HeroBodyKind): void => {
+        const local = readLocalLook(); unread.current = true; if (!local?.face) return;
+        loadSlots({ ...local.face }, slotBodyOf(kind), { ...defaultEquipped(), ...(local.equipped ?? {}) });
+        if (local.jersey) setJersey(sanitizeJersey(local.jersey));
+      };
       try {
         // only a hand-off URL touches the hand-off (browserKV probes storage with a write; a plain /closet does nothing new)
         const param = new URLSearchParams(window.location.search).get(CLOSET_EDIT_PARAM);
@@ -240,7 +252,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
           };
           setStudioEdit({ ...se, numbers: !!sr.slot?.sliders });
           setSlots([s]); setActiveId(s.id); setSelectedId(s.id); setHist(createHistory(s));
-          setSavedSig(JSON.stringify([[s], s.id])); baseline.current = new Map([[s.id, s]]);
+          setSavedSig(JSON.stringify([[s], s.id])); baseline.current = new Map([[s.id, s]]); answered = true;
           return;
         }
         // CREATOR-PLAN phase 4a: hero-body says which body this account plays and whether it owns a scan (a slot may pick it)
@@ -256,6 +268,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
         const kind: HeroBodyKind = hb?.body === 'scan' || hb?.body === 'kit-female' ? hb.body : 'kit-male';
         setServerBody(kind);
         setScanOwned(hb?.scanOwned === true);
+        answered = true;
         if (res.ok) {
           let nextFace: StoredFace = { ...defaultFace(), ...(j.look?.face ?? {}) };
           // The server copy is whatever the hold allowed. The device copy wins for the rest (phase 4a: per slot).
@@ -267,10 +280,8 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
           setSkins(j.skins ?? []);
           setSkinCardId(j.look?.skinCardId ?? null);
           setJersey(!hold.uploadLook && local?.jersey ? sanitizeJersey(local.jersey) : sanitizeJersey(j.look?.jersey ?? defaultJersey()));
-        } else if (local?.face && !hold.uploadLook) {
-          loadSlots({ ...local.face }, slotBodyOf(kind), { ...defaultEquipped(), ...(local.equipped ?? {}) });
-        }
-      } catch { /* ignore */ }
+        } else openDevice(kind);
+      } catch { if (!answered) openDevice('kit-male'); }
       finally { hydrated.current = true; setLoading(false); }
     })();
   }, [adult]);
@@ -281,7 +292,12 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   const activeEquippedNow = useMemo(() => ({ ...defaultEquipped(), ...(allSlots.find((s) => s.id === activeId)?.equipped ?? {}) }), [allSlots, activeId]);
   useEffect(() => {
     if (!hydrated.current || loading || studioEdit) return;   // a Studio character is not the device's look
-    writeLocalLook({ ...(readLocalLook() ?? {}), face: storedFace as FaceConfig, equipped: activeEquippedNow, jersey });
+    // opening is not a change: only what the player does here reaches the saved look (with nothing saved yet, the look the server gave starts one)
+    const shown = JSON.stringify([allSlots, activeId, jersey]), kept = readLocalLook();
+    if (opened.current === null) { opened.current = shown; if (kept || unread.current) return; }
+    else if (opened.current === shown) return;
+    opened.current = '';   // changed: from here on every step is written, a step back to the start included
+    writeLocalLook({ ...(kept ?? {}), face: storedFace as FaceConfig, equipped: activeEquippedNow, jersey });
   }, [storedFace, activeEquippedNow, jersey, loading, studioEdit]);
   const sigNow = useMemo(() => JSON.stringify([allSlots, activeId]), [allSlots, activeId]);
 
@@ -645,6 +661,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   // Phase 4a: a save stores every character and which one is played; "Play as" is a save with another one playing.
   const save = async (playAs?: string) => {
     if (studioEdit) return;   // NEXUS STUDIO: a Studio character is never saved over the account's Closet
+    if (adult && unread.current) { toast.error('Your saved look did not load. Reload the page, then save.'); return; }   // what is on screen is not the account's look
     setSaving(true);
     try {
       const active = playAs ?? activeId;
