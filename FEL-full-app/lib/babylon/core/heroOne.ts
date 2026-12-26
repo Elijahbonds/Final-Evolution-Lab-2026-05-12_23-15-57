@@ -39,6 +39,9 @@ export function roughOver(mat: { metadata?: unknown }, rough: number, dry: numbe
  *  colour the sunset made him orange, and with the red held back his palms and forearms went chalk white (both tried in the game). That is all he
  *  does about the venue's light: bodies in 1v1 are lit from behind with 30 % of the sky's light, and the same maps are clean under a plain white light (measured in the running game, 2026-12-24), so that is the venue's to fix (coordinator, same day). */
 export const HERO_ONE_OWN = 0.06;
+/** The hair's: next to nothing. That same white on hair this dark is most of what is seen: her black braids stood slate grey in the Dunk. (The library's hair
+ *  carries the same amount for the same reason, lane/builder-bar.) */
+export const HERO_ONE_HAIR_OWN: readonly [number, number, number] = [0.0004, 0.0003, 0.0003];
 /** Light through the skin. 0.4 let the sun behind him out at the front and flattened the whole face: a trace is kept, for the ears. That light had no skin colour in it, which was the film (skinThrough.ts);
  *  at 0.35 in his own colour the ears glowed no more than here and the face lost some light, so 0.12 stays (both tried in the game, 2026-12-25).
  *  `assumption:` the amount, by eye. */
@@ -101,6 +104,7 @@ export function finishHeroOne(meshes: readonly AbstractMesh[], scene: Scene, tie
     } else if (name.startsWith('jersey') || name.startsWith('shorts')) {
       if (tier !== 'mobile') { mat.sheen.isEnabled = true; mat.sheen.intensity = 0.12; mat.sheen.color = new Color3(1, 1, 1); }
     } else if (name === 'hair.brows') { mat.zOffset = -2; mat.twoSidedLighting = true; }
+    if (name.startsWith('hair')) mat.emissiveColor = new Color3(...HERO_ONE_HAIR_OWN);
     if (name.startsWith('hair')) mat.metadata.felHairFlow = true;   // the flowing highlight sets one flat 0.42 roughness, which made matte twists look wet: his maps stay
   }
   return seen.size;
