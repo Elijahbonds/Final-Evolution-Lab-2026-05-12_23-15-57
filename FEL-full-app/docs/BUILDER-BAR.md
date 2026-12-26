@@ -89,6 +89,9 @@ picked before this carries no mark, so she sees her braids until she picks it ag
 - **The white of the eye** (`eyeWhite`, `EYE_AT`, `LID_SHADE`): half its light on the deepest skin, all of it from a medium one up, and darker under the upper lid and in the corners. The iris is left alone.
 - **The eye takes no flat light** (`heroOnePaint.ts`): the light rig adds 6 % of a material's colour to everything, and the eye's is white, so a brown iris drew slate grey. The painter takes that floor in the
   eye's own colours, and dims the sky the eyeball mirrors, as a socket does.
+- **Light hair keeps less of the sheet's lines** (`LIGHT_LINES`, `fineShade.ts`): they are drawn for dark hair, and on blond or grey read as wood grain. Black hair is as before.
+- **A ball of coils is lit as a ball** (`BALL`, `fineKit.ts`): lit by its own steep edge, an Afro had a dark band with a saw's teeth over the forehead.
+- **The ear's top is read from the plain head** (`earTop`): so a headband and a hairline do not jump as a face is widened.
 - **What hangs is put on the head last** (`parts/swing.ts`): once more just before the frame is drawn, because a pose written after the swing's own step left the hair standing off the scalp.
 
 ## What is worn on a finished body (`lib/babylon/core/finishedAcc.ts`)
