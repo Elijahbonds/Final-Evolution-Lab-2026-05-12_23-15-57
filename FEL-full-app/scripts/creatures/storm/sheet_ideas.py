@@ -18,7 +18,7 @@ for i in ids:
     fr = Image.new('RGB', (290, H_), (26, 28, 32)); d = ImageDraw.Draw(fr); d.rounded_rectangle((10, 8, 279, H_ - 8), 22, fill=(120, 116, 98)); d.rectangle((10, 260, 279, H_ - 40), fill=(150, 148, 146)); a = np.asarray(fr).astype(float).copy()
     for P2, eye, x in ((P, look.VIEWS['front'], 92), (P, look.VIEWS['three'], 208), (quick.pack(person), look.VIEWS['front'], 150)):
         m = shape(P2, 120, eye); y0 = 330 - m.shape[0] // 2 + 0; x0 = x - m.shape[1] // 2; yy = slice(y0, y0 + m.shape[0]); xs = slice(max(x0, 0), x0 + m.shape[1]); mm = m[:, xs.start - x0:][:, :a.shape[1] - xs.start]; q = a[yy, xs.start:xs.start + mm.shape[1]]; q *= (1 - mm[..., None])
-    fr = Image.fromarray(a.astype(np.uint8)); d = ImageDraw.Draw(fr); d.text((28, 24), 'on a phone: 120 px tall', font=font(15), fill=(20, 20, 20)); d.text((28, 440), 'front, a 1.8 m person,\nthree-quarter', font=font(14, False), fill=(20, 20, 20))
+    fr = Image.fromarray(a.astype(np.uint8)); d = ImageDraw.Draw(fr); d.text((28, 24), 'on a phone: 120 px tall' if H > 3 else f'on a phone: {H:g} m is 120 px', font=font(15), fill=(20, 20, 20)); d.text((28, 440), 'front, a 1.8 m person,\nthree-quarter', font=font(14, False), fill=(20, 20, 20))
     row = Image.new('RGB', (W_ * 4 + 290, H_ + 92), (238, 236, 230)); d = ImageDraw.Draw(row); d.text((18, 10), f'{i}. {title}', font=font(27), fill=(20, 24, 30)); d.text((18, 48), line, font=font(18, False), fill=(50, 54, 60))
     for k, im in enumerate(ims): row.paste(Image.fromarray(im), (k * W_, 92))
     row.paste(fr, (4 * W_, 92)); rows.append(row)

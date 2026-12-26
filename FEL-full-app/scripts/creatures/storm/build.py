@@ -19,13 +19,24 @@ def buried(X, skip, Rs, Ts, ro, to, box):
     for i in prange(len(X)): o[i] = stuff.scene_d(Rs, Ts, ro, to, box, X[i, 0], X[i, 1], X[i, 2], skip)
     return o
 bpy.ops.wm.read_factory_settings(use_empty=True)
+def pieces(F, n, least):
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    e = np.r_[F[:, [0, 1]], F[:, [1, 2]]]; k, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), directed=False); c = np.bincount(lab[F[:, 0]], minlength=k); return F[c[lab[F[:, 0]]] > least * c.max()]
+def body(name, V, F):
+    use = np.unique(F); m = np.full(len(V), -1); m[use] = np.arange(len(use)); me = bpy.data.meshes.new(name); me.from_pydata(V[use].tolist(), [], m[F].tolist()); me.update(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o
+def cut(V, F, want):
+    """Fewer triangles, the shape kept: twice, as the first pass stops at what it may not fold."""
+    for w_ in (.0015, .003, .006, .010, .015, .02):
+        if len(F) <= want * 1.02: break
+        o = body('cut', V, F); d = o.modifiers.new('d', 'DECIMATE'); d.ratio = want / len(F); w = o.modifiers.new('w', 'WELD'); w.merge_threshold = w_; t = o.modifiers.new('t', 'TRIANGULATE'); g = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        V = np.empty(len(g.vertices) * 3); g.vertices.foreach_get('co', V); V = V.reshape(-1, 3); n = len(F); F = np.empty(len(g.loops), np.int64); g.loops.foreach_get('vertex_index', F); F = F.reshape(-1, 3); bpy.data.objects.remove(o); F = pieces(F, len(V), .01)
+    return V, F
 obs = []; LV = []; LF = []; LU = []; LW = []
 for p in P:
-    want = p.kw['tris'][A.phone]; small = p.mat in ('rim', 'eye', 'iron', 'leaf', 'flower', 'ember'); V, F = stuff.high(p, (.011 if small else .016) * (1.5 if A.quick else 1)); F = tri(F)
-    dp = buried(V, IX[p.name], *PK); bad = dp < (-.07 if p.mat != 'dark' else -.03); keep = ~bad[F].all(1); F = F[keep]; use = np.unique(F); m = np.full(len(V), -1); m[use] = np.arange(len(use)); V = V[use]; F = m[F]
-    me = bpy.data.meshes.new(p.name); me.from_pydata(V.tolist(), [], F.tolist()); me.update(); o = bpy.data.objects.new(p.name, me); bpy.context.collection.objects.link(o)
-    if len(F) > want: d = o.modifiers.new('d', 'DECIMATE'); d.ratio = want / len(F)
-    g = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; me2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me2; obs.append(o)
+    want = p.kw['tris'][A.phone]; small = p.mat in ('rim', 'eye', 'iron', 'leaf', 'flower', 'ember'); V, F = stuff.high(p, (.011 if small else .016) * (1.5 if A.quick or (A.phone and not small) else 1)); F = tri(F)
+    if p.name != 'sprig' and p.mat != 'dark': F = pieces(F, len(V), .04)      # crumbs the cuts left hanging in the air
+    # down to its share while it is still a closed skin (it cuts clean), then what the body hides is dropped, then the rest of the way
+    V, F = cut(V, F, want * 1.6); dp = buried(V, IX[p.name], *PK); bad = dp < (-.07 if p.mat != 'dark' else -.03); F = F[~bad[F].all(1)]; F = pieces(F, len(V), .05 if p.mat != 'dark' else .01) if p.name != 'sprig' else F; V, F = cut(V, F, want); obs.append(body(p.name, V, F))
 say('cut to', sum(len(o.data.polygons) for o in obs))
 def charts(X, t, R, least):
     """Which way each face mostly looks (six ways, the part's own axes), tidied: no crumbs, every chart one piece."""
@@ -80,23 +91,32 @@ def texels(U, F, n):
 @njit(parallel=True)
 def reach(X, Nn, who, kinds, seeds, Rs, Ts, ro, to, far):
     """Along the low body's normal to the sculpt's own skin."""
-    O = X.copy()
+    O = X.copy(); bad = np.zeros(len(X), np.bool_)
     for i in prange(len(X)):
-        q = who[i]; R = Rs[ro[q]:ro[q + 1]]; T = Ts[to[q]:to[q + 1]]; t = 0.
-        for _ in range(14):
+        q = who[i]; d = 0.; R = Rs[ro[q]:ro[q + 1]]; T = Ts[to[q]:to[q + 1]]; t = 0.
+        for _ in range(20):
             d = full(R, T, kinds[q], seeds[q], X[i, 0] + Nn[i, 0] * t, X[i, 1] + Nn[i, 1] * t, X[i, 2] + Nn[i, 2] * t); t = min(max(t - d * .75, -far), far)
             if abs(d) < 2e-4: break
-        O[i] = X[i] + Nn[i] * t
-    return O
+        x, y, z = X[i, 0] + Nn[i, 0] * t, X[i, 1] + Nn[i, 1] * t, X[i, 2] + Nn[i, 2] * t
+        if abs(d) > 1.5e-3:                 # the straight way missed: walk to the nearest skin instead
+            x, y, z = X[i]
+            for _ in range(16):
+                d = full(R, T, kinds[q], seeds[q], x, y, z); gx, gy, gz = grad(R, T, kinds[q], seeds[q], x, y, z, .004); x -= gx * d * .7; y -= gy * d * .7; z -= gz * d * .7
+                if abs(d) < 3e-4: break
+        O[i, 0] = x; O[i, 1] = y; O[i, 2] = z; bad[i] = abs(d) > 4e-3
+    return O, bad
 I, B = texels(U, F, SIZE); hit = I >= 0; fi = F[I[hit]]; b = B[hit][..., None]; Pt = (V[fi] * b).sum(1); Nt = (N[fi] * b).sum(1); Nt /= np.maximum(np.linalg.norm(Nt, axis=1, keepdims=True), 1e-9); who = W[fi[:, 0]]; say('texels', hit.sum(), f'{hit.mean():.0%} of the map')
-X = reach(Pt, Nt, who, kinds, seeds, *PK[:4], .05); eps = .0045 if A.phone else .0022; H = stuff.grads(X, who, kinds, seeds, *PK[:4], eps); flip = (H * Nt).sum(1) < .05; H[flip] = Nt[flip]; H = np.nan_to_num(H); say('read the relief')
-O, Ao = stuff.shade(X, H, who, kinds, seeds, tints, *PK, np.array([*M.BALLC, .3]) if hasattr(M, 'BALLC') else np.zeros(4)); say('painted')
+X, miss = reach(Pt, Nt, who, kinds, seeds, *PK[:4], .09 if A.phone else .05); eps = .0060 if A.phone else .0030; H = stuff.grads(X, who, kinds, seeds, *PK[:4], eps); dot = (H * Nt).sum(1); flip = dot < -.35; H += Nt * np.clip(.18 - dot, 0, None)[:, None]; H /= np.maximum(np.linalg.norm(H, axis=1, keepdims=True), 1e-9); H = np.nan_to_num(H); miss |= flip; say('read the relief;', f'{miss.mean():.2%} missed,', f'{flip.mean():.2%} turned away')
+O, Ao = stuff.shade(X, H, who, kinds, seeds, tints, *PK, np.array([*M.BALLC, .3]) if hasattr(M, 'BALLC') else np.zeros(4), np.array(getattr(M, 'EYES', np.zeros((0, 3))), float)); 
+g = np.zeros((SIZE, SIZE)); w = np.zeros((SIZE, SIZE)); g[hit] = np.where(miss, 0, Ao); w[hit] = ~miss      # the sky's reach is slow: smooth it over a few texels of its own island
+from scipy.ndimage import gaussian_filter
+Ao = np.where(w[hit] > 0, .35 * Ao, .35 * 1) + .65 * (gaussian_filter(g, 1.6) / np.maximum(gaussian_filter(w, 1.6), 1e-3))[hit]; say('painted')
 t = I[hit]; a, bb, c = V[F[t, 0]], V[F[t, 1]], V[F[t, 2]]; e1, e2 = bb - a, c - a; ua, ub, uc = U[F[t, 0]], U[F[t, 1]], U[F[t, 2]]; d1, d2 = ub - ua, uc - ua; det = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; det = np.where(np.abs(det) < 1e-14, 1e-14, det)[:, None]
 fn = np.cross(e1, e2); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True) ** 2, 1e-18); g1 = np.cross(e2, fn); g2 = np.cross(fn, e1); gu = g1 * d1[:, :1] + g2 * d2[:, :1]; gv = g1 * d1[:, 1:] + g2 * d2[:, 1:]      # the map's own gradients on the triangle; the game's shader builds its frame from the same
 Tn = gu - Nt * (gu * Nt).sum(1, keepdims=True); Bt = gv - Nt * (gv * Nt).sum(1, keepdims=True); k = 1 / np.maximum(np.maximum(np.linalg.norm(Tn, axis=1), np.linalg.norm(Bt, axis=1)), 1e-12)[:, None]; Q = np.stack([Tn * k, Bt * k, Nt], -1); Q += np.eye(3) * 1e-6; tn = np.linalg.solve(Q, H[..., None])[..., 0]; tn[:, 2] = np.maximum(tn[:, 2], .12); tn /= np.linalg.norm(tn, axis=1, keepdims=True); tn = np.nan_to_num(tn, nan=0.)
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 0, None) ** (1 / 2.4) - .055)
 def sheet(vals, fill):
-    im = np.zeros((SIZE, SIZE, 3), np.float32); im[:] = fill; im[hit] = vals; got = hit.copy()
+    im = np.zeros((SIZE, SIZE, 3), np.float32); im[:] = fill; im[hit] = vals; got = hit.copy(); got[hit] = ~miss      # what the reading missed is filled from its neighbours
     for _ in range(10):         # the colour runs on past each island's edge
         s = np.zeros_like(im); n = np.zeros((SIZE, SIZE, 1), np.float32)
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)): g = np.roll(np.roll(got, dy, 0), dx, 1); s += np.roll(np.roll(im, dy, 0), dx, 1) * g[..., None]; n += g[..., None]

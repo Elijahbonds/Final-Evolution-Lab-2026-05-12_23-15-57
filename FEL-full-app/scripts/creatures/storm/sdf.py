@@ -191,6 +191,12 @@ class Part:
         return s.add(ROCK, c, half * 1.15, R, k, op, soft, T, seed, chip, warp)
     def path(s, pts, k=0.05, seed=1, warp=0.0, op=0):
         pts = np.asarray(pts, float); c = pts[:, :3].mean(0); q = pts.copy(); q[:, :3] -= c; return s.add(PATH, c, 1, None, k, op, 0, q, seed, 0, warp)
+    def grow(s, k, about, shift=(0, 0, 0)):
+        """The part `k` times the size about a point, then moved."""
+        for r in s.R:
+            r[3:6] = about + k * (r[3:6] - about) + shift; r[15:19] *= k; r[25] *= k
+            for j in range(int(r[19]), int(r[19]) + int(r[20]) if r[0] in (ROCK, PATH) else 0): s.T[j] = [v * k for v in s.T[j]] if r[0] == PATH else [*s.T[j][:3], s.T[j][3] * k]
+        return s
     def arr(s): return np.array(s.R), np.array(s.T if s.T else [[0, 1, 0, 0]], float)
     def bounds(s):
         R = np.array([r for r in s.R if r[1] == 0]); return (R[:, 3:6] - R[:, 25:26]).min(0), (R[:, 3:6] + R[:, 25:26]).max(0)

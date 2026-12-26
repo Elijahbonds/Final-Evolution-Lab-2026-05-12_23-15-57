@@ -15,7 +15,7 @@ class Water:
         from sdf import smooth_path
         q = smooth_path(np.c_[np.asarray(path, float), np.zeros(len(path))], 12)[:, :3]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; T = L[-1]; t = np.linspace(0, 1, nv + 1); p = np.stack([np.interp(t * T, L, q[:, k]) for k in range(3)], -1)
         side = np.asarray(side, float) / np.linalg.norm(side); d = np.gradient(p, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); fr = np.cross(side, -d); fr /= np.linalg.norm(fr, axis=1, keepdims=True); a = np.linspace(-.5, .5, nu + 1)
-        wd = width[0] + (width[1] - width[0]) * t; w = fold * (.25 + t)[:, None] * (np.sin(a * 17 + seed)[None] + .5 * np.sin(a * 31 + seed * 2 + t[:, None] * 2)); th = thin[0] + (thin[1] - thin[0]) * t[:, None] ** pow_ + rag * np.clip(np.abs(a) * 2 - .62, 0, 1)[None] ** 1.2 * (.3 + t[:, None])
+        wd = width[0] + (width[1] - width[0]) * t; w = fold * (.25 + t)[:, None] * (np.sin(a * 17 + seed)[None] + .5 * np.sin(a * 31 + seed * 2 + t[:, None] * 2)); th = thin[0] + (thin[1] - thin[0]) * t[:, None] ** pow_ + np.clip(1 - t * 6, 0, 1)[:, None] * (.35 + .5 * np.sin(a * 23 + seed * 3) + .3 * np.sin(a * 51 + seed))[None] + rag * np.clip(np.abs(a) * 2 - .62, 0, 1)[None] ** 1.2 * (.3 + t[:, None])
         for sg in (1, -1):
             P = p[:, None] + side * (a[None] * wd[:, None])[..., None] + fr[:, None] * (w + sg * gap * (1 - np.abs(a * 2) ** 4)[None])[..., None]; Q = np.stack([np.broadcast_to(a * width[0] + seed * .7 + (sg < 0) * 1.7, w.shape), np.broadcast_to((t * T)[:, None], w.shape), np.broadcast_to(th, w.shape)], -1); s.grid(P, Q, tag, flip=sg > 0)
     def rope(s, path, side, front, width, thin, u0, ring=4, tag='net'):
@@ -40,22 +40,23 @@ class Water:
             n = nrm(p)
             if not free:
                 p = p - n * (d(p) - lift); t = np.array((0, -1., 0)) + n * n[1] + v * .5; t -= n * (t @ n); v = t / max(np.linalg.norm(t), 1e-6) * .9; P.append(p.copy()); N.append(n.copy()); A.append(0.); q = p + v / .9 * step
-                if n[1] < -.35: free = 1e-3
+                if n[1] < -.35: free = 1e-3; edge = p.copy()
                 p = q
             else:
                 P.append(p.copy()); N.append(N[-1]); A.append(free); p = p + np.array((0, -step, 0)); free += step; tot += step
                 if d(p) < 0: free = 0.
             tot += step
+            if free > .16: break          # past an edge it is spray, not a rope
         P = np.array(P); N = np.array(N); A = np.array(A)
         if len(P) < 6: return
         for _ in range(8): P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4; N[1:-1] = (N[:-2] + 2 * N[1:-1] + N[2:]) / 4
         P = P[::keep]; N = N[::keep]; A = A[::keep]; N /= np.linalg.norm(N, axis=1, keepdims=True); D = np.gradient(P, axis=0); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; D /= np.linalg.norm(D, axis=1, keepdims=True); S = np.cross(D, N); S /= np.maximum(np.linalg.norm(S, axis=1, keepdims=True), 1e-6); t = np.linspace(0, 1, len(P))
-        w = width * (1 + .30 * np.sin(t * 9 + seed) + .2 * np.sin(t * 23 + seed * 2)); a = np.linspace(-1, 1, nu + 1); G = P[:, None] + S[:, None] * (a[None] * w[:, None] / 2 * 1.0)[..., None]
+        w = width * (1 + .22 * np.sin(t * 7 + seed) + .55 * t); a = np.linspace(-1, 1, nu + 1); G = P[:, None] + S[:, None] * (a[None] * w[:, None] / 2 * 1.0)[..., None]
         for i in range(G.shape[0]):
             for j in range(G.shape[1]):
                 for _ in range(2):
                     n = nrm(G[i, j]); G[i, j] += n * ((lift - d(G[i, j])) if not A[i] else max(lift - d(G[i, j]), 0))
-        th = .18 + .8 * np.abs(a)[None] ** 1.6 + np.clip(1 - t * 7, 0, 1)[:, None] + np.clip((t - .35) / .65, 0, 1)[:, None] ** 1.3 + np.clip(A * 2.6, 0, 1.)[:, None]
+        th = .30 + .75 * np.abs(a)[None] ** 1.6 + np.clip(1 - t * 7, 0, 1)[:, None] + np.clip((t - .35) / .65, 0, 1)[:, None] ** 1.3 + np.clip(.25 * (A > 0) + A * 6, 0, 1.1)[:, None]
         s.grid(G, np.stack([np.broadcast_to(a * width / 2 + seed * .37, th.shape), np.broadcast_to(L[:, None], th.shape), th], -1), tag)
     def done(s): return np.vstack(s.V), np.vstack(s.F), np.vstack(s.Q), np.vstack(s.C), np.array(s.K)
 # ── the pattern (stormWater.ts holds the same sums) ───────────────────────────────────────────────────────

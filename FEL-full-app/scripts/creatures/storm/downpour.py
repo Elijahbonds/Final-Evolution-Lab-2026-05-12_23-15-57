@@ -6,7 +6,7 @@ import stuff, water
 NAME = 'downpour'
 # ── the bones: name, parent, where (rest) ─────────────────────────────────────────────────────────────────
 HEAD = np.array((.10, 2.72, .20)); HR = rot(9, 0, -6); on = lambda x, y, z: HEAD + HR @ np.array((x, y, z), float)
-RIMC = on(-.02, -.47, .60); RR = HR @ rot(-1, 0, -4); BALLC = np.array((.13, 1.70, .80))
+RIMC = on(-.02, -.47, .60); RR = HR @ rot(-1, 0, -4); BALLC = np.array((.13, 1.70, .80)); EYES = [on(.25, -.04, .10), on(-.25, -.04, .10)]
 BONES = [('Root', None, (0, 0, 0)), ('Hips', 'Root', (0, .76, -.06)), ('Chest', 'Hips', (-.02, 1.02, -.04)),
          ('ShoulderR', 'Chest', (-.52, 1.44, -.06)), ('UpperR', 'ShoulderR', (-.72, 1.36, -.04)), ('ForeR', 'UpperR', (-.76, 1.08, .0)), ('FistR', 'ForeR', (-.75, .60, .14)), ('GripR', 'FistR', (-.75, .42, .36)),
          ('ShoulderL', 'Chest', (.46, 1.44, -.06)), ('UpperL', 'ShoulderL', (.68, 1.38, -.04)), ('ForeL', 'UpperL', (.78, 1.02, .0)), ('FistL', 'ForeL', (.80, .60, .12)), ('GripL', 'FistL', (.80, .44, .3)),
@@ -19,10 +19,10 @@ def parts():
     P = []
     def S(n, m, b, tris, tint=0.0, fine=1.0, **kw): P.append(Part(n, m, b, tris=tris, tint=tint, fine=fine, **kw)); return P[-1]
     # the legs: planted wide, the right one forward, the weight on it
-    S('footR', 'stone', 'FootR', (700, 90), .5).rock((-.42, .13, .16), (.31, .14, .40), rot(0, -14), seed=10, square=.8, cuts=16, soft=.011)
-    S('footL', 'stone', 'FootL', (700, 90)).rock((.45, .13, -.02), (.28, .14, .38), rot(0, 24), seed=12, square=.7, cuts=16, soft=.011)
+    S('footR', 'stone', 'FootR', (700, 160), .5).rock((-.42, .13, .16), (.31, .14, .40), rot(0, -14), seed=10, square=.8, cuts=16, soft=.011)
+    S('footL', 'stone', 'FootL', (700, 160)).rock((.45, .13, -.02), (.28, .14, .38), rot(0, 24), seed=12, square=.7, cuts=16, soft=.011)
     S('toeR', 'stone', 'FootR', (260, 30)).rock((-.60, .08, .46), (.12, .09, .13), rot(0, 20), seed=13, square=.6, cuts=12, soft=.009); S('toeL', 'stone', 'FootL', (220, 0), .8).rock((.50, .07, .36), (.11, .08, .12), rot(0, 40), seed=14, square=.5, cuts=12, soft=.009)
-    S('shinR', 'stone', 'ShinR', (620, 80)).rock((-.38, .37, .05), (.25, .20, .27), rot(5, -8, -4), seed=20, cuts=18, soft=.011); S('shinL', 'stone', 'ShinL', (560, 70), .7).rock((.41, .37, -.1), (.22, .20, .24), rot(0, 14, 6), seed=22, cuts=18, soft=.011)
+    S('shinR', 'stone', 'ShinR', (620, 100)).rock((-.38, .37, .05), (.25, .20, .27), rot(5, -8, -4), seed=20, cuts=18, soft=.011); S('shinL', 'stone', 'ShinL', (560, 90), .7).rock((.41, .37, -.1), (.22, .20, .24), rot(0, 14, 6), seed=22, cuts=18, soft=.011)
     S('thighR', 'stone', 'ThighR', (560, 70), .3).rock((-.30, .63, .0), (.26, .20, .30), rot(-8, 0, 12), seed=30, soft=.011); S('thighL', 'stone', 'ThighL', (520, 60)).rock((.30, .63, -.08), (.24, .19, .28), rot(4, 0, -12), seed=32, soft=.011)
     # the trunk: one great stone over small ones
     S('hips', 'stone', 'Hips', (620, 70)).rock((.0, .77, -.08), (.38, .16, .32), rot(0, 8, 3), seed=101, soft=.011)
@@ -30,20 +30,27 @@ def parts():
     for i in range(26):
         a = g.uniform(0, 2 * np.pi); y = g.uniform(.84, 1.12); q = g.uniform(.05, .115); c.rock((np.sin(a) * .40, y, np.cos(a) * .35 - .08), (q, q * .8, q), rot(g.uniform(0, 90), g.uniform(0, 90)), seed=400 + i, square=.5, cuts=9, soft=.01, chip=0, warp=.01, k=.01)
     S('belly', 'stone', 'Hips', (420, 50), .9).rock((.10, .99, .20), (.24, .13, .15), rot(-6, 12, -6), seed=112, soft=.009); S('belly2', 'stone', 'Hips', (300, 0)).rock((-.24, .97, .18), (.15, .12, .14), rot(0, -24, 8), seed=114, square=.5, soft=.009)
-    S('chest', 'stone', 'Chest', (2200, 260), fine=1.25).rock((-.03, 1.34, .0), (.56, .33, .43), rot(7, 4, 5), seed=127, square=.62, cuts=26, soft=.013, chip=.03).rock((.30, 1.22, .30), (.22, .20, .18), rot(0, 20, -12), seed=128, square=.6, k=.02, soft=.011)
+    S('chest', 'stone', 'Chest', (2200, 300), fine=1.25).rock((-.03, 1.34, .0), (.56, .33, .43), rot(7, 4, 5), seed=127, square=.62, cuts=26, soft=.013, chip=.03).rock((.30, 1.22, .30), (.22, .20, .18), rot(0, 20, -12), seed=128, square=.6, k=.02, soft=.011)
+    S('plate0', 'slab', 'Chest', (620, 70), .8, 1.4).rock((-.07, 1.25, .415), (.36, .27, .062), rot(-5, -5, 9), seed=139, square=.95, cuts=9, soft=.012, chip=.025)      # a painted piece of the court on its breast: somewhere for the eye to rest
     # the heavy arm, and the piece of the court it carries
     S('shoulderR', 'stone', 'ShoulderR', (1500, 170), .25, 1.15).rock((-.68, 1.45, -.06), (.38, .33, .40), rot(4, -12, 20), seed=44, square=.55, cuts=26, soft=.013, chip=.03)
     S('upperR', 'stone', 'UpperR', (320, 0)).rock((-.72, 1.12, -.0), (.18, .16, .2), seed=50, soft=.011)
     S('foreR', 'stone', 'ForeR', (1200, 140), fine=1.1).rock((-.70, .84, .06), (.27, .30, .31), rot(-14, 0, 4), seed=60, square=.68, cuts=22, soft=.013, chip=.03)
-    S('fistR', 'stone', 'FistR', (700, 100), .6).rock((-.70, .42, .20), (.26, .19, .25), rot(-10, 8), seed=70, square=.75, cuts=16, soft=.011)
+    S('fistR', 'stone', 'FistR', (700, 120), .6).rock((-.70, .42, .20), (.26, .19, .25), rot(-10, 8), seed=70, square=.75, cuts=16, soft=.011)
     for q in range(3): S(f'fingR{q}', 'stone', 'GripR', (260, 28), .6 * (q == 1)).rock((-.54 - .165 * q, .31, .42 - .02 * q), (.088, .16, .10), rot(16, 0, 3 * q - 3), seed=81 + q, square=.75, cuts=12, soft=.009)
     S('thumbR', 'stone', 'GripR', (240, 24)).rock((-.42, .42, .34), (.08, .13, .10), rot(12, 0, 34), seed=91, soft=.009)
-    S('court', 'slab', 'ForeR', (1300, 160), .25, 1.5, own=(0, 0, 1)).rock((-.95, .86, .16), (.40, .50, .072), rot(-6, -58, 7), seed=143, square=.97, cuts=7, soft=.012, planes=[(.7, .8, 0, .52)], chip=.03).rock((-1.10, 1.42, -.05), (.20, .16, .30), rot(0, -58, 30), seed=141, op=1, k=.01, soft=.01, cuts=12)
+    S('court', 'slab', 'ForeR', (1300, 160), .25, 1.5, own=(0, 0, 1)).rock((-.90, .86, .30), (.40, .50, .072), rot(-6, -38, 7), seed=143, square=.97, cuts=7, soft=.012, planes=[(.7, .8, 0, .52)], chip=.03).rock((-1.11, 1.42, .14), (.20, .16, .30), rot(0, -38, 30), seed=141, op=1, k=.01, soft=.01, cuts=12)
+    for p in P:                         # heavy: half as much stone again as the other arm
+        if p.bone in ('FistR', 'GripR'): p.grow(1.2, np.array((-.75, .60, .14)), (-.05, 0, .02))
+        elif p.name == 'foreR': p.grow(1.2, np.array((-.72, .86, .05)), (-.05, 0, .01))
+        elif p.name == 'court': p.grow(1.2, np.array((-.90, .86, .30)), (-.05, .04, .04))
+        elif p.name == 'shoulderR': p.grow(1.08, np.array((-.66, 1.42, -.06)), (-.02, 0, 0))
     # the lean arm, still wrapped in the court's fence
-    S('shoulderL', 'stone', 'ShoulderL', (800, 90), .5).rock((.60, 1.45, -.06), (.24, .23, .28), rot(0, 14, -22), seed=48, square=.55, cuts=18, soft=.011)
+    S('shoulderL', 'stone', 'ShoulderL', (800, 120), .5).rock((.60, 1.45, -.06), (.24, .23, .28), rot(0, 14, -22), seed=48, square=.55, cuts=18, soft=.011)
     S('upperL', 'stone', 'UpperL', (420, 60)).rock((.73, 1.18, -.01), (.135, .20, .15), rot(0, 0, 12), seed=52, soft=.010)
-    S('foreL', 'fenced', 'ForeL', (900, 100), 0., 1.3).rock((.79, .83, .07), (.175, .25, .19), rot(-12, 0, -3), seed=66, square=.55, cuts=18, soft=.011)
-    S('fistL', 'stone', 'FistL', (460, 70), .4).rock((.80, .50, .18), (.18, .15, .18), rot(-8, -8), seed=72, square=.7, soft=.010)
+    S('foreL', 'fenced', 'ForeL', (900, 130), 0., 1.3).rock((.79, .83, .07), (.175, .25, .19), rot(-12, 0, -3), seed=66, square=.55, cuts=18, soft=.011)
+    P[-1].grow(.93, np.array((.79, .83, .07)))
+    S('fistL', 'stone', 'FistL', (460, 100), .4).rock((.80, .50, .18), (.18, .15, .18), rot(-8, -8), seed=72, square=.7, soft=.010)
     for q in range(3): S(f'fingL{q}', 'stone', 'GripL', (200, 22)).rock((.69 + .11 * q, .40, .33), (.058, .13, .07), rot(14, 0, 4 - 4 * q), seed=86 + q, square=.7, cuts=12, soft=.012)
     S('thumbL', 'stone', 'GripL', (180, 0)).rock((.61, .49, .27), (.055, .10, .07), rot(8, 0, -34), seed=94, soft=.012)
     # the back: the court's painted pieces, still in their old order, a finger apart
@@ -59,7 +66,7 @@ def parts():
     for s in (1, -1): b.add(ELL, on(s * .25, -.03, .125), (.165, .165, .11), HR, op=1, k=.02)
     for s, L in ((1, 'L'), (-1, 'R')):
         S('eye' + L, 'eye', 'Eye' + L, (180, 40), fine=1.6).add(ELL, on(s * .25, -.04, .052), (.12, .132, .055), HR, seed=3)
-        S('brow' + L, 'stone', 'Brow' + L, (420, 56), .3, 1.5).rock(on(s * .255, .145, .118), (.215, .070 if s > 0 else .080, .085), HR @ rot(-14, 0, s * -13), seed=170 + s, square=.8, cuts=14, soft=.012, chip=.015)
+        S('brow' + L, 'stone', 'Brow' + L, (420, 56), -1., 1.5).rock(on(s * .255, .145, .118), (.215, .070 if s > 0 else .080, .085), HR @ rot(-14, 0, s * -13), seed=170 + s, square=.8, cuts=14, soft=.012, chip=.015)
     S('rim', 'rim', 'Rim', (1500, 260), fine=1.5, own=(0, 0, 1)).add(TOR, RIMC, (.445, .036, 0), RR, seed=180, warp=.018).path(smooth_path([(*on(.15, -.34, .08), .04), (*on(.16, -.44, .16), .036), (*on(.13, -.475, .24), .034)]), k=.03).path(smooth_path([(*on(-.19, -.34, .08), .04), (*on(-.2, -.44, .16), .036), (*on(-.17, -.475, .24), .034)]), k=.03)
     S('plate', 'rim', 'Rim', (260, 24)).add(BOX, on(-.02, -.335, .10), (.24, .055, .022), HR, rd=.01, seed=181)
     S('ball', 'ember', 'Ball', (700, 160), fine=1.3).add(ELL, BALLC, .22, rot(20, 30, 25), seed=190)
@@ -77,9 +84,9 @@ def flows(P, phone=False):
     for x, z, wd, foot, sd in ((-.40, -.55, (.46, .60), .04, 1), (.03, -.62, (.62, .80), .03, 2), (.42, -.53, (.42, .56), .04, 4)):
         y = 1.12 if abs(x) < .1 else .92; w.sheet([(x, y + .10, z + .10), (x, y, z - .05), (x * 1.04, .6, z - .12), (x * 1.08, foot, z - .17)], (-1, 0, 0), wd, sd, **f)
     f['nv'] = 3 if phone else 7
-    w.sheet([(-.97, .52, .19), (-1.0, .40, .21), (-1.02, .22, .22), (-1.03, .03, .22)], (.53, 0, .85), (.62, .70), 6, tag='court', **f)
+    w.sheet([(-.96, .42, .33), (-.98, .32, .36), (-1.0, .19, .38), (-1.01, .03, .39)], (.79, 0, .62), (.62, .70), 6, tag='court', **f)
     Rs, Ts, ro, to, box = stuff.packed([p for p in P if p.mat in ('stone', 'slab', 'fenced', 'dark')]); d = lambda p: stuff.scene_d(Rs, Ts, ro, to, box, *p, -1); nr = lambda p: (lambda g: g / max(np.linalg.norm(g), 1e-9))(np.array([d(p + e) - d(p - e) for e in np.eye(3) * .02]))
-    for i, (s, v, wd, ln) in enumerate([((-.62, 1.80, .02), (.1, 0, 1), .30, 1.0), ((-.92, 1.7, -.1), (-1, 0, .2), .26, 1.5), ((.58, 1.70, .06), (.1, 0, 1), .22, .85), ((.10, 1.72, .1), (.2, 0, 1), .30, .72), ((-.28, 1.72, .12), (-.1, 0, 1), .22, .8), ((.72, 1.66, -.06), (1, 0, .1), .18, 1.4)][:4 if phone else 6]): w.run(d, nr, s, v, 11 + i, width=wd, length=ln, keep=5 if phone else 2, nu=2 if phone else 6)
+    for i, (s, v, wd, ln) in enumerate([((-.62, 1.80, .02), (.1, 0, 1), .34, .7), ((-.92, 1.7, -.1), (-1, 0, .2), .30, .75), ((.58, 1.70, .06), (.1, 0, 1), .26, .5), ((.10, 1.72, .1), (.2, 0, 1), .30, .72), ((-.28, 1.72, .12), (-.1, 0, 1), .22, .8), ((.72, 1.66, -.06), (1, 0, .1), .22, .55)][:4 if phone else 6]): w.run(d, nr, s, v, 11 + i, width=wd, length=ln, keep=5 if phone else 2, nu=2 if phone else 6)
     return w.done()
 
 # ── how it moves ──────────────────────────────────────────────────────────────────────────────────────────
@@ -125,11 +132,12 @@ def clips():
     go = lambda k, *q: [(0, heap[k]), *q]                                       # wake: a heap of court under the rain; the ball catches; the eyes open; it gets up, and is bigger than you thought
     C['wake'] = (2.6, {'Hips.py': go('Hips.py', (.6, -.36), (1.5, .02, 's'), (1.75, -.05), (2.6, -.02)), 'Hips.pz': go('Hips.pz', (.6, -.10), (1.5, 0), (2.6, 0)), 'Hips.rx': go('Hips.rx', (.6, 18), (1.5, -4), (2.6, 0)), 'Chest.rx': go('Chest.rx', (.7, 36), (1.65, -13, 's'), (1.95, 6), (2.6, 2)), 'Chest.py': go('Chest.py', (1.5, .02), (2.6, 0)), 'Chest.ry': [(0, 0), (.9, 0), (1.2, 8), (1.5, -8), (1.8, 5), (2.6, 0)], 'ShoulderR.rx': go('ShoulderR.rx', (.8, -34), (1.7, 12), (2.6, 0)), 'ShoulderL.rx': go('ShoulderL.rx', (.9, -38), (1.75, 12), (2.6, 0)), 'ShoulderR.rz': go('ShoulderR.rz', (1.0, 4), (1.7, -30, 's'), (2.6, -1)), 'ShoulderL.rz': go('ShoulderL.rz', (1.0, -4), (1.7, 36, 's'), (2.6, 2)), 'ForeR.rx': go('ForeR.rx', (1.0, -24), (1.8, -18), (2.6, 0)), 'ForeL.rx': go('ForeL.rx', (1.0, -28), (1.8, -26), (2.6, 0)),
         'Head.rx': go('Head.rx', (.55, 34), (1.0, 12), (1.6, -14, 's'), (2.6, 0)), 'Head.rz': go('Head.rz', (.55, 8), (.8, -9), (1.1, 7), (1.6, 0), (2.6, 0)), 'brow.r': go('brow.r', (.5, 12), (.75, 6), (1.6, -4), (2.0, -18), (2.6, 0)), 'brow.y': go('brow.y', (.5, -.05), (.72, .035, 'o'), (1.5, .03), (2.0, -.02), (2.6, 0)), 'eye': go('eye', (.45, .04), (.62, 1.05, 'b'), (1.6, 1.12), (2.0, .7), (2.6, .85)), 'eyes': go('eyes', (.4, 0.), (.7, 1.1), (1.7, 1.3), (2.6, .85)), 'ball': go('ball', (.3, 1.4, 'o'), (.6, .9), (1.6, 1.6), (2.6, 1)), 'flow': go('flow', (.7, .7), (1.7, -.3), (2.6, 0))}, False)
-    C['defeat'] = (2.9, {'Hips.py': [(0, -.02), (0.213, .02), (0.682, -.40, 'i'), (0.81, -.36), (0.981, -.40), (2.9, -.41)], 'Hips.pz': [(0, 0), (0.682, -.24, 'i'), (2.9, -.24)], 'Hips.rx': [(0, 0), (0.213, -7), (0.682, -9), (1.194, -3), (2.9, -2)], 'Chest.rx': [(0, 2), (0.213, -17, 'o'), (0.682, 7), (0.853, 20), (1.621, 27), (2.9, 31)], 'Chest.rz': [(0, 0), (0.341, 6), (1.024, -3), (2.9, -4)], 'ShoulderR.rz': [(0, 0), (0.256, -34), (0.81, -10, 'i'), (2.9, -7)], 'ShoulderL.rz': [(0, 0), (0.256, 40), (0.81, 13, 'i'), (2.9, 9)], 'ShoulderR.rx': [(0, 0), (0.256, 14), (0.853, -30), (2.9, -34)], 'ShoulderL.rx': [(0, 0), (0.256, 14), (0.853, -34), (2.9, -40)], 'ForeR.rx': [(0, 0), (0.853, -16), (2.9, -20)], 'ForeL.rx': [(0, 0), (0.853, -24), (2.9, -28)],
-        'Head.rx': [(0, 0), (0.256, -20, 'o'), (0.81, 17), (1.109, 6), (1.791, 14), (2.9, 25)], 'Head.rz': [(0, 0), (0.299, 13), (0.853, -7), (1.621, 7), (2.9, 11)], 'Head.ry': [(0, 0), (1.109, 0), (1.621, 16), (2.9, 14)], 'brow.r': [(0, 3), (0.102, 15, 'o'), (2.9, 15)], 'brow.y': [(0, 0), (0.102, -.02, 'o'), (0.768, .02), (1.535, .0), (2.559, -.045), (2.9, -.05)], 'eye': [(0, .85), (0.102, .3, 'o'), (0.426, .5), (1.024, .85), (1.621, .7), (2.474, .10), (2.9, .05)], 'eyes': [(0, .85), (0.426, .9), (1.621, .6), (2.559, .12), (2.9, .0)], 'ball': [(0, 2.), (0.426, 2.2), (1.279, 1.4), (2.9, .85)], 'flow': [(0, 0), (0.341, .2), (1.365, .75), (2.218, 1.05), (2.9, 1.1)],
+    C['defeat'] = (2.9, {'Hips.py': [(0, -.02), (0.213, .02), (0.682, -.40, 'i'), (0.81, -.36), (0.981, -.40), (2.9, -.41)], 'Hips.pz': [(0, 0), (0.682, -.24, 'i'), (2.9, -.24)], 'Hips.rx': [(0, 0), (0.213, -7), (0.682, -9), (1.194, -3), (2.0, -2), (2.9, -2)], 'Chest.rx': [(0, 2), (0.213, -17, 'o'), (0.682, 7), (0.853, 20), (1.45, 28), (2.0, 31), (2.9, 31)], 'Chest.rz': [(0, 0), (0.341, 6), (1.024, -3), (2.9, -4)], 'ShoulderR.rz': [(0, 0), (0.256, -34), (0.81, -10, 'i'), (2.9, -7)], 'ShoulderL.rz': [(0, 0), (0.256, 40), (0.81, 13, 'i'), (2.9, 9)], 'ShoulderR.rx': [(0, 0), (0.256, 14), (0.853, -30), (2.0, -34), (2.9, -34)], 'ShoulderL.rx': [(0, 0), (0.256, 14), (0.853, -34), (2.0, -40), (2.9, -40)], 'ForeR.rx': [(0, 0), (0.853, -16), (2.0, -20), (2.9, -20)], 'ForeL.rx': [(0, 0), (0.853, -24), (2.0, -28), (2.9, -28)],
+        'Head.rx': [(0, 0), (0.256, -20, 'o'), (0.81, 17), (1.109, 6), (1.45, 13), (2.05, 25), (2.9, 25)], 'Head.rz': [(0, 0), (0.299, 13), (0.853, -7), (1.45, 7), (2.05, 11), (2.9, 11)], 'Head.ry': [(0, 0), (1.109, 0), (1.5, 16), (2.05, 14), (2.9, 14)], 'brow.r': [(0, 3), (0.102, 15, 'o'), (2.9, 15)], 'brow.y': [(0, 0), (0.102, -.02, 'o'), (0.768, .02), (1.35, .0), (2.0, -.05), (2.9, -.05)], 'eye': [(0, .85), (0.102, .3, 'o'), (0.426, .5), (1.024, .85), (1.4, .7), (2.0, .05), (2.9, .05)], 'eyes': [(0, .85), (0.426, .9), (1.4, .6), (2.05, .0), (2.9, .0)], 'ball': [(0, 2.), (0.426, 2.2), (1.279, 1.5), (2.05, 1.25), (2.85, .06), (2.9, .06)], 'flow': [(0, 0), (0.341, .2), (1.2, .75), (1.9, 1.05), (2.9, 1.1)],
         'footR.pz': [(0, 0), (0.384, 0), (0.725, .30, 'i'), (2.9, .30)], 'footL.pz': [(0, 0), (0.384, 0), (0.725, .34, 'i'), (2.9, .34)], 'footR.rx': [(0, 0), (0.384, 0), (0.725, -34, 'i'), (2.9, -30)], 'footL.rx': [(0, 0), (0.384, 0), (0.725, -30, 'i'), (2.9, -26)],
         'loose': [(0, 0), (0.529, 0), (0.537, 1, 'l'), (2.9, 1)]}, False)
     return C
+KNUCKLES = {'R': [('FistR', (.01, -.216, .092), .228), ('GripR', (.202, -.168, .136), .18), ('GripR', (-.194, -.168, .112), .18), ('ForeR', (-.21, -.62, .33), .18)], 'L': [('FistL', (0, -.10, .06), .15), ('GripL', (-.11, -.04, .03), .12), ('GripL', (.11, -.04, .03), .12)]}     # where the hands' lowest stones are, and how big
 def pose(rig, seconds, tracks, loops, additive=False):
     """One clip as bones: rotations (n x bones x 3 x 3), offsets, scales."""
     from move import FPS, track, limb, spring, aim
@@ -156,7 +164,11 @@ def pose(rig, seconds, tracks, loops, additive=False):
             w = get(f'hand{L}.w')[f]
             if w > 1e-3:
                 W, X = rig.world(R[f], T[f]); g = np.array([get(f'hand{L}.p{c}')[f] for c in 'xyz']); limb(rig, R[f], T[f], W, X, 'Upper' + L, 'Fore' + L, 'Fist' + L, g, None, np.array((s * .8, -.15, -.6)), 1.30, w)
-        W, X = rig.world(R[f], T[f])
+        W, X = rig.world(R[f], T[f]); deep = .10 if 'handR.w' in tracks else .02
+        if not additive:
+            for s, L in ((-1, 'R'), (1, 'L')):          # a fist never sinks in the court (a blow drives it in a hand's width)
+                j = ix['Fist' + L]; low = min((X[ix[b]] + W[ix[b]] @ np.array(c))[1] - r for b, c, r in KNUCKLES[L])
+                if low < -deep: g = X[j] + np.array((0, -deep - low, 0)); limb(rig, R[f], T[f], W, X, 'Upper' + L, 'Fore' + L, 'Fist' + L, g, W[j].copy(), np.array((s * .8, .1, -.6)), 1.30, 1.); W, X = rig.world(R[f], T[f])
         for s, L in ((-1, 'R'), (1, 'L')):
             foot = rig.at[ix['Foot' + L]]; sole = foot * (1, 0, 1); g = np.array([get(f'foot{L}.p{c}')[f] for c in 'xyz']); Rf = rot(get(f'foot{L}.rx')[f], get(f'foot{L}.ry')[f]); pv = np.array((0, 0, .42 if get(f'foot{L}.rx')[f] > 0 else -.24)); limb(rig, R[f], T[f], W, X, 'Thigh' + L, 'Shin' + L, 'Foot' + L, sole + g + pv + Rf @ (foot - sole - pv), Rf, np.array((s * .35, 0, 1.)), 1.42)
     # what hangs: straight down, late

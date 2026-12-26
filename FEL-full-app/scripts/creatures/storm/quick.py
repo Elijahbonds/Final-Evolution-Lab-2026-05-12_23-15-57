@@ -38,7 +38,7 @@ def sculpt(mod, h):
     P = mod.parts(); pk = stuff.packed(P); V = []; F = []; W = []; o = 0
     for i, p in enumerate(P): v, f = stuff.high(p, h * (.5 if p.mat in ('rim', 'eye', 'iron', 'leaf', 'flower') else 1)); f = tris(f); V.append(v); F.append(f + o); W.append(np.full(len(v), i)); o += len(v)
     V, F, W = np.vstack(V), np.vstack(F), np.concatenate(W); K = np.array([stuff.KIND[p.mat] for p in P]); S = np.array([stuff.seed_of(p) for p in P]); T = np.array([p.kw.get('tint', 0.) for p in P]); N = stuff.grads(V, W, K, S, *pk[:4], .003)
-    O, A = stuff.shade(V, N, W, K, S, T, *pk, np.array([*mod.BALLC, .3]) if hasattr(mod, 'BALLC') else np.zeros(4)); v, f, q, c, k = mod.flows(P); o2 = water.wet(q); print('water', len(f))
+    O, A = stuff.shade(V, N, W, K, S, T, *pk, np.array([*mod.BALLC, .3]) if hasattr(mod, 'BALLC') else np.zeros(4), np.array(getattr(mod, 'EYES', np.zeros((0, 3))), float)); v, f, q, c, k = mod.flows(P); o2 = water.wet(q); print('water', len(f))
     return np.vstack([V, v]), np.vstack([F, f + len(V)]), np.vstack([N, normals(v, f)]), np.vstack([O[:, :3], o2[:, :3]]), np.vstack([np.c_[O[:, 3], np.zeros(len(O)), O[:, 4]], np.c_[o2[:, 3], np.zeros(len(o2)), o2[:, 4]]]), np.vstack([O[:, 5:], o2[:, 5:]]), np.r_[A, np.ones(len(o2))], np.vstack([np.full((len(V), 3), -1.), q])
 def baked(stem, V=None, N=None):
     """A built body (build.py's .npz and maps) for shot(): the maps are read a pixel at a time."""

@@ -9,7 +9,7 @@ KIND = {'stone': STONE, 'slab': SLAB, 'iron': IRON, 'water': WATER, 'ember': BAL
 @njit(fastmath=True)
 def cracks(x, y, z, s):
     """0..1 in a crack. Long and few: a warped cellular edge, opened only where a slow noise lets it."""
-    w = .22; f = 2.6; a = x + w * noise(x * 4, y * 4, z * 4, s + 60); b = y + w * noise(x * 4 + 5, y * 4, z * 4, s + 61); c = z + w * noise(x * 4, y * 4 + 5, z * 4, s + 62)
+    w = .085; f = 2.6; a = x + w * noise(x * 4, y * 4, z * 4, s + 60) + .016 * noise(x * 19, y * 19, z * 19, s + 63); b = y + w * noise(x * 4 + 5, y * 4, z * 4, s + 61) + .016 * noise(x * 19 + 5, y * 19, z * 19, s + 64); c = z + w * noise(x * 4, y * 4 + 5, z * 4, s + 62)
     p, q, _ = cell(a * f, b * f, c * f, s + 40); return (1 - sstep(.0, .05, q - p)) * sstep(-.12, .22, noise(x * 1.6, y * 1.6, z * 1.6, s + 70))
 @njit(fastmath=True)
 def hewn(x, y, z, s):
@@ -34,7 +34,7 @@ def framed(u, v):
 @njit(fastmath=True)
 def flake(x, y, z, s):
     """1 where the old paint has come away."""
-    n = fbm(x * 7, y * 7, z * 7, s + 80, 4); return sstep(.09, .13, n + .12 * noise(x * 40, y * 40, z * 40, s + 81))
+    n = fbm(x * 7, y * 7, z * 7, s + 80, 4); return sstep(.17, .21, n + .10 * noise(x * 40, y * 40, z * 40, s + 81))
 @njit(fastmath=True)
 def layers(x, y, z, s):
     """How many skins of the board have broken away here: 0, 1, 2 (each about 9 mm)."""
@@ -42,16 +42,30 @@ def layers(x, y, z, s):
 @njit(fastmath=True)
 def rust(x, y, z, s): return sstep(-.08, .12, fbm(x * 9, y * 9, z * 9, s + 90, 4))
 @njit(fastmath=True)
-def relief(k, x, y, z, u, v, w, s):
-    """k the stuff; x y z the body's space; u v w the part's own (its first form's axes); s its seed."""
+def brink(R, T, x, y, z):
+    """How near an edge of its cut stone a point is: 0 out on a broad face, 1 where two faces meet. The big faces rest; the breakage lives on the edges."""
+    near = 9.; e = .55
+    for i in range(len(R)):
+        r = R[i]
+        if r[0] != 5 or r[1] != 0: continue
+        a, b, c = x - r[3], y - r[4], z - r[5]; p = r[6] * a + r[7] * b + r[8] * c; q = r[9] * a + r[10] * b + r[11] * c; t = r[12] * a + r[13] * b + r[14] * c; t1 = -9.; t2 = -9.
+        for j in range(int(r[19]), int(r[19]) + int(r[20])):
+            d = T[j, 0] * p + T[j, 1] * q + T[j, 2] * t - T[j, 3]
+            if d > t1: t2 = t1; t1 = d
+            elif d > t2: t2 = d
+        if abs(t1) < near: near = abs(t1); wd = .075 * min(1., min(r[15], r[16]) / .26); e = 1 - sstep(wd * .16, wd, t1 - t2)
+    return e
+@njit(fastmath=True)
+def relief(k, x, y, z, u, v, w, s, br):
+    """br how near an edge it is (`brink`); k the stuff; x y z the body's space; u v w the part's own (its first form's axes); s its seed."""
     if k == STONE or k == GRAVEL or k == FENCED:
-        g = 1.7 if k == GRAVEL else 1.0
-        d = .012 * g * fbm(x * 4.5, y * 4.5, z * 4.5, s, 3) + .020 * hewn(x * 5.2, y * 5.2, z * 5.2, s + 2) + .007 * hewn(x * 13, y * 13, z * 13, s + 4)
-        h = (v + .28 * u + .17 * w) * 11 + 1.1 * noise(x * 2.2, y * 2.2, z * 2.2, s + 9); f = h - np.floor(h); d += .007 * sstep(.0, .75, f) * (1 - sstep(.88, 1., f)) * sstep(-.35, .3, noise(x * 1.9, y * 1.9, z * 1.9, s + 8))      # beds
-        a, b, _ = cell(x * 7.5, y * 7.5, z * 7.5, s + 20); m = sstep(.05, .4, noise(x * 2.7, y * 2.7, z * 2.7, s + 21)); d += .02 * max(.42 - a, 0.) * m * 1.6      # knocks
-        d += .022 * cracks(x, y, z, s)
-        a, b, _ = cell(x * 34, y * 34, z * 34, s + 30); d += .0034 * (1 - sstep(.12, .34, a)) * sstep(-.1, .35, noise(x * 5, y * 5, z * 5, s + 31))      # pits
-        d += .0016 * noise(x * 70, y * 70, z * 70, s + 33) + .0009 * noise(x * 160, y * 160, z * 160, s + 34)
+        g = 1.7 if k == GRAVEL else 1.0; q = .16 + .84 * br if k != GRAVEL else 1.
+        d = .009 * g * fbm(x * 2.6, y * 2.6, z * 2.6, s, 2) + .020 * (.35 + .65 * br) * hewn(x * 3.9, y * 3.9, z * 3.9, s + 2) + .008 * q * hewn(x * 13, y * 13, z * 13, s + 4)
+        h = (v + .28 * u + .17 * w) * 11 + 1.1 * noise(x * 2.2, y * 2.2, z * 2.2, s + 9); f = h - np.floor(h); d += .007 * q * sstep(.0, .75, f) * (1 - sstep(.88, 1., f)) * sstep(-.35, .3, noise(x * 1.9, y * 1.9, z * 1.9, s + 8))      # beds
+        a, b, _ = cell(x * 7.5, y * 7.5, z * 7.5, s + 20); m = sstep(.05, .4, noise(x * 2.7, y * 2.7, z * 2.7, s + 21)); d += .017 * q * max(.42 - a, 0.) * m * 1.6      # knocks
+        d += .026 * (.12 + .88 * br) * cracks(x, y, z, s)      # a crack starts at an edge and dies out on the face
+        a, b, _ = cell(x * 34, y * 34, z * 34, s + 30); d += .0034 * q * (1 - sstep(.12, .34, a)) * sstep(-.1, .35, noise(x * 5, y * 5, z * 5, s + 31))      # pits
+        d += .0010 * (.4 + .6 * br) * noise(x * 70, y * 70, z * 70, s + 33) + .0006 * noise(x * 160, y * 160, z * 160, s + 34)
         if k == FENCED: d -= .011 * wire(u, v, w, s)
         return d
     if k == SLAB:                       # poured court: flat on its painted face (+w or -w), stones in the broken edge
@@ -59,9 +73,9 @@ def relief(k, x, y, z, u, v, w, s):
         a, b, _ = cell(x * 22, y * 22, z * 22, s + 20); d += (1 - top) * (.012 * a + .008 * noise(x * 9, y * 9, z * 9, s)); d += .016 * cracks(x * .62, y * .62, z * .62, s + 5)
         d += top * .0016 * flake(x, y, z, s); a, b, _ = cell(x * 95, y * 95, z * 95, s + 30); return d + top * .0016 * a + .0006 * noise(x * 170, y * 170, z * 170, s)
     if k == BOARD:
-        d = .006 * fbm(x * 3.6, y * 3.6, z * 3.6, s, 3) + (.004 if w > .02 else .012) * hewn(x * 6, y * 6, z * 6, s + 2); d += .020 * cracks(x * .85, y * .85, z * .85, s)
+        d = .006 * fbm(x * 3.6, y * 3.6, z * 3.6, s, 3) + (.004 if w > .02 else .012) * hewn(x * 6, y * 6, z * 6, s + 2); d += .022 * cracks(x * .55, y * .55, z * .55, s)
         if w > .02: d += .009 * layers(x, y, z, s) - .004 * (1 - sstep(.0, .008, abs(framed(u, v)) - .026)) * (1 - .85 * sstep(.10, .17, fbm(x * 9, y * 9, z * 9, s + 85, 3)))
-        a, b, _ = cell(x * 30, y * 30, z * 30, s + 30); d += .0038 * (1 - sstep(.12, .36, a)) * sstep(-.05, .4, noise(x * 5, y * 5, z * 5, s + 31)); a, b, _ = cell(x * 8, y * 8, z * 8, s + 20); d += .03 * max(.36 - a, 0.) * sstep(.1, .45, noise(x * 2.7, y * 2.7, z * 2.7, s + 21))
+        a, b, _ = cell(x * 30, y * 30, z * 30, s + 30); d += .0038 * (1 - sstep(.12, .36, a)) * sstep(-.05, .4, noise(x * 5, y * 5, z * 5, s + 31)); a, b, _ = cell(x * 8, y * 8, z * 8, s + 20); d += .018 * max(.36 - a, 0.) * sstep(.1, .45, noise(x * 2.7, y * 2.7, z * 2.7, s + 21))
         return d + .0014 * noise(x * 70, y * 70, z * 70, s + 33) + .0008 * noise(x * 160, y * 160, z * 160, s + 34)
     if k == IRON or k == RIM:
         r = rust(x, y, z, s); a, b, _ = cell(x * 40, y * 40, z * 40, s); return .0022 * r + .0022 * (1 - sstep(.15, .4, a)) * r + .0007 * noise(x * 120, y * 120, z * 120, s)
@@ -76,23 +90,25 @@ def mix3(a, b, t): return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a
 @njit(fastmath=True)
 def paint(k, x, y, z, u, v, w, s, nx, ny, nz, cave, edge, tint, hot, o):
     """Into o: linear r g b, roughness, metal, glow r g b. cave 0..1 how sunk, edge 0..1 how worn proud, hot the ember's light here (0..1)."""
-    grain = noise(x * 28, y * 28, z * 28, s + 3); slow = noise(x * 2.1, y * 2.1, z * 2.1, s + 4); streak = noise(x * 8, y * .9, z * 8, 77) + .5 * noise(x * 19, y * 1.6, z * 19, 78)
+    grain = noise(x * 28, y * 28, z * 28, s + 3); slow = noise(x * 2.1, y * 2.1, z * 2.1, s + 4); streak = noise(x * 3.4, y * .55, z * 3.4, 77) + .28 * noise(x * 11, y * .9, z * 11, 78)
     c = (0., 0., 0.); r = .6; m = 0.; e = (0., 0., 0.); up = max(ny, 0.)
     if k == STONE or k == GRAVEL or k == BOARD or k == FENCED:
-        c = mix3((.115, .150, .190), (.235, .270, .305), .5 + .5 * slow + .22 * grain)
-        if tint > 0: c = mix3(c, (.27, .245, .215), tint)                    # some of them are old concrete, warmer
-        if k == BOARD and w > .02: c = mix3(c, (.30, .315, .32), .55 * (1 - .5 * layers(x, y, z, s)))
-        c = mix3(c, (.43, .47, .50), edge * .75); wet = sstep(-.15, .45, streak) * (1 - .4 * up); c = mix3(c, (c[0] * .5, c[1] * .54, c[2] * .6), wet * (.3 if k == BOARD else .6))
+        c = mix3((.165, .200, .240), (.285, .320, .350), .5 + .5 * slow + .07 * grain)
+        if tint < 0: c = (c[0] * .42, c[1] * .44, c[2] * .50)
+        if tint > 0: c = mix3(c, (.31, .285, .25), tint)                    # some of them are old concrete, warmer
+        if k == BOARD and w > .02: c = mix3(c, (.43, .44, .42), .72 * (1 - .5 * layers(x, y, z, s)))
+        c = mix3(c, (.50, .54, .56), edge * .7); wet = sstep(-.15, .45, streak) * (1 - .4 * up); c = mix3(c, (c[0] * .5, c[1] * .54, c[2] * .6), wet * (.3 if k == BOARD else .6))
         c = mix3(c, (.030, .040, .055), min(cave * .95, 1.)); r = .62 - .34 * wet - .16 * up - .1 * edge + .1 * grain
         mo = sstep(.10, .34, fbm(x * 3.2, y * 3.2, z * 3.2, 55, 3) + .42 * up - .17 - .25 * edge) * (1 - .5 * wet) * (.35 if k == BOARD else 1.); c = mix3(c, mix3((.050, .105, .040), (.16, .25, .070), .5 + .5 * grain), mo * .8); r += .25 * mo
         if k == BOARD and w > .02:
-            f = (1 - flake(x, y, z, s)) * (1 - min(layers(x, y, z, s), 1.)); q = (1 - sstep(.0, .008, abs(framed(u, v)) - .022)); f = 1 - .85 * sstep(.10, .17, fbm(x * 9, y * 9, z * 9, s + 85, 3)); c = mix3(c, (.86, .84, .76), q * f * (1 - .4 * cave)); r = r + (.42 - r) * q * f
+            f = (1 - flake(x, y, z, s)) * (1 - min(layers(x, y, z, s), 1.)); q = (1 - sstep(.0, .008, abs(framed(u, v)) - .022)); f = 1 - .85 * sstep(.10, .17, fbm(x * 9, y * 9, z * 9, s + 85, 3)); c = mix3(c, (.90, .88, .80), q * f * (1 - .4 * cave)); r = r + (.42 - r) * q * f
             ru = max(sstep(.0, .45, noise(x * 13, y * .7, 0., 66) + .2) * sstep(-.12, -.34, v) * sstep(.42, .12, abs(u)), .7 * sstep(.25, .5, noise(x * 15, y * .6, 0., 67) + .1) * sstep(.30, .10, abs(v - .15))); c = mix3(c, (.26, .085, .03), ru * .8)
+        if k == GRAVEL: c = (c[0] * .38, c[1] * .40, c[2] * .46)
         if k == FENCED: q = wire(u, v, w, s); c = mix3(c, mix3((.34, .37, .39), (.24, .085, .03), rust(x, y, z, s) * .8), q); m = .7 * q; r = r + (.36 - r) * q
     elif k == SLAB:
         top = sstep(.050, .058, abs(w)); c = mix3((.10, .105, .115), (.24, .235, .23), .5 + .5 * grain); a, b, h = cell(x * 22, y * 22, z * 22, s + 20); c = mix3(c, (.33, .31, .29), (1 - top) * (h & 255) / 255 * .6)
-        f = 1 - flake(x, y, z, s); base = (.36, .055, .040) if tint < .6 else (.035, .175, .185); c = mix3(c, base, top * f * (.9 + .1 * grain))
-        line = 1 - sstep(.0, .006, (abs(np.sqrt((x - .16) ** 2 + (y - .52) ** 2) - .92) if tint != .25 else min(abs(u * .94 + v * .34 - .02), abs(np.sqrt((u + .5) ** 2 + (v + .52) ** 2) - .56))) - .036); c = mix3(c, (.72, .72, .66), top * f * line); r = .5 - .2 * sstep(-.1, .5, streak)
+        f = 1 - flake(x, y, z, s); base = (.36, .055, .040) if tint < .6 else (.040, .270, .275); c = mix3(c, base, top * f * (.9 + .1 * grain))
+        line = 1 - sstep(.0, .006, (abs(np.sqrt((x - .16) ** 2 + (y - .52) ** 2) - .92) if tint != .25 and tint != .8 else abs(u * .26 + v * .966 - .03) if tint == .8 else abs(np.sqrt((u + .62) ** 2 + (v + .60) ** 2) - .74)) - (.036 if tint != .8 and tint != .25 else .044)); c = mix3(c, (.80, .80, .73), top * f * line); r = .5 - .2 * sstep(-.1, .5, streak)
         c = mix3(c, (.03, .035, .045), min(cave * 1.1, 1.)); c = mix3(c, (.5, .5, .48), edge * .5)
         mo = sstep(.2, .5, fbm(x * 3.2, y * 3.2, z * 3.2, 55, 3) + .3 * up + .35 * cave - .2); c = mix3(c, (.075, .125, .055), mo * .75); r += .25 * mo
     elif k == IRON or k == RIM:
@@ -101,7 +117,9 @@ def paint(k, x, y, z, u, v, w, s, nx, ny, nz, cave, edge, tint, hot, o):
         n = np.sqrt(u * u + v * v + w * w) + 1e-9; a, b, d = u / n, v / n, w / n; se = seam(u, v, w); pe, _, _ = cell(a * 26, b * 26, d * 26, 3); t = .5 + .5 * noise(a * 2.4, b * 2.4, d * 2.4, 5)
         c = mix3((.62, .17, .025), (.02, .008, .005), se); e = mix3(mix3((1., .27, .035), (1., .62, .18), t), (.16, .02, .002), se * .93); e = (e[0] * (1 - .28 * pe), e[1] * (1 - .36 * pe), e[2] * (1 - .4 * pe)); r = .5
     elif k == EYE:
-        q = min(np.sqrt((u / .125) ** 2 + ((v + .01) / .14) ** 2), 1.); e = mix3((1., .93, .70), (1., .55, .14), sstep(.45, .98, q)); c = e; r = .25; ri = 1 - sstep(.0, .05, abs(q - .62)); e = mix3(e, (.95, .50, .12), .35 * ri)
+        q = min(np.sqrt((u / .125) ** 2 + ((v + .01) / .14) ** 2), 1.); th = np.arctan2(v + .01, u); q2 = np.sqrt(((u - .012) / .125) ** 2 + ((v + .004) / .14) ** 2); fil = noise(np.cos(th) * 5, np.sin(th) * 5, q * 1.5, 91) * sstep(.25, .6, q) * (1 - sstep(.8, 1., q))
+        e = mix3((1., .80, .42), (.98, .42, .075), sstep(.10, .52, q2)); e = mix3(e, (.30, .070, .012), sstep(.55, .97, q)); e = (e[0] * (1 + .30 * fil), e[1] * (1 + .45 * fil), e[2] * (1 + .4 * fil)); ho = 1 - sstep(.05, .13, np.sqrt((u + .040) ** 2 + (v - .050) ** 2) * 2.4); e = mix3(e, (1., .97, .86), ho * .9)      # a lamp behind old glass: a hot heart, a burnt rim, one glint
+        c = (e[0] * .5, e[1] * .5, e[2] * .5); r = .16
     elif k == LEAF: c = mix3((.06, .16, .035), (.20, .34, .07), .5 + .5 * grain + .2 * up); r = .55
     elif k == FLOWER: c = mix3((.85, .48, .02), (.95, .70, .08), .5 + .5 * grain); r = .6; e = (c[0] * .10, c[1] * .10, 0.)
     if hot > 0 and k != BALL and k != EYE: h = hot * (1 - .7 * cave); e = (e[0] + 1.6 * h * (c[0] * .8 + .02), e[1] + .62 * h * (c[1] * .8 + .02), e[2] + .13 * h * (c[2] * .8 + .02))
@@ -114,7 +132,7 @@ def own(R, x, y, z): r = R[0]; a, b, c = x - r[3], y - r[4], z - r[5]; return r[
 def full(R, T, k, s, x, y, z):
     d = part_d(R, T, x, y, z)
     if abs(d) > .12: return d
-    u, v, w = own(R, x, y, z); return d + relief(k, x, y, z, u, v, w, s)
+    u, v, w = own(R, x, y, z); return d + relief(k, x, y, z, u, v, w, s, brink(R, T, x, y, z) if k == STONE or k == FENCED else 1.)
 @njit(parallel=True, fastmath=True)
 def full_grid(R, T, k, s, lo, h, n):
     G = np.empty((n[0], n[1], n[2]), np.float32)
@@ -137,7 +155,7 @@ def scene_d(Rs, Ts, ro, to, box, x, y, z, skip):
         d = min(d, part_d(Rs[ro[i]:ro[i + 1]], Ts[to[i]:to[i + 1]], x, y, z))
     return d
 @njit(parallel=True, fastmath=True)
-def shade(P, N, who, kinds, seeds, tints, Rs, Ts, ro, to, box, ember):
+def shade(P, N, who, kinds, seeds, tints, Rs, Ts, ro, to, box, ember, eyes):
     """For surface points: the painted values (8) and the sky's reach (occlusion)."""
     n = len(P); O = np.zeros((n, 8)); A = np.ones(n)
     dirs = np.array([[0, 0, 1.], [.8, 0, .6], [-.4, .69, .6], [-.4, -.69, .6], [.3, .5, .81], [.3, -.5, .81], [-.58, 0, .81]])
@@ -147,7 +165,7 @@ def shade(P, N, who, kinds, seeds, tints, Rs, Ts, ro, to, box, ember):
         # (`form`: the cut shapes alone, read wide; `skin`: the relief on them, read close, at a third of the say, or the stone turns to salt and pepper)
         o0 = part_d(R, T, x, y, z); g1 = 1 - (part_d(R, T, x + nx * .03, y + ny * .03, z + nz * .03) - o0) / .03; g2 = 1 + (part_d(R, T, x - nx * .03, y - ny * .03, z - nz * .03) - o0) / .03
         c1 = 1 - full(R, T, k, s, x + nx * .014, y + ny * .014, z + nz * .014) / .014; e1 = 1 + full(R, T, k, s, x - nx * .014, y - ny * .014, z - nz * .014) / .014
-        cave = min(max(g1 * 1.3 + c1 * .55 - .16, 0.), 1.); edge = min(max(g2 * 1.5 + e1 * .45 - .24, 0.), 1.)
+        cave = min(max(g1 * 1.3 + c1 * .38 - .16, 0.), 1.); edge = min(max(g2 * 1.6 + e1 * .20 - .24, 0.), 1.)
         # the sky's reach: seven directions, four steps, over the whole body
         ax, ay, az = (0., 1., 0.) if abs(ny) < .9 else (1., 0., 0.); tx, ty, tz = ay * nz - az * ny, az * nx - ax * nz, ax * ny - ay * nx; l = np.sqrt(tx * tx + ty * ty + tz * tz); tx /= l; ty /= l; tz /= l; bx, by, bz = ny * tz - nz * ty, nz * tx - nx * tz, nx * ty - ny * tx; occ = 0.
         for q2 in range(7):
@@ -158,7 +176,12 @@ def shade(P, N, who, kinds, seeds, tints, Rs, Ts, ro, to, box, ember):
         A[i] = occ / 7; hot = 0.
         if ember[3] > 0:
             a, b, c = ember[0] - x, ember[1] - y, ember[2] - z; l = np.sqrt(a * a + b * b + c * c); f = max((a * nx + b * ny + c * nz) / l * .85 + .15, 0.); hot = f * min(ember[3] ** 2 / (l * l + .02), 1.) * 1.25 * sstep(1.05, .35, l)
+        for j in range(len(eyes)):        # what the eyes throw on the board round them
+            a, b, c = eyes[j, 0] - x, eyes[j, 1] - y, eyes[j, 2] - z; l = np.sqrt(a * a + b * b + c * c)
+            if l < .6: hot += .62 * np.exp(-max(l - .15, 0.) / .085) * (.45 + .55 * max((a * nx + b * ny + c * nz) / max(l, 1e-6), 0.))
         u, v, w = own(R, x, y, z); paint(k, x, y, z, u, v, w, s, nx, ny, nz, cave, edge, tints[q], hot, O[i])
+        if k == STONE or k == GRAVEL or k == FENCED or k == SLAB:      # the gaps between the stones go dark, so the front ones stand out from far off
+            gap = .26 + .74 * sstep(.10, .62, A[i]); O[i, 0] *= gap; O[i, 1] *= gap; O[i, 2] *= gap
     return O, A
 def packed(parts):
     Rs = []; Ts = []; ro = [0]; to = [0]; box = []
