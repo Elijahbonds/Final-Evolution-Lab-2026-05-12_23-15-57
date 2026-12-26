@@ -2,7 +2,6 @@
 // High-detail in-house Blender anatomical body sculpt + 1024 normal/cavity/AO bake on net-new .sculpt.glb
 // copies of builder bodies (male/female), coach body, and crowd/NPC bodies. One switch, off by default.
 import { feel } from '@/lib/feel-panel/feel';
-import { COACH_BODY_URL, KIT_BODY_MOBILE_URL, KIT_BODY_URL } from './heroBody';
 
 /** ui.anatomicalSculpt: 1 = builder, coach, and crowd bodies load their .sculpt.glb copies; 0 = today's bodies. */
 export const ANATOMICAL_SCULPT = 0;
@@ -18,18 +17,18 @@ function sculptSources(): ReadonlySet<string> {
   if (!cachedSources) {
     cachedSources = new Set([
       // Builder male
-      KIT_BODY_URL.male,
-      KIT_BODY_MOBILE_URL.male,
-      withSuffix(KIT_BODY_URL.male, '.face.silhouette.fabric.glb'),
+      '/models/candidates/fel-kit-male.glb',
+      '/models/candidates/fel-kit-male.mobile.glb',
+      withSuffix('/models/candidates/fel-kit-male.glb', '.face.silhouette.fabric.glb'),
       // Builder female
-      KIT_BODY_URL.female,
-      KIT_BODY_MOBILE_URL.female,
-      withSuffix(KIT_BODY_URL.female, '.face.silhouette.fabric.glb'),
+      '/models/candidates/fel-kit-female.glb',
+      '/models/candidates/fel-kit-female.mobile.glb',
+      withSuffix('/models/candidates/fel-kit-female.glb', '.face.silhouette.fabric.glb'),
       // Coach
-      COACH_BODY_URL,
-      withSuffix(COACH_BODY_URL, '.mobile.glb'),
-      withSuffix(COACH_BODY_URL, '.fabric.glb'),
-      withSuffix(COACH_BODY_URL, '.mobile.fabric.glb'),
+      '/models/coach/fel-elijah-coach.prep2.glb',
+      withSuffix('/models/coach/fel-elijah-coach.prep2.glb', '.mobile.glb'),
+      withSuffix('/models/coach/fel-elijah-coach.prep2.glb', '.fabric.glb'),
+      withSuffix('/models/coach/fel-elijah-coach.prep2.glb', '.mobile.fabric.glb'),
       // Crowd / NPC (#65)
       '/models/crowd/scout.glb',
       '/models/crowd/marlow.glb',
