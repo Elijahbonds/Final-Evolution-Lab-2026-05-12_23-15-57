@@ -5121,7 +5121,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── the exercise library against the anatomy bar, slice 1 (owner decision card 2026-12-26; docs/LIBRARY-VS-BAR.md) ──
   {
-    id: 'library.musclesLit', label: 'Exercise demo: the working muscles lit on your athlete while it moves (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Library · demo',
+    id: 'library.musclesLit', label: 'Exercise demo: the working muscles lit on your athlete while it moves (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Library · demo',
     source: 'lib/library/musclesLit.ts LIBRARY_MUSCLES_LIT',
     hint: 'On the Demo tab the main muscles of the exercise are lit strongly and the others softly, on the skin and on the clothes over them, with a Muscles switch and a legend that names each one. One colour (crimson), no extra draw and no texture. Zones are areas of the body, not muscle shapes. Read when an exercise opens. 0 = the demo as before: nothing is loaded or drawn for it.',
   },

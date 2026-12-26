@@ -13,9 +13,9 @@ const ALL = loadLibraryFiles();
 const WITH_LOOP = ALL.filter((e) => demoFor(e)?.clip);
 
 describe('the knob', () => {
-  it('ships 0, and reads 0 where no feel panel is open', () => {
-    expect(LIBRARY_MUSCLES_LIT).toBe(0);
-    expect(musclesLitOn()).toBe(false);
+  it('ships 1 (owner yes, 2026-12-26), and reads 1 where no feel panel is open', () => {
+    expect(LIBRARY_MUSCLES_LIT).toBe(1);
+    expect(musclesLitOn()).toBe(true);
   });
   it('at 0 the stage never loads the lit module: it is asked for only inside the branch a `lit` stage takes', () => {
     const stage = readFileSync('components/library/exercise-stage.tsx', 'utf8');

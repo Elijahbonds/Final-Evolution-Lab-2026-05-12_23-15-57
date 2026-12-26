@@ -3269,3 +3269,12 @@ the next lane builds what was chosen.
   the exercise demo, on the library stage only, while `library.musclesLit` is on. No other screen changes.
 - **The working-muscle colour: "A dedicated warm red, its own token".** Not the error crimson.
 
+
+## Muscles lit switched on, and the owner's footage (2026-12-26)
+
+- Asked: "switch muscles-lit on in the exercise library? It now reads on legs, back and arms, and is weak on chest and
+  abs." Owner: "Yes". `library.musclesLit` 0 → 1. It can go back to 0 in the feel panel.
+- Footage for motion: the dunker in the clips he sent is him ("That's correct"); of a clip posted by another account,
+  "Use the footage cause it's me" and "I work with Hoopbus, I can use that. I'm one of the earliest members". Rule kept:
+  his own motion is usable on his word; a brand's name, logo or vehicle appears in the game only with that brand's
+  written yes. Trial result and filming guide: `docs/PROPOSAL-FOOTAGE-TO-MOTION.md`.

@@ -1392,9 +1392,9 @@ describe('the feel knob catalogue', () => {
     expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
   });
 
-  it('library slice 1: the lit muscles ship 0, beside their constant, in their own block at the end of the list', () => {
+  it('library slice 1: the lit muscles ship 1 (owner yes, 2026-12-26), beside their constant, in their own block at the end of the list', () => {
     const k = FEEL_KNOB_BY_ID.get('library.musclesLit')!;
-    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Library · demo']);
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'Library · demo']);
     expect(k.label).not.toMatch(/'/);
     const [file, name] = k.source.split(' ');
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);

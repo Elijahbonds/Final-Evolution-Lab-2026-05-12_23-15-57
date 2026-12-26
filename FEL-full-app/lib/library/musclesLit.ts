@@ -23,8 +23,8 @@ import { feel } from '@/lib/feel-panel/feel';
 import { MUSCLE_REGIONS, type RegionPart } from './anatomy';
 
 /** `library.musclesLit`: 0 = the demo as before (nothing here is loaded or drawn); 1 = the working muscles are lit on the
- *  moving demo, with a legend and a switch to turn them off. SHIPS 0 until the owner has seen it. */
-export const LIBRARY_MUSCLES_LIT = 0;
+ *  moving demo, with a legend and a switch to turn them off. ON since 2026-12-26 on the owner's yes. */
+export const LIBRARY_MUSCLES_LIT = 1;
 export const musclesLitOn = (): boolean => { try { return feel('library.musclesLit', LIBRARY_MUSCLES_LIT) >= 0.5; } catch { return LIBRARY_MUSCLES_LIT >= 0.5; } };
 
 /** The look, judged on the before/after sheets (scripts/probes/library-s1). */
