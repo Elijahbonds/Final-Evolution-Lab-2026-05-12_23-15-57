@@ -47,7 +47,7 @@ export function fineBeard(c: Ctx, style: BeardStyle): void {
     const x = scale(q.d, q.s + (desk ? 0.0004 : D.t < 0.008 ? 0.0018 : 0.0034 * q.g) + (L + chin * 0.6 * q.g) * t); x[1] -= chin * 0.8 * q.g * t; return x;
   };
   const layers = desk ? D.n : D.t < 0.004 ? 1 : 2; for (let l = 0; l < layers; l++) {
-    const n = layers, t = n === 1 ? 1 : (l + 0.35) / (n - 0.4), band = style === 'stubble' ? 5 : Math.round(mix(D.t > 0.008 ? 0 : 1.4, D.t > 0.011 ? 3.2 : 5.4, t));
+    const n = layers, t = n === 1 ? 1 : (l + 0.35) / (n - 0.4), band = style === 'stubble' ? 5 : D.t > 0.005 && (l === 0 || !desk) ? FB.comb : Math.round(mix(D.t > 0.008 ? 0 : 1.4, D.t > 0.011 ? 3.2 : 5.4, t));
     net(c, rows, cols, 1, band, (r, i) => { const q = Q[r][i]; return { p: put(q, t), kind: K.beard, alpha: cover(Math.min(1, D.full * (desk ? 1 : 1.4)) * (style === 'stubble' ? 0 : smooth(desk ? 0.45 : 0.6, desk ? mix(0.95, 0.62, smooth(kp.L.chin.y + 0.004, kp.L.chin.y - 0.008, q.u[1])) : 0.72, q.g)) * (1 - 0.25 * t)), shade: mix(0.72, 1.05, t), along: q.g, dens: 1 }; }, (r) => (r / rows) * ((hi - lo) * 0.09) / ((tile / per) * 4), (p) => p);   // (one repeat a cell: a beard's hairs are a third the size of a head's coils)
   }
   // the hairs themselves, over the coils: short strands from the cheek down and forward, clear of the lips. Where the jaw turns under they hang on, free of it
@@ -59,6 +59,6 @@ export function fineBeard(c: Ctx, style: BeardStyle): void {
     const side = Math.sign(q.p[0]) || 1, way = norm(lipUp ? [side * (0.35 + 26 * ax), -1, 0] : [-0.25 * side * smooth(0.02, 0.05, ax) + 0.3 * (hash(i, 56) - 0.5), -1, 0.35]), out = q.d, from = put(q, 0.25), over = len(from) - q.s, P: V3[] = [], N: V3[] = [];
     for (let s = 0; s <= 2; s++) { const t = s / 2; let p = add(add(from, way, long * t), out, D.t * 0.55 * t * (2 - t)); const [a, b] = angOf(p[0], p[1], p[2]), low = k.r(a, b, true) + over * (1 - 0.6 * t) + 0.0006, l = len(p); if (l < low) p = scale(p, low / l); P.push(p); N.push(norm(add(norm(p), out))); }
     if (lipUp ? was(P[2])[1] < kp.L.mouth.y + 0.0062 : ax < 0.031 && y > -0.0125 && y < 0.004) continue;
-    lock(c, P, N, { band: FB.lock + (i % 3), wide: (desk ? 0.0055 : 0.0085) * (0.75 + 0.5 * hash(i, 57)), shade: 0.3 + 0.16 * hash(i, 55), flat: true, tol: 0, blunt: true, from: 0.45, alpha: (t) => mix(0.55, 1, smooth(0, 0.3, t)) * mix(1, 0.6, smooth(0.7, 1, t)) });
+    lock(c, P, N, { band: FB.lock + (i % 3), wide: (desk ? (D.t < 0.004 ? 0.004 : 0.0055) : 0.0085) * (0.75 + 0.5 * hash(i, 57)), shade: (0.3 + 0.16 * hash(i, 55)) * (D.t < 0.004 ? 0.6 : 1), flat: true, tol: 0, blunt: true, from: 0.45, alpha: (t) => mix(0.55, 1, smooth(0, 0.3, t)) * mix(1, 0.6, smooth(0.7, 1, t)) });
   } });
 }
