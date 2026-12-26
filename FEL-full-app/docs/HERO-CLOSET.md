@@ -192,11 +192,13 @@ time, so a frame counts at its fastest over the runs, which takes out what else 
 
 | mode (way up) | runs each | half the frames under, today / him / her | the slowest 5 % over | textures, MB | row | draws at worst | row |
 |---|---|---|---|---|---|---|---|
-| 1v1 (upright) | 3 | 50.8 / 48.0 / 47.4 ms | 73.3 / 71.1 / 75.5 ms | 135 / 112 / 112 | 156 | 86 / 73 / 73 | 126 |
+| 1v1 (upright) | 5 | 41.8 / 40.3 / 39.9 ms | 58.7 / 56.3 / 57.9 ms | 135 / 112 / 112 | 156 | 86 / 75 / 73 | 126 |
 | 3v3 (upright) | 4 | 78.0 / 75.7 / 77.6 ms | 115.1 / 105.2 / 109.5 ms | 171 / 148 / 148 | 174 | 185 / 176 / 177 | 208 |
 | 3v3 (sideways) | 3 | 78.4 / 76.1 / 74.4 ms | 109.1 / 105.7 / 105.4 ms | 171 / 148 / 148 | 174 | 187 / 174 / 174 | 208 |
-| 3-Point (upright) | 2 | 65.9 / 65.0 / 64.9 ms | 115.1 / 100.5 / 102.0 ms | 164 / 140 / 140 | 173 | 149 / 136 / 136 | 264 |
+| 3-Point (upright) | 5 | 55.1 / 50.0 / 49.9 ms | 77.7 / 73.9 / 72.7 ms | 164 / 140 / 140 | 173 | 149 / 136 / 136 | 264 |
 | Dunk (upright) | 3 | 45.6 / 41.2 / 39.1 ms | 62.9 / 58.0 / 55.9 ms | 203 / 191 / 191 | 220 | 82 / 69 / 69 | 155 |
+| Dunk (sideways) | 1 | 74.8 / 68.3 / 69.0 ms | 163.5 / 157.7 / 173.7 ms | 203 / 191 / 191 | 220 | 132 / 119 / 119 | 155 |
+| Dunk Duel (upright) | 3 | 39.3 / 36.4 / 35.7 ms | 54.3 / 50.5 / 52.4 ms | 194 / 171 / 171 | 219 | 108 / 88 / 88 | 172 |
 
 The milliseconds are this test machine's, not a phone's: they compare the columns with each other. What is not in the table yet is being measured.
 
