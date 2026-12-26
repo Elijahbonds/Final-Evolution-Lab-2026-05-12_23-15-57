@@ -33,11 +33,11 @@ export function palmOffsetOf(ball: AbstractMesh, hand: 'LeftHand' | 'RightHand' 
  * lane/rig-bar: where a dunk lets the ball go, and what its forward carry is read from. A body with fingers (rigExtras, knob anim.rigExtras) holds the ball
  * 5 to 10 cm further out in its own palm; past about 20 cm from the middle the flush rolls it round the lip instead of dropping it through, and the carry
  * put him down 25 cm further on. So a dunk that will not hang (`own` false) is let go from the palm every other body has. Any other body, or a dunk
- * that may hang: the ball where it is.
+ * that may hang: the ball where it is. Only the difference of the two palms is taken off: a ball still on its way into the hand, or held to its speed, stays behind as it does today.
  */
 export function dunkBallAt(ball: AbstractMesh, own: boolean): Vector3 {
-  const hand = ball.parent as TransformNode | null; if (own || !(hand?.metadata as { felPalm?: Vector3 } | null | undefined)?.felPalm) return ball.getAbsolutePosition();
-  hand!.computeWorldMatrix(true); return Vector3.TransformCoordinates(palmOffsetOf(ball, hand!.name, null) as Vector3, hand!.getWorldMatrix());
+  const hand = ball.parent as TransformNode | null, palm = (hand?.metadata as { felPalm?: Vector3 } | null | undefined)?.felPalm; if (own || !palm) return ball.getAbsolutePosition();
+  hand!.computeWorldMatrix(true); return Vector3.TransformCoordinates(ball.position.subtract(palm).addInPlace(palmOffsetOf(ball, hand!.name, null) as Vector3), hand!.getWorldMatrix());
 }
 
 const WRIST_ROUNDS = 7;

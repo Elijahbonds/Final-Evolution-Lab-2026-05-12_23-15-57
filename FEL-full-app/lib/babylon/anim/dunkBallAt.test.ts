@@ -13,5 +13,9 @@ describe('where a dunk lets the ball go (dunkBallAt)', () => {
     it(`${side}: a body with fingers, no hang: the same place as every other body`, () => { const a = set(true, side), b = set(false, side); expect(Vector3.Distance(a.ball.getAbsolutePosition(), b.ball.getAbsolutePosition())).toBeGreaterThan(0.05); expect(Vector3.Distance(dunkBallAt(a.ball, false), b.ball.getAbsolutePosition())).toBeLessThan(1e-5); });
     it(`${side}: a body with fingers that may hang: its own palm`, () => { const { ball } = set(true, side); expect(Vector3.Distance(dunkBallAt(ball, true), ball.getAbsolutePosition())).toBe(0); });
   }
+  it('a ball still on its way into the hand stays as far behind as it is', () => {
+    const a = set(true, 'LeftHand'), b = set(false, 'LeftHand'), lag = new Vector3(0.2, -0.1, 0.3); for (const q of [a, b]) { q.ball.position.addInPlace(lag); q.ball.computeWorldMatrix(true); }
+    expect(Vector3.Distance(dunkBallAt(a.ball, false), b.ball.getAbsolutePosition())).toBeLessThan(1e-5);
+  });
   it('a ball no hand holds: where it is', () => { const { ball } = set(true, 'LeftHand'); ball.parent = null; expect(Vector3.Distance(dunkBallAt(ball, false), ball.getAbsolutePosition())).toBe(0); });
 });
