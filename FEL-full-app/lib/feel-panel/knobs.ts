@@ -1748,6 +1748,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: a body its mode seats in a vehicle (the Aero Aces pilot) holds no foot plant. Off: the old behaviour, the seated feet were pinned to the ground as the plane flew and the knees snapped 50 to 60 degrees in a frame.',
   },
   {
+    id: 'anim.footUndo', label: 'Feet: a layer turns the foot for one frame only on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/footUndo.ts FOOT_UNDO_ON',
+    hint: 'On: the turn the leg layers give an ankle is taken back before the next frame. Off: the old behaviour, on a clip that does not move the feet the turns piled up until the soles faced the camera (3v3).',
+  },
+  {
     id: 'anim.fadeHoldEnded', label: 'Crossfade: hold a move that ends mid-blend on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/CharacterAnimator.ts FADE_HOLD_ENDED_ON',
     hint: 'On: a strike or hit react that reaches its last frame while it is still blending out is held on that frame until the blend ends. Off: the old behaviour, it vanished mid-blend and the whole body jumped in one frame (Showdown hit react into guard, arms about 30 degrees).',

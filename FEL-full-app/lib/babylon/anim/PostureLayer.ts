@@ -28,6 +28,7 @@ import { POSTURE, easePoseInto, clonePose, chestAimCorrection, hipYawStrip, lowP
 import { LEGS, easeLegPoseInto, cloneLegPose, FOOT_PITCH_CAP, type LegPose } from '../core/DunkLegs';
 import { feel } from '../../feel-panel/feel';
 import { setPostureGaze } from './gazeTarget';   // art-p1 (2026-12-04): the eyes' gaze reads the head's target
+import { noteFootTurn } from './footUndo';
 
 /** Clavicle key signs (measured on the shipped hero, DUNK-POSTURE): +Z lifts the LEFT clavicle / drops the right; +Y pulls
  *  the left BACK / the right forward. */
@@ -279,7 +280,7 @@ export class PostureLayer {
           }
           this.footPitch[side] += (want - this.footPitch[side]) * kAim;
           if (Math.abs(this.footPitch[side]) > 1e-4) { Quaternion.RotationAxisToRef(this.rightAxisOf(pf), -this.footPitch[side], this._rho); this.rotateInFrame(pf.n, this._rho); }   // +X tips the toes down: up is −pitch
-          this.commit(pf);
+          this.commit(pf); noteFootTurn(pf.n, pf.raw);   // lane/foot-base: under footGlide's own turn, taken back with it
         }
         if (wl > 0.001) { const d = this._deg; d[0] = L.toeCurl; d[1] = 0; d[2] = 0; this.stanceW(this.feetSide[side].toe, d, wl); }
       }
