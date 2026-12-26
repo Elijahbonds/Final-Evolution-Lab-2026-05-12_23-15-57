@@ -373,3 +373,38 @@ export function isTrainingDaysEnabled(): boolean {
 export function isAdventureChapterPayEnabled(): boolean {
   return envOn('ADVENTURE_CHAPTER_PAY_ENABLED');
 }
+
+/**
+ * FEL Quality Phase 3 Slice 1 (fel.combat.feel): capped hit-stop (<= 90 ms) and readable 5-shape enemy telegraphs.
+ * Default OFF: while COMBAT_FEEL_ENABLED is unset, Adventure combat uses the exact pre-Phase-3 hit-stop and tell disc.
+ */
+export function isCombatFeelEnabled(): boolean {
+  return envOn('COMBAT_FEEL_ENABLED');
+}
+
+/**
+ * FEL Quality Phase 3 Slice 2 (#15, #16, #17, #18, #67): all 6 switches default OFF.
+ */
+export function isCombatBarsEnabled(): boolean {
+  return envOn('COMBAT_BARS_ENABLED');
+}
+
+export function isCombatReactEnabled(): boolean {
+  return envOn('COMBAT_REACT_ENABLED');
+}
+
+export function isCombatLockHudEnabled(): boolean {
+  return envOn('COMBAT_LOCK_HUD_ENABLED');
+}
+
+export function isCombatEnergyEnabled(): boolean {
+  return envOn('COMBAT_ENERGY_ENABLED');
+}
+
+export function isCombatCutinsEnabled(): boolean {
+  return envOn('COMBAT_CUTINS_ENABLED');
+}
+
+export function isCombatKoBurstEnabled(): boolean {
+  return envOn('COMBAT_KO_BURST_ENABLED');
+}
