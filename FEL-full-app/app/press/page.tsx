@@ -12,7 +12,7 @@ import { PressFrame } from '@/components/press/press-frame';
 import { KindleLink } from '@/components/press/offer-card';
 import { JoinForm } from '@/components/press/join-form';
 import { PublicCopy } from '@/components/public-copy/owner-copy';
-import { copyFinished, seesOwnerMarks } from '@/lib/creator/publicSections';
+import { publicCopyText, seesOwnerMarks } from '@/lib/creator/publicSections';
 import { PUBLIC_PAGE_COPY } from '@/lib/creator/creatorCatalog';
 import { StoreTabs } from '@/components/shop/store-tabs';
 
@@ -50,7 +50,7 @@ export default async function PressPage() {
   // and the price with its Example tag too: the bar is then the buyer's notice that checkout is in test mode, not a placeholder.
   const anyBuy = audio.some((a) => a.item.state === 'buy');
   const marksShown = ownerView || anyBuy;
-  const aboutShown = ownerView || copyFinished(PUBLIC_PAGE_COPY.press.body);
+  const aboutShown = ownerView || publicCopyText(PUBLIC_PAGE_COPY.press.body) !== '';   // the heading stands while a finished sentence is under it
   return (
     <>
     {session ? <StoreTabs current="/press" /> : null}
@@ -70,7 +70,7 @@ export default async function PressPage() {
       </section>
 
       {/* ONB-05: Appendix B as approved (2026-10-20); [OWNER: …] marks a blank the owner still fills (drawn for the admin only;
-          the public gets the section once the blanks are filled). */}
+          the public gets its finished sentences now and the rest once the blanks are filled). */}
       {aboutShown ? (
       <section className="mt-10" data-press-about>
         <h2 className="text-[12px] font-semibold uppercase tracking-[0.2em] text-[#F5C518]">About Final Evolution Lab</h2>
