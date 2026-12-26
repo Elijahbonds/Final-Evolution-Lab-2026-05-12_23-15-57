@@ -61,7 +61,7 @@ describe('a hoops court has its first scuff ready (lane/swap-in)', () => {
     const { scene, frame } = rig('threevthree'), d = mountSceneDecals(scene, 'mobile')!, mesh = () => scene.getMeshByName('fel_decal_scuff')!;
     expect(mesh()).toBeTruthy(); expect([mesh().isVisible, d.live('scuff')]).toEqual([true, 0]);
     let drawn = 0; mesh().onAfterRenderObservable.add(() => { drawn++; }); frame(WARM_FRAMES * 3); expect(drawn).toBe(WARM_FRAMES); expect(mesh().isVisible).toBe(false);
-    d.stamp('scuff', 1, 2); expect([mesh().isVisible, d.live('scuff')]).toEqual([true, 1]); frame(3); expect(drawn).toBe(WARM_FRAMES + 3); d.dispose();
+    d.stamp('scuff', 1, 2); expect(mesh().isVisible).toBe(true); frame(3); expect([drawn, d.live('scuff')]).toEqual([WARM_FRAMES + 3, 1]); d.dispose();
     const k = rig('karate'), e = mountSceneDecals(k.scene, 'mobile'); expect(k.scene.getMeshByName('fel_decal_scuff')).toBeNull(); e?.dispose();
   });
   it('a mark that lands while it warms stays in sight', () => {
