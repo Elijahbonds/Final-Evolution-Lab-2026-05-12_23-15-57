@@ -2904,3 +2904,19 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
 - **Unfinished public sections are hidden.** On `/team`, `/work-with-us`, `/press` and `/media-kit` a section that still holds an owner
   blank or an EXAMPLE figure is not drawn for the public; an admin still sees every marker. **This supersedes the 2026-10-16 line
   "PLACEHOLDER copy … LEAVE AS IS" for what the public sees**; the data itself is untouched and still the owner's to fill.
+
+## The clothes and the Closet (decision card, 2026-12-26; carried out on a worktree branch off `claude/bold-mayer-in5glq`)
+
+- **The bar: beat the best-looking modern games.** High-fantasy RPG outfits, anime arena-fighter outfits and the top basketball sim's
+  apparel are the **quality bar only**. Every outfit is an original FEL design; never reproduce another game's outfit, character, logo or
+  name.
+- **Outfits are whole outfits, with colour and trim choices**: one finished, tailored set per outfit, not freely mixed pieces. **This
+  approves the rollout of the 2026-12-24 note** "Whole outfits swap, instead of mixing any shirt with any shorts."
+- **The first style families, all four:** pro athletic; high-fantasy adventurer; anime fighter; streetwear.
+- **Where the art comes from: both.** The scripted tailoring pipeline already in the repo (hero-one's pattern-and-drape scripts,
+  `scripts/avatar/hero-one/`) and the owner's 3D art agent supplying bases that are finished here.
+- **Cloth motion: the question was skipped, so the 2026-11-13 rule stands:** "a sway in the renderer, no rig change". No cloth bones on
+  the 22-bone spec. Swinging pieces on their own small chains (as `lib/babylon/creator/parts/swing.ts` does) are inside the rule.
+- `assumption:` existing item ids, owned looks and the Lab Credits rule ("Never sold for coins or money") are untouched by any of this;
+  an outfit is put on by writing the fields a character already saves.
+- What was built, what it measures and what still needs art: `docs/OUTFITS.md`.
