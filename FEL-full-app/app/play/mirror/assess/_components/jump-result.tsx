@@ -132,8 +132,8 @@ export function JumpResult({ heightCm, plusMinusCm = null, attempts, counted, ki
           {v !== null && !hidden ? <p data-jump-estimate className="text-[16px] leading-snug text-white/75">{JUMP_ESTIMATE_LINE} Today: {estimate}.</p> : null}
           <p data-jump-attempts className="text-[16px] text-white/75">{attempts} jumps, best one shown</p>
           <div className="flex justify-center gap-2" role="group" aria-label="Units">
-            <button type="button" data-unit="in" aria-pressed={unit === 'in'} onClick={() => pick('in')} className={`${quietBtn} max-w-[10rem] ${unit === 'in' ? 'border-[#00E5FF] text-[#00E5FF]' : ''}`}>Inches</button>
-            <button type="button" data-unit="cm" aria-pressed={unit === 'cm'} onClick={() => pick('cm')} className={`${quietBtn} max-w-[10rem] ${unit === 'cm' ? 'border-[#00E5FF] text-[#00E5FF]' : ''}`}>Centimetres</button>
+            <button type="button" data-unit="in" aria-pressed={unit === 'in'} onClick={() => pick('in')} className={`${quietBtn} max-w-[10rem] ${unit === 'in' ? 'border-fel-cyan text-fel-cyan' : ''}`}>Inches</button>
+            <button type="button" data-unit="cm" aria-pressed={unit === 'cm'} onClick={() => pick('cm')} className={`${quietBtn} max-w-[10rem] ${unit === 'cm' ? 'border-fel-cyan text-fel-cyan' : ''}`}>Centimetres</button>
           </div>
           <button type="button" data-do-full onClick={onFull} className={quietBtn}>{JUMP_DO_FULL}</button>
           {!kid ? (

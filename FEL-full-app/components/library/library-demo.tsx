@@ -109,7 +109,7 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
   const stageShown = has3d && stageOpened && (tab === 'muscles' || (tab === 'demo' && !!clip));
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0c0c11]" data-testid="library-demo">
+    <div className="overflow-hidden rounded-xl border border-white/10 bg-fel-surface" data-testid="library-demo">
       <div role="tablist" aria-label="Ways to see this exercise" className="flex border-b border-white/[0.08]">
         {tabs.map((t) => {
           const Icon = ICON[t];
@@ -133,7 +133,7 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
             <StagePreview entry={entry} view={stageView} legend={legend} secondary={secondary} state={stageState} cuesShown={cuesShown} />
           </div>
           {tab === 'demo' && stageState === 'ready' && (
-            <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[12px] font-bold tracking-wider text-[#00E5FF]">
+            <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[12px] font-bold tracking-wider text-fel-cyan">
               YOUR ATHLETE{entry.avatarHold != null ? ' · HOLD' : ''}
             </span>
           )}
@@ -141,25 +141,25 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
             <span className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[12px] text-white/70" data-testid="ball-note">The ball isn&apos;t drawn here.</span>
           )}
           {layer && tab === 'muscles' && clip && entry.avatarHold == null && stageState === 'ready' && (
-            <div className="absolute bottom-2 right-2 flex overflow-hidden rounded-lg border border-white/15 bg-black/60 text-[12px] font-bold" role="group" aria-label="Speed" data-testid="muscle-speed">
+            <div className="absolute bottom-2 right-2 flex overflow-hidden rounded-lg border border-fel-line bg-fel-bg/60 text-[12px] font-bold" role="group" aria-label="Speed" data-testid="muscle-speed">
               <button onClick={() => setPaused((v) => !v)} aria-label={paused ? 'Play' : 'Pause'} data-testid="muscle-pause" className="min-h-[34px] px-3 text-white">
                 {paused ? <Play className="h-3.5 w-3.5" aria-hidden /> : <Pause className="h-3.5 w-3.5" aria-hidden />}
               </button>
               {MUSCLE_SPEEDS.map((q) => (
                 <button key={q.x} onClick={() => setSpeed(q.x)} aria-pressed={speed === q.x} aria-label={`Speed ${q.x}`} data-testid={`speed-${q.x}`}
-                  className={`min-h-[34px] px-3 ${speed === q.x ? 'bg-white/15 text-white' : 'text-white/55'}`}>{q.label}</button>
+                  className={`min-h-[34px] px-3 ${speed === q.x ? 'bg-fel-surface-2 text-white' : 'text-fel-dim'}`}>{q.label}</button>
               ))}
             </div>
           )}
           {layer && tab === 'muscles' && stageState === 'ready' && (
             <button onClick={() => setMore((v) => !v)} aria-expanded={more} data-testid="muscle-label"
-              className="absolute left-2 top-2 flex min-h-[34px] max-w-[60%] items-center gap-1.5 rounded-lg border border-white/15 bg-black/60 px-2.5 text-left text-[12px] font-bold text-white">
+              className="absolute left-2 top-2 flex min-h-[34px] max-w-[60%] items-center gap-1.5 rounded-lg border border-fel-line bg-fel-bg/60 px-2.5 text-left text-[12px] font-bold text-white">
               <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: ANATOMY_PALETTE.primary }} />{plainLabel(entry.primaryMuscles)}
-              <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-white/60 ${more ? 'rotate-180' : ''}`} aria-hidden />
+              <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-fel-dim ${more ? 'rotate-180' : ''}`} aria-hidden />
             </button>
           )}
           {layer && tab === 'muscles' && phase && stageState === 'ready' && (
-            <span className={`pointer-events-none absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[12px] font-bold ${phase === 'work' ? 'text-[#FFD700]' : 'text-white/70'}`} data-testid="muscle-phase">{PHASE_LABEL[phase]}</span>
+            <span className={`pointer-events-none absolute bottom-2 left-2 rounded bg-fel-bg/60 px-2 py-0.5 text-[12px] font-bold ${phase === 'work' ? 'text-fel-gold' : 'text-fel-dim'}`} data-testid="muscle-phase">{PHASE_LABEL[phase]}</span>
           )}
           {tab === 'muscles' && (
             <div className="absolute right-2 top-2 flex overflow-hidden rounded-lg border border-white/15 bg-black/60 text-[12px] font-bold" role="group" aria-label="Which side of the body">
@@ -199,13 +199,13 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
             ))}
           </ul>
           {layer && has3d && more && (
-            <ul className="space-y-1 text-[12px] text-white/75" data-testid="muscle-more">
+            <ul className="space-y-1 text-[12px] text-fel-soft" data-testid="muscle-more">
               {legend.map((m) => <li key={m.id}><b className="text-white">{m.label}{MUSCLE_PLAIN[m.id as MuscleId].name === m.label ? '' : `, ${MUSCLE_PLAIN[m.id as MuscleId].name[0].toLowerCase()}${MUSCLE_PLAIN[m.id as MuscleId].name.slice(1)}`}.</b> {MUSCLE_PLAIN[m.id as MuscleId].does}</li>)}
             </ul>
           )}
-          {layer && has3d && <p className="text-[12px] text-white/50" data-testid="muscle-note">{TEACHING_NOTE}</p>}
+          {layer && has3d && <p className="text-[12px] text-fel-dim" data-testid="muscle-note">{TEACHING_NOTE}</p>}
           {legend.some((m) => m.view !== 'both' && m.view !== side) && (
-            <button onClick={() => setSide(side === 'front' ? 'back' : 'front')} className="inline-flex items-center gap-1 text-[12px] text-[#00E5FF]/80">
+            <button onClick={() => setSide(side === 'front' ? 'back' : 'front')} className="inline-flex items-center gap-1 text-[12px] text-fel-cyan/80">
               <RotateCcw className="h-3 w-3" aria-hidden /> Turn to the {side === 'front' ? 'back' : 'front'}
             </button>
           )}
@@ -221,7 +221,7 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
           {entry.faults.length > 0 && (
             <div>
               <h5 className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-white/50">Watch for</h5>
-              <ul className="space-y-1 text-[13px] text-white/75">{entry.faults.slice(0, 2).map((f) => <li key={f.fault}>{f.fault}. <span className="text-[#00E5FF]/85">{f.fix}</span></li>)}</ul>
+              <ul className="space-y-1 text-[13px] text-white/75">{entry.faults.slice(0, 2).map((f) => <li key={f.fault}>{f.fault}. <span className="text-fel-cyan/85">{f.fix}</span></li>)}</ul>
             </div>
           )}
         </div>

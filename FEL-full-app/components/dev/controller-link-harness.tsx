@@ -50,7 +50,7 @@ export default function ControllerLinkHarness() {
 
   return (
     <div className="relative min-h-screen bg-[#07090d] p-6 font-mono text-xs text-white">
-      <h1 className="text-lg font-bold text-[#00E5FF]">Controller Link — dev harness</h1>
+      <h1 className="text-lg font-bold text-fel-cyan">Controller Link — dev harness</h1>
       <p className="mt-1 text-white/50">
         Scan the QR (or open the URL on another device on this network) to join as a controller.
       </p>
@@ -85,7 +85,7 @@ export default function ControllerLinkHarness() {
             <li key={i} className="flex gap-4 text-white/70">
               <span className="text-white/50">{new Date(r.t).toLocaleTimeString()}</span>
               <span className="text-[#ffd75e]">P{r.slot + 1}</span>
-              <span className="text-[#00E5FF]">{r.action}</span>
+              <span className="text-fel-cyan">{r.action}</span>
               <span className="text-white/50">{r.payload}</span>
               <span className="ml-auto text-white/50">{r.latency}ms</span>
             </li>

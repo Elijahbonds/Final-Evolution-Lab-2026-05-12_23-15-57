@@ -117,7 +117,7 @@ export default function ControllerPage({ code }: { code: string }) {
         <p className="font-mono text-xs tracking-[0.3em] text-white/50">ROOM {code}</p>
         <p className="fel-heading text-2xl font-black">Can’t find that game</p>
         <p className="max-w-xs text-sm text-white/55">The party screen may have closed, or the code changed. Check the code on the TV.</p>
-        <a href={JOIN_PATH} className="rounded-xl bg-[#00E5FF] px-6 py-3 font-bold text-black">TYPE A CODE</a>
+        <a href={JOIN_PATH} className="rounded-xl bg-fel-cyan px-6 py-3 font-bold text-black">TYPE A CODE</a>
       </div>
     );
   }
@@ -248,7 +248,7 @@ function JoinScreen({
     <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-[#07090d] px-6 text-white">
       <div className="text-center">
         <p className="font-mono text-xs tracking-[0.3em] text-white/50">{left ? 'YOU LEFT THE ROOM' : invitedTo ? `YOU’RE INVITED TO PLAY ${invitedTo.toUpperCase()}` : 'FEL CONTROLLER'}</p>
-        <p data-testid="controller-code" className="mt-2 font-mono text-4xl font-bold tracking-[0.2em] text-[#00E5FF]">{code}</p>
+        <p data-testid="controller-code" className="mt-2 font-mono text-4xl font-bold tracking-[0.2em] text-fel-cyan">{code}</p>
       </div>
       <input
         data-testid="controller-name"
@@ -268,7 +268,7 @@ function JoinScreen({
       <button
         data-testid="controller-join"
         onClick={onJoin}
-        className="w-full max-w-xs rounded-lg bg-[#00E5FF] px-6 py-4 font-bold text-black active:bg-[#00c9e0]"
+        className="w-full max-w-xs rounded-lg bg-fel-cyan px-6 py-4 font-bold text-black active:bg-[#00c9e0]"
       >
         {left ? 'REJOIN' : 'JOIN'}
       </button>
@@ -332,7 +332,7 @@ function MotionPad({
       </div>
       <button
         onPointerUp={release}
-        className="h-40 w-40 rounded-full bg-[#00E5FF]/20 text-lg font-bold text-[#00E5FF] active:bg-[#00E5FF]/40"
+        className="h-40 w-40 rounded-full bg-fel-cyan/20 text-lg font-bold text-fel-cyan active:bg-fel-cyan/40"
       >
         RELEASE
       </button>

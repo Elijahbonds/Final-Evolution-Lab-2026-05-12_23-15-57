@@ -19,6 +19,7 @@ import { verifiedAdult } from '@/lib/privacy/verifiedAdult';
 import { teacherSource } from '@/lib/teach/role';
 import { teacherRoleDeps } from '@/lib/teach/server';
 import { TeacherBadge } from '@/components/creator/teacher-badge';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -104,18 +105,18 @@ export default async function ChallengePage({ params, searchParams }: { params: 
   }
 
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       {session ? null : <PublicTopBar />}
       <main className="mx-auto max-w-[640px] px-4 py-10">
         {!v2 ? (
           <div className="fel-panel rounded-xl p-8 text-center">
-            <h1 className="fel-heading text-2xl font-bold text-white">Challenge not found</h1>
+            <Title>Challenge not found</Title>
             <p className="mt-2 text-sm text-white/60">
               This challenge link is invalid or has expired.
             </p>
             <a
               href="/try"
-              className="mt-6 inline-block rounded-lg bg-[#00E5FF] px-6 py-3 font-bold text-black transition-transform hover:scale-[1.03]"
+              className="mt-6 inline-block rounded-lg bg-fel-cyan px-6 py-3 font-bold text-black transition-transform hover:scale-[1.03]"
             >
               Try a dunk instead
             </a>

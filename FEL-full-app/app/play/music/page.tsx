@@ -15,7 +15,7 @@ export default async function MusicPage() {
   // session's own (lib/auth.ts puts token.sub there); only this player's cache key is built from it, on this device.
   const playerId = (session.user as { id?: unknown } | undefined)?.id;
   return (
-    <Suspense fallback={<div className="grid min-h-[60vh] place-items-center bg-[#050505] text-sm text-white/60">Loading music room...</div>}>
+    <Suspense fallback={<div className="grid min-h-[60vh] place-items-center bg-fel-bg text-sm text-white/60">Loading music room...</div>}>
       <MusicLoader playerId={typeof playerId === 'string' && playerId ? playerId : null} />
     </Suspense>
   );

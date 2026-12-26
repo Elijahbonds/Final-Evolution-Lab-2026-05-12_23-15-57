@@ -27,7 +27,7 @@ export default async function CoachSetupPage() {
   if (access === 'age_required') redirect(AGE_HREF);
   if (access === 'not_adult') redirect(welcomeHref('teach'));
   return (
-    <div className="min-h-screen bg-[#050505]">
+    <div className="min-h-screen bg-fel-bg">
       <CoachSetup adult />
     </div>
   );

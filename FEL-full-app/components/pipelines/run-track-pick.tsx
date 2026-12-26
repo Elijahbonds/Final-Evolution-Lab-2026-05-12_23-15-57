@@ -15,7 +15,7 @@ export function RunTrackPick({ trackId, title }: { trackId: string; title: strin
     <div className="mt-2 flex items-center gap-2 text-xs" data-qa="run-track-pick">
       {isThis ? (
         <>
-          <span className="flex-1 truncate text-[#00E5FF]">Plays under your games and board runs</span>
+          <span className="flex-1 truncate text-fel-cyan">Plays under your games and board runs</span>
           <button type="button" onClick={() => pick(null)} className="rounded-lg bg-white/5 px-2 py-1 text-white/70 hover:bg-white/10">Clear</button>
         </>
       ) : (

@@ -6,7 +6,7 @@
 //
 // The storage helpers no-op when there is no window, so a test can run the merge without a browser.
 
-import { sanitizeJersey, type FaceConfig, type JerseyConfig } from '../closet/wearable-catalog';
+import { defaultFace, sanitizeJersey, type FaceConfig, type JerseyConfig } from '../closet/wearable-catalog';
 import { APPEARANCE } from './schema/appearance';
 import type { RowValue } from './editor/rowState';
 import { emptyCreatorDoc, type CreatorDoc } from './look/doc';
@@ -249,6 +249,23 @@ export function readLocalLook(): StoredLook | null {
 export function writeLocalLook(look: StoredLook): void {
   if (typeof window === 'undefined') return;
   try { window.localStorage.setItem(LOCAL_LOOK_KEY, JSON.stringify(look)); } catch { /* private mode */ }
+}
+
+/** The face a new account starts with, untouched: no other value, no slider, nothing added in the Studio. */
+function startingFace(face: Record<string, unknown> | undefined | null): boolean {
+  if (!face) return true;
+  const d = face.creator as Record<string, unknown> | undefined, empty = emptyCreatorDoc() as unknown as Record<string, unknown>;
+  return Object.entries(defaultFace()).every(([k, v]) => face[k] === undefined || face[k] === v)
+    && Object.keys((face.sliders as object) ?? {}).length === 0
+    && Object.entries(d ?? {}).every(([k, v]) => JSON.stringify(v) === JSON.stringify(empty[k]));
+}
+/** The account never saved a character (a row holds the catalog's face until a verified adult's first save, and a save always stores the character slots)
+ *  while this device keeps one the player made: the Closet asks which to open. It never sends the device's by itself and never writes over it unasked. */
+export function askForDeviceLook(account: unknown, local: StoredLook | null): boolean {
+  const a = account as Record<string, unknown> | undefined | null, l = local?.face as unknown as Record<string, unknown> | undefined;
+  if (!l || (a && a.creatorSlots !== undefined) || !startingFace(a)) return false;
+  const slots = Array.isArray(l.creatorSlots) ? l.creatorSlots as Record<string, unknown>[] : [];
+  return !startingFace(l) || slots.length > 1 || slots.some((s) => !startingFace({ ...((s?.base as object) ?? {}), sliders: s?.sliders, creator: s?.doc }) || !!s?.frame);
 }
 
 export function readConsent(): StoredConsent {

@@ -21,7 +21,7 @@ export default async function KitchensFuelPage() {
   const user = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { dobYear: true } }).catch(() => null) : null;
   const audience = fuelAudience(user?.dobYear ?? null);
   return (
-    <div className="min-h-screen bg-[#050505] pb-24 text-white">
+    <div className="min-h-screen bg-fel-bg pb-24 text-white">
       {audience === 'adult' ? <FuelView /> : <FuelYouthView />}
       <CommunityRecipes />
     </div>

@@ -7,7 +7,8 @@ import { CreatorFrame, ProfilePhoto, SectionTitle } from '@/components/creator-p
 import { currentViewer } from '@/lib/creator/creatorViewer';
 import { teamPageLede } from '@/lib/creator/teamCopy';
 import { isCoachStoreEnabled } from '@/lib/flags';
-import { OwnerCopy } from '@/components/public-copy/owner-copy';
+import { PublicCopy } from '@/components/public-copy/owner-copy';
+import { seesOwnerMarks } from '@/lib/creator/publicSections';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Team — Final Evolution Lab' };
@@ -16,16 +17,18 @@ export default async function TeamPage() {
   const viewer = await currentViewer();
   const profiles = approvedProfiles();
   const coachStoreOpen = isCoachStoreEnabled();
+  const ownerView = seesOwnerMarks(viewer);   // owner 2026-12-26: the open blanks are the admin's to see, not the public's
 
   return (
     <CreatorFrame
       signedIn={viewer.signedIn}
+      ownerView={ownerView}
       title={<>Final Evolution <span className="text-[#F5C518]">Team</span></>}
       lede={teamPageLede(coachStoreOpen)}
     >
       {/* ONB-05: Appendix B as approved (2026-10-20). Its booking sentence is said only while the coach store is open
           (the lede above already says what to do while it is closed). */}
-      <OwnerCopy parts={[PUBLIC_PAGE_COPY.team.lede, ' ', ...PUBLIC_PAGE_COPY.team.body, ...(coachStoreOpen ? [' ', TEAM_BOOK_OPEN] : [])]}
+      <PublicCopy ownerView={ownerView} parts={[PUBLIC_PAGE_COPY.team.lede, ' ', ...PUBLIC_PAGE_COPY.team.body, ...(coachStoreOpen ? [' ', TEAM_BOOK_OPEN] : [])]}
         className="mt-6 max-w-2xl text-base leading-relaxed text-white/75" />
       <section className="mt-8">
         <SectionTitle>Profiles</SectionTitle>

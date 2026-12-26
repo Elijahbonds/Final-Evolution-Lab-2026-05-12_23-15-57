@@ -71,7 +71,7 @@ export function DevModeRunner({ modeKey }: { modeKey: string }) {
 
       <div className="pointer-events-none absolute left-3 top-3 z-20 max-w-[46%] rounded bg-black/70 p-2">
         <p className="text-white/50">
-          DEV · <span className="text-[#00E5FF]">{modeKey}</span> · {phase}
+          DEV · <span className="text-fel-cyan">{modeKey}</span> · {phase}
           {err ? <span className="text-red-400"> · {err}</span> : null}
         </p>
         <pre className="mt-1 whitespace-pre-wrap text-[10px] text-white/45">{JSON.stringify(hud, null, 1)}</pre>
@@ -87,7 +87,7 @@ export function DevModeRunner({ modeKey }: { modeKey: string }) {
           e.currentTarget.blur();
           busRef.current?.emit({ t: 'button', btn: 'START', pressed: true });
         }}
-        className="absolute left-3 bottom-3 z-20 rounded bg-[#00E5FF] px-4 py-2 font-bold text-black"
+        className="absolute left-3 bottom-3 z-20 rounded bg-fel-cyan px-4 py-2 font-bold text-black"
       >START</button>
 
       {busRef.current && (phase === 'playing' || phase === 'countdown') && (

@@ -68,7 +68,7 @@ import { passBody } from '../hoops/passBody';   // lane/motion-bar: the thrower'
 import { FootGlide } from '../anim/footGlide';   // hoops-dip movement pass
 import { DrawnFacing } from '../core/DrawnFacing';   // hoops-dip movement pass
 import { retreatFrom, shadeToward, lungeFor, lungesOn, standUpOn, reactionWish, stepReaction, reactClip, readBeatMs, type DefReaction, type DefReadGeometry } from '../core/DefenderReact';   // H2c: the defenders read the fakes
-import { AiMover, AccelFollower, driveFraction, driveSecFor } from '../core/AiMovement';
+import { AiMover, AccelFollower, driveFraction, driveSecFor, AI_SPRINT_X } from '../core/AiMovement';
 import { stepStrongHand, STRONG_HAND_IDLE, STRONG_HAND_RETURNS, type StrongHandState } from '../core/StrongHand';
 import { PlayerGuardHand, ComboFlow, comboBanner, leftMoveTwins, spinClipFor } from './hoopsFlow';   // hoops-moves (owner 10-20): the outside hand when guarded, the combo window, the left-hand spin
 import { stepAiHand, AI_HAND_IDLE, aiHandRangeM, type AiHandState } from '../core/AiBallHand';   // hoops-handle (owner 10-17): the AI handlers' ball hand   // H2d (plan §3.8)
@@ -184,6 +184,7 @@ import { isTipInEligible, tipInMakeChance } from '../core/TipIn';   // HOOPS-10P
 import { scramSwitch } from '../core/Matchups';
 import { driveStrip } from '../hoops/steals';   // lane/hoops-round2 HOP-01: my poke on their driver reads like 1v1's (no coin)
 import { ReactiveDefender } from '../hoops/reaction';   // lane/hoops-round2 HOP-02: their defenders react late by tier (420 / 220 / 120 ms)
+import { teamRecovery, aiRecoverBurstX } from '../hoops/aiDefender';   // 3v3 recovery (hoops.aiRecover3v3On)
 import { aiReactMs } from '../hoops/reaction';   // hoops-p02: the AI's block jump is never before it could have read my shot
 import { blockDiceOn, meetsRelease, releaseFrom, handOnBall, deflect, aiBlockJumpAtSec, type Blocker, type P3 } from '../hoops/blocks';   // hoops-p02 (1v1/3v3 phase 2): the hand meets the ball, for everyone
 import { contestFrom, closingSpeed, type ContestBody } from '../hoops/contest';   // hoops-p02: one contest model for every shooter
@@ -201,7 +202,7 @@ import { mountPopGuard, type PopGuardHandle } from '../anim/hoopsAnimFix';   // 
 import { SoundKit } from '../audio/SoundKit';
 import { glassKissSound, driftSound, passThrowClick } from '../audio/hoopsSfx';   // hoops-items: the backboard kiss, the drift's squeak, the quiet throw
 import { EffectsKit, applyTrail, type TrailLevel, type AmbientHandle } from '../visual/EffectsKit';
-import { retreatFor, closeoutFor, defendRunFor, approachFor } from '../anim/basketballTree';
+import { retreatFor, closeoutFor, defendRunFor, approachFor, stepRouteOn } from '../anim/basketballTree';
 import { TeamOffense3v3, teamOffenseOn, crossesHand } from '../hoops/teamOffense3v3';   // hoops-p03 (1v1/3v3 phase 3): their team offence on bodies
 import { KIT_RENDER, type KitMove } from '../hoops/rivalOffense';   // hoops-p03: the handler's kit moves
 import { jumperPace, finishPace, jumperFromRiseOn } from '../hoops/releaseTiming';   // hoops-p04: the rival's shot leaves on the clip's release; the hero's rise skips the load
@@ -215,6 +216,7 @@ import { mountPlayerRing, type PlayerRingHandle } from '../visual/PlayerRing';
 import { EvoCourt, readFormPick, formedRun } from '../hoops/evoCourt';   // lane/hoops-powers: the forms, the evolutions and the rule card (one court a run)
 import { readRuleCardsPick } from '../hoops/ruleCards';
 import { Whistle } from '../hoops/whistle';   // lane/rig-bar-whistle: from the whistle to the hand-over nothing starts, and nobody loses the ball in the air
+import { flightYaw } from '../hoops/dunkTurn';   // lane/rig-bar-turn: a dunker keeps looking the way he took off (hoops.dunkNoTurn)
 import { evoMomentum, evoSpeed, POWERS } from '../hoops/evolutions';   // PLAYER RING (2026-09-17): stamina at the feet, the creator glyph over the head
 import { readPlayerIcon } from '../visual/playerIcon';
 import { netExitVelocity, netExitKindOf, netExitMph, type NetExitKind } from '../core/NetExit';   // NET EXIT (2026-09-17)
@@ -465,6 +467,7 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   const mateVel: Vector3[] = [new Vector3(), new Vector3()];
   /** The defenders' brains and their current marks — the scram switch re-marks them (lock: defensive switching). */
   const defenderBrains: DefenderBrain[] = [];
+  const lastFoeRecover: ('cutoff' | 'trail' | null)[] = [];   // 3v3 recovery (hoops.aiRecover3v3On): the path each defender is on, for the log
   const reactives: ReactiveDefender[] = [];   // lane/hoops-round2 HOP-02: each defender brain behind its reaction lens (the tier's delay)
   const teamD = new TeamDefense();             // lane/hoops-round2 HOP-03: the switch on a screen, the double team
   const handChecks = new HandCheckPlay<SpawnedCharacter>();   // lane/hoops-round2 HOP-04: their hand on my handler, mine on their driver
@@ -2433,6 +2436,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           defending: carrierId === 'foeTeam', bracing: !!mb?.boxing, staggered: false, slideDir: slideDirFor(body.char.root.rotation.y, vel),
           retreat: retreatFor(body.char.root.position, vel, driver?.char.root.position ?? null),   // DEFENSE-LOOK
           defendRun: carrierId === 'foeTeam' && defendRunFor(body.char.root.rotation.y, vel, body.tree.state), approach: carrierId === 'foeTeam' && approachFor(body.char.root.position, vel, driver?.char.root.position ?? null, body.tree.state),   // H2c
+          ...(stepRouteOn() && carrierId === 'foeTeam' ? { travelOffRad: travelOffOf(body.char.root.rotation.y, vel) } : {}),   // hoops-step-route: a mate's travel against his chest, on defence only (knob off: not passed, as before)
         });
         bioTick(body, dt, carrierId === 'foeTeam' ? 'defense' : 'offense', carrierId === mateId && !passFlight.active, Infinity, false);
         if (!mateReadOn() && carrierId === (i === 0 ? 'mate0' : 'mate1') && Vector3.Distance(body.char.root.position, RIM) < RELEASE_ROLL_RIM_M && Math.random() < RELEASE_ROLL_PER_FRAME) {   // release's roll: the read's A/B off
@@ -2480,6 +2484,11 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         }
         const intent = aware.intent(f, dt) ?? f.slot.intent;   // lane/h3-aware (#313 H3c): on their ball their man off it spaces the floor
         f.mover!.speedScale = evoC.speedK(`foe${fi}`) * (carrierId !== 'foeTeam' ? evoC.slideK(`foe${fi}`) : 1);   // lane/hoops-powers: FAST TWITCH, MIRROR SKIN's slide, the form (1 off)
+        // 3v3 RECOVERY (hoops.aiRecover3v3On; hoops/aiDefender teamRecovery): on my team's ball a beaten defender sprints the 1v1 rival's
+        // recovery path (cut-off or trail) with its burst, on his own legs; null (off, ROOKIE, their ball) = the 3v3 defence before, exactly
+        { const rb = foeBrain(f); if (rb) { rb.recovery = carrierId !== 'foeTeam' ? teamRecovery(runTierNow, f.mover!.runMps, AI_SPRINT_X) : null;
+          if (rb.recovery && rb.recoveryKind) f.mover!.speedScale *= aiRecoverBurstX();
+          const rk = rb.recovery ? rb.recoveryKind : null; if (rk !== lastFoeRecover[fi]) { lastFoeRecover[fi] = rk; if (rk) console.info(`[3V3-DEF] foe${fi} recover ${rk}`); } } }
         f.mover!.observe(f.char.root.position, dt);
         const fst = f.react ? f.mover!.track(dt, reactionWish(f.react)) : f.mover!.stepIntent(dt, intent);   // HOOPS MOTION phase 3b: 3.8 m/s (sprint 1.2×) at the hero's accel / decel (it was 0 or 3.8 in one frame)   // H2c: a reaction owns his feet for its beat
         const vel = fst.vel.clone();
@@ -2512,6 +2521,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           retreat: retreatFor(f.char.root.position, vel, carrierBody()?.char.root.position ?? null), closeout: (db?.job === 'closeout' && distXZ(f.char.root.position, carrierBody()?.char.root.position ?? f.char.root.position) < 2.4) || closeoutFor(f.char.root.position, vel, carrierBody()?.char.root.position ?? null, f.speed01),   // H2c: the chop wherever he runs the last 2.6 m at the ball
           defendRun: carrierId !== 'foeTeam' && defendRunFor(f.char.root.rotation.y, vel, f.tree.state), approach: carrierId !== 'foeTeam' && approachFor(f.char.root.position, vel, carrierBody()?.char.root.position ?? null, f.tree.state),   // H2c
           intense: db?.job === 'onball' && distXZ(f.char.root.position, carrierBody()?.char.root.position ?? f.char.root.position) < 2.0,   // DEFENSE-LOOK
+          ...(stepRouteOn() && carrierId !== 'foeTeam' ? { travelOffRad: travelOffOf(f.char.root.rotation.y, vel) } : {}),   // hoops-step-route: a foe's travel against his chest, on defence only (knob off: not passed, as before)
         });
         if (process.env.NODE_ENV === 'development' && carrierId !== 'foeTeam') { const st = f.tree.state ?? '', was = lastFoeStepStates.get(f) ?? ''; if (st !== was && (H2C_STEP_STATES.has(st) || H2C_STEP_STATES.has(was))) console.info(`[3V3-DEF] foe${fi} steps ${was || '-'} → ${st} at ${vel.length().toFixed(1)} m/s`); lastFoeStepStates.set(f, st); }   // H2c (dev log)
         bioTick(f, dt, carrierId === 'foeTeam' ? 'offense' : 'defense', false, Infinity, false);
@@ -3234,7 +3244,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       me.char.root.position.y = driveDunkY(k);
       // BIOMECH-HOOPS-WAVE1 G1/G3/G6 (the 1v1's): the chest eases onto the iron through the flight; the slam resolves AT THE
       // IRON — a make flushes through the net, a miss clanks off the front (it used to let go on the feet-down frame)
-      me.char.root.rotation.y = slewYaw(me.char.root.rotation.y, yawTo(me.char.root.position, RIM) + (picked3.reverse ? Math.PI : 0), FACE_RIM_RATE * (picked3.reverse ? 2 : 1), fdt);   // a REVERSE turns its back to the iron
+      me.char.root.rotation.y = slewYaw(me.char.root.rotation.y, flightYaw(from, me.char.root.position, RIM) + (picked3.reverse ? Math.PI : 0), FACE_RIM_RATE * (picked3.reverse ? 2 : 1), fdt);   // a REVERSE turns its back to the iron
       meReach?.fly(k, picked3.reverse);   // lane/rig-bar (anim.rigExtras): in front of the iron, facing it, and down where he hung
       dunkFlight = { k, made: resolved ? made : null };
       meter3d?.set(showtime ? showtimeMeterT(k) : k, me.char.root.position.add(new Vector3(0, 1.72, 0)));
@@ -4409,7 +4419,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         const k = Math.min(1, flightMs / DRIVE_DUNK.flightMs);
         { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, shooter.char.root.position, ball.getAbsolutePosition()), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); shooter.char.root.position.x = p.x; shooter.char.root.position.z = p.z; }   // DUNK-FANATIC
         shooter.char.root.position.y = driveDunkY(k);
-        shooter.char.root.rotation.y = slewYaw(shooter.char.root.rotation.y, yawTo(shooter.char.root.position, RIM) + (theirDunk.reverse ? Math.PI : 0), FACE_RIM_RATE * (theirDunk.reverse ? 2 : 1), fdt);
+        shooter.char.root.rotation.y = slewYaw(shooter.char.root.rotation.y, flightYaw(from, shooter.char.root.position, RIM) + (theirDunk.reverse ? Math.PI : 0), FACE_RIM_RATE * (theirDunk.reverse ? 2 : 1), fdt);
         foeDunkFlight = { k, made: resolved ? made && !swatted : null };
         // hoops-p02: in the hand read, my hand ON his ball this frame (hoops/blocks), between the takeoff and the resolve
         const mySwat = blockDiceOn() ? null : k >= SWAT_K_FROM && k <= SWAT_K_TO && handOnBall(meBlocker(), ballWorld());

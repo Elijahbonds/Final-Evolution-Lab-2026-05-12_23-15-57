@@ -319,6 +319,9 @@
 [data-fel-console] [data-splash-pickers] > :first-child { margin-top: auto !important; }
 [data-fel-console] [data-splash-pickers] > :last-child { margin-bottom: auto; }
 [data-fel-console] [data-splash-pickers]:empty { display: none !important; }
+/* ui.oneStartCard (owner 2026-12-26): with Options closed the pickers are folded sideways too. The rule above is
+ * !important, so the card's inline display: none lost to it and every picker was drawn with Options closed. */
+[data-fel-console] [data-splash-pickers][data-splash-folded] { display: none !important; }
 
 /* 4b. The CONTROLS screen (controls-screen, 2026-10-06; owner: "take off that
  *    wall of text when the game starts, maybe have that show as a beginning

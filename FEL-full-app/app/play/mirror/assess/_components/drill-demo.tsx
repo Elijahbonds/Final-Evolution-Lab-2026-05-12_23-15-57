@@ -32,11 +32,11 @@ export function DrillDemo({ test, drill, initiallyOpen = false }: { test: TestId
   const { ref, open } = useAutoOpen<HTMLDivElement>(initiallyOpen);
   if (!open) {
     // Autoplay: an empty stage box that opens itself when it scrolls into view (components/library/use-auto-open.ts).
-    return <div ref={ref} data-demo-watch aria-hidden className="flex aspect-video w-full items-center justify-center rounded-xl border border-white/10 bg-[#0c0c11]" />;
+    return <div ref={ref} data-demo-watch aria-hidden className="flex aspect-video w-full items-center justify-center rounded-xl border border-white/10 bg-fel-surface" />;
   }
   return (
     <div data-demo-open={test}>
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0c0c11]" aria-label={`${SCREEN_TEST_NAMES[test]}: ${drill}`}>
+      <div className="overflow-hidden rounded-xl border border-white/10 bg-fel-surface" aria-label={`${SCREEN_TEST_NAMES[test]}: ${drill}`}>
         {threeDisabled ? (
           <div data-demo-still className="flex aspect-video w-full items-center justify-center bg-[#16161a]">
             <Dumbbell aria-hidden className="h-10 w-10 text-white/50" />

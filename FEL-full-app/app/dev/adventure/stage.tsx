@@ -67,7 +67,7 @@ export function AdventureStage() {
           <p className="text-[10px] tracking-[0.3em] text-white/50">DEV · THE ADVENTURE · TEST YARD [PLACEHOLDER]</p>
           <Controls />
           <button type="button" disabled={phase !== 'ready'} onClick={(e) => { e.currentTarget.blur(); start(); }}
-            className="rounded bg-[#00E5FF] px-6 py-2 font-bold text-black disabled:opacity-40">
+            className="rounded bg-fel-cyan px-6 py-2 font-bold text-black disabled:opacity-40">
             {phase === 'ready' ? 'START' : 'LOADING…'}
           </button>
           {err && <p className="text-red-400">{err}</p>}
@@ -78,7 +78,7 @@ export function AdventureStage() {
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/70 p-4">
           <p className="text-[10px] tracking-[0.3em] text-white/50">DEV · PAUSED</p>
           <Controls />
-          <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded bg-[#00E5FF] px-6 py-2 font-bold text-black">RESUME</button>
+          <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded bg-fel-cyan px-6 py-2 font-bold text-black">RESUME</button>
         </div>
       )}
       {phase === 'error' && <p className="absolute left-3 top-3 z-20 text-red-400">{err}</p>}

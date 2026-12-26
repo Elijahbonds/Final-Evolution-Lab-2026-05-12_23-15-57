@@ -123,7 +123,7 @@ function HostRow({ row, onChanged, nowMs }: { row: HostingSlot; onChanged: () =>
           aria-label={`Join link for ${kindLabel(row.kind)}, ${localStart(row.startsAtIso)}`}
           className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-sm text-white placeholder:text-white/50 focus:border-cyan-400/60 focus:outline-none"
         />
-        <button type="submit" disabled={busy || !draft.trim()} className="flex items-center gap-1 rounded-lg bg-cyan-400 px-3 py-1.5 text-sm font-bold text-[#050505] disabled:opacity-50">
+        <button type="submit" disabled={busy || !draft.trim()} className="flex items-center gap-1 rounded-lg bg-cyan-400 px-3 py-1.5 text-sm font-bold text-fel-bg disabled:opacity-50">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}
         </button>
       </form>

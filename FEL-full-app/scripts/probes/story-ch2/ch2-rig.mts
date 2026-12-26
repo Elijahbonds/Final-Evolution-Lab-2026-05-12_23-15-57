@@ -6,7 +6,8 @@
 //   JOB=perf   per run: 8 s of play from BEAT, then the party at SPOTS (default: Stonerise's seven, as phone-rig; W2=1 for World 2's seven).
 //   JOB=play   Chapter 2 played start to end by the page's own ?demo=1 script on the phone profile (390×844 portrait), fast-forwarded
 //              through the probe seam, a JPG at every beat and at the end card, the save checked (ch02 done, no XP paid).
-// Env: OUT, PORT (3921, LANES.md), SITE, JOB, SIDES, RUNS (1), ORIENT, SPOTS, W2, THROTTLE (4), RASTER (4), TAG, BEAT, DUMP=1 (JOB=perf: every skinned part and what keeps it apart, <TAG>-parts.json).
+// Env: OUT, PORT (3921, LANES.md), SITE, JOB, SIDES, RUNS (1), ORIENT, SPOTS, W2, THROTTLE (4), RASTER (4), TAG, BEAT, DUMP=1 (JOB=perf: every skinned part and what keeps it apart, <TAG>-parts.json),
+//      HANDOFF=1 (JOB=play with BEAT=b16-home-again: Chapter 1's end card, its button, then Chapter 2 must start in the same session).
 //   /home/user/wt/gate-run.sh 880 env OUT=<dir> JOB=perf W2=1 SIDES='on={"story.ch2":1,"story.ch2Grey":1}' BEAT=b04-first-shots npx tsx scripts/probes/story-ch2/ch2-rig.mts
 import { chromium, type Page, type Browser } from 'playwright-core';
 import { createRequire } from 'node:module';
@@ -322,6 +323,20 @@ async function play() {
     const end = await page.evaluate(`(() => { const a = ${SEAM}; const s = a.session.save; return { done: a.session.runner.done, flags: s.story.flags, xp: s.player.xp, level: s.player.level, spells: s.player.spells.known, bosses: s.story.clearedBosses }; })()`).catch(() => null) as { done: boolean } | null;
     verdict.end = end;
     if (!end?.done) fail('Chapter 2 did not finish');
+    if (process.env.HANDOFF === '1') {   // Chapter 1's end card -> its button -> Chapter 2 starts in the same session, no reload
+      await page.waitForTimeout(2500);
+      await page.screenshot({ path: path.join(OUT, '19-ch1-end.jpg'), type: 'jpeg', quality: 70 });
+      const card = page.getByTestId('story-end-card');
+      const words = await card.innerText().catch(() => '');
+      const btn = card.getByRole('button', { name: /next chapter/i });
+      if (!(await btn.isVisible().catch(() => false))) fail(`no "Next chapter" button: ${words.slice(0, 200)}`);
+      await btn.tap().catch((e) => fail(`tap: ${String(e).slice(0, 120)}`));
+      await page.waitForTimeout(3000);
+      const next = await page.evaluate(`(() => { const a = ${SEAM}; return { chapter: a.session.runner.chapterId, running: a.session.runner.running, beat: a.state().beat }; })()`) as { chapter: string | null; running: boolean };
+      verdict.handoff = { words: words.replace(/\s+/g, ' ').slice(0, 300), next };
+      console.log('handoff', JSON.stringify(verdict.handoff));
+      if (next.chapter !== 'ch02' || !next.running) fail('Chapter 2 did not start after the end card');
+    }
     await page.waitForTimeout(2500);
     await page.screenshot({ path: path.join(OUT, '20-end.jpg'), type: 'jpeg', quality: 70 });
     verdict.endCard = await page.getByTestId('story-end-card').isVisible().catch(() => false);

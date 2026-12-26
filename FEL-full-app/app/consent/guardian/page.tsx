@@ -30,7 +30,7 @@ export default async function GuardianConsentPage() {
   if (!session) redirect(loginPath('/consent/guardian'));
 
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <GuardianConsentGate>
         <div className="flex min-h-[60vh] items-center justify-center p-6">
           <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-white/[0.04] p-5 text-center">
@@ -38,7 +38,7 @@ export default async function GuardianConsentPage() {
             <p {...notice('consent')} className="mt-2 text-[16px] leading-snug text-white/70">{CONSENT_DONE_LINE}</p>
             <p {...notice('privacy')} className="mt-2 text-[16px] leading-snug text-white/55">{CONSENT_UNDER_18_LINE}</p>
             <div className="mt-4 space-y-2.5">
-              <Link href="/play/mirror" className="block w-full rounded-xl bg-[#00E5FF] py-3 text-[16px] font-bold text-black">
+              <Link href="/play/mirror" className="block w-full rounded-xl bg-fel-cyan py-3 text-[16px] font-bold text-black">
                 Go to the Mirror
               </Link>
               <Link href="/training" className="block w-full rounded-xl border border-white/15 bg-transparent py-3 text-[14px] font-semibold text-white/70">

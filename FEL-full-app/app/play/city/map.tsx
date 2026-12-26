@@ -55,7 +55,7 @@ export function CityMap({ onClose, district, tab0 = 'map', doors = DOORS_OFF }: 
       <div className="mx-auto mt-2 flex w-full max-w-2xl gap-2" role="tablist">
         {(['map', 'modes'] as const).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} data-testid={`city-tab-${t}`} onClick={() => setTab(t)}
-            className={`min-h-[44px] flex-1 rounded-xl px-3 text-base font-bold ${tab === t ? 'bg-[#facc15] text-black' : 'border border-white/25 text-white'}`}>
+            className={`min-h-[44px] flex-1 rounded-xl px-3 text-base font-bold ${tab === t ? 'bg-fel-them text-black' : 'border border-white/25 text-white'}`}>
             {t === 'map' ? 'Map · go to' : 'Modes'}
           </button>
         ))}

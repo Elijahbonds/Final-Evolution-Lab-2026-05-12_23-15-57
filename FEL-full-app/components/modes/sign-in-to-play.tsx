@@ -29,12 +29,12 @@ export function useGuestHint(serverGuest?: boolean): boolean {
 export function ModesSignInNote({ serverGuest }: { serverGuest?: boolean } = {}) {
   if (!useGuestHint(serverGuest)) return null;
   return (
-    <p data-testid="modes-signin-note" className="rounded-2xl border border-[#00E5FF]/25 bg-[#00E5FF]/[0.06] px-4 py-3 text-[14px] leading-relaxed text-fel-dim">
+    <p data-testid="modes-signin-note" className="rounded-2xl border border-fel-cyan/25 bg-fel-cyan/[0.06] px-4 py-3 text-[14px] leading-relaxed text-fel-dim">
       <span className="font-bold text-white">{SIGN_IN_TO_PLAY}.</span>{' '}
       Every game below opens once you have an account.{' '}
-      <Link href={loginPath('/modes')} className="font-semibold text-[#00E5FF] underline underline-offset-2">Sign in</Link>
+      <Link href={loginPath('/modes')} className="font-semibold text-fel-cyan underline underline-offset-2">Sign in</Link>
       {' '}or{' '}
-      <Link href="/try" className="font-semibold text-[#00E5FF] underline underline-offset-2">try a dunk with no account</Link>.
+      <Link href="/try" className="font-semibold text-fel-cyan underline underline-offset-2">try a dunk with no account</Link>.
     </p>
   );
 }
@@ -43,7 +43,7 @@ export function ModesSignInNote({ serverGuest }: { serverGuest?: boolean } = {})
 export function SignInChip({ serverGuest }: { serverGuest?: boolean } = {}) {
   if (!useGuestHint(serverGuest)) return null;
   return (
-    <span data-testid="mode-signin-chip" className="mt-2 block text-[14px] font-semibold text-[#00E5FF]">
+    <span data-testid="mode-signin-chip" className="mt-2 block text-[14px] font-semibold text-fel-cyan">
       {SIGN_IN_TO_PLAY}
     </span>
   );

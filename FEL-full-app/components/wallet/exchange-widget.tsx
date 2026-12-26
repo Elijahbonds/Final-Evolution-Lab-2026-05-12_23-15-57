@@ -60,7 +60,7 @@ export function ExchangeWidget() {
 
   return (
     <div className="mx-auto mt-4 max-w-3xl px-4">
-      <div className="rounded-2xl border border-[#A855F7]/30 bg-gradient-to-br from-[#A855F7]/10 to-transparent p-5">
+      <div className="rounded-2xl border border-fel-violet/30 bg-gradient-to-br from-fel-violet/10 to-transparent p-5">
         <div className="mb-1 flex items-center gap-2">
           <Gem className="h-5 w-5 text-[#C79BFF]" />
           <h2 className="fel-heading text-[20px] font-bold text-white">Get Shards</h2>
@@ -69,7 +69,7 @@ export function ExchangeWidget() {
 
         {bal && (
           <div className="mb-4 flex items-center gap-4 text-sm">
-            <span className="flex items-center gap-1 text-[#FFD700]"><Coins className="h-4 w-4" /> {bal.coins.toLocaleString()}</span>
+            <span className="flex items-center gap-1 text-fel-gold"><Coins className="h-4 w-4" /> {bal.coins.toLocaleString()}</span>
             <span className="flex items-center gap-1 text-[#C79BFF]"><Gem className="h-4 w-4" /> {bal.shards.toLocaleString()}</span>
           </div>
         )}
@@ -88,17 +88,17 @@ export function ExchangeWidget() {
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2 rounded-xl bg-black/30 px-4 py-3 text-sm font-bold text-white">
-            <Coins className="h-4 w-4 text-[#FFD700]" /> {coinCost.toLocaleString()}
+            <Coins className="h-4 w-4 text-fel-gold" /> {coinCost.toLocaleString()}
             <ArrowRight className="h-4 w-4 text-white/50" />
             <Gem className="h-4 w-4 text-[#C79BFF]" /> {shards.toLocaleString()}
           </div>
-          <button onClick={doExchange} disabled={busy || !affordable} data-exchange className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#A855F7] py-3 text-sm font-bold text-white transition hover:bg-[#9333EA] disabled:opacity-50">
+          <button onClick={doExchange} disabled={busy || !affordable} data-exchange className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-fel-violet py-3 text-sm font-bold text-white transition hover:bg-[#9333EA] disabled:opacity-50">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Gem className="h-4 w-4" />} {affordable ? 'Exchange' : 'Not enough coins'}
           </button>
         </div>
 
         {!affordable && (
-          <Link href="/store" className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-[#FFD700] hover:underline">
+          <Link href="/store" className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-fel-gold hover:underline">
             <ShoppingCart className="h-3.5 w-3.5" /> Buy more coins
           </Link>
         )}

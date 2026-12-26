@@ -99,12 +99,12 @@ function GateShell({ children }: { children: ReactNode }) {
 }
 
 const primaryBtn =
-  'w-full rounded-xl bg-[#00E5FF] py-3 text-[16px] font-bold text-black disabled:opacity-50';
+  'w-full rounded-xl bg-fel-cyan py-3 text-[16px] font-bold text-black disabled:opacity-50';
 const quietBtn =
   'w-full rounded-xl border border-white/15 bg-transparent py-3 text-[14px] font-semibold text-white/70 disabled:opacity-50';
 // the consent screen's refusal (R-HEALTH-CLIENT, FE PM 19:56 PT): an outline, beside the primary agree
 const outlineBtn =
-  'w-full rounded-xl border border-[#00E5FF]/40 bg-transparent py-3 text-[14px] font-semibold text-[#00E5FF] disabled:opacity-50';
+  'w-full rounded-xl border border-fel-cyan/40 bg-transparent py-3 text-[14px] font-semibold text-[#00E5FF] disabled:opacity-50';
 
 /**
  * `canWriteHealth` (default FALSE: a missing prop never sends): page.tsx's canWriteHealthData for this user. False → the

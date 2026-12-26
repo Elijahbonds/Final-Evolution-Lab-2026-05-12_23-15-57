@@ -55,7 +55,7 @@ export function BoostShelf({ shards, owned }: { shards: number; owned: string[] 
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5">
-          <Gem className="h-3.5 w-3.5 text-[#A855F7]" />
+          <Gem className="h-3.5 w-3.5 stroke-fel-violet" />
           <span className="font-mono text-[12px] font-bold text-white">{purse.toLocaleString()}</span>
         </span>
       </div>

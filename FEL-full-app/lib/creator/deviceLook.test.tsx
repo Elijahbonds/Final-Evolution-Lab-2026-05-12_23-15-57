@@ -129,4 +129,21 @@ describe('the Closet', () => {
       if (adult) { button(tree(m), /Save Look/).props.onClick(); await flush(); expect(r.posts).toHaveLength(0); expect(toast.error).toHaveBeenCalled(); }
     }
   });
+  it('an account with no saved character on a device that keeps one: it asks, and opening, leaving or starting fresh changes nothing on the device', async () => {
+    const was = JSON.stringify(kept()), r = rig({ adult: true }, was), m = await closet(true); expect(r.now()).toBe(was); expect(r.posts).toHaveLength(0);
+    button(tree(m), /^Start fresh$/).props.onClick(); await flush(); expect(findAll(tree(m), (el) => el.props.role === 'dialog')).toHaveLength(0);
+    const hair = async (st: string) => { findAll(tree(m), (el) => el.props.label === 'Hair' && typeof el.props.onClick === 'function')[0].props.onClick(); await flush(); findAll(tree(m), (el) => typeof el.props.onStyle === 'function')[0].props.onStyle(st); await flush(); };
+    await hair('Taper'); expect(r.now()).toBe(was); expect(r.posts).toHaveLength(0);
+    button(tree(m), /Save Look/).props.onClick(); await flush(); expect(r.posts).toHaveLength(1); expect(JSON.stringify(r.posts[0].body)).not.toMatch(/6F4321|NOVA/); expect(JSON.parse(r.now()!).face.hairStyle).toBe('Taper');   // their own save, and only then
+  });
+  it('Use it: every character from the device opens, nothing is sent until Save Look, and then all of them are', async () => {
+    const was = JSON.stringify(kept()), r = rig({ adult: true }, was), m = await closet(true); button(tree(m), /^Use it$/).props.onClick(); await flush(); expect(r.now()).toBe(was); expect(r.posts).toHaveLength(0);
+    button(tree(m), /Save Look/).props.onClick(); await flush(); expect(r.posts).toHaveLength(1); const sent = r.posts[0].body as never as { face: { creatorSlots: CreatorSlotV2[] }; jersey: unknown }; expect(sent.face.creatorSlots.map((s) => [s.id, s.base.hairStyle])).toEqual([['s1', 'Locs'], ['s2', 'Afro'], ['s3', 'Bun']]); expect(sent.jersey).toEqual({ number: 7, name: 'NOVA' });
+  });
+  it('it asks nobody else: not a player whose look lives on the device, not an account with a saved character, not a device with nothing made on it', async () => {
+    const asks = async (server: Server, look: unknown) => { rig(server, look ? JSON.stringify(look) : null); return findAll(tree(await closet(server.adult)), (el) => el.props.role === 'dialog').length; };
+    expect(await asks({ adult: true }, kept())).toBe(1); expect(await asks({ adult: false }, kept())).toBe(0); expect(await asks({ adult: true }, null)).toBe(0);
+    expect(await asks({ adult: true, face: { ...defaultFace(), hairStyle: 'Taper' } }, kept())).toBe(0); expect(await asks({ adult: true, face: { ...defaultFace(), creatorSlots: [{ ...character('s1', 'Fade'), doc: emptyCreatorDoc() }], activeSlot: 's1' } }, kept())).toBe(0);
+    const r = rig({ adult: true }, null); await closet(true); expect(await asks({ adult: true }, JSON.parse(r.now()!))).toBe(0);   // the look the server gave started the device's copy: nothing of the player's in it
+  });
 });

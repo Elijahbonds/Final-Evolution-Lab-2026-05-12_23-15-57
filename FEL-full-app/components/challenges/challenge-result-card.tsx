@@ -65,7 +65,7 @@ export function ChallengeResultCard(p: ChallengeResultCardProps) {
         </div>
       </div>
 
-      {p.carried && <p className="mt-3 text-xs text-[#00E5FF]">Saved to your account from your guest run.</p>}
+      {p.carried && <p className="mt-3 text-xs text-fel-cyan">Saved to your account from your guest run.</p>}
       {p.viewer === 'local' && <p className="mt-3 text-xs text-white/50">This result stays on this phone. Nothing was sent.</p>}
 
       <div className="mt-5 space-y-2.5">

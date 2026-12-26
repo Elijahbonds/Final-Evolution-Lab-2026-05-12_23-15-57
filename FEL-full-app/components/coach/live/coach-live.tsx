@@ -19,6 +19,7 @@ import {
 } from '@/lib/coach/live/session';
 import { PoseStage } from './pose-stage';
 import { MODE_WORDS, NOT_RECORDED, type LiveJoin } from './live-words';
+import { Title } from '@/components/ui/fel/title';
 
 /** How long the skeleton shows the fault colour after a flagged rep. */
 const FLAG_FLASH_MS = 1500;
@@ -241,7 +242,7 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
   return (
     <div className="mx-auto max-w-3xl space-y-3 px-4 py-4 text-white" data-live-role="coach" data-live-mode={mode} data-live-stats={stats ? JSON.stringify(stats) : undefined}>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-black">Live session</h1>
+        <Title kind="sheet">Live session</Title>
         <span className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/70" data-live-mode-chip>{MODE_WORDS[mode]}</span>
         <span className="text-xs text-white/50">{NOT_RECORDED}</span>
       </div>

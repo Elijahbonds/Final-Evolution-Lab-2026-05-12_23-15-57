@@ -17,6 +17,7 @@ import { visiblePlanId } from '@/lib/camp/planSelection';
 import { allLessons } from '@/lib/curriculum/blueprint';
 import { describeGate, type AttemptGate } from '@/lib/camp/assessPolicy';
 import { ARC, BRIDGE_PROMPTS, CAMP_BLUEPRINT_VERSION, MEASURES, PATHWAY_FIELDS, PROGRAM, REPLICATION, STANDARDS, THESIS, TRACKS, arcMilestones, arcWeek, bridgePromptFor, weekOf } from '@/lib/camp/curriculum';
+import { Title } from '@/components/ui/fel/title';
 
 type Tab = 'certify' | 'plans' | 'session' | 'templates' | 'curriculum';
 interface ModuleQ { key: string; prompt: string; options: string[] }
@@ -136,7 +137,7 @@ export function CampView() {
   return (
     <main className="mx-auto max-w-3xl px-4 pt-6 text-white">
       <div className="mb-5">
-        <h1 className="text-[30px] font-black tracking-tight">Camp Blueprint</h1>
+        <Title>Camp Blueprint</Title>
         <p className="text-sm text-white/50">Mentorship, on the Neuro-Mechanic&apos;s Blueprint. {assess ? <span className={certified ? 'text-emerald-300' : 'text-white/70'}>{STATUS_LABEL[assess.status] ?? assess.status}</span> : null}</p>
       </div>
       <div className="mb-6 grid grid-cols-5 gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">

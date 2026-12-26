@@ -30,7 +30,7 @@
 //      man is set for it, not beaten by it — at Difficulty.tendencyLean's strength (ROOKIE 0, PRO 0.35, ELITE 0.75 adaptRate).
 //
 // ROOKIE plays the rival before in all five (`hoops.aiRecoverRookie` 0, aiDefenderTier): the audit's "ROOKIE unchanged", and measured —
-// with them the rookie out-defended ELITE. All of it is the 1v1 rival's: DefenderBrain takes the recovery and the lead only when the mode hands it `recovery` (3v3 never does),
+// with them the rookie out-defended ELITE. DefenderBrain takes the recovery and the lead only when the mode hands it `recovery` (1v1 always; 3v3 the recovery only, behind `hoops.aiRecover3v3On` — teamRecovery below),
 // and the lean rides the 1v1 rival's Blocker only. Pure: no Babylon, no scene, no clock but the numbers passed in.
 import { feel } from '../../feel-panel/feel';
 import { tendencyLean, type TierProfile, type Tier } from '../core/Difficulty';
@@ -76,6 +76,12 @@ export const aiBlockLeanM = (): number => feel('hoops.aiBlockLeanM', AI_BLOCK_LE
 export const aiCutoffLeadSec = (): number => feel('hoops.aiCutoffLeadSec', AI_CUTOFF_LEAD_SEC);
 export const aiHabitReadOn = (): boolean => feel('hoops.aiHabitReadOn', AI_HABIT_READ_ON) >= 0.5;
 
+/** 3v3 (lane claude/bold-mayer, owner 2026-12-25: "make the basketball simulation gameplay beat 2k"): 1 = a 3v3 defender beaten on the
+ *  ball runs the same recovery path as the 1v1 rival (cut-off or trail, with the burst); 0 = the 3v3 defence before, exactly (he jogs to a
+ *  spot 60 % of the way to the rim). PRO and ELITE only (aiDefenderTier). Knob `hoops.aiRecover3v3On`. */
+export const AI_RECOVER_3V3_ON = 1;
+export const aiRecover3v3On = (tier: Tier): boolean => feel('hoops.aiRecover3v3On', AI_RECOVER_3V3_ON) >= 0.5 && aiRecoverOn(tier);
+
 /** What DefenderBrain takes from the mode for the 1v1 rival (null in every other brain: today's). Read each frame (the knobs can move). */
 export interface DefenderRecovery {
   /** The beaten man's recovery path is on. */
@@ -86,6 +92,13 @@ export interface DefenderRecovery {
   sprintMps: number;
   /** The on-ball lead on a moving handler (s; 0 = none). */
   cutoffLeadSec: number;
+}
+
+/** THE 3v3 DEFENDER'S RECOVERY (`hoops.aiRecover3v3On`): the recovery path only — no cut-off lead (0), so an unbeaten 3v3 man plays exactly
+ *  as before. `runMps` is his mover's run top, `sprintX` the AI sprint factor. null = the 3v3 brain before (knob off, or ROOKIE). */
+export function teamRecovery(tier: Tier, runMps: number, sprintX: number): DefenderRecovery | null {
+  if (!aiRecover3v3On(tier)) return null;
+  return { recover: true, leadSec: aiRecoverLeadSec(), sprintMps: runMps * sprintX * aiRecoverBurstX(), cutoffLeadSec: 0 };
 }
 
 /** The share of the handler's line to the rim the cut-off is searched over, in steps (0 = at the handler, 1 = at the rim). */

@@ -10,6 +10,7 @@ import { PACKAGE_KINDS, PACKAGE_KIND_LABELS, packagePriceLabel, type PackageKind
 import { MARKET_GOALS, SPORTS } from '@/lib/coach-business/market';
 import { PRO_FEATURES, PRO_FEATURE_LABELS } from '@/lib/coach-business/plan';
 import { PAYMENTS_NOT_LIVE } from '@/lib/coach-business/config';
+import { Title } from '@/components/ui/fel/title';
 
 export const DASHBOARD_API = '/api/coach/business';
 
@@ -57,7 +58,7 @@ export function BusinessDashboard({ api = DASHBOARD_API }: { api?: string }) {
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-6 text-white" data-business-dashboard>
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-black">Your coaching business</h1>
+        <Title>Your coaching business</Title>
         <span className={`rounded-full px-3 py-1 text-xs font-black ${d.plan.plan === 'pro' ? 'bg-cyan-300 text-black' : 'border border-white/20 text-white/80'}`} data-plan={d.plan.plan}>
           {d.plan.plan === 'pro' ? 'Coach Pro' : 'Coach Free'}
         </span>

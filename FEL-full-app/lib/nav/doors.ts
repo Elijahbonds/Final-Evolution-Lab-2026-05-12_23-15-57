@@ -8,6 +8,8 @@
 // them, listed small, in one row, in the tab they belong to. lib/nav/reachability.test.ts walks the app directory
 // and fails if a route exists with nothing pointing at it, so the next thing that gets built cannot go quiet.
 
+import { openOnly } from './rooms';
+
 export interface Door { href: string; label: string; tab: 'play' | 'train' | 'profile' }
 
 /**
@@ -24,7 +26,7 @@ export function storyDoorHref(env: Record<string, string | undefined> = { NEXT_P
 export const DOORS: Door[] = [
   // PLAY — the rooms around the games rather than the games themselves.
   { href: '/venues', label: 'Venues', tab: 'play' },
-  { href: '/arena', label: 'Arena', tab: 'play' },
+  { href: '/arena', label: 'Practice Duels', tab: 'play' },   // owner 2026-12-26: the name of this room (the route keeps its address)
   { href: '/ladder', label: 'Ladder', tab: 'play' },
   { href: storyDoorHref(), label: 'Story', tab: 'play' },
   { href: '/host', label: 'Big screen', tab: 'play' },
@@ -55,6 +57,16 @@ export const DOORS: Door[] = [
   { href: '/support', label: 'Support', tab: 'profile' },
 ];
 
+/**
+ * The doors a tab SHOWS. QUALITY-PLAN Q12 (owner, 2026-12-26): a room that is not open is off the menus and still opens by
+ * its address (lib/nav/rooms.ts is the one list; reopening a room is one line there). DOORS itself keeps every room, so
+ * the orphan test still finds a pointer to each page and a reopened room comes back in the place it had.
+ */
 export function doorsFor(tab: Door['tab']): Door[] {
+  return openOnly(DOORS.filter((d) => d.tab === tab));
+}
+
+/** Every door of a tab, the closed rooms included (the list a reopened room returns to). */
+export function allDoorsFor(tab: Door['tab']): Door[] {
   return DOORS.filter((d) => d.tab === tab);
 }

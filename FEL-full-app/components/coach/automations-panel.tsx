@@ -68,7 +68,7 @@ export function AutomationsPanel({ api = COACH_AUTOMATIONS_API }: { api?: string
         <div className="flex items-center gap-2 text-[12px] uppercase tracking-wider text-white/50"><Zap className="h-3.5 w-3.5" /> Automations</div>
         <div className="flex gap-2">
           {!!board.automations?.length && <button type="button" onClick={() => void runNow()} className="flex min-h-10 items-center gap-1 rounded-lg border border-white/15 px-3 text-sm text-white/75" data-automation-run><Play className="h-4 w-4" /> Run now</button>}
-          {!adding && <button type="button" onClick={() => { setAdding(true); pick('join'); }} className="flex min-h-10 items-center gap-1 rounded-lg border border-[#00E5FF]/50 px-3 text-sm text-[#00E5FF]" data-automation-new><Plus className="h-4 w-4" /> New</button>}
+          {!adding && <button type="button" onClick={() => { setAdding(true); pick('join'); }} className="flex min-h-10 items-center gap-1 rounded-lg border border-fel-cyan/50 px-3 text-sm text-fel-cyan" data-automation-new><Plus className="h-4 w-4" /> New</button>}
         </div>
       </div>
       <p className="text-xs text-white/50">Posts into each athlete&apos;s program thread as you. Never an email. Teens need a guardian&apos;s coach-training consent first.</p>
@@ -77,7 +77,7 @@ export function AutomationsPanel({ api = COACH_AUTOMATIONS_API }: { api?: string
         <div className="space-y-2 rounded-lg bg-white/[0.03] p-3" data-automation-form>
           <div className="grid grid-cols-3 gap-1">
             {(['join', 'missed', 'weekly'] as const).map((t) => (
-              <button key={t} type="button" onClick={() => pick(t)} className={`min-h-10 rounded-lg border px-1 text-xs ${trigger === t ? 'border-[#00E5FF]/50 text-[#00E5FF]' : 'border-white/10 text-white/60'}`}>{TRIGGER_LABEL[t]}</button>
+              <button key={t} type="button" onClick={() => pick(t)} className={`min-h-10 rounded-lg border px-1 text-xs ${trigger === t ? 'border-fel-cyan/50 text-fel-cyan' : 'border-white/10 text-white/60'}`}>{TRIGGER_LABEL[t]}</button>
             ))}
           </div>
           {trigger === 'missed' && (
@@ -108,7 +108,7 @@ export function AutomationsPanel({ api = COACH_AUTOMATIONS_API }: { api?: string
             {(board.roster ?? []).map((r) => <option key={r.id} value={`athlete:${r.id}`}>{r.name}</option>)}
           </select>
           <div className="flex gap-2">
-            <button type="button" onClick={() => void save()} className="min-h-10 flex-1 rounded-lg bg-[#00E5FF]/15 text-sm font-medium text-[#00E5FF]">Turn on</button>
+            <button type="button" onClick={() => void save()} className="min-h-10 flex-1 rounded-lg bg-fel-cyan/15 text-sm font-medium text-fel-cyan">Turn on</button>
             <button type="button" onClick={() => setAdding(false)} className="min-h-10 rounded-lg border border-white/10 px-3 text-sm text-white/60">Cancel</button>
           </div>
         </div>

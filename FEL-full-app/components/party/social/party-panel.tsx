@@ -62,7 +62,7 @@ export function PartyPanel({ s, onClose }: { s: PartyState; onClose: () => void 
               {s.knocking.map((k) => (
                 <div key={k.peer} className="flex items-center gap-2 rounded-lg bg-white/[0.04] px-3 py-2" data-testid="party-knock">
                   <span className="flex-1 text-sm font-bold">{k.name}</span>
-                  <button type="button" onClick={() => c.admit(k.peer)} className="inline-flex items-center gap-1 rounded-md bg-[#00FF9D] px-2 py-1 text-xs font-bold text-black" aria-label={`Let ${k.name} in`}>
+                  <button type="button" onClick={() => c.admit(k.peer)} className="inline-flex items-center gap-1 rounded-md bg-fel-emerald px-2 py-1 text-xs font-bold text-black" aria-label={`Let ${k.name} in`}>
                     <UserCheck className="h-3.5 w-3.5" /> Let in
                   </button>
                   <button type="button" onClick={() => c.deny(k.peer)} className="inline-flex items-center gap-1 rounded-md border border-white/20 px-2 py-1 text-xs" aria-label={`Turn ${k.name} away`}>

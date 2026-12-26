@@ -33,7 +33,7 @@ export function PartnerPicker({ slots, onPick, cards = false, sanctuaryDoor = sa
       <div className="flex gap-2">
         {(['creature', 'character'] as const).map((k) => (
           <button key={k} type="button" onClick={() => setKind(k)}
-            className={`flex-1 rounded-lg px-3 py-2 text-sm font-black ${kind === k ? 'bg-[#00E5FF] text-black' : 'bg-white/10'}`}>
+            className={`flex-1 rounded-lg px-3 py-2 text-sm font-black ${kind === k ? 'bg-fel-cyan text-black' : 'bg-white/10'}`}>
             {k === 'creature' ? 'A CREATURE' : 'A CHARACTER'}
           </button>
         ))}
@@ -43,7 +43,7 @@ export function PartnerPicker({ slots, onPick, cards = false, sanctuaryDoor = sa
           {creatureChoices().map((c) => (cards ? (
             <button key={c.speciesId} type="button" onClick={() => setSpecies(c.speciesId)} data-testid={`partner-species-${c.speciesId}`}
               aria-pressed={species === c.speciesId}
-              className={`flex min-h-[44px] flex-col items-center overflow-hidden rounded-xl border text-center transition ${species === c.speciesId ? 'border-[#00E5FF] bg-white/10 shadow-[0_0_18px_rgba(0,229,255,0.25)]' : 'border-white/10 bg-white/[0.03]'}`}>
+              className={`flex min-h-[44px] flex-col items-center overflow-hidden rounded-xl border text-center transition ${species === c.speciesId ? 'border-fel-cyan bg-white/10 shadow-[0_0_18px_rgba(0,229,255,0.25)]' : 'border-white/10 bg-white/[0.03]'}`}>
               <span className="flex w-full justify-center pb-1 pt-3" data-testid={`partner-silhouette-${c.speciesId}`}
                 style={{ background: `radial-gradient(ellipse at 50% 80%, ${ELEMENT_COLOR[c.element]}40 0%, transparent 70%)` }}>
                 <CreatureSilhouette color={ELEMENT_COLOR[c.element]} size={44} />
@@ -53,7 +53,7 @@ export function PartnerPicker({ slots, onPick, cards = false, sanctuaryDoor = sa
             </button>
           ) : (
             <button key={c.speciesId} type="button" onClick={() => setSpecies(c.speciesId)} data-testid={`partner-species-${c.speciesId}`}
-              className={`rounded-lg border p-2 text-left ${species === c.speciesId ? 'border-[#00E5FF] bg-white/10' : 'border-white/10'}`}>
+              className={`rounded-lg border p-2 text-left ${species === c.speciesId ? 'border-fel-cyan bg-white/10' : 'border-white/10'}`}>
               <span className="block h-6 w-6 rounded-full" style={{ background: ELEMENT_COLOR[c.element] }} />
               <span className="mt-1 block text-xs font-black">{c.name.toUpperCase()}</span>
               <span className="block text-[12px] text-white/60">{c.element.toUpperCase()} · RIDE · FLIES LATER</span>
@@ -82,7 +82,7 @@ export function PartnerPicker({ slots, onPick, cards = false, sanctuaryDoor = sa
       </label>
       <p className="text-[12px] text-white/50">Your partner fights beside you and grows with you. Saved on this device.</p>
       <button type="button" onClick={(e) => { e.currentTarget.blur(); onPick(pick()); }} data-testid="adventure-partner-confirm"
-        className="w-full rounded bg-[#00E5FF] px-4 py-2 font-black text-black">THIS IS MY PARTNER</button>
+        className="w-full rounded bg-fel-cyan px-4 py-2 font-black text-black">THIS IS MY PARTNER</button>
       {sanctuaryDoor && (
         // the pick is saved by onPick (the device save, synchronous) before the link leaves the page
         <a href={SANCTUARY_HREF} onClick={() => onPick(pick())} data-testid="partner-sanctuary-door"

@@ -29,6 +29,7 @@ import { prqGrade } from '@/lib/prq';
 import { usePartyRoom } from './use-party-room';
 import { badgeBackgrounds, quietInk, readableInk } from './ink';
 import { withRef } from '@/lib/rewards/shareRef';
+import { Title } from '@/components/ui/fel/title';
 
 // SCREEN-FIXES (2026-11-10): the small coloured text at AA (components/party/ink.ts). Worked out once: the colours are fixed.
 const SEAT_INK = SEAT_COLORS.map((c) => quietInk(c));
@@ -120,7 +121,7 @@ export default function PartyRoomScreen({ initialMode }: { initialMode: string |
           </button>
           {room.turns && room.banner && (
             <div className="pointer-events-none absolute left-1/2 top-12 z-[55] -translate-x-1/2 rounded-lg border border-white/10 bg-black/70 px-4 py-1.5">
-              <span className="fel-heading text-sm font-bold tracking-[0.15em] text-[#00E5FF]">{room.banner}</span>
+              <span className="fel-heading text-sm font-bold tracking-[0.15em] text-fel-cyan">{room.banner}</span>
             </div>
           )}
           {openSeats && code && (
@@ -130,7 +131,7 @@ export default function PartyRoomScreen({ initialMode }: { initialMode: string |
                 <img src={qr} alt="" className="h-12 w-12 rounded bg-white p-0.5" />
               )}
               <span className="font-mono text-[12px] leading-tight text-white/70">
-                JOIN · <span className="text-sm font-bold tracking-[0.2em] text-[#00E5FF]">{code}</span><br />
+                JOIN · <span className="text-sm font-bold tracking-[0.2em] text-fel-cyan">{code}</span><br />
                 scan, or press A on a pad
               </span>
             </div>
@@ -141,7 +142,7 @@ export default function PartyRoomScreen({ initialMode }: { initialMode: string |
       {phase === 'results' && <Results room={room} share={share} shared={shared} />}
 
       {room.toast && (
-        <div data-testid="party-toast" className="pointer-events-none absolute left-1/2 top-3 z-[70] -translate-x-1/2 rounded-full border border-[#00E5FF]/40 bg-black/80 px-5 py-2 font-mono text-sm font-bold text-[#00E5FF]">
+        <div data-testid="party-toast" className="pointer-events-none absolute left-1/2 top-3 z-[70] -translate-x-1/2 rounded-full border border-fel-cyan/40 bg-black/80 px-5 py-2 font-mono text-sm font-bold text-fel-cyan">
           {room.toast}
         </div>
       )}
@@ -161,7 +162,7 @@ function Lobby({ room, qr, origin, share, shared }: { room: Room; qr: string | n
           <Link href="/play" aria-label="Back to Play" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-white/60 hover:text-white"><ArrowLeft className="h-4 w-4" /></Link>
           <div>
             <p className="font-mono text-[12px] tracking-[0.35em] text-white/50">PARTY ROOM</p>
-            <h1 className="fel-heading text-[min(5vh,28px)] font-black leading-none">PLAY WITH FRIENDS</h1>
+            <Title>PLAY WITH FRIENDS</Title>
           </div>
         </div>
         <p className="hidden font-mono text-[12px] text-white/50 sm:block">Phones are controllers · pads work too · no app, no account</p>
@@ -185,10 +186,10 @@ function Lobby({ room, qr, origin, share, shared }: { room: Room; qr: string | n
                 <div className="grid aspect-square h-[min(34vh,210px)] place-items-center rounded-lg border border-white/10 text-[12px] text-white/50">Opening the room…</div>
               )}
               <p className="mt-[1.2vh] font-mono text-[12px] tracking-[0.3em] text-white/50">SCAN WITH A PHONE CAMERA</p>
-              <p data-testid="party-code" className="font-mono text-[min(7vh,40px)] font-black leading-tight tracking-[0.18em] text-[#00E5FF]">{code || '······'}</p>
+              <p data-testid="party-code" className="font-mono text-[min(7vh,40px)] font-black leading-tight tracking-[0.18em] text-fel-cyan">{code || '······'}</p>
               <p className="text-center font-mono text-[12px] text-white/50">or open <span className="text-white/80">{host}{JOIN_PATH}</span></p>
               <button type="button" data-testid="party-share" onClick={share} disabled={!code}
-                className="mt-[1.2vh] flex min-h-11 items-center gap-1.5 rounded-full border border-[#A855F7]/50 bg-[#A855F7]/10 px-3 text-[12px] font-bold text-[#c4a1ff] disabled:opacity-40">
+                className="mt-[1.2vh] flex min-h-11 items-center gap-1.5 rounded-full border border-fel-violet/50 bg-fel-violet/10 px-3 text-[12px] font-bold text-[#c4a1ff] disabled:opacity-40">
                 {shared === 'copied' ? <><Check className="h-3.5 w-3.5" /> INVITE COPIED</> : <><Share2 className="h-3.5 w-3.5" /> SEND INVITE</>}
               </button>
               {loopbackHost() && (
@@ -305,10 +306,10 @@ function Results({ room, share, shared }: { room: Room; share: () => void; share
           ))}
         </ul>
         <div className="mt-[2vh] grid grid-cols-2 gap-2">
-          <button type="button" data-testid="party-rematch" onClick={room.rematch} className="rounded-xl bg-[#00E5FF] py-[1.4vh] font-mono text-sm font-black tracking-widest text-[#04202a]">REMATCH ▶</button>
+          <button type="button" data-testid="party-rematch" onClick={room.rematch} className="rounded-xl bg-fel-cyan py-[1.4vh] font-mono text-sm font-black tracking-widest text-[#04202a]">REMATCH ▶</button>
           <button type="button" data-testid="party-change" onClick={room.backToLobby} className="rounded-xl border border-white/20 py-[1.4vh] font-mono text-sm font-bold tracking-widest text-white/80">CHANGE GAME</button>
         </div>
-        <button type="button" onClick={share} className="mt-2 w-full rounded-xl border border-[#A855F7]/40 py-[1vh] font-mono text-[12px] font-bold text-[#c4a1ff]">
+        <button type="button" onClick={share} className="mt-2 w-full rounded-xl border border-fel-violet/40 py-[1vh] font-mono text-[12px] font-bold text-[#c4a1ff]">
           {shared === 'copied' ? 'INVITE COPIED' : 'INVITE ONE MORE FRIEND'}
         </button>
         <p className="mt-1.5 font-mono text-[12px] text-white/50">A / Enter rematch · B / Backspace change game · party games are free play</p>

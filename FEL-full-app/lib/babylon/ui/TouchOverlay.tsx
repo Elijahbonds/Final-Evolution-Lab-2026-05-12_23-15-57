@@ -38,7 +38,7 @@ import {
 } from './touch2k';
 import { TURBO_DOWN, TURBO_UP } from './TurboPad';   // lane/move-feel-2: the floating MOVE stick   // hoops round 2 (owner 2026-10-23): R2 on the touch deck, for the modes whose R2 is the turbo
 // lane/fel-quality-phase1 (Track 1 quick wins T1.1, T1.2, T1.9b; each switch ships 0 = the deck as before): touchQuickWins.ts
-import { hudSafeZonesOn, hudSafeMode, hudSafeShift, HUD_SAFE_ATTR, HUD_SAFE_VAR, HUD_SAFE_CSS } from '@/lib/ui/hudSafeZones';   // quality plan #3 (ui.hudSafeZones, ships 0)
+import { hudSafeZonesOn, hudSafeMode, hudSafeShift, HUD_SAFE_ATTR, HUD_SAFE_VAR, HUD_SAFE_CSS, HUD_SAFE_MARKED_CSS } from '@/lib/ui/hudSafeZones';   // quality plan #3 (ui.hudSafeZones, ships 0)
 import { hideHollowSlotsOn, hideWalkHubDpad, verbTagPlace, HOLLOW_SLOT_CLASS, HOLLOW_SLOT_HIDDEN_CLASS, HOLLOW_STICK_CLASS, HOLLOW_STICK_HIDDEN_CLASS, TAG_INSIDE_CLASS } from './touchQuickWins';
 
 // setPointerCapture throws NotFoundError if the browser has already dropped
@@ -168,7 +168,7 @@ export function TouchOverlay(props: { bus: InputBus; modeId: string; visible: bo
     <div ref={root} data-touch-deck className={landscape
       ? 'pointer-events-none absolute inset-0 z-30'
       : 'pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[44vh] bg-gradient-to-t from-black/85 to-transparent'}>
-      {safeOn && <style data-hud-safe-css>{HUD_SAFE_CSS}</style>}
+      {safeOn && <style data-hud-safe-css>{HUD_SAFE_CSS}{HUD_SAFE_MARKED_CSS}</style>}
       {/* compact: the stick in the corner and the d-pad inboard of it (row-reverse keeps the DOM order) */}
       <div ref={colL} className={`pointer-events-auto absolute bottom-3 left-3 flex gap-2 ${compact ? (mir ? 'flex-row items-end' : 'flex-row-reverse items-end') : 'flex-col items-center'}`} style={lifted(compact ? CMP_L : SIDE_L, cs * fit.l, ORG_L)} data-deck-col="move">
         {hideWalkHubDpad(props.modeId)

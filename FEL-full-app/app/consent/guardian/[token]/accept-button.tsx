@@ -84,7 +84,7 @@ export function AcceptButton({ token, flow = 'camp', askBirthYear = false }: { t
 
   if (state === 'done') {
     return (
-      <p className="mt-6 inline-flex items-center gap-2 rounded-xl border border-[#00FF9D]/40 bg-[#00FF9D]/10 px-5 py-3 font-bold text-[#00FF9D]">
+      <p className="mt-6 inline-flex items-center gap-2 rounded-xl border border-fel-emerald/40 bg-fel-emerald/10 px-5 py-3 font-bold text-fel-emerald">
         <Check className="h-4 w-4" /> Confirmed
       </p>
     );
@@ -108,12 +108,12 @@ export function AcceptButton({ token, flow = 'camp', askBirthYear = false }: { t
         type="button"
         onClick={accept}
         disabled={state === 'working' || !yearReady}
-        className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#00E5FF] px-6 py-3 font-bold text-[#050505] transition-transform hover:scale-[1.02] disabled:opacity-60"
+        className="mt-6 inline-flex items-center gap-2 rounded-xl bg-fel-cyan px-6 py-3 font-bold text-fel-bg transition-transform hover:scale-[1.02] disabled:opacity-60"
       >
         {state === 'working' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
         Yes, I&apos;m their parent or guardian
       </button>
-      {error && <p className="mt-3 max-w-xs text-xs text-[#FF3366]">{error}</p>}
+      {error && <p className="mt-3 max-w-xs text-xs text-fel-crimson">{error}</p>}
     </>
   );
 }

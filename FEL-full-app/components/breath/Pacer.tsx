@@ -82,11 +82,11 @@ export function BreathPacer({ spec, elapsedSec, size = 'md', reducedMotion, capt
     >
       <div className="relative grid place-items-center" style={{ width: px, height: px }}>
         {/* the full-size line the ring fills to: a still guide, so growth reads as "fill to here" */}
-        <div aria-hidden="true" className="absolute inset-0 rounded-full border border-[#00E5FF]/25" />
+        <div aria-hidden="true" className="absolute inset-0 rounded-full border border-fel-cyan/25" />
         <div
           aria-hidden="true"
           data-pacer-ring
-          className="absolute inset-0 rounded-full border-2 border-[#00E5FF]"
+          className="absolute inset-0 rounded-full border-2 border-fel-cyan"
           style={{
             transform: reduced ? undefined : `scale(${look.scale.toFixed(3)})`,
             opacity: Number(look.opacity.toFixed(3)),
@@ -100,7 +100,7 @@ export function BreathPacer({ spec, elapsedSec, size = 'md', reducedMotion, capt
       </div>
       {captions && (
         <div className="text-center leading-tight">
-          <div className="text-sm font-medium text-[#00E5FF]" data-pacer-caption aria-live={liveCaption ? 'polite' : undefined}>{view.caption}</div>
+          <div className="text-sm font-medium text-fel-cyan" data-pacer-caption aria-live={liveCaption ? 'polite' : undefined}>{view.caption}</div>
           {round && <div className="text-[12px] text-white/50" data-pacer-round>{round}</div>}
         </div>
       )}

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 export default function DevCoachWarmupPage({ searchParams }: { searchParams: { ctx?: string; day?: string; ready?: string } }) {
   if (process.env.NODE_ENV !== 'development') notFound();
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <main className="mx-auto max-w-[900px] px-4 py-4">
         <WarmupHarness ctx={searchParams.ctx ?? 'adult'} day={searchParams.day ?? 'squat'} ready={searchParams.ready ?? 'skip'} />
       </main>

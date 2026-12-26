@@ -3,6 +3,7 @@
 // itself (the no-webhook rule), then says what happens next.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Title } from '@/components/ui/fel/title';
 
 export function CheckoutThanks({ sessionId, api = '/api/coach/business/checkout/verify' }: { sessionId: string; api?: string }) {
   const [state, setState] = useState<'checking' | 'paid' | 'pending' | 'error'>('checking');
@@ -15,7 +16,7 @@ export function CheckoutThanks({ sessionId, api = '/api/coach/business/checkout/
   }, [api, sessionId]);
   return (
     <main className="mx-auto max-w-xl px-4 py-16 text-white" data-thanks={state}>
-      <h1 className="text-2xl font-black">{state === 'paid' ? 'You’re booked' : state === 'checking' ? 'Confirming your payment…' : state === 'pending' ? 'Payment processing' : 'We could not confirm that payment'}</h1>
+      <Title>{state === 'paid' ? 'You’re booked' : state === 'checking' ? 'Confirming your payment…' : state === 'pending' ? 'Payment processing' : 'We could not confirm that payment'}</Title>
       <p className="mt-3 text-sm text-white/70">
         {state === 'paid' ? 'Your coach has your booking and will be in touch. Your receipt is on its way from Stripe.'
           : state === 'pending' ? 'Stripe is still processing it. Your coach is told the moment it clears.'
