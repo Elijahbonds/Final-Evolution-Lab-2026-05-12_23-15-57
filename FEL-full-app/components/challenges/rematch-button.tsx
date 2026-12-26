@@ -49,8 +49,8 @@ export function RematchButton({ code, receipt, canShowName }: { code: string; re
     return (
       <div className="rounded-xl border border-fel-emerald/40 bg-fel-emerald/10 px-4 py-3 text-left" data-rematch="sent">
         <div className="flex items-center gap-2 font-mono text-xs text-fel-emerald"><Check className="h-4 w-4" aria-hidden /> Rematch sent{state.copied ? ' — link copied' : ''}</div>
-        <div className="mt-1 break-all font-mono text-[12px] text-white/60">{state.url}</div>
-        <div className="mt-1 text-[12px] text-white/50">Open for 48 hours.</div>
+        <div className="mt-1 break-all font-mono text-[12px] text-fel-white-60">{state.url}</div>
+        <div className="mt-1 text-[12px] text-fel-white-50">Open for 48 hours.</div>
       </div>
     );
   }
@@ -66,7 +66,7 @@ export function RematchButton({ code, receipt, canShowName }: { code: string; re
         <Share2 className="h-5 w-5" aria-hidden /> {state.s === 'busy' ? 'SENDING…' : 'REMATCH'}
       </button>
       {canShowName && (
-        <label className="mt-2 flex items-center justify-center gap-2 text-xs text-white/55">
+        <label className="mt-2 flex items-center justify-center gap-2 text-xs text-fel-white-55">
           <input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)} data-rematch-name="choice" />
           Put my first name on it
         </label>

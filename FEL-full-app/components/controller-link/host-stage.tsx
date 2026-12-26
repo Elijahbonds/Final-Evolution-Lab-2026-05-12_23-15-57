@@ -319,7 +319,7 @@ export function HostStage({ modeId: initialModeId, couch = false, exitHref }: Ho
           {bus && <PadChips bus={bus} className="left-4 top-4" />}
           {showTouchOverlay && <TouchOverlay bus={bus} modeId={modeId} visible />}
 
-          <div data-testid="host-stage-status" className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex flex-col items-center gap-2 px-4 font-mono text-xs text-white/60">
+          <div data-testid="host-stage-status" className="pointer-events-none absolute inset-x-0 bottom-4 z-30 flex flex-col items-center gap-2 px-4 font-mono text-xs text-fel-white-60">
             {typeof hud.banner === 'string' && hud.banner ? (
               <span className="rounded-lg border border-fel-cyan/25 bg-black/65 px-4 py-1 text-base font-bold tracking-[0.12em] text-fel-cyan">{hud.banner}</span>
             ) : null}
@@ -347,10 +347,10 @@ export function HostStage({ modeId: initialModeId, couch = false, exitHref }: Ho
 export function CouchSplash({ title, phase, error, onStart }: { title: string; phase: ModePhase; error: string | null; onStart: () => void }) {
   if (phase !== 'loading' && phase !== 'ready' && phase !== 'error') return null;
   return (
-    <div data-testid="couch-splash" className="absolute inset-0 z-20 grid place-items-center bg-black/70">
+    <div data-testid="couch-splash" className="absolute inset-0 z-20 grid place-items-center bg-fel-backdrop-70">
       <div className="flex flex-col items-center gap-3 text-center">
         <h1 className="text-2xl font-black tracking-widest text-white">{title}</h1>
-        {phase === 'loading' ? <p className="font-mono text-xs tracking-widest text-white/60">LOADING…</p> : null}
+        {phase === 'loading' ? <p className="font-mono text-xs tracking-widest text-fel-white-60">LOADING…</p> : null}
         {phase === 'ready' ? (
           <button type="button" onClick={(e) => { e.currentTarget.blur(); onStart(); }}
             className="rounded-2xl bg-fel-cyan px-10 py-4 text-lg font-black text-black">TAP TO START</button>
@@ -358,7 +358,7 @@ export function CouchSplash({ title, phase, error, onStart }: { title: string; p
         {phase === 'error' ? (
           <>
             <p className="max-w-sm text-sm text-rose-300">{error ?? 'The game did not load.'}</p>
-            <button type="button" onClick={onStart} className="rounded-xl border border-white/30 px-6 py-2 text-sm font-bold text-white">TRY AGAIN</button>
+            <button type="button" onClick={onStart} className="rounded-xl border border-fel-wire-30 px-6 py-2 text-sm font-bold text-white">TRY AGAIN</button>
           </>
         ) : null}
       </div>
@@ -373,17 +373,17 @@ export function CouchSeats({ table, hasPads }: { table: SeatTable; hasPads: bool
     <div data-testid="couch-seats" className="pointer-events-none absolute bottom-4 left-4 z-30 flex flex-col gap-1 font-mono text-[12px]">
       <div className="flex gap-1">
         {table.seats.map((s) => (
-          <span key={s.key} data-seat={s.label} data-kind={s.kind} className="rounded bg-black/70 px-2 py-0.5 font-bold" style={{ color: s.color }}>
+          <span key={s.key} data-seat={s.label} data-kind={s.kind} className="rounded bg-fel-backdrop-70 px-2 py-0.5 font-bold" style={{ color: s.color }}>
             {s.label} · {s.name}
           </span>
         ))}
         {Array.from({ length: open }, (_, i) => (
-          <span key={`open-${i}`} className="rounded border border-white/15 px-2 py-0.5 text-white/50">P{table.seats.length + i + 1}</span>
+          <span key={`open-${i}`} className="rounded border border-fel-wire-15 px-2 py-0.5 text-fel-white-50">P{table.seats.length + i + 1}</span>
         ))}
       </div>
-      {open > 0 ? <span className="text-white/50">{openSeatHint(hasPads)}</span> : null}
+      {open > 0 ? <span className="text-fel-white-50">{openSeatHint(hasPads)}</span> : null}
       {table.waiting.length ? (
-        <span data-testid="couch-waiting" className="text-white/60">NEXT UP · {table.waiting.map((w) => w.name).join(', ')}</span>
+        <span data-testid="couch-waiting" className="text-fel-white-60">NEXT UP · {table.waiting.map((w) => w.name).join(', ')}</span>
       ) : null}
     </div>
   );

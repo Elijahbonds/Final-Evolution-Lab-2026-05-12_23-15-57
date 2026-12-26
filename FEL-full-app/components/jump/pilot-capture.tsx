@@ -37,23 +37,23 @@ export function PilotCapture({ adult, liveT5 = null, enabled = pilotEnabled(), o
   return (
     <section data-pilot className="space-y-3 rounded-3xl border border-[#FFB020]/50 bg-[#FFB020]/[0.06] p-5">
       <h2 className="text-[18px] font-black text-white">Pilot capture</h2>
-      <p className="text-[16px] leading-snug text-white/75">For the research pilot only. Every trial&apos;s timing on this page, for the lab to line up with its own data. Kept in this page until exported.</p>
+      <p className="text-[16px] leading-snug text-fel-white-75">For the research pilot only. Every trial&apos;s timing on this page, for the lab to line up with its own data. Kept in this page until exported.</p>
       <div className="grid grid-cols-2 gap-2">
-        <label className="text-[16px] text-white/75">Participant code
-          <input data-pilot-participant value={participant} onChange={(e) => setParticipant(e.target.value.trim())} className="mt-1 min-h-12 w-full rounded-2xl border border-white/20 bg-black/30 px-3 text-[16px] text-white" />
+        <label className="text-[16px] text-fel-white-75">Participant code
+          <input data-pilot-participant value={participant} onChange={(e) => setParticipant(e.target.value.trim())} className="mt-1 min-h-12 w-full rounded-2xl border border-fel-wire-20 bg-fel-backdrop-30 px-3 text-[16px] text-white" />
         </label>
-        <label className="text-[16px] text-white/75">Session
-          <input data-pilot-session value={session} onChange={(e) => setSession(e.target.value.trim())} className="mt-1 min-h-12 w-full rounded-2xl border border-white/20 bg-black/30 px-3 text-[16px] text-white" />
+        <label className="text-[16px] text-fel-white-75">Session
+          <input data-pilot-session value={session} onChange={(e) => setSession(e.target.value.trim())} className="mt-1 min-h-12 w-full rounded-2xl border border-fel-wire-20 bg-fel-backdrop-30 px-3 text-[16px] text-white" />
         </label>
       </div>
-      <label className="block text-[16px] text-white/75">Body mass, kg (optional, for the power columns; not kept)
-        <input data-pilot-mass inputMode="decimal" value={mass} onChange={(e) => setMass(e.target.value)} className="mt-1 min-h-12 w-full rounded-2xl border border-white/20 bg-black/30 px-3 text-[16px] text-white" />
+      <label className="block text-[16px] text-fel-white-75">Body mass, kg (optional, for the power columns; not kept)
+        <input data-pilot-mass inputMode="decimal" value={mass} onChange={(e) => setMass(e.target.value)} className="mt-1 min-h-12 w-full rounded-2xl border border-fel-wire-20 bg-fel-backdrop-30 px-3 text-[16px] text-white" />
       </label>
-      <p data-pilot-count className="text-[16px] text-white/85">{count} trial{count === 1 ? '' : 's'} logged</p>
-      {!okCodes ? <p className="text-[16px] text-white/65">Codes: letters, digits, - and _ only. No names.</p> : null}
+      <p data-pilot-count className="text-[16px] text-fel-white-85">{count} trial{count === 1 ? '' : 's'} logged</p>
+      {!okCodes ? <p className="text-[16px] text-fel-white-65">Codes: letters, digits, - and _ only. No names.</p> : null}
       <div className="flex gap-2">
         <button type="button" data-pilot-export disabled={!okCodes || !count} onClick={exportCsv} className="min-h-12 flex-1 rounded-2xl bg-white px-4 text-[16px] font-black text-black disabled:opacity-40">Export pilot CSV</button>
-        <button type="button" data-pilot-clear disabled={!count} onClick={() => { clearPilot(); logged.current = null; setCount(0); }} className="min-h-12 flex-1 rounded-2xl border border-white/20 px-4 text-[16px] font-bold text-white/85 disabled:opacity-40">Clear</button>
+        <button type="button" data-pilot-clear disabled={!count} onClick={() => { clearPilot(); logged.current = null; setCount(0); }} className="min-h-12 flex-1 rounded-2xl border border-fel-wire-20 px-4 text-[16px] font-bold text-fel-white-85 disabled:opacity-40">Clear</button>
       </div>
     </section>
   );

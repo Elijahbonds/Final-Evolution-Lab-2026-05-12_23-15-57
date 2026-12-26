@@ -28,7 +28,7 @@ export function CameraSprintTimer({ kind, variant, onTime }: {
     return m === null ? null : { test: 'gate', label: variant.replace(/(\d)(yd|m)$/, '$1 $2'), distanceM: m, start: 'go', point: 'torso' };
   }, [kind, variant]);
   const onResult = useCallback((r: RunResult) => setLast(r), []);
-  if (!base) return <p className="text-sm text-white/60" data-camera-timer="unsupported">The camera does not time this drill. Hand-time it.</p>;
+  if (!base) return <p className="text-sm text-fel-white-60" data-camera-timer="unsupported">The camera does not time this drill. Hand-time it.</p>;
   const ok = last?.ok && last.timeS !== null ? last : null;
   return (
     <div className="space-y-3" data-camera-timer={ok ? 'read' : 'ready'}>
@@ -41,7 +41,7 @@ export function CameraSprintTimer({ kind, variant, onTime }: {
           Record {timeWithBand(ok.timeS, ok.sdS)} (camera)
         </button>
       )}
-      <p className="flex items-center gap-1.5 text-[12px] text-white/50"><Video className="h-3.5 w-3.5" /> {ESTIMATE_LINE}</p>
+      <p className="flex items-center gap-1.5 text-[12px] text-fel-white-50"><Video className="h-3.5 w-3.5" /> {ESTIMATE_LINE}</p>
     </div>
   );
 }

@@ -73,7 +73,7 @@ export function SlowMoUpload({ decode, storage, pilot = pilotEnabled() }: { deco
 
   if (!open) {
     return (
-      <button type="button" data-slowmo-open onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-white/20 px-4 text-[16px] font-bold text-white/90">
+      <button type="button" data-slowmo-open onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-fel-wire-20 px-4 text-[16px] font-bold text-fel-white-90">
         <Film aria-hidden className="h-5 w-5" /> Read a slow-motion video
       </button>
     );
@@ -97,11 +97,11 @@ export function SlowMoUpload({ decode, storage, pilot = pilotEnabled() }: { deco
     if (ok) setKeptId(id);
   };
   return (
-    <section data-slowmo className="space-y-3 rounded-3xl border border-white/15 bg-white/[0.04] p-5">
+    <section data-slowmo className="space-y-3 rounded-3xl border border-fel-wire-15 bg-white/[0.04] p-5">
       <h2 className="text-[18px] font-black text-white">Slow-motion jump</h2>
       {phase.kind === 'idle' || phase.kind === 'error' ? (
         <>
-          <ol className="list-decimal space-y-1 pl-5 text-[16px] leading-snug text-white/80">
+          <ol className="list-decimal space-y-1 pl-5 text-[16px] leading-snug text-fel-white-80">
             {SLOWMO_STEPS.map((s) => <li key={s}>{s}</li>)}
           </ol>
           <label className="flex min-h-12 w-full cursor-pointer items-center justify-center rounded-2xl bg-white px-4 text-[16px] font-black text-black">
@@ -113,30 +113,30 @@ export function SlowMoUpload({ decode, storage, pilot = pilotEnabled() }: { deco
       ) : null}
       {phase.kind === 'reading' ? (
         <div data-slowmo-reading className="space-y-2">
-          <p className="text-[16px] text-white/80">Reading every frame on this phone{phase.total ? `: ${phase.done} of ${phase.total}` : '…'}</p>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-white/10"><div className="h-full bg-fel-emerald" style={{ width: `${phase.total ? Math.round((phase.done / phase.total) * 100) : 3}%` }} /></div>
-          <button type="button" onClick={() => abortRef.current?.abort()} className="min-h-12 text-[16px] font-bold text-white/80 underline">Stop</button>
+          <p className="text-[16px] text-fel-white-80">Reading every frame on this phone{phase.total ? `: ${phase.done} of ${phase.total}` : '…'}</p>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-fel-wash-10"><div className="h-full bg-fel-emerald" style={{ width: `${phase.total ? Math.round((phase.done / phase.total) * 100) : 3}%` }} /></div>
+          <button type="button" onClick={() => abortRef.current?.abort()} className="min-h-12 text-[16px] font-bold text-fel-white-80 underline">Stop</button>
         </div>
       ) : null}
       {r && !r.ok ? (
         <>
           <p data-slowmo-refused className="text-[16px] font-bold text-[#FFB020]">{r.why}</p>
-          <button type="button" onClick={() => setPhase({ kind: 'idle' })} className="min-h-12 text-[16px] font-bold text-white/80 underline">Try another video</button>
+          <button type="button" onClick={() => setPhase({ kind: 'idle' })} className="min-h-12 text-[16px] font-bold text-fel-white-80 underline">Try another video</button>
         </>
       ) : null}
       {r?.ok && best ? (
         <>
           <p data-slowmo-best className="text-center text-[40px] font-black leading-none text-white">
             {(shownCm / IN).toFixed(1)} in
-            <span className="ml-2 text-[18px] font-bold text-white/70">±{Math.max(0.1, shownPm / IN).toFixed(1)}</span>
+            <span className="ml-2 text-[18px] font-bold text-fel-white-70">±{Math.max(0.1, shownPm / IN).toFixed(1)}</span>
           </p>
-          <p className="text-center text-[16px] text-white/70">
+          <p className="text-center text-[16px] text-fel-white-70">
             {shownCm.toFixed(1)} cm{manual ? ' · manual frames' : ''} · read at {Math.round(r.fps)} frames a second{r.stretch > 1 ? ` (the video played ${r.stretch}× slow)` : ''}
           </p>
           <p data-slowmo-verified={v?.verified} className="text-center text-[16px] font-bold" style={{ color: v?.verified ? '#00FF9D' : 'rgba(255,255,255,0.7)' }}>
             {v?.verified ? 'Verified jump' : `Not verified: ${BLOCK_WORDS[v?.blocks[0] ?? 'notValid']}`}
           </p>
-          {manual ? <p data-app-read className="text-[16px] text-white/70">The app&apos;s own read, before you moved the frames:</p> : null}
+          {manual ? <p data-app-read className="text-[16px] text-fel-white-70">The app&apos;s own read, before you moved the frames:</p> : null}
           <JumpSessionCard t5={r.t5} source="slowmo" />
           <JumpVelocity t5={r.t5} kin={kin} />
           {clip && reviewing ? (
@@ -144,12 +144,12 @@ export function SlowMoUpload({ decode, storage, pilot = pilotEnabled() }: { deco
               onApply={(m) => { setManual(m); setKeptId(null); if (m && pilot) logCapture({ test: 'slowmo', source: 'video', t5: r.t5, fps: r.fps, stretch: r.stretch, frames: clip.frames, front: r.calibration.front, manual: { index: best.index, read: m } }); }}
               onClose={() => setReviewing(false)} />
           ) : (
-            <button type="button" data-review-open onClick={() => setReviewing(true)} className="min-h-12 w-full rounded-2xl border border-white/20 px-4 text-[16px] font-bold text-white/90">Check the frames</button>
+            <button type="button" data-review-open onClick={() => setReviewing(true)} className="min-h-12 w-full rounded-2xl border border-fel-wire-20 px-4 text-[16px] font-bold text-fel-white-90">Check the frames</button>
           )}
           {keptId ? <p data-slowmo-kept className="text-center text-[16px] font-bold text-fel-emerald">Kept in your history on this phone.</p> : (
             <button type="button" data-slowmo-keep disabled={!store} onClick={keep} className="min-h-12 w-full rounded-2xl bg-white px-4 text-[16px] font-black text-black disabled:opacity-40">Keep in my history on this phone</button>
           )}
-          <button type="button" onClick={() => setPhase({ kind: 'idle' })} className="min-h-12 w-full text-[16px] font-bold text-white/80 underline">Read another video</button>
+          <button type="button" onClick={() => setPhase({ kind: 'idle' })} className="min-h-12 w-full text-[16px] font-bold text-fel-white-80 underline">Read another video</button>
         </>
       ) : null}
     </section>

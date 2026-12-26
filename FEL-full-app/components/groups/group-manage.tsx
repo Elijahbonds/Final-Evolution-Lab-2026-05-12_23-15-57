@@ -30,7 +30,7 @@ export function GroupManage({ view: g, onChanged }: { view: GroupView; onChanged
   const member = (body: Record<string, unknown>) => call('POST', '/members', body).then((ok) => ok && onChanged());
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5" data-group-manage>
+    <section className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4 sm:p-5" data-group-manage>
       <h2 className="fel-heading text-[13px] font-bold uppercase tracking-wide text-white">Members</h2>
       <ul className="mt-2 divide-y divide-white/5">
         {g.members.map((m) => (
@@ -39,11 +39,11 @@ export function GroupManage({ view: g, onChanged }: { view: GroupView; onChanged
             <span className="font-mono text-[12px] uppercase tracking-wider text-fel-dim">{ROLE_LABEL[m.role]}</span>
             {!m.you && g.can.setRole && m.role !== 'owner' && (
               <button disabled={busy} onClick={() => member({ action: 'role', userId: m.userId, role: m.role === 'coach' ? 'member' : 'coach' })}
-                className="min-h-[40px] rounded-lg border border-white/15 px-2.5 text-[12px] text-white/75">{m.role === 'coach' ? 'Make member' : 'Make coach'}</button>
+                className="min-h-[40px] rounded-lg border border-fel-wire-15 px-2.5 text-[12px] text-fel-white-75">{m.role === 'coach' ? 'Make member' : 'Make coach'}</button>
             )}
             {!m.you && g.can.remove && m.role !== 'owner' && (g.me.role === 'owner' || m.role === 'member') && (
               <button disabled={busy} onClick={() => member({ action: 'remove', userId: m.userId })}
-                className="min-h-[40px] rounded-lg border border-white/15 px-2.5 text-[12px] text-white/60">Remove</button>
+                className="min-h-[40px] rounded-lg border border-fel-wire-15 px-2.5 text-[12px] text-fel-white-60">Remove</button>
             )}
           </li>
         ))}
@@ -63,7 +63,7 @@ export function GroupManage({ view: g, onChanged }: { view: GroupView; onChanged
           <label className="block">
             <span className="font-mono text-[12px] uppercase tracking-[0.14em] text-fel-dim">Home court</span>
             <select value={g.homeCourt?.ref ?? ''} disabled={busy} onChange={(e) => call('PATCH', '', { homeCourt: e.target.value || null }).then((ok) => ok && onChanged())}
-              className="mt-1.5 block min-h-[44px] w-full rounded-lg border border-white/15 bg-black/40 px-2 text-[13px] text-white">
+              className="mt-1.5 block min-h-[44px] w-full rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-2 text-[13px] text-white">
               <option value="">None</option>
               {homeCourtOptions().map((o) => <option key={o.ref} value={o.ref}>{o.name}</option>)}
             </select>
@@ -74,7 +74,7 @@ export function GroupManage({ view: g, onChanged }: { view: GroupView; onChanged
       <div className="mt-4 flex flex-wrap gap-2">
         {g.can.leave && (
           <button disabled={busy} onClick={() => member({ action: 'leave' }).then(() => router.push(SQUADS_PATH))}
-            className="min-h-[44px] rounded-lg border border-white/15 px-3 text-[12.5px] font-bold text-white/70">Leave</button>
+            className="min-h-[44px] rounded-lg border border-fel-wire-15 px-3 text-[12.5px] font-bold text-fel-white-70">Leave</button>
         )}
         {g.can.delete && (confirmDelete ? (
           <button disabled={busy} onClick={() => call('DELETE', '').then((ok) => ok && router.push(SQUADS_PATH))}

@@ -12,7 +12,7 @@ export const COACH_SCHEDULE_API = '/api/coach/schedule';
 interface Session { id: string; title: string; startsAt: string; endsAt: string; minutes: number; place: string | null; reaches: string; cancelled: boolean }
 interface Board { available: boolean; sessions?: Session[]; feed?: { on: boolean; path: string | null }; roster?: { id: string; name: string }[]; teams?: { id: string; name: string }[] }
 
-const input = 'min-h-10 w-full min-w-0 rounded-lg border border-white/10 bg-[#0b0d12] px-2 text-sm text-white';
+const input = 'min-h-10 w-full min-w-0 rounded-lg border border-fel-wire-10 bg-[#0b0d12] px-2 text-sm text-white';
 const dayKey = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
@@ -59,15 +59,15 @@ export function CoachCalendar({ api = COACH_SCHEDULE_API }: { api?: string }) {
   };
 
   if (!board) return null;
-  if (!board.available) return <div className="fel-card rounded-xl p-4 text-sm text-white/50" data-calendar-soon><CalendarDays className="mr-2 inline h-4 w-4" />The roster calendar is coming soon.</div>;
+  if (!board.available) return <div className="fel-card rounded-xl p-4 text-sm text-fel-white-50" data-calendar-soon><CalendarDays className="mr-2 inline h-4 w-4" />The roster calendar is coming soon.</div>;
   const live = (board.sessions ?? []).filter((s) => !s.cancelled);
   return (
     <section className="fel-card min-w-0 space-y-3 rounded-xl p-4" data-coach-calendar>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[12px] uppercase tracking-wider text-white/50"><CalendarDays className="h-3.5 w-3.5" /> Calendar · next 4 weeks</div>
+        <div className="flex items-center gap-2 text-[12px] uppercase tracking-wider text-fel-white-50"><CalendarDays className="h-3.5 w-3.5" /> Calendar · next 4 weeks</div>
         {!adding && <button type="button" onClick={() => setAdding(true)} className="flex min-h-10 items-center gap-1 rounded-lg border border-fel-cyan/50 px-3 text-sm text-fel-cyan" data-calendar-new><Plus className="h-4 w-4" /> Session</button>}
       </div>
-      {msg && <p className="break-words text-xs text-white/60" data-calendar-msg>{msg}</p>}
+      {msg && <p className="break-words text-xs text-fel-white-60" data-calendar-msg>{msg}</p>}
       {adding && (
         <div className="space-y-2 rounded-lg bg-white/[0.03] p-3" data-calendar-form>
           <input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} className={input} />
@@ -85,29 +85,29 @@ export function CoachCalendar({ api = COACH_SCHEDULE_API }: { api?: string }) {
           </select>
           <div className="flex gap-2">
             <button type="button" onClick={() => void save()} className="min-h-10 flex-1 rounded-lg bg-fel-cyan/15 text-sm font-medium text-fel-cyan">Add to calendar</button>
-            <button type="button" onClick={() => setAdding(false)} className="min-h-10 rounded-lg border border-white/10 px-3 text-sm text-white/60">Cancel</button>
+            <button type="button" onClick={() => setAdding(false)} className="min-h-10 rounded-lg border border-fel-wire-10 px-3 text-sm text-fel-white-60">Cancel</button>
           </div>
         </div>
       )}
-      {!live.length && !adding && <p className="text-sm text-white/50">Nothing scheduled. Add a practice and your roster sees it on Today.</p>}
+      {!live.length && !adding && <p className="text-sm text-fel-white-50">Nothing scheduled. Add a practice and your roster sees it on Today.</p>}
       {groupByDay(live).map(([day, rows]) => (
         <div key={day} className="space-y-1">
-          <div className="text-[12px] uppercase tracking-wider text-white/50">{day}</div>
+          <div className="text-[12px] uppercase tracking-wider text-fel-white-50">{day}</div>
           {rows.map((s) => (
-            <div key={s.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-white/8 bg-white/[0.02] px-2 py-1.5 text-xs" data-calendar-session>
-              <span className="min-w-0 break-words text-white">{time(s.startsAt)}–{time(s.endsAt)} · {s.title}<span className="text-white/50"> · {s.reaches}{s.place ? ` · ${s.place}` : ''}</span></span>
-              <button type="button" onClick={() => void post({ action: 'cancel', id: s.id }).then(load)} className="min-h-9 shrink-0 rounded-md border border-white/15 px-2 text-white/55">Cancel</button>
+            <div key={s.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-fel-wire-8 bg-white/[0.02] px-2 py-1.5 text-xs" data-calendar-session>
+              <span className="min-w-0 break-words text-white">{time(s.startsAt)}–{time(s.endsAt)} · {s.title}<span className="text-fel-white-50"> · {s.reaches}{s.place ? ` · ${s.place}` : ''}</span></span>
+              <button type="button" onClick={() => void post({ action: 'cancel', id: s.id }).then(load)} className="min-h-9 shrink-0 rounded-md border border-fel-wire-15 px-2 text-fel-white-55">Cancel</button>
             </div>
           ))}
         </div>
       ))}
-      <div className="flex flex-wrap items-center gap-2 border-t border-white/8 pt-2 text-xs">
+      <div className="flex flex-wrap items-center gap-2 border-t border-fel-wire-8 pt-2 text-xs">
         {board.feed?.on ? (
           <>
-            <button type="button" onClick={() => void copyFeed()} className="flex min-h-9 items-center gap-1 rounded-md border border-white/15 px-2 text-white/70"><Copy className="h-3.5 w-3.5" /> Copy calendar link (.ics)</button>
-            <button type="button" onClick={() => void feed('feed_reset')} className="min-h-9 rounded-md border border-white/10 px-2 text-white/50">Reset link</button>
+            <button type="button" onClick={() => void copyFeed()} className="flex min-h-9 items-center gap-1 rounded-md border border-fel-wire-15 px-2 text-fel-white-70"><Copy className="h-3.5 w-3.5" /> Copy calendar link (.ics)</button>
+            <button type="button" onClick={() => void feed('feed_reset')} className="min-h-9 rounded-md border border-fel-wire-10 px-2 text-fel-white-50">Reset link</button>
           </>
-        ) : <button type="button" onClick={() => void feed('feed_on')} className="min-h-9 rounded-md border border-white/15 px-2 text-white/70" data-calendar-feed-on>Get a calendar link (.ics)</button>}
+        ) : <button type="button" onClick={() => void feed('feed_on')} className="min-h-9 rounded-md border border-fel-wire-15 px-2 text-fel-white-70" data-calendar-feed-on>Get a calendar link (.ics)</button>}
       </div>
     </section>
   );

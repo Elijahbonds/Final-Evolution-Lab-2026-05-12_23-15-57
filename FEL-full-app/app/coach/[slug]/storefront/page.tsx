@@ -59,25 +59,25 @@ export default async function CoachStorefrontPage({ params }: { params: { slug: 
         </div>
       )}
       <Title>{instructor.displayName}</Title>
-      {instructor.headline && <p className="mt-2 text-base text-white/80">{instructor.headline}</p>}
-      {instructor.bio && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-white/70">{instructor.bio}</p>}
+      {instructor.headline && <p className="mt-2 text-base text-fel-white-80">{instructor.headline}</p>}
+      {instructor.bio && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-fel-white-70">{instructor.bio}</p>}
       {specialties.length > 0 && (
         <section className="mt-6" data-storefront-specialties>
-          <h2 className="text-sm font-bold uppercase tracking-wide text-white/80">{C.specialties}</h2>
-          <ul className="mt-2 flex flex-wrap gap-2 text-sm">{specialties.map((s) => <li key={s} className="rounded-full border border-white/15 px-3 py-1 text-white/80">{s}</li>)}</ul>
+          <h2 className="text-sm font-bold uppercase tracking-wide text-fel-white-80">{C.specialties}</h2>
+          <ul className="mt-2 flex flex-wrap gap-2 text-sm">{specialties.map((s) => <li key={s} className="rounded-full border border-fel-wire-15 px-3 py-1 text-fel-white-80">{s}</li>)}</ul>
         </section>
       )}
       {offers.length > 0 && (
         <section className="mt-8" data-storefront-offers>
-          <h2 className="text-sm font-bold uppercase tracking-wide text-white/80">{C.offersHeading}</h2>
-          <p className="mt-1 text-xs text-white/50">{C.offersAdult}</p>
+          <h2 className="text-sm font-bold uppercase tracking-wide text-fel-white-80">{C.offersHeading}</h2>
+          <p className="mt-1 text-xs text-fel-white-50">{C.offersAdult}</p>
           <ul className="mt-3 space-y-3">
             {offers.map((o) => (
-              <li key={o.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4" data-storefront-offer={o.id}>
-                <p className="text-xs font-semibold uppercase tracking-wider text-white/50">{o.kindLabel}</p>
+              <li key={o.id} className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4" data-storefront-offer={o.id}>
+                <p className="text-xs font-semibold uppercase tracking-wider text-fel-white-50">{o.kindLabel}</p>
                 <p className="mt-1 text-base font-bold">{o.title}</p>
-                {o.summary && <p className="mt-1 text-sm text-white/70">{o.summary}</p>}
-                <ul className="mt-2 list-disc pl-5 text-sm text-white/70">{o.includes.map((x) => <li key={x}>{x}</li>)}</ul>
+                {o.summary && <p className="mt-1 text-sm text-fel-white-70">{o.summary}</p>}
+                <ul className="mt-2 list-disc pl-5 text-sm text-fel-white-70">{o.includes.map((x) => <li key={x}>{x}</li>)}</ul>
               </li>
             ))}
           </ul>
@@ -85,10 +85,10 @@ export default async function CoachStorefrontPage({ params }: { params: { slug: 
       )}
       {checkins.length > 0 && (
         <section className="mt-8" data-storefront-checkins>
-          <h2 className="text-sm font-bold uppercase tracking-wide text-white/80">{C.checkinsHeading}</h2>
+          <h2 className="text-sm font-bold uppercase tracking-wide text-fel-white-80">{C.checkinsHeading}</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {checkins.map((c) => (
-              <li key={c.id} className="text-white/75" data-storefront-checkin={c.id}>
+              <li key={c.id} className="text-fel-white-75" data-storefront-checkin={c.id}>
                 <span className="font-bold text-white">{c.title}</span> · {c.cadenceLabel} · {c.questions} question{c.questions === 1 ? '' : 's'}
               </li>
             ))}

@@ -90,6 +90,56 @@ export const TAILWIND_FEL = {
   'violet-text': COLOR.violetText, 'indigo-text': COLOR.indigoText,
 } as const;
 
+/**
+ * THE SEE-THROUGH SCALE (owner 2026-12-26: "Yes, exact-match tokens"). White and black at an alpha, as tokens.
+ *
+ * About 5,400 classes were `text-white/60`, `bg-white/5`, `border-white/10`, `bg-black/60`: a colour by hand each time,
+ * with no name. These are the same values, named by what they are for. NOTHING IS ROUNDED: a step exists only because
+ * that exact alpha was already in use at least 20 times, so `border-white/6` did not become `/5`; it is its own step.
+ * An alpha that is not a step here has no token and stays written by hand until the owner picks a step for it.
+ *
+ *   white     see-through white as TEXT. The lowest step is 50: white under 50 % is under 4.5:1 on the ink.
+ *   wash      see-through white as a FILL: a faint surface, a hover, a pressed chip.
+ *   wire      see-through white as a LINE: a hairline, a card edge, a divider.
+ *   backdrop  see-through black as a FILL: a scrim under a sheet, a caption plate over a picture, an inset well.
+ *
+ * The number is the alpha in percent. It is in the name for a reason beyond honesty: Tailwind 3.3 writes same-property
+ * classes in class-name order, so `fel-wash-10` sorts before `fel-wash-5` exactly as `white/10` sorts before `white/5`,
+ * and the family names are chosen to sort after (white, wash, wire) or before (backdrop) every other fel-* colour, as
+ * `white` and `black` do. STYLE_GUIDE.md section 1, "The trap".
+ */
+export const SEE_THROUGH = {
+  white: { rgb: '255 255 255', steps: [50, 55, 60, 65, 70, 75, 80, 85, 90] },
+  wash: { rgb: '255 255 255', steps: [5, 10, 15] },
+  wire: { rgb: '255 255 255', steps: [5, 6, 8, 10, 15, 20, 25, 30] },
+  backdrop: { rgb: '0 0 0', steps: [30, 40, 50, 60, 70, 75, 80] },
+} as const;
+
+export type SeeThroughFamily = keyof typeof SEE_THROUGH;
+
+/** The Tailwind property each family is for, and the hand-written colour it names (`text-white/60` is `text-fel-white-60`). */
+export const SEE_THROUGH_USE: Record<SeeThroughFamily, { property: 'text' | 'bg' | 'border'; raw: 'white' | 'black' }> = {
+  white: { property: 'text', raw: 'white' },
+  wash: { property: 'bg', raw: 'white' },
+  wire: { property: 'border', raw: 'white' },
+  backdrop: { property: 'bg', raw: 'black' },
+};
+
+/** A see-through token's CSS value, written exactly as Tailwind writes `white/NN`: `rgb(255 255 255 / 0.6)`. */
+export const seeThrough = (family: SeeThroughFamily, step: number): string => `rgb(${SEE_THROUGH[family].rgb} / ${String(step / 100)})`;
+
+/**
+ * The see-through scale as `fel-*` classes: `text-fel-white-60`, `bg-fel-wash-5`, `border-fel-wire-10`, `bg-fel-backdrop-60`.
+ * The alpha is in the value, so these take NO opacity modifier (a `/80` written after `text-fel-white-60` would be white at 80 %
+ * under the wrong name; lib/design/see-through.test.ts fails one).
+ */
+export const TAILWIND_FEL_SEE_THROUGH: Record<string, string> = Object.fromEntries(
+  (Object.keys(SEE_THROUGH) as SeeThroughFamily[]).flatMap((f) => SEE_THROUGH[f].steps.map((n) => [`${f}-${n}`, seeThrough(f, n)])),
+);
+
+/** Every `fel-*` colour class: the solid tokens and the see-through scale. tailwind.config.ts reads this. */
+export const TAILWIND_FEL_ALL: Record<string, string> = { ...TAILWIND_FEL, ...TAILWIND_FEL_SEE_THROUGH };
+
 /** The focus ring every keyboard, pad and remote stop draws (2.4.7, and visible on every surface: 1.4.11's 3:1). */
 export const FOCUS_RING = { width: 2, offset: 2, color: COLOR.focus } as const;
 

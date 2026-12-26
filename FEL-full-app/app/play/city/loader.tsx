@@ -15,9 +15,9 @@ const Stage = dynamicImport(() => import('./stage').then((m) => ({ default: m.Ci
 export function CityComingSoon() {
   return (
     <div data-testid="city-coming-soon" className="flex min-h-[100dvh] items-center justify-center bg-black p-4 text-white">
-      <div className="w-full max-w-sm rounded-2xl border border-white/15 bg-white/5 p-5 text-center">
+      <div className="w-full max-w-sm rounded-2xl border border-fel-wire-15 bg-fel-wash-5 p-5 text-center">
         <p className="text-lg font-bold">Lanternside is coming soon</p>
-        <p className="mt-2 text-base text-white/80">The city is still being built. Venice Beach, its west side, is open now.</p>
+        <p className="mt-2 text-base text-fel-white-80">The city is still being built. Venice Beach, its west side, is open now.</p>
         <Link href="/play/venice" data-testid="city-to-venice" className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#facc15] px-4 text-base font-bold text-black">Go to Venice Beach</Link>
       </div>
     </div>
@@ -34,7 +34,7 @@ export function CityLoader({ signedIn, flags }: { signedIn: boolean; flags?: Ser
       {on === true && <Stage signedIn={signedIn} flags={flags} />}
       {on === false && <CityComingSoon />}
       <Link href="/play" data-testid="city-back" aria-label="Back to Play"
-        className="fixed left-3 top-3 z-20 inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-black/60 px-3 text-base font-bold text-white">
+        className="fixed left-3 top-3 z-20 inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">
         <ChevronLeft aria-hidden className="h-5 w-5" /> Play
       </Link>
     </>

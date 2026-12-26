@@ -26,11 +26,11 @@ export function ReadinessTodayLine({ note, api }: { note: TodayReadinessNote | u
         <div className="flex items-center gap-2">
           <span className={`rounded-lg border px-2.5 py-1 text-sm font-bold ${BAND_STYLE[note.band]}`}>Readiness: {note.label}</span>
         </div>
-        <p className="text-sm text-white/85">{note.line}</p>
-        {note.next && <p className="text-sm text-white/70">{note.next}</p>}
+        <p className="text-sm text-fel-white-85">{note.line}</p>
+        {note.next && <p className="text-sm text-fel-white-70">{note.next}</p>}
         {note.eased.length > 0 && (
-          <ul className="space-y-0.5 text-xs text-white/60" data-readiness-eased>
-            {note.eased.map((e) => <li key={e.id}><span className="text-white/80">{e.name}:</span> {e.what}</li>)}
+          <ul className="space-y-0.5 text-xs text-fel-white-60" data-readiness-eased>
+            {note.eased.map((e) => <li key={e.id}><span className="text-fel-white-80">{e.name}:</span> {e.what}</li>)}
           </ul>
         )}
       </div>
@@ -38,7 +38,7 @@ export function ReadinessTodayLine({ note, api }: { note: TodayReadinessNote | u
   }
   if (door !== 'show') return null;
   return (
-    <Link href={READINESS_PAGE} className="fel-card flex items-center gap-3 rounded-xl p-3 text-sm text-white/80" data-readiness-door>
+    <Link href={READINESS_PAGE} className="fel-card flex items-center gap-3 rounded-xl p-3 text-sm text-fel-white-80" data-readiness-door>
       <Activity className="h-4 w-4 shrink-0 text-fel-cyan" />
       <span>Take today&apos;s 30-second jump check before you train.</span>
     </Link>

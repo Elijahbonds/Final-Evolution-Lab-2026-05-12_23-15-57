@@ -47,21 +47,21 @@ export function CoachSetup({ adult }: { adult: boolean }) {
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6 pb-28" data-coach-setup data-coach-setup-steps={steps.length}>
       <Title>{C.heading}</Title>
-      <p className="mt-2 text-[13.5px] leading-snug text-white/60">{C.intro}</p>
+      <p className="mt-2 text-[13.5px] leading-snug text-fel-white-60">{C.intro}</p>
 
       <ol className="mt-5 space-y-3">
         {steps.map((s, i) => {
           const ok = done.has(s.id);
           const open = i === at;
           return (
-            <li key={s.id} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4" data-coach-setup-step={s.id} data-done={ok ? 'true' : 'false'}>
+            <li key={s.id} className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4" data-coach-setup-step={s.id} data-done={ok ? 'true' : 'false'}>
               <div className="flex gap-3">
-                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full font-mono text-[12px] font-bold ${ok ? 'bg-fel-emerald text-black' : 'border border-white/25 text-white/70'}`}>
+                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full font-mono text-[12px] font-bold ${ok ? 'bg-fel-emerald text-black' : 'border border-fel-wire-25 text-fel-white-70'}`}>
                   {ok ? <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
                 </span>
                 <span className="min-w-0">
                   <span className="block text-[13.5px] font-bold text-white">{s.title}</span>
-                  <span className="mt-0.5 block text-[12.5px] leading-snug text-white/60">{s.line}</span>
+                  <span className="mt-0.5 block text-[12.5px] leading-snug text-fel-white-60">{s.line}</span>
                 </span>
               </div>
               {open && (
@@ -79,7 +79,7 @@ export function CoachSetup({ adult }: { adult: boolean }) {
       </ol>
 
       {finished && (
-        <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5" data-coach-setup-done>
+        <section className="mt-5 rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5" data-coach-setup-done>
           <p className="text-[13.5px] text-white">{C.done}</p>
           <Link href="/coach" className="mt-3 inline-block text-[12.5px] font-bold text-[#F5C518] underline">Coach page</Link>
         </section>
@@ -89,7 +89,7 @@ export function CoachSetup({ adult }: { adult: boolean }) {
 }
 
 function Skip({ onClick }: { onClick: () => void }) {
-  return <button type="button" onClick={onClick} data-coach-setup-skip className={`${btn} border border-white/20 text-white/80`}>Skip for now</button>;
+  return <button type="button" onClick={onClick} data-coach-setup-skip className={`${btn} border border-fel-wire-20 text-white/80`}>Skip for now</button>;
 }
 
 function BrandStep({ onNext }: { onNext: (completed: boolean) => void }) {
@@ -108,11 +108,11 @@ function BrandStep({ onNext }: { onNext: (completed: boolean) => void }) {
   };
   return (
     <div className="space-y-3" data-coach-setup-brand>
-      <label className="block text-[12.5px] text-white/70">Coaching name
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="mt-1 block w-full rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-sm text-white" />
+      <label className="block text-[12.5px] text-fel-white-70">Coaching name
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="mt-1 block w-full rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 py-2 text-sm text-white" />
       </label>
-      <label className="block text-[12.5px] text-white/70">Accent colour
-        <input value={accent} onChange={(e) => setAccent(e.target.value)} maxLength={7} className="mt-1 block w-32 rounded-lg border border-white/15 bg-black/40 px-3 py-2 font-mono text-sm text-white" />
+      <label className="block text-[12.5px] text-fel-white-70">Accent colour
+        <input value={accent} onChange={(e) => setAccent(e.target.value)} maxLength={7} className="mt-1 block w-32 rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 py-2 font-mono text-sm text-white" />
       </label>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={save} disabled={busy} className={`${btn} text-black disabled:opacity-60`} style={{ background: ACCENT }}>
@@ -130,9 +130,9 @@ function OfferStep({ adult, picked, onPick, onNext }: { adult: boolean; picked: 
     <div className="space-y-2" data-coach-setup-offers>
       {offerTemplatesFor({ adult }).map((t) => (
         <button key={t.id} type="button" onClick={() => onPick(t)} data-offer-template={t.id} aria-pressed={picked?.id === t.id}
-          className={`block w-full rounded-xl border px-4 py-3 text-left ${picked?.id === t.id ? 'border-fel-cyan bg-fel-cyan/10' : 'border-white/15'}`}>
+          className={`block w-full rounded-xl border px-4 py-3 text-left ${picked?.id === t.id ? 'border-fel-cyan bg-fel-cyan/10' : 'border-fel-wire-15'}`}>
           <span className="block text-[13.5px] font-bold text-white">{t.label}</span>
-          <span className="mt-0.5 block text-[12.5px] leading-snug text-white/60">{t.line}</span>
+          <span className="mt-0.5 block text-[12.5px] leading-snug text-fel-white-60">{t.line}</span>
         </button>
       ))}
       <div className="flex flex-wrap gap-2 pt-1">
@@ -163,20 +163,20 @@ function PriceStep({ adult, offer, onNext }: { adult: boolean; offer: OfferTempl
   if (saved) {
     return (
       <div data-coach-setup-price-saved>
-        <p className="text-[12.5px] text-white/70">{C.priceSaved}</p>
+        <p className="text-[12.5px] text-fel-white-70">{C.priceSaved}</p>
         <button type="button" onClick={() => onNext(true)} className={`${btn} mt-3 text-black`} style={{ background: ACCENT }}>Next</button>
       </div>
     );
   }
   return (
     <div className="space-y-3" data-coach-setup-price>
-      <p className="text-[12.5px] text-white/60">{C.priceNote}</p>
+      <p className="text-[12.5px] text-fel-white-60">{C.priceNote}</p>
       {offer ? (
-        <label className="block text-[12.5px] text-white/70">{offer.label} price (USD{offer.kind === 'monthly' ? ', per month' : ''})
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} inputMode="decimal" placeholder="49" className="mt-1 block w-32 rounded-lg border border-white/15 bg-black/40 px-3 py-2 font-mono text-sm text-white" />
+        <label className="block text-[12.5px] text-fel-white-70">{offer.label} price (USD{offer.kind === 'monthly' ? ', per month' : ''})
+          <input value={typed} onChange={(e) => setTyped(e.target.value)} inputMode="decimal" placeholder="49" className="mt-1 block w-32 rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 py-2 font-mono text-sm text-white" />
         </label>
       ) : (
-        <p className="text-[12.5px] text-white/60">Pick an offer template first, or leave the price for later.</p>
+        <p className="text-[12.5px] text-fel-white-60">Pick an offer template first, or leave the price for later.</p>
       )}
       <div className="flex flex-wrap gap-2">
         {offer && (
@@ -184,7 +184,7 @@ function PriceStep({ adult, offer, onNext }: { adult: boolean; offer: OfferTempl
             {busy && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />} Save as a draft
           </button>
         )}
-        <button type="button" onClick={() => onNext(false)} data-coach-setup-price-later className={`${btn} border border-white/20 text-white/80`}>{C.priceLater}</button>
+        <button type="button" onClick={() => onNext(false)} data-coach-setup-price-later className={`${btn} border border-fel-wire-20 text-white/80`}>{C.priceLater}</button>
       </div>
       {error && <p role="alert" className="text-xs text-[#FF8FA8]">{error}</p>}
     </div>
@@ -206,15 +206,15 @@ function ProgramStep({ onNext }: { onNext: (completed: boolean) => void }) {
     <div className="space-y-3" data-coach-setup-program>
       <ul className="space-y-1.5">
         {templates.map((t) => (
-          <li key={t.id} data-program-template={t.id} className="text-[12.5px] leading-snug text-white/75">
+          <li key={t.id} data-program-template={t.id} className="text-[12.5px] leading-snug text-fel-white-75">
             <span className="font-bold text-white">{t.name}</span> · {templateShapeLine(t)}
           </li>
         ))}
       </ul>
-      <p className="text-[12.5px] text-white/60">{C.programDone}</p>
+      <p className="text-[12.5px] text-fel-white-60">{C.programDone}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => onNext(true)} className={`${btn} text-black`} style={{ background: ACCENT }}>Got it</button>
-        <Link href="/coach" className={`${btn} border border-white/20 text-white`}>Coach page</Link>
+        <Link href="/coach" className={`${btn} border border-fel-wire-20 text-white`}>Coach page</Link>
       </div>
     </div>
   );

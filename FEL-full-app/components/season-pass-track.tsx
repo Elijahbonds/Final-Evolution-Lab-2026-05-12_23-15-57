@@ -115,7 +115,7 @@ export function SeasonPassTrack() {
         <h3 className="fel-heading text-2xl font-bold text-white">SEASON PASS</h3>
         <span className="font-mono text-xs text-fel-gold">{state.season.name}</span>
         {dleft != null && (
-          <span className="ml-auto font-mono text-[12px] text-white/50">{dleft} days left</span>
+          <span className="ml-auto font-mono text-[12px] text-fel-white-50">{dleft} days left</span>
         )}
       </div>
 
@@ -134,10 +134,10 @@ export function SeasonPassTrack() {
 
       <div className="mt-4 flex items-center gap-3">
         <span className="fel-heading text-lg font-bold text-fel-gold">T{state.tier ?? 0}</span>
-        <div className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
+        <div className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-fel-wash-10">
           <div className="h-full rounded-full bg-gradient-to-r from-fel-gold to-fel-crimson" style={{ width: `${pct}%` }} />
         </div>
-        <span className="font-mono text-[12px] text-white/50">{state.into ?? 0}/{state.need ?? 0} XP</span>
+        <span className="font-mono text-[12px] text-fel-white-50">{state.into ?? 0}/{state.need ?? 0} XP</span>
       </div>
 
       {/* IMPROVE (2026-10-06, owner decision): today's three goals — each one done adds season XP to the bar above */}
@@ -146,20 +146,20 @@ export function SeasonPassTrack() {
           <div className="flex items-center gap-2">
             <Target className="h-4 w-4 text-[#FF7A2F]" />
             <span className="fel-heading text-sm font-bold text-fel-ember">TODAY&apos;S GOALS</span>
-            <span className="font-mono text-[12px] text-white/50">+{QUEST_SEASON_XP} season XP each</span>
-            {goalsHours != null && <span className="ml-auto font-mono text-[12px] text-white/50">new goals in {goalsHours}h</span>}
+            <span className="font-mono text-[12px] text-fel-white-50">+{QUEST_SEASON_XP} season XP each</span>
+            {goalsHours != null && <span className="ml-auto font-mono text-[12px] text-fel-white-50">new goals in {goalsHours}h</span>}
           </div>
           <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {goals.map((g) => (
-              <li key={g.id} data-goal={g.id} data-goal-state={g.done ? 'done' : 'open'} className="rounded-md border border-white/10 bg-black/20 px-2.5 py-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-white/90">
+              <li key={g.id} data-goal={g.id} data-goal-state={g.done ? 'done' : 'open'} className="rounded-md border border-fel-wire-10 bg-black/20 px-2.5 py-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-fel-white-90">
                   {g.done && <Check className="h-3.5 w-3.5 shrink-0 text-[#00FF9D]" />}
                   <span className="truncate">{g.text}</span>
                 </div>
-                <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/10">
+                <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-fel-wash-10">
                   <div className="h-full rounded-full" style={{ width: `${Math.round((g.progress / g.target) * 100)}%`, background: g.done ? '#00FF9D' : '#FF7A2F' }} />
                 </div>
-                <div className="mt-1 font-mono text-[12px] text-white/50">{g.done ? 'Done' : `${g.progress}/${g.target} · ${goalRemaining(g)} to go`}</div>
+                <div className="mt-1 font-mono text-[12px] text-fel-white-50">{g.done ? 'Done' : `${g.progress}/${g.target} · ${goalRemaining(g)} to go`}</div>
               </li>
             ))}
           </ul>
@@ -172,9 +172,9 @@ export function SeasonPassTrack() {
           <div className="flex items-center gap-2">
             <Gift className="h-4 w-4 text-[#00FF9D]" />
             <span className="fel-heading text-sm font-bold text-fel-emerald">FREE LANE</span>
-            <span className="ml-auto font-mono text-[12px] text-white/50">{freeCount} unlocked</span>
+            <span className="ml-auto font-mono text-[12px] text-fel-white-50">{freeCount} unlocked</span>
           </div>
-          <p className="mt-2 text-xs text-white/50">
+          <p className="mt-2 text-xs text-fel-white-50">
             LC drops + common cosmetics as you climb tiers. Earn season XP from every mode.
           </p>
         </div>
@@ -184,11 +184,11 @@ export function SeasonPassTrack() {
           <div className="flex items-center gap-2">
             <Star className="h-4 w-4 text-[#A855F7]" />
             <span className="fel-heading text-sm font-bold text-fel-violet-text">PRO LANE</span>
-            <span className="ml-auto font-mono text-[12px] text-white/50">
+            <span className="ml-auto font-mono text-[12px] text-fel-white-50">
               {state.hasPro ? `${proCount} unlocked` : 'locked'}
             </span>
           </div>
-          <p className="mt-2 text-xs text-white/50">
+          <p className="mt-2 text-xs text-fel-white-50">
             Rare + legendary cosmetics each tier. Purely cosmetic — never pay-to-win.
             {!state.hasPro && ' Unlocking back-fills every tier you have already climbed.'}
           </p>

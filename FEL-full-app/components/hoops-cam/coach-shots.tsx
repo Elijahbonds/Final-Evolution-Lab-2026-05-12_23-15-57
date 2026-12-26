@@ -27,22 +27,22 @@ interface CoachAnswer {
   teams?: { id: string; name: string }[];
 }
 
-const card = 'rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5';
+const card = 'rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4 sm:p-5';
 const h2 = 'fel-heading text-[13px] font-bold uppercase tracking-wide text-white';
 
 export function AthleteChart({ shots, days }: { shots: AthleteShots; days: number }) {
   if (!shots.total.taken) {
-    return <p className="text-[13px] text-white/60" data-coach-shots-empty>{shots.dribble ? `No shots in the last ${days} days.` : `Nothing tracked in the last ${days} days.`}{dribbleLine(shots)}</p>;
+    return <p className="text-[13px] text-fel-white-60" data-coach-shots-empty>{shots.dribble ? `No shots in the last ${days} days.` : `Nothing tracked in the last ${days} days.`}{dribbleLine(shots)}</p>;
   }
   return (
     <div className="space-y-3" data-coach-shots-athlete>
       <div className="flex items-baseline justify-between gap-3">
         <div className="text-2xl font-black tabular-nums text-white" data-coach-shots-total>{shots.total.made}/{shots.total.taken} · {pctText(shots.total.made, shots.total.taken)}</div>
-        <div className="text-[12px] text-white/60">{shots.sessions} session{shots.sessions === 1 ? '' : 's'}{shots.lastDay ? ` · last ${shots.lastDay.slice(5)}` : ''}</div>
+        <div className="text-[12px] text-fel-white-60">{shots.sessions} session{shots.sessions === 1 ? '' : 's'}{shots.lastDay ? ` · last ${shots.lastDay.slice(5)}` : ''}</div>
       </div>
       <ShotChart shots={shots.dots} zones={shots.zones} total={shots.total} noSpot={shots.noSpot} />
       {shots.trend.length > 1 && <MakeTrend days={shots.trend} />}
-      {shots.dribble && <p className="text-[12px] text-white/60" data-coach-shots-dribble>{dribbleLine(shots).trim()}</p>}
+      {shots.dribble && <p className="text-[12px] text-fel-white-60" data-coach-shots-dribble>{dribbleLine(shots).trim()}</p>}
     </div>
   );
 }
@@ -54,7 +54,7 @@ function Picker({ items, value, onPick, label }: { items: { id: string; name: st
     <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
       {items.map((m) => (
         <button key={m.id} type="button" aria-pressed={value === m.id} onClick={() => onPick(m.id)} data-coach-shots-pick={m.id}
-          className={`${K.chip} ${value === m.id ? K.chipOn : ''}`}>{m.name}{m.n != null ? <span className="ml-1 tabular-nums text-white/60">{m.n}</span> : null}</button>
+          className={`${K.chip} ${value === m.id ? K.chipOn : ''}`}>{m.name}{m.n != null ? <span className="ml-1 tabular-nums text-fel-white-60">{m.n}</span> : null}</button>
       ))}
     </div>
   );
@@ -80,10 +80,10 @@ export function TeamShots({ teamId, api = COACH_SHOTS_API, framed = true }: { te
       {framed && <h2 className={h2}>Shot charts · {t.days} days</h2>}
       <div className={framed ? 'mt-3 space-y-3' : 'space-y-3'}>
         {t.members.length ? <Picker items={t.members.map((x) => ({ id: x.id, name: x.name, n: x.shots.total.taken }))} value={pick} onPick={setPick} label="Athlete" />
-          : <p className="text-[13px] text-white/60">No athlete shares measured numbers yet.</p>}
+          : <p className="text-[13px] text-fel-white-60">No athlete shares measured numbers yet.</p>}
         {m && <AthleteChart shots={m.shots} days={t.days ?? 14} />}
-        {!!t.hidden && <p className="text-[12px] text-white/50" data-team-shots-hidden>{t.hidden} not sharing measured numbers.</p>}
-        {!!t.members.length && <p className="text-[12px] text-white/50">{COACH_LINE}</p>}
+        {!!t.hidden && <p className="text-[12px] text-fel-white-50" data-team-shots-hidden>{t.hidden} not sharing measured numbers.</p>}
+        {!!t.members.length && <p className="text-[12px] text-fel-white-50">{COACH_LINE}</p>}
       </div>
     </section>
   );
@@ -100,7 +100,7 @@ export function CoachShots({ api = COACH_SHOTS_API }: { api?: string }) {
   }).catch(() => setB({ available: false })), [api]);
   useEffect(() => { void load(); }, [load]);
 
-  if (!b) return <p className="text-sm text-white/50">Loading…</p>;
+  if (!b) return <p className="text-sm text-fel-white-50">Loading…</p>;
   // EVERY-SCREEN P1: the notice, then a way on (it was the notice alone: only the tab bar led anywhere)
   if (!b.available) return <div data-coach-shots-dark><p className={`${card} ${lineSize(COACH_DARK_LINE)} text-white/70`}>{COACH_DARK_LINE}</p><DarkInstead links={[{ href: '/coach', label: 'Back to Coach' }, { href: '/train/shots', label: 'Track shots yourself' }]} /></div>;
   const shared = (b.athletes ?? []).filter((a) => a.shares);
@@ -111,10 +111,10 @@ export function CoachShots({ api = COACH_SHOTS_API }: { api?: string }) {
       <section className={card} data-coach-shots-clients>
         <h2 className={h2}>Clients · {b.days} days</h2>
         <div className="mt-3 space-y-3">
-          {!b.athletes?.length && <p className="text-[13px] text-white/60">No clients yet.</p>}
+          {!b.athletes?.length && <p className="text-[13px] text-fel-white-60">No clients yet.</p>}
           {!!shared.length && <Picker items={shared.map((x) => ({ id: x.id, name: x.name.split(' ')[0], n: x.shots?.total.taken ?? 0 }))} value={pick} onPick={setPick} label="Client" />}
           {a?.shots && <AthleteChart shots={a.shots} days={b.days ?? 28} />}
-          {!!others.length && <p className="text-[12px] text-white/50" data-coach-shots-others>{others.map((x) => x.name.split(' ')[0]).join(', ')}: {NOT_SHARED_LINE.toLowerCase()}</p>}
+          {!!others.length && <p className="text-[12px] text-fel-white-50" data-coach-shots-others>{others.map((x) => x.name.split(' ')[0]).join(', ')}: {NOT_SHARED_LINE.toLowerCase()}</p>}
         </div>
       </section>
       {!!b.teams?.length && (
@@ -126,7 +126,7 @@ export function CoachShots({ api = COACH_SHOTS_API }: { api?: string }) {
           </div>
         </section>
       )}
-      <p className="text-[12px] text-white/50">{COACH_LINE}</p>
+      <p className="text-[12px] text-fel-white-50">{COACH_LINE}</p>
     </div>
   );
 }

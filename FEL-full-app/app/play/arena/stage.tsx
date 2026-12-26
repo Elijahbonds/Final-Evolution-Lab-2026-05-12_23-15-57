@@ -108,16 +108,16 @@ export function ArenaStage({ signedIn }: { signedIn: boolean }) {
     <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" aria-label="Physics Arena: basketball one on one on real physics" tabIndex={0} />
       {/* LANG-PASS L1: a friendly line and a tap to try again; the raw error goes to the console only */}
-      {err && <button type="button" role="alert" onClick={() => window.location.reload()} className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-black/80 p-3 text-left text-base">{friendlyLoadError('The arena')}</button>}
-      {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-white/80">Building the arena…</p>}
+      {err && <button type="button" role="alert" onClick={() => window.location.reload()} className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-fel-backdrop-80 p-3 text-left text-base">{friendlyLoadError('The arena')}</button>}
+      {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-fel-white-80">Building the arena…</p>}
       {phase === 'playing' && (
         <>
-          <div data-testid="arena-score" className="absolute right-3 top-3 z-10 rounded-full bg-black/60 px-4 py-2 text-base font-bold tabular-nums">
+          <div data-testid="arena-score" className="absolute right-3 top-3 z-10 rounded-full bg-fel-backdrop-60 px-4 py-2 text-base font-bold tabular-nums">
             {sport?.id === 'threepoint'
               ? <><span className="sr-only">Points, then seconds left: </span>{String(hud.arenaScore ?? '0')} · {String(hud.arenaClock ?? 60)}s</>
               : <><span className="sr-only">Score, you then rival: </span>{String(hud.arenaScore ?? '0–0')}</>}
           </div>
-          <nav aria-label="Arena sport" className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 gap-1 rounded-full bg-black/60 p-1">
+          <nav aria-label="Arena sport" className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 gap-1 rounded-full bg-fel-backdrop-60 p-1">
             {shownSports().map((x) => (
               <a key={x.id} href={`${ARENA_HREF}?sport=${x.id}`} aria-current={sport?.id === x.id ? 'page' : undefined} aria-label={x.label}
                 className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-2.5 text-base font-bold sm:px-3 ${sport?.id === x.id ? 'bg-white text-black' : 'text-white'}`}>
@@ -127,16 +127,16 @@ export function ArenaStage({ signedIn }: { signedIn: boolean }) {
           </nav>
           {pov && (
             <button type="button" data-testid="arena-pov" onClick={toggleView} aria-pressed={inPov}
-              className="absolute right-3 top-[3.75rem] z-10 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-black/60 px-4 text-base font-bold">
+              className="absolute right-3 top-[3.75rem] z-10 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-fel-backdrop-60 px-4 text-base font-bold">
               {inPov ? <EyeOff aria-hidden className="h-4 w-4" /> : <Eye aria-hidden className="h-4 w-4" />} {inPov ? 'Court view' : 'POV'}
             </button>
           )}
           {inPov && <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80" />}
           {banner && <p role="status" className="absolute inset-x-0 top-[22%] text-center text-2xl font-black drop-shadow">{banner}</p>}
-          {timing && <p className="absolute inset-x-0 bottom-[38%] text-center text-base font-bold text-white/85 drop-shadow">Release: {timing}</p>}
+          {timing && <p className="absolute inset-x-0 bottom-[38%] text-center text-base font-bold text-fel-white-85 drop-shadow">Release: {timing}</p>}
           {xpNote && <p role="status" data-testid="arena-xp" className="absolute inset-x-0 top-[30%] text-center text-xl font-black text-[#FFD166] drop-shadow">{xpNote}</p>}
           {!touch && (
-            <p className="absolute inset-x-0 bottom-3 text-center text-base text-white/70">{sport ? played(sport).keys : ''}</p>
+            <p className="absolute inset-x-0 bottom-3 text-center text-base text-fel-white-70">{sport ? played(sport).keys : ''}</p>
           )}
         </>
       )}

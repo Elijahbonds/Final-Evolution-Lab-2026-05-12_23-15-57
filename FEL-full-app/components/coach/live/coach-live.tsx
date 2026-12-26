@@ -243,12 +243,12 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
     <div className="mx-auto max-w-3xl space-y-3 px-4 py-4 text-white" data-live-role="coach" data-live-mode={mode} data-live-stats={stats ? JSON.stringify(stats) : undefined}>
       <div className="flex flex-wrap items-center gap-2">
         <Title kind="sheet">Live session</Title>
-        <span className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/70" data-live-mode-chip>{MODE_WORDS[mode]}</span>
-        <span className="text-xs text-white/50">{NOT_RECORDED}</span>
+        <span className="rounded-full border border-fel-wire-15 px-2 py-0.5 text-xs text-fel-white-70" data-live-mode-chip>{MODE_WORDS[mode]}</span>
+        <span className="text-xs text-fel-white-50">{NOT_RECORDED}</span>
       </div>
       {phase === 'ready' && (
         <div className="fel-card space-y-3 rounded-xl p-4">
-          <p className="text-sm text-white/75">
+          <p className="text-sm text-fel-white-75">
             You will see {join.clientBand === 'teen' ? 'your athlete\'s movement as a stick figure (no video for under-18s)' : 'your client\'s camera with their pose drawn over it'}, a live rep count and form flags, and you can talk.
           </p>
           <button type="button" data-live-start onClick={() => { void start(); }} className="rounded-xl bg-cyan-300 px-4 py-2 font-bold text-black">Start live session</button>
@@ -262,15 +262,15 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
             </p>
           )}
           {micNote && <p className="text-sm text-amber-200">{micNote}</p>}
-          {!client.here && phase === 'live' && <p className="text-sm text-white/60" data-live-waiting>Waiting for your client to join…</p>}
+          {!client.here && phase === 'live' && <p className="text-sm text-fel-white-60" data-live-waiting>Waiting for your client to join…</p>}
           <PoseStage stream={remote} showVideo={showVideo} latest={latest} flagUntil={flagUntil} aspect={client.aspect} label={stageLabel} />
           <div className="grid grid-cols-[auto_1fr] items-center gap-3">
             <div className="text-center">
               <div className="text-5xl font-black tabular-nums" data-rep-count>{lastSet?.reps.length ?? 0}</div>
-              <div className="text-[12px] uppercase tracking-wider text-white/50">{current ? `Set ${current.id} · live` : lastSet ? `Set ${lastSet.id} · done` : 'No set yet'}</div>
+              <div className="text-[12px] uppercase tracking-wider text-fel-white-50">{current ? `Set ${current.id} · live` : lastSet ? `Set ${lastSet.id} · done` : 'No set yet'}</div>
             </div>
             <ul className="space-y-1 text-sm" data-live-flags>
-              {flags.length ? flags.map((f) => <li key={f} className="text-amber-200">{f}</li>) : <li className="text-white/50">{lastSet ? 'No form flags on this set.' : 'Pick the exercise, then start a set.'}</li>}
+              {flags.length ? flags.map((f) => <li key={f} className="text-amber-200">{f}</li>) : <li className="text-fel-white-50">{lastSet ? 'No form flags on this set.' : 'Pick the exercise, then start a set.'}</li>}
             </ul>
           </div>
           {phase === 'live' && (
@@ -278,7 +278,7 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
               <div className="flex flex-wrap gap-2" role="group" aria-label="Exercise">
                 {LIVE_MOVEMENTS.map((m) => (
                   <button key={m} type="button" data-exercise={m} disabled={!!current} onClick={() => choose(m)}
-                    className={`rounded-lg border px-3 py-1.5 text-sm ${m === movement ? 'border-cyan-300 bg-cyan-300/15 text-cyan-100' : 'border-white/15 text-white/75'} disabled:opacity-50`}>
+                    className={`rounded-lg border px-3 py-1.5 text-sm ${m === movement ? 'border-cyan-300 bg-cyan-300/15 text-cyan-100' : 'border-fel-wire-15 text-fel-white-75'} disabled:opacity-50`}>
                     {LIVE_SPECS[m].label}
                   </button>
                 ))}
@@ -292,11 +292,11 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
                 <div className="flex flex-wrap gap-2">
                   {cuePresets(movement).map((c) => (
                     <button key={c.key} type="button" data-cue-btn={c.key} onClick={() => cue(c.key, c.text)}
-                      className="max-w-full rounded-lg border border-white/15 px-2.5 py-1.5 text-left text-xs text-white/85">{c.text}</button>
+                      className="max-w-full rounded-lg border border-fel-wire-15 px-2.5 py-1.5 text-left text-xs text-fel-white-85">{c.text}</button>
                   ))}
                 </div>
                 {cues.length > 0 && (
-                  <ul className="text-xs text-white/60" data-cue-log>
+                  <ul className="text-xs text-fel-white-60" data-cue-log>
                     {cues.map((c) => <li key={c.id} data-cue-sent={c.id} data-cue-seen={c.seenMs ?? undefined}>{c.seenMs === null ? 'Sent' : `Seen (${c.seenMs} ms)`}: {c.text}</li>)}
                   </ul>
                 )}
@@ -305,7 +305,7 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
           )}
           <div className="fel-card rounded-xl p-3">
             <div className="mb-1 text-[12px] uppercase tracking-wider text-fel-dim">Sets</div>
-            {session.sets.length === 0 ? <p className="text-sm text-white/50">None yet.</p> : (
+            {session.sets.length === 0 ? <p className="text-sm text-fel-white-50">None yet.</p> : (
               <ul className="space-y-1 text-sm">
                 {session.sets.map((s) => (
                   <li key={s.id} data-set-row={s.id} data-set-reps={s.reps.length} data-set-flagged={flaggedReps(s).length}>
@@ -321,14 +321,14 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
             </p>
           )}
           {phase === 'live' && (
-            <button type="button" data-live-end onClick={() => { void end(); }} className="w-full rounded-xl border border-white/20 px-4 py-2 text-sm font-bold text-white/85">
+            <button type="button" data-live-end onClick={() => { void end(); }} className="w-full rounded-xl border border-fel-wire-20 px-4 py-2 text-sm font-bold text-fel-white-85">
               End session and post the summary
             </button>
           )}
           {summary && (
             <div className="fel-card space-y-1 rounded-xl p-3" data-summary data-summary-posted={summary.posted ? '1' : '0'}>
               <div className="text-[12px] uppercase tracking-wider text-fel-dim">{summary.posted ? 'Posted to your thread' : 'Not posted'}</div>
-              <pre className="whitespace-pre-wrap font-sans text-sm text-white/85">{summary.text}</pre>
+              <pre className="whitespace-pre-wrap font-sans text-sm text-fel-white-85">{summary.text}</pre>
             </div>
           )}
         </>

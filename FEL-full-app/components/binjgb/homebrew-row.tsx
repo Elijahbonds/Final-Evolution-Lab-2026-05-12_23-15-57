@@ -11,7 +11,7 @@ export function HomebrewShelfRow({ show }: { show: boolean }) {
     <div className="mt-6">
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- F2 (Cyber dcbbec16): a full page load into the shelf, on purpose */}
       <a href="/play/gb-shelf" data-testid="play-homebrew-row"
-        className="flex items-center justify-between rounded-xl border border-white/10 px-4 py-3 text-sm text-white/70 hover:bg-white/[0.04] hover:text-white">
+        className="flex items-center justify-between rounded-xl border border-fel-wire-10 px-4 py-3 text-sm text-fel-white-70 hover:bg-white/[0.04] hover:text-white">
         <span>{SHELF_COPY.row}</span>
         <ChevronRight aria-hidden className="h-4 w-4 text-fel-quiet" />
       </a>

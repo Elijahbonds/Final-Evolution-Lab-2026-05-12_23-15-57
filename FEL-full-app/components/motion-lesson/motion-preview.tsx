@@ -27,7 +27,7 @@ export function MotionPreview() {
           <button key={s.id} type="button" className={`${L.chip} ${s.id === id ? L.chipOn : ''}`} aria-pressed={s.id === id} onClick={() => setId(s.id)} data-motion-sample={s.id}>{s.chip}</button>
         ))}
       </div>
-      {failed && <p className={`${TYPE.small} text-white/60`} role="status" data-motion-nolesson>{T.noLesson}</p>}
+      {failed && <p className={`${TYPE.small} text-fel-white-60`} role="status" data-motion-nolesson>{T.noLesson}</p>}
       {/* one player, kept across lessons (its stage and body are built once); its controls start over with the lesson */}
       {opened?.lesson && <MotionPlayer lessonId={opened.id} lesson={opened.lesson} />}
     </div>

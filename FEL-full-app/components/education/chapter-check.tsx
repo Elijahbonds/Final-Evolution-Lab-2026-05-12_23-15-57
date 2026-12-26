@@ -127,7 +127,7 @@ export function ChapterCheckView({ info, picked, result, busy, error, onPick, on
           {CHECK_COPY.draft}
         </p>
       )}
-      {!result && <p className="mt-2 text-[14px] text-white/60">
+      {!result && <p className="mt-2 text-[14px] text-fel-white-60">
         {CHECK_COPY.rule(mark)}{' '}
         {info.saves === false ? CHECK_COPY.device
           : info.passedBefore ? CHECK_COPY.passedBefore
@@ -140,7 +140,7 @@ export function ChapterCheckView({ info, picked, result, busy, error, onPick, on
           return (
             <li key={q.id} data-check-question={q.id} data-verdict={v === undefined ? undefined : v ? 'right' : 'wrong'}>
               <fieldset disabled={!!result || busy}>
-                <legend className="flex gap-2 text-[14px] font-bold leading-snug text-white/90">
+                <legend className="flex gap-2 text-[14px] font-bold leading-snug text-fel-white-90">
                   <span className="font-mono text-fel-dim">{n + 1}.</span>
                   <span>{q.question}</span>
                   {v !== undefined && (v
@@ -151,8 +151,8 @@ export function ChapterCheckView({ info, picked, result, busy, error, onPick, on
                   {q.options.map((o) => (
                     <label
                       key={o}
-                      className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-[14px] leading-snug text-white/75 ${
-                        picked[q.id] === o ? 'border-fel-violet/60 bg-fel-violet/[0.08]' : 'border-white/8'}`}
+                      className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-[14px] leading-snug text-fel-white-75 ${
+                        picked[q.id] === o ? 'border-fel-violet/60 bg-fel-violet/[0.08]' : 'border-fel-wire-8'}`}
                     >
                       <input
                         type="radio" name={q.id} value={o} checked={picked[q.id] === o}

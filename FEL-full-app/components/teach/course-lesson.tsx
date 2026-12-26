@@ -75,7 +75,7 @@ function BlockRow({ blocks, preview, onEnd }: { blocks: Block[]; preview: boolea
 function BlockView({ b, preview }: { b: Block; preview: boolean }) {
   switch (b.kind) {
     case 'demo':
-      return <div className="overflow-hidden rounded-2xl border border-white/10" data-block="demo"><AvatarDemo clip={b.clip || null} /></div>;
+      return <div className="overflow-hidden rounded-2xl border border-fel-wire-10" data-block="demo"><AvatarDemo clip={b.clip || null} /></div>;
     case 'card':
       return (
         <section className={L.card} data-block="card">

@@ -44,7 +44,7 @@ export function JoinForm() {
         placeholder="you@email.com"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        className="min-h-11 w-full rounded-md border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none placeholder:text-white/50 focus:border-[#F5C518]/70"
+        className="min-h-11 w-full rounded-md border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 text-sm text-white outline-none placeholder:text-fel-white-50 focus:border-[#F5C518]/70"
       />
       <button
         type="submit"
@@ -54,7 +54,7 @@ export function JoinForm() {
         {status === 'busy' ? 'Sending…' : 'Send it'}
       </button>
       {message ? (
-        <p className={`text-xs sm:self-center ${status === 'error' ? 'text-[#ff8b8b]' : 'text-white/60'}`}>{message}</p>
+        <p className={`text-xs sm:self-center ${status === 'error' ? 'text-[#ff8b8b]' : 'text-fel-white-60'}`}>{message}</p>
       ) : null}
     </form>
   );

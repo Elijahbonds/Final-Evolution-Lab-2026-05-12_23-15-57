@@ -69,14 +69,14 @@ export function ReferralCard() {
       </p>
 
       <div className="mt-4 flex items-stretch gap-2">
-        <div className="flex-1 truncate rounded-xl border border-white/10 bg-black/40 px-4 py-3 font-mono text-sm text-white/80">
+        <div className="flex-1 truncate rounded-xl border border-fel-wire-10 bg-fel-backdrop-40 px-4 py-3 font-mono text-sm text-fel-white-80">
           {link || 'Generating your link…'}
         </div>
         <button
           onClick={copy}
           disabled={!link}
           // SCREEN-FIXES (2026-11-10): the same fill as "Save card" (white on #A855F7 was 3.96:1; on #9333EA, 5.38:1)
-          className="inline-flex items-center gap-2 rounded-xl bg-[#9333EA] px-4 py-3 font-semibold text-white transition-transform hover:scale-[1.03] disabled:bg-white/10 disabled:text-white/75 disabled:hover:scale-100"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#9333EA] px-4 py-3 font-semibold text-white transition-transform hover:scale-[1.03] disabled:bg-fel-wash-10 disabled:text-fel-white-75 disabled:hover:scale-100"
         >
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
           {copied ? 'Copied' : 'Copy'}
@@ -97,12 +97,12 @@ export function ReferralCard() {
 
 function Stat({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: number; color: string }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-black/30 p-3 text-center">
+    <div className="rounded-xl border border-fel-wire-10 bg-fel-backdrop-30 p-3 text-center">
       <div className="flex items-center justify-center gap-1" style={{ color }}>
         {icon}
         <span className="text-xl font-black">{value}</span>
       </div>
-      <div className="mt-1 font-mono text-[12px] uppercase tracking-wider text-white/50">{label}</div>
+      <div className="mt-1 font-mono text-[12px] uppercase tracking-wider text-fel-white-50">{label}</div>
     </div>
   );
 }

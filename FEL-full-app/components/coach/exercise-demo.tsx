@@ -61,15 +61,15 @@ export function ExerciseDemo({ exercise }: { exercise: ExerciseDemoData }) {
   const showTabs = hasAvatar && hasVideo;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-fel-surface">
+    <div className="overflow-hidden rounded-xl border border-fel-wire-10 bg-fel-surface">
       {showTabs && (
-        <div className="flex border-b border-white/8">
+        <div className="flex border-b border-fel-wire-8">
           {(['avatar', 'video'] as Tab[]).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
               className={`flex-1 py-2 text-[12px] font-bold tracking-widest transition-colors ${
-                tab === t ? 'bg-white/[0.06] text-fel-cyan' : 'text-fel-dim hover:text-white/70'
+                tab === t ? 'bg-white/[0.06] text-fel-cyan' : 'text-fel-dim hover:text-fel-white-70'
               }`}
             >
               <span className="inline-flex items-center gap-1.5">
@@ -85,7 +85,7 @@ export function ExerciseDemo({ exercise }: { exercise: ExerciseDemoData }) {
       {tab === 'avatar' && hasAvatar && (
         <div className="relative">
           <ExerciseAvatarCanvas stat={exercise.targetPrqStat || ''} clip={exercise.clip ?? undefined} />
-          <span className="absolute left-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[12px] font-bold tracking-wider text-fel-cyan">
+          <span className="absolute left-2 top-2 rounded bg-fel-backdrop-60 px-2 py-0.5 text-[12px] font-bold tracking-wider text-fel-cyan">
             YOUR AVATAR
           </span>
         </div>
@@ -98,7 +98,7 @@ export function ExerciseDemo({ exercise }: { exercise: ExerciseDemoData }) {
             <video src={video.src} className="h-full w-full" autoPlay muted loop playsInline preload="metadata" title={`${exercise.name} demo`} />
           </div>
         ) : (
-          <a href={video.href} target="_blank" rel="noreferrer noopener" className="flex min-h-12 w-full items-center justify-center gap-2 border-b border-white/6 bg-[#16161a] px-4 text-sm text-white/60">
+          <a href={video.href} target="_blank" rel="noreferrer noopener" className="flex min-h-12 w-full items-center justify-center gap-2 border-b border-fel-wire-6 bg-[#16161a] px-4 text-sm text-fel-white-60">
             <Play className="h-5 w-5 text-fel-crimson" /> {video.youtube ? 'Coach demo on YouTube (opens outside FEL)' : 'Coach demo (opens outside FEL)'}
           </a>
         )

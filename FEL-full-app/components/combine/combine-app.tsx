@@ -165,8 +165,8 @@ export function CombineApp({ api = COMBINE_API, dobYear = null }: { api?: string
                     <span className="block truncate font-bold text-white">{d.name}</span>
                     <span className="block text-xs text-fel-dim">{new Date(d.createdAt).toLocaleDateString()} · {d.athletes.length} athletes · {p.done}/{p.total} attempts{d.serverId ? ' · saved' : ''}</span>
                   </span>
-                  <button type="button" onClick={() => setView({ kind: 'run', id: d.localId })} className="min-h-10 rounded-lg border border-white/20 px-3 text-xs font-bold text-white/85">Run</button>
-                  <button type="button" onClick={() => setView({ kind: 'report', id: d.localId })} className="min-h-10 rounded-lg border border-white/20 px-3 text-xs font-bold text-white/85">Report</button>
+                  <button type="button" onClick={() => setView({ kind: 'run', id: d.localId })} className="min-h-10 rounded-lg border border-fel-wire-20 px-3 text-xs font-bold text-fel-white-85">Run</button>
+                  <button type="button" onClick={() => setView({ kind: 'report', id: d.localId })} className="min-h-10 rounded-lg border border-fel-wire-20 px-3 text-xs font-bold text-fel-white-85">Report</button>
                   <button type="button" aria-label={`Remove ${d.name} from this phone`} onClick={() => { if (window.confirm(d.serverId ? 'Remove this combine from this phone? The saved copy on your account stays.' : 'Delete this combine? It is only on this phone.')) { dropDraft(d.localId); setDrafts((x) => x.filter((y) => y.localId !== d.localId)); } }}
                     className="grid h-10 w-10 place-items-center rounded-lg text-fel-dim"><Trash2 className="h-4 w-4" /></button>
                 </li>
@@ -185,7 +185,7 @@ export function CombineApp({ api = COMBINE_API, dobYear = null }: { api?: string
                   <span className="block truncate font-bold text-white">{e.name}</span>
                   <span className="block text-xs text-fel-dim">{new Date(e.createdAt).toLocaleDateString()} · {e.athletes} athletes</span>
                 </span>
-                <button type="button" onClick={() => void openSaved(e.id)} className="min-h-10 rounded-lg border border-white/20 px-3 text-xs font-bold text-white/85">Open</button>
+                <button type="button" onClick={() => void openSaved(e.id)} className="min-h-10 rounded-lg border border-fel-wire-20 px-3 text-xs font-bold text-fel-white-85">Open</button>
                 <button type="button" aria-label={`Delete ${e.name}`} onClick={() => void deleteSaved(e.id)} className="grid h-10 w-10 place-items-center rounded-lg text-fel-dim"><Trash2 className="h-4 w-4" /></button>
               </li>
             ))}
@@ -193,7 +193,7 @@ export function CombineApp({ api = COMBINE_API, dobYear = null }: { api?: string
         </section>
       )}
       {drafts.length === 0 && savedOnly.length === 0 && (
-        <p className="text-base text-white/55">Run a tryout or testing day: pick who is testing and the stations, then take each athlete through them on this device. You get a ranked report at the end.</p>
+        <p className="text-base text-fel-white-55">Run a tryout or testing day: pick who is testing and the stations, then take each athlete through them on this device. You get a ranked report at the end.</p>
       )}
     </div>
   );

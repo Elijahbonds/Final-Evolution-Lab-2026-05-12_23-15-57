@@ -87,8 +87,8 @@ export function CampPaywall({ body }: { body: CampPaywallBody }) {
   return (
     <section data-testid="camp-paywall" className="rounded-xl border border-amber-300/30 bg-amber-300/[0.06] p-5">
       <p className="flex items-center gap-2 text-sm font-bold text-amber-200"><Lock className="h-4 w-4" /> {body.feature ?? 'Camp'} is part of FEL Coach</p>
-      {body.message && <p className="mt-2 text-sm text-white/80">{body.message}</p>}
-      {body.free && <p className="mt-2 text-base text-white/60">{body.free}</p>}
+      {body.message && <p className="mt-2 text-sm text-fel-white-80">{body.message}</p>}
+      {body.free && <p className="mt-2 text-base text-fel-white-60">{body.free}</p>}
     </section>
   );
 }
@@ -98,7 +98,7 @@ export function CampGate({ gate, error, onRetry, children }: { gate: CampPaywall
   if (gate) return <CampPaywall body={gate} />;
   if (error) {
     return (
-      <div data-testid="camp-error" className="flex items-center gap-3 text-xs text-white/70">
+      <div data-testid="camp-error" className="flex items-center gap-3 text-xs text-fel-white-70">
         <span>{error}</span>
         <button onClick={onRetry} className="rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 font-bold text-cyan-300">Retry</button>
       </div>
@@ -138,11 +138,11 @@ export function CampView() {
     <main className="mx-auto max-w-3xl px-4 pt-6 text-white">
       <div className="mb-5">
         <Title>Camp Blueprint</Title>
-        <p className="text-sm text-white/50">Mentorship, on the Neuro-Mechanic&apos;s Blueprint. {assess ? <span className={certified ? 'text-emerald-300' : 'text-white/70'}>{STATUS_LABEL[assess.status] ?? assess.status}</span> : null}</p>
+        <p className="text-sm text-fel-white-50">Mentorship, on the Neuro-Mechanic&apos;s Blueprint. {assess ? <span className={certified ? 'text-emerald-300' : 'text-fel-white-70'}>{STATUS_LABEL[assess.status] ?? assess.status}</span> : null}</p>
       </div>
-      <div className="mb-6 grid grid-cols-5 gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+      <div className="mb-6 grid grid-cols-5 gap-1 rounded-xl border border-fel-wire-10 bg-white/[0.03] p-1">
         {tabs.map(({ key, label, icon: Icon }) => (
-          <button key={key} onClick={() => setTab(key)} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition ${tab === key ? 'bg-cyan-400/15 text-cyan-300' : 'text-white/60 hover:text-white'}`}>
+          <button key={key} onClick={() => setTab(key)} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition ${tab === key ? 'bg-cyan-400/15 text-cyan-300' : 'text-fel-white-60 hover:text-white'}`}>
             <Icon className="h-3.5 w-3.5" /> {label}
           </button>
         ))}
@@ -202,19 +202,19 @@ export function Certify({ state, onDone }: { state: AssessState | null; onDone: 
     : '';
   return (
     <section className="space-y-3">
-      <p className="text-xs text-white/50">Curriculum {state.curriculumVersion}. Pass every required module at {state.passMark ?? 80}% to certify. Your Creator Card becomes a Facilitator Card when you do.{rules}</p>
+      <p className="text-xs text-fel-white-50">Curriculum {state.curriculumVersion}. Pass every required module at {state.passMark ?? 80}% to certify. Your Creator Card becomes a Facilitator Card when you do.{rules}</p>
       {state.modules.map((m) => (
-        <div key={m.ref} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+        <div key={m.ref} className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold">{m.title} {m.required && <span className="ml-1 rounded bg-white/10 px-1.5 py-0.5 text-[12px] uppercase tracking-wider text-white/60">required</span>}</h3>
-              <p className="mt-1 text-xs text-white/50">{m.summary}</p>
+              <h3 className="text-sm font-semibold">{m.title} {m.required && <span className="ml-1 rounded bg-fel-wash-10 px-1.5 py-0.5 text-[12px] uppercase tracking-wider text-fel-white-60">required</span>}</h3>
+              <p className="mt-1 text-xs text-fel-white-50">{m.summary}</p>
             </div>
             {isPassed(m) ? <span className="flex items-center gap-1 text-xs text-emerald-300"><Check className="h-3.5 w-3.5" /> passed</span>
               : <button disabled={m.attempt?.open === false && open !== m.ref} onClick={() => { setOpen(open === m.ref ? null : m.ref); setAnswers({}); }} className="rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 text-xs font-bold text-cyan-300 disabled:opacity-40">{open === m.ref ? 'Close' : 'Take assessment'}</button>}
           </div>
           {!isPassed(m) && m.attempt && (
-            <p className="mt-2 text-[12px] text-white/50" data-testid="assess-gate">
+            <p className="mt-2 text-[12px] text-fel-white-50" data-testid="assess-gate">
               {describeGate(m.attempt) ?? `${m.attempt.attemptsLeft} attempt${m.attempt.attemptsLeft === 1 ? '' : 's'} left in this window.`}
             </p>
           )}
@@ -222,10 +222,10 @@ export function Certify({ state, onDone }: { state: AssessState | null; onDone: 
             <div className="mt-4 space-y-4">
               {m.questions.map((q, i) => (
                 <fieldset key={q.key}>
-                  <legend className="mb-1.5 text-sm text-white/80">{i + 1}. {q.prompt}</legend>
+                  <legend className="mb-1.5 text-sm text-fel-white-80">{i + 1}. {q.prompt}</legend>
                   <div className="grid gap-1.5 sm:grid-cols-2">
                     {q.options.map((o, oi) => (
-                      <label key={oi} className={`cursor-pointer rounded-lg border px-3 py-2 text-xs ${answers[q.key] === oi ? 'border-cyan-400/60 bg-cyan-400/10 text-cyan-200' : 'border-white/10 text-white/70 hover:border-white/25'}`}>
+                      <label key={oi} className={`cursor-pointer rounded-lg border px-3 py-2 text-xs ${answers[q.key] === oi ? 'border-cyan-400/60 bg-cyan-400/10 text-cyan-200' : 'border-fel-wire-10 text-fel-white-70 hover:border-fel-wire-25'}`}>
                         <input type="radio" name={q.key} className="sr-only" checked={answers[q.key] === oi} onChange={() => setAnswers((a) => ({ ...a, [q.key]: oi }))} />{o}
                       </label>
                     ))}
@@ -294,53 +294,53 @@ function Plans({ plans, me, certified, onChange }: { plans: Plan[]; me: string |
   return (
     <section className="space-y-5">
       {certified ? (
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3">
+        <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4 space-y-3">
           <h3 className="text-sm font-semibold">New intake</h3>
-          <div className="flex gap-2"><input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="mentee@email" className="flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm" aria-label="Mentee email" /><button onClick={lookup} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold">Find</button></div>
+          <div className="flex gap-2"><input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="mentee@email" className="flex-1 rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 text-sm" aria-label="Mentee email" /><button onClick={lookup} className="rounded-lg border border-fel-wire-15 px-3 py-2 text-xs font-semibold">Find</button></div>
           {mentee && <p className="text-xs text-emerald-300">Mentee: {mentee.name} {mentee.consentAccepted ? '· guardian consent on file' : ''}</p>}
-          <label className="block text-xs text-white/60">What do you want to be when you grow up?
-            <textarea value={goal} onChange={(e) => setGoal(e.target.value)} rows={2} className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white" placeholder="In the mentee's own words" />
+          <label className="block text-xs text-fel-white-60">What do you want to be when you grow up?
+            <textarea value={goal} onChange={(e) => setGoal(e.target.value)} rows={2} className="mt-1 w-full rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 text-sm text-white" placeholder="In the mentee's own words" />
           </label>
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={askFollowups} disabled={busy === 'followups' || !goal.trim()} className="flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-xs disabled:opacity-40"><Sparkles className="h-3.5 w-3.5" /> Coach follow-ups</button>
-            {followups.map((f, i) => <span key={i} className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[12px] text-white/70">{f}</span>)}
+            <button onClick={askFollowups} disabled={busy === 'followups' || !goal.trim()} className="flex items-center gap-1.5 rounded-lg border border-fel-wire-15 px-3 py-1.5 text-xs disabled:opacity-40"><Sparkles className="h-3.5 w-3.5" /> Coach follow-ups</button>
+            {followups.map((f, i) => <span key={i} className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[12px] text-fel-white-70">{f}</span>)}
           </div>
-          <label className="block text-xs text-white/60">The mentee says the goal back (lock only when they can)
-            <input value={saidBack} onChange={(e) => setSaidBack(e.target.value)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white" placeholder="Their words" />
+          <label className="block text-xs text-fel-white-60">The mentee says the goal back (lock only when they can)
+            <input value={saidBack} onChange={(e) => setSaidBack(e.target.value)} className="mt-1 w-full rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 text-sm text-white" placeholder="Their words" />
           </label>
           <div>
-            <p className="mb-1 text-xs text-white/60">Milestones</p>
+            <p className="mb-1 text-xs text-fel-white-60">Milestones</p>
             {milestones.map((m, i) => (
-              <div key={i} className="mb-1.5 flex gap-2"><input value={m.label} onChange={(e) => setMilestones((ms) => ms.map((x, j) => j === i ? { ...x, label: e.target.value } : x))} className="flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white" aria-label={`Milestone ${i + 1}`} /><span className="self-center text-[12px] text-white/50">{m.sessions.length} session{m.sessions.length > 1 ? 's' : ''}</span></div>
+              <div key={i} className="mb-1.5 flex gap-2"><input value={m.label} onChange={(e) => setMilestones((ms) => ms.map((x, j) => j === i ? { ...x, label: e.target.value } : x))} className="flex-1 rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-1.5 text-xs text-white" aria-label={`Milestone ${i + 1}`} /><span className="self-center text-[12px] text-fel-white-50">{m.sessions.length} session{m.sessions.length > 1 ? 's' : ''}</span></div>
             ))}
             <div className="flex gap-3"><button onClick={() => setMilestones((ms) => [...ms, { label: `Milestone ${ms.length + 1}`, sessions: [{ label: 'Session 1' }] }])} className="text-[12px] text-cyan-300">+ milestone</button><button onClick={() => setMilestones(arcMilestones())} className="text-[12px] text-cyan-300">Use the eight-week arc</button></div>
           </div>
           <button onClick={draft} disabled={!mentee || !goal.trim() || busy === 'draft'} className="flex items-center gap-2 rounded-lg bg-cyan-400 px-4 py-2 text-xs font-black text-black disabled:opacity-40">{busy === 'draft' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Target className="h-3.5 w-3.5" />} Draft plan</button>
         </div>
-      ) : <p className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-xs text-white/60">Certify on the Certify tab to run intakes. Plans where you are the mentee appear below.</p>}
+      ) : <p className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4 text-xs text-fel-white-60">Certify on the Certify tab to run intakes. Plans where you are the mentee appear below.</p>}
 
       {plans.map((p) => {
         const mine = p.facilitatorUserId === me;
         return (
-          <div key={p.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+          <div key={p.id} className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold">{p.goalText}</p>
-                <p className="text-[12px] text-white/50">{mine ? 'You facilitate' : 'Your plan'} · {p.status} · {p.linkedModuleKeys.join(', ') || 'no modules'}</p>
+                <p className="text-[12px] text-fel-white-50">{mine ? 'You facilitate' : 'Your plan'} · {p.status} · {p.linkedModuleKeys.join(', ') || 'no modules'}</p>
               </div>
-              <span className={`rounded-full px-2 py-0.5 text-[12px] uppercase tracking-wider ${p.status === 'active' ? 'bg-emerald-400/15 text-emerald-300' : p.status === 'locked' ? 'bg-amber-400/15 text-amber-300' : 'bg-white/10 text-white/60'}`}>{p.status}</span>
+              <span className={`rounded-full px-2 py-0.5 text-[12px] uppercase tracking-wider ${p.status === 'active' ? 'bg-emerald-400/15 text-emerald-300' : p.status === 'locked' ? 'bg-amber-400/15 text-amber-300' : 'bg-fel-wash-10 text-fel-white-60'}`}>{p.status}</span>
             </div>
             {mine && p.status === 'draft' && <button onClick={() => act(p.id, 'lock')} disabled={!!busy} className="mt-3 flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-300"><Lock className="h-3.5 w-3.5" /> Lock goal</button>}
             {mine && p.status === 'locked' && (
               <div className="mt-3 space-y-2">
                 <button onClick={() => act(p.id, 'activate')} disabled={!!busy} className="flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 text-xs font-bold text-emerald-300"><Play className="h-3.5 w-3.5" /> Activate</button>
-                <details className="text-xs text-white/60"><summary className="cursor-pointer">Mentee under 18? Request guardian consent</summary>
+                <details className="text-xs text-fel-white-60"><summary className="cursor-pointer">Mentee under 18? Request guardian consent</summary>
                   <div className="mt-2 grid gap-2 sm:grid-cols-3">
-                    <input placeholder="Guardian name" value={guardian.name} onChange={(e) => setGuardian({ ...guardian, name: e.target.value })} className="rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white" />
-                    <input placeholder="Guardian email" value={guardian.email} onChange={(e) => setGuardian({ ...guardian, email: e.target.value })} className="rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white" />
-                    <input placeholder="Mentee birth year" value={guardian.birthYear} onChange={(e) => setGuardian({ ...guardian, birthYear: e.target.value })} className="rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white" />
+                    <input placeholder="Guardian name" value={guardian.name} onChange={(e) => setGuardian({ ...guardian, name: e.target.value })} className="rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-1.5 text-xs text-white" />
+                    <input placeholder="Guardian email" value={guardian.email} onChange={(e) => setGuardian({ ...guardian, email: e.target.value })} className="rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-1.5 text-xs text-white" />
+                    <input placeholder="Mentee birth year" value={guardian.birthYear} onChange={(e) => setGuardian({ ...guardian, birthYear: e.target.value })} className="rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-1.5 text-xs text-white" />
                   </div>
-                  <button onClick={() => requestConsent(p.menteeId)} disabled={busy === 'consent'} className="mt-2 rounded-lg border border-white/15 px-3 py-1.5 text-xs">Request consent (copies the link)</button>
+                  <button onClick={() => requestConsent(p.menteeId)} disabled={busy === 'consent'} className="mt-2 rounded-lg border border-fel-wire-15 px-3 py-1.5 text-xs">Request consent (copies the link)</button>
                 </details>
               </div>
             )}
@@ -369,44 +369,44 @@ function SessionTab({ plans, onChange }: { plans: Plan[]; onChange: () => Promis
     if (r.error) { toast.error(r.error); return; }
     toast.success(`Session recorded · ${r.gamesAttached} game${r.gamesAttached === 1 ? '' : 's'} attached`); setNotes(''); await load(visibleId); await onChange();
   };
-  if (!plans.length) return <p className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-xs text-white/60">No active plan you facilitate. Activate one on the Plans tab.</p>;
+  if (!plans.length) return <p className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4 text-xs text-fel-white-60">No active plan you facilitate. Activate one on the Plans tab.</p>;
   const plan = plans.find((p) => p.id === visibleId) ?? plans[0];
   const week = weekOf(plan.lockedAt ?? plan.createdAt);
   const arc = arcWeek(week);
   const bridge = bridgePromptFor(week);
   return (
     <section className="space-y-4">
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-3">
-        <select value={visibleId} onChange={(e) => setPlanId(e.target.value)} className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white" aria-label="Plan">{plans.map((p) => <option key={p.id} value={p.id}>{p.goalText}</option>)}</select>
-        <div className={`rounded-lg border p-3 text-xs ${arc.plateau ? 'border-amber-400/40 bg-amber-400/10' : 'border-white/10 bg-white/[0.03]'}`} data-testid="camp-week">
-          <p className="font-semibold text-white/90">Week {week} of {ARC.length} — {arc.name}{arc.plateau ? ' · scheduled, not accidental' : ''}</p>
-          {arc.output && <p className="mt-1 text-white/60"><span className="text-cyan-300">Output:</span> {arc.output}</p>}
-          {arc.script.length > 0 && <ul className="mt-1.5 list-disc pl-4 text-white/70">{arc.script.map((l, i) => <li key={i}>“{l}”</li>)}</ul>}
-          <p className="mt-2 text-white/80"><span className="text-cyan-300">The Bridge, this week:</span> “{bridge}”</p>
-          <button type="button" onClick={() => setNotes((n) => n.startsWith('Bridge') ? n : `Bridge, week ${week}: ${n}`)} className="mt-1.5 rounded-lg border border-white/15 px-2.5 py-1 text-[12px]">Note the mentee&apos;s answer</button>
+      <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4 space-y-3">
+        <select value={visibleId} onChange={(e) => setPlanId(e.target.value)} className="w-full rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 text-sm text-white" aria-label="Plan">{plans.map((p) => <option key={p.id} value={p.id}>{p.goalText}</option>)}</select>
+        <div className={`rounded-lg border p-3 text-xs ${arc.plateau ? 'border-amber-400/40 bg-amber-400/10' : 'border-fel-wire-10 bg-white/[0.03]'}`} data-testid="camp-week">
+          <p className="font-semibold text-fel-white-90">Week {week} of {ARC.length} — {arc.name}{arc.plateau ? ' · scheduled, not accidental' : ''}</p>
+          {arc.output && <p className="mt-1 text-fel-white-60"><span className="text-cyan-300">Output:</span> {arc.output}</p>}
+          {arc.script.length > 0 && <ul className="mt-1.5 list-disc pl-4 text-fel-white-70">{arc.script.map((l, i) => <li key={i}>“{l}”</li>)}</ul>}
+          <p className="mt-2 text-fel-white-80"><span className="text-cyan-300">The Bridge, this week:</span> “{bridge}”</p>
+          <button type="button" onClick={() => setNotes((n) => n.startsWith('Bridge') ? n : `Bridge, week ${week}: ${n}`)} className="mt-1.5 rounded-lg border border-fel-wire-15 px-2.5 py-1 text-[12px]">Note the mentee&apos;s answer</button>
         </div>
-        <select value={modules} onChange={(e) => setModules(e.target.value)} className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs text-white" aria-label="Lesson covered">
+        <select value={modules} onChange={(e) => setModules(e.target.value)} className="w-full rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 text-xs text-white" aria-label="Lesson covered">
           {lessons.map((l) => <option key={l.ref} value={l.ref}>{l.ref} — {l.title}</option>)}
         </select>
         {lesson && (
           <div className="rounded-lg border border-cyan-400/20 bg-cyan-400/5 p-3 text-xs">
-            <p className="font-semibold text-white/90">{lesson.title}</p>
-            <ul className="mt-1 list-disc pl-4 text-white/60">{lesson.keyPoints.map((k, i) => <li key={i}>{k}</li>)}</ul>
-            <p className="mt-2 text-white/70"><span className="text-cyan-300">Drill:</span> {lesson.drill.text}</p>
+            <p className="font-semibold text-fel-white-90">{lesson.title}</p>
+            <ul className="mt-1 list-disc pl-4 text-fel-white-60">{lesson.keyPoints.map((k, i) => <li key={i}>{k}</li>)}</ul>
+            <p className="mt-2 text-fel-white-70"><span className="text-cyan-300">Drill:</span> {lesson.drill.text}</p>
             <Link href={drillPlayHref(lesson.drill.modeKey)} className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-3 py-1.5 font-bold text-cyan-300"><Play className="h-3.5 w-3.5" /> Play the drill · {lesson.drill.modeKey}</Link>
-            <p className="mt-1 text-[12px] text-white/50">The game attaches itself to this plan when you record the session.</p>
+            <p className="mt-1 text-[12px] text-fel-white-50">The game attaches itself to this plan when you record the session.</p>
           </div>
         )}
-        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white" placeholder="One honest note: the one thing that changed or did not" />
+        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 text-sm text-white" placeholder="One honest note: the one thing that changed or did not" />
         <button onClick={record} disabled={busy} className="flex items-center gap-2 rounded-lg bg-cyan-400 px-4 py-2 text-xs font-black text-black disabled:opacity-40">{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ClipboardList className="h-3.5 w-3.5" />} Record session</button>
-        <p className="text-[12px] text-white/50">The mentee&apos;s games since the last record attach automatically; PRQ and movement deltas and the resiliency log are computed on the server.</p>
+        <p className="text-[12px] text-fel-white-50">The mentee&apos;s games since the last record attach automatically; PRQ and movement deltas and the resiliency log are computed on the server.</p>
       </div>
       {rows.map((s) => (
-        <div key={s.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-xs">
-          <p className="text-white/80">{new Date(s.date).toLocaleString()} · {s.moduleKeys.join(', ') || 'no modules'} · {s.gameSessionIds.length} game{s.gameSessionIds.length === 1 ? '' : 's'}</p>
-          {s.resiliency && <p className="mt-1 text-white/50">Resiliency: {s.resiliency.attempts} attempts, {s.resiliency.failures} failures, retry rate {Math.round(s.resiliency.retryRate * 100)}%{s.resiliency.returnedAfterLoss != null ? `, ${s.resiliency.returnedAfterLoss ? 'came back after the last loss' : 'has not returned since the last loss'}` : ''}</p>}
-          {s.prqDelta && Object.keys(s.prqDelta).length > 0 && <p className="mt-1 text-white/50">PRQ Δ: {Object.entries(s.prqDelta).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(' · ')}</p>}
-          {s.notes && <p className="mt-1 italic text-white/60">“{s.notes}”</p>}
+        <div key={s.id} className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4 text-xs">
+          <p className="text-fel-white-80">{new Date(s.date).toLocaleString()} · {s.moduleKeys.join(', ') || 'no modules'} · {s.gameSessionIds.length} game{s.gameSessionIds.length === 1 ? '' : 's'}</p>
+          {s.resiliency && <p className="mt-1 text-fel-white-50">Resiliency: {s.resiliency.attempts} attempts, {s.resiliency.failures} failures, retry rate {Math.round(s.resiliency.retryRate * 100)}%{s.resiliency.returnedAfterLoss != null ? `, ${s.resiliency.returnedAfterLoss ? 'came back after the last loss' : 'has not returned since the last loss'}` : ''}</p>}
+          {s.prqDelta && Object.keys(s.prqDelta).length > 0 && <p className="mt-1 text-fel-white-50">PRQ Δ: {Object.entries(s.prqDelta).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${v}`).join(' · ')}</p>}
+          {s.notes && <p className="mt-1 italic text-fel-white-60">“{s.notes}”</p>}
         </div>
       ))}
     </section>
@@ -439,29 +439,29 @@ function Templates({ templates, plans, certified, onChange }: { templates: Templ
   return (
     <section className="space-y-4">
       {certified && plans.length > 0 && (
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 space-y-2">
+        <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4 space-y-2">
           <h3 className="text-sm font-semibold">Export a plan as a template</h3>
-          <select value={visibleId} onChange={(e) => setPlanId(e.target.value)} className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white" aria-label="Plan to export">{plans.map((p) => <option key={p.id} value={p.id}>{p.goalText}</option>)}</select>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Template name" className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-sm text-white" />
+          <select value={visibleId} onChange={(e) => setPlanId(e.target.value)} className="w-full rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 text-sm text-white" aria-label="Plan to export">{plans.map((p) => <option key={p.id} value={p.id}>{p.goalText}</option>)}</select>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Template name" className="w-full rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 text-sm text-white" />
           <button disabled={!name.trim() || busy === 'export'} onClick={async () => { setBusy('export'); await post({ action: 'export', goalPlanId: visibleId, name, publish: true }, 'Template published'); setBusy(null); }} className="flex items-center gap-2 rounded-lg bg-cyan-400 px-4 py-2 text-xs font-black text-black disabled:opacity-40"><Copy className="h-3.5 w-3.5" /> Export & publish</button>
         </div>
       )}
       {templates.map((t) => (
-        <div key={t.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-xs">
+        <div key={t.id} className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4 text-xs">
           <div className="flex items-start justify-between gap-3">
-            <div><p className="text-sm font-semibold text-white">{t.name} <span className="text-white/50">v{t.version}</span></p><p className="text-white/50">{t.structure?.blocks?.length ?? 0} milestone{(t.structure?.blocks?.length ?? 0) === 1 ? '' : 's'} · curriculum {t.curriculumVersion} · used {t.uses}×{t.forkedFromId ? ' · fork' : ''}</p></div>
-            {certified && <div className="flex gap-2"><button onClick={() => post({ action: 'fork', templateId: t.id }, 'Forked')} className="rounded-lg border border-white/15 px-2.5 py-1">Fork</button><button onClick={() => setImportFor({ templateId: t.id, email: '', goal: t.name })} className="rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-2.5 py-1 text-cyan-300">Import</button></div>}
+            <div><p className="text-sm font-semibold text-white">{t.name} <span className="text-fel-white-50">v{t.version}</span></p><p className="text-fel-white-50">{t.structure?.blocks?.length ?? 0} milestone{(t.structure?.blocks?.length ?? 0) === 1 ? '' : 's'} · curriculum {t.curriculumVersion} · used {t.uses}×{t.forkedFromId ? ' · fork' : ''}</p></div>
+            {certified && <div className="flex gap-2"><button onClick={() => post({ action: 'fork', templateId: t.id }, 'Forked')} className="rounded-lg border border-fel-wire-15 px-2.5 py-1">Fork</button><button onClick={() => setImportFor({ templateId: t.id, email: '', goal: t.name })} className="rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-2.5 py-1 text-cyan-300">Import</button></div>}
           </div>
           {importFor?.templateId === t.id && (
             <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-              <input placeholder="mentee@email" value={importFor.email} onChange={(e) => setImportFor({ ...importFor, email: e.target.value })} className="rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-white" />
-              <input placeholder="Goal for this mentee" value={importFor.goal} onChange={(e) => setImportFor({ ...importFor, goal: e.target.value })} className="rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-white" />
+              <input placeholder="mentee@email" value={importFor.email} onChange={(e) => setImportFor({ ...importFor, email: e.target.value })} className="rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-1.5 text-white" />
+              <input placeholder="Goal for this mentee" value={importFor.goal} onChange={(e) => setImportFor({ ...importFor, goal: e.target.value })} className="rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-1.5 text-white" />
               <button onClick={doImport} disabled={busy === 'import' || !importFor.email} className="rounded-lg bg-cyan-400 px-3 py-1.5 font-black text-black disabled:opacity-40">Go</button>
             </div>
           )}
         </div>
       ))}
-      {!templates.length && <p className="text-xs text-white/50">No templates yet.</p>}
+      {!templates.length && <p className="text-xs text-fel-white-50">No templates yet.</p>}
     </section>
   );
 }
@@ -491,18 +491,18 @@ function Curriculum({ plans, onChange }: { plans: Plan[]; onChange: () => Promis
   };
   return (
     <section className="space-y-5 text-sm">
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-        <p className="text-[12px] uppercase tracking-wider text-white/50">{PROGRAM.type}</p>
+      <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4">
+        <p className="text-[12px] uppercase tracking-wider text-fel-white-50">{PROGRAM.type}</p>
         <h3 className="mt-1 text-base font-semibold">The thesis — say it out loud in week 1</h3>
-        {THESIS.map((t, i) => <p key={i} className="mt-2 text-white/75">{t}</p>)}
-        <p className="mt-3 text-xs text-white/50">Deliverable: {PROGRAM.deliverable}. Designed for replication: {PROGRAM.replication}.</p>
+        {THESIS.map((t, i) => <p key={i} className="mt-2 text-fel-white-75">{t}</p>)}
+        <p className="mt-3 text-xs text-fel-white-50">Deliverable: {PROGRAM.deliverable}. Designed for replication: {PROGRAM.replication}.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {TRACKS.map((t) => (
-          <div key={t.key} className={`rounded-xl border p-4 ${t.key === 'bridge' ? 'border-cyan-400/30 bg-cyan-400/5' : 'border-white/10 bg-white/[0.02]'}`}>
-            <p className="text-[12px] uppercase tracking-wider text-white/50">{t.loop} · {t.cadence}</p>
+          <div key={t.key} className={`rounded-xl border p-4 ${t.key === 'bridge' ? 'border-cyan-400/30 bg-cyan-400/5' : 'border-fel-wire-10 bg-white/[0.02]'}`}>
+            <p className="text-[12px] uppercase tracking-wider text-fel-white-50">{t.loop} · {t.cadence}</p>
             <h4 className="mt-1 font-semibold">{t.name}</h4>
-            <p className="mt-1 text-xs text-white/65">{t.body}</p>
+            <p className="mt-1 text-xs text-fel-white-65">{t.body}</p>
           </div>
         ))}
       </div>
@@ -510,51 +510,51 @@ function Curriculum({ plans, onChange }: { plans: Plan[]; onChange: () => Promis
         <h3 className="mb-2 text-base font-semibold">Eight-week arc</h3>
         <div className="space-y-2">
           {ARC.map((w) => (
-            <details key={w.week} className={`rounded-xl border p-4 ${w.plateau ? 'border-amber-400/40 bg-amber-400/5' : 'border-white/10 bg-white/[0.02]'}`}>
+            <details key={w.week} className={`rounded-xl border p-4 ${w.plateau ? 'border-amber-400/40 bg-amber-400/5' : 'border-fel-wire-10 bg-white/[0.02]'}`}>
               <summary className="cursor-pointer font-semibold">Week {w.week} — {w.name}{w.plateau ? <span className="ml-2 rounded bg-amber-400/15 px-1.5 py-0.5 text-[12px] uppercase tracking-wider text-amber-300">the most important session</span> : null}</summary>
-              {w.output && <p className="mt-2 text-xs text-white/70"><span className="text-cyan-300">Output:</span> {w.output}</p>}
-              {w.body.map((b, i) => <p key={i} className="mt-2 text-xs text-white/65">{b}</p>)}
-              {w.script.length > 0 && <div className="mt-2 text-xs"><p className="text-white/50">Facilitator script</p><ul className="mt-1 list-disc pl-4 text-white/75">{w.script.map((l, i) => <li key={i}>“{l}”</li>)}</ul></div>}
+              {w.output && <p className="mt-2 text-xs text-fel-white-70"><span className="text-cyan-300">Output:</span> {w.output}</p>}
+              {w.body.map((b, i) => <p key={i} className="mt-2 text-xs text-fel-white-65">{b}</p>)}
+              {w.script.length > 0 && <div className="mt-2 text-xs"><p className="text-fel-white-50">Facilitator script</p><ul className="mt-1 list-disc pl-4 text-fel-white-75">{w.script.map((l, i) => <li key={i}>“{l}”</li>)}</ul></div>}
               {w.trap && <p className="mt-2 text-xs text-amber-200/90"><span className="font-semibold">Trap to avoid:</span> {w.trap}</p>}
             </details>
           ))}
         </div>
       </div>
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+      <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4">
         <h3 className="text-base font-semibold">Pathway Map Protocol</h3>
-        <p className="mt-1 text-xs text-white/60">A facilitator cannot improvise the path to every career. Run this with the mentee — them learning to map a path is better content than you already knowing it. Your job is to make sure all six get filled, not to fill them.</p>
+        <p className="mt-1 text-xs text-fel-white-60">A facilitator cannot improvise the path to every career. Run this with the mentee — them learning to map a path is better content than you already knowing it. Your job is to make sure all six get filled, not to fill them.</p>
         <div className="mt-3 space-y-3">
           {PATHWAY_FIELDS.map((f, i) => (
-            <label key={f.key} className="block text-xs text-white/70">{i + 1}. <span className="font-semibold text-white/90">{f.label}</span> — {f.prompt}
-              <textarea value={worksheet[f.key] ?? ''} onChange={(e) => setWorksheet((w) => ({ ...w, [f.key]: e.target.value }))} rows={2} className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs text-white" aria-label={f.label} />
+            <label key={f.key} className="block text-xs text-fel-white-70">{i + 1}. <span className="font-semibold text-fel-white-90">{f.label}</span> — {f.prompt}
+              <textarea value={worksheet[f.key] ?? ''} onChange={(e) => setWorksheet((w) => ({ ...w, [f.key]: e.target.value }))} rows={2} className="mt-1 w-full rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-2 text-xs text-white" aria-label={f.label} />
             </label>
           ))}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {plans.length > 0 ? (
             <>
-              <select value={visibleId} onChange={(e) => setPlanId(e.target.value)} className="rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white" aria-label="Plan for this worksheet">{plans.map((p) => <option key={p.id} value={p.id}>{p.goalText}</option>)}</select>
+              <select value={visibleId} onChange={(e) => setPlanId(e.target.value)} className="rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-3 py-1.5 text-xs text-white" aria-label="Plan for this worksheet">{plans.map((p) => <option key={p.id} value={p.id}>{p.goalText}</option>)}</select>
               <button type="button" onClick={saveWorksheet} disabled={busy} className="flex items-center gap-2 rounded-lg bg-cyan-400 px-3 py-1.5 text-xs font-black text-black disabled:opacity-40">{busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Save to the plan</button>
             </>
-          ) : <span className="text-[12px] text-white/50">No plan yet — draft one on the Plans tab to save the worksheet with it.</span>}
-          <button type="button" onClick={copyWorksheet} className="flex items-center gap-2 rounded-lg border border-white/15 px-3 py-1.5 text-xs"><Copy className="h-3.5 w-3.5" /> Copy</button>
+          ) : <span className="text-[12px] text-fel-white-50">No plan yet — draft one on the Plans tab to save the worksheet with it.</span>}
+          <button type="button" onClick={copyWorksheet} className="flex items-center gap-2 rounded-lg border border-fel-wire-15 px-3 py-1.5 text-xs"><Copy className="h-3.5 w-3.5" /> Copy</button>
         </div>
-        {plan?.pathwayMap?.updatedAt && <p className="mt-2 text-[12px] text-white/50">Saved {new Date(plan.pathwayMap.updatedAt).toLocaleString()}</p>}
+        {plan?.pathwayMap?.updatedAt && <p className="mt-2 text-[12px] text-fel-white-50">Saved {new Date(plan.pathwayMap.updatedAt).toLocaleString()}</p>}
       </div>
       <div className="rounded-xl border border-cyan-400/30 bg-cyan-400/5 p-4">
         <h3 className="text-base font-semibold">The Bridge — weekly transfer prompts</h3>
-        <p className="mt-1 text-xs text-white/60">Rotate these. The mentee answers, not the facilitator. The Session tab shows the week&apos;s prompt.</p>
-        <ul className="mt-2 list-disc pl-4 text-xs text-white/75">{BRIDGE_PROMPTS.map((p, i) => <li key={i} className="mt-1">“{p}”</li>)}</ul>
+        <p className="mt-1 text-xs text-fel-white-60">Rotate these. The mentee answers, not the facilitator. The Session tab shows the week&apos;s prompt.</p>
+        <ul className="mt-2 list-disc pl-4 text-xs text-fel-white-75">{BRIDGE_PROMPTS.map((p, i) => <li key={i} className="mt-1">“{p}”</li>)}</ul>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4"><h4 className="font-semibold">Honest and reportable</h4><ul className="mt-2 list-disc pl-4 text-xs text-white/70">{MEASURES.report.map((m, i) => <li key={i}>{m}</li>)}</ul></div>
-        <div className="rounded-xl border border-rose-400/30 bg-rose-400/5 p-4"><h4 className="font-semibold">Do not claim</h4><ul className="mt-2 list-disc pl-4 text-xs text-white/70">{MEASURES.neverClaim.map((m, i) => <li key={i}>{m}</li>)}</ul></div>
+        <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4"><h4 className="font-semibold">Honest and reportable</h4><ul className="mt-2 list-disc pl-4 text-xs text-fel-white-70">{MEASURES.report.map((m, i) => <li key={i}>{m}</li>)}</ul></div>
+        <div className="rounded-xl border border-rose-400/30 bg-rose-400/5 p-4"><h4 className="font-semibold">Do not claim</h4><ul className="mt-2 list-disc pl-4 text-xs text-fel-white-70">{MEASURES.neverClaim.map((m, i) => <li key={i}>{m}</li>)}</ul></div>
       </div>
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4"><h4 className="font-semibold">Facilitator standards</h4><ul className="mt-2 list-disc pl-4 text-xs text-white/70">{STANDARDS.map((m, i) => <li key={i} className="mt-1">{m}</li>)}</ul></div>
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4"><h4 className="font-semibold">Replication package</h4><ol className="mt-2 list-decimal pl-4 text-xs text-white/70">{REPLICATION.map((m, i) => <li key={i} className="mt-1">{m}</li>)}</ol><p className="mt-2 text-xs text-white/50">The lookup table of pre-built pathway maps is a growing asset, not a prerequisite. Every cycle run adds maps to it.</p></div>
-      <p className="text-[12px] text-white/50">Camp Blueprint {CAMP_BLUEPRINT_VERSION} · source: docs/CAMP-BLUEPRINT.md</p>
+      <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4"><h4 className="font-semibold">Facilitator standards</h4><ul className="mt-2 list-disc pl-4 text-xs text-fel-white-70">{STANDARDS.map((m, i) => <li key={i} className="mt-1">{m}</li>)}</ul></div>
+      <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-4"><h4 className="font-semibold">Replication package</h4><ol className="mt-2 list-decimal pl-4 text-xs text-fel-white-70">{REPLICATION.map((m, i) => <li key={i} className="mt-1">{m}</li>)}</ol><p className="mt-2 text-xs text-fel-white-50">The lookup table of pre-built pathway maps is a growing asset, not a prerequisite. Every cycle run adds maps to it.</p></div>
+      <p className="text-[12px] text-fel-white-50">Camp Blueprint {CAMP_BLUEPRINT_VERSION} · source: docs/CAMP-BLUEPRINT.md</p>
     </section>
   );
 }
 
-function Loading() { return <div className="flex items-center gap-2 text-xs text-white/50"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>; }
+function Loading() { return <div className="flex items-center gap-2 text-xs text-fel-white-50"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</div>; }

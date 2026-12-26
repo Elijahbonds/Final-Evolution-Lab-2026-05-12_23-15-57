@@ -20,7 +20,7 @@ export default function JoinByCodePage({ searchParams }: { searchParams?: { code
       </Link>
       <p className="font-mono text-[12px] uppercase tracking-widest text-fel-dim">Coach invite</p>
       <Title className="mt-3">Got a code from your coach?</Title>
-      <p className="mt-3 max-w-sm text-base text-white/55">Type it in. You will see whose roster it is before you join.</p>
+      <p className="mt-3 max-w-sm text-base text-fel-white-55">Type it in. You will see whose roster it is before you join.</p>
       <CodeForm initial={code ? formatCode(code) : ''} />
     </div>
   );

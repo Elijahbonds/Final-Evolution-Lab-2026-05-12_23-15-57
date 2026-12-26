@@ -1061,8 +1061,8 @@ export function MirrorHarness({
           <Link
             href="/train"
             aria-label="Back to Train"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.03]
-                       text-white/55 transition-colors hover:border-white/25 hover:text-white"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-fel-wire-10 bg-white/[0.03]
+                       text-white/55 transition-colors hover:border-fel-wire-25 hover:text-white"
           >
             <ArrowLeft className="h-[18px] w-[18px]" />
           </Link>
@@ -1098,7 +1098,7 @@ export function MirrorHarness({
         <div
           role="tablist"
           aria-label="Movement pattern"
-          className="mb-4 flex max-w-full flex-nowrap overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.03] p-1"
+          className="mb-4 flex max-w-full flex-nowrap overflow-x-auto rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-1"
         >
           {(Object.keys(PATTERN_TITLE) as Pattern[]).map((key) => {
             const on = pattern === key;
@@ -1115,7 +1115,7 @@ export function MirrorHarness({
                 className={`shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-[12.5px] font-bold transition-all duration-200
                             disabled:cursor-not-allowed disabled:opacity-40
                             ${on ? 'bg-white/[0.07] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]'
-                                 : 'text-white/50 hover:text-white/75'}`}
+                                 : 'text-fel-white-50 hover:text-fel-white-75'}`}
               >
                 {PATTERN_SHORT[key]}
               </button>
@@ -1127,7 +1127,7 @@ export function MirrorHarness({
             and grown-up step come first, for everyone (lib/screen/routes.ts). Not offered mid-session: leaving the page
             ends the set. */}
         {!live && !paused && (
-          <p className="-mt-2 mb-4 text-[12px] text-white/50">
+          <p className="-mt-2 mb-4 text-[12px] text-fel-white-50">
             <Link href="/screen" data-quick-screen className="font-semibold text-white/70 underline-offset-2 hover:text-white hover:underline">
               Quick Screen
             </Link>
@@ -1136,7 +1136,7 @@ export function MirrorHarness({
         )}
         {!live && !paused && scanSaveOffered && (
           <section data-mirror-scan-save-opt-in className="-mt-1 mb-4 rounded-2xl border border-fel-cyan/25 bg-fel-cyan/[0.045] p-3">
-            <p className="mb-2 text-[12.5px] leading-relaxed text-white/60">
+            <p className="mb-2 text-[12.5px] leading-relaxed text-fel-white-60">
               Want Mirror progress saved to your account instead of this page only? You can turn that on here before
               this set starts.
             </p>
@@ -1154,7 +1154,7 @@ export function MirrorHarness({
         {/* THE STAGE. The camera is the product here, so it gets the whole width and everything else floats over
             it. Before, it was a 4:3 box in a two-column grid beside a 260px column of bullet lists — the shape of
             a settings page, not of a thing you stand in front of. */}
-        <div className="relative aspect-[3/4] w-full overflow-hidden rounded-3xl border border-white/10 bg-black
+        <div className="relative aspect-[3/4] w-full overflow-hidden rounded-3xl border border-fel-wire-10 bg-black
                         shadow-[0_40px_120px_-60px_rgba(0,229,255,0.5)] sm:aspect-[16/10]">
           {/* MIRROR-COACH P9: the camera element, hidden in the skeleton-only view (it stays mounted: the pose model reads
               its frames from it — lib/mirror/skeletonView.ts) */}
@@ -1167,11 +1167,11 @@ export function MirrorHarness({
               above the fold forever. The wording is unchanged (brief §2.4): estimated / inferred engagement, no
               clinical claim, nothing uploaded. */}
           {!live && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-black/70 px-6 text-center backdrop-blur-[2px]">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-fel-backdrop-70 px-6 text-center backdrop-blur-[2px]">
               {status === 'requesting' || status === 'loading-model' ? (
                 <>
                   <Loader2 className="h-7 w-7 animate-spin text-[#00E5FF]" />
-                  <p className="font-mono text-[12px] uppercase tracking-[0.18em] text-white/55">
+                  <p className="font-mono text-[12px] uppercase tracking-[0.18em] text-fel-white-55">
                     {status === 'requesting' ? 'Asking for the camera' : 'Loading the pose model'}
                   </p>
                 </>
@@ -1181,7 +1181,7 @@ export function MirrorHarness({
                 <div data-paused>
                   <PauseCircle className="mx-auto h-8 w-8 text-[#FFC24B]" strokeWidth={1.6} />
                   <p className="fel-heading mt-4 text-[20px] font-black leading-tight text-white">Paused — the camera is off</p>
-                  <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-white/50">
+                  <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-fel-white-50">
                     The Mirror turns the camera off when it goes to the background, so it saw nothing while you were away.
                     Resume picks the set up where you left it.
                   </p>
@@ -1191,12 +1191,12 @@ export function MirrorHarness({
                   <ScanLine className="h-8 w-8 text-[#00E5FF]" strokeWidth={1.6} />
                   <div>
                     <p className="fel-heading text-[20px] font-black leading-tight text-white">Stand where it can see you</p>
-                    <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-white/50">
+                    <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-fel-white-50">
                       Prop the phone up, step back until your whole body is in frame, and start when you are ready.
                     </p>
                   </div>
-                  <p className="mx-auto max-w-md text-[12px] leading-relaxed text-white/50">
-                    This shows <span className="text-white/60">estimated engagement</span> inferred from joint
+                  <p className="mx-auto max-w-md text-[12px] leading-relaxed text-fel-white-50">
+                    This shows <span className="text-fel-white-60">estimated engagement</span> inferred from joint
                     movement. It does not measure muscle activation, and it is not a medical assessment. Everything
                     runs in your browser — the camera feed is never uploaded.
                   </p>
@@ -1214,7 +1214,7 @@ export function MirrorHarness({
                 {/* MIRROR-COACH P2 (2026-09-26): a map over every pattern (lib/mirror/hudChip.ts). The ternary here sent
                     the Movement Screen to its last arm, `squatStage`, so the chip read BREATHE through the whole screen. */}
                 <span className="max-w-[58vw] truncate rounded-lg bg-black/55 px-2.5 py-1.5 font-mono text-[12px] font-bold
-                                 uppercase tracking-[0.16em] text-white/75 backdrop-blur-sm sm:max-w-none">
+                                 uppercase tracking-[0.16em] text-fel-white-75 backdrop-blur-sm sm:max-w-none">
                   {chipLabel({ pattern, phase, jumpState, squatStage, lungeStage: lungeSession.stage, runner, hingeStage: hingeSession.stage, pushupStage: pushupSession.stage })}
                 </span>
                 {showFrameBudget && (
@@ -1233,7 +1233,7 @@ export function MirrorHarness({
               {inShot && pattern !== 'screen' && !(pattern === 'squat' && squatStage === 'review') && !(pattern === 'lunge' && lungeSession.stage === 'review')
                 && !(pattern === 'hinge' && hingeSession.stage === 'review') && !(pattern === 'pushup' && pushupSession.stage === 'review') && (
                 <div className="pointer-events-none absolute inset-x-4 top-14 flex justify-center">
-                  <p data-in-shot className="max-w-md rounded-xl bg-black/60 px-4 py-2 text-center text-[14px] font-bold text-[#FFC24B] backdrop-blur-sm">
+                  <p data-in-shot className="max-w-md rounded-xl bg-fel-backdrop-60 px-4 py-2 text-center text-[14px] font-bold text-[#FFC24B] backdrop-blur-sm">
                     {inShot}
                   </p>
                 </div>
@@ -1261,7 +1261,7 @@ export function MirrorHarness({
                       >
                         {Math.ceil(runner.remainingSec)}
                       </span>
-                      <span className="font-mono text-[12px] uppercase tracking-[0.18em] text-white/50">
+                      <span className="font-mono text-[12px] uppercase tracking-[0.18em] text-fel-white-50">
                         {runner.phase === 'holding' ? 'Hold' : runner.phase === 'retest' ? 'Once more' : 'Get set'} · station {runner.stationIndex + 1}
                       </span>
                     </div>
@@ -1279,7 +1279,7 @@ export function MirrorHarness({
                       <p className="fel-heading text-[40px] font-black leading-none text-white">
                         {cameraChecksRead(runner.screen, runner.results).readCount}
                       </p>
-                      <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.18em] text-white/50">Checks read</p>
+                      <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.18em] text-fel-white-50">Checks read</p>
                     </>
                   )
                 ) : pattern === 'jump' ? (
@@ -1289,7 +1289,7 @@ export function MirrorHarness({
                         {Math.max(...jumps.map((j) => j.verticalCm))}
                         <span className="ml-1 text-[16px]">cm</span>
                       </p>
-                      <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.18em] text-white/50">Best jump · estimated</p>
+                      <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.18em] text-fel-white-50">Best jump · estimated</p>
                     </>
                   )
                 ) : isSideRep(pattern) ? (
@@ -1300,7 +1300,7 @@ export function MirrorHarness({
                         <p className="fel-heading text-[40px] font-black leading-none text-white">
                           {ss.stage === 'review' ? ss.checkReps.length + ss.workReps.length : ss.reps}
                         </p>
-                        <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.18em] text-white/50">
+                        <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.18em] text-fel-white-50">
                           {ss.stage === 'check' || ss.stage === 'work' ? `Reps · ${ss.stage}` : 'Reps'}
                         </p>
                       </>
@@ -1311,7 +1311,7 @@ export function MirrorHarness({
                     <p className="fel-heading text-[40px] font-black leading-none text-white">
                       {lungeSession.stage === 'review' ? lungeSession.workReps.left.length + lungeSession.workReps.right.length : lungeSession.reps}
                     </p>
-                    <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.18em] text-white/50">
+                    <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.18em] text-fel-white-50">
                       {lungeSession.stage === 'review' ? 'Reps' : `Reps · ${lungeSession.stage} leg`}
                     </p>
                   </>
@@ -1320,7 +1320,7 @@ export function MirrorHarness({
                     <p className="fel-heading text-[40px] font-black leading-none text-white">
                       {pattern === 'squat' ? squatReps : reps?.reps ?? 0}
                     </p>
-                    <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.18em] text-white/50">Reps</p>
+                    <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.18em] text-fel-white-50">Reps</p>
                   </>
                 )}
               </div>
@@ -1329,7 +1329,7 @@ export function MirrorHarness({
                   at the stage's pose-clock seconds, so its last breath out ends on the frame the check begins */}
               {pattern === 'squat' && squatStage === 'breathe' && (
                 <div className="pointer-events-none absolute inset-0 grid place-items-center">
-                  <div className="rounded-3xl bg-black/40 px-5 py-4 backdrop-blur-sm">
+                  <div className="rounded-3xl bg-fel-backdrop-40 px-5 py-4 backdrop-blur-sm">
                     <BreathPacer id="mirror-breathe" spec={SQUAT_BREATH_PACER} elapsedSec={breathSec} size="lg" />
                   </div>
                 </div>
@@ -1369,7 +1369,7 @@ export function MirrorHarness({
                 </button>
                 <button
                   onClick={endSession}
-                  className="rounded-2xl border border-white/20 bg-black/50 px-6 py-3 text-[14px] font-bold text-white
+                  className="rounded-2xl border border-fel-wire-20 bg-fel-backdrop-50 px-6 py-3 text-[14px] font-bold text-white
                              backdrop-blur-md transition-colors hover:border-fel-crimson/60 hover:text-fel-crimson"
                 >
                   End session
@@ -1400,7 +1400,7 @@ export function MirrorHarness({
               <>
                 <button
                   onClick={endSession}
-                  className="rounded-2xl border border-white/20 bg-black/50 px-6 py-3 text-[14px] font-bold text-white
+                  className="rounded-2xl border border-fel-wire-20 bg-fel-backdrop-50 px-6 py-3 text-[14px] font-bold text-white
                              backdrop-blur-md transition-colors hover:border-fel-crimson/60 hover:text-fel-crimson"
                 >
                   End session
@@ -1410,7 +1410,7 @@ export function MirrorHarness({
                 {pattern === 'screen' && runner?.stations.some((r) => r.retesting) && (
                   <button
                     onClick={() => runnerRef.current?.skipRetest()}
-                    className="rounded-2xl border border-white/20 bg-black/50 px-5 py-3 text-[13px] font-bold text-white/80
+                    className="rounded-2xl border border-fel-wire-20 bg-fel-backdrop-50 px-5 py-3 text-[13px] font-bold text-fel-white-80
                                backdrop-blur-md transition-colors hover:border-white/40"
                   >
                     Skip the retest
@@ -1422,7 +1422,7 @@ export function MirrorHarness({
                     onClick={() => setVoiceOn((v) => !v)}
                     aria-pressed={voiceOn}
                     aria-label={voiceOn ? 'Turn coaching voice off' : 'Turn coaching voice on'}
-                    className="grid h-12 w-12 place-items-center rounded-2xl border border-white/20 bg-black/50 backdrop-blur-md transition-colors"
+                    className="grid h-12 w-12 place-items-center rounded-2xl border border-fel-wire-20 bg-fel-backdrop-50 backdrop-blur-md transition-colors"
                     style={{ color: voiceOn ? '#00E5FF' : 'rgba(255,255,255,0.35)' }}
                   >
                     {voiceOn ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
@@ -1435,7 +1435,7 @@ export function MirrorHarness({
 
         {/* The stage direction for the guided squat, under the picture where a caption belongs. */}
         {pattern === 'squat' && live && (
-          <p className="mt-4 text-[13px] leading-relaxed text-white/55">
+          <p className="mt-4 text-[13px] leading-relaxed text-fel-white-55">
             {squatStage === 'breathe' && (
               <><span className="font-bold text-white">Breathe first.</span> {squatBreathLine()} A calm breath first makes the rest easier.</>
             )}
@@ -1461,13 +1461,13 @@ export function MirrorHarness({
         {/* The stage direction for the guided lunge — front view, left leg forward then right (MIRROR-COACH P4 lane 1,
             owner decision #9). No breath pacer or live cue voice here (not asked for), unlike the squat's. */}
         {pattern === 'lunge' && live && lungeSession.stage !== 'review' && (
-          <p className="mt-4 text-[13px] leading-relaxed text-white/55">
+          <p className="mt-4 text-[13px] leading-relaxed text-fel-white-55">
             <span className="font-bold text-white">{lungeSession.stage === 'left' ? 'Left leg forward.' : 'Right leg forward.'}</span>{' '}
             Face the camera square-on. {LUNGE_REPS_PER_SIDE} lunges this side — {Math.min(lungeSession.reps + 1, LUNGE_REPS_PER_SIDE)} of {LUNGE_REPS_PER_SIDE}.
           </p>
         )}
         {pattern === 'lunge' && lungeSession.stage === 'review' && (
-          <p className="mt-4 text-[13px] leading-relaxed text-white/55">
+          <p className="mt-4 text-[13px] leading-relaxed text-fel-white-55">
             <span className="font-bold text-white">Review.</span> What each side measured, side by side.
           </p>
         )}
@@ -1517,7 +1517,7 @@ export function MirrorHarness({
                     }}
                   >
                     <span className="block text-[13.5px] font-bold text-white">{label} screen</span>
-                    <span className="mt-0.5 block text-[12px] text-white/50">{blurb}</span>
+                    <span className="mt-0.5 block text-[12px] text-fel-white-50">{blurb}</span>
                   </button>
                 );
               })}
@@ -1536,8 +1536,8 @@ export function MirrorHarness({
             stays `redFlags` beside the new `movementFlags` (lib/mirror/screen.ts). And a screen nothing graded shows
             NO score: it used to show Score 100 beside Checks 0, because 100 is what nothing deducted looks like. */}
         {pattern === 'screen' && screenSummary && (
-          <section className="mt-6 rounded-2xl border border-white/8 bg-white/[0.02] p-5">
-            <h2 className="fel-heading text-[15px] font-bold text-white/80">What the screen found</h2>
+          <section className="mt-6 rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-5">
+            <h2 className="fel-heading text-[15px] font-bold text-fel-white-80">What the screen found</h2>
             {screenSummary.graded ? (
               <>
                 <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -1551,20 +1551,20 @@ export function MirrorHarness({
                 {/* OWNER DECISION #31: the score is over what was read, so it is said with the count, and what was not read
                     is listed as not read ("Score 78 · from 5 of 6 checks read" · "Head float · not read") */}
                 {scoreLine(screenSummary) && (
-                  <p className="mt-4 text-[13px] font-semibold leading-relaxed text-white/80" data-score-line>{scoreLine(screenSummary)}</p>
+                  <p className="mt-4 text-[13px] font-semibold leading-relaxed text-fel-white-80" data-score-line>{scoreLine(screenSummary)}</p>
                 )}
                 {scoreLine(screenSummary) && (
                   // EVERY-SCREEN P4: how the score was read, and how sure (lib/results/trust.ts, recorded fixtures)
-                  <p className="mt-1 text-[16px] leading-snug text-white/70" data-score-sure><span className="text-white/85">{mirrorScreenSure().method}.</span> {mirrorScreenSure().sure}</p>
+                  <p className="mt-1 text-[16px] leading-snug text-fel-white-70" data-score-sure><span className="text-fel-white-85">{mirrorScreenSure().method}.</span> {mirrorScreenSure().sure}</p>
                 )}
                 {notReadLines(screenSummary).length > 0 && (
-                  <ul className="mt-1 text-[12.5px] leading-relaxed text-white/55" data-not-read>
+                  <ul className="mt-1 text-[12.5px] leading-relaxed text-fel-white-55" data-not-read>
                     {notReadLines(screenSummary).map((line) => <li key={line}>{line}</li>)}
                   </ul>
                 )}
                 {/* the headline says what the numbers mean — and, for a partly graded screen, that it is not clear */}
-                <p className="mt-4 text-[13px] leading-relaxed text-white/70">{screenSummary.headline}</p>
-                {screenMessage && <p className="mt-2 text-[13px] leading-relaxed text-white/60">{screenMessage}</p>}
+                <p className="mt-4 text-[13px] leading-relaxed text-fel-white-70">{screenSummary.headline}</p>
+                {screenMessage && <p className="mt-2 text-[13px] leading-relaxed text-fel-white-60">{screenMessage}</p>}
               </>
             ) : (
               // One line, the same everywhere it is said (the server's message is this line too), and nothing to retry.
@@ -1573,9 +1573,9 @@ export function MirrorHarness({
               <>
                 {/* P3 review (2026-09-26): the summary's own line — NOT_READ_LINE when the camera tried and read nothing,
                     NOT_GRADED_LINE when there were no grades at all */}
-                <p className="mt-3 text-[14px] leading-relaxed text-white/70">{screenSummary.headline || NOT_GRADED_LINE}</p>
+                <p className="mt-3 text-[14px] leading-relaxed text-fel-white-70">{screenSummary.headline || NOT_GRADED_LINE}</p>
                 {screenMessage && screenMessage !== (screenSummary.headline || NOT_GRADED_LINE) && (
-                  <p className="mt-2 text-[13px] leading-relaxed text-white/60">{screenMessage}</p>
+                  <p className="mt-2 text-[13px] leading-relaxed text-fel-white-60">{screenMessage}</p>
                 )}
               </>
             )}
@@ -1605,7 +1605,7 @@ export function MirrorHarness({
         <section className={pattern === 'screen' ? 'hidden' : 'mt-6'}>
           {pattern === 'squat' ? (
             <>
-              <h2 className="fel-heading mb-3 text-[15px] font-bold text-white/80">The four checks</h2>
+              <h2 className="fel-heading mb-3 text-[15px] font-bold text-fel-white-80">The four checks</h2>
               {/* MIRROR-COACH P1 (2026-09-25): a check the coach may not judge yet (the knee, until VALGUS_CUE_VERIFIED)
                   never lights red — it says it is measured, not judged. ("Recording" was the first wording, and on a
                   live camera page it reads as the video being recorded: nothing is — the read stays in this tab.)
@@ -1639,8 +1639,8 @@ export function MirrorHarness({
                         style={{ background: !judged || !seen || notRead ? 'rgba(255,255,255,0.25)' : faulting ? '#FF3366' : '#00FF9D' }}
                       />
                       <span className="min-w-0">
-                        <span className="block truncate text-[13px] font-semibold text-white/85">{label}</span>
-                        <span className="mt-0.5 block font-mono text-[12px] uppercase tracking-[0.14em] text-white/50">
+                        <span className="block truncate text-[13px] font-semibold text-fel-white-85">{label}</span>
+                        <span className="mt-0.5 block font-mono text-[12px] uppercase tracking-[0.14em] text-fel-white-50">
                           {!seen ? (live ? 'Not in view' : 'Waiting for the camera')
                             : !judged ? 'Measured · not judged yet'
                               : notRead ? 'Not square · not read'
@@ -1658,7 +1658,7 @@ export function MirrorHarness({
             <SideRepChecks spec={PUSHUP_LIVE} state={pushupSession} label={pushupLabel} live={live} />
           ) : pattern === 'lunge' ? (
             <>
-              <h2 className="fel-heading mb-3 text-[15px] font-bold text-white/80">
+              <h2 className="fel-heading mb-3 text-[15px] font-bold text-fel-white-80">
                 The five checks · {lungeSession.stage === 'review' ? 'review' : `${lungeSession.stage} leg forward`}
               </h2>
               {/* Same discipline as the squat's four checks: a check the view will not let the camera take says so
@@ -1682,8 +1682,8 @@ export function MirrorHarness({
                         style={{ background: !seen || notRead ? 'rgba(255,255,255,0.25)' : faulting ? '#FF3366' : '#00FF9D' }}
                       />
                       <span className="min-w-0">
-                        <span className="block truncate text-[13px] font-semibold text-white/85">{LUNGE_FAULT_LABEL[id]}</span>
-                        <span className="mt-0.5 block font-mono text-[12px] uppercase tracking-[0.14em] text-white/50">
+                        <span className="block truncate text-[13px] font-semibold text-fel-white-85">{LUNGE_FAULT_LABEL[id]}</span>
+                        <span className="mt-0.5 block font-mono text-[12px] uppercase tracking-[0.14em] text-fel-white-50">
                           {!seen ? (live ? 'Not in view' : 'Waiting for the camera')
                             : notRead ? 'Not square · not read'
                               : faulting ? 'Estimated fault' : 'Estimated stable'}
@@ -1699,15 +1699,15 @@ export function MirrorHarness({
               {/* VERTICAL-EASY (2026-10-27): one front door for a vertical — the guided check (countdown, three jumps, JUMP-PRO's
                   reader). This tab keeps its own dunk-progress read. */}
               {/* TOOLS-EASY (2026-10-28): the door is the stage's one action now (above); this says why there is no camera here */}
-              <p data-jump-tab-line className="mb-4 text-[15px] text-white/75">{JUMP_TAB_LINE}</p>
+              <p data-jump-tab-line className="mb-4 text-[15px] text-fel-white-75">{JUMP_TAB_LINE}</p>
               {/* WHAT YOU CAME BACK FOR. The best to beat, the rhythm you are keeping, the line over weeks, and
                   the next dunk named — the four the owner asked for, in the order they matter when you are
                   standing in a gym with your phone propped against a bag. */}
               {dunkProgress && dunkProgress.attempts > 0 && (
-                <section className="mb-5 rounded-2xl border border-white/8 bg-white/[0.02] p-5">
+                <section className="mb-5 rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-5">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                      <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-white/50">
+                      <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">
                         Your best · estimated
                       </p>
                       <p className="fel-heading text-[40px] font-black leading-none text-fel-gold">
@@ -1729,7 +1729,7 @@ export function MirrorHarness({
                         <p className="fel-heading text-[22px] font-black leading-none text-white">
                           {dunkProgress.streakDays}
                         </p>
-                        <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.14em] text-white/50">
+                        <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.14em] text-fel-white-50">
                           Day streak
                         </p>
                       </div>
@@ -1737,7 +1737,7 @@ export function MirrorHarness({
                         <p className="fel-heading text-[22px] font-black leading-none text-white">
                           {dunkProgress.thisWeek}
                         </p>
-                        <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.14em] text-white/50">
+                        <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.14em] text-fel-white-50">
                           This week
                         </p>
                       </div>
@@ -1745,7 +1745,7 @@ export function MirrorHarness({
                         <p className="fel-heading text-[22px] font-black leading-none text-white">
                           {dunkProgress.attempts}
                         </p>
-                        <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.14em] text-white/50">
+                        <p className="mt-1 font-mono text-[12px] uppercase tracking-[0.14em] text-fel-white-50">
                           Jumps
                         </p>
                       </div>
@@ -1782,7 +1782,7 @@ export function MirrorHarness({
                       <p className="font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-fel-cyan">
                         Next dunk · {dunkProgress.next.family}
                       </p>
-                      <p className="mt-1.5 text-[13.5px] leading-relaxed text-white/70">{dunkProgress.next.ask}</p>
+                      <p className="mt-1.5 text-[13.5px] leading-relaxed text-fel-white-70">{dunkProgress.next.ask}</p>
                     </div>
                   )}
 
@@ -1804,19 +1804,19 @@ export function MirrorHarness({
 
               {/* "estimated", not "measured" (MIRROR-COACH P1, 2026-09-25): a 2-D camera read at ~30 fps, where one frame of
                   flight time is several centimetres. Every camera number says so. */}
-              <h2 className="fel-heading mb-3 text-[15px] font-bold text-white/80">Jumps · estimated from flight time</h2>
+              <h2 className="fel-heading mb-3 text-[15px] font-bold text-fel-white-80">Jumps · estimated from flight time</h2>
               {jumps.length === 0 ? (
-                <p className="text-[13px] text-white/50">
+                <p className="text-[13px] text-fel-white-50">
                   Stand tall, let the floor calibrate, then jump. The landing settles the rep.
                 </p>
               ) : (
                 <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {jumps.map((j, i) => (
-                    <li key={i} className="flex items-baseline justify-between gap-3 rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-3">
-                      <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-white/50">Jump {i + 1}</span>
+                    <li key={i} className="flex items-baseline justify-between gap-3 rounded-2xl border border-fel-wire-8 bg-white/[0.02] px-4 py-3">
+                      <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-fel-white-50">Jump {i + 1}</span>
                       <span className="text-right">
                         <span className="fel-heading text-[20px] font-black text-fel-gold">{j.verticalCm}<span className="text-[12px]">cm</span></span>
-                        <span className="mt-0.5 block font-mono text-[12px] text-white/50">{j.flightTimeMs}ms · {j.takeoff}</span>
+                        <span className="mt-0.5 block font-mono text-[12px] text-fel-white-50">{j.flightTimeMs}ms · {j.takeoff}</span>
                       </span>
                     </li>
                   ))}
@@ -1825,22 +1825,22 @@ export function MirrorHarness({
             </>
           ) : (
             <>
-              <h2 className="fel-heading mb-3 text-[15px] font-bold text-white/80">Estimated engagement</h2>
+              <h2 className="fel-heading mb-3 text-[15px] font-bold text-fel-white-80">Estimated engagement</h2>
               <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {PATTERN_ZONES.map((id) => {
                   const st = zoneStates[id];
                   return (
                     <li
                       key={id}
-                      className="flex items-center gap-3 rounded-2xl border border-white/8 bg-white/[0.02] px-4 py-3"
+                      className="flex items-center gap-3 rounded-2xl border border-fel-wire-8 bg-white/[0.02] px-4 py-3"
                     >
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: ZONE_STATE_COLOR[st] }} />
                       {/* Stacked, not side by side: these zone names are long ("Lumbo-pelvic control") and the
                           state is longer still ("not computable from view"), so on one line every label truncated
                           to "Lumbo-pelvi…" and the row said nothing. The name is the thing being read. */}
                       <span className="min-w-0">
-                        <span className="block text-[13px] font-semibold leading-tight text-white/85">{ZONE_LABEL[id]}</span>
-                        <span className="mt-0.5 block font-mono text-[12px] uppercase tracking-[0.14em] text-white/50">
+                        <span className="block text-[13px] font-semibold leading-tight text-fel-white-85">{ZONE_LABEL[id]}</span>
+                        <span className="mt-0.5 block font-mono text-[12px] uppercase tracking-[0.14em] text-fel-white-50">
                           {ZONE_STATE_LABEL[st]}
                         </span>
                       </span>
@@ -1863,21 +1863,21 @@ export function MirrorHarness({
                 // a knee never read square was not judged, cue or no cue (MIRROR-COACH P2)
                 kneeJudged: VALGUS_CUE_VERIFIED && kneeRecord.squareFrames > 0,
               }).line)} details={(<>
-            <h2 className="fel-heading text-[15px] font-bold text-white/80">{REVIEW_COPY.heading}</h2>
+            <h2 className="fel-heading text-[15px] font-bold text-fel-white-80">{REVIEW_COPY.heading}</h2>
             <div className="mt-3 grid gap-5 sm:grid-cols-2">
               <div>
-                <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-white/50">{REVIEW_COPY.firstReps}</p>
+                <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-fel-white-50">{REVIEW_COPY.firstReps}</p>
                 {/* Only faults the coach may judge are findings; the knee is reported separately below while unverified. */}
                 {/* MIRROR-COACH P2 (2026-09-26): "Clean structure — load it" was the verified line; with the knee on, a
                     check with nothing flagged says only that — the knee line below says whether the knees were read. */}
                 {cueableFaults(squatFindings).length === 0 ? (
-                  <p className="mt-2 text-[13px] text-white/60">
+                  <p className="mt-2 text-[13px] text-fel-white-60">
                     {VALGUS_CUE_VERIFIED ? REVIEW_COPY.nothingInCheck : REVIEW_COPY.nothingJudged}
                   </p>
                 ) : (
                   <ul className="mt-2 space-y-1.5">
                     {cueableFaults(squatFindings).map((f) => (
-                      <li key={f} className="flex gap-2 text-[13px] text-white/70">
+                      <li key={f} className="flex gap-2 text-[13px] text-fel-white-70">
                         <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-fel-crimson" />
                         {SQUAT_FAULT_LABEL[f]}
                       </li>
@@ -1898,10 +1898,10 @@ export function MirrorHarness({
                   const numbers = showFrameBudget && kneeRecord.left !== null && kneeRecord.right !== null;
                   if (!kneeLine && !numbers) return null;
                   return (
-                    <p className="mt-3 text-[12px] leading-relaxed text-white/50">
+                    <p className="mt-3 text-[12px] leading-relaxed text-fel-white-50">
                       {kneeLine}
                       {numbers && (
-                        <span className="mt-1 block font-mono text-[12px] text-white/50">
+                        <span className="mt-1 block font-mono text-[12px] text-fel-white-50">
                           estimated worst inward (hip half-widths): L {kneeRecord.left!.toFixed(2)} · R {kneeRecord.right!.toFixed(2)}
                           {' '}· flagged frames {kneeRecord.flaggedFrames} · square frames {kneeRecord.squareFrames}
                           {' '}· not square {kneeRecord.notSquareFrames}
@@ -1912,14 +1912,14 @@ export function MirrorHarness({
                 })()}
               </div>
               <div>
-                <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-white/50">{REVIEW_COPY.coachSaid}</p>
+                <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-fel-white-50">{REVIEW_COPY.coachSaid}</p>
                 {cueLog.length === 0 ? (
-                  <p className="mt-2 text-[13px] text-white/60">{REVIEW_COPY.coachSaidNothing}</p>
+                  <p className="mt-2 text-[13px] text-fel-white-60">{REVIEW_COPY.coachSaidNothing}</p>
                 ) : (
                   <ul className="mt-2 space-y-1.5">
                     {cueLog.map((c, i) => (
-                      <li key={i} className="text-[13px] text-white/70">
-                        <span className="font-mono text-[12px] uppercase tracking-wider text-white/50">{levelWord(c.level)}</span>{' '}{c.text}
+                      <li key={i} className="text-[13px] text-fel-white-70">
+                        <span className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">{levelWord(c.level)}</span>{' '}{c.text}
                       </li>
                     ))}
                   </ul>
@@ -1944,26 +1944,26 @@ export function MirrorHarness({
             <ResultCard reveal={false} seeAll={false} view={mirrorReviewView(MOVEMENT_NAMES.lunge,
               lungeSession.workReps.left.length + lungeSession.workReps.right.length,
               lungeVerdict((['left', 'right'] as LungeSide[]).map((side) => lungeSideResult(lungeSession, side))))} details={(<>
-            <h2 className="fel-heading text-[15px] font-bold text-white/80">{REVIEW_COPY.headingEachSide}</h2>
+            <h2 className="fel-heading text-[15px] font-bold text-fel-white-80">{REVIEW_COPY.headingEachSide}</h2>
             <div className="mt-3 grid gap-5 sm:grid-cols-2">
               {(['left', 'right'] as LungeSide[]).map((side) => {
                 const r = lungeSideResult(lungeSession, side);
                 return (
                   <div key={side}>
-                    <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-white/50">
+                    <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-fel-white-50">
                       {side === 'left' ? 'Left leg forward' : 'Right leg forward'}
                     </p>
                     <p className="fel-heading mt-1 text-[24px] font-black leading-none text-white">
-                      {r.reps}<span className="ml-1.5 text-[12px] font-mono uppercase tracking-[0.14em] text-white/50">reps</span>
+                      {r.reps}<span className="ml-1.5 text-[12px] font-mono uppercase tracking-[0.14em] text-fel-white-50">reps</span>
                     </p>
                     {r.unreadable ? (
                       <p className="mt-2 text-[13px] text-[#FFC24B]">{REVIEW_COPY.turnedAway}</p>
                     ) : Object.keys(r.faultRepCounts).length === 0 ? (
-                      <p className="mt-2 text-[13px] text-white/60">{r.reps ? REVIEW_COPY.nothingToFix : REVIEW_COPY.notDone}</p>
+                      <p className="mt-2 text-[13px] text-fel-white-60">{r.reps ? REVIEW_COPY.nothingToFix : REVIEW_COPY.notDone}</p>
                     ) : (
                       <ul className="mt-2 space-y-1.5">
                         {(Object.entries(r.faultRepCounts) as [LungeFault, number][]).map(([id, n]) => (
-                          <li key={id} className="flex gap-2 text-[13px] text-white/70">
+                          <li key={id} className="flex gap-2 text-[13px] text-fel-white-70">
                             <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-fel-crimson" />
                             {repsLine(LUNGE_FAULT_LABEL[id], n, r.reps)}
                           </li>
@@ -1978,8 +1978,8 @@ export function MirrorHarness({
             {cueLog.length > 0 && (
               <ul className="mt-4 space-y-1.5 border-t border-white/[0.06] pt-4" data-lunge-cues>
                 {cueLog.map((c, i) => (
-                  <li key={i} className="text-[13px] text-white/70">
-                    <span className="font-mono text-[12px] uppercase tracking-wider text-white/50">{levelWord(c.level)}</span>{' '}{c.text}
+                  <li key={i} className="text-[13px] text-fel-white-70">
+                    <span className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">{levelWord(c.level)}</span>{' '}{c.text}
                   </li>
                 ))}
               </ul>
@@ -2007,8 +2007,8 @@ export function MirrorHarness({
 
         {/* SESSION SUMMARY. Real accumulated stats only (brief §4) — but read as figures, not as a bare <table>. */}
         {summary && (
-          <section className="mt-6 rounded-2xl border border-white/8 bg-white/[0.02] p-5">
-            <h2 className="fel-heading text-[15px] font-bold text-white/80">Session summary · estimated</h2>
+          <section className="mt-6 rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-5">
+            <h2 className="fel-heading text-[15px] font-bold text-fel-white-80">Session summary · estimated</h2>
 
             <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
               <Figure label="Duration" value={`${secs(summary.durationMs)}s`} />
@@ -2024,8 +2024,8 @@ export function MirrorHarness({
             <ul className="mt-5 space-y-1.5 border-t border-white/[0.06] pt-4">
               {PATTERN_ZONES.map((id) => (
                 <li key={id} className="flex items-baseline gap-3 text-[13px]">
-                  <span className="min-w-0 flex-1 truncate text-white/70">{ZONE_LABEL[id]}</span>
-                  <span className="shrink-0 font-mono text-[12px] text-white/50">
+                  <span className="min-w-0 flex-1 truncate text-fel-white-70">{ZONE_LABEL[id]}</span>
+                  <span className="shrink-0 font-mono text-[12px] text-fel-white-50">
                     {secs(summary.timeInStableMs[id])}s stable
                   </span>
                   <span
@@ -2064,7 +2064,7 @@ function lungeSideName(stage: LungeSide | 'review'): string {
 function FadeLines({ lines }: { lines: readonly string[] }) {
   if (!lines.length) return null;
   return (
-    <ul data-fade-lines className="mt-3 space-y-1 text-[12.5px] leading-relaxed text-white/55">
+    <ul data-fade-lines className="mt-3 space-y-1 text-[12.5px] leading-relaxed text-fel-white-55">
       {lines.map((l) => <li key={l}>{l}</li>)}
     </ul>
   );
@@ -2075,7 +2075,7 @@ function Figure({ label, value, accent }: { label: string; value: string; accent
   return (
     <div>
       <p className="fel-heading text-[24px] font-black leading-none" style={{ color: accent ?? '#FFFFFF' }}>{value}</p>
-      <p className="mt-1.5 font-mono text-[12px] uppercase tracking-[0.16em] text-white/50">{label}</p>
+      <p className="mt-1.5 font-mono text-[12px] uppercase tracking-[0.16em] text-fel-white-50">{label}</p>
     </div>
   );
 }

@@ -57,7 +57,7 @@ export function QuickAdjust({ tree, done, onTree }: { tree: ProgramTree; done: r
                 {EFFORT_BANDS.map((b) => (
                   <button key={b.id} type="button" role="radio" aria-checked={e.effortBand === b.id} disabled={busy} title={b.meaning} data-quick-band={b.id}
                     onClick={() => { void pick(e, b.id); }}
-                    className={`${chip} ${e.effortBand === b.id ? 'border-fel-cyan/60 bg-fel-cyan/10 text-fel-cyan' : 'border-white/15 text-white/80'}`}>
+                    className={`${chip} ${e.effortBand === b.id ? 'border-fel-cyan/60 bg-fel-cyan/10 text-fel-cyan' : 'border-fel-wire-15 text-white/80'}`}>
                     {b.label} · RPE {b.rpe[0] === b.rpe[1] ? b.rpe[0] : `${b.rpe[0]}–${b.rpe[1]}`}
                   </button>
                 ))}

@@ -158,25 +158,25 @@ export function ClientLive({ room, join, signalApi = '/api/coach/live/signal' }:
       <audio ref={audioEl} autoPlay className="hidden" data-live-coach-audio />
       <div className="flex flex-wrap items-center gap-2">
         <Title kind="sheet">Live session</Title>
-        {phase !== 'lobby' && <span className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/70">{MODE_WORDS[mode]}</span>}
-        <span className="text-xs text-white/50">{NOT_RECORDED}</span>
+        {phase !== 'lobby' && <span className="rounded-full border border-fel-wire-15 px-2 py-0.5 text-xs text-fel-white-70">{MODE_WORDS[mode]}</span>}
+        <span className="text-xs text-fel-white-50">{NOT_RECORDED}</span>
       </div>
       {phase === 'lobby' && (
         <div className="fel-card space-y-3 rounded-xl p-4" data-live-lobby>
           {join.clientVideo ? (
             <>
-              <p className="text-sm text-white/75">Your coach sees your camera with your movement drawn over it, your rep count and form notes, and you can talk.</p>
+              <p className="text-sm text-fel-white-75">Your coach sees your camera with your movement drawn over it, your rep count and form notes, and you can talk.</p>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={wantVideo} onChange={(e) => setWantVideo(e.target.checked)} data-live-want-video />
                 Show my coach my camera video (off: they see a stick figure of your movement)
               </label>
             </>
           ) : (
-            <p className="text-sm text-white/75" data-live-pose-only>
+            <p className="text-sm text-fel-white-75" data-live-pose-only>
               Your coach sees your movement as a stick figure, your rep count and form notes, and you can talk. Your camera picture stays on this phone.
             </p>
           )}
-          <p className="text-xs text-white/55">Prop your phone up so your whole body is in the picture.</p>
+          <p className="text-xs text-fel-white-55">Prop your phone up so your whole body is in the picture.</p>
           <button type="button" data-live-join onClick={() => { void start(); }} className="rounded-xl bg-cyan-300 px-4 py-2 font-bold text-black">Join live session</button>
         </div>
       )}
@@ -188,7 +188,7 @@ export function ClientLive({ room, join, signalApi = '/api/coach/live/signal' }:
             </p>
           )}
           {notes.map((n) => <p key={n} className="text-sm text-amber-200">{n}</p>)}
-          {phase === 'live' && !coachHere && <p className="text-sm text-white/60" data-live-waiting>Waiting for your coach…</p>}
+          {phase === 'live' && !coachHere && <p className="text-sm text-fel-white-60" data-live-waiting>Waiting for your coach…</p>}
           <div className="relative">
             <SelfView className="w-full" />
             {cue && (
@@ -200,18 +200,18 @@ export function ClientLive({ room, join, signalApi = '/api/coach/live/signal' }:
           <div className="fel-card flex items-center gap-3 rounded-xl p-3">
             <div className="text-center">
               <div className="text-4xl font-black tabular-nums" data-client-rep-count>{set?.reps ?? 0}</div>
-              <div className="text-[12px] uppercase tracking-wider text-white/50">{set ? `Set ${set.id}` : 'Between sets'}</div>
+              <div className="text-[12px] uppercase tracking-wider text-fel-white-50">{set ? `Set ${set.id}` : 'Between sets'}</div>
             </div>
-            <div className="text-sm text-white/75">
-              {movement ? <><div className="font-semibold">{LIVE_SPECS[movement].label}</div><div className="text-white/60">{setupLine(movement)}</div></> : 'Your coach picks the exercise.'}
+            <div className="text-sm text-fel-white-75">
+              {movement ? <><div className="font-semibold">{LIVE_SPECS[movement].label}</div><div className="text-fel-white-60">{setupLine(movement)}</div></> : 'Your coach picks the exercise.'}
             </div>
           </div>
           <p className="text-[12px] text-fel-dim" data-live-sending>
             Sending: {[sending.pose ? 'pose' : null, sending.video ? 'video' : null, sending.voice ? 'voice' : null].filter(Boolean).join(', ') || 'nothing yet'}. {NOT_RECORDED}
           </p>
           {phase === 'ended'
-            ? <p className="text-sm text-white/70" data-live-ended>The session has ended. Your coach posts the summary to your thread.</p>
-            : <button type="button" onClick={leave} className="w-full rounded-xl border border-white/20 px-4 py-2 text-sm font-bold text-white/85">Leave</button>}
+            ? <p className="text-sm text-fel-white-70" data-live-ended>The session has ended. Your coach posts the summary to your thread.</p>
+            : <button type="button" onClick={leave} className="w-full rounded-xl border border-fel-wire-20 px-4 py-2 text-sm font-bold text-fel-white-85">Leave</button>}
         </>
       )}
     </div>

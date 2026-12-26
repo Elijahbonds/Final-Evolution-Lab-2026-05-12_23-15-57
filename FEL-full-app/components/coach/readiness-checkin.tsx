@@ -56,7 +56,7 @@ export function toggleAnswer(a: ReadinessAnswers, id: ReadinessItemId, n: number
 const answeredCount = (a: ReadinessAnswers) => READINESS_ITEMS.filter((i) => typeof a[i.id] === 'number').length;
 
 const pill = (active: boolean) =>
-  `h-8 min-w-8 flex-1 rounded-md text-xs font-medium border ${active ? 'bg-fel-cyan/20 border-fel-cyan/50 text-fel-cyan' : 'border-white/10 text-white/60'}`;
+  `h-8 min-w-8 flex-1 rounded-md text-xs font-medium border ${active ? 'bg-fel-cyan/20 border-fel-cyan/50 text-fel-cyan' : 'border-fel-wire-10 text-fel-white-60'}`;
 
 /** The four scales. Presentational (no fetch, no storage), so a server render of it is a real first paint. */
 export function ReadinessScales({ answers, onPick, disabled = false }: { answers: ReadinessAnswers; onPick: (id: ReadinessItemId, n: number) => void; disabled?: boolean }) {
@@ -64,7 +64,7 @@ export function ReadinessScales({ answers, onPick, disabled = false }: { answers
     <div className="space-y-2.5">
       {READINESS_ITEMS.map((item) => (
         <div key={item.id} role="group" aria-label={item.prompt} data-readiness-item={item.id}>
-          <div className="text-[12px] text-white/75 mb-1">{item.prompt}</div>
+          <div className="text-[12px] text-fel-white-75 mb-1">{item.prompt}</div>
           <div className="flex gap-1">
             {[1, 2, 3, 4, 5].map((n) => (
               <button
@@ -164,7 +164,7 @@ export function ReadinessCheckInCard({ endpoint = READINESS_API, onRead, warmup 
   if (phase === 'skipped') return (
     <div className="flex items-center justify-between text-[12px] text-fel-dim px-1" data-testid="readiness-skipped">
       <span>Check-in skipped today.</span>
-      <button type="button" onClick={unskip} className="underline underline-offset-2 hover:text-white/60">Answer anyway</button>
+      <button type="button" onClick={unskip} className="underline underline-offset-2 hover:text-fel-white-60">Answer anyway</button>
     </div>
   );
 
@@ -173,11 +173,11 @@ export function ReadinessCheckInCard({ endpoint = READINESS_API, onRead, warmup 
     <div className="fel-card rounded-xl p-4 space-y-3" data-testid="readiness-checkin" data-phase={phase}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-sm font-semibold text-white/90">Quick check-in</div>
+          <div className="text-sm font-semibold text-fel-white-90">Quick check-in</div>
           <div className="text-[12px] text-fel-dim">About 20 seconds. Every question is optional.</div>
         </div>
         {phase === 'done' && (
-          <button type="button" onClick={() => setPhase('ask')} className="flex items-center gap-1 text-[12px] text-fel-dim hover:text-white/70">
+          <button type="button" onClick={() => setPhase('ask')} className="flex items-center gap-1 text-[12px] text-fel-dim hover:text-fel-white-70">
             <SlidersHorizontal className="h-3 w-3" aria-hidden="true" /> Change
           </button>
         )}
@@ -195,15 +195,15 @@ export function ReadinessCheckInCard({ endpoint = READINESS_API, onRead, warmup 
           <div className="flex gap-2">
             <button
               type="button" disabled={busy || (n === 0 && !saved)} onClick={save}
-              className="flex-1 rounded-lg bg-white/8 border border-white/10 py-1.5 text-xs font-medium text-white/85 disabled:opacity-40 flex items-center justify-center gap-1.5"
+              className="flex-1 rounded-lg bg-white/8 border border-fel-wire-10 py-1.5 text-xs font-medium text-fel-white-85 disabled:opacity-40 flex items-center justify-center gap-1.5"
             >
               {busy && <Loader2 className="h-3 w-3 animate-spin" />} {n === 0 && saved ? 'Clear today’s answers' : 'Save'}
             </button>
             {!saved && (
-              <button type="button" disabled={busy} onClick={skip} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/55">Skip today</button>
+              <button type="button" disabled={busy} onClick={skip} className="rounded-lg border border-fel-wire-10 px-3 py-1.5 text-xs text-fel-white-55">Skip today</button>
             )}
             {saved && (
-              <button type="button" disabled={busy} onClick={() => { setAnswers(savedAnswers); setPhase('done'); }} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-white/55">Cancel</button>
+              <button type="button" disabled={busy} onClick={() => { setAnswers(savedAnswers); setPhase('done'); }} className="rounded-lg border border-fel-wire-10 px-3 py-1.5 text-xs text-fel-white-55">Cancel</button>
             )}
           </div>
           {error && <p className="text-[12px] text-fel-crimson">That didn’t save. Your session below isn’t affected.</p>}

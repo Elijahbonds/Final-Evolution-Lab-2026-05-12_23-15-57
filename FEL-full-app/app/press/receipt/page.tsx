@@ -29,12 +29,12 @@ export default async function ReceiptPage({ searchParams }: { searchParams: { se
             "This page needs the checkout session from Stripe". Nothing is looked up or granted on this branch; it now
             says so in plain words and offers the shop and the library. The paid path below is unchanged. */}
         <h2 className="fel-heading mt-8 text-3xl">Nothing to show here</h2>
-        <p className="mt-3 text-base text-white/60">
+        <p className="mt-3 text-base text-fel-white-60">
           Your receipt opens here right after you check out. Books you have bought are in My Library.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href="/press" className="inline-flex min-h-11 items-center rounded-md bg-[#F5C518] px-4 py-2 text-sm font-semibold text-black">Go to the shop</Link>
-          <Link href="/press/library" className="inline-flex min-h-11 items-center rounded-md border border-white/15 px-4 py-2 text-sm font-semibold text-white/80">My Library</Link>
+          <Link href="/press/library" className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-15 px-4 py-2 text-sm font-semibold text-white/80">My Library</Link>
         </div>
       </PressFrame>
     );
@@ -92,17 +92,17 @@ export default async function ReceiptPage({ searchParams }: { searchParams: { se
       <h2 className="fel-heading mt-8 text-4xl">Receipt</h2>
       {lookupError ? <p className="mt-4 max-w-lg text-sm text-[#ffb4b4]">{lookupError}</p> : null}
       {!lookupError && paid ? (
-        <div className="mt-4 max-w-xl rounded-2xl border border-white/10 bg-[#101010] p-5">
+        <div className="mt-4 max-w-xl rounded-2xl border border-fel-wire-10 bg-[#101010] p-5">
           <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#F5C518]">Payment received</p>
           <p className="mt-2 text-xl text-white">{book?.title ?? 'Book'}</p>
-          <p className="text-sm text-white/55">{offer ? formatLabel(offer.format) : 'Purchase'}</p>
+          <p className="text-sm text-fel-white-55">{offer ? formatLabel(offer.format) : 'Purchase'}</p>
           {amount != null ? (
-            <p className="mt-2 font-mono text-sm text-white/80">
+            <p className="mt-2 font-mono text-sm text-fel-white-80">
               {(amount / 100).toLocaleString('en-US', { style: 'currency', currency: currency.toUpperCase() })}
             </p>
           ) : null}
-          {email ? <p className="mt-2 text-sm text-white/55">Receipt email: {email}</p> : null}
-          <p className="mt-3 text-sm text-white/60">
+          {email ? <p className="mt-2 text-sm text-fel-white-55">Receipt email: {email}</p> : null}
+          <p className="mt-3 text-sm text-fel-white-60">
             {entitled
               ? 'The audiobook is on this email. Log in with it and listen in My Library. Audiobooks are stream only, with no download.'
               : 'Payment received. Your library updates in a few seconds. Refresh if you don\'t see it.'}
@@ -116,7 +116,7 @@ export default async function ReceiptPage({ searchParams }: { searchParams: { se
         </div>
       ) : null}
       {!lookupError && !paid ? (
-        <p className="mt-4 text-sm text-white/60">This checkout is not paid yet.</p>
+        <p className="mt-4 text-sm text-fel-white-60">This checkout is not paid yet.</p>
       ) : null}
 
     </PressFrame>

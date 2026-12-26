@@ -39,10 +39,10 @@ function Slots({ ev, athleteId, st }: { ev: CombineEvent; athleteId: string; st:
       {Array.from({ length: st.attempts }, (_, i) => {
         const s = slots[i] ?? null;
         return (
-          <li key={i} className={`min-w-[84px] rounded-lg border px-2 py-1.5 text-center ${s ? 'border-white/20 bg-white/[0.06]' : 'border-dashed border-white/15'}`} data-slot={i + 1}>
+          <li key={i} className={`min-w-[84px] rounded-lg border px-2 py-1.5 text-center ${s ? 'border-fel-wire-20 bg-white/[0.06]' : 'border-dashed border-fel-wire-15'}`} data-slot={i + 1}>
             <span className="block text-[12px] uppercase tracking-wider text-fel-dim">Try {i + 1}</span>
             <span className="block font-mono text-sm font-bold tabular-nums text-white">{s ? (s.value === null ? 'No mark' : formatValue(st.kind, s.value)) : '—'}</span>
-            {s?.touchCm != null && <span className="block text-[12px] text-white/50">touch {formatValue('approach', s.touchCm)}</span>}
+            {s?.touchCm != null && <span className="block text-[12px] text-fel-white-50">touch {formatValue('approach', s.touchCm)}</span>}
             {s?.method === 'camera' && <span className="block text-[12px] text-fel-cyan" data-slot-camera>camera</span>}
           </li>
         );
@@ -100,9 +100,9 @@ export function CombineRun({ ev, onChange, onReport, onHome, roster, saving, sta
   return (
     <div className="space-y-4" data-combine-run={st.id}>
       <div className="flex items-center justify-between gap-2">
-        <button type="button" onClick={onHome} className="text-xs font-bold text-white/55 underline">All combines</button>
-        <span className="truncate text-sm font-bold text-white/80">{ev.name}</span>
-        <button type="button" onClick={onReport} data-combine-to-report className="min-h-10 rounded-lg border border-white/20 px-3 text-xs font-bold text-white/85">Report</button>
+        <button type="button" onClick={onHome} className="text-xs font-bold text-fel-white-55 underline">All combines</button>
+        <span className="truncate text-sm font-bold text-fel-white-80">{ev.name}</span>
+        <button type="button" onClick={onReport} data-combine-to-report className="min-h-10 rounded-lg border border-fel-wire-20 px-3 text-xs font-bold text-fel-white-85">Report</button>
       </div>
 
       <nav className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Stations">
@@ -110,7 +110,7 @@ export function CombineRun({ ev, onChange, onReport, onHome, roster, saving, sta
           const p = stationProgress(ev, s.id);
           return (
             <button key={s.id} type="button" onClick={() => setStationIdx(i)} aria-current={i === stationIdx} data-combine-tab={s.id}
-              className={`shrink-0 rounded-xl border px-3 py-2 text-left ${i === stationIdx ? 'border-fel-cyan bg-fel-cyan/10' : 'border-white/10'}`}>
+              className={`shrink-0 rounded-xl border px-3 py-2 text-left ${i === stationIdx ? 'border-fel-cyan bg-fel-cyan/10' : 'border-fel-wire-10'}`}>
               <span className="block max-w-[150px] truncate text-xs font-bold text-white">{stationName(s)}</span>
               <span className="block text-[12px] text-fel-dim">{p.done}/{p.total}{p.total > 0 && p.done >= p.total ? ' · done' : ''}</span>
             </button>
@@ -120,7 +120,7 @@ export function CombineRun({ ev, onChange, onReport, onHome, roster, saving, sta
 
       <section className="fel-card space-y-1 rounded-xl p-3">
         <h2 className="text-base font-black text-white">{stationName(st)}</h2>
-        <p className="text-xs text-white/50">{st.timing === 'camera' ? CAMERA_STATION_HOW : def.how}</p>
+        <p className="text-xs text-fel-white-50">{st.timing === 'camera' ? CAMERA_STATION_HOW : def.how}</p>
         {status && <p className="text-[12px] text-fel-dim" data-combine-status>{status}</p>}
       </section>
 
@@ -130,7 +130,7 @@ export function CombineRun({ ev, onChange, onReport, onHome, roster, saving, sta
           const done = !held && nextSlot(ev, a.id, st.id) === null;
           return (
             <button key={a.id} type="button" onClick={() => select(a.id)} aria-current={a.id === athlete?.id} data-held-today={held || undefined}
-              className={`flex min-h-10 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-bold ${a.id === athlete?.id ? 'border-white bg-white text-black' : done || held ? 'border-white/10 text-fel-quiet' : 'border-white/20 text-white/80'} ${held ? 'line-through' : ''}`}>
+              className={`flex min-h-10 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-bold ${a.id === athlete?.id ? 'border-white bg-white text-black' : done || held ? 'border-fel-wire-10 text-fel-quiet' : 'border-fel-wire-20 text-fel-white-80'} ${held ? 'line-through' : ''}`}>
               {done && <Check className="h-3 w-3" />}{a.name}
             </button>
           );
@@ -145,7 +145,7 @@ export function CombineRun({ ev, onChange, onReport, onHome, roster, saving, sta
           </div>
           {isHeld && <p className="rounded-lg border border-[#FFB020]/30 bg-[#FFB020]/[0.06] px-3 py-2 text-sm font-bold text-[#FFB020]" data-combine-held-today>{say(HELD_TODAY_LINE)}: no attempts at this station today.</p>}
           <Slots ev={ev} athleteId={athlete.id} st={st} />
-          {saving && def.method !== 'hand' && !athlete.access.saveCamera && <p className="text-xs text-white/50" data-combine-device-only>{say(KEPT_ON_DEVICE_LINE)}</p>}
+          {saving && def.method !== 'hand' && !athlete.access.saveCamera && <p className="text-xs text-fel-white-50" data-combine-device-only>{say(KEPT_ON_DEVICE_LINE)}</p>}
 
           {slot !== null && (
             <div data-combine-capture={def.method}>
@@ -153,7 +153,7 @@ export function CombineRun({ ev, onChange, onReport, onHome, roster, saving, sta
                 // SPRINT-SPEED: the camera times it (lib/sprint/cameraSprint.ts); the attempt keeps `method: 'camera'`
                 ? <div className="space-y-2" data-combine-camera-timer>
                     <CameraSprintTimer key={athlete.id} kind={st.kind} variant={st.variant} onTime={(s) => record([{ value: s, method: 'camera' as const }])} />
-                    <button type="button" onClick={() => setHandNow(true)} data-combine-use-stopwatch className="min-h-10 w-full rounded-xl border border-white/15 text-xs font-bold text-white/70">Use the stopwatch for this one</button>
+                    <button type="button" onClick={() => setHandNow(true)} data-combine-use-stopwatch className="min-h-10 w-full rounded-xl border border-fel-wire-15 text-xs font-bold text-fel-white-70">Use the stopwatch for this one</button>
                   </div>
                 : <HandTimer key={`${athlete.id}-${slot}`} kind={st.kind} onTime={(s) => record([{ value: s }])} />)}
               {st.kind === 'cmj' && <JumpCamera key={athlete.id} jumps={left} athlete={athlete.name} onAttempts={record} />}
@@ -168,13 +168,13 @@ export function CombineRun({ ev, onChange, onReport, onHome, roster, saving, sta
           )}
 
           <div className="grid grid-cols-3 gap-2">
-            <button type="button" onClick={() => record([{ value: null }])} disabled={slot === null || isHeld} data-combine-no-mark className="min-h-12 rounded-xl border border-white/20 text-sm font-bold text-white/80 disabled:opacity-30">No mark</button>
-            <button type="button" onClick={() => { pin(athlete.id); onChange(redoAttempt(ev, athlete.id, st.id)); }} disabled={slot === 0 || isHeld} data-combine-redo className="flex min-h-12 items-center justify-center gap-1 rounded-xl border border-white/20 text-sm font-bold text-white/80 disabled:opacity-30"><RotateCcw className="h-4 w-4" /> Redo</button>
-            <button type="button" onClick={next} data-combine-next className={`flex min-h-12 items-center justify-center gap-1 rounded-xl text-sm font-black ${slot === null ? 'bg-white text-black' : 'border border-white/20 text-white/80'}`}>Next <ChevronRight className="h-4 w-4" /></button>
+            <button type="button" onClick={() => record([{ value: null }])} disabled={slot === null || isHeld} data-combine-no-mark className="min-h-12 rounded-xl border border-fel-wire-20 text-sm font-bold text-fel-white-80 disabled:opacity-30">No mark</button>
+            <button type="button" onClick={() => { pin(athlete.id); onChange(redoAttempt(ev, athlete.id, st.id)); }} disabled={slot === 0 || isHeld} data-combine-redo className="flex min-h-12 items-center justify-center gap-1 rounded-xl border border-fel-wire-20 text-sm font-bold text-fel-white-80 disabled:opacity-30"><RotateCcw className="h-4 w-4" /> Redo</button>
+            <button type="button" onClick={next} data-combine-next className={`flex min-h-12 items-center justify-center gap-1 rounded-xl text-sm font-black ${slot === null ? 'bg-white text-black' : 'border border-fel-wire-20 text-fel-white-80'}`}>Next <ChevronRight className="h-4 w-4" /></button>
           </div>
         </section>
       ) : (
-        <p className="text-sm text-white/60">Nobody on this combine can be tested at this station.</p>
+        <p className="text-sm text-fel-white-60">Nobody on this combine can be tested at this station.</p>
       )}
 
       {stationDone && (
@@ -187,12 +187,12 @@ export function CombineRun({ ev, onChange, onReport, onHome, roster, saving, sta
 
       {latecomers.length > 0 && (
         <div className="flex gap-2">
-          <select value={late} onChange={(e) => setLate(e.target.value)} aria-label="Add a latecomer" className="min-h-11 min-w-0 flex-1 rounded-xl border border-white/15 bg-black/60 px-2 text-sm text-white">
+          <select value={late} onChange={(e) => setLate(e.target.value)} aria-label="Add a latecomer" className="min-h-11 min-w-0 flex-1 rounded-xl border border-fel-wire-15 bg-fel-backdrop-60 px-2 text-sm text-white">
             <option value="">Add a latecomer…</option>
             {latecomers.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
           <button type="button" disabled={!late} onClick={() => { const a = latecomers.find((x) => x.id === late); if (a) onChange({ ...ev, athletes: [...ev.athletes, a], updatedAt: Date.now() }); setLate(''); }}
-            className="flex min-h-11 items-center gap-1 rounded-xl border border-white/20 px-3 text-sm font-bold text-white/80 disabled:opacity-40"><UserPlus className="h-4 w-4" /> Add</button>
+            className="flex min-h-11 items-center gap-1 rounded-xl border border-fel-wire-20 px-3 text-sm font-bold text-fel-white-80 disabled:opacity-40"><UserPlus className="h-4 w-4" /> Add</button>
         </div>
       )}
       {def.method !== 'hand' && <p className="text-[12px] text-fel-dim">{NO_ACCURACY_LINE}</p>}

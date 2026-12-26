@@ -461,11 +461,11 @@ export function AssessApp({ initialRun = null, accountAge = null }: { initialRun
         <button type="button" onClick={() => {
           facingRef.current = facingRef.current === 'user' ? 'environment' : 'user';
           void screenPose().start({ facingMode: facingRef.current });
-        }} className="inline-flex min-h-12 items-center rounded-full border border-white/10 px-3 text-[16px] font-bold text-white/70">
+        }} className="inline-flex min-h-12 items-center rounded-full border border-fel-wire-10 px-3 text-[16px] font-bold text-fel-white-70">
           Flip camera
         </button>
         <button type="button" onClick={() => voice.setOn(!voice.on)} aria-pressed={voice.on}
-          className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-white/10 px-3 text-[16px] font-bold text-white/70">
+          className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-fel-wire-10 px-3 text-[16px] font-bold text-fel-white-70">
           {voice.on ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           Voice {voice.on ? 'on' : 'off'}
         </button>
@@ -481,12 +481,12 @@ export function AssessApp({ initialRun = null, accountAge = null }: { initialRun
       {phase === 'cameraInfo' ? <CameraInfoStep onCamera={cameraOn} /> : null}
       {phase === 'starting' ? (
         <StepCard testId="starting">
-          <div className="flex items-center gap-3 text-white/75">
+          <div className="flex items-center gap-3 text-fel-white-75">
             <Loader2 className="h-5 w-5 animate-spin text-[#00E5FF]" />
             {status?.state === 'loading' ? (
               <span className="flex-1">
                 <span className="block text-[16px]">{COACH_READY}</span>
-                <span role="progressbar" aria-valuetext={COACH_READY} className="mt-2 block h-2 overflow-hidden rounded-full bg-white/10">
+                <span role="progressbar" aria-valuetext={COACH_READY} className="mt-2 block h-2 overflow-hidden rounded-full bg-fel-wash-10">
                   <span className="block h-full w-1/3 motion-safe:animate-pulse bg-fel-cyan" />
                 </span>
               </span>
@@ -498,12 +498,12 @@ export function AssessApp({ initialRun = null, accountAge = null }: { initialRun
         <StepCard testId="stopped">
           <h2 className="text-[21px] font-black">Screen stopped</h2>
           <p data-pain-stop className="mt-2 text-[16px] font-bold leading-snug text-[#FFB020]">{PAIN_STOP}</p>
-          <p className="mt-2 text-[16px] text-white/60">Nothing from this screen was kept.</p>
+          <p className="mt-2 text-[16px] text-fel-white-60">Nothing from this screen was kept.</p>
           <button type="button" data-primary onClick={restart} className={`${quietBtn} mt-4`}>Back to the start</button>
         </StepCard>
       ) : null}
       {phase === 'toResults' ? (
-        <StepCard testId="to-results"><p className="text-white/70">Your results…</p></StepCard>
+        <StepCard testId="to-results"><p className="text-fel-white-70">Your results…</p></StepCard>
       ) : null}
       {phase === 'kidResults' && kid ? <KidResults jumpIn={kid.jumpIn} lastIn={kid.lastIn} onRunAgain={runAgain} /> : null}
       {phase === 'jumpResult' && jumpView ? (
@@ -525,7 +525,7 @@ export function AssessApp({ initialRun = null, accountAge = null }: { initialRun
       ) : null}
 
       {live ? (
-        <div data-step={phase === 'device' ? 'camera' : view?.step ?? 'running'} className="relative w-full overflow-hidden rounded-3xl border border-white/10 bg-black" style={{ aspectRatio: aspect, maxHeight: 'min(72vh, 100dvh - 12rem)' }}>
+        <div data-step={phase === 'device' ? 'camera' : view?.step ?? 'running'} className="relative w-full overflow-hidden rounded-3xl border border-fel-wire-10 bg-black" style={{ aspectRatio: aspect, maxHeight: 'min(72vh, 100dvh - 12rem)' }}>
           {/* the picture and the skeleton, flipped together so the athlete sees a mirror */}
           <div className="absolute inset-0" style={{ transform: 'scaleX(-1)' }}>
             <canvas ref={pictureRef} aria-hidden className="absolute inset-0 h-full w-full" />
@@ -549,7 +549,7 @@ export function AssessApp({ initialRun = null, accountAge = null }: { initialRun
       {live && (phase === 'device' || !view || !NO_READING_STEPS.has(view.step) || !voice.on) ? (
         <div data-instruction className="mt-3 min-h-[3em] text-center">
           <p className="text-[18px] font-bold leading-snug text-white">{view?.instruction || caption}</p>
-          {caption && view?.instruction && caption !== view.instruction ? <p className="mt-1 text-[16px] text-white/65">{caption}</p> : null}
+          {caption && view?.instruction && caption !== view.instruction ? <p className="mt-1 text-[16px] text-fel-white-65">{caption}</p> : null}
         </div>
       ) : null}
       {guard.asking ? <ConfirmCard title={LEAVE_TITLE} body={LEAVE_BODY} stay={LEAVE_STAY} go={LEAVE_GO} onStay={guard.stay} onGo={guard.leave} /> : null}
@@ -563,10 +563,10 @@ export function AssessApp({ initialRun = null, accountAge = null }: { initialRun
 /** "Leave the screen?" (the browser's Back, S-6) and "Stop the checks?" (the back arrow while a check runs). */
 function ConfirmCard({ title, body, stay, go, onStay, onGo }: { title: string; body: string; stay: string; go: string; onStay: () => void; onGo: () => void }) {
   return (
-    <div data-leave-dialog role="alertdialog" aria-modal="true" aria-labelledby="leave-title" className="fixed inset-0 z-[70] grid place-items-center bg-black/75 px-6">
-      <div className="w-full max-w-[420px] rounded-3xl border border-white/15 bg-[#0b0b0b] p-5 text-white">
+    <div data-leave-dialog role="alertdialog" aria-modal="true" aria-labelledby="leave-title" className="fixed inset-0 z-[70] grid place-items-center bg-fel-backdrop-75 px-6">
+      <div className="w-full max-w-[420px] rounded-3xl border border-fel-wire-15 bg-[#0b0b0b] p-5 text-white">
         <h2 id="leave-title" className="text-[21px] font-black leading-tight">{title}</h2>
-        <p className="mt-2 text-[16px] leading-snug text-white/75">{body}</p>
+        <p className="mt-2 text-[16px] leading-snug text-fel-white-75">{body}</p>
         <button type="button" data-leave-stay onClick={onStay} className={`${primaryBtn} mt-4`}>{stay}</button>
         <button type="button" data-leave-go onClick={onGo} className={`${quietBtn} mt-2`}>{go}</button>
       </div>
@@ -587,16 +587,16 @@ function DeviceCheck({ status, poseHz, tech, onContinue, onLite, autoContinue, o
     if (now - okSinceRef.current >= DEVICE_AUTO_MS) autoContinue();
   }, [poseHz, autoContinue, okSinceRef]);
   return (
-    <div className="absolute inset-x-3 bottom-3 rounded-2xl border border-white/10 bg-black/75 p-4 backdrop-blur">
-      <p className="text-[16px] font-bold uppercase tracking-[0.16em] text-white/50">Camera check</p>
+    <div className="absolute inset-x-3 bottom-3 rounded-2xl border border-fel-wire-10 bg-fel-backdrop-75 p-4 backdrop-blur">
+      <p className="text-[16px] font-bold uppercase tracking-[0.16em] text-fel-white-50">Camera check</p>
       {tech ? (
-        <ul data-device-tech className="mt-2 space-y-1 text-[16px] text-white/85">
+        <ul data-device-tech className="mt-2 space-y-1 text-[16px] text-fel-white-85">
           <li>Camera: on{status?.camera ? ` · ${status.camera.width}×${status.camera.height}` : ''}{status?.camera?.frameRate ? ` · ${Math.round(status.camera.frameRate)} fps` : ''}</li>
           <li>Pose model: {status?.model ?? '…'}</li>
           <li className={slow ? 'text-[#FFB020]' : ''}>Pose rate: {poseHz ? `${Math.round(poseHz)} a second` : 'measuring…'}{slow ? ` (the screen needs ${MIN_CAMERA_FPS}; it may read less clearly)` : ''}</li>
         </ul>
       ) : (
-        <p data-device-plain className={slow ? 'mt-2 text-[16px] leading-snug text-[#FFB020]' : 'mt-2 text-[16px] leading-snug text-white/85'}>
+        <p data-device-plain className={slow ? 'mt-2 text-[16px] leading-snug text-[#FFB020]' : 'mt-2 text-[16px] leading-snug text-fel-white-85'}>
           {!poseHz ? 'Checking the camera…' : slow ? SLOW_DEVICE_LINE : 'The camera is ready.'}
         </p>
       )}
@@ -606,7 +606,7 @@ function DeviceCheck({ status, poseHz, tech, onContinue, onLite, autoContinue, o
           {slow ? 'Continue anyway' : 'Continue'}
         </button>
         {slow && status?.model !== 'lite' ? (
-          <button type="button" onClick={onLite} className="inline-flex min-h-12 items-center rounded-full border border-white/20 px-5 text-[16px] font-bold text-white">Use the lighter model</button>
+          <button type="button" onClick={onLite} className="inline-flex min-h-12 items-center rounded-full border border-fel-wire-20 px-5 text-[16px] font-bold text-white">Use the lighter model</button>
         ) : null}
       </div>
     </div>

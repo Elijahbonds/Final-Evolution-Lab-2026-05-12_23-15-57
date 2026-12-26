@@ -82,7 +82,7 @@ export function InstallPrompt() {
       role="dialog"
       aria-label="Install FEL"
       data-install-prompt={route}
-      className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md rounded-[20px] border border-white/10 bg-fel-surface/95 p-4 shadow-[0_12px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl md:bottom-6"
+      className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md rounded-[20px] border border-fel-wire-10 bg-fel-surface/95 p-4 shadow-[0_12px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl md:bottom-6"
     >
       <div className="flex items-start gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- a 40px PNG from public/, no optimiser in this app */}
@@ -90,15 +90,15 @@ export function InstallPrompt() {
         <div className="min-w-0 flex-1">
           <p className="font-display text-base font-bold uppercase tracking-wide text-white">Install FEL</p>
           {route === 'prompt' ? (
-            <p className="mt-0.5 text-sm text-white/70">Put FEL on your home screen. It opens full screen, like an app.</p>
+            <p className="mt-0.5 text-sm text-fel-white-70">Put FEL on your home screen. It opens full screen, like an app.</p>
           ) : (
-            <p className="mt-0.5 text-sm text-white/70">
+            <p className="mt-0.5 text-sm text-fel-white-70">
               Tap <Share aria-label="Share" className="inline h-4 w-4 -translate-y-px text-fel-cyan" /> Share, then
               <span className="font-semibold text-white"> Add to Home Screen</span>. FEL opens full screen, like an app.
             </p>
           )}
         </div>
-        <button type="button" onClick={close} aria-label="Not now" className="-m-1 rounded-full p-1.5 text-white/60 hover:text-white">
+        <button type="button" onClick={close} aria-label="Not now" className="-m-1 rounded-full p-1.5 text-fel-white-60 hover:text-white">
           <X className="h-5 w-5" />
         </button>
       </div>
@@ -107,7 +107,7 @@ export function InstallPrompt() {
           <button type="button" onClick={install} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-fel-cyan px-4 py-2.5 text-sm font-bold text-fel-bg">
             <Download className="h-4 w-4" /> Install
           </button>
-          <button type="button" onClick={close} className="rounded-full border border-white/15 px-4 py-2.5 text-sm font-semibold text-white/80">
+          <button type="button" onClick={close} className="rounded-full border border-fel-wire-15 px-4 py-2.5 text-sm font-semibold text-fel-white-80">
             Not now
           </button>
         </div>

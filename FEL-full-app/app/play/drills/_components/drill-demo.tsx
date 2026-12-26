@@ -32,20 +32,20 @@ export function DrillDemo({ drill, initiallyOpen = false }: { drill: Drill; init
   const { ref, open } = useAutoOpen<HTMLDivElement>(initiallyOpen);
   if (!open) {
     // Autoplay: an empty stage box that opens itself when it scrolls into view (components/library/use-auto-open.ts).
-    return <div ref={ref} data-drill-demo-watch aria-hidden className="flex aspect-video w-full items-center justify-center rounded-xl border border-white/10 bg-fel-surface" />;
+    return <div ref={ref} data-drill-demo-watch aria-hidden className="flex aspect-video w-full items-center justify-center rounded-xl border border-fel-wire-10 bg-fel-surface" />;
   }
   return (
     <div data-drill-demo-open={drill.id}>
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-fel-surface" aria-label={`${drill.name}: 3D demo`}>
+      <div className="overflow-hidden rounded-xl border border-fel-wire-10 bg-fel-surface" aria-label={`${drill.name}: 3D demo`}>
         {threeDisabled ? (
           <div data-drill-demo-still className="flex aspect-video w-full items-center justify-center bg-[#16161a]">
-            <Dumbbell aria-hidden className="h-10 w-10 text-white/50" />
+            <Dumbbell aria-hidden className="h-10 w-10 text-fel-white-50" />
           </div>
         ) : (
           <AvatarDemo clip={drillDemoLoop(drill.id)} />
         )}
       </div>
-      <p className="mt-1.5 text-[13px] leading-snug text-white/55">{DEMO_NOTE_LINE}</p>
+      <p className="mt-1.5 text-[13px] leading-snug text-fel-white-55">{DEMO_NOTE_LINE}</p>
     </div>
   );
 }

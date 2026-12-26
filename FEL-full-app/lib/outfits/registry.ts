@@ -81,17 +81,20 @@ export const OUTFITS: readonly OutfitDef[] = [
       ], parts: [
         { shape: 'belt', bone: 'Hips', pos: [0, 0.075, 0], rot: [0, 0, 0], scale: [1.16, 1, 1.22], colour: 'secondary', finish: 'matte', mirror: false },
         { shape: 'gem', bone: 'Hips', pos: [0, 0.075, 0.135], rot: [0, 0, 0], scale: [0.55, 0.55, 0.4], colour: 'metal', finish: 'metal', mirror: false },
-      ] },
+      ], art: { url: '/models/outfits/adventurer_first/adventurer_first-male.glb', mobileUrl: '/models/outfits/adventurer_first/adventurer_first-male.mobile.glb' } },
       female: { kind: 'built', pieces: [
         { kind: 'top', style: 'highneck', colour: 'secondary', fit: 0.15 },
         { kind: 'top', style: 'jacket', colour: 'primary', colour2: 'trim', hem: 'knee', open: 0.4, flare: 0.6, neck: 'collar', fit: 0.5 },
         { kind: 'bottom', style: 'leggings', colour: 'secondary' },
         { kind: 'feet', style: 'boots', colour: 'primary', colour2: 'secondary', shaft: 'knee' },
-      ] },
+      ], art: { url: '/models/outfits/adventurer_first/adventurer_first-female.glb', mobileUrl: '/models/outfits/adventurer_first/adventurer_first-female.mobile.glb' } },
     },
     colours: { primary: '#5B3A21', secondary: '#2C3A33', trim: '#C9A25A', metal: '#C9A25A' },
     trims: [TRIM_EDGE, TRIM_YOKE, TRIM_PLAIN],
-    budget: { desktop: { tris: 16000, draws: 3, textureMB: 0.5 }, mobile: { tris: 14000, draws: 3, textureMB: 0.5 } },
+    // the tailored file's cost (2026-12-26): one mesh, one material, three maps (1024 on desktop, 512 on a phone). The built stand-in is inside it too.
+    // desktop texture raised 16.5 -> 49 MB (2026-12-26): the tailored file's base and normal maps went 1024 -> 2048 so the weave and
+    // the stitching read in the close-up (measured 47.88 MB; the ceiling is 80). The phone file is unchanged: three 512 maps.
+    budget: { desktop: { tris: 16500, draws: 3, textureMB: 49 }, mobile: { tris: 16500, draws: 3, textureMB: 4.5 } },
     requires: [],
   },
   {

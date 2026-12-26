@@ -44,7 +44,7 @@ const HEALTH_DATA_LOCKED = 'health_data_consent_required';
  *  because a pain check-in has no session-level front door of its own to mount that gate inline in front of. */
 export function GuardianLockedNotice() {
   return (
-    <div className="flex items-start gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[12px] text-white/60">
+    <div className="flex items-start gap-2 rounded-lg border border-fel-wire-10 bg-white/[0.03] px-3 py-2 text-[12px] text-fel-white-60">
       <Lock className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
       <span>
         A parent or guardian needs to say it&apos;s OK before this saves.{' '}
@@ -84,12 +84,12 @@ export function HealthConsentLockedNotice({ onGranted }: { onGranted: () => void
     }
   };
   return (
-    <div className="space-y-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[12px] text-white/70">
+    <div className="space-y-2 rounded-lg border border-fel-wire-10 bg-white/[0.03] px-3 py-2 text-[12px] text-fel-white-70">
       <div className="flex items-start gap-2">
-        <Lock className="mt-0.5 h-3 w-3 shrink-0 text-white/50" aria-hidden="true" />
-        <span className="font-medium text-white/85">{HEALTH_DATA_CONSENT_COPY.title}</span>
+        <Lock className="mt-0.5 h-3 w-3 shrink-0 text-fel-white-50" aria-hidden="true" />
+        <span className="font-medium text-fel-white-85">{HEALTH_DATA_CONSENT_COPY.title}</span>
       </div>
-      <ul className="list-disc space-y-1 pl-6 text-white/60">
+      <ul className="list-disc space-y-1 pl-6 text-fel-white-60">
         {HEALTH_DATA_CONSENT_COPY.bullets.map((b) => (
           <li key={b}><ConsentBulletText text={b} /></li>
         ))}
@@ -98,7 +98,7 @@ export function HealthConsentLockedNotice({ onGranted }: { onGranted: () => void
         type="button"
         disabled={busy}
         onClick={grant}
-        className="w-full rounded-lg bg-white/8 border border-white/10 py-1.5 text-xs font-medium text-white/85 disabled:opacity-40 flex items-center justify-center gap-1.5"
+        className="w-full rounded-lg bg-white/8 border border-fel-wire-10 py-1.5 text-xs font-medium text-fel-white-85 disabled:opacity-40 flex items-center justify-center gap-1.5"
       >
         {busy && <Loader2 className="h-3 w-3 animate-spin" />} I agree — turn this on
       </button>
@@ -128,7 +128,7 @@ async function submitPainCheckIn(body: Record<string, unknown>): Promise<{ ok: t
 
 const chipBase = 'rounded-full px-2.5 py-1 text-[12px] border';
 const scoreBtn = (active: boolean) =>
-  `h-7 w-7 shrink-0 rounded-md text-xs font-medium border ${active ? 'bg-fel-cyan/20 border-fel-cyan/50 text-fel-cyan' : 'border-white/10 text-white/60'}`;
+  `h-7 w-7 shrink-0 rounded-md text-xs font-medium border ${active ? 'bg-fel-cyan/20 border-fel-cyan/50 text-fel-cyan' : 'border-fel-wire-10 text-fel-white-60'}`;
 
 /** The result banner: the server's own words, colored only by how urgent it is. Never re-explains the decision. */
 function ResultBanner({ r }: { r: SubmitResult }) {
@@ -138,7 +138,7 @@ function ResultBanner({ r }: { r: SubmitResult }) {
       {r.hardStop && <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
       <span className="leading-snug">
         {r.copy}
-        {r.easierVariationName && <span className="block mt-0.5 text-white/70">Easier version queued: {r.easierVariationName}.</span>}
+        {r.easierVariationName && <span className="block mt-0.5 text-fel-white-70">Easier version queued: {r.easierVariationName}.</span>}
       </span>
     </div>
   );
@@ -170,7 +170,7 @@ function PainForm({ busy, fixedBodyArea, onSubmit }: { busy: boolean; fixedBodyA
           <div className="text-[12px] text-fel-dim mb-1">Where</div>
           <div className="flex flex-wrap gap-1">
             {BODY_AREAS.map((a) => (
-              <button key={a.id} type="button" aria-pressed={bodyArea === a.id} onClick={() => setBodyArea(a.id)} className={`${chipBase} ${bodyArea === a.id ? 'bg-fel-cyan/15 border-fel-cyan/40 text-fel-cyan' : 'border-white/10 text-white/55'}`}>{a.label}</button>
+              <button key={a.id} type="button" aria-pressed={bodyArea === a.id} onClick={() => setBodyArea(a.id)} className={`${chipBase} ${bodyArea === a.id ? 'bg-fel-cyan/15 border-fel-cyan/40 text-fel-cyan' : 'border-fel-wire-10 text-fel-white-55'}`}>{a.label}</button>
             ))}
           </div>
         </div>
@@ -179,11 +179,11 @@ function PainForm({ busy, fixedBodyArea, onSubmit }: { busy: boolean; fixedBodyA
         <div className="text-[12px] text-fel-dim mb-1">Did any of these happen?</div>
         <div className="flex flex-wrap gap-1">
           {ACUTE_EVENTS.map((e) => (
-            <button key={e.id} type="button" aria-pressed={acute.includes(e.id)} onClick={() => toggle(e.id)} className={`${chipBase} ${acute.includes(e.id) ? 'bg-fel-crimson/15 border-fel-crimson/40 text-fel-crimson' : 'border-white/10 text-white/55'}`}>{e.label}</button>
+            <button key={e.id} type="button" aria-pressed={acute.includes(e.id)} onClick={() => toggle(e.id)} className={`${chipBase} ${acute.includes(e.id) ? 'bg-fel-crimson/15 border-fel-crimson/40 text-fel-crimson' : 'border-fel-wire-10 text-fel-white-55'}`}>{e.label}</button>
           ))}
         </div>
       </div>
-      <button type="button" disabled={!canSubmit || busy} onClick={() => canSubmit && onSubmit({ score, bodyArea: bodyArea as BodyAreaId, acute })} className="w-full rounded-lg bg-white/8 border border-white/10 py-1.5 text-xs font-medium text-white/85 disabled:opacity-40 flex items-center justify-center gap-1.5">
+      <button type="button" disabled={!canSubmit || busy} onClick={() => canSubmit && onSubmit({ score, bodyArea: bodyArea as BodyAreaId, acute })} className="w-full rounded-lg bg-white/8 border border-fel-wire-10 py-1.5 text-xs font-medium text-fel-white-85 disabled:opacity-40 flex items-center justify-center gap-1.5">
         {busy && <Loader2 className="h-3 w-3 animate-spin" />} Submit
       </button>
     </div>
@@ -226,7 +226,7 @@ export function PainCheckInChip({ exerciseName, programExerciseId, kind = 'after
 
   return (
     <div data-pain-checkin={exerciseName}>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex items-center gap-1 text-[12px] text-fel-dim hover:text-white/60">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex items-center gap-1 text-[12px] text-fel-dim hover:text-fel-white-60">
         Pain? (optional) {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
       </button>
       {open && needsHealthConsent && (
@@ -296,8 +296,8 @@ export function NextMorningFollowUps() {
     <div className="space-y-2 mb-4" data-testid="next-morning-followups">
       {visible.map(({ p, i }) => (
         <div key={`${p.exerciseName}:${p.bodyArea}`} className="fel-card rounded-xl p-3 space-y-2" data-follow-up={p.exerciseName}>
-          <div className="text-xs text-white/70">
-            <span className="font-medium text-white/90">{p.exerciseName}</span> — yesterday you logged {p.score}/10. How does it feel this morning?
+          <div className="text-xs text-fel-white-70">
+            <span className="font-medium text-fel-white-90">{p.exerciseName}</span> — yesterday you logged {p.score}/10. How does it feel this morning?
           </div>
           {answered[i] ? (
             <ResultBanner r={answered[i]} />

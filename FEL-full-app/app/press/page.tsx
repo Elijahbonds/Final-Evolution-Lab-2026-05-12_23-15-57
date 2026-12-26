@@ -80,8 +80,8 @@ export default async function PressPage() {
 
       <section className="mt-10">
         <h2 className="text-[12px] font-semibold uppercase tracking-[0.2em] text-[#F5C518]">My Library</h2>
-        <div className="mt-3 rounded-2xl border border-white/10 bg-[#101010] p-5">
-          <p className="text-base text-white/70">
+        <div className="mt-3 rounded-2xl border border-fel-wire-10 bg-[#101010] p-5">
+          <p className="text-base text-fel-white-70">
             {session
               ? 'Your audiobooks are in My Library: stream them here. Audiobooks are stream only, with no download.'
               : 'Log in with the email you check out with. Purchases made as a guest are waiting on that address.'}
@@ -101,26 +101,26 @@ export default async function PressPage() {
               href={partner.href}
               target="_blank"
               rel={partner.sponsored ? 'sponsored noopener noreferrer' : 'noopener noreferrer'}
-              className="rounded-xl border border-white/10 bg-[#141414] p-4 hover:border-white/30"
+              className="rounded-xl border border-fel-wire-10 bg-[#141414] p-4 hover:border-fel-wire-30"
             >
               <p className="text-sm font-semibold text-white">{partner.name}</p>
-              <p className="mt-1 text-[12px] text-white/50">{partner.detail}</p>
+              <p className="mt-1 text-[12px] text-fel-white-50">{partner.detail}</p>
               {partner.code ? (
                 <p className="mt-2 font-mono text-sm text-[#F5C518]">Code {partner.code}</p>
               ) : null}
             </a>
           ))}
         </div>
-        <p className="mt-2 text-base text-white/50">
+        <p className="mt-2 text-base text-fel-white-50">
           PJF Performance Band is an affiliate link. Final Evolution may earn a commission.
         </p>
       </section>
 
-      <section className="mt-10 rounded-2xl border border-white/10 bg-[#101010] p-5">
+      <section className="mt-10 rounded-2xl border border-fel-wire-10 bg-[#101010] p-5">
         <h2 className="text-[12px] font-semibold uppercase tracking-[0.2em] text-[#F5C518]">Join the Lab</h2>
         <p className="mt-2 text-sm text-white">Get a free Blueprint chapter and drop alerts.</p>
         <JoinForm />
-        <p className="mt-2 text-[12px] text-white/50">The free chapter is the Blueprint sample. Unsubscribe any time.</p>
+        <p className="mt-2 text-[12px] text-fel-white-50">The free chapter is the Blueprint sample. Unsubscribe any time.</p>
       </section>
     </PressFrame>
     </>

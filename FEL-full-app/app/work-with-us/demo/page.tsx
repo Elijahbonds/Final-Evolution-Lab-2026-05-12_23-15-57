@@ -33,17 +33,17 @@ export default async function B2bDemoPage() {
   return (
     <div data-b2b-demo={band}>
       <CreatorFrame signedIn={band === 'adult'} title={<>Request a <span className="text-[#F5C518]">Mirror demo</span></>} lede={C.lede}>
-        <section className="mt-8 rounded-2xl border border-white/10 bg-[#101010] p-5">
+        <section className="mt-8 rounded-2xl border border-fel-wire-10 bg-[#101010] p-5">
           <SectionTitle>{C.heading}</SectionTitle>
           {open ? (
             <>
               <B2bDemoForm />
-              <p className="mt-4 text-[12px] text-white/60">
+              <p className="mt-4 text-[12px] text-fel-white-60">
                 {C.retention} See the <Link href="/privacy" className="underline">privacy policy</Link>.
               </p>
             </>
           ) : (
-            <p className="mt-4 rounded-md border border-white/10 bg-white/5 px-4 py-3 text-base text-white/80" role="status" data-b2b-demo-unavailable>
+            <p className="mt-4 rounded-md border border-fel-wire-10 bg-fel-wash-5 px-4 py-3 text-base text-fel-white-80" role="status" data-b2b-demo-unavailable>
               {C.unavailable} You can reach us through <Link href="/support" className="inline-flex min-h-11 items-center underline">Support</Link>.
             </p>
           )}

@@ -65,7 +65,7 @@ export function ExchangeWidget() {
           <Gem className="h-5 w-5 text-[#C79BFF]" />
           <h2 className="fel-heading text-[20px] font-bold text-white">Get Shards</h2>
         </div>
-        <p className="mb-4 text-base text-white/50">{CURRENCY_LINE.shards} Convert coins to shards at {rate} coins = 1 shard.</p>
+        <p className="mb-4 text-base text-fel-white-50">{CURRENCY_LINE.shards} Convert coins to shards at {rate} coins = 1 shard.</p>
 
         {bal && (
           <div className="mb-4 flex items-center gap-4 text-sm">
@@ -82,12 +82,12 @@ export function ExchangeWidget() {
             type="number" min={5} max={1000} value={shards}
             onChange={(e) => setShards(Math.max(5, Math.min(1000, Math.floor(Number(e.target.value) || 0))))}
             aria-label="Shards"
-            className="min-h-11 w-20 rounded-lg border border-white/15 bg-black/40 px-2 py-1.5 text-xs text-white"
+            className="min-h-11 w-20 rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-2 py-1.5 text-xs text-white"
           />
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2 rounded-xl bg-black/30 px-4 py-3 text-sm font-bold text-white">
+          <div className="flex items-center gap-2 rounded-xl bg-fel-backdrop-30 px-4 py-3 text-sm font-bold text-white">
             <Coins className="h-4 w-4 text-fel-gold" /> {coinCost.toLocaleString()}
             <ArrowRight className="h-4 w-4 text-white/50" />
             <Gem className="h-4 w-4 text-[#C79BFF]" /> {shards.toLocaleString()}

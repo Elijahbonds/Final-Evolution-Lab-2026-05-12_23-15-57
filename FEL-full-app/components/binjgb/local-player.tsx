@@ -190,8 +190,8 @@ export function LocalPlayer() {
     <section aria-labelledby="gb-local-title" className="mt-6 fel-card rounded-xl p-4">
       <h2 id="gb-local-title" className="text-sm font-semibold text-white">{PICKER_COPY.button}</h2>
       {/* G-FILE item 8: the disclaimer comes before the chooser. */}
-      <p className="mt-2 text-xs text-white/60" data-gb-disclaimer>{PICKER_COPY.disclaimer}</p>
-      <p className="mt-2 text-xs text-white/50">{PICKER_COPY.helper}</p>
+      <p className="mt-2 text-xs text-fel-white-60" data-gb-disclaimer>{PICKER_COPY.disclaimer}</p>
+      <p className="mt-2 text-xs text-fel-white-50">{PICKER_COPY.helper}</p>
       <input ref={inputRef} type="file" accept={LOCAL_FILE_ACCEPT} className="sr-only" onChange={onPick} data-gb-local-input />
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" className="rounded-lg bg-fel-cyan px-3 py-2 text-xs font-bold text-black" onClick={() => inputRef.current?.click()}>
@@ -199,25 +199,25 @@ export function LocalPlayer() {
         </button>
         {mounted ? (
           <>
-            <button type="button" className="rounded-lg border border-white/15 px-3 py-2 text-xs text-white/80" onClick={stop}>{PLAYER_CONTROLS_COPY.stop}</button>
-            <button type="button" className="rounded-lg border border-white/15 px-3 py-2 text-xs text-white/80"
+            <button type="button" className="rounded-lg border border-fel-wire-15 px-3 py-2 text-xs text-fel-white-80" onClick={stop}>{PLAYER_CONTROLS_COPY.stop}</button>
+            <button type="button" className="rounded-lg border border-fel-wire-15 px-3 py-2 text-xs text-fel-white-80"
               onClick={() => { void frameRef.current?.requestFullscreen?.(); }}>{PLAYER_CONTROLS_COPY.fullscreen}</button>
           </>
         ) : null}
       </div>
-      {picked ? <p className="mt-2 text-xs text-white/60">{PICKER_COPY.picked}: <span className="text-white/80">{picked}</span></p> : null}
+      {picked ? <p className="mt-2 text-xs text-fel-white-60">{PICKER_COPY.picked}: <span className="text-fel-white-80">{picked}</span></p> : null}
       {error ? <p role="alert" className="mt-2 text-xs text-[#FFB020]">{error}</p> : null}
       {saveNote ? <p role="status" className="mt-2 text-xs text-[#FFB020]">{saveNote}</p> : null}
       {mounted ? (
         <div className="mt-4">
           <iframe ref={frameRef} src={LOCAL_FRAME_PATH} sandbox={LOCAL_FRAME_SANDBOX} data-fel-local-frame="1"
             referrerPolicy="no-referrer" title={CONTROL_LABELS.frame}
-            className="aspect-[10/9] w-full max-w-[480px] rounded-lg border border-white/10 bg-black" />
+            className="aspect-[10/9] w-full max-w-[480px] rounded-lg border border-fel-wire-10 bg-black" />
           {/* Touch controls for a 390px phone; their state is posted into the frame with the pads'. */}
           <div className="mt-3 grid max-w-[390px] grid-cols-4 gap-2">
             {PAD.map((b) => (
               <button key={b} type="button" aria-label={CONTROL_LABELS[b]}
-                className="rounded-lg border border-white/15 py-3 text-xs font-bold text-white/80 active:bg-white/10 touch-none select-none"
+                className="rounded-lg border border-fel-wire-15 py-3 text-xs font-bold text-fel-white-80 active:bg-fel-wash-10 touch-none select-none"
                 onPointerDown={() => press(b, true)} onPointerUp={() => press(b, false)} onPointerLeave={() => press(b, false)} onPointerCancel={() => press(b, false)}>
                 {CONTROL_LABELS[b]}
               </button>

@@ -59,12 +59,12 @@ function pct(x: number | null): string {
 function ResultCard({ result, drill, onAgain, onLeave, keptLine }: { result: DrillResult; drill: Drill; onAgain: () => void; onLeave: () => void; keptLine?: string }) {
   const finished = result.phases.filter((p) => p.finished);
   return (
-    <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5" data-drill-result={result.status}>
+    <section className="space-y-4 rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5" data-drill-result={result.status}>
       <h2 className="text-xl font-black text-white">{result.status === 'complete' ? `${drill.name}: done` : `${drill.name}: stopped early`}</h2>
-      {result.status !== 'complete' && <p className="text-sm text-white/60">The phases you finished are below; the one you stopped in is not scored.</p>}
+      {result.status !== 'complete' && <p className="text-sm text-fel-white-60">The phases you finished are below; the one you stopped in is not scored.</p>}
       <ul className="space-y-2">
         {finished.map((p) => (
-          <li key={p.id} className="rounded-xl bg-black/30 px-3 py-2 text-sm text-white/80">
+          <li key={p.id} className="rounded-xl bg-fel-backdrop-30 px-3 py-2 text-sm text-fel-white-80">
             <span className="font-bold text-white">{p.name}</span>
             {p.targets > 0
               ? <> · {p.counts.PERFECT + p.counts.GREAT + p.counts.GOOD} of {p.targets} on the beat{p.holds.held + p.holds.broken > 0 ? ` · ${p.holds.held} held, ${p.holds.broken} broken` : ''}</>
@@ -72,15 +72,15 @@ function ResultCard({ result, drill, onAgain, onLeave, keptLine }: { result: Dri
           </li>
         ))}
       </ul>
-      {result.accuracy !== null && <p className="text-sm text-white/70">Timing overall: <span className="font-bold text-white">{pct(result.accuracy)}</span></p>}
-      <p className="text-[12px] text-white/50">{RESULT_ESTIMATE_LINE}</p>
+      {result.accuracy !== null && <p className="text-sm text-fel-white-70">Timing overall: <span className="font-bold text-white">{pct(result.accuracy)}</span></p>}
+      <p className="text-[12px] text-fel-white-50">{RESULT_ESTIMATE_LINE}</p>
       {/* DAILY-DRILL: today's drill keeps one fact (that it was finished) and says so in its own words */}
       {keptLine
-        ? <p className="text-[12px] text-white/50" data-drill-kept>{keptLine}</p>
-        : <p className="text-[12px] text-white/50" data-drill-nothing-saved>{NOTHING_SAVED_LINE}</p>}
+        ? <p className="text-[12px] text-fel-white-50" data-drill-kept>{keptLine}</p>
+        : <p className="text-[12px] text-fel-white-50" data-drill-nothing-saved>{NOTHING_SAVED_LINE}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={onAgain} className="rounded-2xl bg-white px-5 py-2.5 text-sm font-black text-black">Run it again</button>
-        <button type="button" onClick={onLeave} className="rounded-2xl border border-white/20 px-4 py-2.5 text-sm font-bold text-white/75">Back to the drill</button>
+        <button type="button" onClick={onLeave} className="rounded-2xl border border-fel-wire-20 px-4 py-2.5 text-sm font-bold text-fel-white-75">Back to the drill</button>
       </div>
     </section>
   );
@@ -95,19 +95,19 @@ function Running({ view, drill, onEnd }: { view: LiveDrillView; drill: Drill; on
     <section className="space-y-3" data-drill-running={run?.status ?? 'starting'}>
       <div className="flex items-baseline justify-between gap-3 text-white">
         <h2 className="text-lg font-black">{phase?.name ?? drill.name}</h2>
-        {left !== null && <span className="font-mono text-sm tabular-nums text-white/60">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left</span>}
+        {left !== null && <span className="font-mono text-sm tabular-nums text-fel-white-60">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left</span>}
       </div>
       <div className="relative">
         <SelfView className="w-full" />
         {view.flash && (
-          <div className="pointer-events-none absolute right-3 top-3 rounded-lg bg-black/70 px-3 py-1 text-lg font-black"
+          <div className="pointer-events-none absolute right-3 top-3 rounded-lg bg-fel-backdrop-70 px-3 py-1 text-lg font-black"
             style={{ color: view.flash.label === 'MISS' ? '#FF6B6B' : view.flash.label === 'GOOD' ? '#FFD700' : '#00FF9D' }}
             data-drill-flash={view.flash.label}>
             {view.flash.label}
           </div>
         )}
         {waitLine && (
-          <div className="absolute inset-x-3 bottom-3 rounded-xl bg-black/75 px-3 py-2 text-center text-lg font-black text-white" aria-live="polite">{waitLine}</div>
+          <div className="absolute inset-x-3 bottom-3 rounded-xl bg-fel-backdrop-75 px-3 py-2 text-center text-lg font-black text-white" aria-live="polite">{waitLine}</div>
         )}
       </div>
       {run && run.cues.length > 0 && <CueLane cues={run.cues} />}
@@ -116,7 +116,7 @@ function Running({ view, drill, onEnd }: { view: LiveDrillView; drill: Drill; on
         <BreathPacer spec={{ ...phase.pacer, restSec: 0 }} elapsedSec={run.phaseSec} size="md" id="drill" />
       )}
       {view.caption && <p className="text-sm text-fel-cyan" data-drill-caption>Coach: {view.caption}</p>}
-      <button type="button" onClick={onEnd} className="rounded-2xl border border-white/20 px-4 py-2.5 text-sm font-bold text-white/75">End the drill</button>
+      <button type="button" onClick={onEnd} className="rounded-2xl border border-fel-wire-20 px-4 py-2.5 text-sm font-bold text-fel-white-75">End the drill</button>
     </section>
   );
 }
@@ -190,9 +190,9 @@ export function DrillLive({ drill, onLeave, onResult, keptLine, renderRunning, r
   } else {
     // the camera is off: hidden mid-drill (paused), or switched off at the space check
     stage = (
-      <section className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-5" data-drill-camera-off={view.phase}>
+      <section className="space-y-3 rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5" data-drill-camera-off={view.phase}>
         <p className="text-lg font-black text-white">{view.phase === 'paused' ? PAUSED_LINE : 'The camera is off.'}</p>
-        {view.phase === 'paused' && view.run && <p className="text-sm text-white/60">Your place is kept: {view.run.phase?.name ?? drill.name}.</p>}
+        {view.phase === 'paused' && view.run && <p className="text-sm text-fel-white-60">Your place is kept: {view.run.phase?.name ?? drill.name}.</p>}
         <button type="button" onClick={() => { void handle?.live.cameraBack(); }}
           className="rounded-2xl bg-white px-5 py-2.5 text-sm font-black text-black">Turn the camera on</button>
       </section>
@@ -201,11 +201,11 @@ export function DrillLive({ drill, onLeave, onResult, keptLine, renderRunning, r
 
   return (
     <div className="space-y-3" data-drill-live={view.phase}>
-      {view.waiting && <p className="text-sm text-white/70">Starting as soon as the space check says all set.</p>}
+      {view.waiting && <p className="text-sm text-fel-white-70">Starting as soon as the space check says all set.</p>}
       {stage}
       {wakeLine && <p className="text-[12px] text-amber-200/80">{wakeLine}</p>}
       {view.phase !== 'done' && !(renderRunning && view.phase === 'playing') && (
-        <button type="button" onClick={leave} className="text-sm text-white/55 underline">Leave the drill</button>
+        <button type="button" onClick={leave} className="text-sm text-fel-white-55 underline">Leave the drill</button>
       )}
     </div>
   );

@@ -39,9 +39,9 @@ export function FirstVisitHint({ onDismiss, touch }: { onDismiss: () => void; to
   return (
     // improve-screens phase 6: on a touch screen the hint sat under the deck's DASH / JUMP (z-30) and DASH covered "Got it"; it now takes
     // the walk-up card's slot under the mini-map, clear of the deck (lib/ui/touchTargets.ts veniceHintPlace; ui.touchTargets44 0 = as before)
-    <div data-testid="venice-hint" role="status" className={`absolute inset-x-4 ${veniceHintPlace(touch)} z-10 mx-auto flex max-w-sm ${sidewaysPanelClass()} items-center gap-3 rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur`}>
+    <div data-testid="venice-hint" role="status" className={`absolute inset-x-4 ${veniceHintPlace(touch)} z-10 mx-auto flex max-w-sm ${sidewaysPanelClass()} items-center gap-3 rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 backdrop-blur`}>
       <p className="flex-1 text-base">{touch ? 'Drag anywhere to walk.' : 'Walk with WASD, the arrows or a stick.'} Step into a court&apos;s gold ring to play.</p>
-      <button type="button" onClick={onDismiss} className="min-h-[44px] min-w-[44px] rounded-xl border border-white/25 px-3 text-base font-bold">Got it</button>
+      <button type="button" onClick={onDismiss} className="min-h-[44px] min-w-[44px] rounded-xl border border-fel-wire-25 px-3 text-base font-bold">Got it</button>
     </div>
   );
 }
@@ -82,7 +82,7 @@ export function MiniMap({ active, boat = false, story = false }: { active: strin
   const spots = v1Spots();
   const a = v1Area(), s = MAP_PX / Math.max(a.maxX - a.minX, a.maxZ - a.minZ);
   return (
-    <div data-testid="venice-minimap" className="pointer-events-none absolute right-3 top-3 z-10 rounded-xl border border-white/15 bg-black/55 p-1.5 backdrop-blur">
+    <div data-testid="venice-minimap" className="pointer-events-none absolute right-3 top-3 z-10 rounded-xl border border-fel-wire-15 bg-black/55 p-1.5 backdrop-blur">
       <p data-testid="venice-minimap-status" className="sr-only" aria-live="polite">{miniMapStatus(active)}</p>
       <svg aria-hidden="true" width={MAP_PX} height={MAP_PX} viewBox={`0 0 ${MAP_PX} ${MAP_PX}`}>
         <rect x={0} y={0} width={MAP_PX} height={MAP_PX} rx={6} fill="#E8D3A8" opacity={0.18} />

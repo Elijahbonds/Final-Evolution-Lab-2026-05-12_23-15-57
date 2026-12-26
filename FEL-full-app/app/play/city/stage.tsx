@@ -281,21 +281,21 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" aria-label="Lanternside: walk the city; step into a gold ring to play" tabIndex={0} />
-      {err && <p role="alert" className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-black/80 p-3 text-base">The city did not load. {err}</p>}
-      {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-white/80">Heading into Lanternside…</p>}
+      {err && <p role="alert" className="absolute inset-x-4 top-[4.25rem] rounded-lg bg-fel-backdrop-80 p-3 text-base">The city did not load. {err}</p>}
+      {phase === 'loading' && !err && <p className="absolute inset-x-0 top-1/2 text-center text-base text-fel-white-80">Heading into Lanternside…</p>}
       {phase === 'playing' && (
         <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
           <ClockChip on={two.clock} stormside={!!c2.doors.stormside} />{/* lane/city-c9 */}
           <RideChip on={two.vehicles} />{/* lane/city-c9 */}
-          {district && <p data-testid="city-place" aria-live="polite" className="hidden rounded-full bg-black/60 px-3 py-2 text-base font-bold sm:block">{district.name}</p>}
+          {district && <p data-testid="city-place" aria-live="polite" className="hidden rounded-full bg-fel-backdrop-60 px-3 py-2 text-base font-bold sm:block">{district.name}</p>}
           <button type="button" data-testid="city-map-open" onClick={() => setMapOpen(true)} aria-label="Open the city map"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-black/60 px-3 text-base font-bold">
-            <MapIcon aria-hidden className="h-5 w-5" /> Map{!touch && <span className="ml-1 rounded border border-white/30 px-1 text-xs" aria-hidden>M</span>}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold">
+            <MapIcon aria-hidden className="h-5 w-5" /> Map{!touch && <span className="ml-1 rounded border border-fel-wire-30 px-1 text-xs" aria-hidden>M</span>}
           </button>
         </div>
       )}
       {cardUp && spot && (
-        <div data-testid="city-walkup" className={`absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm ${sideways} rounded-2xl border border-white/15 bg-black/75 p-3 backdrop-blur`}>
+        <div data-testid="city-walkup" className={`absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm ${sideways} rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 backdrop-blur`}>
           <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '').replace(' [PLACEHOLDER]', '')}</p>
           <div className="mt-2 flex flex-col gap-2">
             {boat && <button type="button" data-testid="city-boat" onClick={takeBoat} className={btn}><Sailboat aria-hidden className="h-4 w-4" /> Take the boat to the coast</button>}
@@ -307,11 +307,11 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
                 <Play aria-hidden className="h-4 w-4" /> {signedIn ? `Play ${c.label}` : `Sign in to play ${c.label}`}
               </button>
             ))}
-            {door && <p className="text-base text-white/80">{door.line}</p>}
+            {door && <p className="text-base text-fel-white-80">{door.line}</p>}
             {door && c2.doors.life && <CourtLifeLines doorId={door.id} life={lifeData} />}{/* lane/city-c8 */}
-            {door && doorDrained(door, c2.doors) && <p data-testid="city-door-drained" className="text-base text-white/70">{door.drained}</p>}
-            {restoreOn && door && doorDrained(door, c2.doors) && <p data-testid="city-play-relights" className="text-sm text-white/70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
-            {door && !doorOpens.length && <p className="text-base text-white/70">Closed for now.</p>}
+            {door && doorDrained(door, c2.doors) && <p data-testid="city-door-drained" className="text-base text-fel-white-70">{door.drained}</p>}
+            {restoreOn && door && doorDrained(door, c2.doors) && <p data-testid="city-play-relights" className="text-sm text-fel-white-70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
+            {door && !doorOpens.length && <p className="text-base text-fel-white-70">Closed for now.</p>}
             {doorOpens.map((o, i) => (
               <button key={o.key} type="button" data-testid={i === 0 ? 'city-door-open' : `city-door-open-${i}`} onClick={() => play(o.href)} className={btn}>
                 <Play aria-hidden className="h-4 w-4" /> {signedIn ? o.label : `Sign in: ${o.label}`}
@@ -326,12 +326,12 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
             {svc && inRoom?.kind === 'exit' && <RoomExitBody name={sweepPlaceholder(svc.name)} onExit={fade.exit} />}{/* lane/city-finish */}
             {svc && inRoom?.kind !== 'exit' && (
               <>
-                <p data-testid="city-service-line" className="text-base text-white/80">{svc.line}</p>
-                {svc.note && <p data-testid="city-service-note" className="text-sm text-white/70">{svc.note}</p>}
+                <p data-testid="city-service-line" className="text-base text-fel-white-80">{svc.line}</p>
+                {svc.note && <p data-testid="city-service-note" className="text-sm text-fel-white-70">{svc.note}</p>}
                 {promo && <p data-testid="city-promo" className="text-base font-bold text-fel-them">{promo.headline}</p>}
                 {canEnterHouse && <EnterRoomButton onEnter={() => fade.enter(svc.id)} />}{/* lane/city-finish: the house rooms */}
                 {svc.id === 'xr.board' && <DailyCardLines daily={lifeData.cards.daily} onOpen={(h) => openService(h)} />}{/* lane/city-finish: the daily card challenge */}
-                {house?.soon && !svcOpens.length && <p data-testid="city-service-soon" className="text-sm text-white/70">{house.soon}</p>}
+                {house?.soon && !svcOpens.length && <p data-testid="city-service-soon" className="text-sm text-fel-white-70">{house.soon}</p>}
                 <div className={`grid gap-2 ${svcOpens.length > 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                   {svcOpens.map((o, i) => (
                     <button key={o.key} type="button" data-testid={i === 0 ? 'city-service-open' : `city-service-open-${i}`} onClick={() => openSvc(o)}
@@ -348,14 +348,14 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
             {sport && inRoom?.kind !== 'exit' && <ArtsCardBody door={sport} flags={flags} signedIn={signedIn} canEnter={canEnterSport} onOpen={(o) => openSports(o)} onEnter={() => fade.enter(sport.id)} />}
             {edge && inRoom?.kind === 'exit' && <RoomExitBody name={sweepPlaceholder(edge.name)} onExit={fade.exit} />}{/* lane/city-c6 */}
             {edge && inRoom?.kind !== 'exit' && <ArtsCardBody door={edge} flags={flags} signedIn={signedIn} canEnter={canEnterEdge} onOpen={(o) => openEdges(o)} onEnter={() => fade.enter(edge.id)} />}
-            {restoreOn && (art?.isDrained || sport?.isDrained || edge?.isDrained) && inRoom?.kind !== 'exit' && <p data-testid="city-play-relights" className="text-sm text-white/70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
+            {restoreOn && (art?.isDrained || sport?.isDrained || edge?.isDrained) && inRoom?.kind !== 'exit' && <p data-testid="city-play-relights" className="text-sm text-fel-white-70">{PLAY_RELIGHTS_LINE}</p>}{/* lane/city-c7 */}
             {life && <LifeCardBody door={life} life={lifeData} signedIn={signedIn} onOpen={openLife} />}{/* lane/city-c8 */}
             {together && life?.look === 'portals' && <TogetherPortalLines on portals={litPortals(lifeData.cards)} party={party} />}{/* lane/city-c10 */}
             {errand && <ErrandCardBody place={errand} signedIn={signedIn} party={party} onOpen={openErrand} />}{/* lane/city-c9 */}
             {rack && <RackCardBody />}{/* lane/city-c9 */}
             {arch && (
               <>
-                <p data-testid="city-arch" className="text-base text-white/80">{arch.note}</p>
+                <p data-testid="city-arch" className="text-base text-fel-white-80">{arch.note}</p>
                 <button type="button" data-testid="city-arch-menu" onClick={openMenu} className={btn}><DoorClosed aria-hidden className="h-4 w-4" /> Open the menu</button>
               </>
             )}

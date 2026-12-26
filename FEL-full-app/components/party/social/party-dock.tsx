@@ -112,23 +112,23 @@ function PartyBar({ s, place, onOpen }: { s: PartyState; place: DockPlace; onOpe
         // at 390 px; desktop: the bottom-left corner
         : 'fixed bottom-[calc(env(safe-area-inset-bottom)+126px)] left-3 z-40 md:bottom-4'}
     >
-      <div className="flex items-center gap-1 rounded-full border border-white/15 bg-[#0b0e13]/90 p-1 pr-1.5 shadow-lg backdrop-blur">
+      <div className="flex items-center gap-1 rounded-full border border-fel-wire-15 bg-[#0b0e13]/90 p-1 pr-1.5 shadow-lg backdrop-blur">
         <button
           type="button"
           onClick={onOpen}
           aria-label={`Open party panel. ${status}${others.length ? `: ${others.map((m) => m.name).join(', ')}` : ''}`}
-          className="flex items-center gap-1.5 rounded-full py-0.5 pl-1 pr-2 hover:bg-white/10"
+          className="flex items-center gap-1.5 rounded-full py-0.5 pl-1 pr-2 hover:bg-fel-wash-10"
         >
           <span className="flex -space-x-2">
             {s.members.slice(0, 6).map((m) => <Avatar key={m.peer} name={m.name} pub={m.pub} size={tucked ? 22 : 26} dim={!m.connected} speaking={!!v.speaking[m.peer]} />)}
             {!s.members.length ? <Users className="h-5 w-5 text-white/70" /> : null}
           </span>
-          <span className="whitespace-nowrap font-mono text-[12px] font-bold text-white/80">{status}</span>
+          <span className="whitespace-nowrap font-mono text-[12px] font-bold text-fel-white-80">{status}</span>
         </button>
         {v.joined ? (
           <button type="button" data-testid="party-bar-mute" aria-pressed={v.muted} aria-label={v.muted ? 'Unmute your microphone' : 'Mute your microphone'}
             onClick={() => v.setMuted(!v.muted)}
-            className={`rounded-full p-1.5 ${v.muted ? 'bg-rose-500/20 text-rose-300' : 'text-fel-emerald hover:bg-white/10'}`}>
+            className={`rounded-full p-1.5 ${v.muted ? 'bg-rose-500/20 text-rose-300' : 'text-fel-emerald hover:bg-fel-wash-10'}`}>
             {v.muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
           </button>
         ) : null}
@@ -156,7 +156,7 @@ function Captions({ s, show }: { s: PartyState; show: boolean }) {
     <>
       <div className="sr-only" aria-live="polite" data-testid="party-caption-sr">{s.caption ? captionText(s.caption) : ''}</div>
       {show && visible ? (
-        <div aria-hidden data-testid="party-caption" className="pointer-events-none fixed bottom-[calc(env(safe-area-inset-bottom)+172px)] left-3 z-40 max-w-[min(320px,calc(100vw-24px))] rounded-lg bg-black/80 px-3 py-1.5 text-sm text-white shadow md:bottom-16">
+        <div aria-hidden data-testid="party-caption" className="pointer-events-none fixed bottom-[calc(env(safe-area-inset-bottom)+172px)] left-3 z-40 max-w-[min(320px,calc(100vw-24px))] rounded-lg bg-fel-backdrop-80 px-3 py-1.5 text-sm text-white shadow md:bottom-16">
           {s.caption?.glyph ? <span className="mr-1">{s.caption.glyph}</span> : null}{visible}
         </div>
       ) : null}

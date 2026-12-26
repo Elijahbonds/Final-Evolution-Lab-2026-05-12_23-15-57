@@ -53,8 +53,8 @@ interface Result { reps: ScoredRep[]; flags: RepFlag[]; set: SetSummary; submiss
 const CHIP_CLASS: Record<string, string> = {
   clean: 'border-fel-emerald/40 text-fel-emerald',
   flagged: 'border-[#FFB020]/60 bg-[#FFB020]/10 text-[#FFB020]',
-  minor: 'border-white/25 text-white/75',
-  unread: 'border-white/10 text-fel-quiet',
+  minor: 'border-fel-wire-25 text-white/75',
+  unread: 'border-fel-wire-10 text-fel-quiet',
 };
 
 /**
@@ -200,7 +200,7 @@ export function RecordSet({ ctx, api = FORM_REVIEWS_API }: { ctx: RecordContext;
       </div>
 
       {/* collapsed (not unmounted: the camera attaches to it on "Film it again") once a set has been read */}
-      <div className={`relative overflow-hidden rounded-xl border border-white/10 bg-black ${result && phase !== 'recording' && phase !== 'starting' ? 'hidden' : ''}`} style={{ aspectRatio: '3 / 4' }} data-camera-box>
+      <div className={`relative overflow-hidden rounded-xl border border-fel-wire-10 bg-black ${result && phase !== 'recording' && phase !== 'starting' ? 'hidden' : ''}`} style={{ aspectRatio: '3 / 4' }} data-camera-box>
         {/* Z-P4-4: the camera picture is shown in one place only, SelfView (components/games/body-play.tsx), mirrored as before */}
         <SelfView className="absolute inset-0 h-full w-full rounded-none" style={{ aspectRatio: 'auto' }} />
         <canvas ref={overlay} width={480} height={640} aria-hidden className={`pointer-events-none absolute inset-0 h-full w-full ${phase === 'recording' ? '' : 'hidden'}`} data-live-skeleton />
@@ -208,13 +208,13 @@ export function RecordSet({ ctx, api = FORM_REVIEWS_API }: { ctx: RecordContext;
           <SetupCard word={setup.word} ready={setup.ready} line={setup.ready ? READY_LINE : setup.line} picture={spec.view === 'side' ? 'side' : 'front'} />
         )}
         {phase === 'recording' && (
-          <div className="absolute left-3 top-3 rounded-lg bg-black/60 px-3 py-1.5 text-white" aria-live="polite">
+          <div className="absolute left-3 top-3 rounded-lg bg-fel-backdrop-60 px-3 py-1.5 text-white" aria-live="polite">
             <span className="text-3xl font-black tabular-nums" data-rep-count>{count}</span>
-            <span className="ml-1 text-sm text-white/70">{count === 1 ? 'rep' : 'reps'}</span>
+            <span className="ml-1 text-sm text-fel-white-70">{count === 1 ? 'rep' : 'reps'}</span>
           </div>
         )}
         {phase !== 'recording' && phase !== 'starting' && !result && (
-          <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/50">
+          <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-fel-white-50">
             {/* COACH-WORDS: "Your camera shows here." is gone (the box and its camera icon say it); the privacy line is unchanged,
                 and (option B, owner-approved 2026-11-12) marked as an approved privacy notice */}
             <span><Camera className="mx-auto mb-2 h-8 w-8" /><span {...notice('privacy')}>{NOT_RECORDED_LINE}</span></span>
@@ -248,7 +248,7 @@ export function RecordSet({ ctx, api = FORM_REVIEWS_API }: { ctx: RecordContext;
         <div className="space-y-3">
           <p className="sr-only" data-set-headline>{setHeadline(ctx.movement, result.set, result.flags)}</p>
           {result.set.setScore !== null && (
-            <p className="text-xs text-white/50">Set score {result.set.setScore} / 100 (estimated) · {result.set.clean} of {result.set.read} read reps clean</p>
+            <p className="text-xs text-fel-white-50">Set score {result.set.setScore} / 100 (estimated) · {result.set.clean} of {result.set.read} read reps clean</p>
           )}
           <ol className="flex flex-wrap gap-1.5" aria-label="Reps" data-rep-strip>
             {repChips(ctx.movement, result.reps, result.flags).map((c) => (
@@ -266,8 +266,8 @@ export function RecordSet({ ctx, api = FORM_REVIEWS_API }: { ctx: RecordContext;
                     <span className="block text-sm font-semibold text-[#FFB020]">{f.reason}{f.worst ? ' · worst rep' : ''}</span>
                     {/* CUE-REWRITE: what it means and what to do next set (lib/coach/formReview/view.ts flagResult) */}
                     {(() => { const r = flagResult(ctx.movement, f); return (<>
-                      <span className="mt-0.5 block text-sm text-white/70" data-flag-means>{r.means}</span>
-                      <span className="mt-0.5 block text-sm text-white/85" data-flag-next>{r.next.text}</span>
+                      <span className="mt-0.5 block text-sm text-fel-white-70" data-flag-means>{r.means}</span>
+                      <span className="mt-0.5 block text-sm text-fel-white-85" data-flag-next>{r.next.text}</span>
                     </>); })()}
                   </button>
                 </li>
@@ -275,16 +275,16 @@ export function RecordSet({ ctx, api = FORM_REVIEWS_API }: { ctx: RecordContext;
             </ul>
           )}
           {pick && <PoseReplay tracks={result.submission.tracks} aspect={result.submission.aspect} rep={pick.rep} best={pick.best} />}
-          <p className="text-xs text-white/55" data-video-line>{VIDEO_STAYS_LINE}</p>
+          <p className="text-xs text-fel-white-55" data-video-line>{VIDEO_STAYS_LINE}</p>
           {phase === 'sent' ? (
             <p className="flex items-center gap-2 text-sm font-semibold text-fel-emerald" data-sent><CheckCircle2 className="h-4 w-4" /> Sent to your coach.</p>
           ) : canSend ? null /* COACH-TOOLS-EASY: the card's own button sends it */ : !ctx.send.ok ? (
-            <p className="text-sm text-white/65" data-send-refused={ctx.send.error}>
+            <p className="text-sm text-fel-white-65" data-send-refused={ctx.send.error}>
               {ctx.send.message}{' '}
               {ctx.send.href && ctx.send.action && <Link href={ctx.send.href} className="text-fel-cyan underline">{ctx.send.action}</Link>}
             </p>
           ) : !ctx.ready ? (
-            <p className="text-sm text-white/65" data-send-not-ready>Sending sets to your coach opens soon. Your flags are above, and nothing was sent.</p>
+            <p className="text-sm text-fel-white-65" data-send-not-ready>Sending sets to your coach opens soon. Your flags are above, and nothing was sent.</p>
           ) : null}
           {sendError && <p role="alert" className="text-sm text-fel-crimson">{sendError}</p>}
         </div>
@@ -297,10 +297,10 @@ export function RecordSet({ ctx, api = FORM_REVIEWS_API }: { ctx: RecordContext;
           <div className="text-[12px] uppercase tracking-wider text-fel-dim">Sets you sent</div>
           {mine.slice(0, 6).map((m) => (
             <div key={m.id} className="flex items-center justify-between gap-2 text-sm">
-              <span className="min-w-0 truncate text-white/80">{m.exerciseName} · {m.reps} reps{m.setScore !== null ? ` · ${m.setScore}` : ''}</span>
+              <span className="min-w-0 truncate text-fel-white-80">{m.exerciseName} · {m.reps} reps{m.setScore !== null ? ` · ${m.setScore}` : ''}</span>
               <span className="flex shrink-0 items-center gap-2">
                 <span className={m.status === 'reviewed' ? 'text-fel-emerald' : 'text-fel-dim'}>{m.status === 'reviewed' ? 'Reviewed' : 'Waiting'}</span>
-                <button type="button" onClick={() => void remove(m.id)} aria-label={`Delete the ${m.exerciseName} set`} className="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-white/50">
+                <button type="button" onClick={() => void remove(m.id)} aria-label={`Delete the ${m.exerciseName} set`} className="grid h-9 w-9 place-items-center rounded-lg border border-fel-wire-10 text-fel-white-50">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </span>

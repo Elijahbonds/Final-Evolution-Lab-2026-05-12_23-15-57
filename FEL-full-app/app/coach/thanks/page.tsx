@@ -43,7 +43,7 @@ export default async function ThanksPage({ searchParams }: { searchParams: Param
   const { summary } = result;
   return (
     <main className="mx-auto max-w-xl px-4 py-8 text-white">
-      <section className="mb-6 rounded-xl border border-white/15 p-4 text-sm" aria-label="Your order">
+      <section className="mb-6 rounded-xl border border-fel-wire-15 p-4 text-sm" aria-label="Your order">
         <h2 className="text-lg font-bold">{summary.paid ? 'You are all set' : 'Payment pending'}</h2>
         <p className="mt-2">Item: {summary.item}</p>
         {summary.price ? <p>Price: {summary.price}</p> : null}

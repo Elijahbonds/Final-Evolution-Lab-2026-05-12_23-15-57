@@ -35,15 +35,15 @@ export async function generateMetadata({ params }: { params: { token: string } }
 
 function Item({ item }: { item: SharedItem }) {
   return (
-    <li className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+    <li className="rounded-lg border border-fel-wire-10 bg-white/[0.03] p-3">
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-medium text-white/90">{item.title}</span>
-        {item.frequency ? <span className="text-xs text-white/50">{item.frequency}x/week</span> : null}
-        <span className="text-xs text-white/50">{item.minutes} min</span>
+        <span className="font-medium text-fel-white-90">{item.title}</span>
+        {item.frequency ? <span className="text-xs text-fel-white-50">{item.frequency}x/week</span> : null}
+        <span className="text-xs text-fel-white-50">{item.minutes} min</span>
       </div>
-      {item.prescription ? <p className="mt-1 text-sm text-white/70">{item.prescription}</p> : null}
+      {item.prescription ? <p className="mt-1 text-sm text-fel-white-70">{item.prescription}</p> : null}
       {item.opensAt?.length ? (
-        <p className="mt-2 flex items-center gap-1.5 text-[12px] text-white/50">
+        <p className="mt-2 flex items-center gap-1.5 text-[12px] text-fel-white-50">
           <Lock className="h-3 w-3" />
           Opens at {item.opensAt.map((o) => `${o.label} ${o.need}`).join(', ')}
         </p>
@@ -58,25 +58,25 @@ function Body({ share }: { share: Share }) {
       return (
         <>
           <ul className="space-y-2"><Item item={share.item} /></ul>
-          {share.note ? <p className="mt-4 whitespace-pre-wrap text-white/80">{share.note}</p> : null}
+          {share.note ? <p className="mt-4 whitespace-pre-wrap text-fel-white-80">{share.note}</p> : null}
         </>
       );
 
     case 'program':
       return (
         <>
-          {share.outcome ? <p className="mb-5 text-white/70">{share.outcome}</p> : null}
+          {share.outcome ? <p className="mb-5 text-fel-white-70">{share.outcome}</p> : null}
           <div className="space-y-5">
             {share.weeks.map((w) => (
               <section key={w.week}>
-                <h2 className="mb-2 font-mono text-[12px] uppercase tracking-widest text-white/50">
+                <h2 className="mb-2 font-mono text-[12px] uppercase tracking-widest text-fel-white-50">
                   Week {w.week} · {w.focus}
                 </h2>
                 <ul className="space-y-2">{w.items.map((i, n) => <Item key={`${i.protocolKey}-${n}`} item={i} />)}</ul>
               </section>
             ))}
           </div>
-          <p className="mt-5 flex items-center gap-1.5 text-xs text-white/50">
+          <p className="mt-5 flex items-center gap-1.5 text-xs text-fel-white-50">
             <Clock className="h-3.5 w-3.5" /> Retest after week {share.retestAfterWeeks}.
           </p>
         </>
@@ -86,12 +86,12 @@ function Body({ share }: { share: Share }) {
       return (
         <>
           <ul className="space-y-2">{share.items.map((i) => <Item key={i.protocolKey} item={i} />)}</ul>
-          {share.note ? <p className="mt-4 whitespace-pre-wrap text-white/80">{share.note}</p> : null}
+          {share.note ? <p className="mt-4 whitespace-pre-wrap text-fel-white-80">{share.note}</p> : null}
         </>
       );
 
     case 'recommendation':
-      return <p className="whitespace-pre-wrap leading-relaxed text-white/85">{share.body}</p>;
+      return <p className="whitespace-pre-wrap leading-relaxed text-fel-white-85">{share.body}</p>;
   }
 }
 
@@ -115,10 +115,10 @@ export default async function SharePage({ params }: { params: { token: string } 
     <main className="mx-auto max-w-2xl px-5 py-10">
       <header className="mb-7">
         {share.forName ? (
-          <p className="mb-1 text-sm text-white/50">For {share.forName}</p>
+          <p className="mb-1 text-sm text-fel-white-50">For {share.forName}</p>
         ) : null}
         <Title>{share.title}</Title>
-        <p className="mt-2 flex items-center gap-1.5 text-sm text-white/55">
+        <p className="mt-2 flex items-center gap-1.5 text-sm text-fel-white-55">
           From {share.by.displayName}
           {share.by.credentialed ? (
             <span className="inline-flex items-center gap-1 text-emerald-400/80">
@@ -131,8 +131,8 @@ export default async function SharePage({ params }: { params: { token: string } 
       <Body share={share} />
 
       {/* the only thing behind an account: tracking it. Reading is free. */}
-      <div className="mt-9 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-        <p className="text-sm text-white/70">
+      <div className="mt-9 rounded-xl border border-fel-wire-10 bg-white/[0.03] p-4">
+        <p className="text-sm text-fel-white-70">
           Sign in to track this and see which parts are open to you.
         </p>
         <Link
@@ -149,7 +149,7 @@ export default async function SharePage({ params }: { params: { token: string } 
             <UserPlus className="h-4 w-4 text-[#00E5FF]" />
             Want {share.by.displayName} to program for you?
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-white/55">
+          <p className="mt-1 text-xs leading-relaxed text-fel-white-55">
             Join their roster and they can build your training, watch your movement screens and send you work.
           </p>
           <Link
@@ -161,7 +161,7 @@ export default async function SharePage({ params }: { params: { token: string } 
         </div>
       )}
 
-      <p className="mt-6 text-[12px] leading-relaxed text-white/50">
+      <p className="mt-6 text-[12px] leading-relaxed text-fel-white-50">
         Training guidance from an independent coach. Final Evolution Lab is a performance and movement
         platform — nothing here is medical advice, diagnosis or treatment.
       </p>

@@ -125,7 +125,7 @@ export function ResultCard({ view, onNext, primary = true, details, seeAll = tru
       ) : null}
       {view.value !== null && view.howSure ? (
         // EVERY-SCREEN P4: the plan's gate, no measured number without its method and how sure (lib/results/trust.ts)
-        <p data-result-sure className={LOOK.sure}><span className="text-white/80">{view.howSure.method}.</span> {view.howSure.sure}</p>
+        <p data-result-sure className={LOOK.sure}><span className="text-fel-white-80">{view.howSure.method}.</span> {view.howSure.sure}</p>
       ) : null}
       {view.vsLine ? (
         <p data-result-vs={view.vsLast ?? ''} className={`${LOOK.chip} ${tone}`}>
