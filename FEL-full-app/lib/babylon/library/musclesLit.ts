@@ -117,6 +117,10 @@ export class MusclesLitPlugin extends MaterialPluginBase {
       // 'fade' clothes: a garment's pixels over a lit zone are dropped in a fixed 2x2 screen pattern, down to a faint shell.
       // No blending, no sorting, no second draw: the cloth stays an opaque surface with holes, and the lit skin shows through.
       CUSTOM_FRAGMENT_MAIN_BEGIN: `
+          #if defined(FEL_LIT) && !defined(FEL_LIT_GHOST)
+            // the skin a garment covers (weight -1, see fullSkin below) is drawn only where a main muscle is lit
+            if (vFelLit.x < -0.004) discard;
+          #endif
           #ifdef FEL_LIT_GHOST
           {
             float felGp = smoothstep(${f(e0)}, ${f(e1)}, vFelLit.x);
@@ -214,6 +218,33 @@ export function applyMusclesLit(scene: Scene, spawned: { root: TransformNode; me
   let current = map;
   let amount = 1;
 
+  // THE SKIN UNDER A FADING GARMENT (owner 2026-12-26: "Yes make both fixes.."). core/bodyMask.ts drops the skin a garment
+  // covers and keeps the full index list in metadata.felBodyIndices0; the faded cloth opened onto nothing. While the muscles
+  // are lit on THIS stage's body the full list is drawn (anatomyLook.ts does the same for the Muscles tab), and every vertex the
+  // mask had hidden that is not in a main muscle carries weight -1, which the skin's shader drops: skin shows under a garment
+  // only where that garment is fading, and nowhere else (no skin through cloth that is not faded). bodyMask itself is not
+  // touched and nothing outside this stage runs this. restore() gives back the list the mask last left.
+  let masked: Uint32Array | number[] | null = null;
+  let covered: Uint8Array | null = null;
+  const fullOf = (): ArrayLike<number> | null => (body.metadata as { felBodyIndices0?: ArrayLike<number> } | null | undefined)?.felBodyIndices0 ?? null;
+  const fullSkin = (w: Float32Array): void => {
+    const full = fullOf();
+    if (!full) return;
+    if (body.getTotalIndices() !== full.length) {
+      // the mask is on (or has just run again): remember what it left, and which vertices it hid
+      const cur = body.getIndices();
+      if (!cur) return;
+      masked = Array.from(cur);
+      covered = new Uint8Array(body.getTotalVertices()).fill(1);
+      for (let i = 0; i < cur.length; i++) covered[cur[i]] = 0;
+      body.setIndices(Array.from(full));
+    }
+    if (covered) for (let v = 0; v < covered.length; v++) if (covered[v] && w[v * 2] <= 0.02) w[v * 2] = -1;
+  };
+  const skinBack = (): void => { if (masked && !body.isDisposed()) body.setIndices(masked as number[]); masked = null; covered = null; };
+  /** the mask ran again while lit (a garment changed): the body is lit again from what it left */
+  const maskRan = (): boolean => { const full = fullOf(); return !!masked && !!full && body.getTotalIndices() !== full.length; };
+
   const light = (mesh: Mesh): MusclesLitPlugin[] => {
     const mat = mesh.material;
     const c = mat && !mesh.isDisposed() ? classOf(bodyKey, body, mesh) : null;
@@ -224,7 +255,8 @@ export function applyMusclesLit(scene: Scene, spawned: { root: TransformNode; me
       if (!z) { z = muscleWeights(k, c.cls, c.extent, LIT_LOOK.soft, LIT_REGIONS); zoneWeights.set(key, z); }
       return z;
     });
-    if (!litAny(w)) { if (mesh.isVerticesDataPresent(LIT_KIND)) mesh.removeVerticesData(LIT_KIND); return []; }
+    if (!litAny(w)) { if (mesh === body) skinBack(); if (mesh.isVerticesDataPresent(LIT_KIND)) mesh.removeVerticesData(LIT_KIND); return []; }
+    if (mesh === body && clothes === 'fade') fullSkin(w);
     mesh.setVerticesData(LIT_KIND, w, true, 2);
     // a phone's body is drawn by a few merged meshes (core/bodyMerge.ts), each with one sub-mesh per part on the part's own
     // material: the merged mesh is read like any other skinned mesh, and the plugin goes on the materials under it
@@ -254,7 +286,10 @@ export function applyMusclesLit(scene: Scene, spawned: { root: TransformNode; me
   scan(true);
   // the identity layer puts garments on a few frames after the body is drawn (anatomyLook.ts watches for the same)
   let frame = 0;
-  const watch = scene.onAfterRenderObservable.add(() => { if (++frame % 30 === 0) scan(false); });
+  const watch = scene.onAfterRenderObservable.add(() => {
+    if (maskRan()) { masked = null; done.set(body, { plugins: light(body), mat: body.material }); }
+    if (++frame % 30 === 0) scan(false);
+  });
 
   return {
     show(mp) { current = mp; scan(true); },
@@ -262,6 +297,7 @@ export function applyMusclesLit(scene: Scene, spawned: { root: TransformNode; me
     lit: () => [...done].filter(([, d]) => d.plugins.length > 0).map(([m]) => ({ mesh: m.name, material: m.material?.name ?? '' })),
     restore() {
       scene.onAfterRenderObservable.remove(watch);
+      skinBack();
       for (const [mesh, { plugins }] of done) {
         if (!mesh.isDisposed() && mesh.isVerticesDataPresent(LIT_KIND)) mesh.removeVerticesData(LIT_KIND);
         for (const p of plugins) p.isEnabled = false;

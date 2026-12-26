@@ -85,10 +85,11 @@ describe('the look', () => {
   const hex = (h: string) => parseColor(h)!;
   it('one hue, a design token; main and also differ by strength only', () => {
     expect(Object.values(COLOR)).toContain(LIT_LOOK.color);
-    expect(LIT_LOOK.color).toBe(COLOR.crimson);
+    expect(LIT_LOOK.color).toBe(COLOR.muscle);
+    expect(COLOR.muscle).not.toBe(COLOR.crimson);   // owner 2026-12-26: "A dedicated warm red, its own token" (crimson is the error colour)
     expect(LIT_LOOK.primaryMix).toBeGreaterThan(LIT_LOOK.secondaryMix * 1.8);
-    expect(LIT_MARK.primary).toBe('bg-fel-crimson');
-    expect(LIT_MARK.secondary).toBe('border-2 border-fel-crimson');   // a ring: told from the dot by shape, not by shade
+    expect(LIT_MARK.primary).toBe('bg-fel-muscle');
+    expect(LIT_MARK.secondary).toBe('border-2 border-fel-muscle');   // a ring: told from the dot by shape, not by shade
     expect(LIT_CLOTHES).toBe('fade');   // owner, 2026-12-26: "Clothes fade over the lit area"
   });
   it('the legend\'s text is AA on the card (names and the Main / Also word), and the marks are seen against it (3:1)', () => {

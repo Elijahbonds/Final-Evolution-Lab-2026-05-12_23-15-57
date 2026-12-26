@@ -483,3 +483,61 @@ the anatomy figure.
 "work" accent token would separate the two meanings. It was not added: it needs the owner's choice of hue, then a check on all
 three skin tones and AA for the legend.
 
+### CORRECTION to the class D evidence above (2026-12-27)
+
+Point 3 above misread the stage probe. Its `plantedSlideM` is how far a low toe travels in the DRAWN loop. A floor flow slides
+its feet on purpose, so that number is large with the planter on, off, or absent (push-up T 1.24 / 1.18 m with the new switch
+off / on). It is not the planter's drag. The honest measure is the drawn legs against the same loop with no planting at all
+(`stage-strips.mts` with `DUMP=1`, builds `PLANT_NONE=1`, default, `PLANT_DOWN=1`).
+
+### The planter's floor rule, `anim.plantDownOff` (ships 0; owner: "Yes make both fixes..")
+
+**Rule:** per leg, on a body that asks (`setPlantingFloorAware`: only the library stage's athlete), a leg whose knee joint is
+under 0.16 m over the root takes no foot plant. Chosen over a whole-body "down" rule and over a per-loop declaration:
+- a rig-read rule applied to EVERY body changes 8 to 12 signed-off game clips with the switch on (karate knockdown, floor hold
+  and get-up, keeper dive and rise, free-run slide, skate bail and ollie, board sketchy landing, tackled fall, splits
+  celebration, ankle slip), measured over 259 non-library authored clips on both bodies (`down-rule.ts`);
+- so the rule is gated on the body's mark. No game body is marked: with the switch on they run the same code path as today
+  (unit test: bit-identical leg rotations and contact, 240 frames, kneeling and standing).
+- knee, not pelvis: a lunge's standing leg stays planted while its kneeling leg does not; a bridge's feet stay planted.
+  Lowest planted knee of a standing leg in the library: 0.32 m (deep squat rock, reverse lunge).
+
+**Stage, largest distance of a drawn leg joint from the unplanted clip (switch off -> on), male body:**
+
+| Loop | off | on |
+| --- | --- | --- |
+| ex_kneeling_reach_rock | 0.098 m (187 joint samples over 3 cm) | 0.002 (0) |
+| ex_lying_leg_out | 0.172 | 0.001 |
+| ex_flow_pigeon_child | 0.168 (62 samples) | 0.167 (14) |
+| ex_pushup_t | 0.184 (38) | 0.175 (13) |
+| ex_flow_butterfly_ninety | 0.166 (18) | 0.175 (13) |
+| ex_flow_dog_spider_inchworm | 0.280 | 0.279 |
+| ex_groiner | 0.156 | 0.156 |
+| ex_flow_couch_lowlunge | 0.068 | 0.066 |
+| ex_slider_curl | 0.072 | 0.070 |
+| ex_upper_back_smr | 0.107 | 0.105 |
+| ex_spider_crawl | 0.004 | 0.001 |
+| ex_bridge | 0.070 | 0.176 |
+| ex_squat (control, rule cannot apply) | 0.131 (175) | 0.135 (235) |
+
+Read honestly: the rule clears the two loops whose dragged legs are kneeling or lying, helps two more, and does NOT fix the
+rest. In those the dragged foot is flat on the floor with its knee up (spider, low lunge, inchworm, groiner): the foot IS stood
+on and the flow slides it, which the planter resists by design. Those need re-keyed flows (a step instead of a slide), not a
+planter rule. The measure is noisy between runs (the squat control and the bridge move without the rule touching them: the
+probe freezes frames, so contact history differs run to run); only the two clears are well outside that noise.
+Not done: captures of 1v1, a combat mode and free run with the switch on; the guard's class D count with the switch on.
+
+### Muscles lit, round 3: the skin under fading cloth, and its own colour (2026-12-27; knob still 0)
+
+- While lit, the stage's body draws its full index list (bodyMask's `felBodyIndices0`, as the Muscles tab already does), and
+  every vertex the mask had hidden that is not in a MAIN muscle is dropped in the skin's shader. Skin shows under a garment only
+  where that garment fades. bodyMask.ts is unchanged; restore() puts back the list the mask left.
+- Colour: `muscle` token `#FF4B2E` (new; was crimson `#FF3366`, the error colour). On the card surfaces 5.2 to 5.9:1.
+- **Pictures (8 exercises male mid skin phone; squat, lunge, jump, hinge female darkest phone; squat, hinge male lightest
+  desk):** squat, lunge and jump now read as lit thighs through the shorts; the hinge shows the hamstrings from behind; the
+  pull-up shows the lats; the curl shows the upper arm through the sleeve. Still weak: the bench press (chest is a faint
+  stipple from that camera) and the plank (abs face the floor).
+- Budget, phone tier, both kits: draws 10 -> 10, materials 22 -> 22, textures 36 -> 36, shader effects 11 -> 18 (as before
+  this change). Triangles added by the full skin: not measured. On this rig the phone tier keeps the skin as its own mesh; a
+  merged skin was not exercised.
+

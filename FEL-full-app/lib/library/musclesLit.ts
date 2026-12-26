@@ -29,8 +29,8 @@ export const musclesLitOn = (): boolean => { try { return feel('library.musclesL
 
 /** The look, judged on the before/after sheets (scripts/probes/library-s1). */
 export const LIT_LOOK = {
-  /** the one hue: the crimson token (see ONE FAMILY above) */
-  color: COLOR.crimson,
+  /** the one hue: the `muscle` token, a warm red of its own (owner 2026-12-26; it was the error crimson #FF3366) */
+  color: COLOR.muscle,
   /** how much of the skin's (or cloth's) own colour the hue replaces in a main zone, and in an "also" zone */
   primaryMix: 0.86,
   secondaryMix: 0.4,
@@ -81,7 +81,7 @@ export function litFrame(base: LitFrame, muscles: { primary: readonly string[] }
 
 /** The legend's marks, as classes on the hue's token: a filled dot for a main muscle, a ring for an "also" one. Shape as
  *  well as strength, so the two are told apart without colour, and both are the full hue (seen at 3:1 on the card). */
-export const LIT_MARK = { primary: 'bg-fel-crimson', secondary: 'border-2 border-fel-crimson' } as const;
+export const LIT_MARK = { primary: 'bg-fel-muscle', secondary: 'border-2 border-fel-muscle' } as const;
 
 /**
  * The two weights a vertex carries to the shader: [main, also], each the strongest of its muscles there.
