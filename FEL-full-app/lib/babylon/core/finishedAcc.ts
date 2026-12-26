@@ -167,7 +167,9 @@ export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean
       for (const [row, m] of [[r - 1, a], [r, b]] as const) for (const c of [m[0], m[0] + 1]) { if (edge[row][c] < 0.004) continue; const g = ang[row][c]; at[row][c][0] += Math.sin(g) * across * miss; at[row][c][2] += Math.cos(g) * across * miss; at[row][c][1] += up * miss; }
       break;
     }
-  } }
+  }
+    for (let r = 0; r < at.length; r++) if (ang[r][0] < 1e-6) { const x = Math.hypot(at[r][0][0], at[r][0][2]) > Math.hypot(at[r][cols][0], at[r][cols][2]) ? at[r][0] : at[r][cols]; at[r][0] = [...x]; at[r][cols] = [...x]; }   // (the two ends of a closed row are one place)
+  }
   const near: number[] = [], cell = 0.02, grid = new Map<number, number[]>(), key = (x: number, y: number, z: number): number => (Math.floor(x / cell) + 512) * 1048576 + (Math.floor(y / cell) + 512) * 1024 + Math.floor(z / cell) + 512;
   for (let v = 0; v < F.n; v++) { if (F.armW[v] + F.handW[v] + F.legW[v] > 0.3) continue; const y = [0, 1, 2].reduce((s, j) => s + (F.P[v * 3 + j] - H.c[j]) * H.Y[j], 0); if (y < hem - 0.03) continue; near.push(v); const id = key(F.P[v * 3], F.P[v * 3 + 1], F.P[v * 3 + 2]), g = grid.get(id); if (g) g.push(v); else grid.set(id, [v]); }
   for (let r = 0; r < at.length; r++) for (let c = 0; c <= cols; c++) {

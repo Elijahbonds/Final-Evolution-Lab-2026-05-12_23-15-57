@@ -49,6 +49,8 @@ describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
     for (let v = 0; v < hood.W.length; v += 4) expect(hood.W[v] + hood.W[v + 1] + hood.W[v + 2] + hood.W[v + 3]).toBeCloseTo(1, 3);
     // the skin painted in the cloth's colour lies under the cloth, and the face stays its own
     let inked = 0; for (let v = 0; v < F.n; v++) { if (F.armW[v] + F.handW[v] > 0.2) continue; const q = at(F.P, v); if (!underHijab(L, q)) continue; inked++; if (q[1] > L.chin.y) expect(Math.abs(Math.atan2(q[0], q[2])) > hoodOpen(L, q[1]) || q[1] > L.brow + 0.026).toBe(true); } expect(inked).toBeGreaterThan(400);
+    // no row of it that goes all the way round is parted at its ends (down the brow, up the throat)
+    const wide = Array.from({ length: hood.P.length / 3 }, (_, v) => v).find((v) => v && hood.UV[v * 2] === 0)!; let whole = 0; for (let r = 0; r + wide <= hood.P.length / 3; r += wide) { const a = at(hood.P, r), b = at(hood.P, r + wide - 1); if (hoodOpen(L, a[1]) > 0.02 && a[1] < L.brow + 0.026 && a[1] > L.chin.y - 0.016) continue; whole++; expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThan(1e-4); } expect(whole).toBeGreaterThan(8);
     // it is one cloth with the skin under it: a point of the hood is moved by the joints of the skin it lies on, so the cheek and the jaw keep their cover when the head turns
     const [col] = [g.C.slice(0, 4)]; expect(col[2]).toBeGreaterThan(col[0]);
   });
