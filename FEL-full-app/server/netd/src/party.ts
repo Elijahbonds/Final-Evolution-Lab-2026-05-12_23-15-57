@@ -335,7 +335,10 @@ export function handle(p: Party, peer: string, msg: Record<string, unknown>, now
 /** What the socket shell lends the state machine: the report sealer (ticket.ts sealSlip, or null with no secret). */
 export interface PartyEnv { seal: ((slip: { reporterUid: string | null; reportedUid: string | null; reportedName: string; code: string; reason: string; at: number }) => string) | null;
   /** five-on-five slice 1: this netd was started with NETD_FIVE_ON=1 (absent / false: 5-on-5 is `bad_mode`, as on every build before it). */
-  fiveOn?: boolean }
+  fiveOn?: boolean;
+  /** netd-redeploy (signed seats): signs "this page was given `peer` in match room `room`" (ticket.ts signSeat), or absent / null with
+   *  no secret configured. Every frame that hands out a seat carries the ticket beside it as `st`; a page built before it ignores it. */
+  seat?: ((room: string, peer: string) => string | null) | null }
 
 const SIG_KINDS = new Set(['offer', 'answer', 'ice', 'bye']);
 const SIG_MAX_CHARS = 12_000;
@@ -428,7 +431,7 @@ function handleMore(p: Party, me: Member, isHost: boolean, msg: Record<string, u
       const cap = typeof msg.humans === 'number' && Number.isFinite(msg.humans) ? Math.max(1, Math.min(mode.humans, Math.floor(msg.humans))) : mode.humans;
       order.forEach((m, i) => seats.set(m.peer, i === 0 ? `h${rand()}` : i < cap ? (mode.seatIds?.[i - 1] ?? (i === 1 ? mode.guestPeer : `g${i}${rand()}`)) : null));
       p.start = { id: rand(), mode: mode.id, room: `pt-${p.code}-${rand()}`, at: now + START_COUNTDOWN_MS, seats, declined: new Set() };
-      return { out: startFrames(p, now), close: [] };
+      return { out: startFrames(p, now, undefined, env), close: [] };
     }
     case 'p_start_cancel': {
       if (!isHost) return err(peer, 'host_only');
@@ -472,13 +475,13 @@ function handleMore(p: Party, me: Member, isHost: boolean, msg: Record<string, u
       const out: Out[] = [{ to: live(p).map((m) => m.peer), msg: { t: 'p_declined', id: s.id, peer, name: me.name } }];
       if (freed) {
         const next = live(p).sort((a, b) => a.seq - b.seq).find((m) => s.seats.get(m.peer) === null && !s.declined.has(m.peer));
-        if (next) { s.seats.set(next.peer, freed); out.push(...startFrames(p, now, [next.peer])); }
+        if (next) { s.seats.set(next.peer, freed); out.push(...startFrames(p, now, [next.peer], env)); }
       }
       return { out, close: [] };
     }
   }
   // lane/city-c10 (city1, made1; ADDITIVE): the city presence, Watch and the made-game room — on the party's own rules
-  const tg = handleTogether(p, me, msg, now, rand, TOGETHER);
+  const tg = handleTogether(p, me, msg, now, rand, env.seat ? { ...TOGETHER, seat: env.seat } : TOGETHER);
   if (tg) return tg;
   return err(peer, 'unknown_message', { got: typeof msg.t === 'string' ? msg.t.slice(0, 24) : null });
 }
@@ -487,12 +490,29 @@ function handleMore(p: Party, me: Member, isHost: boolean, msg: Record<string, u
 const TOGETHER: TogetherHelpers = { limited, audience, live };
 
 /** The personal "Joining X…" frame: the same room for everyone, and this member's own seat (or none). */
-function startFrames(p: Party, now: number, only?: string[]): Out[] {
+function startFrames(p: Party, now: number, only?: string[], env?: PartyEnv): Out[] {
   const s = p.start;
   if (!s) return [];
   const mode = onlineModeGated(s.mode, true)!;   // (a plan exists only for a mode p_start accepted)
-  return live(p).filter((m) => !only || only.includes(m.peer)).map((m) => ({
-    to: [m.peer],
-    msg: { t: 'p_start', id: s.id, mode: mode.id, title: mode.title, path: mode.path, room: s.room, inMs: Math.max(0, s.at - now), seat: s.seats.get(m.peer) ?? null },
-  }));
+  return live(p).filter((m) => !only || only.includes(m.peer)).map((m) => {
+    const seat = s.seats.get(m.peer) ?? null;
+    return {
+      to: [m.peer],
+      msg: { t: 'p_start', id: s.id, mode: mode.id, title: mode.title, path: mode.path, room: s.room, inMs: Math.max(0, s.at - now), seat, ...seatExtras(s.room, seat, watcherPeer(s.id, m.peer), env) },
+    };
+  });
+}
+
+/** netd-redeploy (signed seats): the receive-only peer id a member who is not seated watches under (`w…`, lib/net/seats.ts
+ *  isWatcherPeer). Made from the start's id and the member's own, so asking twice gives the same one. */
+export const watcherPeer = (startId: string, member: string): string => `w${startId}${member}`.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
+
+/** What rides beside a seat when this netd can sign: `st` for a seated member; for one who is not, `watch: {peer, st}` (the bench).
+ *  Nothing at all with no secret configured, so the frame is then byte for byte what it was. */
+export function seatExtras(room: string, seat: string | null, watcher: string, env?: PartyEnv): Record<string, unknown> {
+  const sign = env?.seat;
+  if (!sign) return {};
+  if (seat) { const st = sign(room, seat); return st ? { st } : {}; }
+  const st = sign(room, watcher);
+  return st ? { watch: { peer: watcher, st } } : {};
 }

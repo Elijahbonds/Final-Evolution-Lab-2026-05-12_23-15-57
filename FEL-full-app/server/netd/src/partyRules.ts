@@ -251,7 +251,16 @@ export function onlineModeGated(id: unknown, fiveOn: boolean): OnlineMode | null
   return onlineMode(id) ?? (fiveOn && id === FIVE_MODE_ID ? FIVE_ONLINE_MODE : null);
 }
 
-/** The cap a new party gets: ten only when 5-on-5 is on AND the creator asked for ten; otherwise PARTY_MAX, as always. */
-export function partyMaxFor(size: unknown, fiveOn: boolean): number {
-  return fiveOn && size === PARTY_MAX_FIVE ? PARTY_MAX_FIVE : PARTY_MAX;
+/**
+ * The cap a new party gets: ten when 5-on-5 is on AND the creator asked for ten; otherwise the server's own party size.
+ *
+ * netd-redeploy (2026-12-26; owner 2026-12-25: "The city: friends only, with a bigger party than six once the server is
+ * redeployed"): `serverMax` is what netd was started with (NETD_PARTY_MAX, relay.ts limitsFromEnv: 6…10). Left out, or anything
+ * that is not a whole number from PARTY_MAX to PARTY_MAX_FIVE, it is PARTY_MAX — so with the switch unset this is exactly the
+ * function it was, and a party of ten still needs both 5-on-5 on and `size: 10`.
+ * assumption (told to the owner): the bigger party is 10, the 5-on-5 party's size, so one number covers the city and 5-on-5.
+ */
+export function partyMaxFor(size: unknown, fiveOn: boolean, serverMax: number = PARTY_MAX): number {
+  const base = Number.isInteger(serverMax) && serverMax >= PARTY_MAX && serverMax <= PARTY_MAX_FIVE ? serverMax : PARTY_MAX;
+  return fiveOn && size === PARTY_MAX_FIVE ? PARTY_MAX_FIVE : base;
 }

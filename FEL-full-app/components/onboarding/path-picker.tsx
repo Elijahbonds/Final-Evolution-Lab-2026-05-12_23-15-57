@@ -40,7 +40,7 @@ export function PathPicker({ value, onChange, adult }: {
               data-path={o.path}
               data-held={o.held ? 'true' : undefined}
               onClick={() => { if (!o.held) onChange(o.path); }}
-              className="min-h-[76px] rounded-2xl border p-3.5 text-left transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-45"
+              className="min-h-[76px] rounded-2xl border p-3.5 text-left transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-45 flex flex-col items-start justify-start"
               style={{
                 borderColor: on ? `${o.accent}66` : 'rgba(255,255,255,0.10)',
                 background: on ? `${o.accent}10` : 'rgba(255,255,255,0.02)',

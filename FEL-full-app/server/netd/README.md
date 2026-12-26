@@ -158,3 +158,39 @@ and emotes only. `fivevfive` is deliberately not in `ONLINE_MODES`, because ever
 Not done: watching a 5-on-5 game (`p_watch` answers "none" for it), and the app's side of a ten-person party (its lists stop at
 `PARTY_MAX`). Voice in a party of ten would be a mesh of 45 connections and has not been tested.
 Tests: `tests/five/netd-five.test.ts` (the app's suite).
+
+## The December redeploy: limits, input to the host, signed seats (`to1`, `seat1`, `lim1`; 2026-12-26) — additive
+
+Owner decision 2026-12-25 ("prepare it; the owner triggers it"). The owner's steps are one page: `docs/NETD-REDEPLOY-CHECKLIST.md`.
+Nothing an older page sends or reads changed; every switch is unset by default, and unset is the old behaviour.
+
+- `src/relay.ts` — the rules, pure (the relay plan, the rate meter, the door, the limits, the per-room socket lists).
+  `src/roomServer.ts` — the match room's socket shell, moved out of `index.ts` and written against a structural socket so the
+  app's suite can drive it. `index.ts` only listens, counts sockets and routes by path.
+- **Per-room socket lists.** A broadcast walks the room's sockets, not every socket on the server, and a frame is stringified once.
+- **`to1`: `{t: 'input', to, …}`** goes to that peer only, without the ack map (as `br` frames already did). An `input` with no `to`
+  goes to everyone with the ack map, as before. The app sends `to` from a page that draws a shared 3v3 (`net.inputToRunner`).
+- **`lim1`:** `maxPayload` 256 KiB on the WebSocket server; a token bucket per match-room socket (240 frames at once, 120 a second;
+  1 MiB at once, 512 KiB a second; over it a frame is dropped, 600 dropped in a row closes the socket 1008); nothing is queued for a
+  socket with more than 256 KiB waiting; at most `NETD_MAX_SOCKETS` (900) sockets of every kind and `NETD_MAX_ROOMS` (600) rooms,
+  past which the answer is `busy` in the path's own words (`error` / `p_refused` / `q_refused`) and close code 1013.
+  `NETD_RATE_OFF=1` turns the bucket off. The numbers and where each comes from are in `relay.ts`.
+- **`seat1`: signed seats.** `ticket.ts` `signSeat(room, peer, exp)` under `PARTY_TICKET_SECRET` (its own label: a party ticket is not
+  a seat ticket). Handed out beside every seat: `p_start` (`st`; `watch: {peer, st}` for a member with no seat), `p_watch` (`st`),
+  `p_made` (each member's own `st` and `watch`), `q_match` (`st`). The page carries it as `&st=` on the match room's URL. It names
+  the room, the peer and an expiry (30 min to join the first time; a peer the room has already let in comes back on the same ticket
+  for as long as the room lives). **Unsigned joins are still accepted unless `NETD_SEAT_REQUIRED=1`**; set, anything without a
+  ticket for that room and that peer is `{t:'error', reason:'bad_seat'}`. With it set and no secret configured every join is refused.
+- **`NETD_PARTY_MAX`** (6…10, unset 6): what a new party holds. `p_state.max` says it, and the app lists that many.
+- **Fixes.** Authority passes to the page longest in the room (`room.ts` sorted by `lastSeen`, which is the page heard from least
+  recently). An old socket closing after its page has come back no longer takes the page's new place.
+- `/healthz` adds `room: {features, seats, maxRooms, maxSockets, rate, refused, dropped, closedForFlooding}`, `sockets` and
+  `partyMax`. `features` (the party's) is unchanged, so the checks above still read the same.
+
+Deploy flags added: `--concurrency 1000 --cpu 1 --memory 512Mi` (the checklist has the arithmetic; Cloud Run's default concurrency
+of 80 would stop at about 40 players in party games).
+
+Tests: `tests/net/netd-relay.test.ts`, `tests/net/netd-seats.test.ts`, `tests/net/room-handover.test.ts`,
+`tests/five/net-relay-traffic.test.ts` (the app's suite, stand-in sockets). **Not run in the lane's checkout:** this directory's own
+`npm test` (`test/party.socket.test.ts`, `test/together.socket.test.ts`, `test/br.socket.test.ts`: real server, real sockets) — the
+`ws` package is not installed there. Run `cd server/netd && npm ci && npm run build && npm test` before deploying.

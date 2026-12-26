@@ -4078,6 +4078,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/net/localLead.ts NET_PREDICT_MAX_M',
     hint: 'Only with the prototype on. The cap on the lead: about a stride and a half. New number.',
     },
+  // ── netd-redeploy (2026-12-26; owner 2026-12-25: "input sent to the host only") ──
+  {
+    id: 'net.inputToRunner', label: 'Online: a page that draws the shared game sends its buttons to the page that runs it only (1) / to every page, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/knobs.ts NET_INPUT_TO_RUNNER',
+    hint: 'Each page that draws a shared 3v3 sends its buttons 30 times a second. Only the page that runs the game reads them; the others threw them away. On: the frame names that page, and a game server with the December update gives it to that page alone (an older server sends it to everyone, as before). Not used in 1v1, where the running page changes with the ball. Nothing a player sees changes.',
+  },
+  {
+    id: 'net.orderedTakeover', label: 'Online: when the page running a shared game leaves, the others take over in seat order (1) / all at once, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Online play',
+    source: 'lib/net/knobs.ts NET_ORDERED_TAKEOVER',
+    hint: 'Before, every drawing page took the game over at the same moment and all but one stepped back a frame later. On: the first page in seat order takes over at once, each one further down a second later and only if nobody has, and a page that was taken over from and comes back draws the newer game instead of putting its stale one back. The one-second step is the battle royale\'s. Not seen on real devices.',
+  },
   // ── owner-picks-1208 (owner card v29, 2026-12-08): a-sprint "Fix it (faster stride)" and e-ktx2 "Install it" ──
   {
     id: 'anim.sprintStrideMps', label: 'Sprint: the dribbling sprint strides as if one stride covered this speed (m/s; 0 = 4.57, as before)', def: 3.7, min: 0, max: 6, step: 0.01, unit: 'm/s', group: 'Anim · polish',

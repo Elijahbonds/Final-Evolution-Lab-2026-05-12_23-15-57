@@ -1,10 +1,95 @@
-# 5-on-5 — the plan, and what exists after slice 1 (2026-12-25)
+# 5-on-5 — the plan, and what exists after slice 1 (2026-12-25) and the foundations slice (2026-12-26)
 
 Owner, 2026-12-25: 5-on-5 full-court basketball, online first, ten humans the goal. The game named in the request is a quality bar
 only; nothing of it is copied. Decisions are in `docs/OWNER-DECISIONS.md` ("Basketball courts and 5-on-5").
 
 **Nothing in this slice is visible to a player, and nothing is live.** There is no 5-on-5 mode, page or menu entry. The game server
 (netd) has not been redeployed; until the owner redeploys it and switches it on, every room and party is six, as today.
+
+## The foundations slice (2026-12-26): the owner's answers, built
+
+The owner answered the open decisions on 2026-12-25 (`docs/OWNER-DECISIONS.md`). This slice builds them as rules and tests. There is
+still **no playable mode**, `hoops.fiveOn` is still 0, and nothing here is visible to a player.
+
+| Decided | Built | Where |
+|---|---|---|
+| Four 5-minute quarters | The default game. `assumption:` overtime is 150 s (half a quarter). The game to a target score is kept as an option. | `rules.ts` `REC_LENGTH` |
+| Fouls with free throws and a bonus | The count (personal by seat, team by quarter), shooting fouls to the line (2, 3 on a three, 1 after a make), every foul to the line from the fifth team foul in a quarter, out at six with the seat going to an AI. Free throws are a ball state: lane, shooter, and a live rebound when the last one misses. The existing handbook and line code are reused, not edited. | `fouls.ts`, `rules.ts` `foul()` / `freeThrow()` |
+| Your build decides the position | Five builds in, PG / SG / SF / PF / C out, each once. Height first, then how the ratings lean. No picker. | `positions.ts` |
+| The place is "Evolution Rec" | The name, as one constant. | `rec.ts` `EVOLUTION_REC` |
+| XP only until the game server exists | A finished game is worth XP and one win or one loss. A test holds that nothing which ranks, pays or stakes can be reached from a 5-on-5 result. | `rec.ts` `REC_REWARDS`, `rec.test.ts` |
+
+### The headless game again, on the new clock with fouls
+
+`npx tsx scripts/probes/five/five-sim.mts` (PRO, four 5-minute quarters, five seeds). `--slice1` prints the "before".
+
+```
+seed  done   score  clock  poss  pts/poss  pace/min  OOB  8s  back  24s  5s  steal  pick  chg  fb%  rim  paint  mid  c3  arc3  FG%     3P  OREB%  fouls   team  shoot  reach  block     FT  trips  bonus  out  locks  quiet
+   7   yes   76-61  20.0m   132      1.04       6.6    4   0     3    0   0     12    17    1  21%  38%    31%   7%  1%   23%  59%  11/24    32%     21   9-12      7      6      7   8/12      7      0    0      0  13.6s
+  11   yes  95-100  22.5m   150      1.30       6.7    3   0     0    0   0     11    11    3  20%  29%    26%   9%  4%   32%  60%  28/45    34%     28  17-11     13      7      5  19/25     14      1    2      0  14.5s
+  13   yes   56-68  20.0m   126      0.98       6.3    4   0     0    0   0      7    16    3  21%  34%    26%  11%  4%   25%  49%  14/28    23%     21   9-12     10      1      7  16/21     11      1    0      0  11.8s
+  17   yes   77-68  20.0m   135      1.07       6.8    3   0     0    0   0     17     9    0  21%  34%    31%  11%  1%   23%  54%  16/27    27%     19   10-9      9      2      8   9/16      9      0    1      0  13.4s
+  23   yes   69-77  20.0m   129      1.13       6.5    2   0     1    0   0      8    13    1  18%  33%    26%  12%  1%   27%  55%  18/30    27%     19   9-10      9      3      6  12/17      9      0    0      0  12.7s
+```
+
+All five: 1.11 points a possession, 6.6 possessions a minute, turnovers 22 % of possessions, threes 29 % of shots, 21.6 fouls and
+18.2 free throws a game, three players fouled out in five games, two trips from the bonus. Every game finished; no soft locks. A
+20-minute game took about 23 minutes with the dead balls and the line.
+
+New columns: chg charges, 3P threes made / taken, fouls, team (each team's fouls), shoot (fouls on a shot), reach, block, FT made /
+taken, trips to the line, bonus (trips from the team count), out (fouled out).
+
+The same five seeds on the same clock as slice 1 had it (`--slice1`): 0.85 points a possession, turnovers 29 %, threes 1 %.
+
+### Why turnovers were 29 % and threes 1 %, with numbers
+
+Measured on the five seeds as slice 1 played them (449 possessions at four 3-minute quarters).
+
+**Threes, 1 %: nobody stood behind the line.** Slice 1 handed each player his role's spot (7.7 m from the rim), but the 3v3 off-ball
+brain has its own spacing: five spots on a 6.0 m ring. The three-point line is 6.71 m in the corners and 7.24 m at the top, so the
+whole ring is inside it. Of 282 half-court catches, 4 were behind the line. And the 3v3 ball-handler never pulls up from further than
+6.0 m. **Fixed here**, in the sim layer only: each player holds his role's spot (the brain's own per-player switch, the one a ROOKIE
+rival already plays with off). Catches behind the line went from 4 to 162 of 277; threes from 1 % to about 29 % of shots.
+
+**Steals, 15 %: two causes.**
+- *Bringing the ball up was read as a crossover.* The poke rule reads a handler's sideways speed as an exposed ball. That is right
+  for a half-court drive. Here it read the point guard's angled run up the floor the same way: 27 of the 67 steals happened while
+  the ball was being brought up or on the break, around the centre line. **Fixed here**: the carry is a plain protected dribble, the
+  same value the half-court handler already reports. Steals went from 15 % to 8 % of possessions.
+- *The half-court poke has no cost.* The sim's defender reaches about 2.5 times a possession (the 3v3 sim's cadence); 40 of 787
+  reaches in the half court took the ball, every one during a dribble move's exposed moment. Reaching now risks a reach-in foul
+  (1.5 % of misses). The cadence and the move windows are the shared 3v3 numbers and were **not changed**.
+
+**Picked-off passes, 11 %: not fixed, reported.** Before, 42 of 288 half-court passes were picked off (one in seven). After the
+two fixes it is much the same: 55 half-court passes in the five 20-minute games, 8 % of possessions (10 % with throw-ins). The rule is 3v3's: a defender within 0.7 m of the ball in
+flight takes it, and the passer only checks the lane (0.75 m) at the moment he throws. In 3v3 two defenders are off the ball; here
+four are. Of 34 picks measured, 20 were by the receiver's own defender stepping into the lane and 14 by a helper; they happen at the
+middle of the flight, not at the catch. The pass read and its two distances live in the shared 3v3 rules
+(`modes/threevthreeRules.ts` `KICK_LANE_M`, `SWING_PICK_M`, `kickTarget`), which this slice may not edit. 5-on-5 needs its own pass
+read: a wider lane check, and a check against where the defenders will be when the ball arrives.
+
+**A new finding: an open AI three goes in too often.** The shared shot model gives a PRO AI 81 % on an uncontested jumper from
+7.7 m (ROOKIE 50 %, ELITE 93 %), almost the same as from 4.5 m (88 %). It never mattered in 3v3, where the AI never shoots from
+there. In the table above threes go in 56 % of the time, which is why points a possession rose to 1.11. The number is in the shared
+shot model (`core/SharedShot.ts` with `rulebook.aiTimingSigmaSec`) and was **not changed**. 5-on-5 needs an AI three-point make
+rate of its own, and it is a feel number for the owner.
+
+### What the sim's fouls are
+
+When a foul happens is a stand-in in the sim (a mode will read it off bodies): contact on a shot, a reach that gets the body, a
+drive into a defender (the handbook's own charge-or-block read). What a foul is worth, the count, the bonus, the foul-out and the
+free throws are the rules', and those are what the next slice uses. Not built: technical and unsportsmanlike fouls, a loose-ball
+foul, a free-throw violation, substitutions, timeouts.
+
+### What remains
+
+1. A playable mode (still next: the greybox full court, one human and nine AI).
+2. A 5-on-5 pass read, and an AI three-point make rate (the two findings above).
+3. The free-throw line on screen for ten bodies (the 1v1 / 3v3 scene half, `core/FreeThrowLine.ts`, places two or six).
+4. How much XP a win and a loss are worth (the result says which grant, not how much).
+5. In an online game ratings do not change play (an existing rule), so there a build decides the position and nothing else. Whether
+   that should change is the owner's.
+6. The opening tip, substitutions and timeouts.
 
 ## What exists after slice 1
 
@@ -125,19 +210,35 @@ outlasts the shot clock. What it also shows, as findings for the next slices, no
 
 ## Decisions only the owner can make
 
-1. **Redeploy netd and raise its cap to ten** (deploy it, then start it with `NETD_FIVE_ON=1`).
-2. **A server that runs the game, or keep one player's page running it.** Today the page that runs the game can cheat, and ten
-   strangers make that matter more than six friends did. A server-run game is a larger build and a running cost.
-3. **Game length.** Assumed for now: four 3-minute quarters, 90-second overtime; or first to 21, win by two, capped at 25.
-4. **Fouls and free throws.** Not built. How many fouls, a team bonus or not, real free throws or points awarded.
-5. **Positions.** Assumed: a player picks PG / SG / SF / PF / C and it only sets where they stand. Whether a position changes a
-   player's ratings or body is open.
-6. **Rewards and ranking** for 5-on-5.
-7. **The place's name.**
+1. **Redeploy netd and raise its cap to ten.** Answered 2026-12-25: prepared, the owner triggers it. The steps are one page:
+   `docs/NETD-REDEPLOY-CHECKLIST.md`. Ten seats stay off (`NETD_FIVE_ON` unset) until there is a mode.
+2. ~~A server that runs the game, or one player's page.~~ **Answered 2026-12-25: a real game server, on the owner's Google Cloud,
+   sized from a load test.** Not started in this slice.
+3. ~~Game length.~~ **Answered 2026-12-25: four 5-minute quarters.** Built (above). Overtime length is still an assumption (150 s).
+4. ~~Fouls and free throws.~~ **Answered 2026-12-25: fouls with free throws and a bonus.** Built as rules (above).
+5. ~~Positions.~~ **Answered 2026-12-25: your build decides.** Built (above). No picker.
+6. ~~Rewards and ranking.~~ **Answered 2026-12-25: XP and a win-loss record only, until the game server exists.** Built as a rule (above).
+7. ~~The place's name.~~ **Answered 2026-12-25: Evolution Rec.**
 8. **What phones get** if the real mode does not fit: ten fit in this measurement, but the gym and four more brains are not in it.
    The choices would be fewer watchers, simpler far bodies, or 5-on-5 on tablets and desktops only.
 9. **Voice in a ten-person party:** allow it, cap how many can talk, or text and quick chat only.
 10. **The pickup queue's wait** before bots fill a 5-on-5 game. Assumed: 45 seconds.
+
+## Every new number in the foundations slice (2026-12-26)
+
+None has been felt by the owner.
+
+- Game (`rules.ts`): four quarters of 300 s (owner). `assumption:` overtime 150 s.
+- Fouls (`fouls.ts`): out at 6 personal fouls and the bonus from the 5th team foul in a quarter (owner); 2 free throws in the bonus
+  [41]. `assumption:` an AI that takes a fouled-out seat starts with no fouls; overtime carries the fourth quarter's team fouls [41];
+  a missed free throw touches the rim. Lane places 1.75 m from the end line, 0.85 m each, a 0.4 m gap after the first [2.4]; a body
+  stands 0.45 m outside the lane's edge; the other four stand 8.4 m and 9.3 m up the floor.
+- After a foul that is not shots the shot clock goes up to 14 in the frontcourt and is a new 24 in the backcourt [29, 50].
+- Positions (`positions.ts`): ten rating points of lean count as one inch of height (0.1).
+- The sim's stand-ins (`fiveSim.ts` `SIM`): a shot is "met" inside 1.2 m; a met shot is a foul 20 % at the rim, 4 % on a two-point
+  jumper, 1.5 % on a three; a fouled shot goes in 45 % as often; a missed reach is a foul 1.5 %; a drive into a body inside 1.0 m at
+  the game's own closing speed is called 5 %, not again for 1.5 s; a free throw goes in 75 %. Three switches, all 1:
+  `ROLE_SPOTS_ON`, `CARRY_PROTECTED_ON`, `FOULS_ON` (0 = slice 1).
 
 ## Every new number in slice 1
 

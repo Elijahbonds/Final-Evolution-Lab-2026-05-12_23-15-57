@@ -1,0 +1,121 @@
+// VISUAL-PASS (2026-12-25): the a11y rig's page (scripts/a11y/entry.tsx, same stubs: no server, no database, every API
+// answers empty) over a wider list of screens, for the screens contact sheets. Built by ./screens-static.mts with buildRig.
+import { Fragment, cloneElement, createElement as h, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { StatusRail } from '@/components/shell/status-rail';
+import { TabBar } from '@/components/shell/tab-bar';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- each page takes its own props; the scene supplies them
+type PageModule = { default: (props: any) => Promise<ReactNode> | ReactNode };
+
+const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; load: () => Promise<PageModule>; props?: Record<string, unknown> }> = {
+  'landing': { path: '/', signedIn: false, load: () => import('@/app/page'), props: { searchParams: {}, params: {} } },
+  'login': { path: '/login', signedIn: false, load: () => import('@/app/login/page'), props: { searchParams: {}, params: {} } },
+  'signup': { path: '/signup', signedIn: false, load: () => import('@/app/signup/page'), props: { searchParams: {}, params: {} } },
+  'try': { path: '/try', signedIn: false, load: () => import('@/app/try/page'), props: { searchParams: {}, params: {} } },
+  'welcome': { path: '/welcome', signedIn: true, load: () => import('@/app/welcome/page'), props: { searchParams: {}, params: {} } },
+  'play': { path: '/play', signedIn: true, load: () => import('@/app/play/page'), props: { searchParams: {}, params: {} } },
+  'modes': { path: '/modes', signedIn: true, load: () => import('@/app/modes/page'), props: { searchParams: {}, params: {} } },
+  'venues': { path: '/venues', signedIn: true, load: () => import('@/app/venues/page'), props: { searchParams: {}, params: {} } },
+  'arena': { path: '/arena', signedIn: true, load: () => import('@/app/arena/page'), props: { searchParams: {}, params: {} } },
+  'ladder': { path: '/ladder', signedIn: true, load: () => import('@/app/ladder/page'), props: { searchParams: {}, params: {} } },
+  'multiplayer': { path: '/multiplayer', signedIn: true, load: () => import('@/app/multiplayer/page'), props: { searchParams: {}, params: {} } },
+  'party': { path: '/party', signedIn: true, load: () => import('@/app/party/page'), props: { searchParams: {}, params: {} } },
+  'story': { path: '/story', signedIn: true, load: () => import('@/app/story/page'), props: { searchParams: {}, params: {} } },
+  'train': { path: '/train', signedIn: true, load: () => import('@/app/train/page'), props: { searchParams: {}, params: {} } },
+  'library': { path: '/train/library', signedIn: true, load: () => import('@/app/train/library/page'), props: { searchParams: {}, params: {} } },
+  'programs': { path: '/train/programs', signedIn: true, load: () => import('@/app/train/programs/page'), props: { searchParams: {}, params: {} } },
+  'build': { path: '/train/build', signedIn: true, load: () => import('@/app/train/build/page'), props: { searchParams: {}, params: {} } },
+  'jumps': { path: '/train/jumps', signedIn: true, load: () => import('@/app/train/jumps/page'), props: { searchParams: {}, params: {} } },
+  'shots': { path: '/train/shots', signedIn: true, load: () => import('@/app/train/shots/page'), props: { searchParams: {}, params: {} } },
+  'progress': { path: '/train/progress', signedIn: true, load: () => import('@/app/train/progress/page'), props: { searchParams: {}, params: {} } },
+  'readiness': { path: '/train/readiness', signedIn: true, load: () => import('@/app/train/readiness/page'), props: { searchParams: {}, params: {} } },
+  'speed': { path: '/train/speed', signedIn: true, load: () => import('@/app/train/speed/page'), props: { searchParams: {}, params: {} } },
+  'velocity': { path: '/train/velocity', signedIn: true, load: () => import('@/app/train/velocity/page'), props: { searchParams: {}, params: {} } },
+  'combine': { path: '/train/combine', signedIn: true, load: () => import('@/app/train/combine/page'), props: { searchParams: {}, params: {} } },
+  'workout': { path: '/workout', signedIn: true, load: () => import('@/app/workout/page'), props: { searchParams: {}, params: {} } },
+  'training': { path: '/training', signedIn: true, load: () => import('@/app/training/page'), props: { searchParams: {}, params: {} } },
+  'signature': { path: '/signature', signedIn: true, load: () => import('@/app/signature/page'), props: { searchParams: {}, params: {} } },
+  'profile': { path: '/profile', signedIn: true, load: () => import('@/app/profile/page'), props: { searchParams: {}, params: {} } },
+  'profile-edit': { path: '/profile/edit', signedIn: true, load: () => import('@/app/profile/edit/page'), props: { searchParams: {}, params: {} } },
+  'week': { path: '/profile/week', signedIn: true, load: () => import('@/app/profile/week/page'), props: { searchParams: {}, params: {} } },
+  'challenges': { path: '/profile/challenges', signedIn: true, load: () => import('@/app/profile/challenges/page'), props: { searchParams: {}, params: {} } },
+  'cards': { path: '/cards', signedIn: true, load: () => import('@/app/cards/page'), props: { searchParams: {}, params: {} } },
+  'creator': { path: '/creator', signedIn: true, load: () => import('@/app/creator/page'), props: { searchParams: {}, params: {} } },
+  'create': { path: '/create', signedIn: true, load: () => import('@/app/create/page'), props: { searchParams: {}, params: {} } },
+  'store': { path: '/store', signedIn: true, load: () => import('@/app/store/page'), props: { searchParams: {}, params: {} } },
+  'shop': { path: '/shop', signedIn: true, load: () => import('@/app/shop/page'), props: { searchParams: {}, params: {} } },
+  'wallet': { path: '/wallet', signedIn: true, load: () => import('@/app/wallet/page'), props: { searchParams: {}, params: {} } },
+  'market': { path: '/market', signedIn: true, load: () => import('@/app/market/page'), props: { searchParams: {}, params: {} } },
+  'pro': { path: '/pro', signedIn: true, load: () => import('@/app/pro/page'), props: { searchParams: {}, params: {} } },
+  'settings': { path: '/settings', signedIn: true, load: () => import('@/app/settings/page') as unknown as Promise<PageModule>   /* a redirect page (returns never) */, props: { searchParams: {}, params: {} } },
+  'account': { path: '/account', signedIn: true, load: () => import('@/app/account/page'), props: { searchParams: {}, params: {} } },
+  'support': { path: '/support', signedIn: true, load: () => import('@/app/support/page'), props: { searchParams: {}, params: {} } },
+  'learn': { path: '/learn', signedIn: true, load: () => import('@/app/learn/page'), props: { searchParams: {}, params: {} } },
+  'education': { path: '/education', signedIn: true, load: () => import('@/app/education/page'), props: { searchParams: {}, params: {} } },
+  'playbook': { path: '/education/playbook', signedIn: true, load: () => import('@/app/education/playbook/page'), props: { searchParams: {}, params: {} } },
+  'guidance': { path: '/guidance', signedIn: true, load: () => import('@/app/guidance/page'), props: { searchParams: {}, params: {} } },
+  'kitchens': { path: '/kitchens', signedIn: true, load: () => import('@/app/kitchens/page'), props: { searchParams: {}, params: {} } },
+  'squads': { path: '/squads', signedIn: true, load: () => import('@/app/squads/page'), props: { searchParams: {}, params: {} } },
+  'groups': { path: '/groups', signedIn: true, load: () => import('@/app/groups/page'), props: { searchParams: {}, params: {} } },
+  'coach': { path: '/coach', signedIn: true, load: () => import('@/app/coach/page'), props: { searchParams: {}, params: {} } },
+  'coaches': { path: '/coaches', signedIn: true, load: () => import('@/app/coaches/page'), props: { searchParams: {}, params: {} } },
+  'live': { path: '/live', signedIn: true, load: () => import('@/app/live/page'), props: { searchParams: {}, params: {} } },
+  'camp': { path: '/camp', signedIn: false, load: () => import('@/app/camp/page'), props: { searchParams: {}, params: {} } },
+  'team': { path: '/team', signedIn: false, load: () => import('@/app/team/page'), props: { searchParams: {}, params: {} } },
+  // owner 2026-12-26 ("Hide the unfinished sections"): the four public pages as the public sees them, and as the signed-in admin does (-owner)
+  'work-with-us': { path: '/work-with-us', signedIn: false, load: () => import('@/app/work-with-us/page'), props: { searchParams: {}, params: {} } },
+  'press': { path: '/press', signedIn: false, load: () => import('@/app/press/page'), props: { searchParams: {}, params: {} } },
+  'media-kit': { path: '/media-kit', signedIn: false, load: () => import('@/app/media-kit/page'), props: { searchParams: {}, params: {} } },
+  'team-owner': { path: '/team', signedIn: true, role: 'admin', load: () => import('@/app/team/page'), props: { searchParams: {}, params: {} } },
+  'work-with-us-owner': { path: '/work-with-us', signedIn: true, role: 'admin', load: () => import('@/app/work-with-us/page'), props: { searchParams: {}, params: {} } },
+  'press-owner': { path: '/press', signedIn: true, role: 'admin', load: () => import('@/app/press/page'), props: { searchParams: {}, params: {} } },
+  'media-kit-owner': { path: '/media-kit', signedIn: true, role: 'admin', load: () => import('@/app/media-kit/page'), props: { searchParams: {}, params: {} } },
+};
+
+
+const w = window as unknown as Window & { __PATH: string; __SESSION: unknown; __SCENE: string };
+const scene = (location.hash.slice(1).split('?')[0] || 'play');
+(window as unknown as { __SCENES: string[] }).__SCENES = Object.keys(SCENES);
+const cfg = SCENES[scene] ?? Object.values(SCENES)[0];
+w.__SCENE = scene;
+w.__PATH = cfg.path;
+w.__SESSION = cfg.signedIn ? { user: { id: 'u1', name: 'Jordan Reyes', email: 'jordan@example.com', ...(cfg.role ? { role: cfg.role } : {}) }, expires: '2099-01-01' } : null;
+try { localStorage.clear(); } catch { /* a fresh page anyway */ }
+
+// Every API answers "nothing yet": the page's empty state, which is what a new account sees.
+window.fetch = (async (input: RequestInfo | URL) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const path = url.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+  if (path === '/api/profile') return Response.json({ profile: { xp: 0 }, role: 'user', prq: null });
+  // routes whose clients read a nested shape: unanswered, so the client keeps its own empty state
+  if (path === '/api/health/consent') return Response.json({ error: 'not_found' }, { status: 404 });
+  return Response.json({});
+}) as typeof fetch;
+
+/** Await every async server component in the tree (they cannot render on the client), leaving client components alone. */
+async function resolveTree(node: ReactNode): Promise<unknown> {
+  if (Array.isArray(node)) return Promise.all(node.map((n) => resolveTree(n as ReactNode)));
+  if (!isValidElement(node)) return node as unknown as string;
+  const el = node as ReactElement<Record<string, unknown>>;
+  const type = el.type as unknown;
+  if (typeof type === 'function' && type.constructor?.name === 'AsyncFunction') {
+    return resolveTree((await (type as (p: unknown) => Promise<unknown>)(el.props)) as ReactNode);
+  }
+  const props: Record<string, unknown> = {};
+  let changed = false;
+  for (const [k, v] of Object.entries(el.props ?? {})) {
+    if (k === 'children' || isValidElement(v) || Array.isArray(v)) { props[k] = await resolveTree(v as ReactNode); changed = true; }
+  }
+  return changed ? cloneElement(el, props) : el;
+}
+
+(async () => {
+  const mod = await cfg.load();
+  const raw: unknown = await (mod.default(cfg.props ?? {}) as unknown as Promise<unknown>);
+  const tree = (await resolveTree(raw as ReactNode)) as ReactNode;
+  createRoot(document.getElementById('root')!).render(h(Fragment, null, h(StatusRail), tree, h(TabBar)));
+  // effects, the stubbed fetches and the entrance animations (fel-rise, framer's fades) settle before anything is read
+  setTimeout(() => { document.body.dataset.a11yReady = '1'; }, 1600);
+  (window as unknown as { __SCENES: string[] }).__SCENES = Object.keys(SCENES);
+})().catch((e) => { document.body.dataset.a11yError = String(e?.stack ?? e); });

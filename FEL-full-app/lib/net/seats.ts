@@ -54,6 +54,17 @@ export const SEAT_LAYOUTS: Readonly<Record<string, SeatLayout>> = {
 export const isHostPeer = (peer: string): boolean => /^h/.test(peer);
 export const isWatcherPeer = (peer: string): boolean => /^w/.test(peer);
 
+/** netd-redeploy: a seated peer's place in SEAT ORDER (the host's `h…` 0, then the mode's seat ids as the party hands them out:
+ *  `foe` / `net1` 1, `net2` 2, …), or null (a watcher, or an id this mode has no seat for). The order the drawing pages take a game
+ *  over in when the page that runs it goes away (play.ts). */
+export function seatRank(mode: string, peer: string): number | null {
+  const L = SEAT_LAYOUTS[mode];
+  if (!L || isWatcherPeer(peer)) return null;
+  if (isHostPeer(peer)) return 0;
+  const i = Object.keys(L.seats).indexOf(peer);
+  return i < 0 ? null : i + 1;
+}
+
 /** The canonical body a peer drives, or null (a watcher, or an id this mode has no seat for). */
 export function canonicalOf(mode: string, peer: string): number | null {
   const L = SEAT_LAYOUTS[mode];
