@@ -11,7 +11,8 @@ the account the server says owns the scan: never another player, an opponent, a 
 | owner-one.mobile.glb | the phone file: fewer triangles, three materials, KTX2 maps |
 
 **The likeness.** It comes only from the scan already in this repo (`public/models/elijah-meshy.glb`, the owner's own). The face, build,
-hair and skin tone were matched to measurements of it. No surface, picture or vertex of the scan is in these files, and no other picture or
+hair and skin tone were matched to measurements of it. The face is also bent to follow the scan's surface at about 150 measured
+points (`sculpt` in the spec). No picture or vertex of the scan itself is in these files, and no other picture or
 video of him was used. His likeness is his own: the CC0 below is about the sources, not about him.
 
 **Sources: CC0 1.0** for every one used. Checked 2026-12-24. CC0 asks for no credit; it is recorded here and in

@@ -15,7 +15,7 @@ def cached(name, fn, *scripts, on=(), by=()):
     h = hashlib.sha256((SRC('hlib.py', *scripts) + json.dumps([who.get(k) for k in on], sort_keys=True) + str((SZ, MIRROR))).encode() + b''.join(np.ascontiguousarray(x).round(6).tobytes() for x in by)).hexdigest()[:12]; f = f'{WORK}/{name}-{h}.pkl'
     if os.path.exists(f): return pickle.load(open(f, 'rb'))
     v = fn(); [os.remove(f'{WORK}/{o}') for o in os.listdir(WORK) if o.startswith(name + '-') and o.endswith('.pkl')]; pickle.dump(v, open(f, 'wb')); return v
-SHAPE = ('sex', 'race', 'body', 'face', 'kit'); CLOTH = ('body.py', 'weights.py', 'cloth.py', 'garments.py')
+SHAPE = ('sex', 'race', 'body', 'face', 'kit', *(['sculpt'] if who.get('sculpt') else [])); CLOTH = ('body.py', 'weights.py', 'cloth.py', 'garments.py')
 import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
 
 # ── the person ──

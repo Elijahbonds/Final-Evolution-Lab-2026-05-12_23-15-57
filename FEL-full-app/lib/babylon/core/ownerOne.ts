@@ -14,10 +14,10 @@ export { OWNER_ONE };
 export const OWNER_ONE_URL = '/models/players/owner-one/owner-one.glb';
 export const OWNER_ONE_MOBILE_URL = '/models/players/owner-one/owner-one.mobile.glb';
 
-/** The scan stands 1.786 m to the top of its hair, this body 1.725 m. Its 22 joints are the scan's own, to the millimetre (the scan is taller
- *  above the neck only), so the difference is drawn the way every player's height is (playFrame.ts): in the places that show a height. A
- *  basketball court, and any ranked session, draws every body at exactly 1.0, this one too: reach is the same for everyone. */
-export const OWNER_ONE_HEIGHT = 1.036;
+/** The scan stands 1.786 m to the top of its hair and this body 1.782 m (measured in both files), on the same 22 joints: about 5 ft 10 in the
+ *  places that show a height, with nothing to correct. (It was 1.036 while his head was built 7 % too small.) A basketball court, and any
+ *  ranked session, draws every body at exactly 1.0 (playFrame.ts): reach is the same for everyone. */
+export const OWNER_ONE_HEIGHT = 1;
 
 /** The page's own ?art.ownerOne=, else the panel's or the shipped value. It can only ever change what the scan's account sees. */
 export function readOwnerOne(): number {
