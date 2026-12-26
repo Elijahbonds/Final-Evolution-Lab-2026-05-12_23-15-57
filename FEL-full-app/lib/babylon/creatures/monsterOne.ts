@@ -9,7 +9,7 @@
  *   body    a PlaceholderBody, as every caller takes. Its `pose` node is empty on purpose: the fallen body has its own clip, so the
  *           modes' "tip a downed stand-in over" turns nothing.
  *   motion  monsterMotion.ts reads the fight (telegraph, speed, hp, stagger) and names the clip; this samples it onto the bones.
- *   water   stormWater.ts: one shader term on the file's own material.
+ *   water   stormWater.ts: one shader term on the file's own material. On a phone stormLean.ts: one painted map, lit at the corners.
  *   safety  no file, a failed gate, a throw: null, and the caller builds today's body. Hit shape, timings, damage: untouched, nothing here
  *           is read by the simulation.
  *
@@ -31,7 +31,8 @@ import { keepOutOfCornerDark } from './cornerDark';
 import { loadCreature, type LoadedCreature } from './creatureLoader';
 import type { GateRules } from './creatureGate';
 import { mountPack, type MonsterPack } from './monsterPack';
-import { LOOK_COMPUTER, LOOK_PHONE, stormWaterOn, STORM_TIME_WRAP, type StormGlow } from './stormWater';
+import { drawFirst, stormLean } from './stormLean';
+import { LOOK_COMPUTER, stormGlowOf, stormWaterOn, STORM_TIME_WRAP, type StormGlow } from './stormWater';
 import { CLIP_FPS, MonsterMotion, STRIDE, addPose, lidAt, mixPose, sampleClip, type Clip, type MotionSpec } from './monsterMotion';
 
 /** art.monsterOne: 1 = the storm-born that have a sculpted body wear it; 0 = today's bodies. Ships 0. */
@@ -119,13 +120,13 @@ export function clipOf(g: AnimationGroup, key: string, names: readonly string[],
 }
 
 /** A body in the scene, hidden until an actor takes it. */
-interface Ready { creature: LoadedCreature; mesh: Mesh; water: StormGlow; nodes: TransformNode[]; rest: Float32Array; clips: Map<string, Clip>; spec: MotionSpec }
+interface Ready { creature: LoadedCreature; mesh: Mesh; water: StormGlow; nodes: TransformNode[]; rest: Float32Array; clips: Map<string, Clip>; spec: MotionSpec; lean: StandardMaterial | null }
 
 function prepare(scene: Scene, f: MonsterFile, c: LoadedCreature, twin: Ready | undefined, phone: boolean): Ready {
   const mesh = c.meshes.find((m) => m.getTotalVertices() > 0) as Mesh | undefined, sk = c.skeleton;
   if (mesh && twin) { const own = mesh.material; mesh.material = twin.mesh.material; own?.dispose(false, true); }   // another of the same kind: the first one's maps
-  const mat = mesh?.material;
-  if (!mesh || !sk || !(mat instanceof PBRMaterial)) throw new Error(`monster ${f.id}: no skinned mesh with its material`);
+  const mat = mesh?.material, own = mat instanceof PBRMaterial ? mat : null;
+  if (!mesh || !sk || !mat || (!twin && !own)) throw new Error(`monster ${f.id}: no skinned mesh with its material`);
   const nodes = sk.bones.map((b) => b.getTransformNode()).filter((n): n is TransformNode => !!n), names = nodes.map((n) => n.name);
   const rest = new Float32Array(nodes.length * STRIDE);
   nodes.forEach((n, i) => { const q = (n.rotationQuaternion ??= Quaternion.Identity()), o = i * STRIDE; rest.set([q.x, q.y, q.z, q.w, n.position.x, n.position.y, n.position.z, n.scaling.x, n.scaling.y, n.scaling.z], o); });
@@ -134,11 +135,12 @@ function prepare(scene: Scene, f: MonsterFile, c: LoadedCreature, twin: Ready | 
   else for (const [key, g] of c.clips) { const k = clipOf(g, key, names, rest); clips.set(key, k); sec[key] = k.sec; g.stop(); g.dispose(); }
   c.clips.clear();
   mat.backFaceCulling = true;
-  mesh.isPickable = false; mesh.receiveShadows = true;
+  const lean = phone && own?.albedoTexture ? stormLean(scene, `${f.id}_phone`, own.albedoTexture) : null; if (lean) mesh.material = lean;   // one painted map (stormLean.ts)
+  mesh.isPickable = false; mesh.receiveShadows = !phone;
   // the box the camera culls by: the rest shape and all its clips reach
   const w = f.reach.side; mesh.setBoundingInfo(new BoundingInfo(new Vector3(-w, -0.6, -w), new Vector3(w, f.reach.up, w)));
   c.root.setEnabled(false);
-  return { creature: c, mesh, water: stormWaterOn(mesh, mat, phone ? LOOK_PHONE : LOOK_COMPUTER), nodes, rest, clips, spec: { ...f.motion, sec } };
+  return { creature: c, mesh, water: phone ? stormGlowOf(mesh) : stormWaterOn(mesh, mat, LOOK_COMPUTER), lean, nodes, rest, clips, spec: { ...f.motion, sec } };
 }
 
 /** How fast the storm's answer fades (s to a third) and how bright it gets (added to the wall's own glow). One soft swell, never a strobe. [new, this lane] */
@@ -253,7 +255,7 @@ export function mountMonsterOne(scene: Scene, o: { phone: boolean; shadow?: (m: 
   const join = async (f: MonsterFile, r: Ready) => {
     const fresh = !packs.has(f.id); if (fresh) packs.set(f.id, mountPack(scene, `pack_${f.id}`, { mesh: r.mesh, skeleton: r.creature.skeleton!, water: r.water }, Object.values(files).filter((x) => x.id === f.id).length, f.reach.side, f.reach.up));
     packs.get(f.id)?.add({ mesh: r.mesh, skeleton: r.creature.skeleton!, water: r.water });
-    const m = fresh ? packs.get(f.id)?.mesh : null; if (m) await m.material!.forceCompilationAsync(m).catch(() => {});
+    const m = fresh ? packs.get(f.id)?.mesh : null; drawFirst(scene, m ?? r.mesh); if (m) await m.material!.forceCompilationAsync(m).catch(() => {});
   };
   const fetchOne = async (id: string, f: MonsterFile) => {
     let c: LoadedCreature | null = null;
@@ -281,6 +283,6 @@ export function mountMonsterOne(scene: Scene, o: { phone: boolean; shadow?: (m: 
       catch (e) { state[a.id] = 'failed'; console.warn('[FEL-MONSTER]', f.id, 'the stand-in instead:', e); return null; }
     },
     late: (id) => state[id] === 'ready',
-    dispose() { over = true; dark?.dispose(); for (const p of packs.values()) p?.dispose(); packs.clear(); for (const b of [...worn.values()]) b.end(); for (const r of ready.values()) r.creature.dispose(); ready.clear(); },
+    dispose() { over = true; dark?.dispose(); for (const p of packs.values()) p?.dispose(); packs.clear(); for (const b of [...worn.values()]) b.end(); for (const r of ready.values()) { r.lean?.dispose(true, false); r.creature.dispose(); } ready.clear(); },
   };
 }

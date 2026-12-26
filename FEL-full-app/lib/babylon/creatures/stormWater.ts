@@ -30,6 +30,8 @@ export const STORM_TIME_WRAP = 512;
 /** The storm's light along a wet edge, close by and from the play camera, and how much more the water shows from there. Without it a dark body on
  * the dark court is lost behind the storm's wall. Looks only. [new, this lane] */
 const STORM_RIM_NEAR = 0.22, STORM_RIM_FAR = 0.9, STORM_WATER_FAR = 4;
+/** The red court's light on what looks down at it: raised hands went black over the player. Looks only. [new, this lane] */
+const STORM_BOUNCE = 0.42;
 
 /** From a computer's play camera the body is smaller on the screen than on a phone and its light is lost sooner. What gives it the phone's look: the
  * eyes' and the ball's light (times this), a cool fill on the stone (added), the rim (times this). Looks only. [new, this lane] */
@@ -41,6 +43,11 @@ const REST: StormGlow = { time: 0, ball: 1, eyes: 1, thin: 0 };
 const GLOW = new WeakMap<AbstractMesh, StormGlow>();
 /** A pack (monsterPack.ts) is one mesh with several bodies: a light for each. */
 const PACK = new WeakMap<AbstractMesh, StormGlow[]>();
+
+/** The (up to three) bodies' lights a mesh is drawn with, for the phone's own material (stormLean.ts). */
+export function stormLights(mesh: AbstractMesh): readonly [StormGlow, StormGlow, StormGlow] { const k = PACK.get(mesh); return [k?.[0] ?? GLOW.get(mesh) ?? REST, k?.[1] ?? REST, k?.[2] ?? REST]; }
+/** This body's own light and water, to be written each frame. */
+export function stormGlowOf(mesh: AbstractMesh): StormGlow { const g = GLOW.get(mesh) ?? { ...REST }; GLOW.set(mesh, g); return g; }
 
 const PLUGIN = 'FELStormWater';
 export class StormWaterPlugin extends MaterialPluginBase {
@@ -97,7 +104,7 @@ export class StormWaterPlugin extends MaterialPluginBase {
         float felOff = smoothstep(5.0, 14.0, distance(vEyePosition.xyz, vPositionW));   // the storm's wall stands between a far camera and the body
         if (felWet > 0.5) finalEmissive = (vec3(0.010, 0.025, 0.035) + felFoam * vec3(0.03, 0.04, 0.05)) * (1.0 + ${STORM_WATER_FAR.toFixed(2)} * felOff);
         else finalEmissive *= felLook.x * (felKind > 2.5 ? felS.z : mix(felS.y, felS.z, felKind < 0.5 ? clamp(vFelFlow.z, 0.0, 1.0) : 0.0));
-        if (felKind < 0.5) finalEmissive += surfaceAlbedo * vec3(0.72, 0.88, 1.0) * felLook.y;
+        if (felKind < 0.5) finalEmissive += surfaceAlbedo * (vec3(0.72, 0.88, 1.0) * felLook.y + vec3(1.0, 0.34, 0.30) * (${STORM_BOUNCE.toFixed(2)} * clamp(-normalW.y, 0.0, 1.0)));   // the red court throws some light back up
         if (felKind < 1.5) { float felRim = 1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0);
           finalEmissive += vec3(0.42, 0.62, 0.80) * felRim * felRim * felRim * (0.35 + 0.65 * clamp(normalW.y * 0.5 + 0.5, 0.0, 1.0)) * mix(${STORM_RIM_NEAR.toFixed(2)}, ${STORM_RIM_FAR.toFixed(2)}, felOff) * felLook.z; }
         #endif
@@ -116,8 +123,7 @@ RegisterClass('BABYLON.StormWaterPlugin', StormWaterPlugin);   // a clone of the
 export function stormWaterOn(mesh: AbstractMesh, mat: Material, look?: StormLook): StormGlow {
   const p = (mat.pluginManager?.getPlugin(PLUGIN) as StormWaterPlugin | null) ?? new StormWaterPlugin(mat);
   p.isEnabled = true; if (look) p.look = look;
-  const g = GLOW.get(mesh) ?? { ...REST }; GLOW.set(mesh, g);
-  return g;
+  return stormGlowOf(mesh);
 }
 /** The lights of a pack's bodies, body k's at k: to be set to each body's own. */
 export function stormWaterPack(mesh: AbstractMesh, n: number): StormGlow[] { const k = Array.from({ length: n }, () => ({ ...REST })); PACK.set(mesh, k); return k; }
