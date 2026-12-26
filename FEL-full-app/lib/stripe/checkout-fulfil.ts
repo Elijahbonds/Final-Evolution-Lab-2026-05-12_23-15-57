@@ -20,6 +20,7 @@ import type Stripe from 'stripe';
 import { getStripe } from '@/lib/stripe';
 import { PLATFORM_TAKE_RATE } from '@/lib/stripe';
 import { coachFeeCents } from '@/lib/fees';
+import { assertConserved } from '@/lib/store/split';
 import { readCoachPlan } from '@/lib/coach-business/planServer';
 import { platformFeePolicy } from '@/lib/coach-business/config';
 import { prisma } from '@/lib/db';
@@ -203,6 +204,9 @@ export async function fulfilCheckoutSession(
     // FEL's share, floored (the odd cent stays with the coach). A replay re-reads the plan, but the ledger's
     // idempotency key keeps the first delivery's postings, so one payment is one split.
     const felCents = coachFeeCents(await readCoachPlan(prisma, coachId), 'coach_program_block', totalCents, platformFeePolicy());
+    // coach + platform === gross, re-checked by the split module before the ledger is touched (it throws otherwise).
+    // No commissions: a one-off block was never a QUALIFYING_KIND of the referral tree.
+    assertConserved({ grossCents: totalCents, coachCents: totalCents - felCents, platformCents: felCents, commissions: [], commissionCents: 0, commissionsRejected: null });
 
     await prisma.$transaction(async (tx: any) => {
       const order = await tx.order.upsert({
