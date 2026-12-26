@@ -3,7 +3,7 @@
 // catalog's, so whatever a player saved or bought keeps its name and gets this hair; the durag and the headwrap are fineCovers.ts's, the hijab finishedAcc.ts's.
 
 import { DEG, FB, Scalp, combed, crown, earTop, packed, tufts, fall, fineLine, lock, net, rootsOf, sparse, spotAt, toTie, type Layer, type Spot } from './fineKit';
-import { add, clamp, cross, hash, keyed, len, mix, noise3, norm, scale, smooth, sub, type V3 } from './geo';
+import { add, clamp, cross, dot, hash, keyed, len, mix, noise3, norm, scale, smooth, sub, type V3 } from './geo';
 import { angOf, dirOf } from './headField';
 import { rayEllipsoid, tail, type Ctx } from './prims';
 
@@ -139,15 +139,21 @@ function band(c: Ctx, p: V3, n: V3, r: number): void {
   c.g.with({ shade: 0.45 }, () => c.g.tube(ring, () => 0.0035, 6)); c.anchors.bases.push({ p, t: n, r: r * 1.35, chain: -1 });
 }
 function tailOf(c: Ctx, knot: V3, n: V3, o: { long: number; wave?: number; band?: number; attach?: 'Head' | 'Neck'; bush?: number; count?: number; wide?: number; out?: number; /** the bearing it hangs at, on the shoulder (degrees) */ front?: number }): void {
-  const u = norm(cross(n, [1, 0, 0.01])), w = cross(n, u), m = at(c, o.count ?? 40, 15, 6), all: Hair[] = [], k = c.k;
+  const u = norm(cross(n, [1, 0, 0.01])), w = cross(n, u), m = at(c, o.count ?? 40, 24, 6), all: Hair[] = [], k = c.k;
   for (let i = 0; i < m; i++) {
-    const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / m), d = add(scale(u, Math.cos(a) * rr), w, Math.sin(a) * rr), long = o.long * (0.82 + 0.26 * hash(i, 81)), st = 0.008, P: V3[] = [add(knot, d, 0.007)], N: V3[] = [norm(add(d, n, 0.25))]; let v = norm(add(scale(n, o.out ?? 1), d, 0.5));
+    const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / m), d = add(scale(u, Math.cos(a) * rr), w, Math.sin(a) * rr), long = o.long * (0.82 + 0.26 * hash(i, 81)), st = 0.008, P: V3[] = [add(knot, d, 0.007)], N: V3[] = [norm(add(d, n, 0.25))]; let v = norm(add(scale(n, o.out ?? 1), d, at(c, 0.34, 0.3, 0.5)));
     for (let s = st; s < long; s += st) { v = norm(add(v, [0, -1, 0], st / 0.03)); let x = add(P[P.length - 1], v, st); const [ax, bx] = angOf(x[0], x[1], x[2]); if (x[1] > k.L.chin.y - 0.015) { const R = len(x), need = k.r(ax, bx, true) + 0.014 + 0.012 * rr; if (R < need) x = scale(x, need / R); } else { if (o.front) { const A = mix(Math.abs(ax), o.front * DEG, 0.14) * Math.sign(ax), R0 = Math.hypot(x[0], x[2]); x = [Math.sin(A) * R0, x[1], Math.cos(A) * R0]; } const R = Math.hypot(x[0], x[2]) || 1e-6, need = k.horiz(ax, x[1]) + 0.012 + 0.014 * rr; if (R < need) x = [x[0] * need / R, x[1], x[2] * need / R]; } P.push(x); N.push(norm(add(d, [0, 0, -0.2]))); }
-    const nP = P.length - 1; for (let j = 1; j <= nP; j++) { const t = j / nP, b = (o.bush ?? 0.018) * Math.sin(Math.PI * 0.8 * t) + (o.wave ?? 0) * Math.sin(j * 0.9 + 6.28 * hash(i, 82)) * smooth(0, 0.3, t); P[j] = add(P[j], d, b); }
-    all.push({ P, N, wide: (o.wide ?? 0.021) * at(c, 1, 1.5, 2.2), band: o.band ?? FB.lock + (i % 3), shade: mix(0.62, 1.08, rr) * (0.9 + 0.2 * hash(i, 83)), streak: hash(i, 84) < 0.18 ? 1 : 0, flat: rr < 0.6 });
+    const nP = P.length - 1; for (let j = 1; j <= nP; j++) { const t = j / nP, b = (o.bush ?? 0.018) * at(c, 1, 0.6, 1) * Math.sin(Math.PI * 0.8 * t) + (o.wave ?? 0) * Math.sin(j * 0.9 + 6.28 * hash(i, 82)) * smooth(0, 0.3, t); P[j] = add(P[j], d, b); }
+    all.push({ P, N, wide: (o.wide ?? 0.021) * at(c, 1, 1.25, 2.2), band: o.band ?? FB.lock + (i % 3), shade: mix(0.62, 1.08, rr) * (0.9 + 0.2 * hash(i, 83)), streak: hash(i, 84) < 0.18 ? 1 : 0, flat: rr < 0.6 });
   }
   let chain = -1; if (c.sway > 0) { const end = all.reduce((s, h) => add(s, h.P[h.P.length - 1], 1 / all.length), [0, 0, 0] as V3), d = sub(end, knot); chain = c.g.addChain({ attach: o.attach ?? 'Head', root: knot, dir: norm(d), length: Math.max(0.02, len(d)), swing: c.sway }); }
-  for (const h of all) lock(c, h.P, h.N, { band: h.band, wide: h.wide, shade: h.shade, streak: h.streak, flat: h.flat, chain });
+  // the hair inside the tail: between the locks one saw the sky between them, and into the tie from above; and each lock faces out from that middle, so none stands edgeways where the tail turns down
+  {
+    const len0 = Math.min(...all.map((h) => h.P.length)), core = Array.from({ length: len0 }, (_, j) => all.reduce((s, h) => add(s, h.P[j], 1 / all.length), [0, 0, 0] as V3)), Q = core.slice(0, Math.floor(0.8 * len0)).filter((_, j, a) => j < 9 || j % 3 === 0 || j === a.length - 1), wide = 0.0085 + (o.bush ?? 0.018) * 0.4;
+    for (const h of all) h.N = h.P.map((p, j) => { const m0 = Math.min(j, len0 - 1), T = norm(sub(core[Math.min(len0 - 1, m0 + 1)], core[Math.max(0, m0 - 1)])), x = sub(p, core[m0]), y = add(x, T, -dot(x, T)); return len(y) > 1e-4 ? norm(add(norm(y), h.N[j], 0.15)) : h.N[j]; });
+    if (len0 > 6) c.g.with({ chain, shade: 0.6 }, () => c.g.tube([add(knot, n, -0.004), ...Q], (t) => mix(0.006, wide, smooth(0, 0.1, t)) * mix(1, 0.25, smooth(0.35, 1, t)), 7));
+  }
+  for (const h of all) lock(c, h.P, h.N, { band: h.band, wide: h.wide, shade: h.shade, streak: h.streak, flat: h.flat, chain, tol: c.tier === 'mobile' ? 0.0015 : undefined });
   const e = all[0].P; c.anchors.ends.push({ p: e[e.length - 2], t: norm(sub(e[e.length - 1], e[e.length - 2])), r: 0.012, chain });
 }
 /** A bun: a rope of hair, itself wound from locks, coiled round on the tie. */
@@ -256,7 +262,7 @@ function ropes(c: Ctx, o: Ropes): Scalp {
   });
   if (c.tier !== 'crowd') packed(c, all, o.r * at(c, 1, 1.25, 1.6) * 1.6);
   // each comes out of the scalp: its first hand's breadth of points lies down to the skin (held off it, the row at the forehead stood a centimetre behind its own hairline)
-  for (const h of all) for (let i = 0; i < Math.min(6, h.P.length); i++) { const p = h.P[i], l = len(p), [a, b] = angOf(p[0], p[1], p[2]), R0 = c.k.r(a, b); if (l > R0) h.P[i] = scale(p, (R0 + (l - R0) * smooth(-0.004, 0.032, i * 0.006) - 0.3 * h.r * (1 - smooth(0, 2, i))) / l); }   // (its cut end just under the skin)
+  for (const h of all) for (let i = 0, far = mix(0.032, 0.078, smooth(0.02, 0.05, h.P[0][2])); i < Math.min(far / 0.006 + 1, h.P.length); i++) { const p = h.P[i], l = len(p), [a, b] = angOf(p[0], p[1], p[2]), R0 = c.k.r(a, b); if (l > R0) h.P[i] = scale(p, (R0 + (l - R0) * smooth(-0.004, far, i * 0.006) - 0.3 * h.r * (1 - smooth(0, 2, i))) / l); }   // (its cut end just under the skin)
   for (const h of all) h.cut = h.P.findIndex((p, i) => p[1] < y && i > 1 && i < h.P.length - 3);
   const sec = (p: V3): number => { const a = Math.atan2(p[0], p[2]); return Math.floor((((a < 0 ? a + 2 * Math.PI : a) / (2 * Math.PI)) * 5 + 5) % 5); }, sum = [0, 1, 2, 3, 4].map(() => ({ n: 0, root: [0, 0, 0] as V3, end: [0, 0, 0] as V3 }));
   for (const h of all) if (h.cut > 0) { const m = sum[sec(h.P[h.cut])]; m.n++; m.root = add(m.root, h.P[h.cut]); m.end = add(m.end, h.P[h.P.length - 1]); }
@@ -265,7 +271,7 @@ function ropes(c: Ctx, o: Ropes): Scalp {
     const total = h.P.length - 1, piece = (a: number, b: number, ch: number): void => {
       const P = h.P.slice(a, b + 1), keep = [...new Set([0, 2, ...sparse(P, at(c, o.tol ?? 0.0026, 0.0035, 0.006))])].filter((i) => i < P.length).sort((x, y) => x - y), Q = keep.map((i) => P[i]), T = keep.map((i) => (a + i) / total), real = (t: number): number => { const x = t * (T.length - 1), i = Math.min(T.length - 2, Math.floor(x)); return mix(T[i], T[i + 1], x - i); };
       void real; const f0 = a / total, f1 = b / total;
-      g.with({ chain: ch, tex: o.tex, vLen: o.vLen, uSpan: o.uSpan ?? 1, shade: 0.8 + 0.3 * hash(h.id, 9) }, () => g.tube(Q, (t) => { const u = mix(f0, f1, t); return h.r * mix(0.3, 1, smooth(-0.002, 0.024, u * total * 0.006)) * (1 - (1 - (o.end ?? 0.55)) * smooth(0.86, 1, u)); }, at(c, o.sides ?? 6, 5, 4), {
+      g.with({ chain: ch, tex: o.tex, vLen: o.vLen, uSpan: o.uSpan ?? 1, shade: 0.8 + 0.3 * hash(h.id, 9) }, () => g.tube(Q, (t) => { const u = mix(f0, f1, t); return h.r * mix(0.22, 1, smooth(-0.002, h.P[0][2] > 0.03 ? 0.036 : 0.024, u * total * 0.006)) * (1 - (1 - (o.end ?? 0.55)) * smooth(0.86, 1, u)); }, at(c, o.sides ?? 6, 5, 4), {
         profile: (t, phi) => (o.lobes ? 1 - o.lobes + 2 * o.lobes * Math.abs(Math.cos(phi)) : 1) * (1 + (o.lump ?? 0) * (noise3(t * 14 + h.id, Math.cos(phi) * 1.3, Math.sin(phi) * 1.3) - 0.5)), twist: o.twist ? (t) => t * o.twist! + h.id : undefined, attrs: (t) => ({ along: mix(f0, f1, t), root: 0 }) }));
     };
     piece(0, total, h.cut > 0 ? chain[sec(h.P[h.cut])] : -1);

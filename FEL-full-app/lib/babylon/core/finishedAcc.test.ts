@@ -12,7 +12,7 @@ import { ATOMS } from '../creator/paint/bodyChart';
 import { HeadKit } from '../creator/hair/headKit';
 import { absRest } from '../creator/paint/surfaceMap';
 import { ACCESSORY_IDS, type AccessoryId } from './accessories';
-import { both, chainOf, clothOf, cutsOf, hoodOf, hoodOpen, underHijab, wearOnSkin } from './finishedAcc';
+import { both, chainOf, clothOf, cutsOf, hoodChin, hoodOf, hoodOpen, underHijab, wearOnSkin } from './finishedAcc';
 import { skinOf } from './heroOneDress';
 import { ownMaterials } from './mirrorLook';
 
@@ -39,12 +39,12 @@ describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
       return best;
     };
     /** metres to the nearest point of the face opening's rim, where the cloth goes in to the skin */
-    const top = L.brow + 0.026, bot = L.chin.y - 0.009, rim = (a: number, y: number, R: number): number => { let d = 9; for (let i = 0; i <= 200; i++) { const h = bot + ((top - bot) * i) / 200; d = Math.min(d, Math.hypot((a - hoodOpen(L, h)) * R, y - h)); } return d; };
+    const top = L.brow + 0.026, bot = hoodChin(L) - 0.003, rim = (a: number, y: number, R: number): number => { let d = 9; for (let i = 0; i <= 200; i++) { const h = bot + ((top - bot) * i) / 200; d = Math.min(d, Math.hypot((a - hoodOpen(L, h)) * R, y - h)); } return d; };
     let shut = 0, open = 0; const bad: string[] = [];
     for (let v = 0; v < F.n; v++) {
       const q = at(F.P, v); if (F.armW[v] + F.handW[v] > 0.2 || under[v] || ear[v] || q[1] < L.chin.y - 0.06 || Math.hypot(q[0], q[2] - L.neckZ) > (q[1] < L.chin.y ? L.neckR + 0.02 : 1)) continue; const a = Math.abs(Math.atan2(q[0], q[2])), R = Math.hypot(q[0], q[2]), o = hoodOpen(L, q[1]);
       if (R < 0.04 && q[1] < 0.05) continue;   // (inside the mouth, the nose)
-      if (o > 0 && (a - o) * R < -0.012 && q[1] < L.brow + 0.01 && q[1] > L.chin.y - 0.004) { open++; const d = over(q); if (d !== null && d > 0.0005) bad.push(`cloth over the face ${q.map((x) => x.toFixed(3))}`); }
+      if (o > 0 && (a - o) * R < -0.012 && q[1] < L.brow + 0.01 && q[1] > hoodChin(L) + 0.002) { open++; const d = over(q); if (d !== null && d > 0.0005) bad.push(`cloth over the face ${q.map((x) => x.toFixed(3))}`); }
       else if (a > o && rim(a, q[1], R) > 0.008) { shut++; const d = over(q); if (d === null || d < 0) bad.push(`bare ${q.map((x) => x.toFixed(3))} ${d?.toFixed(4)}`); }
     }
     expect(bad.slice(0, 12)).toEqual([]); expect(shut).toBeGreaterThan(400); expect(open).toBeGreaterThan(200); expect(g.I.length / 3).toBeLessThan(8000); expect(hood.P.every(Number.isFinite)).toBe(true);
@@ -52,7 +52,7 @@ describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
     // the skin painted in the cloth's colour lies under the cloth, and the face stays its own
     let inked = 0; for (let v = 0; v < F.n; v++) { if (F.armW[v] + F.handW[v] > 0.2) continue; const q = at(F.P, v); if (!underHijab(L, q)) continue; inked++; if (q[1] > L.chin.y) expect(Math.abs(Math.atan2(q[0], q[2])) > hoodOpen(L, q[1]) || q[1] > L.brow + 0.026).toBe(true); } expect(inked).toBeGreaterThan(400);
     // no row of it that goes all the way round is parted at its ends (down the brow, up the throat)
-    const all = Array.from({ length: hood.P.length / 3 }, (_, v) => v), wide = all.find((v) => v && hood.UV[v * 2] === 0)!, rows = all.find((v) => v && hood.UV[v * 2] === 0 && hood.UV[v * 2 + 2] === 0)!; let whole = 0; for (let r = 0; r + wide <= rows; r += wide) { const a = at(hood.P, r), b = at(hood.P, r + wide - 1); if (hoodOpen(L, a[1]) > 0.02 && a[1] < L.brow + 0.026 && a[1] > L.chin.y - 0.009) continue; whole++; expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThan(1e-4); } expect(whole).toBeGreaterThan(8);
+    const all = Array.from({ length: hood.P.length / 3 }, (_, v) => v), wide = all.find((v) => v && hood.UV[v * 2] === 0)!, rows = all.find((v) => v && hood.UV[v * 2] === 0 && hood.UV[v * 2 + 2] === 0)!; let whole = 0; for (let r = 0; r + wide <= rows; r += wide) { const a = at(hood.P, r), b = at(hood.P, r + wide - 1); if (hoodOpen(L, a[1]) > 0.02 && a[1] < L.brow + 0.026 && a[1] > hoodChin(L) - 0.003) continue; whole++; expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThan(1e-4); } expect(whole).toBeGreaterThan(8);
     // the ears are flat under it: beside them it lies on the skull, no bump on either side, and seen from the front its sides are one curve from the temple to the jaw
     const k = new HeadKit(H, 0), side = [0.015, 0, -0.015, -0.03].map((y) => { const w = V.slice(0, rows).filter((q) => Math.abs(q[1] - y) < 0.009).map((q) => Math.abs(q[0])); return Math.max(...w); });
     for (const v of all.slice(0, rows)) { const q = at(hood.P, v), a = Math.atan2(q[0], q[2]); if (Math.abs(Math.abs(a) - 1.6) > 0.35 || q[1] > L.ear.top || q[1] < L.ear.y) continue; const b = k.betaAt(a, q[1]); expect(Math.hypot(q[0], q[2]) - k.r(a, b) * Math.cos(b)).toBeLessThan(0.0095); }

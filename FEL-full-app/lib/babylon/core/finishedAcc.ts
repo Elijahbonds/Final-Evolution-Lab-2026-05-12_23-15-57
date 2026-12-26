@@ -112,10 +112,12 @@ function lit(P: readonly number[], I: readonly number[], N0: readonly number[]):
   return out;
 }
 /** The hijab's face opening at a height: how far to each side it reaches, from just above the brow to under the chin, wide to the cheeks' edge (the same opening the long drape has). */
-export function hoodOpen(L: HeadLandmarks, y: number): number { const top = L.brow + 0.026, bot = L.chin.y - 0.006, h = (top - bot) / 2; return (64 * Math.PI / 180) * Math.sqrt(Math.max(0, 1 - ((y - (top + bot) / 2) / h) ** 2)); }
+/** The opening's lowest point: on the chin's own edge. (Lower, it ran on under the chin, and with the head up a notch of skin showed at the throat.) */
+export const hoodChin = (L: HeadLandmarks): number => L.chin.y + 0.004;
+export function hoodOpen(L: HeadLandmarks, y: number): number { const top = L.brow + 0.026, bot = hoodChin(L), h = (top - bot) / 2; return (64 * Math.PI / 180) * Math.sqrt(Math.max(0, 1 - ((y - (top + bot) / 2) / h) ** 2)); }
 /** Whether the fitted hijab lies over a point of the skin (head frame), well inside its edges: such skin is painted in the cloth's colour, so a point of it that comes through in a pose is not seen. */
 export function underHijab(L: HeadLandmarks, p: readonly number[]): boolean {
-  const [x, y, z] = p, o = hoodOpen(L, y), t = Math.abs(Math.atan2(x, z)), w = 64 * Math.PI / 180, top = L.brow + 0.026, half = (top - L.chin.y + 0.006) / 2;
+  const [x, y, z] = p, o = hoodOpen(L, y), t = Math.abs(Math.atan2(x, z)), w = 64 * Math.PI / 180, top = L.brow + 0.026, half = (top - hoodChin(L)) / 2;
   if (y > L.chin.y) return (o > 0 && (t - o) * Math.hypot(x, z) > 0.011) || (!o && (t > w + 0.15 || y > top - half + half * Math.sqrt(Math.max(0, 1 - (t / w) ** 2)) + 0.022));
   return y > L.chin.y - 0.115 && (o ? (Math.abs(Math.atan2(x, z)) - o) * Math.hypot(x, z) > 0.016 : y < L.chin.y - 0.032 || z < L.chin.z - 0.03) && Math.hypot(x, z - L.neckZ) < L.neckR + 0.055;
 }
@@ -128,7 +130,7 @@ export const hoodHem = (H: HeadField): number => Math.min(H.L.neckTop, H.L.chin.
  * On it lie a stitched hem round the face and, round the neck, a soft turn of the same cloth in two or three folds.
  */
 export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean, ear: ArrayLike<number> | null = null): Worn {
-  const L = H.L, k = new HeadKit(H, 0), full = !ear, hem = hoodHem(H), cols = phone ? 48 : 72, TAU = Math.PI * 2, o0 = L.brow + 0.026, o1 = L.chin.y - 0.006, lift = phone ? 0.0034 : 0.0026;
+  const L = H.L, k = new HeadKit(H, 0), full = !ear, hem = hoodHem(H), cols = phone ? 48 : 72, TAU = Math.PI * 2, o0 = L.brow + 0.026, o1 = hoodChin(L), lift = phone ? 0.0034 : 0.0026;
   // the rows, by their height in front: over the crown (null: by elevation), then close together where the opening starts and ends, so its edge is round
   const crown = phone ? 6 : 10, steps = phone ? 14 : 20, rows: { b?: number; y?: number }[] = [], bTop = k.betaAt(0, o0 + 0.013, full); for (let i = 0; i <= crown; i++) rows.push({ b: mix(89 * (Math.PI / 180), bTop, i / crown) }); for (const up of [0.0085, 0.0045, 0]) rows.push({ b: k.betaAt(0, o0 + up, full) });
   for (let i = 1; i <= steps; i++) { const y = mix(o0, o1, 0.5 - 0.5 * Math.cos((Math.PI * i) / steps)); rows.push(y > 0 ? { b: k.betaAt(0, y, full) } : { y }); } for (let i = 1, n = phone ? 4 : 6; i <= n; i++) rows.push({ y: mix(o1, hem, i / n) });
@@ -238,16 +240,20 @@ export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean
   { // the hem round the face: a folded edge with a line of stitches, and the cloth under it is not seen to end
     const n = phone ? 72 : 216, mid = (o0 + o1) / 2, half = (o0 - o1) / 2, w = 64 * Math.PI / 180, light = Math.max(...rgb) < 0.12, thread = light ? 1.75 : 0.6;
     const cut = phone ? [[-0.0006, -0.002], [0.0004, 0.0018], [0.0028, 0.0012], [0.0056, 0.0011], [0.0088, -0.0007]] : [[-0.0006, -0.002], [0.0002, 0.0014], [0.0018, 0.0014], [0.0044, 0.0012], [0.0053, 0.0013], [0.0062, 0.001], [0.0086, -0.0007]], seam = phone ? 3 : 4;
+    const ring: { a: number; y: number; own: number; base: number }[][] = cut.map(() => []);
     for (let i = 0; i <= n; i++) {
       const f = (i / n) * TAU, a0 = w * Math.sin(f), y0 = mid + half * Math.cos(f), R0 = bare(a0, y0) || 0.08, g = [Math.sin(f) / (w * R0), Math.cos(f) / half], l = Math.hypot(...g);
       cut.forEach(([d, h], j) => {
         const a = a0 + ((g[0] / l) * d) / R0, y = y0 + (g[1] / l) * d, own = bare(a, y) || R0, base = j < 2 ? own : Math.max(hood(a, y), own + 0.0024 * smooth(0, 0.004, d)), x = base + h;
-        put([Math.sin(a) * x, y, Math.cos(a) * x], [Math.sin(a) * own, y, Math.cos(a) * own], j < 2 ? 0.7 : j === seam ? (phone ? 0.72 : i % 3 ? thread : 0.7) : j > seam ? 0.78 : 1, i / 24, j / 8); if (i && j) quad(cut.length);
+        ring[j].push({ a, y, own, base: x });
       });
     }
+    // (even along its length: at the corner of the jaw the skin under it steps in, and its outline was ragged from behind)
+    for (const q of ring) for (let t = 0; t < (phone ? 3 : 14); t++) { const was = q.map((p) => p.base); for (let i = 0; i < n; i++) q[i].base = Math.max(was[i] - 0.0012, was[i] * 0.5 + (was[(i + n - 1) % n] + was[i + 1]) * 0.25); q[n].base = q[0].base; }
+    for (let i = 0; i <= n; i++) cut.forEach((_, j) => { const { a, y, own, base: x } = ring[j][i]; put([Math.sin(a) * x, y, Math.cos(a) * x], [Math.sin(a) * own, y, Math.cos(a) * own], j < 2 ? 0.7 : j === seam ? (phone ? 0.72 : i % 3 ? thread : 0.7) : j > seam ? 0.78 : 1, i / 24, j / 8); if (i && j) quad(cut.length); });
   }
   { // round the neck it lies loose, in soft folds that hang a little under the chin and at the nape
-    const n = phone ? 40 : 72, m = phone ? 12 : 20, prev: number[][] = [], on: number[][] = [], tall = Array.from({ length: n + 1 }, (_, c) => { const q = 0.5 + 0.5 * Math.cos((c / n) * TAU); return [mix(L.nape - 0.012, L.chin.y - 0.012, q), mix(L.neckBase - 0.004, L.neckBase - 0.042, q * q)]; });
+    const n = phone ? 32 : 72, m = phone ? 14 : 26, prev: number[][] = [], on: number[][] = [], tall = Array.from({ length: n + 1 }, (_, c) => { const q = 0.5 + 0.5 * Math.cos((c / n) * TAU); return [mix(L.nape - 0.012, L.chin.y - 0.012, q), mix(L.neckBase - 0.004, L.neckBase - 0.042, q * q)]; });
     const y = (r: number, c: number): number => mix(tall[c][0], tall[c][1], r / m);
     for (let r = 0; r <= m; r++) {
       const own = tall.map((_, c) => under((c / n) * TAU, y(r, c)) || prev[r - 1]?.[c] || 0.05), span = own.map((x, c) => { const b = prev[r - 1]?.[c], dy = r ? y(r - 1, c) - y(r, c) : 0; return Math.max(hood((c / n) * TAU, y(r, c)), b ? Math.min(Math.max(x + 0.002, b - 0.8 * dy), b + 0.7 * dy) : x + 0.002); });   // (where the shoulder comes out it goes in under it: it never lies out on it, or an arm raised pushed it through the jersey)
@@ -255,7 +261,7 @@ export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean
     }
     for (let t = 0; t < 3; t++) { const was = prev.map((row) => [...row]); for (let r = 1; r < m; r++) for (let c = 0; c <= n; c++) prev[r][c] = was[r][c] * 0.5 + (was[r - 1][c] + was[r + 1][c]) * 0.25; }
     for (let r = 0; r <= m; r++) for (let c = 0; c <= n; c++) {
-      const a = (c / n) * TAU, v = r / m, q = Math.cos(a), sag = 2.7 * v + 0.42 * q * q * q + 0.1 * Math.sin(2 * a + 0.8), wave = (0.5 + 0.5 * Math.sin(TAU * sag)) ** 1.4, body = Math.sin(Math.PI * Math.min(1, v * 1.02)) ** 0.6, h = mix(-0.0014, 0.0022 + (0.002 + 0.0032 * q * q) * wave, body) - 0.007 * smooth(0.8, 1, v), x = prev[r][c] + h;
+      const a = (c / n) * TAU, v = r / m, q = Math.cos(a), sag = 2.7 * v + 0.42 * q * q * q + 0.1 * Math.sin(2 * a + 0.8), wave = (0.5 + 0.5 * Math.sin(TAU * sag)) ** 1.4, body = Math.sin(Math.PI * Math.min(1, v * 1.02)) ** 0.6, h = mix(-0.0014, 0.0022 + (0.0018 + (q > 0 ? 0.0032 : 0.0014) * q * q) * wave, body) - 0.012 * smooth(0.86, 1, v), x = prev[r][c] + h;
       put([Math.sin(a) * x, y(r, c), Math.cos(a) * x], [Math.sin(a) * on[r][c], y(r, c), Math.cos(a) * on[r][c]], mix(1, 0.62 + 0.38 * wave, body), (c / n) * 3, r / 12); if (r && c) quad(n + 1);
     }
   }
