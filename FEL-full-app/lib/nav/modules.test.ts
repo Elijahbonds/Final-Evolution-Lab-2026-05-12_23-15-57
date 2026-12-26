@@ -102,6 +102,8 @@ const NOT_IMPORTED: Record<string, string> = {
   // module in the SAME changeset. This orphan-check never re-verifies a NOT_IMPORTED excuse against real usage, so a
   // stale entry like this one sits here silently defeating its own point; the line is deleted now that it has a real
   // caller, per this file's own rule ("wiring one up means deleting its line").
+  // five-on-five slice 1 (2026-12-25): the headless ten-AI game. Delete this line when the 5-on-5 mode's own tests or bench import it from lib/.
+  'lib/babylon/hoops/fullcourt/fiveSim.ts': 'headless sim, no mode yet — ten AI play a whole full-court game on fullcourt/rules.ts and roles.ts; run by scripts/probes/five/five-sim.mts and held by fiveSim.test.ts (scripts and tests are not counted as consumers). Nothing a player reaches imports it',
 };
 
 /** Whole subtrees that are entered by a runtime lookup rather than an import from elsewhere. */

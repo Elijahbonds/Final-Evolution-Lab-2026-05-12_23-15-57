@@ -11,12 +11,14 @@ import {
   createRoom, join, leave, touch, reap, isCollectable, tickAt, ackMap, type Room,
 } from './room.js';   // Node ESM resolves real paths: the extension is required at runtime
 import { acceptParty, partyHealth, sweepParties } from './partyServer.js';
-import { ROOM_FEATURES } from './partyRules.js';   // lane/br-online: what a match room speaks, additive
+import { ROOM_FEATURES, FIVE_FEATURE } from './partyRules.js';   // lane/br-online: what a match room speaks, additive
 import { acceptQuick, quickHealth, sweepQuick, type QuickSocket } from './quickServer.js';   // lane/hoops-online: pickup games (/match), additive
 
 const PORT = Number(process.env.PORT ?? 8080);
 const TICK_MS = 1000 / 30;
 const REAP_EVERY_MS = 2000;
+/** five-on-five slice 1: 5-on-5's ten-peer room exists only on a netd started with NETD_FIVE_ON=1 (the owner's switch; unset = six everywhere). */
+const fiveOn = (): boolean => process.env.NETD_FIVE_ON === '1';
 
 const rooms = new Map<string, Room>();
 const sockets = new Map<WebSocket, { roomId: string; peerId: string }>();
@@ -63,7 +65,7 @@ wss.on('connection', (ws, req) => {
 
   const now = Date.now();
   let room = rooms.get(roomId);
-  if (!room) { room = createRoom(roomId, mode, now); rooms.set(roomId, room); }
+  if (!room) { room = createRoom(roomId, mode, now, fiveOn()); rooms.set(roomId, room); }
 
   const res = join(room, peerId, now);
   if (!res.ok) { send(ws, { t: 'error', reason: res.reason }); ws.close(); return; }
@@ -74,7 +76,7 @@ wss.on('connection', (ws, req) => {
     authority: room.authority, isAuthority: res.isAuthority,
     tick: tickAt(room, now, TICK_MS), serverTime: now,
     peers: [...room.peers.keys()],
-    features: [...ROOM_FEATURES],
+    features: fiveOn() ? [...ROOM_FEATURES, FIVE_FEATURE] : [...ROOM_FEATURES],
   });
   broadcast(room, { t: 'peer_join', peer: peerId, authority: room.authority }, ws);
 

@@ -30,6 +30,7 @@ import { CharactersTrack } from './characters';
 import { ScriptsTrack } from './script-editor';
 import { AiVenuePanel } from './ai-venue-panel';
 import { AiModePanel } from './ai-mode-panel';   // finish-p10 (NEX-07): "Describe a mode", shown only with STUDIO_MODES_ENABLED
+import { HubPastePanel } from './hub-paste-panel';   // NEXUS ⇄ HUB (docs/NEXUS-HUB.md): paste an agent's Nexus request; no model, no network
 import { AccountSave } from './account-save';
 import { C, ToolButton } from './ui';
 
@@ -220,6 +221,8 @@ export function NexusStudioApp({ modes = false }: { modes?: boolean } = {}) {
               onBuildByHand={() => setTrack('venue')} onGuide={startGuide} />
             {/* finish-p10 (NEX-07): Describe a mode — one undo step; practice only. Absent while the flag is off. */}
             {modes && <AiModePanel studio={studio} onApplied={() => setMessage('CELL’s mode draft is in the project as one step — Undo takes it back.')} />}
+            {/* NEXUS ⇄ HUB: a Hub agent's request, reviewed here and applied as one undo step. A venue request opens the venue to look at it. */}
+            <HubPastePanel studio={studio} modes={modes} onApplied={(m, goTo) => { if (goTo === 'venue') setTrack('venue'); setMessage(m); }} />
           </aside>
           {/* CELL's game-file builder, unchanged (its file holds the ABACUS guard lines) */}
           <button type="button" onClick={() => setCellOpen((v) => !v)} aria-expanded={cellOpen} className="min-h-11 border-b px-3 text-left text-[12px] md:hidden" style={{ borderColor: C.line, color: C.dim }} data-testid="cell-toggle">

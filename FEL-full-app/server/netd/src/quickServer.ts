@@ -7,7 +7,7 @@
 //          | {t:'q_refused', reason: 'adults_only' | 'bad_hello' | 'bad_mode' | 'busy' | 'replaced'}   then closes
 // The ticket is the party's (ticket.ts): verified adults only. Nothing is logged or kept past the match.
 import { randomBytes } from 'node:crypto';
-import { QuickQueue, QUICK_FEATURES, QUICK_MODES } from './quick.js';
+import { QuickQueue, QUICK_FEATURES } from './quick.js';
 import { verifyTicket } from './ticket.js';
 
 /** The part of a `ws` socket this needs (structural: the file type-checks in the app's tsc, which has no `ws`). */
@@ -21,7 +21,8 @@ export interface QuickSocket {
 const OPEN = 1;   // WebSocket.OPEN
 type WebSocket = QuickSocket;
 const HELLO_TIMEOUT_MS = 5000;
-const queue = new QuickQueue();
+/** five-on-five slice 1: the owner's switch (unset: 5-on-5 is `bad_mode`, as on every build before it). */
+const queue = new QuickQueue(() => process.env.NETD_FIVE_ON === '1');
 const sockets = new Map<string, { ws: WebSocket; mode: string }>();
 const rand = (): string => randomBytes(6).toString('base64url');
 const send = (ws: WebSocket | undefined, msg: unknown): void => { if (ws && ws.readyState === OPEN) ws.send(JSON.stringify(msg)); };
@@ -44,7 +45,7 @@ export function acceptQuick(ws: WebSocket): void {
     clearTimeout(helloTimer);
     if (msg.v !== 1) { refuse('bad_hello'); return; }
     const mode = typeof msg.mode === 'string' ? msg.mode : '';
-    if (!QUICK_MODES[mode]) { refuse('bad_mode'); return; }
+    if (!queue.rule(mode)) { refuse('bad_mode'); return; }
     const now = Date.now();
     const claims = verifyTicket(msg.ticket, process.env.PARTY_TICKET_SECRET || undefined, now);
     if (!claims || !claims.adult) { refuse('adults_only'); return; }   // teens, guests and unknown ages play friends in a party
@@ -72,7 +73,7 @@ export function sweepQuick(now: number): void {
       ws?.close(1000, 'matched');
     }
   }
-  for (const mode of Object.keys(QUICK_MODES)) {
+  for (const mode of queue.modes()) {
     const waiting = queue.size(mode);
     if (!waiting) continue;
     const fillInMs = queue.fillInMs(mode, now);
