@@ -88,6 +88,9 @@ files, so 0 loads exactly the bytes it did. **If the owner approves:** build in 
   - slows down as it comes in and stops with the head 0.42 m in front of the ring's middle; it is never drawn back, only held out, and it keeps the way it came in by;
   - comes up to arm's length under the iron on the flight's own clock, so there is no jump when the hang begins;
   - takes the iron with both hands, one shoulder's width apart, palms away from him, each hand laid along its forearm; the hand and forearm are set, the clip's bent wrist is not used;
+  - on the way there each hand dips 10 cm under the bar and swings 5 cm round its outside, and points at its own place on the iron while the elbow is still coming (at most 46 degrees at the
+    wrist). A finger that is in the bar gets out in 0.012 s. Before this the hands were up to 18 mm in the bar for as long as 0.25 s (seen in the running 1v1, him and her); now a hand
+    touches it for one to four frames as it lands and is clear 0.2 s after the hang begins;
   - comes down where it hung, not back under the ring, and at 0.7 of the clock's pace, because it starts higher.
   What this puts on the body is taken off again before the next frame, or another layer that shifts the hips takes it for a new pose and adds to it (14 cm of drift in the running 1v1).
   A slam with the back to the ring, and a chest that does not look at it, keep the hang they had. **The iron is the one on the screen** (`seenIron.ts`): the scanned hoop's, 0.323 m to

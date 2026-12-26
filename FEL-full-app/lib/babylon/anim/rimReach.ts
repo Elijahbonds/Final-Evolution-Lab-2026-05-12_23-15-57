@@ -43,7 +43,7 @@ const REACH_POLE_CAP = Math.PI / 2;
  *  is let go to his landing (`landBy`: the root has followed him out by then); `fall`: the clock's pace on the way down after a hang, which starts half an arm higher than the clip's; `straight`: how much of the arm's length hangs between the shoulder and the wrist; `lift`, `drop`: at most this much higher or lower than the
  *  clip (m); `take`, `take2`, `let`: the ball hand's, the other hand's way to the iron, and letting go (s); `wide`: how far apart the hands are, of the shoulders' width; `face`: the least the chest looks at the ring
  *  (cosine), or the hang stays the clip's own; `clear`: this much air under the palm, which the wrist's own bend closes (m). The iron is the one on the screen (seenIron). `assumption:` by eye. */
-export const RIM_GRIP = { body: 0.42, soft: 0.05, slideTo: 0.3, liftFrom: 0.15, liftTo: 0.5, letFrom: 0.64, landBy: 0.88, letTo: 0.99, fall: 0.7, straight: 0.97, lift: 0.6, drop: 0.35, take: 0.1, take2: 0.18, let: 0.2, wide: 0.95, face: 0.5, clear: 0.014 } as const;
+export const RIM_GRIP = { body: 0.42, soft: 0.05, slideTo: 0.3, liftFrom: 0.15, liftTo: 0.5, letFrom: 0.64, landBy: 0.88, letTo: 0.99, fall: 0.7, straight: 0.97, lift: 0.6, drop: 0.35, take: 0.1, take2: 0.18, let: 0.2, wide: 0.95, face: 0.5, clear: 0.014, round: 0.05, dip: 0.1, wrist: 0.8 } as const;
 const smooth = (a: number, b: number, x: number): number => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
 /** How far a body whose head is `x` in front of the ring's middle is held out: nothing while it is well outside, then it slows and stops at RIM_GRIP.body. */
 export const heldOut = (x: number): number => { const v = (RIM_GRIP.body - x) / RIM_GRIP.soft; return RIM_GRIP.soft * (v > 30 ? v : Math.log1p(Math.exp(v))); };
@@ -76,7 +76,7 @@ export function rimApproachAim(bw: { x: number; y: number; z: number } | null, r
   return out;
 }
 
-type Hold = { dir: Vector3; palm: Vector3 };
+type Hold = { dir: Vector3; palm: Vector3; spot: Vector3 };
 type RimAt = { along: number; palm?: Vector3; off?: number };
 const rimAtOf = (h: TransformNode): RimAt | null => (h.metadata as { felRimAt?: RimAt } | null | undefined)?.felRimAt ?? null;
 export function mountRimReach(o: RimReachOpts): RimReachHandle {
@@ -125,7 +125,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     // aim the BALL at the point, not the wrist: pull the target back by this frame's palm offset
     reachT.copyFrom(lag); if (bw) reachT.subtractInPlace(bw.subtract(hd));
     want.copyFrom(hd).addInPlace(reachT.subtract(hd).scale(Math.min(1, w)));
-    if (along !== null && gripAt && elbowTo) Vector3.LerpToRef(want, wrist, gk, want);
+    if (along !== null && gripAt && elbowTo) { Vector3.LerpToRef(want, wrist, gk, want); round(gripAt, gk, want); }
     // the arm's own outside (away from the other shoulder), held to its anatomy for this target — not the bone name's sign
     if (other) other.shoulder.computeWorldMatrix(true);
     const pole = reachElbowPole(sh, other ? other.shoulder.getAbsolutePosition() : sh.subtract(Vector3.Cross(Vector3.Up(), bodyFrontWorld(o.skeleton, o.root))), want, fingers() ? chest() : bodyFrontWorld(o.skeleton, o.root));
@@ -147,7 +147,10 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
       lineW.copyFrom(elbowW).scaleInPlace(-Vector3.Dot(poleW, elbowW)).addInPlace(poleW).normalize().scaleInPlace(Math.sqrt(Math.max(0, A * A - a * a))); elbowW.scaleInPlace(a).addInPlace(lineW).addInPlace(s);
       out.subtractToRef(elbowW, foreW).normalize(); onIron.copyFrom(ring); standOff(my, hold.palm, foreW, onIron); foreW.scaleToRef(-my.along, out).addInPlace(onIron);
     }
+    hold.spot.copyFrom(onIron);
   };
+  /** The way there goes under the bar and round its outside: straight across, the fingers stood up through it. */
+  const round = (h: Hold, g: number, at: Vector3): void => { const b = 4 * g * (1 - g); at.x += h.dir.x * RIM_GRIP.round * b; at.z += h.dir.z * RIM_GRIP.round * b; at.y -= RIM_GRIP.dip * b; };
   /** The palm's skin meets the iron, not the bones: `at` moves off to the back of the hand by the iron's radius and the flesh, square to the hand's line. */
   const standOff = (my: RimAt, palmTo: Vector3, line: Vector3, at: Vector3): void => {
     if (!my.palm) return; lineW.copyFrom(line).normalize(); palmW.copyFrom(palmTo); palmW.subtractInPlace(lineW.scaleInPlace(Vector3.Dot(palmW, lineW)));
@@ -159,7 +162,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   /** The place on the iron for this arm: on the side he hangs on, off to the arm's own side by its share of the shoulders' width. */
   const gripFor = (arm: ArmChain, other: ArmChain): Hold => {
     const s = arm.shoulder.getAbsolutePosition(), q = other.shoulder.getAbsolutePosition(), wide = Math.hypot(s.x - q.x, s.z - q.z), sin = Math.min(0.75, (0.5 * RIM_GRIP.wide * wide) / iron.R) * ((s.x - q.x) * sideW.x + (s.z - q.z) * sideW.z < 0 ? -1 : 1);
-    const dir = new Vector3(outW.x * Math.sqrt(1 - sin * sin) + sideW.x * sin, 0, outW.z * Math.sqrt(1 - sin * sin) + sideW.z * sin); return { dir, palm: dir.scale(-1) };   // from outside, over the top, the palm to the ring's middle
+    const dir = new Vector3(outW.x * Math.sqrt(1 - sin * sin) + sideW.x * sin, 0, outW.z * Math.sqrt(1 - sin * sin) + sideW.z * sin); return { dir, palm: dir.scale(-1), spot: new Vector3() };   // from outside, over the top, the palm to the ring's middle
   };
   /** One frame of the flight: the body is held out in front of the iron and up at arm's length under it, and in the hang both hands take their places. */
   const hold = (): void => {
@@ -179,7 +182,10 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const layHand = (arm: ArmChain, to: Hold, g: number): void => {
     const n = arm.hand, m = n.metadata as { felPalmAt?: { fore: Vector3 }; felRimAt?: RimAt } | null, up = n.parent as TransformNode | null; if (!m?.felPalmAt || !m.felRimAt?.palm || !up || !n.rotationQuaternion) return;
     arm.elbow.computeWorldMatrix(true); n.computeWorldMatrix(true); up.computeWorldMatrix(true).invertToRef(inv);
-    n.getAbsolutePosition().subtractToRef(arm.elbow.getAbsolutePosition(), foreW); Vector3.TransformNormalToRef(foreW, inv, foreW); foreW.normalize(); Vector3.TransformNormalToRef(to.palm, inv, palmW);
+    n.getAbsolutePosition().subtractToRef(arm.elbow.getAbsolutePosition(), foreW); foreW.normalize();
+    // to its own place on the iron: the elbow may still be on its way, and on along the forearm the hand then ran into the bar and came round it from below
+    to.spot.subtractToRef(n.getAbsolutePosition(), lineW); if (lineW.length() > 0.04) { lineW.normalize(); const a = Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(foreW, lineW)))); Vector3.LerpToRef(foreW, lineW, Math.min(1, RIM_GRIP.wrist / Math.max(a, 1e-6)), foreW); }
+    Vector3.TransformNormalToRef(foreW, inv, foreW); foreW.normalize(); Vector3.TransformNormalToRef(to.palm, inv, palmW);
     const frame = (f: Vector3, q: Vector3): Quaternion => { const y = q.subtract(f.scale(Vector3.Dot(q, f))).normalize(); return Quaternion.RotationQuaternionFromAxis(f, y, Vector3.Cross(f, y)); };
     const want = frame(foreW, palmW).multiply(Quaternion.Inverse(frame(m.felPalmAt.fore.clone().normalize(), m.felRimAt.palm))); if (Number.isFinite(want.w)) Quaternion.SlerpToRef(n.rotationQuaternion, want, g, n.rotationQuaternion);
   };
@@ -188,7 +194,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     const my = arm && rimAtOf(arm.hand); if (!arm || !my || !elbow2 || gk2 <= 0) return;
     for (const q of [arm.shoulder, arm.elbow, arm.hand]) q.computeWorldMatrix(true);
     const sh = arm.shoulder.getAbsolutePosition(), el = arm.elbow.getAbsolutePosition(), hd = arm.hand.getAbsolutePosition();
-    wristOn(arm, my, grip2At!, elbow2, want2); Vector3.LerpToRef(hd, want2, gk2, want2); Vector3.TransformNormalToRef(elbow2, o.root.getWorldMatrix(), poleW);
+    wristOn(arm, my, grip2At!, elbow2, want2); Vector3.LerpToRef(hd, want2, gk2, want2); round(grip2At!, gk2, want2); Vector3.TransformNormalToRef(elbow2, o.root.getWorldMatrix(), poleW);
     const shaped = shapeReach(sh, el, hd, want2, poleW, undefined, REACH_POLE_CAP * gk2); shaped.pole.copyFrom(poleW);
     reachArm(arm, shaped.target, shaped.pole, 1); limitElbowSwing(arm, Math.min(0.05, o.scene.getEngine().getDeltaTime() / 1000), stamp, REACH_SWING_RATE_DEG);
   };
