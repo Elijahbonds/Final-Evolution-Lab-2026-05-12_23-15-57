@@ -51,7 +51,7 @@ export function cutsOf(F: ClothBodyField, H: HeadField | null, joints: Readonly<
       // (beside the throat it goes on up under the hood: where the hood gives in a turn of the head, it is this cloth that shows)
       // under the jersey it goes on for 18 mm and in under the skin there: a phone's jersey is coarse, and more of it came through when an arm went up
       for (const v of near) { let d = 1; for (const q of bare) d = Math.min(d, (F.P[q * 3] - F.P[v * 3]) ** 2 + (F.P[q * 3 + 1] - F.P[v * 3 + 1]) ** 2 + (F.P[q * 3 + 2] - F.P[v * 3 + 2]) ** 2); f[v] = Math.max(f[v], Math.sqrt(d) - 0.018); }
-      out.push({ id, f, lift: (d) => mix(-0.005, 0.0018, smooth(0, 0.012, d)), colour: 'scarf' });
+      out.push({ id, f, lift: (d) => mix(-0.005, 0.0018, smooth(0, 0.016, d)), colour: 'scarf' });
     } else if (id === 'armsleeve') span(id, side, 'arm', ARM.armsleeve!, cloth(0.0013), 'dark');
     else if (id === 'armband') span(id, other, 'arm', ARM.armband!, terry(0.0026, 0.012), 'accent');
     else if (id === 'wristbands') for (const s of ['Left', 'Right'] as const) span(id, s, 'arm', ARM.wristbands!, terry(0.0042, 0.018), 'accent');
@@ -101,7 +101,7 @@ function lit(P: readonly number[], I: readonly number[], N0: readonly number[]):
   return out;
 }
 /** The hijab's face opening at a height: how far to each side it reaches, from just above the brow to under the chin, wide to the cheeks' edge (the same opening the long drape has). */
-export function hoodOpen(L: HeadLandmarks, y: number): number { const top = L.brow + 0.026, bot = L.chin.y - 0.016, h = (top - bot) / 2; return (64 * Math.PI / 180) * Math.sqrt(Math.max(0, 1 - ((y - (top + bot) / 2) / h) ** 2)); }
+export function hoodOpen(L: HeadLandmarks, y: number): number { const top = L.brow + 0.026, bot = L.chin.y - 0.009, h = (top - bot) / 2; return (64 * Math.PI / 180) * Math.sqrt(Math.max(0, 1 - ((y - (top + bot) / 2) / h) ** 2)); }
 /** Whether the fitted hijab lies over a point of the skin (head frame), well inside its edges: such skin is painted in the cloth's colour, so a point of it that comes through in a pose is not seen. */
 export function underHijab(L: HeadLandmarks, p: readonly number[]): boolean {
   const [x, y, z] = p, o = hoodOpen(L, y); if (y > L.chin.y) return o ? (Math.abs(Math.atan2(x, z)) - o) * Math.hypot(x, z) > 0.016 : y > L.brow + 0.042;
@@ -114,7 +114,7 @@ export const hoodHem = (H: HeadField): number => Math.min(H.L.neckTop, H.L.chin.
  * Its edge goes in to the skin, and every point moves with the skin under it, so no gap opens at the cheek or the jaw's corner when the head turns.
  */
 export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean): Worn {
-  const L = H.L, k = new HeadKit(H, 0), hem = hoodHem(H), cols = phone ? 48 : 72, TAU = Math.PI * 2, o0 = L.brow + 0.026, o1 = L.chin.y - 0.016, lift = phone ? 0.0034 : 0.0026;
+  const L = H.L, k = new HeadKit(H, 0), hem = hoodHem(H), cols = phone ? 48 : 72, TAU = Math.PI * 2, o0 = L.brow + 0.026, o1 = L.chin.y - 0.009, lift = phone ? 0.0034 : 0.0026;
   // the rows, by their height in front: over the crown (null: by elevation), then close together where the opening starts and ends, so its edge is round
   const crown = phone ? 6 : 10, steps = phone ? 14 : 20, rows: { b?: number; y?: number }[] = [], bTop = k.betaAt(0, o0 + 0.013, true); for (let i = 0; i <= crown; i++) rows.push({ b: mix(89 * (Math.PI / 180), bTop, i / crown) }); for (const up of [0.0085, 0.0045, 0]) rows.push({ b: k.betaAt(0, o0 + up, true) });
   for (let i = 1; i <= steps; i++) { const y = mix(o0, o1, 0.5 - 0.5 * Math.cos((Math.PI * i) / steps)); rows.push(y > 0 ? { b: k.betaAt(0, y, true) } : { y }); } for (let i = 1, n = phone ? 3 : 5; i <= n; i++) rows.push({ y: mix(o1, hem, i / n) });
@@ -164,7 +164,7 @@ export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean
       const e = mix(a[3], b[3], s), want = lift * 0.85 * smooth(0.002, 0.007, e) - 0.003 * (1 - smooth(0.002, 0.007, e)), R = (row: number, c: number): number => Math.hypot(at[row][c][0], at[row][c][2]), fold = R(r - 1, a[0]) - R(r - 1, a[0] + 1) - R(r, b[0]) + R(r, b[0] + 1);
       // (the two triangles of a cell, not the curved patch between its corners)
       const flat = s < b[4] ? s * (1 - b[4]) * fold : b[4] * (1 - s) * fold, miss = want - (k0 + flat * across - Math.hypot(len, y0 > 0 ? y0 : 0)); if (miss <= 1e-5 || miss > 0.02) continue; moved = 1;
-      for (const [row, m] of [[r - 1, a], [r, b]] as const) for (const c of [m[0], m[0] + 1]) { if (edge[row][c] < 0.004) continue; const g = ang[row][c]; at[row][c][0] += Math.sin(g) * across * miss; at[row][c][2] += Math.cos(g) * across * miss; at[row][c][1] += up * miss; }
+      for (const [row, k0] of [[r - 1, a[0]], [r, b[0]]] as const) for (const c of [k0, k0 + 1]) { const m = miss * smooth(0.001, 0.008, edge[row][c]), g = ang[row][c]; at[row][c][0] += Math.sin(g) * across * m; at[row][c][2] += Math.cos(g) * across * m; at[row][c][1] += up * m; }
       break;
     }
   }
@@ -227,7 +227,7 @@ export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly Acces
   const c = scarf ? Color3.FromHexString(scarf.hex).toLinearSpace() : null, knit: RGB = c ? [c.r, c.g, c.b] : [0, 0, 0];
   const cut = both(clothOf(F, cutsOf(F, H, joints, scarf ? [...items, 'scarf'] : items, side, scarf?.under), { accent: rgb(1), dark: rgb(0.12, 0.004), white: [0.78, 0.78, 0.75], scarf: knit }), scarf && H ? hoodOf(F, H, knit, phone) : null);
   // (dull: the low sun drew small bright spots on it that read as skin. The hood has no weave: its rows run together at the crown, and the ribs drew stripes over the brow)
-  if (cut) { const m = new PBRMaterial(`acc_cloth_${root.uniqueId}`, scene); m.metallic = 0; applyFabric(m, 'sock', { weave: !scarf }); m.metallicF0Factor = 0; m.albedoColor = Color3.White(); mats.push(m); add(cut, 'Acc_cloth', m); }
+  if (cut) { const m = new PBRMaterial(`acc_cloth_${root.uniqueId}`, scene); m.metallic = 0; applyFabric(m, 'sock', { weave: !scarf }); m.specularIntensity = 0; m.albedoColor = Color3.White(); mats.push(m); add(cut, 'Acc_cloth', m); }
   if (items.includes('chain') && H) { const m = new PBRMaterial(`acc_chain_${root.uniqueId}`, scene); m.metallic = 1; m.roughness = 0.28; m.albedoColor = new Color3(0.83, 0.61, 0.23); mats.push(m); add(chainOf(F, H, phone), 'Acc_chain', m); }
   const dispose = (): void => { for (const m of made) if (!m.isDisposed()) m.dispose(false, false); for (const m of mats) m.dispose(false, false); }; sets.set(root, { sig, dispose }); root.onDisposeObservable.addOnce(() => { if (sets.get(root)?.sig === sig) { dispose(); sets.delete(root); } });
   return made;

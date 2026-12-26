@@ -37,7 +37,7 @@ describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
       return best;
     };
     /** metres to the nearest point of the face opening's rim, where the cloth goes in to the skin */
-    const top = L.brow + 0.026, bot = L.chin.y - 0.016, rim = (a: number, y: number, R: number): number => { let d = 9; for (let i = 0; i <= 200; i++) { const h = bot + ((top - bot) * i) / 200; d = Math.min(d, Math.hypot((a - hoodOpen(L, h)) * R, y - h)); } return d; };
+    const top = L.brow + 0.026, bot = L.chin.y - 0.009, rim = (a: number, y: number, R: number): number => { let d = 9; for (let i = 0; i <= 200; i++) { const h = bot + ((top - bot) * i) / 200; d = Math.min(d, Math.hypot((a - hoodOpen(L, h)) * R, y - h)); } return d; };
     let shut = 0, open = 0; const bad: string[] = [];
     for (let v = 0; v < F.n; v++) {
       const q = at(F.P, v); if (F.armW[v] + F.handW[v] > 0.2 || under[v] || q[1] < L.chin.y - 0.06 || Math.hypot(q[0], q[2] - L.neckZ) > (q[1] < L.chin.y ? L.neckR + 0.02 : 1)) continue; const a = Math.abs(Math.atan2(q[0], q[2])), R = Math.hypot(q[0], q[2]), o = hoodOpen(L, q[1]);
@@ -50,7 +50,7 @@ describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
     // the skin painted in the cloth's colour lies under the cloth, and the face stays its own
     let inked = 0; for (let v = 0; v < F.n; v++) { if (F.armW[v] + F.handW[v] > 0.2) continue; const q = at(F.P, v); if (!underHijab(L, q)) continue; inked++; if (q[1] > L.chin.y) expect(Math.abs(Math.atan2(q[0], q[2])) > hoodOpen(L, q[1]) || q[1] > L.brow + 0.026).toBe(true); } expect(inked).toBeGreaterThan(400);
     // no row of it that goes all the way round is parted at its ends (down the brow, up the throat)
-    const wide = Array.from({ length: hood.P.length / 3 }, (_, v) => v).find((v) => v && hood.UV[v * 2] === 0)!; let whole = 0; for (let r = 0; r + wide <= hood.P.length / 3; r += wide) { const a = at(hood.P, r), b = at(hood.P, r + wide - 1); if (hoodOpen(L, a[1]) > 0.02 && a[1] < L.brow + 0.026 && a[1] > L.chin.y - 0.016) continue; whole++; expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThan(1e-4); } expect(whole).toBeGreaterThan(8);
+    const wide = Array.from({ length: hood.P.length / 3 }, (_, v) => v).find((v) => v && hood.UV[v * 2] === 0)!; let whole = 0; for (let r = 0; r + wide <= hood.P.length / 3; r += wide) { const a = at(hood.P, r), b = at(hood.P, r + wide - 1); if (hoodOpen(L, a[1]) > 0.02 && a[1] < L.brow + 0.026 && a[1] > L.chin.y - 0.009) continue; whole++; expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])).toBeLessThan(1e-4); } expect(whole).toBeGreaterThan(8);
     // it is one cloth with the skin under it: a point of the hood is moved by the joints of the skin it lies on, so the cheek and the jaw keep their cover when the head turns
     const [col] = [g.C.slice(0, 4)]; expect(col[2]).toBeGreaterThan(col[0]);
   });
