@@ -9275,3 +9275,11 @@ Changed again, looks only (lane/monster-bar, 2026-12-26):
 
 Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, in both: the hands come off over the top of the bar 0.05 s before he drops. Numbers by eye: `RIM_TURN` and `RIM_GRIP` in
 `lib/babylon/anim/rimReach.ts`. `hoops.dunkNoTurn` stays 0 for good: the owner saw both on 2026-12-26 and liked the turn better.
+
+## The phone's monsters: one painted map (lane/monster-bar, 2026-12-26)
+
+`art.monsterOne` (0 = today, unchanged). With it on, a phone draws the four storm-born bodies with their own light material
+(`lib/babylon/creatures/stormLean.ts`): one map with hollows, cracks and glow painted in, lit at the corners, drawn before the court. A computer
+keeps the four maps. The look numbers are `LEAN` in that file; the paint's strength is at the top of `scripts/creatures/storm/phone.mts`.
+Given up on a phone: relief that moves with the light, and shadows falling on the body. The court's wet pattern (`story.ch2FightLight`) is one
+small map made once. What looks down at the court catches a little red light on a computer too (`STORM_BOUNCE` 0 → 0.42), so raised hands are not black.
