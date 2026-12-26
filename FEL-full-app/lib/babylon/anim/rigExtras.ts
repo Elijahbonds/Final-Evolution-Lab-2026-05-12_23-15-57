@@ -191,7 +191,8 @@ export function installRigExtras(o: { scene: Scene; root: TransformNode; skeleto
     for (const s of SIDES) {
       const n = nodes[s]; let thing: Thing | null = null, soon: Thing | null = null, near = 0, turned = 0, after = !mine && !!held && /shot|throw|float|layup|roll|follow|hook|fade/i.test(clip), name: HandShapeName = after ? (held === s ? 'release' : 'loose') : shapeForClip(clip), key = '';
       const M = n.getWorldMatrix(), iM = M.clone().invert(), size = Math.hypot(M.m[0], M.m[1], M.m[2]) || 1;
-      if (ball?.isEnabled()) {
+      const rimWord = mine !== s && (n.metadata as { felOnIron?: boolean | 'off' } | null)?.felOnIron, onIron = !!rimWord;   // rimReach has this hand on the rim: a ball still in the ring beside it is not what it holds
+      if (ball?.isEnabled() && !onIron) {
         const r = ballRadius(ball); if (mine === s) v.copyFrom(ball.position); else { ball.computeWorldMatrix(true); Vector3.TransformCoordinatesToRef(ball.getAbsolutePosition(), iM, v); }
         const c: V = [v.x, v.y, v.z], p = past[s]; past[s] = c;
         near = mine === s ? 1 : handled(c, rig.hands[s]) ? ease((REACH_FAR + 0.06 - gapTo(c, rig.hands[s], r / size)) / (REACH_FAR + 0.06 - REACH_NEAR)) : 0;
@@ -206,6 +207,7 @@ export function installRigExtras(o: { scene: Scene; root: TransformNode; skeleto
           near = turned = ease((REACH_FAR - g) / (REACH_FAR - REACH_NEAR)); if (near > 0) { thing = t; name = 'rim'; if (p && dt > 0 && len(sub(q, p)) > SOON.reaching * dt / size && len(sub(q, p)) < SOON.jump) soon = ringThing(add(c, sub(q, p), SOON.sec / dt), up, R / size, tube / size); }
         }
       }
+      if (rimWord === 'off') turned = 0;   // letting go: the fingers still keep clear of the bar, the palm no longer turns to it (it swung round by up to 108 degrees in a frame)
       pastIron[s] = ringed;
       extras.setHand(s, HAND_SHAPES[name], thing, near, dt, key, after && held === s ? SNAP.deg : 0, turned, soon);
     }
