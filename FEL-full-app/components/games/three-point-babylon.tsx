@@ -502,7 +502,7 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
           layer, catching only its own taps (the layer's tap is the resume) */}
       {phase === 'paused' && (
         <div className="pointer-events-none absolute inset-x-0 bottom-10 z-[31] flex justify-center px-4">
-          <div className="pointer-events-auto rounded-xl bg-black/60 px-4 py-2"><ThreePointOptions variant="pause" /></div>
+          <div className="pointer-events-auto rounded-xl bg-fel-backdrop-60 px-4 py-2"><ThreePointOptions variant="pause" /></div>
         </div>
       )}
 

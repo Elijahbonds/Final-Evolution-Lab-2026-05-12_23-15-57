@@ -489,7 +489,7 @@ export default function Soccer3D(props: GameProps) {
 
   return (
     <div
-      className="relative mx-auto w-full overflow-hidden rounded-xl border border-white/5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
+      className="relative mx-auto w-full overflow-hidden rounded-xl border border-fel-wire-5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
       style={{ aspectRatio: orient === 'portrait' ? '3 / 4' : '16 / 9', maxWidth: orient === 'portrait' ? 560 : 960, background: MAP.fogColor }}
     >
       <Canvas
@@ -514,10 +514,10 @@ export default function Soccer3D(props: GameProps) {
           <div className="absolute top-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
             <div className="flex items-center gap-5 px-5 py-1.5 rounded-xl" style={{ background: 'rgba(5,5,8,0.75)', backdropFilter: 'blur(12px)', border: '1px solid rgba(0,229,255,0.2)' }}>
               <span className="text-2xl font-bold text-[#00E5FF]">{hud.pGoals}</span>
-              <span className="text-[12px] text-white/60 font-mono">{hud.sudden ? 'SUDDEN DEATH' : 'BEST OF 5'}</span>
+              <span className="text-[12px] text-fel-white-60 font-mono">{hud.sudden ? 'SUDDEN DEATH' : 'BEST OF 5'}</span>
               <span className="text-2xl font-bold text-[#FF3366]">{hud.aiGoals}</span>
             </div>
-            <div className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-white/70" style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            <div className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-fel-white-70" style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}>
               <span>YOU {hud.shotsP}/5</span><span>RIVAL {hud.shotsAI}/5</span>
               <span style={{ color: '#C99BF7' }}>CAM {hud.camRig.toUpperCase()}</span>
             </div>
@@ -530,23 +530,23 @@ export default function Soccer3D(props: GameProps) {
 
           {/* aim bar */}
           {hud.phase === 'aim' && (
-            <div className="absolute left-1/2 bottom-16 -translate-x-1/2 w-64 h-2 rounded bg-black/60 overflow-hidden">
+            <div className="absolute left-1/2 bottom-16 -translate-x-1/2 w-64 h-2 rounded bg-fel-backdrop-60 overflow-hidden">
               <div className="h-full w-3 rounded bg-[#FFD700]" style={{ marginLeft: `${((hud.aim + 1) / 2) * 100}%`, transition: 'none' }} />
             </div>
           )}
           {/* power bar */}
           {hud.phase === 'power' && (
             <div className="absolute left-1/2 bottom-16 -translate-x-1/2 w-64">
-              <div className="relative h-3 rounded bg-black/60 overflow-hidden">
+              <div className="relative h-3 rounded bg-fel-backdrop-60 overflow-hidden">
                 <div className="absolute inset-y-0 left-[60%] w-[32%] bg-[#00FF9D]/30" />
                 <div className="h-full rounded" style={{ width: `${hud.power * 100}%`, background: hud.power > 0.6 && hud.power < 0.92 ? '#00FF9D' : hud.power >= 0.97 ? '#FF3366' : '#00E5FF' }} />
               </div>
-              <p className="mt-1 text-center text-[12px] font-mono text-white/60">TAP IN THE GREEN ZONE</p>
+              <p className="mt-1 text-center text-[12px] font-mono text-fel-white-60">TAP IN THE GREEN ZONE</p>
             </div>
           )}
 
           {/* prompt */}
-          {prompt && <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs font-mono text-white/70">{prompt}</div>}
+          {prompt && <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs font-mono text-fel-white-70">{prompt}</div>}
 
           {/* message */}
           {hud.msg && hud.msgT > 0 && (
@@ -557,9 +557,9 @@ export default function Soccer3D(props: GameProps) {
 
           {/* touch controls */}
           <div className="absolute bottom-3 right-3 flex gap-2 pointer-events-auto !hidden">
-            <button onClick={() => doDive(-2)} className="h-11 w-11 rounded-full border border-[#00E5FF]/50 bg-black/50 text-sm font-bold text-[#00E5FF]">◀</button>
-            <button onClick={() => shoot()} className="h-11 w-16 rounded-full border border-[#00FF9D]/60 bg-black/50 text-xs font-bold text-[#00FF9D]">SHOOT</button>
-            <button onClick={() => doDive(2)} className="h-11 w-11 rounded-full border border-[#FF3366]/50 bg-black/50 text-sm font-bold text-[#FF3366]">▶</button>
+            <button onClick={() => doDive(-2)} className="h-11 w-11 rounded-full border border-[#00E5FF]/50 bg-fel-backdrop-50 text-sm font-bold text-[#00E5FF]">◀</button>
+            <button onClick={() => shoot()} className="h-11 w-16 rounded-full border border-[#00FF9D]/60 bg-fel-backdrop-50 text-xs font-bold text-[#00FF9D]">SHOOT</button>
+            <button onClick={() => doDive(2)} className="h-11 w-11 rounded-full border border-[#FF3366]/50 bg-fel-backdrop-50 text-sm font-bold text-[#FF3366]">▶</button>
           </div>
         </div>
       )}

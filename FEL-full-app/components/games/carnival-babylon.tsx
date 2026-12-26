@@ -107,7 +107,7 @@ export default function CarnivalBabylon({ onEnd }: GameProps) {
   }, [emit]);
 
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
 
       {/* TV HUD (A9.13, lane/hud-hoops): the carnival's readouts on the shared system — same keys, same gates, same slots. */}

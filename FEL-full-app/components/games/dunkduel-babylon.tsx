@@ -111,7 +111,7 @@ export default function DunkDuelBabylon({ onEnd }: GameProps) {
   const { device: hintDevice, family: padFamilyDD } = useHintDevice();   // hoops-p08: no pad or key words on a touch screen; LANG-PASS B5: the pad's family
 
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
 
       {/* TV HUD (A9.13, lane/hud-hoops): the duel's readouts on the shared system — same keys, same gates, same slots. */}

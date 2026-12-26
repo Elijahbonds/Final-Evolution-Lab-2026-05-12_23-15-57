@@ -38,16 +38,16 @@ export function PauseSheet({ onResume, actions }: { onResume: () => void; action
   const restart = () => (act ?? fallbackPauseActions()).restart();
   const quit = () => (act ?? fallbackPauseActions()).quit();
   return (
-    <div data-pause-sheet className="absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-4">
+    <div data-pause-sheet className="absolute inset-0 z-40 flex items-center justify-center bg-fel-backdrop-70 p-4">
       <div role="dialog" aria-modal="true" aria-label={PAUSE_SHEET_COPY.title}
-        className="flex w-full max-w-xs flex-col items-stretch gap-3 rounded-2xl border border-white/15 bg-black/85 p-5 text-center text-white shadow-2xl backdrop-blur">
+        className="flex w-full max-w-xs flex-col items-stretch gap-3 rounded-2xl border border-fel-wire-15 bg-black/85 p-5 text-center text-white shadow-2xl backdrop-blur">
         <p className="fel-heading text-2xl font-bold">{PAUSE_SHEET_COPY.title}</p>
         <button ref={first} type="button" data-pause-action="resume" onClick={onResume}
           className={`${BTN} border-[#00E5FF] bg-[#00E5FF] text-black hover:bg-[#00E5FF]/90`}>{PAUSE_SHEET_COPY.resume}</button>
         <button type="button" data-pause-action="restart" onClick={restart}
-          className={`${BTN} border-white/30 bg-white/10 text-white hover:bg-white/20`}>{PAUSE_SHEET_COPY.restart}</button>
+          className={`${BTN} border-fel-wire-30 bg-white/10 text-white hover:bg-white/20`}>{PAUSE_SHEET_COPY.restart}</button>
         <button type="button" data-pause-action="quit" onClick={quit}
-          className={`${BTN} border-white/30 bg-transparent text-white/85 hover:bg-white/10`}>{PAUSE_SHEET_COPY.quit}</button>
+          className={`${BTN} border-fel-wire-30 bg-transparent text-white/85 hover:bg-fel-wash-10`}>{PAUSE_SHEET_COPY.quit}</button>
       </div>
     </div>
   );
