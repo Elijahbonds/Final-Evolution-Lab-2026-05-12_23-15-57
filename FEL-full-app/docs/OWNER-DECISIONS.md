@@ -2987,3 +2987,9 @@ Each answer below is the owner's own words from the card, carried out as its own
   modes' "ARENA" stage picker) and the music room's own in-game lines.
   - `assumption:` the adult, Lab-Credits-entry view of `/arena` (it was titled "TRIUMPH ARENA") also takes the name Practice Duels,
     since the answer names the room, not one view of it. The teen view was "PRACTICE ARENA".
+- **Start screens, one start-button colour with the mode's colour on its title: "Yes, switch it on".** `ui.oneStartCard` 0 → 1. Every
+  mode's start card is its title in the mode's own colour, one start button in the one cyan, and one "Options" button that holds
+  the controls table and every picker. Two faults were found in the pictures and fixed before the switch: on a phone held sideways
+  the pickers were still drawn with Options closed, and the Options button stood as a loose third column that pushed the title off
+  the left edge; it now sits under START in the left column. The word "Options" is still a new on-screen word the owner has not
+  named. Switching the knob back to 0 draws the card as it was.

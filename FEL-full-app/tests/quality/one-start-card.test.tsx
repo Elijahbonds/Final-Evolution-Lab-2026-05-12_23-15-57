@@ -1,5 +1,5 @@
-// QUALITY-PLAN Q6: one start card, behind ui.oneStartCard. It ships 0 (the owner has not answered decision 7), and at 0
-// the card is exactly what it was.
+// QUALITY-PLAN Q6: one start card, behind ui.oneStartCard. It ships 1 (owner, decision card 2026-12-26: "Yes, switch it on"),
+// and at 0 the card is exactly what it was.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -10,20 +10,24 @@ import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from 
 import { COLOR } from '@/lib/design/tokens';
 
 const card = (modeId: string) => renderToStaticMarkup(h(SplashCard, { modeId, title: 'T', goal: 'G', phase: 'ready', onStart: () => {}, onRetry: () => {} }));
-const on = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('ui.oneStartCard', 1); };
+const set = (v: 0 | 1) => { setFeelUser(true); setFeelSession(null); setFeelOverride('ui.oneStartCard', v); };
+const on = () => set(1);
 
 beforeEach(() => { resetFeelForTests(); });
 afterEach(() => { resetFeelForTests(); });
 
 describe('ui.oneStartCard', () => {
-  it('ships 0, and its catalogue row says so', () => {
-    expect(ONE_START_CARD).toBe(0);
-    expect(oneStartCard()).toBe(false);
+  // TEST CHANGED (owner, decision card 2026-12-26: "Yes, switch it on"): was "ships 0": ONE_START_CARD 0, oneStartCard() false,
+  // the row's def 0.
+  it('ships 1, and its catalogue row says so', () => {
+    expect(ONE_START_CARD).toBe(1);
+    expect(oneStartCard()).toBe(true);
     const k = FEEL_KNOB_BY_ID.get('ui.oneStartCard')!;
-    expect([k.def, k.min, k.max, k.step]).toEqual([0, 0, 1, 1]);
+    expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]);
   });
   for (const mode of ['dunk', 'onevone', 'karate', 'velocitykart', 'golf', 'skateboard']) {
     it(`${mode}: at 0 the card is as before (controls and pickers drawn, no Options button, the mode's own start colour)`, () => {
+      set(0);   // TEST CHANGED (same answer): 0 was the shipped value and needed no override; it is now asked for by name
       const html = card(mode);
       expect(html).not.toContain('data-splash-options');
       expect(html).toContain('CONTROLS');
