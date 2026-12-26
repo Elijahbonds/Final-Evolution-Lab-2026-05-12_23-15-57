@@ -308,7 +308,8 @@ R.Cornrows = (c) => {
   }
   // (row and end are one strand: the head carries it down to the jaw's height, the swing comes in below. As two pieces, the ends stood off their rows when the head tipped)
   if (rows.length) { const y = swingFrom(k.L), low = rows.map((q) => q.T.find((p) => p[1] < y) ?? q.T[7]), m = low.reduce((q, t) => add(q, t, 1 / rows.length), [0, 0, 0] as V3), e = rows.reduce((q, t) => add(q, t.T[7], 1 / rows.length), [0, 0, 0] as V3), d = sub(e, m), chain = c.sway > 0 && len(d) > 0.004 ? c.g.addChain({ attach: 'Neck', root: m, dir: norm(d), length: Math.max(0.03, len(d)), swing: c.sway, from: y }) : -1;
-    for (const { P, T, i } of rows) { const Q = [...sparse(P, at(c, 0.0007, 0.0013, 0.004)).map((q) => P[q]), ...T.slice(1)]; c.g.with({ chain, tex: 1, vLen: 0.026, shade: 0.9 + 0.15 * hash(i, 5) }, () => c.g.tube(Q, (t) => r * (0.45 + 0.55 * smooth(0, 0.05, t)) * (1 - 0.45 * smooth(0.92, 1, t)), at(c, 6, 5, 4), { attrs: () => ({ root: 0 }) })); c.anchors.ends.push({ p: T[6], t: norm(sub(T[7], T[6])), r, chain }); } }
+    for (const { P, T, i } of rows) { const Q = [...sparse(P, at(c, 0.0007, 0.0013, 0.004)).map((q) => P[q]), ...T.slice(1)]; Q[0] = scale(Q[0], 1 - (0.6 * r) / len(Q[0]));   // (it starts in the skin and as thin as the first hairs in it: blunt, the rows stood over the brow like pencils)
+      c.g.with({ chain, tex: 1, vLen: 0.026, shade: 0.9 + 0.15 * hash(i, 5) }, () => c.g.tube(Q, (t) => r * (0.12 + 0.88 * smooth(0, 0.07, t)) * (1 - 0.45 * smooth(0.92, 1, t)), at(c, 6, 5, 4), { attrs: () => ({ root: 0 }) })); c.anchors.ends.push({ p: T[6], t: norm(sub(T[7], T[6])), r, chain }); } }
   strays(c, S, [0, 0.05, -0.12], at(c, 14, 0, 0), 0.014);
 };
 R['Bantu Knots'] = (c) => {

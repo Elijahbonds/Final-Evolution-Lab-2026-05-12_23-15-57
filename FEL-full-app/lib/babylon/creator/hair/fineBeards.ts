@@ -59,6 +59,6 @@ export function fineBeard(c: Ctx, style: BeardStyle): void {
     const side = Math.sign(q.p[0]) || 1, way = norm(lipUp ? [side * (0.35 + 26 * ax), -1, 0] : [-0.25 * side * smooth(0.02, 0.05, ax) + 0.3 * (hash(i, 56) - 0.5), -1, 0.35]), out = q.d, from = put(q, 0.25), over = len(from) - q.s, P: V3[] = [], N: V3[] = [];
     for (let s = 0; s <= 2; s++) { const t = s / 2; let p = add(add(from, way, long * t), out, D.t * 0.55 * t * (2 - t)); const [a, b] = angOf(p[0], p[1], p[2]), low = k.r(a, b, true) + over * (1 - 0.6 * t) + 0.0006, l = len(p); if (l < low) p = scale(p, low / l); P.push(p); N.push(norm(add(norm(p), out))); }
     if (lipUp ? was(P[2])[1] < kp.L.mouth.y + 0.0062 : ax < 0.031 && y > -0.0125 && y < 0.004) continue;
-    lock(c, P, N, { band: FB.lock + (i % 3), wide: (desk ? (D.t < 0.004 ? 0.004 : 0.0055) : 0.0085) * (0.75 + 0.5 * hash(i, 57)), shade: (0.3 + 0.16 * hash(i, 55)) * (D.t < 0.004 ? 0.6 : 1), flat: true, tol: 0, blunt: true, from: 0.45, alpha: (t) => mix(0.55, 1, smooth(0, 0.3, t)) * mix(1, 0.6, smooth(0.7, 1, t)) });
+    lock(c, P, N, { band: FB.lock + (i % 3), wide: (desk ? (D.t < 0.004 ? 0.004 : 0.0055) : 0.0085) * (0.75 + 0.5 * hash(i, 57)), shade: (0.3 + 0.16 * hash(i, 55)) * (D.t < 0.004 ? 0.6 : 1) * mix(1, 0.6, smooth(kp.L.chin.y + 0.02, kp.L.chin.y + 0.004, q.u[1])), flat: true, tol: 0, blunt: true, from: 0.45, alpha: (t) => mix(0.55, 1, smooth(0, 0.3, t)) * mix(1, 0.6, smooth(0.7, 1, t)) });
   } });
 }
