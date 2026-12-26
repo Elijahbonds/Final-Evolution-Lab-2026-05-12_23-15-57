@@ -78,7 +78,11 @@ export function LearnHome() {
         {/* 2. The course: ten rings that fill as lessons are done. */}
         <section aria-labelledby="learn-playbook" data-learn-playbook>
           <h2 id="learn-playbook" className={`${TYPE.heading} text-white`}>The Playbook</h2>
-          <ol className="-mx-5 mt-3 flex snap-x gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* VISUAL-PASS-3: `snap-start` with no scroll padding pulled the first ring to the screen's edge on load (measured at
+              390 px: the row opened scrolled 20 px, the first ring 8 px from the edge, inside the page's 20 px margin). The row's
+              padding is 12 px + each ring's own 8 px, and the snap line is that same 12 px, so the first ring starts on the
+              heading's margin and stays there. */}
+          <ol className="-mx-5 mt-3 flex snap-x scroll-px-3 gap-2 overflow-x-auto px-3 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {CHAPTERS.map((c) => {
               const p = chapterProgress(c, done);
               return (

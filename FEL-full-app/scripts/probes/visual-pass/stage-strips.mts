@@ -27,7 +27,14 @@ const APP = path.resolve(HERE, '../../..');
 const [outArg, tag = 'strips', ...rest] = process.argv.slice(2);
 const OUT = path.resolve(outArg ?? '/tmp/visual-pass');
 const PORT = Number(process.env.PORT ?? 3623);
-const SITE = path.join(OUT, 'site-stage');
+// VISUAL-PASS-3: SCOPE=<modeId> builds the SAME stage with its scene stamped as that mode's instead of 'library', so the clips the
+// library scope refuses (combat, dunk) are owned and drawn by the real stage: its floor, camera, body and animator, nothing else
+// changed. The stamp is swapped in the BUNDLE only (an esbuild load hook on exercise-stage.tsx); the repo's file is not touched.
+// 'carnival' owns hoops + dunk + board + combat + soccer. Control: a clip both scopes play (run, jumpshot, bball_spin) must read
+// the same in both. BODY=female|scan|male answers the stage's hero-body read (the entry's own ?body= switch): rig only, no Profile.
+const SCOPE = process.env.SCOPE ?? '';
+const BODY = process.env.BODY ?? '';
+const SITE = path.join(OUT, SCOPE ? `site-stage-${SCOPE}` : 'site-stage');
 fs.mkdirSync(SITE, { recursive: true });
 const clips = rest.flatMap((a) => (a.startsWith('@') ? fs.readFileSync(a.slice(1), 'utf8').split(/\s+/).filter(Boolean) : [a]));
 
@@ -37,13 +44,18 @@ if (!fs.existsSync(path.join(SITE, 'rig.js')) || process.env.REBUILD === '1') {
     jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, tsconfig: path.join(APP, 'tsconfig.json'), logLevel: 'error', absWorkingDir: APP,
     banner: { js: 'var process = globalThis.process || { env: { NODE_ENV: "development" } };' },
     loader: { '.png': 'empty', '.jpg': 'empty', '.svg': 'empty', '.woff2': 'empty', '.glb': 'empty', '.wasm': 'empty' },
+    plugins: SCOPE ? [{ name: 'vp-scope', setup(b) { b.onLoad({ filter: /components\/library\/exercise-stage\.tsx$/ }, (a) => {
+      const src = fs.readFileSync(a.path, 'utf8'); const stamp = ".felModeId = 'library';";
+      if (!src.includes(stamp)) throw new Error('stage-strips: the library stamp moved in exercise-stage.tsx');
+      return { contents: src.replace(stamp, `.felModeId = ${JSON.stringify(SCOPE)};`), loader: 'tsx' };
+    }); } }] : [],
   });
   fs.writeFileSync(path.join(SITE, 'index.html'), '<!doctype html><html class="dark"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;height:100%;background:#07070d}#root,#root div{width:100%;height:100%}canvas{width:100%;height:100%;display:block}</style></head><body><div id="root"></div><script type="module" src="/rig.js"></script></body></html>');
 }
 const server = spawn(process.execPath, [path.join(APP, 'scripts/probes/hoops-gap/serve.mjs'), SITE, String(PORT)], { stdio: 'ignore' });
 const stop = () => { try { server.kill(); } catch { /* gone */ } };
 process.on('exit', stop);
-const base = `http://127.0.0.1:${PORT}/index.html`;
+const base = `http://127.0.0.1:${PORT}/index.html${BODY ? `?body=${BODY}` : ''}`;
 for (let i = 0; i < 40; i++) { try { if ((await fetch(base)).ok) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 250)); }
 
 const TW = 400, TH = 450, N = 8;
