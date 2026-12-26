@@ -46,6 +46,9 @@ export interface ExerciseStageProps {
   hold?: number | null;
   /** anatomy keys (muscleMap) the Muscles tab colours */
   muscles: { primary: readonly string[]; secondary: readonly string[] };
+  /** LIBRARY slice 1 (`library.musclesLit`): light those muscles on the athlete while the Demo loop plays. Left out or
+   *  false, the stage loads and draws nothing for it. */
+  lit?: boolean;
   side: StageSide;
   onState?: (s: 'loading' | 'ready' | 'failed') => void;
 }
@@ -66,6 +69,7 @@ interface StageHost {
 }
 
 const FRONT_ALPHA = Math.PI / 2;   // the body faces +z: a camera on +z sees its front
+const LIT_FADE_MS = 280;   // LIBRARY slice 1: the lit muscles' fade in (lib/library/musclesLit.ts LIT_LOOK.fadeMs, held equal by test)
 
 // DEMO-SPEED: the stage's load, as User Timing marks (`fel-stage:<step>`), in every build — a phone's profile shows where its
 // first moving frame went (the rig's speed job reads them)
@@ -126,6 +130,8 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
   let anatomyMod: typeof import('@/lib/babylon/library/anatomyLook') | null = null;
   const loadAnatomy = () => import('@/lib/babylon/library/anatomyLook').then((m) => { anatomyMod = m; return m; });
   const anatomyFirst = first.view === 'muscles' ? loadAnatomy() : null;
+  // LIBRARY slice 1: the lit muscles' module, asked for only by a stage told to light them (the knob at 0 never loads it)
+  let litMod: typeof import('@/lib/babylon/library/musclesLit') | null = null;
   if (gone()) return null;
   mark('imported');
 
@@ -213,6 +219,8 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
   const still = reducedMotion();
   let anatomy: AnatomyHandle | null = null;
   let anatomyFailed = false;
+  let lit: import('@/lib/babylon/library/musclesLit').MusclesLitHandle | null = null;
+  let litFailed = false, litAmount = 0, litMuscles = '';
   let target = { alpha: cam.alpha, beta: cam.beta, radius: cam.radius, y: 0.92 };
   let userTurned = false;
   let shownClip: string | null | undefined;
@@ -272,6 +280,9 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
   const setView = (p: ExerciseStageProps) => {
     latest = p;
     const musclesKey = `${p.muscles.primary.join(',')}|${p.muscles.secondary.join(',')}`;
+    // LIBRARY slice 1: the lit muscles belong to a playing Demo loop; anything else gives the body back first
+    const wantLit = p.view === 'demo' && !!p.lit && !!p.clip && !litFailed;
+    if (!wantLit && lit) { lit.restore(); lit = null; }
     if (p.view === 'muscles' && !anatomyMod && !anatomyFailed) {
       // the Muscles module is still loading: show it when it lands (the body stands in its idle meanwhile)
       void loadAnatomy().then(() => { if (latest === p) setView(p); }, () => { anatomyFailed = true; });
@@ -296,6 +307,15 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
       anatomy = anatomyMod.applyAnatomy(scene, hero, p.muscles); anatomyFailed = !anatomy; shownMuscles = musclesKey;
     }
     if (p.view === 'muscles' && anatomy && musclesKey !== shownMuscles) { anatomy.show(p.muscles); shownMuscles = musclesKey; }
+    if (wantLit) {
+      if (!litMod) void import('@/lib/babylon/library/musclesLit').then((m) => { litMod = m; if (latest === p) setView(p); }, () => { litFailed = true; });
+      else if (!lit) {
+        lit = litMod.applyMusclesLit(scene, hero, p.muscles); litFailed = !lit; litMuscles = musclesKey;
+        // it fades in; with reduced motion it is simply there
+        litAmount = still ? 1 : 0; lit?.setAmount(litAmount);
+      } else if (musclesKey !== litMuscles) { lit.show(p.muscles); litMuscles = musclesKey; }
+    }
+    if (p.lit || canvas.hasAttribute('data-lit')) canvas.setAttribute('data-lit', lit ? 'on' : 'off');   // (a stage never told to light them carries no mark)
     if (p.view !== shownView || p.side !== shownSide || p.clip !== shownClip) { target = frame(p); userTurned = false; }
     shownView = p.view; shownClip = p.clip; shownHold = p.hold; shownSide = p.side;
     canvas.setAttribute('aria-label', p.view === 'muscles' ? 'The muscles this exercise works, on your athlete. Drag sideways to turn.' : 'Your athlete doing this exercise. Drag sideways to turn.');
@@ -349,6 +369,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
   // the camera eases to its framing (a tab, side or clip change) — until the player turns it themselves; with reduced
   // motion it jumps there instead of moving by itself
   scene.onBeforeRenderObservable.add(() => {
+    if (lit && litAmount < 1) { litAmount = Math.min(1, litAmount + engine.getDeltaTime() / LIT_FADE_MS); lit.setAmount(litAmount); }
     if (userTurned) return;
     const k = still ? 1 : Math.min(1, engine.getDeltaTime() / 180);
     cam.alpha += (target.alpha - cam.alpha) * k; cam.beta += (target.beta - cam.beta) * k; cam.radius += (target.radius - cam.radius) * k;
@@ -396,6 +417,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
       if (uses > 1) {
         // a parked stage, taken again: it was showing something else, so it is measured again before it is shown
         anatomy?.restore(); anatomy = null;
+        lit?.restore(); lit = null;
         shownView = undefined; shownClip = undefined; shownHold = undefined; shownSide = undefined;
         state = 'loading'; canvas.setAttribute('data-state', 'loading');
         setView(p);
@@ -410,7 +432,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
         sync();
         recheck(0);
       }
-      if (process.env.NODE_ENV === 'development') (window as unknown as { __FEL_LIBRARY_STAGE__?: unknown }).__FEL_LIBRARY_STAGE__ = { engine, scene, hero, cam, anatomy: () => anatomy };
+      if (process.env.NODE_ENV === 'development') (window as unknown as { __FEL_LIBRARY_STAGE__?: unknown }).__FEL_LIBRARY_STAGE__ = { engine, scene, hero, cam, anatomy: () => anatomy, lit: () => lit };
     },
     setView(p) {
       const before = `${shownView}|${shownClip}|${shownHold}`;
@@ -426,6 +448,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
       io?.disconnect();
       engine.stopRenderLoop();
       anatomy?.restore();
+      lit?.restore();
       hero.dispose();
       scene.dispose();
       engine.dispose();

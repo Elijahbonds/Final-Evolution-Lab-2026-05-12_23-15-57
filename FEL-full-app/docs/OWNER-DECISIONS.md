@@ -3213,3 +3213,37 @@ nothing was pushed, deployed or switched on, no database command was run, and no
   player: "Yes, graded reps earn in-game progress".** Honest grades only; no pay for unverified reps. The plan is
   `docs/PROPOSAL-TRAINING-EARNS.md`. Built now: one pure rule with caps, wired to nothing, paying 0 until the owner
   sets the numbers.
+## Library card answers (2026-12-26)
+
+The owner's own words from the card, each in bold. What was carried out the same day is said under it; the rest is recorded so
+the next lane builds what was chosen.
+
+- **Failing exercise animations: "Yes, all fault types".** Asked: 173 of 942 exercise loops fail a basic motion check; may they be
+  fixed by fault type, with a before and after strip for each? Fixes edit authored clip data and its authoring helpers only. The
+  skeleton, the rig, physics, the Profile, the shared animation code and the foot planter are not touched; a class whose root cause
+  is in shared code is stopped on and reported. The guard is `scripts/library-clip-quality-tests.ts`; its list
+  (`scripts/library-clip-quality-allowlist.ts`) only shrinks. The grouped fix list is in `docs/LIBRARY-VS-BAR.md`.
+- **Visible exercises on failing loops: "Hide the clearly broken demos".** Until a loop is fixed, an exercise whose loop is broken
+  beyond doubt in pictures shows no demo; its words, cues and muscles stay, and the sheet shows the cue card it already had for
+  exercises with no demo (no new word). One list, keyed by loop: `lib/library/demo.ts` `HIDDEN_DEMOS`. It only shrinks.
+- **Things held in the hand: "Yes, ball and bar first".** Simple original equipment drawn in the hands, the ball and the bar
+  first. Not built in this lane. `docs/LIBRARY-VS-BAR.md` names the failing loops that are unreadable only because the ball or bar
+  is missing; they stay on the list until the equipment is drawn.
+- **The muscle-and-skeleton figure: "Art agent builds an original; placeholder here meanwhile".** The peel-to-anatomy view and the
+  3D explorer wait for an original figure from the owner's art agent. Until then the app uses a placeholder (today: painted zones
+  on the athlete, `library.musclesLit`, off by default).
+- **The 4,153 draft exercises: "In batches by family, clean demos first".** Drafts are approved a family at a time, and families
+  whose demos pass the motion guard go first.
+- **Premium coaching and concierge at launch: "Adults only, you as first coach".** Only adults can buy; the owner is the first
+  coach.
+- **Bookmarks and viewing history: "Device only for under-18s, account for adults".**
+- **Coach fees: "0% on paid plans, 5% on free, retire 15%".** A coach on a paid plan keeps all client income; a coach on the free
+  plan pays 5%; the coach store's 15% is retired. Asked because the code still took 15% in the coach store and 5% from free-plan
+  coaches after "coach pays a monthly fee, keeps client income". Payments are not live; this decides what gets built.
+- **"Your library" under the closed Books room: "Yes, keep owned books reachable".** A player who owns a book can open their
+  library while the Books room stays closed.
+- **A lawyer's read: "Yes, before premium sells".** The premium pages, the camera and health data handling and the coach terms are
+  read by a lawyer before anything premium is sold.
+- **The switched-off coach and store features: "Yes, prepare the checklist".** One guided switch-on session is prepared for the
+  steps only the owner can do (database changes, email, Stripe, a relay for live video, consent wording).
+- **The second track of work while the library is built: "Finish the in-game screens phase".**

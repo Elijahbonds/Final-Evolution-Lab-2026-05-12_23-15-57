@@ -8887,3 +8887,9 @@ Measured on the headless game (five seeds, four 5-minute quarters, PRO): threes 
 a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 380. `npx tsx scripts/probes/five/five-sim.mts` (add
 `--sim FIVE_THREE_ON=0` for the before, which reproduces the earlier table to the byte).
 
+
+### Library demo: the working muscles lit while it moves (LIBRARY slice 1, 2026-12-26)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `library.musclesLit` | 0 | 1: on an exercise's Demo, the muscles it works are tinted on your athlete while the loop plays (main strong, the others softer, one crimson family), with a Muscles switch and a Main / Also legend under the stage. 0: the Demo as before. No extra draw and no texture; one small vertex buffer per body part. Painted zones on skin and clothes, not anatomy: that is slice 2. |
