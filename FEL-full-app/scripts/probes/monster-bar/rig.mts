@@ -91,8 +91,9 @@ try {
     }
     if (JOB === 'disc') {   // the danger disc under a wind-up: out of the shadow map as it ships, then put back in as it was, the same frozen frame
       await page.evaluate(stand(FAR)); await page.evaluate('window.__M.fast(90)'); await page.evaluate(stand(CLOSE)); await page.evaluate('window.__M.fast(150, (M) => { const t = M.tell(); return !!t && t.t01 > 0.6; })');
+      await page.evaluate(`(() => { const M = window.__M; for (let i = 0; i < 3; i++) { M.h.player.lock = { actorId: ${JSON.stringify(WHO)}, part: null, hard: true }; M.frame(); } })()`);   // and locked on, so the ring is up
       await page.evaluate('window.__M.still(); window.__M.still()'); await shot(page, `${tag}-disc-out`);
-      console.log(tag, 'discs shown', JSON.stringify(await page.evaluate(`(() => { const s = window.__M.s, d = s.meshes.filter((m) => /^adv_tell_/.test(m.name)), g = s.lights.map((l) => l.getShadowGenerator && l.getShadowGenerator()).find(Boolean), was = g.getShadowMap().renderList.filter((m) => d.includes(m)).length; d.forEach((m) => g.addShadowCaster(m, false)); return { shown: d.filter((m) => m.isEnabled()).length, castBefore: was, tell: window.__M.tell() && window.__M.tell().attackId }; })()`)));
+      console.log(tag, 'discs shown', JSON.stringify(await page.evaluate(`(() => { const s = window.__M.s, d = s.meshes.filter((m) => /^adv_(tell_|lock_reticle)/.test(m.name)), g = s.lights.map((l) => l.getShadowGenerator && l.getShadowGenerator()).find(Boolean), was = g.getShadowMap().renderList.filter((m) => d.includes(m)).length; d.forEach((m) => g.addShadowCaster(m, false)); return { shown: d.filter((m) => m.isEnabled()).map((m) => m.name), castBefore: was, tell: window.__M.tell() && window.__M.tell().attackId }; })()`)));
       await page.evaluate('window.__M.still(); window.__M.still()'); await shot(page, `${tag}-disc-in`); await done(); continue;
     }
     if (JOB === 'cost') {   // what a played frame costs (its step, its draw, and a pixel read back so the draw is waited for), ms. DEMO=1: the story's driver walks the same path every time; `end` shows it did

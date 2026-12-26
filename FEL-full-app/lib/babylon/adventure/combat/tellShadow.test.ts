@@ -1,4 +1,4 @@
-/** The danger disc is light on the floor: it is no shadow caster, so showing one never redraws a phone's cached shadow map (lane/monster-bar). */
+/** The danger disc and the lock-on ring are marks of light: they are no shadow casters, so showing one never redraws a phone's cached shadow map (lane/monster-bar). */
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/babylon/scene/EnvironmentIBL', () => ({ mountEnvironmentIBL: () => () => {} }));   // a float cube map NullEngine cannot build
@@ -19,14 +19,14 @@ async function story(tier: 'mobile' | 'desktop') {
   MeshBuilder.CreateBox('lamp_post', { size: 1 }, scene);
   const other = MeshBuilder.CreateDisc('some_disc', { radius: 1 }, scene); other.setEnabled(false);
   await new Promise((r) => setTimeout(r, 10)); scene.render();   // Babylon tells of a new mesh a tick late, the rig judges it then
-  return { scene, gen, view, other, discs: scene.meshes.filter((m) => m.name.startsWith('adv_tell_')) as AbstractMesh[] };
+  return { scene, gen, view, other, discs: scene.meshes.filter((m) => /^adv_(tell_|lock_reticle)/.test(m.name)) as AbstractMesh[] };
 }
 
-describe('the danger disc and the shadow map', () => {
+describe('the danger disc, the lock-on ring and the shadow map', () => {
   it('casts on no tier, from the start; what stands does', async () => {
     for (const tier of ['mobile', 'desktop'] as const) {
       const { scene, gen, view, discs } = await story(tier), list = gen.getShadowMap()!.renderList!.map((m) => m.name);
-      expect(discs.length).toBeGreaterThan(0); expect(list.filter((n) => n.startsWith('adv_tell_'))).toEqual([]); expect(list).toContain('lamp_post'); view.dispose(); scene.dispose();
+      expect(discs.length).toBeGreaterThan(1); expect(discs.map((m) => m.name)).toContain('adv_lock_reticle'); expect(list.filter((n) => /^adv_(tell_|lock_reticle)/.test(n))).toEqual([]); expect(list).toContain('lamp_post'); view.dispose(); scene.dispose();
     }
   });
   it('shown, moved, hidden and taken away, it never re-bakes the phone cache; another flat disc shown the same way does', async () => {
