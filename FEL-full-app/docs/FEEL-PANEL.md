@@ -8696,10 +8696,22 @@ on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the re
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.wholeDunkOn` | **0** (the owner said yes to this dunk on 2026-12-25; held back, see below) | 1 = the contest's between-the-legs is one take, from the last stride to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. 0 = the moves laid on the game's own jump |
+| `anim.wholeDunkOn` | **1** (0 until 2026-12-26: the owner saw it on film with the other dunks left alone, and said yes) | 1 = the contest's between-the-legs is one take, from its call to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. Every other dunk is the game's own, untouched, from the run to the floor. 0 = the moves laid on the game's own jump |
 
 It no longer needs `anim.captureMovesOn`, which stays 0: only this one take is built for the contest, no other captured move comes on with it. A change takes a new game. The slam window keeps its length in real seconds (0.30 s; 0.42 s on a first jump, as before). Lobs,
-passes and props keep the jump they had, and so does any other trick called in the air: the body goes back to its own clips.
+passes and props keep the jump they had, and so does any other dunk: nothing starts before the between-the-legs is called.
+
+| Called (down + B) | What he does |
+|---|---|
+| in the last strides, off two feet (NEW: on the rest of the run that press is still the kick-up) | the take's own strides and take-off too; he runs on at 5.2 m/s instead of braking into today's plant |
+| in the air, before the rise (0.3 s) | today's run and take-off; over to the take 0.12 s into the jump, where the two jumps are 2 cm apart in height |
+| on the rise, up to 0.5 s | today's jump till the call; his height then comes in on the take's rise where it is as high, so he rises to the ring and does not hover |
+| later | today's trick |
+
+A second trick on top of it takes him back to the game's own jump over 0.35 s.
+
+**FLAG, a press that changes with the switch:** down + B in about the last 0.3 s of the run was the kick-up; it is this dunk there. The line on the run ("B+DOWN on the last
+steps BETWEEN THE LEGS"), a standing tip and a row on the controls sheet say so, each only while the switch is on (the sheet reads the shipped value).
 
 **Numbers this switch sets, from what to what** (only while the take plays; with the switch at 0 every one of them is as it was):
 
@@ -8712,8 +8724,7 @@ passes and props keep the jump they had, and so does any other trick called in t
 | The roar after the landing | from its start (he stood up, then sank again) | from 0.45 s in | one rise out of the crouch, no second dip |
 
 A **one-foot** run-up keeps today's dunk: this take leaves the floor off two feet. A **missed** slam finishes the take without the ball. A **held** slam
-hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. A trick called **too late** for the take (more
-than 0.1 s after the feet leave) is today's trick. The **replay** shows the take as it was drawn.
+hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. The **replay** shows the take as it was drawn.
 
 **Two fixes to it (2026-12-25).** After the pass under the leg the free hand came back straight through the hanging thigh; it goes across the front
 of the thigh and out past it now, as in the video (14 frames of one arm; `dunk_between_legs` and `dunk_360_eastbay` share them). The hang held a hidden ring
@@ -8752,9 +8763,24 @@ The seven are all off-glass lobs thrown on the run, seven of the eight, before a
 **A basket, then five seconds of play, no error:** Dunk Contest (`scripts/probes/release/basket.mts`) and Dunk Duel (`scripts/probes/motion-bar/duel-ext.mjs`) pass; 3-Point
 made its basket and played 3.9 of the five seconds when its time ran out.
 
-**Why it is still 0** (2026-12-25): off two feet every jump starts in this take, and a trick other than the between-the-legs, or none, came out of it too low. The ball's
+**Why it went back to 0** (2026-12-25): off two feet every jump started in this take, and a trick other than the between-the-legs, or none, came out of it too low. The ball's
 middle over the rim as it crossed the iron (0.127 m clears it), switch off / on, one run each: 360 +0.200 / -0.445, tomahawk +0.159 / -0.287, windmill +0.370 / +0.099, plain slam +0.414 / +0.115.
-It goes on when every other dunk is as it is with the switch off.
+So he stays in the game's own jump now until the dunk is called. The owner saw it like that and said yes (2026-12-26): it is on.
+
+**The two checks it waited for** (2026-12-26, switch off and on, the code it ships in; the ball's middle to the bar in metres, its radius is 0.12):
+
+| | Off | On |
+|---|---|---|
+| Between-the-legs, off two feet: early in the air / on the beat / late | 0.143 / 0.129 / **0.112, brushes the bar** | 0.149 / 0.150 / 0.150 |
+| ...called on the last steps | the kick-up | 0.152 |
+| ...with a second trick on top; laid on a 360 | 0.179; 0.145 | 0.151; 0.145 |
+| ...off one foot | 0.153 | 0.153 (today's dunk: the take is two-footed) |
+| The 19 other dunks and the plain slam after a lob, off two feet, and 20 off one foot | today's | the same to the millimetre, but the 720 on the beat (0.163, now 0.208) |
+| Phone picture, the flights only: usual frame, two runs | 6.5 / 6.7 ms | 6.6 / 6.6 ms |
+| ...the slowest 5 % of frames | 9.1 / 10.7 ms | 9.7 / 10.5 ms |
+| ...memory in use after a clean-up | 298 / 294 MB | 294 / 294 MB |
+
+The first seed (7) said the same. Dunks that brush the bar today (eastbay, 720, 360 windmill, behind the back, a plain slam after a lob) still do, off and on: `dunk.ironGuardOn` in its own PR.
 
 **The hand** (2026-12-25, caught by the coordinator on the first film of this switch): the take is built after the contest has made its dunk clips right-handed, so it was
 played left-handed: the empty arm went up and the ball went through the side of the net, 0.22 m under the rim. It is made right-handed as it is built now, and the console warns when the slam

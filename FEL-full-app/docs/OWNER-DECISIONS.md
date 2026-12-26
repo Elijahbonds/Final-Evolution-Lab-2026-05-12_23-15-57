@@ -2886,3 +2886,13 @@ The coordinator asked three questions in one message. **2026-12-25, owner:** "Ye
 - **Order, as told to the owner:** built after the new characters are in and the public launch is out.
 - **Still waiting for the owner:** the new brand line and `/media-kit` words in place of "no ads", the prices, a lawyer's read, the new tables, and
   payments going live.
+
+## owner 2026-12-26: the between-the-legs goes on
+
+Asked, after two new films (today's beside the rebuilt one; called in the last strides beside called in the air): "Want me to turn on your
+between-the-legs in the Dunk Contest once the second round of dunk tests and the phone speed check pass?" **2026-12-26, owner: "Yes".**
+
+- `anim.wholeDunkOn` goes 0 → 1 once both checks pass: no other dunk worse with it on, and the phone no slower than before.
+- What the owner was told changes: it is on for everyone in the Dunk Contest, and down + B in the last few steps calls this dunk instead of the
+  kick-up.
+- Both checks passed the same day (second seed: no other dunk worse; phone: level).
