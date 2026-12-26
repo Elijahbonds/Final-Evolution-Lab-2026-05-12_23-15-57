@@ -8864,6 +8864,70 @@ left was called 3.4 m out, a stride before the line: no beat up to 0.80 s saves 
 **What it changes for the player:** the catch comes up to 0.18 s later on the throws that used to be lost, so there is that much less time from the catch to the slam. The slam
 window, the button and the score are the same.
 
+## motion-dunks: both hands on the ball in the two-hand slam (group "Dunk · finishes", lane/motion-dunks-twohand, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.twoHandUpOn` | **1** (a plain fix; 0 = as it was) | 1 = with the stick up, the free hand stays beside the ball from 0.5 s into the jump until it is through the iron |
+
+**Measured** (five slams each way, seeds 8 to 12, one of them held and one off one foot; the first one read, `scripts/probes/motion-bar/film-ext.mjs`, the wrist to the ball's middle, frames before the iron): both hands had the ball till frame -12; then the free one
+went off it, so the TWO-HAND POWER was a one-hand slam. Off: 0.43 m at -9, 0.55 at -6, 0.49 at the iron. On: 0.16, 0.17, 0.13.
+All five: off 0.48 at the iron (0.68 off one foot), on 0.14 or less, from -9 on. The ball is at the iron 67 ms after the press both ways, the execution is the same, and the free hand's
+top speed goes from 19.5 to 17.4 m/s. The plain slam, the REVERSE and the tomahawk are the same frame for frame.
+Only the free arm moves. The finish is still decided by the stick at the press, the ball, the window, the contact and the score are as they were. Called tricks, the REVERSE, lobs in the air,
+props and the rival are left alone. New numbers: 0.5 s, 0.14 s to ease, 0.17 m.
+
+## rig-bar: a body in the air is drawn where the move puts it (group "Hoops · contact", lane/rig-bar-air, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.heldHeight` | 0 | 1 = in the 1v1 a dunk, a rim hang, a finish and a jump shot alone set how high the body is. 0 = gravity pulls on it as well, as before |
+
+**The fault, in today's game.** Those moves write the body's height every frame, but its physics capsule went on gathering fall speed, so the body is drawn under
+the height that was set: in the 1v1 itself 3.5 cm at the slam and 7.8 cm just before landing on a plain dunk, 12 to 13 cm by the end of a rim hang. After landing it
+is off the floor by 1 to 2 cm for about a quarter of a second (15 cm in the physics test
+without the game round it). At 1 both are 0, in the game and in that test (`scripts/contact-system-tests.ts`, part D). The way across the floor, bumps in the air,
+and a defender's own jump are not touched. The 3v3 has no such capsule, so nothing changes there.
+
+## rig-bar-whistle: the whistle stops the play (group "Hoops · rules", lane/rig-bar-whistle, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.whistleStopsPlay` | 1 | 1 = from a whistle to its hand-over no shot and no dunk starts; a body in the air lands first; a basket by the team that was called does not count. 0 = as before |
+
+**The fault it fixes.** A charge, three seconds, a hand check or a reach is carried out 0.6 to 0.9 s after the whistle, so the call can be read. Nothing else stopped
+in that time: the ball handler could still jump, and the ball left his hands while he hung on the rim. One rule for the 1v1 and the 3v3 and for both teams
+(`lib/babylon/hoops/whistle.ts`). The team that was fouled keeps a shot it already had in the air. A play without a whistle is not touched.
+
+## motion-dunks: a slam that goes down through the ring counts, on any phone (group "Dunk · finishes", lane/motion-dunks-contact, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.sweptContactOn` | **1** (a plain fix, 2026-12-25) | 1 = the ball's way between two pictures is looked at as well, every centimetre, by the same rule a picture is judged by. 0 = only where the ball is on each picture, as before |
+
+**Why a clean slam was called SHORT OF THE IRON.** The contact is asked for on each picture, in a band 10 cm high at the ring. A slam falls faster than that between two pictures, the more so
+when a picture lasts longer, so the ball was over the band on one and under it on the next, went down through the net in his hand, and half a second later the dunk was a miss.
+
+Slams judged CLEAN at the press and then called short (`scripts/probes/motion-bar/film-ext.mjs`, `PROBE_FPS`; the contest with `MB_CONTEST=1`):
+
+| | Pictures a second | Before | Now |
+|---|---|---|---|
+| Practice runway, ten dunks on two seeds, one with the fingered hands | 60 | 0 of 20 | 0 of 20 |
+| | 30 | 5 of 20 | 0 of 20 |
+| | 20 | 6 of 20 | 0 of 20 |
+| The contest itself, three each way, the player | 30 | 6 of 15 | 0 of 12 |
+| | 20 | 7 of 14 | 0 of 12 |
+| The same contests, the rival | 30 | 0 of 5 | 0 of 12 |
+| | 20 | 0 of 3 | 1 of 11 |
+
+On the practice runway the windmill was lost every time at 30 and at 20, in the contest the two-hand slam. At 60 it is rare, not impossible: one two-hand slam was lost there in an earlier film, with the
+fingered hands on. The rival's one is a real miss: his ball came down 0.4 m from the middle, outside the iron. His slams are judged by the same line. Thirty presses too early or too late, ten at each speed, are all misses.
+
+The way is asked every centimetre with the rule a picture is judged by, from half across the lip inward, where a picture lets the ball go too. A ball that only grazes the outside of the iron is no make.
+
+**What does not change:** the radius a ball in the ring is judged by, the band, the press window, its judging, the score, the 0.6 s after which a slam is short. Only a press already judged good can come to
+the iron at all, so a bad press stays a miss. 1v1 and 3v3 do not have the fault: there the ring decides a dunk when he takes off, whatever the pictures do.
+
 ## motion-dunks: the ball goes round the iron, and the hand no longer waits for it (group "Dunk · finishes", lane/motion-dunks-hover, 2026-12-25)
 
 | Knob | Ships | What it does |

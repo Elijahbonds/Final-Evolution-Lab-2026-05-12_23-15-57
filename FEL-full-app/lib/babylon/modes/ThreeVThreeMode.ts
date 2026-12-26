@@ -214,6 +214,7 @@ const H2C_STEP_STATES: ReadonlySet<string> = new Set(['defend_run', 'defend_run_
 import { mountPlayerRing, type PlayerRingHandle } from '../visual/PlayerRing';
 import { EvoCourt, readFormPick, formedRun } from '../hoops/evoCourt';   // lane/hoops-powers: the forms, the evolutions and the rule card (one court a run)
 import { readRuleCardsPick } from '../hoops/ruleCards';
+import { Whistle } from '../hoops/whistle';   // lane/rig-bar-whistle: from the whistle to the hand-over nothing starts, and nobody loses the ball in the air
 import { evoMomentum, evoSpeed, POWERS } from '../hoops/evolutions';   // PLAYER RING (2026-09-17): stamina at the feet, the creator glyph over the head
 import { readPlayerIcon } from '../visual/playerIcon';
 import { netExitVelocity, netExitKindOf, netExitMph, type NetExitKind } from '../core/NetExit';   // NET EXIT (2026-09-17)
@@ -993,6 +994,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   function endStats(): Record<string, number> { return { foeScore, assists, ...box, ...(overtimes ? { overtimes } : {}) }; }   // NB-3: an overtime game says so (the card's headline, the proof line)
   /** lane/hoops-round2 HOP-04: too many hand-checks — the Ref's HAND-CHECK; the handler's team keeps the ball (core/Ref). */
   function handCheckFoul(ctx: ModeContext, by: 'ai' | 'me', onMe: boolean): void {
+    if (whistle.dead) return;   // lane/rig-bar-whistle
     const call = judge('hand_check', by === 'ai' ? { offense: 'me', fouled: 'me' } : { offense: 'foe', fouled: 'foe' });
     if (call.whistle) SoundKit.play('whistle');
     mic?.say({ moment: 'game.foul' });   // THE MIC: the whistle
@@ -1000,7 +1002,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     bannerClearLater(ctx, 900);
     console.info(`[3V3-REF] ${call.id} (${by === 'ai' ? `their hand on ${onMe ? 'me' : 'my mate'}` : 'my hand on their driver'}) → ${call.ball}`);
     if (by === 'me') driveStolen = true;
-    later(700, () => (call.ball === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
+    handOver(700, by === 'ai' ? 'foe' : 'me', () => (call.ball === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
   }
   /** lane/hoops-round2 HOP-03: the team defence's call, said once (the switch shares the scram switch's banner throttle). */
   function teamDCall(ctx: ModeContext, e: NonNullable<TeamDEvent>): void {
@@ -1189,6 +1191,12 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     return true;
   }
 
+  /** THE WHISTLE STOPS THE PLAY (hoops/whistle, hoops.whistleStopsPlay): the call's hand-over, once everyone is down. */
+  const whistle = new Whistle(() => possessionToken);
+  function handOver(ms: number, against: 'me' | 'foe', go: () => void): void {
+    whistle.handOver(ms, against, later, () => dunking || shooting || !!finish || !!foeDunkFlight || arc.active || mateArc.active, go);
+    if (whistle.dead) { dunkGather = null; shotBuffer.clear(); }
+  }
   /** A possession-changing timer: only fires if the possession it was scheduled in is still the live one. IMPROVE (2026-10-06) #10
    *  #17: on the mode's clock (after) — it waits out a pause, and dispose ends it (ended, the token bumped, the queue emptied). */
   function later(ms: number, fn: () => void): void {
@@ -1697,7 +1705,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         // TAKE THE CHARGE (Circle held) — plant and wear it. Same trade as 1v1: you stop dead, and a driver who
         // arrives at foul speed inside a stride of your planted feet has given the ball back.
         takingCharge = !!me.slot.intent.takeCharge && meStunSec === 0 && !meFloored && myJumpAge === Infinity;
-        if (takingCharge && driver) {
+        if (takingCharge && driver && !whistle.dead) {
           chargeSetSec += dt;
           // CLOSING RATE, NOT SPEED. `driver.vel.length()` peaks at 1.4 m/s here against the 4.2 a foul needs, so
           // the charge was unreachable in this mode for a completely different reason than 1v1's: the rival's
@@ -1720,7 +1728,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
             driver.tree.beat(ANKLE_STUMBLE_CLIP, { fadeSec: 0.06 });
             console.info(`[3V3-REF] ${call.id} at ${closing.toFixed(1)} m/s (set ${chargeSetSec.toFixed(2)}s) → ${call.ball}`);
             driveStolen = true;
-            later(800, () => (call.ball === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
+            handOver(800, call.ball === 'me' ? 'foe' : 'me', () => (call.ball === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
           }
         } else if (!takingCharge) { chargeSetSec = 0; chargeLastGap = -1; }
         const wantHandUp = !!me.slot.intent.contest && myJumpAge === Infinity && !meFloored && meStunSec === 0;
@@ -1751,7 +1759,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
               bannerClearLater(ctx, 900);
               console.info(`[3V3-REF] ${call.id} → ${call.ball}`);
               driveStolen = true;
-              later(700, () => (call.ball === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
+              handOver(700, call.ball === 'me' ? 'foe' : 'me', () => (call.ball === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
             } else { bannerFlash(ctx, 'REACH — THEY GO BY', 600); }
           }
         }
@@ -1804,7 +1812,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       if (carrierId === 'me' && !dunking && !ended) {
         paintSec = paintClock(paintSec, distXZ(me.char.root.position, RIM_FLOOR) < PAINT_RADIUS, dt);
         if (paintSec === 0) paintWarned = false;
-        if (paintSec >= THREE_SECOND_LIMIT) {
+        if (paintSec >= THREE_SECOND_LIMIT && !whistle.dead) {
           paintSec = 0;
           const call = judge('three_seconds', { offense: 'me' });
           console.info(`[3V3-REF] ${call.id} → ${call.ball}`);
@@ -1813,7 +1821,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           putHud(ctx, { momentum, banner: `${call.banner} — ${call.ball === 'me' ? 'YOUR BALL' : 'THEIR BALL'}` });
           mic?.say({ moment: 'game.foul' }); micSlump();   // THE MIC: the whistle, and a turnover counts toward a cold stretch
           bannerClearLater(ctx, 1000);
-          later(900, () => (call.ball === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
+          handOver(900, call.ball === 'me' ? 'foe' : 'me', () => (call.ball === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
         } else if (paintSec > THREE_SECOND_LIMIT - 1) {
           // the ref warns before he calls it — IMPROVE (2026-10-06) #7: the hint's own urgent line (tickHint reads paintSec)
           if (process.env.NODE_ENV === 'development' && !paintWarned) {
@@ -1859,7 +1867,9 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       if (arc.active) {
         const res = arc.step(dt, ball.position, ball);
         rimTouches(arc);   // RIM PLAY
-        if (res === 'made') {
+        if (res === 'made' && whistle.waves('me')) {   // the shot was up when the whistle blew: it goes in, and does not count
+          me.shotWin = 'none'; bannerFlash(ctx, 'NO BASKET', 900); console.info('[3V3-REF] no basket: the whistle came first');
+        } else if (res === 'made') {
           myScore += arcPoints; myScore += evoCardBonus(arcPoints); evoScored('me', arcPoints === 3 ? 'three' : 'make');   // lane/hoops-powers: the card's price, the charge
           box.fgm++; if (arcPoints === 3) box.threes++;   // IMPROVE (2026-10-06) #9
           { const nk = netExitKindOf(arc.shotStyle); const v = netExitVelocity(nk); ballSim.launch(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[3V3-NET] ${nk} exit ${netExitMph(nk)} mph`); }   // NET EXIT
@@ -2578,7 +2588,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // hoops-calls (owner 2026-12-01, hoops.passVariantsOn): the press is READ first (hoops/passVariants PassGesture) — a tap is today's
       // pass, thrown when the double-tap window closes; a hold the lob; a second press inside the window the bounce. Off: the press
       // throws on its own frame, exactly as before.
-      const canThrowPass = iAmCarrier && !shooting && !dunking && !passFlight.active;
+      const canThrowPass = !whistle.dead && iAmCarrier && !shooting && !dunking && !passFlight.active;
       let passPress: PassPress | null = null;
       // lane/touch-2k (owner card v14 #6): the touch PASS already read its own swipe (tap = the pass, up = lob, down = bounce) and says so on
       // the press (intent.passKind); it is thrown on that frame. A pad's or the keys' press carries none and is read as before.
@@ -2718,6 +2728,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         shotBuffer.tick(!!(shooting || dunking || finish || spin), performance.now());   // hoops-p01: the lock the buffered squeeze waits out
         shotBuffer.hold(iAmCarrier && meIntent.actionHeld > 0.02, !!(shooting || dunking || finish || spin), performance.now());   // hoops-gather: a press made DURING the lock (the one that started it is not buffered through its own pump)
         if (spin && spinCutNow(spin.t, spin.plan.sec, shotBuffer.pending, spinClip.startsWith('bball_pivot'))) cutSpin();   // improve-hoops-2 4d (knob hoops.spinShotCutsHalf, off): from its half, the shot cuts the spin
+        if (!whistle.dead)   // lane/rig-bar-whistle: a second tap after the whistle does not cut a shot in the air for a hop that may not start
         { // H2e (owner 2026-10-16): THE HOP STEP ON A DOUBLE TAP (see 1v1)
           const held = meIntent.actionHeld > 0.02, edge = held && !squeezeHeldWas; squeezeHeldWas = held;
           if (edge && iAmCarrier && !dunking && !posting && hopOnDoubleTap(tapRead())) {
@@ -2726,6 +2737,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
             if (startFootwork(ctx, wish.x, -wish.z, nearestLiveFoe()?.char.root.position ?? null, { hopVel: squeezeVel.clone() })) { squeezeAt = -1; hopRelease = 'armed'; console.info('[3V3-MOVE] hop step on the double tap'); }
           }
         }
+        if (whistle.dead) shotBuffer.clear();   // lane/rig-bar-whistle: no shot and no dunk starts, and no press waits for the next possession
+        else
         if (iAmCarrier && !shooting && !dunking && !finish && !spin && !arc.active && !(ball.metadata as { felReleased?: boolean } | undefined)?.felReleased && (meIntent.actionHeld > 0.02 || shotBuffer.consume() || (posting && stickShot !== null && !stickShot.started && shimmyLeft <= 0)) && !dunkGather) {   // POST HOOK (2K20)
         const nearestFoePos = foes.reduce<Vector3 | null>((best, f) =>
           !best || Vector3.Distance(f.char.root.position, me.char.root.position) < Vector3.Distance(best, me.char.root.position)
@@ -2855,7 +2868,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
             putHud(ctx, { banner: `${call.banner} — ${call.ball === 'me' ? 'YOUR BALL' : 'THEIR BALL'}` });
             bannerClearLater(ctx, 900);
             console.info(`[3V3-REF] ${call.id} (their reach on ${carrier === me ? 'me' : 'my mate'}) → ${call.ball}`);
-            later(700, () => (call.ball === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
+            handOver(700, 'foe', () => (call.ball === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
           } else console.info('[3V3-DEF] their reach misses');
           break;
         }
@@ -2900,6 +2913,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   };
 
   async function teammateShoots(ctx: ModeContext, body: Body, _i: number, finish: 'shot' | 'alleyoop' | 'putback' = 'shot'): Promise<void> {   // H2 leftovers: 'putback'
+    if (whistle.dead) return;   // lane/rig-bar-whistle
     if (shooting || mateShooting) return;
     mateShooting = true;   // HOOPS MOTION phase 3b: his shot, not mine — my `shooting` is the hero's tree and slew
     const dist = Vector3.Distance(body.char.root.position, RIM);
@@ -3073,6 +3087,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   }
 
   function startDunk(ctx: ModeContext, kind: 'dunk' | 'poster' | 'standing', defenderPos: Vector3 | null, force?: HoopsDunk): void {   // STICK HANDLE: pausin' forces its 360
+    if (whistle.dead) return;   // lane/rig-bar-whistle
     dunking = true; contactLatch = false; finishFoul = false;   // A+ P0: a fresh attempt gets one punch
     box.fga++;   // IMPROVE (2026-10-06) #9: a dunk is a shot
     me.shotWin = 'none'; dunkFlush = null; let resolved = false, released = false; dunkFlight = { k: 0, made: null };   // BIOMECH-HOOPS-WAVE1 (H2 leftovers: `released` — a trick decides the make early, the ball still leaves at the iron)
@@ -3455,6 +3470,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   /** M8 / M13 / M14: the FOOTWORK squeezes — a step-through inside the pump window, a euro when the stick sells a side
    *  against help, a hop step off an explosive gather. Each is a GatherPlan with real legs that ends IN a finish. */
   function startFootwork(ctx: ModeContext, mx: number, my: number, defenderPos: Vector3 | null, force?: { hopVel?: Vector3 }): boolean {   // H2e: `force.hopVel` (see 1v1)
+    if (whistle.dead) return false;   // lane/rig-bar-whistle
     const contest = contestLevel(me.char.root.position, defenderPos);
     const yaw = me.char.root.rotation.y;
     const dist = distXZ(me.char.root.position, RIM_FLOOR);
@@ -4313,6 +4329,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   /** D2: a defender takes the ball — knocked LOOSE from my hand toward him, the reach on him; the possession follows once it
    *  settles (it used to warp straight to the rival's possession). */
   function stripBall(ctx: ModeContext, by: Body, banner: string): void {
+    if (whistle.dead) return;   // lane/rig-bar-whistle
     SoundKit.play('impact', { pitch: 1.2, volume: 0.35 });
     by.tree.beat('bball_steal_reach', { fadeSec: 0.14 });
     parkCarries();
@@ -4428,6 +4445,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         foeFlightTick = null;   // IMPROVE (2026-10-06) #4
         foeDunkFlight = null; driver = null;
         shooter.tree.beat(SPORT_CLIP.dunkLandCrouch, { fadeSec: 0.08 });
+        if (made && whistle.waves('foe')) { bannerFlash(ctx, 'NO BASKET', 900); console.info('[3V3-REF] no basket: the whistle came first'); done(); return; }
         if (made) {
           foeScore += 2; foeShotScored = true; foeScore += evoCardBonus(2, true); evoScored(evoId(shooter), 'dunk');   // lane/hoops-powers
           SoundKit.play('score', { pitch: 0.9 }); SoundKit.play('crowdGroan', { volume: 0.5 });
@@ -4487,13 +4505,13 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       const other = attacker === me ? victim : attacker;
       if (isFoe(other) && spinOffContact(me.drib.vel, me.char.root.position, me.char.root.rotation.y, other.char.root.position)) spinArmed = SPIN_ARM_SEC;
     }
-    if (severity === 'foul' && onBall && victim === me && isFoe(attacker) && attackerSpeed >= FOUL_CLOSING_SPEED) {
+    if (severity === 'foul' && onBall && victim === me && isFoe(attacker) && attackerSpeed >= FOUL_CLOSING_SPEED && !whistle.dead) {
       // a defender running THROUGH the handler at foul speed — the ball back
       SoundKit.play('whistle');
       bannerFlash(ctx, 'FOUL ON THE DEFENDER — BALL BACK', 1000);
       mic?.say({ moment: 'game.foul' });   // THE MIC: the whistle
       console.info(`[3V3-CONTACT] foul ${closing.toFixed(1)} m/s by the defender`);
-      later(600, () => resetPossession(true));
+      handOver(600, 'foe', () => resetPossession(true));
       return;
     }
     // the hit reads on the body that took it; never a floored / stunned one, never a body inside a held beat (a react cut a held
@@ -4834,7 +4852,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       if (drivePlanted) { swing('steal'); putHud(ctx, { momentum }); }   // I DREW the charge: my ball (1v1's and the half-court charge's steal; it reported nothing)
       bannerClearLater(ctx, 1000);
       driveStolen = true;   // the drive is over either way; the award decides who restarts
-      later(700, () => (call.ball === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
+      handOver(700, drivePlanted ? 'foe' : 'me', () => (call.ball === 'me' ? resetPossession(true) : void opponentPossession(ctx)));
     };
     if (team) { team.beginTouch({ fresh: !cont, intent }); driveSec = 1; driveMps = 0; }   // hoops-p03: the seams' gather read (driveK ≥ 1 − GATHER_TELL_SEC / driveSec) is the planner's k
     if (humanDrive) { driveSec = 1; driveMps = 0; }   // phase 10: the seams' gather read is the human's own (k 0.5 until he goes up, then the tell's last GATHER_TELL_SEC)
