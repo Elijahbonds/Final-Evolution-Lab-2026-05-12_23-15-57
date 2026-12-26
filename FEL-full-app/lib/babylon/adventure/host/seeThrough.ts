@@ -1,36 +1,39 @@
 /**
- * SEE THROUGH WHAT HIDES YOU (lane/monster-bar, knob story.seeThrough, ships 0). The adventure camera comes in short of a wall
- * (camera.ts clearViewEye). A thin post it does not: pulled in and out by every post, the eye would pump. So a post between the eye and the
- * player is drawn with holes instead: every pixel of it that lies inside a cone from the eye to the player is left out, but for one in
- * twelve, softly at the cone's edge. The camera does not move and nothing in the court is moved. No draw, no texture, no sorting.
+ * SEE PAST WHAT HIDES YOU (lane/monster-bar, knob story.seeThrough, ships 0). The adventure camera comes in short of a wall
+ * (camera.ts clearViewEye). A thin post it does not: pulled in and out by every post, the eye would pump. So a hoop that stands between the
+ * eye and the player fades out, all of it together, and comes back when the way is clear. The camera does not move and nothing in the court
+ * is moved; its rim is still there to be played on. No draw, no texture, no sorting: the fade is a fine screen for a sixth of a second, and
+ * once it is out there is no edge to see.
  *
- * `seeThrough(mesh, mat)` puts the term on a material; the cone's numbers are written once a frame by the mode (`aimSeeThrough`), how strongly
- * a mesh gives way by whoever owns it. WebGPU (WGSL): nothing is added, the post stays whole.
+ * `seeThrough(mesh, mat, things)` puts the term on a merged mesh and names the things in it that may go (a hoop: its middle, its half width
+ * and depth); the mode says each frame where the eye and the player are (`aimSeeThrough`). WebGPU (WGSL): nothing is added.
  */
 import { MaterialPluginBase, RegisterClass, ShaderLanguage } from '@babylonjs/core';
 import type { AbstractEngine, AbstractMesh, Material, Nullable, Scene, SubMesh, UniformBuffer } from '@babylonjs/core';
 
-/** story.seeThrough: 1 = what stands between the camera and you is drawn with holes; 0 = it hides you (before this lane). */
+/** story.seeThrough: 1 = a hoop between the camera and you fades out; 0 = it hides you (before this lane). */
 export const STORY_SEE_THROUGH = 0;
-/** The cone's half width at the player and at the eye (m), and how much of it is left standing. [new, this lane; looks only] */
-export const SEE = { atPlayer: 1.7, atEye: 0.3, left: 0.08 } as const;
+/** How near the line from the eye to the player counts as in the way (m), how much nearer one must be to go than to come back (m), how fast it goes (s). [new, this lane; looks only] */
+export const SEE = { near: 0.9, hold: 0.35, sec: 0.16 } as const;
 
-/** Where the eye is and where the player's chest is, this frame (one player, one camera). */
-const AIM = { ex: 0, ey: 0, ez: 0, cx: 0, cy: 1.2, cz: 0 };
-export function aimSeeThrough(eye: { x: number; y: number; z: number }, feet: { x: number; y: number; z: number }): void {
-  AIM.ex = eye.x; AIM.ey = eye.y; AIM.ez = eye.z; AIM.cx = feet.x; AIM.cy = feet.y + 1.2; AIM.cz = feet.z;
-}
-/** How much of a point is left out (0 none, 1 all but `left`), seen from above: the shader's own sum, for the tests. */
-export function givesWay(p: { x: number; y: number; z: number }): number {
-  const dx = AIM.cx - AIM.ex, dz = AIM.cz - AIM.ez, l2 = dx * dx + dz * dz; if (l2 < 0.01 || p.y < AIM.cy - 1) return 0;   // the floor stays
-  const u = ((p.x - AIM.ex) * dx + (p.z - AIM.ez) * dz) / l2; if (u <= 0 || u >= 1) return 0;
-  const d = Math.hypot(p.x - AIM.ex - dx * u, p.z - AIM.ez - dz * u), r = SEE.atEye + (SEE.atPlayer - SEE.atEye) * u, s = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  return (1 - s(r * 0.7, r, d)) * (1 - s(0.88, 1, u));
+export interface Thing { x: number; z: number; w: number; d: number }
+const AIM = { ex: 0, ez: 0, cx: 0, cz: 0 };
+export function aimSeeThrough(eye: { x: number; z: number }, feet: { x: number; z: number }): void { AIM.ex = eye.x; AIM.ez = eye.z; AIM.cx = feet.x; AIM.cz = feet.z; }
+/** Does `t` stand between the eye and the player (its box, grown by `by` m, crossed by the line)? Seen from above. */
+export function between(t: Thing, by: number): boolean {
+  const dx = AIM.cx - AIM.ex, dz = AIM.cz - AIM.ez; if (dx * dx + dz * dz < 0.01) return false;
+  let a = 0, b = 1; for (const [p, v, c, h] of [[AIM.ex, dx, t.x, t.w + by], [AIM.ez, dz, t.z, t.d + by]]) {
+    if (Math.abs(v) < 1e-6) { if (Math.abs(p - c) > h) return false; continue; }
+    const q = (c - h - p) / v, r = (c + h - p) / v; a = Math.max(a, Math.min(q, r)); b = Math.min(b, Math.max(q, r));
+  }
+  return a <= b;
 }
 
-const HOW = new WeakMap<AbstractMesh, { way: number }>(), PLUGIN = 'FELSeeThrough';
+const PLUGIN = 'FELSeeThrough';
 export class SeeThroughPlugin extends MaterialPluginBase {
   private on = false;
+  /** The thing that is going or gone: its box (x, z, half width, half depth), and how far gone (0..1). */
+  readonly gone = [0, 0, 0, 0]; much = 0;
   constructor(material: Material) { super(material, PLUGIN, 285, { FEL_SEE: false }); this.registerForExtraEvents = true; }
   get isEnabled(): boolean { return this.on; }
   set isEnabled(v: boolean) { if (this.on === v) return; this.on = v; this.markAllDefinesAsDirty(); this._enable(v); }
@@ -44,25 +47,26 @@ export class SeeThroughPlugin extends MaterialPluginBase {
     if (lang === ShaderLanguage.WGSL || shaderType !== 'fragment') return null;
     return { CUSTOM_FRAGMENT_MAIN_BEGIN: `
       #ifdef FEL_SEE
-      if (felSeeA.w > 0.0 && vPositionW.y > felSeeB.y - 1.0) {
-        vec2 felSd = felSeeB.xz - felSeeA.xz; vec2 felSp = vPositionW.xz - felSeeA.xz; float felSu = dot(felSp, felSd) / max(dot(felSd, felSd), 0.01);
-        if (felSu > 0.0 && felSu < 1.0) {
-          float felSr = mix(${SEE.atEye.toFixed(2)}, ${SEE.atPlayer.toFixed(2)}, felSu);
-          float felSg = (1.0 - smoothstep(felSr * 0.7, felSr, length(felSp - felSd * felSu))) * (1.0 - smoothstep(0.88, 1.0, felSu)) * felSeeA.w;
-          if (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) < felSg * ${(1 - SEE.left).toFixed(2)}) discard;
-        }
-      }
+      if (felSeeB.x > 0.0 && vPositionW.y > 0.1 && abs(vPositionW.x - felSeeA.x) < felSeeA.z && abs(vPositionW.z - felSeeA.y) < felSeeA.w
+        && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) < felSeeB.x) discard;
       #endif` };
   }
-  hardBindForSubMesh(ubo: UniformBuffer, _scene: Scene, _engine: AbstractEngine, subMesh: SubMesh): void {
+  hardBindForSubMesh(ubo: UniformBuffer, _scene: Scene, _engine: AbstractEngine, _subMesh: SubMesh): void {
     if (!this.on) return;
-    ubo.updateFloat4('felSeeA', AIM.ex, AIM.ey, AIM.ez, HOW.get(subMesh.getMesh())?.way ?? 0); ubo.updateFloat4('felSeeB', AIM.cx, AIM.cy, AIM.cz, 0);
+    ubo.updateFloat4('felSeeA', this.gone[0], this.gone[1], this.gone[2], this.gone[3]); ubo.updateFloat4('felSeeB', this.much, 0, 0, 0);
   }
 }
 RegisterClass('BABYLON.SeeThroughPlugin', SeeThroughPlugin);
 
-/** This mesh gives way when it stands between the camera and the player: `way` 1 = fully, 0 = not (to be written by its owner). */
-export function seeThrough(mesh: AbstractMesh, mat: Material, way = 1): { way: number } {
-  const p = (mat.pluginManager?.getPlugin(PLUGIN) as SeeThroughPlugin | null) ?? new SeeThroughPlugin(mat); p.isEnabled = true;
-  const h = HOW.get(mesh) ?? { way }; h.way = way; HOW.set(mesh, h); return h;
+/** These things of a merged mesh fade when they stand between the camera and the player. `sync` once a frame; `hidden` while one is not whole. */
+export function seeThrough(_mesh: AbstractMesh, mat: Material, things: readonly Thing[]): { sync(dt: number): void; hidden(): boolean } {
+  const p = (mat.pluginManager?.getPlugin(PLUGIN) as SeeThroughPlugin | null) ?? new SeeThroughPlugin(mat); p.isEnabled = true; let of: Thing | null = null;
+  return {
+    sync(dt) {
+      const stays = !!of && between(of, SEE.near + SEE.hold);
+      p.much = Math.min(1, Math.max(0, p.much + (stays ? dt : -dt) / SEE.sec));
+      if (p.much <= 0) { of = things.find((t) => between(t, SEE.near)) ?? null; if (of) { p.gone[0] = of.x; p.gone[1] = of.z; p.gone[2] = of.w; p.gone[3] = of.d; } }
+    },
+    hidden: () => p.much > 0,
+  };
 }

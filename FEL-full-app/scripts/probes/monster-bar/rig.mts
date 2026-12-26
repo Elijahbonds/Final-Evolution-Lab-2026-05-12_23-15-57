@@ -22,6 +22,10 @@ const TAKE = `(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(), A 
     fast(n, until) { e.setHardwareScalingLevel(12); let i = 0; for (; i < n; i++) { M.frame(); if (until && until(M)) break; } e.setHardwareScalingLevel(M.scale); return i; },
     brain() { const g = Map.prototype.get; let b = null; Map.prototype.get = function (k) { const v = g.call(this, k); if (v && v.brain) b = v.brain; return v; }; try { M.tell(); } finally { Map.prototype.get = g; } return b; },
     next(id) { const b = M.brain(); if (b) b.forced = b.attacks.find((x) => x.id === id) || null; },
+    /** The player's body as it is drawn: his state, how high his root is, which clips play on him, and how high his hips, head and feet are. */
+    me() { const p = M.h.player, all = s.transformNodes.filter((n) => /hips$/i.test(n.name)).map((n) => ({ n, w: n.computeWorldMatrix(true).getTranslation() })).sort((a, b) => Math.hypot(a.w.x - p.pos.x, a.w.z - p.pos.z) - Math.hypot(b.w.x - p.pos.x, b.w.z - p.pos.z))[0]; if (!all) return null;
+      const kin = all.n.getChildTransformNodes(false), y = (re) => { const k = kin.filter((n) => re.test(n.name)).map((n) => n.computeWorldMatrix(true).getTranslation().y); return k.length ? +Math.min(...k).toFixed(2) : null; }, mine = new Set([all.n, ...kin]);
+      return { state: p.state, sec: +(p.stateSec || 0).toFixed(2), stun: +(p.stunSec || 0).toFixed(2), y: +p.pos.y.toFixed(2), ground: p.grounded, hips: +all.w.y.toFixed(2), head: y(/head$/i), foot: y(/(foot|toe\w*)$/i), clips: s.animationGroups.filter((g) => g.isPlaying && g.targetedAnimations.some((t) => mine.has(t.target))).map((g) => { const a = g.animatables[0]; return g.name + ' ' + (a ? a.masterFrame.toFixed(0) + '/' + g.to.toFixed(0) + ' w' + (a.weight ?? 1).toFixed(2) : ''); }) }; },
     still() { ms = 0.01; s.render(); ms = 1000 / 30; },
     near(ex, ey, ez, ty) { const f = M.foe() || M.last; if (!f) return () => {}; M.last = f; const c = s.activeCamera, y = f.facingYaw, X = new c.position.constructor(f.pos.x + Math.cos(y) * ex + Math.sin(y) * ez, f.pos.y + ey, f.pos.z - Math.sin(y) * ex + Math.cos(y) * ez), keep = [c.position.clone(), c.fov, c.rotationQuaternion && c.rotationQuaternion.clone(), c.rotation.clone()]; c.position.copyFrom(X); c.setTarget(new X.constructor(f.pos.x, f.pos.y + ty, f.pos.z)); c.fov = 0.62; M.still(); return () => { c.position.copyFrom(keep[0]); c.fov = keep[1]; c.rotation.copyFrom(keep[3]); if (keep[2]) c.rotationQuaternion = keep[2]; }; } };
   return A.state(); })()`;
@@ -47,7 +51,7 @@ async function boot(v: string, feel: Record<string, number>): Promise<{ page: Pa
 const shot = (page: Page, name: string) => page.screenshot({ path: path.join(OUT, `${name}.jpg`), type: 'jpeg', quality: 88, timeout: 120000 });
 /** The player walks up to it and stands off `m` metres in front, the camera behind him. */
 const stand = (m: number) => `(() => { const M = window.__M, f = M.foe(), p = M.h.player; const y = Math.atan2(p.pos.x - f.pos.x, p.pos.z - f.pos.z); p.pos.x = f.pos.x + Math.sin(y) * ${m}; p.pos.z = f.pos.z + Math.cos(y) * ${m}; p.facingYaw = y + Math.PI; })()`;
-const SEE = `(() => { const M = window.__M, f = M.foe(), t = M.tell(), p = M.h.player; return { beat: M.A.state().beat, foe: f && { hp: f.stats.hp.cur, x: +f.pos.x.toFixed(2), z: +f.pos.z.toFixed(2), v: +Math.hypot(f.vel.x, f.vel.z).toFixed(2), stun: f.stunSec }, tell: t && [t.attackId, t.phase, +t.t01.toFixed(2)], p: [+p.pos.x.toFixed(1), +p.pos.z.toFixed(1)], paused: M.A.session.paused }; })()`;
+const SEE = `(() => { const M = window.__M, f = M.foe(), t = M.tell(), p = M.h.player; return { beat: M.A.state().beat, foe: f && { hp: f.stats.hp.cur, x: +f.pos.x.toFixed(2), z: +f.pos.z.toFixed(2), v: +Math.hypot(f.vel.x, f.vel.z).toFixed(2), stun: f.stunSec }, tell: t && [t.attackId, t.phase, +t.t01.toFixed(2)], p: [+p.pos.x.toFixed(1), +p.pos.z.toFixed(1)], me: window.__M.me(), paused: M.A.session.paused }; })()`;
 try {
   for (const v of (E.VIEWS ?? 'desktop').split(',')) for (const side of SIDES) {
     const t0 = Date.now(), { page, errs, done } = await boot(v, side.feel), tag = `${v}-${side.name}`; page.setDefaultTimeout(600000);
@@ -79,6 +83,18 @@ try {
       for (const [n, go, back] of off) { await page.evaluate(`(() => { const s = window.__M.s, c = s.activeCamera; ${go}; s.render(); s.render(); })()`); await lum(n); await page.evaluate(`(() => { const s = window.__M.s, c = s.activeCamera; ${back}; s.render(); })()`); }
       await done(); continue;
     }
+    if (JOB === 'down') {   // the player knocked down: which clip, and where it puts him, frame after frame
+      for (const [n, go] of [['stunned', 'p.stunSec = 1.6'], ['ko', 'p.stats.hp.cur = 0; M.safe = false']]) { await page.evaluate(`(() => { const M = window.__M, p = M.h.player; ${go}; })()`); for (let i = 0; i < 12; i++) { await page.evaluate('window.__M.fast(4)'); console.log(tag, n, i, JSON.stringify(await page.evaluate('window.__M.me()'))); if (i % 4 === 3) await shot(page, `${tag}-down-${n}-${i}`); } await page.evaluate('window.__M.fast(60)'); }
+      await done(); continue;
+    }
+    if (JOB === 'cost') {   // what a played frame costs (its step, its draw, and a pixel read back so the draw is waited for), ms. DEMO=1: the story's driver walks the same path every time; `end` shows it did
+      await page.evaluate(`window.__M.fast(2400, (M) => { const f = M.foe(), p = M.h.player; return !!f && Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) < ${Number(E.FROM ?? 20)}; })`);
+      const ms = await page.evaluate(`(async () => { const M = window.__M, e = M.s.getEngine(), gl = e._gl, px = new Uint8Array(4), out = []; e.setHardwareScalingLevel(M.scale * ${Number(E.RASTER ?? 2)});
+        const one = () => { const t = performance.now(); M.frame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; }; for (let i = 0; i < 10; i++) one();
+        for (let i = 0; i < ${Number(E.FRAMES ?? 200)}; i++) { out.push(one()); if (i % 5 === 4) await new Promise((r) => setTimeout(r, 5)); } const S = [...out].sort((a, b) => a - b), at = (k) => +S[Math.min(S.length - 1, Math.floor(S.length * k))].toFixed(1), f = M.foe(), p = M.h.player;
+        return { mid: at(0.5), p95: at(0.95), low: at(0.1), n: S.length, end: [f && +f.stats.hp.cur.toFixed(1), +p.stats.hp.cur.toFixed(1), +p.pos.x.toFixed(2), +p.pos.z.toFixed(2)] }; })()`);
+      console.log(tag, 'COST', JSON.stringify(ms)); await done(); continue;
+    }
     if (JOB === 'film') {   // DEMO=1: the story's own driver plays, through the real inputs (AdventureMode ?demo=1); nothing is placed, forced or healed. STEP game frames (30 a second) to a picture
       const n = Number(E.FRAMES ?? 420), step = Number(E.STEP ?? 2), from = Number(E.FROM ?? 20), dir = path.join(OUT, `${tag}-film`); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
       console.log(tag, 'walked for', await page.evaluate(`window.__M.fast(2400, (M) => { const f = M.foe(), p = M.h.player; return !!f && Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) < ${from}; })`), 'frames');
@@ -102,6 +118,13 @@ try {
     await page.evaluate('window.__M.fast(24, (M) => !!M.tell())'); await page.evaluate('window.__M.foe().stats.hp.cur -= 12'); await page.evaluate('window.__M.fast(3)');   // its last recovery first, so the flinch is seen on its own
     await both('6-hurt');
     await page.evaluate('window.__M.foe().stunSec = 2'); await page.evaluate('window.__M.fast(16)'); await both('7-open');
+    if (E.UP) {   // thrown up as the fight's own launch does it, seen going up, at the top, and as it comes down
+      await page.evaluate('window.__M.fast(90, (M) => !(M.foe().stunSec > 0))'); await page.evaluate(stand(4)); await page.evaluate(`(() => { const f = window.__M.foe(); f.vel.y = ${Number(E.UP)}; f.grounded = false; f.stunSec = 1.2; })()`);
+      await page.evaluate('window.__M.fast(5)'); await both('A-up'); await page.evaluate('window.__M.fast(60, (M) => M.foe().vel.y <= 0)'); await both('B-top'); await page.evaluate('window.__M.fast(90, (M) => M.foe().grounded)'); await page.evaluate('window.__M.fast(3)'); await both('C-land'); await page.evaluate('window.__M.fast(9)'); await both('D-after');
+      await page.evaluate('window.__M.fast(60)'); await page.evaluate(stand(2)); await page.evaluate('window.__M.next("brute.overhead")'); await page.evaluate('window.__M.fast(150, (M) => !!M.tell())'); await page.evaluate('window.__M.fast(40, (M) => { const t = M.tell(); return !t || t.t01 > 0.9; })'); await both('E-over-you');
+      await page.evaluate('window.__M.fast(60, (M) => !M.tell())'); await page.evaluate('window.__M.foe().stats.hp.cur = 0'); for (const [n, k] of [['F-beaten', 4], ['G', 5], ['H', 6], ['I', 8]] as const) { await page.evaluate(`window.__M.fast(${k})`); await both(n); }
+      await done(); continue;
+    }
     await page.evaluate('window.__M.foe().stats.hp.cur = 0'); await page.evaluate('window.__M.fast(26)'); await both('8-beaten'); await page.evaluate('window.__M.fast(40)').catch(() => {}); await both('9-out');
     facts.push({ tag, errs, sec: Math.round((Date.now() - t0) / 1000) }); fs.writeFileSync(path.join(OUT, 'facts.json'), JSON.stringify(facts, null, 1)); await done();
   }

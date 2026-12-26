@@ -24,9 +24,13 @@ import { motionPolicy } from '@/lib/a11y/reducedMotion';
 import type { AdventureActor } from '../adventure/contracts';
 import type { PlaceholderBody } from '../adventure/world/view';
 import type { FoeTellSource } from '../adventure/world/foeBodies';
+import { attachContactShadow } from '../visual/contactShadow';
+import { crumble, crumbleSec } from './crumble';
+import { EffectsKit } from '../visual/EffectsKit';
 import { keepOutOfCornerDark } from './cornerDark';
 import { loadCreature, type LoadedCreature } from './creatureLoader';
 import type { GateRules } from './creatureGate';
+import { mountPack, type MonsterPack } from './monsterPack';
 import { LOOK_COMPUTER, LOOK_PHONE, stormWaterOn, STORM_TIME_WRAP, type StormGlow } from './stormWater';
 import { CLIP_FPS, MonsterMotion, STRIDE, addPose, lidAt, mixPose, sampleClip, type Clip, type MotionSpec } from './monsterMotion';
 
@@ -42,6 +46,12 @@ export interface MonsterFile {
   motion: Omit<MotionSpec, 'sec'>;
   /** It gets up when the player is this near (m). The fight's own notice range is untouched. */
   wakeM: number;
+  /** Drawn no nearer to the player than this (m): it leans over him and would hide him. The fight's own place is untouched. */
+  stanceM?: number;
+  /** Beaten, it comes apart into these (bones; crumble.ts) and the court takes them. None: it goes under whole. */
+  pieces?: readonly string[];
+  /** The soft dark under its feet (m across, how dark; visual/contactShadow.ts, one shared draw on a phone). None for what hangs in the air. */
+  ground?: { diameter: number; strength: number };
   /** Half the width and depth the clips reach, and how high (m): the box the camera's culling reads. */
   reach: { side: number; up: number };
   /** The storm answers it: how much a rise, a landed blow and the fall light the storm's wall (0 = not at all). */
@@ -52,7 +62,7 @@ const CLIPS = ['idle', 'move', 'wake', 'hit', 'open', 'defeat'], small = (id: st
 /** A shower that moved into a lost shoe. It hops. */
 const DRIZZLE: MonsterFile = {
   id: 'drizzle', lods: small('drizzle'), rules: { prefix: 'drizzle', maxBones: 70, clips: [...CLIPS, 'attack'], morphs: [], maxMaterials: 1, maxTriangles: 8000 },
-  motion: { attacks: { 'swarm.nip': { clip: 'attack', tell: 0.4, land: 0 } }, strideM: 1, riseAt: 0.62, fallAt: 0.72 }, wakeM: 22, reach: { side: 1, up: 1.6 }, storm: {},
+  motion: { attacks: { 'swarm.nip': { clip: 'attack', tell: 0.4, land: 0 } }, strideM: 1, riseAt: 0.62, fallAt: 0.72 }, wakeM: 22, ground: { diameter: 1.1, strength: 0.6 }, reach: { side: 1, up: 1.6 }, storm: {},
 };
 /** An umbrella that got away. It beats, and folds shut to dive. */
 const GUST: MonsterFile = {
@@ -69,14 +79,16 @@ export const MONSTER_FILES: Readonly<Record<string, MonsterFile>> = {
   'mid.downpour': {
     id: 'downpour',
     lods: ['/models/story/downpour.glb', '/models/story/downpour.lod1.glb'],
-    rules: { prefix: 'downpour', maxBones: 70, clips: ['idle', 'move', 'wake', 'attack_overhead', 'attack_sweep', 'hit', 'open', 'defeat'], morphs: [], maxMaterials: 1, maxTriangles: 40000 },
+    rules: { prefix: 'downpour', maxBones: 70, clips: ['idle', 'move', 'wake', 'attack_overhead', 'attack_sweep', 'hit', 'open', 'air', 'land', 'defeat'], morphs: [], maxMaterials: 1, maxTriangles: 40000 },
     motion: {
       attacks: { 'brute.overhead': { clip: 'attack_overhead', tell: 0.7, land: 0.88 }, 'brute.sweep': { clip: 'attack_sweep', tell: 0.55, land: 0 } },
       strideM: 2.646, riseAt: 1.55, fallAt: 0.68,
     },
-    wakeM: 30,
+    pieces: ['Hips', 'Chest', 'ShoulderR', 'UpperR', 'ForeR', 'FistR', 'ShoulderL', 'UpperL', 'ForeL', 'FistL', 'ThighR', 'ShinR', 'FootR', 'ThighL', 'ShinL', 'FootL', 'Neck1', 'Ball', 'SlabA', 'SlabB', 'SlabC'],
+    stanceM: 1.8,
+    wakeM: 30, ground: { diameter: 3.6, strength: 0.75 },
     reach: { side: 2.6, up: 4 },
-    storm: { rise: 1, land: 0.55, fall: 0.35 },
+    storm: { rise: 1, land: 0.55, slam: 0.4, fall: 0.35 },
   },
   'storm.drizzle.1': DRIZZLE, 'storm.drizzle.2': DRIZZLE, 'storm.drizzle.3': DRIZZLE, 'storm.gust.1': GUST,
   'debris.1': SKITTER, 'debris.2': SKITTER, 'debris.3': SKITTER,
@@ -134,8 +146,11 @@ const STORM_FADE_SEC = 0.35, STORM_GAIN = 0.42;
 
 /** Beaten, it finishes its own clip even when the story has already moved on, then goes back into the court: how long that takes (s) and how deep (m). [new, this lane; looks only] */
 const SINK_SEC = 0.9, SINK_M = 2.6;
-/** In the player's way: how fast it drops flat (s), how flat (of its height), and how fast what is left goes under (s). [new, this lane; looks only] */
-const FLAT_SEC = 0.26, FLAT = 0.1, GONE_SEC = 0.16;
+/** In the player's way and whole (a small one): how fast the court takes it (s). How fast the water stops when a body comes apart (s). How quickly a stance gives way to the player (per s). [new, this lane; looks only] */
+const GONE_SEC = 0.34, DRY_SEC = 0.1, STANCE_EASE = 9;
+
+/** Dust where a heavy body came down (the fight's own pool). A picture without it is not worth a body lost: no canvas, no dust. */
+function puff(scene: Scene, at: Vector3, big: number): void { try { EffectsKit.burst(scene, at, 'dust', big); } catch { /* headless */ } }
 
 /** Does it stand between the camera and the player? The story moves on, and turns the camera, the moment a foe is beaten. */
 export function inTheWay(cam: { x: number; z: number }, player: { x: number; z: number }, body: { x: number; z: number }, wide: number): boolean {
@@ -153,10 +168,11 @@ export interface MonsterOneBody extends PlaceholderBody {
 
 function wear(scene: Scene, f: MonsterFile, r: Ready, a: AdventureActor, tell: FoeTellSource | null | undefined, player: (() => { x: number; z: number }) | undefined, done: () => void): MonsterOneBody {
   const root = new TransformNode(`adv_${a.id}`, scene), pose = new TransformNode(`adv_${a.id}_pose`, scene);
+  root.position.set(a.pos.x, a.pos.y, a.pos.z); if (f.ground) attachContactShadow(scene, root, f.ground);
   pose.parent = root; r.creature.root.parent = root; r.creature.root.setEnabled(true);
   const seed = Math.floor(seedOf(a.id) * 97), motion = new MonsterMotion(r.spec, seedOf(a.id)), n = r.rest.length, now = new Float32Array(n), walk = new Float32Array(n), flinch = new Float32Array(n), old = new Float32Array(n);
   const at = (s: string) => r.nodes.findIndex((x) => x.name === `${f.id}_${s}`) * STRIDE, fx = at('Fx'), lids = [at('EyeL'), at('EyeR')].filter((i) => i >= 0);
-  now.set(r.rest); let fade = 0, fadeOf = 1, yaw = a.facingYaw, t = 0, flash = 0, gone = false, leaving = false, clear = false, flat = 0, sunk = 0, floor = 0;
+  now.set(r.rest); let fade = 0, fadeOf = 1, yaw = a.facingYaw, t = 0, flash = 0, gone = false, leaving = false, clear = false, sunk = 0, floor = 0, apart: ((t: number) => void) | null = null, back = 0;
   // the storm's wall round the court (world/ch2/view.ts): it lights softly when the body rises and when a blow lands
   let wall: { m: StandardMaterial; own: Color3 } | null = null;
   const stormWall = () => { if (!wall) { const m = scene.getMaterialByName('ch2_storm_mat') as StandardMaterial | null; if (m?.emissiveColor) wall = { m, own: m.emissiveColor.clone() }; } return wall; };
@@ -173,17 +189,24 @@ function wear(scene: Scene, f: MonsterFile, r: Ready, a: AdventureActor, tell: F
     const at2 = player?.(), told = tell ? tell(a.id) : null, was = yaw;
     yaw = root.rotation.y;   // as it is drawn (host/foeFacing.ts), so its feet step when it is turned
     const turn = Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was)) / dt;
-    const o = motion.step({ dt, speed: Math.hypot(a.vel?.x ?? 0, a.vel?.z ?? 0), turn, hp: a.stats?.hp?.cur ?? 1, stunned: (a.stunSec ?? 0) > 0, near: at2 ? Math.hypot(at2.x - a.pos.x, at2.z - a.pos.z) < f.wakeM : true, tell: told });
+    const o = motion.step({ dt, speed: Math.hypot(a.vel?.x ?? 0, a.vel?.z ?? 0), turn, hp: a.stats?.hp?.cur ?? 1, stunned: (a.stunSec ?? 0) > 0, air: !!f.stanceM && a.grounded === false, near: at2 ? Math.hypot(at2.x - a.pos.x, at2.z - a.pos.z) < f.wakeM : true, tell: told });
+    if (o.moments.includes('slam')) puff(scene, new Vector3(a.pos.x, a.pos.y + 0.1, a.pos.z), 1.8);
     if (o.moments.length && motionPolicy().flash) for (const m of o.moments) flash = Math.max(flash, f.storm[m] ?? 0);   // reduced motion: the wall stays dark
     if (flash > 0) { const w = stormWall(); flash = flash > 0.01 ? flash * Math.exp(-dt / STORM_FADE_SEC) : 0; if (w) w.m.emissiveColor.set(w.own.r + flash * STORM_GAIN, w.own.g + flash * STORM_GAIN * 1.05, w.own.b + flash * STORM_GAIN * 1.2); }
     r.water.time = (r.water.time + dt) % STORM_TIME_WRAP;
+    if (f.stanceM && !leaving && !apart && (a.stats?.hp?.cur ?? 1) > 0) {   // it leans back from the player it would stand over
+      const dx = at2 ? a.pos.x - at2.x : 0, dz = at2 ? a.pos.z - at2.z : 0, d = Math.hypot(dx, dz), want = at2 && d > 0.05 ? Math.max(0, f.stanceM - d) : 0;
+      back += (want - back) * (1 - Math.exp(-STANCE_EASE * dt)); if (d > 0.05) { root.position.x = a.pos.x + (dx / d) * back; root.position.z = a.pos.z + (dz / d) * back; }
+    }
     if (leaving) {
       if (!clear && at2 && scene.activeCamera) clear = inTheWay(scene.activeCamera.globalPosition, at2, root.position, f.reach.side);
-      if (clear) {   // it must never hide the player: its stones drop flat, and the court takes them at once
-        flat = Math.min(1, flat + dt / FLAT_SEC); const low = 1 - (1 - FLAT) * flat * flat, wide = 1 + 0.12 * flat; root.scaling.set(wide, low, wide);
-        if (flat >= 1) { sunk += dt / GONE_SEC; if (sunk >= 1) { end(); return; } root.position.y = floor - f.reach.up * FLAT * sunk; }
-      } else if (o.t >= r.spec.sec.defeat) { sunk += dt / SINK_SEC; if (sunk >= 1) { end(); return; } root.position.y = floor - SINK_M * sunk * sunk; }
+      if (f.pieces && (clear || o.t >= r.spec.sec.defeat)) {   // it must never hide the player: at once when it would, else once it has fallen
+        const c = scene.activeCamera?.globalPosition, p = at2 ?? root.position, dx = c ? p.x - c.x : 0, dz = c ? p.z - c.z : 1, l = Math.hypot(dx, dz) || 1;
+        apart = crumble(r.nodes, new Set(f.pieces.map((n) => `${f.id}_${n}`)), root.position, { x: dz / l, z: -dx / l }, floor); leaving = false; sunk = 0;
+        puff(scene, new Vector3(root.position.x, floor + 0.3, root.position.z), 2.2);
+      } else if (clear || o.t >= r.spec.sec.defeat) { sunk += dt / (clear ? GONE_SEC : SINK_SEC); if (sunk >= 1) { end(); return; } root.position.y = floor - (clear ? f.reach.up : SINK_M) * sunk * sunk; }
     }
+    if (apart) { sunk += dt; r.water.thin = Math.max(r.water.thin, Math.min(1.4, r.water.thin + (dt / DRY_SEC) * 1.4)); r.water.ball *= Math.exp(-5 * dt); r.water.eyes = 0; if (sunk >= crumbleSec(0.7)) { end(); return; } apart(sunk); return; }
     if (!root.isEnabled()) return;
     if (o.fade > 0) { old.set(now); fade = fadeOf = o.fade; }
     const clip = r.clips.get(o.clip); if (!clip) return;
@@ -201,8 +224,8 @@ function wear(scene: Scene, f: MonsterFile, r: Ready, a: AdventureActor, tell: F
     if (fx >= 0) { const g = r.water; g.ball = p[fx + 4]; g.eyes = p[fx + 5]; g.thin = p[fx + 6]; }
   }, undefined, true);
   return {
-    root, pose, meshes: [r.mesh], motion, end, leaving: () => leaving,
-    dispose() { if ((a.stats?.hp?.cur ?? 1) > 0 || !root.isEnabled()) end(); else if (!leaving && !gone) { leaving = true; floor = root.position.y; } },
+    root, pose, meshes: [r.mesh], motion, end, leaving: () => leaving || !!apart,
+    dispose() { if ((a.stats?.hp?.cur ?? 1) > 0 || !root.isEnabled()) end(); else if (!leaving && !apart && !gone) { leaving = true; floor = root.position.y; } },
   };
 }
 
@@ -226,6 +249,12 @@ export function mountMonsterOne(scene: Scene, o: { phone: boolean; shadow?: (m: 
   const worn = new Map<string, MonsterOneBody>();
   let over = false;
   const baked = new Set<unknown>(), dark = o.phone ? null : keepOutOfCornerDark(scene, (m) => baked.has(m));
+  const packs = new Map<string, MonsterPack | null>();   // on a phone, a kind that comes in several is one skinned draw (monsterPack.ts)
+  const join = async (f: MonsterFile, r: Ready) => {
+    const fresh = !packs.has(f.id); if (fresh) packs.set(f.id, mountPack(scene, `pack_${f.id}`, { mesh: r.mesh, skeleton: r.creature.skeleton!, water: r.water }, Object.values(files).filter((x) => x.id === f.id).length, f.reach.side, f.reach.up));
+    packs.get(f.id)?.add({ mesh: r.mesh, skeleton: r.creature.skeleton!, water: r.water });
+    const m = fresh ? packs.get(f.id)?.mesh : null; if (m) await m.material!.forceCompilationAsync(m).catch(() => {});
+  };
   const fetchOne = async (id: string, f: MonsterFile) => {
     let c: LoadedCreature | null = null;
     try {
@@ -233,6 +262,8 @@ export function mountMonsterOne(scene: Scene, o: { phone: boolean; shadow?: (m: 
       if (over || scene.isDisposed) { c.dispose(); return; }
       const r = prepare(scene, f, c, [...ready].find(([k]) => files[k].id === f.id)?.[1], o.phone);
       await r.mesh.material!.forceCompilationAsync(r.mesh).catch(() => {});   // its shader now, not on the frame it steps out
+      if (over || scene.isDisposed) { c.dispose(); return; }
+      if (o.phone) await join(f, r);
       if (over || scene.isDisposed) { c.dispose(); return; }
       ready.set(id, r); baked.add(r.mesh); state[id] = 'ready';
     } catch (e) {
@@ -250,6 +281,6 @@ export function mountMonsterOne(scene: Scene, o: { phone: boolean; shadow?: (m: 
       catch (e) { state[a.id] = 'failed'; console.warn('[FEL-MONSTER]', f.id, 'the stand-in instead:', e); return null; }
     },
     late: (id) => state[id] === 'ready',
-    dispose() { over = true; dark?.dispose(); for (const b of [...worn.values()]) b.end(); for (const r of ready.values()) r.creature.dispose(); ready.clear(); },
+    dispose() { over = true; dark?.dispose(); for (const p of packs.values()) p?.dispose(); packs.clear(); for (const b of [...worn.values()]) b.end(); for (const r of ready.values()) r.creature.dispose(); ready.clear(); },
   };
 }

@@ -4767,9 +4767,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The storm wall is drawn behind the fight only, no longer between you and it, the court is wet and catches a low cool light from behind the foe, and the stand-ins get a cool edge. No lamp and no draw added; the red wind-up marks stay the brightest thing on the floor. Works with either body.',
   },
   {
-    id: 'story.seeThrough', label: 'Story: a hoop post between the camera and you is drawn see-through (1) / it hides you (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    id: 'story.seeThrough', label: 'Story: a hoop between the camera and you fades out (1) / it hides you (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
     source: 'lib/babylon/adventure/host/seeThrough.ts STORY_SEE_THROUGH',
-    hint: 'On the Chapter 2 courts the camera can sit behind a hoop and lose you behind its post. With this on, what stands between the camera and you is drawn with fine holes. The camera, the hoop and the shots are unchanged.',
+    hint: 'On the Chapter 2 courts the camera can sit behind a hoop and lose you behind its post. With this on, a hoop between the camera and you fades out and comes back when the way is clear. The camera, the hoop and the shots are unchanged.',
   },
   {
     id: 'story.foeFacing', label: 'Story: a foe you hit is drawn facing who it is fighting (1) / turned the way it was pushed (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',

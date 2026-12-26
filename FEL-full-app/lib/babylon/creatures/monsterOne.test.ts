@@ -49,7 +49,7 @@ describe('the shipped files', () => {
   });
 });
 
-const SPEC: MotionSpec = { ...MONSTER_FILES['mid.downpour'].motion, sec: { idle: 4, move: 0.92, wake: 2.6, attack_overhead: 2.1, attack_sweep: 1.75, hit: 0.5, open: 1.6, defeat: 2.9 } };
+const SPEC: MotionSpec = { ...MONSTER_FILES['mid.downpour'].motion, sec: { idle: 4, move: 0.92, wake: 2.6, attack_overhead: 2.1, attack_sweep: 1.75, hit: 0.5, open: 1.6, air: 1.5, land: 0.8, defeat: 2.9 } };
 const IN = (o: Partial<MotionInput> = {}): MotionInput => ({ dt: 1 / 60, speed: 0, turn: 0, hp: 320, stunned: false, tell: null, ...o });
 const up = () => { const m = new MonsterMotion(SPEC); for (let i = 0; i < 200; i++) m.step(IN()); return m; };
 
@@ -80,6 +80,13 @@ describe('the motion', () => {
     const m = up(); for (let i = 0; i < 20; i++) m.step(IN({ tell: { attackId: 'brute.sweep', phase: 'windup', t01: i / 33 } }));
     expect(m.step(IN({ stunned: true })).clip).toBe('open'); for (let i = 0; i < 5; i++) m.step(IN({ stunned: true })); expect(m.step(IN()).clip).toBe('idle');
     expect(m.step(IN({ tell: { attackId: 'brute.overhead', phase: 'windup', t01: 0.1 } })).clip).toBe('attack_overhead');
+  });
+  it('thrown up it hangs in its own clip whatever else goes on, comes down hard once, gathers itself, then stands', () => {
+    const m = up(), said: string[] = [], go = (n: number, x: Partial<MotionInput>) => { for (let i = 0; i < n; i++) { m.step(IN(x)); said.push(...m.out.moments); } };
+    go(20, { air: true, stunned: true }); expect(m.out.clip).toBe('air'); expect(m.out.t).toBeCloseTo(19 / 60, 5); go(200, { air: true, stunned: true }); expect(m.out.t).toBeLessThanOrEqual(SPEC.sec.air); expect(said).toEqual([]);
+    go(5, { stunned: true }); expect(m.out.clip).toBe('land'); expect(said).toEqual(['slam']); go(50, { stunned: true }); expect(m.out.clip).toBe('open'); go(5, {}); expect(m.out.clip).toBe('idle');
+    go(4, { air: true }); go(1, {}); go(1, { tell: { attackId: 'brute.sweep', phase: 'windup', t01: 0.1 } }); expect(m.out.clip).toBe('attack_sweep');   // its own blow does not wait
+    const small = new MonsterMotion({ ...SPEC, sec: { ...SPEC.sec, air: 0 } }); for (let i = 0; i < 200; i++) small.step(IN()); small.step(IN({ air: true })); expect(small.out.clip).toBe('idle');   // no such clip: as it was
   });
   it('the walk is paced by the ground, not by time: a planted foot stays put', () => {
     const run = (dt: number) => { const m = up(); let d = 0, turns = 0, last = m.out.walkT; for (let i = 0; i < 3 / dt; i++) { const o = m.step(IN({ dt, speed: 2.8 })); d += 2.8 * dt; if (o.walkT < last) turns++; last = o.walkT; } return (turns * SPEC.sec.move + last) / SPEC.sec.move * SPEC.strideM / d; };
@@ -125,8 +132,8 @@ describe('the bodies (art.monsterOne)', () => {
     const c = actor(id), d = all.take(c)!; tick(2); c.stats.hp.cur = 0; tick(4); d.dispose(); expect([d.leaving(), d.root.isDisposed()]).toEqual([true, false]); tick(60); expect(d.motion.out.clip).toBe('defeat'); expect(d.root.isDisposed()).toBe(false);
     tick(300); expect(d.root.isDisposed()).toBe(true); expect(all.state[id]).toBe('ready');
     const e = actor(id), g = all.take(e)!; e.stats.hp.cur = 0; tick(4); g.dispose(); const again = all.take(actor(id)); expect(g.root.isDisposed()).toBe(true); expect(again).not.toBeNull(); again!.end();
-    // beaten between the camera and the player: it drops flat and is gone in half a second, never standing in front of him
-    new FreeCamera('c', new Vector3(0, 3, -6), s); s.activeCamera!.computeWorldMatrix(true); const k = actor(id), m = all.take(k, null, () => ({ x: 0, z: 4 }))!; tick(2); k.stats.hp.cur = 0; tick(1); m.dispose(); tick(18); expect(m.root.scaling.y).toBeLessThan(0.2); tick(12); expect(m.root.isDisposed()).toBe(true);
+    // beaten between the camera and the player: it comes apart and is gone in under a second, never standing in front of him
+    new FreeCamera('c', new Vector3(0, 3, -6), s); s.activeCamera!.computeWorldMatrix(true); const k = actor(id), m = all.take(k, null, () => ({ x: 0, z: 4 }))!; tick(2); k.stats.hp.cur = 0; tick(1); m.dispose(); tick(2); expect(m.leaving()).toBe(true); const fist = bone('FistR'), high = fist.computeWorldMatrix(true).getTranslation().y; tick(20); const now = fist.computeWorldMatrix(true).getTranslation(); expect(now.y).toBeLessThan(Math.max(0.2, high)); expect(now.y).toBeLessThan(0.3); tick(28); expect(m.root.isDisposed()).toBe(true);
     all.dispose(); s.dispose();
   }), 60000);
 

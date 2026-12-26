@@ -9,7 +9,7 @@
  *           and the game agree: change both or neither.
  *   ember   the baked glow is turned up and down by the clip (the ball burning brighter when the body is open), the eyes apart from it.
  *
- * TEXCOORD_1 = across, down; TEXCOORD_2 = thin, what the point is (0 stone, 1 water, 2 the ball, 3 an eye). No texture, no draw, no
+ * TEXCOORD_1 = across, down; TEXCOORD_2 = thin, what the point is (0 stone, 1 water, 2 the ball, 3 an eye; +4 a body in a pack). No texture, no draw, no
  * transparency (a cut-out writes depth, so nothing is sorted). WebGPU (WGSL): nothing is added, the water stays a plain pale film.
  */
 import { MaterialPluginBase, RegisterClass, ShaderLanguage } from '@babylonjs/core';
@@ -39,6 +39,8 @@ export const LOOK_PHONE: StormLook = { eyes: 1, fill: 0, rim: 1 }, LOOK_COMPUTER
 const REST: StormGlow = { time: 0, ball: 1, eyes: 1, thin: 0 };
 /** Each body's own light and water, by its mesh: bodies of one kind share one material (three of a swarm are one set of maps). */
 const GLOW = new WeakMap<AbstractMesh, StormGlow>();
+/** A pack (monsterPack.ts) is one mesh with several bodies: a light for each. */
+const PACK = new WeakMap<AbstractMesh, StormGlow[]>();
 
 const PLUGIN = 'FELStormWater';
 export class StormWaterPlugin extends MaterialPluginBase {
@@ -51,8 +53,8 @@ export class StormWaterPlugin extends MaterialPluginBase {
   isCompatible(): boolean { return true; }
   prepareDefines(defines: Record<string, unknown>): void { defines.FEL_STORM_WATER = this.on; }
   getUniforms(shaderLanguage?: ShaderLanguage): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
-    const ubo = [{ name: 'felStorm', size: 4, type: 'vec4' }, { name: 'felLook', size: 4, type: 'vec4' }];
-    return { ubo, fragment: shaderLanguage === ShaderLanguage.WGSL ? '' : '#ifdef FEL_STORM_WATER\nuniform vec4 felStorm;\nuniform vec4 felLook;\n#endif\n' };
+    const ubo = [{ name: 'felStorm', size: 4, type: 'vec4' }, { name: 'felLook', size: 4, type: 'vec4' }, { name: 'felStormB', size: 4, type: 'vec4' }, { name: 'felStormC', size: 4, type: 'vec4' }];
+    return { ubo, fragment: shaderLanguage === ShaderLanguage.WGSL ? '' : '#ifdef FEL_STORM_WATER\nuniform vec4 felStorm;\nuniform vec4 felLook;\nuniform vec4 felStormB;\nuniform vec4 felStormC;\n#endif\n' };
   }
   getCustomCode(shaderType: string, shaderLanguage?: ShaderLanguage): Nullable<Record<string, string>> {
     if (shaderLanguage === ShaderLanguage.WGSL) return null;
@@ -66,7 +68,7 @@ export class StormWaterPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_DEFINITIONS: `
         #if defined(FEL_STORM_WATER) && defined(UV2) && defined(UV3)
         varying vec4 vFelFlow;
-        float felWet = 0.0; float felFoam = 0.0;
+        float felWet = 0.0; float felFoam = 0.0; float felKind = 0.0; vec4 felS = vec4(0.0);
         float felH(vec2 p) { vec3 q = fract(vec3(p.x, p.y, p.x) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float felN(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(felH(i), felH(i + vec2(1.0, 0.0)), f.x), mix(felH(i + vec2(0.0, 1.0)), felH(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -74,8 +76,9 @@ export class StormWaterPlugin extends MaterialPluginBase {
       `,
       CUSTOM_FRAGMENT_MAIN_BEGIN: `
         #if defined(FEL_STORM_WATER) && defined(UV2) && defined(UV3)
-        if (vFelFlow.w > 0.5 && vFelFlow.w < 1.5) {
-          vec2 felP = vFelFlow.xy; float felT = felStorm.x; float felThin = max(vFelFlow.z + felStorm.w, 0.0);
+        float felWho = floor((vFelFlow.w + 0.5) / 4.0); felKind = vFelFlow.w - 4.0 * felWho; felS = felWho < 0.5 ? felStorm : (felWho < 1.5 ? felStormB : felStormC);   // which body of a pack
+        if (felKind > 0.5 && felKind < 1.5) {
+          vec2 felP = vFelFlow.xy; float felT = felS.x; float felThin = max(vFelFlow.z + felS.w, 0.0);
           float felFar = clamp(fwidth(felP.x) * 40.0, 0.0, 1.0);   // from far off the finest threads are smaller than a pixel: their average instead
           float felD = 0.52 * felN(vec2(felP.x * 26.0 + 40.0, felP.y * 2.2 - felT * 5.5 + 90.0))
             + 0.33 * mix(felN(vec2(felP.x * 61.0 + 9.0, felP.y * 5.0 - felT * 9.5 + 90.0)), 0.5, felFar)
@@ -93,9 +96,9 @@ export class StormWaterPlugin extends MaterialPluginBase {
         #if defined(FEL_STORM_WATER) && defined(UV2) && defined(UV3)
         float felOff = smoothstep(5.0, 14.0, distance(vEyePosition.xyz, vPositionW));   // the storm's wall stands between a far camera and the body
         if (felWet > 0.5) finalEmissive = (vec3(0.010, 0.025, 0.035) + felFoam * vec3(0.03, 0.04, 0.05)) * (1.0 + ${STORM_WATER_FAR.toFixed(2)} * felOff);
-        else finalEmissive *= felLook.x * (vFelFlow.w > 2.5 ? felStorm.z : mix(felStorm.y, felStorm.z, vFelFlow.w < 0.5 ? clamp(vFelFlow.z, 0.0, 1.0) : 0.0));
-        if (vFelFlow.w < 0.5) finalEmissive += surfaceAlbedo * vec3(0.72, 0.88, 1.0) * felLook.y;
-        if (vFelFlow.w < 1.5) { float felRim = 1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0);
+        else finalEmissive *= felLook.x * (felKind > 2.5 ? felS.z : mix(felS.y, felS.z, felKind < 0.5 ? clamp(vFelFlow.z, 0.0, 1.0) : 0.0));
+        if (felKind < 0.5) finalEmissive += surfaceAlbedo * vec3(0.72, 0.88, 1.0) * felLook.y;
+        if (felKind < 1.5) { float felRim = 1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0);
           finalEmissive += vec3(0.42, 0.62, 0.80) * felRim * felRim * felRim * (0.35 + 0.65 * clamp(normalW.y * 0.5 + 0.5, 0.0, 1.0)) * mix(${STORM_RIM_NEAR.toFixed(2)}, ${STORM_RIM_FAR.toFixed(2)}, felOff) * felLook.z; }
         #endif
       `,
@@ -103,7 +106,8 @@ export class StormWaterPlugin extends MaterialPluginBase {
   }
   hardBindForSubMesh(ubo: UniformBuffer, _scene: Scene, _engine: AbstractEngine, subMesh: SubMesh): void {
     if (!this.on) return;
-    const g = GLOW.get(subMesh.getMesh()) ?? REST; ubo.updateFloat4('felStorm', g.time, g.ball, g.eyes, g.thin); ubo.updateFloat4('felLook', this.look.eyes, this.look.fill, this.look.rim, 0);
+    const m = subMesh.getMesh(), k = PACK.get(m), g = k?.[0] ?? GLOW.get(m) ?? REST, b = k?.[1] ?? REST, c = k?.[2] ?? REST;
+    ubo.updateFloat4('felStorm', g.time, g.ball, g.eyes, g.thin); ubo.updateFloat4('felStormB', b.time, b.ball, b.eyes, b.thin); ubo.updateFloat4('felStormC', c.time, c.ball, c.eyes, c.thin); ubo.updateFloat4('felLook', this.look.eyes, this.look.fill, this.look.rim, 0);
   }
 }
 RegisterClass('BABYLON.StormWaterPlugin', StormWaterPlugin);   // a clone of the material builds its plugins again by name (clothSway.ts says why)
@@ -115,3 +119,5 @@ export function stormWaterOn(mesh: AbstractMesh, mat: Material, look?: StormLook
   const g = GLOW.get(mesh) ?? { ...REST }; GLOW.set(mesh, g);
   return g;
 }
+/** The lights of a pack's bodies, body k's at k: to be set to each body's own. */
+export function stormWaterPack(mesh: AbstractMesh, n: number): StormGlow[] { const k = Array.from({ length: n }, () => ({ ...REST })); PACK.set(mesh, k); return k; }

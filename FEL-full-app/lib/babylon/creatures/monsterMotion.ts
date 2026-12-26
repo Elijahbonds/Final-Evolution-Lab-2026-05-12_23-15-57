@@ -20,6 +20,8 @@ export interface MotionInput {
   turn: number;
   hp: number;
   stunned: boolean;
+  /** Thrown up off its feet. A body with an `air` clip hangs in it and comes down in `land`. */
+  air?: boolean;
   /** False while the player is still too far to see it get up: it lies as a heap until then. Left out = near. */
   near?: boolean;
   tell: { attackId: string; phase: 'windup' | 'strike'; t01: number; tellSec?: number } | null;
@@ -33,7 +35,7 @@ export interface MotionOut {
   hitT: number;
   /** Set on the frame the clip changed: ease out of the last picture over this many seconds. */
   fade: number;
-  /** Moments that happened this frame: `rise` (it has stood up), `land` (a blow met the ground), `fall` (it sat down for good). */
+  /** Moments that happened this frame: `rise` (it has stood up), `land` (a blow met the ground), `slam` (thrown up, it came down), `fall` (it sat down for good). */
   moments: string[];
 }
 export interface MotionSpec {
@@ -47,7 +49,7 @@ export interface MotionSpec {
 }
 
 /** The seconds one picture takes to ease into the next. [new, this lane; looks only] */
-export const FADE = { attack: 0.10, open: 0.22, stand: 0.28, wake: 0.18, defeat: 0.12 } as const;
+export const FADE = { attack: 0.10, open: 0.22, stand: 0.28, wake: 0.18, defeat: 0.12, air: 0.07, slam: 0.05 } as const;
 /** Speed at which the walk is all walk, and turning on the spot counts as this many m/s a rad/s. [new, this lane; looks only] */
 export const WALK_FULL_MPS = 0.9, TURN_AS_MPS = 0.35;
 
@@ -78,6 +80,8 @@ export class MonsterMotion {
       if (o.clip !== 'defeat') { this.to('defeat', 0, FADE.defeat); o.hitT = -1; } else { o.t = Math.min(o.t + i.dt, s.sec.defeat); this.mark('defeat', s.fallAt, before, 'fall'); }
       return o;
     }
+    if (s.sec.air && i.air) { this.attack = null; if (o.clip !== 'air') this.to('air', 0, FADE.air); else o.t = Math.min(o.t + i.dt, s.sec.air); return o; }
+    if (o.clip === 'air') { this.to('land', 0, FADE.slam); o.moments.push('slam'); return o; }
     const a = i.tell ? s.attacks[i.tell.attackId] : undefined;
     if (i.tell && a) {
       const fresh = !this.attack || this.attack.id !== i.tell.attackId || o.clip !== a.clip || (i.tell.phase === 'windup' && (this.attack.struck || i.tell.t01 * a.tell < o.t - 0.05));
@@ -85,6 +89,7 @@ export class MonsterMotion {
       else { if (fresh) this.to(a.clip, a.tell, FADE.attack); else o.t = this.attack!.struck ? o.t + i.dt : Math.max(o.t, a.tell); this.attack = { id: i.tell.attackId, struck: true }; if (!fresh) this.mark(a.clip, a.land, before, 'land'); }
       return o;
     }
+    if (o.clip === 'land' && !(i.tell && a)) { o.t += i.dt; if (o.t < s.sec.land) return o; }   // it gathers itself before anything but a blow of its own
     if (i.stunned) { this.attack = null; if (o.clip !== 'open') this.to('open', 0, FADE.open); else o.t = (o.t + i.dt) % s.sec.open; return o; }
     if (this.attack) {                                  // the blow is spent: it gathers itself, unless the wind-up was broken
       const c = s.attacks[this.attack.id];

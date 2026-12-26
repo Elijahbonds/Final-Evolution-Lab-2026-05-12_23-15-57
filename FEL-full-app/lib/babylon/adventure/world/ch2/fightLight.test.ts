@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FreeCamera, Mesh, MeshBuilder, NullEngine, Scene, ShaderLanguage, StandardMaterial, Vector3 } from '@babylonjs/core';
 import { FIGHT, STORY_CH2_FIGHT_LIGHT, StormCourtPlugin, innerFaceOnly, mountFightLight, stormRim } from './fightLight';
-import { SEE, STORY_SEE_THROUGH, SeeThroughPlugin, aimSeeThrough, givesWay, seeThrough } from '../../host/seeThrough';
+import { SEE, STORY_SEE_THROUGH, SeeThroughPlugin, aimSeeThrough, between, seeThrough } from '../../host/seeThrough';
 
 describe('the storm lights its fights (story.ch2FightLight)', () => {
   const s = new Scene(new NullEngine()); s.activeCamera = new FreeCamera('c', new Vector3(0, 4, -10), s); s.activeCamera.computeWorldMatrix(true);
@@ -22,14 +22,18 @@ describe('the storm lights its fights (story.ch2FightLight)', () => {
   });
 });
 
-describe('see through what hides you (story.seeThrough)', () => {
-  it('a post between the eye and the player gives way, whatever stands beside or behind does not, the floor never', () => {
-    aimSeeThrough({ x: 0, y: 4, z: -8 }, { x: 0, y: 0, z: 0 });
-    expect(givesWay({ x: 0, y: 2, z: -4 })).toBe(1); expect(givesWay({ x: 3, y: 2, z: -4 })).toBe(0); expect(givesWay({ x: 0, y: 2, z: 1 })).toBe(0); expect(givesWay({ x: 0, y: 2, z: -9 })).toBe(0); expect(givesWay({ x: 0, y: 0.02, z: -4 })).toBe(0);
-    expect(givesWay({ x: SEE.atPlayer * 1.1, y: 1, z: -0.5 })).toBe(0); aimSeeThrough({ x: 1, y: 1, z: 1 }, { x: 1, y: 1, z: 1 }); expect(givesWay({ x: 1, y: 3, z: 1 })).toBe(0);   // a scene's own camera
+describe('see past what hides you (story.seeThrough)', () => {
+  const hoop = { x: 0, z: -4, w: 1, d: 1 };
+  it('a hoop is in the way only between the eye and the player, seen from above', () => {
+    aimSeeThrough({ x: 0, z: -9 }, { x: 0, z: 0 }); expect(between(hoop, 0)).toBe(true); expect(between({ ...hoop, x: 3 }, SEE.near)).toBe(false); expect(between({ ...hoop, z: 4 }, SEE.near)).toBe(false); expect(between({ ...hoop, z: -13 }, SEE.near)).toBe(false);
+    aimSeeThrough({ x: -5, z: -9 }, { x: 5, z: 1 }); expect(between(hoop, 0)).toBe(true); expect(between({ ...hoop, x: -4 }, 0)).toBe(false);
+    aimSeeThrough({ x: 0, z: -4 }, { x: 0, z: -4 }); expect(between(hoop, SEE.near)).toBe(false);   // a scene's own camera
   });
-  it('one term on a material, each mesh its own say', () => {
-    const s = new Scene(new NullEngine()), mat = new StandardMaterial('m', s), a = MeshBuilder.CreateBox('a', {}, s), b = MeshBuilder.CreateBox('b', {}, s), x = seeThrough(a, mat), y = seeThrough(b, mat, 0);
-    expect(x.way).toBe(1); expect(y.way).toBe(0); expect(mat.pluginManager!.getPlugin<SeeThroughPlugin>('FELSeeThrough')!.isEnabled).toBe(true); expect(seeThrough(a, mat, 0.5)).toBe(x); expect(x.way).toBe(0.5);
+  it('it fades out whole and stays out while it is in the way, and comes back after', () => {
+    const s = new Scene(new NullEngine()), mat = new StandardMaterial('m', s), h = seeThrough(MeshBuilder.CreateBox('a', {}, s), mat, [{ ...hoop, x: 9 }, hoop]), p = mat.pluginManager!.getPlugin<SeeThroughPlugin>('FELSeeThrough')!, go = (sec: number) => { for (let t = 0; t < sec; t += 1 / 60) h.sync(1 / 60); };
+    expect(p.isEnabled).toBe(true); aimSeeThrough({ x: 5, z: -9 }, { x: 5, z: 0 }); go(0.5); expect(h.hidden()).toBe(false);
+    aimSeeThrough({ x: 0, z: -9 }, { x: 0, z: 0 }); go(0.05); expect(p.much).toBeGreaterThan(0); expect(p.much).toBeLessThan(1); go(SEE.sec); expect(p.much).toBe(1); expect(p.gone).toEqual([0, -4, 1, 1]);
+    aimSeeThrough({ x: 1 + SEE.near + 0.1, z: -9 }, { x: 1 + SEE.near + 0.1, z: 0 }); go(0.5); expect(p.much).toBe(1);   // at the edge it does not flicker
+    aimSeeThrough({ x: 4, z: -9 }, { x: 4, z: 0 }); go(SEE.sec + 0.05); expect(h.hidden()).toBe(false); expect(p.getCustomCode('fragment', ShaderLanguage.WGSL)).toBeNull(); s.dispose();
   });
 });

@@ -9247,3 +9247,14 @@ Added to the three above (lane/monster-bar, 2026-12-26):
 read as pink beside the red danger mark), and half the court's light once no foe is up. A beaten sculpted body that would stand before the player drops
 flat in 0.26 s and is under the court 0.16 s later, in place of the see-through it had. On a computer the see-through things of the fight stay out of
 the depth the corner-darkening reads (`story.ch2FightLight`).
+
+Changed again, looks only (lane/monster-bar, 2026-12-26):
+- `story.seeThrough`: the hoop that stands between the camera and the player now fades out whole in 0.16 s and comes back the same way (it had
+  fine holes in a cone, whose edge read as grain on the arriving board). It goes when the line from the eye to the player passes within 0.9 m of it and
+  comes back past 1.25 m (`host/seeThrough.ts` SEE).
+- `art.monsterOne`, the Downpour: thrown up, it hangs in a clip of its own (1.5 s) and lands in another (0.8 s, squash and dust); before, it held its
+  stunned pose in the air. It is drawn at least 1.8 m from the player (its fight place is unchanged). Beaten, it comes apart into 21 pieces that
+  part 2.4 m/s to either side of the camera's line, and the court takes them from 0.36 s on; before, it dropped flat (`creatures/crumble.ts` CRUMBLE).
+  A small one in the player's way goes under in 0.34 s.
+- `art.monsterOne` on phones: up to three of a kind are drawn as one skinned mesh (`creatures/monsterPack.ts`).
+- The sculpted bodies stay out of a computer's corner-darkening; a soft dark disc under each (3.6 m / 0.75 under the Downpour) keeps it on the floor.

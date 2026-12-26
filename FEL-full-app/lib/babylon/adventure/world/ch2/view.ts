@@ -28,7 +28,8 @@ import { RING_ID, W2_COURTS, W2_ID, type CourtSpec } from './world2';
 import { feel } from '@/lib/feel-panel/feel';
 import { isStormBornId } from './bestiary';
 import { STORY_CH2_FIGHT_LIGHT, innerFaceOnly, mountFightLight, stormRim } from './fightLight';
-import { STORY_SEE_THROUGH, seeThrough } from '../../host/seeThrough';
+import { STORY_SEE_THROUGH, seeThrough, type Thing } from '../../host/seeThrough';
+import { keepOutOfCornerDark } from '../../../creatures/cornerDark';
 import type { Ch2Director } from './storm';
 import { RIM_RADIUS } from '../../../core/courtDims';
 import { distToArea, farHubHidden } from '../storyPhonePerf';
@@ -113,13 +114,14 @@ export function mountCh2View(scene: Scene, map: StoryMap, dir: Ch2Director): Ch2
   owned.push(root);
 
   // ── the static mesh ──
-  const parts: Mesh[] = [];
+  const parts: Mesh[] = [], hoops: Thing[] = [];   // lane/monster-bar: where each hoop stands, so it can fade when it hides you
   for (const c of [W2_COURTS.park, W2_COURTS.event]) {
     const f = MeshBuilder.CreateGround('ch2_floor', { width: c.halfW * 2, height: c.halfL * 2 }, scene);
     f.position.set(c.x, 0.015, c.z);
     parts.push(paint(f, c.id === 'park' ? COL.parkFloor : COL.eventFloor));
     for (const s of [-1, 1]) {
       const rimZ = c.z + s * (c.halfL - 1.2), baseZ = c.z + s * (c.halfL + 0.4);
+      hoops.push({ x: c.x, z: (rimZ + baseZ) / 2, w: 1, d: Math.abs(baseZ - rimZ) / 2 + 0.4 });
       const pole = MeshBuilder.CreateBox('ch2_pole', { width: 0.18, height: c.rimY + 0.6, depth: 0.18 }, scene);
       pole.position.set(c.x, (c.rimY + 0.6) / 2, baseZ);
       const arm = MeshBuilder.CreateBox('ch2_arm', { width: 0.12, height: 0.12, depth: Math.abs(baseZ - rimZ) - 0.3 }, scene);
@@ -142,7 +144,9 @@ export function mountCh2View(scene: Scene, map: StoryMap, dir: Ch2Director): Ch2
   const stat = keepMesh(Mesh.MergeMeshes(parts, true, true)!);
   stat.name = 'story_w2_ch2'; stat.parent = root;
   const statMat = keepMat(matte(scene, 'story_w2_ch2_mat', '#ffffff', 0.12));
-  if (feel('story.seeThrough', STORY_SEE_THROUGH) >= 0.5) seeThrough(stat, statMat);   // lane/monster-bar: a hoop's post between the camera and you is drawn with holes
+  const see = feel('story.seeThrough', STORY_SEE_THROUGH) >= 0.5 ? seeThrough(stat, statMat, hoops) : null;   // lane/monster-bar
+  const seeDark = see ? keepOutOfCornerDark(scene, (m) => m === stat && see.hidden()) : null;   // a computer's corner-darkening would still draw the faded hoop's edges
+  if (seeDark) owned.push(seeDark);
   stat.material = statMat; stat.receiveShadows = true; stat.freezeWorldMatrix();
 
   // ── the storm wall: one box, a thin instance per section ──
@@ -240,6 +244,7 @@ export function mountCh2View(scene: Scene, map: StoryMap, dir: Ch2Director): Ch2
     skipBody: (id) => id.startsWith('rim.'),
     tint(id, ph) { if (!isStormBornId(id)) return; const m = stormBody(); for (const x of ph.meshes) x.material = m; },
     sync(dt) {
+      see?.sync(dt); seeDark?.sync();   // lane/monster-bar
       t += dt;
       const cam = scene.activeCamera;
       const again = ++frame % 60 === 0;   // re-asserted: the dressing and the art land late
