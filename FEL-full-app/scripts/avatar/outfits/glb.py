@@ -98,6 +98,8 @@ def write(path, src, meshes, images, extras=None):
         at = {'POSITION': accessor(P, 5126, 'VEC3', 34962, mm=True), 'NORMAL': accessor(N, 5126, 'VEC3', 34962), 'TEXCOORD_0': accessor(m['UV'].astype(np.float32), 5126, 'VEC2', 34962),
               'JOINTS_0': accessor(back[top].astype(np.uint8), 5121, 'VEC4', 34962), 'WEIGHTS_0': accessor(w.astype(np.float32), 5126, 'VEC4', 34962),
               'TEXCOORD_1': accessor(m['UV2'].astype(np.float32), 5126, 'VEC2', 34962)}
+        if m.get('A') is not None:                          # the bulk map: each vertex's anchor on the body, in the same space as POSITION (docs/OUTFITS.md §9)
+            at['_FEL_ANCHOR'] = accessor((m['A'] @ Minv[:3, :3].T + Minv[:3, 3]).astype(np.float32), 5126, 'VEC3', 34962)
         if m['material'] not in matix:
             matix[m['material']] = len(mats)
             mats.append({'name': m['material'], 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicRoughnessTexture': {'index': 2}}, 'normalTexture': {'index': 1},

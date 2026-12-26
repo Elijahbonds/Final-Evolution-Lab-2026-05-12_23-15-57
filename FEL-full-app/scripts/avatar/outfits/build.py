@@ -213,7 +213,15 @@ def build(sex):
     maps = bake_all(ob, mats, chan_of, SIZE, bob)
     # the final vertices: one per (vertex, uv) pair
     key = np.concatenate([lv[:, None], np.round(uv * 8192).astype(np.int64)], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
-    v_of = lv[first]; P2 = P[v_of]; N2 = N[v_of]; W2 = W[v_of]; UV2 = np.stack([uv[first][:, 0], 1 - uv[first][:, 1]], 1); F2 = inv[lf]; part_of = vp[v_of]
+    # THE BULK MAP (docs/OUTFITS.md §9): where each vertex is held on the body, in rest space. Cloth: the skin nearest to the vertex.
+    # A hard piece (the design's HARD groups): ONE point for the whole group, the skin nearest to its middle, so it moves rigidly.
+    from mathutils import Vector
+    anchor = np.array([body.tree.find_nearest(Vector(q))[0][:] for q in P]); hard = getattr(design, 'HARD', {}); names = [p['name'] for p in parts]
+    for g, members in hard.items():
+        m = np.isin(vp, [names.index(k) for k in members if k in names])
+        if m.any(): anchor[m] = np.array(body.tree.find_nearest(Vector(P[m].mean(0)))[0][:])
+    say('  bulk map:', len(anchor), 'anchors,', len(hard), 'hard groups, furthest cloth vertex from its skin', round(float(np.linalg.norm(anchor - P, axis=1).max() * 1000)), 'mm')
+    v_of = lv[first]; P2 = P[v_of]; N2 = N[v_of]; W2 = W[v_of]; A2 = anchor[v_of]; UV2 = np.stack([uv[first][:, 0], 1 - uv[first][:, 1]], 1); F2 = inv[lf]; part_of = vp[v_of]
     if '--report' in A:                                     # how dark each part was baked (a part far below the rest is a fault: faces inside other cloth, or a cup the light cannot reach)
         aoc = maps['ao'][..., 0]; px = np.clip((uv[lf].mean(1) * [1, 1] * SIZE).astype(int), 0, SIZE - 1); fa = aoc[SIZE - 1 - px[:, 1], px[:, 0]]
         for i, p in enumerate(parts):
@@ -230,8 +238,8 @@ def build(sex):
         if not pis: continue
         vm = np.isin(part_of, pis); idx = -np.ones(len(P2), int); idx[vm] = np.arange(vm.sum()); fsel = F2[vm[F2[:, 0]]]
         ch = np.array([CHAN.index(parts[i]['chan']) for i in part_of[vm]])
-        meshes.append(dict(name=f'Kit_{slot}_{OID}', material=f'{SLOT_MAT[slot]}.{OID}', mask=stem + '.mask.png', P=P2[vm], N=N2[vm], UV=UV2[vm], UV2=np.stack([(ch + .5) / len(CHAN), np.full(len(ch), .5)], 1), W=W2[vm], F=idx[fsel]))
-    M = body.src['M']; info = dict(id=OID, body=sex, hide=hr, tris=int(len(F2)), channels=CHAN, bodyTop=round(body.L['top'], 4), local=dict(scale=float(np.cbrt(np.linalg.det(M[:3, :3]))), offset=[float(v) for v in M[:3, 3]]))
+        meshes.append(dict(name=f'Kit_{slot}_{OID}', material=f'{SLOT_MAT[slot]}.{OID}', mask=stem + '.mask.png', P=P2[vm], N=N2[vm], UV=UV2[vm], UV2=np.stack([(ch + .5) / len(CHAN), np.full(len(ch), .5)], 1), W=W2[vm], A=A2[vm], F=idx[fsel]))
+    M = body.src['M']; info = dict(id=OID, body=sex, hide=hr, tris=int(len(F2)), channels=CHAN, bodyTop=round(body.L['top'], 4), bulk='_FEL_ANCHOR', local=dict(scale=float(np.cbrt(np.linalg.det(M[:3, :3]))), offset=[float(v) for v in M[:3, 3]]))
     for suffix, size in (('', SIZE), ('.mobile', 512)):                  # the roughness/metal/occlusion map carries no fine detail: half size on the big file
         images = {'base': png(base, size=size, jpeg=True), 'normal': png(maps['normal'], size=size, jpeg=True), 'orm': png(orm, size=max(512, size // 2), jpeg=True)}
         glb.write(os.path.join(d, stem + suffix + '.glb'), body.src, meshes, images, extras={'felOutfit': info})

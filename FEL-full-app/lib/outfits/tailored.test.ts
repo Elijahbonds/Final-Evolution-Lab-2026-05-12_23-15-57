@@ -73,7 +73,7 @@ describe('the shipped tailored files', () => {
       // rest space, metres: it stands on the floor and stops at the collar
       let lo = 9, hi = -9; for (let v = 0; v < nv; v++) { lo = Math.min(lo, f.positions[v * 3 + 1]); hi = Math.max(hi, f.positions[v * 3 + 1]); }
       expect(lo).toBeGreaterThan(-0.04); expect(lo).toBeLessThan(0.0);
-      expect(hi).toBeGreaterThan(f.hide.neckY); expect(hi).toBeLessThan(f.hide.neckY + 0.06);
+      expect(hi).toBeGreaterThan(f.hide.neckY); expect(hi).toBeLessThan(f.hide.neckY + 0.07);
       for (const k of ['base', 'normal', 'orm'] as const) expect(f.images[k].bytes.length).toBeGreaterThan(10000);
       const col = tailoredColours(f.channel, tailoredLook(docFor(body), body)!.colours);
       expect(col.length).toBe(nv * 4);

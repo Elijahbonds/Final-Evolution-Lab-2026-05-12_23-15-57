@@ -10,6 +10,10 @@
 // TAILORED_CHANNELS) and the player's colour for it is a vertex colour, so a colour change rewrites one buffer.
 // THE SKIN UNDER IT is not drawn: the file says where the outfit's open edges are (below the collar, inside the glove's knuckle
 // line), measured in the body's rest space, so the rule holds on the phone body's coarser mesh too.
+// THE CREATOR'S BULK (2026-12-26, docs/OUTFITS.md §9 "the bulk map"). The file may say where each vertex is held on the body
+// (`_FEL_ANCHOR`: for cloth the skin nearest to it, for a hard piece ONE point for the whole piece). The body's own bulk offset at the
+// body vertex nearest that anchor is added to the vertex, so cloth swells with the body under it and a buckle moves whole. A
+// file without the map, or a body the anchors do not lie on, is NOT drawn on a bulked body: the built stand-in is (planTailored).
 // THE FILE ARRIVES LATER. Until it has, and if it never does, the code-built pieces are drawn exactly as before.
 import { BoundingInfo, Mesh, PBRMaterial, Texture, VertexBuffer, VertexData } from '@babylonjs/core';
 import type { AbstractMesh, Scene, Skeleton, TransformNode } from '@babylonjs/core';
@@ -20,7 +24,10 @@ import type { OutfitBodyKind } from '../../../outfits/types';
 /** The tailored cloth's depth bias: constant units only (see the material below). */
 export const TAILORED_Z_UNITS = -2;
 import { geometryKey, restSkin } from '../paint/surfaceMap';
-import { bodyMeshOf } from '../shape/renderShape';
+import { bodyMeshOf, measureBody, prepFor, tableFor } from '../shape/renderShape';
+import { shapeDelta, tableIsNeutral } from '../shape/inflate';
+import { effectiveShape } from '../../../creator/look/shape';
+import { playContextOf } from '../../core/playFrame';
 import { clothFieldOf } from './bodyField';
 
 export interface TailoredFile {
@@ -33,8 +40,12 @@ export interface TailoredFile {
   /** the skin is not drawn below neckY (or out past neckX, where the arms are) and inside |x| < handX (rest space, metres) */
   hide: { neckY: number; neckX: number; handX: number };
   images: Record<'base' | 'normal' | 'orm', { mime: string; bytes: Uint8Array }>;
+  /** the bulk map: per vertex, the point of the body it is held on (rest space, metres); null in a file that has none */
+  anchor: Float32Array | null;
 }
 
+/** The vertex attribute a file's bulk map is in (VEC3 float, the same space as POSITION). */
+export const BULK_ATTRIBUTE = '_FEL_ANCHOR';
 const NCOMP: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 /** Read a tailored outfit file. Pure: bytes in, arrays out. Throws on anything that is not one. */
 export function parseTailored(buf: ArrayBuffer): TailoredFile {
@@ -48,22 +59,22 @@ export function parseTailored(buf: ArrayBuffer): TailoredFile {
   const read = (i: number): Float32Array => {
     const a = json.accessors[i], n = NCOMP[a.type], bv = json.bufferViews[a.bufferView];
     const base = binOff + (bv.byteOffset ?? 0) + (a.byteOffset ?? 0), size = a.componentType === 5126 || a.componentType === 5125 ? 4 : a.componentType === 5123 ? 2 : 1;
-    const stride = bv.byteStride ?? n * size, out = new Float32Array(a.count * n);
+    const stride = bv.byteStride ?? n * size, out = new Float32Array(a.count * n), unit = a.normalized ? (a.componentType === 5123 ? 1 / 65535 : a.componentType === 5121 ? 1 / 255 : 1) : 1;
     if (base + (a.count - 1) * stride + n * size > binOff + binLen) throw new Error('accessor past the end');
     for (let k = 0; k < a.count; k++) for (let c = 0; c < n; c++) {
       const o = base + k * stride + c * size;
-      out[k * n + c] = a.componentType === 5126 ? dv.getFloat32(o, true) : a.componentType === 5125 ? dv.getUint32(o, true) : a.componentType === 5123 ? dv.getUint16(o, true) : dv.getUint8(o);
+      out[k * n + c] = a.componentType === 5126 ? dv.getFloat32(o, true) : a.componentType === 5125 ? dv.getUint32(o, true) : (a.componentType === 5123 ? dv.getUint16(o, true) : dv.getUint8(o)) * unit;
     }
     return out;
   };
-  const parts: { P: Float32Array; N: Float32Array; UV: Float32Array; C: Float32Array; J: Float32Array; W: Float32Array; I: Float32Array }[] = [];
+  const parts: { P: Float32Array; N: Float32Array; UV: Float32Array; C: Float32Array; J: Float32Array; W: Float32Array; I: Float32Array; A: Float32Array | null }[] = [];
   let jointNames: string[] = [];
   for (const node of json.nodes as { mesh?: number; skin?: number }[]) {
     if (node.mesh == null || node.skin == null) continue;
     jointNames = (json.skins[node.skin].joints as number[]).map((j) => json.nodes[j].name as string);
     for (const p of json.meshes[node.mesh].primitives) {
       const at = p.attributes;
-      parts.push({ P: read(at.POSITION), N: read(at.NORMAL), UV: read(at.TEXCOORD_0), C: read(at.TEXCOORD_1), J: read(at.JOINTS_0), W: read(at.WEIGHTS_0), I: read(p.indices) });
+      parts.push({ P: read(at.POSITION), N: read(at.NORMAL), UV: read(at.TEXCOORD_0), C: read(at.TEXCOORD_1), J: read(at.JOINTS_0), W: read(at.WEIGHTS_0), I: read(p.indices), A: at[BULK_ATTRIBUTE] != null ? read(at[BULK_ATTRIBUTE]) : null });
     }
   }
   if (!parts.length) throw new Error('no skinned mesh');
@@ -71,6 +82,7 @@ export function parseTailored(buf: ArrayBuffer): TailoredFile {
   const out: TailoredFile = {
     id: info.id, positions: new Float32Array(nv * 3), normals: new Float32Array(nv * 3), uv: new Float32Array(nv * 2), channel: new Uint8Array(nv),
     joints: new Float32Array(nv * 4), weights: new Float32Array(nv * 4), jointNames, indices: new Uint32Array(ni), hide: info.hide, images: {} as TailoredFile['images'],
+    anchor: parts.every((p) => p.A && p.A.length === p.P.length) ? new Float32Array(nv * 3) : null,
   };
   // the file's own channel order -> ours (a file with a name we do not know draws it `fixed`)
   const chan = info.channels.map((c) => Math.max(0, (TAILORED_CHANNELS as readonly string[]).indexOf(c) < 0 ? TAILORED_CHANNELS.indexOf('fixed') : (TAILORED_CHANNELS as readonly string[]).indexOf(c)));
@@ -80,6 +92,7 @@ export function parseTailored(buf: ArrayBuffer): TailoredFile {
     const n = p.P.length / 3;
     for (let k = 0; k < n; k++) {
       for (let c = 0; c < 3; c++) out.positions[(v0 + k) * 3 + c] = p.P[k * 3 + c] * s + o[c];
+      if (out.anchor && p.A) for (let c = 0; c < 3; c++) out.anchor[(v0 + k) * 3 + c] = p.A[k * 3 + c] * s + o[c];
       out.channel[v0 + k] = chan[Math.min(chan.length - 1, Math.max(0, Math.floor(p.C[k * 2] * chan.length)))];
     }
     out.normals.set(p.N, v0 * 3); out.uv.set(p.UV, v0 * 2); out.joints.set(p.J, v0 * 4); out.weights.set(p.W, v0 * 4);
@@ -111,12 +124,120 @@ export function tailoredColours(channel: Uint8Array, colours: TailoredLook['colo
   return out;
 }
 
+// ── the bulk map ──
+/** A body whose vertices are this far (mean, metres) from the file's anchors is not the body the file was cut on: bulked, it is not
+ *  drawn there. Measured 2026-12-26 (anchors are points ON the skin, the measure is to the nearest VERTEX): the kit body the file
+ *  was cut on 5.7 to 6.4 mm (desktop, phone and both re-rigged female files are one mesh), its lod1 7 to 8, lod2 10.6 to 12.1,
+ *  lod3 17 to 20; the OTHER kit body 21.8 to 24.7 mm. */
+export const BULK_FIT_MAX_M = 0.015;
+/** For each anchor, the body vertex nearest to it (a uniform grid over the body's rest positions), and how far that is. Pure. */
+export function nearestBodyVertices(anchor: ArrayLike<number>, bodyP: ArrayLike<number>, cell = 0.03): { index: Uint32Array; mean: number } {
+  const nb = Math.floor(bodyP.length / 3), na = Math.floor(anchor.length / 3), index = new Uint32Array(na);
+  const grid = new Map<number, number[]>();
+  const key = (x: number, y: number, z: number): number => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
+  for (let v = 0; v < nb; v++) {
+    const k = key(Math.floor(bodyP[v * 3] / cell), Math.floor(bodyP[v * 3 + 1] / cell), Math.floor(bodyP[v * 3 + 2] / cell));
+    const l = grid.get(k); if (l) l.push(v); else grid.set(k, [v]);
+  }
+  let sum = 0;
+  for (let a = 0; a < na; a++) {
+    const x = anchor[a * 3], y = anchor[a * 3 + 1], z = anchor[a * 3 + 2];
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
+    let best = -1, bd = Infinity;
+    // rings of cells outward until a ring holds nothing nearer than what is already found
+    for (let r = 0; r <= 12 && (best < 0 || (r - 1) * cell < Math.sqrt(bd)); r++) {
+      for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let k = -r; k <= r; k++) {
+        if (Math.max(Math.abs(i), Math.abs(j), Math.abs(k)) !== r) continue;
+        const l = grid.get(key(cx + i, cy + j, cz + k)); if (!l) continue;
+        for (const v of l) { const dx = bodyP[v * 3] - x, dy = bodyP[v * 3 + 1] - y, dz = bodyP[v * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = v; } }
+      }
+    }
+    index[a] = best < 0 ? 0 : best; sum += best < 0 ? 1 : Math.sqrt(bd);
+  }
+  return { index, mean: na ? sum / na : 0 };
+}
+/** The cloth swells a little more than the skin under it (a share of the body's offset on top): a collar band 5 mm off the neck
+ *  otherwise lets specks of a 1.6 neck through where the evening-out took a little off (measured on the rig, girth 1.6). */
+export const BULK_EASE = 1.12;
+/** How many times the carried offsets are evened out over the outfit's own surface (see bulkedPositions). */
+export const BULK_SMOOTH_PASSES = 10;
+export interface TailoredSeams { /** per vertex: its welded point */ weld: Uint32Array; /** welded points; neighbours of point k are list[start[k]..start[k+1]) */ count: number; start: Uint32Array; list: Uint32Array }
+/** The outfit's own surface: vertices at one place welded (a UV seam is not a tear), and each welded point's neighbours. Pure. */
+export function tailoredSeams(P: ArrayLike<number>, indices: ArrayLike<number>): TailoredSeams {
+  const nv = Math.floor(P.length / 3), weld = new Uint32Array(nv), ids = new Map<string, number>();
+  for (let v = 0; v < nv; v++) {
+    const k = `${Math.round(P[v * 3] * 1e4)},${Math.round(P[v * 3 + 1] * 1e4)},${Math.round(P[v * 3 + 2] * 1e4)}`;
+    let id = ids.get(k); if (id === undefined) { id = ids.size; ids.set(k, id); }
+    weld[v] = id;
+  }
+  const count = ids.size, sets: Set<number>[] = Array.from({ length: count }, () => new Set<number>());
+  for (let t = 0; t + 2 < indices.length; t += 3) {
+    const a = weld[indices[t]], b = weld[indices[t + 1]], c = weld[indices[t + 2]];
+    if (a !== b) { sets[a].add(b); sets[b].add(a); } if (b !== c) { sets[b].add(c); sets[c].add(b); } if (a !== c) { sets[a].add(c); sets[c].add(a); }
+  }
+  const start = new Uint32Array(count + 1); let n = 0;
+  for (let k = 0; k < count; k++) { start[k] = n; n += sets[k].size; } start[count] = n;
+  const list = new Uint32Array(n); n = 0;
+  for (let k = 0; k < count; k++) for (const j of sets[k]) list[n++] = j;
+  return { weld, count, start, list };
+}
+/**
+ * The outfit's rest positions with the body's bulk added: each vertex takes the body's offset at its anchor's body vertex. Pure.
+ * With `seams`, the offsets are first evened out over the outfit's own surface: two neighbours on a collar can be held on the neck
+ * and on the shoulder, whose offsets differ, and taken raw that tears the cloth between them (measured at girth 1.6: a ragged
+ * collar and holes at the bust). A hard piece is its own island with one offset throughout, so evening it out changes nothing.
+ */
+export function bulkedPositions(P: Float32Array, index: Uint32Array, bodyDelta: ArrayLike<number> | null, seams: TailoredSeams | null = null, passes = BULK_SMOOTH_PASSES): Float32Array {
+  if (!bodyDelta) return P;
+  const out = new Float32Array(P.length), nv = index.length;
+  if (!seams) {
+    for (let v = 0; v < nv; v++) { const b = index[v] * 3; out[v * 3] = P[v * 3] + bodyDelta[b] * BULK_EASE; out[v * 3 + 1] = P[v * 3 + 1] + bodyDelta[b + 1] * BULK_EASE; out[v * 3 + 2] = P[v * 3 + 2] + bodyDelta[b + 2] * BULK_EASE; }
+    return out;
+  }
+  const { weld, count, start, list } = seams;
+  let d = new Float32Array(count * 3), e = new Float32Array(count * 3);
+  const seen = new Uint8Array(count);
+  for (let v = 0; v < nv; v++) { const k = weld[v]; if (seen[k]) continue; seen[k] = 1; const b = index[v] * 3; d[k * 3] = bodyDelta[b]; d[k * 3 + 1] = bodyDelta[b + 1]; d[k * 3 + 2] = bodyDelta[b + 2]; }
+  for (let pass = 0; pass < passes; pass++) {
+    for (let k = 0; k < count; k++) {
+      const n = start[k + 1] - start[k];
+      if (!n) { e[k * 3] = d[k * 3]; e[k * 3 + 1] = d[k * 3 + 1]; e[k * 3 + 2] = d[k * 3 + 2]; continue; }
+      let x = 0, y = 0, z = 0;
+      for (let i = start[k]; i < start[k + 1]; i++) { const j = list[i] * 3; x += d[j]; y += d[j + 1]; z += d[j + 2]; }
+      e[k * 3] = (d[k * 3] + x / n) / 2; e[k * 3 + 1] = (d[k * 3 + 1] + y / n) / 2; e[k * 3 + 2] = (d[k * 3 + 2] + z / n) / 2;
+    }
+    const t = d; d = e; e = t;
+  }
+  for (let v = 0; v < nv; v++) { const k = weld[v] * 3; out[v * 3] = P[v * 3] + d[k] * BULK_EASE; out[v * 3 + 1] = P[v * 3 + 1] + d[k + 1] * BULK_EASE; out[v * 3 + 2] = P[v * 3 + 2] + d[k + 2] * BULK_EASE; }
+  return out;
+}
+type Fit = { index: Uint32Array; mean: number; seams: TailoredSeams };
+const fits = new Map<string, Fit | null>();
+function fitFor(body: Mesh, url: string, file: TailoredFile): Fit | null {
+  const key = `${geometryKey(body)}|${url}`;
+  if (fits.has(key)) return fits.get(key) ?? null;
+  const prep = file.anchor ? prepFor(body) : null;
+  const fit = prep && file.anchor ? { ...nearestBodyVertices(file.anchor, prep.field.P), seams: tailoredSeams(file.positions, file.indices) } : null;
+  fits.set(key, fit);
+  return fit;
+}
+/** The body's own bulk offsets here (rest space, per body vertex) and their signature; null when the body is not bulked. */
+function bodyBulk(spawn: { root: TransformNode }, doc: CreatorDoc | null, body: Mesh): { delta: Float32Array; sig: string } | null {
+  if (!doc?.shape) return null;
+  const s = effectiveShape(doc.shape, playContextOf(spawn.root.getScene()?.metadata));
+  const prep = prepFor(body), m = measureBody(body);
+  if (!prep || !m) return null;
+  const table = tableFor(prep, m, s);
+  if (tableIsNeutral(table)) return null;
+  return { delta: shapeDelta(prep.field, table), sig: JSON.stringify([s.girth, s.body.hands, s.body.feet]) };
+}
+
 // ── files: fetched and parsed once per URL; a failed file is not asked for again until the page reloads ──
 type Loaded = { file: TailoredFile | null; done: boolean; waiters: Set<() => void> };
 const files = new Map<string, Loaded>();
 /** Tests and probes: hand a parsed file in for a URL (no fetch), or forget everything. */
 export function primeTailored(url: string, file: TailoredFile | null): void { files.set(url, { file, done: true, waiters: new Set() }); }
-export function resetTailored(): void { files.clear(); hides.clear(); }
+export function resetTailored(): void { files.clear(); hides.clear(); fits.clear(); }
 function fileFor(url: string, onReady: () => void): TailoredFile | null {
   let l = files.get(url);
   if (!l) {
@@ -140,7 +261,7 @@ function hideFor(body: Mesh, url: string, file: TailoredFile): Uint8Array | null
   return h;
 }
 
-interface State { mesh: Mesh | null; mat: PBRMaterial | null; url: string; colourKey: string; hooked: boolean; textures: Texture[] }
+interface State { mesh: Mesh | null; mat: PBRMaterial | null; url: string; colourKey: string; hooked: boolean; textures: Texture[]; bulkSig: string }
 const states = new WeakMap<TransformNode, State>();
 /** The tailored mesh on a body (null when it wears none). */
 export function tailoredMeshOf(root: TransformNode): Mesh | null { const m = states.get(root)?.mesh ?? null; return m && !m.isDisposed() ? m : null; }
@@ -150,7 +271,7 @@ function release(st: State): void {
   try { st.mesh?.dispose(false, false); } catch { /* gone with the scene */ }
   try { st.mat?.dispose(false, false); } catch { /* gone with the scene */ }
   for (const t of st.textures) { try { t.dispose(); } catch { /* gone */ } }
-  st.mesh = null; st.mat = null; st.textures = []; st.url = ''; st.colourKey = '';
+  st.mesh = null; st.mat = null; st.textures = []; st.url = ''; st.colourKey = ''; st.bulkSig = '';
 }
 function boneSlots(sk: Skeleton): Map<string, number> {
   const m = new Map<string, number>();
@@ -165,7 +286,17 @@ function texture(scene: Scene, img: { mime: string; bytes: Uint8Array }, linear:
   return t;
 }
 
-export interface TailoredPlan { look: TailoredLook; file: TailoredFile; hide: Uint8Array; body: Mesh; url: string }
+/** Rest space (metres) to the body's own vertex space. */
+function localPositions(P: Float32Array, local: { scale: number; offset: readonly number[] }): Float32Array {
+  const s = local.scale, o = local.offset, pos = new Float32Array(P.length);
+  for (let i = 0; i < P.length; i += 3) { pos[i] = (P[i] - o[0]) / s; pos[i + 1] = (P[i + 1] - o[1]) / s; pos[i + 2] = (P[i + 2] - o[2]) / s; }
+  return pos;
+}
+export interface TailoredPlan {
+  look: TailoredLook; file: TailoredFile; hide: Uint8Array; body: Mesh; url: string;
+  /** the body's bulk here and the file's map onto this body; null on a body that is not bulked */
+  bulk: { delta: Float32Array; sig: string; index: Uint32Array; seams: TailoredSeams } | null;
+}
 /**
  * What the body should wear of a tailored outfit RIGHT NOW: null while it wears none, the knob is off, the body cannot take one, or
  * the file has not arrived (then `onReady` is called once when it has, so the caller applies the look again).
@@ -185,7 +316,13 @@ export function planTailored(
   const slots = boneSlots(body.skeleton);
   if (file.jointNames.some((n) => !slots.has(n))) return null;      // not the 22-bone kit rig
   const hide = hideFor(body, url, file);
-  return hide ? { look, file, hide, body, url } : null;
+  if (!hide) return null;
+  // A BULKED BODY wears the file only when the file can follow it: it has a bulk map, and the map's anchors lie on THIS body.
+  // Otherwise the stand-in is drawn (it is cut from the body's own surface, so it always fits): never a mis-fitted coat.
+  // (A body that is NOT bulked is drawn from the file exactly as before this rule.)
+  const bulk = bodyBulk(spawn, doc, body), fit = bulk ? fitFor(body, url, file) : null;
+  if (bulk && (!fit || fit.mean > BULK_FIT_MAX_M)) return null;
+  return { look, file, hide, body, url, bulk: bulk && fit ? { ...bulk, index: fit.index, seams: fit.seams } : null };
 }
 
 /** Draw the plan on the body (or take the tailored mesh off with null). Idempotent; a colour change rewrites one buffer. */
@@ -196,7 +333,7 @@ export function syncTailored(spawn: { root: TransformNode; skeleton?: Skeleton |
   const { file, body, look, url } = plan;
   const field = clothFieldOf(body);
   if (!field || !body.skeleton) { if (st?.mesh) release(st); return null; }
-  if (!st) { st = { mesh: null, mat: null, url: '', colourKey: '', hooked: false, textures: [] }; states.set(root, st); }
+  if (!st) { st = { mesh: null, mat: null, url: '', colourKey: '', hooked: false, textures: [], bulkSig: '' }; states.set(root, st); }
   if (!st.hooked) { st.hooked = true; const s = st; root.onDisposeObservable.addOnce(() => { release(s); states.delete(root); }); }
   const scene = root.getScene();
   const colourKey = JSON.stringify(look.colours);
@@ -217,13 +354,11 @@ export function syncTailored(spawn: { root: TransformNode; skeleton?: Skeleton |
     mat.metadata = { felTailored: true };
     const mesh = new Mesh(`Tailored_${root.name}`, scene);
     const vd = new VertexData();
-    const s = field.local.scale, o = field.local.offset, P = file.positions;
-    const pos = new Float32Array(P.length);
-    for (let i = 0; i < P.length; i += 3) { pos[i] = (P[i] - o[0]) / s; pos[i + 1] = (P[i + 1] - o[1]) / s; pos[i + 2] = (P[i + 2] - o[2]) / s; }
+    const pos = localPositions(file.positions, field.local);
     const slots = boneSlots(body.skeleton), map = file.jointNames.map((n) => slots.get(n) ?? 0);
     vd.positions = pos; vd.normals = file.normals; vd.uvs = file.uv; vd.indices = file.indices;
     vd.matricesIndices = file.joints.map((j) => map[j] ?? 0); vd.matricesWeights = file.weights;
-    vd.applyToMesh(mesh, false);
+    vd.applyToMesh(mesh, true);                       // (updatable: the Creator's bulk rewrites the positions)
     mesh.setVerticesData(VertexBuffer.ColorKind, tailoredColours(file.channel, look.colours), true, 4);
     mesh.useVertexColors = true; mesh.hasVertexAlpha = false;
     mesh.skeleton = body.skeleton; mesh.numBoneInfluencers = 4;
@@ -244,6 +379,12 @@ export function syncTailored(spawn: { root: TransformNode; skeleton?: Skeleton |
     st.mesh.updateVerticesData(VertexBuffer.ColorKind, tailoredColours(file.channel, look.colours));
     st.colourKey = colourKey;
   }
-  root.metadata = { ...(root.metadata ?? {}), felTailored: { id: file.id, tris: file.indices.length / 3, verts: file.positions.length / 3 } };
+  // the Creator's bulk: the body's own offsets, carried over by the file's bulk map (rewritten only when the bulk changes)
+  const bulkSig = plan.bulk?.sig ?? '';
+  if (st.bulkSig !== bulkSig) {
+    st.mesh.updateVerticesData(VertexBuffer.PositionKind, localPositions(bulkedPositions(file.positions, plan.bulk?.index ?? new Uint32Array(0), plan.bulk?.delta ?? null, plan.bulk?.seams ?? null), field.local));
+    st.bulkSig = bulkSig;
+  }
+  root.metadata = { ...(root.metadata ?? {}), felTailored: { id: file.id, tris: file.indices.length / 3, verts: file.positions.length / 3, bulk: !!plan.bulk } };
   return st.mesh;
 }

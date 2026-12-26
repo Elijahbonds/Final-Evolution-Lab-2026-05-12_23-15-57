@@ -8,6 +8,9 @@ from tailor import *
 
 ID = 'adventurer_first'
 STITCH = []          # (part name, points along a seam): build.py sews these into the maps
+# HARD PIECES (docs/OUTFITS.md §9, the bulk map): each group moves as ONE rigid thing when the body under it is bulked in the Creator
+# (a buckle does not swell). Every other part is cloth: each vertex follows the skin nearest to it.
+HARD = {'buckle': ('buckle', 'buckle_bar', 'buckle_prong', 'belt_keeper'), 'strap_buckle': ('strap_buckle', 'strap_bar'), 'pouch': ('pouch', 'pouch_flap', 'pouch_strap', 'pouch_stud')}
 X, Y, Z = np.eye(3)
 
 def band_top(L):
