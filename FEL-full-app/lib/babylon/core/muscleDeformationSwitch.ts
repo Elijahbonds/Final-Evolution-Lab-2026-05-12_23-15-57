@@ -6,7 +6,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 /** ui.muscleDeformation: 1 = pose-driven corrective joint & muscle deformation on; 0 = today's behavior. */
-export const MUSCLE_DEFORMATION = 0;
+export const MUSCLE_DEFORMATION = 1;
 
 export function muscleDeformationOn(): boolean {
   try { return feel('ui.muscleDeformation', MUSCLE_DEFORMATION) >= 0.5; } catch { return MUSCLE_DEFORMATION >= 0.5; }

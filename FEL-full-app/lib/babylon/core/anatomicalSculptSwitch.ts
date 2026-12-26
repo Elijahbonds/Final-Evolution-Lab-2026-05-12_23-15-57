@@ -4,7 +4,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 /** ui.anatomicalSculpt: 1 = builder, coach, and crowd bodies load their .sculpt.glb copies; 0 = today's bodies. */
-export const ANATOMICAL_SCULPT = 0;
+export const ANATOMICAL_SCULPT = 1;
 
 export function anatomicalSculptOn(): boolean {
   try { return feel('ui.anatomicalSculpt', ANATOMICAL_SCULPT) >= 0.5; } catch { return ANATOMICAL_SCULPT >= 0.5; }

@@ -3,7 +3,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 /** ui.clothingFabric: 1 = builder and coach garments load their fabric copies; 0 = today's garments. */
-export const CLOTHING_FABRIC = 0;
+export const CLOTHING_FABRIC = 1;
 
 export function clothingFabricOn(): boolean {
   try { return feel('ui.clothingFabric', CLOTHING_FABRIC) >= 0.5; } catch { return CLOTHING_FABRIC >= 0.5; }

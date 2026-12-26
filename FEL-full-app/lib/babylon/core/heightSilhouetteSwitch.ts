@@ -5,7 +5,7 @@ import { withoutFabric } from './clothingFabricSwitch';
 import { withoutAnatomicalSculpt } from './anatomicalSculptSwitch';
 
 /** ui.heightSilhouette: 1 = standing heights in metres and athletic builder proportions; 0 = today. */
-export const HEIGHT_SILHOUETTE = 0;
+export const HEIGHT_SILHOUETTE = 1;
 
 export function heightSilhouetteOn(): boolean {
   try { return feel('ui.heightSilhouette', HEIGHT_SILHOUETTE) >= 0.5; } catch { return HEIGHT_SILHOUETTE >= 0.5; }
