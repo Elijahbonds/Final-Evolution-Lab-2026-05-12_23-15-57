@@ -83,6 +83,10 @@ picked before this carries no mark, so she sees her braids until she picks it ag
 - **A beard is painted on the face under its hairs** (`fineBeards.ts`, `GeoBuilder.beard`): the second colour of the scalp's picture, drawn as fine strokes in the skin's shader, so it thins to
   skin hair by hair. The net and the strands stand inside that edge. Stubble is all paint. A combed net lies under the coils of a thick beard (on a phone it is combed all through).
 - **Long hair lies on the back** (`parts/swing.ts`, `on`): a hanging chain never swings further into the body than where it was laid, so it does not sink into the shoulders when the body bends forward with the head up.
+- **A phone's thick beard is hairs, not a sheet** (`fineBeards.ts`, `PHONE_ROOM`): one soft bed and as many fine hairs as the hair on the head leaves triangles for (up to 1,100); under long braids there is
+  little room and it keeps the two combed nets.
+- **The painted hairline is the hair's own colour** (`scalpInk`, `scalpGrain`): fair, red and dyed hair breaks up hair by hair at its edge; dark hair keeps the soft shadow. Nothing is painted on the ear.
+- **The white of the eye** (`eyeWhite`, `EYE_AT`, `LID_SHADE`): half its light on the deepest skin, all of it from a medium one up, and darker under the upper lid and in the corners. The iris is left alone.
 - **What hangs is put on the head last** (`parts/swing.ts`): once more just before the frame is drawn, because a pose written after the swing's own step left the hair standing off the scalp.
 
 ## What is worn on a finished body (`lib/babylon/core/finishedAcc.ts`)
