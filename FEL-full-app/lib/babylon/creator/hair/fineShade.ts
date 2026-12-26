@@ -8,6 +8,11 @@ import { FB, FINE_BANDS } from './fine';
 
 /** How much light the inside gets, as a share of its colour. assumption: by eye in the 1v1's low sun. */
 export const INSIDE = 0.22;
+/** The sheet's lines are drawn for dark hair, where they are all one sees of a strand. On blond, grey or dyed hair the same lines are as dark as wood grain and every lock's end is a step:
+ *  there the combed bands and the locks keep this share of them. assumption: by eye, on the phone's sheet. */
+export const LIGHT_LINES = 0.4;
+/** How light the sheet is where hair is, on average (linear; measured on the phone's file, 2026-12-26: 0.81 to 0.90 as painted). */
+const SHEET_MEAN = 0.68;
 /** Black hair away from the sun drew as a hole with no shape. A broad, low light from above, as the sky's: once over the top of every head, on both tiers, broken only by the strands' own
  *  relief. Coils take a third of it. assumption: by eye in the 1v1. */
 export const GLOSS = 0.07;
@@ -24,7 +29,13 @@ export class FineHairPlugin extends MaterialPluginBase {
     if (shaderType !== 'fragment' || lang === ShaderLanguage.WGSL) return null;
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: 'float felInside = 0.0;',
-      CUSTOM_FRAGMENT_UPDATE_ALBEDO: `felInside = smoothstep(0.02, -0.22, dot(normalize(vNormalW), normalize(vEyePosition.xyz - vPositionW))) * step(${(FB.comb / FINE_BANDS).toFixed(4)}, vAlbedoUV.x); surfaceAlbedo *= 1.0 - ${(1 - INSIDE).toFixed(2)} * felInside;`,
+      CUSTOM_FRAGMENT_UPDATE_ALBEDO: `
+        #if defined(ALBEDO) && defined(VERTEXCOLOR)
+        { float band = floor(vAlbedoUV.x * ${FINE_BANDS.toFixed(1)}), lines = step(${(FB.comb - 0.5).toFixed(1)}, band) * (1.0 - step(${(FB.plait - 0.5).toFixed(1)}, band) * step(band, ${(FB.plain + 0.5).toFixed(1)})) * step(band, ${(FB.wisp + 0.5).toFixed(1)});
+          float own = max(vColor.r, max(vColor.g, vColor.b)), sheet = clamp(max(surfaceAlbedo.r, max(surfaceAlbedo.g, surfaceAlbedo.b)) / max(own, 1e-4), 0.05, 1.0);
+          surfaceAlbedo *= mix(1.0, pow(${SHEET_MEAN.toFixed(2)} / sheet, ${(1 - LIGHT_LINES).toFixed(2)}), lines * smoothstep(0.08, 0.4, own)); }
+        #endif
+        felInside = smoothstep(0.02, -0.22, dot(normalize(vNormalW), normalize(vEyePosition.xyz - vPositionW))) * step(${(FB.comb / FINE_BANDS).toFixed(4)}, vAlbedoUV.x); surfaceAlbedo *= 1.0 - ${(1 - INSIDE).toFixed(2)} * felInside;`,
       CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
         #ifdef SPECULARTERM
         finalSpecularScaled *= 1.0 - 0.9 * felInside;

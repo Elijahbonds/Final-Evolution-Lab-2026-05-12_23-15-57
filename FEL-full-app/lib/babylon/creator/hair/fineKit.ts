@@ -87,12 +87,12 @@ function spots(c: Ctx, S: Scalp, n: number, full: boolean, turn: boolean): Spot[
 }
 
 /** Points in a net → vertices and triangles; the band repeats every `per` columns, v runs `v(r)`. Cells where nothing grows are left out. */
-export function net(c: Ctx, rows: number, cols: number, per: number, band: number, pt: (r: number, cc: number) => GP, v: (r: number, cc: number) => number, out: (p: V3, r: number, cc: number) => V3): void {
+export function net(c: Ctx, rows: number, cols: number, per: number, band: number, pt: (r: number, cc: number) => GP, v: (r: number, cc: number) => number, out: (p: V3, r: number, cc: number) => V3, /** how far its light is the head's own and not the net's */ round = 0): void {
   const g = c.g, P: GP[][] = []; for (let r = 0; r <= rows; r++) { P.push([]); for (let cc = 0; cc <= cols; cc++) P[r].push(pt(r, cc)); }
   const at = (r: number, cc: number): V3 => P[clamp(r, 0, rows)][clamp(cc, 0, cols)].p, ids = new Map<number, number>();
   const id = (r: number, cc: number, end: boolean): number => {
     const key = (r * (cols + 1) + cc) * 2 + (end ? 1 : 0), have = ids.get(key); if (have !== undefined) return have;
-    let n = cross(sub(at(r, cc + 1), at(r, cc - 1)), sub(at(r + 1, cc), at(r - 1, cc))); const hint = out(P[r][cc].p, r, cc); n = len(n) < 1e-14 ? norm(hint) : norm(n); if (dot(n, hint) < 0) n = scale(n, -1);
+    let n = cross(sub(at(r, cc + 1), at(r, cc - 1)), sub(at(r + 1, cc), at(r - 1, cc))); const hint = out(P[r][cc].p, r, cc); n = len(n) < 1e-14 ? norm(hint) : norm(n); if (dot(n, hint) < 0) n = scale(n, -1); if (round) n = norm(mixV(n, norm(hint), round));
     const f = (cc % per) / per, i = g.vert(P[r][cc], n, fineU(band, end && f === 0 ? 1 : f), v(r, cc)); ids.set(key, i); return i;
   };
   for (let r = 0; r < rows; r++) for (let cc = 0; cc < cols; cc++) {
@@ -104,13 +104,15 @@ export function net(c: Ctx, rows: number, cols: number, per: number, band: numbe
 /** How many cells across the crown net, and how many columns to one repeat (about 2.5 cm: a coil is 3.6 mm). */
 const NET = { desktop: { n: 42, per: 3 }, mobile: { n: 24, per: 2 }, crowd: { n: 16, per: 2 } } as const;
 
+/** A ball of coils is lit as a ball: by its own steep edge over the forehead alone, that edge drew as a dark band with a saw's teeth where the next net begins (plain to see in grey or blond). assumption: by eye. */
+const BALL = 0.6;
 /** Nets over the crown, one for each layer. */
 export function crown(c: Ctx, S: Scalp, layers: readonly Layer[], o: { full?: boolean; turn?: boolean; n?: number; /** columns to one repeat of the sheet: fewer on a wide ball of hair, or its coils grow with it */ per?: number; kind?: 0 | 5; press?: number } = {}): void {
   const { n: n0 } = NET[c.tier], per = c.tier === 'desktop' ? o.per ?? NET.desktop.per : NET[c.tier].per, n = o.n ? Math.round(o.n / per) * per : n0, Q = spots(c, S, n, !!o.full, !!o.turn), tileV = (2 * REACH * 0.097) / (n / per) * 4;
   for (const l of layers) net(c, n, n, l.crop ? 1 : per, l.band, (r, cc) => {
     const q = Q[r][cc], w = l.grow(q), h = c.compress ? Math.min(0.02, l.off(q) * 0.45) : l.off(q);
     return { p: scale(q.d, q.r + 0.0014 + h), alpha: cover(w), shade: l.shade?.(q) ?? 1, dens: l.dens?.(q) ?? 1, streak: l.streak?.(q) ?? 0, kind: o.kind ?? K.hair };
-  }, (r) => (r / n) * (2 * REACH * 0.097) / tileV * (l.crop ? per : 1), (p) => p);
+  }, (r) => (r / n) * (2 * REACH * 0.097) / tileV * (l.crop ? per : 1), (p) => p, o.full ? BALL : 0);
 }
 
 /** The place on the scalp in a direction. */

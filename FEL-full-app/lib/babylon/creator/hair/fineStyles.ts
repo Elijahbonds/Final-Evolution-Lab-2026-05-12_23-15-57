@@ -228,7 +228,7 @@ R.Curly = (c) => {
     return { p: scale(q.d, q.r + 0.001 + (at(c, 0.007, 0.009, 0.005) + 0.01 * smooth(0, 0.07, far)) * mix(0.25, 0.95, smooth(0.004, 0.05, far)) * smooth(0.006, 0.035, q.e)), n: q.d, long, wide: long * 1.35, shade: 0.72 + 0.36 * hash(i, 51), lean: [side * 0.9, -0.5, -0.35] }; });
   for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 80, 0.045)); };
 R.Bob = (c) => { const L = c.k.L; loose(c, { part: -0.014, to: [[0, L.chin.y + 0.004], [90, L.chin.y - 0.004], [180, L.chin.y - 0.004]], ragged: 0.0035, even: true, flat: true, rise: 0, body: 0.005, wave: { amp: 0.0006, period: 0.09 } }); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 75, 0.03)); };
-R.Mullet = (c) => { const L = c.k.L; loose(c, { part: 0.01, gap: 0.0132, wide: 0.0155, length: 0.24, sides: 1, to: [[0, L.hairFront - 0.02], [40, L.hairFront - 0.025], [70, L.ear.top - 0.005], [96, L.ear.top - 0.002], [114, L.ear.bottom], [132, L.neckBase - 0.01], [180, L.neckBase - 0.03]], body: 0.006, messy: 0.2, ragged: 0.03, face: 0, wave: { amp: 0.003, period: 0.08 } }); };
+R.Mullet = (c) => { const L = c.k.L; loose(c, { part: 0.01, gap: 0.0132, wide: 0.0155, length: 0.24, sides: 1, to: [[0, L.hairFront - 0.02], [40, L.hairFront - 0.025], [70, L.ear.top - 0.005], [96, L.ear.top - 0.002], [114, L.ear.bottom], [132, L.neckBase - 0.01], [180, L.neckBase - 0.03]], body: 0.006, messy: at(c, 0.2, 0.12, 0.2), ragged: 0.03, face: 0, wave: { amp: 0.003, period: 0.08 } }); };
 R.Cropped = (c) => {
   // it lies out from the whorl at the crown, turning a little: forward over the top, down the sides, nothing standing where the ways part
   const L = c.k.L, W = c.k.surf(Math.PI, 62 * DEG); coilyUnder(c, at(c, 0.003, 0.0012, 0.003), 28);
