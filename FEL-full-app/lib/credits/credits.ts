@@ -646,6 +646,7 @@ export const CREDITS: Credit[] = [
       'lib/babylon/audio/SoundKit.ts', 'lib/envWeather/beds.ts', 'lib/babylon/music/WalkOut.ts', 'scripts/backdrop/paint-beach-dome.py', 'scripts/venue/navmesh-gen.mts',
       'scripts/anim-audit.ts', 'scripts/avatar/forge.mts', 'scripts/avatar/roster.mts', 'docs/history/SHIP-PASS-3.md', 'docs/history/SHIP-PASS-6-LOOK.md',
       'scripts/avatar/muscle/anatomy.py', 'public/models/muscle/CREDITS.md',
+      'scripts/creatures/storm/downpour.py', 'public/models/story/CREDITS.md',
       'scripts/brand/make-app-icons.ts', 'public/models/props/smooth/CREDITS.md', 'public/models/crowd-forge-v4/CREDITS.md', 'public/models/crowd-forge-v4set/CREDITS.md',
     ],
     evidence: [
@@ -653,6 +654,7 @@ export const CREDITS: Credit[] = [
       'models/props/venice/: "the second writer\'s venice kit (far pier, three sail billboards)" (docs/history/SHIP-PASS-6-LOOK.md); the files are Blender boxes and cylinders (pier_deck, pier_post_*, sail_hull/mast/cloth) with flat materials and no textures',
       'models/props/smooth/: VENUE-SMOOTH-1 (2026-10-29), the Venice market tent v2, modelled and textured on the box by the 3D Art lane with its own glbw.py writer (geometry and procedural stripe fabric; no outside source); listed in that folder\'s CREDITS.md',
       'models/muscle/: the muscle layer of the workout library (2026-12-24), drawn as fibre lines in scripts/avatar/muscle/ from written anatomy; no anatomy model, scan, picture or atlas was copied or traced; listed in that folder\'s CREDITS.md. The body shape under it is MakeHuman\'s and is credited there',
+      'models/story/: the story\'s sculpted monsters (2026-12-26), each modelled, painted, baked, rigged and moved by our own code in scripts/creatures/storm/; no outside model, scan, texture, brush or motion was used; listed in that folder\'s CREDITS.md',
       'og-image.png: the app\'s name and tagline in the brand colours over plain circles and lines; no outside imagery in it',
       'icons/: the installable-app icons (192, 512, maskable 512, apple-touch 180), drawn from favicon.svg by scripts/brand/make-app-icons.ts (APP-FEEL, 2026-10-25); no outside imagery',
       'models/crowd-forge-v4/: CROWD-FORGE-IDLE-1 v4 (2026-11-16), the four per-body front-row cheer clips, authored procedurally in free Blender 4.2.3 by the 3D Art lane on 2026-11-10 ("Original FEL work ... No Mixamo, no mocap, no third-party clip", fel-specs crowd-forge-idle-2026-11-10/NOTES.md, Licence of the clips); listed in that folder\'s CREDITS.md',
@@ -661,7 +663,7 @@ export const CREDITS: Credit[] = [
     ],
     covers: [
       'favicon.svg', 'models/navmesh/', 'anim-audit/', 'agent-manifest.json', 'backdrops/baked/beach.jpg',
-      'models/_forge/', 'models/props/venice/', 'models/props/smooth/', 'og-image.png', 'models/dragon/', 'models/muscle/', 'icons/', 'models/crowd-forge-v4/', 'models/crowd-forge-v4set/',
+      'models/_forge/', 'models/props/venice/', 'models/props/smooth/', 'og-image.png', 'models/dragon/', 'models/muscle/', 'models/story/', 'icons/', 'models/crowd-forge-v4/', 'models/crowd-forge-v4set/',
     ],
     manifestLicences: [],
   },

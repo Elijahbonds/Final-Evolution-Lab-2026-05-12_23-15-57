@@ -70,7 +70,7 @@ def relief(k, x, y, z, u, v, w, s, br):
         return d
     if k == SLAB:                       # poured court: flat on its painted face (+w or -w), stones in the broken edge
         top = sstep(.045, .062, abs(w)); d = .006 * fbm(x * 3, y * 3, z * 3, s, 2)
-        a, b, _ = cell(x * 22, y * 22, z * 22, s + 20); d += (1 - top) * (.012 * a + .008 * noise(x * 9, y * 9, z * 9, s)); d += .016 * cracks(x * .62, y * .62, z * .62, s + 5)
+        a, b, _ = cell(x * 22, y * 22, z * 22, s + 20); d += (1 - top) * (.006 * a + .016 * noise(x * 7, y * 7, z * 7, s) + .008 * hewn(x * 9, y * 9, z * 9, s + 6)); d += .016 * cracks(x * .62, y * .62, z * .62, s + 5)
         d += top * .0016 * flake(x, y, z, s); a, b, _ = cell(x * 95, y * 95, z * 95, s + 30); return d + top * .0016 * a + .0006 * noise(x * 170, y * 170, z * 170, s)
     if k == BOARD:
         d = .006 * fbm(x * 3.6, y * 3.6, z * 3.6, s, 3) + (.004 if w > .02 else .012) * hewn(x * 6, y * 6, z * 6, s + 2); d += .022 * cracks(x * .55, y * .55, z * .55, s)
@@ -103,7 +103,7 @@ def paint(k, x, y, z, u, v, w, s, nx, ny, nz, cave, edge, tint, hot, o):
         if k == BOARD and w > .02:
             f = (1 - flake(x, y, z, s)) * (1 - min(layers(x, y, z, s), 1.)); q = (1 - sstep(.0, .008, abs(framed(u, v)) - .022)); f = 1 - .85 * sstep(.10, .17, fbm(x * 9, y * 9, z * 9, s + 85, 3)); c = mix3(c, (.90, .88, .80), q * f * (1 - .4 * cave)); r = r + (.42 - r) * q * f
             ru = max(sstep(.0, .45, noise(x * 13, y * .7, 0., 66) + .2) * sstep(-.12, -.34, v) * sstep(.42, .12, abs(u)), .7 * sstep(.25, .5, noise(x * 15, y * .6, 0., 67) + .1) * sstep(.30, .10, abs(v - .15))); c = mix3(c, (.26, .085, .03), ru * .8)
-        if k == GRAVEL: c = (c[0] * .38, c[1] * .40, c[2] * .46)
+        if k == GRAVEL: c = (c[0] * .55, c[1] * .58, c[2] * .64)
         if k == FENCED: q = wire(u, v, w, s); c = mix3(c, mix3((.34, .37, .39), (.24, .085, .03), rust(x, y, z, s) * .8), q); m = .7 * q; r = r + (.36 - r) * q
     elif k == SLAB:
         top = sstep(.050, .058, abs(w)); c = mix3((.10, .105, .115), (.24, .235, .23), .5 + .5 * grain); a, b, h = cell(x * 22, y * 22, z * 22, s + 20); c = mix3(c, (.33, .31, .29), (1 - top) * (h & 255) / 255 * .6)
@@ -181,7 +181,7 @@ def shade(P, N, who, kinds, seeds, tints, Rs, Ts, ro, to, box, ember, eyes):
             if l < .6: hot += .62 * np.exp(-max(l - .15, 0.) / .085) * (.45 + .55 * max((a * nx + b * ny + c * nz) / max(l, 1e-6), 0.))
         u, v, w = own(R, x, y, z); paint(k, x, y, z, u, v, w, s, nx, ny, nz, cave, edge, tints[q], hot, O[i])
         if k == STONE or k == GRAVEL or k == FENCED or k == SLAB:      # the gaps between the stones go dark, so the front ones stand out from far off
-            gap = .26 + .74 * sstep(.10, .62, A[i]); O[i, 0] *= gap; O[i, 1] *= gap; O[i, 2] *= gap
+            gap = .38 + .62 * sstep(.10, .60, A[i]); O[i, 0] *= gap; O[i, 1] *= gap; O[i, 2] *= gap
     return O, A
 def packed(parts):
     Rs = []; Ts = []; ro = [0]; to = [0]; box = []

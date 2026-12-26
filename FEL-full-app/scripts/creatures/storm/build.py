@@ -31,12 +31,20 @@ def cut(V, F, want):
         o = body('cut', V, F); d = o.modifiers.new('d', 'DECIMATE'); d.ratio = want / len(F); w = o.modifiers.new('w', 'WELD'); w.merge_threshold = w_; t = o.modifiers.new('t', 'TRIANGULATE'); g = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
         V = np.empty(len(g.vertices) * 3); g.vertices.foreach_get('co', V); V = V.reshape(-1, 3); n = len(F); F = np.empty(len(g.loops), np.int64); g.loops.foreach_get('vertex_index', F); F = F.reshape(-1, 3); bpy.data.objects.remove(o); F = pieces(F, len(V), .01)
     return V, F
+UPB = {b[0]: b[1] for b in M.BONES}
+def hidden(p, V):
+    """What the body hides however it moves: inside a part on the same bone, or deep in the joint next to it. Two limbs that only touch at rest hide nothing."""
+    bad = np.zeros(len(V), bool)
+    for near, dp in ((lambda b: b == p.bone, -.07 if p.mat != 'dark' else -.03), (lambda b: b != p.bone and (UPB.get(b) == p.bone or UPB.get(p.bone) == b), -.13)):
+        q = [o for o in P if o is not p and near(o.bone) and o.mat not in ('leaf', 'flower')]
+        if q: bad |= buried(V, -1, *stuff.packed(q)) < dp
+    return bad
 obs = []; LV = []; LF = []; LU = []; LW = []
 for p in P:
     want = p.kw['tris'][A.phone]; small = p.mat in ('rim', 'eye', 'iron', 'leaf', 'flower', 'ember'); V, F = stuff.high(p, (.011 if small else .016) * (1.5 if A.quick or (A.phone and not small) else 1)); F = tri(F)
     if p.name != 'sprig' and p.mat != 'dark': F = pieces(F, len(V), .04)      # crumbs the cuts left hanging in the air
     # down to its share while it is still a closed skin (it cuts clean), then what the body hides is dropped, then the rest of the way
-    V, F = cut(V, F, want * 1.6); dp = buried(V, IX[p.name], *PK); bad = dp < (-.07 if p.mat != 'dark' else -.03); F = F[~bad[F].all(1)]; F = pieces(F, len(V), .05 if p.mat != 'dark' else .01) if p.name != 'sprig' else F; V, F = cut(V, F, want); obs.append(body(p.name, V, F))
+    V, F = cut(V, F, want * 1.6); bad = hidden(p, V); F = F[~bad[F].all(1)]; F = pieces(F, len(V), .05 if p.mat != 'dark' else .01) if p.name != 'sprig' else F; V, F = cut(V, F, want); obs.append(body(p.name, V, F))
 say('cut to', sum(len(o.data.polygons) for o in obs))
 def charts(X, t, R, least):
     """Which way each face mostly looks (six ways, the part's own axes), tidied: no crumbs, every chart one piece."""

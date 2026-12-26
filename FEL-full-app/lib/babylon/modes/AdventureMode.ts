@@ -56,6 +56,7 @@ import { createPlaythroughDriver, playthroughSaveCh2, type PlaythroughDriver } f
 // lane/story-ch2 (story.ch2, story.ch2Grey): Chapter 2's view, its grey, its ids
 import { mountCh2View, type Ch2Mount } from '../adventure/world/ch2/view';
 import { mountCh2Grey } from '../adventure/world/ch2/grey';
+import { mountMonsterOne, type MonsterOnes } from '../creatures/monsterOne';   // lane/monster-bar (art.monsterOne): the sculpted storm-born
 import { CH2, ch2GreyOn } from '../adventure/story/ch2';
 import { loadStorySave, partnerFromPick, storeStorySave } from '../adventure/story/party';
 import { storyUi } from '../adventure/story/uiBridge';
@@ -526,7 +527,7 @@ interface StoryState {
   /** improve pass phase 9 (venue.camClearView): the solids' boxes (the blocks, and the trees once they land); null = off. */
   cam: { blocks: CamBox[]; all: CamBox[]; near: CamBox[]; sec: number; pulls: number } | null;
   /** lane/story-ch2 (story.ch2): World 2's view, its grey (story.ch2Grey) and the shadow's body (the player's look, drained); null = no World 2. */
-  ch2: { view: Ch2Mount; grey: ReturnType<typeof mountCh2Grey> | null; shadow: Body | null; loading: boolean; spawnShadow: () => Promise<Body> } | null;
+  ch2: { view: Ch2Mount; grey: ReturnType<typeof mountCh2Grey> | null; shadow: Body | null; loading: boolean; spawnShadow: () => Promise<Body>; monsters: MonsterOnes | null } | null;
 }
 
 /** The story's trees (the dressing's tall props) are solids for the camera; low grass, bushes and rocks are not. */
@@ -700,6 +701,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
         drainLook(scene, b.char!.root, { shadows: () => ctx.lights?.shadows ?? null });
         return b;
       }),
+      monsters: mountMonsterOne(scene, { phone: phoneTier, shadow: (m, on) => { const g = ctx.lights?.shadows; if (on) g?.addShadowCaster(m, false); else g?.removeShadowCaster(m, false); } }),   // lane/monster-bar: null with art.monsterOne at 0
     } : null,
     budgetIn: {
       tier: (scene.metadata as { felTier?: 'mobile' | 'desktop' } | undefined)?.felTier ?? 'desktop',
@@ -806,6 +808,7 @@ function storyCamYaw(ctx: ModeContext, T: StoryState): number {
 function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   const s = T.session, h = s.host, scene = ctx.scene;
   T.frame++;
+  if (T.ch2?.monsters && h.player.pos.z > (s.map.worlds.get('w2')?.area.minZ ?? Infinity)) T.ch2.monsters.want();   // lane/monster-bar: fetched once he is in the storm's world
   if (T.dress && T.frame === DRESS_PROPS_AFTER_FRAMES) void T.dress.loadProps().then((n) => { T.spp?.propsLanded(); try { T.art?.propsLanded(); } catch (e) { console.warn('[FEL-W1] art props', e); } console.info(`[FEL-PERF] story dress: ${n} props`); });
   // bodies: the encounters' monsters come and go with the story runtime
   for (const a of h.world.actors.values()) {
@@ -820,9 +823,10 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       else if (!c2.loading) { c2.loading = true; void c2.spawnShadow().then((b) => { if (scene.isDisposed) { b.char?.dispose(); b.root.dispose(); } else c2.shadow = b; }).catch((e) => console.warn('[FEL-CH2] shadow body', e)); }
       continue;
     }
-    const ph = buildMonsterBody(scene, a, kind, (id) => h.combat.telegraphOf(id));   // lane/models-c: the tell drives the stand-in (art.foeBodiesV1)
-    c2?.view.tint(a.id, ph);
-    T.spp?.joinBody(ph);   // lane/adv-phone: its parts one draw on a phone (perf.storyPhoneScene)
+    const one = c2?.monsters?.take(a, (id) => h.combat.telegraphOf(id), () => h.player.pos) ?? null;   // lane/monster-bar: its sculpted body, when it has one and it is here
+    const ph = one ?? buildMonsterBody(scene, a, kind, (id) => h.combat.telegraphOf(id));   // lane/models-c: the tell drives the stand-in (art.foeBodiesV1)
+    if (!one) c2?.view.tint(a.id, ph);
+    if (!one) T.spp?.joinBody(ph);   // lane/adv-phone: its parts one draw on a phone (perf.storyPhoneScene)
     T.bodies.set(a.id, {
       kind: 'placeholder', root: ph.root, pose: ph.pose, ph,
       view: bindMovementView({ animator: NO_ANIM, poseNode: ph.pose, actor: () => h.world.actors.get(a.id), telemetry: () => h.movement.inspect(a.id), clock: () => h.tSec }),
@@ -830,7 +834,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   }
   for (const [id, b] of T.bodies) {
     const a = h.world.actors.get(id);
-    if (!a) { b.view.dispose(); b.ph?.dispose(); T.bodies.delete(id); T.budget.forget(id); continue; }
+    if (!a || (b.ph && T.ch2?.monsters?.late(id) && a.stats.hp.cur > 0 && !h.combat.telegraphOf(id))) { b.view.dispose(); b.ph?.dispose(); T.bodies.delete(id); T.budget.forget(id); continue; }   // lane/monster-bar: a sculpted body that arrived late is taken up between blows
     placeBody(b.root, a);
     const visible = (a.kind !== 'partner' || partnerBodyVisible(a)) && T.budget.of(id) !== 'culled';
     if (b.root.isEnabled() !== visible) b.root.setEnabled(visible);
@@ -949,6 +953,6 @@ function closeStory(T: StoryState): void {
   T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.spp?.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.sfx?.dispose();
   for (const b of T.bodies.values()) { b.view.dispose(); if (b.ph) b.ph.dispose(); else { b.char?.dispose(); b.pose.dispose(); b.root.dispose(); } }
   T.bodies.clear();
-  if (T.ch2) { T.ch2.grey?.dispose(); T.ch2.view.dispose(); if (T.ch2.shadow) { T.ch2.shadow.char?.dispose(); T.ch2.shadow.root.dispose(); } T.ch2 = null; }   // lane/story-ch2
+  if (T.ch2) { T.ch2.monsters?.dispose(); T.ch2.grey?.dispose(); T.ch2.view.dispose(); if (T.ch2.shadow) { T.ch2.shadow.char?.dispose(); T.ch2.shadow.root.dispose(); } T.ch2 = null; }   // lane/story-ch2
   T.session.dispose();
 }

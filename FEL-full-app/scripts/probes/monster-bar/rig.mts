@@ -1,0 +1,80 @@
+// MONSTER-BAR rig (lane/monster-bar, 2026-12-26): the storm-born's sculpted bodies in the REAL fight, today's body beside them. The page is
+// ch2-rig's (JOB=bundle there builds SITE). The game's own loop is taken over and stepped a thirtieth of a second at a time, so both sides
+// see the same fight and a film has no dropped frame.
+//   gate-run.sh 880 env SITE=<site> OUT=<dir> SIDES='new={"art.monsterOne":1};today={}' VIEWS=desktop,portrait npx tsx scripts/probes/monster-bar/rig.mts
+// JOB=shots (every attack at its wind-up and its blow, hurt, open, beaten; the play camera and a close one), JOB=film (FRAMES frames as JPGs), JOB=facts.
+import { chromium, type Page } from 'playwright-core';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromiumExe } from '../_chromium.mts';
+const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const E = process.env, OUT = E.OUT ?? '/tmp/monster-bar', SITE = E.SITE ?? path.join(OUT, 'site'), PORT = Number(E.PORT ?? 3988), JOB = E.JOB ?? 'shots', WHO = E.WHO ?? 'mid.downpour', BEAT = E.BEAT ?? 'b10-downpour';
+const SIDES = (E.SIDES ?? 'new={"art.monsterOne":1};today={}').split(';').filter(Boolean).map((s) => { const i = s.indexOf('='); return { name: s.slice(0, i), feel: JSON.parse(s.slice(i + 1)) as Record<string, number> }; });
+const VIEW: Record<string, { w: number; h: number; dpr: number; touch: boolean }> = { desktop: { w: 1280, h: 720, dpr: 1, touch: false }, portrait: { w: 390, h: 844, dpr: 2, touch: true }, landscape: { w: 844, h: 390, dpr: 2, touch: true } };
+fs.mkdirSync(OUT, { recursive: true });
+const server = spawn(process.execPath, [path.join(APP, 'scripts/probes/hoops-gap/serve.mjs'), SITE, String(PORT)], { stdio: 'ignore' }); process.on('exit', () => server.kill());
+for (let i = 0; i < 40; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/`)).status < 500) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 250)); }
+const TAKE = `(() => { const s = window.__FEL_DEV__.scene, e = s.getEngine(), A = s.metadata.adventure, h = A.host; const loops = e._activeRenderLoops.slice(); e.stopRenderLoop(); let ms = 1000 / 30; e.getDeltaTime = () => ms;
+  const M = window.__M = { s, e, A, h, foe: () => h.world.actors.get(${JSON.stringify(WHO)}), tell: () => h.combat.telegraphOf(${JSON.stringify(WHO)}), scale: e.getHardwareScalingLevel(), safe: true,
+    frame() { const p = h.player; if (M.safe) { p.stats.hp.cur = p.stats.hp.max; } if (A.session.paused) A.session.runner.skipScene(); for (const f of loops) f(); },
+    fast(n, until) { e.setHardwareScalingLevel(12); let i = 0; for (; i < n; i++) { M.frame(); if (until && until(M)) break; } e.setHardwareScalingLevel(M.scale); return i; },
+    brain() { const g = Map.prototype.get; let b = null; Map.prototype.get = function (k) { const v = g.call(this, k); if (v && v.brain) b = v.brain; return v; }; try { M.tell(); } finally { Map.prototype.get = g; } return b; },
+    next(id) { const b = M.brain(); if (b) b.forced = b.attacks.find((x) => x.id === id) || null; },
+    still() { ms = 0.01; s.render(); ms = 1000 / 30; },
+    near(ex, ey, ez, ty) { const f = M.foe() || M.last; if (!f) return () => {}; M.last = f; const c = s.activeCamera, y = f.facingYaw, X = new c.position.constructor(f.pos.x + Math.cos(y) * ex + Math.sin(y) * ez, f.pos.y + ey, f.pos.z - Math.sin(y) * ex + Math.cos(y) * ez), keep = [c.position.clone(), c.fov, c.rotationQuaternion && c.rotationQuaternion.clone(), c.rotation.clone()]; c.position.copyFrom(X); c.setTarget(new X.constructor(f.pos.x, f.pos.y + ty, f.pos.z)); c.fov = 0.62; M.still(); return () => { c.position.copyFrom(keep[0]); c.fov = keep[1]; c.rotation.copyFrom(keep[3]); if (keep[2]) c.rotationQuaternion = keep[2]; }; } };
+  return A.state(); })()`;
+const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const NEAR = E.NEAR ?? '1.3, 1.9, 5.6, 1.6';   // where the close camera stands, from the foe: inside the storm's wall (7 m at its smallest)
+const facts: Record<string, unknown>[] = [];
+async function boot(v: string, feel: Record<string, number>): Promise<{ page: Page; done: () => Promise<void>; errs: string[] }> {
+  const V = VIEW[v], ctx = await browser.newContext({ viewport: { width: V.w, height: V.h }, deviceScaleFactor: V.dpr, isMobile: V.touch, hasTouch: V.touch }); await ctx.addInitScript('window.__name = (f) => f');
+  const page = await ctx.newPage(), errs: string[] = []; let props = false;
+  page.on('pageerror', (e) => errs.push(String(e).slice(0, 300))); page.on('console', (m) => { const t = m.text(); if (/story dress: \d+ props/.test(t)) props = true; if (/FEL-MONSTER|FEL-CH2|shader|Shader|GLSL/i.test(t)) { errs.push(t.slice(0, 600)); console.log('   page:', t.slice(0, 600)); } });
+  await page.goto(`http://127.0.0.1:${PORT}/play/adventure/index.html?beat=${BEAT}&perf=off&feel=${encodeURIComponent(JSON.stringify(feel))}`, { waitUntil: 'load' });
+  const press = (sel: string) => (V.touch ? page.locator(sel).first().tap() : page.locator(sel).first().click()).catch(() => {});
+  const first = await page.waitForSelector('[data-testid="adventure-partner-picker"], [data-testid="adventure-start"]', { timeout: 180000 }).then((x) => x.getAttribute('data-testid'));
+  if (first === 'adventure-partner-picker') { await press('[data-testid^="partner-species-"]'); await page.waitForTimeout(300); await press('[data-testid="adventure-partner-confirm"]'); }
+  await page.waitForSelector('[data-testid="adventure-start"]:not([disabled])', { timeout: 300000 }); await press('[data-testid="adventure-start"]');
+  await page.waitForFunction('!!(window.__FEL_DEV__ && window.__FEL_DEV__.scene.metadata && window.__FEL_DEV__.scene.metadata.adventure)', undefined, { timeout: 60000 });
+  await page.waitForTimeout(4000); for (let i = 0; i < 120 && !props; i++) await page.waitForTimeout(500);
+  if (feel['art.monsterOne']) await page.waitForFunction(`window.__FEL_DEV__.scene.meshes.some((m) => m.name === '${WHO.split('.').pop()}' || (m.metadata && m.metadata.felCreature))`, undefined, { timeout: 60000 }).catch(() => errs.push('no sculpted body arrived'));
+  await page.waitForTimeout(1500); console.log('boot', v, JSON.stringify(await page.evaluate(TAKE)));
+  return { page, errs, done: () => ctx.close() };
+}
+const shot = (page: Page, name: string) => page.screenshot({ path: path.join(OUT, `${name}.jpg`), type: 'jpeg', quality: 88, timeout: 120000 });
+/** The player walks up to it and stands off `m` metres in front, the camera behind him. */
+const stand = (m: number) => `(() => { const M = window.__M, f = M.foe(), p = M.h.player; const y = Math.atan2(p.pos.x - f.pos.x, p.pos.z - f.pos.z); p.pos.x = f.pos.x + Math.sin(y) * ${m}; p.pos.z = f.pos.z + Math.cos(y) * ${m}; p.facingYaw = y + Math.PI; })()`;
+const SEE = `(() => { const M = window.__M, f = M.foe(), t = M.tell(), p = M.h.player; return { beat: M.A.state().beat, foe: f && { hp: f.stats.hp.cur, x: +f.pos.x.toFixed(2), z: +f.pos.z.toFixed(2), v: +Math.hypot(f.vel.x, f.vel.z).toFixed(2), stun: f.stunSec }, tell: t && [t.attackId, t.phase, +t.t01.toFixed(2)], p: [+p.pos.x.toFixed(1), +p.pos.z.toFixed(1)], paused: M.A.session.paused }; })()`;
+try {
+  for (const v of (E.VIEWS ?? 'desktop').split(',')) for (const side of SIDES) {
+    const t0 = Date.now(), { page, errs, done } = await boot(v, side.feel), tag = `${v}-${side.name}`; page.setDefaultTimeout(600000);
+    const both = async (n: string) => {
+      await page.evaluate('window.__M.still()'); await shot(page, `${tag}-${n}`);
+      if (E.CLOSE !== '0') { await page.evaluate(`window.__back = window.__M.near(${NEAR})`); await shot(page, `${tag}-${n}-close`); await page.evaluate('window.__back()'); }
+      console.log(tag, n, JSON.stringify(await page.evaluate(SEE)), `${Math.round((Date.now() - t0) / 1000)}s`);
+    };
+    const found = await page.evaluate('window.__M.fast(900, (M) => !!M.foe())'); console.log(tag, 'the foe after', found, 'frames', JSON.stringify(await page.evaluate(SEE)));
+    if (JOB === 'film') {
+      const n = Number(E.FRAMES ?? 330); fs.mkdirSync(path.join(OUT, `${tag}-film`), { recursive: true });
+      const plan = JSON.parse(E.PLAN ?? '{}') as Record<string, string>;
+      for (let i = 0; i < n; i++) { if (plan[i]) await page.evaluate(plan[i]); await page.evaluate('window.__M.frame()'); await page.screenshot({ path: path.join(OUT, `${tag}-film`, `${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 86, timeout: 120000 }); if (i % 60 === 0) console.log(tag, 'film', i, JSON.stringify(await page.evaluate(SEE)), `${Math.round((Date.now() - t0) / 1000)}s`); }
+      await done(); continue;
+    }
+    await page.evaluate('window.__M.fast(6)'); await both('1-heap');
+    await page.evaluate(stand(14)); await page.evaluate('window.__M.fast(42)'); await both('2-rise');
+    await page.evaluate('window.__M.fast(60, (M) => { const f = M.foe(); return Math.hypot(f.vel.x, f.vel.z) > 1.5; })'); await page.evaluate('window.__M.fast(9)'); await both('3-walk');
+    for (const [n, id] of [['4-overhead', 'brute.overhead'], ['5-sweep', 'brute.sweep']]) {
+      await page.evaluate(stand(2.6)); const got = await page.evaluate(`(() => { const M = window.__M; M.fast(120, (M) => !M.tell()); M.next(${JSON.stringify(id)}); M.fast(150, (M) => !!M.tell()); const t = M.tell(); return t && t.attackId; })()`); if (got !== id) console.log(tag, 'wanted', id, 'got', got);
+      await page.evaluate('window.__M.fast(40, (M) => { const t = M.tell(); return !t || t.phase === "strike" || t.t01 > 0.9; })'); await both(`${n}-windup`);
+      await page.evaluate(`window.__M.fast(40, (M) => { const t = M.tell(); return !t || t.phase === "strike"; })`); await page.evaluate(`window.__M.fast(${n === '4-overhead' ? 5 : 6})`); await both(`${n}-blow`);
+      await page.evaluate('window.__M.fast(60, (M) => !M.tell())');
+    }
+    await page.evaluate('window.__M.foe().stats.hp.cur -= 12'); await page.evaluate('window.__M.fast(3)'); await both('6-hurt');
+    await page.evaluate('window.__M.foe().stunSec = 2'); await page.evaluate('window.__M.fast(16)'); await both('7-open');
+    await page.evaluate('window.__M.foe().stats.hp.cur = 0'); await page.evaluate('window.__M.fast(26)'); await both('8-beaten'); await page.evaluate('window.__M.fast(40)').catch(() => {}); await both('9-out');
+    facts.push({ tag, errs, sec: Math.round((Date.now() - t0) / 1000) }); fs.writeFileSync(path.join(OUT, 'facts.json'), JSON.stringify(facts, null, 1)); await done();
+  }
+} catch (e) { console.log('rig:', String(e).slice(0, 800)); } finally { await browser.close(); }
+process.exit(0);

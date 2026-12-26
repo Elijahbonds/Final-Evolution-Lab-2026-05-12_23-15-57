@@ -43,7 +43,7 @@ def parts():
     for p in P:                         # heavy: half as much stone again as the other arm
         if p.bone in ('FistR', 'GripR'): p.grow(1.2, np.array((-.75, .60, .14)), (-.05, 0, .02))
         elif p.name == 'foreR': p.grow(1.2, np.array((-.72, .86, .05)), (-.05, 0, .01))
-        elif p.name == 'court': p.grow(1.2, np.array((-.90, .86, .30)), (-.05, .04, .04))
+        elif p.name == 'court': p.grow(1.2, np.array((-.90, .86, .30)), (-.075, .04, .075))
         elif p.name == 'shoulderR': p.grow(1.08, np.array((-.66, 1.42, -.06)), (-.02, 0, 0))
     # the lean arm, still wrapped in the court's fence
     S('shoulderL', 'stone', 'ShoulderL', (800, 120), .5).rock((.60, 1.45, -.06), (.24, .23, .28), rot(0, 14, -22), seed=48, square=.55, cuts=18, soft=.011)
@@ -70,7 +70,7 @@ def parts():
     S('rim', 'rim', 'Rim', (1500, 260), fine=1.5, own=(0, 0, 1)).add(TOR, RIMC, (.445, .036, 0), RR, seed=180, warp=.018).path(smooth_path([(*on(.15, -.34, .08), .04), (*on(.16, -.44, .16), .036), (*on(.13, -.475, .24), .034)]), k=.03).path(smooth_path([(*on(-.19, -.34, .08), .04), (*on(-.2, -.44, .16), .036), (*on(-.17, -.475, .24), .034)]), k=.03)
     S('plate', 'rim', 'Rim', (260, 24)).add(BOX, on(-.02, -.335, .10), (.24, .055, .022), HR, rd=.01, seed=181)
     S('ball', 'ember', 'Ball', (700, 160), fine=1.3).add(ELL, BALLC, .22, rot(20, 30, 25), seed=190)
-    l = S('sprig', 'leaf', 'Sprig', (260, 24), fine=.5)             # a weed out of the court's cracks: it stands through all of it
+    l = S('sprig', 'leaf', 'Sprig', (260, 90), fine=.5)             # a weed out of the court's cracks: it stands through all of it
     for i in range(5): a = i * 1.26 + .3; l.path(smooth_path([(.62, 1.64, -.02, .012), (.62 + .05 * np.sin(a), 1.74, -.02 + .05 * np.cos(a), .017), (.62 + .13 * np.sin(a), 1.75 + .03 * (i % 2), -.02 + .13 * np.cos(a), .004)]), k=.005, seed=195)
     l.path(smooth_path([(.62, 1.64, -.02, .017), (.63, 1.78, -.01, .015), (.60, 1.90, .02, .014)]), k=.005)
     S('flower', 'flower', 'Sprig', (120, 12), fine=.4).add(ELL, (.60, 1.91, .025), (.055, .034, .055), rot(30), seed=197)
@@ -150,7 +150,7 @@ def pose(rig, seconds, tracks, loops, additive=False):
     # the neck bends with the head (three joints share it) and lags behind the trunk like the sprung pole it is
     hx, hy, hz = get('Head.rx'), get('Head.ry'), get('Head.rz'); drive = np.stack([.9 * get('Chest.rx') + .9 * get('Hips.rx') + 160 * get('Hips.pz') * 0, get('Chest.rz') + get('Hips.rz'), 60 * get('Hips.py')], 1); lag = spring(drive, 1.7, .30, 1 / FPS, 4 if loops else 1) - drive
     for f in range(n):
-        q = lag[f] * (.0 if additive else 1.); nx = -.80 * (drive[f, 0]) + q[0] * .55 + q[2] * .6; nz = -.55 * drive[f, 1] + q[1] * .55
+        q = np.clip(lag[f], -26, 26) * (.0 if additive else 1.); nx = -20 * np.tanh(drive[f, 0] / 24) + q[0] * .45 + q[2] * .6; nz = -.55 * drive[f, 1] + q[1] * .55
         for b, w in (('Neck1', .30), ('Neck2', .40), ('Neck3', .30)): R[f, ix[b]] = rot(nx * w + hx[f] * .30 * w * 3 * .33, hy[f] * .25 * w, nz * w + hz[f] * .3 * w)
         R[f, ix['Head']] = rot(hx[f] * .70 + q[0] * .22 + q[2] * .5, hy[f] * .75, hz[f] * .7 + q[1] * .25)
     br, by, ey = get('brow.r', 3 * base), get('brow.y'), get('eye', .85 * base)

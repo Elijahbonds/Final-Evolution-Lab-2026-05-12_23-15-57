@@ -9214,3 +9214,15 @@ Measured on the headless game (five seeds, four 5-minute quarters, PRO): threes 
 a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 380. `npx tsx scripts/probes/five/five-sim.mts` (add
 `--sim FIVE_THREE_ON=0` for the before, which reproduces the earlier table to the byte).
 
+### The story's monsters, sculpted (lane/monster-bar, 2026-12-26; owner: the monsters must stand beside the best in games)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `art.monsterOne` | **0** | 1 = the storm-born that have a finished body wear it in Chapter 2. First the Downpour: an old street court standing up, its board the face, its net falling rain, the lost ball burning in it. One mesh, one material, one draw; its own clips for waking, standing, walking, both blows, a hit, being open and being beaten, all paced by the fight's own timings. 0 = the stand-ins exactly as before, and no file is fetched. The hit shape, the timings, the damage and the steering are the same either way: nothing of it is read by the simulation. A file that fails to load or fails the creature gate leaves the stand-in. |
+
+New numbers, looks only, flagged for the owner's eye (`lib/babylon/creatures/monsterMotion.ts`, `monsterOne.ts`): the ease between two clips 0.10 s into
+a blow, 0.22 s into the open stand, 0.28 s back to standing, 0.18 s and 0.12 s into waking and the defeat; the walk is a full walk from 0.9 m/s;
+the storm's wall lights softly once when it rises, when the overhead lands and when it falls (+0.42 at most, a third of it left after 0.35 s;
+none with reduced motion).
+It lies as a heap until the player is 30 m away (its notice range, 20 m, is untouched). Beaten, it finishes its own 2.9 s even though the next scene has begun,
+then goes back into the court in 0.9 s. It casts a shadow on a computer, not on a phone.
