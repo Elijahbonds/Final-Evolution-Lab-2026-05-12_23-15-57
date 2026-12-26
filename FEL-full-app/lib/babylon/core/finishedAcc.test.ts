@@ -8,10 +8,9 @@ import { gateContainerRig } from '../anim/rigNormalize';
 import { clothFieldOf, type ClothBodyField } from '../creator/clothes/bodyField';
 import { headFieldOf, type HeadField } from '../creator/hair/headField';
 import { nearest } from '../creator/hair/headSkin';
-import { hoodOpen } from '../creator/hair/styles';
 import { absRest } from '../creator/paint/surfaceMap';
 import { ACCESSORY_IDS, type AccessoryId } from './accessories';
-import { chainOf, clothOf, cutsOf, wearOnSkin } from './finishedAcc';
+import { both, chainOf, clothOf, cutsOf, hoodOf, hoodOpen, wearOnSkin } from './finishedAcc';
 import { skinOf } from './heroOneDress';
 import { ownMaterials } from './mirrorLook';
 
@@ -24,12 +23,30 @@ beforeAll(async () => {
   }
 }, 120_000);
 describe.each(['hero-one', 'cast-one'])('worn on %s', (f) => {
-  it('the layer under the hijab covers the ears, the corner of the jaw and the neck, leaves the face free, and goes no further under the jersey than a finger’s breadth', () => {
-    const { F, H, J, under } = B[f], g = clothOf(F, cutsOf(F, H, J, ['scarf'], 'Right', under), { ...COL, scarf: [0, 0, 1] })!, at = (P: ArrayLike<number>, v: number): number[] => { const p = [0, 1, 2].map((j) => P[v * 3 + j] - H.c[j]); return [H.X, H.Y, H.Z].map((A) => p[0] * A[0] + p[1] * A[1] + p[2] * A[2]); };
-    const cloth = Array.from({ length: g.P.length / 3 }, (_, v) => at(g.P, v)), to = (q: number[], S: number[][]): number => Math.sqrt(S.reduce((d, c) => Math.min(d, (c[0] - q[0]) ** 2 + (c[1] - q[1]) ** 2 + (c[2] - q[2]) ** 2), 9)), bare: number[][] = [], L = H.L; let n = 0;
-    for (let v = 0; v < F.n; v++) { const q = at(F.P, v); if (F.handW[v] > 0.05 || under[v]) continue; bare.push(q); if (Math.abs(q[0]) > 0.1 || q[1] > L.ear.top || q[1] < L.chin.y - 0.1 || (q[1] > L.chin.y - 0.03 && Math.abs(Math.atan2(q[0], q[2])) < hoodOpen(L, q[1]) + 0.25)) continue; n++; expect(to(q, cloth)).toBeLessThan(0.0035); }
-    expect(n).toBeGreaterThan(300); for (const c of cloth) { if (c[1] > L.chin.y + 0.014) expect(Math.abs(Math.atan2(c[0], c[2]))).toBeGreaterThan(hoodOpen(L, c[1]) - 0.02); expect(to(c, bare)).toBeLessThan(0.017); }
-    expect(g.C[2]).toBeGreaterThan(g.C[0]); expect(g.I.length / 3).toBeLessThan(5000);
+  it('the fitted hijab covers the hair, the ears, the corner of the jaw and the neck to under the collar, and leaves the face free', () => {
+    const { F, H, J, under } = B[f], L = H.L, blue = [0, 0, 1] as const, hood = hoodOf(F, H, blue, true), g = both(hood, clothOf(F, cutsOf(F, H, J, ['scarf'], 'Right', under), { ...COL, scarf: blue }))!, at = (P: ArrayLike<number>, v: number): number[] => { const p = [0, 1, 2].map((j) => P[v * 3 + j] - H.c[j]); return [H.X, H.Y, H.Z].map((A) => p[0] * A[0] + p[1] * A[1] + p[2] * A[2]); };
+    const V = Array.from({ length: g.P.length / 3 }, (_, v) => at(g.P, v));
+    /** how far the cloth stands outside a point of the skin, looking out from the middle of the head (or of the neck): under 0 where it is inside, null where there is none */
+    const over = (q: number[]): number | null => {
+      const o = q[1] > 0 ? [0, 0, 0] : [0, q[1], L.neckZ * Math.min(1, -q[1] / 0.08)], d = q.map((x, j) => x - o[j]), l = Math.hypot(...d); let best: number | null = null; for (let j = 0; j < 3; j++) d[j] /= l;
+      for (let t = 0; t < g.I.length; t += 3) {
+        const [a, b, c] = [V[g.I[t]], V[g.I[t + 1]], V[g.I[t + 2]]], e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], h = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], p = [d[1] * h[2] - d[2] * h[1], d[2] * h[0] - d[0] * h[2], d[0] * h[1] - d[1] * h[0]], den = e[0] * p[0] + e[1] * p[1] + e[2] * p[2]; if (Math.abs(den) < 1e-12) continue;
+        const s = [o[0] - a[0], o[1] - a[1], o[2] - a[2]], u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / den; if (u < -1e-6 || u > 1 + 1e-6) continue; const w = [s[1] * e[2] - s[2] * e[1], s[2] * e[0] - s[0] * e[2], s[0] * e[1] - s[1] * e[0]], v = (d[0] * w[0] + d[1] * w[1] + d[2] * w[2]) / den; if (v < -1e-6 || u + v > 1 + 1e-6) continue;
+        const r = (h[0] * w[0] + h[1] * w[1] + h[2] * w[2]) / den; if (r > 0 && (best === null || r - l > best)) best = r - l;
+      }
+      return best;
+    };
+    let shut = 0, open = 0; const bad: string[] = [];
+    for (let v = 0; v < F.n; v++) {
+      const q = at(F.P, v); if (F.armW[v] + F.handW[v] > 0.2 || under[v] || q[1] < L.chin.y - 0.06 || Math.hypot(q[0], q[2] - L.neckZ) > (q[1] < L.chin.y ? L.neckR + 0.02 : 1)) continue; const a = Math.abs(Math.atan2(q[0], q[2])), R = Math.hypot(q[0], q[2]), o = hoodOpen(L, q[1]);
+      if (R < 0.04 && q[1] < 0.05) continue;   // (inside the mouth, the nose)
+      if (o > 0 && (a - o) * R < -0.012 && q[1] < L.brow + 0.01 && q[1] > L.chin.y - 0.004) { open++; const d = over(q); if (d !== null && d > 0.0005) bad.push(`cloth over the face ${q.map((x) => x.toFixed(3))}`); }
+      else if (o === 0 ? q[1] > L.brow + 0.034 || q[1] < L.chin.y - 0.024 : (a - o) * R > 0.012) { shut++; const d = over(q); if (d === null || d < 0) bad.push(`bare ${q.map((x) => x.toFixed(3))} ${d?.toFixed(4)}`); }
+    }
+    expect(bad.slice(0, 12)).toEqual([]); expect(shut).toBeGreaterThan(400); expect(open).toBeGreaterThan(200); expect(g.I.length / 3).toBeLessThan(6000); expect(hood.P.every(Number.isFinite)).toBe(true);
+    for (let v = 0; v < hood.W.length; v += 4) expect(hood.W[v] + hood.W[v + 1] + hood.W[v + 2] + hood.W[v + 3]).toBeCloseTo(1, 3);
+    // it is one cloth with the skin under it: a point of the hood is moved by the joints of the skin it lies on, so the cheek and the jaw keep their cover when the head turns
+    const [col] = [g.C.slice(0, 4)]; expect(col[2]).toBeGreaterThan(col[0]);
   });
   it.each(ACCESSORY_IDS.filter((a) => a !== 'chain'))('%s lies on the skin, a few millimetres off it at most, and moves with it', (id) => {
     const { F, H, J } = B[f], g = clothOf(F, cutsOf(F, H, J, [id], 'Right'), COL)!; expect(g, id).not.toBeNull(); expect(g.I.length / 3).toBeGreaterThan(20); expect(g.I.length / 3).toBeLessThan(6000);

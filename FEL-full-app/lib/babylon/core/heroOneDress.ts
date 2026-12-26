@@ -181,7 +181,7 @@ function wearLook(body: Body, id: PlayerIdentity, scene: Scene, phone: boolean, 
   for (const m of body.meshes) { if (isOwnCut(m)) m.isVisible = own; else if (HEAD_PARTS.test(m.name)) m.isVisible = !(hidden.head || (hidden.eyes && /eyes/.test(m.name))); }
   const built = (R?.body.metadata as { felClothHide?: Uint8Array } | null)?.felClothHide ?? null, cloth = built && pack ? built.map((v, i) => v | pack.hide[i]) : built ?? pack?.hide ?? null;
   if (R) hideOn(R, worn, { kit, cloth, gone: new Set<Atom>(hidden.head ? ['face', 'scalp', 'ears'] : hidden.ears ? ['ears'] : []), bare: suit }, own, `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}`);
-  if (R) wearOnSkin(root, R.body, id.accessories ?? [], colours.accent, phone, scene, 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined, f.hairStyle === 'Hijab' && !hidden.hair && !hidden.head && cover !== 'hide' && HEX6.test(f.hairColor) ? { hex: f.hairColor, under: underOf(R, kit.has('tops'), cloth), key: `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}` } : null);
+  if (R) wearOnSkin(root, R.body, id.accessories ?? [], colours.accent, phone, scene, 'Right', shape.length ? { key: JSON.stringify(shape), make: () => shapedRef(R, weights, scene) } : undefined, f.hairStyle === 'Hijab' && !hidden.hair && !hidden.head && cover !== 'hide' ? { hex: HEX6.test(f.hairColor) ? f.hairColor : '#1C1614', under: underOf(R, kit.has('tops'), cloth), key: `${item && pack ? item : ''}${JSON.stringify(doc?.clothes ?? null)}` } : null);
 }
 const HEX6 = /^#[0-9a-f]{6}$/i;
 /** Which of the one skin's vertices a top covers: the file's own jersey (its `Body_under`), or the garment worn in its place. */
@@ -295,13 +295,13 @@ function overOf(m: AbstractMesh): PaintOver | null {
 }
 
 function dressHair(body: Body, id: PlayerIdentity, scene: Scene, own: boolean, cover: 'none' | 'compress' | 'hide', weights: Record<string, number>, out: DressedHero): void {
-  const doc = id.creator ?? null, hidden = hiddenParts(doc), want = resolveHair(id.face, doc, hidden), hair = own ? { ...want, style: 'Bald', acc: [] } : want;
+  const doc = id.creator ?? null, hidden = hiddenParts(doc), want = resolveHair(id.face, doc, hidden), hijab = want.style === 'Hijab', hair = own || hijab ? { ...want, style: 'Bald', acc: [] } : want;   // (a hijab here is cloth cut to this head: finishedAcc.hoodOf)
   if (own && !doc?.hair?.beard) { clearHair(body.root); paintScalp(body, scene, null, null, null); return; }
   const R = skinOf(body, scene), fit = R ? shapedRef(R, weights, scene) : null;
   try {
     const got = fit ? syncHair({ root: body.root, skeleton: body.skeleton, meshes: [fit] }, hair, { cover, fit, from: R!.body }) : null;
     if (!got && hair.style !== 'Bald') throw new Error(`the hair ${id.face.hairStyle} does not fit this head`);
-    if (!own) out.hair = got?.style ?? 'Bald';
+    if (!own) out.hair = hijab && cover !== 'hide' ? 'Hijab' : got?.style ?? 'Bald';
     paintScalp(body, scene, R, fit, got?.skin ? { got, ink: scalpInk(hair) } : null);
   } finally { fit?.dispose(); }
 }

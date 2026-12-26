@@ -101,9 +101,10 @@ function slick(c: Ctx, S: Scalp, a: number, b: number, o: { keep?: (q: Spot) => 
   crown(c, S, [{ band: FB.cut + 2, crop: true, off: () => 0.0003, grow: (q) => smooth(BACK, BACK + 0.013, ragged(q) - nape(q)) * (k && !k(q) ? 0 : 1), shade: () => 0.7 }]);
   combed(c, S, n, [
     { band: FB.comb, off: () => 0.0008, grow: (q) => smooth(0.012, 0.027, ragged(q) - nape(q)) * (k && !k(q) ? 0 : 1), shade: () => 0.62 },
-    { band: o.coily ? FB.cut + 2 : FB.comb, off: () => 0.0026, grow: (q) => 0.85 * smooth(0.016, 0.032, ragged(q) - nape(q)) * (k && !k(q) ? 0 : 1), shade: () => 0.95 },
+    { band: o.coily && c.tier === 'desktop' ? FB.cut + 2 : FB.comb, off: () => 0.0026, grow: (q) => 0.85 * smooth(0.016, 0.032, ragged(q) - nape(q)) * (k && !k(q) ? 0 : 1), shade: () => 0.95 },
   ]);
-  if (c.tier !== 'crowd') [[0.0022, 1], [0.0046, 1.35]].slice(0, at(c, 2, 1, 0)).forEach(([off, wide], li) => rootsOf(c, S, 0.0145 * wide * at(c, 1, 1.9, 2), 300 + li, { inside: BACK + 0.005 * li, keep: (q) => q.e > BACK + nape(q) && (!k || k(q)), close: 0.5 }).forEach((q, i) => {
+  // (coily hair drawn to two sides on a phone is the combed layers alone: the few wide locks a phone can pay for lay on them as patches)
+  if (c.tier === 'desktop' || (c.tier === 'mobile' && !o.coily)) [[0.0022, 1], [0.0046, 1.35]].slice(0, at(c, 2, 1, 0)).forEach(([off, wide], li) => rootsOf(c, S, 0.0145 * wide * at(c, 1, 1.9, 2), 300 + li, { inside: BACK + 0.005 * li, keep: (q) => q.e > BACK + nape(q) && (!k || k(q)), close: 0.5 }).forEach((q, i) => {
     const id = li * 1000 + i, F = toTie(c, q, knot, (o.off ?? 1) * off); if (F.P.some((p, j) => j && len(sub(p, F.P[j - 1])) > 0.022)) return;
     lock(c, F.P, F.N, { band: o.coily ? FB.comb : FB.lock + Math.floor(3 * hash(id, 6)), wide: 0.017 * at(c, 1, 1.7, 2) * (0.8 + 0.4 * hash(id, 5)) * mix(0.5, 1, smooth(0.004, 0.016, q.e)), shade: 0.82 + 0.3 * hash(id, 7), v1: 0.62, flat: li === 0, blunt: true, alpha: (t) => mix(0.42, 1, smooth(0, 0.16, t)) });
   }));
@@ -207,7 +208,7 @@ R.Bun = (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 20 * DEG
 R['Top Knot'] = (c) => { const S = drawn(c), { knot, n } = slick(c, S, Math.PI, 68 * DEG, { knot: 0.004 }); strays(c, S, knot, at(c, 14, 0, 0)); c.anchors.bases.push({ p: knot, t: n, r: 0.028, chain: -1 }); bunOf(c, knot, norm(add(n, [0, 0.3, 0])), 0.034, 2.3); };
 R['Space Buns'] = (c) => { const S = drawn(c); for (const s of [1, -1]) { const { knot, n } = slick(c, S, s * 74 * DEG, 50 * DEG, { knot: 0.003, keep: (q) => q.p[0] * s > -0.001 }); c.anchors.bases.push({ p: knot, t: n, r: 0.024, chain: -1 }); bunOf(c, knot, norm(add(n, [0, 0.25, 0])), 0.028); } strays(c, S, [0, 0.1, -0.05], at(c, 10, 0, 0)); };
 R.Pigtails = (c) => { const S = drawn(c); for (const s of [1, -1]) { const a = s * 116 * DEG, { knot, n } = slick(c, S, a, c.k.betaAt(a, c.k.L.ear.bottom + 0.014), { keep: (q) => q.p[0] * s > -0.001 }); band(c, knot, n, 0.009); tailOf(c, knot, norm(add(n, [0, 0.1, 0])), { long: 0.22, count: 24, wide: 0.018, bush: 0.012, front: 44 }); } strays(c, S, [0, 0.02, -0.05], at(c, 10, 0, 0)); for (const s of [1, -1]) c.anchors.clips.push(clipAt(c, s, 75, 0.035)); };
-R['Afro Puffs'] = (c) => { const S = drawn(c); for (const s of [1, -1]) { const { n } = slick(c, S, s * 96 * DEG, 44 * DEG, { coily: true, off: at(c, 0.6, 1.9, 1.9), keep: (q) => q.p[0] * s > -0.001 }); puff(c, c.k.surf(s * 96 * DEG, 44 * DEG, 0.002), norm(add(n, [0, 0.12, -0.05])), 0.053); } strays(c, S, [0, 0.1, 0], at(c, 12, 0, 0), 0.018); };
+R['Afro Puffs'] = (c) => { const S = drawn(c); for (const s of [1, -1]) { const { n } = slick(c, S, s * 96 * DEG, 44 * DEG, { coily: true, off: 0.6, keep: (q) => q.p[0] * s > -0.001 }); puff(c, c.k.surf(s * 96 * DEG, 44 * DEG, 0.002), norm(add(n, [0, 0.12, -0.05])), 0.053); } strays(c, S, [0, 0.1, 0], at(c, 12, 0, 0), 0.018); };
 
 // ── plaits, twists and locs ───────────────────────────────────────────────────────────────────────────────────────────
 
@@ -221,7 +222,8 @@ function ropes(c: Ctx, o: Ropes): Scalp {
   from.forEach((q, id) => {
     // at the forehead they go up and back over the head; from the temple on, straight down the side, so the temple is under them; on top they leave the parting to both sides
     const side = Math.sign(q.p[0] - px) || 1, D = deg(q.a), back = o.back ? 1 : smooth(0, -0.075, q.p[2]), wall = smooth(0.85, 0.35, q.d[1]) * (o.back ? smooth(70, 110, D) : smooth(42, 74, D)), up = o.back ? 0 : smooth(0.03, 0.062, q.p[2]) * smooth(56, 47, D);
-    const plain: V3 = [mix(side * (1 - back), 0, wall), -wall, mix(-0.12 - 0.88 * back, -0.15 * back, wall)], comb: V3 = [mix(plain[0], side * (0.12 + 0.012 * D), up), mix(plain[1], 0, up), mix(plain[2], -1, up)];
+    // (beside the parting itself they run back along it: all of them leaning away left a bare strip from the parting's end over the crown)
+    const along = o.back ? 0 : 0.85 * smooth(0.034, 0.004, Math.abs(q.p[0] - px)) * smooth(0.045, 0.005, q.p[2]), plain: V3 = [mix(side * (1 - back) * (1 - along), 0, wall), -wall, mix(mix(-0.12 - 0.88 * back, -1, along), -0.15 * back, wall)], comb: V3 = [mix(plain[0], side * (0.12 + 0.012 * D), up), mix(plain[1], 0, up), mix(plain[2], -1, up)];
     const F = fall(c, q, { to: keyed(o.to, mix(D, 150, up * 0.5)) + o.uneven * 2 * (hash(id, 3) - 0.5), length: (o.length ?? 1) * (0.85 + 0.3 * hash(id, 4)) * (1 + 0.5 * up), off: o.r * (0.8 + 0.7 * smooth(0.2, 0.95, q.d[1])) * (1 - 0.35 * up), snug: up, comb, seed: 900 + id, messy: o.messy ?? 0.08, rise: 0.02 + 0.03 * up, fall: 0.03, swept: 0.3 * up });
     if (F.P.length > 4) all.push({ P: F.P, N: F.N, r: o.r * at(c, 1, 1.25, 1.6) * (0.86 + 0.28 * hash(id, 5)), cut: -1, id });
   });

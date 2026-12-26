@@ -16,7 +16,7 @@
 // Every number is a first guess, flagged TUNED in the commit: the owner's eye is the judge.
 
 import { HeadKit, DEG } from './headKit';
-import { angOf, dirOf, type HeadLandmarks } from './headField';
+import { angOf, dirOf } from './headField';
 import {
   K, add, clumps, coil, coilKnot, cross, curtain, hash, len, mix, noise3, norm, rayColumn, rayEllipsoid, scalpRoots, scale, shell, smooth, strands, sub, tail,
   type Ctx, type V3,
@@ -738,23 +738,19 @@ R['Headwrap'] = (c) => {
   });
 };
 
-/** The hijab's face opening at a height: how far to each side it reaches, from just above the brow to under the chin, wide to the cheeks' edge. */
-export function hoodOpen(L: HeadLandmarks, y: number): number { const top = L.brow + 0.026, bot = L.chin.y - 0.016, h = (top - bot) / 2; return 64 * DEG * Math.sqrt(Math.max(0, 1 - ((y - (top + bot) / 2) / h) ** 2)); }
 R['Hijab'] = (c) => {
   const k = c.k, L = k.L;
-  const yTop = L.brow + 0.026, yBot = L.chin.y - 0.016;
-  const open = (y: number): number => hoodOpen(L, y);
-  const snug = c.g.fine, gapAt = (y: number) => (snug ? 0.0065 : 0.016 + 0.006 * smooth(yBot, yTop + 0.04, y));
+  // the face opening: from just above the brow to under the chin, wide to the cheeks' edge
+  const yTop = L.brow + 0.026, yBot = L.chin.y - 0.016, yc = (yTop + yBot) / 2, hh = (yTop - yBot) / 2;
+  const W = 64 * DEG;
+  const open = (y: number) => W * Math.sqrt(Math.max(0, 1 - ((y - yc) / hh) ** 2));
+  const gapAt = (y: number) => 0.016 + 0.006 * smooth(yBot, yTop + 0.04, y);
   c.g.with({ kind: K.fabric }, () => {
     // the crown, closed over the top
-    shell(c, { low: (a) => yTop - (snug ? 0.009 + 0.009 * smooth(50 * DEG, 80 * DEG, Math.abs(a)) : 0.022), full: true, outer: (_a, _b, s) => s + gapAt(yTop) + (snug ? 0.0014 : 0), attrs: (a, b) => ({ shade: 0.92 + 0.08 * Math.sin(a * 6 + b * 3) }) });
+    shell(c, { low: () => yTop - 0.022, full: true, outer: (_a, _b, s) => s + gapAt(yTop), attrs: (a, b) => ({ shade: 0.92 + 0.08 * Math.sin(a * 6 + b * 3) }) });
     // round the face and down over the neck and shoulders: rings from the brow down to the hem, open at the face
     const rows = Math.round(c.d.rows * 2.6), cols = c.d.sheet + 8;
-    // On the finished bodies it is the fitted kind an athlete wears: close round the neck, its hem lying where the neck meets the shoulders, over the collar,
-    // so nothing of it can cross the jersey when an arm goes up. Today's heads keep the long drape.
-    const fitted = c.g.fine, reach = (a: number): number => { const y0 = L.neckTop - 0.02, r0 = k.horiz(a, y0); let y = y0; while (y > L.neckBase - mix(0.03, 0.06, smooth(60 * DEG, 150 * DEG, Math.abs(((a + Math.PI) % (2 * Math.PI)) - Math.PI))) && k.horiz(a, y - 0.004) < r0 + 0.02) y -= 0.004; return y; };
-    const hem = fitted ? Array.from({ length: 48 }, (_, i) => reach((i / 48) * 2 * Math.PI)) : [], soft = hem.map((_, i) => { let s = 0; for (let j = -3; j <= 3; j++) s += hem[(i + j + 48) % 48]; return s / 7; });
-    const yHem = (a: number): number => { if (!fitted) return mix(L.neckBase - 0.1, L.neckBase - 0.14, smooth(60 * DEG, 160 * DEG, Math.abs(a))); const u = (((a / (2 * Math.PI)) % 1) + 1) % 1 * 48, i = Math.floor(u); return mix(soft[i % 48], soft[(i + 1) % 48], u - i); };
+    const yHem = (a: number) => mix(L.neckBase - 0.1, L.neckBase - 0.14, smooth(60 * DEG, 160 * DEG, Math.abs(a)));
     const pts: V3[][] = [];
     let prevR: number[] = [];
     for (let r = 0; r <= rows; r++) {
@@ -774,9 +770,9 @@ R['Hijab'] = (c) => {
         const edge = oo > 0 ? Math.min(u, 1 - u) * (2 * Math.PI - 2 * oo) * 0.1 : 1;
         const base = k.horiz(aa, y);
         let rad = base + mix(0.004, gapAt(y), smooth(0, 0.02, edge));
-        if (prevR.length && y < L.chin.y) rad = Math.max(rad, prevR[cc] - (fitted ? 0.011 : 0.002));
+        if (prevR.length && y < L.chin.y) rad = Math.max(rad, prevR[cc] - 0.002);
         // soft folds in the drape
-        rad += fitted ? 0.0016 * Math.sin(aa * 7 + y * 60) * smooth(L.chin.y, L.neckTop - 0.02, y) + 0.0045 * smooth(0.03, 0, y - yHem(aa)) : 0.004 * Math.sin(aa * 9) * smooth(L.chin.y, L.neckBase - 0.06, y);
+        rad += 0.004 * Math.sin(aa * 9) * smooth(L.chin.y, L.neckBase - 0.06, y);
         rr.push(rad);
         row.push(HeadKit.cyl(aa, y, rad));
       }
@@ -785,7 +781,7 @@ R['Hijab'] = (c) => {
     }
     c.g.grid(rows, cols, (r, cc) => {
       const u = cc / cols;
-      const trim = (Math.min(u, 1 - u) < 0.012 && pts[r][cc][1] > yBot - 0.01) ? K.trim : K.fabric;
+      const trim = Math.min(u, 1 - u) < 0.012 && pts[r][cc][1] > yBot - 0.01 ? K.trim : K.fabric;
       return { p: pts[r][cc], kind: trim, shade: 0.88 + 0.12 * Math.sin(u * 60) };
     }, { out: (p) => [p[0], 0.2 * p[1], p[2]] });
   });
