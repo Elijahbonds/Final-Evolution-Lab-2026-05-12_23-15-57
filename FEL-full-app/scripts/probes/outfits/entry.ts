@@ -10,22 +10,23 @@ import { applyIdentity, type PlayerIdentity } from '@/lib/babylon/core/playerIde
 import { urlForHeroBody, type HeroBodyKind } from '@/lib/babylon/core/heroBody';
 import { FRONT_ALPHA, StudioStage } from '@/lib/babylon/creator/studio/stageRig';
 import { gpuTextureBytes } from '@/lib/babylon/core/textureBytes';
-import { setFeelOverride } from '@/lib/feel-panel/feel';
+import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { setAgentRunHooksAllowed } from '@/lib/agentRunHooks';
 import { defaultFace } from '@/lib/closet/wearable-catalog';
+import { closetStageV2On } from '@/lib/outfits/switches';
 import type { StudioShot } from '@/lib/creator/look/studio/framing';
 
 setAgentRunHooksAllowed(true);
 const q = new URLSearchParams(location.search);
 const tier = q.get('tier') === 'mobile' ? 'mobile' : 'desktop';
-try { const f = JSON.parse(q.get('feel') ?? '{}') as Record<string, number>; for (const [k, v] of Object.entries(f)) setFeelOverride(k, v); } catch { /* none */ }
+try { const f = JSON.parse(q.get('feel') ?? '{}') as Record<string, number>; setFeelUser(true); setFeelSession(null); for (const [k, v] of Object.entries(f)) setFeelOverride(k, v); } catch { /* none */ }
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const engine = new Engine(canvas, tier === 'desktop', { alpha: true, adaptToDeviceRatio: false, stencil: false, preserveDrawingBuffer: true });
 const scene = new Scene(engine);
 (scene.metadata ??= {}).felTier = tier;
 const cam = new ArcRotateCamera('studioCam', FRONT_ALPHA, 1.33, 3.15, new Vector3(0, 0.95, 0), scene);
 cam.minZ = 0.05;
-const stage = new StudioStage(scene, cam, { tier });
+const stage = new StudioStage(scene, cam, { tier, v2: closetStageV2On() });
 stage.setAutoSpin(false);
 const inst = new SceneInstrumentation(scene);
 let spawned: SpawnedCharacter | null = null;
@@ -77,6 +78,29 @@ async function run(clip: string, n: number): Promise<boolean> {
   for (let i = 0; i < n; i++) { scene.getEngine().getDeltaTime(); stage.update(1 / 30); scene.render(); await new Promise((r) => setTimeout(r, 33)); }
   return true;
 }
+/** n more frames of whatever is playing, at the clock the springs read (33 ms a frame). */
+async function step(n: number): Promise<void> { for (let i = 0; i < n; i++) { stage.update(1 / 30); scene.render(); await new Promise((r) => setTimeout(r, 33)); } }
+/** The share of the swinging pieces' pixels that the body hides this frame: an occlusion query per swing mesh would need WebGL2
+ *  plumbing, so the pieces are counted twice with a flat colour, alone and with the body in front, off a small read-back. */
+async function swingHidden(): Promise<number> {
+  const swing = scene.meshes.filter((m) => (m.metadata as { felSwing?: boolean } | null)?.felSwing && m.isEnabled());
+  if (!swing.length) return -1;
+  const others = scene.meshes.filter((m) => !swing.includes(m) && m.isVisible && m.isEnabled());
+  const mats = new Map<AbstractMesh, AbstractMesh['material']>();
+  const flat = (name: string, c: Color3): StandardMaterial => { const m = new StandardMaterial(name, scene); m.disableLighting = true; m.emissiveColor = c; m.backFaceCulling = false; return m; };
+  const green = flat('ofGreen', new Color3(0, 1, 0)), black = flat('ofBlk', new Color3(0, 0, 0));
+  const clear = scene.clearColor; scene.clearColor = new Color4(0, 0, 0, 1);
+  for (const m of swing) { mats.set(m, m.material); m.material = green; }
+  for (const m of others) { mats.set(m, m.material); m.material = black; }
+  const count = async (): Promise<number> => { scene.render(); const px = await engine.readPixels(0, 0, engine.getRenderWidth(), engine.getRenderHeight()) as Uint8Array; let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 1] > 200 && px[i] < 60) n++; return n; };
+  const withBody = await count();
+  for (const m of others) m.isVisible = false;
+  const alone = await count();
+  for (const m of others) m.isVisible = true;
+  for (const [m, mat] of mats) m.material = mat;
+  scene.clearColor = clear; green.dispose(); black.dispose(); scene.render();
+  return alone ? +((alone - withBody) / alone).toFixed(4) : -1;
+}
 function visible(): AbstractMesh[] { return scene.meshes.filter((m) => m.isEnabled() && m.isVisible && m.getTotalVertices() > 0 && !(m.metadata as { felStudioStage?: boolean } | null)?.felStudioStage); }
 async function stats(): Promise<Record<string, unknown>> {
   await frames(2);
@@ -90,17 +114,18 @@ async function stats(): Promise<Record<string, unknown>> {
 /** Flat-colour passes for the clipping probe: 'skin' paints every skin mesh pure red and everything else black (unlit), 'off' restores.
  *  The rig reads red pixels with the garments drawn (what skin shows) and with them hidden (what skin there is). */
 const kept = new Map<AbstractMesh, unknown>();
-function mask(mode: 'skin' | 'off', hideClothes = false): void {
+/** `alsoSkin`: a name pattern drawn as skin too. The clipping probe's KNOWN-BAD control (a belt painted as skin is skin with cloth all round it). */
+function mask(mode: 'skin' | 'off', hideClothes = false, alsoSkin = ''): void {
   if (mode === 'off') { for (const [m, mat] of kept) { m.material = mat as AbstractMesh['material']; } kept.clear(); for (const m of scene.meshes) if ((m.metadata as { ofHidden?: boolean } | null)?.ofHidden) { m.isVisible = true; (m.metadata as { ofHidden?: boolean }).ofHidden = false; } scene.clearColor = new Color4(0, 0, 0, 0); return; }
   const red = new StandardMaterial('ofRed', scene); red.disableLighting = true; red.emissiveColor = new Color3(1, 0, 0); red.backFaceCulling = false;
   const black = new StandardMaterial('ofBlack', scene); black.disableLighting = true; black.emissiveColor = new Color3(0, 0, 0); black.backFaceCulling = false;
   scene.clearColor = new Color4(0, 0, 1, 1);
   for (const m of visible()) {
-    const isSkin = /^body/i.test(m.name) || /skin/i.test(m.material?.name ?? '');
+    const isSkin = /^body/i.test(m.name) || /skin/i.test(m.material?.name ?? '') || (!!alsoSkin && new RegExp(alsoSkin, 'i').test(m.name));
     kept.set(m, m.material); m.material = isSkin ? red : black;
     if (!isSkin && hideClothes) { m.isVisible = false; (m.metadata ??= {}).ofHidden = true; }
   }
 }
 /** Mean luminance of what is drawn, by class (the readability probe's pattern): read off the canvas by the rig. */
 function names(): string[] { return visible().map((m) => `${m.name}|${m.material?.name ?? ''}|${m.getVerticesData(VertexBuffer.PositionKind) ? 'geo' : ''}`); }
-(window as unknown as { __OF: unknown }).__OF = { ready: true, tier, load, wear, view, pose, run, frames, stats, mask, names, scene, stage, get spawned() { return spawned; } };
+(window as unknown as { __OF: unknown }).__OF = { ready: true, tier, load, wear, view, pose, run, step, swingHidden, frames, stats, mask, names, scene, stage, get spawned() { return spawned; } };

@@ -61,21 +61,20 @@ export const OUTFITS: readonly OutfitDef[] = [
     },
     colours: { primary: '#F4F1EA', secondary: '#B3122B', trim: '#16233F', metal: '#C9CED6' },
     trims: [TRIM_EDGE, TRIM_STRIPE, TRIM_YOKE, TRIM_PLAIN],
-    budget: { desktop: { tris: 13000, draws: 1, textureMB: 0.5 }, mobile: { tris: 6500, draws: 1, textureMB: 0.5 } },
+    budget: { desktop: { tris: 13000, draws: 1, textureMB: 0.5 }, mobile: { tris: 9500, draws: 1, textureMB: 0.5 } },
     requires: [],
   },
   {
     id: 'adventurer_first', code: 'v1', family: 'adventurer', name: '[PLACEHOLDER] Road Coat Set', source: 'code', offered: true,
-    blurb: 'A long open coat over a high collar, gauntlets and tall boots.',
+    blurb: 'A long open coat over a high collar, with tall boots.',
     fits: {
       male: { kind: 'built', pieces: [
         { kind: 'top', style: 'highneck', colour: 'secondary', fit: 0.2 },
         { kind: 'top', style: 'jacket', colour: 'primary', colour2: 'trim', hem: 'knee', open: 0.45, flare: 0.5, neck: 'collar', fit: 0.6 },
         { kind: 'bottom', style: 'pants', colour: 'secondary', fit: 0.45 },
-        { kind: 'gloves', style: 'gloves', colour: 'primary', colour2: 'trim', cuff: 'gauntlet' },
         { kind: 'feet', style: 'boots', colour: 'primary', colour2: 'secondary', shaft: 'knee' },
       ], swing: [
-        { shape: 'capeStrip', bone: 'Hips', pos: [0.09, -0.05, -0.115], rot: [8, 0, 0], scale: [0.55, 0.62, 1], colour: 'primary', finish: 'matte', mirror: true, swing: 0.7 },
+        { shape: 'capeStrip', bone: 'Hips', pos: [0.085, -0.04, -0.125], rot: [0, 180, 0], scale: [1.3, 3.6, 1], colour: 'primary', colour2: 'trim', tone: 'band', toneAxis: 'y', toneAt: 0.04, toneWidth: 0.07, finish: 'matte', mirror: true, swing: 0.6 },
       ], parts: [
         { shape: 'belt', bone: 'Hips', pos: [0, 0.075, 0], rot: [0, 0, 0], scale: [1.16, 1, 1.22], colour: 'secondary', finish: 'matte', mirror: false },
         { shape: 'gem', bone: 'Hips', pos: [0, 0.075, 0.135], rot: [0, 0, 0], scale: [0.55, 0.55, 0.4], colour: 'metal', finish: 'metal', mirror: false },
@@ -84,13 +83,12 @@ export const OUTFITS: readonly OutfitDef[] = [
         { kind: 'top', style: 'highneck', colour: 'secondary', fit: 0.15 },
         { kind: 'top', style: 'jacket', colour: 'primary', colour2: 'trim', hem: 'knee', open: 0.4, flare: 0.6, neck: 'collar', fit: 0.5 },
         { kind: 'bottom', style: 'leggings', colour: 'secondary' },
-        { kind: 'gloves', style: 'gloves', colour: 'primary', colour2: 'trim', cuff: 'gauntlet' },
         { kind: 'feet', style: 'boots', colour: 'primary', colour2: 'secondary', shaft: 'knee' },
       ] },
     },
     colours: { primary: '#5B3A21', secondary: '#2C3A33', trim: '#C9A25A', metal: '#C9A25A' },
     trims: [TRIM_EDGE, TRIM_YOKE, TRIM_PLAIN],
-    budget: { desktop: { tris: LAYERED_TRIS, draws: 3, textureMB: 0.5 }, mobile: { tris: 13000, draws: 3, textureMB: 0.5 } },
+    budget: { desktop: { tris: 16000, draws: 3, textureMB: 0.5 }, mobile: { tris: 14000, draws: 3, textureMB: 0.5 } },
     requires: [],
   },
   {
@@ -105,8 +103,8 @@ export const OUTFITS: readonly OutfitDef[] = [
       ], parts: [
         { shape: 'belt', bone: 'Hips', pos: [0, 0.085, 0], rot: [0, 0, 0], scale: [1.14, 1.5, 1.2], colour: 'secondary', finish: 'matte', mirror: false },
       ], swing: [
-        { shape: 'capeStrip', bone: 'Hips', pos: [0.085, 0.07, 0.115], rot: [-6, 0, 6], scale: [0.2, 0.36, 1], colour: 'secondary', finish: 'matte', mirror: false, swing: 0.8 },
-        { shape: 'capeStrip', bone: 'Hips', pos: [0.115, 0.07, 0.1], rot: [-6, 0, 14], scale: [0.2, 0.3, 1], colour: 'secondary', finish: 'matte', mirror: false, swing: 0.8 },
+        { shape: 'capeStrip', bone: 'Hips', pos: [0.105, 0.075, 0.105], rot: [0, 20, 0], scale: [0.5, 2.6, 1], colour: 'secondary', finish: 'matte', mirror: false, swing: 0.75 },
+        { shape: 'capeStrip', bone: 'Hips', pos: [0.135, 0.075, 0.07], rot: [0, 50, 0], scale: [0.5, 2.1, 1], colour: 'secondary', finish: 'matte', mirror: false, swing: 0.75 },
       ] },
       female: { kind: 'built', pieces: [
         { kind: 'top', style: 'jacket', colour: 'primary', colour2: 'trim', hem: 'hip', open: 0.18, flare: 0.2, neck: 'v', sleeve: 'elbow', fit: 0.6 },
@@ -117,7 +115,7 @@ export const OUTFITS: readonly OutfitDef[] = [
     },
     colours: { primary: '#ECE7DC', secondary: '#1B2550', trim: '#C8102E', metal: '#C9CED6' },
     trims: [TRIM_EDGE, TRIM_HALF, TRIM_PLAIN],
-    budget: { desktop: { tris: 19000, draws: 3, textureMB: 0.5 }, mobile: { tris: 9500, draws: 3, textureMB: 0.5 } },
+    budget: { desktop: { tris: 19000, draws: 3, textureMB: 0.5 }, mobile: { tris: 12000, draws: 3, textureMB: 0.5 } },
     requires: [],
   },
   {
@@ -139,7 +137,7 @@ export const OUTFITS: readonly OutfitDef[] = [
     },
     colours: { primary: '#3D4350', secondary: '#4A5240', trim: '#E9E4D8', metal: '#C9CED6' },
     trims: [TRIM_EDGE, TRIM_STRIPE, TRIM_HALF, TRIM_PLAIN],
-    budget: { desktop: { tris: 17000, draws: 3, textureMB: 0.5 }, mobile: { tris: 8500, draws: 3, textureMB: 0.5 } },
+    budget: { desktop: { tris: 17000, draws: 3, textureMB: 0.5 }, mobile: { tris: 12500, draws: 3, textureMB: 0.5 } },
     requires: [],
   },
   {

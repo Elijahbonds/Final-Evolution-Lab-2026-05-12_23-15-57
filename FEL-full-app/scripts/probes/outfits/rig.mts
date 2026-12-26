@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromiumExe } from '../_chromium.mts';
+import type { Ctx } from './ctx';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, '../../..');
@@ -34,15 +35,6 @@ const base = `http://127.0.0.1:${PORT}/of.html`;
 for (let i = 0; i < 40; i++) { try { if ((await fetch(base)).ok) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 250)); }
 
 const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-export interface Ctx {
-  out: string;
-  /** a fresh page on the bundle: tier, feel-panel values, viewport */
-  open(o?: { tier?: 'desktop' | 'mobile'; feel?: Record<string, number>; w?: number; h?: number; bg?: string }): Promise<Page>;
-  /** call window.__OF.<fn>(...args) */
-  of<T = unknown>(page: Page, fn: string, ...args: unknown[]): Promise<T>;
-  /** the canvas as a PNG buffer */
-  shot(page: Page): Promise<Buffer>;
-}
 const ctx: Ctx = {
   out: OUT,
   async open(o = {}) {

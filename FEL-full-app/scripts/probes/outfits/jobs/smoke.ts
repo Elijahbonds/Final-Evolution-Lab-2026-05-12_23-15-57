@@ -1,6 +1,6 @@
 // the control: today's default look on the male kit body, on today's stage (front / side / back), with its numbers
 import fs from 'node:fs';
-import type { Ctx } from '../rig.mts';
+import type { Ctx } from '../ctx';
 export async function run(c: Ctx): Promise<unknown> {
   const page = await c.open();
   console.log(await c.of(page, 'load', 'kit-male'));

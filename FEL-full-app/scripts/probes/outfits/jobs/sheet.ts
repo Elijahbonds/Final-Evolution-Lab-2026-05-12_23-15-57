@@ -3,8 +3,8 @@
 //   JOB=sheet OUT=<dir> [TIER=mobile] [ONLY=id,id] [BODIES=male,female,scan] [SWING=1] [WRITE=1] [TAG=..] npx tsx scripts/probes/outfits/rig.mts
 import fs from 'node:fs';
 import path from 'node:path';
-import sharp from 'sharp';
-import type { Ctx } from '../rig.mts';
+import sharp, { type OverlayOptions } from 'sharp';
+import type { Ctx } from '../ctx';
 import { OUTFITS } from '@/lib/outfits/registry';
 import { fitFor } from '@/lib/outfits/wear';
 import { isWornMesh, lookFor } from '../look';
@@ -38,7 +38,7 @@ export async function run(c: Ctx): Promise<unknown> {
     }
     if (rows.length) {
       const label = (t: string): Buffer => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W * 3}" height="26"><rect width="100%" height="100%" fill="#0b0d12"/><text x="8" y="18" font-family="monospace" font-size="14" fill="#cfd6e4">${t}</text></svg>`);
-      const comp: sharp.OverlayOptions[] = [];
+      const comp: OverlayOptions[] = [];
       rows.forEach((r, i) => { comp.push({ input: label(`${r.id} · ${body} · ${tag}${swing ? ' · swing' : ''}`), left: 0, top: i * (H + 26) }); r.tiles.forEach((t, k) => comp.push({ input: t, left: k * W, top: i * (H + 26) + 26 })); });
       await sharp({ create: { width: W * 3, height: rows.length * (H + 26), channels: 3, background: '#0b0d12' } }).composite(comp).jpeg({ quality: 88 }).toFile(path.join(c.out, `outfit-sheet-${body}-${tag}.jpg`));
     }
