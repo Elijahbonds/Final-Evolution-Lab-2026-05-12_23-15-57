@@ -14,12 +14,16 @@
 // (`_FEL_ANCHOR`: for cloth the skin nearest to it, for a hard piece ONE point for the whole piece). The body's own bulk offset at the
 // body vertex nearest that anchor is added to the vertex, so cloth swells with the body under it and a buckle moves whole. A
 // file without the map, or a body the anchors do not lie on, is NOT drawn on a bulked body: the built stand-in is (planTailored).
+// THE SWING (2026-12-26, docs/OUTFITS.md §9 "Swing"). The file may carry chains for its skirt (`_FEL_SWING_J/_W`, felOutfit.swing).
+// While closet.outfitSwing is on (the stand-in's own switch; ships 0), the mesh is skinned on a PRIVATE skeleton
+// (tailoredSwing.ts): the body's matrices copied, the outfit's swing bones after them. The body's rig is never written. The
+// stand-in's swinging strips are then NOT drawn (the plan hands back the doc without them): one swing, not two.
 // THE FILE ARRIVES LATER. Until it has, and if it never does, the code-built pieces are drawn exactly as before.
 import { BoundingInfo, Mesh, PBRMaterial, Texture, VertexBuffer, VertexData } from '@babylonjs/core';
 import type { AbstractMesh, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import type { CreatorDoc } from '../../../creator/look/doc';
 import { TAILORED_CHANNELS, tailoredLook, type RGB3, type TailoredLook } from '../../../outfits/tailored';
-import { closetTailoredOn } from '../../../outfits/switches';
+import { closetOutfitSwingOn, closetTailoredOn } from '../../../outfits/switches';
 import type { OutfitBodyKind } from '../../../outfits/types';
 /** The tailored cloth's depth bias: constant units only (see the material below). */
 export const TAILORED_Z_UNITS = -2;
@@ -29,6 +33,7 @@ import { shapeDelta, tableIsNeutral } from '../shape/inflate';
 import { effectiveShape } from '../../../creator/look/shape';
 import { playContextOf } from '../../core/playFrame';
 import { clothFieldOf } from './bodyField';
+import { buildTailoredSwing, swingDefOk, type TailoredSwing, type TailoredSwingDef } from './tailoredSwing';
 
 export interface TailoredFile {
   id: string;
@@ -42,10 +47,15 @@ export interface TailoredFile {
   images: Record<'base' | 'normal' | 'orm', { mime: string; bytes: Uint8Array }>;
   /** the bulk map: per vertex, the point of the body it is held on (rest space, metres); null in a file that has none */
   anchor: Float32Array | null;
+  /** the swing: per vertex up to four of the outfit's own swing bones and their weights (the weights add up to the share of the
+   *  vertex that swings), and the chains and capsules; null in a file that has none */
+  swing: { joints: Float32Array; weights: Float32Array; def: TailoredSwingDef } | null;
 }
 
 /** The vertex attribute a file's bulk map is in (VEC3 float, the same space as POSITION). */
 export const BULK_ATTRIBUTE = '_FEL_ANCHOR';
+/** The vertex attributes a file's swing is in (both VEC4: unsigned bytes, the weights normalized; floats are read too): swing bone numbers, and their weights. */
+export const SWING_ATTRIBUTES = ['_FEL_SWING_J', '_FEL_SWING_W'] as const;
 const NCOMP: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 /** Read a tailored outfit file. Pure: bytes in, arrays out. Throws on anything that is not one. */
 export function parseTailored(buf: ArrayBuffer): TailoredFile {
@@ -54,7 +64,7 @@ export function parseTailored(buf: ArrayBuffer): TailoredFile {
   const jl = dv.getUint32(12, true);
   const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
   const binOff = 20 + jl + 8, binLen = dv.getUint32(20 + jl, true);
-  const info = json.scenes?.[json.scene ?? 0]?.extras?.felOutfit as { id: string; hide: { neckY: number; neckX: number; handX: number }; channels: string[]; local: { scale: number; offset: number[] } } | undefined;
+  const info = json.scenes?.[json.scene ?? 0]?.extras?.felOutfit as { id: string; hide: { neckY: number; neckX: number; handX: number }; channels: string[]; local: { scale: number; offset: number[] }; swing?: TailoredSwingDef } | undefined;
   if (!info?.hide || !info.local) throw new Error('not a tailored outfit (no felOutfit)');
   const read = (i: number): Float32Array => {
     const a = json.accessors[i], n = NCOMP[a.type], bv = json.bufferViews[a.bufferView];
@@ -67,14 +77,14 @@ export function parseTailored(buf: ArrayBuffer): TailoredFile {
     }
     return out;
   };
-  const parts: { P: Float32Array; N: Float32Array; UV: Float32Array; C: Float32Array; J: Float32Array; W: Float32Array; I: Float32Array; A: Float32Array | null }[] = [];
+  const parts: { P: Float32Array; N: Float32Array; UV: Float32Array; C: Float32Array; J: Float32Array; W: Float32Array; I: Float32Array; A: Float32Array | null; SJ: Float32Array | null; SW: Float32Array | null }[] = [];
   let jointNames: string[] = [];
   for (const node of json.nodes as { mesh?: number; skin?: number }[]) {
     if (node.mesh == null || node.skin == null) continue;
     jointNames = (json.skins[node.skin].joints as number[]).map((j) => json.nodes[j].name as string);
     for (const p of json.meshes[node.mesh].primitives) {
       const at = p.attributes;
-      parts.push({ P: read(at.POSITION), N: read(at.NORMAL), UV: read(at.TEXCOORD_0), C: read(at.TEXCOORD_1), J: read(at.JOINTS_0), W: read(at.WEIGHTS_0), I: read(p.indices), A: at[BULK_ATTRIBUTE] != null ? read(at[BULK_ATTRIBUTE]) : null });
+      parts.push({ P: read(at.POSITION), N: read(at.NORMAL), UV: read(at.TEXCOORD_0), C: read(at.TEXCOORD_1), J: read(at.JOINTS_0), W: read(at.WEIGHTS_0), I: read(p.indices), A: at[BULK_ATTRIBUTE] != null ? read(at[BULK_ATTRIBUTE]) : null, SJ: at[SWING_ATTRIBUTES[0]] != null ? read(at[SWING_ATTRIBUTES[0]]) : null, SW: at[SWING_ATTRIBUTES[1]] != null ? read(at[SWING_ATTRIBUTES[1]]) : null });
     }
   }
   if (!parts.length) throw new Error('no skinned mesh');
@@ -83,6 +93,7 @@ export function parseTailored(buf: ArrayBuffer): TailoredFile {
     id: info.id, positions: new Float32Array(nv * 3), normals: new Float32Array(nv * 3), uv: new Float32Array(nv * 2), channel: new Uint8Array(nv),
     joints: new Float32Array(nv * 4), weights: new Float32Array(nv * 4), jointNames, indices: new Uint32Array(ni), hide: info.hide, images: {} as TailoredFile['images'],
     anchor: parts.every((p) => p.A && p.A.length === p.P.length) ? new Float32Array(nv * 3) : null,
+    swing: info.swing && parts.every((p) => p.SJ && p.SW && p.SJ.length === (p.P.length / 3) * 4 && p.SW.length === p.SJ.length) ? { joints: new Float32Array(nv * 4), weights: new Float32Array(nv * 4), def: info.swing } : null,
   };
   // the file's own channel order -> ours (a file with a name we do not know draws it `fixed`)
   const chan = info.channels.map((c) => Math.max(0, (TAILORED_CHANNELS as readonly string[]).indexOf(c) < 0 ? TAILORED_CHANNELS.indexOf('fixed') : (TAILORED_CHANNELS as readonly string[]).indexOf(c)));
@@ -95,6 +106,7 @@ export function parseTailored(buf: ArrayBuffer): TailoredFile {
       if (out.anchor && p.A) for (let c = 0; c < 3; c++) out.anchor[(v0 + k) * 3 + c] = p.A[k * 3 + c] * s + o[c];
       out.channel[v0 + k] = chan[Math.min(chan.length - 1, Math.max(0, Math.floor(p.C[k * 2] * chan.length)))];
     }
+    if (out.swing && p.SJ && p.SW) { out.swing.joints.set(p.SJ, v0 * 4); out.swing.weights.set(p.SW, v0 * 4); }
     out.normals.set(p.N, v0 * 3); out.uv.set(p.UV, v0 * 2); out.joints.set(p.J, v0 * 4); out.weights.set(p.W, v0 * 4);
     for (let k = 0; k < p.I.length; k++) out.indices[i0 + k] = p.I[k] + v0;
     v0 += n; i0 += p.I.length;
@@ -106,6 +118,8 @@ export function parseTailored(buf: ArrayBuffer): TailoredFile {
     out.images[key] = { mime: img.mimeType, bytes: new Uint8Array(buf, binOff + (bv.byteOffset ?? 0), bv.byteLength) };
   }
   for (const k of ['base', 'normal', 'orm'] as const) if (!out.images[k]) throw new Error(`no ${k} map`);
+  // a swing that names a bone past its own chains, or a chain of the wrong length, is no swing (the file still draws, by the body)
+  if (out.swing) { const nb = out.swing.def.chains?.length * out.swing.def.links; if (!swingDefOk(out.swing.def, () => true) || out.swing.joints.some((j, k) => out.swing!.weights[k] > 0 && !(j >= 0 && j < nb))) out.swing = null; }
   return out;
 }
 
@@ -261,9 +275,11 @@ function hideFor(body: Mesh, url: string, file: TailoredFile): Uint8Array | null
   return h;
 }
 
-interface State { mesh: Mesh | null; mat: PBRMaterial | null; url: string; colourKey: string; hooked: boolean; textures: Texture[]; bulkSig: string }
+interface State { mesh: Mesh | null; mat: PBRMaterial | null; url: string; colourKey: string; hooked: boolean; textures: Texture[]; bulkSig: string; swing: TailoredSwing | null }
 const states = new WeakMap<TransformNode, State>();
 /** The tailored mesh on a body (null when it wears none). */
+/** The swing on a body's tailored outfit (null when it wears none, or it does not swing). */
+export function tailoredSwingOf(root: TransformNode): TailoredSwing | null { return states.get(root)?.swing ?? null; }
 export function tailoredMeshOf(root: TransformNode): Mesh | null { const m = states.get(root)?.mesh ?? null; return m && !m.isDisposed() ? m : null; }
 export const isTailoredMesh = (m: { metadata?: unknown } | null | undefined): boolean => !!(m?.metadata as { felTailored?: boolean } | null | undefined)?.felTailored;
 
@@ -271,6 +287,7 @@ function release(st: State): void {
   try { st.mesh?.dispose(false, false); } catch { /* gone with the scene */ }
   try { st.mat?.dispose(false, false); } catch { /* gone with the scene */ }
   for (const t of st.textures) { try { t.dispose(); } catch { /* gone */ } }
+  st.swing?.dispose(); st.swing = null;
   st.mesh = null; st.mat = null; st.textures = []; st.url = ''; st.colourKey = ''; st.bulkSig = '';
 }
 function boneSlots(sk: Skeleton): Map<string, number> {
@@ -292,10 +309,17 @@ function localPositions(P: Float32Array, local: { scale: number; offset: readonl
   for (let i = 0; i < P.length; i += 3) { pos[i] = (P[i] - o[0]) / s; pos[i + 1] = (P[i + 1] - o[1]) / s; pos[i + 2] = (P[i + 2] - o[2]) / s; }
   return pos;
 }
+/** Does this file swing its own skirt? Only a file that carries chains, and only while closet.outfitSwing is on. Pure.
+ *  (When it does, the stand-in's swinging strips are left out of what is drawn: never both.) */
+export function tailoredSwings(file: Pick<TailoredFile, 'swing'>, switchOn: boolean): boolean { return !!file.swing && switchOn; }
 export interface TailoredPlan {
   look: TailoredLook; file: TailoredFile; hide: Uint8Array; body: Mesh; url: string;
   /** the body's bulk here and the file's map onto this body; null on a body that is not bulked */
   bulk: { delta: Float32Array; sig: string; index: Uint32Array; seams: TailoredSeams } | null;
+  /** the skirt swings on the outfit's own bones (and `look.rest` is then without the stand-in's swinging strips) */
+  swing: boolean;
+  /** the Creator's bulk on the legs: the swing's capsules grow with them */
+  legs: { thigh: number; shin: number };
 }
 /**
  * What the body should wear of a tailored outfit RIGHT NOW: null while it wears none, the knob is off, the body cannot take one, or
@@ -322,7 +346,10 @@ export function planTailored(
   // (A body that is NOT bulked is drawn from the file exactly as before this rule.)
   const bulk = bodyBulk(spawn, doc, body), fit = bulk ? fitFor(body, url, file) : null;
   if (bulk && (!fit || fit.mean > BULK_FIT_MAX_M)) return null;
-  return { look, file, hide, body, url, bulk: bulk && fit ? { ...bulk, index: fit.index, seams: fit.seams } : null };
+  // THE SWING: the file's own, while closet.outfitSwing is on. Then the stand-in's strips are not drawn as well.
+  const swing = tailoredSwings(file, closetOutfitSwingOn());
+  const g = doc.shape ? effectiveShape(doc.shape, playContextOf(spawn.root.getScene()?.metadata)).girth : null;
+  return { look: swing ? { ...look, rest: look.restNoSwing } : look, file, hide, body, url, bulk: bulk && fit ? { ...bulk, index: fit.index, seams: fit.seams } : null, swing, legs: { thigh: g?.thighs ?? 1, shin: g?.calves ?? 1 } };
 }
 
 /** Draw the plan on the body (or take the tailored mesh off with null). Idempotent; a colour change rewrites one buffer. */
@@ -333,11 +360,11 @@ export function syncTailored(spawn: { root: TransformNode; skeleton?: Skeleton |
   const { file, body, look, url } = plan;
   const field = clothFieldOf(body);
   if (!field || !body.skeleton) { if (st?.mesh) release(st); return null; }
-  if (!st) { st = { mesh: null, mat: null, url: '', colourKey: '', hooked: false, textures: [], bulkSig: '' }; states.set(root, st); }
+  if (!st) { st = { mesh: null, mat: null, url: '', colourKey: '', hooked: false, textures: [], bulkSig: '', swing: null }; states.set(root, st); }
   if (!st.hooked) { st.hooked = true; const s = st; root.onDisposeObservable.addOnce(() => { release(s); states.delete(root); }); }
   const scene = root.getScene();
   const colourKey = JSON.stringify(look.colours);
-  if (st.url !== url || !st.mesh || st.mesh.isDisposed()) {
+  if (st.url !== url || !st.mesh || st.mesh.isDisposed() || !!st.swing !== plan.swing) {
     release(st);
     const mat = new PBRMaterial(`tailored_${root.name}`, scene);
     const base = texture(scene, file.images.base, false), normal = texture(scene, file.images.normal, true), orm = texture(scene, file.images.orm, true);
@@ -358,10 +385,17 @@ export function syncTailored(spawn: { root: TransformNode; skeleton?: Skeleton |
     const slots = boneSlots(body.skeleton), map = file.jointNames.map((n) => slots.get(n) ?? 0);
     vd.positions = pos; vd.normals = file.normals; vd.uvs = file.uv; vd.indices = file.indices;
     vd.matricesIndices = file.joints.map((j) => map[j] ?? 0); vd.matricesWeights = file.weights;
+    // THE SWING: the body's weights give up each vertex's swinging share to the outfit's own bones, which come after the body's
+    const swing = plan.swing && file.swing ? buildTailoredSwing(scene, body, file.swing.def, field.local, (n) => slots.get(n)) : null;
+    if (swing && file.swing) {
+      const sw = file.swing.weights, bw = new Float32Array(file.weights.length);
+      for (let v = 0; v < bw.length / 4; v++) { const keep = 1 - Math.min(1, sw[v * 4] + sw[v * 4 + 1] + sw[v * 4 + 2] + sw[v * 4 + 3]); for (let c = 0; c < 4; c++) bw[v * 4 + c] = file.weights[v * 4 + c] * keep; }
+      vd.matricesWeights = bw; vd.matricesIndicesExtra = file.swing.joints.map((j, k) => (sw[k] > 0 ? swing.first + j : 0)); vd.matricesWeightsExtra = sw;
+    }
     vd.applyToMesh(mesh, true);                       // (updatable: the Creator's bulk rewrites the positions)
     mesh.setVerticesData(VertexBuffer.ColorKind, tailoredColours(file.channel, look.colours), true, 4);
     mesh.useVertexColors = true; mesh.hasVertexAlpha = false;
-    mesh.skeleton = body.skeleton; mesh.numBoneInfluencers = 4;
+    mesh.skeleton = swing ? swing.skeleton : body.skeleton; mesh.numBoneInfluencers = swing ? 8 : 4;
     mesh.sideOrientation = body.sideOrientation;   // the body's winding (renderClothes says why)
     mesh.parent = body.parent;
     mesh.position.copyFrom(body.position);
@@ -371,10 +405,10 @@ export function syncTailored(spawn: { root: TransformNode; skeleton?: Skeleton |
     mesh.isPickable = false; mesh.checkCollisions = false;
     mesh.receiveShadows = body.receiveShadows; mesh.renderingGroupId = body.renderingGroupId; mesh.layerMask = body.layerMask;
     mesh.material = mat;
-    mesh.metadata = { felTailored: true, felNoShapeCache: true };
+    mesh.metadata = { felTailored: true, felNoShapeCache: true, felTailoredSwing: swing };   // (the swing: probes read its cost and its state)
     const bi = body.getBoundingInfo();
     mesh.setBoundingInfo(new BoundingInfo(bi.minimum.clone(), bi.maximum.clone(), mesh.computeWorldMatrix(true)));
-    st.mesh = mesh; st.mat = mat; st.textures = [base, normal, orm]; st.url = url; st.colourKey = colourKey;
+    st.mesh = mesh; st.mat = mat; st.textures = [base, normal, orm]; st.url = url; st.colourKey = colourKey; st.swing = swing;
   } else if (st.colourKey !== colourKey) {
     st.mesh.updateVerticesData(VertexBuffer.ColorKind, tailoredColours(file.channel, look.colours));
     st.colourKey = colourKey;
@@ -385,6 +419,7 @@ export function syncTailored(spawn: { root: TransformNode; skeleton?: Skeleton |
     st.mesh.updateVerticesData(VertexBuffer.PositionKind, localPositions(bulkedPositions(file.positions, plan.bulk?.index ?? new Uint32Array(0), plan.bulk?.delta ?? null, plan.bulk?.seams ?? null), field.local));
     st.bulkSig = bulkSig;
   }
-  root.metadata = { ...(root.metadata ?? {}), felTailored: { id: file.id, tris: file.indices.length / 3, verts: file.positions.length / 3, bulk: !!plan.bulk } };
+  if (st.swing) { st.swing.girth.thigh = plan.legs.thigh; st.swing.girth.shin = plan.legs.shin; }
+  root.metadata = { ...(root.metadata ?? {}), felTailored: { swing: !!st.swing, id: file.id, tris: file.indices.length / 3, verts: file.positions.length / 3, bulk: !!plan.bulk } };
   return st.mesh;
 }

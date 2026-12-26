@@ -45,6 +45,21 @@ describe('a tailored outfit on a look', () => {
     const plain = tailoredLook(docFor('male', { trim: 'plain' }), 'male')!;
     plain.colours.trim.forEach((v, i) => expect(v).toBeCloseTo(plain.colours.primary[i] * PLAIN_TRIM_SHADE, 6));
   });
+  it('the swing is never drawn twice: a file that swings its own skirt takes the stand-in\'s swinging strips off the body', () => {
+    // put on with closet.outfitSwing on: the doc carries the stand-in's swinging coat tails
+    const o = OUTFITS.find((x) => x.id === 'adventurer_first')!;
+    const l = wearOutfit({ equipped: {}, clothes: [], parts: [], colours: {} }, o, 'male', new Set(), null, true);
+    const doc = { ...emptyCreatorDoc(), clothes: [...l.clothes], parts: [...l.parts, { ...l.parts[0], id: 'mine01' }] };
+    const fit = o.fits.male; if (fit?.kind !== 'built') throw new Error('not built');
+    const look = tailoredLook(doc, 'male')!;
+    expect(look.rest.parts.filter((p) => p.id !== 'mine01').length).toBe(fit.swing!.length);       // a file with no swing of its own keeps them
+    expect(look.restNoSwing.parts.map((p) => p.id)).toEqual(['mine01']);                           // a file that swings: none of the outfit's, the player's own part stays
+    expect(look.restNoSwing.clothes).toEqual(look.rest.clothes);
+    // put on WITHOUT its swinging pieces: there is nothing to take off, and the two are the same look
+    const bare = wearOutfit({ equipped: {}, clothes: [], parts: [], colours: {} }, o, 'male', new Set(), null, false);
+    const still = tailoredLook({ ...emptyCreatorDoc(), clothes: [...bare.clothes], parts: [...bare.parts] }, 'male')!;
+    expect(still.rest.parts.length).toBe(0); expect(still.restNoSwing).toEqual(still.rest);
+  });
   it('wears nothing tailored without an outfit, with a piece added, or for an outfit that has no file', () => {
     expect(tailoredLook(null, 'male')).toBeNull();
     expect(tailoredLook(emptyCreatorDoc(), 'male')).toBeNull();

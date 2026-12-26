@@ -100,6 +100,8 @@ def write(path, src, meshes, images, extras=None):
               'TEXCOORD_1': accessor(m['UV2'].astype(np.float32), 5126, 'VEC2', 34962)}
         if m.get('A') is not None:                          # the bulk map: each vertex's anchor on the body, in the same space as POSITION (docs/OUTFITS.md §9)
             at['_FEL_ANCHOR'] = accessor((m['A'] @ Minv[:3, :3].T + Minv[:3, 3]).astype(np.float32), 5126, 'VEC3', 34962)
+        if m.get('SJ') is not None:                         # the swing: the outfit's own bones for each vertex (NOT joints of the skin: the skin stays the body's 22)
+            at['_FEL_SWING_J'] = accessor(m['SJ'].astype(np.uint8), 5121, 'VEC4', 34962); at['_FEL_SWING_W'] = accessor(np.round(np.clip(m['SW'], 0, 1) * 255).astype(np.uint8), 5121, 'VEC4', 34962, norm=True)
         if m['material'] not in matix:
             matix[m['material']] = len(mats)
             mats.append({'name': m['material'], 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicRoughnessTexture': {'index': 2}}, 'normalTexture': {'index': 1},

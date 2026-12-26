@@ -191,6 +191,43 @@ def build(b):
             add(part(nm + ('_band' if band else ''), Pp, Fp, skirtW(Pp, tt, side), 'trim' if band else 'primary', 'braid' if band else 'wool', 'coat', sharp=50, uvw=fw, uvf=sheet.uv))
             if not band: sew(nm, G[1:, 0] * .6 + G[1:, 1] * .4); sew(nm, G[1:, -1] * .6 + G[1:, -2] * .4)
             else: sew(nm + '_band', G[0] * .7 + G[1] * .3 + unit(G[0] - [0, 0, zc]) * [1, 0, 1] * .0005)
+    # ── THE SKIRT'S SWING (docs/OUTFITS.md §9 "Swing"): chains of points the game hangs the panels from. The body's rig is not touched:
+    # these are the OUTFIT's, and a game that does not swing draws the panels by the body weights above, as before. ──
+    SWROWS = (2, 4, 6, ny - 1); panels = {}; sw_chains = []                  # the pin's row, then the three points hanging from it
+    for nm, a0, a1, nc in (('skirt_l', -90 + vent + 2, 90 - gf, 7), ('skirt_r', 90 + gf, 270 - vent - 2, 7), ('skirt_b', 270 - vent + 2, 270 + vent - 2, 3)):
+        degs = np.linspace(a0, a1, nc); panels[nm] = (degs, len(sw_chains))
+        for dg in degs:
+            pts = [[float(radius(j, dg) * np.cos(np.radians(dg))), float(ys[j]), float(zc + radius(j, dg) * np.sin(np.radians(dg)))] for j in SWROWS]
+            sw_chains.append(dict(panel=nm, bone='Hips', anchor=pts[0], points=pts[1:]))
+    nseg = len(SWROWS) - 1
+    def swing_weights(name, pts):
+        """Per vertex: up to four of the outfit's swing bones (bone = chain * 3 + link) and their weights; the weights add up to the
+        share of the vertex that swings (0 above the pin's row), the rest stays on the body weights."""
+        key = name.replace('_band', '') if name != 'belt_tail' else 'skirt_l'
+        if key not in panels: return None
+        degs, c0 = panels[key]; mid = (degs[0] + degs[-1]) / 2
+        dg = np.degrees(np.arctan2(pts[:, 2] - zc, pts[:, 0])); dg = mid + (dg - mid + 180) % 360 - 180          # the angle, unwrapped round the panel's middle
+        fc = np.interp(dg, degs, np.arange(len(degs))); ca = np.clip(np.floor(fc).astype(int), 0, len(degs) - 2); wb = fc - ca
+        u = np.interp(-pts[:, 1], [-ys[j] for j in SWROWS], np.arange(nseg + 1))                                   # 0 at the pin's row .. 3 at the hem
+        share = sstep(0, 1, (ys[1] - pts[:, 1]) / (ys[1] - ys[3]))                                                 # in over the two rows round the pin
+        g = np.clip(u - .5, 0, nseg - 1); sa = np.clip(np.floor(g).astype(int), 0, nseg - 2); wl = g - sa           # a link takes over from the one above across the point between them
+        J = np.stack([(c0 + ca) * nseg + sa, (c0 + ca) * nseg + sa + 1, (c0 + ca + 1) * nseg + sa, (c0 + ca + 1) * nseg + sa + 1], 1)
+        Wg = np.stack([(1 - wb) * (1 - wl), (1 - wb) * wl, wb * (1 - wl), wb * wl], 1) * share[:, None]
+        return J, Wg
+    # what the cloth must stay outside of: the thighs, the shins and the seat, each riding ONE body bone (rest space; the game reads the bone, it writes nothing to it)
+    caps = []
+    for side, sg in (('Left', 1), ('Right', -1)):
+        hip, knee, ankle = (np.array(b.J[side + k]) for k in ('UpLeg', 'Leg', 'Foot'))
+        def girth(y_):                                     # the thigh's mean radius round the hip-knee line at a height
+            c = hip + (knee - hip) * ((hip[1] - y_) / max(hip[1] - knee[1], 1e-6)); m = (b.w(side + 'UpLeg') > .6) & (np.abs(P[:, 1] - y_) < .02)
+            return float(np.linalg.norm((P[m] - c)[:, [0, 2]], axis=1).mean())
+        rt = max(girth(hip[1] * .7 + knee[1] * .3), girth(hip[1] * .3 + knee[1] * .7))
+        rk = float(np.linalg.norm((P[(np.abs(P[:, 1] - knee[1]) < .02) & (P[:, 0] * sg > 0) & (b.leg > .6)] - knee)[:, [0, 2]], axis=1).mean())
+        caps.append(dict(bone=side + 'UpLeg', a=[float(v) for v in hip * .8 + knee * .2], b=[float(v) for v in knee], r=round(rt + .018, 4)))            # (the flesh is not centred on the joints' line, and the trousers are 9 mm: at the mean + 10 the thigh's front came through, at its 90th percentile the side panels ballooned)
+        caps.append(dict(bone=side + 'Leg', a=[float(v) for v in knee], b=[float(v) for v in knee * .55 + ankle * .45], r=round(rk + .004, 4)))
+    hl, hr_ = np.array(b.J['LeftUpLeg']), np.array(b.J['RightUpLeg']); seat = R[2].mean() - (.018 + .062 * t[2, 0] ** 1.3)
+    caps.append(dict(bone='Hips', a=[float(hl[0] * .5), float(hl[1]), zc], b=[float(hr_[0] * .5), float(hr_[1]), zc], r=round(float(seat * .78), 4)))
+    b.swing = dict(info=dict(attributes=['_FEL_SWING_J', '_FEL_SWING_W'], links=nseg, chains=sw_chains, capsules=caps), weights=swing_weights)
     # ── belt, buckle, keeper, tail ──
     n = 36; a = np.arange(n) * 2 * np.pi / n; G = []
     for dy, o in ((.030, .0235), (.0, .0265), (-.030, .0235)):

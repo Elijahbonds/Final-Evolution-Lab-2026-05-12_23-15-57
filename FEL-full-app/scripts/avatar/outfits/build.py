@@ -221,7 +221,14 @@ def build(sex):
         m = np.isin(vp, [names.index(k) for k in members if k in names])
         if m.any(): anchor[m] = np.array(body.tree.find_nearest(Vector(P[m].mean(0)))[0][:])
     say('  bulk map:', len(anchor), 'anchors,', len(hard), 'hard groups, furthest cloth vertex from its skin', round(float(np.linalg.norm(anchor - P, axis=1).max() * 1000)), 'mm')
-    v_of = lv[first]; P2 = P[v_of]; N2 = N[v_of]; W2 = W[v_of]; A2 = anchor[v_of]; UV2 = np.stack([uv[first][:, 0], 1 - uv[first][:, 1]], 1); F2 = inv[lf]; part_of = vp[v_of]
+    # THE SWING (docs/OUTFITS.md §9): per vertex, up to four of the outfit's OWN swing bones and their weights (zero on a vertex that does not swing)
+    sw = getattr(body, 'swing', None); SJ = np.zeros((len(P), 4)); SW = np.zeros((len(P), 4))
+    if sw:
+        for i, p in enumerate(parts):
+            m = vp == i; r = sw['weights'](p['name'], P[m])
+            if r is not None: SJ[m], SW[m] = r
+        say('  swing:', len(sw['info']['chains']), 'chains,', int((SW.sum(1) > 0).sum()), 'vertices swing,', len(sw['info']['capsules']), 'capsules', [(c['bone'], c['r']) for c in sw['info']['capsules']])
+    v_of = lv[first]; P2 = P[v_of]; N2 = N[v_of]; W2 = W[v_of]; A2 = anchor[v_of]; SJ2 = SJ[v_of]; SW2 = SW[v_of]; UV2 = np.stack([uv[first][:, 0], 1 - uv[first][:, 1]], 1); F2 = inv[lf]; part_of = vp[v_of]
     if '--report' in A:                                     # how dark each part was baked (a part far below the rest is a fault: faces inside other cloth, or a cup the light cannot reach)
         aoc = maps['ao'][..., 0]; px = np.clip((uv[lf].mean(1) * [1, 1] * SIZE).astype(int), 0, SIZE - 1); fa = aoc[SIZE - 1 - px[:, 1], px[:, 0]]
         for i, p in enumerate(parts):
@@ -238,8 +245,9 @@ def build(sex):
         if not pis: continue
         vm = np.isin(part_of, pis); idx = -np.ones(len(P2), int); idx[vm] = np.arange(vm.sum()); fsel = F2[vm[F2[:, 0]]]
         ch = np.array([CHAN.index(parts[i]['chan']) for i in part_of[vm]])
-        meshes.append(dict(name=f'Kit_{slot}_{OID}', material=f'{SLOT_MAT[slot]}.{OID}', mask=stem + '.mask.png', P=P2[vm], N=N2[vm], UV=UV2[vm], UV2=np.stack([(ch + .5) / len(CHAN), np.full(len(ch), .5)], 1), W=W2[vm], A=A2[vm], F=idx[fsel]))
+        meshes.append(dict(name=f'Kit_{slot}_{OID}', material=f'{SLOT_MAT[slot]}.{OID}', mask=stem + '.mask.png', P=P2[vm], N=N2[vm], UV=UV2[vm], UV2=np.stack([(ch + .5) / len(CHAN), np.full(len(ch), .5)], 1), W=W2[vm], A=A2[vm], SJ=SJ2[vm] if sw else None, SW=SW2[vm] if sw else None, F=idx[fsel]))
     M = body.src['M']; info = dict(id=OID, body=sex, hide=hr, tris=int(len(F2)), channels=CHAN, bodyTop=round(body.L['top'], 4), bulk='_FEL_ANCHOR', local=dict(scale=float(np.cbrt(np.linalg.det(M[:3, :3]))), offset=[float(v) for v in M[:3, 3]]))
+    if sw: info['swing'] = sw['info']
     for suffix, size in (('', SIZE), ('.mobile', 512)):                  # the roughness/metal/occlusion map carries no fine detail: half size on the big file
         images = {'base': png(base, size=size, jpeg=True), 'normal': png(maps['normal'], size=size, jpeg=True), 'orm': png(orm, size=max(512, size // 2), jpeg=True)}
         glb.write(os.path.join(d, stem + suffix + '.glb'), body.src, meshes, images, extras={'felOutfit': info})

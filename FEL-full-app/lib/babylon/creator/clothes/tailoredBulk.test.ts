@@ -1,7 +1,7 @@
 // THE BULK MAP (docs/OUTFITS.md §9): a tailored outfit follows the Creator's bulk through the body under it. The pure half: which
 // body vertex each anchor lands on, what the vertices then do, and when a body is refused.
 import { describe, expect, it } from 'vitest';
-import { BULK_EASE, BULK_FIT_MAX_M, bulkedPositions, nearestBodyVertices, tailoredSeams } from './tailored';
+import { BULK_EASE, BULK_FIT_MAX_M, bulkedPositions, nearestBodyVertices, tailoredSeams, tailoredSwings } from './tailored';
 
 /** A body: a ring of 64 vertices of radius 0.1 m at each of 5 heights. */
 function ringBody(): Float32Array {
@@ -85,5 +85,11 @@ describe('the bulk map', () => {
   it('a body that is not bulked leaves the file as it is (the same array, nothing copied)', () => {
     const pos = Float32Array.from([0, 1, 0]);
     expect(bulkedPositions(pos, new Uint32Array(1), null)).toBe(pos);
+  });
+  it('the file swings its own skirt only when it has chains AND closet.outfitSwing is on', () => {
+    const chains = { joints: new Float32Array(4), weights: new Float32Array(4), def: { links: 1, chains: [], capsules: [] } };
+    expect(tailoredSwings({ swing: chains }, true)).toBe(true);
+    expect(tailoredSwings({ swing: chains }, false)).toBe(false);                     // the switch off (as it ships): as before
+    expect(tailoredSwings({ swing: null }, true)).toBe(false);                        // an older file: the stand-in's strips stay
   });
 });
