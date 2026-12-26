@@ -21,7 +21,7 @@ for j in "$@"; do IFS='|' read -r tag modes profs who feel <<< "$j"; key=$(echo 
   f=$(node -e 'process.stdout.write(encodeURIComponent(process.argv[1]))' "${feel:-{\}}")
   case $tag in
     perf-*) ( PAGE="http://127.0.0.1:$PORT/si.html" QUERY="?perf=off&who=$who&feel=$f" MODES=$modes PROFILES=$profs OUT="$OUT" TAG="$tag" FRAMES=1 SEED=7 RASTER=4 THROTTLE=4 SECONDS=${SECS:-6} IDLE_REAL_MS=${IDLE:-0} PLAY_CAP_S=${CAP:-240} timeout $left npx tsx "$P/_perf-sweep.mts" > "$OUT/$key.log" 2>&1 && touch "$OUT/$key.done" ) & ;;
-    *) ( [[ $tag = feet-* ]] && export FEET=1 AT=${FEET_AT:-12}; PAGE="http://127.0.0.1:$PORT/si.html" QUERY="&who=$who" MODES=$modes PROFILES=$profs OUT="$OUT" TAG="$tag" FEEL="${feel:-{\}}" BUDGET_S=$left timeout $left npx tsx "$P/one-look/shots.mts" > "$OUT/$key.log" 2>&1; ls "$OUT/$tag-$modes-$profs.jpg" > /dev/null 2>&1 && touch "$OUT/$key.done" ) & ;;
+    *) ( export EYES=1; [[ $tag = feet-* ]] && export FEET=1 AT=${FEET_AT:-12}; PAGE="http://127.0.0.1:$PORT/si.html" QUERY="&who=$who" MODES=$modes PROFILES=$profs OUT="$OUT" TAG="$tag" FEEL="${feel:-{\}}" BUDGET_S=$left timeout $left npx tsx "$P/one-look/shots.mts" > "$OUT/$key.log" 2>&1; ls "$OUT/$tag-$modes-$profs.jpg" > /dev/null 2>&1 && touch "$OUT/$key.done" ) & ;;
   esac; PIDS+=($!); done
 for p in "${PIDS[@]:-}"; do [ -n "$p" ] && wait $p; done   # (a bare wait waits for the server)
 left=$(( 870 - $(date +%s) + T0 )); [ -n "${TEX:-}" ] && [ $left -gt 150 ] && { JOBS="$TEX" PAGE="http://127.0.0.1:$PORT/si.html" timeout $left npx tsx "$P/swap-in/textures.mts" > "$OUT/textures-$(date +%H%M).txt" 2>&1; }

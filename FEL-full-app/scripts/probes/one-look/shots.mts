@@ -29,6 +29,8 @@ const INIT = `(() => {
     sc.onBeforeActiveMeshesEvaluationObservable.add(() => { for (const [n, p, k, q, r] of pose) { if (n.isDisposed()) continue; n.position.copyFrom(p); n.scaling.copyFrom(k); if (q && n.rotationQuaternion) n.rotationQuaternion.copyFrom(q); else if (!q) n.rotation.copyFrom(r); } }); };
   // TRACE=1: every body's hips and lowest foot bone against the floor in each fifth played frame, and frames exactly as play drew them
   window.__tr = {}; window.__trPics = {}; let trN = 0;
+  // EYES=1: the picture waits, 0.6 s at most, until the player is not blinking (the log says when it was taken)
+  window.__eyesOpen = (dev) => { const h = dev.hero && dev.hero(); if (!h) return true; for (const m of dev.scene.meshes) { const t = m.morphTargetManager; if (!t || !m.isDescendantOf(h)) continue; for (let i = 0; i < t.numTargets; i++) { const q = t.getTarget(i); if (/blink/i.test(q.name) && q.influence > 0.12) return false; } } return true; };
   // FEET=1: every played frame, how far each of the player's ankles is turned from its rest (degrees), its height over the root, and the clips playing
   window.__feet = (g, dev) => { if (window.__freeze) return; const h = dev.hero && dev.hero(); if (!h) return; const L = (window.__feetLog ||= []); let F = window.__feetOf;
     if (!F || F.h !== h) { F = window.__feetOf = { h, feet: [] }; const sk = dev.scene.meshes.find((m) => m.skeleton && m.isDescendantOf(h)); if (!sk) { window.__feetOf = null; return; }
@@ -63,7 +65,7 @@ const INIT = `(() => {
       navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
       if (!${process.env.NO_JUMP ? 1 : 0} && !/slalom/.test(location.search)) vt = Math.max(vt, 3e5);   // (the Slalom moves its rider by the whole jump: 11 km downhill, where skin and hair fight over the last millimetre) the same time of day in every run: a load takes a different while each time, and a sway reads the clock
       window.__t0 = performance.now(); window.__at = ${Number(process.env.AT ?? 5)};
-      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (${process.env.TRACE ? 1 : 0}) window.__trace(g, dev, e); if (${process.env.FEET ? 1 : 0}) window.__feet(g, dev); if (g >= window.__at && !window.__freeze) { window.__freeze = true; window.__hold(dev.scene); } });
+      e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now(); if (${process.env.TRACE ? 1 : 0}) window.__trace(g, dev, e); if (${process.env.FEET ? 1 : 0}) window.__feet(g, dev); if (g >= window.__at && !window.__freeze && (!${process.env.EYES ? 1 : 0} || g > window.__at + 0.6 || window.__eyesOpen(dev))) { window.__froze = +g.toFixed(2); window.__freeze = true; window.__hold(dev.scene); } });
   };
   let ph; Object.defineProperty(window, '__phase', { get: () => ph, set: (v) => { const first = v === 'playing' && ph !== 'playing'; ph = v; if (first) { window.__reseed(); window.__go(); } } });
 })()`;
@@ -103,7 +105,7 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
       const cam = scene.activeCamera, hero = window.__FEL_DEV__.hero && window.__FEL_DEV__.hero(), hp = hero && hero.getAbsolutePosition && hero.getAbsolutePosition();
       window.__kept = kept;
       for (const at of ${JSON.stringify((process.env.PICK ?? '').split(';').filter(Boolean))}) { const [x, y] = at.split(',').map(Number), k = window.__hw, h = scene.pick(x * k, y * k, (m) => m.isVisible && m.isEnabled(), false, cam); (audit.picked ||= []).push(at + ' ' + (h && h.hit ? h.pickedMesh.name + ' | ' + (h.pickedMesh.material || {}).name + ' at ' + h.pickedPoint.asArray().map((n) => n.toFixed(1)) : 'nothing')); }
-      return { url, audit: { ...audit, place: ${JSON.stringify(place ?? null)}, draws, meshes, texMb: Math.round(tex / 1048576), size: c.width + 'x' + c.height, camera: cam.globalPosition.asArray().map((n) => +n.toFixed(2)), hero: hp ? hp.asArray().map((n) => +n.toFixed(2)) : null } };
+      return { url, audit: { ...audit, at: window.__froze, place: ${JSON.stringify(place ?? null)}, draws, meshes, texMb: Math.round(tex / 1048576), size: c.width + 'x' + c.height, camera: cam.globalPosition.asArray().map((n) => +n.toFixed(2)), hero: hp ? hp.asArray().map((n) => +n.toFixed(2)) : null } };
     })()`) as { url: string; audit: Record<string, unknown> & { sky?: unknown; plainShare?: number; shadow?: unknown } };
     fs.writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
     fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify(r.audit, null, 1));
