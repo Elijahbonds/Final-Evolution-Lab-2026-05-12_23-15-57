@@ -2590,6 +2590,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1v1 and 3v3, both sides, every body. A dunker passes right under the ring and always turned to face it, so he spun half round while he hung. On: he looks along the line he jumped on until he lands. Where he flies, the ball and the odds are the same.',
   },
   {
+    id: 'hoops.madeBallClear', label: 'A dunked ball leaves the net past the player who lands under it (1) / toward the court, through him (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/madeBallWay.ts MADE_BALL_CLEAR',
+    hint: '1v1 and 3v3. The ball falls at the same speed and drifts as fast as before, only to the other side of the ring from the nearest body. The points, the rebound and who gets the ball do not change.',
+  },
+  {
     id: 'hoops.noCallAfterBasket', label: 'After a basket no foul is called until the check-up (1) / the referee could still take the ball away (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
     source: 'lib/babylon/hoops/whistle.ts NO_CALL_AFTER_BASKET',
     hint: 'Between a basket that counted and the check-up the play is over. Until now a charge, a reach, three seconds or a line call in that moment still gave the ball to the other side. On: the bodies still bump, nobody whistles, and the ball goes where the basket sends it.',
