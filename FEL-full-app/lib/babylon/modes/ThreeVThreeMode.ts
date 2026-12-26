@@ -3315,8 +3315,9 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       }
       if (posterVictim && (k >= POSTER_RELEASE_K || (hangLeft > 0 && k >= RIM_HANG.k))) posterVictimRelease(ctx);   // DUNK-FANATIC: down as the ball goes through, BEFORE the hang
       if (!released && !swatted && k >= DRIVE_DUNK.resolveK) {
+        const letGo = dunkBallAt(ball, hangMayCome(made, kind, showtime, picked3.flashy)).clone();
         resolved = true; released = true;
-        const releasePos = dunkBallAt(ball, hangMayCome(made, kind, showtime, picked3.flashy)).clone(); releaseBall(ball);   // lane/rig-bar: a body with fingers lets a plain dunk go where every other body does
+        const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball); releasePos.copyFrom(letGo);   // lane/rig-bar: a body with fingers lets a plain dunk go where every other body does
         if (made) dunkFlush = { releasePos, since: 0, kind: kind === 'poster' ? 'poster' : showtime ? 'showtime' : 'dunk' };
         else { missClank(ctx); ballSim.launch(releasePos, dunkMissVelocity(dunkV, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
         meter3d?.end(made ? 'good' : 'brick');   // (a timed flush already stamped its verdict — end() keeps the first)

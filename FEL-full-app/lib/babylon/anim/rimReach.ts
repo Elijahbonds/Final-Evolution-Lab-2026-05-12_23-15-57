@@ -11,6 +11,7 @@
 // the reach (HandIK.reachElbowPole: an overhead arm's elbow points forward, never back behind the ball); the elbow may not swing round the
 // shoulder→hand line faster than REACH_SWING_RATE_DEG (the dunk reach's limitElbowSwing); and the body's hinged arm (motionLayers) is
 // mounted after this reach, so it is the last writer of the arm.
+import { dunkBallAt } from './ballRig';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { armChain, reachArm, shapeReach, limitElbowSwing, forgetElbowSwing, reachElbowPole, bodyFrontWorld, type ArmChain } from './HandIK';
@@ -96,7 +97,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const chainTo = (n: TransformNode | null): TransformNode[] => { const out: TransformNode[] = []; for (let q = n; q && q !== hips; q = q.parent as TransformNode | null) out.unshift(q); return out; };
   const torso = { Left: chainTo(arms.Left?.shoulder ?? null), Right: chainTo(arms.Right?.shoulder ?? null) };
   // the turn (anim.hangTurn): how far round he goes (radians, + to the side the rig calls Left), for how long he has been at it, and the arm that let go
-  let leftMs = Infinity, far = 0, turning = -1, free: ArmChain | null = null, carry: Hold | null = null, left: Hold | null = null; const lowTo = new Vector3();
+  let plainAt = -9; let leftMs = Infinity, far = 0, turning = -1, free: ArmChain | null = null, carry: Hold | null = null, left: Hold | null = null; const lowTo = new Vector3();
   const letGo = (): void => {
     const c = o.court; if (!c || !gripAt || !grip2At || feel('anim.hangTurn', HANG_TURN) < 0.5) return;
     const a = Math.atan2(c.x, c.z) - Math.atan2(-outW.x, -outW.z), d = Math.atan2(Math.sin(a), Math.cos(a)), most = RIM_TURN.either * Math.PI / 180, way = Math.abs(d) > most ? (side === 'Left' ? -1 : 1) : Math.sign(d) || 1;
@@ -135,7 +136,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     if (along !== null && gripAt && elbowTo) wristOn(arm, rimAtOf(arm.hand)!, gripAt, elbowTo, wrist);
     const carried = o.ball.parent === arm.hand;
     if (carried) o.ball.computeWorldMatrix(true);
-    const bw = carried ? o.ball.getAbsolutePosition() : null;
+    const plain = stamp - plainAt <= 1, bw = carried ? dunkBallAt(o.ball, !plain) : null;   // a plain dunk: the arm goes where every other body's goes, by the palm they share
     // the wrist LAGS onto the iron (τ WRIST_LAG_TAU) from wherever the clip's hand was when the reach came on
     if (!lagLive) { lag.copyFrom(hd); lagLive = true; }
     rimApproachAim(bw, o.rim, o.ringR, ballR, aim);
@@ -146,7 +147,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     if (along !== null && gripAt && elbowTo) { away(gripAt, wrist); Vector3.LerpToRef(want, wrist, gk, want); round(gripAt, gk, want); outside(gripAt, want); }
     // the arm's own outside (away from the other shoulder), held to its anatomy for this target — not the bone name's sign
     if (other) other.shoulder.computeWorldMatrix(true);
-    const pole = reachElbowPole(sh, other ? other.shoulder.getAbsolutePosition() : sh.subtract(Vector3.Cross(Vector3.Up(), bodyFrontWorld(o.skeleton, o.root))), want, fingers() ? chest() : bodyFrontWorld(o.skeleton, o.root));
+    const pole = reachElbowPole(sh, other ? other.shoulder.getAbsolutePosition() : sh.subtract(Vector3.Cross(Vector3.Up(), bodyFrontWorld(o.skeleton, o.root))), want, fingers() && !plain ? chest() : bodyFrontWorld(o.skeleton, o.root));
     const shaped = shapeReach(sh, el, hd, want, pole, undefined, REACH_POLE_CAP * Math.min(1, Math.max(w, along !== null ? gk : 0)));
     // a hanging arm is all but straight, where "which way the elbow points" flips on a millimetre and the forearm and hand spin with it: it keeps the side it took hold with
     if (along !== null && elbowTo) { Vector3.TransformNormalToRef(elbowTo, o.root.getWorldMatrix(), poleW); Vector3.LerpToRef(shaped.pole, poleW, gk, shaped.pole); }
@@ -262,7 +263,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     hang(on, left) { hanging = on && fingers(); leftMs = left ?? Infinity; },
     fly(k, reverse, hangMayCome = true) {
       if (stamp - flown > 3 || k < fk - 0.01) on = false; const here = !reverse && fingers() && (on || hangMayCome);   // a dunk that cannot hang is flown as every other body flies it: held out, he let the ball go 25 cm further out, and it came down on him after he had landed
-      onRim(here && k >= RIM_GRIP.liftFrom && k < 1); if (!here) { on = false; return; }
+      onRim(here && k >= RIM_GRIP.liftFrom && k < 1); if (!here) { on = false; plainAt = stamp; return; }
       const r = o.root, p = r.position; if (!on) { into = k < 0.1 ? 1 : 0; hungBy = false; outBy = 0; turning = -1; free = carry = null; } const first = !on; flown = stamp; fk = k; on = true; into = Math.min(1, into + o.scene.getEngine().getDeltaTime() / 1000 / RIM_GRIP.into);
       if (first) { iron = seenIron(o.scene, o.rim) ?? { at: o.rim, R: o.ringR, tube: 0.02 }; faced = r.rotation.y; }
       if (first || k < RIM_GRIP.liftFrom) {      // the way he comes in by, off the ring's middle; right under it: the way he looks

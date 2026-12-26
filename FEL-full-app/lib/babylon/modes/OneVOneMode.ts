@@ -3346,8 +3346,9 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (!released && !swatted && k >= DRIVE_DUNK.resolveK) {
         // G6: the slam resolves AT THE IRON — the ball leaves the hand at the rim; a make flushes through the net, a miss
         // clanks off the front (it used to let go on the feet-down frame, from a hand at hip height, and float there)
+        const letGo = dunkBallAt(ball, hangMayCome(made, kind, showtime, picked.flashy)).clone();
         resolved = true; released = true;
-        const releasePos = dunkBallAt(ball, hangMayCome(made, kind, showtime, picked.flashy)).clone(); releaseBall(ball);   // lane/rig-bar: a body with fingers lets a plain dunk go where every other body does
+        const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball); releasePos.copyFrom(letGo);   // lane/rig-bar: a body with fingers lets a plain dunk go where every other body does
         if (made) { dunkFlush = { releasePos, since: 0, kind: kind === 'poster' ? 'poster' : showtime ? 'showtime' : 'dunk' }; if (kind === 'poster') bigPlayHere(ctx, 'poster'); }   // lane/cam-impact: the flush on a body is a big play
         else { missClank(ctx); launchLoose(releasePos, dunkMissVelocity(dunkV, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
         hangLeft = hangWanted(made, kind, showtimeJudge, picked.flashy);   // DUNK-FANATIC
@@ -4624,6 +4625,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       foe.root.position.y = driveDunkY(k); contact?.holdHeight('foe');   // lane/rig-bar (hoops.heldHeight): drawn at the height set here
       face(foe.root, slewYaw(foe.root.rotation.y, flightYaw(from, foe.root.position, RIM), FACE_RIM_RATE, fdt));
       foeDunkFlight = { k, made: resolved ? made && !swatted : null };
+      foeReach?.fly(k, false, false);   // lane/rig-bar: his dunk never hangs
       foeReach?.set(rimReachWeight(k, DRIVE_DUNK.resolveK, swatted));   // HAND AND RIM: his too
       // the SWAT: my fresh jump inside range while he is between the takeoff and the resolve
       // hoops-p02: in the hand read, my hand ON his ball this frame (hoops/blocks), between the takeoff and the resolve
