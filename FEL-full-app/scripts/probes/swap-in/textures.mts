@@ -1,3 +1,4 @@
+// (a window smaller than 1280x720 is given the phone's tier and files)
 // swap-in: what is in a mode's texture memory? Every texture the engine holds once play has run for a few frames, largest first, priced as the phone rows price it.
 //   PAGE=http://127.0.0.1:3986/si.html JOBS='dunk|portrait|fresh|{"art.heroOne":0};...' npx tsx scripts/probes/swap-in/textures.mts
 import { chromium } from 'playwright-core';
@@ -7,7 +8,7 @@ const { TEXTURE_BYTES_JS } = ((tbNs as unknown as { default?: typeof tbNs }).def
 const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const jobs = (process.env.JOBS ?? '').split(';').filter(Boolean), one = async (job: string) => {
   const [mode, prof, who, feel] = job.split('|'), phone = prof !== 'desktop';
-  const ctx = await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 640, height: 360 }, deviceScaleFactor: phone ? 1 : 1, isMobile: phone, hasTouch: phone }), p = await ctx.newPage(); p.setDefaultTimeout(400000);
+  const ctx = await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 720 }, deviceScaleFactor: phone ? 1 : 1, isMobile: phone, hasTouch: phone }), p = await ctx.newPage(); p.setDefaultTimeout(400000);
   await ctx.addInitScript({ content: 'window.__name = (f) => f;' });
   try {
     await p.goto(`${process.env.PAGE}?mode=${mode}&perf=off&seed=7&who=${who}&feel=${encodeURIComponent(feel)}`, { waitUntil: 'domcontentloaded' });
