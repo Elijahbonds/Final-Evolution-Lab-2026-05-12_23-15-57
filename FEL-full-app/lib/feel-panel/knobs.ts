@@ -1063,6 +1063,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The TWO-HAND POWER on its own (with the slam variants on). Off: the stick up calls nothing; the REVERSE is unchanged.',
   },
   {
+    id: 'dunk.twoHandUpOn', label: 'Slam: TWO-HAND POWER, the second hand leaves the ball before the iron, as it was (0) / stays on it with the stick up (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
+    source: 'lib/babylon/core/DunkSlamVariant.ts TWO_HAND_UP_ON',
+    hint: 'Hold the stick up on the way to the ring: the free hand stays beside the ball from half a second into the jump until it is through. Let the stick go before the slam and the hand comes off again: the press still decides the finish. The ball, the window and the score are the same.',
+  },
+  {
     id: 'dunk.landAbsorbDeep', label: 'Landing: deep absorb', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · landing',
     source: 'lib/babylon/core/DunkFlagship.ts LAND_ABSORB_DEEP',
     hint: 'On (default since 2026-11-10): the knees take about 25 cm of the landing in about 0.12 s. Off: the shallower landing as before.',
