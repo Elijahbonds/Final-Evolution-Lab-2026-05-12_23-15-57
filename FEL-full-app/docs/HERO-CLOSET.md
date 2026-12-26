@@ -216,23 +216,15 @@ the Dunk with either finished body.
 | mode | today | him | her |
 |---|---|---|---|
 | 1v1 | 294 MB | 448 MB | 416 MB |
-| Dunk | 313 MB | 510 MB | being measured |
+| Dunk | 313 MB | 510 MB | not measured |
 
 Those are the numbers before the maps were cut down. What held the extra 200 MB: one copy each of 17 plain maps, nothing doubled. Eleven of his are 2048 (21.3 MB
 each): face, bare skin, uniform, three maps each, plus the hair's two and nothing else; the body they replace has one. An opponent is 10 MB, so there was nothing to
 win there. `art.heroMaps` (1, `lib/babylon/scene/heroMapCap.ts`) lets the hair, the three shine maps and the bare skin's one even colour go up at 1024 and the
 shoes' shine, the eyes and the teeth at 512: about 153 MB for him and 143 MB for her. The face, the uniform and every relief stay whole. A player with another
 haircut wears a second face without the painted stubble, so in a match the made face and hair they never show go up small: about 162 MB, where it was 334.
-Measured in the running game (`scripts/probes/swap-in/textures.mts`, pictures only, without the screens the game draws into): he holds 153 MB, she 153 MB. The list then reads
-
-| mode | him | her | him with another haircut |
-|---|---|---|---|
-| Dunk | 307 MB | 307 MB | 315 MB |
-| 3v3 | 386 MB | | 395 MB |
-| 3-Point | 339 MB | | |
-| 1v1 | 337 MB | 337 MB | |
-
-These are not to be set beside the 294 to 510 MB above, which count those screens too; the same count for the new maps comes with the mode pictures.
+Measured in the running game: he holds 153 MB and she 153 MB, and the whole Dunk counts **406 MB with him and with her** (today's 313, 510 before). The other modes come with
+their pictures.
 
 His eleven maps are 259 MB and hers 227 MB, because the computer files hold plain pictures. That is one body. **Before the opponents and teammates change over on a
 computer, the maps have to be shared or made smaller**: his two hair maps at half size give back 32 MB, the three shine maps at half size 48 MB, and compressed maps

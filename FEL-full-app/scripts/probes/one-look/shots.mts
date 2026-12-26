@@ -108,6 +108,11 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
       const q = await p.evaluate(`(() => { window.__FEL_DEV__.scene.onBeforeRenderObservable._observers = window.__kept; return (${CLOSE_JS})(${JSON.stringify({ close: CLOSE, shares: SHARES, cost: COST })}); })()`) as { pics: Record<string, string>; info: unknown; cost?: unknown };
       for (const [k, u] of Object.entries(q.pics)) fs.writeFileSync(`${OUT}/${name}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64'));
       console.log(`${name} close-ups at ${sec()}: ${Object.keys(q.pics).length} pictures ${JSON.stringify(q.info)}${q.cost ? ` COST ms ${JSON.stringify(q.cost)}` : ''}`);
+      // TRY='[["label","js"],...]': each one run in the page in turn (they add up), the close-ups taken again after it
+      for (const [label, js] of JSON.parse(process.env.TRY ?? '[]') as [string, string][]) {
+        const t = await p.evaluate(`(() => { const scene = window.__FEL_DEV__.scene; let said; { ${js} } return { said: String(said), ...(${CLOSE_JS})(${JSON.stringify({ close: CLOSE, shares: SHARES, cost: 0 })}) }; })()`) as { pics: Record<string, string>; said: string };
+        for (const [k, u] of Object.entries(t.pics)) fs.writeFileSync(`${OUT}/${name}-${label}-${k}.jpg`, Buffer.from(u.split(',')[1], 'base64')); console.log(`${name} ${label} at ${sec()}: ${t.said}`);
+      }
     }
   } catch (e) { console.log(`${name} FAILED at ${sec()}: ${String((e as Error).message).slice(0, 200)}`); } finally { await Promise.race([ctx.close(), new Promise((q) => setTimeout(q, 15000))]); }
 }
