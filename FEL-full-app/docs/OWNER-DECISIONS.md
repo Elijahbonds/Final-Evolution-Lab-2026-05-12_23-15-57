@@ -2998,3 +2998,33 @@ Each answer below is the owner's own words from the card, carried out as its own
   then Stonebanner and the Stillwarden. Writing it into the repo is the send; nothing was posted anywhere. It takes every name and
   story fact from approved text and lists 13 gaps the owner has not written (the creatures' looks, the Stillwarden's history, who
   Stonebanner is, the attack names).
+
+
+## Second decision card answers: the flaky privacy test, "Settings", Practice Duels lines, city doors, the outfits brief (2026-12-26)
+
+Each answer below is the owner's own words from the card, carried out as its own commit on a worktree branch off
+`claude/bold-mayer-in5glq`.
+
+- **A privacy test that failed by chance: "Yes, tighten it".** Asked: one test looked for the digits "1980" anywhere in what the
+  route handed on, and the current time sometimes contains them (seen: `"now":1798281980348`). It now looks for the forged field
+  itself, as a key or as a value at any depth, and skips no key by name. An echoed field still fails it (shown by a temporary change
+  to the route, then reverted); a timestamp holding those digits does not. `tests/try-age-bands-fix-1/routes.test.ts`.
+- **The start card's fold button: "Settings".** It said "Options", a word the lane had made up. Only the word changed. This closes
+  the open point in the section above ("The word 'Options' is still a new on-screen word the owner has not named").
+- **"Choose your arena" and the music room's lines: "Yes, rename all".** On the Practice Duels page the heading is "Choose your
+  duel", and the music room's own lines say Practice Duels ("A Practice Duels set runs to its end", "PRACTICE DUELS SET · THE HOUSE
+  BEAT", "Sending your set to Practice Duels…" and the rest). **This supersedes "the music room's own in-game lines" in the "Left as
+  they were" list of the section above.** Venue names and the Physics Arena keep their names; identifiers and routes are unchanged.
+- **Doors inside Adventure's city to closed rooms: "Show 'Opens soon'".** The door, stand or screen stays in the world. A button
+  whose page is in a closed room is not drawn as a button: its words are drawn as a line, "Books: Opens soon", and nothing there
+  navigates. It reads the one list (`lib/nav/rooms.ts`), so reopening a room reopens every door to it. It covers every closed room,
+  not only the four named on the card (Books, Ladder, Squads, Kitchens): also the Marketplace, the shop, FEL Pro, Teach, Groups and
+  the Live page, including the channel's house promo on billboards and stop panels.
+  - `assumption:` the line reads "<the button's words>: Opens soon". The owner gave the phrase, not the layout.
+  - For the owner: "Your library" sits under the closed Books room, so a player who owns a book cannot open their library from the
+    Pressroom door either. Opening it alone is one line in `lib/nav/rooms.ts`.
+- **Outfits at the bar: "Art agent builds, coat stays as placeholder".** The brief for the owner's 3D art agent is
+  `docs/art-briefs/OUTFITS-BRIEF.md`: Tip-Off Set, Wayfarer Coat, First Form and After Hours, on both kit bodies. Writing it into
+  the repo is the send; nothing was posted anywhere. It turns each thing the scripted coat could not do into a requirement, and
+  lists five points not decided yet (the skirt bones' naming, the bulk data's format, the extra colourways, piece names, any fifth
+  outfit). The scripted Wayfarer Coat stays in the game as the placeholder.

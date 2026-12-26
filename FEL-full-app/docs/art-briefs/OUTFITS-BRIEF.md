@@ -289,7 +289,7 @@ hanging separate strips on the game's swing chains drew as flat rigid boards sta
 skeleton**, and refuses any file that names a joint the body does not have. `scripts/art/outfitCheck.ts` fails a file with a bone
 outside the 22. So today a file with skirt bones is **rejected**, on purpose.
 
-**What is being built (owner, 2026-12-26: "Contained version").** Bones that belong to the outfit and to nothing else:
+**What is being built: the contained version.** Bones that belong to the outfit and to nothing else:
 
 - The outfit's GLB carries a small number of **outfit-private bones** for its hanging cloth, each parented under one of the 22.
 - Their names start with **a reserved prefix that the loader reads**. The loader keeps them in a skeleton private to the outfit and
