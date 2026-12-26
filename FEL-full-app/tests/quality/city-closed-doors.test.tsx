@@ -52,7 +52,9 @@ describe('the city: a door to a closed room says "Opens soon" and goes nowhere',
     }
     expect(cityPageOpen('/kitchens/fuel')).toBe(false);
     expect(cityPageOpen('/live/schedule')).toBe(false);
-    expect(cityPageOpen('/press/library')).toBe(false);
+    // owner, fitness service card 2026-12-26 ("Yes, keep owned books reachable"): was toBe(false)
+    expect(cityPageOpen('/press/library')).toBe(true);
+    expect(cityPageOpen('/press/blueprint')).toBe(false);   // a book's own page is still the closed shop
     expect(cityPageOpen('/shop/shards')).toBe(true);    // open, though it sits under the closed /shop
     expect(cityPageOpen('/signature')).toBe(true);
     expect(cityPageOpen('/play/onevone?location=rooftop')).toBe(true);
@@ -77,7 +79,6 @@ describe('the city: a door to a closed room says "Opens soon" and goes nowhere',
         "mk.store · The shop · /shop",
         "mk.store · FEL Pro · /pro",
         "mk.press · Books · /press",
-        "mk.press · Your library · /press/library",
         "dl.library · Teach on FEL · /teach",
         "dl.coachhouse · Groups · /groups",
         "ev.walls · The ladder · /ladder",
