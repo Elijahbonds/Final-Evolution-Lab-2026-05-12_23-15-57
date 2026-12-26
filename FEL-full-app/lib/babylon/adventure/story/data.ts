@@ -20,7 +20,7 @@ export const CHAPTER_FILES: Readonly<Record<string, StoryChapter>> = {
 };
 
 /**
- * lane/story-ch2 (knob story.ch2, ships 0): Chapter 2 sits beside the approved index, not in it, so the shipped index and
+ * lane/story-ch2 (knob story.ch2, ships 1 since 2026-12-25): Chapter 2 sits beside the approved index, not in it, so the shipped index and
  * its owner card stay exactly as approved. With the knob on, the active index is the approved one plus `ch2-index.json`
  * (the chapter, its [PLACEHOLDER] cast, a [DRAFT] "to be continued"); a placeholder chapter makes the index a placeholder
  * again, so its card is dropped until the owner approves the new words (format.ts validateStoryIndex).

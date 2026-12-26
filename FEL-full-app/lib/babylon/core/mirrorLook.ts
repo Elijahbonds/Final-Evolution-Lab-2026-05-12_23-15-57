@@ -107,6 +107,9 @@ export function drainLook(scene: Scene, root: TransformNode, opts: DrainOpts = {
     const gen = opts.shadows?.() ?? null; const casters = gen?.getShadowMap()?.renderList ?? null;
     for (const m of root.getChildMeshes(false)) {
       if (gen && casters && casters.indexOf(m) >= 0) gen.removeShadowCaster(m, false);
+      // the light rig reads "court" in a pair of shorts' name and makes them catch shadows like a floor; that one difference kept them out
+      // of the body's joined mesh (bodyMerge groupKeyOf), a ninth skinned mesh on a phone where the row allows eight
+      if (gen && m.receiveShadows) m.receiveShadows = false;
       const cur = m.material; if (!cur || cur instanceof MultiMaterial || mine.has(cur)) continue;   // a merged body's MultiMaterial holds the parts' own
       let mat = copies.get(cur) ?? cur;
       if (mat === cur && shared(cur)) { const c = copyOf(cur); if (!c) continue; copies.set(cur, c); made.push(c); stats.copied++; mat = c; }

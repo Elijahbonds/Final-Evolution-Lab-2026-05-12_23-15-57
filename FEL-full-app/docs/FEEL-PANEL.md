@@ -6642,7 +6642,7 @@ chapter keeps `placeholder: true`, the `[PLACEHOLDER]` names and the exact `[REA
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `story.ch2` | **0** | 1 = Chapter 2 follows Chapter 1, and the hub's upper gate opens on World 2. 0 = the story exactly as before. |
+| `story.ch2` | **0 → 1** (2026-12-25) | 1 = Chapter 2 follows Chapter 1, and the hub's upper gate opens on World 2. 0 = the story exactly as before. |
 | `story.ch2Grey` | **1** | The creeping grey: World 2's own materials drain toward grey as the court light falls. It draws nothing while `story.ch2` is 0. |
 
 **Rig** (`scripts/probes/story-ch2/ch2-rig.mts`, port 3921, phone profile: 390×844 DPR 3 touch, SwiftShader, 4× CPU throttle,
@@ -6682,6 +6682,13 @@ The shadow rival's body casts no shadow. Its colours are drained in place: a swa
 
 They pin the shipped story as Chapter 1 only, approved, with no draft marks, and the upper gate leading nowhere. Flipping the knob
 means changing those tests and showing placeholder Chapter 2 text to players. That is the owner's decision.
+
+**2026-12-25: `story.ch2` 0 → 1**, the owner's answer on the launch card ("Switch it on now"). The ten tests above and two that pinned the
+default (`ch2.test.ts`, `knobs.test.ts`) now expect Chapter 2, and each still checks the story with the switch at 0. New in `shown.test.ts`:
+Chapter 2 is played to its end and no line, choice, name, objective, start-screen line or end card shows a tag or a note to the owner. An open
+real-life line is a pause ("…"). Its beats pay nothing, as before. The
+once-per-account chapter pay the owner set on 2026-12-17 (rw2: 2,000 XP, 300 season XP, 100 Lab Credits, one look) already lists Chapter 2, so
+it pays it wherever `ADVENTURE_CHAPTER_PAY_ENABLED` is set. The chapter's data and its placeholders are unchanged.
 
 Flags:
 - No tuned feel number changed. Every number added (storm radius 7–30 m, the light gains and decays, the 2.2 m wall, the shadow's 9 s
