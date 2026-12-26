@@ -70,7 +70,7 @@ One set of hair for the finished bodies, used by the builder, by a player in a m
   stops at the first shader error.
 - **One piece from root to tip.** A lock or a rope is one strip of triangles. The head holds it as far as the jaw, then the swing takes over a little at a time.
 - **The painted scalp carries the edge** (`scalpPaint.ts`, `heroOnePaint.ts`), so the cards can start a little behind the hairline.
-- **The hijab is a fitted one** on these bodies, the kind an athlete wears, in one matte cloth: hair, ears and neck are covered from every side and the neck of it runs on under the collar, so no skin shows between them. Today's body keeps the long drape.
+- **The hijab is a fitted one** on these bodies, the kind an athlete wears, in one matte cloth: hair, ears and neck are covered from every side and the neck of it runs on under the collar, so no skin shows between them. The ears are taken off under it (the switch the Creator's hidden ears use) so it lies flat over them, it spans temple to jaw and head to neck in one line, a stitched hem goes round the face, and a loose turn with two or three folds lies round the neck. Today's body keeps the long drape.
 
 **Fade, and who picked it.** Every account is born with the style `Fade` saved, and the woman was made with braids of her own. `doc.hair.picked` in the saved look says the
 player picked it: with the mark she wears a Fade, without it her braids, and the Closet names the braids as worn. The mark is written by a pick in the Closet, a roll, a
@@ -79,7 +79,8 @@ picked before this carries no mark, so she sees her braids until she picks it ag
 - **Two styles, two names (coordinator, 2026-12-26).** Her file's own hair is **Cornrow Ponytail**: what a new woman starts with, free, one tap to go back to on the Hair tab, in no store list. A picked
   "Box Braids" is the loose braids on both bodies, and "Braided Ponytail" stays the one long braid its owners have.
 - **Durag and Headwrap** are made for these heads too (`fineCovers.ts`): the durag a tight cap with a sewn edge, a seam and a short tail outside the jersey, the headwrap five pleated turns.
-- **On a phone his Fade is the library's**, the same cut as hers: the fade in his phone file is a block with a hard edge at the temple.
+- **His Fade is the library's**, the same cut as hers, on a phone and a computer (coordinator, 2026-12-26): the fade in his file has a hard edge at the back and the temple, and its sides are painted black. An untouched account wears it too.
+- **Long hair lies on the back** (`parts/swing.ts`, `on`): a hanging chain never swings further into the body than where it was laid, so it does not sink into the shoulders when the body bends forward with the head up.
 
 ## What is worn on a finished body (`lib/babylon/core/finishedAcc.ts`)
 
