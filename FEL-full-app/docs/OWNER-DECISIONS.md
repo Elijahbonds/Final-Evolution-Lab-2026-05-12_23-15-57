@@ -3150,6 +3150,13 @@ nothing was pushed, deployed or switched on, no database command was run, and no
   (`docs/SWITCH-ON-SESSION.md` 2.1). FEL Pro stays the game upgrade.
 - **Premium coaching with the owner as first coach, where in the $149-300 a month range: "Around $199".**
 - **How many premium coaching clients the owner personally takes at launch: "Up to 25".**
+  - Both are held as data in `lib/coach-store/premiumCoaching.ts`: $199 a month, 25 places, adults only, `sellable`
+    false, no Stripe id. Nothing imports it, no page shows it, no checkout sells it. The places rule is pure and
+    tested (the 25th client is taken, the 26th is refused; a bad count reads as full). It is not wired to a checkout.
+  - `assumption:` "around $199" is held as exactly $199.00 until the owner sets the figure in Stripe.
+  - **Open, the owner's call:** Founders Coaching already exists in the store's words and cap at **$129 a month, 10
+    spots, price locked for life** (`lib/coach-store/storeOffers.ts`, `foundersCap.ts`). Is premium coaching a second
+    offer beside it, or its replacement? Do the 25 places include the 10 Founders spots? Founders was not changed.
 
 **Exercise words**
 

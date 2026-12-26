@@ -184,7 +184,10 @@ Everything here is tested in Stripe **test mode** on a preview before any live k
 - FEL Pro is $6 a week or $9.99 a month in code (`lib/stripe.ts`). The signature programmes are "included in the
   athlete Premium subscription" (`docs/SIGNATURE-PROGRAMS.md`). `docs/PREMIUM-FITNESS-RESEARCH.md` §6 decision 1 is
   still open: keep $9.99, add a higher training plan, or both.
-- **Not decided, so not buildable yet:** the name and price of any second plan.
+- **Decided (owner, 2026-12-26): "One training plan at the low end, $15-20 a month".** One training plan above FEL
+  Pro, which stays the $9.99 game upgrade.
+- **Still yours:** the exact price inside $15 to $20, and the plan's name. No plan, price or Stripe id for it exists in
+  code. Until you pick them it is not buildable.
 
 ### 2.2 The SQL for selling **[YOURS, IRREVERSIBLE]**
 
@@ -274,8 +277,16 @@ coaching until 1.6's guardian wording and withdraw path are live. Money rule (sa
   `COACH_STORE_PAYMENTS_ENABLED=1` (`docs/LAUNCH-SALES.md` §5 step 2). The allow-list is also what makes you a paid
   plan for fees (`lib/coach-business/plan.ts`), so your sales pay FEL 0%.
 - **Unlocks:** your public coach page with listings: programme, membership, live 1-to-1, video review.
-- **Still to write, yours:** the premium offer's words, the reply-time promise, the price
+- **Decided (owner, 2026-12-26):** premium coaching is **"Around $199"** a month, and you take **"Up to 25"**
+  clients at launch. Both are held as data in `lib/coach-store/premiumCoaching.ts` ($199.00, 25 places, `sellable`
+  false). Nothing reads that file yet: no page shows the offer and no checkout sells it.
+- **Still to write, yours:** the premium offer's words and the reply-time promise
   (`docs/PREMIUM-FITNESS-RESEARCH.md` §6 decisions 3 and 5). No page states them today.
+- **Still yours:** the exact price, set when you create the Stripe price (test mode first). Then a build step wires
+  the offer and the 25-place cap to checkout, the way the Founders cap is wired (`FOUNDERS_CAP_ENABLED`).
+- **Decide first:** Founders Coaching is already in the store at $129 a month with 10 spots and a price locked for
+  life (`lib/coach-store/storeOffers.ts`). Is premium coaching a second offer or its replacement, and do the 25
+  places include the 10 Founders spots?
 
 ### 3.5 Coach Pro on sale (when other coaches join)
 
