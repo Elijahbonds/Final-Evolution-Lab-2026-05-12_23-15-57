@@ -10,6 +10,8 @@
   },
   "rail": {
     "openStore": "Open the store",
+    "prq": "PRQ: your readiness score",
+    "prqScore": "PRQ: your readiness score, {score}",
     "metrics": "Growth metrics",
     "kbAdmin": "Exercise knowledge-base admin",
     "signOut": "Sign out"

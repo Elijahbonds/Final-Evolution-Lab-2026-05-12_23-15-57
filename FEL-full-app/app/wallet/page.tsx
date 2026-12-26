@@ -25,7 +25,7 @@ export default async function WalletPage() {
   if (!session) redirect(loginPath('/wallet'));
   // FEATURES-UX-SHOP: "Get Shards" led to a store that said COMING SOON — the button now carries the purchases truth itself.
   const shardCopy = shardSaleCopy(purchasesEnabledFromEnv() && allowlistPermits('shards'));
-  const lc = (code: string) => `+${DEFAULT_REWARD_RULES[code]?.baseAmount ?? 0} LC`;
+  const lc = (code: string) => `+${DEFAULT_REWARD_RULES[code]?.baseAmount ?? 0} Lab Credits`;
   return (
     <div className="min-h-screen bg-fel-bg">
       <StoreTabs current="/wallet" />

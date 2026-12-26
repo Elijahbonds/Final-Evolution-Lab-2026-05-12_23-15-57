@@ -255,7 +255,7 @@ export function CardsView() {
       {/* ---- Storefront (all catalog) ---- */}
       <section className="mt-10">
         <h2 className="fel-heading text-xl font-bold text-white">STOREFRONT</h2>
-        <p className="text-xs text-white/60">First-party cards. Server-authoritative wallet.</p>
+        <p className="text-xs text-white/60">Cards made by FEL. Your balance is kept on our side, not on this device.</p>
         <div className="mt-4 space-y-8">
           {TYPE_ORDER.map((type) => {
             const cards = CARD_CATALOG.filter((c) => c.type === type);

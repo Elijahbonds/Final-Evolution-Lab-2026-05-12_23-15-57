@@ -129,6 +129,7 @@ export function StatusRail() {
               {(!compact || (data && data.prq.score !== null)) && <Link
                 href="/profile"
                 title={data?.prq.badge}
+                aria-label={data && data.prq.score !== null ? t('shell.rail.prqScore', { score: Math.round(data.prq.score) }) : t('shell.rail.prq')}
                 className="fel-press inline-flex min-h-11 items-center gap-2 rounded-full border border-[color:var(--fel-hairline)] bg-white/[0.04] py-1 pl-1 pr-3 font-sans text-[14px] font-semibold tabular-nums text-white"
               >
                 <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden className="-rotate-90">

@@ -5,19 +5,19 @@ const RECOVERY_LINKS = [
   {
     href: '/try',
     label: 'Play now',
-    detail: 'Drop into the guest dunk session.',
+    detail: 'Try a dunk session, no account needed.',
     tone: 'border-fel-cyan/60 bg-fel-cyan/15 text-fel-cyan',
   },
   {
     href: '/play',
     label: 'Game shelf',
-    detail: 'Pick up from the main mode list.',
+    detail: 'Pick from every game.',
     tone: 'border-fel-gold/50 bg-fel-gold/10 text-fel-gold',
   },
   {
     href: '/support',
     label: 'Support',
-    detail: 'Report a broken or stale link.',
+    detail: 'Tell us about a broken link.',
     tone: 'border-white/15 bg-white/[0.06] text-white',
   },
 ];
@@ -30,13 +30,13 @@ export default function NotFound() {
     >
       <section className="w-full max-w-3xl rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 text-center shadow-2xl shadow-fel-cyan/10 sm:p-10">
         <p className="font-mono text-xs font-bold uppercase tracking-[0.35em] text-fel-cyan">
-          Route lost
+          Page not found
         </p>
         <Title kind="hero" className="mt-4">
-          THIS LANE IS CLOSED
+          WE CAN&apos;T FIND THAT PAGE
         </Title>
         <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-white/60 sm:text-base">
-          That link does not resolve anymore. Your session is safe - choose a live entry point and keep moving.
+          That link doesn&apos;t go anywhere now. Nothing you were doing is lost. Pick a place to carry on.
         </p>
 
         <div className="mt-8 grid gap-3 sm:grid-cols-3">

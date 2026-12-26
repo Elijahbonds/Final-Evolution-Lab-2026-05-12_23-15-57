@@ -90,7 +90,7 @@ export function ShopView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Title>CREATOR CARD SHOP</Title>
-          <p className="text-sm text-white/50">First-party cards. Server-authoritative wallet.</p>
+          <p className="text-sm text-white/50">Cards made by FEL. Your balance is kept on our side, not on this device.</p>
         </div>
         <span className="inline-flex items-center gap-2 rounded-lg border border-fel-gold/40 bg-fel-gold/10 px-4 py-2 font-mono text-[20px] font-bold text-fel-gold">
           <Coins className="h-5 w-5" />
@@ -178,7 +178,7 @@ export function ShopView({
 
       {(ledger?.length ?? 0) > 0 && (
         <div className="mt-10">
-          <h2 className="fel-heading text-xl font-bold text-white">RECENT LEDGER</h2>
+          <h2 className="fel-heading text-xl font-bold text-white">RECENT ACTIVITY</h2>
           <div className="fel-panel mt-3 divide-y divide-white/5 rounded-xl">
             {ledger.map((row: any) => (
               <div key={row?.id} className="flex items-center justify-between px-4 py-2.5 text-sm">

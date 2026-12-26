@@ -48,6 +48,8 @@ const SCENES: Record<string, { path: string; signedIn: boolean; role?: string; w
   // QUALITY-PLAN Q4: the same page for a player who holds Lab Credits (the top bar names the one balance)
   'store-held': { path: '/store', signedIn: true, wallet: { coins: 500, shards: 3, lc: 240 }, load: () => import('@/app/store/page'), props: { searchParams: {}, params: {} } },
   'shop': { path: '/shop', signedIn: true, load: () => import('@/app/shop/page'), props: { searchParams: {}, params: {} } },
+  // QUALITY-PLAN Q11: the page a dead link lands on
+  'not-found': { path: '/nope', signedIn: false, load: () => import('@/app/not-found') as unknown as Promise<PageModule>, props: {} },
   'wallet': { path: '/wallet', signedIn: true, load: () => import('@/app/wallet/page'), props: { searchParams: {}, params: {} } },
   'market': { path: '/market', signedIn: true, load: () => import('@/app/market/page'), props: { searchParams: {}, params: {} } },
   'pro': { path: '/pro', signedIn: true, load: () => import('@/app/pro/page'), props: { searchParams: {}, params: {} } },
