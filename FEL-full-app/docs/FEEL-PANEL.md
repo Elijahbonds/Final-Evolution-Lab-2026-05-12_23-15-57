@@ -9219,6 +9219,7 @@ a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 
 | knob | ships | what it does |
 |---|---|---|
 | `anim.hangTurn` | 0 | Needs `anim.rigExtras` 1. 1 = he lets go of the rim with one hand first and turns to land facing the court. 0 = he faces the board until he lands |
+| `hoops.madeBallClear` | 0 | Turn it on together with `anim.rigExtras`. 1 = after such a dunk the ball drifts out of the net to the other side of the ring from him, at the same speeds. 0 = toward the court, where he lands: it bounced up through him (7 to 9 frames, up to 24 cm deep in the 1v1; 17 cm clear at 1). Today's hang has no such fault and is not touched |
 
 Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, in both: the hands come off over the top of the bar 0.05 s before he drops. Numbers by eye: `RIM_TURN` and `RIM_GRIP` in
 `lib/babylon/anim/rimReach.ts`. `hoops.dunkNoTurn` stays 0 for good: the owner saw both on 2026-12-26 and liked the turn better.
