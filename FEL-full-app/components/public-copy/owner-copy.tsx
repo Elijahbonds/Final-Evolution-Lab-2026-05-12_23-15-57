@@ -27,7 +27,8 @@ export function OwnerCopy({ parts, className = '' }: { parts: readonly CopyPart[
 /**
  * The copy for this viewer. The owner (the signed-in admin): OwnerCopy, every marker, unchanged. The public: finished copy unchanged;
  * copy with a blank open, only its finished sentences (owner 2026-12-26, "Hide only the sentence with the blank"); nothing at all
- * when no sentence is finished.
+ * when no sentence is finished. A sentence the owner holds until it is rewritten (publicSections.ts OWNER_HELD_SENTENCES) counts as
+ * not finished for the public.
  */
 export function PublicCopy({ parts, className = '', ownerView }: { parts: readonly CopyPart[]; className?: string; ownerView: boolean }) {
   if (ownerView || copyWhollyPublic(parts)) return <OwnerCopy parts={parts} className={className} />;

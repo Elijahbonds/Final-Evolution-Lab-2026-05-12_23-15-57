@@ -2946,9 +2946,55 @@ designed, not vibe-coded.**
 - **5-on-5 overtime is 2 minutes 30 seconds.** (It was the assumed value; it is now the owner's.)
 - **The black-screen alarm ignores the empty border of its sample**, so it means the same on a phone as on desktop. The threshold, the
   strikes, the rescue and the messages are unchanged.
-  *Not merged yet (2026-12-26):* measuring it showed desktop is affected too (readings rise about ×1.6 at 1440×900), which the
-  card did not say. The built change waits on the owner's word; the other three decisions here are in.
+  Measured when built: the border was counted on desktops too, not only on phones. The old "8" was about 17 of 255 on a phone,
+  12.8 on a 1440×900 desktop, 14.2 on a 16:9 one, and 8 only on a square window. So every screen's reading goes up (phone × 2.13,
+  1440×900 × 1.6, 16:9 × 1.78) and the alarm is less jumpy on all of them, not on phones alone. A truly black screen reads 0 and is
+  still caught everywhere.
+  *Merged (2026-12-26):* this was first held back because the card had not said desktop is affected too (readings rise about ×1.6
+  at 1440×900). The owner saw the desktop numbers and chose **"Merge as built"**.
 - **Public pages hide only the sentence that still has a blank**, not the whole paragraph. A paragraph with no finished sentence is still
   not drawn; wholly unfinished sections (bio, highlights, past partners, packages) stay hidden; an admin still sees everything. This
   refines "Unfinished public sections are hidden" in the section above.
 
+
+## Decision card answers (2026-12-26)
+
+Each answer below is the owner's own words from the card, carried out as its own commit on a worktree branch off
+`claude/bold-mayer-in5glq`.
+
+- **The black-screen alarm fix: "Merge as built".** Asked: the fix also makes the alarm less sensitive on desktop (readings rise about
+  ×1.6 at 1440×900), not only on phones; a truly black screen is still caught. The change is in: the alarm reads the frame's own
+  pixels, not the empty border of its square sample. Threshold, strikes, rescue and messages are unchanged.
+- **Four menu entries kept only by old tests: "Yes, take all four off".** The Books door (Profile row), the Ladder door (Play row), the
+  Squads card and the Fuel card (Train) follow the closed-rooms list like every other closed room. Each page still opens by its
+  address, nothing is deleted, and each returns to its place the day its room opens (one line in `lib/nav/rooms.ts`). The pin fields
+  that kept them are removed.
+- **Two sentences that read oddly alone: "Hide until you rewrite".** On `/press`, "The books behind it are below." and on `/team`,
+  "The people building Final Evolution Lab." (it repeated the line above it) are not drawn for the public until the owner rewrites
+  them. The admin view, the data and the words are unchanged; `/press` shows no "About" heading over nothing. They are held by name
+  in `lib/creator/publicSections.ts` (`OWNER_HELD_SENTENCES`); rewriting a sentence, or deleting its line there, releases it.
+- **The first four outfits are named by the owner** (no longer placeholders): pro athletic **"Tip-Off Set"**, high-fantasy adventurer
+  **"Wayfarer Coat"**, anime fighter **"First Form"**, streetwear **"After Hours"**. The starter kit and hero-one's set keep their
+  working names and their `[PLACEHOLDER]` marks.
+- **The Store's eight tab names: "Approve as listed".** Coins, Shards, Cards, Card shop, Books, Marketplace, Pro, Wallet. The
+  "needs approval" marker in `lib/nav/store.ts` is removed. What a player sees today is unchanged by this: four tabs (Coins, Shards,
+  Cards, Wallet), because the Card shop, Books, Marketplace and Pro rooms are closed; a closed shop's tab shows only on its own
+  page when reached by link, and each returns the day its room opens.
+- **Three places called "Arena": "Practice Duels and Versus".** The **Physics Arena** keeps its name. The room at `/arena` is
+  **Practice Duels** and the room at `/multiplayer` is **Versus** wherever a player reads a name: titles, door and link labels, the
+  end-of-run card, the wallet's history lines and the refusal lines. Routes, file names, identifiers, analytics keys and stored values
+  are unchanged. Left as they were: venue names (Triumph Arena in Lanternside, Glitch Arena, Neuro Arena, Dunk Duel Arena, the fight
+  modes' "ARENA" stage picker) and the music room's own in-game lines.
+  - `assumption:` the adult, Lab-Credits-entry view of `/arena` (it was titled "TRIUMPH ARENA") also takes the name Practice Duels,
+    since the answer names the room, not one view of it. The teen view was "PRACTICE ARENA".
+- **Start screens, one start-button colour with the mode's colour on its title: "Yes, switch it on".** `ui.oneStartCard` 0 → 1. Every
+  mode's start card is its title in the mode's own colour, one start button in the one cyan, and one "Options" button that holds
+  the controls table and every picker. Two faults were found in the pictures and fixed before the switch: on a phone held sideways
+  the pickers were still drawn with Options closed, and the Options button stood as a loose third column that pushed the title off
+  the left edge; it now sits under START in the left column. The word "Options" is still a new on-screen word the owner has not
+  named. Switching the knob back to 0 draws the card as it was.
+- **Creature art, the partner line and Chapter 1's two bosses: "Yes, send the brief".** The brief for the owner's 3D art agent is
+  `docs/art-briefs/CREATURES-BRIEF.md`: Hearthpup, Skipwing and Mossbud at three stages with Kaelor's frame and its four finishes,
+  then Stonebanner and the Stillwarden. Writing it into the repo is the send; nothing was posted anywhere. It takes every name and
+  story fact from approved text and lists 13 gaps the owner has not written (the creatures' looks, the Stillwarden's history, who
+  Stonebanner is, the attack names).

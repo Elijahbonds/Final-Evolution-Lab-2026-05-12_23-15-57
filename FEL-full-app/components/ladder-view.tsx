@@ -75,7 +75,7 @@ export function LadderBoard({ current, past, prizesShown = ladderPrizesShown() }
             </div>
             {!prizesShown && <p data-ladder-prizes="paused" className="mb-3 font-mono text-xs text-white/50">{LADDER_PRIZES_PAUSED_LINE}</p>}
             {!current?.season ? (
-              <p className="text-white/60">No season is open this week yet. Play a ranked mode and enter from the Arena to open it.</p>
+              <p className="text-white/60">No season is open this week yet. Play a ranked mode and enter from Practice Duels to open it.</p>
             ) : current.entries.length === 0 ? (
               <p className="text-white/60">The board is empty. The first entry sets the bar.</p>
             ) : (

@@ -16,7 +16,9 @@
 // RIVALS do not wear outfits. A rival's clothes are its team's (playerIdentity.tintGuestKit / the seeded roster), which is what
 // lets a player tell the sides apart, and 3v3 on a phone has 4 draws to spare (lib/babylon/config/mobileBudget.json).
 //
-// NAMES. Every name below is invented and marked [PLACEHOLDER]; the owner names them (docs/OUTFITS.md §6 lists them).
+// NAMES. The four first sets carry the OWNER'S names (decision card, 2026-12-26): athletic "Tip-Off Set", adventurer "Wayfarer Coat",
+// fighter "First Form", streetwear "After Hours". The two left (the starter kit and hero-one) are still invented and marked
+// [PLACEHOLDER]; the owner names them (docs/OUTFITS.md §6).
 // COLOURS, FITS, TRIM WIDTHS: all NEW and UNSEEN by the owner (2026-12-26).
 import type { OutfitDef, OutfitFamily, OutfitTrim } from './types';
 
@@ -45,7 +47,7 @@ export const OUTFITS: readonly OutfitDef[] = [
     requires: [],
   },
   {
-    id: 'athletic_first', code: 'a1', family: 'athletic', name: '[PLACEHOLDER] Game Day Set', source: 'code', offered: true,
+    id: 'athletic_first', code: 'a1', family: 'athletic', name: 'Tip-Off Set', source: 'code', offered: true,
     blurb: 'A cut-away game jersey, long shorts and mid-cut shoes.',
     fits: {
       male: { kind: 'built', pieces: [
@@ -65,7 +67,7 @@ export const OUTFITS: readonly OutfitDef[] = [
     requires: [],
   },
   {
-    id: 'adventurer_first', code: 'v1', family: 'adventurer', name: '[PLACEHOLDER] Road Coat Set', source: 'code', offered: true,
+    id: 'adventurer_first', code: 'v1', family: 'adventurer', name: 'Wayfarer Coat', source: 'code', offered: true,
     blurb: 'A long open coat over a high collar, with tall boots.',
     fits: {
       male: { kind: 'built', pieces: [
@@ -93,7 +95,7 @@ export const OUTFITS: readonly OutfitDef[] = [
     requires: [],
   },
   {
-    id: 'fighter_first', code: 'f1', family: 'fighter', name: '[PLACEHOLDER] Dojo Wrap Set', source: 'code', offered: true,
+    id: 'fighter_first', code: 'f1', family: 'fighter', name: 'First Form', source: 'code', offered: true,
     blurb: 'A wrapped training jacket, loose trousers and hand wraps.',
     fits: {
       male: { kind: 'built', pieces: [
@@ -120,7 +122,7 @@ export const OUTFITS: readonly OutfitDef[] = [
     requires: [],
   },
   {
-    id: 'streetwear_first', code: 's1', family: 'streetwear', name: '[PLACEHOLDER] Block Hoodie Set', source: 'code', offered: true,
+    id: 'streetwear_first', code: 's1', family: 'streetwear', name: 'After Hours', source: 'code', offered: true,
     blurb: 'A heavy hoodie, loose cargo trousers and court shoes.',
     fits: {
       male: { kind: 'built', pieces: [

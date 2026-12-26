@@ -24,7 +24,10 @@ describe('the outfit registry', () => {
     for (const [id, code] of Object.entries(shipped)) expect(getOutfit(id)?.code, id).toBe(code);
   });
   it('every invented name is marked for the owner', () => {
-    expect(placeholderNames(OUTFITS)).toHaveLength(OUTFITS.length);
+    // TEST CHANGED (owner, decision card 2026-12-26: the four first sets are named): was toHaveLength(OUTFITS.length), every name a
+    // placeholder. The owner's four carry no mark; the two still invented keep theirs.
+    expect(placeholderNames(OUTFITS)).toEqual(['starter_kit: [PLACEHOLDER] Starter Kit', 'hero_one: [PLACEHOLDER] Tailored Game Day']);
+    expect(['athletic_first', 'adventurer_first', 'fighter_first', 'streetwear_first'].map((id) => getOutfit(id)?.name)).toEqual(['Tip-Off Set', 'Wayfarer Coat', 'First Form', 'After Hours']);
   });
   it('names no item that does not exist, and the finished set stays off the shelves behind its knob', () => {
     for (const o of OUTFITS) for (const fit of [o.fits.male, o.fits.female]) {

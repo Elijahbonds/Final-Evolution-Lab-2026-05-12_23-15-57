@@ -2625,9 +2625,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phase A3. The PRQ ring is drawn once it has a number (never an empty ring and a dash), and the Play screen six doors are an even two-column grid on a phone. Wider screens unchanged. Not a play page: the shipped value, changed by a commit.',
   },
   {
-    id: 'ui.oneStartCard', label: 'Start card: title, one start button, the rest under Options (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    id: 'ui.oneStartCard', label: 'Start card: title, one start button, the rest under Options (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/firstRun.ts ONE_START_CARD',
-    hint: 'Quality plan Q6. Ships OFF: the owner has not answered decision 7. At 1 the controls table and every picker fold under one Options button and the start button is the one cyan. Not a physics number.',
+    hint: 'Quality plan Q6. ON since the owner answer of 2026-12-26 (Yes, switch it on). At 1 the controls table and every picker fold under one Options button, the start button is the one cyan and the mode colour is on its title. 0 = the card as it was. Not a physics number.',
   },
   {
     id: 'ui.cardOverlapFixes', label: 'USB line in the dots menu upright, end title balanced, home fits sideways, sign-in glow not cut (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
@@ -5080,6 +5080,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/hoops/fullcourt/knobs.ts FIVE_ON',
     hint: 'Ships 0. Slice 1 built the full-court rules, the five roles, ten seats and a headless ten-AI game (docs/FIVE-ON-FIVE-PLAN.md); there is no playable mode yet, so 1 changes nothing today. Ten humans online also needs the game server updated and switched on, which is the owner\u2019s to do.',
   },
+  // ── five-on-five, the AI's three (owner, decision card 2026-12-26): "an open three by a pro-level AI goes in about 40%" ──
+  {
+    id: 'hoops.fiveThreeProPct', label: '5-on-5: an open three by a PRO-level AI goes in this often', def: 0.4, min: 0.2, max: 0.6, step: 0.01, unit: '', group: 'Hoops · 5-on-5',
+    source: 'lib/babylon/hoops/fullcourt/threes.ts FIVE_THREE_PRO_OPEN',
+    hint: 'A first value for the owner to feel (0.4 = 40%). Only 5-on-5 reads it, and 5-on-5 has no playable mode yet, so today it moves the headless ten-AI game only (scripts/probes/five/five-sim.mts). A contested three goes in less, by the shared shot model\u2019s own falloff. ROOKIE (30%) and ELITE (45%) are fixed beside it and are assumptions. Twos, and 1v1 / 3v3, are untouched.',
+  },
   // ── the clothes-and-Closet pass (owner decision card 2026-12-26: whole outfits; docs/OUTFITS.md) ──
   {
     id: 'closet.outfits', label: 'Closet: whole outfits by style family (1) / item lists only, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
@@ -5105,12 +5111,6 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'closet.tailored', label: 'Outfits: draw the tailored file where an outfit has one (1) / the code-built stand-in (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
     source: 'lib/outfits/switches.ts CLOSET_TAILORED',
     hint: 'An outfit with a tailored file (cut in Blender by scripts/avatar/outfits, docs/OUTFITS.md) is drawn from that file: real thickness, collar, belts, boots, baked cloth maps. The code-built pieces show until the file has loaded and if it does not load. Only an outfit asks for it, and outfits are behind closet.outfits. 0 = the code-built stand-in.',
-  },
-  // ── five-on-five, the AI's three (owner, decision card 2026-12-26): "an open three by a pro-level AI goes in about 40%" ──
-  {
-    id: 'hoops.fiveThreeProPct', label: '5-on-5: an open three by a PRO-level AI goes in this often', def: 0.4, min: 0.2, max: 0.6, step: 0.01, unit: '', group: 'Hoops · 5-on-5',
-    source: 'lib/babylon/hoops/fullcourt/threes.ts FIVE_THREE_PRO_OPEN',
-    hint: 'A first value for the owner to feel (0.4 = 40%). Only 5-on-5 reads it, and 5-on-5 has no playable mode yet, so today it moves the headless ten-AI game only (scripts/probes/five/five-sim.mts). A contested three goes in less, by the shared shot model\u2019s own falloff. ROOKIE (30%) and ELITE (45%) are fixed beside it and are assumptions. Twos, and 1v1 / 3v3, are untouched.',
   },
 ];
 

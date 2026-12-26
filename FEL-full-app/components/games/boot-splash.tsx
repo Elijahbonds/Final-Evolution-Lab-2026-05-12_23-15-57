@@ -367,7 +367,7 @@ export function SplashCard(props: BootSplashProps) {
   }, [v.venue]);
   const artOk = !!art;
   const depth = cardDepth();
-  const oneCard = oneStartCard();   // QUALITY-PLAN Q6 (ships 0)
+  const oneCard = oneStartCard();   // QUALITY-PLAN Q6 (on: owner 2026-12-26)
   const [optsOpen, setOptsOpen] = useState(false);
   // a hoops court at Venice draws the splash's default art (it has no VENUE_ART row of its own); its photograph is Venice's
   const picture = cardPicture(isCourt && loc === 'venice' && !picked ? 'venice-court' : v.venue, art, depth);
@@ -438,7 +438,8 @@ export function SplashCard(props: BootSplashProps) {
             START and the CONTROLS panel, which gives up its height (its lines scroll) before START leaves the screen */}
         <div data-splash-main className="contents">
         <p className="text-[12px] font-black tracking-[0.4em]" style={{ color: v.tint }}>{v.sub}</p>
-        <h1 className="text-4xl font-black tracking-wide text-white drop-shadow-lg">{props.title}</h1>
+        {/* owner 2026-12-26 (decision 7): one start-button colour everywhere; the mode's own colour is on its title instead */}
+        <h1 className="text-4xl font-black tracking-wide text-white drop-shadow-lg" style={oneCard ? { color: v.tint } : undefined}>{props.title}</h1>
         {props.goal && (props.phase === 'ready' || props.phase === 'loading') && (
           // GAME-HUD (2026-11-12): a goal of more than 12 words is body copy (the owner's 2026-11-11 text-size rule, lineSize):
           // 16 px upright, where the card has the room (Gate Crasher's "CLEAR 15 OF 30 GATES TO CRASH IT · …" read 12 px:
@@ -509,21 +510,25 @@ export function SplashCard(props: BootSplashProps) {
             have that show as a beginning screen for the controls." The mode's button map for the device in use, and its
             own words — which the harness now keeps off the play screen (lib/babylon/ui/staticControls.ts). The pause
             shows the same panel (PausedLayer). It replaces the card slot's collapsed BUTTONS line. */}
+        {/* QUALITY-PLAN Q6 (ui.oneStartCard; ON since the owner's "Yes, switch it on", 2026-12-26): the controls and every picker
+            sit under one "Options" button, so the card is its title and one start button. At 0 the button is not drawn and the
+            card is as it was. The button is the last thing in the main column before what it opens, so sideways it sits under
+            START in the left column (it used to be a loose third column there, which pushed the title off the left edge). */}
+        {oneCard && (props.phase === 'ready' || props.phase === 'loading') && (
+          <button type="button" data-splash-options aria-expanded={optsOpen} onClick={() => setOptsOpen((o) => !o)}
+            className="mt-3 inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-fel-line px-5 font-sans text-[14px] font-semibold text-fel-soft">
+            <span aria-hidden>{optsOpen ? '▾' : '▸'}</span>{START_CARD_OPTIONS_LABEL}
+          </button>
+        )}
         {(props.phase === 'ready' || props.phase === 'loading') && (!oneCard || optsOpen) && (
           <ControlsPanel modeId={props.modeId} hint={props.controls} className="max-h-[26vh] shrink-0 sm:max-h-[38vh]" />
         )}
         </div>
 
         {/* display: contents everywhere but a sideways screen, so the column above is unchanged in portrait */}
-        {/* QUALITY-PLAN Q6 (ui.oneStartCard, ships 0): at 1 the controls and every picker sit under one "Options" button, so
-            the card is its title and one start button. At 0 nothing here is drawn and the pickers are as before. */}
-        {oneCard && (props.phase === 'ready' || props.phase === 'loading') && (
-          <button type="button" data-splash-options aria-expanded={optsOpen} onClick={() => setOptsOpen((o) => !o)}
-            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full border border-fel-line px-5 font-sans text-[14px] font-semibold text-fel-soft">
-            <span aria-hidden>{optsOpen ? '▾' : '▸'}</span>{START_CARD_OPTIONS_LABEL}
-          </button>
-        )}
-        <div data-splash-pickers className="contents" style={oneCard && !optsOpen ? { display: 'none' } : undefined}>
+        {/* data-splash-folded: sideways, app/game-surface.css gives the pickers `display: flex !important`, which beat the inline
+            display: none and drew every picker with Options closed; the stylesheet folds them by this mark there. */}
+        <div data-splash-folded={oneCard && !optsOpen ? '' : undefined} data-splash-pickers className="contents" style={oneCard && !optsOpen ? { display: 'none' } : undefined}>
         {isCourt && (props.phase === 'ready' || props.phase === 'loading') && readyCourtLocations().length > 1 && (
           <div className="mt-3 flex flex-col items-center gap-1.5">
             <p className="text-[12px] font-black tracking-[0.3em] text-white/50">LOCATION</p>

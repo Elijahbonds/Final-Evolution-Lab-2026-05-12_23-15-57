@@ -155,9 +155,12 @@ After it passes, the agent lane does the rest: Gate 0 on the rig, the LOD chain 
 
 ## 6. For the owner
 
-**Names to choose.** Every outfit name is invented and marked `[PLACEHOLDER]` in the data. The Closet shows the working name without
-the mark. The six: `athletic_first` "Game Day Set", `adventurer_first` "Road Coat Set", `fighter_first` "Dojo Wrap Set",
-`streetwear_first` "Block Hoodie Set", `hero_one` "Tailored Game Day"; the starter kit is named "Starter Kit" (plain, not a story name).
+**Names chosen (owner, decision card 2026-12-26).** The four first sets carry the owner's names and are no longer placeholders:
+`athletic_first` "Tip-Off Set" (was the working name "Game Day Set"), `adventurer_first` "Wayfarer Coat" (was "Road Coat Set"),
+`fighter_first` "First Form" (was "Dojo Wrap Set"), `streetwear_first` "After Hours" (was "Block Hoodie Set").
+
+**Names still to choose.** Two names are still invented and marked `[PLACEHOLDER]` in the data (the Closet shows the working name
+without the mark): `hero_one` "Tailored Game Day"; the starter kit is named "Starter Kit" (plain, not a story name).
 
 **A finding on your tailored player.** hero-one's jersey is 8,242 triangles; the art brief's ceiling for a jersey is 8,000. The
 intake check reports it. Nothing was changed: either the ceiling moves to fit it or the next build trims 242 triangles.
