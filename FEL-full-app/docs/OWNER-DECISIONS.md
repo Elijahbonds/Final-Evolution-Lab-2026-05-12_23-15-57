@@ -2906,3 +2906,12 @@ between-the-legs in the Dunk Contest once the second round of dunk tests and the
 - What the owner was told changes: it is on for everyone in the Dunk Contest, and down + B in the last few steps calls this dunk instead of the
   kick-up.
 - Both checks passed the same day (second seed: no other dunk worse; phone: level).
+
+## owner 2026-12-26: the turn under the rim stays
+
+Shown a 1v1 film, today beside a fix that keeps the dunker facing the backboard: "It looks good with the turn", then "I liked the today side
+better". So `hoops.dunkNoTurn` stays 0: after a dunk in the 1v1 and 3v3 the player swings round under the net and lands facing the court. Do
+not "fix" it again.
+
+- The finished characters' two-handed hang (`anim.rigExtras`, off) faces the board the whole time. The owner sees it with and without the
+  turn before it goes on.
