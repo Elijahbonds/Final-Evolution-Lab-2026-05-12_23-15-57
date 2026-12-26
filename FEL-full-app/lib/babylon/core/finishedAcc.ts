@@ -110,13 +110,17 @@ export const hoodHem = (H: HeadField): number => Math.min(H.L.neckTop, H.L.chin.
 export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean): Worn {
   const L = H.L, k = new HeadKit(H, 0), hem = hoodHem(H), cols = phone ? 40 : 72, TAU = Math.PI * 2, o0 = L.brow + 0.026, o1 = L.chin.y - 0.016, lift = phone ? 0.0034 : 0.0026;
   // the rows, by their height in front: over the crown (null: by elevation), then close together where the opening starts and ends, so its edge is round
-  const crown = phone ? 6 : 10, steps = phone ? 9 : 16, rows: { b?: number; y?: number }[] = [], bTop = k.betaAt(0, o0, true); for (let i = 0; i <= crown; i++) rows.push({ b: mix(89 * (Math.PI / 180), bTop, i / crown) });
+  const crown = phone ? 6 : 10, steps = phone ? 9 : 16, rows: { b?: number; y?: number }[] = [], bTop = k.betaAt(0, o0 + 0.013, true); for (let i = 0; i <= crown; i++) rows.push({ b: mix(89 * (Math.PI / 180), bTop, i / crown) }); for (const up of [0.0085, 0.0045, 0]) rows.push({ b: k.betaAt(0, o0 + up, true) });
   for (let i = 1; i <= steps; i++) { const y = mix(o0, o1, 0.5 - 0.5 * Math.cos((Math.PI * i) / steps)); rows.push(y > 0 ? { b: k.betaAt(0, y, true) } : { y }); } for (let i = 1, n = phone ? 3 : 5; i <= n; i++) rows.push({ y: mix(o1, hem, i / n) });
   const reach = (row: { b?: number; y?: number }, a: number): [number, number] => { if (row.b !== undefined) { const q = k.r(a, row.b, true); return [q * Math.cos(row.b), q * Math.sin(row.b)]; } return [k.horiz(a, row.y!), row.y!]; };
   // over the ears: the furthest the skin comes a little way round a point, so no rim of an ear stands through the cloth between two of its points
   const swell = (row: { b?: number; y?: number }, a: number, y: number, R: number): number => {
-    const t = Math.abs(a > Math.PI ? a - TAU : a); if (t < 1.05 || t > 2.3 || y > L.ear.top + 0.016 || y < L.ear.bottom - 0.016) return R; let m = R;
-    for (const dy of [-0.007, 0, 0.007]) for (const da of [-0.12, -0.06, 0, 0.06, 0.12]) m = Math.max(m, reach(row.b !== undefined ? { b: row.b + dy / 0.09 } : { y: row.y! + dy }, a + da)[0]); return m + 0.0045;
+    const t = Math.abs(a > Math.PI ? a - TAU : a); if (t < 1.05 || t > 2.3 || y > L.ear.top + 0.03 || y < L.ear.bottom - 0.03) return R; let m = R;
+    for (const dy of [-0.007, 0, 0.007]) for (const da of [-0.12, -0.06, 0, 0.06, 0.12]) m = Math.max(m, reach(row.b !== undefined ? { b: row.b + dy / 0.09 } : { y: row.y! + dy }, a + da)[0]); return mix(R, m + 0.0045, smooth(L.ear.top + 0.03, L.ear.top + 0.006, y) * smooth(L.ear.bottom - 0.03, L.ear.bottom - 0.006, y));
+  };
+  /** metres from the opening's edge, for a point outside it: along its own height, and up or down to the edge */
+  const away = (t: number, y: number, R: number, o: number): number => {
+    const w = 64 * Math.PI / 180, h = o > 0 ? Math.max(0, t - o) * R : 9, v = t < w ? Math.max(0, Math.abs(y - (o0 + o1) / 2) - ((o0 - o1) / 2) * Math.sqrt(1 - (t / w) ** 2)) : 9; return h < 1e-6 || v < 1e-6 ? 0 : (h * v) / Math.hypot(h, v);
   };
   const at: number[][][] = [], skin: number[][][] = [], edge: number[][] = [], ang: number[][] = []; let before: number[] | null = null;
   for (const row of rows) {
@@ -124,7 +128,7 @@ export function hoodOf(F: ClothBodyField, H: HeadField, rgb: RGB, phone: boolean
     let o = 0; for (let i = 0; i < 6; i++) o = (o + hoodOpen(L, reach(row, o)[1])) / 2; if (row.b !== undefined && reach(row, 0)[1] >= o0 - 1e-4) o = 0;
     const a = Array.from({ length: cols + 1 }, (_, c) => o + (c / cols) * (TAU - 2 * o)), q = a.map((x) => reach(row, x)), pts = q.map(([R0, y], c) => { const R = swell(row, a[c], y, R0); return [Math.sin(a[c]) * R, Math.cos(a[c]) * R]; }), R = tight(pts, a), cb = row.b === undefined ? 1 : Math.cos(row.b), sb = row.b === undefined ? 0 : Math.sin(row.b);
     const rise: number[] = [], low = row.y === undefined ? 0 : smooth(hem + 0.03, hem, row.y);
-    const out = q.map(([R0], c) => { const e = o > 0 ? Math.min(c, cols - c) / cols * (TAU - 2 * o) * R0 : 1; edge[at.length] ??= []; edge[at.length].push(e); const h = mix(-0.003, lift, smooth(0, 0.008, e)); rise.push(h * sb); return mix(mix(R0, R[c], smooth(0, 0.02, e)), R0, low) + h * cb; });
+    const out = q.map(([R0], c) => { const e = away(Math.min(a[c], TAU - a[c]), q[c][1], R0, o); edge[at.length] ??= []; edge[at.length].push(e); const h = mix(-0.003, lift, smooth(0, 0.008, e)); rise.push(h * sb); return mix(mix(R0, R[c], smooth(0, 0.02, e)), R0, low) + h * cb; });
     // under the jaw the cloth spans to the neck; it does not follow the skin into the corner
     if (before && row.y !== undefined && row.y < L.chin.y + 0.02) { const dy = Math.abs(row.y - at[at.length - 1][0][1]); for (let c = 0; c <= cols; c++) if (edge[at.length][c] > 0.004) out[c] = Math.max(out[c], before[c] - dy * 1.7); }
     before = out; at.push(out.map((x, c) => [Math.sin(a[c]) * x, q[c][1] + rise[c], Math.cos(a[c]) * x])); ang.push(a); skin.push(q.map(([x, y], c) => [Math.sin(a[c]) * x, y, Math.cos(a[c]) * x]));
