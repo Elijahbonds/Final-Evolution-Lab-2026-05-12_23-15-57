@@ -83,7 +83,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const ballR = o.ballR ?? 0.12;
   const arms: Record<'Left' | 'Right', ArmChain | null> = { Left: armChain(o.skeleton, 'Left'), Right: armChain(o.skeleton, 'Right') };
   let w = 0, side: 'Left' | 'Right' = 'Right', lagLive = false, stamp = 0;
-  let hanging = false, gk = 0, gt = 0, gt2 = 0, fk = 0, flown = -9, on = false, faced = 0, outBy = 0, hungBy = false; const outW = new Vector3(), sideW = new Vector3(), headW = new Vector3(), moveW = new Vector3(), at2 = new Vector3(), grip = new Vector3(), wrist = new Vector3(), hung = new Vector3(), inv = Matrix.Identity(); let gripAt: Hold | null = null, elbowTo: Vector3 | null = null, grip2At: Hold | null = null, elbow2: Vector3 | null = null, gk2 = 0; const grip2 = new Vector3(), want2 = new Vector3(); let iron: { at: Vector3; R: number; tube: number } = { at: o.rim, R: o.ringR, tube: 0.02 }, wrote: number[] | null = null;
+  let hanging = false, gk = 0, gt = 0, gt2 = 0, fk = 0, flown = -9, on = false, faced = 0, outBy = 0, hungBy = false, undo: [TransformNode, Quaternion][] | null = null; const outW = new Vector3(), sideW = new Vector3(), headW = new Vector3(), moveW = new Vector3(), at2 = new Vector3(), grip = new Vector3(), wrist = new Vector3(), hung = new Vector3(), inv = Matrix.Identity(); let gripAt: Hold | null = null, elbowTo: Vector3 | null = null, grip2At: Hold | null = null, elbow2: Vector3 | null = null, gk2 = 0; const grip2 = new Vector3(), want2 = new Vector3(); let iron: { at: Vector3; R: number; tube: number } = { at: o.rim, R: o.ringR, tube: 0.02 }, wrote: number[] | null = null;
   const hips = boneNode(o.skeleton, 'Hips'), head = boneNode(o.skeleton, 'Head'), alongOf = (h: TransformNode): number | null => rimAtOf(h)?.along ?? null, palmW = new Vector3(), lineW = new Vector3(), poleW = new Vector3(), elbowW = new Vector3(), foreW = new Vector3(), onIron = new Vector3(), ringW = new Vector3();
   const chainTo = (n: TransformNode | null): TransformNode[] => { const out: TransformNode[] = []; for (let q = n; q && q !== hips; q = q.parent as TransformNode | null) out.unshift(q); return out; };
   const torso = { Left: chainTo(arms.Left?.shoulder ?? null), Right: chainTo(arms.Right?.shoulder ?? null) };
@@ -106,6 +106,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     if (wrote) raise(null);
     const flying = stamp - flown <= 1 && fk < 1 && on;
     placed = w > 0.001 || gk > 0 || flying; if (placed) { o.root.computeWorldMatrix(true); before.copyFrom(o.root.getAbsolutePosition()); } else slip.setAll(0);
+    if ((flying || gt > 0 || gt2 > 0) && fingers()) { undo ??= []; for (const s of ['Left', 'Right'] as const) for (const n of [arms[s]!.shoulder, arms[s]!.elbow, arms[s]!.hand]) if (n.rotationQuaternion) undo.push([n, n.rotationQuaternion.clone()]); }
     if (flying) hold();
     if (w <= 0.001 && gk <= 0) { if (lagLive) { if (arms.Left) forgetElbowSwing(arms.Left); if (arms.Right) forgetElbowSwing(arms.Right); } lagLive = false; return; }
     const arm = arms[side]; if (!arm) return;
@@ -191,6 +192,10 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     const shaped = shapeReach(sh, el, hd, want2, poleW, undefined, REACH_POLE_CAP * gk2); shaped.pole.copyFrom(poleW);
     reachArm(arm, shaped.target, shaped.pole, 1); limitElbowSwing(arm, Math.min(0.05, o.scene.getEngine().getDeltaTime() / 1000), stamp, REACH_SWING_RATE_DEG);
   };
+  // What this put on the body comes off again before the next frame: the layers that write the hips and the arms look for what THEY left there. Without it one of them took the
+  // way out for a new pose and added its own centimetre to it every frame of the hang (measured in the 1v1: 25 cm by the end).
+  const clean = (): void => { if (wrote && undo) raise(null); if (undo) for (const [n, q] of undo) n.rotationQuaternion?.copyFrom(q); undo = null; };
+  const cleaned = o.scene.onBeforeAnimationsObservable.add(clean);
   const obs: Observer<Scene> | null = o.scene.onAfterAnimationsObservable.add(apply);
   const drawn = o.scene.onBeforeActiveMeshesEvaluationObservable.add(() => { if (!placed) return; placed = false; o.root.computeWorldMatrix(true).getTranslationToRef(slip); slip.subtractInPlace(before); if (slip.length() > 0.3) slip.setAll(0); });
   return {
@@ -211,7 +216,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
       const by = outBy * holdAt(k).root; p.x += outW.x * by; p.z += outW.z * by;
     },
     fall: () => (hungBy && !hanging && on ? RIM_GRIP.fall : 1),
-    dispose() { if (obs) o.scene.onAfterAnimationsObservable.remove(obs); o.scene.onBeforeActiveMeshesEvaluationObservable.remove(drawn); },
+    dispose() { if (obs) o.scene.onAfterAnimationsObservable.remove(obs); o.scene.onBeforeActiveMeshesEvaluationObservable.remove(drawn); o.scene.onBeforeAnimationsObservable.remove(cleaned); },
   };
 }
 
