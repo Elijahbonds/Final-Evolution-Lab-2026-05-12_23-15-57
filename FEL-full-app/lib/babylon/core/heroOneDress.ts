@@ -18,7 +18,7 @@ import { applyEyes, ownEyes } from '../creator/eyes/renderEyes';
 import { clearHair, syncHair } from '../creator/hair/renderHair';
 import { BROW_PLACE, BROW_STYLES, PHONE_FACE } from './finishedBrows';
 import { accentChosen, canFor, colourChosen, ownsCut, type HeroCan } from './heroOneWho';
-import { clothAlbedo, linearOf, MAX_ZONES, NAME_WIDE, NAPE_THIN, numberRect, paintOf, PANEL_SHADE, panelOn, printTexture, SCALP_SHADE, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroPaintPlugin, type HeroSheet, type HeroZone, type Rect, type RGB } from './heroOnePaint';
+import { clothAlbedo, linearOf, MAX_ZONES, NAME_WIDE, numberRect, paintOf, PANEL_SHADE, panelOn, printTexture, SCALP_SHADE, skinAlbedo, skinContrast, trimOn, trimOnDyed, widen, type HeroPaintPlugin, type HeroSheet, type HeroZone, type Rect, type RGB } from './heroOnePaint';
 import { wearOnSkin } from './finishedAcc';
 import { applyProportions, dressPackTop, type PlayerIdentity } from './playerIdentity';
 import { applyCreatorLayers } from './creatorLook';
@@ -75,7 +75,7 @@ export const isDressed = (root: TransformNode): boolean => worn.has(root);
 function scalpOn(p: HeroPaintPlugin, sheet: HeroSheet, meshes: readonly AbstractMesh[], phone: boolean): void {
   let hair: RGB = HAIR_MEAN; for (const m of meshes) { const s = m.material instanceof PBRMaterial ? sheetOf(m.material, phone) : null; if (s?.hair) hair = s.hair; }
   if (sheet.clean?.rect) p.cleanRect.set(...sheet.clean.rect);
-  p.scalp.set(hair[0] * SCALP_SHADE, hair[1] * SCALP_SHADE, hair[2] * SCALP_SHADE, sheet.clean ? NAPE_THIN + (meshes.some((m) => /coils/.test(`${m.name} ${m.material?.name}`)) ? 1 : 0) : 0);   // (a whole one more: the cut hangs over it with a hem)
+  p.scalp.set(hair[0] * SCALP_SHADE, hair[1] * SCALP_SHADE, hair[2] * SCALP_SHADE, !sheet.clean ? 0 : meshes.some((m) => /coils/.test(`${m.name} ${m.material?.name}`)) ? 2 : 1);   // (2: the cut hangs over it with a hem)
 }
 /** A finished body worn as it was made (a guest): nothing on it changes but that painted hair, which the light rig's glow turned into a pale slab. */
 export function scalpAsMade(meshes: readonly AbstractMesh[], tier: string): number {
