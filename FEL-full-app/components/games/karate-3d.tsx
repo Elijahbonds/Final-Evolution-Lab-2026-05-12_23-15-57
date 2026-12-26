@@ -651,7 +651,7 @@ export default function Karate3D(props: GameProps) {
         <p className="max-w-md text-sm text-gray-300">
           Survive escalating waves in the dojo. Chain strikes inside the 0.5s window to build your multiplier and charge Neural Burst.
         </p>
-        <div className="grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-white/55">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-1 font-mono text-xs text-fel-white-55">
           <span>J — Jab (1pt)</span><span>K — Kick (2pt)</span>
           <span>L — Block (hold)</span><span>; — Special (3pt)</span>
           <span>A / D — Move</span><span>Block → 0.15s counter</span>
@@ -663,7 +663,7 @@ export default function Karate3D(props: GameProps) {
 
   return (
     <div
-      className="relative mx-auto w-full overflow-hidden rounded-xl border border-white/5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
+      className="relative mx-auto w-full overflow-hidden rounded-xl border border-fel-wire-5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
       style={{ aspectRatio: orient === 'portrait' ? '3 / 4' : '16 / 9', maxWidth: orient === 'portrait' ? 560 : 960, background: MAP.fogColor }}
     >
       <Canvas
@@ -695,7 +695,7 @@ export default function Karate3D(props: GameProps) {
               </span>
             </div>
             {/* health */}
-            <div className="w-60 h-2.5 rounded-full bg-black/60 overflow-hidden mt-0.5">
+            <div className="w-60 h-2.5 rounded-full bg-fel-backdrop-60 overflow-hidden mt-0.5">
               <div className="h-full rounded-full transition-all" style={{ width: `${Math.max(0, hud.php)}%`, background: hud.php > 50 ? '#00FF9D' : hud.php > 25 ? '#FFD700' : '#FF3366' }} />
             </div>
             {/* Phase6 — active power-up + boost timers */}
@@ -709,7 +709,7 @@ export default function Karate3D(props: GameProps) {
 
           {/* Wave indicator (replaces the old AGGR/SPD debug readout) */}
           <div className="absolute top-3 right-3 text-right font-mono text-[12px]">
-            <div className="fel-heading tracking-[0.2em] text-white/50 text-[12px]">WAVE</div>
+            <div className="fel-heading tracking-[0.2em] text-fel-white-50 text-[12px]">WAVE</div>
             <div className="text-lg font-bold" style={{ color: props.grade?.color ?? '#00FF9D' }}>{hud.wave}</div>
           </div>
 
@@ -718,7 +718,7 @@ export default function Karate3D(props: GameProps) {
 
           {/* neural burst bar (left edge) — M8.4 chakra buildup: pulsing glow as meter approaches 100 */}
           <div
-            className="absolute left-3 top-1/3 h-1/3 w-2.5 rounded-full bg-black/60 overflow-hidden flex flex-col justify-end"
+            className="absolute left-3 top-1/3 h-1/3 w-2.5 rounded-full bg-fel-backdrop-60 overflow-hidden flex flex-col justify-end"
             style={{
               // TUNE(elijah) — glow ramps once neural >= 70 while burst not yet active
               boxShadow: hud.neural >= 70 && hud.burst <= 0
@@ -747,7 +747,7 @@ export default function Karate3D(props: GameProps) {
               style={{ transform: `translateX(-50%) scale(${1 + Math.min(hud.combo, 10) * 0.04})`, transformOrigin: 'center' }}
             >
               <div className="text-6xl font-black leading-none" style={{ color: hud.burst > 0 ? '#A855F7' : '#00E5FF', textShadow: `0 0 24px ${hud.burst > 0 ? '#A855F7' : '#00E5FF'}` }}>×{hud.mult.toFixed(1)}</div>
-              <div className="text-sm font-bold text-white/80 tracking-widest mt-1">{hud.combo} CHAIN</div>
+              <div className="text-sm font-bold text-fel-white-80 tracking-widest mt-1">{hud.combo} CHAIN</div>
             </div>
           )}
           {hud.counter > 0 && <div className="absolute top-2/3 left-1/2 -translate-x-1/2 text-sm font-bold text-[#00FF9D]">COUNTER WINDOW</div>}
@@ -768,7 +768,7 @@ export default function Karate3D(props: GameProps) {
           {hud.extractOpen && hud.extractP > 0 && (
             <div className="absolute bottom-24 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
               <div className="text-sm font-black tracking-widest" style={{ color: '#00FF9D', textShadow: '0 0 14px #00FF9D' }}>EXTRACTING…</div>
-              <div className="w-44 h-2 rounded-full bg-black/70 overflow-hidden">
+              <div className="w-44 h-2 rounded-full bg-fel-backdrop-70 overflow-hidden">
                 <div className="h-full" style={{ width: `${Math.round(hud.extractP * 100)}%`, background: '#00FF9D' }} />
               </div>
             </div>
@@ -783,8 +783,8 @@ export default function Karate3D(props: GameProps) {
           {hud.downed && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3" style={{ background: 'rgba(10,0,4,0.55)', backdropFilter: 'grayscale(1) blur(1px)' }}>
               <div className="text-2xl font-black tracking-widest" style={{ color: '#FF3366', textShadow: '0 0 18px #FF3366' }}>DOWNED</div>
-              <div className="text-xs font-mono text-white/80">HOLD BLOCK (L) TO SPEND A SECOND WIND</div>
-              <div className="w-48 h-2.5 rounded-full bg-black/70 overflow-hidden">
+              <div className="text-xs font-mono text-fel-white-80">HOLD BLOCK (L) TO SPEND A SECOND WIND</div>
+              <div className="w-48 h-2.5 rounded-full bg-fel-backdrop-70 overflow-hidden">
                 <div className="h-full transition-all" style={{ width: `${Math.round(hud.reviveP * 100)}%`, background: '#00FF9D' }} />
               </div>
             </div>
@@ -796,7 +796,7 @@ export default function Karate3D(props: GameProps) {
               <div className="flex items-center gap-3">
                 <span className="fel-heading text-xl text-white tracking-widest">LAB SHOP</span>
                 <span className="font-mono text-sm font-bold" style={{ color: '#FFD700' }}>◉ {hud.credits}</span>
-                <span className="font-mono text-[12px] text-white/50">{Math.ceil(hud.buyMenuT)}s</span>
+                <span className="font-mono text-[12px] text-fel-white-50">{Math.ceil(hud.buyMenuT)}s</span>
               </div>
               <div className="grid grid-cols-2 gap-2 w-[min(92%,440px)]">
                 {BUY_ITEMS.map((it) => {
@@ -818,7 +818,7 @@ export default function Karate3D(props: GameProps) {
                         <span className="text-sm font-bold text-white">{it.label}</span>
                         <span className="text-sm font-bold" style={{ color: '#FFD700' }}>◉{it.cost}</span>
                       </span>
-                      <span className="text-[12px] text-white/60">{it.desc}</span>
+                      <span className="text-[12px] text-fel-white-60">{it.desc}</span>
                     </button>
                   );
                 })}
@@ -830,14 +830,14 @@ export default function Karate3D(props: GameProps) {
           {/* touch controls */}
           <div className="absolute bottom-3 left-0 right-0 flex items-center justify-between px-3 !hidden pointer-events-auto">
             <div className="flex gap-2">
-              <button onClick={() => {}} onTouchStart={() => act('left', true)} onTouchEnd={() => act('left', false)} onMouseDown={() => act('left', true)} onMouseUp={() => act('left', false)} className="h-14 w-14 rounded-full border border-white/20 bg-black/50 text-xl text-white">◀</button>
-              <button onTouchStart={() => act('right', true)} onTouchEnd={() => act('right', false)} onMouseDown={() => act('right', true)} onMouseUp={() => act('right', false)} className="h-14 w-14 rounded-full border border-white/20 bg-black/50 text-xl text-white">▶</button>
+              <button onClick={() => {}} onTouchStart={() => act('left', true)} onTouchEnd={() => act('left', false)} onMouseDown={() => act('left', true)} onMouseUp={() => act('left', false)} className="h-14 w-14 rounded-full border border-fel-wire-20 bg-fel-backdrop-50 text-xl text-white">◀</button>
+              <button onTouchStart={() => act('right', true)} onTouchEnd={() => act('right', false)} onMouseDown={() => act('right', true)} onMouseUp={() => act('right', false)} className="h-14 w-14 rounded-full border border-fel-wire-20 bg-fel-backdrop-50 text-xl text-white">▶</button>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <button onClick={() => act('kick', true)} className="h-12 w-12 rounded-full border border-[#00FF9D]/50 bg-black/50 text-sm font-bold text-[#00FF9D]">KICK</button>
-              <button onClick={() => act('special', true)} className="h-12 w-12 rounded-full border border-[#A855F7]/50 bg-black/50 text-[12px] font-bold text-[#A855F7]">SPCL</button>
-              <button onClick={() => act('jab', true)} className="h-12 w-12 rounded-full border border-[#00E5FF]/50 bg-black/50 text-sm font-bold text-[#00E5FF]">JAB</button>
-              <button onPointerDown={() => act('block', true)} onPointerUp={() => act('block', false)} onPointerLeave={() => act('block', false)} className="h-12 w-12 rounded-full border border-[#FFD700]/50 bg-black/50 text-[12px] font-bold text-[#FFD700]">BLOCK</button>
+              <button onClick={() => act('kick', true)} className="h-12 w-12 rounded-full border border-[#00FF9D]/50 bg-fel-backdrop-50 text-sm font-bold text-[#00FF9D]">KICK</button>
+              <button onClick={() => act('special', true)} className="h-12 w-12 rounded-full border border-[#A855F7]/50 bg-fel-backdrop-50 text-[12px] font-bold text-[#A855F7]">SPCL</button>
+              <button onClick={() => act('jab', true)} className="h-12 w-12 rounded-full border border-[#00E5FF]/50 bg-fel-backdrop-50 text-sm font-bold text-[#00E5FF]">JAB</button>
+              <button onPointerDown={() => act('block', true)} onPointerUp={() => act('block', false)} onPointerLeave={() => act('block', false)} className="h-12 w-12 rounded-full border border-[#FFD700]/50 bg-fel-backdrop-50 text-[12px] font-bold text-[#FFD700]">BLOCK</button>
             </div>
           </div>
         </div>

@@ -3134,6 +3134,13 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Handed over by lane V. Ones, Threes, Flight Night, Prove It and Downtown are built on the court the player picked, but the header under the title always said Venice Beach Court. On: it names the picked court (Venice still reads Venice Beach Court). Every other mode unchanged. Off: as before.',
   },
   {
+    // quality plan phase 3 (2026-12-26): ships 0 = exactly as before; turning it on is the owner's call. It sits ABOVE lane/fel-quality-phase1's
+    // rows because that lane's test holds its own rows to the end of this group.
+    id: 'ui.inGameKit', label: 'In a game: one pause menu with the controls in one typeface, one countdown (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/inGameKit.ts IN_GAME_KIT',
+    hint: 'Quality plan phase 3. In Ones, Threes, Downtown and Flight Night. Pause shows Resume, Restart and Quit to games with the controls under them, nothing cut off; the countdown uses the scoreboard typeface. Other games keep their screens. Not a physics number.',
+  },
+  {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'ui.hudSafeZones', label: 'Phone upright: hint lines and the boost gauge drawn above the touch controls (1) / under them, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/hudSafeZones.ts HUD_SAFE_ZONES',

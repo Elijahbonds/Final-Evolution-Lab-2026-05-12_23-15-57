@@ -15,20 +15,20 @@ const pageStore = () => { try { return typeof sessionStorage === 'undefined' ? n
 
 export function FormBlockView({ view, onDevice }: { view: FormView; onDevice: boolean }) {
   return (
-    <section data-form-block={view.kind} aria-label="Form read" className="rounded-2xl border border-white/10 bg-white/[0.03] p-[0.7em]">
+    <section data-form-block={view.kind} aria-label="Form read" className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-[0.7em]">
       <div className="flex items-baseline justify-between gap-[0.6em]">
         <h3 className="text-[0.8em] font-bold uppercase tracking-[0.18em] text-[#00E5FF]">Form</h3>
-        <span className="text-[0.72em] text-white/55">{view.head}</span>
+        <span className="text-[0.72em] text-fel-white-55">{view.head}</span>
       </div>
       <ul className="mt-[0.4em] flex flex-col gap-[0.25em]">
         {view.lines.map((l) => (
           <li key={l.label} data-form-line={l.read ? 'read' : 'unread'} className="flex items-baseline justify-between gap-[0.6em] text-[0.88em]">
-            <span className="min-w-0 text-white/80">{l.label}</span>
-            <span className={l.read ? 'font-semibold tabular-nums text-white' : 'italic text-white/50'}>{l.read ? l.value : UNREAD}</span>
+            <span className="min-w-0 text-fel-white-80">{l.label}</span>
+            <span className={l.read ? 'font-semibold tabular-nums text-white' : 'italic text-fel-white-50'}>{l.read ? l.value : UNREAD}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-[0.4em] text-[0.7em] text-white/50">
+      <p className="mt-[0.4em] text-[0.7em] text-fel-white-50">
         Camera estimates, not measurements.{onDevice ? ' Kept on this device only — nothing is saved.' : ''}
       </p>
     </section>
