@@ -1,5 +1,5 @@
 // lane/rig-bar-drop: a dunked ball leaves the net straight down with a small drift TOWARD the court (core/NetExit), which is where the dunker comes down from the rim: it bounced under him and came up through his body
-// (seen in the film of the two ways down, 2026-12-26). Here the same ball, at the same speeds, drifts to the other side of the ring from the nearest body, turned a little to the side with more room (and so past the post).
+// (measured in the 1v1, 2026-12-26: 7 to 9 frames, up to 24 cm deep; 17 cm clear with this). Here the same ball, at the same speeds, drifts to the other side of the ring from the nearest body, turned a little to the side with more room (and so past the post).
 // Only a MADE dunk's ball asks: no board is live, nobody picks it up, the points are already given. `hoops.madeBallClear` 0 = as before.
 import type { Skeleton, TransformNode } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
@@ -21,8 +21,9 @@ export function madeBallWay(rim: FloorPoint, bodies: readonly FloorPoint[]): Flo
   return Math.max(0, -ways[1].z) < Math.max(0, -ways[0].z) ? ways[1] : ways[0];   // the post stands behind the board (-z)
 }
 
-/** The modes' word: the hips on the screen (a hanging body is off its root), or undefined with the knob at 0. */
+/** The modes' word: the hips on the screen (a hanging body is off its root). undefined with the knob at 0, and with nobody in the finger body's hang (rimReach `felOnRim`), which is the one that lands further out:
+ *  a dunker in the old hang comes down on the other side, where the ball passed 12 cm clear of him and this way would graze his leg (measured in the 1v1). */
 export function madeBallWayPast(rim: FloorPoint, cast: readonly { skeleton: Skeleton; root: TransformNode }[]): FloorPoint | undefined {
-  if (feel('hoops.madeBallClear', MADE_BALL_CLEAR) < 0.5) return undefined;
+  if (feel('hoops.madeBallClear', MADE_BALL_CLEAR) < 0.5 || !cast.some((c) => (c.root.metadata as { felOnRim?: boolean } | null)?.felOnRim)) return undefined;
   return madeBallWay(rim, cast.map((c) => { const h = findBone(c.skeleton, 'Hips')?.getTransformNode(); if (!h) return c.root.position; h.computeWorldMatrix(true); return h.getAbsolutePosition(); }));
 }
