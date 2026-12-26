@@ -248,7 +248,7 @@ export function CalibrateClient({ returnTo = null }: { returnTo?: string | null 
 
         {phase === 'idle' && (
           <>
-            <p className="mt-4 text-sm text-white/60">
+            <p className="mt-4 text-sm text-fel-white-60">
               Press start, listen for the click, then tap <strong className="text-white">SPACE</strong> or the
               button on every beat. {CALIBRATION.TAP_COUNT} taps at {CALIBRATION.BPM} BPM.
             </p>
@@ -263,7 +263,7 @@ export function CalibrateClient({ returnTo = null }: { returnTo?: string | null 
 
         {phase === 'running' && (
           <>
-            <p className="mt-4 text-sm text-white/60">Tap on every click…</p>
+            <p className="mt-4 text-sm text-fel-white-60">Tap on every click…</p>
             <p className="fel-heading mt-1 text-2xl font-bold text-white">
               {tapCount} / {CALIBRATION.TAP_COUNT}
             </p>
@@ -281,12 +281,12 @@ export function CalibrateClient({ returnTo = null }: { returnTo?: string | null 
 
         {phase === 'done' && (
           <>
-            <p className="mt-4 text-sm text-white/60">Measured offset</p>
+            <p className="mt-4 text-sm text-fel-white-60">Measured offset</p>
             <p className="fel-heading mt-1 text-4xl font-bold" style={{ color: '#00E5FF' }}>
               {offset > 0 ? '+' : ''}
               {offset} ms
             </p>
-            <p className="mt-1 text-xs text-white/50">{offsetLine(offset)}</p>
+            <p className="mt-1 text-xs text-fel-white-50">{offsetLine(offset)}</p>
             {heard === 0 ? (
               <p className="mt-1 text-xs text-fel-gold">No taps heard — press Recalibrate and tap on every click.</p>
             ) : !steady ? (
@@ -296,15 +296,15 @@ export function CalibrateClient({ returnTo = null }: { returnTo?: string | null 
             <div className="mt-4 flex items-center justify-center gap-3">
               <button
                 onClick={() => applyNudge(-1)}
-                className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 text-white transition-colors hover:border-fel-cyan/50"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-fel-wire-15 text-white transition-colors hover:border-fel-cyan/50"
                 aria-label="Decrease offset"
               >
                 <Minus className="h-4 w-4" />
               </button>
-              <span className="min-w-[64px] text-xs text-white/50">{CALIBRATION.STEP_MS} ms steps</span>
+              <span className="min-w-[64px] text-xs text-fel-white-50">{CALIBRATION.STEP_MS} ms steps</span>
               <button
                 onClick={() => applyNudge(1)}
-                className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 text-white transition-colors hover:border-fel-cyan/50"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-fel-wire-15 text-white transition-colors hover:border-fel-cyan/50"
                 aria-label="Increase offset"
               >
                 <Plus className="h-4 w-4" />
@@ -333,7 +333,7 @@ export function CalibrateClient({ returnTo = null }: { returnTo?: string | null 
               ) : null}
               <button
                 onClick={start}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-6 py-3 text-sm font-semibold text-white transition-colors hover:border-white/30"
+                className="inline-flex items-center gap-2 rounded-xl border border-fel-wire-15 px-6 py-3 text-sm font-semibold text-white transition-colors hover:border-fel-wire-30"
               >
                 <RotateCcw className="h-4 w-4" /> Recalibrate
               </button>
@@ -342,11 +342,11 @@ export function CalibrateClient({ returnTo = null }: { returnTo?: string | null 
         )}
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-3 text-xs text-white/50">
+      <div className="mt-4 flex items-center justify-between gap-3 text-xs text-fel-white-50">
         <span>
           {saved.saved ? (
             <>
-              Saved offset: <strong className="text-white/80">{saved.offsetMs > 0 ? '+' : ''}{saved.offsetMs} ms</strong>
+              Saved offset: <strong className="text-fel-white-80">{saved.offsetMs > 0 ? '+' : ''}{saved.offsetMs} ms</strong>
               {savedAge ? <span> · measured {savedAge}</span> : null}
             </>
           ) : (

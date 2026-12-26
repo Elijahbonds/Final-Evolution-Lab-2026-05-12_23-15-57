@@ -17,7 +17,7 @@ export function SanctuaryLoader({ signedIn }: { signedIn: boolean }) {
   const [city, setCity] = useState<{ href: string; label: string } | null>(null);
   // lane/sanctuary-finish: from the Coast's gate sign or the story's end card (?from=coast | story), the way out goes back there
   useEffect(() => { try { setCity(cityBackFor(window.location.search) ?? sanctuaryBackFor(window.location.search)); } catch { /* Play */ } }, []);
-  const cls = 'fixed left-3 top-3 z-30 inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-black/60 px-3 text-base font-bold text-white';
+  const cls = 'fixed left-3 top-3 z-30 inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white';
   return (
     <>
       <Stage signedIn={signedIn} />
@@ -27,7 +27,7 @@ export function SanctuaryLoader({ signedIn }: { signedIn: boolean }) {
         </Link>
       ) : (
       <Link href="/play" data-testid="sanctuary-back" aria-label="Back to Play"
-        className="fixed left-3 top-3 z-30 inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-black/60 px-3 text-base font-bold text-white">
+        className="fixed left-3 top-3 z-30 inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">
         <ChevronLeft aria-hidden className="h-5 w-5" /> Play
       </Link>
       )}

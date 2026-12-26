@@ -76,16 +76,16 @@ export function CameraHelp({ why, onRetry, onBack }: { why: string | null; onRet
       <div className="mx-auto flex min-h-full max-w-[560px] flex-col justify-center px-5 py-8">
         <CameraOff aria-hidden className="h-10 w-10 text-[#FFB020]" />
         <Title id="camera-card-title" className="mt-3">{k.title}</Title>
-        <p className="mt-2 text-[16px] leading-snug text-white/85">{k.reason}</p>
-        <ul className={`mt-4 space-y-1.5 text-[16px] leading-relaxed text-white/80 ${k.steps.length > 1 ? 'list-disc ps-[1.25rem]' : 'list-none'}`}>
+        <p className="mt-2 text-[16px] leading-snug text-fel-white-85">{k.reason}</p>
+        <ul className={`mt-4 space-y-1.5 text-[16px] leading-relaxed text-fel-white-80 ${k.steps.length > 1 ? 'list-disc ps-[1.25rem]' : 'list-none'}`}>
           {k.steps.map((s) => <li key={s}>{s}</li>)}
         </ul>
         <p className="mt-3 text-[16px] font-bold text-white">{k.next}</p>
         <button type="button" data-primary data-retry onClick={onRetry} className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-fel-cyan px-6 text-[16px] font-black text-black">
           Try again
         </button>
-        {onBack ? <button type="button" onClick={onBack} className="mt-2 inline-flex min-h-12 w-full items-center justify-center text-[16px] text-white/60">Back to the start</button> : null}
-        <p {...notice('medical')} className="mt-6 text-[16px] text-white/50">{DISCLAIMER}</p>
+        {onBack ? <button type="button" onClick={onBack} className="mt-2 inline-flex min-h-12 w-full items-center justify-center text-[16px] text-fel-white-60">Back to the start</button> : null}
+        <p {...notice('medical')} className="mt-6 text-[16px] text-fel-white-50">{DISCLAIMER}</p>
       </div>
     </div>
   );

@@ -49,12 +49,12 @@ export function BoostShelf({ shards, owned }: { shards: number; owned: string[] 
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="fel-heading text-[20px] font-bold text-white">Creator cards</h2>
-          <p className="mt-1 text-base text-white/50">
+          <p className="mt-1 text-base text-fel-white-50">
             Cosmetic cards: a card frame and links to the creator&apos;s own work. They never change a rating, PRQ,
             vertical or any game stat.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5">
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-fel-wire-10 bg-white/[0.03] px-2.5 py-1.5">
           <Gem className="h-3.5 w-3.5 stroke-fel-violet" />
           <span className="font-mono text-[12px] font-bold text-white">{purse.toLocaleString()}</span>
         </span>
@@ -100,7 +100,7 @@ export function BoostShelf({ shards, owned }: { shards: number; owned: string[] 
 
               <p className={`mt-2 ${lineSize(c.tagline, 'text-[12px]')} italic leading-relaxed text-white/50`}>“{c.tagline}”</p>
 
-              <p className="mt-3 font-mono text-[12px] uppercase tracking-[0.14em] text-white/50">Cosmetic · no stat effect</p>
+              <p className="mt-3 font-mono text-[12px] uppercase tracking-[0.14em] text-fel-white-50">Cosmetic · no stat effect</p>
 
               <div className="mt-auto pt-4">
                 {mine ? (
@@ -123,7 +123,7 @@ export function BoostShelf({ shards, owned }: { shards: number; owned: string[] 
                         <Gem className="h-3.5 w-3.5" style={{ color: c.accent }} />
                         {c.costShards.toLocaleString()}
                         {check.reason === 'insufficient_shards' && (
-                          <span className="font-mono text-[12px] font-normal text-white/50">
+                          <span className="font-mono text-[12px] font-normal text-fel-white-50">
                             · {(c.costShards - purse).toLocaleString()} short
                           </span>
                         )}

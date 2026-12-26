@@ -156,7 +156,7 @@ export function ReadinessCheck({ api = READINESS_API }: { api?: string }) {
         <div className="flex items-center gap-3" data-readiness-how><SetupPicture className="h-14 w-auto shrink-0" /><p className={`${lineSize(READINESS_HOW)} text-white/75`}>{READINESS_HOW}</p></div>
         <p {...notice('medical')} className={`${lineSize(NOT_A_DIAGNOSIS, 'text-xs')} text-fel-dim`}>{NOT_A_DIAGNOSIS}</p>
         {ctx && ctx.coaches.length > 0 && (
-          <ul className="space-y-0.5 text-white/55" data-readiness-rules>
+          <ul className="space-y-0.5 text-fel-white-55" data-readiness-rules>
             {ctx.coaches.map((c) => <li key={c.coachId} className={lineSize(c.ruleLine, 'text-xs')}>{c.ruleLine}</li>)}
           </ul>
         )}
@@ -175,7 +175,7 @@ export function ReadinessCheck({ api = READINESS_API }: { api?: string }) {
           <div className="flex gap-2" role="radiogroup" aria-label="How do you feel, 1 to 5">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} type="button" role="radio" aria-checked={feel === n} onClick={() => setFeel(feel === n ? null : n)} data-feel={n}
-                className={`min-h-11 flex-1 rounded-lg border text-base font-bold ${feel === n ? 'border-fel-cyan bg-[#00E5FF]/15 text-[#00E5FF]' : 'border-white/15 text-white/70'}`}>{n}</button>
+                className={`min-h-11 flex-1 rounded-lg border text-base font-bold ${feel === n ? 'border-fel-cyan bg-[#00E5FF]/15 text-[#00E5FF]' : 'border-fel-wire-15 text-fel-white-70'}`}>{n}</button>
             ))}
           </div>
           <div className="flex justify-between text-[12px] text-fel-dim"><span>Drained</span><span>Great</span></div>
@@ -183,7 +183,7 @@ export function ReadinessCheck({ api = READINESS_API }: { api?: string }) {
       )}
 
       {/* collapsed (not unmounted) outside the check: the camera attaches to it on Start (record-set.tsx's pattern) */}
-      <div className={`relative overflow-hidden rounded-xl border border-white/10 bg-black ${phase === 'live' || phase === 'starting' ? '' : 'hidden'}`} style={{ aspectRatio: '3 / 4' }} data-camera-box>
+      <div className={`relative overflow-hidden rounded-xl border border-fel-wire-10 bg-black ${phase === 'live' || phase === 'starting' ? '' : 'hidden'}`} style={{ aspectRatio: '3 / 4' }} data-camera-box>
         {/* Z-P4-4: the camera picture is shown in one place only, SelfView */}
         <SelfView className="absolute inset-0 h-full w-full rounded-none" style={{ aspectRatio: 'auto' }} />
         {phase === 'live' && (
@@ -221,9 +221,9 @@ export function ReadinessCheck({ api = READINESS_API }: { api?: string }) {
               <p className={`${LOOK.detail} font-semibold text-white`} data-readiness-line>{view.line}</p>
               {view.next && <p className={LOOK.detail} data-readiness-next>{view.next}</p>}
               <dl className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-lg bg-white/5 p-2"><dt className="text-[12px] text-fel-dim">Best</dt><dd className="font-bold tabular-nums text-white" data-readiness-best>{cmIn(view.bestCm)}</dd></div>
-                <div className="rounded-lg bg-white/5 p-2"><dt className="text-[12px] text-fel-dim">Average</dt><dd className="font-bold tabular-nums text-white">{cmIn(view.meanCm)}</dd></div>
-                <div className="rounded-lg bg-white/5 p-2"><dt className="text-[12px] text-fel-dim">Your normal</dt><dd className="font-bold tabular-nums text-white">{view.baselineCm != null ? cmIn(view.baselineCm) : '—'}</dd></div>
+                <div className="rounded-lg bg-fel-wash-5 p-2"><dt className="text-[12px] text-fel-dim">Best</dt><dd className="font-bold tabular-nums text-white" data-readiness-best>{cmIn(view.bestCm)}</dd></div>
+                <div className="rounded-lg bg-fel-wash-5 p-2"><dt className="text-[12px] text-fel-dim">Average</dt><dd className="font-bold tabular-nums text-white">{cmIn(view.meanCm)}</dd></div>
+                <div className="rounded-lg bg-fel-wash-5 p-2"><dt className="text-[12px] text-fel-dim">Your normal</dt><dd className="font-bold tabular-nums text-white">{view.baselineCm != null ? cmIn(view.baselineCm) : '—'}</dd></div>
               </dl>
               {view.feel != null && <p className={LOOK.detail}>You said you feel {view.feel} of 5.</p>}
               <p className={`flex items-center gap-1.5 ${LOOK.detail}`} data-readiness-kept={kept ?? ''}>

@@ -93,7 +93,7 @@ export function CellOrb() {
             exit={{ opacity: 0, y: 20, scale: 0.96 }}
             className="fixed bottom-40 right-4 z-[60] flex h-[440px] w-[min(92vw,360px)] flex-col overflow-hidden rounded-2xl border border-fel-violet/40 bg-[#0B0B0F]/95 backdrop-blur-md"
           >
-            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+            <div className="flex items-center justify-between border-b border-fel-wire-10 px-4 py-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-[#C79BFF]" />
                 <span className="fel-heading text-sm font-bold text-white">CELL</span>
@@ -101,33 +101,33 @@ export function CellOrb() {
               </div>
               <div className="flex items-center gap-1">
                 <Link href={CELL_STUDIO_HREF} className="rounded p-1 text-white/50 hover:text-white" aria-label="Open Creator Studio"><Maximize2 className="h-4 w-4" /></Link>
-                <button onClick={() => setOpen(false)} className="rounded p-1 text-white/50 hover:text-white" aria-label="Close"><X className="h-4 w-4" /></button>
+                <button onClick={() => setOpen(false)} className="rounded p-1 text-fel-white-50 hover:text-white" aria-label="Close"><X className="h-4 w-4" /></button>
               </div>
             </div>
 
             <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
               {messages.length === 0 && (
-                <div className="mt-6 text-center text-xs text-white/50">
-                  <p className="mb-1 text-white/60">I&apos;m CELL, the Nexus construct.</p>
+                <div className="mt-6 text-center text-xs text-fel-white-50">
+                  <p className="mb-1 text-fel-white-60">I&apos;m CELL, the Nexus construct.</p>
                   <p>Ask me to sketch a mode, a mechanic, or a training construct.</p>
                 </div>
               )}
               {messages.map((m) => (
                 <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-xs ${m.role === 'user' ? 'bg-fel-violet text-white' : 'bg-white/[0.06] text-white/85'}`}>
+                  <div className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-xs ${m.role === 'user' ? 'bg-fel-violet text-white' : 'bg-white/[0.06] text-fel-white-85'}`}>
                     {m.content || (busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : '')}
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="flex items-center gap-2 border-t border-white/10 p-3">
+            <div className="flex items-center gap-2 border-t border-fel-wire-10 p-3">
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
                 placeholder="Ask CELL…"
-                className="flex-1 rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-white/50 focus:border-fel-violet/60 focus:outline-none"
+                className="flex-1 rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 py-2 text-xs text-white placeholder:text-fel-white-50 focus:border-fel-violet/60 focus:outline-none"
               />
               <button onClick={send} disabled={busy || !input.trim()} className="flex h-9 w-9 items-center justify-center rounded-lg bg-fel-violet text-white transition hover:bg-[#9333EA] disabled:opacity-50">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

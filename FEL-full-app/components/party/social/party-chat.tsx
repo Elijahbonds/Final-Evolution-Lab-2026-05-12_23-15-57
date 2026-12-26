@@ -26,25 +26,25 @@ export function ChatSection({ s }: { s: PartyState }) {
   };
   return (
     <section aria-label="Party chat" className="space-y-2">
-      <h3 className="font-mono text-[12px] tracking-[0.25em] text-white/50">CHAT</h3>
+      <h3 className="font-mono text-[12px] tracking-[0.25em] text-fel-white-50">CHAT</h3>
       <ol
         ref={feedRef}
         role="log"
         aria-live="polite"
         aria-label="Party messages"
         data-testid="party-feed"
-        className="max-h-56 min-h-[4rem] space-y-1 overflow-y-auto rounded-lg bg-black/30 p-2 text-sm"
+        className="max-h-56 min-h-[4rem] space-y-1 overflow-y-auto rounded-lg bg-fel-backdrop-30 p-2 text-sm"
       >
-        {s.feed.length === 0 ? <li className="text-xs text-white/50">Nothing yet. Say hi! Messages aren&apos;t saved — they&apos;re gone when you leave.</li> : null}
+        {s.feed.length === 0 ? <li className="text-xs text-fel-white-50">Nothing yet. Say hi! Messages aren&apos;t saved — they&apos;re gone when you leave.</li> : null}
         {s.feed.map((f) => (
-          <li key={f.key} data-kind={f.kind} className={f.kind === 'system' ? 'text-xs italic text-white/50' : ''}>
+          <li key={f.key} data-kind={f.kind} className={f.kind === 'system' ? 'text-xs italic text-fel-white-50' : ''}>
             {f.kind === 'system' ? f.text : (
               <>
-                <span className={`font-bold ${f.self ? 'text-fel-cyan' : 'text-white/85'}`}>{f.self ? 'You' : f.name}: </span>
+                <span className={`font-bold ${f.self ? 'text-fel-cyan' : 'text-fel-white-85'}`}>{f.self ? 'You' : f.name}: </span>
                 {f.kind === 'emote' ? (
-                  <span><span aria-hidden className="text-lg leading-none">{f.glyph}</span> <span className="text-white/60">{f.text}</span></span>
+                  <span><span aria-hidden className="text-lg leading-none">{f.glyph}</span> <span className="text-fel-white-60">{f.text}</span></span>
                 ) : (
-                  <span className={f.kind === 'quick' ? 'text-fel-them' : 'text-white/90'}>{f.text}</span>
+                  <span className={f.kind === 'quick' ? 'text-fel-them' : 'text-fel-white-90'}>{f.text}</span>
                 )}
               </>
             )}
@@ -55,7 +55,7 @@ export function ChatSection({ s }: { s: PartyState }) {
       <div role="group" aria-label="Quick chat" className="flex flex-wrap gap-1.5">
         {QUICK_CHAT.map((q) => (
           <button key={q.id} type="button" data-testid={`party-quick-${q.id}`} onClick={() => c.quick(q.id)}
-            className="rounded-full border border-white/15 bg-white/[0.05] px-2.5 py-1 text-xs text-white/85 hover:border-white/40">
+            className="rounded-full border border-fel-wire-15 bg-white/[0.05] px-2.5 py-1 text-xs text-fel-white-85 hover:border-white/40">
             {q.text}
           </button>
         ))}
@@ -63,7 +63,7 @@ export function ChatSection({ s }: { s: PartyState }) {
       <div role="group" aria-label="Emotes" className="flex flex-wrap gap-1">
         {EMOTES.map((e) => (
           <button key={e.id} type="button" data-testid={`party-emote-${e.id}`} onClick={() => c.emote(e.id)} aria-label={`Send emote: ${e.label}`} title={e.label}
-            className="rounded-lg px-1.5 py-1 text-xl leading-none hover:bg-white/10">
+            className="rounded-lg px-1.5 py-1 text-xl leading-none hover:bg-fel-wash-10">
             <span aria-hidden>{e.glyph}</span>
           </button>
         ))}
@@ -80,17 +80,17 @@ export function ChatSection({ s }: { s: PartyState }) {
             maxLength={CHAT_MAX_LEN}
             placeholder="Message the party"
             autoComplete="off"
-            className="min-w-0 flex-1 rounded-lg bg-white/10 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-fel-cyan/60"
+            className="min-w-0 flex-1 rounded-lg bg-fel-wash-10 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-fel-cyan/60"
           />
           <button type="submit" data-testid="party-chat-send" aria-label="Send message" disabled={!text.trim()} className="rounded-lg bg-fel-cyan px-3 text-black disabled:opacity-40">
             <Send className="h-4 w-4" />
           </button>
         </form>
       ) : (
-        <p data-testid="party-text-locked" className="text-xs text-white/50">Typed chat is for verified 18+ accounts. Quick chat and emotes work for everyone.</p>
+        <p data-testid="party-text-locked" className="text-xs text-fel-white-50">Typed chat is for verified 18+ accounts. Quick chat and emotes work for everyone.</p>
       )}
-      {s.rights.text && preview !== text.trim() && text.trim() ? <p className="text-[12px] text-white/50">The party will see: {preview}</p> : null}
-      {s.rights.text ? <p className="text-[12px] text-white/50">{text.length}/{CHAT_MAX_LEN} · typed chat reaches 18+ members only</p> : null}
+      {s.rights.text && preview !== text.trim() && text.trim() ? <p className="text-[12px] text-fel-white-50">The party will see: {preview}</p> : null}
+      {s.rights.text ? <p className="text-[12px] text-fel-white-50">{text.length}/{CHAT_MAX_LEN} · typed chat reaches 18+ members only</p> : null}
     </section>
   );
 }

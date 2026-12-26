@@ -21,18 +21,18 @@ function Licence({ c }: { c: Credit }) {
   }
   return c.licenceUrl
     ? <ExternalLink href={c.licenceUrl}>{c.licence}</ExternalLink>
-    : <span className="text-white/80">{c.licence}</span>;
+    : <span className="text-fel-white-80">{c.licence}</span>;
 }
 
 function Entry({ c }: { c: Credit }) {
   return (
-    <li className="border-t border-white/10 py-4 first:border-t-0 first:pt-0">
+    <li className="border-t border-fel-wire-10 py-4 first:border-t-0 first:pt-0">
       <h3 className="text-sm font-semibold text-white">
         {c.link ? <ExternalLink href={c.link}>{c.title}</ExternalLink> : c.title}
       </h3>
-      <p className="mt-0.5 text-xs text-white/50">{c.by}</p>
-      <p className="mt-2 text-base text-white/70">{c.used}</p>
-      <p className="mt-2 text-base text-white/50">
+      <p className="mt-0.5 text-xs text-fel-white-50">{c.by}</p>
+      <p className="mt-2 text-base text-fel-white-70">{c.used}</p>
+      <p className="mt-2 text-base text-fel-white-50">
         Licence: <Licence c={c} />
         {c.notice ? <> · acknowledgement above</> : null}
       </p>
@@ -45,7 +45,7 @@ export function CreditsList({ credits = CREDITS }: { credits?: Credit[] }) {
   return (
     <div>
       <Title>CREDITS &amp; LICENCES</Title>
-      <p className="mt-2 text-base text-white/60">
+      <p className="mt-2 text-base text-fel-white-60">
         Final Evolution Lab is built on other people’s work as well as our own. These are the outside assets, models,
         motion, voices, typefaces and engines the app ships, what each is used for, and the licence it comes under.
         {/* HOTFIX (2026-09-24): not "every outside source", which would overclaim: the npm libraries the app is built
@@ -58,8 +58,8 @@ export function CreditsList({ credits = CREDITS }: { credits?: Credit[] }) {
           <ul className="mt-3 space-y-3">
             {notices.map((c) => (
               <li key={c.id}>
-                <p className="text-xs text-white/50">{c.title}</p>
-                <blockquote className="mt-1 border-l-2 border-fel-violet/40 pl-3 text-base text-white/80">{c.notice}</blockquote>
+                <p className="text-xs text-fel-white-50">{c.title}</p>
+                <blockquote className="mt-1 border-l-2 border-fel-violet/40 pl-3 text-base text-fel-white-80">{c.notice}</blockquote>
               </li>
             ))}
           </ul>
@@ -79,7 +79,7 @@ export function CreditsList({ credits = CREDITS }: { credits?: Credit[] }) {
         );
       })}
 
-      <p className="mt-6 text-center text-xs text-white/50">
+      <p className="mt-6 text-center text-xs text-fel-white-50">
         Something missing or wrong? Write to{' '}
         <a href="mailto:support@finalevolutionlab.com" className="inline-flex min-h-11 items-center text-fel-cyan hover:underline">support@finalevolutionlab.com</a>.
       </p>

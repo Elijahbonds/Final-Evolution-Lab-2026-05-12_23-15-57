@@ -84,7 +84,7 @@ export function CoachView() {
               className={`fel-press min-w-0 flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-full py-2 sm:py-2.5 text-[12px] font-semibold leading-tight sm:text-[14px] ${
                 active
                   ? 'bg-white/[0.14] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
-                  : 'text-fel-dim hover:text-white/80'
+                  : 'text-fel-dim hover:text-fel-white-80'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />

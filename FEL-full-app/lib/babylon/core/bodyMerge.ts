@@ -554,6 +554,7 @@ function buildGroup(scene: Scene, parts: AnyMesh[], skeleton: Skeleton): Group |
       if (ft.hasColors) t.setColors(concatTarget(parts, xs, ti, (x) => x.getColors(), 4, total, null));
       morph.addTarget(t);
     }
+    morph.numMaxInfluencers = fm.numMaxInfluencers;   // lane/swap-in: a finished body's one shader for every face (heroOne.ts steadyShapes); 0 on every other body, as before
     merged.morphTargetManager = morph;
   }
   // the sub-meshes: one per part, its own material, its own bounds (culled exactly when the part would be)

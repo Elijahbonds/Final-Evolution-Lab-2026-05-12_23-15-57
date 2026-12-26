@@ -16,7 +16,7 @@ export function ReissueCode({ accessId }: { accessId: string }) {
     <div className="mt-2">
       <button type="button" className="underline" onClick={() => { void send(); }}>Re-issue teen code</button>
       {code ? <p className="mt-1">New code: {code}</p> : null}
-      {message ? <p className="mt-1 text-white/70">{message}</p> : null}
+      {message ? <p className="mt-1 text-fel-white-70">{message}</p> : null}
     </div>
   );
 }

@@ -26,7 +26,7 @@ export function StartSection({ s }: { s: PartyState }) {
   const host = isHost(s);
   const pick = modes.find((m) => m.id === mode) ?? modes[0];
   if (!host) {
-    return <p className="text-xs text-white/50">The host can start a game for the whole party. Until then, play anything — the party comes with you.</p>;
+    return <p className="text-xs text-fel-white-50">The host can start a game for the whole party. Until then, play anything — the party comes with you.</p>;
   }
   const crowd = s.members.filter((m) => m.connected).length;
   const seats = humansFor(pick, s.features);
@@ -39,12 +39,12 @@ export function StartSection({ s }: { s: PartyState }) {
   const run = runOn && party2 && pick.id !== 'adventure_br' ? nextGame(line, seats) : null;
   const nameOf = (peer: string) => s.members.find((m) => m.peer === peer)?.name ?? 'PLAYER';
   return (
-    <section aria-label="Start together" className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-      <h3 className="font-mono text-[12px] tracking-[0.25em] text-white/50">START TOGETHER</h3>
+    <section aria-label="Start together" className="space-y-2 rounded-xl border border-fel-wire-10 bg-white/[0.03] p-3">
+      <h3 className="font-mono text-[12px] tracking-[0.25em] text-fel-white-50">START TOGETHER</h3>
       <div className="flex gap-2">
         <label className="sr-only" htmlFor="party-start-mode">Game to start together</label>
         <select id="party-start-mode" data-testid="party-start-mode" value={pick.id} onChange={(e) => setMode(e.target.value)}
-          className="min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-2 text-sm outline-none">
+          className="min-w-0 flex-1 rounded-lg bg-fel-wash-10 px-2 py-2 text-sm outline-none">
           {modes.map((m) => <option key={m.id} value={m.id} className="bg-[#0b0e13]">{m.title} · {humansFor(m, s.features)} players</option>)}
         </select>
         <button type="button" data-testid="party-start-go" disabled={brOld || !!s.start && !s.start.declined && s.start.at > Date.now()}
@@ -53,21 +53,21 @@ export function StartSection({ s }: { s: PartyState }) {
           <Play className="h-4 w-4" /> Start
         </button>
       </div>
-      <p className="text-[12px] text-white/50">
+      <p className="text-[12px] text-fel-white-50">
         Everyone gets 5 seconds to cancel. {pick.title} seats {seats}{crowd > seats ? ` — the first ${seats} in the party play, everyone else stays in the party` : ''}.
         {brOld ? <span data-testid="party-start-br-old"> The battle royale needs a party server update.</span> : null}
         {capped ? <span data-testid="party-start-capped"> Up to {pick.humans} need a party server update.</span> : null}
       </p>
       {party2 ? (
-        <label className="flex items-center gap-2 text-[12px] text-white/70">
+        <label className="flex items-center gap-2 text-[12px] text-fel-white-70">
           <input type="checkbox" data-testid="party-run-on" checked={runOn} onChange={(e) => { c.runOn = e.target.checked; setRunOn(e.target.checked); }} />
           Winners stay on
         </label>
       ) : (
-        <p className="text-[12px] text-white/50" data-testid="party-run-off">Winners stay on needs a party server update.</p>
+        <p className="text-[12px] text-fel-white-50" data-testid="party-run-off">Winners stay on needs a party server update.</p>
       )}
       {run && run.away.length ? (
-        <p className="text-[12px] text-white/70" data-testid="party-next-up">
+        <p className="text-[12px] text-fel-white-70" data-testid="party-next-up">
           {line.holders.length ? 'On the court' : 'First game'}: <b>{run.home.map(nameOf).join(' & ')}</b> vs <b>{run.away.map(nameOf).join(' & ')}</b>
           {line.streak > 1 ? ` · ${line.streak} wins in a row` : ''}
           {run.sitting.length ? ` · next up: ${run.sitting.map(nameOf).join(', ')}` : ''}
@@ -87,17 +87,17 @@ export function CupSection({ s }: { s: PartyState }) {
   const c = partyClient();
   const cup = s.cup ?? null;
   if (!s.features.includes('bracket1')) {
-    return host ? <p className="text-[12px] text-white/50" data-testid="party-cup-off">Last Form Standing with friends needs a party server update.</p> : null;
+    return host ? <p className="text-[12px] text-fel-white-50" data-testid="party-cup-off">Last Form Standing with friends needs a party server update.</p> : null;
   }
   if (!cup) {
     if (!host) return null;
     return (
-      <section aria-label="Last Form Standing" className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-3">
-        <h3 className="font-mono text-[12px] tracking-[0.25em] text-white/50">LAST FORM STANDING</h3>
-        <p className="text-[12px] text-white/60">A knockout bracket for the party: one team each, bots fill the rest. Lose and you are out.</p>
+      <section aria-label="Last Form Standing" className="space-y-2 rounded-xl border border-fel-wire-10 bg-white/[0.03] p-3">
+        <h3 className="font-mono text-[12px] tracking-[0.25em] text-fel-white-50">LAST FORM STANDING</h3>
+        <p className="text-[12px] text-fel-white-60">A knockout bracket for the party: one team each, bots fill the rest. Lose and you are out.</p>
         <div className="flex flex-wrap gap-2">
-          {(['onevone', 'threevthree'] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-full border px-3 py-1 text-xs font-bold ${mode === m ? 'border-fel-them bg-fel-them text-black' : 'border-white/25'}`}>{m === 'onevone' ? '1V1' : '3V3'}</button>)}
-          {([4, 8] as const).map((n) => <button key={n} type="button" aria-pressed={size === n} onClick={() => setSize(n)} className={`rounded-full border px-3 py-1 text-xs font-bold ${size === n ? 'border-fel-them bg-fel-them text-black' : 'border-white/25'}`}>{n} TEAMS</button>)}
+          {(['onevone', 'threevthree'] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`rounded-full border px-3 py-1 text-xs font-bold ${mode === m ? 'border-fel-them bg-fel-them text-black' : 'border-fel-wire-25'}`}>{m === 'onevone' ? '1V1' : '3V3'}</button>)}
+          {([4, 8] as const).map((n) => <button key={n} type="button" aria-pressed={size === n} onClick={() => setSize(n)} className={`rounded-full border px-3 py-1 text-xs font-bold ${size === n ? 'border-fel-them bg-fel-them text-black' : 'border-fel-wire-25'}`}>{n} TEAMS</button>)}
           <button type="button" data-testid="party-cup-start" onClick={() => c.startCup(mode, size, 'pro')} className="rounded-lg bg-fel-them px-3 py-1 text-xs font-bold text-black">Draw the bracket</button>
         </div>
       </section>
@@ -106,10 +106,10 @@ export function CupSection({ s }: { s: PartyState }) {
   const champ = cup.champion ? teamById(cup, cup.champion) : null;
   return (
     <section aria-label="Last Form Standing" data-testid="party-cup" className="space-y-2 rounded-xl border border-fel-them/30 bg-white/[0.03] p-3">
-      <h3 className="font-mono text-[12px] tracking-[0.25em] text-white/50">LAST FORM STANDING · {cup.mode === 'onevone' ? '1V1' : '3V3'}</h3>
+      <h3 className="font-mono text-[12px] tracking-[0.25em] text-fel-white-50">LAST FORM STANDING · {cup.mode === 'onevone' ? '1V1' : '3V3'}</h3>
       {champ ? <p className="text-sm font-bold text-fel-them" data-testid="party-cup-champion">{champ.name} is the last form standing.</p> : null}
       <Bracket cup={cup} onPlay={host && !champ ? () => { c.playCup(); } : undefined} playLabel="START THIS GAME TOGETHER" />
-      {host ? <button type="button" onClick={() => c.endCup()} className="rounded-lg border border-white/25 px-3 py-1 text-xs font-bold">{champ ? 'Close the bracket' : 'Stop the bracket'}</button> : <p className="text-[12px] text-white/50">The host starts each game.</p>}
+      {host ? <button type="button" onClick={() => c.endCup()} className="rounded-lg border border-fel-wire-25 px-3 py-1 text-xs font-bold">{champ ? 'Close the bracket' : 'Stop the bracket'}</button> : <p className="text-[12px] text-fel-white-50">The host starts each game.</p>}
     </section>
   );
 }
@@ -179,17 +179,17 @@ export function StartCountdown({ s }: { s: PartyState }) {
             if (city) { q.set(FROM_PARAM, FROM_CITY); q.set(SPOT_PARAM, city); writeCityPartyMark(city, offer.path, Date.now()); }
             partyClient().patch({ start: null });
             router.push(`${offer.path}?${q.toString()}`);
-          }} className="rounded-lg border border-white/25 px-3 py-1.5 text-sm font-bold">Watch</button>
+          }} className="rounded-lg border border-fel-wire-25 px-3 py-1.5 text-sm font-bold">Watch</button>
           </div>
         ) : (
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fel-them font-mono text-xl font-black text-black" aria-hidden>{left}</span>
-            <p className="flex-1 text-sm font-bold">Joining {offer.title}… <span className="block text-xs font-normal text-white/55">with your party · {left} s</span></p>
-            <button type="button" data-testid="party-start-cancel" onClick={() => partyClient().decline()} className="rounded-lg border border-white/25 px-3 py-2 text-sm font-bold">Cancel</button>
+            <p className="flex-1 text-sm font-bold">Joining {offer.title}… <span className="block text-xs font-normal text-fel-white-55">with your party · {left} s</span></p>
+            <button type="button" data-testid="party-start-cancel" onClick={() => partyClient().decline()} className="rounded-lg border border-fel-wire-25 px-3 py-2 text-sm font-bold">Cancel</button>
           </div>
         )}
         {host && !offer.declined && offer.at > now ? (
-          <button type="button" data-testid="party-start-stop" onClick={() => { partyClient().cancelStart(); partyClient().patch({ start: null }); }} className="mt-2 w-full rounded-lg bg-white/10 py-1.5 text-xs">Stop it for everyone</button>
+          <button type="button" data-testid="party-start-stop" onClick={() => { partyClient().cancelStart(); partyClient().patch({ start: null }); }} className="mt-2 w-full rounded-lg bg-fel-wash-10 py-1.5 text-xs">Stop it for everyone</button>
         ) : null}
       </div>
     </div>

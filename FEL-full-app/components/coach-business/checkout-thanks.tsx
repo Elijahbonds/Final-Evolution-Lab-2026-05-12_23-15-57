@@ -17,7 +17,7 @@ export function CheckoutThanks({ sessionId, api = '/api/coach/business/checkout/
   return (
     <main className="mx-auto max-w-xl px-4 py-16 text-white" data-thanks={state}>
       <Title>{state === 'paid' ? 'You’re booked' : state === 'checking' ? 'Confirming your payment…' : state === 'pending' ? 'Payment processing' : 'We could not confirm that payment'}</Title>
-      <p className="mt-3 text-sm text-white/70">
+      <p className="mt-3 text-sm text-fel-white-70">
         {state === 'paid' ? 'Your coach has your booking and will be in touch. Your receipt is on its way from Stripe.'
           : state === 'pending' ? 'Stripe is still processing it. Your coach is told the moment it clears.'
           : state === 'error' ? 'If you were charged, your receipt from Stripe is your record, and your coach is told when it clears.' : ''}

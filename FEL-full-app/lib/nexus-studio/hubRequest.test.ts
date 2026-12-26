@@ -283,7 +283,8 @@ describe('reviewHubRequest: a made-game request', () => {
     const def = r.mode!.def;
     expect(def.name).toBe('Corner Pockets');
     expect(def.rules).toEqual([]);
-    expect(JSON.stringify(def)).not.toMatch(/reward|xp|publish|players|<|shit/);
+    // the made ids are random letters ("mode_1xlswxpg3" once spelled xp): only what the request wrote is searched
+    expect(JSON.stringify(def, (k, v) => (k === 'id' || k === 'venueId' ? undefined : v))).not.toMatch(/reward|xp|publish|players|<|shit/);
     expect(def.targets.length).toBeLessThanOrEqual(AI_MODE_LIMITS.targets);
   });
   it('a game nobody could win or finish is a WARNING the owner reads, not a silent pass', () => {

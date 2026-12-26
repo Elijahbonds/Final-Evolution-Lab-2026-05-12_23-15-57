@@ -16,7 +16,7 @@ export function PlaybookCard() {
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-emerald">The Playbook</p>
             <h2 className="fel-heading mt-1 text-xl font-bold leading-tight text-white">How the body actually moves</h2>
-            <p className="mt-1.5 text-[13.5px] leading-relaxed text-white/60">
+            <p className="mt-1.5 text-[13.5px] leading-relaxed text-fel-white-60">
               {CHAPTERS.length} chapters from The Neuro-Mechanic Playbook: the joints, the jump, the landing, the reset.
               Read a chapter, then check the movement on camera.
             </p>
@@ -34,7 +34,7 @@ export function PlaybookCard() {
             href={LEARN_PATH}
             prefetch={false}
             data-playbook-feed
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-[13.5px] font-bold text-white/75 hover:border-white/30 hover:text-white"
+            className="inline-flex items-center gap-2 rounded-xl border border-fel-wire-15 px-4 py-2.5 text-[13.5px] font-bold text-white/75 hover:border-fel-wire-30 hover:text-white"
           >
             <Layers aria-hidden className="h-4 w-4" /> Quick cards in the Knowledge Feed
           </Link>

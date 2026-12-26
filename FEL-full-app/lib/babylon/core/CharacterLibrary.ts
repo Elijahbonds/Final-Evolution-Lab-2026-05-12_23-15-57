@@ -46,7 +46,7 @@ import { dressHeroOne, isDressed, scalpAsMade } from './heroOneDress';
 import { canPaint } from './heroOnePaint';
 import { canFor, ownsCut } from './heroOneWho';
 import { capHeroMaps } from '../scene/heroMapCap';   // lane/swap-in (art.heroMaps)
-import { finishHeroOne, isFinishedBody, markFinished } from './heroOne';   // lane/hero-one (art.heroOne)
+import { finishHeroOne, steadyShapes, isFinishedBody, markFinished } from './heroOne';   // lane/hero-one (art.heroOne)
 import { castOneUrl, hideUnderBody, isCastOneUrl, readCastOne } from './castOne';   // lane/cast-one (art.castOne)
 import { isOwnerOneUrl, ownerOneScales } from './ownerOne';   // lane/owner-one (art.ownerOne)
 import { playContextOf } from './playFrame';
@@ -511,7 +511,7 @@ export const CharacterLibrary = {
     // lacks them, and mobile gets the cheaper variants.
     const tier = tierOf(scene);
     // models-q: a mirror's copies of materials the player's spawn already shaded are not shaded twice (the shoes darken once per call)
-    if (finished) finishHeroOne(meshes, scene, heroTierOf(scene));
+    if (finished) { finishHeroOne(meshes, scene, heroTierOf(scene)); steadyShapes(meshes); }
     if (finished) { softenSkinEdge(meshes); hideUnderBody(meshes); }   // lane/cast-one; before the player's look, which shows the skin under a made garment it takes off (lane/builder-bar)
     if (finished) {
       // lane/hero-closet: the player's own look goes on. One that cannot (a style its head will not take) never plays half dressed: today's body
@@ -519,7 +519,7 @@ export const CharacterLibrary = {
         console.warn(`[FEL-HERO] today's body: ${(e as Error)?.message ?? e}`);
         refuse(scene, dressed); animator.dispose(); inst.dispose(); return CharacterLibrary.spawn(scene, asked, opts);
       }
-      else if (readHeroOne() >= 1.5 && canPaint(scene.getEngine())) scalpAsMade(meshes, heroTierOf(scene));   // lane/swap-in: worn as made
+      else if (readHeroOne() >= 1.5 && !isOwnerOneUrl(effectiveUrl) && canPaint(scene.getEngine())) scalpAsMade(meshes, heroTierOf(scene));   // lane/swap-in: worn as made
     } else applySkinShading(mirror ? meshes.filter((m) => !m.material?.metadata?.felShaded) : meshes, scene, tier);
     // ACCESSORIES (appearance pass, 2026-09-16) — OPT-IN, and here is why.
     //

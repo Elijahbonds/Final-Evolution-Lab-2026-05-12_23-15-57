@@ -89,7 +89,7 @@ export function JumpCamera({ jumps, athlete, onAttempts }: { jumps: number; athl
   return (
     <div className="space-y-3" data-combine-camera={phase}>
       {/* collapsed (not unmounted) outside a take: the camera attaches to it on Start (the readiness check's pattern) */}
-      <div className={`relative overflow-hidden rounded-xl border border-white/10 bg-black ${on ? '' : 'hidden'}`} style={{ aspectRatio: '3 / 4', maxHeight: '62vh' }}>
+      <div className={`relative overflow-hidden rounded-xl border border-fel-wire-10 bg-black ${on ? '' : 'hidden'}`} style={{ aspectRatio: '3 / 4', maxHeight: '62vh' }}>
         <SelfView className="absolute inset-0 h-full w-full rounded-none" style={{ aspectRatio: 'auto' }} />
         {phase === 'live' && (
           <div data-combine-caption><JumpTakeHud v={live} setup={setup} who={athlete} /></div>

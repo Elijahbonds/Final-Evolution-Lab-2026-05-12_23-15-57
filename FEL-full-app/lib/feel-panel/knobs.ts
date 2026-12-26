@@ -5237,6 +5237,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/outfits/switches.ts CLOSET_OUTFIT_SWING',
     hint: 'An outfit that has swinging pieces (the coat set\'s tails, the wrap set\'s sash ends) puts them on when you wear it. Each is a bendable piece on its own short chain; the 22-bone body is not changed. Applies the next time you put the outfit on. 0 = those pieces are left off.',
   },
+  {
+    id: 'closet.tailored', label: 'Outfits: draw the tailored file where an outfit has one (1) / the code-built stand-in (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Closet · outfits',
+    source: 'lib/outfits/switches.ts CLOSET_TAILORED',
+    hint: 'An outfit with a tailored file (cut in Blender by scripts/avatar/outfits, docs/OUTFITS.md) is drawn from that file: real thickness, collar, belts, boots, baked cloth maps. The code-built pieces show until the file has loaded and if it does not load. Only an outfit asks for it, and outfits are behind closet.outfits. 0 = the code-built stand-in.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

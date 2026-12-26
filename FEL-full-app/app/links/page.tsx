@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 
 const primary = 'flex min-h-[56px] w-full items-center justify-center rounded-2xl bg-fel-cyan px-5 py-3 text-center text-[16px] font-black leading-tight text-black';
 const outline = 'flex min-h-[56px] w-full items-center justify-center rounded-2xl border-2 border-fel-cyan px-5 py-3 text-center text-[16px] font-bold leading-tight text-[#00E5FF]';
-const quiet = 'flex min-h-[56px] w-full items-center justify-center rounded-2xl border border-white/15 bg-white/[0.04] px-5 py-3 text-center text-[16px] font-bold leading-tight text-white';
+const quiet = 'flex min-h-[56px] w-full items-center justify-center rounded-2xl border border-fel-wire-15 bg-white/[0.04] px-5 py-3 text-center text-[16px] font-bold leading-tight text-white';
 
 function ItemLink({ item, first }: { item: HubItem; first: boolean }) {
   const className = item.kind === 'internal' ? (first ? primary : outline) : quiet;
@@ -90,22 +90,22 @@ export default function LinksPage() {
             return (
               <div key={item.id} data-item={item.id}>
                 {heading ? (
-                  <h2 id={heading} className="mb-3 mt-5 font-display text-[12px] font-bold uppercase tracking-[0.18em] text-white/55">
+                  <h2 id={heading} className="mb-3 mt-5 font-display text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-55">
                     {HUB_SECTION_TITLES[heading]}
                   </h2>
                 ) : null}
                 <ItemLink item={item} first={index === 0} />
                 {item.code ? (
-                  <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl border border-white/10 px-4 py-2">
+                  <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl border border-fel-wire-10 px-4 py-2">
                     <p className="text-[16px] leading-tight">
-                      <span className="text-white/55">Code </span>
+                      <span className="text-fel-white-55">Code </span>
                       <span data-code className="font-mono text-[16px] font-bold tracking-wide text-fel-gold">{item.code}</span>
                     </p>
                     <CopyCode code={item.code} />
                   </div>
                 ) : null}
                 {showDisclosure ? (
-                  <p id="affiliate-disclosure" data-affiliate-disclosure className="mt-2 px-1 text-center text-[14px] leading-snug text-white/75">
+                  <p id="affiliate-disclosure" data-affiliate-disclosure className="mt-2 px-1 text-center text-[14px] leading-snug text-fel-white-75">
                     {AFFILIATE_DISCLOSURE}
                   </p>
                 ) : null}
@@ -115,7 +115,7 @@ export default function LinksPage() {
         </div>
         {follow.length > 0 ? (
           <nav aria-label={HUB_SECTION_TITLES.follow} data-follow className="mt-8">
-            <h2 id="follow" className="mb-1 font-display text-[12px] font-bold uppercase tracking-[0.18em] text-white/55">
+            <h2 id="follow" className="mb-1 font-display text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-55">
               {HUB_SECTION_TITLES.follow}
             </h2>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -126,7 +126,7 @@ export default function LinksPage() {
                   target={hubLinkTarget(item) ?? undefined}
                   rel={hubLinkRel(item) ?? undefined}
                   data-link={item.id}
-                  className="inline-flex min-h-[44px] items-center text-[14px] font-semibold leading-tight text-white/80"
+                  className="inline-flex min-h-[44px] items-center text-[14px] font-semibold leading-tight text-fel-white-80"
                 >
                   <span data-label>{item.label}</span>
                 </a>

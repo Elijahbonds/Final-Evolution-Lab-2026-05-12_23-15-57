@@ -89,7 +89,7 @@ export function TeenArenaView({ prize, dailyCap, birthYearHref }: { prize: numbe
   }
 
   if (loading) {
-    return <div className="mt-10 flex items-center justify-center gap-2 font-mono text-sm text-white/60"><Loader2 className="h-4 w-4 animate-spin" />{C.starting}</div>;
+    return <div className="mt-10 flex items-center justify-center gap-2 font-mono text-sm text-fel-white-60"><Loader2 className="h-4 w-4 animate-spin" />{C.starting}</div>;
   }
 
   const practice = rows.filter(isPracticeRow);
@@ -98,14 +98,14 @@ export function TeenArenaView({ prize, dailyCap, birthYearHref }: { prize: numbe
   return (
     <div className="mt-6 space-y-8" data-arena-band="teen">
       {birthYearHref && (
-        <div className="rounded-xl border border-fel-cyan/30 bg-fel-cyan/5 px-5 py-4 text-sm text-white/80" data-arena-birth-year>
+        <div className="rounded-xl border border-fel-cyan/30 bg-fel-cyan/5 px-5 py-4 text-sm text-fel-white-80" data-arena-birth-year>
           {C.birthYearBanner}{' '}
           <a className="font-bold text-fel-cyan underline" href={birthYearHref}>{C.birthYearLink}</a>
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 px-5 py-4">
-        <div className="text-sm text-white/80">{C.prizeLine(prize, dailyCap)}</div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-fel-wire-10 px-5 py-4">
+        <div className="text-sm text-fel-white-80">{C.prizeLine(prize, dailyCap)}</div>
         <div className="font-mono text-sm text-fel-gold">{C.balance(balance)}</div>
       </div>
 
@@ -113,33 +113,33 @@ export function TeenArenaView({ prize, dailyCap, birthYearHref }: { prize: numbe
         <div className={`rounded-lg border px-4 py-2.5 text-sm ${notice.kind === 'err' ? 'border-[#FF3366]/40 text-[#FF3366]' : 'border-[#00FF9D]/40 text-[#00FF9D]'}`}>{notice.text}</div>
       )}
 
-      <section className="fel-card rounded-xl border border-white/10 bg-[#0B0B0F] p-5">
-        <div className="text-sm font-bold uppercase tracking-wider text-white/70">{C.chooseGame}</div>
+      <section className="fel-card rounded-xl border border-fel-wire-10 bg-[#0B0B0F] p-5">
+        <div className="text-sm font-bold uppercase tracking-wider text-fel-white-70">{C.chooseGame}</div>
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {modes.map((m) => (
             <button key={m.key} onClick={() => setPick(m.key)}
-              className={`min-h-[44px] rounded-lg border px-3 py-2 text-left text-sm ${pick === m.key ? 'border-[#00E5FF] bg-fel-cyan/10 text-white' : 'border-white/10 text-white/70'}`}>
+              className={`min-h-[44px] rounded-lg border px-3 py-2 text-left text-sm ${pick === m.key ? 'border-[#00E5FF] bg-fel-cyan/10 text-white' : 'border-fel-wire-10 text-fel-white-70'}`}>
               <div className="font-bold">{m.name}</div>
-              <div className="truncate text-xs text-white/60">{m.venue}</div>
+              <div className="truncate text-xs text-fel-white-60">{m.venue}</div>
             </button>
           ))}
         </div>
         <button onClick={play} disabled={!pick || busy !== null}
-          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-fel-emerald px-5 py-2.5 font-mono text-sm font-bold text-black disabled:bg-white/10 disabled:text-white/75">
+          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-fel-emerald px-5 py-2.5 font-mono text-sm font-bold text-black disabled:bg-fel-wash-10 disabled:text-fel-white-75">
           {busy === 'play' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}
           {C.play}
         </button>
-        <p className="mt-2 max-w-xl text-sm text-white/60">{C.rivalNote}</p>
+        <p className="mt-2 max-w-xl text-sm text-fel-white-60">{C.rivalNote}</p>
       </section>
 
       <section>
         <div className="flex items-center gap-2"><Trophy className="h-5 w-5 text-[#00E5FF]" /><h2 className="fel-heading text-xl font-bold text-white">{C.myDuels}</h2></div>
         {practice.length === 0 ? (
-          <p className="mt-3 text-sm text-white/60">{C.none}</p>
+          <p className="mt-3 text-sm text-fel-white-60">{C.none}</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {practice.map((r) => (
-              <li key={r.id} className="flex items-center justify-between rounded-lg border border-white/10 px-4 py-3 text-sm text-white/80">
+              <li key={r.id} className="flex items-center justify-between rounded-lg border border-fel-wire-10 px-4 py-3 text-sm text-fel-white-80">
                 <span>{r.name} &middot; {practiceRowLabel(r)}</span>
                 {r.status === 'ACTIVE' && !r.mySubmitted && !r.pastExpiry && !r.unlistedMode && (
                   <a href={`${r.href}?arena=${r.id}`} className="inline-flex items-center gap-1 font-mono font-bold text-fel-emerald"><Play className="h-4 w-4" />{C.playRound}</a>
@@ -155,7 +155,7 @@ export function TeenArenaView({ prize, dailyCap, birthYearHref }: { prize: numbe
           <h2 className="fel-heading text-lg font-bold text-white">{C.olderTitle}</h2>
           <ul className="mt-3 space-y-2">
             {older.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 px-4 py-3 text-sm text-white/80">
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-fel-wire-10 px-4 py-3 text-sm text-fel-white-80">
                 <span>{r.name} &middot; {C.olderEntry(r.feeLc)}</span>
                 {r.status === 'WAITING' ? (
                   <button onClick={() => cancelOlder(r.id)} disabled={busy !== null} className="inline-flex items-center gap-1 font-mono font-bold text-fel-gold"><X className="h-4 w-4" />{C.olderCancel}</button>

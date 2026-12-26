@@ -41,10 +41,10 @@ export function LiftedBoard() {
   if (!on || !data) return null;
   const t = liftedLines(data);
   return (
-    <section className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3" data-testid="lifted-board" data-lifted={data.lifts.total}>
+    <section className="mt-6 rounded-2xl border border-fel-wire-10 bg-white/[0.03] px-4 py-3" data-testid="lifted-board" data-lifted={data.lifts.total}>
       <p className="flex items-center gap-2 text-[14px] font-bold text-white"><HeartHandshake className="h-4 w-4 text-fel-emerald" aria-hidden />{t.head}</p>
-      {t.parts.length > 0 && <p className="mt-1 text-[12px] text-white/60">{t.parts.join(' · ')}</p>}
-      <p className="mt-1 text-[12px] text-white/60" data-testid="training-kit-line">{t.kit}</p>
+      {t.parts.length > 0 && <p className="mt-1 text-[12px] text-fel-white-60">{t.parts.join(' · ')}</p>}
+      <p className="mt-1 text-[12px] text-fel-white-60" data-testid="training-kit-line">{t.kit}</p>
       {data.publicCoach.offered && data.lifts.clientWeeks > 0 && <CoachLiftedOptIn initial={data.publicCoach.on} />}
     </section>
   );

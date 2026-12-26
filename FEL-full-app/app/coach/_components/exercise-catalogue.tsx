@@ -115,10 +115,10 @@ export function ExerciseCatalogue({ coach = false }: { coach?: boolean }) {
 
   const views = [['library', 'Library'], ['kb', 'Knowledge base'], ...(coach ? [['mine', `My catalogue${mineCount !== null ? ` (${mineCount})` : ''}`]] : [])] as const;
   const switcher = (
-    <div className="flex gap-1 rounded-xl bg-[#0f0f13] p-1 mb-3 border border-white/6" role="tablist" aria-label="Exercise library">
+    <div className="flex gap-1 rounded-xl bg-[#0f0f13] p-1 mb-3 border border-fel-wire-6" role="tablist" aria-label="Exercise library">
       {(views as readonly (readonly [string, string])[]).map(([k, label]) => (
         <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k as 'library' | 'kb' | 'mine')}
-          className={`flex-1 rounded-lg py-2 text-xs font-medium ${view === k ? 'bg-fel-cyan/15 text-fel-cyan' : 'text-fel-dim hover:text-white/70'}`}>{label}</button>
+          className={`flex-1 rounded-lg py-2 text-xs font-medium ${view === k ? 'bg-fel-cyan/15 text-fel-cyan' : 'text-fel-dim hover:text-fel-white-70'}`}>{label}</button>
       ))}
     </div>
   );
@@ -150,13 +150,13 @@ export function ExerciseCatalogue({ coach = false }: { coach?: boolean }) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search exercises..."
-            className="w-full rounded-xl bg-[#16161a] border border-white/10 pl-10 pr-4 py-2.5 text-sm text-white placeholder-white/50 focus:outline-none focus:border-fel-cyan/40 transition-colors"
+            className="w-full rounded-xl bg-[#16161a] border border-fel-wire-10 pl-10 pr-4 py-2.5 text-sm text-white placeholder-white/50 focus:outline-none focus:border-fel-cyan/40 transition-colors"
           />
         </div>
         <div className="flex gap-2 flex-wrap">
           <button
             onClick={() => setFilterPhase(null)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${!filterPhase ? 'bg-fel-cyan/15 text-fel-cyan border border-fel-cyan/30' : 'bg-[#16161a] text-fel-dim border border-white/6 hover:text-white/60'}`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${!filterPhase ? 'bg-fel-cyan/15 text-fel-cyan border border-fel-cyan/30' : 'bg-[#16161a] text-fel-dim border border-fel-wire-6 hover:text-fel-white-60'}`}
           >
             All Phases
           </button>
@@ -164,7 +164,7 @@ export function ExerciseCatalogue({ coach = false }: { coach?: boolean }) {
             <button
               key={p}
               onClick={() => setFilterPhase(filterPhase === p ? null : p)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${filterPhase === p ? 'bg-fel-cyan/15 text-fel-cyan border border-fel-cyan/30' : 'bg-[#16161a] text-fel-dim border border-white/6 hover:text-white/60'}`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${filterPhase === p ? 'bg-fel-cyan/15 text-fel-cyan border border-fel-cyan/30' : 'bg-[#16161a] text-fel-dim border border-fel-wire-6 hover:text-fel-white-60'}`}
             >
               P{p}
             </button>
@@ -174,7 +174,7 @@ export function ExerciseCatalogue({ coach = false }: { coach?: boolean }) {
           <div className="flex gap-2 flex-wrap">
             <button
               onClick={() => setFilterCat(null)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${!filterCat ? 'bg-fel-violet/15 text-fel-violet-text border border-fel-violet/30' : 'bg-[#16161a] text-fel-dim border border-white/6 hover:text-white/60'}`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${!filterCat ? 'bg-fel-violet/15 text-fel-violet-text border border-fel-violet/30' : 'bg-[#16161a] text-fel-dim border border-fel-wire-6 hover:text-fel-white-60'}`}
             >
               All Categories
             </button>
@@ -182,7 +182,7 @@ export function ExerciseCatalogue({ coach = false }: { coach?: boolean }) {
               <button
                 key={c.id}
                 onClick={() => setFilterCat(filterCat === c.id ? null : c.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${filterCat === c.id ? 'bg-fel-violet/15 text-fel-violet-text border border-fel-violet/30' : 'bg-[#16161a] text-fel-dim border border-white/6 hover:text-white/60'}`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${filterCat === c.id ? 'bg-fel-violet/15 text-fel-violet-text border border-fel-violet/30' : 'bg-[#16161a] text-fel-dim border border-fel-wire-6 hover:text-fel-white-60'}`}
               >
                 {c.name}
               </button>
@@ -232,7 +232,7 @@ export function ExerciseCatalogue({ coach = false }: { coach?: boolean }) {
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       {coach && mineKeys.has(nameKey(copyNameOf(ex))) && <Check className="h-4 w-4 text-[#7BD389]" aria-label="in your catalogue" />}
                       {ex.videoUrl && <Play className="h-4 w-4 text-fel-crimson/100" />}
-                      <ChevronRight className="h-4 w-4 text-fel-quiet group-hover:text-white/50 transition-colors" />
+                      <ChevronRight className="h-4 w-4 text-fel-quiet group-hover:text-fel-white-50 transition-colors" />
                     </div>
                   </div>
                 </button>
@@ -266,8 +266,8 @@ function ExerciseDetail({ exercise: ex, onClose, catalogue }: { exercise: Exerci
   const [adding, setAdding] = useState(false);
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full sm:max-w-lg max-h-[85vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-[#0f0f13] border border-white/10 p-5">
+      <div className="absolute inset-0 bg-fel-backdrop-70 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full sm:max-w-lg max-h-[85vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-[#0f0f13] border border-fel-wire-10 p-5">
         {/* Close button */}
         <button onClick={onClose} className="absolute top-4 right-4 text-fel-dim hover:text-white transition-colors">
           <X className="h-5 w-5" />
@@ -342,7 +342,7 @@ function ExerciseDetail({ exercise: ex, onClose, catalogue }: { exercise: Exerci
         </div>
 
         {/* Ask Coach button */}
-        <div className="mt-4 pt-4 border-t border-white/6">
+        <div className="mt-4 pt-4 border-t border-fel-wire-6">
           <p className="text-xs text-fel-quiet text-center">
             Switch to the Coach tab to ask Elijah about this exercise
           </p>
@@ -361,8 +361,8 @@ function KbCueCard({ ex }: { ex: Exercise }) {
       <div className="flex items-center gap-3 rounded-xl bg-[#16161a] p-4">
         <Dumbbell className="h-8 w-8 shrink-0 text-white/50" aria-hidden />
         <div className="min-w-0 space-y-1">
-          <p className="text-[12px] text-white/55">No 3D demo for this one. Follow the cues:</p>
-          <ul className="space-y-0.5 text-[13px] text-white/85">{cues.map((c) => <li key={c}>{c}</li>)}</ul>
+          <p className="text-[12px] text-fel-white-55">No 3D demo for this one. Follow the cues:</p>
+          <ul className="space-y-0.5 text-[13px] text-fel-white-85">{cues.map((c) => <li key={c}>{c}</li>)}</ul>
         </div>
       </div>
       {/* COACH-DELIVERY COA-09: own-storage video autoplays; a YouTube URL is a labelled outbound link, never an embed */}
@@ -384,7 +384,7 @@ function DetailRow({ icon: Icon, label, value, color }: { icon: any; label: stri
     <div className="flex items-center gap-2">
       <Icon className="h-4 w-4 flex-shrink-0" style={{ color }} />
       <span className="text-xs text-fel-dim">{label}:</span>
-      <span className="text-sm text-white/80">{value}</span>
+      <span className="text-sm text-fel-white-80">{value}</span>
     </div>
   );
 }
@@ -392,8 +392,8 @@ function DetailRow({ icon: Icon, label, value, color }: { icon: any; label: stri
 function DetailSection({ label, content }: { label: string; content: string }) {
   return (
     <div>
-      <h5 className="text-xs font-semibold text-white/50 uppercase tracking-wide mb-1">{label}</h5>
-      <p className="text-sm text-white/70 leading-relaxed whitespace-pre-wrap">{content}</p>
+      <h5 className="text-xs font-semibold text-fel-white-50 uppercase tracking-wide mb-1">{label}</h5>
+      <p className="text-sm text-fel-white-70 leading-relaxed whitespace-pre-wrap">{content}</p>
     </div>
   );
 }

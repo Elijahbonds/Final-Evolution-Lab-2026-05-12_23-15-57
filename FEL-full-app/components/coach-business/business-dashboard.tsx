@@ -14,11 +14,11 @@ import { Title } from '@/components/ui/fel/title';
 
 export const DASHBOARD_API = '/api/coach/business';
 
-const card = 'rounded-2xl border border-white/10 bg-white/[0.03] p-4';
+const card = 'rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4';
 const h2 = 'text-lg font-bold';
-const input = 'min-h-11 w-full rounded-lg border border-white/15 bg-black px-3 text-sm text-white';
+const input = 'min-h-11 w-full rounded-lg border border-fel-wire-15 bg-black px-3 text-sm text-white';
 const btn = 'min-h-11 rounded-xl bg-cyan-300 px-4 text-sm font-bold text-black disabled:opacity-60';
-const ghost = 'min-h-11 rounded-xl border border-white/20 px-3 text-sm font-bold text-white/80 disabled:opacity-60';
+const ghost = 'min-h-11 rounded-xl border border-fel-wire-20 px-3 text-sm font-bold text-white/80 disabled:opacity-60';
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
 async function call(url: string, method: string, body?: unknown): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
@@ -52,18 +52,18 @@ export function BusinessDashboard({ api = DASHBOARD_API }: { api?: string }) {
     })();
   }, [api, load]);
 
-  if (state === 'loading') return <main className="mx-auto max-w-3xl px-4 py-8 text-white/60">Loading your business…</main>;
-  if (state === 'error' || !d) return <main className="mx-auto max-w-3xl px-4 py-8 text-white/60">Your business did not load. Reload to try again.</main>;
+  if (state === 'loading') return <main className="mx-auto max-w-3xl px-4 py-8 text-fel-white-60">Loading your business…</main>;
+  if (state === 'error' || !d) return <main className="mx-auto max-w-3xl px-4 py-8 text-fel-white-60">Your business did not load. Reload to try again.</main>;
 
   return (
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-6 text-white" data-business-dashboard>
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <Title>Your coaching business</Title>
-        <span className={`rounded-full px-3 py-1 text-xs font-black ${d.plan.plan === 'pro' ? 'bg-cyan-300 text-black' : 'border border-white/20 text-white/80'}`} data-plan={d.plan.plan}>
+        <span className={`rounded-full px-3 py-1 text-xs font-black ${d.plan.plan === 'pro' ? 'bg-cyan-300 text-black' : 'border border-fel-wire-20 text-fel-white-80'}`} data-plan={d.plan.plan}>
           {d.plan.plan === 'pro' ? 'Coach Pro' : 'Coach Free'}
         </span>
       </header>
-      {note ? <p role="status" className="rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-sm">{note}</p> : null}
+      {note ? <p role="status" className="rounded-xl border border-fel-wire-10 bg-white/[0.05] px-3 py-2 text-sm">{note}</p> : null}
       {!d.ready ? <p className={card}>Packages, payments and the marketplace are not set up yet. Your profile still saves.</p> : null}
       {/* COACH-TOOLS-EASY (2026-11-02): what is left, first; each a jump to its card below (no card changed) */}
       <BusinessTodo d={d} />
@@ -95,15 +95,15 @@ function PlanCard({ d, api, onNote }: CardProps) {
     <section id="pro" className={card} aria-labelledby="plan-h">
       <h2 id="plan-h" className={h2}>{d.plan.plan === 'pro' ? 'Coach Pro' : 'Coach Free'}</h2>
       {d.plan.gatesOn && d.plan.plan === 'free' && clients !== null ? (
-        <p className="mt-1 text-sm text-white/70" data-client-allowance>{clients} of {d.plan.clientLimit} clients on Free</p>
+        <p className="mt-1 text-sm text-fel-white-70" data-client-allowance>{clients} of {d.plan.clientLimit} clients on Free</p>
       ) : null}
-      <ul className="mt-3 space-y-1 text-sm text-white/80">
+      <ul className="mt-3 space-y-1 text-sm text-fel-white-80">
         {PRO_FEATURES.map((f) => (
-          <li key={f} className="flex gap-2"><span aria-hidden="true" className={d.plan.plan === 'pro' || !d.plan.gatesOn ? 'text-cyan-300' : 'text-white/50'}>✓</span><span>{PRO_FEATURE_LABELS[f]}</span></li>
+          <li key={f} className="flex gap-2"><span aria-hidden="true" className={d.plan.plan === 'pro' || !d.plan.gatesOn ? 'text-cyan-300' : 'text-fel-white-50'}>✓</span><span>{PRO_FEATURE_LABELS[f]}</span></li>
         ))}
       </ul>
       {d.plan.plan === 'pro' ? null : !d.plan.gatesOn ? (
-        <p className="mt-3 text-sm text-white/60" data-pro-off>Coach Pro is not on sale yet. Nothing is limited until it is.</p>
+        <p className="mt-3 text-sm text-fel-white-60" data-pro-off>Coach Pro is not on sale yet. Nothing is limited until it is.</p>
       ) : (
         <button type="button" className={`${btn} mt-3`} disabled={busy} onClick={upgrade}>Upgrade to Pro · {money(d.proPriceCents)} / month</button>
       )}
@@ -118,7 +118,7 @@ function PlanCard({ d, api, onNote }: CardProps) {
 function CoachTermsTick({ d, agreed, onChange }: { d: Dashboard; agreed: boolean; onChange: (v: boolean) => void }) {
   const t = d.coachTerms;
   return (
-    <label className="mt-3 flex items-start gap-2 text-sm text-white/80" data-coach-terms>
+    <label className="mt-3 flex items-start gap-2 text-sm text-fel-white-80" data-coach-terms>
       <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={agreed} onChange={(e) => onChange(e.target.checked)} />
       <span>
         I agree to the{' '}
@@ -148,11 +148,11 @@ function PaymentsCard({ d, api, onNote }: CardProps) {
     <section className={card} aria-labelledby="pay-h" data-payments={d.paymentsLive ? 'live' : 'off'}>
       <h2 id="pay-h" className={h2}>Payments</h2>
       {!d.paymentsLive ? (
-        <p className="mt-1 text-base text-white/70" data-payments-not-live>{PAYMENTS_NOT_LIVE} Clients apply from your page and you reply. When payments open, clients pay you directly and FEL keeps {fee}.</p>
+        <p className="mt-1 text-base text-fel-white-70" data-payments-not-live>{PAYMENTS_NOT_LIVE} Clients apply from your page and you reply. When payments open, clients pay you directly and FEL keeps {fee}.</p>
       ) : setupUnfinished ? (
         <>
           {c ? <p className="mt-1 text-sm font-bold text-amber-200" data-finish-stripe>Finish your Stripe setup to take payments.</p> : null}
-          <p className="mt-1 text-sm text-white/70">Clients pay you through Stripe. Money goes to your own Stripe account and FEL keeps {fee} of each sale.</p>
+          <p className="mt-1 text-sm text-fel-white-70">Clients pay you through Stripe. Money goes to your own Stripe account and FEL keeps {fee} of each sale.</p>
           <CoachTermsTick d={d} agreed={agreed} onChange={setAgreed} />
           <button type="button" className={`${btn} mt-3`} disabled={busy || !d.ready || !agreed} onClick={onboard}>{c ? 'Finish setting up payments' : 'Set up payments'}</button>
         </>
@@ -184,7 +184,7 @@ function DisputesCard({ d }: CardProps) {
         {d.disputes.map((x) => (
           <li key={x.id} className="rounded-xl border border-amber-200/30 p-3" data-dispute={x.outcome}>
             <p className="font-bold">{x.title}{x.livemode ? '' : ' · test'}</p>
-            <p className="text-xs text-white/60">A client disputed {money(x.amountCents)} with their bank on {x.createdAt.slice(0, 10)} · {DISPUTE_STATE[x.outcome] ?? x.outcome.toLowerCase()}</p>
+            <p className="text-xs text-fel-white-60">A client disputed {money(x.amountCents)} with their bank on {x.createdAt.slice(0, 10)} · {DISPUTE_STATE[x.outcome] ?? x.outcome.toLowerCase()}</p>
           </li>
         ))}
       </ul>
@@ -220,11 +220,11 @@ function ProfileCard({ d, api, onSaved, onNote }: CardProps) {
         {p?.published ? <Link href={`/coach/${p.slug}`} className="text-sm font-bold text-cyan-300 underline">View /coach/{p.slug}</Link> : null}
       </div>
       <div className="mt-3 grid gap-3">
-        <label className="text-xs font-bold uppercase tracking-wider text-white/50">Name<input className={`${input} mt-1`} value={f.displayName} maxLength={60} onChange={(e) => setF({ ...f, displayName: e.target.value })} /></label>
-        <label className="text-xs font-bold uppercase tracking-wider text-white/50">Headline<input className={`${input} mt-1`} value={f.headline} maxLength={120} onChange={(e) => setF({ ...f, headline: e.target.value })} /></label>
-        <label className="text-xs font-bold uppercase tracking-wider text-white/50">About you<textarea className={`${input} mt-1 py-2`} rows={4} value={f.bio} maxLength={2000} onChange={(e) => setF({ ...f, bio: e.target.value })} /></label>
-        <label className="text-xs font-bold uppercase tracking-wider text-white/50">Specialties (comma between)<input className={`${input} mt-1`} value={f.specialties} onChange={(e) => setF({ ...f, specialties: e.target.value })} /></label>
-        <label className="text-xs font-bold uppercase tracking-wider text-white/50">Certifications (comma between)<input className={`${input} mt-1`} value={f.certifications} onChange={(e) => setF({ ...f, certifications: e.target.value })} /></label>
+        <label className="text-xs font-bold uppercase tracking-wider text-fel-white-50">Name<input className={`${input} mt-1`} value={f.displayName} maxLength={60} onChange={(e) => setF({ ...f, displayName: e.target.value })} /></label>
+        <label className="text-xs font-bold uppercase tracking-wider text-fel-white-50">Headline<input className={`${input} mt-1`} value={f.headline} maxLength={120} onChange={(e) => setF({ ...f, headline: e.target.value })} /></label>
+        <label className="text-xs font-bold uppercase tracking-wider text-fel-white-50">About you<textarea className={`${input} mt-1 py-2`} rows={4} value={f.bio} maxLength={2000} onChange={(e) => setF({ ...f, bio: e.target.value })} /></label>
+        <label className="text-xs font-bold uppercase tracking-wider text-fel-white-50">Specialties (comma between)<input className={`${input} mt-1`} value={f.specialties} onChange={(e) => setF({ ...f, specialties: e.target.value })} /></label>
+        <label className="text-xs font-bold uppercase tracking-wider text-fel-white-50">Certifications (comma between)<input className={`${input} mt-1`} value={f.certifications} onChange={(e) => setF({ ...f, certifications: e.target.value })} /></label>
         <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={f.published} onChange={(e) => setF({ ...f, published: e.target.checked })} />Publish my page</label>
       </div>
       {d.ready ? (
@@ -233,10 +233,10 @@ function ProfileCard({ d, api, onSaved, onNote }: CardProps) {
           <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={f.listed} onChange={(e) => setF({ ...f, listed: e.target.checked })} />List me</label>
           <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={f.acceptingClients} onChange={(e) => setF({ ...f, acceptingClients: e.target.checked })} />Taking new clients</label>
           <div className="flex flex-wrap gap-2">{SPORTS.map(([k, l]) => (
-            <button key={k} type="button" aria-pressed={f.sports.includes(k)} onClick={() => toggle('sports', k)} className={`min-h-9 rounded-full border px-3 text-xs font-bold ${f.sports.includes(k) ? 'border-cyan-300 bg-cyan-300 text-black' : 'border-white/15 text-white/70'}`}>{l}</button>
+            <button key={k} type="button" aria-pressed={f.sports.includes(k)} onClick={() => toggle('sports', k)} className={`min-h-9 rounded-full border px-3 text-xs font-bold ${f.sports.includes(k) ? 'border-cyan-300 bg-cyan-300 text-black' : 'border-fel-wire-15 text-fel-white-70'}`}>{l}</button>
           ))}</div>
           <div className="flex flex-wrap gap-2">{MARKET_GOALS.map(([k, l]) => (
-            <button key={k} type="button" aria-pressed={f.goals.includes(k)} onClick={() => toggle('goals', k)} className={`min-h-9 rounded-full border px-3 text-xs font-bold ${f.goals.includes(k) ? 'border-cyan-300 bg-cyan-300 text-black' : 'border-white/15 text-white/70'}`}>{l}</button>
+            <button key={k} type="button" aria-pressed={f.goals.includes(k)} onClick={() => toggle('goals', k)} className={`min-h-9 rounded-full border px-3 text-xs font-bold ${f.goals.includes(k) ? 'border-cyan-300 bg-cyan-300 text-black' : 'border-fel-wire-15 text-fel-white-70'}`}>{l}</button>
           ))}</div>
         </fieldset>
       ) : null}
@@ -273,13 +273,13 @@ function PackagesCard({ d, api, onSaved, onNote }: CardProps) {
   return (
     <section className={card} aria-labelledby="pkg-h" data-packages-card>
       <h2 id="pkg-h" className={h2}>Packages</h2>
-      {d.packages.length === 0 ? <p className="mt-1 text-sm text-white/60">No packages yet. Add what you sell: monthly coaching, a session pack, a single review or a program.</p> : null}
+      {d.packages.length === 0 ? <p className="mt-1 text-sm text-fel-white-60">No packages yet. Add what you sell: monthly coaching, a session pack, a single review or a program.</p> : null}
       <ul className="mt-3 space-y-2">
         {d.packages.map((k) => (
-          <li key={k.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 p-3" data-package-row={k.kind}>
+          <li key={k.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-fel-wire-10 p-3" data-package-row={k.kind}>
             <div className="min-w-0">
               <p className="font-bold">{k.title}</p>
-              <p className="text-xs text-white/50">{PACKAGE_KIND_LABELS[k.kind]} · {packagePriceLabel(k.priceCents, k.kind)}{k.capacity !== null ? ` · ${k.spotsLeft} of ${k.capacity} open` : ''}{k.active ? '' : ' · off your page'}</p>
+              <p className="text-xs text-fel-white-50">{PACKAGE_KIND_LABELS[k.kind]} · {packagePriceLabel(k.priceCents, k.kind)}{k.capacity !== null ? ` · ${k.spotsLeft} of ${k.capacity} open` : ''}{k.active ? '' : ' · off your page'}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {/* COACH-DELIVERY COA-12: a team fee goes to the roster's program threads (adults; the server says who) */}
@@ -294,17 +294,17 @@ function PackagesCard({ d, api, onSaved, onNote }: CardProps) {
       </ul>
       {!open ? <button type="button" className={`${ghost} mt-3`} onClick={() => setOpen(true)}>Add a package</button> : (
         <div className="mt-3 grid gap-3" data-package-form>
-          <label className="text-xs font-bold uppercase tracking-wider text-white/50">Kind
+          <label className="text-xs font-bold uppercase tracking-wider text-fel-white-50">Kind
             <select className={`${input} mt-1`} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as PackageKind })}>
               {PACKAGE_KINDS.map((k) => <option key={k} value={k}>{PACKAGE_KIND_LABELS[k]}</option>)}
             </select>
           </label>
-          <label className="text-xs font-bold uppercase tracking-wider text-white/50">Title<input className={`${input} mt-1`} value={f.title} maxLength={80} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
-          <label className="text-xs font-bold uppercase tracking-wider text-white/50">Summary<input className={`${input} mt-1`} value={f.summary} maxLength={280} onChange={(e) => setF({ ...f, summary: e.target.value })} /></label>
-          <label className="text-xs font-bold uppercase tracking-wider text-white/50">Price in dollars{f.kind === 'monthly' ? ' per month' : ''}<input className={`${input} mt-1`} inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
-          <label className="text-xs font-bold uppercase tracking-wider text-white/50">What is included (one per line)<textarea className={`${input} mt-1 py-2`} rows={3} value={f.includes} onChange={(e) => setF({ ...f, includes: e.target.value })} /></label>
-          <label className="text-xs font-bold uppercase tracking-wider text-white/50">Capacity (open spots; blank = no limit)<input className={`${input} mt-1`} inputMode="numeric" value={f.capacity} onChange={(e) => setF({ ...f, capacity: e.target.value })} /></label>
-          {f.kind === 'session_pack' ? <label className="text-xs font-bold uppercase tracking-wider text-white/50">Sessions in the pack<input className={`${input} mt-1`} inputMode="numeric" value={f.sessions} onChange={(e) => setF({ ...f, sessions: e.target.value })} /></label> : null}
+          <label className="text-xs font-bold uppercase tracking-wider text-fel-white-50">Title<input className={`${input} mt-1`} value={f.title} maxLength={80} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
+          <label className="text-xs font-bold uppercase tracking-wider text-fel-white-50">Summary<input className={`${input} mt-1`} value={f.summary} maxLength={280} onChange={(e) => setF({ ...f, summary: e.target.value })} /></label>
+          <label className="text-xs font-bold uppercase tracking-wider text-fel-white-50">Price in dollars{f.kind === 'monthly' ? ' per month' : ''}<input className={`${input} mt-1`} inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
+          <label className="text-xs font-bold uppercase tracking-wider text-fel-white-50">What is included (one per line)<textarea className={`${input} mt-1 py-2`} rows={3} value={f.includes} onChange={(e) => setF({ ...f, includes: e.target.value })} /></label>
+          <label className="text-xs font-bold uppercase tracking-wider text-fel-white-50">Capacity (open spots; blank = no limit)<input className={`${input} mt-1`} inputMode="numeric" value={f.capacity} onChange={(e) => setF({ ...f, capacity: e.target.value })} /></label>
+          {f.kind === 'session_pack' ? <label className="text-xs font-bold uppercase tracking-wider text-fel-white-50">Sessions in the pack<input className={`${input} mt-1`} inputMode="numeric" value={f.sessions} onChange={(e) => setF({ ...f, sessions: e.target.value })} /></label> : null}
           <div className="flex flex-wrap gap-2"><button type="button" className={btn} disabled={busy} onClick={add}>Save package</button><button type="button" className={ghost} onClick={() => setOpen(false)}>Cancel</button></div>
         </div>
       )}
@@ -330,10 +330,10 @@ function SalesCard({ d, api, onSaved, onNote }: CardProps) {
           const refundable = s.kind !== 'monthly' && (s.status === 'PAID' || s.status === 'PARTIALLY_REFUNDED');
           const cancellable = s.kind === 'monthly' && s.status === 'ACTIVE';
           return (
-            <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 p-3">
+            <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-fel-wire-10 p-3">
               <div className="min-w-0">
                 <p className="font-bold">{s.title}{s.livemode ? '' : ' · test'}</p>
-                <p className="text-xs text-white/50">{money(s.amountCents)} · FEL fee {money(s.feeCents)}{s.refundedCents ? ` · refunded ${money(s.refundedCents)}` : ''} · you {money(Math.max(0, net))} · {s.status.toLowerCase().replace('_', ' ')}</p>
+                <p className="text-xs text-fel-white-50">{money(s.amountCents)} · FEL fee {money(s.feeCents)}{s.refundedCents ? ` · refunded ${money(s.refundedCents)}` : ''} · you {money(Math.max(0, net))} · {s.status.toLowerCase().replace('_', ' ')}</p>
               </div>
               {refundable || cancellable ? <button type="button" className={ghost} disabled={busy === s.id} onClick={() => refund(s.id)}>{cancellable ? 'Cancel' : 'Refund'}</button> : null}
               {/* COACH-DELIVERY COA-11: move running monthly coaching to another monthly package (upgrade prorated; downgrade at renewal) */}
@@ -363,13 +363,13 @@ function ApplicationsCard({ d, api, onSaved }: Omit<CardProps, 'onNote'>) {
   return (
     <section className={card} aria-labelledby="apps-h" data-applications>
       <h2 id="apps-h" className={h2}>Applications</h2>
-      {d.applications.length === 0 ? <p className="mt-1 text-sm text-white/60">No applications yet. Adults apply from your page; reply by email, then send your invite link.</p> : (
+      {d.applications.length === 0 ? <p className="mt-1 text-sm text-fel-white-60">No applications yet. Adults apply from your page; reply by email, then send your invite link.</p> : (
         <ul className="mt-3 space-y-2 text-sm">
           {d.applications.map((a) => (
-            <li key={a.id} className="rounded-xl border border-white/10 p-3">
+            <li key={a.id} className="rounded-xl border border-fel-wire-10 p-3">
               <p className="font-bold">{a.applicantName ?? 'Applicant'} {a.applicantEmail ? <a className="font-normal text-cyan-300 underline" href={`mailto:${a.applicantEmail}`}>{a.applicantEmail}</a> : null}</p>
-              <p className="text-xs text-white/50">Goal: {MARKET_GOALS.find(([k]) => k === a.goal)?.[1] ?? a.goal} · {a.status.toLowerCase()}</p>
-              {a.note ? <p className="mt-1 text-white/75">{a.note}</p> : null}
+              <p className="text-xs text-fel-white-50">Goal: {MARKET_GOALS.find(([k]) => k === a.goal)?.[1] ?? a.goal} · {a.status.toLowerCase()}</p>
+              {a.note ? <p className="mt-1 text-fel-white-75">{a.note}</p> : null}
               {a.status === 'OPEN' ? (
                 <div className="mt-2 flex gap-2"><button type="button" className={ghost} onClick={() => answer(a.id, 'ACCEPTED')}>Accept</button><button type="button" className={ghost} onClick={() => answer(a.id, 'DECLINED')}>Decline</button></div>
               ) : null}
@@ -395,9 +395,9 @@ function HighlightsCard({ d, api, onSaved, onNote }: CardProps) {
   return (
     <section className={card} aria-labelledby="hl-h" data-highlights>
       <h2 id="hl-h" className={h2}>Results on your page</h2>
-      <p className="mt-1 text-sm text-white/60">A result shows only after your client approves the exact words. It never shows their name, and never shows for anyone under 18.</p>
+      <p className="mt-1 text-sm text-fel-white-60">A result shows only after your client approves the exact words. It never shows their name, and never shows for anyone under 18.</p>
       <ul className="mt-3 space-y-2 text-sm">
-        {d.highlights.map((h) => <li key={h.id} className="rounded-xl border border-white/10 p-3"><p>“{h.text}”</p><p className="text-xs text-white/50">{h.state === 'approved' ? 'Approved, on your page' : h.state === 'withdrawn' ? 'Withdrawn' : 'Waiting for your client'}</p></li>)}
+        {d.highlights.map((h) => <li key={h.id} className="rounded-xl border border-fel-wire-10 p-3"><p>“{h.text}”</p><p className="text-xs text-fel-white-50">{h.state === 'approved' ? 'Approved, on your page' : h.state === 'withdrawn' ? 'Withdrawn' : 'Waiting for your client'}</p></li>)}
       </ul>
       {roster.length ? (
         <div className="mt-3 grid gap-2">

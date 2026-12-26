@@ -37,7 +37,7 @@ export default async function MirrorIntakePage() {
     return (
       <main className="mx-auto max-w-xl px-4 py-8 text-white" data-mirror-intake="teen">
         <Title>{C.teenHeading}</Title>
-        <p className="mt-2 text-[13.5px] text-white/70">{C.teenLine}</p>
+        <p className="mt-2 text-[13.5px] text-fel-white-70">{C.teenLine}</p>
         <Link href={TEEN_FREE_LINK.href} className="mt-4 inline-block text-sm font-bold text-[#F5C518] underline" data-intake-free>{C.teenCta}</Link>
       </main>
     );

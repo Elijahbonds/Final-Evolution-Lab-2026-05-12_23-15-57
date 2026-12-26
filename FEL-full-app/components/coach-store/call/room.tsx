@@ -151,7 +151,7 @@ export function CallRoom({ bookingId }: { bookingId: string }) {
           <button type="button" className="rounded-xl border px-3 py-2" onClick={() => { void fail(true); }}>Switch to video review</button>
         </div>
       ) : null}
-      <p className="mt-3 text-sm text-white/70">{message}</p>
+      <p className="mt-3 text-sm text-fel-white-70">{message}</p>
     </main>
   );
 }

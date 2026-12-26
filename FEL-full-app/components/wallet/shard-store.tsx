@@ -110,13 +110,13 @@ export function ShardStore({ initialPurchasesEnabled = null }: { initialPurchase
           <Title className="flex items-center gap-2">
             <Gem className="h-6 w-6 text-[#C79BFF]" /> Get Shards
             {copy.badge && (
-              <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-white/50">{copy.badge}</span>
+              <span className="rounded-full border border-fel-wire-15 bg-fel-wash-5 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-fel-white-50">{copy.badge}</span>
             )}
           </Title>
-          <p className="mt-1 text-sm text-white/50">{copy.shardStoreIntro}</p>
+          <p className="mt-1 text-sm text-fel-white-50">{copy.shardStoreIntro}</p>
         </div>
         <div className="shrink-0 rounded-xl border border-[#C79BFF]/30 bg-[#C79BFF]/5 px-3 py-2 text-right">
-          <div className="text-[12px] uppercase tracking-wide text-white/50">Balance</div>
+          <div className="text-[12px] uppercase tracking-wide text-fel-white-50">Balance</div>
           <div className="flex items-center justify-end gap-1 text-[20px] font-bold text-[#C79BFF]">
             <Gem className="h-4 w-4" /> {balance === null ? '—' : balance.toLocaleString()}
           </div>
@@ -132,18 +132,18 @@ export function ShardStore({ initialPurchasesEnabled = null }: { initialPurchase
           return (
             <div
               key={pack.id}
-              className="relative flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-5 transition hover:border-[#C79BFF]/40 hover:bg-[#C79BFF]/[0.04]"
+              className="relative flex flex-col rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5 transition hover:border-[#C79BFF]/40 hover:bg-[#C79BFF]/[0.04]"
             >
               {pack.badge && (
                 <span className="absolute -top-2 right-4 rounded-full bg-fel-violet px-2.5 py-0.5 text-[12px] font-bold uppercase tracking-wide text-white shadow-lg">
                   {pack.badge}
                 </span>
               )}
-              <div className="text-sm font-semibold text-white/70">{pack.name}</div>
+              <div className="text-sm font-semibold text-fel-white-70">{pack.name}</div>
               <div className="mt-2 flex items-baseline gap-2">
                 <Gem className="h-6 w-6 text-[#C79BFF]" />
                 <span className="text-3xl font-extrabold text-white">{total.toLocaleString()}</span>
-                <span className="text-sm text-white/50">shards</span>
+                <span className="text-sm text-fel-white-50">shards</span>
               </div>
               {pack.bonus > 0 && (
                 <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-fel-emerald">
@@ -168,20 +168,20 @@ export function ShardStore({ initialPurchasesEnabled = null }: { initialPurchase
       )}
 
       {/* Age gate + refund policy (required store copy). */}
-      <div className="mt-8 space-y-3 rounded-2xl border border-white/10 bg-white/[0.02] p-5 text-xs leading-relaxed text-white/50">
+      <div className="mt-8 space-y-3 rounded-2xl border border-fel-wire-10 bg-white/[0.02] p-5 text-xs leading-relaxed text-fel-white-50">
         <div className="flex items-start gap-2">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#00E5FF]" />
           <p>
-            <span className="font-semibold text-white/70">Secure checkout.</span> Payments are processed on a secure hosted
+            <span className="font-semibold text-fel-white-70">Secure checkout.</span> Payments are processed on a secure hosted
             checkout page — we never see or store your card details.
           </p>
         </div>
         <p>
-          <span className="font-semibold text-white/70">Age notice:</span> If you are under 18, please ask a parent or
+          <span className="font-semibold text-fel-white-70">Age notice:</span> If you are under 18, please ask a parent or
           guardian before making a purchase.
         </p>
         <p>
-          <span className="font-semibold text-white/70">Refund policy:</span> Shards are a prepaid virtual currency with no
+          <span className="font-semibold text-fel-white-70">Refund policy:</span> Shards are a prepaid virtual currency with no
           cash value and cannot be cashed out. A purchase is refundable only while its shards remain unspent; once shards
           are spent they are non-refundable.
         </p>

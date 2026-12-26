@@ -22,7 +22,7 @@ export const HERO_MAP_MAX: Readonly<Record<number, { max?: number; spare?: numbe
   5: { spare: 1024, is: 'skin.face:colour' }, 6: { spare: 512, is: 'skin.face:normal' }, 7: { max: 1024, spare: 512, is: 'skin.face:orm' },
   8: { max: 1024, is: 'skin:colour' }, 10: { max: 1024, is: 'skin:orm' }, 13: { max: 1024, is: 'jersey:orm' }, 16: { max: 512, is: 'shoes:orm' },
 };
-const FILE = /\/players\/(hero-one|cast-one)\/\1(?:\.rig)?\.glb#image(\d+)$/, CLEAN_SHINE = /\/players\/(?:hero-one|cast-one)\/[a-z_]+\.clean_orm\.webp$/;
+const FILE = /\/players\/([a-z]+-one)\/\1(?:\.rig)?\.glb#image(\d+)$/   /* every finished body the one builder makes carries the same 17 in the same order */, CLEAN_SHINE = /\/players\/(?:hero-one|cast-one)\/[a-z_]+\.clean_orm\.webp$/;
 
 /** Pure: the longest edge this image goes up at, or Infinity. */
 export function heroMapMax(url: string | null | undefined, spare: boolean): number {

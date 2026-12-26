@@ -53,12 +53,12 @@ export function ProgramLane({ lane, dunkHref = null }: { lane: LaneSlug; dunkHre
 
 /** The page's body for what the tab holds. Pure: the tests render it for every age answer. */
 export function ProgramLaneView({ lane, state, dunkHref = null }: { lane: LaneSlug; state: LaneState; dunkHref?: string | null }) {
-  if (state === 'reading') return <StepCard testId="reading"><p className="text-white/60">Reading your results…</p></StepCard>;
+  if (state === 'reading') return <StepCard testId="reading"><p className="text-fel-white-60">Reading your results…</p></StepCard>;
   if (state.age && !linksAllowed(state.age)) {
     return (
       <div data-parent-view className="space-y-3">
         <div className="space-y-1">
-          <p {...notice('medical')} className="text-[16px] text-white/60">{DISCLAIMER}</p>
+          <p {...notice('medical')} className="text-[16px] text-fel-white-60">{DISCLAIMER}</p>
           <StopLine />
         </div>
         <ParentCard />
@@ -75,9 +75,9 @@ export function LaneBody({ lane, s, dunkHref = null }: { lane: LaneSlug; s: Scre
   if (!s.lane) {
     return (
       <StepCard testId="no-pick">
-        <p {...notice('medical')} className="text-[16px] text-white/60">{DISCLAIMER}</p>
-        <StopLine className="mt-1 text-[16px] text-white/70" />
-        <p className="mt-3 text-[16px] leading-snug text-white/80">Your screen was not finished, so there is no program pick yet. {NO_PICK_LINE}</p>
+        <p {...notice('medical')} className="text-[16px] text-fel-white-60">{DISCLAIMER}</p>
+        <StopLine className="mt-1 text-[16px] text-fel-white-70" />
+        <p className="mt-3 text-[16px] leading-snug text-fel-white-80">Your screen was not finished, so there is no program pick yet. {NO_PICK_LINE}</p>
         <Link href={RESULTS_PATH} prefetch={false} data-back-to-results className={`${quietBtn} mt-4`}>{BACK_TO_RESULTS}</Link>
       </StepCard>
     );
@@ -88,7 +88,7 @@ export function LaneBody({ lane, s, dunkHref = null }: { lane: LaneSlug; s: Scre
   return (
     <div data-lane-page={lane} className="space-y-3">
       <div className="space-y-1">
-        <p {...notice('medical')} className="text-[16px] text-white/60">{DISCLAIMER}</p>
+        <p {...notice('medical')} className="text-[16px] text-fel-white-60">{DISCLAIMER}</p>
         <StopLine />
       </div>
       <section data-lane-header className="rounded-3xl border border-fel-cyan/30 bg-fel-cyan/[0.05] p-4">
@@ -99,8 +99,8 @@ export function LaneBody({ lane, s, dunkHref = null }: { lane: LaneSlug; s: Scre
       <p data-top-flag className="px-1 text-[16px] font-bold leading-snug">
         {flag ? `Your top flag: ${flag.name.toLowerCase()}, so start with ${L.name}.` : WIN_LINE}
       </p>
-      <section data-sample-drill className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <p className="text-[16px] font-bold uppercase tracking-[0.14em] text-white/55">Free sample drill</p>
+      <section data-sample-drill className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4">
+        <p className="text-[16px] font-bold uppercase tracking-[0.14em] text-fel-white-55">Free sample drill</p>
         <p className="mt-1 text-[16px] leading-snug">{drill.cue}<EarlyTag /></p>
         <div className="mt-2"><PreviewLabel /></div>
       </section>
@@ -108,7 +108,7 @@ export function LaneBody({ lane, s, dunkHref = null }: { lane: LaneSlug; s: Scre
       {lane === 'dunking' ? <Week1Cards /> : null}
       {/* NP-1: no placeholder block. The Dunk Program link shows only where it is built (the dunking lane). */}
       {dunkHref && lane === 'dunking' ? (
-        <section data-build-dunk-section className="rounded-2xl border border-white/20 p-4">
+        <section data-build-dunk-section className="rounded-2xl border border-fel-wire-20 p-4">
           <a href={dunkHref} data-build-dunk>Build my Dunk Program</a>
         </section>
       ) : null}
@@ -121,23 +121,23 @@ export function LaneBody({ lane, s, dunkHref = null }: { lane: LaneSlug; s: Scre
 export function Week1Cards() {
   return (
     <section data-week1 className="space-y-2">
-      <h2 className="px-1 text-[16px] font-bold uppercase tracking-[0.14em] text-white/60">{WEEK1_TITLE}</h2>
+      <h2 className="px-1 text-[16px] font-bold uppercase tracking-[0.14em] text-fel-white-60">{WEEK1_TITLE}</h2>
       <ol className="space-y-2">
         {WEEK1_DUNK_DAYS.map((d) => (
-          <li key={d.day} data-week1-day={d.day} data-week1-kind={d.kind} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+          <li key={d.day} data-week1-day={d.day} data-week1-kind={d.kind} className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-3.5">
             <p className="text-[16px] font-black leading-snug">{d.day} · {d.title}</p>
             {d.blocks.length ? (
               <ul className="mt-1 space-y-1">
                 {d.blocks.map((b, i) => (
-                  <li key={`${i}-${b.name}`} className="text-[16px] leading-snug text-white/85"><b>{b.name}:</b> {b.what}</li>
+                  <li key={`${i}-${b.name}`} className="text-[16px] leading-snug text-fel-white-85"><b>{b.name}:</b> {b.what}</li>
                 ))}
               </ul>
             ) : null}
           </li>
         ))}
       </ol>
-      <p data-week1-end-set className="px-1 text-[16px] leading-snug text-white/75">{WEEK1_END_SET}</p>
-      <p data-week1-exit className="px-1 text-[16px] leading-snug text-white/75">{WEEK1_EXIT}</p>
+      <p data-week1-end-set className="px-1 text-[16px] leading-snug text-fel-white-75">{WEEK1_END_SET}</p>
+      <p data-week1-exit className="px-1 text-[16px] leading-snug text-fel-white-75">{WEEK1_EXIT}</p>
     </section>
   );
 }

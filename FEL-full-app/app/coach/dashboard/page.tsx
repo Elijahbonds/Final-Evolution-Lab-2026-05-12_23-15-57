@@ -54,10 +54,10 @@ export default async function DashboardPage() {
       <p className="mt-2 text-sm">Balance (accrued) ${(earned / 100).toFixed(2)}. Payouts are manual for now.</p>
       {/* owner call 5 (2026-10-27): the fee is read from the coach-business fee config (lib/coach-business/config.ts
           platformFeePolicy, the coach's plan) — the business dashboard's own "FEL keeps {fee}" — never a typed number */}
-      <p className="mt-1 text-sm text-white/60">FEL keeps {feeLabel}. Stripe&apos;s card fee comes out of your share.</p>
+      <p className="mt-1 text-sm text-fel-white-60">FEL keeps {feeLabel}. Stripe&apos;s card fee comes out of your share.</p>
       <ul className="mt-4 space-y-2 text-sm">
         {bookings.map((b) => (
-          <li key={b.id} className="rounded-xl border border-white/10 p-3">
+          <li key={b.id} className="rounded-xl border border-fel-wire-10 p-3">
             {b.kind} · {b.status}
             {b.painYes ? <span className="ml-2 rounded bg-red-500/30 px-2">Pain — {PAIN_LINE}</span> : null}
             {b.dueAt ? <span className="ml-2">{reviewUrgency(b.dueAt, now)}</span> : null}

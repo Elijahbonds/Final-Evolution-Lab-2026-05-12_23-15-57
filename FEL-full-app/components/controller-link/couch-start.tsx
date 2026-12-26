@@ -50,7 +50,7 @@ export function CouchStart({ modeId }: { modeId: string }) {
       href={couchHref(m)}
       data-fel-couch-start
       data-testid="couch-start"
-      className="fixed right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 flex items-center gap-1.5 rounded-full border border-fel-cyan/50 bg-black/70 px-3 py-1.5 font-mono text-xs font-bold text-fel-cyan backdrop-blur hover:bg-fel-cyan/15"
+      className="fixed right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 flex items-center gap-1.5 rounded-full border border-fel-cyan/50 bg-fel-backdrop-70 px-3 py-1.5 font-mono text-xs font-bold text-fel-cyan backdrop-blur hover:bg-fel-cyan/15"
     >
       <Users className="h-4 w-4" />
       {COUCH_START_LABEL}

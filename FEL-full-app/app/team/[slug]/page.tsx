@@ -35,7 +35,7 @@ export default async function TeamProfilePage({ params }: { params: { slug: stri
 
   return (
     <CreatorFrame signedIn={viewer.signedIn} ownerView={ownerView} title={profile.name} lede={publicProfileSpecialty(profile)}>
-      <p className="mt-6 text-xs text-white/50">
+      <p className="mt-6 text-xs text-fel-white-50">
         <Link href="/team" className="inline-flex min-h-11 min-w-11 items-center hover:text-white">Team</Link>
         <span> / {profile.name}</span>
       </p>
@@ -44,7 +44,7 @@ export default async function TeamProfilePage({ params }: { params: { slug: stri
         <ProfilePhoto name={profile.name} photoUrl={profile.photoUrl} size="lg" />
         <div>
           {bioShown ? <SectionTitle>Bio</SectionTitle> : null}
-          {bioShown ? <p className="mt-2 text-sm text-white/70">{publicProfileBio(profile)}</p> : null}
+          {bioShown ? <p className="mt-2 text-sm text-fel-white-70">{publicProfileBio(profile)}</p> : null}
           <div className="mt-4 flex flex-wrap gap-3">
             {bookHref ? (
               <Link
@@ -56,11 +56,11 @@ export default async function TeamProfilePage({ params }: { params: { slug: stri
             ) : null}
             <Link
               href={`/work-with-us?profile=${profile.slug}`}
-              className="inline-flex min-h-11 items-center rounded-md border border-white/15 px-4 py-2 text-sm font-semibold text-white/80 hover:border-white/40"
+              className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-15 px-4 py-2 text-sm font-semibold text-white/80 hover:border-white/40"
             >
               Request a quote
             </Link>
-            <Link href="/media-kit" className="inline-flex min-h-11 items-center rounded-md border border-white/15 px-4 py-2 text-sm font-semibold text-white/80 hover:border-white/40">
+            <Link href="/media-kit" className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-15 px-4 py-2 text-sm font-semibold text-white/80 hover:border-white/40">
               Media kit
             </Link>
           </div>
@@ -100,12 +100,12 @@ export default async function TeamProfilePage({ params }: { params: { slug: stri
 
       <section className="mt-10">
         <SectionTitle>Services</SectionTitle>
-        <p className="mt-1 text-base text-white/50">Prices and times are set in the coach store. Booking there is for adults (18+).</p>
+        <p className="mt-1 text-base text-fel-white-50">Prices and times are set in the coach store. Booking there is for adults (18+).</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {services.map((s) => (
-            <div key={s.id} className="rounded-xl border border-white/10 bg-[#141414] p-4">
+            <div key={s.id} className="rounded-xl border border-fel-wire-10 bg-[#141414] p-4">
               <p className="text-sm font-semibold text-white">{publicServiceName(s)}</p>
-              <p className="mt-1 text-xs text-white/50">{s.durationMinutes} min · {publicServiceDescription(s)}</p>
+              <p className="mt-1 text-xs text-fel-white-50">{s.durationMinutes} min · {publicServiceDescription(s)}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {bookHref ? (
                   <Link
@@ -117,14 +117,14 @@ export default async function TeamProfilePage({ params }: { params: { slug: stri
                 ) : null}
                 <Link
                   href={`/work-with-us?profile=${profile.slug}`}
-                  className="inline-flex min-h-11 items-center rounded-md border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/80 hover:border-white/40"
+                  className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-15 px-3 py-1.5 text-xs font-semibold text-white/80 hover:border-white/40"
                 >
                   Request a quote
                 </Link>
               </div>
             </div>
           ))}
-          {services.length === 0 ? <p className="text-sm text-white/50">No services are listed yet.</p> : null}
+          {services.length === 0 ? <p className="text-sm text-fel-white-50">No services are listed yet.</p> : null}
         </div>
       </section>
     </CreatorFrame>

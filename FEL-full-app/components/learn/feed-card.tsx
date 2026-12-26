@@ -65,9 +65,9 @@ export function FeedCard({
           style={{ color: accent, background: `${accent}18`, boxShadow: `inset 0 0 0 1px ${accent}44` }}>
           {topic.label}
         </span>
-        <span className="text-[12px] font-bold uppercase tracking-[0.16em] text-white/50 md:text-sm">{label}</span>
+        <span className="text-[12px] font-bold uppercase tracking-[0.16em] text-fel-white-50 md:text-sm">{label}</span>
         {slide.reason === 'review' && (
-          <span className="flex items-center gap-1 rounded-full bg-white/8 px-2.5 py-1 text-[12px] font-bold uppercase tracking-[0.14em] text-white/70 md:text-sm">
+          <span className="flex items-center gap-1 rounded-full bg-white/8 px-2.5 py-1 text-[12px] font-bold uppercase tracking-[0.14em] text-fel-white-70 md:text-sm">
             <Repeat2 className="h-3.5 w-3.5" /> Review
           </span>
         )}
@@ -172,7 +172,7 @@ function QuizBody({ card, picked, focus, onPick, accent }: {
                 outlineOffset: 2,
               }}
             >
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/10 font-mono text-[13px] md:h-9 md:w-9 md:text-base">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-fel-wash-10 font-mono text-[13px] md:h-9 md:w-9 md:text-base">
                 {tone === 'right' ? <Check className="h-4 w-4 text-[#3DDC97]" /> : tone === 'wrong' ? <X className="h-4 w-4 text-[#FF6A5B]" /> : display + 1}
               </span>
               <span>{card.options[authored]}</span>
@@ -186,7 +186,7 @@ function QuizBody({ card, picked, focus, onPick, accent }: {
             <p className="text-[clamp(1rem,1.8vw,1.35rem)] font-black" style={{ color: right ? '#3DDC97' : '#FF6A5B' }}>
               {right ? 'Right!' : 'Not quite — it comes back for review.'}
             </p>
-            <p className="mt-1 text-[clamp(0.95rem,1.7vw,1.3rem)] leading-snug text-white/80">{card.why}</p>
+            <p className="mt-1 text-[clamp(0.95rem,1.7vw,1.3rem)] leading-snug text-fel-white-80">{card.why}</p>
           </div>
         )}
       </div>

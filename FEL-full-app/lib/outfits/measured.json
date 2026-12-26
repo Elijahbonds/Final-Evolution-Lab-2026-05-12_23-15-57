@@ -57,26 +57,26 @@
   "adventurer_first": {
    "male": {
     "desktop": {
-     "tris": 15232,
-     "draws": 3,
-     "textureMB": 0
+     "tris": 16427,
+     "draws": 1,
+     "textureMB": 47.88
     },
     "mobile": {
-     "tris": 13362,
-     "draws": 3,
-     "textureMB": 0
+     "tris": 16427,
+     "draws": 1,
+     "textureMB": 3.99
     }
    },
    "female": {
     "desktop": {
-     "tris": 14480,
+     "tris": 16438,
      "draws": 1,
-     "textureMB": 0
+     "textureMB": 47.88
     },
     "mobile": {
-     "tris": 12830,
+     "tris": 16438,
      "draws": 1,
-     "textureMB": 0
+     "textureMB": 3.99
     }
    }
   },
@@ -135,18 +135,18 @@
  },
  "clip": {
   "male": {
-   "starter_kit": 0.00005,
-   "athletic_first": 0.00001,
-   "adventurer_first": 0.00003,
+   "starter_kit": 5e-05,
+   "athletic_first": 1e-05,
+   "adventurer_first": 3e-05,
    "fighter_first": 0.00067,
    "streetwear_first": 0
   },
   "female": {
    "starter_kit": 0.00012,
-   "athletic_first": 0.00001,
-   "adventurer_first": 0.00004,
+   "athletic_first": 1e-05,
+   "adventurer_first": 4e-05,
    "fighter_first": 0.00078,
-   "streetwear_first": 0.00003
+   "streetwear_first": 3e-05
   }
  }
 }

@@ -37,23 +37,23 @@ export function LcClosetShelf() {
   return (
     <section className="mx-auto max-w-3xl px-4 pb-8 pt-4 text-white" data-testid="lc-closet-shelf">
       <h2 className="flex items-center gap-2 text-sm font-bold"><FlaskConical className="h-4 w-4 text-fel-cyan" aria-hidden />Lab Credits shelf</h2>
-      <p className="mt-1 text-[12px] text-white/60">Looks you earn with Lab Credits from play. Never sold for coins or money. You have {data.lc.toLocaleString('en-US')} Lab Credits.</p>
+      <p className="mt-1 text-[12px] text-fel-white-60">Looks you earn with Lab Credits from play. Never sold for coins or money. You have {data.lc.toLocaleString('en-US')} Lab Credits.</p>
       <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {data.shelf.map((i) => {
           const owned = data.owned.includes(i.itemId);
           return (
-            <li key={i.itemId} className="rounded-xl border border-white/10 bg-white/[0.03] p-2.5" data-item={i.itemId}>
+            <li key={i.itemId} className="rounded-xl border border-fel-wire-10 bg-white/[0.03] p-2.5" data-item={i.itemId}>
               <span className="block h-1.5 w-8 rounded-full" style={{ background: i.accent }} aria-hidden />
-              <p className="mt-2 text-[13px] font-semibold text-white/90">{i.name}</p>
+              <p className="mt-2 text-[13px] font-semibold text-fel-white-90">{i.name}</p>
               <button type="button" disabled={owned || busy !== null} onClick={() => { void buy(i.itemId); }}
-                className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md border border-white/20 text-[12px] font-bold disabled:opacity-60">
+                className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md border border-fel-wire-20 text-[12px] font-bold disabled:opacity-60">
                 {owned ? <><Check className="h-3.5 w-3.5" aria-hidden /> Owned</> : busy === i.itemId ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <>{i.lc} Lab Credits</>}
               </button>
             </li>
           );
         })}
       </ul>
-      {note && <p className="mt-2 text-[12px] text-white/70" role="status">{note}</p>}
+      {note && <p className="mt-2 text-[12px] text-fel-white-70" role="status">{note}</p>}
     </section>
   );
 }

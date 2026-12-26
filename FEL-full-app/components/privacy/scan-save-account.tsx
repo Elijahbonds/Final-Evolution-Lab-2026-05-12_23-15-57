@@ -41,7 +41,7 @@ export function ScanSaveAccountPanel(props: {
   onDelete: () => void;
 }) {
   return (
-    <section className="rounded-xl border border-white/10 bg-white/[0.02] p-5" data-testid="scan-save-account">
+    <section className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-5" data-testid="scan-save-account">
       <h2 className="fel-heading text-[20px] font-bold text-white">Jump numbers</h2>
       <label className={`mt-3 flex min-h-11 cursor-pointer items-start gap-3 ${lineSize(SCAN_SAVE_CONSENT_TEXT, 'text-sm')} text-white/80`}>
         <input
@@ -53,7 +53,7 @@ export function ScanSaveAccountPanel(props: {
           className="peer sr-only"
         />
         {/* EVERY-SCREEN P8: the real checkbox is above (named by this label's words); this is its picture */}
-        <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[12px] peer-focus-visible:ring-2 peer-focus-visible:ring-fel-cyan ${props.optedIn ? 'border-fel-cyan bg-fel-cyan/20 text-fel-cyan' : 'border-white/30'} ${props.busy ? 'opacity-50' : ''}`}>{props.optedIn ? '✓' : ''}</span>
+        <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[12px] peer-focus-visible:ring-2 peer-focus-visible:ring-fel-cyan ${props.optedIn ? 'border-fel-cyan bg-fel-cyan/20 text-fel-cyan' : 'border-fel-wire-30'} ${props.busy ? 'opacity-50' : ''}`}>{props.optedIn ? '✓' : ''}</span>
         <span>{SCAN_SAVE_CONSENT_TEXT}</span>
       </label>
       {!props.optedIn && props.hasSaved ? (
@@ -69,9 +69,9 @@ export function ScanSaveAccountPanel(props: {
       ) : null}
       {props.note ? <p className={`mt-2 ${lineSize(props.note, 'text-xs')} text-white/60`}>{props.note}</p> : null}
       {props.visible && props.items.length > 0 ? (
-        <ul className="mt-4 space-y-2 text-xs text-white/70">
+        <ul className="mt-4 space-y-2 text-xs text-fel-white-70">
           {props.items.map((item) => (
-            <li key={item.id} className="rounded-lg border border-white/10 px-3 py-2">
+            <li key={item.id} className="rounded-lg border border-fel-wire-10 px-3 py-2">
               <span className="font-bold text-white">{item.kind === 'prove_it' ? 'Prove It' : item.kind === 'rescreen' ? 'Re-screen' : 'Jump'}</span>
               {' · '}
               <LocalTime at={item.at} />

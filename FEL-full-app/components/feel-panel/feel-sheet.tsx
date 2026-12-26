@@ -43,7 +43,7 @@ export function FeelSheet(p: FeelSheetProps) {
       <>
         {chip}
         <button type="button" data-testid="feel-tab" onClick={() => p.onOpen(true)} aria-label="Open the feel panel"
-          className={`fixed left-0 top-1/2 z-[95] -translate-y-1/2 rounded-r-lg border border-l-0 px-1.5 py-3 font-mono text-[12px] font-bold uppercase tracking-[0.2em] [writing-mode:vertical-rl] ${state.active ? 'border-amber-300/70 bg-amber-400/90 text-black' : 'border-white/25 bg-black/70 text-white/80'}`}>
+          className={`fixed left-0 top-1/2 z-[95] -translate-y-1/2 rounded-r-lg border border-l-0 px-1.5 py-3 font-mono text-[12px] font-bold uppercase tracking-[0.2em] [writing-mode:vertical-rl] ${state.active ? 'border-amber-300/70 bg-amber-400/90 text-black' : 'border-fel-wire-25 bg-fel-backdrop-70 text-fel-white-80'}`}>
           FEEL
         </button>
       </>
@@ -63,14 +63,14 @@ export function FeelSheet(p: FeelSheetProps) {
       {chip}
       <div data-testid="feel-sheet" role="dialog" aria-modal="false" aria-label="Feel panel" onKeyDown={keep} onKeyUp={keep}
         onPointerDown={keep} onTouchStart={keep}
-        className="fixed inset-x-0 bottom-0 z-[96] mx-auto flex max-h-[72vh] w-full max-w-[520px] flex-col rounded-t-2xl border border-white/15 bg-[#0B0F17]/95 pb-[env(safe-area-inset-bottom)] text-white shadow-2xl backdrop-blur">
-        <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-          <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-white/90">Feel panel</span>
-          <span className="font-mono text-[12px] uppercase tracking-[0.14em] text-white/50">{knobs.length} knobs · {count} changed</span>
+        className="fixed inset-x-0 bottom-0 z-[96] mx-auto flex max-h-[72vh] w-full max-w-[520px] flex-col rounded-t-2xl border border-fel-wire-15 bg-[#0B0F17]/95 pb-[env(safe-area-inset-bottom)] text-white shadow-2xl backdrop-blur">
+        <div className="flex items-center gap-2 border-b border-fel-wire-10 px-4 py-3">
+          <span className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-fel-white-90">Feel panel</span>
+          <span className="font-mono text-[12px] uppercase tracking-[0.14em] text-fel-white-50">{knobs.length} knobs · {count} changed</span>
           <button type="button" data-testid="feel-close" onClick={() => p.onOpen(false)} aria-label="Close the feel panel"
-            className="ml-auto rounded-full border border-white/20 px-3 py-1 text-xs text-white/80">Close</button>
+            className="ml-auto rounded-full border border-fel-wire-20 px-3 py-1 text-xs text-fel-white-80">Close</button>
         </div>
-        <p data-testid="feel-status" className={`px-4 py-2 text-[12px] leading-snug ${state.active ? 'bg-amber-400/15 text-amber-200' : 'text-white/60'}`}>
+        <p data-testid="feel-status" className={`px-4 py-2 text-[12px] leading-snug ${state.active ? 'bg-amber-400/15 text-amber-200' : 'text-fel-white-60'}`}>
           {status}
           {!state.active && p.playtestHref && (
             <> <a data-testid="feel-playtest-link" href={p.playtestHref} className="font-semibold text-fel-cyan underline">Restart as a playtest run</a></>
@@ -79,29 +79,29 @@ export function FeelSheet(p: FeelSheetProps) {
         <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-2">
           {groups.map((g) => (
             <section key={g} className="pt-2">
-              <h3 className="pb-1 font-mono text-[12px] uppercase tracking-[0.16em] text-white/50">{g}</h3>
+              <h3 className="pb-1 font-mono text-[12px] uppercase tracking-[0.16em] text-fel-white-50">{g}</h3>
               {knobs.filter((k) => k.group === g).map((k) => {
                 const has = Object.prototype.hasOwnProperty.call(state.values, k.id);
                 const cur = has ? state.values[k.id] : k.def;
                 return (
-                  <div key={k.id} data-testid={`feel-row-${k.id}`} className="border-b border-white/5 py-2">
+                  <div key={k.id} data-testid={`feel-row-${k.id}`} className="border-b border-fel-wire-5 py-2">
                     <div className="flex items-baseline gap-2">
-                      <span className="text-[13px] font-semibold text-white/90">{k.label}</span>
-                      <span data-testid={`feel-cur-${k.id}`} className={`ml-auto font-mono text-[13px] ${has ? 'text-amber-300' : 'text-white/80'}`}>{fmt(k, cur)}</span>
+                      <span className="text-[13px] font-semibold text-fel-white-90">{k.label}</span>
+                      <span data-testid={`feel-cur-${k.id}`} className={`ml-auto font-mono text-[13px] ${has ? 'text-amber-300' : 'text-fel-white-80'}`}>{fmt(k, cur)}</span>
                     </div>
                     <div className="flex items-center gap-2 pt-1">
-                      <span className="font-mono text-[12px] text-white/50">{k.id}</span>
-                      <span data-testid={`feel-def-${k.id}`} className="ml-auto font-mono text-[12px] text-white/50">default {fmt(k, k.def)}</span>
+                      <span className="font-mono text-[12px] text-fel-white-50">{k.id}</span>
+                      <span data-testid={`feel-def-${k.id}`} className="ml-auto font-mono text-[12px] text-fel-white-50">default {fmt(k, k.def)}</span>
                     </div>
                     <div className="flex items-center gap-2 pt-1">
-                      <span className="w-10 text-right font-mono text-[12px] text-white/50">{k.min}</span>
+                      <span className="w-10 text-right font-mono text-[12px] text-fel-white-50">{k.min}</span>
                       <input type="range" aria-label={k.label} data-testid={`feel-slider-${k.id}`}
                         min={k.min} max={k.max} step={k.step} value={cur}
                         onChange={(e) => p.onSet(k.id, Number(e.currentTarget.value))}
                         className={`h-8 flex-1 ${has ? 'accent-amber-400' : 'accent-slate-400'}`} />
-                      <span className="w-10 font-mono text-[12px] text-white/50">{k.max}</span>
+                      <span className="w-10 font-mono text-[12px] text-fel-white-50">{k.max}</span>
                       <button type="button" data-testid={`feel-reset-${k.id}`} onClick={() => p.onReset(k.id)} disabled={!has}
-                        className="rounded-md border border-white/20 px-2 py-1 text-[12px] text-white/80 disabled:opacity-30">Reset</button>
+                        className="rounded-md border border-fel-wire-20 px-2 py-1 text-[12px] text-fel-white-80 disabled:opacity-30">Reset</button>
                     </div>
                   </div>
                 );
@@ -109,9 +109,9 @@ export function FeelSheet(p: FeelSheetProps) {
             </section>
           ))}
         </div>
-        <div className="flex gap-2 border-t border-white/10 px-4 py-3">
+        <div className="flex gap-2 border-t border-fel-wire-10 px-4 py-3">
           <button type="button" data-testid="feel-reset-all" onClick={p.onResetAll} disabled={count === 0}
-            className="flex-1 rounded-lg border border-white/20 py-2 text-sm text-white/85 disabled:opacity-30">Reset all</button>
+            className="flex-1 rounded-lg border border-fel-wire-20 py-2 text-sm text-fel-white-85 disabled:opacity-30">Reset all</button>
           <button type="button" data-testid="feel-copy" onClick={p.onCopy}
             className="flex-1 rounded-lg border border-fel-cyan/50 bg-fel-cyan/10 py-2 text-sm font-semibold text-fel-cyan">
             {p.copied ? 'Copied' : 'Copy values'}

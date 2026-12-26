@@ -148,7 +148,7 @@ export default function RenderCheck() {
   return (
     <div className="relative h-screen w-screen bg-black">
       <canvas ref={canvasRef} className="h-full w-full outline-none" />
-      <div className="absolute left-4 top-4 flex flex-col gap-3 rounded-lg bg-black/70 p-4 font-mono text-xs text-white backdrop-blur">
+      <div className="absolute left-4 top-4 flex flex-col gap-3 rounded-lg bg-fel-backdrop-70 p-4 font-mono text-xs text-white backdrop-blur">
         <div className="text-fel-cyan">RENDER CHECK · {backend}</div>
         <div className="text-[#ffd75e]">clip: {clip}</div>
         <label className="flex items-center gap-2">
@@ -162,11 +162,11 @@ export default function RenderCheck() {
         <select
           value={mood}
           onChange={(e) => setMood(e.target.value as VenueMood)}
-          className="rounded bg-black/60 p-1 text-white"
+          className="rounded bg-fel-backdrop-60 p-1 text-white"
         >
           {MOOD_KEYS.map((k) => <option key={k} value={k}>{k}</option>)}
         </select>
-        <div className="max-w-[190px] text-[12px] leading-relaxed text-white/60">
+        <div className="max-w-[190px] text-[12px] leading-relaxed text-fel-white-60">
           metallic → left to right · roughness → bottom to top. With IBL off the
           metallic (right) columns should go flat and lifeless.
         </div>

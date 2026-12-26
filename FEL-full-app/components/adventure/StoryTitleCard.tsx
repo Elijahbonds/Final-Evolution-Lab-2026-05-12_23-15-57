@@ -40,7 +40,7 @@ export function StoryTitleCard({ kicker, line, title, ready, word, back, err, on
       style={{ background: 'radial-gradient(ellipse at 50% 38%, rgba(0,229,255,0.14) 0%, rgba(0,0,0,0) 62%), linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.82) 100%)' }}
       data-testid="adventure-title-card">
       <div className="flex w-full max-w-md flex-col items-center gap-3 text-center">
-        <p className="text-[12px] font-bold tracking-[0.4em] text-white/55">{kicker}</p>
+        <p className="text-[12px] font-bold tracking-[0.4em] text-fel-white-55">{kicker}</p>
         <p className={`text-[12px] font-bold tracking-[0.25em] text-fel-cyan ${showLine ? '' : 'sr-only'}`} data-testid="adventure-start-title">{line}</p>
         {title && (
           <h2 className="font-display text-3xl font-black uppercase leading-tight tracking-wide text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)] sm:text-4xl"
@@ -54,7 +54,7 @@ export function StoryTitleCard({ kicker, line, title, ready, word, back, err, on
         <div className="flex items-center gap-3">
           {back}
           <button type="button" onClick={(e) => { e.currentTarget.blur(); setOpen((v) => !v); }} aria-expanded={open} data-testid="adventure-controls-toggle"
-            className="min-h-[44px] rounded border border-white/20 px-4 py-2 text-[12px] font-bold tracking-wide text-white/80">
+            className="min-h-[44px] rounded border border-fel-wire-20 px-4 py-2 text-[12px] font-bold tracking-wide text-fel-white-80">
             {open ? 'HIDE CONTROLS' : 'CONTROLS'}
           </button>
         </div>

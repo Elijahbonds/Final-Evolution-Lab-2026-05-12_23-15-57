@@ -78,7 +78,7 @@ export function SessionHome({ serverVerified, optedIn }: { serverVerified: boole
       <Title>Court session</Title>
       {/* COACH-WORDS (2026-11-12): privacy wording, unchanged word for word (the same text, the same order); each line is
           marked as an approved privacy notice */}
-      <p className="mt-2 text-base text-white/70">
+      <p className="mt-2 text-base text-fel-white-70">
         <span {...notice('privacy')}>{COURT_NAMES_LINE}</span>{' '}
         {optedIn
           ? <span {...notice('privacy')}>{COURT_NUMBERS_KEPT_LINE}</span>
@@ -108,7 +108,7 @@ export function SessionHome({ serverVerified, optedIn }: { serverVerified: boole
                   while (next.length < n) next.push({ name: '', claimed: 'unknown' });
                   return next;
                 })}
-                className="min-h-12 min-w-12 rounded-lg border border-white/20 text-base font-bold"
+                className="min-h-12 min-w-12 rounded-lg border border-fel-wire-20 text-base font-bold"
                 style={{ background: rows.length === n ? '#00E5FF' : 'transparent', color: rows.length === n ? '#000' : '#fff' }}
               >
                 {n}
@@ -121,7 +121,7 @@ export function SessionHome({ serverVerified, optedIn }: { serverVerified: boole
                 key={n}
                 type="button"
                 onClick={() => setDunksEach(n)}
-                className="min-h-12 min-w-12 rounded-lg border border-white/20 text-base font-bold"
+                className="min-h-12 min-w-12 rounded-lg border border-fel-wire-20 text-base font-bold"
                 style={{ background: dunksEach === n ? '#FF2D95' : 'transparent', color: dunksEach === n ? '#000' : '#fff' }}
               >
                 {n} dunks
@@ -130,15 +130,15 @@ export function SessionHome({ serverVerified, optedIn }: { serverVerified: boole
           </div>
           <div className="mt-4 space-y-3">
             {rows.map((row, i) => (
-              <div key={i} className="rounded-xl border border-white/10 p-3">
-                <label className="text-sm text-white/70" htmlFor={`coach-name-${i}`}>Name or nickname</label>
+              <div key={i} className="rounded-xl border border-fel-wire-10 p-3">
+                <label className="text-sm text-fel-white-70" htmlFor={`coach-name-${i}`}>Name or nickname</label>
                 <input
                   id={`coach-name-${i}`}
                   value={row.name}
                   maxLength={40}
                   autoComplete="off"
                   onChange={(e) => setRows((prev) => prev.map((r, j) => j === i ? { ...r, name: e.target.value } : r))}
-                  className="mt-1 min-h-12 w-full rounded-lg border border-white/20 bg-black px-3 text-base"
+                  className="mt-1 min-h-12 w-full rounded-lg border border-fel-wire-20 bg-black px-3 text-base"
                 />
                 <div className="mt-2 flex flex-wrap gap-2">
                   {CLAIMS.map((c) => (
@@ -146,13 +146,13 @@ export function SessionHome({ serverVerified, optedIn }: { serverVerified: boole
                       key={c.id}
                       type="button"
                       onClick={() => { setBlocked(false); setRows((prev) => prev.map((r, j) => j === i ? { ...r, claimed: c.id } : r)); }}
-                      className="min-h-12 rounded-lg border border-white/20 px-3 text-base"
+                      className="min-h-12 rounded-lg border border-fel-wire-20 px-3 text-base"
                       style={{ background: row.claimed === c.id ? '#00FF9D' : 'transparent', color: row.claimed === c.id ? '#000' : '#fff' }}
                     >
                       {c.label}
                     </button>
                   ))}
-                  <button type="button" onClick={() => setBlocked(true)} className="min-h-12 rounded-lg border border-white/20 px-3 text-base">
+                  <button type="button" onClick={() => setBlocked(true)} className="min-h-12 rounded-lg border border-fel-wire-20 px-3 text-base">
                     Under 13
                   </button>
                 </div>
@@ -167,20 +167,20 @@ export function SessionHome({ serverVerified, optedIn }: { serverVerified: boole
             <button type="button" disabled={!ready} onClick={beginTrain} className="min-h-14 rounded-xl bg-fel-cyan text-xl font-black text-black disabled:opacity-40">
               Start training
             </button>
-            <button type="button" onClick={() => setMode('home')} className="min-h-12 text-base text-white/70">Back</button>
+            <button type="button" onClick={() => setMode('home')} className="min-h-12 text-base text-fel-white-70">Back</button>
           </div>
         </div>
       )}
 
       {mode === 'train' && (
         <div className="mt-6">
-          <p className="text-sm text-white/60">{PROGRAM_LANES_HEADER}</p>
+          <p className="text-sm text-fel-white-60">{PROGRAM_LANES_HEADER}</p>
           {hurt == null && (
             <div className="mt-4">
               <p className="text-xl font-bold">Does anything hurt?</p>
               <div className="mt-3 grid gap-2">
-                <button type="button" className="min-h-12 rounded-lg border border-white/20 text-base" onClick={() => setHurt(false)}>No, nothing hurts</button>
-                <button type="button" className="min-h-12 rounded-lg border border-white/20 text-base" onClick={() => setHurt(true)}>Yes — stop</button>
+                <button type="button" className="min-h-12 rounded-lg border border-fel-wire-20 text-base" onClick={() => setHurt(false)}>No, nothing hurts</button>
+                <button type="button" className="min-h-12 rounded-lg border border-fel-wire-20 text-base" onClick={() => setHurt(true)}>Yes — stop</button>
               </div>
             </div>
           )}
@@ -190,18 +190,18 @@ export function SessionHome({ serverVerified, optedIn }: { serverVerified: boole
           {hurt === false && !lane && (
             <div className="mt-4 grid gap-2">
               {DRILL_CARDS.map((d) => (
-                <button key={d.lane} type="button" onClick={() => setLane(d.lane)} className="min-h-14 rounded-xl border border-white/15 px-4 text-left text-xl font-bold">
+                <button key={d.lane} type="button" onClick={() => setLane(d.lane)} className="min-h-14 rounded-xl border border-fel-wire-15 px-4 text-left text-xl font-bold">
                   {d.name}
                 </button>
               ))}
             </div>
           )}
           {hurt === false && card && (
-            <div className="mt-4 rounded-xl border border-white/10 p-4">
-              <label className="text-sm text-white/70" htmlFor="train-athlete">Athlete</label>
+            <div className="mt-4 rounded-xl border border-fel-wire-10 p-4">
+              <label className="text-sm text-fel-white-70" htmlFor="train-athlete">Athlete</label>
               <select
                 id="train-athlete"
-                className="mt-1 min-h-12 w-full rounded-lg border border-white/20 bg-black px-3 text-base"
+                className="mt-1 min-h-12 w-full rounded-lg border border-fel-wire-20 bg-black px-3 text-base"
                 value={athleteId ?? athletes[0]?.id ?? ''}
                 onChange={(e) => setAthleteId(e.target.value)}
               >
@@ -239,7 +239,7 @@ export function SessionHome({ serverVerified, optedIn }: { serverVerified: boole
               )}
             </div>
           )}
-          <button type="button" onClick={finish} className="mt-6 min-h-12 rounded-lg border border-white/20 px-4 text-base font-bold">
+          <button type="button" onClick={finish} className="mt-6 min-h-12 rounded-lg border border-fel-wire-20 px-4 text-base font-bold">
             End session
           </button>
         </div>

@@ -101,7 +101,7 @@ export function BreathPacer({ spec, elapsedSec, size = 'md', reducedMotion, capt
       {captions && (
         <div className="text-center leading-tight">
           <div className="text-sm font-medium text-fel-cyan" data-pacer-caption aria-live={liveCaption ? 'polite' : undefined}>{view.caption}</div>
-          {round && <div className="text-[12px] text-white/50" data-pacer-round>{round}</div>}
+          {round && <div className="text-[12px] text-fel-white-50" data-pacer-round>{round}</div>}
         </div>
       )}
     </div>

@@ -35,7 +35,7 @@ export function WarmupHarness({ ctx, day, ready }: { ctx: string; day: string; r
   const row = (k: 'ctx' | 'day' | 'ready', vals: readonly string[], cur: string) => (
     <div className="flex flex-wrap gap-1 text-xs">
       <span className="text-white/40 w-12">{k}</span>
-      {vals.map((v) => <Link key={v} href={href(k, v)} className={`rounded border px-2 py-0.5 ${v === cur ? 'border-fel-cyan/50 text-fel-cyan' : 'border-white/10 text-white/60'}`}>{v}</Link>)}
+      {vals.map((v) => <Link key={v} href={href(k, v)} className={`rounded border px-2 py-0.5 ${v === cur ? 'border-fel-cyan/50 text-fel-cyan' : 'border-fel-wire-10 text-white/60'}`}>{v}</Link>)}
     </div>
   );
   return (

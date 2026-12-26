@@ -13,7 +13,7 @@ export function DevUiDemo() {
     <div className="flex flex-wrap items-center gap-4">
       <SegmentedTabs label="Range" value={seg} onChange={setSeg}
         items={[{ id: 'today', label: 'Today' }, { id: 'week', label: 'Week' }, { id: 'all', label: 'All time' }]} />
-      <button type="button" className={`fel-press min-h-11 rounded-full border border-white/15 px-5 text-white ${TYPE.label}`}
+      <button type="button" className={`fel-press min-h-11 rounded-full border border-fel-wire-15 px-5 text-white ${TYPE.label}`}
         onClick={() => felToast('Drill saved', { tone: 'success', description: '+20 Lab Credits' })}>
         Show a toast
       </button>

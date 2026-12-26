@@ -22,9 +22,18 @@ describe('token ratchet: colours through the tokens, hand-made colours only fall
     expect(tokenShare({ hex: 0, arbitrary: 1, alpha: 2, token: 1 })).toBe(25);
   });
 
-  it('the token share may only rise (13.2 % at the audit, 23.7 % on 2026-12-26)', () => {
+  // Q2, owner 2026-12-26 ("Yes, exact-match tokens"): the see-through scale (lib/design/tokens.ts SEE_THROUGH) is fel-*, so
+  // its classes count as tokens BY THE SAME PATTERN as before; the counter's definition did not change. A white / black
+  // alpha written by hand still counts as hand-made, whether or not a step exists for it.
+  it('a see-through token is a token; a white / black alpha written by hand is still hand-made (controls)', () => {
+    expect(countTokens('<p className="text-fel-white-60 bg-fel-wash-5 border-fel-wire-10 hover:bg-fel-backdrop-60">')).toEqual({ hex: 0, arbitrary: 0, alpha: 0, token: 4 });
+    expect(countTokens('<p className="text-white/60 bg-white/5 border-white/10 hover:bg-black/60">')).toEqual({ hex: 0, arbitrary: 0, alpha: 4, token: 0 });
+    expect(countTokens('<p className="text-white/45 border-white/12 bg-black/85">')).toEqual({ hex: 0, arbitrary: 0, alpha: 3, token: 0 });   // no step: stays hand-made
+  });
+
+  it('the token share may only rise (13.2 % at the audit, 23.8 % after the exact hex matches, 69.5 % after the see-through scale, all 2026-12-26)', () => {
     expect(tokenShare(now.total)).toBeGreaterThanOrEqual(tokenShare(was.total) - 1e-9);
-    expect(tokenShare(was.total)).toBeGreaterThan(23.5);
+    expect(tokenShare(was.total)).toBeGreaterThan(69);
   });
 
   it('hex literals, arbitrary colour classes and white/black alpha classes may each only fall', () => {
@@ -46,6 +55,6 @@ describe('token ratchet: colours through the tokens, hand-made colours only fall
   it('the saved baseline is never above the 2026-12-26 measurement', () => {
     expect(was.total.hex).toBeLessThanOrEqual(3461);
     expect(was.total.arbitrary).toBeLessThanOrEqual(1482);
-    expect(was.total.alpha).toBeLessThanOrEqual(5448);
+    expect(was.total.alpha).toBeLessThanOrEqual(1295);   // 5448 before the see-through scale (owner 2026-12-26)
   });
 });

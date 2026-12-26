@@ -38,12 +38,12 @@ export function AvatarDemo({ clip }: { clip: string | null }) {
         <ExerciseStage view="demo" clip={clip ?? STILL_DEMO_CLIP} hold={still ? 0 : null} muscles={NO_MUSCLES} side="front" onState={setState} />
       </div>
       {state !== 'ready' && (
-        <p className="absolute inset-0 flex items-center justify-center px-4 text-center text-[14px] text-white/50" role="status">
+        <p className="absolute inset-0 flex items-center justify-center px-4 text-center text-[14px] text-fel-white-50" role="status">
           {state === 'failed' ? '3D couldn’t load here. The drill is the lines on this page.' : 'Loading the demo…'}
         </p>
       )}
       {state === 'ready' && (
-        <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[12px] font-bold tracking-wider text-fel-cyan" data-avatar-badge>
+        <span className="pointer-events-none absolute left-2 top-2 rounded bg-fel-backdrop-60 px-2 py-0.5 text-[12px] font-bold tracking-wider text-fel-cyan" data-avatar-badge>
           {still ? `YOUR ATHLETE · ${DEMO_COMING.toUpperCase()}` : 'YOUR ATHLETE'}
         </span>
       )}

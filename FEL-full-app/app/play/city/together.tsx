@@ -35,7 +35,7 @@ export function TogetherChips({ on }: { on: boolean }) {
     <div aria-hidden className="pointer-events-none absolute inset-0 z-[5]">
       {chips.map((c) => (
         <span key={c.peer} data-testid="city-friend-chip" style={{ left: c.x, top: c.y }}
-          className="absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-full bg-black/70 px-2 py-0.5 text-xs font-bold text-fel-them">{c.name}</span>
+          className="absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-full bg-fel-backdrop-70 px-2 py-0.5 text-xs font-bold text-fel-them">{c.name}</span>
       ))}
     </div>
   );
@@ -90,13 +90,13 @@ export function TogetherDoorLines({ on, spotId, at, party }: { on: boolean; spot
   return (
     <>
       {here.length > 0 && (
-        <p data-testid="city-bench" className="text-sm text-white/80">
+        <p data-testid="city-bench" className="text-sm text-fel-white-80">
           {`At the bench: ${list(here)}. `}{isHost(party) ? 'Play with your party seats you and them.' : `${host?.name ?? 'Your host'} starts the run.`}
         </p>
       )}
-      {playing.length > 0 && <p data-testid="city-playing-now" className="text-sm text-white/80">{`${list(playing.map((p) => p.name))} ${playing.length > 1 ? 'are' : 'is'} playing now.`}</p>}
+      {playing.length > 0 && <p data-testid="city-playing-now" className="text-sm text-fel-white-80">{`${list(playing.map((p) => p.name))} ${playing.length > 1 ? 'are' : 'is'} playing now.`}</p>}
       {offer && (
-        <button type="button" data-testid="city-watch" onClick={watch} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/30 px-4 text-base font-bold text-white">
+        <button type="button" data-testid="city-watch" onClick={watch} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-fel-wire-30 px-4 text-base font-bold text-white">
           <Eye aria-hidden className="h-4 w-4" /> Watch {offer.title}
         </button>
       )}
@@ -119,13 +119,13 @@ export function TogetherPortalLines({ on, portals, party }: { on: boolean; porta
         const hrefs = madeHrefs(p.token, made, party.you, `w${made.id.slice(0, 6)}${(party.you ?? '').slice(-4)}`);
         return (
           <div key={p.token} data-testid="city-made-room" className="flex flex-col gap-1">
-            <p className="text-sm text-white/80">{`${list(names)} ${names.length > 1 ? 'are' : 'is'} playing ${p.title} now.`}</p>
+            <p className="text-sm text-fel-white-80">{`${list(names)} ${names.length > 1 ? 'are' : 'is'} playing ${p.title} now.`}</p>
             {hrefs ? (
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" data-testid="city-made-join" onClick={() => { if (hrefs.join) router.push(hrefs.join); else if (p.def && p.ver) t?.joinMade(p.def, p.ver); }} className="min-h-[44px] rounded-xl bg-fel-them px-2 text-sm font-bold text-black">Join</button>
-                <button type="button" data-testid="city-made-watch" onClick={() => router.push(hrefs.watch)} className="min-h-[44px] rounded-xl border border-white/30 px-2 text-sm font-bold">Watch</button>
+                <button type="button" data-testid="city-made-watch" onClick={() => router.push(hrefs.watch)} className="min-h-[44px] rounded-xl border border-fel-wire-30 px-2 text-sm font-bold">Watch</button>
               </div>
-            ) : <p data-testid="city-made-soon" className="text-sm text-white/60">Joining and watching made games online opens soon. Practice only: no session, no pay.</p>}
+            ) : <p data-testid="city-made-soon" className="text-sm text-fel-white-60">Joining and watching made games online opens soon. Practice only: no session, no pay.</p>}
           </div>
         );
       })}

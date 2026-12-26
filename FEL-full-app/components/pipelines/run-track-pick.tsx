@@ -16,11 +16,11 @@ export function RunTrackPick({ trackId, title }: { trackId: string; title: strin
       {isThis ? (
         <>
           <span className="flex-1 truncate text-fel-cyan">Plays under your games and board runs</span>
-          <button type="button" onClick={() => pick(null)} className="rounded-lg bg-white/5 px-2 py-1 text-white/70 hover:bg-white/10">Clear</button>
+          <button type="button" onClick={() => pick(null)} className="rounded-lg bg-fel-wash-5 px-2 py-1 text-fel-white-70 hover:bg-fel-wash-10">Clear</button>
         </>
       ) : (
         <button type="button" onClick={() => pick(trackId)} aria-label={`Play ${title} under my games`}
-          className="w-full rounded-lg bg-white/5 py-1.5 text-white/80 hover:bg-white/10">
+          className="w-full rounded-lg bg-fel-wash-5 py-1.5 text-fel-white-80 hover:bg-fel-wash-10">
           Play this under my games{pinned ? ' (replaces your pick)' : ''}
         </button>
       )}
