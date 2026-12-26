@@ -117,7 +117,7 @@ const sm = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.m
 export const hairColourKey = (h: ResolvedHair): string => JSON.stringify([h.colour, h.colour2, h.tone, h.accColour, h.beardColour, h.skin, h.style]);
 
 /** The library's Streaks: light bands down the lengths, dark at the roots. By where the hair hangs, not strand by strand: where strands cross, one dark and one light, it came out in patches. */
-const streakAt = (x: number, y: number, z: number, top: number, ear: number): number => { const a = Math.atan2(x, z); return sm(0.0, 0.7, Math.sin(a * 8 + 0.9 * Math.sin(a * 3 + 1))) * (1 - sm(ear + 0.012, top - 0.012, y)); };
+const streakAt = (x: number, y: number, z: number, top: number, ear: number): number => { const a = Math.atan2(x, z); return sm(-0.45, 0.85, Math.sin(a * 6 + 0.9 * Math.sin(a * 3 + 1))) * (1 - sm(ear - 0.06, top - 0.04, y)); };
 /**
  * Every vertex's colour (RGBA, 0..1): its kind's colour — the hair (with the second colour where the tone puts it), the
  * beard, the accessories, a covering's fabric and trim, the skin — blended to the skin by its density (a fade's shaved
@@ -160,7 +160,7 @@ export function hairColours(geo: HairGeo, H: HeadField, h: ResolvedHair, linear 
     // a strand's root reads darker than its length (and the light catches the length): ROOT_SHADE at the root
     let s = geo.shade[v] * (k === K.hair || k === K.beard ? 1 - (1 - ROOT_SHADE) * geo.root[v] : 1);
     // fair and bright hair passes light on from strand to strand: its depths are never far from its top. Shaded as black hair is, every lock's root drew a dark scale on it
-    if (linear && (k === K.hair || k === K.beard) && s > 0) s = Math.pow(s, 1 - 0.6 * sm(0.06, 0.45, Math.pow(Math.max(...c), 2.2)));
+    if (linear && (k === K.hair || k === K.beard) && s > 0) s = Math.pow(s, 1 - (h.style === 'Streaks' ? 0.88 : 0.6) * sm(0.06, 0.45, Math.pow(Math.max(...c), 2.2)));
     // the shader reads a vertex colour as light, not as a swatch: taken as it is, black hair drew mid grey (seen 2026-12-25). The finished bodies get it right;
     // today's body keeps the look it was tuned to
     if (linear) {
