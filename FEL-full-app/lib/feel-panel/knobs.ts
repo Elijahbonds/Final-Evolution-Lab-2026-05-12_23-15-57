@@ -1063,6 +1063,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The TWO-HAND POWER on its own (with the slam variants on). Off: the stick up calls nothing; the REVERSE is unchanged.',
   },
   {
+    id: 'dunk.sweptContactOn', label: 'Slam: a ball that drops past the iron between two frames was missed, as it was (0) / counts (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
+    source: 'lib/babylon/core/DunkContact.ts SWEPT_CONTACT_ON',
+    hint: 'A clean slam could be called SHORT OF THE IRON with the ball in the net, more often on a slow phone. The same radius, the same height and the same press window; only the way between two frames is looked at too.',
+  },
+  {
     id: 'dunk.twoHandUpOn', label: 'Slam: TWO-HAND POWER, the second hand leaves the ball before the iron, as it was (0) / stays on it with the stick up (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
     source: 'lib/babylon/core/DunkSlamVariant.ts TWO_HAND_UP_ON',
     hint: 'Hold the stick up on the way to the ring: the free hand stays beside the ball from half a second into the jump until it is through. Let the stick go before the slam and the hand comes off again: the press still decides the finish. The ball, the window and the score are the same.',
