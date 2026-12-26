@@ -9230,3 +9230,12 @@ a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 
 
 Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, in both: the hands come off over the top of the bar 0.05 s before he drops. Numbers by eye: `RIM_TURN` and `RIM_GRIP` in
 `lib/babylon/anim/rimReach.ts`. `hoops.dunkNoTurn` stays 0 for good: the owner saw both on 2026-12-26 and liked the turn better.
+
+## rig-dunk-release: `hoops.madeBallClear` covers a dunk without a hang too (lane/rig-dunk-release, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.madeBallClear` | 0 (as before) | At 1 it now also acts after a dunk nobody hung from, **on every body, today's too**. The ball leaves the net straight away from the dunker at 2.6 m/s (a dunk's drift was 0.9, a showtime's 1.2; the poster's 2.6 stays), or it falls on his arms 0.1 s after the net. It falls at the same speed. After a finger body's hang it does what it did, after today's own hang nothing |
+
+Replayed on 70 dunks recorded in the 1v1 (today's body, him, her): the ball touched the dunker in 62, and in 8 with this; in 7 of those 8 it is still in the net beside him, which no way out can change.
+The number is `MADE_BALL_PLAIN_DRIFT` in `lib/babylon/hoops/madeBallWay.ts`, by eye and by that replay. Turn it on together with `anim.rigExtras`.

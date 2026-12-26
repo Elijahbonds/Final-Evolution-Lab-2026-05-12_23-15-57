@@ -107,6 +107,7 @@ files, so 0 loads exactly the bytes it did. **If the owner approves:** build in 
   came through the net 0.3 s later and fell on him, and he slid 27 cm back under the ring after he landed. The ball too: a hand with fingers holds it 5 to 10 cm further out, and the reach, the forward carry and the release all read the ball,
   so a plain dunk uses the palm every other body has for those three (`dunkBallAt` in `ballRig.ts`; what is drawn in the hand does not change). A hang that is only earned in the air (a trick, k 0.4) takes him out in 0.15 s (`RIM_GRIP.into`). A showtime dunk is held out from the start,
   because its hang is decided by the press; if that press earns none he lands in front of the ring.
+  The ball falls past a plain dunker's arms on every body, today's too; `hoops.madeBallClear` 1 sends it straight away from him at 2.6 m/s (it was 0.9).
 - A hand that finds itself inside the ball gets out in 0.02 s; otherwise a turn takes 0.07 s.
 - Gate 0 (`anim/rigNormalize.ts`): a file that says it has the extended skeleton must have all of it, hung in the right places. `REQUIRED_BONES` is as it was.
 - Cost, measured in node: 0.05 ms a body, and 0.17 ms for a hand on a moving ball.

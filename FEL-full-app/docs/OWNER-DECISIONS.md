@@ -3164,3 +3164,6 @@ Each answer below is the owner's own words from the card, carried out as its own
   then Stonebanner and the Stillwarden. Writing it into the repo is the send; nothing was posted anywhere. It takes every name and
   story fact from approved text and lists 13 gaps the owner has not written (the creatures' looks, the Stillwarden's history, who
   Stonebanner is, the attack names).
+- **The drop from the rim after a hang (2026-12-26): "Turned to the court".** He had the film of both ways side by side. `anim.hangTurn`
+  goes on together with `anim.rigExtras` at that switch-on, not before; it does nothing without it. Facing the board until he lands
+  stays at 0. He also saw the turn in the air and liked it: `hoops.dunkNoTurn` stays 0 for good.
