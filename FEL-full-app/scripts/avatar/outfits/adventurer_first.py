@@ -294,9 +294,11 @@ def build(b):
         F0 = np.concatenate([F0, np.array([[last + i, last + (i + 1) % n, len(P0) - 1] for i in range(n)])])
         if (vnormals(P0, F0)[:n] * (P0[:n] - P0[:n].mean(0))).sum() < 0: F0 = F0[:, ::-1]
         add(part('boot_' + side, P0, F0, b.weights_at(P0), 'fixed', 'leather', 'shoes', sharp=180))
-        # the folded top
-        Gt = np.array([rings[0] + (rings[0] - rings[0].mean(0)) * np.array([s_, 0, s_]) + Y * dy for s_, dy in ((.07, .010), (.11, -.03), (.16, -.07))])
-        Pp, Fp, rc = slab(Gt, .005, closed=True, centre=np.repeat(Gt.mean(1), n, 0)); add(part('boot_fold_' + side, Pp, Fp, one(len(Pp), side + 'Leg'), 'fixed', 'suede', 'shoes', sharp=50, uvw=slab_inner(Fp, len(Pp) // 2), uvf=slab.uv))
+        # the folded top: it comes up from INSIDE the boot's mouth, rolls over the lip and hangs down outside, clear of the leg all the way.
+        # (It was a band 4 to 10 mm outside the boot and 5 mm thick, so at its top its inner face lay IN the boot's leather, 0.5 mm under
+        # it: the two fought for the pixel and the bake read the fold's top as buried, which is the dark blotches on the fold tops.)
+        Gt = np.array([rings[0] + (rings[0] - rings[0].mean(0)) * np.array([s_, 0, s_]) + Y * dy for s_, dy in ((-.04, -.008), (.10, .010), (.20, -.066))])
+        Pp, Fp, rc = slab(Gt, .004, closed=True, centre=np.repeat(Gt.mean(1), n, 0)); add(part('boot_fold_' + side, Pp, Fp, one(len(Pp), side + 'Leg'), 'fixed', 'suede', 'shoes', sharp=50, uvw=slab_inner(Fp, len(Pp) // 2), uvf=slab.uv))
         # the sole: the boot's footprint, a little proud of it
         low = P0[P0[:, 1] < fl + .03][:, [0, 2]]; h = _hull_pts(low); cH = h.mean(0); h = cH + (h - cH) * 1.0 + unit(h - cH) * .006; m = len(h)
         top = np.stack([h[:, 0], np.full(m, fl + .010), h[:, 1]], 1); bot = np.stack([h[:, 0], np.full(m, fl - .014), h[:, 1]], 1); Ps = np.concatenate([top, bot, [[cH[0], fl - .014, cH[1]]], [[cH[0], fl + .010, cH[1]]]])
