@@ -184,19 +184,23 @@ everything bought or earned show too. Left on today's body: the owner's account 
 hide something), and a device that cannot recolour the body.
 
 **Hair.** All 35 styles and the beards are `lane/builder-bar`'s, made for these two heads (`docs/BUILDER-BAR.md`). Under his own cut the hair painted on the scalp was
-recoloured as skin and read as a brown patch with a hard edge. It now takes the modelled hair's colour and thins out at the nape (`PAINTED_HAIR`, `NAPE`, `NAPE_THIN` 0.7,
-`SCALP_SHADE` 0.35 in `heroOnePaint.ts`; `assumption:` the amounts, by eye), for a guest too. It stays dark under a dyed top.
+recoloured as skin and read as a brown patch with a hard edge. It now takes the modelled hair's colour and fades into skin along its own edge, from the ear down to the nape
+(`PAINTED_HAIR`, `HAIR_EDGE`, `HAIR_FADE`, `SCALP_SHADE` 0.35 in `heroOnePaint.ts`; `assumption:` the amounts, by eye), for a guest too. It stays dark under a dyed top.
 
-**The phone.** The same six seconds of play on the phone profile (4x slower processor, both ways up; `scripts/probes/swap-in/hold.sh`), today beside him and her:
+**The phone.** The same six seconds of play on the phone profile (4x slower processor, both ways up; `scripts/probes/swap-in/hold.sh`), today beside him and her. The play is the same every
+time, so a frame counts at its fastest over the runs, which takes out what else this machine was doing:
 
-| mode (way up) | half the frames under, today / him / her | textures, today / him / her | row | draws at worst, today / him / her | row |
-|---|---|---|---|---|---|
-| 3v3 (upright) | 75.3 / 71.2 / 74.3 ms | 171 / 148 / 148 MB | 174 | 185 / 175 / 175 | 208 |
-| 3v3 (sideways) | 78.0 / 74.4 / 76.7 ms | 171 / 148 / 148 MB | 174 | 187 / 174 / 174 | 208 |
-| Dunk (upright) | 43.0 / 41.4 / 40.5 ms | 203 / 191 / 191 MB | 220 | 82 / 69 / 69 | 155 |
-| Dunk (sideways) | 52.3 / 49.0 / 52.0 ms | 203 / 191 / 191 MB | 220 | 131 / 118 / 118 | 155 |
+| mode (way up) | runs each | half the frames under, today / him / her | the slowest 5 % over | textures, MB | row | draws at worst | row |
+|---|---|---|---|---|---|---|---|
+| 1v1 (upright) | 1 | 62.0 / 57.8 / 56.5 ms | 107.5 / 96.3 / 97.8 ms | 135 / 112 / 112 | 156 | 86 / 73 / 73 | 126 |
+| 3v3 (upright) | 4 | 78.0 / 75.7 / 77.6 ms | 115.1 / 105.2 / 109.5 ms | 171 / 148 / 148 | 174 | 185 / 176 / 177 | 208 |
+| 3v3 (sideways) | 3 | 78.4 / 76.1 / 74.4 ms | 109.1 / 105.7 / 105.4 ms | 171 / 148 / 148 | 174 | 187 / 174 / 174 | 208 |
+| Dunk (upright) | 3 | 45.6 / 41.2 / 39.1 ms | 62.9 / 58.0 / 55.9 ms | 203 / 191 / 191 | 220 | 82 / 69 / 69 | 155 |
 
-The milliseconds are this test machine's, not a phone's: they compare the columns with each other. 1v1, 3-Point and Dunk Duel are being measured.
+The milliseconds are this test machine's, not a phone's: they compare the columns with each other. What is not in the table yet is being measured.
+
+Two stalls in the middle of play are gone. The new face built a shader each time a blink or a shout changed how many shapes it moved (`steadyShapes`: one shader, sized for all
+of them, before play). And the court's first shoe scuff built its shader when it landed, on today's bodies too (`WARM_SCUFFS` in `visual/GroundDecals.ts`: built as the mode opens).
 
 The row is the mode's limit in `lib/babylon/config/mobileBudget.json`; no row was raised. `scripts/hoops-phone-budget-tests.ts` now holds 1v1, 3v3, 3-Point and
 the Dunk with either finished body.
