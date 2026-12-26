@@ -5125,6 +5125,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/library/musclesLit.ts LIBRARY_MUSCLES_LIT',
     hint: 'On the Demo tab the main muscles of the exercise are lit strongly and the others softly, on the skin and on the clothes over them, with a Muscles switch and a legend that names each one. One colour (crimson), no extra draw and no texture. Zones are areas of the body, not muscle shapes. Read when an exercise opens. 0 = the demo as before: nothing is loaded or drawn for it.',
   },
+  // ── the foot planter and a body on the floor (owner 2026-12-26: "Yes make both fixes.."; docs/LIBRARY-VS-BAR.md class D) ──
+  {
+    id: 'anim.plantDownOff', label: 'Foot plant: a kneeling or lying leg is not planted, exercise library only (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · floor',
+    source: 'lib/babylon/anim/FootPlanting.ts PLANT_DOWN_OFF_ON',
+    hint: 'With 1, on the exercise library stage a leg whose knee is on the floor holds no foot plant, so floor flows are not dragged. Game modes are not touched either way.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

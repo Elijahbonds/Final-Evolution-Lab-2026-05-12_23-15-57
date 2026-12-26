@@ -8,6 +8,7 @@ import type { AnimationGroup, Skeleton, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { boneNode } from '../../../lib/babylon/anim/boneLookup';
 import { EXERCISE_BUILDERS } from '../../../lib/babylon/anim/authored/exercise';
+import { authoredBuilders } from '../../../lib/babylon/anim/authored/index';
 import { QUALITY_JOINTS, type QFrame } from '../../../lib/babylon/anim/authored/clipQuality';
 
 export const BODIES = { male: 'public/models/candidates/fel-kit-male.glb', female: 'public/models/candidates/fel-kit-female.glb' } as const;
@@ -18,6 +19,9 @@ export interface Rig {
   body: Body; scene: Scene; sk: Skeleton; stand: QFrame;
   /** build a clip; null when its builder returns nothing */
   build(clip: string): AnimationGroup | null;
+  /** any authored clip (court, fight, locomotion as well as the library's), by the game's own table */
+  buildAny(clip: string): AnimationGroup | null;
+  allNames(): string[];
   /** every frame of a built loop (the last is the first again) */
   frames(g: AnimationGroup): QFrame[];
   /** a digest of everything the clip keys: the same digest is the same motion on this body */
@@ -42,6 +46,8 @@ export async function loadRig(body: Body): Promise<Rig> {
   return {
     body, scene, sk, stand,
     build(clip) { reset(); const b = builders.get(clip); return b ? b(scene, sk) : null; },
+    buildAny(clip) { reset(); const e = authoredBuilders(scene, sk).find(([n]) => n === clip); return e ? e[1]() : null; },
+    allNames: () => authoredBuilders(scene, sk).map(([n]) => n),
     frames(g) {
       const out: QFrame[] = [];
       for (let f = g.from; f <= g.to; f++) { reset(); g.start(false, 1, g.from, g.to, false); g.goToFrame(f); scene.render(); out.push(read()); }

@@ -28,6 +28,7 @@
 //     intact, and the next stage to mount (a route change and back, the next drill, the library sheet) takes it — no
 //     download, parse, retarget or shader compile again. One is parked at most, for ten minutes; the page leaving
 //     or a game mode mounting (DEMO-SPEED-2: lib/babylon/core/parkedStage.ts) disposes it.
+import { setPlantingFloorAware } from '@/lib/babylon/anim/FootPlanting';
 import { useEffect, useRef, useState } from 'react';
 import type { AnatomyHandle } from '@/lib/babylon/library/anatomyLook';
 import type { DemoProp } from '@/lib/library/demo';
@@ -207,6 +208,8 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
   await body;
   // the player's hoops captures are built the first time a clip that one can replace is played (play() below), not here
   const hero = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { role: 'player', startClip: 'idle_stand', deferHeroCapture: true });
+  // this athlete lies and kneels: with `anim.plantDownOff` on (ships 0), a leg whose knee is on the floor holds no foot plant
+  setPlantingFloorAware(hero.skeleton, true);
   if (anatomyFirst) await anatomyFirst.catch(() => null);
   if (gone()) { hero.dispose(); scene.dispose(); engine.dispose(); return null; }
   mark('spawned');

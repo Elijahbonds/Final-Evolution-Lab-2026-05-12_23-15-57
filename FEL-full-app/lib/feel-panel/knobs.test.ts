@@ -1404,4 +1404,16 @@ describe('the feel knob catalogue', () => {
     expect(ids.indexOf('library.musclesLit')).toBeGreaterThan(ids.indexOf('closet.tailored'));
     expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
   });
+
+  it('the foot planter\'s floor rule ships 0, beside its constant, in its own block at the very end', () => {
+    const k = FEEL_KNOB_BY_ID.get('anim.plantDownOff')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Anim · floor']);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    expect(FEEL_KNOBS.filter((x) => x.group === 'Anim · floor').map((x) => x.id)).toEqual(['anim.plantDownOff']);
+    const ids = FEEL_KNOBS.map((x) => x.id);
+    expect(ids.indexOf('anim.plantDownOff')).toBe(ids.length - 1);
+    expect(ids.indexOf('anim.plantDownOff')).toBe(ids.indexOf('library.musclesLit') + 1);
+    expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
+  });
 });

@@ -3260,3 +3260,12 @@ the next lane builds what was chosen.
 - **Not answered: a dedicated colour for "working muscle".** The lit colour is still the crimson token (which is also the error
   colour). A separate "work" accent stays a flagged proposal.
 
+## Two shared-code fixes approved, and the working-muscle colour (2026-12-26)
+
+- **The foot planter and a body on the floor: "Yes make both fixes.."** Asked: build the fix behind an off switch, so the planter
+  does not plant feet while the body is lying or kneeling down, with before and after on the game modes shown before it is
+  switched on. Built as `anim.plantDownOff` (ships 0). The owner switches it on.
+- **The body under faded clothes: "Yes make both fixes.."** The body is drawn under a garment only while that garment is fading in
+  the exercise demo, on the library stage only, while `library.musclesLit` is on. No other screen changes.
+- **The working-muscle colour: "A dedicated warm red, its own token".** Not the error crimson.
+
