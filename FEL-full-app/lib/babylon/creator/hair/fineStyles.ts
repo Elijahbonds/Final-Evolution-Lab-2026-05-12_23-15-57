@@ -76,7 +76,8 @@ interface Loose {
   length?: number; sides?: number; /** no lock is longer than this at its place (metres): a cut edge that ends at the line instead of hanging over it in teeth */ trim?: (q: Spot) => number; band?: number; /** it lies on the skull: nothing heaped beside the parting */ flat?: boolean; /** cut to one line */ even?: boolean; comb?: (q: Spot) => V3; keep?: (q: Spot) => boolean; line?: (a: number) => number; face?: number; streak?: (i: number, q: Spot) => boolean; swing?: boolean; base?: number; curlEnds?: boolean
 }
 function loose(c: Ctx, o: Loose): Scalp {
-  const S = new Scalp(c.k, o.line); painted(c, S); shorts(c, S); const g = c.g, L = c.k.L, px = o.part ?? 0, press = c.compress ? 0.45 : 1;
+  // (long hair takes its sides with it: under it a barber's sideburn hung alone before the ear, a dark tab. A few short hairs' worth of it stay)
+  const S = new Scalp(c.k, o.line ?? (o.flat ? fineLine(c.k, { burn: 0.25 }) : undefined)); painted(c, S, o.flat && !o.line ? { fade: (q) => mix(1, smooth(-0.004, 0.012, q.y - earTop(c.k)), smooth(56, 61, deg(q.a)) * smooth(84, 78, deg(q.a))) } : {}); shorts(c, S); const g = c.g, L = c.k.L, px = o.part ?? 0, press = c.compress ? 0.45 : 1;
   // (what stands off the head has hair under it, not air)
   const from0 = (q: Spot): number => Math.hypot(q.p[0] - px, 0.5 * Math.max(0, -0.03 - q.p[2])), puffed = !!o.flat && (o.body ?? 0) > 0.0055;
   const bulk = (q: Spot): number => { const d = from0(q);
@@ -120,9 +121,9 @@ const drawn = (c: Ctx): Scalp => { const S = new Scalp(c.k, fineLine(c.k, { back
 /** Hair combed to one tie: a net, then locks over it. `keep` leaves a side to another tie. */
 function slick(c: Ctx, S: Scalp, a: number, b: number, o: { keep?: (q: Spot) => boolean; coily?: boolean; off?: number; knot?: number; /** the nets go on over the parting where another tie's begin: no bare line between them */ net?: (q: Spot) => boolean } = {}): { knot: V3; n: V3 } {
   const n = dirOf(a, b), base = c.k.surf(a, b), knot = add(base, n, o.knot ?? 0.01), k = o.keep, kn = o.net ?? k;
-  crown(c, S, [{ band: FB.cut + 2, crop: true, off: () => 0.0003, grow: (q) => smooth(BACK, BACK + 0.013, ragged(q) - nape(q)) * (k && !k(q) ? 0 : 1), shade: () => 0.7 }]);
+  crown(c, S, [{ band: FB.cut + 2, crop: true, off: () => 0.0003, grow: (q) => smooth(BACK, BACK + 0.013, ragged(q) - nape(q)) * (k && !k(q) ? 0 : 1), shade: () => at(c, 0.7, 0.84, 0.7) }]);
   combed(c, S, n, [
-    { band: FB.comb, off: () => 0.0008, grow: (q) => smooth(0.012, 0.027, ragged(q) - nape(q)) * (kn && !kn(q) ? 0 : 1), shade: () => 0.62 },
+    { band: FB.comb, off: () => 0.0008, grow: (q) => smooth(0.012, 0.027, ragged(q) - nape(q)) * (kn && !kn(q) ? 0 : 1), shade: () => at(c, 0.62, 0.86, 0.62) },   // (a phone's locks are few: where none lies, the hair under them showed as a dark patch)
     { band: o.coily && c.tier === 'desktop' ? FB.cut + 2 : FB.comb, off: () => 0.0026, grow: (q) => 0.85 * smooth(0.016, 0.032, ragged(q) - nape(q)) * (kn && !kn(q) ? 0 : 1), shade: () => 0.95 },
   ]);
   // (coily hair drawn to two sides on a phone is the combed layers alone: the few wide locks a phone can pay for lay on them as patches)
@@ -294,7 +295,7 @@ R.Twists = (c) => { const L = c.k.L; ropes(c, { part: -0.01, gap: 0.0185, r: 0.0
 R.Locs = (c) => { const L = c.k.L; ropes(c, { part: 0.008, gap: 0.02, r: 0.0058, to: [[0, L.neckBase], [90, L.neckBase - 0.02], [180, L.neckBase - 0.07]], uneven: 0.03, tex: 2, vLen: 0.05, lump: 0.3, sides: 5, end: 0.45, messy: 0.16 }); };
 /** Rows plaited flat to the scalp from the hairline to the nape, the skin clean between them, and a short plait hanging from each. */
 R.Cornrows = (c) => {
-  const S = drawn(c), k = c.k, n = at(c, 15, 13, 7), r = at(c, 0.0045, 0.0049, 0.0065), wide = k.L.halfWidth - 0.006, tails: V3[][] = [];
+  const S = drawn(c), k = c.k, n = at(c, 15, 13, 7), r = at(c, 0.0045, 0.0049, 0.0065), wide = k.L.halfWidth - 0.006, rows: { P: V3[]; T: V3[]; i: number }[] = [];
   // the hair between the rows is drawn into them: dark by each row, and one clean parting half way to the next
   painted(c, S, { most: 0.92, seam: (p) => { const t = clamp((Math.atan2(-p[2], p[1]) / DEG + 78) / 286, 0, 1), u = Math.asin(clamp(p[0] / (wide * mix(1, 0.7, smooth(0.45, 1, t))), -0.96, 0.96)) / (1.25 * 0.97), f = ((u + 1) / 2) * (n - 1), d = Math.abs(f - Math.round(f)); return mix(0.22, 1, smooth(0.47, 0.36, d)); } });
   crown(c, S, [{ band: FB.cut + 2, crop: true, off: () => 0.0002, grow: (q) => 0.34 * smooth(0, 0.014, ragged(q)), shade: () => 0.8 }]);
@@ -303,10 +304,11 @@ R.Cornrows = (c) => {
     const x0 = mix(-1, 1, i / (n - 1)) * 0.97, P: V3[] = [];
     for (let j = 0; j <= 72; j++) { const t = j / 72, phi = mix(-78, 208, t) * DEG, x = Math.sin(x0 * 1.25) * wide * mix(1, 0.7, smooth(0.45, 1, t)), p = k.rayToScalp([x, 0, 0], [0, Math.cos(phi), Math.sin(-phi)], false, r * 0.6); if (!p) continue; const [a, b] = angOf(p[0], p[1], p[2]), e = spotAt(c, S, a, b).e; if (e < 0.002) { if (P.length > 6) break; P.length = 0; continue; } P.push(p); }
     if (P.length < 14) continue;
-    const Q = sparse(P, at(c, 0.0007, 0.0013, 0.004)).map((q) => P[q]); c.g.with({ tex: 1, vLen: 0.026, shade: 0.9 + 0.15 * hash(i, 5) }, () => c.g.tube(Q, (t) => r * (0.45 + 0.55 * smooth(0, 0.05, t)), at(c, 6, 5, 4), { attrs: () => ({ root: 0 }) }));
-    const e = P[P.length - 1], T: V3[] = []; for (let j = 0; j <= 7; j++) { const y = e[1] - 0.0105 * j, a = Math.atan2(e[0], e[2]), R0 = Math.max(Math.hypot(e[0], e[2]) - 0.002 * j, k.horiz(a, y) + 0.005); T.push(j ? [Math.sin(a) * R0, y, Math.cos(a) * R0] : e); } tails.push(T);
+    const e = P[P.length - 1], T: V3[] = []; for (let j = 0; j <= 7; j++) { const y = e[1] - 0.0105 * j, a = Math.atan2(e[0], e[2]), R0 = Math.max(Math.hypot(e[0], e[2]) - 0.002 * j, k.horiz(a, y) + 0.005); T.push(j ? [Math.sin(a) * R0, y, Math.cos(a) * R0] : e); } rows.push({ P, T, i });
   }
-  if (tails.length) { const m = tails.reduce((q, t) => add(q, t[0], 1 / tails.length), [0, 0, 0] as V3), e = tails.reduce((q, t) => add(q, t[7], 1 / tails.length), [0, 0, 0] as V3), d = sub(e, m), chain = c.sway > 0 ? c.g.addChain({ attach: 'Neck', root: m, dir: norm(d), length: Math.max(0.03, len(d)), swing: c.sway }) : -1; for (const T of tails) { c.g.with({ chain, tex: 1, vLen: 0.026 }, () => c.g.tube(T, (t) => r * (1 - 0.45 * smooth(0.7, 1, t)), at(c, 6, 5, 4), { attrs: () => ({ root: 0 }) })); c.anchors.ends.push({ p: T[6], t: norm(sub(T[7], T[6])), r, chain }); } }
+  // (row and end are one strand: the head carries it down to the jaw's height, the swing comes in below. As two pieces, the ends stood off their rows when the head tipped)
+  if (rows.length) { const y = swingFrom(k.L), low = rows.map((q) => q.T.find((p) => p[1] < y) ?? q.T[7]), m = low.reduce((q, t) => add(q, t, 1 / rows.length), [0, 0, 0] as V3), e = rows.reduce((q, t) => add(q, t.T[7], 1 / rows.length), [0, 0, 0] as V3), d = sub(e, m), chain = c.sway > 0 && len(d) > 0.004 ? c.g.addChain({ attach: 'Neck', root: m, dir: norm(d), length: Math.max(0.03, len(d)), swing: c.sway, from: y }) : -1;
+    for (const { P, T, i } of rows) { const Q = [...sparse(P, at(c, 0.0007, 0.0013, 0.004)).map((q) => P[q]), ...T.slice(1)]; c.g.with({ chain, tex: 1, vLen: 0.026, shade: 0.9 + 0.15 * hash(i, 5) }, () => c.g.tube(Q, (t) => r * (0.45 + 0.55 * smooth(0, 0.05, t)) * (1 - 0.45 * smooth(0.92, 1, t)), at(c, 6, 5, 4), { attrs: () => ({ root: 0 }) })); c.anchors.ends.push({ p: T[6], t: norm(sub(T[7], T[6])), r, chain }); } }
   strays(c, S, [0, 0.05, -0.12], at(c, 14, 0, 0), 0.014);
 };
 R['Bantu Knots'] = (c) => {

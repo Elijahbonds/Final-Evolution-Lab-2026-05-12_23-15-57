@@ -18,9 +18,9 @@ const BARE = 0.4;
 export const cover = (x: number): number => (x <= 0 ? 0 : BARE + (1 - BARE) * Math.min(1, x));
 
 /** The hairline: the forehead, a temple that steps back, a sideburn, over the ear, down to the nape. (Heights off the head's own landmarks, as the finished pair's were.) */
-export function fineLine(k: HeadKit, o: { low?: number; temple?: number; /** no sideburn: hair drawn back off the face */ back?: boolean } = {}): (a: number) => number {
-  const L = k.L, hf = L.hairFront - (o.low ?? 0), et = earTop(k), eb = L.ear.bottom, t = o.temple ?? 1;
-  const keys: [number, number][] = [[0, hf], [18, hf + 0.001], [30, hf - 0.002], [38, hf - 0.011 * t], [47, mix(hf - 0.014, hf - 0.022, t)], [57, et + 0.012], ...(o.back ? [[66, et + 0.004], [76, et + 0.004], [84, et + 0.008]] as [number, number][] : [[62, et - 0.004], [66, et - 0.02], [72, et - 0.022], [76, et - 0.004], [82, et + 0.007]] as [number, number][]), [98, et + 0.010], [112, et + 0.002], [122, eb + 0.014], [142, L.nape + 0.008], [180, L.nape]];
+export function fineLine(k: HeadKit, o: { low?: number; temple?: number; /** no sideburn: hair drawn back off the face */ back?: boolean; /** how far down the sideburn comes: 1 a barber's */ burn?: number } = {}): (a: number) => number {
+  const L = k.L, hf = L.hairFront - (o.low ?? 0), et = earTop(k), eb = L.ear.bottom, t = o.temple ?? 1, bn = o.burn ?? 1;
+  const keys: [number, number][] = [[0, hf], [18, hf + 0.001], [30, hf - 0.002], [38, hf - 0.011 * t], [47, mix(hf - 0.014, hf - 0.022, t)], [57, et + 0.012], ...(o.back ? [[66, et + 0.004], [76, et + 0.004], [84, et + 0.008]] as [number, number][] : [[62, mix(et + 0.008, et - 0.004, bn)], [66, mix(et + 0.002, et - 0.02, bn)], [72, mix(et + 0.002, et - 0.022, bn)], [76, mix(et + 0.004, et - 0.004, bn)], [82, et + 0.007]] as [number, number][]), [98, et + 0.010], [112, et + 0.002], [122, eb + 0.014], [142, L.nape + 0.008], [180, L.nape]];
   // (the corner at the temple is round, as a barber leaves it: a mean over a few degrees either way, none of it at the ear)
   return (a) => { const d = Math.abs(a) / DEG, w = 11 * smooth(12, 34, d) * smooth(63, 52, d); if (w < 0.5) return keyed(keys, d); let y = 0; for (let i = -4; i <= 4; i++) y += keyed(keys, Math.abs(d + (w * i) / 4)); return y / 9; };
 }

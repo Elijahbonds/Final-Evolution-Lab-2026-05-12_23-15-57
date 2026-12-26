@@ -35,7 +35,7 @@ import { bodyMeshOf } from '../shape/renderShape';
 import { clothFieldOf } from '../clothes/bodyField';
 import { rigFrames } from '../parts/rigFrames';
 import { buildSwingRig, disposeSwingRig, type SwingRig } from '../parts/swing';
-import { headFieldOf, withLineOf, type HeadField } from './headField';
+import { headFieldOf, withPlainOf, type HeadField } from './headField';
 import { buildHair, hairGeometryKey, type HairGeo } from './build';
 import { K, TEX_MARGIN, smooth } from './geo';
 import { HAIR_FOLLOW } from './headSkin';
@@ -444,7 +444,7 @@ export function syncHair(
   if (!hair || !(opts.fit || canWearBuiltHair(meshes))) { if (st) release(st); return null; }
   const body = opts.fit ?? bodyMeshOf(meshes)!;
   const F = clothFieldOf(body);
-  const H0 = F && body.skeleton ? headFieldOf(body) : null, H = H0 && opts.from ? withLineOf(H0, headFieldOf(opts.from)) : H0;
+  const H0 = F && body.skeleton ? headFieldOf(body) : null, H = H0 && opts.from ? withPlainOf(H0, body, headFieldOf(opts.from), opts.from) : H0;
   if (!F || !H || !body.skeleton) { if (st) release(st); return null; }
   if (!st) { st = { mesh: null, sway: null, geoKey: '', colourKey: '', geo: null, hooked: false }; states.set(root, st); }
   if (!st.hooked) { st.hooked = true; const s = st; root.onDisposeObservable.addOnce(() => { release(s); states.delete(root); }); }

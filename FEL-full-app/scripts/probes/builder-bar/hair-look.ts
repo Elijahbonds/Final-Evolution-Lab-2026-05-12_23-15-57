@@ -24,7 +24,7 @@ import { shapeAmounts } from '../../../lib/creator/look/faces';
 import { shapedRef } from '../../../lib/babylon/core/finishedRef';
 import { ownMaterials } from '../../../lib/babylon/core/mirrorLook';
 import { clothFieldOf } from '../../../lib/babylon/creator/clothes/bodyField';
-import { angOf, withLineOf, headFieldOf } from '../../../lib/babylon/creator/hair/headField';
+import { angOf, withPlainOf, headFieldOf } from '../../../lib/babylon/creator/hair/headField';
 import { buildHair } from '../../../lib/babylon/creator/hair/build';
 import { clearHair, hairColours, hairMeshesOf, hairSwingRigOf, scalpInk, syncHair } from '../../../lib/babylon/creator/hair/renderHair';
 import { stepSwing } from '../../../lib/babylon/creator/parts/swing';
@@ -128,7 +128,7 @@ async function main(): Promise<void> {
   for (const st of styles) {
     const who_ = people[st], [, name, beard, hex] = who_ ? [st, who_.hair ?? 'own', who_.beard, who_.colour] : /^([^+#]+)(?:\+(\w+))?(#\w+)?$/.exec(st)!, t = Date.now(); let part = own!; H = H0; base.splice(0, base.length, ...asMade.map((b) => ({ ...b })));
     if (who_) {
-      const W = shapeAmounts(who_.shapes ?? {}); const made = shapedRef(ref, W, scene); H = withLineOf(headFieldOf(made)!, H0); const q = who_.tone ? [1, 3, 5].map((i) => (parseInt(who_.tone!.slice(i, i + 2), 16) / 255) ** 2.2 / (him ? [0.27, 0.135, 0.075] : [0.36, 0.2, 0.115])[(i - 1) / 2]) : null;
+      const W = shapeAmounts(who_.shapes ?? {}); const made = shapedRef(ref, W, scene); H = withPlainOf(headFieldOf(made)!, made, H0, ref.body); const q = who_.tone ? [1, 3, 5].map((i) => (parseInt(who_.tone!.slice(i, i + 2), 16) / 255) ** 2.2 / (him ? [0.27, 0.135, 0.075] : [0.36, 0.2, 0.115])[(i - 1) / 2]) : null;
       for (const b of base) {
         if (b.kind === 'skin') b.marks = undefined; if (who_.skin && b.kind === 'skin') { const K2 = who_.skin, lab = atomIndex(b.mesh.name === 'Body_face' ? 'face' : 'neck') + 1; b.marks = (x, y, z, out) => marksAt(K2, FF, (x - o[0]) / s, (y - o[1]) / s, (z - o[2]) / s, lab, 0.00025, out); }
         if (q && b.kind === 'skin') b.tint = [b.tint[0] * q[0], b.tint[1] * q[1], b.tint[2] * q[2]];
