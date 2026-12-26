@@ -10,7 +10,7 @@ import { buildAuthoredClip, registerAuthoredClips } from '../anim/authored';
 import { scopeForMode } from '../anim/clipScope';
 import { gateContainerRig } from '../anim/rigNormalize';
 import { KIT_BODY_MOBILE_URL, KIT_BODY_URL } from './heroBody';
-import { finishHeroOne, HERO_ONE, HERO_ONE_MOBILE_URL, HERO_ONE_URL, heroOneUrl, isFinishedBody, isHeroOneUrl, markFinished, roughOver } from './heroOne';
+import { faceOutward, finishHeroOne, HERO_ONE, HERO_ONE_MOBILE_URL, HERO_ONE_URL, heroOneUrl, isFinishedBody, isHeroOneUrl, markFinished, roughOver } from './heroOne';
 import { SKIN_DRY } from './skinShading';
 import { CAST_ONE_MOBILE_URL, CAST_ONE_URL } from './castOne';
 
@@ -18,6 +18,24 @@ const pub = (u: string): string => `public${u}`;
 interface Gltf { nodes: { name?: string; mesh?: number }[]; meshes: { name: string; extras?: { targetNames?: string[] }; primitives: { attributes: Record<string, number>; indices: number; material: number }[] }[]; materials: { name: string; normalTexture?: unknown }[]; accessors: { count: number }[] }
 const gltfOf = (u: string): Gltf => { const b = readFileSync(pub(u)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) as Gltf; };
 const tris = (g: Gltf): number => g.meshes.reduce((a, m) => a + m.primitives.reduce((s, p) => s + g.accessors[p.indices].count / 3, 0), 0);
+
+/** How much of a part's triangles face against its own surface directions. */
+function against(m: AbstractMesh): number {
+  const P = m.getVerticesData('position')!, N = m.getVerticesData('normal')!, I = m.getIndices()!, v = (A: ArrayLike<number>, i: number) => new Vector3(A[i * 3], A[i * 3 + 1], A[i * 3 + 2]); let bad = 0;
+  for (let t = 0; t < I.length; t += 3) { const a = v(P, I[t]), n = v(N, I[t]).add(v(N, I[t + 1])).add(v(N, I[t + 2])); if (Vector3.Dot(Vector3.Cross(v(P, I[t + 1]).subtract(a), v(P, I[t + 2]).subtract(a)), n) < 0) bad++; }
+  return bad / (I.length / 3);
+}
+describe('no part is drawn inside out', () => {
+  it('her braids, listed the wrong way round in both files, are turned once; every other part is left as the file has it', async () => {
+    for (const [u, tier] of [[CAST_ONE_URL, 'desktop'], [CAST_ONE_MOBILE_URL, 'mobile'], [HERO_ONE_URL, 'desktop'], [HERO_ONE_MOBILE_URL, 'mobile']] as const) {
+      const r = await up(pub(u)), was = new Map(r.meshes.map((m) => [m, [...m.getIndices()!].join()]));
+      const wrong = r.meshes.filter((m) => m.material?.backFaceCulling === false && against(m) > 0.5); expect(wrong.length, u).toBeLessThanOrEqual(1);
+      finishHeroOne(r.meshes, r.scene, tier);
+      for (const m of r.meshes) { expect(against(m), `${u} ${m.name}`).toBeLessThan(0.25); if (!wrong.includes(m)) expect([...m.getIndices()!].join(), m.name).toBe(was.get(m)); expect(m.subMeshes.length).toBe(1); expect(faceOutward(m), m.name).toBe(false); }
+      r.scene.dispose();
+    }
+  }, 240_000);
+});
 
 describe('the switch', () => {
   it('ships 0, and at 0 names no file for any mode', () => {
@@ -137,7 +155,6 @@ describe('the files', () => {
     for (const m of r.meshes) { m.refreshBoundingInfo(true, true); expect(m.alwaysSelectAsActiveMesh, m.name).toBe(true); }
     for (const m of r.meshes) { const mat = m.material as PBRMaterial; if (/^skin/.test(mat.name)) { expect(mat.bumpTexture).toBeTruthy(); expect((mat.metadata as { felFinished?: boolean }).felFinished).toBe(true); expect(mat.roughness).toBe(1); }
       if (/^(jersey|shorts|shoes)/.test(mat.name)) { expect(mat.emissiveTexture, mat.name).toBe(mat.albedoTexture); expect(mat.emissiveColor.r, mat.name).toBeGreaterThan(0); }   // its own floor, so the light rig adds no white to the lettering
-else if (/^hair/.test(mat.name)) { const e = mat.emissiveColor; expect(Math.max(e.r, e.g, e.b), mat.name).toBeLessThan(0.002); expect(e.r, mat.name).toBeGreaterThan(0); }   // or the rig's white greys black hair
 else if (/^skin/.test(mat.name)) { expect(mat.emissiveTexture, mat.name).toBeNull(); expect(mat.emissiveColor.r, mat.name).toBe(0); } }   // the rig's floor, as every body's
   });
 });

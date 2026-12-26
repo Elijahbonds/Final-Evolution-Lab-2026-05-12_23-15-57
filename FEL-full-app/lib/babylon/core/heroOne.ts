@@ -39,9 +39,6 @@ export function roughOver(mat: { metadata?: unknown }, rough: number, dry: numbe
  *  colour the sunset made him orange, and with the red held back his palms and forearms went chalk white (both tried in the game). That is all he
  *  does about the venue's light: bodies in 1v1 are lit from behind with 30 % of the sky's light, and the same maps are clean under a plain white light (measured in the running game, 2026-12-24), so that is the venue's to fix (coordinator, same day). */
 export const HERO_ONE_OWN = 0.06;
-/** The hair's: next to nothing. That same white on hair this dark is most of what is seen: her black braids stood slate grey in the Dunk. (The library's hair
- *  carries the same amount for the same reason, lane/builder-bar.) */
-export const HERO_ONE_HAIR_OWN: readonly [number, number, number] = [0.0004, 0.0003, 0.0003];
 /** Light through the skin. 0.4 let the sun behind him out at the front and flattened the whole face: a trace is kept, for the ears. That light had no skin colour in it, which was the film (skinThrough.ts);
  *  at 0.35 in his own colour the ears glowed no more than here and the face lost some light, so 0.12 stays (both tried in the game, 2026-12-25).
  *  `assumption:` the amount, by eye. */
@@ -78,10 +75,34 @@ export function smoothTangents(m: AbstractMesh): boolean {
   return true;
 }
 
+/**
+ * A part whose triangles are listed the wrong way round against their own surface directions. Drawn from both sides, the shader takes the front of such a
+ * triangle for its back and turns its direction inward: the light goes, and the two rims (felCharRamp, felCyanRim), which count how far a surface turns away
+ * from the camera, give their full amount everywhere. Her black braids were a flat slate grey for it, and stayed so with the sky, the shine or the back
+ * light put out. On one frozen Dunk frame (2026-12-26) they went from (101, 111, 102) to (32, 22, 16) by this alone. In her files 97 % of their triangles are
+ * listed so, 100 % in the phone's, against 20 % at most in any other part. The directions are right, so the order is
+ * turned. Nothing to do once the file lists them right; shared by every body made from the same file, so it is turned once.
+ */
+export function faceOutward(m: AbstractMesh): boolean {
+  if (!(m instanceof Mesh) || !m.geometry || m.material?.backFaceCulling !== false) return false;
+  const P = m.getVerticesData(VertexBuffer.PositionKind), N = m.getVerticesData(VertexBuffer.NormalKind), I = m.getIndices();
+  if (!P || !N || !I || I.length < 3) return false;
+  let against = 0;
+  for (let t = 0; t + 2 < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    if ((uy * vz - uz * vy) * (N[a] + N[b] + N[c]) + (uz * vx - ux * vz) * (N[a + 1] + N[b + 1] + N[c + 1]) + (ux * vy - uy * vx) * (N[a + 2] + N[b + 2] + N[c + 2]) < 0) against++;
+  }
+  if (against * 6 <= I.length) return false;   // half of them or fewer: as it should be
+  const out = I.slice() as typeof I; for (let t = 0; t + 2 < out.length; t += 3) { const k = out[t + 1]; out[t + 1] = out[t + 2]; out[t + 2] = k; }
+  m.setIndices(out, null, false, true);
+  return true;
+}
+
 export function finishHeroOne(meshes: readonly AbstractMesh[], scene: Scene, tier: string): number {
   const seen = new Set<PBRMaterial>();
   const aniso = tier === 'mobile' ? 4 : 8;
   for (const m of meshes) {
+    faceOutward(m);
     if (tier !== 'mobile') smoothTangents(m);
     // A skinned part is culled by a box that does not follow the bones: leaning into the defence stance, his face, eyes, lashes, mouth and hair
     // all left the picture (desktop, 2026-12-24). One box for the whole body cured it live but not as built: groundSnap measures every part's
@@ -104,7 +125,6 @@ export function finishHeroOne(meshes: readonly AbstractMesh[], scene: Scene, tie
     } else if (name.startsWith('jersey') || name.startsWith('shorts')) {
       if (tier !== 'mobile') { mat.sheen.isEnabled = true; mat.sheen.intensity = 0.12; mat.sheen.color = new Color3(1, 1, 1); }
     } else if (name === 'hair.brows') { mat.zOffset = -2; mat.twoSidedLighting = true; }
-    if (name.startsWith('hair')) mat.emissiveColor = new Color3(...HERO_ONE_HAIR_OWN);
     if (name.startsWith('hair')) mat.metadata.felHairFlow = true;   // the flowing highlight sets one flat 0.42 roughness, which made matte twists look wet: his maps stay
   }
   return seen.size;
