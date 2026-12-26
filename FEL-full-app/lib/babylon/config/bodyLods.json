@@ -885,66 +885,66 @@
       }
     },
     "/models/players/hero-one/hero-one.glb": {
-      "sha256": "009bade19696a7d58dedc728b650055f1521c61184e4908c2fe49aca485edff1",
-      "triangles": 79076,
-      "textureMbRaw": 258.1,
-      "kb": 7962,
+      "sha256": "df4517453968ad1e25988927632d79f8ee46bfc50b117fd112d87d8449ea176e",
+      "triangles": 79167,
+      "textureMbRaw": 258.35,
+      "kb": 8579,
       "levels": {
         "1": {
           "url": "/models/players/hero-one/hero-one.lod1.glb",
-          "triangles": 39029,
+          "triangles": 39193,
           "maxMap": 1024,
-          "textureMbRaw": 44.97,
-          "textureMbGpu": 11.24,
-          "kb": 4548
+          "textureMbRaw": 44.89,
+          "textureMbGpu": 11.22,
+          "kb": 4656
         },
         "2": {
           "url": "/models/players/hero-one/hero-one.lod2.glb",
-          "triangles": 18989,
+          "triangles": 19004,
           "maxMap": 512,
-          "textureMbRaw": 21.03,
-          "textureMbGpu": 5.26,
-          "kb": 2369
+          "textureMbRaw": 20.95,
+          "textureMbGpu": 5.24,
+          "kb": 2404
         },
         "3": {
           "url": "/models/players/hero-one/hero-one.lod3.glb",
-          "triangles": 7508,
+          "triangles": 8546,
           "maxMap": 256,
-          "textureMbRaw": 5.42,
-          "textureMbGpu": 1.36,
-          "kb": 826
+          "textureMbRaw": 5.49,
+          "textureMbGpu": 1.37,
+          "kb": 936
         }
       }
     },
     "/models/players/cast-one/cast-one.glb": {
-      "sha256": "35f49f89fb1900aefe627d6bbc579836e86673e59749b79f341d431d691b12ea",
-      "triangles": 79783,
-      "textureMbRaw": 226.52,
-      "kb": 5897,
+      "sha256": "32a3388fa4c24940590d29f31910f2c509729a9cb5e1be054a64de5ff58d134d",
+      "triangles": 79984,
+      "textureMbRaw": 226.43,
+      "kb": 6077,
       "levels": {
         "1": {
           "url": "/models/players/cast-one/cast-one.lod1.glb",
-          "triangles": 39022,
+          "triangles": 39113,
           "maxMap": 1024,
-          "textureMbRaw": 44.97,
-          "textureMbGpu": 11.24,
-          "kb": 4061
+          "textureMbRaw": 44.89,
+          "textureMbGpu": 11.22,
+          "kb": 4263
         },
         "2": {
           "url": "/models/players/cast-one/cast-one.lod2.glb",
-          "triangles": 19148,
+          "triangles": 19202,
           "maxMap": 512,
-          "textureMbRaw": 21.03,
-          "textureMbGpu": 5.26,
-          "kb": 2109
+          "textureMbRaw": 20.95,
+          "textureMbGpu": 5.24,
+          "kb": 2161
         },
         "3": {
           "url": "/models/players/cast-one/cast-one.lod3.glb",
-          "triangles": 7535,
+          "triangles": 7504,
           "maxMap": 256,
-          "textureMbRaw": 5.42,
-          "textureMbGpu": 1.36,
-          "kb": 750
+          "textureMbRaw": 5.49,
+          "textureMbGpu": 1.37,
+          "kb": 761
         }
       }
     }
