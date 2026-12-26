@@ -1,8 +1,9 @@
 // CHAPTER 2 (lane/story-ch2; STORY-PROPOSALS §3, the approved outline): its data validates against World 2 and the Chapter 2 index;
 // every name the outline keeps a placeholder stays one and every real-life slot stays the owner's; it pays nothing; with story.ch2 at 0
-// (as it ships) the story is exactly Chapter 1's. The storm, the wall, the callers and the conditional line behave as §3.1 says; and the
+// the story is exactly Chapter 1's (it ships 1 since 2026-12-25, the owner's card). The storm, the wall, the callers and the conditional line behave as §3.1 says; and the
 // whole chapter plays headless from a save that finished Chapter 1, through the real input path, start to end.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { STARTER_SPELLS } from '../../magic/spells';
 import { PARTNER_BOLT } from '../../story/chapter';
 import { ALL_CHAPTER_FILES, CH2_FILE, STORY_INDEX, STORY_INDEX_CH2, activeStoryIndex, chapterById, nextChapterId, storyChapters } from '../../story/data';
@@ -18,6 +19,8 @@ import { buildHub } from '../hub/hub';
 import { buildStoryMap, storyWorlds, validateStoryMap } from '../story/storyMap';
 import { STORM_R } from './storm';
 import { RING_ID, W2_CALLERS, W2_COURTS } from './world2';
+
+afterEach(() => { resetFeelOverride('story.ch2'); setFeelSession('UNKNOWN'); setFeelUser(false); });
 
 const SLOT = /^\[REAL-LIFE SLOT: [^\]]+\]$/;
 const map2 = () => buildStoryMap(storyWorlds(true));
@@ -37,8 +40,13 @@ const ctxOf = (): ChapterContext => {
 };
 
 describe('Chapter 2: the data', () => {
-  it('ships off: story.ch2 is 0 (the grey ships 1, measured, and draws nothing without it), so the story is Chapter 1 only, as before', () => {
-    expect([STORY_CH2, STORY_CH2_GREY]).toEqual([0, 1]);
+  it('ships on (owner 2026-12-25), with its grey; at 0 the story is Chapter 1 only, as before', () => {
+    expect([STORY_CH2, STORY_CH2_GREY]).toEqual([1, 1]);
+    expect([ch2On(), ch2GreyOn()]).toEqual([true, true]);
+    expect(activeStoryIndex()).toBe(STORY_INDEX_CH2);
+    expect(storyChapters().map((c) => c.id)).toEqual(['ch01', 'ch02']);
+    expect(storyWorlds().map((w) => w.id)).toEqual(['hub', 'w1', 'w2']);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('story.ch2', 0);
     expect([ch2On(), ch2GreyOn()]).toEqual([false, true]);
     expect(activeStoryIndex()).toBe(STORY_INDEX);
     expect(storyChapters().map((c) => c.id)).toEqual(['ch01']);

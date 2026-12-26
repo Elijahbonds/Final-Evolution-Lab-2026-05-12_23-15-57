@@ -6642,7 +6642,7 @@ chapter keeps `placeholder: true`, the `[PLACEHOLDER]` names and the exact `[REA
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `story.ch2` | **0** | 1 = Chapter 2 follows Chapter 1, and the hub's upper gate opens on World 2. 0 = the story exactly as before. |
+| `story.ch2` | **0 → 1** (2026-12-25) | 1 = Chapter 2 follows Chapter 1, and the hub's upper gate opens on World 2. 0 = the story exactly as before. |
 | `story.ch2Grey` | **1** | The creeping grey: World 2's own materials drain toward grey as the court light falls. It draws nothing while `story.ch2` is 0. |
 
 **Rig** (`scripts/probes/story-ch2/ch2-rig.mts`, port 3921, phone profile: 390×844 DPR 3 touch, SwiftShader, 4× CPU throttle,
@@ -6682,6 +6682,13 @@ The shadow rival's body casts no shadow. Its colours are drained in place: a swa
 
 They pin the shipped story as Chapter 1 only, approved, with no draft marks, and the upper gate leading nowhere. Flipping the knob
 means changing those tests and showing placeholder Chapter 2 text to players. That is the owner's decision.
+
+**2026-12-25: `story.ch2` 0 → 1**, the owner's answer on the launch card ("Switch it on now"). The ten tests above and two that pinned the
+default (`ch2.test.ts`, `knobs.test.ts`) now expect Chapter 2, and each still checks the story with the switch at 0. New in `shown.test.ts`:
+Chapter 2 is played to its end and no line, choice, name, objective, start-screen line or end card shows a tag or a note to the owner. An open
+real-life line is a pause ("…"). Its beats pay nothing, as before. The
+once-per-account chapter pay the owner set on 2026-12-17 (rw2: 2,000 XP, 300 season XP, 100 Lab Credits, one look) already lists Chapter 2, so
+it pays it wherever `ADVENTURE_CHAPTER_PAY_ENABLED` is set. The chapter's data and its placeholders are unchanged.
 
 Flags:
 - No tuned feel number changed. Every number added (storm radius 7–30 m, the light gains and decays, the 2.2 m wall, the shadow's 9 s
@@ -8696,10 +8703,22 @@ on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the re
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.wholeDunkOn` | **0** (the owner said yes to this dunk on 2026-12-25; held back, see below) | 1 = the contest's between-the-legs is one take, from the last stride to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. 0 = the moves laid on the game's own jump |
+| `anim.wholeDunkOn` | **1** (0 until 2026-12-26: the owner saw it on film with the other dunks left alone, and said yes) | 1 = the contest's between-the-legs is one take, from its call to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. Every other dunk is the game's own, untouched, from the run to the floor. 0 = the moves laid on the game's own jump |
 
 It no longer needs `anim.captureMovesOn`, which stays 0: only this one take is built for the contest, no other captured move comes on with it. A change takes a new game. The slam window keeps its length in real seconds (0.30 s; 0.42 s on a first jump, as before). Lobs,
-passes and props keep the jump they had, and so does any other trick called in the air: the body goes back to its own clips.
+passes and props keep the jump they had, and so does any other dunk: nothing starts before the between-the-legs is called.
+
+| Called (down + B) | What he does |
+|---|---|
+| in the last strides, off two feet (NEW: on the rest of the run that press is still the kick-up) | the take's own strides and take-off too; he runs on at 5.2 m/s instead of braking into today's plant |
+| in the air, before the rise (0.3 s) | today's run and take-off; over to the take 0.12 s into the jump, where the two jumps are 2 cm apart in height |
+| on the rise, up to 0.5 s | today's jump till the call; his height then comes in on the take's rise where it is as high, so he rises to the ring and does not hover |
+| later | today's trick |
+
+A second trick on top of it takes him back to the game's own jump over 0.35 s.
+
+**FLAG, a press that changes with the switch:** down + B in about the last 0.3 s of the run was the kick-up; it is this dunk there. The line on the run ("B+DOWN on the last
+steps BETWEEN THE LEGS"), a standing tip and a row on the controls sheet say so, each only while the switch is on (the sheet reads the shipped value).
 
 **Numbers this switch sets, from what to what** (only while the take plays; with the switch at 0 every one of them is as it was):
 
@@ -8712,8 +8731,7 @@ passes and props keep the jump they had, and so does any other trick called in t
 | The roar after the landing | from its start (he stood up, then sank again) | from 0.45 s in | one rise out of the crouch, no second dip |
 
 A **one-foot** run-up keeps today's dunk: this take leaves the floor off two feet. A **missed** slam finishes the take without the ball. A **held** slam
-hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. A trick called **too late** for the take (more
-than 0.1 s after the feet leave) is today's trick. The **replay** shows the take as it was drawn.
+hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. The **replay** shows the take as it was drawn.
 
 **Two fixes to it (2026-12-25).** After the pass under the leg the free hand came back straight through the hanging thigh; it goes across the front
 of the thigh and out past it now, as in the video (14 frames of one arm; `dunk_between_legs` and `dunk_360_eastbay` share them). The hang held a hidden ring
@@ -8752,9 +8770,24 @@ The seven are all off-glass lobs thrown on the run, seven of the eight, before a
 **A basket, then five seconds of play, no error:** Dunk Contest (`scripts/probes/release/basket.mts`) and Dunk Duel (`scripts/probes/motion-bar/duel-ext.mjs`) pass; 3-Point
 made its basket and played 3.9 of the five seconds when its time ran out.
 
-**Why it is still 0** (2026-12-25): off two feet every jump starts in this take, and a trick other than the between-the-legs, or none, came out of it too low. The ball's
+**Why it went back to 0** (2026-12-25): off two feet every jump started in this take, and a trick other than the between-the-legs, or none, came out of it too low. The ball's
 middle over the rim as it crossed the iron (0.127 m clears it), switch off / on, one run each: 360 +0.200 / -0.445, tomahawk +0.159 / -0.287, windmill +0.370 / +0.099, plain slam +0.414 / +0.115.
-It goes on when every other dunk is as it is with the switch off.
+So he stays in the game's own jump now until the dunk is called. The owner saw it like that and said yes (2026-12-26): it is on.
+
+**The two checks it waited for** (2026-12-26, switch off and on, the code it ships in; the ball's middle to the bar in metres, its radius is 0.12):
+
+| | Off | On |
+|---|---|---|
+| Between-the-legs, off two feet: early in the air / on the beat / late | 0.143 / 0.129 / **0.112, brushes the bar** | 0.149 / 0.150 / 0.150 |
+| ...called on the last steps | the kick-up | 0.152 |
+| ...with a second trick on top; laid on a 360 | 0.179; 0.145 | 0.151; 0.145 |
+| ...off one foot | 0.153 | 0.153 (today's dunk: the take is two-footed) |
+| The 19 other dunks and the plain slam after a lob, off two feet, and 20 off one foot | today's | the same to the millimetre, but the 720 on the beat (0.163, now 0.208) |
+| Phone picture, the flights only: usual frame, two runs | 6.5 / 6.7 ms | 6.6 / 6.6 ms |
+| ...the slowest 5 % of frames | 9.1 / 10.7 ms | 9.7 / 10.5 ms |
+| ...memory in use after a clean-up | 298 / 294 MB | 294 / 294 MB |
+
+The first seed (7) said the same. Dunks that brush the bar today (eastbay, 720, 360 windmill, behind the back, a plain slam after a lob) still do, off and on: `dunk.ironGuardOn` in its own PR.
 
 **The hand** (2026-12-25, caught by the coordinator on the first film of this switch): the take is built after the contest has made its dunk clips right-handed, so it was
 played left-handed: the empty arm went up and the ball went through the side of the net, 0.22 m under the rim. It is made right-handed as it is built now, and the console warns when the slam
@@ -8898,3 +8931,52 @@ and a defender's own jump are not touched. The 3v3 has no such capsule, so nothi
 **The fault it fixes.** A charge, three seconds, a hand check or a reach is carried out 0.6 to 0.9 s after the whistle, so the call can be read. Nothing else stopped
 in that time: the ball handler could still jump, and the ball left his hands while he hung on the rim. One rule for the 1v1 and the 3v3 and for both teams
 (`lib/babylon/hoops/whistle.ts`). The team that was fouled keeps a shot it already had in the air. A play without a whistle is not touched.
+
+## motion-dunks: a slam that goes down through the ring counts, on any phone (group "Dunk · finishes", lane/motion-dunks-contact, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.sweptContactOn` | **1** (a plain fix, 2026-12-25) | 1 = the ball's way between two pictures is looked at as well, every centimetre, by the same rule a picture is judged by. 0 = only where the ball is on each picture, as before |
+
+**Why a clean slam was called SHORT OF THE IRON.** The contact is asked for on each picture, in a band 10 cm high at the ring. A slam falls faster than that between two pictures, the more so
+when a picture lasts longer, so the ball was over the band on one and under it on the next, went down through the net in his hand, and half a second later the dunk was a miss.
+
+Slams judged CLEAN at the press and then called short (`scripts/probes/motion-bar/film-ext.mjs`, `PROBE_FPS`; the contest with `MB_CONTEST=1`):
+
+| | Pictures a second | Before | Now |
+|---|---|---|---|
+| Practice runway, ten dunks on two seeds, one with the fingered hands | 60 | 0 of 20 | 0 of 20 |
+| | 30 | 5 of 20 | 0 of 20 |
+| | 20 | 6 of 20 | 0 of 20 |
+| The contest itself, three each way, the player | 30 | 6 of 15 | 0 of 12 |
+| | 20 | 7 of 14 | 0 of 12 |
+| The same contests, the rival | 30 | 0 of 5 | 0 of 12 |
+| | 20 | 0 of 3 | 1 of 11 |
+
+On the practice runway the windmill was lost every time at 30 and at 20, in the contest the two-hand slam. At 60 it is rare, not impossible: one two-hand slam was lost there in an earlier film, with the
+fingered hands on. The rival's one is a real miss: his ball came down 0.4 m from the middle, outside the iron. His slams are judged by the same line. Thirty presses too early or too late, ten at each speed, are all misses.
+
+The way is asked every centimetre with the rule a picture is judged by, from half across the lip inward, where a picture lets the ball go too. A ball that only grazes the outside of the iron is no make.
+
+**What does not change:** the radius a ball in the ring is judged by, the band, the press window, its judging, the score, the 0.6 s after which a slam is short. Only a press already judged good can come to
+the iron at all, so a bad press stays a miss. 1v1 and 3v3 do not have the fault: there the ring decides a dunk when he takes off, whatever the pictures do.
+
+## rig-bar-dead: a basket ends the play, and the body's height in the air goes on (group "Hoops · rules" and "Hoops · contact", lane/rig-bar-dead, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.noCallAfterBasket` | 1 | 1 = from a counted basket to the check-up nothing is called, on either player or team, in the 1v1 and the 3v3. 0 = as before |
+| `hoops.heldHeight` | 1 (was 0) | as described above; it now ships on |
+
+**The fault it fixes.** After a basket the ball stays the scorer's for 0.7 to 1.6 s, until the check-up, and the referee went on calling. Measured with
+`hoops.whistleStopsPlay` at 0 and at 1, so it is older than that rule: in the 3v3, waiting under the ring and then laying it in, one of five baskets was followed by a
+three-seconds call 15 frames later. At `hoops.noCallAfterBasket` 1: none of five, the score is the same, and the ball goes where the check-up sends it. In the 1v1 no such call was seen
+in play (its three-second count starts again at the release); the rule covers it as well, because the code could reach a charge, a reach or a hand check there.
+Covered: three seconds, out of bounds, charges, reaches, hand checks and body fouls. Not covered: a clean steal, which is not a call. A call after the check-up stands.
+
+## rig-bar-hang: the rim hang of the finished players (group "Art · players", lane/rig-bar-hang, 2026-12-26)
+
+No new knob: it is part of `anim.rigExtras` (still 0), and only a body with finger bones has it. At 1 a dunker who earns a hang stops in front of the ring, takes it with both hands, keeps
+facing it and comes down where he hung. **Numbers it brings with it at 1** (`RIM_GRIP` in `lib/babylon/anim/rimReach.ts`, by eye): the head stays 0.42 m in front of the ring's middle on
+every such dunk, hang or not, so he also lands up to about half a metre further out than before; the way down after a hang runs at 0.7 of its pace (0.21 s becomes 0.30 s).
+What happens to the shot, the score and the time of the slam is the same. At 0: everything as before, also his half turn under the ring, which is an old fault of every body.

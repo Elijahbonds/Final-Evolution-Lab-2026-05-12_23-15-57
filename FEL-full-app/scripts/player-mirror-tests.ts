@@ -64,7 +64,7 @@ async function run(tier: 'mobile' | 'desktop', custom: boolean, control: boolean
   scene.activeCamera = new ArcRotateCamera('c', -Math.PI / 2, 1.2, 4, new Vector3(0, 1, 0), scene);
   scene.metadata = { felTier: tier, felModeId: 'adventure' };
   const sun = new DirectionalLight('fel_sun', new Vector3(-0.3, -1, 0.2), scene); const shadows = new ShadowGenerator(256, sun);
-  scene.onNewMeshAddedObservable.add((m) => scene.onBeforeRenderObservable.addOnce(() => { if (!m.isDisposed()) shadows.addShadowCaster(m, false); }));   // the light rig's late judgement
+  scene.onNewMeshAddedObservable.add((m) => scene.onBeforeRenderObservable.addOnce(() => { if (m.isDisposed()) return; if (/court/i.test(m.name)) m.receiveShadows = true; else shadows.addShadowCaster(m, false); }));   // the light rig's late judgement (LightRig RECEIVER_HINTS reads "court" in the court shorts' name too)
   // what the light rig puts on every body's materials (the character ramp, the rim, the hair's coverage): a second body CLONES materials that
   // carry them, which threw while they were not registered with Babylon, and the second body lost its look
   const { mountFelCharRamp } = await import('../lib/babylon/scene/felCharRamp'); const { mountFelCyanRim } = await import('../lib/babylon/scene/felCyanRim');
@@ -111,6 +111,7 @@ async function run(tier: 'mobile' | 'desktop', custom: boolean, control: boolean
   ok([...mine].every((m) => !isDrained(m)), `${label}: none of the player's is`);
   const list = shadows.getShadowMap()!.renderList ?? [];
   ok(!shadow.root.getChildMeshes(false).some((m) => list.includes(m)), `${label}: the mirror is out of the shadow map`);
+  ok(!shadow.root.getChildMeshes(false).some((m) => m.receiveShadows), `${label}: no part of the mirror catches shadows, so its parts can share one mesh (its court shorts would, by their name)`);
   ok(me.root.getChildMeshes(false).some((m) => list.includes(m)), `${label}: the player is in it`);
   shadow.dispose(); await frames(10);
   const e = diff(before, read(me.root));

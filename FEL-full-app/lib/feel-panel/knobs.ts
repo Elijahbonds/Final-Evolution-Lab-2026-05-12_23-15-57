@@ -1063,6 +1063,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The TWO-HAND POWER on its own (with the slam variants on). Off: the stick up calls nothing; the REVERSE is unchanged.',
   },
   {
+    id: 'dunk.sweptContactOn', label: 'Slam: a ball that drops past the iron between two frames was missed, as it was (0) / counts (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
+    source: 'lib/babylon/core/DunkContact.ts SWEPT_CONTACT_ON',
+    hint: 'A clean slam could be called SHORT OF THE IRON with the ball in the net, more often on a slow phone. The same radius, the same height and the same press window; only the way between two frames is looked at too.',
+  },
+  {
     id: 'dunk.twoHandUpOn', label: 'Slam: TWO-HAND POWER, the second hand leaves the ball before the iron, as it was (0) / stays on it with the stick up (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Dunk · finishes',
     source: 'lib/babylon/core/DunkSlamVariant.ts TWO_HAND_UP_ON',
     hint: 'Hold the stick up on the way to the ring: the free hand stays beside the ball from half a second into the jump until it is through. Let the stick go before the slam and the hand comes off again: the press still decides the finish. The ball, the window and the score are the same.',
@@ -1176,7 +1181,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // lane/rig-bar (2026-12-25): the body fell in the physics while its flight set the height by hand (core/ContactSystem.ts holdHeight)
   {
-    id: 'hoops.heldHeight', label: '1v1, bodies in the air: drawn at the height the move sets, and down softly (1) / falling a little all the way and popping up off the floor, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · contact',
+    id: 'hoops.heldHeight', label: '1v1, bodies in the air: drawn at the height the move sets, and down softly (1) / falling a little all the way and popping up off the floor, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · contact',
     source: 'lib/babylon/core/ContactSystem.ts HELD_HEIGHT',
     hint: 'A dunk, a rim hang, a finish and a jump shot set how high the body is. Until now gravity pulled on it as well: 3 to 8 cm too low in a plain dunk, 12 to 13 cm by the end of a rim hang. 1 lets only the move set the height. Blocks, bumps and the way across the floor stay the same.',
   },
@@ -2566,6 +2571,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'hoops.whistleStopsPlay', label: 'A whistle stops the play: no shot or dunk until the ball is handed over (1) / play went on under it (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
     source: 'lib/babylon/hoops/whistle.ts WHISTLE_STOPS_PLAY',
     hint: 'After a charge, three seconds, a hand check or a reach the ball changes hands a moment later. Until now a player could still jump in that moment, and lost the ball while hanging on the rim. On: nothing starts after the whistle, a body in the air lands first, and a basket by the team that was called does not count.',
+  },
+  // ── lane/rig-bar-dead (2026-12-25): from a counted basket to the check-up nothing is called, both modes, both teams ──
+  {
+    id: 'hoops.noCallAfterBasket', label: 'After a basket no foul is called until the check-up (1) / the referee could still take the ball away (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
+    source: 'lib/babylon/hoops/whistle.ts NO_CALL_AFTER_BASKET',
+    hint: 'Between a basket that counted and the check-up the play is over. Until now a charge, a reach, three seconds or a line call in that moment still gave the ball to the other side. On: the bodies still bump, nobody whistles, and the ball goes where the basket sends it.',
   },
   {
     id: 'hoops.makeBeatHoldsShot', label: '1v1: no shot in the beat after your make (1) / a shot can start (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
@@ -4139,8 +4150,8 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/motion-dunks (2026-12-25, owner on the rebuilt between-the-legs: "It looks awkward") ──
   {
-    id: 'anim.wholeDunkOn', label: 'Contest between-the-legs: moves laid on the jump, as before (0) / one whole take, the world slowed in the air (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
-    source: 'lib/babylon/core/WholeDunk.ts WHOLE_DUNK_ON',
+    id: 'anim.wholeDunkOn', label: 'Contest between-the-legs: moves laid on the jump, as before (0) / one whole take, the world slowed in the air (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/core/DunkAssist.ts WHOLE_DUNK_ON',
     hint: 'Takes a new game. It brings its one take with it: the other captured moves stay behind anim.captureMovesOn. From the last stride to the end of the landing the body and its path are one take of ours at life speed; the player, ball, net and crowd slow together in the air. The slam window is as long in real seconds as before. Props, lobs and passes keep the jump they had.',
   },
   // ── lane/hoops-sound (2026-12-08): the court music and the play-by-play booth ──
@@ -4701,12 +4712,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/combat/supers.ts COMBAT_SUPERS_ADVENTURE_BR',
     hint: 'On only where the phone row held with a super fired, both ways up. 0 = the two switches above decide. Read when a match starts.',
   },
-  // ── lane/story-ch2 (Chapter 2 of Open Run, STORY-PROPOSALS §3, approved outline card v14). Group "Story · chapter 2". story.ch2 ships 0
-  // (measured inside the phone row, but at 1 the shipped story tests go red: the owner's flip); story.ch2Grey ships 1 (measured). ── ──────────────────────────────────────
+  // ── lane/story-ch2 (Chapter 2 of Open Run, STORY-PROPOSALS §3, approved outline card v14). Group "Story · chapter 2". story.ch2 ships 1
+  // since 2026-12-25 (the owner's card: "Switch it on now"); story.ch2Grey ships 1 (measured). ── ──────────────────────────────────────
   {
-    id: 'story.ch2', label: 'Story: Chapter 2 on the courts where you first played (1) / the story ends after Chapter 1 (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
+    id: 'story.ch2', label: 'Story: Chapter 2 on the courts where you first played (1) / the story ends after Chapter 1 (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',
     source: 'lib/babylon/adventure/story/ch2.ts STORY_CH2',
-    hint: 'The hub upper gate opens on World 2 once Chapter 1 is done: the childhood court, the storm you play back, the callers, the wall, the Downpour, the shadow rival and the friend. Its names and real-life lines stay placeholders for the owner. 0 = the story index, the hub and the worlds are as before.',
+    hint: 'The hub upper gate opens on World 2 once Chapter 1 is done: the childhood court, the storm you play back, the callers, the wall, the Downpour, the shadow rival and the friend. Its names and real-life lines are still for the owner to write: players see plain names and a pause, never the note. 0 = the story index, the hub and the worlds are as before.',
   },
   {
     id: 'story.ch2Grey', label: 'Story: Chapter 2 creeping grey drains the court colour where the storm reaches (1) / colours stay (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Story · chapter 2',

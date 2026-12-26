@@ -6,7 +6,7 @@
 //   JOB=perf   per run: 8 s of play from BEAT, then the party at SPOTS (default: Stonerise's seven, as phone-rig; W2=1 for World 2's seven).
 //   JOB=play   Chapter 2 played start to end by the page's own ?demo=1 script on the phone profile (390×844 portrait), fast-forwarded
 //              through the probe seam, a JPG at every beat and at the end card, the save checked (ch02 done, no XP paid).
-// Env: OUT, PORT (3921, LANES.md), SITE, JOB, SIDES, RUNS (1), ORIENT, SPOTS, W2, THROTTLE (4), RASTER (4), TAG, BEAT.
+// Env: OUT, PORT (3921, LANES.md), SITE, JOB, SIDES, RUNS (1), ORIENT, SPOTS, W2, THROTTLE (4), RASTER (4), TAG, BEAT, DUMP=1 (JOB=perf: every skinned part and what keeps it apart, <TAG>-parts.json).
 //   /home/user/wt/gate-run.sh 880 env OUT=<dir> JOB=perf W2=1 SIDES='on={"story.ch2":1,"story.ch2Grey":1}' BEAT=b04-first-shots npx tsx scripts/probes/story-ch2/ch2-rig.mts
 import { chromium, type Page, type Browser } from 'playwright-core';
 import { createRequire } from 'node:module';
@@ -190,6 +190,17 @@ async function perf(SIDES: { name: string; feel: Record<string, number> }[], TAG
           frames: rec.length, drawCalls: max(0), activeMeshes: max(1), particles: max(2), skinned: max(6), textureMb: await o.page.evaluate(TEXMB).catch(() => null),
           worst: await o.page.evaluate('window.__worst').catch(() => null), bySpot: await o.page.evaluate('window.__bySpot').catch(() => null),
           series: rec.map((f, i) => [f[0], split[i].sc, split[i].sq, f[1], f[2], f[5], bakeFrames.includes(i) ? 1 : 0]), knobs: await o.page.evaluate('(() => { const h = window.__FEL_DEV__.scene.metadata.felStoryPhonePerf; return h ? h.report() : null; })()').catch(() => null) });
+      }
+      if (process.env.DUMP && o.ok) {   // what keeps a body's parts apart (core/bodyMerge.ts)
+        const d = await o.page.evaluate(`(() => { const sc = window.__FEL_DEV__.scene; const h = sc.__felBodyMerge;
+          const gens = sc.lights.map((l) => l.getShadowGenerator && l.getShadowGenerator()).filter(Boolean);
+          const top = (m) => { let n = m; while (n.parent) n = n.parent; return n.name; };
+          const parts = sc.meshes.filter((m) => m.skeleton && m.isEnabled()).map((m) => ({ name: m.name, root: top(m), act: m.layerMask !== 0 && m.isVisible, mat: m.material && m.material.name,
+            kinds: m.getVerticesDataKinds().join(','), morph: m.morphTargetManager ? m.morphTargetManager.numTargets : 0, cast: gens.map((g) => { const l = g.getShadowMap() && g.getShadowMap().renderList; return l && l.indexOf(m) >= 0 ? 1 : 0; }).join(''),
+            recv: m.receiveShadows, group: m.renderingGroupId, side: m.sideOrientation, over: m.overrideMaterialSideOrientation, va: m.hasVertexAlpha, vc: m.useVertexColors, infl: m.numBoneInfluencers, cull: m.cullingStrategy, alw: m.alwaysSelectAsActiveMesh, vis: m.visibility,
+            idx32: !!(m.geometry && m.geometry.getIndexBuffer() && m.geometry.getIndexBuffer().is32Bits), lights: m.lightSources.length, sk: m.skeleton.uniqueId }));
+          return { detail: h ? h.detail() : null, stats: h ? h.stats() : null, parts }; })()`);
+        fs.writeFileSync(path.join(OUT, `${TAG}-parts.json`), JSON.stringify(d, null, 1));
       }
       row.errors = o.errors;
       out.push(row);

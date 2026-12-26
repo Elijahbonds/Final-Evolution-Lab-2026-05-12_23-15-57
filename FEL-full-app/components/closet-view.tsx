@@ -663,7 +663,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   // Phase 4a: a save stores every character and which one is played; "Play as" is a save with another one playing.
   const save = async (playAs?: string) => {
     if (studioEdit) return;   // NEXUS STUDIO: a Studio character is never saved over the account's Closet
-    if (adult && unread.current) { toast.error('Your saved look did not load. Reload the page, then save.'); return; }   // what is on screen is not the account's look
+    if (adult && unread.current) { readToast.error('Your saved look did not load. Reload the page, then save.'); return; }   // what is on screen is not the account's look
     setSaving(true);
     try {
       const active = playAs ?? activeId;
