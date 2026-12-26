@@ -217,7 +217,7 @@ year nor the date under "Account data" today); and whether a guardian may be ask
 
 ## 8. What was built now (no schema, nothing visible)
 
-- `lib/age/ageOn.ts`: `ageOn(on, birth)` and `isAdultOn(on, birth)`. `birth` is a year or a full date. A year alone
+- `lib/age/ageOn.ts` (the code sits at the foot of `lib/age/ageRules.ts`, which must stay import-free): `ageOn(on, birth)` and `isAdultOn(on, birth)`. `birth` is a year or a full date. A year alone
   gets the strict reading: the youngest the person can be. Unknown is never an adult. Also `earliestTodayOnEarth`
   (the calendar date at UTC-12), used by nothing: it is there for question 43.
 - `lib/age/ageOn.test.ts`: 38 tests. Birthdays, 29 February (including 1900 and 2000), the first and last minute of a
