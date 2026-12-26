@@ -231,9 +231,12 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         #ifdef FEL_HP_CLEAN
         uniform sampler2D felHpClean;
         #endif
+        #ifdef FEL_HP_EYES
+        float felHpDim = 0.0;
+        #endif
         #ifdef FEL_HP_LINE
         uniform sampler2D felHpLine;
-        float felHpInked = 0.0, felHpDim = 0.0;
+        float felHpInked = 0.0;
         float felHpH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float felHpN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(felHpH(i), felHpH(i + vec2(1.0, 0.0)), f.x), mix(felHpH(i + vec2(0.0, 1.0)), felHpH(i + vec2(1.0, 1.0)), f.x), f.y); }
         #endif

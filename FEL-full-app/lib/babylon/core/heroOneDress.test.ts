@@ -130,6 +130,20 @@ describe('the numbers it paints with', () => {
     for (const [s, x1] of [[HERO_ONE_SHEETS['jersey.hero_one'], 0.42], [HERO_ONE_PHONE_SHEET, 0.305]] as const) for (const r of [widen(s.print!.front, NUM_WIDE), widen(s.print!.back, NUM_WIDE), widen(s.print!.name, NAME_WIDE)] as Rect[]) { expect(r[0]).toBeGreaterThan(0); expect(r[2]).toBeLessThan(x1); }
     for (const s of [...Object.values(HERO_ONE_SHEETS), HERO_ONE_PHONE_SHEET]) expect((s.zones ?? []).length).toBeLessThanOrEqual(MAX_ZONES);
   });
+  it('every name the shader uses is declared in the mode that uses it (a card compiles it, no test does: an eye was invisible in the 1v1, 2026-12-26)', () => {
+    const s = new Scene(new NullEngine()), p = new HeroPaintPlugin(new PBRMaterial('m', s)), code = p.getCustomCode('fragment', ShaderLanguage.GLSL)!, u = p.getUniforms(); s.dispose();
+    const on = (src: string, d: readonly string[]): string => {   // the lines this set of defines keeps
+      const out: string[] = [], st: boolean[] = [], ask = (x: string): boolean => new Function(`return ${x.replace(/defined\((\w+)\)/g, (_, n: string) => String(d.includes(n)))}`)() as boolean;
+      for (const l of src.split('\n')) { const t = l.trim(); if (t.startsWith('#ifdef ')) st.push(d.includes(t.split(' ')[1])); else if (t.startsWith('#ifndef ')) st.push(!d.includes(t.split(' ')[1])); else if (t.startsWith('#if ')) st.push(ask(t.slice(4).split('//')[0])); else if (t.startsWith('#else')) st.push(!st.pop()); else if (t.startsWith('#endif')) st.pop(); else if (st.every(Boolean)) out.push(l.split('//')[0]); }
+      expect(st).toEqual([]); return out.join('\n');
+    };
+    const LIT = ['REFLECTION', 'SPECULARTERM'], sets = [['FEL_HP_EYES'], ['FEL_HP_SKIN'], ['FEL_HP_SKIN', 'FEL_HP_LINE'], ['FEL_HP_SKIN', 'FEL_HP_LINE', 'FEL_HP_CLEAN', 'FEL_HP_BROW', 'FEL_HP_OVER'], ['FEL_HP_CLOTH'], ['FEL_HP_CLOTH', 'FEL_HP_PRINT', 'FEL_HP_OVER']];
+    for (const d of sets) {
+      const defs = on(`${u.fragment}\n${code.CUSTOM_FRAGMENT_DEFINITIONS}`, [...d, ...LIT]), all = on(Object.values(code).join('\n') + u.fragment, [...d, ...LIT]);
+      const has = new Set([...defs.matchAll(/\b(?:float|vec[234]|bool|sampler2D)\s+([^;(]+)[;(]/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(/[\s=]/)[0])));
+      expect([...new Set(all.match(/\bfelHp\w+/g))].filter((n) => !has.has(n)), d.join(' ')).toEqual([]);
+    }
+  });
   it('hair painted on the scalp stays hair, whatever the skin: both files measured, scalp under the line, a beard over it', () => {
     expect(PAINTED_HAIR[0]).toBeGreaterThanOrEqual(0.12); expect(PAINTED_HAIR[1]).toBeLessThanOrEqual(0.3);
     const s = new Scene(new NullEngine()), code = new HeroPaintPlugin(new PBRMaterial('m', s)).getCustomCode('fragment', ShaderLanguage.GLSL)!.CUSTOM_FRAGMENT_UPDATE_ALBEDO; s.dispose();
