@@ -11,8 +11,11 @@ const MarketplaceHub = dynamic(() => import('@/lib/babylon/marketplace/Marketpla
 
 export function MarketLoader() {
   return (
+    // QUALITY-PLAN Q3: the room sits in the app's page column (it was full-bleed, edge to edge on a phone)
     <div className="min-h-screen bg-fel-bg">
-      <MarketplaceHub />
+      <main className="mx-auto max-w-[1080px] px-5 pb-28 pt-8 md:pt-10">
+        <MarketplaceHub />
+      </main>
     </div>
   );
 }

@@ -11,8 +11,11 @@ const KitchenHub = dynamic(() => import('@/lib/babylon/kitchens/KitchenHub'), { 
 
 export function KitchenLoader() {
   return (
+    // QUALITY-PLAN Q3: the room sits in the app's page column (it was full-bleed, edge to edge on a phone)
     <div className="min-h-screen bg-fel-bg">
-      <KitchenHub />
+      <main className="mx-auto max-w-[1080px] px-5 pb-28 pt-8 md:pt-10">
+        <KitchenHub />
+      </main>
     </div>
   );
 }
