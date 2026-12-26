@@ -94,7 +94,7 @@ def build(b):
         add(decimate(b, g, 540))
     # ── shoulder yoke: a second layer laid over the shoulders by ray, so its edge is one clean line; folded hem, piped ──
     yoff = .025 + .011 * sstep(L['shoulder'] - .06, L['shoulder'] + .01, ax)
-    ysurf = surface(b, yoff, (b.head < .3) & (P[:, 1] > yk - .25) & (ax < capx + .05)); C0 = np.array([0, yn - .16, zc])
+    ysurf = surface(b, yoff, (b.head < .3) & (P[:, 1] > yk - .25) & (ax < L['elbow'])); C0 = np.array([0, yn - .16, zc])
     def hit(th, ph):
         d = np.array([np.sin(ph) * np.cos(th), np.cos(ph), np.sin(ph) * np.sin(th)]); h = ysurf.ray_cast(Vector(C0 + d * .9), Vector(-d), .9); return None if h[0] is None else np.array(h[0])
     def solve(fn, lo, hi, it=20):
@@ -105,9 +105,14 @@ def build(b):
         return (lo + hi) / 2
     def past(q): return 1.0 if q is None else max((q - np.array([0, yk, zc])) @ ny_, abs(q[0]) - capx)
     TH = np.radians(np.arange(-272, 94, 2.0))
-    ptop = np.array([solve(lambda ph: -1 if (q := hit(th, ph)) is None else (yn + .004) - q[1], .02, 1.3) for th in TH])
+    zn_ = float(np.median(P[b.neck > .5, 2])); YOKE_IN = .135
+    # where the yoke starts, under the collar: where the cloth drops to the neckline, OR is 135 mm out from the neck's axis (the female
+    # kit's shoulders stand ABOVE the base of her neck toward the arms: by height alone the start was never found there, the rows ran
+    # backwards and the sheet tore at both shoulder tops; the male's start is at most 128 mm out, so his yoke is unchanged)
+    ptop = np.array([solve(lambda ph: -1 if (q := hit(th, ph)) is None else max((yn + .004) - q[1], float(np.hypot(q[0], q[2] - zn_)) - YOKE_IN), .02, 1.3) for th in TH])
     pbot = np.array([solve(lambda ph: past(hit(th, ph)), ptop[k] + .02, 2.3) for k, th in enumerate(TH)])
-    for _ in range(40): pbot[1:-1] = .25 * pbot[:-2] + .5 * pbot[1:-1] + .25 * pbot[2:]        # one tailored line, not the body's relief
+    raw = pbot.copy()
+    for _ in range(40): pbot[1:-1] = .25 * pbot[:-2] + .5 * pbot[1:-1] + .25 * pbot[2:]; pbot = np.minimum(pbot, raw)   # one tailored line, not the body's relief, and never past the cloth it lies on (the female kit's arms stand high: smoothed alone, the line ran off the shoulder's edge and the rays there met nothing: 28 torn points)
     row = lambda th, s: hit(th, (1 - s) * (np.interp(th, TH, ptop) + .012) + s * (np.interp(th, TH, pbot) - .006))
     vw = lambda y: vtop * (y - A[1]) / (yn - A[1])
     nyk, nxk = 7, 49; G = np.zeros((nyk, nxk, 3)); tvs = []; miss = 0
@@ -189,7 +194,11 @@ def build(b):
     G = []
     for d in (-.017, 0, .017):
         cc = c + nrm * d; r = b.ring(cc, u, Z, n, tree=over) + .011 - .002 * abs(d) / .017; G.append(cc + np.outer(np.cos(a), u) * r[:, None] + np.outer(np.sin(a), Z) * r[:, None])
-    G = np.array(G); Pp, Fp, rc = slab(G, .005, closed=True, centre=c); add(part('strap', Pp, Fp, trunkW(Pp), 'fixed', 'leather', 'tops', sharp=50, uvw=slab_inner(Fp, len(Pp) // 2), uvf=slab.uv))
+    def strapW(pts, rows):                                 # it moves as the yoke under it moves (the skin's own weights, the shoulder and arm included), evened out round each ring: by the trunk alone it stayed where it was when the female's shoulders came down from their rest, and cut through the yoke in a saw-toothed line
+        W = b.weights_at(pts).reshape(rows, -1, len(B))
+        for _ in range(6): W = (np.roll(W, 1, 1) + np.roll(W, -1, 1) + 2 * W) / 4
+        return W.reshape(len(pts), -1)
+    G = np.array(G); Pp, Fp, rc = slab(G, .005, closed=True, centre=c); add(part('strap', Pp, Fp, strapW(Pp, 6), 'fixed', 'leather', 'tops', sharp=50, uvw=slab_inner(Fp, len(Pp) // 2), uvf=slab.uv))
     for k in (0, 2): sew('strap', np.r_[G[k] * .75 + G[1] * .25, G[k][:1] * .75 + G[1][:1] * .25])
     k = int(np.argmax(G[1][:, 2] + .35 * G[1][:, 1] * (G[1][:, 2] > zc))); fr = G[1][k]; out = unit(fr - c); out = unit(out - (out @ nrm) * nrm); tng = unit(np.cross(nrm, out)); Ws = trunkW(fr[None])[0]
     wire(rrect(fr + out * .006, nrm, tng, .050, .044, .010), .0042, 'strap_buckle', Ws, normal=None); wire(np.array([fr - nrm * .022, fr + nrm * .022]) + out * .004, .0032, 'strap_bar', Ws, closed=False, normal=np.tile(out, (2, 1)))
