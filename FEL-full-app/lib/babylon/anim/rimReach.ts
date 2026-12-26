@@ -117,7 +117,8 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const lag = new Vector3(), aim = new Vector3(), want = new Vector3(), reachT = new Vector3();
   const apply = () => {
     stamp++;
-    const dt = o.scene.getEngine().getDeltaTime() / 1000; if (hanging && turning < 0 && leftMs <= RIM_TURN.lead * 1000) letGo(); if (turning >= 0) { turning += dt; w = 0; } const offing = !hanging || leftMs <= RIM_GRIP.slide * 1000;
+    const dt = o.scene.getEngine().getDeltaTime() / 1000; if (hanging && turning < 0 && leftMs <= RIM_TURN.lead * 1000) letGo(); if (turning >= 0) { turning += dt; w = 0; } if (fingers()) for (const [z, h] of [[arms[side], gripAt], [arms[side === 'Left' ? 'Right' : 'Left'], grip2At]] as const) (z!.hand.metadata as { felOnIron?: boolean }).felOnIron = !!h;   // rigExtras: these fingers go to the iron, not to a ball in the ring
+    const offing = !hanging || leftMs <= RIM_GRIP.slide * 1000;
     gt = grasp(gripAt, offing, gt, RIM_GRIP.take, dt); gt2 = grasp(grip2At, offing || turning >= 0, gt2, RIM_GRIP.take2, dt); gk = smooth(0, 1, gt); gk2 = smooth(0, 1, gt2);
     if (!hanging && gt <= 0 && gt2 <= 0) gripAt = elbowTo = grip2At = elbow2 = null;
     if (wrote) raise(null);

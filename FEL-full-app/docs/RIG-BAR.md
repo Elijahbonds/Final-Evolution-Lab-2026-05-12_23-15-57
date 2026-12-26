@@ -89,7 +89,7 @@ files, so 0 loads exactly the bytes it did. **If the owner approves:** build in 
   - comes up to arm's length under the iron on the flight's own clock, so there is no jump when the hang begins;
   - takes the iron with both hands, one shoulder's width apart, palms away from him, each hand laid along its forearm; the hand and forearm are set, the clip's bent wrist is not used;
   - on the way there each hand dips 10 cm under the bar and swings 5 cm round its outside, and points at its own place on the iron while the elbow is still coming (at most 46 degrees at the
-    wrist). A finger that is in the bar gets out in 0.012 s. Before this the hands were up to 18 mm in the bar for as long as 0.25 s (seen in the running 1v1, him and her); now a hand
+    wrist). A finger that is in the bar gets out in 0.012 s. A hand that has taken the iron keeps its fingers to the iron: the ball lies in the ring beside it for the first 0.3 s, and the fingers used to close on that. Before this the hands were up to 18 mm in the bar for as long as 0.3 s (seen in the running 1v1, him and her); now a hand
     touches it for one to four frames as it lands and is clear 0.2 s after the hang begins;
   - comes down where it hung, not back under the ring, and at 0.7 of the clock's pace, because it starts higher.
   - lets go by itself 0.05 s before the hang ends: the hands come back off the bar over its top and stay on the court's side of the net on the way down (they were dragged through both).

@@ -191,7 +191,8 @@ export function installRigExtras(o: { scene: Scene; root: TransformNode; skeleto
     for (const s of SIDES) {
       const n = nodes[s]; let thing: Thing | null = null, soon: Thing | null = null, near = 0, turned = 0, after = !mine && !!held && /shot|throw|float|layup|roll|follow|hook|fade/i.test(clip), name: HandShapeName = after ? (held === s ? 'release' : 'loose') : shapeForClip(clip), key = '';
       const M = n.getWorldMatrix(), iM = M.clone().invert(), size = Math.hypot(M.m[0], M.m[1], M.m[2]) || 1;
-      if (ball?.isEnabled()) {
+      const onIron = mine !== s && (n.metadata as { felOnIron?: boolean } | null)?.felOnIron === true;   // rimReach has this hand on the rim: a ball still in the ring beside it is not what it holds
+      if (ball?.isEnabled() && !onIron) {
         const r = ballRadius(ball); if (mine === s) v.copyFrom(ball.position); else { ball.computeWorldMatrix(true); Vector3.TransformCoordinatesToRef(ball.getAbsolutePosition(), iM, v); }
         const c: V = [v.x, v.y, v.z], p = past[s]; past[s] = c;
         near = mine === s ? 1 : handled(c, rig.hands[s]) ? ease((REACH_FAR + 0.06 - gapTo(c, rig.hands[s], r / size)) / (REACH_FAR + 0.06 - REACH_NEAR)) : 0;
