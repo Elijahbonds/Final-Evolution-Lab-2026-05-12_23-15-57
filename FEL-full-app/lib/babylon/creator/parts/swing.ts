@@ -357,6 +357,22 @@ function liftOff(ch: SwingChain, on: NonNullable<SwingChain['on']>, chain: Matri
   return Math.max(0, Math.min(SWING_MAX_LIFT, need)) * on.hold;
 }
 
+const FRESH = new Set<TransformNode>();
+function fresh(n: TransformNode, root: TransformNode): void {
+  if (FRESH.has(n)) return;
+  if (n !== root && n.parent) fresh(n.parent as TransformNode, root);
+  FRESH.add(n);
+  n.computeWorldMatrix(true);
+}
+/** The world places of the joints a rig hangs on, from the body down, as they are posed now (a joint asked for earlier in the same frame answers with its old place). */
+function freshen(rig: SwingRig): void {
+  FRESH.clear();
+  fresh(rig.root, rig.root);
+  for (const q of rig.pins) if (!q.node.isDisposed()) fresh(q.node, rig.root);
+  for (const ch of rig.chains) if (!ch.node.isDisposed()) { fresh(ch.node, rig.root); if (ch.on) fresh(ch.on.node, rig.root); }
+  FRESH.clear();
+}
+
 /** Re-attach every chain's root to its body bone (every frame; cheap) and write each link's bend. */
 function attachChains(rig: SwingRig): void {
   rig.root.getWorldMatrix().invertToRef(M2);   // world → the mesh's (root's) space
@@ -437,7 +453,10 @@ function observe(scene: Scene): void {
     const dt = scene.getEngine().getDeltaTime() / 1000;
     for (const rig of set) stepSwing(rig, dt);
   });
-  scene.onDisposeObservable.addOnce(() => { scene.onBeforeRenderObservable.remove(obs); rigs.delete(scene); observed.delete(scene); });
+  // A pose may still be written after that step (whoever asked for the frame later), and the hair then hung where the head had been: it stood off the scalp
+  // (seen in the 1v1, lane/builder-bar 2026-12-26). So the roots are put on the body once more when nothing writes any longer, just before the frame is drawn.
+  const last = scene.onBeforeActiveMeshesEvaluationObservable.add(() => { const set = rigs.get(scene); if (set?.size) for (const rig of set) { freshen(rig); attachChains(rig); } });
+  scene.onDisposeObservable.addOnce(() => { scene.onBeforeRenderObservable.remove(obs); scene.onBeforeActiveMeshesEvaluationObservable.remove(last); rigs.delete(scene); observed.delete(scene); });
 }
 
 /** Take a rig down: its meshes are the caller's (renderParts disposes them); the skeleton and the per-frame entry go. */

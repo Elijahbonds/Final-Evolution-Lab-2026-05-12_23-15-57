@@ -35,6 +35,16 @@ describe('a chain placed on a body (lane/builder-bar)', () => {
     expect(tip(true, -0.3, 0.2)).toBeCloseTo(tip(false, -0.3, 0.2), 3); expect(tip(true, -0.3, 0.2)).toBeGreaterThan(0.1);
     scene.dispose();
   });
+  it('hangs from where the body is drawn, though the pose is written after the swing has stepped', () => {
+    const scene = new Scene(new NullEngine()); scene.activeCamera = new ArcRotateCamera('c', 0, 1, 3, Vector3.Zero(), scene);
+    const root = new TransformNode('root', scene), neck = new TransformNode('neck', scene), at = Matrix.Translation(0, 1, 0); neck.parent = root; neck.position.y = 1; neck.computeWorldMatrix(true);
+    const { rig } = buildSwingRig(root, [{ part: sanitizePart({ id: 'h', shape: 'strand', bone: 'Neck', pos: [0, 0, 0], rot: [0, 0, 0], scale: [1, 1, 1], colour: '#FFFFFF', finish: 'matte', mirror: false, swing: 0.4 })!, mirrored: false, m: Matrix.Identity(), node: neck, restNode: at,
+      geo: { positions: [0, 0, 0, 0, -0.1, 0, 0.01, 0, 0], normals: [0, 0, -1, 0, 0, -1, 0, 0, -1], indices: [0, 1, 2] }, colours: Array(12).fill(1) }] as never, () => null as never, 'late');
+    // (as a game's own layers do: the clip puts the neck back every frame, and a later writer moves it)
+    scene.onBeforeRenderObservable.add(() => { neck.getWorldMatrix(); neck.position.y = 1.03; });
+    for (let i = 0; i < 3; i++) { neck.position.y = 1; scene.render(); expect(rig.chains[0].bones[0].getLocalMatrix().getTranslation().y).toBeCloseTo(1.03, 4); }
+    scene.dispose();
+  });
 });
 
 describe('the spring (pure)', () => {
