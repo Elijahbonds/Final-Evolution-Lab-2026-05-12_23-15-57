@@ -95,7 +95,8 @@ files, so 0 loads exactly the bytes it did. **If the owner approves:** build in 
   - lets go by itself 0.05 s before the hang ends: the hands come back off the bar over its top and stay on the court's side of the net on the way down (they were dragged through both).
   `anim.hangTurn` 1 is a second way down, for the owner to choose: 0.16 s before the hang ends one hand lets go and comes down beside him, he swings round to that side about the hand that holds, and
   lands facing the court (within 23 degrees; at most 530 degrees a second, where every other body turns at 344). Off the middle he takes the short way round; straight on, the ball hand is the one that holds.
-  On the 24 dunks: nothing in the net, no hand through it; letting go, no finger touches the bar in all 24 facing the board, and with the turn one finger does for two frames in 7 of 24.
+  The body keeps the height the free arm gave it until that hand is off the bar, then settles under the arm that holds. On the 24 dunks, both ways down: nothing in the net, no hand through it, and
+  letting go no finger touches the bar. With the turn the same for her, for the man at 110 % (8 dunks each) and for the 48 made-up starts.
   What this puts on the body is taken off again before the next frame, or another layer that shifts the hips takes it for a new pose and adds to it (14 cm of drift in the running 1v1).
   A slam with the back to the ring, and a chest that does not look at it, keep the hang they had. **The iron is the one on the screen** (`seenIron.ts`): the scanned hoop's, 0.323 m to
   the middle of its bar, 1.9 cm thick from there, 1.2 cm under the rim's point.

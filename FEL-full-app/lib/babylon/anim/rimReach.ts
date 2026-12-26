@@ -96,12 +96,12 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const chainTo = (n: TransformNode | null): TransformNode[] => { const out: TransformNode[] = []; for (let q = n; q && q !== hips; q = q.parent as TransformNode | null) out.unshift(q); return out; };
   const torso = { Left: chainTo(arms.Left?.shoulder ?? null), Right: chainTo(arms.Right?.shoulder ?? null) };
   // the turn (anim.hangTurn): how far round he goes (radians, + to the side the rig calls Left), for how long he has been at it, and the arm that let go
-  let leftMs = Infinity, far = 0, turning = -1, free: ArmChain | null = null, carry: Hold | null = null; const lowTo = new Vector3();
+  let leftMs = Infinity, far = 0, turning = -1, free: ArmChain | null = null, carry: Hold | null = null, left: Hold | null = null; const lowTo = new Vector3();
   const letGo = (): void => {
     const c = o.court; if (!c || !gripAt || !grip2At || feel('anim.hangTurn', HANG_TURN) < 0.5) return;
     const a = Math.atan2(c.x, c.z) - Math.atan2(-outW.x, -outW.z), d = Math.atan2(Math.sin(a), Math.cos(a)), most = RIM_TURN.either * Math.PI / 180, way = Math.abs(d) > most ? (side === 'Left' ? -1 : 1) : Math.sign(d) || 1;
     far = way * d >= 0 ? d : d + way * 2 * Math.PI; turning = 0; const holds: 'Left' | 'Right' = way > 0 ? 'Right' : 'Left'; free = arms[way > 0 ? 'Left' : 'Right'];
-    if (holds !== side) { [gripAt, grip2At] = [grip2At, gripAt]; [elbowTo, elbow2] = [elbow2, elbowTo]; [gt, gt2] = [gt2, gt]; side = holds; } carry = gripAt;   // the first arm is the one that holds
+    if (holds !== side) { [gripAt, grip2At] = [grip2At, gripAt]; [elbowTo, elbow2] = [elbow2, elbowTo]; [gt, gt2] = [gt2, gt]; side = holds; } carry = gripAt; left = grip2At;   // the first arm is the one that holds
   };
   /** The body goes with the hands: the hips are the clip's plus the way to go, never twice (a paused clip does not write them again). */
   const raise = (by: Vector3 | null): void => {
@@ -205,8 +205,9 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     const L = arms.Left!, R = arms.Right!; raise(null); for (const a of [L, R]) for (const q of [a.shoulder, a.elbow, a.hand]) q.computeWorldMatrix(true);
     const near: TransformNode[] = []; for (let q: TransformNode | null = head; q && q !== hips; q = q.parent as TransformNode | null) near.unshift(q); for (const q of near) q.computeWorldMatrix(true);
     const h = holdAt(fk); headW.copyFrom(head!.getAbsolutePosition()).subtractInPlace(iron.at).addInPlace(slip); const s = heldOut(headW.x * outW.x + headW.z * outW.z); if (fk <= RIM_GRIP.letFrom) outBy = s * h.out; outW.scaleToRef(s * h.out, moveW);
-    const facing = Vector3.Dot(chest(), outW) < -RIM_GRIP.face; let up = -9;
-    for (const [a, b] of [[L, R], [R, L]]) { if (a === free) continue; const s = a.shoulder.getAbsolutePosition(), e = a.elbow.getAbsolutePosition(); at2.copyFrom(s).addInPlace(moveW); up = Math.max(up, hangFrom(at2, Vector3.Distance(s, e) + Vector3.Distance(e, a.hand.getAbsolutePosition()), ringAt(free && carry ? carry : gripFor(a, b), grip), alongOf(a.hand)!, want2)); }
+    const facing = Vector3.Dot(chest(), outW) < -RIM_GRIP.face; let up = -9, was = -9;
+    for (const [a, b] of [[L, R], [R, L]]) { const s = a.shoulder.getAbsolutePosition(), e = a.elbow.getAbsolutePosition(); at2.copyFrom(s).addInPlace(moveW); const u = hangFrom(at2, Vector3.Distance(s, e) + Vector3.Distance(e, a.hand.getAbsolutePosition()), ringAt((free && (a === free ? left : carry)) || gripFor(a, b), grip), alongOf(a.hand)!, want2); if (a === free) was = u; else up = Math.max(up, u); }
+    if (free && was > up) up += (was - up) * (1 - smooth(RIM_GRIP.slide, RIM_GRIP.slide + RIM_TURN.low, turning));   // the arm that let go is off the bar before he settles under the one that holds: dropping at once drew its hand through
     moveW.y = up * h.up; raise(moveW);
     if (hanging && !gripAt && facing) { hungBy = true;
       const a = arms[side]!, b = side === 'Left' ? R : L; gripAt = gripFor(a, b); grip2At = gripFor(b, a); inv.copyFrom(Matrix.Invert(o.root.getWorldMatrix())); const front = outW.scale(-1);

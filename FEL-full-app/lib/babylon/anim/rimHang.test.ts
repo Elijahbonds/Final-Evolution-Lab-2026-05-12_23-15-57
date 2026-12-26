@@ -56,7 +56,7 @@ describe('the rim hang', () => {
     expect(q.caught, 'letting go, the fingers come off over the bar').toBe(0); expect(q.netted, 'and not down through the net').toBe(0);
   }, 60_000);
   it.each([...fixture.flights.map((_, i) => ['hero-one/hero-one', i]), ['cast-one/cast-one', 0], ['cast-one/cast-one', 3]] as [string, number][])('anim.hangTurn: %s, flight %s, lets go with one hand and lands facing the court', async (f, i) => {
-    const q = await fly(f, 1, i, false, 1); expect(q.net).toBe(0); expect(q.near).toBeGreaterThan(HAND); expect(q.netted, 'no hand in the net').toBe(0); expect(q.caught, 'two frames of a finger at most').toBeLessThanOrEqual(2);
+    const q = await fly(f, 1, i, false, 1); expect(q.net).toBe(0); expect(q.near).toBeGreaterThan(HAND); expect(q.netted, 'no hand in the net').toBe(0); expect(q.caught, 'no finger in the bar').toBe(0);
     expect(Math.abs(q.yaw), 'the court is at 0').toBeLessThan(30); expect(q.spin, 'degrees a second').toBeLessThan(560); expect(q.step).toBeLessThan(0.25);
   }, 60_000);
   it('the turn: up to speed, steady, and down again', () => { let was = 0; for (let x = 0; x <= 1.0001; x += 0.01) { const d = turnDone(x); expect(d).toBeGreaterThanOrEqual(was); expect(d - was).toBeLessThan(0.0126); was = d; } expect(turnDone(0)).toBe(0); expect(turnDone(1)).toBe(1); });
