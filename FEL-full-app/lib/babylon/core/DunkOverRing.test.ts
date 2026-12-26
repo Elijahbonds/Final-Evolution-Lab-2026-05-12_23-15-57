@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Vector3 } from '@babylonjs/core';
 import { FINISH_OVER_RING, OVER_RING, overRingOn, overRingLeg, overRingAim, overRingDefers, overRingHoldsBody, overRingFollows, overRingSideStep, overRingDeepStep, flatOf, type V3, type OverRingLeg } from './DunkOverRing';
-import { ARM_ROOM_ON, ARM_ROOM_M, armRoomZ, IRON_GUARD, IRON_GUARD_ON, ironGuardR, ironGuardIn, reverseWay } from './DunkOverRing';
+import { ARM_ROOM_ON, ARM_ROOM_M, armRoomZ, IRON_GUARD, IRON_GUARD_ON, ironGuardR, ironGuardIn, reverseWay, reverseWithin } from './DunkOverRing';
 import { jamIronStep, JAM_SHORT_SEC } from './DunkContact';
 import { lagToward, jamRootStep, jamFollowExtra, WRIST_LAG_TAU } from './DunkHands';
 import { sweptTouch, clearOfIron } from './RimFlush';
@@ -287,6 +287,12 @@ describe('the reverse goes in over the middle (lane/motion-dunks)', () => {
       }
       expect(held).toBeGreaterThanOrEqual(0.164); expect(last).toBeCloseTo(0.03, 6); expect(Math.hypot(out.x, out.z)).toBeLessThan(1e-9);
     }
+  });
+  it('out of the arm\'s reach it keeps its height and stays clear of the bar inside the ring', () => {
+    const at = { x: 0, y: 0.165, z: 0 }; reverseWithin(at, { x: 0.11, y: -0.34, z: 0.47 }, 0.58);
+    expect(at.y).toBe(0.165); expect(Math.hypot(at.x - 0.11, at.y + 0.34, at.z - 0.47)).toBeCloseTo(0.58, 3); expect(Math.hypot(at.x, at.z)).toBeLessThan(0.223);
+    for (const y of [0.03, 0.08, 0.12, 0.165]) { const p = { x: 0, y, z: 0 }; reverseWithin(p, { x: 0, y: -0.5, z: 0.7 }, 0.4); expect(near(p)).toBeGreaterThan(IRON_GUARD.gap - 1e-6); }
+    const near0 = { x: 0.01, y: 0.03, z: 0 }; reverseWithin(near0, { x: 0, y: 0, z: 0.2 }, 0.6); expect(near0).toEqual({ x: 0.01, y: 0.03, z: 0 });
   });
   it('a ball still under and outside the ring is not led through it', () => expect(reverseWay({ x: 0, y: 0, z: 0.5 }, 0.1, -1, { x: 0, y: 0, z: 0 })).toBe(false));
 });

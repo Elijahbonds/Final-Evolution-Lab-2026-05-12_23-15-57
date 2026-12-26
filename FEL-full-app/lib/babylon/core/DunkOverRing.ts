@@ -191,15 +191,22 @@ export function ironGuardIn(y: number): number {
 }
 
 /** THE REVERSE'S WAY IN. He has the ball over the hole at the press and then turns his back to it for a fifth of a second; the over-the-ring path leaves the reverse out, so
- *  nothing led the ball and the arm swung it back out over the iron and in through the bar. It goes over the middle while he turns, clear of the bar, and straight down once
- *  the turn lets it (`turnedSec`: how long ago, negative while he turns). Metres from the ring's middle, `from` where the press found it; false: too low outside the ring to lead. */
-export const REVERSE_WAY = { inSec: 0.14, holdM: 0.165, downMps: 2.4, endM: 0.03 } as const;
+ *  nothing led the ball and the arm swung it back out over the iron and in through the bar. It goes over the middle while he turns, clear of the bar, waits there till his back
+ *  is to the ring (`waitSec` after the press, so the slam falls when it always did, about 0.3 s; let down at once it came before he had turned) and goes straight down
+ *  (`turnedSec`: how long since then, negative before). Metres from the ring's middle, `from` where the press found it; false: too low outside the ring to lead. */
+export const REVERSE_WAY = { inSec: 0.2, waitSec: 0.23, holdM: 0.165, downMps: 2.4, endM: 0.03 } as const;
 export function reverseWay(from: V3, sec: number, turnedSec: number, out: V3): boolean {
   const r0 = Math.hypot(from.x, from.z); if (r0 > IRON_GUARD.r - 0.1 && from.y < IRON_GUARD.y + IRON_GUARD.gap) return false;
   const u = Math.max(0, Math.min(1, sec / REVERSE_WAY.inSec)), k = u * u * (3 - 2 * u); out.x = from.x * (1 - k); out.z = from.z * (1 - k);
   const held = from.y + (REVERSE_WAY.holdM - from.y) * k; out.y = Math.max(Math.min(held, REVERSE_WAY.endM), held - REVERSE_WAY.downMps * Math.max(0, turnedSec));
   const r = r0 * (1 - k); if (r > IRON_GUARD.r - IRON_GUARD.gap) out.y = Math.max(out.y, IRON_GUARD.y + Math.sqrt(Math.max(0, IRON_GUARD.gap ** 2 - (r - IRON_GUARD.r) ** 2)));
   return true;
+}
+/** …as high as that, when the arm cannot reach it over the middle (his body comes down meanwhile): the ball gives up the middle, not its height, toward the `shoulder`, and never comes
+ *  further out than a ball still clear of the bar inside the ring. `reach`: shoulder to elbow to ball. All from the ring's middle. */
+export function reverseWithin(at: V3, shoulder: V3, reach: number): void {
+  const dx = shoulder.x - at.x, dz = shoulder.z - at.z, far = Math.hypot(dx, dz), can = Math.sqrt(Math.max(0, reach * reach - (at.y - shoulder.y) ** 2)); if (far <= can || far < 1e-6) return;
+  const r0 = Math.hypot(at.x, at.z), by = Math.min(far - can, Math.max(0, Math.min(ironGuardIn(at.y), IRON_GUARD.r - 0.1) - r0)); at.x += dx / far * by; at.z += dz / far * by;
 }
 
 export function overRingFollows(leg: OverRingLeg | null): boolean {

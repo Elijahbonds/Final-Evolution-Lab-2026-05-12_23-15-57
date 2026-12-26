@@ -95,7 +95,7 @@ import { DUNK_CONFIG as CFG } from './modeConfigs';
 import { readDisplaySetting } from '@/lib/controller-link/tvMode';   // TV MODE: the slam window widens on a mirrored display
 import { LAND_LEAD_SEC, LAND_ABSORB_DEEP, LAND_ABSORB_MIN_MPS, LAND_ABSORB_INTENSITY, timeToFloor, OOP_LOB_FLIGHT_SEC, OOP_WINDUP_SEC, OOP_LATE_CATCH_CLIP_T, whiffWhy, GLASS_RUN_CATCH_CLIP_T, GLASS_RELEASE_MIN_M, SELF_LOB_RELEASE_Y, glassThrowDue, OOP_GLASS_PASSER_X, OOP_GLASS_PASSER_FROM_RIM_M, OOP_GLASS_HIT_OVER_RIM_M, OOP_BOUNCE_FLIGHT_SEC, LOB_FRAME_LIFT, REAL_JUMP_PERSONAL, SLAM_BIG_FROM, personalFullRiseM, riseToPower, LOB_FRAME_TAU, oopThrowDue, RUNWAY_STRIDE_MPS, RUNWAY_STRIDE_SCALE, RUNWAY_RATE_MIN, RUNWAY_RATE_MAX, slamImpact, SLAM_HITSTOP_BIG_MS, SLAM_SHAKE_BIG } from '../core/DunkFlagship';   // DUNK-FLAGSHIP: the pass's numbers (feel-panel knobs)
 import { TWO_HAND_UP_ON, TWO_HAND_FROM, TWO_HAND_EASE_SEC, secondWristAt, slamVariantOf, playSwitchBlocked, SLAM_VARIANTS, SLAM_VARIANTS_ON, SLAM_POWER_ON, REVERSE_TURN_RATE, REVERSE_CONTACT_FROM, REVERSE_JAM_LIFT, REVERSE_TURN_FROM, REVERSE_COMMIT_SEC, type SlamVariant } from '../core/DunkSlamVariant';   // DUNK-FLAGSHIP Phase 7: the finish called with the slam (knob, off)
-import { FINISH_OVER_RING, OVER_RING, overRingOn, overRingAim, overRingLeg, overRingHoldsBody, overRingFollows, overRingSideStep, overRingDeepStep, overRingDefers, armRoomZ, ARM_ROOM_ON, IRON_GUARD_ON, IRON_GUARD, ironGuardR, ironGuardIn, reverseWay, type OverRingLeg } from '../core/DunkOverRing';   // DUNK-FLAGSHIP P11: the hand carries the ball over the ring (knob, off)
+import { FINISH_OVER_RING, OVER_RING, overRingOn, overRingAim, overRingLeg, overRingHoldsBody, overRingFollows, overRingSideStep, overRingDeepStep, overRingDefers, armRoomZ, ARM_ROOM_ON, IRON_GUARD_ON, IRON_GUARD, ironGuardR, ironGuardIn, reverseWay, reverseWithin, REVERSE_WAY, type OverRingLeg } from '../core/DunkOverRing';   // DUNK-FLAGSHIP P11: the hand carries the ball over the ring (knob, off)
 import { feel } from '../../feel-panel/feel';
 import { buildCaptureClip, captureMovesLevel } from '../anim/captureClip';   // motion-bar
 import { CAPTURED_MOVES } from '../anim/authored/capturedMoves';
@@ -793,7 +793,7 @@ export const DunkMode: ModeDefinition = (() => {
   // through JAM_FOLLOW_M, the ball lets go on the frame it meets the ring (by geometry, CONTACT-RIM-SOUND — never on a timeout) and THAT is the
   // contact beat — the punch, the ring's dip, the net. SLAM held through the contact is a real rim hang (hangHold).
   const lagTarget = new Vector3(), _reachT = new Vector3(), _reachFwd = new Vector3(), _reachWant = new Vector3(); let lagLive = false;   // H1: the reach point the wrist trails — seeded from the clip's own hand when the reach comes on
-  const _guardAt = new Vector3(), _revFrom = new Vector3(), _revAt = new Vector3(); const _heldSh = new Quaternion(), _heldEl = new Quaternion(); const GIVE_BACK_RADPS = 36; let heldArm: ArmChain | null = null, heldK = 0, revLed = false, revTurnedAt = -1, guardM = 0, guardInM = 0, guardOver = false;   // lane/motion-dunks: how far out the ball is held from the iron, and whether it is over it already
+  const _guardAt = new Vector3(), _revFrom = new Vector3(), _revAt = new Vector3(), _revSh = new Vector3(); const _heldSh = new Quaternion(), _heldEl = new Quaternion(); const GIVE_BACK_RADPS = 36; let heldArm: ArmChain | null = null, heldK = 0, revLed = false, revTurnedAt = -1, guardM = 0, guardInM = 0, guardOver = false;   // lane/motion-dunks: how far out the ball is held from the iron, and whether it is over it already
   const _againAt = new Vector3(), AIM_EASE_SEC = 0.1; let againW = 0;   // lane/motion-dunks: where the ball was aimed this frame, and with what weight
   let jamSec = -1;                            // seconds into the JAM (the press, or the windmill's release) — −1 outside it
   let jamContact = false;                     // the ball met the iron this attempt (released there, CONTACT fired)
@@ -3884,8 +3884,9 @@ export const DunkMode: ModeDefinition = (() => {
     arm.hand.computeWorldMatrix(true); ball.computeWorldMatrix(true); const b = ball.getAbsolutePosition(), dx = b.x - rim.x, dz = b.z - rim.z, r = Math.hypot(dx, dz), y = b.y - rim.y;
     if (phase === 'resolve' && finishVariant === 'reverse') {   // the reverse: over the middle while he turns, then straight down (core/DunkOverRing reverseWay)
       if (!revLed) { revLed = true; revTurnedAt = -1; _revFrom.copyFrom(_revAt); }
-      if (revTurnedAt < 0 && reverseLeft() <= Math.PI - REVERSE_CONTACT_FROM) revTurnedAt = jamSec;
-      if (reverseWay(_revFrom, jamSec, revTurnedAt < 0 ? -1 : jamSec - revTurnedAt, _guardAt)) { _guardAt.addInPlace(rim); carryTo(arm, ball, _guardAt); heldHand(arm); return; }
+      if (revTurnedAt < 0 && jamSec >= REVERSE_WAY.waitSec && reverseLeft() <= Math.PI - REVERSE_CONTACT_FROM) revTurnedAt = jamSec;
+      if (reverseWay(_revFrom, jamSec, revTurnedAt < 0 ? -1 : jamSec - revTurnedAt, _guardAt)) {
+        const sh = arm.shoulder.getAbsolutePosition(), el = arm.elbow.getAbsolutePosition(); reverseWithin(_guardAt, sh.subtractToRef(rim, _revSh), (Vector3.Distance(sh, el) + Vector3.Distance(el, b)) * 0.99); _guardAt.addInPlace(rim); carryTo(arm, ball, _guardAt); heldHand(arm); return; }
     } else { revLed = false; _revAt.set(dx, y, dz); }
     if (phase === 'cinematic' && clipTime < EASTBAY_TIMING.rise) guardOver = false; else if (r < IRON_GUARD.r && y >= IRON_GUARD.y + IRON_GUARD.gap) guardOver = true;
     // …and down through the ring clear of the bar's inside (it went down 26 cm from the middle, 2-4 cm into the bar, and the release then set it back out on top of the iron)
