@@ -311,7 +311,8 @@ const sets = new WeakMap<TransformNode, { sig: string; dispose(): void }>();
 export function wearOnSkin(root: TransformNode, ref: Mesh, items: readonly AccessoryId[], accentHex: string, phone: boolean, scene: Scene, side: Side = 'Right', shaped?: { key: string; make(): Mesh }, scarf: { hex: string; /** 1 = this vertex is under a garment */ under: ArrayLike<number> | null; /** 1 = an ear, taken off under the hood */ ear?: ArrayLike<number> | null; key: string } | null = null): Mesh[] {
   const accent = /^#[0-9a-f]{6}$/i.test(accentHex) ? accentHex.toUpperCase() : '#FFD700', sig = `${[...items].sort().join()}|${accent}|${side}|${shaped?.key ?? ''}|${scarf ? scarf.hex + scarf.key : ''}`, had = sets.get(root); if (had?.sig === sig) return [];
   had?.dispose(); sets.delete(root); if (!(items.length || scarf) || !ref.skeleton) return [];
-  const fit = shaped?.make() ?? ref, F = clothFieldOf(fit), H = F ? headFieldOf(fit) : null; if (fit !== ref) fit.dispose(); if (!F) return [];
+  const fit = shaped?.make() ?? ref, F = clothFieldOf(fit), own = F ? headFieldOf(fit) : null, was = own && fit !== ref ? headFieldOf(ref) : null, H = own && was ? { ...own, plain: { H: was, at: (p: [number, number, number]) => p } } : own; if (fit !== ref) fit.dispose();   // (the plain head: where the ear's top is, earTop)
+  if (!F) return [];
   const joints: Record<string, [number, number, number]> = {}; for (const b of ref.skeleton.bones) { const t = absRest(b).getTranslation(); joints[bareBoneName(b.name)] = [t.x, t.y, t.z]; }
   const a = Color3.FromHexString(accent).toLinearSpace(), rgb = (k: number, lift = 0): RGB => [a.r * k + lift, a.g * k + lift, a.b * k + lift], made: Mesh[] = [], mats: PBRMaterial[] = [];
   const add = (g: Worn, name: string, mat: PBRMaterial): void => {

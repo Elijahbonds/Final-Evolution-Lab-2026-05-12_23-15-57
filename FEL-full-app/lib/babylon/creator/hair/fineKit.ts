@@ -8,7 +8,7 @@
 // Coverage (`alpha`) is what thins hair out: a hairline, a fade and a beard's edge are places where fewer hairs grow, never a colour blended to the skin.
 
 import { angOf, dirOf } from './headField';
-import { DEG, type HairlineKind, type HeadKit } from './headKit';
+import { DEG, HeadKit, type HairlineKind } from './headKit';
 import { K, add, clamp, cross, dot, hash, keyed, len, lerp3, mix, noise3, norm, scale, smooth, sub, type GP, type V3 } from './geo';
 import { FB, fineU } from './fine';
 import type { Ctx } from './prims';
@@ -28,7 +28,10 @@ export function fineLine(k: HeadKit, o: { low?: number; temple?: number; /** no 
 const ears = new WeakMap<HeadKit, number>();
 /** The top of the ear you see: the chart's ear patch reaches a finger higher on the finished heads, and the hair would stop that far above it. */
 export function earTop(k: HeadKit): number {
-  let y = ears.get(k); if (y !== undefined) return y; y = -Infinity;
+  let y = ears.get(k); if (y !== undefined) return y;
+  // (on a face the player shaped: his plain head's, moved with the ear. The ear stands out more or less than the line as a head widens, and its top jumped by 2 to 5 mm from one step of a slider to the next)
+  const plain = k.H.plain?.H; if (plain) { y = earTop(new HeadKit(plain, k.room)) + k.L.ear.top - plain.L.ear.top; ears.set(k, y); return y; }
+  y = -Infinity;
   for (let d = 78; d <= 108; d += 3) for (let b = 50; b > -40; b--) { const r = k.r(d * DEG, b * DEG, true); if (r - k.r(d * DEG, b * DEG) > 0.0025) { y = Math.max(y, r * Math.sin(b * DEG)); break; } }
   y = Math.min(k.L.ear.top, y > k.L.ear.bottom ? y + 0.003 : k.L.ear.top); ears.set(k, y); return y;
 }
