@@ -3278,3 +3278,13 @@ the next lane builds what was chosen.
   "Use the footage cause it's me" and "I work with Hoopbus, I can use that. I'm one of the earliest members". Rule kept:
   his own motion is usable on his word; a brand's name, logo or vehicle appears in the game only with that brand's
   written yes. Trial result and filming guide: `docs/PROPOSAL-FOOTAGE-TO-MOTION.md`.
+
+## Footage to motion: build the single-view tool (2026-12-26)
+
+- Asked, after the footage trial: "build the single-view pipeline now, so simpler moves can come from footage you film to
+  the guide… I'd start with single view". Owner: **"Yes do that"**.
+- What it is: an owner-side tool, not a player feature. A video the owner films to the capture guide becomes a clip in the
+  rig's own format. Code in `lib/footage/` and `scripts/footage/`; how to use it in `docs/PROPOSAL-FOOTAGE-TO-MOTION.md`.
+- Kept from the trial: only the owner's own movement or a consenting adult's, never a minor, never someone else's video.
+  The tool will not export without a consent note. An exported clip lands switched off until the owner picks it.
+- Not decided: the two-camera version, and any heavier model or outside service. Nothing was added for this build.
