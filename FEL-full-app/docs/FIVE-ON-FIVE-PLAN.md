@@ -224,6 +224,34 @@ outlasts the shot clock. What it also shows, as findings for the next slices, no
 9. **Voice in a ten-person party:** allow it, cap how many can talk, or text and quick chat only.
 10. **The pickup queue's wait** before bots fill a 5-on-5 game. Assumed: 45 seconds.
 
+## The AI's three (owner, decision card 2026-12-26)
+
+Owner: an open three by a pro-level AI goes in about 40% (rookie lower, elite a little higher). A first value for him to feel.
+
+The shot model 3-a-side plays with gives a PRO AI 81% on an open jumper from 7.7 m (ROOKIE 50%, ELITE 93%). It is shared and tuned, so
+it is not edited. `lib/babylon/hoops/fullcourt/threes.ts` sits on top of it for 5-on-5 only: an open three goes in at the tier's
+target (ROOKIE 30%, PRO 40%, ELITE 45%); a contested three goes in less, by the share of its open make the shared model keeps under
+that contest. Twos read the shared model as before. PRO is the feel knob `hoops.fiveThreeProPct`. The sim's switch is
+`SIM.FIVE_THREE_ON` (1; 0 is the earlier table to the byte).
+
+`assumption:` ROOKIE 30% and ELITE 45% (the owner gave no figures for them). `assumption:` the target holds from anywhere behind the
+line.
+
+Five seeds, four 5-minute quarters, PRO (`npx tsx scripts/probes/five/five-sim.mts`):
+
+| seed | score before | score after | 3P before | 3P after | pts/poss | FG% |
+|---:|---|---|---|---|---|---|
+| 7 | 76-61 | 67-69 (overtime) | 11/24 | 8/36 | 1.04 → 0.88 | 59% → 52% |
+| 11 | 95-100 (overtime) | 83-72 | 28/45 | 13/28 | 1.30 → 1.15 | 60% → 64% |
+| 13 | 56-68 | 79-42 | 14/28 | 9/36 | 0.98 → 0.93 | 49% → 46% |
+| 17 | 77-68 | 61-67 | 16/27 | 8/27 | 1.07 → 0.91 | 54% → 48% |
+| 23 | 69-77 | 49-80 | 18/30 | 7/21 | 1.13 → 1.03 | 55% → 58% |
+| all | 149.4 points a game | 133.8 | 87/154 (56%) | 45/148 (30%) | 1.11 → 0.98 | 55% → 53% |
+
+Twos: 211 of 383 (55%) before, 236 of 380 (62%) after. The make chance of a two is the same number as before (a test holds it to the
+bit); the games differ after the first three that falls differently, so the mix of twos taken differs. 30% overall is below the 40%
+open target because most threes in the sim are contested. Threes are still 28% of shots.
+
 ## Every new number in the foundations slice (2026-12-26)
 
 None has been felt by the owner.

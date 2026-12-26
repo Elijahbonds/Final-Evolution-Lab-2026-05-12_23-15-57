@@ -5101,6 +5101,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/outfits/switches.ts CLOSET_OUTFIT_SWING',
     hint: 'An outfit that has swinging pieces (the coat set\'s tails, the wrap set\'s sash ends) puts them on when you wear it. Each is a bendable piece on its own short chain; the 22-bone body is not changed. Applies the next time you put the outfit on. 0 = those pieces are left off.',
   },
+  // ── five-on-five, the AI's three (owner, decision card 2026-12-26): "an open three by a pro-level AI goes in about 40%" ──
+  {
+    id: 'hoops.fiveThreeProPct', label: '5-on-5: an open three by a PRO-level AI goes in this often', def: 0.4, min: 0.2, max: 0.6, step: 0.01, unit: '', group: 'Hoops · 5-on-5',
+    source: 'lib/babylon/hoops/fullcourt/threes.ts FIVE_THREE_PRO_OPEN',
+    hint: 'A first value for the owner to feel (0.4 = 40%). Only 5-on-5 reads it, and 5-on-5 has no playable mode yet, so today it moves the headless ten-AI game only (scripts/probes/five/five-sim.mts). A contested three goes in less, by the shared shot model\u2019s own falloff. ROOKIE (30%) and ELITE (45%) are fixed beside it and are assumptions. Twos, and 1v1 / 3v3, are untouched.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

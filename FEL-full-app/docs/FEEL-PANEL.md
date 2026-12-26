@@ -8877,3 +8877,13 @@ PAGE=http://127.0.0.1:3998/snd.html LOCATIONS=venice,blossom,canopy,orbit,roofto
 |---|---|---|
 | `hoops.fiveOn` | **0** | The switch for the 5-on-5 full-court mode. Slice 1 built the foundations only (the full-court rules, five roles, ten seats, a headless ten-AI game: `docs/FIVE-ON-FIVE-PLAN.md`), so there is no mode to turn on yet and 1 changes nothing today. The next slice's mode mounts only behind it. Ten humans online also needs the game server updated and started with its own switch (`NETD_FIVE_ON=1`), which is the owner's to do. |
 
+### 5-on-5, the AI's three (owner, decision card 2026-12-26: "about 40%")
+
+| Knob | Default | What it does |
+|---|---|---|
+| `hoops.fiveThreeProPct` | **0.40** | How often an OPEN three by a PRO-level AI goes in, in 5-on-5 only. A first value for the owner to feel. The shot model 3-a-side plays with gives a PRO AI 81% on an open jumper from 7.7 m, which on the full court made AI threes go in 56% overall; that shared model is not edited. `lib/babylon/hoops/fullcourt/threes.ts` sits on top of it: an open three goes in at this number, a contested one less, by the shared model's own falloff under that contest. ROOKIE is 30% and ELITE 45% (fixed constants beside it; `assumption:` the owner said "rookie lower, elite a little higher"). Twos are untouched, and so are 1v1 and 3v3. There is no playable 5-on-5 yet, so today it moves the headless ten-AI game only. |
+
+Measured on the headless game (five seeds, four 5-minute quarters, PRO): threes made 87 of 154 (56%) before, 45 of 148 (30%) after; points
+a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 380. `npx tsx scripts/probes/five/five-sim.mts` (add
+`--sim FIVE_THREE_ON=0` for the before, which reproduces the earlier table to the byte).
+

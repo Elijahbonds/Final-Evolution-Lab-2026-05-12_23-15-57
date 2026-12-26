@@ -1380,4 +1380,15 @@ describe('the feel knob catalogue', () => {
     for (const dir of ['app', 'components', 'lib/babylon/modes', 'lib/net', 'lib/party']) walk(dir);
     expect(hits).toEqual([]);
   });
+
+  it('5-on-5, the AI three (owner 2026-12-26): the PRO open three is 0.4, beside its constant, in its own block after the 5-on-5 switch', () => {
+    const k = FEEL_KNOB_BY_ID.get('hoops.fiveThreeProPct')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0.4, 0.2, 0.6, 0.01, 'Hoops · 5-on-5']);
+    expect(k.label).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    // its own block, straight after the 5-on-5 switch
+    const ids = FEEL_KNOBS.map((x) => x.id);
+    expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
+  });
 });
