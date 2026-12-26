@@ -2590,6 +2590,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1v1 and 3v3, both sides, every body. A dunker passes right under the ring and always turned to face it, so he spun half round while he hung. On: he looks along the line he jumped on until he lands. Where he flies, the ball and the odds are the same.',
   },
   {
+    id: 'hoops.madeBallClear', label: 'A dunked ball leaves the net past the player who lands under it (1) / toward the court, through him (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/madeBallWay.ts MADE_BALL_CLEAR',
+    hint: '1v1 and 3v3, only after the finger bodies hang (anim.rigExtras): turn it on together with that one. The ball falls at the same speed and drifts as fast as before, only to the other side of the ring from the nearest body. The points, the rebound and who gets the ball do not change.',
+  },
+  {
     id: 'hoops.noCallAfterBasket', label: 'After a basket no foul is called until the check-up (1) / the referee could still take the ball away (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
     source: 'lib/babylon/hoops/whistle.ts NO_CALL_AFTER_BASKET',
     hint: 'Between a basket that counted and the check-up the play is over. Until now a charge, a reach, three seconds or a line call in that moment still gave the ball to the other side. On: the bodies still bump, nobody whistles, and the ball goes where the basket sends it.',
@@ -3902,6 +3907,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'anim.rigExtras', label: 'Finished players only: fingers that close on the ball and the rim, arms and knees that keep their shape (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/anim/rigExtras.ts RIG_EXTRAS',
     hint: 'Adds finger bones and small helper bones to the finished man and woman (art.heroOne, art.castOne). The palm turns to the ball and each finger closes until it touches; a turned forearm, a bent elbow or knee and a raised shoulder keep their thickness. Every move stays the same on the main bones. The held ball sits up to 4 cm further out, in the palm. 0 = the same file and bones as before. Takes a new match, or ?anim.rigExtras=1 for one load.',
+  },
+  {
+    id: 'anim.hangTurn', label: 'The finished players hang on the rim: lets go with one hand and turns to land facing the court (1) / faces the board until he lands (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/anim/rimReach.ts HANG_TURN',
+    hint: 'Needs the finger bones (anim.rigExtras). Both hands take the iron the same way in both. At 1 one hand lets go 0.2 s before the hang ends, he swings round to that side and comes down facing the court, the way every other body lands.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call

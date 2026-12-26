@@ -309,7 +309,8 @@ export class PostureLayer {
 export function mountPostureLayer(scene: Scene, skeleton: Skeleton, root: TransformNode, feed: () => PostureFeed | null, tag = 'PP'): { layer: PostureLayer; dispose(): void } {
   const layer = new PostureLayer(skeleton, root, tag);
   const obs = scene.onAfterAnimationsObservable.add(() => {
-    const f = feed(); if (!f) return;
+    let f = feed(); if (!f) return;
+    if ((root.metadata as { felOnRim?: boolean } | null)?.felOnRim) f = { ...f, aim: null, eyes: null };   // lane/rig-bar (anim.rigExtras): under the ring the root is past it, so 'toward the rim' is behind him; rimReach faces him
     layer.step(scene.getEngine().getDeltaTime() / 1000, f);
   });
   return { layer, dispose() { scene.onAfterAnimationsObservable.remove(obs); } };
