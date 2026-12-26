@@ -8898,3 +8898,32 @@ and a defender's own jump are not touched. The 3v3 has no such capsule, so nothi
 **The fault it fixes.** A charge, three seconds, a hand check or a reach is carried out 0.6 to 0.9 s after the whistle, so the call can be read. Nothing else stopped
 in that time: the ball handler could still jump, and the ball left his hands while he hung on the rim. One rule for the 1v1 and the 3v3 and for both teams
 (`lib/babylon/hoops/whistle.ts`). The team that was fouled keeps a shot it already had in the air. A play without a whistle is not touched.
+
+## motion-dunks: a slam that goes down through the ring counts, on any phone (group "Dunk · finishes", lane/motion-dunks-contact, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.sweptContactOn` | **1** (a plain fix, 2026-12-25) | 1 = the ball's way between two pictures is looked at as well, every centimetre, by the same rule a picture is judged by. 0 = only where the ball is on each picture, as before |
+
+**Why a clean slam was called SHORT OF THE IRON.** The contact is asked for on each picture, in a band 10 cm high at the ring. A slam falls faster than that between two pictures, the more so
+when a picture lasts longer, so the ball was over the band on one and under it on the next, went down through the net in his hand, and half a second later the dunk was a miss.
+
+Slams judged CLEAN at the press and then called short (`scripts/probes/motion-bar/film-ext.mjs`, `PROBE_FPS`; the contest with `MB_CONTEST=1`):
+
+| | Pictures a second | Before | Now |
+|---|---|---|---|
+| Practice runway, ten dunks on two seeds, one with the fingered hands | 60 | 0 of 20 | 0 of 20 |
+| | 30 | 5 of 20 | 0 of 20 |
+| | 20 | 6 of 20 | 0 of 20 |
+| The contest itself, three each way, the player | 30 | 6 of 15 | 0 of 12 |
+| | 20 | 7 of 14 | 0 of 12 |
+| The same contests, the rival | 30 | 0 of 5 | 0 of 12 |
+| | 20 | 0 of 3 | 1 of 11 |
+
+On the practice runway the windmill was lost every time at 30 and at 20, in the contest the two-hand slam. At 60 it is rare, not impossible: one two-hand slam was lost there in an earlier film, with the
+fingered hands on. The rival's one is a real miss: his ball came down 0.4 m from the middle, outside the iron. His slams are judged by the same line. Thirty presses too early or too late, ten at each speed, are all misses.
+
+The way is asked every centimetre with the rule a picture is judged by, from half across the lip inward, where a picture lets the ball go too. A ball that only grazes the outside of the iron is no make.
+
+**What does not change:** the radius a ball in the ring is judged by, the band, the press window, its judging, the score, the 0.6 s after which a slam is short. Only a press already judged good can come to
+the iron at all, so a bad press stays a miss. 1v1 and 3v3 do not have the fault: there the ring decides a dunk when he takes off, whatever the pictures do.
