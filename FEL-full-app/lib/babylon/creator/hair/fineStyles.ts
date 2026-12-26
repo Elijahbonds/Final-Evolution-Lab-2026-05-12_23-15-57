@@ -15,7 +15,7 @@ const BACK = 0.008;
 /** How far down the head carries a hanging strand before the swing comes in: to the neck, and never below the chin (a long neck's skin already goes over to the chest there). */
 const swingFrom = (L: Ctx['k']['L']): number => Math.max(L.neckTop - 0.006, L.chin.y + 0.025);
 /** At the nape the paint runs further out from under them, as a barber leaves it: how much further in the cards begin there. */
-const nape = (q: { a: number }): number => 0.012 * smooth(98, 128, deg(q.a));
+const nape = (q: { a: number }): number => 0.012 * smooth(116, 142, deg(q.a));
 /** A fade that looks even: ink is mixed in light, where half of it still looks like skin, so a fade that fell evenly there ended in a step under the hair. */
 const seen = (f: number): number => 1 - Math.max(0, 1 - f) ** 2.2;
 /** Hair painted on the scalp itself (scalpPaint.ts), the way the finished pair's was: solid under the hair, a few millimetres of soft edge at the line, thinning down a fade. */
