@@ -187,6 +187,11 @@ hide something), and a device that cannot recolour the body.
 recoloured as skin and read as a brown patch with a hard edge. It now takes the modelled hair's colour and fades into skin along its own edge, from the ear down to the nape
 (`PAINTED_HAIR`, `HAIR_EDGE`, `HAIR_FADE`, `SCALP_SHADE` 0.35 in `heroOnePaint.ts`; `assumption:` the amounts, by eye), for a guest too. It stays dark under a dyed top.
 
+Her own braids were a flat slate grey in the Dunk on a computer. Her body files list the braids' triangles in the reverse order against their surface directions (97 % of
+them, 100 % in the phone's file; `scripts/probes/swap-in/winding.mts` lists every part), so the shader, which draws them from both sides, turned the directions inward and the
+two rim lights gave their full amount everywhere. `faceOutward` (`core/heroOne.ts`) turns such a part when a finished body loads. On one frozen frame the braids went from
+(101, 111, 102) to (32, 22, 16). It does nothing once the files list them right, which is the body files' lane to do.
+
 **The phone.** The same six seconds of play on the phone profile (4x slower processor, both ways up; `scripts/probes/swap-in/hold.sh`), today beside him and her. The play is the same every
 time, so a frame counts at its fastest over the runs, which takes out what else this machine was doing:
 
