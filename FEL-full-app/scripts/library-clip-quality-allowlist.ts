@@ -10,7 +10,7 @@
 // How the list began: the audit's probe failed 173 of 942 loops. Nine of those were poses and not faults (legs held stacked
 // or crossed: ex_copenhagen_knee, ex_copenhagen_raise_knee, ex_dancer_stretch, ex_iron_cross_stretch, ex_hip_adduction_stand;
 // a hand held at the head: ex_seat_twist, ex_rope_crunch_kneel, ex_rope_crunch_twist, ex_quad_t_rot) and the measure now
-// tells a limb HELD on another from a limb THROUGH it (clipQuality.ts header). That left these 164.
+// tells a limb HELD on another from a limb THROUGH it (clipQuality.ts header). That left 164; fixes since: 5 (159 now).
 //   NOT cleared by the rule, though the audit's stills read fine: ex_kneeling_reach_rock and ex_flow_dog_spider_inchworm
 //   (they fail `planter`, not a pose check; see that class below).
 //   Cleared by the rule though the audit called its picture certain: ex_quad_t_rot (the wrist is HELD 4.0 cm from the
@@ -85,7 +85,7 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_db_vertical_swing: { fails: ['pop', 'trunk'], why: 'pop 9.8 m/s (x3.0) at RightHand@41; arm in the trunk 0% of the loop (nearest 0.073 m). KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_box_pushoff: { fails: ['pop', 'trunk'], why: 'pop 5.9 m/s (x3.1) at LeftHand@31; arm in the trunk 4% of the loop (nearest 0.015 m). KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_stride_jump: { fails: ['pop', 'trunk'], why: 'pop 5.9 m/s (x3.1) at LeftHand@31; arm in the trunk 4% of the loop (nearest 0.015 m). KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
-  // ---- AN ARM IN THE TRUNK (47)
+  // ---- AN ARM IN THE TRUNK (42; five fixed 2026-12-26: sit-up, 3/4 sit-up, russian twist, heel touch, side bend)
   ex_decline_skull_one: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.070 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_decline_fly_one: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.070 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_side_quad: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
@@ -93,16 +93,11 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_pos_clamshell: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_pos_sideraise: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_pos_sideer: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
-  ex_situp_34: { fails: ['trunk'], why: 'arm in the trunk 68% of the loop (nearest 0.049 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
-  ex_russian_twist: { fails: ['trunk'], why: 'arm in the trunk 51% of the loop (nearest 0.030 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
-  ex_heel_touch: { fails: ['trunk'], why: 'arm in the trunk 50% of the loop (nearest 0.004 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_seat_side_bend: { fails: ['trunk'], why: 'arm in the trunk 46% of the loop (nearest 0.058 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_landmine_180: { fails: ['trunk'], why: 'arm in the trunk 44% of the loop (nearest 0.026 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_rope_crunch_stand: { fails: ['trunk'], why: 'arm in the trunk 43% of the loop (nearest 0.054 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_rope_crunch_seat: { fails: ['trunk'], why: 'arm in the trunk 39% of the loop (nearest 0.058 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_side_bend: { fails: ['trunk'], why: 'arm in the trunk 32% of the loop (nearest 0.041 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_bear_tap: { fails: ['trunk'], why: 'arm in the trunk 25% of the loop (nearest 0.048 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
-  ex_situp: { fails: ['trunk'], why: 'arm in the trunk 26% of the loop (nearest 0.067 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_turn_stop: { fails: ['trunk'], why: 'arm in the trunk 20% of the loop (nearest 0.067 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_stretch_side_reach: { fails: ['trunk'], why: 'arm in the trunk 20% of the loop (nearest 0.066 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_shotput_standing: { fails: ['trunk'], why: 'arm in the trunk 19% of the loop (nearest 0.006 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
@@ -196,4 +191,4 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
 };
 
 /** The list's length. It never goes up: lower it with every line you delete. */
-export const KNOWN_FAILING_CEILING = 164;
+export const KNOWN_FAILING_CEILING = 159;

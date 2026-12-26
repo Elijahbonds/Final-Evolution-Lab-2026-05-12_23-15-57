@@ -1183,11 +1183,6 @@ export const MODIFIER_LOOPS: Readonly<Record<string, Readonly<Record<string, str
  * scripts/library-clip-quality-allowlist.ts). Held by lib/library/hiddenDemos.test.ts.
  */
 export const HIDDEN_DEMOS: Readonly<Record<string, string>> = {
-  ex_situp: 'the legs are thrown at the loop join (0.276 m jump on the stage); hands in the trunk 26% of the loop',
-  ex_situp_34: 'hands in the trunk 68% of the loop; the same thrown legs as the sit-up it is built from',
-  ex_russian_twist: '0.336 m jump at the loop join on the stage; hands in the trunk 51% of the loop',
-  ex_heel_touch: '0.259 m jump at the loop join on the stage; hands in the trunk 50% of the loop',
-  ex_side_bend: 'one hand buried through the hip, the other arm tucked into the torso',
   ex_landmine_180: 'hands in the trunk 44% of the loop; unreadable with no bar drawn',
   ex_backtoss_standing: 'the hands cross through the head; no ball is drawn',
 };

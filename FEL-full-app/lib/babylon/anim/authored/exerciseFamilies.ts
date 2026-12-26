@@ -382,7 +382,12 @@ const crunchTuck: Builder = (scene, sk) => {
  *  long in front with the hands clasped: the trunk turns until the arms point out to one side, then the other, knees still. */
 const russianTwist: Builder = (scene, sk) => {
   const p = (s: number): Pose => ({
-    ...SUPINE, bones: { Hips: [-44, 0, 0], Spine: [8, 16 * s, 0], Spine1: [4, 12 * s, 0], Neck: [-6, -6 * s, 0] },
+    // CLIP-FIX (2026-12-26, class A: arm in the trunk). The turn's sign was the body's mirror: the trunk turned AWAY from the side
+    // the hands went to, so the trailing arm was pulled straight across the chest with its elbow 3.5 cm from the spine line
+    // (inside the trunk on 51% of the loop). The trunk now turns WITH the hands, the same 28 degrees; the head still lags it.
+    // The feet rest 2 cm over SUPINE's, clear of the foot planter's contact band (exerciseBody.ts SUPINE_FEET_CLEAR: the planter
+    // took a resting foot as stood on and threw the knee at the loop join, 0.336 m on the stage).
+    ...SUPINE, feet: both(0.14, ANKLE + 0.02, 0.50), bones: { Hips: [-44, 0, 0], Spine: [8, -16 * s, 0], Spine1: [4, -12 * s, 0], Neck: [-6, 6 * s, 0] },
     rel: { Left: [0.15 + 0.30 * s, -0.12, 0.44 - 0.12 * Math.abs(s)], Right: [-0.15 + 0.30 * s, -0.12, 0.44 - 0.12 * Math.abs(s)] }, poles: bothDir(0.6, -0.8, 0),
   });
   return run(scene, sk, 'ex_russian_twist', 2.4, [at(p(0), 0), at(p(1), 0.6, true), at(p(1), 0.75, true), at(p(0), 1.2), at(p(-1), 1.8, true), at(p(-1), 1.95, true)], true);

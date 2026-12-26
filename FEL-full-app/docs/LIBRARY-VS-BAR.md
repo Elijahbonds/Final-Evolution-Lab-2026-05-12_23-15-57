@@ -185,10 +185,35 @@ hands first would be guessing where the ball is): the six shot puts, the six sco
 `ex_combo_cross_between`, `ex_combo_between_behind`, `ex_rip_through`, `ex_change_pace_dribble`, and the barbell and
 kettlebell cleans and snatches in B3 (a bar would also show whether the elbow jump is real).
 
-**Hidden until fixed (owner, 2026-12-26).** Seven loops broken beyond doubt in pictures draw no demo
-(`lib/library/demo.ts` `HIDDEN_DEMOS`): `ex_situp`, `ex_situp_34`, `ex_russian_twist`, `ex_heel_touch`, `ex_side_bend`,
-`ex_landmine_180`, `ex_backtoss_standing`. Eight approved exercises show the cue card instead, with their words and
-muscles unchanged.
+**Hidden until fixed (owner, 2026-12-26).** Loops broken beyond doubt in pictures draw no demo (`lib/library/demo.ts`
+`HIDDEN_DEMOS`); their exercises show the cue card, with words and muscles unchanged. The list began with seven loops
+(8 approved exercises). Five were fixed the same day, so it holds **two** now, both waiting for the ball and the bar:
+`ex_landmine_180` and `ex_backtoss_standing` (2 approved exercises).
+
+**Fixed, batch 1 (2026-12-26): five loops, 6 approved exercises.** Before and after on the real stage, male kit body;
+the sheet was opened (`fix-A-before-after.png`).
+
+| Loop | Defect and cause | Before | After |
+|---|---|---|---|
+| `ex_situp` | Crossed wrists keyed inside the chest. Feet at the planter band's edge: knee thrown at the loop join. | arm in trunk 26%; join jump 0.276 m; 4.3 m/s | 0%; 0.001 m; 1.2 m/s |
+| `ex_situp_34` | Same builder. | arm in trunk 68% | 0% |
+| `ex_russian_twist` | The trunk turned AWAY from the hands (mirror sign), dragging the trailing arm through the chest. Same feet. | 51%; join jump 0.336 m; 5.0 m/s | 0%; 0.001 m; 1.0 m/s |
+| `ex_heel_touch` | The resting hand keyed on the midline, inside the belly. Same feet. | 50%; join jump 0.259 m; 3.4 m/s | 0%; 0.000 m; 0.9 m/s |
+| `ex_side_bend` | The trunk leaned AWAY from the weighted hand (mirror sign): wrist through the hip. Free hand tucked in the belly. | 32%, wrist 4.1 cm from the spine line | 0%, 15 cm |
+
+Two things this batch found that change the table above:
+
+- **Class E's cause is the planter band, and it has a fix in authored data.** The lying base pose (`SUPINE`) rests its
+  ankles at 0.095 m, half a centimetre over the planter's contact band (0.09 m). On the stage an ankle dips in, the planter
+  takes the foot as stood on, and the knee is thrown at the loop join. Resting the feet 2 cm higher (what the knee rock's
+  fix did) removed the jump on all three loops measured. **Every other loop built on `SUPINE` has the same resting ankle and
+  was not filmed**; the motion guard cannot see this fault (the keys are clean), so it needs a stage pass, not the guard.
+- **A mirror sign is a cause inside class A.** Two of the five turned or leaned the trunk the wrong way for the hands.
+  The other twisting and side-bending loops in A (`ex_seat_side_bend`, `ex_stretch_side_reach`, the chops, lifts, tosses
+  and `ex_landmine_180`) should be read for the same sign before their hand targets are moved.
+- One reading got worse and is for the owner's eye: the side bend's drawn loop seam is 0.042 m at the right toe (0.003 m
+  before). The feet look planted in the stills.
+
 
 ### Screens
 

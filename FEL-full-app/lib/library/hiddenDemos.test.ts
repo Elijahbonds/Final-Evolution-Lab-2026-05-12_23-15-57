@@ -22,7 +22,7 @@ describe('hidden demos', () => {
       expect(card.muscleMap.primary.length, e.id).toBeGreaterThan(0);
     }
     // the count the owner was told: approved exercises that lose their demo until the loop is fixed
-    expect(hidden.filter(approved).length).toBe(8);
+    expect(hidden.filter(approved).length).toBe(2);   // (8 when the list began; five loops fixed 2026-12-26)
   });
   it('an unlisted loop still draws: nothing else lost its demo', () => {
     let shown = 0;
@@ -38,7 +38,7 @@ describe('hidden demos', () => {
   });
   it('the list is small, explained, and only names real loops that still fail the motion guard (a fix takes the line out of both lists)', () => {
     const ids = Object.keys(HIDDEN_DEMOS);
-    expect(ids.length).toBeLessThanOrEqual(7);   // only shrinks
+    expect(ids.length).toBeLessThanOrEqual(2);   // only shrinks (7 when it began)
     for (const id of ids) {
       expect(EXERCISE_CLIPS, id).toContain(id);
       expect(HIDDEN_DEMOS[id].length, id).toBeGreaterThan(20);
