@@ -256,12 +256,12 @@ export function ClientSessionView({ api = SESSION_API, initialData = null }: { a
 
       {/* Exercise Card */}
       {currentExercise && c && currentDraft && (
-        <Card className={`bg-slate-800 ${currentExercise.isKeySet ? 'border-[#FFD700]/40' : 'border-slate-700'}`}>
+        <Card className={`bg-slate-800 ${currentExercise.isKeySet ? 'border-fel-gold/40' : 'border-slate-700'}`}>
           <CardHeader>
             <div className="flex justify-between items-start">
               <div>
-                {currentExercise.isKeySet && <div className="mb-1 inline-flex items-center gap-1 rounded bg-[#FFD700]/15 px-1.5 text-[12px] font-semibold text-[#FFD700]"><KeyRound className="h-3 w-3" aria-hidden="true" />KEY SET</div>}
-                {currentExercise.isKeySet && <p className="mb-1 text-[12px] text-[#FFD700]/80">{KEY_SET_LINE}</p>}
+                {currentExercise.isKeySet && <div className="mb-1 inline-flex items-center gap-1 rounded bg-fel-gold/15 px-1.5 text-[12px] font-semibold text-fel-gold"><KeyRound className="h-3 w-3" aria-hidden="true" />KEY SET</div>}
+                {currentExercise.isKeySet && <p className="mb-1 text-[12px] text-fel-gold/80">{KEY_SET_LINE}</p>}
                 <CardTitle className="text-2xl">{currentExercise.name}</CardTitle>
                 <CardDescription>{currentExercise.dose}</CardDescription>
                 {currentExercise.protocolGate && <div className="mt-2"><GateSwapLine note={currentExercise.protocolGate} /></div>}
@@ -294,7 +294,7 @@ export function ClientSessionView({ api = SESSION_API, initialData = null }: { a
             {currentExercise.coachNote && (
               <div>
                 <h4 className="font-semibold mb-3 text-sm">Coach Note</h4>
-                <p className="text-sm text-[#00E5FF]/80">{currentExercise.coachNote}</p>
+                <p className="text-sm text-fel-cyan/80">{currentExercise.coachNote}</p>
               </div>
             )}
 
@@ -324,7 +324,7 @@ export function ClientSessionView({ api = SESSION_API, initialData = null }: { a
               </div>
             )}
             {c.easier && <p className="text-xs text-slate-400">{easierLine(c.easier.name)}</p>}
-            {c.demo && <a href={c.demo.href} target="_blank" rel="noreferrer noopener" className="text-xs text-[#00E5FF]">Watch the demo</a>}
+            {c.demo && <a href={c.demo.href} target="_blank" rel="noreferrer noopener" className="text-xs text-fel-cyan">Watch the demo</a>}
 
             <SetTimer timers={currentExercise.timers} onWorkLogged={timed ? onWork : undefined} />
 

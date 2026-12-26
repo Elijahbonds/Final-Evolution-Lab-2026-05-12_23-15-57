@@ -13,21 +13,22 @@ import { FACE_MORPH_NAMES, faceOptionRenders } from '@/lib/babylon/core/faceMorp
 import { RANDOM_SECTIONS, type RandomSection } from '@/lib/creator/look/randomise';
 import type { FaceMorphSlider } from '@/lib/creator/look/faceMorphList';
 import { ColourRow, EyeControls, HideControls } from './character-controls';
+import { lit } from './lit';
+import { COLOR } from '@/lib/design/tokens';
 
 const chip = 'min-h-11 shrink-0 rounded-lg border px-3 text-[12px] transition';
-const lit = (on: boolean) => ({ borderColor: on ? '#00E5FF' : 'rgba(255,255,255,0.12)', backgroundColor: on ? 'rgba(0,229,255,0.12)' : 'rgba(255,255,255,0.02)', color: on ? '#fff' : 'rgba(255,255,255,0.75)' });
 const row = 'flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]';
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section aria-label={title}><h3 className="mb-2 text-sm font-semibold text-white/80">{title}</h3>{children}</section>;
+  return <section aria-label={title}><h3 className="mb-2 text-sm font-semibold text-fel-soft">{title}</h3>{children}</section>;
 }
 function Amount({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   const n = Math.round(value * 100);
   return (
-    <label className="flex min-h-11 items-center gap-3 text-xs text-white/70">
+    <label className="flex min-h-11 items-center gap-3 text-xs text-fel-dim">
       <span className="w-28 shrink-0">{label}</span>
       <input type="range" min={0} max={100} value={n} aria-label={label} onChange={(e) => onChange(Number(e.target.value) / 100)} className="h-11 w-full accent-cyan-400" />
-      <span className="w-8 text-right tabular-nums text-white/50">{n}</span>
+      <span className="w-8 text-right tabular-nums text-fel-dim">{n}</span>
     </label>
   );
 }
@@ -52,7 +53,7 @@ export interface FacePanelProps {
 export function FacePanel(p: FacePanelProps) {
   const [mixWith, setMixWith] = useState<StartFace | null>(null);
   const [mix, setMix] = useState(0);
-  const from = useRef<{ shapes: Shapes; tone: string }>({ shapes: {}, tone: '#000000' }), turn = useRef(0);
+  const from = useRef<{ shapes: Shapes; tone: string }>({ shapes: {}, tone: p.tone }), turn = useRef(0);
   const tone = nearestTone(p.tone), scars = p.skin?.scars ?? [];
   const parts = useMemo(() => PARTS.map((g) => ({ ...g, list: p.sliders.filter((s) => g.has(s.key)) })).filter((g) => g.list.length), [p.sliders]);
   const [part, setPart] = useState('Head');
@@ -63,12 +64,12 @@ export function FacePanel(p: FacePanelProps) {
   const onTone = after(p.onTone), onShape = after(p.onShape);
   return (
     <div className="space-y-6">
-      {!p.numbersSaved && <p className="text-[12px] leading-snug text-white/50">Your face shape and skin marks stay on this device unless you allow saving look numbers.</p>}
+      {!p.numbersSaved && <p className="text-[12px] leading-snug text-fel-dim">Your face shape and skin marks stay on this device unless you allow saving look numbers.</p>}
       <Block title="Start from a face">
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="Starting faces">
           {START_FACES.map((f) => (
-            <button key={f.id} type="button" onClick={() => after(p.onStart)(f)} className="flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-left text-[12px] text-white/80 transition" style={lit(false)}>
-              <span aria-hidden className="h-6 w-6 shrink-0 rounded-full border border-white/20" style={{ background: `linear-gradient(135deg, ${f.him[1]} 0 32%, ${TONES[f.tone[0]][f.tone[1]]} 32%)` }} />{f.label}
+            <button key={f.id} type="button" onClick={() => after(p.onStart)(f)} className="flex min-h-11 items-center gap-2 rounded-lg border px-2.5 text-left text-[12px] text-fel-soft transition" style={lit(false)}>
+              <span aria-hidden className="h-6 w-6 shrink-0 rounded-full border border-fel-line" style={{ background: `linear-gradient(135deg, ${f.him[1]} 0 32%, ${TONES[f.tone[0]][f.tone[1]]} 32%)` }} />{f.label}
             </button>
           ))}
         </div>
@@ -86,14 +87,14 @@ export function FacePanel(p: FacePanelProps) {
       </Block>
       <Block title="Skin">
         <div className="mb-2 flex gap-2" role="group" aria-label="Undertone">{UNDERTONES.map((u) => <button key={u} type="button" className={`${chip} flex-1`} style={lit(tone.under === u)} aria-pressed={tone.under === u} onClick={() => onTone(TONES[u][tone.i])}>{UNDERTONE_LABELS[u]}</button>)}</div>
-        <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Skin tone">{TONES[tone.under].map((h, i) => <button key={h} type="button" aria-label={`Tone ${i + 1} of 12`} aria-pressed={tone.exact && tone.i === i} onClick={() => onTone(h)} className="h-11 rounded-md border-2" style={{ backgroundColor: h, borderColor: p.tone.toUpperCase() === h ? '#00E5FF' : 'rgba(255,255,255,0.12)' }} />)}</div>
+        <div className="grid grid-cols-6 gap-1.5" role="group" aria-label="Skin tone">{TONES[tone.under].map((h, i) => <button key={h} type="button" aria-label={`Tone ${i + 1} of 12`} aria-pressed={tone.exact && tone.i === i} onClick={() => onTone(h)} className="h-11 rounded-md border-2" style={{ backgroundColor: h, borderColor: p.tone.toUpperCase() === h ? COLOR.cyan : 'rgba(255,255,255,0.12)' }} />)}</div>
         <details className="mt-2"><summary className="flex min-h-11 cursor-pointer items-center text-[12px] text-cyan-300/80">Any colour</summary><ColourRow label="Skin tone" swatches={[]} value={p.tone} group="colour:skin" onPick={onTone} /></details>
         {(['flush', 'freckles', 'moles', 'patches', 'lines', 'stubble'] as const).map((k) => <Amount key={k} label={SKIN_AMOUNT_LABELS[k]} value={p.skin?.[k] ?? 0} onChange={(v) => p.onSkin({ [k]: v }, `skin:${k}`)} />)}
-        <div className="mt-1 flex flex-wrap items-center gap-2" role="group" aria-label="Scars"><span className="w-28 text-xs text-white/70">Scars</span>{SKIN_SCARS.map((s: SkinScar) => { const on = scars.includes(s); return <button key={s} type="button" className={chip} style={lit(on)} aria-pressed={on} onClick={() => p.onSkin({ scars: on ? scars.filter((x) => x !== s) : [...scars, s] })}>{SCAR_LABELS[s]}</button>; })}</div>
+        <div className="mt-1 flex flex-wrap items-center gap-2" role="group" aria-label="Scars"><span className="w-28 text-xs text-fel-dim">Scars</span>{SKIN_SCARS.map((s: SkinScar) => { const on = scars.includes(s); return <button key={s} type="button" className={chip} style={lit(on)} aria-pressed={on} onClick={() => p.onSkin({ scars: on ? scars.filter((x) => x !== s) : [...scars, s] })}>{SCAR_LABELS[s]}</button>; })}</div>
         {!!(p.skin?.freckles || p.skin?.moles || p.skin?.patches) && <button type="button" className={`${chip} mt-2`} style={lit(false)} onClick={() => p.onSkin({ seed: ((p.skin?.seed ?? 0) + 1) % 10 })}>Scatter them again</button>}
       </Block>
       <Block title="Sculpt">
-        {!parts.length ? <p className="text-[12px] text-white/50">This body has no face shapes to sculpt. Saved values are kept for a body that has them.</p> : (
+        {!parts.length ? <p className="text-[12px] text-fel-dim">This body has no face shapes to sculpt. Saved values are kept for a body that has them.</p> : (
           <>
             {parts.length > 1 && <div className={row} role="group" aria-label="Part of the face">{parts.map((g) => <button key={g.label} type="button" className={`${chip} flex-1`} style={lit(shown?.label === g.label)} aria-pressed={shown?.label === g.label} onClick={() => setPart(g.label)}>{g.label}</button>)}</div>}
             {shown?.list.map(({ key, label }) => <Amount key={key} label={(FINE_SHAPES as Record<string, string>)[key] ?? label} value={p.shapes[key] ?? 0} onChange={(v) => onShape(key, v)} />)}

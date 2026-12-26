@@ -12,7 +12,7 @@ export const metadata = { title: 'Credits & licences · Final Evolution Lab' };
 export default async function CreditsPage() {
   const session = await getServerSession(authOptions);
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       {session ? null : <PublicTopBar />}
       <main className="mx-auto max-w-[700px] px-4 py-8">
         <CreditsList />

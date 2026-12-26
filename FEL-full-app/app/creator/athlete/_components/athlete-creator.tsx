@@ -307,7 +307,7 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
           <div className="p-6">
             <h2 className="fel-heading text-xl font-bold">{entry.label}</h2>
             <p className="mt-2 max-w-prose font-mono text-xs leading-relaxed text-white/50">
-              {entry.reason ?? 'Not built yet. The schema layer is in place; this section’s rows are not authored.'}
+              {entry.reason ?? 'This part of the creator is not ready yet.'}
             </p>
           </div>
         )}

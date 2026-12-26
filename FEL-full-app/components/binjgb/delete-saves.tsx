@@ -15,7 +15,7 @@ export function DeleteSaves() {
         <p id="gb-del-title" className="text-sm font-semibold text-white">{SAVES_COPY.confirmTitle}</p>
         <p id="gb-del-body" className="mt-1 text-xs text-white/60">{SAVES_COPY.confirmBody}</p>
         <div className="mt-3 flex gap-2">
-          <button type="button" className="rounded-lg bg-[#FFD700] px-3 py-2 text-xs font-bold text-black"
+          <button type="button" className="rounded-lg bg-fel-gold px-3 py-2 text-xs font-bold text-black"
             onClick={async () => { await deleteAllSaves(); setAsking(false); setDone(true); }}>
             {SAVES_COPY.confirm}
           </button>

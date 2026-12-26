@@ -148,7 +148,7 @@ export function CardEditor() {
           <div className="font-mono text-[12px] uppercase tracking-widest text-white/50">What your card shows</div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {STAT_BLOCKS.map((k) => (
-              <button key={k} type="button" onClick={() => setShowStats((s) => ({ ...s, [k]: !s[k] }))} className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs capitalize ${showStats[k] ? 'border-[#00E5FF]/50 bg-[#00E5FF]/10 text-[#00E5FF]' : 'border-white/10 text-white/50'}`}>{k === 'prq' ? 'PRQ profile' : k}</button>
+              <button key={k} type="button" onClick={() => setShowStats((s) => ({ ...s, [k]: !s[k] }))} className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs capitalize ${showStats[k] ? 'border-fel-cyan/50 bg-fel-cyan/10 text-fel-cyan' : 'border-white/10 text-white/50'}`}>{k === 'prq' ? 'PRQ profile' : k}</button>
             ))}
           </div>
           <div className="mt-3 font-mono text-[12px] uppercase tracking-widest text-white/50">Highlights · pin up to {MAX_HIGHLIGHTS}</div>
@@ -158,7 +158,7 @@ export function CardEditor() {
               const key = `${c.kind}:${c.id}`; const pinned = pins.find((h) => `${h.kind}:${h.id}` === key);
               return (
                 <div key={key} className="flex items-center gap-2 text-xs">
-                  <button type="button" onClick={() => setPins((ps) => pinned ? ps.filter((h) => `${h.kind}:${h.id}` !== key) : ps.length >= MAX_HIGHLIGHTS ? ps : [...ps, { ...c, label: null }])} className={`rounded-md border px-2 py-1 ${pinned ? 'border-[#FFD700]/50 text-[#FFD700]' : 'border-white/10 text-white/50'}`}>{pinned ? 'Pinned' : 'Pin'}</button>
+                  <button type="button" onClick={() => setPins((ps) => pinned ? ps.filter((h) => `${h.kind}:${h.id}` !== key) : ps.length >= MAX_HIGHLIGHTS ? ps : [...ps, { ...c, label: null }])} className={`rounded-md border px-2 py-1 ${pinned ? 'border-fel-gold/50 text-fel-gold' : 'border-white/10 text-white/50'}`}>{pinned ? 'Pinned' : 'Pin'}</button>
                   <span className="flex-1 text-white/75">{c.kind === 'signature' ? 'Signature · ' : ''}{mpModeLabel(c.mode)}{c.won ? ' · W' : ''} <span className="font-mono text-white/50">{c.score}</span> <span className="text-white/50">{new Date(c.at).toLocaleDateString()}</span></span>
                   {pinned && <input value={pinned.label ?? ''} maxLength={40} placeholder="label" onChange={(e) => setPins((ps) => ps.map((h) => `${h.kind}:${h.id}` === key ? { ...h, label: e.target.value || null } : h))} className="w-28 rounded-md border border-white/10 bg-white/5 px-2 py-1 text-white" />}
                 </div>
@@ -184,7 +184,7 @@ export function CardEditor() {
             <div className="mt-2 flex gap-2">
               <input readOnly value={shareUrl} className="fel-input flex-1 text-xs" />
               <button onClick={copy} className="inline-flex items-center gap-1 rounded-xl bg-white/10 px-3 text-sm text-white hover:bg-white/20">
-                {copied ? <Check className="h-4 w-4 text-[#00FF9D]" /> : <Copy className="h-4 w-4" />}
+                {copied ? <Check className="h-4 w-4 text-fel-emerald" /> : <Copy className="h-4 w-4" />}
               </button>
             </div>
           </div>

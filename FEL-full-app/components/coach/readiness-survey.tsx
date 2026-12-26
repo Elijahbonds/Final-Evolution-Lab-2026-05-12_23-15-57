@@ -57,14 +57,14 @@ export function ReadinessSurvey({ api = READINESS_SURVEY_API }: { api?: string }
               <div className="grid grid-cols-5 gap-1">
                 {[1, 2, 3, 4, 5].map((v) => (
                   <button key={v} type="button" aria-pressed={answers[item.id] === v} onClick={() => setAnswers((a) => ({ ...a, [item.id]: v }))}
-                    className={`min-h-10 rounded-lg border text-sm ${answers[item.id] === v ? 'border-[#00E5FF]/60 bg-[#00E5FF]/10 text-[#00E5FF]' : 'border-white/10 text-white/60'}`}>{v}</button>
+                    className={`min-h-10 rounded-lg border text-sm ${answers[item.id] === v ? 'border-fel-cyan/60 bg-fel-cyan/10 text-[#00E5FF]' : 'border-white/10 text-white/60'}`}>{v}</button>
                 ))}
               </div>
               <div className="flex justify-between text-[12px] text-white/50"><span>{item.anchors[1]}</span><span>{item.anchors[5]}</span></div>
             </fieldset>
           ))}
           {msg && <p className="text-xs text-[#FFB020]" role="alert">{msg}</p>}
-          <button type="button" disabled={!complete || busy} onClick={() => void send()} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#00E5FF]/15 text-sm font-medium text-[#00E5FF] disabled:opacity-40">
+          <button type="button" disabled={!complete || busy} onClick={() => void send()} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-fel-cyan/15 text-sm font-medium text-fel-cyan disabled:opacity-40">
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} Save today&apos;s check-in
           </button>
         </>

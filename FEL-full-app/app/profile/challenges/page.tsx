@@ -12,6 +12,7 @@ import {
 } from '@/lib/social/challenge-terms';
 import { RepChallengeButton } from '@/components/challenges/rep-challenge-button';
 import { ReferralPing } from '@/components/challenges/referral-ping';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +44,7 @@ export default async function ChallengesPage() {
     <main className="mx-auto max-w-[640px] space-y-6 px-4 py-8 pb-24">
       <header>
         <div className="font-mono text-[12px] uppercase tracking-[0.2em] text-white/50">Friends</div>
-        <h1 className="fel-heading text-3xl font-bold text-white">Challenges</h1>
+        <Title>Challenges</Title>
         <p className="mt-1 text-sm text-white/55">Send a score to beat. It stays open for 48 hours.</p>
       </header>
       <ReferralPing />
@@ -72,7 +73,7 @@ export default async function ChallengesPage() {
                     <div className="truncate text-sm text-white">{challengeTitle(r.modeKey, { metric: null })}</div>
                     <div className="font-mono text-[12px] text-white/50">You {formatChallengeScore({ metric: null }, r.score)} · them {formatChallengeScore({ metric: null }, r.target)} · {o === 'won' ? 'you won' : o === 'tie' ? 'tie' : 'they won'}</div>
                   </div>
-                  <Link href={`/c/${encodeURIComponent(r.code)}`} className="shrink-0 rounded-md border border-[#00E5FF]/40 px-3 py-1.5 font-mono text-[12px] text-[#00E5FF]">Rematch</Link>
+                  <Link href={`/c/${encodeURIComponent(r.code)}`} className="shrink-0 rounded-md border border-fel-cyan/40 px-3 py-1.5 font-mono text-[12px] text-[#00E5FF]">Rematch</Link>
                 </li>
               );
             })}

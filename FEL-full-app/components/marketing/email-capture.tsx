@@ -60,7 +60,7 @@ export function EmailCapture({ source = 'landing', heading = 'Join the Lab', sub
       <h3 className="text-xl font-bold text-white">{heading}</h3>
       <p className="mt-1 text-sm text-white/55">{sub}</p>
       {done ? (
-        <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#00FF9D]/40 bg-[#00FF9D]/10 px-4 py-3 text-sm font-semibold text-[#00FF9D]">
+        <div className="mt-4 inline-flex items-center gap-2 rounded-lg border border-fel-emerald/40 bg-fel-emerald/10 px-4 py-3 text-sm font-semibold text-fel-emerald">
           <CheckCircle2 className="h-5 w-5" /> You're on the list!
         </div>
       ) : (
@@ -71,12 +71,12 @@ export function EmailCapture({ source = 'landing', heading = 'Join the Lab', sub
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@email.com"
-            className="flex-1 rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder-white/50 outline-none focus:border-[#00E5FF]/60"
+            className="flex-1 rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-sm text-white placeholder-white/50 outline-none focus:border-fel-cyan/60"
           />
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#00E5FF] px-5 py-3 text-sm font-bold text-[#001014] transition hover:brightness-110 disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-fel-cyan px-5 py-3 text-sm font-bold text-[#001014] transition hover:brightness-110 disabled:opacity-60"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Send className="h-4 w-4" /> Join</>}
           </button>

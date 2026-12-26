@@ -51,7 +51,7 @@ describe('the fixtures are what they say (controls)', () => {
   });
 });
 
-describe('a scene that declares nothing is judged exactly as before', () => {
+describe('a scene that declares nothing, with no frame given, is judged by the rule as it was before the border change', () => {
   it('the whole-frame luma is the old sum, bit for bit', () => {
     for (const f of [ORBIT_ON, ORBIT_OFF, ORBIT_BLACK, VENICE]) expect(sampleLuma(f.rgba)).toBe(oldLuma(f.rgba));
     let s = 12345; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };

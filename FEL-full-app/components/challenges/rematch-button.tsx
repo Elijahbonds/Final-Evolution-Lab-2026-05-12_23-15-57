@@ -47,8 +47,8 @@ export function RematchButton({ code, receipt, canShowName }: { code: string; re
 
   if (state.s === 'sent') {
     return (
-      <div className="rounded-xl border border-[#00FF9D]/40 bg-[#00FF9D]/10 px-4 py-3 text-left" data-rematch="sent">
-        <div className="flex items-center gap-2 font-mono text-xs text-[#00FF9D]"><Check className="h-4 w-4" aria-hidden /> Rematch sent{state.copied ? ' — link copied' : ''}</div>
+      <div className="rounded-xl border border-fel-emerald/40 bg-fel-emerald/10 px-4 py-3 text-left" data-rematch="sent">
+        <div className="flex items-center gap-2 font-mono text-xs text-fel-emerald"><Check className="h-4 w-4" aria-hidden /> Rematch sent{state.copied ? ' — link copied' : ''}</div>
         <div className="mt-1 break-all font-mono text-[12px] text-white/60">{state.url}</div>
         <div className="mt-1 text-[12px] text-white/50">Open for 48 hours.</div>
       </div>
@@ -60,7 +60,7 @@ export function RematchButton({ code, receipt, canShowName }: { code: string; re
         type="button"
         onClick={tap}
         disabled={state.s === 'busy'}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#00E5FF] px-5 py-3.5 fel-heading text-lg font-bold text-black disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-fel-cyan px-5 py-3.5 fel-heading text-lg font-bold text-black disabled:opacity-60"
         data-action="rematch"
       >
         <Share2 className="h-5 w-5" aria-hidden /> {state.s === 'busy' ? 'SENDING…' : 'REMATCH'}
@@ -71,7 +71,7 @@ export function RematchButton({ code, receipt, canShowName }: { code: string; re
           Put my first name on it
         </label>
       )}
-      {state.s === 'error' && <p className="mt-2 text-xs text-[#FF3366]" role="alert">{state.line}</p>}
+      {state.s === 'error' && <p className="mt-2 text-xs text-fel-crimson" role="alert">{state.line}</p>}
     </div>
   );
 }

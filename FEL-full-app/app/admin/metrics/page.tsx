@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { authOptions } from '@/lib/auth';
 import { loginPath } from '@/lib/auth/safeNext';
 import { MetricsDashboard } from '@/components/metrics-dashboard';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,11 +19,11 @@ export default async function AdminMetricsPage() {
   if (role !== 'admin') redirect('/');
 
   return (
-    <div className="min-h-screen bg-[#050505] pb-20">
+    <div className="min-h-screen bg-fel-bg pb-20">
       <main className="mx-auto max-w-[1100px] px-4 py-8">
-        <h1 className="fel-heading text-3xl font-bold text-white">
-          GROWTH <span className="text-[#00E5FF] fel-glow-cyan">METRICS</span>
-        </h1>
+        <Title>
+          GROWTH <span className="text-fel-cyan fel-glow-cyan">METRICS</span>
+        </Title>
         <p className="mt-1 font-mono text-xs text-white/50">
           First-party analytics — retention, virality &amp; conversion. Updated on demand.
         </p>

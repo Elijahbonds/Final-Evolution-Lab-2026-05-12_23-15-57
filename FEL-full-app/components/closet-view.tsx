@@ -40,8 +40,13 @@ import { sanitizeSlotPresentation, sanitizeStampText } from '@/lib/creator/look/
 import type { StudioApi, StudioEvents, PreviewLook } from '@/components/closet/avatar-preview';
 import { HistoryStrip } from '@/components/closet/studio/history-strip';
 import { WalkthroughCard } from '@/components/closet/studio/walkthrough-card';
-import { walkthroughPlaces } from '@/components/closet/sideways';   // look pass C3 (ui.closetSideways)
+import { toolRail, walkthroughPlaces } from '@/components/closet/sideways';   // look pass C3 (ui.closetSideways)
 import { closetSidewaysOn } from '@/lib/ui/closetSideways';
+// the outfit pass (2026-12-26): whole outfits (closet.outfits) and the earned looks in the slot lists (closet.wearEarned)
+import { OutfitsBrowse } from '@/components/closet/outfits-browse';
+import { closetItemsForSlot } from '@/lib/closet/closetShelf';
+import { closetOutfitSwingOn, closetOutfitsOn, closetWearEarnedOn } from '@/lib/outfits/switches';
+import type { OutfitLook } from '@/lib/outfits/wear';
 import { STUDIO_SHOTS, type StudioFocus, type StudioTab } from '@/lib/creator/look/studio/framing';
 import { cycle, isFieldTarget, keyAction, type StudioAction } from '@/lib/creator/look/studio/input';
 import { isBigChange, jumpHistory, keepCopy, stripEntries, visibleEntries } from '@/lib/creator/look/studio/historyStrip';
@@ -451,6 +456,15 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
     if (next.length) out.clothes = next; else delete out.clothes;
     return { ...p, creator: out };
   }, group);
+  /** The outfit pass (2026-12-26): what an outfit reads and writes on the selected character, as one undo step. */
+  const outfitLook = useMemo<OutfitLook>(() => ({ equipped, clothes: doc?.clothes ?? [], parts: doc?.parts ?? [], colours: doc?.colours ?? {} }), [equipped, doc]);
+  const setOutfitLook = (next: OutfitLook, group?: string) => setSlot((s) => {
+    const f = slotFace(s) as StoredFace;
+    const d = readCreatorDoc(f) ?? emptyCreatorDoc();
+    const out = { ...d, parts: [...next.parts], colours: { ...next.colours } as typeof d.colours };
+    if (next.clothes.length) out.clothes = [...next.clothes]; else delete out.clothes;
+    return { ...withFace(s, { ...f, creator: out }), equipped: { ...defaultEquipped(), ...next.equipped } };
+  }, group);
   const rollClothes = () => setFace((p) => {
     const d = readCreatorDoc(p) ?? emptyCreatorDoc();
     const next = randomiseClothes(d.clothes ?? [], clothLocks, Math.random);
@@ -712,6 +726,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   const dirty = !!savedSig && sigNow !== savedSig;
   const stageH = fullBleed ? 'h-[100dvh]' : 'h-[calc(100dvh-3.5rem)] max-md:h-[calc(100dvh-3.5rem-4.5rem)]';
   const hudBtn = 'pointer-events-auto flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-white/10 bg-black/55 px-2.5 py-1.5 max-md:px-2 max-md:py-1 font-display text-[12px] font-semibold uppercase tracking-wider text-white/80 backdrop-blur transition hover:border-cyan-400/50';
+  const rail = toolRail(sideways);   // VISUAL-PASS-3: a phone on its side keeps the stage's buttons off the athlete (components/closet/sideways.ts)
   const on = (v: boolean) => (v ? { borderColor: 'var(--fel-cyan)', color: 'var(--fel-cyan)', background: 'rgba(0,229,255,0.12)' } : undefined);
   const selLabel = tab === 'parts' && selectedPart ? `Part · ${selectedPart.shape}` : tab === 'paint' && selectedLayer ? `Layer · ${REGION_LABELS[selectedLayer.region]}`
     : selectedCloth ? `Wearing · ${clothLabel(selectedCloth)}` : null;
@@ -721,7 +736,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   // CREATOR-PLAN phase 4d: THE STUDIO — a full-screen stage (the preview, its HUD, the history strip) and the editor
   // beside it (below it on a phone), one editor: every tab below is the Closet's, unchanged.
   return (
-    <div className={`flex ${stageH} flex-col overflow-hidden bg-[#050505] md:grid md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]`} style={bar ? { overflow: 'clip' } : undefined /* a focused slider may not slide the stage off the top of a phone */}>
+    <div className={`flex ${stageH} flex-col overflow-hidden bg-fel-bg md:grid md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]`} style={bar ? { overflow: 'clip' } : undefined /* a focused slider may not slide the stage off the top of a phone */}>
       <section aria-label="Studio stage" className="relative min-h-0 flex-[0_0_54%] overflow-hidden md:h-full"
         style={{ background: `radial-gradient(ellipse at 50% 42%, ${back.glow}30 0%, transparent 58%), linear-gradient(180deg, #0c0c11 0%, ${back.base} 100%)` }}>
         {/* The actual game model (forged fel-hero) wearing the draft look —
@@ -764,26 +779,26 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Save Look
             </button>
             )}
-            <div className={bar ? 'flex justify-end gap-1 max-md:absolute max-md:left-3 max-md:top-[4.5rem] max-md:flex-col' : 'flex flex-wrap justify-end gap-1'} role="group" aria-label="Camera">
+            <div className={bar ? 'flex justify-end gap-1 max-md:absolute max-md:left-3 max-md:top-[4.5rem] max-md:flex-col' : `flex flex-wrap justify-end gap-1 ${rail.btn}`} role="group" aria-label="Camera">
               {STUDIO_SHOTS.map((sh, i) => <button key={sh} type="button" className={hudBtn} onClick={() => act({ shot: sh })} title={`${sh} (${i + 1})`}>{sh}</button>)}
             </div>
             {/* EVERY-SCREEN P8b: at 44 px a phone's row of five ran across the character's face; two columns down the
                 stage's right edge keep him clear */}
-            <div className="flex flex-wrap justify-end gap-1 max-md:grid max-md:grid-cols-2">
-              <button type="button" className={hudBtn} style={on(autoSpin)} onClick={() => setAutoSpin(!autoSpin)} aria-pressed={autoSpin} title="Turntable (T, pad L3) — or drag the stage to spin"><RotateCw className="h-3.5 w-3.5" /> <span className="max-md:hidden">Spin</span></button>
-              <button type="button" className={hudBtn} style={on(compare)} onClick={() => setCompare((c) => !c)} aria-pressed={compare} title="Before / after (B, pad Select)"><SplitSquareHorizontal className="h-3.5 w-3.5" /> <span className="max-md:hidden">Before</span></button>
-              <button type="button" className={hudBtn} style={on(showPose)} onClick={() => setShowPose((v) => !v)} aria-pressed={showPose} title="Poses and venue light"><Sun className="h-3.5 w-3.5" /> <span className="max-md:hidden">Pose</span></button>
-              <button type="button" className={hudBtn} onClick={() => setPhotoOpen(true)} title="Photo mode (P, pad Start)"><Camera className="h-3.5 w-3.5" /> <span className="max-md:hidden">Photo</span></button>
+            <div className={`flex flex-wrap justify-end gap-1 max-md:grid max-md:grid-cols-2 ${rail.tools} ${rail.btn}`}>
+              <button type="button" className={hudBtn} style={on(autoSpin)} onClick={() => setAutoSpin(!autoSpin)} aria-pressed={autoSpin} title="Turntable (T, pad L3) — or drag the stage to spin"><RotateCw className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Spin</span></button>
+              <button type="button" className={hudBtn} style={on(compare)} onClick={() => setCompare((c) => !c)} aria-pressed={compare} title="Before / after (B, pad Select)"><SplitSquareHorizontal className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Before</span></button>
+              <button type="button" className={hudBtn} style={on(showPose)} onClick={() => setShowPose((v) => !v)} aria-pressed={showPose} title="Poses and venue light"><Sun className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Pose</span></button>
+              <button type="button" className={hudBtn} onClick={() => setPhotoOpen(true)} title="Photo mode (P, pad Start)"><Camera className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Photo</span></button>
               {/* NEXUS STUDIO: hidden while editing a Studio character (it opens the slot bar's paste, which that tab does not show) */}
-              {!studioEdit && !bar && <button type="button" className={hudBtn} onClick={() => setOpenPaste((n) => n + 1)} title="Paste a share code as a new character"><ClipboardPaste className="h-3.5 w-3.5" /> <span className="max-md:hidden">Code</span></button>}
+              {!studioEdit && !bar && <button type="button" className={hudBtn} onClick={() => setOpenPaste((n) => n + 1)} title="Paste a share code as a new character"><ClipboardPaste className="h-3.5 w-3.5" /> <span className={`max-md:hidden ${rail.label}`}>Code</span></button>}
             </div>
           </div>
         </div>
 
-        {compare && <div className="pointer-events-none absolute left-1/2 top-16 -translate-x-1/2 rounded-full border border-[#FFD700]/60 bg-black/60 px-3 py-1 font-display text-[12px] font-bold uppercase tracking-[0.25em] text-[#FFD700]">Before</div>}
+        {compare && <div className="pointer-events-none absolute left-1/2 top-16 -translate-x-1/2 rounded-full border border-fel-gold/60 bg-black/60 px-3 py-1 font-display text-[12px] font-bold uppercase tracking-[0.25em] text-fel-gold">Before</div>}
 
         {showPose && (
-          <div className="absolute inset-x-3 top-[7.5rem] z-10 rounded-xl border border-white/10 bg-[#0c0c11]/90 p-3 backdrop-blur md:left-auto md:w-[340px]" aria-label="Pose and light">
+          <div className="absolute inset-x-3 top-[7.5rem] z-10 rounded-xl border border-white/10 bg-fel-surface/90 p-3 backdrop-blur md:left-auto md:w-[340px]" aria-label="Pose and light">
             <div className="mb-1.5 font-display text-[12px] uppercase tracking-[0.2em] text-white/50">Pose — from the modes</div>
             <div className="mb-2 flex flex-wrap gap-1.5">{STUDIO_POSES.map((p) => <button key={p.id} type="button" className={hudBtn} style={on(pose === p.id)} onClick={() => playPose(p.id)}>{p.label}</button>)}</div>
             <div className="mb-1.5 font-display text-[12px] uppercase tracking-[0.2em] text-white/50">Light — each venue&apos;s</div>
@@ -793,20 +808,20 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
         )}
 
         {askDevice && (
-          <div role="dialog" aria-modal="true" aria-label="Use the character saved on this device?" className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-4 md:items-center">
-            <div className="w-full max-w-[420px] rounded-2xl border border-[#FFD700]/40 bg-[#0c0c11] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white">
+          <div role="dialog" aria-modal="true" aria-label="Use the character saved on this device?" className="fixed inset-0 z-[80] flex items-end justify-center bg-fel-bg/70 p-4 md:items-center">
+            <div className="w-full max-w-[420px] rounded-2xl border border-fel-gold/40 bg-fel-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white">
               <p className="font-display text-[20px] font-bold leading-tight">Use the character saved on this device?</p>
-              <p className="mt-2 text-[14px] text-white/70">Your account has no saved character yet. Nothing is saved to it until you press Save Look.</p>
+              <p className="mt-2 text-[14px] text-fel-soft">Your account has no saved character yet. Nothing is saved to it until you press Save Look.</p>
               <div className="mt-4 grid grid-cols-2 gap-2">
-                <button type="button" autoFocus onClick={useDeviceLook} className="min-h-[48px] rounded-lg bg-[#FFD700] px-3 font-display text-[14px] font-bold uppercase text-black">Use it</button>
-                <button type="button" onClick={() => setAskDevice(false)} className="min-h-[48px] rounded-lg border border-white/25 px-3 font-display text-[14px] font-bold uppercase text-white">Start fresh</button>
+                <button type="button" autoFocus onClick={useDeviceLook} className="min-h-[48px] rounded-lg bg-fel-gold px-3 font-display text-[14px] font-bold uppercase text-black">Use it</button>
+                <button type="button" onClick={() => setAskDevice(false)} className="min-h-[48px] rounded-lg border border-fel-line px-3 font-display text-[14px] font-bold uppercase text-white">Start fresh</button>
               </div>
             </div>
           </div>
         )}
 
         {offer && !studioEdit && (   /* NEXUS STUDIO: one character only — no "keep a copy" slot */
-          <div role="status" className="absolute left-1/2 top-[7.5rem] z-10 flex w-[min(420px,calc(100%-1.5rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-[#FFD700]/40 bg-[#0c0c11]/92 px-3 py-2 text-[12px] text-white/80 backdrop-blur" style={bar ? { top: 'auto', bottom: '4.25rem' } : undefined /* under the face, not over it */}>
+          <div role="status" className="absolute left-1/2 top-[7.5rem] z-10 flex w-[min(420px,calc(100%-1.5rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-fel-gold/40 bg-fel-surface/92 px-3 py-2 text-[12px] text-fel-soft backdrop-blur" style={bar ? { top: 'auto', bottom: '4.25rem' } : undefined /* under the face, not over it */}>
             <span className="flex-1">Big change. Keep the look from before it as a new character?</span>
             <button type="button" onClick={keepBefore} className="rounded-md bg-[#FFD700]/90 px-2.5 py-1 font-display text-[12px] font-bold uppercase text-black">Keep a copy</button>
             <button type="button" onClick={() => setOffer(null)} className="text-[12px] text-white/50 hover:text-white">No thanks</button>
@@ -834,7 +849,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
         {/* a phone's stage is small: the walkthrough sits at the top of the editor there */}
         <div className={`mb-3 md:hidden ${walkAt.editor}`}><WalkthroughCard state={walk} onNext={() => walkDo('next')} onSkip={() => walkDo('skip')} {...(studioEdit ? { studioEdit: true } : {})} /></div>
         {/* the new builder opens on what you came to change: the characters, sharing and privacy choices follow it, all still here */}
-        <div ref={mineRef} className={bar ? 'order-2 mt-8 scroll-mt-16 space-y-3 border-t border-white/10 pt-4' : 'mb-4 space-y-3'}>
+        <div ref={mineRef} className={bar ? 'order-2 mt-8 scroll-mt-16 space-y-3 border-t border-fel-line pt-4' : 'mb-4 space-y-3'}>
           <p className="text-base text-white/50">Design your avatar&apos;s face, gear, and card skin. Everyone belongs here — the options are built to represent you. Tap the body to choose a region, drag the stage to spin, pinch or scroll to zoom.</p>
           {studioEdit ? (
             <p className="rounded-lg border border-cyan-400/30 bg-cyan-400/5 px-3 py-2 text-[12px] text-white/75" role="status">Editing <b>{studioEdit.name}</b> for Nexus Studio. Nothing here is saved to your Closet; <b>Back to Nexus Studio</b> hands the look back.</p>
@@ -1025,6 +1040,9 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
 
           {tab === 'wear' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+              {closetOutfitsOn() && (
+                <OutfitsBrowse body={slot.body} look={outfitLook} owned={owned} swing={closetOutfitSwingOn()} onWear={setOutfitLook} />
+              )}
               <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
                 <h3 className="mb-1 text-sm font-semibold text-white/80">Jersey ID</h3>
                 <p className="mb-3 text-[12px] text-white/50">Your number and name plate, rendered on your hero&apos;s back in every mode.</p>
@@ -1076,14 +1094,17 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
                   )}
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     <button onClick={() => setEquipped((p) => ({ ...p, [slot]: null }))} className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-left text-xs text-white/50 transition hover:border-white/25">None</button>
-                    {wearablesForSlot(slot).map((w) => {
+                    {(closetWearEarnedOn() ? closetItemsForSlot(slot, owned) : wearablesForSlot(slot).map((item) => ({ item, earned: false, draw: 'garment' as const }))).map(({ item: w, earned, draw }) => {
                       const isOwned = canEquip(w.itemId);
                       const isOn = equipped[slot] === w.itemId;
                       return (
-                        <div key={w.itemId} className="rounded-xl border p-3 transition" style={{ borderColor: isOn ? w.accent : 'rgba(255,255,255,0.1)', backgroundColor: isOn ? `${w.accent}18` : 'rgba(255,255,255,0.02)' }}>
+                        <div key={w.itemId} data-item={w.itemId} className="rounded-xl border p-3 transition" style={{ borderColor: isOn ? w.accent : 'rgba(255,255,255,0.1)', backgroundColor: isOn ? `${w.accent}18` : 'rgba(255,255,255,0.02)' }}>
                           <div className="mb-2 h-10 rounded-lg" style={{ background: `linear-gradient(135deg, ${w.accent}, transparent)` }} />
                           <div className="text-xs font-semibold text-white">{wearableLabel(w)}</div>
-                          {isOwned ? (
+                          {earned && <div className="text-[12px] text-fel-dim">Earned</div>}
+                          {draw === null ? (
+                            <p className="mt-2 rounded-lg border border-fel-line py-1.5 text-center text-[12px] text-fel-dim">Yours. Not wearable yet.</p>
+                          ) : isOwned ? (
                             <button onClick={() => setEquipped((p) => ({ ...p, [slot]: w.itemId }))} className="mt-2 w-full rounded-lg py-1.5 text-[12px] font-bold" style={{ backgroundColor: isOn ? w.accent : 'rgba(255,255,255,0.08)', color: isOn ? '#050505' : '#fff' }}>{isOn ? 'Equipped' : 'Equip'}</button>
                           ) : (
                             <button onClick={() => buy(w.itemId)} disabled={buying === w.itemId} className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg bg-yellow-400/90 py-1.5 text-[12px] font-bold text-black disabled:opacity-60">

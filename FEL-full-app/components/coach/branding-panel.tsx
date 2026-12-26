@@ -58,7 +58,7 @@ export function BrandingPanel({ api = COACH_BRANDING_API }: { api?: string }) {
           <input aria-label="Accent hex" value={accent} onChange={(e) => setAccent(e.target.value)} className={input} />
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => void save()} className="min-h-10 rounded-lg bg-[#00E5FF]/15 px-3 text-sm text-[#00E5FF]">Save</button>
+          <button type="button" onClick={() => void save()} className="min-h-10 rounded-lg bg-fel-cyan/15 px-3 text-sm text-fel-cyan">Save</button>
           {board.uploads ? (
             <>
               <button type="button" onClick={() => file.current?.click()} className="min-h-10 rounded-lg border border-white/15 px-3 text-sm text-white/75">Upload logo</button>

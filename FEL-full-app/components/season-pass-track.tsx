@@ -111,9 +111,9 @@ export function SeasonPassTrack() {
       className="fel-panel mt-8 overflow-hidden rounded-xl p-5"
     >
       <div className="flex flex-wrap items-center gap-3">
-        <Crown className="h-5 w-5 text-[#FFD700]" />
+        <Crown className="h-5 w-5 text-fel-gold" />
         <h3 className="fel-heading text-2xl font-bold text-white">SEASON PASS</h3>
-        <span className="font-mono text-xs text-[#FFD700]">{state.season.name}</span>
+        <span className="font-mono text-xs text-fel-gold">{state.season.name}</span>
         {dleft != null && (
           <span className="ml-auto font-mono text-[12px] text-white/50">{dleft} days left</span>
         )}
@@ -123,7 +123,7 @@ export function SeasonPassTrack() {
         <button
           onClick={claimAll}
           disabled={busy !== null}
-          className="fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-gradient-to-r from-[#FFD700] to-[#FF3366] py-2.5 text-sm font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="fel-heading mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-gradient-to-r from-fel-gold to-fel-crimson py-2.5 text-sm font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           <Gift className="h-4 w-4" />
           {busy === 'claim'
@@ -133,19 +133,19 @@ export function SeasonPassTrack() {
       )}
 
       <div className="mt-4 flex items-center gap-3">
-        <span className="fel-heading text-lg font-bold text-[#FFD700]">T{state.tier ?? 0}</span>
+        <span className="fel-heading text-lg font-bold text-fel-gold">T{state.tier ?? 0}</span>
         <div className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
-          <div className="h-full rounded-full bg-gradient-to-r from-[#FFD700] to-[#FF3366]" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-gradient-to-r from-fel-gold to-fel-crimson" style={{ width: `${pct}%` }} />
         </div>
         <span className="font-mono text-[12px] text-white/50">{state.into ?? 0}/{state.need ?? 0} XP</span>
       </div>
 
       {/* IMPROVE (2026-10-06, owner decision): today's three goals — each one done adds season XP to the bar above */}
       {goals.length > 0 && (
-        <div data-season-goals className="mt-4 rounded-lg border border-[#FF7A2F]/25 bg-[#FF7A2F]/[0.05] p-3">
+        <div data-season-goals className="mt-4 rounded-lg border border-fel-ember/25 bg-fel-ember/[0.05] p-3">
           <div className="flex items-center gap-2">
             <Target className="h-4 w-4 text-[#FF7A2F]" />
-            <span className="fel-heading text-sm font-bold text-[#FF7A2F]">TODAY&apos;S GOALS</span>
+            <span className="fel-heading text-sm font-bold text-fel-ember">TODAY&apos;S GOALS</span>
             <span className="font-mono text-[12px] text-white/50">+{QUEST_SEASON_XP} season XP each</span>
             {goalsHours != null && <span className="ml-auto font-mono text-[12px] text-white/50">new goals in {goalsHours}h</span>}
           </div>
@@ -168,10 +168,10 @@ export function SeasonPassTrack() {
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {/* FREE lane */}
-        <div className="fel-card rounded-lg border border-[#00FF9D]/25 p-4">
+        <div className="fel-card rounded-lg border border-fel-emerald/25 p-4">
           <div className="flex items-center gap-2">
             <Gift className="h-4 w-4 text-[#00FF9D]" />
-            <span className="fel-heading text-sm font-bold text-[#00FF9D]">FREE LANE</span>
+            <span className="fel-heading text-sm font-bold text-fel-emerald">FREE LANE</span>
             <span className="ml-auto font-mono text-[12px] text-white/50">{freeCount} unlocked</span>
           </div>
           <p className="mt-2 text-xs text-white/50">
@@ -180,10 +180,10 @@ export function SeasonPassTrack() {
         </div>
 
         {/* PRO lane */}
-        <div className="fel-card relative rounded-lg border border-[#A855F7]/30 p-4">
+        <div className="fel-card relative rounded-lg border border-fel-violet/30 p-4">
           <div className="flex items-center gap-2">
             <Star className="h-4 w-4 text-[#A855F7]" />
-            <span className="fel-heading text-sm font-bold text-[#A855F7]">PRO LANE</span>
+            <span className="fel-heading text-sm font-bold text-fel-violet-text">PRO LANE</span>
             <span className="ml-auto font-mono text-[12px] text-white/50">
               {state.hasPro ? `${proCount} unlocked` : 'locked'}
             </span>
@@ -198,7 +198,7 @@ export function SeasonPassTrack() {
                 <button
                   onClick={buyPro}
                   disabled={busy !== null}
-                  className="fel-heading w-full rounded-md bg-[#A855F7] py-2 text-xs font-bold text-white transition-colors hover:bg-[#A855F7]/85 disabled:opacity-60"
+                  className="fel-heading w-full rounded-md bg-fel-violet py-2 text-xs font-bold text-white transition-colors hover:bg-fel-violet/85 disabled:opacity-60"
                 >
                   {busy === 'buy' ? 'OPENING CHECKOUT…' : 'UNLOCK PRO LANE'}
                 </button>

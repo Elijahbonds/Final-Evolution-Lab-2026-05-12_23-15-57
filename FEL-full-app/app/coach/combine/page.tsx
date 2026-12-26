@@ -7,6 +7,7 @@ import { loginPath } from '@/lib/auth/safeNext';
 import { prisma } from '@/lib/db';
 import { readDobYear } from '@/lib/privacy/scanSaveGate';
 import { CombineApp } from '@/components/combine/combine-app';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { robots: { index: false, follow: false }, title: 'Combine day' };
@@ -28,7 +29,7 @@ export default async function CombineDayPage() {
       <Link href="/coach" className="inline-flex min-h-11 items-center text-[14px] text-white/50 hover:text-white">← Coach</Link>
       <header className="mb-5 mt-2 space-y-1">
         <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-cyan">Combine day</p>
-        <h1 className="text-3xl font-black text-white">Tryouts and testing days</h1>
+        <Title>Tryouts and testing days</Title>
         <p className="text-base text-white/55">Jump, agility, sprint and a skill drill, station by station on this device, then a ranked report.</p>
       </header>
       <CombineApp dobYear={dobYear} />

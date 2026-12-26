@@ -1,0 +1,226 @@
+# Outfits: what is built, what it measures, and the art that is still needed
+
+Owner's decision card, 2026-12-26 (`docs/OWNER-DECISIONS.md`, "The clothes and the Closet"): the clothes and the Closet must beat the
+best-looking modern games; outfits are whole sets with colour and trim choices; four first families (pro athletic, high-fantasy
+adventurer, anime fighter, streetwear); art from both the scripted tailoring pipeline and the owner's 3D art agent; cloth motion stays
+"a sway in the renderer, no rig change". Every outfit is an original FEL design. Other games are a quality bar and nothing else.
+
+## 1. Which art path was taken, and why
+
+**No new tailored garment was made, and none is faked.** The scripted pipeline (`scripts/avatar/hero-one/build.py`) runs inside
+Blender's Python and needs `bpy`, `mathutils`, `scipy`, `numba` and the unpacked CC0 packs (`mpfb/`, `skins02/`, `system/`). On the
+machine this pass ran on, `which blender` finds nothing, and `import bpy`, `import scipy` and `import numba` all fail. Installing them
+was out of bounds (no new dependency). So this pass did the three things that need no Blender:
+
+1. **hero-one's tailored set is the first registered outfit** (`hero_one`), behind its own switch (`art.heroOne`, 0), in 1v1 only, as
+   the owner left it. Its colours cannot be changed yet: its number, lettering and panels are baked into one base-colour map, so a tint
+   would dye the print too. It needs the colour mask of §5, which `build.py` must write.
+2. **Code-only upgrades**, measured (§3).
+3. **Exact art briefs and an intake checklist** for the four first outfits (§4, §5), with a validator command that a delivery must pass.
+
+## 2. What an outfit is (`lib/outfits/`)
+
+| File | What it holds |
+|---|---|
+| `types.ts` | `OutfitDef`: id, a two-character code, family, name, how it is made for the male and the female body, four colour channels (main, second, trim, metal), trim options, optional swinging pieces, a budget per tier, what the account must own |
+| `registry.ts` | the outfits, and the ceilings no outfit's budget may pass (from the art brief's garment table) |
+| `validate.ts` | the rules: piece and part counts, the 22 bones, which shapes may swing, budget against ceiling, measured cost against budget |
+| `wear.ts` | the swap. Pure. A whole set goes on, the last one comes off |
+| `measured.json` | what the rig measured, per outfit, body and tier, and the clipping numbers |
+| `switches.ts` | the four switches (§7) |
+
+**No saved shape changes.** A character slot already saves worn items, code-built clothes, parts and kit colours, and every mode
+already draws those. Wearing an outfit writes those fields, so the Closet, a share code and every mode show it with nothing new on the
+slot, the Profile or the database. Which outfit is worn, its trim and its colours are read back from the ids of its pieces
+(`zo<code><trim><n>`). Existing item ids are untouched: an owned top, short or shoe is still listed, still equips, and comes back when
+an outfit comes off.
+
+**Three ways a set can be made**
+
+- `built`: cut from the body's own surface by the free clothes builder (`lib/babylon/creator/clothes`). The four first sets.
+- `kit`: today's kit garments by item id. The starter kit, which is also the probes' control.
+- `finished`: one finished character file whose clothes are modelled in. hero-one. The body is swapped, not dressed.
+
+**The scanned body** wears the male fit. The builder cuts each piece from whatever body is loaded, so a set follows the scan's own
+shape. A `finished` set is a whole character, so it is offered for the male kit body only.
+
+**Rivals do not wear outfits.** A rival's clothes are its team's, which is how a player tells the sides apart, and 3v3 on a phone has 4
+draws to spare (`lib/babylon/config/mobileBudget.json`).
+
+## 3. What was done in code, and what it measures
+
+See the tables at the end of this file (§8) for the numbers. In words:
+
+- **True colour.** The game hands a hex colour to a material as a linear value, so everything is drawn lighter and greyer than its
+  swatch: navy `#16233F` drew pale blue, a deep red drew pink. An outfit's colours are now converted before they are written, so a set
+  is drawn in the colour its card shows. The rest of the game's colours are untouched (every one of them has been seen as it is).
+- **Earned looks can be worn** (`closet.wearEarned`, on). The Wearables tab listed the coin store only, so a season, chapter, Training
+  Kit, friends or Lab Credits look could be owned and never put on. Each slot now lists the store's items, then the earned looks the
+  account owns, marked "Earned". Nothing earned is priced.
+- **Items that draw nothing are not offered.** Seven season names draw nothing on the body (§6). An owned one is listed as "Yours. Not
+  wearable yet." with no button. The season visor now draws (the store visor's shape in its own colour).
+- **The Lab Credits shelf says what is true:** where the look now is, and "Never sold for coins or money".
+- **The stage** (`closet.stageV2`, off): a soft shadow under the feet, a warmer and higher key light, a near-neutral fill, the cyan back
+  light kept as an accent, daylight reflections. The old light tinted a white garment blue and rimmed every dark cloth in cyan.
+- **Swinging pieces** (`closet.outfitSwing`, off, and **not ready**): an outfit's coat tails and sash ends are parts on the game's
+  own swing chains, with a new keep-out rule (a chain may lean only 0.06 rad towards the hip or leg it hangs beside; no bone is
+  added to the body). The rule is unit-tested. On the rig the pieces did not hang as chains at all: they drew as flat rigid boards
+  standing off the coat (filmstrips, §8). The switch stays off.
+
+**What code could not do.** The builder's loosest fit is 3 cm off the skin, so "loose trousers", a "heavy hoodie" and "long shorts" are
+all close-fitting; a flared coat balloons round a raised leg and opens at the waist seam in a run, a jump and a dunk (filmstrip,
+§8); a pair of built gloves costs 6,580 triangles because the hands are the densest part of the body (so the adventurer set has
+none); its trim is a jagged edge at this triangle size; there is one flat-shaded surface with no weave, no seam and no
+fold. The four first sets read as a silhouette and a colourway. They are stand-ins, and they do not meet the owner's bar.
+
+**Not done in this pass** (each needs more than this pass had): generated fold, seam and weave normal and roughness maps for the kit
+and for built cloth (the built cloth mesh has no UV layout to carry a map: its UVs point at colour swatches); real hem thickness; the
+leg sleeve (an open rigid cylinder, `core/accessories.ts` ~:299) and the headband (a torus that keeps its reference size, ~:326) cut
+from the body's surface; `art.clothSway` judged on a moving body. `art.clothSway` only reaches materials named `jersey.*` and
+`shorts.*` (`clothSway.ts` `isSwayGarment`), so it does nothing to a code-built set today.
+
+## 4. Art briefs for the four first outfits
+
+One brief per outfit. Each is a whole set for `fel-kit-male.glb`, and again for `fel-kit-female.glb`, on the same 22 bones. Everything
+in `docs/ART-BRIEF-CONSOLE-GRADE.md` §1.5 and §1.9 applies (kit packs, material names, thickness, the sway mask, no compression). What
+is added here is the design of each set and the colour mask.
+
+**Common to all four**
+
+- **Original design.** No other game's outfit, character, logo, emblem, lettering or name. No real brand marks. No text baked in.
+- T-pose, metres, +Y up, facing +Z, transforms applied, no animations, uncompressed `.glb`, one file per outfit and body:
+  `<outfitId>-male.glb`, `<outfitId>-female.glb`.
+- Skinned to the 22 bones only (names in §5). **No cloth bones.** The game sways hems in the renderer and hangs swinging pieces on its
+  own chains; deliver a coat tail or a sash end as a **separate flat strip mesh**, listed in the notes, not skinned to a new bone.
+- Each garment its own mesh named `Kit_<slot>_<outfitId>`, material `<prefix>.<outfitId>` (§5's table).
+- Real thickness (5 to 8 mm) at every hem, collar, cuff and opening. Garments sit 4 to 8 mm off the skin; a layer over another sits
+  6 mm off it. Nothing of the body shows through with the arms raised or in a deep crouch.
+- Maps, PNG, 2048² for cloth and 1024² for footwear and gloves: `basecolor` in **white or light grey with no print** (the game
+  colours it), `normal` (OpenGL; the weave, the seams and **folds baked from a sculpt**), `orm`, a 256² `sway` mask (black where the
+  garment is held, white where it hangs free), and the **colour mask** (below).
+- **Colour mask**, the same size as the base colour, PNG, RGBA: **R = main, G = second, B = trim, A = metal** (hardware: buckles,
+  eyelets, zips, studs). A texel may mix two channels at a boundary; the four must sum to 1 where the garment is dyed and to 0 where
+  the base colour is to show as painted (a leather strap, a rubber sole).
+- Trim options are regions of the mask: say in the notes which regions are the **edge** (piping, binding), the **panel** (a side
+  stripe, a yoke) and the **body**, so the game can offer "edged", "side stripe", "shoulders" and "plain".
+
+| Outfit id | Family | The set | Triangles (LOD0, whole set) | Swinging strips |
+|---|---|---|---|---|
+| `athletic_first` | pro athletic | A sleeveless game jersey with deep cut armholes and a V neck; long loose shorts to the knee with a side panel and an inseam gusset; mid-cut court shoes with the sole as its own band; crew socks | ≤ 23,000 (jersey 8,000, shorts 6,000, shoes 8,000, socks 1,000) | none |
+| `adventurer_first` | high-fantasy adventurer | A knee-length travelling coat, open at the front, with a standing collar, a shoulder yoke, turned-back cuffs and two back vents; a high-collared quilted shirt under it; a wide belt with one buckle and a strap across the chest; fitted trousers; gauntlet gloves; knee boots with a folded top | ≤ 26,000 (coat 10,000, layer 4,000, shorts slot for the trousers 6,000, gloves 2,000, shoes slot for the boots 8,000; trim to fit the total) | the two coat tails below the vents |
+| `fighter_first` | anime fighter | A wrapped training jacket crossed left over right with a bound edge and elbow sleeves; a wide tied sash with two hanging ends; loose trousers gathered at the ankle; hand wraps to the knuckles; flat training shoes | ≤ 23,000 (tops 8,000, shorts slot 6,000, gloves 2,000, shoes 6,000) | the two sash ends |
+| `streetwear_first` | streetwear | A heavyweight hoodie with a lined hood (down), a kangaroo pocket, dropped shoulders and ribbed cuffs and hem; loose cargo trousers with a thigh pocket on each side and a drawcord; chunky court shoes | ≤ 22,000 (tops 8,000, shorts slot 6,000, shoes 8,000) | the two hood cords (optional) |
+
+Phone versions are made here (the LOD chain and KTX2), not by the art agent. The phone budget an outfit must reach after that:
+**≤ 16,500 triangles, ≤ 3 draws, ≤ 4.5 MB of textures on the GPU** (one 1024² atlas: base colour, normal, ORM).
+
+## 5. Intake checklist
+
+Run this on every file before anything else:
+
+```
+npx tsx scripts/outfit-validate.ts <path>/<outfitId>-male.glb <path>/<outfitId>-female.glb
+```
+
+It passes when all of these hold (`scripts/art/outfitCheck.ts`):
+
+- **File name:** `<outfitId>-<male|female>.glb`, lower case, digits and `_`; the id is one in `lib/outfits/registry.ts`.
+- **Bones:** one skin with exactly these 22 joints, no others: `Hips, Spine, Spine1, Spine2, Neck, Head, LeftShoulder, LeftArm,
+  LeftForeArm, LeftHand, RightShoulder, RightArm, RightForeArm, RightHand, LeftUpLeg, LeftLeg, LeftFoot, LeftToeBase, RightUpLeg,
+  RightLeg, RightFoot, RightToeBase`.
+- **Mesh names and ceilings:**
+
+  | Mesh | Material | LOD0 triangles |
+  |---|---|---|
+  | `Kit_tops_<id>` | `jersey.<id>` | ≤ 8,000 |
+  | `Kit_coat_<id>` | `jersey.<id>` | ≤ 10,000 |
+  | `Kit_layer_<id>` | `jersey.<id>` | ≤ 4,000 |
+  | `Kit_shorts_<id>` (any legwear) | `shorts.<id>` | ≤ 6,000 |
+  | `Kit_shoes_<id>` (any footwear, the pair) | `shoes.<id>` | ≤ 8,000 |
+  | `Kit_socks_<id>` | `sock.<id>` | ≤ 1,000 |
+  | `Kit_gloves_<id>` (the pair) | `gloves.<id>` | ≤ 2,000 |
+
+  The whole file ≤ 26,000 triangles.
+- **Every primitive** has normals, UVs, joints and weights, and its material has a base colour, a normal and an ORM map.
+- **Maps** are powers of two and at most 2048².
+- **No** animations, Draco, meshopt or KTX2.
+- **Colour mask:** named in the material's `extras.felMask`, or beside the file as `<outfitId>-<body>.mask.png`. The command notes it
+  when it is missing; a set without one can be worn in one colourway only.
+- **Licence:** a `CREDITS.md` beside the file naming every source and its licence. Only licences on the allow-list ship
+  (`lib/credits/credits.ts`): no NC, no ND, no SA, nothing unlabeled.
+
+After it passes, the agent lane does the rest: Gate 0 on the rig, the LOD chain and KTX2, registering the outfit under the same id with
+`source: 'art'`, the measurement (`JOB=sheet WRITE=1`, both tiers), the clipping probe (`JOB=clip WRITE=1`), the Closet pictures
+(`JOB=thumbs`), and `npx tsx scripts/outfit-tests.ts`.
+
+## 6. For the owner
+
+**Names chosen (owner, decision card 2026-12-26).** The four first sets carry the owner's names and are no longer placeholders:
+`athletic_first` "Tip-Off Set" (was the working name "Game Day Set"), `adventurer_first` "Wayfarer Coat" (was "Road Coat Set"),
+`fighter_first` "First Form" (was "Dojo Wrap Set"), `streetwear_first` "After Hours" (was "Block Hoodie Set").
+
+**Names still to choose.** Two names are still invented and marked `[PLACEHOLDER]` in the data (the Closet shows the working name
+without the mark): `hero_one` "Tailored Game Day"; the starter kit is named "Starter Kit" (plain, not a story name).
+
+**Settled 2026-12-26:** the finished file that replaced it has a jersey of 7,844 triangles, inside the limit; three of its hair maps
+are not a power of two, which `scripts/outfit-tests.ts` now reports instead. The finding as first written:
+
+**A finding on your tailored player.** hero-one's jersey is 8,242 triangles; the art brief's ceiling for a jersey is 8,000. The
+intake check reports it. Nothing was changed: either the ceiling moves to fit it or the next build trims 242 triangles.
+
+**Season names that draw nothing yet** (owned ones are listed as not wearable): Boardwalk Grip Tape, Copper Sun Emblem Set, Golden Hour
+Glow Trail, Horizon Pulse Aura, Sandline Ankle Tape, Sunset Chalk Dust, Twilight Ripple Gloves. Each needs a decision: what it is on
+the body, or that it is an effect and belongs somewhere other than the Closet.
+
+## 7. Switches
+
+| Switch | Ships | What it does |
+|---|---|---|
+| `closet.outfits` | 0 | the Wearables tab opens with outfits by family |
+| `closet.wearEarned` | **1** | earned looks you own are listed and can be worn; items that draw nothing are not offered |
+| `closet.stageV2` | 0 | the shadow under the feet and the fabric light |
+| `closet.outfitSwing` | 0 | an outfit's coat tails and sash ends go on with it |
+| `art.heroOne` | 0 | unchanged: the tailored player in 1v1 |
+
+## 8. Numbers
+
+Rig: `scripts/probes/outfits/rig.mts` (the Closet's own stage, dressed through `applyIdentity`). Jobs: `sheet` (pictures and cost),
+`thumbs` (the cards' pictures), `stage` (the light, before and after), `clip` (the body through the cloth), `motion` (filmstrips).
+
+**Cost of what is worn** (triangles / draws; `lib/outfits/measured.json`, 2026-12-26). Code-built cloth uses no texture.
+
+| Outfit | Male desktop | Male phone | Female desktop | Female phone | Phone budget | Phone ceiling |
+|---|---|---|---|---|---|---|
+| `starter_kit` (control) | 3,212 / 5 | 3,212 / 5 | 3,276 / 5 | 3,276 / 5 | 3,300 / 5 | n/a |
+| `athletic_first` | 10,330 / 1 | 9,160 / 1 | 8,681 / 1 | 7,672 / 1 | 9,500 / 1 | 16,500 / 3 |
+| `adventurer_first` | 15,232 / 3 | 13,362 / 3 | 14,480 / 1 | 12,830 / 1 | 14,000 / 3 | 16,500 / 3 |
+| `fighter_first` | 12,885 / 2 | 11,715 / 2 | 11,908 / 1 | 10,899 / 1 | 12,000 / 3 | 16,500 / 3 |
+| `streetwear_first` | 13,164 / 3 | 11,994 / 3 | 12,238 / 1 | 11,229 / 1 | 12,500 / 3 | 16,500 / 3 |
+| `hero_one` (counted in its files, not on this rig) | 20,102 / 3 | 16,021 / 1 | none | none | 16,100 / 1 | 16,500 / 3 |
+
+The whole dressed body on the Closet stage, phone tier, male: 11 draws and 29,337 triangles in the starter kit; 7 to 9 draws and
+31,363 to 31,845 triangles in an outfit. An outfit is one merged cloth mesh, and the skin it covers is not drawn, so it costs a phone
+2 to 4 **fewer** draws than the kit and about 2,000 to 2,500 more triangles. The scanned body wears the male fit at the male cost
+(`JOB=sheet BODIES=scan`). The female fits carry no belt or pocket parts yet (their placement on the female body is unseen), which
+is why they are one draw.
+
+**Not measured in play.** `closet.outfits` ships 0, so no outfit can be worn in a match and the phone rows in
+`mobileBudget.json` are untouched (1v1 105 of 126 draws, 3v3 204 of 208). The mode perf sweep (`scripts/probes/_perf-sweep.mts`,
+1v1 and 3v3) with an outfit worn has **not** been run. It must be run before the switch is turned on.
+
+**The body through the cloth** (`JOB=clip`: skin specks of at most 60 pixels with cloth all round them, as a share of the body's
+pixels, over idle, run, jump, dunk and crouch from the front, side and back).
+
+| | starter kit (control) | athletic | adventurer | fighter | streetwear |
+|---|---|---|---|---|---|
+| male | 0.00005 | 0.00001 | 0.00003 | 0.00067 | 0 |
+| female | 0.00012 | 0.00001 | 0.00004 | 0.00078 | 0.00003 |
+
+Known-bad control (`BAD=1`: the adventurer's buckle painted as skin): 0.00033 against 0.00003. The first cut of the probe read 0 for
+everything, the bad control included: it treated antialiased edge pixels as background. That is fixed, and the suite allows the
+control's number plus 0.001. The probe counts skin only. Cloth through cloth (the shirt showing at the coat's waist in a run) is not
+counted and is visible on the filmstrips.
+
+**The stage light** (`JOB=stage`, male, before to after): white jersey chest luminance 144 to 165, blue minus red +5 to −20 (the
+cloth's own colour is −10); slate hoodie blue minus red +31 to +13 (its own colour is +19); face luminance 90 to 95; blown-out share
+of the picture 0.0247 to 0.0234.

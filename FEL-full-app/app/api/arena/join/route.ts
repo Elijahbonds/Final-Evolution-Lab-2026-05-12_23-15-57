@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
     const result = await prisma.$transaction(async (tx: any) => {
       const match = await tx.competitionMatch.findUnique({ where: { id: matchId } });
       if (!match) throw new ArenaError('NOT_FOUND', 'Match not found', 404);
-      if (match.currency !== 'LC') throw new ArenaError('WRONG_BOOK', 'Not an Arena match', 400);
+      if (match.currency !== 'LC') throw new ArenaError('WRONG_BOOK', 'Not a Practice Duels match', 400);
       if (match.status !== 'WAITING') throw new ArenaError('NOT_OPEN', 'This duel is no longer open to join.', 409);
       if (match.player1Id === userId) throw new ArenaError('OWN_MATCH', 'You cannot join your own duel.', 409);
       if (match.player2Id) throw new ArenaError('FULL', 'This duel is already full.', 409);
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
       // longer be joined. Refused before the lock: nothing is written and the joiner's Lab Credits never move. The
       // creator's stake is not stranded — /api/arena/cancel refunds a WAITING duel with no mode check, and the lobby
       // tells them so (components/arena-view.tsx).
-      if (isUnlistedMode(arenaModeKey(match.mode))) throw new ArenaError('invalid_mode', 'That mode is not available in the Arena.', 400);
+      if (isUnlistedMode(arenaModeKey(match.mode))) throw new ArenaError('invalid_mode', 'That mode is not available in Practice Duels.', 400);
       if (isStakingPaused(match.mode)) throw new ArenaError(STAKING_PAUSED_CODE, stakingPausedDetail(match.mode), STAKING_PAUSED_STATUS);
       // MUSIC-SUITE P6 (2026-09-26, owner decision #30): a posted duel past its expiresAt is the reclaim sweep's to refund
       // (lib/arena-reclaim.ts), not a challenge — accepting it would lock the joiner's stake on a duel that is refunded at

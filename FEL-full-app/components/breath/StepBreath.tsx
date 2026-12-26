@@ -12,7 +12,7 @@ import { STEP_BREATH, STEP_BREATH_HONESTY, stepPacerSpec, type StepBreathSpec, t
 
 export function StepBreathRing({ view, spec = STEP_BREATH.spec, size = 'md' }: { view: StepBreathView; spec?: StepBreathSpec; size?: 'sm' | 'md' | 'lg' }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-[#00E5FF]/20 bg-black/30 p-3" data-step-breath data-waiting={view.waiting ?? ''} data-steps={view.stepCount}>
+    <div className="flex items-center gap-3 rounded-lg border border-fel-cyan/20 bg-black/30 p-3" data-step-breath data-waiting={view.waiting ?? ''} data-steps={view.stepCount}>
       <div className={view.waiting ? 'opacity-50' : undefined}>
         <BreathPacer id="step-breath" spec={stepPacerSpec(spec)} elapsedSec={view.stepCount} size={size} />
       </div>

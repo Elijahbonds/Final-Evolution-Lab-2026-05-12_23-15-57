@@ -95,7 +95,7 @@ export function CombineReport({ ev, onChange, onBack }: { ev: CombineEvent; onCh
                 <tr key={r.id} className="border-t border-white/5">
                   <td className="w-10 py-1.5 font-black text-white">{r.rank ?? '–'}</td>
                   <td className="py-1.5 text-white/90">{r.name}</td>
-                  <td className="py-1.5 text-right font-mono font-bold tabular-nums text-white">{formatValue(s.kind, r.value)}{s.timing === 'camera' && bestTimedBy(r.slots, r.value) && <span className="block text-[12px] font-normal text-[#00E5FF]" data-combine-timed-by>{bestTimedBy(r.slots, r.value)}</span>}{r.touchCm != null && <span className="block text-[12px] font-normal text-white/50">touch {formatValue('approach', r.touchCm)}</span>}</td>
+                  <td className="py-1.5 text-right font-mono font-bold tabular-nums text-white">{formatValue(s.kind, r.value)}{s.timing === 'camera' && bestTimedBy(r.slots, r.value) && <span className="block text-[12px] font-normal text-fel-cyan" data-combine-timed-by>{bestTimedBy(r.slots, r.value)}</span>}{r.touchCm != null && <span className="block text-[12px] font-normal text-white/50">touch {formatValue('approach', r.touchCm)}</span>}</td>
                   <td className="hidden w-32 py-1.5 pl-3 text-right font-mono text-[12px] text-fel-dim sm:table-cell">{r.slots.map((x) => (x ? (x.value === null ? 'X' : formatValue(s.kind, x.value).replace(/ (in|s)$/, '')) : '·')).join(' / ')}</td>
                 </tr>
               ))}

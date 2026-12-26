@@ -98,7 +98,7 @@ export function SideRepReviewCard<F extends string>({ spec, state, label, cueLog
         <ul className="mt-2 space-y-1.5">
           {s.faultReps.map((x) => (
             <li key={x.fault} className="flex gap-2 text-[13px] text-white/70">
-              <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-[#FF3366]" />
+              <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-fel-crimson" />
               {repsLine(label(x.fault), x.reps, s.reps - s.unread)}
             </li>
           ))}

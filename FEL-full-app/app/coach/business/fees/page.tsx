@@ -6,6 +6,7 @@ import { authOptions } from '@/lib/auth';
 import { isCoachFeeCardEnabled } from '@/lib/flags';
 import { FEE_CARD_COPY as C, FEE_CARD_LINK, FEE_CARD_TERMS_LINK, feeCardModel } from '@/lib/coach-business/feeCard';
 import { feeCardBand } from '@/lib/coach-business/feeCardViewer';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Coach fee card — Final Evolution Lab', robots: { index: false, follow: false } };
@@ -28,7 +29,7 @@ export default async function CoachFeeCardPage() {
   const m = feeCardModel();
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 text-white" data-fee-card={band}>
-      <h1 className="fel-heading text-3xl font-black">{C.heading}</h1>
+      <Title>{C.heading}</Title>
       <p className="mt-2 text-base text-white/75">{C.lede}</p>
       {m.status ? <p className="mt-4 rounded-md border border-white/10 bg-white/5 px-4 py-3 text-base text-white/85" role="status" data-fee-card-status>{m.status}</p> : null}
 

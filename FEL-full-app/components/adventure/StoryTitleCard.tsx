@@ -41,14 +41,14 @@ export function StoryTitleCard({ kicker, line, title, ready, word, back, err, on
       data-testid="adventure-title-card">
       <div className="flex w-full max-w-md flex-col items-center gap-3 text-center">
         <p className="text-[12px] font-bold tracking-[0.4em] text-white/55">{kicker}</p>
-        <p className={`text-[12px] font-bold tracking-[0.25em] text-[#00E5FF] ${showLine ? '' : 'sr-only'}`} data-testid="adventure-start-title">{line}</p>
+        <p className={`text-[12px] font-bold tracking-[0.25em] text-fel-cyan ${showLine ? '' : 'sr-only'}`} data-testid="adventure-start-title">{line}</p>
         {title && (
           <h2 className="font-display text-3xl font-black uppercase leading-tight tracking-wide text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)] sm:text-4xl"
             data-testid="adventure-start-chapter">{title}</h2>
         )}
         <div className="mt-1 h-px w-24 bg-gradient-to-r from-transparent via-white/40 to-transparent" />
         <button type="button" disabled={!ready} onClick={(e) => { e.currentTarget.blur(); onStart(); }} data-testid="adventure-start"
-          className="mt-2 min-h-[48px] w-full max-w-[16rem] rounded-xl bg-[#00E5FF] px-8 py-3 text-base font-black tracking-wide text-black shadow-[0_0_24px_rgba(0,229,255,0.35)] transition disabled:opacity-40">
+          className="mt-2 min-h-[48px] w-full max-w-[16rem] rounded-xl bg-fel-cyan px-8 py-3 text-base font-black tracking-wide text-black shadow-[0_0_24px_rgba(0,229,255,0.35)] transition disabled:opacity-40">
           {ready ? word : 'LOADING…'}
         </button>
         <div className="flex items-center gap-3">

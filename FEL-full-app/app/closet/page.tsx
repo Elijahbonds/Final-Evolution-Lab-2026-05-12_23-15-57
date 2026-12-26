@@ -20,7 +20,7 @@ export default async function ClosetPage() {
   // CREATOR-PLAN phase 4d: the Closet is the Studio — a full-screen stage sized to the viewport under the status rail
   // (and above the phone's tab bar), so the page itself no longer pads for the bottom bar.
   return (
-    <div className="bg-[#050505]">
+    <div className="bg-fel-bg">
       <ClosetView adult={adult} faceScan={isFaceScanEnabled()} />
       <LcClosetShelf />
     </div>

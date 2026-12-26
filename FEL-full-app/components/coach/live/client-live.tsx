@@ -22,6 +22,7 @@ import { PoseThinner, POSE_SEND_HZ, RELAY_POSE_HZ } from '@/lib/coach/live/timin
 import { createLiveReader, type LiveReader } from '@/lib/coach/live/reader';
 import { cueText, LIVE_SPECS, setupLine, type LiveMovement } from '@/lib/coach/live/movements';
 import { MODE_WORDS, NOT_RECORDED, type LiveJoin } from './live-words';
+import { Title } from '@/components/ui/fel/title';
 
 /** How long a cue stays on the client's screen. (new) */
 export const CUE_SHOW_MS = 5000;
@@ -156,7 +157,7 @@ export function ClientLive({ room, join, signalApi = '/api/coach/live/signal' }:
     <div className="mx-auto max-w-xl space-y-3 px-4 py-4 text-white" data-live-role="client" data-live-mode={mode}>
       <audio ref={audioEl} autoPlay className="hidden" data-live-coach-audio />
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-xl font-black">Live session</h1>
+        <Title kind="sheet">Live session</Title>
         {phase !== 'lobby' && <span className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/70">{MODE_WORDS[mode]}</span>}
         <span className="text-xs text-white/50">{NOT_RECORDED}</span>
       </div>

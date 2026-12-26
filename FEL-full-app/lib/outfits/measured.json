@@ -1,0 +1,152 @@
+{
+ "measuredAt": "2026-12-26",
+ "by": "scripts/probes/outfits/jobs/sheet.ts (WRITE=1)",
+ "outfits": {
+  "starter_kit": {
+   "male": {
+    "desktop": {
+     "tris": 3212,
+     "draws": 5,
+     "textureMB": 0
+    },
+    "mobile": {
+     "tris": 3212,
+     "draws": 5,
+     "textureMB": 0
+    }
+   },
+   "female": {
+    "desktop": {
+     "tris": 3276,
+     "draws": 5,
+     "textureMB": 0
+    },
+    "mobile": {
+     "tris": 3276,
+     "draws": 5,
+     "textureMB": 0
+    }
+   }
+  },
+  "athletic_first": {
+   "male": {
+    "desktop": {
+     "tris": 10330,
+     "draws": 1,
+     "textureMB": 0
+    },
+    "mobile": {
+     "tris": 9160,
+     "draws": 1,
+     "textureMB": 0
+    }
+   },
+   "female": {
+    "desktop": {
+     "tris": 8681,
+     "draws": 1,
+     "textureMB": 0
+    },
+    "mobile": {
+     "tris": 7672,
+     "draws": 1,
+     "textureMB": 0
+    }
+   }
+  },
+  "adventurer_first": {
+   "male": {
+    "desktop": {
+     "tris": 15232,
+     "draws": 3,
+     "textureMB": 0
+    },
+    "mobile": {
+     "tris": 13362,
+     "draws": 3,
+     "textureMB": 0
+    }
+   },
+   "female": {
+    "desktop": {
+     "tris": 14480,
+     "draws": 1,
+     "textureMB": 0
+    },
+    "mobile": {
+     "tris": 12830,
+     "draws": 1,
+     "textureMB": 0
+    }
+   }
+  },
+  "fighter_first": {
+   "male": {
+    "desktop": {
+     "tris": 12885,
+     "draws": 2,
+     "textureMB": 0
+    },
+    "mobile": {
+     "tris": 11715,
+     "draws": 2,
+     "textureMB": 0
+    }
+   },
+   "female": {
+    "desktop": {
+     "tris": 11908,
+     "draws": 1,
+     "textureMB": 0
+    },
+    "mobile": {
+     "tris": 10899,
+     "draws": 1,
+     "textureMB": 0
+    }
+   }
+  },
+  "streetwear_first": {
+   "male": {
+    "desktop": {
+     "tris": 13164,
+     "draws": 3,
+     "textureMB": 0
+    },
+    "mobile": {
+     "tris": 11994,
+     "draws": 3,
+     "textureMB": 0
+    }
+   },
+   "female": {
+    "desktop": {
+     "tris": 12238,
+     "draws": 1,
+     "textureMB": 0
+    },
+    "mobile": {
+     "tris": 11229,
+     "draws": 1,
+     "textureMB": 0
+    }
+   }
+  }
+ },
+ "clip": {
+  "male": {
+   "starter_kit": 0.00005,
+   "athletic_first": 0.00001,
+   "adventurer_first": 0.00003,
+   "fighter_first": 0.00067,
+   "streetwear_first": 0
+  },
+  "female": {
+   "starter_kit": 0.00012,
+   "athletic_first": 0.00001,
+   "adventurer_first": 0.00004,
+   "fighter_first": 0.00078,
+   "streetwear_first": 0.00003
+  }
+ }
+}

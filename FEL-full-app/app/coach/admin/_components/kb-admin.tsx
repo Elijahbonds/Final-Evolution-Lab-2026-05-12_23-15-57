@@ -6,6 +6,7 @@ import {
   Plus, Save, Trash2, ChevronDown, ChevronRight, BookOpen, Dumbbell,
   Eye, EyeOff, Loader2, FolderPlus, Video,
 } from 'lucide-react';
+import { Title } from '@/components/ui/fel/title';
 
 const PHASES = [
   { n: 1, label: 'System Scan' },
@@ -99,7 +100,7 @@ export function KBAdmin() {
       <div className="flex items-center gap-3">
         <BookOpen className="h-7 w-7 text-fel-violet" />
         <div>
-          <h1 className="fel-heading text-3xl font-bold text-white">EXERCISE KNOWLEDGE BASE</h1>
+          <Title>EXERCISE KNOWLEDGE BASE</Title>
           <p className="text-sm text-white/50">Author exercises for the Bonds Bounce Blueprint curriculum.</p>
         </div>
       </div>

@@ -73,7 +73,7 @@ export function FeelSheet(p: FeelSheetProps) {
         <p data-testid="feel-status" className={`px-4 py-2 text-[12px] leading-snug ${state.active ? 'bg-amber-400/15 text-amber-200' : 'text-white/60'}`}>
           {status}
           {!state.active && p.playtestHref && (
-            <> <a data-testid="feel-playtest-link" href={p.playtestHref} className="font-semibold text-[#00E5FF] underline">Restart as a playtest run</a></>
+            <> <a data-testid="feel-playtest-link" href={p.playtestHref} className="font-semibold text-fel-cyan underline">Restart as a playtest run</a></>
           )}
         </p>
         <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-2">
@@ -113,7 +113,7 @@ export function FeelSheet(p: FeelSheetProps) {
           <button type="button" data-testid="feel-reset-all" onClick={p.onResetAll} disabled={count === 0}
             className="flex-1 rounded-lg border border-white/20 py-2 text-sm text-white/85 disabled:opacity-30">Reset all</button>
           <button type="button" data-testid="feel-copy" onClick={p.onCopy}
-            className="flex-1 rounded-lg border border-[#00E5FF]/50 bg-[#00E5FF]/10 py-2 text-sm font-semibold text-[#00E5FF]">
+            className="flex-1 rounded-lg border border-fel-cyan/50 bg-fel-cyan/10 py-2 text-sm font-semibold text-fel-cyan">
             {p.copied ? 'Copied' : 'Copy values'}
           </button>
         </div>

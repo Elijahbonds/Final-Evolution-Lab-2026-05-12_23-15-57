@@ -8,6 +8,7 @@ import { useState } from 'react';
 import type { StudioVenueExport } from '@/lib/nexus-studio/exportVenue';
 import { SHARE_HANDOFF_PREFIX } from '@/lib/nexus-studio/shareHandoff';
 import { SHARE_REPORT_REASONS, reportShareLink, type ReportOutcome } from '@/lib/nexus-studio/shareReport';
+import { Title } from '@/components/ui/fel/title';
 
 export function SharedVenueLanding({ id, venueName, creatorName, modeLabel, route, venue }: {
   id: string; venueName: string; creatorName: string | null; modeLabel: string; route: string; venue: StudioVenueExport;
@@ -22,7 +23,7 @@ export function SharedVenueLanding({ id, venueName, creatorName, modeLabel, rout
   return (
     <main className="mx-auto flex min-h-[100dvh] max-w-lg flex-col justify-center gap-4 px-4 py-10 text-white" data-testid="shared-venue">
       <p className="text-[12px] font-black tracking-[0.3em] text-cyan-300/80">A VENUE MADE IN NEXUS STUDIO</p>
-      <h1 className="text-3xl font-bold leading-tight">{venueName}</h1>
+      <Title>{venueName}</Title>
       <p className="text-sm text-white/70">{creatorName ? <>By <b>{creatorName}</b> · </> : null}Plays in {modeLabel}</p>
       <p className="rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-[13px] text-white/75">
         Practice: this run is not ranked, earns nothing and is not saved to a leaderboard. The game plays exactly as it always does; only the place looks different.

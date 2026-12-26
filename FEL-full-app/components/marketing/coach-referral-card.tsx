@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { isValidReferralCode } from '@/lib/marketing/referral-core';
 import { COACH_REFERRALS_API, REFERRAL_COPY as C, referralPath, type CoachReferralView } from '@/lib/marketing/coachReferralCore';
+import { Title } from '@/components/ui/fel/title';
 
 const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
 
@@ -42,7 +43,7 @@ export function CoachReferralCard({ initial }: { initial: CoachReferralView }) {
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-8 text-white">
-      <h1 className="fel-heading text-2xl font-black">{C.heading}</h1>
+      <Title>{C.heading}</Title>
       <p className="mt-2 text-[13.5px] leading-snug text-white/70">{C.intro}</p>
       <p className="mt-1 text-[13.5px] leading-snug text-white/70" data-referral-tracking-only>{C.tracking}</p>
       <p className="mt-1 text-[13.5px] leading-snug text-white/70" data-invite-adults>{C.inviteAdults}</p>
@@ -50,12 +51,12 @@ export function CoachReferralCard({ initial }: { initial: CoachReferralView }) {
         {view.code ? (
           <>
             <p className="break-all rounded-xl border border-white/10 bg-black/40 px-4 py-3 font-mono text-sm text-white/80" data-referral-link>{link}</p>
-            <button type="button" onClick={copy} className="mt-3 min-h-11 rounded-xl bg-[#00E5FF] px-5 text-sm font-bold text-black" data-referral-copy>{copied ? C.copied : C.copy}</button>
+            <button type="button" onClick={copy} className="mt-3 min-h-11 rounded-xl bg-fel-cyan px-5 text-sm font-bold text-black" data-referral-copy>{copied ? C.copied : C.copy}</button>
           </>
         ) : (
           <>
             <p className="text-[13px] text-white/60">{C.noLink}</p>
-            <button type="button" onClick={create} disabled={busy} className="mt-3 min-h-11 rounded-xl bg-[#00E5FF] px-5 text-sm font-bold text-black disabled:opacity-60" data-referral-create>{C.create}</button>
+            <button type="button" onClick={create} disabled={busy} className="mt-3 min-h-11 rounded-xl bg-fel-cyan px-5 text-sm font-bold text-black disabled:opacity-60" data-referral-create>{C.create}</button>
             {failed && <p className="mt-2 text-[12.5px] text-white/60" role="status">{C.unavailable}</p>}
           </>
         )}

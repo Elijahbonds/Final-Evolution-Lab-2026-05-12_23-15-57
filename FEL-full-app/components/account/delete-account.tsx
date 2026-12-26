@@ -53,14 +53,14 @@ export function DeleteAccountPanel(p: DeletePanelProps) {
     );
   }
   return (
-    <section className="mt-8 rounded-xl border border-[#FF3366]/20 bg-white/[0.02] p-5" aria-labelledby="delete-account-heading">
+    <section className="mt-8 rounded-xl border border-fel-crimson/20 bg-white/[0.02] p-5" aria-labelledby="delete-account-heading">
       <h2 id="delete-account-heading" className="fel-heading text-lg font-bold text-white">{C.heading}</h2>
       <p className="mt-1 text-xs text-white/50">{C.lede}</p>
       {p.stage === 'closed' ? (
         <button
           type="button"
           onClick={p.onOpen}
-          className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-md border border-[#FF3366]/30 bg-[#FF3366]/10 px-4 py-2 text-[16px] font-bold text-[#FF3366]"
+          className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-md border border-fel-crimson/30 bg-fel-crimson/10 px-4 py-2 text-[16px] font-bold text-fel-crimson"
         >
           <Trash2 className="h-4 w-4" /> {C.open}
         </button>
@@ -68,7 +68,7 @@ export function DeleteAccountPanel(p: DeletePanelProps) {
         <div>
           <a
             href="/api/account/export"
-            className="mt-4 inline-flex items-center gap-2 rounded-md border border-[#00E5FF]/30 bg-[#00E5FF]/10 px-4 py-2 text-xs font-bold text-[#00E5FF]"
+            className="mt-4 inline-flex items-center gap-2 rounded-md border border-fel-cyan/30 bg-fel-cyan/10 px-4 py-2 text-xs font-bold text-fel-cyan"
           >
             <Download className="h-3.5 w-3.5" /> {C.downloadFirst}
           </a>
@@ -126,12 +126,12 @@ export function DeleteAccountPanel(p: DeletePanelProps) {
                 />
                 <span>{C.confirmLabel}</span>
               </label>
-              {p.error && <p className="text-xs text-[#FF3366]" role="alert">{p.error}</p>}
+              {p.error && <p className="text-xs text-fel-crimson" role="alert">{p.error}</p>}
               <div className="flex flex-wrap gap-2">
                 <button
                   type="submit"
                   disabled={!canSubmit(p)}
-                  className="inline-flex min-h-12 items-center gap-2 rounded-md bg-[#FF3366] px-4 py-2 text-[16px] font-bold text-white disabled:opacity-40"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-md bg-fel-crimson px-4 py-2 text-[16px] font-bold text-white disabled:opacity-40"
                 >
                   {p.busy ? <><Loader2 className="h-4 w-4 animate-spin" /> {C.working}</> : C.button}
                 </button>
@@ -152,7 +152,7 @@ export function DeleteAccountPanel(p: DeletePanelProps) {
               {C.cancel}
             </button>
           )}
-          {p.stage !== 'form' && p.error && <p className="mt-3 text-xs text-[#FF3366]" role="alert">{p.error}</p>}
+          {p.stage !== 'form' && p.error && <p className="mt-3 text-xs text-fel-crimson" role="alert">{p.error}</p>}
         </div>
       )}
     </section>
