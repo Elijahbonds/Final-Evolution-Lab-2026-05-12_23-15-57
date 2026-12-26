@@ -42,6 +42,11 @@ import { HistoryStrip } from '@/components/closet/studio/history-strip';
 import { WalkthroughCard } from '@/components/closet/studio/walkthrough-card';
 import { toolRail, walkthroughPlaces } from '@/components/closet/sideways';   // look pass C3 (ui.closetSideways)
 import { closetSidewaysOn } from '@/lib/ui/closetSideways';
+// the outfit pass (2026-12-26): whole outfits (closet.outfits) and the earned looks in the slot lists (closet.wearEarned)
+import { OutfitsBrowse } from '@/components/closet/outfits-browse';
+import { closetItemsForSlot } from '@/lib/closet/closetShelf';
+import { closetOutfitSwingOn, closetOutfitsOn, closetWearEarnedOn } from '@/lib/outfits/switches';
+import type { OutfitLook } from '@/lib/outfits/wear';
 import { STUDIO_SHOTS, type StudioFocus, type StudioTab } from '@/lib/creator/look/studio/framing';
 import { cycle, isFieldTarget, keyAction, type StudioAction } from '@/lib/creator/look/studio/input';
 import { isBigChange, jumpHistory, keepCopy, stripEntries, visibleEntries } from '@/lib/creator/look/studio/historyStrip';
@@ -412,6 +417,15 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
     const out = { ...d };
     if (next.length) out.clothes = next; else delete out.clothes;
     return { ...p, creator: out };
+  }, group);
+  /** The outfit pass (2026-12-26): what an outfit reads and writes on the selected character, as one undo step. */
+  const outfitLook = useMemo<OutfitLook>(() => ({ equipped, clothes: doc?.clothes ?? [], parts: doc?.parts ?? [], colours: doc?.colours ?? {} }), [equipped, doc]);
+  const setOutfitLook = (next: OutfitLook, group?: string) => setSlot((s) => {
+    const f = slotFace(s) as StoredFace;
+    const d = readCreatorDoc(f) ?? emptyCreatorDoc();
+    const out = { ...d, parts: [...next.parts], colours: { ...next.colours } as typeof d.colours };
+    if (next.clothes.length) out.clothes = [...next.clothes]; else delete out.clothes;
+    return { ...withFace(s, { ...f, creator: out }), equipped: { ...defaultEquipped(), ...next.equipped } };
   }, group);
   const rollClothes = () => setFace((p) => {
     const d = readCreatorDoc(p) ?? emptyCreatorDoc();
@@ -943,6 +957,9 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
 
           {tab === 'wear' && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+              {closetOutfitsOn() && (
+                <OutfitsBrowse body={slot.body} look={outfitLook} owned={owned} swing={closetOutfitSwingOn()} onWear={setOutfitLook} />
+              )}
               <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
                 <h3 className="mb-1 text-sm font-semibold text-white/80">Jersey ID</h3>
                 <p className="mb-3 text-[12px] text-white/50">Your number and name plate, rendered on your hero&apos;s back in every mode.</p>
@@ -994,14 +1011,17 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
                   )}
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     <button onClick={() => setEquipped((p) => ({ ...p, [slot]: null }))} className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-left text-xs text-white/50 transition hover:border-white/25">None</button>
-                    {wearablesForSlot(slot).map((w) => {
+                    {(closetWearEarnedOn() ? closetItemsForSlot(slot, owned) : wearablesForSlot(slot).map((item) => ({ item, earned: false, draw: 'garment' as const }))).map(({ item: w, earned, draw }) => {
                       const isOwned = canEquip(w.itemId);
                       const isOn = equipped[slot] === w.itemId;
                       return (
-                        <div key={w.itemId} className="rounded-xl border p-3 transition" style={{ borderColor: isOn ? w.accent : 'rgba(255,255,255,0.1)', backgroundColor: isOn ? `${w.accent}18` : 'rgba(255,255,255,0.02)' }}>
+                        <div key={w.itemId} data-item={w.itemId} className="rounded-xl border p-3 transition" style={{ borderColor: isOn ? w.accent : 'rgba(255,255,255,0.1)', backgroundColor: isOn ? `${w.accent}18` : 'rgba(255,255,255,0.02)' }}>
                           <div className="mb-2 h-10 rounded-lg" style={{ background: `linear-gradient(135deg, ${w.accent}, transparent)` }} />
                           <div className="text-xs font-semibold text-white">{wearableLabel(w)}</div>
-                          {isOwned ? (
+                          {earned && <div className="text-[12px] text-white/50">Earned</div>}
+                          {draw === null ? (
+                            <p className="mt-2 rounded-lg border border-white/10 py-1.5 text-center text-[12px] text-white/50">Yours. Not wearable yet.</p>
+                          ) : isOwned ? (
                             <button onClick={() => setEquipped((p) => ({ ...p, [slot]: w.itemId }))} className="mt-2 w-full rounded-lg py-1.5 text-[12px] font-bold" style={{ backgroundColor: isOn ? w.accent : 'rgba(255,255,255,0.08)', color: isOn ? '#050505' : '#fff' }}>{isOn ? 'Equipped' : 'Equip'}</button>
                           ) : (
                             <button onClick={() => buy(w.itemId)} disabled={buying === w.itemId} className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg bg-yellow-400/90 py-1.5 text-[12px] font-bold text-black disabled:opacity-60">

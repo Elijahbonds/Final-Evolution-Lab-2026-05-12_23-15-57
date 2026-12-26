@@ -135,9 +135,11 @@ export function wornOutfit(look: OutfitLook, outfits: readonly OutfitDef[], body
     const worn = look.clothes.filter((c) => c.id.startsWith(`${OUTFIT_ID_PREFIX}${o.code}`));
     if (worn.length !== fit.pieces.length || worn.length !== look.clothes.length) return null;   // a piece was taken off or added: no longer the set
     const colours: Partial<OutfitColours> = {};
-    fit.pieces.forEach((p, i) => { const c = worn.find((w) => w.id.endsWith(B36[i]) && w.kind === p.kind); if (!c) return; colours[p.colour] ??= fromPipe(c.colour); if (p.colour2 && c.colour2) colours[p.colour2] ??= fromPipe(c.colour2); });
+    // a channel still in the outfit's own colour is not a pick (and so is not nudged by the 8-bit conversion there and back)
+    const read = (ch: OutfitChannel, pipeHex: string): void => { if (colours[ch] === undefined && pipeHex.toUpperCase() !== toPipe(o.colours[ch])) colours[ch] = fromPipe(pipeHex); };
+    fit.pieces.forEach((p, i) => { const c = worn.find((w) => w.id.endsWith(B36[i]) && w.kind === p.kind); if (!c) return; read(p.colour, c.colour); if (p.colour2 && c.colour2) read(p.colour2, c.colour2); });
     const hung = look.parts.filter((p) => p.id.startsWith(`${OUTFIT_ID_PREFIX}${o.code}`));
-    for (const p of hung) { const n = B36.indexOf(p.id.slice(-1)) - fit.pieces.length; const def = [...(fit.parts ?? []), ...(fit.swing ?? [])][n]; if (def) colours[def.colour] ??= fromPipe(p.colour); }
+    for (const p of hung) { const n = B36.indexOf(p.id.slice(-1)) - fit.pieces.length; const def = [...(fit.parts ?? []), ...(fit.swing ?? [])][n]; if (def) read(def.colour, p.colour); }
     return { outfit: o, trim: o.trims[B36.indexOf(m[2])]?.id ?? o.trims[0].id, colours, swing: hung.length > (fit.parts?.length ?? 0) };
   }
   if (look.clothes.length) return null;
