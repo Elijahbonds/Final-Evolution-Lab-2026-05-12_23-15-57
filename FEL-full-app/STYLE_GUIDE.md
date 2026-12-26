@@ -35,6 +35,36 @@ Every colour has a name. Use the name; do not write a hex or a white-alpha by ha
 
 The four text steps (`TEXT_LADDER`) each clear 4.5:1 on each of the three surfaces; `lib/design/tokens.test.ts` measures it.
 
+### See-through white and black: `SEE_THROUGH`
+
+White or black at an alpha has a name too (owner, 2026-12-26: "Yes, exact-match tokens"). Four families, named for what
+they do. The number is the alpha in percent, and the value is exactly what the hand-written class was:
+`text-fel-white-60` is `text-white/60`, `rgb(255 255 255 / 0.6)`.
+
+| Family | Class | Steps | Use |
+|---|---|---|---|
+| `white` | `text-fel-white-NN` | 50, 55, 60, 65, 70, 75, 80, 85, 90 | white text that lets the surface through. 50 is the lowest step because white under 50 % fails 4.5:1 on the ink |
+| `wash` | `bg-fel-wash-NN` | 5, 10, 15 | a faint white fill: a quiet panel (5), a hover or a pressed chip (10), a lit one (15) |
+| `wire` | `border-fel-wire-NN` | 5, 6, 8, 10, 15, 20, 25, 30 | a white hairline: a card edge (10), a divider (5 to 8), an edge that should be seen (15 to 30) |
+| `backdrop` | `bg-fel-backdrop-NN` | 30, 40, 50, 60, 70, 75, 80 | a black fill: an inset well (30, 40), a caption plate over a picture (50, 60), a scrim under a sheet (70 to 80) |
+
+Rules:
+
+- **Nothing was rounded, and nothing is to be.** A step exists because that exact alpha was already used at least 20
+  times. `wire-5`, `wire-6` and `wire-8` are three steps because the pages hold three values; folding them into one
+  is a visible change and the owner's call.
+- **An alpha with no step has no token.** `text-white/45`, `border-white/12`, `bg-black/85` and the like (about 160
+  uses) stay written by hand and stay counted as hand-made. Do not add a step to make one pass; pick the nearest step
+  only with the owner's yes.
+- **No opacity modifier on these.** The alpha is in the name. `lib/design/see-through.test.ts` fails a `/NN` after one.
+- For new work on a solid surface, prefer the solid ladder (`text-fel-soft`, `text-fel-dim`, `border-fel-line`): it is
+  the same on every surface. Reach for see-through only when what is behind must show (a picture, a gradient, a game).
+- `text-fel-dim` is **not** `text-fel-white-50` and `border-fel-line` is **not** `border-fel-wire-10`. They are
+  different colours; swapping one for the other is a look change.
+
+`lib/design/see-through.test.ts` holds all of it: each token compiles to the same declaration as its hand-written class,
+and each family sorts in the stylesheet where `white` and `black` sorted (see the trap, below).
+
 Do:
 
 ```tsx
@@ -46,7 +76,8 @@ Do:
 Don't:
 
 ```tsx
-<p className="text-white/50" />                  // 3.9:1 on the ink: under the floor
+<p className="text-white/40" />                  // under the floor, and by hand
+<p className="text-white/60" />                  // has a name: text-fel-white-60
 <div className="bg-[#0c0c11]" />                 // the same value, unnamed
 <div style={{ color: '#ffb020' }} />             // amber is not in the set (the Marketplace used to be this)
 ```

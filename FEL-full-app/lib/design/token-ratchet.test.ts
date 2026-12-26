@@ -22,6 +22,15 @@ describe('token ratchet: colours through the tokens, hand-made colours only fall
     expect(tokenShare({ hex: 0, arbitrary: 1, alpha: 2, token: 1 })).toBe(25);
   });
 
+  // Q2, owner 2026-12-26 ("Yes, exact-match tokens"): the see-through scale (lib/design/tokens.ts SEE_THROUGH) is fel-*, so
+  // its classes count as tokens BY THE SAME PATTERN as before; the counter's definition did not change. A white / black
+  // alpha written by hand still counts as hand-made, whether or not a step exists for it.
+  it('a see-through token is a token; a white / black alpha written by hand is still hand-made (controls)', () => {
+    expect(countTokens('<p className="text-fel-white-60 bg-fel-wash-5 border-fel-wire-10 hover:bg-fel-backdrop-60">')).toEqual({ hex: 0, arbitrary: 0, alpha: 0, token: 4 });
+    expect(countTokens('<p className="text-white/60 bg-white/5 border-white/10 hover:bg-black/60">')).toEqual({ hex: 0, arbitrary: 0, alpha: 4, token: 0 });
+    expect(countTokens('<p className="text-white/45 border-white/12 bg-black/85">')).toEqual({ hex: 0, arbitrary: 0, alpha: 3, token: 0 });   // no step: stays hand-made
+  });
+
   it('the token share may only rise (13.2 % at the audit, 23.7 % on 2026-12-26)', () => {
     expect(tokenShare(now.total)).toBeGreaterThanOrEqual(tokenShare(was.total) - 1e-9);
     expect(tokenShare(was.total)).toBeGreaterThan(23.5);

@@ -1,6 +1,7 @@
 import type { Config } from 'tailwindcss';
 // A11-06 (2026-10-25): the design tokens' colours as `fel-*` classes (text-fel-dim, bg-fel-bg, border-fel-cyan/45).
-import { TAILWIND_FEL } from './lib/design/tokens';
+// Q2 (2026-12-26): plus the see-through scale (text-fel-white-60, bg-fel-wash-5, border-fel-wire-10, bg-fel-backdrop-60).
+import { TAILWIND_FEL_ALL } from './lib/design/tokens';
 
 const config: Config = {
   darkMode: ['class'],
@@ -46,7 +47,7 @@ const config: Config = {
         sm: 'calc(var(--radius) - 4px)',
       },
       colors: {
-        fel: TAILWIND_FEL,
+        fel: TAILWIND_FEL_ALL,
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {
