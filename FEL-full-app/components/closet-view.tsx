@@ -722,7 +722,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   // CREATOR-PLAN phase 4d: THE STUDIO — a full-screen stage (the preview, its HUD, the history strip) and the editor
   // beside it (below it on a phone), one editor: every tab below is the Closet's, unchanged.
   return (
-    <div className={`flex ${stageH} flex-col overflow-hidden bg-[#050505] md:grid md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]`} style={bar ? { overflow: 'clip' } : undefined /* a focused slider may not slide the stage off the top of a phone */}>
+    <div className={`flex ${stageH} flex-col overflow-hidden bg-fel-bg md:grid md:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]`} style={bar ? { overflow: 'clip' } : undefined /* a focused slider may not slide the stage off the top of a phone */}>
       <section aria-label="Studio stage" className="relative min-h-0 flex-[0_0_54%] overflow-hidden md:h-full"
         style={{ background: `radial-gradient(ellipse at 50% 42%, ${back.glow}30 0%, transparent 58%), linear-gradient(180deg, #0c0c11 0%, ${back.base} 100%)` }}>
         {/* The actual game model (forged fel-hero) wearing the draft look —
@@ -794,7 +794,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
         )}
 
         {offer && !studioEdit && (   /* NEXUS STUDIO: one character only — no "keep a copy" slot */
-          <div role="status" className="absolute left-1/2 top-[7.5rem] z-10 flex w-[min(420px,calc(100%-1.5rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-[#FFD700]/40 bg-[#0c0c11]/92 px-3 py-2 text-[12px] text-white/80 backdrop-blur" style={bar ? { top: 'auto', bottom: '4.25rem' } : undefined /* under the face, not over it */}>
+          <div role="status" className="absolute left-1/2 top-[7.5rem] z-10 flex w-[min(420px,calc(100%-1.5rem))] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-fel-gold/40 bg-fel-surface/92 px-3 py-2 text-[12px] text-fel-soft backdrop-blur" style={bar ? { top: 'auto', bottom: '4.25rem' } : undefined /* under the face, not over it */}>
             <span className="flex-1">Big change. Keep the look from before it as a new character?</span>
             <button type="button" onClick={keepBefore} className="rounded-md bg-[#FFD700]/90 px-2.5 py-1 font-display text-[12px] font-bold uppercase text-black">Keep a copy</button>
             <button type="button" onClick={() => setOffer(null)} className="text-[12px] text-white/50 hover:text-white">No thanks</button>
@@ -822,7 +822,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
         {/* a phone's stage is small: the walkthrough sits at the top of the editor there */}
         <div className={`mb-3 md:hidden ${walkAt.editor}`}><WalkthroughCard state={walk} onNext={() => walkDo('next')} onSkip={() => walkDo('skip')} {...(studioEdit ? { studioEdit: true } : {})} /></div>
         {/* the new builder opens on what you came to change: the characters, sharing and privacy choices follow it, all still here */}
-        <div ref={mineRef} className={bar ? 'order-2 mt-8 scroll-mt-16 space-y-3 border-t border-white/10 pt-4' : 'mb-4 space-y-3'}>
+        <div ref={mineRef} className={bar ? 'order-2 mt-8 scroll-mt-16 space-y-3 border-t border-fel-line pt-4' : 'mb-4 space-y-3'}>
           <p className="text-base text-white/50">Design your avatar&apos;s face, gear, and card skin. Everyone belongs here — the options are built to represent you. Tap the body to choose a region, drag the stage to spin, pinch or scroll to zoom.</p>
           {studioEdit ? (
             <p className="rounded-lg border border-cyan-400/30 bg-cyan-400/5 px-3 py-2 text-[12px] text-white/75" role="status">Editing <b>{studioEdit.name}</b> for Nexus Studio. Nothing here is saved to your Closet; <b>Back to Nexus Studio</b> hands the look back.</p>
