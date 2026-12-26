@@ -250,7 +250,7 @@ function ropes(c: Ctx, o: Ropes): Scalp {
   });
   if (c.tier !== 'crowd') packed(c, all, o.r * at(c, 1, 1.25, 1.6) * 1.6);
   // each comes out of the scalp: its first hand's breadth of points lies down to the skin (held off it, the row at the forehead stood a centimetre behind its own hairline)
-  for (const h of all) for (let i = 0; i < Math.min(4, h.P.length); i++) { const p = h.P[i], l = len(p), [a, b] = angOf(p[0], p[1], p[2]), R0 = c.k.r(a, b); if (l > R0) h.P[i] = scale(p, (R0 + (l - R0) * smooth(-0.004, 0.02, i * 0.006)) / l); }
+  for (const h of all) for (let i = 0; i < Math.min(6, h.P.length); i++) { const p = h.P[i], l = len(p), [a, b] = angOf(p[0], p[1], p[2]), R0 = c.k.r(a, b); if (l > R0) h.P[i] = scale(p, (R0 + (l - R0) * smooth(-0.004, 0.032, i * 0.006)) / l); }
   for (const h of all) h.cut = h.P.findIndex((p, i) => p[1] < y && i > 1 && i < h.P.length - 3);
   const sec = (p: V3): number => { const a = Math.atan2(p[0], p[2]); return Math.floor((((a < 0 ? a + 2 * Math.PI : a) / (2 * Math.PI)) * 5 + 5) % 5); }, sum = [0, 1, 2, 3, 4].map(() => ({ n: 0, root: [0, 0, 0] as V3, end: [0, 0, 0] as V3 }));
   for (const h of all) if (h.cut > 0) { const m = sum[sec(h.P[h.cut])]; m.n++; m.root = add(m.root, h.P[h.cut]); m.end = add(m.end, h.P[h.P.length - 1]); }
@@ -259,7 +259,7 @@ function ropes(c: Ctx, o: Ropes): Scalp {
     const total = h.P.length - 1, piece = (a: number, b: number, ch: number): void => {
       const P = h.P.slice(a, b + 1), keep = [...new Set([0, 2, ...sparse(P, at(c, o.tol ?? 0.0026, 0.0035, 0.006))])].filter((i) => i < P.length).sort((x, y) => x - y), Q = keep.map((i) => P[i]), T = keep.map((i) => (a + i) / total), real = (t: number): number => { const x = t * (T.length - 1), i = Math.min(T.length - 2, Math.floor(x)); return mix(T[i], T[i + 1], x - i); };
       void real; const f0 = a / total, f1 = b / total;
-      g.with({ chain: ch, tex: o.tex, vLen: o.vLen, uSpan: o.uSpan ?? 1, shade: 0.8 + 0.3 * hash(h.id, 9) }, () => g.tube(Q, (t) => { const u = mix(f0, f1, t); return h.r * mix(0.3, 1, smooth(-0.002, 0.01, u * total * 0.006)) * (1 - (1 - (o.end ?? 0.55)) * smooth(0.86, 1, u)); }, at(c, o.sides ?? 6, 5, 4), {
+      g.with({ chain: ch, tex: o.tex, vLen: o.vLen, uSpan: o.uSpan ?? 1, shade: 0.8 + 0.3 * hash(h.id, 9) }, () => g.tube(Q, (t) => { const u = mix(f0, f1, t); return h.r * mix(0.3, 1, smooth(-0.002, 0.024, u * total * 0.006)) * (1 - (1 - (o.end ?? 0.55)) * smooth(0.86, 1, u)); }, at(c, o.sides ?? 6, 5, 4), {
         profile: (t, phi) => (o.lobes ? 1 - o.lobes + 2 * o.lobes * Math.abs(Math.cos(phi)) : 1) * (1 + (o.lump ?? 0) * (noise3(t * 14 + h.id, Math.cos(phi) * 1.3, Math.sin(phi) * 1.3) - 0.5)), twist: o.twist ? (t) => t * o.twist! + h.id : undefined, attrs: (t) => ({ along: mix(f0, f1, t), root: 0 }) }));
     };
     piece(0, total, h.cut > 0 ? chain[sec(h.P[h.cut])] : -1);
