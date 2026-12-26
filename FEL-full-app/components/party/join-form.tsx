@@ -9,6 +9,7 @@ import { Loader2 } from 'lucide-react';
 import { joinCodeHint, parseJoinCode } from '@/lib/party/joinCode';
 import { lookupRoom } from '@/lib/controller-link/transport/signaling';
 import { ROOM_CODE_LEN } from '@/lib/controller-link/codes';
+import { Title } from '@/components/ui/fel/title';
 
 export function JoinForm({ initialCode = '' }: { initialCode?: string }) {
   const router = useRouter();
@@ -40,7 +41,7 @@ export function JoinForm({ initialCode = '' }: { initialCode?: string }) {
     <main data-live={live ? '1' : '0'} className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-[#07090d] px-6 text-white">
       <div className="text-center">
         <p className="font-mono text-xs tracking-[0.3em] text-white/50">JOIN A GAME</p>
-        <h1 className="fel-heading mt-2 text-3xl font-black">Type the code on the TV</h1>
+        <Title className="mt-2">Type the code on the TV</Title>
         <p className="mt-1 text-sm text-white/50">Your phone becomes the controller. No app, no account.</p>
       </div>
       <form className="flex w-full max-w-xs flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void go(); }}>

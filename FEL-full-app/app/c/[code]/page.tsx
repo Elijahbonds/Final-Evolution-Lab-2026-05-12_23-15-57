@@ -19,6 +19,7 @@ import { verifiedAdult } from '@/lib/privacy/verifiedAdult';
 import { teacherSource } from '@/lib/teach/role';
 import { teacherRoleDeps } from '@/lib/teach/server';
 import { TeacherBadge } from '@/components/creator/teacher-badge';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -109,7 +110,7 @@ export default async function ChallengePage({ params, searchParams }: { params: 
       <main className="mx-auto max-w-[640px] px-4 py-10">
         {!v2 ? (
           <div className="fel-panel rounded-xl p-8 text-center">
-            <h1 className="fel-heading text-2xl font-bold text-white">Challenge not found</h1>
+            <Title>Challenge not found</Title>
             <p className="mt-2 text-sm text-white/60">
               This challenge link is invalid or has expired.
             </p>

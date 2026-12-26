@@ -12,6 +12,7 @@ import { AGE_PROMPT_COPY, SHELF_COPY } from '@/lib/binjgb/copy';
 import { DeleteSaves } from './delete-saves';
 import { LocalPlayerLazy } from './local-player-lazy';
 import { ShelfNavGuard } from './shelf-nav-guard';
+import { Title } from '@/components/ui/fel/title';
 
 export interface HomebrewShelfProps {
   titles: readonly ShelfTitle[];
@@ -23,7 +24,7 @@ export function HomebrewShelf({ titles, agePrompt, picker }: HomebrewShelfProps)
   return (
     <main className="mx-auto max-w-[700px] px-4 py-8" data-gb-shelf>
       <ShelfNavGuard />
-      <h1 className="fel-heading text-3xl font-bold text-white">{SHELF_COPY.title}</h1>
+      <Title>{SHELF_COPY.title}</Title>
       {agePrompt ? (
         <div className="mt-4 fel-card rounded-xl p-5 text-sm text-white/75" data-gb-age-prompt>
           <p>{AGE_PROMPT_COPY.message}</p>

@@ -22,6 +22,7 @@ import { WAVE_LINE } from '@/lib/coach/templates/waves';
 import { newIdempotencyKey } from '@/lib/wallet/client';
 import { GateHeldList, GateSwapLine } from '@/components/coach/protocol-gate-line';
 import type { OfferProduct, TemplatePlanView, WorkoutOffer } from '@/lib/workout/relaunchServer';
+import { Title } from '@/components/ui/fel/title';
 
 type Analysis = { pillars: Record<Pillar, number>; weakest: Pillar; overall: number; flags: string[] };
 type AvatarSpec = { heightScale: number; buildScale: number; reachScale: number; palette: { skin: string; primary: string; accent: string }; stance: string };
@@ -177,7 +178,7 @@ export function WorkoutView({ initialData = null }: { initialData?: PageData | n
     <div className="mx-auto max-w-3xl px-4 py-6">
       <div className="flex items-center gap-2 mb-1">
         <Activity className="h-6 w-6 text-[#00E5FF]" />
-        <h1 className="text-2xl font-bold text-white">Training plans</h1>
+        <Title>Training plans</Title>
       </div>
       <p className={`text-white/60 ${lineSize(WORKOUT_INTRO)} mb-2`}>{WORKOUT_INTRO}</p>
       <p className={`text-white/50 ${lineSize(WAVE_LINE, 'text-xs')} mb-5`}>{WAVE_LINE}</p>

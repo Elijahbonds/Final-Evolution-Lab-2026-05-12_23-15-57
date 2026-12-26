@@ -8,13 +8,14 @@ import Link from 'next/link';
 import { recall, tabStorage } from '@/lib/screen/store';
 import { ASSESS_PATH } from '@/lib/screen/routes';
 import { INTAKE_COPY as C, intakeNextStep, type IntakeNextStep } from '@/lib/coach/mirrorIntake';
+import { Title } from '@/components/ui/fel/title';
 
 export function MirrorIntake() {
   const [next, setNext] = useState<IntakeNextStep | null>(null);
   useEffect(() => { setNext(intakeNextStep(recall(tabStorage())?.summary ?? null)); }, []);
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6 pb-28 text-white" data-mirror-intake="open">
-      <h1 className="fel-heading text-3xl font-black leading-tight">{C.heading}</h1>
+      <Title>{C.heading}</Title>
       <p className="mt-2 text-[13.5px] leading-snug text-white/70">{C.intro}</p>
       <p className="mt-2 text-[13.5px] leading-snug text-white/70" data-intake-disclaimer>{C.disclaimer}</p>
       <ul className="mt-4 list-disc space-y-1 pl-5 text-[12.5px] leading-snug text-white/60">

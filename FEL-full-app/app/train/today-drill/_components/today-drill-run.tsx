@@ -25,6 +25,7 @@ import { AvatarDemo } from '@/components/library/avatar-demo';
 import { useAutoOpen } from '@/components/library/use-auto-open';
 import { drillDemoLoop } from '@/lib/library/surfaceDemo';
 import { DrillResultView, DrillRunning, HurtPanel, type Claim } from './today-drill-live';
+import { Title } from '@/components/ui/fel/title';
 
 /** POST the claim; the server's answer, or null when it failed. Exported for the tests. */
 export async function postClaim(key: string, f: typeof fetch = fetch): Promise<{ status: string; amount: number; streakDays: number | null } | null> {
@@ -116,7 +117,7 @@ export function TodayDrillRun({ view, dobYear }: { view: DailyDrillView; dobYear
     <div className="space-y-5 pb-28" data-daily-page={plan.key} data-daily-newcomer={newcomer ? '1' : '0'}>
       <header className="space-y-2">
         <p className="font-sans text-[12px] font-semibold uppercase tracking-[0.14em] text-fel-dim" data-daily-book>{plan.name}</p>
-        <h1 className="font-display text-[30px] font-bold leading-[1] tracking-[0.005em] text-white">{guide.title}</h1>
+        <Title>{guide.title}</Title>
         {/* EVERY-SCREEN P5: with no score yet the why line said only "No scores yet." (an empty state on a page whose Start is
             right below it): it shows once there is a number to say */}
         {view.skill && view.focus !== 'starter' ? <p className="text-[16px] font-semibold leading-snug text-white/90" data-daily-why>{whyNumber(view.focus, view.skill)}</p> : null}

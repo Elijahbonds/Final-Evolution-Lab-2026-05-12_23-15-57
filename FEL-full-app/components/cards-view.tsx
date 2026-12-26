@@ -31,6 +31,7 @@ import {
 import { CARD_CATALOG, type Card, type CardType } from '@/lib/card-catalog';
 import { lineSize } from '@/lib/design/type';   // EVERY-SCREEN P10
 import { WALLET_REFRESH_EVENT } from '@/components/wallet-chip';
+import { Title } from '@/components/ui/fel/title';
 
 const TYPE_META: Record<CardType, { icon: any; label: string; accent: string }> = {
   drill: { icon: Dumbbell, label: 'Drill Card', accent: '#00E5FF' },
@@ -151,7 +152,7 @@ export function CardsView() {
     <main className="mx-auto max-w-[1100px] px-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="fel-heading text-3xl font-bold text-white">CREATOR CARDS</h1>
+          <Title>CREATOR CARDS</Title>
           <p className="text-sm text-white/65">
             Earn Lab Credits by training, then unlock drills, challenges &amp; cosmetics.
           </p>

@@ -138,6 +138,7 @@ import { forgetDeviceProgress, recordDeviceProgress } from '@/lib/mirror/deviceP
 import { ProgressLine } from './progress-line';
 import { ScanSaveCard } from '@/components/privacy/scan-save-card';
 import { mirrorCanSave, mirrorScanSaveOffered } from '@/lib/privacy/mirrorScanSaveOptIn';
+import { Title } from '@/components/ui/fel/title';
 
 /** What the screen panel says when a finished screen was not kept (offline, signed out, a server error). */
 const SCREEN_NOT_SAVED = 'Screen finished — it could not be saved, so nothing was paid for it.';
@@ -1067,9 +1068,9 @@ export function MirrorHarness({
           </Link>
           <div className="min-w-0">
             <p className="font-mono text-[12px] font-bold uppercase tracking-[0.22em] text-[#00E5FF]">The Mirror</p>
-            <h1 className="fel-heading truncate pb-[2px] text-[22px] font-black leading-tight tracking-tight text-white md:text-[26px]">
+            <Title kind="sheet" className="truncate pb-[2px]">
               {PATTERN_TITLE[pattern]}
-            </h1>
+            </Title>
           </div>
           <span
             className="ml-auto inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 font-mono

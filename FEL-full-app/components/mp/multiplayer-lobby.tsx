@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import { readToast } from '@/components/ui/fel/toast';
 import { MP_CHALLENGE_MODES, MP_PAUSED_MODES, mpModeLabel } from '@/lib/mp/match-core';
 import { syncWalletBalances } from '@/lib/wallet/client';
+import { Title } from '@/components/ui/fel/title';
 
 interface MatchRow {
   id: string; code: string; mode: string; kind: string; status: string;
@@ -62,9 +63,9 @@ export function MultiplayerLobby() {
     <div className="mx-auto max-w-[820px] px-4 py-8">
       <div className="flex items-center gap-2">
         <Swords className="h-6 w-6 text-[#FF3366]" />
-        <h1 className="fel-heading text-3xl font-bold text-white">
+        <Title>
           VERSUS <span className="text-[#FF3366]">ARENA</span>
-        </h1>
+        </Title>
       </div>
       <p className="mt-1 font-mono text-xs text-white/50">
         Async challenges — play on your own time. Winner banks shards, both players earn coins.

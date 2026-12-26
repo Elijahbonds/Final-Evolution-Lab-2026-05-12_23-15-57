@@ -12,6 +12,7 @@ import {
   visibleHubItems,
   type HubItem,
 } from '@/lib/links/hub';
+import { Title } from '@/components/ui/fel/title';
 
 /**
  * /links — the public bio page. No session, no database, no 3D, no tracking.
@@ -78,7 +79,7 @@ export default function LinksPage() {
       <div className="mx-auto w-full max-w-[440px] px-5 pb-16 pt-10">
         <header className="mb-8">
           <p className="font-display text-[12px] font-bold uppercase tracking-[0.22em] text-[#00E5FF]">Final Evolution</p>
-          <h1 className="mt-2 font-display text-[44px] font-black leading-none tracking-tight">Links</h1>
+          <Title kind="hero" className="mt-2">Links</Title>
         </header>
         <div className="flex flex-col gap-3">
           {main.map((item, index) => {

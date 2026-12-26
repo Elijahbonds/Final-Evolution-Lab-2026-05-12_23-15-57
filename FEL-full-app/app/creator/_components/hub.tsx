@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Music, Mic, Zap, Palette, Dumbbell, ArrowRight, Clapperboard, ChefHat, Shirt, PenLine, UserRound, Trophy } from 'lucide-react';
+import { Title } from '@/components/ui/fel/title';
 
 // Creator Hub — every card below opens a shipped play or guided Create flow.
 
@@ -32,7 +33,7 @@ export function CreatorHub() {
     <div className="min-h-screen w-full" style={{ background: BG, color: '#fff' }}>
       <div className="mx-auto max-w-5xl px-5 py-10">
         <div className="mb-2 text-xs font-semibold tracking-[0.4em] text-white/50">FEL · CREATOR</div>
-        <h1 className="text-[30px] font-black tracking-tight sm:text-5xl">Creator Hub</h1>
+        <Title>Creator Hub</Title>
         <p className="mt-3 max-w-2xl text-base text-white/55">
           Nine creator disciplines, one arena. Pick a craft and perform or publish — each one scores or showcases
           what you actually do, not a menu you tap through.

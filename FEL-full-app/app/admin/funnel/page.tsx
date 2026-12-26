@@ -8,6 +8,7 @@ import { ReengageButton } from '@/components/marketing/reengage-button';
 import { attributionReport } from '@/lib/marketing/utm';
 import { readAttribution, ATTRIBUTION_WINDOW_DAYS } from '@/lib/marketing/attributionRead';
 import { FIRST_WIN_CAP_SEC, FIRST_WINS, firstWinSummary } from '@/lib/onboarding/firstWin';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,9 +39,9 @@ export default async function AdminFunnelPage() {
   return (
     <div className="min-h-screen bg-[#050505] pb-20">
       <main className="mx-auto max-w-[1100px] px-4 py-8">
-        <h1 className="fel-heading text-3xl font-bold text-white">
+        <Title>
           MARKETING <span className="text-[#00FF9D]">FUNNEL</span>
-        </h1>
+        </Title>
         <p className="mt-1 font-mono text-xs text-white/50">
           First-party leads &amp; lifecycle stages. {counts.total} total leads ·{' '}
           {(counts.conversionRate * 100).toFixed(1)}% converted.

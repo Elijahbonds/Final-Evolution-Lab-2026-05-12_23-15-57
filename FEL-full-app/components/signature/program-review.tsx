@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, ChevronDown, ShieldCheck, XCircle } from 'lucide-react';
 import type { ItemEdit, ProgramEdits } from '@/lib/signature/edits';
 import type { ReviewRow } from '@/lib/signature/server';
+import { Title } from '@/components/ui/fel/title';
 
 interface Overview { ready: boolean; programs: ReviewRow[] }
 
@@ -139,7 +140,7 @@ export function ProgramReview({ initial }: { initial?: Overview | null }) {
   return (
     <div data-testid="signature-review" className="mx-auto max-w-[860px] px-5 pt-8">
       <p className="font-mono text-[12px] font-bold uppercase tracking-[0.22em] text-[#FFD700]"><ShieldCheck className="mr-1 inline h-3.5 w-3.5" />Owner review</p>
-      <h1 className="fel-heading mt-2 text-[28px] font-black text-white">Signature programs</h1>
+      <Title className="mt-2">Signature programs</Title>
       <p className="mt-2 max-w-xl text-[13px] text-white/50">The owner approved all four programs as drafted (2026-10-27), so each one is approved until you reject it or send it back to draft here. Only an approved program is shown to athletes. Edit any exercise (a library id) or dose; the checks run before anything saves.</p>
       {data && !data.ready && <p data-not-ready className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[12.5px] text-white/60">The review tables are not applied yet (prisma/pending/2026-10-25-signature-programs.sql): you can read every program and its checks; approving and editing open once they are.</p>}
       {!data ? <p className="mt-6 text-white/50">Loading…</p> : (

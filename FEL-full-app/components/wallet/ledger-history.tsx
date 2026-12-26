@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Coins, Gem, Landmark, ArrowDownRight, ArrowUpRight, Loader2, History } from 'lucide-react';
 import { reasonLabel } from '@/lib/wallet/reason-labels';
+import { Title } from '@/components/ui/fel/title';
 
 interface Entry {
   id: string;
@@ -69,7 +70,7 @@ export function LedgerHistory() {
     <section className="mx-auto max-w-3xl px-4 py-6">
       <div className="mb-4 flex items-center gap-2">
         <History className="h-5 w-5 text-[#00E5FF]" />
-        <h1 className="text-xl font-bold text-white">Wallet History</h1>
+        <Title kind="sheet">Wallet History</Title>
       </div>
 
       {entries.length === 0 && done && (

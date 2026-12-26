@@ -8,6 +8,7 @@ import { PrimaryCta } from '@/components/ui/fel/primary-cta';
 import type { Course } from '@/lib/teach/course';
 import { CourseLesson } from './course-lesson';
 import { TEACH_LOOK as L } from './look';
+import { Title } from '@/components/ui/fel/title';
 
 const KEY = (id: string) => `fel.course.${id}.at.v1`;
 const read = (id: string): number => { try { const n = Number(localStorage.getItem(KEY(id))); return Number.isInteger(n) && n >= 0 ? n : 0; } catch { return 0; } };
@@ -31,7 +32,7 @@ export function CoursePlayer({ course, startAt, footer }: { course: Course; star
       {/* PLAT-P10 header cut (coordinator 2026-11-03): the lesson's title is the page's one heading; where you are in the
           course is dots, not words (the course's name sits under the lesson, on the page) */}
       <header className="flex items-center justify-between gap-3">
-        <h1 className={`${TYPE.title} min-w-0 text-white`} data-lesson-title>{lesson.title}</h1>
+        <Title className="min-w-0" data-lesson-title>{lesson.title}</Title>
         {course.lessons.length <= DOTS_UP_TO ? (
           <span role="img" aria-label={`${course.title}: lesson ${i + 1} of ${course.lessons.length}`} className="flex shrink-0 gap-1.5" data-lesson-dots>
             {course.lessons.map((_, n) => <span key={n} aria-hidden className={`h-1.5 rounded-full ${n === i ? 'w-5 bg-fel-cyan' : n < i ? 'w-1.5 bg-fel-cyan/50' : 'w-1.5 bg-white/20'}`} />)}

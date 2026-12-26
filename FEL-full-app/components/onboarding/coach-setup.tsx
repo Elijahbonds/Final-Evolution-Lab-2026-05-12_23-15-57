@@ -17,6 +17,7 @@ import {
   type CoachSetupStepId, type OfferTemplate,
 } from '@/lib/onboarding/coachSetup';
 import { Invite } from './first-win';
+import { Title } from '@/components/ui/fel/title';
 
 const ACCENT = '#00E5FF';
 const btn = 'inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-bold';
@@ -45,7 +46,7 @@ export function CoachSetup({ adult }: { adult: boolean }) {
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-6 pb-28" data-coach-setup data-coach-setup-steps={steps.length}>
-      <h1 className="fel-heading text-3xl font-black leading-tight text-white">{C.heading}</h1>
+      <Title>{C.heading}</Title>
       <p className="mt-2 text-[13.5px] leading-snug text-white/60">{C.intro}</p>
 
       <ol className="mt-5 space-y-3">

@@ -20,6 +20,7 @@ import { AllergenChips, AllergyPicker } from './allergy-picker';
 import { GroceryList } from './grocery-list';
 import { YourBuildPanel } from './your-build-panel';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
+import { Title } from '@/components/ui/fel/title';
 
 const THEME_LABEL: Record<string, string> = {
   recovery: 'Recovery', 'protein-rebuild': 'Protein rebuild', 'anti-inflammatory': 'Anti-inflammatory',
@@ -103,7 +104,7 @@ export function FuelView() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-[12px] font-bold uppercase tracking-[0.18em] text-white/50">FEL Kitchens · Fuel</p>
-          <h1 className="fel-heading mt-1 text-[30px] font-bold text-white">Today&apos;s fuel</h1>
+          <Title className="mt-1">Today&apos;s fuel</Title>
           <p className="mt-1 text-sm text-white/60">Your Build&apos;s current leak and load, as a plate. Food tags only.</p>
         </div>
         <button type="button" onClick={() => void rebuild()} className="flex min-h-11 items-center gap-1 rounded-md border border-white/15 bg-white/[0.04] px-2.5 py-1.5 text-xs font-bold text-white/80 hover:bg-white/10">

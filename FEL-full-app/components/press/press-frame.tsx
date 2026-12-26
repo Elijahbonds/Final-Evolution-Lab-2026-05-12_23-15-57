@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { PublicTopBar } from '@/components/public-chrome';
 import { EXAMPLE_PRICE_NOTE } from '@/lib/books/bookCatalog';
+import { Title } from '@/components/ui/fel/title';
 
 /** `notice` (default on): the red EXAMPLE / test-mode bar. /press turns it off for the public while nothing on the page can be bought
  *  (owner 2026-12-26, "Hide the unfinished sections"); every page with a live Buy button keeps it. */
@@ -27,9 +28,9 @@ export function PressFrame({
             <p className="text-[12px] font-semibold uppercase tracking-[0.22em] text-white/50">
               <Link href="/" className="inline-flex min-h-11 items-center hover:text-white/70">Final Evolution Lab</Link>
             </p>
-            <h1 className="fel-heading text-[30px] text-white sm:text-5xl">
+            <Title>
               Final Evolution <span className="text-[#F5C518]">Press</span>
-            </h1>
+            </Title>
             <p className="mt-2 max-w-xl text-base text-white/60">
               Books and audiobooks by Elijah Bonds, bought straight from FEL. Your purchases live in your FEL library.
             </p>

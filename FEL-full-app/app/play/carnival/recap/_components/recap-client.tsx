@@ -6,6 +6,7 @@ import { PartyPopper, Trophy, RotateCcw, Home } from 'lucide-react';
 import {
   type CarnivalRunState, peekCarnivalRun, clearCarnivalRun, carnivalStopLabel, carnivalRunTotalScore,
 } from '@/lib/carnival-run';
+import { Title } from '@/components/ui/fel/title';
 
 export function CarnivalRecapClient() {
   const [run, setRun] = useState<CarnivalRunState | null>(null);
@@ -40,7 +41,7 @@ export function CarnivalRecapClient() {
         ) : (
           <div className="fel-panel rounded-2xl p-8">
             <PartyPopper className="mx-auto h-12 w-12 text-[#FFD700]" />
-            <h1 className="fel-heading mt-3 text-4xl font-bold text-white">CARNIVAL NIGHT COMPLETE</h1>
+            <Title className="mt-3">CARNIVAL NIGHT COMPLETE</Title>
             <p className="mt-1 font-mono text-lg text-[#FFD700]">Total score: {total}</p>
 
             <div className="mt-6 space-y-2 text-left">

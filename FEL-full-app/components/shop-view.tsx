@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Coins, Check, Dumbbell, UserCircle2, BookOpen, Loader2 } from 'lucide-react';
 import { SHOP_CARDS, shopCardOnSale } from '@/lib/game-data';
 import { REASON_LABELS } from '@/lib/wallet/reason-labels';
+import { Title } from '@/components/ui/fel/title';
 
 const TYPE_META: Record<string, { icon: any; label: string }> = {
   DRILL: { icon: Dumbbell, label: 'Drill Card' },
@@ -88,7 +89,7 @@ export function ShopView({
     <main className="mx-auto max-w-[1100px] px-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="fel-heading text-3xl font-bold text-white">CREATOR CARD SHOP</h1>
+          <Title>CREATOR CARD SHOP</Title>
           <p className="text-sm text-white/50">First-party cards. Server-authoritative wallet.</p>
         </div>
         <span className="inline-flex items-center gap-2 rounded-lg border border-[#FFD700]/40 bg-[#FFD700]/10 px-4 py-2 font-mono text-[20px] font-bold text-[#FFD700]">

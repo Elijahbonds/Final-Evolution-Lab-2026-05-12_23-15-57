@@ -9,6 +9,7 @@ import { CameraOff } from 'lucide-react';
 import { notice } from '@/lib/every-screen/notices';
 import { SYSTEM_FONT_STACK } from '@/lib/screen/ui';
 import { DISCLAIMER } from '@/lib/screen/copy';
+import { Title } from '@/components/ui/fel/title';
 
 export type CameraProblem = 'denied' | 'missing' | 'busy' | 'insecure' | 'model' | 'other';
 
@@ -74,7 +75,7 @@ export function CameraHelp({ why, onRetry, onBack }: { why: string | null; onRet
       className="fixed inset-0 z-[60] overflow-y-auto bg-[#050505] text-white" style={{ fontFamily: SYSTEM_FONT_STACK }}>
       <div className="mx-auto flex min-h-full max-w-[560px] flex-col justify-center px-5 py-8">
         <CameraOff aria-hidden className="h-10 w-10 text-[#FFB020]" />
-        <h1 id="camera-card-title" className="mt-3 text-[26px] font-black leading-tight">{k.title}</h1>
+        <Title id="camera-card-title" className="mt-3">{k.title}</Title>
         <p className="mt-2 text-[16px] leading-snug text-white/85">{k.reason}</p>
         <ul className={`mt-4 space-y-1.5 text-[16px] leading-relaxed text-white/80 ${k.steps.length > 1 ? 'list-disc ps-[1.25rem]' : 'list-none'}`}>
           {k.steps.map((s) => <li key={s}>{s}</li>)}

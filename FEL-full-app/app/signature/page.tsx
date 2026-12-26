@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { authOptions } from '@/lib/auth';
 import { loginPath } from '@/lib/auth/safeNext';
 import { SignatureView } from '@/components/signature-view';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,9 +17,9 @@ export default async function SignaturePage() {
   return (
     <div className="min-h-screen bg-[#050505] pb-20">
       <main className="mx-auto max-w-[900px] px-4 py-8">
-        <h1 className="fel-heading text-3xl font-bold text-white">
+        <Title>
           SIGNATURE <span className="text-[#FFD700]">CHALLENGE</span>
-        </h1>
+        </Title>
         <p className="mt-1 font-sans text-[16px] leading-[1.5] text-white/60">
           Three seeded hoops challenges — same for every athlete this week. One shot a day. Climb the board.
         </p>

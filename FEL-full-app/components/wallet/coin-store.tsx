@@ -22,6 +22,7 @@ import { COIN_STORE_PACKS, coinStorePackTotal } from '@/lib/wallet/catalog';
 import { shardSaleCopy } from '@/lib/wallet/purchases';
 import { usePurchasesEnabled } from '@/lib/wallet/use-purchases-enabled';
 import { VerifyCheckoutSession } from '@/components/stripe/verify-checkout-session';
+import { Title } from '@/components/ui/fel/title';
 
 /** Reads ?session_id= off the checkout redirect. Suspense-wrapped: useSearchParams bails out of prerendering. */
 function CoinStoreVerify({ onFulfilled }: { onFulfilled: () => void }) {
@@ -115,7 +116,7 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
       {/* Balance header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Coin Store</h1>
+          <Title>Coin Store</Title>
           {/* ARENA-10PHASE P10 said "sold separately" unconditionally; FEATURES-UX-SHOP: the line is the purchases flag's own words,
               and "Shard Store" is the link in every state. */}
           <p className="text-base text-white/50">

@@ -12,6 +12,7 @@ import { activePackagesFor, businessReady } from '@/lib/coach-business/store';
 import { rawDb } from '@/lib/coach-business/server';
 import { STOREFRONT_COPY as C, storefrontCheckins, storefrontOffers, storefrontViewer } from '@/lib/coach/storefront';
 import { BrandMark } from '@/components/coach/brand-bar';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,7 +58,7 @@ export default async function CoachStorefrontPage({ params }: { params: { slug: 
           <BrandMark b={brand} size={40} />
         </div>
       )}
-      <h1 className="text-3xl font-black">{instructor.displayName}</h1>
+      <Title>{instructor.displayName}</Title>
       {instructor.headline && <p className="mt-2 text-base text-white/80">{instructor.headline}</p>}
       {instructor.bio && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-white/70">{instructor.bio}</p>}
       {specialties.length > 0 && (

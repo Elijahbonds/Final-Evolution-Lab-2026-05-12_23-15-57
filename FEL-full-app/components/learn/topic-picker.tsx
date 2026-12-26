@@ -7,6 +7,7 @@ import { Check } from 'lucide-react';
 import { Motif } from './card-visual';
 import type { Topic, TopicId } from '@/lib/knowledge/types';
 import { TYPE } from '@/lib/design/type';
+import { Title } from '@/components/ui/fel/title';
 
 /** The movement pack, built from the owner's book (lib/knowledge/playbookPack.ts): Learn's own subject, so it leads. */
 const PLAYBOOK_TOPIC: TopicId = 'playbook';
@@ -28,7 +29,7 @@ export function TopicPicker({
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-5xl flex-col px-4 pb-10 pt-20 md:px-8" data-learn-picker>
-      <h1 className={`${TYPE.display} text-white`}>{title}</h1>
+      <Title kind="hero">{title}</Title>
       {/* PREMIUM-UI P7: was 20 words ("Pick a few — bite-sized cards from these, mixed with quick reviews …") */}
       <p className={`${TYPE.small} mt-3 text-fel-soft`}>Pick a few. Change them any time.</p>
       {/* PLAT-P04 (2026-10-27): the Playbook pack first, on its own row; the general packs under "More topics".

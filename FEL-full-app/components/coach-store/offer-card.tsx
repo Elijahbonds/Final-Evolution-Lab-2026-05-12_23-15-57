@@ -1,11 +1,12 @@
 // STORE-OFFER-1: one store offer (lib/coach-store/storeOffers.ts), its fine print, and the refund link to the store terms.
 import Link from 'next/link';
 import { TERMS_REFUND_HREF, type OfferCopy } from '@/lib/coach-store/storeOffers';
+import { Title } from '@/components/ui/fel/title';
 
 export function OfferCard({ copy, adult }: { copy: OfferCopy; adult: boolean }) {
   return (
     <article className="fel-panel mx-auto w-full max-w-xl rounded-2xl p-7" data-offer={copy.key}>
-      <h1 className="fel-heading text-3xl font-bold text-white">{copy.title}</h1>
+      <Title>{copy.title}</Title>
       <p className="mt-1 font-mono text-lg text-[#00E5FF]">{copy.priceLabel}</p>
       <p className="mt-4 text-lg text-white">{copy.headline}</p>
       {copy.body && <p className="mt-3 text-sm text-white/70">{copy.body}</p>}

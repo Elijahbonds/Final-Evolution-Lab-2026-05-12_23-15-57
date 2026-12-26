@@ -8,6 +8,7 @@ import { TeenArenaView } from '@/components/arena/teen-arena-view';
 import { arenaBand, ARENA_BIRTH_YEAR_HREF } from '@/lib/age/arenaAgeBand';
 import { teenPrizeLc, teenDailyCapLc } from '@/lib/arena-teen';
 import { TEEN_ARENA_COPY } from '@/lib/arena-teen-copy';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,9 +33,9 @@ export default async function ArenaPage() {
       <div className="min-h-screen bg-[#050505] pb-20">
         <main className="mx-auto max-w-[960px] px-4 py-8">
           <div className="flex items-center gap-3">
-            <h1 className="fel-heading text-3xl font-bold text-white">
+            <Title>
               PRACTICE <span className="text-[#00E5FF]">ARENA</span>
-            </h1>
+            </Title>
           </div>
           <p className="mt-1 max-w-2xl font-mono text-sm text-white/70">{TEEN_ARENA_COPY.intro}</p>
           <TeenArenaView
@@ -51,9 +52,9 @@ export default async function ArenaPage() {
     <div className="min-h-screen bg-[#050505] pb-20">
       <main className="mx-auto max-w-[960px] px-4 py-8">
         <div className="flex items-center gap-3">
-          <h1 className="fel-heading text-3xl font-bold text-white">
+          <Title>
             TRIUMPH <span className="text-[#FF3366]">ARENA</span>
-          </h1>
+          </Title>
         </div>
         {/* HOTFIX (2026-09-24): "the same seeded challenge" was never true — no mode reads the match seed. Each player
             plays their own run of the same mode. */}

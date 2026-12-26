@@ -10,6 +10,7 @@ import { Radio, Loader2, Play, Sparkles, Ticket, Calendar, ShieldQuestion } from
 import { newIdempotencyKey } from '@/lib/wallet/client';
 import { skuOnSale } from '@/lib/wallet/catalog';
 import { PROGRAMS, AD_SLOTS, pickAd, type StreamProgram } from '@/lib/stream/program-guide';
+import { Title } from '@/components/ui/fel/title';
 
 const CAT_ACCENT: Record<string, string> = {
   HIIT: '#FF3366', Plyometrics: '#00E5FF', Isometrics: '#00FF9D',
@@ -54,7 +55,7 @@ export function LiveView({ scheduleEnabled = false }: { scheduleEnabled?: boolea
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
       <div className="mb-5">
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><Radio className="h-6 w-6 text-red-400" /> Live</h1>
+        <Title className="flex items-center gap-2"><Radio className="h-6 w-6 text-red-400" /> Live</Title>
         <p className="text-base text-white/50">Classes, creator highlights, and live training with Elijah Bonds and the FEL studio.</p>
       </div>
 

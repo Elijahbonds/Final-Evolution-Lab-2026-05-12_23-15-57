@@ -13,6 +13,7 @@ import { loginPath } from '@/lib/auth/safeNext';
 import { useVisitorKind } from '@/components/auth/use-visitor';
 import { useParty } from './use-party';
 import { InviteBlock } from './party-bits';
+import { Title } from '@/components/ui/fel/title';
 
 export function LocalPartyFallback({ outdated = false }: { outdated?: boolean }) {
   // PUBLIC-POLISH (2026-11-02, live sweep D1): a signed-out visitor met "Online parties aren't switched on here yet" and a
@@ -83,7 +84,7 @@ export function PartyHub({ initialCode = '' }: { initialCode?: string }) {
     <main data-live={live ? '1' : '0'} className="mx-auto flex min-h-[80dvh] w-full max-w-md flex-col gap-5 px-4 pb-28 pt-8 text-white">
       <div>
         <p className="font-mono text-xs tracking-[0.3em] text-white/50">PARTY</p>
-        <h1 className="fel-heading mt-1 text-3xl font-black">Play with friends, together</h1>
+        <Title className="mt-1">Play with friends, together</Title>
         <p className="mt-1 text-base text-white/55">Up to {PARTY_MAX} people. Chat, quick chat and emotes — and voice for 18+ accounts. Everyone plays their own game, or the host starts one for everybody. Nothing said in a party is recorded or kept.</p>
       </div>
 

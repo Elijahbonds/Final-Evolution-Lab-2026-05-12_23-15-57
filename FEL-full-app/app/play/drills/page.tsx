@@ -12,6 +12,7 @@ import { drillsAccess } from '@/lib/drills/access';
 import { DRILLS_PATH, DRILL_PARAM, SHELF_PARAM, drillHref, routeDrill, shelfHref, shelfOf } from '@/lib/drills/route';
 import { bookLessonsFor } from '@/lib/drills/playbookLinks';
 import { DrillsApp } from './_components/drills-app';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,12 +59,12 @@ export default async function DrillsPage({ searchParams }: { searchParams?: Reco
           <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-[#00FF9D]">Drills</p>
           {shelf === 'hoops' || drill?.source.book === 'fel' ? (
             <>
-              <h1 className="text-3xl font-black text-white">Ball skills, on your camera</h1>
+              <Title>Ball skills, on your camera</Title>
               <p className="text-[16px] text-white/55">Shooting form, footwork and defense, in place. Follow the targets.</p>
             </>
           ) : (
             <>
-              <h1 className="text-3xl font-black text-white">The Playbook&apos;s drills, on your camera</h1>
+              <Title>The Playbook&apos;s drills, on your camera</Title>
               <p className="text-[16px] text-white/55">The wake-up from chapter 5 and the jump-and-land drills from chapter 6. Set the phone up, run the space check, follow the targets.</p>
             </>
           )}

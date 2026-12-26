@@ -4,6 +4,7 @@ import { PublicTopBar, PublicLegalFooter } from '@/components/public-chrome';
 import { BUSINESS_CONTACT_EMAIL } from '@/lib/legal/business';
 import Link from 'next/link';
 import { Mail, FileText, Shield, Award } from 'lucide-react';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,7 @@ export default async function SupportPage() {
     <div className="min-h-screen bg-[#050505] pb-20">
       {session ? null : <PublicTopBar />}
       <main className="mx-auto max-w-[700px] px-4 py-8">
-        <h1 className="fel-heading text-3xl font-bold text-white">SUPPORT</h1>
+        <Title>SUPPORT</Title>
         <p className="mt-2 text-sm text-white/50">
           Need help? We’re here for you. Expect a response within 48 hours.
         </p>

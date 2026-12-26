@@ -7,6 +7,7 @@ import { ThanksContact } from '@/components/coach-store/thanks-contact';
 import { isCoachStoreEnabled } from '@/lib/flags';
 import { loginPath } from '@/lib/auth/safeNext';
 import { loadThanks, problemMessage, slotLabel, type ThanksProblem } from '@/lib/coach-store/thanks';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { robots: { index: false, follow: false }, title: 'Thanks' };
@@ -16,7 +17,7 @@ type Params = { row?: string; session_id?: string };
 function ThanksError({ problem, signIn }: { problem: ThanksProblem | 'signed_out'; signIn?: string }) {
   return (
     <main className="mx-auto max-w-xl px-4 py-8 text-white">
-      <h1 className="text-2xl font-black">We could not show this order</h1>
+      <Title>We could not show this order</Title>
       <p className="mt-2 text-sm" role="alert">{problemMessage(problem)}</p>
       {signIn ? <a className="mt-3 inline-block text-sm underline" href={signIn}>Sign in</a> : null}
       <ThanksContact />

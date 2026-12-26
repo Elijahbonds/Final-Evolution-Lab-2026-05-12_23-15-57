@@ -12,6 +12,7 @@ import {
 } from '@/lib/social/challenge-terms';
 import { RepChallengeButton } from '@/components/challenges/rep-challenge-button';
 import { ReferralPing } from '@/components/challenges/referral-ping';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +44,7 @@ export default async function ChallengesPage() {
     <main className="mx-auto max-w-[640px] space-y-6 px-4 py-8 pb-24">
       <header>
         <div className="font-mono text-[12px] uppercase tracking-[0.2em] text-white/50">Friends</div>
-        <h1 className="fel-heading text-3xl font-bold text-white">Challenges</h1>
+        <Title>Challenges</Title>
         <p className="mt-1 text-sm text-white/55">Send a score to beat. It stays open for 48 hours.</p>
       </header>
       <ReferralPing />

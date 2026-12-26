@@ -17,6 +17,7 @@ import { toSummaryLine } from '@/lib/share/plaintext';
 import type { Share, SharedItem } from '@/lib/share/shareable';
 import { BadgeCheck, Clock, Lock, UserPlus } from 'lucide-react';
 import { invitePath } from '@/lib/coach/invite';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -116,7 +117,7 @@ export default async function SharePage({ params }: { params: { token: string } 
         {share.forName ? (
           <p className="mb-1 text-sm text-white/50">For {share.forName}</p>
         ) : null}
-        <h1 className="text-2xl font-semibold text-white">{share.title}</h1>
+        <Title>{share.title}</Title>
         <p className="mt-2 flex items-center gap-1.5 text-sm text-white/55">
           From {share.by.displayName}
           {share.by.credentialed ? (

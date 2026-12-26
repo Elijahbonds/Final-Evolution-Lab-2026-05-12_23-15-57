@@ -12,6 +12,7 @@ import { tr } from '@/lib/screen/PROPOSED-trust';
 import type { TrustLevel, TrustReason } from '@/lib/screen/trust-rows';
 import { SCREEN_HOME } from '@/lib/screen/routes';
 import { SYSTEM_FONT_STACK } from '@/lib/screen/font';
+import { Title } from '@/components/ui/fel/title';
 
 /** The band's colour token (the app's palette): the chip also carries an icon and a word, so the colour is never alone. */
 export const BAND_COLOUR: Record<BandWord | 'unread', string> = {
@@ -121,7 +122,7 @@ export function ScreenFrame({ children, right, back = SCREEN_HOME, title = 'Quic
           )}
           <div className="min-w-[12rem] flex-1">
             <p className="text-[16px] font-bold uppercase tracking-[0.18em] text-[#00E5FF]">Free movement check</p>
-            <h1 className="truncate pb-[2px] text-[22px] font-black leading-tight tracking-tight">{title}</h1>
+            <Title kind="sheet" className="truncate pb-[2px]">{title}</Title>
           </div>
           {right ? <div className="ml-auto">{right}</div> : null}
         </header>

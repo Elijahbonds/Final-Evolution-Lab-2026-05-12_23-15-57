@@ -6,6 +6,7 @@ import { Trophy, Swords, Flame, Clock, Ruler } from 'lucide-react';
 import { challengePlayHref, challengeSignupHref } from '@/lib/social/challenge-routes';
 import { ChallengeResultCard, type ChallengeResultCardProps } from '@/components/challenges/challenge-result-card';
 import { ReferralPing } from '@/components/challenges/referral-ping';
+import { Title } from '@/components/ui/fel/title';
 
 const MODE_LABEL: Record<string, string> = {
   dunkContest: 'Flight Night',
@@ -104,7 +105,7 @@ export function ChallengeLanding({
         {v2.result && <ChallengeResultCard {...v2.result} />}
         <div className="fel-panel rounded-2xl p-8 text-center" data-challenge-state="expired">
           <Clock className="mx-auto h-10 w-10 text-white/50" aria-hidden />
-          <h1 className="mt-3 fel-heading text-2xl font-bold text-white">This challenge ended</h1>
+          <Title className="mt-3">This challenge ended</Title>
           <p className="mt-2 text-sm text-white/60">It was open for 48 hours. The score to beat was {scoreText} in {title}.</p>
           <Link href={isAuthed ? '/play' : '/try'} className="mt-6 inline-block rounded-lg bg-[#00E5FF] px-6 py-3 font-bold text-black">
             {isAuthed ? 'Find a game' : 'Try a dunk instead'}
@@ -125,7 +126,7 @@ export function ChallengeLanding({
         <div className="mt-4 font-mono text-[12px] uppercase tracking-[0.2em] text-white/50">
           {v2.answers ? 'Rematch' : 'You’ve been challenged'}
         </div>
-        <h1 className="mt-1 fel-heading text-3xl font-bold text-white">{heading}</h1>
+        <Title className="mt-1">{heading}</Title>
         <p className="mt-1 text-sm text-white/60">{v2.answers ? `answered ${v2.answers.scoreText} with ${scoreText} in` : 'dares you in'}</p>
         <div className="mt-1 fel-heading text-xl font-bold text-[#00E5FF] fel-glow-cyan">{title}</div>
 

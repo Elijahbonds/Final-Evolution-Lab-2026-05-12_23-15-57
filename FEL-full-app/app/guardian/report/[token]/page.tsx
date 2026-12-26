@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { resolveGuardianReport } from '@/lib/coach/guardianReportServer';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Training report', robots: { index: false, follow: false } };
@@ -18,7 +19,7 @@ export default async function GuardianReportPage({ params }: { params: { token: 
     <div className="min-h-screen bg-[#050505] px-4 py-10 text-white sm:px-6">
       <main className="mx-auto max-w-lg">
         <p className="font-mono text-[12px] uppercase tracking-widest text-white/50">Training report · {report.asOf}</p>
-        <h1 className="fel-heading mt-2 text-2xl font-bold">{report.athlete}&apos;s training</h1>
+        <Title className="mt-2">{report.athlete}&apos;s training</Title>
         {report.coaches.length > 0 && <p className="mt-1 text-sm text-white/55">Coached by {report.coaches.join(', ')}</p>}
         <dl className="mt-6 grid grid-cols-2 gap-3 text-center sm:grid-cols-4" data-guardian-report>
           <Stat label="Sessions, 7 days" value={String(report.sessionsLast7)} />

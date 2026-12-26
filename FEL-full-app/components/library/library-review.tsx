@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Check, Loader2, Pencil, X } from 'lucide-react';
 import type { LibraryCard } from '@/lib/library/server';
+import { Title } from '@/components/ui/fel/title';
 
 interface Batch { batch: string; total: number; draft: number; approved: number; rejected: number }
 interface Submission { id: string; coachName?: string | null; createdAt?: string; payload: { name: string; category: string; pattern: string | null; primaryCues: string[]; commonFaults: { fault: string; correctionCue: string }[]; equipment: string[] } }
@@ -51,7 +52,7 @@ export function LibraryReview() {
   return (
     <main className="mx-auto max-w-[960px] space-y-4 px-4 py-6" data-testid="library-review">
       <header className="space-y-1">
-        <h1 className="fel-heading text-xl text-white">Exercise library review</h1>
+        <Title kind="sheet">Exercise library review</Title>
         <p className="text-base text-white/50">Drafts are seed facts in FEL&apos;s words and FEL-authored entries. Nothing reaches a coach by default, or any athlete, until it is approved here.</p>
         {!data.ready && <p className="rounded-lg border border-[#FFD700]/30 bg-[#FFD700]/[0.06] px-3 py-2 text-xs text-[#FFD700]/90">{NOT_READY}</p>}
       </header>

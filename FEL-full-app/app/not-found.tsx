@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Title } from '@/components/ui/fel/title';
 
 const RECOVERY_LINKS = [
   {
@@ -31,9 +32,9 @@ export default function NotFound() {
         <p className="font-mono text-xs font-bold uppercase tracking-[0.35em] text-[#00E5FF]">
           Route lost
         </p>
-        <h1 className="mt-4 fel-heading text-4xl font-black leading-none sm:text-6xl">
+        <Title kind="hero" className="mt-4">
           THIS LANE IS CLOSED
-        </h1>
+        </Title>
         <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-white/60 sm:text-base">
           That link does not resolve anymore. Your session is safe - choose a live entry point and keep moving.
         </p>

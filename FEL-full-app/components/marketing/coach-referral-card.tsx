@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { isValidReferralCode } from '@/lib/marketing/referral-core';
 import { COACH_REFERRALS_API, REFERRAL_COPY as C, referralPath, type CoachReferralView } from '@/lib/marketing/coachReferralCore';
+import { Title } from '@/components/ui/fel/title';
 
 const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
 
@@ -42,7 +43,7 @@ export function CoachReferralCard({ initial }: { initial: CoachReferralView }) {
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-8 text-white">
-      <h1 className="fel-heading text-2xl font-black">{C.heading}</h1>
+      <Title>{C.heading}</Title>
       <p className="mt-2 text-[13.5px] leading-snug text-white/70">{C.intro}</p>
       <p className="mt-1 text-[13.5px] leading-snug text-white/70" data-referral-tracking-only>{C.tracking}</p>
       <p className="mt-1 text-[13.5px] leading-snug text-white/70" data-invite-adults>{C.inviteAdults}</p>

@@ -21,6 +21,7 @@ import { BAND_DRILLS, CORRECTIVE_CAUTION, MIRROR_SIGNAL_READ, breathFor, dosageF
 import { RELEASE_ZONES, releaseProtocol } from '@/lib/babylon/nexus/neuro-mirror/rules/smr-pin-stretch';
 import { CAMERA_NOT_DIAGNOSIS, type YouthGate } from '@/lib/mirror/screenCorrectives';
 import { sentence } from './session-correctives';
+import { Title } from '@/components/ui/fel/title';
 
 export interface CorrectivesViewProps {
   youth: YouthGate;
@@ -53,7 +54,7 @@ export function CorrectivesView({ youth, program, hold = null }: CorrectivesView
         </Link>
         <div className="min-w-0">
           <p className="font-mono text-[12px] font-bold uppercase tracking-[0.22em] text-[#00E5FF]">The Mirror</p>
-          <h1 className="fel-heading truncate pb-[2px] text-[22px] font-black leading-tight tracking-tight text-white md:text-[26px]">Correctives</h1>
+          <Title kind="sheet" className="truncate pb-[2px]">Correctives</Title>
         </div>
       </header>
 

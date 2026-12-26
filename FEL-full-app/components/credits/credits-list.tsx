@@ -1,6 +1,7 @@
 import {
   CREDITS, LICENCE_PENDING, SECTION_ORDER, SECTION_TITLES, creditsInSection, type Credit,
 } from '@/lib/credits/credits';
+import { Title } from '@/components/ui/fel/title';
 
 // HOTFIX (2026-09-24): the credits the app never had. Rendered straight from lib/credits/credits.ts, so the page and
 // the test that checks the manifests read the same list. A licence the owner is still confirming is shown as exactly
@@ -43,7 +44,7 @@ export function CreditsList({ credits = CREDITS }: { credits?: Credit[] }) {
   const notices = credits.filter((c) => c.notice);
   return (
     <div>
-      <h1 className="fel-heading text-3xl font-bold text-white">CREDITS &amp; LICENCES</h1>
+      <Title>CREDITS &amp; LICENCES</Title>
       <p className="mt-2 text-base text-white/60">
         Final Evolution Lab is built on other people’s work as well as our own. These are the outside assets, models,
         motion, voices, typefaces and engines the app ships, what each is used for, and the licence it comes under.

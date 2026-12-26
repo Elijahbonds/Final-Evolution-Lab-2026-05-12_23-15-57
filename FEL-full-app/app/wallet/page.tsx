@@ -9,6 +9,7 @@ import { SHOP_LOOK as L } from '@/components/shop/look';
 import { purchasesEnabledFromEnv, shardSaleCopy } from '@/lib/wallet/purchases';
 import { allowlistPermits } from '@/lib/payments/allowlist';
 import { DEFAULT_REWARD_RULES, REASON } from '@/lib/wallet/reward-rules';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export default async function WalletPage() {
     <div className="min-h-screen bg-fel-bg">
       <main className={L.page}>
         <p className={L.eyebrow}>Wallet</p>
-        <h1 className={`${L.title} mb-6`}>Your balances</h1>
+        <Title className="mb-6 mt-2">Your balances</Title>
         <WalletBalances
           earn={[
             { label: "Today's drill", amount: lc(REASON.DAILY_DRILL_COMPLETE), href: '/train/today-drill' },

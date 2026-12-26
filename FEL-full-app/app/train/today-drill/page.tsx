@@ -9,6 +9,7 @@ import { loadWarmupContext } from '@/lib/coach/warmupServer';
 import { loadDailyDrill } from '@/lib/daily-drill/load';
 import { DAILY_DRILL_PATH, DAILY_EYEBROW, STOPPED_LINE } from '@/lib/daily-drill/copy';
 import { TodayDrillRun } from './_components/today-drill-run';
+import { Title } from '@/components/ui/fel/title';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +44,7 @@ export default async function TodayDrillPage() {
           : (
             <section className="space-y-2" data-daily-stopped>
               <p className="font-sans text-[12px] font-semibold uppercase tracking-[0.14em] text-[#00FF9D]">{DAILY_EYEBROW}</p>
-              <h1 className="text-3xl font-black text-white">Paused today</h1>
+              <Title>Paused today</Title>
               <p className="rounded-xl border border-amber-300/25 p-4 text-[16px] text-white/80">{STOPPED_LINE}</p>
             </section>
           )}

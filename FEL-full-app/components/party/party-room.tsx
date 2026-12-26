@@ -29,6 +29,7 @@ import { prqGrade } from '@/lib/prq';
 import { usePartyRoom } from './use-party-room';
 import { badgeBackgrounds, quietInk, readableInk } from './ink';
 import { withRef } from '@/lib/rewards/shareRef';
+import { Title } from '@/components/ui/fel/title';
 
 // SCREEN-FIXES (2026-11-10): the small coloured text at AA (components/party/ink.ts). Worked out once: the colours are fixed.
 const SEAT_INK = SEAT_COLORS.map((c) => quietInk(c));
@@ -161,7 +162,7 @@ function Lobby({ room, qr, origin, share, shared }: { room: Room; qr: string | n
           <Link href="/play" aria-label="Back to Play" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-white/60 hover:text-white"><ArrowLeft className="h-4 w-4" /></Link>
           <div>
             <p className="font-mono text-[12px] tracking-[0.35em] text-white/50">PARTY ROOM</p>
-            <h1 className="fel-heading text-[min(5vh,28px)] font-black leading-none">PLAY WITH FRIENDS</h1>
+            <Title>PLAY WITH FRIENDS</Title>
           </div>
         </div>
         <p className="hidden font-mono text-[12px] text-white/50 sm:block">Phones are controllers · pads work too · no app, no account</p>
