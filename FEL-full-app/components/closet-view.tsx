@@ -938,7 +938,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
 
           {builderOn && builderTab && (
             <BuilderPanel tab={builderTab} face={face} doc={doc} sliders={faceSliders}
-              sketch={<div className="rounded-xl border border-white/10 bg-white/[0.02] py-3"><FacePreview face={face} accent={accent} /></div>}
+              sketch={<div className="rounded-xl border border-fel-border bg-fel-surface py-3"><FacePreview face={face} accent={accent} /></div>}
               body={<BodyControls body={slot.body} frame={slot.frame ?? null} scanOwned={scanOwned} numbersSaved={consent.saveLookNumbers && adult}
                 onBody={(b) => setSlot((s) => ({ ...s, body: b }))}
                 onFrame={(f: SlotFrame | null, g?: string) => setSlot((s) => { const n = { ...s }; if (f) n.frame = f; else delete n.frame; return n; }, g)}

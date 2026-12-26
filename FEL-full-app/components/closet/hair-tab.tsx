@@ -81,7 +81,7 @@ export function HairTab(p: HairTabProps) {
               if (next) p.onColour(COACH_HAIR_BLACK, 'colour:hair');
             }} />
           </div>
-          <p className="text-[12px] text-white/50">A short, tight coily top with a mid-high taper fade and a sharp lineup.</p>
+          <p className="text-[12px] text-fel-muted">A short, tight coily top with a mid-high taper fade and a sharp lineup.</p>
         </Section>
       )}
 
