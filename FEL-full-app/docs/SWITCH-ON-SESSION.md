@@ -284,9 +284,14 @@ coaching until 1.6's guardian wording and withdraw path are live. Money rule (sa
   (`docs/PREMIUM-FITNESS-RESEARCH.md` §6 decisions 3 and 5). No page states them today.
 - **Still yours:** the exact price, set when you create the Stripe price (test mode first). Then a build step wires
   the offer and the 25-place cap to checkout, the way the Founders cap is wired (`FOUNDERS_CAP_ENABLED`).
-- **Decide first:** Founders Coaching is already in the store at $129 a month with 10 spots and a price locked for
-  life (`lib/coach-store/storeOffers.ts`). Is premium coaching a second offer or its replacement, and do the 25
-  places include the 10 Founders spots?
+- **Decided (owner, 2026-12-26): "Founders = first 10 of the 25, at $129 locked".** One roster of 25 places. The
+  first 10 clients are Founders at $129 a month, locked for as long as they stay. Places 11 to 25 are $199. The rule
+  for which price the next client gets is in `lib/coach-store/premiumCoaching.ts` (`offerForNewClient`), still read by
+  nothing.
+- **Decide before it is wired:** when a founder leaves, does a $129 place reopen? The new rule says no (`assumption:`
+  "first 10" means the first ten clients ever; the freed place is a $199 place). The Founders cap already in the code
+  (`lib/coach-store/foundersCap.ts`, `FOUNDERS_CAP_ENABLED`, off) says yes: it counts places held now. They must be made
+  to agree before either is switched on.
 
 ### 3.5 Coach Pro on sale (when other coaches join)
 
