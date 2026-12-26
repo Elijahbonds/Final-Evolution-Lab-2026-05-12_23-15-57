@@ -3103,3 +3103,18 @@ designed, not vibe-coded.**
 - **Grades stay honest from the first run: "An F is an F."** First-run grades are **not** softened. This declines the grade part of
   plan item Q11 (call 5); the rest of the copy sweep stands.
 - **Not answered yet** (still the owner's): call 3 (three things called "Arena"), call 7 (one start-button colour), and calls 8 to 13.
+
+## Four more calls answered: 5-on-5 threes and overtime, the alarm on phones, sentences (decision card, 2026-12-26)
+
+- **5-on-5: an open three by a pro-level AI goes in about 40%** (rookie lower, elite a little higher). A first value for the owner to
+  feel. Built as 5-on-5's own model on top of the shared shot model, which is not edited: PRO 40% (feel knob `hoops.fiveThreeProPct`);
+  `assumption:` ROOKIE 30%, ELITE 45%. Twos, 1v1 and 3v3 are untouched.
+- **5-on-5 overtime is 2 minutes 30 seconds.** (It was the assumed value; it is now the owner's.)
+- **The black-screen alarm ignores the empty border of its sample**, so it means the same on a phone as on desktop. The threshold, the
+  strikes, the rescue and the messages are unchanged.
+  *Not merged yet (2026-12-26):* measuring it showed desktop is affected too (readings rise about ×1.6 at 1440×900), which the
+  card did not say. The built change waits on the owner's word; the other three decisions here are in.
+- **Public pages hide only the sentence that still has a blank**, not the whole paragraph. A paragraph with no finished sentence is still
+  not drawn; wholly unfinished sections (bio, highlights, past partners, packages) stay hidden; an admin still sees everything. This
+  refines "Unfinished public sections are hidden" in the section above.
+

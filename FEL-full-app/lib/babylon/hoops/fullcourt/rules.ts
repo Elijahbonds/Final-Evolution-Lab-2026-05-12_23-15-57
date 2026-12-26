@@ -43,10 +43,11 @@ export type GameLength =
   /** A game clock: `periods` of `periodSec` (2 = halves, 4 = quarters), ends changed at half time, `overtimeSec` periods on a tie. */
   | { kind: 'clock'; periods: 2 | 4; periodSec: number; overtimeSec: number };
 
-/** THE GAME (owner 2026-12-25: "Four 5-minute quarters"): 20 minutes of clock.
- *  assumption: an overtime is 150 s — half a quarter, the same share of the game as the real rules' five minutes after forty
- *  (FIBA art. 8.7) and as slice 1's 90 s after four 3-minute quarters. The owner chose the quarters, not the overtime. */
-export const REC_LENGTH: GameLength = { kind: 'clock', periods: 4, periodSec: 300, overtimeSec: 150 };
+/** OVERTIME (owner, decision card 2026-12-26: "2 minutes 30 seconds"). Half a quarter: the same share of the game as the real
+ *  rules' five minutes after forty (FIBA art. 8.7). It was the assumed value until the owner chose it. */
+export const REC_OVERTIME_SEC = 150;
+/** THE GAME (owner 2026-12-25: "Four 5-minute quarters"; 2026-12-26: an overtime of 2 minutes 30 seconds): 20 minutes of clock. */
+export const REC_LENGTH: GameLength = { kind: 'clock', periods: 4, periodSec: 300, overtimeSec: REC_OVERTIME_SEC };
 /** Slice 1's stand-in from before the owner chose (four 3-minute quarters, a 90-second overtime). NOT the game's length any more:
  *  kept because slice 1's tests and probe name it. The default is REC_LENGTH. */
 export const DEFAULT_LENGTH: GameLength = { kind: 'clock', periods: 4, periodSec: 180, overtimeSec: 90 };

@@ -5,7 +5,8 @@
 //   · the handler in the half court: hoops/teamOffense3v3 TeamOffense3v3 (it takes a list of mates: four here), with 3v3's reads;
 //   · off the ball: core/BasketballCore TeammateBrain (cuts, screens) held at this role's spot;
 //   · the defence once it is back: DefenderBrain man-to-man, core/Matchups scramSwitch;
-//   · the shot: core/SharedShot expectedMake under hoops/contest contestOn, hoops/steals driveStrip for the poke;
+//   · the shot: core/SharedShot expectedMake under hoops/contest contestOn, hoops/steals driveStrip for the poke
+//     (owner 2026-12-26: an AI's THREE reads ./threes instead, 5-on-5's own make model; twos are unchanged);
 //   · every body moves through core/AiMovement AiMover.
 // What the brains do not have, and this file supplies from ./roles: bringing the ball up (lanes), the break, getting back, the rim
 // protector's spot, the throw-in. Everything is run in the attacked end's half-court frame, which is the frame the brains were written
@@ -30,8 +31,6 @@ import { Vector3 } from '@babylonjs/core';
 import { DefenderBrain, TeammateBrain, isThree, DUNK_PCT } from '../../core/BasketballCore';
 import { AiMover } from '../../core/AiMovement';
 import { contestOn, closingSpeed } from '../contest';
-import { expectedMake } from '../../core/SharedShot';
-import { aiTimingSigmaSec, skillShotOn } from '../rulebook';
 import { THREEV_TIER, catchAndShoot, openness, laneClear, SWING_PICK_M, TEAM_READS } from '../../modes/threevthreeRules';
 import { TeamOffense3v3, DRIVE_EXPOSURE } from '../teamOffense3v3';
 import { CUT_LEVEL } from '../offballTeamwork';
@@ -50,6 +49,7 @@ import type { InboundSpot } from './inbound';
 import { shootingFoulRule, freeThrowLineUp } from './fouls';
 import { positionsFromBuilds, seatsFromBuilds, type PositionBuild } from './positions';
 import { recResult, type RecResult } from './rec';
+import { fiveAiMake } from './threes';
 
 // ── SIM numbers (NEW; stand-ins, not feel numbers) ───────────────────────────────────────────────────────────────────────────────
 export const SIM = Object.freeze({
@@ -105,6 +105,9 @@ export const SIM = Object.freeze({
   BODY_CONTACT_M: 1.0, CONTACT_CALL_P: 0.05, CONTACT_COOL_SEC: 1.5,
   /** A free throw goes in this often. A stand-in: at the line a person shoots on the meter (core/FreeThrows), an AI on its own roll. */
   FT_PCT: 0.75,
+  /** owner 2026-12-26: 1 = an AI's THREE goes in by 5-on-5's own model (./threes: an open one about 40 % for a PRO); 0 = the shared
+   *  3-a-side shot model, as before (a PRO's open three 81 %). Twos read the shared model either way. */
+  FIVE_THREE_ON: 1,
 });
 export type SimNumbers = { [K in keyof typeof SIM]: number };
 
@@ -301,13 +304,14 @@ export function simFiveOnFive(o: FiveSimOptions): FiveSimResult {
     const jumper = touch?.jumper ?? null, up = touch && touch.gatherAt !== undefined ? touch.t - touch.gatherAt - SIM.JUMP_AFTER_SEC : -1;
     const zone = shotZone(sh.p, style);
     const range = d2(sh.p, RIM_FLOOR);
+    const three = zone === 'corner3' || zone === 'arc3';
     let pct: number;
     if (style === 'dunk') pct = DUNK_PCT.dunk;
     else {
       const c = contestOn(D.map((m) => ({ dist: d2(m.p, sh.p), facingCos: 1, handUp: false, jumpAge: m === jumper && up >= 0 ? up : Infinity, closeMps: closingSpeed(m.p, m.mover.vel, sh.p) })));
-      pct = expectedMake(style, c.contest, range, aiTimingSigmaSec(tier as never), skillShotOn());
+      // owner 2026-12-26: an AI's THREE is 5-on-5's own make model on this same contest (./threes); a two is the shared model's number
+      pct = fiveAiMake(tier, style, three, c.contest, range, S.FIVE_THREE_ON >= 0.5);
     }
-    const three = zone === 'corner3' || zone === 'arc3';
     // THE CONTACT ON THE SHOT (SIM): the nearest defender, close enough at the release, is sometimes called for it
     let fouler: Body | null = null;
     if (S.FOULS_ON) {
@@ -663,7 +667,9 @@ export function simFiveOnFive(o: FiveSimOptions): FiveSimResult {
     if (!est && game.frontcourtEstablished && !wasEstablished) { wasEstablished = true; crossSecs.push(before); }
   }
 
-  R.simSec = t; R.clockSec = game.elapsed; R.score = [game.score[0], game.score[1]];
+  // The clock played, to the millisecond: the rules add 1/60 s some 80 000 times a game, so a 1350 s game read 1349.999999999.
+  // (2026-12-26: seen when seed 7 first went to overtime; "regulation plus whole overtimes" is true of the game, and now of the number.)
+  R.simSec = t; R.clockSec = Math.round(game.elapsed * 1000) / 1000; R.score = [game.score[0], game.score[1]];
   R.periods = game.period;
   R.pointsPerPossession = R.possessions ? (R.score[0] + R.score[1]) / R.possessions : 0;
   R.pace = R.clockSec > 0 ? R.possessions / (R.clockSec / 60) : 0;
