@@ -31,10 +31,10 @@ export const STORM_TIME_WRAP = 512;
  * the dark court is lost behind the storm's wall. Looks only. [new, this lane] */
 const STORM_RIM_NEAR = 0.22, STORM_RIM_FAR = 0.9, STORM_WATER_FAR = 4;
 
-/** A computer darkens a body's hollows (scene/QualityTier.ts mountSsao), its eyes with them; a phone does not. What gives the computer the phone's look:
- * the eyes' and the ball's light, a cool fill on the stone, the rim; each times this. Looks only. [new, this lane] */
+/** From a computer's play camera the body is smaller on the screen than on a phone and its light is lost sooner. What gives it the phone's look: the
+ * eyes' and the ball's light (times this), a cool fill on the stone (added), the rim (times this). Looks only. [new, this lane] */
 export interface StormLook { eyes: number; fill: number; rim: number }
-export const LOOK_PHONE: StormLook = { eyes: 1, fill: 0, rim: 1 }, LOOK_COMPUTER: StormLook = { eyes: 1.6, fill: 0.10, rim: 1.35 };
+export const LOOK_PHONE: StormLook = { eyes: 1, fill: 0, rim: 1 }, LOOK_COMPUTER: StormLook = { eyes: 1.35, fill: 0.10, rim: 1.35 };
 
 const REST: StormGlow = { time: 0, ball: 1, eyes: 1, thin: 0 };
 /** Each body's own light and water, by its mesh: bodies of one kind share one material (three of a swarm are one set of maps). */

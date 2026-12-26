@@ -24,6 +24,7 @@ import { motionPolicy } from '@/lib/a11y/reducedMotion';
 import type { AdventureActor } from '../adventure/contracts';
 import type { PlaceholderBody } from '../adventure/world/view';
 import type { FoeTellSource } from '../adventure/world/foeBodies';
+import { keepOutOfCornerDark } from './cornerDark';
 import { loadCreature, type LoadedCreature } from './creatureLoader';
 import type { GateRules } from './creatureGate';
 import { LOOK_COMPUTER, LOOK_PHONE, stormWaterOn, STORM_TIME_WRAP, type StormGlow } from './stormWater';
@@ -224,6 +225,7 @@ export function mountMonsterOne(scene: Scene, o: { phone: boolean; shadow?: (m: 
   const first = new Map<string, Promise<unknown>>();   // the first of a kind, so the others wait for its maps
   const worn = new Map<string, MonsterOneBody>();
   let over = false;
+  const baked = new Set<unknown>(), dark = o.phone ? null : keepOutOfCornerDark(scene, (m) => baked.has(m));
   const fetchOne = async (id: string, f: MonsterFile) => {
     let c: LoadedCreature | null = null;
     try {
@@ -232,7 +234,7 @@ export function mountMonsterOne(scene: Scene, o: { phone: boolean; shadow?: (m: 
       const r = prepare(scene, f, c, [...ready].find(([k]) => files[k].id === f.id)?.[1], o.phone);
       await r.mesh.material!.forceCompilationAsync(r.mesh).catch(() => {});   // its shader now, not on the frame it steps out
       if (over || scene.isDisposed) { c.dispose(); return; }
-      ready.set(id, r); state[id] = 'ready';
+      ready.set(id, r); baked.add(r.mesh); state[id] = 'ready';
     } catch (e) {
       state[id] = 'failed'; c?.dispose();
       console.warn('[FEL-MONSTER]', f.id, 'the stand-in instead:', e instanceof Error ? e.message : e);
@@ -240,7 +242,7 @@ export function mountMonsterOne(scene: Scene, o: { phone: boolean; shadow?: (m: 
   };
   return {
     state,
-    want() { for (const [id, f] of Object.entries(files)) if (state[id] === 'none') { state[id] = 'loading'; first.set(f.id, (first.get(f.id) ?? Promise.resolve()).then(() => (over ? undefined : fetchOne(id, f)))); } },
+    want() { dark?.sync(); for (const [id, f] of Object.entries(files)) if (state[id] === 'none') { state[id] = 'loading'; first.set(f.id, (first.get(f.id) ?? Promise.resolve()).then(() => (over ? undefined : fetchOne(id, f)))); } },
     take(a, tell, player) {
       if (worn.get(a.id)?.leaving()) worn.get(a.id)!.end();   // the same foe again while the beaten one is still going down
       const r = ready.get(a.id), f = files[a.id]; if (!r || !f || state[a.id] !== 'ready') return null;
@@ -248,6 +250,6 @@ export function mountMonsterOne(scene: Scene, o: { phone: boolean; shadow?: (m: 
       catch (e) { state[a.id] = 'failed'; console.warn('[FEL-MONSTER]', f.id, 'the stand-in instead:', e); return null; }
     },
     late: (id) => state[id] === 'ready',
-    dispose() { over = true; for (const b of [...worn.values()]) b.end(); for (const r of ready.values()) r.creature.dispose(); ready.clear(); },
+    dispose() { over = true; dark?.dispose(); for (const b of [...worn.values()]) b.end(); for (const r of ready.values()) r.creature.dispose(); ready.clear(); },
   };
 }
