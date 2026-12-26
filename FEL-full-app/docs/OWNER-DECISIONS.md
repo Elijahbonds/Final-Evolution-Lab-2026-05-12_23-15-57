@@ -2946,9 +2946,22 @@ designed, not vibe-coded.**
 - **5-on-5 overtime is 2 minutes 30 seconds.** (It was the assumed value; it is now the owner's.)
 - **The black-screen alarm ignores the empty border of its sample**, so it means the same on a phone as on desktop. The threshold, the
   strikes, the rescue and the messages are unchanged.
-  *Not merged yet (2026-12-26):* measuring it showed desktop is affected too (readings rise about ×1.6 at 1440×900), which the
-  card did not say. The built change waits on the owner's word; the other three decisions here are in.
+  Measured when built: the border was counted on desktops too, not only on phones. The old "8" was about 17 of 255 on a phone,
+  12.8 on a 1440×900 desktop, 14.2 on a 16:9 one, and 8 only on a square window. So every screen's reading goes up (phone × 2.13,
+  1440×900 × 1.6, 16:9 × 1.78) and the alarm is less jumpy on all of them, not on phones alone. A truly black screen reads 0 and is
+  still caught everywhere.
+  *Merged (2026-12-26):* this was first held back because the card had not said desktop is affected too (readings rise about ×1.6
+  at 1440×900). The owner saw the desktop numbers and chose **"Merge as built"**.
 - **Public pages hide only the sentence that still has a blank**, not the whole paragraph. A paragraph with no finished sentence is still
   not drawn; wholly unfinished sections (bio, highlights, past partners, packages) stay hidden; an admin still sees everything. This
   refines "Unfinished public sections are hidden" in the section above.
 
+
+## Decision card answers (2026-12-26)
+
+Each answer below is the owner's own words from the card, carried out as its own commit on a worktree branch off
+`claude/bold-mayer-in5glq`.
+
+- **The black-screen alarm fix: "Merge as built".** Asked: the fix also makes the alarm less sensitive on desktop (readings rise about
+  ×1.6 at 1440×900), not only on phones; a truly black screen is still caught. The change is in: the alarm reads the frame's own
+  pixels, not the empty border of its square sample. Threshold, strikes, rescue and messages are unchanged.
