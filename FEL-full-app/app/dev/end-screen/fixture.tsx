@@ -115,11 +115,11 @@ export function EndScreenFixture({ name }: { name: string }) {
     <div className="relative min-h-[100dvh] overflow-hidden bg-fel-bg">
       {/* stand-in for the live 3D scene under the card */}
       <div aria-hidden className="absolute inset-0" style={{ background: 'radial-gradient(80% 60% at 30% 70%, #1d4d6b 0%, transparent 60%), radial-gradient(70% 50% at 75% 30%, #6b3d1d 0%, transparent 60%), linear-gradient(180deg, #0d1622 0%, #18222c 55%, #2a2016 100%)' }} />
-      <div aria-hidden className="absolute bottom-[18%] left-[12%] h-[38%] w-[10%] rounded-t-full bg-black/40 blur-[2px]" />
+      <div aria-hidden className="absolute bottom-[18%] left-[12%] h-[38%] w-[10%] rounded-t-full bg-fel-backdrop-40 blur-[2px]" />
       <div aria-hidden className="absolute bottom-[18%] right-[20%] h-[30%] w-[8%] rounded-t-full bg-black/35 blur-[2px]" />
-      <div className="absolute left-3 top-3 z-[60] flex flex-wrap gap-2 font-mono text-xs text-white/70">
-        {Object.keys(CASES).map((k) => <a key={k} href={`/dev/end-screen?case=${k}`} className={`rounded border px-2 py-1 ${k === name ? 'border-fel-cyan text-fel-cyan' : 'border-white/20'}`}>{k}</a>)}
-        {log && <span data-fixture-log className="rounded bg-black/60 px-2 py-1">{log}</span>}
+      <div className="absolute left-3 top-3 z-[60] flex flex-wrap gap-2 font-mono text-xs text-fel-white-70">
+        {Object.keys(CASES).map((k) => <a key={k} href={`/dev/end-screen?case=${k}`} className={`rounded border px-2 py-1 ${k === name ? 'border-fel-cyan text-fel-cyan' : 'border-fel-wire-20'}`}>{k}</a>)}
+        {log && <span data-fixture-log className="rounded bg-fel-backdrop-60 px-2 py-1">{log}</span>}
       </div>
       <AnimatePresence>
         {open && (

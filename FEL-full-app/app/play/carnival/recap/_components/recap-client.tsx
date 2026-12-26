@@ -29,7 +29,7 @@ export function CarnivalRecapClient() {
       <main className="mx-auto max-w-[560px] px-4 py-8 text-center">
         {!run || cleared ? (
           <div className="fel-card rounded-2xl p-8">
-            <p className="text-white/60">No carnival night in progress.</p>
+            <p className="text-fel-white-60">No carnival night in progress.</p>
             <Link
               href="/play/carnival"
               onClick={() => clearCarnivalRun()}
@@ -56,7 +56,7 @@ export function CarnivalRecapClient() {
                     {best && r === best && <Trophy className="h-4 w-4 text-[#FFD700]" />}
                     <span className="text-sm font-semibold text-white">{carnivalStopLabel(r.stop)}</span>
                   </div>
-                  <span className="font-mono text-sm text-white/70">
+                  <span className="font-mono text-sm text-fel-white-70">
                     {r.score} {r.won && <span className="text-fel-emerald">· WON</span>}
                   </span>
                 </div>
@@ -74,7 +74,7 @@ export function CarnivalRecapClient() {
               <Link
                 href="/"
                 onClick={finish}
-                className="fel-heading flex flex-1 items-center justify-center gap-2 rounded-md border border-white/15 py-3 text-sm font-bold text-white/80 transition-colors hover:border-fel-cyan/60 hover:text-fel-cyan"
+                className="fel-heading flex flex-1 items-center justify-center gap-2 rounded-md border border-fel-wire-15 py-3 text-sm font-bold text-white/80 transition-colors hover:border-fel-cyan/60 hover:text-fel-cyan"
               >
                 <Home className="h-4 w-4" /> HUB
               </Link>

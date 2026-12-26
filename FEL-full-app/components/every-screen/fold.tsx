@@ -9,7 +9,7 @@ export function Fold({ summary, children, className = '', testId }: { summary: s
   const [open, setOpen] = useState(false);
   return (
     <div className={className} data-fold={testId ?? ''} data-fold-open={open ? '1' : '0'}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`flex min-h-11 w-full items-center gap-2 text-left ${TYPE.small} font-semibold text-white/80`}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`flex min-h-11 w-full items-center gap-2 text-left ${TYPE.small} font-semibold text-fel-white-80`}>
         <span aria-hidden>{open ? '▾' : '▸'}</span>{summary}
       </button>
       {open ? <div className="pb-1">{children}</div> : null}

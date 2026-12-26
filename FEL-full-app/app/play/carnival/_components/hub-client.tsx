@@ -60,10 +60,10 @@ function CarnivalHubInner() {
         <div className="fel-panel rounded-2xl p-8">
           <PartyPopper className="mx-auto h-12 w-12 text-fel-gold" />
           <Title className="mt-3">GAME NIGHT</Title>
-          <p className="mt-1 text-sm text-white/50">Venice Beach Carnival — a party night of quick bursts, back to back.</p>
+          <p className="mt-1 text-sm text-fel-white-50">Venice Beach Carnival — a party night of quick bursts, back to back.</p>
 
           <div className="mt-6 space-y-2 text-left">
-            <p className="text-xs font-bold uppercase tracking-wider text-white/50">Tonight&apos;s lineup</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-fel-white-50">Tonight&apos;s lineup</p>
             {lineup.map((stop, i) => (
               <div key={`${stop}-${i}`} className="fel-card flex items-center gap-3 rounded-lg px-4 py-3">
                 <span className="fel-heading flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-fel-gold/15 text-xs font-bold text-fel-gold">
@@ -81,7 +81,7 @@ function CarnivalHubInner() {
           >
             <ArrowRight className="h-4 w-4" /> START THE NIGHT
           </button>
-          <p className="mt-3 text-[12px] text-white/50">Every stop still earns its own rewards.</p>
+          <p className="mt-3 text-[12px] text-fel-white-50">Every stop still earns its own rewards.</p>
         </div>
       </main>
     </div>

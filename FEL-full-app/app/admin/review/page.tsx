@@ -27,7 +27,7 @@ export default async function AdminReviewPage() {
         <Title>
           CREATOR <span className="text-fel-cyan">REVIEW</span>
         </Title>
-        <p className="mt-1 font-mono text-base text-white/50">
+        <p className="mt-1 font-mono text-base text-fel-white-50">
           Everything public passes here first. Approve or reject with a note; music can go into the soundtrack rotation.
         </p>
         <ReviewBoard />

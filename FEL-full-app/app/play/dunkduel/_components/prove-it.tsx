@@ -612,7 +612,7 @@ export default function ProveIt({
 
   const cameraButtons = (
     <>
-      <button type="button" onClick={() => void flipCamera()} className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-white/20 px-4 text-base font-bold">
+      <button type="button" onClick={() => void flipCamera()} className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-fel-wire-20 px-4 text-base font-bold">
         <SwitchCamera className="h-5 w-5" />
         {facing === 'environment' ? 'Rear camera' : 'Front camera'}
       </button>
@@ -634,22 +634,22 @@ export default function ProveIt({
           type="button"
           onClick={toggleMute}
           aria-pressed={muted}
-          className="ml-auto inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border border-white/20 px-4 text-base font-bold"
+          className="ml-auto inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border border-fel-wire-20 px-4 text-base font-bold"
         >
           {muted ? <VolumeX className="h-6 w-6" /> : <Volume2 className="h-6 w-6" />}
           {muted ? 'Muted' : 'Mute'}
         </button>
       </div>
-      <p className="mt-2 max-w-2xl text-base text-white/70">
+      <p className="mt-2 max-w-2xl text-base text-fel-white-70">
         One phone, up to eight athletes. Voice is on. A clip stays on this phone, and only for a verified adult.
         No video is uploaded.
       </p>
       </>)}
 
       {stage === 'consent' && (
-        <div className="mt-4 rounded-xl border border-white/15 bg-white/[0.03] p-4">
+        <div className="mt-4 rounded-xl border border-fel-wire-15 bg-white/[0.03] p-4">
           <h2 className="text-xl font-bold">Set the phone</h2>
-          <ul className="mt-2 space-y-1 text-base text-white/80">
+          <ul className="mt-2 space-y-1 text-base text-fel-white-80">
             {PLACEMENT_LINES.map((line) => <li key={line}>{line}</li>)}
           </ul>
           <svg viewBox="0 0 320 120" className="mt-3 h-28 w-full max-w-md" role="img" aria-label="Phone on its side, athlete side-on, feet and rim in frame">
@@ -668,14 +668,14 @@ export default function ProveIt({
             </div>
           )}
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-sm text-white/70">Rest between dunks</span>
+            <span className="text-sm text-fel-white-70">Rest between dunks</span>
             {REST_PRESETS_MS.map((ms) => (
               <button
                 key={ms}
                 type="button"
                 onClick={() => setRestMs(ms)}
                 aria-pressed={restMs === ms}
-                className="min-h-12 min-w-12 rounded-lg border border-white/20 px-3 text-base font-bold"
+                className="min-h-12 min-w-12 rounded-lg border border-fel-wire-20 px-3 text-base font-bold"
                 style={{ background: restMs === ms ? GOLD : 'transparent', color: restMs === ms ? '#000' : '#fff' }}
               >
                 {restLabel(ms)}
@@ -683,7 +683,7 @@ export default function ProveIt({
             ))}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <span className="self-center text-sm text-white/70">Players</span>
+            <span className="self-center text-sm text-fel-white-70">Players</span>
             {Array.from({ length: MAX_PLAYERS }, (_, n) => n + 1).map((n) => (
               <button
                 key={n}
@@ -700,7 +700,7 @@ export default function ProveIt({
                     return next;
                   });
                 }}
-                className="min-h-12 min-w-12 rounded-lg border border-white/20 text-base font-bold"
+                className="min-h-12 min-w-12 rounded-lg border border-fel-wire-20 text-base font-bold"
                 style={{ background: rows.length === n ? CYAN : 'transparent', color: rows.length === n ? '#000' : '#fff' }}
               >
                 {n}
@@ -708,13 +708,13 @@ export default function ProveIt({
             ))}
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-sm text-white/70">Dunks each</span>
+            <span className="text-sm text-fel-white-70">Dunks each</span>
             {Array.from({ length: MAX_DUNKS }, (_, n) => n + MIN_DUNKS).map((n) => (
               <button
                 key={n}
                 type="button"
                 onClick={() => setDunksEach(n)}
-                className="min-h-12 min-w-12 rounded-lg border border-white/20 text-base font-bold"
+                className="min-h-12 min-w-12 rounded-lg border border-fel-wire-20 text-base font-bold"
                 style={{ background: dunksEach === n ? PINK : 'transparent', color: dunksEach === n ? '#000' : '#fff' }}
               >
                 {n}
@@ -723,13 +723,13 @@ export default function ProveIt({
           </div>
           <div className="mt-4 space-y-3">
             {rows.map((row, i) => (
-              <div key={i} className="rounded-lg border border-white/10 p-3">
-                <label className="block text-sm text-white/70" htmlFor={`name-${i}`}>Name or nickname</label>
+              <div key={i} className="rounded-lg border border-fel-wire-10 p-3">
+                <label className="block text-sm text-fel-white-70" htmlFor={`name-${i}`}>Name or nickname</label>
                 <input
                   id={`name-${i}`}
                   value={row.name}
                   onChange={(e) => setRows((prev) => prev.map((r, j) => j === i ? { ...r, name: e.target.value } : r))}
-                  className="mt-1 min-h-12 w-full rounded-lg border border-white/20 bg-black px-3 text-base text-white"
+                  className="mt-1 min-h-12 w-full rounded-lg border border-fel-wire-20 bg-black px-3 text-base text-white"
                   autoComplete="off"
                   maxLength={40}
                 />
@@ -742,7 +742,7 @@ export default function ProveIt({
                         setBlockedUnder13(false);
                         setRows((prev) => prev.map((r, j) => j === i ? { ...r, claimed: c.id } : r));
                       }}
-                      className="min-h-12 rounded-lg border border-white/20 px-3 text-base"
+                      className="min-h-12 rounded-lg border border-fel-wire-20 px-3 text-base"
                       style={{ background: row.claimed === c.id ? GREEN : 'transparent', color: row.claimed === c.id ? '#000' : '#fff' }}
                     >
                       {c.label}
@@ -751,21 +751,21 @@ export default function ProveIt({
                   <button
                     type="button"
                     onClick={() => setBlockedUnder13(true)}
-                    className="min-h-12 rounded-lg border border-white/20 px-3 text-base text-white/80"
+                    className="min-h-12 rounded-lg border border-fel-wire-20 px-3 text-base text-fel-white-80"
                   >
                     Under 13
                   </button>
                 </div>
                 {row.claimed === '18+' && !serverVerified && (
-                  <p className="mt-2 text-base text-white/70">18+ counts only after this account is verified. Until then this athlete stays in this session only.</p>
+                  <p className="mt-2 text-base text-fel-white-70">18+ counts only after this account is verified. Until then this athlete stays in this session only.</p>
                 )}
-                <label className="mt-2 block text-sm text-white/70" htmlFor={`level-${i}`}>Level, optional. Blank uses {prq}.</label>
+                <label className="mt-2 block text-sm text-fel-white-70" htmlFor={`level-${i}`}>Level, optional. Blank uses {prq}.</label>
                 <input
                   id={`level-${i}`}
                   inputMode="numeric"
                   value={levels[i] ?? ''}
                   onChange={(e) => setLevels((prev) => prev.map((v, j) => j === i ? e.target.value : v))}
-                  className="mt-1 min-h-12 w-28 rounded-lg border border-white/20 bg-black px-3 text-base text-white"
+                  className="mt-1 min-h-12 w-28 rounded-lg border border-fel-wire-20 bg-black px-3 text-base text-white"
                 />
               </div>
             ))}
@@ -774,7 +774,7 @@ export default function ProveIt({
           {savedAdults > 0 && (
             <button
               type="button"
-              className="mt-3 min-h-12 rounded-lg border border-white/20 px-4 text-base"
+              className="mt-3 min-h-12 rounded-lg border border-fel-wire-20 px-4 text-base"
               onClick={() => {
                 try {
                   const saved = readAdults(localStorage);
@@ -795,10 +795,10 @@ export default function ProveIt({
       {roster.length > 0 && stage !== 'consent' && !watching && (
         <div className="mt-4 grid grid-cols-2 gap-2 overflow-x-hidden sm:grid-cols-4">
           {roster.map((p, i) => (
-            <div key={p.id} className="rounded-xl border border-white/10 px-3 py-2" style={{ outline: i === index && stage !== 'final' ? `2px solid ${CYAN}` : undefined }}>
-              <div className="truncate text-sm text-white/70">{p.name}{i === index && stage !== 'final' ? ' · up' : ''}</div>
+            <div key={p.id} className="rounded-xl border border-fel-wire-10 px-3 py-2" style={{ outline: i === index && stage !== 'final' ? `2px solid ${CYAN}` : undefined }}>
+              <div className="truncate text-sm text-fel-white-70">{p.name}{i === index && stage !== 'final' ? ' · up' : ''}</div>
               <div className="text-2xl font-black" style={{ color: i % 2 === 0 ? CYAN : PINK }}>{totals[i] ?? 0}</div>
-              <div className="text-sm text-white/70">{(attempts[i] ?? []).length}/{boardRef.current.dunksEach || dunksEach} dunks</div>
+              <div className="text-sm text-fel-white-70">{(attempts[i] ?? []).length}/{boardRef.current.dunksEach || dunksEach} dunks</div>
             </div>
           ))}
         </div>
@@ -807,7 +807,7 @@ export default function ProveIt({
       <div
         className={watching
           ? 'fixed inset-0 z-50 overflow-hidden bg-black'
-          : 'relative mt-4 aspect-[16/9] w-full overflow-hidden rounded-xl border border-white/10 bg-black'}
+          : 'relative mt-4 aspect-[16/9] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black'}
         data-testid={watching ? 'dunk-watching' : undefined}
       >
         <video
@@ -833,7 +833,7 @@ export default function ProveIt({
               data-testid="dunk-settings-toggle"
               aria-expanded={settingsOpen}
               onClick={() => setSettingsOpen((v) => !v)}
-              className="min-h-12 rounded-lg border border-white/30 px-5 text-base font-bold text-white"
+              className="min-h-12 rounded-lg border border-fel-wire-30 px-5 text-base font-bold text-white"
             >
               Settings
             </button>
@@ -892,7 +892,7 @@ export default function ProveIt({
                 onClick={toggleMute}
                 aria-pressed={muted}
                 data-testid="dunk-corner-mute"
-                className="absolute right-3 top-3 z-10 inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border border-white/30 bg-black/60 px-4 text-base font-bold"
+                className="absolute right-3 top-3 z-10 inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border border-fel-wire-30 bg-fel-backdrop-60 px-4 text-base font-bold"
               >
                 {muted ? <VolumeX className="h-6 w-6" /> : <Volume2 className="h-6 w-6" />}
                 {muted ? 'Muted' : 'Mute'}
@@ -901,7 +901,7 @@ export default function ProveIt({
           );
         })()}
         {(stage === 'countdown' || stage === 'paused') && current && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-black/80 p-4 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-fel-backdrop-80 p-4 text-center">
             <div className="text-xl font-bold" style={{ color: GOLD }}>{current.metrics.family}</div>
             <p className="text-base text-white">
               {resultLine(roster[current.playerIndex]?.name ?? '', current.metrics.verticalCm, judgeAverage(current.scores.map((j) => j.score)), errorBandInches(fpsMeterRef.current.fps || cameraFpsRef.current, current.metrics.verticalCm))}
@@ -910,14 +910,14 @@ export default function ProveIt({
             {boardRef.current.players[boardRef.current.index] && (
               // IMPROVE (2026-10-06): the name is shown big, not read aloud (the voice says only "Next up!").
               <div role="status" aria-label={nextUpLine(boardRef.current.players[boardRef.current.index].name)} className="flex max-w-full flex-col items-center gap-1" data-testid="next-up-name">
-                <span className="text-base font-bold uppercase tracking-widest text-white/80">Next up</span>
+                <span className="text-base font-bold uppercase tracking-widest text-fel-white-80">Next up</span>
                 <span className="max-w-full break-words text-5xl font-black leading-tight sm:text-6xl" style={{ color: CYAN }}>
                   {boardRef.current.players[boardRef.current.index].name}
                 </span>
               </div>
             )}
             <div className="flex flex-col items-center gap-2" data-testid="make-miss">
-              <span className="text-base font-bold text-white/80">
+              <span className="text-base font-bold text-fel-white-80">
                 Last dunk{current.make === true ? ': MAKE' : current.make === false ? ': MISS' : ''} · or hands up for a make
               </span>
               <div className="flex gap-3">
@@ -926,7 +926,7 @@ export default function ProveIt({
               </div>
               <div className="flex max-w-md flex-wrap justify-center gap-2" role="group" aria-label="Cue tags">
                 {CUE_TAGS.map((t) => (
-                  <button key={t} type="button" aria-pressed={current.tags.includes(t)} onClick={() => toggleTag(t)} className="min-h-12 rounded-full border border-white/30 px-4 text-base font-bold" style={current.tags.includes(t) ? { background: CYAN, color: '#000' } : undefined}>{t}</button>
+                  <button key={t} type="button" aria-pressed={current.tags.includes(t)} onClick={() => toggleTag(t)} className="min-h-12 rounded-full border border-fel-wire-30 px-4 text-base font-bold" style={current.tags.includes(t) ? { background: CYAN, color: '#000' } : undefined}>{t}</button>
                 ))}
               </div>
             </div>
@@ -950,20 +950,20 @@ export default function ProveIt({
               ))}
             </ul>
             {sessionStats.map((st, i) => st.measured > 0 && (
-              <p key={roster[i]?.id ?? i} className="text-base text-white/80" data-testid="session-stats">
+              <p key={roster[i]?.id ?? i} className="text-base text-fel-white-80" data-testid="session-stats">
                 {roster[i]?.name}: round {round}, avg {Math.round((st.averageCm ?? 0) / 2.54)} in
                 {st.makeRate !== null ? `, makes ${st.makes}/${st.marked}` : ''}
                 {st.dropOff ? ' · heights are dropping, rest up' : ''}
               </p>
             ))}
-            {saveLine && <p className="text-base text-white/80">{saveLine}</p>}
+            {saveLine && <p className="text-base text-fel-white-80">{saveLine}</p>}
             <div className="flex flex-wrap justify-center gap-2">
               <button type="button" onClick={newRound} className="min-h-12 rounded-lg px-4 text-base font-bold text-black" style={{ background: CYAN }}>Next round</button>
-              <button type="button" onClick={runItBack} className="min-h-12 rounded-lg border border-white/20 px-4 text-base font-bold">New session</button>
+              <button type="button" onClick={runItBack} className="min-h-12 rounded-lg border border-fel-wire-20 px-4 text-base font-bold">New session</button>
               {serverVerified && summaryRows.some((r) => r.band === '18+') && (
                 <button
                   type="button"
-                  className="min-h-12 rounded-lg border border-white/20 px-4 text-base font-bold"
+                  className="min-h-12 rounded-lg border border-fel-wire-20 px-4 text-base font-bold"
                   onClick={() => downloadBlob(new Blob([adultCsv(summaryRows)], { type: 'text/csv' }), 'fel-prove-it.csv')}
                 >
                   CSV on this phone
@@ -971,7 +971,7 @@ export default function ProveIt({
               )}
               <button
                 type="button"
-                className="min-h-12 rounded-lg border border-white/20 px-4 text-base font-bold"
+                className="min-h-12 rounded-lg border border-fel-wire-20 px-4 text-base font-bold"
                 onClick={() => { endSession(); setRoster([]); setStage('consent'); }}
               >
                 End session
@@ -992,14 +992,14 @@ export default function ProveIt({
           >
             Save clip
           </button>
-          {clipNote && <p className="text-base text-white/80">{clipNote}</p>}
+          {clipNote && <p className="text-base text-fel-white-80">{clipNote}</p>}
         </div>
       )}
       {!watching && !pendingClip && clipNote && (
-        <p className="mt-3 text-base text-white/80">{clipNote}</p>
+        <p className="mt-3 text-base text-fel-white-80">{clipNote}</p>
       )}
       {!watching && remind && showRecord && (
-        <div className="mt-3 rounded-xl border border-white/15 p-4">
+        <div className="mt-3 rounded-xl border border-fel-wire-15 p-4">
           <p className="text-base">{KIDS_IN_SHOT}</p>
           <button
             type="button"
@@ -1015,10 +1015,10 @@ export default function ProveIt({
       {!watching && attempts.some((list) => list.length > 0) && stage !== 'consent' && (
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
           {roster.map((p, i) => (
-            <div key={p.id} className="rounded-xl border border-white/10 p-3">
+            <div key={p.id} className="rounded-xl border border-fel-wire-10 p-3">
               <div className="text-base font-bold" style={{ color: i % 2 === 0 ? CYAN : PINK }}>{p.name}</div>
               {(attempts[i] ?? []).map((a, n) => (
-                <div key={n} className="mt-1 flex justify-between gap-2 text-base text-white/80">
+                <div key={n} className="mt-1 flex justify-between gap-2 text-base text-fel-white-80">
                   <span className="truncate">{a.metrics.family} · {a.metrics.verticalCm} cm</span>
                   <b>{a.total}</b>
                 </div>
@@ -1028,7 +1028,7 @@ export default function ProveIt({
         </div>
       )}
       {stage === 'final' && adultShareText(athleteRows) && (
-        <p className="mt-3 text-base text-white/70">{adultShareText(athleteRows)}</p>
+        <p className="mt-3 text-base text-fel-white-70">{adultShareText(athleteRows)}</p>
       )}
     </div>
   );
@@ -1039,10 +1039,10 @@ function Gate(props: {
   big?: boolean; testId?: string; children?: React.ReactNode;
 }) {
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-black/70 p-6 text-center">
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-y-auto bg-fel-backdrop-70 p-6 text-center">
       {props.icon}
       <div className="text-xl font-bold text-white">{props.title}</div>
-      <p className="max-w-md text-base leading-relaxed text-white/80">{props.body}</p>
+      <p className="max-w-md text-base leading-relaxed text-fel-white-80">{props.body}</p>
       {props.cta && props.onClick && (
         <button
           type="button"

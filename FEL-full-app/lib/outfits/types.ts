@@ -40,6 +40,10 @@ export interface OutfitPart extends Omit<CreatorPart, 'id' | 'colour' | 'colour2
 export type OutfitFit =
   /** built from the body's own surface by the free clothes builder (lib/babylon/creator/clothes), plus worn store items */
   | { kind: 'built'; pieces: readonly OutfitPiece[]; parts?: readonly OutfitPart[]; swing?: readonly OutfitPart[];
+      /** THE TAILORED FILE for this body (scripts/avatar/outfits/build.py, docs/OUTFITS.md §6): cut and skinned to this kit body, drawn
+       *  IN PLACE OF the built pieces and the hung parts once it has loaded (closet.tailored; lib/babylon/creator/clothes/tailored.ts).
+       *  The pieces above stay the record of what is worn (wear.ts) and what is drawn until the file arrives, or if it never does. */
+      art?: { url: string; mobileUrl: string };
       /** store items worn with it (kit garments the pieces do not cover, headwear, an accessory) */
       equipped?: Partial<Record<'headwear' | 'tops' | 'shorts' | 'shoes' | 'accessory', string | null>> }
   /** today's kit garments by item id; the channels land on the kit colours */

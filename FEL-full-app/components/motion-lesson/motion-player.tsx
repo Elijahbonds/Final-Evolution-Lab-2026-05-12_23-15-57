@@ -63,7 +63,7 @@ export function MotionPlayer({ lessonId, lesson }: { lessonId: string; lesson: M
             {state === 'failed' ? T.failed : T.loading}
           </p>
         )}
-        {ready && <span className={`${TYPE.label} pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-2 py-1 text-fel-cyan`} data-motion-badge>{T.badge}</span>}
+        {ready && <span className={`${TYPE.label} pointer-events-none absolute left-2 top-2 rounded bg-fel-backdrop-60 px-2 py-1 text-fel-cyan`} data-motion-badge>{T.badge}</span>}
       </div>
 
       {/* the cue for this moment; between cues, where in the lesson the body is */}

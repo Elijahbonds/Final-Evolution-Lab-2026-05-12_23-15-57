@@ -12,10 +12,10 @@ export function TrainedTodayLine({ view }: { view: TrainingView | null }) {
       className="-mt-3 mb-6 flex items-start gap-3 rounded-2xl border border-fel-emerald/20 bg-fel-emerald/[0.04] px-4 py-3">
       {view.trainedToday
         ? <CheckCircle2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-fel-emerald" />
-        : <CalendarCheck aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-white/50" />}
+        : <CalendarCheck aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-fel-white-50" />}
       <div className="min-w-0 text-[14px] leading-snug">
-        <p className={view.trainedToday ? 'font-bold text-fel-emerald' : 'text-white/70'}>{text.today}</p>
-        <p className="mt-0.5 text-white/60" data-training-weeks={view.weeks.run}>{text.week}</p>
+        <p className={view.trainedToday ? 'font-bold text-fel-emerald' : 'text-fel-white-70'}>{text.today}</p>
+        <p className="mt-0.5 text-fel-white-60" data-training-weeks={view.weeks.run}>{text.week}</p>
       </div>
     </section>
   );

@@ -24,7 +24,7 @@ export const RAW_TITLE_ALLOWED: Record<string, string> = {
   'components/games/acting-game.tsx': 'an older 2D game host; in-game screens are phase 3 of the plan',
   'components/games/irl-game.tsx': 'an older 2D game host; in-game screens are phase 3 of the plan',
   'components/games/place-loading-card.tsx': "a game's loading card over the scene; in-game screens are phase 3",
-  'components/games/boot-splash.tsx': "every mode's start card; plan item Q6 (ui.oneStartCard) moves it, and the owner has not answered decision 7",
+  'components/games/boot-splash.tsx': "every mode's start card. The owner switched the one start card on (ui.oneStartCard, 2026-12-26); the card still draws its own title, and in-game screens are phase 3",
   'lib/babylon/error-boundary.tsx': 'the 3D scene error card inside a game canvas; in-game screens are phase 3',
   'app/dev/rig/_components/rig-harness.tsx': 'developer harness, unlisted',
   'app/dev/anim/_components/anim-harness-client.tsx': 'developer harness, unlisted',

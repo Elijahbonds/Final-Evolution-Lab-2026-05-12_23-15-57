@@ -18,7 +18,7 @@ export function FormFeedback() {
           <ScanLine className="h-8 w-8 text-fel-cyan" />
         </div>
         <h3 className="fel-heading mb-2 text-xl text-white">Form Check</h3>
-        <p className="text-sm text-white/50">
+        <p className="text-sm text-fel-white-50">
           Check your form live, on your own camera. The Mirror reads each rep as you move — every number it shows is an
           estimate, and the camera feed is never uploaded.
         </p>
@@ -30,7 +30,7 @@ export function FormFeedback() {
             <Link
               href={mirrorMovementHref(m.id)}
               data-movement={m.id}
-              className="fel-card group block rounded-xl p-4 transition-colors hover:border-white/20"
+              className="fel-card group block rounded-xl p-4 transition-colors hover:border-fel-wire-20"
             >
               <span className="block text-sm font-medium text-white">{m.title}</span>
               <span className="mt-1 block text-xs leading-relaxed text-fel-dim">{m.reads}</span>
@@ -44,7 +44,7 @@ export function FormFeedback() {
       </ul>
 
       <div className="mx-auto mt-6 w-full max-w-md">
-        <Link href="/screen" data-quick-screen className="fel-card group flex items-start gap-3 rounded-xl p-4 transition-colors hover:border-white/20">
+        <Link href="/screen" data-quick-screen className="fel-card group flex items-start gap-3 rounded-xl p-4 transition-colors hover:border-fel-wire-20">
           <Timer className="mt-0.5 h-5 w-5 shrink-0 text-fel-emerald" />
           <span>
             <span className="block text-sm font-medium text-white">Quick Screen</span>

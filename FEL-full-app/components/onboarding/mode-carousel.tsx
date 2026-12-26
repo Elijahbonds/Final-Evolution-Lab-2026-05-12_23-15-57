@@ -77,8 +77,8 @@ export function ModeCarousel({ lead, value, onChange, accent }: CarouselProps) {
               type="button"
               onClick={() => step(d)}
               aria-label={d === -1 ? 'Previous game' : 'Next game'}
-              className="grid h-7 w-7 place-items-center rounded-lg border border-white/10 text-white/50
-                         transition-colors hover:border-white/30 hover:text-white"
+              className="grid h-7 w-7 place-items-center rounded-lg border border-fel-wire-10 text-fel-white-50
+                         transition-colors hover:border-fel-wire-30 hover:text-white"
             >
               {d === -1 ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </button>
@@ -130,7 +130,7 @@ export function ModeCarousel({ lead, value, onChange, accent }: CarouselProps) {
                 <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-fel-bg via-fel-bg/35 to-transparent" />
                 <span className="absolute inset-x-0 bottom-0 p-3">
                   <span className="fel-heading block text-[14px] font-bold leading-tight text-white">{info.name}</span>
-                  <span className="mt-1 block font-mono text-[12px] uppercase leading-tight tracking-[0.06em] text-white/60">
+                  <span className="mt-1 block font-mono text-[12px] uppercase leading-tight tracking-[0.06em] text-fel-white-60">
                     {info.venue}
                   </span>
                 </span>

@@ -73,7 +73,7 @@ function Shelf({ access, unlockLive, shelf = 'playbook' }: { access: DrillsAcces
       <nav className="flex gap-2" aria-label="Drill shelves" data-drill-shelves>
         {(['playbook', 'hoops'] as const).map((s) => (
           <Link key={s} href={shelfHref(s)} aria-current={s === shelf ? 'page' : undefined} data-drill-shelf={s}
-            className={`inline-flex min-h-11 items-center rounded-full border px-4 text-[14px] font-bold ${s === shelf ? 'border-[#00FF9D]/60 text-[#00FF9D]' : 'border-white/15 text-white/70'}`}>
+            className={`inline-flex min-h-11 items-center rounded-full border px-4 text-[14px] font-bold ${s === shelf ? 'border-[#00FF9D]/60 text-[#00FF9D]' : 'border-fel-wire-15 text-white/70'}`}>
             {SHELF_LABEL[s]}
           </Link>
         ))}
@@ -92,14 +92,14 @@ function Shelf({ access, unlockLive, shelf = 'playbook' }: { access: DrillsAcces
           return (
             <li key={d.id}>
               <Link href={drillHref(d.id)} data-drill-card={d.id}
-                className="flex h-full flex-col gap-2 rounded-2xl border border-white/8 bg-white/[0.02] p-4 transition-colors hover:border-white/20">
+                className="flex h-full flex-col gap-2 rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-4 transition-colors hover:border-fel-wire-20">
                 <span className="flex items-center justify-between gap-2">
                   <span className="text-[16px] font-bold text-white">{d.name}</span>
                   <Badge gate={a.gate} />
                 </span>
-                <span className="text-[16px] leading-normal text-white/55">{d.blurb}</span>
+                <span className="text-[16px] leading-normal text-fel-white-55">{d.blurb}</span>
                 {/* PLAT-P09: 60% white (was 40%: 3.8:1 at 10.5 px, under 4.5) */}
-                <span className="mt-auto flex items-center gap-3 font-mono text-[12px] uppercase tracking-[0.12em] text-white/60">
+                <span className="mt-auto flex items-center gap-3 font-mono text-[12px] uppercase tracking-[0.12em] text-fel-white-60">
                   <span>{drillShortSource(d)}</span>
                   <span className="flex items-center gap-1"><Clock aria-hidden className="h-3 w-3" />{drillMinutes(d)} min</span>
                 </span>
@@ -108,7 +108,7 @@ function Shelf({ access, unlockLive, shelf = 'playbook' }: { access: DrillsAcces
           );
         })}
       </ul>
-      <p className="text-[16px] text-white/50">{CAMERA_LINE}</p>
+      <p className="text-[16px] text-fel-white-50">{CAMERA_LINE}</p>
     </div>
   );
 }
@@ -116,19 +116,19 @@ function Shelf({ access, unlockLive, shelf = 'playbook' }: { access: DrillsAcces
 function BookWords({ lessons, chapterHref }: { lessons: BookLesson[]; chapterHref: string | null }) {
   if (!lessons.length) return null;
   return (
-    <section className="space-y-3 rounded-2xl border border-white/8 bg-white/[0.02] p-4" data-drill-book>
+    <section className="space-y-3 rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-4" data-drill-book>
       <h3 className="flex items-center gap-2 font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-fel-violet-text">
         <BookOpen aria-hidden className="h-3.5 w-3.5" /> From the Playbook
       </h3>
       {lessons.map((l) => (
         <div key={l.id} className="space-y-1">
           <p className="text-[14px] font-bold text-white">{l.title}</p>
-          {l.purpose && <p className="text-[16px] text-white/65">Purpose: {l.purpose}</p>}
+          {l.purpose && <p className="text-[16px] text-fel-white-65">Purpose: {l.purpose}</p>}
           {l.steps.length > 0 ? (
-            <ol className="list-decimal space-y-0.5 pl-5 text-[16px] leading-normal text-white/70">
+            <ol className="list-decimal space-y-0.5 pl-5 text-[16px] leading-normal text-fel-white-70">
               {l.steps.map((s, i) => <li key={i}>{s}</li>)}
             </ol>
-          ) : l.firstProse ? <p className="text-[16px] leading-normal text-white/70">{l.firstProse}</p> : null}
+          ) : l.firstProse ? <p className="text-[16px] leading-normal text-fel-white-70">{l.firstProse}</p> : null}
         </div>
       ))}
       {chapterHref && <Link href={chapterHref} className="inline-block text-[13px] font-bold text-[#A855F7] underline-offset-2 hover:underline" data-drill-chapter-link>Read the chapter</Link>}
@@ -149,18 +149,18 @@ function DrillPage({ id, access, lessons, unlockLive }: { id: string; access: Dr
       </Link>
       <header className="space-y-1">
         <div className="flex items-center gap-2"><h2 className="text-2xl font-black text-white">{drill.name}</h2><Badge gate={a.gate} /></div>
-        <p className="font-mono text-[12px] uppercase tracking-[0.12em] text-white/50">{drillSourceLine(drill)} · {drillMinutes(run ?? drill)} min</p>
-        <p className="text-[16px] leading-normal text-white/70">{drill.blurb}</p>
-        {drill.source.adapted && <p className="text-[13px] text-white/55">On camera: {drill.source.adapted}</p>}
+        <p className="font-mono text-[12px] uppercase tracking-[0.12em] text-fel-white-50">{drillSourceLine(drill)} · {drillMinutes(run ?? drill)} min</p>
+        <p className="text-[16px] leading-normal text-fel-white-70">{drill.blurb}</p>
+        {drill.source.adapted && <p className="text-[13px] text-fel-white-55">On camera: {drill.source.adapted}</p>}
       </header>
       {a.gate !== 'open' && <Note access={access} />}
-      {a.gate === 'trimmed' && <p className="text-[13px] text-white/60" data-drill-held-phases>Left out today: {a.heldPhases.join(', ')}.</p>}
+      {a.gate === 'trimmed' && <p className="text-[13px] text-fel-white-60" data-drill-held-phases>Left out today: {a.heldPhases.join(', ')}.</p>}
       {a.gate !== 'open' && <LandingUnlock access={access} live={unlockLive} />}
       <ol className="space-y-1.5" data-drill-phases>
         {(run ?? drill).phases.map((p) => (
-          <li key={p.id} className="rounded-xl bg-white/[0.03] px-3 py-2 text-[13px] text-white/75">
+          <li key={p.id} className="rounded-xl bg-white/[0.03] px-3 py-2 text-[13px] text-fel-white-75">
             <span className="font-bold text-white">{p.name}</span> · {Math.round(p.durationSec / 6) / 10} min{p.presence === 'free' ? ' · rest' : ''}
-            <span className="block text-white/55">{p.cue}</span>
+            <span className="block text-fel-white-55">{p.cue}</span>
           </li>
         ))}
       </ol>
@@ -170,7 +170,7 @@ function DrillPage({ id, access, lessons, unlockLive }: { id: string; access: Dr
           <Camera aria-hidden className="h-4 w-4" /> Start with the camera
         </button>
       ) : null}
-      <p className="text-[16px] text-white/50">{CAMERA_LINE}</p>
+      <p className="text-[16px] text-fel-white-50">{CAMERA_LINE}</p>
       <DrillDemo drill={drill} />
       <BookWords lessons={lessons} chapterHref={drillChapterHref(drill)} />
     </article>
@@ -201,7 +201,7 @@ export function DrillsApp({ access, drillId, lessons, dobYear, unlockLive, shelf
   if (access.stopped) {
     return (
       <div className="space-y-3 rounded-xl border border-amber-300/25 p-6 text-center" data-drill-hard-stop>
-        <p className="text-[16px] text-white/75">{HARD_STOP_LINE}</p>
+        <p className="text-[16px] text-fel-white-75">{HARD_STOP_LINE}</p>
         <Link href="/play/mirror" className="inline-block rounded-lg bg-white/10 px-4 py-2 text-xs font-semibold text-white/85">Go to the Mirror</Link>
       </div>
     );

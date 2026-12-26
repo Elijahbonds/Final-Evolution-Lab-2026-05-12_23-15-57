@@ -66,12 +66,12 @@ export function BulkInvite({ onDone }: { onDone?: () => void }) {
   };
 
   return (
-    <div className="mt-5 space-y-4 border-t border-white/10 pt-4">
+    <div className="mt-5 space-y-4 border-t border-fel-wire-10 pt-4">
       <div>
         <div className="flex items-center gap-2 text-[12px] uppercase tracking-wider text-fel-dim"><Mail className="h-3.5 w-3.5" /> Email an invite</div>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name (optional)" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white" />
-          <input value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void one(); }} placeholder="athlete@email.com" type="email" inputMode="email" autoComplete="off" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white" data-email-invite />
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name (optional)" className="min-w-0 flex-1 rounded-lg border border-fel-wire-10 bg-fel-wash-5 px-2 py-1.5 text-sm text-white" />
+          <input value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void one(); }} placeholder="athlete@email.com" type="email" inputMode="email" autoComplete="off" className="min-w-0 flex-1 rounded-lg border border-fel-wire-10 bg-fel-wash-5 px-2 py-1.5 text-sm text-white" data-email-invite />
           <button onClick={() => void one()} disabled={!!busy || !email.trim()} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-fel-cyan px-3 py-1.5 text-xs font-bold text-fel-bg disabled:opacity-50">
             {busy === 'one' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />} Send
           </button>
@@ -82,11 +82,11 @@ export function BulkInvite({ onDone }: { onDone?: () => void }) {
         <div className="flex items-center gap-2 text-[12px] uppercase tracking-wider text-fel-dim"><Users className="h-3.5 w-3.5" /> Add a team</div>
         <p className="mt-1 text-xs text-fel-dim">Paste one athlete per line (name, email — or just a name), or upload a CSV. Everyone gets their own code.</p>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} placeholder={'Sam Lee, sam@email.com\nRia Khan\nName,Email (a CSV header works too)'}
-          className="mt-2 w-full rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 font-mono text-xs text-white" data-bulk-text />
+          className="mt-2 w-full rounded-lg border border-fel-wire-10 bg-fel-wash-5 px-2 py-1.5 font-mono text-xs text-white" data-bulk-text />
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <input ref={file} type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" className="hidden" onChange={(e) => void readFile(e.target.files?.[0])} />
-          <button onClick={() => file.current?.click()} className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-xs text-white/80"><FileUp className="h-3.5 w-3.5" /> CSV file</button>
-          <label className="inline-flex items-center gap-1.5 text-xs text-white/60"><input type="checkbox" checked={send} onChange={(e) => setSend(e.target.checked)} /> Email the ones with an address</label>
+          <button onClick={() => file.current?.click()} className="inline-flex items-center gap-1.5 rounded-lg border border-fel-wire-15 px-3 py-1.5 text-xs text-fel-white-80"><FileUp className="h-3.5 w-3.5" /> CSV file</button>
+          <label className="inline-flex items-center gap-1.5 text-xs text-fel-white-60"><input type="checkbox" checked={send} onChange={(e) => setSend(e.target.checked)} /> Email the ones with an address</label>
           <button onClick={() => void post('team', { text, send })} disabled={!!busy || !text.trim()} className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-fel-cyan px-3 py-1.5 text-xs font-bold text-fel-bg disabled:opacity-50" data-bulk-submit>
             {busy === 'team' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Users className="h-3.5 w-3.5" />} Make invites
           </button>
@@ -94,12 +94,12 @@ export function BulkInvite({ onDone }: { onDone?: () => void }) {
       </div>
 
       {result && (
-        <div className="rounded-xl border border-white/10 bg-black/30 p-3" data-invite-sheet>
+        <div className="rounded-xl border border-fel-wire-10 bg-fel-backdrop-30 p-3" data-invite-sheet>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-white/70">{result.sheet.length} invite{result.sheet.length === 1 ? '' : 's'} made{result.duplicates ? ` · ${result.duplicates} duplicate${result.duplicates === 1 ? '' : 's'} skipped` : ''}{result.email.requested && !result.email.on ? ' · email is off: hand out the codes' : ''}</span>
+            <span className="text-xs text-fel-white-70">{result.sheet.length} invite{result.sheet.length === 1 ? '' : 's'} made{result.duplicates ? ` · ${result.duplicates} duplicate${result.duplicates === 1 ? '' : 's'} skipped` : ''}{result.email.requested && !result.email.on ? ' · email is off: hand out the codes' : ''}</span>
             <span className="ml-auto flex gap-1">
-              <button onClick={() => void copySheet()} title="Copy the sheet" className="rounded-md border border-white/15 p-1.5 text-white/70"><Copy className="h-3.5 w-3.5" /></button>
-              <button onClick={() => window.print()} title="Print the sheet" className="rounded-md border border-white/15 p-1.5 text-white/70"><Printer className="h-3.5 w-3.5" /></button>
+              <button onClick={() => void copySheet()} title="Copy the sheet" className="rounded-md border border-fel-wire-15 p-1.5 text-fel-white-70"><Copy className="h-3.5 w-3.5" /></button>
+              <button onClick={() => window.print()} title="Print the sheet" className="rounded-md border border-fel-wire-15 p-1.5 text-fel-white-70"><Printer className="h-3.5 w-3.5" /></button>
             </span>
           </div>
           <p className="mt-1 text-[12px] text-fel-dim">Athletes type their code at {JOIN_BY_CODE_PATH}, or open their own link.</p>

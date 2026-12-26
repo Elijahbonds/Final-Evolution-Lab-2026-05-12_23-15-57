@@ -153,7 +153,7 @@ export function CardsView() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Title>CREATOR CARDS</Title>
-          <p className="text-sm text-white/65">
+          <p className="text-sm text-fel-white-65">
             Earn Lab Credits by training, then unlock drills, challenges &amp; cosmetics.
           </p>
         </div>
@@ -167,7 +167,7 @@ export function CardsView() {
       {ownedCards.length > 0 && (
         <section className="mt-8">
           <h2 className="fel-heading text-xl font-bold text-white">YOUR INVENTORY</h2>
-          <p className="text-xs text-white/60">Unlocked from the catalog. Launch or equip below.</p>
+          <p className="text-xs text-fel-white-60">Unlocked from the catalog. Launch or equip below.</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {ownedCards.map((card) => {
               const meta = TYPE_META[card.type];
@@ -195,7 +195,7 @@ export function CardsView() {
                       <h3 className="fel-heading text-[20px] font-bold leading-tight text-white">
                         {card.title}
                       </h3>
-                      <span className="font-mono text-[12px] uppercase tracking-wider text-white/60">
+                      <span className="font-mono text-[12px] uppercase tracking-wider text-fel-white-60">
                         {meta.label}
                       </span>
                     </div>
@@ -255,7 +255,7 @@ export function CardsView() {
       {/* ---- Storefront (all catalog) ---- */}
       <section className="mt-10">
         <h2 className="fel-heading text-xl font-bold text-white">STOREFRONT</h2>
-        <p className="text-xs text-white/60">Cards made by FEL. Your balance is kept on our side, not on this device.</p>
+        <p className="text-xs text-fel-white-60">Cards made by FEL. Your balance is kept on our side, not on this device.</p>
         <div className="mt-4 space-y-8">
           {TYPE_ORDER.map((type) => {
             const cards = CARD_CATALOG.filter((c) => c.type === type);
@@ -265,7 +265,7 @@ export function CardsView() {
               <div key={type}>
                 <div className="mb-3 flex items-center gap-2">
                   <meta.icon className="h-4 w-4" style={{ color: meta.accent }} />
-                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/60">
+                  <h3 className="font-mono text-xs uppercase tracking-widest text-fel-white-60">
                     {meta.label}s
                   </h3>
                 </div>
@@ -280,7 +280,7 @@ export function CardsView() {
                         initial={{ opacity: 0, y: 16 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.04 * i }}
-                        className="fel-card flex flex-col rounded-xl p-5 transition-all hover:border-white/20"
+                        className="fel-card flex flex-col rounded-xl p-5 transition-all hover:border-fel-wire-20"
                         style={{ borderTop: `2px solid ${meta.accent}` }}
                       >
                         <div className="flex items-center gap-3">
@@ -297,7 +297,7 @@ export function CardsView() {
                             <h3 className="fel-heading text-[20px] font-bold leading-tight text-white">
                               {card.title}
                             </h3>
-                            <span className="font-mono text-[12px] uppercase tracking-wider text-white/60">
+                            <span className="font-mono text-[12px] uppercase tracking-wider text-fel-white-60">
                               {card.heroMode === 'dunking' ? 'Dunking' : 'Karate'}
                             </span>
                           </div>
@@ -313,7 +313,7 @@ export function CardsView() {
                               ? 'cursor-default bg-fel-emerald/15 text-[#00FF9D]'
                               : canAfford
                                 ? 'bg-fel-cyan text-black hover:bg-fel-cyan/85 hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]'
-                                : 'cursor-not-allowed bg-white/10 text-white/50'
+                                : 'cursor-not-allowed bg-fel-wash-10 text-fel-white-50'
                           }`}
                         >
                           {busy === card.id ? (

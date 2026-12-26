@@ -68,7 +68,7 @@ export function StampShelf({ project, selectionCount, onPlace, onSave, onRename,
         {mine.map((s) => (
           <StampRow key={s.id} s={s} onPlace={() => onPlace(s)}>
             <span className="w-24"><TextField label={`Rename ${s.name}`} value={s.name} onChange={(v) => onRename(s.id, v)} onDone={onDone} /></span>
-            <button type="button" onClick={() => onRemove(s.id)} title={`Delete the stamp ${s.name} (placed copies stay)`} aria-label={`Delete stamp ${s.name}`} className="rounded p-1 hover:bg-white/5">
+            <button type="button" onClick={() => onRemove(s.id)} title={`Delete the stamp ${s.name} (placed copies stay)`} aria-label={`Delete stamp ${s.name}`} className="rounded p-1 hover:bg-fel-wash-5">
               <Trash2 className="h-3.5 w-3.5" style={{ color: C.crimson }} />
             </button>
           </StampRow>

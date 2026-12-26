@@ -109,13 +109,13 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
   const stageShown = has3d && stageOpened && (tab === 'muscles' || (tab === 'demo' && !!clip));
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-fel-surface" data-testid="library-demo">
+    <div className="overflow-hidden rounded-xl border border-fel-wire-10 bg-fel-surface" data-testid="library-demo">
       <div role="tablist" aria-label="Ways to see this exercise" className="flex border-b border-white/[0.08]">
         {tabs.map((t) => {
           const Icon = ICON[t];
           return (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => choose(t)} data-testid={`demo-tab-${t}`}
-              className={`flex min-h-[40px] flex-1 items-center justify-center gap-1.5 text-[12px] font-bold tracking-wide transition-colors ${tab === t ? 'bg-white/[0.06] text-[#00E5FF]' : 'text-white/60 hover:text-white/80'}`}>
+              className={`flex min-h-[40px] flex-1 items-center justify-center gap-1.5 text-[12px] font-bold tracking-wide transition-colors ${tab === t ? 'bg-white/[0.06] text-[#00E5FF]' : 'text-fel-white-60 hover:text-fel-white-80'}`}>
               <Icon className="h-3.5 w-3.5" aria-hidden />{DEMO_TAB_LABEL[t]}
             </button>
           );
@@ -133,12 +133,12 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
             <StagePreview entry={entry} view={stageView} legend={legend} secondary={secondary} state={stageState} cuesShown={cuesShown} />
           </div>
           {tab === 'demo' && stageState === 'ready' && (
-            <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[12px] font-bold tracking-wider text-fel-cyan">
+            <span className="pointer-events-none absolute left-2 top-2 rounded bg-fel-backdrop-60 px-2 py-0.5 text-[12px] font-bold tracking-wider text-fel-cyan">
               YOUR ATHLETE{entry.avatarHold != null ? ' · HOLD' : ''}
             </span>
           )}
           {tab === 'demo' && stageState === 'ready' && isBallClip(clip) && (
-            <span className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[12px] text-white/70" data-testid="ball-note">The ball isn&apos;t drawn here.</span>
+            <span className="pointer-events-none absolute bottom-2 left-2 rounded bg-fel-backdrop-60 px-2 py-0.5 text-[12px] text-fel-white-70" data-testid="ball-note">The ball isn&apos;t drawn here.</span>
           )}
           {layer && tab === 'muscles' && clip && entry.avatarHold == null && stageState === 'ready' && (
             <div className="absolute bottom-2 right-2 flex overflow-hidden rounded-lg border border-fel-line bg-fel-bg/60 text-[12px] font-bold" role="group" aria-label="Speed" data-testid="muscle-speed">
@@ -162,10 +162,10 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
             <span className={`pointer-events-none absolute bottom-2 left-2 rounded bg-fel-bg/60 px-2 py-0.5 text-[12px] font-bold ${phase === 'work' ? 'text-fel-gold' : 'text-fel-dim'}`} data-testid="muscle-phase">{PHASE_LABEL[phase]}</span>
           )}
           {tab === 'muscles' && (
-            <div className="absolute right-2 top-2 flex overflow-hidden rounded-lg border border-white/15 bg-black/60 text-[12px] font-bold" role="group" aria-label="Which side of the body">
+            <div className="absolute right-2 top-2 flex overflow-hidden rounded-lg border border-fel-wire-15 bg-fel-backdrop-60 text-[12px] font-bold" role="group" aria-label="Which side of the body">
               {(['front', 'back'] as const).map((s) => (
                 <button key={s} onClick={() => setSide(s)} aria-pressed={side === s} data-testid={`side-${s}`}
-                  className={`min-h-[34px] px-3 ${side === s ? 'bg-white/15 text-white' : 'text-white/55'}`}>
+                  className={`min-h-[34px] px-3 ${side === s ? 'bg-fel-wash-15 text-white' : 'text-fel-white-55'}`}>
                   {s === 'front' ? 'Front' : 'Back'}
                 </button>
               ))}
@@ -179,8 +179,8 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
           <div className="flex items-center gap-3 rounded-xl bg-[#16161a] p-4">
             <Dumbbell className="h-8 w-8 shrink-0 text-white/50" aria-hidden />
             <div className="min-w-0 space-y-1">
-              <p className="text-[12px] text-white/55">{threeDisabled ? '3D is off on this device.' : cuesShown ? 'No 3D demo for this one yet.' : 'No 3D demo for this one yet. Follow the cues:'}</p>
-              {!cuesShown && <ul className="space-y-0.5 text-[13px] text-white/85">{entry.cues.slice(0, 2).map((c) => <li key={c}>{c}</li>)}</ul>}
+              <p className="text-[12px] text-fel-white-55">{threeDisabled ? '3D is off on this device.' : cuesShown ? 'No 3D demo for this one yet.' : 'No 3D demo for this one yet. Follow the cues:'}</p>
+              {!cuesShown && <ul className="space-y-0.5 text-[13px] text-fel-white-85">{entry.cues.slice(0, 2).map((c) => <li key={c}>{c}</li>)}</ul>}
             </div>
           </div>
         </div>
@@ -188,13 +188,13 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
 
       {tab === 'muscles' && (
         <div className="space-y-2 p-3" data-testid="muscle-legend">
-          {!has3d && <p className="text-[12px] text-white/50">3D is off on this device. The muscles this works:</p>}
+          {!has3d && <p className="text-[12px] text-fel-white-50">3D is off on this device. The muscles this works:</p>}
           <ul className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-2">
             {legend.map((m) => (
               <li key={m.id} className="flex items-center gap-2 text-[12px]">
                 <span aria-hidden className="h-3 w-3 shrink-0 rounded-sm border border-black/40" style={{ background: m.tier === 'primary' ? ANATOMY_PALETTE.primary : secondary }} />
-                <span className={m.tier === 'primary' ? 'text-white' : 'text-white/70'}>{m.label}</span>
-                <span className="text-[12px] uppercase tracking-wide text-white/50">{m.tier === 'primary' ? 'Main' : 'Also'}{m.view !== 'both' && m.view !== side ? ` · ${m.view}` : ''}</span>
+                <span className={m.tier === 'primary' ? 'text-white' : 'text-fel-white-70'}>{m.label}</span>
+                <span className="text-[12px] uppercase tracking-wide text-fel-white-50">{m.tier === 'primary' ? 'Main' : 'Also'}{m.view !== 'both' && m.view !== side ? ` · ${m.view}` : ''}</span>
               </li>
             ))}
           </ul>
@@ -215,13 +215,13 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
       {tab === 'cues' && (
         <div className="space-y-3 p-4" data-testid="demo-cues">
           <div>
-            <h5 className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-white/50">Think about</h5>
+            <h5 className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-fel-white-50">Think about</h5>
             <ul className="space-y-1.5 text-[15px] leading-snug text-white">{entry.cues.map((c) => <li key={c}>{c}</li>)}</ul>
           </div>
           {entry.faults.length > 0 && (
             <div>
-              <h5 className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-white/50">Watch for</h5>
-              <ul className="space-y-1 text-[13px] text-white/75">{entry.faults.slice(0, 2).map((f) => <li key={f.fault}>{f.fault}. <span className="text-fel-cyan/85">{f.fix}</span></li>)}</ul>
+              <h5 className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-fel-white-50">Watch for</h5>
+              <ul className="space-y-1 text-[13px] text-fel-white-75">{entry.faults.slice(0, 2).map((f) => <li key={f.fault}>{f.fault}. <span className="text-fel-cyan/85">{f.fix}</span></li>)}</ul>
             </div>
           )}
         </div>
@@ -234,7 +234,7 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
             <video src={video.src} className="h-full w-full" autoPlay muted loop playsInline preload="metadata" title={`${entry.name} video`} />
           </div>
         ) : (
-          <a href={video.href} target="_blank" rel="noreferrer noopener" className="flex min-h-12 items-center justify-center gap-2 bg-[#16161a] px-4 text-sm text-white/70" data-video-outbound>
+          <a href={video.href} target="_blank" rel="noreferrer noopener" className="flex min-h-12 items-center justify-center gap-2 bg-[#16161a] px-4 text-sm text-fel-white-70" data-video-outbound>
             <Play className="h-5 w-5 text-[#FF3366]" aria-hidden /> Coach video on YouTube (opens outside FEL)
           </a>
         )
@@ -257,20 +257,20 @@ function StagePreview({ entry, view, legend, secondary, state, cuesShown }: {
       className={`absolute inset-0 flex flex-col justify-center gap-3 overflow-hidden px-5 py-4 transition-opacity duration-300 ${shown ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
       {view === 'demo' ? (cuesShown ? null :
         <div>
-          <h5 className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-white/50">Think about</h5>
-          <ul className="space-y-1 text-[14px] leading-snug text-white/90">{entry.cues.slice(0, 3).map((c) => <li key={c}>{c}</li>)}</ul>
+          <h5 className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-fel-white-50">Think about</h5>
+          <ul className="space-y-1 text-[14px] leading-snug text-fel-white-90">{entry.cues.slice(0, 3).map((c) => <li key={c}>{c}</li>)}</ul>
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-[12px] font-semibold uppercase tracking-wide text-white/50">Main</p>
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-fel-white-50">Main</p>
           <ul className="flex flex-wrap gap-1.5">{main.map((m) => <li key={m.id} className="flex items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 text-[12px] text-white"><span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ background: ANATOMY_PALETTE.primary }} />{m.label}</li>)}</ul>
           {also.length > 0 && <>
-            <p className="text-[12px] font-semibold uppercase tracking-wide text-white/50">Also</p>
-            <ul className="flex flex-wrap gap-1.5">{also.map((m) => <li key={m.id} className="flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2.5 py-1 text-[12px] text-white/75"><span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ background: secondary }} />{m.label}</li>)}</ul>
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-fel-white-50">Also</p>
+            <ul className="flex flex-wrap gap-1.5">{also.map((m) => <li key={m.id} className="flex items-center gap-1.5 rounded-full bg-white/[0.04] px-2.5 py-1 text-[12px] text-fel-white-75"><span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ background: secondary }} />{m.label}</li>)}</ul>
           </>}
         </div>
       )}
-      <p className="text-[12px] text-white/55" role="status">{state === 'failed' ? 'Couldn’t load 3D on this device.' : 'Loading your athlete…'}</p>
+      <p className="text-[12px] text-fel-white-55" role="status">{state === 'failed' ? 'Couldn’t load 3D on this device.' : 'Loading your athlete…'}</p>
     </div>
   );
 }

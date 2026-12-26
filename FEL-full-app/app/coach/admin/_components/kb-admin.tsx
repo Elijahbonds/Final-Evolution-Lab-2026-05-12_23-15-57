@@ -101,14 +101,14 @@ export function KBAdmin() {
         <BookOpen className="h-7 w-7 text-fel-violet" />
         <div>
           <Title>EXERCISE KNOWLEDGE BASE</Title>
-          <p className="text-sm text-white/50">Author exercises for the Bonds Bounce Blueprint curriculum.</p>
+          <p className="text-sm text-fel-white-50">Author exercises for the Bonds Bounce Blueprint curriculum.</p>
         </div>
       </div>
 
       {/* Stats bar */}
-      <div className="mt-4 flex flex-wrap gap-4 rounded-xl bg-white/5 px-4 py-3">
-        <span className="font-mono text-xs text-white/60">{cats.length} categories</span>
-        <span className="font-mono text-xs text-white/60">{exercises.length} exercises</span>
+      <div className="mt-4 flex flex-wrap gap-4 rounded-xl bg-fel-wash-5 px-4 py-3">
+        <span className="font-mono text-xs text-fel-white-60">{cats.length} categories</span>
+        <span className="font-mono text-xs text-fel-white-60">{exercises.length} exercises</span>
         <span className="font-mono text-xs text-fel-emerald">{exercises.filter(e => e.published).length} published</span>
         <span className="font-mono text-xs text-fel-dim">{exercises.filter(e => e.videoUrl).length} with video</span>
       </div>
@@ -121,7 +121,7 @@ export function KBAdmin() {
           onChange={e => setNewCatName(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && addCategory()}
           placeholder="New category name…"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/50 focus:border-fel-violet/50 focus:outline-none"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-fel-wire-10 bg-fel-wash-5 px-3 py-2 text-sm text-white placeholder:text-fel-white-50 focus:border-fel-violet/50 focus:outline-none"
         />
         <button onClick={addCategory} className="flex min-h-11 items-center gap-1.5 rounded-lg bg-fel-violet px-4 py-2 text-sm font-bold text-black transition hover:bg-fel-violet/80">
           <FolderPlus className="h-4 w-4" /> Add Category
@@ -133,12 +133,12 @@ export function KBAdmin() {
         const catExercises = exercises.filter(e => e.categoryId === cat.id);
         return (
           <section key={cat.id} className="mt-6">
-            <div className="flex items-center justify-between rounded-t-xl border border-white/10 bg-white/5 px-4 py-3">
+            <div className="flex items-center justify-between rounded-t-xl border border-fel-wire-10 bg-fel-wash-5 px-4 py-3">
               <div>
                 <h2 className="fel-heading text-lg font-bold text-white">{cat.name}</h2>
                 <p className="text-xs text-fel-dim">{catExercises.length} exercises · {cat.description || 'No description'}</p>
               </div>
-              <button onClick={() => addExercise(cat.id)} className="flex items-center gap-1 rounded-md border border-white/15 px-3 py-1.5 text-xs font-bold text-white/70 transition hover:border-fel-cyan/50 hover:text-fel-cyan">
+              <button onClick={() => addExercise(cat.id)} className="flex items-center gap-1 rounded-md border border-fel-wire-15 px-3 py-1.5 text-xs font-bold text-fel-white-70 transition hover:border-fel-cyan/50 hover:text-fel-cyan">
                 <Plus className="h-3.5 w-3.5" /> Exercise
               </button>
             </div>
@@ -147,18 +147,18 @@ export function KBAdmin() {
               {catExercises.map(ex => {
                 const isOpen = openEx === ex.id;
                 return (
-                  <div key={ex.id} className="border border-t-0 border-white/10 bg-[#0a0a0a]">
-                    <button onClick={() => setOpenEx(isOpen ? null : ex.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-white/5">
+                  <div key={ex.id} className="border border-t-0 border-fel-wire-10 bg-[#0a0a0a]">
+                    <button onClick={() => setOpenEx(isOpen ? null : ex.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-fel-wash-5">
                       {isOpen ? <ChevronDown className="h-4 w-4 text-white/50" /> : <ChevronRight className="h-4 w-4 text-white/50" />}
                       <Dumbbell className="h-4 w-4 text-fel-cyan" />
-                      <span className="flex-1 text-sm font-medium text-white/85">{ex.name || 'Untitled'}</span>
+                      <span className="flex-1 text-sm font-medium text-fel-white-85">{ex.name || 'Untitled'}</span>
                       {ex.videoUrl && <Video className="h-3.5 w-3.5 text-fel-gold" />}
                       {ex.published ? <Eye className="h-3.5 w-3.5 text-fel-emerald" /> : <EyeOff className="h-3.5 w-3.5 text-fel-quiet" />}
                       <span className="font-mono text-[12px] text-fel-quiet">Ph{ex.phase} Ch{ex.chapter}</span>
                     </button>
 
                     {isOpen && (
-                      <div className="border-t border-white/5 px-4 py-4 space-y-4">
+                      <div className="border-t border-fel-wire-5 px-4 py-4 space-y-4">
                         <div className="grid gap-3 sm:grid-cols-2">
                           <Field label="Exercise Name" value={ex.name} onChange={v => updateLocal(ex.id, 'name', v)} />
                           <Field label="Slug" value={ex.slug} onChange={v => updateLocal(ex.id, 'slug', v)} />
@@ -188,7 +188,7 @@ export function KBAdmin() {
                           <a href={ex.videoUrl} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center text-sm text-fel-cyan underline">YouTube link (opens outside FEL; never embedded)</a>
                         )}
                         <div className="flex items-center gap-4">
-                          <label className="flex items-center gap-2 text-sm text-white/70">
+                          <label className="flex items-center gap-2 text-sm text-fel-white-70">
                             <input type="checkbox" checked={ex.published} onChange={e => updateLocal(ex.id, 'published', e.target.checked)} className="accent-fel-emerald" />
                             Published (visible to learners)
                           </label>
@@ -224,7 +224,7 @@ function Field({ label, value, onChange, placeholder, className }: { label: stri
   return (
     <div className={className}>
       <label className="mb-1 block text-[12px] font-bold uppercase tracking-wider text-fel-dim">{label}</label>
-      <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white placeholder:text-white/50 focus:border-fel-cyan/50 focus:outline-none" />
+      <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-md border border-fel-wire-10 bg-fel-wash-5 px-3 py-1.5 text-sm text-white placeholder:text-fel-white-50 focus:border-fel-cyan/50 focus:outline-none" />
     </div>
   );
 }
@@ -232,7 +232,7 @@ function TextArea({ label, value, onChange, rows }: { label: string; value: stri
   return (
     <div>
       <label className="mb-1 block text-[12px] font-bold uppercase tracking-wider text-fel-dim">{label}</label>
-      <textarea value={value} onChange={e => onChange(e.target.value)} rows={rows} className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/50 focus:border-fel-cyan/50 focus:outline-none" />
+      <textarea value={value} onChange={e => onChange(e.target.value)} rows={rows} className="w-full rounded-md border border-fel-wire-10 bg-fel-wash-5 px-3 py-2 text-sm text-white placeholder:text-fel-white-50 focus:border-fel-cyan/50 focus:outline-none" />
     </div>
   );
 }
@@ -240,7 +240,7 @@ function Select({ label, value, options, onChange }: { label: string; value: str
   return (
     <div>
       <label className="mb-1 block text-[12px] font-bold uppercase tracking-wider text-fel-dim">{label}</label>
-      <select value={value} onChange={e => onChange(e.target.value)} className="w-full rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white focus:border-fel-cyan/50 focus:outline-none">
+      <select value={value} onChange={e => onChange(e.target.value)} className="w-full rounded-md border border-fel-wire-10 bg-fel-wash-5 px-3 py-1.5 text-sm text-white focus:border-fel-cyan/50 focus:outline-none">
         {options.map(o => <option key={o.v} value={o.v} className="bg-[#111]">{o.l}</option>)}
       </select>
     </div>

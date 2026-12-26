@@ -157,20 +157,20 @@ export function FaceScanCapture({
   }, [analyzeSource]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0b0b0f] p-5 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-fel-backdrop-80 p-4" role="dialog" aria-modal="true">
+      <div className="w-full max-w-md rounded-2xl border border-fel-wire-10 bg-[#0b0b0f] p-5 shadow-2xl">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-lg font-bold text-white">Scan My Face</h3>
-          <button onClick={() => { stopCamera(); onClose(); }} className="rounded-lg px-2 py-1 text-sm text-white/60 hover:bg-white/10">Close</button>
+          <button onClick={() => { stopCamera(); onClose(); }} className="rounded-lg px-2 py-1 text-sm text-fel-white-60 hover:bg-fel-wash-10">Close</button>
         </div>
-        <p className="mb-4 text-xs leading-relaxed text-white/50">
+        <p className="mb-4 text-xs leading-relaxed text-fel-white-50">
           Everything runs in your browser — your photo is never uploaded. We only derive avatar options (face shape, eyes, nose, skin tone) and save those.
         </p>
 
         <div className="relative mb-4 aspect-square w-full overflow-hidden rounded-xl bg-black">
           <video ref={videoRef} playsInline muted className="h-full w-full object-cover" style={{ display: status === 'camera' ? 'block' : 'none' }} />
           {status !== 'camera' && (
-            <div className="absolute inset-0 flex items-center justify-center text-center text-sm text-white/50">
+            <div className="absolute inset-0 flex items-center justify-center text-center text-sm text-fel-white-50">
               {status === 'loading-model' ? 'Loading face model…'
                 : status === 'analyzing' ? 'Analyzing…'
                 : status === 'error' ? '—'
@@ -195,7 +195,7 @@ export function FaceScanCapture({
             </button>
           )}
           <button onClick={() => fileInputRef.current?.click()} disabled={status === 'analyzing'}
-            className="w-full rounded-xl border border-white/15 py-2.5 text-sm font-semibold text-white transition hover:bg-white/5 disabled:opacity-60">
+            className="w-full rounded-xl border border-fel-wire-15 py-2.5 text-sm font-semibold text-white transition hover:bg-fel-wash-5 disabled:opacity-60">
             Use a Photo
           </button>
           <input ref={fileInputRef} type="file" accept="image/*" className="hidden"

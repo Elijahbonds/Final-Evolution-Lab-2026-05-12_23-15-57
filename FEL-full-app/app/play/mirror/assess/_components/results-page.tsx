@@ -37,7 +37,7 @@ export function ResultsPage({ trainWithElijahHref = null, offer = null }: { trai
   };
   return (
     <ScreenFrame back={SCREEN_HOME}>
-      {state === 'reading' ? <StepCard testId="reading"><p className="text-white/60">Reading your results…</p></StepCard> : null}
+      {state === 'reading' ? <StepCard testId="reading"><p className="text-fel-white-60">Reading your results…</p></StepCard> : null}
       {state === 'none' ? <NotSavedCard /> : null}
       {typeof state === 'object' ? <ResultsView summary={state.summary} age={state.age} onClear={clear} onRunAgain={() => router.replace(ASSESS_PATH)} trainWithElijahHref={trainWithElijahHref} replay={replay} offer={offer} /> : null}
     </ScreenFrame>

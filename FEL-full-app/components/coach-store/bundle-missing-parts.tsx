@@ -34,14 +34,14 @@ export function BundleMissingParts({
 }) {
   const allOwned = missing.length === 0;
   return (
-    <section aria-labelledby="bundle-missing-parts-heading" className="space-y-3 rounded-xl border border-white/20 p-4">
+    <section aria-labelledby="bundle-missing-parts-heading" className="space-y-3 rounded-xl border border-fel-wire-20 p-4">
       <h2 id="bundle-missing-parts-heading" className="text-base font-bold text-white">
         {allOwned ? 'You already own every part of this bundle' : 'You already own part of this bundle'}
       </h2>
-      {allOwned ? null : <p className="text-sm text-white/80">Buy the parts you don&apos;t have yet:</p>}
+      {allOwned ? null : <p className="text-sm text-fel-white-80">Buy the parts you don&apos;t have yet:</p>}
       <ul className="space-y-2">
         {owned.map((part) => (
-          <li key={part.key} className="text-sm text-white/70">
+          <li key={part.key} className="text-sm text-fel-white-70">
             {part.title ?? part.key} — <span>Owned</span>
           </li>
         ))}
@@ -70,7 +70,7 @@ export function BundleMissingParts({
                     {busy ? 'Starting…' : 'Buy'}
                   </button>
                 ) : (
-                  <span className="text-xs text-white/50">Not available</span>
+                  <span className="text-xs text-fel-white-50">Not available</span>
                 )}
               </div>
               {error ? <p role="alert" className="text-xs text-red-300">{error}</p> : null}

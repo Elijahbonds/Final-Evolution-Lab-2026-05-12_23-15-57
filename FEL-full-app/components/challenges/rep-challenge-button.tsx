@@ -42,7 +42,7 @@ export function RepChallengeButton({ metric, label, canShowName }: { metric: Rep
         <Ruler className="h-4 w-4" aria-hidden /> {state.s === 'busy' ? 'MAKING…' : label}
       </button>
       {canShowName && state.s !== 'sent' && (
-        <label className="mt-2 flex items-center justify-center gap-2 text-xs text-white/55">
+        <label className="mt-2 flex items-center justify-center gap-2 text-xs text-fel-white-55">
           <input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)} /> Put my first name on it
         </label>
       )}
@@ -50,7 +50,7 @@ export function RepChallengeButton({ metric, label, canShowName }: { metric: Rep
         <p className="mt-2 flex items-start gap-2 break-all font-mono text-[12px] text-fel-emerald"><Check className="h-4 w-4 shrink-0" aria-hidden /> {state.url}</p>
       )}
       {state.s === 'line' && (
-        <p className="mt-2 text-xs text-white/60" role="status">{state.line} {state.href && <Link href={state.href} className="text-fel-cyan underline">Go</Link>}</p>
+        <p className="mt-2 text-xs text-fel-white-60" role="status">{state.line} {state.href && <Link href={state.href} className="text-fel-cyan underline">Go</Link>}</p>
       )}
     </div>
   );

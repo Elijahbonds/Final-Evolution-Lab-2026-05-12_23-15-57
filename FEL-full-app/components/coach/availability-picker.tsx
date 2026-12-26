@@ -49,7 +49,7 @@ export function AvailabilityPicker({ clientId, value, onSaved }: { clientId: str
           aria-pressed={value.status === s}
           title={AVAILABILITY_LABEL[s].coach}
           onClick={() => save(s, s === 'full' ? '' : returnBy)}
-          className={`rounded-md border px-2 py-0.5 text-[12px] ${value.status === s ? TONE[s] : 'border-white/10 text-white/50'}`}
+          className={`rounded-md border px-2 py-0.5 text-[12px] ${value.status === s ? TONE[s] : 'border-fel-wire-10 text-white/50'}`}
         >
           {AVAILABILITY_LABEL[s].short}
         </button>
@@ -64,7 +64,7 @@ export function AvailabilityPicker({ clientId, value, onSaved }: { clientId: str
             value={returnBy}
             disabled={busy}
             onChange={(e) => { setReturnBy(e.target.value); void save(value.status, e.target.value); }}
-            className="rounded bg-white/5 border border-white/10 px-1 py-0.5 text-white"
+            className="rounded bg-fel-wash-5 border border-fel-wire-10 px-1 py-0.5 text-white"
           />
         </label>
       )}

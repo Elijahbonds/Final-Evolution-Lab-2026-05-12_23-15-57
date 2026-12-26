@@ -25,7 +25,7 @@ function Games({ games }: { games: CardGames }) {
             return (
               <li key={m.mode} data-mode={m.mode} className="flex items-center justify-between gap-3 py-2.5">
                 <span className="min-w-0">
-                  <span className="block truncate text-[13px] font-semibold text-white/85">{m.name}</span>
+                  <span className="block truncate text-[13px] font-semibold text-fel-white-85">{m.name}</span>
                   {m.vsLine && (
                     <span className="mt-0.5 flex items-start gap-1 text-[12px] leading-snug" style={{ color: tone }}>
                       {m.compare.trend && <Arrow aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" strokeWidth={2.4} />}
@@ -34,7 +34,7 @@ function Games({ games }: { games: CardGames }) {
                   )}
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className={`fel-heading text-[17px] font-black tabular-nums ${m.compare.thisWeek === null ? 'text-white/50' : 'text-fel-gold'}`}
+                  <span className={`fel-heading text-[17px] font-black tabular-nums ${m.compare.thisWeek === null ? 'text-fel-white-50' : 'text-fel-gold'}`}
                     aria-label={m.compare.thisWeek === null ? 'not played this week' : undefined}>
                     {m.compare.thisWeek === null ? '—' : Math.round(m.compare.thisWeek).toLocaleString('en-US')}
                   </span>

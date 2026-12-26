@@ -106,25 +106,25 @@ export function ScreenSelfReport({ screen, screenId, save = patchAnswers, asked 
   if (!questions.length && !unasked.length && !coachChecks.length) return null;
 
   return (
-    <section aria-labelledby="screen-self-report-heading" className="mt-4 rounded-2xl border border-white/8 bg-white/[0.02] p-5">
+    <section aria-labelledby="screen-self-report-heading" className="mt-4 rounded-2xl border border-fel-wire-8 bg-white/[0.02] p-5">
       {unasked.length > 0 && (
         <>
-          <h2 id="screen-self-report-heading" className="fel-heading text-[15px] font-bold text-white/80">
+          <h2 id="screen-self-report-heading" className="fel-heading text-[15px] font-bold text-fel-white-80">
             {selfChecks.map((c) => c.label).join(' · ')}
           </h2>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-white/50" data-not-reached>{SELF_REPORT_NOT_REACHED}</p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-fel-white-50" data-not-reached>{SELF_REPORT_NOT_REACHED}</p>
         </>
       )}
       {questions.length > 0 && (
         <>
-          <h2 id="screen-self-report-heading" className="fel-heading text-[15px] font-bold text-white/80">
+          <h2 id="screen-self-report-heading" className="fel-heading text-[15px] font-bold text-fel-white-80">
             {selfChecks.map((c) => c.label).join(' · ')}: your answers
           </h2>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-white/50">{SELF_REPORT_NOTE}</p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-fel-white-50">{SELF_REPORT_NOTE}</p>
           <ol className="mt-4 grid gap-4">
             {questions.map((q) => (
               <li key={q.id}>
-                <p className="text-[13.5px] leading-relaxed text-white/80">{q.text}</p>
+                <p className="text-[13.5px] leading-relaxed text-fel-white-80">{q.text}</p>
                 <div role="group" aria-label={q.text} className="mt-2 flex flex-wrap gap-2">
                   {SELF_REPORT_ANSWERS.map((a) => {
                     const on = answers[q.id] === a;
@@ -149,19 +149,19 @@ export function ScreenSelfReport({ screen, screenId, save = patchAnswers, asked 
               </li>
             ))}
           </ol>
-          <p aria-live="polite" className="mt-3 min-h-[1.25em] text-[12px] text-white/50">{SAVE_LINE[saveState]}</p>
+          <p aria-live="polite" className="mt-3 min-h-[1.25em] text-[12px] text-fel-white-50">{SAVE_LINE[saveState]}</p>
         </>
       )}
 
       {coachChecks.length > 0 && (
-        <div className={questions.length || unasked.length ? 'mt-5 border-t border-white/8 pt-4' : ''}>
+        <div className={questions.length || unasked.length ? 'mt-5 border-t border-fel-wire-8 pt-4' : ''}>
           {!questions.length && !unasked.length && <h2 id="screen-self-report-heading" className="sr-only">Checked by your coach</h2>}
-          <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-white/50">Checked by your coach</p>
+          <p className="font-mono text-[12px] font-bold uppercase tracking-[0.18em] text-fel-white-50">Checked by your coach</p>
           <ul className="mt-2 grid gap-2">
             {coachChecks.map((c) => (
-              <li key={c.id} className="rounded-xl border border-white/8 px-4 py-2.5">
-                <span className="block text-[13px] font-semibold text-white/80">{c.label}</span>
-                <span className="mt-0.5 block text-[12px] text-white/50">{COACH_CHECK_LINE}</span>
+              <li key={c.id} className="rounded-xl border border-fel-wire-8 px-4 py-2.5">
+                <span className="block text-[13px] font-semibold text-fel-white-80">{c.label}</span>
+                <span className="mt-0.5 block text-[12px] text-fel-white-50">{COACH_CHECK_LINE}</span>
               </li>
             ))}
           </ul>

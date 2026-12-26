@@ -204,7 +204,7 @@ export function SprintRunner({ base, onResult, facingMode = 'environment', onLiv
 
   return (
     <div className="space-y-3" data-sprint-runner data-sprint-phase={phase} data-sprint-taps={taps.length} {...(goAt !== null ? { 'data-sprint-go-at': String(goAt) } : {})}>
-      <div className={`relative overflow-hidden rounded-xl border border-white/10 bg-black ${live || phase === 'starting' ? '' : 'hidden'}`} style={{ aspectRatio: String(aspect) }} data-camera-box>
+      <div className={`relative overflow-hidden rounded-xl border border-fel-wire-10 bg-black ${live || phase === 'starting' ? '' : 'hidden'}`} style={{ aspectRatio: String(aspect) }} data-camera-box>
         {/* Z-P4-4: the camera picture is shown in one place only, SelfView (not mirrored: a tap lands where it looks) */}
         <SelfView mirrored={false} className="absolute inset-0 h-full w-full rounded-none" style={{ aspectRatio: 'auto' }}
           overlay={
@@ -217,7 +217,7 @@ export function SprintRunner({ base, onResult, facingMode = 'environment', onLiv
                 {dot && <circle cx={dot.x} cy={dot.y} r={0.014} fill="#FFB020" data-sprint-dot />}
               </svg>
               {/* TOOLS-EASY: the tap to make, big (the setup card's word size and amber) — it was a 14 px line */}
-              {prompt && <div className="absolute inset-x-2 top-2 rounded-2xl border border-white/15 bg-black/75 px-3 py-2 text-center text-[clamp(20px,6vw,28px)] font-black leading-tight text-[#FFB020]" data-sprint-prompt>{prompt}</div>}
+              {prompt && <div className="absolute inset-x-2 top-2 rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 px-3 py-2 text-center text-[clamp(20px,6vw,28px)] font-black leading-tight text-[#FFB020]" data-sprint-prompt>{prompt}</div>}
               {call && <div className={`absolute inset-0 flex items-center justify-center text-4xl font-black ${call === 'go' ? 'bg-[#00FF9D]/40 text-white' : 'text-white'}`} data-sprint-call={call}>{CALL_WORDS[call]}</div>}
               {phase === 'running' && !call && <div className="absolute inset-x-2 bottom-2 rounded-lg bg-black/65 px-3 py-1.5 text-center text-sm font-bold text-white" data-sprint-live>Running — the camera is watching the {base.test === 'agility' ? 'lines' : base.test === 'trace' ? 'run' : 'line'}</div>}
             </div>
@@ -236,10 +236,10 @@ export function SprintRunner({ base, onResult, facingMode = 'environment', onLiv
         <div className="flex gap-2">
           {base.test === 'gate' && (
             <button type="button" onClick={() => { setTaps([]); setUseCentre(true); }} data-sprint-centre
-              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 px-3 text-sm font-bold text-white"><Crosshair className="h-4 w-4" /> Use the center line</button>
+              className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-fel-wire-20 px-3 text-sm font-bold text-white"><Crosshair className="h-4 w-4" /> Use the center line</button>
           )}
           <button type="button" onClick={() => { setTaps([]); setUseCentre(false); }} data-sprint-retap
-            className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 px-3 text-sm font-bold text-white"><RotateCcw className="h-4 w-4" /> Tap again</button>
+            className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-fel-wire-20 px-3 text-sm font-bold text-white"><RotateCcw className="h-4 w-4" /> Tap again</button>
         </div>
       ) : phase === 'ready' ? (
         <div className="flex gap-2">
@@ -247,7 +247,7 @@ export function SprintRunner({ base, onResult, facingMode = 'environment', onLiv
             <Play className="h-4 w-4" /> {startLabel(base)}
           </button>
           {prompts.length > 0 && (
-            <button type="button" onClick={() => { setTaps([]); setUseCentre(false); setPhase('calibrate'); }} data-sprint-recal className="min-h-12 flex-1 rounded-xl border border-white/20 px-3 text-sm font-bold text-white">Re-tap</button>
+            <button type="button" onClick={() => { setTaps([]); setUseCentre(false); setPhase('calibrate'); }} data-sprint-recal className="min-h-12 flex-1 rounded-xl border border-fel-wire-20 px-3 text-sm font-bold text-white">Re-tap</button>
           )}
         </div>
       ) : (

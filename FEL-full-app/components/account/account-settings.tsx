@@ -24,7 +24,7 @@ export function AccountDataPanel({
   onConfirmErase: () => void;
 }) {
   return (
-    <section className="rounded-xl border border-white/10 bg-white/[0.02] p-5">
+    <section className="rounded-xl border border-fel-wire-10 bg-white/[0.02] p-5">
       <h2 className="fel-heading text-[20px] font-bold text-white">Your data</h2>
       <p className={`mt-1 ${TYPE.body} text-fel-dim`}>
         Signed in as {email || 'this account'}. Download a JSON file of your profile, Mirror sessions, assessments, and the health data stored here.
@@ -39,7 +39,7 @@ export function AccountDataPanel({
         <button
           type="button"
           onClick={() => { forgetIntakeMemory(); toast.success('Saved answers on this device are gone.'); }}
-          className="inline-flex min-h-12 items-center gap-2 rounded-md border border-white/20 px-4 py-2 text-[16px] font-bold text-white/80"
+          className="inline-flex min-h-12 items-center gap-2 rounded-md border border-fel-wire-20 px-4 py-2 text-[16px] font-bold text-fel-white-80"
         >
           Forget my answers
         </button>
@@ -66,7 +66,7 @@ export function AccountDataPanel({
               type="button"
               onClick={onCancel}
               disabled={erasing}
-              className="rounded-md border border-white/20 px-3 py-1.5 text-xs text-white/50 hover:text-white"
+              className="rounded-md border border-fel-wire-20 px-3 py-1.5 text-xs text-fel-white-50 hover:text-white"
             >
               Cancel
             </button>

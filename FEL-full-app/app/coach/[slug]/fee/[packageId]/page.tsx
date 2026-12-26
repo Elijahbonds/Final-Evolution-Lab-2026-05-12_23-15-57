@@ -28,14 +28,14 @@ export default async function TeamFeePage({ params }: { params: { slug: string; 
   const live = paymentsLive();
   return (
     <main className="mx-auto max-w-xl px-4 py-10 text-white">
-      <p className="text-xs font-bold uppercase tracking-wider text-white/50">Team fee · {instructor.displayName}</p>
+      <p className="text-xs font-bold uppercase tracking-wider text-fel-white-50">Team fee · {instructor.displayName}</p>
       <Title className="mt-1">{pkg.title}</Title>
-      {pkg.summary ? <p className="mt-2 text-sm text-white/70">{pkg.summary}</p> : null}
-      <p className="mt-3 text-lg font-bold">{packagePriceLabel(pkg.priceCents, pkg.kind)} <span className="text-sm font-normal text-white/50">plus a card processing fee</span></p>
-      <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-white/70">{pkg.includes.map((i) => <li key={i}>{i}</li>)}</ul>
+      {pkg.summary ? <p className="mt-2 text-sm text-fel-white-70">{pkg.summary}</p> : null}
+      <p className="mt-3 text-lg font-bold">{packagePriceLabel(pkg.priceCents, pkg.kind)} <span className="text-sm font-normal text-fel-white-50">plus a card processing fee</span></p>
+      <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-fel-white-70">{pkg.includes.map((i) => <li key={i}>{i}</li>)}</ul>
       <div className="mt-6">
         {live ? <BookButton slug={params.slug} packageId={pkg.id} /> : <p className="text-sm text-amber-200">Payments aren&apos;t live yet. Your coach will tell you another way to pay.</p>}
-        <p className="mt-3 text-xs text-white/50">Payments are for adults (18+). Under 18? A parent or guardian pays.</p>
+        <p className="mt-3 text-xs text-fel-white-50">Payments are for adults (18+). Under 18? A parent or guardian pays.</p>
       </div>
     </main>
   );

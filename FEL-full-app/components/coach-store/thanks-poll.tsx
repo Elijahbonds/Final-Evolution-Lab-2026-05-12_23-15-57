@@ -54,7 +54,7 @@ export function ThanksPoll({ rowId, sessionId }: { rowId: string; sessionId?: st
       <VerifyCheckoutSession sessionId={sessionId} onResult={(r) => { if (r.state === 'refund_due') setRefundDue(true); }} />
       <Title>Thanks</Title>
       {refundDue ? (
-        <p className="mt-2 rounded-xl border border-white/20 p-3 text-sm text-white/80" role="status">
+        <p className="mt-2 rounded-xl border border-fel-wire-20 p-3 text-sm text-fel-white-80" role="status">
           Your time was taken while you paid. Elijah will refund you in full or rebook you.
         </p>
       ) : null}

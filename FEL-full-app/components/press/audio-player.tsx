@@ -150,7 +150,7 @@ export function AudioPlayer({
   const active = chapters.find((ch) => ch.id === activeId);
 
   return (
-    <div id="sample" className="rounded-xl border border-white/10 bg-[#101010] p-4">
+    <div id="sample" className="rounded-xl border border-fel-wire-10 bg-[#101010] p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#F5C518]">Audiobook · stream only</p>
@@ -161,7 +161,7 @@ export function AudioPlayer({
             type="button"
             aria-label={`Back ${SKIP_SECONDS} seconds`}
             onClick={() => skip(-SKIP_SECONDS)}
-            className="min-h-11 min-w-11 rounded-md border border-white/15 px-2 py-1 font-mono text-[12px] text-white/70"
+            className="min-h-11 min-w-11 rounded-md border border-fel-wire-15 px-2 py-1 font-mono text-[12px] text-fel-white-70"
           >
             −{SKIP_SECONDS}s
           </button>
@@ -169,7 +169,7 @@ export function AudioPlayer({
             type="button"
             aria-label={`Forward ${SKIP_SECONDS} seconds`}
             onClick={() => skip(SKIP_SECONDS)}
-            className="min-h-11 min-w-11 rounded-md border border-white/15 px-2 py-1 font-mono text-[12px] text-white/70"
+            className="min-h-11 min-w-11 rounded-md border border-fel-wire-15 px-2 py-1 font-mono text-[12px] text-fel-white-70"
           >
             +{SKIP_SECONDS}s
           </button>
@@ -177,7 +177,7 @@ export function AudioPlayer({
             type="button"
             aria-label="Playback speed"
             onClick={() => setSpeed((s) => nextSpeed(s))}
-            className="min-h-11 min-w-11 rounded-md border border-white/15 px-2 py-1 font-mono text-[12px] text-white/70"
+            className="min-h-11 min-w-11 rounded-md border border-fel-wire-15 px-2 py-1 font-mono text-[12px] text-fel-white-70"
           >
             {speed}×
           </button>
@@ -205,18 +205,18 @@ export function AudioPlayer({
               disabled={!ch.canPlay}
               onClick={() => void load(ch.id, ch.id === activeId && !audioRef.current?.getAttribute('src') ? pendingSeek.current : null)}
               className={`flex min-h-11 w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm ${
-                ch.id === activeId ? 'bg-[#F5C518]/15 text-white' : 'text-white/75 hover:bg-white/5'
+                ch.id === activeId ? 'bg-[#F5C518]/15 text-white' : 'text-fel-white-75 hover:bg-fel-wash-5'
               } disabled:cursor-not-allowed disabled:text-white/30`}
             >
               <span>{index + 1}. {ch.label}</span>
-              <span className="text-[12px] uppercase tracking-wider text-white/50">
+              <span className="text-[12px] uppercase tracking-wider text-fel-white-50">
                 {ch.canPlay ? 'Play' : 'Locked'}
               </span>
             </button>
           </li>
         ))}
       </ol>
-      <p className="mt-2 text-[12px] text-white/50">Streamed from your library. Your place is saved on this device.</p>
+      <p className="mt-2 text-[12px] text-fel-white-50">Streamed from your library. Your place is saved on this device.</p>
     </div>
   );
 }

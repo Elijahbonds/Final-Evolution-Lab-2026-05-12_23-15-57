@@ -18,7 +18,7 @@ const RECOVERY_LINKS = [
     href: '/support',
     label: 'Support',
     detail: 'Tell us about a broken link.',
-    tone: 'border-white/15 bg-white/[0.06] text-white',
+    tone: 'border-fel-wire-15 bg-white/[0.06] text-white',
   },
 ];
 
@@ -28,14 +28,14 @@ export default function NotFound() {
       data-testid="fel-not-found"
       className="flex min-h-[calc(100vh-5rem)] items-center justify-center bg-fel-bg px-4 py-16 text-white"
     >
-      <section className="w-full max-w-3xl rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 text-center shadow-2xl shadow-fel-cyan/10 sm:p-10">
+      <section className="w-full max-w-3xl rounded-[2rem] border border-fel-wire-10 bg-white/[0.04] p-6 text-center shadow-2xl shadow-fel-cyan/10 sm:p-10">
         <p className="font-mono text-xs font-bold uppercase tracking-[0.35em] text-fel-cyan">
           Page not found
         </p>
         <Title kind="hero" className="mt-4">
           WE CAN&apos;T FIND THAT PAGE
         </Title>
-        <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-white/60 sm:text-base">
+        <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-fel-white-60 sm:text-base">
           That link doesn&apos;t go anywhere now. Nothing you were doing is lost. Pick a place to carry on.
         </p>
 
@@ -47,7 +47,7 @@ export default function NotFound() {
               className={`rounded-2xl border p-4 text-left transition-transform hover:-translate-y-0.5 ${link.tone}`}
             >
               <span className="fel-heading text-lg font-black uppercase">{link.label}</span>
-              <span className="mt-2 block text-xs leading-5 text-white/55">{link.detail}</span>
+              <span className="mt-2 block text-xs leading-5 text-fel-white-55">{link.detail}</span>
             </Link>
           ))}
         </div>

@@ -37,24 +37,24 @@ function SignatureCard({ sig }: { sig: Sig }) {
           </div>
         </div>
         <div className="text-right">
-          <div className="flex items-center gap-1 font-mono text-xs text-white/50">
+          <div className="flex items-center gap-1 font-mono text-xs text-fel-white-50">
             <Target className="h-3.5 w-3.5" /> TARGET
           </div>
           <div className="fel-heading text-[30px] font-bold text-fel-cyan">{sig.targetScore}</div>
         </div>
       </div>
 
-      <p className="mt-2 text-xs text-white/55">{sig.modifier.blurb}</p>
+      <p className="mt-2 text-xs text-fel-white-55">{sig.modifier.blurb}</p>
 
       <div className="mt-3 flex items-center justify-between font-mono text-[12px]">
-        <span className="text-white/50">
+        <span className="text-fel-white-50">
           Your best:{' '}
-          <span className={beaten ? 'text-[#00FF9D]' : 'text-white/80'}>
+          <span className={beaten ? 'text-[#00FF9D]' : 'text-fel-white-80'}>
             {sig.myBest ?? '—'}
           </span>
           {beaten && <span className="ml-1 text-fel-emerald">✓ beaten</span>}
         </span>
-        <span className="text-white/50">Week {sig.weekKey}</span>
+        <span className="text-fel-white-50">Week {sig.weekKey}</span>
       </div>
 
       {sig.canAttempt ? (
@@ -65,25 +65,25 @@ function SignatureCard({ sig }: { sig: Sig }) {
           <Play className="h-4 w-4" /> PLAY TODAY&apos;S ATTEMPT
         </Link>
       ) : (
-        <div className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 px-4 py-2.5 font-mono text-xs text-white/50">
+        <div className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-fel-wire-10 px-4 py-2.5 font-mono text-xs text-fel-white-50">
           <Lock className="h-3.5 w-3.5" /> Come back tomorrow — 1 attempt/day
         </div>
       )}
 
       <div className="mt-4">
-        <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-wide text-white/50">
+        <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[12px] uppercase tracking-wide text-fel-white-50">
           <Trophy className="h-3.5 w-3.5 text-[#FFD700]" /> Leaderboard
         </div>
         {sig.leaderboard.length === 0 ? (
-          <div className="rounded-lg border border-white/5 py-4 text-center font-mono text-[12px] text-white/50">
+          <div className="rounded-lg border border-fel-wire-5 py-4 text-center font-mono text-[12px] text-fel-white-50">
             Be the first to post a score.
           </div>
         ) : (
           <ol className="space-y-1">
             {sig.leaderboard.map((r) => (
               <li key={r.rank} className="flex items-center justify-between rounded-md bg-white/[0.03] px-3 py-1.5 font-mono text-xs">
-                <span className="text-white/70">
-                  <span className="mr-2 text-white/50">#{r.rank}</span>
+                <span className="text-fel-white-70">
+                  <span className="mr-2 text-fel-white-50">#{r.rank}</span>
                   {r.name}
                 </span>
                 <span className="font-bold text-fel-cyan">{r.score}</span>

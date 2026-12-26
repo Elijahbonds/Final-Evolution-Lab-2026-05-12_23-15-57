@@ -56,25 +56,25 @@ export function AssignProgram({ program, roster, onDone }: { program: { id: stri
 
   if (!others.length) return null;
   return (
-    <div className="rounded-lg border border-white/10 bg-white/[0.02] p-3" data-assign-program>
+    <div className="rounded-lg border border-fel-wire-10 bg-white/[0.02] p-3" data-assign-program>
       <button onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-1.5 text-xs font-bold text-fel-cyan">
         <CopyPlus className="h-3.5 w-3.5" /> Assign {program.name} to others
       </button>
       {open && (
         <div className="mt-3 space-y-3">
           <div className="flex flex-wrap gap-1.5">
-            <button onClick={() => pickGroup(others.map((o) => o.clientId))} className="rounded-md border border-white/15 px-2 py-1 text-[12px] text-white/80">Everyone</button>
+            <button onClick={() => pickGroup(others.map((o) => o.clientId))} className="rounded-md border border-fel-wire-15 px-2 py-1 text-[12px] text-fel-white-80">Everyone</button>
             {groups.map((g) => (
-              <button key={g.name} onClick={() => pickGroup(g.clientIds)} className="max-w-full truncate rounded-md border border-white/15 px-2 py-1 text-[12px] text-white/80" title={`Everyone on ${g.name}`}>
+              <button key={g.name} onClick={() => pickGroup(g.clientIds)} className="max-w-full truncate rounded-md border border-fel-wire-15 px-2 py-1 text-[12px] text-fel-white-80" title={`Everyone on ${g.name}`}>
                 On {g.name} ({g.clientIds.length})
               </button>
             ))}
-            <button onClick={() => setPicked(new Set())} className="rounded-md border border-white/10 px-2 py-1 text-[12px] text-white/50">None</button>
+            <button onClick={() => setPicked(new Set())} className="rounded-md border border-fel-wire-10 px-2 py-1 text-[12px] text-fel-white-50">None</button>
           </div>
           <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
             {others.map((o) => (
               <li key={o.clientId}>
-                <label className="flex min-w-0 items-center gap-2 rounded-md px-1 py-0.5 text-xs text-white/80">
+                <label className="flex min-w-0 items-center gap-2 rounded-md px-1 py-0.5 text-xs text-fel-white-80">
                   <input type="checkbox" checked={picked.has(o.clientId)} onChange={() => toggle(o.clientId)} />
                   <span className="truncate">{o.name}</span>
                 </label>
@@ -82,7 +82,7 @@ export function AssignProgram({ program, roster, onDone }: { program: { id: stri
             ))}
           </ul>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="text-xs text-white/60">Starts <input type="date" value={start} onChange={(e) => setStart(e.target.value || today())} className="ml-1 rounded-md border border-white/10 bg-white/5 px-1.5 py-1 text-xs text-white" /></label>
+            <label className="text-xs text-fel-white-60">Starts <input type="date" value={start} onChange={(e) => setStart(e.target.value || today())} className="ml-1 rounded-md border border-fel-wire-10 bg-fel-wash-5 px-1.5 py-1 text-xs text-white" /></label>
             <button onClick={() => void assign()} disabled={busy || !picked.size} className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-fel-cyan px-3 py-1.5 text-xs font-bold text-fel-bg disabled:opacity-50" data-assign-submit>
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CopyPlus className="h-3.5 w-3.5" />} Assign to {picked.size || '…'}
             </button>

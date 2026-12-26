@@ -117,7 +117,7 @@ export function FirstCourt({ venue, run, onWatch, onPlaced, onFinish, onSkip, on
           <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
         </button>
         <button type="button" onClick={onSkip} aria-label="Close the guide" title="Close the guide (it is in Help any time)"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/5" style={{ color: C.dim }} data-testid="first-court-skip">
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-fel-wash-5" style={{ color: C.dim }} data-testid="first-court-skip">
           <X className="h-5 w-5" aria-hidden />
         </button>
       </section>
@@ -144,12 +144,12 @@ export function FirstCourt({ venue, run, onWatch, onPlaced, onFinish, onSkip, on
         </div>
         {short && (
           <button type="button" onClick={() => setOpen(false)} aria-label="Fold the guide" aria-expanded title="Fold the guide: see the court"
-            className="-m-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/5" style={{ color: C.dim }} data-testid="first-court-fold">
+            className="-m-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-fel-wash-5" style={{ color: C.dim }} data-testid="first-court-fold">
             <ChevronUp className="h-5 w-5" aria-hidden />
           </button>
         )}
         <button type="button" onClick={onSkip} aria-label="Close the guide" title="Close the guide (it is in Help any time)"
-          className="-m-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-white/5" style={{ color: C.dim }} data-testid="first-court-skip">
+          className="-m-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-fel-wash-5" style={{ color: C.dim }} data-testid="first-court-skip">
           <X className="h-5 w-5" aria-hidden />
         </button>
       </div>

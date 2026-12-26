@@ -73,8 +73,8 @@ export function JumpResult({ heightCm, plusMinusCm = null, attempts, counted, ki
   const hidden = t?.level === 'low';
   return (
     <div data-jump-result={kid ? 'kid' : 'adult'} className="space-y-4">
-      <section className="rounded-3xl border border-white/15 bg-white/[0.04] p-5 text-center">
-        <p data-jump-label={armSwing ? 'arm-swing' : 'hands-on-hips'} className="text-[16px] font-bold uppercase tracking-[0.16em] text-white/60">{armSwing ? RESULT_LABEL_SWING : RESULT_LABEL}</p>
+      <section className="rounded-3xl border border-fel-wire-15 bg-white/[0.04] p-5 text-center">
+        <p data-jump-label={armSwing ? 'arm-swing' : 'hands-on-hips'} className="text-[16px] font-bold uppercase tracking-[0.16em] text-fel-white-60">{armSwing ? RESULT_LABEL_SWING : RESULT_LABEL}</p>
         {v !== null && hidden ? (
           <div data-jump-trust-hidden className="mt-2">
             <TrustChip level="low" reasons={t!.reasons} />
@@ -91,8 +91,8 @@ export function JumpResult({ heightCm, plusMinusCm = null, attempts, counted, ki
         )}
         {v !== null && !hidden ? (
           // EVERY-SCREEN P4: how it was measured and how sure, measured on recorded jumps (lib/results/trust.ts)
-          <p data-jump-sure className="mx-auto mt-2 max-w-sm text-[16px] leading-snug text-white/70">
-            <span className="text-white/85">{jumpSure(unit).method}.</span> {jumpSure(unit).sure}
+          <p data-jump-sure className="mx-auto mt-2 max-w-sm text-[16px] leading-snug text-fel-white-70">
+            <span className="text-fel-white-85">{jumpSure(unit).method}.</span> {jumpSure(unit).sure}
           </p>
         ) : null}
         {v !== null && t && !hidden ? (
@@ -103,22 +103,22 @@ export function JumpResult({ heightCm, plusMinusCm = null, attempts, counted, ki
         ) : null}
         <ul data-jump-lines className="mx-auto mt-4 max-w-sm space-y-2 text-left text-[16px] leading-snug">
           {v !== null && hidden ? (
-            <li data-jump-next className="text-white/80">{RESULT_NEXT}</li>
+            <li data-jump-next className="text-fel-white-80">{RESULT_NEXT}</li>
           ) : v !== null ? (
             <>
               <li data-jump-saw className="font-bold text-white">{resultSaw(counted ?? attempts, `${Math.round(v)} ${u}`)}</li>
-              <li data-jump-meaning className="text-white/80">{resultMeans(change)}</li>
-              <li data-jump-next className="text-white/80">{RESULT_NEXT}</li>
+              <li data-jump-meaning className="text-fel-white-80">{resultMeans(change)}</li>
+              <li data-jump-next className="text-fel-white-80">{RESULT_NEXT}</li>
             </>
           ) : (
             <>
               <li data-jump-saw className="font-bold text-white">{RESULT_NONE_SAW}</li>
-              <li data-jump-meaning className="text-white/80">{RESULT_NONE_MEANS}</li>
-              <li data-jump-next className="text-white/80">{RESULT_NONE_NEXT}</li>
+              <li data-jump-meaning className="text-fel-white-80">{RESULT_NONE_MEANS}</li>
+              <li data-jump-next className="text-fel-white-80">{RESULT_NONE_NEXT}</li>
             </>
           )}
         </ul>
-        {kid && v !== null ? <p data-kid-save-line className="mt-3 text-[16px] leading-snug text-white/75">{KID_SAVE_LINE}</p> : null}
+        {kid && v !== null ? <p data-kid-save-line className="mt-3 text-[16px] leading-snug text-fel-white-75">{KID_SAVE_LINE}</p> : null}
       </section>
 
       <Link href={RESULT_DONE_HREF} prefetch={false} data-primary data-done className={primaryBtn}>
@@ -129,8 +129,8 @@ export function JumpResult({ heightCm, plusMinusCm = null, attempts, counted, ki
       <details data-jump-more className="[&_summary::-webkit-details-marker]:hidden">
         <summary className={`${LINK} cursor-pointer list-none`}>{RESULT_MORE}</summary>
         <div className="mt-3 space-y-3 text-left">
-          {v !== null && !hidden ? <p data-jump-estimate className="text-[16px] leading-snug text-white/75">{JUMP_ESTIMATE_LINE} Today: {estimate}.</p> : null}
-          <p data-jump-attempts className="text-[16px] text-white/75">{attempts} jumps, best one shown</p>
+          {v !== null && !hidden ? <p data-jump-estimate className="text-[16px] leading-snug text-fel-white-75">{JUMP_ESTIMATE_LINE} Today: {estimate}.</p> : null}
+          <p data-jump-attempts className="text-[16px] text-fel-white-75">{attempts} jumps, best one shown</p>
           <div className="flex justify-center gap-2" role="group" aria-label="Units">
             <button type="button" data-unit="in" aria-pressed={unit === 'in'} onClick={() => pick('in')} className={`${quietBtn} max-w-[10rem] ${unit === 'in' ? 'border-fel-cyan text-fel-cyan' : ''}`}>Inches</button>
             <button type="button" data-unit="cm" aria-pressed={unit === 'cm'} onClick={() => pick('cm')} className={`${quietBtn} max-w-[10rem] ${unit === 'cm' ? 'border-fel-cyan text-fel-cyan' : ''}`}>Centimetres</button>
@@ -146,7 +146,7 @@ export function JumpResult({ heightCm, plusMinusCm = null, attempts, counted, ki
         </div>
       </details>
 
-      <div className="space-y-1 text-center text-[16px] text-white/60">
+      <div className="space-y-1 text-center text-[16px] text-fel-white-60">
         <p {...notice('medical')} data-disclaimer>{DISCLAIMER}</p>
         <p {...notice('medical')} data-stop-line>{STOP_LINE}</p>
         <p><Link href={PRIVACY_PATH} prefetch={false} data-privacy-link className={LINK}>{PRIVACY_LINK}</Link></p>

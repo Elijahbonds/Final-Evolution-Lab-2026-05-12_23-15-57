@@ -21,32 +21,32 @@ export function StoryEndCard({ ending, exit, onExplore }: { ending: ChapterEndin
     ...ending.unlocked.map((u) => `Unlocked: ${UNLOCK_WORDS[u] ?? u}`),
   ];
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-black/80 p-4" data-testid="story-end-card" role="dialog" aria-label="Chapter complete">
-      <div className="w-full max-w-md space-y-3 rounded-2xl border border-white/15 bg-black/80 p-5 font-sans text-white">
+    <div className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-fel-backdrop-80 p-4" data-testid="story-end-card" role="dialog" aria-label="Chapter complete">
+      <div className="w-full max-w-md space-y-3 rounded-2xl border border-fel-wire-15 bg-fel-backdrop-80 p-5 font-sans text-white">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[12px] font-black tracking-[0.3em] text-white/50">CHAPTER {ending.chapterNumber} COMPLETE</p>
+          <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">CHAPTER {ending.chapterNumber} COMPLETE</p>
           {ending.draft && (
             <span className="rounded bg-fel-them px-1.5 py-0.5 text-[12px] font-black text-black" data-testid="story-end-draft" title="More story coming soon">DRAFT</span>
           )}
         </div>
         <p className="text-lg font-black leading-tight">{ending.chapterTitle}</p>
-        {ending.recap && <p className="text-base text-white/85" data-testid="story-end-recap">{ending.recap}</p>}
-        <ul className="space-y-1 text-[14px] text-white/80" data-testid="story-end-gains">
+        {ending.recap && <p className="text-base text-fel-white-85" data-testid="story-end-recap">{ending.recap}</p>}
+        <ul className="space-y-1 text-[14px] text-fel-white-80" data-testid="story-end-gains">
           {gains.map((g) => <li key={g}>· {g}</li>)}
         </ul>
         {ending.next ? (
-          <p className="text-[14px] text-white/80" data-testid="story-end-next">Next: <b>{ending.next.chapterTitle}</b></p>
+          <p className="text-[14px] text-fel-white-80" data-testid="story-end-next">Next: <b>{ending.next.chapterTitle}</b></p>
         ) : ending.continued && (
           <div className="rounded-xl border border-[#a78bfa]/40 bg-[#a78bfa]/10 p-3" data-testid="story-end-continued">
             <p className="text-base font-black">{ending.continued.title}</p>
-            {ending.continued.text && <p className="text-[14px] text-white/80">{ending.continued.text}</p>}
+            {ending.continued.text && <p className="text-[14px] text-fel-white-80">{ending.continued.text}</p>}
           </div>
         )}
         <div className="flex flex-col gap-2 pt-1 sm:flex-row">
           <button type="button" data-testid="story-end-explore" onClick={(e) => { e.currentTarget.blur(); onExplore(); }}
             className="min-h-[44px] flex-1 rounded-xl bg-fel-cyan px-4 font-bold text-black">{ending.next ? 'Next chapter' : 'Keep exploring'}</button>
           <a href={exit.href} data-testid="story-end-exit"
-            className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-white/25 px-4 font-bold text-white/90">{exit.label}</a>
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-fel-wire-25 px-4 font-bold text-fel-white-90">{exit.label}</a>
         </div>
         {/* lane/sanctuary-finish (docs/SANCTUARY-PLAN.md §3.7, sanctuary.storyDoorOn): the Sanctuary's door from the end card; its corner link comes back here */}
         {sanctuaryStoryDoorOn() && (

@@ -11,7 +11,7 @@ import { BrandMark } from './brand-bar';
 export const COACH_BRANDING_API = '/api/coach/branding';
 
 interface Board { available: boolean; branding?: Branding; uploads?: boolean; certified?: boolean }
-const input = 'min-h-10 w-full min-w-0 rounded-lg border border-white/10 bg-[#0b0d12] px-2 text-sm text-white';
+const input = 'min-h-10 w-full min-w-0 rounded-lg border border-fel-wire-10 bg-[#0b0d12] px-2 text-sm text-white';
 
 export function BrandingPanel({ api = COACH_BRANDING_API }: { api?: string }) {
   const [board, setBoard] = useState<Board | null>(null);
@@ -50,26 +50,26 @@ export function BrandingPanel({ api = COACH_BRANDING_API }: { api?: string }) {
   const preview: Branding = { name: name || null, accent, logoUrl: board.branding?.logoUrl ?? null };
   return (
     <details className="fel-card min-w-0 rounded-xl p-4" data-branding-panel>
-      <summary className="flex cursor-pointer items-center gap-2 text-[12px] uppercase tracking-wider text-white/50"><Palette className="h-3.5 w-3.5" /> Your brand</summary>
+      <summary className="flex cursor-pointer items-center gap-2 text-[12px] uppercase tracking-wider text-fel-white-50"><Palette className="h-3.5 w-3.5" /> Your brand</summary>
       <div className="mt-3 space-y-2">
         <input aria-label="Brand name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Dee Strength" className={input} />
         <div className="flex items-center gap-2">
-          <input aria-label="Accent color" type="color" value={accent} onChange={(e) => setAccent(e.target.value.toUpperCase())} className="h-10 w-14 shrink-0 rounded-lg border border-white/10 bg-transparent" />
+          <input aria-label="Accent color" type="color" value={accent} onChange={(e) => setAccent(e.target.value.toUpperCase())} className="h-10 w-14 shrink-0 rounded-lg border border-fel-wire-10 bg-transparent" />
           <input aria-label="Accent hex" value={accent} onChange={(e) => setAccent(e.target.value)} className={input} />
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => void save()} className="min-h-10 rounded-lg bg-fel-cyan/15 px-3 text-sm text-fel-cyan">Save</button>
           {board.uploads ? (
             <>
-              <button type="button" onClick={() => file.current?.click()} className="min-h-10 rounded-lg border border-white/15 px-3 text-sm text-white/75">Upload logo</button>
-              {board.branding?.logoUrl && <button type="button" onClick={() => void post({ action: 'logo_clear' }).then(load)} className="min-h-10 rounded-lg border border-white/10 px-3 text-sm text-white/50">Remove logo</button>}
+              <button type="button" onClick={() => file.current?.click()} className="min-h-10 rounded-lg border border-fel-wire-15 px-3 text-sm text-fel-white-75">Upload logo</button>
+              {board.branding?.logoUrl && <button type="button" onClick={() => void post({ action: 'logo_clear' }).then(load)} className="min-h-10 rounded-lg border border-fel-wire-10 px-3 text-sm text-fel-white-50">Remove logo</button>}
               <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => void upload(e.target.files?.[0])} />
             </>
-          ) : <span className="self-center text-xs text-white/50">Logo uploads are not on yet.</span>}
+          ) : <span className="self-center text-xs text-fel-white-50">Logo uploads are not on yet.</span>}
         </div>
-        {msg && <p className="text-xs text-white/60">{msg}</p>}
-        <div className="rounded-lg border border-white/8 p-2" style={{ borderTopColor: accent, borderTopWidth: 3 }}><BrandMark b={preview} /></div>
-        <p className="text-[12px] text-white/50">Shown on your coach page, your athletes&apos; Today, and under your invite emails.</p>
+        {msg && <p className="text-xs text-fel-white-60">{msg}</p>}
+        <div className="rounded-lg border border-fel-wire-8 p-2" style={{ borderTopColor: accent, borderTopWidth: 3 }}><BrandMark b={preview} /></div>
+        <p className="text-[12px] text-fel-white-50">Shown on your coach page, your athletes&apos; Today, and under your invite emails.</p>
       </div>
     </details>
   );
