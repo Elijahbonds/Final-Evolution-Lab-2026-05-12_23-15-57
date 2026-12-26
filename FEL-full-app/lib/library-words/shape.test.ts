@@ -123,7 +123,8 @@ describe('library words: nothing reads this folder, and no words are in the repo
   it('no page, component, route or library file imports the words folder or its data', () => {
     const users = ['app', 'components', 'lib', 'scripts'].flatMap(walk)
       .map((f) => f.replace(/\\/g, '/'))
-      .filter((f) => !f.startsWith('lib/library-words/') && /\.(ts|tsx|mts|js|mjs)$/.test(f))
+      // lib/nav/modules.test.ts names this folder in its list of modules that nothing imports yet: that is not a reader.
+      .filter((f) => !f.startsWith('lib/library-words/') && f !== 'lib/nav/modules.test.ts' && /\.(ts|tsx|mts|js|mjs)$/.test(f))
       .filter((f) => /library-words/.test(readFileSync(f, 'utf8')));
     expect(users).toEqual([]);
   }, 60_000);

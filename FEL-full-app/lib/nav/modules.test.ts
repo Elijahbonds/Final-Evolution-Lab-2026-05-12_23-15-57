@@ -104,6 +104,13 @@ const NOT_IMPORTED: Record<string, string> = {
   // caller, per this file's own rule ("wiring one up means deleting its line").
   // five-on-five slice 1 (2026-12-25): the headless ten-AI game. Delete this line when the 5-on-5 mode's own tests or bench import it from lib/.
   'lib/babylon/hoops/fullcourt/fiveSim.ts': 'headless sim, no mode yet — ten AI play a whole full-court game on fullcourt/rules.ts and roles.ts; run by scripts/probes/five/five-sim.mts and held by fiveSim.test.ts (scripts and tests are not counted as consumers). Nothing a player reaches imports it',
+  // Fitness service card 2 (owner, 2026-12-26): four pure rules written BEFORE their wiring, each with its switch off, because the
+  // wiring waits on the owner (a price in Stripe, a subscriptions table, feel numbers, a first batch of words). Each line is deleted
+  // by the change that wires its module. Their own tests pin that nothing imports them yet.
+  'lib/coach-store/premiumCoaching.ts': 'premium coaching as data only ($199, 25 places, sellable false, no Stripe id) and the pure places rule; no checkout reads it until the owner writes the offer and creates the price (docs/SWITCH-ON-SESSION.md 3.4)',
+  'lib/reminders/eligibility.ts': 'the rule for whether a reminder may be sent (never under 18 or unknown age; quiet hours; daily limit), REMINDERS_ENABLED false; there is no push code or sender yet (docs/PROPOSAL-INSTALLABLE-APP.md)',
+  'lib/rewards/trainingEarn.ts': 'what camera-read reps would earn, TRAINING_EARN_ON 0, wired to no payout; the numbers and the teen call are the owner\'s (docs/PROPOSAL-TRAINING-EARNS.md)',
+  'lib/library-words/shape.ts': 'the shape and approval gate for rewritten exercise words; no words file exists and the apply script is the library lane\'s to write (docs/LIBRARY-WORDS-PIPELINE.md)',
 };
 
 /** Whole subtrees that are entered by a runtime lookup rather than an import from elsewhere. */
