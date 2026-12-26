@@ -61,10 +61,10 @@ const push = (ax: V, s: V, m: number): V => { const d = sub(ax, turn(fromVec(s),
 const scale = (v: V, k: number): V => [v[0] * k, v[1] * k, v[2] * k];
 interface Bit { n: TransformNode; p0: V; q0: Q }
 /** How quickly a hand gets there (s); `held`: the hand that has the ball follows it into the shot (0.07 left the palm 3 cm off at the release);
- *  `out`: while its palm is still inside the thing. `assumption:` */
+ *  `out`: while its palm is still inside the thing; `iron`: one finger (the thumb too) that is in the ring's bar. `assumption:` */
 /** Going up for a shot, the free hand turns its palm to the held ball from this far off, so it lands turned (m from the ball: all the way, not at all). `assumption:` */
 const READY = { full: 0.22, none: 0.5, clip: /shot|pullup|gather|stepback|fade|hop/i };
-const TIME = { fingers: 0.06, turn: 0.07, held: 0.04, out: 0.02 };
+const TIME = { fingers: 0.06, turn: 0.07, held: 0.04, out: 0.02, iron: 0.012 };
 /** A ball on its way: the free hand is also ready for where it will be this much later (s), when it did not jump there (m a frame). `assumption:` measured on
  *  a jumper's gather: 0 left a finger 57 mm in the ball for a frame as it landed, 0.02 leaves 13, 0.035 leaves 67.
  *  `reaching`: a hand on its way to the iron moves faster than this (m/s); one that hangs from it only trembles. */
@@ -109,7 +109,8 @@ export class RigExtras {
     const bend = g ? down + (g.bend - down) * turned : down; let stuck = !!g && dt >= 0 && inside(handTurn(h, st.roll, st.bend)); st.bend += (bend - st.bend) * k(stuck ? TIME.out : slow);
     st.turn = handTurn(h, st.roll, st.bend); if (g && (moved || !g.flex.length || Math.abs(bend - st.bend) > 1e-4)) g.flex = wrap(h, st.turn, thing!, shape);
     stuck = !!g && dt >= 0 && inside(st.turn); const kf = k(stuck ? TIME.out : TIME.fingers);
-    for (let f = 0; f < 5; f++) { st.spread[f] += (shape.spread[f] - st.spread[f]) * kf; for (let k = 0; k < 3; k++) { const want = g ? shape.flex[f][k] + (g.flex[f][k] - shape.flex[f][k]) * near : shape.flex[f][k]; st.flex[f][k] += (want - st.flex[f][k]) * kf; } }
+    const bar = !!g && dt >= 0 && !thing!.round, kIron = k(TIME.iron), kfs = [0, 1, 2, 3, 4].map((f) => (bar && fingerRoom(h, st.turn, f, st.flex[f], st.spread[f], thing!) < -0.002 ? kIron : kf));
+    for (let f = 0; f < 5; f++) { const kf = kfs[f]; st.spread[f] += (shape.spread[f] - st.spread[f]) * kf; for (let k = 0; k < 3; k++) { const want = g ? shape.flex[f][k] + (g.flex[f][k] - shape.flex[f][k]) * near : shape.flex[f][k]; st.flex[f][k] += (want - st.flex[f][k]) * kf; } }
   }
   /** How far this hand is bent toward its palm at the wrist right now, from the forearm's line (radians). */
   bentNow(s: 'Left' | 'Right'): number { const h = this.hands[s], j = this.b.get(`${s}Hand`)!, now = turn(inv(rotOf(j.n)), unit(j.p0)), e = bendAxis(h); return -Math.atan2(dot(e, cross(h.fore, now)), dot(h.fore, now)); }

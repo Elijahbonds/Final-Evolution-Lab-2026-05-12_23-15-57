@@ -2574,6 +2574,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── lane/rig-bar-dead (2026-12-25): from a counted basket to the check-up nothing is called, both modes, both teams ──
   {
+    id: 'hoops.dunkNoTurn', label: 'A dunker keeps looking the way he took off (1) / he turns half round under the ring (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/dunkTurn.ts DUNK_NO_TURN',
+    hint: '1v1 and 3v3, both sides, every body. A dunker passes right under the ring and always turned to face it, so he spun half round while he hung. On: he looks along the line he jumped on until he lands. Where he flies, the ball and the odds are the same.',
+  },
+  {
     id: 'hoops.noCallAfterBasket', label: 'After a basket no foul is called until the check-up (1) / the referee could still take the ball away (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
     source: 'lib/babylon/hoops/whistle.ts NO_CALL_AFTER_BASKET',
     hint: 'Between a basket that counted and the check-up the play is over. Until now a charge, a reach, three seconds or a line call in that moment still gave the ball to the other side. On: the bodies still bump, nobody whistles, and the ball goes where the basket sends it.',
