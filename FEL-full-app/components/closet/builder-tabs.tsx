@@ -20,11 +20,11 @@ import { NumSlider } from './parts-tab';
 const PUPIL_LABEL: Record<PupilShape, string> = { round: 'Round', slit: 'Slit', none: 'None' };
 const EAR_SWATCHES = [...SKIN_TONES.slice(0, 5), ...EYE_COLORS.slice(0, 3)];
 
-export function BuilderChip({ label, active, onClick, accent = 'var(--fel-accent)' }: { label: string; active: boolean; onClick: () => void; accent?: string }) {
+export function BuilderChip({ label, active, onClick, accent = 'var(--fel-cyan)' }: { label: string; active: boolean; onClick: () => void; accent?: string }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={active}
       className="min-h-11 rounded-full px-3 py-1.5 text-xs font-medium transition"
-      style={{ backgroundColor: active ? accent : 'rgba(255,255,255,0.05)', color: active ? 'var(--fel-bg)' : 'var(--fel-ink)', border: `1px solid ${active ? accent : 'rgba(255,255,255,0.12)'}` }}>
+      style={{ backgroundColor: active ? accent : 'rgba(255,255,255,0.05)', color: active ? 'var(--fel-bg)' : 'var(--fel-text)', border: `1px solid ${active ? accent : 'rgba(255,255,255,0.12)'}` }}>
       {label}
     </button>
   );
@@ -33,7 +33,7 @@ export function BuilderChip({ label, active, onClick, accent = 'var(--fel-accent
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-fel-ink"><Palette className="h-3.5 w-3.5 text-cyan-400" /> {title}</h3>
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-fel-text"><Palette className="h-3.5 w-3.5 text-cyan-400" /> {title}</h3>
       {children}
     </div>
   );
@@ -45,8 +45,8 @@ function Presets({ field, options, value, onPick }: { field: FaceField; options:
       <div className="flex flex-wrap gap-2">
         {options.map((s) => <BuilderChip key={s} label={faceOptionRenders(field, s) ? s : `${s} · sketch`} active={value === s} onClick={() => onPick(s)} />)}
       </div>
-      {!faceFieldRenders(field, options) && <p className="mt-1.5 text-[12px] text-fel-muted">Saved with your look; 3D shape not on body yet.</p>}
-      {faceFieldRenders(field, options) && options.some((o) => !faceOptionRenders(field, o)) && <p className="mt-1.5 text-[12px] text-fel-muted">Options marked “sketch” show in the sketch only until their 3D shapes land.</p>}
+      {!faceFieldRenders(field, options) && <p className="mt-1.5 text-[12px] text-fel-dim">Saved with your look; 3D shape not on body yet.</p>}
+      {faceFieldRenders(field, options) && options.some((o) => !faceOptionRenders(field, o)) && <p className="mt-1.5 text-[12px] text-fel-dim">Options marked “sketch” show in the sketch only until their 3D shapes land.</p>}
     </div>
   );
 }
@@ -59,11 +59,11 @@ function Morphs({ tab, sliders, face, onSlider }: {
   return (
     <div className="space-y-2">
       {mine.map(({ key, label }) => (
-        <label key={key} className="flex items-center gap-3 text-xs text-fel-ink">
+        <label key={key} className="flex items-center gap-3 text-xs text-fel-text">
           <span className="w-24 shrink-0">{label}</span>
           <input type="range" min={faceMorphsOn() && SIGNED_FACE_MORPHS.has(key) ? -100 : 0} max={100} value={Math.round(((face.sliders?.[key] ?? 0) as number) * 100)}
             onChange={(e) => onSlider(key, Number(e.target.value) / 100)} className="w-full accent-cyan-400" aria-label={label} />
-          <span className="w-8 text-right tabular-nums text-fel-muted">{Math.round(((face.sliders?.[key] ?? 0) as number) * 100)}</span>
+          <span className="w-8 text-right tabular-nums text-fel-dim">{Math.round(((face.sliders?.[key] ?? 0) as number) * 100)}</span>
         </label>
       ))}
     </div>
@@ -82,7 +82,7 @@ function PupilSide({ label, eyes, side, onEyes }: {
   return (
     <Group title={label}>
       <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-fel-ink" role="radiogroup" aria-label={`${label} shape`}>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-fel-text" role="radiogroup" aria-label={`${label} shape`}>
           {PUPIL_SHAPES.map((p) => (
             <BuilderChip key={p} label={PUPIL_LABEL[p]} active={pupil === p} onClick={() => set({ pupil: p })} />
           ))}
@@ -144,21 +144,21 @@ export function BuilderPanel(p: BuilderPanelProps) {
                   if (next) p.onFace('hairColor', COACH_HAIR_BLACK);
                 }} />
               </div>
-              <p className="mt-1.5 text-[12px] text-fel-muted">A short, tight coily top with a mid-high taper fade and a sharp lineup.</p>
+              <p className="mt-1.5 text-[12px] text-fel-dim">A short, tight coily top with a mid-high taper fade and a sharp lineup.</p>
             </Group>
           )}
           {p.hair}
           <Group title="Highlight percentage">
-            <label className="flex items-center gap-3 text-xs text-fel-ink">
+            <label className="flex items-center gap-3 text-xs text-fel-text">
               <span className="w-24 shrink-0">Highlight</span>
               <input type="range" min={0} max={100} value={Math.round(shownPct * 100)} aria-label="Highlight percentage"
                 onChange={(e) => {
                   const v = Number(e.target.value) / 100;
                   p.onHair(p.doc?.hair?.colour2 || v === 0 ? { highlightPct: v } : { colour2: SKIN_TONES[1] ?? SKIN_TONES[0], highlightPct: v }, 'hair:highlight');
                 }} className="w-full accent-cyan-400" />
-              <span className="w-10 text-right tabular-nums text-fel-muted">{Math.round(shownPct * 100)}%</span>
+              <span className="w-10 text-right tabular-nums text-fel-dim">{Math.round(shownPct * 100)}%</span>
             </label>
-            <p className="mt-1.5 text-[12px] text-fel-muted">How much of the highlight colour shows in the hair.</p>
+            <p className="mt-1.5 text-[12px] text-fel-dim">How much of the highlight colour shows in the hair.</p>
           </Group>
         </>
       )}
@@ -226,7 +226,7 @@ export function BuilderPanel(p: BuilderPanelProps) {
           </div>
           <button type="button" onClick={() => setVoiceNote(playBuilderVoice(voice) === 'played' ? '' : 'This device has no local voice to play.')}
             className="mt-2 min-h-11 rounded-full bg-cyan-400/15 px-3 text-xs font-semibold text-cyan-200">Hear this voice</button>
-          {voiceNote && <p className="mt-1.5 text-[12px] text-fel-muted">{voiceNote}</p>}
+          {voiceNote && <p className="mt-1.5 text-[12px] text-fel-dim">{voiceNote}</p>}
         </Group>
       )}
     </div>
