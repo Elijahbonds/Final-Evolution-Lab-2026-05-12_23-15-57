@@ -30,7 +30,7 @@ export default async function CoachingAccountPage() {
           {rows.map((row) => {
             const open = programAccessOpen(row, now);
             return (
-              <li key={row.id} className="rounded-xl border border-white/10 p-3 text-sm">
+              <li key={row.id} className="rounded-xl border border-fel-wire-10 p-3 text-sm">
                 <p>{row.lane} · {row.status} · review credits {row.reviewCredits}</p>
                 {/* STORE-READY B4: only an open row links to the program player. */}
                 {open ? <Link className="underline" href={`/program/${row.id}`}>Open your program</Link> : null}

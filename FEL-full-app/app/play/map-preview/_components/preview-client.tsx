@@ -128,8 +128,8 @@ export default function MapPreviewClient() {
   return (
     <div className="fixed inset-0 flex flex-col" style={{ background: '#050505' }}>
       {/* Map selector */}
-      <div className="flex items-center gap-2 p-3 bg-black/80 border-b border-white/10 z-10">
-        <span className="text-xs text-white/50 font-mono uppercase tracking-wider">Map Preview</span>
+      <div className="flex items-center gap-2 p-3 bg-fel-backdrop-80 border-b border-fel-wire-10 z-10">
+        <span className="text-xs text-fel-white-50 font-mono uppercase tracking-wider">Map Preview</span>
         <div className="flex gap-1 ml-4">
           {mapKeys.map((k) => (
             <button
@@ -138,7 +138,7 @@ export default function MapPreviewClient() {
               className={`px-3 py-1.5 text-xs font-mono rounded transition-all ${
                 k === activeMap
                   ? 'bg-fel-cyan/20 text-fel-cyan ring-1 ring-fel-cyan/50'
-                  : 'text-white/50 hover:text-white/80 hover:bg-white/5'
+                  : 'text-fel-white-50 hover:text-fel-white-80 hover:bg-fel-wash-5'
               }`}
             >
               {MAPS[k].label}
@@ -167,7 +167,7 @@ export default function MapPreviewClient() {
                   : '#FF3366',
             }}
           >
-            <div className="text-white/70 mb-1">{config.label} — Performance Report</div>
+            <div className="text-fel-white-70 mb-1">{config.label} — Performance Report</div>
             <div>
               {perf.fps} FPS · {perf.triangles.toLocaleString()} tris · {perf.calls} draw calls · {perf.textures} tex · {perf.geometries} geo
             </div>
@@ -178,7 +178,7 @@ export default function MapPreviewClient() {
                 ))}
               </div>
             )}
-            <div className="mt-1 text-white/50">
+            <div className="mt-1 text-fel-white-50">
               Budget: {PERF_BUDGET.targetFps}fps target · {PERF_BUDGET.floorFps}fps floor · {PERF_BUDGET.maxTriangles.toLocaleString()} max tris · {PERF_BUDGET.maxDrawCalls} max draws
             </div>
           </div>

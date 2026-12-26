@@ -96,7 +96,7 @@ export function JumpTests({ adult, decode, storage = null, liveT5 = null, pilot 
 
   if (!open) {
     return (
-      <button type="button" data-tests-open onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-white/20 px-4 text-[16px] font-bold text-white/90">
+      <button type="button" data-tests-open onClick={() => setOpen(true)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-fel-wire-20 px-4 text-[16px] font-bold text-fel-white-90">
         <ClipboardList aria-hidden className="h-5 w-5" /> More jump tests: squat, arm swing, single leg, 10-5
       </button>
     );
@@ -104,14 +104,14 @@ export function JumpTests({ adult, decode, storage = null, liveT5 = null, pilot 
   const hipsBest = sideBest(runs.cmjHips?.phase === 'done' && runs.cmjHips.read.ok ? runs.cmjHips.read.t5 : liveT5);
   const sideOf = (id: 'singleLeft' | 'singleRight') => { const r = runs[id]; return r?.phase === 'done' && r.read.ok ? sideBest(r.read.t5) : null; };
   return (
-    <section data-jump-tests className="space-y-3 rounded-3xl border border-white/15 bg-white/[0.04] p-5">
+    <section data-jump-tests className="space-y-3 rounded-3xl border border-fel-wire-15 bg-white/[0.04] p-5">
       <h2 className="font-display text-[20px] font-bold uppercase tracking-[0.03em] text-white">Jump tests</h2>
       <div className="grid gap-2" role="group" aria-label="Pick a test">
         {MENU.map((m) => (
           <button key={m.id} type="button" data-test-pick={m.id} aria-pressed={pick === m.id} onClick={() => setPick(m.id)}
-            className={`min-h-12 rounded-2xl px-4 py-2 text-left ${pick === m.id ? 'bg-white text-black' : 'border border-white/15 text-white'}`}>
+            className={`min-h-12 rounded-2xl px-4 py-2 text-left ${pick === m.id ? 'bg-white text-black' : 'border border-fel-wire-15 text-white'}`}>
             <span className="block text-[16px] font-black">{m.name}</span>
-            <span className={`block text-[16px] ${pick === m.id ? 'text-black/70' : 'text-white/65'}`}>{m.short}</span>
+            <span className={`block text-[16px] ${pick === m.id ? 'text-black/70' : 'text-fel-white-65'}`}>{m.short}</span>
           </button>
         ))}
       </div>
@@ -133,11 +133,11 @@ export function JumpTests({ adult, decode, storage = null, liveT5 = null, pilot 
 /** The single-leg difference, with its noise band (never more sure than the two reads allow). */
 function Asym({ left, right }: { left: ReturnType<typeof sideBest>; right: ReturnType<typeof sideBest> }) {
   if (!left || !right) {
-    return <p data-asym-missing className="text-[16px] text-white/70">Read a left and a right video to see the difference between your legs.</p>;
+    return <p data-asym-missing className="text-[16px] text-fel-white-70">Read a left and a right video to see the difference between your legs.</p>;
   }
   const a = asymmetry(left, right);
   return (
-    <p data-asym className="rounded-2xl border border-white/10 p-3 text-[16px] text-white/90">
+    <p data-asym className="rounded-2xl border border-fel-wire-10 p-3 text-[16px] text-fel-white-90">
       <span className="block font-black text-white">Left {inch(left.bestCm)} in · right {inch(right.bestCm)} in</span>
       {a.higher
         ? `Your ${a.higher} leg jumped ${a.pct}% higher. Differences under ${a.bandPct}% are within the noise of these reads.`
@@ -158,24 +158,24 @@ function TestRun({ id, pilot, run, onRead, onAbort, onUpdate, storage, hipsBest 
   const take = (f: File | undefined) => { if (f) onRead(id, f, loadKg); };
   const idle = !run || run.phase === 'error';
   return (
-    <div data-test-run={id} className="space-y-3 rounded-2xl border border-white/10 p-4">
+    <div data-test-run={id} className="space-y-3 rounded-2xl border border-fel-wire-10 p-4">
       <h3 className="font-display text-[20px] font-bold uppercase tracking-[0.03em] text-white">{def.name}</h3>
       {idle ? (
         <>
-          <ol data-test-steps className="list-decimal space-y-1 pl-5 text-[16px] leading-snug text-white/80">
+          <ol data-test-steps className="list-decimal space-y-1 pl-5 text-[16px] leading-snug text-fel-white-80">
             {def.steps.map((s) => <li key={s}>{s}</li>)}
           </ol>
           {LOADED.has(id) ? (
             <div className="flex items-center gap-2">
               <label className="flex-1">
-                <span className="block text-[16px] text-white/70">Holding a load? (optional)</span>
+                <span className="block text-[16px] text-fel-white-70">Holding a load? (optional)</span>
                 <input data-test-load inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value)} placeholder="No load"
-                  className="mt-1 min-h-12 w-full rounded-2xl border border-white/20 bg-black/30 px-4 text-[16px] text-white" />
+                  className="mt-1 min-h-12 w-full rounded-2xl border border-fel-wire-20 bg-fel-backdrop-30 px-4 text-[16px] text-white" />
               </label>
               <div role="group" aria-label="Unit" className="flex self-end">
                 {(['kg', 'lb'] as const).map((u) => (
                   <button key={u} type="button" aria-pressed={unit === u} onClick={() => setUnit(u)}
-                    className={`min-h-12 min-w-12 px-3 text-[16px] font-bold ${unit === u ? 'rounded-2xl bg-white text-black' : 'text-white/80'}`}>{u}</button>
+                    className={`min-h-12 min-w-12 px-3 text-[16px] font-bold ${unit === u ? 'rounded-2xl bg-white text-black' : 'text-fel-white-80'}`}>{u}</button>
                 ))}
               </div>
             </div>
@@ -185,7 +185,7 @@ function TestRun({ id, pilot, run, onRead, onAbort, onUpdate, storage, hipsBest 
               Film it
               <input data-test-film={id} type="file" accept="video/*" capture="user" className="sr-only" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ''; }} />
             </label>
-            <label className="flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-2xl border border-white/25 px-4 text-[16px] font-bold text-white">
+            <label className="flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-2xl border border-fel-wire-25 px-4 text-[16px] font-bold text-white">
               Pick a video
               <input data-test-file={id} type="file" accept="video/*" className="sr-only" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ''; }} />
             </label>
@@ -195,9 +195,9 @@ function TestRun({ id, pilot, run, onRead, onAbort, onUpdate, storage, hipsBest 
       ) : null}
       {run?.phase === 'reading' ? (
         <div data-test-reading className="space-y-2">
-          <p className="text-[16px] text-white/80">Reading every frame on this phone{run.total ? `: ${run.done} of ${run.total}` : '…'}</p>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-white/10"><div className="h-full bg-fel-emerald" style={{ width: `${run.total ? Math.round((run.done / run.total) * 100) : 3}%` }} /></div>
-          <button type="button" onClick={onAbort} className="min-h-12 text-[16px] font-bold text-white/80 underline">Stop</button>
+          <p className="text-[16px] text-fel-white-80">Reading every frame on this phone{run.total ? `: ${run.done} of ${run.total}` : '…'}</p>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-fel-wash-10"><div className="h-full bg-fel-emerald" style={{ width: `${run.total ? Math.round((run.done / run.total) * 100) : 3}%` }} /></div>
+          <button type="button" onClick={onAbort} className="min-h-12 text-[16px] font-bold text-fel-white-80 underline">Stop</button>
         </div>
       ) : null}
       {run?.phase === 'done' ? <TestResult id={id} pilot={pilot} run={run} onUpdate={onUpdate} storage={storage} hipsBest={hipsBest} /> : null}
@@ -236,7 +236,7 @@ function TestResult({ id, pilot, run, onUpdate, storage, hipsBest }: {
     return (
       <>
         <p data-test-refused className="text-[16px] font-bold text-[#FFB020]">{r.why}</p>
-        <button type="button" onClick={again} className="min-h-12 text-[16px] font-bold text-white/80 underline">Try another video</button>
+        <button type="button" onClick={again} className="min-h-12 text-[16px] font-bold text-fel-white-80 underline">Try another video</button>
       </>
     );
   }
@@ -259,22 +259,22 @@ function TestResult({ id, pilot, run, onUpdate, storage, hipsBest }: {
     <>
       {id === 'rj105' ? <Repeated read={r} /> : best && shownCm !== null ? (
         <>
-          <p className="text-[16px] text-white/70">
+          <p className="text-[16px] text-fel-white-70">
             {shownCm.toFixed(1)} cm · jump {best.index}{run.manual ? ' · manual frames' : ''} · read at {Math.round(r.fps)} frames a second{run.loadKg > 0 ? ` · holding ${Math.round(run.loadKg)} kg` : ''}
           </p>
           <p data-test-verified={!!v?.verified} className="text-[16px] font-bold" style={{ color: v?.verified ? '#00FF9D' : 'rgba(255,255,255,0.7)' }}>{verifiedLine}</p>
         </>
       ) : <p data-test-none className="text-[18px] font-bold text-[#FFB020]">No jump counted for this test. The reason is beside each jump below.</p>}
-      {id === 'sj' && best ? <p data-sj-ok className="text-[16px] text-white/80">Held squat, no dip before the take-off.</p> : null}
+      {id === 'sj' && best ? <p data-sj-ok className="text-[16px] text-fel-white-80">Held squat, no dip before the take-off.</p> : null}
       {id === 'cmjArms' && best ? <ArmsGain arms={sideBest(r.t5)} hips={hipsBest} /> : null}
-      {refused ? <p data-test-refused-count className="text-[16px] text-white/70">{refused} jump{refused > 1 ? 's' : ''} did not count for this test.</p> : null}
-      {run.manual ? <p data-app-read className="text-[16px] text-white/70">The app&apos;s own read, before you moved the frames:</p> : null}
+      {refused ? <p data-test-refused-count className="text-[16px] text-fel-white-70">{refused} jump{refused > 1 ? 's' : ''} did not count for this test.</p> : null}
+      {run.manual ? <p data-app-read className="text-[16px] text-fel-white-70">The app&apos;s own read, before you moved the frames:</p> : null}
       <JumpSessionCard t5={r.t5} source="slowmo" />
       {!r.t5.jumps.some((j) => j.valid) && r.t5.jumps.length ? (
         // the session card shows nothing without a counted jump: the reasons are listed here instead
         <ul data-test-reasons className="space-y-1.5">
           {r.t5.jumps.map((j) => (
-            <li key={j.index} data-jump-row={j.index} data-valid="false" className="text-[16px] text-white/80">
+            <li key={j.index} data-jump-row={j.index} data-valid="false" className="text-[16px] text-fel-white-80">
               <span className="font-bold text-white">Jump {j.index}:</span> {j.invalidWhy ?? 'not counted'}
             </li>
           ))}
@@ -288,7 +288,7 @@ function TestResult({ id, pilot, run, onUpdate, storage, hipsBest }: {
             onClose={() => onUpdate((old) => (old?.phase === 'done' ? { ...old, reviewing: false } : old!))} />
         ) : (
           <button type="button" data-review-open onClick={() => onUpdate((old) => (old?.phase === 'done' ? { ...old, reviewing: true } : old!))}
-            className="min-h-12 w-full rounded-2xl border border-white/20 px-4 text-[16px] font-bold text-white/90">Check the frames</button>
+            className="min-h-12 w-full rounded-2xl border border-fel-wire-20 px-4 text-[16px] font-bold text-fel-white-90">Check the frames</button>
         )
       ) : null}
     </>
@@ -299,7 +299,7 @@ function TestResult({ id, pilot, run, onUpdate, storage, hipsBest }: {
         <ResultCard view={card} onNext={canKeep ? keep : again} details={<div className="space-y-3">{detail}</div>} />
       ) : <div className="space-y-3">{detail}</div>}
       {run.kept ? <p data-test-kept className="text-center text-[16px] font-bold text-fel-emerald">Kept in your history on this phone.</p> : null}
-      {canKeep || !card ? <button type="button" onClick={again} className="min-h-12 w-full text-[16px] font-bold text-white/80 underline">{AGAIN_WORDS}</button> : null}
+      {canKeep || !card ? <button type="button" onClick={again} className="min-h-12 w-full text-[16px] font-bold text-fel-white-80 underline">{AGAIN_WORDS}</button> : null}
     </div>
   );
 }
@@ -315,8 +315,8 @@ function armsLine(arms: ReturnType<typeof sideBest>, hips: ReturnType<typeof sid
 
 function ArmsGain({ arms, hips }: { arms: ReturnType<typeof sideBest>; hips: ReturnType<typeof sideBest> }) {
   if (!arms) return null;
-  if (!hips) return <p data-arms-missing className="text-[16px] text-white/70">Do the hands-on-hips jump too to see what your arm swing adds.</p>;
-  return <p data-arms-gain className="text-[16px] text-white/85">{armsLine(arms, hips)}</p>;
+  if (!hips) return <p data-arms-missing className="text-[16px] text-fel-white-70">Do the hands-on-hips jump too to see what your arm swing adds.</p>;
+  return <p data-arms-gain className="text-[16px] text-fel-white-85">{armsLine(arms, hips)}</p>;
 }
 
 function Repeated({ read }: { read: Extract<ProtocolRead, { ok: true }> }) {
@@ -327,16 +327,16 @@ function Repeated({ read }: { read: Extract<ProtocolRead, { ok: true }> }) {
       {rj.best5RsiFlight !== null ? (
         <>
           <p data-rj-best className="text-[16px] font-bold text-white">Bounce score {rj.best5RsiFlight.toFixed(2)}</p>
-          <p className="text-[16px] text-white/70">Best 5 of {rj.counted} quick rebounds{est}: {(rj.best5ContactMs! / 1000).toFixed(2)} s on the floor, {inch(rj.best5HeightCm!)} in high.</p>
-          <p className="text-[16px] text-white/70">{RJ_MEANS}</p>
-          <p className="text-[16px] text-white/70">{RJ_NEXT}</p>
+          <p className="text-[16px] text-fel-white-70">Best 5 of {rj.counted} quick rebounds{est}: {(rj.best5ContactMs! / 1000).toFixed(2)} s on the floor, {inch(rj.best5HeightCm!)} in high.</p>
+          <p className="text-[16px] text-fel-white-70">{RJ_MEANS}</p>
+          <p className="text-[16px] text-fel-white-70">{RJ_NEXT}</p>
         </>
       ) : <p data-rj-why className="text-[18px] font-bold text-[#FFB020]">{rj.why}</p>}
-      <p className="text-[16px] text-white/70">{rj.jumps} of 10 jumps read.</p>
+      <p className="text-[16px] text-fel-white-70">{rj.jumps} of 10 jumps read.</p>
       {rj.rebounds.length ? (
         <ul className="space-y-1">
           {rj.rebounds.map((x) => (
-            <li key={x.to} data-rj-rebound={x.to} data-counted={x.counted} className="flex justify-between text-[16px] text-white/80">
+            <li key={x.to} data-rj-rebound={x.to} data-counted={x.counted} className="flex justify-between text-[16px] text-fel-white-80">
               <span>Rebound {x.to}</span>
               <span>{x.contactMs} ms · bounce {x.rsiFlight.toFixed(2)}{x.counted ? '' : ' · too long on the floor'}</span>
             </li>

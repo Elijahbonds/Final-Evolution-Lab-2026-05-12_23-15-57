@@ -44,29 +44,29 @@ export function CoachReferralCard({ initial }: { initial: CoachReferralView }) {
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-8 text-white">
       <Title>{C.heading}</Title>
-      <p className="mt-2 text-[13.5px] leading-snug text-white/70">{C.intro}</p>
-      <p className="mt-1 text-[13.5px] leading-snug text-white/70" data-referral-tracking-only>{C.tracking}</p>
-      <p className="mt-1 text-[13.5px] leading-snug text-white/70" data-invite-adults>{C.inviteAdults}</p>
-      <section className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+      <p className="mt-2 text-[13.5px] leading-snug text-fel-white-70">{C.intro}</p>
+      <p className="mt-1 text-[13.5px] leading-snug text-fel-white-70" data-referral-tracking-only>{C.tracking}</p>
+      <p className="mt-1 text-[13.5px] leading-snug text-fel-white-70" data-invite-adults>{C.inviteAdults}</p>
+      <section className="mt-5 rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5">
         {view.code ? (
           <>
-            <p className="break-all rounded-xl border border-white/10 bg-black/40 px-4 py-3 font-mono text-sm text-white/80" data-referral-link>{link}</p>
+            <p className="break-all rounded-xl border border-fel-wire-10 bg-fel-backdrop-40 px-4 py-3 font-mono text-sm text-fel-white-80" data-referral-link>{link}</p>
             <button type="button" onClick={copy} className="mt-3 min-h-11 rounded-xl bg-fel-cyan px-5 text-sm font-bold text-black" data-referral-copy>{copied ? C.copied : C.copy}</button>
           </>
         ) : (
           <>
-            <p className="text-[13px] text-white/60">{C.noLink}</p>
+            <p className="text-[13px] text-fel-white-60">{C.noLink}</p>
             <button type="button" onClick={create} disabled={busy} className="mt-3 min-h-11 rounded-xl bg-fel-cyan px-5 text-sm font-bold text-black disabled:opacity-60" data-referral-create>{C.create}</button>
-            {failed && <p className="mt-2 text-[12.5px] text-white/60" role="status">{C.unavailable}</p>}
+            {failed && <p className="mt-2 text-[12.5px] text-fel-white-60" role="status">{C.unavailable}</p>}
           </>
         )}
       </section>
       <dl className="mt-5 grid grid-cols-3 gap-3 text-center" data-referral-counts>
-        <div className="rounded-xl border border-white/10 p-3"><dd className="text-2xl font-black">{view.clicks}</dd><dt className="text-[12px] text-white/60">{C.visits}</dt></div>
-        <div className="rounded-xl border border-white/10 p-3"><dd className="text-2xl font-black">{view.pending}</dd><dt className="text-[12px] text-white/60">{C.waiting}</dt></div>
-        <div className="rounded-xl border border-white/10 p-3"><dd className="text-2xl font-black">{view.signups}</dd><dt className="text-[12px] text-white/60">{C.signedUp}</dt></div>
+        <div className="rounded-xl border border-fel-wire-10 p-3"><dd className="text-2xl font-black">{view.clicks}</dd><dt className="text-[12px] text-fel-white-60">{C.visits}</dt></div>
+        <div className="rounded-xl border border-fel-wire-10 p-3"><dd className="text-2xl font-black">{view.pending}</dd><dt className="text-[12px] text-fel-white-60">{C.waiting}</dt></div>
+        <div className="rounded-xl border border-fel-wire-10 p-3"><dd className="text-2xl font-black">{view.signups}</dd><dt className="text-[12px] text-fel-white-60">{C.signedUp}</dt></div>
       </dl>
-      <p className="mt-4 text-[12px] leading-snug text-white/50">{C.window} {C.adultsOnlyRule}</p>
+      <p className="mt-4 text-[12px] leading-snug text-fel-white-50">{C.window} {C.adultsOnlyRule}</p>
     </div>
   );
 }

@@ -46,8 +46,8 @@ export function DevBrainBrawlLoader({ shell = false }: { shell?: boolean }) {
           <BrainBrawl key={remounts} grade={prqGrade(72)} prq={72} onEnd={onEnd} />
         </ReplayInPlaceContext.Provider>
         {ended && (
-          <div data-dev="end-card" className="absolute inset-0 z-20 flex items-center justify-center bg-black/70 font-mono">
-            <div className="rounded-xl border border-white/20 bg-[#0b0d14] px-6 py-4 text-center text-white">
+          <div data-dev="end-card" className="absolute inset-0 z-20 flex items-center justify-center bg-fel-backdrop-70 font-mono">
+            <div className="rounded-xl border border-fel-wire-20 bg-[#0b0d14] px-6 py-4 text-center text-white">
               <div className="text-lg font-black">{ended.headline} · {ended.score}</div>
               <button data-dev="replay" onClick={replay} className="mt-3 rounded-md border border-fel-cyan/60 px-4 py-2 text-sm text-fel-cyan">REPLAY</button>
             </div>

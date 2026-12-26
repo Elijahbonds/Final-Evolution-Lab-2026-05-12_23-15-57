@@ -119,7 +119,7 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
           <Title>Coin Store</Title>
           {/* ARENA-10PHASE P10 said "sold separately" unconditionally; FEATURES-UX-SHOP: the line is the purchases flag's own words,
               and "Shard Store" is the link in every state. */}
-          <p className="text-base text-white/50">
+          <p className="text-base text-fel-white-50">
             {copy.coinStoreShards.split('Shard Store')[0]}
             <Link href="/shop/shards" className="text-[#C79BFF] hover:underline">Shard Store</Link>
             {copy.coinStoreShards.split('Shard Store')[1]}
@@ -145,7 +145,7 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
           <ShoppingCart className="h-4 w-4 text-[#00E5FF]" />
           <h2 className="text-[20px] font-semibold text-white">Coin Packs</h2>
           {copy.badge && (
-            <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[12px] uppercase tracking-wide text-white/50">{copy.badge}</span>
+            <span className="rounded-full border border-fel-wire-15 bg-fel-wash-5 px-2 py-0.5 text-[12px] uppercase tracking-wide text-fel-white-50">{copy.badge}</span>
           )}
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -167,7 +167,7 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
                   <span className="font-mono text-xl font-bold">{total.toLocaleString('en-US')}</span>
                 </div>
                 <div className="text-sm font-semibold text-white">{pack.label}</div>
-                <div className="mb-3 mt-0.5 flex-1 text-xs text-white/50">{pack.blurb}</div>
+                <div className="mb-3 mt-0.5 flex-1 text-xs text-fel-white-50">{pack.blurb}</div>
                 <button
                   onClick={() => buyPack(pack.id)}
                   disabled={busy === pack.id}
@@ -188,7 +188,7 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
           <Sparkles className="h-4 w-4 text-[#00FF9D]" />
           <h2 className="text-[20px] font-semibold text-white">Spend Your Balance</h2>
         </div>
-        <p className="mb-3 text-base text-white/50">Coins and shards are spent on the page that uses what you buy.</p>
+        <p className="mb-3 text-base text-fel-white-50">Coins and shards are spent on the page that uses what you buy.</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {WHERE_TO_SPEND.map((w) => {
             const isShard = w.currency === 'shards';
@@ -196,11 +196,11 @@ export function CoinStore({ initialPurchasesEnabled = null }: { initialPurchases
               <Link
                 key={w.href}
                 href={w.href}
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 transition hover:bg-white/[0.06]"
+                className="flex items-center justify-between gap-3 rounded-xl border border-fel-wire-10 bg-white/[0.03] p-4 transition hover:bg-white/[0.06]"
               >
                 <span>
                   <span className="block text-sm font-semibold text-white">{w.place}</span>
-                  <span className="block text-xs text-white/50">{w.what}</span>
+                  <span className="block text-xs text-fel-white-50">{w.what}</span>
                 </span>
                 <span className={`inline-flex items-center gap-1 text-xs ${isShard ? 'text-[#C79BFF]' : 'text-fel-gold'}`}>
                   {isShard ? <Gem className="h-3.5 w-3.5" /> : <Coins className="h-3.5 w-3.5" />} {w.currency}

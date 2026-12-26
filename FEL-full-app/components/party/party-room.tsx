@@ -100,11 +100,11 @@ export default function PartyRoomScreen({ initialMode }: { initialMode: string |
       {phase === 'playing' && room.between && (
         <div data-testid="party-up-next" className="absolute inset-0 z-50 grid place-items-center bg-[#05070c]">
           <div className="text-center">
-            <p className="font-mono text-xs tracking-[0.4em] text-white/50">{mode.title.toUpperCase()} · UP NEXT</p>
+            <p className="font-mono text-xs tracking-[0.4em] text-fel-white-50">{mode.title.toUpperCase()} · UP NEXT</p>
             <p className="fel-heading mt-3 text-[min(12vh,72px)] font-black leading-none" style={{ color: room.turns ? (room.turns.players[room.turns.at]?.color ?? '#fff') : '#fff' }}>
               {room.banner.replace(/^UP NEXT · /, '')}
             </p>
-            <p className="mt-4 font-mono text-sm text-white/50">Get the controller — your go starts in a moment</p>
+            <p className="mt-4 font-mono text-sm text-fel-white-50">Get the controller — your go starts in a moment</p>
           </div>
         </div>
       )}
@@ -115,22 +115,22 @@ export default function PartyRoomScreen({ initialMode }: { initialMode: string |
             type="button"
             data-testid="party-end-game"
             onClick={room.backToLobby}
-            className="absolute left-3 top-3 z-[60] rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-[12px] font-bold tracking-widest text-white/70 hover:text-white"
+            className="absolute left-3 top-3 z-[60] rounded-full border border-fel-wire-15 bg-fel-backdrop-60 px-3 py-1 font-mono text-[12px] font-bold tracking-widest text-fel-white-70 hover:text-white"
           >
             ◀ LOBBY
           </button>
           {room.turns && room.banner && (
-            <div className="pointer-events-none absolute left-1/2 top-12 z-[55] -translate-x-1/2 rounded-lg border border-white/10 bg-black/70 px-4 py-1.5">
+            <div className="pointer-events-none absolute left-1/2 top-12 z-[55] -translate-x-1/2 rounded-lg border border-fel-wire-10 bg-fel-backdrop-70 px-4 py-1.5">
               <span className="fel-heading text-sm font-bold tracking-[0.15em] text-fel-cyan">{room.banner}</span>
             </div>
           )}
           {openSeats && code && (
-            <div data-testid="party-dropin" className="pointer-events-none absolute bottom-3 right-3 z-[55] flex items-center gap-2 rounded-xl border border-white/10 bg-black/70 p-1.5 pr-3">
+            <div data-testid="party-dropin" className="pointer-events-none absolute bottom-3 right-3 z-[55] flex items-center gap-2 rounded-xl border border-fel-wire-10 bg-fel-backdrop-70 p-1.5 pr-3">
               {qr && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={qr} alt="" className="h-12 w-12 rounded bg-white p-0.5" />
               )}
-              <span className="font-mono text-[12px] leading-tight text-white/70">
+              <span className="font-mono text-[12px] leading-tight text-fel-white-70">
                 JOIN · <span className="text-sm font-bold tracking-[0.2em] text-fel-cyan">{code}</span><br />
                 scan, or press A on a pad
               </span>
@@ -142,7 +142,7 @@ export default function PartyRoomScreen({ initialMode }: { initialMode: string |
       {phase === 'results' && <Results room={room} share={share} shared={shared} />}
 
       {room.toast && (
-        <div data-testid="party-toast" className="pointer-events-none absolute left-1/2 top-3 z-[70] -translate-x-1/2 rounded-full border border-fel-cyan/40 bg-black/80 px-5 py-2 font-mono text-sm font-bold text-fel-cyan">
+        <div data-testid="party-toast" className="pointer-events-none absolute left-1/2 top-3 z-[70] -translate-x-1/2 rounded-full border border-fel-cyan/40 bg-fel-backdrop-80 px-5 py-2 font-mono text-sm font-bold text-fel-cyan">
           {room.toast}
         </div>
       )}
@@ -159,23 +159,23 @@ function Lobby({ room, qr, origin, share, shared }: { room: Room; qr: string | n
     <div className="flex min-h-full flex-col gap-[2vh] p-[2.5vh] sm:p-5 md:absolute md:inset-0">
       <header className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Link href="/play" aria-label="Back to Play" className="grid h-11 w-11 place-items-center rounded-full border border-white/10 text-white/60 hover:text-white"><ArrowLeft className="h-4 w-4" /></Link>
+          <Link href="/play" aria-label="Back to Play" className="grid h-11 w-11 place-items-center rounded-full border border-fel-wire-10 text-white/60 hover:text-white"><ArrowLeft className="h-4 w-4" /></Link>
           <div>
-            <p className="font-mono text-[12px] tracking-[0.35em] text-white/50">PARTY ROOM</p>
+            <p className="font-mono text-[12px] tracking-[0.35em] text-fel-white-50">PARTY ROOM</p>
             <Title>PLAY WITH FRIENDS</Title>
           </div>
         </div>
-        <p className="hidden font-mono text-[12px] text-white/50 sm:block">Phones are controllers · pads work too · no app, no account</p>
+        <p className="hidden font-mono text-[12px] text-fel-white-50 sm:block">Phones are controllers · pads work too · no app, no account</p>
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-[2.5vh] md:grid-cols-[auto_1fr]">
         {/* JOIN — the one thing a friend needs */}
-        <section data-testid="party-join" className="flex min-h-0 flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] p-[2vh]">
+        <section data-testid="party-join" className="flex min-h-0 flex-col items-center justify-center rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-[2vh]">
           {room.error ? (
             <div className="max-w-[220px] text-center text-xs text-[#ffd75e]">
               Phone link offline — {room.error}.
               <button type="button" onClick={room.retry} className="mt-2 block w-full rounded border border-[#ffd75e]/60 px-2 py-1 font-bold">RETRY</button>
-              <p className="mt-2 text-white/50">Controllers plugged into this screen still work.</p>
+              <p className="mt-2 text-fel-white-50">Controllers plugged into this screen still work.</p>
             </div>
           ) : (
             <>
@@ -183,11 +183,11 @@ function Lobby({ room, qr, origin, share, shared }: { room: Room; qr: string | n
                 // eslint-disable-next-line @next/next/no-img-element
                 <img data-testid="party-qr" src={qr} alt={`Scan to join — code ${code}`} className="aspect-square h-[min(34vh,210px)] rounded-lg bg-white p-1.5" />
               ) : (
-                <div className="grid aspect-square h-[min(34vh,210px)] place-items-center rounded-lg border border-white/10 text-[12px] text-white/50">Opening the room…</div>
+                <div className="grid aspect-square h-[min(34vh,210px)] place-items-center rounded-lg border border-fel-wire-10 text-[12px] text-fel-white-50">Opening the room…</div>
               )}
-              <p className="mt-[1.2vh] font-mono text-[12px] tracking-[0.3em] text-white/50">SCAN WITH A PHONE CAMERA</p>
+              <p className="mt-[1.2vh] font-mono text-[12px] tracking-[0.3em] text-fel-white-50">SCAN WITH A PHONE CAMERA</p>
               <p data-testid="party-code" className="font-mono text-[min(7vh,40px)] font-black leading-tight tracking-[0.18em] text-fel-cyan">{code || '······'}</p>
-              <p className="text-center font-mono text-[12px] text-white/50">or open <span className="text-white/80">{host}{JOIN_PATH}</span></p>
+              <p className="text-center font-mono text-[12px] text-fel-white-50">or open <span className="text-fel-white-80">{host}{JOIN_PATH}</span></p>
               <button type="button" data-testid="party-share" onClick={share} disabled={!code}
                 className="mt-[1.2vh] flex min-h-11 items-center gap-1.5 rounded-full border border-fel-violet/50 bg-fel-violet/10 px-3 text-[12px] font-bold text-[#c4a1ff] disabled:opacity-40">
                 {shared === 'copied' ? <><Check className="h-3.5 w-3.5" /> INVITE COPIED</> : <><Share2 className="h-3.5 w-3.5" /> SEND INVITE</>}
@@ -208,12 +208,12 @@ function Lobby({ room, qr, origin, share, shared }: { room: Room; qr: string | n
             })}
           </section>
           {table.waiting.length > 0 && (
-            <p className="-mt-[1vh] font-mono text-[12px] text-white/50">+{table.waiting.length} waiting for a seat: {table.waiting.map((w) => w.name).join(', ')}</p>
+            <p className="-mt-[1vh] font-mono text-[12px] text-fel-white-50">+{table.waiting.length} waiting for a seat: {table.waiting.map((w) => w.name).join(', ')}</p>
           )}
 
           {/* GAMES */}
           <section data-testid="party-games" className="min-h-0 flex-1">
-            <div className="mb-1 flex items-center justify-between font-mono text-[12px] tracking-[0.25em] text-white/50">
+            <div className="mb-1 flex items-center justify-between font-mono text-[12px] tracking-[0.25em] text-fel-white-50">
               <span>PICK A GAME · ◀ ▶</span>
               <span className="hidden sm:inline">the first phone in can pick too</span>
             </div>
@@ -226,11 +226,11 @@ function Lobby({ room, qr, origin, share, shared }: { room: Room; qr: string | n
                     style={{ borderColor: on ? m.color : 'rgba(255,255,255,0.08)', background: on ? `${m.color}1f` : 'rgba(255,255,255,0.02)', boxShadow: on ? `0 0 30px -12px ${m.color}` : 'none' }}>
                     <span className="block">
                       <span className="fel-heading block text-[min(3.6vh,18px)] font-bold leading-tight" style={{ color: on ? '#fff' : 'rgba(255,255,255,0.75)' }}>{m.title}</span>
-                      <span className="mt-1 hidden text-[12px] leading-snug text-white/50 md:block">{m.blurb}</span>
+                      <span className="mt-1 hidden text-[12px] leading-snug text-fel-white-50 md:block">{m.blurb}</span>
                     </span>
                     <span className="mt-1 flex flex-wrap gap-1 font-mono text-[12px] font-bold">
                       <span data-party-players className="rounded px-1.5 py-0.5" style={{ background: `${m.color}33`, color: BADGE_INK[m.id] ?? madeInk(m) }}>{playersBadge(m)}</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-white/60">{styleLine(m)}</span>
+                      <span className="rounded bg-fel-wash-10 px-1.5 py-0.5 text-fel-white-60">{styleLine(m)}</span>
                     </span>
                   </button>
                 );
@@ -243,7 +243,7 @@ function Lobby({ room, qr, origin, share, shared }: { room: Room; qr: string | n
       <footer className="flex items-center justify-between gap-3">
         {/* SCREEN-FIXES (2026-11-10): the banner wraps. On a 390 px phone "Scan the code to join — or press any button" ran
             past the START button and was cut off (readable-2); the instruction is the line a newcomer needs whole */}
-        <p data-testid="party-banner" className="min-w-0 font-mono text-[min(2.6vh,13px)] leading-snug text-white/60">{room.banner}</p>
+        <p data-testid="party-banner" className="min-w-0 font-mono text-[min(2.6vh,13px)] leading-snug text-fel-white-60">{room.banner}</p>
         <button type="button" data-testid="party-start" onClick={room.start} disabled={table.seats.length < mode.minPlayers}
           className="shrink-0 rounded-xl px-[3vh] py-[1.4vh] font-mono text-[min(3vh,15px)] font-black tracking-[0.15em] text-[#04202a] disabled:opacity-35"
           style={{ background: room.canStart ? '#00E5FF' : '#7dd3e0' }}>
@@ -266,11 +266,11 @@ function SeatCard({ seat, inGame, onRemove }: { seat: Seat; inGame: boolean; onR
         <Icon className="h-4 w-4 text-white/50" />
       </div>
       <p className="fel-heading mt-0.5 truncate text-[min(3.4vh,17px)] font-bold">{seat.name}</p>
-      <p className={`font-mono text-[12px] font-bold ${!seat.connected ? 'text-[#ff6b3d]' : seat.ready ? 'text-[#4ade80]' : 'text-white/50'}`}>
+      <p className={`font-mono text-[12px] font-bold ${!seat.connected ? 'text-[#ff6b3d]' : seat.ready ? 'text-[#4ade80]' : 'text-fel-white-50'}`}>
         {!seat.connected ? 'RECONNECTING…' : seat.ready ? '✓ READY' : 'NOT READY'}{!inGame ? ' · NEXT GAME' : ''}
       </p>
       {seat.kind === 'phone' && !seat.connected && (
-        <button type="button" onClick={onRemove} aria-label={`Remove ${seat.name}`} className="absolute bottom-1 right-1 rounded p-0.5 text-white/50 hover:bg-white/10 hover:text-white"><X className="h-3.5 w-3.5" /></button>
+        <button type="button" onClick={onRemove} aria-label={`Remove ${seat.name}`} className="absolute bottom-1 right-1 rounded p-0.5 text-fel-white-50 hover:bg-fel-wash-10 hover:text-white"><X className="h-3.5 w-3.5" /></button>
       )}
     </div>
   );
@@ -278,9 +278,9 @@ function SeatCard({ seat, inGame, onRemove }: { seat: Seat; inGame: boolean; onR
 
 function EmptySeat({ index, hasPads }: { index: number; hasPads: boolean }) {
   return (
-    <div data-testid={`party-seat-empty-${index + 1}`} className="rounded-xl border border-dashed border-white/15 p-[1.3vh]">
+    <div data-testid={`party-seat-empty-${index + 1}`} className="rounded-xl border border-dashed border-fel-wire-15 p-[1.3vh]">
       <span className="font-mono text-[min(3.2vh,16px)] font-black" style={{ color: SEAT_INK[index] }}>P{index + 1}</span>
-      <p className="mt-0.5 text-[12px] leading-snug text-white/60">{openSeatHint(hasPads)}</p>
+      <p className="mt-0.5 text-[12px] leading-snug text-fel-white-60">{openSeatHint(hasPads)}</p>
     </div>
   );
 }
@@ -292,10 +292,10 @@ function Results({ room, share, shared }: { room: Room; share: () => void; share
   }));
   const best = Math.max(...rows.map((r) => r.score ?? -1));
   return (
-    <div data-testid="party-results" className="absolute inset-0 z-[65] grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0a0d14]/95 p-[3vh] text-center">
+    <div data-testid="party-results" className="absolute inset-0 z-[65] grid place-items-center bg-fel-backdrop-70 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-md rounded-2xl border border-fel-wire-10 bg-[#0a0d14]/95 p-[3vh] text-center">
         <Trophy className="mx-auto h-[min(6vh,36px)] w-[min(6vh,36px)] text-[#FFD700]" />
-        <p className="mt-1 font-mono text-[12px] tracking-[0.35em] text-white/50">{mode.title.toUpperCase()}</p>
+        <p className="mt-1 font-mono text-[12px] tracking-[0.35em] text-fel-white-50">{mode.title.toUpperCase()}</p>
         <h2 data-testid="party-winner" className="fel-heading text-[min(6vh,32px)] font-black leading-tight">{room.banner}</h2>
         <ul className="mt-[1.5vh] space-y-1">
           {rows.map((r) => (
@@ -307,12 +307,12 @@ function Results({ room, share, shared }: { room: Room; share: () => void; share
         </ul>
         <div className="mt-[2vh] grid grid-cols-2 gap-2">
           <button type="button" data-testid="party-rematch" onClick={room.rematch} className="rounded-xl bg-fel-cyan py-[1.4vh] font-mono text-sm font-black tracking-widest text-[#04202a]">REMATCH ▶</button>
-          <button type="button" data-testid="party-change" onClick={room.backToLobby} className="rounded-xl border border-white/20 py-[1.4vh] font-mono text-sm font-bold tracking-widest text-white/80">CHANGE GAME</button>
+          <button type="button" data-testid="party-change" onClick={room.backToLobby} className="rounded-xl border border-fel-wire-20 py-[1.4vh] font-mono text-sm font-bold tracking-widest text-fel-white-80">CHANGE GAME</button>
         </div>
         <button type="button" onClick={share} className="mt-2 w-full rounded-xl border border-fel-violet/40 py-[1vh] font-mono text-[12px] font-bold text-[#c4a1ff]">
           {shared === 'copied' ? 'INVITE COPIED' : 'INVITE ONE MORE FRIEND'}
         </button>
-        <p className="mt-1.5 font-mono text-[12px] text-white/50">A / Enter rematch · B / Backspace change game · party games are free play</p>
+        <p className="mt-1.5 font-mono text-[12px] text-fel-white-50">A / Enter rematch · B / Backspace change game · party games are free play</p>
       </div>
     </div>
   );

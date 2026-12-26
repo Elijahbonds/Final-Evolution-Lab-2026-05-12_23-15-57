@@ -160,20 +160,20 @@ export function MadeGamePlay({ def, ver, title, maker, net, seed = SEED, local2 
   return (
     <div className="fixed inset-0 flex flex-col bg-[#05070c] text-white" data-testid="made-game" data-role={status?.role ?? 'local'}>
       <header className="flex items-center gap-3 px-3 py-2 text-[13px]">
-        <p className="min-w-0 flex-1 truncate"><b>{title}</b>{maker ? <span className="text-white/60"> · made by {maker}</span> : null}</p>
-        <span className="rounded bg-white/10 px-2 py-0.5 text-[12px] font-bold tracking-widest text-white/70">PRACTICE</span>
+        <p className="min-w-0 flex-1 truncate"><b>{title}</b>{maker ? <span className="text-fel-white-60"> · made by {maker}</span> : null}</p>
+        <span className="rounded bg-fel-wash-10 px-2 py-0.5 text-[12px] font-bold tracking-widest text-fel-white-70">PRACTICE</span>
       </header>
       <div className="relative min-h-0 flex-1">
         <MadeGameBoard def={def} view={view} mine={mine} onAim={aim} onPress={() => press(0)} />
       </div>
       <footer className="flex flex-wrap items-center gap-2 px-3 py-2">
-        <p className="min-w-0 flex-1 basis-full text-[12px] text-white/70 sm:basis-0" role="status" data-testid="made-status">{line}</p>
+        <p className="min-w-0 flex-1 basis-full text-[12px] text-fel-white-70 sm:basis-0" role="status" data-testid="made-status">{line}</p>
         {net && status?.role === 'host' && !status.started && (
           <button type="button" data-testid="made-start" className="h-11 rounded-xl bg-emerald-400 px-5 font-bold text-black disabled:opacity-40"
             disabled={status.present < modeSeats(def).min} onClick={() => online.current?.start()}>Start ({status.present}/{modeSeats(def).max})</button>
         )}
-        {!net && multi && <button type="button" className="h-11 rounded-xl border border-white/20 px-4 text-[13px]" aria-pressed={p2} onClick={() => setP2((v) => !v)}>{p2 ? 'Player 2: on' : 'Add player 2'}</button>}
-        {!net && view?.end && <button type="button" className="h-11 rounded-xl border border-white/20 px-4 text-[13px]" onClick={() => setRound((r) => r + 1)}>Play again</button>}
+        {!net && multi && <button type="button" className="h-11 rounded-xl border border-fel-wire-20 px-4 text-[13px]" aria-pressed={p2} onClick={() => setP2((v) => !v)}>{p2 ? 'Player 2: on' : 'Add player 2'}</button>}
+        {!net && view?.end && <button type="button" className="h-11 rounded-xl border border-fel-wire-20 px-4 text-[13px]" onClick={() => setRound((r) => r + 1)}>Play again</button>}
         {(!net || status?.role !== 'watcher') && <button type="button" data-testid="made-shoot" className="h-12 min-w-28 rounded-xl bg-cyan-400 px-6 font-black text-black" onClick={() => press(0)}>SHOOT</button>}
       </footer>
     </div>

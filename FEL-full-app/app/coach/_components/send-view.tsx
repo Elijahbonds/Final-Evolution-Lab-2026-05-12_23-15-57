@@ -72,8 +72,8 @@ function ScreenedField({
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full resize-y rounded-lg bg-white/[0.03] px-3 py-2 text-sm text-white/90 outline-none transition-colors placeholder:text-white/50 ${
-          flags.length ? 'border border-amber-500/50 focus:border-amber-400' : 'border border-white/8 focus:border-fel-cyan/50'
+        className={`w-full resize-y rounded-lg bg-white/[0.03] px-3 py-2 text-sm text-fel-white-90 outline-none transition-colors placeholder:text-fel-white-50 ${
+          flags.length ? 'border border-amber-500/50 focus:border-amber-400' : 'border border-fel-wire-8 focus:border-fel-cyan/50'
         }`}
       />
       <Flags flags={flags} />
@@ -91,7 +91,7 @@ function Flags({ flags }: { flags: TextFlag[] }) {
           <p className="text-xs leading-relaxed text-amber-200/90">{screenSummary(flags)}</p>
           <ul className="space-y-1">
             {flags.map((f, i) => (
-              <li key={`${f.at}-${i}`} className="text-[12px] text-white/55">
+              <li key={`${f.at}-${i}`} className="text-[12px] text-fel-white-55">
                 <span className="rounded bg-amber-500/20 px-1 py-0.5 font-mono text-amber-200">{f.found}</span>
                 {' — '}{f.fix}
               </li>
@@ -114,7 +114,7 @@ function Field({ label, value, onChange, placeholder, max }: {
         maxLength={max}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-white/8 bg-white/[0.03] px-3 py-2 text-sm text-white/90 outline-none transition-colors placeholder:text-white/50 focus:border-fel-cyan/50"
+        className="w-full rounded-lg border border-fel-wire-8 bg-white/[0.03] px-3 py-2 text-sm text-fel-white-90 outline-none transition-colors placeholder:text-fel-white-50 focus:border-fel-cyan/50"
       />
     </div>
   );
@@ -137,8 +137,8 @@ function ProtocolPicker({ selected, onToggle, max }: {
             title={full ? `${max} at most` : p.summary}
             className={`rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
               on ? 'border-fel-cyan/50 bg-fel-cyan/12 text-fel-cyan'
-                : full ? 'border-white/5 text-fel-quiet'
-                : 'border-white/8 text-white/60 hover:border-white/20 hover:text-white/85'
+                : full ? 'border-fel-wire-5 text-fel-quiet'
+                : 'border-fel-wire-8 text-fel-white-60 hover:border-fel-wire-20 hover:text-fel-white-85'
             }`}
           >
             {p.title}
@@ -289,11 +289,11 @@ export function SendView({ me }: { me: SharedBy }) {
                 key={k.key}
                 onClick={() => { setKind(k.key); setResult(null); }}
                 className={`rounded-lg border p-3 text-left transition-colors ${
-                  on ? 'border-fel-cyan/50 bg-fel-cyan/10' : 'border-white/8 hover:border-white/20'
+                  on ? 'border-fel-cyan/50 bg-fel-cyan/10' : 'border-fel-wire-8 hover:border-fel-wire-20'
                 }`}
               >
                 <Icon className={`mb-1.5 h-4 w-4 ${on ? 'text-fel-cyan' : 'text-white/50'}`} />
-                <div className={`text-sm font-medium ${on ? 'text-fel-cyan' : 'text-white/80'}`}>{k.label}</div>
+                <div className={`text-sm font-medium ${on ? 'text-fel-cyan' : 'text-fel-white-80'}`}>{k.label}</div>
                 <div className="mt-0.5 text-[12px] leading-snug text-fel-quiet">{k.blurb}</div>
               </button>
             );
@@ -367,7 +367,7 @@ export function SendView({ me }: { me: SharedBy }) {
           <div className="mb-2 flex items-center gap-1.5 text-[12px] uppercase tracking-wider text-fel-dim">
             <Eye className="h-3.5 w-3.5" /> What they'll get
           </div>
-          <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-black/40 p-3 font-sans text-[13px] leading-relaxed text-white/80">
+          <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-fel-backdrop-40 p-3 font-sans text-[13px] leading-relaxed text-fel-white-80">
             {preview}
           </pre>
         </div>
@@ -395,7 +395,7 @@ export function SendView({ me }: { me: SharedBy }) {
           <div className="flex items-center gap-1.5 text-[12px] uppercase tracking-wider text-fel-cyan">
             <Link2 className="h-3.5 w-3.5" /> Ready to send
           </div>
-          <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-black/40 p-3 font-sans text-[13px] leading-relaxed text-white/85">
+          <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-fel-backdrop-40 p-3 font-sans text-[13px] leading-relaxed text-fel-white-85">
             {result.text}
           </pre>
           <div className="flex flex-wrap items-center gap-2">
@@ -408,11 +408,11 @@ export function SendView({ me }: { me: SharedBy }) {
             </button>
             <a
               href={result.url} target="_blank" rel="noreferrer"
-              className="rounded-lg border border-white/15 px-3 py-2 text-sm text-white/70 hover:text-white"
+              className="rounded-lg border border-fel-wire-15 px-3 py-2 text-sm text-fel-white-70 hover:text-white"
             >
               Open the link
             </a>
-            <button onClick={reset} className="text-sm text-fel-dim hover:text-white/70">Send another</button>
+            <button onClick={reset} className="text-sm text-fel-dim hover:text-fel-white-70">Send another</button>
           </div>
         </div>
       )}
@@ -426,9 +426,9 @@ export function SendView({ me }: { me: SharedBy }) {
           {sent?.map((s) => {
             const dead = !!s.revokedAt || (!!s.expiresAt && new Date(s.expiresAt) <= new Date());
             return (
-              <div key={s.token} className="flex items-center justify-between gap-2 rounded-lg border border-white/6 bg-white/[0.02] px-3 py-2">
+              <div key={s.token} className="flex items-center justify-between gap-2 rounded-lg border border-fel-wire-6 bg-white/[0.02] px-3 py-2">
                 <div className="min-w-0">
-                  <div className={`truncate text-sm ${dead ? 'text-fel-quiet line-through' : 'text-white/85'}`}>
+                  <div className={`truncate text-sm ${dead ? 'text-fel-quiet line-through' : 'text-fel-white-85'}`}>
                     {s.title}
                     {s.forName ? <span className="text-fel-dim"> · for {s.forName}</span> : null}
                   </div>
@@ -442,7 +442,7 @@ export function SendView({ me }: { me: SharedBy }) {
                     <button
                       title="Copy the link"
                       onClick={() => copy(`${window.location.origin}/p/${s.token}`)}
-                      className="rounded-md p-1.5 text-fel-dim hover:text-white/80"
+                      className="rounded-md p-1.5 text-fel-dim hover:text-fel-white-80"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -486,14 +486,14 @@ function ProgramBuilder({
 
       <div className="space-y-2">
         {weeks.map((w, i) => (
-          <div key={i} className="rounded-lg border border-white/8 bg-white/[0.02] p-3">
+          <div key={i} className="rounded-lg border border-fel-wire-8 bg-white/[0.02] p-3">
             <div className="mb-2 flex items-center gap-2">
               <span className="font-mono text-[12px] uppercase tracking-wider text-fel-dim">Week {w.week}</span>
               <input
                 value={w.focus}
                 placeholder="What this week is for"
                 onChange={(e) => patch(i, { focus: e.target.value })}
-                className="min-w-0 flex-1 rounded border border-white/8 bg-white/[0.03] px-2 py-1 text-xs text-white/85 outline-none focus:border-fel-cyan/50"
+                className="min-w-0 flex-1 rounded border border-fel-wire-8 bg-white/[0.03] px-2 py-1 text-xs text-fel-white-85 outline-none focus:border-fel-cyan/50"
               />
               {weeks.length > 1 && (
                 <button
@@ -512,7 +512,7 @@ function ProgramBuilder({
             />
             {w.items.map((it, n) => (
               <div key={it.protocolKey} className="mt-2 flex items-center gap-2 text-xs">
-                <span className="w-32 shrink-0 truncate text-white/60">
+                <span className="w-32 shrink-0 truncate text-fel-white-60">
                   {PLATFORM_PROTOCOLS.find((p) => p.key === it.protocolKey)?.title}
                 </span>
                 <select
@@ -520,7 +520,7 @@ function ProgramBuilder({
                   onChange={(e) => patch(i, {
                     items: w.items.map((x, m) => (m === n ? { ...x, frequency: Number(e.target.value) } : x)),
                   })}
-                  className="rounded border border-white/8 bg-[#0f0f13] px-1.5 py-1 text-white/80 outline-none"
+                  className="rounded border border-fel-wire-8 bg-[#0f0f13] px-1.5 py-1 text-fel-white-80 outline-none"
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((f) => <option key={f} value={f}>{f}x/wk</option>)}
                 </select>
@@ -530,7 +530,7 @@ function ProgramBuilder({
                   onChange={(e) => patch(i, {
                     items: w.items.map((x, m) => (m === n ? { ...x, prescription: e.target.value } : x)),
                   })}
-                  className="min-w-0 flex-1 rounded border border-white/8 bg-white/[0.03] px-2 py-1 text-white/85 outline-none focus:border-fel-cyan/50"
+                  className="min-w-0 flex-1 rounded border border-fel-wire-8 bg-white/[0.03] px-2 py-1 text-fel-white-85 outline-none focus:border-fel-cyan/50"
                 />
               </div>
             ))}
@@ -549,14 +549,14 @@ function ProgramBuilder({
       <div className="flex flex-wrap items-center gap-3">
         <button
           onClick={() => setWeeks([...weeks, { week: weeks.length + 1, focus: '', items: [] }])}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 px-3 py-1.5 text-xs text-white/70 hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 px-3 py-1.5 text-xs text-fel-white-70 hover:text-white"
         ><Plus className="h-3.5 w-3.5" /> Add week</button>
-        <label className="flex items-center gap-2 text-xs text-white/50">
+        <label className="flex items-center gap-2 text-xs text-fel-white-50">
           Retest after week
           <select
             value={retest}
             onChange={(e) => setRetest(Number(e.target.value))}
-            className="rounded border border-white/8 bg-[#0f0f13] px-2 py-1 text-white/80 outline-none"
+            className="rounded border border-fel-wire-8 bg-[#0f0f13] px-2 py-1 text-fel-white-80 outline-none"
           >
             {weeks.map((w) => <option key={w.week} value={w.week}>{w.week}</option>)}
           </select>

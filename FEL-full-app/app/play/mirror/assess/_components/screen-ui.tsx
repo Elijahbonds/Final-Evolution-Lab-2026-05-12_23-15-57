@@ -54,7 +54,7 @@ export function TrustChip({ level }: { level: TrustLevel; reasons?: readonly Tru
 export function TrustReasonLine({ level, reasons }: { level: TrustLevel; reasons: readonly TrustReason[] }) {
   if (level === 'high' || !reasons.length) return null;
   const shown = reasons.slice(0, tr('trust.reasonsShown')).map((r) => TRUST_REASON_LINES[r]).join('; ');
-  return <p data-trust-reason className="mt-0.5 text-[16px] leading-snug text-white/70">{`${TRUST_WORDS[level]}: ${shown}.`}</p>;
+  return <p data-trust-reason className="mt-0.5 text-[16px] leading-snug text-fel-white-70">{`${TRUST_WORDS[level]}: ${shown}.`}</p>;
 }
 
 /**
@@ -67,7 +67,7 @@ export function PreviewLabel({ line = true }: { line?: boolean }) {
       <span title={EARLY_VERSION_LINE} className="rounded-full border border-[#FFB020]/50 bg-[#FFB020]/10 px-2.5 py-0.5 text-[16px] font-bold text-[#FFB020]">
         {EARLY_VERSION}
       </span>
-      {line ? <span className="text-[16px] text-white/60">{EARLY_VERSION_LINE}.</span> : null}
+      {line ? <span className="text-[16px] text-fel-white-60">{EARLY_VERSION_LINE}.</span> : null}
     </div>
   );
 }
@@ -90,7 +90,7 @@ export function ParentCard() {
   return (
     <section data-parent-card className="rounded-2xl border border-fel-cyan/30 bg-fel-cyan/[0.05] p-4">
       <div className="flex items-center gap-2 text-fel-cyan"><Users aria-hidden className="h-5 w-5" /><p className="text-[17px] font-black text-white">{PARENT_TITLE}</p></div>
-      <p className="mt-1.5 text-[16px] leading-snug text-white/75">{PARENT_BODY}</p>
+      <p className="mt-1.5 text-[16px] leading-snug text-fel-white-75">{PARENT_BODY}</p>
     </section>
   );
 }
@@ -103,7 +103,7 @@ export function ParentCard() {
  * mount next-auth (a session request, `nextauth.message` in localStorage) or set a guest cookie.
  */
 export function ScreenFrame({ children, right, back = SCREEN_HOME, title = 'Quick Screen' }: { children: ReactNode; right?: ReactNode; back?: string | (() => void); title?: string }) {
-  const arrow = 'fel-press grid h-12 w-12 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-white/80';
+  const arrow = 'fel-press grid h-12 w-12 shrink-0 place-items-center rounded-full border border-fel-wire-10 bg-white/[0.04] text-white/80';
   return (
     // PREMIUM-UI P6 (2026-10-27): the frame on the design system's ink and glow; the system font stays (gate 1)
     <div data-screen-frame className="relative min-h-screen bg-fel-bg text-white [background-image:var(--fel-page-glow)]" style={{ fontFamily: SYSTEM_FONT_STACK }}>
@@ -144,4 +144,4 @@ export function StepCard({ children, testId }: { children: ReactNode; testId?: s
 // PREMIUM-UI P6: the one accent as the kit's pill (gradient, glow, press); the outline and quiet ones press too
 export const primaryBtn = 'fel-press inline-flex min-h-12 w-full items-center justify-center rounded-full bg-gradient-to-b from-[#4df0ff] via-fel-cyan to-[#00c8e0] px-6 py-3.5 text-[16px] font-black text-[#021014] shadow-[0_10px_28px_-8px_rgba(0,229,255,0.55),inset_0_1px_0_rgba(255,255,255,0.45)] disabled:opacity-40';
 export const outlineBtn = 'fel-press inline-flex min-h-12 w-full items-center justify-center rounded-full border-2 border-fel-cyan px-6 py-3 text-[16px] font-bold text-[#00E5FF]';
-export const quietBtn = 'fel-press inline-flex min-h-12 w-full items-center justify-center rounded-full border border-white/20 px-6 py-3 text-[16px] font-bold text-white';
+export const quietBtn = 'fel-press inline-flex min-h-12 w-full items-center justify-center rounded-full border border-fel-wire-20 px-6 py-3 text-[16px] font-bold text-white';

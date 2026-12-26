@@ -116,7 +116,7 @@ export function SessionsView() {
   };
 
   const shareBox = (sessionKey: string) => coaches.length === 0 ? null : (
-    <label className="mt-2 flex items-start gap-2 text-xs text-white/70">
+    <label className="mt-2 flex items-start gap-2 text-xs text-fel-white-70">
       <input
         type="checkbox"
         checked={!!shareOn[sessionKey]}
@@ -135,14 +135,14 @@ export function SessionsView() {
 
   if (loading) {
     // EVERY-SCREEN P5: the spinner says what it waits for (the rig, under load: "a spinner with no words")
-    return <div role="status" className="flex min-h-[60vh] items-center justify-center gap-2 text-[16px] text-white/60"><Loader2 className="h-6 w-6 animate-spin text-cyan-400" aria-hidden />Loading sessions…</div>;
+    return <div role="status" className="flex min-h-[60vh] items-center justify-center gap-2 text-[16px] text-fel-white-60"><Loader2 className="h-6 w-6 animate-spin text-cyan-400" aria-hidden />Loading sessions…</div>;
   }
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
       <div className="mb-5">
         <Title className="flex items-center gap-2"><CalendarDays className="h-6 w-6 text-cyan-400" /> Sessions</Title>
-        <p className="text-sm text-white/50">Live group workouts and private 1-on-1 coaching with Elijah Bonds.</p>
+        <p className="text-sm text-fel-white-50">Live group workouts and private 1-on-1 coaching with Elijah Bonds.</p>
       </div>
 
       {/* My bookings */}
@@ -156,7 +156,7 @@ export function SessionsView() {
                 {sharedIds.includes(b.id) ? (
                   <button
                     type="button"
-                    className="mb-2 text-xs font-bold text-white/60 underline"
+                    className="mb-2 text-xs font-bold text-fel-white-60 underline"
                     onClick={() => {
                       void fetch('/api/account/coach-share', {
                         method: 'POST',
@@ -179,14 +179,14 @@ export function SessionsView() {
 
       {/* Group workouts */}
       <section className="mb-8">
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-white/70"><Users className="h-4 w-4 text-cyan-400" /> Group Workouts — Wed &amp; Fri, 5:30 PM PT</h2>
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-fel-white-70"><Users className="h-4 w-4 text-cyan-400" /> Group Workouts — Wed &amp; Fri, 5:30 PM PT</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {group.map((s) => {
             const isBooked = bookedKeys.has(s.sessionKey);
             return (
               <motion.div key={s.sessionKey} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                 <div className="flex items-center gap-2 text-sm font-bold text-white"><Dumbbell className="h-4 w-4 text-red-400" /> {s.label}</div>
-                <div className="text-xs text-white/50">Hosted by {s.host} · up to {s.capacity} athletes</div>
+                <div className="text-xs text-fel-white-50">Hosted by {s.host} · up to {s.capacity} athletes</div>
                 {shareBox(s.sessionKey)}
                 <BookButton price={s.shards} balance={shards} isBooked={isBooked} busy={booking === s.sessionKey} color="#00E5FF" textColor="#050505" onBook={() => book('group_workout', s.sessionKey)} />
               </motion.div>
@@ -198,11 +198,11 @@ export function SessionsView() {
       {/* Private 1-on-1. Hidden when the coach store is on; the store is the booking path. The route stays. */}
       {coachStore ? (
         <section className="mb-8">
-          <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-white/70">Private 1-on-1</h2>
+          <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-fel-white-70">Private 1-on-1</h2>
           <Link href={ELIJAH_COACH_STORE_HREF} className="text-sm text-cyan-300 underline">Book with Elijah on the coach store</Link>
         </section>
       ) : <section className="mb-8">
-        <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-white/70"><Lock className="h-4 w-4 text-purple-300" /> Private 1-on-1 (18+)</h2>
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-fel-white-70"><Lock className="h-4 w-4 text-purple-300" /> Private 1-on-1 (18+)</h2>
         {privateOpen ? (
           <div className="grid gap-3 sm:grid-cols-2">
             {priv.map((s) => {
@@ -210,7 +210,7 @@ export function SessionsView() {
               return (
                 <motion.div key={s.sessionKey} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-purple-400/20 bg-purple-400/[0.05] p-4">
                   <div className="text-sm font-bold text-white">{s.label}</div>
-                  <div className="text-xs text-white/50">Direct session with Elijah Bonds</div>
+                  <div className="text-xs text-fel-white-50">Direct session with Elijah Bonds</div>
                   {shareBox(s.sessionKey)}
                   <BookButton price={s.shards} balance={shards} isBooked={isBooked} busy={booking === s.sessionKey} color="#A855F7" textColor="#fff" onBook={() => book('private_1on1', s.sessionKey)} />
                 </motion.div>
@@ -218,7 +218,7 @@ export function SessionsView() {
             })}
           </div>
         ) : (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 text-sm text-white/50">Private 1-on-1 booking is closed for now. It opens again here automatically.</div>
+          <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.02] p-5 text-sm text-fel-white-50">Private 1-on-1 booking is closed for now. It opens again here automatically.</div>
         )}
       </section>}
     </div>

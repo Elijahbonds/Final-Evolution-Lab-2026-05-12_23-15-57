@@ -30,37 +30,37 @@ export default async function CoachFeeCardPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 text-white" data-fee-card={band}>
       <Title>{C.heading}</Title>
-      <p className="mt-2 text-base text-white/75">{C.lede}</p>
-      {m.status ? <p className="mt-4 rounded-md border border-white/10 bg-white/5 px-4 py-3 text-base text-white/85" role="status" data-fee-card-status>{m.status}</p> : null}
+      <p className="mt-2 text-base text-fel-white-75">{C.lede}</p>
+      {m.status ? <p className="mt-4 rounded-md border border-fel-wire-10 bg-fel-wash-5 px-4 py-3 text-base text-fel-white-85" role="status" data-fee-card-status>{m.status}</p> : null}
 
       <table className="mt-6 w-full text-left text-base" data-fee-card-table>
-        <caption className="pb-2 text-left text-[12px] uppercase tracking-wider text-white/60">{C.tableCaption}</caption>
+        <caption className="pb-2 text-left text-[12px] uppercase tracking-wider text-fel-white-60">{C.tableCaption}</caption>
         <thead>
-          <tr className="border-b border-white/15 text-white/70"><th scope="col" className="py-2 pr-4 font-semibold">Plan</th><th scope="col" className="py-2 font-semibold">{C.shareColumn}</th></tr>
+          <tr className="border-b border-fel-wire-15 text-fel-white-70"><th scope="col" className="py-2 pr-4 font-semibold">Plan</th><th scope="col" className="py-2 font-semibold">{C.shareColumn}</th></tr>
         </thead>
         <tbody>
           {m.rows.map((r) => (
-            <tr key={r.plan} className="border-b border-white/10" data-fee-row={r.plan}>
+            <tr key={r.plan} className="border-b border-fel-wire-10" data-fee-row={r.plan}>
               <th scope="row" className="py-2 pr-4 font-bold">{r.title}</th>
               <td className="py-2 tabular-nums" data-fee-share={r.plan}>{r.fel}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="mt-3 text-base text-white/75" data-fee-card-pro>{m.proLine}</p>
+      <p className="mt-3 text-base text-fel-white-75" data-fee-card-pro>{m.proLine}</p>
 
       <h2 className="mt-8 text-xl font-bold">{C.stripeHeading}</h2>
-      <p className="mt-2 text-base text-white/75" data-fee-card-stripe>{m.stripeLine}</p>
+      <p className="mt-2 text-base text-fel-white-75" data-fee-card-stripe>{m.stripeLine}</p>
 
       <h2 className="mt-8 text-xl font-bold">{C.exampleHeading}</h2>
-      <p className="mt-2 text-base text-white/75">{m.exampleTitle}</p>
+      <p className="mt-2 text-base text-fel-white-75">{m.exampleTitle}</p>
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
         {m.example.map((col) => (
-          <dl key={col.plan} className="rounded-lg border border-white/10 p-4 text-base" data-fee-example={col.plan}>
+          <dl key={col.plan} className="rounded-lg border border-fel-wire-10 p-4 text-base" data-fee-example={col.plan}>
             <p className="mb-2 font-bold">{col.title}</p>
             {col.rows.map((row) => (
               <div key={row.key} className="flex justify-between gap-4 py-0.5">
-                <dt className="text-white/70">{row.label}</dt>
+                <dt className="text-fel-white-70">{row.label}</dt>
                 <dd className="tabular-nums" data-line={row.key}>{row.value}</dd>
               </div>
             ))}
@@ -68,9 +68,9 @@ export default async function CoachFeeCardPage() {
         ))}
       </div>
 
-      <p className="mt-8 text-base text-white/75" data-fee-card-adults>{C.adults}</p>
-      <p className="mt-2 text-base text-white/75">{C.noPromise}</p>
-      <p className="mt-2 text-base text-white/75">{C.termsLead} <Link href={FEE_CARD_TERMS_LINK.href} className="underline">{C.termsLabel}</Link>.</p>
+      <p className="mt-8 text-base text-fel-white-75" data-fee-card-adults>{C.adults}</p>
+      <p className="mt-2 text-base text-fel-white-75">{C.noPromise}</p>
+      <p className="mt-2 text-base text-fel-white-75">{C.termsLead} <Link href={FEE_CARD_TERMS_LINK.href} className="underline">{C.termsLabel}</Link>.</p>
     </main>
   );
 }

@@ -73,43 +73,43 @@ export function JumpSessionCard({ t5, trustLevel = null, source = 'live' }: { t5
         <span>{v.verified ? 'Verified jump' : vc?.verified && clean ? `Verified best: ${inch(clean.heightCm)} in (jump ${clean.index})` : `Not verified: ${BLOCK_WORDS[v.blocks[0]]}`}</span>
       </p>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} data-jump-session-more
-        className="fel-press mt-2 inline-flex min-h-12 items-center text-[16px] font-bold text-white/80 underline underline-offset-4">Your jumps</button>
+        className="fel-press mt-2 inline-flex min-h-12 items-center text-[16px] font-bold text-fel-white-80 underline underline-offset-4">Your jumps</button>
       <div hidden={!open}>
-        {tip ? <p data-jump-tip className="mt-2 text-[16px] leading-snug text-white/80">{tip}</p> : null}
+        {tip ? <p data-jump-tip className="mt-2 text-[16px] leading-snug text-fel-white-80">{tip}</p> : null}
         <ul className="mt-2 space-y-1.5">
           {t5.jumps.map((j) => (
             <li key={j.index} data-jump-row={j.index} data-valid={j.valid} className="flex flex-wrap items-baseline justify-between gap-x-3 text-[16px]">
-              <span className="text-white/80">Jump {j.index}{j.index === t5.bestJump ? ' · best' : ''}</span>
+              <span className="text-fel-white-80">Jump {j.index}{j.index === t5.bestJump ? ' · best' : ''}</span>
               {j.valid ? (
                 <span className="font-bold text-white">
-                  {inch(j.heightCm)} in{j.heightSdCm ? <span className="font-normal text-white/70"> ±{pmIn(1.96 * j.heightSdCm)}</span> : null}
-                  <span className="ml-1 font-normal text-white/60">({j.heightCm.toFixed(1)} cm)</span>
+                  {inch(j.heightCm)} in{j.heightSdCm ? <span className="font-normal text-fel-white-70"> ±{pmIn(1.96 * j.heightSdCm)}</span> : null}
+                  <span className="ml-1 font-normal text-fel-white-60">({j.heightCm.toFixed(1)} cm)</span>
                 </span>
-              ) : <span className="text-white/70">not counted</span>}
+              ) : <span className="text-fel-white-70">not counted</span>}
               {j.valid && j.quality?.flags.length ? (
-                <span data-jump-flags className="w-full text-[16px] text-white/65">{j.quality.flags.map((f) => FLAG_WORDS[f]).join(' · ')}</span>
-              ) : !j.valid && j.invalidWhy ? <span className="w-full text-[16px] text-white/65">{j.invalidWhy}</span> : null}
+                <span data-jump-flags className="w-full text-[16px] text-fel-white-65">{j.quality.flags.map((f) => FLAG_WORDS[f]).join(' · ')}</span>
+              ) : !j.valid && j.invalidWhy ? <span className="w-full text-[16px] text-fel-white-65">{j.invalidWhy}</span> : null}
             </li>
           ))}
         </ul>
         {s && s.n >= 2 && s.meanCm !== null && s.sdCm !== null ? (
-          <p data-jump-mean className="mt-3 text-[16px] text-white/80">
+          <p data-jump-mean className="mt-3 text-[16px] text-fel-white-80">
             Average {inch(s.meanCm)} ± {pmIn(s.sdCm)} in{s.cvPct !== null ? ` · your jumps were within about ${s.cvPct.toFixed(1)}% of each other` : ''}
           </p>
         ) : null}
         {s?.realChangeCm ? (
-          <p data-jump-real-change className="mt-1 text-[16px] text-white/70">
+          <p data-jump-real-change className="mt-1 text-[16px] text-fel-white-70">
             Next time, a change of {pmIn(s.realChangeCm)} in or more is a real change; less is within the noise.
           </p>
         ) : null}
         {t5.rebounds?.bestRsi != null ? (
-          <p data-jump-rebound className="mt-1 text-[16px] text-white/80">
+          <p data-jump-rebound className="mt-1 text-[16px] text-fel-white-80">
             Rebound: {(t5.rebounds.bestContactMs! / 1000).toFixed(2)} s on the ground, bounce score (RSI: time in the air ÷ time on the ground) {t5.rebounds.bestRsi.toFixed(2)}
             {t5.rebounds.best5Rsi !== null ? ` · best 5: ${t5.rebounds.best5Rsi.toFixed(2)}` : ''}{source === 'live' && t5.poseFps < 120 ? ' (estimate)' : ''}
           </p>
         ) : null}
         {/* CUE-REWRITE (2026-10-27): every result ends with one next step (docs/CUE-STYLE.md) */}
-        <p data-jump-next className="mt-2 text-[16px] leading-snug text-white/80">
+        <p data-jump-next className="mt-2 text-[16px] leading-snug text-fel-white-80">
           {verified ? JUMP_NEXT_VERIFIED : tip ? JUMP_NEXT_TIP : JUMP_NEXT_UNVERIFIED}
         </p>
       </div>

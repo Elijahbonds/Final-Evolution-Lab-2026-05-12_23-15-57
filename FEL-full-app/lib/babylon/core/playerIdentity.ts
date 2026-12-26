@@ -367,7 +367,7 @@ export function applyIdentity(
   // 5) IMPROVE (2026-10-06), research item 2: what the player equipped, in the palette's accent (never the NPCs' deal).
   wearPlayerAccessories(spawn, id.accessories ?? [], palette.accent);
   // 6) THE CREATOR HOOK — parts (phase 2) and paint (phase 3) render from the doc here, and only here; worn parts too.
-  applyCreatorLayers(spawn, doc, id.wornParts ?? []);
+  applyCreatorLayers(spawn, doc, id.wornParts ?? [], id.body === 'kit-female' ? 'female' : id.body === 'kit-male' ? 'male' : null);
 }
 
 /** Ship watchdog. A material that never compiles renders NOTHING and throws

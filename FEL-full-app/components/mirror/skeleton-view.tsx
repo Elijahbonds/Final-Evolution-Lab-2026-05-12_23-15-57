@@ -39,7 +39,7 @@ export function SkeletonToggle({ skeletonOnly, onToggle }: { skeletonOnly: boole
       aria-label={label}
       title={label}
       data-skeleton-toggle
-      className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/20 bg-black/50 backdrop-blur-md transition-colors hover:border-white/40"
+      className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-fel-wire-20 bg-fel-backdrop-50 backdrop-blur-md transition-colors hover:border-white/40"
       style={{ color: skeletonOnly ? '#00E5FF' : 'rgba(255,255,255,0.55)' }}
     >
       {skeletonOnly ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}

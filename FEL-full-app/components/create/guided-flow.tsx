@@ -153,7 +153,7 @@ export default function GuidedFlow({ discipline, entry, ...props }: FlowProps & 
   const blocked = step === 'make' ? [] : blockers(step === 'details' ? 'details' : 'preview', draft, ctx);
   return (
     <div className="min-h-screen bg-neutral-950 pb-24 text-neutral-100">
-      <header className="sticky top-0 z-30 border-b border-white/5 bg-neutral-950/90 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-fel-wire-5 bg-neutral-950/90 px-4 py-3 backdrop-blur">
         <div className="flex items-center gap-3">
           <Link href="/create" className="inline-flex min-h-11 items-center rounded-lg bg-neutral-800 px-3 py-1.5 text-sm font-bold">← Create</Link>
           <div className="min-w-0">

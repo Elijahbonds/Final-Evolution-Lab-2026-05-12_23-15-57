@@ -21,10 +21,10 @@ interface FormView {
 }
 
 function Field({ q, value, onChange }: { q: CheckinQuestion; value: AnswerValue | undefined; onChange: (v: AnswerValue | null) => void }) {
-  const btn = (on: boolean) => `min-h-10 rounded-lg border text-sm ${on ? 'border-fel-cyan/60 bg-fel-cyan/15 text-fel-cyan' : 'border-white/10 text-white/70'}`;
+  const btn = (on: boolean) => `min-h-10 rounded-lg border text-sm ${on ? 'border-fel-cyan/60 bg-fel-cyan/15 text-fel-cyan' : 'border-fel-wire-10 text-white/70'}`;
   return (
     <fieldset className="space-y-1.5" data-checkin-field={q.id}>
-      <legend className="text-sm text-white/85">{q.prompt}</legend>
+      <legend className="text-sm text-fel-white-85">{q.prompt}</legend>
       {q.kind === 'scale' && (
         <div className="grid grid-cols-10 gap-1">{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <button key={n} type="button" aria-label={`${n}`} aria-pressed={value === n} onClick={() => onChange(value === n ? null : n)} className={`${btn(value === n)} px-0 text-xs`}>{n}</button>)}</div>
       )}
@@ -32,13 +32,13 @@ function Field({ q, value, onChange }: { q: CheckinQuestion; value: AnswerValue 
         <div className="grid grid-cols-2 gap-2">{[true, false].map((b) => <button key={String(b)} type="button" aria-pressed={value === b} onClick={() => onChange(value === b ? null : b)} className={btn(value === b)}>{b ? 'Yes' : 'No'}</button>)}</div>
       )}
       {q.kind === 'number' && (
-        <label className="flex items-center gap-2"><input inputMode="decimal" aria-label={q.prompt} value={value === undefined ? '' : String(value)} onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))} className="min-h-10 w-28 rounded-lg border border-white/10 bg-white/5 px-2 text-sm text-white" />{q.unit && <span className="text-sm text-white/50">{q.unit}</span>}</label>
+        <label className="flex items-center gap-2"><input inputMode="decimal" aria-label={q.prompt} value={value === undefined ? '' : String(value)} onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))} className="min-h-10 w-28 rounded-lg border border-fel-wire-10 bg-fel-wash-5 px-2 text-sm text-white" />{q.unit && <span className="text-sm text-fel-white-50">{q.unit}</span>}</label>
       )}
       {q.kind === 'choice' && (
         <div className="flex flex-wrap gap-1.5">{(q.choices ?? []).map((c) => <button key={c} type="button" aria-pressed={value === c} onClick={() => onChange(value === c ? null : c)} className={`${btn(value === c)} px-3`}>{c}</button>)}</div>
       )}
       {q.kind === 'text' && (
-        <textarea aria-label={q.prompt} value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value)} maxLength={500} rows={2} className="w-full rounded-lg border border-white/10 bg-white/5 p-2 text-sm text-white" />
+        <textarea aria-label={q.prompt} value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value)} maxLength={500} rows={2} className="w-full rounded-lg border border-fel-wire-10 bg-fel-wash-5 p-2 text-sm text-white" />
       )}
     </fieldset>
   );
@@ -70,17 +70,17 @@ function OneForm({ f, api, onSent }: { f: FormView; api: string; onSent: () => v
           <p className="text-[12px] text-fel-dim">{f.lines.seen}</p>
           {f.lines.skipped && <p className="text-[12px] text-fel-dim" data-checkin-skipped>{f.lines.skipped}</p>}
           {f.health && (
-            <div className="space-y-3 rounded-lg border border-white/10 p-2" data-checkin-health>
-              <p className="text-[12px] text-white/50">{f.health.line}</p>
+            <div className="space-y-3 rounded-lg border border-fel-wire-10 p-2" data-checkin-health>
+              <p className="text-[12px] text-fel-white-50">{f.health.line}</p>
               {f.health.allowed ? f.health.questions.map((q) => <Field key={q.id} q={q} value={h[q.id]} onChange={(v) => set('h', q.id, v)} />) : (
                 <>
-                  {f.health.consentLine && <p className="text-xs text-white/60">{f.health.consentLine}</p>}
+                  {f.health.consentLine && <p className="text-xs text-fel-white-60">{f.health.consentLine}</p>}
                   <HealthConsentLockedNotice onGranted={onSent} />
                 </>
               )}
             </div>
           )}
-          {f.painCheck && <div className="rounded-lg border border-white/10 p-2" data-checkin-pain><PainCheckInChip exerciseName={`Check-in: ${f.title}`} kind="after" /></div>}
+          {f.painCheck && <div className="rounded-lg border border-fel-wire-10 p-2" data-checkin-pain><PainCheckInChip exerciseName={`Check-in: ${f.title}`} kind="after" /></div>}
           {(f.questions.length > 0 || f.health?.allowed) && (
             <button type="button" disabled={busy} onClick={() => void send()} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-fel-cyan/15 text-sm font-semibold text-fel-cyan" data-checkin-send>
               {busy && <Loader2 className="h-4 w-4 animate-spin" />} {f.due ? 'Send to your coach' : 'Update answers'}

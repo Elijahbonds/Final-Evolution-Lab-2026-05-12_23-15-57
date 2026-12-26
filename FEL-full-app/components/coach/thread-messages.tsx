@@ -13,7 +13,7 @@ export function ThreadMessages({ thread }: { thread: readonly ThreadMsg[] }) {
         <div key={m.id}>
           <div
             data-unread={m.unread ? '' : undefined}
-            className={`text-sm rounded-lg px-3 py-1.5 ${m.mine ? 'bg-fel-cyan/10 text-white ml-8' : 'bg-white/5 text-white/80 mr-8'}${m.unread ? ' border border-fel-gold/40' : ''}`}
+            className={`text-sm rounded-lg px-3 py-1.5 ${m.mine ? 'bg-fel-cyan/10 text-white ml-8' : 'bg-fel-wash-5 text-fel-white-80 mr-8'}${m.unread ? ' border border-fel-gold/40' : ''}`}
           >
             {m.body}
           </div>

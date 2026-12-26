@@ -230,12 +230,12 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
         {SIDEBAR.map((s) => (
           <button key={s.key} onClick={() => setOpenKey(s.key)}
             className={`mb-0.5 block min-h-11 w-full rounded-lg px-3 py-1.5 text-left font-mono text-[12px] uppercase max-md:w-auto max-md:shrink-0 max-md:whitespace-nowrap tracking-wide transition-colors ${
-              openKey === s.key ? 'bg-[var(--fel-cyan)] text-black' : s.table ? 'text-white/70 hover:bg-white/5' : 'text-white/50'}`}>
+              openKey === s.key ? 'bg-[var(--fel-cyan)] text-black' : s.table ? 'text-fel-white-70 hover:bg-fel-wash-5' : 'text-fel-white-50'}`}>
             {s.label}
           </button>
         ))}
         </div>
-        <div className="mt-3 px-3 font-mono text-[12px] text-white/50">
+        <div className="mt-3 px-3 font-mono text-[12px] text-fel-white-50">
           <p>ATTR {resolution.budgets.attributePointsSpent}/{resolution.budgets.attributePointsCap}</p>
           <p>TRAIT {resolution.budgets.traitPointsSpent}/{resolution.budgets.traitPointsCap}</p>
           <p>ZONES {resolution.budgets.hotZonePointsSpent}/{resolution.budgets.hotZonePointsCap}</p>
@@ -244,7 +244,7 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
           </p>
         </div>
         {/* lane/hoops-builder (owner 2026-11-12): the same athlete's hoops position, height and ratings */}
-        <Link href="/creator/hoops" className="mt-2 inline-flex min-h-11 items-center rounded-lg px-3 font-mono text-[12px] uppercase tracking-wide text-[var(--fel-cyan)] hover:bg-white/5">
+        <Link href="/creator/hoops" className="mt-2 inline-flex min-h-11 items-center rounded-lg px-3 font-mono text-[12px] uppercase tracking-wide text-[var(--fel-cyan)] hover:bg-fel-wash-5">
           Hoops ratings →
         </Link>
       </nav>
@@ -254,10 +254,10 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
             here is what keeps the editor three row kinds wide. It is sanitised by the closet's own
             sanitizeJersey before it reaches the preview, so what is on the hero's back is what saves. */}
         <div className="flex flex-wrap items-center gap-2 rounded-xl bg-white/[0.03] px-3 py-2">
-          <label htmlFor="plate" className="font-mono text-[12px] uppercase tracking-widest text-white/50">Name plate</label>
+          <label htmlFor="plate" className="font-mono text-[12px] uppercase tracking-widest text-fel-white-50">Name plate</label>
           <input id="plate" value={plate} onChange={(e) => setPlate(e.target.value)} placeholder="SURNAME"
-            maxLength={12} className="min-h-11 w-40 rounded-lg bg-black/40 px-2 py-1 font-mono text-xs uppercase text-white placeholder:text-white/50" />
-          <span className="font-mono text-[12px] text-white/50">{binding.jersey.name || '—'} · #{binding.jersey.number}</span>
+            maxLength={12} className="min-h-11 w-40 rounded-lg bg-fel-backdrop-40 px-2 py-1 font-mono text-xs uppercase text-white placeholder:text-fel-white-50" />
+          <span className="font-mono text-[12px] text-fel-white-50">{binding.jersey.name || '—'} · #{binding.jersey.number}</span>
           <LookConsent adult={isAdult} consent={consent} onChange={(next) => { setConsent(next); writeConsent(next); }} />
         </div>
 
@@ -284,18 +284,18 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
         ) : entry.key === 'export' ? (
           <div className="p-4">
             <button onClick={doExport} className="rounded-xl bg-[var(--fel-cyan)] px-4 py-2 fel-heading text-sm font-bold text-black">Export</button>
-            {note && <textarea readOnly value={note} className="mt-3 h-64 w-full rounded-xl bg-black/40 p-3 font-mono text-[12px] text-white/70" />}
+            {note && <textarea readOnly value={note} className="mt-3 h-64 w-full rounded-xl bg-fel-backdrop-40 p-3 font-mono text-[12px] text-fel-white-70" />}
           </div>
         ) : entry.key === 'import' ? (
           <div className="p-4">
             <textarea placeholder="Paste an Athlete Profile…" onChange={(e) => e.target.value.trim() && doImport(e.target.value)}
-              className="h-64 w-full rounded-xl bg-black/40 p-3 font-mono text-[12px] text-white/70" />
+              className="h-64 w-full rounded-xl bg-fel-backdrop-40 p-3 font-mono text-[12px] text-fel-white-70" />
             {note && <p className="mt-2 font-mono text-[12px] text-[var(--fel-gold)]">{note}</p>}
           </div>
         ) : entry.key === 'finalize' ? (
           <div className="p-6">
             <h2 className="fel-heading text-xl font-bold">Finalize</h2>
-            <p className="mt-2 font-mono text-xs text-white/60">
+            <p className="mt-2 font-mono text-xs text-fel-white-60">
               {violations ? `${violations} thing${violations === 1 ? '' : 's'} to fix before this can be saved.` : 'This build is valid.'}
             </p>
             <ul className="mt-3 space-y-1">
@@ -323,7 +323,7 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
         ) : (
           <div className="p-6">
             <h2 className="fel-heading text-xl font-bold">{entry.label}</h2>
-            <p className="mt-2 max-w-prose font-mono text-xs leading-relaxed text-white/50">
+            <p className="mt-2 max-w-prose font-mono text-xs leading-relaxed text-fel-white-50">
               {entry.reason ?? 'This part of the creator is not ready yet.'}
             </p>
           </div>

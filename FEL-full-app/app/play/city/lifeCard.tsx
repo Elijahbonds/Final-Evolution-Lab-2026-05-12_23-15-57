@@ -55,14 +55,14 @@ export function useCityLife(on: boolean, signedIn: boolean): CityLife {
   return life;
 }
 
-const cardBtn = 'inline-flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-white/20 bg-white/[0.06] px-3 text-left text-sm font-bold leading-tight text-white';
+const cardBtn = 'inline-flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-fel-wire-20 bg-white/[0.06] px-3 text-left text-sm font-bold leading-tight text-white';
 const playBtn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-fel-them px-3 text-sm font-bold text-black';
 
 function CardButton({ card, sub, onOpen, testId }: { card: PublicCityCard; sub?: string; onOpen: (href: string, game: boolean) => void; testId: string }) {
   return (
     <button type="button" data-testid={testId} onClick={() => onOpen(cardHref(card.slug), false)} className={cardBtn}>
       <IdCard aria-hidden className="h-4 w-4 shrink-0" style={{ color: card.accent }} />
-      <span className="min-w-0 truncate">{card.displayName}{sub ? <span className="font-normal text-white/70"> · {sub}</span> : null}</span>
+      <span className="min-w-0 truncate">{card.displayName}{sub ? <span className="font-normal text-fel-white-70"> · {sub}</span> : null}</span>
     </button>
   );
 }
@@ -77,14 +77,14 @@ export function LifeCardBody({ door, life, signedIn, onOpen }: { door: LifeDoor;
   const empty = !kings.length && !plates.length && !voices.length && !portals.length;
   return (
     <>
-      <p data-testid="city-life-line" className="text-base text-white/80">{door.line}</p>
-      {door.isDrained && door.drained && <p data-testid="city-life-drained" className="text-base text-white/70">{door.drained}</p>}
+      <p data-testid="city-life-line" className="text-base text-fel-white-80">{door.line}</p>
+      {door.isDrained && door.drained && <p data-testid="city-life-drained" className="text-base text-fel-white-70">{door.drained}</p>}
       {door.look === 'wall' && LEGEND_COURTS.map((k) => {
         const king = c.legends[k.mode];
         return (
           <div key={k.mode} className="flex flex-col gap-1">
-            <p className="text-sm text-white/70">{k.label}</p>
-            {king ? <CardButton card={king} sub={`best ${king.topScore}`} onOpen={onOpen} testId={`city-life-king-${k.mode}`} /> : <p className="text-sm text-white/60">No king yet.</p>}
+            <p className="text-sm text-fel-white-70">{k.label}</p>
+            {king ? <CardButton card={king} sub={`best ${king.topScore}`} onOpen={onOpen} testId={`city-life-king-${k.mode}`} /> : <p className="text-sm text-fel-white-60">No king yet.</p>}
           </div>
         );
       })}
@@ -98,7 +98,7 @@ export function LifeCardBody({ door, life, signedIn, onOpen }: { door: LifeDoor;
           <CardButton card={p.card} sub="made it" onOpen={onOpen} testId={`city-life-maker-${p.token}`} />
         </div>
       ))}
-      {empty && <p data-testid="city-life-empty" className="text-base text-white/70">{door.empty}</p>}
+      {empty && <p data-testid="city-life-empty" className="text-base text-fel-white-70">{door.empty}</p>}
       {door.look === 'wall' && (
         <div className="grid grid-cols-2 gap-2">
           {LEGEND_COURTS.map((k, i) => (
@@ -108,7 +108,7 @@ export function LifeCardBody({ door, life, signedIn, onOpen }: { door: LifeDoor;
           ))}
         </div>
       )}
-      <p data-testid="city-life-note" className="text-sm text-white/60">{door.note}</p>
+      <p data-testid="city-life-note" className="text-sm text-fel-white-60">{door.note}</p>
     </>
   );
 }
@@ -121,17 +121,17 @@ export function CourtLifeLines({ doorId, life }: { doorId: string; life: CityLif
   if (!who.length && !poster.length && doorId !== 'com.courts') return null;
   return (
     <div data-testid="city-life-court" className="flex flex-col gap-1">
-      {who.map((w) => <p key={w} className="text-sm text-white/80">{w}</p>)}
+      {who.map((w) => <p key={w} className="text-sm text-fel-white-80">{w}</p>)}
       {poster.length > 0 && (
         <div data-testid="city-life-poster" className="rounded-lg border border-[#D2453A]/50 p-2">
           <p className="text-sm font-bold text-fel-them">This week on the poster</p>
-          {poster.map((p) => <p key={p.mode} className="text-sm text-white/80">{p.label}: {p.twist}. Target {p.target}{p.top !== null ? `, top score ${p.top}` : ''}.</p>)}
+          {poster.map((p) => <p key={p.mode} className="text-sm text-fel-white-80">{p.label}: {p.twist}. Target {p.target}{p.top !== null ? `, top score ${p.top}` : ''}.</p>)}
         </div>
       )}
       {doorId === 'com.courts' && (
         <div data-testid="city-life-trophies" className="rounded-lg border border-[#E0B24A]/50 p-2">
           <p className="inline-flex items-center gap-1 text-sm font-bold text-[#E0B24A]"><Trophy aria-hidden className="h-4 w-4" /> Your trophy case</p>
-          {trophies.length ? trophies.map((t) => <p key={t.key} className="text-sm text-white/80">{t.label}: best {t.best}</p>) : <p className="text-sm text-white/60">Empty for now. Your bests in the hoops games land here.</p>}
+          {trophies.length ? trophies.map((t) => <p key={t.key} className="text-sm text-fel-white-80">{t.label}: best {t.best}</p>) : <p className="text-sm text-fel-white-60">Empty for now. Your bests in the hoops games land here.</p>}
         </div>
       )}
     </div>

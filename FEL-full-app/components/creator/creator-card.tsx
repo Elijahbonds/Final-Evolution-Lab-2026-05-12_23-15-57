@@ -52,7 +52,7 @@ export function CreatorCard({ card, stats, highlights }: { card: CreatorCardData
           >
             {rarityLabel(rarity)}
           </span>
-          <span className="font-mono text-[12px] uppercase tracking-widest text-white/50">
+          <span className="font-mono text-[12px] uppercase tracking-widest text-fel-white-50">
             FEL · CREATOR CARD
           </span>
         </div>
@@ -87,17 +87,17 @@ export function CreatorCard({ card, stats, highlights }: { card: CreatorCardData
           })()}
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3">
             <h3 className="fel-heading text-xl font-bold leading-tight text-white">{card.displayName}</h3>
-            {card.tagline ? <p className="text-xs text-white/60">{card.tagline}</p> : null}
+            {card.tagline ? <p className="text-xs text-fel-white-60">{card.tagline}</p> : null}
           </div>
         </div>
 
         {/* signature */}
         <div className="mt-4 flex items-center gap-2">
           <Zap className="h-4 w-4" style={{ color: accent }} />
-          <span className="text-sm text-white/80">
+          <span className="text-sm text-fel-white-80">
             {card.signatureMove || 'Signature move undeclared'}
           </span>
-          <span className="ml-auto rounded-md bg-white/[0.06] px-2 py-1 font-mono text-[12px] uppercase tracking-wider text-white/60">
+          <span className="ml-auto rounded-md bg-white/[0.06] px-2 py-1 font-mono text-[12px] uppercase tracking-wider text-fel-white-60">
             {mpModeLabel(card.mode)}
           </span>
         </div>
@@ -112,11 +112,11 @@ export function CreatorCard({ card, stats, highlights }: { card: CreatorCardData
         {stats && <StatBlocks stats={stats} accent={accent} />}
         {highlights && highlights.length > 0 && (
           <div className="mt-4">
-            <div className="mb-2 font-mono text-[12px] uppercase tracking-widest text-white/50">Highlights</div>
+            <div className="mb-2 font-mono text-[12px] uppercase tracking-widest text-fel-white-50">Highlights</div>
             <div className="space-y-1.5">
               {highlights.map((h) => (
-                <div key={`${h.kind}:${h.id}`} className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-sm">
-                  <span className="text-white/85">{h.label ?? (h.kind === 'signature' ? `Signature · ${mpModeLabel(h.mode)}` : `${mpModeLabel(h.mode)}${h.won ? ' · W' : ''}`)}</span>
+                <div key={`${h.kind}:${h.id}`} className="flex items-center justify-between rounded-lg border border-fel-wire-10 bg-white/[0.03] px-3 py-2 text-sm">
+                  <span className="text-fel-white-85">{h.label ?? (h.kind === 'signature' ? `Signature · ${mpModeLabel(h.mode)}` : `${mpModeLabel(h.mode)}${h.won ? ' · W' : ''}`)}</span>
                   <span className="font-mono text-xs" style={{ color: accent }}>{h.score}</span>
                 </div>
               ))}
@@ -138,18 +138,18 @@ function StatBlocks({ stats, accent }: { stats: PublicStats; accent: string }) {
           {/* the shield needs BOTH measured and current — a stale reading keeps its numbers but loses the
               badge and prints its age instead, because a shield beside an eight-month-old scan is the most
               misleading thing this card can say (lib/creator/claimClock.ts) */}
-          <div className="mb-2 flex items-center gap-1 font-mono text-[12px] uppercase tracking-widest text-white/50">PRQ profile {stats.verified ? <ShieldCheck className="h-3 w-3" style={{ color: accent }} /> : <span className="normal-case tracking-normal text-white/50">· {stats.prqSource === 'measured' ? 'not a current reading' : 'self-reported until measured'}</span>}</div>
+          <div className="mb-2 flex items-center gap-1 font-mono text-[12px] uppercase tracking-widest text-fel-white-50">PRQ profile {stats.verified ? <ShieldCheck className="h-3 w-3" style={{ color: accent }} /> : <span className="normal-case tracking-normal text-fel-white-50">· {stats.prqSource === 'measured' ? 'not a current reading' : 'self-reported until measured'}</span>}</div>
           {stats.prqNote && stats.prqFreshness !== 'fresh' && (
-            <div className="mb-2 text-[12px] text-white/50">{stats.prqNote}</div>
+            <div className="mb-2 text-[12px] text-fel-white-50">{stats.prqNote}</div>
           )}
           <div className="space-y-1">
             {PRQ_ORDER.filter((k) => stats.prq && k in stats.prq).map((k) => {
               const v = Math.max(0, Math.min(100, stats.prq![k]));
               return (
                 <div key={k} className="flex items-center gap-2 text-[12px]">
-                  <span className="w-16 capitalize text-white/50">{k}</span>
-                  <div className="h-1.5 flex-1 rounded-full bg-white/10"><div className="h-1.5 rounded-full" style={{ width: `${v}%`, backgroundColor: accent }} /></div>
-                  <span className="w-6 text-right font-mono text-white/70">{Math.round(stats.prq![k])}</span>
+                  <span className="w-16 capitalize text-fel-white-50">{k}</span>
+                  <div className="h-1.5 flex-1 rounded-full bg-fel-wash-10"><div className="h-1.5 rounded-full" style={{ width: `${v}%`, backgroundColor: accent }} /></div>
+                  <span className="w-6 text-right font-mono text-fel-white-70">{Math.round(stats.prq![k])}</span>
                 </div>
               );
             })}
@@ -158,25 +158,25 @@ function StatBlocks({ stats, accent }: { stats: PublicStats; accent: string }) {
       )}
       {stats.mastery.length > 0 && (
         <div>
-          <div className="mb-2 font-mono text-[12px] uppercase tracking-widest text-white/50">Mastery</div>
-          <div className="flex flex-wrap gap-1.5">{stats.mastery.map((m) => <span key={m.mode} className="rounded-md border border-white/10 px-2 py-1 text-[12px] text-white/80">{mpModeLabel(m.mode)} · <span style={{ color: accent }}>{m.label}</span>{m.best != null ? ` · ${m.best}` : ''}</span>)}</div>
+          <div className="mb-2 font-mono text-[12px] uppercase tracking-widest text-fel-white-50">Mastery</div>
+          <div className="flex flex-wrap gap-1.5">{stats.mastery.map((m) => <span key={m.mode} className="rounded-md border border-fel-wire-10 px-2 py-1 text-[12px] text-fel-white-80">{mpModeLabel(m.mode)} · <span style={{ color: accent }}>{m.label}</span>{m.best != null ? ` · ${m.best}` : ''}</span>)}</div>
         </div>
       )}
       {stats.records.length > 0 && (
         <div>
-          <div className="mb-2 font-mono text-[12px] uppercase tracking-widest text-white/50">Records</div>
-          <div className="grid grid-cols-2 gap-1.5">{stats.records.slice(0, 6).map((r) => <div key={r.mode} className="rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 text-[12px]"><div className="text-white/80">{mpModeLabel(r.mode)}</div><div className="font-mono text-white/50">best <span className="text-white">{r.best}</span> · {r.wins}W / {r.sessions}</div></div>)}</div>
-          {stats.ladder && <div className="mt-1.5 text-[12px] text-white/50">Ladder best: <span className="text-white/80">{stats.ladder.bestScore}</span> in {mpModeLabel(stats.ladder.mode)}</div>}
+          <div className="mb-2 font-mono text-[12px] uppercase tracking-widest text-fel-white-50">Records</div>
+          <div className="grid grid-cols-2 gap-1.5">{stats.records.slice(0, 6).map((r) => <div key={r.mode} className="rounded-lg border border-fel-wire-10 bg-white/[0.03] px-2 py-1.5 text-[12px]"><div className="text-fel-white-80">{mpModeLabel(r.mode)}</div><div className="font-mono text-fel-white-50">best <span className="text-white">{r.best}</span> · {r.wins}W / {r.sessions}</div></div>)}</div>
+          {stats.ladder && <div className="mt-1.5 text-[12px] text-fel-white-50">Ladder best: <span className="text-fel-white-80">{stats.ladder.bestScore}</span> in {mpModeLabel(stats.ladder.mode)}</div>}
         </div>
       )}
       {stats.resiliency && (
-        <div className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[12px] text-white/70">
+        <div className="flex items-center justify-between rounded-lg border border-fel-wire-10 bg-white/[0.03] px-3 py-2 text-[12px] text-fel-white-70">
           <span>Resiliency · {stats.resiliency.attempts} attempts</span>
           <span>retry rate <span className="text-white">{Math.round(stats.resiliency.retryRate * 100)}%</span>{stats.resiliency.returnedAfterLoss === true ? ' · came back after the last loss' : ''}</span>
         </div>
       )}
       {stats.movement?.delta && (
-        <div className="text-[12px] text-white/60">Movement signature delta since last scan: {Object.entries(stats.movement.delta).slice(0, 4).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}`).join(' · ')}</div>
+        <div className="text-[12px] text-fel-white-60">Movement signature delta since last scan: {Object.entries(stats.movement.delta).slice(0, 4).map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}`).join(' · ')}</div>
       )}
     </div>
   );
@@ -184,10 +184,10 @@ function StatBlocks({ stats, accent }: { stats: PublicStats; accent: string }) {
 
 function Stat({ icon, label, value, accent }: { icon: React.ReactNode; label: string; value: number; accent: string }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-center">
+    <div className="rounded-xl border border-fel-wire-10 bg-white/[0.03] p-3 text-center">
       <div className="flex items-center justify-center" style={{ color: accent }}>{icon}</div>
       <div className="mt-1 fel-heading text-lg font-bold text-white">{value}</div>
-      <div className="font-mono text-[12px] uppercase tracking-wider text-white/50">{label}</div>
+      <div className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">{label}</div>
     </div>
   );
 }

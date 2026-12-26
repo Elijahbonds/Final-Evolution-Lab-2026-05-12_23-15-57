@@ -227,13 +227,13 @@ export function ClientsView({ me = null, chatOn = false }: { me?: SharedBy | nul
               {tab === 'week' && (
                 <div className="space-y-3" data-sheet-week>
                   <div className={LOOK.dots} aria-label={`${sheetDays.filter(Boolean).length} sessions in the last 7 days`}>
-                    {(sheetDays.length ? sheetDays : Array(7).fill(0)).map((d, i) => <span key={i} className={`h-2.5 w-2.5 rounded-full ${d ? 'bg-fel-emerald' : 'bg-white/15'}`} />)}
+                    {(sheetDays.length ? sheetDays : Array(7).fill(0)).map((d, i) => <span key={i} className={`h-2.5 w-2.5 rounded-full ${d ? 'bg-fel-emerald' : 'bg-fel-wash-15'}`} />)}
                   </div>
                   {sessionsOf.slice(0, 8).map((it) => (
                     <div key={it.id} className="fel-surface space-y-2 p-3">
                       <div className={LOOK.line}><span className="font-semibold text-white">{it.session}</span> · {new Date(it.completedAt).toLocaleDateString()}</div>
                       {it.logs.map((l) => (
-                        <div key={l.id} className="space-y-1 text-xs text-white/80">
+                        <div key={l.id} className="space-y-1 text-xs text-fel-white-80">
                           {/* MIRROR-COACH P2 review (2026-09-26): a per-set log's summary "RPE" is the TOP set's effort, so it says
                               so, and the sets themselves — reps in reserve and effort per set, captured since P2 and returned by
                               the route as setLines — are listed under it instead of being dropped on the floor */}
@@ -241,7 +241,7 @@ export function ClientsView({ me = null, chatOn = false }: { me?: SharedBy | nul
                           {/* MIRROR-COACH P8 FIX (2026-09-30): a slot the protocol gate swapped says what was done instead */}
                           {l.servedLine && <div className="pl-3 text-[12px] text-fel-gold/85" data-served-line>{l.servedLine}</div>}
                           {!!l.setLines?.length && (
-                            <ul className="space-y-0.5 pl-3 text-[12px] text-white/55" data-set-lines>
+                            <ul className="space-y-0.5 pl-3 text-[12px] text-fel-white-55" data-set-lines>
                               {l.setLines.map((line, k) => <li key={k}>{line}</li>)}
                             </ul>
                           )}
@@ -261,7 +261,7 @@ export function ClientsView({ me = null, chatOn = false }: { me?: SharedBy | nul
                       relabelled the one count "games" because it was GameSession (lib/camp/profile.ts history.sessions)
                       and a client with six coached sessions read "0 sessions"; the coached number is now beside it. */}
                   <div className="text-sm text-white">{r.name} <span className="whitespace-nowrap text-fel-dim">{r.coachedSessions != null && <>· {r.coachedSessions} coached </>}· {r.gamesAtCap ? `${r.games ?? r.sessions}+` : (r.games ?? r.sessions)} games · {r.wins}W</span></div>
-                  <div className="text-white/50">{r.prq ? Object.entries(r.prq).slice(0, 5).map(([k, v]) => `${k.slice(0, 3)} ${Math.round(v)}${r.prqDelta?.[k] ? ` (${r.prqDelta[k] > 0 ? '+' : ''}${Math.round(r.prqDelta[k])})` : ''}`).join(' · ') : 'no PRQ yet'}</div>
+                  <div className="text-fel-white-50">{r.prq ? Object.entries(r.prq).slice(0, 5).map(([k, v]) => `${k.slice(0, 3)} ${Math.round(v)}${r.prqDelta?.[k] ? ` (${r.prqDelta[k] > 0 ? '+' : ''}${Math.round(r.prqDelta[k])})` : ''}`).join(' · ') : 'no PRQ yet'}</div>
                   {/* the six-pattern strip, last 7 days; absent when this coach has no active program for them */}
                   {r.coverage && <><CoverageLegend /><CoverageStrip strip={r.coverage} /></>}
                   {guardian.eligible.includes(r.clientId) && <GuardianReportButton clientId={r.clientId} name={r.name} emailOn={guardian.email} />}

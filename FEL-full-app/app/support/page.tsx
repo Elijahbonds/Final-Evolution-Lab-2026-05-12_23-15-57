@@ -16,7 +16,7 @@ export default async function SupportPage() {
       {session ? null : <PublicTopBar />}
       <main className="mx-auto max-w-[700px] px-4 py-8">
         <Title>SUPPORT</Title>
-        <p className="mt-2 text-sm text-white/50">
+        <p className="mt-2 text-sm text-fel-white-50">
           Need help? We’re here for you. Expect a response within 48 hours.
         </p>
 
@@ -35,7 +35,7 @@ export default async function SupportPage() {
               </a>
             </div>
           </div>
-          <p className="mt-3 text-base text-white/50">
+          <p className="mt-3 text-base text-fel-white-50">
             For account issues, billing questions, bug reports, or feature requests.
             Include your account email and a description of the issue.
           </p>
@@ -46,32 +46,32 @@ export default async function SupportPage() {
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
           <Link
             href="/terms"
-            className="fel-card flex items-center gap-3 rounded-xl p-5 transition-all hover:border-white/20"
+            className="fel-card flex items-center gap-3 rounded-xl p-5 transition-all hover:border-fel-wire-20"
           >
             <FileText className="h-5 w-5 text-[#FFD700]" />
             <div>
               <h3 className="fel-heading text-sm font-bold text-white">Terms of Service</h3>
-              <p className="text-[12px] text-white/50">Usage terms &amp; conditions</p>
+              <p className="text-[12px] text-fel-white-50">Usage terms &amp; conditions</p>
             </div>
           </Link>
           <Link
             href="/privacy"
-            className="fel-card flex items-center gap-3 rounded-xl p-5 transition-all hover:border-white/20"
+            className="fel-card flex items-center gap-3 rounded-xl p-5 transition-all hover:border-fel-wire-20"
           >
             <Shield className="h-5 w-5 text-[#A855F7]" />
             <div>
               <h3 className="fel-heading text-sm font-bold text-white">Privacy Policy</h3>
-              <p className="text-[12px] text-white/50">How we handle your data</p>
+              <p className="text-[12px] text-fel-white-50">How we handle your data</p>
             </div>
           </Link>
           <Link
             href="/credits"
-            className="fel-card flex items-center gap-3 rounded-xl p-5 transition-all hover:border-white/20"
+            className="fel-card flex items-center gap-3 rounded-xl p-5 transition-all hover:border-fel-wire-20"
           >
             <Award className="h-5 w-5 text-[#00E5FF]" />
             <div>
               <h3 className="fel-heading text-sm font-bold text-white">Credits &amp; Licences</h3>
-              <p className="text-[12px] text-white/50">Who made what we use</p>
+              <p className="text-[12px] text-fel-white-50">Who made what we use</p>
             </div>
           </Link>
         </div>

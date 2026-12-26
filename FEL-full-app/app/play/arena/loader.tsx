@@ -14,7 +14,7 @@ export function ArenaLoader({ signedIn }: { signedIn: boolean }) {
     <>
       <Stage signedIn={signedIn} />
       <Link href="/play" data-testid="arena-back" aria-label="Back to Play"
-        className="fixed left-3 top-3 z-20 inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-black/60 px-3 text-base font-bold text-white">
+        className="fixed left-3 top-3 z-20 inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold text-white">
         <ChevronLeft aria-hidden className="h-5 w-5" /> Play
       </Link>
     </>

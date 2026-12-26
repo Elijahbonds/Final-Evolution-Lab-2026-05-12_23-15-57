@@ -13,13 +13,13 @@ export function LookConsent({
 }) {
   if (!adult) {
     return (
-      <p className="font-mono text-[12px] leading-relaxed text-white/50">
+      <p className="font-mono text-[12px] leading-relaxed text-fel-white-50">
         Your look stays on this device. Nothing is uploaded.
       </p>
     );
   }
   return (
-    <div className="space-y-1 font-mono text-base leading-relaxed text-white/60">
+    <div className="space-y-1 font-mono text-base leading-relaxed text-fel-white-60">
       <label className="flex min-h-11 cursor-pointer items-start gap-2 py-1">
         <input type="checkbox" checked={consent.saveLookNumbers}
           onChange={(e) => onChange({ saveLookNumbers: e.target.checked, modelTraining: e.target.checked && consent.modelTraining })}

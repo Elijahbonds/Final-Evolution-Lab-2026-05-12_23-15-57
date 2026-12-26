@@ -70,12 +70,12 @@ export function InvitePanel({ bulk = false }: { bulk?: boolean } = {}) {
   };
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+    <section className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5">
       <header className="flex items-center gap-2">
         <Users className="h-4 w-4 text-fel-cyan" />
         <h2 className="fel-heading text-sm font-bold uppercase tracking-wide text-white">Add an athlete</h2>
       </header>
-      <p className="mt-2 text-xs leading-relaxed text-white/50">
+      <p className="mt-2 text-xs leading-relaxed text-fel-white-50">
         {/* COACH-DELIVERY phase 2 (premium rule: fewer words, no paragraph over 24): was 25 words. DRAFT copy. */}
         Send a link, show the QR or share the code. They join your roster.
       </p>
@@ -87,7 +87,7 @@ export function InvitePanel({ bulk = false }: { bulk?: boolean } = {}) {
           Link for one athlete
         </button>
         <button onClick={() => make('many')} disabled={busy}
-          className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-4 py-2 text-xs font-bold text-white/80 disabled:opacity-60">
+          className="inline-flex items-center gap-2 rounded-lg border border-fel-wire-15 px-4 py-2 text-xs font-bold text-fel-white-80 disabled:opacity-60">
           <QrCode className="h-3.5 w-3.5" /> Reusable link for a team
         </button>
       </div>
@@ -99,7 +99,7 @@ export function InvitePanel({ bulk = false }: { bulk?: boolean } = {}) {
         {invites?.map((i) => {
           const code = codeOfToken(i.token);
           return (
-          <li key={i.token} className="rounded-xl border border-white/10 bg-black/30 p-3">
+          <li key={i.token} className="rounded-xl border border-fel-wire-10 bg-fel-backdrop-30 p-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-[12px] uppercase tracking-wider text-fel-dim">
                 {i.use === 'once' ? 'One athlete' : 'Reusable'} · {i.joined} joined
@@ -107,15 +107,15 @@ export function InvitePanel({ bulk = false }: { bulk?: boolean } = {}) {
               {code && <span className="font-mono text-sm font-bold tracking-[0.15em] text-fel-cyan" title={`Type it at ${JOIN_BY_CODE_PATH}`} data-invite-code>{formatCode(code)}</span>}
               <span className="ml-auto flex gap-1">
                 <button onClick={() => copy(i.token)} title="Copy the link"
-                  className="rounded-md border border-white/15 p-1.5 text-white/70 hover:text-white">
+                  className="rounded-md border border-fel-wire-15 p-1.5 text-fel-white-70 hover:text-white">
                   {copied === i.token ? <Check className="h-3.5 w-3.5 text-fel-emerald" /> : <Copy className="h-3.5 w-3.5" />}
                 </button>
                 <button onClick={() => showQr(i.token)} title="Show the QR"
-                  className="rounded-md border border-white/15 p-1.5 text-white/70 hover:text-white">
+                  className="rounded-md border border-fel-wire-15 p-1.5 text-fel-white-70 hover:text-white">
                   <QrCode className="h-3.5 w-3.5" />
                 </button>
                 <button onClick={() => revoke(i.token)} title="Revoke"
-                  className="rounded-md border border-white/15 p-1.5 text-fel-dim hover:text-fel-crimson">
+                  className="rounded-md border border-fel-wire-15 p-1.5 text-fel-dim hover:text-fel-crimson">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>

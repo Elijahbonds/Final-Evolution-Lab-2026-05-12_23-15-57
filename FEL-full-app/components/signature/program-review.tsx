@@ -18,10 +18,10 @@ const STATUS_STYLE: Record<string, string> = {
 
 function NumberBox({ label, value, onChange }: { label: string; value: number | undefined; onChange: (v: number | undefined) => void }) {
   return (
-    <label className="flex flex-col text-[12px] text-white/50">
+    <label className="flex flex-col text-[12px] text-fel-white-50">
       {label}
       <input inputMode="numeric" value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
-        className="mt-0.5 h-9 w-16 rounded-lg border border-white/10 bg-black/40 px-2 text-[13px] text-white" />
+        className="mt-0.5 h-9 w-16 rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-2 text-[13px] text-white" />
     </label>
   );
 }
@@ -52,12 +52,12 @@ function ProgramCardReview({ row, onSaved }: { row: ReviewRow; onSaved: (o: Over
   };
 
   return (
-    <li data-review={row.id} data-status={row.status} className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+    <li data-review={row.id} data-status={row.status} className="rounded-2xl border border-fel-wire-10 bg-white/[0.02] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="fel-heading text-[17px] font-black text-white">{row.title}</p>
         <span className={`rounded-lg px-2 py-1 font-mono text-[12px] font-bold uppercase tracking-[0.12em] ${STATUS_STYLE[row.status]}`}>{row.status}</span>
       </div>
-      <p className="mt-1 text-[12.5px] text-white/60">
+      <p className="mt-1 text-[12.5px] text-fel-white-60">
         {row.exercises} exercises · <span data-draft-count>{row.draftExercises.length} still drafts in the library</span> · {row.gaps.length} gaps · {Object.keys(row.edits).length} edits
       </p>
       {row.problems.length > 0
@@ -68,7 +68,7 @@ function ProgramCardReview({ row, onSaved }: { row: ReviewRow; onSaved: (o: Over
         <ul className="grid list-disc gap-1 pb-2 pl-4">{row.gaps.map((g) => <li key={g}>{g}</li>)}</ul>
       </details>
       {row.draftExercises.length > 0 && (
-        <details className="text-[12px] text-white/55">
+        <details className="text-[12px] text-fel-white-55">
           <summary className="min-h-[44px] cursor-pointer py-3 font-bold">Library drafts it uses ({row.draftExercises.length}) — review them on the library page</summary>
           <p className="pb-2">{row.draftExercises.map((x) => row.names[x] ?? x).join(', ')}</p>
         </details>
@@ -80,26 +80,26 @@ function ProgramCardReview({ row, onSaved }: { row: ReviewRow; onSaved: (o: Over
         <div data-editor className="mt-1 grid gap-3">
           {row.program.phases.map((ph) => (
             <div key={ph.id}>
-              <p className="text-[13px] font-bold text-white">{ph.label} <span className="font-normal text-white/50">· {ph.weeks.length} weeks</span></p>
+              <p className="text-[13px] font-bold text-white">{ph.label} <span className="font-normal text-fel-white-50">· {ph.weeks.length} weeks</span></p>
               {ph.sessions.map((s) => (
-                <div key={s.key} className="mt-2 rounded-xl border border-white/8 p-2.5">
-                  <p className="text-[12.5px] font-bold text-white/80">{s.day} · {s.key} · {s.label}</p>
+                <div key={s.key} className="mt-2 rounded-xl border border-fel-wire-8 p-2.5">
+                  <p className="text-[12.5px] font-bold text-fel-white-80">{s.day} · {s.key} · {s.label}</p>
                   <ul className="mt-1.5 grid gap-2">
                     {s.items.map((it, i) => {
                       const key = `${ph.id}/${s.key}/${i}`;
                       const e = edits[key] ?? {};
                       return (
-                        <li key={key} data-edit-item={key} className="flex flex-wrap items-end gap-2 border-t border-white/5 pt-2">
-                          <label className="flex min-w-[180px] flex-1 flex-col text-[12px] text-white/50">
+                        <li key={key} data-edit-item={key} className="flex flex-wrap items-end gap-2 border-t border-fel-wire-5 pt-2">
+                          <label className="flex min-w-[180px] flex-1 flex-col text-[12px] text-fel-white-50">
                             {it.section} · {row.names[e.ex ?? it.ex] ?? e.ex ?? it.ex}
                             <input value={e.ex ?? it.ex} onChange={(ev) => setEdit(key, { ex: ev.target.value.trim() })}
-                              className="mt-0.5 h-9 rounded-lg border border-white/10 bg-black/40 px-2 font-mono text-[12px] text-white" />
+                              className="mt-0.5 h-9 rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-2 font-mono text-[12px] text-white" />
                           </label>
                           <NumberBox label="Sets" value={e.sets ?? it.sets} onChange={(v) => setEdit(key, { sets: v })} />
-                          <label className="flex flex-col text-[12px] text-white/50">
+                          <label className="flex flex-col text-[12px] text-fel-white-50">
                             Reps
                             <input value={e.reps ?? it.reps ?? ''} onChange={(ev) => setEdit(key, { reps: ev.target.value })}
-                              className="mt-0.5 h-9 w-28 rounded-lg border border-white/10 bg-black/40 px-2 text-[13px] text-white" />
+                              className="mt-0.5 h-9 w-28 rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 px-2 text-[13px] text-white" />
                           </label>
                           <NumberBox label="Secs" value={e.secs === null ? undefined : e.secs ?? it.secs} onChange={(v) => setEdit(key, { secs: v ?? null })} />
                           <NumberBox label="Rest" value={e.rest ?? it.rest} onChange={(v) => setEdit(key, { rest: v })} />
@@ -113,18 +113,18 @@ function ProgramCardReview({ row, onSaved }: { row: ReviewRow; onSaved: (o: Over
           ))}
         </div>
       )}
-      <label className="mt-3 flex flex-col text-[12px] text-white/50">
+      <label className="mt-3 flex flex-col text-[12px] text-fel-white-50">
         Note
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500}
-          className="mt-1 rounded-lg border border-white/10 bg-black/40 p-2 text-[13px] text-white" />
+          className="mt-1 rounded-lg border border-fel-wire-10 bg-fel-backdrop-40 p-2 text-[13px] text-white" />
       </label>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" data-save-edits disabled={busy} onClick={() => act({ action: 'edit', edits })} className="min-h-[44px] rounded-xl border border-white/15 px-4 text-[13px] font-bold text-white hover:bg-white/[0.05] disabled:opacity-50">Save edits</button>
+        <button type="button" data-save-edits disabled={busy} onClick={() => act({ action: 'edit', edits })} className="min-h-[44px] rounded-xl border border-fel-wire-15 px-4 text-[13px] font-bold text-white hover:bg-white/[0.05] disabled:opacity-50">Save edits</button>
         <button type="button" data-approve disabled={busy} onClick={() => act({ action: 'approve' })} className="min-h-[44px] rounded-xl bg-fel-emerald px-4 text-[13px] font-black text-black disabled:opacity-50">Approve</button>
         <button type="button" data-reject disabled={busy} onClick={() => act({ action: 'reject' })} className="min-h-[44px] rounded-xl border border-red-400/40 px-4 text-[13px] font-bold text-red-300 disabled:opacity-50">Reject</button>
-        {row.status !== 'draft' && <button type="button" disabled={busy} onClick={() => act({ action: 'draft' })} className="min-h-[44px] rounded-xl border border-white/15 px-4 text-[13px] font-bold text-white/70 disabled:opacity-50">Back to draft</button>}
+        {row.status !== 'draft' && <button type="button" disabled={busy} onClick={() => act({ action: 'draft' })} className="min-h-[44px] rounded-xl border border-fel-wire-15 px-4 text-[13px] font-bold text-fel-white-70 disabled:opacity-50">Back to draft</button>}
       </div>
-      {msg && <p role="status" className="mt-2 text-[12.5px] text-white/70">{msg}</p>}
+      {msg && <p role="status" className="mt-2 text-[12.5px] text-fel-white-70">{msg}</p>}
       {problems && <ul data-refused className="mt-2 grid list-disc gap-1 pl-4 text-[12px] text-red-300">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
     </li>
   );
@@ -141,9 +141,9 @@ export function ProgramReview({ initial }: { initial?: Overview | null }) {
     <div data-testid="signature-review" className="mx-auto max-w-[860px] px-5 pt-8">
       <p className="font-mono text-[12px] font-bold uppercase tracking-[0.22em] text-fel-gold"><ShieldCheck className="mr-1 inline h-3.5 w-3.5" />Owner review</p>
       <Title className="mt-2">Signature programs</Title>
-      <p className="mt-2 max-w-xl text-[13px] text-white/50">The owner approved all four programs as drafted (2026-10-27), so each one is approved until you reject it or send it back to draft here. Only an approved program is shown to athletes. Edit any exercise (a library id) or dose; the checks run before anything saves.</p>
-      {data && !data.ready && <p data-not-ready className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-[12.5px] text-white/60">The review tables are not applied yet (prisma/pending/2026-10-25-signature-programs.sql): you can read every program and its checks; approving and editing open once they are.</p>}
-      {!data ? <p className="mt-6 text-white/50">Loading…</p> : (
+      <p className="mt-2 max-w-xl text-[13px] text-fel-white-50">The owner approved all four programs as drafted (2026-10-27), so each one is approved until you reject it or send it back to draft here. Only an approved program is shown to athletes. Edit any exercise (a library id) or dose; the checks run before anything saves.</p>
+      {data && !data.ready && <p data-not-ready className="mt-4 rounded-xl border border-fel-wire-10 bg-white/[0.03] p-3 text-[12.5px] text-fel-white-60">The review tables are not applied yet (prisma/pending/2026-10-25-signature-programs.sql): you can read every program and its checks; approving and editing open once they are.</p>}
+      {!data ? <p className="mt-6 text-fel-white-50">Loading…</p> : (
         <ul className="mt-5 grid gap-4">{data.programs.map((p) => <ProgramCardReview key={p.id} row={p} onSaved={setData} />)}</ul>
       )}
     </div>

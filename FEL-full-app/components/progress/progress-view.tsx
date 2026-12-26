@@ -83,7 +83,7 @@ function Row({ row, open, onToggle }: { row: ProgressRow; open: boolean; onToggl
           {/* EVERY-SCREEN P4: where these numbers came from, one tap from the row: the tool, how it measures and how
               sure, each number's own test and time, and the page to open the tool */}
           <div data-progress-trace className={LOOK.trace}>
-            <p><span className="text-white/85">{row.trace.how.method}.</span> {row.trace.how.sure}</p>
+            <p><span className="text-fel-white-85">{row.trace.how.method}.</span> {row.trace.how.sure}</p>
             <Link href={row.trace.href} prefetch={false} data-progress-source className={LOOK.traceLink}>Open {row.trace.tool}</Link>
           </div>
           <ol data-progress-history className={LOOK.history}>

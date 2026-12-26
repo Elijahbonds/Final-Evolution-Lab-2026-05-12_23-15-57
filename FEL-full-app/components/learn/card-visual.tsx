@@ -14,7 +14,7 @@ export function CardVisual({ visual, accent, compact = false }: { visual: Visual
           <div className="font-black leading-none tracking-tight" style={{ color: accent, fontSize: compact ? '2rem' : 'clamp(2.4rem, 7vw, 5rem)' }}>
             {visual.value}
           </div>
-          <div className="mt-2 text-white/60" style={{ fontSize: compact ? '0.75rem' : 'clamp(0.85rem, 1.6vw, 1.15rem)' }}>{visual.caption}</div>
+          <div className="mt-2 text-fel-white-60" style={{ fontSize: compact ? '0.75rem' : 'clamp(0.85rem, 1.6vw, 1.15rem)' }}>{visual.caption}</div>
         </div>
       );
     case 'bars': {
@@ -25,15 +25,15 @@ export function CardVisual({ visual, accent, compact = false }: { visual: Visual
           <div className="space-y-2">
             {visual.items.map((it) => (
               <div key={it.label} className="grid grid-cols-[minmax(5.5rem,34%)_1fr] items-center gap-3">
-                <span className="truncate text-right text-[13px] text-white/70 md:text-base">{it.label}</span>
+                <span className="truncate text-right text-[13px] text-fel-white-70 md:text-base">{it.label}</span>
                 <span className="flex items-center gap-2">
                   <span className="h-4 rounded-full md:h-6" style={{ width: `${Math.max(3, (it.value / max) * 78)}%`, background: `linear-gradient(90deg, ${accent}, ${accent}aa)` }} />
-                  <span className="font-mono text-[12px] tabular-nums text-white/80 md:text-sm">{fmt(it.value)}{visual.unit ?? ''}</span>
+                  <span className="font-mono text-[12px] tabular-nums text-fel-white-80 md:text-sm">{fmt(it.value)}{visual.unit ?? ''}</span>
                 </span>
               </div>
             ))}
           </div>
-          {visual.caption && <figcaption className="mt-3 text-center text-[12px] text-white/50 md:text-sm">{visual.caption}</figcaption>}
+          {visual.caption && <figcaption className="mt-3 text-center text-[12px] text-fel-white-50 md:text-sm">{visual.caption}</figcaption>}
         </figure>
       );
     }
@@ -56,7 +56,7 @@ export function CardVisual({ visual, accent, compact = false }: { visual: Visual
             <span key={s} className="flex items-center gap-1.5">
               <span className="rounded-full border px-3 py-1.5 text-[13px] font-semibold text-white md:px-4 md:py-2 md:text-lg"
                 style={{ borderColor: `${accent}77`, background: `${accent}14` }}>{s}</span>
-              <span aria-hidden className="text-white/50">{i < visual.steps.length - 1 ? '→' : '↺'}</span>
+              <span aria-hidden className="text-fel-white-50">{i < visual.steps.length - 1 ? '→' : '↺'}</span>
             </span>
           ))}
         </div>
@@ -68,9 +68,9 @@ export function CardVisual({ visual, accent, compact = false }: { visual: Visual
           <ol className="relative grid" style={{ gridTemplateColumns: `repeat(${visual.points.length}, minmax(0, 1fr))` }}>
             {visual.points.map((p) => (
               <li key={p.at + p.label} className="flex flex-col items-center px-1 text-center">
-                <span className="font-mono text-[12px] font-bold text-white/70 md:text-sm">{p.at}</span>
+                <span className="font-mono text-[12px] font-bold text-fel-white-70 md:text-sm">{p.at}</span>
                 <span className="my-1 h-2.5 w-2.5 rounded-full md:h-3.5 md:w-3.5" style={{ background: accent, boxShadow: `0 0 10px ${accent}` }} />
-                <span className="text-[12px] leading-tight text-white/85 md:text-base">{p.label}</span>
+                <span className="text-[12px] leading-tight text-fel-white-85 md:text-base">{p.label}</span>
               </li>
             ))}
           </ol>

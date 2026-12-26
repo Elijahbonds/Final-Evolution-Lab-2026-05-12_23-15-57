@@ -38,17 +38,17 @@ export function ReadinessSurvey({ api = READINESS_SURVEY_API }: { api?: string }
   if (!ctx.ready) return null;   // before the pending SQL the jump check stands alone
   return (
     <section className="fel-card min-w-0 space-y-3 rounded-xl p-4" data-readiness-survey>
-      <div className="flex items-center gap-2 text-[12px] uppercase tracking-wider text-white/50"><ClipboardList className="h-3.5 w-3.5" /> Five-question check-in</div>
-      <p className="text-sm text-white/70">{SURVEY_INTRO}</p>
+      <div className="flex items-center gap-2 text-[12px] uppercase tracking-wider text-fel-white-50"><ClipboardList className="h-3.5 w-3.5" /> Five-question check-in</div>
+      <p className="text-sm text-fel-white-70">{SURVEY_INTRO}</p>
       {view ? (
         <div className="space-y-1" data-survey-result={view.band}>
           <div className="flex items-center gap-2 text-white"><CheckCircle2 className={`h-4 w-4 ${view.band === 'low' ? 'text-[#FFB020]' : 'text-[#00FF9D]'}`} /> <span className="font-semibold">{view.label}</span></div>
-          <p className="text-sm text-white/75">{view.line}</p>
-          {view.next && <p className="text-sm text-white/60">{view.next}</p>}
-          {msg && <p className="text-xs text-white/50">{msg}</p>}
+          <p className="text-sm text-fel-white-75">{view.line}</p>
+          {view.next && <p className="text-sm text-fel-white-60">{view.next}</p>}
+          {msg && <p className="text-xs text-fel-white-50">{msg}</p>}
         </div>
       ) : !ctx.healthData ? (
-        <p className="text-sm text-white/60" data-survey-consent>{ctx.consentLine}</p>
+        <p className="text-sm text-fel-white-60" data-survey-consent>{ctx.consentLine}</p>
       ) : (
         <>
           {SURVEY_ITEMS.map((item) => (
@@ -57,10 +57,10 @@ export function ReadinessSurvey({ api = READINESS_SURVEY_API }: { api?: string }
               <div className="grid grid-cols-5 gap-1">
                 {[1, 2, 3, 4, 5].map((v) => (
                   <button key={v} type="button" aria-pressed={answers[item.id] === v} onClick={() => setAnswers((a) => ({ ...a, [item.id]: v }))}
-                    className={`min-h-10 rounded-lg border text-sm ${answers[item.id] === v ? 'border-fel-cyan/60 bg-fel-cyan/10 text-[#00E5FF]' : 'border-white/10 text-white/60'}`}>{v}</button>
+                    className={`min-h-10 rounded-lg border text-sm ${answers[item.id] === v ? 'border-fel-cyan/60 bg-fel-cyan/10 text-[#00E5FF]' : 'border-fel-wire-10 text-fel-white-60'}`}>{v}</button>
                 ))}
               </div>
-              <div className="flex justify-between text-[12px] text-white/50"><span>{item.anchors[1]}</span><span>{item.anchors[5]}</span></div>
+              <div className="flex justify-between text-[12px] text-fel-white-50"><span>{item.anchors[1]}</span><span>{item.anchors[5]}</span></div>
             </fieldset>
           ))}
           {msg && <p className="text-xs text-[#FFB020]" role="alert">{msg}</p>}
