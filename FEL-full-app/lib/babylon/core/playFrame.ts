@@ -1,3 +1,4 @@
+import { SILHOUETTE_HEIGHT_SCALE, heightSilhouetteOn } from './heightSilhouetteSwitch';
 // THE PLAY FRAME — body shape is cosmetic (REACH-FREEZE, 2026-09-29; Gameplay Systems' SPEC-REACH-FREEZE).
 //
 // Owner rule (AVATAR-BUILDER-PLAN-v1): a scanned or bigger body never changes timing, hitboxes or reach in any mode. Until this
@@ -83,7 +84,7 @@ export function isStandardFrame(ctx: PlayContext = {}): boolean {
 /** One cosmetic scale, clamped. A missing, zero or non-numeric value is the standard frame (the old `|| 1`). */
 export function clampCosmetic(v: unknown, axis: keyof typeof COSMETIC_CLAMP): number {
   const n = typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 1;
-  const [lo, hi] = COSMETIC_CLAMP[axis];
+  const [lo, hi] = axis === 'height' && heightSilhouetteOn() ? SILHOUETTE_HEIGHT_SCALE : COSMETIC_CLAMP[axis];
   return Math.min(hi, Math.max(lo, n));
 }
 

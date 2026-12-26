@@ -23,6 +23,7 @@ import {
   type CreatorDoc, type CreatorPart, type PaintLayer, type Vec3, type ColourSlot, type CreatorEyes, type CreatorFlags,
   type CreatorSlotV2, type SlotBody, type SlotFrame, type SlotPresentation,
   SKIN_AMOUNTS, SKIN_SCARS, type CreatorSkin, HAIR_TONES, HAIR_ACCS, BEARD_STYLES, MAX_HAIR_ACCS, HAIR_DEFAULTS, type CreatorHair,
+  VOICE_CHOICES, type CreatorPupil, type CreatorEars, type CreatorVoice,
 } from './doc';
 import {
   sanitizeJersey, sanitizeFaceSliders, getWearable, SLOTS as WEARABLE_SLOTS,
@@ -225,6 +226,10 @@ export function sanitizeCreatorDoc(raw: unknown, maxChars: number = MAX_DOC_CHAR
   // lane/builder-bar: the skin's own marks (stored only when something is set)
   const skin = sanitizeSkin(raw.skin);
   if (skin) doc.skin = skin;
+  const ears = sanitizeEars(raw.ears);
+  if (ears) doc.ears = ears;
+  const voice = sanitizeVoice(raw.voice);
+  if (voice) doc.voice = voice;
   return JSON.stringify(doc).length > maxChars ? null : doc;
 }
 
@@ -252,7 +257,9 @@ export function sanitizeHairExtras(raw: unknown): CreatorHair | undefined {
     out.colour2 = colour2;
     const tone = pick(raw.tone, HAIR_TONES);
     if (tone && tone !== HAIR_DEFAULTS.tone) out.tone = tone;
+    if (typeof raw.highlightPct === 'number' && Number.isFinite(raw.highlightPct)) out.highlightPct = clampNum(raw.highlightPct, 0, 1, 0.5, 2);
   }
+  if (raw.coachCoily === true) out.coachCoily = true;
   if (Array.isArray(raw.acc)) {
     const want = new Set(raw.acc.slice(0, HAIR_ACCS.length * 2).filter((a): a is string => typeof a === 'string'));
     const acc = HAIR_ACCS.filter((a) => want.has(a)).slice(0, MAX_HAIR_ACCS);
@@ -349,7 +356,35 @@ export function sanitizeEyes(raw: unknown): CreatorEyes | undefined {
   if (pupilSize !== EYE_DEFAULTS.pupilSize) out.pupilSize = pupilSize;
   const glow = clampNum(raw.glow, EYE_RANGES.glow[0], EYE_RANGES.glow[1], 0, 2);
   if (glow > 0) out.glow = glow;
+  const left = sanitizePupil(raw.leftPupil);
+  if (left) out.leftPupil = left;
+  const right = sanitizePupil(raw.rightPupil);
+  if (right) out.rightPupil = right;
   return Object.keys(out).length ? out : undefined;
+}
+
+/** Quality Phase 2 builder tabs: one eye's pupil. Kept as written when it is a known shape or a size. */
+function sanitizePupil(raw: unknown): CreatorPupil | undefined {
+  if (!isObj(raw)) return undefined;
+  const out: CreatorPupil = {};
+  const pupil = pick(raw.pupil, PUPIL_SHAPES);
+  if (pupil) out.pupil = pupil;
+  if (typeof raw.pupilSize === 'number' && Number.isFinite(raw.pupilSize)) out.pupilSize = clampNum(raw.pupilSize, EYE_RANGES.pupilSize[0], EYE_RANGES.pupilSize[1], EYE_DEFAULTS.pupilSize, 2);
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Quality Phase 2 builder tabs: the ears' colour. */
+export function sanitizeEars(raw: unknown): CreatorEars | undefined {
+  if (!isObj(raw)) return undefined;
+  const colour = sanitizeHex(raw.colour);
+  return colour ? { colour } : undefined;
+}
+
+/** Quality Phase 2 builder tabs: the voice choice. */
+export function sanitizeVoice(raw: unknown): CreatorVoice | undefined {
+  if (!isObj(raw)) return undefined;
+  const choice = pick(raw.choice, VOICE_CHOICES);
+  return choice ? { choice } : undefined;
 }
 
 // ── slots (phase 4a: a slot is a whole character) ───────────────────────────────────────────────────────────────────
