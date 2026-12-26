@@ -39,8 +39,9 @@ function takeBack(s: Notes): void {
   }
   s.count = 0;
 }
-/** A layer has just turned the ankle `n`: the turn is for this frame only. `pre` is what was on it before (a copy, or a reference it no longer holds). */
-export function noteFootTurn(n: TransformNode, pre: Quaternion): void {
+/** The ankles a re-planting layer (footGlide, legSink) has turned: only on these can the posture layer's own turn be written over. */
+const RETURNED = new WeakSet<TransformNode>();
+function note(n: TransformNode, pre: Quaternion): void {
   const out = n.rotationQuaternion;
   if (!out || !footUndoOn()) return;
   const s = notesOf(n.getScene());
@@ -48,3 +49,9 @@ export function noteFootTurn(n: TransformNode, pre: Quaternion): void {
   if (!e) { e = { n: null, pre: new Quaternion(), out: new Quaternion() }; s.list.push(e); }
   e.n = n; e.pre.copyFrom(pre); e.out.copyFrom(out); s.count++;
 }
+/** A re-planting layer has just turned the ankle `n`: the turn is for this frame only. `pre` is what was on it before (a copy, or a
+ *  reference it no longer holds). */
+export function noteFootTurn(n: TransformNode, pre: Quaternion): void { RETURNED.add(n); note(n, pre); }
+/** The posture layer has just pitched the ankle `n`. It knows its own last write (PostureLayer.base), so alone on a foot it needs no undo
+ *  and gets none (karate, the sprints, dance: bit for bit as before); under a re-planting layer its turn is taken back with that one's. */
+export function notePostureFoot(n: TransformNode, pre: Quaternion): void { if (RETURNED.has(n)) note(n, pre); }

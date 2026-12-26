@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { FreeCamera, NullEngine, Quaternion, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
-import { FOOT_UNDO_ON, noteFootTurn } from './footUndo';
+import { FOOT_UNDO_ON, noteFootTurn, notePostureFoot } from './footUndo';
 
 afterEach(() => resetFeelForTests());
 const rx = (deg: number) => Quaternion.RotationAxis(Vector3.Right(), deg * Math.PI / 180);
@@ -36,6 +36,21 @@ describe('footUndo', () => {
     const on = rig({ keyed: true, layers: [4, 3] });
     setFeelUser(true); setFeelSession(null); setFeelOverride('anim.footUndo', 0);
     expect(rig({ keyed: true, layers: [4, 3] })).toEqual(on);
+  });
+  it('the posture layer alone on a foot is not undone; under a re-planting layer it is, last one first', () => {
+    const run = (glide: boolean) => {
+      const engine = new NullEngine(); const scene = new Scene(engine); new FreeCamera('c', Vector3.Zero(), scene);
+      const foot = new TransformNode('foot', scene); foot.rotationQuaternion = rx(0); const starts: number[] = [];
+      scene.onAfterAnimationsObservable.add(() => {
+        starts.push(deg(foot.rotationQuaternion!, rx(0)));
+        const raw = rx(0); foot.rotationQuaternion = rx(10); notePostureFoot(foot, raw);
+        if (glide) { const was = foot.rotationQuaternion!; foot.rotationQuaternion = was.multiply(rx(5)); noteFootTurn(foot, was); }
+      });
+      for (let i = 0; i < 5; i++) scene.render();
+      scene.dispose(); engine.dispose(); return starts;
+    };
+    expect(run(false).slice(1).every((d) => Math.abs(d - 10) < 0.1)).toBe(true);   // its own last write is what it finds, as before
+    expect(run(true).slice(2).every((d) => d < 0.1)).toBe(true);
   });
   it('a foot something else has written since is left alone', () => {
     const d = rig({ keyed: false, layers: [4], after: (n, f) => { if (f === 30) n.rotationQuaternion = rx(50); } });
