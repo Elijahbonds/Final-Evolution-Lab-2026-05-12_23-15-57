@@ -104,7 +104,8 @@ files, so 0 loads exactly the bytes it did. **If the owner approves:** build in 
   torso come to the iron 25 cm; the hands within 2 mm. The same for 48 made-up starts from 5 cm to 90 cm off the ring's middle, for the woman, and for the man at 92 and 110 %.
   `rimHang.test.ts` plays six of them again.
 - **A dunk that does not hang** is flown exactly as every other body flies it (`hangMayCome` in `DriveFlight.ts`, one argument of `fly()` in each mode). It was held out in front of the ring too: the ball left the hand 25 cm further out,
-  came through the net 0.3 s later and fell on him, and he slid 27 cm back under the ring after he landed. A hang that is only earned in the air (a trick, k 0.4) takes him out in 0.15 s (`RIM_GRIP.into`). A showtime dunk is held out from the start,
+  came through the net 0.3 s later and fell on him, and he slid 27 cm back under the ring after he landed. The ball too: a hand with fingers holds it 5 to 10 cm further out, and the reach, the forward carry and the release all read the ball,
+  so a plain dunk uses the palm every other body has for those three (`dunkBallAt` in `ballRig.ts`; what is drawn in the hand does not change). A hang that is only earned in the air (a trick, k 0.4) takes him out in 0.15 s (`RIM_GRIP.into`). A showtime dunk is held out from the start,
   because its hang is decided by the press; if that press earns none he lands in front of the ring.
 - A hand that finds itself inside the ball gets out in 0.02 s; otherwise a turn takes 0.07 s.
 - Gate 0 (`anim/rigNormalize.ts`): a file that says it has the extended skeleton must have all of it, hung in the right places. `REQUIRED_BONES` is as it was.
