@@ -3297,3 +3297,12 @@ The owner's answers, quoted. Built only where another section says so.
   the visible court is an original vehicle-hoop design. No other brand mark from his clips is reproduced.
 - After the usage limit resets (2026-12-28 17:00 UTC): "All three in parallel" (group sessions; footage and animation
   fixes; in-game screens follow-ups), plus the three courts.
+## Footage to motion: build the single-view tool (2026-12-26)
+
+- Asked, after the footage trial: "build the single-view pipeline now, so simpler moves can come from footage you film to
+  the guide… I'd start with single view". Owner: **"Yes do that"**.
+- What it is: an owner-side tool, not a player feature. A video the owner films to the capture guide becomes a clip in the
+  rig's own format. Code in `lib/footage/` and `scripts/footage/`; how to use it in `docs/PROPOSAL-FOOTAGE-TO-MOTION.md`.
+- Kept from the trial: only the owner's own movement or a consenting adult's, never a minor, never someone else's video.
+  The tool will not export without a consent note. An exported clip lands switched off until the owner picks it.
+- Not decided: the two-camera version, and any heavier model or outside service. Nothing was added for this build.
