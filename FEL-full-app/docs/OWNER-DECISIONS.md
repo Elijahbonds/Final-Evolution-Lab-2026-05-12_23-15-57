@@ -3356,3 +3356,14 @@ The owner's answers, quoted. Built only where another section says so.
 - Kept from the trial: only the owner's own movement or a consenting adult's, never a minor, never someone else's video.
   The tool will not export without a consent note. An exported clip lands switched off until the owner picks it.
 - Not decided: the two-camera version, and any heavier model or outside service. Nothing was added for this build.
+
+## Merging, shipping and the privacy cards (2026-12-27)
+
+- Owner: "Continue till usage limits hit. Have other agents assists in parallel lanes… look at the other lanes too, I
+  want those done. Everything live and deployed when it's done, merged properly." Asked whether the coordinator session
+  merges green, finished pull requests into `lane/finish-release` itself or leaves the button to him: "Yes merge please".
+  `assumption:` that yes also covers the coach-fee and double-count changes shipping with the branch (payments stay off).
+  Still his: dispatching the deploy (asked, not yet answered), deploy config, schema, payments going live, policy pages.
+- Privacy corrections, cards 1, 2, 4, 5: "Approve". Cards 6, 7, 8: "Approve both". Card 3 (the live-session paragraph):
+  "Change it" — his wording not yet given. Approved wording is for the lawyer's pack; `lib/policies.ts` is unchanged
+  until he applies it (`docs/DRAFT-privacy-corrections.md`).
