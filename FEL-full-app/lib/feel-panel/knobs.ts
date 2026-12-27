@@ -5419,6 +5419,37 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/phase5CrossroadsDress.ts P5_CROSSROADS_DRESS',
     hint: 'Facade atlas, lit windows, street kit, tapered lamps and square dressing in Crossroads Court. 0 = today.',
   },
+  // ── FEL Quality Phase 6 Audio (#31–#36, all default OFF = 0) ──
+  {
+    id: 'audio.p6PlantWeight', label: 'Phase 6 audio: plant and takeoff footstep weight on wood and asphalt (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    source: 'lib/babylon/audio/phase6/plantWeightSfx.ts P6_PLANT_WEIGHT',
+    hint: 'Procedural wood and asphalt footstep weight with 4 anti-repeat variations, grade modifiers, and 90 ms cooldown. Non-dunk, non-Karate-Endless modes only. 0 = off.',
+  },
+  {
+    id: 'audio.p6CutSqueaks', label: 'Phase 6 audio: sneaker squeaks tied to cuts, stops, and pivots (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    source: 'lib/babylon/audio/phase6/cutSqueakSfx.ts P6_CUT_SQUEAKS',
+    hint: 'Strict zero-squeak deadzone while standing or walking; fires dual-formant squeak only on lateral cuts, hard stops, and pivots with 280 ms cooldown. 0 = off.',
+  },
+  {
+    id: 'audio.p6RimNetSfx', label: 'Phase 6 audio: distinct swish, rim-in, rim-out, and backboard sounds (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    source: 'lib/babylon/audio/phase6/rimNetSfx.ts P6_RIM_NET_SFX',
+    hint: 'Maps each hoop touch to one of four procedural signatures (swish, rim-in, rim-out, backboard) with bounce damping and 45 ms dedup. 0 = off.',
+  },
+  {
+    id: 'audio.p6CombatLayers', label: 'Phase 6 audio: layered combat impacts and telegraph release cue (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    source: 'lib/babylon/audio/phase6/combatImpactSfx.ts P6_COMBAT_LAYERS',
+    hint: 'Five clean-combat procedural impact stacks (light, heavy, launch, parry, guard break) synced to hit-stop plus stereo telegraph cue. 0 = off.',
+  },
+  {
+    id: 'audio.p6CrowdMusicDyn', label: 'Phase 6 audio: smooth crowd swell and hysteresis dynamic music (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    source: 'lib/babylon/audio/phase6/crowdMusicDyn.ts P6_CROWD_MUSIC_DYN',
+    hint: 'Replaces stepped crowd bed jumps with smooth setTargetAtTime ramps and calm/intense music state machine with hysteresis. 0 = off.',
+  },
+  {
+    id: 'audio.p6MixPhoneOrder', label: 'Phase 6 audio: mix hierarchy, phone translation, and quiet UI bus (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Sound',
+    source: 'lib/babylon/audio/phase6/mixPhoneOrder.ts P6_MIX_PHONE_ORDER',
+    hint: 'Enforces voice over sfx over music/crowd over quiet UI bus, -1.2 dB brickwall limiter ceiling, and 3 to 6 dB impact ducking. 0 = off.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
