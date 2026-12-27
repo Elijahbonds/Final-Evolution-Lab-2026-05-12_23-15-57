@@ -55,7 +55,7 @@ describe('clothing fabric', () => {
     expect(faceMorphLoadUrl(u, false)).toBe(u);
   });
 
-  it('loads fabric copies of the kit bodies, the coach body, the garment sets and the top packs while on', () => {
+  it('loads fabric copies of the kit bodies, the coach body, and the garment sets while on', () => {
     fabricOn();
     const bodies = [
       '/models/candidates/fel-kit-male.glb', '/models/candidates/fel-kit-female.glb',
@@ -77,7 +77,7 @@ describe('clothing fabric', () => {
       '/models/kits/sets/fel-kit-male.shorts1p.fabric.glb',
       '/models/kits/sets/fel-kit-male.jerseys.fabric.glb',
     ]);
-    for (const u of ['/models/kits/sets/fel-kit-male.shorts1p.fabric.glb', '/models/kits/sets/fel-kit-female.jerseys.fabric.glb', '/models/kits/top_baseball.fabric.glb', '/models/kits/top_football.fabric.glb']) {
+    for (const u of ['/models/kits/sets/fel-kit-male.shorts1p.fabric.glb', '/models/kits/sets/fel-kit-female.jerseys.fabric.glb']) {
       expect(statSync(`public${u}`).size).toBeGreaterThan(0);
     }
     silOn();
@@ -90,6 +90,25 @@ describe('clothing fabric', () => {
       '/models/kits/sets/fel-kit-male.shorts1p.silhouette.fabric.glb',
       '/models/kits/sets/fel-kit-male.jerseys.silhouette.fabric.glb',
     ]);
+  });
+
+  // lane/art-on (2026-12-27): PR 909's copies printed a gold crest on every top, also one picked plain, and wiped the two printed jerseys to grey weave
+  it('adds no mark to a shirt: no file a player can load carries the crest, and the printed baseball and football jerseys keep their own print', () => {
+    fabricOn();
+    for (const top of ['baseball', 'football']) expect(fabricLoadUrl(`/models/kits/top_${top}.glb`)).toBe(`/models/kits/top_${top}.glb`);
+    const files = ['', '.mobile'].map((t) => `/models/coach/fel-elijah-coach.prep2${t}.glb`);
+    for (const sex of ['male', 'female']) {
+      files.push(`/models/kits/sets/fel-kit-${sex}.jerseys.glb`);
+      for (const t of ['', '.mobile', '.mobile-ktx2', '.lod1', '.lod2', '.lod3']) for (const face of ['', '.face']) files.push(`/models/candidates/fel-kit-${sex}${t}${face}.glb`);
+    }
+    const seen = new Set<string>();
+    for (const u of files) for (const sculpt of [0, 1]) {
+      setFeelOverride('ui.anatomicalSculpt', sculpt); const url = faceMorphLoadUrl(u, false); expect(url).toContain('.fabric'); if (seen.has(url)) continue; seen.add(url);
+      const js = glbJson(`public${url}`), tops = js.materials.filter((m: any) => /jersey|top_/i.test(m.name) && m.pbrMetallicRoughness?.baseColorTexture);
+      expect(tops.length, url).toBeGreaterThan(0); expect(tops.filter((m: any) => m.emissiveTexture), url).toEqual([]);
+      expect(js.images.filter((i: any) => /_gold$/.test(i.name ?? '')), url).toEqual([]);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(files.length);
   });
 
   it('gives the kit tops and shorts, the sets, the packs and the coach garments albedo, normal and ORM maps', () => {

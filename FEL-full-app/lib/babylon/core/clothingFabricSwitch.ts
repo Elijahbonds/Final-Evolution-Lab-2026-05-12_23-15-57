@@ -41,6 +41,7 @@ export function sourceOfFabricCopy(url: string): string | null {
 /** The file a load asks for while the switch is on: the fabric copy of a kit body, coach body, garment set or top pack. */
 export function fabricLoadUrl(url: string, on: boolean = clothingFabricOn()): string {
   if (!on || (PHONE_FILE.test(url) && !phoneFullBodiesOn())) return url;
+  if (PACK.test(url)) return url;   // lane/art-on: the baseball and football jerseys are printed designs; their fabric copies had wiped the print to plain weave
   return fabricCopyOf(url) ?? url;
 }
 
