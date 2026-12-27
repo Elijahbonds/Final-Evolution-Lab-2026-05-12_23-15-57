@@ -9302,5 +9302,5 @@ Two switches, for the 1v1 and the 3v3, both teams, standing and running dunks. T
 | `hoops.slamOver` | 0 | 1 = after the let-go the ball goes straight through. 0 = as today: it sits above the ring for 16 to 28 frames (about a third of a second) |
 
 The numbers are in `lib/babylon/hoops/slamOver.ts`, all `assumption:` by replay: `SLAM_LIFT` (the body rises at most 0.35 m over today's jump; his head stays under the ring; no bone is stretched), `SLAM_REACH_TAU` 0.04 s,
-`SLAM_HAND_MPS` 20 m/s (the hand's fastest frame today is about 21), `SLAM_WRIST` (at most 55 degrees back, down again in 0.07 s), `SLAM_LIP_PACE` 0.35 s a metre (it was 1). Make chance, points and the flight's time are not
+`SLAM_HAND_MPS` 20 m/s (the hand's fastest frame today is about 21), `SLAM_BALL_MPS` 16 m/s (a held ball is kept to 8.1 to 8.4 everywhere else, and in a dunk it trailed up to 65 cm behind the hand), `SLAM_WRIST` (at most 55 degrees back, down again in 0.07 s), `SLAM_LIP_PACE` 0.35 s a metre (it was 1). Make chance, points and the flight's time are not
 touched. The dunk contest has its own reach and is not touched.

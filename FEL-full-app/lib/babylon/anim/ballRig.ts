@@ -7,6 +7,7 @@ import type { AbstractMesh, Skeleton, TransformNode } from '@babylonjs/core';
 import { EASTBAY_TIMING as T } from './authored/timing';
 import { boneNode, findBone } from './boneLookup';
 import { feel } from '../../feel-panel/feel';
+import { slamBallMps } from '../hoops/slamOver';   // hoops.slamReach
 import { cleanRiggingOn } from '../core/cleanRiggingSwitch';
 
 // A+ P8 H4 (2026-09-07): the ball's centre in the ball hand's node frame. Measured on the live hero rig (probe: the forearm sits at
@@ -210,7 +211,7 @@ export function stepBallGather(ball: AbstractMesh, dt: number, stepCap?: number)
   g.body.computeWorldMatrix(true);
   const bp = g.body.getAbsolutePosition();
   const bodyStep = Vector3.Distance(bp, g.prevBody); g.prevBody.copyFrom(bp);
-  const speedCap = Math.max(stepCap ?? GATHER_MPS * dt, bodyStep < 0.5 ? bodyStep + GATHER_OVER_MPS * dt : 0);   // (a reset is not travel)
+  const speedCap = Math.max(stepCap ?? GATHER_MPS * dt, bodyStep < 0.5 ? bodyStep + GATHER_OVER_MPS * dt : 0, slamBallMps(ball) * dt);   // (a reset is not travel)
   const k0 = Math.min(1, g.t / g.dur), k = k0 * k0 * (3 - 2 * k0);
   const target = palmOffsetOf(ball, g.hand, g.node);
   Vector3.LerpToRef(g.from, target, k, _gl);
@@ -228,7 +229,7 @@ export function stepBallGather(ball: AbstractMesh, dt: number, stepCap?: number)
   // speed while the hand goes on without it (measured in 1v1: 0.68 m apart on the way to the rim). Once the ball has reached the palm the gather
   // is over, and the carry's own limit takes over: it slows the ball and the arm TOGETHER (ballCarry limitHeldBall). Only with the captured
   // moves on (`anim.captureMovesOn`); at 0 the gather ends as it always did.
-  const inPalm = f === 1 && Vector3.Distance(_gl, target) < GATHER_IN_PALM_M && feel('anim.captureMovesOn', 0) >= 0.5;
+  const inPalm = f === 1 && Vector3.Distance(_gl, target) < GATHER_IN_PALM_M && (feel('anim.captureMovesOn', 0) >= 0.5 || slamBallMps(ball) > 0);
   if ((k0 >= 1 && f === 1) || inPalm) { ball.position.copyFrom(target); endBallGather(ball); return false; }
   return true;
 }

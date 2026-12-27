@@ -4,6 +4,7 @@
 //  - From there it had to climb over the iron alone, at 1 m/s: 16 to 28 frames above the ring, with the hands long gone, before it fell through.
 // Two switches, each 0 = as it was. `hoops.slamOver`: the ball takes the lip at a slam's pace. `hoops.slamReach`: the hand is over the ring when it lets go. The reach keeps to the
 // clip's hand and only adds what is missing, the wrist lays back under the ball, and the body goes up by what the arm lacks (no bone is stretched).
+import type { AbstractMesh } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 
 export const SLAM_OVER = 0;
@@ -19,6 +20,13 @@ export const SLAM_HAND_MPS = 20;
 /** The wrist lays back so that the ball rides over it and not beside it: the most it turns from the clip's own hand (radians), how far toward the ring from straight up
  *  the ball lies (m a metre), and how soon it snaps down once the ball is gone (s). The arm alone ends 16 cm under the ring on today's body. `assumption:` by eye and by replay. */
 export const SLAM_WRIST = { most: (55 * Math.PI) / 180, ahead: 0.35, snap: 0.07 } as const;
+/** How fast the ball may go in the dunking hand (m/s). In every other move a held ball is kept to 8.1 to 8.4 (ballRig GATHER_MPS, ballCarry HELD_MPS), which in a dunk either left it up to 65 cm behind the hand or held
+ *  the arm back with it. `assumption:` by replay. */
+export const SLAM_BALL_MPS = 16;
+/** This frame the ball is on its way up to the ring in a hand (the reach says so, frame by frame: it ends by itself). */
+export function markSlam(ball: AbstractMesh): void { ((ball.metadata ??= {}) as { felSlam?: number }).felSlam = ball.getScene().getFrameId(); }
+/** What a held ball's speed limit is at least, this frame (m/s): 0 outside a slam and at hoops.slamReach 0. */
+export function slamBallMps(ball: AbstractMesh): number { const at = (ball.metadata as { felSlam?: number } | null | undefined)?.felSlam; return at !== undefined && slamReach() && ball.getScene().getFrameId() - at <= 2 ? SLAM_BALL_MPS : 0; }
 /** Seconds for each metre the ball still has to climb over the iron after it is let go. `assumption:` by measurement: 4 to 7 frames above the ring in place of 16 to 28. */
 export const SLAM_LIP_PACE = 0.35;
 export const slamLipPace = (): number => (slamOver() ? SLAM_LIP_PACE : 1);
