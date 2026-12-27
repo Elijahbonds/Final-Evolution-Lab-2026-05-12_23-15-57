@@ -70,6 +70,12 @@ describe('hair that hangs', () => {
     }
   }, 60_000);
 
+  it('a new colour reaches all of it, the hanging part too, when nothing else changes', async () => {   // (it kept the old one: blond locks under a black crown, seen in the 1v1 2026-12-27)
+    const h = await head('cast-one'), put = (colour: string): void => { syncHair({ root: h.root, skeleton: h.skeleton, meshes: [h.body] }, { ...LOOK, style: 'Straight', colour } as never, { fit: h.body, from: h.body }); }, read = (): number[][] => hairMeshesOf(h.root).map((m) => Array.from(m.getVerticesData(VertexBuffer.ColorKind)!));
+    put('#D9A85B'); const blond = read(), kept = hairMeshesOf(h.root); put('#0B0B0B'); const black = read(); expect(hairMeshesOf(h.root)).toEqual(kept); expect(black).toHaveLength(2);
+    const red = (c: number[]): number => c.reduce((q, x, i) => (i % 4 === 0 ? q + x : q), 0) / (c.length / 4); black.forEach((c, i) => expect(red(c), i ? 'the hanging part' : 'the head').toBeLessThan(0.3 * red(blond[i])));
+    put('#D9A85B'); expect(read()).toEqual(blond); h.scene.dispose();
+  });
   it('its colour is its own: the rig that lifts black materials leaves it', async () => {
     const h = await head('cast-one');
     syncHair({ root: h.root, skeleton: h.skeleton, meshes: [h.body] }, { ...LOOK, style: 'Buzz' } as never, { fit: h.body, from: h.body }); liftBlackMaterials(h.scene);

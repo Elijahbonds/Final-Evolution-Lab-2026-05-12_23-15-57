@@ -1,3 +1,4 @@
+import { p5CourtSurfacesOn, paintPhase5DojoFloor, paintPhase5DojoWall } from '../visual/phase5CourtSurfaces';
 // ARENA PAINT — what an arena's walls and floor are DRAWN with (visual pass, lane/vis-combat, 2026-10-13).
 //
 // Before this every arena wall was one flat colour on a plane (a beige slab around the dojo, a grey one round the Foundry)
@@ -67,7 +68,7 @@ function grain(ctx: Ctx, x: number, y: number, w: number, h: number, r: () => nu
 // ── walls ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** A dojo courtyard wall: plaster panels between dark timber posts, a tie beam on top, a stone plinth below. */
-export function paintWallPlaster(ctx: Ctx, size: number, base: string, accent: string): void {
+export function paintWallPlaster(ctx: Ctx, size: number, base: string, accent: string, modeId?: string | null): void {
   const r = rng(101), S = size;
   ctx.fillStyle = base; ctx.fillRect(0, 0, S, S);
   speckle(ctx, S, r, 5200, shade(base, 1.12), shade(base, 0.82));
@@ -104,6 +105,7 @@ export function paintWallPlaster(ctx: Ctx, size: number, base: string, accent: s
   ctx.strokeStyle = shade(base, 0.6, 0.55); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(S / 2, S * 0.31, S * 0.075, 0, Math.PI * 2); ctx.stroke();
   ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(S / 2, S * 0.31, S * 0.058, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = rgba(accent, 0.42); ctx.beginPath(); ctx.arc(S / 2, S * 0.31, S * 0.022, 0, Math.PI * 2); ctx.fill();
+  if (p5CourtSurfacesOn(modeId)) paintPhase5DojoWall(ctx, S, S);
 }
 
 /** A shrine courtyard ring wall: coursed stone blocks with mortar, moss at the foot, a cap course on top. */
@@ -215,9 +217,9 @@ export function paintWallRock(ctx: Ctx, size: number, base: string, accent: stri
   ctx.fillStyle = moss; ctx.fillRect(0, 0, S, S);
 }
 
-export function paintWall(ctx: Ctx, size: number, style: WallStyle, base: string, accent: string, emissive = false): boolean {
+export function paintWall(ctx: Ctx, size: number, style: WallStyle, base: string, accent: string, emissive = false, modeId?: string | null): boolean {
   switch (style) {
-    case 'plaster': if (emissive) return false; paintWallPlaster(ctx, size, base, accent); return true;
+    case 'plaster': if (emissive) return false; paintWallPlaster(ctx, size, base, accent, modeId); return true;
     case 'stone': if (emissive) return false; paintWallStone(ctx, size, base, accent); return true;
     case 'steel': paintWallSteel(ctx, size, base, accent, emissive); return true;
     case 'billboard': paintWallBillboard(ctx, size, base, accent, emissive); return true;
@@ -248,7 +250,7 @@ function brackets(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, len:
 }
 
 /** `emissive` paints only what GLOWS (the neon lines) on black; otherwise the whole overlay (neon lines included, dimmer). */
-export function paintFloor(ctx: Ctx, style: FloorStyle, p: FloorPaint, emissive = false): void {
+export function paintFloor(ctx: Ctx, style: FloorStyle, p: FloorPaint, emissive = false, modeId?: string | null): void {
   const { w, h, accent, wall } = p, cx = w / 2, cy = h / 2, m = Math.min(w, h), r = rng(77);
   ctx.clearRect(0, 0, w, h);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -270,6 +272,7 @@ export function paintFloor(ctx: Ctx, style: FloorStyle, p: FloorPaint, emissive 
     // two centre-line ticks (where the fighters spawn), so the floor has a composition
     ctx.strokeStyle = ink2; ctx.lineWidth = m * 0.006;
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx - m * 0.05, cy + s * m * 0.3); ctx.lineTo(cx + m * 0.05, cy + s * m * 0.3); ctx.stroke(); }
+    if (p5CourtSurfacesOn(modeId)) paintPhase5DojoFloor(ctx, w, h);
     return;
   }
   if (style === 'sigil' || style === 'shrine-ring') {
