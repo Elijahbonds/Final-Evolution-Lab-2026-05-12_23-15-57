@@ -153,3 +153,57 @@ Rules the build keeps:
 
 Switches (`lib/feel-panel/knobs.ts`, group "Courts · three more"): `court.recGym`, `court.lotCourt`, `court.nightRun`
 (each 1: on the picker), `court.setPeople` (1), `court.phoneLights` (1), `court.lotPartnerSkin` (0).
+
+### Measured (2026-12-27, the grade rig's static page, SwiftShader; nothing here was seen on a real phone)
+
+**Phone budget** (`scripts/probes/_perf-sweep.mts`, 390x844, mobile tier, `?perf=off`, RASTER=4, SEED=7, 6 s of play; worst
+frame). The budget rows are `lib/babylon/config/mobileBudget.json`, measured at Venice. Venice was run again the same day as
+the control.
+
+| Mode | Court | Draws | Active meshes | Texture MB (GPU) | Budget (draws / meshes / MB) |
+|---|---|---|---|---|---|
+| 1v1 | Venice (control) | 88 | 47 | 136 | 126 / 69 / 156 |
+| 1v1 | Rec Gym | 64 | 23 | 60 | |
+| 1v1 | Lot Court | 66 | 25 | 61 | |
+| 1v1 | Night Run | 70 | 27 | 60 | |
+| 3v3 | Venice (control) | 181 | 71 | 147 | 208 / 98 / 174 |
+| 3v3 | Night Run | 167 | 49 | 100 | |
+
+Every measured row is under its mode's budget and under Venice: a location drops the scanned boardwalk, and a whole set is
+three draws. The Lot Court and Rec Gym in 3v3, and all three in Dunk, Dunk Duel and 3-Point, were NOT measured by the
+budget probe: the shared box timed the probe out (its evaluate limit is 120 s) on every try. The picture probe's own count
+of one frozen frame is the stand-in: 3v3 151 to 169 draws and 43 to 51 active meshes on all three courts; Dunk 44 to 72
+draws and 21 to 32 active meshes on all three (budget 155 / 81). `mobileBudget.json` is not changed: it stays Venice's row.
+
+**Black-screen check** (`RenderWatchdog`, black is luma 8 or less of 255, three strikes). The Night Run's lowest reading by
+the game's own watchdog was 40.8 (3v3, phone landscape, the opening fly-in); in play 50 to 68 on a phone, 52 to 54 on a
+desktop. No strike on any of the 21 loads. The threshold and the `darkBackdrop` list are not changed.
+
+**HUD over the court** (`scripts/probes/courts-three/hud.mts`: the kit's own sum, the HUD plate over the brightest 32-px
+cell under where the HUD sits; the kit is not edited). AA is 4.5, large text 3.
+
+| Court sample | text | you / them | score | faint text | heat | danger | power |
+|---|---|---|---|---|---|---|---|
+| Venice sunlit sand (the kit test's control) | 8.8 | 6.3 | 6.9 | 4.5 | 3.7 | 2.7 | 2.4 |
+| Rec Gym floor `rgb(234,222,197)` | 7.2 | 5.1 | 5.6 | **3.9** | 3.0 | **2.2** | **2.0** |
+| Lot Court brightest `rgb(217,195,160)` | 8.2 | 5.9 | 6.4 | **4.3** | 3.5 | **2.5** | **2.3** |
+| Night Run brightest `rgb(211,185,153)` | 8.7 | 6.2 | 6.7 | 4.5 | 3.6 | **2.7** | **2.4** |
+
+FINDING, not fixed here: the hard case is the Rec Gym, not the car park. Its pale floor is brighter than Venice's sunlit
+sand, so on the plate the faint text step falls to 3.9 (under AA for small text), heat to 3.0 and the two tones the kit
+test already lists as under 3:1 over a bright court (danger, power) fall further, to 2.2 and 2.0. Body text and the side
+colours pass everywhere. The fix is the kit's (a darker plate) or a darker gym floor; neither is done.
+
+**Pictures** (`scripts/probes/courts-three/shots.mts`): 1v1 and 3v3 at 390x844, 844x390 and 1440x900, at the tip, in play
+and from a low camera at the rim; Dunk on a phone. What they show, honestly:
+
+- Rec Gym: reads as a gym. Pads, balcony, scoreboard, folded side baskets and the bench are all there. No referee. The
+  floor is pale, flat boards with a soft sheen, not a deep glossy glare. On a phone five people sit and stand; it is quiet.
+- Lot Court: the vehicle and the hoop on its rig read at once, with palms, shop fronts and sky from the low camera. From
+  the game's high camera the frame is mostly grey ground: it reads as an overcast car park more than hard sunlight (mean
+  luminance 0.16 to 0.24). The hoop is the game's own pole hoop standing inside the rig; its pole still reaches the ground.
+- Night Run: dark room, green and purple tubes, lit truss, glossy dark floor with bright lines. On a desktop the crowd is
+  three rows deep at the lines with 18 phone lights. On a phone it is 14 people and 3 phone lights: a thin ring, not a
+  packed one. The lights are dots beside heads; nobody's arm is raised. In 3v3 the opening fly-in looks down through the
+  truss, which crosses the frame for a second.
+- All three: the crowd bodies are the game's five (two on a phone), so the same person repeats.
