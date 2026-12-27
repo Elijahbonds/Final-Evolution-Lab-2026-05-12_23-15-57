@@ -236,7 +236,7 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
 
   // LIBRARY slice 1: while the muscles are lit, a movement whose main muscles are on the back is framed from behind
   // (lib/library/musclesLit.ts litFrame; only once its module is loaded, so the knob at 0 never reaches it)
-  const frame = (p: ExerciseStageProps) => { const b = baseFrame(p); return litMod && p.view === 'demo' && p.lit && p.clip ? litMod.litFrame(b, p.muscles) : b; };
+  const frame = (p: ExerciseStageProps) => { const b = baseFrame(p); return litMod && p.view === 'demo' && p.lit && p.clip ? litMod.litFrame(b, p.muscles, litMod.litLieOf(p.clip, DEMO_PROPS[p.clip])) : b; };
   const baseFrame = (p: ExerciseStageProps) => {
     if (p.view === 'muscles') return { alpha: p.side === 'front' ? FRONT_ALPHA : -FRONT_ALPHA, beta: 1.47, radius: 2.5, y: 0.9 };
     if (p.clip && FLOOR_CLIPS.has(p.clip)) return { alpha: 0.3, beta: 1.25, radius: 2.3, y: 0.3 };
