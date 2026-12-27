@@ -56,6 +56,10 @@ export function hangWanted(made: boolean, kind: 'dunk' | 'poster' | 'standing', 
   return 0;
 }
 
+/** lane/rig-dunk-release: can this flight still end in a hang (`hangWanted` over 0)? Read while it flies: a showtime flush is timed in the air, a trick may still turn a plain pick into a flashy one. A plain dunk never hangs,
+ *  and a body with fingers then flies it as every other body does (rimReach `fly`). */
+export function hangMayCome(made: boolean, kind: 'dunk' | 'poster' | 'standing', showtime: boolean, flashy: boolean): boolean { return showtime || (made && (kind === 'poster' || flashy)); }
+
 /** The AI rim protector: a defender this close to the ring may leave the floor to meet a dunker. */
 export const RIM_PROTECT = { range: 2.6, jumpKFrom: 0.10, jumpKTo: 0.28, meetK: 0.34, jumpMaxAge: 0.5, chance: 0.42, swatBoost: 1.6, swatCap: 0.72 } as const;
 

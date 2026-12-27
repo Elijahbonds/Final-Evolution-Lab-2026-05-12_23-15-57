@@ -30,6 +30,8 @@ await esbuild.build({
       if (/OneVOne/.test(a.path) && !(o.includes('__HANG') && o.includes('aside: '))) throw new Error('models-q: the hang or the seams moved'); return { contents: o.replace(from, 'let made = dunkV.made || !!(globalThis as any).__MAKE; (globalThis as any).__VERDICT?.(dunkV.made, from);'), loader: 'ts', resolveDir: path.dirname(a.path) }; });
     // rig-bar: the pose as the rim reach finds it, frame by frame (window.__REACH), to play the same flights again in node
     b.onLoad({ filter: /lib\/babylon\/anim\/rimReach\.ts$/ }, (a) => { const s = fs.readFileSync(a.path, 'utf8'), from = '  const apply = () => {\n'; if (!s.includes(from)) throw new Error('models-q: rimReach apply moved'); return { contents: s.replace(from, from + '    (globalThis as any).__REACH?.(o, w, hanging, side);\n'), loader: 'ts', resolveDir: path.dirname(a.path) }; });
+    // ... and the flight that is told to hang knows it from the take-off, as a poster does
+    b.onLoad({ filter: /lib\/babylon\/core\/DriveFlight\.ts$/ }, (a) => { const s = fs.readFileSync(a.path, 'utf8'), from = 'boolean { return showtime ||'; if (!s.includes(from)) throw new Error('models-q: hangMayCome moved'); return { contents: s.replace(from, 'boolean { return (made && !!(globalThis as any).__HANG) || showtime ||'), loader: 'ts', resolveDir: path.dirname(a.path) }; });
     b.onLoad({ filter: /lib\/babylon\/core\/CharacterLibrary\.ts$/ }, (a) => {
     let s = fs.readFileSync(a.path, 'utf8');
     // the look keys first (the id's own patch below carries the same text)
