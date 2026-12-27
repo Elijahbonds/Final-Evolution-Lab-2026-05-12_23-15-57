@@ -438,6 +438,8 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
   const uv = new Float32Array(order.length * 2);
   order.forEach((v, i) => { uv[i * 2] = geo.UV[v * 2]; uv[i * 2 + 1] = geo.UV[v * 2 + 1]; });
   mesh.setVerticesData(VertexBuffer.UVKind, uv, false, 2);
+  // (its colours may be written again: the swing rig's own buffer takes no second writing, so with only the colour changed the hanging hair kept the old one. Every body, no knob: a repair)
+  const own = mesh.getVerticesData(VertexBuffer.ColorKind); if (own) mesh.setVerticesData(VertexBuffer.ColorKind, own, true, 4);
   mesh.hasVertexAlpha = true;
   mesh.sideOrientation = sideOrientation;
   return { rig, mesh, order: Int32Array.from(order) };
