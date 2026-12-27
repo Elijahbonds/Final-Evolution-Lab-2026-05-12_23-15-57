@@ -174,3 +174,7 @@ Voice in a party of ten has not been tested: it would be 45 phone-to-phone conne
 - The server full, all 900 connections in 3v3 games: about 24 MB a second, about $10 an hour.
 
 The monthly cost of the always-on server that will run the game itself is a separate estimate, and comes to you before anything is switched on.
+
+## Also in the next redeploy (2026-12-26)
+
+- `p_status` (what a member is doing) takes only the lines in `server/netd/src/activityLines.ts`; anything typed is dropped. Shipped pages send the same strings, so old and new pages both work. The web side already refuses other lines, sent or received, before this is deployed.
