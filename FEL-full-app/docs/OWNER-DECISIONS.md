@@ -3213,6 +3213,50 @@ nothing was pushed, deployed or switched on, no database command was run, and no
   player: "Yes, graded reps earn in-game progress".** Honest grades only; no pay for unverified reps. The plan is
   `docs/PROPOSAL-TRAINING-EARNS.md`. Built now: one pure rule with caps, wired to nothing, paying 0 until the owner
   sets the numbers.
+
+## Fitness service card 3 (2026-12-26)
+
+The owner's answers to the calls "Fitness service card 2" left open, in the owner's own words, and what was done with
+each. Carried out on the same worktree branch, one commit per item. Nothing was pushed, deployed or switched on; no
+database command was run; `prisma/schema.prisma`, the committed client, `firebase.json` and every policy page are
+untouched; no package was added.
+
+- **Date of birth: "Build everything up to the database step".** Built and **off** behind `BIRTH_DATE_ENABLED`: a
+  storage seam with a test stand-in and a real implementation that answers "no date" until the column exists
+  (`lib/age/accountBirth.ts`); adding a birthday once, month and day only, in the year already on file; a screen and a
+  route that are 404s while off; and four doors (saved movement numbers, health data and with it the coach store,
+  purchases, live sessions) that ask for the date only after the year has said no. With the switch off they read
+  nothing new and answer as before. **Risk MEDIUM: this is the shared Profile's age, and the switch is the owner's.**
+  The doors not moved, and the fact that nothing links to the screen yet, are in `docs/PROPOSAL-DATE-OF-BIRTH.md` §8b.
+  The owner's steps (apply the SQL, add the schema line, regenerate the committed client on Linux, flip the switch)
+  are `docs/SWITCH-ON-SESSION.md` 1.2b. `assumption:` with a full date, a person is 18 once their birthday has arrived
+  in the last time zone on Earth: up to a day late, never early.
+- **Founders: "Founders = first 10 of the 25, at $129 locked".** `lib/coach-store/premiumCoaching.ts`: the first 10
+  clients ever taken get the Founders price, locked; clients 11 to 25 pay $199; 25 is full. Data and a pure rule only,
+  not for sale. `assumption:` a Founder who leaves frees a place at $199, not a new Founders place. The older Founders
+  cap (`FOUNDERS_CAP_ENABLED`, off) counts places held, so it disagrees; it was not changed. The owner picks one.
+- **Training pay: "XP per completed session, daily cap; teens by training day only".** `lib/rewards/trainingEarn.ts`:
+  one completed, camera-read session pays once a day; a teen is paid nothing by this rule and stays on the training
+  day. Pays 0 and is wired to nothing until the owner sets the numbers (`docs/PROPOSAL-TRAINING-EARNS.md`).
+  `assumption:` "completed" means every planned set reached 80% of its planned reps, read by the camera.
+- **Group sessions.** Decided on the session cards (station circuits, 3 to 8 athletes each on their own phone, two
+  25-minute blocks, graded reps only, the coach's live voice for adults). Another lane builds them. Recorded here: a
+  placeholder step in `docs/SWITCH-ON-SESSION.md` 3.7b, and the rule that **a group session never carries an
+  athlete's video**, whoever agrees (`docs/COACH-LIVE.md`; video by agreement is for one coach and one client only).
+- **A booked call opens the coach's live session.** With live sessions on, `/session/<booking>` leads to the live
+  room for that booking (stick figure, rep count, voice; video only by agreement) and keeps "Reschedule" and "Switch
+  to video review". With them off it is the older call room, unchanged. Lost in the live room: screen sharing.
+- **Live-session button word: "Change the button to 'Turn on video'".** Done. The sentence under it and "Stop video"
+  are unchanged.
+- **Reminders: "Build to the edge, I apply at switch-on".** Built and **off** behind `REMINDERS_ENABLED`, with no
+  package (Node's own crypto, checked against the standard's published example): encrypting and sending a reminder,
+  the place a device is kept (a seam; the real one waits for its table), saying yes and taking it back, and the
+  service worker's handlers. Never to an under-18 or an unknown age. The words are five fixed lines, drafts for the
+  owner. Not built: the opt-in screen, anything that raises a reminder, the scheduled job. The owner's steps (the
+  table, two secrets, three values, the words) are `docs/SWITCH-ON-SESSION.md` 3.9.
+- **Privacy corrections: "Send me the eight as a card, one by one".** The eight are listed as cards at the top of
+  `docs/DRAFT-privacy-corrections.md`, ready to send. No policy page changes until each is answered.
+
 ## Library card answers (2026-12-26)
 
 The owner's own words from the card, each in bold. What was carried out the same day is said under it; the rest is recorded so
