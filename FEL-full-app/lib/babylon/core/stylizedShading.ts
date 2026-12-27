@@ -34,7 +34,9 @@ export const STYLIZED_SHADING_PROFILES: Record<Exclude<ShadingSurfaceKind, 'othe
     tones: [0.66, 0.88, 1.0],
     steps: [0.28, 0.62],
     softness: 0.22,
-    rampStrength: 0.78,
+    // lane/art-on: 0.78 -> 0.55. Measured on tone #C68642 (198 134 66), the median skin pixel: without shading 149-176 107-112, darker than the tone picked; at 0.78
+    // the 1v1 was on it (203 138) but the workouts were over it (214 147, a tenth of the skin burnt out); 0.55 sits between
+    rampStrength: 0.55,
     warmShadowLift: 0.085,
     hairHighlight: 0.0,
     rimStrength: 0.2,

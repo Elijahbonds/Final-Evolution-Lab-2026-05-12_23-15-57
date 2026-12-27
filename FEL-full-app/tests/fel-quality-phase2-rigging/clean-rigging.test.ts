@@ -233,12 +233,18 @@ describe('Quality Phase 2 #12 — clean rigging, ball-in-hand, floor-dip clamp &
     root.position.y -= 0.5; root.computeWorldMatrix(true); low.step();
     expect(low.lastLiftM).toBeCloseTo(there, 4); low.dispose(); root.position.y = y;
     // the forearm's surplus goes to the wrist, and the upper arm is left alone: neither hand moves or turns
+    thigh.rotationQuaternion = rest.clone();   // (the thigh of the step before would be held again)
     const place = (n: string) => { const t = boneNode(skeleton, n)!; for (const b of skeleton.bones) b.getTransformNode()?.computeWorldMatrix(true); return t.getWorldMatrix().asArray().slice(); };
     const arm = boneNode(skeleton, 'LeftArm')!, fore = boneNode(skeleton, 'LeftForeArm')!, along = boneNode(skeleton, 'LeftHand')!.position.clone().normalize();
     arm.rotationQuaternion = arm.rotationQuaternion!.multiply(Quaternion.RotationAxis(fore.position.clone().normalize(), 2)); fore.rotationQuaternion = fore.rotationQuaternion!.multiply(Quaternion.RotationAxis(along, 2));
     const hand = place('LeftHand'), upper = arm.rotationQuaternion.clone(); handle.step();
     expect(handle.lastClampedJoints).toBe(1); expect(arm.rotationQuaternion.equalsWithEpsilon(upper, 1e-9)).toBe(true);
     place('LeftHand').forEach((v, i) => expect(v).toBeCloseTo(hand[i], 4));
+    // a clip that writes the forearm on every frame and never the wrist (the jab): the hand does not turn on from frame to frame
+    const turned = fore.rotationQuaternion.multiply(Quaternion.RotationAxis(along, 1));
+    fore.rotationQuaternion.copyFrom(turned); handle.step(); const second = place('LeftHand');
+    for (let i = 0; i < 20; i++) { fore.rotationQuaternion.copyFrom(turned); handle.step(); }
+    expect(handle.lastClampedJoints).toBe(1); place('LeftHand').forEach((v, i) => expect(v).toBeCloseTo(second[i], 4));
     handle.dispose(); scene.dispose(); engine.dispose();
   }, 60_000);
 

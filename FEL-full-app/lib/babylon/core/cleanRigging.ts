@@ -202,6 +202,10 @@ export function mountCleanRigging(
     joints.push({ node, axis, maxTwistRad, rest, unrest: Quaternion.Inverse(rest), below: child });
   }
 
+  // lane/art-on: a clip may write a forearm and not the wrist (the jab, the guard). What this guard left there is taken back first, or the wrist
+  // would turn on, a little more every frame.
+  const touched = [...new Set(joints.flatMap((j) => (j.below ? [j.node, j.below] : [j.node])))].map((node) => ({ node, was: new Quaternion(), left: new Quaternion(NaN, NaN, NaN, NaN) }));
+
   const rootY0 = root.getAbsolutePosition().y;
   let liftedTo = NaN, liftedBy = 0;   // lane/art-on: the last lift, taken back when no clip wrote the hips since (it would stay on for good)
   let disposed = false;
@@ -215,6 +219,7 @@ export function mountCleanRigging(
 
       // 1. Joint-volume twist guard on shoulders, elbows, hips, and knees.
       let clampedCount = 0;
+      for (const t of touched) { const q = t.node.rotationQuaternion; if (!q) continue; if (q.equals(t.left)) q.copyFrom(t.was); t.was.copyFrom(q); }
       for (const j of joints) {
         const rq = j.node.rotationQuaternion;
         if (!rq) continue;
@@ -227,6 +232,7 @@ export function mountCleanRigging(
           clampedCount++;
         }
       }
+      for (const t of touched) if (t.node.rotationQuaternion) t.left.copyFrom(t.node.rotationQuaternion);
       handle.lastClampedJoints = clampedCount;
 
       // 2. Floor-dip grounding clamp (lifts Hips only when animated feet dip below floorY; never alters root.position).
