@@ -56,7 +56,7 @@ const DEFS = {
   // assumption: te 2
   pushUps: { rating: 'strength', label: 'Clean push-ups', unit: 'count', better: 'higher', range: [0, 150], te: flat(2) },
   // te: Hébert-Losier 2017, limits of agreement about ±6.2 reps, so 6.2 / 1.96 / √2
-  calfRaise: { rating: 'strength', label: 'Single-leg calf raises, weaker leg', unit: 'count', better: 'higher', range: [0, 100], te: flat(2.2) },
+  calfRaise: { rating: 'strength', label: 'Single-leg calf raises, the leg with fewer', unit: 'count', better: 'higher', range: [0, 100], te: flat(2.2) },
   // lifts are not in this list: a squat and a bench are different tests, so they are shown as their own lines (fromStored.ts Lift)
   // ── endurance ─────────────────────────────────────────────────────────────────────────────────────────────────────
   // te: Aandstad 2011, ±3.1 ml/kg/min between two tries = 1.12 of error; the survey's own chart gives 0.225 a lap, so 5 laps
