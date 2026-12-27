@@ -12,6 +12,7 @@ import { followSkin, followSkinQuick, HEAD_BAND_MIN } from './headSkin';
 import { emptyAnchors, type Ctx } from './prims';
 import { STYLE_RECIPES } from './styles';
 import { beard } from './beards';
+import { FINE_COVERS } from './fineCovers';
 import { FINE_STYLES } from './fineStyles';
 import { fineBeard } from './fineBeards';
 import { accessories } from './accessories';
@@ -24,7 +25,7 @@ export interface HairGeo {
   ind: Uint32Array;
   /** skin: 4 joints / weights per vertex into the BODY's skeleton */
   J: Float32Array; W: Float32Array;
-  kind: Uint8Array; along: Float32Array; streak: Uint8Array; dens: Float32Array; shade: Float32Array;
+  kind: Uint8Array; along: Float32Array; /** 1 in a light strand, 0 in a dark one; the library's strands turn light a little way out from the head */ streak: Float32Array; dens: Float32Array; shade: Float32Array;
   /** 1 at a strand's root (it reads darker), 0 out along it */
   root: Float32Array;
   /** coverage (the dither keeps less of it under 1) */
@@ -33,6 +34,10 @@ export interface HairGeo {
   chain: Int8Array;
   /** chains in REST SKELETON SPACE (root and direction) */
   chains: HairChain[];
+  /** the hair painted on the scalp under it (GeoBuilder.skin); null: none */
+  skin: GeoBuilder['skin'];
+  /** and the beard's, on the face (GeoBuilder.beard) */
+  beard?: GeoBuilder['beard'];
   verts: number; tris: number;
 }
 
@@ -82,7 +87,7 @@ export function buildHair(H: HeadField, hair: Pick<ResolvedHair, 'style' | 'bear
     g, k, d: HAIR_DETAIL[o.tier], tier: o.tier, sway, acc: new Set<HairAcc>(hair.acc), compress: o.cover === 'compress', anchors: emptyAnchors(),
   };
   g.fine = !!o.fine;
-  const recipe = (o.fine ? FINE_STYLES[hair.style] : undefined) ?? STYLE_RECIPES[hair.style] ?? (o.fine ? FINE_STYLES : STYLE_RECIPES).Straight;
+  const recipe = (o.fine ? FINE_STYLES[hair.style] ?? FINE_COVERS[hair.style] : undefined) ?? STYLE_RECIPES[hair.style] ?? (o.fine ? FINE_STYLES : STYLE_RECIPES).Straight;
   recipe(ctx);
   if (hair.acc.length) accessories(ctx, hair.acc);
   if (hair.beard && (BEARD_STYLES as readonly string[]).includes(hair.beard)) (o.fine ? fineBeard : beard)(ctx, hair.beard as BeardStyle);
@@ -132,8 +137,8 @@ function finish(H: HeadField, g: GeoBuilder, winding: 1 | -1, follow: boolean): 
   });
   return {
     P, N, UV: Float32Array.from(g.UV), hf, ind, J, W,
-    kind: Uint8Array.from(g.kind), along: Float32Array.from(g.along), streak: Uint8Array.from(g.streak),
+    kind: Uint8Array.from(g.kind), along: Float32Array.from(g.along), streak: Float32Array.from(g.streak),
     dens: Float32Array.from(g.dens), shade: Float32Array.from(g.shade), root: Float32Array.from(g.root), alpha: Float32Array.from(g.alpha), chain: Int8Array.from(g.chain),
-    chains, verts: n, tris: ind.length / 3,
+    chains, skin: g.skin, beard: g.beard, verts: n, tris: ind.length / 3,
   };
 }

@@ -714,7 +714,8 @@ R['Durag'] = (c) => {
 R['Headwrap'] = (c) => {
   const k = c.k;
   const ctr: V3 = [0, 0.062, -0.036];
-  const rad: V3 = [k.L.halfWidth + 0.032, k.L.top - 0.062 + 0.075, (k.L.foreheadZ - k.L.back) / 2 + 0.05];
+  const turns = c.g.fine ? 25 : 42;   // (the finished heads: fewer, broader folds)
+  const small = c.g.fine ? 0.55 : 1, rad: V3 = [k.L.halfWidth + 0.032 * small, k.L.top - 0.062 + 0.075 * small, (k.L.foreheadZ - k.L.back) / 2 + 0.05 * small];
   c.g.with({ kind: K.fabric }, () => {
     shell(c, {
       low: (a) => k.hairline(a, 'wrap') - 0.004, full: true, rows: Math.round(c.d.rows * 1.6),
@@ -722,17 +723,17 @@ R['Headwrap'] = (c) => {
         const d = dirOf(a, b);
         const vol = rayEllipsoid(d, ctr, rad);
         // diagonal folds wound round the wrap
-        const fold = 0.0055 * Math.sin(a * 5 + d[1] * 42);
-        return s + 0.008 + Math.max(0, vol - s) * smooth(0, 0.03, e) + fold * smooth(0, 0.02, e);
+        const fold = 0.0055 * Math.sin(a * 5 + d[1] * turns);
+        return s + 0.008 + Math.max(0, vol - s) * smooth(0, 0.03, e) + fold * smooth(0, c.g.fine ? 0.05 : 0.02, e);
       },
       attrs: (a, b, e) => {
         const d = dirOf(a, b);
         const band = e < 0.016;
-        return { kind: band ? K.trim : K.fabric, shade: 0.82 + 0.18 * (0.5 + 0.5 * Math.sin(a * 5 + d[1] * 42 + 0.8)) };
+        return { kind: band ? K.trim : K.fabric, shade: 0.82 + 0.18 * (0.5 + 0.5 * Math.sin(a * 5 + d[1] * turns + 0.8)) };
       },
     });
     // the twist at the front
-    const front = k.surf(0, 52 * DEG, 0.03, true);
+    const front = k.surf(0, 52 * DEG, c.g.fine ? 0.012 : 0.03, true);
     coilKnot(c, front, norm([0, 0.8, 0.6]), 0.016, 0.006, 0.026, 1.6, 0.0105);
   });
 };

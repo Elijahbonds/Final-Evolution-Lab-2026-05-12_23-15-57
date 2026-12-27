@@ -515,6 +515,9 @@ export interface CreatorHair {
   beard?: BeardStyle;
   /** the beard's colour (the hair colour when absent); dropped without a beard */
   beardColour?: string;
+  /** lane/builder-bar (2026-12-25): the player picked the hair style every account is born with ('Fade'). Absent beside that style: nobody picked one,
+   *  and a body made with hair of its own keeps it. Written by hair.pickHair only. */
+  picked?: true;
   /** Quality Phase 2 builder tabs: how much of colour2 shows, 0..1 (0.5 is the tone's own amount); dropped without a colour2 */
   highlightPct?: number;
   /** Quality Phase 2 face morphs: the coach hairstyle (CoachHair_coily) is worn; read only while ui.closetFaceMorphs is on */
