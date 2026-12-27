@@ -34,13 +34,13 @@ export function BirthdayForm() {
       <div className="flex gap-3">
         <label className="text-sm">
           <span className="block text-fel-white-70">{W.month}</span>
-          <select className="mt-1 min-h-[44px] rounded-lg bg-white/10 px-3 text-white" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
+          <select className="mt-1 min-h-[44px] rounded-lg bg-fel-wash-10 px-3 text-white" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
             {MONTHS.map((m, i) => <option key={m} value={i + 1} className="text-black">{m}</option>)}
           </select>
         </label>
         <label className="text-sm">
           <span className="block text-fel-white-70">{W.day}</span>
-          <select className="mt-1 min-h-[44px] rounded-lg bg-white/10 px-3 text-white" value={day} onChange={(e) => setDay(Number(e.target.value))}>
+          <select className="mt-1 min-h-[44px] rounded-lg bg-fel-wash-10 px-3 text-white" value={day} onChange={(e) => setDay(Number(e.target.value))}>
             {Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={i + 1} className="text-black">{i + 1}</option>)}
           </select>
         </label>
