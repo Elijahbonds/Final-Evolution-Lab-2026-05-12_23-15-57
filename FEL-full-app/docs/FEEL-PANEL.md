@@ -9230,3 +9230,27 @@ a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 
 
 Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, in both: the hands come off over the top of the bar 0.05 s before he drops. Numbers by eye: `RIM_TURN` and `RIM_GRIP` in
 `lib/babylon/anim/rimReach.ts`. `hoops.dunkNoTurn` stays 0 for good: the owner saw both on 2026-12-26 and liked the turn better.
+
+### court-look: each court its own floor, a real night on the rooftop, a gym for the Dunk Contest (group "Courts · look", lane/court-look, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `court.ownFloor` | **0** | 1 = Blossom Park, Orbit, the Canopy Court and the Night Rooftop each take their own floor, paint area, lines, border and kerb, in every basketball mode. The same canvas is painted: no draw, mesh or texture is added. Venice keeps its blue |
+| `court.rooftopNight` | **0** | 1 = the Night Rooftop is a real night: sky, roof and walls dark, four lamp heads behind the hoop, their light in a pool on the court, the players' own light as strong as before. The rooftop takes its own dark floor with it. In the Dunk it replaces the beach light the rooftop had there |
+| `dunk.gym` | **0** | 1 = the Dunk Contest's start card offers The Gym, second after Venice: a dark hall round a full hardwood court, four full banks of people, one spotlight on the rim. Same dunk, timing, judges and rewards |
+
+All three are read when a game loads and wait for the owner's eye ("Yes to both"; "Yes, as a second place", 2026-12-26: pictures before
+anything switches on). The colours are `COURT_PAINT` in `lib/babylon/nexus/courtPaint.ts`; its test holds each line at 4.4:1 or more against its floor
+and paint area, the ring and the ball no harder to see than on today's blue, and every two courts apart for full, red-weak and green-weak sight. The
+night is `ROOFTOP_NIGHT_HOUR`, `ROOFTOP_NIGHT_SKY`, `NIGHT_SHARE` and `LAMP_POOL` in `rooftopNight.ts`; the hall is `court/HoopsGym.ts` and its light
+`DUNK_GYM_HOUR` in `dunkGym.ts`.
+
+```
+ENTRY=../court-look/entry.mjs node scripts/probes/hoops-gap/build.mjs <site> look --dev; node scripts/probes/hoops-gap/serve.mjs <site> 3996
+LOOK=1 PAGE=http://127.0.0.1:3996/look.html OUT=<dir> LOCATIONS=rooftop,orbit PROFILES=landscape,desktop TAG=new FEEL='{"court.ownFloor":1}' npx tsx scripts/probes/court-hours/shots.mts
+PALETTES=<json { "rooftop-a": { floor, key, line, apron, kerb } }> ...the same             # try a paint on the frozen frame, no rebuild
+AIR=1.15 MODE=dunk LOCATIONS=gym FEEL='{"dunk.gym":1}' ...the same                        # the frame stops with the dunker in the air
+WHO=red FACE=1 ...the same                                                               # a deep-skinned player, his face from 0.95 m
+PAGE=... TURNS=3 npx tsx scripts/probes/court-look/frame-time.mts                         # the gym's frame beside the beach's, in turns
+node scripts/probes/court-look/card.mjs                                                  # the start card and the pick, on the real page
+```

@@ -11,6 +11,7 @@
 //
 // Knob `ui.courtHeaderName` (lib/feel-panel/knobs.ts): 1 = the picked court's name; 0 = the loader's venue, as before.
 import { feel } from '@/lib/feel-panel/feel';
+import { DUNK_GYM, DUNK_GYM_ID, readGymPick } from '@/lib/babylon/nexus/dunkGym';   // (types and pure tables only: it pulls no Babylon in)
 
 export const COURT_HEADER_NAME = 1;
 export const courtHeaderName = (): boolean => feel('ui.courtHeaderName', COURT_HEADER_NAME) >= 0.5;
@@ -35,6 +36,7 @@ export function pickedCourt(search: string, stored: string | null): string {
 
 /** What the header prints under the title. */
 export function headerVenue(mode: string, venue: string, court: string, on: boolean = courtHeaderName()): string {
+  if (on && mode === 'dunkContest' && court === DUNK_GYM_ID) return DUNK_GYM.name;   // owner 2026-12-26: the Dunk Contest's gym (dunk.gym)
   if (!on || !COURT_PICK_MODES.has(mode) || court === 'venice') return venue;
   return COURT_NAMES[court] ?? venue;
 }
@@ -48,3 +50,6 @@ export function readPickedCourt(): string {
     return pickedCourt(window.location.search, stored);
   } catch { return 'venice'; }
 }
+
+/** The Dunk Contest's gym when it is picked there (nexus/dunkGym.ts, dunk.gym), else null: not one of the courts the other shells share. */
+export const readPickedGym = (mode: string): string | null => (mode === 'dunkContest' && readGymPick() ? DUNK_GYM_ID : null);

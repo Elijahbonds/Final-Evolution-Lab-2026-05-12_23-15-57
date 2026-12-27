@@ -10,6 +10,7 @@ const PALETTES: Record<string, [string, string, string]> = {
   'orbit':          ['#9ecbff', '#101a3a', '#02030a'],
   'canopy-court':   ['#9be37a', '#2e4a2b', '#0e1a0c'],
   'night-rooftop':  ['#ffd166', '#3a2a5e', '#0b1230'],
+  'dunk-gym':       ['#ffb347', '#4a3020', '#08090d'],   // the Dunk Contest's gym (dunk.gym): the lamp, the walnut floor, the dark hall
   'shimogamo-dojo': ['#caa06a', '#5a3b22', '#1c120a'],
   'gridiron':       ['#0b3d1f', '#0f5c2e', '#04160c'],
   'skatepark':      ['#6d5a8c', '#3a2f52', '#171126'],
@@ -24,7 +25,7 @@ const PALETTES: Record<string, [string, string, string]> = {
 
 const GLYPHS: Record<string, string> = {
   'venice-court': '🏀', 'shimogamo-dojo': '🥋', 'gridiron': '🏈',
-  'blossom-park': '🌸', 'orbit': '🪐', 'canopy-court': '🌳', 'night-rooftop': '🌃',
+  'blossom-park': '🌸', 'orbit': '🪐', 'canopy-court': '🌳', 'night-rooftop': '🌃', 'dunk-gym': '🏟️',
   'skatepark': '🛹', 'mountain-slope': '🏂', 'surf-break': '🏄',
   'tennis-court': '🎾', 'coastal-links': '⛳', 'ballpark': '⚾', 'fc-stadium': '⚽',
 };

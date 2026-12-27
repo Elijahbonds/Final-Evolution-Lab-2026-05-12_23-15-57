@@ -3164,3 +3164,11 @@ Each answer below is the owner's own words from the card, carried out as its own
   then Stonebanner and the Stillwarden. Writing it into the repo is the send; nothing was posted anywhere. It takes every name and
   story fact from approved text and lists 13 gaps the owner has not written (the creatures' looks, the Stillwarden's history, who
   Stonebanner is, the attack names).
+
+## The courts' own floors, a darker Night Rooftop, and a gym for the Dunk Contest (decision card, 2026-12-26; carried out on `lane/court-look`)
+
+- **"Should each basketball court get its own floor color, and should Night Rooftop get darker?"** The floors look too alike today. →
+  **"Yes to both"**. The owner sees pictures before anything switches on, so the knobs ship 0.
+- **"Should the Dunk Contest get a dark, packed indoor gym with a bright spotlight on the rim?"** → **"Yes, as a second place"**: players
+  pick the beach or the gym; the beach stays the one it opens with. The owner sees it before it goes on.
+- `assumption:` Venice keeps its blue floor (the coordinator's brief).

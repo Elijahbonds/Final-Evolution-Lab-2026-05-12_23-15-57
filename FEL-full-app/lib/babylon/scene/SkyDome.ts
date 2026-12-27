@@ -238,15 +238,15 @@ export function skyDomeWanted(tier: QualityTier, modeId: string | null, off = fa
 }
 
 /** Give the scene's sky domes (bk_dome, nexus_sky) the live sky. Call after load(); the rig's captureVenue does. */
-export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, off = false, hour: CourtHour | null = null): SkyDomeHandle | null {
+export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, off = false, hour: CourtHour | null = null, whole = false): SkyDomeHandle | null {
   const phone = tier === 'mobile';
-  const one = sceneOneLook(scene) && !oneLookCourt(sceneModeId(scene));   // the sunset courts keep the sky they have
+  const one = !whole && sceneOneLook(scene) && !oneLookCourt(sceneModeId(scene));   // the sunset courts keep the sky they have; `whole`: a place that brings its whole light (placeLight.ts)
   if (!off && one) {   // lane/one-look: the place's own sky, where the photograph shows somewhere else
     const drawn = mountOneSky(scene, mood, tier, onePlace(sceneModeId(scene), pickedPlace(sceneModeId(scene))), oneLookToSun(mood));
     if (drawn) return drawn;
   }
-  const night = !off && !one && mood === 'nightGame' && felNightRigOn(sceneModeId(scene));   // FEL Look slice 5: the Venice Night sky rides the golden gradient path with its own palette
-  const golden = night || (!off && !one && felSkyGoldenOn(sceneModeId(scene)));   // phones take the golden sky's gradient and band without look.phoneSkySoft
+  const night = !off && !one && !whole && mood === 'nightGame' && felNightRigOn(sceneModeId(scene));   // FEL Look slice 5: the Venice Night sky rides the golden gradient path with its own palette
+  const golden = night || (!off && !one && !whole && felSkyGoldenOn(sceneModeId(scene)));   // phones take the golden sky's gradient and band without look.phoneSkySoft
   if (!golden && !skyDomeWanted(tier, sceneModeId(scene), off, phone ? (urlLook('look.phoneSkySoft') ?? feel('look.phoneSkySoft', PHONE_SKY_SOFT)) : 0)) return null;
   const domes = ['nexus_sky', 'bk_dome'].map((n) => scene.getMeshByName(n)).filter((m): m is AbstractMesh => !!m && !!m.material && m.material.getClassName() === 'StandardMaterial');
   if (!domes.length) return null;
@@ -298,7 +298,7 @@ export function mountSkyDome(scene: Scene, mood: VenueMood, tier: QualityTier, o
       p.haze.copyFrom(p.goldHorizon); p.hazeAmt = 0.12;
       mesh.applyFog = false;
     }
-    const felHaze = !off && felHazeOn(sceneModeId(scene)) ? felHazeForMood(mood, one) : null;   // FEL Look slice 6: the horizon band is the scene's haze colour
+    const felHaze = !off && !whole && felHazeOn(sceneModeId(scene)) ? felHazeForMood(mood, one) : null;   // FEL Look slice 6: the horizon band is the scene's haze colour
     if (felHaze) { p.haze.copyFrom(Color3.FromHexString(felHaze.color)); mesh.applyFog = false; }
     const e = { mesh, p, key: 'painted' };
     configure(e);
