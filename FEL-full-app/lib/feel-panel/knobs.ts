@@ -5223,14 +5223,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── court-look (owner 2026-12-26: "Should each basketball court get its own floor color, and should Night Rooftop get darker?" -> "Yes to both") ──
   {
-    id: 'court.ownFloor', label: 'Each picked court has its own floor colours (1) / one blue floor on every court (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Courts · look',
+    id: 'court.ownFloor', label: 'Each picked court has its own floor colours (1) / one blue floor on every court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · look',
     source: 'lib/babylon/nexus/courtPaint.ts COURT_OWN_FLOOR',
-    hint: 'Blossom Park, Orbit, the Canopy Court and the Night Rooftop, in every basketball mode: the floor, the paint area, the lines, the border and the kerb take the colours of the place. The same canvas is painted, so no draw, mesh or texture is added. Blossom Park also gives the ring of the player a dark edge. Venice keeps its blue. Read when a game loads. 0 = as before, until the owner has seen the pictures.',
+    hint: 'Blossom Park, Orbit, the Canopy Court and the Night Rooftop, in every basketball mode: the floor, the paint area, the lines, the border and the kerb take the colours of the place. The same canvas is painted, so no draw, mesh or texture is added. Blossom Park also gives the ring of the player a dark edge. Venice keeps its blue. Read when a game loads. On since 2026-12-27 (owner: I like them. Turn it on). 0 = as before.',
   },
   {
-    id: 'court.rooftopNight', label: 'Night Rooftop: a real night under its own lamps (1) / the lilac evening it is now (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Courts · look',
+    id: 'court.rooftopNight', label: 'Night Rooftop: a real night under its own lamps (1) / the lilac evening it was (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · look',
     source: 'lib/babylon/nexus/rooftopNight.ts ROOFTOP_NIGHT',
-    hint: 'The sky, the roof and the walls go dark; the light on the players and the ball keeps its strength. Four lamp heads stand behind the hoop and their light lies in a pool on the court. The rooftop also takes its own dark floor, whatever court.ownFloor says. In the Dunk it replaces the beach light the rooftop had there. Read when a game loads. 0 = as before, until the owner has seen the pictures.',
+    hint: 'The sky, the roof and the walls go dark; the light on the players and the ball keeps its strength. Four lamp heads stand behind the hoop and their light lies in a pool on the court. The rooftop also takes its own dark floor, whatever court.ownFloor says. In the Dunk it replaces the beach light the rooftop had there. Read when a game loads. On since 2026-12-27 (owner: I like them. Turn it on). 0 = as before.',
   },
   // ── five-on-five (slice 1, 2026-12-25): 5-on-5 full court, online first. Foundations only; nothing reads this yet ──
   {

@@ -9284,11 +9284,11 @@ The number is `MADE_BALL_PLAIN_DRIFT` in `lib/babylon/hoops/madeBallWay.ts`, by 
 
 | knob | ships | what it does |
 |---|---|---|
-| `court.ownFloor` | **0** | 1 = Blossom Park, Orbit, the Canopy Court and the Night Rooftop each take their own floor, paint area, lines, border and kerb, in every basketball mode. The same canvas is painted: no draw, mesh or texture is added. Venice keeps its blue. On Blossom Park the player's ring gets a dark edge, on the ring's own canvas |
-| `court.rooftopNight` | **0** | 1 = the Night Rooftop is a real night: sky, roof and walls dark, four lamp heads behind the hoop, their light in a pool on the court, the players' own light as strong as before. The rooftop takes its own dark floor with it. In the Dunk it replaces the beach light the rooftop had there |
+| `court.ownFloor` | **1** (was 0) | 1 = Blossom Park, Orbit, the Canopy Court and the Night Rooftop each take their own floor, paint area, lines, border and kerb, in every basketball mode. The same canvas is painted: no draw, mesh or texture is added. Venice keeps its blue. On Blossom Park the player's ring gets a dark edge, on the ring's own canvas |
+| `court.rooftopNight` | **1** (was 0) | 1 = the Night Rooftop is a real night: sky, roof and walls dark, four lamp heads behind the hoop, their light in a pool on the court, the players' own light as strong as before. The rooftop takes its own dark floor with it. In the Dunk it replaces the beach light the rooftop had there |
 
-Both are read when a game loads and wait for the owner's eye ("Yes to both", 2026-12-26: pictures before
-anything switches on). The colours are `COURT_PAINT` in `lib/babylon/nexus/courtPaint.ts`; its test holds each line at 4.4:1 or more against its floor
+Both are read when a game loads. On since 2026-12-27: the owner saw the sheets and said "I like them. Turn it on". 0 puts the old blue and the lilac
+evening back. A player's own court art lies on top of the new floors as it did on the blue. The colours are `COURT_PAINT` in `lib/babylon/nexus/courtPaint.ts`; its test holds each line at 4.4:1 or more against its floor
 and paint area, the ring and the ball no harder to see than on today's blue, and every two courts apart for full, red-weak and green-weak sight. The
 night is `ROOFTOP_NIGHT_HOUR`, `ROOFTOP_NIGHT_SKY`, `NIGHT_SHARE` and `LAMP_POOL` in `rooftopNight.ts`.
 The Dunk Contest's gym follows on its own branch.

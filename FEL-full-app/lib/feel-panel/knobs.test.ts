@@ -1416,10 +1416,10 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOBS.filter((k) => k.group === 'Courts · hour and sound').map((k) => k.id)).toEqual(['court.ownLight', 'court.ownSound', 'court.ownSoundLevel']);
   });
 
-  it('court-look (owner 2026-12-26): the courts\' own floors and the rooftop\'s night ship 0 beside their constants, until the owner has seen the pictures', () => {
+  it('court-look (owner 2026-12-26): the courts\' own floors and the rooftop\'s night ship on beside their constants (2026-12-27: "I like them. Turn it on")', () => {
     for (const id of ['court.ownFloor', 'court.rooftopNight']) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
-      expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([0, 0, 1, 1, 'Courts · look']);
+      expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([1, 0, 1, 1, 'Courts · look']);
       expect(k.label + k.hint, id).not.toMatch(/'/);
       const [file, name] = k.source.split(' ');
       expect(readFileSync(file, 'utf8'), id).toContain(`export const ${name} = ${k.def};`);
