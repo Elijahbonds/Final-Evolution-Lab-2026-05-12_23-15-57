@@ -2,6 +2,8 @@
 // assets: grounds, venue-box walls, and signature props are meshes + dynamic
 // textures, so scenes are FULL today; GLB venue pieces can replace parts later.
 
+import { sceneModeId } from '../scene/lookPolicy';
+import { p5CourtSurfacesOn, paintPhase5Graffiti } from './phase5CourtSurfaces';
 import {
   Color3, DynamicTexture, Mesh, MeshBuilder, StandardMaterial, PBRMaterial, Texture, TransformNode, Vector3, VertexBuffer,
 } from '@babylonjs/core';
@@ -187,6 +189,13 @@ const towardWall = (hex: string, wall: string, k: number): string => {
 // The tags stay (this is Venice Beach; graffiti is right) but they are mixed
 // toward the wall colour, thinned, and drawn under a partial alpha so they read
 // as a painted wall at gameplay distance rather than as competing shapes.
+const paintGraffitiFor = (scene: Scene) => (ctx: CanvasRenderingContext2D, W: number, H: number) => {
+  if (p5CourtSurfacesOn(sceneModeId(scene))) {
+    paintPhase5Graffiti(ctx, W, H);
+    return;
+  }
+  paintGraffiti(ctx, W, H);
+};
 const paintGraffiti = (ctx: CanvasRenderingContext2D, W: number, H: number) => {
   const WALL = '#2b2b31';
   ctx.fillStyle = WALL; ctx.fillRect(0, 0, W, H);
@@ -250,7 +259,7 @@ export const VenueKit = {
       ctx.beginPath(); ctx.arc(W / 2, H * 0.18, W * 0.16, 0, Math.PI); ctx.stroke();  // arc
       ctx.strokeRect(W * 0.38, H * 0.05, W * 0.24, H * 0.2);           // key
     });
-    venueBox(scene, 34, 44, 7, [paintOcean, paintBoardwalk, paintBleachers(CROWD), paintGraffiti]);
+    venueBox(scene, 34, 44, 7, [paintOcean, paintBoardwalk, paintBleachers(CROWD), paintGraffitiFor(scene)]);
     // Hoop: pole + backboard + rim + net
     const pole = MeshBuilder.CreateCylinder('hoop_pole', { height: VENUE_HOOP.POLE_H_M, diameter: VENUE_HOOP.POLE_D_M }, scene);
     pole.position.set(0, VENUE_HOOP.POLE_Y, VENUE_HOOP.POLE_Z); pole.material = mat(scene, 'pole', '#33383f');
@@ -425,7 +434,7 @@ export const VenueKit = {
       ctx.setLineDash([28, 22]);
       ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
     });
-    venueBox(scene, 44, 164, 7, [paintGraffiti, paintBoardwalk, paintOcean]);
+    venueBox(scene, 44, 164, 7, [paintGraffitiFor(scene), paintBoardwalk, paintOcean]);
     // ramps + physical rails matching GrindLine data
     for (const [i, line] of rails.entries()) {
       const len = Vector3.Distance(line.a, line.b);

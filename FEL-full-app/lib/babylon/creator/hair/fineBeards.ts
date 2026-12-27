@@ -30,8 +30,10 @@ export function fineBeard(c: Ctx, style: BeardStyle): void {
   const aMax = (small ? 40 : 90) * DEG, per = 3, tile = style === 'stubble' ? 0.0125 : 0.017, cols = per * Math.round((2 * aMax * 0.085) / tile / (desk ? 1 : D.t < 0.008 ? 1.5 : 1.6)), rows = desk ? (small ? 24 : style === 'stubble' ? 26 : 24) : small ? 16 : D.t < 0.008 ? 20 : 19;
   const lo = -66 * DEG, hi = small ? k.betaAt(0, k.L.subnasal + 0.006, true) + 0.05 : 14 * DEG;
   // where it grows (0..1) at a place on the plain face, and thinner toward every edge: over the last centimetre and a half at the cheek and the neck, a few millimetres at the lip
+  // (where the sideburn turns into the jaw the line has a corner: on a phone, with few hairs there, the beard fell into two pieces. It runs across it. assumption: by eye)
+  const corner = (u: V3): number => { if (desk || (style !== 'full' && style !== 'long')) return 0; const a = Math.abs(Math.atan2(u[0], u[2])) / DEG; return 0.013 * smooth(34, 52, a) * smooth(72, 60, a) * smooth(kp.L.mouth.y - 0.004, kp.L.mouth.y + 0.008, u[1]); };
   const grows = (u: V3): number => {
-    const up = u[1] - (D.neck ?? 0) * smooth(kp.L.chin.y + 0.02, kp.L.chin.y - 0.01, u[1]); if (mask(u[0], up, u[2], Math.atan2(u[0], u[2]), kp) < 0.05) return 0;
+    const up = u[1] - (D.neck ?? 0) * smooth(kp.L.chin.y + 0.02, kp.L.chin.y - 0.01, u[1]) - corner(u); if (mask(u[0], up, u[2], Math.atan2(u[0], u[2]), kp) < 0.05) return 0;
     const thin = small || style === 'chinstrap' ? 1 : smooth(0.036, 0.02, Math.abs(u[0])) * smooth(-0.004, 0.004, u[1] - kp.L.mouth.y);   // (a moustache, a strap: narrower than the thinning would be)
     let g = 0, all = 0; for (const [x, y, w] of [[0, 0, 1], [0.007, 0, 1], [-0.007, 0, 1], [0, 0.007, 1], [0, -0.007, 1], [0, 0.013, 1], [0, 0.019, 1 - thin], [0.005, 0.015, 1 - thin], [0, 0.025, 1 - thin]]) if (w > 0) { g += w * clamp(mask(u[0] + x, up + y, u[2], Math.atan2(u[0] + x, u[2]), kp), 0, 1); all += w; } g /= all;
     if (style === 'mustache') g *= smooth(0.036, 0.031, Math.abs(u[0])) * mix(1, smooth(kp.L.mouth.y + 0.0048, kp.L.mouth.y + 0.0078, u[1]), smooth(0.024, 0.017, Math.abs(u[0])));   // it stops at the lip; only its ends come lower
