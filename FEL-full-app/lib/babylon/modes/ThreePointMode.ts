@@ -1,3 +1,4 @@
+import { resolveThreePointShot } from './threePointSkillShot';
 // ThreePointMode — Babylon 9 Three-Point Shootout.
 //
 // Ported from the react-three-fiber implementation (components/games/
@@ -904,11 +905,13 @@ function applyShotOutcome(ctx: ModeContext, quality: ShotQuality, power?: number
   // THE RIM DECIDES (Phase 7): the grade sets the make RATE (SHOT_QUALITY_PCT — the SAME table 1v1 / 3v3 shoot
   // by), a power-ring tilt only sweetens a 'good' release; the ring's geometry decides this shot, and its dwell is
   // planned from the same error, so what you see on the iron is what the scoreboard says.
-  const pct3 = Math.min(0.97, SHOT_QUALITY_PCT[quality] + (quality === 'good' ? powerBonus : 0));
   const q01 = perfect ? 0.95 : Math.max(0.15, 1 - err / Math.PI);
   const bias = { short: shotErr < 0 ? 0.8 : -0.8 };
   const toShooter3 = player!.root.position.subtract(RIM); toShooter3.y = 0;
-  const verdict3: RimVerdict = rimDecides(RIM, toShooter3, pct3, q01, bias);
+  const resolved3 = resolveThreePointShot({
+          rim: RIM, toShooter: toShooter3, quality, offsetSec: shotMeter.offsetSec, greenHalfSec: shotMeter.greenHalfSec, q01, bias, powerBonus });
+  const pct3 = resolved3.pct3;
+  const verdict3: RimVerdict = resolved3.verdict;
   const made = verdict3.made;
   console.info(`[3PT-RIM] ring ${made ? 'YES' : 'no'} radial ${verdict3.radial.toFixed(3)} m at pct ${pct3.toFixed(2)}`);
 

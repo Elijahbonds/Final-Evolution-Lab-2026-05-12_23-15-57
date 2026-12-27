@@ -1,6 +1,8 @@
 'use client';
 
 import dynamicImport from 'next/dynamic';
+import { useEffect } from 'react';
+import { setHoopsPhase4ServerFlags, resetHoopsPhase4ServerFlags, type HoopsPhase4ServerFlags } from '@/lib/babylon/hoops/phase4Switches';
 import { GameShell } from '@/components/games/game-shell';
 import { is3D, isBabylon } from '@/components/three/flags';
 import { GameLoading } from '@/components/games/game-loading';
@@ -25,7 +27,11 @@ const ThreePointBabylon = dynamicImport(() => import('@/components/games/three-p
   loading: spinner,
 });
 
-export function ThreePointLoader() {
+export function ThreePointLoader(flags: HoopsPhase4ServerFlags = {}) {
+  useEffect(() => {
+    setHoopsPhase4ServerFlags(flags);
+    return () => resetHoopsPhase4ServerFlags();
+  }, [flags.threePtSkillShotOn]);
   const babylon = isBabylon('threePoint');
   const Game = babylon ? ThreePointBabylon : is3D('threePoint') ? ThreePoint3D : ThreePoint2D;
   return (

@@ -408,3 +408,33 @@ export function isCombatCutinsEnabled(): boolean {
 export function isCombatKoBurstEnabled(): boolean {
   return envOn('COMBAT_KO_BURST_ENABLED');
 }
+
+/** FEL Quality Phase 4 (#19): smooth hand changes in 1v1 and 3v3. Default OFF. */
+export function hoopsHandChangeSmoothEnabled(): boolean {
+  return envOn('HOOPS_HAND_CHANGE_SMOOTH_ENABLED');
+}
+
+/** FEL Quality Phase 4 (#20): varied upper-body contact reactions in 1v1 and 3v3. Default OFF. */
+export function hoopsContactReactVariedEnabled(): boolean {
+  return envOn('HOOPS_CONTACT_REACT_VARIED_ENABLED');
+}
+
+/** FEL Quality Phase 4 (#21): swats go straight to a live rebound in 1v1 and 3v3. Default OFF. */
+export function hoopsSwatLiveBoardEnabled(): boolean {
+  return envOn('HOOPS_SWAT_LIVE_BOARD_ENABLED');
+}
+
+/** FEL Quality Phase 4 (#22): one honest skill shot rule in the 3-point contest. Default OFF. */
+export function hoopsThreePtSkillShotEnabled(): boolean {
+  return envOn('HOOPS_THREE_PT_SKILL_SHOT_ENABLED');
+}
+
+/** FEL Quality Phase 4 (#23): distinct rim, backboard and net feel in hoops. Default OFF. */
+export function hoopsRimNetFeelEnabled(): boolean {
+  return envOn('HOOPS_RIM_NET_FEEL_ENABLED');
+}
+
+/** FEL Quality Phase 4 (#24): dunk, layup and jumper body feel in 1v1 and 3v3. Default OFF. */
+export function hoopsShotBodyFeelEnabled(): boolean {
+  return envOn('HOOPS_SHOT_BODY_FEEL_ENABLED');
+}
