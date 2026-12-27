@@ -66,6 +66,33 @@ One set of hair for the finished bodies, used by the builder, by a player in a m
 - **To add a style**: write its recipe in `fineStyles.ts` from the parts in `fineKit.ts` (`crown`, `combed`, `lock`, `fall`, `toTie`, `curls`), then look at it on both
   bodies without a browser: `npx tsx scripts/probes/builder-bar/hair-look.ts out.jpg her "Wavy,Afro+full"`. `fineStyles.test.ts` holds every style to the budget, to a
   hairline that thins out, and to never growing over the face.
+- **That sketch is not proof.** What a style looks like is judged on the game's own page: `scripts/probes/hero-closet/shots.mts` with `QUICK=1` and a `STRIP` of looks. It
+  stops at the first shader error.
+- **One piece from root to tip.** A lock or a rope is one strip of triangles. The head holds it as far as the jaw, then the swing takes over a little at a time.
+- **The painted scalp carries the edge** (`scalpPaint.ts`, `heroOnePaint.ts`), so the cards can start a little behind the hairline.
+- **The hijab is a fitted one** on these bodies, the kind an athlete wears, in one matte cloth: hair, ears and neck are covered from every side and the neck of it runs on under the collar, so no skin shows between them. The ears are taken off under it (the switch the Creator's hidden ears use) so it lies flat over them, it spans temple to jaw and head to neck in one line, a stitched hem goes round the face, and a loose turn with two or three folds lies round the neck. Today's body keeps the long drape.
+
+**Fade, and who picked it.** Every account is born with the style `Fade` saved, and the woman was made with braids of her own. `doc.hair.picked` in the saved look says the
+player picked it: with the mark she wears a Fade, without it her braids, and the Closet names the braids as worn. The mark is written by a pick in the Closet, a roll, a
+starting face, and a style changed in the Athlete Creator. It is one yes in the saved look, no table and no column. An older build drops it and shows her braids. A Fade
+picked before this carries no mark, so she sees her braids until she picks it again. The Athlete Creator does the same: with no mark it shows her Cornrow Ponytail as worn, so a tap on Fade there is a change and gets the mark.
+- **Two styles, two names (coordinator, 2026-12-26).** Her file's own hair is **Cornrow Ponytail**: what a new woman starts with, free, one tap to go back to on the Hair tab, in no store list. A picked
+  "Box Braids" is the loose braids on both bodies, and "Braided Ponytail" stays the one long braid its owners have.
+- **Durag and Headwrap** are made for these heads too (`fineCovers.ts`): the durag a tight cap with a sewn edge, a seam and a short tail outside the jersey, the headwrap five pleated turns.
+- **His Fade is the library's**, the same cut as hers, on a phone and a computer (coordinator, 2026-12-26): the fade in his file has a hard edge at the back and the temple, and its sides are painted black. An untouched account wears it too.
+- **A beard is painted on the face under its hairs** (`fineBeards.ts`, `GeoBuilder.beard`): the second colour of the scalp's picture, drawn as fine strokes in the skin's shader, so it thins to
+  skin hair by hair. The net and the strands stand inside that edge. Stubble is all paint. A combed net lies under the coils of a thick beard (on a phone it is combed all through).
+- **Long hair lies on the back** (`parts/swing.ts`, `on`): a hanging chain never swings further into the body than where it was laid, so it does not sink into the shoulders when the body bends forward with the head up.
+- **A phone's thick beard is hairs, not a sheet** (`fineBeards.ts`, `PHONE_ROOM`): one soft bed and as many fine hairs as the hair on the head leaves triangles for (up to 1,100); under long braids there is
+  little room and it keeps the two combed nets.
+- **The painted hairline is the hair's own colour** (`scalpInk`, `scalpGrain`): fair, red and dyed hair breaks up hair by hair at its edge; dark hair keeps the soft shadow. Nothing is painted on the ear.
+- **The white of the eye** (`eyeWhite`, `EYE_AT`, `LID_SHADE`): half its light on the deepest skin, all of it from a medium one up, and darker under the upper lid and in the corners. The iris is left alone.
+- **The eye takes no flat light** (`heroOnePaint.ts`): the light rig adds 6 % of a material's colour to everything, and the eye's is white, so a brown iris drew slate grey. The painter takes that floor in the
+  eye's own colours, and dims the sky the eyeball mirrors, as a socket does.
+- **Light hair keeps less of the sheet's lines** (`LIGHT_LINES`, `fineShade.ts`): they are drawn for dark hair, and on blond or grey read as wood grain. Black hair is as before.
+- **A ball of coils is lit as a ball** (`BALL`, `fineKit.ts`): lit by its own steep edge, an Afro had a dark band with a saw's teeth over the forehead.
+- **The ear's top is read from the plain head** (`earTop`): so a headband and a hairline do not jump as a face is widened.
+- **What hangs is put on the head last** (`parts/swing.ts`): once more just before the frame is drawn, because a pose written after the swing's own step left the hair standing off the scalp.
 
 ## What is worn on a finished body (`lib/babylon/core/finishedAcc.ts`)
 
@@ -79,9 +106,10 @@ The list is docs/HERO-CLOSET.md, sections 1, 2 and 5. "Closed" = the rule (`hero
 | What sent a player back | Now | How, or why not |
 |---|---|---|
 | 17 of the 35 hair styles, Bald | closed | the hair library, every style on both bodies; the painted stubble comes off with the file's clean face |
+| Curly | **open, held back** | keeps today's hair, whole (`HELD_BACK` in `fineStyles.ts`); the library's Curly is made and waits for its own round |
 | Beards (7) | closed | the same library, on the jaw the player made |
 | Beads, cuffs, bands, a second hair colour | closed | placed on the new styles |
-| Face options, sliders, a sculpted face | closed | the files' 26 face shapes. Thick, Thin, Straight and Bold brows have no shape on either body, old or new: still open |
+| Face options, sliders, a sculpted face | closed | the files' 26 face shapes; Thick, Thin, Straight and Bold brows are drawn on the skin (`finishedBrows.ts`) |
 | Special eyes | closed | |
 | A woman | closed | cast-one |
 | Another height or build | closed | the same scale as on the old body |

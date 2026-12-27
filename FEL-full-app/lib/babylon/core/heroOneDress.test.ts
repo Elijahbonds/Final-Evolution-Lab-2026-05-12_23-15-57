@@ -34,7 +34,8 @@ describe.each([['desktop', 'kit-male', 'hero_one', HERO_ONE_URL], ['mobile', 'ki
   const id = (face: object = {}, palette: Record<string, string> | null = null): PlayerIdentity => player(face, palette, sex);
   it('every material it dresses is found by name, and the shared file’s own materials are never written', async () => {
     const b = await up(url, tier), d = dressHeroOne(b.body, id({ skinTone: SKIN_TONES[0], eyeColor: '#3A5A7A' }, { jersey: '#B0202A' }), b.scene, tier);
-    expect(d).toEqual(tier === 'mobile' ? { hair: 'own', skin: 1, cloth: 1 } : { hair: 'own', skin: 2, cloth: 4 });
+    // (his file's own cut has a hard edge at the back and the temple: he wears the library's Fade, as she can; coordinator, 2026-12-26)
+    expect(d).toEqual({ hair: sex === 'kit-male' ? 'Fade' : 'own', ...(tier === 'mobile' ? { skin: 1, cloth: 1 } : { skin: 2, cloth: 4 }) });
     expect([kind(b.mat('skin')), kind(b.mat('eyes')), kind(b.mat(`jersey.${kit}`))]).toEqual(['skin', 'eyes', 'cloth']);
     expect(paintOf(b.mat('skin'))!.tone).toEqual(skinAlbedo(linearOf(SKIN_TONES[0])));
     for (const m of b.shared) expect((m as unknown as { pluginManager?: { getPlugin(n: string): unknown } })?.pluginManager?.getPlugin('FELHeroPaint') ?? null).toBeNull();
@@ -62,11 +63,12 @@ describe.each([['desktop', 'kit-male', 'hero_one', HERO_ONE_URL], ['mobile', 'ki
   it('a built style takes the own cut off and its own comes back', async () => {
     const b = await up(url, tier), can = { ...canFor(sex), builtHair: new Set(['Afro']) };
     const drawn = (): number => b.body.meshes.filter((m) => m.isVisible).reduce((a, m) => a + (m as Mesh).getTotalIndices(), 0);
-    dressHeroOne(b.body, id(), b.scene, tier, can); const whole = drawn();
+    dressHeroOne(b.body, id(), b.scene, tier, can); const whole = drawn(), own = hairMeshesOf(b.body.root).length, lib = sex === 'kit-male';   // (his cut is the library's from the start, on every device)
+   
     expect(dressHeroOne(b.body, id({ hairStyle: 'Afro' }), b.scene, tier, can).hair).toBe('Afro');
-    expect(hairMeshesOf(b.body.root).length).toBeGreaterThan(0); expect(drawn()).toBeLessThan(whole);
+    expect(hairMeshesOf(b.body.root).length).toBeGreaterThan(0); expect(own > 0).toBe(lib); if (lib) expect(drawn()).toBe(whole); else expect(drawn()).toBeLessThan(whole);
     const lashes = b.body.meshes.find((m) => m.material?.name === 'hair.brows'); if (lashes) expect(lashes.isVisible).toBe(true);
-    dressHeroOne(b.body, id(), b.scene, tier, can); expect([hairMeshesOf(b.body.root).length, drawn()]).toEqual([0, whole]);
+    dressHeroOne(b.body, id(), b.scene, tier, can); expect([hairMeshesOf(b.body.root).length, drawn()]).toEqual([own, whole]);
     b.scene.dispose();
   }, 60_000);
   it('height, build, a beard, paint and a full suit all go on, and all come off again', async () => {
@@ -127,6 +129,26 @@ describe('the numbers it paints with', () => {
   it('the wide print stays inside the jersey’s place on both sheets', () => {
     for (const [s, x1] of [[HERO_ONE_SHEETS['jersey.hero_one'], 0.42], [HERO_ONE_PHONE_SHEET, 0.305]] as const) for (const r of [widen(s.print!.front, NUM_WIDE), widen(s.print!.back, NUM_WIDE), widen(s.print!.name, NAME_WIDE)] as Rect[]) { expect(r[0]).toBeGreaterThan(0); expect(r[2]).toBeLessThan(x1); }
     for (const s of [...Object.values(HERO_ONE_SHEETS), HERO_ONE_PHONE_SHEET]) expect((s.zones ?? []).length).toBeLessThanOrEqual(MAX_ZONES);
+  });
+  it('the light rig’s floor is in the eye’s own colours: flat, it is more light than a brown iris gives back and turns it slate', () => {
+    const s = new Scene(new NullEngine()), code = new HeroPaintPlugin(new PBRMaterial('m', s)).getCustomCode('fragment', ShaderLanguage.GLSL)!.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION; s.dispose();
+    expect(code).toMatch(/defined\(FEL_HP_EYES\) && !defined\(EMISSIVE\)\s+finalEmissive = max\(vec3\(0\.0\), finalEmissive - vEmissiveColor \* vLightingIntensity\.y \* \(1\.0 - min\(surfaceAlbedo/);
+    const iris = [0.0495, 0.0173, 0.0058], warm = (c: number[]): number => c[0] / c[2], lit = 0.7;
+    expect(warm(iris.map((c) => c * lit + 0.06))).toBeLessThan(1.6); expect(warm(iris.map((c) => c * lit + 0.06 * c))).toBeGreaterThan(8);
+  });
+  it('every name the shader uses is declared in the mode that uses it (a card compiles it, no test does: an eye was invisible in the 1v1, 2026-12-26)', () => {
+    const s = new Scene(new NullEngine()), p = new HeroPaintPlugin(new PBRMaterial('m', s)), code = p.getCustomCode('fragment', ShaderLanguage.GLSL)!, u = p.getUniforms(); s.dispose();
+    const on = (src: string, d: readonly string[]): string => {   // the lines this set of defines keeps
+      const out: string[] = [], st: boolean[] = [], ask = (x: string): boolean => new Function(`return ${x.replace(/defined\((\w+)\)/g, (_, n: string) => String(d.includes(n)))}`)() as boolean;
+      for (const l of src.split('\n')) { const t = l.trim(); if (t.startsWith('#ifdef ')) st.push(d.includes(t.split(' ')[1])); else if (t.startsWith('#ifndef ')) st.push(!d.includes(t.split(' ')[1])); else if (t.startsWith('#if ')) st.push(ask(t.slice(4).split('//')[0])); else if (t.startsWith('#else')) st.push(!st.pop()); else if (t.startsWith('#endif')) st.pop(); else if (st.every(Boolean)) out.push(l.split('//')[0]); }
+      expect(st).toEqual([]); return out.join('\n');
+    };
+    const LIT = ['REFLECTION', 'SPECULARTERM'], sets = [['FEL_HP_EYES'], ['FEL_HP_SKIN'], ['FEL_HP_SKIN', 'FEL_HP_LINE'], ['FEL_HP_SKIN', 'FEL_HP_LINE', 'FEL_HP_CLEAN', 'FEL_HP_BROW', 'FEL_HP_OVER'], ['FEL_HP_CLOTH'], ['FEL_HP_CLOTH', 'FEL_HP_PRINT', 'FEL_HP_OVER']];
+    for (const d of sets) {
+      const defs = on(`${u.fragment}\n${code.CUSTOM_FRAGMENT_DEFINITIONS}`, [...d, ...LIT]), all = on(Object.values(code).join('\n') + u.fragment, [...d, ...LIT]);
+      const has = new Set([...defs.matchAll(/\b(?:float|vec[234]|bool|sampler2D)\s+([^;(]+)[;(]/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(/[\s=]/)[0])));
+      expect([...new Set(all.match(/\bfelHp\w+/g))].filter((n) => !has.has(n)), d.join(' ')).toEqual([]);
+    }
   });
   it('hair painted on the scalp stays hair, whatever the skin: both files measured, scalp under the line, a beard over it', () => {
     expect(PAINTED_HAIR[0]).toBeGreaterThanOrEqual(0.12); expect(PAINTED_HAIR[1]).toBeLessThanOrEqual(0.3);
