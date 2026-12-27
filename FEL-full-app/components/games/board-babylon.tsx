@@ -17,7 +17,7 @@ import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } 
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode } from './hud-format';
-import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudText, ScoreValue, Scorebug, type HudTone } from './tv-hud';
+import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudText, ScoreValue, Scorebug, type HudTone, HudTopBar } from './tv-hud';
 import { getActiveSkin } from '@/lib/modes/art/active-skin';
 import { applyArtCardToSurface } from '@/lib/modes/art/apply-art-card';
 import { boardGameResult, boardHeadline, boardSportWon } from '@/lib/sessions/gameResultFromSession';
@@ -210,7 +210,7 @@ export function makeBoardHost(opts: BoardHostOpts) {
     }, [emit]);
 
     return (
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
 
         {/* TV HUD (A9.13, lane/tv-hud): the shared system (components/games/tv-hud) draws every readout — same keys,
@@ -232,7 +232,7 @@ export function makeBoardHost(opts: BoardHostOpts) {
             Driven by what the mode actually publishes rather than by modeKey,
             so a mode gets its readout by setting a HUD key and nothing here
             needs to know which sport it is. */}
-        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 px-4 py-3">
+        <HudTopBar gap={3}>
           <div className="flex flex-wrap items-center gap-2">
             <HudChip tone="you" size="value">
               {Math.max(0, Number(hud.time ?? 0))}s
@@ -274,7 +274,7 @@ export function makeBoardHost(opts: BoardHostOpts) {
             )}
           </div>
           <Scorebug><ScoreValue value={hnode(hud.score, 0)} size="stat" pop={false} /></Scorebug>
-        </div>
+        </HudTopBar>
 
         {/* THE COMBO TICKER — the pot you stand to lose. Only while one is open. */}
         {typeof hud.combo === 'string' && hud.combo && (

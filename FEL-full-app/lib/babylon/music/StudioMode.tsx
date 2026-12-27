@@ -1707,7 +1707,7 @@ export default function StudioMode({
     if (!eng) return;
     // MUSIC-SUITE P6: an Arena set's transport is the set's own (START's count-in, its own end) — a phone's STOP / PLAY or
     // anything else that reaches here cannot stop, restart or pause it
-    if (houseLoadedRef.current) { say('An Arena set runs to its end — there is no pause'); return; }
+    if (houseLoadedRef.current) { say('A Practice Duels set runs to its end — there is no pause'); return; }
     if (checkRef.current) finishCheckRef.current(true);
     const performing = modeRef.current === 'perform' && !arenaSet;
     if (want ? want === 'stop' : playing) {
@@ -1862,7 +1862,7 @@ export default function StudioMode({
     // MUSIC-SUITE P6 FIX PASS: in an Arena run before START, a pad's START / Space START it ('arena-start')
     const fx = performPauseEffect({ arena: arenaSet, running: eng.isRunning, arenaReady: arenaSet && arenaPhaseRef.current === 'ready' });
     if (fx === 'arena-start') { void startArenaSetRef.current(); return; }
-    if (fx === 'refused') { say('An Arena set runs to its end — there is no pause'); return; }
+    if (fx === 'refused') { say('A Practice Duels set runs to its end — there is no pause'); return; }
     playOrStop(false, fx);
     say(fx === 'stop' ? 'Paused — Space, START or PLAY goes on' : 'Playing');
   };
@@ -2414,9 +2414,9 @@ export default function StudioMode({
     // the Arena's recorded score is the one it rejudges at submit (another tab's list, if one won the race)
     const score = v.score ?? r.score;
     if (score === r.score) {
-      endArenaRef.current(r, `Judged on the house beat: ${r.score.toLocaleString('en-US')} is the score the Arena checks.`, seconds);
+      endArenaRef.current(r, `Judged on the house beat: ${r.score.toLocaleString('en-US')} is the score Practice Duels checks.`, seconds);
     } else {
-      endArenaRef.current({ ...r, score }, `The Arena already had a set for this attempt: ${score.toLocaleString('en-US')} is the score on file, and it goes in.`, seconds, `${score} · the set on file`);
+      endArenaRef.current({ ...r, score }, `Practice Duels already had a set for this attempt: ${score.toLocaleString('en-US')} is the score on file, and it goes in.`, seconds, `${score} · the set on file`);
     }
   };
 
@@ -2430,7 +2430,7 @@ export default function StudioMode({
     if (!house || !arenaMatchId) return;
     const kept = readArenaFinish(arenaStore(), arenaMatchId);
     if (!v.finished && kept) {
-      setArenaLine('Your set was played but never reached the Arena — sending it now.');
+      setArenaLine('Your set was played but never reached Practice Duels — sending it now.');
       await sendArenaFinishRef.current(kept, 0);
       return;
     }
@@ -2438,7 +2438,7 @@ export default function StudioMode({
       clearArenaFinish(arenaStore(), arenaMatchId);
       const mine = kept ? judgeHouseSet(house, kept) : null;
       const r = mine && mine.score === v.score ? mine : { ...judgeHouseSet(house, []), score: v.score };
-      endArenaRef.current(r, `Your set is already in the Arena: ${v.score.toLocaleString('en-US')} — it goes in now.`, 0, mine && mine.score === v.score ? undefined : `${v.score} · your recorded set`);
+      endArenaRef.current(r, `Your set is already in Practice Duels: ${v.score.toLocaleString('en-US')} — it goes in now.`, 0, mine && mine.score === v.score ? undefined : `${v.score} · your recorded set`);
       return;
     }
     endArenaRef.current(judgeHouseSet(house, []), 'Your one attempt was used and left after START: it scores 0, and that goes in now.', 0, '0 · attempt used — left after START');
@@ -2726,7 +2726,7 @@ export default function StudioMode({
       {arenaStage && houseBeat && (
         <div data-qa="arena-set" data-phase={arenaPhase} style={{ ...S.card, display: 'block', border: '1px solid #ffd75e' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'baseline' }}>
-            <span style={{ fontWeight: 900, color: '#ffd75e', letterSpacing: 1 }}>ARENA SET · THE HOUSE BEAT</span>
+            <span style={{ fontWeight: 900, color: '#ffd75e', letterSpacing: 1 }}>PRACTICE DUELS SET · THE HOUSE BEAT</span>
             <span data-qa="arena-beat" style={{ fontSize: 12, opacity: 0.85 }}>
               {KIT_META[houseBeat.kit].label} kit · {houseBeat.bpm} BPM · swing {Math.round(houseBeat.swing * 100)}% — locked · {houseBeat.setBars} bars
             </span>
@@ -2752,7 +2752,7 @@ export default function StudioMode({
             {(arenaPhase === 'ready' || arenaPhase === 'playing') && !phoneRoom && (
               <button data-qa="arena-pair-phone" style={S.btnAlt} onClick={pairPhone}>📱 PAIR A PHONE</button>
             )}
-            {arenaPhase === 'finishing' && <span style={{ fontSize: 13 }}>Sending your set to the Arena…</span>}
+            {arenaPhase === 'finishing' && <span style={{ fontSize: 13 }}>Sending your set to Practice Duels…</span>}
             {/* MUSIC-SUITE P6 FIX PASS: a set that did not reach the Arena is kept — and sent again from here */}
             {arenaPhase === 'unsent' && (
               <button data-qa="arena-send-again" style={S.btn} onClick={() => { const u = arenaUnsentRef.current; if (u) void sendArenaFinishRef.current(u.taps, u.seconds); }}>

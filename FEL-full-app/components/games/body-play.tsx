@@ -142,7 +142,7 @@ function CameraLine({ view }: { view: BodyPlayView }) {
     return (
       <div className="space-y-1 text-center">
         <p className="text-base text-rose-300">{view.camera.why}</p>
-        <p className="text-sm text-white/60">{CONTROLLER_STILL}</p>
+        <p className="text-sm text-fel-white-60">{CONTROLLER_STILL}</p>
       </div>
     );
   }
@@ -208,15 +208,15 @@ export function SpaceCheckPanel({ onStart, variant = 'ready' }: { onStart: () =>
       ) : <CameraLine view={view} />}
 
       {space?.notes.map((n) => <p key={n.id} className="max-w-xl text-sm text-amber-200/80">{n.text}</p>)}
-      {hint && <p className="max-w-xl text-sm text-white/60">{SETUP_HINT}</p>}
+      {hint && <p className="max-w-xl text-sm text-fel-white-60">{SETUP_HINT}</p>}
 
       {ready && (
         <div className="flex flex-col items-center gap-2">
-          <span className="flex items-center gap-2 text-sm text-white/75"><HandsUpRing progress={session.handsUp01} />raise both hands and hold</span>
+          <span className="flex items-center gap-2 text-sm text-fel-white-75"><HandsUpRing progress={session.handsUp01} />raise both hands and hold</span>
           {session.lines.length > 0 && (
             <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1">
               {session.lines.map((l) => (
-                <li key={`${l.move}-${l.verb}`} className="text-[12px] text-white/70">
+                <li key={`${l.move}-${l.verb}`} className="text-[12px] text-fel-white-70">
                   {l.move} <span className="font-mono text-[12px] font-bold uppercase text-[#00E5FF]">{l.verb}</span>
                 </li>
               ))}
@@ -227,16 +227,16 @@ export function SpaceCheckPanel({ onStart, variant = 'ready' }: { onStart: () =>
         </div>
       )}
 
-      <p className="max-w-xl text-[12px] leading-snug text-white/50">{PRIVACY_LINE}</p>
+      <p className="max-w-xl text-[12px] leading-snug text-fel-white-50">{PRIVACY_LINE}</p>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <button type="button" onClick={(e) => { e.currentTarget.blur(); onStart(); }}
           className="rounded-2xl bg-white px-6 py-2.5 text-sm font-black text-black">{variant === 'paused' ? 'RESUME' : 'TAP TO START'}</button>
         {variant === 'ready' && (
           <button type="button" onClick={() => bodyPlay.collapse(true)}
-            className="rounded-2xl border border-white/20 px-4 py-2.5 text-sm font-bold text-white/70">Hide</button>
+            className="rounded-2xl border border-fel-wire-20 px-4 py-2.5 text-sm font-bold text-fel-white-70">Hide</button>
         )}
         <button type="button" onClick={() => bodyPlay.end(view.key ?? session.key)}
-          className="rounded-2xl border border-white/20 px-4 py-2.5 text-sm font-bold text-white/70">Camera off</button>
+          className="rounded-2xl border border-fel-wire-20 px-4 py-2.5 text-sm font-bold text-fel-white-70">Camera off</button>
       </div>
     </div>
   );
@@ -247,7 +247,7 @@ function KicksOptIn({ gameKey }: { gameKey: string }) {
   const [on, setOn] = useState(false);
   useEffect(() => { setOn(readBodyKicks(gameKey)); }, [gameKey]);
   return (
-    <label className="flex items-center gap-2 text-[12px] text-white/75" data-fel-body-kicks={on ? 'on' : 'off'}>
+    <label className="flex items-center gap-2 text-[12px] text-fel-white-75" data-fel-body-kicks={on ? 'on' : 'off'}>
       <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); writeBodyKicks(gameKey, e.target.checked); }} />
       {KICKS_OPT_IN_LABEL}
     </label>
@@ -265,7 +265,7 @@ export function BodyPlayReady({ tint, onStart }: { tint: string; onStart: () => 
   const [remembered, setRemembered] = useState(false);
   useEffect(() => { setRemembered(key ? bodyPlay.remembered(key) : false); }, [key, view.stage]);
   if (offer === null) return null;
-  if (offer === 'coming') return <p className="text-[12px] tracking-wide text-white/50">{COMING_COPY}</p>;
+  if (offer === 'coming') return <p className="text-[12px] tracking-wide text-fel-white-50">{COMING_COPY}</p>;
   if (view.grownUp === 'ask') return <BodyGrownUp />;
   const on = view.stage === 'starting' || view.stage === 'checking' || view.stage === 'set';
   if (on && view.collapsed) {
@@ -283,7 +283,7 @@ export function BodyPlayReady({ tint, onStart }: { tint: string; onStart: () => 
         style={remembered ? { background: tint } : { borderColor: tint }}>
         {PLAY_WITH_BODY}
       </button>
-      <p className="text-[12px] text-white/55">{CAMERA_NOTE}</p>
+      <p className="text-[12px] text-fel-white-55">{CAMERA_NOTE}</p>
       {view.stage === 'error' && view.camera.why && <p className="max-w-xs text-[12px] text-rose-300">{view.camera.why}</p>}
     </div>
   );
@@ -344,7 +344,7 @@ export function BodyPlayLayer({ phase, onStart }: { phase: ModePhase; onStart: (
       <button type="button" aria-label="Move your self-view" onClick={(e) => { e.currentTarget.blur(); next(); }} className="block w-full">
         <SelfView className="w-full" />
       </button>
-      {line && <p className="rounded bg-black/70 px-1.5 py-0.5 text-center text-[12px] font-bold text-white">{line}</p>}
+      {line && <p className="rounded bg-fel-backdrop-70 px-1.5 py-0.5 text-center text-[12px] font-bold text-white">{line}</p>}
     </div>
   );
 }

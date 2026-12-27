@@ -36,7 +36,8 @@ import { HostLobby } from '@/components/controller-link/host-lobby';
 import { controllerConfigFor } from '@/lib/controller-link/schemas/registry';
 import { toInputBus } from '@/lib/controller-link/modeBridge';
 import { hnum } from './hud-format';
-import { HUD_CLEAR_CORNER, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, ScoreValue, hudColor, type HudTone } from './tv-hud';
+import { inGameKitFor } from '@/lib/ui/inGameKit';
+import { HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudTopBar, ScoreValue, hudColor, type HudTone } from './tv-hud';
 import { MicCaption, MicToggle } from './mic-caption';   // THE MIC (2026-09-24)
 import { ThreePointOptions } from './three-point-options';   // IMPROVE (2026-10-06) #8: the shot input on the pause screen
 
@@ -309,6 +310,9 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
   }, []);
   const up = couch ? activeShooter(couch) : null;
   // over the run (the hand-over card on READY says it there)
+  // QUALITY-PLAN phase 3 (ui.inGameKit, ships 0): with the kit's pause sheet the shot-input picker sits inside the sheet, not over it,
+  // and the controller lobby stays folded as in play (its "USB controller?" line is drawn over every layer)
+  const kitPause = inGameKitFor('threepoint');
   const turnLine = couch && !couchDone && (phase === 'playing' || phase === 'paused') ? couchTurnLine(couch) : '';
   const couchRows = couch ? couchBoard(couch) : [];
   const handCopy = handoff ? handoffCopy(handoff.next, handoff.prev, camera) : null;
@@ -340,7 +344,7 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
         // hoops-p08 (game-hud's HUD_CLEAR_CORNER): on a taller sideways screen the shell's ⋯ and top-centre buttons sit over this
         // bezel; the attribute's rule pads the OUTER box clear of them, and the turn banner's pt-[7.5rem] stays on the inner one, so
         // the two add up instead of one overriding the other
-        <div {...HUD_CLEAR_CORNER} className="absolute inset-x-0 top-3 z-20">
+        <HudTopBar layout="stack">
         <div className={`flex flex-col items-center gap-1.5 ${turnLine ? 'pt-[7.5rem]' : ''}`}>
           <div className="flex items-end gap-5">
             <HudPlate className="px-5 py-1.5 leading-none"><ScoreValue value={hnum(hud.score)} size="hero" tone="score" /></HudPlate>
@@ -403,7 +407,7 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
             </HudPlate>
           )}
         </div>
-        </div>
+        </HudTopBar>
       )}
 
       {/* the release meter + the call — bottom centre, under the shooter, couch-size */}
@@ -462,6 +466,7 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
         onRetry={retryBoot}
         readyLead={handCopy && !couchDone ? <TurnsHandoff title={handCopy.title} sub={handCopy.sub} rows={couchRows} /> : undefined}
         readyExtra={showPicker ? <div className="mt-3"><TurnsPicker want={want} lineup={lineup} camera={camera} onPick={setWant} /></div> : undefined}
+        pauseExtra={kitPause ? <ThreePointOptions variant="pause" /> : undefined}
       />
 
       {/* Lobby is expanded until the whistle, then collapses to a status badge
@@ -481,7 +486,7 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
           onInput={onControllerInput}
           onPeers={onPeers}
           onPadInput={onPhonePad}
-          collapsed={phase === 'playing'}
+          collapsed={phase === 'playing' || (kitPause && phase === 'paused')}
           lazy={process.env.NODE_ENV === 'production'}
           bus={busRef.current}
         />
@@ -500,9 +505,9 @@ export default function ThreePointBabylon({ onEnd }: GameProps) {
 
       {/* IMPROVE (2026-10-06) #8: the shot input can be switched on the pause screen (from the next ball) — over the splash's pause
           layer, catching only its own taps (the layer's tap is the resume) */}
-      {phase === 'paused' && (
+      {!kitPause && phase === 'paused' && (
         <div className="pointer-events-none absolute inset-x-0 bottom-10 z-[31] flex justify-center px-4">
-          <div className="pointer-events-auto rounded-xl bg-black/60 px-4 py-2"><ThreePointOptions variant="pause" /></div>
+          <div className="pointer-events-auto rounded-xl bg-fel-backdrop-60 px-4 py-2"><ThreePointOptions variant="pause" /></div>
         </div>
       )}
 
