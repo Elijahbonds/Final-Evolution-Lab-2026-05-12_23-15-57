@@ -9291,3 +9291,12 @@ No new knob, and nothing changes while these two stay at 0.
 
 Not changed, for whoever switches `hoops.shotBodyFeelOn` on: the foot hold slows the body for one frame only. A body that strides on at 7 cm a frame is drawn 5.5 cm back and then moves at 7 cm a frame again, and it comes
 forward those 5.5 cm in one frame when the foot lifts.
+
+## hoops-p4-fix: a dunk's ball goes over the ring with the hand (lane/hoops-p4-fix, 2026-12-27)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.slamOver` | 0 | 1v1 and 3v3, both teams' made dunks, every body without a two-hand hang. 1 = the hand reaches the ring in time and the ball goes over the lip and down at once. 0 = as today: the arm trails behind its own clip, lets the ball go about 35 cm under the ring, and the ball climbs over the iron alone and sits there for 16 to 28 frames (about a third of a second) |
+
+The numbers are in `lib/babylon/hoops/slamOver.ts`, all `assumption:` by replay: `SLAM_REACH_TAU` 0.04 s, `SLAM_HAND_MPS` 20 m/s (the hand's fastest frame today is about 21), `SLAM_WRIST` (the wrist lays
+back at most 55 degrees under the ball and snaps down in 0.07 s), `SLAM_LIP_PACE` 0.35 s a metre (it was 1). Make chance, points and the flight's time and height are not touched. The dunk contest has its own reach and is not touched.

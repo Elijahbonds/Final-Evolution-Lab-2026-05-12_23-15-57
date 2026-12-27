@@ -19,6 +19,7 @@ import { boneNode } from './boneLookup';
 import { feel } from '../../feel-panel/feel';
 import { seenIron } from './seenIron';
 import { lagToward, WRIST_LAG_TAU } from '../core/DunkHands';
+import { slamOver, SLAM_HAND_MPS, SLAM_REACH_TAU, SLAM_WRIST } from '../hoops/slamOver';
 
 export interface RimReachOpts {
   scene: Scene; skeleton: Skeleton; root: TransformNode; ball: AbstractMesh;
@@ -115,7 +116,19 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   // what moves the body AFTER the animations (a 1v1 / 3v3 body falls in the physics step while its flight sets the height, 8 to 13 cm by the hang): last frame's
   // move is this frame's to a millimetre or two, and the hang aims for where the hand will be drawn, not for where it is solved
   const before = new Vector3(), slip = new Vector3(); let placed = false;
-  const lag = new Vector3(), aim = new Vector3(), want = new Vector3(), reachT = new Vector3();
+  const lag = new Vector3(), aim = new Vector3(), want = new Vector3(), reachT = new Vector3(), short = new Vector3(), cockA = new Vector3(), cockB = new Vector3(), cocked = Quaternion.Identity(), clipHand = new Quaternion(), handWas = new Vector3(); let handAt = -9;
+  /** hoops.slamOver: the wrist lays back under the ball, from the clip's own hand (`clipHand`), and snaps down when it is gone. */
+  const cock = (arm: ArmChain, g: number, dt: number): void => {
+    const n = arm.hand, up = n.parent as TransformNode | null; if (!up || !n.rotationQuaternion) return;
+    if (o.ball.parent === n) {
+      n.rotationQuaternion.copyFrom(clipHand); up.computeWorldMatrix(true).invertToRef(inv); n.computeWorldMatrix(true); o.ball.computeWorldMatrix(true); const at = n.getAbsolutePosition();
+      dunkBallAt(o.ball, false).subtractToRef(at, cockA); cockB.set(o.rim.x - at.x, 0, o.rim.z - at.z); if (cockB.lengthSquared() > 1) cockB.normalize(); cockB.scaleInPlace(SLAM_WRIST.ahead); cockB.y = 1;
+      Vector3.TransformNormalToRef(cockA, inv, cockA); Vector3.TransformNormalToRef(cockB, inv, cockB); cockA.normalize(); cockB.normalize();
+      const a = Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(cockA, cockB)))); if (a < 1e-3 || a > 3.1) { cocked.set(0, 0, 0, 1); return; }
+      Quaternion.RotationAxisToRef(Vector3.Cross(cockA, cockB).normalize(), Math.min(a, SLAM_WRIST.most) * g, cocked);
+    } else Quaternion.SlerpToRef(cocked, Quaternion.Identity(), 1 - Math.exp(-dt / SLAM_WRIST.snap), cocked);
+    cocked.multiplyToRef(clipHand, n.rotationQuaternion); n.computeWorldMatrix(true); if (o.ball.parent === n) o.ball.computeWorldMatrix(true);
+  };
   const apply = () => {
     stamp++;
     const dt = o.scene.getEngine().getDeltaTime() / 1000; if (hanging && turning < 0 && leftMs <= RIM_TURN.lead * 1000) letGo(); if (turning >= 0) { turning += dt; w = 0; } if (fingers()) for (const [z, h] of [[arms[side], gripAt], [arms[side === 'Left' ? 'Right' : 'Left'], grip2At]] as const) (z!.hand.metadata as { felOnIron?: boolean | 'off' }).felOnIron = h ? (h.off >= 0 ? 'off' : true) : hungBy && stamp - flown <= 1 && fk < 1 && on ? 'off' : false;   // rigExtras: these fingers go to the iron, not to a ball in the ring; once it lets go ('off', to the landing) the palm does not turn back to the bar
@@ -134,16 +147,20 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     const sh = arm.shoulder.getAbsolutePosition(), el = arm.elbow.getAbsolutePosition(), hd = arm.hand.getAbsolutePosition();
     const along = gk > 0 ? alongOf(arm.hand) : null;
     if (along !== null && gripAt && elbowTo) wristOn(arm, rimAtOf(arm.hand)!, gripAt, elbowTo, wrist);
+    const slam = slamOver() && gk <= 0 && (!fingers() || stamp - plainAt <= 1) && !!arm.hand.rotationQuaternion; if (slam) { clipHand.copyFrom(arm.hand.rotationQuaternion!); if (!lagLive) cocked.set(0, 0, 0, 1); cock(arm, Math.min(1, w), dt); }
     const carried = o.ball.parent === arm.hand;
     if (carried) o.ball.computeWorldMatrix(true);
     const plain = stamp - plainAt <= 1, bw = carried ? dunkBallAt(o.ball, !plain) : null;   // a plain dunk: the arm goes where every other body's goes, by the palm they share
     // the wrist LAGS onto the iron (τ WRIST_LAG_TAU) from wherever the clip's hand was when the reach came on
-    if (!lagLive) { lag.copyFrom(hd); lagLive = true; }
+    if (!lagLive) { lag.copyFrom(hd); short.setAll(0); lagLive = true; }
     rimApproachAim(bw, o.rim, o.ringR, ballR, aim);
     lagToward(lag, aim, o.scene.getEngine().getDeltaTime() / 1000, WRIST_LAG_TAU, lag);
     // aim the BALL at the point, not the wrist: pull the target back by this frame's palm offset
     reachT.copyFrom(lag); if (bw) reachT.subtractInPlace(bw.subtract(hd));
+    // hoops.slamOver: the lag above trails in the WORLD, so at full weight a rising body's hand hung behind its own clip; what lags here is only how far the clip is short of the ring
+    if (slam) { lagToward(short, aim.subtractInPlace(bw ?? hd), dt, SLAM_REACH_TAU, short); reachT.copyFrom(hd).addInPlace(short); }
     want.copyFrom(hd).addInPlace(reachT.subtract(hd).scale(Math.min(1, w)));
+    if (slam) { const far = Vector3.Distance(want, handWas), most = SLAM_HAND_MPS * dt; if (handAt === stamp - 1 && far > most) Vector3.LerpToRef(handWas, want, most / far, want); }
     if (along !== null && gripAt && elbowTo) { away(gripAt, wrist); Vector3.LerpToRef(want, wrist, gk, want); round(gripAt, gk, want); outside(gripAt, want); }
     // the arm's own outside (away from the other shoulder), held to its anatomy for this target — not the bone name's sign
     if (other) other.shoulder.computeWorldMatrix(true);
@@ -151,7 +168,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     const shaped = shapeReach(sh, el, hd, want, pole, undefined, REACH_POLE_CAP * Math.min(1, Math.max(w, along !== null ? gk : 0)));
     // a hanging arm is all but straight, where "which way the elbow points" flips on a millimetre and the forearm and hand spin with it: it keeps the side it took hold with
     if (along !== null && elbowTo) { Vector3.TransformNormalToRef(elbowTo, o.root.getWorldMatrix(), poleW); Vector3.LerpToRef(shaped.pole, poleW, gk, shaped.pole); }
-    reachArm(arm, shaped.target, shaped.pole, 1);
+    reachArm(arm, shaped.target, shaped.pole, 1); if (slam) { if (carried) cock(arm, Math.min(1, w), 0); arm.hand.computeWorldMatrix(true); handWas.copyFrom(arm.hand.getAbsolutePosition()); handAt = stamp; }
     limitElbowSwing(arm, Math.min(0.05, o.scene.getEngine().getDeltaTime() / 1000), stamp, REACH_SWING_RATE_DEG);   // no one-frame upper-arm roll at full extension
     if (along !== null && gripAt) layHand(arm, gripAt, gk); if (along !== null && grip2At) { second(other); if (other) layHand(other, grip2At, gk2); }
     lower();

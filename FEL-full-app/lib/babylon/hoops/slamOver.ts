@@ -1,0 +1,19 @@
+// lane/hoops-p4-fix: a dunked ball goes over the iron with the hand and straight through (measured live in the 1v1, 2026-12-27, today's body, 60 fps).
+//  - The reach pulled the ball hand toward a point that trailed it: it started where the hand had been and followed the ring at its own pace, while the body rose under it. So
+//    at full weight the hand hung back behind its own clip, and the ball was let go some 35 cm under the ring and 40 cm out from its middle, with the clip's own hand at the iron.
+//  - From there it had to climb over the iron alone, at 1 m/s: 16 to 28 frames above the ring, with the hands long gone, before it fell through.
+// On, the reach keeps to the clip's hand and only adds what is missing to the ring, and the ball takes the lip at a slam's pace. `hoops.slamOver` 0 = as it was.
+import { feel } from '../../feel-panel/feel';
+
+export const SLAM_OVER = 0;
+export const slamOver = (): boolean => feel('hoops.slamOver', SLAM_OVER) >= 0.5;
+/** How soon the hand has what its clip is short of the ring (s): the weight's own ramp is the reach, this only rounds a change of aim. `assumption:` by replay. */
+export const SLAM_REACH_TAU = 0.04;
+/** The fastest the hand may go on its way there (m/s, the body's own rise in it): no faster than the hand of today's dunks at its fastest. By measurement. */
+export const SLAM_HAND_MPS = 20;
+/** The wrist lays back so that the ball rides over it and not beside it: the most it turns from the clip's own hand (radians), how far toward the ring from straight up
+ *  the ball lies (m a metre), and how soon it snaps down once the ball is gone (s). The arm alone ends 16 cm under the ring on today's body. `assumption:` by eye and by replay. */
+export const SLAM_WRIST = { most: (55 * Math.PI) / 180, ahead: 0.35, snap: 0.07 } as const;
+/** Seconds for each metre the ball still has to climb over the iron after it is let go. `assumption:` by measurement: 4 to 7 frames above the ring in place of 16 to 28. */
+export const SLAM_LIP_PACE = 0.35;
+export const slamLipPace = (): number => (slamOver() ? SLAM_LIP_PACE : 1);

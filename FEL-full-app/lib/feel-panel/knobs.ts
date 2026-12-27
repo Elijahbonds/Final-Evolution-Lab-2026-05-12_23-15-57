@@ -2605,6 +2605,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1v1 and 3v3: turn it on together with anim.rigExtras. After a finger body hung, the ball drifts as fast as before, only to the other side of the ring from the nearest body. After a dunk without a hang, on every body, it goes straight away from him and nearly three times as fast (2.6 m/s, was 0.9), or it falls on his arms. It falls at the same speed. The points, the rebound and who gets the ball do not change.',
   },
   {
+    id: 'hoops.slamOver', label: 'The hand takes the ball over the iron and slams it through (1) / it lets go under the ring and the ball floats over it alone (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/slamOver.ts SLAM_OVER',
+    hint: '1v1 and 3v3, every made dunk without a hang by the hands. The arm trailed behind its own clip on the way up and let the ball go about 35 cm under the ring; the ball then climbed over the iron by itself and sat there for a third of a second. On: the hand reaches the ring in time and the ball goes over the lip and down at once.',
+  },
+  {
     id: 'hoops.standDunkHolds', label: 'A standing dunk keeps the ball in his hands and flies from where he stands (1) / a tap of the stick can take the ball out of them (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/hoops/standDunk.ts STAND_DUNK_HOLDS',
     hint: '1v1 and 3v3. A short lean of the stick with the dunk button was also read as a jab in the squat before the flight: the ball stayed behind in the air while he went up without it, and he jumped back to where he had pressed. On: no jab while he shoots, gathers, spins or dunks, and the flight begins where he stands.',
