@@ -5283,7 +5283,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1 = loads sculpted athlete, coach and crowd bodies with baked muscle, tendon and collar detail for crisp lighting at close-up and court distance. 0 = today’s bodies, unchanged.',
   },
   {
-    id: 'ui.muscleDeformation', label: 'Joint and muscle volume in motion (1) / today’s motion (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    id: 'ui.muscleDeformation', label: 'Joint and muscle volume in motion (1) / today’s motion (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/muscleDeformationSwitch.ts MUSCLE_DEFORMATION',
     hint: '1 = keeps shoulders, arms, thighs and calves holding natural shape through overhead reaches, squats, sprints and swings across player, coach and crowd bodies. 0 = today’s motion, unchanged.',
   },

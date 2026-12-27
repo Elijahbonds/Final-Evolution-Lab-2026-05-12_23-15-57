@@ -1,6 +1,7 @@
 // lane/one-look: one frozen frame of a mode, at the tier's own resolution, with what is on screen in it (docs/ONE-LOOK.md).
 // On the grade rig's static page (ENTRY=../grade-rig/sweep-entry.mjs hoops-gap/build.mjs <dir> gb), seeded and on a virtual clock: it plays to
 // AT game seconds with a fake pad at a cut backing, stops the clock, restores the backing, draws the frame and writes
+// LAYERS=1 (with FEET=1): from 4 s on, which after-animation step of the player moved his hips or his lowest foot joint, and to where (cm over the root)
 //   <OUT>/<TAG>-<mode>-<profile>.jpg   the canvas
 //   <OUT>/<TAG>-<mode>-<profile>.json  the audit: a GRID of picks (which mesh and what material each part of the picture is), the sky, the
 //                                      shadow map, the counts a phone row is made of
@@ -42,7 +43,10 @@ const INIT = `(() => {
     const row = [+g.toFixed(3)]; for (const [s, n, q] of F.feet) row.push(s, turn(n, q), +(n.getAbsolutePosition().y - h.getAbsolutePosition().y).toFixed(2));
     row.push('W', F.hands.map(([, n, q]) => [turn(n, q), bend(n, q)]), 'O', Object.fromEntries([...F.others.values()].filter(([, , r]) => r.isEnabled()).map(([k, j]) => [k, Math.max(...j.map(([, n, q]) => turn(n, q)))])));
     // G: the lowest foot or toe joint over the ground he stands on (m); B: the nearer hand joint to the ball's middle, and the ball's height (m)
-    const toes = F.toes ||= [...F.feet.map((x) => x[1]), ...F.feet.flatMap(([, n]) => n.getChildTransformNodes(true).filter((x) => /Toe/.test(x.name)))], ry = h.getAbsolutePosition().y; row.push('G', +(Math.min(...toes.map((n) => n.getAbsolutePosition().y)) - ry).toFixed(3));
+    const toes = F.toes ||= [...F.feet.map((x) => x[1]), ...F.feet.flatMap(([, n]) => n.getChildTransformNodes(true).filter((x) => /Toe/.test(x.name)))], ry = h.getAbsolutePosition().y; 
+    if (${process.env.LAYERS ? 1 : 0} && g > 4 && !window.__layers) { const out = window.__layers = [], sk = sc.meshes.find((m) => m.skeleton && m.isDescendantOf(h)).skeleton, ns = sk.bones.map((b) => b.getTransformNode()).filter(Boolean), hip = ns.find((n) => /Hips$/.test(n.name)), low = () => { for (const n of ns) n.computeWorldMatrix(true); const y = h.getAbsolutePosition().y; return [(Math.min(...toes.map((n) => n.getAbsolutePosition().y)) - y) * 100, (hip.getAbsolutePosition().y - y) * 100].map((v) => +v.toFixed(1)); };
+      const O = sc.onAfterAnimationsObservable._observers; let last = ''; O.slice().forEach((o, i) => { const cb = o.callback; o.callback = function (...a) { if (out.length < 400 && i === 0) { last = JSON.stringify(low()); out.push(['clip', last]); } const r = cb.apply(this, a); if (out.length < 400) { const now = JSON.stringify(low()); if (now !== last) out.push([i, String(cb).slice(0, 110), last = now]); } return r; }; }); }
+    row.push('G', +(Math.min(...toes.map((n) => n.getAbsolutePosition().y)) - ry).toFixed(3));
     let near = null; for (const m of sc.meshes) if (/ball/i.test(m.name) && m.isEnabled() && m.getTotalVertices() > 50) { const b = m.getBoundingInfo().boundingSphere; if (b.radiusWorld < 0.08 || b.radiusWorld > 0.3) continue; for (const [, n] of F.hands) { const p = n.getAbsolutePosition(), c = b.centerWorld, d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z); if (!near || d < near[0]) near = [+d.toFixed(3), +(c.y - ry).toFixed(3)]; } } row.push('B', near);
     row.push(sc.animationGroups.filter((a) => a.isPlaying && a.targetedAnimations.some((t) => t.target && t.target.isDescendantOf && t.target.isDescendantOf(h))).map((a) => { const w = a.animatables && a.animatables[0] ? a.animatables[0].weight : a.weight; return a.name.split(/[|:]/).pop() + (a.targetedAnimations.some((t) => F.feet.some((x) => x[1] === t.target) && /rotation/i.test(t.animation.targetProperty)) ? '*' : '') + '@' + (+w).toFixed(2); }).join(' ')); L.push(row); };
   window.__trace = (g, dev, e) => { if (trN++ % 5 || window.__freeze) return; const sc = dev.scene, seen = new Set(), hero = dev.hero && dev.hero();
@@ -102,6 +106,7 @@ for (const spec of (process.env.MODES ?? 'tennis').split(',')) for (const prof o
     // asked from here, not by a timer in the page: the page's own timers stand still with its clock
     await until('!!(window.__freeze === true || window.__err)', Math.max(20000, Math.min(800000, LIMIT - Date.now() - 5000)), 'never reached AT');
     const err = await p.evaluate(() => (window as any).__err); if (err) { console.log(`${name} FAILED ${err}`); continue; }
+    if (process.env.LAYERS) console.log(`${name} layers ${JSON.stringify(await p.evaluate('window.__layers || []'))}`);
     if (process.env.FEET) { const L = await p.evaluate('window.__feetLog || []'); fs.writeFileSync(`${OUT}/${name}-feet.json`, JSON.stringify(L)); console.log(`${name} feet: ${(L as unknown[]).length} frames`); }
     const r = await p.evaluate(`(() => {
       const scene = window.__FEL_DEV__.scene, e = scene.getEngine(), c = e.getRenderingCanvas(), obs = scene.onBeforeRenderObservable, kept = obs._observers;

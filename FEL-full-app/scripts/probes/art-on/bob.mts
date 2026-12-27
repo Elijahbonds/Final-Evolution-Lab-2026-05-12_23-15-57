@@ -28,7 +28,7 @@ for (const mode of (process.env.MODE ?? 'library').split(',')) {
       for (const n of nodes) n.computeWorldMatrix(true); if (on) h.step(); for (const n of nodes) n.computeWorldMatrix(true); floor[on].push(100 * Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map((j) => by.get(j)!.getAbsolutePosition().y))); Y[on].push(by.get('Hips')!.getAbsolutePosition().y * 100); }
     for (const y of Y) { const d = y.map((v, i) => v - y[(i + S - 1) % S]), dd = d.map((v, i) => Math.abs(v - d[(i + S - 1) % S])); out.push(`hip ${Math.min(...y).toFixed(0)} to ${Math.max(...y).toFixed(0)} cm (bob ${(Math.max(...y) - Math.min(...y)).toFixed(1)}), fastest ${Math.max(...d.map(Math.abs)).toFixed(1)} cm a frame, sharpest change ${Math.max(...dd).toFixed(1)}`); }
     const bob = Y.map((y) => Math.max(...y) - Math.min(...y)); if (!want && bob[0] - bob[1] < 4) continue;
-    console.log(`${g.name}: today ${out[0]} | on ${out[1]} | lowest foot joint today ${Math.min(...floor[0]).toFixed(1)}, on ${Math.min(...floor[1]).toFixed(1)}`); }
+    console.log(`${g.name}: today ${out[0]} | on ${out[1]} | lowest foot joint today ${Math.min(...floor[0]).toFixed(1)}..${Math.max(...floor[0]).toFixed(1)}, on ${Math.min(...floor[1]).toFixed(1)}..${Math.max(...floor[1]).toFixed(1)}`); }
  scene.dispose();
 }
 process.exit(0);
