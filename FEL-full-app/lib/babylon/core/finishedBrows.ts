@@ -18,18 +18,21 @@ export const BROW_STYLES: Readonly<Record<string, BrowStyle>> = {
   Straight: { open: 0, straight: 0.85, dark: 0 }, Thick: { open: 0.46, straight: 0, dark: 0.12 }, Thin: { open: -1.1, straight: 0, dark: 0 }, Bold: { open: 0.56, straight: 0.45, dark: 0.55 },
 };
 
+/** A straight brow rises a little to the outside (a share of its own line's first slope): drawn level on the sheet, the forehead's curve let it fall to the temple, and with its inner end
+ *  high it read worried. Its thin tail goes along (to 1.44 of its length), or it hangs from the end. assumption: by eye. */
+const BROW_TILT = 0.14;
 const smooth = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** What BROW_GLSL does, for the tests: how far down the face the picture is read from this place. */
 export function browShift(p: BrowPlace, b: BrowStyle, x: number, y: number): number {
   const s = (Math.abs(y - p.mid) - p.from) / (p.to - p.from), q = Math.max(-0.1, Math.min(1.1, s)), [a, k, c] = p.line, at = a + k * q + c * q * q;
-  const t = at + (a + k / 2 + c / 3 + (k + c) * 0.3 * (q - 0.5) - at) * b.straight, d = x - t, e = smooth(-0.22, 0.02, s) * (1 - smooth(0.98, 1.22, s));
+  const t = at + (a + k / 2 + c / 3 + BROW_TILT * k * (q - 0.5) - at) * b.straight, d = x - t, e = smooth(-0.22, 0.02, s) * (1 - smooth(0.98 + 0.22 * b.straight, 1.22 + 0.22 * b.straight, s));
   return e * ((at - t) * Math.exp(-((d / (p.half * 3.2)) ** 2)) - b.open * d * Math.exp(-((d / (p.half * 2)) ** 2)));
 }
 /** felHpB0 = mid, from, to, half; felHpB1 = the line, straight; felHpB2 = open, dark, the face's size on its sheet. Gives the shift (x) and how much of a brow is here (y). */
 export const BROW_GLSL = `
         vec2 felHpBrow(vec2 f) {
           float s = (abs(f.y - felHpB0.x) - felHpB0.y) / (felHpB0.z - felHpB0.y), q = clamp(s, -0.1, 1.1), at = felHpB1.x + felHpB1.y * q + felHpB1.z * q * q;
-          float t = mix(at, felHpB1.x + felHpB1.y / 2.0 + felHpB1.z / 3.0 + (felHpB1.y + felHpB1.z) * 0.3 * (q - 0.5), felHpB1.w), d = f.x - t, e = smoothstep(-0.22, 0.02, s) * (1.0 - smoothstep(0.98, 1.22, s));
+          float t = mix(at, felHpB1.x + felHpB1.y / 2.0 + felHpB1.z / 3.0 + ${BROW_TILT.toFixed(2)} * felHpB1.y * (q - 0.5), felHpB1.w), d = f.x - t, e = smoothstep(-0.22, 0.02, s) * (1.0 - smoothstep(0.98 + 0.22 * felHpB1.w, 1.22 + 0.22 * felHpB1.w, s));
           float g = d / (felHpB0.w * 3.2), h = d / (felHpB0.w * 2.0), n = d / (felHpB0.w * 1.6);
           return vec2(e * ((at - t) * exp(-g * g) - felHpB2.x * d * exp(-h * h)), e * exp(-n * n * n * n));
         }`;
