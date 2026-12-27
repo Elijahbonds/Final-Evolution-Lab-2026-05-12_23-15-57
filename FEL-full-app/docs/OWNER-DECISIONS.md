@@ -3181,3 +3181,18 @@ Given on question cards and in chat.
   the owner; the bodies stay switched off until then.
 - **"Yes the monster designs are good."** The Downpour, Drizzle, Gust and Storm Skitter. Designs only: each is shown in a real fight before
   it is switched on.
+
+## 2026-12-27: the PRQ becomes a real rating of the body
+
+Owner, in chat: "Our PRQ needs to be comparable to the 2K rating system but with this actually giving us real data about our body." (The
+owner's own words, kept here as a record only. No other game is named on screen, in code or in copy.) Then on question cards:
+
+- **Compared with: "Your age and sex".** The real result (inches, seconds, pounds) always stands beside the rating. Sex is optional.
+- **In the game: "Casual games only".** A better real sprint or jump gives a small edge in casual play. Ranked, staked, arena, challenge,
+  online and party games stay even for everyone, as today.
+- **The overall: "Body only, skills beside it".** Jump, speed, agility, strength, endurance and movement make the overall. Real shooting
+  and handles get their own Hoops rating next to it.
+
+Built behind `prq.realOn` (0) to `docs/PRQ-REAL-PLAN.md`; the owner sees it on a phone before it goes on. Waiting for the owner when they come
+up: the words that ask for sex and any new line in the privacy policy, and any new database table.
+
