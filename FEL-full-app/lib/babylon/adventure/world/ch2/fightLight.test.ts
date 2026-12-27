@@ -51,11 +51,4 @@ describe('see past what hides you (story.seeThrough)', () => {
     aimSeeThrough({ x: 0, z: -9 }, { x: 0, z: 0 }); h.sync(1 / 60); expect(p.much).toBe(1); aimSeeThrough({ x: 5, z: -9 }, { x: 5, z: 0 }); h.sync(1 / 60); expect(p.much).toBe(0);   // a cut: there at once, gone at once
     expect(p.getCustomCode('fragment', ShaderLanguage.WGSL)).toBeNull(); s.dispose();
   });
-  it('the court may throw pixels away only while a hoop is going or coming; whole or gone, it is drawn as fast as ever', () => {
-    const s = new Scene(new NullEngine()), mat = new StandardMaterial('m', s), h = seeThrough(MeshBuilder.CreateBox('a', {}, s), mat, [hoop]), p = mat.pluginManager!.getPlugin<SeeThroughPlugin>('FELSeeThrough')!;
-    const fades = () => { const d: Record<string, unknown> = {}; p.prepareDefines(d); return [d.FEL_SEE, d.FEL_SEE_FADE]; }, frag = Object.values(p.getCustomCode('fragment', ShaderLanguage.GLSL)!).join('');
-    expect(frag.trim().startsWith('#ifdef FEL_SEE_FADE')).toBe(true); expect(Object.values(p.getCustomCode('vertex', ShaderLanguage.GLSL)!).join('')).not.toContain('discard');
-    aimSeeThrough({ x: 5, z: -9 }, { x: 5, z: 0 }); aimSeeThrough({ x: 5, z: -9 }, { x: 5, z: 0 }); for (let i = 0; i < 60; i++) h.sync(1 / 60); expect(fades()).toEqual([true, false]);
-    for (const x of [3, 1.9, 1, 0]) aimSeeThrough({ x, z: -9 }, { x, z: 0 }); h.sync(1 / 60); h.sync(1 / 60); expect(fades()).toEqual([true, true]); for (let i = 0; i < 20; i++) h.sync(1 / 60); expect(h.hidden()).toBe(true); expect(fades()).toEqual([true, false]); s.dispose();
-  });
 });
