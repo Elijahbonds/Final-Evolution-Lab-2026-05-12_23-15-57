@@ -5,10 +5,10 @@
 // Each loop is the entry's own setup and cues (data/library, lib/coach/templateCatalogue.ts). Same kit and pipeline as the
 // library's loops; GATE 0 on every body is poseGuard.test.ts, the floor exercise.test.ts.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, STAND, HANG_POLES, HIGH_PLANK, SEATED, SEAT_Y, both, bothDir, loop, rep, type Deg3, type ExKey, type Pair } from './exerciseKit';
+import { ANKLE, TOE_ANKLE, STAND, HANG_POLES, HIGH_PLANK, SEATED, SEAT_Y, both, bothDir, loop, mix, rep, type Deg3, type ExKey, type Pair } from './exerciseKit';
 import { kneel } from './exerciseMore';
 import { POSITIONS } from './exerciseFloor';
-import { run, at, inPlace, stride } from './exerciseBody';
+import { run, at, dense, inPlace, stride } from './exerciseBody';
 
 type Pose = Omit<ExKey, 't'>;
 type Builder = (scene: Scene, sk: Skeleton) => AnimationGroup | null;
@@ -88,9 +88,15 @@ const buttKickOne: Builder = (scene, sk) => {
   const stand: Pose = { bones: { ...STAND, ...knee }, feet: { Left: [-0.08, ANKLE, 0.04] }, kneePoles: { Left: [0, 0, 1] }, ...arms(0), hipsY: -0.01, hipsX: -0.05 };
   const dip: Pose = { ...stand, bones: { ...STAND, Hips: [14, 0, 0], Spine: [6, 0, 0], ...knee, LeftFoot: [-12, 0, 0] }, ...arms(-0.4), hipsY: -0.10 };
   const take: Pose = { bones: { ...STAND, ...knee, LeftFoot: [30, 0, 0] }, feet: { Left: [-0.08, ANKLE + 0.06, 0.04] }, kneePoles: { Left: [0, 0, 1] }, ...arms(1), hipsY: 0.08, hipsX: -0.05 };
-  const kick: Pose = { bones: { ...STAND, ...knee, LeftUpLeg: [8, 0, 0], LeftLeg: [130, 0, 0], LeftFoot: [40, 0, 0] }, ...arms(1), hipsY: 0.20, hipsX: -0.05 };
+  // CLIP-FIX (2026-12-27, class B2): the kick was keyed by the leg's bones alone, with no foot target. A half-way key takes a
+  // target that only ONE of its two keys has from the later one, so half-way down the foot was already under the hip: the heel
+  // went from the seat to the floor line in three frames (10.6 m/s in one). The kick now has its own foot target (the heel at
+  // the seat), so the foot travels the whole way down at one pace.
+  const kick: Pose = { bones: { ...STAND, ...knee, LeftFoot: [40, 0, 0] }, feet: { Left: [-0.12, 1.03, -0.20] }, kneePoles: { Left: [-0.1, 0, 1] }, ...arms(1), hipsY: 0.20, hipsX: -0.05 };
   const under: Pose = { bones: { ...STAND, ...knee, LeftFoot: [24, 0, 0] }, feet: { Left: [-0.08, ANKLE + 0.08, 0.04] }, kneePoles: { Left: [0, 0, 1] }, ...arms(0.4), hipsY: 0.06, hipsX: -0.05 };
-  return run(scene, sk, 'ex_butt_kick_one', 1.7, [at(stand, 0, true), at(dip, 0.35, true), at(take, 0.5), at(kick, 0.68, true), at(under, 0.86), at(dip, 1.0, true), at(stand, 1.35, true)]);
+  // (the half-way keys are plain mixes: `run` would carry a foot that travels this far 12 cm ABOVE both ends, over the seat)
+  const keys = [at(stand, 0, true), at(dip, 0.35, true), at(take, 0.5), at(kick, 0.68, true), at(under, 0.86), at(dip, 1.0, true), at(stand, 1.35, true)];
+  return loop(scene, sk, 'ex_butt_kick_one', 1.7, keys.flatMap((k, i) => { const n = keys[i + 1] ?? { ...keys[0], t: 1.7 }; return [k, { ...mix(k, n, 0.5), t: (k.t + n.t) / 2 }]; }));
 };
 
 /** ex_box_pushoff (Single Leg Push-off) / ex_stride_jump (Single-Leg Stride Jump) / ex_stride_jump_cross (Stride Jump
@@ -99,7 +105,10 @@ const buttKickOne: Builder = (scene, sk) => {
  *  on the box's far side with the other foot up, and back. */
 function pushOff(name: string, kind: 'front' | 'side' | 'cross'): Builder {
   const on = 0.40 + ANKLE;   // exerciseProps.ts BOX_TOP: the box the stage draws
-  const swing = (u: number): Pick<Pose, 'rel' | 'poles'> => ({ rel: { Left: [0.06, -0.42 + 0.92 * u, -0.20 + 0.34 * u], Right: [-0.06, -0.42 + 0.92 * u, -0.20 + 0.34 * u] }, poles: bothDir(0.6, -0.2 + 0.4 * u, -0.6) });
+  // CLIP-FIX (2026-12-27, class A): the hands were keyed 6 cm INSIDE the shoulders (Left +0.06: toward the middle). In the dip the
+  // trunk is pitched over them, so the back-swung wrists sat in the belly (1 to 4 cm from the spine line). They swing 10 cm
+  // outside the shoulders at the bottom and come in to 2 cm outside overhead.
+  const swing = (u: number): Pick<Pose, 'rel' | 'poles'> => { const x = 0.10 - 0.08 * Math.max(0, u); return { rel: { Left: [-x, -0.42 + 0.92 * u, -0.20 + 0.34 * u], Right: [x, -0.42 + 0.92 * u, -0.20 + 0.34 * u] }, poles: bothDir(0.6, -0.2 + 0.4 * u, -0.6) }; };
   // `s` +1: the right foot up (on the box's left part, the body to its left); −1: crossed over, the left foot up on its right part
   const base = (s: 1 | -1) => {
     if (kind === 'front') return { up: [0.10, on, 0.32] as [number, number, number], down: [-0.12, ANKLE, -0.02] as [number, number, number], hx: 0, hz: 0.06 };
@@ -112,11 +121,16 @@ function pushOff(name: string, kind: 'front' | 'side' | 'cross'): Builder {
     const top = s > 0 ? 'Right' : 'Left', free = s > 0 ? 'Left' : 'Right', b = base(s);
     return { bones: { ...STAND, [`${free}UpLeg`]: [-72, 0, 0], [`${free}Leg`]: [92, 0, 0], [`${free}Foot`]: [10, 0, 0], [`${top}Foot`]: [30, 0, 0] } as Record<string, Deg3>, feet: { [top]: [b.up[0] + (hx - b.hx), b.up[1] + 0.20, b.up[2]] } as Pair, kneePoles: bothDir(0.1, 0, 1), ...swing(1), hipsY: 0.30, hipsX: hx, hipsZ: b.hz + 0.04 };
   };
-  if (kind !== 'cross') return (scene, sk) => run(scene, sk, name, 2.4, [at(setP(1, 0), 0, true), at(setP(1, 1), 0.45, true), at(air(1, base(1).hx), 0.8, true), at(setP(1, 1), 1.15, true), at(setP(1, 0), 1.8, true)], true);
-  return (scene, sk) => run(scene, sk, name, 4.4, [
+  // CLIP-FIX (2026-12-27, class B): between the dip (hands back) and the air (hands overhead) the half-way key was the straight
+  // mix of the two, which puts the wrists AT the shoulders: the arms folded up and flicked out again (hands 5.5 to 6.3 m/s in
+  // one frame). An arm swing is an arc: the half-way keys into and out of the air carry the hands in front of the chest.
+  const ARC: Pick<Pose, 'rel' | 'poles'> = { rel: { Left: [-0.06, -0.06, 0.46], Right: [0.06, -0.06, 0.46] }, poles: bothDir(0.6, 0, -0.6) };
+  const swung = (keys: ExKey[], dur: number, airs: number[]): ExKey[] => dense(keys, dur).map((k, i) => (airs.some((a) => i === 2 * a - 1 || i === 2 * a + 1) ? { ...k, ...ARC } : k));
+  if (kind !== 'cross') return (scene, sk) => loop(scene, sk, name, 2.4, swung([at(setP(1, 0), 0, true), at(setP(1, 1), 0.45, true), at(air(1, base(1).hx), 0.8, true), at(setP(1, 1), 1.15, true), at(setP(1, 0), 1.8, true)], 2.4, [2]), { pivot: true });
+  return (scene, sk) => loop(scene, sk, name, 4.4, swung([
     at(setP(1, 0), 0, true), at(setP(1, 1), 0.4, true), at(air(1, 0.45), 0.75), at(setP(-1, 1), 1.1, true), at(setP(-1, 0), 1.9, true),
     at(setP(-1, 1), 2.6, true), at(air(-1, 0.45), 2.95), at(setP(1, 1), 3.3, true), at(setP(1, 0), 4.0, true),
-  ], true);
+  ], 4.4, [2, 6]), { pivot: true });
 }
 
 /** ex_seated_calf_one — seated, the knees at right angles: ONE heel (the right) rises and lowers, a dumbbell on that knee,

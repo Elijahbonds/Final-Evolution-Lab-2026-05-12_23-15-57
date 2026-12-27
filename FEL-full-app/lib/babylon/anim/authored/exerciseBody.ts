@@ -195,10 +195,21 @@ function plankAct(scene: Scene, sk: Skeleton, name: string, base: Pose, act: Pla
       case 'leg': return { ...base, feet: { [o]: base.feet![o], [s]: [sx(s, 0.14), footY + (base === BEAR ? 0.24 : 0.30), footZ - 0.06] } as Pair, kneePoles: { [o]: base.kneePoles![o], [s]: [0, -1, -0.2] } as Pair };
       case 'reach': return { ...base, hands: { [o]: base.hands![o], [s]: [sx(s, 0.16), shoulderY, handZ + 0.48] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 0.3), -1, 0] } as Pair };
       case 'knee': return { ...base, bones: { ...base.bones, Hips: [((base.bones!.Hips as Deg3)[0]) - 6, 0, 0] }, feet: { [o]: base.feet![o], [s]: [sx(s, 0.30), handY + 0.20, footZ + (base === BEAR ? 0.30 : 0.62)] } as Pair, kneePoles: { [o]: base.kneePoles![o], [s]: [sx(s, 0.9), 0.2, 0.6] } as Pair };
-      case 'tap': return { ...base, hands: { [o]: base.hands![o], [s]: [sx(o, 0.10), shoulderY + 0.06, handZ - 0.08] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 1), 0, 0] } as Pair };
+      // CLIP-FIX (2026-12-27, class A): on the bear the trunk is level, so its chest faces the floor: a tapping hand keyed 6 cm
+      // ABOVE the shoulder line was inside the chest, and its elbow (pole straight out) lay along the spine. The bear's hand goes
+      // to the FRONT of the far shoulder (under it) and its elbow points down and out. The high plank's tap is unchanged.
+      case 'tap': return base === BEAR
+        ? { ...base, hands: { [o]: base.hands![o], [s]: [sx(o, 0.18), shoulderY - 0.14, handZ - 0.12] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 0.5), -1, 0] } as Pair }
+        : { ...base, hands: { [o]: base.hands![o], [s]: [sx(o, 0.10), shoulderY + 0.06, handZ - 0.08] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 1), 0, 0] } as Pair };
     }
   };
   const D = act === 'tap' ? 1.6 : 2.4, q = D / 4;
+  if (act === 'tap' && base === BEAR) {
+    // (the bear's tap, CLIP-FIX above) `run` carries a travelling hand 10 cm ABOVE both ends at the half-way key: under a level
+    // trunk that is up into the chest and the hanging head. The hand crosses LOW under the chest instead.
+    const under = (s: Side): Pose => ({ ...mix(base, move(s), 0.5), hands: { [other(s)]: base.hands![other(s)], [s]: [sx(s, 0.02), 0.24, handZ - 0.10] } as Pair, poles: move(s).poles });
+    return loop(scene, sk, name, D, [at(base, 0, true), at(under('Left'), q * 0.5), at(move('Left'), q, true), at(under('Left'), q * 1.5), at(base, 2 * q, true), at(under('Right'), q * 2.5), at(move('Right'), 3 * q, true), at(under('Right'), q * 3.5)], { pivot: true });
+  }
   return run(scene, sk, name, D, [at(base, 0, true), at(move('Left'), q, true), at(base, 2 * q, true), at(move('Right'), 3 * q, true)], true);
 }
 
