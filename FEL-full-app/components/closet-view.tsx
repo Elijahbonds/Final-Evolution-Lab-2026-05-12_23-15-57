@@ -232,11 +232,11 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   // look pass C3 (ui.closetSideways): read after mount (the feel panel lives in the browser)
   const [sideways, setSideways] = useState(false);
   useEffect(() => { setSideways(closetSidewaysOn()); }, []);
-  // Quality Phase 2 builder tabs (ui.closetBuilderTabs): off unless the Feel Panel turns it on.
+  // Quality Phase 2 builder tabs (ui.closetBuilderTabs): read after mount, as the feel panel lives in the browser.
   const [builderOn, setBuilderOn] = useState(false);
   const [builderTab, setBuilderTab] = useState<BuilderTabId | null>('body');
   useEffect(() => {
-    const sync = () => setBuilderOn(builderTabsOn());
+    const sync = () => setBuilderOn(builderTabsOn() && !bar);   // the new builder (art.builderBar) has its own tabs, and the finished faces live there
     sync();
     return subscribeFeel(sync);
   }, []);
@@ -768,6 +768,42 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   const selMirror = tab === 'parts' ? selectedPart?.mirror : tab === 'paint' ? selectedLayer?.mirror : undefined;
   const walkAt = walkthroughPlaces(sideways);
 
+  // The tools of the whole face: the scan, undo and redo, and the random look with its locks. lane/art-on: the ten builder tabs (ui.closetBuilderTabs) had lost them.
+  const faceTools = (
+    <>
+      {faceScan ? (
+        <>
+          <button onClick={() => setScanning(true)}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-400/10 py-2.5 text-sm font-bold text-cyan-300 transition hover:bg-cyan-400/20">
+            <Sparkles className="h-4 w-4" /> Scan My Face
+          </button>
+          <p className="-mt-3 text-[12px] leading-relaxed text-fel-white-50">Auto-build your avatar from your camera or a photo. Runs entirely in your browser — nothing is uploaded. You can fine-tune every option below afterwards.</p>
+        </>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-fel-wire-10 bg-white/[0.02] p-3">
+        <button type="button" onClick={() => setHist(undo)} disabled={!canUndo(hist)} aria-label="Undo" title="Undo (Ctrl+Z)"
+          className="flex items-center gap-1 rounded-lg bg-fel-wash-5 px-2.5 py-1.5 text-xs text-fel-white-80 transition hover:bg-fel-wash-10 disabled:opacity-30"><Undo2 className="h-3.5 w-3.5" /> Undo</button>
+        <button type="button" onClick={() => setHist(redo)} disabled={!canRedo(hist)} aria-label="Redo" title="Redo (Shift+Ctrl+Z)"
+          className="flex items-center gap-1 rounded-lg bg-fel-wash-5 px-2.5 py-1.5 text-xs text-fel-white-80 transition hover:bg-fel-wash-10 disabled:opacity-30"><Redo2 className="h-3.5 w-3.5" /> Redo</button>
+        <button type="button" onClick={roll} disabled={locks.length === RANDOM_SECTIONS.length}
+          className="flex min-h-11 items-center gap-1 rounded-lg bg-cyan-400/15 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-400/25 disabled:opacity-30"><Shuffle className="h-3.5 w-3.5" /> Randomise</button>
+        <div className="flex flex-wrap gap-1.5">
+          {RANDOM_SECTIONS.map((sec) => {
+            const on = locks.includes(sec);
+            return (
+              <button key={sec} type="button" title={`${on ? 'Locked' : 'Unlocked'}: ${RANDOM_SECTION_FIELDS[sec]}`} aria-pressed={on}
+                onClick={() => setLocks((l) => (on ? l.filter((x) => x !== sec) : [...l, sec]))}
+                className="flex items-center gap-1 rounded-full border px-2 py-1 text-[12px] capitalize transition"
+                style={{ borderColor: on ? '#FFD700' : 'rgba(255,255,255,0.12)', color: on ? '#FFD700' : 'rgba(255,255,255,0.6)' }}>
+                {on ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />} {sec}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+
   // CREATOR-PLAN phase 4d: THE STUDIO — a full-screen stage (the preview, its HUD, the history strip) and the editor
   // beside it (below it on a phone), one editor: every tab below is the Closet's, unchanged.
   return (
@@ -936,6 +972,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
           </div>
           )}
 
+          {builderOn && (builderTab === 'body' || builderTab === 'features') && <div className="mb-5 space-y-5">{faceTools}</div>}
           {builderOn && builderTab && (
             <BuilderPanel tab={builderTab} face={face} doc={doc} sliders={faceSliders}
               sketch={<div className="rounded-xl border border-fel-line bg-fel-surface py-3"><FacePreview face={face} accent={accent} /></div>}
@@ -991,36 +1028,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
               {/* the 2D sketch: where the face options without a 3D shape yet still show */}
               <div className="rounded-xl border border-fel-wire-10 bg-white/[0.02] py-3"><FacePreview face={face} accent={accent} /></div>
-              {faceScan ? (
-                <>
-                  <button onClick={() => setScanning(true)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/40 bg-cyan-400/10 py-2.5 text-sm font-bold text-cyan-300 transition hover:bg-cyan-400/20">
-                    <Sparkles className="h-4 w-4" /> Scan My Face
-                  </button>
-                  <p className="-mt-3 text-[12px] leading-relaxed text-fel-white-50">Auto-build your avatar from your camera or a photo. Runs entirely in your browser — nothing is uploaded. You can fine-tune every option below afterwards.</p>
-                </>
-              ) : null}
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-fel-wire-10 bg-white/[0.02] p-3">
-                <button type="button" onClick={() => setHist(undo)} disabled={!canUndo(hist)} aria-label="Undo" title="Undo (Ctrl+Z)"
-                  className="flex items-center gap-1 rounded-lg bg-fel-wash-5 px-2.5 py-1.5 text-xs text-fel-white-80 transition hover:bg-fel-wash-10 disabled:opacity-30"><Undo2 className="h-3.5 w-3.5" /> Undo</button>
-                <button type="button" onClick={() => setHist(redo)} disabled={!canRedo(hist)} aria-label="Redo" title="Redo (Shift+Ctrl+Z)"
-                  className="flex items-center gap-1 rounded-lg bg-fel-wash-5 px-2.5 py-1.5 text-xs text-fel-white-80 transition hover:bg-fel-wash-10 disabled:opacity-30"><Redo2 className="h-3.5 w-3.5" /> Redo</button>
-                <button type="button" onClick={roll} disabled={locks.length === RANDOM_SECTIONS.length}
-                  className="flex min-h-11 items-center gap-1 rounded-lg bg-cyan-400/15 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-400/25 disabled:opacity-30"><Shuffle className="h-3.5 w-3.5" /> Randomise</button>
-                <div className="flex flex-wrap gap-1.5">
-                  {RANDOM_SECTIONS.map((sec) => {
-                    const on = locks.includes(sec);
-                    return (
-                      <button key={sec} type="button" title={`${on ? 'Locked' : 'Unlocked'}: ${RANDOM_SECTION_FIELDS[sec]}`} aria-pressed={on}
-                        onClick={() => setLocks((l) => (on ? l.filter((x) => x !== sec) : [...l, sec]))}
-                        className="flex items-center gap-1 rounded-full border px-2 py-1 text-[12px] capitalize transition"
-                        style={{ borderColor: on ? '#FFD700' : 'rgba(255,255,255,0.12)', color: on ? '#FFD700' : 'rgba(255,255,255,0.6)' }}>
-                        {on ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />} {sec}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              {faceTools}
               <Group title={`Body — ${slot.label || 'this character'}`}>
                 <BodyControls body={slot.body} frame={slot.frame ?? null} scanOwned={scanOwned} numbersSaved={consent.saveLookNumbers && adult}
                   onBody={(b) => setSlot((s) => ({ ...s, body: b }))}
