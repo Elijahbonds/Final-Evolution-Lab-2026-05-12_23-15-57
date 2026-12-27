@@ -3165,10 +3165,21 @@ Each answer below is the owner's own words from the card, carried out as its own
   story fact from approved text and lists 13 gaps the owner has not written (the creatures' looks, the Stillwarden's history, who
   Stonebanner is, the attack names).
 
-## The courts' own floors, a darker Night Rooftop, and a gym for the Dunk Contest (decision card, 2026-12-26; carried out on `lane/court-look`)
+## 2026-12-26: rim landing, courts, a second Dunk Contest place, three lifts, faces and arms
 
-- **"Should each basketball court get its own floor color, and should Night Rooftop get darker?"** The floors look too alike today. →
-  **"Yes to both"**. The owner sees pictures before anything switches on, so the knobs ship 0.
-- **"Should the Dunk Contest get a dark, packed indoor gym with a bright spotlight on the rim?"** → **"Yes, as a second place"**: players
-  pick the beach or the gym; the beach stays the one it opens with. The owner sees it before it goes on.
-- `assumption:` Venice keeps its blue floor (the coordinator's brief).
+Given on question cards and in chat.
+
+- **Coming off a rim hang: "Turned to the court".** `anim.hangTurn` goes to 1 together with `anim.rigExtras` and `hoops.madeBallClear`.
+- **Courts: "Yes to both".** Each basketball court gets its own floor colour, and Night Rooftop gets darker. Pictures to the owner before
+  either is switched on.
+- **Dunk Contest: "Yes, as a second place".** A dark, packed indoor gym with a bright spotlight on the rim, picked beside the beach. The
+  beach stays the one it opens with. The owner sees it before it goes on.
+- **Which muscles light up (as a coach), all three changes:** squat, the glutes are a main muscle beside the quads; Romanian deadlift, more
+  glutes and no calves; push-up, more triceps beside the chest. In `scripts/library/coachMuscles.ts`, applied to the data files (154 entries).
+  `assumption:` split, single-leg and hack squats count as squats; sissy squats, quad rehab, jumps and mobility flows are left alone.
+- **"Let's fix the faces and the arms"** (the new players). Same two people, only better. Before and after pictures from the real game to
+  the owner; the bodies stay switched off until then.
+- **"Yes the monster designs are good."** The Downpour, Drizzle, Gust and Storm Skitter. Designs only: each is shown in a real fight before
+  it is switched on.
+- The courts and the gym above are built on `lane/court-look` behind `court.ownFloor`, `court.rooftopNight` and `dunk.gym`, all 0. `assumption:`
+  Venice keeps its blue floor.

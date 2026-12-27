@@ -41,6 +41,8 @@ import { AdventureRadial } from '@/components/adventure/AdventureRadial';
 // look pass C2 (story.titleCard): the READY screen as a title card, the controls one tap away; the picker's silhouette cards
 import { StoryTitleCard } from '@/components/adventure/StoryTitleCard';
 import { storyTitleCardOn } from '@/lib/babylon/adventure/story/titleCard';
+import { combatBarsOn, combatCutinsOn, combatEnergyOn, combatLockHudOn, resetCombatSlice2ServerFlags, setCombatFeelServerFlag, setCombatSlice2ServerFlags } from '@/lib/babylon/adventure/combat/barsTuning';
+import { AdventureCombatBars, AdventureComboBadge } from '@/components/games/adventure-combat-bars';
 
 const MODE_KEY = 'adventure';
 /** The route's name, as app/play/adventure/page.tsx titles it: the story mode's own name, the owner's (card v14, 2026-12-03). */
@@ -48,7 +50,7 @@ export const ADVENTURE_TITLE = STORY_NAMES.mode;
 
 type Gate = 'checking' | 'pick' | 'ready';
 
-export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn: boolean; cloudSave?: boolean }) {
+export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = false, combatBars = false, combatReact = false, combatLockHud = false, combatEnergy = false, combatCutins = false, combatKoBurst = false }: { signedIn: boolean; cloudSave?: boolean; combatFeel?: boolean; combatBars?: boolean; combatReact?: boolean; combatLockHud?: boolean; combatEnergy?: boolean; combatCutins?: boolean; combatKoBurst?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const busRef = useRef<InputBus | null>(null);
   const mountedRef = useRef(false);
@@ -69,6 +71,8 @@ export function AdventureStoryStage({ signedIn, cloudSave = false }: { signedIn:
   // look pass C2: read after mount (the feel panel lives in the browser), before the picker or the READY screen can show
   const [titleCard, setTitleCard] = useState(false);
   useEffect(() => { setTitleCard(storyTitleCardOn()); }, []);
+  useEffect(() => { setCombatFeelServerFlag(combatFeel); return () => setCombatFeelServerFlag(false); }, [combatFeel]);
+  useEffect(() => { setCombatSlice2ServerFlags({ combatBars, combatReact, combatLockHud, combatEnergy, combatCutins, combatKoBurst }); return () => resetCombatSlice2ServerFlags(); }, [combatBars, combatReact, combatLockHud, combatEnergy, combatCutins, combatKoBurst]);
 
   useEffect(() => { try { setTouch(window.matchMedia('(pointer: coarse)').matches); } catch { setTouch(false); } }, []);
 
@@ -269,9 +273,35 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
           <BossBar name={hud.bossName} hp={hud.bossHp} hpMax={hud.bossHpMax} phases={hud.bossPhases} phase={hud.bossPhase} />
         </div>
       )}
+      {combatLockHudOn() && typeof hud.combo === 'number' && typeof hud.comboDecay === 'number' && (
+        <AdventureComboBadge count={hud.combo} decay01={hud.comboDecay} />
+      )}
+      {combatCutinsOn() && s('cutinBanner') && (
+        <div className="pointer-events-none absolute inset-x-0 top-14 z-20 flex justify-center" data-testid="adventure-cutin-banner">
+          <span className="rounded bg-slate-950/85 px-4 py-1 text-sm font-black tracking-widest text-teal-200 ring-1 ring-teal-300/80">{s('cutinBanner')}</span>
+        </div>
+      )}
+      {hud.cutinHideBars !== true && (
       <div className="pointer-events-none absolute right-3 top-3 z-10 w-56 space-y-1" style={{ right: 'max(0.75rem, env(safe-area-inset-right))' }} data-testid="adventure-hud">
-        {/* lane/combat-hud (combat.bars2): the same HEART / STAMINA / SPELL drawn as the shared fight bars; 0 = the meters, as before */}
-        {combatBars2On('adventure') ? <>
+        {/* FEL Quality Phase 3 Slice 2 (fel.combat.bars): clear combat bars wrapper; 0 = exact pre-Slice-2 HUD */}
+        {combatBarsOn() ? (
+          <AdventureCombatBars
+            hp={n('hp')}
+            hpMax={n('hpMax')}
+            stamina={typeof hud.stamina === 'number' ? (hud.stamina as number) : 100}
+            staminaMax={typeof hud.staminaMax === 'number' ? (hud.staminaMax as number) : 100}
+            energy={n('energy')}
+            energyMax={n('energyMax')}
+            special={n('special')}
+            drive={typeof hud.drive === 'number' ? (hud.drive as number) : 0}
+            energyOn={combatEnergyOn()}
+            lockHp={typeof hud.lockHp === 'number' ? (hud.lockHp as number) : null}
+            lockHpMax={typeof hud.lockHpMax === 'number' ? (hud.lockHpMax as number) : null}
+            lockKind={s('lockKind')}
+            lockPart={s('lockPart')}
+            finisherReady={hud.finisherReady === true}
+          />
+        ) : combatBars2On('adventure') ? <>
         <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('hp')} max={n('hpMax')} tone="you" px={FIGHT_BAR_PX.health} label="HEART" figure={`${n('hp')}/${n('hpMax')}`} title="Heart" />
         <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('energy')} max={n('energyMax')} tone="info" px={FIGHT_BAR_PX.energy} label="STAMINA" figure={n('energy')} title="Stamina" />
         <FightBar labelWidth="4.7em" figureWidth="3.6em" value={n('special')} max={100} tone="power" px={FIGHT_BAR_PX.energy} label="SPELL" figure={`${n('special')}%`} glow={n('special') >= 100} title={n('special') >= 100 ? 'Spell full: a super is ready' : 'Spell'} />
@@ -284,8 +314,9 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
           <Meter label="BOND" fill={bar(n('fusion'), 100)} color="#a78bfa" text={n('fused') > 0 ? `FUSED ${n('fused')}s · Tier ${n('tier')}` : `${n('fusion')}% · Tier ${n('tier')}`} />
         )}
         <p className="text-[12px] text-fel-white-70">{`SPELL SLOT ${n('slot')}${s('spell') ? ` · ${s('spell')}` : ''}${s('partner') ? ` · PARTNER ${s('partner')!.toUpperCase()}` : ''}`}</p>
-        {s('lock') && <p className="text-[12px] font-bold text-[#e6fbff]">◎ {s('lock')}</p>}
+        {!combatBarsOn() && s('lock') && <p className="text-[12px] font-bold text-[#e6fbff]">◎ {s('lock')}</p>}
       </div>
+      )}
     </>
   );
 }

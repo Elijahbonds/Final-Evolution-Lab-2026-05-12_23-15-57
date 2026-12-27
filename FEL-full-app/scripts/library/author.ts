@@ -30,6 +30,7 @@
 
 import path from 'node:path';
 import { rmSync, readdirSync } from 'node:fs';
+import { coachMuscles } from './coachMuscles';
 import { clipKeyFor } from '../../lib/library/demo';
 import { MODIFIERS, ruleFailures } from '../../lib/library/modifiers';
 import { nameKey, slugify } from '../../lib/library/search/text';
@@ -56,7 +57,7 @@ function entryOf(f: Family, v: Variant, batch: number): LibraryExercise {
   const cues = v.cues ?? (v.cue ? [v.cue, ...f.cues.filter((c) => c !== v.cue)].slice(0, 3) : [...f.cues]);
   const faults = [...(v.faults ?? []), ...f.faults].slice(0, 4);
   const equipment = v.equipment ?? f.equipment;
-  return {
+  return coachMuscles({
     id, slug: id, name: v.name, aliases: v.aliases ?? [], family: f.family, variation: v.v,
     pattern: v.pattern ?? f.pattern, plane: v.plane ?? f.plane, laterality: v.laterality ?? f.laterality, category: f.category, level: v.level,
     equipment: [...equipment], primaryMuscles: v.primary ?? f.primary, secondaryMuscles: v.secondary ?? f.secondary,
@@ -70,7 +71,7 @@ function entryOf(f: Family, v: Variant, batch: number): LibraryExercise {
     demo: { clipKey: v.clip ?? (v.pattern ? clipKeyFor(v.pattern, f.family) : f.clip ?? clipKeyFor(f.pattern, f.family)), videoUrl: null, imageRef: null },
     source: { kind: 'authored', ref: `${f.block}/${f.family}/${v.v}`, url: null, licence: AUTHORED_LICENCE },
     review: { status: 'draft', reviewer: null, batch: `authored-b${batch}-${f.block}` },
-  };
+  });
 }
 
 /**

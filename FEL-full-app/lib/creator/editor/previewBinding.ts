@@ -38,6 +38,8 @@ export interface PreviewBinding {
   proportions: AvatarSpec;
   /** The kit body the draft wears (Body → Body Type). The preview respawns when it changes. */
   bodyType: BodyType;
+  /** the player picked the hair style (doc.hair.picked) */
+  hairPicked?: boolean;
 }
 
 /** A row's value, or the default the screen is already showing for it. */

@@ -1481,7 +1481,13 @@ export const DunkMode: ModeDefinition = (() => {
    *  rebound and the wall run once its prop stands on it (parkedPanes) — nobody kicks off a bus they cannot see. */
   function parkCornerProps(ctx: ModeContext): void {
     const scene = ctx.scene;
-    if (ride.kind === 'bleachers') return;   // the gym's (court/HoopsGym.ts) are built, not downloaded: they stand from the first dunk (load())
+    if (ride.kind === 'bleachers') {   // owner 2026-12-26: the gym (dunk.gym): folded bleachers where the bus parks, wall pads where the tent stands; after dunk 1, as on the beach
+      ([['bleachers', 0, 6.4], ['pads', 1, 4.2]] as const).forEach(([kind, i, longM]) => {
+        const r = buildGymProp(scene, kind); parkOnPane(r, panes[i], longM); sideProps.push(r); parkedPanes.push(panes[i]);
+        r.freezeWorldMatrix(); for (const m of r.getChildMeshes()) m.freezeWorldMatrix();
+      });
+      return;
+    }
     // ORBIT parks a SPACE SHUTTLE where every other court parks the hoopbus (owner, 2026-09-18: "make the bus a space shuttle
     // in the space one", then his own Meshy export: "swap that shuttle in for the other one" — baked to 6.4 m by scripts/meshy/bake-prop.py)
     const rideKey = ride.kind === 'shuttle' ? 'shuttle' : 'hoopbus';
@@ -1758,12 +1764,6 @@ export const DunkMode: ModeDefinition = (() => {
       void readSeasonLane().then((lane) => { seasonLane = lane; console.info(`[DUNK-SEASON] lane ${lane} — specials ${specialOpen(lane) ? 'OPEN' : 'LOCKED'}`); ctx.setHud({ specials: lane === 'guest' ? null : specialOpen(lane) ? 'PRO' : 'LOCKED' }); });   // TRY-AGE-PLACEHOLDER-1: a guest is shown no pass chip
       console.info(skyTier ? `[DUNK-SKY] ${skyTier.tag} over the lane (underside ${SKY.underY} m)` : '[DUNK-SKY] nothing over this lane');
       ride = cornerRideFor(ctx.location);
-      if (ride.kind === 'bleachers') {   // owner 2026-12-26: the gym (dunk.gym) — folded bleachers where the bus parks, wall pads where the tent stands
-        ([['bleachers', 0, 6.4], ['pads', 1, 4.2]] as const).forEach(([kind, i, longM]) => {
-          const r = buildGymProp(ctx.scene, kind); parkOnPane(r, panes[i], longM); sideProps.push(r); parkedPanes.push(panes[i]);
-          r.freezeWorldMatrix(); for (const m of r.getChildMeshes()) m.freezeWorldMatrix();
-        });
-      }
       if (ride.kind === 'shuttle') {   // ORBIT's other corner (owner, 2026-09-18: "replace the red tent with a space station")
         // built, not downloaded: it stands from the first dunk (the shuttle across the other corner comes with the contest set)
         const st = buildSpaceStation(ctx.scene); parkOnPane(st, panes[1], 5.0); sideProps.push(st); parkedPanes.push(panes[1]);
