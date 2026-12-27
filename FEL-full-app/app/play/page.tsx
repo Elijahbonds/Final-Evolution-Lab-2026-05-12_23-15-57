@@ -35,13 +35,19 @@ import { sanctuaryDoorOn, SANCTUARY_HREF } from '@/lib/sanctuary/door';
 // LANTERNSIDE (owner card 2026-12-08, pick 4: a City chip on Play once /play/city is measured on a phone; lane/city-c2, city.playChip)
 import { cityPlayChipOn } from '@/lib/adventure/city/cityUi';
 import { CITY_ROUTE } from '@/lib/adventure/city/cityLinks';
+import { GuestPlayShelf } from '@/components/shell/guest-play-shelf';
+import { isP7First60On } from '@/lib/ui/phase7/switches';
 
 export const dynamic = 'force-dynamic';
 
 /** PLAY — every game, on a shelf, grouped into families. */
 export default async function PlayPage() {
   const session = await getServerSession(authOptions);
-  if (!session) redirect(loginPath('/play'));
+  const p7First60 = isP7First60On();
+  if (!session) {
+    if (p7First60) return <GuestPlayShelf />;
+    redirect(loginPath('/play'));
+  }
   const me = (session.user as { id?: string } | undefined)?.id;
   const todayCard = me ? await todayCardFor(prisma, me) : null;
   const homebrewRow = await homebrewRowFor(me);
@@ -77,7 +83,7 @@ export default async function PlayPage() {
       <PlayShelf />
       <HomebrewShelfRow show={homebrewRow} />
       <VenueStrip />
-      <div className="mt-10 empty:mt-0"><SeasonPassTrack /></div>
+      {!p7First60 && <div className="mt-10 empty:mt-0"><SeasonPassTrack /></div>}
       {/* the doors that used to crowd the top: every one is still here, as quiet chips */}
       {/* LOOK-SCREENS A3 (ui.compactAppHeader): on a phone the doors are a two-column grid (they wrapped in ragged rows); wider, the
           grid steps aside (display: contents) and they flow in the hero's row as before */}
@@ -97,6 +103,7 @@ export default async function PlayPage() {
         </CompactDoors>
       </div>
       <DoorsRow tab="play" />
+      {p7First60 && <div data-testid="p7-season-pass-below" className="mt-10 empty:mt-0"><SeasonPassTrack /></div>}
     </TabPage>
   );
 }

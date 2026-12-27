@@ -20,6 +20,8 @@ import { Dumbbell, Gamepad2, UserRound } from 'lucide-react';
 import { PALETTE } from '@/lib/design/palette';
 import { COLOR } from '@/lib/design/tokens';
 import { t } from '@/lib/i18n';
+import { isP7MeAndShopOn, isP7PurpleGlassOn } from '@/lib/ui/phase7/switches';
+import { p7GlassProps } from '@/lib/ui/phase7/readableFloor';
 import { TYPE } from '@/lib/design/type';
 
 export interface TabDef {
@@ -96,6 +98,8 @@ export function TabBar({ variant = 'bar' }: { variant?: 'bar' | 'inline' } = {})
   const items = TABS.map((t) => {
     const on = active?.id === t.id;
     const Icon = t.icon;
+    const tabLabel = t.id === 'profile' && isP7MeAndShopOn() ? 'Me' : t.label;
+    const p7ActiveClass = on && isP7PurpleGlassOn() ? ' p7-glass-tab-active' : '';
     return (
       <li key={t.id} className={variant === 'bar' ? 'flex-1' : ''}>
         <Link
@@ -104,8 +108,8 @@ export function TabBar({ variant = 'bar' }: { variant?: 'bar' | 'inline' } = {})
           className={
             variant === 'bar'
               ? `fel-press group relative flex min-h-14 flex-col items-center justify-center gap-1 px-4 pt-2
-                 pb-[max(0.5rem,env(safe-area-inset-bottom))]`
-              : 'fel-press group relative flex min-h-10 items-center gap-2 rounded-full px-4 py-1.5'
+                 pb-[max(0.5rem,env(safe-area-inset-bottom))]${p7ActiveClass}`
+              : `fel-press group relative flex min-h-10 items-center gap-2 rounded-full px-4 py-1.5${p7ActiveClass}`
           }
           style={{ color: on ? COLOR.cyan : COLOR.textDim }}
         >
@@ -126,7 +130,7 @@ export function TabBar({ variant = 'bar' }: { variant?: 'bar' | 'inline' } = {})
           />
           <Icon className={`relative ${variant === 'bar' ? 'mt-1 h-[20px] w-[20px]' : 'h-[18px] w-[18px]'}`} strokeWidth={on ? 2.4 : 2} />
           <span className={`relative ${TYPE.label} `}>
-            {t.label}
+            {tabLabel}
           </span>
         </Link>
       </li>
@@ -135,7 +139,7 @@ export function TabBar({ variant = 'bar' }: { variant?: 'bar' | 'inline' } = {})
 
   if (variant === 'inline') {
     return (
-      <nav aria-label={t('shell.nav.main')}>
+      <nav {...p7GlassProps()} aria-label={t('shell.nav.main')}>
         <ul className="flex items-center gap-1">{items}</ul>
       </nav>
     );
@@ -149,7 +153,7 @@ export function TabBar({ variant = 'bar' }: { variant?: 'bar' | 'inline' } = {})
     <div className="fel-bar fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-fel-bg/90 backdrop-blur-xl md:hidden">
       <div data-tabbar-strip />
       <nav aria-label={t('shell.nav.main')}>
-        <ul className="mx-auto flex max-w-md items-stretch justify-around">{items}</ul>
+        <ul {...p7GlassProps()} className={`${isP7PurpleGlassOn() ? 'p7-glass-shell ' : ''}mx-auto flex max-w-md items-stretch justify-around`}>{items}</ul>
       </nav>
     </div>
   );

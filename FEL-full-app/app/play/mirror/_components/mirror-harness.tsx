@@ -1,4 +1,5 @@
 'use client';
+import { p7ReadableProps } from '@/lib/ui/phase7/readableFloor';
 
 // Neuro-Mechanic Mirror (v1) harness.
 //
@@ -1045,7 +1046,7 @@ export function MirrorHarness({
   const showFrameBudget = process.env.NODE_ENV !== 'production';
 
   return (
-    <div className="relative min-h-screen bg-fel-bg text-white">
+    <div {...p7ReadableProps('mirror', '/play/mirror')} className="relative min-h-screen bg-fel-bg text-white">
       {/* One wash of colour behind the stage, so the page has a light source instead of being a flat black sheet. */}
       <div
         aria-hidden
@@ -2073,7 +2074,7 @@ function FadeLines({ lines }: { lines: readonly string[] }) {
 /** A number worth reading from a distance, with the quiet label under it. */
 function Figure({ label, value, accent }: { label: string; value: string; accent?: string }) {
   return (
-    <div>
+    <div {...p7ReadableProps('mirror', '/play/mirror')}>
       <p className="fel-heading text-[24px] font-black leading-none" style={{ color: accent ?? '#FFFFFF' }}>{value}</p>
       <p className="mt-1.5 font-mono text-[12px] uppercase tracking-[0.16em] text-fel-white-50">{label}</p>
     </div>

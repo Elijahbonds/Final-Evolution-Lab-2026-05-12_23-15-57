@@ -1,4 +1,5 @@
 'use client';
+import { p7CurrencyUnit } from '@/lib/ui/phase7/plainWords';
 
 /**
  * components/story-map.tsx
@@ -529,7 +530,7 @@ function NodeRow({
           <span className="mt-1 flex items-center gap-3 text-[12px] tabular-nums text-slate-400">
             {/* HOTFIX (2026-09-24): "Target 1,000" had no unit and a boss is now a win — the server says the goal */}
             <span>{node.goal}</span>
-            <span className="text-cyan-400/80">+{node.rewardLC} LC</span>
+            <span className="text-cyan-400/80">+{node.rewardLC} {p7CurrencyUnit()}</span>
             {node.badge ? (
               <span className="text-amber-400/80">{node.badge.name}</span>
             ) : null}

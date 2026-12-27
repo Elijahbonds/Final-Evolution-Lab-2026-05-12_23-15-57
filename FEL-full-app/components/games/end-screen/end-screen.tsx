@@ -19,7 +19,9 @@
 // action row and its focus grid; `sideCards` (lane/knowledge-feed's card) render under the rewards — any element inside
 // marked `data-end-focus="<id>"` is reachable by pad and keyboard.
 
-import { cardOverlapFixes } from '@/lib/ui/firstRun';   // look-screens A3: the title's balanced wrap
+import { cardOverlapFixes } from '@/lib/ui/firstRun';
+import { isP7ClearResultsEmptyOn } from '@/lib/ui/phase7/switches';
+import { phase7ModeAllowed } from '@/lib/ui/phase7/guard';   // look-screens A3: the title's balanced wrap
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -160,6 +162,7 @@ function NextTeaser({ pick, focused, onPress }: { pick: NextPick; focused: boole
 
 export function EndScreen(props: EndScreenProps) {
   const depth = cardDepth();
+  const p7Clear = isP7ClearResultsEmptyOn() && phase7ModeAllowed(props.mode);
   const {
     mode, run, headline, won, proofLine, arenaRefused, recap: answer, coins, storyNodeId, storyReward, storyRefused,
     mpResult, challengeResult, arenaResult, carnivalRun, signatureRun, share, onReplay, onNavigate, extraActions, sideCards,
@@ -661,11 +664,11 @@ export function EndScreen(props: EndScreenProps) {
           </div>
 
           {/* ── 4. WHAT'S NEXT — always on screen, Play again focused ── */}
-          <footer data-end-actions className="border-t border-fel-wire-10 bg-black/45 p-[0.7em] md:px-[1.4em]" onClick={(e) => e.stopPropagation()}>
+          <footer data-end-actions data-fel-p7-clear={p7Clear ? '1' : undefined} className="border-t border-fel-wire-10 bg-black/45 p-[0.7em] md:px-[1.4em]" onClick={(e) => e.stopPropagation()}>
             <div className="flex flex-col gap-[0.6em] md:flex-row md:items-stretch">
               <button
                 type="button"
-                data-end-focus="primary"
+                data-end-focus="primary" data-p7-primary-next={p7Clear ? '1' : undefined}
                 data-focused={focusId === 'primary'}
                 onClick={guard(primary.act)}
                 className={`${btnBase} min-h-[2.6em] shrink-0 px-[1.4em] text-[1.15em] md:min-w-[11em] [@media(max-height:500px)]:min-h-[2.1em] ${primary.gold ? 'bg-[#FFD700] text-black data-[focused=true]:ring-white' : 'bg-[#00E5FF] text-black shadow-[0_0_30px_rgba(0,229,255,0.45)] data-[focused=true]:ring-white'}`}
@@ -675,7 +678,7 @@ export function EndScreen(props: EndScreenProps) {
               </button>
               {showTeaser && pick && <NextTeaser pick={pick} focused={focusId === 'next'} onPress={guard(() => onNavigate(pick.href))} />}
             </div>
-            <div className="mt-[0.6em] flex flex-wrap items-center gap-[0.5em]">
+            <div data-p7-secondary-action={p7Clear ? '1' : undefined} className="mt-[0.6em] flex flex-wrap items-center gap-[0.5em]">
               {/* lane/city-c2: a game opened from the city shows its way back by name, beside the door it was opened from (the B
                   button already went there: exitHrefFor's city branch); Venice's and the coast's buttons give way to it */}
               {city && cityButton && (
