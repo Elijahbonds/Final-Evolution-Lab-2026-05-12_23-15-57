@@ -17,7 +17,7 @@ import { makeTexture } from './texture';
 /** The hall's paint. The wood is a dark walnut: the ball is orange, and on a pale maple it goes missing. */
 export const GYM_PAINT = {
   wood: '#54321e', grain: '#2f1a0e', key: '#16304f', apron: '#101a2b', line: '#f4efe4',
-  round: '#14151b', wall: '#12151d', rail: '#6e4818', ceiling: '#08090c', truss: '#3a3f4c', step: '#14161d', board: '#23283a',
+  round: '#14151b', wall: '#121826', rail: '#6e4818', ceiling: '#08090c', truss: '#3a3f4c', step: '#14161d', board: '#23283a',
 } as const;
 /** The painted crowd: people per metre of bench, metres one texture spans, and how much of their own colour shows with the house lights down
  *  (front row -> back row). */
@@ -138,7 +138,7 @@ export function buildHoopsGym(scene: Scene, root: TransformNode, plan: GymPlan =
     // the plane's face looks down −z: pitch its top back, then turn it to the court
     sheet.rotationQuaternion = null; sheet.rotation.set(Math.atan2(deep, rise), yaw + Math.PI, 0); sheet.position.copyFrom(c); people.push(sheet);
   }
-  const sm = new PBRMaterial('hoops_gym_shell_m', scene); sm.albedoColor = Color3.White(); sm.metallic = 0; sm.roughness = 0.95; sm.environmentIntensity = 0.3; sm.directIntensity = 0.2; mats.push(sm);
+  const sm = new PBRMaterial('hoops_gym_shell_m', scene); sm.albedoColor = Color3.White(); sm.metallic = 0; sm.roughness = 0.95; sm.environmentIntensity = 0.16; sm.directIntensity = 0.13; mats.push(sm);
   const shell = T.done('hoops_gym_shell', sm, holder);
   const ct = makeTexture(scene, 'hoops_gym_crowd_tex', 1024, 512, (g) => paintCrowdStand(g as unknown as Parameters<typeof paintCrowdStand>[0], 1024, 512, { rows: plan.stands[0].rows, accent: '#ffb347', seed: 31, perRow: Math.round(GYM_CROWD.spanM * GYM_CROWD.perM), bg: '#14161d' }));
   const cm = new StandardMaterial('hoops_gym_crowd_m', scene); cm.disableLighting = true; cm.specularColor = Color3.Black(); cm.emissiveColor = Color3.White(); mats.push(cm);

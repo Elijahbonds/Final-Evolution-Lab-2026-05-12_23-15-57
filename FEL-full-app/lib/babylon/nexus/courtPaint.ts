@@ -34,10 +34,10 @@ export interface CourtPaint {
 export type OwnFloorCourt = Exclude<CourtLocationId, 'venice'>;
 
 export const COURT_PAINT: Readonly<Record<OwnFloorCourt, CourtPaint>> = {
-  blossom: { floor: '#965a6a', key: '#4a2242', line: '#fff4ea', apron: '#4a2242', kerb: '#e2cdd0' },
-  orbit: { floor: '#251a5c', key: '#6458ac', line: '#eef4ff', apron: '#17123a', kerb: '#8f94b8' },
-  canopy: { floor: '#37592a', key: '#47301a', line: '#fbf3cf', apron: '#233a1b', kerb: '#8d8468' },
-  rooftop: { floor: '#323036', key: '#5c1f2c', line: '#ffd45e', apron: '#17171c', kerb: '#4a4a55' },
+  blossom: { floor: '#8b5262', key: '#4a2242', line: '#fff4ea', apron: '#4a2242', kerb: '#e2cdd0' },
+  orbit: { floor: '#1a1160', key: '#54489a', line: '#eef4ff', apron: '#100b34', kerb: '#8f94b8' },
+  canopy: { floor: '#2a451f', key: '#4e341c', line: '#fbf3cf', apron: '#1a2d14', kerb: '#8d8468' },
+  rooftop: { floor: '#2d2b31', key: '#5c1f2c', line: '#ffd45e', apron: '#17171c', kerb: '#4a4a55' },
 };
 
 /** Pure: a place's paint, or null (Venice, an unknown place, the knob off). */

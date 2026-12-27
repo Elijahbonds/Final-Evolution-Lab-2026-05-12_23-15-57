@@ -216,7 +216,7 @@ for (const place of (process.env.LOCATIONS ?? 'rooftop').split(',')) for (const 
     // SNAP=1: a picture of the page every 1.5 s of wall time while it loads and plays (what did the black-screen watchdog see?)
     let snapN = 0; const snap = process.env.SNAP === '1' ? setInterval(() => { void p.screenshot({ path: `${OUT}/${name}-snap-${String(snapN++).padStart(2, '0')}.png` }).catch(() => {}); }, 1500) : null;
     const all: Record<string, unknown> = { place, mode: MODE, profile: prof, feel: process.env.FEEL ?? '{}', control: DARK ? 'dark' : null };
-    for (const stop of ['start', 'dusk'] as const) {
+    for (const stop of (process.env.STOPS === 'start' ? ['start'] : ['start', 'dusk']) as ('start' | 'dusk')[]) {   // STOPS=start: the first picture only
       await until('!!(window.__freeze === true || window.__err)', 900000, 'never reached the stop');
       const err = await p.evaluate(() => (window as any).__err); if (err) throw new Error(String(err));
       const r = await p.evaluate(`${MEASURE}(${DARK}, null, ${LOOK})`) as { url: string; m: Record<string, any> };
