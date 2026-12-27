@@ -13,7 +13,7 @@ session" links all read it). Until then every live route and the page are 404s a
 where an adult client alone chose video and it was ticked to start with.
 
 - A session starts with **no video**. The coach receives the stick figure, the rep count, the form flags and voice.
-- Video is sent only after **both** the coach and the client press "Agree to video", each on their own screen,
+- Video is sent only after **both** the coach and the client press "Turn on video", each on their own screen,
   **during the session**. There is no choice in the lobby and nothing is remembered between sessions.
 - **Either can stop it at any moment** ("Stop video"). The client's phone takes the camera off the link inside that
   same call and ends the track; the coach's page stops drawing the picture.
@@ -25,7 +25,7 @@ where an adult client alone chose video and it was ticked to start with.
 - **Group sessions never carry athlete video** (owner, 2026-12-26: group sessions are station circuits for 3 to 8
   athletes, graded reps only, with the coach's live voice for adults). This agreement is between two people, one coach
   and one client. It does not extend to a group: no athlete's camera picture is sent to the coach or to another athlete
-  in a group session, whoever agrees, and a group session has no "Agree to video" control. The group build must not
+  in a group session, whoever agrees, and a group session has no "Turn on video" control. The group build must not
   reuse `LiveVideoSender` or `LiveLink.setVideo`. A group that wanted video would be a new owner decision, not a
   setting.
 - The camera track for the link **is not made** until both have agreed. Until then the camera is read on the phone for
@@ -40,7 +40,7 @@ Where it lives: the rule is `lib/coach/live/videoConsent.ts` (pure); the track's
 | Where | Words |
 |---|---|
 | State line, both screens | "Video: on" / "Video: off", then "You: yes" / "You: no", then "Coach: yes" / "Coach: no" (the client's screen) or "Client: yes" / "Client: no" (the coach's) |
-| The button, both screens | "Agree to video" / "Stop video" |
+| The button, both screens | "Turn on video" / "Stop video". **Owner, 2026-12-26: "Change the button to 'Turn on video'"** (it was "Agree to video"). Pressing it is still only that person's yes: video starts when both have pressed |
 | Under the button | "Video starts when you both agree. Either of you can stop it at any time." |
 | Lobby, adults only, both screens | "Video is off unless you both turn it on during the session." |
 | Coach's lobby, changed | "You will see your client's movement as a stick figure, a live rep count and form flags, and you can talk." (it said "your client's camera with their pose drawn over it") |
@@ -57,7 +57,7 @@ browser's peer connection, not on two real devices. That run is the owner's chec
 The coach store's booked 1-on-1 call (`/session/[bookingId]`, `components/coach-store/call/room.tsx`, adults only, behind
 the coach store switch, off) was a second place where coach and client met on video. It **opened both cameras at Join
 and sent them at once**. It now uses the same rule, the same code and the same words: Join opens the microphone only;
-each person presses "Agree to video" during the call; a camera is opened only when both have; either stops it at once;
+each person presses "Turn on video" during the call; a camera is opened only when both have; either stops it at once;
 screen sharing is offered only while both agree. In this room both people send their camera once agreed (it was a
 two-way video call), where in the coach's live session only the client does.
 

@@ -133,7 +133,7 @@ describe('the state is visible to both', () => {
 
   it('the words are the short list the owner is asked to approve', () => {
     expect(VIDEO_WORDS).toEqual({
-      on: 'Video: on', off: 'Video: off', agree: 'Agree to video', stop: 'Stop video',
+      on: 'Video: on', off: 'Video: off', agree: 'Turn on video', stop: 'Stop video',
       you: 'You', coach: 'Coach', client: 'Client', yes: 'yes', no: 'no',
       hint: 'Video starts when you both agree. Either of you can stop it at any time.',
       lobby: 'Video is off unless you both turn it on during the session.',

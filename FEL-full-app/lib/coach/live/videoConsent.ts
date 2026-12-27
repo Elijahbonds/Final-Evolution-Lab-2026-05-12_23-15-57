@@ -75,7 +75,7 @@ export function videoChoiceOffered(s: VideoConsent): boolean {
 export const VIDEO_WORDS = {
   on: 'Video: on',
   off: 'Video: off',
-  agree: 'Agree to video',
+  agree: 'Turn on video',
   stop: 'Stop video',
   you: 'You',
   coach: 'Coach',
