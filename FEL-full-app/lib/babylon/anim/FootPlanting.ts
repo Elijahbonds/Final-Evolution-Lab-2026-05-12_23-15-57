@@ -171,6 +171,31 @@ const seatedBodies = new WeakSet<Skeleton>();
 /** A mode that seats this body in a vehicle (a cockpit, a kart) marks it: its feet hold no pin until unmarked. */
 export function setPlantingSeated(skeleton: Skeleton, seated: boolean): void { if (seated) seatedBodies.add(skeleton); else seatedBodies.delete(skeleton); }
 
+/**
+ * LIBRARY (2026-12-27, owner: "Yes make both fixes.."): A LEG WHOSE KNEE IS ON THE FLOOR IS NOT STOOD ON, feel knob
+ * `anim.plantDownOff` (SHIPS 0: off until the owner has seen game modes before and after).
+ * Contact is read from ankle height and speed alone, so a kneeling or lying body's ankle (2.6 to 8.7 cm up in the library's 55
+ * floor flows) reads as a planted foot: the layer pins the leg where it was laid and drags it up to the drift limit as the flow
+ * slides it to the next position (stage: push-up T 1.49 m, dog-spider-inchworm 0.74, kneeling reach rock 0.53).
+ * The rule is PER LEG and read off the rig: the knee joint under PLANT_DOWN_KNEE_AT over the root. A lunge's front leg (knee
+ * up) is still planted while its rear leg (knee down) is not. A standing, squatting or lunging leg never gets there (lowest
+ * planted knee: squat 0.38 m, deep squat rock 0.32, reverse lunge 0.32).
+ * ONLY A BODY THAT ASKS: measured over all 259 non-library authored clips on both kit bodies, any rig-read "down" rule also
+ * changes 8 to 12 signed-off game clips (karate knockdown / floor hold / get-up, the keeper's dive and rise, the free-run
+ * slide, skate bail, the tackled fall, the splits celebration). So the rule applies only to a body marked with
+ * setPlantingFloorAware (the exercise library's stage marks its athlete); every other body is untouched with the knob on.
+ * Such a leg is treated as AIRBORNE for the layer, exactly as a seated body's (P5): a pin it holds is let go through the
+ * release, and none is taken.
+ */
+export const PLANT_DOWN_OFF_ON = 0;
+/** knee joint height over the root (m) under which that leg is lying or kneeling (a kneeling knee joint: 0.05 to 0.11) */
+export const PLANT_DOWN_KNEE_AT = 0.16;
+const floorAwareBodies = new WeakSet<Skeleton>();
+/** A stage whose body lies and kneels (the exercise library) marks it: with `anim.plantDownOff` on, a leg whose knee is down is not planted. */
+export function setPlantingFloorAware(skeleton: Skeleton, on: boolean): void { if (on) floorAwareBodies.add(skeleton); else floorAwareBodies.delete(skeleton); }
+/** The rule itself (pure): is this leg lying or kneeling? */
+export function legIsDown(kneeHeight: number, kneeAt: number = PLANT_DOWN_KNEE_AT): boolean { return kneeHeight < kneeAt; }
+
 /** MOVEMENT POLISH (2026-10-06): a root moving vertically faster than this (m/s) is in the air — a jump, a drop — and holds no pin. A
  *  walking body's root does not bob (the clips carry the bob below it); steps and ramps move it well under this. */
 export const AIRBORNE_VY = 1.2;
@@ -301,6 +326,8 @@ export function mountFootPlanting(scene: Scene, skinned: AbstractMesh, skeleton:
     const releaseSec = feel('anim.plantReleaseSec', PLANT_RELEASE_SEC);
     const replantEase = feel('anim.plantReplantEase', PLANT_REPLANT_EASE_ON) >= 0.5;
     frameNo++;
+    // (LIBRARY: read once a frame, and only for a body that asked; every other body does no work here)
+    const floorAware = floorAwareBodies.has(skeleton) && feel('anim.plantDownOff', PLANT_DOWN_OFF_ON) >= 0.5;
     for (let li = 0; li < legs.length; li++) {
       const leg = legs[li];
       leg.ankle.computeWorldMatrix(true);
@@ -316,7 +343,8 @@ export function mountFootPlanting(scene: Scene, skinned: AbstractMesh, skeleton:
       // let go only at the drift limit (Free Run's take-off at 6 m/s: the trailing foot dragged back, then caught up 34 cm/frame² in a
       // frame on a hard jump, 25 with this, _movement-probe). The root rising or falling faster than AIRBORNE_VY lifts every pin (with the release fade).
       // (P5: a body its mode has seated is airborne for this layer — no pin is taken, a held one is let go)
-      const flying = (seatedBodies.has(skeleton) && feel('anim.plantSeatedOff', PLANT_SEATED_OFF_ON) >= 0.5) || (!!pr && Math.abs(rootPos.y - pr.y) / dt > AIRBORNE_VY);
+      const flying = (seatedBodies.has(skeleton) && feel('anim.plantSeatedOff', PLANT_SEATED_OFF_ON) >= 0.5) || (!!pr && Math.abs(rootPos.y - pr.y) / dt > AIRBORNE_VY)
+        || (floorAware && (leg.knee.computeWorldMatrix(true), legIsDown(leg.knee.getAbsolutePosition().y - rootPos.y)));
       leg.prevClip = pc ?? new Vector3(); leg.prevClip.copyFrom(ankle); leg.prevRoot = pr ?? new Vector3(); leg.prevRoot.copyFrom(rootPos);
       if (jumped) { debug[leg.side === 'Left' ? 'left' : 'right'] = { planted: false, pin: { x: ankle.x, y: ankle.y, z: ankle.z } }; leg.fadeLeft = 0; leg.claimPin = null; leg.engage = 0; leg.relLeft = 0; continue; }   // a teleport: nothing to hold
       const key = leg.side === 'Left' ? 'left' : 'right';

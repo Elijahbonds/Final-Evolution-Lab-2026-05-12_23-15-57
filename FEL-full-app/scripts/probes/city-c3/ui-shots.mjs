@@ -28,6 +28,12 @@ const VIEWS = {
   'svc-office': { view: 'cityflags', q: 'spot=dl.coachoffice', walk: 'dl.coachoffice', card: '[data-testid="city-service-open"]' },
   'svc-callboard': { view: 'city', q: 'spot=xr.board', walk: 'xr.board', card: '[data-testid="city-service-open"]' },
   'svc-inkstand': { view: 'city', q: 'spot=xr.inkstand', walk: 'xr.inkstand', card: '[data-testid="city-service-open"]' },
+  // owner 2026-12-26 ("Show 'Opens soon'"): doors to closed rooms. The Print Shop's pages are all closed (a card with no button);
+  // the Hall of Banners has one closed page and one open one; soon-press-enter presses Enter and must go nowhere (rec.nav null).
+  'soon-press': { view: 'city', q: 'spot=mk.press', walk: 'mk.press', card: '[data-testid="city-door-soon"]' },
+  'soon-press-enter': { view: 'city', q: 'spot=mk.press', walk: 'mk.press', card: '[data-testid="city-door-soon"]', press: 'Enter' },
+  'soon-inkstand': { view: 'city', q: 'spot=xr.inkstand', walk: 'xr.inkstand', card: '[data-testid="city-door-soon"]' },
+  'soon-bazaar': { view: 'city', q: 'spot=mk.bazaar', walk: 'mk.bazaar', card: '[data-testid="city-door-soon"]' },
   'svc-open': { view: 'city', q: 'spot=mk.bazaar', walk: 'mk.bazaar', card: '[data-testid="city-service-open"]', click: '[data-testid="city-service-open"]' },
   'svc-off': { view: 'city', q: 'spot=mk.bazaar', feel: { 'city.services': 0 }, walk: 'dark.mk.bazaar', card: '[data-testid="city-arch"]' },
   'map-services': { view: 'city', q: 'at=market', key: 'm', card: '[data-testid^="city-map-service-"]' },
@@ -80,8 +86,10 @@ for (const name of viewArg.split(',')) for (const prof of profArg.split(',')) {
     }
     await page.waitForSelector(V.card, { state: 'visible', timeout: 120000 });
     if (V.click) { await page.click(V.click); await page.waitForTimeout(800); }
+    if (V.press) { await page.keyboard.press(V.press); await page.waitForTimeout(800); }
     await page.waitForTimeout(700);
     rec.state = await page.evaluate(() => window.__CITY__?.state?.() ?? null);
+    rec.soon = await page.evaluate(() => [...document.querySelectorAll('[data-testid="city-door-soon"]')].map((p) => p.textContent.trim()));
     rec.links = await page.evaluate(() => [...document.querySelectorAll('a[data-testid], button[data-testid]')].map((a) => ({ id: a.getAttribute('data-testid'), href: a.getAttribute('href'), text: a.textContent.trim().slice(0, 60) })).slice(0, 30));
     rec.nav = await page.evaluate(() => window.__nav ?? null);
     rec.chip = await page.evaluate(() => { const a = document.querySelector('[data-testid="city-back-chip"]'); return a ? { href: a.getAttribute('href'), text: a.textContent.trim() } : null; });

@@ -36,12 +36,14 @@ export function PoseStage({ stream, showVideo, latest, flagUntil, aspect, label 
   const [vAspect, setVAspect] = useState<number | null>(null);
 
   useEffect(() => {
-    if (video.current && video.current.srcObject !== stream) video.current.srcObject = stream;
+    // The picture element holds the stream only while video is to be shown (both agreed, owner 2026-12-26).
+    const forVideo = showVideo ? stream : null;
+    if (video.current && video.current.srcObject !== forVideo) video.current.srcObject = forVideo;
     if (audio.current && audio.current.srcObject !== stream) {
       audio.current.srcObject = stream;
       void audio.current.play().catch(() => { /* autoplay: the Start tap is the gesture */ });
     }
-  }, [stream]);
+  }, [stream, showVideo]);
 
   useEffect(() => {
     let raf = 0;

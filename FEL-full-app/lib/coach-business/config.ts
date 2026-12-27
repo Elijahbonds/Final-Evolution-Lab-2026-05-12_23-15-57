@@ -19,13 +19,16 @@
 // The 5% revenue share is the owner's decision (2026-10-25), so it is a constant here, not an env read. So is Stripe's
 // card rate, which the buyer's processing fee is sized to (fees.ts saleSplit): one place, no scattered literals.
 
+import { COACH_FEE_BPS } from '@/lib/fees';
+
 function envOn(env: NodeJS.ProcessEnv, name: string): boolean {
   const v = (env[name] ?? '').trim().toLowerCase();
   return v === '1' || v === 'true' || v === 'on' || v === 'yes';
 }
 
-/** FEL's share of a coach's sale through Stripe Connect, in basis points (owner, 2026-10-25: 5%). */
-export const CONNECT_FEE_BPS = 500;
+/** FEL's share of a Coach Free coach's sale through Stripe Connect, in basis points (owner, 2026-10-25: 5%). The number
+ *  itself lives in lib/fees.ts COACH_FEE_BPS, the one table every coach-income path reads (owner, 2026-12-26). */
+export const CONNECT_FEE_BPS = COACH_FEE_BPS.free;
 
 /**
  * Stripe's processing fee on a card charge, which the BUYER covers (owner, 2026-10-25: "5% + Stripe fee on top").
@@ -64,7 +67,7 @@ export const STRIPE_CARD_FEE_FIXED_CENTS = 30;
 /** (new, MONEY) FEL's share in bps for a Free coach while PLATFORM_FEE_BPS_FREE is unset: today's 5%. */
 export const PLATFORM_FEE_BPS_FREE_DEFAULT = CONNECT_FEE_BPS;
 /** (MONEY, TUNED 2026-10-27: 500 → 0, owner "0% on Pro") FEL's share in bps for a Pro coach while PLATFORM_FEE_BPS_PRO is unset. */
-export const PLATFORM_FEE_BPS_PRO_DEFAULT = 0;
+export const PLATFORM_FEE_BPS_PRO_DEFAULT = COACH_FEE_BPS.pro;
 /** (new, MONEY) No monthly cap while PLATFORM_FEE_CAP_CENTS_MONTHLY is unset: today. */
 export const PLATFORM_FEE_CAP_CENTS_MONTHLY_DEFAULT: number | null = null;
 /** (MONEY, TUNED 2026-10-27: false → true, owner "refund in full") A refund returns the processing fee while

@@ -176,7 +176,9 @@
 }
 /* A full-bleed layer's own zoom must not scale its negative insets: they are set
  * on the card's box, which `zoom` multiplies — so undo it there. */
+/* QUALITY-PLAN phase 3: the in-game kit's sheet (the pause, [data-hud-sheet]) is a third such layer. */
 [data-fel-console] > div:has(> canvas) > [data-fel-fullbleed],
+[data-fel-console] > div:has(> canvas) > [data-hud-sheet],
 [data-fel-console] > div:has(> canvas) > button.inset-0 {
   position: absolute !important;
   top: calc(-1 * var(--fel-frame-t) / var(--fel-hud-zoom, 1)) !important;

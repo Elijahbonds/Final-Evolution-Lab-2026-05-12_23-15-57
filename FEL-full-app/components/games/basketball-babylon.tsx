@@ -17,7 +17,7 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { oneVOneDeckOverrides } from '@/lib/babylon/ui/touch2k';   // lane/touch-2k: the deck's labels follow the play
 import { hnode } from './hud-format';
-import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudPlate, HudText, ScoreValue, Scorebug, hudColor, type HudTone } from './tv-hud';
+import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudPlate, HudText, HudTopBar, ScoreValue, Scorebug, hudColor, type HudTone } from './tv-hud';
 import { HoopsShotMeter } from './hoops-shot-meter';
 import { HoopsShotClock } from './hoops-shot-clock';   // lane/hoops-shot-core: ELITE's shot clock on the scorebug
 import { MicCaption, MicToggle } from './mic-caption';   // THE MIC (2026-09-24): what the court's MC just said, and the switch for the voice
@@ -139,7 +139,7 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
       {/* TV HUD (A9.13, lane/hud-hoops): the 1v1's readouts on the shared system — same keys, same gates, same slots. */}
       <HudFrame>
       {/* HUD bezel */}
-      <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-3">
+      <HudTopBar align="center">
         <Scorebug>
           <ScoreValue value={hnode(hud.score, 0)} size="stat" />
           <HudText size="stat" alpha={HUD_TEXT_ALPHA.faint}>–</HudText>
@@ -160,7 +160,7 @@ export default function BasketballBabylon({ onEnd }: GameProps) {
             </HudPlate>
           )}
         </span>
-      </div>
+      </HudTopBar>
 
       {/* hoops-p08: the call stays at a third of the stage — on an upright phone (under 640 px) it heads the bottom stack instead, where the
           MC's line cannot sit on it (measured: the 3v3's taller stack reached it) */}

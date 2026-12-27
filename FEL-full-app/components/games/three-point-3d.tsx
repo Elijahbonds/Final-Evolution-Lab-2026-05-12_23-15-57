@@ -424,7 +424,7 @@ export default function ThreePoint3D(props: GameProps) {
   return (
     <div
       ref={canvasRef}
-      className="relative mx-auto w-full overflow-hidden rounded-xl border border-white/5 shadow-[0_0_60px_rgba(255,215,0,0.06)]"
+      className="relative mx-auto w-full overflow-hidden rounded-xl border border-fel-wire-5 shadow-[0_0_60px_rgba(255,215,0,0.06)]"
       style={{ aspectRatio: orient === 'portrait' ? '3 / 4' : '16 / 9', maxWidth: orient === 'portrait' ? 560 : 960, background: MAP.fogColor }}
       onClick={() => canvasRef.current?.focus()}
     >
@@ -450,10 +450,10 @@ export default function ThreePoint3D(props: GameProps) {
           <div className="absolute top-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1">
             <div className="flex items-center gap-5 px-5 py-1.5 rounded-xl" style={{ background: 'rgba(5,5,8,0.75)', backdropFilter: 'blur(12px)', border: '1px solid rgba(255,215,0,0.25)' }}>
               <span className="text-2xl font-bold text-[#FFD700]">{hud.pts}</span>
-              <span className="text-[12px] text-white/60 font-mono">PTS · RACK {Math.min(hud.rack + 1, RACKS)}/{RACKS}</span>
+              <span className="text-[12px] text-fel-white-60 font-mono">PTS · RACK {Math.min(hud.rack + 1, RACKS)}/{RACKS}</span>
               <span className="text-sm font-mono text-[#00E5FF]">{Math.ceil(hud.timeLeft)}s</span>
             </div>
-            <div className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-white/70" style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            <div className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-fel-white-70" style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}>
               <span style={{ color: hud.prqColor }}>{hud.prqLabel}</span>
               <span style={{ color: '#C99BF7' }}>CAM {hud.camRig.toUpperCase()}</span>
               {hud.streak > 1 && <span style={{ color: '#00FF9D' }}>{hud.streak} STREAK</span>}
@@ -472,7 +472,7 @@ export default function ThreePoint3D(props: GameProps) {
           {hud.phase === 'shoot' && (
             <div className="absolute left-1/2 bottom-20 -translate-x-1/2 w-64">
               <div className="mx-auto mb-2 w-fit rounded px-3 py-1 text-center text-xs font-mono text-white" style={{ background: '#0a0a14', border: '1px solid rgba(255,255,255,0.18)' }}>RELEASE AT THE TOP</div>
-              <div className="relative h-3 rounded bg-black/60 overflow-hidden">
+              <div className="relative h-3 rounded bg-fel-backdrop-60 overflow-hidden">
                 <div className="absolute inset-y-0 bg-[#00FF9D]/30" style={{ left: `${(SHOT_TARGET - sweet) * 100}%`, width: `${sweet * 200}%` }} />
                 <div className="absolute inset-y-0 w-0.5 bg-[#FFD700]" style={{ left: `${SHOT_TARGET * 100}%` }} />
                 <div className="h-full rounded" style={{ width: `${hud.bar * 100}%`, background: Math.abs(hud.bar - SHOT_TARGET) < sweet ? '#00FF9D' : '#00E5FF' }} />
@@ -481,7 +481,7 @@ export default function ThreePoint3D(props: GameProps) {
           )}
 
           {prompt && (
-            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs font-mono text-white/90 px-4 py-1.5 rounded-lg" style={{ background: 'rgba(5,5,8,0.85)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)' }}>
+            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-xs font-mono text-fel-white-90 px-4 py-1.5 rounded-lg" style={{ background: 'rgba(5,5,8,0.85)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)' }}>
               {prompt}
             </div>
           )}
@@ -494,7 +494,7 @@ export default function ThreePoint3D(props: GameProps) {
 
           {/* Touch control */}
           <div className="absolute bottom-3 right-3 flex gap-2 pointer-events-auto !hidden">
-            <button onClick={() => shoot()} className="h-11 w-16 rounded-full border border-[#FFD700]/60 bg-black/50 text-xs font-bold text-[#FFD700]">SHOOT</button>
+            <button onClick={() => shoot()} className="h-11 w-16 rounded-full border border-[#FFD700]/60 bg-fel-backdrop-50 text-xs font-bold text-[#FFD700]">SHOOT</button>
           </div>
         </div>
       )}
@@ -502,14 +502,14 @@ export default function ThreePoint3D(props: GameProps) {
       {/* M7-QA1 §4: Controls overlay */}
       {showControls && bindings && (
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 rounded-xl px-6 py-4 text-center pointer-events-none" style={{ background: 'rgba(5,5,5,0.92)', border: '1px solid rgba(255,255,255,0.15)' }}>
-          <div className="text-sm font-bold text-white/80 mb-3">CONTROLS</div>
+          <div className="text-sm font-bold text-fel-white-80 mb-3">CONTROLS</div>
           {(device.current === 'touch' ? bindings.touch : bindings.desktop).map((b) => (
             <div key={b.key} className="flex justify-between gap-6 text-xs mb-1">
               <span className="text-[#00E5FF] font-mono">{b.key}</span>
-              <span className="text-white/70">{b.label}</span>
+              <span className="text-fel-white-70">{b.label}</span>
             </div>
           ))}
-          <div className="text-[12px] text-white/50 mt-2">Press any key to dismiss</div>
+          <div className="text-[12px] text-fel-white-50 mt-2">Press any key to dismiss</div>
         </div>
       )}
 

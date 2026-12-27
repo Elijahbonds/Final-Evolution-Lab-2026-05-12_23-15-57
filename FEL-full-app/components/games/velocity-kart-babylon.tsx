@@ -23,7 +23,7 @@ import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode, hnum } from './hud-format';
 import { RaceCourseMap, THREAT_POS, THREAT_ARROW } from './race-course-map';
-import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudPlate, HudText, ScoreValue, hudLineStep, hudLineTrim, type HudTone, HUD_LINE_PAD } from './tv-hud';
+import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudLine, HudMeter, HudPlate, HudText, ScoreValue, hudLineStep, hudLineTrim, type HudTone, HUD_LINE_PAD, HudTopBar } from './tv-hud';
 import { gameResultFromSession } from '@/lib/sessions/gameResultFromSession';
 
 type Hud = Record<string, HudValue>;
@@ -97,12 +97,12 @@ export default function VelocityKartBabylon({ onEnd }: GameProps) {
   const tapStart = useCallback(() => emit({ t: 'button', btn: 'START', pressed: true }), [emit]);
 
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
 
       {/* TV HUD (A9.13, lane/vis-race phase 2): every readout on the shared system — same keys, same gates, same slots. */}
       <HudFrame>
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between px-4 py-3">
+      <HudTopBar>
         <HudPlate className="px-3 py-1.5">
           <HudText as="div" size="caption" alpha={0.6}>KM/H</HudText>
           <ScoreValue value={hnode(hud.speed, 0)} tone="score" pop={false} />
@@ -131,7 +131,7 @@ export default function VelocityKartBabylon({ onEnd }: GameProps) {
           {/* ITEMS (2026-09-18): what the last balloon gave you; A fires it */}
           <HudText as="div" size="value" className="mt-1" tone={KART_ITEM_TONE[String(hud.itemKind ?? '')] ?? 'text'} alpha={KART_ITEM_TONE[String(hud.itemKind ?? '')] ? 1 : HUD_TEXT_ALPHA.faint} style={{ fontWeight: 800 }}>{hud.item ? String(hud.item) : 'NO ITEM'}</HudText>
         </HudPlate>
-      </div>
+      </HudTopBar>
 
       {/* IMPROVE (2026-10-06) #2: the shield's seconds and the slipstream's charge, under the item box */}
       <div className="absolute right-3 top-[5.5rem] flex flex-col items-end gap-1">

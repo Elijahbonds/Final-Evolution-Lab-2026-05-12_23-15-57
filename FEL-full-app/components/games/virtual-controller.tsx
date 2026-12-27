@@ -394,7 +394,7 @@ export function VirtualController({ scheme }: { scheme: VCScheme }) {
         type="button"
         onClick={() => setVisible(true)}
         aria-label="Show controller"
-        className="pointer-events-auto fixed bottom-4 right-4 z-[45] flex h-12 w-12 items-center justify-center rounded-2xl border border-[#00E5FF]/40 bg-black/70 text-[#00E5FF] backdrop-blur-md transition hover:border-[#00E5FF] hover:shadow-[0_0_22px_rgba(0,229,255,0.55)]"
+        className="pointer-events-auto fixed bottom-4 right-4 z-[45] flex h-12 w-12 items-center justify-center rounded-2xl border border-[#00E5FF]/40 bg-fel-backdrop-70 text-[#00E5FF] backdrop-blur-md transition hover:border-[#00E5FF] hover:shadow-[0_0_22px_rgba(0,229,255,0.55)]"
         style={{ boxShadow: '0 6px 16px rgba(0,0,0,0.5), inset 0 1px 3px rgba(255,255,255,0.08)' }}
       >
         <Gamepad2 className="h-5 w-5" />
@@ -419,7 +419,7 @@ export function VirtualController({ scheme }: { scheme: VCScheme }) {
           data-vc-tap
           className="group pointer-events-auto -my-2 flex min-h-11 items-center"
         >
-          <span className="flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 py-1 text-[12px] font-semibold uppercase tracking-wider text-white/75 backdrop-blur-md transition group-hover:border-[#00E5FF]/50 group-hover:text-[#00E5FF]">
+          <span className="flex items-center gap-1.5 rounded-full border border-fel-wire-15 bg-fel-backdrop-60 px-3 py-1 text-[12px] font-semibold uppercase tracking-wider text-fel-white-75 backdrop-blur-md transition group-hover:border-[#00E5FF]/50 group-hover:text-[#00E5FF]">
             <Info className="h-3 w-3" /> Controls
           </span>
         </button>
@@ -430,7 +430,7 @@ export function VirtualController({ scheme }: { scheme: VCScheme }) {
           data-vc-tap
           className="group pointer-events-auto -my-2 -mr-2 flex h-11 w-11 items-center justify-center"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white/60 backdrop-blur-md transition group-hover:border-white/40 group-hover:text-white">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full border border-fel-wire-15 bg-fel-backdrop-60 text-fel-white-60 backdrop-blur-md transition group-hover:border-white/40 group-hover:text-white">
             <X className="h-3.5 w-3.5" />
           </span>
         </button>
@@ -444,7 +444,7 @@ export function VirtualController({ scheme }: { scheme: VCScheme }) {
             exit={{ opacity: 0, y: 8 }}
             className="pointer-events-none relative mx-auto mb-1.5 max-w-md px-4"
           >
-            <div className="pointer-events-auto rounded-xl border border-[#00E5FF]/25 bg-black/80 px-3.5 py-2 text-center font-mono text-[12px] leading-snug text-white/80 backdrop-blur-md" style={{ boxShadow: '0 0 24px rgba(0,229,255,0.12)' }}>
+            <div className="pointer-events-auto rounded-xl border border-[#00E5FF]/25 bg-fel-backdrop-80 px-3.5 py-2 text-center font-mono text-[12px] leading-snug text-fel-white-80 backdrop-blur-md" style={{ boxShadow: '0 0 24px rgba(0,229,255,0.12)' }}>
               {scheme.hint}
             </div>
           </motion.div>
