@@ -25,7 +25,7 @@ import {
   BALL_RADIUS_M,
   HIPS_LIFT_M,
   kneeShareM,
-  clampJointTwist,
+  clampJointTwist, twistOf,
   computeFloorDipLift,
   decomposeSwingTwist,
   handBallPenetrationM,
@@ -213,7 +213,14 @@ describe('Quality Phase 2 #12 — clean rigging, ball-in-hand, floor-dip clamp &
   });
 
   // lane/art-on: lifting a landing out of the floor took the crouch away (12 cm of dip drew as 0.6): past 6 cm the knees take it
-  it('a body that goes down through the floor bends its knees: the hips rise 6 cm at most, the feet stand on the floor and the hands stay', async () => {
+  it('reads a twist without garbage exactly as the clamp does', () => {
+    for (let i = 0; i < 400; i++) {
+      const r = (k: number) => Math.sin(i * 12.9898 + k * 78.233) * 3, unrest = Quaternion.RotationYawPitchRoll(r(1), r(2), r(3)), q = Quaternion.RotationYawPitchRoll(r(4), r(5), r(6)), axis = new Vector3(r(7), r(8), r(9)).normalize();
+      expect(twistOf(unrest, q, axis)).toBeCloseTo(clampJointTwist(unrest.multiply(q), axis, 1).rawTwistRad, 6);
+    }
+  });
+
+  it('a body that goes down through the floor bends its knees: the hips rise 6 cm at most, the feet stand on the floor and the hands go up with the hips', async () => {
     expect([0.03, HIPS_LIFT_M, 0.12, 0.25].map((l) => +kneeShareM(l, 0.95).toFixed(3))).toEqual([0, 0, 0.06, 0.19]);
     expect([0.6, 0.525, 0.45, 0.2].map((h) => +kneeShareM(0.16, h).toFixed(3))).toEqual([0.1, 0.05, 0, 0]);   // a fall is lifted whole
     const engine = new NullEngine(), scene = new Scene(engine);
@@ -228,7 +235,7 @@ describe('Quality Phase 2 #12 — clean rigging, ball-in-hand, floor-dip clamp &
       expect(h.lastLiftM).toBeGreaterThan(0.1);
       expect(stand - at('Hips').y).toBeCloseTo(0.12 - HIPS_LIFT_M, 2);
       expect(Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map((n) => at(n).y)) - h.soleOffsetM).toBeCloseTo(0, 2); expect(at('LeftFoot').y).toBeGreaterThan(low);
-      expect(at('LeftHand').y).toBeCloseTo(hand, 2);
+      expect(at('LeftHand').y).toBeCloseTo(hand - 0.12 + HIPS_LIFT_M, 2);   // the hips' 6 cm over the clip, not the whole 12
     }
     put(stand); h.step();
     expect(Math.abs(Quaternion.Dot(boneNode(skeleton, 'LeftUpLeg')!.rotationQuaternion!, thigh))).toBeGreaterThan(0.99999);   // standing again: straight legs, as the pose has them

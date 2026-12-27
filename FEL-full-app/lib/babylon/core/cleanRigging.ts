@@ -125,6 +125,14 @@ export function clampJointTwist(
   };
 }
 
+/** clampJointTwist's `rawTwistRad` alone, for a joint resting at `unrest` inverted: no garbage (this runs for every joint of every body on every frame). */
+export function twistOf(unrest: Quaternion, q: Quaternion, axis: Vector3): number {
+  const x = unrest.w * q.x + unrest.x * q.w + unrest.y * q.z - unrest.z * q.y, y = unrest.w * q.y - unrest.x * q.z + unrest.y * q.w + unrest.z * q.x;
+  const z = unrest.w * q.z + unrest.x * q.y - unrest.y * q.x + unrest.z * q.w, w = unrest.w * q.w - unrest.x * q.x - unrest.y * q.y - unrest.z * q.z;
+  const d = x * axis.x + y * axis.y + z * axis.z; if (Math.hypot(d, w) < 1e-6 * Math.hypot(x, y, z, w)) return 0;
+  return 2 * (w < 0 ? Math.atan2(-d, -w) : Math.atan2(d, w));
+}
+
 export interface CleanRiggingHandle {
   readonly floorY: number;
   readonly soleOffsetM: number;
@@ -217,14 +225,15 @@ export function mountCleanRigging(
 
   // lane/art-on: a clip may write a forearm and not the wrist (the jab, the guard). What this guard left there is taken back first, or the wrist
   // would turn on, a little more every frame.
-  const legs = sinkRig(skeleton, root);
-  const inOrder: TransformNode[] = [];   // every joint a hand or a foot hangs on, a parent before its child
-  for (const end of legs ? [...legs.legs.map((l) => l.ankle), ...legs.arms.map((x) => x.hand)] : []) {
+  // (the knees' share is the legs' alone: the hands come down with the hips, nearer to where the clip has them, and no arm is solved for it)
+  const rig = sinkRig(skeleton, root), legs = rig ? { ...rig, arms: [] } : null;
+  const inOrder: TransformNode[] = [];   // every joint a foot hangs on, a parent before its child
+  for (const end of legs ? legs.legs.map((l) => l.ankle) : []) {
     const up: TransformNode[] = [];
     for (let n: TransformNode | null = end; n && n !== hipsNode; n = n.parent as TransformNode | null) up.unshift(n);
     for (const n of up) if (!inOrder.includes(n)) inOrder.push(n);
   }
-  const touched = [...new Set([...joints.flatMap((j) => (j.below ? [j.node, j.below] : [j.node])), ...(legs ? [...legs.legs.flatMap((l) => [l.hip, l.knee, l.ankle]), ...legs.arms.flatMap((a) => [a.shoulder, a.elbow, a.hand])] : [])])].map((node) => ({ node, was: new Quaternion(), left: new Quaternion(NaN, NaN, NaN, NaN) }));
+  const touched = [...new Set([...joints.flatMap((j) => (j.below ? [j.node, j.below] : [j.node])), ...(legs ? legs.legs.flatMap((l) => [l.hip, l.knee, l.ankle]) : [])])].map((node) => ({ node, was: new Quaternion(), left: new Quaternion(NaN, NaN, NaN, NaN) }));
 
   const rootY0 = root.getAbsolutePosition().y;
   let liftedTo = NaN, liftedBy = 0;   // lane/art-on: the last lift, taken back when no clip wrote the hips since (it would stay on for good)
@@ -243,6 +252,7 @@ export function mountCleanRigging(
       for (const j of joints) {
         const rq = j.node.rotationQuaternion;
         if (!rq) continue;
+        if (Math.abs(twistOf(j.unrest, rq, j.axis)) <= j.maxTwistRad) continue;
         const out = clampJointTwist(j.unrest.multiply(rq), j.axis, j.maxTwistRad);
         if (out.clamped) {
           j.rest.multiplyToRef(out.result, rq);
@@ -283,8 +293,8 @@ export function mountCleanRigging(
           const from = hipsNode.position.y;
           hipsNode.position.y += deltaY; hipsNode.computeWorldMatrix(true);
           const up = hipsNode.getAbsolutePosition().y, knees = legs ? kneeShareM(liftM, up - floorY) : 0;
-          if (legs && knees > 1e-3) { for (const n of inOrder) n.computeWorldMatrix(true);   // (the solver reads where the feet and hands are: up here, not where they were)
-            sinkHipsKeepFeet(legs, up - knees - root.getAbsolutePosition().y, 0, -10); }   // the feet and the hands stay where the lift put them
+          if (legs && knees > 1e-3) { for (const n of inOrder) n.computeWorldMatrix(true);   // (the solver reads where the feet are: up here, not where they were)
+            sinkHipsKeepFeet(legs, up - knees - root.getAbsolutePosition().y, 0, -10); }   // the feet stay where the lift put them
           liftedTo = hipsNode.position.y; liftedBy = liftedTo - from;
         }
       }
