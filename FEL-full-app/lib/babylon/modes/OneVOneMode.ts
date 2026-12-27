@@ -1027,7 +1027,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   /** …and the touches while it is there: the iron's rattle and the ring's spring, the glass's thud. */
   function rimTouches(): void {
     for (const t of arc.takeTouches()) {
-      if (t.on === 'glass') { const gk = glassKissSound(); const rn = rimNetFeel?.apply('backboard') ?? null; SoundKit.play(gk.name, rn ? { ...gk.opts, volume: rn.glassThudVolume } : gk.opts); console.info(`[1V1-RIM] glass kiss`); }   // hoops-items + phase4 #23
+      if (t.on === 'glass') { const gk = glassKissSound(); SoundKit.play(gk.name, gk.opts); rimNetFeel?.apply('backboard'); console.info(`[1V1-RIM] glass kiss`); }   // hoops-items + phase4 #23
       else { const rn = rimNetFeel?.apply(activeRimPlayKind) ?? null; if (!rn || rn.allowIronSound) SoundKit.play('rattle', { volume: rn ? rn.ironRingVolume : 0.18 + t.strength01 * 0.22, ...(rn ? { pitch: rn.ironRingPitch } : {}) }); hoopJuice?.graze(); shotClock.rimTouch(); }   // lane/hoops-shot-core + phase4 #23
     }
   }

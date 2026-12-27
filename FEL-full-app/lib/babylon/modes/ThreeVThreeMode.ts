@@ -3885,7 +3885,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   function rimTouches(a: ShotArc): void {
     const playKind: RimPlayKind = a === mateArc ? activeMatePlayKind : activeArcPlayKind;
     for (const t of a.takeTouches()) {
-      if (t.on === 'glass') { const gk = glassKissSound(); const rn = rimNetFeel?.apply('backboard') ?? null; SoundKit.play(gk.name, rn ? { ...gk.opts, volume: rn.glassThudVolume } : gk.opts); console.info(`[3V3-RIM] glass kiss`); }   // hoops-items + phase4 #23
+      if (t.on === 'glass') { const gk = glassKissSound(); SoundKit.play(gk.name, gk.opts); rimNetFeel?.apply('backboard'); console.info(`[3V3-RIM] glass kiss`); }   // hoops-items + phase4 #23
       else { const rn = rimNetFeel?.apply(playKind) ?? null; if (!rn || rn.allowIronSound) SoundKit.play('rattle', { volume: rn ? rn.ironRingVolume : 0.18 + t.strength01 * 0.22, ...(rn ? { pitch: rn.ironRingPitch } : {}) }); hoopJuice?.graze(); shotClock.rimTouch(); }   // lane/hoops-shot-core + phase4 #23
     }
   }
