@@ -375,6 +375,11 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         #if defined(FEL_HP_LINE) && defined(FEL_HP_SKIN) && defined(SPECULARTERM)
         finalSpecularScaled *= 1.0 - 0.8 * felHpInked;
         #endif
+        // (cast-one: seen edge-on, skin mirrors the whole sky, and in an armpit or under an elbow there is no sky to mirror: it drew a white streak there.
+        //  The mirror fades as the surface turns away from the camera, and with the shade map. assumption: the three numbers, by eye)
+        #if defined(FEL_HP_SKIN) && defined(REFLECTION)
+        finalRadianceScaled *= mix(0.08, 1.0, smoothstep(0.02, 0.38, dot(normalW, viewDirectionW))) * aoOut.ambientOcclusionColor.r;
+        #endif
         #if defined(FEL_HP_SKIN) && defined(REFLECTION)
         {
           float deepSkin = 1.0 - smoothstep(0.03, ${DEEP_LIGHT.until.toFixed(3)}, felHpLum(felHpTone.rgb)) * step(1e-4, felHpTone.w);

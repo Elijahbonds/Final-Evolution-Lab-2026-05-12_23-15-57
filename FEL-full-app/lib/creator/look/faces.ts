@@ -13,12 +13,13 @@ import { pickHair, withHairExtras } from './hair';
 import { sanitizeMorphWeights } from './faceMorphList';
 import { TONES, withSkin, type Undertone } from './skin';
 
-/** The finished bodies' nineteen further shapes, with what a player reads. */
+/** The finished bodies' twenty-two further shapes, with what a player reads. */
 export const FINE_SHAPES = {
   noseWide: 'Nose width', noseNarrow: 'Nose slim', noseRounded: 'Nose tip round', noseButton: 'Nose turned up', noseAquiline: 'Nose bridge',
   lipsFull: 'Lips full', mouthWide: 'Mouth width', lipsDefined: 'Lip edge', eyesRound: 'Eyes round', eyesHooded: 'Eyelids heavy', eyesMonolid: 'Eyelids smooth',
   eyesUpturned: 'Eyes tilt up', eyesDownturned: 'Eyes tilt down', jawWide: 'Jaw width', chinLong: 'Chin length', chinStrong: 'Chin strength', cheekbones: 'Cheekbones high', cheeksFull: 'Cheeks full', earsLarge: 'Ears',
-  noseFlat: 'Nose bridge low', lipsThin: 'Lips thin', mouthSmall: 'Mouth small', eyesSmall: 'Eyes narrow', jawNarrow: 'Jaw slim', chinShort: 'Chin short', cheeksHollow: 'Cheeks hollow', browLow: 'Brow heavy', earsSmall: 'Ears small',
+  mouthHigh: 'Mouth high', lipsBow: 'Lip bow', lipsThin: 'Lips thin',
+  noseFlat: 'Nose bridge low', mouthLow: 'Mouth low', lipsFlat: 'Lip bow flat', mouthSmall: 'Mouth small', eyesSmall: 'Eyes narrow', jawNarrow: 'Jaw slim', chinShort: 'Chin short', cheeksHollow: 'Cheeks hollow', browLow: 'Brow heavy', earsSmall: 'Ears small',
 } as const;
 export type Shapes = Record<string, number>;
 
@@ -30,10 +31,7 @@ export const SHAPE_ENDS: Readonly<Record<string, number>> = {
 };
 /** Shapes that are another one turned round: the files need nothing new for them. */
 export const SHAPE_TURNED: Readonly<Record<string, readonly [string, number]>> = {
-  noseFlat: ['noseAquiline', -0.8], lipsThin: ['lipsFull', -0.55], mouthSmall: ['mouthWide', -1.7], eyesSmall: ['eyesRound', -1.3], jawNarrow: ['jawWide', -1.1], chinShort: ['chinLong', -0.6], cheeksHollow: ['cheeksFull', -1.1], browLow: ['browRaise', -1.3], earsSmall: ['earsLarge', -1.6],
-  // (the files have these two the wrong way round: they move the eye's inner corner and leave the outer one, so their "Upturned" drew eyes that fall to the outside. Measured on both heads,
-  //  2026-12-27. When a body build sets that right this line goes with it: sliderReach.test.ts fails on either one alone)
-  eyesUpturned: ['eyesDownturned', 2.5], eyesDownturned: ['eyesUpturned', 2.5],
+  noseFlat: ['noseAquiline', -0.8], mouthLow: ['mouthHigh', -1], lipsFlat: ['lipsBow', -1], mouthSmall: ['mouthWide', -1.7], eyesSmall: ['eyesRound', -1.3], jawNarrow: ['jawWide', -1.1], chinShort: ['chinLong', -0.6], cheeksHollow: ['cheeksFull', -1.1], browLow: ['browRaise', -1.3], earsSmall: ['earsLarge', -1.6],
 };
 /** WHERE A NAME DID NOT DO WHAT IT SAYS (measured on both heads, 2026-12-27: sliderReach.test.ts holds them to it). The files' "jawWide" moves the chin and not the jaw behind it, and their
  *  "faceLong" makes the jaw wider and the face no longer. The shapes that do it are in the files under other names; these go along with the slider, as much as is written here at its end.
@@ -58,7 +56,7 @@ const FAMILIES: readonly { of: readonly string[]; most: number }[] = [
   { of: ['faceLong', 'faceRound', 'faceSquare', 'faceHeart', 'faceDiamond'], most: 1.15 },
   { of: ['noseWide', 'noseNarrow', 'noseRounded', 'noseButton', 'noseAquiline', 'noseFlat'], most: 1.3 },
   { of: ['eyesRound', 'eyesHooded', 'eyesMonolid', 'eyesSmall'], most: 1.1 }, { of: ['eyesUpturned', 'eyesDownturned'], most: 1 },
-  { of: ['jawWide', 'faceSquare', 'cheeksFull', 'faceRound'], most: 1.6 }, { of: ['chinLong', 'chinStrong', 'faceLong'], most: 1.8 }, { of: ['jawWide', 'jawNarrow'], most: 1 }, { of: ['lipsFull', 'lipsThin'], most: 1 }, { of: ['mouthWide', 'mouthSmall'], most: 1 }, { of: ['cheeksFull', 'cheeksHollow'], most: 1 }, { of: ['chinLong', 'chinShort'], most: 1 }, { of: ['browRaise', 'browLow'], most: 1 }, { of: ['earsLarge', 'earsSmall'], most: 1 }, { of: ['cheekbones', 'faceDiamond', 'cheeksFull'], most: 1.6 },
+  { of: ['jawWide', 'faceSquare', 'cheeksFull', 'faceRound'], most: 1.6 }, { of: ['chinLong', 'chinStrong', 'faceLong'], most: 1.8 }, { of: ['jawWide', 'jawNarrow'], most: 1 }, { of: ['lipsFull', 'lipsThin'], most: 1 }, { of: ['mouthHigh', 'mouthLow'], most: 1 }, { of: ['lipsBow', 'lipsFlat'], most: 1 }, { of: ['mouthWide', 'mouthSmall'], most: 1 }, { of: ['cheeksFull', 'cheeksHollow'], most: 1 }, { of: ['chinLong', 'chinShort'], most: 1 }, { of: ['browRaise', 'browLow'], most: 1 }, { of: ['earsLarge', 'earsSmall'], most: 1 }, { of: ['cheekbones', 'faceDiamond', 'cheeksFull'], most: 1.6 },
 ];
 /** Keep a face human while a slider moves: the one being moved gets what it asks for, its rivals give way. Without `held` all give way alike. */
 export function humanShapes(s: Shapes, held?: string): Shapes {
