@@ -5318,6 +5318,13 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_KO_BURST_ON',
     hint: '1 = dissolves KO’d foes in rising starlight motes within 0.6 s instead of leaving bodies on the floor, and pops a brief stagger aura on poise break. 0 = today’s KO tip.',
   },
+  // ── the real PRQ (owner 2026-12-27): six ratings from body results, compared with your age and sex ──
+  {
+    id: 'prq.realOn', group: 'PRQ · the real rating', label: 'PRQ from real body results: off, as today (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/prq-real/knob.ts PRQ_REAL_ON',
+    hint: 'Ships 0. The score and its comparison tables are built (docs/PRQ-REAL-PLAN.md); no screen reads this yet, so 1 changes nothing today.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

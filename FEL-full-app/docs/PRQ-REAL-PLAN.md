@@ -22,6 +22,21 @@ Six ratings: Jump, Speed, Agility, Strength, Endurance, Movement. Recovery and M
 - **No sound table:** the real result is shown with "no comparison yet" and stays out of the overall.
 - **Sex not given:** the z is the middle of the men's and women's tables, and the row says so.
 
+### Worked example (made up; pinned in `lib/prq-real/prq-real.test.ts`)
+
+A man of 34. "Better than" is against the survey's or study's men of his age band.
+
+| Rating | Real result | Middle of the table | Better than | Rating |
+|---|---|---|---|---|
+| Jump | 38.0 cm (15.0 in), hands on hips, camera | 32.4 cm | 76 % | 82 |
+| Speed | 40 yd in 5.30 s, coach timed | no table | no comparison yet | none |
+| Agility | side-step 56 (T-Drill 11.2 s shown beside it) | 52.9 | 66 % | 79 |
+| Strength | 25 sit-ups in 30 s, logged | 27.3 | 34 % | 72 |
+| Endurance | 60 shuttles | 62.2 | 46 % | 74 |
+| Movement | single leg uneven, landing and ankle meet it | coach's standard | not a percentile | 80 |
+
+Overall: (82 + 79 + 72 + 74 + 80) / 5 = **77**, "5 of 6 rated". Speed has no table for anyone, so 5 of 6 is the most a person can reach today.
+
 ## 2. Our own material beside the published source
 
 Book numbers are from the **earlier version** of the Playbook and the Blueprint: the owner checks them against the revised text.
