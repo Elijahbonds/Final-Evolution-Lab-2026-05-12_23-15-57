@@ -5318,6 +5318,36 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_KO_BURST_ON',
     hint: '1 = dissolves KO’d foes in rising starlight motes within 0.6 s instead of leaving bodies on the floor, and pops a brief stagger aura on poise break. 0 = today’s KO tip.',
   },
+  {
+    id: 'hoops.handChangeSmoothOn', label: 'Smooth carry-led hand changes (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts HAND_CHANGE_SMOOTH_ON',
+    hint: '1 = ball crosses first with old arm following and new arm meeting, arm turn capped at 25 deg per frame. 0 = unchanged.',
+  },
+  {
+    id: 'hoops.contactReactVariedOn', label: 'Varied direction contact reactions (1) / single clip (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts CONTACT_REACT_VARIED_ON',
+    hint: '1 = front, left and right upper-body additive contact reactions with forearm turn capped at 25 deg per frame. 0 = unchanged.',
+  },
+  {
+    id: 'hoops.swatLiveBoardOn', label: 'Swats go straight to live rebound (1) / 900 ms pause (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts SWAT_LIVE_BOARD_ON',
+    hint: '1 = swats in 1v1 and 3v3 start the live rebound immediately on the swat frame. 0 = unchanged 900 ms delay.',
+  },
+  {
+    id: 'hoops.threePtSkillShotOn', label: 'Three-point contest skill shot rule (1) / rim draw (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts THREE_PT_SKILL_SHOT_ON',
+    hint: '1 = inside the green makes and outside misses with no dice draw in the three-point contest. 0 = unchanged.',
+  },
+  {
+    id: 'hoops.rimNetFeelOn', label: 'Distinct rim, backboard and net response (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts RIM_NET_FEEL_ON',
+    hint: '1 = distinct swish, rim-in, rim-out and glass visual and audio responses. 0 = unchanged.',
+  },
+  {
+    id: 'hoops.shotBodyFeelOn', label: 'Aligned release frame and planted feet in 1v1 and 3v3 (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts SHOT_BODY_FEEL_ON',
+    hint: '1 = aligns ball release with clip release frame and limits planted-foot slide in 1v1 and 3v3. 0 = unchanged.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
