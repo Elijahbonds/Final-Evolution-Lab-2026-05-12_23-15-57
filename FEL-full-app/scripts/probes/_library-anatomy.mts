@@ -311,7 +311,8 @@ async function ttfcJob(): Promise<void> {
       new MutationObserver(check).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state', 'data-shown'] });
       document.addEventListener('pointerdown', () => { w.__ttfc.tap = performance.now(); }, { capture: true, once: true });
     });
-    await page.locator('[data-testid="library-card"]').first().locator(`[data-testid="card-link-${tab}"]`).click();
+    await page.locator('[data-testid="library-card"]').first().click();
+    await page.locator(`[data-testid="demo-tab-${tab}"]`).click({ timeout: 15_000 }).catch(() => undefined);
     await page.waitForFunction(() => (window as unknown as { __ttfc: Record<string, number> }).__ttfc.preview != null || (window as unknown as { __ttfc: Record<string, number> }).__ttfc.cueCard != null, undefined, { timeout: 60_000 });
     await page.screenshot({ path: join(OUT, `ttfc-${name}-preview.png`) });
     await stageReady(page, 600_000).catch(() => undefined);

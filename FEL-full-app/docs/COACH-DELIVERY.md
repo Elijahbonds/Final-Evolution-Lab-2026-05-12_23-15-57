@@ -35,3 +35,4 @@ The lane's settings live in one collapsed **Setup** group at the bottom of Clien
 5. **Decided (owner, 2026-10-27):** review text stays private until SAF-06 is wired (`REVIEW_TEXT_PUBLIC` stays false).
 6. **Decided (owner, 2026-10-27):** team fees go to adults only (`lib/coach-business/teamFee.ts`); no guardian-pays flow.
 7. The coach store still takes 15% (`lib/fees.ts`); the dashboard line now shows the coach-business fee (owner call 5).
+   *Closed 2026-12-26 (owner: "0% on paid plans, 5% on free, retire 15%"): the store now takes what the line says, by the coach's plan.*

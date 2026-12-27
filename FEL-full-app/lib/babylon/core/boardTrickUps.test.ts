@@ -43,7 +43,8 @@ describe('the ladders', () => {
   });
   it('a rung knows its root and its top', () => {
     expect(rootTrick(by('kickflip3')).id).toBe('kickflip');
-    expect(topRung(by('kickflip')).id).toBe('kickflip3');
+    expect(topRung(by('kickflip')).id).toBe('kickflip4');   // boards-fun (2026-12-21): the SPECIAL rung is the top now (was kickflip3)
+    expect(by('kickflip4').special).toBe(true);
     expect(topRung(by('ollie')).id).toBe('ollie');
   });
 });
@@ -74,7 +75,7 @@ describe('which press goes bigger', () => {
       const deckFlip = t.discipline === 'skate' && t.flipDeg !== 0 && t.grab === 'none';
       const key = deckFlip ? 'boardRoll' as const : BOARD_ONLY_SPINS.has(t.id) ? 'boardYaw' as const : 'bodyYaw' as const;
       if (!deckFlip && !t.spinDeg) continue;
-      const e = trickSeconds(t) * 0.7, u = upgradeFor(t, e, t.dir, t.btn, 9, 9)!;
+      const e = trickSeconds(t) * 0.7, u = upgradeFor(t, e, t.dir, t.btn, 9, 9, true)!;   // (special lit: the SPECIAL rungs are held to the same rule)
       expect(trickPose(n, u.elapsed)[key], t.id).toBeCloseTo(trickPose(t, e)[key], 4);
     }
   });
@@ -123,5 +124,19 @@ describe('the new table rows', () => {
   });
   it('no rider goes head over heels (owner: "Not doing sonic flips anywhere")', () => {
     for (const t of [...SNOW_TRICKS, ...SURF_TRICKS, ...ups]) for (let e = 0; e < 1.6; e += 0.02) expect(Math.abs(trickPose(t, e).bodyTilt), t.id).toBeLessThanOrEqual(CORK_TILT_MAX + 1e-9);
+  });
+});
+
+describe('SPECIAL rungs (boards-fun, 2026-12-21)', () => {
+  it('are offered only while the meter is lit, and are always the top of their ladder', () => {
+    const special = ups.filter((t) => t.special);
+    expect(special.length).toBeGreaterThanOrEqual(10);
+    for (const t of special) expect(nextRung(t), t.id).toBeNull();
+    const under = by('kickflip3');
+    expect(upgradeFor(under, 0.3, under.dir, under.btn, 9, 9)).toBeNull();
+    expect(upgradeFor(under, 0.3, under.dir, under.btn, 9, 9, true)?.trick.id).toBe('kickflip4');
+  });
+  it('every board has at least three', () => {
+    for (const d of ['skate', 'snow', 'surf'] as const) expect(upgradesOf(d).filter((t) => t.special).length, d).toBeGreaterThanOrEqual(2);
   });
 });

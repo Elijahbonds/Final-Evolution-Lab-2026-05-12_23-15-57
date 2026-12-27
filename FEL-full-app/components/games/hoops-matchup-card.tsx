@@ -31,15 +31,15 @@ export function HoopsMatchupCard({ modeId, location, tier, tint, place }: { mode
   const court = place ?? COURT_LOCATIONS[location]?.name ?? COURT_LOCATIONS.venice.name;
   const t = tier ? TIER_PROFILES[tier] : null;
   return (
-    <div data-hoops-matchup className="mt-1 flex w-full max-w-sm shrink-0 flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-black/45 px-4 py-3 text-center">
-      <p className="text-[12px] font-black tracking-[0.3em] text-white/55">{m.kicker} · {court.toUpperCase()}</p>
+    <div data-hoops-matchup className="mt-1 flex w-full max-w-sm shrink-0 flex-col items-center gap-1.5 rounded-2xl border border-fel-wire-10 bg-black/45 px-4 py-3 text-center">
+      <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-55">{m.kicker} · {court.toUpperCase()}</p>
       <div className="flex w-full items-center justify-center gap-3">
         <span className="min-w-0 flex-1 truncate text-right text-lg font-black tracking-wider" style={{ color: tint }}>{m.you}</span>
-        <span className="shrink-0 text-[12px] font-black tracking-[0.25em] text-white/50">VS</span>
+        <span className="shrink-0 text-[12px] font-black tracking-[0.25em] text-fel-white-50">VS</span>
         <span className="min-w-0 flex-1 truncate text-left text-lg font-black tracking-wider text-white">{m.them}</span>
       </div>
-      <p className="text-[12px] font-bold tracking-widest text-white/70">{m.rule}</p>
-      {t && <p className="text-[13px] leading-snug text-white/60"><span className="font-black tracking-wider text-white/80">{t.name}</span> — {t.sub}</p>}
+      <p className="text-[12px] font-bold tracking-widest text-fel-white-70">{m.rule}</p>
+      {t && <p className="text-[13px] leading-snug text-fel-white-60"><span className="font-black tracking-wider text-fel-white-80">{t.name}</span> — {t.sub}</p>}
     </div>
   );
 }

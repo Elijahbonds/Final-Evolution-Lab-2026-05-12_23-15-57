@@ -1,5 +1,6 @@
 import { SCREEN_CONTACT_EMAIL } from '@/lib/screen/copy';
 import { SELLER_OF_RECORD } from './constants';
+import { STORE_FEE_LINE } from './money';
 
 export interface ReceiptInput {
   rowId: string;
@@ -24,7 +25,7 @@ export function receiptText(input: ReceiptInput): string {
     input.paidAt.toISOString(),
     input.buyerEmail,
     'Seller of record: Final Evolution LLC.',
-    'FEL keeps 15%. Stripe\'s card fee comes out of the coach\'s share. You pay one price.',
+    STORE_FEE_LINE,
   ];
   if (input.testMode) lines.push('TEST MODE. Card 4242 4242 4242 4242.');
   return lines.filter((l) => l !== '').join('\n');

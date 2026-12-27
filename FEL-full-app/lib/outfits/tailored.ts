@@ -20,6 +20,8 @@ export interface TailoredLook {
   colours: Record<TailoredChannel, RGB3>;
   /** the doc with the outfit's built pieces and hung (not swinging) parts taken out */
   rest: CreatorDoc;
+  /** `rest` without the stand-in's swinging pieces as well: what is drawn under a tailored file that swings ITSELF (never both) */
+  restNoSwing: CreatorDoc;
 }
 const rgb = (hex: string): RGB3 => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as RGB3;
 /** A plain trim keeps the edge readable without a second colour: the main colour, a little deeper. */
@@ -38,5 +40,6 @@ export function tailoredLook(doc: CreatorDoc | null | undefined, body: OutfitBod
   const B36 = '0123456789abcdefghijklmnopqrstuvwxyz', nFixed = fit.parts?.length ?? 0;
   const keepPart = (id: string): boolean => !isOutfitPieceId(id) || B36.indexOf(id.slice(-1)) - fit.pieces.length >= nFixed;
   const rest: CreatorDoc = { ...doc, clothes: doc.clothes.filter((x) => !isOutfitPieceId(x.id)), parts: (doc.parts ?? []).filter((x) => keepPart(x.id)) };
-  return { outfit: worn.outfit, url: fit.art.url, mobileUrl: fit.art.mobileUrl, colours, rest };
+  const restNoSwing: CreatorDoc = { ...rest, parts: rest.parts.filter((x) => !isOutfitPieceId(x.id)) };
+  return { outfit: worn.outfit, url: fit.art.url, mobileUrl: fit.art.mobileUrl, colours, rest, restNoSwing };
 }

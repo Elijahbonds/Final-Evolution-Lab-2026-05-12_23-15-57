@@ -388,7 +388,7 @@ export function ArenaView() {
         </div>
 
         <div className="mt-4">
-          <div className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Choose your arena</div>
+          <div className="font-mono text-[12px] uppercase tracking-wider text-fel-white-50">Choose your duel</div>
           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {config?.modes.map((m) => (
               <button
@@ -637,7 +637,7 @@ export function ArenaView() {
                       )}
                       {d.unlistedMode && (d.status === 'ACTIVE' || d.status === 'WAITING') && !d.pastExpiry && (
                         <div className="mt-1 font-mono text-[12px] text-fel-gold/80">
-                          {d.name} is parked right now, so PLAY is hidden instead of sending you to a redirect. Waiting duels can still be cancelled; live duels settle when the Arena deadline runs.
+                          {d.name} is parked right now, so PLAY is hidden instead of sending you to a redirect. Waiting duels can still be cancelled; live duels settle when the Practice Duels deadline runs.
                         </div>
                       )}
                       {(d.myScore !== null || d.oppScore !== null || d.oppSubmitted) && (
