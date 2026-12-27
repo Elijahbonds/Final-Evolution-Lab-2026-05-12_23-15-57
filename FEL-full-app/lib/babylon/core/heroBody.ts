@@ -18,6 +18,7 @@
 
 import { clampCosmetic } from './playFrame';
 import { feel } from '@/lib/feel-panel/feel';   // owner-picks-1208: art.phoneKtx2
+import { forgeHeroFileFor } from './heroPhoneFile';   // quality pass 8 (#54): perf.heroPhoneFile
 
 export type HeroBodyKind = 'scan' | 'kit-male' | 'kit-female';
 export type BodyType = 'male' | 'female';
@@ -132,7 +133,8 @@ export function bodyUrlForTier(url: string, tier: string | null | undefined, ktx
   // owner-picks-1208 (art.phoneKtx2): the full-size KTX2 phone file where the body has one; else the halved phone file, as before
   if (url === KIT_BODY_URL.male) return (ktx2 && KIT_BODY_PHONE_KTX2_URL.male) || KIT_BODY_MOBILE_URL.male;
   if (url === KIT_BODY_URL.female) return (ktx2 && KIT_BODY_PHONE_KTX2_URL.female) || KIT_BODY_MOBILE_URL.female;
-  return url;
+  // quality pass 8 (#54, perf.heroPhoneFile, ships 0): the forge hero's phone file; off (and every other file) = `url`, as before
+  return forgeHeroFileFor(url, tier);
 }
 
 export function urlForHeroBody(kind: HeroBodyKind): string {

@@ -5481,6 +5481,83 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/ui/phase7/switches.ts P7_CLEAR_RESULTS_EMPTY',
     hint: 'Highlights one clear primary next step on non-dunk result screens and shows plain explanations with start actions on empty screens. 0 = off.',
   },
+  // ── Quality Phases 8, 9, 10 (Progression, Mirror & coaching loop, Performance · QA gate) — all default 0 ──
+  {
+    id: 'progress.focusGrade', label: 'Progression: the Teammate grade (3v3) and the Form grade (1v1, dunk contest, 3-point) on the end card (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_FOCUS_GRADE',
+    hint: 'Item 48. The letter and its top 2 reasons, from the Performance Grade parts and cut lines. Feedback only: it pays nothing and is never sent.',
+  },
+  {
+    id: 'progress.unlockWords', label: 'Progression: the closet lists how every look is earned, in plain words (1) / no list (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_UNLOCK_WORDS',
+    hint: 'Item 49. Words only, read from the catalogues. Built at 0: the earned looks still carry placeholder names.',
+  },
+  {
+    id: 'progress.challenges', label: 'Progression: daily and weekly challenges on the end card of hoops and dunk games (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_CHALLENGES',
+    hint: 'Item 50. Counted on this device from runs the server accepted. Progress and a Done line only: no XP, credits, coins or looks.',
+  },
+  {
+    id: 'progress.playerCard', label: 'Progression: the player card under the hoops builder (1) / no card (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_PLAYER_CARD',
+    hint: 'Item 51. Private, drawn on the device. Sharing needs a verified adult and the opt-in tick. No name, place or age is ever on it.',
+  },
+  {
+    id: 'progress.yearGrid', label: 'Progression: the year grid, monthly hours and target countdown on Train (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Progression',
+    source: 'lib/progress/switches.ts PROGRESS_YEAR_GRID',
+    hint: 'Item 61. The minutes and the target date are the athlete entries, kept on this device and sent nowhere.',
+  },
+  {
+    id: 'mirrorLoop.captureGuide', label: 'Quick Screen: the frame guide, the four set-up checks and the match-last-time outline on the camera stage (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_CAPTURE_GUIDE',
+    hint: 'Item 44. A failed check warns and lowers the set-up trust; it never blocks the capture. Adults only: the camera stage is behind the 18+ rule. Nothing is kept or sent.',
+  },
+  {
+    id: 'mirrorLoop.capturePixels', label: 'Quick Screen set-up: read a 32 x 18 grey copy of the preview for the light and background checks (1) / no pixel is read (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_CAPTURE_PIXELS',
+    hint: 'Item 44. Owner decision needed before 1: the trust rating was built on "no pixel is read" (PM 2026-10-23). The copy is read and dropped on the device.',
+  },
+  {
+    id: 'mirrorLoop.rescreenReveal', label: 'Quick Screen results: last time against today, front, side and back, with each measure and its trust (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_RESCREEN_REVEAL',
+    hint: 'Item 45. Last time is the saved re-screen of a verified adult who opted in. A Low-trust change is never shown as a win.',
+  },
+  {
+    id: 'mirrorLoop.winsFocus', label: 'Quick Screen results: up to 3 wins and 1 to 2 next-focus cues in plain words (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_WINS_FOCUS',
+    hint: 'Item 46. Says "postural assessment". The focus cues are the ones the cards already show.',
+  },
+  {
+    id: 'mirrorLoop.planLinks', label: 'Train: each change of the last check with the plan block that targeted it, and the next focus in the plan (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_PLAN_LINKS',
+    hint: 'Item 47. Links only from saved plan rows. The athlete sees a plan change only after the coach approves it.',
+  },
+  {
+    id: 'mirrorLoop.strainMap', label: 'Train: the front and back muscle map and the 7-day strain summary (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_STRAIN_MAP',
+    hint: 'Item 59. From the workouts logged on this device and the Mirror sets this phone keeps. Nothing is sent.',
+  },
+  {
+    id: 'mirrorLoop.nutritionLog', label: 'Kitchens Fuel (adults): the plain-text meal log and the calorie, protein, carb and fat rings (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_NUTRITION_LOG',
+    hint: 'Item 60. In-house parser and food list, no outside service. The food figures need the owner check before 1. Never on the under-18 floor.',
+  },
+  {
+    id: 'mirrorLoop.athleteBrain', label: 'Train: the Athlete Brain, as a list and a flat map of linked records (1) / not shown (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Mirror & coaching loop',
+    source: 'lib/mirror-loop/switches.ts MIRROR_LOOP_ATHLETE_BRAIN',
+    hint: 'Item 62. Every saved record once, links only from saved records. The 3D map is not built.',
+  },
+  {
+    id: 'perf.heroPhoneFile', label: 'Phone: a request for the forge hero loads its phone file (1) / the full file (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance · QA gate',
+    source: 'lib/babylon/core/heroPhoneFile.ts HERO_PHONE_FILE',
+    hint: 'Quality plan #54. Same body, smaller pictures (2.24 MB against 3.17 MB). The scan, the coach and both kit bodies already load phone files on a phone. Needs a reload. Proof owed: a phone network log.',
+  },
+  {
+    id: 'perf.ladderHoldBackoff', label: 'Phone quality ladder: hold the longer wait while quality keeps flapping (1) / as shipped (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Performance · QA gate',
+    source: 'lib/babylon/core/PerfGovernor.ts LADDER_HOLD_BACKOFF',
+    hint: 'Quality plan #53. As shipped the wait before quality steps back up falls back to 20 s once it reaches its 2 minute limit. 1 keeps it at 2 minutes until the phone has been calm for 2 minutes. Read when a game starts. Proof owed: a phone.',
+  },
+
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));
