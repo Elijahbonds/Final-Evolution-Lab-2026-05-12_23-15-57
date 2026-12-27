@@ -33,6 +33,7 @@ import { worstTrust } from '@/lib/screen/trust-rows';
 import { ChevronDown } from 'lucide-react';
 import { MORE_DETAIL, OVERALL_WORK_LINE } from '@/lib/screen-easy/copy';
 import { KidResults } from './kid-results';
+import { p7ReadableProps } from '@/lib/ui/phase7/readableFloor';
 import { ScreenOfferCard } from '@/components/screen/screen-offer-card';
 import type { ScreenOffer } from '@/lib/sessions/screenOffer';
 import { DrillDemo } from './drill-demo';
@@ -133,7 +134,7 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
     );
   };
   return (
-    <div data-screen-results className="space-y-3">
+    <div data-screen-results {...p7ReadableProps('mirror', '/play/mirror/assess')} className="space-y-3">
       <div className="space-y-1">
         <p {...notice('medical')} data-disclaimer className="text-[16px] font-bold leading-snug text-white">{DISCLAIMER}</p>
         <StopLine />
