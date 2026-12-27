@@ -917,22 +917,22 @@
       }
     },
     "/models/players/cast-one/cast-one.glb": {
-      "sha256": "32a3388fa4c24940590d29f31910f2c509729a9cb5e1be054a64de5ff58d134d",
-      "triangles": 79984,
+      "sha256": "1365e2d614c2dcbf129c1fd9c579c7654fe5cafba33591398de7cc95593995d9",
+      "triangles": 79989,
       "textureMbRaw": 226.43,
-      "kb": 6077,
+      "kb": 6065,
       "levels": {
         "1": {
           "url": "/models/players/cast-one/cast-one.lod1.glb",
-          "triangles": 39113,
+          "triangles": 39107,
           "maxMap": 1024,
           "textureMbRaw": 44.89,
           "textureMbGpu": 11.22,
-          "kb": 4263
+          "kb": 4260
         },
         "2": {
           "url": "/models/players/cast-one/cast-one.lod2.glb",
-          "triangles": 19202,
+          "triangles": 19203,
           "maxMap": 512,
           "textureMbRaw": 20.95,
           "textureMbGpu": 5.24,
@@ -940,11 +940,11 @@
         },
         "3": {
           "url": "/models/players/cast-one/cast-one.lod3.glb",
-          "triangles": 7504,
+          "triangles": 7538,
           "maxMap": 256,
           "textureMbRaw": 5.49,
           "textureMbGpu": 1.37,
-          "kb": 761
+          "kb": 763
         }
       }
     }
