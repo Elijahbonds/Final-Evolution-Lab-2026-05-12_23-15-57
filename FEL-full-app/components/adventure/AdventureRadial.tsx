@@ -7,6 +7,7 @@
 import { useRef, useState } from 'react';
 import type { InputBus } from '@/lib/babylon/core/InputBus';
 import { RADIAL_SLICES, RadialGesture, slicePos } from '@/lib/babylon/adventure/host/touchRadial';
+import { combatEnergyOn } from '@/lib/babylon/adventure/combat/barsTuning';
 
 const RING_PX = 74;
 
@@ -28,8 +29,8 @@ export function AdventureRadial({ bus }: { bus: InputBus }) {
       <div ref={hub} className="relative flex h-14 w-14 touch-none select-none items-center justify-center rounded-full border border-fel-wire-25 bg-fel-wash-10 text-[12px] font-black tracking-widest text-fel-white-70"
         onPointerDown={(e) => { pointer.current = e.pointerId; try { (e.target as Element).setPointerCapture(e.pointerId); } catch { /* fine */ } setOpen(true); }}
         onPointerMove={(e) => { if (pointer.current !== e.pointerId) return; const [x, y] = at(e); send(gesture.current.move(x, y)); setOver(gesture.current.current?.id ?? null); }}
-        onPointerUp={() => { pointer.current = null; send(gesture.current.end()); setOpen(false); setOver(null); }}
-        onPointerCancel={() => { pointer.current = null; send(gesture.current.end()); setOpen(false); setOver(null); }}>
+        onPointerUp={(e) => { if (combatEnergyOn() && pointer.current !== e.pointerId) return; pointer.current = null; send(gesture.current.end()); setOpen(false); setOver(null); }}
+        onPointerCancel={(e) => { if (combatEnergyOn() && pointer.current !== e.pointerId) return; pointer.current = null; send(gesture.current.end()); setOpen(false); setOver(null); }}>
         ◎
         {open && RADIAL_SLICES.map((s, i) => {
           const p = slicePos(i);
