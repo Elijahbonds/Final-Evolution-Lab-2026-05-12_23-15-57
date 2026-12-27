@@ -128,7 +128,12 @@ try {
       const ms = await page.evaluate(`(async () => { const M = window.__M, e = M.s.getEngine(), gl = e._gl, px = new Uint8Array(4), out = [], step = []; e.setHardwareScalingLevel(M.scale * ${Number(E.RASTER ?? 2)});
         const one = () => { const t = performance.now(); M.frame(); step.push(performance.now() - t); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; }; for (let i = 0; i < 10; i++) one();
         for (let i = 0; i < ${Number(E.FRAMES ?? 200)}; i++) { out.push(one()); if (i % 5 === 4) await new Promise((r) => setTimeout(r, 5)); } const S = [...out].sort((a, b) => a - b), at = (k) => +S[Math.min(S.length - 1, Math.floor(S.length * k))].toFixed(1), f = M.foe(), p = M.h.player;
-        return { js: +step.slice(10).sort((a, b) => a - b)[Math.floor(out.length / 2)].toFixed(1), mid: at(0.5), p95: at(0.95), low: at(0.1), n: S.length, end: [f && +f.stats.hp.cur.toFixed(1), +p.stats.hp.cur.toFixed(1), +p.pos.x.toFixed(2), +p.pos.z.toFixed(2)] }; })()`);
+        // after the timing: 40 more frames, every draw counted by the size of what it is drawn into; and who is in the shadow map
+        const by = {}, who = {}, real = {}, tally = (n) => { const v = gl.getParameter(gl.VIEWPORT), k = v[2] + 'x' + v[3], t = Math.round(n / 3); const o = by[k] = by[k] || [0, 0]; o[0]++; o[1] += t; if (v[2] === 512) who[t] = (who[t] || 0) + 1; };
+        for (const [n, at] of [['drawElements', 1], ['drawArrays', 2], ['drawElementsInstanced', 1], ['drawArraysInstanced', 2]]) { real[n] = gl[n]; gl[n] = function (...a) { tally(a[at]); return real[n].apply(gl, a); }; } for (let i = 0; i < 40; i++) one(); for (const n in real) delete gl[n];
+        for (const k in by) by[k] = [+(by[k][0] / 40).toFixed(1), Math.round(by[k][1] / 40)];
+        const sh = M.s.lights.map((l) => l.getShadowGenerator && l.getShadowGenerator()).find(Boolean), casters = (sh ? sh.getShadowMap().renderList : []).filter((m) => m.isEnabled() && m.isVisible).map((m) => m.name + ':' + m.getTotalIndices() / 3 + (m.skeleton ? 's' : ''));
+        return { by, who, casters: casters.slice(0, 40), n2: casters.length, js: +step.slice(10).sort((a, b) => a - b)[Math.floor(out.length / 2)].toFixed(1), mid: at(0.5), p95: at(0.95), low: at(0.1), n: S.length, end: [f && +f.stats.hp.cur.toFixed(1), +p.stats.hp.cur.toFixed(1), +p.pos.x.toFixed(2), +p.pos.z.toFixed(2)] }; })()`);
       console.log(tag, 'COST', JSON.stringify(ms)); await done(); continue;
     }
     if (JOB === 'film') {   // DEMO=1: the story's own driver plays, through the real inputs (AdventureMode ?demo=1); nothing is placed, forced or healed. STEP game frames (30 a second) to a picture

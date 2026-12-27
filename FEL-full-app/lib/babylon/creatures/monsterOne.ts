@@ -280,7 +280,7 @@ export function mountMonsterOne(scene: Scene, o: { phone: boolean; shadow?: (m: 
     take(a, tell, player) {
       if (worn.get(a.id)?.leaving()) worn.get(a.id)!.end();   // the same foe again while the beaten one is still going down
       const r = ready.get(a.id), f = files[a.id]; if (!r || !f || state[a.id] !== 'ready') return null;
-      try { state[a.id] = 'worn'; const b = wear(scene, f, r, a, tell, player, () => { worn.delete(a.id); if (!o.phone) o.shadow?.(r.mesh, false); if (!over) state[a.id] = 'ready'; }); worn.set(a.id, b); if (!o.phone) o.shadow?.(r.mesh, true); return b; }   // its weight on the ground: one more draw, so not on a phone
+      try { state[a.id] = 'worn'; const b = wear(scene, f, r, a, tell, player, () => { worn.delete(a.id); if (!o.phone) o.shadow?.(r.mesh, false); if (!over) state[a.id] = 'ready'; }); worn.set(a.id, b); o.shadow?.(r.mesh, !o.phone); return b; }   // its weight on the ground: one more draw, so not on a phone
       catch (e) { state[a.id] = 'failed'; console.warn('[FEL-MONSTER]', f.id, 'the stand-in instead:', e); return null; }
     },
     late: (id) => state[id] === 'ready',

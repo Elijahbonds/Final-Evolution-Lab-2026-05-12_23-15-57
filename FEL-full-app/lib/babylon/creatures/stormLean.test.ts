@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Mesh, MeshBuilder, NullEngine, PBRMaterial, RawTexture, Scene, ShaderLanguage, StandardMaterial } from '@babylonjs/core';
 import { glbJson } from './creatureGate';
 import { MONSTER_FILES } from './monsterOne';
+import { phoneSkipsCaster } from '../scene/phoneCasters';
 import { NOISE, StormLeanPlugin, drawFirst, leanNoise, stormLean } from './stormLean';
 import { StormWaterPlugin, stormGlowOf, stormLights, stormWaterPack } from './stormWater';
 
@@ -42,6 +43,11 @@ describe('stormLean', () => {
     const three = stormWaterPack(p, 3); three[2].eyes = 0.25; expect(stormLights(p)[2].eyes).toBe(0.25);
     const m = stormLean(s, 'x', map); expect(m.disableLighting).toBe(true); const noise = s.textures.find((t) => t.name === 'x_noise'); expect(noise).toBeTruthy();
     m.dispose(true, false); expect(s.textures).not.toContain(noise); expect(s.textures).toContain(map); s.dispose();
+  });
+
+  it('no sculpted body, alone or in a pack, is ever let into a phone shadow map; a computer keeps them', () => {
+    for (const { id } of Object.values(MONSTER_FILES)) for (const n of [id, `pack_${id}`]) { expect(phoneSkipsCaster(n, 'mobile'), n).toBe(true); expect(phoneSkipsCaster(n, 'desktop'), n).toBe(false); }
+    for (const n of ['Body_c25', 'gust_of_wind', 'my_downpour', 'story_w2_ch2']) expect(phoneSkipsCaster(n, 'mobile'), n).toBe(false);
   });
 
   it('it is put before the court, and nothing is lost from the scene', () => {
