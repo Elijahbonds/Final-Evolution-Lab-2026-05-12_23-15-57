@@ -1,3 +1,4 @@
+import { sceneModeId } from '../scene/lookPolicy';
 // ARENA BUILD — the meshes for a combat arena (combat/arenas.ts): its walls, ropes, pillars, hazards, and for a drop
 // arena the platform and the pit under it. Everything under one root, so dispose() is total (the NexusVenue rule).
 //
@@ -165,11 +166,11 @@ export function buildArena(scene: Scene, arena: CombatArena, opts: ArenaBuildOpt
   } else {
     const pm = pbr(scene, `arena_${arena.id}_wall_m`, '#ffffff', 0.92);
     // the tile: albedo painted from the arena's own wall colour; vents / the lit board ride an emissive texture
-    const albedo = paintedTexture(scene, `arena_${arena.id}_wall_t`, 512, 512, (c) => { paintWall(c, 512, wallStyle, arena.look.wallColor, A); }, true);
+    const albedo = paintedTexture(scene, `arena_${arena.id}_wall_t`, 512, 512, (c) => { paintWall(c, 512, wallStyle, arena.look.wallColor, A, false, sceneModeId(scene)); }, true);
     albedo.hasAlpha = false; owned.push(albedo);
     pm.albedoTexture = albedo; wallAlbedo = albedo;
     if (WALL_HAS_EMISSIVE.has(wallStyle)) {
-      const em = paintedTexture(scene, `arena_${arena.id}_wall_e`, 512, 512, (c) => { paintWall(c, 512, wallStyle, arena.look.wallColor, A, true); }, true);
+      const em = paintedTexture(scene, `arena_${arena.id}_wall_e`, 512, 512, (c) => { paintWall(c, 512, wallStyle, arena.look.wallColor, A, true, sceneModeId(scene)); }, true);
       em.hasAlpha = false; owned.push(em);
       // the vents / the lit board shine through BLOOM (depth-aware), not the foundation's GlowLayer: its include list does not
       // occlude, so a glowing wall behind the pillars and the fighters bleeds over them (measured on the Foundry's vents)
@@ -260,12 +261,12 @@ export function buildArena(scene: Scene, arena: CombatArena, opts: ArenaBuildOpt
     const H = arena.shape.kind === 'disc' ? arena.shape.radius * 2 : arena.shape.halfZ * 2;
     const px = 1024, py = Math.max(256, Math.round((1024 * H) / W));
     const fp = { accent: A, wall: arena.look.wallColor, w: px, h: py, disc: arena.shape.kind === 'disc' };
-    const tex = paintedTexture(scene, `arena_${arena.id}_floor_t`, px, py, (c) => paintFloor(c, floorStyle, fp)); owned.push(tex);
+    const tex = paintedTexture(scene, `arena_${arena.id}_floor_t`, px, py, (c) => paintFloor(c, floorStyle, fp, false, sceneModeId(scene))); owned.push(tex);
     const mat = pbr(scene, `arena_${arena.id}_floor_m`, '#ffffff', 0.9); owned.push(mat);
     mat.albedoTexture = tex; mat.useAlphaFromAlbedoTexture = true; mat.transparencyMode = 2;   // ALPHABLEND
     mat.environmentIntensity = 0.3; mat.zOffset = -2; mat.backFaceCulling = false;
     if (FLOOR_HAS_EMISSIVE.has(floorStyle)) {
-      const em = paintedTexture(scene, `arena_${arena.id}_floor_e`, px, py, (c) => paintFloor(c, floorStyle, fp, true)); owned.push(em);
+      const em = paintedTexture(scene, `arena_${arena.id}_floor_e`, px, py, (c) => paintFloor(c, floorStyle, fp, true, sceneModeId(scene))); owned.push(em);
       mat.emissiveTexture = em; mat.emissiveColor = Color3.White(); mat.emissiveIntensity = 1.3;
       // (bloom, not the glow layer: a glowing line under the fighters' feet would bleed over their legs)
     }
