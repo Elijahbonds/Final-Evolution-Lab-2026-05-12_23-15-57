@@ -104,6 +104,8 @@ const NOT_IMPORTED: Record<string, string> = {
   // caller, per this file's own rule ("wiring one up means deleting its line").
   // five-on-five slice 1 (2026-12-25): the headless ten-AI game. Delete this line when the 5-on-5 mode's own tests or bench import it from lib/.
   'lib/babylon/hoops/fullcourt/fiveSim.ts': 'headless sim, no mode yet — ten AI play a whole full-court game on fullcourt/rules.ts and roles.ts; run by scripts/probes/five/five-sim.mts and held by fiveSim.test.ts (scripts and tests are not counted as consumers). Nothing a player reaches imports it',
+  // 2026-12-27, prq-real: the score and its tables are built and tested; the server reader and the screen come next and import the switch
+  'lib/prq-real/knob.ts': 'the prq.realOn switch (ships 0): nothing reads it until the reader and the screen land (docs/PRQ-REAL-PLAN.md section 6); delete this line then',
 };
 
 /** Whole subtrees that are entered by a runtime lookup rather than an import from elsewhere. */
