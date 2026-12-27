@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FACE_MORPH_NAMES, resolveFaceWeights } from './faceMorphs';
 
 describe('resolveFaceWeights', () => {
@@ -26,10 +26,24 @@ describe('resolveFaceWeights', () => {
 
 // IMPROVE (2026-10-06), research item 3: the face menu is honest about which options shape the 3D body.
 import { readFileSync } from 'node:fs';
-import { FEATURE_WEIGHTS, faceFieldRenders, faceOptionRenders } from './faceMorphs';
+import { FEATURE_WEIGHTS, faceFieldRenders, faceOptionRenders, resolveFaceWeightMap } from './faceMorphs';
 import { BROWS, EYE_COLORS, EYE_SHAPES, FACE_SHAPES, MOUTHS, NOSES } from '../../closet/wearable-catalog';
+import { onlyPhase2 } from '@/tests/quality/phase2Switches';
+import { resetFeelForTests } from '@/lib/feel-panel/feel';
 
-describe('faceOptionRenders (the honest face menu)', () => {
+describe('faceOptionRenders (the honest face menu), with the face morphs on (ui.closetFaceMorphs)', () => {
+  beforeEach(() => onlyPhase2('ui.closetFaceMorphs')); afterEach(() => resetFeelForTests());
+  it('every brow, eye shape, mouth and nose on the menu renders, and every one but the untouched default changes the face', () => {
+    const plain = resolveFaceWeightMap({});
+    for (const [field, list, base] of [['brows', BROWS, 'Natural'], ['eyeShape', EYE_SHAPES, 'Almond'], ['mouth', MOUTHS, 'Neutral'], ['nose', NOSES, 'Straight']] as const) {
+      expect(faceFieldRenders(field, list), field).toBe(true);
+      for (const o of list) { expect(faceOptionRenders(field, o), `${field} ${o}`).toBe(true); if (o !== base) expect(resolveFaceWeightMap({ [field]: o }), `${field} ${o}`).not.toEqual(plain); }
+    }
+  });
+});
+
+describe('faceOptionRenders (the honest face menu), at 0', () => {
+  beforeEach(() => onlyPhase2()); afterEach(() => resetFeelForTests());
   it('every face shape renders; brows only Natural (the baseline) and Arched', () => {
     for (const s of FACE_SHAPES) expect(faceOptionRenders('faceShape', s), s).toBe(true);
     expect(BROWS.filter((b) => faceOptionRenders('brows', b))).toEqual(['Natural', 'Arched']);

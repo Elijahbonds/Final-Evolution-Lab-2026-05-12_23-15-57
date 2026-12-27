@@ -629,8 +629,11 @@ function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMater
     mat.albedoColor = matched ? new Color3(true2(tone.r, mr), true2(tone.g, mg), true2(tone.b, mb)) : new Color3(clamp(tone.r / mr), clamp(tone.g / mg), clamp(tone.b / mb));
   }
   // photographed detail normal in place of the procedural pores (same UV layout on every MakeHuman skin)
-  const n = tex(SKIN_DETAIL_NORMAL);
-  mat.bumpTexture = n; n.level = 0.45;
+  // (lane/art-on: a sculpted copy's skin comes with its own relief, the muscles, and keeps it)
+  if ((mat.metadata as { gltf?: { extras?: { felOwnRelief?: boolean } } } | null)?.gltf?.extras?.felOwnRelief !== true) {
+    const n = tex(SKIN_DETAIL_NORMAL);
+    mat.bumpTexture = n; n.level = 0.45;
+  }
   mat.metadata = { ...(mat.metadata ?? {}), felSkin: entry.key };
 }
 // ── FANTASY SKIN (IMPROVE (2026-10-06), CREATOR-PLAN phase 4a, tool #5) ─────────────────────────────────────────────

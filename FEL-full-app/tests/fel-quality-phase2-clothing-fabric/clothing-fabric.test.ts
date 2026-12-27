@@ -1,16 +1,16 @@
 // lane/fel-quality-phase2-clothing-fabric: fabric copies load only while ui.clothingFabric is on, and a ranked or standard-frame
 // load whose plain body fails never falls back to a silhouette copy.
 import { readFileSync, statSync } from 'node:fs';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine, Scene, SceneLoader } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
-import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
+import { resetFeelForTests, setFeelOverride } from '@/lib/feel-panel/feel';
+import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
 import { CharacterLibrary } from '@/lib/babylon/core/CharacterLibrary';
 import { faceFarLodUrl, faceMorphLoadUrl } from '@/lib/babylon/core/faceMorphSwitch';
 import { garmentSetsFor } from '@/lib/babylon/core/kitGarmentSet';
 import { isBuilderBodyUrl, isCoachBodyUrl, kitOfSilhouetteCopy } from '@/lib/babylon/core/heightSilhouetteSwitch';
-import { CLOTHING_FABRIC, fabricCopyOf, fabricLoadUrl, sourceOfFabricCopy } from '@/lib/babylon/core/clothingFabricSwitch';
+import { fabricCopyOf, fabricLoadUrl, sourceOfFabricCopy } from '@/lib/babylon/core/clothingFabricSwitch';
 
 const realLoad = SceneLoader.LoadAssetContainerAsync.bind(SceneLoader);
 const asked: string[] = [];
@@ -26,10 +26,11 @@ beforeAll(() => {
     return realLoad('', kitData, scene, undefined, '.glb');
   }) as never);
 });
+beforeEach(() => onlyPhase2());
 afterEach(() => { resetFeelForTests(); asked.length = 0; fail = new Set(); });
 
-const fabricOn = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('ui.clothingFabric', 1); };
-const silOn = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('ui.heightSilhouette', 1); };
+const fabricOn = () => { onlyPhase2('ui.clothingFabric'); setFeelOverride('ui.phoneFullBodies', 1); };
+const silOn = () => { onlyPhase2('ui.heightSilhouette'); };
 
 function glbJson(file: string) {
   const b = readFileSync(file);
@@ -47,12 +48,8 @@ function garmentMats(file: string, re: RegExp) {
 }
 
 describe('clothing fabric', () => {
-  it('ships off by default and leaves the other builder switches off', () => {
-    expect(CLOTHING_FABRIC).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.clothingFabric')?.def).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.heightSilhouette')?.def).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.closetFaceMorphs')?.def).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.closetBuilderTabs')?.def).toBe(0);
+  it('ships as the owner turned it on (2026-12-26), and at 0 every body loads its own file', () => {
+    expectShipped('ui.clothingFabric', 'ui.heightSilhouette', 'ui.closetFaceMorphs', 'ui.closetBuilderTabs');
     const u = '/models/candidates/fel-kit-male.glb';
     expect(fabricLoadUrl(u)).toBe(u);
     expect(faceMorphLoadUrl(u, false)).toBe(u);

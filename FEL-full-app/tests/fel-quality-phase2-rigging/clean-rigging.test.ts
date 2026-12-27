@@ -17,9 +17,10 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { boneNode } from '@/lib/babylon/anim/boneLookup';
-import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
+import { resetFeelForTests, setFeelOverride } from '@/lib/feel-panel/feel';
+import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
-import { CLEAN_RIGGING, cleanRiggingOn } from '@/lib/babylon/core/cleanRiggingSwitch';
+import { cleanRiggingOn } from '@/lib/babylon/core/cleanRiggingSwitch';
 import {
   BALL_RADIUS_M,
   clampJointTwist,
@@ -31,9 +32,6 @@ import {
 } from '@/lib/babylon/core/cleanRigging';
 import { palmOffsetOf } from '@/lib/babylon/anim/ballRig';
 import { mountStylizedShading } from '@/lib/babylon/core/stylizedShading';
-import { STYLIZED_SHADING } from '@/lib/babylon/core/stylizedShadingSwitch';
-import { CLOTHING_FABRIC } from '@/lib/babylon/core/clothingFabricSwitch';
-import { HEIGHT_SILHOUETTE } from '@/lib/babylon/core/heightSilhouetteSwitch';
 
 function makeRigFixture(scene: Scene) {
   const root = new TransformNode('rig_root', scene);
@@ -82,25 +80,19 @@ function makeRigFixture(scene: Scene) {
 
 describe('Quality Phase 2 #12 — clean rigging, ball-in-hand, floor-dip clamp & Cyber L-1', () => {
   beforeEach(() => {
-    resetFeelForTests();
-    setFeelUser(true);
-    setFeelSession(null);
+    onlyPhase2();
   });
 
   afterEach(() => {
     resetFeelForTests();
   });
 
-  it('keeps ui.cleanRigging and all prior Phase 2 switches OFF by default with plain player copy', () => {
-    expect(CLEAN_RIGGING).toBe(0);
+  it('ships ui.cleanRigging and the switches before it as the owner turned them on (2026-12-26), with plain player copy', () => {
+    expectShipped('ui.cleanRigging', 'ui.stylizedShading', 'ui.clothingFabric', 'ui.heightSilhouette');
     expect(cleanRiggingOn()).toBe(false);
-    expect(STYLIZED_SHADING).toBe(0);
-    expect(CLOTHING_FABRIC).toBe(0);
-    expect(HEIGHT_SILHOUETTE).toBe(0);
 
     const knob = FEEL_KNOB_BY_ID.get('ui.cleanRigging');
     expect(knob).toBeDefined();
-    expect(knob?.def).toBe(0);
     expect(knob?.min).toBe(0);
     expect(knob?.max).toBe(1);
     const copy = `${knob?.label ?? ''} ${knob?.hint ?? ''}`;

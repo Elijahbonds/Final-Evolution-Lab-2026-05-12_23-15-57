@@ -15,7 +15,7 @@ import { scheduleBodyMask, shareBodyBounds, isBodyMesh } from './bodyMask';
 import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
 import { applyBakedHide } from './bodyHideBake';   // lane/perf-carry: kit.bakedHide (KIT-FIT-PLAN 9.5)
 import { heightSilhouetteOn } from './heightSilhouetteSwitch';
-import { clothingFabricOn, fabricLoadUrl } from './clothingFabricSwitch';
+import { clothingFabricOn, fabricLoadUrl, phoneFullBodiesOn } from './clothingFabricSwitch';
 import { isStandardFrame, playContextOf } from './playFrame';
 
 export type KitSlot = 'tops' | 'shorts' | 'shoes';
@@ -160,8 +160,9 @@ const templates = new WeakMap<Scene, Map<string, { mesh: Mesh; skeleton: Skeleto
 function kitPackUrl(itemId: string, scene: Scene): string {
   const url = KIT_PACKS[itemId];
   if (!url) return url;
-  if (!heightSilhouetteOn() || isStandardFrame(playContextOf(scene.metadata))) return fabricLoadUrl(url);
-  return fabricLoadUrl(url.replace(/\.glb$/, '.silhouette.glb'));
+  const fabric = clothingFabricOn() && (phoneFullBodiesOn() || (scene.metadata as { felTier?: string } | null)?.felTier !== 'mobile');   // lane/art-on: a pack's name does not say phone
+  if (!heightSilhouetteOn() || isStandardFrame(playContextOf(scene.metadata))) return fabricLoadUrl(url, fabric);
+  return fabricLoadUrl(url.replace(/\.glb$/, '.silhouette.glb'), fabric);
 }
 
 function loadPack(scene: Scene, itemId: string): Promise<AssetContainer | null> {

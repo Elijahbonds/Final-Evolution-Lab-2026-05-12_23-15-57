@@ -25,6 +25,7 @@ import { gateContainerRig } from '../../anim/rigNormalize';
 import { boneNode } from '../../anim/boneLookup';
 import { buildCrowdClip, seatDropFor, seatTuningFor, type SeatTuning } from './crowdClips';
 import { CROWD_FRONT_KEYS, CROWD_FRONT_URLS, crowdBackBodyUrls, forgeFrontOn } from './crowdFront';
+import { phoneFullBodiesOn } from '../../core/clothingFabricSwitch';
 import { anatomicalSculptLoadUrl, anatomicalSculptOn } from '../../core/anatomicalSculptSwitch';
 import { createMuscleDeformationDriver } from '../../core/muscleDeformation';
 import { muscleDeformationOn } from '../../core/muscleDeformationSwitch';
@@ -92,11 +93,13 @@ async function buildBake(scene: Scene, maxBodies?: number): Promise<CrowdBake | 
   try {
     const backUrls = crowdBackBodyUrls(CROWD_BODY_URLS);   // DEMO-MODELS-1: the back-row hook (the Meshy five until forge ones land)
     const limit = maxBodies !== undefined && Number.isFinite(maxBodies) ? Math.max(1, Math.floor(maxBodies)) : Infinity;   // lane/watchers
+    // lane/art-on (ui.phoneFullBodies 0): the sculpted figures are about 1 MB more each to download, and nobody sees it from a phone's stands
+    const sculpt = phoneFullBodiesOn() || (scene.metadata as { felTier?: string } | null)?.felTier !== 'mobile';
     for (let i = 0; i < backUrls.length; i++) {
       const url = backUrls[i];
       if (i >= limit) break;   // lane/watchers: only the bodies the watchers wear
       // eslint-disable-next-line no-await-in-loop
-      const c = await LoadAssetContainerAsync(anatomicalSculptLoadUrl(url), scene, { pluginOptions: { gltf: { skipMaterials: i > 0 } } });
+      const c = await LoadAssetContainerAsync(sculpt ? anatomicalSculptLoadUrl(url) : url, scene, { pluginOptions: { gltf: { skipMaterials: i > 0 } } });
       gateContainerRig(c, url);
       // '__' before the meshes reach the scene: never registered as shadow casters (crowdStands.CROWD_MESH)
       for (const m of c.meshes) m.name = `__crowd_body_${i}_${m.name}`;

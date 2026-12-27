@@ -1,15 +1,14 @@
 // lane/fel-quality-phase2-face-morphs: nose, mouth, brow and eye-shape presets on the 3D builder body, behind ui.closetFaceMorphs.
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NullEngine, Scene, SceneLoader } from '@babylonjs/core';
 import type { AssetContainer, Mesh, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
-import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
-import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { COACH_FACE_MORPHS, COACH_HAIR_LABEL, CLOSET_FACE_MORPHS, SIGNED_FACE_MORPHS, faceMorphBodyUrl, faceMorphsOn, kitOfFaceMorphCopy } from '@/lib/babylon/core/faceMorphSwitch';
-import { CLOSET_BUILDER_TABS } from '@/lib/ui/closetBuilderTabs';
+import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
+import { resetFeelForTests } from '@/lib/feel-panel/feel';
+import { COACH_FACE_MORPHS, COACH_HAIR_LABEL, SIGNED_FACE_MORPHS, faceMorphBodyUrl, faceMorphsOn, kitOfFaceMorphCopy } from '@/lib/babylon/core/faceMorphSwitch';
 import { COACH_FEATURE_WEIGHTS, FACE_MORPH_NAMES, applyFaceMorphs, faceOptionRenders, resolveFaceWeightMap } from '@/lib/babylon/core/faceMorphs';
 import { sanitizeMorphWeights } from '@/lib/creator/look/faceMorphList';
 import { sanitizeCreatorDoc, sanitizeHairExtras } from '@/lib/creator/look/sanitize';
@@ -22,8 +21,8 @@ import { kitBodyOf } from '@/lib/babylon/core/kitGarmentSet';
 import { demoBodyUrl } from '@/lib/library/demoWarm';
 import { BuilderPanel } from '@/components/closet/builder-tabs';
 
-const on = () => { setFeelUser(true); setFeelSession(null); setFeelOverride('ui.closetFaceMorphs', 1); };
-afterEach(() => resetFeelForTests());
+const on = () => { onlyPhase2('ui.closetFaceMorphs'); };
+beforeEach(() => onlyPhase2()); afterEach(() => resetFeelForTests());
 
 const glb = (f: string) => `data:model/gltf-binary;base64,${readFileSync(f).toString('base64')}`;
 let n = 0;
@@ -46,12 +45,9 @@ const FIELDS = { brows: BROWS, eyeShape: EYE_SHAPES, mouth: MOUTHS, nose: NOSES 
 const BASE = { brows: 'Natural', eyeShape: 'Almond', mouth: 'Neutral', nose: 'Straight' } as const;
 
 describe('fel quality phase 2 face morphs', () => {
-  it('the switch is one Feel Panel knob and ships off, and the builder tabs stay off', () => {
-    expect(FEEL_KNOB_BY_ID.get('ui.closetFaceMorphs')?.def).toBe(0);
-    expect(CLOSET_FACE_MORPHS).toBe(0);
+  it('the switch is one Feel Panel knob, on by the owner 2026-12-26 with the builder tabs, and 0 turns it off', () => {
+    expectShipped('ui.closetFaceMorphs', 'ui.closetBuilderTabs');
     expect(faceMorphsOn()).toBe(false);
-    expect(CLOSET_BUILDER_TABS).toBe(0);
-    expect(FEEL_KNOB_BY_ID.get('ui.closetBuilderTabs')?.def).toBe(0);
     on();
     expect(faceMorphsOn()).toBe(true);
   });

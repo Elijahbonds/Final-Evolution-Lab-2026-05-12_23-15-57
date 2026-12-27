@@ -25,11 +25,12 @@ import { spawnProceduralAthlete } from '../characters/ProceduralAthlete';
 import { rosterUrlFor, normalizeHeroUrl, DEFAULT_HERO_URL, takeRivalRotation } from './athleteRoster';
 import { KIT_BODY_URL, bodyUrlForTier } from './heroBody';
 import { bodyFileForTier, lodFileFor } from './autoLod';
-import { faceMorphLoadUrl } from './faceMorphSwitch';
+import { faceMorphLoadUrl, faceMorphsOn, kitOfFaceMorphCopy } from './faceMorphSwitch';
+import { lookNeedsFaceCopy } from './faceMorphs';
 import { stampSilhouette } from './heightSilhouette';
 import { kitOfSilhouetteCopy } from './heightSilhouetteSwitch';
-import { clothingFabricOn, fabricLoadUrl, withoutFabric } from './clothingFabricSwitch';
-import { anatomicalSculptLoadUrl, anatomicalSculptOn, withoutAnatomicalSculpt } from './anatomicalSculptSwitch';
+import { clothingFabricOn, fabricLoadUrl, phoneFullBodiesOn, withoutFabric } from './clothingFabricSwitch';
+import { anatomicalSculptLoadUrl, anatomicalSculptOn, sourceOfAnatomicalSculptCopy, withoutAnatomicalSculpt } from './anatomicalSculptSwitch';
 import { mountStylizedShading, type StylizedShadingHandle } from './stylizedShading';
 import { mountCleanRigging, type CleanRiggingHandle } from './cleanRigging';
 import { mountMuscleDeformation, type MuscleDeformationHandle } from './muscleDeformation';
@@ -38,7 +39,7 @@ import { mountAutoLodDistance } from './autoLodDistance';
 import { mountClothSway } from './clothSway';
 import { useSelfHostedKtx2 } from './ktx2Decoder';
 import { loadGarmentSets, prefetchGarmentSets } from './kitGarmentSet';
-import { demoModelFlags, type PlayerBodyContext } from './demoModels';
+import { demoModelFlags, isCoachHairName, type PlayerBodyContext } from './demoModels';
 import { signedOutVisitor } from './visitor';
 import { installOpponentMotion, HERO_CAPTURE } from '../anim/opponentMotion';
 import { cleanerFor, cleanClipsOn } from '../anim/cleanClips';   // lane/motion-bar
@@ -235,6 +236,19 @@ function splitUrl(url: string): { rootUrl: string; filename: string } {
 /** DEMO-SPEED (2026-10-27): a User Timing mark (the GLB's load and parse, on a phone's profile); never throws. */
 function userMark(name: string, url: string): void { try { performance.mark(name, { detail: url }); } catch { /* no User Timing */ } }
 
+/** lane/art-on: the sculpted copies of the players' bodies were saved without the mark that says their skin takes the photographed skin maps, so a player's tone
+ *  was painted flat over the wrong photograph. The layout is the source body's own (same points, same UVs), so the mark is put back as the file loads. */
+function markSculptSkin(container: AssetContainer): void {
+  for (const m of container.materials) if (m.name === 'skin') m.metadata = { ...(m.metadata ?? {}), gltf: { ...(m.metadata?.gltf ?? {}), extras: { ...(m.metadata?.gltf?.extras ?? {}), felSkinUV: 'makehuman', felOwnRelief: true } } };
+}
+
+/** lane/art-on: the face-morph copy carries the coach's hairstyle (three 1024 maps, about 17 MB) beside the kit's own. On a phone in a match it is taken out of
+ *  the loaded body when the player does not wear it: nobody can put it on until the next scene. */
+async function dropCoachHair(container: AssetContainer): Promise<void> {
+  const id = await resolveIdentity().catch(() => null); if (id?.creator?.hair?.coachCoily === true) return;
+  for (const m of container.meshes.filter((x) => isCoachHairName(x.name))) m.dispose(false, true);
+}
+
 async function loadContainer(scene: Scene, asked: string): Promise<AssetContainer> {
   const url = rigFileFor(asked, readRigExtras());   // lane/rig-bar (anim.rigExtras, 0 = the file asked for)
   const cache = containersFor(scene);
@@ -252,7 +266,9 @@ async function loadContainer(scene: Scene, asked: string): Promise<AssetContaine
         gateContainerRig(container, url);
         // lane/kit-mac-jobs: the Blender-made garments (one-piece short, new jerseys) go into a kit body's container before any
         // spawn is cloned from it, when their knobs are on (kitGarmentSet.ts); off, nothing is fetched. Never throws.
-        return loadGarmentSets(container, url).then(() => container);
+        if (sourceOfAnatomicalSculptCopy(url)?.includes('/fel-kit-')) markSculptSkin(container);
+        const light = kitOfFaceMorphCopy(url) && lightBodies(scene);   // lane/art-on
+        return Promise.all([loadGarmentSets(container, url), light ? dropCoachHair(container) : null]).then(() => container);
       })
       .catch((e) => {
         cache.delete(url);                               // allow retry after a failure
@@ -289,7 +305,10 @@ async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' =
   const picked = heroUrlForTier(url, scene, role, phoneLod);
   // Quality Phase 2 face morphs: with ui.closetFaceMorphs on, a kit body loads its face-morph copy, and a kit LOD file the
   // face-morph copy of that same LOD level; off, the file as picked.
-  const tiered = faceMorphLoadUrl(picked);
+  // lane/art-on (ui.phoneFullBodies 0): on a phone outside the builder, only for a player whose look uses it (the look is already read by now: spawn asked which body).
+  const light = lightBodies(scene);
+  const look = light && faceMorphsOn() && role === 'player' ? await resolveIdentity().catch(() => null) : null;
+  const tiered = faceMorphLoadUrl(picked, light ? lookNeedsFaceCopy(look) : faceMorphsOn());
   // Quality Phase 2 height silhouette: ranked and standard-frame scenes keep the body file they load today.
   const silSource = kitOfSilhouetteCopy(tiered);
   if (silSource && isStandardFrame(playContextOf(scene.metadata))) {
@@ -345,6 +364,8 @@ async function loadHero(scene: Scene, url: string, role: 'player' | 'opponent' =
 const heroRefused = new WeakMap<Scene, Set<string>>();
 const refuse = (scene: Scene, id: PlayerIdentity): void => { const s = heroRefused.get(scene) ?? new Set<string>(); s.add(id.face.hairStyle); heroRefused.set(scene, s); };
 /** A match or a hub, where the look a player came in with stays on. The profile and the workouts call themselves 'library'; the Closet and the Creator name nothing. */
+/** lane/art-on: a phone's scene whose player is not being edited right now: a match, a workout, a lesson, the profile. In the Closet and the creator every slider must have its morph. */
+const lightBodies = (scene: Scene): boolean => !phoneFullBodiesOn() && tierOf(scene) === 'mobile' && !/^(closet|creator)$/.test(String((scene.metadata as { felPlace?: unknown } | null)?.felPlace ?? ''));
 const isModeScene = (scene: Scene): boolean => { const id = scene.metadata?.felModeId as unknown; return typeof id === 'string' && id !== 'library'; };
 /** The device's size for the finished body: a small stage whose scene names no tier says it in `felHeroTier` (the Creator), so a phone gets the phone's file. */
 const heroTierOf = (scene: Scene): string => { const t = (scene.metadata as { felHeroTier?: unknown } | null)?.felHeroTier; return typeof t === 'string' ? t : tierOf(scene); };

@@ -157,6 +157,15 @@ export function resolveFaceWeightMap(i: FaceMorphInput): Record<string, number> 
   return out;
 }
 
+/** lane/art-on: whether a look uses anything only the face-morph copy of a body has: the coach hairstyle, or a face morph beyond the seven every body
+ *  carries (or one of the seven turned below zero). A phone in a match loads that copy only then (CharacterLibrary.loadHero). */
+export function lookNeedsFaceCopy(look: { face: Omit<FaceMorphInput, 'sliders'> & { sliders?: object | null }; creator?: { shape: { face: object }; hair?: { coachCoily?: boolean } | null } | null } | null): boolean {
+  if (!look || !faceMorphsOn()) return false;
+  if (look.creator?.hair?.coachCoily === true) return true;
+  const w = resolveFaceWeightMap({ ...look.face, sliders: { ...(look.face.sliders ?? {}), ...(look.creator?.shape.face ?? {}) } as FaceWeights });
+  return Object.entries(w).some(([k, v]) => Math.abs(v) > 1e-3 && (v < 0 || !(FACE_MORPH_NAMES as readonly string[]).includes(k)));
+}
+
 type MorphMgr = { numTargets: number; getTarget(i: number): { name: string; influence: number } };
 const mgrOf = (m: AbstractMesh): MorphMgr | null | undefined => (m as AbstractMesh & { morphTargetManager?: MorphMgr | null }).morphTargetManager;
 

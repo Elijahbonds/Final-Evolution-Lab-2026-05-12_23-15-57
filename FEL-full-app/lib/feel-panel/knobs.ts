@@ -5248,7 +5248,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: '1 = the nose, mouth, brow and eye-shape presets change the 3D builder body, and the builder offers the coach hairstyle. The kit bodies load copies that carry the coach body\'s face morphs. 0 = today’s builder bodies and hair, unchanged.',
   },
   {
-    id: 'ui.heightSilhouette', label: 'Body height and athletic silhouette (1) / today’s body size (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    id: 'ui.heightSilhouette', label: 'Body height and athletic silhouette (1) / today’s body size (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/heightSilhouetteSwitch.ts HEIGHT_SILHOUETTE',
     hint: '1 = the coach body stands at 1.91 m in the Closet preview and casual modes, the builder stands at the height the Height control chooses, in metres, and the builder bodies take athletic shoulder, arm and leg proportions. Ranked and standard-frame modes stay at 1.0. 0 = today’s bodies, unchanged.',
   },
@@ -5256,6 +5256,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.clothingFabric', label: 'Fabric on the kit and coach garments (1) / today’s garments (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/clothingFabricSwitch.ts CLOTHING_FABRIC',
     hint: '1 = the builder kit tops and shorts, the kit garment sets, the baseball and football tops, and the coach garments load copies with fabric weave, seams and folds. 0 = today’s garments, unchanged.',
+  },
+  {
+    id: 'ui.phoneFullBodies', label: 'Phones load the full fabric and face files (1) / the light files (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/core/clothingFabricSwitch.ts PHONE_FULL_BODIES',
+    hint: '0 = a phone keeps the light body files: no fabric copies, and in a match the bigger face file only for a look that uses it. 1 = the same files as a computer, about 150 MB more picture memory in a match.',
   },
   {
     id: 'ui.stylizedShading', label: 'Soft skin, hair highlights and matte fabric shading (1) / today’s shading (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',

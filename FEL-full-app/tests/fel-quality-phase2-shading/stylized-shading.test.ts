@@ -17,8 +17,9 @@ import {
   AssetContainer,
 } from '@babylonjs/core';
 import { setFeelUser, setFeelSession, setFeelOverride, resetFeelForTests } from '@/lib/feel-panel/feel';
+import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
-import { STYLIZED_SHADING, stylizedShadingOn } from '@/lib/babylon/core/stylizedShadingSwitch';
+import { stylizedShadingOn } from '@/lib/babylon/core/stylizedShadingSwitch';
 import {
   classifyShadingSurface,
   detectLightingMood,
@@ -33,8 +34,6 @@ import {
 import { applySetFabric, type SetGarment } from '@/lib/babylon/core/kitGarmentSet';
 import { CharacterLibrary } from '@/lib/babylon/core/CharacterLibrary';
 import { KIT_BODY_URL } from '@/lib/babylon/core/heroBody';
-import { CLOTHING_FABRIC } from '@/lib/babylon/core/clothingFabricSwitch';
-import { HEIGHT_SILHOUETTE } from '@/lib/babylon/core/heightSilhouetteSwitch';
 
 function makeFakeContainer(scene: Scene, tag: string): AssetContainer {
   const container = new AssetContainer(scene);
@@ -58,9 +57,11 @@ function makeFakeContainer(scene: Scene, tag: string): AssetContainer {
   return container;
 }
 
+const WRITES_ALBEDO = /surfaceAlbedo(\.\w+)?\s*[-+*/]?=(?!=)/;
+
 describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-3 polish', () => {
   beforeEach(() => {
-    resetFeelForTests(); setFeelUser(true); setFeelSession(null);
+    onlyPhase2();
   });
 
   afterEach(() => {
@@ -68,15 +69,12 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
     vi.restoreAllMocks();
   });
 
-  it('keeps ui.stylizedShading and all prior Phase 2 switches OFF by default with plain player copy', () => {
-    expect(STYLIZED_SHADING).toBe(0);
+  it('ships ui.stylizedShading and the switches before it as the owner turned them on (2026-12-26), with plain player copy', () => {
+    expectShipped('ui.stylizedShading', 'ui.clothingFabric', 'ui.heightSilhouette');
     expect(stylizedShadingOn()).toBe(false);
-    expect(CLOTHING_FABRIC).toBe(0);
-    expect(HEIGHT_SILHOUETTE).toBe(0);
 
     const knob = FEEL_KNOB_BY_ID.get('ui.stylizedShading');
     expect(knob).toBeDefined();
-    expect(knob?.def).toBe(0);
     expect(knob?.min).toBe(0);
     expect(knob?.max).toBe(1);
     const copy = `${knob?.label ?? ''} ${knob?.hint ?? ''}`;
@@ -178,7 +176,7 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
     expect(fabricMat.clearCoat.isEnabled).toBe(false);
     expect(eyeMat.roughness).toBe(0.12); // untouched
 
-    // Verify GLSL + WGSL custom code never mutates surfaceAlbedo and matches expected rim color.
+    // Verify GLSL + WGSL custom code never mutates surfaceAlbedo (lane/art-on: it READS it, so the warm lift and the hair shine take the surface's own colour) and matches expected rim color.
     const skinPlugin = handle!.plugins.find((p) => p.surface === 'skin') as FelStylizedShadingPlugin;
     expect(skinPlugin.isCompatible()).toBe(true);
     expect(skinPlugin.rimColor.toHexString().toLowerCase()).toBe(STYLIZED_RIM_COLORS.golden);
@@ -186,9 +184,11 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
     const wgsl = skinPlugin.getCustomCode('fragment', ShaderLanguage.WGSL)?.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION ?? '';
     expect(glsl).toContain('FEL_STYLIZED_SHADING');
     expect(glsl).toContain('felWarmBand');
-    expect(glsl).not.toContain('surfaceAlbedo');
+    expect(glsl).not.toMatch(WRITES_ALBEDO);
+    expect(glsl).toContain('surfaceAlbedo.rgb *');
     expect(wgsl).toContain('FEL_STYLIZED_SHADING');
-    expect(wgsl).not.toContain('surfaceAlbedo');
+    expect(wgsl).not.toMatch(WRITES_ALBEDO);
+    expect(wgsl).toContain('surfaceAlbedo.rgb *');
 
     // Dispose cleanly restores original PBR state and disables plugins.
     handle!.dispose();

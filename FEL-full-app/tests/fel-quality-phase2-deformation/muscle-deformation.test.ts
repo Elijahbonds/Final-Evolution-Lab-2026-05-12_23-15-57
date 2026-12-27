@@ -3,15 +3,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Scene, Skeleton, TransformNode } from '@babylonjs/core';
+import { resetFeelForTests } from '@/lib/feel-panel/feel';
+import { expectShipped, onlyPhase2, SHIPPED } from '../quality/phase2Switches';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
-import { CLOSET_BUILDER_TABS } from '@/lib/ui/closetBuilderTabs';
-import { CLOSET_FACE_MORPHS, faceFarLodUrl } from '@/lib/babylon/core/faceMorphSwitch';
-import { HEIGHT_SILHOUETTE } from '@/lib/babylon/core/heightSilhouetteSwitch';
-import { CLOTHING_FABRIC, withoutFabric } from '@/lib/babylon/core/clothingFabricSwitch';
-import { STYLIZED_SHADING } from '@/lib/babylon/core/stylizedShadingSwitch';
-import { CLEAN_RIGGING } from '@/lib/babylon/core/cleanRiggingSwitch';
-import { ANATOMICAL_SCULPT, withoutAnatomicalSculpt } from '@/lib/babylon/core/anatomicalSculptSwitch';
-import { MUSCLE_DEFORMATION, muscleDeformationOn } from '@/lib/babylon/core/muscleDeformationSwitch';
+import { faceFarLodUrl } from '@/lib/babylon/core/faceMorphSwitch';
+import { withoutFabric } from '@/lib/babylon/core/clothingFabricSwitch';
+import { withoutAnatomicalSculpt } from '@/lib/babylon/core/anatomicalSculptSwitch';
+import { muscleDeformationOn } from '@/lib/babylon/core/muscleDeformationSwitch';
 import {
   MAX_VOLUME_SCALE,
   MIN_CHILD_COMP_SCALE,
@@ -83,16 +81,12 @@ function makeFakeRig() {
 }
 
 describe('FEL Quality Phase 2 #64 + #65: pose-driven joint & muscle deformation', () => {
-  it('keeps all 8 Phase 2 switches and Feel Panel knob defaults strictly OFF (0), including closetBuilderTabs', () => {
-    expect(CLOSET_BUILDER_TABS).toBe(0);
-    expect(CLOSET_FACE_MORPHS).toBe(0);
-    expect(HEIGHT_SILHOUETTE).toBe(0);
-    expect(CLOTHING_FABRIC).toBe(0);
-    expect(STYLIZED_SHADING).toBe(0);
-    expect(CLEAN_RIGGING).toBe(0);
-    expect(ANATOMICAL_SCULPT).toBe(0);
-    expect(MUSCLE_DEFORMATION).toBe(0);
+  it('ships all 8 Phase 2 switches and Feel Panel knob defaults as the owner turned them on (2026-12-26), including closetBuilderTabs', () => {
+    expectShipped();
+    expect(muscleDeformationOn()).toBe(SHIPPED['ui.muscleDeformation'] === 1);
+    onlyPhase2();
     expect(muscleDeformationOn()).toBe(false);
+    resetFeelForTests();
 
     const knobIds = [
       'ui.closetBuilderTabs',
@@ -107,7 +101,6 @@ describe('FEL Quality Phase 2 #64 + #65: pose-driven joint & muscle deformation'
     for (const id of knobIds) {
       const k = FEEL_KNOB_BY_ID.get(id);
       expect(k, `missing Feel Panel knob ${id}`).toBeDefined();
-      expect(k?.def).toBe(0);
     }
 
     const knob = FEEL_KNOB_BY_ID.get('ui.muscleDeformation')!;
