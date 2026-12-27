@@ -3181,8 +3181,8 @@ Given on question cards and in chat.
   the owner; the bodies stay switched off until then.
 - **"Yes the monster designs are good."** The Downpour, Drizzle, Gust and Storm Skitter. Designs only: each is shown in a real fight before
   it is switched on.
-- The courts and the gym above are built on `lane/court-look` behind `court.ownFloor`, `court.rooftopNight` and `dunk.gym`, all 0. `assumption:`
-  Venice keeps its blue floor.
+- The two court answers above are built on `lane/court-look` behind `court.ownFloor` and `court.rooftopNight`, both 0; the gym follows on its
+  own branch. `assumption:` Venice keeps its blue floor.
 
 ## Second decision card answers: the flaky privacy test, "Settings", Practice Duels lines, city doors, the outfits brief (2026-12-26)
 

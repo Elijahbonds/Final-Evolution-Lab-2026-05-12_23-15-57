@@ -1,13 +1,11 @@
-// court-look (owner 2026-12-26): the grade rig's static page (grade-rig/sweep-entry.mjs: the real mode through runMode; copied, so the Dunk's gym
-// can be picked with ?location=gym) with the court's own painter on the window, so a
-// palette can be tried on the frozen frame without a rebuild: __courtPaint(P) repaints the floor's canvas the way the game does (the paint, then
+// court-look (owner 2026-12-26): the grade rig's static page (grade-rig/sweep-entry.mjs: the real mode through runMode; copied) with
+// the court's own painter on the window, so a palette can be tried on the frozen frame without a rebuild: __courtPaint(P) repaints the floor's canvas the way the game does (the paint, then
 // the wear), __courtPaint(null) puts the canvas back. Read-only: nothing here ships. The probe is ../court-hours/shots.mts (LOOK=1, PALETTES=).
 import { setAgentRunHooksAllowed } from '@/lib/agentRunHooks';
 import { runMode, InputBus } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TennisTiebreakMode } from '@/lib/babylon/modes/TennisMode';
 import { readCourtLocation } from '@/lib/babylon/nexus/courtLocations';
-import { gymPick } from '@/lib/babylon/nexus/dunkGym';
 import { setFeelUser, setFeelSession, setFeelOverride } from '@/lib/feel-panel/feel';
 import { drawCourtPaint } from '@/lib/babylon/nexus/courtPaint';
 import { KERB_HEX, wearCourtPaint } from '@/lib/babylon/nexus/courtLocations';
@@ -38,7 +36,7 @@ setAgentRunHooksAllowed(true);
   W.__bus = bus;
   try {
     W.__stop = await runMode(def, {
-      canvas: document.getElementById('c'), location: readCourtLocation(), ...gymPick(), input: bus, guest: !q.get('who'),
+      canvas: document.getElementById('c'), location: readCourtLocation(), input: bus, guest: !q.get('who'),
       onPhase: (p, d) => {
         W.__phase = p; (W.__marks ||= []).push([p, performance.now()]);
         if (p === 'error') W.__err = String(d);

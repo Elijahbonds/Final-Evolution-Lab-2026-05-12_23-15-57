@@ -47,7 +47,7 @@ import { liveFeedClientOn } from '@/lib/nexus-studio/liveFeedSwitch';   // finis
 import { cupActions } from '@/lib/hoops/lastFormStore';   // lane/hoops-online: a Last Form Standing game's way back to its bracket
 import { veniceReturnHref } from '@/lib/adventure/venice/hubReturn';   // venice-v1: Leave goes back to the court a game came from
 import { cityReturnHref } from '@/lib/adventure/city/cityReturn';   // city-shell: and to the city, when the game was opened from it
-import { headerVenue, readPickedCourt, readPickedGym } from '@/lib/ui/courtHeader';   // ui.courtHeaderName: the header names the picked court
+import { headerVenue, readPickedCourt } from '@/lib/ui/courtHeader';   // ui.courtHeaderName: the header names the picked court
 import { PerfGradeCard } from './perf-grade/grade-card';   // lane/perf-grade: the Performance Grade on the end card (perf.grade)
 import { perfLiveSnapshot } from '@/lib/performance-grade/live';   // lane/perf-grade
 import { perfGradeOn } from '@/lib/performance-grade/switches';   // lane/perf-grade
@@ -176,7 +176,6 @@ function GameShellInner({
   // the court the game is built on (?location= or the remembered pick), read after mount so the server's header and the first paint match
   const [court, setCourt] = useState('venice');
   useEffect(() => { setCourt(readPickedCourt()); }, []);
-  useEffect(() => { const gym = readPickedGym(mode); if (gym) setCourt(gym); }, [mode]);   // owner 2026-12-26: the Dunk Contest's gym (dunk.gym)
   const searchParams = useSearchParams();
   const storyNodeId = searchParams.get('story');
   const signatureFlag = searchParams.get('signature');

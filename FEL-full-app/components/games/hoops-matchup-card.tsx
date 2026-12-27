@@ -24,11 +24,10 @@ export const HOOPS_MATCHUP: Readonly<Record<string, Matchup>> = {
 };
 export const isHoopsMatchupMode = (modeId: string): boolean => modeId in HOOPS_MATCHUP;
 
-/** `place`: the name of a place that is not one of the picked courts (the Dunk Contest's gym, nexus/dunkGym.ts). */
-export function HoopsMatchupCard({ modeId, location, tier, tint, place }: { modeId: string; location: CourtLocationId; tier: Tier | null; tint: string; place?: string }) {
+export function HoopsMatchupCard({ modeId, location, tier, tint }: { modeId: string; location: CourtLocationId; tier: Tier | null; tint: string }) {
   const m = HOOPS_MATCHUP[modeId];
   if (!m) return null;
-  const court = place ?? COURT_LOCATIONS[location]?.name ?? COURT_LOCATIONS.venice.name;
+  const court = COURT_LOCATIONS[location]?.name ?? COURT_LOCATIONS.venice.name;
   const t = tier ? TIER_PROFILES[tier] : null;
   return (
     <div data-hoops-matchup className="mt-1 flex w-full max-w-sm shrink-0 flex-col items-center gap-1.5 rounded-2xl border border-fel-wire-10 bg-black/45 px-4 py-3 text-center">
