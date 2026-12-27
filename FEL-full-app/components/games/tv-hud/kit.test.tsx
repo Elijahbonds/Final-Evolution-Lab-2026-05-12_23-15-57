@@ -20,7 +20,7 @@ import { PAUSED_HEADLINE } from '../paused-layer';
 import { SplashCard, type BootSplashProps } from '../boot-splash';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import {
-  COUNTDOWN_GO, HUD_PLATE, HUD_READ_RGB, HUD_RGB, HUD_TAP_MIN_PX, HUD_TAP_SLOP, HUD_TAP_SLOP_Y, hudColor, hudTextColor, HUD_TEXT_ALPHA, HudButton, HudCountdown, HudSheet, HudTopBar, hudButtonClass, hudTopBarClass,
+  COUNTDOWN_GO, HUD_PLATE, HUD_READ_RGB, HUD_RGB, HUD_SCORE_DASH, HUD_TAP_MIN_PX, HUD_TAP_SLOP, HUD_TAP_SLOP_Y, hudColor, hudTextColor, HUD_TEXT_ALPHA, HudButton, HudCountdown, HudScore, HudSheet, HudTopBar, hudButtonClass, hudTopBarClass,
   type HudButtonKind, type HudTone,
 } from './index';
 
@@ -60,6 +60,17 @@ describe('HudTopBar: the score / clock bar', () => {
     }
     expect(html(h(HudTopBar, { layout: 'stack' }, 'x'))).toBe('<div data-hud-top-bar="stack" data-hud-clear-corner="" class="absolute inset-x-0 top-3 z-20">x</div>');
     expect(html(h(HudTopBar, { align: 'center' }, 'x'))).toBe('<div data-hud-top-bar="split" class="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-3">x</div>');
+  });
+});
+
+describe('HudScore: the one two-sided score cell', () => {
+  it('yours, a faint dash, theirs: both numbers at the 18 px step, in one plate, then the mode\'s own cell', () => {
+    const m = html(h(HudScore, { you: 7, them: 5 }, h('span', { 'data-x': '' }, 'clock')));
+    expect(m).toMatch(/^<div data-hud-plate="true"/); expect((m.match(/data-hud="scorebug"/g) ?? []).length).toBe(1);
+    const order = [m.indexOf('>7<'), m.indexOf(`>${HUD_SCORE_DASH}<`), m.indexOf('>5<'), m.indexOf('data-x')];
+    expect(order.every((v, i) => v > -1 && (i === 0 || v > order[i - 1]))).toBe(true);
+    expect((m.match(/font-size:calc\(18px/g) ?? m.match(/font-size:18px/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(m).not.toContain('vs');
   });
 });
 
@@ -247,6 +258,7 @@ describe('ui.inGameKit: ships ON for the four hoops modes (owner 2026-12-26, "Ye
     expect(k.group).toBe('Screens · phone');
   });
   it('0: every listed mode\'s pause is the tap-to-resume layer and its countdown the card\'s own, as before', () => {
+    withKit(() => {
     for (const m of IN_GAME_KIT_MODES) {
       expect(inGameKitFor(m), m).toBe(false);
       const p = card(m, 'paused');
@@ -254,11 +266,11 @@ describe('ui.inGameKit: ships ON for the four hoops modes (owner 2026-12-26, "Ye
       const c = card(m, 'countdown', 3);
       expect(c, m).toContain('<div class="fel-count text-8xl font-black text-white">3</div>'); expect(c, m).not.toContain('data-hud-countdown');
     }
+    }, 0);
   });
   it('1: a listed mode\'s pause is the kit\'s sheet — Resume, Restart, Quit, the controls — and its countdown the kit\'s', () => {
     withKit(() => {
       for (const m of IN_GAME_KIT_MODES) {
-    withKit(() => {
         expect(inGameKitFor(m), m).toBe(true);
         const p = card(m, 'paused');
         expect(p, m).toContain('data-hud-sheet'); expect(p, m).toContain('data-pause-sheet'); expect(p, m).not.toContain(PAUSED_HEADLINE);
@@ -266,11 +278,18 @@ describe('ui.inGameKit: ships ON for the four hoops modes (owner 2026-12-26, "Ye
         for (const w of [PAUSE_SHEET_COPY.title, PAUSE_SHEET_COPY.resume, PAUSE_SHEET_COPY.restart, PAUSE_SHEET_COPY.quit]) expect(p, m).toContain(`>${w}<`);
         expect(p, m).toContain('data-controls-panel');
         expect(p, m).toMatch(/data-hud-sheet-eyebrow="true"[^>]*>TEST</);
-    }, 0);
         const c = card(m, 'countdown', 3);
         expect(c, m).toContain('data-hud-countdown="count"'); expect(c, m).not.toContain('<div class="fel-count text-8xl font-black text-white">');
       }
     });
+  });
+  it('as shipped (no override): a listed mode\'s pause is the kit\'s sheet and its countdown the kit\'s', () => {
+    for (const m of IN_GAME_KIT_MODES) {
+      expect(inGameKitFor(m), m).toBe(true);
+      expect(card(m, 'paused'), m).toContain('data-hud-sheet');
+      expect(card(m, 'countdown', 3), m).toContain('data-hud-countdown="count"');
+    }
+    expect(card('karate', 'paused')).toContain(PAUSED_HEADLINE);
   });
   it('1: a mode outside the list keeps its screens', () => {
     withKit(() => {
@@ -282,11 +301,3 @@ describe('ui.inGameKit: ships ON for the four hoops modes (owner 2026-12-26, "Ye
     });
   });
 });
-  it('as shipped (no override): a listed mode\'s pause is the kit\'s sheet and its countdown the kit\'s', () => {
-    for (const m of IN_GAME_KIT_MODES) {
-      expect(inGameKitFor(m), m).toBe(true);
-      expect(card(m, 'paused'), m).toContain('data-hud-sheet');
-      expect(card(m, 'countdown', 3), m).toContain('data-hud-countdown="count"');
-    }
-    expect(card('karate', 'paused')).toContain(PAUSED_HEADLINE);
-  });

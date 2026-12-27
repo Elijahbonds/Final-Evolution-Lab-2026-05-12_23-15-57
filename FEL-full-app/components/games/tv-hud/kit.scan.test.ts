@@ -123,6 +123,52 @@ describe.each(Object.entries(ON_KIT))('%s is on the in-game kit', (file, modeId)
   });
 });
 
+describe('the controller line while paused (owner 2026-12-26: a better answer than hiding it)', () => {
+  it.each(['dunk-babylon.tsx', 'three-point-babylon.tsx'])('%s folds the lobby under the kit\'s sheet and hands the sheet the lobby\'s own line', (f) => {
+    const src = code(read(f));
+    expect(src).toMatch(/collapsed=\{phase === 'playing' \|\| \(kitPause && phase === 'paused'\)\}/);
+    expect(src).toMatch(/pauseExtra=\{kitPause[^\n]*<PauseLobbyLine bus=\{/);
+  });
+  it('the line is the lobby\'s own words (usbStatusLine), not a second copy', () => {
+    const lobby = code(read('../controller-link/host-lobby.tsx'));
+    const fn = lobby.slice(lobby.indexOf('export function PauseLobbyLine('), lobby.indexOf('function Stack('));
+    expect(fn).toContain('{usbStatusLine(pads)}');
+    expect(fn).toContain('bus.onPads(setPads)');
+    expect(fn).not.toMatch(/'[A-Z][a-z]+ [a-z]+/);   // no sentence of its own
+  });
+});
+
+describe('one score arrangement across the hoops modes (owner, in-game screens card 2026-12-26: "Yes, one layout, switch it on")', () => {
+  /** The solo score: 3-Point has no rival's number beside its own, and keeps the large centred score (the named exception). */
+  const SOLO = ['three-point-babylon.tsx'];
+  it.each(Object.keys(ON_KIT).filter((f) => !SOLO.includes(f)))('%s draws its two-sided score with the kit\'s HudScore, first in the bar, and writes no score plate by hand', (f) => {
+    const src = code(read(f));
+    expect((src.match(/<HudScore\b/g) ?? []).length).toBe(1);
+    expect(src).not.toMatch(/<Scorebug\b/);
+    expect(src).not.toMatch(/>vs</);
+    const bar = src.slice(src.indexOf('<HudTopBar'), src.indexOf('</HudTopBar>'));
+    const first = bar.search(/<(?:HudScore|HudChip|HudPlate|HudMeter|ScoreValue)\b/);
+    expect(bar.slice(first, first + 9)).toBe('<HudScore');   // the score is the bar's first piece: the left end
+    expect(bar).toMatch(/<HudScore you=\{hnode\(hud\.score, 0\)\} them=\{hnode\(hud\.(?:foeScore|rivalScore), 0\)\}/);   // yours first
+  });
+  it('the 1v1 and 3v3 end the bar with the target or the clock, in the score tone', () => {
+    for (const f of ['basketball-babylon.tsx', 'three-v-three-babylon.tsx']) {
+      const src = code(read(f));
+      const bar = src.slice(src.indexOf('<HudTopBar'), src.indexOf('</HudTopBar>'));
+      const chips = [...bar.matchAll(/<HudChip tone="score" size="body">\{[^\n]*(?:TO \$\{toN\}|gameClockText)/g)];
+      expect(chips.length, f).toBe(1);
+      expect(bar.indexOf(chips[0][0]), f).toBeGreaterThan(bar.indexOf('<HudScore'));
+    }
+  });
+  it('the exception is 3-Point alone, and it is a solo score in the centred stack', () => {
+    expect(SOLO).toEqual(['three-point-babylon.tsx']);
+    const src = code(read('three-point-babylon.tsx'));
+    expect(src).toMatch(/<HudTopBar layout="stack">/);
+    expect(src).toMatch(/<ScoreValue value=\{hnum\(hud\.score\)\} size="hero" tone="score" \/>/);
+    expect(src).not.toMatch(/<HudScore\b/);
+  });
+});
+
 describe('the shared screens draw the kit for the listed modes', () => {
   const splash = read('boot-splash.tsx');
   const sheet = read('pause-sheet.tsx');

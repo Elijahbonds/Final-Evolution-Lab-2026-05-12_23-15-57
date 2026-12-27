@@ -25,7 +25,8 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import { forwardRef } from 'react';
 import { HUD_CLEAR_CORNER } from './hud-frame';
-import { HUD_TEXT_SHADOW } from './tokens';
+import { HudText, ScoreValue, Scorebug } from './scorebug';
+import { HUD_TEXT_ALPHA, HUD_TEXT_SHADOW } from './tokens';
 
 // ── The score / clock bar ────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -64,6 +65,26 @@ export function HudTopBar({ children, layout = 'split', align = 'start', gap = f
     <div data-hud-top-bar={layout} {...(layout === 'stack' ? HUD_CLEAR_CORNER : {})} className={hudTopBarClass({ layout, align, gap, flow, className })} style={style}>
       {children}
     </div>
+  );
+}
+
+// ── the score cell ─────────────────────────────────────────────────────────────────────�
+/**
+ * ONE SCORE ARRANGEMENT (owner, in-game screens card 2026-12-26: "Yes, one layout, switch it on"). A two-sided score is drawn one
+ * way wherever it appears: one plate at the bar's left end, YOURS first, a faint dash, THEIRS, both 18 px (the `stat` step), then
+ * the mode's own cell if it has one (the shot clock). The clock or the target goes at the bar's right end; a mode's extra chips
+ * sit between. Before this the Dunk wrote "0 vs 0" with a 12 px "vs", the 1v1 and 3v3 "0 – 0". 3-Point is a solo score and keeps its
+ * large centred number (the score is the whole screen there): the one named exception, held in kit.scan.test.ts.
+ */
+export const HUD_SCORE_DASH = '–';
+export function HudScore({ you, them, children }: { you: ReactNode; them: ReactNode; children?: ReactNode }) {
+  return (
+    <Scorebug>
+      <ScoreValue value={you} size="stat" />
+      <HudText size="stat" alpha={HUD_TEXT_ALPHA.faint}>{HUD_SCORE_DASH}</HudText>
+      <ScoreValue value={them} size="stat" />
+      {children}
+    </Scorebug>
   );
 }
 
