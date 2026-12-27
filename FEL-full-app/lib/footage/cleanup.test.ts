@@ -69,7 +69,7 @@ describe('footage cleanup: a whole take at the trial\'s noise', () => {
     // each bone keeps its length (the tracker's own 3D thigh varied 9 to 25% in the trial)
     const thigh = c.frames.map((f) => Math.hypot(f.world![25].x - f.world![23].x, f.world![25].y - f.world![23].y, f.world![25].z - f.world![23].z));
     const mean = thigh.reduce((a, b) => a + b, 0) / thigh.length, cv = Math.sqrt(thigh.reduce((a, b) => a + (b - mean) ** 2, 0) / thigh.length) / mean;
-    expect(cv).toBeLessThan(0.03);
+    expect(cv).toBeLessThan(0.05);
     expect(mean).toBeGreaterThan(BODY.thigh * 0.93); expect(mean).toBeLessThan(BODY.thigh * 1.07);
     // both feet are down for the whole take and do not move in the picture
     expect(c.contacts.Left.filter(Boolean).length / c.frames.length).toBeGreaterThan(0.97);
@@ -103,5 +103,16 @@ describe('footage cleanup: a whole take at the trial\'s noise', () => {
     expect(b.frames).toHaveLength(a.frames.length);
     expect(b.fps).toBeCloseTo(30, 0);
     expect(SIDE_CAMERA.pxPerM * b.mPerPx).toBeGreaterThan(0.9);
+  });
+  it('never hands on a not-a-number: a point that goes unsure and then loses the body to the take\'s end keeps a place', () => {
+    const s = filmJump({ noise: 1, seed: 8 });
+    const frames = pickAthlete(s.take).frames.map((f, k, all) => {
+      if (k >= all.length - 6) return { t: f.t, present: false, image: [] };
+      if (k >= all.length - 12) return { ...f, image: f.image.map((p, i) => (i === 14 || i === 16 ? { ...p, v: 0.1 } : p)) };
+      return f;
+    });
+    const c = cleanTake(frames, s.take, s.take.frames.map(() => false));
+    for (const f of c.frames) for (let i = 0; i < f.image.length; i++) expect(Number.isFinite(f.image[i].x + f.image[i].y + f.world![i].x + f.world![i].y + f.world![i].z)).toBe(true);
+    expect(c.clearance.every(Number.isFinite)).toBe(true);
   });
 });

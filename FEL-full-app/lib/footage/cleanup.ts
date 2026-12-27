@@ -41,8 +41,9 @@ export const HAMPEL = { half: 3, mads: 3, minShare: 0.05, minDepthM: 0.1 } as co
 export const SMOOTH = { fastFps: 50, windowFast: 7, windowSlow: 5 } as const;
 /** (fit) A swap is repaired when trading the sides back is this much nearer the last picture, by at least this share of body size. */
 export const SWAP = { ratio: 0.6, minShare: 0.1 } as const;
-/** (fit) A bone may change its lean only while its depth is under this share of its length (it is nearly flat in the picture). */
-export const LEAN_FLAT_SHARE = 0.3;
+/** (fit) A bone may change its lean only while its depth is under this share of its length (it is nearly flat in the picture);
+ *  the same share is the depth's noise floor (see `depth` in cleanTake). */
+export const LEAN_FLAT_SHARE = 0.45;
 /** Foot contact: the planter's own speeds (FootPlanting DEFAULT_CONTACT); heights are over the resting ankle, so its 0.09 / 0.15 over the root become 0.03 / 0.08 here (fit). */
 export const CONTACT = { downAt: 0.03, upAt: 0.08, plantSpeed: DEFAULT_CONTACT.plantSpeed ?? 0.6, liftSpeed: DEFAULT_CONTACT.liftSpeed ?? 1.5, minRunS: 0.05, rampFrames: 2, speedOverS: 0.1 } as const;
 /** (fit) The floor is where the lower foot rests: this share of the way up its sorted heights in the picture. */
@@ -67,6 +68,8 @@ export interface Cleaned {
   frames: PoseFrame[];
   /** The root (the hips' centre): travel across the picture (m, + toward the picture's right, 0 at the first picture) and height over the floor (m). */
   root: { x: number[]; y: number[] };
+  /** How far the LOWER ankle is over its resting height (m, never under 0): the flight, read from the fixed camera's floor line. */
+  clearance: number[];
   contacts: { Left: boolean[]; Right: boolean[] };
   /** Metres a pixel at the athlete, the floor's line in the picture (px), the body's size (px), each bone (m). */
   mPerPx: number; floorPx: number; sizePx: number; bones: Record<string, number>;
@@ -126,8 +129,13 @@ function bridge(v: number[], hole: boolean[], maxRun: number): { filled: number;
     if (!hole[k]) continue;
     let e = k; while (e + 1 < n && hole[e + 1]) e++;
     const a = k - 1, b = e + 1, run = e - k + 1; longest = Math.max(longest, run);
-    const missing = !Number.isFinite(v[k]);
-    if (a < 0 || b >= n) { if (missing) for (let j = k; j <= e; j++) v[j] = a >= 0 ? v[a] : b < n ? v[b] : 0; left += run; }
+    // (ANY picture of the run without the body, not only its first: a run that began as an unsure point and went on into
+    // pictures with no body kept its not-a-numbers, and the owner's own take ended on ten of them)
+    let missing = false; for (let j = k; j <= e; j++) if (!Number.isFinite(v[j])) missing = true;
+    if (a < 0 || b >= n) {
+      if (missing) for (let j = k; j <= e; j++) if (!Number.isFinite(v[j])) { let q = j - 1; while (q >= 0 && !Number.isFinite(v[q])) q--; let w = j + 1; while (w < n && !Number.isFinite(v[w])) w++; v[j] = q >= 0 ? v[q] : w < n ? v[w] : 0; }
+      left += run;
+    }
     else if (run <= maxRun || missing) {
       const ma = a - 1 >= 0 && !hole[a - 1] ? v[a] - v[a - 1] : (v[b] - v[a]) / (b - a);
       const mb = b + 1 < n && !hole[b + 1] ? v[b + 1] - v[b] : (v[b] - v[a]) / (b - a);
@@ -194,6 +202,21 @@ export function savitzkyGolay(v: readonly number[], window: number): number[] {
   return out;
 }
 export const smoothWindow = (fps: number): number => (fps >= SMOOTH.fastFps ? SMOOTH.windowFast : SMOOTH.windowSlow);
+/** (fit) The hips' and the shoulders' own line (left point to right point) is averaged over this long (s, a Gaussian's sigma). */
+export const WIDTH_SIGMA_S = 0.12;
+/**
+ * From the side the two hips are nearly one point in the picture, and the line between them is mostly the tracker's noise: a
+ * few millimetres of it tilts the pelvis, and a tilted pelvis puts one foot a centimetre or two higher than the other from
+ * picture to picture. The CENTRE of each pair is kept as tracked; only the line across is averaged over WIDTH_SIGMA_S.
+ */
+export function steadyWidths(c: Columns): void {
+  const reach = Math.ceil(3 * WIDTH_SIGMA_S * c.fps), w = Array.from({ length: 2 * reach + 1 }, (_, i) => Math.exp(-0.5 * ((i - reach) / (WIDTH_SIGMA_S * c.fps)) ** 2));
+  const avg = (v: number[]) => v.map((_, k) => { let a = 0, t = 0; for (let j = -reach; j <= reach; j++) { const i = k + j; if (i < 0 || i >= v.length) continue; a += v[i] * w[j + reach]; t += w[j + reach]; } return a / t; });
+  for (const [L, R] of [[23, 24], [11, 12]] as const) for (const col of [c.x, c.y]) {
+    const half = avg(col[L].map((v, k) => (v - col[R][k]) / 2));
+    for (let k = 0; k < c.n; k++) { const mid = (col[L][k] + col[R][k]) / 2; col[L][k] = mid + half[k]; col[R][k] = mid - half[k]; }
+  }
+}
 export function smooth(c: Columns): void {
   const w = smoothWindow(c.fps);
   for (let i = 0; i < LANDMARK_COUNT; i++) { c.x[i] = savitzkyGolay(c.x[i], w); c.y[i] = savitzkyGolay(c.y[i], w); c.z[i] = savitzkyGolay(c.z[i], w); }
@@ -273,6 +296,7 @@ export function cleanTake(picked: readonly PoseFrame[], dims: { width: number; h
   const gaps = fillGaps(c);
   const outliersRejected = rejectOutliers(c);
   smooth(c);
+  steadyWidths(c);
   const size = sizeOf({ ...c, seen: c.seen.map(() => true) });
 
   // the body's bones in the picture, and the scale
@@ -300,7 +324,11 @@ export function cleanTake(picked: readonly PoseFrame[], dims: { width: number; h
   let leanFlipsRepaired = 0, bonesOverLength = 0;
   /** The depth a child sits beyond its parent: |depth| from the bone's length, the sign voted. inPlane: the bone in the picture (m). */
   const depth = (inPlane: number[], rawDz: number[], length: number): number[] => {
-    const mag = inPlane.map((p) => { if (p > length * 1.02) bonesOverLength++; return Math.sqrt(Math.max(0, length * length - p * p)); });
+    // LEAN_FLAT_SHARE is taken off (in quadrature): a bone measured 4% long in the picture would otherwise lean 28% of its
+    // length, in whichever direction the vote fell. So a lean under about 27° reads as flat, and a larger one a little small. (At 0.3 the synthetic takes' feet sat 8 to 9 cm off in depth at the trial's noise; at 0.45, 3 to 4 cm.)
+    const floor2 = (LEAN_FLAT_SHARE * length) ** 2;
+    // (and the bone's length in the picture is steadied over 9 pictures first: its lean changes slowly, its noise does not)
+    const mag = steady(inPlane).map((p) => { if (p > length * 1.02) bonesOverLength++; return Math.sqrt(Math.max(0, length * length - p * p - floor2)); });
     const { sign, repaired } = leanOf(mag, rawDz, length); leanFlipsRepaired += repaired;
     return mag.map((m, k) => m * sign[k]);
   };
@@ -308,7 +336,12 @@ export function cleanTake(picked: readonly PoseFrame[], dims: { width: number; h
   const rz = c.z;   // the 3D points' depth, bridged, de-spiked and smoothed: the vote
   const zHipMid = new Array<number>(n).fill(0);
   // the hip line and the shoulder line: each side half a width from the middle
-  const halfLine = (L: number, R: number, cx: number[], cy: number[], half: number): number[] => depth(plane(c.x[L], c.y[L], cx, cy), rz[L].map((v, k) => (v - rz[R][k]) / 2), half);
+  // (a width is known, not measured from the picture, so it keeps its whole depth: no floor taken off)
+  const halfLine = (L: number, R: number, cx: number[], cy: number[], half: number): number[] => {
+    const mag = plane(c.x[L], c.y[L], cx, cy).map((p) => Math.sqrt(Math.max(0, half * half - p * p)));
+    const { sign, repaired } = leanOf(mag, rz[L].map((v, k) => (v - rz[R][k]) / 2), half); leanFlipsRepaired += repaired;
+    return mag.map((m, k) => m * sign[k]);
+  };
   const zHipL = halfLine(23, 24, hx, hy, bones.hipHalf);
   const zNeck = depth(plane(sx, sy, hx, hy), rz[11].map((_, k) => (rz[11][k] + rz[12][k]) / 2 - (rz[23][k] + rz[24][k]) / 2), bones.torso);
   const zShL = halfLine(11, 12, sx, sy, bones.shoulderHalf);
@@ -339,9 +372,10 @@ export function cleanTake(picked: readonly PoseFrame[], dims: { width: number; h
     frames.push({ t: (k * 1000) / uniq.fps, present: true, image, world: w });
   }
   const rootY = hy.map((y) => (floor.solePx - y) * mPerPx), rootX = hx.map((x) => (x - hx[0]) * mPerPx);
+  const clearance = c.y[27].map((_, k) => Math.max(0, (floor.anklePx - Math.max(c.y[27][k], c.y[28][k])) * mPerPx));
   const air = contacts.Left.map((l, k) => !l && !contacts.Right[k] && (floor.anklePx - Math.max(c.y[27][k], c.y[28][k])) * mPerPx > CONTACT.upAt).filter(Boolean).length;
   return {
-    fps: uniq.fps, width: dims.width, height: dims.height, frames, root: { x: rootX, y: rootY }, contacts, mPerPx, floorPx: floor.solePx, sizePx: size, bones,
+    fps: uniq.fps, width: dims.width, height: dims.height, frames, root: { x: rootX, y: rootY }, clearance, contacts, mPerPx, floorPx: floor.solePx, sizePx: size, bones,
     report: {
       pictures: n, repeatsDropped: uniq.dropped, fps: uniq.fps, swapsRepaired, pointsBridged: gaps.bridged, pointsLeftUnsure: gaps.leftUnsure, longestHoleS: Math.round(gaps.longestHoleS * 100) / 100,
       outliersRejected, leanFlipsRepaired, bonesOverLength, footRuns, flightS: Math.round((air / uniq.fps) * 100) / 100,
