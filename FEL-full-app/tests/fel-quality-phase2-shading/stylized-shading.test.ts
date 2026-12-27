@@ -27,7 +27,7 @@ import {
   mountStylizedShading,
   STYLIZED_RIM_COLORS,
   STYLIZED_SHADING_PLUGIN_NAME,
-  STYLIZED_SHADING_PROFILES,
+  deepSkinHold, STYLIZED_SHADING_PROFILES,
   stylizedRampTone,
   stylizedRimWeight,
 } from '@/lib/babylon/core/stylizedShading';
@@ -117,6 +117,14 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
 
     expect(detectLightingMood({ r: 1.0, g: 0.86, b: 0.68 })).toBe('golden');
     expect(detectLightingMood({ r: 0.94, g: 0.96, b: 1.0 })).toBe('gym');
+  });
+
+  it('a deep skin keeps the brightness it has today, a medium or light one takes the whole softer light', () => {
+    const lum = (hex: string): number => { const c = [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const at = (hex: string): number => deepSkinHold(lum(hex), STYLIZED_SHADING_PROFILES.skin.deepHold);
+    expect(at('#4A2C17')).toBeCloseTo(0.72, 2); expect(at('#8D5524')).toBeGreaterThan(0.72); expect(at('#8D5524')).toBeLessThan(0.95);
+    expect(at('#C68642')).toBeCloseTo(1, 2); expect(at('#FBE7D3')).toBe(1);
+    expect([STYLIZED_SHADING_PROFILES.hair.deepHold, STYLIZED_SHADING_PROFILES.fabric.deepHold]).toEqual([0, 0]);
   });
 
   it('is a zero-touch no-op when OFF, and mounts + restores skin/hair/fabric shading cleanly when ON', () => {
