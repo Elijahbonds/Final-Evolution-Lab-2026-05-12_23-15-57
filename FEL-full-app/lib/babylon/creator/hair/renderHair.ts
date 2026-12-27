@@ -271,11 +271,14 @@ function libraryTextures(scene: Scene, phone: boolean): { albedo: Texture; norma
   return { albedo: mk(phone ? FINE_FILES.phone : FINE_FILES.albedo), normal: phone ? null : mk(FINE_FILES.normal) };
 }
 
+/** Hair in ropes shows the scalp between them, and what is painted there lies in their shade: at the ropes' own bright colour it was a flat patch between red locs or blue braids.
+ *  assumption: the share, by eye. Black hair's is that dark already. */
+const BETWEEN: ReadonlySet<string> = new Set(['Locs', 'Box Braids', 'Twists']), BETWEEN_SHADE = 0.35;
 /** The colour (linear) of hair painted on a finished body's scalp: as deep as the cards over it draw. */
 export function scalpInk(h: ResolvedHair): RGB {
   const c = rgb(h.colour), hi = Math.pow(Math.max(...c), 2.2), up = 1.5 - 0.4 * sm(0.03, 0.25, hi), lo = [0.021, 0.0165, 0.014], pale = sm(0.12, 0.4, 0.2126 * c[0] ** 2.2 + 0.7152 * c[1] ** 2.2 + 0.0722 * c[2] ** 2.2), skin = rgb(h.skin), vivid = 1 - Math.min(...c) / Math.max(...c, 1e-3);   // (a red or a pink one stood darker than the hair it runs into; a fair one shows scalp)
   // (between pale hairs the scalp shows in their shade too. All scalp and no hair, a pale or a red hairline was a card's torn edge on bare skin: seen in the 1v1, 2026-12-26)
-  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi) + 0.25 * vivid * sm(0.2, 0.5, hi)); return own * (1 - 0.25 * pale) + 0.25 * pale * 0.68 * Math.pow(skin[j], 2.2); }) as RGB;
+  return [0, 1, 2].map((j) => { const own = Math.max(lo[j], Math.pow(c[j], 2.2)) * up * (0.3 + 0.2 * sm(0.03, 0.25, hi) + 0.25 * vivid * sm(0.2, 0.5, hi)); return (own * (1 - 0.25 * pale) + 0.25 * pale * 0.68 * Math.pow(skin[j], 2.2)) * (BETWEEN.has(h.style) ? 1 - (1 - BETWEEN_SHADE) * sm(0.03, 0.2, hi) : 1); }) as RGB;
 }
 /** How much the painted hairline breaks up hair by hair (0..1): dark hair's is a shadow and reads as one, a fair or a red one's was a smear. */
 export function scalpGrain(h: ResolvedHair): number { return sm(0.05, 0.3, Math.pow(Math.max(...rgb(h.colour)), 2.2)); }
@@ -435,6 +438,8 @@ function buildSway(root: TransformNode, skeleton: Skeleton, geo: HairGeo, colour
   const uv = new Float32Array(order.length * 2);
   order.forEach((v, i) => { uv[i * 2] = geo.UV[v * 2]; uv[i * 2 + 1] = geo.UV[v * 2 + 1]; });
   mesh.setVerticesData(VertexBuffer.UVKind, uv, false, 2);
+  // (its colours may be written again: the swing rig's own buffer takes no second writing, so with only the colour changed the hanging hair kept the old one. Every body, no knob: a repair)
+  const own = mesh.getVerticesData(VertexBuffer.ColorKind); if (own) mesh.setVerticesData(VertexBuffer.ColorKind, own, true, 4);
   mesh.hasVertexAlpha = true;
   mesh.sideOrientation = sideOrientation;
   return { rig, mesh, order: Int32Array.from(order) };
