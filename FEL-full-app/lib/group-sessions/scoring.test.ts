@@ -86,4 +86,26 @@ describe('scoring', () => {
     const thin = new Map(all); for (let b = 4; b < 7; b++) thin.set(b, thin.get(b)!.filter((x) => x.athleteId !== 'late'));
     expect(standings('percentBest', T, tl, thin, bests, ['a', 'b', 'late']).find((r) => r.athleteId === 'late')!.place).toBeNull();
   });
+
+  it('PLACE POINTS (a per-template setting, not the default): every scored station is worth the same, so a jump and a coach\'s number count', () => {
+    const all = new Map<number, BlockEntry[]>();
+    // squat (station 0), visited twice: clean reps add up. a 10 + 12 = 22, b 20, c 22: a and c tie for first
+    all.set(0, [e('a', 0, 12, 10), e('b', 0, 20, 20)]);
+    all.set(4, [e('a', 0, 12, 12), e('c', 0, 25, 22)]);
+    // the jump (station 5), the best one stands: b 61, a 40 then 55, c nothing
+    all.set(8, [e('b', 5, 61, 61), e('a', 5, 40, 40)]);
+    all.set(9, [e('a', 5, 55, 55)]);
+    // the coach's number (station 6): c 9, b 9, a 3
+    all.set(10, [e('c', 6, 9, 9), e('b', 6, 9, 9), e('a', 6, 3, 3)]);
+    // climbers (station 3) is not scored, and the test is a measurement: neither gives points
+    all.set(1, [e('a', 3, 99, 99)]);
+    all.set(11, [e('c', 0, 50, 50)]);
+    const rows = standings('graded', T, tl, all, {}, ['a', 'b', 'c'], 'placePoints');
+    // squat: a 3, c 3, b 1 · jump: b 3, a 2, c 0 · coach: c 3, b 3, a 1
+    expect(rows.map((r) => [r.athleteId, r.points, r.place])).toEqual([['b', 7, 1], ['c', 6, 2], ['a', 6, 2]]);   // a tie shares the place
+    expect(rows.find((r) => r.athleteId === 'a')).toMatchObject({ reps: 24, clean: 22 });   // the camera totals still ride along
+    // the default is untouched: clean reps, and the jump and the coach's number add nothing
+    expect(standings('graded', T, tl, all, {}, ['a', 'b', 'c']).map((r) => [r.athleteId, r.points])).toEqual([['c', 22], ['a', 22], ['b', 20]]);
+    expect(SHORT_SESSION.standings).toBeUndefined();
+  });
 });

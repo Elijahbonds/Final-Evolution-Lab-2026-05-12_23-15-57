@@ -39,7 +39,7 @@ his in-person group numbers in `lib/group-booking/config.ts` (6 to 8 people, two
   athlete's phone. Its fault ids and labels are what the board shows.
 - **The exercise library** (`data/library`, `lib/library/demo.ts reviewMovementOf`): every station is an approved entry.
 - **The squads' reactions** (`lib/groups/types.ts REACTIONS`): the five shout-outs. No new words.
-- **The jump check** (`lib/jump`): the measure a jump station will send. Not wired yet (section 7).
+- **The jump check** (`lib/jump`): the measure a jump station will send. The live body reader is wired; the checked read is not (section 7).
 - **The design system** (`lib/design`, `components/ui/fel`) and the skeleton drawer (`app/play/mirror/assess`).
 
 ## 3. The session template
@@ -104,16 +104,32 @@ Raw reps and percent-of-own-best are also built and tested, unused.
 
 **Stations the camera cannot grade**, as he chose:
 - **Jump** stations: the phone measures the jump; the best of the visit is the score. The coach can enter it instead.
-  *Not wired yet*: `AthleteSession.measure(cm)` is the seam; `lib/jump`'s reader has to call it from the phone's
-  camera loop.
+  Built 2026-12-27 (`lib/group-sessions/phone.ts`): each camera frame goes to the right reader for the station the
+  athlete is at. A camera station uses the Mirror's own set reader (`lib/coach/formReview/reader.ts`); a jump
+  station uses the games' live body reader (`lib/pose/BodyReader.ts`), which times each flight. Tested with the
+  app's own made-up takes (four squats with one caving knee count 4 and 3 clean; three jumps of 40, 42 and 41 cm
+  read within 4 cm). Nothing calls it from a real camera yet: the session has no page outside the dev harness.
+- **The jump number is the live read, not the checked one.** The Mirror's checked jump (`gradeT5` with `lib/jump`'s
+  re-timing and refusals) reads a whole recorded take with the space check's calibration, so it cannot score a jump
+  as it lands. `phone.ts` hands over the frames of the TEST block when it ends (`onTestFrames`), wired to nothing.
+  To make the test a checked number, one of these is needed from the jump lane (not edited here):
+  `export function readJumpTake(frames: readonly PoseFrame[], o: { aspect: number }): { bestCm: number | null; verified: boolean }`
+  in `lib/jump/seam.ts`, doing the calibration (`lib/jump/bench.ts calibrateTake` is bench-only today), `gradeT5`
+  and `bestJumpRecord` in one call. `assumption:` jumps under 5 cm are ignored as hops.
 - **Coach-entered** stations: only the coach's number counts. A phone cannot score itself (tested).
 - A broad jump is a distance along the floor. The phone's jump check measures height, so the broad jump is
   coach-entered and not faked.
 - **Not scored** stations say "Not scored" and take no number.
 
-**Open, his call.** A jump height and a coach's number are not reps. `assumption:` they win their own station and
-set bests, and are **not** added into the standings. Alternatives: (a) place points per station (1st = 8, 2nd = 7…)
-so every station counts equally; (b) keep as built. With (a) the standings stop being a count of clean reps.
+**Open, his call: do jump and coach-scored stations count overall?** Both ways are built (2026-12-27). A template
+carries `standings`:
+- `gradedReps` (the default, his answer): the standings are clean reps at camera stations. A jump or a coach's
+  number wins its own station, sets bests, and adds nothing to the total.
+- `placePoints`: every scored station is worth the same. At each one the crew is ranked (clean reps there over the
+  whole session; the best jump; the coach's best number). First takes as many points as there are athletes, second
+  one fewer; a tie shares the higher points; no score, no points. The finisher counts as one more station. The
+  board then says "points", and clean reps still show beside them.
+No template uses `placePoints`. With it the standings stop being a count of clean reps, which is why it is his call.
 
 Also `assumption:` the test is a measurement, not a contest, so it is left out of the standings; ties share a place.
 
@@ -170,6 +186,40 @@ Measured over the scripted 51:50 session with 8 athletes:
 Opening one tile raises that phone to 20 frames a second (2.1 KB/s). Largest messages: the seat list 512
 characters, a board 167, the recap 1,612 (sent once).
 
+**The real link (2026-12-27).** `lib/group-sessions/star.ts` is the star as code: `CoachStar` holds one link per
+athlete, `AthleteStar` holds one link, to the coach. A session start, counts, the board, a dropped athlete and the
+relay's slower pose rate all run over it in tests with two-ended fake links. `LiveLink`'s `sendCtl`, `sendPose` and
+`close` fit the link shape (checked by the compiler). The fake peer connection in
+`lib/coach/live/link-video.test.ts` is private to that test file, so it could not be imported.
+
+**It cannot run on `LiveLink` yet. The one change needed, in another agent's files (proposal, not made):**
+`LiveLink` reads every control message through the 1-to-1 parser (`parseCtl`), on the direct channel and on the
+relay, and that parser returns nothing for a message it does not know. Every group message is dropped on arrival.
+
+```ts
+// lib/coach/live/link.ts
+export interface LinkOptions<M = Ctl> {
+  // ...unchanged...
+  /** Reads one control message off the wire; null = drop it. Default: the 1-to-1 parser. */
+  parse?: (raw: unknown) => M | null;
+  onCtl: (m: M, via: 'direct' | 'relay') => void;
+}
+export class LiveLink<M = Ctl> {
+  sendCtl(m: M): boolean { /* body unchanged */ }
+  // the two places that call parseCtl(...) call (this.o.parse ?? parseCtl)(...) instead
+}
+```
+
+Three more things a group needs from the same lane, none built:
+1. **A way to open the link.** `HttpSignaller` talks to a booked 1-to-1 session's routes. A group needs the same
+   routes per (session, athlete) pair, behind the group's own entitlement check. Needs the database (section 14).
+2. **Who makes the offer.** `LinkOptions.role` is `coach | client`; the coach's page makes eight links as `coach`.
+   That works as it is.
+3. **Video must be impossible.** `LiveLink` adds a video slot to every connection. A group link should pass
+   `video: false` (a new option) so the slot is never made; today it would sit unused and refused by consent.
+
+Until then the in-memory hub is the only transport and the switch stays off.
+
 - **netd is not used and needs no redeploy.** Its rooms cap at 6 and relay to everyone; a star over the 1-to-1
   links fits better.
 - **TURN** is needed for voice only (section 10).
@@ -201,33 +251,130 @@ characters, a board 167, the recap 1,612 (sent once).
 
 ## 14. What needs the database (proposal only; nothing was changed)
 
-```prisma
-model Crew           { id String @id @default(cuid())  coachId String  name String  createdAt DateTime @default(now()) }
-model CrewMember     { crewId String  userId String  joinedAt DateTime @default(now())  @@id([crewId, userId]) }
-model GroupSession   { id String @id @default(cuid())  crewId String  coachId String  templateId String
-                       startsAt DateTime  openAt DateTime?  status String  /* scheduled | live | ended | cancelled */ }
-model GroupSeat      { sessionId String  userId String  source String  /* crew | booked */  attended String?
-                       visits Int?  @@id([sessionId, userId]) }
-model GroupResult    { sessionId String  userId String  stationKey String  kind String  /* station | test | finisher */
-                       value Int  unit String  /* cleanReps | cm | coach */  @@id([sessionId, userId, stationKey, kind]) }
-model GroupCoachNote { sessionId String  userId String  note String  createdAt DateTime @default(now())  @@id([sessionId, userId]) }
+**Why this is text and not a file in `prisma/pending/`.** The repo's rule (`lib/data-rights/registry.test.ts`) fails
+the build when a table in `prisma/pending/*.sql` has no entry in `lib/data-rights/registry.ts`, and
+`scripts/pending-sql-tests.ts` reads every file there. So a pending file cannot land without a registry edit, and
+both are written here for the owner to approve first. No `schema.prisma` edit.
+
+**Names.** `GroupSeat` and `GroupClass` already exist in `prisma/pending/2026-11-02-group-booking.sql` (his in-person
+gym groups). These tables are prefixed `Crew` so the two never collide.
+
+```sql
+-- prisma/pending/<date>-crew-sessions.sql (PROPOSAL). Additive only: six new tables. No foreign key to "User"
+-- (user ids are plain text, as in the coach and group-booking tables). No pose, sound or picture in any of them.
+CREATE TABLE IF NOT EXISTS "Crew" (
+  "id" TEXT PRIMARY KEY, "coachUserId" TEXT NOT NULL, "name" TEXT NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS "Crew_coachUserId_idx" ON "Crew" ("coachUserId");
+
+CREATE TABLE IF NOT EXISTS "CrewMember" (
+  "crewId" TEXT NOT NULL REFERENCES "Crew"("id") ON DELETE CASCADE, "userId" TEXT NOT NULL,
+  "joinedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY ("crewId", "userId"));
+CREATE INDEX IF NOT EXISTS "CrewMember_userId_idx" ON "CrewMember" ("userId");
+
+CREATE TABLE IF NOT EXISTS "CrewSession" (
+  "id" TEXT PRIMARY KEY, "crewId" TEXT NOT NULL REFERENCES "Crew"("id") ON DELETE CASCADE,
+  "coachUserId" TEXT NOT NULL, "templateId" TEXT NOT NULL, "startsAt" TIMESTAMP(3) NOT NULL,
+  "openAt" TIMESTAMP(3),                       -- when unfilled spots open for booking; NULL = crew only
+  "status" TEXT NOT NULL DEFAULT 'scheduled',  -- scheduled | live | ended | cancelled
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS "CrewSession_crewId_startsAt_idx" ON "CrewSession" ("crewId", "startsAt");
+
+CREATE TABLE IF NOT EXISTS "CrewSeat" (
+  "sessionId" TEXT NOT NULL REFERENCES "CrewSession"("id") ON DELETE CASCADE, "userId" TEXT NOT NULL,
+  "seat" INTEGER,                              -- 1..8; UNIQUE with the session, so a session never holds nine
+  "source" TEXT NOT NULL,                      -- crew | booked
+  "attended" TEXT,                             -- whole | late | leftEarly | part; NULL = did not come
+  "visits" INTEGER, PRIMARY KEY ("sessionId", "userId"));
+CREATE UNIQUE INDEX IF NOT EXISTS "CrewSeat_sessionId_seat_key" ON "CrewSeat" ("sessionId", "seat");
+CREATE INDEX IF NOT EXISTS "CrewSeat_userId_idx" ON "CrewSeat" ("userId");
+
+CREATE TABLE IF NOT EXISTS "CrewResult" (
+  "sessionId" TEXT NOT NULL REFERENCES "CrewSession"("id") ON DELETE CASCADE, "userId" TEXT NOT NULL,
+  "stationKey" TEXT NOT NULL, "kind" TEXT NOT NULL,   -- station | test | finisher
+  "value" INTEGER NOT NULL, "unit" TEXT NOT NULL,     -- cleanReps | cm | coach
+  PRIMARY KEY ("sessionId", "userId", "stationKey", "kind"));
+CREATE INDEX IF NOT EXISTS "CrewResult_userId_stationKey_idx" ON "CrewResult" ("userId", "stationKey");
+
+CREATE TABLE IF NOT EXISTS "CrewCoachNote" (
+  "sessionId" TEXT NOT NULL REFERENCES "CrewSession"("id") ON DELETE CASCADE, "userId" TEXT NOT NULL,
+  "coachUserId" TEXT NOT NULL, "note" TEXT NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY ("sessionId", "userId"));
+CREATE INDEX IF NOT EXISTS "CrewCoachNote_userId_idx" ON "CrewCoachNote" ("userId");
 ```
 
-No pose, no audio, no picture is in any of them. The engine is built against in-memory seams (`bests` in,
-`Recap.nextBests` out), so it runs and is tested without these.
+```ts
+// lib/data-rights/registry.ts (PROPOSAL; the erase rules are the owner's and a lawyer's to confirm)
+Crew:          { subjects: [{ col: 'coachUserId', export: true, erase: 'delete', why: "The coach's own crew; its members, sessions and results go with it." }] },
+CrewMember:    { subjects: [{ col: 'userId', export: true, erase: 'delete', why: OWN }] },
+CrewSession:   { subjects: [{ col: 'coachUserId', export: true, erase: 'delete', why: "The coach's own schedule." }] },
+CrewSeat:      { subjects: [{ col: 'userId', export: true, erase: 'delete', why: "The person's own seat and attendance; a future seat is freed." }] },
+CrewResult:    { subjects: [{ col: 'userId', export: true, erase: 'delete', why: "The person's own training numbers (health data: saved for 18 and over only)." }] },
+CrewCoachNote: { subjects: [
+  { col: 'userId', export: true, erase: 'delete', why: 'A note about the person; it goes with them.' },
+  { col: 'coachUserId', export: OTHERS, erase: { scrub: { note: '' } }, why: "The coach's words about someone else: the athlete's record stays, the words go." },
+] },
+```
+
+`assumption:` deleting a coach deletes the crew and everyone's results in it; the alternative is to keep each
+athlete's results and blank the coach. `CrewResult` holds training numbers, so by the privacy policy's approved
+wording it is written for adults only. The engine is built against in-memory seams (`bests` in, `Recap.nextBests`
+out), so it runs and is tested without any of this.
 
 ## 15. What needs the owner
 
-1. **His words.** 22 voice slots in the default template, all `[PLACEHOLDER]`: welcome, one per block (2), one per
-   station (10), work, ten left, rest, move, round break, block break, test, finisher, wrap. And his own shout-outs
-   if he wants more than the five.
-2. **The on-screen labels** in `components/group-sessions/words.ts` (new words, written plainly for him to change):
-   Get ready, Work, Rest, Move on, Round break, Break, Test, Finisher, Session over, clean reps, "cm, best jump",
-   "your coach scores this", Not scored, Block N of N, Round N of N, N counted, Next, Station, This round,
-   Standings, You, Start, Hold, Go, Skip, End, Close, "Waiting for your coach to start", "Start when the crew is
-   here", On hold, "Coach reconnecting. Keep going.", Working, Resting, Away, Not in frame, Shout-out, To everyone,
-   Score, Save, Session recap, Stations won, Best of the crew, First mark, Personal best, was N, Attendance,
-   "N of N stations", Whole session, Joined late, Left early, Part of the session, Your marks, No score.
+### 15.1 His words: the 22 coach lines (card-ready)
+
+Every one is `[PLACEHOLDER]` and draws and plays nothing. Each is a line of text on screen, a recording, or both.
+`assumption:` the lengths are proposed limits, not built: 60 characters is what fits one line under the clock on a
+phone held sideways, and a clip must end before the thing it announces does.
+
+| # | Slot | When it fires | Longest text | Longest clip |
+|---|---|---|---|---|
+| 1 | welcome | Once, when the session starts (the 10 s get ready) | 60 | 8 s |
+| 2 | part-strength | Once, as block 1 (strength and conditioning) begins | 60 | 8 s |
+| 3 | part-skill | Once, in the 60 s break, as block 2 (skill, movement, plyos) begins | 60 | 8 s |
+| 4 | station-squat | Each time an athlete arrives at the squat station (to that athlete) | 60 | 6 s |
+| 5 | station-pushup | Arriving at the push-up station | 60 | 6 s |
+| 6 | station-hinge | Arriving at the band hinge station | 60 | 6 s |
+| 7 | station-lunge | Arriving at the lunge station | 60 | 6 s |
+| 8 | station-climbers | Arriving at the mountain climbers station | 60 | 6 s |
+| 9 | station-jump | Arriving at the jump station | 60 | 6 s |
+| 10 | station-broad | Arriving at the broad jump station | 60 | 6 s |
+| 11 | station-bound | Arriving at the side bound station | 60 | 6 s |
+| 12 | station-kick | Arriving at the butt kick station | 60 | 6 s |
+| 13 | station-stretch | Arriving at the stretch station | 60 | 6 s |
+| 14 | work | Every time the work clock starts (55 times) | 24 | 2 s |
+| 15 | ten-left | Ten seconds before each work ends | 24 | 2 s |
+| 16 | rest | Every time a rest starts (none in the default: one set per station) | 24 | 2 s |
+| 17 | rotate | Every time the group moves on (20 s) | 24 | 3 s |
+| 18 | round-break | Between rounds, where a template has a round break (none in the default) | 40 | 5 s |
+| 19 | part-break | The 60 s break between the two blocks | 60 | 8 s |
+| 20 | test | As the jump test starts | 60 | 6 s |
+| 21 | finisher | As a finisher starts (none in the default) | 60 | 6 s |
+| 22 | wrap | Once, when the session ends, over the recap | 60 | 10 s |
+
+Also his: more shout-outs than the squads' five, if he wants them.
+
+### 15.2 The on-screen labels (58, all new words; `components/group-sessions/words.ts`)
+
+Plain labels written by the build for him to read and change. None is his voice.
+
+| Where | Labels |
+|---|---|
+| The clock's word (9) | Get ready · Work · Rest · Move on · Round break · Break · Test · Finisher · Session over |
+| Under the count (4) | clean reps · cm, best jump · your coach scores this · Not scored |
+| Where you are (5) | Block 1 of 2 · Round 1 of 5 · 12 counted · Next · Station |
+| Boards (5) | This round · Your marks · Standings · points · You |
+| Coach's controls (8) | Start · Hold · Go · Skip · End · Close · Score · Save |
+| Waiting and trouble (4) | Waiting for your coach to start · Start when the crew is here · On hold · Coach reconnecting. Keep going. |
+| An athlete's state (4) | Working · Resting · Away · Not in frame |
+| Shout-outs (2) | Shout-out · To everyone |
+| Recap (13) | Session recap · Place 1 · Clean reps · Stations won · Best of the crew · First mark · Personal best · was 12 · Attendance · 9 of 11 stations · Test · No score · Simulated athletes (dev only) |
+| Attendance (4) | Whole session · Joined late · Left early · Part of the session |
+
+### 15.3 The rest
+
 3. **Feel numbers, all first values:** strength work 40 s, skill work 30 s, move 20 s, 5 and 6 rounds, one set,
    get ready 10 s, break between blocks 60 s, test 60 s; shout-outs 8 per 10 s; pose 10 and 20 frames a second.
 4. **Which exercises** fill the ten stations, and which one is "skill" (no sport-skill entry is approved yet).
@@ -237,11 +384,8 @@ No pose, no audio, no picture is in any of them. The engine is built against in-
 8. **Teens:** whether a teen crew exists at all, and the guardian consent wording (section 13).
 9. **Named products.** He named a band and a board he used. They appear only as equipment an athlete can tick
    ("band"), with no brand name or artwork until he says so.
-10. **The feel catalogue.** Four knobs are written but not registered, because an existing test pins another knob
-    as the last entry and no existing assertion was to be changed:
-    `train.groupSessions` 0 (0 to 1), `train.groupStrengthWorkSec` 40 (10 to 180), `train.groupSkillWorkSec` 30
-    (10 to 180), `train.groupRotateSec` 20 (5 to 180), group "Train · group sessions", sources in
-    `lib/group-sessions/switches.ts`.
+10. **The feel catalogue.** Registered 2026-12-27, the last block of `lib/feel-panel/knobs.ts`:
+    `train.groupSessions` 0, `train.groupStrengthWorkSec` 40, `train.groupSkillWorkSec` 30, `train.groupRotateSec` 20.
 
 ## 16. For the library agent
 
@@ -263,8 +407,8 @@ Loops to check or author for the default stations (clips were not built here):
 | 2. Wire, in-memory transport, simulated athletes, scripted full session | Built, tested |
 | 3. Coach's board, athlete's screen, recap, dev harness | Built, pictured |
 | 4. Default template as data, voice slots | Built |
-| 5. Real transport: a star of `LiveLink`s from the coach's page (touches `lib/coach/live`, another agent's files) | Next |
-| 6. The phone's camera loop: the Mirror reader feeding `rep()`, the jump check feeding `measure()` | Next |
+| 5. Real transport: a star of `LiveLink`s from the coach's page | Star built and tested on fake links; blocked on one change in `lib/coach/live` (section 11) |
+| 6. The phone's camera loop: the Mirror reader feeding `rep()`, the body reader feeding `measure()` | Built, tested on made-up takes; no real page calls it yet |
 | 7. Database, crew, schedule, booking, entitlement | Owner: schema |
 | 8. Progress history, streak, crew feed, coach notes, shareable card | After 7 |
 | 9. Live voice | Owner: the relay |

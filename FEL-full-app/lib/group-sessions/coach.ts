@@ -399,7 +399,7 @@ export class CoachSession {
     return {
       phase: this.recapDone ? 'ended' : this.collectUntil !== null ? 'collecting' : this.clock.epoch === 0 ? 'waiting' : this.clock.running ? 'live' : 'paused',
       at, elapsedMs, block, tiles, board,
-      standings: standings(this.o.mode, this.stations, this.timeline, all, this.o.bests, this.roster.seats.map((s) => s.athleteId)),
+      standings: standings(this.o.mode, this.stations, this.timeline, all, this.o.bests, this.roster.seats.map((s) => s.athleteId), this.o.template.standings),
       feed: this.feed, focus: this.focusId, recap: this.recapDone,
     };
   }

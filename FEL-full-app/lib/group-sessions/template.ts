@@ -84,9 +84,22 @@ export interface TimedBlock {
   seconds: number;
 }
 
+/**
+ * How the session's standings are added up.
+ *   gradedReps   (the default; owner 2026-12-26, "Graded reps only") the sum of clean reps at camera stations. A jump or
+ *                a coach's number wins its own station and is not in the total.
+ *   placePoints  every scored station counts the same: at each one the crew is ranked (clean reps there over the whole
+ *                session; the best jump; the coach's best number) and first place takes as many points as there are
+ *                athletes, second one fewer, and so on; a tie shares the higher points; no score, no points.
+ * The owner chooses; nothing switches by itself.
+ */
+export type StandingsRule = 'gradedReps' | 'placePoints';
+
 export interface SessionTemplate {
   id: string;
   name: string;
+  /** Omitted = 'gradedReps'. */
+  standings?: StandingsRule;
   parts: readonly SessionPart[];
   /** "Get ready" before the first work. */
   countInSec: number;

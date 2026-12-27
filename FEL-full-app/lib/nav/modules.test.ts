@@ -103,6 +103,9 @@ const NOT_IMPORTED: Record<string, string> = {
   // stale entry like this one sits here silently defeating its own point; the line is deleted now that it has a real
   // caller, per this file's own rule ("wiring one up means deleting its line").
   // five-on-five slice 1 (2026-12-25): the headless ten-AI game. Delete this line when the 5-on-5 mode's own tests or bench import it from lib/.
+  // GROUP-SESSIONS (2026-12-27): built behind the off switch, held by their own tests. Delete each line when the session's real page imports it.
+  'lib/group-sessions/phone.ts': 'no session page yet — the athlete camera joined to a group session (the Mirror reader to rep(), the body reader to measure()); the session runs only in the dev harness, which has no camera; held by lib/group-sessions/phone.test.ts',
+  'lib/group-sessions/star.ts': 'blocked on one change in lib/coach/live (docs/GROUP-SESSIONS-PLAN.md section 11) — the star of LiveLinks a group session will run on; held by lib/group-sessions/star.test.ts on fake links',
   'lib/babylon/hoops/fullcourt/fiveSim.ts': 'headless sim, no mode yet — ten AI play a whole full-court game on fullcourt/rules.ts and roles.ts; run by scripts/probes/five/five-sim.mts and held by fiveSim.test.ts (scripts and tests are not counted as consumers). Nothing a player reaches imports it',
   // Fitness service card 2 (owner, 2026-12-26): four pure rules written BEFORE their wiring, each with its switch off, because the
   // wiring waits on the owner (a price in Stripe, a subscriptions table, feel numbers, a first batch of words). Each line is deleted
