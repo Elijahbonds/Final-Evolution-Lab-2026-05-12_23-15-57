@@ -8,9 +8,10 @@
 
 import { defaultFace, sanitizeJersey, type FaceConfig, type JerseyConfig } from '../closet/wearable-catalog';
 import { APPEARANCE } from './schema/appearance';
-import { emptyCreatorDoc } from './look/doc';
-import { readSlots } from './look/slots';
 import type { RowValue } from './editor/rowState';
+import { emptyCreatorDoc, type CreatorDoc } from './look/doc';
+import { pickHair } from './look/hair';
+import { readSlots } from './look/slots';
 
 export const LOCAL_LOOK_KEY = 'fel.myplayer.look.v1';
 export const LOCAL_CONSENT_KEY = 'fel.myplayer.consent.v1';
@@ -118,8 +119,9 @@ export function creatorDeviceLook(
 
 type Values = Record<string, Record<string, RowValue> | undefined>;
 
-/** The Athlete Creator's screen at one moment. `face` is the whole face its Appearance rows make (previewBinding.bindFace). */
-export interface CreatorScreen { values: Values; plate: string; face: FaceConfig }
+/** The Athlete Creator's screen at one moment. `face` is the whole face its Appearance rows make (previewBinding.bindFace); `picked`: the player chose the
+ *  hair style, which the style every account is born with cannot tell by itself (look/hair.ts pickHair). */
+export interface CreatorScreen { values: Values; plate: string; face: FaceConfig; picked?: boolean }
 
 type Raw = Record<string, unknown>;
 const isRaw = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -138,15 +140,17 @@ const changed = (was: Record<string, RowValue> | undefined, now: Record<string, 
  * Returns `prev` itself when nothing changed, so a caller can tell there is nothing to write.
  */
 export function editDeviceLook(prev: StoredLook | null, was: CreatorScreen, now: CreatorScreen): StoredLook {
-  if (!prev) return creatorDeviceLook(now.values, now.plate, null, now.face);
+  const first = now.picked ? markFace(now.face as unknown as Raw, now.face.hairStyle) as unknown as FaceConfig : now.face;
+  if (!prev) return creatorDeviceLook(now.values, now.plate, null, first);
   const next: StoredLook = { ...prev };
   const a = was.face as unknown as Raw, b = now.face as unknown as Raw;
   const rows: Raw = {};
   for (const k of Object.keys(b)) if (k !== 'sliders' && !same(a[k], b[k])) rows[k] = b[k];
   const from = was.face.sliders ?? {}, to = now.face.sliders ?? {};
   const slid = [...new Set([...Object.keys(from), ...Object.keys(to)])].filter((k) => from[k] !== to[k]);
-  if (Object.keys(rows).length || slid.length) {
-    next.face = prev.face ? editFace(prev.face as unknown as Raw, rows, slid, to) : now.face;
+  const style = 'hairStyle' in rows || !!now.picked !== !!was.picked ? now.face.hairStyle : null;
+  if (Object.keys(rows).length || slid.length || style) {
+    next.face = prev.face ? editFace(prev.face as unknown as Raw, rows, slid, to, style) : first;
     const shown = changed(was.values.appearance, now.values.appearance);
     if (Object.keys(shown).length) next.appearance = { ...(prev.appearance ?? {}), ...shown } as Record<string, string | number>;
   }
@@ -170,8 +174,12 @@ export function editDeviceLook(prev: StoredLook | null, was: CreatorScreen, now:
   return same(next, prev) ? prev : next;
 }
 
+/** A chosen hair style's mark on a Creator doc; the doc as it was when there is nothing to mark. */
+const markDoc = (doc: unknown, style: string): unknown => { const d = (isRaw(doc) ? doc : emptyCreatorDoc()) as CreatorDoc, m = pickHair(d, style); return m === d ? doc : m; };
+const markFace = (face: Raw, style: string): Raw => { const creator = markDoc(face.creator, style); return creator === face.creator ? face : { ...face, creator }; };
+
 /** The changed rows put into a stored face: its top level, and the slot it names as the one being played. */
-function editFace(face: Raw, rows: Raw, slid: readonly string[], to: Partial<Record<string, number>>): FaceConfig {
+function editFace(face: Raw, rows: Raw, slid: readonly string[], to: Partial<Record<string, number>>, style: string | null): FaceConfig {
   const slide = (o: Raw): Raw => {
     if (!slid.length) return o;
     const s: Raw = { ...(isRaw(o.sliders) ? o.sliders : {}) };
@@ -179,11 +187,12 @@ function editFace(face: Raw, rows: Raw, slid: readonly string[], to: Partial<Rec
     const { sliders: _old, ...rest } = o; void _old;
     return Object.keys(s).length ? { ...rest, sliders: s } : rest;
   };
-  const out = slide({ ...face, ...rows });
+  const mark = (o: Raw): Raw => (style ? markFace(o, style) : o);
+  const out = mark(slide({ ...face, ...rows }));
   if (Array.isArray(face.creatorSlots)) {
     // a character saved before slots were whole takes what it lacks from the face beside it: it is filled in first, or this edit would show on it too
     const slots = (face.creatorSlots.every((s) => isRaw(s) && isRaw(s.base)) ? face.creatorSlots : readSlots(face)) as Raw[];
-    out.creatorSlots = slots.map((s) => (s.id === face.activeSlot ? slide({ ...s, base: { ...(isRaw(s.base) ? s.base : {}), ...rows } }) : s));
+    out.creatorSlots = slots.map((s) => (s.id === face.activeSlot ? slide({ ...s, base: { ...(isRaw(s.base) ? s.base : {}), ...rows }, ...(style ? { doc: markDoc(s.doc, style) } : {}) }) : s));
   }
   return out as unknown as FaceConfig;
 }

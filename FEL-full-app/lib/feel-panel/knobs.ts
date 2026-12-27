@@ -4718,6 +4718,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Story, Karate, Karate VS, Showdown, Duel, Mixed Combat and the Battle Royale draw their numbers as bars in one look (the figure stays beside each). Enemies show a small bar while hurt or locked; a boss gets a big bar with a tick at each phase. 0 = the HUDs as before.',
   },
   {
+    id: 'combat.feel', label: 'Fights: capped hit-stop (up to 90 ms) and five-shape readable enemy telegraphs with 150 ms warning rim', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_FEEL_ON',
+    hint: 'Caps all Adventure hit-stops at 90 ms (parry 85 ms, light 35 ms, guard break 70 ms) and draws shape-coded enemy telegraphs (cone, wide fan, lane, landing disc, ring) with a bright rim, 150 ms now-colour step, single body wind-up cue, and release swish. 0 = pre-Phase-3 hit-stop and red disc.',
+  },
+  {
     id: 'combat.ultimates', label: 'Fights: special (heavy with the stick pulled back), finisher (heavy on a low staggered foe) and ultimate (heavy at a full meter, once a round)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · bars and supers',
     source: 'lib/babylon/combat/supers.ts COMBAT_ULTIMATES',
     hint: 'Each fighting mode gets all three, in engine on your own fighter: a camera swing, a hit-stop, a colour grade and speed lines. Every damage and cost is new (supers.ts); no ultimate takes more than 40 of 100 health. 0 = each mode keeps only its own super as before.',
@@ -5281,6 +5286,72 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.muscleDeformation', label: 'Joint and muscle volume in motion (1) / today’s motion (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/babylon/core/muscleDeformationSwitch.ts MUSCLE_DEFORMATION',
     hint: '1 = keeps shoulders, arms, thighs and calves holding natural shape through overhead reaches, squats, sprints and swings across player, coach and crowd bodies. 0 = today’s motion, unchanged.',
+  },
+  {
+    id: 'combat.bars', group: 'Combat · bars and supers', label: 'Clear combat bars and nearby foe bars (off by default)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_BARS_ON',
+    hint: '1 = adds a thin stamina bar under Heart, relabels Magic, shows untouched foes within 20 m up to 12 bars, and turns the locked target readout into a bar. 0 = today’s HUD, unchanged.',
+  },
+  {
+    id: 'combat.react', group: 'Combat · bars and supers', label: 'Per-hit sparks, stagger rings and knockdown reactions (off by default)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_REACT_ON',
+    hint: '1 = distinct light, heavy, launch and guard-break geometric sparks and rings plus live stagger and knockdown cues. 0 = today’s hit sparks, unchanged.',
+  },
+  {
+    id: 'combat.lockHud', group: 'Combat · bars and supers', label: 'Lock-on distance, combo counter and perfect-block chime (off by default)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_LOCK_HUD_ON',
+    hint: '1 = adds lock bracket ticks, distance readout, combo hit counter, capped hit popups and a perfect-block chime. 0 = today’s lock ring, unchanged.',
+  },
+  {
+    id: 'combat.energy', group: 'Combat · bars and supers', label: 'Drive meter and Guard plus Heavy tier moves (off by default)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_ENERGY_ON',
+    hint: '1 = enables the 3-segment Drive meter and Guard plus Heavy Special, Finisher and Ultimate tiers when Clear combat bars is on. 0 = today’s supers, unchanged.',
+  },
+  {
+    id: 'combat.cutins', group: 'Combat · bars and supers', label: 'Tier move camera push-in fallback (off by default)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_CUTINS_ON',
+    hint: '1 = frames Special, Finisher and Ultimate hits with a short in-engine camera push-in when Drive is on; steady banner in reduced motion. 0 = no push-in.',
+  },
+  {
+    id: 'combat.koBurst', group: 'Combat · bars and supers', label: 'Light-burst KO dissolve and stagger aura pop (off by default)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_KO_BURST_ON',
+    hint: '1 = dissolves KO’d foes in rising starlight motes within 0.6 s instead of leaving bodies on the floor, and pops a brief stagger aura on poise break. 0 = today’s KO tip.',
+  },
+  {
+    id: 'hoops.handChangeSmoothOn', label: 'Smooth carry-led hand changes (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts HAND_CHANGE_SMOOTH_ON',
+    hint: '1 = ball crosses first with old arm following and new arm meeting, arm turn capped at 25 deg per frame. 0 = unchanged.',
+  },
+  {
+    id: 'hoops.contactReactVariedOn', label: 'Varied direction contact reactions (1) / single clip (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts CONTACT_REACT_VARIED_ON',
+    hint: '1 = front, left and right upper-body additive contact reactions with forearm turn capped at 25 deg per frame. 0 = unchanged.',
+  },
+  {
+    id: 'hoops.swatLiveBoardOn', label: 'Swats go straight to live rebound (1) / 900 ms pause (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts SWAT_LIVE_BOARD_ON',
+    hint: '1 = swats in 1v1 and 3v3 start the live rebound immediately on the swat frame. 0 = unchanged 900 ms delay.',
+  },
+  {
+    id: 'hoops.threePtSkillShotOn', label: 'Three-point contest skill shot rule (1) / rim draw (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts THREE_PT_SKILL_SHOT_ON',
+    hint: '1 = inside the green makes and outside misses with no dice draw in the three-point contest. 0 = unchanged.',
+  },
+  {
+    id: 'hoops.rimNetFeelOn', label: 'Distinct rim, backboard and net response (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts RIM_NET_FEEL_ON',
+    hint: '1 = distinct swish, rim-in, rim-out and glass visual and audio responses. 0 = unchanged.',
+  },
+  {
+    id: 'hoops.shotBodyFeelOn', label: 'Aligned release frame and planted feet in 1v1 and 3v3 (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
+    source: 'lib/babylon/hoops/phase4Switches.ts SHOT_BODY_FEEL_ON',
+    hint: '1 = aligns ball release with clip release frame and limits planted-foot slide in 1v1 and 3v3. 0 = unchanged.',
   },
 ];
 
