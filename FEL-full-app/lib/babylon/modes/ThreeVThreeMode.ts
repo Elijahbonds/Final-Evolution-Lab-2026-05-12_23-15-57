@@ -3172,11 +3172,11 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   }
 
   function startDunk(ctx: ModeContext, kind: 'dunk' | 'poster' | 'standing', defenderPos: Vector3 | null, force?: HoopsDunk): void {   // STICK HANDLE: pausin' forces its 360
+    if (whistle.dead) return;   // lane/rig-bar-whistle
     if (plantWeightOn() && phase6AudioAllowed('threevthree')) {
       const g = SoundKit.phase6Graph();
       if (g) p6PlantSynth.play(g.ctx, g.sfx, { surface: resolveCourtSurface(p6Location), grade: kind === 'poster' ? 'perfect' : 'good', speed01: Math.max(0.6, meSpeed01), kind: 'takeoff', actorId: '3v3-me' });
     }
-    if (whistle.dead) return;   // lane/rig-bar-whistle
     dunking = true; contactLatch = false; finishFoul = false;   // A+ P0: a fresh attempt gets one punch
     box.fga++;   // IMPROVE (2026-10-06) #9: a dunk is a shot
     me.shotWin = 'none'; dunkFlush = null; let resolved = false, released = false; dunkFlight = { k: 0, made: null };   // BIOMECH-HOOPS-WAVE1 (H2 leftovers: `released` — a trick decides the make early, the ball still leaves at the iron)
