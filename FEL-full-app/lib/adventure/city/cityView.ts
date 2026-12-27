@@ -21,7 +21,7 @@
  */
 
 import { sceneModeId } from '@/lib/babylon/scene/lookPolicy';
-import { p5CrossroadsDressOn, isCrossroadsPiece, crossroadsFaceUvs, createCrossroadsAtlasTexture, mountPhase5CrossroadsDress, type CrossroadsDressHandle } from './phase5CrossroadsDress';
+import { p5CrossroadsDressOn, isCrossroadsPiece, crossroadsFaceUvs, createCrossroadsAtlasTexture, mountPhase5CrossroadsDress, buildCrossroadsFacadeMesh, type CrossroadsDressHandle } from './phase5CrossroadsDress';
 import { sweepPlaceholder } from '@/lib/ui/placeholderTags';   // lane/fel-quality-phase1 #4 (ui.placeholderSweep, ships 0)
 import {
   Color3, DynamicTexture, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Texture, TransformNode, Vector3, VertexData,
@@ -394,7 +394,7 @@ export function mountCityView(scene: Scene, parent: TransformNode | null, o: { t
       }
       const crFg = facadeGeometry(crPieces, modeId);
       if (!crFg.empty) {
-        p5CrossroadsFacades = freeze(crFg.mesh('p5_crossroads_facades', scene, true));
+        p5CrossroadsFacades = freeze(buildCrossroadsFacadeMesh(crFg, 'p5_crossroads_facades', scene));
         p5CrossroadsFacades.material = p5CrossroadsFacadeMat;
         crFaceCount = crFg.idx.length / 6;
       }

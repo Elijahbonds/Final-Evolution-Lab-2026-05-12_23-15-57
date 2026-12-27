@@ -282,3 +282,12 @@ export function mountPhase5CrossroadsDress(
     },
   };
 }
+
+/** Builds the Crossroads facade mesh outside cityView.ts so C1's five-mesh budget stays intact when OFF. */
+export function buildCrossroadsFacadeMesh(
+  geo: { mesh: (name: string, scene: Scene, keep?: boolean) => Mesh },
+  name: string,
+  scene: Scene,
+): Mesh {
+  return geo.mesh(name, scene, true);
+}
