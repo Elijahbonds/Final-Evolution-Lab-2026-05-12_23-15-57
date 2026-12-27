@@ -84,15 +84,17 @@ arms-free vertical, approach jump, 1.5 mile and 12-minute run, ankle angle.
 mean and a spread, so a percentile assumes a bell curve: good near the middle, rough at the ends. Our jump is a phone estimate against a contact mat
 and no published correction for that gap exists, so none is applied.
 
-## 4. For the owner to decide
+## 4. Settled by the coordinator, 2026-12-27 (the owner is told and may overrule)
 
-1. **Movement beside percentiles.** Proposed: meets the coach's standard 85, borderline 75, not yet 65; the weaker side counts and a gap
-   between sides costs 5 more; at least 3 checks. It can never pass 85, because a pass mark cannot say "better than most". The row says **"coach's standard"**.
-2. **Retests**, from the program's rhythm: Jump and Agility every 14 days, everything else every 28. A result older than **56 days** (the
-   program's length) is marked "retest", still shown and still counted. The brief said 90.
-3. **A 20-second side-step beside the T-Drill.** The T-Drill is the Agility test you see first; the side-step is what gives a rating today.
-4. **Endurance drop-off**, your own idea of it: four T-Drills at 90 s rest, last against first, in percent. Shown, no comparison.
-5. **Sit-ups or grip for Strength.** Both have a sound table; grip is used when both exist. Neither is whole-body strength.
+1. **Movement:** meets the coach's standard 85, borderline 75, not yet 65; the weaker side counts and a gap between sides costs 5 more; at
+   least 3 checks. **Waits for the coach's sign-off.** The row always says "coach's standard", never "better than".
+2. **Retests:** Jump and Agility every 14 days, everything else every 28. Older than **56 days** is marked "retest", still shown and counted.
+3. **Strength:** grip before sit-ups, and the rating names its test: "Strength, from grip", "Strength, from sit-ups, core only". Push-ups,
+   calf raises and lifts relative to body weight stand beside it with "no comparison yet".
+4. **Agility:** the T-Drill is the test you see; the 20-second side-step beside it gives the rating.
+5. **Best and average:** the best is rated, because the study took the best of its jumps and the two must match. The average of the same tries
+   is shown beside it. "Did it change" still needs more than both tests' error.
+6. **"5 of 6 rated"** stays: Speed shows its real result and no rating.
 
 ## 5. Drafts, not shipped
 
@@ -101,9 +103,105 @@ and no published correction for that gap exists, so none is applied.
 - Policy line: "If you choose a comparison group or type a body weight for your body ratings, it is kept on your device and is not sent to us."
 - Promise line on the screen, from the program: "What I don't promise: inches, or that you'll dunk by a date."
 
-## 6. Who, and the phases
+## 6. Who, and what the reader reads (steps 3 and 4)
 
-Adults as the scan gate allows. 13 to 17: own results on their own device, no rating, no comparison, nothing saved or shared. Under 13: nothing.
+Adults as the scan gate allows. 13 to 17: own results on their own device, no rating, no comparison, nothing saved or shared; the reader
+reads no row of theirs. Under 13, or no birth year: nothing.
 
-1. The score. 2. The tables. 3. A server reader over what is stored already. 4. The age rules. 5. The screen (waits for the
-coordinator). 6. Casual play, own knob `prq.casualOn` (0).
+`GET /api/prq/real` answers the signed-in person with their own rows and writes nothing. The score runs on their device, so sex and body
+weight never reach the server. Camera numbers need the live saving opt-in, on the day they are read.
+
+| Read | Becomes | Note |
+|---|---|---|
+| Quick Screen jump (hands on hips) | Jump | best rated, average and its own error beside it |
+| Daily jump check | Jump | same; its table is not on production yet |
+| Quick Screen squat, ankle, single-leg squat; posture screen's one-leg stand | Movement | 4 checks, 3 needed; a leg not finished is not graded; posture itself is never read |
+| Coach's combine: jump, approach, 5-10-5, sprints | Jump, Agility, Speed | best attempt, "coach timed"; table not on production yet |
+| Push-ups in the coach log | Strength, no comparison | only a set logged with nothing left (0 in reserve) |
+| Squat, bench, deadlift (coach log, bar tracker) | beside Strength | heaviest in 56 days; against body weight on the device only |
+| Old typed numbers with no test name ("4.8 sec") | "add the test's name" | shown, never rated |
+| Shots by spot, dribbles, last 28 days | Hoops, beside | counts only |
+
+**Left out:** everything a game wrote, seeds, typed "scores", jumps in games and dunk clips (arms swing), calf raises in the coach log (it has no
+left or right), 3-cone and shuttle stations (no test in the catalogue), camera sprint times (not saved today).
+
+**The gap.** Side-step, grip, sit-ups and shuttle run have nowhere to be typed WITH their name, so today a person can reach Jump and Movement at
+most: 2 of 6, and no overall. The overall needs that entry form (section 8, question 1).
+
+## 7. In the game (step 6, `prq.casualOn` 0, `prq.casualPoints` 10)
+
+A real Jump, Speed or Strength over 75 adds a few points to one of the hoops ratings the builder already has: Jump to finishing, Speed to speed,
+Strength to defense (assumption: the mapping, and 10 points at 99, a quarter of the way from 50 to 90). Same bands, same ceiling of 90. 75 and under,
+no result, signed out, no answer in time, or a teen: exactly today, never less. Ranked, staked, arena, challenge, online and party runs return
+before anything is asked. Today only Jump can add anything: Speed has no table, and no saved result rates Strength yet. The owner can try it with the panel in a playtest run.
+
+### Where the old PRQ, which starts from random numbers, moves play today
+
+| Place | Today | At `prq.realOn` 1 |
+|---|---|---|
+| `components/games/game-shell.tsx`: `grade` and `prq` to every game | the older games (3v3 3D, karate, soccer, snow, three-point, baseball, golf, dunk, surf, skate, big air, boss, tennis, rail) run at 0.9 to 1.15 speed and −0.1 to +0.3 hang | everyone READY: 1.0 and 0 |
+| `components/games/karate-babylon.tsx`: `prqBand` | Karate Endless: health 0.92 to 1.12, speed, and which moves are open | no band = READY. **An ELITE or PRIMED account loses its extra moves there** |
+| `app/play/dunkduel/_components/prove-it.tsx` | a filmed dunk is judged against it | the page's own 60 |
+| `lib/story-service.ts`: doors at 55, 60, 70, 75 | shut under the number | open; the label can still say "PRQ 55+" |
+| Versus karate, mixed combat, adventure, Venice, the coast, sanctuary | can read a band, nobody hands them one | the same: READY |
+| `lib/coach-service.ts` | tells the AI coach the old number (not play) | **not changed yet**; goes with the screen |
+
+The builder's ceilings read fresh measured results only, so they are not on this list. At 0 every one of these is as before.
+
+## 8. The screen (step 5): the layout, not built. Waits for the coordinator
+
+Profile "Stats" first, the same block on the card later and only what its owner chooses to show. One column at 390 px, `fel-*` classes, 12 px floor.
+
+```
++--------------------------------------+
+|  BODY RATING                         |
+|   77   5 of 6 rated                  |  under 3: no number, "Test 1 more to get your rating"
+|        Adults like you: men 30 to 34 |  no sex given: "adults 30 to 34"
+|  Next: grip test, due 4 Jan    [Go]  |  one next test: untested first, then the oldest due
++--------------------------------------+
+|  Jump                             82 |  bar 60 to 99, a tick at 75 "middle"
+|  38.0 cm (15.0 in) · average 36.6    |  the real result, always the biggest line after the number
+|  Better than 76 % of men 30 to 34    |
+|  20 Dec · camera, estimated · +2.1 cm|  change only when it beats the error; else "about the same"
++--------------------------------------+
+|  Speed                             - |
+|  40 yd 5.30 s · average 5.36         |
+|  No comparison yet                   |
+|  18 Dec · coach timed                |
++--------------------------------------+
+|  Agility, from the side-step      79 |
+|  56 touches · Better than 66 %       |  T-Drill 11.2 s beside it, "no comparison yet"
++--------------------------------------+
+|  Strength, from sit-ups, core only 72|
+|  25 in 30 s · Better than 34 %       |  push-ups, calf raises, squat 1.4 x body: "no comparison yet"
++--------------------------------------+
+|  Endurance, from the shuttle run  74 |
+|  60 shuttles · Better than 46 %      |
++--------------------------------------+
+|  Movement                         80 |
+|  3 of 8 checks · Coach's standard    |  the side to work on, in words; never "better than"
++--------------------------------------+
+|  4.8 sec, typed in May. Which test?  |  old rows: pick the test's name, or leave it
++--------------------------------------+
+|  HOOPS (beside, not in the 77)       |
+|  Shooting 41 of 96 · best: left wing |  makes by spot, last 28 days, no 60 to 99 number
+|  Handles  212 dribbles, 18 crossovers|
++--------------------------------------+
+|  How this works                      |  who you are compared with (Japan's national fitness survey; Finnish
+|                                      |  volunteers for the jump), best of the tries, what is estimated
++--------------------------------------+
+```
+
+- A tap on a row opens its history and "how to test". A result over 56 days keeps its number and says "retest".
+- Teens 13 to 17: the same rows with result, date, how and change. No numbers from 60 to 99, no "better than", no overall, no share button; from their own device.
+- Not on it: anyone else's body numbers, a leaderboard, weight, looks, risk words, a promise.
+
+**Questions before it is built** (my pick first):
+
+1. **Where do named tests get typed?** On the device, like the teen results, with "saved on this phone". No table and no policy text needed; a new phone
+   starts empty. Saving them to the account needs a place for the test's name, so it waits for the owner.
+2. **How do you see it before it ships?** A development-only page under `app/dev`, with the made-up man above: the panel's knobs reach games only, never the profile.
+3. **A 60 to 99 Hoops number?** No: nothing sound to compare makes with. Real counts first.
+4. **Tier word beside the overall?** The brief asks for one. I would leave it out: "better than most" already says it, and the old tier words
+   belong to the old number. If wanted: under 70 Building, 70 to 79 Solid, 80 to 89 Strong, 90 and up Standout.
+5. **Asking for sex and body weight:** the words are in section 5 and wait for the owner. Until then: the middle of men and women, lifts in kg.

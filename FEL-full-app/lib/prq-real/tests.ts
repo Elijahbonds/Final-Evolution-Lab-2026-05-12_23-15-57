@@ -6,7 +6,7 @@
 export const BODY_RATINGS = ['jump', 'speed', 'agility', 'strength', 'endurance', 'movement'] as const;
 export type BodyRating = (typeof BODY_RATINGS)[number];
 
-export type BaseUnit = 'cm' | 's' | 'kg' | 'count' | 'm' | 'pct' | 'xBody';
+export type BaseUnit = 'cm' | 's' | 'kg' | 'count' | 'm' | 'pct';
 
 export interface TestDef {
   id: TestId;
@@ -18,6 +18,8 @@ export interface TestDef {
   range: readonly [number, number];
   /** The test's own error for a value, in its unit. */
   te: (v: number) => number;
+  /** How a rating names the test it stands on: "Strength, from grip". Only the tests that can rate have one. */
+  from?: string;
 }
 
 const pct = (p: number) => (v: number) => (v * p) / 100;
@@ -26,9 +28,9 @@ const flat = (x: number) => () => x;
 const DEFS = {
   // ── jump: four different tests, never compared with each other ────────────────────────────────────────────────────
   // te: docs/JUMP-PRO.md (1.5 cm live at 30 fps, never under the body's own 3 %). A result that carries its own error uses that.
-  cmjHips: { rating: 'jump', label: 'Jump, hands on hips', unit: 'cm', better: 'higher', range: [5, 100], te: (v: number) => Math.max(1.5, v * 0.03) },
+  cmjHips: { rating: 'jump', from: 'the hands-on-hips jump', label: 'Jump, hands on hips', unit: 'cm', better: 'higher', range: [5, 100], te: (v: number) => Math.max(1.5, v * 0.03) },
   // te: Markovic 2004 (93 PE students): the horizontal jumps varied least, 2.4 %
-  longJump: { rating: 'jump', label: 'Standing long jump', unit: 'cm', better: 'higher', range: [40, 380], te: pct(2.4) },
+  longJump: { rating: 'jump', from: 'the standing long jump', label: 'Standing long jump', unit: 'cm', better: 'higher', range: [40, 380], te: pct(2.4) },
   verticalArms: { rating: 'jump', label: 'Vertical, arms free', unit: 'cm', better: 'higher', range: [5, 130], te: (v: number) => Math.max(1.5, v * 0.03) },
   // te: docs/JUMP-PRO.md §9.1, about 3.7 cm live
   approachJump: { rating: 'jump', label: 'Approach jump', unit: 'cm', better: 'higher', range: [5, 140], te: flat(3.7) },
@@ -45,24 +47,23 @@ const DEFS = {
   // te: docs/SPRINT-BENCHMARK.md §3, 1.95 to 2.40 %
   proAgility: { rating: 'agility', label: '5-10-5', unit: 's', better: 'lower', range: [3.7, 15], te: pct(2.4) },
   // three lines 1 m apart, 20 seconds, one point a line. assumption: te 2 points (no published figure was found)
-  sideStep: { rating: 'agility', label: '20-second side-step', unit: 'count', better: 'higher', range: [5, 95], te: flat(2) },
+  sideStep: { rating: 'agility', from: 'the 20-second side-step', label: '20-second side-step', unit: 'count', better: 'higher', range: [5, 95], te: flat(2) },
   // ── strength ──────────────────────────────────────────────────────────────────────────────────────────────────────
   // the best squeeze of each hand, averaged. assumption: te 5 %
-  grip: { rating: 'strength', label: 'Grip, average of both hands', unit: 'kg', better: 'higher', range: [5, 110], te: pct(5) },
+  grip: { rating: 'strength', from: 'grip', label: 'Grip, average of both hands', unit: 'kg', better: 'higher', range: [5, 110], te: pct(5) },
   // arms crossed on the chest, knees at 90°, feet held, elbows to thighs. assumption: te 1.5
-  sitUps: { rating: 'strength', label: '30-second sit-ups', unit: 'count', better: 'higher', range: [0, 60], te: flat(1.5) },
+  sitUps: { rating: 'strength', from: 'sit-ups, core only', label: '30-second sit-ups', unit: 'count', better: 'higher', range: [0, 60], te: flat(1.5) },
   // assumption: te 2
   pushUps: { rating: 'strength', label: 'Clean push-ups', unit: 'count', better: 'higher', range: [0, 150], te: flat(2) },
   // te: Hébert-Losier 2017, limits of agreement about ±6.2 reps, so 6.2 / 1.96 / √2
   calfRaise: { rating: 'strength', label: 'Single-leg calf raises, weaker leg', unit: 'count', better: 'higher', range: [0, 100], te: flat(2.2) },
-  // an estimated max over body weight, both on this device. Never a bar total (the owner's rule), never for a minor
-  liftRatio: { rating: 'strength', label: 'Lift against body weight', unit: 'xBody', better: 'higher', range: [0.1, 5], te: pct(5) },
+  // lifts are not in this list: a squat and a bench are different tests, so they are shown as their own lines (fromStored.ts Lift)
   // ── endurance ─────────────────────────────────────────────────────────────────────────────────────────────────────
   // te: Aandstad 2011, ±3.1 ml/kg/min between two tries = 1.12 of error; the survey's own chart gives 0.225 a lap, so 5 laps
-  shuttle20m: { rating: 'endurance', label: '20 m shuttle run', unit: 'count', better: 'higher', range: [1, 247], te: flat(5) },
+  shuttle20m: { rating: 'endurance', from: 'the 20 m shuttle run', label: '20 m shuttle run', unit: 'count', better: 'higher', range: [1, 247], te: flat(5) },
   // the survey walks men 1,500 m and women 1,000 m: two tests. assumption: te 3 %
-  walk1500: { rating: 'endurance', label: '1,500 m brisk walk', unit: 's', better: 'lower', range: [330, 2400], te: pct(3) },
-  walk1000: { rating: 'endurance', label: '1,000 m brisk walk', unit: 's', better: 'lower', range: [220, 1600], te: pct(3) },
+  walk1500: { rating: 'endurance', from: 'the brisk walk', label: '1,500 m brisk walk', unit: 's', better: 'lower', range: [330, 2400], te: pct(3) },
+  walk1000: { rating: 'endurance', from: 'the brisk walk', label: '1,000 m brisk walk', unit: 's', better: 'lower', range: [220, 1600], te: pct(3) },
   // assumption: te 3 % for both
   run1p5mi: { rating: 'endurance', label: '1.5 mile run', unit: 's', better: 'lower', range: [400, 2700], te: pct(3) },
   run12min: { rating: 'endurance', label: '12-minute run', unit: 'm', better: 'higher', range: [500, 5000], te: pct(3) },
@@ -85,7 +86,7 @@ const UNITS: Record<string, readonly [BaseUnit, number]> = {
   s: ['s', 1], sec: ['s', 1], min: ['s', 60],
   kg: ['kg', 1], lb: ['kg', 0.45359237], lbs: ['kg', 0.45359237],
   count: ['count', 1], reps: ['count', 1], laps: ['count', 1], points: ['count', 1],
-  pct: ['pct', 1], xBody: ['xBody', 1],
+  pct: ['pct', 1],
 };
 
 /** The value in the test's own unit, or null when the unit is another kind of number or the value cannot be this test. */

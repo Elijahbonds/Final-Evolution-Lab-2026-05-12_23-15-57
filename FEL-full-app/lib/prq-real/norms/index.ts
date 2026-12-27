@@ -24,7 +24,6 @@ export const NO_TABLE: Partial<Record<TestId, string>> = {
   proAgility: 'Only athletes’ tables were found.',
   pushUps: 'The one open table has 11 to 24 people a band.',
   calfRaise: 'The one adult study (566 people) could not be opened beyond its summary.',
-  liftRatio: 'Only competitive lifters’ tables were found.',
   run1p5mi: 'No open table with its sample was found.', run12min: 'No open table with its sample was found.',
   dropOff: 'Our own test. Nobody has published it.',
 };
@@ -32,7 +31,7 @@ export const NO_TABLE: Partial<Record<TestId, string>> = {
 const rowFor = (t: NormTable, sex: Sex, age: number): NormRow | null =>
   t.rows.find((r) => r.sex === sex && age >= r.lo && age <= r.hi && r.n >= MIN_BAND) ?? null;
 
-export interface Comparison { z: number; source: SourceId; lo: number; hi: number; n: number; against: 'yourSex' | 'middle'; mean: number }
+export interface Comparison { z: number; source: SourceId; lo: number; hi: number; n: number; against: 'yourSex' | 'middle'; sex: Sex | null; mean: number }
 
 /** How a value compares with adults of this age and sex. Sex null: the middle of the two tables. Null: no sound row, so no number. */
 export function compare(test: TestId, value: number, who: { age: number; sex: Sex | null }): Comparison | null {
@@ -42,9 +41,9 @@ export function compare(test: TestId, value: number, who: { age: number; sex: Se
   const z = (r: NormRow) => (sign * (value - r.mean)) / r.sd;
   if (who.sex) {
     const r = rowFor(t, who.sex, who.age);
-    return r && { z: z(r), source: t.source, lo: r.lo, hi: r.hi, n: r.n, against: 'yourSex', mean: r.mean };
+    return r && { z: z(r), source: t.source, lo: r.lo, hi: r.hi, n: r.n, against: 'yourSex', sex: who.sex, mean: r.mean };
   }
   const m = rowFor(t, 'male', who.age), f = rowFor(t, 'female', who.age);
   if (!m || !f) return null;
-  return { z: (z(m) + z(f)) / 2, source: t.source, lo: Math.max(m.lo, f.lo), hi: Math.min(m.hi, f.hi), n: m.n + f.n, against: 'middle', mean: (m.mean + f.mean) / 2 };
+  return { z: (z(m) + z(f)) / 2, source: t.source, lo: Math.max(m.lo, f.lo), hi: Math.min(m.hi, f.hi), n: m.n + f.n, against: 'middle', sex: null, mean: (m.mean + f.mean) / 2 };
 }

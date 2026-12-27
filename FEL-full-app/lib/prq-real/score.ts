@@ -6,7 +6,7 @@ import { pctFromZ, ratingFromZ } from './curve';
 import { BODY_RATINGS, TESTS, inTestUnit, isTestId, testsFor, type BodyRating, type TestId } from './tests';
 import { compare, type Comparison, type Sex } from './norms';
 import { MIN_MOVEMENT_CHECKS, MOVEMENT_CHECKS, checkPoints, type MovementCheckId, type MovementResult } from './movement';
-import { isVerifiedAdultStrict } from '@/lib/age/ageRules';
+import { isVerifiedAdultStrict } from '../age/ageRules';
 
 export type How = 'camera' | 'video' | 'coach' | 'self';
 const HOWS: readonly How[] = ['camera', 'video', 'coach', 'self'];
@@ -22,6 +22,8 @@ export interface BodyResult {
   te?: number;
   /** The reader's own checks passed (the jump check's verified rule). Only this earns the mark. */
   clean?: boolean;
+  /** The average of that session's tries, in `unit`. The best is rated, because the studies took the best; this is shown beside it. */
+  avg?: number;
 }
 
 export const HOW_WORDS: Record<How, string> = {
@@ -41,7 +43,7 @@ export const MIN_RATINGS = 3;
 const DAY = 86_400_000;
 
 /** A result in its test's own unit, kept with what was typed. */
-export interface Reading { test: TestId; v: number; te: number; at: number; raw: BodyResult; mark: boolean }
+export interface Reading { test: TestId; v: number; te: number; at: number; raw: BodyResult; mark: boolean; avg: number | null }
 
 /** The usable readings, oldest first. A wrong unit, an impossible value, a bad or future date or an unknown origin is dropped. */
 export function readings(results: readonly BodyResult[], now: Date): Reading[] {
@@ -51,7 +53,7 @@ export function readings(results: readonly BodyResult[], now: Date): Reading[] {
     const v = inTestUnit(r.test, r.value, r.unit), at = Date.parse(r.at);
     if (v === null || !Number.isFinite(at) || at > now.getTime()) continue;
     const te = typeof r.te === 'number' && Number.isFinite(r.te) && r.te > 0 ? r.te : TESTS[r.test].te(v);
-    out.push({ test: r.test, v, te, at, raw: r, mark: r.clean === true && (r.how === 'camera' || r.how === 'video') });
+    out.push({ test: r.test, v, te, at, raw: r, mark: r.clean === true && (r.how === 'camera' || r.how === 'video'), avg: typeof r.avg === 'number' ? inTestUnit(r.test, r.avg, r.unit) : null });
   }
   return out.sort((a, b) => a.at - b.at);
 }
@@ -84,8 +86,14 @@ export function settle(rs: readonly Reading[]): Settled | null {
 
 export interface TestRow extends Settled { test: TestId; comparison: (Comparison & { pct: number }) | null; rating: number | null }
 
+export const RATING_NAME: Record<BodyRating, string> = {
+  jump: 'Jump', speed: 'Speed', agility: 'Agility', strength: 'Strength', endurance: 'Endurance', movement: 'Movement',
+};
+
 export interface RatingRow {
   id: BodyRating;
+  /** The name with the test it stands on: "Strength, from grip". Just the name when nothing rates it. */
+  title: string;
   /** 60..99, or null: nothing taken yet, or nothing sound to compare it with. */
   rating: number | null;
   basis: 'percentile' | 'coachStandard' | null;
@@ -131,7 +139,8 @@ function percentileRow(id: BodyRating, all: readonly Reading[], who: { age: numb
   const used = tests.find((t) => t.rating !== null && !old(t)) ?? tests.find((t) => t.rating !== null) ?? tests[0];
   const lastAt = used ? used.latest.at : null, days = ageOf(lastAt, now);
   return {
-    id, rating: used?.rating ?? null, basis: used && used.rating !== null ? 'percentile' : null,
+    id, title: used && used.rating !== null ? `${RATING_NAME[id]}, from ${TESTS[used.test].from}` : RATING_NAME[id],
+    rating: used?.rating ?? null, basis: used && used.rating !== null ? 'percentile' : null,
     state: !used ? 'untested' : used.rating === null ? 'noComparison' : 'rated',
     tests: used ? [used, ...tests.filter((t) => t !== used)] : [], lastAt,
     due: days !== null && days >= RETEST_DAYS[id], old: days !== null && days > OLD_DAYS,
@@ -150,10 +159,20 @@ function movementRow(results: readonly MovementResult[], adult: boolean, now: Da
   const lastAt = latest.size ? Math.max(...[...latest.values()].map((c) => c.at)) : null, days = ageOf(lastAt, now);
   const rating = adult && checks.length >= MIN_MOVEMENT_CHECKS ? Math.round(checks.reduce((a, c) => a + c.points, 0) / checks.length) : null;
   return {
-    id: 'movement', rating, basis: rating === null ? null : 'coachStandard',
+    id: 'movement', title: RATING_NAME.movement, rating, basis: rating === null ? null : 'coachStandard',
     state: rating !== null ? 'rated' : checks.length ? 'noComparison' : 'untested', tests: [], checks, lastAt,
     due: days !== null && days >= RETEST_DAYS.movement, old: days !== null && days > OLD_DAYS,
   };
+}
+
+/** Where a rating stands, in words. Movement is always the coach's standard, never "better than": a pass mark ranks nobody. */
+export function standingWords(row: RatingRow): string {
+  if (row.id === 'movement') return row.rating === null ? '' : 'Coach’s standard';
+  const c = row.tests[0]?.comparison;
+  if (!c) return row.state === 'untested' ? '' : 'No comparison yet';
+  const pct = Math.min(99, Math.max(1, Math.round(c.pct)));
+  const who = c.sex === null ? 'adults' : c.sex === 'male' ? 'men' : 'women';
+  return `Better than ${pct} % of ${who} ${c.lo} to ${c.hi}${c.sex === null ? ', the middle of men and women' : ''}`;
 }
 
 /** The next test to take: the first rating without a number whose test has a comparison for this person, else Movement. */
@@ -172,8 +191,7 @@ export function bodyPrq(person: Person, results: readonly BodyResult[], movement
   if (who === 'none') return { who, ratings: [], overall: null, rated: 0, label: '', next: null };
   // a birth year only: the age is the year gap, which can be one high until the birthday
   const cmp = adult ? { age: now.getFullYear() - person.dobYear!, sex: person.sex } : null;
-  // nobody under 18 is compared, rated or has a lift read against their body weight
-  const all = readings(results, now).filter((r) => adult || r.test !== 'liftRatio');
+  const all = readings(results, now);   // nobody under 18 is compared or rated: cmp is null
   const ratings = BODY_RATINGS.map((id) => (id === 'movement' ? movementRow(movement, adult, now) : percentileRow(id, all, cmp, now)));
   const nums = ratings.flatMap((r) => (r.rating === null ? [] : [r.rating]));
   return {

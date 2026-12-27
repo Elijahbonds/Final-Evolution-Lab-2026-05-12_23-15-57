@@ -5,7 +5,7 @@ import { RATING_MAX, pctFromZ, ratingFromZ } from './curve';
 import { TESTS, TEST_IDS, inTestUnit, type TestId } from './tests';
 import { MIN_BAND, NORM_TABLES, NO_TABLE, SOURCES, compare } from './norms';
 import { checkPoints, gradeAnkleCm, gradeHipRotation, gradeTrunkRotation, type MovementResult } from './movement';
-import { bodyPrq, readings, settle, whoIs, type BodyResult } from './score';
+import { bodyPrq, readings, settle, standingWords, whoIs, type BodyResult } from './score';
 
 const NOW = new Date('2026-12-27T12:00:00Z');
 const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000).toISOString();
@@ -115,6 +115,27 @@ describe('the score', () => {
     expect(row(p, 'jump').tests[0].counted.mark).toBe(true);
     expect(row(p, 'movement').basis).toBe('coachStandard');
   });
+  it('the best is rated and the session average is kept beside it', () => {
+    const j = row(bodyPrq(man34, [res('cmjHips', 38, 'cm', 1, { avg: 36.4 })], [], NOW), 'jump');
+    expect([j.rating, j.tests[0].counted.v, j.tests[0].counted.avg]).toEqual([82, 38, 36.4]);
+    expect(row(bodyPrq(man34, [res('cmjHips', 38, 'cm')], [], NOW), 'jump').tests[0].counted.avg).toBeNull();
+  });
+  it('a rating names its test; Strength from grip or sit-ups keeps push-ups and calf raises beside it with no number', () => {
+    const p = bodyPrq(man34, [res('grip', 48, 'kg'), res('sitUps', 25, 'reps'), res('pushUps', 40, 'reps'), res('calfRaise', 26, 'reps')], [], NOW);
+    expect(row(p, 'strength').title).toBe('Strength, from grip');
+    expect(row(p, 'strength').tests.map((t) => [t.test, t.rating === null])).toEqual([['grip', false], ['sitUps', false], ['pushUps', true], ['calfRaise', true]]);
+    expect(row(bodyPrq(man34, [res('sitUps', 25, 'reps')], [], NOW), 'strength').title).toBe('Strength, from sit-ups, core only');
+    expect(row(bodyPrq(man34, [res('pushUps', 40, 'reps')], [], NOW), 'strength').title).toBe('Strength');
+    for (const t of NORM_TABLES) expect(TESTS[t.test].from, t.test).toBeTruthy();
+  });
+  it('the words: better than people of your age and sex; Movement is the coach’s standard; no table says so', () => {
+    const w = (rs: BodyResult[], sex: 'male' | null = 'male', mv: MovementResult[] = []) => bodyPrq({ dobYear: 1992, sex }, rs, mv, NOW).ratings.map(standingWords).filter(Boolean);
+    expect(w([res('sideStep', 56, 'points')])).toEqual(['Better than 66 % of men 30 to 34']);
+    expect(w([res('sideStep', 56, 'points')], null)[0]).toMatch(/of adults 30 to 34, the middle of men and women$/);
+    expect(w([res('tDrill', 11, 's')])).toEqual(['No comparison yet']);
+    const ok = (check: MovementResult['check']): MovementResult => ({ check, both: 'meets', left: 'meets', right: 'meets', how: 'coach', at: daysAgo(1) });
+    expect(w([], 'male', [ok('singleLeg'), ok('landing'), ok('ankle')])).toEqual(['Coach’s standard']);
+  });
   it('under 3 ratings: no overall, and the next test to take', () => {
     const p = bodyPrq(man34, [res('cmjHips', 38, 'cm'), res('sideStep', 56, 'points')], [], NOW);
     expect([p.overall, p.label, p.next]).toEqual([null, '2 of 6 rated', { rating: 'strength', test: 'sitUps' }]);
@@ -182,13 +203,14 @@ describe('who', () => {
   it('the scan gate’s strict adult rule; 13 to 17 by birth year; nobody younger, and nobody without a year', () => {
     expect([2007, 2008, 2012, 2013, 2020, null, 1800].map((y) => whoIs(y, NOW))).toEqual(['adult', 'teen', 'teen', 'none', 'none', 'none', 'none']);
   });
-  it('a teen sees their own results and nothing is rated, compared or read against body weight', () => {
-    const p = bodyPrq({ dobYear: 2011, sex: 'male' }, [res('cmjHips', 38, 'cm'), res('liftRatio', 1.5, 'xBody')], [
+  it('a teen sees their own results and nothing is rated or compared', () => {
+    const p = bodyPrq({ dobYear: 2011, sex: 'male' }, [res('cmjHips', 38, 'cm')], [
       { check: 'singleLeg', left: 'meets', right: 'meets', how: 'coach', at: daysAgo(1) }, { check: 'landing', both: 'meets', how: 'coach', at: daysAgo(1) },
       { check: 'ankle', left: 'meets', right: 'meets', how: 'coach', at: daysAgo(1) }], NOW);
     expect([p.overall, p.rated, p.next, p.label]).toEqual([null, 0, null, '']);
     expect(p.ratings.every((r) => r.rating === null && r.tests.every((t) => t.comparison === null))).toBe(true);
-    expect([row(p, 'jump').tests[0].counted.v, row(p, 'strength').tests.length]).toEqual([38, 0]);
+    expect(row(p, 'jump').tests[0].counted.v).toBe(38);
+    expect(p.ratings.map(standingWords).join()).not.toMatch(/better/i);
   });
   it('under 13 or no birth year: nothing at all', () => {
     expect(bodyPrq({ dobYear: null, sex: null }, [res('cmjHips', 38, 'cm')], [], NOW).ratings).toEqual([]);
