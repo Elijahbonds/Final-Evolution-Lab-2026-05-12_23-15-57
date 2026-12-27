@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { DynamicTexture, MeshBuilder, NullEngine, PBRMaterial, Scene, TransformNode, type StandardMaterial } from '@babylonjs/core';
 import { describe, expect, it, vi } from 'vitest';
+import { applyOceanCourt } from '../visual/CourtSurface';
 import { mountPlayerRing, RING_EDGE_PX } from '../visual/PlayerRing';
 import { COURT_LOCATION_IDS } from './courtLocations';
 import { COURT_OWN_FLOOR, COURT_PAINT, courtPaintFor, drawCourtPaint, HALF_COURT, paintCourtFloor, type CourtPaint } from './courtPaint';
@@ -82,6 +83,22 @@ describe('each court its own floor', () => {
     const off = count(), on = count('#12040f');
     expect(on.n).toEqual(off.n); expect(on.strokes[0]).toEqual(['#12040f', RING_EDGE_PX]); expect(on.strokes.slice(1)).toEqual(off.strokes);
     expect(108 + RING_EDGE_PX / 2).toBeLessThan(128);
+  });
+
+  it('3-Point and Dunk Duel keep the picked court\'s floor: the old blue sheet stands down where the court painted its own, and only there', () => {
+    const run = (paint: boolean) => {
+      const ctx = new Proxy({}, { get: (_t, k) => (k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : k === 'getImageData' ? () => null : () => {}), set: () => true });
+      vi.stubGlobal('OffscreenCanvas', class { constructor(public width: number, public height: number) {} getContext(): unknown { return ctx; } });
+      const up = vi.spyOn(DynamicTexture.prototype, 'update').mockImplementation(() => {});
+      const engine = new NullEngine(), scene = new Scene(engine), root = new TransformNode('nexus_basketball_h2h', scene);
+      const ground = MeshBuilder.CreateGround('venue_ground', { width: 16, height: 19 }, scene), mat = new PBRMaterial('nexus_groundMat', scene); ground.parent = root; ground.material = mat;
+      mat.albedoTexture = new DynamicTexture('court', { width: 1024, height: 1024 }, scene, false);
+      expect(paintCourtFloor(scene, root, 'canopy', courtPaintFor('canopy', paint))).toBe(paint);
+      const laid = applyOceanCourt(scene, 'venice'), out = [laid, ground.material === mat];
+      engine.dispose(); up.mockRestore(); vi.unstubAllGlobals();
+      return out;
+    };
+    expect(run(true)).toEqual([false, true]); expect(run(false)).toEqual([true, false]);
   });
 
   it('a player\'s own court art still wins: it is laid on top of the painted floor, and neither the paint nor the rooftop\'s night touches it', () => {
