@@ -242,10 +242,18 @@ function markSculptSkin(container: AssetContainer): void {
   for (const m of container.materials) if (m.name === 'skin') m.metadata = { ...(m.metadata ?? {}), gltf: { ...(m.metadata?.gltf ?? {}), extras: { ...(m.metadata?.gltf?.extras ?? {}), felSkinUV: 'makehuman', felOwnRelief: true } } };
 }
 
+const COACH_HAIR_ROUGH = 0.78;
 /** lane/art-on: the face-morph copy carries the coach's hairstyle (three 1024 maps, about 17 MB) beside the kit's own. On a phone in a match it is taken out of
- *  the loaded body when the player does not wear it: nobody can put it on until the next scene. */
+ *  the loaded body when the player does not wear it: nobody can put it on until the next scene. When he does, the maps nobody will see go instead: the kit's
+ *  own six hairstyles' colours, and the coach hair's two surface maps (its roughness is even: 0.78 through the map), so that this look too stays inside the phone rows. */
 async function dropCoachHair(container: AssetContainer): Promise<void> {
-  const id = await resolveIdentity().catch(() => null); if (id?.creator?.hair?.coachCoily === true) return;
+  const id = await resolveIdentity().catch(() => null);
+  if (id?.creator?.hair?.coachCoily === true) {
+    for (const m of container.meshes) { const mat = m.material instanceof PBRMaterial ? m.material : null, coach = isCoachHairName(m.name); if (!mat || !(coach || /^Hair_/.test(m.name))) continue;
+      if (coach) { mat.bumpTexture?.dispose(); mat.bumpTexture = null; mat.metallicTexture?.dispose(); mat.metallicTexture = null; mat.metallic = 0; mat.roughness = COACH_HAIR_ROUGH; }
+      else { mat.albedoTexture?.dispose(); mat.albedoTexture = null; } }
+    return;
+  }
   for (const m of container.meshes.filter((x) => isCoachHairName(x.name))) m.dispose(false, true);
 }
 

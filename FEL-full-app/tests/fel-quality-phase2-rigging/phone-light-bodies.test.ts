@@ -25,11 +25,12 @@ afterAll(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); resetFeelForTests(
 afterEach(() => { h.face = {}; h.coily = false; asked.length = 0; resetFeelForTests(); });
 
 const EIGHT = ['closetBuilderTabs', 'closetFaceMorphs', 'heightSilhouette', 'clothingFabric', 'stylizedShading', 'cleanRigging', 'anatomicalSculpt', 'muscleDeformation'];
+let hairMaps: string[] = [];
 async function spawn(tier: string, mode: string, full = 0): Promise<{ file: string; coachHair: number; coachMaps: number }> {
   setFeelUser(true); setFeelSession(null); for (const k of EIGHT) setFeelOverride(`ui.${k}`, 1); setFeelOverride('ui.phoneFullBodies', full); setFeelOverride('art.heroOne', 0);
   const scene = new Scene(new NullEngine()); scene.metadata = { felTier: tier, felModeId: mode };
   const c = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { role: 'player' });
-  const out = { file: asked.find((u) => /\/fel-kit-male[^/]*\.glb$/.test(u) && !/sets/.test(u))!.split('/').pop()!, coachHair: c.meshes.filter((m) => /^CoachHair_/.test(m.name)).length, coachMaps: scene.textures.filter((t) => /coach_coily/i.test(t.name)).length };
+  const out = { file: asked.find((u) => /\/fel-kit-male[^/]*\.glb$/.test(u) && !/sets/.test(u))!.split('/').pop()!, coachHair: c.meshes.filter((m) => /^CoachHair_/.test(m.name)).length, coachMaps: scene.textures.filter((t) => /coach_coily/i.test(t.name)).length }; hairMaps = scene.textures.map((t) => t.name).filter((n) => /hair/i.test(n));
   scene.dispose(); return out;
 }
 
@@ -52,7 +53,16 @@ describe('a phone in a match', () => {
   it('a player who wears the coach hairstyle has it', async () => {
     h.coily = true; const r = await spawn('mobile', 'onevone');
     expect([r.file, r.coachHair]).toEqual(['fel-kit-male.mobile.face.glb', 1]); expect(r.coachMaps).toBeGreaterThan(0);
+    // only its colour (5.6 MB), and the kit's own hairstyles give theirs back (8.4 MB): 17 MB on top would break the 3v3 row
+    expect(hairMaps).toEqual([expect.stringMatching(/coach_coily.*Base Color/i)]);
   }, 60_000);
+  it('3v3: however many face features are about, one body at most is the face copy, the player\'s own', async () => {
+    setFeelUser(true); setFeelSession(null); for (const k of EIGHT) setFeelOverride(`ui.${k}`, 1); setFeelOverride('ui.phoneFullBodies', 0); setFeelOverride('art.heroOne', 0); h.face = { nose: 'Wide', mouth: 'Full' };
+    const scene = new Scene(new NullEngine()); scene.metadata = { felTier: 'mobile', felModeId: 'threevthree' };
+    await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { role: 'player' }); for (let i = 0; i < 5; i++) await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { role: 'opponent', rosterSeed: `other ${i}` });
+    const bodies = asked.filter((u) => /\/models\/candidates\/fel-kit-/.test(u)).map((u) => u.split('/').pop()!); scene.dispose();
+    expect(bodies.filter((u) => u.includes('.face')), bodies.join()).toEqual(['fel-kit-male.mobile.face.glb']); expect(asked.length).toBeGreaterThan(5);   // (the others wear the roster's bodies)
+  }, 120_000);
   it('at 1, and on a computer, the full copies load', async () => {
     expect((await spawn('mobile', 'onevone', 1)).file).toBe('fel-kit-male.mobile.face.fabric.glb'); asked.length = 0;
     expect((await spawn('desktop', 'onevone')).file).toBe('fel-kit-male.face.fabric.glb');
