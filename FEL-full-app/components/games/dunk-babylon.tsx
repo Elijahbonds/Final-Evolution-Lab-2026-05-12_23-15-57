@@ -20,7 +20,7 @@ import { MODES } from '@/lib/babylon/modes/dunkRegistry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { PadChips } from '@/lib/babylon/ui/PadChips';
 import { inGameKitFor } from '@/lib/ui/inGameKit';
-import { HostLobby } from '@/components/controller-link/host-lobby';
+import { HostLobby, PauseLobbyLine } from '@/components/controller-link/host-lobby';
 import { familyFor, withButtons, type PadFamily } from '@/lib/input/padLabels';
 import { controllerConfigFor } from '@/lib/controller-link/schemas/registry';
 import { toInputBus } from '@/lib/controller-link/modeBridge';
@@ -625,6 +625,7 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
         modeId="dunk"
         title="FLIGHT NIGHT"
         phase={phase}
+        pauseExtra={kitPause && controllerConfig && bus ? <PauseLobbyLine bus={bus} /> : undefined}
         detail={phase === 'error' ? (loadError ?? undefined) : (countdown ?? undefined)}
         onStart={tapStart}
         onRetry={retryBoot}

@@ -223,26 +223,26 @@ describe('HudSheet and HudCountdown', () => {
   });
 });
 
-describe('ui.inGameKit: ships OFF, and off is the screen as it was', () => {
+describe('ui.inGameKit: ships ON for the four hoops modes (owner 2026-12-26, "Yes, on for the four"); 0 is the screen as it was', () => {
   const card = (modeId: string, phase: BootSplashProps['phase'], detail?: number) =>
     html(h(SplashCard, { modeId, title: 'TEST', phase, detail, onStart: () => {}, onRetry: () => {} } as BootSplashProps));
   // the feel panel reads this device's storage: a stand-in window, as tests/fel-quality-phase1 uses
   const g = globalThis as unknown as { window?: unknown };
   const savedWindow = g.window; const store = new Map<string, string>();
   afterEach(() => { resetFeelForTests(); store.clear(); g.window = savedWindow; });
-  const withKit = (fn: () => void) => {
+  const withKit = (fn: () => void, value = 1) => {
     if (!g.window) g.window = { addEventListener() {}, removeEventListener() {}, dispatchEvent: () => true, location: { search: '', pathname: '/play/onevone', href: 'http://x/play/onevone' }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
       localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } } };
     setFeelUser(true); setFeelSession(null);
-    expect(setFeelOverride('ui.inGameKit', 1)).toBe(1);
+    expect(setFeelOverride('ui.inGameKit', value)).toBe(value);
     fn();
   };
 
-  it('a 0/1 switch in the catalogue, 0 its module\'s constant', () => {
+  it('a 0/1 switch in the catalogue, 1 its module\'s constant', () => {
     const k = FEEL_KNOB_BY_ID.get('ui.inGameKit')!;
     expect(k).toBeDefined();
-    expect(IN_GAME_KIT).toBe(0);
-    expect([k.def, k.min, k.max, k.step]).toEqual([0, 0, 1, 1]);
+    expect(IN_GAME_KIT).toBe(1);
+    expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]);
     expect(k.source).toBe('lib/ui/inGameKit.ts IN_GAME_KIT');
     expect(k.group).toBe('Screens · phone');
   });
@@ -258,6 +258,7 @@ describe('ui.inGameKit: ships OFF, and off is the screen as it was', () => {
   it('1: a listed mode\'s pause is the kit\'s sheet — Resume, Restart, Quit, the controls — and its countdown the kit\'s', () => {
     withKit(() => {
       for (const m of IN_GAME_KIT_MODES) {
+    withKit(() => {
         expect(inGameKitFor(m), m).toBe(true);
         const p = card(m, 'paused');
         expect(p, m).toContain('data-hud-sheet'); expect(p, m).toContain('data-pause-sheet'); expect(p, m).not.toContain(PAUSED_HEADLINE);
@@ -265,6 +266,7 @@ describe('ui.inGameKit: ships OFF, and off is the screen as it was', () => {
         for (const w of [PAUSE_SHEET_COPY.title, PAUSE_SHEET_COPY.resume, PAUSE_SHEET_COPY.restart, PAUSE_SHEET_COPY.quit]) expect(p, m).toContain(`>${w}<`);
         expect(p, m).toContain('data-controls-panel');
         expect(p, m).toMatch(/data-hud-sheet-eyebrow="true"[^>]*>TEST</);
+    }, 0);
         const c = card(m, 'countdown', 3);
         expect(c, m).toContain('data-hud-countdown="count"'); expect(c, m).not.toContain('<div class="fel-count text-8xl font-black text-white">');
       }
@@ -280,3 +282,11 @@ describe('ui.inGameKit: ships OFF, and off is the screen as it was', () => {
     });
   });
 });
+  it('as shipped (no override): a listed mode\'s pause is the kit\'s sheet and its countdown the kit\'s', () => {
+    for (const m of IN_GAME_KIT_MODES) {
+      expect(inGameKitFor(m), m).toBe(true);
+      expect(card(m, 'paused'), m).toContain('data-hud-sheet');
+      expect(card(m, 'countdown', 3), m).toContain('data-hud-countdown="count"');
+    }
+    expect(card('karate', 'paused')).toContain(PAUSED_HEADLINE);
+  });
