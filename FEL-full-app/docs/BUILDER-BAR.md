@@ -146,3 +146,8 @@ price changed. The choices: leave it at colour, or model a second shoe for both 
 | `lipsThin` | both lips thinner from the outside in; **the seam stays shut** | 4 mm less in height |
 
 `lipsThin` is needed because the slider of that name is `lipsFull` turned round, and that opens the mouth (1.1 mm at the slider's end today, 2.1 mm if it went twice as far), so it stays as weak as it was.
+
+**The eyes, measured the same day.** In the body files "Upturned" lifts the eye's inner corner 2.6 mm and leaves the outer one: eyes that fall to the outside, and "Downturned" the reverse.
+The two are read the other way round now (`SHAPE_TURNED`), so each does what its name says. "Eyes narrow" and "Brow heavy" went two thirds as far as "Eyes round" and the raised brow; now as far.
+For the next body build: `eyesUpturned` / `eyesDownturned` on the OUTER corner, 3 mm up / down (in `scripts/avatar/hero-one/faces.py` that is `eye-corner1`, not `eye-corner2`), the inner corner still.
+The two lines in `faces.ts` go in the same change; `sliderReach.test.ts` fails if only one of the two is done.

@@ -93,7 +93,7 @@ describe('places and the camera', () => {
   });
   it('every slider reaches a shape the finished heads have, both ways, and nothing moves at 0', () => {
     expect(shapeAmounts({})).toEqual({}); expect(shapeAmounts({ noseWide: 1 }).noseWide).toBeGreaterThan(1); expect(shapeAmounts({ faceRound: 0.5 })).toEqual({ faceRound: 0.5 }); expect(shapeAmounts({ faceLong: 0.5 })).toMatchObject({ faceLong: 0.5 });
-    for (const [k, [of, by]] of Object.entries(SHAPE_TURNED)) { expect(k in FINE_SHAPES).toBe(true); expect(of in FINE_SHAPES || (KNOWN_FACE_MORPHS as readonly string[]).includes(of)).toBe(true); expect(by).toBeLessThan(0); expect(shapeAmounts({ [k]: 1 })).toEqual({ [of]: by, ...SHAPE_ALSO[k] }); expect(humanShapes({ [k]: 1, [of]: 1 }, k)[of] ?? 0, k).toBeLessThanOrEqual(k === 'eyesSmall' || k === 'noseFlat' ? 0.3 : 0); }
+    for (const [k, [of, by]] of Object.entries(SHAPE_TURNED)) { expect(k in FINE_SHAPES).toBe(true); expect(of in FINE_SHAPES || (KNOWN_FACE_MORPHS as readonly string[]).includes(of)).toBe(true); if (!/^eyes(Up|Down)turned$/.test(k)) expect(by).toBeLessThan(0); expect(shapeAmounts({ [k]: 1 })).toEqual({ [of]: by, ...SHAPE_ALSO[k] }); expect(humanShapes({ [k]: 1, [of]: 1 }, k)[of] ?? 0, k).toBeLessThanOrEqual(k === 'eyesSmall' || k === 'noseFlat' ? 0.3 : 0); }
     expect(slidersOf(['noseAquiline'])).toEqual(['noseAquiline', 'noseFlat']); expect(slidersOf(['faceLong'])).toEqual(['faceLong']);
   });
 });
