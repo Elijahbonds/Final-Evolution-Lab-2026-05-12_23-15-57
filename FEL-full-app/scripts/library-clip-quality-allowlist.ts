@@ -93,13 +93,11 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_pos_clamshell: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_pos_sideraise: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_pos_sideer: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
-  ex_seat_side_bend: { fails: ['trunk'], why: 'arm in the trunk 46% of the loop (nearest 0.058 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_landmine_180: { fails: ['trunk'], why: 'arm in the trunk 44% of the loop (nearest 0.026 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_rope_crunch_stand: { fails: ['trunk'], why: 'arm in the trunk 43% of the loop (nearest 0.054 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_rope_crunch_seat: { fails: ['trunk'], why: 'arm in the trunk 39% of the loop (nearest 0.058 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_bear_tap: { fails: ['trunk'], why: 'arm in the trunk 25% of the loop (nearest 0.048 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_turn_stop: { fails: ['trunk'], why: 'arm in the trunk 20% of the loop (nearest 0.067 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_stretch_side_reach: { fails: ['trunk'], why: 'arm in the trunk 20% of the loop (nearest 0.066 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_shotput_standing: { fails: ['trunk'], why: 'arm in the trunk 19% of the loop (nearest 0.006 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_shotput_tk: { fails: ['trunk'], why: 'arm in the trunk 19% of the loop (nearest 0.006 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_shotput_hk: { fails: ['trunk'], why: 'arm in the trunk 19% of the loop (nearest 0.006 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
@@ -111,7 +109,6 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_scoop_hk: { fails: ['trunk'], why: 'arm in the trunk 15% of the loop (nearest 0.014 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_chop_hk: { fails: ['trunk'], why: 'arm in the trunk 15% of the loop (nearest 0.045 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_chop_standing: { fails: ['trunk'], why: 'arm in the trunk 15% of the loop (nearest 0.046 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_split_jump: { fails: ['trunk'], why: 'arm in the trunk 15% of the loop (nearest 0.010 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_scoop_standing: { fails: ['trunk'], why: 'arm in the trunk 14% of the loop (nearest 0.016 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_scoop_split: { fails: ['trunk'], why: 'arm in the trunk 14% of the loop (nearest 0.016 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_scoop_stepin: { fails: ['trunk'], why: 'arm in the trunk 14% of the loop (nearest 0.016 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
@@ -125,7 +122,6 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_arm_swing_up: { fails: ['trunk'], why: 'arm in the trunk 8% of the loop (nearest 0.024 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_lift_hk: { fails: ['trunk'], why: 'arm in the trunk 9% of the loop (nearest 0.052 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_lift_standing: { fails: ['trunk'], why: 'arm in the trunk 8% of the loop (nearest 0.054 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_stretch_reach_up: { fails: ['trunk'], why: 'arm in the trunk 7% of the loop (nearest 0.017 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_stride_jump_cross: { fails: ['trunk'], why: 'arm in the trunk 6% of the loop (nearest 0.011 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body' },
   ex_band_shoulder_sink: { fails: ['trunk'], why: 'arm in the trunk 6% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   // ---- AN ARM IN THE TRUNK AND THE HEAD (1)
@@ -191,4 +187,4 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
 };
 
 /** The list's length. It never goes up: lower it with every line you delete. */
-export const KNOWN_FAILING_CEILING = 159;
+export const KNOWN_FAILING_CEILING = 155;

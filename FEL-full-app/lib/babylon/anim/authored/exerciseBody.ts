@@ -286,9 +286,9 @@ const STAR: Pose = { bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], LeftUpLeg: [0,
 function splitJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const low = (front: Side): Pose => {
     const back = other(front);
-    return { bones: { Hips: [4, 0, 0], Spine: [4, 0, 0], [`${back}Foot`]: [-6, 0, 0], [`${front}Foot`]: [-14, 0, 0] } as Record<string, Deg3>, feet: { [front]: [sx(front, 0.13), ANKLE, 0.30], [back]: [sx(back, 0.13), 0.15, -0.36] } as Pair, kneePoles: { [front]: [sx(front, 0.1), 0, 1], [back]: [0, -1, 0.3] } as Pair, rel: { [front]: [sx(front, 0.0), -0.40, -0.16], [back]: [sx(back, -0.02), -0.20, 0.26] } as Pair, poles: bothDir(0.2, -1, 0), hipsY: -0.40 };
+    return { bones: { Hips: [4, 0, 0], Spine: [4, 0, 0], [`${back}Foot`]: [-6, 0, 0], [`${front}Foot`]: [-14, 0, 0] } as Record<string, Deg3>, feet: { [front]: [sx(front, 0.13), ANKLE, 0.30], [back]: [sx(back, 0.13), 0.15, -0.36] } as Pair, kneePoles: { [front]: [sx(front, 0.1), 0, 1], [back]: [0, -1, 0.3] } as Pair, rel: { [front]: [sx(front, 0.08), -0.40, -0.16], [back]: [sx(back, 0.06), -0.20, 0.26] } as Pair, poles: bothDir(0.2, -1, 0), hipsY: -0.40 };
   };
-  const air: Pose = { bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], LeftUpLeg: [-10, 0, 0], RightUpLeg: [-10, 0, 0], LeftLeg: [20, 0, 0], RightLeg: [20, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, rel: { Left: [0.04, -0.12, 0.30], Right: [-0.04, -0.12, 0.30] }, poles: bothDir(0.2, -1, 0), hipsY: 0.10 };
+  const air: Pose = { bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], LeftUpLeg: [-10, 0, 0], RightUpLeg: [-10, 0, 0], LeftLeg: [20, 0, 0], RightLeg: [20, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, rel: { Left: [-0.08, -0.12, 0.30], Right: [0.08, -0.12, 0.30] }, poles: bothDir(0.2, -1, 0), hipsY: 0.10 };   // CLIP-FIX (2026-12-27): the sides were swapped (Left is -x): the hands crossed through the chest in the air
   return loop(scene, sk, 'ex_split_jump', 2.2, [at(low('Left'), 0, true), at(low('Left'), 0.3, true), at(air, 0.6), at(low('Right'), 1.1, true), at(low('Right'), 1.4, true), at(air, 1.7)]);
 }
 

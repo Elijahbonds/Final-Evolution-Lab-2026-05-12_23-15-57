@@ -142,7 +142,7 @@ const wristPull: Builder = (scene, sk) => {
 /** ex_seat_side_bend (the chair lower-back stretch) — sitting tall on a bench: one arm over the head, the other hand on the
  *  bench, the trunk bends to the side, held; then the other side. */
 const seatSideBend: Builder = (scene, sk) => {
-  const p = (d: number): Pose => ({ ...SEATED, bones: { ...SEATED.bones, Spine: [0, 0, 16 * d], Spine1: [0, 0, 12 * d], Neck: [0, 0, -4 * d] }, rel: { Right: [-0.10 - 0.20 * d, 0.54 - 0.06 * d, 0.0] }, hands: { Left: [-0.24, 0.47, 0.02] }, poles: { Right: [1, 0.2, 0], Left: [-0.4, 0, -1] }, hipsY: SEAT_Y });
+  const p = (d: number): Pose => ({ ...SEATED, bones: { ...SEATED.bones, Spine: [0, 0, -16 * d], Spine1: [0, 0, -12 * d], Neck: [0, 0, 4 * d] }, rel: { Right: [-0.10 - 0.20 * d, 0.54 - 0.06 * d, 0.0] }, hands: { Left: [-0.24, 0.47, 0.02] }, poles: { Right: [1, 0.2, 0], Left: [-0.4, 0, -1] }, hipsY: SEAT_Y });
   const tall: Pose = { ...SEATED, hands: both(0.20, 0.86 + SEAT_Y, 0.30), poles: bothDir(0.4, -1, 0), hipsY: SEAT_Y };
   const side = (t0: number, m: (x: Pose) => Pose): ExKey[] => [at(m(p(0.3)), t0 + 0.8, true), at(m(p(1)), t0 + 1.8, true), at(m(p(1)), t0 + 3.6, true), at(tall, t0 + 4.4, true)];
   return run(scene, sk, 'ex_seat_side_bend', 9.4, [at(tall, 0, true), ...side(0, (x) => x), ...side(4.6, mirror)], true);
