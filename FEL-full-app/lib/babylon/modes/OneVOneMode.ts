@@ -137,7 +137,7 @@ import {
 } from '../core/ContactDunk';   // dunked ON, not dunked beside
 import { ballVsBodies, resolvePickup, bobbleVelocity, boardOutcome, ballOutOfPlay, HOOPS_BALL_BOUNDS, type BodyRef } from '../core/LooseBall';   // and somebody has to go and get it
 import { isTipInEligible, tipInMakeChance } from '../core/TipIn';   // HOOPS-10PHASE-2 phase 8: the tip-in
-import { attachBallToHand, gatherBallToHand, polishDribbleHand, releaseBall } from '../anim/ballRig';
+import { attachBallToHand, dunkBallAt, gatherBallToHand, polishDribbleHand, releaseBall } from '../anim/ballRig';
 import { dunkMissVelocity, dunkVerdict } from '../core/RimForAll';   // lane/hoops-shot-core: dunks on the rim (clankOffRim retired here)
 import { rightHandHoops, rightHandBall, hoopsHand, leftDribbleTwins } from '../anim/hoopsHand';   // HOOPS MOTION phase 3: right-handed on screen
 import { requestMove, sizeUpMoveOf, moveSideFor, type HandleHost } from '../anim/handleMotion';   // HOOPS MOTION phase 4b: one renderer for the handle moves
@@ -158,7 +158,7 @@ import { PARRY, parryVaultRead, vaultAt, DRIFT, driftRead, ankleBreak, FOOTSTOOL
 import { FLICK_RETRACT_SEC, StickHandleReader, flickDiagMin, stickMoveFor, ownedStickMove, bufferLive, PAUSE_MAX_SEC, SLIDE_MIN_SPACE_M, pausinWanted, sizeUpClip, sizeUpClipFor, STEPBACK_WINDOW_SEC, type StickGesture } from '../core/StickHandle';
 import { PressLatencyProbe, pressDevice, pressTable, type PressChannel } from '../core/PressLatency';   // CO-3: the dev-only press→start probe
 import type { HoopsDunk } from '../core/HoopsDunks';   // STICK HANDLE (2026-09-17): the right stick is the dribble stick on the floor (2K17 vocabulary)
-import { driveDunkKFor, handForward, handShiftTarget, stepShift, driveDunkPos, hangWanted, RIM_HANG, rimProtectorJump, rimProtectorSwats, RIM_PROTECT, chestRide, VICTIM_SLIDE, slideStep, type ShowtimeJudge } from '../core/DriveFlight';   // DUNK-FANATIC (2026-09-17): at the iron by the resolve, the rim hang, the rim protector, the chest ride
+import { driveDunkKFor, handForward, handShiftTarget, stepShift, driveDunkPos, hangWanted, hangMayCome, RIM_HANG, rimProtectorJump, rimProtectorSwats, RIM_PROTECT, chestRide, VICTIM_SLIDE, slideStep, type ShowtimeJudge } from '../core/DriveFlight';   // DUNK-FANATIC (2026-09-17): at the iron by the resolve, the rim hang, the rim protector, the chest ride
 import { PlayerSlot, LocalInputSource, AISource } from '../core/PlayerSlot';
 import { BodyControlSource, MergedControlSource, COURT_BODY } from '@/lib/move/bodyControlSource';   // HOOPS BODY (2026-10-07): 1v1 by body
 import { attachNetplay, type NetplayHandle } from '../../net/attach';   // opt-in: ?net=<room>, same shape as ?agent=1
@@ -253,7 +253,8 @@ import { evoMomentum, evoSpeed, POWERS } from '../hoops/evolutions';
 import { mountPlayerRing, type PlayerRingHandle } from '../visual/PlayerRing';   // PLAYER RING (2026-09-17): stamina at the feet, the creator glyph over the head
 import { readPlayerIcon } from '../visual/playerIcon';
 import { netExitVelocity, netExitKindOf, netExitMph, type NetExitKind } from '../core/NetExit';   // NET EXIT (2026-09-17)
-import { madeBallWayPast } from '../hoops/madeBallWay';   // lane/rig-bar-drop: a dunked ball passes the body under the ring (hoops.madeBallClear)
+import { flyFromHere, jabStillOn } from '../hoops/standDunk';   // lane/rig-dunk-release (hoops.standDunkHolds)
+import { madeBallExit } from '../hoops/madeBallWay';   // lane/rig-bar-drop: a dunked ball passes the body under the ring (hoops.madeBallClear)
 import { SHOWTIME_FLUSH_K, SHOWTIME_GOOD_K, showtimeAsked, pickShowtime, judgeShowtime, showtimeMeterT, posterRide, SHOWTIME_FLIGHT_MS, SHOWTIME_HANG_FROM, SHOWTIME_HANG_TO, SHOWTIME_HANG_SCALE, SHOWTIME_DEADLINE_K, SHOWTIME_PCT } from '../core/ShowtimeDunk';   // SHOWTIME (2026-09-17)
 import type { ParticleSystem } from '@babylonjs/core';   // suite pass: the hot hand's shot trails (the dunk contest's ball trail, on the game)
 import { mountHandleFx, type HandleFx } from '../court/mount/handleFx';   // hoops-defense-fx (2026-10-20): the handle's squeak, slap, rumble, punch and ooh
@@ -754,7 +755,7 @@ export const OneVOneMode: ModeDefinition = (() => {
   let meIntensity01 = 0, meGear = 'stop';   // DRIBBLE PACE: how hard the body is working (the posture's exertion) and the gear (logged on change)
   let scuff: ScuffState = { ...SCUFF_IDLE };
   let dunkFlight: { k: number; made: boolean | null } | null = null;                 // the drive dunk's flight clock (the posture windows ride it)
-  let dunkFlush: { releasePos: Vector3; since: number; kind: NetExitKind; st?: FlushState } | null = null;               // the make's ball through the iron (G6)
+  let dunkFlush: { releasePos: Vector3; since: number; kind: NetExitKind; hung?: boolean; st?: FlushState } | null = null;               // the make's ball through the iron (G6)
   // ── HOOPS-MOVE-KIT-A ──
   let gather: { plan: GatherPlan; t: number } | null = null;                         // M1: the jumper's gather before the rise (the body still moves)
   // HOOPS-MOVE-KIT-B: the post kit's live state — the seal I hold (M4–M6's path) and the pivot in flight (M6)
@@ -1856,7 +1857,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         if (!dunkFlush.st) { dunkFlush.st = startFlush(dunkFlush.releasePos, RIM, RIM_RADIUS, 0.12, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE); ballReleaseBlender.begin('dunk', dunkFlush.releasePos, 0.72, 0.55, 0.34); }
         const st = stepFlush(dunkFlush.st, RIM, RIM_RADIUS, 0.12, dt); ball.position.set(st.pos.x, st.pos.y, st.pos.z);
         ballReleaseBlender.applyToDrawnBall(dt, ball.position);
-        if (st.phase === 'free') { const v = netExitVelocity(dunkFlush.kind, madeBallWayPast(RIM, [me, foe])); launchLoose(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[1V1-NET] ${dunkFlush.kind} exit ${netExitMph(dunkFlush.kind)} mph`); dunkFlush = null; }
+        if (st.phase === 'free') { const v = madeBallExit(dunkFlush.kind, RIM, [me, foe], !!dunkFlush.hung); launchLoose(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[1V1-NET] ${dunkFlush.kind} exit ${netExitMph(dunkFlush.kind)} mph`); dunkFlush = null; }
       }
 
       // ══ MY POSSESSION ══
@@ -1925,8 +1926,9 @@ export const OneVOneMode: ModeDefinition = (() => {
         // stick direction is both the lie and the truth — a TAP jabs, a LEAN drives — which is why the jab
         // cannot have its own button without losing the thing that makes it work.
         const stickMag = Math.hypot(mx, my);
+        const handsBusy = shooting || dunking || !!finish || !!gather || !!spin;
         const threatening = inTripleThreat({
-          carrying, speed01: drib.speed01, busy: shooting || dunking || !!finish || !!gather || !!spin, posting,
+          carrying, speed01: drib.speed01, busy: handsBusy, posting,
         });
         if (stickMag > 0.45) {
           // LATCH the stance at the START of the push. Evaluating it at the release was wrong: the tap
@@ -1936,7 +1938,7 @@ export const OneVOneMode: ModeDefinition = (() => {
           stickHeld += dt; stickPeak = Math.max(stickPeak, stickMag);
         }
         else {
-          if (jabEligible && stickHeld > 0 && isJabInput(stickHeld, stickPeak) && canJab(threat)) {
+          if (jabEligible && stickHeld > 0 && isJabInput(stickHeld, stickPeak) && jabStillOn(handsBusy) && canJab(threat)) {
             const dist = distXZ(me.root.position, foe.root.position);
             const live = foeStunSec === 0 && !foeFloored;
             let odds = 0, bought = false;
@@ -3218,7 +3220,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     // Same clock otherwise (real time, its own freeze / slow / hang), so the harness's hit-stop does not freeze it twice.
     meFlightTick = (realMs: number): void => {
       const fdt = realMs / 1000;
-      if (gatherLeft > 0) { gatherLeft -= realMs; if (gatherLeft <= 0) meAnimTree.beat(picked.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked, flightTotal / 1000) }); return; }   // the squat before the two-foot flight
+      if (gatherLeft > 0) { gatherLeft -= realMs; if (gatherLeft <= 0) { flyFromHere(from, me.root.position); meAnimTree.beat(picked.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked, flightTotal / 1000) }); } return; }   // the squat before the two-foot flight
       let scale = 1;
       if (freezeMs > 0) { freezeMs -= realMs; scale = 0; }
       else if (slowMs > 0) { slowMs -= realMs; scale = BUMP_SLOW; }
@@ -3228,12 +3230,12 @@ export const OneVOneMode: ModeDefinition = (() => {
       flightMs += realMs * scale;
       toDunkHand(flightMs / 1000);
       const k = Math.min(1, flightMs / flightTotal);
-      { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, me.root.position, ball.getAbsolutePosition()), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); me.root.position.x = p.x; me.root.position.z = p.z; }   // DUNK-FANATIC: the root is at the iron BY the resolve (the ball used to leave the hand 1 m in front of the ring)
+      { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, me.root.position, dunkBallAt(ball, hangMayCome(made, kind, showtime, picked.flashy))), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); me.root.position.x = p.x; me.root.position.z = p.z; }   // DUNK-FANATIC: the root is at the iron BY the resolve (the ball used to leave the hand 1 m in front of the ring)
       me.root.position.y = driveDunkY(k); contact?.holdHeight('me');   // lane/rig-bar (hoops.heldHeight): drawn at the height set here
       // BIOMECH-HOOPS-WAVE1 G1/G3: the chest eases onto the iron through the flight (it kept the drive's heading — a slam
       // from a body yawed 40° off the rim); the posture windows ride the flight clock (rise / hang / extend / jam / brace)
       face(me.root, slewYaw(me.root.rotation.y, flightYaw(from, me.root.position, RIM) + (picked.reverse ? Math.PI : 0), FACE_RIM_RATE * (picked.reverse ? 2 : 1), fdt));   // a REVERSE turns its back to the iron
-      meReach?.fly(k, picked.reverse);   // lane/rig-bar (anim.rigExtras): in front of the iron, facing it, and down where he hung
+      meReach?.fly(k, picked.reverse, hangMayCome(made, kind, showtime, picked.flashy));   // lane/rig-bar (anim.rigExtras): in front of the iron, facing it, and down where he hung
       dunkFlight = { k, made: resolved ? made : null };
       meter3d?.set(showtime ? showtimeMeterT(k) : k, headOf(me.root));
       meReach?.hang(hangLeft > 0, hangLeft);   // lane/rig-bar (anim.rigExtras)
@@ -3375,11 +3377,12 @@ export const OneVOneMode: ModeDefinition = (() => {
       if (!released && !swatted && k >= DRIVE_DUNK.resolveK) {
         // G6: the slam resolves AT THE IRON — the ball leaves the hand at the rim; a make flushes through the net, a miss
         // clanks off the front (it used to let go on the feet-down frame, from a hand at hip height, and float there)
+        const letGo = dunkBallAt(ball, hangMayCome(made, kind, showtime, picked.flashy)).clone();
         resolved = true; released = true;
-        const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball);
+        const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball); releasePos.copyFrom(letGo);   // lane/rig-bar: a body with fingers lets a plain dunk go where every other body does
         if (made) { dunkFlush = { releasePos, since: 0, kind: kind === 'poster' ? 'poster' : showtime ? 'showtime' : 'dunk' }; if (kind === 'poster') bigPlayHere(ctx, 'poster'); }   // lane/cam-impact: the flush on a body is a big play
         else { missClank(ctx); launchLoose(releasePos, dunkMissVelocity(dunkV, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
-        hangLeft = hangWanted(made, kind, showtimeJudge, picked.flashy);   // DUNK-FANATIC
+        hangLeft = hangWanted(made, kind, showtimeJudge, picked.flashy); if (dunkFlush) dunkFlush.hung = hangLeft > 0;   // DUNK-FANATIC
         meter3d?.end(made ? 'good' : 'brick');   // (a timed flush / a trick already stamped its own verdict — end() keeps the first)
       }
       if (k < 1) return;
@@ -4657,10 +4660,11 @@ export const OneVOneMode: ModeDefinition = (() => {
       flightMs += realMs * scale;
       toDunkHandF(flightMs / 1000);
       const k = Math.min(1, flightMs / DRIVE_DUNK.flightMs);
-      { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, foe.root.position, ball.getAbsolutePosition()), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); foe.root.position.x = p.x; foe.root.position.z = p.z; }   // DUNK-FANATIC
+      { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, foe.root.position, dunkBallAt(ball, false)), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); foe.root.position.x = p.x; foe.root.position.z = p.z; }   // DUNK-FANATIC
       foe.root.position.y = driveDunkY(k); contact?.holdHeight('foe');   // lane/rig-bar (hoops.heldHeight): drawn at the height set here
       face(foe.root, slewYaw(foe.root.rotation.y, flightYaw(from, foe.root.position, RIM), FACE_RIM_RATE, fdt));
       foeDunkFlight = { k, made: resolved ? made && !swatted : null };
+      foeReach?.fly(k, false, false);   // lane/rig-bar: his dunk never hangs
       foeReach?.set(rimReachWeight(k, DRIVE_DUNK.resolveK, swatted));   // HAND AND RIM: his too
       // the SWAT: my fresh jump inside range while he is between the takeoff and the resolve
       // hoops-p02: in the hand read, my hand ON his ball this frame (hoops/blocks), between the takeoff and the resolve
@@ -4693,7 +4697,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       }
       if (!resolved && !swatted && k >= DRIVE_DUNK.resolveK) {
         resolved = true;
-        const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball);
+        const releasePos = dunkBallAt(ball, false).clone(); releaseBall(ball);
         if (made) { dunkFlush = { releasePos, since: 0, kind: inLane ? 'poster' : 'dunk' }; if (inLane) bigPlayHere(ctx, 'poster'); }   // lane/cam-impact: his poster on me is one too
         else { missClank(ctx); launchLoose(releasePos, dunkMissVelocity(dunkVF, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
       }

@@ -9264,3 +9264,18 @@ easier to reach than before: the owner's call.
 |---|---|---|
 | `library.musclesLit` | 1 | 1: on an exercise's Demo, the muscles it works are tinted on your athlete while the loop plays (main strong, the others softer, one warm red, the `muscle` token; clothes fade over a main muscle and the skin under them is drawn there), with a Muscles switch and a Main / Also legend under the stage. 0: the Demo as before. No extra draw and no texture; one small vertex buffer per body part. Painted zones on skin and clothes, not anatomy: that is slice 2. |
 | `anim.plantDownOff` | 0 | 1: on the exercise library stage only, a leg whose knee joint is under 0.16 m (kneeling or lying) holds no foot plant, so floor flows are not dragged. No game mode body is marked, so games are unchanged either way. Ships 0 until the owner has seen before and after. `lib/babylon/anim/FootPlanting.ts PLANT_DOWN_OFF_ON` |
+
+## rig-dunk-release: `hoops.madeBallClear` covers a dunk without a hang too (lane/rig-dunk-release, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.madeBallClear` | 0 (as before) | At 1 it now also acts after a dunk nobody hung from, **on every body, today's too**. The ball leaves the net straight away from the dunker at 2.6 m/s (a dunk's drift was 0.9, a showtime's 1.2; the poster's 2.6 stays), or it falls on his arms 0.1 s after the net. It falls at the same speed. After a finger body's hang it does what it did, after today's own hang nothing |
+
+Replayed on 70 dunks recorded in the 1v1 (today's body, him, her): the ball touched the dunker in 62, and in 8 with this; in 7 of those 8 it is still in the net beside him, which no way out can change.
+The number is `MADE_BALL_PLAIN_DRIFT` in `lib/babylon/hoops/madeBallWay.ts`, by eye and by that replay. Turn it on together with `anim.rigExtras`.
+
+## rig-dunk-release: a standing dunk keeps its ball (lane/rig-dunk-release, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.standDunkHolds` | **1 (changes today's game)** | 1v1 and 3v3. A short lean of the stick with the dunk button was also read as a jab during the 0.22 s squat: the ball stayed behind, 0.95 m up, while he flew to the rim without it, and it flew up into the ring by itself. He also drifted up to 35 cm in the squat and jumped back to where he had pressed. 1 = no jab while he shoots, gathers, spins or dunks, and the flight begins where he stands. 0 = as it was |
