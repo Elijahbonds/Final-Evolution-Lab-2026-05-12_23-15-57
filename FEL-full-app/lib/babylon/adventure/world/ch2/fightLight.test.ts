@@ -17,6 +17,14 @@ describe('the storm lights its fights (story.ch2FightLight)', () => {
     expect(p.getCustomCode('fragment', ShaderLanguage.WGSL)).toBeNull();
     const g = { renderTransparentMeshes: true }; Object.defineProperty(s, 'geometryBufferRenderer', { value: g, configurable: true }); l.sync(null, null, 1 / 30); expect(g.renderTransparentMeshes).toBe(false); l.dispose(); expect(g.renderTransparentMeshes).toBe(true);   // the storm's wall stays out of the depth the corner-darkening reads
   });
+  it('a phone asks for the plainer floor: the pattern read once, the same puddles and strengths', () => {
+    const mat = new StandardMaterial('court2', s), l = mountFightLight(s, mat, true), p = mat.pluginManager!.getPlugin('FELStormCourt') as StormCourtPlugin, d: Record<string, unknown> = {};
+    p.prepareDefines(d); expect(d).toEqual({ FEL_STORM_COURT: true, FEL_STORM_LITE: true });
+    const [lite, full] = Object.values(p.getCustomCode('fragment', ShaderLanguage.GLSL)!).join('\n').split('#ifdef FEL_STORM_LITE')[1].split('#endif')[0].split('#else'), reads = (t: string) => (t.match(/felWetMap/g) ?? []).length;
+    expect([reads(lite), reads(full)]).toEqual([1, 2]); expect(lite).not.toContain('pow('); l.dispose();
+    // the shine it swaps in: exp2(-k ln2^-1 (1 - x)) is x^k close to 1, where the shine is
+    for (const [k, e] of [[38, 55], [160, 231]]) for (const x of [1, 0.995, 0.99]) expect(2 ** ((x - 1) * e)).toBeCloseTo(x ** k, 2);
+  });
   it('the wet map meets itself at its edges and holds puddles and dry floor both', () => {
     const n = 128, d = wetMap(n), at = (x: number, y: number, k: number) => d[(((y + n) % n) * n + ((x + n) % n)) * 4 + k]; let seam = 0, inside = 0, wet = 0;
     for (let i = 0; i < n; i++) { seam = Math.max(seam, Math.abs(at(0, i, 0) - at(-1, i, 0)), Math.abs(at(i, 0, 0) - at(i, -1, 0))); for (let j = 1; j < n; j++) { inside = Math.max(inside, Math.abs(at(j, i, 0) - at(j - 1, i, 0))); if (at(j, i, 0) > 0.52 * 255) wet++; } }

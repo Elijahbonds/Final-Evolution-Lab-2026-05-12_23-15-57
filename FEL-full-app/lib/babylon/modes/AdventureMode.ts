@@ -602,7 +602,7 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   });
   const host = session.host;
   const view = buildStoryView(scene, session.map, session.gates);
-  const ch2v = session.ch2 ? mountCh2View(scene, session.map, session.ch2) : null;   // lane/story-ch2: World 2 only
+  const ch2v = session.ch2 ? mountCh2View(scene, session.map, session.ch2, (scene.metadata as { felTier?: string } | undefined)?.felTier === 'mobile') : null;   // lane/story-ch2: World 2 only
   // look pass C1: the dressing never casts on a phone (only a desktop's trees do), its props per world; story.gradeV2 its palette linear
   const gradeOn = feel('story.gradeV2', STORY_GRADE_V2) >= 0.5;
   const dress = feel('story.worldDressed', STORY_WORLD_DRESSED) >= 0.5 ? mountWorldDress(scene, [...session.map.worlds.values()], undefined, {

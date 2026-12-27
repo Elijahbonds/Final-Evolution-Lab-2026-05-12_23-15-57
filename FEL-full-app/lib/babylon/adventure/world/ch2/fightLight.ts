@@ -43,12 +43,14 @@ export class StormCourtPlugin extends MaterialPluginBase {
   /** The storm's middle and radius (m), and how strongly it lights (0..1); the low light's place. */
   readonly zone = [0, 0, 1, 0]; readonly lamp = [0, 5, 0];
   wet: BaseTexture | null = null;
-  constructor(material: Material) { super(material, PLUGIN, 265, { FEL_STORM_COURT: false }); this.registerForExtraEvents = true; }
+  /** A phone's floor: the pattern read once and the plainer sums (nearly the same picture, about half the work on the pixels that fill its screen). */
+  lite = false;
+  constructor(material: Material) { super(material, PLUGIN, 265, { FEL_STORM_COURT: false, FEL_STORM_LITE: false }); this.registerForExtraEvents = true; }
   get isEnabled(): boolean { return this.on; }
   set isEnabled(v: boolean) { if (this.on === v) return; this.on = v; this.markAllDefinesAsDirty(); this._enable(v); }
   getClassName(): string { return 'StormCourtPlugin'; }
   isCompatible(): boolean { return true; }
-  prepareDefines(defines: Record<string, unknown>): void { defines.FEL_STORM_COURT = this.on && !!this.wet; }
+  prepareDefines(defines: Record<string, unknown>): void { defines.FEL_STORM_COURT = this.on && !!this.wet; defines.FEL_STORM_LITE = this.lite; }
   isReadyForSubMesh(): boolean { return !this.on || !this.wet || this.wet.isReady(); }
   getActiveTextures(list: BaseTexture[]): void { if (this.on && this.wet) list.push(this.wet); }
   hasTexture(t: BaseTexture): boolean { return this.wet === t; }
@@ -66,12 +68,20 @@ export class StormCourtPlugin extends MaterialPluginBase {
         vec2 felOut = vPositionW.xz - felZone.xy;
         if (felZone.w > 0.0 && vPositionW.y < 0.4 && dot(felOut, felOut) < felZone.z * felZone.z * 1.5625) {   // outside the storm's round nothing is worked out
           float felIn = felZone.w * (1.0 - smoothstep(felZone.z * 0.85, felZone.z * 1.25, length(felOut)));
+          #ifdef FEL_STORM_LITE
+          vec3 felW = texture2D(felWetMap, vPositionW.xz * ${(1 / WET.tileM).toFixed(5)}).rgb; float felPuddle = clamp((felW.r - 0.42) * 5.0, 0.0, 1.0);
+          vec2 felRip = (felW.gb - 0.5) * 0.10 * (1.0 - felPuddle);
+          vec3 felV = normalize(felEye.xyz - vPositionW), felH = normalize(felV + normalize(felLamp.xyz - vPositionW));
+          float felSt = exp2((felH.y + dot(felH.xz, felRip) - 1.0) * mix(55.0, 231.0, felPuddle)) * mix(0.45, 1.0, felPuddle);
+          float felSh = 1.0 - max(felV.y, 0.0); felSh *= felSh; felSh *= felSh * mix(0.5, 1.0, felPuddle);
+          #else
           float felPuddle = smoothstep(0.42, 0.62, textureLod(felWetMap, vPositionW.xz * ${(1 / WET.tileM).toFixed(5)}, 0.0).r);
           vec2 felRip = (textureLod(felWetMap, vPositionW.xz * ${(1 / WET.rippleM).toFixed(5)}, 0.0).gb - 0.5) * 0.10 * (1.0 - felPuddle);
           vec3 felV = normalize(felEye.xyz - vPositionW), felL = normalize(felLamp.xyz - vPositionW);
           vec3 felN2 = normalize(vec3(felRip.x, 1.0, felRip.y));
           float felSt = pow(max(dot(felN2, normalize(felV + felL)), 0.0), mix(38.0, 160.0, felPuddle)) * mix(0.45, 1.0, felPuddle);
           float felSh = pow(1.0 - max(felV.y, 0.0), 4.0) * mix(0.5, 1.0, felPuddle);
+          #endif
           color.rgb += felIn * (vec3(0.55, 0.75, 1.0) * ${FIGHT.ambient.toFixed(3)} * mix(1.0, 0.55, felPuddle) + vec3(0.62, 0.80, 1.0) * (felSt * ${FIGHT.streak.toFixed(2)} + felSh * ${FIGHT.sheen.toFixed(2)}));
         }
         #endif`,
@@ -100,9 +110,9 @@ export function stormRim(m: StandardMaterial): void {
 }
 
 /** The court's light, following the fight: `foe` where the biggest foe stands (else the storm's middle). */
-export function mountFightLight(scene: Scene, court: Material): { sync(storm: { x: number; z: number; r: number } | null, foe: { x: number; z: number } | null, dt: number): void; dispose(): void } {
+export function mountFightLight(scene: Scene, court: Material, phone = false): { sync(storm: { x: number; z: number; r: number } | null, foe: { x: number; z: number } | null, dt: number): void; dispose(): void } {
   const p = new StormCourtPlugin(court), wet = RawTexture.CreateRGBATexture(wetMap(), WET.size, WET.size, scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
-  wet.name = 'ch2_wet'; wet.wrapU = wet.wrapV = Texture.WRAP_ADDRESSMODE; p.wet = wet; p.isEnabled = true;
+  wet.name = 'ch2_wet'; wet.wrapU = wet.wrapV = Texture.WRAP_ADDRESSMODE; p.wet = wet; p.lite = phone; p.isEnabled = true;
   const depth = () => (scene as unknown as { geometryBufferRenderer?: { renderTransparentMeshes: boolean } | null }).geometryBufferRenderer;
   return {
     dispose() { const g = depth(); if (g) g.renderTransparentMeshes = true; p.isEnabled = false; p.wet = null; wet.dispose(); },
