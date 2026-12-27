@@ -104,6 +104,13 @@ describe('footage cleanup: a whole take at the trial\'s noise', () => {
     expect(b.fps).toBeCloseTo(30, 0);
     expect(SIDE_CAMERA.pxPerM * b.mPerPx).toBeGreaterThan(0.9);
   });
+  it('reads a take that travels toward the camera: the body grows in the picture', () => {
+    const level = filmJump({ noise: 1, seed: 5 });
+    expect(cleanTake(pickAthlete(level.take).frames, level.take, level.take.frames.map(() => false)).report.sizeChange).toBeCloseTo(1, 1);
+    // the same jump, landing nearer the camera: from the top of the flight on, the body is larger and lower in the picture
+    const frames = pickAthlete(level.take).frames.map((f, k, all) => (k < all.length / 2 ? f : { ...f, image: f.image.map((p) => ({ ...p, x: 0.5 + (p.x - 0.5) * 1.2, y: 0.5 + (p.y - 0.5) * 1.2 })) }));
+    expect(cleanTake(frames, level.take, level.take.frames.map(() => false)).report.sizeChange).toBeGreaterThan(1.15);
+  });
   it('never hands on a not-a-number: a point that goes unsure and then loses the body to the take\'s end keeps a place', () => {
     const s = filmJump({ noise: 1, seed: 8 });
     const frames = pickAthlete(s.take).frames.map((f, k, all) => {

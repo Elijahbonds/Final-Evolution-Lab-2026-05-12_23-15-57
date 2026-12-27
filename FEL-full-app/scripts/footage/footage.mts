@@ -80,7 +80,7 @@ if (!read.fidelity) stop(['The clip does not build on the kit bodies.']);
 const fid = read.fidelity!;
 say(`Fidelity: ${(fid.mean * 100).toFixed(1)}% of body size on average, ${(fid.p95 * 100).toFixed(1)}% at the worst twentieth (furthest: ${fid.worst.joint}).`);
 for (const x of read.readings) say(`Clip quality, ${x.body} body: ${x.reading.fails.length ? x.reading.fails.join(', ') : 'clean'}${x.reading.fails.includes('pop') ? ` (the jump is at ${x.reading.popAt.replace('@', ', ')} thirtieths of a second in)` : ''}.`);
-const g = gate({ kind: clip.kind, guide, fidelity: fid, readings: read.readings });
+const g = gate({ kind: clip.kind, guide, fidelity: fid, readings: read.readings, sizeChange: r.sizeChange });
 if (draft) { say(); say(g.ok ? 'DRAFT: this take would pass. Run again without --draft and with the consent note to export.' : 'DRAFT: this take would be refused:'); for (const l of g.reasons) say(`  - ${l}`); process.exit(0); }
 
 const out = buildCapturedClip({ move, clip, gate: g, fidelity: fid, facts: f, bodiesRead: read.readings.map((x) => x.body), consent, by: opt('by') });

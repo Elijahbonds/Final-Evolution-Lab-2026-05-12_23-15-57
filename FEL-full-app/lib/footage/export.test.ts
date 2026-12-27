@@ -37,6 +37,8 @@ describe('footage: the gate', () => {
     expect(gate({ kind: 'loop', ...m, readings: seam }).reasons[0]).toMatch(/the loop does not close/);
     expect(gate({ kind: 'one-shot', ...m, readings: [] }).ok).toBe(false);
     expect(skipped('loop')).toEqual(['wander']);
+    expect(gate({ kind: 'one-shot', ...m, sizeChange: 0.7, readings: [{ body: 'male', reading: clean }] }).reasons[0]).toMatch(/toward the camera or goes away/);
+    expect(gate({ kind: 'one-shot', ...m, sizeChange: 1.05, readings: [{ body: 'male', reading: clean }] }).ok).toBe(true);
     expect(gate({ kind: 'one-shot', ...m, fidelity: { ...m.fidelity, mean: NaN }, readings: [{ body: 'male', reading: clean }] }).reasons).toEqual(['Fidelity: the clip could not be compared with what was filmed.']);
   });
 });

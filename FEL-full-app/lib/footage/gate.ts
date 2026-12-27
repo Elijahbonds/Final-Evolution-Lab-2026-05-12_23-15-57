@@ -7,7 +7,14 @@ import { FIDELITY_GATE, type Fidelity } from './fidelity';
 import type { GuideResult } from './guide';
 import type { ClipKind } from './toClip';
 
-export interface GateInput { kind: ClipKind; guide: GuideResult; fidelity: Fidelity; readings: { body: string; reading: Reading }[] }
+export interface GateInput {
+  kind: ClipKind; guide: GuideResult; fidelity: Fidelity; readings: { body: string; reading: Reading }[];
+  /** cleanup's report.sizeChange, when the take was cleaned */
+  sizeChange?: number;
+}
+/** (fit) The athlete's size in the picture may change by this factor between the take's start and its end before the take is
+ *  one that travels toward or away from the camera. The owner's posted dunk, which runs away from the camera, read 0.81; level synthetic takes 1.00 to 1.01. */
+export const MAX_SIZE_CHANGE = 1.15;
 export interface GateResult { ok: boolean; reasons: string[] }
 
 const WHY: Record<FailKind, string> = {
@@ -26,6 +33,7 @@ export const skipped = (kind: ClipKind): FailKind[] => (kind === 'loop' ? ['wand
 export function gate(i: GateInput): GateResult {
   const reasons: string[] = [];
   for (const r of i.guide.reasons) reasons.push(`Capture guide: ${r}`);
+  if (Math.abs(Math.log(i.sizeChange && i.sizeChange > 0 ? i.sizeChange : 1)) > Math.log(MAX_SIZE_CHANGE)) reasons.push('Capture guide: The athlete comes toward the camera or goes away from it. One camera cannot measure that. Film the move travelling across the picture, side on.');
   const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
   if (!Number.isFinite(i.fidelity.mean) || !Number.isFinite(i.fidelity.p95)) reasons.push('Fidelity: the clip could not be compared with what was filmed.');
   else if (i.fidelity.mean > FIDELITY_GATE.mean || i.fidelity.p95 > FIDELITY_GATE.p95)

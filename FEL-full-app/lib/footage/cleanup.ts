@@ -61,6 +61,9 @@ export interface CleanReport {
   pictures: number; repeatsDropped: number; fps: number;
   swapsRepaired: number; pointsBridged: number; pointsLeftUnsure: number; longestHoleS: number; outliersRejected: number;
   leanFlipsRepaired: number; bonesOverLength: number; footRuns: number; flightS: number;
+  /** The legs' length in the picture at the take's end over its start (1 = the same). A body that stays at one distance from
+   *  the camera keeps its size; one that comes nearer grows and one that goes away shrinks. */
+  sizeChange: number;
 }
 export interface Cleaned {
   fps: number; width: number; height: number;
@@ -316,6 +319,10 @@ export function cleanTake(picked: readonly PoseFrame[], dims: { width: number; h
   const floor = floorOf(c);
   const contacts = contactsOf(c, mPerPx, floor.anklePx);
   const footRuns = lockFeet(c, contacts);
+  // the legs' length in the picture, at their longest in the take's first third and in its last
+  const legPx = steady(c.x[0].map((_, k) => (Math.hypot(c.x[23][k] - c.x[25][k], c.y[23][k] - c.y[25][k]) + Math.hypot(c.x[25][k] - c.x[27][k], c.y[25][k] - c.y[27][k]) + Math.hypot(c.x[24][k] - c.x[26][k], c.y[24][k] - c.y[26][k]) + Math.hypot(c.x[26][k] - c.x[28][k], c.y[26][k] - c.y[28][k])) / 2));
+  const third = Math.max(1, Math.floor(c.n / 3));
+  const sizeChange = Math.round((percentile(legPx.slice(c.n - third), 0.9) / (percentile(legPx.slice(0, third), 0.9) || 1)) * 100) / 100;
 
   // the lift: P[i][k] = [x right, y up, z away] in metres from the hips' centre
   const n = c.n, P: [number, number, number][][] = Array.from({ length: LANDMARK_COUNT }, () => Array.from({ length: n }, () => [0, 0, 0] as [number, number, number]));
@@ -378,7 +385,7 @@ export function cleanTake(picked: readonly PoseFrame[], dims: { width: number; h
     fps: uniq.fps, width: dims.width, height: dims.height, frames, root: { x: rootX, y: rootY }, clearance, contacts, mPerPx, floorPx: floor.solePx, sizePx: size, bones,
     report: {
       pictures: n, repeatsDropped: uniq.dropped, fps: uniq.fps, swapsRepaired, pointsBridged: gaps.bridged, pointsLeftUnsure: gaps.leftUnsure, longestHoleS: Math.round(gaps.longestHoleS * 100) / 100,
-      outliersRejected, leanFlipsRepaired, bonesOverLength, footRuns, flightS: Math.round((air / uniq.fps) * 100) / 100,
+      outliersRejected, leanFlipsRepaired, bonesOverLength, footRuns, flightS: Math.round((air / uniq.fps) * 100) / 100, sizeChange,
     },
   };
 }
