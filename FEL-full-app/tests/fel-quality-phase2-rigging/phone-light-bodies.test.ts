@@ -8,7 +8,7 @@ import { setFeelOverride, setFeelSession, setFeelUser, resetFeelForTests } from 
 const h = vi.hoisted(() => ({ face: {} as Record<string, unknown>, coily: false }));
 vi.mock('@/lib/babylon/core/playerIdentity', async (orig) => {
   const real = await orig<typeof import('@/lib/babylon/core/playerIdentity')>();
-  return { ...real, resolveIdentity: vi.fn(async () => { const id = real.identityFrom(null, { body: 'kit-male', guest: false } as never, null); return { ...id, custom: true, face: { ...id.face, ...h.face }, creator: h.coily ? { v: 1, parts: [], paint: [], colours: {}, shape: { face: {}, body: {} }, flags: {}, hair: { coachCoily: true } } as never : null }; }) };
+  return { ...real, resolveIdentity: vi.fn(async () => { const id = real.identityFrom(null, { body: 'kit-male', guest: true } as never, null); return { ...id, custom: true, face: { ...id.face, ...h.face }, creator: h.coily ? { v: 1, parts: [], paint: [], colours: {}, shape: { face: {}, body: {} }, flags: {}, hair: { coachCoily: true } } as never : null }; }) };
 });
 import { CharacterLibrary } from '@/lib/babylon/core/CharacterLibrary';
 import { DEFAULT_HERO_URL } from '@/lib/babylon/core/athleteRoster';
@@ -56,6 +56,22 @@ describe('a phone in a match', () => {
   it('at 1, and on a computer, the full copies load', async () => {
     expect((await spawn('mobile', 'onevone', 1)).file).toBe('fel-kit-male.mobile.face.fabric.glb'); asked.length = 0;
     expect((await spawn('desktop', 'onevone')).file).toBe('fel-kit-male.face.fabric.glb');
+  }, 120_000);
+});
+
+// step 5 of the brief: the new bodies with the eight on are the new bodies with the eight off
+describe.each([['desktop', 'hero-one.glb'], ['mobile', 'hero-one.mobile.glb']])('the finished body (art.heroOne) on a %s', (tier, file) => {
+  it('asks for no copy of today\'s body, is not shaded twice, and nothing bends it', async () => {
+    const seen = [];
+    for (const on of [0, 1]) {
+      setFeelUser(true); setFeelSession(null); for (const k of EIGHT) setFeelOverride(`ui.${k}`, on); setFeelOverride('ui.phoneFullBodies', on); setFeelOverride('art.heroOne', 2); asked.length = 0;
+      const scene = new Scene(new NullEngine()); scene.metadata = { felTier: tier, felModeId: 'onevone' };
+      const c = await CharacterLibrary.spawn(scene, DEFAULT_HERO_URL, { role: 'player' });
+      seen.push({ asked: asked.map((u) => u.split('/').pop()), steps: scene.onAfterAnimationsObservable.observers.length, height: c.root.scaling.y,
+        plugins: scene.materials.map((m) => `${m.name.replace(/_c\d+/, '')}: ${((m.pluginManager as unknown as { _plugins?: { name: string }[] })?._plugins ?? []).map((p) => p.name).sort().join(' ')}`).sort() });
+      scene.dispose();
+    }
+    expect(seen[0].asked).toContain(file); expect(seen[0].asked.join(' ')).not.toMatch(/fel-kit/); expect(seen[1]).toEqual(seen[0]);
   }, 120_000);
 });
 
