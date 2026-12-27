@@ -1,10 +1,10 @@
 {
- "measured": "2026-12-26",
+ "measured": "2026-12-27",
  "total": {
-  "hex": 3458,
-  "arbitrary": 1479,
+  "hex": 3455,
+  "arbitrary": 1473,
   "alpha": 735,
-  "token": 6908
+  "token": 6992
  },
  "areas": {
   "app/(root)": {
@@ -233,13 +233,13 @@
    "hex": 229,
    "arbitrary": 90,
    "alpha": 42,
-   "token": 773
+   "token": 776
   },
   "app/press": {
    "hex": 26,
    "arbitrary": 25,
    "alpha": 4,
-   "token": 33
+   "token": 34
   },
   "app/privacy": {
    "hex": 0,
@@ -422,10 +422,10 @@
    "token": 1
   },
   "components/(root)": {
-   "hex": 233,
-   "arbitrary": 147,
+   "hex": 230,
+   "arbitrary": 141,
    "alpha": 75,
-   "token": 440
+   "token": 456
   },
   "components/account": {
    "hex": 3,
@@ -485,13 +485,13 @@
    "hex": 81,
    "arbitrary": 8,
    "alpha": 196,
-   "token": 14
+   "token": 41
   },
   "components/coach": {
    "hex": 89,
    "arbitrary": 81,
    "alpha": 23,
-   "token": 987
+   "token": 994
   },
   "components/coach-business": {
    "hex": 1,
@@ -503,7 +503,7 @@
    "hex": 5,
    "arbitrary": 2,
    "alpha": 7,
-   "token": 22
+   "token": 24
   },
   "components/coach-tools": {
    "hex": 0,
@@ -599,7 +599,7 @@
    "hex": 1558,
    "arbitrary": 639,
    "alpha": 114,
-   "token": 585
+   "token": 592
   },
   "components/group-booking": {
    "hex": 3,
@@ -671,7 +671,7 @@
    "hex": 21,
    "arbitrary": 21,
    "alpha": 4,
-   "token": 129
+   "token": 150
   },
   "components/lift": {
    "hex": 0,
