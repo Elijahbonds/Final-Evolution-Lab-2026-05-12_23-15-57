@@ -541,3 +541,26 @@ Not done: captures of 1v1, a combat mode and free run with the switch on; the gu
   this change). Triangles added by the full skin: not measured. On this rig the phone tier keeps the skin as its own mesh; a
   merged skin was not exercised.
 
+### Fixed, batch 3: swapped sides (2026-12-27). Allowlist 159 -> 155 (trunk 47 -> 43)
+
+| Loop | Fault | Guard trunk reading before -> after |
+| --- | --- | --- |
+| ex_stretch_reach_up | `rel` sides swapped (Left is -x): the arms crossed overhead, elbows through the neck | 7% (0.017 m) -> 0% (0.20) |
+| ex_split_jump | the same swap in the air pose: hands crossed through the chest; swing arms also moved 6 to 8 cm out | 15% (0.010) -> 0% (0.22) |
+| ex_stretch_side_reach | the lean's sign was the mirror: the trunk bent INTO the raised arm | 20% (0.066) -> 0% (0.17) |
+| ex_seat_side_bend | lean sign flipped away from the supporting arm | 46% (0.058) -> 4% (0.05) |
+
+Strips opened (male body, front view). Honest notes: the split jump shows one sample with an arm flung wide; the seated bend
+now leans away from the hand on the bench with the raised arm going up rather than over. Both read as their exercise; the owner
+may prefer the seated bend re-keyed properly.
+
+**Lead for the next batch:** 77 poses across 16 authored files key `rel: { Left: [+x…], Right: [-x…] }`, the same swapped
+signature (exerciseBody 11, exerciseFamilies9 10, exerciseFamilies 9, exerciseFloor 7 …). Some are meant to cross (hands on the
+chest); the rest are likely the cause of much of class A. Each needs its strip looked at.
+
+### Muscles lit, the bench (2026-12-27)
+
+While lit, a loop on the bench whose main muscles are on the front of the trunk is framed from above (stage camera beta
+1.2 -> 0.8): the bench press's chest now reads lit. A floor-level camera for the plank was shot and NOT kept: the abs still
+face the floor.
+
