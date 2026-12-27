@@ -89,7 +89,7 @@ import { slewYaw, yawTo, playFacing, DRIVE_DUNK, driveDunkY } from '../core/Biom
 import { FLICK_RETRACT_SEC, StickHandleReader, flickDiagMin, stickMoveFor, ownedStickMove, bufferLive, PAUSE_MAX_SEC, SLIDE_MIN_SPACE_M, pausinWanted, sizeUpClip, sizeUpClipFor, STEPBACK_WINDOW_SEC, type StickGesture } from '../core/StickHandle';
 import { PressLatencyProbe, pressDevice, pressTable, type PressChannel } from '../core/PressLatency';   // CO-3: the dev-only press→start probe
 import type { HoopsDunk } from '../core/HoopsDunks';   // STICK HANDLE (2026-09-17)
-import { driveDunkKFor, handForward, handShiftTarget, stepShift, driveDunkPos, hangWanted, RIM_HANG, rimProtectorJump, rimProtectorSwats, RIM_PROTECT, chestRide, VICTIM_SLIDE, slideStep, type ShowtimeJudge } from '../core/DriveFlight';   // DUNK-FANATIC (2026-09-17): at the iron by the resolve, the rim hang, the rim protector, the chest ride
+import { driveDunkKFor, handForward, handShiftTarget, stepShift, driveDunkPos, hangWanted, hangMayCome, RIM_HANG, rimProtectorJump, rimProtectorSwats, RIM_PROTECT, chestRide, VICTIM_SLIDE, slideStep, type ShowtimeJudge } from '../core/DriveFlight';   // DUNK-FANATIC (2026-09-17): at the iron by the resolve, the rim hang, the rim protector, the chest ride
 import { dunkMissVelocity, dunkVerdict, matePct, rimDecidesExact } from '../core/RimForAll';   // lane/hoops-shot-core: everyone on the rim (clankOffRim retired here)
 import { startFlush, stepFlush, type FlushState } from '../core/RimFlush';   // DUNK-FANATIC (2026-09-17): the contest's flush on the game's dunks
 import { RIM_RADIUS } from '../core/RimPhysics';
@@ -110,7 +110,7 @@ import { BallSim } from '../core/BallPhysics';
 import { FreeThrowLine, ftBody, ftIdleInput, FT_STILL } from '../core/FreeThrowLine';   // hoops-shot-content: free throws (the line's own scene half)
 import { BankLook, riseClipFor, gatherClipFor } from '../hoops/shotLooks';   // hoops-shot-content: the step-back's gather and release, the bank's look
 import type { GatherKind } from '../core/HoopsMoves';
-import { attachBallToHand, gatherBallToHand, polishDribbleHand, releaseBall } from '../anim/ballRig';
+import { attachBallToHand, dunkBallAt, gatherBallToHand, polishDribbleHand, releaseBall } from '../anim/ballRig';
 import { passStartFor, passCatchPoint } from '../hoops/ballHandoff';   // hoops-p05 (phase 5): a teammate's pass leaves from the ball, not from root + 1.2 m
 import { rightHandHoops, rightHandBall, hoopsHand, leftDribbleTwins } from '../anim/hoopsHand';   // HOOPS MOTION phase 3: right-handed on screen, every body
 import { sideAwayFrom, sideOfVector } from '../anim/athleteSide'; // HOOPS MOTION phase 3: the one visual-side helper (phase 4b: a crossing move's side is its end hand's; the bite's is still sideAwayFrom's)
@@ -226,7 +226,8 @@ import { flightYaw } from '../hoops/dunkTurn';   // lane/rig-bar-turn: a dunker 
 import { evoMomentum, evoSpeed, POWERS } from '../hoops/evolutions';   // PLAYER RING (2026-09-17): stamina at the feet, the creator glyph over the head
 import { readPlayerIcon } from '../visual/playerIcon';
 import { netExitVelocity, netExitKindOf, netExitMph, type NetExitKind } from '../core/NetExit';   // NET EXIT (2026-09-17)
-import { madeBallWayPast } from '../hoops/madeBallWay';   // lane/rig-bar-drop: a dunked ball passes the body under the ring (hoops.madeBallClear)
+import { flyFromHere, jabStillOn } from '../hoops/standDunk';   // lane/rig-dunk-release (hoops.standDunkHolds)
+import { madeBallExit } from '../hoops/madeBallWay';   // lane/rig-bar-drop: a dunked ball passes the body under the ring (hoops.madeBallClear)
 import { SHOWTIME_FLUSH_K, SHOWTIME_GOOD_K, showtimeAsked, pickShowtime, judgeShowtime, showtimeMeterT, posterRide, SHOWTIME_FLIGHT_MS, SHOWTIME_HANG_FROM, SHOWTIME_HANG_TO, SHOWTIME_HANG_SCALE, SHOWTIME_DEADLINE_K, SHOWTIME_PCT } from '../core/ShowtimeDunk';   // SHOWTIME (2026-09-17)
 import type { ParticleSystem } from '@babylonjs/core';   // suite pass: the hot hand's shot trails (the dunk contest's ball trail, on the game)
 import { mountHandleFx, type HandleFx } from '../court/mount/handleFx';   // hoops-defense-fx (2026-10-20): the handle's squeak, slap, rumble, punch and ooh
@@ -582,7 +583,7 @@ const CHARGE_SET_SEC = 0.18;
  */
 const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   let dunkFlight: { k: number; made: boolean | null } | null = null;
-  let dunkFlush: { releasePos: Vector3; since: number; kind: NetExitKind; st?: FlushState } | null = null;
+  let dunkFlush: { releasePos: Vector3; since: number; kind: NetExitKind; hung?: boolean; st?: FlushState } | null = null;
   // ── HOOPS-MOVE-KIT-A ──
   let gather: { plan: GatherPlan; t: number } | null = null;                         // M1: the jumper's gather before the rise
   let finish: { plan: FinishPlan; t: number; released: boolean } | null = null;      // M3: a layup / floater in flight
@@ -1825,7 +1826,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         if (!dunkFlush.st) { dunkFlush.st = startFlush(dunkFlush.releasePos, RIM, RIM_RADIUS, 0.12, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE); ballReleaseBlender.begin('dunk', dunkFlush.releasePos, 0.72, 0.55, 0.34); }
         const st = stepFlush(dunkFlush.st, RIM, RIM_RADIUS, 0.12, dt); ball.position.set(st.pos.x, st.pos.y, st.pos.z);
         ballReleaseBlender.applyToDrawnBall(dt, ball.position);
-        if (st.phase === 'free') { const v = netExitVelocity(dunkFlush.kind, madeBallWayPast(RIM, bodiesAll.map((b) => b.char))); ballSim.launch(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[3V3-NET] ${dunkFlush.kind} exit ${netExitMph(dunkFlush.kind)} mph`); dunkFlush = null; }
+        if (st.phase === 'free') { const v = madeBallExit(dunkFlush.kind, RIM, bodiesAll.map((b) => b.char), !!dunkFlush.hung); ballSim.launch(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[3V3-NET] ${dunkFlush.kind} exit ${netExitMph(dunkFlush.kind)} mph`); dunkFlush = null; }
       }
       // HOOPS MOTION phase 3: never while the ball is on somebody's dribble — a sim left live from the last loose ball wrote its own
       // (floor) position into the dribbled ball every frame; the carry drew over it, until a gather read it mid-update (measured: a
@@ -2257,9 +2258,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // the jab cannot have its own button without losing the thing that makes it work.
       if (iAmCarrier) {
         const stickMag = Math.hypot(meIntent.moveX, meIntent.moveY);
+        const handsBusy = shooting || dunking || !!finish || !!gather || !!spin;
         const threatening = inTripleThreat({
           carrying: true, speed01: drib.speed01,
-          busy: shooting || dunking || !!finish || !!gather || !!spin, posting,
+          busy: handsBusy, posting,
         });
         if (stickMag > 0.45) {
           // LATCH at the START of the push: the tap itself moves the body past the stance's speed limit, so
@@ -2267,7 +2269,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           if (stickHeld === 0) jabEligible = threatening;
           stickHeld += dt; stickPeak = Math.max(stickPeak, stickMag);
         } else {
-          if (jabEligible && stickHeld > 0 && isJabInput(stickHeld, stickPeak) && canJab(threat)) {
+          if (jabEligible && stickHeld > 0 && isJabInput(stickHeld, stickPeak) && jabStillOn(handsBusy) && canJab(threat)) {
             const nf = nearestLiveFoe();
             let odds = 0, bought = false;
             // HOOPS MOTION phase 4b: the jab through the renderer — its own decision (custom: jabBiteOdds / throwJab / Math.random, unchanged),
@@ -3230,7 +3232,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     if (camDunkHoldOn()) ctx.camDirector.holdAir(true);   // CAM-4: takeoff to feet-down is one framing — no orbit round the dunker (the R stick is the trick stick up there)
     meFlightTick = (realMs: number): void => {
       const fdt = realMs / 1000;
-      if (gatherLeft > 0) { gatherLeft -= realMs; if (gatherLeft <= 0) me.tree.beat(picked3.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked3, flightTotal / 1000) }); return; }
+      if (gatherLeft > 0) { gatherLeft -= realMs; if (gatherLeft <= 0) { flyFromHere(from, me.char.root.position); me.tree.beat(picked3.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked3, flightTotal / 1000) }); } return; }
       let scale = 1;
       if (freezeMs > 0) { freezeMs -= realMs; scale = 0; }
       else if (slowMs > 0) { slowMs -= realMs; scale = BUMP_SLOW; }
@@ -3274,12 +3276,12 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           console.info(`[3V3-DUNK] trick ${asked} ${judge} at k ${k.toFixed(2)} (window ${trickWin.from.toFixed(2)}-${trickWin.to.toFixed(2)}, bump ${c.bumpK === null ? 'none' : c.bumpK.toFixed(2)}${contestTricks ? ', contest four' : ''}) → ${made ? 'MADE' : 'MISSED'}`);
         }
       }
-      { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, me.char.root.position, ball.getAbsolutePosition()), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); me.char.root.position.x = p.x; me.char.root.position.z = p.z; }   // DUNK-FANATIC: at the iron BY the resolve
+      { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, me.char.root.position, dunkBallAt(ball, hangMayCome(made, kind, showtime, picked3.flashy))), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); me.char.root.position.x = p.x; me.char.root.position.z = p.z; }   // DUNK-FANATIC: at the iron BY the resolve
       me.char.root.position.y = driveDunkY(k);
       // BIOMECH-HOOPS-WAVE1 G1/G3/G6 (the 1v1's): the chest eases onto the iron through the flight; the slam resolves AT THE
       // IRON — a make flushes through the net, a miss clanks off the front (it used to let go on the feet-down frame)
       me.char.root.rotation.y = slewYaw(me.char.root.rotation.y, flightYaw(from, me.char.root.position, RIM) + (picked3.reverse ? Math.PI : 0), FACE_RIM_RATE * (picked3.reverse ? 2 : 1), fdt);   // a REVERSE turns its back to the iron
-      meReach?.fly(k, picked3.reverse);   // lane/rig-bar (anim.rigExtras): in front of the iron, facing it, and down where he hung
+      meReach?.fly(k, picked3.reverse, hangMayCome(made, kind, showtime, picked3.flashy));   // lane/rig-bar (anim.rigExtras): in front of the iron, facing it, and down where he hung
       dunkFlight = { k, made: resolved ? made : null };
       meter3d?.set(showtime ? showtimeMeterT(k) : k, me.char.root.position.add(new Vector3(0, 1.72, 0)));
       meReach?.hang(hangLeft > 0, hangLeft);   // lane/rig-bar (anim.rigExtras)
@@ -3348,12 +3350,13 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       }
       if (posterVictim && (k >= POSTER_RELEASE_K || (hangLeft > 0 && k >= RIM_HANG.k))) posterVictimRelease(ctx);   // DUNK-FANATIC: down as the ball goes through, BEFORE the hang
       if (!released && !swatted && k >= DRIVE_DUNK.resolveK) {
+        const letGo = dunkBallAt(ball, hangMayCome(made, kind, showtime, picked3.flashy)).clone();
         resolved = true; released = true;
-        const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball);
+        const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball); releasePos.copyFrom(letGo);   // lane/rig-bar: a body with fingers lets a plain dunk go where every other body does
         if (made) dunkFlush = { releasePos, since: 0, kind: kind === 'poster' ? 'poster' : showtime ? 'showtime' : 'dunk' };
         else { missClank(ctx); ballSim.launch(releasePos, dunkMissVelocity(dunkV, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
         meter3d?.end(made ? 'good' : 'brick');   // (a timed flush already stamped its verdict — end() keeps the first)
-        hangLeft = hangWanted(made, kind, showtimeJudge, picked3.flashy);   // DUNK-FANATIC
+        hangLeft = hangWanted(made, kind, showtimeJudge, picked3.flashy); if (dunkFlush) dunkFlush.hung = hangLeft > 0;   // DUNK-FANATIC
       }
       if (k < 1) return;
       meFlightTick = null;   // IMPROVE (2026-10-06) #4: feet-down — the flight is done
@@ -4456,7 +4459,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         flightMs += realMs * scale;
         toDunkHandD(flightMs / 1000);
         const k = Math.min(1, flightMs / DRIVE_DUNK.flightMs);
-        { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, shooter.char.root.position, ball.getAbsolutePosition()), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); shooter.char.root.position.x = p.x; shooter.char.root.position.z = p.z; }   // DUNK-FANATIC
+        { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, shooter.char.root.position, dunkBallAt(ball, false)), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); shooter.char.root.position.x = p.x; shooter.char.root.position.z = p.z; }   // DUNK-FANATIC
         shooter.char.root.position.y = driveDunkY(k);
         shooter.char.root.rotation.y = slewYaw(shooter.char.root.rotation.y, flightYaw(from, shooter.char.root.position, RIM) + (theirDunk.reverse ? Math.PI : 0), FACE_RIM_RATE * (theirDunk.reverse ? 2 : 1), fdt);
         foeDunkFlight = { k, made: resolved ? made && !swatted : null };
@@ -4489,7 +4492,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         if (posterVictim && k >= POSTER_RELEASE_K) posterVictimRelease(ctx);
       if (!resolved && !swatted && k >= DRIVE_DUNK.resolveK) {
           resolved = true;
-          const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball);
+          const releasePos = dunkBallAt(ball, false).clone(); releaseBall(ball);
           if (made) dunkFlush = { releasePos, since: 0, kind: inLane ? 'poster' : 'dunk' };
           else { missClank(ctx); ballSim.launch(releasePos, dunkMissVelocity(dunkVF, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
         }

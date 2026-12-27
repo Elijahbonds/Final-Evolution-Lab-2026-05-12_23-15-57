@@ -252,6 +252,12 @@ export function makeBoardHost(opts: BoardHostOpts) {
             {hud.goals != null && (
               <HudChip label="GOALS" alpha={0.85} size="value">{hnode(hud.goals)}</HudChip>
             )}
+            {/* boards-fun (2026-12-21): the SPECIAL meter — filling, or lit and burning down (lib/babylon/core/boardStyle) */}
+            {typeof hud.special === 'number' && (hud.special > 0 || hud.specialLit === true) && (
+              <HudChip label={hud.specialLit === true ? undefined : 'SPECIAL'} tone={hud.specialLit === true ? 'you' : 'score'} alpha={hud.specialLit === true ? 1 : 0.85} size="value">
+                {hud.specialLit === true ? 'SPECIAL!' : `${hud.special}%`}
+              </HudChip>
+            )}
             {/* IMPROVE (2026-10-06, snow item 12): the pace — the speed, and the split at the last gate against par (and the best run) */}
             {typeof hud.speed === 'number' && (
               <HudChip alpha={0.85} size="value">{hud.speed} KM/H</HudChip>

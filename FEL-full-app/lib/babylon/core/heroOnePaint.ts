@@ -338,7 +338,8 @@ export class HeroPaintPlugin extends MaterialPluginBase {
           }
           surfaceAlbedo = toned;
           #ifdef FEL_HP_LINE
-          if (felHpIn(felHpCR, vAlbedoUV) > 0.5) { vec2 hq = (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy); vec4 hs = texture2D(felHpLine, hq); felHpInked = hs.r; vec3 hk = felHpInk.rgb;
+          if (felHpIn(felHpCR, vAlbedoUV) > 0.5) { vec2 hq = (vAlbedoUV - felHpCR.xy) / (felHpCR.zw - felHpCR.xy); vec4 hs = texture2D(felHpLine, hq);   // (a trace of a bright colour is no hair, it is a glow on the skin)
+            hs.r *= mix(1.0, smoothstep(0.02, 0.3, hs.r), felHpInk.w); felHpInked = hs.r; vec3 hk = felHpInk.rgb;
             if (felHpInk.w > 0.0 && hs.r > 0.004) { vec2 w = hq * vec2(${BEARD_GRAIN[0].toFixed(1)}, ${BEARD_GRAIN[1].toFixed(1)}); float n = mix(felHpN(w), 0.5, smoothstep(0.7, 1.8, max(fwidth(w.x), fwidth(w.y)))); felHpInked = mix(hs.r, clamp(hs.r + (n - 0.5) * 2.8 * hs.r * (1.1 - hs.r), 0.0, 1.0), felHpInk.w); hk *= mix(1.0, 0.65 + 0.7 * n, felHpInk.w); }
             surfaceAlbedo = pow(mix(pow(max(surfaceAlbedo, vec3(0.0)), vec3(1.0 / 2.2)), pow(max(hk, vec3(0.0)), vec3(1.0 / 2.2)), felHpInked), vec3(2.2));
             if (felHpInkB.w > 0.5 && hs.g > 0.004) {   // (a beard thins hair by hair, not as a shadow: short fine strokes, until they are too small to see)
@@ -395,7 +396,13 @@ export class HeroPaintPlugin extends MaterialPluginBase {
         #endif
         // and the skin its share of it: a flat 6 % of white is more than a deep skin's own colour, and greyed it
         #if defined(FEL_HP_SKIN) && !defined(EMISSIVE)
-        finalEmissive *= min(vec3(1.0), pow(surfaceAlbedo / max(felHpMean.rgb, vec3(1e-4)), vec3(0.75)));
+        {
+          vec3 floorOf = min(vec3(1.0), pow(surfaceAlbedo / max(felHpMean.rgb, vec3(1e-4)), vec3(0.75)));
+          #ifdef FEL_HP_LINE
+          floorOf = mix(floorOf, surfaceAlbedo, felHpInked);   // (painted hair takes it as hair does, in its own colour: the skin's share is bluer, and a pink hairline drew purple beside pink hair)
+          #endif
+          finalEmissive *= floorOf;
+        }
         #endif
       `,
     };

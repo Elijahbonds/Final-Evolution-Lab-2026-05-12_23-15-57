@@ -3182,6 +3182,7 @@ Given on question cards and in chat.
 - **"Yes the monster designs are good."** The Downpour, Drizzle, Gust and Storm Skitter. Designs only: each is shown in a real fight before
   it is switched on.
 
+
 ## Second decision card answers: the flaky privacy test, "Settings", Practice Duels lines, city doors, the outfits brief (2026-12-26)
 
 Each answer below is the owner's own words from the card, carried out as its own commit on a worktree branch off
