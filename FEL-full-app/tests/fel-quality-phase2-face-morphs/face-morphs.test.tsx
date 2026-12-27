@@ -7,7 +7,7 @@ import { NullEngine, Scene, SceneLoader } from '@babylonjs/core';
 import type { AssetContainer, Mesh, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { expectShipped, onlyPhase2 } from '../quality/phase2Switches';
-import { resetFeelForTests } from '@/lib/feel-panel/feel';
+import { resetFeelForTests, setFeelOverride } from '@/lib/feel-panel/feel';
 import { COACH_FACE_MORPHS, COACH_HAIR_LABEL, SIGNED_FACE_MORPHS, faceMorphBodyUrl, faceMorphsOn, kitOfFaceMorphCopy } from '@/lib/babylon/core/faceMorphSwitch';
 import { COACH_FEATURE_WEIGHTS, FACE_MORPH_NAMES, applyFaceMorphs, faceOptionRenders, resolveFaceWeightMap } from '@/lib/babylon/core/faceMorphs';
 import { sanitizeMorphWeights } from '@/lib/creator/look/faceMorphList';
