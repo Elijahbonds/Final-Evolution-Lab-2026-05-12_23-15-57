@@ -145,6 +145,21 @@ describe('the bodies (art.monsterOne)', () => {
     const lights = b.map((x) => stormWaterOn(x.meshes[0], x.meshes[0].material!)); expect(new Set(lights).size).toBe(3); all.dispose(); s.dispose();
   }), 60000);
 
+  /** The phone file with a plain picture in place of its KTX2 one, which only a browser can unpack. */
+  const plain = (u: string) => {
+    const b = Buffer.from(bytes(u)), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString()); for (const x of j.textures) { delete x.extensions; x.source = 0; }
+    j.images = [{ uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' }]; delete j.extensionsRequired; delete j.extensionsUsed;
+    let t = JSON.stringify(j); while (Buffer.byteLength(t) % 4) t += ' '; const k = Buffer.from(t), rest = b.subarray(20 + n), h = Buffer.from(b.subarray(0, 20)); h.writeUInt32LE(20 + k.length + rest.length, 8); h.writeUInt32LE(k.length, 12);
+    return `data:model/gltf-binary;base64,${Buffer.concat([h, k, rest]).toString('base64')}`;
+  };
+  it('a phone: the painted material, no shadows on it, and out of the shadow map before it is worn (a caster that moves has the whole map drawn again each frame)', async () => withKnob(1, async () => {
+    const id = 'mid.downpour', s = new Scene(new NullEngine()), told: [string, boolean][] = [], f = MONSTER_FILES[id], all = mountMonsterOne(s, { phone: true, shadow: (m, on) => told.push([m.name, on]), files: { [id]: { ...f, lods: [data(f.lods[0]), plain(f.lods[1])] } } })!;
+    all.want(); await until(() => { for (const t of s.textures) { const x = t.getInternalTexture(); if (x && !x.isReady) x.isReady = true; } return all.state[id] === 'ready' || all.state[id] === 'failed'; });   // no engine here ever says a map made from numbers has arrived
+    expect(all.state[id]).toBe('ready'); expect(told).toEqual([['downpour', false]]);
+    const b = all.take(actor(id))!, m = b.meshes[0]; expect(m.material!.name).toBe('downpour_phone'); expect(m.receiveShadows).toBe(false); expect(s.meshes[0]).toBe(m); b.end(); expect(told.some(([, on]) => on)).toBe(false);
+    all.dispose(); expect(s.materials.some((x) => x.name === 'downpour_phone')).toBe(false); s.dispose();
+  }), 60000);
+
   it('a beaten body is in the way only between the camera and the player', () => {
     const cam = { x: 0, z: -8 }, p = { x: 0, z: 0 };
     expect(inTheWay(cam, p, { x: 0.5, z: -4 }, 1.6)).toBe(true); expect(inTheWay(cam, p, { x: 3, z: -4 }, 1.6)).toBe(false);

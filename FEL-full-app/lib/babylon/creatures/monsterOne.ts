@@ -267,6 +267,7 @@ export function mountMonsterOne(scene: Scene, o: { phone: boolean; shadow?: (m: 
       if (over || scene.isDisposed) { c.dispose(); return; }
       if (o.phone) await join(f, r);
       if (over || scene.isDisposed) { c.dispose(); return; }
+      if (o.phone) for (const m of [r.mesh, packs.get(f.id)?.mesh]) if (m) o.shadow?.(m, false);   // the light rig takes every new mesh for a caster, and a moving one has the whole shadow map drawn again each frame; the soft dark under its feet stands in
       ready.set(id, r); baked.add(r.mesh); state[id] = 'ready';
     } catch (e) {
       state[id] = 'failed'; c?.dispose();
