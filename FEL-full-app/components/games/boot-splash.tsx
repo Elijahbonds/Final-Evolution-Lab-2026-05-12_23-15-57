@@ -377,7 +377,7 @@ export function SplashCard(props: BootSplashProps) {
   const oneCard = oneStartCard();   // QUALITY-PLAN Q6 (on: owner 2026-12-26)
   const [optsOpen, setOptsOpen] = useState(false);
   // a hoops court at Venice draws the splash's default art (it has no VENUE_ART row of its own); its photograph is Venice's
-  const picture = cardPicture(isCourt && loc === 'venice' && !picked && !gym.on ? 'venice-court' : v.venue, art, depth);
+  const picture = gym.on ? art : cardPicture(isCourt && loc === 'venice' && !picked ? 'venice-court' : v.venue, art, depth);
 
   // MOVEMENT PLAY P3 (2026-09-24, step 4a): the pause is drawn HERE, once, for every host — each used to draw its own
   // copy straight after this splash (BACKLOG B16). PausedLayer keeps that copy's classes, so it stacks where they did.
