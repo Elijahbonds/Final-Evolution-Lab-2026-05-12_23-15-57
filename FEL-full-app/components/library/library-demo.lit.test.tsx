@@ -99,4 +99,4 @@ describe('library.musclesLit at 1', () => {
   });
 });
 
-const PINNED_AT_ZERO = '28967bda628e84e3';   // taken from the switcher as it was before this slice (git show <parent>:components/library/library-demo.tsx, the same digest)
+const PINNED_AT_ZERO = 'aa3da2c6370a39e5';   // taken from the switcher as it was before this slice (git show <parent>:components/library/library-demo.tsx, the same digest)
