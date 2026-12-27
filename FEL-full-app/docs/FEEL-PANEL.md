@@ -9230,3 +9230,20 @@ a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 
 
 Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, in both: the hands come off over the top of the bar 0.05 s before he drops. Numbers by eye: `RIM_TURN` and `RIM_GRIP` in
 `lib/babylon/anim/rimReach.ts`. `hoops.dunkNoTurn` stays 0 for good: the owner saw both on 2026-12-26 and liked the turn better.
+
+## art-on: the owner's quality phase 2, switched on (group "Look", lane/art-on, 2026-12-26)
+
+The owner, 2026-12-26: "Turn it on". The eight switches of PR #909, as they ship now. They act on today's bodies (kit, coach, crowd); a finished body (`art.heroOne`, `art.castOne`, `art.ownerOne`)
+spawns exactly as with all of them at 0.
+
+| knob | was | ships | what it does, and what was mended before it went on |
+|---|---|---|---|
+| `ui.cleanRigging` | 0 | 1 | Shoes stand on the floor instead of in it. Mended: the twist limit was counted from zero, not from the resting pose, and folded every leg; the surplus turn goes to the wrist or the foot, so no hand or foot leaves its place (991 library clips, 299 match clips: 0 cm); the upper arms are not held; the lift is taken back on the next frame; downhill the floor goes with the body. It also seats a ball in the left hand as in the right (24 cm across the palm frame), for everybody alike |
+| `ui.stylizedShading` | 0 | 1 | Softer light on skin, hair and cloth. Mended: a copied material lost the player's skin, hair and kit; the warm lift and the hair shine take the surface's own colour, so dark skin and black hair do not go grey. Tuned: skin `rampStrength` 0.78 → 0.55 |
+| `ui.muscleDeformation` | 0 | 1 | Joints keep their volume in a deep bend. Hardly visible, no cost |
+| `ui.closetBuilderTabs` | 0 | 1 | Ten builder tabs in the Closet. Mended: the face scan and Randomise are in the Body and Features tabs; with `art.builderBar` on, that builder's own tabs stay |
+| `ui.closetFaceMorphs` | 0 | 1 | The face controls move the face on the body. A phone in a match loads the bigger file only for a look that uses it |
+| `ui.clothingFabric` | 0 | 1 | Woven cloth and seams on the garments, computer and builder only |
+| `ui.anatomicalSculpt` | 0 | 1 | Relief on the coach's body and the crowd, on computers. Kit players have no such file at these settings |
+| `ui.heightSilhouette` | 0 | 0 | Stays off: it takes players in casual modes from 96 to 104 % of the frame to 83 to 119 %, and stands the coach body at 1.91 m; the frame is a decision in force |
+| `ui.phoneFullBodies` | new | 0 | 0 = a phone loads the light files (1v1: 137 MB of textures, today 135). 1 = the full copies there too: 261 MB, over the 156 MB row |
