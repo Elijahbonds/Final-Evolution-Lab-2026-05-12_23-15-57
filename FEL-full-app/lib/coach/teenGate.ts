@@ -90,3 +90,6 @@ export function teenGateBody(error: TeenGateRefusal): { error: TeenGateRefusal; 
   const c = TEEN_GATE_COPY[error];
   return { error, message: c.message, href: error === 'guardian_consent_required' ? coachConsentAskHref() : c.href };
 }
+
+/** What a coach reads when the athlete's thread is not open yet. It does not say why (age, birth year or guardian). */
+export const COACH_THREAD_REFUSAL = { error: 'thread_not_open', message: 'Messages with this athlete are not open yet. They can see what is needed in their own app.', href: null } as const;
