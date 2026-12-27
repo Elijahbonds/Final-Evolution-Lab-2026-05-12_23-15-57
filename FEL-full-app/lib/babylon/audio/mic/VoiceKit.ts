@@ -56,6 +56,10 @@ export const PA_PRESETS: Record<string, { slap: number[]; room: number; drive: n
   orbit: { slap: [], room: 1.2, drive: 1.8, roomWet: 0.2 },             // an arena under a dome: no slap, a long tail
   canopy: { slap: [0.06], room: 0.4, drive: 1.4, roomWet: 0.12 },       // the forest soaks it up
   rooftop: { slap: [0.16, 0.28], room: 0.9, drive: 1.9, roomWet: 0.14 }, // the towers answer, twice
+  // three more courts (2026-12-27; new, unheard)
+  recgym: { slap: [0.09], room: 1.1, drive: 1.5, roomWet: 0.22 },        // a hard-walled gym: a close slap and a long ring
+  lot: { slap: [0.13], room: 0.4, drive: 2.0, roomWet: 0.08 },           // open air, one row of shop fronts answers
+  nightrun: { slap: [0.08, 0.17], room: 1.0, drive: 2.1, roomWet: 0.18 }, // a packed hall: two walls, a pushed horn
   // MUSIC-SUITE P8 (2026-09-25): Stoop's own PA — the Cypher is not one of THE MIC's five courts (it has no
   // CourtLocationId), but VoiceKit.play needs SOME preset for role 'mc' (paFor falls back to `venice` for an unknown
   // court, which reads too beachy-bright for a block party). A soft single slap and a short room: a stoop with a

@@ -8894,3 +8894,19 @@ a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 
 |---|---|---|
 | `library.musclesLit` | 1 | 1: on an exercise's Demo, the muscles it works are tinted on your athlete while the loop plays (main strong, the others softer, one warm red, the `muscle` token; clothes fade over a main muscle and the skin under them is drawn there), with a Muscles switch and a Main / Also legend under the stage. 0: the Demo as before. No extra draw and no texture; one small vertex buffer per body part. Painted zones on skin and clothes, not anatomy: that is slice 2. |
 | `anim.plantDownOff` | 0 | 1: on the exercise library stage only, a leg whose knee joint is under 0.16 m (kneeling or lying) holds no foot plant, so floor flows are not dragged. No game mode body is marked, so games are unchanged either way. Ships 0 until the owner has seen before and after. `lib/babylon/anim/FootPlanting.ts PLANT_DOWN_OFF_ON` |
+
+### Three more courts: the rec gym, the car-park court, the night court (owner decision cards 2026-12-26/27)
+
+Group "Courts · three more". The courts are `lib/babylon/nexus/courtSets.ts`; the plan and the measurements are in
+`docs/SPEC-COURT-LOCATIONS.md`, "Three more courts". Their light (`COURT_HOURS`), sound bed (`COURT_BEDS`), music
+(`COURT_STYLES`) and PA (`PA_PRESETS`) rows are new numbers of 2026-12-27 that the owner has not seen or heard; they are tuned by
+the same two court knobs as every other court (`court.ownLight`, `court.ownSound`).
+
+| Knob | Default | What it does |
+|---|---|---|
+| `court.recGym` | **1** | 1: the Rec Gym is on the court picker. 0: it is not offered, and a remembered pick of it plays Venice. Read when a page loads. |
+| `court.lotCourt` | **1** | 1: the Lot Court (a car park in daylight, the hoop on a rig off the back of an original parked vehicle) is on the picker. 0: not offered. |
+| `court.nightRun` | **1** | 1: the Night Run (a dark hall, green and purple light tubes, a floodlit court, a crowd at the lines) is on the picker. 0: not offered. |
+| `court.setPeople` | **1** | How many people stand round the three courts, as a multiple of the table: the gym 11 (5 on a phone), the car park 26 (10), the night court 44 (14). 0 = nobody. They are the crowd bodies already loaded, one draw a body. Read when a game loads. |
+| `court.phoneLights` | **1** | 1: about half the night court's crowd hold a lit phone up (one draw). Torches, not flashes: each drifts between 78% and 100% over 3.2 to 6.4 s and never goes out; with reduced motion they do not change. 0: none. |
+| `court.lotPartnerSkin` | **0** | The car-park vehicle: 0 = the original design. 1 = a named partner's skin, ONLY if the slot `LOT_PARTNER_SKIN` is filled (a name and three colours, no logo art). The slot ships empty, so 1 changes nothing today. The owner fills it and turns this on once the partner's written consent is on file (`docs/OWNER-DECISIONS.md`). |

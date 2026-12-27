@@ -13,8 +13,9 @@ import { applyFloorDetailToMesh } from '../visual/groundTextures';
 import { mountFootprints, type Footprint } from '../visual/GroundDecals';
 import { boxUv2, dressMaterial, kitSurfaceOn } from '../visual/kitSurfaces';
 import { dent } from '../visual/venueStructureBuild';
+import { COURT_LOT, COURT_NIGHT_RUN, COURT_REC_GYM, decorateLot, decorateNightRun, decorateRecGym } from './courtSets';
 
-export const COURT_LOCATION_IDS = ['venice', 'blossom', 'orbit', 'canopy', 'rooftop'] as const;
+export const COURT_LOCATION_IDS = ['venice', 'blossom', 'orbit', 'canopy', 'rooftop', 'recgym', 'lot', 'nightrun'] as const;
 export type CourtLocationId = (typeof COURT_LOCATION_IDS)[number];
 
 /** The three basketball specs a location may dress. */
@@ -90,7 +91,39 @@ export const COURT_LOCATIONS: Record<CourtLocationId, CourtLocation> = {
     surround: [{ kind: 'lamp', position: [-13, 0, 2] }, { kind: 'lamp', position: [13, 0, 2] }], propSet: 'night-rooftop',
     decorate: decorateRooftop,
   },
+  // ── three more courts (owner decision cards 2026-12-26/27; built in ./courtSets.ts; docs/SPEC-COURT-LOCATIONS.md "Three more courts") ──
+  // The names are plain descriptions standing in until the owner names them (docs/OWNER-DECISIONS.md lists them as [PLACEHOLDER]).
+  // The environment's sun and fill are the venue's own pair, which the hoops modes drop for their rig: the light a player sees is
+  // each court's row in scene/courtHours.ts. Indoors there is no fog and no backdrop; the sky colours are the room's fill.
+  recgym: {
+    id: 'recgym', name: 'Rec Gym', sub: 'REC GYM', tint: '#f2c230', thumb: 'rec-gym', ready: true,
+    environment: { skyTop: '#E9E3D3', skyBottom: '#CFC8B6', fogColor: '#E9E3D3', fogDensity: 0, ambient: 0.7, sunDirection: [-0.25, -1, -0.2], sunColor: '#FFF6E6', grade },
+    surround: [], propSet: '',
+    decorate: (scene, root) => decorateRecGym(scene, root),
+  },
+  lot: {
+    id: 'lot', name: 'Lot Court', sub: 'LOT COURT', tint: '#5fd0c8', thumb: 'lot-court', ready: true,
+    environment: { skyTop: '#3F8FE0', skyBottom: '#BFE0F7', fogColor: '#CFE6F5', fogDensity: 0.0009, ambient: 0.62, sunDirection: [-0.55, -1, -0.35], sunColor: '#FFF3DA', grade },
+    surround: [], propSet: '',
+    decorate: (scene, root) => decorateLot(scene, root),
+  },
+  nightrun: {
+    id: 'nightrun', name: 'Night Run', sub: 'NIGHT RUN', tint: '#3dff8e', thumb: 'night-run', ready: true,
+    environment: { skyTop: '#23242F', skyBottom: '#101116', fogColor: '#14151C', fogDensity: 0, ambient: 0.4, sunDirection: [-0.5, -0.85, -0.35], sunColor: '#E6DCFF', grade },
+    surround: [], propSet: '',
+    decorate: (scene, root) => decorateNightRun(scene, root),
+  },
 };
+
+/** The three courts of 2026-12-27 each have a switch (lib/feel-panel/knobs.ts): off, the court is not offered and not read as a pick. */
+const COURT_SWITCH: Partial<Record<CourtLocationId, () => number>> = {
+  recgym: () => feel('court.recGym', COURT_REC_GYM), lot: () => feel('court.lotCourt', COURT_LOT), nightrun: () => feel('court.nightRun', COURT_NIGHT_RUN),
+};
+/** Is a court offered: authored ready, and its switch (if it has one) on. */
+export function courtLocationOn(id: CourtLocationId): boolean {
+  const sw = COURT_SWITCH[id];
+  return COURT_LOCATIONS[id].ready && (!sw || sw() >= 0.5);
+}
 
 export function isCourtLocationId(v: unknown): v is CourtLocationId {
   return typeof v === 'string' && (COURT_LOCATION_IDS as readonly string[]).includes(v);
@@ -98,7 +131,7 @@ export function isCourtLocationId(v: unknown): v is CourtLocationId {
 
 /** Locations the picker offers. */
 export function readyCourtLocations(): CourtLocation[] {
-  return COURT_LOCATION_IDS.map((id) => COURT_LOCATIONS[id]).filter((l) => l.ready);
+  return COURT_LOCATION_IDS.filter(courtLocationOn).map((id) => COURT_LOCATIONS[id]);
 }
 
 /**
@@ -124,9 +157,9 @@ export function readCourtLocation(): CourtLocationId {
   try {
     if (typeof window !== 'undefined') {
       const q = new URLSearchParams(window.location.search).get('location');
-      if (isCourtLocationId(q) && COURT_LOCATIONS[q].ready) return q;
+      if (isCourtLocationId(q) && courtLocationOn(q)) return q;
       const s = window.localStorage.getItem(COURT_LOCATION_KEY);
-      if (isCourtLocationId(s) && COURT_LOCATIONS[s].ready) return s;
+      if (isCourtLocationId(s) && courtLocationOn(s)) return s;
     }
   } catch { /* private mode: Venice */ }
   return 'venice';
