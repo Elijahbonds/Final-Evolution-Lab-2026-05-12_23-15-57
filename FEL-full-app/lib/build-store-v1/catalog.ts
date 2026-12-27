@@ -93,7 +93,7 @@ export interface BuildStoreGameBox
 }
 
 export const MAX_CATALOG_NOTE_LENGTH = 80;
-const URL_PATTERN = /(https?:\/\/|www\.|[a-z0-9-]+\.(com|org|net|io|gg|app))/i;
+const URL_PATTERN = /(https?:\/\/|www\.|[a-z0-9-]+\.(com|org|net|io|gg|app)\b)/i;
 
 /** Cyber N-4: plain-text catalog note hygiene (length limit + no URLs + no angle brackets). */
 export function sanitizeCatalogNote(raw: string): string {

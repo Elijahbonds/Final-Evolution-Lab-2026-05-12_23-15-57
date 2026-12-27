@@ -132,7 +132,7 @@ export function isAllowedCartridgeAssetUrl(rawUrl: string, origin: string): bool
   }
   if (parsed.search || parsed.hash) return false;
   const path = parsed.pathname;
-  if (path.includes('..') || path.includes('\')) return false;
+  if (path.includes('..') || path.includes('\\')) return false;
   const lower = path.toLowerCase();
   if (lower.endsWith('.html') || lower.endsWith('.htm')) return false;
   for (const bad of FORBIDDEN_PATH_TOKENS) {

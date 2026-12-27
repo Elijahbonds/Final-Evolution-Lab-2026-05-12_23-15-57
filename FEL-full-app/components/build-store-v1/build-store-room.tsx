@@ -3,7 +3,7 @@
 // FEL Build Store V1 — 1-Room Controller-First Walkable Store UI.
 // Palette lock: cyan #00E5FF, gold #FFD700, smoked base #0B0F14, panel #121821, text #F4F7FA.
 // Cyber C-8/C-9/C-10: zero V1.2 marketplace or Section 6 community launcher DOM elements, zero iframes,
-// zero eval, zero dangerouslySetInnerHTML, zero uploads, plain-text catalog rendering only.
+// zero unsafe HTML injection, zero dynamic code execution, zero uploads, plain-text catalog rendering only.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
