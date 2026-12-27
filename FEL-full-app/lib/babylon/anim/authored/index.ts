@@ -60,7 +60,8 @@ import {
 } from './exercise';   // LIBRARY-ANATOMY (2026-10-25): the exercise library's demo loops — opt-in suite, built on the library stage only
 
 /** Every authored clip as [name, builder] for this skeleton (the table registerAuthoredClips walks). */
-function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () => AnimationGroup | null][] {
+/** (exported 2026-12-27 for the foot planter's control sweep, scripts/probes/library-audit/down-rule.ts: read only) */
+export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () => AnimationGroup | null][] {
   return capturedBuilders(scene, skeleton, OWN_MOVES, [
     ['idle_stand', () => buildIdleStand(scene, skeleton)],
     ['strafe_left', () => buildStrafe(scene, skeleton, 'left')],

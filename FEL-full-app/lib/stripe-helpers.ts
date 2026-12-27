@@ -73,10 +73,12 @@ export async function ledgerMarketplaceSale(
     metadata: opts.metadata,
     // PLATFORM_REVENUE and CREATOR_ACCRUAL naturally go negative (money IN)
     enforceNonNegative: false,
+    // A zero side is left out (the ledger refuses a zero posting): a coach on a paid plan pays FEL 0% (lib/fees.ts),
+    // so the platform posting can be 0. The postings still sum to 0.
     postings: [
-      { account: { type: 'EXTERNAL', currency: CUR }, amount: opts.totalCents },
-      { account: { type: 'PLATFORM_REVENUE', currency: CUR }, amount: -opts.platformCutCents },
-      { account: { type: 'CREATOR_ACCRUAL', currency: CUR, userId: opts.creatorId }, amount: -creatorCutCents },
+      { account: { type: 'EXTERNAL' as const, currency: CUR }, amount: opts.totalCents },
+      ...(opts.platformCutCents !== 0 ? [{ account: { type: 'PLATFORM_REVENUE' as const, currency: CUR }, amount: -opts.platformCutCents }] : []),
+      ...(creatorCutCents !== 0 ? [{ account: { type: 'CREATOR_ACCRUAL' as const, currency: CUR, userId: opts.creatorId }, amount: -creatorCutCents }] : []),
     ],
   });
 }

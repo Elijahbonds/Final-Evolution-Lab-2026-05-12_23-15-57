@@ -88,7 +88,9 @@ export const otherRole = (r: LiveRole): LiveRole => (r === 'coach' ? 'client' : 
 
 /** An SDP offer is a few KB; a relay batch of pose frames ~2 KB. Generous, finite. */
 export const SIGNAL_MAX_CHARS = 64_000;
-export const SIGNAL_KINDS = ['offer', 'answer', 'ice', 'bye', 'ctl', 'pose'] as const;
+/** `renegotiate`: the client asks the coach for a fresh offer when its video starts or stops (owner, 2026-12-26: video
+ *  only by agreement, lib/coach/live/videoConsent.ts). It carries nothing but its kind. */
+export const SIGNAL_KINDS = ['offer', 'answer', 'ice', 'bye', 'ctl', 'pose', 'renegotiate'] as const;
 export type SignalKind = (typeof SIGNAL_KINDS)[number];
 
 export function checkSignal(data: unknown): { ok: true } | { ok: false; error: 'bad_signal' | 'too_big' } {

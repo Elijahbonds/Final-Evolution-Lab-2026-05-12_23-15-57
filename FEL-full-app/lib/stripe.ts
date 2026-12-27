@@ -82,5 +82,6 @@ export const COSMETIC_SKUS: Record<string, { name: string; priceUsd: number; des
   },
 };
 
-// Platform take rate on marketplace sales. Same 0.15 as lib/fees.ts. The referral tree's PLATFORM_TAKE stays 0.30.
+// Platform take rate on CREATOR MARKETPLACE sales (not coach income). Same 0.15 as lib/fees.ts MARKETPLACE_FEE_RATE.
+// The referral tree's PLATFORM_TAKE stays 0.30. Coach income reads lib/fees.ts coachFeeCents (0% paid plan, 5% free).
 export { PLATFORM_FEE_RATE as PLATFORM_TAKE_RATE } from './fees';

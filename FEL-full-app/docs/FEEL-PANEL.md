@@ -1394,7 +1394,7 @@ No existing tuned number moved.
 | `ui.firstRunCard` | **0** (ships off) | 0 | Phase A3 (b). `/try`'s birth-date step on the sign-up card (the glow, the panel, the owner's crest: same words, same rule). A look change, and on the phone tier (390 × 844, DPR 3, CPU 4×) `/try`'s first contentful paint was 296 / 296 / 524 ms before and 304 / 368 / 864 ms with the card (median +24 %, best +3 %; the bar is 10 %; the untouched pages moved as much from run to run). The A/B pictures are the owner's call. Not a play page: the panel's overrides never reach it, so this is the shipped value, changed by a commit. (`lib/ui/firstRun.ts`) |
 | `ui.compactAppHeader` | 1 | 0 | Phase A3 (f). The app's top rail draws the PRQ ring only once it has a number (it was an empty ring and a dash for every unmeasured player; it arrives on the cluster's left, on the cluster's own row, so nothing moves). The wallet stays on its own row on a phone: on the wordmark's row its count-up could wrap the row mid-load (`tests/every-screen/phase2.test.tsx` pins that; not changed here). `/play`'s six doors are a two-column grid on a phone (they wrapped in ragged rows); 640 px and wider unchanged. The shipped value, changed by a commit. (`lib/ui/firstRun.ts`, `components/shell/compact-doors.tsx`) |
 | `ui.cardOverlapFixes` | 1 | 0 | Phase A3 (c, d, e, home). The home hero on a phone held sideways at the phone's display size with less top room, so PLAY NOW is on the first screen (it was at y 597 of a 390 px screen; now 298); the sign-in carousel's chosen-card glow given room below the rail (it was cut flat), taken back with a negative margin. Before play on an upright phone the "USB controller? Plug it in…" line was drawn on the loading and READY card's venue line (Dunk, 3-Point): there it is in the stage's "⋯" menu (the same words; needs the menu, `ui.compactGameHeader` 1, and the zones, `ui.hudZonesUpright` 1); the "connected" line after a join, sideways and desktop are unchanged. The results card's title wraps balanced (CSS `text-wrap: balance`), so "SHOOTOUT COMPLETE · 6 PTS VS / 19" no longer leaves "19" alone. 0: both as before. (`lib/ui/firstRun.ts`) |
-| `ui.oneStartCard` | 1 | 0 | Quality plan Q6. At 1 a mode's start card is its title in the mode's own colour and one start button in the one cyan; the controls table and every picker fold under one "Options" button. **On since the owner's "Yes, switch it on" (decision card, 2026-12-26)**; it shipped 0 before. Sideways on a phone, Options sits under START in the left column and the pickers fold with it (they did not before the switch: `app/game-surface.css` forced them on). Pictures looked at: seven modes, Options closed and opened, at 390×844, 844×390 and 1440×900. |
+| `ui.oneStartCard` | 1 | 0 | Quality plan Q6. At 1 a mode's start card is its title in the mode's own colour and one start button in the one cyan; the controls table and every picker fold under one "Settings" button (the owner's word, 2026-12-26; it said "Options"). **On since the owner's "Yes, switch it on" (decision card, 2026-12-26)**; it shipped 0 before. Sideways on a phone, Settings sits under START in the left column and the pickers fold with it (they did not before the switch: `app/game-surface.css` forced them on). Pictures looked at: seven modes, Settings closed and opened, at 390×844, 844×390 and 1440×900. |
 
 ## physics-arena, 2026-11-23 (owner: "Make there be a live physics play arena for the sport modes.- all the modes can be played physics based. And POV-"; docs/PHYSICS-ARENA-PLAN.md; the owner has not felt these yet)
 
@@ -9230,6 +9230,40 @@ a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 
 
 Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, in both: the hands come off over the top of the bar 0.05 s before he drops. Numbers by eye: `RIM_TURN` and `RIM_GRIP` in
 `lib/babylon/anim/rimReach.ts`. `hoops.dunkNoTurn` stays 0 for good: the owner saw both on 2026-12-26 and liked the turn better.
+
+## boards-fun: the board sports pass (2026-12-21; owner: "way more and way better tricks, it needs to be more fun")
+
+| Knob | Default | What it does |
+|---|---|---|
+| `boards.styleV1` | 1 | Skate, snow and surf: the trick book, the SPECIAL meter and the mixed line (`core/boardStyle.ts`). 0 = the scoring before, and no SPECIAL trick |
+
+The numbers beside the code (`STYLE` in `core/boardStyle.ts`). All are new and unfelt.
+
+| Number | Value | What it does |
+|---|---|---|
+| `firstBonus` | 0.5 | A trick's first landing in a run pays 50 % more and reads NEW |
+| `fillBase`, `fillPerDifficulty` | 0.08, 0.02 | What a clean landing adds to the SPECIAL meter: a varied run lights it in 6 to 10 tricks |
+| `fillRepeat`, `fillSketchy` | 0.4, 0.5 | A trick already landed, and a sketchy landing, fill that share |
+| `idleSec`, `fadePerSec` | 5 s, 0.06 | The meter fades after 5 s with no trick. A bail empties it |
+| `specialSec`, `specialMult`, `specialExtendSec` | 12 s, 1.5, 1.5 s | Lit: how long, what every trick pays, and the time a clean landing gives back |
+| `familyStep`, `familyMax` | 0.1, 0.3 | Spins, flips, grabs, rails and ground moves: each new family in one chain pays the next landings 10 % more, up to 30 % |
+
+New tricks, all reached by pressing the same trick again in the air (`core/boardTrickUps.ts`): 20 in all. Eleven are plain
+upgrades (a 720 shuv-it, Japan 180 and 360, a power method, a backside 1080, a 1080 melon, Japan 360 and 720 on snow, a rodeo 900,
+a stalefish 180). Nine are SPECIAL: offered only while the meter is lit (quad kickflip and heelflip, backside and frontside 720, a
+900 indy, a frontside 1260, a 1260 indy, a cork 1260, an alley-oop 540, a 720 air). No rider goes head over heels in any of them.
+
+Scores go up: one landing can pay up to 2.93 times what it did (`STYLE_MAX_MULT`). The server's ceilings for skate, snow and surf
+are raised by the same factor (`lib/arena-score-integrity.ts`). The win targets of the three modes are NOT changed, so a win is
+easier to reach than before: the owner's call.
+
+
+### Library demo: the working muscles lit while it moves (LIBRARY slice 1, 2026-12-26)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `library.musclesLit` | 1 | 1: on an exercise's Demo, the muscles it works are tinted on your athlete while the loop plays (main strong, the others softer, one warm red, the `muscle` token; clothes fade over a main muscle and the skin under them is drawn there), with a Muscles switch and a Main / Also legend under the stage. 0: the Demo as before. No extra draw and no texture; one small vertex buffer per body part. Painted zones on skin and clothes, not anatomy: that is slice 2. |
+| `anim.plantDownOff` | 0 | 1: on the exercise library stage only, a leg whose knee joint is under 0.16 m (kneeling or lying) holds no foot plant, so floor flows are not dragged. No game mode body is marked, so games are unchanged either way. Ships 0 until the owner has seen before and after. `lib/babylon/anim/FootPlanting.ts PLANT_DOWN_OFF_ON` |
 
 ## rig-dunk-release: `hoops.madeBallClear` covers a dunk without a hang too (lane/rig-dunk-release, 2026-12-26)
 

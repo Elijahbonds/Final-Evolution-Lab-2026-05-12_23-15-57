@@ -50,11 +50,30 @@ describe('a live session', () => {
     for (const rel of ['components/coach/live/coach-live.tsx', 'components/coach/live/pose-stage.tsx']) expect(read(rel)).not.toMatch(/poseService|PoseService/);
   });
 
-  it('a client\'s camera video goes to the link only when the door allowed it AND they chose it', () => {
+  // Owner, 2026-12-26 ("Skeleton and rep count by default, video if both agree"). This test used to pin the lobby
+  // tick box: `if (join.clientVideo && wantVideo) {` with the one camera request after it. The tick box is gone: the
+  // client alone choosing is no longer enough, so the assertions now pin the stricter rule on the source. The behaviour
+  // is tested in lib/coach/live/videoConsent.test.ts, videoSender.test.ts and link-video.test.ts.
+  it('a client\'s camera video goes to the link only when the door allowed it AND both people agreed in the session', () => {
     const src = read('components/coach/live/client-live.tsx');
-    expect(src).toContain('if (join.clientVideo && wantVideo) {');
+    // no choice before the session, and no saved choice
+    expect(src).not.toMatch(/wantVideo|data-live-want-video/);
+    // the one camera request for the link lives inside makeTrack, which only the sender calls
     expect([...src.matchAll(/getUserMedia\(\{ video:/g)]).toHaveLength(1);
-    expect(src.indexOf('getUserMedia({ video:')).toBeGreaterThan(src.indexOf('if (join.clientVideo && wantVideo) {'));
+    expect(src.indexOf('getUserMedia({ video:')).toBeGreaterThan(src.indexOf('const makeTrack = async ()'));
+    expect([...src.matchAll(/makeTrack/g)]).toHaveLength(2);                       // its definition, and the sender's deps
+    expect(src).toContain('eligible: join.clientVideo,');
+    expect([...src.matchAll(/\.clone\(\)/g)]).toHaveLength(1);
+    // the link is started with the mic only, and every hello says "no video"
+    expect(src).toContain('local: { audio },');
+    expect(src).toContain("hello.current = { t: 'hello', role: 'client', video: false, aspect };");
+    // only the sender hands a track to the link
+    expect([...src.matchAll(/setVideo\(/g)]).toHaveLength(1);
+    expect(src).toContain('setLinkVideo: (t) => link.current?.setVideo(t),');
+    // the coach's page shows the picture only while both agreed, and never calls setVideo
+    const coach = read('components/coach/live/coach-live.tsx');
+    expect(coach).toContain("const showVideo = agreed && hasVideo && mode === 'direct' && !stalled;");
+    expect(coach).not.toMatch(/setVideo\(|getUserMedia\(\{ video:/);
     expect(read('lib/coach/live/gate.ts')).toContain("clientVideo: band === 'adult' && input.clientVerifiedAdult");
   });
 

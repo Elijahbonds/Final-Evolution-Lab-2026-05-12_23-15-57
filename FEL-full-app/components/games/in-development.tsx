@@ -20,9 +20,9 @@ export function InDevelopment({ title, reason }: { title: string; reason: string
       <Title>{title}</Title>
 
       {/* the real gap, named */}
-      <p className="max-w-sm text-sm leading-relaxed text-white/70">{reason}</p>
+      <p className="max-w-sm text-sm leading-relaxed text-fel-white-70">{reason}</p>
 
-      <p className="max-w-sm text-[12px] leading-relaxed text-white/50">
+      <p className="max-w-sm text-[12px] leading-relaxed text-fel-white-50">
         It&rsquo;s playable internally and it isn&rsquo;t going anywhere &mdash; we&rsquo;d just rather you
         met it finished.
       </p>

@@ -31,10 +31,10 @@ export function PickupGameOffer({ modeId }: { modeId: 'onevone' | 'threevthree' 
   return (
     <div className="mt-3 flex flex-col items-center gap-1" data-pickup-offer={modeId}>
       <button type="button" onClick={searching ? () => client.current?.cancel() : go}
-        className="rounded-full border border-[#22d3ee] px-3 py-1 text-[12px] font-black tracking-wider text-white/85 hover:bg-white/10">
+        className="rounded-full border border-[#22d3ee] px-3 py-1 text-[12px] font-black tracking-wider text-fel-white-85 hover:bg-fel-wash-10">
         {searching ? 'STOP LOOKING' : 'FIND A PICKUP GAME'}
       </button>
-      {line ? <p className="max-w-[22rem] text-center text-[12px] text-white/60" data-pickup-line>{line}</p> : null}
+      {line ? <p className="max-w-[22rem] text-center text-[12px] text-fel-white-60" data-pickup-line>{line}</p> : null}
     </div>
   );
 }

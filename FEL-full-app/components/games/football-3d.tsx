@@ -414,7 +414,7 @@ export default function Football3D(props: GameProps) {
   return (
     <div className="select-none">
       <div
-        className="relative mx-auto w-full overflow-hidden rounded-xl border border-white/5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
+        className="relative mx-auto w-full overflow-hidden rounded-xl border border-fel-wire-5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
         style={{
           aspectRatio: orientation === 'portrait' ? '3 / 4' : '16 / 9',
           maxWidth: orientation === 'portrait' ? 560 : 960,
@@ -436,19 +436,19 @@ export default function Football3D(props: GameProps) {
 
         <div className="pointer-events-none absolute inset-0">
           {/* Top HUD */}
-          <div className="absolute left-1/2 top-3 -translate-x-1/2 rounded-lg border border-white/8 bg-black/70 px-5 py-2 text-center backdrop-blur-md">
-            <div className="fel-heading text-[12px] tracking-[0.2em] text-white/50">BREAKAWAY</div>
+          <div className="absolute left-1/2 top-3 -translate-x-1/2 rounded-lg border border-fel-wire-8 bg-fel-backdrop-70 px-5 py-2 text-center backdrop-blur-md">
+            <div className="fel-heading text-[12px] tracking-[0.2em] text-fel-white-50">BREAKAWAY</div>
             <div className="font-mono text-2xl font-bold text-[#00E5FF]">{hud.score}</div>
           </div>
 
           {/* Yardage rail */}
           <div className="absolute left-4 right-4 top-[70px]">
-            <div className="mb-1 flex justify-between font-mono text-[12px] text-white/60">
+            <div className="mb-1 flex justify-between font-mono text-[12px] text-fel-white-60">
               <span>{hud.yards} YD</span>
               <span className="text-[#00FF9D]">EVADED {hud.evaded}</span>
               <span>{hud.toGo} TO GO</span>
             </div>
-            <div className="relative h-2 w-full overflow-hidden rounded-full bg-black/60">
+            <div className="relative h-2 w-full overflow-hidden rounded-full bg-fel-backdrop-60">
               <div className="h-full rounded-full bg-gradient-to-r from-[#00E5FF] to-[#00FF9D] transition-all" style={{ width: `${pct}%` }} />
             </div>
           </div>
@@ -465,8 +465,8 @@ export default function Football3D(props: GameProps) {
                 <div className="fel-heading text-5xl font-bold" style={{ color: hud.won ? '#FFD700' : '#FF3366' }}>
                   {hud.won ? 'TOUCHDOWN!' : 'TACKLED'}
                 </div>
-                <div className="mt-3 font-mono text-white/70">{hud.yards} yards · {hud.evaded} evaded</div>
-                <div className="mt-1 font-mono text-white/50">Final Score: {hud.score}</div>
+                <div className="mt-3 font-mono text-fel-white-70">{hud.yards} yards · {hud.evaded} evaded</div>
+                <div className="mt-1 font-mono text-fel-white-50">Final Score: {hud.score}</div>
               </div>
             </div>
           )}
@@ -474,7 +474,7 @@ export default function Football3D(props: GameProps) {
       </div>
 
       {/* Controls hint */}
-      <div className="mx-auto mt-3 max-w-[960px] px-3 text-center font-mono text-[12px] text-white/50">
+      <div className="mx-auto mt-3 max-w-[960px] px-3 text-center font-mono text-[12px] text-fel-white-50">
         ←/→ or A/D steer · Q/E juke · S spin · F stiff-arm · SPACE hurdle
       </div>
 
@@ -488,7 +488,7 @@ export default function Football3D(props: GameProps) {
         <button onClick={() => { input.current.jukeL = true; }} className="rounded-lg border border-[#00FF9D]/40 bg-[#00FF9D]/10 px-4 py-3 text-sm font-bold text-[#00FF9D] active:bg-[#00FF9D]/25">JUKE L</button>
         <button onClick={() => { input.current.spin = true; }} className="rounded-lg border border-[#A855F7]/40 bg-[#A855F7]/10 px-4 py-3 text-sm font-bold text-[#A855F7] active:bg-[#A855F7]/25">SPIN</button>
         <button onClick={() => { input.current.stiff = true; }} className="rounded-lg border border-[#FFD700]/40 bg-[#FFD700]/10 px-4 py-3 text-sm font-bold text-[#FFD700] active:bg-[#FFD700]/25">STIFF</button>
-        <button onClick={() => { input.current.hurdle = true; }} className="rounded-lg border border-white/30 bg-white/10 px-4 py-3 text-sm font-bold text-white active:bg-white/25">HURDLE</button>
+        <button onClick={() => { input.current.hurdle = true; }} className="rounded-lg border border-fel-wire-30 bg-fel-wash-10 px-4 py-3 text-sm font-bold text-white active:bg-white/25">HURDLE</button>
         <button onClick={() => { input.current.jukeR = true; }} className="rounded-lg border border-[#00FF9D]/40 bg-[#00FF9D]/10 px-4 py-3 text-sm font-bold text-[#00FF9D] active:bg-[#00FF9D]/25">JUKE R</button>
         <button
           onTouchStart={(e) => { e.preventDefault(); held.current.right = true; input.current.steer = 1; }}
