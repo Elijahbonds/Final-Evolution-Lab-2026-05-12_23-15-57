@@ -27,6 +27,8 @@ import {
 import {
   clearAllPocketCartridges,
   formatMegabytes,
+  getOfflineStatusLabel,
+  isOfflinePlayable,
   reconcileEvictedCartridges,
   removePocketCartridge,
   savePocketCartridge,
@@ -56,6 +58,7 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
   const [quickShelfOpen, setQuickShelfOpen] = useState<boolean>(false);
   const [soundOn, setSoundOn] = useState<boolean>(true);
   const [online, setOnline] = useState<boolean>(true);
+  const [hasSwController, setHasSwController] = useState<boolean>(false);
   const [glyphs, setGlyphs] = useState<NeutralGlyphSet>(() => detectGamepadGlyphSet(null));
 
   // Demo Kiosk 60-second playable slice state
@@ -72,6 +75,7 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
   const [confirmClearAll, setConfirmClearAll] = useState<boolean>(false);
   const [clearStatusText, setClearStatusText] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const busyRef = useRef<boolean>(false);
   const touchStartXRef = useRef<number | null>(null);
 
   const focusedBox = useMemo(
@@ -87,6 +91,9 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     setOnline(navigator.onLine);
+    setHasSwController(Boolean(navigator.serviceWorker?.controller));
+    const onSwChange = () => setHasSwController(Boolean(navigator.serviceWorker?.controller));
+    navigator.serviceWorker?.addEventListener?.('controllerchange', onSwChange);
     const savedSound = window.localStorage.getItem('fel_build_store_sound');
     if (savedSound === '0') setSoundOn(false);
 
@@ -107,6 +114,7 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
     return () => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+      navigator.serviceWorker?.removeEventListener?.('controllerchange', onSwChange);
     };
   }, []);
 
@@ -152,16 +160,17 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
 
   const quickPlay = useCallback(
     async (box: BuildStoreGameBox) => {
-      if (!online && !cartridges[box.slug]) return;
+      if (!online && !isOfflinePlayable(Boolean(cartridges[box.slug]), hasSwController)) return;
       await grabCopy(box);
       router.push(box.playPath);
     },
-    [cartridges, grabCopy, online, router],
+    [cartridges, grabCopy, hasSwController, online, router],
   );
 
   const startSaveOffline = useCallback(
     async (box: BuildStoreGameBox) => {
-      if (typeof window === 'undefined' || !('caches' in window)) return;
+      if (typeof window === 'undefined' || !('caches' in window) || busyRef.current) return;
+      busyRef.current = true;
       setStorageWarning(null);
       setClearStatusText(null);
       setDownloadingSlug(box.slug);
@@ -184,6 +193,7 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
 
       setDownloadingSlug(null);
       abortRef.current = null;
+      busyRef.current = false;
 
       if (result.ok) {
         setCartridges((prev) => ({ ...prev, [box.slug]: result.record }));
@@ -199,25 +209,35 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
   }, []);
 
   const removeOffline = useCallback(async (slug: string) => {
-    if (typeof window === 'undefined' || !('caches' in window)) return;
-    await removePocketCartridge(slug, window.caches, manifestStoreRef.current);
+    if (typeof window === 'undefined' || !('caches' in window) || busyRef.current) return;
+    busyRef.current = true;
+    try {
+      await removePocketCartridge(slug, window.caches, manifestStoreRef.current);
     setCartridges((prev) => {
       const next = { ...prev };
       delete next[slug];
       return next;
     });
+    } finally {
+      busyRef.current = false;
+    }
   }, []);
 
   const handleClearAllOffline = useCallback(async () => {
-    if (typeof window === 'undefined' || !('caches' in window)) return;
+    if (typeof window === 'undefined' || !('caches' in window) || busyRef.current) return;
     if (!confirmClearAll) {
       setConfirmClearAll(true);
       return;
     }
-    await clearAllPocketCartridges(window.caches, manifestStoreRef.current);
-    setCartridges({});
-    setConfirmClearAll(false);
-    setClearStatusText(BUILD_STORE_COPY.zeroMbOffline);
+    busyRef.current = true;
+    try {
+      await clearAllPocketCartridges(window.caches, manifestStoreRef.current);
+      setCartridges({});
+      setConfirmClearAll(false);
+      setClearStatusText(BUILD_STORE_COPY.zeroMbOffline);
+    } finally {
+      busyRef.current = false;
+    }
   }, [confirmClearAll]);
 
   const moveFocus = useCallback(
@@ -580,7 +600,7 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
                       </div>
                       <div className="mt-1 text-xs opacity-80">
                         {saved
-                          ? `${BUILD_STORE_COPY.pocketCartridgePrefix} · ${formatMegabytes(cartridges[box.slug].bytes)} MB`
+                          ? getOfflineStatusLabel(online, true, hasSwController, cartridges[box.slug].bytes)
                           : !online
                             ? BUILD_STORE_COPY.needsInternet
                             : `${BUILD_STORE_COPY.saveOfflinePrefix} · ~${box.estimatedMb} MB`}
@@ -716,7 +736,7 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
               ) : cartridges[inspectedBox.slug] ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold" style={{ color: BUILD_STORE_PALETTE.gold }}>
-                    {BUILD_STORE_COPY.pocketCartridgePrefix} · {formatMegabytes(cartridges[inspectedBox.slug].bytes)} MB
+                    {getOfflineStatusLabel(online, true, hasSwController, cartridges[inspectedBox.slug].bytes)}
                   </span>
                   <div className="flex gap-2">
                     {online && cartridges[inspectedBox.slug].version !== inspectedBox.version ? (
@@ -780,12 +800,12 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
               </button>
               <button
                 type="button"
-                disabled={!online && !cartridges[inspectedBox.slug]}
+                disabled={!online && !isOfflinePlayable(Boolean(cartridges[inspectedBox.slug]), hasSwController)}
                 onClick={() => void quickPlay(inspectedBox)}
                 className="min-h-[44px] flex-1 px-4 py-2 rounded-lg font-semibold text-sm disabled:opacity-50"
                 style={{ backgroundColor: BUILD_STORE_PALETTE.cyan, color: BUILD_STORE_PALETTE.base }}
               >
-                {!online && !cartridges[inspectedBox.slug]
+                {!online && !isOfflinePlayable(Boolean(cartridges[inspectedBox.slug]), hasSwController)
                   ? BUILD_STORE_COPY.needsInternet
                   : BUILD_STORE_COPY.quickPlay}
               </button>
@@ -918,7 +938,7 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
                     <div className="font-semibold text-sm">{box.title}</div>
                     <div className="text-xs opacity-80 mt-1">
                       {saved
-                        ? `${BUILD_STORE_COPY.pocketCartridgePrefix} · ${formatMegabytes(saved.bytes)} MB`
+                        ? getOfflineStatusLabel(online, true, hasSwController, saved.bytes)
                         : !online
                           ? BUILD_STORE_COPY.needsInternet
                           : BUILD_STORE_COPY.quickPlay}

@@ -70,7 +70,8 @@ export interface BuildStoreCommunityLauncherHooks {
 export interface CartridgeAssetEntry {
   url: string;
   bytes: number;
-  sha256?: string;
+  /** Required 64-char hex SHA-256 digest (Cyber B-1 / C-3). */
+  sha256: string;
 }
 
 export interface BuildStoreGameBox
@@ -118,9 +119,7 @@ export const BUILD_STORE_CATALOG: readonly BuildStoreGameBox[] = [
     demoFeatured: true,
     entryKind: 'fel_native',
     screenshots: ['/build-store/covers/venice-lines-1.webp', '/build-store/covers/venice-lines-2.webp'],
-    cartridgeAssets: [
-      { url: '/build-store/cartridges/venice-lines/manifest.json', bytes: 4096 },
-    ],
+    cartridgeAssets: [],
   },
   {
     slug: 'storm-duel',
@@ -136,9 +135,7 @@ export const BUILD_STORE_CATALOG: readonly BuildStoreGameBox[] = [
     staffNote: 'Read the counter before you swing.',
     entryKind: 'fel_native',
     screenshots: ['/build-store/covers/storm-duel-1.webp', '/build-store/covers/storm-duel-2.webp'],
-    cartridgeAssets: [
-      { url: '/build-store/cartridges/storm-duel/manifest.json', bytes: 4096 },
-    ],
+    cartridgeAssets: [],
   },
   {
     slug: 'the-break',
@@ -154,9 +151,7 @@ export const BUILD_STORE_CATALOG: readonly BuildStoreGameBox[] = [
     staffNote: 'Clean landing beats a rushed trick.',
     entryKind: 'fel_native',
     screenshots: ['/build-store/covers/the-break-1.webp', '/build-store/covers/the-break-2.webp'],
-    cartridgeAssets: [
-      { url: '/build-store/cartridges/the-break/manifest.json', bytes: 4096 },
-    ],
+    cartridgeAssets: [],
   },
   {
     slug: 'twelve-yards',
@@ -170,9 +165,7 @@ export const BUILD_STORE_CATALOG: readonly BuildStoreGameBox[] = [
     masteryThreshold: 900,
     entryKind: 'fel_native',
     screenshots: ['/build-store/covers/twelve-yards-1.webp', '/build-store/covers/twelve-yards-2.webp'],
-    cartridgeAssets: [
-      { url: '/build-store/cartridges/twelve-yards/manifest.json', bytes: 4096 },
-    ],
+    cartridgeAssets: [],
   },
   {
     slug: 'moonshot-derby',
@@ -186,9 +179,7 @@ export const BUILD_STORE_CATALOG: readonly BuildStoreGameBox[] = [
     masteryThreshold: 1400,
     entryKind: 'fel_native',
     screenshots: ['/build-store/covers/moonshot-derby-1.webp', '/build-store/covers/moonshot-derby-2.webp'],
-    cartridgeAssets: [
-      { url: '/build-store/cartridges/moonshot-derby/manifest.json', bytes: 4096 },
-    ],
+    cartridgeAssets: [],
   },
   {
     slug: 'the-loop',
@@ -202,9 +193,7 @@ export const BUILD_STORE_CATALOG: readonly BuildStoreGameBox[] = [
     masteryThreshold: 1100,
     entryKind: 'fel_native',
     screenshots: ['/build-store/covers/the-loop-1.webp', '/build-store/covers/the-loop-2.webp'],
-    cartridgeAssets: [
-      { url: '/build-store/cartridges/the-loop/manifest.json', bytes: 4096 },
-    ],
+    cartridgeAssets: [],
   },
   {
     slug: 'match-point',
@@ -218,9 +207,7 @@ export const BUILD_STORE_CATALOG: readonly BuildStoreGameBox[] = [
     masteryThreshold: 800,
     entryKind: 'fel_native',
     screenshots: ['/build-store/covers/match-point-1.webp', '/build-store/covers/match-point-2.webp'],
-    cartridgeAssets: [
-      { url: '/build-store/cartridges/match-point/manifest.json', bytes: 4096 },
-    ],
+    cartridgeAssets: [],
   },
   {
     slug: 'gate-crasher',
@@ -234,9 +221,7 @@ export const BUILD_STORE_CATALOG: readonly BuildStoreGameBox[] = [
     masteryThreshold: 950,
     entryKind: 'fel_native',
     screenshots: ['/build-store/covers/gate-crasher-1.webp', '/build-store/covers/gate-crasher-2.webp'],
-    cartridgeAssets: [
-      { url: '/build-store/cartridges/gate-crasher/manifest.json', bytes: 4096 },
-    ],
+    cartridgeAssets: [],
   },
 ] as const;
 

@@ -57,18 +57,18 @@ export function createBrowserManifestStore(): ManifestStoreLike {
       }
     },
     async put(record: CartridgeManifestRecord): Promise<void> {
-      memoryFallback.set(record.slug, record);
-      try {
-        const db = await openDb();
-        await new Promise<void>((resolve, reject) => {
-          const tx = db.transaction(MANIFEST_STORE, 'readwrite');
-          tx.objectStore(MANIFEST_STORE).put(record);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
-        });
-      } catch {
-        // Fallback already updated.
+      if (typeof indexedDB === 'undefined') {
+        memoryFallback.set(record.slug, record);
+        return;
       }
+      const db = await openDb();
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(MANIFEST_STORE, 'readwrite');
+        tx.objectStore(MANIFEST_STORE).put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error ?? new Error('IndexedDB write failed'));
+      });
+      memoryFallback.set(record.slug, record);
     },
     async delete(slug: string): Promise<void> {
       memoryFallback.delete(slug);

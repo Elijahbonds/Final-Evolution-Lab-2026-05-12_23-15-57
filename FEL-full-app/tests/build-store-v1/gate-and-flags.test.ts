@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   isBuildStoreCommunityLauncherEnabled,
@@ -13,7 +15,6 @@ describe('FEL Build Store V1 flags (C-8, C-11)', () => {
     expect(isBuildStoreV1Enabled({ FEL_BUILD_STORE_V1_ENABLED: 'true' })).toBe(false);
     expect(isBuildStoreV1Enabled({ FEL_BUILD_STORE_V1_ENABLED: '1' })).toBe(true);
 
-    // Marketplace V1.2 & Section 6 Community Launcher require V1 flag AND their own exact '1'
     expect(isBuildStoreMarketplaceV12Enabled({ FEL_BUILD_STORE_MARKETPLACE_V12_ENABLED: '1' })).toBe(false);
     expect(
       isBuildStoreMarketplaceV12Enabled({
@@ -40,15 +41,24 @@ describe('FEL Build Store V1 flags (C-8, C-11)', () => {
   });
 });
 
-describe('FEL Build Store V1 server-side age gate (C-11, C-12)', () => {
+describe('FEL Build Store V1 server-side age gate & page ordering (C-11, C-12, N-7)', () => {
   const now = new Date('2026-12-27T12:00:00Z');
 
   it('returns not-found (404) when flag is off, regardless of age', () => {
     expect(buildStoreAccess({ storeOn: false, dobYear: 1995, now })).toEqual({ kind: 'not-found' });
   });
 
-  it('returns not-found (404) for under-13 accounts', () => {
+  it('enforces exact boundary years in 2026: 2013 blocked (<13), 2012 teen (13-17), 1995 adult', () => {
     expect(buildStoreAccess({ storeOn: true, dobYear: 2016, now })).toEqual({ kind: 'not-found' });
+    expect(buildStoreAccess({ storeOn: true, dobYear: 2013, now })).toEqual({ kind: 'not-found' });
+    expect(buildStoreAccess({ storeOn: true, dobYear: 2012, now })).toEqual({
+      kind: 'store',
+      adultOnlyFeatures: false,
+    });
+    expect(buildStoreAccess({ storeOn: true, dobYear: 1995, now })).toEqual({
+      kind: 'store',
+      adultOnlyFeatures: true,
+    });
   });
 
   it('returns age-prompt for unknown / missing birth year', () => {
@@ -56,17 +66,15 @@ describe('FEL Build Store V1 server-side age gate (C-11, C-12)', () => {
     expect(buildStoreAccess({ storeOn: true, dobYear: undefined, now })).toEqual({ kind: 'age-prompt' });
   });
 
-  it('allows teens (13-17) into free V1 store with adultOnlyFeatures=false', () => {
-    expect(buildStoreAccess({ storeOn: true, dobYear: 2011, now })).toEqual({
-      kind: 'store',
-      adultOnlyFeatures: false,
-    });
-  });
-
-  it('allows verified adults (18+) into free V1 store with adultOnlyFeatures=true', () => {
-    expect(buildStoreAccess({ storeOn: true, dobYear: 1995, now })).toEqual({
-      kind: 'store',
-      adultOnlyFeatures: true,
-    });
+  it('checks flag BEFORE session and redirects signed-out visitors before DB age read', () => {
+    const pageSrc = readFileSync(join(process.cwd(), 'app/play/build-store/page.tsx'), 'utf8');
+    const flagIdx = pageSrc.indexOf('if (!isBuildStoreV1Enabled()) notFound();');
+    const sessionIdx = pageSrc.indexOf('getServerSession(authOptions)');
+    const redirectIdx = pageSrc.indexOf("if (!me) redirect(loginPath('/play/build-store'));");
+    const dobIdx = pageSrc.indexOf('readDobYear(prisma, me');
+    expect(flagIdx).toBeGreaterThan(-1);
+    expect(sessionIdx).toBeGreaterThan(flagIdx);
+    expect(redirectIdx).toBeGreaterThan(sessionIdx);
+    expect(dobIdx).toBeGreaterThan(redirectIdx);
   });
 });
