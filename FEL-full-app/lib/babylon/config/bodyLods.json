@@ -917,10 +917,10 @@
       }
     },
     "/models/players/cast-one/cast-one.glb": {
-      "sha256": "1365e2d614c2dcbf129c1fd9c579c7654fe5cafba33591398de7cc95593995d9",
+      "sha256": "24903068a4f16e39dd0a72ab486cff14f0466e09013c5f275be3bfb215861902",
       "triangles": 79989,
       "textureMbRaw": 226.43,
-      "kb": 6065,
+      "kb": 6067,
       "levels": {
         "1": {
           "url": "/models/players/cast-one/cast-one.lod1.glb",
@@ -936,7 +936,7 @@
           "maxMap": 512,
           "textureMbRaw": 20.95,
           "textureMbGpu": 5.24,
-          "kb": 2161
+          "kb": 2160
         },
         "3": {
           "url": "/models/players/cast-one/cast-one.lod3.glb",
