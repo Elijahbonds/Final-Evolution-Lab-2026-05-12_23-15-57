@@ -50,10 +50,10 @@ export function PlaceLoadingCard({ place, fixed = false }: { place: Place; fixed
       <p className="text-[12px] font-black tracking-[0.4em]" style={{ color: c.tint }}>{c.sub}</p>
       <h1 className="text-4xl font-black uppercase tracking-wide text-white drop-shadow-lg">{c.title}</h1>
       <div className="w-56">
-        <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
+        <div className="h-1.5 overflow-hidden rounded-full bg-fel-wash-15">
           <div data-place-bar className="h-full rounded-full" style={{ background: c.tint }} />
         </div>
-        <p className="mt-2 text-base text-white/80">{c.line}</p>
+        <p className="mt-2 text-base text-fel-white-80">{c.line}</p>
       </div>
     </div>
   );

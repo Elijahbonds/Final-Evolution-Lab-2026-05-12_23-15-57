@@ -55,6 +55,8 @@ export const COLOR = {
 
   /** The keyboard / pad / remote focus ring (the primary-action cyan). --fel-focus (new) */
   focus: PALETTE.cyan,
+  /** A working muscle on the exercise demo, and its legend marks. --fel-muscle (new 2026-12-27; was the error crimson) */
+  muscle: PALETTE.muscle,   // (named so it sorts before the see-through white scale: see-through.test.ts ORDER)
 } as const;
 
 export type ColorToken = keyof typeof COLOR;
@@ -65,7 +67,7 @@ export const COLOR_VAR: Record<ColorToken, string> = {
   text: '--fel-text', textSoft: '--fel-text-soft', textDim: '--fel-text-dim', textQuiet: '--fel-text-quiet',
   cyan: '--fel-cyan', gold: '--fel-gold', ember: '--fel-ember', crimson: '--fel-crimson', emerald: '--fel-emerald',
   violet: '--fel-violet', indigo: '--fel-indigo', them: '--fel-them', info: '--fel-info', focus: '--fel-focus',
-  violetText: '--fel-violet-text', indigoText: '--fel-indigo-text',
+  violetText: '--fel-violet-text', indigoText: '--fel-indigo-text', muscle: '--fel-muscle',
 };
 
 /** The text steps, in order. */
@@ -87,7 +89,7 @@ export const TAILWIND_FEL = {
   text: COLOR.text, soft: COLOR.textSoft, dim: COLOR.textDim, quiet: COLOR.textQuiet,
   cyan: COLOR.cyan, gold: COLOR.gold, ember: COLOR.ember, crimson: COLOR.crimson, emerald: COLOR.emerald,
   violet: COLOR.violet, indigo: COLOR.indigo, them: COLOR.them, info: COLOR.info, focus: COLOR.focus,
-  'violet-text': COLOR.violetText, 'indigo-text': COLOR.indigoText,
+  'violet-text': COLOR.violetText, 'indigo-text': COLOR.indigoText, muscle: COLOR.muscle,
 } as const;
 
 /**

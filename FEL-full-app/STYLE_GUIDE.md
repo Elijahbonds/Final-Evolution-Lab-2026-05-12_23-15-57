@@ -88,8 +88,8 @@ inline styles, use `HUB_LOOK` (section 5).
 ### The ratchet
 
 `lib/design/token-ratchet.test.ts` holds the numbers in `lib/design/token-ratchet.json`: the share of colour classes
-that are tokens may only rise (13.2 % at the audit; on 2026-12-26, 23.8 % after the exact hex matches and 69.5 % after
-the see-through scale); hex literals, arbitrary colour classes and white/black alpha classes written by hand may each
+that are tokens may only rise (13.2 % at the audit; on 2026-12-26, 23.8 % after the exact hex matches, 69.5 % after
+the see-through scale and 75.7 % after the same rename in `components/games`); hex literals, arbitrary colour classes and white/black alpha classes written by hand may each
 only fall; no folder may hold more hand-made colours than it did. A see-through token counts as a token; a
 `white/NN` or `black/NN` written by hand counts as hand-made whether or not a step exists for it.
 Measure with `npx tsx scripts/probes/quality-audit/token-ratchet.ts`; save a lower baseline with `--write`. Never raise
@@ -227,6 +227,17 @@ export default function Error(p: { error: Error; reset: () => void }) {
 A `loading.tsx` makes Next stream the page, and a streamed page answers 200 before it can `redirect()` or
 `notFound()`. So a `loading.tsx` may only sit above pages that do neither; `tests/quality/page-states.test.tsx` fails
 one that does. That is why `/play`, `/train` and `/profile` have a failure screen and no loading file today.
+
+### In a game: `components/games/tv-hud`
+
+A game's HUD is drawn with the HUD pieces (`HudFrame`, `HudPlate`, `HudChip`, `Scorebug`, `ScoreValue`, `HudLine`,
+`HudBanner`, `HudMeter`), never with the page kit above. Since 2026-12-26 `tv-hud/kit.tsx` adds the screens around
+play: `HudTopBar` (the score / clock row: split, wrapping, stacked or in-flow), `HudButton` (primary, secondary, quiet;
+48 px), `HudSheet` (the pause frame: mode name in the mode's accent, title, actions, a part that scrolls) and
+`HudCountdown`. A host draws its score row with `HudTopBar` and leaves pause, countdown and end card to `BootSplash`
+and `EndScreen`; `tv-hud/kit.scan.test.ts` holds that, with a not-yet list that only shrinks. The kit's pause and
+countdown ship behind `ui.inGameKit` (0) for the modes in `lib/ui/inGameKit.ts`: add a mode there only with before /
+after pictures at three sizes (`scripts/probes/quality-p3/states.mts`).
 
 ---
 

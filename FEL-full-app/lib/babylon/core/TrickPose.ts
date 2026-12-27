@@ -56,7 +56,7 @@ export const GRAB_SPECS: Record<Exclude<GrabShape, 'none'>, GrabSpec> = {
 };
 
 /** Tricks whose spinDeg belongs to the DECK, not the rider. */
-export const BOARD_ONLY_SPINS: ReadonlySet<string> = new Set(['shuvit', 'tre', 'varial', 'laser', 'shuvit360', 'shuvit540', 'nightmare', 'tre2', 'laser2']);
+export const BOARD_ONLY_SPINS: ReadonlySet<string> = new Set(['shuvit', 'tre', 'varial', 'laser', 'shuvit360', 'shuvit540', 'shuvit720', 'nightmare', 'tre2', 'laser2']);
 
 export interface TrickPoseOut {
   /** Rider yaw ADDED to the heading, radians. */

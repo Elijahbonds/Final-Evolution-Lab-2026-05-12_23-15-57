@@ -1,3 +1,9 @@
+import { shouldSwatStartLiveBoard } from '../hoops/swatLiveBoard';
+import { resolveContactReaction, mountContactReactVaried, type ContactReactMountHandle } from '../hoops/contactReactVaried';
+import { mountRimNetFeel, type RimNetFeelHandle } from '../hoops/rimNetFeel';
+import { mountHandChangeSmooth, type HandChangeSmoothHandle } from '../anim/handChangeSmooth';
+import { selectVisualBodyNode, createVisualFootSlideClamper, createVisualReleaseBlender, type VisualFootSlideClamper, type VisualReleaseBlender } from '../hoops/shotBodyFeel';
+import type { RimPlayKind } from '../core/RimPlay';
 // ThreeVThreeMode v3 — REPLACES the M52 file. The comprehensive upgrade
 // (same systems as OneVOne v3, wired for the team game). Everything from
 // v2 is kept — body collision on all 15 pairs, ankle-breakers, shot
@@ -83,7 +89,7 @@ import { slewYaw, yawTo, playFacing, DRIVE_DUNK, driveDunkY } from '../core/Biom
 import { FLICK_RETRACT_SEC, StickHandleReader, flickDiagMin, stickMoveFor, ownedStickMove, bufferLive, PAUSE_MAX_SEC, SLIDE_MIN_SPACE_M, pausinWanted, sizeUpClip, sizeUpClipFor, STEPBACK_WINDOW_SEC, type StickGesture } from '../core/StickHandle';
 import { PressLatencyProbe, pressDevice, pressTable, type PressChannel } from '../core/PressLatency';   // CO-3: the dev-only press→start probe
 import type { HoopsDunk } from '../core/HoopsDunks';   // STICK HANDLE (2026-09-17)
-import { driveDunkKFor, handForward, handShiftTarget, stepShift, driveDunkPos, hangWanted, RIM_HANG, rimProtectorJump, rimProtectorSwats, RIM_PROTECT, chestRide, VICTIM_SLIDE, slideStep, type ShowtimeJudge } from '../core/DriveFlight';   // DUNK-FANATIC (2026-09-17): at the iron by the resolve, the rim hang, the rim protector, the chest ride
+import { driveDunkKFor, handForward, handShiftTarget, stepShift, driveDunkPos, hangWanted, hangMayCome, RIM_HANG, rimProtectorJump, rimProtectorSwats, RIM_PROTECT, chestRide, VICTIM_SLIDE, slideStep, type ShowtimeJudge } from '../core/DriveFlight';   // DUNK-FANATIC (2026-09-17): at the iron by the resolve, the rim hang, the rim protector, the chest ride
 import { dunkMissVelocity, dunkVerdict, matePct, rimDecidesExact } from '../core/RimForAll';   // lane/hoops-shot-core: everyone on the rim (clankOffRim retired here)
 import { startFlush, stepFlush, type FlushState } from '../core/RimFlush';   // DUNK-FANATIC (2026-09-17): the contest's flush on the game's dunks
 import { RIM_RADIUS } from '../core/RimPhysics';
@@ -104,7 +110,7 @@ import { BallSim } from '../core/BallPhysics';
 import { FreeThrowLine, ftBody, ftIdleInput, FT_STILL } from '../core/FreeThrowLine';   // hoops-shot-content: free throws (the line's own scene half)
 import { BankLook, riseClipFor, gatherClipFor } from '../hoops/shotLooks';   // hoops-shot-content: the step-back's gather and release, the bank's look
 import type { GatherKind } from '../core/HoopsMoves';
-import { attachBallToHand, gatherBallToHand, polishDribbleHand, releaseBall } from '../anim/ballRig';
+import { attachBallToHand, dunkBallAt, gatherBallToHand, polishDribbleHand, releaseBall } from '../anim/ballRig';
 import { passStartFor, passCatchPoint } from '../hoops/ballHandoff';   // hoops-p05 (phase 5): a teammate's pass leaves from the ball, not from root + 1.2 m
 import { rightHandHoops, rightHandBall, hoopsHand, leftDribbleTwins } from '../anim/hoopsHand';   // HOOPS MOTION phase 3: right-handed on screen, every body
 import { sideAwayFrom, sideOfVector } from '../anim/athleteSide'; // HOOPS MOTION phase 3: the one visual-side helper (phase 4b: a crossing move's side is its end hand's; the bite's is still sideAwayFrom's)
@@ -220,7 +226,8 @@ import { flightYaw } from '../hoops/dunkTurn';   // lane/rig-bar-turn: a dunker 
 import { evoMomentum, evoSpeed, POWERS } from '../hoops/evolutions';   // PLAYER RING (2026-09-17): stamina at the feet, the creator glyph over the head
 import { readPlayerIcon } from '../visual/playerIcon';
 import { netExitVelocity, netExitKindOf, netExitMph, type NetExitKind } from '../core/NetExit';   // NET EXIT (2026-09-17)
-import { madeBallWayPast } from '../hoops/madeBallWay';   // lane/rig-bar-drop: a dunked ball passes the body under the ring (hoops.madeBallClear)
+import { flyFromHere, jabStillOn } from '../hoops/standDunk';   // lane/rig-dunk-release (hoops.standDunkHolds)
+import { madeBallExit } from '../hoops/madeBallWay';   // lane/rig-bar-drop: a dunked ball passes the body under the ring (hoops.madeBallClear)
 import { SHOWTIME_FLUSH_K, SHOWTIME_GOOD_K, showtimeAsked, pickShowtime, judgeShowtime, showtimeMeterT, posterRide, SHOWTIME_FLIGHT_MS, SHOWTIME_HANG_FROM, SHOWTIME_HANG_TO, SHOWTIME_HANG_SCALE, SHOWTIME_DEADLINE_K, SHOWTIME_PCT } from '../core/ShowtimeDunk';   // SHOWTIME (2026-09-17)
 import type { ParticleSystem } from '@babylonjs/core';   // suite pass: the hot hand's shot trails (the dunk contest's ball trail, on the game)
 import { mountHandleFx, type HandleFx } from '../court/mount/handleFx';   // hoops-defense-fx (2026-10-20): the handle's squeak, slap, rumble, punch and ooh
@@ -507,6 +514,13 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   let hoopsFx: HoopsCourt | null = null;         // vis-hoops-court: the intro hold, the dead-ball replay, the scuffs, the dusk and the arena (court/hoopsCourt)
   let hoopJuice: HoopJuice | null = null;        // A+ P0 CONTACT-lite: rim spring / net squash / hoop flash on a make
   let movingNet: MovingNetHandle | null = null;   // lane/hoops-anim: the moving net (courtPhysical)
+  let rimNetFeel: RimNetFeelHandle | null = null;   // phase4 #23
+  const meFootClamper: VisualFootSlideClamper = createVisualFootSlideClamper();   // phase4 #24
+  const ballReleaseBlender: VisualReleaseBlender = createVisualReleaseBlender();   // phase4 #24 R4-Q-4
+  let activeArcPlayKind: RimPlayKind = 'rattle_in';
+  let activeMatePlayKind: RimPlayKind = 'rattle_in';
+  const handSmooths = new Map<Body, HandChangeSmoothHandle>();   // phase4 #19
+  const contactReacts = new Map<Body, ContactReactMountHandle>();   // phase4 #20
   let popGuard: PopGuardHandle | null = null;   // lane/hoops-anim: the pop guard (anim/hoopsAnimFix), after the polish
   let contactLatch = false;                      // A+ P0: the dunk's ONE punch per attempt — never re-fired by the banner or the stun
   // THE MIC (owner, 2026-09-24: "add a MC announcer on the mic at the events so it has better commentary and audio"): the
@@ -569,7 +583,7 @@ const CHARGE_SET_SEC = 0.18;
  */
 const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   let dunkFlight: { k: number; made: boolean | null } | null = null;
-  let dunkFlush: { releasePos: Vector3; since: number; kind: NetExitKind; st?: FlushState } | null = null;
+  let dunkFlush: { releasePos: Vector3; since: number; kind: NetExitKind; hung?: boolean; st?: FlushState } | null = null;
   // ── HOOPS-MOVE-KIT-A ──
   let gather: { plan: GatherPlan; t: number } | null = null;                         // M1: the jumper's gather before the rise
   let finish: { plan: FinishPlan; t: number; released: boolean } | null = null;      // M3: a layup / floater in flight
@@ -1235,7 +1249,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     ctx0?.camDirector.snapTo(me.char.root.position, RIM);   // POLISH: the bodies moved metres — the camera cuts to them, it does not chase
     shooting = false; mateShooting = false; currentShot = null;
     if (gather || finish || spin || posting) me.tree.release();   // HOOPS-MOVE-KIT-A/B: a held gather / finish / seal / pivot is lifted with the possession
-    gather = null; finish = null; spin = null; posting = false; spinCooldown = 0; spinArmed = 0; stickGestures = []; bufferedGesture = null; rStick.reset(); stickShot = null; shimmyLeft = 0; if (pausedDribble) { pausedDribble = false; me.drib.pause(false); } pumpWindow = 0; endDeadDribble(); banked = null; driveContest = null; finishFoul = false; passFakeCooldown = 0; threat = { ...THREAT_IDLE }; stickHeld = 0; stickPeak = 0; jabEligible = false; burstArmed = false; me.char.root.position.y = 0;
+    meFootClamper.reset(); ballReleaseBlender.reset(); gather = null; finish = null; spin = null; posting = false; spinCooldown = 0; spinArmed = 0; stickGestures = []; bufferedGesture = null; rStick.reset(); stickShot = null; shimmyLeft = 0; if (pausedDribble) { pausedDribble = false; me.drib.pause(false); } pumpWindow = 0; endDeadDribble(); banked = null; driveContest = null; finishFoul = false; passFakeCooldown = 0; threat = { ...THREAT_IDLE }; stickHeld = 0; stickPeak = 0; jabEligible = false; burstArmed = false; me.char.root.position.y = 0;
     clearDefense();
     // BIOMECH-HOOPS-WAVE1: the possession's clocks; a held shot is lifted, a floored body gets up
     driver = null; driveK = 0; dunkFlight = null; dunkFlush = null; mateArc.active = false; posterVictim = null; victimSlide = null; lastDunkKind = 'clean';
@@ -1434,6 +1448,12 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       carryList = [...carries.values()];   // #13: the carries, once (the loose-ball gate read them through a spread every frame)
       meReach?.dispose(); meReach = mountRimReach({ scene: ctx.scene, skeleton: me.char.skeleton, root: me.char.root, ball, rim: RIM, ringR: RIM_RADIUS, court: BOARD_NORMAL });
       for (const b of [me, ...mates, ...foes]) { b.layers?.setBall(ball); b.layers?.mountHinge(); }   // HOOPS MOTION phase 3c: the hinged arm LAST, after the carries and the reach
+      handSmooths.forEach((h) => h.dispose()); handSmooths.clear();
+      contactReacts.forEach((h) => h.dispose()); contactReacts.clear();
+      for (const b of [me, ...mates, ...foes]) {
+        handSmooths.set(b, mountHandChangeSmooth({ scene: ctx.scene, skeleton: b.char.skeleton, readCarry: () => { const c = carries.get(b); return c ? { active: c.active, hand: c.hand === 'Left' ? 'Left' : 'Right', speedMps: b.vel.length(), timeSec: performance.now() / 1000 } : null; } }));
+        contactReacts.set(b, mountContactReactVaried({ scene: ctx.scene, skeleton: b.char.skeleton }));
+      }
       contactPoses?.dispose(); handChecks.reset(); contactPoses = mountContactPoses(ctx.scene, () => handChecks.pairs);   // lane/hoops-round2 HOP-04: after the hinge (drawn only, put back after the draw)
       { const mc = carries.get(me); me.layers?.setContactHands(() => mc?.move?.contactRig ?? []); }   // HOOPS MOTION phase 4b (U21): a move's contact hands skip the drag
       // lane/anim-polish: planted feet, the head on the man / the ball, the hands on the ball — every body, drawn only (put back after the draw).
@@ -1467,6 +1487,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       handleFx?.dispose(); handleFx = mountHandleFx(ctx, { carry: () => carries.get(me) ?? null });   // hoops-defense-fx
       hoopJuice?.dispose(); hoopJuice = new HoopJuice(ctx.scene, RIM);   // A+ P0: juice-only ring + net, material clones — no meshy_hoop_* transform is touched
       movingNet?.dispose(); movingNet = mountMovingNet(ctx.scene, RIM, () => ball, (ctx.scene.metadata as { felTier?: string } | null)?.felTier === 'mobile');   // lane/hoops-anim: the net moves (hoops.movingNet)
+      rimNetFeel?.dispose(); rimNetFeel = mountRimNetFeel(ctx.scene, RIM);   // phase4 #23
       meter3d?.dispose(); meter3d = mountShotMeter3D(ctx.scene);
       ftLine?.dispose(); ftLine = new FreeThrowLine({ scene: ctx.scene, ball, rim: RIM, rimFloor: RIM_FLOOR, out: BOARD_NORMAL, tag: '3V3', meter3d: () => meter3d,   // hoops-shot-content
         shooter: () => ftBody(me.char, me.tree, carries.get(me) ?? null), others: () => [...foes, ...mates].map((b) => ftBody(b.char, b.tree, carries.get(b) ?? null)), held: () => me.slot.intent.actionHeld > 0.02,
@@ -1785,6 +1806,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       if (dunkFlush && ball.parent) dunkFlush = null;   // HOOPS MOTION phase 3: a flush only moves a FREE ball (see 1v1)
       if (mateArc.active) {
         const r = mateArc.step(dt, ball.position, ball);
+        ballReleaseBlender.applyToDrawnBall(dt, ball.position);
         rimTouches(mateArc);   // RIM PLAY
         if (r === 'missed') {
           // a teammate's or an opponent's miss also meets the iron now, and also leaves a LIVE ball —
@@ -1801,9 +1823,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       }
       else if (dunkFlush) {   // DUNK-FANATIC: over the lip and down through the ring (RimFlush), never carried in flat from a metre out
         dunkFlush.since += dt;
-        if (!dunkFlush.st) dunkFlush.st = startFlush(dunkFlush.releasePos, RIM, RIM_RADIUS, 0.12, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE);
+        if (!dunkFlush.st) { dunkFlush.st = startFlush(dunkFlush.releasePos, RIM, RIM_RADIUS, 0.12, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE); ballReleaseBlender.begin('dunk', dunkFlush.releasePos, 0.72, 0.55, 0.34); }
         const st = stepFlush(dunkFlush.st, RIM, RIM_RADIUS, 0.12, dt); ball.position.set(st.pos.x, st.pos.y, st.pos.z);
-        if (st.phase === 'free') { const v = netExitVelocity(dunkFlush.kind, madeBallWayPast(RIM, bodiesAll.map((b) => b.char))); ballSim.launch(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[3V3-NET] ${dunkFlush.kind} exit ${netExitMph(dunkFlush.kind)} mph`); dunkFlush = null; }
+        ballReleaseBlender.applyToDrawnBall(dt, ball.position);
+        if (st.phase === 'free') { const v = madeBallExit(dunkFlush.kind, RIM, bodiesAll.map((b) => b.char), !!dunkFlush.hung); ballSim.launch(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[3V3-NET] ${dunkFlush.kind} exit ${netExitMph(dunkFlush.kind)} mph`); dunkFlush = null; }
       }
       // HOOPS MOTION phase 3: never while the ball is on somebody's dribble — a sim left live from the last loose ball wrote its own
       // (floor) position into the dribbled ball every frame; the carry drew over it, until a gather read it mid-update (measured: a
@@ -1871,6 +1894,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       if (shotTrail) { const evoHex = arc.active ? evoC.colorOf('me') : null; const want: TrailLevel = evoHex ? 'hang' : arc.active && momentum >= 70 ? 'hang' : 'off'; if (want !== shotTrailLevel || !!evoHex !== evoTrail) { shotTrailLevel = want; evoTrail = !!evoHex; if (want === 'off') shotTrail.stop(); else { applyTrail(shotTrail, want); shotTrail.start(); } if (evoHex && want !== 'off') applyTrail(shotTrail, want, evoHex); } }   // lane/hoops-powers: an evolved shot streaks in its power's colour (the same system)   // IMPROVE (2026-10-06) #8: off = stopped
       if (arc.active) {
         const res = arc.step(dt, ball.position, ball);
+        ballReleaseBlender.applyToDrawnBall(dt, ball.position);
         rimTouches(arc);   // RIM PLAY
         if (res === 'made' && whistle.waves('me')) {   // the shot was up when the whistle blew: it goes in, and does not count
           me.shotWin = 'none'; bannerFlash(ctx, 'NO BASKET', 900); console.info('[3V3-REF] no basket: the whistle came first');
@@ -1897,6 +1921,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           ctx.feel?.impact?.(bigShot ? 0.45 : 0.4);
           ctx.juice.shake(0.06, 100);
           hoopJuice?.punch(true);   // escalates over a rattle's graze
+          rimNetFeel?.apply(activeArcPlayKind ?? 'swish');   // phase4 #23: swish / make net impulse
           console.info(`[3V3-JUICE] jumper make${arc.play ? ` (${arc.play.kind})` : ''}`);
           if (bigShot) EffectsKit.burst(ctx.scene, me.char.root.position.add(new Vector3(0, 1.8, 0)), 'sparks');
           // HOOPS-MOVE-KIT-A M2: fouled on the finish. The REF names the call and decides who gets the
@@ -2233,9 +2258,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // the jab cannot have its own button without losing the thing that makes it work.
       if (iAmCarrier) {
         const stickMag = Math.hypot(meIntent.moveX, meIntent.moveY);
+        const handsBusy = shooting || dunking || !!finish || !!gather || !!spin;
         const threatening = inTripleThreat({
           carrying: true, speed01: drib.speed01,
-          busy: shooting || dunking || !!finish || !!gather || !!spin, posting,
+          busy: handsBusy, posting,
         });
         if (stickMag > 0.45) {
           // LATCH at the START of the push: the tap itself moves the body past the stance's speed limit, so
@@ -2243,7 +2269,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           if (stickHeld === 0) jabEligible = threatening;
           stickHeld += dt; stickPeak = Math.max(stickPeak, stickMag);
         } else {
-          if (jabEligible && stickHeld > 0 && isJabInput(stickHeld, stickPeak) && canJab(threat)) {
+          if (jabEligible && stickHeld > 0 && isJabInput(stickHeld, stickPeak) && jabStillOn(handsBusy) && canJab(threat)) {
             const nf = nearestLiveFoe();
             let odds = 0, bought = false;
             // HOOPS MOTION phase 4b: the jab through the renderer — its own decision (custom: jabBiteOdds / throwJab / Math.random, unchanged),
@@ -2744,7 +2770,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         { // H2e (owner 2026-10-16): THE HOP STEP ON A DOUBLE TAP (see 1v1)
           const held = meIntent.actionHeld > 0.02, edge = held && !squeezeHeldWas; squeezeHeldWas = held;
           if (edge && iAmCarrier && !dunking && !posting && hopOnDoubleTap(tapRead())) {
-            if (finish) { finish = null; me.char.root.position.y = 0; }
+            if (finish) { meFootClamper.reset(); finish = null; me.char.root.position.y = 0; }
             gather = null; shooting = false; tapRelease = null;   // the held release is the hop's now: the second press is its meter
             if (startFootwork(ctx, wish.x, -wish.z, nearestLiveFoe()?.char.root.position ?? null, { hopVel: squeezeVel.clone() })) { squeezeAt = -1; hopRelease = 'armed'; console.info('[3V3-MOVE] hop step on the double tap'); }
           }
@@ -2811,7 +2837,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         // THE POST PUMP (2026-09-18, the 1v1's): a quick release out of the seal cancels the hook / fade into the pump
         const postPump = !!finish && (finish.plan.style === 'hook' || finish.plan.style === 'fadeaway') && finish.t < PUMP_MAX_SEC;
         const pumpNow = isPumpFake(t * shotMeter.durationSec) && (!finish || postPump);
-        const doPump = (): void => { if (finish) { finish = null; me.char.root.position.y = 0; me.tree.release(); } pumpFake(ctx, nearestLiveFoe()); };
+        const doPump = (): void => { if (finish) { meFootClamper.reset(); finish = null; me.char.root.position.y = 0; me.tree.release(); } pumpFake(ctx, nearestLiveFoe()); };
         // the double-tapped hop (decisions 17-19, see 1v1): its second press up during the hop — the finish releases itself, untimed
         if (meIntent.action && hopRelease === 'armed') { hopRelease = hopReleaseOnButtonUp(hopRelease, gather?.plan.kind === 'hop'); if (hopRelease === 'auto') console.info('[3V3-MOVE] hop tapped: the finish releases itself'); }
         if (hopRelease === 'auto') { if (hopAutoReleaseNow(hopRelease, t, shotMeter.greenCenter01)) { hopRelease = null; shotMeter.release(); meter3d?.end(HOP_AUTO_QUALITY); stickShot = null; void resolveMyShot(ctx, HOP_AUTO_QUALITY); console.info(`[3V3-MOVE] hop finish released itself at t ${t.toFixed(2)} (untimed)`); } }
@@ -2915,6 +2941,11 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       handleFx?.dispose(); handleFx = null;   // hoops-defense-fx
       hoopJuice?.dispose(); hoopJuice = null;        // A+ P0: restores any hoop material the punch swapped
       movingNet?.dispose(); movingNet = null;   // lane/hoops-anim
+      rimNetFeel?.dispose(); rimNetFeel = null;
+      meFootClamper.dispose();
+      ballReleaseBlender.dispose();
+      handSmooths.forEach((h) => h.dispose()); handSmooths.clear();
+      contactReacts.forEach((h) => h.dispose()); contactReacts.clear();
       popGuard?.dispose(); popGuard = null;   // lane/hoops-anim
       meter3d?.dispose(); meter3d = null;
       ftLine?.dispose(); ftLine = null;   // hoops-shot-content
@@ -2979,6 +3010,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     const mv = mRel && skillShotOn() ? rimFromRelease(RIM, flatFrom(mateMiss.from), mRel.verdict.made, mRel.verdict.closeness, mateMiss.quality01, { short: mateMiss.short, lateral: mateMiss.lateral })
       : mRel ? rimVerdictFor(mateMiss.from, mRel.ratePct, mateMiss.quality01, mateMiss.short, mateMiss.lateral)   // dice-off: hoops.skillShotOn 0
       : rimVerdictFor(mateMiss.from, mPct, mateMiss.quality01, mateMiss.short, mateMiss.lateral); const made = mv.made;   // the lob and the putback are DUNKS (their rate, as before); a jumper reaches here only with hoops.aiSharedShotOn 0
+    activeMatePlayKind = mv.play.kind;
+    ballReleaseBlender.begin(finish !== 'shot' ? 'layup' : 'jumper', ball.getAbsolutePosition(), 0.6, 0.55, 0.25);
     mateArc.start(ball.getAbsolutePosition(), RIM, made, finish !== 'shot' ? 'layup' : 'jumper', 0, null, mv.play);   // RIM PLAY
     perfT.mateFga++;   // lane/perf-grade: a teammate's shot (the grade's "not taking every shot")
     if (finish !== 'shot') { ctx.juice.shake(0.12, 120); ctx.feel?.impact?.(0.5); }
@@ -3094,6 +3127,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     else { const g = releaseGradeLabel(quality, shotMeter.offsetSec, shotMeter.greenHalfSec); if (g) putHud(ctx, { banner: `${g}${tag}` }); }   // lane/hoops-shot-core: SLIGHTLY EARLY / LATE (ms) — odds unchanged
     // no clear here: the arc's make/miss banner replaces it and owns the timeout
     // the ball flies — score/possession resolve when it lands (update loop)
+    activeArcPlayKind = v3.play.kind;
+    ballReleaseBlender.begin((currentShot?.style ?? 'jumper') === 'layup' ? 'layup' : 'jumper', ball.getAbsolutePosition(), 0.6, 0.55, 0.25);
     arc.start(ball.getAbsolutePosition(), RIM, arcMade, currentShot?.style ?? 'jumper', alteredApex(shotContest), banked, v3.play);   // Phase 8: a bank has rim play too   // D3: a strong contest ALTERS the release; M12: the glass; RIM PLAY (a bank keeps its glass leg)
     startBoxOut('mine');   // O2: the shot is up — the defenders seal their men, the offense crashes
   }
@@ -3197,7 +3232,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     if (camDunkHoldOn()) ctx.camDirector.holdAir(true);   // CAM-4: takeoff to feet-down is one framing — no orbit round the dunker (the R stick is the trick stick up there)
     meFlightTick = (realMs: number): void => {
       const fdt = realMs / 1000;
-      if (gatherLeft > 0) { gatherLeft -= realMs; if (gatherLeft <= 0) me.tree.beat(picked3.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked3, flightTotal / 1000) }); return; }
+      if (gatherLeft > 0) { gatherLeft -= realMs; if (gatherLeft <= 0) { flyFromHere(from, me.char.root.position); me.tree.beat(picked3.clip, { holdEnd: true, speedRatio: dunkSpeedRatio(picked3, flightTotal / 1000) }); } return; }
       let scale = 1;
       if (freezeMs > 0) { freezeMs -= realMs; scale = 0; }
       else if (slowMs > 0) { slowMs -= realMs; scale = BUMP_SLOW; }
@@ -3241,12 +3276,12 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           console.info(`[3V3-DUNK] trick ${asked} ${judge} at k ${k.toFixed(2)} (window ${trickWin.from.toFixed(2)}-${trickWin.to.toFixed(2)}, bump ${c.bumpK === null ? 'none' : c.bumpK.toFixed(2)}${contestTricks ? ', contest four' : ''}) → ${made ? 'MADE' : 'MISSED'}`);
         }
       }
-      { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, me.char.root.position, ball.getAbsolutePosition()), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); me.char.root.position.x = p.x; me.char.root.position.z = p.z; }   // DUNK-FANATIC: at the iron BY the resolve
+      { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, me.char.root.position, dunkBallAt(ball, hangMayCome(made, kind, showtime, picked3.flashy))), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); me.char.root.position.x = p.x; me.char.root.position.z = p.z; }   // DUNK-FANATIC: at the iron BY the resolve
       me.char.root.position.y = driveDunkY(k);
       // BIOMECH-HOOPS-WAVE1 G1/G3/G6 (the 1v1's): the chest eases onto the iron through the flight; the slam resolves AT THE
       // IRON — a make flushes through the net, a miss clanks off the front (it used to let go on the feet-down frame)
       me.char.root.rotation.y = slewYaw(me.char.root.rotation.y, flightYaw(from, me.char.root.position, RIM) + (picked3.reverse ? Math.PI : 0), FACE_RIM_RATE * (picked3.reverse ? 2 : 1), fdt);   // a REVERSE turns its back to the iron
-      meReach?.fly(k, picked3.reverse);   // lane/rig-bar (anim.rigExtras): in front of the iron, facing it, and down where he hung
+      meReach?.fly(k, picked3.reverse, hangMayCome(made, kind, showtime, picked3.flashy));   // lane/rig-bar (anim.rigExtras): in front of the iron, facing it, and down where he hung
       dunkFlight = { k, made: resolved ? made : null };
       meter3d?.set(showtime ? showtimeMeterT(k) : k, me.char.root.position.add(new Vector3(0, 1.72, 0)));
       meReach?.hang(hangLeft > 0, hangLeft);   // lane/rig-bar (anim.rigExtras)
@@ -3315,12 +3350,13 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       }
       if (posterVictim && (k >= POSTER_RELEASE_K || (hangLeft > 0 && k >= RIM_HANG.k))) posterVictimRelease(ctx);   // DUNK-FANATIC: down as the ball goes through, BEFORE the hang
       if (!released && !swatted && k >= DRIVE_DUNK.resolveK) {
+        const letGo = dunkBallAt(ball, hangMayCome(made, kind, showtime, picked3.flashy)).clone();
         resolved = true; released = true;
-        const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball);
+        const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball); releasePos.copyFrom(letGo);   // lane/rig-bar: a body with fingers lets a plain dunk go where every other body does
         if (made) dunkFlush = { releasePos, since: 0, kind: kind === 'poster' ? 'poster' : showtime ? 'showtime' : 'dunk' };
         else { missClank(ctx); ballSim.launch(releasePos, dunkMissVelocity(dunkV, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
         meter3d?.end(made ? 'good' : 'brick');   // (a timed flush already stamped its verdict — end() keeps the first)
-        hangLeft = hangWanted(made, kind, showtimeJudge, picked3.flashy);   // DUNK-FANATIC
+        hangLeft = hangWanted(made, kind, showtimeJudge, picked3.flashy); if (dunkFlush) dunkFlush.hung = hangLeft > 0;   // DUNK-FANATIC
       }
       if (k < 1) return;
       meFlightTick = null;   // IMPROVE (2026-10-06) #4: feet-down — the flight is done
@@ -3380,7 +3416,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           mic?.say({ moment: 'game.blocked', priority: 2, crowd: { moment: 'crowd.heckle', n: 2 } }); micTalk(swatBy, 'player.trash.stop'); micSlump();   // THE MIC
           swing(heroSwing({ play: 'block', by: 'foe', on: 'me', dunk: true })); putHud(ctx, { momentum });   // HIS swat is MY turnover (it reported swing('block'): a stop against me credited me); here, so a foul in the air wins (1v1)
           bannerClearLater(ctx, 1000);
-          later(900, () => boardAfterMiss(ctx, 'me'));
+          if (shouldSwatStartLiveBoard(true)) { board = { age: 0, contestedCalled: false, shooter: 'me' }; } else { later(900, () => boardAfterMiss(ctx, 'me')); }
         } else {
           putHud(ctx, { banner: kind === 'poster' ? 'STUFFED AT THE RIM!' : 'RATTLED OUT' });
           mic?.say({ moment: 'game.miss', crowd: { moment: 'crowd.groan', n: 1 } }); micSlump();   // THE MIC
@@ -3458,11 +3494,15 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     const k = finish.t / finish.plan.hopSec;
     // HOOPS-MOVE-KIT-B M4: a fadeaway does not stride at the rim — it GIVES GROUND, ballistically, from the push-off to
     // feet-down (fadeDrift), which is the separation the shot exists to buy.
+    const prevFootXZ = { x: me.char.root.position.x, z: me.char.root.position.z };
     moveMe(finish.plan.style === 'fadeaway' ? fadeDrift(finish.plan) : finishStride(finish.plan.style, me.char.root.position, RIM_FLOOR, finish.released), dt);
+    const isPlanted = !finish.released && me.char.root.position.y <= 0.02 && k < 0.25;
+    meFootClamper.apply(selectVisualBodyNode(me.char), prevFootXZ, { x: me.char.root.position.x, z: me.char.root.position.z }, me.char.root.rotation.y, isPlanted);
     me.char.root.position.y = finishHopY(finish.plan.style, k);
     if (k < 1) return;
     me.char.root.position.y = 0;
     if (me.shotWin === 'fade' || me.shotWin === 'hook') { me.shotWin = 'follow'; me.shotSec = 0; }   // the lean / the sweep holds to feet-down, then the follow-through
+    meFootClamper.reset();
     finish = null;
     me.tree.release();
     me.drib.setFacing(me.char.root.rotation.y);
@@ -3846,9 +3886,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   }
   /** …and the touches while it is there: the iron's rattle and the ring's spring, the glass's thud. */
   function rimTouches(a: ShotArc): void {
+    const playKind: RimPlayKind = a === mateArc ? activeMatePlayKind : activeArcPlayKind;
     for (const t of a.takeTouches()) {
-      if (t.on === 'glass') { const gk = glassKissSound(); SoundKit.play(gk.name, gk.opts); console.info(`[3V3-RIM] glass kiss`); }   // hoops-items: its own sound (hoops.glassSoundOn)
-      else { SoundKit.play('rattle', { volume: 0.18 + t.strength01 * 0.22 }); hoopJuice?.graze(); shotClock.rimTouch(); }   // lane/hoops-shot-core: a rim touch resets the shot clock
+      if (t.on === 'glass') { const gk = glassKissSound(); SoundKit.play(gk.name, gk.opts); rimNetFeel?.apply('backboard'); console.info(`[3V3-RIM] glass kiss`); }   // hoops-items + phase4 #23
+      else { const rn = rimNetFeel?.apply(playKind) ?? null; if (!rn || rn.allowIronSound) SoundKit.play('rattle', { volume: rn ? rn.ironRingVolume : 0.18 + t.strength01 * 0.22, ...(rn ? { pitch: rn.ironRingPitch } : {}) }); hoopJuice?.graze(); shotClock.rimTouch(); }   // lane/hoops-shot-core + phase4 #23
     }
   }
   /** All six bodies as the loose ball sees them — a floored or stunned body cannot go up for it. */
@@ -4338,7 +4379,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     bannerClearLater(ctx, 900);
     console.info('[3V3-DEF] blocked at the release');
     startBoxOut('mine');
-    later(900, () => boardAfterMiss(ctx, 'me'));
+    if (shouldSwatStartLiveBoard(true)) { board = { age: 0, contestedCalled: false, shooter: 'me' }; } else { later(900, () => boardAfterMiss(ctx, 'me')); }
   }
   /** D2: a defender takes the ball — knocked LOOSE from my hand toward him, the reach on him; the possession follows once it
    *  settles (it used to warp straight to the rival's possession). */
@@ -4418,7 +4459,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         flightMs += realMs * scale;
         toDunkHandD(flightMs / 1000);
         const k = Math.min(1, flightMs / DRIVE_DUNK.flightMs);
-        { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, shooter.char.root.position, ball.getAbsolutePosition()), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); shooter.char.root.position.x = p.x; shooter.char.root.position.z = p.z; }   // DUNK-FANATIC
+        { if (ball.parent && k <= DRIVE_DUNK.resolveK) handShift = stepShift(handShift, handShiftTarget(handForward(from, RIM, shooter.char.root.position, dunkBallAt(ball, false)), k, DRIVE_DUNK.resolveK)); const p = driveDunkPos(from, RIM, { x: RIM.x, z: RIM.z + DRIVE_DUNK.landAheadZ }, k, DRIVE_DUNK.resolveK, handShift); shooter.char.root.position.x = p.x; shooter.char.root.position.z = p.z; }   // DUNK-FANATIC
         shooter.char.root.position.y = driveDunkY(k);
         shooter.char.root.rotation.y = slewYaw(shooter.char.root.rotation.y, flightYaw(from, shooter.char.root.position, RIM) + (theirDunk.reverse ? Math.PI : 0), FACE_RIM_RATE * (theirDunk.reverse ? 2 : 1), fdt);
         foeDunkFlight = { k, made: resolved ? made && !swatted : null };
@@ -4451,7 +4492,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         if (posterVictim && k >= POSTER_RELEASE_K) posterVictimRelease(ctx);
       if (!resolved && !swatted && k >= DRIVE_DUNK.resolveK) {
           resolved = true;
-          const releasePos = ball.getAbsolutePosition().clone(); releaseBall(ball);
+          const releasePos = dunkBallAt(ball, false).clone(); releaseBall(ball);
           if (made) dunkFlush = { releasePos, since: 0, kind: inLane ? 'poster' : 'dunk' };
           else { missClank(ctx); ballSim.launch(releasePos, dunkMissVelocity(dunkVF, from, RIM)); }   // lane/hoops-shot-core: the miss bounces off the iron where the ring's error put it
         }
@@ -4474,7 +4515,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         } else {
           if (!swatted) { SoundKit.play('miss'); putHud(ctx, { banner: 'THEY RATTLED IT OUT' }); mic?.crowd('crowd.cheer', 1); }   // THE MIC: the stands like the stop
           bannerClearLater(ctx, 900);   // IMPROVE (2026-10-06) #7 #10: the clear on the mode's clock; the hint follows the state (tickHint)
-          later(900, () => boardAfterMiss(ctx, 'foe'));
+          if (shouldSwatStartLiveBoard(swatted)) { board = { age: 0, contestedCalled: false, shooter: 'foe' }; } else { later(900, () => boardAfterMiss(ctx, 'foe')); }
         }
         done();
       };
@@ -4531,8 +4572,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
     // the hit reads on the body that took it; never a floored / stunned one, never a body inside a held beat (a react cut a held
     // follow-through, measured on 1v1), never me while I shoot or finish
     let react = false;
-    if (victim !== me && victim.stunSec === 0 && !victim.floored && !victim.tree.busy) { victim.tree.beat('bball_contact_react', { fadeSec: 0.06 }); react = true; }
-    else if (victim === me && !shooting && !finish && !dunking && !gather && me.shotWin === 'none' && !me.tree.busy) { me.tree.beat('bball_contact_react', { fadeSec: 0.06 }); react = true; }
+    const varied = resolveContactReaction(attacker.char.root.position, victim.char.root.position, victim.char.root.rotation.y, closing, HARD_CONTACT_SPEED);
+    const reactClip = varied ? varied.baseClip : 'bball_contact_react';
+    if (victim !== me && victim.stunSec === 0 && !victim.floored && !victim.tree.busy) { victim.tree.beat(reactClip, { fadeSec: 0.06 }); contactReacts.get(victim)?.trigger(varied); react = true; }
+    else if (victim === me && !shooting && !finish && !dunking && !gather && me.shotWin === 'none' && !me.tree.busy) { me.tree.beat(reactClip, { fadeSec: 0.06 }); contactReacts.get(me)?.trigger(varied); react = true; }
     if (mine) { SoundKit.play('impact', { pitch: 1.0, volume: 0.3 }); ctx.feel?.impact?.(0.25); ctx.juice.shake(0.05, 80); }
     console.info(`[3V3-CONTACT] hard ${attacker === me ? 'me' : isFoe(attacker) ? 'foe' : 'mate'} → ${victim === me ? 'me' : isFoe(victim) ? 'foe' : 'mate'} ${closing.toFixed(1)} m/s react ${react}`);
   }
@@ -5086,6 +5129,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       : fRel ? rimVerdictFor(mateMiss.from, fRel.ratePct, mateMiss.quality01, mateMiss.short, mateMiss.lateral)   // dice-off: hoops.skillShotOn 0
       : rimVerdictFor(mateMiss.from, rPct, mateMiss.quality01, mateMiss.short, mateMiss.lateral); const made = rv.made;   // dice-off: hoops.aiSharedShotOn 0   // lane/hoops-shot-core: on the ring
     console.info(`[3V3-RIM] rival shot ${made ? 'IN' : 'out'} (${points})`);   // hoops-p09: the rival's verdict on one line (the probes count it)
+    activeMatePlayKind = rv.play.kind;
+    ballReleaseBlender.begin(finishStyle === 'layup' ? 'layup' : 'jumper', ball.getAbsolutePosition(), 0.6, 0.55, 0.25);
     mateArc.start(ball.getAbsolutePosition(), RIM, made, finishStyle, alteredApex(defenseFactor), null, rv.play);   // RIM PLAY
     startBoxOut('theirs');   // O2: my team seals their bodies while the ball is up
     if (made) {

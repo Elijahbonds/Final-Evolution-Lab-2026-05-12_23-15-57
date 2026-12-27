@@ -594,7 +594,7 @@ export default function KarateVersus3D(props: GameProps) {
   return (
     <div
       ref={canvasRef}
-      className="relative mx-auto w-full overflow-hidden rounded-xl border border-white/5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
+      className="relative mx-auto w-full overflow-hidden rounded-xl border border-fel-wire-5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
       style={{ aspectRatio: orient === 'portrait' ? '3 / 4' : '16 / 9', maxWidth: orient === 'portrait' ? 560 : 960, background: MAP.fogColor }}
       onClick={() => canvasRef.current?.focus()}
     >
@@ -618,7 +618,7 @@ export default function KarateVersus3D(props: GameProps) {
         <div className="absolute inset-0 pointer-events-none" style={{ fontFamily: 'var(--font-display), sans-serif' }}>
           {/* M7-QA1 §3: gate overlay — READY / COUNTDOWN */}
           {hud.gatePhase === 'ready' && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/50 z-10">
+            <div className="absolute inset-0 flex items-center justify-center bg-fel-backdrop-50 z-10">
               <div className="text-3xl font-bold text-white animate-pulse">GET READY</div>
             </div>
           )}
@@ -631,30 +631,30 @@ export default function KarateVersus3D(props: GameProps) {
           {/* HP bars */}
           <div className="absolute top-3 left-0 right-0 flex items-start justify-between px-4">
             <div className="w-[42%]">
-              <div className="flex justify-between text-xs font-bold text-white/80 mb-1"><span>YOU</span><span>{Math.max(0, Math.round(hud.myHp))}</span></div>
-              <div className="h-3 rounded-full bg-black/60 overflow-hidden"><div className="h-full rounded-full bg-[#00FF9D] transition-all" style={{ width: `${Math.max(0, hud.myHp)}%` }} /></div>
+              <div className="flex justify-between text-xs font-bold text-fel-white-80 mb-1"><span>YOU</span><span>{Math.max(0, Math.round(hud.myHp))}</span></div>
+              <div className="h-3 rounded-full bg-fel-backdrop-60 overflow-hidden"><div className="h-full rounded-full bg-[#00FF9D] transition-all" style={{ width: `${Math.max(0, hud.myHp)}%` }} /></div>
             </div>
             <div className="flex flex-col items-center pt-1">
               <span className="text-sm font-bold text-white">ROUND {hud.round}</span>
-              <span className="text-xs text-white/60">{hud.myWins} – {hud.aiWins}</span>
+              <span className="text-xs text-fel-white-60">{hud.myWins} – {hud.aiWins}</span>
             </div>
             <div className="w-[42%]">
-              <div className="flex justify-between text-xs font-bold text-white/80 mb-1"><span>{Math.max(0, Math.round(hud.aiHp))}</span><span>THE CHAMPION</span></div>
-              <div className="h-3 rounded-full bg-black/60 overflow-hidden flex justify-end"><div className="h-full rounded-full bg-[#FF3366] transition-all" style={{ width: `${Math.max(0, hud.aiHp)}%` }} /></div>
+              <div className="flex justify-between text-xs font-bold text-fel-white-80 mb-1"><span>{Math.max(0, Math.round(hud.aiHp))}</span><span>THE CHAMPION</span></div>
+              <div className="h-3 rounded-full bg-fel-backdrop-60 overflow-hidden flex justify-end"><div className="h-full rounded-full bg-[#FF3366] transition-all" style={{ width: `${Math.max(0, hud.aiHp)}%` }} /></div>
             </div>
           </div>
 
           {/* chi bar */}
           <div className="absolute top-16 left-1/2 -translate-x-1/2 w-52">
-            <div className="h-2 rounded-full bg-black/60 overflow-hidden">
+            <div className="h-2 rounded-full bg-fel-backdrop-60 overflow-hidden">
               <div className="h-full rounded-full transition-all" style={{ width: `${hud.chi}%`, background: hud.chi >= 100 ? '#FFD700' : '#A855F7' }} />
             </div>
             {hud.chi >= 100 && <div className="text-center text-[12px] font-mono text-[#FFD700] mt-1 animate-pulse">DRAGON PALM READY — HEAVY (K / B)</div>}
             {/* M14-P8 — guard meter: fills as blocked hits chip it; a full bar breaks the guard. */}
             {hud.guardMeter > 0.5 && (
               <div className="mt-1">
-                <div className="flex justify-between text-[12px] font-mono text-white/50 mb-0.5"><span>GUARD</span><span>{Math.round((hud.guardMeter / GUARD_BREAK_THRESHOLD) * 100)}%</span></div>
-                <div className="h-1.5 rounded-full bg-black/60 overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${Math.min(100, (hud.guardMeter / GUARD_BREAK_THRESHOLD) * 100)}%`, background: hud.guardMeter >= GUARD_BREAK_THRESHOLD * 0.75 ? '#FF3366' : '#00E5FF' }} /></div>
+                <div className="flex justify-between text-[12px] font-mono text-fel-white-50 mb-0.5"><span>GUARD</span><span>{Math.round((hud.guardMeter / GUARD_BREAK_THRESHOLD) * 100)}%</span></div>
+                <div className="h-1.5 rounded-full bg-fel-backdrop-60 overflow-hidden"><div className="h-full rounded-full transition-all" style={{ width: `${Math.min(100, (hud.guardMeter / GUARD_BREAK_THRESHOLD) * 100)}%`, background: hud.guardMeter >= GUARD_BREAK_THRESHOLD * 0.75 ? '#FF3366' : '#00E5FF' }} /></div>
               </div>
             )}
           </div>
@@ -697,8 +697,8 @@ export default function KarateVersus3D(props: GameProps) {
           {isMobile && hud.gatePhase === 'fight' && (
             <div className="absolute bottom-4 left-0 right-0 flex items-center justify-between px-3 pointer-events-auto">
               <div className="flex gap-2">
-                <button onClick={() => {}} onTouchStart={() => api()?.move('left', true)} onTouchEnd={() => api()?.move('left', false)} className="h-14 w-14 rounded-full border border-white/20 bg-black/50 text-xl text-white">◀</button>
-                <button onClick={() => {}} onTouchStart={() => api()?.move('right', true)} onTouchEnd={() => api()?.move('right', false)} className="h-14 w-14 rounded-full border border-white/20 bg-black/50 text-xl text-white">▶</button>
+                <button onClick={() => {}} onTouchStart={() => api()?.move('left', true)} onTouchEnd={() => api()?.move('left', false)} className="h-14 w-14 rounded-full border border-fel-wire-20 bg-fel-backdrop-50 text-xl text-white">◀</button>
+                <button onClick={() => {}} onTouchStart={() => api()?.move('right', true)} onTouchEnd={() => api()?.move('right', false)} className="h-14 w-14 rounded-full border border-fel-wire-20 bg-fel-backdrop-50 text-xl text-white">▶</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <button onClick={() => api()?.slash()} className="rounded-lg bg-[#00E5FF]/25 px-4 py-3 text-sm font-bold text-[#00E5FF] active:bg-[#00E5FF]/45">SLASH</button>
@@ -714,14 +714,14 @@ export default function KarateVersus3D(props: GameProps) {
       {/* M7-QA1 §4: Controls overlay */}
       {showControls && bindings && (
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 rounded-xl px-6 py-4 text-center pointer-events-none" style={{ background: 'rgba(5,5,5,0.92)', border: '1px solid rgba(255,255,255,0.15)' }}>
-          <div className="text-sm font-bold text-white/80 mb-3">CONTROLS</div>
+          <div className="text-sm font-bold text-fel-white-80 mb-3">CONTROLS</div>
           {(isMobile ? bindings.touch : bindings.desktop).map((b) => (
             <div key={b.key} className="flex justify-between gap-6 text-xs mb-1">
               <span className="text-[#00E5FF] font-mono">{b.key}</span>
-              <span className="text-white/70">{b.label}</span>
+              <span className="text-fel-white-70">{b.label}</span>
             </div>
           ))}
-          <div className="text-[12px] text-white/50 mt-2">Press any key to dismiss</div>
+          <div className="text-[12px] text-fel-white-50 mt-2">Press any key to dismiss</div>
         </div>
       )}
 

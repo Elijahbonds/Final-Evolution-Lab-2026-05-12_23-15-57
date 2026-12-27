@@ -22,8 +22,12 @@ export const QUAD_HANDS: Pair = both(0.18, 0.05, 0.52);
 export const QUAD_LEGS = { feet: both(0.12, 0.09, -0.42), kneePoles: bothDir(0, -1, 0.1) };
 
 // ── the base poses the lying, side-lying and seated positions are made from ──
-/** On the back, knees bent, feet flat (the bridge's floor pose, exercise.ts ex_bridge). */
-export const SUPINE: Pose = { bones: { Hips: [-86, 0, 0], Spine: [0, 0, 0], Neck: [10, 0, 0] }, feet: both(0.14, ANKLE, 0.50), kneePoles: bothDir(0.1, 1, 0.2), hands: both(0.30, 0.04, -0.20), poles: bothDir(0.6, 0.3, 0), hipsY: -0.82 };
+/** On the back, knees bent, feet flat (the bridge's floor pose, exercise.ts ex_bridge).
+ *  CLIP-FIX (2026-12-27): the resting ankles are 2 cm over ANKLE. At ANKLE (0.095 m) they sat half a centimetre over the foot
+ *  planter's contact band (0.09): on the stage an ankle dipped in, the planter took the foot as stood on and threw the knee at
+ *  the loop join (crunch 0.272 m, overhead crunch 0.267, weighted crunch 0.262, supine breathing 0.265, alternating floor press
+ *  0.470; the sit-up, heel touch and russian twist before them). The knee rock's fix, now in the base pose. */
+export const SUPINE: Pose = { bones: { Hips: [-86, 0, 0], Spine: [0, 0, 0], Neck: [10, 0, 0] }, feet: both(0.14, ANKLE + 0.02, 0.50), kneePoles: bothDir(0.1, 1, 0.2), hands: both(0.30, 0.04, -0.20), poles: bothDir(0.6, 0.3, 0), hipsY: -0.82 };
 /** On the back with the legs keyed by bones (no foot targets): the base the legs-in-the-air positions add their legs to. */
 export const LIE_BACK: Pose = { bones: { Hips: [-86, 0, 0], Spine: [0, 0, 0], Neck: [10, 0, 0] }, hands: both(0.30, 0.04, -0.20), poles: bothDir(0.6, 0.3, 0), hipsY: -0.84 };
 /** Face down, the forehead on the hands, the legs long, the feet pointed. */

@@ -267,14 +267,14 @@ body's skeleton in place of the built pieces and the hung belt, and hides the sk
 has loaded, if it fails, on the scanned body, and with `closet.tailored` at 0. Colours are vertex colours by channel over a neutral
 base map; the trim options work (Edged, Shoulders = the yoke takes the trim colour, Plain = the trim is the main colour, deeper).
 
-**Wayfarer Coat (`adventurer_first`), measured in the game's renderer, on top of the bare body (second pass, 2026-12-26):**
+**Wayfarer Coat (`adventurer_first`), measured in the game's renderer, on top of the bare body (second pass, 2026-12-26; triangles as of the third pass, the maps are the same sizes):**
 
 | | triangles | draws | GPU texture | ceiling |
 |---|---|---|---|---|
-| male, desktop | 16,427 | 1 | 47.88 MB | 23,000 / 4 / 80 MB |
-| female, desktop | 16,438 | 1 | 47.88 MB | 23,000 / 4 / 80 MB |
-| male, phone | 16,427 | 1 | 3.99 MB | 16,500 / 3 / 4.5 MB |
-| female, phone | 16,438 | 1 | 3.99 MB | 16,500 / 3 / 4.5 MB |
+| male, desktop | 16,426 | 1 | 47.88 MB | 23,000 / 4 / 80 MB |
+| female, desktop | 16,439 | 1 | 47.88 MB | 23,000 / 4 / 80 MB |
+| male, phone | 16,426 | 1 | 3.99 MB | 16,500 / 3 / 4.5 MB |
+| female, phone | 16,439 | 1 | 3.99 MB | 16,500 / 3 / 4.5 MB |
 
 Desktop file: base and normal maps 2048, roughness/metal/occlusion 1024 (one seen face gets about 1.2 mm a texel). Phone file: the
 same mesh, three 512 maps. The probe's texture figure is read as (after wearing) minus (the stand-in page's figure): the body's own
@@ -293,30 +293,87 @@ welted armhole seam; cuffs are 7 mm thick with a piped edge; pouch has a bevelle
 wire; stitched seams are painted into normal, base and occlusion; cloth is a fine twill, leather a finer grain.
 `JOB=tailoredBig` shoots the large close-up and motion sheets (`SHAPE=` a girth json, `TAG=` a suffix).
 
-**Where it stands against the owner's bar (honest, after two serious passes).** Better, and still NOT at the bar. Holds: no black
-cracks; clean piped yoke line; thick cuffs; pouch and buckles read as objects; weave and stitching read up close; the male strap lies
-on the yoke. Falls short: the throat shows a black ring between shirt band and chin; the female strap's top end is torn at the
-shoulder and her yoke has ragged notches at the shoulder tops; with the arms overhead the sleeve head tears into a ragged edge at
-the armpit; in the run the back-side skirt panel balloons with the trailing leg and the hem stays stiff; the sleeve folds read as
-ribbing, not drape; the cloth is one even tone with no wear; boot-fold tops carry dark blotches. So the other three families were
-NOT built. `closet.outfits` stays 0.
+**Third pass, the six named faults (2026-12-26; the owner's decision: the art agent builds the final outfits, this coat stays as
+the placeholder and its contained faults are fixed).** Evidence sheets: `JOB=tailoredBig` (`SETS=close,motion,boots`).
 
-**What a person has to do that this script cannot.** Sculpt or simulate the drape (sleeve, skirt, yoke) and bake it down; cut the
-armhole and paint the shoulder/armpit weights by eye in the raised-arm pose; fit the female pattern by eye rather than by rays;
-give the skirt its own bones; paint the base map by hand (wear at edges, tone variation, dirt at the hem).
+| fault | cause, measured | fix (all in `adventurer_first.py` unless said) |
+|---|---|---|
+| black ring at the throat | the shirt band's top was 46 mm above the base of the neck on a neck 36 to 38 mm long (it cut the chin), stood 8.5 to 13 mm off the throat with an open top, and the coat collar stood 4 to 8 mm outside it: a dark slot (baked occlusion 0.09) | the band stops under the jaw (`band_top`), closes onto the neck (5 to 9 mm), and the collar's lower rows sit on it; the skin is hidden from just under the band's top |
+| female yoke notched at the shoulder tops | her arms stand above the base of her neck at rest, so the yoke's ray-laid start was never found toward the arms: 28 grid points met nothing (male 3) | the start is the neckline or 135 mm from the neck's axis, the ray surface keeps the arm to the elbow, the smoothed edge may not pass the cloth under it: 0 missed on both bodies |
+| female strap torn at its top end | it was weighted to the trunk only, so it stayed up when her shoulders came down and cut the yoke in a saw-toothed line | it takes the skin's own weights under it, evened out round each ring |
+| sleeve head torn with the arms overhead | each sleeve vertex read the nearest skin's weights, so neighbours on one ring alternated arm and flank; and the first sleeve ring was tucked under the coat body | `sleeve_weights`: evened out round the ring and along the first 15 cm; the sleeve head lies over the body all the way |
+| boot-fold tops blotched | the fold was a band 4 to 10 mm outside the boot and 5 mm thick: at its top its inner face lay 0.5 mm INSIDE the boot's leather (depth fight, and the bake read it as buried) | the fold comes up from inside the boot's mouth, rolls over the lip and hangs clear (same triangle count) |
+| the Creator's bulk did nothing; the neck came through | the file knew nothing of the body under it | the bulk map, below |
 
-**Swing (`closet.outfitSwing`).** Not wired. The swing chains are each a separate small skeleton and are built from the Creator's
-own strip shapes; a mesh has one skeleton, and the tailored skirt is skinned to the body's hips and thighs so the legs push it.
-Driving it from chain bones needs either bones added to the body skeleton (a rig change, not allowed) or a private skeleton in the
-loader that holds the body's nodes plus chain nodes (possible, contained in the loader, not built). Note: `tailoredLook().rest`
-keeps the stand-in's swinging strips, so with the switch on they would be drawn over the tailored coat; not judged by eye.
+**The bulk map (convention for ANY tailored file; the loader is `lib/babylon/creator/clothes/tailored.ts`).**
+- The file carries a vertex attribute **`_FEL_ANCHOR`** (VEC3 float, same space as POSITION): for cloth, the point of the skin
+  nearest the vertex; for a **hard piece** (a buckle, a pouch, a stud: the design's `HARD` groups) ONE point for every vertex of the
+  piece (the skin nearest its middle). `extras.felOutfit.bulk` names the attribute. `build.py` writes it; an artist's file needs the
+  same attribute (a Blender attribute named `_FEL_ANCHOR` exported with the mesh is enough).
+- The loader finds the body vertex nearest each anchor (once per body and file), reads the body's own bulk offset there
+  (`shapeDelta`, the same table the body itself uses), evens the offsets out over the outfit's own surface (10 passes, vertices at
+  one place welded: without this, neighbours held on neck and shoulder tear apart) and adds them, times 1.12 (`BULK_EASE`), to the
+  rest positions. A hard piece has one offset throughout, so it moves whole.
+- **Never a mis-fitted coat.** On a bulked body the file is drawn only if it has the map AND its anchors lie on this body (mean
+  distance to the nearest body vertex at most 15 mm, `BULK_FIT_MAX_M`). Otherwise the built stand-in is drawn (it is cut from the
+  body's surface, so it always fits). A body that is not bulked is drawn from the file exactly as before.
+- **Which bodies.** Measured (`fitcheck.py` in the scratch tools; anchors to nearest vertex): the body a file was cut on 5.7 to
+  6.4 mm, and that is the SAME for the desktop, phone, `rerig-v1` and `rerig-v2` female files (one mesh; only joints and inverse
+  binds differ, and the outfit is skinned by the body's own). lod1 7 to 8 mm, lod2 10.6 to 12.1 mm: drawn. lod3 17 to 20 mm and the
+  other sex 21.8 to 24.7 mm: refused when bulked (stand-in). So the female file supports every rig the Creator offers.
 
-**Creator bulk.** Measured at girth 1.6 on neck, chest, belly, arms and legs: the coat does not change at all (a bulked body looks
-standard in it) and the thickened neck comes through the collar as ragged skin. Handing the mesh to the garment inflate
-(`syncShape`) was tried and rejected: it moves each vertex along its own normal, so hard pieces burst (the buckle became a ball,
-seams tore). Proposed, contained in the outfit files and loader, not built: store for each tailored vertex its nearest body vertex
-at build time, and have the loader add that body vertex's bulk delta; hard pieces move by their centre's delta only.
+**Swing (`closet.outfitSwing`, ships 0). Built, contained (owner's card: "Contained version").**
+- **Nothing on the body's rig.** The skirt's bones are the OUTFIT's. With the switch on, the tailored mesh is skinned on a private
+  skeleton made by the loader (`tailoredSwing.ts`): the body's skin matrices, copied each frame (read only), then the swing bones.
+  No bone is added to the body, nothing is written to it, no animation or physics file changed. With the switch off the file is
+  drawn by its ordinary 22-joint weights, as before, and nothing of the swing is built (zero cost).
+- **Never twice.** While the file swings its own skirt, the stand-in's swinging strips are left out (`tailoredLook().restNoSwing`).
+  A file with no swing data keeps the old behaviour.
+- **File convention.** `JOINTS_0/WEIGHTS_0` stay the body's 22 joints (the intake check is unchanged; this is also the fallback).
+  Two more vertex attributes, both VEC4: **`_FEL_SWING_J`** (unsigned byte: swing bone numbers) and **`_FEL_SWING_W`**
+  (unsigned byte, normalized: their weights; the four add up to the share of the vertex that swings, 0 for a vertex that does
+  not, and the body weights are scaled by what is left). `extras.felOutfit.swing` = `{ links, chains: [{ panel, bone, anchor:
+  [x,y,z], points: [[x,y,z] × links] }], capsules: [{ bone, a, b, r }] }`, rest space, metres. **Bone numbering: swing bone =
+  chain index × links + link index** (link 0 hangs from the pin); a bone pivots at its upper end and turns to follow its lower
+  end. `chain.bone` is the BODY joint the pin rides (name only, e.g. `Hips`); chains with the same `panel`, listed next to each
+  other, are tied across. A capsule rides one body joint. Names of body joints are the 22 kit names; there are no named swing
+  bones in the file (they are numbers), so nothing can collide with a rig name.
+- **Solver** (`skirtSwing.ts`, pure, no allocation per frame): position-based chains, 1/120 s steps at every frame rate (30 fps
+  = 4 steps), link lengths kept from the pin down, neighbours tied, a pull to the tailored shape (strong at the top), capsules
+  pushing points AND link middles out along the cloth's own outward direction (the nearest way out of a lifted thigh is between
+  the legs). Frame time capped at 1/15 s; a pause over 0.25 s, a jump over 0.75 m, 5 undrawn frames or a non-finite number resets
+  to the tailored shape.
+- **Feel numbers (NEW, not seen moving by the owner; `SWING_FEEL`):** gravity 1 (real), drag 0.9 (share of speed lost per
+  second), shape pull 0.34 / 0.20 / 0.11 per 1/60 s (top row to hem: keeps the coat's cut; lower = floatier), capsule pad 8 mm,
+  3 passes. Thigh capsule = mean thigh radius + 18 mm (at + 10 the thigh's front came through; at the 90th percentile the side
+  panels ballooned).
 
-**Other limits.** The female file is cut for the `v0` female rig (the default); a re-rigged female file needs its own build. Phone
-files are the same cloth with 512 maps, not KTX2; there is no lower-triangle phone mesh. "Deep squat" is not a Closet clip: the
-motion sheet uses the dunk-landing crouch. A 2048 build of both bodies takes about six minutes, not one.
+**Where it stands against the owner's bar (honest, after three passes).** A cleaner placeholder, still NOT at the bar; the art
+agent's outfits replace it. Holds now: no ring at the throat; the female yoke and strap match the male's; no saw teeth at the
+armpit; the coat follows the Creator's bulk on both bodies with buckles and pouch intact; boot folds clean; with the switch on the
+skirt hangs from its own bones and the side panel no longer balloons in the run. Still short:
+- the shirt band sits in the collar's shadow (baked occlusion about 0.10): a dark band, no longer a black slot;
+- arms overhead: a dark stepped patch stays in each armpit (the coat body under the stretched sleeve head). A hand-cut armhole and
+  weights painted in the raised pose would remove it;
+- swing, switch ON: **the thighs still come through the front panels** in large patches when a knee lifts or both knees bend (jump
+  shot gather and landing, crouch, the run's lead leg; final sheets `*-swing-6/7-*`): the capsules hold a point of the cloth off the
+  leg, but with 51 points the cloth between them is a flat board that the round thigh cuts. It is NOT ready to switch on. The
+  links also stretch in the rig far past the unit test's 8 % (measured `JOB=swingCost`: male run 36 %, female run and jump shot
+  about 185 %): the capsule push runs after the length pass and wins. Cost at 4x CPU slowdown, 51 points: median 0.8 to 2.6 ms a
+  frame, 95th percentile 3.5 to 9.7 ms (loaded box; single spikes to 80 ms), which is too much for a phone as it stands. The
+  cloth is also carried by the thigh as a stiff board in a wide stance, and the pouch (it rides the thigh, not the skirt) cuts into the panel beside it;
+  with the switch OFF (as shipped) the old faults remain: the back-side panel balloons with the trailing leg, the hem is stiff;
+- at girth 1.6 the neck stays inside the collar, but the collar opens into a wide loose ring, small skin specks show on the male's
+  shirt band, the belt's top edge and the hem band are ragged; 1.3 is clean on both bodies and on the female `rerig-v2`;
+- sleeve folds read as ribbing, the cloth is one even tone with no wear (unchanged).
+`closet.outfits` stays 0.
+
+**What a person has to do that this script cannot.** Sculpt or simulate the drape and bake it down; cut the armhole and paint the
+shoulder and armpit weights by eye in the raised-arm pose; paint the base map by hand. (Fitting the female pattern and giving
+the skirt its own bones are done above.)
+
+**Other limits.** Phone files are the same cloth with 512 maps, not KTX2; there is no lower-triangle phone mesh (not built: the
+file is at 16,426 / 16,439 of 16,500, and a decimated copy needs its own bake and a second bulk map). "Deep squat" is not a Closet
+clip: the motion sheet uses the dunk-landing crouch. A 2048 build of both bodies takes about six minutes on a loaded box, not one.
+The rig's played frames now open and close the engine's frame (`entry.ts` `tick`), so `engine.getDeltaTime()` is real there;
+before, anything reading it in the rig read 0.

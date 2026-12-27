@@ -44,7 +44,17 @@ if (!fs.existsSync(path.join(SITE, 'rig.js')) || process.env.REBUILD === '1') {
     jsx: 'automatic', define: { 'process.env.NODE_ENV': '"development"' }, tsconfig: path.join(APP, 'tsconfig.json'), logLevel: 'error', absWorkingDir: APP,
     banner: { js: 'var process = globalThis.process || { env: { NODE_ENV: "development" } };' },
     loader: { '.png': 'empty', '.jpg': 'empty', '.svg': 'empty', '.woff2': 'empty', '.glb': 'empty', '.wasm': 'empty' },
-    plugins: SCOPE ? [{ name: 'vp-scope', setup(b) { b.onLoad({ filter: /components\/library\/exercise-stage\.tsx$/ }, (a) => {
+    plugins: process.env.PLANT_NONE === '1' ? [{ name: 'plant-none', setup(b) { b.onLoad({ filter: /lib\/babylon\/anim\/FootPlanting\.ts$/ }, (a) => {
+      // PLANT_NONE=1: the stage with no foot planting at all (the layer's own dev switch, forced), the clip as authored
+      const src = fs.readFileSync(a.path, 'utf8'); const off = 'export const PLANT_OFF = ';
+      if (!src.includes(off)) throw new Error('stage-strips: PLANT_OFF moved in FootPlanting.ts');
+      return { contents: src.replace(off, 'export const PLANT_OFF = true || '), loader: 'ts' };
+    }); } }] : process.env.PLANT_DOWN === '1' ? [{ name: 'plant-down', setup(b) { b.onLoad({ filter: /lib\/babylon\/anim\/FootPlanting\.ts$/ }, (a) => {
+      // LIBRARY (2026-12-27): PLANT_DOWN=1 builds the stage with `anim.plantDownOff` on, in the BUNDLE only (use its own outDir)
+      const src = fs.readFileSync(a.path, 'utf8'); const off = 'export const PLANT_DOWN_OFF_ON = 0;';
+      if (!src.includes(off)) throw new Error('stage-strips: PLANT_DOWN_OFF_ON moved in FootPlanting.ts');
+      return { contents: src.replace(off, 'export const PLANT_DOWN_OFF_ON = 1;'), loader: 'ts' };
+    }); } }] : SCOPE ? [{ name: 'vp-scope', setup(b) { b.onLoad({ filter: /components\/library\/exercise-stage\.tsx$/ }, (a) => {
       const src = fs.readFileSync(a.path, 'utf8'); const stamp = ".felModeId = 'library';";
       if (!src.includes(stamp)) throw new Error('stage-strips: the library stamp moved in exercise-stage.tsx');
       return { contents: src.replace(stamp, `.felModeId = ${JSON.stringify(SCOPE)};`), loader: 'tsx' };
@@ -120,6 +130,8 @@ for (const clip of ['ex_squat', ...clips.filter((c) => c !== 'ex_squat')]) {
     const steps = Math.min(40, Math.max(8, Math.ceil(frames / 2)));
     const dense = [first];
     for (let k = 1; k <= steps; k++) dense.push((await at(clip, k / steps))!);
+    // DUMP=1: every sample's joints, to compare builds (the planter off, as shipped, with a knob on) pose for pose
+    if (process.env.DUMP === '1') fs.writeFileSync(path.join(OUT, `dump-${clip}.json`), JSON.stringify(dense.map((d) => d.joints)));
     const dt = frames / steps / 30;
     let slide = 0, pop = 0, popJoint = '', popAt = 0;
     const culled = new Map<string, number>();
