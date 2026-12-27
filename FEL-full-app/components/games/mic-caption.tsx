@@ -105,7 +105,7 @@ function MicSwitches({ className = 'right-3 top-[18%]', flow = false, cc = true,
       )}
       {mix && (
         // a slider keeps focus after a drag, and the arrow keys would then move it instead of the player: hand focus back on release
-        <div className="pointer-events-auto rounded-lg bg-black/75 px-3 py-2 shadow-lg" style={{ width: 240 }}
+        <div className="pointer-events-auto rounded-lg bg-fel-backdrop-75 px-3 py-2 shadow-lg" style={{ width: 240 }}
           onPointerDown={(e) => e.stopPropagation()} onPointerUp={() => { const a = document.activeElement; if (a instanceof HTMLElement) a.blur(); }}>
           <VolumeMixer buses={show.music ? ['music', 'voice', 'sfx'] : ['voice', 'sfx']} />
           {show.pbp && <PbpLevelRow />}

@@ -22,7 +22,7 @@ const twoKey = (scene: Scene, sk: Skeleton, name: string, keys: [Pose, number, b
 // ── the bench press family: one arm, arm after arm, the machine and cable presses ────────────────────────────────────
 
 /** The floor press (exercise.ts ex_floor_press's numbers): lying on the floor, the knees up, the upper arms resting on it. */
-const FLOOR_BASE = { bones: { Hips: [-88, 0, 0] as Deg3, Spine: [0, 0, 0] as Deg3, Neck: [10, 0, 0] as Deg3 }, feet: both(0.20, ANKLE, 0.46), kneePoles: bothDir(0.1, 1, 0.3), hipsY: -0.84 };
+const FLOOR_BASE = { bones: { Hips: [-88, 0, 0] as Deg3, Spine: [0, 0, 0] as Deg3, Neck: [10, 0, 0] as Deg3 }, feet: both(0.20, ANKLE + 0.02, 0.46), kneePoles: bothDir(0.1, 1, 0.3), hipsY: -0.84 };
 const FLOOR_PRESS: RepPair = { a: { ...FLOOR_BASE, hands: both(0.22, 0.70, -0.44), poles: bothDir(0.7, -0.5, 0) }, b: { ...FLOOR_BASE, hands: both(0.27, 0.30, -0.34), poles: bothDir(0.8, -0.6, 0) }, t: [0.9, 0.25, 0.8, 0.35] };
 /** the free arm on the floor out at the side, the hand flat */
 const FLOOR_FREE: Pose = { ...FLOOR_BASE, hands: { Left: [-0.42, 0.06, -0.30] }, poles: { Left: [-0.3, 1, 0] } };

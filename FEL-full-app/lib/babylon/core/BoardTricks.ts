@@ -61,6 +61,8 @@ export interface BoardTrick {
   airSec: number;
   /** A REGISTERED clip. Never invent one: a missing clip renders the body in bind pose. */
   clip: string;
+  /** boards-fun (2026-12-21): a rung only the SPECIAL meter opens (core/boardStyle). Absent = always there. */
+  special?: boolean;
 }
 
 const T = (t: Omit<BoardTrick, 'basePts'>): BoardTrick => t;

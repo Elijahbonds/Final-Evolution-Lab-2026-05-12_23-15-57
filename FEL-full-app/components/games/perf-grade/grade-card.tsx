@@ -40,17 +40,17 @@ export function PerfGradeCard({ mode, run, live, store, now = Date.now }: PerfGr
   if (!grade) return null;
   const color = letterColor(grade.letter);
   return (
-    <div data-perf-grade={grade.letter} data-perf-mode={mode} className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.04] px-[0.7em] py-[0.55em]" style={{ boxShadow: `inset 0 0 0 1px ${color}22` }}>
+    <div data-perf-grade={grade.letter} data-perf-mode={mode} className="min-w-0 rounded-2xl border border-fel-wire-10 bg-white/[0.04] px-[0.7em] py-[0.55em]" style={{ boxShadow: `inset 0 0 0 1px ${color}22` }}>
       <div className="flex min-w-0 items-center gap-[0.7em]">
         <div aria-label={`${PERF_COPY.title}: ${grade.letter}`} className="fel-heading grid h-[2.6em] w-[2.6em] shrink-0 place-items-center rounded-xl border-2 text-[1.25em] font-bold leading-none" style={{ color, borderColor: `${color}99`, background: `${color}14` }}>
           {grade.letter}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-baseline gap-[0.5em]">
-            <span className="truncate text-[0.72em] font-bold uppercase tracking-[0.2em] text-white/60">{PERF_COPY.title}</span>
-            {before && <span data-perf-last={before.letter} className="ml-auto shrink-0 text-[0.72em] text-white/55">{PERF_COPY.lastTime(before.letter)}</span>}
+            <span className="truncate text-[0.72em] font-bold uppercase tracking-[0.2em] text-fel-white-60">{PERF_COPY.title}</span>
+            {before && <span data-perf-last={before.letter} className="ml-auto shrink-0 text-[0.72em] text-fel-white-55">{PERF_COPY.lastTime(before.letter)}</span>}
           </div>
-          <p data-perf-tip className="mt-[0.15em] text-[0.88em] leading-snug text-white/85">{grade.tips[0]}</p>
+          <p data-perf-tip className="mt-[0.15em] text-[0.88em] leading-snug text-fel-white-85">{grade.tips[0]}</p>
         </div>
       </div>
       <ul className="mt-[0.45em] grid gap-[0.3em]" aria-label={PERF_COPY.behind}>
@@ -58,10 +58,10 @@ export function PerfGradeCard({ mode, run, live, store, now = Date.now }: PerfGr
           const v = Math.round((p.value ?? 0) * 100);
           return (
             <li key={p.id} data-perf-part={p.id} className="grid min-w-0 grid-cols-[minmax(0,7.5em)_1fr] items-center gap-[0.5em] text-[0.8em]">
-              <span className="truncate font-bold text-white/80">{p.label}</span>
+              <span className="truncate font-bold text-fel-white-80">{p.label}</span>
               <span className="flex min-w-0 items-center gap-[0.5em]">
-                <span className="h-[0.35em] w-[3.5em] shrink-0 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full" style={{ width: `${v}%`, background: color }} /></span>
-                <span className="min-w-0 truncate text-white/55">{p.saw}</span>
+                <span className="h-[0.35em] w-[3.5em] shrink-0 overflow-hidden rounded-full bg-fel-wash-10"><span className="block h-full rounded-full" style={{ width: `${v}%`, background: color }} /></span>
+                <span className="min-w-0 truncate text-fel-white-55">{p.saw}</span>
               </span>
             </li>
           );

@@ -123,7 +123,7 @@ describe('what the player reads', () => {
   it(`an Arena set counts its bars out of ${PERFORM_SET_BARS} and says it ends there`, () => {
     expect(performStatusLine({ bars: PERFORM_SET_BARS, bar: 3, score: 1200, combo: 4, judgement: 'GOOD' }))
       .toBe(`bar 3/${PERFORM_SET_BARS} · score 1200 · combo x4 · GOOD`);
-    expect(ARENA_SET_NOTE).toBe(`Arena set: it ends on its own after ${PERFORM_SET_BARS} bars.`);
+    expect(ARENA_SET_NOTE).toBe(`Practice Duels set: it ends on its own after ${PERFORM_SET_BARS} bars.`);
   });
 
   it('StudioMode shows the bar count from the set that scores, and the Arena note only on an Arena run', () => {

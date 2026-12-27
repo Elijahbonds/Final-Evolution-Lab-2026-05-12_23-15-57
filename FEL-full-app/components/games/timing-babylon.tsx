@@ -189,7 +189,7 @@ export function makeTimingHost(opts: TimingHostOpts) {
     const flow = typeof hud.flow === 'number' ? Number(hud.flow) : -1;
     const clock = typeof hud.clock === 'number' ? Number(hud.clock) : 0;
     return (
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
         <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
 
         {/* TV HUD (A9.13, lane/tv-hud): every readout below is drawn with the shared system (components/games/tv-hud) —
