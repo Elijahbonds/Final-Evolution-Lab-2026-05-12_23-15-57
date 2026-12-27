@@ -52,7 +52,8 @@ import { HOUSE_SET_MAX, HOUSE_SET_BARS, HOUSE_SET_NOTES } from '@/lib/babylon/mu
 import { EVENTS_PER_NIGHT } from '@/lib/babylon/core/CarnivalNight';
 import { REPEAT_NO_MULT } from '@/lib/babylon/core/ComboChain';
 import { SKATE_TRICKS, SNOW_TRICKS, SURF_TRICKS, basePts } from '@/lib/babylon/core/BoardTricks';
-import { topRung, upgradesOf } from '@/lib/babylon/core/boardTrickUps';
+import { topPlainRung, topRung, upgradesOf } from '@/lib/babylon/core/boardTrickUps';
+import { STYLE, STYLE_EVERY_MULT, bookSize } from '@/lib/babylon/core/boardStyle';   // boards-fun (2026-12-21): what the run's style multiplies a landing by
 import { WALL_RIDE, LIP, LIP_TRICKS } from '@/lib/babylon/core/WallRide';
 import { FREEFLOW } from '@/lib/babylon/core/Freeflow';
 import { GUNSLING, SLINGSHOT, STIFF, BLOCK, LANES } from '@/lib/babylon/core/KickoffReturn';
@@ -220,7 +221,8 @@ export const BIG_AIR_MAX_TURNS = 5;
  *  scoreTrick(t, landed01) — basePts × landed01², so a stuck/clean landing pays every named trick's basePts in full. The
  *  largest line is every snow air trick named in one air. */
 export function bigAirLineMax(): number {
-  return airPts(SNOW_TRICKS).reduce((a, b) => a + b, 0);   // 2026-12-16 (owner-approved): each trick at the top of its ladder; a ladder is named once an air
+  return SNOW_TRICKS.filter((t) => t.kind === 'air').map((t) => basePts(topPlainRung(t))).reduce((a, b) => a + b, 0);   // boards-fun (2026-12-21): Big Air has no SPECIAL meter, so no SPECIAL rung
+  //   // 2026-12-16 (owner-approved): each trick at the top of its ladder; a ladder is named once an air
 }
 /** The whole banked line bonus a session can post. AirSessionMode runs ONE ComboChain (scope 'air') for the session and
  *  banks it only when the session ends; the Nth link pays N× (ComboChain's multiplier is its link count), a landing is at
@@ -349,6 +351,14 @@ export const frameRoundedRate = (rate: number): number => 2 * rate;
 const maxOf = (xs: readonly number[]): number => Math.max(...xs);
 const airPts = (tricks: typeof SKATE_TRICKS): number[] => tricks.filter((t) => t.kind === 'air').map((t) => basePts(topRung(t)));   // 2026-12-16: the rung a second press reaches
 
+/** boards-fun (2026-12-21, core/boardStyle): any landing, however often thrown, pays at most STYLE_EVERY_MULT its points (a lit
+ *  SPECIAL in a fully mixed line). */
+const styled = (perEvent: number): number => Math.ceil(perEvent * STYLE_EVERY_MULT);
+/** …and a trick's FIRST landing of the run pays `firstBonus` more on top, once per trick: the book's size (plus `extra` moves no
+ *  table names), each at the biggest award and the top multiplier. */
+const styleNewFlat = (d: 'skate' | 'snow' | 'surf', perEvent: number, multCap: number, extra = 0): number =>
+  (bookSize(d) + extra) * Math.ceil(perEvent * STYLE.firstBonus * STYLE_EVERY_MULT) * multCap;
+
 /** Skate: the largest single award a link can pay in the plaza — a trick, a lip stall held to its longest, the wall, the
  *  plant, a rail's bonus, a grab held for the longest hang. */
 export function skateLinkMax(): number {
@@ -364,9 +374,9 @@ export function skateLinkMax(): number {
 export function skateBound(): number {
   const m = MIRRORED;
   return chainRunBound({
-    sec: m.skateRunSec, eventSec: SKATE_LINK_SEC, perEvent: skateLinkMax(),
+    sec: m.skateRunSec, eventSec: SKATE_LINK_SEC, perEvent: styled(skateLinkMax()),
     accrualPerSec: frameRoundedRate(Math.max(m.grindPtsPerSec, m.manualPtsPerSec, m.noseManualPtsPerSec, WALL_RIDE.ptsPerSec, LIP.ptsPerSec)),
-    flat: m.coinRunCap * m.skateCoinPts,
+    flat: m.coinRunCap * m.skateCoinPts + styleNewFlat('skate', skateLinkMax(), Math.floor(m.skateRunSec / SKATE_LINK_SEC + 1e-9) + 1),
   });
 }
 
@@ -384,8 +394,9 @@ export function surfBound(): number {
   const multCap = trickMachineMultCap(SURF_TRICKS.length + m.boardCoreTrickPts.length + m.surfGrabPts.length + m.surfFaceMovePts.length + upgradesOf('surf').length + 1);   // + NEAR MISS
   const airs = chainRunBound({
     sec: m.surfRunSec, eventSec: BOARD_EVENT_SEC,
-    perEvent: Math.max(maxOf(airPts(SURF_TRICKS)), maxOf(m.boardCoreTrickPts), maxOf(m.surfGrabPts)),
+    perEvent: styled(Math.max(maxOf(airPts(SURF_TRICKS)), maxOf(m.boardCoreTrickPts), maxOf(m.surfGrabPts))),
     multCap,
+    flat: styleNewFlat('surf', Math.max(maxOf(airPts(SURF_TRICKS)), maxOf(m.boardCoreTrickPts), maxOf(m.surfGrabPts)), multCap, m.boardCoreTrickPts.length + m.surfGrabPts.length),
   });
   const waveMoves = (Math.floor(m.surfRunSec / m.surfWaveMoveLockSec) + 1)
     * Math.ceil((Math.max(maxOf(SURF_TRICKS.filter((t) => t.kind !== 'air').map(basePts)), maxOf(m.surfFaceMovePts)) + Math.round(m.surfFlowMax / 4)) * m.surfWorthMax) * multCap;
@@ -400,9 +411,10 @@ export function snowBound(): number {
   const m = MIRRORED;
   return chainRunBound({
     sec: UNTIMED_RUN_SEC, eventSec: BOARD_EVENT_SEC,
-    perEvent: Math.max(maxOf(airPts(SNOW_TRICKS)), maxOf(m.boardCoreTrickPts), m.boardRailMax),
+    perEvent: styled(Math.max(maxOf(airPts(SNOW_TRICKS)), maxOf(m.boardCoreTrickPts), m.boardRailMax)),
     multCap: trickMachineMultCap(SNOW_TRICKS.length + upgradesOf('snow').length + m.boardCoreTrickPts.length + 1),   // + the GRIND link
-    flat: m.slalomGates * (m.slalomGatePts + m.slalomStreakMax) + m.yetiClearPts + m.snowTimeBonusMax,
+    flat: styleNewFlat('snow', Math.max(maxOf(airPts(SNOW_TRICKS)), maxOf(m.boardCoreTrickPts)), trickMachineMultCap(SNOW_TRICKS.length + upgradesOf('snow').length + m.boardCoreTrickPts.length + 1), m.boardCoreTrickPts.length)
+      + m.slalomGates * (m.slalomGatePts + m.slalomStreakMax) + m.yetiClearPts + m.snowTimeBonusMax,
   });
 }
 

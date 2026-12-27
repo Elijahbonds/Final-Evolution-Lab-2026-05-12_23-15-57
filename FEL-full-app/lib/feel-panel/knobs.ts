@@ -1828,6 +1828,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: backing off and side steps are slower than closing, and the walk starts and stops over a few frames. Off: the walk before 2026-12-17.',
   },
   {
+    id: 'boards.styleV1', label: 'Board style: trick book, SPECIAL meter, mixed lines on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Boards',
+    source: 'lib/babylon/core/boardStyle.ts BOARD_STYLE_V1',
+    hint: 'On: a trick pays more the first time it lands in a run, clean landings fill a SPECIAL meter that opens bigger tricks, and mixing spins, flips, grabs and rails pays more. Off: the scoring before 2026-12-21.',
+  },
+  {
     id: 'venue.iblEnvV1', label: 'Prefiltered .env sky light on (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venue · quality',
     source: 'lib/babylon/scene/venueQualityV1.ts VQ',
     hint: 'On: each mood lights from a prefiltered CC0 .env (public/env). Off: the procedural environment light.',
@@ -2597,7 +2602,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'hoops.madeBallClear', label: 'A dunked ball leaves the net past the player who lands under it (1) / toward the court, through him (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
     source: 'lib/babylon/hoops/madeBallWay.ts MADE_BALL_CLEAR',
-    hint: '1v1 and 3v3, only after the finger bodies hang (anim.rigExtras): turn it on together with that one. The ball falls at the same speed and drifts as fast as before, only to the other side of the ring from the nearest body. The points, the rebound and who gets the ball do not change.',
+    hint: '1v1 and 3v3: turn it on together with anim.rigExtras. After a finger body hung, the ball drifts as fast as before, only to the other side of the ring from the nearest body. After a dunk without a hang, on every body, it goes straight away from him and nearly three times as fast (2.6 m/s, was 0.9), or it falls on his arms. It falls at the same speed. The points, the rebound and who gets the ball do not change.',
+  },
+  {
+    id: 'hoops.standDunkHolds', label: 'A standing dunk keeps the ball in his hands and flies from where he stands (1) / a tap of the stick can take the ball out of them (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · big plays',
+    source: 'lib/babylon/hoops/standDunk.ts STAND_DUNK_HOLDS',
+    hint: '1v1 and 3v3. A short lean of the stick with the dunk button was also read as a jab in the squat before the flight: the ball stayed behind in the air while he went up without it, and he jumped back to where he had pressed. On: no jab while he shoots, gathers, spins or dunks, and the flight begins where he stands.',
   },
   {
     id: 'hoops.noCallAfterBasket', label: 'After a basket no foul is called until the check-up (1) / the referee could still take the ball away (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · rules',
@@ -2673,7 +2683,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Phase A3. The PRQ ring is drawn once it has a number (never an empty ring and a dash), and the Play screen six doors are an even two-column grid on a phone. Wider screens unchanged. Not a play page: the shipped value, changed by a commit.',
   },
   {
-    id: 'ui.oneStartCard', label: 'Start card: title, one start button, the rest under Options (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    id: 'ui.oneStartCard', label: 'Start card: title, one start button, the rest under Settings (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/firstRun.ts ONE_START_CARD',
     hint: 'Quality plan Q6. ON since the owner answer of 2026-12-26 (Yes, switch it on). At 1 the controls table and every picker fold under one Options button, the start button is the one cyan and the mode colour is on its title. 0 = the card as it was. Not a physics number.',
   },
@@ -3180,6 +3190,13 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.courtHeaderName', label: 'Hoops game header names the court picked: Canopy, Blossom, Orbit, Rooftop (1) / always Venice Beach Court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/courtHeader.ts COURT_HEADER_NAME',
     hint: 'Handed over by lane V. Ones, Threes, Flight Night, Prove It and Downtown are built on the court the player picked, but the header under the title always said Venice Beach Court. On: it names the picked court (Venice still reads Venice Beach Court). Every other mode unchanged. Off: as before.',
+  },
+  {
+    // quality plan phase 3 (2026-12-26): ships 0 = exactly as before; turning it on is the owner's call. It sits ABOVE lane/fel-quality-phase1's
+    // rows because that lane's test holds its own rows to the end of this group.
+    id: 'ui.inGameKit', label: 'In a game: one pause menu with the controls in one typeface, one countdown (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    source: 'lib/ui/inGameKit.ts IN_GAME_KIT',
+    hint: 'Quality plan phase 3. In Ones, Threes, Downtown and Flight Night. Pause shows Resume, Restart and Quit to games with the controls under them, nothing cut off; the countdown uses the scoreboard typeface. Other games keep their screens. Not a physics number.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
@@ -5242,6 +5259,18 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/outfits/switches.ts CLOSET_TAILORED',
     hint: 'An outfit with a tailored file (cut in Blender by scripts/avatar/outfits, docs/OUTFITS.md) is drawn from that file: real thickness, collar, belts, boots, baked cloth maps. The code-built pieces show until the file has loaded and if it does not load. Only an outfit asks for it, and outfits are behind closet.outfits. 0 = the code-built stand-in.',
   },
+  // ── the exercise library against the anatomy bar, slice 1 (owner decision card 2026-12-26; docs/LIBRARY-VS-BAR.md) ──
+  {
+    id: 'library.musclesLit', label: 'Exercise demo: the working muscles lit on your athlete while it moves (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Library · demo',
+    source: 'lib/library/musclesLit.ts LIBRARY_MUSCLES_LIT',
+    hint: 'On the Demo tab the main muscles of the exercise are lit strongly and the others softly, on the skin and on the clothes over them, with a Muscles switch and a legend that names each one. One colour (crimson), no extra draw and no texture. Zones are areas of the body, not muscle shapes. Read when an exercise opens. 0 = the demo as before: nothing is loaded or drawn for it.',
+  },
+  // ── the foot planter and a body on the floor (owner 2026-12-26: "Yes make both fixes.."; docs/LIBRARY-VS-BAR.md class D) ──
+  {
+    id: 'anim.plantDownOff', label: 'Foot plant: a kneeling or lying leg is not planted, exercise library only (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · floor',
+    source: 'lib/babylon/anim/FootPlanting.ts PLANT_DOWN_OFF_ON',
+    hint: 'With 1, on the exercise library stage a leg whose knee is on the floor holds no foot plant, so floor flows are not dragged. Game modes are not touched either way.',
+  },
   {
     id: 'ui.closetBuilderTabs', label: 'Closet builder: ten builder tabs (1) / today’s Closet tabs (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
     source: 'lib/ui/closetBuilderTabs.ts CLOSET_BUILDER_TABS',
@@ -5347,6 +5376,48 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'hoops.shotBodyFeelOn', label: 'Aligned release frame and planted feet in 1v1 and 3v3 (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
     source: 'lib/babylon/hoops/phase4Switches.ts SHOT_BODY_FEEL_ON',
     hint: '1 = aligns ball release with clip release frame and limits planted-foot slide in 1v1 and 3v3. 0 = unchanged.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'look.p5KeyLight', label: 'Phase 5 key light per time of day (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/phase5KeyLight.ts P5_KEY_LIGHT',
+    hint: 'One clear key light direction per time of day on uncovered modes. 0 = today.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'look.p5ContactGround', label: 'Phase 5 grounded contact shadows (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/visual/phase5ContactGround.ts P5_CONTACT_GROUND',
+    hint: 'Contact grounding discs under props, NPCs and ungrounded bodies. 0 = today.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'look.p5SkyHaze', label: 'Phase 5 cohesive skies and distance haze (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/phase5SkyHaze.ts P5_SKY_HAZE',
+    hint: 'Procedural dojo sky band, distance haze and procedural palms on allowed modes. 0 = today.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'look.p5CourtSurfaces', label: 'Phase 5 court and floor surfaces (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/visual/phase5CourtSurfaces.ts P5_COURT_SURFACES',
+    hint: 'Dojo planks and plaster, world surface roughness and seeded graffiti. 0 = today.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'look.p5NightArena', label: 'Phase 5 night arena lighting (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Look',
+    source: 'lib/babylon/scene/phase5NightArena.ts P5_NIGHT_ARENA',
+    hint: 'Floodlight floor pools, soft floor sheen and cyan backboard edge at night. 0 = today.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'venue.p5LivingArena', label: 'Phase 5 living arenas (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Venue',
+    source: 'lib/babylon/visual/phase5LivingArena.ts P5_LIVING_ARENA',
+    hint: 'Benches, chain-link fences, plain signage and non-blocking crowd seats on non-Venice arenas. 0 = today.',
+  },
+  // lane/fel-quality-phase5 (2026-12-25): ships 0 = exactly as before; turning it on is the owner call
+  {
+    id: 'city.p5CrossroadsDress', label: 'Phase 5 Crossroads Court dressing (0 off / 1 on)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City',
+    source: 'lib/adventure/city/phase5CrossroadsDress.ts P5_CROSSROADS_DRESS',
+    hint: 'Facade atlas, lit windows, street kit, tapered lamps and square dressing in Crossroads Court. 0 = today.',
   },
 ];
 

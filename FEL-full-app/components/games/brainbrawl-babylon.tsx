@@ -166,7 +166,7 @@ function PromptText({ text }: { text: string }) {
   return (
     <>
       <span className="block">{keep(m[1])}</span>
-      <span data-bb="prompt-aside" className="block whitespace-nowrap text-[0.85em] font-semibold text-white/75">{keep(m[2])}</span>
+      <span data-bb="prompt-aside" className="block whitespace-nowrap text-[0.85em] font-semibold text-fel-white-75">{keep(m[2])}</span>
     </>
   );
 }
@@ -267,7 +267,7 @@ export default function BrainBrawlBabylon({ onEnd }: GameProps) {
   const banner = phase === 'playing' && typeof hud.banner === 'string' ? hud.banner : '';
 
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black">
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-black">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
 
       {/* TV HUD (A9.13, lane/tv-hud): the readouts in the shared frame; the room (bubbles, pops) and the challenge card keep
@@ -335,7 +335,7 @@ export default function BrainBrawlBabylon({ onEnd }: GameProps) {
                   no, I am afrai…") */}
               <span data-bb="host-line" className="min-w-0 flex-1 whitespace-normal break-words text-center leading-tight" style={{ ...hudType('caption'), color: HOST_COLOR }}>{hostSay ? `🎙 ${hostSay}` : ''}</span>
               {/* the clock as a bar: it drains in step with the number, red in the last third */}
-              <span className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-white/10 sm:w-20">
+              <span className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-fel-wash-10 sm:w-20">
                 {clockFrac !== null && <span className="block h-full rounded-full transition-[width] duration-300 ease-linear" style={{ width: `${Math.round(clockFrac * 100)}%`, background: hudColor(clockFrac < 0.34 ? 'danger' : 'you') }} />}
               </span>
             </div>
@@ -364,7 +364,7 @@ export default function BrainBrawlBabylon({ onEnd }: GameProps) {
                         {seats.map((s) => <span key={s} className="rounded px-1 font-bold" style={{ ...hudType('caption'), background: SEAT[s], color: hudColor('ink') }}>{seatName(s)}</span>)}
                         {isAnswer && <span className="text-base font-black sm:text-xl" style={{ color: hudColor('good') }}>✓</span>}
                         {wrongPick && <span className="text-base font-black sm:text-xl" style={{ color: hudColor('danger') }}>✗</span>}
-                        {duel && !revealed && <span className="text-sm text-white/55">{o.dpad}</span>}
+                        {duel && !revealed && <span className="text-sm text-fel-white-55">{o.dpad}</span>}
                       </span>
                     </button>
                   );
@@ -414,7 +414,7 @@ export default function BrainBrawlBabylon({ onEnd }: GameProps) {
           <div className="fel-panel w-full max-w-[420px] px-5 py-3">
             <div className="grid gap-1.5">
               {hud.board.map((r, i) => (
-                <div key={r.name} className="flex items-center justify-between gap-3 rounded-lg bg-black/40 px-3 py-1.5">
+                <div key={r.name} className="flex items-center justify-between gap-3 rounded-lg bg-fel-backdrop-40 px-3 py-1.5">
                   <HudText size="value" tone={i === 0 ? 'you' : 'them'}>{r.name}</HudText>
                   <HudText size="label" alpha={0.7} className="truncate">{r.line}</HudText>
                   <ScoreValue value={r.score} size="stat" pop={false} />

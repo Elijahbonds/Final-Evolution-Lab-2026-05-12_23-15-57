@@ -1,8 +1,9 @@
 'use client';
 
-// The coach's side of a live session (COACH-LIVE, 2026-10-25). What a video-only remote session cannot give a coach,
-// beside the video: the client's pose skeleton over it, a live rep count, and the form flags the Mirror's own audits
-// raise — read on the client's phone and sent rep by rep. The coach picks the exercise, starts and stops each set,
+// The coach's side of a live session (COACH-LIVE, 2026-10-25). The coach sees the client's pose skeleton, a live rep
+// count, and the form flags the Mirror's own audits raise — read on the client's phone and sent rep by rep. That is the
+// default and it needs no video (owner, 2026-12-26). The client's camera picture is added under the skeleton only while
+// BOTH have agreed to video in this session (lib/coach/live/videoConsent.ts), and only for a verified adult client. The coach picks the exercise, starts and stops each set,
 // sends a preset cue to the client's screen, and ends the session with a summary posted to the program thread.
 //
 // Nothing is recorded. The page keeps the session in memory; End posts the summary (sets, reps, flags) and that is all.
@@ -17,6 +18,7 @@ import {
   addRep, buildSummary, flaggedReps, initialCoachSession, liveSet, pickExercise, setFlagLines, settleSet, startSet, stopSet,
   type CoachSessionState,
 } from '@/lib/coach/live/session';
+import { initialVideoConsent, videoAgreed, videoConsentStep, videoStateLine, VIDEO_WORDS, type VideoConsent, type VideoConsentEvent } from '@/lib/coach/live/videoConsent';
 import { PoseStage } from './pose-stage';
 import { MODE_WORDS, NOT_RECORDED, type LiveJoin } from './live-words';
 import { Title } from '@/components/ui/fel/title';
@@ -60,6 +62,14 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
   const [micNote, setMicNote] = useState<string | null>(null);
   const [summary, setSummary] = useState<{ text: string; posted: boolean } | null>(null);
 
+  // Video by agreement (owner, 2026-12-26): off until the coach AND the client have both said yes in this session.
+  const [consent, setConsentState] = useState<VideoConsent>(() => initialVideoConsent(join.clientVideo));
+  const consentRef = useRef(consent);
+  const applyConsent = useCallback((e: VideoConsentEvent) => {
+    consentRef.current = videoConsentStep(consentRef.current, e);
+    setConsentState(consentRef.current);
+  }, []);
+
   const link = useRef<LiveLink | null>(null);
   const sessionRef = useRef(session);
   const latest = useRef<WirePose | null>(null);
@@ -86,7 +96,14 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
       case 'hello':
         if (m.role !== 'client') return;
         setClient({ here: true, video: m.video, aspect: m.aspect ?? 3 / 4 });
+        // A client who has just joined (or joined again) has agreed to nothing yet. They are told where the coach stands.
+        applyConsent({ t: 'gone', who: 'client' });
         link.current?.sendCtl({ t: 'exercise', movement: sessionRef.current.movement });
+        link.current?.sendCtl({ t: 'video', role: 'coach', agree: consentRef.current.coach });
+        return;
+      case 'video':
+        // Only the client's own choice is taken from the client.
+        if (m.role === 'client') applyConsent({ t: 'choose', who: 'client', agree: m.agree });
         return;
       case 'pong': clock.current.pong(m.a, m.b, now); return;
       case 'rep':
@@ -100,10 +117,10 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
       case 'cue_ack':
         setCues((cs) => cs.map((c) => (c.id === m.id && c.seenMs === null ? { ...c, seenMs: Math.round(now - c.at) } : c)));
         return;
-      case 'end': setClient((c) => ({ ...c, here: false })); return;
+      case 'end': applyConsent({ t: 'gone', who: 'client' }); setClient((c) => ({ ...c, here: false })); return;
       default:
     }
-  }, [setSession]);
+  }, [setSession, applyConsent]);
 
   const onPose = useCallback((buf: ArrayBuffer, via: 'direct' | 'relay') => {
     const p = decodePose(buf);
@@ -130,12 +147,16 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
     catch { mic.current = null; setMicNote('Your microphone is off or blocked: your client cannot hear you. Cues still show on their screen.'); }
     const l = new LiveLink({
       role: 'coach', iceServers: join.iceServers, signaller: new HttpSignaller(room, signalApi),
-      local: { audio: mic.current?.getAudioTracks()[0] ?? null, video: null },
+      local: { audio: mic.current?.getAudioTracks()[0] ?? null },
       onCtl, onPose, onRemote: (s) => setRemote(s), onMode: (m) => {
         setMode(m);
-        if (m === 'direct' || m === 'relay') l.sendCtl({ t: 'hello', role: 'coach', video: false });
+        if (m === 'direct' || m === 'relay') {
+          l.sendCtl({ t: 'hello', role: 'coach', video: false });
+          l.sendCtl({ t: 'video', role: 'coach', agree: consentRef.current.coach });
+        }
       },
-      onPeer: (here) => { if (!here) setClient((c) => ({ ...c, here: false })); },
+      // The client joined, joined again or left: their yes to video is gone until they give it again.
+      onPeer: (here) => { applyConsent({ t: 'gone', who: 'client' }); if (!here) setClient((c) => ({ ...c, here: false })); },
     });
     link.current = l;
     await l.start();
@@ -219,6 +240,7 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
     }
     const sum = buildSummary(sessionRef.current);
     link.current?.sendCtl({ t: 'end' });
+    applyConsent({ t: 'end' });
     setPhase('ended');
     try {
       const r = await fetch(summaryApi, {
@@ -233,9 +255,17 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
     setTimeout(() => { link.current?.close(); mic.current?.getTracks().forEach((t) => t.stop()); }, 400);
   };
 
+  /** The coach's own yes or no to video, said on this screen, during the session. */
+  const chooseVideo = (agree: boolean) => {
+    if (!join.clientVideo) return;
+    applyConsent({ t: 'choose', who: 'coach', agree });
+    link.current?.sendCtl({ t: 'video', role: 'coach', agree });
+  };
+  const agreed = videoAgreed(consent);
   const hasVideo = !!remote?.getVideoTracks().some((t) => t.readyState === 'live');
-  const showVideo = join.clientVideo && client.video && hasVideo && mode === 'direct' && !stalled;
-  const stageLabel = showVideo ? 'Video + pose' : join.clientBand === 'teen' ? 'Pose + voice (under 18: no video)' : !join.clientVideo || !client.video ? 'Pose + voice' : mode === 'relay' ? 'Pose only (no direct connection)' : stalled ? 'Pose + voice (video paused)' : 'Pose + voice';
+  // The picture is drawn only while BOTH have agreed. A picture that arrives without that is never shown.
+  const showVideo = agreed && hasVideo && mode === 'direct' && !stalled;
+  const stageLabel = showVideo ? 'Video + pose' : join.clientBand === 'teen' ? 'Pose + voice (under 18: no video)' : !agreed ? 'Pose + voice' : mode === 'relay' ? 'Pose only (no direct connection)' : stalled ? 'Pose + voice (video paused)' : 'Pose + voice';
   const lastSet = current ?? [...session.sets].reverse()[0] ?? null;
   const flags = lastSet ? setFlagLines(lastSet) : [];
 
@@ -249,8 +279,9 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
       {phase === 'ready' && (
         <div className="fel-card space-y-3 rounded-xl p-4">
           <p className="text-sm text-fel-white-75">
-            You will see {join.clientBand === 'teen' ? 'your athlete\'s movement as a stick figure (no video for under-18s)' : 'your client\'s camera with their pose drawn over it'}, a live rep count and form flags, and you can talk.
+            You will see {join.clientBand === 'teen' ? 'your athlete\'s movement as a stick figure (no video for under-18s)' : 'your client\'s movement as a stick figure'}, a live rep count and form flags, and you can talk.
           </p>
+          {join.clientVideo && <p className="text-sm text-fel-white-60" data-live-video-lobby>{VIDEO_WORDS.lobby}</p>}
           <button type="button" data-live-start onClick={() => { void start(); }} className="rounded-xl bg-cyan-300 px-4 py-2 font-bold text-black">Start live session</button>
         </div>
       )}
@@ -264,6 +295,16 @@ export function CoachLive({ room, join, summaryApi = '/api/coach/live/summary', 
           {micNote && <p className="text-sm text-amber-200">{micNote}</p>}
           {!client.here && phase === 'live' && <p className="text-sm text-fel-white-60" data-live-waiting>Waiting for your client to join…</p>}
           <PoseStage stream={remote} showVideo={showVideo} latest={latest} flagUntil={flagUntil} aspect={client.aspect} label={stageLabel} />
+          {join.clientVideo && phase === 'live' && (
+            <div className="fel-card space-y-2 rounded-xl p-3" data-live-video-consent data-video-on={agreed ? '1' : '0'}>
+              <p className="text-sm font-semibold" data-live-video-state role="status">{videoStateLine(consent, 'coach')}</p>
+              <button type="button" data-live-video-toggle onClick={() => chooseVideo(!consent.coach)}
+                className="rounded-lg border border-fel-wire-20 px-3 py-1.5 text-sm font-bold text-fel-white-85">
+                {consent.coach ? VIDEO_WORDS.stop : VIDEO_WORDS.agree}
+              </button>
+              <p className="text-xs text-fel-white-55">{VIDEO_WORDS.hint}</p>
+            </div>
+          )}
           <div className="grid grid-cols-[auto_1fr] items-center gap-3">
             <div className="text-center">
               <div className="text-5xl font-black tabular-nums" data-rep-count>{lastSet?.reps.length ?? 0}</div>

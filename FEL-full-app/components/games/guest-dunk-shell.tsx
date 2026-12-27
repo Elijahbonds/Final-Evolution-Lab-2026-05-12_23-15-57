@@ -249,7 +249,7 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-fel-backdrop-50 px-4"
           onClick={() => setClaimOpen(false)}
           data-testid="claim-sheet"
         >
@@ -266,12 +266,12 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
               type="button"
               aria-label="Close"
               onClick={() => setClaimOpen(false)}
-              className="absolute right-3 top-3 rounded-md p-1 text-white/50 transition-colors hover:text-white"
+              className="absolute right-3 top-3 rounded-md p-1 text-fel-white-50 transition-colors hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
             <p className="fel-heading text-xl font-bold text-white">Make your athlete</p>
-            <p className="mt-1 text-xs text-white/60">
+            <p className="mt-1 text-xs text-fel-white-60">
               Create an account to save future scores, earn XP, climb the season track and challenge friends. Sign-up opens in a new tab — your contest stays right here.
             </p>
             <a
@@ -298,7 +298,7 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
 
   return (
     <div className="flex min-h-screen flex-col bg-[#050505]">
-      <header ref={headerRef} className="sticky top-0 z-40 border-b border-white/10 bg-[#050505]/85 backdrop-blur-md">
+      <header ref={headerRef} className="sticky top-0 z-40 border-b border-fel-wire-10 bg-[#050505]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-4 py-2.5">
           {/* DUNK-VISUAL-POLISH: on /try the brand is the only thing in the chrome above a live run, and it was a link
               HOME — one stray click on the header and a guest's contest is gone, with no confirm and nothing to come
@@ -349,7 +349,7 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
           {!result && (
             <Link
               href="/"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-white/25 px-3 font-mono text-[12px] text-white/75 transition-colors hover:border-white/40 hover:text-white"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-fel-wire-25 px-3 font-mono text-[12px] text-white/75 transition-colors hover:border-white/40 hover:text-white"
             >
               QUIT
             </Link>
@@ -371,12 +371,12 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
               onClick={() => setGate('local')}
               disabled={!hydrated}
               aria-busy={!hydrated}
-              className="mx-auto mt-4 block min-h-[44px] px-4 font-sans text-[14px] font-medium text-white/70 underline-offset-4 transition-colors hover:text-white hover:underline disabled:cursor-wait disabled:opacity-60"
+              className="mx-auto mt-4 block min-h-[44px] px-4 font-sans text-[14px] font-medium text-fel-white-70 underline-offset-4 transition-colors hover:text-white hover:underline disabled:cursor-wait disabled:opacity-60"
             >
               Play without saving
             </button>
             {!hydrated && (
-              <p role="status" className="mt-2 text-center font-mono text-[12px] text-white/50">Loading…</p>
+              <p role="status" className="mt-2 text-center font-mono text-[12px] text-fel-white-50">Loading…</p>
             )}
             </AgeCard>
           </div>
@@ -403,7 +403,7 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-sm"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-fel-backdrop-75 px-4 backdrop-blur-sm"
             >
               <motion.div
                 initial={{ y: 60, opacity: 0 }}
@@ -415,7 +415,7 @@ export function GuestDunkShell({ challengeCode, reviewHref = null, ageBands = fa
                 <h2 className="fel-heading mt-3 text-4xl font-bold text-white">
                   {result.headline ?? 'NICE DUNK'}
                 </h2>
-                <p className="mt-1 font-mono text-sm text-white/50">Score {result.score}</p>
+                <p className="mt-1 font-mono text-sm text-fel-white-50">Score {result.score}</p>
 
                 {challengeCode && beat !== null && (
                   <div

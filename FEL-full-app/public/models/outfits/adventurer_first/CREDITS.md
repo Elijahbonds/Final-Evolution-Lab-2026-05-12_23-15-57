@@ -8,7 +8,7 @@ chest strap, a belt pouch, fitted trousers, palm gloves and knee boots with a fo
 
 | file | what |
 |---|---|
-| adventurer_first-male.glb, adventurer_first-female.glb | the intake file and the desktop file: 1024 maps (base, normal, ORM), one skin on the body's 22 joints |
+| adventurer_first-male.glb, adventurer_first-female.glb | the intake file and the desktop file: base and normal maps 2048, ORM 1024, one skin on the body's 22 joints; also the bulk map (`_FEL_ANCHOR`) and the skirt's own swing chains (`_FEL_SWING_J`, `_FEL_SWING_W`, `felOutfit.swing`), all made by the same script from the same body mesh (docs/OUTFITS.md §9) |
 | adventurer_first-male.mobile.glb, adventurer_first-female.mobile.glb | the phone file: the same cloth, 512 maps |
 | adventurer_first-male.mask.png, adventurer_first-female.mask.png | the colour mask: R main, G second, B trim, A metal |
 
@@ -20,6 +20,6 @@ chest strap, a belt pouch, fitted trousers, palm gloves and knee boots with a fo
 | the body surface the cloth is cut from, its skin weights and its 22 joints | `public/models/candidates/fel-kit-male.glb`, `fel-kit-female.glb` (MakeHuman's base mesh, already in this repo) | MakeHuman Community | CC0 |
 
 Everything else is our own work, made by the script: the cut of every piece, the collar, yoke, cuffs, skirt panels, belt, buckles,
-strap, pouch, boots and soles, and all three maps (the weave, the quilting and the leather grain are procedural patterns baked in
+strap, pouch, boots and soles, the bulk map, the swing chains and capsules, and all three maps (the weave, the quilting and the leather grain are procedural patterns baked in
 Blender's Cycles; no photograph, scan, texture pack or font was used). The design is original: it copies no game's, film's or brand's
 outfit or character.

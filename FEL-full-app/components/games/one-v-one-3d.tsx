@@ -323,7 +323,7 @@ export default function OneVOne3D(props: GameProps) {
 
   return (
     <div
-      className="relative mx-auto w-full overflow-hidden rounded-xl border border-white/5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
+      className="relative mx-auto w-full overflow-hidden rounded-xl border border-fel-wire-5 shadow-[0_0_60px_rgba(0,229,255,0.06)]"
       style={{ aspectRatio: orient === 'portrait' ? '3 / 4' : '16 / 9', maxWidth: orient === 'portrait' ? 560 : 960, background: MAP.fogColor }}
     >
       <Canvas
@@ -348,7 +348,7 @@ export default function OneVOne3D(props: GameProps) {
           {/* Scoreboard */}
           <div className="absolute top-3 left-1/2 -translate-x-1/2 flex items-center gap-4 px-5 py-2 rounded-xl" style={{ background: 'rgba(5,5,8,0.75)', backdropFilter: 'blur(12px)', border: '1px solid rgba(0,229,255,0.2)' }}>
             <span className="text-xl font-bold text-white">YOU {hud.myScore}</span>
-            <span className="text-xs text-white/50">FIRST TO {TARGET}</span>
+            <span className="text-xs text-fel-white-50">FIRST TO {TARGET}</span>
             <span className="text-xl font-bold text-white">RIVAL {hud.aiScore}</span>
           </div>
 
@@ -358,15 +358,15 @@ export default function OneVOne3D(props: GameProps) {
               {hud.phase === 'offense-aim' && (
                 <div className="text-center">
                   <div className="text-xs text-white font-mono mb-2" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9), 0 0 8px rgba(0,0,0,0.7)' }}>TAP SPACE TO LOCK AIM</div>
-                  <div className="h-2 rounded-full bg-black/60 overflow-hidden">
+                  <div className="h-2 rounded-full bg-fel-backdrop-60 overflow-hidden">
                     <div className="h-full rounded-full transition-all" style={{ width: `${(hud.aimVal + 1) * 50}%`, background: Math.abs(hud.aimVal) < 0.35 ? '#00FF9D' : '#FF3366' }} />
                   </div>
                 </div>
               )}
               {hud.phase === 'offense-shot' && (
                 <div className="text-center">
-                  <div className="text-xs text-white/60 font-mono mb-2">TAP AT THE GOLD LINE</div>
-                  <div className="relative h-3 rounded-full bg-black/60 overflow-hidden">
+                  <div className="text-xs text-fel-white-60 font-mono mb-2">TAP AT THE GOLD LINE</div>
+                  <div className="relative h-3 rounded-full bg-fel-backdrop-60 overflow-hidden">
                     <div className="absolute h-full bg-[#00FF9D]/30" style={{ left: `${(0.75 - sweet) * 100}%`, width: `${sweet * 200}%` }} />
                     <div className="absolute h-full w-0.5 bg-[#FFD700]" style={{ left: '75%' }} />
                     <div className="h-full rounded-full bg-[#00E5FF]" style={{ width: `${hud.barVal * 100}%` }} />
@@ -387,7 +387,7 @@ export default function OneVOne3D(props: GameProps) {
                   </button>
                 ))}
               </div>
-              <div className="mt-2 h-1.5 w-48 mx-auto rounded-full bg-black/60 overflow-hidden">
+              <div className="mt-2 h-1.5 w-48 mx-auto rounded-full bg-fel-backdrop-60 overflow-hidden">
                 <div className="h-full rounded-full bg-[#FFD700]" style={{ width: `${Math.max(0, hud.defenseTimer / 1.5) * 100}%` }} />
               </div>
             </div>

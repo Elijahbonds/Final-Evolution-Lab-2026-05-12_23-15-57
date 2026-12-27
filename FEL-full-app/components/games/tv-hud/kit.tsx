@@ -1,0 +1,158 @@
+'use client';
+
+// THE IN-GAME KIT (docs/QUALITY-PLAN.md phase 3, 2026-12-26; lib/ui/inGameKit.ts for the switch and the migration list).
+//
+// The TV HUD system already had the readouts (HudPlate, HudChip, Scorebug, ScoreValue), the prompt and the toast (HudLine,
+// HudBanner, HudLowerThird), the meters and the safe frame. What every host still wrote by hand, or what was drawn somewhere
+// else in another look, is here:
+//
+//   HudTopBar     THE SCORE / CLOCK BAR. One row at the top of the HudFrame; the host fills it. Three ways to lay it out, each
+//                 the classes the hosts already used, so moving a host onto it changes no pixel:
+//                   split  (default) first child at the left edge, last at the right — the versus bar (1v1, the Dunk);
+//                   wrap   the same, and the chips wrap to a second row on a narrow phone (3v3);
+//                   stack  one centred column — the score-attack bar (3-Point: the big score and the clock).
+//                 It is the HudFrame's direct child and keeps the `absolute inset-x-0 top-0 … justify-between` shape that
+//                 app/game-surface.css moves clear of the shell's corner buttons (rule 6); a stack carries HUD_CLEAR_CORNER.
+//   HudButton     THE IN-GAME BUTTON. 48 px tall (the 44 px rule with room), the HUD's face, three weights: `primary` is the
+//                 app's one action cyan (the start card's START), `secondary` a glass button, `quiet` an outline. `hudButtonClass`
+//                 is the same look for a link.
+//   HudSheet      THE IN-GAME SHEET (pause today; any "the game is stopped, choose" screen): a scrim over the whole screen, one
+//                 card on the app's card surface, the mode's name in the mode's colour over the sheet's title — the start
+//                 card's language (owner 2026-12-26: one button colour, the mode's colour on its title).
+//   HudCountdown  THE COUNTDOWN. The number in the HUD's face; GO! in the mode's colour.
+//
+// PRESENTATION ONLY, like the rest of tv-hud: nothing here reads a mode, a rule, a timer or a feel knob. All colour is a token.
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
+import { forwardRef } from 'react';
+import { HUD_CLEAR_CORNER } from './hud-frame';
+import { HUD_TEXT_SHADOW } from './tokens';
+
+// ── The score / clock bar ────────────────────────────────────────────────────────────────────────────────────────────
+
+export type HudTopBarLayout = 'split' | 'wrap' | 'stack';
+/** Where the row's items sit against each other when one is taller (a scorebug beside a column of chips). */
+export type HudTopBarAlign = 'start' | 'center' | 'stretch';
+
+const BAR_ALIGN: Record<HudTopBarAlign, string> = { start: 'items-start', center: 'items-center', stretch: '' };
+/** The bar's own box: full width at the top of the frame, the frame's 16 px gutter and 12 px head-room. */
+export const HUD_TOP_BAR_BOX = 'inset-x-0 top-0 flex justify-between px-4 py-3';
+
+/** The class a top bar draws with. Pure, so a test can ask it. */
+export function hudTopBarClass({ layout = 'split', align = 'start', gap = false, flow = false, className = '' }: {
+  layout?: HudTopBarLayout; align?: HudTopBarAlign; gap?: boolean | 2 | 3; flow?: boolean; className?: string;
+} = {}): string {
+  if (layout === 'stack') return `absolute inset-x-0 top-3 z-20${className ? ` ${className}` : ''}`;
+  const place = flow ? 'relative' : 'absolute inset-x-0 top-0';
+  const row = layout === 'wrap' ? 'flex flex-wrap' : 'flex';
+  const gaps = layout === 'wrap' ? ' gap-x-2 gap-y-1' : gap === 3 ? ' gap-3' : gap ? ' gap-2' : '';
+  return `${place} ${row}${BAR_ALIGN[align] ? ` ${BAR_ALIGN[align]}` : ''} justify-between${gaps} px-4 py-3${className ? ` ${className}` : ''}`;
+}
+
+export function HudTopBar({ children, layout = 'split', align = 'start', gap = false, flow = false, className = '', style }: {
+  children: ReactNode;
+  layout?: HudTopBarLayout;
+  align?: HudTopBarAlign;
+  /** 8 px between the row's items (a row that can run close on a phone); 3 = 12 px (the combat and board rows). */
+  gap?: boolean | 2 | 3;
+  /** In the flow of a column the host owns (the Dunk's upright zones), instead of pinned to the frame's top. */
+  flow?: boolean;
+  className?: string;
+  /** A host's own layer order (the karate run lifts its bar over the fight band). */
+  style?: CSSProperties;
+}) {
+  return (
+    <div data-hud-top-bar={layout} {...(layout === 'stack' ? HUD_CLEAR_CORNER : {})} className={hudTopBarClass({ layout, align, gap, flow, className })} style={style}>
+      {children}
+    </div>
+  );
+}
+
+// ── The in-game button ───────────────────────────────────────────────────────────────────────────────────────────────
+
+export type HudButtonKind = 'primary' | 'secondary' | 'quiet';
+/** The shortest side of anything a thumb presses in the kit, in px (min-h-12). The rule is 44. */
+export const HUD_TAP_MIN_PX = 48;
+
+const BUTTON_BASE = 'inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-xl border px-5 font-display text-[20px] font-bold uppercase leading-none tracking-[0.06em] transition-colors disabled:opacity-50';
+const BUTTON_KIND: Record<HudButtonKind, string> = {
+  primary: 'border-fel-cyan bg-fel-cyan text-fel-bg hover:bg-fel-cyan/90',
+  secondary: 'border-fel-wire-30 bg-fel-wash-10 text-fel-text hover:bg-fel-wash-15',
+  quiet: 'border-fel-wire-20 bg-transparent text-fel-soft hover:bg-fel-wash-10',
+};
+
+/** The kit button's classes (for a link that should look like one). */
+export const hudButtonClass = (kind: HudButtonKind = 'secondary', className = ''): string =>
+  `${BUTTON_BASE} ${BUTTON_KIND[kind]}${className ? ` ${className}` : ''}`;
+
+export const HudButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { kind?: HudButtonKind }>(
+  function HudButton({ kind = 'secondary', className = '', type = 'button', children, ...rest }, ref) {
+    return <button ref={ref} type={type} data-hud-button={kind} className={hudButtonClass(kind, className)} {...rest}>{children}</button>;
+  },
+);
+
+// ── The in-game sheet ────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** On the sheet's root: app/game-surface.css lets it cover the whole screen in console view, as the READY card does. */
+export const HUD_SHEET_ATTR = 'data-hud-sheet';
+
+/**
+ * The sheet. `eyebrow` is the mode's name and `accent` the mode's colour (a CSS colour from the mode's own art; the start
+ * card's title is the same two). `aside` is a second column on a wide screen and a block under the actions on a narrow one
+ * (the pause's controls): it scrolls inside the card, so nothing is cut off and the actions never leave the screen.
+ * Upright the card starts 64 px down, under the shell's capture menu (⋯, top-left, 68 px tall, drawn over every layer); on a short
+ * sideways screen it ends 56 px up, over the shell's bottom-centre buttons. A desktop or TV keeps the 64 px at the top: the
+ * shell's buttons are along the top there (seen at 1440 x 900: with 16 px the card's edge ran under them).
+ */
+export function HudSheet({ title, eyebrow, accent, children, aside, footer, label, className = '', ...rest }: {
+  title: ReactNode;
+  eyebrow?: ReactNode;
+  accent?: string;
+  /** The actions. */
+  children: ReactNode;
+  aside?: ReactNode;
+  /** A quiet line under the actions (how a pad or the body resumes). */
+  footer?: ReactNode;
+  /** The dialog's accessible name. */
+  label: string;
+  className?: string;
+  'data-pause-sheet'?: boolean;
+}) {
+  const accentStyle: CSSProperties | undefined = accent ? { color: accent } : undefined;
+  return (
+    <div {...{ [HUD_SHEET_ATTR]: '' }} {...rest}
+      className={`absolute inset-0 z-[25] flex items-center justify-center bg-fel-backdrop-80 px-4 pb-4 pt-16 font-sans [@media(orientation:landscape)_and_(max-height:520px)]:pb-14 [@media(orientation:landscape)_and_(max-height:520px)]:pt-4 ${className}`}>
+      <div role="dialog" aria-modal="true" aria-label={label}
+        className={`flex max-h-full w-full min-h-0 flex-col gap-4 rounded-[20px] border border-fel-line bg-fel-surface p-5 text-fel-text shadow-2xl ${aside ? 'max-w-sm landscape:max-w-3xl landscape:flex-row landscape:items-stretch' : 'max-w-sm'}`}>
+        <div className="flex min-w-0 shrink-0 flex-col gap-3 landscape:w-64">
+          <div className="flex flex-col gap-1 text-center landscape:text-left">
+            {eyebrow != null && eyebrow !== '' && (
+              <p data-hud-sheet-eyebrow className="font-display text-[14px] font-bold uppercase leading-none tracking-[0.18em] text-fel-cyan" style={accentStyle}>{eyebrow}</p>
+            )}
+            <p data-hud-sheet-title className="font-display text-[36px] font-extrabold uppercase leading-none tracking-[0.01em] text-white">{title}</p>
+          </div>
+          <div className="flex flex-col items-stretch gap-2">{children}</div>
+          {footer != null && footer !== false && <div data-hud-sheet-footer className="flex flex-col items-center gap-1 text-center text-[14px] font-medium text-fel-dim landscape:items-start landscape:text-left">{footer}</div>}
+        </div>
+        {aside != null && aside !== false && (
+          <div data-hud-sheet-aside className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain [scrollbar-width:thin]">{aside}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── The countdown ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The word the countdown ends on. */
+export const COUNTDOWN_GO = 'GO!';
+
+/** The countdown's number (3, 2, 1) and GO!, re-keyed by the caller so each arrives with the card's own pop (`fel-count`). */
+export function HudCountdown({ value, accent, className = 'fel-count' }: { value: number | string | undefined; accent?: string; className?: string }) {
+  const go = value === 0 || value === undefined;
+  return (
+    <div data-hud-countdown={go ? 'go' : 'count'} className={`${className} font-display text-8xl font-extrabold tabular-nums leading-none text-white`}
+      style={{ textShadow: HUD_TEXT_SHADOW, ...(go && accent ? { color: accent } : {}) }}>
+      {go ? COUNTDOWN_GO : value}
+    </div>
+  );
+}
