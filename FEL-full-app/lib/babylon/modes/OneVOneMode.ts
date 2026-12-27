@@ -103,7 +103,7 @@ import type { AbstractMesh, TransformNode } from '@babylonjs/core';
 import { type SpawnedCharacter } from '../core/CharacterLibrary';
 import { CharacterPipeline } from '../core/characterPipeline';   // suite pass: the sanctioned spawn paths (identity for the player, roster variety for the rival)
 import { tintGarmentSlot, SLOT_KEYS, applyProportions } from '../core/playerIdentity';   // …and the rival's jersey (hoops-builder: + the drawn playing height)
-import { playFrameWorld } from '../core/playFramePoint';   // hoops-builder: the ball on a hero drawn at his playing height, read on the standard frame
+import { playBallWorld, playFrameWorld } from '../core/playFramePoint';   // hoops-builder: the ball on a hero drawn at his playing height, read on the standard frame
 import { TODAY_RUN, loadRatedTuning, ratedLog, ratedLookScale, ratedSpeedScale, ratedGreenStart, ratedGreenRelease, ratedFinishContest, ratedStealRange, ratedBlocker, ratedRelease, ratedManRead, type RatedRun } from '../hoops/ratedPlay';   // hoops-builder phase B: the hero's ratings (TODAY_TUNING in a rating-free run)
 import { neverBindPose } from '../anim/importSanitizer';
 import { installSafePlay, SPORT_CLIP } from '../anim/clipRegistry';
@@ -856,6 +856,8 @@ export const OneVOneMode: ModeDefinition = (() => {
   let foeSealing = false;                       // mirrors the brain's seal so the board can read it as real position
   let lastBumpStripAt = 0;                       // D2: one bump-strip roll per bumpStripCooldown (2500 ms at PRO/ELITE)
   const ballWorld = (): Vector3 => (heroDrawnScaled ? playFrameWorld(ball) : ball.getAbsolutePosition());   // hoops-builder: standard frame when drawn scaled
+  /** The ball as a block reads it in a dunk: where it is, or with hoops.slamReach on (a dunk drawn higher) where it would be without it, so nothing is harder to block. */
+  const dunkBall = (): Vector3 => playBallWorld(ball, heroDrawnScaled);
   // hoops-p02: the two bodies as the block test sees them (hoops/blocks): planar root, the contest jump's age, the hands up
   const meBlocker = (): Blocker => ratedBlocker({ x: me.root.position.x, z: me.root.position.z, jumpAge: myJumpAge, handsUp: meHandUp }, rated.tuning);   // hoops-builder: Defense + height reach
   const foeBlocker = (handsUp = foeHandUp, lean = false): Blocker => ({ x: foe.root.position.x, z: foe.root.position.z, jumpAge: foeBlockJumpAge, handsUp, ...(lean && aiBlockLeanM() > 0 && aiDefenderTier(runTier()) ? { leanM: aiBlockLeanM() } : {}) });   // lane/ai-defender: `lean` — his block jump at my release leans toward the ball (hoops.aiBlockLeanM)
@@ -3312,15 +3314,15 @@ export const OneVOneMode: ModeDefinition = (() => {
       // hoops-p02: in the hand read the meeting is the first frame his hand is ON the ball (hoops/blocks), or his jump coming down
       // without it (beaten); the roll stays behind hoops.blockDiceOn
       const protMeet = !protectorUp || protectorMet || swatted || resolved || k < RIM_PROTECT.meetK ? 'none'
-        : blockDiceOn() ? 'roll' : handOnBall(foeBlocker(true), ballWorld()) ? 'hit' : foeBlockJumpAge > RIM_PROTECT.jumpMaxAge ? 'miss' : 'wait';
+        : blockDiceOn() ? 'roll' : handOnBall(foeBlocker(true), dunkBall()) ? 'hit' : foeBlockJumpAge > RIM_PROTECT.jumpMaxAge ? 'miss' : 'wait';
       if (protMeet === 'roll' || protMeet === 'hit' || protMeet === 'miss') {
         protectorMet = true;
         const dist = Math.min(distXZ(foe.root.position, me.root.position), distXZ(foe.root.position, ballWorld()));
         if (protMeet === 'hit' || (protMeet === 'roll' && rimProtectorSwats({ k, jumpAge: foeBlockJumpAge, dist, set: c.contested ? c.set : true, strength01: c.contested ? c.strength01 : 0.7, roll }))) {
           swatted = true; made = false; carrying = false;
-          const at = ballWorld().clone(); releaseBall(ball);
+          const met = dunkBall().clone(), at = ballWorld().clone(); releaseBall(ball);
           const away = me.root.position.subtract(foe.root.position); away.y = 0; if (away.lengthSquared() < 1e-4) away.set(0, 0, 1); away.normalize();
-          launchLoose(at, protMeet === 'hit' ? v3(deflect(foeBlocker(true), at)) : away.scale(3.0).add(new Vector3((Math.random() - 0.5) * 2, 1.6, 0)));   // hoops-p02: where his hand hit it
+          launchLoose(at, protMeet === 'hit' ? v3(deflect(foeBlocker(true), met)) : away.scale(3.0).add(new Vector3((Math.random() - 0.5) * 2, 1.6, 0)));   // hoops-p02: where his hand hit it
           ctx.juice.hitStop(60); ctx.juice.shake(0.12, 140); ctx.feel?.impact?.(0.5); EffectsKit.burst(ctx.scene, at, 'sparks');
           SoundKit.play('impact', { pitch: 0.7, volume: 0.7 }); SoundKit.play('crowdGroan', { volume: 0.6 });
           bannerFlash(ctx, 'MET AT THE RIM — REJECTED!', 1000);
@@ -3351,12 +3353,12 @@ export const OneVOneMode: ModeDefinition = (() => {
         const handUp = foeHandUp || foeBlockJumpAge <= HAND_UP_SEC;
         const swatChance = aiBlockChance('dunk', 0, handUp, c.set, c.strength01);
         // hoops-p02: at the bump his hand has to be ON the ball (hoops/blocks); the roll behind hoops.blockDiceOn
-        const bumpHit = blockDiceOn() ? null : handOnBall(foeBlocker(handUp), ballWorld());
-        if (bumpHit !== null) console.info(`[1V1-DEF] ai swat read at the bump: ${bumpHit ? 'HIT' : 'miss'} ball y ${ballWorld().y.toFixed(2)} handUp ${handUp} (old chance ${swatChance.toFixed(2)})`);
+        const bumpHit = blockDiceOn() ? null : handOnBall(foeBlocker(handUp), dunkBall());
+        if (bumpHit !== null) console.info(`[1V1-DEF] ai swat read at the bump: ${bumpHit ? 'HIT' : 'miss'} ball y ${dunkBall().y.toFixed(2)} handUp ${handUp} (old chance ${swatChance.toFixed(2)})`);
         if (bumpHit ?? (swatChance > 0 && roll() < swatChance)) {
           swatted = true; made = false; carrying = false;   // the ball is LOOSE — an active carry re-attached it to my palm at feet-down (a 3 m warp)
-          const at = ballWorld().clone(); releaseBall(ball);
-          launchLoose(at, bumpHit ? v3(deflect(foeBlocker(true), at)) : c.dir.scale(-2.2).add(new Vector3((Math.random() - 0.5) * 2, 1.3, 0)));
+          const met = dunkBall().clone(), at = ballWorld().clone(); releaseBall(ball);
+          launchLoose(at, bumpHit ? v3(deflect(foeBlocker(true), met)) : c.dir.scale(-2.2).add(new Vector3((Math.random() - 0.5) * 2, 1.3, 0)));
           SoundKit.play('impact', { pitch: 0.7, volume: 0.6 }); SoundKit.play('crowdGroan', { volume: 0.5 });
           ctx.feel?.impact?.(0.5); ctx.juice.shake(0.1, 120);
           foeAnimTree.beat('bball_block_reach', { fadeSec: 0.06 });
@@ -4669,12 +4671,12 @@ export const OneVOneMode: ModeDefinition = (() => {
       foeReach?.set(rimReachWeight(k, DRIVE_DUNK.resolveK, swatted));   // HAND AND RIM: his too
       // the SWAT: my fresh jump inside range while he is between the takeoff and the resolve
       // hoops-p02: in the hand read, my hand ON his ball this frame (hoops/blocks), between the takeoff and the resolve
-      const mySwat = blockDiceOn() ? null : k >= SWAT_K_FROM && k <= SWAT_K_TO && handOnBall(meBlocker(), ballWorld());
+      const mySwat = blockDiceOn() ? null : k >= SWAT_K_FROM && k <= SWAT_K_TO && handOnBall(meBlocker(), dunkBall());
       if (!swatted && !resolved && (mySwat ?? jumpSwats(k, myJumpAge, Math.min(distXZ(me.root.position, foe.root.position), distXZ(me.root.position, ball.getAbsolutePosition()))))) {
         swatted = true; made = false;
-        const at = ballWorld().clone(); releaseBall(ball);
+        const met = dunkBall().clone(), at = ballWorld().clone(); releaseBall(ball);
         const away = foe.root.position.subtract(me.root.position); away.y = 0; away.normalize();
-        launchLoose(at, mySwat ? v3(deflect(meBlocker(), at)) : away.scale(-2.5).add(new Vector3((Math.random() - 0.5) * 2, 1.5, 0)));   // hoops-p02: where my hand hit it
+        launchLoose(at, mySwat ? v3(deflect(meBlocker(), met)) : away.scale(-2.5).add(new Vector3((Math.random() - 0.5) * 2, 1.5, 0)));   // hoops-p02: where my hand hit it
         swing('block'); box.blocks++;   // IMPROVE (2026-10-06) #4
         SoundKit.play('impact', { pitch: 0.7, volume: 0.6 }); SoundKit.play('crowdCheer', { volume: 0.7 });
         ctx.feel?.impact?.(0.5); ctx.juice.hitStop(50); ctx.juice.shake(0.1, 120);

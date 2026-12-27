@@ -18,14 +18,17 @@ import { armChain, reachArm, shapeReach, limitElbowSwing, forgetElbowSwing, reac
 import { boneNode } from './boneLookup';
 import { feel } from '../../feel-panel/feel';
 import { seenIron } from './seenIron';
+import { HELD_MPS, HELD_OVER_MPS } from './ballCarry';
 import { lagToward, WRIST_LAG_TAU } from '../core/DunkHands';
-import { markSlam, slamReach, SLAM_HAND_MPS, SLAM_LIFT, SLAM_REACH_TAU, SLAM_WRIST } from '../hoops/slamOver';
+import { markSlam, slamReach, type SlamPlayBall, SLAM_HAND_MPS, SLAM_LIFT, SLAM_REACH_TAU, SLAM_WRIST } from '../hoops/slamOver';
 
 export interface RimReachOpts {
   scene: Scene; skeleton: Skeleton; root: TransformNode; ball: AbstractMesh;
   rim: Vector3; ringR: number; ballR?: number;
   /** The way from the board to the court: a body never hangs on the board's side of the ring. */
   court?: Vector3;
+  /** A body that reaches for the ring only with hoops.slamReach on (the 3v3 opponents): the plays go on reading its ball where its clip has it. */
+  slamOnly?: boolean;
 }
 export interface RimReachHandle {
   /** The reach weight (0..1) for the frame about to render, and which hand carries the ball (default: the ball's parent hand, else Right). */
@@ -116,7 +119,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   // what moves the body AFTER the animations (a 1v1 / 3v3 body falls in the physics step while its flight sets the height, 8 to 13 cm by the hang): last frame's
   // move is this frame's to a millimetre or two, and the hang aims for where the hand will be drawn, not for where it is solved
   const before = new Vector3(), slip = new Vector3(); let placed = false;
-  const lag = new Vector3(), aim = new Vector3(), want = new Vector3(), reachT = new Vector3(), short = new Vector3(), cockA = new Vector3(), cockB = new Vector3(), seat = new Vector3(), cocked = Quaternion.Identity(), up0 = new Vector3(), clipHand = new Quaternion(), handWas = new Vector3(); let handAt = -9, pk = 0, short0 = 0, risen = 0;
+  const lag = new Vector3(), aim = new Vector3(), want = new Vector3(), reachT = new Vector3(), short = new Vector3(), cockA = new Vector3(), cockB = new Vector3(), seat = new Vector3(), cocked = Quaternion.Identity(), up0 = new Vector3(), clipHand = new Quaternion(), handWas = new Vector3(); let handAt = -9, pk = 0, short0 = 0, risen = 0, riseV = 0;
   /** hoops.slamReach: today's jump leaves the wrist of a straight arm under the ring. The body goes up by what the arm lacks (the hips, as the hang does it), on the hang's own clock: nothing at the take-off, all of it by the slam, gone at the landing. */
   const rise = (dt: number): void => {
     const arm = arms[side], held = !!arm && o.ball.parent === arm.hand; raise(null); if (!arm) return;
@@ -125,7 +128,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
       const len = SLAM_LIFT.straight * (Vector3.Distance(s, e) + Vector3.Distance(e, h)), off = Vector3.Distance(seatOf(arm.hand), h), flat = Math.min(len, Math.max(0, Math.hypot(s.x - o.rim.x, s.z - o.rim.z) - o.ringR));
       short0 = Math.min(SLAM_LIFT.most, Math.max(0, o.rim.y + ballR + SLAM_LIFT.over - off * Math.cos(Math.atan(SLAM_WRIST.ahead)) - Math.sqrt(len * len - flat * flat) - s.y));
     }
-    const go = short0 * holdAt(pk).up * (pk > 0.4 && pk < 0.65 && w <= 0.001 ? 0 : 1), most = SLAM_LIFT.mps * dt; risen += Math.max(-most, Math.min(most, go - risen)); if (risen > 1e-4) raise(up0.set(0, risen, 0));
+    const go = short0 * holdAt(pk).up * (pk > 0.4 && pk < 0.65 && w <= 0.001 ? 0 : 1), d = go - risen, v = Math.sign(d) * Math.min(SLAM_LIFT.mps, Math.sqrt(2 * SLAM_LIFT.ease * Math.abs(d))), turn = SLAM_LIFT.ease * dt; riseV += Math.max(-turn, Math.min(turn, v - riseV)); if (Math.abs(riseV * dt) >= Math.abs(d) && Math.abs(riseV - v) < turn) { risen = go; riseV = v; } else risen = Math.max(0, risen + riseV * dt); if (risen > 1e-4) raise(up0.set(0, risen, 0));
   };
   /** hoops.slamOver: the wrist lays back under the ball, from the clip's own hand (`clipHand`), and snaps down when it is gone. */
   const seatOf = (h: TransformNode): Vector3 => Vector3.TransformCoordinatesToRef(palmOffsetOf(o.ball, h.name, null) as Vector3, h.getWorldMatrix(), seat);   // the ball's place in this palm: it may still be on its way there
@@ -140,6 +143,22 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     } else Quaternion.SlerpToRef(cocked, Quaternion.Identity(), 1 - Math.exp(-dt / SLAM_WRIST.snap), cocked);
     cocked.multiplyToRef(clipHand, n.rotationQuaternion); n.computeWorldMatrix(true); if (o.ball.parent === n) o.ball.computeWorldMatrix(true);
   };
+  // hoops.slamReach is drawn only: where the ball would be without it, for the plays (slamOver.slamPlayBall). Today's own reach is solved on the arm first and taken off again, its ball kept to a held ball's speed.
+  const lag0 = new Vector3(), want0 = new Vector3(), play: SlamPlayBall = { frame: -9, at: new Vector3(), root: new Vector3() }, playQ = [new Quaternion(), new Quaternion(), new Quaternion()]; let lag0Live = false;
+  const todays = (dt: number): void => {
+    const arm = arms[side], other = arms[side === 'Left' ? 'Right' : 'Left']; raise(null); if (!arm || o.ball.parent !== arm.hand) { lag0Live = false; return; }
+    const ns = [arm.shoulder, arm.elbow, arm.hand]; if (ns.some((n) => !n.rotationQuaternion)) return; ns.forEach((n, i) => { playQ[i].copyFrom(n.rotationQuaternion!); n.computeWorldMatrix(true); }); o.ball.computeWorldMatrix(true);
+    if (w > 0.001 && !o.slamOnly) {
+      const sh = arm.shoulder.getAbsolutePosition(), el = arm.elbow.getAbsolutePosition(), hd = arm.hand.getAbsolutePosition(), bw = dunkBallAt(o.ball, false); if (!lag0Live) { lag0.copyFrom(hd); lag0Live = true; }
+      lagToward(lag0, rimApproachAim(bw, o.rim, o.ringR, ballR, aim), dt, WRIST_LAG_TAU, lag0); want0.copyFrom(lag0).subtractInPlace(bw); want0.scaleInPlace(Math.min(1, w)).addInPlace(hd);
+      if (other) other.shoulder.computeWorldMatrix(true); const front = bodyFrontWorld(o.skeleton, o.root), pole = reachElbowPole(sh, other ? other.shoulder.getAbsolutePosition() : sh.subtract(Vector3.Cross(Vector3.Up(), front)), want0, front), shaped = shapeReach(sh, el, hd, want0, pole, undefined, REACH_POLE_CAP * Math.min(1, w));
+      reachArm(arm, shaped.target, shaped.pole, 1); for (const n of ns) n.computeWorldMatrix(true); o.ball.computeWorldMatrix(true);
+    } else lag0Live = false;
+    const to = dunkBallAt(o.ball, false), root = o.root.getAbsolutePosition(), frame = o.scene.getFrameId();
+    if (frame - play.frame === 1) { const most = Math.max(HELD_MPS * dt, Vector3.Distance(root, play.root) + HELD_OVER_MPS * dt), far = Vector3.Distance(to, play.at); if (far > most) Vector3.LerpToRef(play.at, to, most / far, play.at); else play.at.copyFrom(to); } else play.at.copyFrom(to);
+    play.root.copyFrom(root); play.frame = frame; ((o.ball.metadata ??= {}) as { felSlamPlay?: SlamPlayBall }).felSlamPlay = play;
+    ns.forEach((n, i) => { n.rotationQuaternion!.copyFrom(playQ[i]); n.computeWorldMatrix(true); }); o.ball.computeWorldMatrix(true);
+  };
   const apply = () => {
     stamp++;
     const dt = o.scene.getEngine().getDeltaTime() / 1000; if (hanging && turning < 0 && leftMs <= RIM_TURN.lead * 1000) letGo(); if (turning >= 0) { turning += dt; w = 0; } if (fingers()) for (const [z, h] of [[arms[side], gripAt], [arms[side === 'Left' ? 'Right' : 'Left'], grip2At]] as const) (z!.hand.metadata as { felOnIron?: boolean | 'off' }).felOnIron = h ? (h.off >= 0 ? 'off' : true) : hungBy && stamp - flown <= 1 && fk < 1 && on ? 'off' : false;   // rigExtras: these fingers go to the iron, not to a ball in the ring; once it lets go ('off', to the landing) the palm does not turn back to the bar
@@ -150,7 +169,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
     const flying = stamp - flown <= 1 && fk < 1 && on; if (!flying) onRim(false); if (turning >= 0 && !flying) { turning = -1; free = carry = null; }
     placed = w > 0.001 || gk > 0 || flying; if (placed) { o.root.computeWorldMatrix(true); before.copyFrom(o.root.getAbsolutePosition()); } else slip.setAll(0);
     if ((flying || gt > 0 || gt2 > 0) && fingers()) { undo ??= []; for (const s of ['Left', 'Right'] as const) for (const n of [arms[s]!.shoulder, arms[s]!.elbow, arms[s]!.hand]) if (n.rotationQuaternion) undo.push([n, n.rotationQuaternion.clone()]); }
-    if (flying) hold(); else if (slamReach() && stamp - plainAt <= 1 && pk > 0 && pk < 1) { placed = true; rise(dt); } else risen = 0;
+    if (flying) hold(); else if (slamReach() && stamp - plainAt <= 1 && pk > 0 && pk < 1) { if (!placed) { o.root.computeWorldMatrix(true); before.copyFrom(o.root.getAbsolutePosition()); placed = true; } todays(dt); rise(dt); } else risen = riseV = 0;
     if (w <= 0.001 && gk <= 0) { if (lagLive) { if (arms.Left) forgetElbowSwing(arms.Left); if (arms.Right) forgetElbowSwing(arms.Right); } lagLive = false; lower(); return; }
     const arm = arms[side]; if (!arm) return;
     const other = arms[side === 'Left' ? 'Right' : 'Left'];
@@ -272,7 +291,7 @@ export function mountRimReach(o: RimReachOpts): RimReachHandle {
   const clean = (): void => { if (wrote && undo) raise(null); if (undo) for (const [n, q] of undo) n.rotationQuaternion?.copyFrom(q); undo = null; };
   const cleaned = o.scene.onBeforeAnimationsObservable.add(clean);
   const obs: Observer<Scene> | null = o.scene.onAfterAnimationsObservable.add(apply);
-  const drawn = o.scene.onBeforeActiveMeshesEvaluationObservable.add(() => { if (!placed) return; placed = false; o.root.computeWorldMatrix(true).getTranslationToRef(slip); slip.subtractInPlace(before); if (slip.length() > 0.3) slip.setAll(0); });
+  const drawn = o.scene.onBeforeActiveMeshesEvaluationObservable.add(() => { if (!placed) return; placed = false; o.root.computeWorldMatrix(true).getTranslationToRef(slip); slip.subtractInPlace(before); if (slip.length() > 0.3) slip.setAll(0); if (play.frame === o.scene.getFrameId()) { play.at.addInPlace(slip); play.root.addInPlace(slip); } });
   // The polish layer slows a quick turn of an arm (720 degrees a second, drawn only): right for a snap of a clip, wrong for a hand on its way to or off the bar, which it held back in it.
   // While the hands are at the iron, to the landing, the arms are drawn as they were solved: noted before that layer runs (it keeps itself last), put back before the fingers are.
   const own = [...new Set([...(hips ? [hips] : []), ...torso.Left, ...torso.Right, ...(['Left', 'Right'] as const).flatMap((s) => (arms[s] ? [arms[s]!.shoulder, arms[s]!.elbow, arms[s]!.hand] : []))])].map((n) => ({ n, q: new Quaternion() })); let mine = 0, noted = false;

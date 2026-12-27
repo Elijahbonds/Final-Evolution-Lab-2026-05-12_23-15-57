@@ -9304,3 +9304,7 @@ Two switches, for the 1v1 and the 3v3, both teams, standing and running dunks. T
 The numbers are in `lib/babylon/hoops/slamOver.ts`, all `assumption:` by replay: `SLAM_LIFT` (the body rises at most 0.35 m over today's jump; his head stays under the ring; no bone is stretched), `SLAM_REACH_TAU` 0.04 s,
 `SLAM_HAND_MPS` 20 m/s (the hand's fastest frame today is about 21), `SLAM_BALL_MPS` 16 m/s (a held ball is kept to 8.1 to 8.4 everywhere else, and in a dunk it trailed up to 65 cm behind the hand), `SLAM_WRIST` (at most 55 degrees back, down again in 0.07 s), `SLAM_LIP_PACE` 0.35 s a metre (it was 1). Make chance, points and the flight's time are not
 touched. The dunk contest has its own reach and is not touched.
+
+Since then (2026-12-27): `hoops.slamReach` is drawn only. The body stands higher, but a block in a dunk still meets the ball where it would be with the switch at 0 (`slamOver.slamPlayBall`, read as `dunkBall` in both modes), so nobody is harder to
+block. The lift is eased (`SLAM_LIFT.ease` 30 m/s², `assumption:`; it stopped dead at the top). The 3v3 opponents reach for the ring too while it is on; before, their arm only played the clip. A teammate's slam in the 3v3 has no flight of its own
+(the ball leaves his hands at the catch), so neither switch changes it.

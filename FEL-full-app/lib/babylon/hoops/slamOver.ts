@@ -4,15 +4,15 @@
 //  - From there it had to climb over the iron alone, at 1 m/s: 16 to 28 frames above the ring, with the hands long gone, before it fell through.
 // Two switches, each 0 = as it was. `hoops.slamOver`: the ball takes the lip at a slam's pace. `hoops.slamReach`: the hand is over the ring when it lets go. The reach keeps to the
 // clip's hand and only adds what is missing, the wrist lays back under the ball, and the body goes up by what the arm lacks (no bone is stretched).
-import type { AbstractMesh } from '@babylonjs/core';
+import type { AbstractMesh, Vector3 } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 
 export const SLAM_OVER = 0;
 export const slamOver = (): boolean => feel('hoops.slamOver', SLAM_OVER) >= 0.5;
 export const SLAM_REACH = 0;
 export const slamReach = (): boolean => feel('hoops.slamReach', SLAM_REACH) >= 0.5;
-/** The body's lift: at most this much over today's jump (m), how straight the arm is at the slam, how far over the iron the ball is meant to be (m), and how fast the lift may change (m/s). `assumption:` by replay. */
-export const SLAM_LIFT = { most: 0.35, straight: 0.97, over: 0.02, mps: 2 } as const;
+/** The body's lift: at most this much over today's jump (m), how straight the arm is at the slam, how far over the iron the ball is meant to be (m), how fast the lift may change (m/s) and how fast that speed may (m/s²: it stopped dead at the top). `assumption:` by replay. */
+export const SLAM_LIFT = { most: 0.35, straight: 0.97, over: 0.02, mps: 2, ease: 30 } as const;
 /** How soon the hand has what its clip is short of the ring (s): the weight's own ramp is the reach, this only rounds a change of aim. `assumption:` by replay. */
 export const SLAM_REACH_TAU = 0.04;
 /** The fastest the hand may go on its way there (m/s, the body's own rise in it): no faster than the hand of today's dunks at its fastest. By measurement. */
@@ -27,6 +27,10 @@ export const SLAM_BALL_MPS = 16;
 export function markSlam(ball: AbstractMesh): void { ((ball.metadata ??= {}) as { felSlam?: number }).felSlam = ball.getScene().getFrameId(); }
 /** What a held ball's speed limit is at least, this frame (m/s): 0 outside a slam and at hoops.slamReach 0. */
 export function slamBallMps(ball: AbstractMesh): number { const at = (ball.metadata as { felSlam?: number } | null | undefined)?.felSlam; return at !== undefined && slamReach() && ball.getScene().getFrameId() - at <= 2 ? SLAM_BALL_MPS : 0; }
+/** hoops.slamReach is drawn only. Blocks, swats and contests read the ball where today's reach would have it (the reach works that out beside the drawn one and leaves it here), so a dunk that goes higher
+ *  is no harder to block. `at`: that ball in the world as of the last draw, `root`: where the body stood then. Null outside a slam. */
+export interface SlamPlayBall { frame: number; at: Vector3; root: Vector3 }
+export function slamPlayBall(ball: AbstractMesh): SlamPlayBall | null { const p = (ball.metadata as { felSlamPlay?: SlamPlayBall } | null | undefined)?.felSlamPlay; return p && ball.parent && slamReach() && ball.getScene().getFrameId() - p.frame <= 1 ? p : null; }
 /** Seconds for each metre the ball still has to climb over the iron after it is let go. `assumption:` by measurement: 4 to 7 frames above the ring in place of 16 to 28. */
 export const SLAM_LIP_PACE = 0.35;
 export const slamLipPace = (): number => (slamOver() ? SLAM_LIP_PACE : 1);

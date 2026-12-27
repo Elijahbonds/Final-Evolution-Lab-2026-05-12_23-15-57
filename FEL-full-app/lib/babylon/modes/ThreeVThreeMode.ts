@@ -99,7 +99,7 @@ import { refuse } from '../core/Refusal';   // MECHANICS PASS: a press that cann
 import { type SpawnedCharacter } from '../core/CharacterLibrary';
 import { CharacterPipeline } from '../core/characterPipeline';   // suite pass: the sanctioned spawn paths
 import { tintGarmentSlot, SLOT_KEYS, applyProportions } from '../core/playerIdentity';   // …and the team jerseys (hoops-builder: + the drawn playing height)
-import { playFrameWorld } from '../core/playFramePoint';   // hoops-builder: the ball on a hero drawn at his playing height, read on the standard frame
+import { playBallWorld, playFrameWorld } from '../core/playFramePoint';   // hoops-builder: the ball on a hero drawn at his playing height, read on the standard frame
 import { TODAY_RUN, loadRatedTuning, ratedLog, ratedLookScale, ratedSpeedScale, ratedGreenStart, ratedGreenRelease, ratedFinishContest, ratedStealRange, ratedBlocker, ratedRelease, ratedManRead, type RatedRun } from '../hoops/ratedPlay';   // hoops-builder phase B: the hero's ratings (TODAY_TUNING in a rating-free run)
 import { neverBindPose } from '../anim/importSanitizer';
 import { installSafePlay, SPORT_CLIP } from '../anim/clipRegistry';
@@ -227,7 +227,7 @@ import { evoMomentum, evoSpeed, POWERS } from '../hoops/evolutions';   // PLAYER
 import { readPlayerIcon } from '../visual/playerIcon';
 import { netExitVelocity, netExitKindOf, netExitMph, type NetExitKind } from '../core/NetExit';   // NET EXIT (2026-09-17)
 import { flyFromHere, jabStillOn } from '../hoops/standDunk';   // lane/rig-dunk-release (hoops.standDunkHolds)
-import { slamLipPace } from '../hoops/slamOver';   // lane/hoops-p4-fix
+import { slamLipPace, slamReach } from '../hoops/slamOver';   // lane/hoops-p4-fix
 import { madeBallExit } from '../hoops/madeBallWay';   // lane/rig-bar-drop: a dunked ball passes the body under the ring (hoops.madeBallClear)
 import { SHOWTIME_FLUSH_K, SHOWTIME_GOOD_K, showtimeAsked, pickShowtime, judgeShowtime, showtimeMeterT, posterRide, SHOWTIME_FLIGHT_MS, SHOWTIME_HANG_FROM, SHOWTIME_HANG_TO, SHOWTIME_HANG_SCALE, SHOWTIME_DEADLINE_K, SHOWTIME_PCT } from '../core/ShowtimeDunk';   // SHOWTIME (2026-09-17)
 import type { ParticleSystem } from '@babylonjs/core';   // suite pass: the hot hand's shot trails (the dunk contest's ball trail, on the game)
@@ -493,6 +493,7 @@ export const ThreeVThreeMode: ModeDefinition = (() => {
   let ftLine: FreeThrowLine | null = null;   // hoops-shot-content: the free-throw line — a foul site's continuation runs after the trip
   const ftAfter = (...a: Parameters<FreeThrowLine['after']>): void => { if (ftLine) ftLine.after(...a); else a[2](); };
   let meReach: RimReachHandle | null = null;   // HAND AND RIM: the dunk's hand onto the ring
+  const foeReaches = new Map<Body, RimReachHandle>();   // hoops.slamReach: theirs too (their arm only ever played the clip). Empty with the switch off
   let meterJump = false;   // hoops-p09: the meter running is a jump shot's (the closeout on the gather reads it)
   /** lane/game-shots: the squeeze's situation for hoops/shotSelect (the 1v1's). */
   const shotSituation3 = (defenderPos: Vector3 | null, contest: number, mx: number, my: number) => ({
@@ -858,6 +859,8 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   const jumpY = (age: number): number => age === Infinity ? 0 : Math.max(0, Math.sin(Math.min(1, age / JUMP_SEC) * Math.PI) * JUMP_APEX);
   const mateArc = new ShotArc();                 // teammate / rival shots FLY (the ball used to hang at the release point)
   const ballWorld = (): Vector3 => (heroDrawnScaled ? playFrameWorld(ball) : ball.getAbsolutePosition());   // hoops-builder: standard frame when drawn scaled
+  /** The ball as a block reads it in a dunk: where it is, or with hoops.slamReach on (a dunk drawn higher) where it would be without it, so nothing is harder to block. */
+  const dunkBall = (): Vector3 => playBallWorld(ball, heroDrawnScaled);
   // hoops-p02: a body as the block test (hoops/blocks) and the contest (hoops/contest) see it
   /** lane/hoops-powers: TITAN SHELL's longer arm in the paint (0 off). */
   const evoReach = (b: Blocker): Blocker => { const add = evoC.blockAddM('me', distXZ(me.char.root.position, RIM_FLOOR)); return add > 0 ? { ...b, reachAddM: (b.reachAddM ?? 0) + add } : b; };
@@ -1448,6 +1451,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       for (const b of [me, ...mates, ...foes]) carries.set(b, mountBallCarry({ scene: ctx.scene, ball, root: b.char.root, skeleton: b.char.skeleton, hoops: true, idleStride: b === me }));
       carryList = [...carries.values()];   // #13: the carries, once (the loose-ball gate read them through a spread every frame)
       meReach?.dispose(); meReach = mountRimReach({ scene: ctx.scene, skeleton: me.char.skeleton, root: me.char.root, ball, rim: RIM, ringR: RIM_RADIUS, court: BOARD_NORMAL });
+      foeReaches.forEach((h) => h.dispose()); foeReaches.clear(); if (slamReach()) for (const b of foes) foeReaches.set(b, mountRimReach({ scene: ctx.scene, skeleton: b.char.skeleton, root: b.char.root, ball, rim: RIM, ringR: RIM_RADIUS, court: BOARD_NORMAL, slamOnly: true }));
       for (const b of [me, ...mates, ...foes]) { b.layers?.setBall(ball); b.layers?.mountHinge(); }   // HOOPS MOTION phase 3c: the hinged arm LAST, after the carries and the reach
       handSmooths.forEach((h) => h.dispose()); handSmooths.clear();
       contactReacts.forEach((h) => h.dispose()); contactReacts.clear();
@@ -2928,7 +2932,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       net?.dispose(); net = null;
       sbs?.dispose(); sbs = null; sbsBody = null;   // lane/hoops-online: the bus back to one player
       carries.forEach((c) => c.dispose()); carries.clear(); carryList = [];
-      meReach?.dispose(); meReach = null;
+      meReach?.dispose(); meReach = null; foeReaches.forEach((h) => h.dispose()); foeReaches.clear();
       aware.dispose();   // lane/h3-aware
       contactPoses?.dispose(); contactPoses = null;   // lane/hoops-round2 HOP-04
       for (const h of polishes) h.dispose(); polishes = [];   // lane/anim-polish
@@ -3297,15 +3301,15 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // hoops-p02: in the hand read the meeting is the first frame his hand is ON the ball (hoops/blocks), or his jump coming down
       // without it (beaten); the roll stays behind hoops.blockDiceOn
       const protMeet = !protector || !protectorUp || protectorMet || swatted || resolved || k < RIM_PROTECT.meetK ? 'none'
-        : blockDiceOn() ? 'roll' : handOnBall(bodyBlocker(protector, true), ballWorld()) ? 'hit' : protector.jumpAge > RIM_PROTECT.jumpMaxAge ? 'miss' : 'wait';
+        : blockDiceOn() ? 'roll' : handOnBall(bodyBlocker(protector, true), dunkBall()) ? 'hit' : protector.jumpAge > RIM_PROTECT.jumpMaxAge ? 'miss' : 'wait';
       if (protector && (protMeet === 'roll' || protMeet === 'hit' || protMeet === 'miss')) {
         protectorMet = true;
         const dist = Math.min(distXZ(protector.char.root.position, me.char.root.position), distXZ(protector.char.root.position, ball.getAbsolutePosition()));
         if (protMeet === 'hit' || (protMeet === 'roll' && rimProtectorSwats({ k, jumpAge: protector.jumpAge, dist, set: c.contested ? c.set : true, strength01: c.contested ? c.strength01 : 0.7, roll }))) {
           swatted = true; made = false; swatBy = protector;   // (no swing here: HIS block is my turnover, reported at feet-down)
-          const at = ball.getAbsolutePosition().clone(); releaseBall(ball);
+          const at = ball.getAbsolutePosition().clone(), met = slamReach() ? dunkBall().clone() : at; releaseBall(ball);
           const away = me.char.root.position.subtract(protector.char.root.position); away.y = 0; if (away.lengthSquared() < 1e-4) away.set(0, 0, 1); away.normalize();
-          ballSim.launch(at, protMeet === 'hit' ? vec3(deflect(bodyBlocker(protector, true), at)) : away.scale(3.0).add(new Vector3((Math.random() - 0.5) * 2, 1.6, 0)));   // hoops-p02: where his hand hit it
+          ballSim.launch(at, protMeet === 'hit' ? vec3(deflect(bodyBlocker(protector, true), met)) : away.scale(3.0).add(new Vector3((Math.random() - 0.5) * 2, 1.6, 0)));   // hoops-p02: where his hand hit it
           ctx.juice.hitStop(60); ctx.juice.shake(0.12, 140); ctx.feel?.impact?.(0.5); EffectsKit.burst(ctx.scene, at, 'sparks');
           SoundKit.play('impact', { pitch: 0.7, volume: 0.7 }); SoundKit.play('crowdGroan', { volume: 0.6 });
           bannerFlash(ctx, 'MET AT THE RIM — REJECTED!', 1000);
@@ -3321,12 +3325,12 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         const handUp = foeHandUp === wall || wall.jumpAge <= HAND_UP_SEC;
         const swatChance = aiBlockChance('dunk', 0, handUp, c.set, c.strength01);
         // hoops-p02: at the bump his hand has to be ON the ball (hoops/blocks); the roll behind hoops.blockDiceOn
-        const bumpHit = blockDiceOn() ? null : handOnBall(bodyBlocker(wall, handUp), ballWorld());
-        if (bumpHit !== null) console.info(`[3V3-DEF] ai swat read at the bump: ${bumpHit ? 'HIT' : 'miss'} ball y ${ballWorld().y.toFixed(2)} handUp ${handUp} (old chance ${swatChance.toFixed(2)})`);
+        const bumpHit = blockDiceOn() ? null : handOnBall(bodyBlocker(wall, handUp), dunkBall());
+        if (bumpHit !== null) console.info(`[3V3-DEF] ai swat read at the bump: ${bumpHit ? 'HIT' : 'miss'} ball y ${dunkBall().y.toFixed(2)} handUp ${handUp} (old chance ${swatChance.toFixed(2)})`);
         if (bumpHit ?? (swatChance > 0 && roll() < swatChance)) {
           swatted = true; made = false; swatBy = wall;   // (no swing here: see the protector's swat)
-          const at = ball.getAbsolutePosition().clone(); releaseBall(ball);
-          ballSim.launch(at, bumpHit ? vec3(deflect(bodyBlocker(wall, true), at)) : c.dir.scale(-2.2).add(new Vector3((Math.random() - 0.5) * 2, 1.3, 0)));
+          const at = ball.getAbsolutePosition().clone(), met = slamReach() ? dunkBall().clone() : at; releaseBall(ball);
+          ballSim.launch(at, bumpHit ? vec3(deflect(bodyBlocker(wall, true), met)) : c.dir.scale(-2.2).add(new Vector3((Math.random() - 0.5) * 2, 1.3, 0)));
           SoundKit.play('impact', { pitch: 0.7, volume: 0.6 }); SoundKit.play('crowdGroan', { volume: 0.5 });
           ctx.feel?.impact?.(0.5); ctx.juice.shake(0.1, 120);
           wall.tree.beat('bball_block_reach', { fadeSec: 0.06 });
@@ -4452,7 +4456,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       let flightMs = 0, handShift = 0, freezeMs = 0, slowMs = 0;
       // IMPROVE (2026-10-06) #4: stepped from update() (foeFlightTick), on real ms between updates — a pause holds his flight in the air
       foeFlightTick = (realMs: number): void => {
-        if (possessionToken !== tok) { foeFlightTick = null; foeDunkFlight = null; done(); return; }
+        if (possessionToken !== tok) { foeFlightTick = null; foeDunkFlight = null; foeReaches.get(shooter)?.set(0); done(); return; }
         const fdt = realMs / 1000;
         let scale = 1;
         if (freezeMs > 0) { freezeMs -= realMs; scale = 0; }
@@ -4464,13 +4468,14 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         shooter.char.root.position.y = driveDunkY(k);
         shooter.char.root.rotation.y = slewYaw(shooter.char.root.rotation.y, flightYaw(from, shooter.char.root.position, RIM) + (theirDunk.reverse ? Math.PI : 0), FACE_RIM_RATE * (theirDunk.reverse ? 2 : 1), fdt);
         foeDunkFlight = { k, made: resolved ? made && !swatted : null };
+        foeReaches.get(shooter)?.fly(k, false, false); foeReaches.get(shooter)?.set(rimReachWeight(k, DRIVE_DUNK.resolveK, swatted));   // hoops.slamReach
         // hoops-p02: in the hand read, my hand ON his ball this frame (hoops/blocks), between the takeoff and the resolve
-        const mySwat = blockDiceOn() ? null : k >= SWAT_K_FROM && k <= SWAT_K_TO && handOnBall(meBlocker(), ballWorld());
+        const mySwat = blockDiceOn() ? null : k >= SWAT_K_FROM && k <= SWAT_K_TO && handOnBall(meBlocker(), dunkBall());
         if (!swatted && !resolved && (mySwat ?? jumpSwats(k, myJumpAge, Math.min(distXZ(me.char.root.position, shooter.char.root.position), distXZ(me.char.root.position, ball.getAbsolutePosition()))))) {
           swatted = true; made = false; box.blocks++; evoBlocked('me', evoId(shooter));   // IMPROVE (2026-10-06) #9   // lane/hoops-powers
-          const at = ball.getAbsolutePosition().clone(); releaseBall(ball);
+          const at = ball.getAbsolutePosition().clone(), met = slamReach() ? dunkBall().clone() : at; releaseBall(ball);
           const away = shooter.char.root.position.subtract(me.char.root.position); away.y = 0; away.normalize();
-          ballSim.launch(at, mySwat ? vec3(deflect(meBlocker(), at)) : away.scale(-2.5).add(new Vector3((Math.random() - 0.5) * 2, 1.5, 0)));   // hoops-p02: where my hand hit it
+          ballSim.launch(at, mySwat ? vec3(deflect(meBlocker(), met)) : away.scale(-2.5).add(new Vector3((Math.random() - 0.5) * 2, 1.5, 0)));   // hoops-p02: where my hand hit it
           SoundKit.play('impact', { pitch: 0.7, volume: 0.6 }); SoundKit.play('crowdCheer', { volume: 0.7 });
           ctx.feel?.impact?.(0.5); ctx.juice.hitStop(50); ctx.juice.shake(0.1, 120);
           EffectsKit.burst(ctx.scene, at, 'sparks');
@@ -4499,7 +4504,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         }
         if (k < 1) return;
         foeFlightTick = null;   // IMPROVE (2026-10-06) #4
-        foeDunkFlight = null; driver = null;
+        foeReaches.get(shooter)?.set(0); foeDunkFlight = null; driver = null;
         shooter.tree.beat(SPORT_CLIP.dunkLandCrouch, { fadeSec: 0.08 });
         if (made && whistle.waves('foe')) { bannerFlash(ctx, 'NO BASKET', 900); console.info('[3V3-REF] no basket: the whistle came first'); done(); return; }
         if (made) {
