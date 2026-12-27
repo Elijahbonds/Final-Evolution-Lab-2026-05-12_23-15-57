@@ -1853,7 +1853,7 @@ export const OneVOneMode: ModeDefinition = (() => {
         dunkFlush.since += dt;
         // DUNK-FANATIC: the ball goes OVER the lip and DOWN through the ring (RimFlush), never carried in flat from a metre out
         // (measured: every game dunk's ball reached rim height 1.0 m in front of the ring, then slid in)
-        if (!dunkFlush.st) { dunkFlush.st = startFlush(dunkFlush.releasePos, RIM, RIM_RADIUS, 0.12, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE); ballReleaseBlender.begin('dunk', dunkFlush.releasePos, 0.72, 0.55, 0.34); }
+        if (!dunkFlush.st) { dunkFlush.st = startFlush(dunkFlush.releasePos, RIM, RIM_RADIUS, 0.12, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE, NET_EXIT_MPS[dunkFlush.kind] + NET_DROP_NUDGE); ballReleaseBlender.begin('dunk', dunkFlush.releasePos, 0.72, 0.55, 0.34); ballReleaseBlender.follow(ctx.scene, ball, [me, foe]); }
         const st = stepFlush(dunkFlush.st, RIM, RIM_RADIUS, 0.12, dt); ball.position.set(st.pos.x, st.pos.y, st.pos.z);
         ballReleaseBlender.applyToDrawnBall(dt, ball.position);
         if (st.phase === 'free') { const v = netExitVelocity(dunkFlush.kind, madeBallWayPast(RIM, [me, foe])); launchLoose(ball.position.clone(), new Vector3(v.x, v.y, v.z)); console.info(`[1V1-NET] ${dunkFlush.kind} exit ${netExitMph(dunkFlush.kind)} mph`); dunkFlush = null; }
@@ -3085,7 +3085,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     // the exact failure the rim work existed to fix. His miss now comes off the contest and the range:
     // a hand in his face or a shot past his limit is short off the front, an open look sprays.
     activeRimPlayKind = rivalVerdict.play.kind;
-    ballReleaseBlender.begin(style === 'layup' ? 'layup' : 'jumper', ball.getAbsolutePosition(), 0.6, 0.55, 0.25);
+    ballReleaseBlender.begin(style === 'layup' ? 'layup' : 'jumper', ball.getAbsolutePosition(), 0.6, 0.55, 0.25); ballReleaseBlender.follow(ctx.scene, ball, [foe]);
     arc.start(ball.getAbsolutePosition(), RIM, made, style, alteredApex(contest), rivalBank, rivalVerdict.play);   // a strong contest ALTERS the release; RIM PLAY
     console.info(`[1V1-DEF] rival release ${style} contest ${contest.toFixed(2)} handUp ${handShown} pct ${rivalShotPct(range, contest, style).toFixed(2)}${one ? ` parts d ${one.dist.toFixed(2)} h ${one.hand.toFixed(2)} j ${one.jump.toFixed(2)} c ${one.closeout.toFixed(2)} old ${rep.oldContest.toFixed(2)}` : ''}`);
     // the read at the release, before the arc lands — same as the hero's GREEN / CONTESTED tags
@@ -4014,7 +4014,7 @@ export const OneVOneMode: ModeDefinition = (() => {
     // top of whatever the timing did, which is why a contested miss comes back at you.
     carrying = false;
     activeRimPlayKind = verdict.play.kind;
-    ballReleaseBlender.begin((currentShot?.style ?? 'jumper') === 'layup' ? 'layup' : 'jumper', ball.getAbsolutePosition(), 0.6, 0.55, 0.25);
+    ballReleaseBlender.begin((currentShot?.style ?? 'jumper') === 'layup' ? 'layup' : 'jumper', ball.getAbsolutePosition(), 0.6, 0.55, 0.25); ballReleaseBlender.follow(ctx.scene, ball, [me]);
     arc.start(ball.getAbsolutePosition(), RIM, made, currentShot?.style ?? 'jumper', alteredApex(shotContest), banked, verdict.play);   // Phase 8: a bank rattles, rolls, or goes in and out like any shot — the glass is the route, not the verdict   // D3: a strong contest ALTERS the release; M12: the glass; RIM PLAY (a bank keeps its glass leg)
     // O2: the shot is up — the rival SEALS me (the box-out between me and the rim, his chest on me) until the ball comes down
     if (foeStunSec === 0 && !foeFloored && distXZ(foe.root.position, RIM_FLOOR) < BOX_OUT_RANGE) { foeBrain?.boxOut(me.root.position); foeSealing = true; console.info('[1V1-OFF] box out (the rival seals me)'); }

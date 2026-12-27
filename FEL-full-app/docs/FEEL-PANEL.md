@@ -9230,3 +9230,15 @@ a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 
 
 Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, in both: the hands come off over the top of the bar 0.05 s before he drops. Numbers by eye: `RIM_TURN` and `RIM_GRIP` in
 `lib/babylon/anim/rimReach.ts`. `hoops.dunkNoTurn` stays 0 for good: the owner saw both on 2026-12-26 and liked the turn better.
+
+## hoops-p4-fix: two faults in hoops phase 4 (lane/hoops-p4-fix, 2026-12-27)
+
+No new knob, and nothing changes while these two stay at 0.
+
+| knob | ships | what changed at 1 |
+|---|---|---|
+| `hoops.handChangeSmoothOn` | 0 (as before) | A crossing starts from the arms as they are drawn. It started from the end of the crossing before: 55 degrees in one frame in a bench test, now 25 at most. When a crossing ends, the arms are followed home instead of let go |
+| `hoops.shotBodyFeelOn` | 0 (as before) | The foot hold moves the whole drawn body with its bones and the ball in the hand; it moved one mesh, the face of a finished player. The ball held after a release stays in the hand; it stood in the air and the hand went 10 cm into it in a jump shot |
+
+Not changed, for whoever switches `hoops.shotBodyFeelOn` on: the foot hold slows the body for one frame only. A body that strides on at 7 cm a frame is drawn 5.5 cm back and then moves at 7 cm a frame again, and it comes
+forward those 5.5 cm in one frame when the foot lifts.
