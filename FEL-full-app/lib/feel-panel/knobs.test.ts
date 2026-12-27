@@ -1488,4 +1488,23 @@ describe('the feel knob catalogue', () => {
     expect(ids.indexOf('train.groupRotateSec')).toBe(ids.indexOf('train.groupSessions') + 3);
     expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
   });
+
+  it('three more courts (owner 2026-12-26/27): the three switches ship 1, the partner skin ships 0, each beside its constant, in their own block after the foot planter', () => {
+    const block = FEEL_KNOBS.filter((x) => x.group === 'Courts · three more');
+    expect(block.map((x) => [x.id, x.def, x.min, x.max, x.step])).toEqual([
+      ['court.recGym', 1, 0, 1, 1], ['court.lotCourt', 1, 0, 1, 1], ['court.nightRun', 1, 0, 1, 1],
+      ['court.setPeople', 1, 0, 1.5, 0.25], ['court.phoneLights', 1, 0, 1, 1], ['court.lotPartnerSkin', 0, 0, 1, 1],
+    ]);
+    for (const k of block) {
+      expect(k.label).not.toMatch(/['"&<>]/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+    const ids = FEEL_KNOBS.map((x) => x.id);
+    // (2026-12-27, joined with the release line and the group sessions block: was `toBe(ids.indexOf('anim.plantDownOff') + 1)`.
+    // The release line's blocks and the group sessions block now sit between; the courts block comes after group sessions.)
+    expect(ids.indexOf('court.recGym')).toBeGreaterThan(ids.indexOf('train.groupRotateSec'));
+    expect(ids.slice(ids.indexOf('court.recGym'), ids.indexOf('court.recGym') + 6)).toEqual(block.map((x) => x.id));
+    expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
+  });
 });
