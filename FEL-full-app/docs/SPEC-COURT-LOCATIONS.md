@@ -163,21 +163,30 @@ the control.
 | Mode | Court | Draws | Active meshes | Texture MB (GPU) | Budget (draws / meshes / MB) |
 |---|---|---|---|---|---|
 | 1v1 | Venice (control) | 88 | 47 | 136 | 126 / 69 / 156 |
-| 1v1 | Rec Gym | 64 | 23 | 60 | |
-| 1v1 | Lot Court | 66 | 25 | 61 | |
-| 1v1 | Night Run | 70 | 27 | 60 | |
-| 3v3 | Venice (control) | 181 | 71 | 147 | 208 / 98 / 174 |
-| 3v3 | Night Run | 167 | 49 | 100 | |
+| 1v1 | Rec Gym | 64 | 23 | 60 | 126 / 69 / 156 |
+| 1v1 | Lot Court | 66 | 25 | 61 | 126 / 69 / 156 |
+| 1v1 | Night Run | 70 | 27 | 60 | 126 / 69 / 156 |
+| 3v3 | Venice (control) | 186 | 72 | 172 | 208 / 98 / 174 |
+| 3v3 | Rec Gym | 166 | 48 | 100 | 208 / 98 / 174 |
+| 3v3 | Lot Court | 166 | 48 | 100 | 208 / 98 / 174 |
+| 3v3 | Night Run | 167 | 49 | 100 | 208 / 98 / 174 |
+| Dunk | Rec Gym | 53 | 28 | 87 | 155 / 81 / 220 |
+| Dunk | Lot Court | 55 | 29 | 87 | 155 / 81 / 220 |
+| Dunk | Night Run | 56 | 30 | 87 | 155 / 81 / 220 |
+| Dunk Duel | Rec Gym | 69 | 34 | 64 | 172 / 100 / 219 |
+| Dunk Duel | Lot Court | 70 | 35 | 64 | 172 / 100 / 219 |
+| Dunk Duel | Night Run | 70 | 35 | 64 | 172 / 100 / 219 |
+| 3-Point | Rec Gym | 122 | 46 | 107 | 264 / 103 / 173 |
+| 3-Point | Lot Court | 127 | 50 | 107 | 264 / 103 / 173 |
+| 3-Point | Night Run | 125 | 49 | 107 | 264 / 103 / 173 |
 
-Every measured row is under its mode's budget and under Venice: a location drops the scanned boardwalk, and a whole set is
-three draws. The Lot Court and Rec Gym in 3v3, and all three in Dunk, Dunk Duel and 3-Point, were NOT measured by the
-budget probe: the shared box timed the probe out (its evaluate limit is 120 s) on every try. The picture probe's own count
-of one frozen frame is the stand-in: 3v3 151 to 169 draws and 43 to 51 active meshes on all three courts; Dunk 44 to 72
-draws and 21 to 32 active meshes on all three (budget 155 / 81). `mobileBudget.json` is not changed: it stays Venice's row.
+Every row is under its mode's budget, and in 1v1 and 3v3 under Venice run the same day: a location drops the scanned
+boardwalk, and a whole set is three draws. Venice was the control for 1v1 and 3v3 only.
+`mobileBudget.json` is not changed: it stays Venice's row.
 
 **Black-screen check** (`RenderWatchdog`, black is luma 8 or less of 255, three strikes). The Night Run's lowest reading by
 the game's own watchdog was 40.8 (3v3, phone landscape, the opening fly-in); in play 50 to 68 on a phone, 52 to 54 on a
-desktop. No strike on any of the 21 loads. The threshold and the `darkBackdrop` list are not changed.
+desktop. No strike on any load. The threshold and the `darkBackdrop` list are not changed.
 
 **HUD over the court** (`scripts/probes/courts-three/hud.mts`: the kit's own sum, the HUD plate over the brightest 32-px
 cell under where the HUD sits; the kit is not edited). AA is 4.5, large text 3.

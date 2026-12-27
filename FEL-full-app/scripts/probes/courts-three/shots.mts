@@ -111,7 +111,7 @@ for (const place of (process.env.LOCATIONS ?? 'recgym,lot,nightrun').split(','))
     p.on('pageerror', (e) => { said.push('pageerror ' + e.message.slice(0, 200)); console.log(`  [${name}] pageerror ${e.message.slice(0, 200)}`); });
     await p.goto(`${process.env.PAGE}?mode=${MODE}&location=${place}&perf=off&seed=7&feel=${encodeURIComponent(process.env.FEEL ?? '{}')}`, { waitUntil: 'domcontentloaded' });
     let crashed = false; p.on('crash', () => { crashed = true; console.log(`  [${name}] the page crashed (a shared box out of memory?)`); });
-    const ev = (js: string): Promise<unknown> => Promise.race([p.evaluate(js), new Promise((_, rej) => setTimeout(() => rej(new Error(crashed ? 'page crashed' : 'evaluate timed out')), 180000))]);
+    const ev = (js: string): Promise<unknown> => Promise.race([p.evaluate(js), new Promise((_, rej) => setTimeout(() => rej(new Error(crashed ? 'page crashed' : 'evaluate timed out')), 1200000))]);
     const until = async (js: string, ms: number, what: string): Promise<void> => { for (const end = Date.now() + ms; !(await ev(js));) { if (crashed) throw new Error('page crashed'); if (Date.now() > end) throw new Error(what + ' (phase ' + await p.evaluate('window.__phase + " g " + window.__g') + ')'); await new Promise((q) => setTimeout(q, 400)); } };
     const all: Record<string, Record<string, unknown>> = {};
     const take = async (shape: string, stop: string, close: boolean): Promise<void> => {
