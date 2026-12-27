@@ -67,7 +67,9 @@ describe('fel quality phase 2 face morphs', () => {
         expect(kitOfFaceMorphCopy(copy)).toBe(u);
         expect(kitBodyOf(copy)).toBe(sex);
       }
-      expect(demoBodyUrl(sex === 'male' ? 'kit-male' : 'kit-female', 'mobile')).toBe(KIT_BODY_MOBILE_URL[sex].replace(/\.glb$/, '.face.glb'));
+      const id = sex === 'male' ? 'kit-male' : 'kit-female' as const;
+      expect(demoBodyUrl(id, 'mobile')).toBe(KIT_BODY_MOBILE_URL[sex]);   // lane/art-on: a phone loads the copy only for a look with a face feature (ui.phoneFullBodies 0)
+      setFeelOverride('ui.phoneFullBodies', 1); expect(demoBodyUrl(id, 'mobile')).toBe(KIT_BODY_MOBILE_URL[sex].replace(/\.glb$/, '.face.glb')); setFeelOverride('ui.phoneFullBodies', 0);
     }
     expect(faceMorphBodyUrl('/models/coach/fel-elijah-coach.prep2.glb')).toBe('/models/coach/fel-elijah-coach.prep2.glb');
     expect(faceMorphBodyUrl('/models/candidates/fel-kit-male.lod1.glb')).toBe(KIT_BODY_MOBILE_URL.male.replace(/\.glb$/, '.face.glb'));
