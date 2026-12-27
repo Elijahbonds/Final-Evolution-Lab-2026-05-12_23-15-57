@@ -2,11 +2,16 @@
 //  - The reach pulled the ball hand toward a point that trailed it: it started where the hand had been and followed the ring at its own pace, while the body rose under it. So
 //    at full weight the hand hung back behind its own clip, and the ball was let go some 35 cm under the ring and 40 cm out from its middle, with the clip's own hand at the iron.
 //  - From there it had to climb over the iron alone, at 1 m/s: 16 to 28 frames above the ring, with the hands long gone, before it fell through.
-// On, the reach keeps to the clip's hand and only adds what is missing to the ring, and the ball takes the lip at a slam's pace. `hoops.slamOver` 0 = as it was.
+// Two switches, each 0 = as it was. `hoops.slamOver`: the ball takes the lip at a slam's pace. `hoops.slamReach`: the hand is over the ring when it lets go. The reach keeps to the
+// clip's hand and only adds what is missing, the wrist lays back under the ball, and the body goes up by what the arm lacks (no bone is stretched).
 import { feel } from '../../feel-panel/feel';
 
 export const SLAM_OVER = 0;
 export const slamOver = (): boolean => feel('hoops.slamOver', SLAM_OVER) >= 0.5;
+export const SLAM_REACH = 0;
+export const slamReach = (): boolean => feel('hoops.slamReach', SLAM_REACH) >= 0.5;
+/** The body's lift: at most this much over today's jump (m), how straight the arm is at the slam, how far over the iron the ball is meant to be (m), and how fast the lift may change (m/s). `assumption:` by replay. */
+export const SLAM_LIFT = { most: 0.35, straight: 0.97, over: 0.02, mps: 2 } as const;
 /** How soon the hand has what its clip is short of the ring (s): the weight's own ramp is the reach, this only rounds a change of aim. `assumption:` by replay. */
 export const SLAM_REACH_TAU = 0.04;
 /** The fastest the hand may go on its way there (m/s, the body's own rise in it): no faster than the hand of today's dunks at its fastest. By measurement. */

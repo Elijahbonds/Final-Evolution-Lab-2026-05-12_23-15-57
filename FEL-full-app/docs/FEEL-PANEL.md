@@ -9294,9 +9294,13 @@ forward those 5.5 cm in one frame when the foot lifts.
 
 ## hoops-p4-fix: a dunk's ball goes over the ring with the hand (lane/hoops-p4-fix, 2026-12-27)
 
+Two switches, for the 1v1 and the 3v3, both teams, standing and running dunks. They wait for the owner's eye on the film.
+
 | knob | ships | what it does |
 |---|---|---|
-| `hoops.slamOver` | 0 | 1v1 and 3v3, both teams' made dunks, every body without a two-hand hang. 1 = the hand reaches the ring in time and the ball goes over the lip and down at once. 0 = as today: the arm trails behind its own clip, lets the ball go about 35 cm under the ring, and the ball climbs over the iron alone and sits there for 16 to 28 frames (about a third of a second) |
+| `hoops.slamReach` | 0 | 1 = the hand brings the ball over the ring: the reach arrives with the dunk, the wrist lays back under the ball, and the body goes up by what the arm lacks. 0 = as today: the arm trails behind its own clip and lets go with the wrist 17 to 44 cm under the ring (six recorded flights). At 1 the same six let go with the wrist 0 to 9 cm under it, the ball over it. Not for a hang by both hands, which has its own way up |
+| `hoops.slamOver` | 0 | 1 = after the let-go the ball goes straight through. 0 = as today: it sits above the ring for 16 to 28 frames (about a third of a second) |
 
-The numbers are in `lib/babylon/hoops/slamOver.ts`, all `assumption:` by replay: `SLAM_REACH_TAU` 0.04 s, `SLAM_HAND_MPS` 20 m/s (the hand's fastest frame today is about 21), `SLAM_WRIST` (the wrist lays
-back at most 55 degrees under the ball and snaps down in 0.07 s), `SLAM_LIP_PACE` 0.35 s a metre (it was 1). Make chance, points and the flight's time and height are not touched. The dunk contest has its own reach and is not touched.
+The numbers are in `lib/babylon/hoops/slamOver.ts`, all `assumption:` by replay: `SLAM_LIFT` (the body rises at most 0.35 m over today's jump; his head stays under the ring; no bone is stretched), `SLAM_REACH_TAU` 0.04 s,
+`SLAM_HAND_MPS` 20 m/s (the hand's fastest frame today is about 21), `SLAM_WRIST` (at most 55 degrees back, down again in 0.07 s), `SLAM_LIP_PACE` 0.35 s a metre (it was 1). Make chance, points and the flight's time are not
+touched. The dunk contest has its own reach and is not touched.
