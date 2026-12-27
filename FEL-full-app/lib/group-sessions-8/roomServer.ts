@@ -84,6 +84,8 @@ async function resolveEnrollment(db: RoomDb, slotKey: string, userId: string): P
   const gRows = await db.$queryRawUnsafe<Row[]>(ROOM_SQL.groupBySlot, slotKey, groupId);
   const g = gRows[0];
   if (!g) return null;
+  // N-1: enforce sessionMode === 'online' so in-person groups never open online rooms
+  if (str(g.sessionMode) !== 'online') return null;
   const ownerId = str(g.ownerId);
   const trainerUserId = str(g.trainerUserId);
   const startsAt = g.startsAt ? new Date(String(g.startsAt)) : null;
@@ -195,6 +197,11 @@ export async function postLobby(
     if (g.enrollment.role !== 'coach') {
       return ok(403, { error: 'coach_only' });
     }
+    // N-4: ended is terminal — disallow reviving or mutating an ended room
+    const curRoom = await db.$queryRawUnsafe<Row[]>(ROOM_SQL.roomState, slotKey);
+    if (curRoom[0]?.state === 'ended') {
+      return ok(409, { error: 'room_ended' });
+    }
     if (action === 'open' || action === 'start' || action === 'end') {
       const nextState: RoomState = action === 'open' ? 'lobby' : action === 'start' ? 'live' : 'ended';
       await db.$executeRawUnsafe(
@@ -224,7 +231,12 @@ export async function postLobby(
         // Broadcast bye to remaining active peers so they close the removed peer's connection (C-1)
         const active = await tx.$queryRawUnsafe<Row[]>(ROOM_SQL.activePeers, slotKey, new Date(now.getTime() - PEER_ACTIVE_WINDOW_MS));
         const coachPeer = active.find((p) => str(p.userId) === userId);
-        const fromId = coachPeer ? str(coachPeer.peerId) : 'coach';
+        let fromId = coachPeer ? str(coachPeer.peerId) : '';
+        if (!fromId) {
+          const prevCoach = await tx.$queryRawUnsafe<Row[]>(ROOM_SQL.peerByUser, slotKey, userId!);
+          fromId = prevCoach[0]?.peerId ? str(prevCoach[0].peerId) : randomUUID();
+          await tx.$executeRawUnsafe(ROOM_SQL.upsertPeerJoin, fromId, slotKey, userId!, 'coach', now);
+        }
         const expiresAt = new Date(now.getTime() + SIGNAL_TTL_MS);
         const payload = JSON.stringify({ type: 'peer_removed', removedPeerId: targetPeerId });
         for (const peer of active) {
@@ -278,10 +290,14 @@ export async function joinRoom(
         active.filter((p) => str(p.role) === 'athlete' && str(p.userId) !== userId).map((p) => str(p.userId)),
       );
       if (otherAthletes.size >= ONLINE_MAX_ATHLETES) {
-        return { ok: false as const };
+        return { ok: false as const, reason: 'full' as const };
       }
     }
     const prev = await tx.$queryRawUnsafe<Row[]>(ROOM_SQL.peerByUser, slotKey, userId!);
+    // N-2: re-check removedAt inside the advisory-locked transaction to eliminate join-vs-remove races
+    if (prev[0]?.removedAt) {
+      return { ok: false as const, reason: 'removed' as const };
+    }
     const oldPeerId = prev[0]?.peerId ? str(prev[0].peerId) : null;
     await tx.$executeRawUnsafe(ROOM_SQL.upsertPeerJoin, freshPeerId, slotKey, userId!, g.enrollment.role, now);
     if (oldPeerId && oldPeerId !== freshPeerId) {
@@ -291,7 +307,7 @@ export async function joinRoom(
     return { ok: true as const, peers: after };
   });
 
-  if (!joined.ok) return ok(409, { error: 'room_full' });
+  if (!joined.ok) return joined.reason === 'removed' ? ok(403, { error: 'removed_from_room' }) : ok(409, { error: 'room_full' });
 
   const names = await displayNames(db, joined.peers.map((p) => str(p.userId)));
   const coachPeer = joined.peers.find((p) => str(p.role) === 'coach');
@@ -333,15 +349,31 @@ export async function postSignal(
   const g = await guardCommon(db, userId, slotKey, now, env);
   if (!g.ok) return g.res;
 
+  // N-3: require non-empty peerId on POST /api/group-sessions/signal
+  if (!claimedPeerId) return ok(400, { error: 'peer_id_required' });
+
   const stateRows = await db.$queryRawUnsafe<Row[]>(ROOM_SQL.roomState, slotKey);
-  if (stateRows[0]?.state === 'ended') return ok(409, { error: 'room_ended' });
+  const currentRoomState = (stateRows[0]?.state ? str(stateRows[0].state) : 'scheduled') as RoomState;
+  if (currentRoomState === 'ended') return ok(409, { error: 'room_ended' });
+  // N-3: reject signaling while room is still scheduled
+  if (currentRoomState === 'scheduled') return ok(409, { error: 'room_not_open' });
 
   if (!ALLOWED_SIGNAL_KINDS.includes(kind as SignalKind)) {
     return ok(400, { error: 'invalid_signal_kind' });
   }
-  // C-2: coach control signals ('state') rejected unless sender is coach
+  // C-2 & B-3: coach control signals ('state') and peer-removal 'bye' payloads rejected unless sender is coach
   if (kind === 'state' && g.enrollment.role !== 'coach') {
     return ok(403, { error: 'coach_only_signal' });
+  }
+  if (kind === 'bye' && g.enrollment.role !== 'coach') {
+    try {
+      const parsedBye = JSON.parse(payload) as Record<string, unknown>;
+      if (parsedBye && (typeof parsedBye.removedPeerId === 'string' || parsedBye.type === 'peer_removed')) {
+        return ok(403, { error: 'coach_only_signal' });
+      }
+    } catch {
+      return ok(400, { error: 'invalid_signal_payload' });
+    }
   }
   if (!toPeerId) return ok(400, { error: 'target_peer_required' });
   if (Buffer.byteLength(payload, 'utf8') > MAX_SIGNAL_PAYLOAD_BYTES) {
@@ -418,7 +450,10 @@ export async function getSignals(
   const age = await adultOnly(db, userId, now);
   if (!age.ok) return ok(age.status, { error: age.error, message: age.message });
 
-  // C-4: re-check live enrollment; if seat was cancelled/refunded mid-session, drop peer and tell others to close (bye)
+  // N-3: require peerId on GET /api/group-sessions/signal
+  if (!claimedPeerId || !claimedPeerId.trim()) return ok(400, { error: 'peer_id_required' });
+
+  // B-4 (C-4): re-check live enrollment; if seat was cancelled/refunded mid-session, drop peer AND broadcast bye to remaining peers
   const enrollment = await resolveEnrollment(db, slotKey, userId);
   if (!enrollment) {
     const existing = await db.$queryRawUnsafe<Row[]>(ROOM_SQL.peerByUser, slotKey, userId);
@@ -426,6 +461,16 @@ export async function getSignals(
       const pid = str(existing[0].peerId);
       await db.$executeRawUnsafe(ROOM_SQL.markPeerLeft, slotKey, pid, now);
       await db.$executeRawUnsafe(ROOM_SQL.deletePeerSignals, slotKey, pid);
+      const active = await db.$queryRawUnsafe<Row[]>(ROOM_SQL.activePeers, slotKey, new Date(now.getTime() - PEER_ACTIVE_WINDOW_MS));
+      const coachPeer = active.find((p) => str(p.role) === 'coach');
+      const fromId = coachPeer ? str(coachPeer.peerId) : pid;
+      const expiresAt = new Date(now.getTime() + SIGNAL_TTL_MS);
+      const byePayload = JSON.stringify({ type: 'seat_revoked', removedPeerId: pid });
+      for (const peer of active) {
+        const targetId = str(peer.peerId);
+        if (targetId === pid || targetId === fromId) continue;
+        await db.$executeRawUnsafe(ROOM_SQL.insertSignal, slotKey, fromId, targetId, 'bye', byePayload, now, expiresAt);
+      }
     }
     return ok(404, { error: 'not_found' });
   }

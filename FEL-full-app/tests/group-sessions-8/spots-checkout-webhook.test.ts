@@ -157,7 +157,7 @@ describe('T-GRP8-06, T-GRP8-07, T-GRP8-08 / C-8 & C-9: Single checkout per hold 
 
   it('T-GRP8-06 & C-8: returns existing checkout if already started, refuses short hold window, and uses server package id', async () => {
     const startSpy = vi.fn(async () => ({ ok: true as const, checkoutSessionId: 'cs_1', url: 'https://checkout.stripe.com/cs_1', saleId: 'sale_1' }));
-    const launcher: SpotCheckoutLauncher = { start: startSpy };
+    const launcher: SpotCheckoutLauncher = { start: startSpy, existingUrl: async (id) => `https://checkout.stripe.com/c/pay/${id}` };
 
     const passRow = {
       id: 'pass_1',
@@ -182,6 +182,7 @@ describe('T-GRP8-06, T-GRP8-07, T-GRP8-08 / C-8 & C-9: Single checkout per hold 
         passRow.saleId = String(args[2]);
         return 1;
       }) as SpotCheckoutDb['$executeRawUnsafe'],
+      $transaction: async <T>(fn: (tx: SpotCheckoutDb) => Promise<T>) => fn(db),
     };
 
     const first = await startGroupSpotCheckout(
@@ -307,7 +308,8 @@ describe('T-GRP8-06, T-GRP8-07, T-GRP8-08 / C-8 & C-9: Single checkout per hold 
     liveSeatCount = 8;
     expect(await handleGroupSpotWebhook(db, paidEvt, NOW)).toBe('refund_due');
 
-    // C-9: expired checkout and charge.refunded release seats
+    // C-9: expired checkout (on held pass with matching session.id) and full charge.refunded release seats
+    passState = { ...passState, status: 'held', paidAt: null };
     expect(
       await handleGroupSpotWebhook(
         db,
@@ -318,7 +320,7 @@ describe('T-GRP8-06, T-GRP8-07, T-GRP8-08 / C-8 & C-9: Single checkout per hold 
     expect(
       await handleGroupSpotWebhook(
         db,
-        makeEvent('charge.refunded', { id: 'ch_1', metadata: { kind: 'group_spot', groupPassId: 'pass_1' } }),
+        makeEvent('charge.refunded', { id: 'ch_1', refunded: true, amount: 6500, amount_refunded: 6500, metadata: { kind: 'group_spot', groupPassId: 'pass_1' } }),
         NOW,
       ),
     ).toBe('refunded');

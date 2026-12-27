@@ -1,11 +1,10 @@
-// lib/group-sessions-8/webhook.ts — Signed Stripe webhook fulfillment for group_spot passes (C-8, C-9, C-10).
-// Idempotent conditional updates, strict payment_status/session-id/amount/currency/adult checks,
-// late-payment seat re-allocation or refund_due (never overbooks), and expiry/refund seat release.
+// lib/group-sessions-8/webhook.ts — Signed Stripe webhook fulfillment for group_spot passes (B-1, B-2, C-8, C-9, C-10).
+// Strict currency === 'usd', session id & amount match, guarded expired/full-refund release, and in-transaction pass re-read under slot locks.
 
 import type Stripe from 'stripe';
 import type { RawDb, TxDb } from '@/lib/group-booking/store';
 import { adultOnly, type AdultGateDb } from './adultGate';
-import { clampOnlineCapacity, releasePassSeats, SPOT_SQL } from './spots';
+import { clampOnlineCapacity, releaseHeldPassSeats, releasePassSeats, SPOT_SQL } from './spots';
 
 export type GroupSpotWebhookDb = TxDb & AdultGateDb;
 
@@ -60,12 +59,29 @@ export async function handleGroupSpotWebhook(
   const hit = isGroupSpotMeta(obj);
   if (!hit) return 'noop';
 
+  // B-2: guard checkout.session.expired with session.id === storedCheckoutId AND conditional status === 'held'
   if (event.type === 'checkout.session.expired') {
-    await releasePassSeats(db, hit.groupPassId, 'expired', now);
-    return 'expired';
+    const session = obj as Stripe.Checkout.Session;
+    const rows = await db.$queryRawUnsafe<Row[]>(WH_SQL.passForWebhook, hit.groupPassId);
+    const raw = rows[0];
+    if (!raw) return 'noop';
+    const storedCheckoutId = raw.stripeCheckoutId ? String(raw.stripeCheckoutId) : null;
+    if (!storedCheckoutId || session.id !== storedCheckoutId) return 'rejected';
+    if (String(raw.status) !== 'held') return 'noop';
+    const released = await releaseHeldPassSeats(db, hit.groupPassId, now);
+    return released ? 'expired' : 'noop';
   }
 
+  // B-2: charge.refunded releases seats ONLY on a full refund (never revokes enrollment on a partial refund)
   if (event.type === 'charge.refunded') {
+    const charge = obj as Stripe.Charge;
+    const isFullRefund =
+      charge.refunded === true ||
+      (typeof charge.amount === 'number' &&
+        charge.amount > 0 &&
+        typeof charge.amount_refunded === 'number' &&
+        charge.amount_refunded >= charge.amount);
+    if (!isFullRefund) return 'noop';
     await releasePassSeats(db, hit.groupPassId, 'refunded', now);
     return 'refunded';
   }
@@ -75,32 +91,23 @@ export async function handleGroupSpotWebhook(
   }
 
   const session = obj as Stripe.Checkout.Session;
-  // C-8: confirm ONLY when payment_status === 'paid'.
   if (session.payment_status !== 'paid') return 'pending';
 
-  const rows = await db.$queryRawUnsafe<Row[]>(WH_SQL.passForWebhook, hit.groupPassId);
-  const raw = rows[0];
-  if (!raw) return 'rejected';
-
-  const passId = String(raw.id);
-  const userId = String(raw.userId);
-  const priceCents = Number(raw.priceCents);
-  const status = String(raw.status);
-  const paidAt = raw.paidAt ? new Date(String(raw.paidAt)) : null;
-  const holdExpiresAt = raw.holdExpiresAt ? new Date(String(raw.holdExpiresAt)) : null;
-  const storedCheckoutId = raw.stripeCheckoutId ? String(raw.stripeCheckoutId) : null;
-  const maxSeats = clampOnlineCapacity(Number(raw.maxSeats ?? 8));
-
-  // Idempotent: already confirmed
-  if (status === 'active' && paidAt) return 'already';
-
-  // C-8: event session id, currency, and amount_total must match the stored pass
-  if (!storedCheckoutId || session.id !== storedCheckoutId) return 'rejected';
+  // B-1: fail closed on missing or non-USD currency
   const currency = String(session.currency ?? '').toLowerCase();
-  if (currency && currency !== 'usd') return 'rejected';
+  if (currency !== 'usd') return 'rejected';
+
+  const preRows = await db.$queryRawUnsafe<Row[]>(WH_SQL.passForWebhook, hit.groupPassId);
+  const pre = preRows[0];
+  if (!pre) return 'rejected';
+
+  const passId = String(pre.id);
+  const userId = String(pre.userId);
+  const priceCents = Number(pre.priceCents);
+  const storedCheckoutId = pre.stripeCheckoutId ? String(pre.stripeCheckoutId) : null;
+  if (!storedCheckoutId || session.id !== storedCheckoutId) return 'rejected';
   if (typeof session.amount_total !== 'number' || session.amount_total !== priceCents) return 'rejected';
 
-  // C-10: re-check verified adult before confirming
   const age = await adultOnly(db, userId, now);
   if (!age.ok) {
     await db.$transaction(async (tx: RawDb) => {
@@ -110,10 +117,22 @@ export async function handleGroupSpotWebhook(
     return 'refund_due';
   }
 
+  // B-2: acquire slot advisory locks first, then re-read GroupPass inside the transaction to eliminate concurrent webhook races.
   return await db.$transaction(async (tx: RawDb) => {
     const passSeats = await tx.$queryRawUnsafe<Row[]>(WH_SQL.seatsForPass, passId);
     const keys = [...new Set(passSeats.map((s) => String(s.slotKey)))].sort();
     for (const k of keys) await tx.$queryRawUnsafe(SPOT_SQL.lockSlot, k);
+
+    const lockedRows = await tx.$queryRawUnsafe<Row[]>(WH_SQL.passForWebhook, passId);
+    const raw = lockedRows[0];
+    if (!raw) return 'rejected' as const;
+
+    const status = String(raw.status);
+    const paidAt = raw.paidAt ? new Date(String(raw.paidAt)) : null;
+    const holdExpiresAt = raw.holdExpiresAt ? new Date(String(raw.holdExpiresAt)) : null;
+    const maxSeats = clampOnlineCapacity(Number(raw.maxSeats ?? 8));
+
+    if (status === 'active' && paidAt) return 'already' as const;
 
     const holdStillLive = status === 'held' && (!holdExpiresAt || holdExpiresAt.getTime() >= now.getTime());
     if (holdStillLive) {
@@ -123,7 +142,6 @@ export async function handleGroupSpotWebhook(
       return 'confirmed' as const;
     }
 
-    // C-9: late payment after hold expiry — under slot locks, re-allocate free seats if every slot has room; else refund_due (never overbook).
     await tx.$executeRawUnsafe(SPOT_SQL.expireStaleSeats, keys, now);
     const used = new Map<string, Set<number>>();
     for (const r of await tx.$queryRawUnsafe<Row[]>(SPOT_SQL.liveSeatsInSlots, keys, now)) {

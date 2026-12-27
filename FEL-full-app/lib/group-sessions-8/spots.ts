@@ -1,5 +1,5 @@
 // lib/group-sessions-8/spots.ts — Atomic per-spot capacity (1..8) and 30-minute checkout holds.
-// Enforces C-7 (duplicate same-user check inside the advisory-locked transaction) and C-9 (stale hold sweep & release).
+// Enforces C-7 (duplicate same-user check inside the advisory-locked transaction) and C-9 (stale hold sweep & conditional release).
 
 import { randomUUID } from 'node:crypto';
 import type { RawDb, TxDb, PassWant, SeatWant } from '@/lib/group-booking/store';
@@ -25,6 +25,8 @@ export const SPOT_SQL = {
   liveSeatsInSlots: `SELECT s."slotKey", s."seat" FROM "GroupSeat" s LEFT JOIN "GroupPass" p ON p."id" = s."passId" WHERE s."slotKey" = ANY($1::text[]) AND s."seat" IS NOT NULL AND (s."status" IN ('booked', 'present', 'missed') OR (s."status" = 'held' AND (p."holdExpiresAt" IS NULL OR p."holdExpiresAt" >= $2)))`,
   insertHeldPass: `INSERT INTO "GroupPass" ("id", "groupId", "userId", "kind", "sessions", "startWeek", "windowEnd", "priceCents", "payMode", "status", "holdExpiresAt") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'held', $10)`,
   insertHeldSeat: `INSERT INTO "GroupSeat" ("id", "slotKey", "seat", "groupId", "gymId", "userId", "passId", "date", "startsAt", "kind", "makeupForId", "status") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'held')`,
+  releaseHeldSeats: `UPDATE "GroupSeat" SET "status" = 'expired', "seat" = NULL WHERE "passId" = $1 AND "status" = 'held'`,
+  expireHeldPass: `UPDATE "GroupPass" SET "status" = 'expired' WHERE "id" = $1 AND "status" = 'held'`,
   releasePassSeats: `UPDATE "GroupSeat" SET "status" = $2, "seat" = NULL WHERE "passId" = $1`,
   updatePassStatus: `UPDATE "GroupPass" SET "status" = $2 WHERE "id" = $1`,
 } as const;
@@ -33,15 +35,6 @@ export type TakeHoldResult =
   | { ok: true; passId: string; seatIds: string[]; holdExpiresAt: Date; reused?: boolean; stripeCheckoutId?: string | null }
   | { ok: false; reason: 'full' | 'already_booked' | 'not_ready' | 'failed'; existingPassId?: string };
 
-/**
- * Atomically hold 1 seat per requested slot for one athlete (up to max <= 8):
- * 1. Lock every slotKey in sorted order (deadlock-free).
- * 2. Expire stale holds in those slots (freeing seat = NULL).
- * 3. Re-check inside the lock whether this user already holds or booked any requested slot (C-7):
- *    - If live hold exists, return it (reused: true) instead of double-holding.
- *    - If already booked/present/missed, return already_booked.
- * 4. Count live seats (booked, present, missed, live held) and assign lowest free 1..max (UNIQUE ("slotKey","seat") backstop).
- */
 export async function takeSeatsHold(
   db: TxDb,
   want: { pass: PassWant; userId: string; seats: SeatWant[]; max: number },
@@ -90,6 +83,8 @@ export async function takeSeatsHold(
         let n = 1;
         while (taken.has(n)) n++;
         if (n > cap) return { ok: false as const, reason: 'full' as const };
+        taken.add(n);
+        used.set(s.slotKey, taken);
         numbers.push(n);
       }
 
@@ -137,11 +132,28 @@ export async function takeSeatsHold(
   }
 }
 
-/** Release seats (seat = NULL) and update pass status on expiry, cancel, or refund (C-9). */
+/** Conditionally expire ONLY a still-held pass (B-2: never wipes an already-paid active pass). */
+export async function releaseHeldPassSeats(db: TxDb, passId: string, now: Date = new Date()): Promise<boolean> {
+  const nowMs = now.getTime();
+  if (!(await groupSessions8Ready(db, nowMs))) return false;
+  try {
+    return await db.$transaction(async (tx: RawDb) => {
+      const updated = await tx.$executeRawUnsafe(SPOT_SQL.expireHeldPass, passId);
+      if (Number(updated) === 0) return false;
+      await tx.$executeRawUnsafe(SPOT_SQL.releaseHeldSeats, passId);
+      return true;
+    });
+  } catch (e) {
+    groupSessions8Failed('group_spot_expire_failed', e, nowMs);
+    return false;
+  }
+}
+
+/** Release seats (seat = NULL) and update pass status on cancel or verified full refund (C-9). */
 export async function releasePassSeats(
   db: TxDb,
   passId: string,
-  nextStatus: 'expired' | 'cancelled' | 'refunded',
+  nextStatus: 'cancelled' | 'refunded',
   now: Date = new Date(),
 ): Promise<boolean> {
   const nowMs = now.getTime();

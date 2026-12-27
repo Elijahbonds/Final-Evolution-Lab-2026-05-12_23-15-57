@@ -38,6 +38,30 @@ export function acceptControlSignal(signal: Pick<IncomingSignal, 'fromPeerId' | 
   return signal.fromPeerId === coachPeerId;
 }
 
+/**
+ * B-3 (C-2): Honor parsed.removedPeerId on a `bye` signal ONLY when sender is the verified coachPeerId.
+ * An athlete sending `bye` can only close their own peer connection (`signal.fromPeerId`).
+ */
+export function resolveByeTarget(
+  signal: Pick<IncomingSignal, 'fromPeerId' | 'payload'>,
+  coachPeerId: string | null,
+): string {
+  try {
+    const parsed = JSON.parse(signal.payload) as { removedPeerId?: unknown };
+    if (
+      coachPeerId &&
+      signal.fromPeerId === coachPeerId &&
+      typeof parsed?.removedPeerId === 'string' &&
+      parsed.removedPeerId.length > 0
+    ) {
+      return parsed.removedPeerId;
+    }
+  } catch {
+    // ignore malformed bye JSON and close sender only
+  }
+  return signal.fromPeerId;
+}
+
 export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
   const [join, setJoin] = useState<JoinResponse | null>(null);
   const [peers, setPeers] = useState<RoomTilePeer[]>([]);
@@ -212,7 +236,15 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
           `/api/group-sessions/signal?session=${encodeURIComponent(sessionId)}&after=${lastSignalIdRef.current}&peerId=${encodeURIComponent(join.peerId)}`,
           { cache: 'no-store' },
         );
-        if (r.status === 409) {
+        // B-4 (C-4): tear down all peer connections, tracks, and polling immediately on 403/404/409
+        if (r.status === 403 || r.status === 404 || r.status === 409) {
+          pcsRef.current.forEach((pc) => pc.close());
+          pcsRef.current.clear();
+          localStreamRef.current?.getTracks().forEach((t) => t.stop());
+          localStreamRef.current = null;
+          screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+          screenStreamRef.current = null;
+          setPeers([]);
           setEnded(true);
           return;
         }
@@ -234,12 +266,7 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
           if (!acceptControlSignal(sig, join.coachPeerId)) continue;
 
           if (sig.kind === 'bye') {
-            try {
-              const parsed = JSON.parse(sig.payload) as { removedPeerId?: string };
-              closePeer(parsed.removedPeerId ?? sig.fromPeerId);
-            } catch {
-              closePeer(sig.fromPeerId);
-            }
+            closePeer(resolveByeTarget(sig, join.coachPeerId));
             continue;
           }
 

@@ -163,7 +163,7 @@ export async function reserve(db: GroupDb, userId: string, body: unknown, now: D
     return res(201, { ok: true, passId: h.passId, seats: h.seatIds.length, priceCents: opt.priceCents, status: 'held', holdExpiresAt: h.holdExpiresAt.toISOString(), reused: !!h.reused });
   }
   const r = await store.takeSeats(db, wantSeats, nowMs);
-  if (!r.ok) return r.reason === 'full' ? res(409, { error: 'full', waitlist: true }) : r.reason === 'not_ready' ? NOT_READY : res(500, { error: 'not_saved' });
+  if (!r.ok) return r.reason === 'full' ? res(409, { error: 'full', waitlist: true }) : r.reason === 'already_booked' ? res(409, { error: 'already_booked' }) : r.reason === 'not_ready' ? NOT_READY : res(500, { error: 'not_saved' });
   const gym = gymById(g.gymId)?.name ?? g.gymId;
   return res(201, {
     ok: true, passId: r.passId, seats: r.seatIds.length, priceCents: opt.priceCents, pay: plan,
