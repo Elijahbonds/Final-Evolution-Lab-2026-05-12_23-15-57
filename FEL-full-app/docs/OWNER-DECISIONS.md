@@ -3278,3 +3278,22 @@ the next lane builds what was chosen.
   "Use the footage cause it's me" and "I work with Hoopbus, I can use that. I'm one of the earliest members". Rule kept:
   his own motion is usable on his word; a brand's name, logo or vehicle appears in the game only with that brand's
   written yes. Trial result and filming guide: `docs/PROPOSAL-FOOTAGE-TO-MOTION.md`.
+
+## Footage, signature moves, courts and 5-on-5 style (decision cards, 2026-12-26/27)
+
+The owner's answers, quoted. Built only where another section says so.
+
+- Footage pipeline: asked "build the single-view pipeline now… or wait"; owner: "Yes do that".
+- Filming: "One phone on a tripod". Who is filmed: "Just me". First session: shooting, handles, finishing and the
+  exercise library (all four groups).
+- Captured moves: "Yes, a signature move set under my name".
+- 5-on-5 AI teammates: "Rec-run realism".
+- Courts wanted: "A rec gym", "An outdoor car-park court with a hoop on a vehicle", "A night event court". He also ticked
+  "None for now", then said: "I want it, I have consent already, don't want to fish for it right now."
+  `assumption:` all three courts are wanted now.
+- Hoopbus: he works with them ("I'm one of the earliest members") and says he has their consent. Rule for agents: the
+  car-park court may be BUILT with their name and bus behind a switch that ships off, on his word. It is switched on for
+  players only once written consent (an email, message or screenshot from them) is on file with the owner; until then
+  the visible court is an original vehicle-hoop design. No other brand mark from his clips is reproduced.
+- After the usage limit resets (2026-12-28 17:00 UTC): "All three in parallel" (group sessions; footage and animation
+  fixes; in-game screens follow-ups), plus the three courts.
