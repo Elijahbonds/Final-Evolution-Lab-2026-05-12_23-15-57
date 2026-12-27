@@ -13,12 +13,14 @@ import {
   optionsOffered, readPracticePick, writePracticePick, readMoneyRackPick, writeMoneyRackPick, NO_MONEY_RACK, TP_RACKS,
 } from '@/lib/babylon/modes/threePointRules';
 import { readShotInputMode, setShotInputMode, type ShotInputMode } from '@/lib/babylon/core/ShotInputMode';
-import { HudText, hudColor, hudType } from './tv-hud';   // WAVE 3 (lane/w3-present): the options are on the TV HUD scale (10 px was a 22 px label on a 1080p TV) and the one palette
+import { HudText, hudColor, hudType, HUD_TAP_SLOP, HUD_TAP_SLOP_Y } from './tv-hud';   // WAVE 3 (lane/w3-present): the options are on the TV HUD scale (10 px was a 22 px label on a 1080p TV) and the one palette
 
 /** A pill: the label step (so it is readable at the couch), gold when on, a hairline when off. */
 const pillClass = 'rounded-full border px-3 py-1 transition';
-const pill = (on: boolean) => ({
-  className: pillClass,
+// owner 2026-12-26 ("Yes, all four to 44 px"): a pill is drawn 24 px tall as before; its tap box is 44 px (the two wide pills
+// both ways, a money-rack pill up and down only: they sit side by side)
+const pill = (on: boolean, slop: string = HUD_TAP_SLOP) => ({
+  className: `${pillClass} ${slop}`,
   style: { ...hudType('label'), letterSpacing: '0.08em', fontWeight: 800, ...(on ? { borderColor: hudColor('score'), background: hudColor('score'), color: hudColor('ink') } : { borderColor: hudColor('text', 0.3), color: hudColor('text', 0.8) }) },
 });
 /** A click never leaves focus on a pill: Space is SHOOT, and a focused button answers Space with a click. */
@@ -62,7 +64,7 @@ export function ThreePointOptions({ variant = 'ready' }: { variant?: 'ready' | '
           {[NO_MONEY_RACK, ...Array.from({ length: TP_RACKS }, (_, i) => i)].map((r) => (
             <button key={r} type="button" role="radio" aria-checked={moneyRack === r} onMouseDown={noFocus}
               onClick={(e) => { e.currentTarget.blur(); pickRack(r); }}
-              aria-label={r < 0 ? 'No money rack' : `Money rack ${r + 1}`} {...pill(moneyRack === r)}>
+              aria-label={r < 0 ? 'No money rack' : `Money rack ${r + 1}`} {...pill(moneyRack === r, HUD_TAP_SLOP_Y)}>
               {r < 0 ? 'OFF' : r + 1}
             </button>
           ))}

@@ -73,6 +73,15 @@ export type HudButtonKind = 'primary' | 'secondary' | 'quiet';
 /** The shortest side of anything a thumb presses in the kit, in px (min-h-12). The rule is 44. */
 export const HUD_TAP_MIN_PX = 48;
 
+/**
+ * HIT SLOP (owner 2026-12-26, "Yes, all four to 44 px"). A control drawn smaller than 44 px keeps its look and gains an
+ * invisible box, centred on it, at least 44 x 44 px and never smaller than the control: taps in that box are the control's.
+ * The same device as body-control.tsx COMPACT_TAP and the capture menu's box in app/game-surface.css. Not for a control
+ * with overflow hidden (the box would be clipped). `HUD_TAP_SLOP_Y` only reaches up and down, for a pill in a tight row.
+ */
+export const HUD_TAP_SLOP = "relative before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:w-full before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']";
+export const HUD_TAP_SLOP_Y = "relative before:absolute before:left-0 before:top-1/2 before:h-full before:min-h-11 before:w-full before:-translate-y-1/2 before:content-['']";
+
 const BUTTON_BASE = 'inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-xl border px-5 font-display text-[20px] font-bold uppercase leading-none tracking-[0.06em] transition-colors disabled:opacity-50';
 const BUTTON_KIND: Record<HudButtonKind, string> = {
   primary: 'border-fel-cyan bg-fel-cyan text-fel-bg hover:bg-fel-cyan/90',
