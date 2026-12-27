@@ -21,6 +21,7 @@ import type { PrismaClient } from '@/lib/generated/prisma';
 import type { SignalStore } from '@/lib/controller-link/signalStore';
 import { readTeenGate, type TeenGateDb } from '@/lib/coach/teenGateServer';
 import { verifiedAdult } from '@/lib/privacy/verifiedAdult';
+import { adultByBirthday } from '@/lib/age/accountBirth';
 import { decideLiveRoom, roomIdOf, type LiveGate, type LiveRole, type LiveRoomRef } from './gate';
 import { parseSummary, summaryText } from './session';
 
@@ -37,6 +38,12 @@ export function clearGateCache(): void { cache.clear(); }
 async function dob(db: LiveDb, id: string): Promise<number | null> {
   const u = await db.user.findUnique({ where: { id }, select: { dobYear: true } });
   return u?.dobYear ?? null;
+}
+
+/** A verified adult: by the year, or (only behind BIRTH_DATE_ENABLED, off) by the full date on file. */
+async function adult(db: LiveDb, id: string, now: Date): Promise<boolean> {
+  const year = await dob(db, id);
+  return verifiedAdult(year, now) || adultByBirthday(db, id, year, now);
 }
 
 /** The door for this person and room (cached GATE_CACHE_MS). */
@@ -65,15 +72,11 @@ async function readDoor(db: LiveDb, userId: string, ref: LiveRoomRef, now: Date)
         where: { id: ref.id }, select: { coachUserId: true, clientUserId: true, status: true, kind: true, startsAt: true, endsAt: true },
       });
       if (!booking || (userId !== booking.coachUserId && userId !== booking.clientUserId)) return { ok: false, status: 404, error: 'not_found' };
-      room = { kind: 'booking', booking, askerAdult: verifiedAdult(await dob(db, userId), now) };
+      room = { kind: 'booking', booking, askerAdult: await adult(db, userId, now) };
       coachId = booking.coachUserId; clientId = booking.clientUserId;
     }
-    const [coachYear, clientYear, client] = await Promise.all([dob(db, coachId), dob(db, clientId), readTeenGate(db, clientId, now)]);
-    return decideLiveRoom({
-      userId, room, now, client,
-      coachAdult: verifiedAdult(coachYear, now),
-      clientVerifiedAdult: verifiedAdult(clientYear, now),
-    });
+    const [coachAdult, clientVerifiedAdult, client] = await Promise.all([adult(db, coachId, now), adult(db, clientId, now), readTeenGate(db, clientId, now)]);
+    return decideLiveRoom({ userId, room, now, client, coachAdult, clientVerifiedAdult });
   } catch (e) {
     console.error('[coach/live] the door could not be read; closed', e instanceof Error ? e.name : typeof e);
     return { ok: false, status: 503, error: 'unavailable' };
