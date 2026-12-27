@@ -23,6 +23,8 @@ import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
 import { cleanRiggingOn } from '@/lib/babylon/core/cleanRiggingSwitch';
 import {
   BALL_RADIUS_M,
+  HIPS_LIFT_M,
+  kneeShareM,
   clampJointTwist,
   computeFloorDipLift,
   decomposeSwingTwist,
@@ -209,6 +211,29 @@ describe('Quality Phase 2 #12 — clean rigging, ball-in-hand, floor-dip clamp &
     scene.dispose();
     engine.dispose();
   });
+
+  // lane/art-on: lifting a landing out of the floor took the crouch away (12 cm of dip drew as 0.6): past 6 cm the knees take it
+  it('a body that goes down through the floor bends its knees: the hips rise 6 cm at most, the feet stand on the floor and the hands stay', async () => {
+    expect([0.03, HIPS_LIFT_M, 0.12, 0.25].map((l) => +kneeShareM(l, 0.95).toFixed(3))).toEqual([0, 0, 0.06, 0.19]);
+    expect([0.6, 0.525, 0.45, 0.2].map((h) => +kneeShareM(0.16, h).toFixed(3))).toEqual([0.1, 0.05, 0, 0]);   // a fall is lifted whole
+    const engine = new NullEngine(), scene = new Scene(engine);
+    const c = await SceneLoader.LoadAssetContainerAsync('', 'data:model/gltf-binary;base64,' + readFileSync('public/models/candidates/fel-kit-male.mobile.glb').toString('base64'), scene, undefined, '.glb');
+    c.addAllToScene(); c.animationGroups.forEach((g) => g.stop()); const skeleton = c.skeletons[0], root = c.rootNodes[0] as TransformNode;
+    setFeelOverride('ui.cleanRigging', 1);
+    const at = (n: string) => { for (const b of skeleton.bones) b.getTransformNode()?.computeWorldMatrix(true); return boneNode(skeleton, n)!.getAbsolutePosition().clone(); };
+    const h = mountCleanRigging(scene, root, c.meshes.filter((m) => /^(Body|Kit_shoes)/.test(m.name)), skeleton, 0)!, hips = boneNode(skeleton, 'Hips')!, put = (y: number) => { const p = hips.getAbsolutePosition(); hips.setAbsolutePosition(new Vector3(p.x, y, p.z)); };
+    h.step(); const stand = at('Hips').y, hand = at('LeftHand').y, thigh = boneNode(skeleton, 'LeftUpLeg')!.rotationQuaternion!.clone();
+    for (const _ of [1, 2, 3]) {   // the same clip frame three times: nothing adds up (no clip here writes the legs)
+      put(stand - 0.12); const low = at('LeftFoot').y; h.step();
+      expect(h.lastLiftM).toBeGreaterThan(0.1);
+      expect(stand - at('Hips').y).toBeCloseTo(0.12 - HIPS_LIFT_M, 2);
+      expect(Math.min(...['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'].map((n) => at(n).y)) - h.soleOffsetM).toBeCloseTo(0, 2); expect(at('LeftFoot').y).toBeGreaterThan(low);
+      expect(at('LeftHand').y).toBeCloseTo(hand, 2);
+    }
+    put(stand); h.step();
+    expect(Math.abs(Quaternion.Dot(boneNode(skeleton, 'LeftUpLeg')!.rotationQuaternion!, thigh))).toBeGreaterThan(0.99999);   // standing again: straight legs, as the pose has them
+    h.dispose(); scene.dispose(); engine.dispose();
+  }, 60_000);
 
   // lane/art-on (2026-12-26): the limit was counted from zero, and these bodies rest their thighs 168 to 177 degrees round their own length:
   // every thigh was unwound on every frame and the legs folded the wrong way, on everybody on court.

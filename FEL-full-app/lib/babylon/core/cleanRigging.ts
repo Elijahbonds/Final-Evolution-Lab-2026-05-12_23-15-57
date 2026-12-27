@@ -9,6 +9,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import { boneNode } from '../anim/boneLookup';
 import { cleanRiggingOn } from './cleanRiggingSwitch';
+import { sinkHipsKeepFeet, sinkRig } from '../anim/legSink';
 
 /** Standard basketball radius (m) and hand half-thickness (m). */
 export const BALL_RADIUS_M = 0.12;
@@ -49,6 +50,18 @@ export function computeFloorDipLift(
   const lowestSoleY = lowestFootBoneY - soleOffsetM;
   if (lowestSoleY >= floorY) return 0;
   return Math.min(maxLiftM, floorY - lowestSoleY);
+}
+
+/**
+ * lane/art-on (2026-12-26): how far the HIPS go up at most (m); the KNEES take the rest. The clips stand 3 to 7 cm in the floor, which is a lift; a gather, a
+ * landing or a lean goes on down through it (`dunk_land_absorb` 12 cm on straight legs), and lifting all of that took the crouch away: 12 cm of dip
+ * drew as 0.6. **assumption:** 6 cm. A body going down to the floor (hips under LOW_HIPS_M) is lifted whole: bent knees do not help it.
+ */
+export const HIPS_LIFT_M = 0.06;
+export const LOW_HIPS_M = 0.6;
+/** Pure: the part of a `liftM` that the knees take, for hips `hipsM` over the floor (fades in over 15 cm, so a fall has no step in it). */
+export function kneeShareM(liftM: number, hipsM: number): number {
+  return Math.max(0, liftM - HIPS_LIFT_M) * Math.min(1, Math.max(0, (hipsM - LOW_HIPS_M + 0.15) / 0.15));
 }
 
 /** Joint-volume axial twist limits (radians) for shoulders, elbows, hips, and knees. */
@@ -204,7 +217,14 @@ export function mountCleanRigging(
 
   // lane/art-on: a clip may write a forearm and not the wrist (the jab, the guard). What this guard left there is taken back first, or the wrist
   // would turn on, a little more every frame.
-  const touched = [...new Set(joints.flatMap((j) => (j.below ? [j.node, j.below] : [j.node])))].map((node) => ({ node, was: new Quaternion(), left: new Quaternion(NaN, NaN, NaN, NaN) }));
+  const legs = sinkRig(skeleton, root);
+  const inOrder: TransformNode[] = [];   // every joint a hand or a foot hangs on, a parent before its child
+  for (const end of legs ? [...legs.legs.map((l) => l.ankle), ...legs.arms.map((x) => x.hand)] : []) {
+    const up: TransformNode[] = [];
+    for (let n: TransformNode | null = end; n && n !== hipsNode; n = n.parent as TransformNode | null) up.unshift(n);
+    for (const n of up) if (!inOrder.includes(n)) inOrder.push(n);
+  }
+  const touched = [...new Set([...joints.flatMap((j) => (j.below ? [j.node, j.below] : [j.node])), ...(legs ? [...legs.legs.flatMap((l) => [l.hip, l.knee, l.ankle]), ...legs.arms.flatMap((a) => [a.shoulder, a.elbow, a.hand])] : [])])].map((node) => ({ node, was: new Quaternion(), left: new Quaternion(NaN, NaN, NaN, NaN) }));
 
   const rootY0 = root.getAbsolutePosition().y;
   let liftedTo = NaN, liftedBy = 0;   // lane/art-on: the last lift, taken back when no clip wrote the hips since (it would stay on for good)
@@ -232,12 +252,12 @@ export function mountCleanRigging(
           clampedCount++;
         }
       }
-      for (const t of touched) if (t.node.rotationQuaternion) t.left.copyFrom(t.node.rotationQuaternion);
+      const keep = (): void => { for (const t of touched) if (t.node.rotationQuaternion) t.left.copyFrom(t.node.rotationQuaternion); };
       handle.lastClampedJoints = clampedCount;
 
       // 2. Floor-dip grounding clamp (lifts Hips only when animated feet dip below floorY; never alters root.position).
       if (!hipsNode || footNodes.length === 0) {
-        handle.lastLiftM = 0;
+        handle.lastLiftM = 0; keep();
         return;
       }
       if (hipsNode.position.y === liftedTo) { hipsNode.position.y -= liftedBy; hipsNode.computeWorldMatrix(true); }
@@ -260,10 +280,15 @@ export function mountCleanRigging(
         const parentScaleY = Number.isFinite(col1Y) && col1Y > 1e-4 ? col1Y : Math.abs(root.scaling?.y ?? 1);
         const deltaY = Number.isFinite(parentScaleY) && parentScaleY > 1e-4 ? liftM / parentScaleY : NaN;
         if (Number.isFinite(deltaY)) {
-          hipsNode.position.y += deltaY; liftedTo = hipsNode.position.y; liftedBy = deltaY;
-          hipsNode.computeWorldMatrix(true);
+          const from = hipsNode.position.y;
+          hipsNode.position.y += deltaY; hipsNode.computeWorldMatrix(true);
+          const up = hipsNode.getAbsolutePosition().y, knees = legs ? kneeShareM(liftM, up - floorY) : 0;
+          if (legs && knees > 1e-3) { for (const n of inOrder) n.computeWorldMatrix(true);   // (the solver reads where the feet and hands are: up here, not where they were)
+            sinkHipsKeepFeet(legs, up - knees - root.getAbsolutePosition().y, 0, -10); }   // the feet and the hands stay where the lift put them
+          liftedTo = hipsNode.position.y; liftedBy = liftedTo - from;
         }
       }
+      keep();
     },
     dispose() {
       if (disposed) return;
