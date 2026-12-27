@@ -95,10 +95,11 @@ export function TabBar({ variant = 'bar' }: { variant?: 'bar' | 'inline' } = {})
   // ONE ACCENT (premium-ui P3, 2026-10-27): the lit tab is FEL cyan on every tab. It used to take the tab's own colour
   // (cyan, green, gold), which made three accents compete in the one bar the eye returns to most. The tab's own colour
   // still names it in TABS (the doors, the shelf), never here. LOOK CHANGE, flagged.
+  const meLabel = t('shell.tabs.me');
   const items = TABS.map((t) => {
     const on = active?.id === t.id;
     const Icon = t.icon;
-    const tabLabel = t.id === 'profile' && isP7MeAndShopOn() ? 'Me' : t.label;
+    const tabLabel = t.id === 'profile' && isP7MeAndShopOn() ? meLabel : t.label;
     const p7ActiveClass = on && isP7PurpleGlassOn() ? ' p7-glass-tab-active' : '';
     return (
       <li key={t.id} className={variant === 'bar' ? 'flex-1' : ''}>

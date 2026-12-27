@@ -8,6 +8,8 @@ export const dynamic = 'force-dynamic';
 export default function StudioPage() {
   // finish-p10 (NEX-07): the mode panel only while STUDIO_MODES_ENABLED is on; off renders the very element it always did
   const rProps = p7ReadableProps('studio', '/studio');
-  const inner = isStudioModesEnabled() ? <NexusStudioApp modes /> : <NexusStudioApp />;
-  return Object.keys(rProps).length > 0 ? <div {...rProps}>{inner}</div> : inner;
+  if (Object.keys(rProps).length > 0) {
+    return <div {...rProps}>{isStudioModesEnabled() ? <NexusStudioApp modes /> : <NexusStudioApp />}</div>;
+  }
+  return isStudioModesEnabled() ? <NexusStudioApp modes /> : <NexusStudioApp />;
 }
