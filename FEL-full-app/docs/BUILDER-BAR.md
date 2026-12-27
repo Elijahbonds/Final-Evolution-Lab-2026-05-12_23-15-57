@@ -151,3 +151,15 @@ price changed. The choices: leave it at colour, or model a second shoe for both 
 The two are read the other way round now (`SHAPE_TURNED`), so each does what its name says. "Eyes narrow" and "Brow heavy" went two thirds as far as "Eyes round" and the raised brow; now as far.
 For the next body build: `eyesUpturned` / `eyesDownturned` on the OUTER corner, 3 mm up / down (in `scripts/avatar/hero-one/faces.py` that is `eye-corner1`, not `eye-corner2`), the inner corner still.
 The two lines in `faces.ts` go in the same change; `sliderReach.test.ts` fails if only one of the two is done.
+
+## Round three, closed and open (2026-12-27, seen in the 1v1 on a phone; the six people on a computer too)
+
+| What | Now |
+|---|---|
+| Jaw width, Jaw slim, Length | closed: they do what their names say, measured |
+| Eyes tilt up / down | closed: they were the wrong way round; a tilt by the outer corner waits for the next body build |
+| Flat patches in Locs and Box Braids; dyed hairlines; the back of blond Straight; full beard on a phone | closed |
+| Straight and Bold brows on her | closed |
+| Long hair whose colour alone is changed | closed: the hanging part kept the old colour, on every body. A repair, so it has no switch |
+| Lips thin, the lip's bow, the mouth's height | open: three shapes the body files lack (above) |
+| Curly | open: today's hair until its own round |
