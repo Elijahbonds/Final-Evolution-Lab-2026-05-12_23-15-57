@@ -203,6 +203,7 @@ export function mountCleanRigging(
   }
 
   const rootY0 = root.getAbsolutePosition().y;
+  let liftedTo = NaN, liftedBy = 0;   // lane/art-on: the last lift, taken back when no clip wrote the hips since (it would stay on for good)
   let disposed = false;
   const handle: CleanRiggingHandle = {
     floorY,
@@ -233,6 +234,8 @@ export function mountCleanRigging(
         handle.lastLiftM = 0;
         return;
       }
+      if (hipsNode.position.y === liftedTo) { hipsNode.position.y -= liftedBy; hipsNode.computeWorldMatrix(true); }
+      liftedTo = NaN;
       let lowestFootY = Number.POSITIVE_INFINITY;
       for (const f of footNodes) {
         f.computeWorldMatrix(true);
@@ -251,7 +254,7 @@ export function mountCleanRigging(
         const parentScaleY = Number.isFinite(col1Y) && col1Y > 1e-4 ? col1Y : Math.abs(root.scaling?.y ?? 1);
         const deltaY = Number.isFinite(parentScaleY) && parentScaleY > 1e-4 ? liftM / parentScaleY : NaN;
         if (Number.isFinite(deltaY)) {
-          hipsNode.position.y += deltaY;
+          hipsNode.position.y += deltaY; liftedTo = hipsNode.position.y; liftedBy = deltaY;
           hipsNode.computeWorldMatrix(true);
         }
       }
