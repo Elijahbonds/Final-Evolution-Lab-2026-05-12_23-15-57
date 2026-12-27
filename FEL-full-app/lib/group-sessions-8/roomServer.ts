@@ -462,13 +462,12 @@ export async function getSignals(
       await db.$executeRawUnsafe(ROOM_SQL.markPeerLeft, slotKey, pid, now);
       await db.$executeRawUnsafe(ROOM_SQL.deletePeerSignals, slotKey, pid);
       const active = await db.$queryRawUnsafe<Row[]>(ROOM_SQL.activePeers, slotKey, new Date(now.getTime() - PEER_ACTIVE_WINDOW_MS));
-      const coachPeer = active.find((p) => str(p.role) === 'coach');
-      const fromId = coachPeer ? str(coachPeer.peerId) : pid;
+      const fromId = pid;
       const expiresAt = new Date(now.getTime() + SIGNAL_TTL_MS);
       const byePayload = JSON.stringify({ type: 'seat_revoked', removedPeerId: pid });
       for (const peer of active) {
         const targetId = str(peer.peerId);
-        if (targetId === pid || targetId === fromId) continue;
+        if (targetId === pid) continue;
         await db.$executeRawUnsafe(ROOM_SQL.insertSignal, slotKey, fromId, targetId, 'bye', byePayload, now, expiresAt);
       }
     }

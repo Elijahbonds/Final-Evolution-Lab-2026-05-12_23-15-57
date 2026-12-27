@@ -16,7 +16,7 @@ export default async function OnlineGroupRoomPage({
   const { sessionId } = await params;
   let decoded = '';
   try {
-    decoded = decoded;
+    decoded = decodeURIComponent(sessionId);
   } catch {
     notFound();
   }

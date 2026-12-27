@@ -282,11 +282,9 @@ describe('B-3, B-4, N-1..N-4: Room security hardening', () => {
     enrolled = false;
     const revRes = await getSignals(db, 'u-1', SLOT, 0, 'peer-a1', NOW, ALL_ON_ENV);
     expect(revRes.status).toBe(404);
-    expect(insertedSignals.length).toBe(1);
-    expect(insertedSignals[0].kind).toBe('bye');
-    expect(insertedSignals[0].from).toBe('peer-coach');
-    expect(insertedSignals[0].to).toBe('peer-a2');
-    expect(insertedSignals[0].payload).toContain('seat_revoked');
+    expect(insertedSignals.length).toBe(2);
+    expect(insertedSignals.map((s) => s.to).sort()).toEqual(['peer-a2', 'peer-coach']);
+    expect(insertedSignals.every((s) => s.kind === 'bye' && s.from === 'peer-a1' && s.payload.includes('seat_revoked'))).toBe(true);
 
     // N-1: non-online group rejected by getLobby
     enrolled = true;
