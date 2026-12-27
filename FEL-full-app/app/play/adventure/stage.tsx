@@ -37,12 +37,14 @@ import { shown } from '@/lib/babylon/adventure/story/shown';
 import { DialogueBox } from '@/components/adventure/DialogueBox';
 import { PartnerPicker } from '@/components/adventure/PartnerPicker';
 import { RebindPanel } from '@/components/adventure/RebindPanel';
+import { SkillTreeEntry } from '@/components/adventure/skill-tree';   // quality pass 16 (advSkills.trees, ships 0)
 import { AdventureRadial } from '@/components/adventure/AdventureRadial';
 // look pass C2 (story.titleCard): the READY screen as a title card, the controls one tap away; the picker's silhouette cards
 import { StoryTitleCard } from '@/components/adventure/StoryTitleCard';
 import { storyTitleCardOn } from '@/lib/babylon/adventure/story/titleCard';
 import { combatBarsOn, combatCutinsOn, combatEnergyOn, combatLockHudOn, resetCombatSlice2ServerFlags, setCombatFeelServerFlag, setCombatSlice2ServerFlags } from '@/lib/babylon/adventure/combat/barsTuning';
 import { AdventureCombatBars, AdventureComboBadge } from '@/components/games/adventure-combat-bars';
+import { RoamHud } from '@/components/adventure/RoamHud';   // quality pass 18 (advRoam.*, ships 0: draws nothing)
 
 const MODE_KEY = 'adventure';
 /** The route's name, as app/play/adventure/page.tsx titles it: the story mode's own name, the owner's (card v14, 2026-12-03). */
@@ -208,6 +210,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
           </div>
           {ui.mirror && <p className="max-w-md text-center text-[12px] text-fel-white-50">Mirror: real punches, kicks, guards and slips charge your special (estimated engagement, never a measurement). Never required.</p>}
           {rebind ? <RebindPanel onSaved={() => storyUi.command.reloadBindings()} /> : <Controls />}
+          <SkillTreeEntry />
           <div className="flex items-center gap-3">
             {back}
             <button type="button" onClick={(e) => { e.currentTarget.blur(); start(); }} className="rounded bg-fel-cyan px-6 py-2 font-bold text-black">RESUME</button>
@@ -317,6 +320,7 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
         {!combatBarsOn() && s('lock') && <p className="text-[12px] font-bold text-[#e6fbff]">◎ {s('lock')}</p>}
       </div>
       )}
+      <RoamHud />
     </>
   );
 }
