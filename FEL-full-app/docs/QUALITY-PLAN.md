@@ -462,9 +462,10 @@ content fail, that is reported as a finding and the content is not edited to pas
 | 11 | The older game hosts. | **Remove the 8 that nothing uses**; keep the rest until it is known whether they are fallbacks |
 | 12 | The stale documents in section 2. | **Mark them superseded and move the root copies to history**; rewrite `STYLE_GUIDE.md` from the code |
 | 13 | Order against the 2026-12-25 asks (basketball first). | **Phases 1 and 2 run beside the basketball lanes**: they touch pages, not game files |
-| 14 | Phase 3: the new pause (Resume, Restart, Quit to games, controls in one typeface) and countdown for the four hoops modes are built and off (`ui.inGameKit` 0). | **Turn it on** after you have looked at the before / after sheets; then the other modes follow a few at a time |
-| 15 | Phase 3: the four hoops modes arrange the score three ways and at two sizes. | **One arrangement: score left, clock or target right, 18 px**; 3-Point keeps its larger centred score because the score is the whole game there. Moves things players read mid-play, so it ships behind a switch |
-| 16 | Phase 3: the last-seconds red and the purple power tone are under 3:1 over sunlit sand. | **Lighten both tones** until they pass 4.5:1 on the plate over the bright sample; nothing else changes |
+| 14 | Phase 3: the new pause (Resume, Restart, Quit to games, controls in one typeface) and countdown for the four hoops modes. | **ANSWERED 2026-12-26: "Yes, on for the four".** `ui.inGameKit` is 1. Restart and Quit tapped in real play first; the controller line moved inside the sheet instead of hiding. The other modes follow a few at a time |
+| 15 | Phase 3: the four hoops modes arrange the score three ways and at two sizes. | **ANSWERED 2026-12-26: "Yes, one layout, switch it on".** One score cell (`HudScore`): score left, clock or target right, 18 px, shipping on. 3-Point keeps its larger centred score (a solo score) |
+| 16 | Phase 3: the last-seconds red and the purple power tone are under 3:1 over sunlit sand. | **ANSWERED 2026-12-26: "Yes, lighten both".** Text only, #FF3366 → #FF93AE and #A855F7 → #CEA0FB, 4.6:1 over the bright sample; fills and glows unchanged |
+| 17 | Phase 3: four tap targets under 44 px. | **ANSWERED 2026-12-26: "Yes, all four to 44 px".** Tap area enlarged, drawn size unchanged; two of the four already had an invisible 45 to 46 px area (the finding measured the drawn box) |
 
 ---
 
