@@ -1,7 +1,7 @@
 // lib/group-sessions/switches.ts — GROUP-SESSIONS (2026-12-26): the switch and the first numbers, where the feel catalogue
 // will read them. docs/GROUP-SESSIONS-PLAN.md is the plan. NOT YET IN THE CATALOGUE (lib/feel-panel/knobs.ts): an existing
 // test pins another knob as the very last entry, and no existing assertion was to be changed; the four entries are
-// written out in the plan (section 13) for whoever may move that pin. Until then feel() returns these constants.
+// written out in the plan (section 15) for whoever may move that pin. Until then feel() returns these constants.
 //
 // Owner, 2026-12-26: "Make my training sessions in the app group sessions. Mirror what I was doing at the dstrkt."
 // His session, in his words: "25 min strength and conditioning  25 min skill/ movement/ plyos", run as stations the

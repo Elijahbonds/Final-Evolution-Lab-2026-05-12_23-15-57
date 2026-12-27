@@ -71,7 +71,7 @@ export type Ctl =
   /** Coach → athlete: the session is over, and what it leaves (lib/group-sessions/recap.ts, by seat index).
    *  st = standings rows; w = [block, seat] for each block winner; pb = [seat, station, clean, the best before or -1 for a
    *  first mark]; at = [seat, 0 full | 1 late | 2 left early | 3 part, visits, of]. */
-  | { t: 'en'; m: 0 | 1 | 2; st: WireRow[]; w: [number, number][]; pb: [number, number, number, number][]; at: [number, number, number, number][]; sw: [number, number, number][] };
+  | { t: 'en'; m: 0 | 1 | 2; st: WireRow[]; w: [number, number][]; pb: [number, number, number, number, number][]; at: [number, number, number, number][]; sw: [number, number, number][] };
 
 const int = (v: unknown, max: number, min = 0): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 const num = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max;
@@ -150,11 +150,11 @@ export function parseCtl(raw: unknown): Ctl | null {
       const seat = (n: number) => n >= 0 && n < MAX_ATHLETES;
       const st = tuples(m.st, 4, MAX_ATHLETES, (r) => seat(r[0]) && r[1] >= 0 && r[2] >= 0);
       const w = tuples(m.w, 2, MAX_BLOCKS * 2, (r) => r[0] >= 0 && r[0] < MAX_BLOCKS && seat(r[1]));
-      const pb = tuples(m.pb, 4, MAX_ATHLETES * MAX_STATIONS, (r) => seat(r[0]) && r[1] >= 0 && r[1] < MAX_STATIONS && r[2] >= 0);
+      const pb = tuples(m.pb, 5, MAX_ATHLETES * MAX_STATIONS * 2, (r) => seat(r[0]) && r[1] >= 0 && r[1] < MAX_STATIONS && r[2] >= 0 && r[4] >= 0 && r[4] <= 2);
       const at = tuples(m.at, 4, MAX_ATHLETES, (r) => seat(r[0]) && r[1] >= 0 && r[1] <= 3 && r[2] >= 0 && r[3] >= 0);
       const sw = tuples(m.sw, 3, MAX_STATIONS * MAX_ATHLETES, (r) => r[0] >= 0 && r[0] < MAX_STATIONS && seat(r[1]) && r[2] >= 0);
       if (!st || !w || !pb || !at || !sw) return null;
-      return { t: 'en', m: m.m, st: st as WireRow[], w: w as [number, number][], pb: pb as [number, number, number, number][], at: at as [number, number, number, number][], sw: sw as [number, number, number][] };
+      return { t: 'en', m: m.m, st: st as WireRow[], w: w as [number, number][], pb: pb as [number, number, number, number, number][], at: at as [number, number, number, number][], sw: sw as [number, number, number][] };
     }
     default: return null;
   }

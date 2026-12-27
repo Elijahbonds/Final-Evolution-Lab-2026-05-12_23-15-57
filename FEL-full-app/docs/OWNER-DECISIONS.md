@@ -3130,6 +3130,12 @@ answer, quoted. Nothing here is built unless another section says so.
   artwork used in the app until he says so.
 - Recap (all four): "Winners and personal records to the crew", "Attendance and streak for each athlete", "Your notes to
   each athlete", "Shareable card" (adults only; never for teens).
+- **Built 2026-12-27, switched off** (`GROUP_SESSIONS_ON = 0`; plan and open calls: `docs/GROUP-SESSIONS-PLAN.md`):
+  the session engine, the coach's board and the athlete's screen, over an in-memory transport with simulated
+  athletes, on the dev harness only. Not built: the real link between phones, live voice (needs the relay), the
+  crew, schedule and booking (need the database), streak, notes and the shareable card. Every coach line is a
+  `[PLACEHOLDER]` slot. `assumption:` a jump height or a coach-entered number wins its own station and is not added
+  into the clean-rep standings; every timing and every exercise in the default session is a first value.
 
 **In-game screens**
 - New pause menu and countdown: "Yes, on for the four". One score layout: "Yes, one layout, switch it on".

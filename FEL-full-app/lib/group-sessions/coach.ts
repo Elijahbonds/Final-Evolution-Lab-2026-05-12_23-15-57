@@ -328,7 +328,7 @@ export class CoachSession {
       t: 'en', m: SCORING_MODES.indexOf(this.o.mode) as 0 | 1 | 2,
       st: recap.standings.map((r) => [ix(r.athleteId), r.reps, r.clean, r.points ?? -1]),
       w: recap.blockWinners.flatMap((w) => w.athleteIds.map((id) => [w.block, ix(id)] as [number, number])),
-      pb: [...recap.bests, ...recap.firstMarks].map((m) => [ix(m.athleteId), m.stationIdx, m.clean, m.was ?? -1]),
+      pb: [...recap.bests, ...recap.firstMarks].map((m) => [ix(m.athleteId), m.stationIdx, m.clean, m.was ?? -1, ['station', 'test', 'finisher'].indexOf(m.kind)]),
       at: recap.attendance.map((a) => [ix(a.athleteId), statusN[a.status], a.visits, a.of]),
       sw: recap.stationWinners.flatMap((w) => w.athleteIds.map((id) => [w.stationIdx, ix(id), w.value] as [number, number, number])),
     });

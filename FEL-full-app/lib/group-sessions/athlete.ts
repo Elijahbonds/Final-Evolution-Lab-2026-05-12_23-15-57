@@ -33,7 +33,8 @@ export interface AthleteRep {
   faults: readonly string[];
 }
 
-export interface AthleteBoardRow { seat: number; name: string; reps: number; clean: number; points: number | null; place: number | null; you: boolean; here: boolean }
+/** `stationIdx`: the station that athlete was at for the block on the board (null in the standings). */
+export interface AthleteBoardRow { seat: number; stationIdx: number | null; name: string; reps: number; clean: number; points: number | null; place: number | null; you: boolean; here: boolean }
 
 export interface AthleteRecap {
   mode: ScoringMode;
@@ -43,7 +44,7 @@ export interface AthleteRecap {
   /** Measured stations (a jump, a coach's number) where this athlete had the crew's best, with the number. */
   stationsWon: { stationIdx: number; value: number }[];
   /** [station, clean, the best before or null for a first mark] for this athlete. */
-  marks: { stationIdx: number; clean: number; was: number | null }[];
+  marks: { stationIdx: number; clean: number; was: number | null; kind: 'station' | 'test' | 'finisher' }[];
   attendance: { status: 0 | 1 | 2 | 3; visits: number; of: number } | null;
 }
 
@@ -194,7 +195,9 @@ export class AthleteSession {
     return slot === null || !part ? null : part.offset + stationFor(slot, b.step, part.stations);
   }
 
-  private rows(rows: readonly WireRow[], placed: boolean): AthleteBoardRow[] {
+  private rows(rows: readonly WireRow[], placed: boolean, block = -1): AthleteBoardRow[] {
+    const b = block >= 0 ? this.timeline.blocks[block] : null;
+    const part = b ? this.timeline.parts[b.part] : null;
     const out: AthleteBoardRow[] = [];
     let i = 0;
     for (const [seat, reps, clean, pts] of rows) {
@@ -203,7 +206,7 @@ export class AthleteSession {
       const points = pts < 0 ? null : pts;
       const prev = out[out.length - 1];
       const place = points === null || !placed ? null : prev && prev.points === points ? prev.place : i + 1;
-      out.push({ seat, name: s[1], reps, clean, points, place, you: seat === this.you, here: s[3] === 1 });
+      out.push({ seat, stationIdx: !b ? null : b.stationIdx !== null ? b.stationIdx : part ? part.offset + stationFor(s[2], b.step, part.stations) : null, name: s[1], reps, clean, points, place, you: seat === this.you, here: s[3] === 1 });
       i++;
     }
     return out;
@@ -224,7 +227,7 @@ export class AthleteSession {
         standings: this.rows(en.st, true),
         blocksWon: en.w.filter((w) => w[1] === this.you).length,
         stationsWon: en.sw.filter((w) => w[1] === this.you).map((w) => ({ stationIdx: w[0], value: w[2] })),
-        marks: en.pb.filter((p) => p[0] === this.you).map((p) => ({ stationIdx: p[1], clean: p[2], was: p[3] < 0 ? null : p[3] })),
+        marks: en.pb.filter((p) => p[0] === this.you).map((p) => ({ stationIdx: p[1], clean: p[2], was: p[3] < 0 ? null : p[3], kind: (['station', 'test', 'finisher'] as const)[p[4]] ?? 'station' })),
         attendance: mine ? { status: mine[1] as 0 | 1 | 2 | 3, visits: mine[2], of: mine[3] } : null,
       };
     }
@@ -239,7 +242,7 @@ export class AthleteSession {
       lastFaults: this.faults && this.faults.block === block ? this.faults.faults : [],
       block,
       mode: this.board?.mode ?? 'graded',
-      board: this.board && this.board.block === block ? this.rows(this.board.rows, true) : [],
+      board: this.board && this.board.block === block ? this.rows(this.board.rows, true, block) : [],
       cue: this.cue, shout: this.shout, recap,
     };
   }

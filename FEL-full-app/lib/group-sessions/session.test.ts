@@ -152,7 +152,7 @@ describe('a full session: one coach, eight athletes', () => {
   it('PRIVACY: it is a star. No phone could send to another phone, the coach sent no pose, and no phone received a pose frame', () => {
     expect(sim.hub.refused).toBe(0);
     expect(sim.hub.stats.get(COACH)!.poseFrames).toBe(0);
-    for (const id of IDS) expect(sim.athletes.get(id)!.session.view().board.every((r) => Object.keys(r).sort().join() === 'clean,here,name,place,points,reps,seat,you')).toBe(true);
+    for (const id of IDS) expect(sim.athletes.get(id)!.session.view().board.every((r) => Object.keys(r).sort().join() === 'clean,here,name,place,points,reps,seat,stationIdx,you')).toBe(true);
   });
 
   it('NETWORK, measured over the whole session: what each phone sends, and what the coach sends each phone', () => {

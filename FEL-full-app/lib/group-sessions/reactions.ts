@@ -2,7 +2,7 @@
 //
 // A FIXED LIST, sent as a key. Nothing typed travels: the wire carries the key and each screen looks the words up, so an
 // unknown key shows nothing (the 1-to-1 sessions' rule for cues, lib/coach/live/movements.ts). That is what lets a crew
-// with someone under 18 in it exist at all (plan, section 11).
+// with someone under 18 in it exist at all (plan, section 13).
 //
 // NO NEW WORDS HERE. The shout-outs are the squads' own reactions (lib/groups/types.ts REACTIONS, an owner call of
 // 2026-10-25): Fire, Clap, Strong, Hundred, GOAT. The owner's own shout-outs are his to add to that list.
