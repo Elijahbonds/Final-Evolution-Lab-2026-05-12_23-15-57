@@ -82,6 +82,11 @@ Other facts stated in code:
   (`lib/privacy/scanSaveGate.ts`). FEL stores a birth **year**, not a birth date. A person in the calendar year
   they turn 18 is not an adult by this rule. Other helpers in the code use `>= 18` (that file's own header lists
   three that disagree).
+  *Corrected 2026-12-26:* sign-up and the `/age` step **ask** for the full date (year, month, day:
+  `components/age-step.tsx`). The server keeps the day and month only if the column `User.dob` exists, which is a
+  pending SQL file (`prisma/pending/2026-10-19-user-dob.sql`); whether production has it cannot be read from the
+  repo. One feature reads the date today (playing a fight game with your body). The owner has decided the age check
+  should read a full date: `docs/PROPOSAL-DATE-OF-BIRTH.md`.
 
 ### A4. Health data
 
@@ -201,6 +206,11 @@ These are places where two statements can be laid side by side. Whether any is a
 5. The age line is a birth year and `> 18` (A3). The policy says "18 and over".
 6. `docs/DRAFT-coach-terms.md` and the live Coach Terms differ on the fee (A1).
 
+Draft replacement sentences for each of these, and for two more found on the way (date of birth missing from "Data We
+Collect"; the connection server and connection data), are in `docs/DRAFT-privacy-corrections.md` (2026-12-26). They
+are drafts for the owner to approve and counsel to read. Since 2026-12-26 live video needs both people's agreement
+during the session (`docs/COACH-LIVE.md`), which item 2 there reflects.
+
 ---
 
 ## Part B. Questions for counsel
@@ -297,6 +307,58 @@ From `docs/PREMIUM-FITNESS-RESEARCH.md` §5.5, §6 and §7:
 - Store fees and rules if native apps are ever added.
 - A vetting standard, a reply-time rule and removal terms for coaches.
 - Whether a breach-notice duty exists, confirmed before wearables or labs.
+
+### B9. Added 2026-12-26 (fitness service card 2)
+
+Numbered on from 39 so no earlier number moves. No answer is suggested.
+
+**Date of birth** (the owner chose "Ask for full date of birth"; the plan is `docs/PROPOSAL-DATE-OF-BIRTH.md`):
+
+40. Is collecting and storing a full date of birth from every account, including 13- to 17-year-olds, proportionate
+    for an age check? Or should an adult's date be discarded once it has shown they are 18 or over, keeping only a
+    yes and the day it was confirmed (the plan's option C)?
+41. Today the under-13 line reads the year alone, so a child who has already turned 13 this year is still turned
+    away until 1 January. May a full date let them in from the 13th birthday, and does holding a date for someone
+    turned away at sign-up create any duty? (Today nothing but the year is stored for a blocked sign-up.)
+42. The date is typed by the person and not checked against any document. What does a self-declared date establish
+    for sales, for health data and for live video, and does any of them need more?
+43. Which "today" must the server read? It runs on one clock; the person may be in a time zone where their birthday
+    has not started. (The code can read the last time zone on Earth, so nobody is an adult early.)
+44. Existing accounts gave a year only. Does asking them for the day and month need notice, a policy update first,
+    or consent? May a purchase or a health opt-in be made to wait on the answer?
+45. Privacy §1 "Account data" lists "email, name, hashed password". It lists neither the birth year nor a date, though
+    §5 and §10 refer to the birth year. What must the policy say, and where, before the date is stored?
+46. A guardian's consent records the child's birth **year**. May a guardian be asked for the child's full date, and
+    should they be?
+
+**Live sessions** (the owner chose "Skeleton and rep count by default, video if both agree"):
+
+47. Video now needs both adults to agree inside the session, and either can stop it. Is that agreement, shown as one
+    line on each screen, enough, or must it be recorded (who agreed, when)? Nothing is recorded today, on purpose.
+48. The stick figure and rep count are sent by default with no separate choice inside the session. Is joining the
+    session enough for that, given question 1 (whether joint positions are biometric data)?
+
+**Reminders and the installable app** (the owner chose "Installable web app with reminders, soon";
+`docs/PROPOSAL-INSTALLABLE-APP.md`):
+
+49. Push notifications to adults: what consent and what unsubscribe path are required, and do training reminders
+    count as marketing under any law that applies?
+50. The rule is no push to under-18s or to an account of unknown age. Is anything further required (for example
+    for a device a teen shares with an adult account)?
+51. A push message passes through the browser maker's push service. What may its text contain? The plan keeps
+    health words, names and numbers out of it.
+
+**Training that earns in the game** (the owner chose "Yes, graded reps earn in-game progress";
+`docs/PROPOSAL-TRAINING-EARNS.md`):
+
+52. Privacy §5 says health data "never earns Lab Credits, shards or any other reward". Camera-graded reps are
+    training data, not that health data, in the policy's own terms. Does paying XP for graded reps sit safely on
+    the right side of that sentence, and should the policy say so?
+53. Rewards for exercise offered to 13- to 17-year-olds: any rule on design that pressures a minor to train (daily
+    streaks, loss of progress, limited-time rewards)? The plan uses none of them for under-18s.
+
+**The coach-store double count** (fixed 2026-12-26, payments still off): no question. It is listed so counsel knows
+the ledger never ran with real money while the fault existed.
 
 ---
 

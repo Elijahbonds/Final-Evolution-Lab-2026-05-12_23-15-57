@@ -274,6 +274,33 @@ async function onCheckoutSession(session: Stripe.Checkout.Session, meta: Meta, _
   const access = await prisma.programAccess.findUnique({ where: { id: meta.rowId } });
   if (!access || access.status === 'ACTIVE') {
     if (access?.status === 'ACTIVE') {
+      // ONE PAYMENT, ONE SALE (owner, 2026-12-26 "Yes, fix it now"). A membership's money is recorded on invoice.paid and
+      // nowhere else, so a checkout event that finds its access already ACTIVE posts NOTHING: a redelivery, the event
+      // arriving after invoice.paid, and the buyer's return page verifying the session are all this branch. It used to
+      // post the sale again under the session's key, which the ledger could not see as a repeat of the invoice's row
+      // (lib/coach-store/membership-replay.test.ts). The row's own subscription id is the second witness, for a session
+      // object that came without its mode.
+      if (session.mode === 'subscription' || access.stripeSubscriptionId) {
+        // When invoice.paid arrived first, the row was opened without the subscription's id; name it now (a refund is
+        // found by it, lib/stripe/refund-revoke.ts). Only ever fills a blank; a clash with another row is left alone.
+        const subId = typeof session.subscription === 'string' ? session.subscription : session.subscription?.id ?? null;
+        if (subId && !access.stripeSubscriptionId) {
+          await prisma.programAccess.updateMany({
+            where: { id: access.id, stripeSubscriptionId: null },
+            data: { stripeSubscriptionId: subId },
+          }).catch((err) => {
+            if ((err as { code?: string })?.code === 'P2002') return { count: 0 };
+            throw err;
+          });
+        }
+        await prisma.order.updateMany({
+          where: { stripeSessionId: session.id, status: { not: 'PAID' } },
+          data: { status: 'PAID' },
+        });
+        return 'fulfilled';
+      }
+      // A one-off sale: the same key as its first delivery, so this is a no-op unless that delivery opened the access
+      // and then lost its ledger write, which this repairs exactly once.
       await postSale(idempotencyKey, access.priceCents, access.stripeFeeCents, await coachOf(access.instructorId), access.id, access.platformFeeCents);
       // A replay still closes the bookkeeping row: the buy lane writes a PENDING Order at checkout time
       // (lib/coach-store/checkout.ts), so the Order status is not proof the sale was posted.

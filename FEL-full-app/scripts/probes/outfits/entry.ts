@@ -38,10 +38,11 @@ window.addEventListener('unhandledrejection', (e) => errors.push(String((e as Pr
 const frames = async (n: number): Promise<void> => {
   for (let i = 0; i < n; i++) { stage.update(1 / 30); scene.render(); await new Promise((r) => setTimeout(r, 0)); }
 };
-async function load(body: string): Promise<Record<string, unknown>> {
+/** `as`: which kit body a file given by its path is (a re-rigged female is still 'kit-female'). */
+async function load(body: string, as?: HeroBodyKind): Promise<Record<string, unknown>> {
   spawned?.dispose();
   const url = body.startsWith('/') ? body : urlForHeroBody(body as HeroBodyKind);
-  kind = body.startsWith('/') ? 'kit-male' : (body as HeroBodyKind);
+  kind = body.startsWith('/') ? (as ?? 'kit-male') : (body as HeroBodyKind);
   spawned = await CharacterLibrary.spawn(scene, url, { identity: false, role: 'player' });
   stage.setBody(spawned);
   await frames(4);
@@ -70,16 +71,19 @@ async function pose(clip: string, share: number): Promise<boolean> {
   await frames(6);
   return true;
 }
+/** One played frame. The engine's own frame is opened and closed round it, as its render loop does: that is what MEASURES the
+ *  frame time (engine.getDeltaTime), which the swinging pieces and the tailored skirt's swing read. Without it they read 0. */
+function tick(): void { const e = scene.getEngine(); e.beginFrame(); stage.update(1 / 30); scene.render(); e.endFrame(); }
 /** Run a clip for real (the springs and the sway need time): n frames at 30 Hz, then hold. */
 async function run(clip: string, n: number): Promise<boolean> {
   const a = spawned?.animator as unknown as { clipNames: Set<string>; play(n: string, o?: object): unknown } | undefined;
   if (!a || !a.clipNames.has(clip)) return false;
   a.play(clip, { loop: true, restart: true, fadeSec: 0 });
-  for (let i = 0; i < n; i++) { scene.getEngine().getDeltaTime(); stage.update(1 / 30); scene.render(); await new Promise((r) => setTimeout(r, 33)); }
+  for (let i = 0; i < n; i++) { tick(); await new Promise((r) => setTimeout(r, 33)); }
   return true;
 }
 /** n more frames of whatever is playing, at the clock the springs read (33 ms a frame). */
-async function step(n: number): Promise<void> { for (let i = 0; i < n; i++) { stage.update(1 / 30); scene.render(); await new Promise((r) => setTimeout(r, 33)); } }
+async function step(n: number): Promise<void> { for (let i = 0; i < n; i++) { tick(); await new Promise((r) => setTimeout(r, 33)); } }
 /** The share of the swinging pieces' pixels that the body hides this frame: an occlusion query per swing mesh would need WebGL2
  *  plumbing, so the pieces are counted twice with a flat colour, alone and with the body in front, off a small read-back. */
 async function swingHidden(): Promise<number> {

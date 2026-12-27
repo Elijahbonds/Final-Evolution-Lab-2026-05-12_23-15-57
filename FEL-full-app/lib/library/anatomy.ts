@@ -134,10 +134,11 @@ export function lateralAngle(atom: Atom, angRad: number): number {
 /** The per-atom [tMin, tMax] a band's 0..1 runs over (bodyChart's measured extent). */
 export type AtomExtent = ArrayLike<number>;
 
-/** One muscle's weight per vertex (0..1), from a classified body and its chart's atom extents. */
-export function muscleWeights(key: string, c: Pick<Classified, 'n' | 'atomW' | 'ang' | 't'>, extent: AtomExtent): Float32Array {
+/** One muscle's weight per vertex (0..1), from a classified body and its chart's atom extents. `soft` widens the eased edge
+ *  (the moving demo's lit zones, lib/library/musclesLit.ts, feather wider than the still chart); left out, the chart's own. */
+export function muscleWeights(key: string, c: Pick<Classified, 'n' | 'atomW' | 'ang' | 't'>, extent: AtomExtent, soft: { u: number; deg: number } = { u: SOFT_U, deg: SOFT_DEG }, regions: Readonly<Record<string, readonly RegionPart[]>> = MUSCLE_REGIONS): Float32Array {
   const out = new Float32Array(c.n);
-  const parts = MUSCLE_REGIONS[key];
+  const parts = regions[key];
   if (!parts) return out;
   // a part's atoms partition the skin weights, so their contributions ADD (a vertex half upper arm, half torso at the
   // shoulder is wholly "delts" when both halves are in the region); parts are separate shapes, so a vertex takes the max
@@ -153,11 +154,11 @@ export function muscleWeights(key: string, c: Pick<Classified, 'n' | 'atomW' | '
         const w = c.atomW[v * ATOM_COUNT + a];
         if (w <= 0.02) continue;
         let k = w;
-        if (part.u) { const u = (c.t[v * GROUP_COUNT + g] - t0) / span; k *= band(part.u[0], part.u[1], u, SOFT_U); }
+        if (part.u) { const u = (c.t[v * GROUP_COUNT + g] - t0) / span; k *= band(part.u[0], part.u[1], u, soft.u); }
         if (k > 0 && (part.arc || part.abs)) {
           const lat = lateralAngle(atom, c.ang[v * GROUP_COUNT + g]);
-          if (part.arc) k *= 1 - smooth(part.arc[1] - SOFT_DEG, part.arc[1] + SOFT_DEG, Math.abs(dAng(lat, part.arc[0])));
-          if (part.abs) k *= band(part.abs[0], part.abs[1], Math.abs(lat), SOFT_DEG);
+          if (part.arc) k *= 1 - smooth(part.arc[1] - soft.deg, part.arc[1] + soft.deg, Math.abs(dAng(lat, part.arc[0])));
+          if (part.abs) k *= band(part.abs[0], part.abs[1], Math.abs(lat), soft.deg);
         }
         part1[v] += k;
       }
