@@ -16,7 +16,7 @@
 // A TIE IS A TIE: equal points share a place (1, 1, 3). Nothing is rounded to break one.
 //
 // Pure.
-import type { Station } from './template';
+import type { StandingsRule, Station } from './template';
 import type { Timeline } from './timeline';
 
 export type ScoringMode = 'raw' | 'graded' | 'percentBest';
@@ -104,7 +104,8 @@ export function blockBoard(mode: ScoringMode, t: readonly Pick<Station, 'id'>[],
  *   percentBest   the MEAN percent over the blocks that had a best to beat, so missing a block (a late joiner) costs
  *                 nothing; someone with a percent on fewer than half the session's counted blocks is listed unplaced.
  */
-export function standings(mode: ScoringMode, t: readonly Pick<Station, 'id'>[], tl: Timeline, all: ReadonlyMap<number, readonly BlockEntry[]>, bests: Bests, athleteIds: readonly string[]): BoardRow[] {
+export function standings(mode: ScoringMode, t: readonly Pick<Station, 'id'>[], tl: Timeline, all: ReadonlyMap<number, readonly BlockEntry[]>, bests: Bests, athleteIds: readonly string[], rule: StandingsRule = 'gradedReps'): BoardRow[] {
+  if (rule === 'placePoints') return placePointStandings(tl, all, athleteIds);
   const counted = tl.blocks.filter((b) => b.kind !== 'test');
   const most = Math.max(0, ...athleteIds.map((id) => counted.filter((b) => all.get(b.i)?.some((x) => x.athleteId === id && tl.counts[x.stationIdx])).length));
   const rows = athleteIds.map((athleteId) => {
@@ -122,4 +123,44 @@ export function standings(mode: ScoringMode, t: readonly Pick<Station, 'id'>[], 
     return { athleteId, reps, clean, points };
   });
   return rank(rows);
+}
+
+/** What an athlete scored at each scored thing of the session: `s<station>` for a station, `finisher` for the finisher. */
+function stationScores(tl: Timeline, all: ReadonlyMap<number, readonly BlockEntry[]>): Map<string, Map<string, number>> {
+  const out = new Map<string, Map<string, number>>();
+  for (const b of tl.blocks) {
+    if (b.kind === 'test') continue;   // a measurement, not a contest
+    for (const e of all.get(b.i) ?? []) {
+      const camera = tl.counts[e.stationIdx];
+      if (!camera && !tl.measured[e.stationIdx]) continue;
+      const key = b.kind === 'finisher' ? 'finisher' : `s${e.stationIdx}`;
+      const row = out.get(key) ?? new Map<string, number>();
+      // clean reps add up over the visits; a measure is the best one
+      row.set(e.athleteId, camera ? (row.get(e.athleteId) ?? 0) + e.tally.clean : Math.max(row.get(e.athleteId) ?? 0, e.tally.clean));
+      out.set(key, row);
+    }
+  }
+  return out;
+}
+
+/**
+ * Standings by place points (template.ts StandingsRule 'placePoints'): every scored station is worth the same. `reps`
+ * and `clean` on each row are still the athlete's camera totals, so the board can show both.
+ */
+export function placePointStandings(tl: Timeline, all: ReadonlyMap<number, readonly BlockEntry[]>, athleteIds: readonly string[]): BoardRow[] {
+  const n = athleteIds.length;
+  const points = new Map<string, number>(athleteIds.map((id) => [id, 0]));
+  for (const row of stationScores(tl, all).values()) {
+    const ranked = rank(athleteIds.filter((id) => (row.get(id) ?? 0) > 0).map((id) => ({ athleteId: id, reps: 0, clean: row.get(id)!, points: row.get(id)! })));
+    for (const r of ranked) points.set(r.athleteId, points.get(r.athleteId)! + (n - r.place! + 1));
+  }
+  return rank(athleteIds.map((athleteId) => {
+    let reps = 0, clean = 0;
+    for (const b of tl.blocks) {
+      if (b.kind === 'test') continue;
+      const e = all.get(b.i)?.find((x) => x.athleteId === athleteId);
+      if (e && tl.counts[e.stationIdx]) { reps += e.tally.reps; clean += e.tally.clean; }
+    }
+    return { athleteId, reps, clean, points: points.get(athleteId)! };
+  }));
 }

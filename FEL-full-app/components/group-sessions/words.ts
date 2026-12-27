@@ -36,6 +36,7 @@ export const W = {
   board: 'This round',
   marks: 'Your marks',
   standings: 'Standings',
+  points: 'points',
   you: 'You',
   start: 'Start',
   hold: 'Hold',

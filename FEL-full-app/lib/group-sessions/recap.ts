@@ -139,7 +139,7 @@ export function buildRecap(i: RecapInput): Recap {
   return {
     templateId: i.template.id,
     mode,
-    standings: standings(mode, t, tl, all, bests, ids),
+    standings: standings(mode, t, tl, all, bests, ids, i.template.standings),
     blockWinners,
     stationWinners,
     bests: marks.filter((m) => m.was !== null),

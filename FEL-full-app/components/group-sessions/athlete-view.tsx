@@ -36,7 +36,7 @@ export function AthleteScreen({ template, view, readPose, onShout, showSlots = f
     const r = view.recap;
     return (
       <div data-gs-athlete="recap" className="min-h-screen bg-fel-bg p-4 text-white">
-        <RecapPanel stations={stations}
+        <RecapPanel stations={stations} unit={template.standings === 'placePoints' ? W.points : COUNT_WORD.camera}
           standings={r.standings.map((x) => ({ key: String(x.seat), name: x.name, place: x.place, points: x.points, reps: x.reps, you: x.you }))}
           stationWinners={r.stationsWon.map((w) => ({ stationIdx: w.stationIdx, names: [W.you], value: w.value }))}
           marksTitle={W.marks}

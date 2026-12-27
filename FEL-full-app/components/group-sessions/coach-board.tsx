@@ -108,12 +108,13 @@ export function CoachBoard({ template, view, session, showSlots = false }: Coach
   const { seg, leftMs } = view.at;
   const part = template.parts[seg.part];
   const focused = view.tiles.find((t) => t.athleteId === view.focus) ?? null;
+  const unit = template.standings === 'placePoints' ? W.points : COUNT_WORD.camera;
   const name = (id: string) => view.tiles.find((t) => t.athleteId === id)?.name ?? '';
 
   if (view.phase === 'ended' && view.recap) {
     return (
       <div data-gs-coach="recap" className="min-h-screen bg-fel-bg p-4 text-white">
-        <RecapPanel stations={stations} standings={view.recap.standings.map((r) => ({ key: r.athleteId, name: name(r.athleteId), place: r.place, points: r.points, reps: r.reps, you: false }))}
+        <RecapPanel stations={stations} unit={unit} standings={view.recap.standings.map((r) => ({ key: r.athleteId, name: name(r.athleteId), place: r.place, points: r.points, reps: r.reps, you: false }))}
           stationWinners={view.recap.stationWinners.map((w) => ({ stationIdx: w.stationIdx, names: w.athleteIds.map(name), value: w.value }))}
           marks={[...view.recap.bests, ...view.recap.firstMarks].filter((m) => m.kind !== 'station' || m.was !== null).map((m) => ({ who: name(m.athleteId), stationIdx: m.stationIdx, value: m.clean, was: m.was, test: m.kind === 'test' }))}
           attendance={view.recap.attendance.map((a) => ({ who: name(a.athleteId), status: ['full', 'late', 'leftEarly', 'part'].indexOf(a.status), visits: a.visits, of: a.of }))}
@@ -150,7 +151,7 @@ export function CoachBoard({ template, view, session, showSlots = false }: Coach
           ))}
         </div>
         <aside className="hidden w-72 shrink-0 flex-col gap-2 overflow-y-auto rounded-xl border border-fel-line bg-fel-surface p-3 xl:flex">
-          <p className={`${TYPE.label} text-fel-dim`}>{W.standings} · {COUNT_WORD.camera}</p>
+          <p className={`${TYPE.label} text-fel-dim`}>{W.standings} · {unit}</p>
           <ol className="flex flex-col gap-1">
             {view.standings.map((r) => (
               <li key={r.athleteId} className={`${TYPE.small} flex justify-between gap-2 text-white`}>

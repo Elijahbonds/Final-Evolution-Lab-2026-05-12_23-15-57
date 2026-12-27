@@ -15,17 +15,19 @@ export interface RecapPanelProps {
   attendance: { who: string; status: number; visits: number; of: number }[];
   wins: { who: string; n: number }[];
   marksTitle?: string;
+  /** What the standings' number is: clean reps (the default) or place points. */
+  unit?: string;
 }
 
 const CARD = 'rounded-xl border border-fel-line bg-fel-surface p-4';
 
-export function RecapPanel({ stations, standings, stationWinners, marks, attendance, wins, marksTitle }: RecapPanelProps) {
+export function RecapPanel({ stations, standings, stationWinners, marks, attendance, wins, marksTitle, unit = COUNT_WORD.camera }: RecapPanelProps) {
   return (
     <div data-gs-recap className="mx-auto flex max-w-5xl flex-col gap-3">
       <Title kind="page">{W.recap}</Title>
       <div className="grid gap-3 md:grid-cols-2">
         <section className={CARD}>
-          <p className={`${TYPE.label} text-fel-dim`}>{W.standings} · {COUNT_WORD.camera}</p>
+          <p className={`${TYPE.label} text-fel-dim`}>{W.standings} · {unit}</p>
           <ol className="mt-2 flex flex-col gap-1">
             {standings.map((r) => (
               <li key={r.key} className={`${TYPE.body} flex items-baseline justify-between gap-3 ${r.you ? 'text-fel-cyan' : 'text-white'}`}>
