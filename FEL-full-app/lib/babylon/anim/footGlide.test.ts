@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import { FootGlide, glideLift, glideAnkleY, stepArc, GLIDE_FROM_MPS, GLIDE_FULL_MPS, GLIDE_LIFT_M, STEP_SEC } from './footGlide';
+import { setFeelOverride, setFeelSession, setFeelUser } from '../../feel-panel/feel';
 import { hoopsNodeRig } from '../../../tests/helpers/hoopsNodeRig';
 
 describe('the clearance', () => {
@@ -89,6 +90,13 @@ describe('the glide guard on the node rig', () => {
     for (let f = 0; f < 20; f++) s.frame();   // stopped
     for (let i = 0; i < 2; i++) { expect(s.glide.moved[i]).toBeLessThan(1e-3); expect(s.h(i)).toBeCloseTo(0.08, 3); }
     s.r.dispose();
+  });
+  it('lane/motion-bar: with the cleaned clips on, a body in the air lets its legs hang to the real floor; off, they stay under the root as before', () => {
+    const run = (on: number) => {
+      setFeelUser(true); setFeelSession(null); setFeelOverride('anim.cleanClipsOn', on); const s = setup({ bent: true }); for (let k = 0; k < 40; k++) s.frame(); const floor = s.h(0), y0 = s.r.root.position.y;
+      s.setSink(0.12); s.r.root.position.y = y0 + 0.25; for (let k = 0; k < 6; k++) s.frame(); const air = s.h(0) - floor; s.r.root.position.y = y0; for (let k = 0; k < 6; k++) s.frame(); return { air, back: s.h(0) - floor };
+    };
+    try { const off = run(0), on = run(1); expect(off.air).toBeGreaterThan(-0.01); expect(on.air).toBeLessThan(-0.08); expect(on.back).toBeGreaterThan(-0.01); } finally { setFeelOverride('anim.cleanClipsOn', 0); setFeelUser(false); }
   });
   it('a leg the clip puts through the floor is drawn on it, and the hole is not learnt as the floor', () => {
     const s = setup();

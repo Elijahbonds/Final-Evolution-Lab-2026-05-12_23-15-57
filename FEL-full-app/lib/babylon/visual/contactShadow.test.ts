@@ -23,6 +23,12 @@ describe('the contact disc never floats over the feet (GATE-CRASHER-MAJOR)', () 
     followFloor(st, 1.2, 1.8);                 // still up there 1.7 s later: a platform
     expect(st.floorY).toBe(1.2);
   });
+  it('a long hang on the rim is not a new floor: the disc stays down and follows nobody', () => {
+    const st: FloorState = { floorY: 0, awaySince: -1 };
+    for (let f = 1; f <= 240; f++) followFloor(st, 1.1, f / 60, true);
+    expect(st.floorY).toBe(0);
+    for (let y = 1.1, f = 241; y > 0; y -= 0.05, f++) { followFloor(st, y, f / 60); expect(st.floorY).toBeLessThan(0.05); }   // …nor on the way down
+  });
   it('rides a small step without a pop', () => {
     const st: FloorState = { floorY: 0, awaySince: -1 };
     followFloor(st, 0.1, 0.1);

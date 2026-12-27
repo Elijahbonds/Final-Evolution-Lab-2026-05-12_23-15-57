@@ -274,6 +274,7 @@ export function TodayView({ api = TODAY_API, onSession }: { api?: TodayApi; onSe
     if (!data?.program || !msg.trim() || !api.messages) return;
     const r = await fetch(api.messages, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ programId: data.program.id, body: msg }) });
     if (r.ok) { setMsg(''); const t = await fetch(`${api.messages}?programId=${data.program.id}`); setThread((await t.json()).messages ?? []); }
+    else toast.error((await r.json().catch(() => ({}))).message ?? 'Message not sent. Try again.');
   };
 
   const layout = useMemo(() => todayLayout(data?.today?.session.exercises ?? []), [data]);

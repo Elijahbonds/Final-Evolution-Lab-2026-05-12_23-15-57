@@ -13,11 +13,12 @@ def decimate(m, ratio, keep, targets=None):
     t = BVHTree.FromPolygons(P.tolist(), F.tolist()); f = np.zeros(len(p), int); 
     for i, x in enumerate(p): f[i] = t.find_nearest(Vector(x.tolist()))[2]
     a, b, c = (P[F[f, k]] for k in range(3)); v0, v1, v2 = b - a, c - a, p - a; d00, d01, d11, d20, d21 = (v0 * v0).sum(1), (v0 * v1).sum(1), (v1 * v1).sum(1), (v2 * v0).sum(1), (v2 * v1).sum(1); den = d00 * d11 - d01 * d01 + 1e-18; y = np.clip((d11 * d20 - d01 * d21) / den, 0, 1); z = np.clip((d00 * d21 - d01 * d20) / den, 0, 1); x = np.clip(1 - y - z, 0, 1); bc = np.stack([x, y, z], 1); bc /= bc.sum(1, keepdims=True); g = lambda X: np.einsum('nk,nkd->nd', bc, X[I[f]])
-    W = g(m['W']); return dict(p=p, n=vnormals(p, F2, weld_ids(p)), uv=U[first], idx=F2, W=W / W.sum(1, keepdims=True)), {k: g(v) for k, v in (targets or {}).items()}
+    W = g(m['W']); n = g(m['n']) if 'n' in m else vnormals(p, F2, weld_ids(p)); return dict(p=p, n=n / np.linalg.norm(n, axis=1, keepdims=True), uv=U[first], idx=F2, W=W / W.sum(1, keepdims=True)), {k: g(v) for k, v in (targets or {}).items()}
 def sheet(size, items):
     """items: (maps dict, x, y, w, h) in pixels → one maps dict."""
     out = {k: np.zeros((size, size, 3), np.uint8) for k in ('base', 'normal', 'orm')}; out['normal'][:] = [128, 128, 255]; out['orm'][:] = [255, 200, 0]
     for m, x, y, w, h in items:
-        for k in out: out[k][y:y + h, x:x + w] = np.asarray(Image.fromarray(m[k]).resize((w, h), Image.LANCZOS))
+        for k in out:
+            if k in m: out[k][y:y + h, x:x + w] = np.asarray(Image.fromarray(m[k][..., :3]).resize((w, h), Image.LANCZOS))
     return out
 def place(uv, size, x, y, w, h): return np.stack([(x + uv[:, 0] * w) / size, (y + uv[:, 1] * h) / size], 1)

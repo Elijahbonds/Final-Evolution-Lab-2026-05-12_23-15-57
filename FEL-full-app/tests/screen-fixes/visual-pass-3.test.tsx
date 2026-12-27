@@ -94,7 +94,7 @@ describe('the Closet on a phone held sideways: the stage\'s buttons keep off the
     const c = src('components/closet-view.tsx');
     expect(c).toContain('const rail = toolRail(sideways);');
     expect(c).toContain('role="group" aria-label="Camera"');
-    expect(c).toContain('<div className={`flex flex-wrap justify-end gap-1 ${rail.btn}`} role="group" aria-label="Camera">');
+    expect(c).toContain('`flex flex-wrap justify-end gap-1 ${rail.btn}`} role="group" aria-label="Camera">');   // the new builder's bar has its own places
     expect(c).toContain('max-md:grid max-md:grid-cols-2 ${rail.tools} ${rail.btn}');
     for (const name of ['Spin', 'Before', 'Pose', 'Photo', 'Code']) expect(c, name).toContain(`<span className={\`max-md:hidden \${rail.label}\`}>${name}</span>`);
     // the walkthrough's own places are untouched

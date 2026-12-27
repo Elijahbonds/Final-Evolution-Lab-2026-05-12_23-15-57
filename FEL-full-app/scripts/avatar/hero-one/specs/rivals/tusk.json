@@ -1,0 +1,38 @@
+{
+  "name": "tusk",
+  "role": "opponent",
+  "note": "Big man, beard-age.",
+  "sex": "man",
+  "age": 42,
+  "build": "big",
+  "roots": {
+    "african": 70,
+    "european": 30,
+    "asian": 0
+  },
+  "skin": "deep",
+  "eyes": "dark brown",
+  "expression": "focused",
+  "face": {
+    "shape": "square",
+    "brows": "thick",
+    "brow_shape": "full",
+    "jaw_width": 3,
+    "cheeks": 2,
+    "nose_width": 3,
+    "lips": 1,
+    "eye_size": -1,
+    "chin": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 94,
+    "main": "#e9ecef",
+    "side": "#7a1420",
+    "trim": "#7a1420",
+    "shorts": "#7a1420"
+  }
+}

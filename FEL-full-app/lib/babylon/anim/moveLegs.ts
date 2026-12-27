@@ -26,7 +26,7 @@ export const MOVE_LEG_BONES = ['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase'
 /** The handle-move beats the legs run under: the crossing and feint moves a player throws on the move. Not the between-the-legs (its
  *  split stance IS the move — the ball goes through it), not the BTB slide (a committed sideways hop with its own skip), not the stops
  *  (the hesi, PAUSIN', the step-back: their feet plant on purpose), not the size-ups (standing). Both hands' names. */
-export const MOVE_LEGS_BEAT = /^bball_(crossover|momentum_cross|behind_back|in_and_out|double_cross|shammgod)_(left|right)$/;
+export const MOVE_LEGS_BEAT = /^bball_(crossover|momentum_cross|behind_back|in_and_out|double_cross|shammgod)_(left|right)$|^bball_pass_(chest|lob|bounce)$/;   // (lane/motion-bar: a man who passes on the run keeps running)
 /** Below this ground speed the move's own legs (m/s); from LEGS_FULL_MPS all of the loop's. A jog is ~3.7 (GEARS_HOOPS). */
 export const LEGS_ON_MPS = 1.0, LEGS_FULL_MPS = 2.4;
 /** Dev: `?nolegs=1` turns the layer off (the A/B on one tree). */

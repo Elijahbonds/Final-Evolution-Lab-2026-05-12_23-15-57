@@ -53,6 +53,8 @@ beforeEach(() => {
 afterEach(() => { if (ORIGINAL === undefined) delete process.env.TRY_AGE_BANDS_ENABLED; else process.env.TRY_AGE_BANDS_ENABLED = ORIGINAL; });
 
 const json = (body: unknown, url = 'http://fel.test/x') => new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+/** What was stored, as text, without the server's own clock: a run at 1798198097162 ms carries the digits of the forged year (1980). */
+const stored = (rows: unknown): string => JSON.stringify(rows, (key, v: unknown) => (key === 'now' && typeof v === 'number' ? undefined : v));
 const FORGED = { age: 40, ageBand: '18+', band: '18+', birthDate: '1980-01-01', birthYear: 1980, adult: true, isAdult: true };
 
 /**
@@ -113,7 +115,7 @@ describe('POST /api/guest (F2 backstop; under-13 refused server-side)', () => {
     // and a forged field on an unflagged browser is never stored
     h.cookies = {};
     await (guestPost as unknown as (r: Request) => Promise<Response>)(json(FORGED, 'http://fel.test/api/guest?ageBand=18%2B'));
-    expect(JSON.stringify(h.creates)).not.toMatch(/1980|18\+|ageBand|isAdult/);
+    expect(stored(h.creates)).not.toMatch(/1980|18\+|ageBand|isAdult/);
   });
 
   it('flag OFF: the minor cookie is not read (today\'s behaviour, one row)', async () => {
@@ -150,6 +152,8 @@ describe('POST /api/challenge/[code]/attempt (F2): a minor posts no attempt', ()
     // failed by chance whenever the route's own `now` held those digits (seen: "now":1798281980348). The forged fields are now looked
     // for as keys and as values at any depth, so a timestamp cannot trip it and an echoed field still does.
     expect(forgedTraces(h.attempts)).toEqual([]);
+    // the release lane's reading of the same record (the server's own `now` left out): kept beside the stricter one
+    expect(stored(h.attempts)).not.toMatch(/1980|ageBand|isAdult/);
   });
 
   it('the forged-field check itself: an echoed field is caught as a key or as a value at any depth; a timestamp holding the digits 1980 is not', () => {

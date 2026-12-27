@@ -3,7 +3,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FreeCamera, NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import { installOffscreenShim } from '../../../tests/helpers/canvasShim';
-import { mountRimFx, FLAME_CAP } from './RimFx';
+import { readFileSync } from 'node:fs';
+import { mountRimFx, FLAME_CAP, RIM_R } from './RimFx';
+import { SCAN_IRON } from '../anim/seenIron';
 import { flameRate } from './hoopsLook';
 import { writeMotionPref } from '../../a11y/reducedMotion';
 
@@ -101,5 +103,12 @@ describe('RimFx', () => {
       expect(Math.max(...alphas) - Math.min(...alphas)).toBeLessThan(0.01);   // a steady glow, not a pulse
       h.dispose();
     } finally { writeMotionPref('system'); }
+  });
+});
+
+describe('the glow is on the ring you see (lane/motion-dunks)', () => {
+  it('the fire and the net\'s glow take the seen iron, and the glow stands inside its outer edge', () => {
+    expect(RIM_R).toBe(SCAN_IRON.r); const src = readFileSync('lib/babylon/hoops/RimFx.ts', 'utf8'), k = /diameterTop: RIM_R \* ([\d.]+), diameterBottom: RIM_R \* ([\d.]+)/.exec(src)!;
+    expect(RIM_R * Number(k[1]) / 2).toBeLessThan(SCAN_IRON.r + SCAN_IRON.tube); expect(Number(k[2])).toBeLessThan(Number(k[1]));
   });
 });

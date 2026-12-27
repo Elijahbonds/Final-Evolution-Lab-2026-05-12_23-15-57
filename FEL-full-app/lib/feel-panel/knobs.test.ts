@@ -1,4 +1,8 @@
 // feel-panel lane (owner 2026-10-20): the catalogue's defaults ARE the shipped constants, every bound is safe, and every knob is read.
+import { HANG_TURN } from '../babylon/anim/rimReach';
+import { MADE_BALL_CLEAR } from '../babylon/hoops/madeBallWay';
+import { DUNK_NO_TURN } from '../babylon/hoops/dunkTurn';
+import { NO_CALL_AFTER_BASKET, WHISTLE_STOPS_PLAY } from '../babylon/hoops/whistle';
 import { KIT_SURFACE_V1 } from '@/lib/babylon/visual/kitSurfaces';
 import { VENUE_STRUCTURES_V1 } from '@/lib/babylon/visual/venueStructures';
 import { ARENA_MOVE_WEIGHT_V1 } from '@/lib/babylon/arena/arenaMove';
@@ -471,6 +475,8 @@ describe('the feel knob catalogue', () => {
     expect(REAL_JUMP_PERSONAL).toBe(0);
     expect(def('dunk.slamVariants')).toBe(SLAM_VARIANTS_ON);          // dunk-flagship Phase 7 (new, off)
     expect(SLAM_VARIANTS_ON).toBe(1);   // test changed (owner 2026-11-10, "turn all 4 on"): the default is ON; 0 still restores the old slam (DunkSlamVariant.test)
+    expect(def('dunk.sweptContactOn')).toBe(1);   // lane/motion-dunks: on, a plain fix
+    expect(def('dunk.twoHandUpOn')).toBe(1);   // lane/motion-dunks: on, a plain fix
     expect(def('dunk.slamPower')).toBe(SLAM_POWER_ON); expect(SLAM_POWER_ON).toBe(1);
     expect(def('dunk.landAbsorbDeep')).toBe(LAND_ABSORB_DEEP); expect(LAND_ABSORB_DEEP).toBe(1);
     expect(RUNWAY_STRIDE_SCALE).toBe(1.1);   // TUNED 1 → 1.1 (owner 2026-11-10)
@@ -518,6 +524,11 @@ describe('the feel knob catalogue', () => {
     expect(def('perf.poseClipFast')).toBe(POSE_CLIP_FAST); expect(POSE_CLIP_FAST).toBe(1);   // owner 2026-12-01: ON
     expect(def('perf.poseClipShare')).toBe(POSE_CLIP_SHARE); expect(POSE_CLIP_SHARE).toBe(0);
     expect(def('perf.onlookerClipsOnly')).toBe(ONLOOKER_CLIPS_ONLY); expect(ONLOOKER_CLIPS_ONLY).toBe(1);   // owner 2026-12-01: ON
+    expect(def('hoops.whistleStopsPlay')).toBe(WHISTLE_STOPS_PLAY); expect(WHISTLE_STOPS_PLAY).toBe(1);   // lane/rig-bar-whistle
+    expect(def('hoops.noCallAfterBasket')).toBe(NO_CALL_AFTER_BASKET); expect(NO_CALL_AFTER_BASKET).toBe(1);   // lane/rig-bar-dead
+    expect(def('hoops.dunkNoTurn')).toBe(DUNK_NO_TURN); expect(DUNK_NO_TURN).toBe(0);   // lane/rig-bar-turn
+    expect(def('anim.hangTurn')).toBe(HANG_TURN); expect(HANG_TURN).toBe(0);   // lane/rig-bar-drop
+    expect(def('hoops.madeBallClear')).toBe(MADE_BALL_CLEAR); expect(MADE_BALL_CLEAR).toBe(0);   // lane/rig-bar-drop
     expect(def('hoops.makeBeatHoldsShot')).toBe(MAKE_BEAT_HOLDS_SHOT); expect(def('hoops.spinShotCutsHalf')).toBe(SPIN_SHOT_CUTS_HALF);
     expect(def('hoops.rivalChaseAroundBody')).toBe(RIVAL_CHASE_AROUND_BODY); expect(def('hoops.driveByHandOn')).toBe(DRIVE_BY_HAND_ON);
     expect(SPIN_SHOT_CUTS_HALF).toBe(1); expect(DRIVE_BY_HAND_ON).toBe(1);   // the owner's feel calls: ON (owner 2026-12-01)
@@ -924,6 +935,13 @@ describe('the feel knob catalogue', () => {
     expect(k('anim.popGuardHz').def).toBe(24);
     expect(k('anim.finishGuideM').def).toBe(POLISH.FINISH_REACH_M); expect(POLISH.FINISH_REACH_M).toBe(0.95);
     for (const id of ['anim.layupGuideOn', 'hoops.movingNet', 'anim.popGuard', 'anim.popGuardHz', 'anim.finishGuideM']) expect(k(id).group, id).toBe('Anim · hoops');
+    expect([k('anim.wholeDunkOn').def, k('anim.wholeDunkOn').min, k('anim.wholeDunkOn').max, k('anim.wholeDunkOn').step]).toEqual([1, 0, 1, 1]);   // lane/motion-dunks: on (the owner's yes, 2026-12-26)
+    expect([k('dunk.glassClearOn').def, k('dunk.glassClearOn').min, k('dunk.glassClearOn').max, k('dunk.glassClearOn').step, k('dunk.glassClearOn').group]).toEqual([1, 0, 1, 1, 'Dunk · lobs']);   // lane/motion-dunks: on, a plain fix
+    expect([k('anim.captureMovesOn').def, k('anim.captureMovesOn').min, k('anim.captureMovesOn').max, k('anim.captureMovesOn').step, k('anim.captureMovesOn').group]).toEqual([0, 0, 2, 1, 'Anim · hoops']);   // lane/motion-bar: ships off (the owner's eye)
+    expect([k('anim.polishCarryOn').def, k('anim.polishCarryOn').min, k('anim.polishCarryOn').max, k('anim.polishCarryOn').step, k('anim.polishCarryOn').group]).toEqual([0, 0, 1, 1, 'Anim · polish']);
+    expect([k('anim.polishLand').def, k('anim.polishLand').min, k('anim.polishLand').max, k('anim.polishLand').step, k('anim.polishLand').group]).toEqual([0, 0, 1, 1, 'Anim · polish']);   // lane/motion-dunks: ships off
+    expect([k('anim.polishKnee').def, k('anim.polishKnee').min, k('anim.polishKnee').max, k('anim.polishKnee').step, k('anim.polishKnee').group]).toEqual([0, 0, 1, 1, 'Anim · polish']);   // lane/motion-dunks: ships off
+    expect([k('anim.cleanClipsOn').def, k('anim.cleanClipsOn').min, k('anim.cleanClipsOn').max, k('anim.cleanClipsOn').step, k('anim.cleanClipsOn').group]).toEqual([0, 0, 1, 1, 'Anim · hoops']);   // lane/motion-bar: ships off
     expect(readFileSync('lib/babylon/anim/authored/basketball.ts', 'utf8')).toMatch(/export const LAYUP_GUIDE_ON = 1;/);
     expect(readFileSync('lib/babylon/hoops/courtPhysical.ts', 'utf8')).toMatch(/export const MOVING_NET = 1;/);
     const fix = readFileSync('lib/babylon/anim/hoopsAnimFix.ts', 'utf8');
@@ -1343,10 +1361,42 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
 
-  it('lane/hero-one: the finished 1v1 player ships 0, beside its constant, and waits for the owner', () => {
+  it('lane/hero-one: the finished player ships 0, beside its constant, and waits for the owner', () => {
     const k = FEEL_KNOB_BY_ID.get('art.heroOne')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 3, 1, 'Art · players']);   // 2, 3 (lane/hero-closet): the player's own look decides; 3 also shows it in the places still being checked
+    expect(k.label).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
+
+  it('lane/builder-bar: the new character builder ships 0, beside its constant, and waits for the owner', () => {
+    const k = FEEL_KNOB_BY_ID.get('art.builderBar')!;
     expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Art · players']);
     expect(k.label).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
+
+  it('lane/muscle-view: the moving muscle view ships 0, beside its constant, and waits for the owner', () => {
+    const k = FEEL_KNOB_BY_ID.get('art.muscleLayer')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Art · players']);
+    expect(k.label + k.hint).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
+
+  it('lane/rig-bar: the extended skeleton ships 0, beside its constant, and waits for the owner', () => {
+    const k = FEEL_KNOB_BY_ID.get('anim.rigExtras')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Art · players']);
+    expect(k.label + k.hint).not.toMatch(/'/);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
+
+  it('lane/rig-bar: the held height ships 1 (0 until 2026-12-25), beside its constant: a fix that nobody can see in play', () => {
+    const k = FEEL_KNOB_BY_ID.get('hoops.heldHeight')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([1, 0, 1, 1, 'Hoops · contact']);
+    expect(k.label + k.hint).not.toMatch(/'/);
     const [file, name] = k.source.split(' ');
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });

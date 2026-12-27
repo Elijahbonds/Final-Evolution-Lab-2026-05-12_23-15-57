@@ -1,0 +1,38 @@
+{
+  "name": "zeal",
+  "role": "opponent",
+  "note": "Two-way guard, tattooed.",
+  "sex": "man",
+  "age": 27,
+  "build": "athletic",
+  "roots": {
+    "african": 5,
+    "european": 90,
+    "asian": 5
+  },
+  "skin": "light",
+  "eyes": "grey",
+  "expression": "sure",
+  "face": {
+    "shape": "diamond",
+    "brows": "natural",
+    "brow_shape": "full",
+    "jaw_width": 1,
+    "cheekbones": 2,
+    "nose_bridge": 1,
+    "lips": -1,
+    "eye_size": -1,
+    "chin": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "brown"
+  },
+  "kit": {
+    "number": 86,
+    "main": "#c9c9c9",
+    "side": "#34363d",
+    "trim": "#22232a",
+    "shorts": "#34363d"
+  }
+}

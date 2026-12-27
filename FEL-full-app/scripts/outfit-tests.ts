@@ -105,17 +105,18 @@ async function main(): Promise<void> {
       assert.ok(!/\b(NC|ND|SA)\b|NonCommercial|ShareAlike|NoDerivatives/.test(credits), `${o.id}: a banned licence is named in CREDITS.md`);
     }
   });
-  await ok('the intake check reads a real tailored file: hero-one passes on bones and names, and is told its jersey is 242 triangles over', async () => {
+  await ok('the intake check reads a real tailored file: hero-one passes on bones, names and triangles, and is told which of its hair maps are not a power of two', async () => {
     const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).read(path.join(PUBLIC, 'models/players/hero-one/hero-one.glb'));
     const r = checkOutfitFile(doc, 'hero_one');
-    assert.strictEqual(r.garments.Kit_tops_hero_one, 8242);
-    assert.strictEqual(r.garments.Kit_shorts_hero_one, 5540);
+    assert.strictEqual(r.garments.Kit_tops_hero_one, 7844);
+    assert.strictEqual(r.garments.Kit_shorts_hero_one, 5377);
     assert.strictEqual(r.garments.Kit_shoes_hero_one, 6320);
     // it is a whole character, so its body, face and hair are reported as not being garments; nothing else is wrong with it
-    const other = r.errors.filter((e) => !/^mesh node "(Body|Body_face|eyes|mouth|Hair_[a-z]+)" is not named/.test(e));
-    // FINDING, reported to the owner and not "fixed" here: hero-one's jersey is 8,242 triangles, 242 over the art brief's 8,000
-    // (docs/ART-BRIEF-CONSOLE-GRADE.md §1.5). The check says so, which is the check working; the file is the owner's and stays.
-    assert.deepStrictEqual(other, ['Kit_tops_hero_one: 8242 triangles > 8000'], other.join('\n'));
+    const other = r.errors.filter((e) => !/^mesh node "(Body|Body_face|Body_under|eyes|mouth|Hair_[a-z]+)" is not named/.test(e));
+    // The finished file (HERO_ONE_BUILD 3, lanes hero-one and swap-in) replaced the first one on 2026-12-26: its jersey is 7,844 triangles, inside
+    // the art brief's 8,000 (docs/ART-BRIEF-CONSOLE-GRADE.md §1.5; the first was 8,242). FINDING, for the lane that owns the file: three
+    // hair maps are not a power of two. The check says so, which is the check working.
+    assert.deepStrictEqual(other, ['map lash: 256x320 is not a power of two', 'map hair: 2040x2040 is not a power of two', 'map hair_n: 2040x2040 is not a power of two'], other.join('\n'));
     // and a wrong id is caught
     assert.ok(checkOutfitFile(doc, 'someone_else').errors.some((e) => /the id is not someone_else/.test(e)));
   });

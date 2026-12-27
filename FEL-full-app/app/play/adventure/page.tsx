@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { isAdventureCloudSaveEnabled } from '@/lib/flags';
+import { isAdventureCloudSaveEnabled, isCombatBarsEnabled, isCombatCutinsEnabled, isCombatEnergyEnabled, isCombatFeelEnabled, isCombatKoBurstEnabled, isCombatLockHudEnabled, isCombatReactEnabled } from '@/lib/flags';
 import { AdventureLoader } from './loader';
 
 export const dynamic = 'force-dynamic';
@@ -25,5 +25,5 @@ export default async function PlayAdventurePage() {
   let signedIn = false;
   try { signedIn = !!(await getServerSession(authOptions))?.user; } catch { signedIn = false; }
   // STORY CLOUD SAVE (owner 2026-12-03): the server switch, read per request (off: the save stays on the device, as before)
-  return <AdventureLoader signedIn={signedIn} cloudSave={isAdventureCloudSaveEnabled()} />;
+  return <AdventureLoader signedIn={signedIn} cloudSave={isAdventureCloudSaveEnabled()} combatFeel={isCombatFeelEnabled()} combatBars={isCombatBarsEnabled()} combatReact={isCombatReactEnabled()} combatLockHud={isCombatLockHudEnabled()} combatEnergy={isCombatEnergyEnabled()} combatCutins={isCombatCutinsEnabled()} combatKoBurst={isCombatKoBurstEnabled()} />;
 }

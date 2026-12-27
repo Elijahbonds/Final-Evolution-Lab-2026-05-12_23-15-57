@@ -20,6 +20,7 @@
 // into a pose), except the snap, which is fast by definition.
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { TransformNode } from '@babylonjs/core';
+import { foldWeights } from './rigNames';
 
 /** ballRig's measured palm normal in RightHand space (the ball's side of the hand); the left is its mirror across x. */
 export const PALM_LOCAL = { Right: new Vector3(0.47, -0.14, -0.87), Left: new Vector3(-0.47, -0.14, -0.87) };
@@ -67,7 +68,8 @@ export function handPointsFromMeshes(meshes: { skeleton: { bones: { name: string
   for (const m of meshes) {
     const sk = m.skeleton; if (!sk) continue;
     const bi = sk.bones.findIndex((b) => clean(b.name) === boneName); if (bi < 0) continue;
-    const idx = m.getVerticesData('matricesIndices'), w = m.getVerticesData('matricesWeights'); if (!idx || !w) continue;
+    const idx0 = m.getVerticesData('matricesIndices'), w0 = m.getVerticesData('matricesWeights'); if (!idx0 || !w0) continue;
+    const { idx, w } = foldWeights(sk.bones, idx0, w0);   // lane/rig-bar: on the extended skeleton the palm and the fingers are this hand
     let any = false; for (let v = 0; v < w.length / 4 && !any; v++) for (let k = 0; k < 4; k++) if (idx[v * 4 + k] === bi && w[v * 4 + k] >= 0.6) { any = true; break; }
     if (!any) continue;
     const pos = m.getPositionData(true, true); if (!pos) continue;

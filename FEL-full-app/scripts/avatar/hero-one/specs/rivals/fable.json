@@ -1,0 +1,39 @@
+{
+  "name": "fable",
+  "role": "opponent",
+  "note": "Veteran big, heavy.",
+  "sex": "man",
+  "age": 58,
+  "build": "heavy",
+  "roots": {
+    "african": 15,
+    "european": 80,
+    "asian": 5
+  },
+  "skin": "light",
+  "eyes": "grey",
+  "expression": "focused",
+  "face": {
+    "shape": "long",
+    "brows": "natural",
+    "brow_shape": "straight",
+    "jaw_width": 2,
+    "nose_bridge": 3,
+    "nose_length": 2,
+    "lips": -3,
+    "cheeks": -1,
+    "eye_tilt": -2,
+    "chin": 2
+  },
+  "hair": {
+    "style": "none",
+    "colour": "grey"
+  },
+  "kit": {
+    "number": 82,
+    "main": "#6d7885",
+    "side": "#2c3138",
+    "trim": "cream",
+    "shorts": "#a68a64"
+  }
+}

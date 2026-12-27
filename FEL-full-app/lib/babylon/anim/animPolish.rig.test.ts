@@ -91,6 +91,18 @@ describe('the layer on the hero', () => {
     expect(Vector3.Distance(ball.getAbsolutePosition(), at)).toBeLessThan(1e-6);
     ball.setParent(null);
   });
+  it('with the carry on, an arm that takes the ball in one frame is DRAWN going there: at most 10 cm behind, there in eight frames, the game\'s own pose untouched', () => {
+    setFeelUser(true); setFeelSession(null); setFeelOverride('anim.polishCarryOn', 1); setFeelOverride('anim.polishBlend', 1); for (const k of ['anim.polishFootLock', 'anim.polishLook', 'anim.polishHandBall']) setFeelOverride(k, 0);
+    const up = node('RightArm'), hand = node('RightHand'), rest = up.rotationQuaternion!.clone(), at = Vector3.Zero();
+    let off = 0; const eye = scene.onAfterRenderObservable.add(() => { off = Vector3.Distance(pos(hand), at); }, undefined, true);
+    const go = () => { root.computeWorldMatrix(true); up.computeWorldMatrix(true); node('RightForeArm').computeWorldMatrix(true); at.copyFrom(pos(hand)); scene.render(); };
+    for (let i = 0; i < 12; i++) go(); expect(off).toBeLessThan(1e-4);
+    ball.setParent(hand); up.rotationQuaternion = rest.multiply(Quaternion.RotationAxis(new Vector3(0, 0, 1), 0.9)); const pose = rots();
+    go(); const first = off; expect(first).toBeGreaterThan(0.02); expect(first).toBeLessThan(0.11);
+    rots().forEach((q, i) => expect(q.equalsWithEpsilon(pose[i], 1e-9)).toBe(true));
+    for (let i = 0; i < 12; i++) go(); expect(off).toBeLessThan(0.02);
+    scene.onAfterRenderObservable.remove(eye); ball.setParent(null); up.rotationQuaternion = rest; resetFeelOverride('anim.polishCarryOn');
+  });
   it('the head\'s forward is readable for the probe, a unit vector', () => {
     const f = pol.headForward(new Vector3()); expect(f).not.toBeNull(); expect(f!.length()).toBeCloseTo(1, 6);
   });

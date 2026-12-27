@@ -2752,9 +2752,175 @@ the park the owner picked keeps its stands. `assumption:` Penalty no longer draw
   recommended replacing players built from loose parts with single finished characters: the clothes modelled in, on the same skeleton
   and moves. Whole outfits swap, instead of mixing any shirt with any shorts.
 - **Owner: "Yes"** to building ONE player for 1v1 first, with nothing in the live game changing until the owner approves it.
-- **Not approved yet:** the rollout (the player's body, then the 24 rivals). It waits for the owner's look at that first player.
+- **Approved as the new standard, with a higher bar (owner, 2026-12-24, after seeing the side-by-side sheet):** "Use the new models." and
+  then "The ones that beat Avaturn and jump force and 2k." He had set the same bar on 2026-12-21: "My character models need to beat 2k and
+  jump force." So hero-one is the approach, not the finished quality: `lane/cast-one` raises him and one woman to that bar before anyone
+  builds a cast (`docs/CAST-ONE.md`). Those names are quality bars only: nothing of theirs is copied, and no game text or code names them.
+  The rollout (the player's body, then the 24 rivals) waits for the owner's look at those two; both stay behind knobs at 0.
 - `assumption:` the base body is MakeHuman's, not Meshy's, because of the owner's 2026-10-16 call. The coordinator's choice, flagged.
 - The switch is `art.heroOne`, and it ships 0.
+
+## How well the players move (carried out on `lane/motion-bar`, 2026-12-24)
+
+- **2026-12-24, owner:** after asking for characters that beat the best on the market: "Make sure the quality of movement is good and
+  beats those standards as well." Other products are a quality bar only: never named in the app or the code, nothing of theirs copied.
+- The numbers of the bar are the owner's plan (`docs/PLAN-CONSOLE-10PHASE.md`, phase 4): 2 or fewer hard pops a minute in every court
+  mode, planted feet sliding 3 cm a frame or less at p90, a press showing motion within 100 ms on a phone.
+- **2026-12-24, owner:** the build must be able to go on through his own hub with small local models once the paid subscriptions run out.
+  So putting one of his captures in the game is one command with its own checks: `docs/CAPTURE-A-MOVE.md`.
+- The switch is `anim.captureMovesOn`, and it ships 0. A move is on trial (level 2) until the owner has seen it and passed it (level 1).
+- **2026-12-24, owner:** "Clean up any sloppy movement with blender." Done on the clips themselves: `docs/CLEAN-CLIPS.md`. Every hoops, dunk,
+  other-sport and exercise clip has a cleaned copy with the same name, length, contact frame and root travel. The switch is
+  `anim.cleanClipsOn`, it ships 0, and the Physics Arena never sees it. A copy that measured worse was thrown away.
+- **2026-12-24, owner:** "Create transitions or anything else needed." New movement so far, all behind the same switch: a standing dribble
+  and an idle in an athletic stance, a fight stance, a runner's arm swing, legs that hang in a jump shot and drive in a layup, steps that
+  land with the floor. The joins between moves are carried by `anim.polishCarryOn` (0): a bone goes on at the speed it had instead of
+  jumping. Which joins got movement of their own and which did not: `docs/MOTION-BAR.md`.
+- **2026-12-24, owner:** "Moves need to beat our competitors." Clean is not enough: the set of moves has to win too. The table of every
+  move in each hoops mode, what is missing and the order it is closed in are in `docs/MOTION-BAR.md`. Dunks come first, from his own takes.
+- `assumption:` the labels in `docs/CAPTURE-TAKES.md` are guesses from stick figures. They wait for the owner's yes or no.
+- **2026-12-25, owner:** "Compare it to footage of me." His public page refuses us without a sign-in, and nobody goes round that or looks for him
+  elsewhere. Done instead: his own raw takes beside the game's dunks, measured, and a local tool that is ready for a video he hands us:
+  `docs/DUNK-COMPARE.md`. Pictures of him stay on the machine: never committed, never sent anywhere.
+- **2026-12-25, owner:** he sent a real dunk of his, a between-the-legs, from two angles ("Here's some old footage"). It was solved from both videos and replaces the
+  drawn one, behind `anim.captureMovesOn`; its stride, arms, long arm at the ring and landing now serve every contest dunk. Only joint turns are in the project
+  (`scripts/mocap/solved/`): no picture of him or of the friend who holds the ball, and nothing of the friend's looks.
+- **Waiting for the owner:** with the knob on, the ball on the two contest 360s reaches the ring 0.3 s sooner than today; and whether the contest jump should be
+  quicker, nearer to his own 0.9 s. Numbers and one option are in `docs/DUNK-COMPARE.md`. Nothing of that jump is built.
+
+## The finished player and the Closet (carried out on `lane/hero-closet`, 2026-12-24)
+
+- **2026-12-24, owner**, after seeing the finished 1v1 player beside today's: **"Use the new models"**, then that the ones to use are those that
+  clear a higher bar than the first one does. Those bodies are being built on `lane/cast-one`.
+- He had been told the finished player could not wear Closet items yet, so the order is opponents first, then "make this work with the Closet and
+  switch players over". This lane is that second half: `art.heroOne` takes a value 2, which still ships at 0.
+- **The rule:** the finished body only where every part of the player's look shows on it. Nothing a player made, bought or earned goes missing;
+  anyone it cannot show in full keeps today's body. The list is `docs/HERO-CLOSET.md`.
+- **Not switched on.** It waits for the better bodies and the owner's look at them.
+- `assumption:` the three free starter items are what an account is born in, so the modelled kit may stand for them, in the player's colours.
+- `assumption:` long and tied hair, buns, puffs and wraps keep today's body until there is a finished woman.
+- **2026-12-24, owner:** "Are the new characters/models in all modes and the ones in the builder? Same model on your profile- PRQ page and the same
+  model demoing workouts?" and "Models that beat the competition". The coordinator reads it as the goal: **one character, the same one, everywhere a
+  player sees themself.** `art.heroOne` 2 now means every place that has been checked with the finished body (today: 1v1, the profile, the Closet, the Creator and the workouts), 3 adds the places still being
+  checked; both ship off. Every door asks one rule (`lib/babylon/core/playerBody.ts`), and a test fails if one stops asking.
+- The order: the screens (the profile, the Closet, the Creator, the workouts), then the hoops modes, each inside today's phone rows. The owner's own
+  account keeps his scan body everywhere.
+- `assumption:` a colour nobody picked stays the one the kit was made in, so changing the skin or the hair never changes the clothes.
+
+## The muscle view (carried out on `lane/muscle-view`, 2026-12-24)
+
+- **2026-12-24, owner,** after asking whether the same new model demos the workouts: "Models that beat the competition", then "And beating
+  muscle in motion".
+- `assumption:` read as the exercise anatomy app the owner named as a benchmark on 2026-10-20 and 2026-10-25. It is a quality bar only: its
+  name never appears in app text or code, and nothing of it is opened, copied, traced or measured.
+- **Built, waiting for the owner's look:** the library's Muscles tab plays the exercise, the skin fades to drawn muscles, and they light with
+  the rep. The switch is `art.muscleLayer`, and it ships 0. Scores, sources and the plan for the rest: `docs/MUSCLE-VIEW.md`.
+- **Waiting for the owner:** the new wording on that tab, and whether a share-alike anatomy set may ever be used (none was).
+
+## The owner's own dunks, and what they are called (carried out on `lane/motion-dunks`, 2026-12-25)
+
+- **2026-12-25, owner,** naming the dunks in three clips of himself: "1 and 2 are 360 scoops, one off lob , 2 off dribble. 6 ish an Air up there
+  AUT 360". So:
+  - a **360 scoop off a lob** and a **360 scoop off the dribble** are the same dunk with two ways in, and it is not a windmill: the ball goes out
+    wide and low on one open hand and comes up over the top;
+  - the two-handed 360 with the ball swung low is the **AUT 360**. The game had no such dunk.
+- The AUT 360 pays homage to a late dunker. **2026-12-25, owner,** asked whether that dunker's name may be shown: "No, if his family wants him to have a
+  creator card later yes, for now, no." The label on screen is "AUT 360", the credit stays FLIGHT NIGHT, and no real name goes on screen. A creator
+  card is for later, and only if the family wants it.
+- `assumption:` the one-foot catches off a lob, the 360 between the legs and the plain between the legs in the same clips are named by us, not by him.
+- **Waiting for the owner:** a button, a score and a place in a signature chain for the AUT 360. It has none of them yet.
+
+## owner 2026-12-25: indie game makers market their games here, as creators, and may pay for ad time (planned on `lane/indie-stage-plan`)
+
+- **2026-12-25, owner:** "Needs to be the place indie game developers market their game as well."
+- **2026-12-25, owner:** "It'd fall under being a creator- they'd have a controller logo. If they have a creator card then yes they can advertise and
+  pay for a subscription and ad time at the designated areas."
+- **What it settles:** an indie game maker is a kind of creator. Their Creator Card carries a controller logo. Only a card holder may advertise. They
+  may pay for a subscription and for ad time, in designated places only.
+- **What it amends:** "No ads ever inside the app" (2026-10-20) and "Ads: in-house promos only" (2026-12-07) now have one exception: creators' ads in
+  designated places. The brand line of 2026-12-17 still says "no ads"; its new words are the owner's to choose.
+- **What still holds:** no ads in a match, and the boards round a court keep our own names only (2026-12-24). No ad networks, no tracking, no outside
+  trackers. Health data is never used for ads. The movement screen keeps its line, "no ads and no outside trackers". Public listing needs a person's
+  approval (2026-10-20). Real-money competition stays off.
+- `assumption:` ads are shown to verified adults only; everyone else sees our own posters. Every ad is marked "Ad" and opens a page inside FEL.
+- `assumption:` money buys time in a marked place, never rank, launch week, review or numbers. The page and the launch week stay free.
+- `assumption:` first places: the Stage page, the city's Arcade of Made Games and two of its four billboards. The subscription is the switched-off
+  Studio Creator plan.
+- **Nothing is built, priced or on sale.** The plan, with every line that still promises "no ads", is `docs/INDIE-STAGE-PLAN.md`.
+- **Waiting for the owner:** the five calls in the plan's §9, the new brand line, prices, a lawyer's read of the ad, refund and privacy words, the new
+  tables, and payments going live.
+
+## The finished players, everywhere (carried out on `lane/swap-in`, 2026-12-25)
+
+- **2026-12-25, owner:** "Let's swap the good models in instead too", then **"All new bodies everywhere, no more weak models"**. The finished pair, the
+  man and the woman, goes on by default. A place that fails its check is fixed, not left on the old body.
+- What that makes the plan: the player's own body first (this lane: the hoops modes, then the hubs, Adventure and the lessons), the opponents and
+  teammates as they are built (`lane/cast-one`), what a player can wear and choose (`lane/builder-bar`), then the sports with a uniform of their own,
+  then the townsfolk, the onlookers and the stands.
+- `art.heroOne` set back to 0 restores the old bodies everywhere, at once.
+- **2026-12-25, owner: "Yes"** to rebuilding the character of his own account from his own scan. The old one is kept, he is shown the new one before
+  anything changes, and it is wired in only after he says so. Until then his account keeps the body it has.
+- **2026-12-25, owner: "Yes"** to the new bodies in the Physics Arena, **bodies only**: how it moves, plays, times, films and lights, and its courts, stay
+  exactly as they are. It goes last, and only with the same replay played on the old and the new body coming out the same.
+- `assumption:` a woman whose saved hair style is the one every account starts with ("Fade") never picked one, so she keeps the braids she was made with.
+
+## owner 2026-12-25: their own character, the between-the-legs, and a second shoe
+
+The coordinator asked three questions in one message. **2026-12-25, owner:** "Yes to the above questions".
+
+- **"Is the new character you?"** Yes. The owner's own character, rebuilt from the scan already in the game, replaces that scan for the owner's account
+  only. No other player, opponent, preset or builder face may use it. The old files stay.
+  `assumption:` the owner named no change to hair, kit or height, so they stay as offered: locs like the scan, navy, purple and gold with number 1,
+  about 1.80 m. The skin tone of the pictures they saw was too dark and is corrected to the scan's.
+- **"Does the between-the-legs dunk move like you now?"** Yes. It may be switched on in the Dunk Contest, and the other dunks from the owner's clips
+  may be built: the two 360 scoops (off a lob, off the dribble), then the AUT 360, then the rest. Each is shown to the owner before it goes on.
+- **"Should the 800-coin Low-Tops get their own shoe?"** Yes. A second shoe is modelled for the finished bodies. The price does not change.
+
+**Then, the same day, owner: "Yes"** to the two older questions, asked again together:
+
+- **"Should the slam glow and the hidden rim match the rim you see?"** Yes. In the Dunk Contest the slam glow and the iron a lob can clank off go from
+  0.45 m to the seen ring's 0.30 m. A tuned number, changed on the owner's word: lobs clank a little less often.
+- **The five calls in `docs/INDIE-STAGE-PLAN.md` §9, all as recommended:** ads only in the indie section, the city's arcade and two of its four
+  billboards; one creator subscription, with ad time sold separately to anyone with a creator card; four free ad weeks, then one flat weekly price the
+  owner sets; signed-out visitors may play approved games; the next game types are a beat game, an obstacle run and a race track.
+- **Order, as told to the owner:** built after the new characters are in and the public launch is out.
+- **Still waiting for the owner:** the new brand line and `/media-kit` words in place of "no ads", the prices, a lawyer's read, the new tables, and
+  payments going live.
+
+## owner 2026-12-25 (the launch card): Chapter 2 on, and Kaelor's wings
+
+Two answers on the owner's launch card, which only the owner can write to. The coordinator read them about six hours late.
+
+- **"Story Chapter 2: on now, or after your words?" → "Switch it on now".** `story.ch2` 0 → 1 (`lane/story-ch2-on`). It replaces the
+  assumption of 2026-12-22 that the chapter stays off until it is written. The names, the title and the real-life lines stay the owner's to
+  write: until then players see plain names (Mentor, Shadow, Friend, Downpour) and a pause for an open line.
+- **"Kaelor's frame on grown partners" → "Rebuild the wings as real wing shapes, then show me".** The rebuild was already in since 2026-12-23
+  (PR #862, `art.kaelorLine` 1), and the card still showed the old question. The before and after pictures went to the owner the same day.
+
+## owner 2026-12-26: the between-the-legs goes on
+
+Asked, after two new films (today's beside the rebuilt one; called in the last strides beside called in the air): "Want me to turn on your
+between-the-legs in the Dunk Contest once the second round of dunk tests and the phone speed check pass?" **2026-12-26, owner: "Yes".**
+
+- `anim.wholeDunkOn` goes 0 → 1 once both checks pass: no other dunk worse with it on, and the phone no slower than before.
+- What the owner was told changes: it is on for everyone in the Dunk Contest, and down + B in the last few steps calls this dunk instead of the
+  kick-up.
+- Both checks passed the same day (second seed: no other dunk worse; phone: level).
+
+## owner 2026-12-26: the turn under the rim stays
+
+Shown a 1v1 film, today beside a fix that keeps the dunker facing the backboard: "It looks good with the turn", then "I liked the today side
+better". So `hoops.dunkNoTurn` stays 0: after a dunk in the 1v1 and 3v3 the player swings round under the net and lands facing the court. Do
+not "fix" it again.
+
+- The finished characters' two-handed hang (`anim.rigExtras`, off) faces the board the whole time. The owner sees it with and without the
+  turn before it goes on.
+
+## The two sessions of 2026-12-24 to 26, joined (coordinator, 2026-12-26)
+
+**2026-12-26, owner: "Yes"** to bringing the rest of `claude/bold-mayer-in5glq` into the version after next, piece by piece, with pictures of the
+courts first. The sections below are that branch's record, as written there. Where one says "on this branch" it means that one. Chapter 2's words
+came first, on their own (`lane/ch2-words`).
 
 ## The four-area interview (branch `claude/bold-mayer-in5glq`, 2026-12-25)
 
@@ -2999,6 +3165,22 @@ Each answer below is the owner's own words from the card, carried out as its own
   story fact from approved text and lists 13 gaps the owner has not written (the creatures' looks, the Stillwarden's history, who
   Stonebanner is, the attack names).
 
+## 2026-12-26: rim landing, courts, a second Dunk Contest place, three lifts, faces and arms
+
+Given on question cards and in chat.
+
+- **Coming off a rim hang: "Turned to the court".** `anim.hangTurn` goes to 1 together with `anim.rigExtras` and `hoops.madeBallClear`.
+- **Courts: "Yes to both".** Each basketball court gets its own floor colour, and Night Rooftop gets darker. Pictures to the owner before
+  either is switched on.
+- **Dunk Contest: "Yes, as a second place".** A dark, packed indoor gym with a bright spotlight on the rim, picked beside the beach. The
+  beach stays the one it opens with. The owner sees it before it goes on.
+- **Which muscles light up (as a coach), all three changes:** squat, the glutes are a main muscle beside the quads; Romanian deadlift, more
+  glutes and no calves; push-up, more triceps beside the chest. In `scripts/library/coachMuscles.ts`, applied to the data files (154 entries).
+  `assumption:` split, single-leg and hack squats count as squats; sissy squats, quad rehab, jumps and mobility flows are left alone.
+- **"Let's fix the faces and the arms"** (the new players). Same two people, only better. Before and after pictures from the real game to
+  the owner; the bodies stay switched off until then.
+- **"Yes the monster designs are good."** The Downpour, Drizzle, Gust and Storm Skitter. Designs only: each is shown in a real fight before
+  it is switched on.
 
 ## Second decision card answers: the flaky privacy test, "Settings", Practice Duels lines, city doors, the outfits brief (2026-12-26)
 

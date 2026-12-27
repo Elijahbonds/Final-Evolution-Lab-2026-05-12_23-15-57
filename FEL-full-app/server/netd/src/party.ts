@@ -19,6 +19,7 @@
 //
 // Owner decisions: PSN-style party (2026-10-09), in the lane brief.
 
+import { knownActivity } from './activityLines';
 import { handleTogether, togetherGone, type MadeRoom, type TogetherHelpers } from './together.js';   // lane/city-c10: additive
 import {
   PARTY_MAX, RESUME_GRACE_MS, KNOCK_MAX, KNOCK_TTL_MS, START_COUNTDOWN_MS,
@@ -262,14 +263,6 @@ function audience(p: Party, from: Member, filter?: (m: Member) => boolean): stri
     .map((m) => m.peer);
 }
 
-const ACTIVITY_MAX = 40;
-const cleanActivity = (v: unknown): string | null => {
-  if (typeof v !== 'string') return null;
-  // eslint-disable-next-line no-control-regex
-  const s = v.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, ACTIVITY_MAX);
-  return s || null;
-};
-
 /**
  * One frame from `peer`. `msg` is untrusted JSON. Returns what to send and whom to disconnect. Anything unknown,
  * malformed, not allowed or over a rate limit is answered with a p_error to the sender only, and nothing is relayed.
@@ -322,7 +315,9 @@ export function handle(p: Party, peer: string, msg: Record<string, unknown>, now
 
     case 'p_status': {
       if (limited(me, 'status', now)) return err(peer, 'slow_down');
-      me.activity = cleanActivity(msg.activity);
+      const line = knownActivity(msg.activity);
+      if (line === me.activity) return { out: [], close: [] };   // nothing new: a page that re-sends a refused line gets no p_state to answer
+      me.activity = line;
       return { out: broadcastState(p), close: [] };
     }
 

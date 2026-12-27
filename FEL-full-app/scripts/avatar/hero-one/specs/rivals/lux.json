@@ -1,0 +1,37 @@
+{
+  "name": "lux",
+  "role": "opponent",
+  "note": "Showman, afro.",
+  "sex": "man",
+  "age": 24,
+  "build": "athletic",
+  "roots": {
+    "african": 90,
+    "european": 10,
+    "asian": 0
+  },
+  "skin": "deep",
+  "eyes": "brown",
+  "expression": "friendly",
+  "face": {
+    "shape": "oval",
+    "brows": "natural",
+    "brow_shape": "arched",
+    "cheekbones": 3,
+    "nose_width": 1,
+    "lips": 3,
+    "mouth_width": 3,
+    "eye_size": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "black"
+  },
+  "kit": {
+    "number": 79,
+    "main": "#ffd84f",
+    "side": "#1f4fa3",
+    "trim": "#1a3d80",
+    "shorts": "#1f4fa3"
+  }
+}

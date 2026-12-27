@@ -37,6 +37,13 @@ export const LID_SHADE = 0.5;
 /** The catch-light's strength (added emission, before tone mapping) and its tightness (a Blinn exponent). */
 export const GLINT = 1.6;
 export const GLINT_POWER = 380;
+/** lane/cast-one: a body file may ask for a calmer eye in its eye material's extras, `felEye: { coat, glint }` (the finished characters do: at the
+ *  full coat a brown iris reads as the colour of the sky). Without it, as above. */
+export function eyeAsk(mat: Material | null | undefined): { coat: number; glint: number } {
+  const q = (mat?.metadata as { gltf?: { extras?: { felEye?: { coat?: unknown; glint?: unknown } } } } | null | undefined)?.gltf?.extras?.felEye;
+  const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(d, v)) : d);
+  return { coat: num(q?.coat, EYE_COAT), glint: num(q?.glint, GLINT) };
+}
 /** UV shift per unit of sin(angle): the eyeball's disc radius in UV (EYEBALL_RADIUS ≈ the planar half-width of the island). */
 export const EYE_UV_PER_SIN = 0.26;
 /** How far an eye turns in its socket (rad): a little under a real eye's ±35° / ±25°, so the iris never meets the lids. */
@@ -107,7 +114,7 @@ class EyeLifePlugin extends MaterialPluginBase {
   hardBindForSubMesh(ubo: UniformBuffer, _scene: Scene, _engine: AbstractEngine, subMesh: SubMesh): void {
     const sk = subMesh.getMesh().skeleton;
     const g = sk ? gazeBySkeleton.get(sk) : undefined;
-    ubo.updateFloat4('felEyeLook', g ? g[0] : 0, g ? g[1] : 0, LID_SHADE, GLINT);
+    ubo.updateFloat4('felEyeLook', g ? g[0] : 0, g ? g[1] : 0, LID_SHADE, eyeAsk(this._material).glint);
   }
   getCustomCode(shaderType: string, lang?: ShaderLanguage): Nullable<Record<string, string>> {
     if (lang === ShaderLanguage.WGSL) return null;
@@ -166,7 +173,7 @@ export function wetEyeMaterial(mat: Material | null | undefined): boolean {
   mat.metallic = 0;
   // the glTF loader enabled the clear-coat block (KHR_materials_clearcoat, factor 0): these are uniforms on it
   mat.clearCoat.isEnabled = true;
-  mat.clearCoat.intensity = EYE_COAT;
+  mat.clearCoat.intensity = eyeAsk(mat).coat;
   mat.clearCoat.roughness = EYE_COAT_ROUGHNESS;
   return true;
 }

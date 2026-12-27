@@ -16,8 +16,12 @@ import CreatorEditor from '@/components/creator/editor/creator-editor';
 import { bindPreview, bindFace } from '@/lib/creator/editor/previewBinding';
 import { clipForChoice } from '@/lib/creator/schema/animations';
 import { LookConsent } from '@/components/creator/look-consent';
-import { creatorDeviceLook, overlayDeviceLook, readConsent, readLocalLook, writeConsent, writeLocalLook, type StoredConsent } from '@/lib/creator/localLook';
+import { editDeviceLook, overlayDeviceLook, readConsent, readLocalLook, writeConsent, writeLocalLook, type CreatorScreen, type StoredConsent } from '@/lib/creator/localLook';
 import { athleteSaveRequest, decideLookHold } from '@/lib/creator/lookPrivacy';
+import { canFor, styleWorn } from '@/lib/babylon/core/heroOneWho';
+import { heroOneHere, readHeroOne } from '@/lib/babylon/core/playerBody';
+import { BORN_STYLE } from '@/lib/creator/look/hair';
+import { activeLook } from '@/lib/creator/look/slots';
 
 // The preview pulls Babylon in; it must not be in the page's first bundle, and it cannot render on the
 // server at all.
@@ -53,7 +57,11 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
   const [poseClip, setPoseClip] = useState<string | null>(null);
   const [consent, setConsent] = useState<StoredConsent>({ saveLookNumbers: false, modelTraining: false });
   const [isAdult, setIsAdult] = useState(adult);
+  /** lane/builder-bar: the player picked the hair style. Beside the style every account is born with, that is the difference between a Fade and her own hair */
+  const [hairPicked, setHairPicked] = useState(false);
   const ready = useRef(false);
+  /** The screen as the device's look last saw it. Only what differs from this is ever written there (editDeviceLook). */
+  const written = useRef<CreatorScreen>({ values: {}, plate: '', face: bindFace(undefined) });
 
   const entry = SIDEBAR.find((s) => s.key === openKey) ?? SIDEBAR[6];
 
@@ -75,7 +83,15 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
 
   // §10 step 6: the preview CONSUMES the build. It is derived here, once, and handed down — the editor
   // screen renders whatever node it is given and knows nothing about Babylon.
-  const binding = useMemo(() => bindPreview(values, plate), [values, plate]);
+  const binding = useMemo(() => ({ ...bindPreview(values, plate), hairPicked }), [values, plate, hairPicked]);
+  // what the body in the preview wears, by its own name, as the Closet says it. After the first load only: the server draws this page without the knobs
+  const [heroOn, setHeroOn] = useState(0);
+  useEffect(() => { setHeroOn(readHeroOne()); }, []);
+  const appearance = useMemo(() => {
+    const kind = binding.bodyType === 'female' ? 'kit-female' as const : 'kit-male' as const;
+    if (!(heroOn >= 1.5 && heroOneHere('creator', heroOn))) return values.appearance ?? {};
+    return { ...(values.appearance ?? {}), hairStyle: styleWorn(canFor(kind), binding.face.hairStyle, hairPicked) };
+  }, [values.appearance, binding, heroOn, hairPicked]);
 
   // LOAD WHAT WAS SAVED. A creator that opens on defaults for someone who finalized last week has lost
   // their athlete as far as they are concerned, even though the row is still there.
@@ -96,8 +112,11 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
         const filled = overlayDeviceLook(body.values as Values, typeof body.plate === 'string' ? body.plate : '', local, hold);
         const nextValues: Values = {};
         for (const [section, rows] of Object.entries(filled.values)) if (rows) nextValues[section] = rows;
+        const picked = hold.uploadFace ? body.hairPicked === true : activeLook(local?.face).doc?.hair?.picked === true;
+        written.current = { values: nextValues, plate: filled.plate, face: bindFace(nextValues.appearance), picked };
         setValues(nextValues);
         setPlate(filled.plate);
+        setHairPicked(picked);
         ready.current = true;
       } catch { /* offline: the editor still works, it just starts empty */ }
     })();
@@ -105,10 +124,15 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
   }, []);
 
   // Under 18 the server never keeps the face. Write it here so a refresh before Finalize still has it.
-  useEffect(() => {
-    if (!ready.current) return;
-    writeLocalLook(creatorDeviceLook(values, plate, readLocalLook(), bindFace(values.appearance)));
-  }, [values, plate]);
+  // Opening the page writes nothing: this copy holds every character the player made, and may be the only one.
+  const keep = useCallback((always: boolean) => {
+    const now: CreatorScreen = { values, plate, face: bindFace(values.appearance), picked: hairPicked }, prev = readLocalLook();
+    if (!always && JSON.stringify([now.values, now.plate, !!now.picked]) === JSON.stringify([written.current.values, written.current.plate, !!written.current.picked])) return;
+    const next = editDeviceLook(prev, written.current, now);
+    if (next !== prev) writeLocalLook(next);
+    written.current = now;
+  }, [values, plate, hairPicked]);
+  useEffect(() => { if (ready.current) keep(false); }, [keep]);
 
   const doSave = useCallback(async () => {
     setSaving(true); setSaveNote(''); setServerIssues([]);
@@ -117,7 +141,7 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify(athleteSaveRequest({
           adult: isAdult, values, plate,
-          saveLookNumbers: consent.saveLookNumbers, modelTraining: consent.modelTraining,
+          saveLookNumbers: consent.saveLookNumbers, modelTraining: consent.modelTraining, hairPicked,
         })),
       });
       const body = await r.json().catch(() => ({}));
@@ -142,11 +166,12 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
     } finally {
       setSaving(false);
     }
-    writeLocalLook(creatorDeviceLook(values, plate, readLocalLook(), bindFace(values.appearance)));
-  }, [values, plate, consent, isAdult]);
+    keep(true);
+  }, [values, plate, consent, isAdult, keep]);
 
   const onChange = useCallback((section: string, rowId: string, next: RowValue) => {
     setValues((v) => ({ ...v, [section]: { ...(v[section] ?? {}), [rowId]: next } }));
+    if (section === 'appearance' && rowId === 'hairStyle') setHairPicked(next === BORN_STYLE);
     if (section === 'animations' && typeof next === 'string') {
       const clip = clipForChoice(next);
       if (clip) setPoseClip(clip);
@@ -241,7 +266,7 @@ export default function AthleteCreator({ axes, profileId, adult = false }: Props
           <CreatorEditor
             key={entry.key}
             table={entry.table}
-            values={values[entry.key] ?? {}}
+            values={entry.key === 'appearance' ? appearance : values[entry.key] ?? {}}
             onChange={(rowId, next) => onChange(entry.key, rowId, next)}
             axes={axes}
             issues={resolution.issues.filter((i) => i.section === entry.key)}

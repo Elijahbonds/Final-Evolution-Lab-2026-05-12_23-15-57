@@ -14,6 +14,9 @@ import { ensureGarmentUVs, fixGarment, liftOffBody, syncGarmentVisibility } from
 import { scheduleBodyMask, shareBodyBounds, isBodyMesh } from './bodyMask';
 import { coachGarmentSlotOf, demoModelFlags } from './demoModels';
 import { applyBakedHide } from './bodyHideBake';   // lane/perf-carry: kit.bakedHide (KIT-FIT-PLAN 9.5)
+import { heightSilhouetteOn } from './heightSilhouetteSwitch';
+import { clothingFabricOn, fabricLoadUrl } from './clothingFabricSwitch';
+import { isStandardFrame, playContextOf } from './playFrame';
 
 export type KitSlot = 'tops' | 'shorts' | 'shoes';
 export const KIT_SLOTS: readonly KitSlot[] = ['tops', 'shorts', 'shoes'];
@@ -94,7 +97,7 @@ export function applyKit(meshes: AbstractMesh[], wardrobe: Wardrobe | null | und
  *  applyKit's early return left its skin unmasked. With COACH_BODY_MASK_ENABLED on, a body with coach garments gets the same
  *  bounds share and mask as a kit body; off, nothing runs (as before). Returns whether the mask was scheduled. */
 export function maskCoachBody(meshes: AbstractMesh[]): boolean {
-  if (!demoModelFlags().coachBodyMask) return false;
+  if (!demoModelFlags().coachBodyMask && !clothingFabricOn()) return false;
   const body = meshes.find((m) => isBodyMesh(m.name));
   if (!body || !meshes.some((m) => coachGarmentSlotOf(m.name))) return false;
   shareBodyBounds(body, meshes); scheduleBodyMask(meshes);
@@ -153,6 +156,14 @@ const packContainers = new WeakMap<Scene, Map<string, Promise<AssetContainer | n
 const attached = new WeakMap<AbstractMesh, Set<string>>();   // per body kit mesh: pack items already attached
 const templates = new WeakMap<Scene, Map<string, { mesh: Mesh; skeleton: Skeleton }>>();
 
+/** Quality Phase 2 height silhouette: while ui.heightSilhouette is on outside ranked and standard-frame scenes, a kit pack loads its athletic copy. */
+function kitPackUrl(itemId: string, scene: Scene): string {
+  const url = KIT_PACKS[itemId];
+  if (!url) return url;
+  if (!heightSilhouetteOn() || isStandardFrame(playContextOf(scene.metadata))) return fabricLoadUrl(url);
+  return fabricLoadUrl(url.replace(/\.glb$/, '.silhouette.glb'));
+}
+
 function loadPack(scene: Scene, itemId: string): Promise<AssetContainer | null> {
   let map = packContainers.get(scene);
   if (!map) {
@@ -160,10 +171,12 @@ function loadPack(scene: Scene, itemId: string): Promise<AssetContainer | null> 
     const m = map;   // OOM-HYGIENE: a pack container is outside the scene's arrays — release it with the scene
     scene.onDisposeObservable.addOnce(() => { for (const q of m.values()) void q.then((c) => { try { c?.dispose(); } catch { /* lost context */ } }, () => undefined); m.clear(); packContainers.delete(scene); templates.delete(scene); });
   }
-  let p = map.get(itemId);
+  const packUrl = kitPackUrl(itemId, scene);
+  const key = packUrl === KIT_PACKS[itemId] ? itemId : `${itemId}|${packUrl}`;
+  let p = map.get(key);
   if (!p) {
-    p = SceneLoader.LoadAssetContainerAsync('', KIT_PACKS[itemId], scene).catch((e: unknown) => { console.warn(`[FEL-KIT] pack ${itemId} did not load: ${String((e as Error)?.message ?? e).slice(0, 120)}`); return null; });
-    map.set(itemId, p);
+    p = SceneLoader.LoadAssetContainerAsync('', packUrl, scene).catch((e: unknown) => { console.warn(`[FEL-KIT] pack ${itemId} did not load: ${String((e as Error)?.message ?? e).slice(0, 120)}`); return null; });
+    map.set(key, p);
   }
   return p;
 }
@@ -184,23 +197,23 @@ export function remapJoints(mesh: Mesh, from: Skeleton, target: Skeleton): boole
   return true;
 }
 
-async function attachKitPack(sibling: AbstractMesh, slot: KitSlot, itemId: string, list: AbstractMesh[]): Promise<void> {
-  const done = attached.get(sibling) ?? new Set<string>();
-  if (done.has(itemId)) return;
-  done.add(itemId); attached.set(sibling, done);
+/** One body's own copy of a pack garment, riding its bones; null when it cannot be had. (lane/builder-bar: a finished body fits it to itself, finishedPack.ts.) */
+export async function packInstance(sibling: AbstractMesh, slot: KitSlot, itemId: string): Promise<Mesh | null> {
   const scene = sibling.getScene();
   const c = await loadPack(scene, itemId);
-  if (!c || sibling.isDisposed() || !sibling.skeleton) return;
+  if (!c || sibling.isDisposed() || !sibling.skeleton) return null;
   // One TEMPLATE per pack per scene (the first body pays the container instantiate); every later body takes a mesh clone
   // that shares the template's geometry plus a 22-bone skeleton clone — football pools a dozen defenders and paid a full
   // instantiate for each (measured 44–50 fps, 2026-09-05).
-  let tpl = templates.get(scene)?.get(itemId);
+  const packUrl = kitPackUrl(itemId, scene);
+  const tplKey = packUrl === KIT_PACKS[itemId] ? itemId : `${itemId}|${packUrl}`;
+  let tpl = templates.get(scene)?.get(tplKey);
   if (!tpl) {
     const inst = c.instantiateModelsToScene((n) => `${n}_pk`, false, { doNotInstantiate: true });
     const prefix = `Kit_${slot}_${itemId}`;
     const m0 = inst.rootNodes.flatMap((r) => [r, ...r.getChildMeshes()]).find((n) => n.name.startsWith(prefix) && ((n as Mesh).getTotalVertices?.() ?? 0) > 0) as Mesh | undefined;
     const s0 = inst.skeletons[0] ?? m0?.skeleton ?? null;
-    if (!m0 || !s0) { console.warn(`[FEL-KIT] pack ${itemId}: instantiate produced no skinned mesh`); return; }
+    if (!m0 || !s0) { console.warn(`[FEL-KIT] pack ${itemId}: instantiate produced no skinned mesh`); return null; }
     m0.setEnabled(false); m0.isVisible = false; m0.parent = null;
     // KIT-GLITCH: the pack's tops and shorts stand off the skin like the body's own (GARMENT_INFLATE in metres, the depth
     // offset): done ONCE on the template, whose geometry every spawn's clone shares, so a football defender spawned mid-game
@@ -210,7 +223,7 @@ async function attachKitPack(sibling: AbstractMesh, slot: KitSlot, itemId: strin
     for (const r of inst.rootNodes) if (r !== m0 && r.getChildMeshes().length === 0) r.dispose();
     tpl = { mesh: m0, skeleton: s0 };
     let map = templates.get(scene); if (!map) { map = new Map(); templates.set(scene, map); }
-    map.set(itemId, tpl);
+    map.set(tplKey, tpl);
   }
   const mesh = tpl.mesh.clone(`Kit_${slot}_${itemId}_pk${sibling.uniqueId}`, null, true) as Mesh;
   mesh.setEnabled(true);
@@ -224,12 +237,19 @@ async function attachKitPack(sibling: AbstractMesh, slot: KitSlot, itemId: strin
     const hb = heroBones.get(b.name); const tn = hb?.getTransformNode();
     if (tn) { b.linkTransformNode(tn); linked++; }
   }
-  if (linked !== packSkeleton.bones.length) { console.warn(`[FEL-KIT] pack ${itemId}: ${linked}/${packSkeleton.bones.length} bones matched the body — skipped`); mesh.dispose(); return; }
+  if (linked !== packSkeleton.bones.length) { console.warn(`[FEL-KIT] pack ${itemId}: ${linked}/${packSkeleton.bones.length} bones matched the body — skipped`); mesh.dispose(); return null; }
   mesh.skeleton = packSkeleton;
   mesh.parent = sibling.parent;
   mesh.position.copyFrom(sibling.position); mesh.rotationQuaternion = sibling.rotationQuaternion?.clone() ?? null; mesh.rotation.copyFrom(sibling.rotation); mesh.scaling.copyFrom(sibling.scaling);
   mesh.isPickable = false;
   mesh.onDisposeObservable.add(() => packSkeleton.dispose());
+  return mesh;
+}
+async function attachKitPack(sibling: AbstractMesh, slot: KitSlot, itemId: string, list: AbstractMesh[]): Promise<void> {
+  const done = attached.get(sibling) ?? new Set<string>();
+  if (done.has(itemId)) return;
+  done.add(itemId); attached.set(sibling, done);
+  const mesh = await packInstance(sibling, slot, itemId); if (!mesh) return;
   // swap in: the fallback the slot showed goes invisible, the pack garment takes the slot's fixes — unless code-built clothes
   // took the slot while the pack loaded (phase 4e): then it stays hidden, ready for when they come off
   for (const m of list) { m.isVisible = false; syncGarmentVisibility(m); }

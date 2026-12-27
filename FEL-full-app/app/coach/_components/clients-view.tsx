@@ -147,6 +147,7 @@ export function ClientsView({ me = null, chatOn = false }: { me?: SharedBy | nul
     if (!selected || !msg.trim()) return;
     const r = await fetch('/api/coach/messages', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ programId: selected, body: msg }) });
     if (r.ok) { setMsg(''); const t = await fetch(`/api/coach/messages?programId=${selected}`); setThread((await t.json()).messages ?? []); }
+    else toast.error((await r.json().catch(() => ({}))).message ?? 'Message not sent. Try again.');
   };
   const reloadCatalogue = () => { void fetch('/api/coach/programs/exercises').then((r) => r.json()).then((c) => setCatalogue(Array.isArray(c) ? c : [])).catch(() => {}); };
   const setTree = (tree: ProgramTree) => setPrograms((ps) => ps?.map((p) => p.tree.id === tree.id ? { ...p, tree } : p) ?? null);

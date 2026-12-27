@@ -17,16 +17,16 @@ export interface LodSpec {
   skinCap: number;
   /** Largest map for every other material. */
   otherCap: number;
-  /** Parts dropped at this level, by node or mesh name (case-insensitive). */
+  /** Parts dropped at this level, by node or mesh name (case-insensitive). `body_under`: a finished body's skin under its clothes (lane/cast-one). */
   drop: readonly string[];
   /** The guard's ceiling: triangles of the file, as a share of the source's (the simplifier stops early on locked borders). */
   maxShare: number;
 }
 
 export const LOD_SPECS: readonly LodSpec[] = [
-  { level: 1, ratio: 0.5, error: 0.01, lockBorder: true, skinCap: 1024, otherCap: 512, drop: [], maxShare: 0.62 },
-  { level: 2, ratio: 0.25, error: 0.05, lockBorder: false, skinCap: 512, otherCap: 512, drop: ['teeth', 'tongue', 'tearline', 'cornea', 'lash'], maxShare: 0.32 },
-  { level: 3, ratio: 0.1, error: 0.1, lockBorder: false, skinCap: 256, otherCap: 256, drop: ['teeth', 'tongue', 'tearline', 'cornea', 'lash', 'eyes', 'eyebrow', 'brow'], maxShare: 0.14 },
+  { level: 1, ratio: 0.5, error: 0.01, lockBorder: true, skinCap: 1024, otherCap: 512, drop: ['body_under'], maxShare: 0.62 },
+  { level: 2, ratio: 0.25, error: 0.05, lockBorder: false, skinCap: 512, otherCap: 512, drop: ['body_under', 'teeth', 'tongue', 'tearline', 'cornea', 'lash'], maxShare: 0.32 },
+  { level: 3, ratio: 0.1, error: 0.1, lockBorder: false, skinCap: 256, otherCap: 256, drop: ['body_under', 'teeth', 'tongue', 'tearline', 'cornea', 'lash', 'eyes', 'eyebrow', 'brow'], maxShare: 0.14 },
 ];
 
 

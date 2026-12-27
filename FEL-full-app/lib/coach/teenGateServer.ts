@@ -3,7 +3,7 @@
 // training write is never let through because the age could not be read.
 import { NextResponse } from 'next/server';
 import type { PrismaClient } from '@/lib/generated/prisma';
-import { teenGate, teenGateBody, type TeenGateResult } from './teenGate';
+import { COACH_THREAD_REFUSAL, teenGate, teenGateBody, type TeenGateResult } from './teenGate';
 import { verifiedAdult } from '@/lib/privacy/verifiedAdult';
 
 export type TeenGateDb = Pick<PrismaClient, 'user' | 'guardianConsent'>;
@@ -28,4 +28,14 @@ export async function readTeenGate(db: TeenGateDb, userId: string, now: Date = n
 export async function teenGateRefusal(db: TeenGateDb, userId: string): Promise<NextResponse | null> {
   const g = await readTeenGate(db, userId);
   return g.ok ? null : NextResponse.json(teenGateBody(g.error), { status: 403 });
+}
+
+/**
+ * May typed words pass between this program's coach and athlete? Judged on the ATHLETE, whoever writes. The athlete reads
+ * what is needed; the coach reads one neutral line (an athlete's age and guardian are not the coach's to learn here).
+ */
+export async function threadGateRefusal(db: TeenGateDb, program: { coachId: string; clientId: string }, writerId: string): Promise<NextResponse | null> {
+  const g = await readTeenGate(db, program.clientId);
+  if (g.ok) return null;
+  return NextResponse.json(writerId === program.clientId ? teenGateBody(g.error) : COACH_THREAD_REFUSAL, { status: 403 });
 }

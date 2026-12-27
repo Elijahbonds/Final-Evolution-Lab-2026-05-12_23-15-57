@@ -100,6 +100,12 @@ export function applyEyes(spawn: { root: TransformNode; meshes: readonly Abstrac
   return eyes.length;
 }
 
+/** The eyes a body came with again (lane/builder-bar: a finished body's own, when nothing special is asked for any more). */
+export function ownEyes(spawn: { root: TransformNode; meshes: readonly AbstractMesh[] }): void {
+  const S = states.get(spawn.root); if (!S) return;
+  for (const m of spawn.meshes) { const src = m.material && cloneSource.get(m.material); if (src) m.material = src; if (S.hidden.delete(m)) m.isVisible = true; }
+}
+
 function bind(m: EyeMat, tex: RawTexture, emissive: RawTexture | null, glow: number): void {
   if ('albedoColor' in m && m.albedoColor) { m.albedoTexture = tex; m.albedoColor = Color3.White(); }
   else if ('diffuseColor' in m && m.diffuseColor) { m.diffuseTexture = tex; m.diffuseColor = Color3.White(); }
