@@ -348,3 +348,5 @@ function braidDown(c: Ctx, knot: V3, n: V3): void {
 }
 
 export const FINE_STYLES: Readonly<Record<string, Recipe>> = R;
+/** Held back (coordinator, 2026-12-26): a finished body wears these in today's hair, sheet, shading and beard until the library's own is as good as the rest. Take a name out to bring it in. */
+export const HELD_BACK: ReadonlySet<string> = new Set(['Curly']);

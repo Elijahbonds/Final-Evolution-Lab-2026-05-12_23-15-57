@@ -106,6 +106,7 @@ The list is docs/HERO-CLOSET.md, sections 1, 2 and 5. "Closed" = the rule (`hero
 | What sent a player back | Now | How, or why not |
 |---|---|---|
 | 17 of the 35 hair styles, Bald | closed | the hair library, every style on both bodies; the painted stubble comes off with the file's clean face |
+| Curly | **open, held back** | keeps today's hair, whole (`HELD_BACK` in `fineStyles.ts`); the library's Curly is made and waits for its own round |
 | Beards (7) | closed | the same library, on the jaw the player made |
 | Beads, cuffs, bands, a second hair colour | closed | placed on the new styles |
 | Face options, sliders, a sculpted face | closed | the files' 26 face shapes; Thick, Thin, Straight and Bold brows are drawn on the skin (`finishedBrows.ts`) |

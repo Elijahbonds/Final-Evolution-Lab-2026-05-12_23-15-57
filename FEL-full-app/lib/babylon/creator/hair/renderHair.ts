@@ -44,6 +44,7 @@ import { K, TEX_MARGIN, smooth } from './geo';
 import { HAIR_FOLLOW } from './headSkin';
 import { FB, FINE_BANDS, FINE_FILES } from './fine';
 import { FineHairPlugin } from './fineShade';
+import { HELD_BACK } from './fineStyles';
 import type { HairTier } from './headKit';
 
 /** Built geometries kept (each ~0.1–1 MB). */
@@ -476,15 +477,15 @@ export function syncHair(
     };
   };
   if (eff.style === 'Bald' && !eff.beard) { release(st); return summary(false); }
-  const tier = hairTierOf(root);
-  const { key, geo } = hairGeometry(H, eff, { tier, cover: cover === 'compress' ? 'compress' : 'none', sway: true, winding: F.winding, follow: readHairFollow(), fine: !!opts.fit });
+  const tier = hairTierOf(root), fine = !!opts.fit && !HELD_BACK.has(eff.style);
+  const { key, geo } = hairGeometry(H, eff, { tier, cover: cover === 'compress' ? 'compress' : 'none', sway: true, winding: F.winding, follow: readHairFollow(), fine });
   const colourKey = hairColourKey(eff);
   const scene = root.getScene();
-  const mat = hairMaterial(scene, !!opts.fit);
+  const mat = hairMaterial(scene, fine);
   let rebuilt = false;
   if (st.geoKey !== key || !st.mesh || st.mesh.isDisposed()) {
     release(st);
-    const colours = hairColours(geo, H, eff, !!opts.fit);
+    const colours = hairColours(geo, H, eff, fine);
     // the static mesh: every vertex not on a chain
     const map = new Int32Array(geo.verts).fill(-1);
     let nv = 0;
@@ -535,7 +536,7 @@ export function syncHair(
     st.geo = geo; st.geoKey = key; st.colourKey = colourKey;
     rebuilt = true;
   } else if (st.colourKey !== colourKey) {
-    const colours = hairColours(geo, H, eff, !!opts.fit);
+    const colours = hairColours(geo, H, eff, fine);
     if (st.mesh) {
       const out = new Float32Array(st.mesh.getTotalVertices() * 4);
       let i = 0;

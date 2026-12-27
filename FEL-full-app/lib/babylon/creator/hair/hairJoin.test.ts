@@ -10,6 +10,7 @@ import { ownMaterials } from '../../core/mirrorLook';
 import { liftBlackMaterials } from '../../scene/LightRig';
 import { pinnedWeights, stepSwing } from '../parts/swing';
 import { clothFieldOf } from '../clothes/bodyField';
+import { HELD_BACK } from './fineStyles';
 import { headFieldOf } from './headField';
 import { hairGeometry, hairMeshesOf, hairSwingRigOf, readHairFollow, syncHair } from './renderHair';
 
@@ -30,7 +31,7 @@ function carried(m: Mesh, P: ArrayLike<number>, J: ArrayLike<number>, W: ArrayLi
 describe('hair that hangs', () => {
   for (const file of ['hero-one', 'cast-one']) it(`${file}: with the head turned and nodded, every hanging strand is one piece that the head carries down to the neck`, async () => {
     const h = await head(file), H = headFieldOf(h.body)!, F = clothFieldOf(h.body)!;
-    for (const style of ['Locs', 'Box Braids', 'Twists', 'Straight', 'Wavy', 'Long Layered', 'Mullet', 'Curly']) {
+    for (const style of ['Locs', 'Box Braids', 'Twists', 'Straight', 'Wavy', 'Long Layered', 'Mullet', 'Curly'].filter((x) => !HELD_BACK.has(x))) {   // (one held back is not the library's: it has no strands of one piece)
       const look = { ...LOOK, style } as never; syncHair({ root: h.root, skeleton: h.skeleton, meshes: [h.body] }, look, { fit: h.body, from: h.body });
       const [still, sway] = hairMeshesOf(h.root), rig = hairSwingRigOf(h.root)!, { geo } = hairGeometry(H, look, { tier: 'desktop', cover: 'none', sway: true, winding: F.winding, follow: readHairFollow(), fine: true }), s = H.local.scale, o = H.local.offset; expect(sway, style).toBeTruthy();
       // the sway mesh holds each chain's vertices in turn, each strand whole from its root
@@ -59,6 +60,14 @@ describe('hair that hangs', () => {
     const { FineHairPlugin } = await import('./fineShade'), h = await head('cast-one'), code = new FineHairPlugin(new PBRMaterial('t', h.scene)).getCustomCode('fragment')!.CUSTOM_FRAGMENT_UPDATE_ALBEDO; expect(code).toContain('felInside'); expect(code).not.toMatch(/viewDirectionW|\bnormalW\b/);
     // a combed sheet ends hair by hair, not on one line
     expect(code).toContain('if (felFull < stop) alpha = 0.0;'); expect(code.split('{').length).toBe(code.split('}').length); h.scene.dispose();
+  }, 60_000);
+
+  it('a style held back wears today’s hair whole on a finished body, and the others the library’s', async () => {
+    expect([...HELD_BACK]).toEqual(['Curly']);
+    for (const [style, name] of [['Curly', 'felHair'], ['Wavy', 'felHairFine']]) {
+      const h = await head('cast-one'), r = syncHair({ root: h.root, skeleton: h.skeleton, meshes: [h.body] }, { ...LOOK, style } as never, { fit: h.body, from: h.body })!;
+      expect(r.verts, style).toBeGreaterThan(100); for (const m of hairMeshesOf(h.root)) expect(m.material!.name, style).toBe(name); h.scene.dispose();
+    }
   }, 60_000);
 
   it('its colour is its own: the rig that lifts black materials leaves it', async () => {
