@@ -18,6 +18,8 @@ export const PLAYERS: Record<string, Who> = {
   owner: { body: 'scan' },
   // owns things and never picked a colour: they show as themselves (lane/builder-bar)
   owned: { equipped: { tops: 'top_bonds', shoes: 'shoes_evo' } }, owned0: { body: 'kit-female', equipped: { shorts: 'shorts_glitch', shoes: 'shoes_evo' } },
+  // one face slider moved, and the coach's coily hair (lane/art-on: what only the face-morph copy of a body has)
+  slider: { doc: { v: 1, parts: [], paint: [], colours: {}, shape: { face: { noseWidth: 0.8 }, body: {} }, flags: {} } }, coily: { doc: { v: 1, parts: [], paint: [], colours: {}, shape: { face: {}, body: {} }, flags: {}, hair: { coachCoily: true } } },
   woman: { body: 'kit-female', face: { hairStyle: 'Ponytail' } },
   // the same account as `fresh`, who chose a woman's body
   woman0: { body: 'kit-female' },
