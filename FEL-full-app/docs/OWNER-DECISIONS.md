@@ -3196,3 +3196,6 @@ owner's own words, kept here as a record only. No other game is named on screen,
 Built behind `prq.realOn` (0) to `docs/PRQ-REAL-PLAN.md`; the owner sees it on a phone before it goes on. Waiting for the owner when they come
 up: the words that ask for sex and any new line in the privacy policy, and any new database table.
 
+Later the same day, in chat, approving the plan: "That works, research our own material as well." And of the two books the owner uploaded: "These are
+old versions that have been revised, can still be used as material." So the plan sets our own tests beside the published ones, every number from a book is marked
+"earlier version" for the owner to check, and no book text is in the repo.
