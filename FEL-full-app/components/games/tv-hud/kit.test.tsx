@@ -234,7 +234,7 @@ describe('HudSheet and HudCountdown', () => {
   });
 });
 
-describe('ui.inGameKit: ships ON for the four hoops modes (owner 2026-12-26, "Yes, on for the four"); 0 is the screen as it was', () => {
+describe('ui.inGameKit: ships ON (owner 2026-12-26, "Yes, on for the four"; the bar-only modes after pictures); 0 is the screen as it was', () => {
   const card = (modeId: string, phase: BootSplashProps['phase'], detail?: number) =>
     html(h(SplashCard, { modeId, title: 'TEST', phase, detail, onStart: () => {}, onRetry: () => {} } as BootSplashProps));
   // the feel panel reads this device's storage: a stand-in window, as tests/fel-quality-phase1 uses
@@ -289,11 +289,11 @@ describe('ui.inGameKit: ships ON for the four hoops modes (owner 2026-12-26, "Ye
       expect(card(m, 'paused'), m).toContain('data-hud-sheet');
       expect(card(m, 'countdown', 3), m).toContain('data-hud-countdown="count"');
     }
-    expect(card('karate', 'paused')).toContain(PAUSED_HEADLINE);
+    expect(card('tennis', 'paused')).toContain(PAUSED_HEADLINE);   // a mode outside the list
   });
   it('1: a mode outside the list keeps its screens', () => {
     withKit(() => {
-      for (const m of ['karate', 'tennis', 'velocitykart']) {
+      for (const m of ['karate', 'tennis', 'who_scene_it']) {   // was karate / tennis / velocitykart until the kart joined the list (2026-12-27)
         expect(inGameKitFor(m), m).toBe(false);
         expect(card(m, 'paused'), m).toContain(PAUSED_HEADLINE);
         expect(card(m, 'countdown', 3), m).toContain('<div class="fel-count text-8xl font-black text-white">3</div>');

@@ -131,7 +131,7 @@ for (const size of SZ) {
       await page.waitForTimeout(800);
       if (STATES.includes('card')) await shot('card');
       // a press at the button's centre (the card starts on pointer DOWN and unmounts the button, so a locator click waits for a button that is gone)
-      { const bb = await start.boundingBox(); if (bb) { const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2; if (SIZES[size].hasTouch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); } }
+      { const bb = await start.boundingBox({ timeout: 240000 }); if (bb) { const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2; if (SIZES[size].hasTouch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); } }
       if (STATES.includes('count')) {
         // the countdown, if the mode has one: shot the moment a number is up
         const seen = await page.waitForSelector('[data-hud-countdown], .fel-count', { state: 'visible', timeout: 12000 }).then(() => true).catch(() => false);
@@ -162,11 +162,12 @@ for (const size of SZ) {
           const tapped = await tapAt('[data-pause-action="restart"]');
           await page.waitForTimeout(3000);
           if (n === 1) await shot('restart');
-          // a restart may come back to the start card or straight to a countdown: start it if it asks
+          // a restart comes back through LOADING to the start card (most modes) or straight into play: wait for either, start if asked
+          const phaseNow = () => page.evaluate(() => document.querySelector('[data-splash-phase]')?.getAttribute('data-splash-phase') ?? null);
+          for (let t = 0; t < 90; t++) { const p = await phaseNow(); if (!p || p === 'playing' || p === 'ready') break; await page.waitForTimeout(2000); }
           const again = page.getByText(/tap to start/i).first();
           if (await again.isVisible().catch(() => false)) { const bb = await again.boundingBox(); if (bb) { if (SIZES[size].hasTouch) await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); } }
-          // back in play: the loading card gone and the pause button back (a remount reloads the scene; software GL needs a while)
-          await page.waitForFunction(() => { const p = document.querySelector('[data-splash-phase]')?.getAttribute('data-splash-phase'); return !p || p === 'playing'; }, null, { timeout: 180000 }).catch(() => {});
+          for (let t = 0; t < 30; t++) { const p = await phaseNow(); if (!p || p === 'playing') break; await page.waitForTimeout(2000); }
           await page.waitForTimeout(6000);
           rounds.push({ n, tapped, ...(await live()) });
         }
@@ -194,3 +195,5 @@ for (const size of SZ) {
 await browser.close().catch(() => {});
 stop();
 console.log('done');
+// a browser that hung mid-scene was replaced, not closed (its close never returns): leave rather than wait on it
+process.exit(0);

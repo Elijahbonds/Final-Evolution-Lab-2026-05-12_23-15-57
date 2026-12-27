@@ -24,8 +24,16 @@ import { feel } from '@/lib/feel-panel/feel';
 export const IN_GAME_KIT = 1;
 export const inGameKitOn = (): boolean => feel('ui.inGameKit', IN_GAME_KIT) >= 0.5;
 
-/** The hosts' mode ids (what each hands BootSplash) whose in-game screens are on the kit: 1v1, 3v3, 3-Point, the Dunk. */
-export const IN_GAME_KIT_MODES: ReadonlySet<string> = new Set(['onevone', 'threevthree', 'threepoint', 'dunk']);
+/** The hosts' mode ids (what each hands BootSplash) whose in-game screens are on the kit. The four hoops modes first (1v1, 3v3,
+ *  3-Point, the Dunk); then, each after its pause was pictured in real play with Restart and Quit tapped (2026-12-27), hosts whose
+ *  score bar was already the kit's: the dunk duel, football, the kart, the dogfight, the three boards and the carnival.
+ *  NOT here, each for a pictured reason: the karate run (its fighters' health bars draw over the sheet), Spot the Scene (its stage is
+ *  232 px tall on an upright phone, shorter than the sheet, and Restart left the sheet up), the free run (the rig could not start it,
+ *  so nobody has seen it). */
+export const IN_GAME_KIT_MODES: ReadonlySet<string> = new Set([
+  'onevone', 'threevthree', 'threepoint', 'dunk',
+  'dunkduel', 'football', 'velocitykart', 'aeroaces', 'skateboard', 'snowboard_slalom', 'surf', 'carnival',
+]);
 
 /** Whether this mode's pause and countdown are the kit's. Pure but for the default read. */
 export function inGameKitFor(modeId: string, on: boolean = inGameKitOn()): boolean { return on && IN_GAME_KIT_MODES.has(modeId); }

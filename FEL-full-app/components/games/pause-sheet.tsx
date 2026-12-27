@@ -40,7 +40,9 @@ export interface PauseSheetKit { modeId: string; title: string; accent: string; 
 /** The CONTROLS panel inside the kit's sheet: no box of its own (the sheet is the card), full width, and one face — the reading face —
  *  at one size for every how-to line (16 px: READABLE's size for a line over 12 words, so no line is under its rule), and the button
  *  names in the app's one cyan (the panel's own is a second, greener cyan, pinned by tests/every-screen/phase7). */
-export const KIT_CONTROLS_CLASS = '!w-full !max-h-none !overflow-visible !rounded-none !border-0 !bg-transparent !p-0 [&_.font-mono]:font-sans [&_[data-controls-rows]>span>span:first-child]:text-fel-cyan [&_[data-controls-lines]>span]:text-[16px] [&_[data-controls-lines]>span]:leading-snug';
+// max-[479px] (pictured 2026-12-27, the skateboard at 390 px): the button table is two pairs a row, and a long name (RIGHT PAD FLICK)
+// pushed the last column off the sheet's edge. On a narrow phone it is one pair a row; the sheet scrolls, nothing is cut.
+export const KIT_CONTROLS_CLASS = '!w-full !max-h-none !overflow-visible !rounded-none !border-0 !bg-transparent !p-0 [&_.font-mono]:font-sans [&_[data-controls-rows]>span>span:first-child]:text-fel-cyan [&_[data-controls-lines]>span]:text-[16px] [&_[data-controls-lines]>span]:leading-snug max-[479px]:[&_[data-controls-rows]]:!grid-cols-[auto_1fr]';
 
 /** How this device resumes (a pad's or the keyboard's own button), and the body's line while the camera is on. Read after mount. */
 function KitResumeLines() {

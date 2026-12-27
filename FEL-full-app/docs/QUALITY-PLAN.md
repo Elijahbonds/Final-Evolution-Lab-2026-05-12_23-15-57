@@ -397,19 +397,38 @@ Other things seen and written down, not changed:
    the karate run, the kart, the scene quiz).
 3. *Done.* 560 see-through white / black classes in `components/games` renamed to their exact-match tokens by the codemod
    (`--open=components/games/`, same safety rule). Eight files whose class text a test quotes were left.
-4. *Next.* You look at the before / after sheets and turn `ui.inGameKit` on, or say what to change. Then: the kit's pause for the
-   other modes, a few at a time, each with pictures at three sizes (`IN_GAME_KIT_MODES` in `lib/ui/inGameKit.ts`).
-5. *Next.* The last five hand-written bars. Each needs a decision, not a rename: two anchor a column at the top-left (Big Air,
-   the sprint), one changes padding at a breakpoint (Brain Brawl), one is sized in px for the console zoom (the timing games),
-   one is a bare box (the duel). The three fighters draw the combat band, which is its own piece.
-6. *Next.* The 99 hand-written buttons (most are the Dunk's chips, the scene quiz's answers and option pills): onto `HudButton`
-   and `HudChip`. Their class text is quoted by tests in several places, so each is a stop-and-ask.
-7. *Next.* Moment text through `HudBanner` only (Q17).
+4. *Done 2026-12-27.* `ui.inGameKit` is **1** (owner: "Yes, on for the four"). Restart and Quit were tapped in real play first:
+   Restart rebuilds the game with one canvas, one live graphics context and one audio context; Quit goes to the games list. The
+   "USB controller?" line is drawn inside the sheet instead of hidden.
+5. *Done 2026-12-27.* One score cell, `HudScore` (owner: "Yes, one layout, switch it on"): yours, a faint dash, theirs, 18 px, at
+   the bar's left end. Flight Night's "0 vs 0" became "0 – 0". Downtown keeps its large centred solo score.
+6. *Done 2026-12-27.* The text step of the red and the purple (owner: "Yes, lighten both"), and the four tap targets (owner: "Yes,
+   all four to 44 px").
+7. *Done 2026-12-27.* The kit's pause for eight more modes, each after its pause was pictured in real play on a phone with Restart
+   and Quit tapped: the dunk duel, football, the kart, the dogfight, the three boards, the carnival. Two things the pictures found
+   and fixed: on a narrow phone the button table is one pair a row (a long name pushed the last column off the sheet), and the
+   sheet's card scrolls if the stage is shorter than it. **Not switched on, each for a pictured reason:** the karate run (the
+   fighters' health bars draw over the sheet, and the HUD bar drew over its title); Spot the Scene (its stage is 232 px tall on an
+   upright phone, shorter than the title and three buttons, and Restart left the sheet up); the free run (the rig could not start
+   it, so it has not been seen).
+8. *Next, needs you.* The last five hand-written bars. Each needs a decision, not a rename: two anchor a column at the top-left
+   (Big Air, the sprint), one changes padding at a breakpoint (Brain Brawl), one is sized in px for the console zoom (the timing
+   games), one is a bare box (the duel). The three fighters draw the combat band, which is its own piece.
+9. *Next, needs you.* The 99 hand-written buttons (most are the Dunk's chips, the scene quiz's answers and option pills): onto
+   `HudButton` and `HudChip`. Their class text is quoted by tests in several places, so each is a stop-and-ask.
+10. *Next, needs you.* Moment text (Q17). Measured 2026-12-27: 16 of the 21 hosts already draw their big-moment line with
+    `HudBanner`; the three fighters, Brain Brawl and Big Air have no such line. What still differs is the colour each host asks
+    for (cyan in 8 hosts, yellow in 5, green in 3, white in 2; a host can use two) and whether it sits on a plate (4 do not). One colour rule is a look
+    change in ten modes, so it is yours: recommended, cyan on a plate for a call, green only for a success, yellow only for
+    points.
+11. *Next, needs you.* End-screen actions (Q18). They are sized in em so the whole card scales with the console zoom, carry a
+    gold main action and a pad-focus ring; `HudButton` is a fixed 48 px with none of those. Moving them is a redesign of the tray,
+    not a rename, and `end-screen.test.tsx` quotes the classes.
 
 **Left alone because a test holds the old look, word for word.** Listed so you can release them:
 
 - The tap-to-resume layer's markup (`components/games/pausedLayer.scan.test.ts`). The kit's sheet is therefore a second look
-  behind a switch, not a replacement.
+  behind a switch (now on), not a replacement: `ui.inGameKit` 0 still draws the layer.
 - The controls panel's classes, including the typewriter face (`tests/every-screen/phase7`, `phase8`, `phase10`). The kit's sheet
   changes the face from outside the panel; the panel's file is untouched.
 - The two pause lines in the start card's file and the first sheet's attributes (`tests/fel-quality-phase1`).

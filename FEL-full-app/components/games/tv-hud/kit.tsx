@@ -151,8 +151,10 @@ export function HudSheet({ title, eyebrow, accent, children, aside, footer, labe
   return (
     <div {...{ [HUD_SHEET_ATTR]: '' }} {...rest}
       className={`absolute inset-0 z-[25] flex items-center justify-center bg-fel-backdrop-80 px-4 pb-4 pt-16 font-sans [@media(orientation:landscape)_and_(max-height:520px)]:pb-14 [@media(orientation:landscape)_and_(max-height:520px)]:pt-4 ${className}`}>
+      {/* overflow-y-auto (pictured 2026-12-27): Spot the Scene's stage is 232 px tall on an upright phone, shorter than the title and
+          three buttons; the card scrolls there so Restart and Quit can be reached. Where the card fits, nothing changes. */}
       <div role="dialog" aria-modal="true" aria-label={label}
-        className={`flex max-h-full w-full min-h-0 flex-col gap-4 rounded-[20px] border border-fel-line bg-fel-surface p-5 text-fel-text shadow-2xl ${aside ? 'max-w-sm landscape:max-w-3xl landscape:flex-row landscape:items-stretch' : 'max-w-sm'}`}>
+        className={`flex max-h-full w-full min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[20px] border border-fel-line bg-fel-surface p-5 text-fel-text shadow-2xl [scrollbar-width:thin] ${aside ? 'max-w-sm landscape:max-w-3xl landscape:flex-row landscape:items-stretch' : 'max-w-sm'}`}>
         <div className="flex min-w-0 shrink-0 flex-col gap-3 landscape:w-64">
           <div className="flex flex-col gap-1 text-center landscape:text-left">
             {eyebrow != null && eyebrow !== '' && (
