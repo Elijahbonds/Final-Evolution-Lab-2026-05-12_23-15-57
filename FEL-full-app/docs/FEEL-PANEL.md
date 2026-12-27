@@ -8894,3 +8894,14 @@ a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 
 |---|---|---|
 | `library.musclesLit` | 1 | 1: on an exercise's Demo, the muscles it works are tinted on your athlete while the loop plays (main strong, the others softer, one warm red, the `muscle` token; clothes fade over a main muscle and the skin under them is drawn there), with a Muscles switch and a Main / Also legend under the stage. 0: the Demo as before. No extra draw and no texture; one small vertex buffer per body part. Painted zones on skin and clothes, not anatomy: that is slice 2. |
 | `anim.plantDownOff` | 0 | 1: on the exercise library stage only, a leg whose knee joint is under 0.16 m (kneeling or lying) holds no foot plant, so floor flows are not dragged. No game mode body is marked, so games are unchanged either way. Ships 0 until the owner has seen before and after. `lib/babylon/anim/FootPlanting.ts PLANT_DOWN_OFF_ON` |
+
+### Group sessions (2026-12-27; docs/GROUP-SESSIONS-PLAN.md)
+
+The switch ships off. The three timings are first values nobody has felt.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `train.groupSessions` | 0 | 1: group sessions may be offered once their pages exist. Nothing a player can reach reads it yet; the screens are on the dev harness only. `lib/group-sessions/switches.ts`. |
+| `train.groupStrengthWorkSec` | **40** | Seconds of work at a strength and conditioning station. First value. |
+| `train.groupSkillWorkSec` | **30** | Seconds of work at a skill, movement or plyometric station. First value. |
+| `train.groupRotateSec` | **20** | Seconds to move to the next station and set the phone, both blocks. First value. |

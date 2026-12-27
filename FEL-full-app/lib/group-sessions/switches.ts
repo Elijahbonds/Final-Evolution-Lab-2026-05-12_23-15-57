@@ -1,7 +1,5 @@
 // lib/group-sessions/switches.ts — GROUP-SESSIONS (2026-12-26): the switch and the first numbers, where the feel catalogue
-// will read them. docs/GROUP-SESSIONS-PLAN.md is the plan. NOT YET IN THE CATALOGUE (lib/feel-panel/knobs.ts): an existing
-// test pins another knob as the very last entry, and no existing assertion was to be changed; the four entries are
-// written out in the plan (section 15) for whoever may move that pin. Until then feel() returns these constants.
+// reads them (lib/feel-panel/knobs.ts, the last block). docs/GROUP-SESSIONS-PLAN.md is the plan.
 //
 // Owner, 2026-12-26: "Make my training sessions in the app group sessions. Mirror what I was doing at the dstrkt."
 // His session, in his words: "25 min strength and conditioning  25 min skill/ movement/ plyos", run as stations the
@@ -23,9 +21,9 @@ export const GROUP_SKILL_WORK_SEC = 30;
 /** train.groupRotateSec: seconds to move to the next station and set the phone, in both blocks. FIRST VALUE (assumption). */
 export const GROUP_ROTATE_SEC = 20;
 
-const read = (id: string, def: number): number => { try { const v = feel(id, def); return Number.isFinite(v) ? v : def; } catch { return def; } };
+const ok = (v: number, def: number): number => (Number.isFinite(v) ? v : def);
 
-export const groupSessionsOn = (): boolean => read('train.groupSessions', GROUP_SESSIONS_ON) >= 0.5;
-export const groupStrengthWorkSec = (): number => read('train.groupStrengthWorkSec', GROUP_STRENGTH_WORK_SEC);
-export const groupSkillWorkSec = (): number => read('train.groupSkillWorkSec', GROUP_SKILL_WORK_SEC);
-export const groupRotateSec = (): number => read('train.groupRotateSec', GROUP_ROTATE_SEC);
+export const groupSessionsOn = (): boolean => ok(feel('train.groupSessions', GROUP_SESSIONS_ON), GROUP_SESSIONS_ON) >= 0.5;
+export const groupStrengthWorkSec = (): number => ok(feel('train.groupStrengthWorkSec', GROUP_STRENGTH_WORK_SEC), GROUP_STRENGTH_WORK_SEC);
+export const groupSkillWorkSec = (): number => ok(feel('train.groupSkillWorkSec', GROUP_SKILL_WORK_SEC), GROUP_SKILL_WORK_SEC);
+export const groupRotateSec = (): number => ok(feel('train.groupRotateSec', GROUP_ROTATE_SEC), GROUP_ROTATE_SEC);

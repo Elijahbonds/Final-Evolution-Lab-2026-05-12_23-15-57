@@ -1412,8 +1412,26 @@ describe('the feel knob catalogue', () => {
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     expect(FEEL_KNOBS.filter((x) => x.group === 'Anim · floor').map((x) => x.id)).toEqual(['anim.plantDownOff']);
     const ids = FEEL_KNOBS.map((x) => x.id);
-    expect(ids.indexOf('anim.plantDownOff')).toBe(ids.length - 1);
+    // (was: toBe(ids.length - 1). A relative pin, so a later block can be appended: coordinator, 2026-12-27.)
     expect(ids.indexOf('anim.plantDownOff')).toBe(ids.indexOf('library.musclesLit') + 1);
+    expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
+  });
+
+  it('group sessions: the switch ships 0 and the three timings are the switches file\'s first values, in their own block after the foot planter\'s', () => {
+    const want: Record<string, [number, number, number, number]> = {
+      'train.groupSessions': [0, 0, 1, 1], 'train.groupStrengthWorkSec': [40, 10, 180, 5], 'train.groupSkillWorkSec': [30, 10, 180, 5], 'train.groupRotateSec': [20, 5, 180, 5],
+    };
+    const block = FEEL_KNOBS.filter((x) => x.group === 'Train · group sessions');
+    expect(block.map((x) => x.id)).toEqual(Object.keys(want));
+    for (const k of block) {
+      expect([k.def, k.min, k.max, k.step], k.id).toEqual(want[k.id]);
+      expect(k.label).not.toMatch(/'/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+    const ids = FEEL_KNOBS.map((x) => x.id);
+    expect(ids.indexOf('train.groupSessions')).toBeGreaterThan(ids.indexOf('anim.plantDownOff'));
+    expect(ids.indexOf('train.groupRotateSec')).toBe(ids.indexOf('train.groupSessions') + 3);
     expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
   });
 });
