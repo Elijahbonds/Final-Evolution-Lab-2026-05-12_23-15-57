@@ -319,6 +319,18 @@ coaching until 1.6's guardian wording and withdraw path are live. Money rule (sa
 
 - Step 1.5, if it was left for now. Live sessions are FEL's clearest lead and fail on some networks without it.
 
+### 3.7b Group sessions (placeholder)
+
+**Decided (owner, 2026-12-26):** training sessions in the app are group sessions: station circuits, 3 to 8 athletes
+each on their own phone, two 25-minute blocks, graded reps only, the coach's live voice for adults. Another lane is
+building them. This step is a placeholder so the dependencies are not forgotten; its detail comes with that build.
+
+- **Depends on:** the game server and signalling (1.4); the relay (1.5 / 3.7), because voice to several phones fails
+  on some networks without it; live voice, adults only.
+- **Never:** athlete video. A group session carries no athlete's camera picture, whoever agrees
+  (`docs/COACH-LIVE.md` "Video by agreement").
+- **Not written yet:** its switch, its SQL if any, its check and its undo.
+
 ### 3.8 Going live **[YOURS, IRREVERSIBLE: real money]**
 
 - **Before it:** 3.1 done; the Coach Terms read by counsel (`/coach-terms`, `lib/coach-terms.ts`, "not

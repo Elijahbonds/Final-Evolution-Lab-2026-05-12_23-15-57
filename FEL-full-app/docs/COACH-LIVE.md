@@ -22,6 +22,12 @@ where an adult client alone chose video and it was ticked to start with.
   (`lib/coach/live/gate.ts` `clientVideo`: a verified adult client; the coach is always a verified adult). Their pages
   are not shown the control, and a yes that arrives anyway is ignored.
 - **Both screens show the same state**, one line: "Video: off · You: yes · Coach: no".
+- **Group sessions never carry athlete video** (owner, 2026-12-26: group sessions are station circuits for 3 to 8
+  athletes, graded reps only, with the coach's live voice for adults). This agreement is between two people, one coach
+  and one client. It does not extend to a group: no athlete's camera picture is sent to the coach or to another athlete
+  in a group session, whoever agrees, and a group session has no "Agree to video" control. The group build must not
+  reuse `LiveVideoSender` or `LiveLink.setVideo`. A group that wanted video would be a new owner decision, not a
+  setting.
 - The camera track for the link **is not made** until both have agreed. Until then the camera is read on the phone for
   the stick figure only.
 
@@ -55,12 +61,27 @@ each person presses "Agree to video" during the call; a camera is opened only wh
 screen sharing is offered only while both agree. In this room both people send their camera once agreed (it was a
 two-way video call), where in the coach's live session only the client does.
 
-**Flag for the owner:** this room has no stick figure and no rep count, so its default is **voice only**. The owner's
-answer names skeleton and rep count as the default. assumption: a booked call that starts on voice is closer to that
-answer than one that starts on video. If the booked call should open the coach's live session instead (which has the
-stick figure), that is a product change not made here. The buttons "Camera off" / "Camera on" are gone from this room;
-"Stop video" replaces them. The words "Not recorded", "Join", "Mute", "Unmute" and "Share screen" are unchanged.
-One new sentence: "Your camera could not start."
+**Where a booked call opens (owner, 2026-12-26, "Fitness service card 3").** This room has no stick figure and no
+rep count, and the owner's answer names both as the default. The coach's live session has them, and its door already
+accepts a paid booking (`b_<bookingId>`). So:
+
+- **Live sessions on** (`NEXT_PUBLIC_COACH_LIVE_ENABLED`): `/session/[bookingId]` no longer opens this room. It shows
+  the way in to `/coach/live/b_<bookingId>` and keeps the two choices a paid booking has when the connection will not
+  hold ("Reschedule", "Switch to video review": the same endpoint and words as before, now in
+  `components/coach-store/call/trouble.tsx`).
+- **Live sessions off:** this room, voice first, video by agreement, as described above.
+- The rule is `lib/coach-store/call/destination.ts` (pure, tested). No new switch.
+
+New words on that page, for the owner to approve (`BOOKED_LIVE_WORDS`): "Your session opens in the live room. Your
+coach sees a stick figure of your movement and your rep count, and you can talk. Video is off unless you both turn it
+on during the session." · "Open live session" · "Trouble connecting?". "Not recorded" is unchanged.
+
+What the live session does not have that this room does: **screen sharing**. A booked call that opens in the live
+session cannot share a screen. Not verified: a booked session was never run through the live room on two devices, and
+what the live session's end-of-session summary does for a booking (it posts to a program's thread) was not traced.
+
+The buttons "Camera off" / "Camera on" are gone from this room; "Stop video" replaces them. The words "Not recorded",
+"Join", "Mute", "Unmute" and "Share screen" are unchanged. One new sentence: "Your camera could not start."
 
 Test: `lib/coach-store/call/no-recording.scan.test.ts` (one test added; the recorder scan is unchanged).
 

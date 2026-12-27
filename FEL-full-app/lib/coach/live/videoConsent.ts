@@ -11,6 +11,10 @@
 //     door says no, every yes is ignored and the state can never be on.
 //   · When the other person leaves or their page starts again, their yes is gone and they must give it again.
 //   · Both screens show the same three facts: mine, theirs, and whether video is on.
+//   · ONE COACH AND ONE CLIENT ONLY. This rule has two people in it and no more. A group session (owner, 2026-12-26:
+//     station circuits, 3 to 8 athletes, graded reps only) never carries athlete video, whoever agrees: it must not use
+//     this state, lib/coach/live/videoSender.ts or LiveLink.setVideo. videoConsent.test.ts pins that the state has
+//     exactly two voices.
 //
 // Pure: a state and an event in, a state out. No DOM, no network. The camera track itself is made and stopped by
 // lib/coach/live/videoSender.ts, which reads this state and nothing else.

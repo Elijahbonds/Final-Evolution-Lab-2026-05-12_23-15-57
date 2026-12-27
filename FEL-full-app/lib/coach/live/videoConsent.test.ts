@@ -150,3 +150,17 @@ describe('on the wire', () => {
     }
   });
 });
+
+describe('video consent: one coach and one client, never a group', () => {
+  it('the state has exactly two voices, so it cannot describe a group session', () => {
+    expect(Object.keys(initialVideoConsent(true)).sort()).toEqual(['client', 'coach', 'eligible']);
+  });
+  it('a yes from anyone who is not the coach or the client changes nothing', () => {
+    const s = videoConsentStep(initialVideoConsent(true), { t: 'choose', who: 'coach', agree: true });
+    for (const who of ['athlete2', 'group', 'everyone', '', null]) {
+      const after = videoConsentStep(s, { t: 'choose', who: who as never, agree: true });
+      expect(videoAgreed(after), String(who)).toBe(false);
+      expect(after.client, String(who)).toBe(false);
+    }
+  });
+});
