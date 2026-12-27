@@ -9284,7 +9284,7 @@ The number is `MADE_BALL_PLAIN_DRIFT` in `lib/babylon/hoops/madeBallWay.ts`, by 
 
 | knob | ships | what it does |
 |---|---|---|
-| `court.ownFloor` | **0** | 1 = Blossom Park, Orbit, the Canopy Court and the Night Rooftop each take their own floor, paint area, lines, border and kerb, in every basketball mode. The same canvas is painted: no draw, mesh or texture is added. Venice keeps its blue |
+| `court.ownFloor` | **0** | 1 = Blossom Park, Orbit, the Canopy Court and the Night Rooftop each take their own floor, paint area, lines, border and kerb, in every basketball mode. The same canvas is painted: no draw, mesh or texture is added. Venice keeps its blue. On Blossom Park the player's ring gets a dark edge, on the ring's own canvas |
 | `court.rooftopNight` | **0** | 1 = the Night Rooftop is a real night: sky, roof and walls dark, four lamp heads behind the hoop, their light in a pool on the court, the players' own light as strong as before. The rooftop takes its own dark floor with it. In the Dunk it replaces the beach light the rooftop had there |
 | `dunk.gym` | **0** | 1 = the Dunk Contest's start card offers The Gym, second after Venice: a dark hall round a full hardwood court, four full banks of people, one spotlight on the rim. Same dunk, timing, judges and rewards |
 

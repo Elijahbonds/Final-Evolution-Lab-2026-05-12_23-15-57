@@ -1,7 +1,9 @@
 // owner 2026-12-26: each hoops court its own floor colours (court.ownFloor). The table's rules on the paint itself, the off value, and that the
 // repaint draws the lines exactly where the spec's painter does. What the light does to them is measured on screen: scripts/probes/court-look.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { DynamicTexture, NullEngine, Scene, TransformNode } from '@babylonjs/core';
+import { describe, expect, it, vi } from 'vitest';
+import { mountPlayerRing, RING_EDGE_PX } from '../visual/PlayerRing';
 import { COURT_LOCATION_IDS } from './courtLocations';
 import { COURT_OWN_FLOOR, COURT_PAINT, courtPaintFor, drawCourtPaint, HALF_COURT, type CourtPaint } from './courtPaint';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
@@ -52,6 +54,31 @@ describe('each court its own floor', () => {
       // ('full' distance: hue counts for the ring and the ball; the blue court is the control)
       expect(Math.max(ratio(thing, part) / ratio(thing, BLUE.floor), dE(thing, part, null) / dE(thing, BLUE.floor, null)), `${id} ${part} ${thing}`).toBeGreaterThanOrEqual(1);
     }
+  });
+
+  it('a floor too light for the ring alone gives it a dark edge: well off the floor, and the cyan and the contest\'s gold well off it', () => {
+    for (const [id, P] of courts) {
+      const alone = ratio('#22d3ee', P.floor);
+      if (alone >= 4) { expect(P.ringEdge, id).toBeUndefined(); continue; }
+      expect(ratio(P.ringEdge!, P.floor), id).toBeGreaterThanOrEqual(3); for (const ring of ['#22d3ee', '#ffd75e']) expect(ratio(ring, P.ringEdge!), id).toBeGreaterThanOrEqual(7);
+    }
+    expect(COURT_PAINT.blossom.ringEdge).toBeTruthy();
+  });
+
+  it('the edge is drawn on the ring\'s own canvas, and only where the court gave one: no mesh, material or texture more', () => {
+    const count = (edge?: string) => {
+      const strokes: [string, number][] = [], g: Record<string, unknown> = {};
+      const ctx = new Proxy(g, { get: (t, k) => (k === 'stroke' ? () => { strokes.push([String(t.strokeStyle), Number(t.lineWidth)]); } : k in t ? t[k as string] : () => {}), set: (t, k, v) => { t[k as string] = v; return true; } });
+      vi.stubGlobal('OffscreenCanvas', class { constructor(public width: number, public height: number) {} getContext(): unknown { return ctx; } });   // node has none
+      const spy = vi.spyOn(DynamicTexture.prototype, 'getContext').mockReturnValue(ctx as never), up = vi.spyOn(DynamicTexture.prototype, 'update').mockImplementation(() => {});
+      const engine = new NullEngine(), scene = new Scene(engine); if (edge) scene.metadata = { felRingEdge: edge };
+      mountPlayerRing(scene, new TransformNode('hero', scene), { color: '#22d3ee' });
+      const n = [scene.meshes.length, scene.materials.length, scene.textures.length]; engine.dispose(); spy.mockRestore(); up.mockRestore(); vi.unstubAllGlobals();
+      return { strokes, n };
+    };
+    const off = count(), on = count('#12040f');
+    expect(on.n).toEqual(off.n); expect(on.strokes[0]).toEqual(['#12040f', RING_EDGE_PX]); expect(on.strokes.slice(1)).toEqual(off.strokes);
+    expect(108 + RING_EDGE_PX / 2).toBeLessThan(128);
   });
 
   it('Venice\'s floor here is the one it is drawn with', () => { const src = readFileSync('lib/babylon/visual/CourtSurface.ts', 'utf8'); for (const h of [VENICE.floor, VENICE.key, VENICE.line]) expect(src).toContain(`'${h}'`); });

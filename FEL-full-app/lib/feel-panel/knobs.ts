@@ -5225,7 +5225,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'court.ownFloor', label: 'Each picked court has its own floor colours (1) / one blue floor on every court (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Courts · look',
     source: 'lib/babylon/nexus/courtPaint.ts COURT_OWN_FLOOR',
-    hint: 'Blossom Park, Orbit, the Canopy Court and the Night Rooftop, in every basketball mode: the floor, the paint area, the lines, the border and the kerb take the colours of the place. The same canvas is painted, so no draw, mesh or texture is added. Venice keeps its blue. Read when a game loads. 0 = as before, until the owner has seen the pictures.',
+    hint: 'Blossom Park, Orbit, the Canopy Court and the Night Rooftop, in every basketball mode: the floor, the paint area, the lines, the border and the kerb take the colours of the place. The same canvas is painted, so no draw, mesh or texture is added. Blossom Park also gives the ring of the player a dark edge. Venice keeps its blue. Read when a game loads. 0 = as before, until the owner has seen the pictures.',
   },
   {
     id: 'court.rooftopNight', label: 'Night Rooftop: a real night under its own lamps (1) / the lilac evening it is now (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Courts · look',

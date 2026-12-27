@@ -167,6 +167,9 @@ const MEASURE = `((dark, V, LOOK) => {
     const ringM = scene.meshes.filter((q) => q.name === 'player_ring' && q.isEnabled());
     const against = (set) => { const B = without(set); let n = 0, la = 0, lb = 0, d = 0; const ca = [0, 0, 0]; for (let i = 0, o = 0; i < N; i++, o += 4) if (differs(A, B, o, 40)) { n++; la += lumAt(A, o); lb += lumAt(B, o); d += Math.hypot(A[o] - B[o], A[o + 1] - B[o + 1], A[o + 2] - B[o + 2]); for (let j = 0; j < 3; j++) ca[j] += A[o + j]; } return n ? { px: n, ratio: ratio(la / n, lb / n), dRgb: +(d / n).toFixed(1), rgb: ca.map((v) => Math.round(v / n)) } : { px: 0 }; };
     L.ring = against(ringM);
+    // the ring in two parts: its bright arc and its dark edge (courtPaint.ts ringEdge), each against the other and against the floor under it
+    { const B = without(ringM), t = { arc: [0, 0], edge: [0, 0], under: [0, 0] }, add = (z, v) => { t[z][0]++; t[z][1] += v; }; for (let i = 0, o = 0; i < N; i++, o += 4) if (differs(A, B, o, 40)) { const a = lumAt(A, o), b = lumAt(B, o); add('under', b); if (a > b * 1.15) add('arc', a); else if (a < b * 0.6) add('edge', a); }
+      const m2 = (z) => t[z][1] / Math.max(1, t[z][0]); L.ringParts = { arcPx: t.arc[0], edgePx: t.edge[0], arcFloor: ratio(m2('arc'), m2('under')), arcEdge: t.edge[0] ? ratio(m2('arc'), m2('edge')) : null, edgeFloor: t.edge[0] ? ratio(m2('under'), m2('edge')) : null }; }
     if (F && tctx && floorSet[0] === ground) {
       const S = tex.getSize().width, T = tctx.getImageData(0, 0, S, S).data, k = e.getHardwareScalingLevel(), step = Math.max(2, Math.round(W / 420)), q = S / 1024;
       const med = (pts) => [0, 1, 2].map((j) => pts.map((o) => T[o + j]).sort((a, b) => a - b)[pts.length >> 1]);

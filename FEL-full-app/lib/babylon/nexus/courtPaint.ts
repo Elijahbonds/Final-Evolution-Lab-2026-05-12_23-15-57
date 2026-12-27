@@ -30,11 +30,13 @@ export interface CourtPaint {
   line: string;
   /** The border outside the outer line, and the raised kerb round it. */
   apron: string; kerb: string;
+  /** A dark edge drawn under the player's ring, on the ring's own canvas (visual/PlayerRing), where the floor is too light for the ring alone. */
+  ringEdge?: string;
 }
 export type OwnFloorCourt = Exclude<CourtLocationId, 'venice'>;
 
 export const COURT_PAINT: Readonly<Record<OwnFloorCourt, CourtPaint>> = {
-  blossom: { floor: '#8b5262', key: '#4a2242', line: '#fff4ea', apron: '#4a2242', kerb: '#e2cdd0' },
+  blossom: { floor: '#8b5262', key: '#4a2242', line: '#fff4ea', apron: '#4a2242', kerb: '#e2cdd0', ringEdge: '#12040f' },
   orbit: { floor: '#1a1160', key: '#54489a', line: '#eef4ff', apron: '#100b34', kerb: '#8f94b8' },
   canopy: { floor: '#2a451f', key: '#4e341c', line: '#fbf3cf', apron: '#1a2d14', kerb: '#8d8468' },
   rooftop: { floor: '#2d2b31', key: '#5c1f2c', line: '#ffd45e', apron: '#17171c', kerb: '#4a4a55' },
@@ -69,7 +71,7 @@ export function drawCourtPaint(g: CanvasRenderingContext2D, S: number, P: CourtP
 
 /** Repaint the built court's own floor canvas under `root`. False when there is nothing to paint (the knob off, Venice, no canvas). The
  *  floor's colour is left on the texture for the wear pass, which chips the lines back to it (courtLocations.wearCourtPaint). */
-export function paintCourtFloor(_scene: Scene, root: TransformNode, location: string | null | undefined, P: CourtPaint | null = courtPaintFor(location)): boolean {
+export function paintCourtFloor(scene: Scene, root: TransformNode, location: string | null | undefined, P: CourtPaint | null = courtPaintFor(location)): boolean {
   if (!P) return false;
   const ground = root.getChildMeshes(false).find((m) => m.name === 'venue_ground');
   const mat = ground?.material;
@@ -81,6 +83,7 @@ export function paintCourtFloor(_scene: Scene, root: TransformNode, location: st
   drawCourtPaint(g, tex.getSize().width, P);
   tex.update(false);
   mat.albedoColor = Color3.White();   // the spec's builder tints the canvas with the court's blue a second time (every line came out cyan, a gold one green): the paint is the paint
+  if (P.ringEdge) ((scene.metadata ??= {}) as { felRingEdge?: string }).felRingEdge = P.ringEdge;   // the player's ring reads it when it draws
   tex.metadata = { ...(tex.metadata as object | null ?? {}), felFloorHex: P.floor };
   return true;
 }
