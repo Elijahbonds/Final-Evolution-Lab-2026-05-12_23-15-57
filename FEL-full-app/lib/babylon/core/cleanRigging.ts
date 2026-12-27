@@ -122,9 +122,9 @@ export interface CleanRiggingHandle {
 }
 
 const FOOT_BONES = ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase'] as const;
+/** lane/art-on (2026-12-26): the upper arms are NOT held. Turning one swings the bent forearm: measured over the clips the modes play
+ *  (scripts/probes/art-on/twist.mts), their limit carried a hand up to 32 cm away in 17 dunk clips, off the ball. */
 const LIMB_AXES: ReadonlyArray<readonly [string, string]> = [
-  ['LeftArm', 'LeftForeArm'],
-  ['RightArm', 'RightForeArm'],
   ['LeftForeArm', 'LeftHand'],
   ['RightForeArm', 'RightHand'],
   ['LeftUpLeg', 'LeftLeg'],
@@ -189,7 +189,7 @@ export function mountCleanRigging(
   // Resolve limb joint nodes & local longitudinal axes (parent -> child bone direction).
   // lane/art-on (2026-12-26): twist is counted from the joint's RESTING turn. The game's skeletons rest their thighs 168 to 177 degrees round
   // their own length, so a limit counted from zero unwound every thigh on every frame and folded the legs the wrong way.
-  const joints: Array<{ node: TransformNode; axis: Vector3; maxTwistRad: number; rest: Quaternion; unrest: Quaternion }> = [];
+  const joints: Array<{ node: TransformNode; axis: Vector3; maxTwistRad: number; rest: Quaternion; unrest: Quaternion; below: TransformNode | null }> = [];
   for (const [parentName, childName] of LIMB_AXES) {
     const node = boneNode(skeleton, parentName);
     const child = boneNode(skeleton, childName);
@@ -199,9 +199,10 @@ export function mountCleanRigging(
       ? child.position.clone().normalize()
       : new Vector3(0, 1, 0);
     const rest = restTurnOf(skeleton, parentName);
-    joints.push({ node, axis, maxTwistRad, rest, unrest: Quaternion.Inverse(rest) });
+    joints.push({ node, axis, maxTwistRad, rest, unrest: Quaternion.Inverse(rest), below: child });
   }
 
+  const rootY0 = root.getAbsolutePosition().y;
   let disposed = false;
   const handle: CleanRiggingHandle = {
     floorY,
@@ -219,6 +220,9 @@ export function mountCleanRigging(
         const out = clampJointTwist(j.unrest.multiply(rq), j.axis, j.maxTwistRad);
         if (out.clamped) {
           j.rest.multiplyToRef(out.result, rq);
+          // what the limb gives up, the joint below it takes (a forearm's turn goes to the wrist): the hand or the foot stays exactly as the move has it
+          const under = j.below?.rotationQuaternion;
+          if (under) Quaternion.RotationAxis(j.axis, out.rawTwistRad - out.clampedTwistRad).multiplyToRef(under, under);
           clampedCount++;
         }
       }
@@ -235,7 +239,9 @@ export function mountCleanRigging(
         const fy = f.getAbsolutePosition().y;
         if (Number.isFinite(fy)) lowestFootY = Math.min(lowestFootY, fy);
       }
-      const liftM = computeFloorDipLift(lowestFootY, soleOffsetM, floorY);
+      // lane/art-on: a body that now stands LOWER than it was spawned (downhill, off a podium) takes its floor down with it, or it would hang in the air
+      // by up to the whole lift. Higher up, the floor stays where it was: nothing is lifted in a jump, as before.
+      const liftM = computeFloorDipLift(lowestFootY, soleOffsetM, floorY + Math.min(0, root.getAbsolutePosition().y - rootY0));
       handle.lastLiftM = liftM;
       if (liftM > 1e-4) {
         // Cyber N-4: use hips parent's actual world Y scale and skip if non-finite.

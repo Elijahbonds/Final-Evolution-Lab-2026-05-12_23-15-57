@@ -232,9 +232,19 @@ describe('Quality Phase 2 #12 — clean rigging, ball-in-hand, floor-dip clamp &
     thigh.rotationQuaternion = rest.clone(); handle.step();
     expect(handle.lastClampedJoints).toBe(0);
     expect(Math.abs(Quaternion.Dot(thigh.rotationQuaternion!, rest))).toBeGreaterThan(0.999999);
-    thigh.rotationQuaternion = rest.multiply(Quaternion.RotationAxis(axis, (90 * Math.PI) / 180)); handle.step();
+    thigh.rotationQuaternion = rest.multiply(Quaternion.RotationAxis(axis, (70 * Math.PI) / 180)); handle.step();
     expect(handle.lastClampedJoints).toBe(1);
     expect(Math.abs(Quaternion.Dot(thigh.rotationQuaternion!, rest.multiply(Quaternion.RotationAxis(axis, JOINT_TWIST_LIMITS_RAD.LeftUpLeg))))).toBeGreaterThan(0.99999);
+    // standing half a metre lower than it was spawned, its feet are on that floor: nothing lifts the hips
+    const low = mountCleanRigging(scene, root, [], skeleton, 0)!, y = root.position.y; low.step(); const there = low.lastLiftM; root.position.y -= 0.5; root.computeWorldMatrix(true); low.step();
+    expect(low.lastLiftM).toBeCloseTo(there, 4); low.dispose(); root.position.y = y;
+    // the forearm's surplus goes to the wrist, and the upper arm is left alone: neither hand moves or turns
+    const place = (n: string) => { const t = boneNode(skeleton, n)!; for (const b of skeleton.bones) b.getTransformNode()?.computeWorldMatrix(true); return t.getWorldMatrix().asArray().slice(); };
+    const arm = boneNode(skeleton, 'LeftArm')!, fore = boneNode(skeleton, 'LeftForeArm')!, along = boneNode(skeleton, 'LeftHand')!.position.clone().normalize();
+    arm.rotationQuaternion = arm.rotationQuaternion!.multiply(Quaternion.RotationAxis(fore.position.clone().normalize(), 2)); fore.rotationQuaternion = fore.rotationQuaternion!.multiply(Quaternion.RotationAxis(along, 2));
+    const hand = place('LeftHand'), upper = arm.rotationQuaternion.clone(); handle.step();
+    expect(handle.lastClampedJoints).toBe(1); expect(arm.rotationQuaternion.equalsWithEpsilon(upper, 1e-9)).toBe(true);
+    place('LeftHand').forEach((v, i) => expect(v).toBeCloseTo(hand[i], 4));
     handle.dispose(); scene.dispose(); engine.dispose();
   }, 60_000);
 
