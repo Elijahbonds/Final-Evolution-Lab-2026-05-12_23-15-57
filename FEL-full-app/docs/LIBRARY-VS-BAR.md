@@ -122,6 +122,99 @@ over-report on crossed-leg and hands-on-head poses; the gate in phase 3 needs an
 Most jump "pops" are hands at 15 to 19 m/s in the arm swing. They look plausible in stills. Whether they flick in motion
 is the owner's eye, not a number.
 
+### The motion guard and the fix list (slice 3, 2026-12-26)
+
+`npx tsx scripts/library-clip-quality-tests.ts` now runs in the CI suite. It reads every loop on both kit bodies with the
+audit's measures (moved to `lib/babylon/anim/authored/clipQuality.ts`) and fails on any failing loop that is not on
+`scripts/library-clip-quality-allowlist.ts`. That list can only shrink: a fixed loop must come off it, a listed loop may
+not get worse, and nothing may be added. Cold it takes about 2.5 minutes (CI allows 10; nothing is sampled); on the same
+machine a loop whose keys have not changed is not read again (about 20 seconds).
+
+**False positives fixed by rule, not by a list.** The first checks counted every frame a wrist was near the skull or two
+leg bones were near each other, so a hand held at the head and legs held crossed read as faults. The measure now counts a
+near frame only when the limb is passing (moving against the other faster than 0.3 m/s) or buried (wrist under 3.5 cm
+from the skull's centre, leg bones under 2 cm apart). 173 failing loops became **164**. Cleared: the five poses the audit
+named (`ex_copenhagen_knee`, `ex_dancer_stretch`, `ex_iron_cross_stretch`, `ex_seat_twist`, `ex_rope_crunch_kneel`) and
+four more of the same two kinds (`ex_copenhagen_raise_knee`, `ex_hip_adduction_stand`, `ex_rope_crunch_twist`,
+`ex_quad_t_rot`). Two things to know:
+
+- `ex_quad_t_rot` was on the audit's picture-certain list ("the hand merges into the head"). By the numbers it is the same
+  held pose as the seat twist the audit cleared (wrist 4.0 cm from the skull's centre against 4.8 cm). I opened the
+  audit's frames again: the hand does sink into the head on one frame. **The guard cannot see it**; it stays on the fix
+  list below as a picture finding. No approved exercise plays it.
+- `ex_kneeling_reach_rock` and `ex_flow_dog_spider_inchworm` (read fine in stills) still fail, on the planter check, not
+  on a pose check. See class D.
+- The four extra cleared loops were not photographed by me. `assumption:` they are poses like the five that were.
+
+**Controls.** The squat passes on both bodies. On the tree before 2026-12-26's fixes the same measure fails all five
+fixed loops (preacher curl and one-arm preacher curl: elbow wanders 0.37 m; machine triceps 0.19 m; kneeling rock:
+planter 0.12 to 0.16 m; jab crossover: arm in the trunk 10%); on today's tree all five pass. The guard also puts one
+fault of each kind into the squat's own frames on every run and checks that each is seen, and that a held hand and held
+crossed legs are not.
+
+**The fix list, grouped for approval by defect class.** 164 loops; 58 approved exercises play one of them. The per-loop
+line (what fails, the reading, the likely cause) is the allowlist file. "Likely" means read from the numbers and the
+builder code; only the rows marked *seen* were confirmed in a picture.
+
+| Class | Loops | Likely root cause | Where the fix lives |
+|---|---|---|---|
+| A. Arm or hand inside the trunk | 45 | A hand or elbow IK target keyed inside the body (hand target inside trunk). *Seen*: sit-up, 3/4 sit-up, russian twist, heel touch, side bend, shot put, landmine 180, back toss. | Authored clip data (the pose's `hands` / `rel` targets and poles). |
+| A2. Resting arm 1 cm inside the trunk line, whole loop | 7 | A held arm keyed at 6.3 to 7.0 cm from the spine line against a 7 cm gate. Borderline; may be a pose. `ex_decline_skull_one`'s real fault (the body bridges off the bench, *seen*) is not one this guard measures. | Needs a picture each before any change. |
+| B. One-frame pop, arm swing | 26 | Key spacing: the arms go from low to overhead between two keys a few frames apart (hands at 10 to 19 m/s). Plausible in stills. | Authored key times, if the owner's eye says they flick. |
+| B2. One-frame pop, feet and knees | 18 | Key spacing: a foot target changes sides inside one or two frames. | Authored key times. |
+| B3. One-frame pop, elbow | 16 | Elbow pole: the pole flips side between two keys, so the elbow jumps while the hand barely moves (the preacher curl's class). | Authored poles. |
+| C. Limb through limb | 2 | `ex_leg_raise_side`: the swinging leg is keyed across the standing leg (bones 2 mm apart). `ex_backtoss_standing`: the wrists pass through the skull (*seen*). | Authored targets. |
+| D. Foot planter would drag a foot (body down) | 55 | Planter band: on a lying, kneeling or all-fours loop an ankle sits in the planter's contact band while the clip slides it. **Root cause is shared code** (the planter has no notion of a floor loop), so I stopped on this class. Not confirmed on the stage; the two the audit photographed read fine. | The planter or the stage (not authored data). Owner decision. |
+| E. Loop-join jump on the stage | 3+ | Sit-up 0.276 m, russian twist 0.336 m, heel touch 0.259 m at the join **on the stage**, but every loop's keys close exactly (seam 0.000 m on all 942). So the jump is most likely added after the keys, by the stage's shared layers (not traced). | Likely shared code. Not attempted; needs tracing on the stage first. |
+| Picture only | 1 | `ex_quad_t_rot`, above. | Authored hand target. |
+
+Order inside each class: loops an approved exercise plays first, worst reading first (the allowlist file is in that order
+within a class). Loops per class:
+
+- **A:** `ex_shuttle_5105`, `ex_db_vertical_swing`, `ex_box_pushoff`, `ex_stride_jump`, `ex_situp_34`, `ex_russian_twist`, `ex_heel_touch`, `ex_seat_side_bend`, `ex_landmine_180`, `ex_rope_crunch_stand`, `ex_rope_crunch_seat`, `ex_side_bend`, `ex_bear_tap`, `ex_situp`, `ex_turn_stop`, `ex_stretch_side_reach`, `ex_shotput_standing`, `ex_shotput_tk`, `ex_shotput_hk`, `ex_shotput_split`, `ex_shotput_stepin`, `ex_shotput_single`, `ex_open_book_rock`, `ex_scoop_tk`, `ex_scoop_hk`, `ex_chop_hk`, `ex_chop_standing`, `ex_split_jump`, `ex_scoop_standing`, `ex_scoop_split`, `ex_scoop_stepin`, `ex_scoop_single`, `ex_sidetoss_standing`, `ex_sidetoss_tk`, `ex_sidetoss_hk`, `ex_sidetoss_split`, `ex_sidetoss_stepin`, `ex_sidetoss_single`, `ex_arm_swing_up`, `ex_lift_hk`, `ex_lift_standing`, `ex_stretch_reach_up`, `ex_stride_jump_cross`, `ex_band_shoulder_sink`, `ex_backtoss_standing`
+- **A2:** `ex_decline_skull_one`, `ex_decline_fly_one`, `ex_side_quad`, `ex_pos_side`, `ex_pos_clamshell`, `ex_pos_sideraise`, `ex_pos_sideer`
+- **B:** `ex_rebound_chin`, `ex_approach_jump_two_step`, `ex_broad_jump_double`, `ex_snap_down`, `ex_approach_two`, `ex_approach_jump_one_step`, `ex_approach_one`, `ex_approach_jump_three_step`, `ex_box_jump`, `ex_launch`, `ex_squat_jump_stick`, `ex_wake_up`, `ex_broad_jump_stick`, `ex_approach_jump_one_foot`, `ex_burpee`, `ex_box_jump_lat`, `ex_spiderman_lunge_walk`, `ex_power_layup`, `ex_combo_cross_between`, `ex_drop_landing`, `ex_cross_layup`, `ex_dead_bug_press`, `ex_rip_through`, `ex_db_vertical_swing`, `ex_box_pushoff`, `ex_stride_jump`
+- **B2:** `ex_butt_kick_one`, `ex_slide_run_slide`, `ex_mountain_climber`, `ex_squat_thrust`, `ex_butt_kicks`, `ex_fast_skip`, `ex_circle_hip`, `ex_bb_split_snatch`, `ex_sprint_spot`, `ex_rope_highknee`, `ex_two_point_start`, `ex_kb_split_jerk_one`, `ex_jump_stop`, `ex_change_pace_dribble`, `ex_kb_split_snatch_one`, `ex_lateral_skip`, `ex_speed_layup`, `ex_shuttle_5105`
+- **B3:** `ex_lateral_hop_stick`, `ex_bb_clean`, `ex_sl_hop_stick`, `ex_bb_power_clean`, `ex_bb_clean_press`, `ex_bb_clean_jerk`, `ex_bb_split_clean`, `ex_combo_between_behind`, `ex_fast_leg`, `ex_kb_snatch_one`, `ex_kb_snatch_two`, `ex_kb_clean_one`, `ex_kb_clean_two`, `ex_kb_clean_jerk_one`, `ex_kb_dead_clean`, `ex_bb_power_snatch`
+- **D:** `ex_flow_dog_spider_inchworm`, `ex_flow_fold_inchworm_spider`, `ex_kneeling_reach_rock`, `ex_flow_inchworm_spider_lowlunge`, `ex_flow_inchworm_spider_squat`, `ex_flow_halfsplit_spider_inchworm`, `ex_flow_dog_spider_lowlunge`, `ex_flow_dog_spider_squat`, `ex_flow_dog_spider_lizard`, `ex_flow_butterfly_ninety_kneel`, `ex_flow_butterfly_ninety_pigeon`, `ex_flow_butterfly_ninety_shinbox`, `ex_lying_leg_out`, `ex_flow_pigeon_child`, `ex_flow_pigeon_child_thread`, `ex_flow_inchworm_spider_lizard`, `ex_flow_frog_squat_spider`, `ex_flow_butterfly_squat_spider`, `ex_flow_cossack_squat_spider`, `ex_flow_cobra_child_pigeon`, `ex_flow_child_pigeon_lizard`, `ex_pushup_t`, `ex_flow_bear_inchworm_spider`, `ex_flow_ninety_butterfly_squat`, `ex_flow_fold_squat_spider`, `ex_flow_halfsplit_spider_squat`, `ex_flow_lowlunge_spider_squat`, `ex_flow_couch_lowlunge_spider`, `ex_flow_couch_lowlunge_kneel`, `ex_flow_frog_butterfly_ninety`, `ex_flow_lizard_spider_squat`, `ex_groiner`, `ex_flow_squat_spider`, `ex_flow_child_pigeon_ninety`, `ex_flow_halfsplit_kneel_ninety`, `ex_flow_dog_pigeon_ninety`, `ex_flow_lowlunge_kneel_ninety`, `ex_flow_inchworm_spider`, `ex_flow_pigeon_ninety_shinbox`, `ex_flow_lizard_pigeon_ninety`, `ex_upper_back_smr`, `ex_flow_kneel_ninety_pigeon`, `ex_flow_cobra_child`, `ex_flow_cobra_child_thread`, `ex_flow_cobra_child_frog`, `ex_flow_butterfly_ninety`, `ex_flow_fold_squat_frog`, `ex_flow_frog_child_pigeon`, `ex_flow_catcamel_child_pigeon`, `ex_flow_bear_child_pigeon`, `ex_flow_bear_child_cobra`, `ex_flow_catcamel_child_cobra`, `ex_flow_ninety_pigeon`, `ex_flow_couch_lowlunge`, `ex_slider_curl`
+
+**Unreadable only because the ball or bar is not drawn** (left on the list for the hand-held equipment work; fixing the
+hands first would be guessing where the ball is): the six shot puts, the six scoop tosses, the six side tosses,
+`ex_backtoss_standing`, `ex_landmine_180`, `ex_chop_hk`, `ex_chop_standing`, `ex_lift_hk`, `ex_lift_standing`,
+`ex_rope_crunch_stand`, `ex_rope_crunch_seat`, `ex_rebound_chin`, `ex_power_layup`, `ex_cross_layup`, `ex_speed_layup`,
+`ex_combo_cross_between`, `ex_combo_between_behind`, `ex_rip_through`, `ex_change_pace_dribble`, and the barbell and
+kettlebell cleans and snatches in B3 (a bar would also show whether the elbow jump is real).
+
+**Hidden until fixed (owner, 2026-12-26).** Loops broken beyond doubt in pictures draw no demo (`lib/library/demo.ts`
+`HIDDEN_DEMOS`); their exercises show the cue card, with words and muscles unchanged. The list began with seven loops
+(8 approved exercises). Five were fixed the same day, so it holds **two** now, both waiting for the ball and the bar:
+`ex_landmine_180` and `ex_backtoss_standing` (2 approved exercises).
+
+**Fixed, batch 1 (2026-12-26): five loops, 6 approved exercises.** Before and after on the real stage, male kit body;
+the sheet was opened (`fix-A-before-after.png`).
+
+| Loop | Defect and cause | Before | After |
+|---|---|---|---|
+| `ex_situp` | Crossed wrists keyed inside the chest. Feet at the planter band's edge: knee thrown at the loop join. | arm in trunk 26%; join jump 0.276 m; 4.3 m/s | 0%; 0.001 m; 1.2 m/s |
+| `ex_situp_34` | Same builder. | arm in trunk 68% | 0% |
+| `ex_russian_twist` | The trunk turned AWAY from the hands (mirror sign), dragging the trailing arm through the chest. Same feet. | 51%; join jump 0.336 m; 5.0 m/s | 0%; 0.001 m; 1.0 m/s |
+| `ex_heel_touch` | The resting hand keyed on the midline, inside the belly. Same feet. | 50%; join jump 0.259 m; 3.4 m/s | 0%; 0.000 m; 0.9 m/s |
+| `ex_side_bend` | The trunk leaned AWAY from the weighted hand (mirror sign): wrist through the hip. Free hand tucked in the belly. | 32%, wrist 4.1 cm from the spine line | 0%, 15 cm |
+
+Two things this batch found that change the table above:
+
+- **Class E's cause is the planter band, and it has a fix in authored data.** The lying base pose (`SUPINE`) rests its
+  ankles at 0.095 m, half a centimetre over the planter's contact band (0.09 m). On the stage an ankle dips in, the planter
+  takes the foot as stood on, and the knee is thrown at the loop join. Resting the feet 2 cm higher (what the knee rock's
+  fix did) removed the jump on all three loops measured. **Every other loop built on `SUPINE` has the same resting ankle and
+  was not filmed**; the motion guard cannot see this fault (the keys are clean), so it needs a stage pass, not the guard.
+- **A mirror sign is a cause inside class A.** Two of the five turned or leaned the trunk the wrong way for the hands.
+  The other twisting and side-bending loops in A (`ex_seat_side_bend`, `ex_stretch_side_reach`, the chops, lifts, tosses
+  and `ex_landmine_180`) should be read for the same sign before their hand targets are moved.
+- One reading got worse and is for the owner's eye: the side bend's drawn loop seam is 0.042 m at the right toe (0.003 m
+  before). The feet look planted in the stills.
+
+
 ### Screens
 
 Run: `npx tsx scripts/probes/library-audit/screens.mts <out>` (the real library screen, with the library API answered by
@@ -313,7 +406,138 @@ library files come off raw hex and hand-set sizes as each is touched.
 
 ## 7. Rig faults found on the way (not product code, not fixed)
 
-- `scripts/probes/_library-anatomy.mts`: its `ui` job looks for `card-link-<tab>`, which no longer exists.
-- `scripts/probes/visual-pass/screens-static.mts`: the `programs` page errors (`process.cwd is not a function`), and it
-  has no library page, so its `library` shot is blank.
-- `clip-quality.ts` flags crossed-leg and hands-on-head poses as faults (see the worst-20 notes).
+- `scripts/probes/_library-anatomy.mts`: the `ui` and `ttfc` jobs looked for `card-link-<tab>`, which no longer exists.
+  Changed 2026-12-26 to open the tile and press the sheet's own tab. **Not run since the change.**
+- `scripts/probes/visual-pass/screens-static.mts`: the `programs` page error (`process.cwd is not a function`) is fixed
+  (2026-12-26, picture opened: the page draws). The `library` shot is **still blank** there; use
+  `scripts/probes/library-audit/screens.mts` for the library.
+- ~~`clip-quality.ts` flags crossed-leg and hands-on-head poses as faults~~ Fixed 2026-12-26 by the held-or-through rule
+  (see "The motion guard and the fix list").
+
+### Fixed, batch 2: the lying base pose (2026-12-27)
+
+`scripts/probes/library-audit/band-read.ts` reads every loop where the body is down (268 loops) against the planter's contact
+band on both kit bodies. 23 of them rested an ankle within 1.5 cm over the band without being planted in the headless rig. On
+the real stage six of those threw a knee at the loop join; the rest read clean (join 0.000 to 0.002 m).
+
+| Loop | Stage join before | after |
+| --- | --- | --- |
+| ex_crunch | 0.272 m | 0.001 |
+| ex_crunch_overhead | 0.267 | 0.001 |
+| ex_crunch_weight | 0.262 | 0.001 |
+| ex_breathe_supine | 0.265 | 0.001 |
+| ex_floor_press_alt | 0.470 | 0.001 |
+| ex_supine_throw_one | 0.078 | 0.001 |
+
+Fix: resting ankles from `ANKLE` to `ANKLE + 0.02` in `SUPINE` (exerciseFloor.ts), the crunch, overhead crunch and weighted
+crunch builders, and `FLOOR_BASE` (exerciseFamilies7.ts). Also moved by the base pose, already clean and still clean:
+ex_pos_supine, ex_supine_chest_throw, ex_ham_leg_up, ex_floor_press_one. Held by `exerciseFixes2.test.ts`.
+
+**The motion guard still cannot see this fault.** No headless number separates the six from the seventeen that read clean
+(ex_floor_press rests at 0.095 and is clean; ex_crunch at 0.094 is not): it depends on the stage body and the planter running
+live. The stage sweep (`stage-strips.mts`, field `drawnSeamM`) is the measure. Still resting within 1.5 cm of the band and
+clean on stage today: ex_floor_press, ex_pos_lizard, ex_pos_pike, ex_pos_straddle, ex_adductor_squeeze, ex_piriformis_smr,
+ex_frog_situp, ex_leg_over_floor_press, ex_dead_bug. Not measured on stage: ex_copenhagen_raise_knee, ex_dancer_stretch,
+ex_iron_cross_stretch and the side-lying poses (0.097). ex_spider_crawl is a different fault (stage slide 1.3 m).
+
+### Class D, planter drag (55 loops): evidence for the owner, no change made
+
+Owner: "Fix clips only; bring me the planter evidence."
+
+1. **It is not the band-edge issue.** In all 55 the ankle is well inside the band (lowest ankle 0.026 to 0.087 m) for 5% to 100%
+   of the loop, because the foot or shin really is on the floor: kneeling, pigeon, ninety-ninety, low lunge, spider. Raising
+   an ankle 2 cm would lift a foot that should be down.
+2. **What goes wrong.** The planter decides "stood on" from ankle height and speed alone. In a floor flow the leg is laid down,
+   then slid to the next position. The planter pins the ankle where it first rested and holds it until it has drifted 0.32 m
+   (`maxDrift`), then lets go. The guard measures 0.11 to 0.32 m of that drag.
+3. **The stage disagrees with the guard on some.** Ten sampled on the real stage: four drag badly (ex_pushup_t 1.49 m,
+   ex_flow_dog_spider_inchworm 0.74, ex_kneeling_reach_rock 0.53, ex_upper_back_smr 0.43), six read clean or near clean
+   (ex_lying_leg_out 0.00, ex_slider_curl 0.00, ex_flow_butterfly_ninety 0.00, ex_flow_couch_lowlunge 0.00,
+   ex_flow_pigeon_child 0.05, ex_groiner 0.05). So the guard's planter reading overstates the class; the true count needs the
+   remaining 45 run on stage.
+4. **Proposed change (needs sign-off, not made):** the planter should not plant a foot while the body is down (hips under half
+   their standing height), or a loop should be able to declare "feet are not stood on". Either is a change to shared code
+   every character runs, so standing, walking and game characters must be re-measured with it.
+5. **Clip-only route, if the planter must stay as is:** re-key each flow so a leg lifts over 0.15 m between positions. That
+   changes how the flows look (a step instead of a slide) and is 55 loops of hand work; not started.
+
+### Muscles lit: clothes fade (2026-12-27, behind `library.musclesLit`, still 0)
+
+Owner: "Clothes fade over the lit area". Built as the knob's behaviour (`LIT_CLOTHES = 'fade'`): over a MAIN muscle a garment
+keeps one pixel in four (a faint shell) and is not tinted; the skin is lit as before; when most main muscles are on the back the
+stage camera mirrors to the rear three-quarter. No draw, mesh, material or texture added.
+
+**Not ready to switch on. What the pictures show:**
+- Works where the skin exists under the cloth: the pull-up's lats read through the tee from behind, on both bodies and the
+  darkest skin.
+- Fails under the shorts, and in patches under the tee: the body is NOT DRAWN under a garment (core/bodyMask.ts removes the
+  covered skin so it cannot poke through). The faded cloth opens onto nothing, so a squat, lunge, jump and hinge show a dark
+  stipple with the background through it, and red only below the hem.
+- Abs in a plank still cannot be seen (they face the floor).
+
+**What it needs (not done, shared code):** while the muscles are lit, the body mask has to be lifted under the garments that
+fade. bodyMask.ts is shared by every character, so that is a change for the owner to sign off. The alternative is to wait for
+the anatomy figure.
+
+**Colour (proposal only, nothing added):** the lit hue is still the crimson token, which is also the error colour. A dedicated
+"work" accent token would separate the two meanings. It was not added: it needs the owner's choice of hue, then a check on all
+three skin tones and AA for the legend.
+
+### CORRECTION to the class D evidence above (2026-12-27)
+
+Point 3 above misread the stage probe. Its `plantedSlideM` is how far a low toe travels in the DRAWN loop. A floor flow slides
+its feet on purpose, so that number is large with the planter on, off, or absent (push-up T 1.24 / 1.18 m with the new switch
+off / on). It is not the planter's drag. The honest measure is the drawn legs against the same loop with no planting at all
+(`stage-strips.mts` with `DUMP=1`, builds `PLANT_NONE=1`, default, `PLANT_DOWN=1`).
+
+### The planter's floor rule, `anim.plantDownOff` (ships 0; owner: "Yes make both fixes..")
+
+**Rule:** per leg, on a body that asks (`setPlantingFloorAware`: only the library stage's athlete), a leg whose knee joint is
+under 0.16 m over the root takes no foot plant. Chosen over a whole-body "down" rule and over a per-loop declaration:
+- a rig-read rule applied to EVERY body changes 8 to 12 signed-off game clips with the switch on (karate knockdown, floor hold
+  and get-up, keeper dive and rise, free-run slide, skate bail and ollie, board sketchy landing, tackled fall, splits
+  celebration, ankle slip), measured over 259 non-library authored clips on both bodies (`down-rule.ts`);
+- so the rule is gated on the body's mark. No game body is marked: with the switch on they run the same code path as today
+  (unit test: bit-identical leg rotations and contact, 240 frames, kneeling and standing).
+- knee, not pelvis: a lunge's standing leg stays planted while its kneeling leg does not; a bridge's feet stay planted.
+  Lowest planted knee of a standing leg in the library: 0.32 m (deep squat rock, reverse lunge).
+
+**Stage, largest distance of a drawn leg joint from the unplanted clip (switch off -> on), male body:**
+
+| Loop | off | on |
+| --- | --- | --- |
+| ex_kneeling_reach_rock | 0.098 m (187 joint samples over 3 cm) | 0.002 (0) |
+| ex_lying_leg_out | 0.172 | 0.001 |
+| ex_flow_pigeon_child | 0.168 (62 samples) | 0.167 (14) |
+| ex_pushup_t | 0.184 (38) | 0.175 (13) |
+| ex_flow_butterfly_ninety | 0.166 (18) | 0.175 (13) |
+| ex_flow_dog_spider_inchworm | 0.280 | 0.279 |
+| ex_groiner | 0.156 | 0.156 |
+| ex_flow_couch_lowlunge | 0.068 | 0.066 |
+| ex_slider_curl | 0.072 | 0.070 |
+| ex_upper_back_smr | 0.107 | 0.105 |
+| ex_spider_crawl | 0.004 | 0.001 |
+| ex_bridge | 0.070 | 0.176 |
+| ex_squat (control, rule cannot apply) | 0.131 (175) | 0.135 (235) |
+
+Read honestly: the rule clears the two loops whose dragged legs are kneeling or lying, helps two more, and does NOT fix the
+rest. In those the dragged foot is flat on the floor with its knee up (spider, low lunge, inchworm, groiner): the foot IS stood
+on and the flow slides it, which the planter resists by design. Those need re-keyed flows (a step instead of a slide), not a
+planter rule. The measure is noisy between runs (the squat control and the bridge move without the rule touching them: the
+probe freezes frames, so contact history differs run to run); only the two clears are well outside that noise.
+Not done: captures of 1v1, a combat mode and free run with the switch on; the guard's class D count with the switch on.
+
+### Muscles lit, round 3: the skin under fading cloth, and its own colour (2026-12-27; knob still 0)
+
+- While lit, the stage's body draws its full index list (bodyMask's `felBodyIndices0`, as the Muscles tab already does), and
+  every vertex the mask had hidden that is not in a MAIN muscle is dropped in the skin's shader. Skin shows under a garment only
+  where that garment fades. bodyMask.ts is unchanged; restore() puts back the list the mask left.
+- Colour: `muscle` token `#FF4B2E` (new; was crimson `#FF3366`, the error colour). On the card surfaces 5.2 to 5.9:1.
+- **Pictures (8 exercises male mid skin phone; squat, lunge, jump, hinge female darkest phone; squat, hinge male lightest
+  desk):** squat, lunge and jump now read as lit thighs through the shorts; the hinge shows the hamstrings from behind; the
+  pull-up shows the lats; the curl shows the upper arm through the sleeve. Still weak: the bench press (chest is a faint
+  stipple from that camera) and the plank (abs face the floor).
+- Budget, phone tier, both kits: draws 10 -> 10, materials 22 -> 22, textures 36 -> 36, shader effects 11 -> 18 (as before
+  this change). Triangles added by the full skin: not measured. On this rig the phone tier keeps the skin as its own mesh; a
+  merged skin was not exercised.
+

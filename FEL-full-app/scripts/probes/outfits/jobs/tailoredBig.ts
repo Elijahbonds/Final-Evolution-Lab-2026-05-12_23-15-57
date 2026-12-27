@@ -2,7 +2,7 @@
 // the Closet's stage, the tailored file only (closet.tailored 1). Per body: a close sheet (upper body from four sides, then the belt
 // line) and two motion sheets (run + jump shot, crossover + crouch), each clip PLAYED and caught at two moments from the front
 // quarter and two from the back quarter. Every PNG is under 4000 px. SHAPE='{"chest":1.6,...}' wears a Creator bulk as well.
-//   JOB=tailoredBig OUT=<dir> ONLY=<outfit id> [BODIES=male,female] [SETS=close,motion] [TAG=name] [SHAPE=json] npx tsx scripts/probes/outfits/rig.mts
+//   JOB=tailoredBig OUT=<dir> ONLY=<outfit id> [BODIES=male,female] [SETS=close,motion,boots] [SWING=1] [BODYFILE=path] [TAG=name] [SHAPE=json] npx tsx scripts/probes/outfits/rig.mts
 import path from 'node:path';
 import sharp, { type OverlayOptions } from 'sharp';
 import type { Ctx } from '../ctx';
@@ -23,11 +23,14 @@ export async function run(c: Ctx): Promise<unknown> {
   const only = (process.env.ONLY ?? 'adventurer_first').split(','), bodies = (process.env.BODIES ?? 'male,female').split(','), sets = (process.env.SETS ?? 'close,motion').split(',');
   const tag = process.env.TAG ? `-${process.env.TAG}` : '', shape = process.env.SHAPE ? JSON.parse(process.env.SHAPE) as Record<string, number> : null;
   for (const o of OUTFITS.filter((x) => only.includes(x.id))) for (const body of bodies as ('male' | 'female')[]) {
-    const page = await c.open({ w: W, h: H, feel: { 'closet.tailored': Number(process.env.TAILORED ?? 1) } });
-    await c.of(page, 'load', body === 'male' ? 'kit-male' : 'kit-female');
-    const look = lookFor(o, body, null, false) as { creator?: { shape?: { girth?: Record<string, number> } } };
+    const page = await c.open({ w: W, h: H, feel: { 'closet.tailored': Number(process.env.TAILORED ?? 1), 'closet.outfitSwing': process.env.SWING === '1' ? 1 : 0 } });
+    // BODYFILE=/models/candidates/fel-kit-female.rerig-v2.glb wears the outfit on another file of the same kit body (a re-rigged female)
+    if (process.env.BODYFILE) await c.of(page, 'load', process.env.BODYFILE, body === 'male' ? 'kit-male' : 'kit-female');
+    else await c.of(page, 'load', body === 'male' ? 'kit-male' : 'kit-female');
+    const look = lookFor(o, body, null, process.env.SWING === '1') as { creator?: { shape?: { girth?: Record<string, number> } } };
     if (shape && look.creator) look.creator = { ...look.creator, shape: { ...(look.creator.shape ?? { face: {}, body: {} }), girth: shape } } as never;
     await c.of(page, 'wear', look); await c.of(page, 'frames', 120);
+    console.log(o.id, body, tag, 'drawn from', JSON.stringify(await page.evaluate(() => (window as unknown as { __OF: { spawned: { root: { metadata: { felTailored?: unknown; felClothes?: { pieces: number } | null } } } } }).__OF.spawned.root.metadata.felTailored ?? 'the stand-in')));
     const stem = path.join(c.out, `${o.id}-${body}${tag}`);
     if (sets.includes('close')) {
       const rows: { text: string; tiles: Buffer[] }[] = [];
@@ -37,6 +40,19 @@ export async function run(c: Ctx): Promise<unknown> {
         rows.push({ text: `${o.id} · ${body}${tag} · ${text}`, tiles });
       }
       await grid(`${stem}-5-close-large.png`, rows);
+    }
+    if (sets.includes('boots')) {
+      // the boots, large: the stage's own full-body camera brought down to the shins and in (the stage frames a whole body or a bust)
+      const tiles: Buffer[] = [];
+      for (const yaw of [0, 60, 180, 240]) {
+        await c.of(page, 'view', yaw, 'full', 1, 0);
+        await page.evaluate(() => {
+          const of = (window as unknown as { __OF: { scene: { activeCamera: { target: { y: number }; radius: number } | null; render(): void } } }).__OF, cam = of.scene.activeCamera;
+          if (cam) { cam.target.y = 0.3; cam.radius *= 0.3; } of.scene.render(); of.scene.render();
+        });
+        tiles.push(await c.shot(page));
+      }
+      await grid(`${stem}-8-boots.png`, [{ text: `${o.id} · ${body}${tag} · boots: front, outside quarter, back, inside quarter`, tiles }]);
     }
     if (sets.includes('motion')) for (const [n, pair] of [[6, MOVES.slice(0, 2)], [7, MOVES.slice(2)]] as [number, typeof MOVES][]) {
       const rows: { text: string; tiles: Buffer[] }[] = [];

@@ -167,17 +167,17 @@ export default function IrlGame({ onEnd }: GameProps) {
     <div className="min-h-screen w-full" style={{ background: BG, color: '#fff' }}>
       <div className="mx-auto max-w-xl px-5 py-6">
         <div className="mb-6 flex items-center justify-between">
-          <Link href="/creator" className="inline-flex min-h-11 items-center gap-2 text-sm text-white/60 transition hover:text-white">
+          <Link href="/creator" className="inline-flex min-h-11 items-center gap-2 text-sm text-fel-white-60 transition hover:text-white">
             <ArrowLeft className="h-4 w-4" /> Creator Hub
           </Link>
           <span className="text-xs font-semibold tracking-[0.3em]" style={{ color: GREEN }}>FEL · IRL</span>
         </div>
 
         {phase === 'unsupported' && (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center">
+          <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-8 text-center">
             <Smartphone className="mx-auto mb-4 h-12 w-12" style={{ color: RED }} />
             <h2 className="text-2xl font-bold">PHONE REQUIRED</h2>
-            <p className="mx-auto mt-3 max-w-md text-sm text-white/60">
+            <p className="mx-auto mt-3 max-w-md text-sm text-fel-white-60">
               IRL mode measures a real vertical jump from your phone&apos;s motion sensor. This device doesn&apos;t
               have one exposed to the browser — open this page on a phone and put it in your pocket to jump.
             </p>
@@ -189,10 +189,10 @@ export default function IrlGame({ onEnd }: GameProps) {
         )}
 
         {phase === 'needs-permission' && (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center">
+          <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-8 text-center">
             <Activity className="mx-auto mb-4 h-12 w-12" style={{ color: CYAN }} />
             <h2 className="text-2xl font-bold">MOTION ACCESS</h2>
-            <p className="mx-auto mt-3 max-w-md text-base text-white/60">
+            <p className="mx-auto mt-3 max-w-md text-base text-fel-white-60">
               This phone requires your permission to read the motion sensor. Tap below, then allow access.
               Nothing is recorded or uploaded — samples stay on your device.
             </p>
@@ -221,11 +221,11 @@ function IntroScreen({ onStart }: { onStart: () => void }) {
   return (
     <div>
       <h1 className="text-4xl font-black tracking-tight">HANG TIME</h1>
-      <p className="mt-2 max-w-md text-sm text-white/60">
+      <p className="mt-2 max-w-md text-sm text-fel-white-60">
         Measure your real vertical. Hold your phone securely (a zipped pocket is best), start the session,
-        and jump. Height is calculated from your airborne time — <span className="text-white/80">g·t²/8</span>.
+        and jump. Height is calculated from your airborne time — <span className="text-fel-white-80">g·t²/8</span>.
       </p>
-      <ul className="mt-4 space-y-1 text-xs text-white/50">
+      <ul className="mt-4 space-y-1 text-xs text-fel-white-50">
         <li>• Land softly on the balls of your feet.</li>
         <li>• Thrown or dropped phones are rejected, not scored.</li>
         <li>• Everything is measured locally.</li>
@@ -240,14 +240,14 @@ function IntroScreen({ onStart }: { onStart: () => void }) {
 function LiveScreen({ jumpCount, bestCm, onFinish }: { jumpCount: number; bestCm: number; onFinish: () => void }) {
   return (
     <div className="text-center">
-      <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-1 text-xs" style={{ color: GREEN }}>
+      <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-fel-wire-10 px-4 py-1 text-xs" style={{ color: GREEN }}>
         <span className="h-2 w-2 animate-pulse rounded-full" style={{ background: GREEN }} /> LIVE · jump now
       </div>
-      <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.03] p-8">
+      <div className="mt-8 rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-8">
         <div className="text-7xl font-black tabular-nums" style={{ color: GOLD }}>{bestCm}</div>
-        <div className="mt-1 text-sm text-white/50">best cm this session</div>
+        <div className="mt-1 text-sm text-fel-white-50">best cm this session</div>
         <div className="mt-6 text-3xl font-bold tabular-nums" style={{ color: CYAN }}>{jumpCount}</div>
-        <div className="mt-1 text-sm text-white/50">jumps detected</div>
+        <div className="mt-1 text-sm text-fel-white-50">jumps detected</div>
       </div>
       <button onClick={onFinish} className="mt-8 inline-flex items-center gap-2 rounded-full px-8 py-3 text-sm font-bold text-black transition hover:scale-105" style={{ background: RED }}>
         <Square className="h-4 w-4" /> End Session
@@ -258,16 +258,16 @@ function LiveScreen({ jumpCount, bestCm, onFinish }: { jumpCount: number; bestCm
 
 export function NoSensorScreen({ reason, onRetry }: { reason: string | null; onRetry: () => void }) {
   return (
-    <div data-irl="no-sensor" className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center">
+    <div data-irl="no-sensor" className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-8 text-center">
       <Smartphone className="mx-auto mb-4 h-12 w-12" style={{ color: RED }} />
       <h2 className="text-2xl font-bold">NO MOTION SENSOR</h2>
-      <p className="mx-auto mt-3 max-w-md text-sm text-white/60">{NO_SENSOR_COPY}</p>
+      <p className="mx-auto mt-3 max-w-md text-sm text-fel-white-60">{NO_SENSOR_COPY}</p>
       {reason && <p className="mt-3 text-sm" style={{ color: RED }}>{reason}</p>}
       <div className="mt-6 flex gap-3">
         <button onClick={onRetry} className="inline-flex flex-1 items-center justify-center gap-2 rounded-full py-3 text-sm font-bold text-black" style={{ background: CYAN }}>
           <RotateCcw className="h-4 w-4" /> Try again
         </button>
-        <Link href="/creator" className="flex flex-1 items-center justify-center rounded-full border border-white/20 py-3 text-sm font-bold transition hover:bg-white/10">
+        <Link href="/creator" className="flex flex-1 items-center justify-center rounded-full border border-fel-wire-20 py-3 text-sm font-bold transition hover:bg-fel-wash-10">
           Back to Creator Hub
         </Link>
       </div>
@@ -279,7 +279,7 @@ export function ResultsScreen({ session, onReplay, onMenu }: { session: IRLSessi
   const bestCm = Math.round(session.best * 100);
   const avgCm = Math.round(session.average * 100);
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-center">
+    <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-6 text-center">
       <h2 className="text-3xl font-black">SESSION</h2>
       <div className="mt-6 grid grid-cols-3 gap-3">
         <Stat label="best" value={`${bestCm}`} unit="cm" color={GOLD} />
@@ -287,13 +287,13 @@ export function ResultsScreen({ session, onReplay, onMenu }: { session: IRLSessi
         <Stat label="avg" value={`${avgCm}`} unit="cm" color={GREEN} />
       </div>
       {session.total === 0 && (
-        <p className="mt-5 text-sm text-white/50">No clean jumps detected. Secure the phone and push off harder — a real jump needs measurable hang time.</p>
+        <p className="mt-5 text-sm text-fel-white-50">No clean jumps detected. Secure the phone and push off harder — a real jump needs measurable hang time.</p>
       )}
       <div className="mt-6 flex gap-3">
         <button onClick={onReplay} className="inline-flex flex-1 items-center justify-center gap-2 rounded-full py-3 text-sm font-bold text-black" style={{ background: CYAN }}>
           <RotateCcw className="h-4 w-4" /> Go Again
         </button>
-        <button onClick={onMenu} className="flex-1 rounded-full border border-white/20 py-3 text-sm font-bold transition hover:bg-white/10">
+        <button onClick={onMenu} className="flex-1 rounded-full border border-fel-wire-20 py-3 text-sm font-bold transition hover:bg-fel-wash-10">
           Done
         </button>
       </div>
@@ -303,9 +303,9 @@ export function ResultsScreen({ session, onReplay, onMenu }: { session: IRLSessi
 
 function Stat({ label, value, unit, color }: { label: string; value: string; unit: string; color: string }) {
   return (
-    <div className="rounded-xl border border-white/8 bg-white/[0.02] p-4">
-      <div className="text-3xl font-black tabular-nums" style={{ color }}>{value}<span className="text-base font-normal text-white/50">{unit}</span></div>
-      <div className="mt-1 text-xs uppercase tracking-widest text-white/50">{label}</div>
+    <div className="rounded-xl border border-fel-wire-8 bg-white/[0.02] p-4">
+      <div className="text-3xl font-black tabular-nums" style={{ color }}>{value}<span className="text-base font-normal text-fel-white-50">{unit}</span></div>
+      <div className="mt-1 text-xs uppercase tracking-widest text-fel-white-50">{label}</div>
     </div>
   );
 }

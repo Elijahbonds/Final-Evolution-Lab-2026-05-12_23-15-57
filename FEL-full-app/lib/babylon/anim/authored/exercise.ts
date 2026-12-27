@@ -331,7 +331,7 @@ export function buildExBirdDog(scene: Scene, sk: Skeleton): AnimationGroup | nul
 
 /** ex_crunch — on the back, knees bent; the shoulders curl up off the floor and back down (crunch, curl-up). */
 export function buildExCrunch(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const feet = both(0.14, ANKLE, 0.50);
+  const feet = both(0.14, ANKLE + 0.02, 0.50); // CLIP-FIX (2026-12-27): 2 cm clear of the foot planter band (exerciseFloor.ts SUPINE)
   const legs = { kneePoles: bothDir(0.1, 1, 0.2) };
   const down = { bones: { Hips: [-84, 0, 0] as Deg3, Spine: [0, 0, 0] as Deg3, Spine1: [0, 0, 0] as Deg3, Neck: [10, 0, 0] as Deg3 }, feet, ...legs, rel: { Left: [0.16, 0.20, 0.0] as V3, Right: [-0.16, 0.20, 0.0] as V3 }, poles: bothDir(1, 0, 0), hipsY: -0.82 };
   const up = { bones: { Hips: [-80, 0, 0] as Deg3, Spine: [18, 0, 0] as Deg3, Spine1: [14, 0, 0] as Deg3, Neck: [14, 0, 0] as Deg3 }, feet, ...legs, rel: { Left: [0.16, 0.20, 0.0] as V3, Right: [-0.16, 0.20, 0.0] as V3 }, poles: bothDir(1, 0, 0), hipsY: -0.82 };

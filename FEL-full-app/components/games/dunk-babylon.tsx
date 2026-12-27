@@ -19,6 +19,7 @@ import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue, t
 import { MODES } from '@/lib/babylon/modes/dunkRegistry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { PadChips } from '@/lib/babylon/ui/PadChips';
+import { inGameKitFor } from '@/lib/ui/inGameKit';
 import { HostLobby } from '@/components/controller-link/host-lobby';
 import { familyFor, withButtons, type PadFamily } from '@/lib/input/padLabels';
 import { controllerConfigFor } from '@/lib/controller-link/schemas/registry';
@@ -34,7 +35,7 @@ import { LINE_SLOT_CSS, useBelowFold } from './hoops-bottom-stack';   // hoops-p
 import { useHintDevice } from './use-hoops-hint';   // hoops-p08
 import { touchHint, hintForDevice } from '@/lib/babylon/ui/hudHints';   // hoops-p08
 import { DunkPreloadCard } from './dunk-preload-card';   // RUNUP-STALL-3
-import { HUD_PLATE, HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, LINE_CLAMP_STYLE, ScoreValue, Scorebug, hudColor, hudType, type HudTone } from './tv-hud';
+import { HUD_PLATE, HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudTopBar, LINE_CLAMP_STYLE, ScoreValue, Scorebug, hudColor, hudType, type HudTone } from './tv-hud';
 import { JudgeCards } from './judge-cards';
 import { InSlot, useUprightZones } from './hud-zones';   // look-screens A2 (ui.hudZonesUpright): the upright phone's HUD zones
 import type { HudPoster } from '@/lib/babylon/core/ModeHarness';
@@ -101,6 +102,9 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
   // look-screens A2 (lib/ui/hudZones.ts): on an upright phone the bottom column hangs under the top strip, above the hoop, instead of
   // growing up from the deck across it; the field board and the prop / specials / signature chips go to the "⋯" menu
   const zones = useUprightZones();
+  // QUALITY-PLAN phase 3 (ui.inGameKit, ships 0): under the kit's pause sheet the controller lobby stays folded, as in play (its
+  // "USB controller?" line is drawn over every layer and would sit on the sheet's title when the phone is sideways)
+  const kitPause = inGameKitFor('dunk');
   const bottomBelow = useBelowFold(bottomRef, phase === 'playing' && !zones);
   const hudShown = useMemo(() => (hintDevice === 'touch' && typeof hud.hint === 'string' && hud.hint ? { ...hud, hint: touchHint(hud.hint, 'dunk') } : hud), [hud, hintDevice]);
 
@@ -382,7 +386,7 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
       <HudFrame>
       {/* HUD bezel — judged contest scoreboard (M47) */}
       {wrapTop(<>
-      <div className={zones ? 'relative flex items-start justify-between gap-2 px-4 py-3' : 'absolute inset-x-0 top-0 flex items-start justify-between gap-2 px-4 py-3'}>
+      <HudTopBar gap flow={zones}>
         <div className="flex min-w-0 flex-col items-start gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <Scorebug>
@@ -471,7 +475,7 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
           {/* THE MIC's switch hangs under the HYPE meter: at its own top-[18%] corner it sat on top of it at the TV's zoom (measured) */}
           {phase === 'playing' && <MicToggle flow />}
         </div>
-      </div>
+      </HudTopBar>
       </>)}
 
       {/* Venice DualShock pad (2026-09-05): the charge METER is gone — the Benchmark feel bar calls a meter a hard
@@ -629,7 +633,7 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
       {/* CONTROLLER-UNIVERSAL-MULTI: phones join as pads (lazy — no room until the badge is tapped), TV MODE lives in its
           panel, and every local controller gets a named chip (bottom-left: a connected pad hides the touch deck that lives there). */}
       {controllerConfig && bus && (
-        <HostLobby config={controllerConfig} onInput={onControllerInput} onPadInput={onPhonePad} collapsed={phase === 'playing'} lazy={process.env.NODE_ENV === 'production'} anchor="left-4 top-14" bus={bus} />
+        <HostLobby config={controllerConfig} onInput={onControllerInput} onPadInput={onPhonePad} collapsed={phase === 'playing' || (kitPause && phase === 'paused')} lazy={process.env.NODE_ENV === 'production'} anchor="left-4 top-14" bus={bus} />
       )}
       {/* CONTROLLER-TRY-FIX item 2: the lobby line says "connected" (top-left, 4 s), so no second toast here; and no chip while a run is live */}
       {bus && <PadChips bus={bus} className="left-4 bottom-4" toast={false} quiet={phase !== 'playing'} />}

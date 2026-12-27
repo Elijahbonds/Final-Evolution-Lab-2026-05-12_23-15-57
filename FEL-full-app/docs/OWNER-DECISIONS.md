@@ -3109,6 +3109,42 @@ client income; premium is a human coach, the best self-guided product and a conc
 
 - **The second track while the library is built: "Finish the in-game screens phase".** Quality plan phase 3.
 
+## Group sessions, in-game screens and service answers not yet built (decision cards, 2026-12-26)
+
+Recorded so they are not lost: the builds paused on a usage limit before these were handed over. Each is the owner's
+answer, quoted. Nothing here is built unless another section says so.
+
+**Group sessions** (request: "Make my training sessions in the app group sessions. Mirror what I was doing at the dstrkt.")
+- Format: "Stations / circuit". Size: "Small group, 3-8". Attend: "Live online, each on their own phone".
+- What made them his (all four): "Competition and leaderboards", "Your coaching voice and cues", "Testing and measurable
+  progress", "Community and accountability".
+- Shape of a session: "25 min strength and conditioning  25 min skill/ movement/ plyos".
+- Stations per block: "5-6 stations, quick rotations". Rotation: "The clock, and I can hold or skip".
+- Scoring: "Graded reps only". Plyo and skill stations: "Jump measures where possible, coach-entered otherwise".
+- Coach voice: "Live voice, adults only".
+- Testing to track session to session: "Vertical / broad jump", "Strength numbers".
+- Joining: "Both" (a standing crew he invites has first claim; unfilled spots open for booking).
+- Sold as: "Included with premium coaching only".
+- Equipment: "Body weight and a band- Best case a PJF band. Best case ever they have a total body board for a 1 on 1."
+  `assumption:` these are named products he used; they appear as equipment an athlete can tick, with no brand name or
+  artwork used in the app until he says so.
+- Recap (all four): "Winners and personal records to the crew", "Attendance and streak for each athlete", "Your notes to
+  each athlete", "Shareable card" (adults only; never for teens).
+
+**In-game screens**
+- New pause menu and countdown: "Yes, on for the four". One score layout: "Yes, one layout, switch it on".
+- Faint red and purple over bright sand: "Yes, lighten both". Small tap targets: "Yes, all four to 44 px".
+
+**Library and animation**
+- "I approve the animations being built." Foot planter: "Fix clips only; bring me the planter evidence".
+- Muscle view until the anatomy figure exists: "Clothes fade over the lit area". Colour: "A dedicated warm red, its own token".
+
+**Service**
+- Date of birth: "Build everything up to the database step". Founders: "Founders = first 10 of the 25, at $129 locked".
+- Training pay: "XP per completed session, daily cap; teens by training day only".
+- Reminders: "Build to the edge, I apply at switch-on".
+- Live-session button word: "Change the button to 'Turn on video'" (the sentence under it stays).
+- Privacy corrections: "Send me the eight as a card, one by one" (owed to the owner; no policy page changes until then).
 ## Fitness service card 2 (2026-12-26)
 
 The fourth decision card of the day. Each answer is the owner's own words from the card. It builds on "Fitness service
@@ -3177,3 +3213,96 @@ nothing was pushed, deployed or switched on, no database command was run, and no
   player: "Yes, graded reps earn in-game progress".** Honest grades only; no pay for unverified reps. The plan is
   `docs/PROPOSAL-TRAINING-EARNS.md`. Built now: one pure rule with caps, wired to nothing, paying 0 until the owner
   sets the numbers.
+## Library card answers (2026-12-26)
+
+The owner's own words from the card, each in bold. What was carried out the same day is said under it; the rest is recorded so
+the next lane builds what was chosen.
+
+- **Failing exercise animations: "Yes, all fault types".** Asked: 173 of 942 exercise loops fail a basic motion check; may they be
+  fixed by fault type, with a before and after strip for each? Fixes edit authored clip data and its authoring helpers only. The
+  skeleton, the rig, physics, the Profile, the shared animation code and the foot planter are not touched; a class whose root cause
+  is in shared code is stopped on and reported. The guard is `scripts/library-clip-quality-tests.ts`; its list
+  (`scripts/library-clip-quality-allowlist.ts`) only shrinks. The grouped fix list is in `docs/LIBRARY-VS-BAR.md`.
+- **Visible exercises on failing loops: "Hide the clearly broken demos".** Until a loop is fixed, an exercise whose loop is broken
+  beyond doubt in pictures shows no demo; its words, cues and muscles stay, and the sheet shows the cue card it already had for
+  exercises with no demo (no new word). One list, keyed by loop: `lib/library/demo.ts` `HIDDEN_DEMOS`. It only shrinks.
+- **Things held in the hand: "Yes, ball and bar first".** Simple original equipment drawn in the hands, the ball and the bar
+  first. Not built in this lane. `docs/LIBRARY-VS-BAR.md` names the failing loops that are unreadable only because the ball or bar
+  is missing; they stay on the list until the equipment is drawn.
+- **The muscle-and-skeleton figure: "Art agent builds an original; placeholder here meanwhile".** The peel-to-anatomy view and the
+  3D explorer wait for an original figure from the owner's art agent. Until then the app uses a placeholder (today: painted zones
+  on the athlete, `library.musclesLit`, off by default).
+- **The 4,153 draft exercises: "In batches by family, clean demos first".** Drafts are approved a family at a time, and families
+  whose demos pass the motion guard go first.
+- **Premium coaching and concierge at launch: "Adults only, you as first coach".** Only adults can buy; the owner is the first
+  coach.
+- **Bookmarks and viewing history: "Device only for under-18s, account for adults".**
+- **Coach fees: "0% on paid plans, 5% on free, retire 15%".** A coach on a paid plan keeps all client income; a coach on the free
+  plan pays 5%; the coach store's 15% is retired. Asked because the code still took 15% in the coach store and 5% from free-plan
+  coaches after "coach pays a monthly fee, keeps client income". Payments are not live; this decides what gets built.
+- **"Your library" under the closed Books room: "Yes, keep owned books reachable".** A player who owns a book can open their
+  library while the Books room stays closed.
+- **A lawyer's read: "Yes, before premium sells".** The premium pages, the camera and health data handling and the coach terms are
+  read by a lawyer before anything premium is sold.
+- **The switched-off coach and store features: "Yes, prepare the checklist".** One guided switch-on session is prepared for the
+  steps only the owner can do (database changes, email, Stripe, a relay for live video, consent wording).
+- **The second track of work while the library is built: "Finish the in-game screens phase".**
+
+### Three more answers for the library lane (2026-12-26)
+
+- **How the demo shows working muscles until the anatomy figure exists: "Clothes fade over the lit area".** Garments go
+  see-through where muscles are lit, and the stage camera is nudged so the muscle is in view. This is what the
+  `library.musclesLit` knob does when on. The knob still ships 0 (off).
+- **The foot planter: "Fix clips only; bring me the planter evidence".** No agent changes the planter. Where a loop's fault is the
+  planter's rule, the evidence and a proposed change go to the owner (see `docs/LIBRARY-VS-BAR.md`).
+- **"I approve the animations being built".** Missing or replacement exercise loops may be authored where a fix is not enough:
+  authored clip data only, under the same motion guard, with strips opened.
+- **Not answered: a dedicated colour for "working muscle".** The lit colour is still the crimson token (which is also the error
+  colour). A separate "work" accent stays a flagged proposal.
+
+## Two shared-code fixes approved, and the working-muscle colour (2026-12-26)
+
+- **The foot planter and a body on the floor: "Yes make both fixes.."** Asked: build the fix behind an off switch, so the planter
+  does not plant feet while the body is lying or kneeling down, with before and after on the game modes shown before it is
+  switched on. Built as `anim.plantDownOff` (ships 0). The owner switches it on.
+- **The body under faded clothes: "Yes make both fixes.."** The body is drawn under a garment only while that garment is fading in
+  the exercise demo, on the library stage only, while `library.musclesLit` is on. No other screen changes.
+- **The working-muscle colour: "A dedicated warm red, its own token".** Not the error crimson.
+
+
+## Muscles lit switched on, and the owner's footage (2026-12-26)
+
+- Asked: "switch muscles-lit on in the exercise library? It now reads on legs, back and arms, and is weak on chest and
+  abs." Owner: "Yes". `library.musclesLit` 0 → 1. It can go back to 0 in the feel panel.
+- Footage for motion: the dunker in the clips he sent is him ("That's correct"); of a clip posted by another account,
+  "Use the footage cause it's me" and "I work with Hoopbus, I can use that. I'm one of the earliest members". Rule kept:
+  his own motion is usable on his word; a brand's name, logo or vehicle appears in the game only with that brand's
+  written yes. Trial result and filming guide: `docs/PROPOSAL-FOOTAGE-TO-MOTION.md`.
+
+## Footage, signature moves, courts and 5-on-5 style (decision cards, 2026-12-26/27)
+
+The owner's answers, quoted. Built only where another section says so.
+
+- Footage pipeline: asked "build the single-view pipeline now… or wait"; owner: "Yes do that".
+- Filming: "One phone on a tripod". Who is filmed: "Just me". First session: shooting, handles, finishing and the
+  exercise library (all four groups).
+- Captured moves: "Yes, a signature move set under my name".
+- 5-on-5 AI teammates: "Rec-run realism".
+- Courts wanted: "A rec gym", "An outdoor car-park court with a hoop on a vehicle", "A night event court". He also ticked
+  "None for now", then said: "I want it, I have consent already, don't want to fish for it right now."
+  `assumption:` all three courts are wanted now.
+- Hoopbus: he works with them ("I'm one of the earliest members") and says he has their consent. Rule for agents: the
+  car-park court may be BUILT with their name and bus behind a switch that ships off, on his word. It is switched on for
+  players only once written consent (an email, message or screenshot from them) is on file with the owner; until then
+  the visible court is an original vehicle-hoop design. No other brand mark from his clips is reproduced.
+- After the usage limit resets (2026-12-28 17:00 UTC): "All three in parallel" (group sessions; footage and animation
+  fixes; in-game screens follow-ups), plus the three courts.
+## Footage to motion: build the single-view tool (2026-12-26)
+
+- Asked, after the footage trial: "build the single-view pipeline now, so simpler moves can come from footage you film to
+  the guide… I'd start with single view". Owner: **"Yes do that"**.
+- What it is: an owner-side tool, not a player feature. A video the owner films to the capture guide becomes a clip in the
+  rig's own format. Code in `lib/footage/` and `scripts/footage/`; how to use it in `docs/PROPOSAL-FOOTAGE-TO-MOTION.md`.
+- Kept from the trial: only the owner's own movement or a consenting adult's, never a minor, never someone else's video.
+  The tool will not export without a consent note. An exported clip lands switched off until the owner picks it.
+- Not decided: the two-camera version, and any heavier model or outside service. Nothing was added for this build.

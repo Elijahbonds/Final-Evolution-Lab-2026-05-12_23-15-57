@@ -185,8 +185,10 @@ async function uiJob(): Promise<void> {
       await page.waitForSelector('[data-testid="library-browser"]', { timeout: 60_000 });
       await page.fill('input[aria-label="Search the exercise library"]', s.q); await page.waitForTimeout(700);
       if (s.tab !== 'card') {
-        await page.locator(`[data-testid="library-card"]`).first().locator(`[data-testid="card-link-${s.tab}"]`).click();
+        // (2026-12-26: the tile is one button now and the Demo / Muscles choice is a tab INSIDE the sheet; `card-link-<tab>` is gone)
+        await page.locator(`[data-testid="library-card"]`).first().click();
         await page.waitForSelector('[data-testid="library-sheet"]');
+        if (s.tab === 'demo' || s.tab === 'muscles') await page.locator(`[data-testid="demo-tab-${s.tab}"]`).click({ timeout: 15_000 }).catch(() => undefined);   // (a cue card has no tabs)
         if (s.tab === 'demo' || s.tab === 'muscles') { try { await stageReady(page, 240_000); } catch { /* the cue card has no stage */ } await page.waitForTimeout(1200); }
       }
     } catch (e) { errors.push(String(e)); }
@@ -278,7 +280,8 @@ async function ttfcJob(): Promise<void> {
       new MutationObserver(check).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state', 'data-shown'] });
       document.addEventListener('pointerdown', () => { w.__ttfc.tap = performance.now(); }, { capture: true, once: true });
     });
-    await page.locator('[data-testid="library-card"]').first().locator(`[data-testid="card-link-${tab}"]`).click();
+    await page.locator('[data-testid="library-card"]').first().click();
+    await page.locator(`[data-testid="demo-tab-${tab}"]`).click({ timeout: 15_000 }).catch(() => undefined);
     await page.waitForFunction(() => (window as unknown as { __ttfc: Record<string, number> }).__ttfc.preview != null || (window as unknown as { __ttfc: Record<string, number> }).__ttfc.cueCard != null, undefined, { timeout: 60_000 });
     await page.screenshot({ path: join(OUT, `ttfc-${name}-preview.png`) });
     await stageReady(page, 600_000).catch(() => undefined);

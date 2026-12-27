@@ -8,7 +8,27 @@ from tailor import *
 
 ID = 'adventurer_first'
 STITCH = []          # (part name, points along a seam): build.py sews these into the maps
+# HARD PIECES (docs/OUTFITS.md §9, the bulk map): each group moves as ONE rigid thing when the body under it is bulked in the Creator
+# (a buckle does not swell). Every other part is cloth: each vertex follows the skin nearest to it.
+HARD = {'buckle': ('buckle', 'buckle_bar', 'buckle_prong', 'belt_keeper'), 'strap_buckle': ('strap_buckle', 'strap_bar'), 'pouch': ('pouch', 'pouch_flap', 'pouch_strap', 'pouch_stud')}
 X, Y, Z = np.eye(3)
+
+def band_top(L):
+    """The top of the shirt's collar band: under the jaw on both bodies (the neck is 36 to 38 mm from its base to the head's first
+    vertices; at +46 mm the band cut into the chin and stood 8 to 13 mm off the throat, open at the top)."""
+    return L['neck'] + min(.034, .88 * (L['chin'] - L['neck']))
+
+def sleeve_weights(b, G, xk, x0, head=.15):
+    """A sleeve's skin weights. Each ring vertex first reads the skin nearest to it; in the sleeve HEAD (the first `head` metres from
+    the armhole) that reading is then evened out round each ring and along the sleeve. Read alone, two neighbours under the arm
+    took their weights from different skin (one from the arm's underside, the next from the flank), so with the arm overhead one
+    went up with the arm and the next stayed on the ribs: the saw-toothed armpit. Evened out, the underarm is shared between the
+    flank and the arm ring by ring, which is what a gusset does: it stretches as one piece."""
+    ns, n = G.shape[:2]; W = b.weights_at(G.reshape(-1, 3)).reshape(ns, n, -1); k = (1 - sstep(head * .6, head, np.asarray(xk) - x0))[:, None, None]
+    for _ in range(14):
+        ring = (np.roll(W, 1, 1) + np.roll(W, -1, 1) + 2 * W) / 4; along = ring.copy(); along[1:-1] = (ring[:-2] + ring[2:] + 2 * ring[1:-1]) / 4
+        W = W * (1 - k) + along * k
+    W = W.reshape(ns * n, -1); return W / W.sum(1, keepdims=True)
 
 def _w(p, uvw): return {**p, 'uvw': np.full(len(p['F']), float(uvw))}
 def sew(name, pts): STITCH.append((name, np.asarray(pts, float)))
@@ -67,13 +87,14 @@ def build(b):
             fore = sstep(xe + .03, xe + .09, x) * (1 - sstep(x1 - .05, x1, x)); twist = .0042 * fore * np.sin(2 * np.pi * (x - xe) / .085 + 2 * a * sgn)
             sag = .010 * np.exp(-((x - (x0 + xe) / 2) / .07) ** 2) * np.maximum(0, -np.sin(a))  # the upper sleeve hangs a little under the arm
             r = rs[k] + ease + fold + twist + sag + .008 * (1 - sstep(0, .10, u))                  # the sleeve head is full: the body's cloth lies inside it
-            if k == 0: r = rs[k] + .006                                                          # the sleeve head goes in under the coat's body: the seam
+            # (the sleeve head lies OVER the coat's body all the way: tucked under it at the first ring, the two sheets crossed each other
+            # along a stepped line as soon as the arm went up)
             G.append(cs[k] + np.outer(np.cos(a), Z) * r[:, None] + np.outer(np.sin(a), Y) * r[:, None])
         G = np.array(G); P0 = G.reshape(-1, 3); F0 = grid_faces(len(G), n, True)
         U0 = grid_uv(G, True)[0]
         if (vnormals(P0, F0) * (P0 - np.repeat(np.array(cs), n, 0))).sum() < 0: F0 = F0[:, ::-1]; U0 = U0[:, ::-1]
-        Wt = b.weights_at(P0); add(part('sleeve_' + side, P0, F0, Wt, 'primary', 'wool', 'coat', sharp=180, uvf=U0))
-        ks = int(np.argmin(np.abs(xk - (scye + .004)))); Pp, Fp, src = tube(G[ks], .0048, 4, normal=unit(G[ks] - cs[ks]), closed=True); add(part('seam_' + side, Pp, Fp, Wt.reshape(len(G), n, -1)[ks][src], 'primary', 'wool2', 'coat', sharp=180, uvf=tube.uv))
+        Wt = sleeve_weights(b, G, xk, x0); add(part('sleeve_' + side, P0, F0, Wt, 'primary', 'wool', 'coat', sharp=180, uvf=U0))
+        ks = 0; Pp, Fp, src = tube(G[ks], .0048, 4, normal=unit(G[ks] - cs[ks]), closed=True); add(part('seam_' + side, Pp, Fp, Wt.reshape(len(G), n, -1)[ks][src], 'primary', 'wool2', 'coat', sharp=180, uvf=tube.uv))
         sew('sleeve_' + side, np.r_[G[ks + 1], G[ks + 1][:1]])
         # the cuff, turned back: four rings, real thickness, a piped edge
         cn = 20; ca = np.arange(cn) * 2 * np.pi / cn; xs = sgn * (wr - np.array([.008, .030, .060, .088])); Gc = []; cc = np.array([0, L['armY'], L['armZ']])
@@ -89,7 +110,7 @@ def build(b):
         add(decimate(b, g, 540))
     # ── shoulder yoke: a second layer laid over the shoulders by ray, so its edge is one clean line; folded hem, piped ──
     yoff = .025 + .011 * sstep(L['shoulder'] - .06, L['shoulder'] + .01, ax)
-    ysurf = surface(b, yoff, (b.head < .3) & (P[:, 1] > yk - .25) & (ax < capx + .05)); C0 = np.array([0, yn - .16, zc])
+    ysurf = surface(b, yoff, (b.head < .3) & (P[:, 1] > yk - .25) & (ax < L['elbow'])); C0 = np.array([0, yn - .16, zc])
     def hit(th, ph):
         d = np.array([np.sin(ph) * np.cos(th), np.cos(ph), np.sin(ph) * np.sin(th)]); h = ysurf.ray_cast(Vector(C0 + d * .9), Vector(-d), .9); return None if h[0] is None else np.array(h[0])
     def solve(fn, lo, hi, it=20):
@@ -100,9 +121,14 @@ def build(b):
         return (lo + hi) / 2
     def past(q): return 1.0 if q is None else max((q - np.array([0, yk, zc])) @ ny_, abs(q[0]) - capx)
     TH = np.radians(np.arange(-272, 94, 2.0))
-    ptop = np.array([solve(lambda ph: -1 if (q := hit(th, ph)) is None else (yn + .004) - q[1], .02, 1.3) for th in TH])
+    zn_ = float(np.median(P[b.neck > .5, 2])); YOKE_IN = .135
+    # where the yoke starts, under the collar: where the cloth drops to the neckline, OR is 135 mm out from the neck's axis (the female
+    # kit's shoulders stand ABOVE the base of her neck toward the arms: by height alone the start was never found there, the rows ran
+    # backwards and the sheet tore at both shoulder tops; the male's start is at most 128 mm out, so his yoke is unchanged)
+    ptop = np.array([solve(lambda ph: -1 if (q := hit(th, ph)) is None else max((yn + .004) - q[1], float(np.hypot(q[0], q[2] - zn_)) - YOKE_IN), .02, 1.3) for th in TH])
     pbot = np.array([solve(lambda ph: past(hit(th, ph)), ptop[k] + .02, 2.3) for k, th in enumerate(TH)])
-    for _ in range(40): pbot[1:-1] = .25 * pbot[:-2] + .5 * pbot[1:-1] + .25 * pbot[2:]        # one tailored line, not the body's relief
+    raw = pbot.copy()
+    for _ in range(40): pbot[1:-1] = .25 * pbot[:-2] + .5 * pbot[1:-1] + .25 * pbot[2:]; pbot = np.minimum(pbot, raw)   # one tailored line, not the body's relief, and never past the cloth it lies on (the female kit's arms stand high: smoothed alone, the line ran off the shoulder's edge and the rays there met nothing: 28 torn points)
     row = lambda th, s: hit(th, (1 - s) * (np.interp(th, TH, ptop) + .012) + s * (np.interp(th, TH, pbot) - .006))
     vw = lambda y: vtop * (y - A[1]) / (yn - A[1])
     nyk, nxk = 7, 49; G = np.zeros((nyk, nxk, 3)); tvs = []; miss = 0
@@ -117,7 +143,7 @@ def build(b):
     add(part('braid_yoke', Pp, Fp, b.weights_at(path)[src], 'trim', 'braid', 'layer', sharp=180, uvf=tube.uv))
     sew('yoke', np.concatenate([(G[:, 0] * .5 + G[:, 1] * .5)[1:-1], G[-1, 1:-1] * .5 + G[-2, 1:-1] * .5, (G[:, -1] * .5 + G[:, -2] * .5)[-2:0:-1]]))
     # ── standing collar ──
-    zn = float(np.median(P[b.neck > .5, 2])); n = 40; rows = [(yn + .002, .013), (yn + .026, .017), (yn + .05, .024)]; gap = 40
+    zn = float(np.median(P[b.neck > .5, 2])); n = 40; rows = [(yn + .002, .014), (yn + .026, .021), (yn + .05, .031)]; gap = 40        # it stands open: 9 to 26 mm clear of the shirt's band, so the throat is lit
     a = np.radians(np.linspace(90 + gap, 450 - gap, 21)); G = []
     for y, o in rows:
         r = b.ring(np.array([0, y, zn]), X, Z, n); rr = np.interp(np.degrees(a) % 360, np.arange(n + 1) * 360 / n, np.r_[r, r[:1]]) + o
@@ -128,11 +154,12 @@ def build(b):
     Pp, Fp, src = tube(G[-1], .0045, 4, normal=unit(G[-1] - G[-2])); add(part('braid_collar', Pp, Fp, W[:len(src)] * 0 + W[:1], 'trim', 'braid', 'coat', sharp=180, uvf=tube.uv))
     # ── shirt: quilted, high collar, seen in the V ──
     shirt, _ = shell(b, 'shirt', (b.head < .25) & (P[:, 1] > yw - .08) & (b.arm < .3), .006, 'secondary', 'quilt', 'layer',
-        cuts=[((0, yw - .014, 0), -Y, True), ((0, yn + .040, 0), Y, True), ((0, yn - .03, 0), Y, False), ((.09, 0, 0), X, False), ((-.09, 0, 0), -X, False)],
+        cuts=[((0, yw - .014, 0), -Y, True), ((0, yn + .018, 0), Y, True), ((0, yn - .03, 0), Y, False), ((.09, 0, 0), X, False), ((-.09, 0, 0), -X, False)],   # (it ends inside the band)
         drop=lambda c: c[1] < yn - .03 and (abs(c[0]) > .09 or c[2] < zc))
     add(_w(decimate(b, shirt, 520), .8))
     nb = 24; ab = np.arange(nb) * 2 * np.pi / nb; Gb = []                     # the shirt's own collar band: a clean edge at the throat
-    for y, o in ((yn + .012, .0085), (yn + .030, .0075), (yn + .046, .0085)):
+    yb = band_top(L)                                                          # it closes onto the neck at the top: nothing to look down into
+    for y, o in ((yn + .006, .0090), ((yn + .006 + yb) / 2, .0070), (yb, .0050)):
         r = b.ring(np.array([0, y, zn]), X, Z, nb) + o; Gb.append(np.stack([r * np.cos(ab), np.full(nb, y), zn + r * np.sin(ab)], 1))
     Pp, Fp, rc = slab(np.array(Gb), .004, closed=True, centre=[0, yn, zn]); add(part('shirt_band', Pp, Fp, one(len(Pp), 'Neck') * .6 + one(len(Pp), 'Spine2') * .4, 'secondary', 'quilt', 'layer', sharp=50, uvw=slab_inner(Fp, len(Pp) // 2), uvf=slab.uv))
     # ── trousers ──
@@ -164,6 +191,43 @@ def build(b):
             add(part(nm + ('_band' if band else ''), Pp, Fp, skirtW(Pp, tt, side), 'trim' if band else 'primary', 'braid' if band else 'wool', 'coat', sharp=50, uvw=fw, uvf=sheet.uv))
             if not band: sew(nm, G[1:, 0] * .6 + G[1:, 1] * .4); sew(nm, G[1:, -1] * .6 + G[1:, -2] * .4)
             else: sew(nm + '_band', G[0] * .7 + G[1] * .3 + unit(G[0] - [0, 0, zc]) * [1, 0, 1] * .0005)
+    # ── THE SKIRT'S SWING (docs/OUTFITS.md §9 "Swing"): chains of points the game hangs the panels from. The body's rig is not touched:
+    # these are the OUTFIT's, and a game that does not swing draws the panels by the body weights above, as before. ──
+    SWROWS = (2, 4, 6, ny - 1); panels = {}; sw_chains = []                  # the pin's row, then the three points hanging from it
+    for nm, a0, a1, nc in (('skirt_l', -90 + vent + 2, 90 - gf, 7), ('skirt_r', 90 + gf, 270 - vent - 2, 7), ('skirt_b', 270 - vent + 2, 270 + vent - 2, 3)):
+        degs = np.linspace(a0, a1, nc); panels[nm] = (degs, len(sw_chains))
+        for dg in degs:
+            pts = [[float(radius(j, dg) * np.cos(np.radians(dg))), float(ys[j]), float(zc + radius(j, dg) * np.sin(np.radians(dg)))] for j in SWROWS]
+            sw_chains.append(dict(panel=nm, bone='Hips', anchor=pts[0], points=pts[1:]))
+    nseg = len(SWROWS) - 1
+    def swing_weights(name, pts):
+        """Per vertex: up to four of the outfit's swing bones (bone = chain * 3 + link) and their weights; the weights add up to the
+        share of the vertex that swings (0 above the pin's row), the rest stays on the body weights."""
+        key = name.replace('_band', '') if name != 'belt_tail' else 'skirt_l'
+        if key not in panels: return None
+        degs, c0 = panels[key]; mid = (degs[0] + degs[-1]) / 2
+        dg = np.degrees(np.arctan2(pts[:, 2] - zc, pts[:, 0])); dg = mid + (dg - mid + 180) % 360 - 180          # the angle, unwrapped round the panel's middle
+        fc = np.interp(dg, degs, np.arange(len(degs))); ca = np.clip(np.floor(fc).astype(int), 0, len(degs) - 2); wb = fc - ca
+        u = np.interp(-pts[:, 1], [-ys[j] for j in SWROWS], np.arange(nseg + 1))                                   # 0 at the pin's row .. 3 at the hem
+        share = sstep(0, 1, (ys[1] - pts[:, 1]) / (ys[1] - ys[3]))                                                 # in over the two rows round the pin
+        g = np.clip(u - .5, 0, nseg - 1); sa = np.clip(np.floor(g).astype(int), 0, nseg - 2); wl = g - sa           # a link takes over from the one above across the point between them
+        J = np.stack([(c0 + ca) * nseg + sa, (c0 + ca) * nseg + sa + 1, (c0 + ca + 1) * nseg + sa, (c0 + ca + 1) * nseg + sa + 1], 1)
+        Wg = np.stack([(1 - wb) * (1 - wl), (1 - wb) * wl, wb * (1 - wl), wb * wl], 1) * share[:, None]
+        return J, Wg
+    # what the cloth must stay outside of: the thighs, the shins and the seat, each riding ONE body bone (rest space; the game reads the bone, it writes nothing to it)
+    caps = []
+    for side, sg in (('Left', 1), ('Right', -1)):
+        hip, knee, ankle = (np.array(b.J[side + k]) for k in ('UpLeg', 'Leg', 'Foot'))
+        def girth(y_):                                     # the thigh's mean radius round the hip-knee line at a height
+            c = hip + (knee - hip) * ((hip[1] - y_) / max(hip[1] - knee[1], 1e-6)); m = (b.w(side + 'UpLeg') > .6) & (np.abs(P[:, 1] - y_) < .02)
+            return float(np.linalg.norm((P[m] - c)[:, [0, 2]], axis=1).mean())
+        rt = max(girth(hip[1] * .7 + knee[1] * .3), girth(hip[1] * .3 + knee[1] * .7))
+        rk = float(np.linalg.norm((P[(np.abs(P[:, 1] - knee[1]) < .02) & (P[:, 0] * sg > 0) & (b.leg > .6)] - knee)[:, [0, 2]], axis=1).mean())
+        caps.append(dict(bone=side + 'UpLeg', a=[float(v) for v in hip * .8 + knee * .2], b=[float(v) for v in knee], r=round(rt + .018, 4)))            # (the flesh is not centred on the joints' line, and the trousers are 9 mm: at the mean + 10 the thigh's front came through, at its 90th percentile the side panels ballooned)
+        caps.append(dict(bone=side + 'Leg', a=[float(v) for v in knee], b=[float(v) for v in knee * .55 + ankle * .45], r=round(rk + .004, 4)))
+    hl, hr_ = np.array(b.J['LeftUpLeg']), np.array(b.J['RightUpLeg']); seat = R[2].mean() - (.018 + .062 * t[2, 0] ** 1.3)
+    caps.append(dict(bone='Hips', a=[float(hl[0] * .5), float(hl[1]), zc], b=[float(hr_[0] * .5), float(hr_[1]), zc], r=round(float(seat * .78), 4)))
+    b.swing = dict(info=dict(attributes=['_FEL_SWING_J', '_FEL_SWING_W'], links=nseg, chains=sw_chains, capsules=caps), weights=swing_weights)
     # ── belt, buckle, keeper, tail ──
     n = 36; a = np.arange(n) * 2 * np.pi / n; G = []
     for dy, o in ((.030, .0235), (.0, .0265), (-.030, .0235)):
@@ -183,7 +247,11 @@ def build(b):
     G = []
     for d in (-.017, 0, .017):
         cc = c + nrm * d; r = b.ring(cc, u, Z, n, tree=over) + .011 - .002 * abs(d) / .017; G.append(cc + np.outer(np.cos(a), u) * r[:, None] + np.outer(np.sin(a), Z) * r[:, None])
-    G = np.array(G); Pp, Fp, rc = slab(G, .005, closed=True, centre=c); add(part('strap', Pp, Fp, trunkW(Pp), 'fixed', 'leather', 'tops', sharp=50, uvw=slab_inner(Fp, len(Pp) // 2), uvf=slab.uv))
+    def strapW(pts, rows):                                 # it moves as the yoke under it moves (the skin's own weights, the shoulder and arm included), evened out round each ring: by the trunk alone it stayed where it was when the female's shoulders came down from their rest, and cut through the yoke in a saw-toothed line
+        W = b.weights_at(pts).reshape(rows, -1, len(B))
+        for _ in range(6): W = (np.roll(W, 1, 1) + np.roll(W, -1, 1) + 2 * W) / 4
+        return W.reshape(len(pts), -1)
+    G = np.array(G); Pp, Fp, rc = slab(G, .005, closed=True, centre=c); add(part('strap', Pp, Fp, strapW(Pp, 6), 'fixed', 'leather', 'tops', sharp=50, uvw=slab_inner(Fp, len(Pp) // 2), uvf=slab.uv))
     for k in (0, 2): sew('strap', np.r_[G[k] * .75 + G[1] * .25, G[k][:1] * .75 + G[1][:1] * .25])
     k = int(np.argmax(G[1][:, 2] + .35 * G[1][:, 1] * (G[1][:, 2] > zc))); fr = G[1][k]; out = unit(fr - c); out = unit(out - (out @ nrm) * nrm); tng = unit(np.cross(nrm, out)); Ws = trunkW(fr[None])[0]
     wire(rrect(fr + out * .006, nrm, tng, .050, .044, .010), .0042, 'strap_buckle', Ws, normal=None); wire(np.array([fr - nrm * .022, fr + nrm * .022]) + out * .004, .0032, 'strap_bar', Ws, closed=False, normal=np.tile(out, (2, 1)))
@@ -226,9 +294,11 @@ def build(b):
         F0 = np.concatenate([F0, np.array([[last + i, last + (i + 1) % n, len(P0) - 1] for i in range(n)])])
         if (vnormals(P0, F0)[:n] * (P0[:n] - P0[:n].mean(0))).sum() < 0: F0 = F0[:, ::-1]
         add(part('boot_' + side, P0, F0, b.weights_at(P0), 'fixed', 'leather', 'shoes', sharp=180))
-        # the folded top
-        Gt = np.array([rings[0] + (rings[0] - rings[0].mean(0)) * np.array([s_, 0, s_]) + Y * dy for s_, dy in ((.07, .010), (.11, -.03), (.16, -.07))])
-        Pp, Fp, rc = slab(Gt, .005, closed=True, centre=np.repeat(Gt.mean(1), n, 0)); add(part('boot_fold_' + side, Pp, Fp, one(len(Pp), side + 'Leg'), 'fixed', 'suede', 'shoes', sharp=50, uvw=slab_inner(Fp, len(Pp) // 2), uvf=slab.uv))
+        # the folded top: it comes up from INSIDE the boot's mouth, rolls over the lip and hangs down outside, clear of the leg all the way.
+        # (It was a band 4 to 10 mm outside the boot and 5 mm thick, so at its top its inner face lay IN the boot's leather, 0.5 mm under
+        # it: the two fought for the pixel and the bake read the fold's top as buried, which is the dark blotches on the fold tops.)
+        Gt = np.array([rings[0] + (rings[0] - rings[0].mean(0)) * np.array([s_, 0, s_]) + Y * dy for s_, dy in ((-.04, -.008), (.10, .010), (.20, -.066))])
+        Pp, Fp, rc = slab(Gt, .004, closed=True, centre=np.repeat(Gt.mean(1), n, 0)); add(part('boot_fold_' + side, Pp, Fp, one(len(Pp), side + 'Leg'), 'fixed', 'suede', 'shoes', sharp=50, uvw=slab_inner(Fp, len(Pp) // 2), uvf=slab.uv))
         # the sole: the boot's footprint, a little proud of it
         low = P0[P0[:, 1] < fl + .03][:, [0, 2]]; h = _hull_pts(low); cH = h.mean(0); h = cH + (h - cH) * 1.0 + unit(h - cH) * .006; m = len(h)
         top = np.stack([h[:, 0], np.full(m, fl + .010), h[:, 1]], 1); bot = np.stack([h[:, 0], np.full(m, fl - .014), h[:, 1]], 1); Ps = np.concatenate([top, bot, [[cH[0], fl - .014, cH[1]]], [[cH[0], fl + .010, cH[1]]]])
@@ -245,7 +315,7 @@ def _hull_pts(p):
 
 def hide(b):
     """The skin not drawn under the outfit: everything below the shirt's collar (or out past the neck) and inside the gloves' knuckle line."""
-    return dict(neckY=b.L['neck'] + .028, neckX=.10, handX=b.L['wrist'] + .078)
+    return dict(neckY=band_top(b.L) - .010, neckX=.10, handX=b.L['wrist'] + .078)
 
 def hidden(b):
     h = hide(b); return ((b.P[:, 1] < h['neckY']) | (np.abs(b.P[:, 0]) > h['neckX'])) & (np.abs(b.P[:, 0]) < h['handX'])
