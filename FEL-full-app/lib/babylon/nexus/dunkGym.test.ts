@@ -2,10 +2,10 @@
 // against the public court and the Dunk's own rim, and the hall on a real scene (draws, what is taken down with it).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MeshBuilder, NullEngine, PBRMaterial, Scene, TransformNode } from '@babylonjs/core';
+import { MeshBuilder, NullEngine, PBRMaterial, StandardMaterial, Scene, TransformNode } from '@babylonjs/core';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
 import { FULL_COURT } from '../hoops/fullcourt/court';
-import { buildGymProp, buildHoopsGym, drawGymFloor, GYM_PAINT } from '../court/HoopsGym';
+import { buildGymProp, buildHoopsGym, spareFromGymSpot, drawGymFloor, GYM_PAINT } from '../court/HoopsGym';
 import { cornerPanes, cornerRideFor, GLASS } from '../core/DunkParkour';
 import { MOODS } from '../scene/moods';
 import { isCourtLocationId } from './courtLocations';
@@ -70,6 +70,9 @@ describe('the Dunk Contest\'s gym', () => {
     const h = buildHoopsGym(scene, root);
     expect(h.draws).toBe(5); expect(scene.meshes.filter((m) => m.name.startsWith('hoops_gym')).length).toBe(5); expect(scene.lights.length).toBe(1);
     expect(ground.isVisible).toBe(false);
+    // the spotlight stays off a StandardMaterial (it reads the lamp's units raw: the judges' cloth went white), once each, and on the players
+    const cloth = MeshBuilder.CreateBox('jt_front', {}, scene); cloth.material = new StandardMaterial('jt_cloth', scene); const body = MeshBuilder.CreateBox('body', {}, scene); body.material = new PBRMaterial('skin', scene);
+    expect(spareFromGymSpot(scene)).toBe(1); expect(spareFromGymSpot(scene)).toBe(0); expect(scene.lights[0].excludedMeshes).toContain(cloth); expect(scene.lights[0].excludedMeshes).not.toContain(body);
     for (const k of ['bleachers', 'pads'] as const) { const p = buildGymProp(scene, k); expect(p.getChildMeshes().length, k).toBe(1); p.dispose(); }
     root.dispose();
     expect(scene.meshes.filter((m) => m.name.startsWith('hoops_gym')).length).toBe(0); expect(scene.lights.length).toBe(0);

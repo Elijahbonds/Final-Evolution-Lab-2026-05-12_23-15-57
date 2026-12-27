@@ -23,7 +23,7 @@ export const GYM_PAINT = {
  *  (front row -> back row). */
 export const GYM_CROWD = { perM: 1.75, spanM: 14, front: 1, back: 0.34 } as const;
 /** The spotlight: light on the rim (PBR illuminance at the rim, × distance² = the lamp's intensity), its cone, the beam's look. */
-export const GYM_SPOT = { atRim: 6, angle: 0.62, exponent: 10, color: '#fff4e0', beam: 0.3, beamR0: 0.32, beamR1: 1.7, soft: 2.2 } as const;
+export const GYM_SPOT = { atRim: 6, angle: 0.62, exponent: 10, color: '#fff4e0', beam: 0.42, beamR0: 0.32, beamR1: 1.7, soft: 2.2 } as const;
 /** The floor's canvas: px across the court's width plus its apron. */
 const FLOOR = { apronX: 1.6, apronZ: 1.6, pxW: 1024, pxH: 1664 } as const;
 
@@ -169,6 +169,15 @@ export function buildHoopsGym(scene: Scene, root: TransformNode, plan: GymPlan =
   for (const m of [shell, crowd, lamps, beam]) m?.freezeWorldMatrix();
   holder.onDisposeObservable.addOnce(() => { spot.dispose(); for (const m of mats) m.dispose(); for (const t of texes) t.dispose(); });   // it goes with the venue's root
   return { draws: [floor, shell, crowd, lamps, beam].filter(Boolean).length, dispose() { holder.dispose(); } };
+}
+
+/** The spotlight's strength is in physical units, which a StandardMaterial reads raw (the judges' cloth went white): such meshes keep the
+ *  hall's other light. Called once the mode's own things stand, and again after the contest set. No spotlight, no work. */
+export function spareFromGymSpot(scene: Scene): number {
+  const spot = scene.getLightByName('hoops_gym_spot'); if (!spot) return 0;
+  const add = scene.meshes.filter((m) => m.material instanceof StandardMaterial && !m.material.disableLighting && !spot.excludedMeshes.includes(m));
+  if (add.length) spot.excludedMeshes = [...spot.excludedMeshes, ...add];
+  return add.length;
 }
 
 // ── THE CORNER PROPS ─────────────────────────────────────────────────────────────────────────────────────────────────
