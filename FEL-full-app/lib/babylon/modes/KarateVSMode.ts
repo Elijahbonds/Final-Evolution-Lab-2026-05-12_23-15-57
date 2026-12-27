@@ -1,3 +1,5 @@
+import { phase6AudioAllowed } from '../audio/phase6/phase6Guard';
+import { combatLayersOn, playCombatImpact } from '../audio/phase6/combatImpactSfx';
 // KarateVSMode — REPLACES whatever currently drives `/play/karate-vs`.
 // SCOPE NOTE (same honest pattern as M48's basketball rebuilds): M46
 // established this repo has never seen the existing Karate VS source — only
@@ -634,7 +636,15 @@ export const KarateVSMode: ModeDefinition = (() => {
           atkState.staggerSec = PARRY_STAGGER_SEC;
           defState.chi = Math.min(CHI_MAX, defState.chi + 15);
           slowmoSec = SLOWMO_SEC;
-          SoundKit.play('impact', { pitch: 1.6, volume: 0.5 });   // the parry ping is the one sound; the feel thud that doubled it is gone
+          if (combatLayersOn() && phase6AudioAllowed('karate-vs')) {
+            const g = SoundKit.phase6Graph();
+            if (g) {
+              const { duckDb } = playCombatImpact(g.ctx, g.sfx, { kind: 'parry', gainScale: 0.85 });
+              if (duckDb > 0) SoundKit.impactDuck(duckDb);
+            }
+          } else {
+            SoundKit.play('impact', { pitch: 1.6, volume: 0.5 });   // the parry ping is the one sound; the feel thud that doubled it is gone
+          }
           ctx.juice.shake(0.05, 80);
           fx?.hit(defChar.root.position.add(new Vector3(0, 1.3, 0)), atkChar.root.position, 'parry');   // a ring: the answer to a swing
           beatHit(mine, 'light'); beatParry(!mine);   // the attacker flinches (staggered), the defender's guard flicks
@@ -651,6 +661,13 @@ export const KarateVSMode: ModeDefinition = (() => {
           break;
         }
         case 'guardBreak': {
+          if (combatLayersOn() && phase6AudioAllowed('karate-vs')) {
+            const g = SoundKit.phase6Graph();
+            if (g) {
+              const { duckDb } = playCombatImpact(g.ctx, g.sfx, { kind: 'guard_break', gainScale: 0.9 });
+              if (duckDb > 0) SoundKit.impactDuck(duckDb);
+            }
+          }
           SoundKit.play('crowdGroan', { volume: 0.4 });
           ctx.feel?.impact?.(0.5);   // ONE thud (the 0.5-pitch impact SFX that stacked on it is gone)
           // THE METER HEARS THE FIGHT. `mine` already says who swung, so the same event is a highlight for
@@ -716,7 +733,16 @@ export const KarateVSMode: ModeDefinition = (() => {
             // a completed ROUTE is the mode's signature play -- it is what earns ON FIRE here
             if (mine) ctx.momentum.report({ kind: 'chain', weight: route.fx === 3 ? 26 : 14 });
             if (fx) fx.hit(defChar.root.position.add(new Vector3(0, 1.3, 0)), atkChar.root.position, route.fx === 3 ? 'special' : 'heavy'); else EffectsKit.burst(ctx.scene, defChar.root.position.add(new Vector3(0, 1.3, 0)), route.fx === 3 ? 'glitch' : 'sparks');
-            SoundKit.play('impact', { pitch: route.fx === 3 ? 0.72 : 0.9, volume: 0.65 });
+            if (combatLayersOn() && phase6AudioAllowed('karate-vs')) {
+              const g = SoundKit.phase6Graph();
+              if (g) {
+                const hitKind = route.fx === 3 ? 'launch' : route.fx === 2 ? 'heavy' : 'light';
+                const { duckDb } = playCombatImpact(g.ctx, g.sfx, { kind: hitKind, gainScale: 0.9 });
+                if (duckDb > 0) SoundKit.impactDuck(duckDb);
+              }
+            } else {
+              SoundKit.play('impact', { pitch: route.fx === 3 ? 0.72 : 0.9, volume: 0.65 });
+            }
             if (route.fx === 3) SoundKit.play('crowdCheer', { volume: 0.6 });
             // the ender is what the route DOES beyond damage: a launch or a knockdown puts him on the floor
             if (route.ender !== 'stun') beatDown(!mine, route.ender === 'launch' ? 1.7 : 1.2);
