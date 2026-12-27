@@ -100,6 +100,26 @@ export function hudColor(tone: HudTone, alpha = 1): string {
   return a >= 1 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${Math.round(a * 1000) / 1000})`;
 }
 
+/**
+ * QUALITY-PLAN phase 3 (owner 2026-12-26: "Yes, lighten both"). The two tones that could not be READ as text on the plate over
+ * a sunlit court: danger (#FF3366, 2.71:1 there) and power (#A855F7, 2.43:1). As TEXT they are drawn in the same hue mixed
+ * toward white by the least that clears 4.5:1 on the plate over the bright-sand sample (47 % and 44 %): 4.60:1 there, 9.25:1
+ * over the dark court. Fills, edges, glows and meters keep the base tone. --fel-crimson-read, --fel-violet-read.
+ */
+export const HUD_READ_RGB: Partial<Record<HudTone, readonly [number, number, number]>> = {
+  danger: [255, 147, 174],
+  power: [206, 160, 251],
+};
+
+/** A tone as TEXT: the tone itself, or its readable step where it has one. A colour-vision swap of the tone wins (it is
+ *  already chosen to be told apart), so the step applies only to the signed-off palette's own value. */
+export function hudTextColor(tone: HudTone, alpha = 1): string {
+  const read = HUD_READ_RGB[tone];
+  if (!read || tones[tone] !== HUD_RGB[tone]) return hudColor(tone, alpha);
+  const a = Math.max(0, Math.min(1, alpha));
+  return a >= 1 ? `rgb(${read[0]}, ${read[1]}, ${read[2]})` : `rgba(${read[0]}, ${read[1]}, ${read[2]}, ${Math.round(a * 1000) / 1000})`;
+}
+
 /** Text alphas for the body colour: secondary and tertiary reads (labels, units, the "·" between). */
 export const HUD_TEXT_ALPHA = { muted: 0.8, faint: 0.62 } as const;
 

@@ -53,6 +53,13 @@ export const COLOR = {
   violetText: '#ad5ff7',
   indigoText: '#876fff',
 
+  /** QUALITY-PLAN phase 3 (owner 2026-12-26, "Yes, lighten both"): crimson and violet as TEXT ON THE GAME HUD'S PLATE. Over a
+   *  sunlit court the accents read 2.71:1 and 2.43:1 there; these are the same hues mixed toward white by the least that
+   *  clears 4.5:1 (47 % and 44 %). HUD text only (tv-hud/tokens.ts HUD_READ_RGB): fills, edges and the pages keep the accents.
+   *  --fel-crimson-read, --fel-violet-read */
+  crimsonRead: '#ff93ae',
+  violetRead: '#cea0fb',
+
   /** The keyboard / pad / remote focus ring (the primary-action cyan). --fel-focus (new) */
   focus: PALETTE.cyan,
 } as const;
@@ -66,6 +73,7 @@ export const COLOR_VAR: Record<ColorToken, string> = {
   cyan: '--fel-cyan', gold: '--fel-gold', ember: '--fel-ember', crimson: '--fel-crimson', emerald: '--fel-emerald',
   violet: '--fel-violet', indigo: '--fel-indigo', them: '--fel-them', info: '--fel-info', focus: '--fel-focus',
   violetText: '--fel-violet-text', indigoText: '--fel-indigo-text',
+  crimsonRead: '--fel-crimson-read', violetRead: '--fel-violet-read',
 };
 
 /** The text steps, in order. */

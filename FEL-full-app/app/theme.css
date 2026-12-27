@@ -59,6 +59,11 @@
   --fel-violet-text: #ad5ff7;
   --fel-indigo-text: #876fff;
 
+  /* QUALITY-PLAN phase 3 (owner 2026-12-26): crimson and violet as text on the game HUD's plate, lightened the least that
+     clears 4.5:1 over a sunlit court (lib/design/tokens.ts crimsonRead / violetRead). HUD text only. */
+  --fel-crimson-read: #ff93ae;
+  --fel-violet-read: #cea0fb;
+
   /* Keyboard, pad and remote focus (A11-01 / A11-02): one ring everywhere (app/globals.css draws it). */
   --fel-focus: #00E5FF;
 

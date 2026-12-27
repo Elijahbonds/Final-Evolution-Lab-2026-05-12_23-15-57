@@ -6,6 +6,8 @@
 //   (scripts/probes/quality-p3/states.mts, the 1v1 at Venice, 390 x 844: the brightest 1 % of the frame is sunlit sand
 //   rgb(207, 182, 152); the darkest 5 % is rgb(15, 24, 33)). The tones that do NOT clear it are named, as a list that only shrinks.
 import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { createElement as h, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { COLOR, SEE_THROUGH } from '@/lib/design/tokens';
@@ -18,7 +20,7 @@ import { PAUSED_HEADLINE } from '../paused-layer';
 import { SplashCard, type BootSplashProps } from '../boot-splash';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import {
-  COUNTDOWN_GO, HUD_PLATE, HUD_RGB, HUD_TAP_MIN_PX, HUD_TEXT_ALPHA, HudButton, HudCountdown, HudSheet, HudTopBar, hudButtonClass, hudTopBarClass,
+  COUNTDOWN_GO, HUD_PLATE, HUD_READ_RGB, HUD_RGB, HUD_TAP_MIN_PX, HUD_TAP_SLOP, HUD_TAP_SLOP_Y, hudColor, hudTextColor, HUD_TEXT_ALPHA, HudButton, HudCountdown, HudSheet, HudTopBar, hudButtonClass, hudTopBarClass,
   type HudButtonKind, type HudTone,
 } from './index';
 
@@ -107,6 +109,41 @@ describe('contrast: the kit\'s own colours on its card', () => {
   });
 });
 
+describe('tap targets drawn under 44 px keep an invisible 44 px box (owner 2026-12-26, "Yes, all four to 44 px")', () => {
+  const src = (f: string) => readFileSync(path.resolve(__dirname, '../../..', f), 'utf8');
+  it('the slop is a centred ::before, at least 44 x 44 px and never smaller than the control', () => {
+    for (const c of ['relative', 'before:absolute', "before:content-['']", 'before:min-h-11', 'before:h-full', 'before:w-full']) {
+      expect(HUD_TAP_SLOP.split(' ')).toContain(c);
+      expect(HUD_TAP_SLOP_Y.split(' ')).toContain(c);
+    }
+    expect(HUD_TAP_SLOP.split(' ')).toContain('before:min-w-11');
+    expect(HUD_TAP_SLOP_Y.split(' ')).not.toContain('before:min-w-11');   // up and down only
+    expect(11 * 4).toBeGreaterThanOrEqual(44);
+  });
+  it('1. the start card\'s "Play with your body" (drawn 42 px tall)', () => {
+    expect(src('components/games/body-play.tsx')).toMatch(/data-fel-body-play=[\s\S]{0,200}className=\{`\$\{HUD_TAP_SLOP\} rounded-2xl px-6 py-2\.5 /);
+  });
+  it('2. 3-Point\'s shot-input picker and its other pills (drawn 24 px tall)', () => {
+    const o = src('components/games/three-point-options.tsx');
+    expect(o).toContain('const pill = (on: boolean, slop: string = HUD_TAP_SLOP) => ({');
+    expect(o).toContain('className: `${pillClass} ${slop}`');
+    expect((o.match(/<button\b/g) ?? []).length).toBe((o.match(/\{\.\.\.pill\(/g) ?? []).length);   // every button in the file is a pill
+  });
+  it('3. the shell\'s capture dots sideways (drawn 33.9 px): 16 px more up and left, 45.4 px as drawn (already there since 2026-11-19)', () => {
+    const css = src('app/game-surface.css');
+    const box = /\[data-testid="capture-overflow"\]::before \{([^}]*)\}/.exec(css);
+    expect(box).not.toBeNull();
+    expect(box![1]).toMatch(/top: -16px;[\s\S]*left: -16px;/);
+    expect((44 + 16) * 0.77).toBeGreaterThanOrEqual(44);   // the menu's button is 44 px before the row's 0.77 scale
+  });
+  it('4. the body-play corner button (drawn 38 px wide): 4 px more each side, 46 px (already there: COMPACT_TAP)', () => {
+    const b = src('components/games/body-control.tsx');
+    expect(b).toContain("export const COMPACT_TAP = \"relative before:absolute before:inset-y-0 before:-inset-x-[4px] before:content-['']\";");
+    expect(b).toMatch(/min-h-11[\s\S]{0,160}\$\{compact \? COMPACT_TAP : /);
+    expect(38 + 2 * 4).toBeGreaterThanOrEqual(44);
+  });
+});
+
 describe('contrast: HUD text on its plate, over a bright and a dark court', () => {
   /** Measured from the game (see the header): sunlit Venice sand, and the court's deep shade. */
   const BRIGHT: RGB = [207, 182, 152];
@@ -133,16 +170,31 @@ describe('contrast: HUD text on its plate, over a bright and a dark court', () =
     expect(on('heat', BRIGHT)).toBeGreaterThan(AA_LARGE);
     expect(on('heat', DARK)).toBeGreaterThan(AA);
   });
-  it('FINDING, held as a list that only shrinks: over the bright court two tones are under 3:1 on the plate', () => {
-    // danger (the last-seconds clock, a lost line) reads 2.7:1 and power (a special) 2.4:1 over sunlit sand: under AA even for
-    // large text. They pass over the dark court. Reported for the owner (a darker plate under a danger read is a look change);
-    // not edited here. If the plate or a tone changes and one clears 3:1, this list must lose it.
-    const UNDER_OVER_BRIGHT: HudTone[] = ['danger', 'power'];
-    const under = (Object.keys(HUD_RGB) as HudTone[]).filter((t) => t !== 'ink' && on(t, BRIGHT) < AA_LARGE);
-    expect(under.sort()).toEqual([...UNDER_OVER_BRIGHT].sort());
-    expect(on('danger', BRIGHT)).toBeGreaterThan(2.6);
-    expect(on('power', BRIGHT)).toBeGreaterThan(2.3);
-    for (const t of UNDER_OVER_BRIGHT) expect(on(t, DARK), t).toBeGreaterThan(AA);
+  it('danger and power as TEXT are their readable step: AA over both courts (owner 2026-12-26, "Yes, lighten both")', () => {
+    // was a FINDING here until that answer: the base tones read 2.71:1 and 2.43:1 on the plate over sunlit sand
+    const text = (tone: HudTone): RGB => (/rgb\((\d+), (\d+), (\d+)\)/.exec(hudTextColor(tone))!.slice(1, 4).map(Number)) as RGB;
+    const onText = (tone: HudTone, court: RGB) => ratio(text(tone), plateOn(court));
+    for (const tone of ['danger', 'power'] as HudTone[]) {
+      expect(on(tone, BRIGHT), `${tone}: the base tone is the one that failed`).toBeLessThan(AA_LARGE);
+      expect(text(tone)).toEqual([...HUD_READ_RGB[tone]!]);
+      expect(onText(tone, BRIGHT), tone).toBeGreaterThanOrEqual(AA);
+      expect(onText(tone, DARK), tone).toBeGreaterThanOrEqual(AA);
+    }
+    // the least that clears it: one step less toward white (1 %) is under 4.5:1 over the bright court
+    const mix = (c: readonly number[], t: number): RGB => [0, 1, 2].map((k) => Math.round(c[k] + (255 - c[k]) * t)) as RGB;
+    expect(mix(HUD_RGB.danger, 0.47)).toEqual([...HUD_READ_RGB.danger!]);
+    expect(mix(HUD_RGB.power, 0.44)).toEqual([...HUD_READ_RGB.power!]);
+    expect(ratio(mix(HUD_RGB.danger, 0.45), plateOn(BRIGHT))).toBeLessThan(AA);
+    expect(ratio(mix(HUD_RGB.power, 0.42), plateOn(BRIGHT))).toBeLessThan(AA);
+    // every tone as text now clears the large-text bar over the bright court; only heat is under 4.5:1 there (3.7:1, large text)
+    const under = (Object.keys(HUD_RGB) as HudTone[]).filter((t) => t !== 'ink' && onText(t, BRIGHT) < AA);
+    expect(under).toEqual(['heat']);
+    // the tokens: the same two values in the design tokens (and so in app/theme.css, by lib/design/tokens.test.ts)
+    expect(hex(COLOR.crimsonRead)).toEqual([...HUD_READ_RGB.danger!]);
+    expect(hex(COLOR.violetRead)).toEqual([...HUD_READ_RGB.power!]);
+    // fills, edges and glows keep the base tone
+    expect(hudColor('danger')).toBe('rgb(255, 51, 102)');
+    expect(hudColor('power')).toBe('rgb(168, 85, 247)');
   });
 });
 
