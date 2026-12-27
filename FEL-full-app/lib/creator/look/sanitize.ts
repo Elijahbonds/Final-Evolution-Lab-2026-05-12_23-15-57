@@ -14,7 +14,7 @@
 
 import {
   CREATOR_DOC_VERSION, MAX_PARTS, MAX_PAINT_LAYERS, MAX_SLOTS, MAX_DOC_CHARS, MAX_SLOT_CHARS,
-  PART_SHAPES, PART_BONES, FINISHES, PAINT_TYPES, PAINT_REGIONS, PAINT_SURFACES, PAINT_PATTERNS, PAINT_STAMPS, PAINT_BLENDS,
+  PART_SHAPES, PART_BONES, FINISHES, PAINT_TYPES, PAINT_REGIONS, PAINT_SURFACES, PAINT_PATTERNS, PAINT_STAMPS, PAINT_BLENDS, TATTOO_ART,
   COLOUR_SLOTS, PROPORTION_RANGES, PROPORTION_KEYS, RANGES, HIDE_KEYS, PUPIL_SHAPES, EYE_RANGES, EYE_DEFAULTS,
   SLOT_BODIES, GIRTH_KEYS, GIRTH_RANGE, PRESENTATION_RANGE, PART_TONES, TONE_AXES, isSwingShape,
   CLOTH_KINDS, CLOTH_STYLES, CLOTH_STYLE_DEFAULTS, CLOTH_OPTIONS, CLOTH_SLEEVES, CLOTH_HEMS, CLOTH_NECKS, CLOTH_HOODS, CLOTH_LEGS,
@@ -22,7 +22,8 @@ import {
   type CreatorCloth, type ClothKind, type ClothDefaults,
   type CreatorDoc, type CreatorPart, type PaintLayer, type Vec3, type ColourSlot, type CreatorEyes, type CreatorFlags,
   type CreatorSlotV2, type SlotBody, type SlotFrame, type SlotPresentation,
-  HAIR_TONES, HAIR_ACCS, BEARD_STYLES, MAX_HAIR_ACCS, HAIR_DEFAULTS, type CreatorHair,
+  SKIN_AMOUNTS, SKIN_SCARS, type CreatorSkin, HAIR_TONES, HAIR_ACCS, BEARD_STYLES, MAX_HAIR_ACCS, HAIR_DEFAULTS, type CreatorHair,
+  VOICE_CHOICES, type CreatorPupil, type CreatorEars, type CreatorVoice,
 } from './doc';
 import {
   sanitizeJersey, sanitizeFaceSliders, getWearable, SLOTS as WEARABLE_SLOTS,
@@ -134,10 +135,13 @@ export function sanitizePaintLayer(raw: unknown): PaintLayer | null {
   if (raw.hidden === true) layer.hidden = true;
   const weight = clampNum(raw.weight, RANGES.paintWeight[0], RANGES.paintWeight[1], 0.5);
   if (weight !== 0.5) layer.weight = weight;
+  if (raw.wrap === 2) layer.wrap = 2;   // lane/builder-bar: which body chart it was placed on (absent = the first)
   // each type carries exactly the one id it needs; a type missing it is not a layer
   if (type === 'pattern') { const p = pick(raw.pattern, PAINT_PATTERNS); if (!p) return null; layer.pattern = p; }
   if (type === 'stamp') { const s = pick(raw.stamp, PAINT_STAMPS); if (!s) return null; layer.stamp = s; }
   if (type === 'text') { const t = sanitizeStampText(raw.text); if (!t) return null; layer.text = t; }
+  // lane/builder-bar: a tattoo names its design; it is in the skin and on the second chart, always
+  if (type === 'tattoo') { const a = pick(raw.art, TATTOO_ART); if (!a) return null; layer.art = a; layer.surface = 'skin'; layer.wrap = 2; delete layer.blend; }
   // phase 4c: a drawn stamp names one of the doc's marks (sanitizeCreatorDoc drops it when that mark is not there)
   if (type === 'mark') { const m = sanitizeId(raw.mark); if (!m) return null; layer.mark = m; }
   return layer;
@@ -219,7 +223,26 @@ export function sanitizeCreatorDoc(raw: unknown, maxChars: number = MAX_DOC_CHAR
   // 2026-10-07: hair extras (stored only when something is set, so an older doc sanitises to exactly what it was)
   const hair = sanitizeHairExtras(raw.hair);
   if (hair) doc.hair = hair;
+  // lane/builder-bar: the skin's own marks (stored only when something is set)
+  const skin = sanitizeSkin(raw.skin);
+  if (skin) doc.skin = skin;
+  const ears = sanitizeEars(raw.ears);
+  if (ears) doc.ears = ears;
+  const voice = sanitizeVoice(raw.voice);
+  if (voice) doc.voice = voice;
   return JSON.stringify(doc).length > maxChars ? null : doc;
+}
+
+/** The skin block (doc.ts CreatorSkin): amounts 0..1 to two decimals, zeros left out; known scars once each, in order; a scatter only with marks to scatter. */
+export function sanitizeSkin(raw: unknown): CreatorSkin | undefined {
+  if (!isObj(raw)) return undefined;
+  const out: CreatorSkin = {};
+  if (raw.tone === 2) out.tone = 2;
+  for (const k of SKIN_AMOUNTS) { const v = clampNum(raw[k], 0, 1, 0, 2); if (v > 0) out[k] = v; }
+  if (Array.isArray(raw.scars)) { const want = new Set(raw.scars.slice(0, 20)), scars = SKIN_SCARS.filter((s) => want.has(s)); if (scars.length) out.scars = scars; }
+  const seed = Math.round(clampNum(raw.seed, 0, 9, 0));
+  if (seed && (out.freckles || out.moles || out.patches || out.lines)) out.seed = seed;
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** The hair extras block (doc.ts CreatorHair, 2026-10-07). Every field optional and kept only when it means something: a
@@ -234,7 +257,9 @@ export function sanitizeHairExtras(raw: unknown): CreatorHair | undefined {
     out.colour2 = colour2;
     const tone = pick(raw.tone, HAIR_TONES);
     if (tone && tone !== HAIR_DEFAULTS.tone) out.tone = tone;
+    if (typeof raw.highlightPct === 'number' && Number.isFinite(raw.highlightPct)) out.highlightPct = clampNum(raw.highlightPct, 0, 1, 0.5, 2);
   }
+  if (raw.coachCoily === true) out.coachCoily = true;
   if (Array.isArray(raw.acc)) {
     const want = new Set(raw.acc.slice(0, HAIR_ACCS.length * 2).filter((a): a is string => typeof a === 'string'));
     const acc = HAIR_ACCS.filter((a) => want.has(a)).slice(0, MAX_HAIR_ACCS);
@@ -250,6 +275,7 @@ export function sanitizeHairExtras(raw: unknown): CreatorHair | undefined {
     const beardColour = sanitizeHex(raw.beardColour);
     if (beardColour) out.beardColour = beardColour;
   }
+  if (raw.picked === true) out.picked = true;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -331,7 +357,35 @@ export function sanitizeEyes(raw: unknown): CreatorEyes | undefined {
   if (pupilSize !== EYE_DEFAULTS.pupilSize) out.pupilSize = pupilSize;
   const glow = clampNum(raw.glow, EYE_RANGES.glow[0], EYE_RANGES.glow[1], 0, 2);
   if (glow > 0) out.glow = glow;
+  const left = sanitizePupil(raw.leftPupil);
+  if (left) out.leftPupil = left;
+  const right = sanitizePupil(raw.rightPupil);
+  if (right) out.rightPupil = right;
   return Object.keys(out).length ? out : undefined;
+}
+
+/** Quality Phase 2 builder tabs: one eye's pupil. Kept as written when it is a known shape or a size. */
+function sanitizePupil(raw: unknown): CreatorPupil | undefined {
+  if (!isObj(raw)) return undefined;
+  const out: CreatorPupil = {};
+  const pupil = pick(raw.pupil, PUPIL_SHAPES);
+  if (pupil) out.pupil = pupil;
+  if (typeof raw.pupilSize === 'number' && Number.isFinite(raw.pupilSize)) out.pupilSize = clampNum(raw.pupilSize, EYE_RANGES.pupilSize[0], EYE_RANGES.pupilSize[1], EYE_DEFAULTS.pupilSize, 2);
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Quality Phase 2 builder tabs: the ears' colour. */
+export function sanitizeEars(raw: unknown): CreatorEars | undefined {
+  if (!isObj(raw)) return undefined;
+  const colour = sanitizeHex(raw.colour);
+  return colour ? { colour } : undefined;
+}
+
+/** Quality Phase 2 builder tabs: the voice choice. */
+export function sanitizeVoice(raw: unknown): CreatorVoice | undefined {
+  if (!isObj(raw)) return undefined;
+  const choice = pick(raw.choice, VOICE_CHOICES);
+  return choice ? { choice } : undefined;
 }
 
 // ── slots (phase 4a: a slot is a whole character) ───────────────────────────────────────────────────────────────────

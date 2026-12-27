@@ -1,0 +1,38 @@
+{
+  "name": "blaze",
+  "role": "opponent",
+  "note": "Power guard, stocky.",
+  "sex": "man",
+  "age": 28,
+  "build": "strong",
+  "roots": {
+    "african": 10,
+    "european": 85,
+    "asian": 5
+  },
+  "skin": "fair",
+  "eyes": "green",
+  "expression": "friendly",
+  "face": {
+    "shape": "round",
+    "brows": "thick",
+    "brow_shape": "soft",
+    "cheeks": 2,
+    "nose_length": -1,
+    "nose_width": 1,
+    "lips": -1,
+    "jaw_width": 1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "auburn"
+  },
+  "kit": {
+    "number": 78,
+    "main": "#d63a3a",
+    "side": "#3a3d4a",
+    "trim": "white",
+    "shorts": "#3a3d4a"
+  },
+  "freckles": "few"
+}

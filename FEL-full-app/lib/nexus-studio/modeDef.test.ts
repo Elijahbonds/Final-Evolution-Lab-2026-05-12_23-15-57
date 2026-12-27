@@ -95,7 +95,7 @@ describe('sanitizeModeDef: untrusted → a mode', () => {
     expect(g.nodes[1].params).toEqual({ value: 'score', op: '>=', to: 10000 });
     expect(g.nodes[2].params).toEqual({ p: 1 });
     expect(g.nodes[3].params).toEqual({ points: 100 });
-    expect(JSON.stringify(m)).not.toMatch(/wallet|fetch|reward|xp/);
+    expect(JSON.stringify(m, (k, v) => (k === 'id' || k === 'venueId' ? undefined : v))).not.toMatch(/wallet|fetch|reward|xp/);   // ids are random letters: one can spell xp
     expect(describeRule(g)).toBe('when Target hit (pop), if Compare (score, >=, 10000) and Chance (1) → Add points (100)');
   });
 

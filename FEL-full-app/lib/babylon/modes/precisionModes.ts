@@ -1386,7 +1386,7 @@ export const DerbyMode: ModeDefinition = (() => {
           bat.rotationQuaternion = new Quaternion();
           // VIS-COURT: the barrel's end (the cylinder's +y is the barrel along the swing's line) carries the streak
           batTip = new TransformNode('derby_bat_tip', ctx.scene); batTip.parent = bat; batTip.position.set(0, BAT_LEN / 2, 0);
-          batTrail?.dispose(); batTrail = mountSwingTrail(ctx.scene, batTip, { color: '#fff4d0', width: 0.14, length: 20, alpha: 0.7, name: 'bat' });
+          batTrail?.dispose(); batTrail = mountSwingTrail(ctx.scene, batTip, { color: '#fff4d0', width: 0.018, length: 7, alpha: 0.45, name: 'bat' });   // (width is the tube's RADIUS: at 0.14 a 28 cm sheet covered the batter)
           batGlb?.dispose(); batGlb = dressBatGlb(ctx.scene, bat, BAT_LEN);
           // the shared placement (baseballBat.ts): both fists, the swing's authored line, the side latched off the shoulders
           batObs = placeTwoHandBat(ctx.scene, me.root, bones, bat, () => batSwingSec,

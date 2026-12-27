@@ -76,6 +76,14 @@ export const RUNWAY_TIPS: readonly string[] = [
   // dunk-next phase 1 (core/DunkBeats): the flight is a four-beat bar, and nothing on the runway said so
   'IN THE AIR — hit your tricks ON THE BEAT: tick · tick · tick · SLAM — all of them and the slam is a PERFECT FLIGHT',   // DUNK-NO-PRESS-MISS (c): the NOW! call is gone
 ];
+/** Knob `anim.wholeDunkOn`: 1 = the contest's between-the-legs is the owner's whole take, with the world slowed in the air. The owner said yes to the
+ *  between-the-legs (2026-12-25); it was held back because it also started every other two-foot dunk. It starts only this one now; he saw that on film and
+ *  said yes again (2026-12-26): 0 -> 1. (Here, not in WholeDunk.ts, so the controls sheet can read it without the 3D engine.) */
+export const WHOLE_DUNK_ON = 1;
+/** With it on, down + B in the last strides is the between-the-legs (it was the kick-up there): said on the run, standing, and on the controls sheet. */
+export const WHOLE_TEACH = 'B+DOWN on the last steps BETWEEN THE LEGS';
+export const WHOLE_TIP = 'D-PAD DOWN + B on the last steps — BETWEEN THE LEGS, off two feet (earlier on the run it is the KICK-UP)';
+export const WHOLE_SHEET_ROW = { input: 'D-PAD ▼ + B', action: 'LAST STEPS: BETWEEN THE LEGS' } as const;
 /** Standing still this long before the first tip, then a new tip every IDLE_TIP_EVERY_SEC. */
 export const IDLE_TIP_AFTER_SEC = 3, IDLE_TIP_EVERY_SEC = 3.5;
 /** The tip for a player who has stood on the runway `idleSec` seconds, or null before the first one is due. */

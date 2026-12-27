@@ -84,8 +84,16 @@ export const isSwingShape = (s: string): boolean => (SWING_SHAPES as readonly st
 
 /** APPEND ONLY. Phase 4c (2026-10-06) appended `mark`: a stamp the player drew (lib/creator/look/marks.ts), named by id
  *  from the doc's `marks`. */
-export const PAINT_TYPES = ['fill', 'pattern', 'stamp', 'text', 'mark'] as const;
+export const PAINT_TYPES = ['fill', 'pattern', 'stamp', 'text', 'mark', 'tattoo'] as const;
 export type PaintType = typeof PAINT_TYPES[number];
+
+/** lane/builder-bar (2026-12-25): the tattoo starter set, our own art drawn in code (lib/babylon/creator/paint/tattooArt.ts). APPEND ONLY. `sleeve…` and `band…` go
+ *  all the way round an arm, a leg or the neck; the rest are pieces, placed on a spot. */
+export const TATTOO_ART = [
+  'rose', 'roseStem', 'lotus', 'wave', 'peaks', 'compass', 'swallow', 'feather', 'moons', 'mandala', 'koi', 'hoopFire', 'crown', 'moth', 'arrow', 'storm',
+  'sleeveRose', 'sleeveWave', 'sleeveSky', 'sleeveGeo', 'sleeveFern', 'bandSolid', 'bandKnot', 'bandLeaf',
+] as const;
+export type TattooArt = typeof TATTOO_ART[number];
 
 /** Body regions (phase 3 derives each mask from the skin weights, not a hand-drawn map:
  *  lib/babylon/creator/paint/bodyChart.ts). APPEND ONLY. Phase 3 (2026-10-06) appended the second row: the neck, each
@@ -256,6 +264,8 @@ export interface PaintLayer {
   text?: string;
   /** type 'mark' only (phase 4c) — the id of one of the doc's `marks` (a player-drawn stamp) */
   mark?: string;
+  /** type 'tattoo' only (lane/builder-bar): the design; it is always in the skin, never on the clothes */
+  art?: TattooArt;
   at: PaintTransform;
   /** 1–3 colours: primary, secondary, accent (a fill uses the first) */
   colours: string[];
@@ -267,6 +277,9 @@ export interface PaintLayer {
   blend?: PaintBlend;
   hidden?: boolean;
   weight?: number;
+  /** lane/builder-bar (2026-12-25): the body chart this layer was placed on (lib/babylon/creator/paint/bodyChart.ts ChartWrap). Absent = the first, so every layer
+   *  saved before is drawn where it was; 2 = the one that follows the elbow and the limb's real girth. */
+  wrap?: 2;
 }
 
 export interface CreatorShape {
@@ -310,7 +323,25 @@ export interface CreatorEyes {
   pupil?: PupilShape;
   pupilSize?: number;
   glow?: number;
+  /** Quality Phase 2 builder tabs: the left eye's own pupil. Optional, so an older look stays valid. */
+  leftPupil?: CreatorPupil;
+  /** Quality Phase 2 builder tabs: the right eye's own pupil. Optional, so an older look stays valid. */
+  rightPupil?: CreatorPupil;
 }
+
+/** Quality Phase 2 builder tabs: one eye's pupil, apart from the other eye's. */
+export interface CreatorPupil {
+  pupil?: PupilShape;
+  pupilSize?: number;
+}
+
+/** Quality Phase 2 builder tabs: the ears' own colour. */
+export interface CreatorEars { colour?: string }
+
+/** Quality Phase 2 builder tabs: the voice choices a look can keep. */
+export const VOICE_CHOICES = ['low', 'warm', 'bright', 'light'] as const;
+export type VoiceChoice = typeof VOICE_CHOICES[number];
+export interface CreatorVoice { choice: VoiceChoice }
 
 // ── CODE-BUILT CLOTHES (phase 4e, 2026-10-06; owner: "You should be able to change their clothing too.") ─────────────
 //
@@ -484,6 +515,27 @@ export interface CreatorHair {
   beard?: BeardStyle;
   /** the beard's colour (the hair colour when absent); dropped without a beard */
   beardColour?: string;
+  /** lane/builder-bar (2026-12-25): the player picked the hair style every account is born with ('Fade'). Absent beside that style: nobody picked one,
+   *  and a body made with hair of its own keeps it. Written by hair.pickHair only. */
+  picked?: true;
+  /** Quality Phase 2 builder tabs: how much of colour2 shows, 0..1 (0.5 is the tone's own amount); dropped without a colour2 */
+  highlightPct?: number;
+  /** Quality Phase 2 face morphs: the coach hairstyle (CoachHair_coily) is worn; read only while ui.closetFaceMorphs is on */
+  coachCoily?: true;
+}
+
+/** THE SKIN'S OWN MARKS (lane/builder-bar, 2026-12-25): optional, stored only when something is set, every amount 0..1. No picture: a few numbers,
+ *  drawn into the skin under the paint and the tattoos (lib/babylon/creator/paint/skinMarks.ts). Scars: APPEND ONLY. */
+export const SKIN_SCARS = ['brow', 'cheek', 'forehead', 'chin', 'lip'] as const;
+export type SkinScar = typeof SKIN_SCARS[number];
+export const SKIN_AMOUNTS = ['freckles', 'moles', 'patches', 'lines', 'stubble', 'flush'] as const;
+export type SkinAmount = typeof SKIN_AMOUNTS[number];
+export interface CreatorSkin extends Partial<Record<SkinAmount, number>> {
+  /** 2 = the skin map is matched to the picked tone exactly, undertone and all. Absent: the match every look saved before this has. */
+  tone?: 2;
+  scars?: SkinScar[];
+  /** another scatter of the same marks (1..9) */
+  seed?: number;
 }
 
 export interface CreatorDoc {
@@ -501,6 +553,12 @@ export interface CreatorDoc {
   clothes?: CreatorCloth[];
   /** Hair extras (2026-10-07): a second colour, accessories, a beard; stored only when something is set. */
   hair?: CreatorHair;
+  /** lane/builder-bar (2026-12-25): what lives in the skin (freckles, moles, vitiligo, lines, stubble, scars, a flush) */
+  skin?: CreatorSkin;
+  /** Quality Phase 2 builder tabs: the ears' colour; stored only when set. */
+  ears?: CreatorEars;
+  /** Quality Phase 2 builder tabs: the voice choice; stored only when set. */
+  voice?: CreatorVoice;
 }
 
 /** One saved character, v1 (phase 1): `label` through the jersey name rule, `doc` a full CreatorDoc. Still accepted by
@@ -556,7 +614,8 @@ export function isEmptyCreatorDoc(d: CreatorDoc): boolean {
     && !Object.keys(d.shape.face).length && !Object.keys(d.shape.body).length && !Object.keys(d.shape.girth ?? {}).length
     && !d.flags.suit
     && !Object.keys(d.flags.hide ?? {}).length && !Object.keys(d.eyes ?? {}).length && !d.clothes?.length
-    && !Object.keys(d.hair ?? {}).length;
+    && !Object.keys(d.hair ?? {}).length && !Object.keys(d.skin ?? {}).length
+    && !Object.keys(d.ears ?? {}).length && !d.voice;
 }
 
 /** What the doc hides, resolved: `head` takes the ears, the eyes and the hair with it. */

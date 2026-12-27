@@ -3,11 +3,14 @@
 // cycle. Modes spawning a BARE hero (no tint/skinTone chosen) get the player's
 // saved look applied automatically; explicit colors always win (rivals/NPCs).
 
-import { applyHairStyle, applyCoachHairHide } from './hairStyles';
+import { applyHairStyle, applyCoachHairHide, applyKitCoachHair } from './hairStyles';
+import { silhouetteFactorFor, silhouetteStandardFrame, type SilhouetteStamp } from './heightSilhouette';
+import { heightSilhouetteOn } from './heightSilhouetteSwitch';
 import { demoModelFlagsFrom, setDemoModelFlags } from './demoModels';
 import { applyKit, type Wardrobe } from './kit';
 import { reportDiag } from './diag';
 import { applyFaceMorphs, resolveFaceWeightMap } from './faceMorphs';
+import { styleBrowPreset } from './heroBrows';
 import { Color3, DynamicTexture, MeshBuilder, PBRMaterial, StandardMaterial, Texture, Vector3 } from '@babylonjs/core';
 import { SKIN_DETAIL_NORMAL, SKIN_LIBRARY, type SkinEntry } from './skinLibrary';
 import { phoneSkin2048On, phoneSkinAlbedo } from './phoneSkinMap';   // lane/phone-skin2048
@@ -104,6 +107,12 @@ export interface PlayerIdentity {
   /** IMPROVE (2026-10-06), CREATOR-PLAN phase 4a: true when the look came from the DEVICE copy (a lookLocal player, under
    *  TEEN_DEVICE_LOOK_EVERYWHERE), so the race's own overlay (raceLook.ts) knows it is already applied. */
   lookFromDevice?: boolean;
+  /** lane/hero-closet: true when a signed-in player's saved look could NOT be read (the closet or the body read failed), so what stands here
+   *  is the default and not their choice. Nothing may be decided from it (heroOneWho.ts). Never set for a guest. */
+  unread?: true;
+  /** lane/hero-closet: the height and build the account set in the Athlete Creator, whatever slot is active. A preview of another slot needs it to
+   *  give the answer the match will (a slot without a frame of its own plays this one). */
+  accountFrame?: { heightScale: number; buildScale: number } | null;
 }
 export interface EquippedCard { id: string; name: string; accent: string; mode: string }
 
@@ -150,7 +159,7 @@ export async function resolveIdentity(force = false): Promise<PlayerIdentity> {
 }
 
 /** What /api/v1/hero-body answers. */
-export interface HeroBodyAnswer { body?: HeroBodyKind; frame?: Record<string, unknown> | null; palette?: PaletteOverrides | null; scanOwned?: boolean; demo?: unknown }
+export interface HeroBodyAnswer { body?: HeroBodyKind; guest?: boolean; frame?: Record<string, unknown> | null; palette?: PaletteOverrides | null; scanOwned?: boolean; demo?: unknown }
 
 /**
  * The identity from the two answers (pure: resolveIdentity's fetches feed it; tests drive it directly).
@@ -214,6 +223,8 @@ export function identityFrom(closet: any, heroBody: HeroBodyAnswer | null, local
   const wornParts = wornPartsForEquipped(equipped);
   const id: PlayerIdentity = { proportions, face, palette, jersey, wardrobe, custom: Boolean(closet?.look) || Boolean(frame), body, card, lookLocal: closet?.lookLocal === true, creator, accessories, wornParts };
   if (device) id.lookFromDevice = true;
+  if (heroBody?.frame) id.accountFrame = proportionsFromFrame(heroBody.frame);
+  if (!heroBody || (heroBody.guest === false && !closet?.look)) id.unread = true;
   return id;
 }
 /** The identity resolved so far this session (null before the first spawn asked) — a synchronous read for the ring / icon. */
@@ -276,9 +287,27 @@ const REACH_JOINTS = ['LeftForeArm', 'LeftHand', 'RightForeArm', 'RightHand'];
 export interface ProportionScales { heightScale?: number; buildScale?: number; reachScale?: number }
 
 export function applyProportions(spawn: Pick<SpawnedCharacter, 'root' | 'skeleton'>, p: ProportionScales, base?: Vector3): void {
-  const { heightScale: h, buildScale: b } = playScales(p);   // the cosmetic clamp; reach is never read
+  const scales = playScales(p);   // the cosmetic clamp; reach is never read
+  const b = scales.buildScale;
   const s0 = base ?? spawn.root.scaling.clone();
-  spawn.root.scaling.set(s0.x * h * b, s0.y * h, s0.z * h * b);
+  // Quality Phase 2 height silhouette: the spawn folded a standing-height factor into the root. Take it out of the base and put
+  // back the factor this scene should carry now (1 when the switch is off or the frame is ranked / standard).
+  const sil = (spawn.root.metadata as { felSilhouette?: SilhouetteStamp } | null)?.felSilhouette;
+  const standard = !!sil && silhouetteStandardFrame(spawn.root);
+  const h = sil && standard && heightSilhouetteOn() ? 1 : scales.heightScale;
+  if (sil) {
+    const now = silhouetteFactorFor(spawn.root);
+    const k = now / (sil.folded || 1);
+    spawn.root.scaling.set(s0.x * k * h * b, s0.y * k * h, s0.z * k * h * b);
+    // The base carries `sil.folded`. After this call the root carries `now`, so a later call without a base must not fold it twice.
+    if (base) {
+      // base is the spawn's own scale, which carries sil.folded. Leave sil.folded as the spawn's factor.
+    } else {
+      sil.folded = now;
+    }
+  } else {
+    spawn.root.scaling.set(s0.x * h * b, s0.y * h, s0.z * h * b);
+  }
   recordPlayScale(spawn.root, { heightScale: h, buildScale: b });
   for (const name of REACH_JOINTS) {
     const n = boneNode(spawn.skeleton, name); if (!n) continue;
@@ -304,7 +333,7 @@ export function applyIdentity(
   // 2) Face — skin tone on skin materials (the model has no blendshapes today;
   //    the flat FaceConfig preset variety is handled by the Closet preview rig).
   // IMPROVE (2026-10-06), research item 4: the body's sex picks the skin map family (the female body wore male maps).
-  applySkinTone(spawn, id.face.skinTone, id.body === 'kit-female' ? 'female' : 'male');
+  applySkinTone(spawn, id.face.skinTone, id.body === 'kit-female' ? 'female' : 'male', id.creator?.skin?.tone === 2);
   applyHair(spawn, id.face.hairColor, id.face.hairStyle === 'Bald');
   // CREATOR-PLAN phase 4a (hide, tool #4): a doc that hides the hair (or the whole head) shows no hair node at all
   const hidden = hiddenParts(id.creator);
@@ -322,6 +351,7 @@ export function applyIdentity(
     faceShape: id.face.faceShape, brows: id.face.brows, eyeShape: id.face.eyeShape, mouth: id.face.mouth, nose: id.face.nose,
     sliders: { ...(id.face.sliders ?? {}), ...(doc?.shape.face ?? {}) } as never,
   }));
+  styleBrowPreset(spawn.meshes, id.face.brows);
   // CREATOR-PLAN phase 4a (tool #3): eye colour is honest now — the eyeballs wear a code-drawn texture (the base's eye
   // colour, the doc's sclera / iris size / pupil / glow), or are hidden. (This line used to tint an `iris` material the
   // kit never had.)
@@ -336,6 +366,8 @@ export function applyIdentity(
   // DEMO-MODELS-1: the coach body's own hair node (CoachHair_*, which applyHairStyle never matches) takes the same hide paths: Bald,
   // a doc that hides the hair or the head, a raised hood or a helmet. A no-op on every body without one.
   applyCoachHairHide(spawn.meshes, id.face.hairStyle === 'Bald' || hidden.hair || hidden.head || cover === 'hide');
+  // Quality Phase 2 face morphs: the coach hairstyle the player chose in the builder, on a kit body's face-morph copy.
+  applyKitCoachHair(spawn.meshes, doc?.hair?.coachCoily === true, id.face.hairStyle === 'Bald' || hidden.hair || hidden.head || cover === 'hide');
   watchReadiness(spawn);
   if (parts === 'body') return;
   // 3) Wardrobe palette — jersey/shorts/shoes tints by mesh/material slot name. The doc's colours win (a no-op when
@@ -458,6 +490,12 @@ function attachJerseyPlate(spawn: SpawnedCharacter, jersey: JerseyConfig, accent
   spawn.meshes.push(plate);
 }
 
+/** lane/builder-bar: a jersey of its own on a finished body (finishedPack.ts) takes its colour and the number plate as it does on today's body. `meshes`: that jersey alone. */
+export function dressPackTop(spawn: SpawnedCharacter, id: Pick<PlayerIdentity, 'jersey'>, jersey: string, accent: string): void {
+  tintSlot(spawn, ['jersey', 'top', 'shirt', 'tee'], jersey);
+  if (id.jersey && (id.jersey.name || id.jersey.number > 0)) attachJerseyPlate(spawn, id.jersey, accent); else removeJerseyPlate(spawn);
+}
+
 function matColor(m: TintMat): Color3 | undefined {
   return m.albedoColor ?? m.diffuseColor;
 }
@@ -507,7 +545,7 @@ function tintedFor(spawn: { root?: SpawnedCharacter['root'] }, src: TintMat, slo
   return mat;
 }
 
-function applySkinTone(spawn: SpawnedCharacter, hex: string, sex: 'male' | 'female' = 'male'): void {
+function applySkinTone(spawn: SpawnedCharacter, hex: string, sex: 'male' | 'female' = 'male', matched = false): void {
   const tone = Color3.FromHexString(hex);
   for (const mesh of spawn.meshes) {
     const cur = mesh.material as TintMat | null;
@@ -535,7 +573,7 @@ function applySkinTone(spawn: SpawnedCharacter, hex: string, sex: 'male' | 'fema
     // photographed maps (the import marks its skin material; the forge hero's
     // own UVs would scramble them). Everything else keeps the flat tint.
     const extras = (clone.metadata as { gltf?: { extras?: { felSkinUV?: string } } } | undefined)?.gltf?.extras;
-    if (clone instanceof PBRMaterial && named && extras?.felSkinUV === 'makehuman') applySkinMap(clone, tone, mesh.getScene(), sex);
+    if (clone instanceof PBRMaterial && named && extras?.felSkinUV === 'makehuman') applySkinMap(clone, tone, mesh.getScene(), sex, matched);
     else matColor(clone)?.copyFrom(tone);
   }
 }
@@ -561,7 +599,7 @@ export function skinMapUrl(url: string, tier: QualityTier): string {
   return url.replace(/\.jpg$/, '-1024.jpg');
 }
 const skinTexCache = new WeakMap<object, Map<string, Texture>>();
-function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMaterial['getScene']>, sex: 'male' | 'female'): void {
+function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMaterial['getScene']>, sex: 'male' | 'female', matched = false): void {
   const entry = skinFor(tone, sex);
   if (!entry) { mat.albedoColor.copyFrom(tone); return; }
   let cache = skinTexCache.get(scene); if (!cache) { cache = new Map(); skinTexCache.set(scene, cache); }
@@ -585,7 +623,10 @@ function applySkinMap(mat: PBRMaterial, tone: Color3, scene: ReturnType<PBRMater
       : tex(entry.albedo);
     const [mr, mg, mb] = entry.meanRGB.map((v) => Math.max(8, v) / 255);
     const clamp = (v: number) => Math.min(1.25, Math.max(0.35, v));   // past 1.25 the map washes out; the light family already sits near the swatch
-    mat.albedoColor = new Color3(clamp(tone.r / mr), clamp(tone.g / mg), clamp(tone.b / mb));
+    // lane/builder-bar (doc.skin.tone 2): the map is linear light and the tone a screen colour, so the ratio is taken in light: the skin's mean is then the tone
+    // that was picked, undertone and all, where the first match pulls every tone toward the map's own (kept for every look saved with it)
+    const true2 = (t: number, m: number) => Math.min(1.7, Math.max(0.03, Math.pow(Math.max(0.01, t) / m, 2.2)));
+    mat.albedoColor = matched ? new Color3(true2(tone.r, mr), true2(tone.g, mg), true2(tone.b, mb)) : new Color3(clamp(tone.r / mr), clamp(tone.g / mg), clamp(tone.b / mb));
   }
   // photographed detail normal in place of the procedural pores (same UV layout on every MakeHuman skin)
   const n = tex(SKIN_DETAIL_NORMAL);

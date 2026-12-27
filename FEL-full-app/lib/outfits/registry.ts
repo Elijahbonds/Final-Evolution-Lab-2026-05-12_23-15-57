@@ -20,6 +20,7 @@
 // fighter "First Form", streetwear "After Hours". The two left (the starter kit and hero-one) are still invented and marked
 // [PLACEHOLDER]; the owner names them (docs/OUTFITS.md §6).
 // COLOURS, FITS, TRIM WIDTHS: all NEW and UNSEEN by the owner (2026-12-26).
+import { HERO_ONE_MOBILE_URL, HERO_ONE_URL } from '../babylon/core/playerBody';
 import type { OutfitDef, OutfitFamily, OutfitTrim } from './types';
 
 const TRIM_EDGE: OutfitTrim = { id: 'edge', label: 'Edged', tone: {} };
@@ -150,7 +151,7 @@ export const OUTFITS: readonly OutfitDef[] = [
     // the file). A whole character, so wearing it swaps the body; it stays behind art.heroOne (0) and in 1v1 until the owner's look.
     id: 'hero_one', code: 'h1', family: 'athletic', name: '[PLACEHOLDER] Tailored Game Day', source: 'tailored', offered: false,
     blurb: 'The first finished player: jersey, shorts, socks and shoes cut and draped as one.',
-    fits: { male: { kind: 'finished', url: '/models/players/hero-one/hero-one.glb', mobileUrl: '/models/players/hero-one/hero-one.mobile.glb',
+    fits: { male: { kind: 'finished', url: HERO_ONE_URL, mobileUrl: HERO_ONE_MOBILE_URL,
       // no channel can be changed yet: its print (the number, the lettering, the side panels) is baked into one base-colour map, so a
       // tint would dye the lettering too. It needs the colour-mask map docs/OUTFITS.md §5 asks of every new set, from build.py.
       tint: {}, modes: ['onevone'], knob: 'art.heroOne' }, female: null },

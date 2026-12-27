@@ -1,0 +1,37 @@
+{
+  "name": "halo",
+  "role": "opponent",
+  "note": "Point guard, ponytail.",
+  "sex": "woman",
+  "age": 22,
+  "build": "athletic",
+  "roots": {
+    "african": 5,
+    "european": 85,
+    "asian": 10
+  },
+  "skin": "fair",
+  "eyes": "blue",
+  "expression": "friendly",
+  "face": {
+    "shape": "heart",
+    "brows": "natural",
+    "brow_shape": "arched",
+    "nose_width": -2,
+    "eye_size": 2,
+    "mouth_width": 2,
+    "cheekbones": 1,
+    "lips": -1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "blonde"
+  },
+  "kit": {
+    "number": 62,
+    "main": "#1db3bd",
+    "side": "#14213d",
+    "trim": "#14213d",
+    "shorts": "#14213d"
+  }
+}

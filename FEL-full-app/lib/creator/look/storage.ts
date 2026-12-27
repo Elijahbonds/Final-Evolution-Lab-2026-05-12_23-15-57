@@ -26,8 +26,9 @@
 import type { LookHold } from '../lookPrivacy';
 import type { FaceConfig } from '../../closet/wearable-catalog';
 import { filterEquipped } from '../../closet/ownership';
-import { MAX_FACE_CHARS, isEmptyCreatorDoc, type CreatorDoc, type CreatorSlotV2 } from './doc';
+import { MAX_FACE_CHARS, emptyCreatorDoc, isEmptyCreatorDoc, type CreatorDoc, type CreatorSlotV2 } from './doc';
 import { sanitizeCreatorDoc, sanitizeCreatorSlots, sanitizeLookBase, sanitizeSlotEquipped } from './sanitize';
+import { BORN_STYLE, pickedOver } from './hair';
 import { materialisedFields } from './slots';
 import { sanitizeFaceSliders } from '../../closet/wearable-catalog';
 
@@ -38,7 +39,7 @@ export interface HoldContext {
   /** the account's inventory as the server reads it: every slot's `equipped` is filtered through it (absent: dropped) */
   owned?: ReadonlySet<string>;
   /** the Athlete Creator's Finalize: the face (already held) and worn items it is writing, folded into the active slot */
-  fold?: { face: FaceConfig; equipped?: Record<string, string | null> };
+  fold?: { face: FaceConfig; equipped?: Record<string, string | null>; /** the player picked this hair style there, though it may be the one already saved */ picked?: boolean };
   /** tests: the cap */
   maxChars?: number;
 }
@@ -49,7 +50,9 @@ const has = (o: unknown, k: string): boolean => !!o && typeof o === 'object' && 
 const field = (o: unknown, k: string): unknown => (has(o, k) ? (o as Record<string, unknown>)[k] : undefined);
 
 function withoutShape(d: CreatorDoc): CreatorDoc {
-  return { ...d, shape: { face: {}, body: {} } };
+  // lane/builder-bar: the skin's marks (scars, vitiligo, lines) describe a body as the shape numbers do, so they follow the same opt-in
+  const { skin, ...rest } = d;
+  return { ...rest, shape: { face: {}, body: {} }, ...(skin?.tone ? { skin: { tone: skin.tone } } : {}) };
 }
 
 /**
@@ -66,6 +69,8 @@ export function holdCreator(
   const slotSrcFace = slotsPosted ? posted : previous;
   const out: CreatorFaceFields & Partial<FaceConfig> = {};
   let doc = sanitizeCreatorDoc(src('creator'));
+  const folded = ctx.fold?.face.hairStyle, styleOf = (f: unknown): string | undefined => { const s = field(f, 'hairStyle'); return typeof s === 'string' ? s : undefined; };
+  if (folded && (previous || ctx.fold?.picked)) doc = pickedOver(doc ?? emptyCreatorDoc(), styleOf(previous), folded, ctx.fold?.picked);
   if (doc && !hold.uploadNumbers) doc = withoutShape(doc);
   if (doc && !isEmptyCreatorDoc(doc)) out.creator = doc;
   let slots = sanitizeCreatorSlots(src('creatorSlots'), { face: slotSrcFace });
@@ -76,7 +81,7 @@ export function holdCreator(
   if (!slotsPosted && active && ctx.fold) {
     slots = slots.map((s) => {
       if (s.id !== active) return s;
-      const next: CreatorSlotV2 = { ...s, base: sanitizeLookBase(ctx.fold!.face) };
+      const next: CreatorSlotV2 = { ...s, base: sanitizeLookBase(ctx.fold!.face), doc: pickedOver(s.doc, s.base.hairStyle, folded ?? BORN_STYLE, ctx.fold?.picked) };
       const sl = sanitizeFaceSliders(ctx.fold!.face.sliders);
       if (sl) next.sliders = sl; else delete next.sliders;
       const eq = sanitizeSlotEquipped(ctx.fold!.equipped);

@@ -5,6 +5,10 @@
 // is a move that is not in the game, so the hold-run hint is built from RUNWAY_TRICKS itself and these tests are the
 // thing that fails when a trick is added without a name to teach it by.
 import { describe, expect, it } from 'vitest';
+import { buttonMap } from '../../creator/cardSlot';
+import { touchHint } from '../ui/hudHints';
+import { PANEL_MAX_CHARS } from '../ui/panelLines';
+import { WHOLE_DUNK_ON, WHOLE_SHEET_ROW, WHOLE_TEACH, WHOLE_TIP } from './DunkAssist';
 import { RUNWAY_TRICKS, runwayTeachLine, RUN_COMMIT_TEACH, STANDING_ONLY } from './DunkSystem';
 
 const running = { distToLine: 8, speed: 6, ballThrown: false };
@@ -37,6 +41,18 @@ describe('the runway teaching line', () => {
 
   it('a lob in the air owns the line — catching it is the only thing that matters now', () => {
     expect(runwayTeachLine({ ...running, ballThrown: true })).toContain('CATCH IT');
+  });
+});
+
+describe('lane/motion-dunks: the between-the-legs called on the last steps', () => {
+  it('is said on the run, standing and on the controls sheet, and only while its switch is on', () => {
+    const line = runwayTeachLine({ ...running, also: WHOLE_TEACH });
+    expect(line).toContain('B+DOWN on the last steps BETWEEN THE LEGS'); expect(line).toContain('B KICK-UP'); expect(line).toContain('release to jump');
+    expect(runwayTeachLine(running)).not.toContain('BETWEEN THE LEGS');
+    expect(WHOLE_TIP).toMatch(/last steps.*BETWEEN THE LEGS.*KICK-UP/);
+    expect(buttonMap('dunk').some((r) => r.action === WHOLE_SHEET_ROW.action)).toBe(WHOLE_DUNK_ON >= 1);
+    expect(`${WHOLE_SHEET_ROW.input} ${WHOLE_SHEET_ROW.action}`.length).toBeLessThanOrEqual(PANEL_MAX_CHARS);
+    for (const t of [WHOLE_TIP, `HOLD to run · ${WHOLE_TEACH}`]) expect(touchHint(t, 'dunk')).not.toMatch(/D-PAD|\bB\b/);
   });
 });
 

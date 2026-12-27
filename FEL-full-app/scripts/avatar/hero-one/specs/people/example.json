@@ -1,0 +1,22 @@
+{
+  "name": "example",
+  "note": "The worked example of docs/MAKE-A-CHARACTER.md. Not in the game.",
+  "sex": "man",
+  "build": "strong",
+  "roots": { "african": 20, "european": 55, "asian": 25 },
+  "skin": "olive",
+  "eyes": "hazel",
+  "expression": "friendly",
+  "face": {
+    "shape": "long",
+    "brows": "natural",
+    "jaw_width": 1,
+    "cheekbones": 2,
+    "nose_width": -1,
+    "nose_bridge": 2,
+    "lips": 1
+  },
+  "hair": { "style": "short curls", "colour": "dark brown", "fade": "low" },
+  "beard": "light stubble",
+  "kit": { "number": 27, "main": "navy", "side": "sky", "trim": "gold", "fit": "regular" }
+}

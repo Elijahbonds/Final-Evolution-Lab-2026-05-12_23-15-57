@@ -1,3 +1,4 @@
+import { resolveThreePointShot } from './threePointSkillShot';
 // ThreePointMode — Babylon 9 Three-Point Shootout.
 //
 // Ported from the react-three-fiber implementation (components/games/
@@ -40,7 +41,7 @@ import { readDisplaySetting, displayBanner } from '@/lib/controller-link/tvMode'
 import { Color3, MeshBuilder, StandardMaterial, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, InstancedMesh, Material, Mesh, Observer, ParticleSystem, Scene, TransformNode } from '@babylonjs/core';
 import { EffectsKit, applyTrail, type TrailLevel } from '../visual/EffectsKit';   // suite pass: the net's answer and the hot hand's trail (the dunk contest's)
-import { attachBallToHand, palmOffsetOf, releaseBall } from '../anim/ballRig';
+import { attachBallToHand, palmOffsetOf, polishDribbleHand, releaseBall } from '../anim/ballRig';
 import { rightHandHoops, rightHandBall, hoopsHand } from '../anim/hoopsHand';   // HOOPS MOTION phase 3: right-handed on screen
 import { rightHandDunks } from '../anim/dunkHand';                             // …the dunk family too (the make's celebration is a dunk_ clip)
 import { mountBallCarry, type BallCarry } from '../anim/ballCarry';            // HOOPS MOTION phase 3: the jog's hold is the shared carry's
@@ -904,11 +905,13 @@ function applyShotOutcome(ctx: ModeContext, quality: ShotQuality, power?: number
   // THE RIM DECIDES (Phase 7): the grade sets the make RATE (SHOT_QUALITY_PCT — the SAME table 1v1 / 3v3 shoot
   // by), a power-ring tilt only sweetens a 'good' release; the ring's geometry decides this shot, and its dwell is
   // planned from the same error, so what you see on the iron is what the scoreboard says.
-  const pct3 = Math.min(0.97, SHOT_QUALITY_PCT[quality] + (quality === 'good' ? powerBonus : 0));
   const q01 = perfect ? 0.95 : Math.max(0.15, 1 - err / Math.PI);
   const bias = { short: shotErr < 0 ? 0.8 : -0.8 };
   const toShooter3 = player!.root.position.subtract(RIM); toShooter3.y = 0;
-  const verdict3: RimVerdict = rimDecides(RIM, toShooter3, pct3, q01, bias);
+  const resolved3 = resolveThreePointShot({
+          rim: RIM, toShooter: toShooter3, quality, offsetSec: shotMeter.offsetSec, greenHalfSec: shotMeter.greenHalfSec, q01, bias, powerBonus });
+  const pct3 = resolved3.pct3;
+  const verdict3: RimVerdict = resolved3.verdict;
   const made = verdict3.made;
   console.info(`[3PT-RIM] ring ${made ? 'YES' : 'no'} radial ${verdict3.radial.toFixed(3)} m at pct ${pct3.toFixed(2)}`);
 
@@ -1649,7 +1652,7 @@ export const ThreePointMode: ModeDefinition = {
     carry?.dispose();
     carry = mountBallCarry({ scene: ctx.scene, ball, root: player.root, skeleton: player.skeleton, hoops: true });   // after the posture layer: the hold solves off the posed chest
     layers.mountHinge();
-    polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => (carry?.active ? carry.handBone : null) });   // lane/anim-polish: the shooter's planted feet and his hands on the ball (drawn only); his eyes stay the posture's (the iron)
+    polish?.dispose(); polish = mountAnimPolish({ scene: ctx.scene, skeleton: player.skeleton, root: player.root, ball, tag: 'me', role: () => 'carrier', onBall: () => true, dribbleHand: () => (player ? polishDribbleHand(player.skeleton, carry?.active ? carry.handBone : null) : null) });   // lane/anim-polish: the shooter's planted feet and his hands on the ball (drawn only); his eyes stay the posture's (the iron)
     shotWin = 'none'; releaseIn = -1;
     if (process.env.NODE_ENV === 'development') { const dev = (window as unknown as { __FEL_DEV__?: { hoopsPosture?: unknown } }).__FEL_DEV__; if (dev) dev.hoopsPosture = { me: () => posture?.layer.get() ?? null, bio: () => ({ me: { ...bio } }) }; }
     // The objective is the RIM, not the ball. The 'hoops' preset frames hero and

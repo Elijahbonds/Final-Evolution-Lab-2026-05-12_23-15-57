@@ -513,6 +513,13 @@ yet.
   rig; none with the planter off). Aero now marks its pilot seated. 0 = the mark is ignored, exactly the old layer. Feel-check: Aero
   Aces, watch the pilot's knees through a loop.
 
+- Same group (`anim/footUndo.ts`, lane/foot-base, 2026-12-26), **NEW (on / off, no tuned number)**: `anim.footUndo` 1. A leg layer's
+  turn of the foot lasts one frame. footGlide, the crossover dip and the protect sink turn each ankle back so the foot stays flat, from
+  whatever is on the bone; no hoops clip measured moves the feet itself, so that was their own last turn and the turns piled up: in 1v1
+  and 3v3 the soles ended up facing the camera (ankles up to 180 degrees over; on the bench 6 of 6 clips, now 0 of 6). 0 = the old
+  behaviour. A body with only the posture layer on its feet (karate, the sprints, dance) is unchanged. Feel-check: 1v1, stand and dribble
+  for ten seconds, watch the shoes. Since lane/hand-base the same switch covers the hands: the crouch layers turned them the same way.
+
 **assumption:** the bounds (0 to 0.4 s) are safe, not tuned. A ranked, staked or head-to-head run reads the defaults.
 
 ## Owner calls, 2026-11-10 (delegated: "handle those 5 open calls"; lane/owner-calls-1110)
@@ -6687,6 +6694,9 @@ Chapter 1 only case against the knob-off index and map). Also fixed then: finish
 session (`StorySession.advance`, called when the end card is dismissed); before, Chapter 2 began only after a reload. The rig rows
 above are from 2026-12-18 and were not re-run on 2026-12-25: nothing drawn was changed, only words, names and the knob's default.
 
+**The launch card said the same on 2026-12-25** ("Switch it on now"). `shown.test.ts` plays Chapter 2 to its end and no line, choice, name, objective or end card shows a tag
+or a note to the owner. The once-per-account chapter pay (rw2) pays it wherever `ADVENTURE_CHAPTER_PAY_ENABLED` is set.
+
 Flags:
 - No tuned feel number changed. Every number added (storm radius 7–30 m, the light gains and decays, the 2.2 m wall, the shadow's 9 s
   clock, 55% and 4.5 m ceiling, `FAR_WORLD_M` 200 m) is new and [TUNE].
@@ -8653,14 +8663,338 @@ nothing: the same light and the same image light, both at a higher strength.
 
 | knob | ships | what it does |
 |---|---|---|
-| `art.heroOne` | 0 | 1 = the 1v1 player is one finished character: clothes modelled in, on the same 22 joints and the same moves. 0 = as before: none of it loads |
+| `art.heroOne` | 0 | 1 = the 1v1 player is one finished character: clothes modelled in, on the same 22 joints and the same moves. 0 = as before: none of it loads. **2** (lane/hero-closet) = the same, only for a player whose whole look shows on it, wearing that look, in every place checked with it (today: 1v1, the profile, the Closet, the Creator and the workouts); everybody else keeps today's player. **3** = the same, and also in the places still being checked (the other hoops modes, the hub, the Coast, the motion lessons) |
 
 Owner, 2026-12-24: "Yes" to building ONE player first, with nothing live changed until he approves it. It reaches the player's own body in
 1v1 only: not the rival, not the rewind copy, no other mode. It is read when the body spawns, so it needs a new match, or `?art.heroOne=1`
 on a page load. While it is on the Closet does not dress the player; what the player owns is untouched and is back at 0.
 If the file cannot be loaded, the player gets today's body.
 
+**At 2** the body wears the player's skin tone, eyes, hair, kit colours, number and name. A guest or an account that never changed anything gets
+it as made. Anyone with something it cannot show (a bought or earned garment, Creator work, a woman's body, another height or build) plays
+as today, and the console says why (`[FEL-HERO]`). The full list is `docs/HERO-CLOSET.md`.
+
 Built by `scripts/avatar/hero-one/build.py` with no hand steps; sources and licences are in `public/models/players/hero-one/CREDITS.md`.
+
+## Finished players: the woman, and soft skin edges (lane/cast-one, 2026-12-25)
+
+| Knob | Default | What it does |
+|---|---|---|
+| `art.castOne` | 0 | 1 = the 1v1 player is the finished woman, a preview. 0 = as before: none of it loads |
+| `art.skinEdge` | 1 | Finished players only: soft, warmer light where skin turns out of the light. 0 = a hard edge |
+
+Both do nothing while `art.heroOne` and `art.castOne` are 0. Read when the body spawns: start a new match, or open the page with `?art.castOne=1`.
+How these characters are made and scored: `docs/CAST-ONE.md`. How to make another: `docs/MAKE-A-CHARACTER.md`.
+
+## motion-bar: how the players move (group "Anim · hoops", lane/motion-bar, 2026-12-24)
+
+| knob | ships | what it does |
+|---|---|---|
+| `anim.captureMovesOn` | 0 | Your own captured moves instead of today's clip of the same move: 0 = none, 1 = the ones you passed, 2 = the ones on trial too (the dunk's last step, slam and landing, and the 360). Read when a game starts |
+| `anim.polishCarryOn` | 0 | 1 = a bone that would jump in one frame goes on at the speed it had and gives the jump back over about a sixth of a second, in place of being held to a set pace; the arm that catches the ball comes back smoothly with the ball in its hand. The clips keep their own clock, so no press is answered later |
+| `anim.cleanClipsOn` | 0 | 1 = the clips cleaned in Blender play instead of today's, under the same names and lengths (some moves have two to four versions that take turns, and in 3v3 the man who passes throws it): feet on the floor instead of through it, no one-frame jumps, elbows that do not fold through the arm, the spine and shoulder blades sharing a turn. Read when a body spawns. Every mode except the Physics Arena |
+
+No speed, distance, timing window or hitbox changes with any of them. What was measured: `docs/MOTION-BAR.md`. Adding a move: `docs/CAPTURE-A-MOVE.md`.
+
+## muscle-view: the library's Muscles tab, moving (group "Art · players", lane/muscle-view, 2026-12-24)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `art.muscleLayer` | 0 | 1 = the Muscles tab plays the exercise, the skin fades to the muscles, and they light with the rep; slow motion, pause, front and back. 0 = as before: a coloured body standing still, and nothing of the layer loads |
+
+It is read when an exercise opens (or `?art.muscleLayer=1` on a page load). Bodies with a muscle layer: the kit man, the kit woman and the
+finished 1v1 player. Any other body (the 3D scan) keeps the coloured view. Three exercises have checked timing: a squat, a hinge, a push-up;
+on every other loop the muscles are lit evenly. `docs/MUSCLE-VIEW.md` has the rest.
+
+## motion-dunks: one whole dunk (group "Anim · hoops", lane/motion-dunks, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.wholeDunkOn` | **1** (0 until 2026-12-26: the owner saw it on film with the other dunks left alone, and said yes) | 1 = the contest's between-the-legs is one take, from its call to the end of the landing: the body and its way through the air together, at life speed, with the world (player, ball, net, crowd) slowed in the air. Every other dunk is the game's own, untouched, from the run to the floor. 0 = the moves laid on the game's own jump |
+
+It no longer needs `anim.captureMovesOn`, which stays 0: only this one take is built for the contest, no other captured move comes on with it. A change takes a new game. The slam window keeps its length in real seconds (0.30 s; 0.42 s on a first jump, as before). Lobs,
+passes and props keep the jump they had, and so does any other dunk: nothing starts before the between-the-legs is called.
+
+| Called (down + B) | What he does |
+|---|---|
+| in the last strides, off two feet (NEW: on the rest of the run that press is still the kick-up) | the take's own strides and take-off too; he runs on at 5.2 m/s instead of braking into today's plant |
+| in the air, before the rise (0.3 s) | today's run and take-off; over to the take 0.12 s into the jump, where the two jumps are 2 cm apart in height |
+| on the rise, up to 0.5 s | today's jump till the call; his height then comes in on the take's rise where it is as high, so he rises to the ring and does not hover |
+| later | today's trick |
+
+A second trick on top of it takes him back to the game's own jump over 0.35 s.
+
+**FLAG, a press that changes with the switch:** down + B in about the last 0.3 s of the run was the kick-up; it is this dunk there. The line on the run ("B+DOWN on the last
+steps BETWEEN THE LEGS"), a standing tip and a row on the controls sheet say so, each only while the switch is on (the sheet reads the shipped value).
+
+**Numbers this switch sets, from what to what** (only while the take plays; with the switch at 0 every one of them is as it was):
+
+| What | From | To | Why |
+|---|---|---|---|
+| Flight camera, distance from the ring | 3.47 m | 4.67 m (upright phone 6.07 m) | his feet and half the pass under the leg were below the picture |
+| Flight camera, aim over the floor point under him | 1.5 m | 0.5 m (upright phone: 2.2 to 0.6 m) | the same; the camera keeps its side and, sideways, its height of 1.15 m (upright phone 1.5 m) |
+| Flight camera, how long it holds | to the press | to the feet on the floor (through a hang) | the cut at the press moved the picture in the middle of the slam |
+| The ball off the floor after the slam | up to 5 m, through the net again | 1.0 m at most, then as any ball, rolling away from him at 0.9 m/s | it came back through the ring |
+| The roar after the landing | from its start (he stood up, then sank again) | from 0.45 s in | one rise out of the crouch, no second dip |
+
+A **one-foot** run-up keeps today's dunk: this take leaves the floor off two feet. A **missed** slam finishes the take without the ball. A **held** slam
+hangs with the hand on the front iron and a long arm, then comes down on the take's own landing. The **replay** shows the take as it was drawn.
+
+**Two fixes to it (2026-12-25).** After the pass under the leg the free hand came back straight through the hanging thigh; it goes across the front
+of the thigh and out past it now, as in the video (14 frames of one arm; `dunk_between_legs` and `dunk_360_eastbay` share them). The hang held a hidden ring
+of 0.45 m; it holds the iron that is seen, with the arm at its full length and the body straight under that hand (`SCAN_RING_M`; lane/rig-bar measures the same iron in `seenIron.ts` and the two become one
+number when both have landed).
+
+**The ring is one number now, on** (owner, 2026-12-25: match the rim you see). It is `SCAN_IRON.r` in `anim/seenIron.ts`: 0.323 m, the middle of the iron on the
+screen, whose bar runs from 0.302 to 0.344 m out from the centre. Two earlier readings were smaller, 0.296 and 0.31, because the net's collar, which starts
+right inside the bar, was counted in.
+
+| Number | From | To | What it moves |
+|---|---|---|---|
+| the slam's glow, ring (TUNED) | 0.45 m | 0.323 m, and 1.2 cm lower, the middle of the bar | the glow, in every mode with a made basket (the same scanned hoop) |
+| the slam's glow, net, top / bottom | 0.82 / 0.44 m across | 0.589 / 0.316 m | the same share of the ring as before |
+| the net's light and the ring of fire (`hoops/RimFx.ts` `RIM_R`, TUNED) | 0.45 m; the light 0.84 / 0.40 m across | 0.323 m; 0.603 / 0.287 m | Dunk Contest, Dunk Duel, 3-Point: the light stood 9 cm outside the iron |
+| the glow's dip on a slam / in a hang | 3.5 / 5 cm | 1.1 cm at most | the scan does not bend, so more than that drew a second ring under the iron |
+| the iron a lob can clank off (TUNED) | 0.45 m | 0.323 m | the Dunk Contest |
+| the hand in a hang | 0.296 m | 0.323 m | the Dunk Contest |
+
+The shot's ring (0.2286 m), the dunk's contact test (0.225 m) and the built hoop (`DUNK_RIM_RADIUS` 0.45 m, hidden under the scan, seen in the city) are not touched.
+
+**A drawing fault fixed, on in every mode with a made basket:** the post and the board flashed white with the ring, and again when a hang let go. The scanned hoop is
+one piece with one material, and the flash lit that material. Only the glow's ring and net flash now, once, on the make; the hoop's material is left alone.
+
+Read in the running game, from the hoop's own points in the world (`scripts/probes/motion-bar/iron-ext.mjs`): the bar runs from 0.301 to 0.344 m, the same in the
+Dunk Contest and in 1v1. The same eight throws of each kind (`lobs-ext.mjs`, the same dice), the lob's iron at 0.45 m and at 0.323 m:
+
+| | 0.45 m | 0.323 m |
+|---|---|---|
+| Lobs off the iron | 7 of 35 | 7 of 35 |
+| Caught / lost | 29 / 6 | 28 / 7 |
+| Slams made, of 40 jumps | 33 | 33 |
+
+The seven are all off-glass lobs thrown on the run, seven of the eight, before and after: that lob rises into the front of the iron. See the off-glass lob below.
+
+**A basket, then five seconds of play, no error:** Dunk Contest (`scripts/probes/release/basket.mts`) and Dunk Duel (`scripts/probes/motion-bar/duel-ext.mjs`) pass; 3-Point
+made its basket and played 3.9 of the five seconds when its time ran out.
+
+**Why it went back to 0** (2026-12-25): off two feet every jump started in this take, and a trick other than the between-the-legs, or none, came out of it too low. The ball's
+middle over the rim as it crossed the iron (0.127 m clears it), switch off / on, one run each: 360 +0.200 / -0.445, tomahawk +0.159 / -0.287, windmill +0.370 / +0.099, plain slam +0.414 / +0.115.
+So he stays in the game's own jump now until the dunk is called. The owner saw it like that and said yes (2026-12-26): it is on.
+
+**The two checks it waited for** (2026-12-26, switch off and on, the code it ships in; the ball's middle to the bar in metres, its radius is 0.12):
+
+| | Off | On |
+|---|---|---|
+| Between-the-legs, off two feet: early in the air / on the beat / late | 0.143 / 0.129 / **0.112, brushes the bar** | 0.149 / 0.150 / 0.150 |
+| ...called on the last steps | the kick-up | 0.152 |
+| ...with a second trick on top; laid on a 360 | 0.179; 0.145 | 0.151; 0.145 |
+| ...off one foot | 0.153 | 0.153 (today's dunk: the take is two-footed) |
+| The 19 other dunks and the plain slam after a lob, off two feet, and 20 off one foot | today's | the same to the millimetre, but the 720 on the beat (0.163, now 0.208) |
+| Phone picture, the flights only: usual frame, two runs | 6.5 / 6.7 ms | 6.6 / 6.6 ms |
+| ...the slowest 5 % of frames | 9.1 / 10.7 ms | 9.7 / 10.5 ms |
+| ...memory in use after a clean-up | 298 / 294 MB | 294 / 294 MB |
+
+The first seed (7) said the same. Dunks that brush the bar today (eastbay, 720, 360 windmill, behind the back, a plain slam after a lob) still do, off and on: `dunk.ironGuardOn` in its own PR.
+
+**The hand** (2026-12-25, caught by the coordinator on the first film of this switch): the take is built after the contest has made its dunk clips right-handed, so it was
+played left-handed: the empty arm went up and the ball went through the side of the net, 0.22 m under the rim. It is made right-handed as it is built now, and the console warns when the slam
+hand is more than 0.8 m off the ring. The ball crosses the iron 0.15 to 0.17 m over the rim (0.127 clears it), comes no nearer the bar than 0.147 m from its middle (its radius is 0.12) and does not leave the hand before the make:
+`scripts/probes/motion-bar/ballpath.py`, which fails on the wrong film.
+
+**On against off** (the same presses, a contest round with judges, one round each): the slam window (0.30 s, 0.34 s on the second jump), its centre, the marks line
+("0/1 on the beat", 78 and 79 %) and the rival's choice are the same. On a phone (390 x 844, the mobile level, two runs each) a frame of the dunk takes 7.0 and 7.4 ms with
+it on, 6.3 and 7.5 ms with it off; the slowest twentieth 9.5 and 10.2 against 8.8 and 9.8. About six more objects are in the picture, because the camera stands further back. (These runs were made before the hand was put right.)
+
+**One drawing fault fixed for every contest hang, on in today's game:** hanging on the rim longer than 1.6 s in all brought his floor shadow back at full strength
+under his feet in the air, and it came down with him. It stays on the floor now (`visual/contactShadow.ts` `OFF_FLOOR`, set by the contest). Nothing else reads it.
+
+### Feet and arms, as a match draws them (group "Anim · polish", lane/motion-dunks, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.polishLand` | 0 | 1 = a foot that comes down while the body moves slows over the last 3.5 cm (3.8 m/s to nothing at 0.6 cm) and stands where it touches; what it is short of the clip it makes up the next time it lifts. 0 = it slides in at the clip's own speed. Needs `anim.polishFootLock` |
+| `anim.polishKnee` | 0 | 1 = when a layer moves a foot, the knee keeps the side it has in the clip; a planted or held foot is held only as far as the leg reaches; what is left of a swinging knee is eased, the foot staying where it is. 0 = the knee side is worked out from the middle of the leg, and can turn over in one frame. Needs `anim.polishCarryOn` for the easing |
+
+**The trade, read in live games** (night field, PRO, the same presses; planted feet = the fastest tenth, cm a frame, bar 3.0; one run each, so small
+differences in pops are inside the noise):
+
+| | Today | The three motion switches on (clean clips, captures at 2, the carry) | …and `anim.polishLand` |
+|---|---|---|---|
+| Planted feet, 1v1 (you / rival) | 2.5 / 2.2 | 2.4 / 2.0 | **1.6 / 1.9** |
+| Planted feet, 3v3 (six bodies) | 2.2 to 6.9 | 2.2 to 6.0 | **2.0 to 2.2** |
+| Joint pops a minute, you in 1v1 | 204 | 106 | 116 |
+| Joint pops a minute, you in 3v3 | 188 | 121 | 89 |
+
+On the build before the name fault was fixed the same pair read 62 and 109 for you in 1v1. The gain in the feet is large; the price is that some small pops come back, still
+about half of today's.
+
+**The hard pops were knees, not joins** (2026-12-25). Fifteen a minute for you in 1v1 with everything above on. Read frame by frame, layer by layer
+(`scripts/probes/motion-bar/layers-ext.mjs`), the three moments that made nearly all of them:
+
+| Moment | What happened | Cure behind `anim.polishKnee` |
+|---|---|---|
+| Closing out, and out of a jump shot | the standing-foot layer and the foot lock took the knee's side from the middle of hip and foot; with the foot held past the knee that turns over (28 to 99 degrees and back in two frames) | the side is the clip's own knee, turned with the leg |
+| Closeout into the dribbling jog, at a turnover | a planted foot was held while the body ran a metre past it: the leg dragged out straight, then let go at once | a plant holds as far as the leg reaches (97 % of its length) |
+| In-and-out into the spin layup | the plant had the knee 144 degrees off the clip's, given back in one frame | the plant uses the clip's own knee |
+
+**Read in live games** (night field, PRO, one minute, hard pops = a bone turning 3,000 degrees a second or more in one frame; bar 2 a minute):
+
+| Mode | Off | On | How it was compared |
+|---|---|---|---|
+| 1v1, you | 15 | **1** | live, the same game both times; feet 1.6 and 1.7 cm a frame, all pops 116 and 112 |
+| 3v3, the other five together | 17 | **1** | one live minute drawn again with the switch off and on |
+| 3v3, you | 7 | 9 | the same minute. **Over the bar, not cured** |
+
+What is left for you in 3v3 is not in the foot layers: the leg already jumps in the pose under them, about 0.3 s into a crossover, a hesitation, an in-and-out and a
+behind-the-back, and an arm does in the scoop layup. That is the next thing to trace.
+
+**A name fault, fixed in two places (both behind switches that ship off).** On a player spawned for a match every node's name carries a suffix (`LeftFoot_c86`).
+A rule that looks for the END of a name never finds one there.
+
+| Where | What it did in a match | What changes, and behind which switch |
+|---|---|---|
+| `animPolish.ts`, the carry's legs | no leg was known as a leg, so each was carried on its own and planted feet slid | a leg is carried only when the body changes clip with it · `anim.polishCarryOn` |
+| `captureClip.ts`, a captured upper body over today's legs | the one-foot take-off (`dunk_take_off_one`) kept today's arms | the captured arm swing plays, today's legs and length stay · `anim.captureMovesOn` 2 |
+| `core/OccluderFade.ts` `AIM_RE` | head, chest and hips were never found, so what stands between them and the camera was judged at 1.6, 1.1 and 0.9 m over the floor point instead | **fixed, on in today's game** (coordinator, 2026-12-25): the three points follow the body. The dunk, 1v1 and 3v3 do not run this fade at all (`OCCLUDER_FADE_OFF`), so nothing changes there. Counts: 1v1 0 before and 0 after (the fade does not run there: a box put in front of him was not faded either); the three-point shootout, where it does run, 1 fade of 35 frames in 1,800 before and the same after, so nothing flickers |
+
+`lib/babylon/anim/matchNames.test.ts` spawns a body as a match does and runs every such rule on it; it refuses a new one in the animation code.
+
+## rig-bar: the finished players' skeleton (group "Art · players", lane/rig-bar, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `anim.rigExtras` | 0 | 1 = the finished man and woman get finger bones and small helper bones: the palm turns to the ball, the fingers close until they touch it or the rim, and turned forearms, bent elbows and knees and raised shoulders keep their thickness. 0 = the same file and bones as before |
+
+It does nothing unless `art.heroOne` or `art.castOne` is on. Every move keeps its pose on the 22 main bones. **One number moves with it at 1:** the held ball
+sits up to 6 cm further out, in the palm, where before it was inside the edge of the hand; a shot leaves from there. Takes a new match, or
+`?anim.rigExtras=1` on a page load. Measurements and pictures: `docs/RIG-BAR.md`.
+
+## swap-in (2026-12-25): the finished players
+
+| knob | was | ships | what changes |
+|---|---|---|---|
+| `art.heroOne` | 0 | 0 (2 with the lane's last commit) | at 2 the player stands in the finished body, in their own skin, hair, face, colours, number and name, in 1v1, 3v3, 3-Point, the Dunk Contest, Dunk Duel, the profile, the Closet, the Creator and the workouts. A player who chose a woman's body gets the finished woman |
+| `art.heroMaps` | (new) | **1** | on a computer, the finished player's hair, shine and bare-skin pictures go up at half size; the face, the jersey and the relief stay whole. 0 = every picture whole. It does nothing on a phone, and nothing while `art.heroOne` is 0 |
+
+At 0 every old body stands. At 2 a player whose look the finished body cannot show in full keeps the body they had. The owner's account keeps its
+scan. The Physics Arena is untouched. `docs/HERO-CLOSET.md` has the table of looks, places and numbers.
+
+## builder-bar: the new character builder (group "Art · players", lane/builder-bar, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `art.builderBar` | 0 | 1 = the Closet opens as the new builder: starting faces and a mix, skin with its undertone and marks, tattoos that sit in the skin, the light and the camera on the face, tabs first on a phone. 0 = the Closet as it was |
+
+It is read when the Closet opens (or `?art.builderBar=1` on a page load). It changes only what the editor offers: a look made with it is drawn the same in every mode
+with the knob on or off, so turning it off takes nothing from anyone. `docs/BUILDER-BAR.md` has the score of the old builder, picture by picture, and what is new.
+
+## motion-dunks: the off-glass lob on the run goes over the iron (group "Dunk · lobs", lane/motion-dunks-glass, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.glassClearOn` | **1** (a plain fix, 2026-12-25) | 1 = an off-glass lob thrown on the run is met on the first beat whose flight goes over the front of the iron, 0.62 to 0.80 s into the jump. 0 = always at 0.62 s, as before |
+
+**Why it clanked.** The throw leaves in the last metre of the run. At the launch it was aimed again to be caught 0.59 s later, and a flight that short meets the board at about 3.1 m:
+its way there is up through the front of the ring. The same throw caught 0.04 to 0.18 s later meets the board at 3.4 to 3.5 m and passes over it.
+
+**The same eight throws, called 7 to 3.4 m from the ring** (`scripts/probes/motion-bar/lobs-ext.mjs`, three seeds, each off and on): clanked 7 -> 1, caught and made 1 -> 7, the same on every seed. Every other lob is as it was, off and on: the bounce, the kick-up, the
+one off the billboard, the cartwheel's, off the glass asked for standing, the passer's lob and the passer's off the glass (25 of 25 caught or dribbled in, and made). The rival throws no lobs. The one that is
+left was called 3.4 m out, a stride before the line: no beat up to 0.80 s saves it. A throw that clears the iron today keeps its beat.
+
+**What it changes for the player:** the catch comes up to 0.18 s later on the throws that used to be lost, so there is that much less time from the catch to the slam. The slam
+window, the button and the score are the same.
+
+## motion-dunks: both hands on the ball in the two-hand slam (group "Dunk · finishes", lane/motion-dunks-twohand, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.twoHandUpOn` | **1** (a plain fix; 0 = as it was) | 1 = with the stick up, the free hand stays beside the ball from 0.5 s into the jump until it is through the iron |
+
+**Measured** (five slams each way, seeds 8 to 12, one of them held and one off one foot; the first one read, `scripts/probes/motion-bar/film-ext.mjs`, the wrist to the ball's middle, frames before the iron): both hands had the ball till frame -12; then the free one
+went off it, so the TWO-HAND POWER was a one-hand slam. Off: 0.43 m at -9, 0.55 at -6, 0.49 at the iron. On: 0.16, 0.17, 0.13.
+All five: off 0.48 at the iron (0.68 off one foot), on 0.14 or less, from -9 on. The ball is at the iron 67 ms after the press both ways, the execution is the same, and the free hand's
+top speed goes from 19.5 to 17.4 m/s. The plain slam, the REVERSE and the tomahawk are the same frame for frame.
+Only the free arm moves. The finish is still decided by the stick at the press, the ball, the window, the contact and the score are as they were. Called tricks, the REVERSE, lobs in the air,
+props and the rival are left alone. New numbers: 0.5 s, 0.14 s to ease, 0.17 m.
+
+## rig-bar: a body in the air is drawn where the move puts it (group "Hoops · contact", lane/rig-bar-air, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.heldHeight` | 0 | 1 = in the 1v1 a dunk, a rim hang, a finish and a jump shot alone set how high the body is. 0 = gravity pulls on it as well, as before |
+
+**The fault, in today's game.** Those moves write the body's height every frame, but its physics capsule went on gathering fall speed, so the body is drawn under
+the height that was set: in the 1v1 itself 3.5 cm at the slam and 7.8 cm just before landing on a plain dunk, 12 to 13 cm by the end of a rim hang. After landing it
+is off the floor by 1 to 2 cm for about a quarter of a second (15 cm in the physics test
+without the game round it). At 1 both are 0, in the game and in that test (`scripts/contact-system-tests.ts`, part D). The way across the floor, bumps in the air,
+and a defender's own jump are not touched. The 3v3 has no such capsule, so nothing changes there.
+
+## rig-bar-whistle: the whistle stops the play (group "Hoops · rules", lane/rig-bar-whistle, 2026-12-25)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.whistleStopsPlay` | 1 | 1 = from a whistle to its hand-over no shot and no dunk starts; a body in the air lands first; a basket by the team that was called does not count. 0 = as before |
+
+**The fault it fixes.** A charge, three seconds, a hand check or a reach is carried out 0.6 to 0.9 s after the whistle, so the call can be read. Nothing else stopped
+in that time: the ball handler could still jump, and the ball left his hands while he hung on the rim. One rule for the 1v1 and the 3v3 and for both teams
+(`lib/babylon/hoops/whistle.ts`). The team that was fouled keeps a shot it already had in the air. A play without a whistle is not touched.
+
+## motion-dunks: a slam that goes down through the ring counts, on any phone (group "Dunk · finishes", lane/motion-dunks-contact, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `dunk.sweptContactOn` | **1** (a plain fix, 2026-12-25) | 1 = the ball's way between two pictures is looked at as well, every centimetre, by the same rule a picture is judged by. 0 = only where the ball is on each picture, as before |
+
+**Why a clean slam was called SHORT OF THE IRON.** The contact is asked for on each picture, in a band 10 cm high at the ring. A slam falls faster than that between two pictures, the more so
+when a picture lasts longer, so the ball was over the band on one and under it on the next, went down through the net in his hand, and half a second later the dunk was a miss.
+
+Slams judged CLEAN at the press and then called short (`scripts/probes/motion-bar/film-ext.mjs`, `PROBE_FPS`; the contest with `MB_CONTEST=1`):
+
+| | Pictures a second | Before | Now |
+|---|---|---|---|
+| Practice runway, ten dunks on two seeds, one with the fingered hands | 60 | 0 of 20 | 0 of 20 |
+| | 30 | 5 of 20 | 0 of 20 |
+| | 20 | 6 of 20 | 0 of 20 |
+| The contest itself, three each way, the player | 30 | 6 of 15 | 0 of 12 |
+| | 20 | 7 of 14 | 0 of 12 |
+| The same contests, the rival | 30 | 0 of 5 | 0 of 12 |
+| | 20 | 0 of 3 | 1 of 11 |
+
+On the practice runway the windmill was lost every time at 30 and at 20, in the contest the two-hand slam. At 60 it is rare, not impossible: one two-hand slam was lost there in an earlier film, with the
+fingered hands on. The rival's one is a real miss: his ball came down 0.4 m from the middle, outside the iron. His slams are judged by the same line. Thirty presses too early or too late, ten at each speed, are all misses.
+
+The way is asked every centimetre with the rule a picture is judged by, from half across the lip inward, where a picture lets the ball go too. A ball that only grazes the outside of the iron is no make.
+
+**What does not change:** the radius a ball in the ring is judged by, the band, the press window, its judging, the score, the 0.6 s after which a slam is short. Only a press already judged good can come to
+the iron at all, so a bad press stays a miss. 1v1 and 3v3 do not have the fault: there the ring decides a dunk when he takes off, whatever the pictures do.
+
+## rig-bar-dead: a basket ends the play, and the body's height in the air goes on (group "Hoops · rules" and "Hoops · contact", lane/rig-bar-dead, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.noCallAfterBasket` | 1 | 1 = from a counted basket to the check-up nothing is called, on either player or team, in the 1v1 and the 3v3. 0 = as before |
+| `hoops.heldHeight` | 1 (was 0) | as described above; it now ships on |
+
+**The fault it fixes.** After a basket the ball stays the scorer's for 0.7 to 1.6 s, until the check-up, and the referee went on calling. Measured with
+`hoops.whistleStopsPlay` at 0 and at 1, so it is older than that rule: in the 3v3, waiting under the ring and then laying it in, one of five baskets was followed by a
+three-seconds call 15 frames later. At `hoops.noCallAfterBasket` 1: none of five, the score is the same, and the ball goes where the check-up sends it. In the 1v1 no such call was seen
+in play (its three-second count starts again at the release); the rule covers it as well, because the code could reach a charge, a reach or a hand check there.
+Covered: three seconds, out of bounds, charges, reaches, hand checks and body fouls. Not covered: a clean steal, which is not a call. A call after the check-up stands.
+
+## rig-bar-hang: the rim hang of the finished players (group "Art · players", lane/rig-bar-hang, 2026-12-26)
+
+No new knob: it is part of `anim.rigExtras` (still 0), and only a body with finger bones has it. At 1 a dunker who earns a hang stops in front of the ring, takes it with both hands, keeps
+facing it and comes down where he hung. **Numbers it brings with it at 1** (`RIM_GRIP` in `lib/babylon/anim/rimReach.ts`, by eye): the head stays 0.42 m in front of the ring's middle on
+every such dunk, hang or not, so he also lands up to about half a metre further out than before; the way down after a hang runs at 0.7 of its pace (0.21 s becomes 0.30 s).
+What happens to the shot, the score and the time of the slam is the same. At 0: everything as before, also his half turn under the ring, which is an old fault of every body.
+
+## rig-bar-turn: a dunker does not spin under the ring (group "Hoops · big plays", lane/rig-bar-turn, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `hoops.dunkNoTurn` | 0 | 1 = in the 1v1 and the 3v3 a dunker looks along the line he jumped on until he lands. 0 = as before: he turns to the ring from where he is, and because his body passes under it he spins half round (17 of 24 recorded hangs) |
+
+Every body, both sides. Where he flies, the ball and the odds do not change. The dunk contests have their own flight code and are not touched.
 
 ## hoops-step-route, 2026-12-25: the defender's loop follows his travel (group "Hoops · transitions")
 
@@ -8887,6 +9221,15 @@ Measured on the headless game (five seeds, four 5-minute quarters, PRO): threes 
 a possession 1.11 → 0.98; field goals 55% → 53%; twos 211 of 383 → 236 of 380. `npx tsx scripts/probes/five/five-sim.mts` (add
 `--sim FIVE_THREE_ON=0` for the before, which reproduces the earlier table to the byte).
 
+## rig-bar-drop: two ways down from the rim (group "Art · players", lane/rig-bar-drop, 2026-12-26)
+
+| knob | ships | what it does |
+|---|---|---|
+| `anim.hangTurn` | 0 | Needs `anim.rigExtras` 1. 1 = he lets go of the rim with one hand first and turns to land facing the court. 0 = he faces the board until he lands |
+| `hoops.madeBallClear` | 0 | Turn it on together with `anim.rigExtras`. 1 = after such a dunk the ball drifts out of the net to the other side of the ring from him, at the same speeds. 0 = toward the court, where he lands: it bounced up through him (7 to 9 frames, up to 24 cm deep in the 1v1; 17 cm clear at 1). Today's hang has no such fault and is not touched |
+
+Both hands take the iron the same way in both. Also new at `anim.rigExtras` 1, in both: the hands come off over the top of the bar 0.05 s before he drops. Numbers by eye: `RIM_TURN` and `RIM_GRIP` in
+`lib/babylon/anim/rimReach.ts`. `hoops.dunkNoTurn` stays 0 for good: the owner saw both on 2026-12-26 and liked the turn better.
 
 ### Library demo: the working muscles lit while it moves (LIBRARY slice 1, 2026-12-26)
 

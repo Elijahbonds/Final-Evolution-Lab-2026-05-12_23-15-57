@@ -1,0 +1,37 @@
+{
+  "name": "quill",
+  "role": "opponent",
+  "note": "Shooter, bob.",
+  "sex": "woman",
+  "age": 21,
+  "build": "slim",
+  "roots": {
+    "african": 5,
+    "european": 90,
+    "asian": 5
+  },
+  "skin": "fair",
+  "eyes": "blue",
+  "expression": "calm",
+  "face": {
+    "shape": "round",
+    "brows": "thin",
+    "brow_shape": "soft",
+    "eye_size": 2,
+    "nose_length": -2,
+    "nose_width": -1,
+    "cheeks": 1,
+    "mouth_width": -1
+  },
+  "hair": {
+    "style": "none",
+    "colour": "blonde"
+  },
+  "kit": {
+    "number": 71,
+    "main": "#8fc4ca",
+    "side": "#2f4a75",
+    "trim": "#1e2f4e",
+    "shorts": "#4a6fa5"
+  }
+}

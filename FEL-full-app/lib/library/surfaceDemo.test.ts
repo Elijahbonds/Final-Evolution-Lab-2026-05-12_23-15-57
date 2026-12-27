@@ -27,7 +27,9 @@ describe('the 3D demo surfaces', () => {
   });
   it('the stage shows the 3D only once the body is measured off its bind pose', () => {
     const src = readFileSync('components/library/exercise-stage.tsx', 'utf8');
-    expect(src).toMatch(/atBindPose\(hero\.skeleton\)/);
+    // lane/hero-closet: the body the player sees (under the Muscles tab the finished body gives way to today's)
+    expect(src).toMatch(/const shown = \(\): Hero => \(anatomy && bare\) \|\| hero;/);
+    expect(src).toMatch(/atBindPose\(shown\(\)\.skeleton\)/);
     expect(src).not.toMatch(/sync\(\);\s*setState\('ready'\)/);
   });
   it('every drill names its loop or the still, and every loop named is one the library stage owns', () => {

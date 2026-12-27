@@ -16,6 +16,7 @@ import { worldSees } from './superCut';
 import { mountSuperDirector, type SuperDirector, type SuperJuice } from './superDirector';
 import { mountOverheadBars, type OverheadBars, type OverheadIn } from './overheadBars';
 import { combatBars2On, combatUltimatesOn, superById, type SuperMode } from './supers';
+import { combatBarsOn, OVERHEAD_BARS_POOL_MAX, OVERHEAD_BARS_UNTOUCHED_RANGE_M } from '../adventure/combat/barsTuning';
 
 /** A boss farther than this, and not locked, is not your fight yet: no big bar. */
 export const BOSS_HUD_RANGE_M = 30;
@@ -76,11 +77,13 @@ export class OverheadFeed {
   constructor(private readonly rangeM = 40) {}
 
   /** Foes: any other team (monsters in the story, every rival in the BR), never an npc. */
-  list(h: FightHudHost, tSec: number): readonly OverheadIn[] {
+  list(h: FightHudHost, tSec: number, opts?: { untouchedRangeM?: number; maxCount?: number }): readonly OverheadIn[] {
     const out = this.out; out.length = 0;
     const me = h.player;
     if (!me) return out;
     const lockId = me.lock?.hard ? me.lock.actorId : null, r2 = this.rangeM * this.rangeM;
+    const u2 = opts?.untouchedRangeM && opts.untouchedRangeM > 0 ? opts.untouchedRangeM * opts.untouchedRangeM : 0;
+    const distById = opts?.maxCount ? new Map<string, number>() : null;
     for (const a of h.world.actors.values()) {
       if (a.id === h.playerId || a.id === h.partnerId || a.team === me.team || a.kind === 'npc') continue;
       const rec = this.last.get(a.id);
@@ -88,11 +91,21 @@ export class OverheadFeed {
       else if (a.stats.hp.cur < rec.hp) { rec.hp = a.stats.hp.cur; rec.at = tSec; }
       else rec.hp = a.stats.hp.cur;
       if (!alive(a)) continue;
-      const dx = a.pos.x - me.pos.x, dz = a.pos.z - me.pos.z;
-      if (dx * dx + dz * dz > r2 && a.id !== lockId) continue;
+      const dx = a.pos.x - me.pos.x, dz = a.pos.z - me.pos.z, dSq = dx * dx + dz * dz;
+      if (dSq > r2 && a.id !== lockId) continue;
+      if (distById) distById.set(a.id, dSq);
       const at = this.last.get(a.id)!.at;
+      let sinceHitSec = Number.isFinite(at) ? tSec - at : Infinity;
+      if (u2 > 0 && a.kind !== 'boss' && dSq <= u2 && !Number.isFinite(at)) sinceHitSec = 0;
       out.push({ id: a.id, x: a.pos.x, y: a.pos.y + a.height + 0.25, z: a.pos.z, hp: a.stats.hp.cur, hpMax: a.stats.hp.max,
-        sinceHitSec: Number.isFinite(at) ? tSec - at : Infinity, locked: a.id === lockId, boss: a.kind === 'boss' });
+        sinceHitSec, locked: a.id === lockId, boss: a.kind === 'boss' });
+    }
+    if (opts?.maxCount && opts.maxCount > 0 && out.length > opts.maxCount) {
+      out.sort((a, b) => {
+        if (a.locked !== b.locked) return a.locked ? -1 : 1;
+        return (distById?.get(a.id) ?? 0) - (distById?.get(b.id) ?? 0);
+      });
+      out.length = opts.maxCount;
     }
     return out;
   }
@@ -106,7 +119,7 @@ type AdvMode = Extract<SuperMode, 'adventure' | 'adventure_br'>;   // lane/fight
 const MOUNTED = new WeakMap<Scene, Mounted>();
 
 function mountedFor(scene: Scene, mode: AdvMode): Mounted | null {
-  if (!combatBars2On(mode)) return null;
+  if (!combatBars2On(mode) && !(mode === 'adventure' && combatBarsOn())) return null;
   let m = MOUNTED.get(scene);
   if (!m) {
     const made: Mounted = { bars: mountOverheadBars(scene), feed: new OverheadFeed() };
@@ -120,7 +133,7 @@ function mountedFor(scene: Scene, mode: AdvMode): Mounted | null {
 /** Per frame: the small bars over the foes' heads (DOM, 0 draw calls). No-op with the switch at 0. */
 export function fightHudTick(scene: Scene, h: FightHudHost, tSec: number, mode: AdvMode = 'adventure'): void {
   const m = mountedFor(scene, mode);
-  if (m) m.bars.sync(m.feed.list(h, tSec));
+  if (m) m.bars.sync(m.feed.list(h, tSec, mode === 'adventure' && combatBarsOn() ? { untouchedRangeM: OVERHEAD_BARS_UNTOUCHED_RANGE_M, maxCount: OVERHEAD_BARS_POOL_MAX } : undefined));
 }
 
 /** The HUD keys to merge in (the boss bar's; nulls when there is no boss), or an empty record with the switch at 0. */

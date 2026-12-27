@@ -162,6 +162,9 @@ After it passes, the agent lane does the rest: Gate 0 on the rig, the LOD chain 
 **Names still to choose.** Two names are still invented and marked `[PLACEHOLDER]` in the data (the Closet shows the working name
 without the mark): `hero_one` "Tailored Game Day"; the starter kit is named "Starter Kit" (plain, not a story name).
 
+**Settled 2026-12-26:** the finished file that replaced it has a jersey of 7,844 triangles, inside the limit; three of its hair maps
+are not a power of two, which `scripts/outfit-tests.ts` now reports instead. The finding as first written:
+
 **A finding on your tailored player.** hero-one's jersey is 8,242 triangles; the art brief's ceiling for a jersey is 8,000. The
 intake check reports it. Nothing was changed: either the ceiling moves to fit it or the next build trims 242 triangles.
 
