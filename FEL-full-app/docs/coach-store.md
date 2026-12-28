@@ -9,13 +9,13 @@ Flag `COACH_STORE_ENABLED` defaults off. Payments, review uploads, and payouts a
 | `COACH_REVIEW_UPLOADS_ENABLED` | Signed upload URLs and selling video review. |
 | `COACH_REVIEWS_BUCKET` | Private GCS bucket. Unset = uploads fail closed with an unavailable-storage message. |
 | `COACH_STORE_COACH_USER_IDS` | Comma-separated user ids. Empty = nobody is a coach. |
-| `COACH_STORE_REFERRAL_SHARE_OF_FEE` | Share of FEL's 15% fee. Unset = 0.20. Clamped 0–0.5. |
+| `COACH_STORE_REFERRAL_SHARE_OF_FEE` | Share of FEL's fee on the sale (5% of the price for a free-plan coach, 0 for a paid plan; `lib/fees.ts`). Unset = 0.20. Clamped 0–0.5. |
 | `COACH_STORE_BLOCKED_ADDRESS_TERMS` | Extra substrings refused as a mailing address. |
 | `COACH_CALL_TURN_URLS` / `COACH_CALL_TURN_SECRET` | Unused in v1. ICE config is `lib/coach-store/call/iceServers.ts`. |
 | `PAYOUTS_ENABLED` | Off. The payout route is 503 and writes nothing until a real Connect transfer exists. |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | Missing either one: webhook and checkout say "payments not set up". |
 
-FEL keeps 15% (`lib/fees.ts`). Stripe's card fee comes out of the coach's share. Buyers see one price. Referral is 20% of that 15% (3% of the sale) on `CoachStoreReferral`, not a ledger account.
+FEL's share follows the coach's plan (`lib/fees.ts`, owner 2026-12-26: **0% on a paid coach plan, 5% on the free plan; the flat 15% is retired**). The plan is read when the sale is paid (`lib/coach-business/planServer.ts`: the store allowlist or an active paid coach subscription is a paid plan) and the amount is stored on the row. Stripe's card fee comes out of the coach's share. Buyers see one price. Referral is 20% of FEL's fee on `CoachStoreReferral`, not a ledger account: 1% of the sale for a free-plan coach, and nothing for a coach on a paid plan (FEL's fee there is 0).
 
 Adults are `canWriteHealthData` (database `dobYear`). Unknown age is not an adult.
 

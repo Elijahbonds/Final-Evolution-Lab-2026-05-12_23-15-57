@@ -20,6 +20,7 @@ import { lineSize } from '@/lib/design/type';
 // DEPTH-SCREENS phase 9 (ui.menuDepthV1 = 2, the owner's call): the hero's picture carries on behind the list
 import { MenuBackdrop } from '@/components/shell/menu-backdrop';
 import { menuDepth } from '@/lib/ui/depthScreens';
+import { p7GlassProps } from '@/lib/ui/phase7/readableFloor';
 
 export interface TabHero {
   /** a public/ image, credited in lib/credits/credits.ts */
@@ -43,7 +44,7 @@ export function TabPage({
 }) {
   // data-couch-scale: the couch view (lib/design/couch.ts) zooms this column on a TV driven by a pad or a remote
   const column = (
-    <main data-couch-scale className={`fel-fade relative mx-auto max-w-[1080px] px-5 ${hero ? 'pt-2' : 'pt-8 md:pt-10'} ${hero?.primary ? 'pb-[8.75rem] md:pb-0' : ''}`}>
+    <main data-couch-scale {...p7GlassProps()} className={`fel-fade relative mx-auto max-w-[1080px] px-5 ${hero ? 'pt-2' : 'pt-8 md:pt-10'} ${hero?.primary ? 'pb-[8.75rem] md:pb-0' : ''}`}>
       {!hero && (
         <PageHeader eyebrow={eyebrow} title={title} lede={lede} ledeClass={lineSize(lede)} aside={aside} />
       )}

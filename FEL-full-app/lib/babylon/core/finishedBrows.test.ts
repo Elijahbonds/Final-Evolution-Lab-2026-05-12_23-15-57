@@ -17,6 +17,11 @@ describe.each(Object.entries(BROW_PLACE))('%s', (_, p) => {
   it('the picture is never folded over itself: going down the face it is read going down', () => {
     for (const [n, s] of Object.entries(BROW_STYLES)) for (let y = p.mid; y < p.mid + p.to * 1.3; y += 0.004) { let was = -9; for (let x = at - 0.07; x < at + 0.07; x += 0.0005) { const r = x + browShift(p, s, x, y); expect(r, `${n} ${x} ${y}`).toBeGreaterThan(was); was = r; } }
   });
+  it('straight carries the brow’s thin tail along: left at its own place it hung from the end and read worried', () => {
+    const [a, k, c] = p.line, q = 1.15, y = p.mid + p.from + q * (p.to - p.from), own = a + k * q + c * q * q, want = a + k / 2 + c / 3 + 0.14 * k * (q - 0.5);
+    if (own - want < 0.004) return;   // (his ends level)
+    expect(browShift(p, BROW_STYLES.Straight, want, y)).toBeGreaterThan(0.6 * (own - want));
+  });
   it('thick reads nearer the brow’s own line, thin further from it', () => {
     const up = at - p.half; expect(browShift(p, BROW_STYLES.Thick, up, mid)).toBeGreaterThan(0.001); expect(browShift(p, BROW_STYLES.Thin, up, mid)).toBeLessThan(-0.001);
   });

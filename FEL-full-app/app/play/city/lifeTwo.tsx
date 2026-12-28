@@ -17,6 +17,8 @@ import { cityHour, cityLifeSpotsOn, cityLifeTimeOn, cityPart, cityVehiclesOn, cl
 import { rideUi } from '@/lib/adventure/city/cityVehicles';
 import type { ErrandPlace } from '@/lib/adventure/city/cityErrands';
 import type { PartyState } from '@/lib/party/social/state';
+import { cityOpensSplit } from '@/lib/adventure/city/cityClosedRooms';
+import { SoonLines } from './soonLines';
 
 export interface LifeTwoOn { clock: boolean; vehicles: boolean; spots: boolean }
 const OFF: LifeTwoOn = { clock: false, vehicles: false, spots: false };
@@ -140,9 +142,11 @@ export function ErrandCardBody({ place, signedIn, party, onOpen }: { place: Erra
         </div>
       )}
       <p data-testid="city-errand-note" className="text-sm text-fel-white-70">{place.note}</p>
-      {place.opens.map((o, i) => (
+      {/* owner 2026-12-26 ("Show 'Opens soon'"): a page in a room that is not open is a line, not a button */}
+      {cityOpensSplit(place.opens).open.map((o, i) => (
         <button key={o.href} type="button" data-testid={i === 0 ? 'city-errand-open' : `city-errand-open-${i}`} onClick={() => onOpen(o.href)} className={btn}>{o.label}</button>
       ))}
+      <SoonLines soon={cityOpensSplit(place.opens).soon} />
     </>
   );
 }

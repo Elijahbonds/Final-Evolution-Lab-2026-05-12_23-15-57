@@ -6,6 +6,10 @@ import { StatusRail } from '@/components/shell/status-rail';
 import { TabBar } from '@/components/shell/tab-bar';
 import { ErrorScreen, LoadingScreen } from '@/components/ui/fel/page-states';
 
+// (2026-12-26) the rig's `process` is a bare { env }: a page whose imports call process.cwd() at module load (the programmes
+// page) threw "process.cwd is not a function" and drew the error state. The pages load lazily, after this line.
+{ const p = process as unknown as { cwd?: () => string }; if (typeof p.cwd !== 'function') p.cwd = () => '/'; }
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each page takes its own props; the scene supplies them
 type PageModule = { default: (props: any) => Promise<ReactNode> | ReactNode };
 

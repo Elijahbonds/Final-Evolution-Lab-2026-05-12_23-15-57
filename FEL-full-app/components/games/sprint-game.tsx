@@ -240,10 +240,10 @@ export default function SprintGame({ grade, prq, onEnd, gamepad }: GameProps) {
 
   return (
     <div className="relative w-full">
-      <div className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-[#1A1008]" style={{ aspectRatio: '16/9' }}>
+      <div className="relative w-full overflow-hidden rounded-xl border border-fel-wire-10 bg-[#1A1008]" style={{ aspectRatio: '16/9' }}>
         <canvas ref={canvasRef} width={W} height={H} className="h-full w-full" />
         {!started && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/80 p-6 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-fel-backdrop-80 p-6 text-center">
             <h2 className="fel-heading text-4xl text-white">BEACH SPRINT</h2>
             <p className="max-w-md text-sm text-gray-300">
               100m dash on the boardwalk. Wait for the gun — tap before <span className="text-[#FF3366]">GO</span> and it's a false start. Alternate <span className="text-[#00FF9D]">← →</span> in rhythm to build speed; mistime a step and you stumble. Clock under {WIN_TIME.toFixed(0)}s to win.

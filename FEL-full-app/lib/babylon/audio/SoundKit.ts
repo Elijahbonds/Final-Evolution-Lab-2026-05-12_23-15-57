@@ -1,3 +1,6 @@
+import { CrowdMusicDirector, crowdMusicDynOn } from './phase6/crowdMusicDyn';
+import { phase6AudioAllowed } from './phase6/phase6Guard';
+import { MIX_TARGETS, configurePhase6Limiter, mixPhoneOrderOn, playQuietUiClick, restoreShippedLimiter, scheduleImpactDuck } from './phase6/mixPhoneOrder';
 // SoundKit — the game has shipped with ZERO audio (confirmed live: no
 // <audio>/<video> elements, no audio network requests, on any mode). Silence
 // is the single biggest thing separating this build from "feels like a
@@ -108,10 +111,92 @@ class SoundKitImpl {
   setVoice(on: boolean): void { this.voiceEnabled = on; writeVoicePref(on); }
   /** The graph the voice (and, MUSIC-SUITE P2, the music; MUSIC-SUITE P7, sfx) plays into; null before a context can
    *  exist (server, no Web Audio). */
-  graph(): { ctx: AudioContext; voice: GainNode; voiceIn: AudioNode; crowdDuck: GainNode; out: AudioNode; music: GainNode; sfx: GainNode } | null {
+  graph(): { ctx: AudioContext; voice: GainNode; voiceIn: AudioNode; crowdDuck: GainNode; out: AudioNode; music: GainNode; sfx: GainNode; ui?: GainNode; crowdGain?: GainNode | null; crowdFilter?: BiquadFilterNode | null; crowdBaseGain?: number } | null {
     const ctx = this.ensure();
     return ctx && this.voiceBus && this.voiceIn && this.crowdDuck && this.out && this.musicBus && this.sfxBus
-      ? { ctx, voice: this.voiceBus, voiceIn: this.voiceIn, crowdDuck: this.crowdDuck, out: this.out, music: this.musicBus, sfx: this.sfxBus } : null;
+      ? { ctx, voice: this.voiceBus, voiceIn: this.voiceIn, crowdDuck: this.crowdDuck, out: this.out, music: this.musicBus, sfx: this.sfxBus, ui: this.uiBus ?? undefined, crowdGain: this.crowdGain, crowdFilter: this.crowdFilter, crowdBaseGain: this.crowdBaseGain } : null;
+  }
+
+  private activeModeId: string | null = null;
+  private uiBus: GainNode | null = null;
+  private limiterNode: DynamicsCompressorNode | null = null;
+  private crowdFilter: BiquadFilterNode | null = null;
+  private readonly p6CrowdDirector = new CrowdMusicDirector();
+  private p6MusicToneProvider: (() => BiquadFilterNode | null) | null = null;
+  private p6RunStreak = 0;
+  private p6CloseFinish = false;
+  private p6LastAmbientMs = 0;
+
+  /** Phase 6 Audio (Q-3): returns the WebAudio graph only when SFX are not muted. */
+  phase6Graph(): { ctx: AudioContext; voice: GainNode; voiceIn: AudioNode; crowdDuck: GainNode; out: AudioNode; music: GainNode; sfx: GainNode; ui?: GainNode; crowdGain?: GainNode | null; crowdFilter?: BiquadFilterNode | null; crowdBaseGain?: number } | null {
+    if (this.muted) return null;
+    return this.graph();
+  }
+
+  /** Phase 6 Audio (Q-4): lazily create and connect uiBus only when mixPhoneOrderOn() is ON in an allowed mode. */
+  private ensureUiBus(): GainNode | null {
+    if (!this.ctx || !this.master) return null;
+    if (!this.uiBus) {
+      this.uiBus = this.ctx.createGain();
+      this.uiBus.gain.value = MIX_TARGETS.uiBusGain;
+      this.uiBus.connect(this.master);
+    }
+    return this.uiBus;
+  }
+
+  /** Phase 6 Audio (Q-1/Q-2/Q-8): track active mode, apply or restore limiter, and reset crowd director on teardown/blocked mode. */
+  setActiveMode(modeId: string | null): void {
+    this.activeModeId = modeId;
+    const allow = phase6AudioAllowed(modeId);
+    if (this.limiterNode) {
+      if (mixPhoneOrderOn() && allow) configurePhase6Limiter(this.limiterNode);
+      else restoreShippedLimiter(this.limiterNode);
+    }
+    if (!allow) {
+      this.p6CrowdDirector.reset();
+      this.p6RunStreak = 0;
+      this.p6CloseFinish = false;
+      this.p6LastAmbientMs = 0;
+    }
+  }
+
+  /** Phase 6 Audio (Q-8): register CourtMusic's tone filter getter without circular imports. */
+  registerMusicToneProvider(fn: (() => BiquadFilterNode | null) | null): void {
+    this.p6MusicToneProvider = fn;
+  }
+
+  /** Phase 6 Audio (Q-8): update scoring run streak and close-finish flag for CrowdMusicDirector. */
+  setPhase6CrowdContext(ctxInfo: { runStreak?: number; closeFinish?: boolean }): void {
+    if (!crowdMusicDynOn() || !phase6AudioAllowed(this.activeModeId)) return;
+    if (typeof ctxInfo.runStreak === 'number' && Number.isFinite(ctxInfo.runStreak)) {
+      this.p6RunStreak = Math.max(0, Math.floor(ctxInfo.runStreak));
+    }
+    if (typeof ctxInfo.closeFinish === 'boolean') {
+      this.p6CloseFinish = ctxInfo.closeFinish;
+    }
+  }
+
+  /** Phase 6 Audio (Q-8): trigger a big-play crowd swell pulse and apply immediately if active. */
+  triggerPhase6BigPlay(intensity01 = 0.8): void {
+    if (this.muted || !crowdMusicDynOn() || !phase6AudioAllowed(this.activeModeId)) return;
+    this.p6CrowdDirector.triggerBigPlay(intensity01);
+    if (this.ctx && this.crowdGain) {
+      this.p6CrowdDirector.applyToAudio(this.ctx, {
+        crowdGain: this.crowdGain,
+        crowdBaseGain: this.crowdBaseGain,
+        crowdFilter: this.crowdFilter,
+        musicTone: this.p6MusicToneProvider?.() ?? null,
+      });
+    }
+  }
+
+  /** Phase 6 Audio (#36 / Q-3 / N-3): short 3–6 dB music/crowd dip on heavy impacts when audio.p6MixPhoneOrder is ON. */
+  impactDuck(depthDb: number): void {
+    if (this.muted || depthDb <= 0 || !mixPhoneOrderOn() || !phase6AudioAllowed(this.activeModeId)) return;
+    if (this.crowdDuck && this.crowdDuck.gain.value < 0.99) return;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    scheduleImpactDuck(ctx, this.musicBus, this.crowdDuck, depthDb, busGain(1 / MASTER_GAIN, this.volumes.music), 1);
   }
 
   // ── VOICEOVER (2026-10-06): output presets and ducking ──────────────────────────────────────────────────────────────
@@ -237,6 +322,8 @@ class SoundKitImpl {
     this.master.gain.value = MASTER_GAIN;
     const limiter = this.ctx.createDynamicsCompressor();
     limiter.threshold.value = -3; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.001; limiter.release.value = 0.12;
+    this.limiterNode = limiter;
+    if (mixPhoneOrderOn() && phase6AudioAllowed(this.activeModeId)) configurePhase6Limiter(limiter);
     // VOICEOVER (2026-10-06): master → high-pass → glue → glue trim → limiter (the preset sets all three; applyPreset below)
     this.masterHp = this.ctx.createBiquadFilter(); this.masterHp.type = 'highpass'; this.masterHp.Q.value = 0.707;
     this.glue = this.ctx.createDynamicsCompressor();
@@ -566,6 +653,13 @@ class SoundKitImpl {
         break;
       }
       case 'uiTick': {
+        if (mixPhoneOrderOn() && phase6AudioAllowed(this.activeModeId)) {
+          const ui = this.ensureUiBus();
+          if (ui) {
+            playQuietUiClick(ctx, ui, pitch, vol);
+            break;
+          }
+        }
         const osc = ctx.createOscillator();
         osc.type = 'square';
         osc.frequency.value = 1200 * pitch;
@@ -636,6 +730,7 @@ class SoundKitImpl {
     src.connect(bp).connect(g).connect(this.crowdDuck ?? this.master);
     src.start();
     this.crowdGain = g;
+    this.crowdFilter = bp;
     this.crowdBaseGain = g.gain.value;
     this.crowdBed = { stop: () => { try { src.stop(); lfo.stop(); } catch { /* already stopped */ } } };
   }
@@ -647,6 +742,22 @@ class SoundKitImpl {
   setAmbientLevel(level01: number): void {
     if (!this.crowdGain) return;
     const k = Math.max(0, Math.min(1, level01));
+    if (this.limiterNode && (!mixPhoneOrderOn() || !phase6AudioAllowed(this.activeModeId))) {
+      restoreShippedLimiter(this.limiterNode);
+    }
+    if (this.ctx && crowdMusicDynOn() && phase6AudioAllowed(this.activeModeId)) {
+      const nowMs = typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
+      const dtSec = this.p6LastAmbientMs > 0 ? Math.max(1 / 240, Math.min(0.25, (nowMs - this.p6LastAmbientMs) / 1000)) : 1 / 60;
+      this.p6LastAmbientMs = nowMs;
+      this.p6CrowdDirector.step(dtSec, { momentum01: k, runStreak: this.p6RunStreak, closeFinish: this.p6CloseFinish });
+      this.p6CrowdDirector.applyToAudio(this.ctx, {
+        crowdGain: this.crowdGain,
+        crowdBaseGain: this.crowdBaseGain,
+        crowdFilter: this.crowdFilter,
+        musicTone: this.p6MusicToneProvider?.() ?? null,
+      });
+      return;
+    }
     this.crowdGain.gain.value = this.crowdBaseGain * (0.35 + k * 2.2);
   }
 
@@ -791,6 +902,7 @@ class SoundKitImpl {
     this.crowdBed?.stop();
     this.crowdBed = null;
     this.crowdGain = null;
+    this.crowdFilter = null;
     this.bedIsSample = false;
     this.ambientAsked = null;   // AMBIENT FIX: teardown resets it, so a remount on the same page starts like the first
   }

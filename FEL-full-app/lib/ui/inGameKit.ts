@@ -1,0 +1,31 @@
+// inGameKit — one look for the screens INSIDE a game (docs/QUALITY-PLAN.md phase 3: "in-game screens"; owner 2026-12-26: "making sure
+// everything looks quality vs boo boo vibe coded game").
+//
+// WHAT WAS MEASURED (scripts/probes/quality-p3/inventory.mts and states.mts, 2026-12-26, before this file): the 21 game hosts are all
+// on the shared TV HUD pieces (components/games/tv-hud), and still wrote the score bar's row 13 different ways; the pause was drawn
+// with three faces on one screen (the console face for the headline, the typewriter face for the button table, and the reading face
+// for every how-to line longer than 12 words, so the list changed face line by line), had no way out but "tap to resume", and its
+// controls list ran off the bottom of a phone held either way; the countdown was in a fourth place's face.
+//
+// THE KIT (components/games/tv-hud/kit.tsx) is the same pieces the hosts already draw with, plus the parts that were missing:
+//   HudTopBar     the score / clock bar: one row, three ways to fill it (split, wrap, stack). No look change: each host keeps its row.
+//   HudButton     the one in-game button (primary = the app's one cyan; secondary; quiet), 48 px tall.
+//   HudSheet      the one in-game sheet: scrim, card, the mode's name in the mode's colour (the start card's language), a title.
+//   HudCountdown  the one countdown number, in the HUD's face; GO! in the mode's colour.
+//
+// Knob `ui.inGameKit` (0 = every screen exactly as before): 1 = in the modes listed here the pause is the kit's sheet (Resume /
+// Restart / Quit to games, the controls under them in one face, nothing cut off) and the countdown is the kit's. The list is the
+// migration list: a mode joins it when its before / after pictures have been looked at (basketball first). A mode outside the list
+// keeps its screens whatever the switch says. SHIPS OFF: tests pin today's pause markup word for word
+// (components/games/pausedLayer.scan.test.ts), and a new look is the owner's to switch on.
+import { feel } from '@/lib/feel-panel/feel';
+
+/** ui.inGameKit: 1 = the kit's pause sheet and countdown in IN_GAME_KIT_MODES; 0 = as before. */
+export const IN_GAME_KIT = 0;
+export const inGameKitOn = (): boolean => feel('ui.inGameKit', IN_GAME_KIT) >= 0.5;
+
+/** The hosts' mode ids (what each hands BootSplash) whose in-game screens are on the kit: 1v1, 3v3, 3-Point, the Dunk. */
+export const IN_GAME_KIT_MODES: ReadonlySet<string> = new Set(['onevone', 'threevthree', 'threepoint', 'dunk']);
+
+/** Whether this mode's pause and countdown are the kit's. Pure but for the default read. */
+export function inGameKitFor(modeId: string, on: boolean = inGameKitOn()): boolean { return on && IN_GAME_KIT_MODES.has(modeId); }
