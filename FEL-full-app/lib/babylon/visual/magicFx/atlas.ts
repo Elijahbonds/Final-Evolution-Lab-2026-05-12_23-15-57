@@ -80,7 +80,7 @@ export function paintTile(c: Ctx, t: Tile, w: number, h: number): void {
       const r = rng(t === 'smokeA' ? 5 : 23); for (let i = 0; i < 13; i++) { const a = r() * TAU, d = r() * R * 0.5, q = R * (0.2 + r() * 0.24); radial([[0, 0.5], [0.7, 0.34], [1, 0]], q, cx + Math.cos(a) * d, cy + Math.sin(a) * d); } break;
     }
     case 'crescent': {   // a blade of wind: a thin sickle, sharp outside and soft inside
-      for (const [k, a] of [[1, 0.35], [0.6, 0.55], [0.28, 1]] as const) { c.fillStyle = W(a); c.beginPath(); c.arc(cx, cy + R * 0.12, R * 0.84, Math.PI * 1.08, Math.PI * 1.92); c.quadraticCurveTo(cx, cy - R * (0.72 - 0.62 * k * 0.9), cx - Math.cos(Math.PI * 0.08) * R * 0.84, cy + R * 0.12 - Math.sin(Math.PI * 0.08) * R * 0.84); c.closePath(); c.fill(); }
+      for (const [k, a] of [[1, 0.4], [0.6, 0.6], [0.3, 1]] as const) { c.fillStyle = W(a); c.beginPath(); c.arc(cx, cy + R * 0.12, R * 0.84, Math.PI * 1.08, Math.PI * 1.92); c.quadraticCurveTo(cx, cy - R * (1.24 - 0.52 * k), cx - Math.cos(Math.PI * 0.08) * R * 0.84, cy + R * 0.12 - Math.sin(Math.PI * 0.08) * R * 0.84); c.closePath(); c.fill(); }
       break;
     }
     case 'line': { for (let y = 0; y < h; y++) { const d = Math.abs(y + 0.5 - cy) / cy; c.fillStyle = W(d < 0.22 ? 1 : Math.pow(Math.max(0, 1 - (d - 0.22) / 0.78), 2.4)); c.fillRect(0, y, w, 1); } break; }
@@ -91,7 +91,7 @@ export function paintTile(c: Ctx, t: Tile, w: number, h: number): void {
     case 'tendril': { for (let i = 0; i <= 40; i++) { const u = i / 40, a = u * 4.2, r = R * 0.86 * (1 - u * 0.82), x = cx + Math.cos(a - 1.2) * r, y = cy + Math.sin(a - 1.2) * r; radial([[0, 1], [0.6, 0.85], [1, 0]], R * (0.05 + 0.13 * Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.06))), x, y); } break; }
     case 'chip': spike(w * 0.04, cy, 0, w * 0.92, h * 0.2, 0.9, 1, 0.62); break;
     case 'fang': { c.fillStyle = W(1); c.beginPath(); c.moveTo(cx, h * 0.03); c.quadraticCurveTo(cx + w * 0.1, h * 0.5, cx + w * 0.3, h * 0.96); c.lineTo(cx, h * 0.74); c.lineTo(cx - w * 0.3, h * 0.96); c.quadraticCurveTo(cx - w * 0.1, h * 0.5, cx, h * 0.03); c.closePath(); c.fill(); break; }
-    case 'petal': { const g = c.createLinearGradient(0, h, 0, 0); g.addColorStop(0, W(0.9)); g.addColorStop(0.55, W(0.55)); g.addColorStop(0.86, W(1)); g.addColorStop(1, W(0.2)); c.fillStyle = g; c.beginPath(); c.moveTo(w * 0.24, h); c.bezierCurveTo(w * 0.02, h * 0.5, w * 0.12, h * 0.16, cx, h * 0.02); c.bezierCurveTo(w * 0.88, h * 0.16, w * 0.98, h * 0.5, w * 0.76, h); c.closePath(); c.fill(); break; }
+    case 'petal': { const g = c.createLinearGradient(0, h, 0, 0); g.addColorStop(0, W(0)); g.addColorStop(0.2, W(0.8)); g.addColorStop(0.6, W(0.7)); g.addColorStop(0.86, W(1)); g.addColorStop(1, W(0.5)); c.fillStyle = g; c.beginPath(); c.moveTo(w * 0.03, h); c.bezierCurveTo(w * 0.16, h * 0.7, w * 0.1, h * 0.24, w * 0.4, h * 0.08); c.quadraticCurveTo(w * 0.56, h * 0.0, w * 0.68, h * 0.12); c.bezierCurveTo(w * 0.74, h * 0.34, w * 0.88, h * 0.64, w * 0.97, h); c.closePath(); c.fill(); break; }
     case 'leaf': { c.fillStyle = W(1); c.beginPath(); c.moveTo(w * 0.06, cy); c.quadraticCurveTo(cx, h * 0.12, w * 0.94, cy); c.quadraticCurveTo(cx, h * 0.72, w * 0.06, cy); c.closePath(); c.fill(); break; }
     case 'energy': case 'foam': {   // a torn ribbon: long strands that end at different lengths; `foam` ends in beads
       const r = rng(t === 'energy' ? 77 : 31), n = t === 'energy' ? 26 : 16;

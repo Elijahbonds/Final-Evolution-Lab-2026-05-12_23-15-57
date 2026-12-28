@@ -1,4 +1,4 @@
-// Runs sheet.html's `sheet()`: OUT=<dir> SITE=<site> SETS=bolts,area,mind,hits,foes TIER=desktop NIGHT=0 npx tsx scripts/probes/magic-fx/sheet.mts
+// Runs sheet.html's `sheet()`: OUT=<dir> SITE=<site> SETS=bolts,area,mind,hits,foes TIER=desktop NIGHT=0 REDUCED=0 npx tsx scripts/probes/magic-fx/sheet.mts
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,8 +19,8 @@ const SETS: Record<string, unknown[]> = {
   foes: [{ name: 'caster', foe: 'caster', dist: 8, at: [60, 80, 95, 110, 125, 140], cam: [4.5, 2.4, -1], look: [0, 1.1, 4] }, { name: 'brute', foe: 'brute', dist: 2.6, at: [40, 60, 75, 90, 100, 110], ...near }],
 };
 const server = spawn(process.execPath, [path.join(APP, 'scripts/probes/hoops-gap/serve.mjs'), E.SITE!, String(PORT)], { stdio: 'ignore' }); process.on('exit', () => server.kill()); await new Promise((r) => setTimeout(r, 1200));
-const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 640, height: 480 } });
+const b = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 640, height: 480 }, reducedMotion: E.REDUCED === '1' ? 'reduce' : 'no-preference' });
 await p.addInitScript('window.__name = (f) => f'); p.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 400))); p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(m.text().slice(0, 300)); });
 await p.goto(`http://127.0.0.1:${PORT}/sheet.html`); p.setDefaultTimeout(400000);
-for (const s of (E.SETS ?? Object.keys(SETS).join(',')).split(',')) { const t = Date.now(); try { const r = await p.evaluate(`window.sheet(${JSON.stringify(SETS[s])}, ${E.W ?? 330}, ${E.H ?? 230}, '${TIER}', ${NIGHT})`) as { url: string; log: unknown }; fs.writeFileSync(path.join(OUT, `${s}-${TIER}${NIGHT ? '-night' : ''}.jpg`), Buffer.from(r.url.split(',')[1], 'base64')); console.log(s, Date.now() - t, 'ms', JSON.stringify(r.log)); } catch (e) { console.log(s, String(e).slice(0, 400)); } }
+for (const s of (E.SETS ?? Object.keys(SETS).join(',')).split(',')) { const t = Date.now(); try { const r = await p.evaluate(`window.sheet(${JSON.stringify(SETS[s])}, ${E.W ?? 330}, ${E.H ?? 230}, '${TIER}', ${NIGHT})`) as { url: string; log: unknown }; fs.writeFileSync(path.join(OUT, `${s}-${TIER}${NIGHT ? '-night' : ''}${E.REDUCED === '1' ? '-reduced' : ''}.jpg`), Buffer.from(r.url.split(',')[1], 'base64')); console.log(s, Date.now() - t, 'ms', JSON.stringify(r.log)); } catch (e) { console.log(s, String(e).slice(0, 400)); } }
 await b.close(); process.exit(0);

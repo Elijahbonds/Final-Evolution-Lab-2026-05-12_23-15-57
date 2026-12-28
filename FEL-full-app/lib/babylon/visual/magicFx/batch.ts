@@ -37,6 +37,7 @@ class Quads {
 /** An unlit material whose colour and strength are the vertices' and whose shape is the sheet's. Never a plugin: nothing to register, both shader languages Babylon's own. */
 function fxMat(scene: Scene, name: string, tex: Texture, add: boolean): StandardMaterial {
   const m = new StandardMaterial(name, scene); m.disableLighting = true; m.emissiveColor = Color3.White(); m.diffuseColor = Color3.Black(); m.specularColor = Color3.Black(); m.opacityTexture = tex; m.backFaceCulling = false; m.disableDepthWrite = true;
+  // It keeps the SCENE's image processing. Turning it off here was tried and measured: fire went to pale peach, because the tone curve is laid over the whole picture afterwards and waits for the colour this gives it.
   m.transparencyMode = Material.MATERIAL_ALPHABLEND; m.alphaMode = add ? 1 : 2; return m;   // (1 = ALPHA_ADD, 2 = ALPHA_COMBINE)
 }
 

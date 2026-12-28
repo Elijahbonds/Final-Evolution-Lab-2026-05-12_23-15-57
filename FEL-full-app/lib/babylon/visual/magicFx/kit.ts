@@ -5,10 +5,10 @@
  *
  * An effect is a small function of its age (elements.ts, strikes.ts): nothing is simulated that can be worked out, so a dropped frame changes nothing.
  */
-import type { Scene } from '@babylonjs/core';
+import type { AbstractMesh, Scene } from '@babylonjs/core';
 import { motionPolicy } from '@/lib/a11y/reducedMotion';
 import { mountAtlas, type Tile } from './atlas';
-import { Pen, type Layer, type RGB } from './batch';
+import { BODY, GLOW, Pen, type Layer, type RGB } from './batch';
 import type { Look } from './palette';
 import { fxAmount } from './switches';
 
@@ -22,6 +22,10 @@ interface Bit { on: boolean; l: Layer; t: Tile; x: number; y: number; z: number;
 /** A view's own drawing: `ground` first (marks lie under everything), then `air`. */
 export interface Painter { ground?(k: FxKit): void; air?(k: FxKit): void }
 
+/** A see-through floor at least this wide (metres) is drawn before the effects. The largest warning ring is well under it. */
+export const SHEET_M = 40;
+/** Nearer the eye than this (metres) a piece of a cone or a wave thins out. The play camera stands 7 to 8 m back, less in a tall phone view. */
+export const NEAR_M = 4.6;
 const NONE: FxDef = { life: 0 };
 const BLANK: RGB = [1, 1, 1];
 /** A steady number 0..1 for the i-th thing of an effect. */
@@ -66,11 +70,34 @@ export class FxKit {
   /** A number that changes a dozen times a second, for lightning's shape. Never its brightness; and still for reduced motion. */
   jit(seed: number): number { return this.reduced ? seed : seed + Math.floor(this.now * 14) * 7.31; }
 
+  /** The light a thing throws on the ground. Mostly laid over it in its own colour: light only ADDED to pale sand or paving turns white and loses its hue. One smaller layer on a phone: it is the widest thing drawn, so the dearest. */
+  lit(x: number, gy: number, z: number, size: number, c: RGB, a: number): void { this.pen.flat(BODY, 'pool', x, gy + 0.022, z, size * (this.phone ? 0.75 : 1), 0, c, a * 0.6); if (!this.phone) this.pen.flat(GLOW, 'pool', x, gy + 0.0225, z, size * 0.7, 0, c, a * 0.3); }
+
+  private readonly sheets: AbstractMesh[] = []; private look = 0;
+  /**
+   * A wide flat see-through floor (World 1's paving, a cloud sea) sorts after the kit by default and would be painted OVER every effect standing on it: found in
+   * the first film, where spells showed on grass and monsters and nowhere on the court. Such sheets are told to go first. Looked for now and then, because
+   * places stream in; given back when the kit goes.
+   */
+  private floorsFirst(): void {
+    if (this.look-- > 0) return; this.look = 90;
+    for (const m of this.scene.meshes) {
+      if (m.alphaIndex !== Number.MAX_VALUE || m.infiniteDistance || !m.material || !m.isEnabled()) continue; const b = m.getBoundingInfo().boundingBox, lo = b.minimumWorld, hi = b.maximumWorld;
+      if (hi.y - lo.y > 1.5 || Math.max(hi.x - lo.x, hi.z - lo.z) < SHEET_M || !m.material.needAlphaBlendingForMesh(m)) continue; m.alphaIndex = 0; this.sheets.push(m);
+    }
+  }
+
+  /**
+   * How strongly one piece of a wide effect may be drawn where it stands: held back by a foe that is winding up THERE (not at the effect's middle), and thinned
+   * within a few metres of the eye, where a knee-high flame would fill a phone.
+   */
+  room(x: number, y: number, z: number): number { const E = this.pen.E, d = Math.hypot(E[0] - x, E[1] - y, E[2] - z); return this.hold(x, z) * (d < NEAR_M ? Math.max(0.12, (d - 1.6) / (NEAR_M - 1.6)) : 1); }
+
   private hold(x: number, z: number): number { for (let i = 0; i < this.waryN; i++) { const dx = this.wary[i * 2] - x, dz = this.wary[i * 2 + 1] - z; if (dx * dx + dz * dz < 9) return 0.55; } return 1; }
 
   frame(): void {
     const amount = fxAmount(), dt = this.dt = Math.min(0.05, Math.max(0, this.scene.getEngine().getDeltaTime() / 1000)), pen = this.pen; this.now += dt; this.reduced = motionPolicy().reduced; this.share = (this.phone ? 0.6 : 1) * (this.reduced ? 0.5 : 1) * Math.min(1.25, 0.4 + 0.6 * amount);
-    pen.begin(this.scene.activeCamera); pen.glowGain = Math.min(1.25, amount) * (this.reduced ? 0.6 : 1);
+    this.floorsFirst(); pen.begin(this.scene.activeCamera); pen.glowGain = Math.min(1.25, amount) * (this.reduced ? 0.6 : 1);
     pen.gain = 1; for (const p of this.painters) p.ground?.(this);
     for (const f of this.fx) { if (!f.on) continue; f.age += dt; if (f.age >= f.life) { f.on = false; continue; } if (f.def.ground) { pen.gain = this.hold(f.x, f.z); f.def.ground(this, f, f.age / f.life); } }
     for (const b of this.bits) {
@@ -81,7 +108,7 @@ export class FxKit {
     for (const f of this.fx) if (f.on && f.def.air) { pen.gain = this.hold(f.x, f.z); f.def.air(this, f, f.age / f.life); }
     pen.gain = 1; pen.end();
   }
-  dispose(): void { if (!this.off) return; this.off(); this.off = null; kits.delete(this.scene); this.painters.length = 0; this.pen.dispose(); this.tex.dispose(); }
+  dispose(): void { if (!this.off) return; this.off(); this.off = null; kits.delete(this.scene); this.painters.length = 0; for (const m of this.sheets) m.alphaIndex = Number.MAX_VALUE; this.sheets.length = 0; this.pen.dispose(); this.tex.dispose(); }
 }
 
 const kits = new WeakMap<Scene, FxKit>();

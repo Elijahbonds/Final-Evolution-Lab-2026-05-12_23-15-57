@@ -7,8 +7,8 @@ import type { ActorId, AdventureActor, AdventureBus, Element } from '@/lib/babyl
 import { fightStateOf } from '@/lib/babylon/adventure/combat/fightState';
 import type { MagicSystem } from '@/lib/babylon/adventure/magic/index';
 import { castLook } from '@/lib/babylon/adventure/magic/castLook';
-import { ART, CONE, FIZZLE, MARK, RELEASE, SPLASH, WAVE, foeHead, foeTail, gather } from './elements';
-import { GLOW } from './batch';
+import { ART, CONE, FIZZLE, MARK, RELEASE, SPLASH, WAVE, foeHead, foeTail, gather, hoop } from './elements';
+import { BODY, GLOW } from './batch';
 import { Hands, type Point } from './hands';
 import { clamp01, fxKitFor, outCubic, type FxKit, type Painter } from './kit';
 import { INSIGHT_IN, LIFT_THROW, STILL_IN, STILL_OUT, WARD_POP, insight, lift, mindCharge, still, ward } from './mind';
@@ -95,7 +95,7 @@ export class SpellView implements Painter {
     const q = s.pts, L = s.el ? LOOK[s.el] : MIND, A = s.el ? ART[s.el] : null, z = BOLT_SIZE;
     if (!s.n || Math.hypot(q[0] - s.x, q[1] - s.y, q[2] - s.z) >= STEP) { q.copyWithin(3, 0, (TRAIL - 1) * 3); q[0] = s.x; q[1] = s.y; q[2] = s.z; s.n = Math.min(TRAIL, s.n + 1); if (A && !s.foe && s.n > 1) A.shed(k, s.x, s.y, s.z); }
     const n = Math.min(s.n + 1, TRAIL), p = k.pts; p[0] = s.x; p[1] = s.y; p[2] = s.z; for (let i = 3; i < n * 3; i++) p[i] = q[i - 3];
-    k.pen.flat(GLOW, 'pool', s.x, s.gy + 0.022, s.z, 2.6, 0, s.foe ? FOE.main : L.main, 0.5);
+    k.lit(s.x, s.gy, s.z, 2.4, s.foe ? FOE.main : L.main, 0.6);
     if (s.foe) { if (n > 2) foeTail(k, n, z); foeHead(k, s.x, s.y, s.z, s.dx, s.dy, s.dz, z * 1.15, s.age, s.gy); } else if (A) { if (n > 2) A.tail(k, n, z); A.head(k, s.x, s.y, s.z, s.dx, s.dy, s.dz, z, s.age, s.seed, false); } else mindCharge(k, s.x, s.y, s.z, 1);
   }
 
@@ -104,7 +104,9 @@ export class SpellView implements Painter {
     const c = this.o.magic.castingOf(a.id), fs = fightStateOf(a);
     if (c) {
       const look = castLook(c.spell), t = clamp01(c.t01 * c.spell.castSec / Math.max(0.05, look.releaseSec)), h = this.hand(a, look.bone), yaw = this.yaw(a), foe = this.hostile(a), el = c.spell.kind === 'partner' ? a.stats.element ?? this.partnerElement(a) : c.spell.element, s = BOLT_SIZE * (0.3 + 0.62 * outCubic(t)), dx = Math.sin(yaw), dz = Math.cos(yaw);
-      k.pen.flat(GLOW, 'pool', h.x, a.pos.y + 0.022, h.z, 2.8 * t, 0, foe ? FOE.main : el ? LOOK[el].main : MIND.main, 0.55 * t);
+      k.lit(h.x, a.pos.y, h.z, 2.8 * t, foe ? FOE.main : el ? LOOK[el].main : MIND.main, 0.7 * t);
+      // the body hides its own hand from the camera behind it: a ring closing on the feet says how far the cast is
+      if (!foe) { const g = el ? LOOK[el] : MIND; hoop(k, BODY, a.pos.x, a.pos.y + 0.034, a.pos.z, 0, 1, 0, 1.5 - 0.85 * t, g.main, 0.35 + 0.6 * t); }
       if (foe) foeHead(k, h.x, h.y, h.z, dx, 0, dz, s, k.now, a.pos.y); else if (el) { gather(k, h.x, h.y, h.z, LOOK[el], t, 0.95); ART[el].head(k, h.x, h.y, h.z, dx, 0, dz, s, k.now, 1, true); if (el === 'fire' || el === 'light') k.pen.sprite(GLOW, 'dot', h.x, h.y, h.z, 1.5 * t, 1.5 * t, 0, LOOK[el].main, 0.35 * t); } else mindCharge(k, h.x, h.y, h.z, t);
     }
     const warded = fs.barrierHp > 0, eyed = fs.foresightSec > 0; let au = this.auras.get(a.id); if (!warded && !eyed && !au) return; if (!au) { au = { ward: 0, share: 1, sx: 0, sz: 1, sa: 0, eye: 0 }; this.auras.set(a.id, au); }

@@ -1,7 +1,7 @@
 // The shared effects kit (lane/magic-fx, 2026-12-28): off = today exactly, on = two draws, no allocation a frame, room for the worst moment, and foes' magic
 // told apart for full, red-weak and green-weak sight. The views run on the real sim, on a NullEngine scene.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Bone, FreeCamera, Matrix, MeshBuilder, NullEngine, Scene, Skeleton, TransformNode, Vector3 } from '@babylonjs/core';
+import { Bone, FreeCamera, Matrix, MeshBuilder, NullEngine, Scene, Skeleton, StandardMaterial, TransformNode, Vector3 } from '@babylonjs/core';
 import { installOffscreenShim } from '../../../../tests/helpers/canvasShim';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { ELEMENTS, type Element } from '../../adventure/contracts';
@@ -52,7 +52,7 @@ describe('the switches', () => {
 describe('the cost', () => {
   it('two meshes whatever is going on, off when there is nothing, under every warning ring, and never a caster or a shader of its own', () => {
     on('fx.magicOne', 'fx.hitsOne'); const s = stage('partner.burst', 'fire', 'mobile', 8), kit = fxKitOf(s.scene)!; const mine = (): number => s.scene.meshes.filter((m) => m.name.startsWith('__fxkit')).length; expect(mine()).toBe(2); kit.frame(); expect(kit.pen.meshes.every((m) => !m.isEnabled())).toBe(true);
-    s.ar.input('me').magic = true; s.step(60); expect(mine()).toBe(2); for (const m of kit.pen.meshes) { expect(m.alphaIndex).toBeLessThan(s.scene.getMeshByName('adv_tell_0')!.alphaIndex); expect(m.material!.getClassName()).toBe('StandardMaterial'); expect(m.material!.disableDepthWrite).toBe(true); expect(m.receiveShadows).toBe(false); } s.end();
+    s.ar.input('me').magic = true; s.step(60); expect(mine()).toBe(2); for (const m of kit.pen.meshes) { expect(m.alphaIndex).toBeLessThan(s.scene.getMeshByName('adv_tell_0')!.alphaIndex); expect(m.material!.getClassName()).toBe('StandardMaterial'); expect(m.material!.disableDepthWrite).toBe(true); expect(m.receiveShadows).toBe(false); expect((m.material as StandardMaterial).imageProcessingConfiguration).toBe(s.scene.imageProcessingConfiguration); } s.end();
   });
   it('the worst moment on a phone (eight foes, three of them casting, a wave in every element) fits the phone\'s buffers: nothing is dropped', () => {
     on('fx.magicOne', 'fx.hitsOne'); for (const e of ELEMENTS) { const s = stage('partner.burst', e, 'mobile', 8), kit = fxKitOf(s.scene)!; let most = 0, lost = 0; for (let i = 0; i < 260; i++) { s.ar.input('me').magic = i % 90 === 5; s.step(); most = Math.max(most, kit.pen.counts.body + kit.pen.counts.glow); lost += kit.pen.counts.dropped; } expect(most, e).toBeGreaterThan(60); if (process.env.SHOW) process.stdout.write(`${e} ${most}\n`); expect(lost, `${e} ${most}`).toBe(0); s.end(); }
@@ -75,6 +75,17 @@ describe('the four beats', () => {
   it('finds the hand through findBone, prefixed or not, and says so when a body has none', () => {
     const scene = new Scene(new NullEngine()); new FreeCamera('c', Vector3.Zero(), scene); const root = new TransformNode('adv_me', scene), body = MeshBuilder.CreateBox('b', {}, scene); body.parent = root; const sk = new Skeleton('s', 's', scene); for (let i = 0; i < 14; i++) { const n = new TransformNode(`n${i}`, scene); n.parent = root; n.position.set(i, 1, 0); new Bone(i === 9 ? 'mixamorig:RightHand' : `mixamorig:x${i}`, sk, null, Matrix.Identity()).linkTransformNode(n); } body.skeleton = sk; root.position.x = 100;
     const h = new Hands(scene), out = { x: 0, y: 0, z: 0 }; expect(h.at('me', 'RightHand', out)).toBe(true); expect(out.x).toBeCloseTo(109); expect(h.at('me', 'LeftHand', out)).toBe(false); expect(h.at('nobody', 'RightHand', out)).toBe(false);
+  });
+});
+
+describe('seen in the first film', () => {
+  it('a wide see-through floor (World 1\'s paving) is painted before the effects standing on it, a warning ring still after them, and the floor gets its place back', () => {
+    on('fx.magicOne', 'fx.hitsOne'); const s = stage('bolt.fire', 'fire'), kit = fxKitOf(s.scene)!, mat = new StandardMaterial('p', s.scene); mat.alpha = 0.5;
+    const floor = MeshBuilder.CreateGround('paving', { width: 60, height: 300 }, s.scene), rug = MeshBuilder.CreateGround('rug', { width: 8, height: 8 }, s.scene), wall = MeshBuilder.CreateBox('glass', { width: 60, height: 5, depth: 1 }, s.scene), solid = MeshBuilder.CreateGround('solid', { width: 60, height: 60 }, s.scene); for (const m of [floor, rug, wall]) m.material = mat; solid.material = new StandardMaterial('q', s.scene);
+    s.step(95); for (const m of kit.pen.meshes) { expect(floor.alphaIndex).toBeLessThan(m.alphaIndex); expect(s.scene.getMeshByName('adv_tell_0')!.alphaIndex).toBeGreaterThan(m.alphaIndex); } for (const m of [rug, wall, solid]) expect(m.alphaIndex, m.name).toBe(Number.MAX_VALUE); s.end(); expect(floor.alphaIndex).toBe(Number.MAX_VALUE);
+  });
+  it('a piece of a wave thins out by the eye, and is held back where a foe is winding up, not only at the wave\'s middle', () => {
+    const scene = new Scene(new NullEngine()); new FreeCamera('c', new Vector3(0, 0, -10), scene); const k = fxKitFor(scene); scene.render(); k.frame(); expect(k.room(0, 0, 0)).toBe(1); expect(k.room(0, 0, -9)).toBeLessThan(0.2); k.wary[0] = 4; k.wary[1] = 0; k.waryN = 1; expect(k.room(0, 0, 0)).toBe(1); expect(k.room(4, 0, 1)).toBeCloseTo(0.55); k.dispose();
   });
 });
 

@@ -24,7 +24,7 @@ async function strip(r: Row, w: number, h: number, tier: string, night: boolean)
   const scene = new Scene(engine); scene.metadata = { felTier: tier }; scene.clearColor = night ? new Color4(0.05, 0.06, 0.12, 1) : new Color4(0.62, 0.8, 0.92, 1);
   const hemi = new HemisphericLight('h', new Vector3(0, 1, 0), scene); hemi.intensity = night ? 0.25 : 0.75; const sun = new DirectionalLight('s', new Vector3(-0.5, -1, 0.4), scene); sun.intensity = night ? 0.15 : 0.8;
   const mat = (hex: string) => { const m = new StandardMaterial(hex, scene); m.diffuseColor = Color3.FromHexString(hex); m.specularColor = Color3.Black(); return m; };
-  const floor = MeshBuilder.CreateGround('g', { width: 60, height: 60 }, scene); floor.material = mat('#c9b489');
+  const floor = MeshBuilder.CreateGround('g', { width: 60, height: 60 }, scene); { const m = mat('#000000'); m.disableLighting = true; m.emissiveColor = Color3.FromHexString(night ? '#2a2c38' : '#b9b09e'); floor.material = m; }   // (the paving as the real arena draws it, measured in film.mts's pictures)
   const cam = new ArcRotateCamera('c', 0, 1, 1, Vector3.Zero(), scene); const D = r.dist ?? 6;
   const ar = createArena(), combat = createCombatSystem({ seed: 2 }), equipped = [r.spell ?? null, null, null, null];
   const magic = createMagicSystem({ loadoutOf: () => ({ known: [r.spell ?? 'bolt.fire'], equipped }) });
@@ -42,7 +42,7 @@ async function strip(r: Row, w: number, h: number, tier: string, night: boolean)
     while (f < r.at[col]) {
       const inp = ar.input('me'); inp.magic = f === 2 && !!r.spell; inp.magicSlot = 0; inp.magicHeld = !!r.hold && f >= 2 && f < r.hold; inp.focusHeld = !!r.hold && r.spell === 'mind.slowTime' && f >= 2 && f < r.hold; me.stats.energy.cur = me.stats.energy.max; if (r.move) inp[r.move === 'light' ? 'attackLight' : 'attackHeavy'] = f === 2;
       if (f === 4 && r.ev) ar.bus.emit('damage', { tSec: 0, sourceId: 'me', targetId: 'foe', amount: 10, source: 'strike', element: null, outcome: 'hit', staminaDamage: 0, poiseDamage: 0, staggerSec: 0, launch: false, knockback: null, ...r.ev } as never);
-      if (f === 4 && cfx) cfx.hit(new Vector3(0, 1.15, D), new Vector3(0, 0, 0), r.fight!, r.tint); cfx?.tick(1 / 60);
+      if (f === 4 && cfx) cfx.hit(new Vector3(0, 1.15, D - foe.radius), new Vector3(0, 0, 0), r.fight!, r.tint); cfx?.tick(1 / 60);
       if (prop) { const u = Math.min(1, Math.max(0, (f - 6) / 12)), e = u * u * (3 - 2 * u), a = 2.1 - e * 3.6; prop.position.set(Math.sin(a) * 0.75, 1.25 + Math.cos(a) * 0.35, Math.cos(a) * 0.75); prop.rotation.set(1.25, a, 0.5 - e); trail?.driveSwinging(1 / 60, f >= 7 && f <= 18); }
       if (f === 4 && r.ko) { ar.bus.emit('ko', { actorId: 'foe', byId: 'me' }); foe.pos.y = 0; bodies[1].setEnabled(false); }
       if (!r.foe) { foe.vel.x = foe.vel.z = 0; } ar.step([combat, magic], 1, o); if (r.foe) me.pos.x = me.pos.z = 0;

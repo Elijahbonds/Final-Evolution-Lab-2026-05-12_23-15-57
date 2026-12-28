@@ -39,7 +39,7 @@ export class FightView implements Painter {
       case 'parried': k.toEye(k.start(PARRY, GUARD, x + dx * 0.25, t.pos.y + t.height * 0.68, z + dz * 0.25, gy, dx, 0, dz, big), eye); break;
       case 'blocked': k.start(HELD, GUARD, t.pos.x + dx * (t.radius + 0.28), t.pos.y + t.height * 0.6, t.pos.z + dz * (t.radius + 0.28), gy, dx, 0, dz, big); break;
       case 'guardBreak': k.toEye(k.start(BROKEN, BLOW, x + dx * 0.2, t.pos.y + t.height * 0.6, z + dz * 0.2, gy, dx, 0, dz, big), eye); break;
-      case 'dodged': k.start(SLIPPED, SLIP, t.pos.x, gy + 1, t.pos.z, gy, dx, 0, dz, big); break;
+      case 'dodged': { const v = Math.hypot(t.vel.x, t.vel.z), way = v > 1; /* (the shapes it leaves lie along the way it went; standing, across the blow) */ k.start(SLIPPED, SLIP, t.pos.x, gy + 1, t.pos.z, gy, way ? t.vel.z / v : dx, 0, way ? -t.vel.x / v : dz, big); break; }
       default: break;
     }
   }

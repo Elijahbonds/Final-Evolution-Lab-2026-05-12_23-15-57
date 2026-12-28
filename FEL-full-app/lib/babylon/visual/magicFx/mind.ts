@@ -27,8 +27,8 @@ export function still(k: FxKit, x: number, gy: number, z: number, on: number, ag
   P.stroke(BODY, 'chip', x, gy + 0.03, z, x + sin(a) * r * 0.8, gy + 0.03, z + cos(a) * r * 0.8, 0.3, 0.3, M.core, 0.95 * on); P.stroke(BODY, 'chip', x, gy + 0.03, z, x + sin(a / 12) * r * 0.5, gy + 0.03, z + cos(a / 12) * r * 0.5, 0.34, 0.34, M.main, 0.95 * on);
   for (let i = 0; i < k.n(16); i++) { const th = h01(4, i) * TAU, d = 1.2 + h01(4, i + 20) * 3, y = gy + 0.4 + h01(4, i + 40) * 2.2; P.sprite(BODY, 'mote', x + cos(th) * d, y, z + sin(th) * d, 0.08, 0.08, 0, i % 2 ? M.core : M.main, on); hoop(k, BODY, x + cos(th) * d, y, z + sin(th) * d, 0, 1, 0, 0.1, M.main, on * 0.5); }
 }
-export const STILL_IN: FxDef = { life: 0.5, air(k, f, u) { const q = f.r * outCubic(u); hoop(k, BODY, f.x, f.gy + 0.9, f.z, 0, 1, 0, q, M.main, 1 - u); hoop(k, GLOW, f.x, f.gy + 0.9, f.z, 0, 1, 0, q * 0.97, M.core, 1 - u); } };
-export const STILL_OUT: FxDef = { life: 0.4, air(k, f, u) { const q = f.r * (1 - outCubic(u)); hoop(k, BODY, f.x, f.gy + 0.9, f.z, 0, 1, 0, q, M.main, 1 - u); hoop(k, GLOW, f.x, f.gy + 0.9, f.z, 0, 1, 0, q, M.core, (1 - u) * 0.7); } };
+export const STILL_IN: FxDef = { life: 0.5, air(k, f, u) { const q = f.r * outCubic(u); hoop(k, BODY, f.x, f.gy + 0.9, f.z, 0, 1, 0, q, M.main, 1 - u); hoop(k, GLOW, f.x, f.gy + 0.9, f.z, 0, 1, 0, q * 0.97, M.main, 0.45 * (1 - u)); } };
+export const STILL_OUT: FxDef = { life: 0.4, air(k, f, u) { const q = f.r * (1 - outCubic(u)); hoop(k, BODY, f.x, f.gy + 0.9, f.z, 0, 1, 0, q, M.main, 1 - u); hoop(k, GLOW, f.x, f.gy + 0.9, f.z, 0, 1, 0, q, M.main, (1 - u) * 0.45); } };
 
 /** The plates of the ward: rows round a dome, each facing out. */
 const PLATES: readonly (readonly [number, number, number])[] = (() => { const o: [number, number, number][] = []; for (const [n, e, s] of [[8, 0.1, 0], [7, 0.62, 0.4], [4, 1.12, 0.2]] as const) for (let i = 0; i < n; i++) { const th = (i + s) / n * TAU; o.push([cos(th) * cos(e), sin(e), sin(th) * cos(e)]); } return o; })();

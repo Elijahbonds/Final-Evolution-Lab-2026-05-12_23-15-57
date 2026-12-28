@@ -19,7 +19,7 @@ export const MIND: Look = look('#f6f0ff', '#b9a2ff', '#5a45b8');
 /** What foes throw and swing. */
 export const FOE: Look = look('#ffe6ec', '#ff2450', '#17030a');
 /** A strike without an element: warm gold; a defence: cold steel; a dodge: clear cyan. */
-export const BLOW: Look = look('#fffbe8', '#ffb52e', '#a34a08'), GUARD: Look = look('#ffffff', '#7fb4e8', '#27507e'), SLIP: Look = look('#f0feff', '#46d8f0', '#0f6f8a'), STAR: Look = look('#ffffff', '#ffe08a', '#c98a2a');
+export const BLOW: Look = look('#fffbe8', '#ffb52e', '#a34a08'), GUARD: Look = look('#ffffff', '#7fb4e8', '#27507e'), SLIP: Look = look('#f0feff', '#46d8f0', '#0f6f8a'), STAR: Look = look('#fffbea', '#ffcf4a', '#b06a12');
 
 const tinted = new Map<string, Look>();
 /** A look made from one colour (a fighter's own, a super's): its light heart and its shade. The same record each time. */
