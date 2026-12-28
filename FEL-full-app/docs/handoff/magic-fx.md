@@ -30,7 +30,7 @@ the task still asks for a list of what looks weak there.
 
 ## Done
 
-- `lib/babylon/visual/magicFx/`: `switches` (knobs), `atlas` (36 shapes painted by code on one sheet, nothing under `public/`), `batch` (the pen: two draws in all, one blended, one added), `kit` (one a scene, pools,
+- `lib/babylon/visual/magicFx/`: `switches` (knobs), `atlas` (34 shapes painted by code on one sheet, nothing under `public/`), `batch` (the pen: two draws in all, one blended, one added), `kit` (one a scene, pools,
   clock, reduced motion, holds back to 55% within 3 m of a foe winding up), `palette`, `elements` (each element: head, tail, shed, sprout, splash, mark; cone = rows of sprouts, wave = rings of them), `mind`,
   `strikes`, `hands` (bones through `boneNode`), `spellView`, `fightView`, `fightHits` (fight modes), `magicFx.test.ts`.
 - `lib/babylon/adventure/magic/castLook.ts`: stand-in table, spell -> clip, release second, bone.
@@ -52,7 +52,7 @@ which I put down to the light checkout having no models (assumption, not checked
 
 ## Next, in order
 
-1. Read CI for this branch's head and mend what it says. The first push failed type-check (four errors, mended in the next two commits); no green CI has been seen yet.
+1. Read CI for this branch's head and mend what it says. The first push failed type-check (four errors, mended in the next two commits); type-check and lint then passed at `33722c09c`, its unit tests, suites and build were still running, and no whole green run has been seen.
 2. Run `sheet.mts`, all sets, desktop and `TIER=mobile`, day and `NIGHT=1`. Look hard, rework the weak shapes. Doubts to check first: is every shape big enough at the play camera (about 8 m away), do light and wind read on pale sand,
    does the ward hide the hero, does crimson on a struck hero look like blood (kid-safe: it must not).
 3. Merge `lane/fight-moves` when it lands on finish-release (it is pushed, head `294f00973`): `adventure/combat/fightLook.ts` has `SPELL_POSE` by spell SHAPE (`clip`, `clipSec`, `releaseSec`, `hand: 'RightHand' | 'both'`)
