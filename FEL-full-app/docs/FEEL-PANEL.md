@@ -10495,6 +10495,25 @@ The waves' passes were written against an older release. This is what is differe
 - **What ships off is not downloaded, where it was heavy:** the city's dressing kit and its districts, the skill screen, the
   Reputation, tournament and crew cards are fetched only when their switch is on (`components/ui/when-on.tsx`,
   `lib/adventure/city/cityDressLater.ts`). The kit is mounted when its file arrives, a moment after the city.
+## motion-clips: two recorded clips that broke (lane/motion-clips, 2026-12-28)
+
+| knob | ships | what it does |
+|---|---|---|
+| `anim.flinchOnFeetOn` | **1 (changes today's game)** | A small hit (`karate_hit_react` on every body that wears the captures) rocks the head and the chest back, the knees give, both feet stay where they stand, and he stands again. 0 = the capture as recorded. Read when a body spawns. |
+| `anim.dribbleElbowOpen` | **42° (changes today's game)** | The least the elbow of the ball hand opens to in the standing dribble (`bball_mc_dribble_idle`). 0 = as recorded. Read when a body spawns. |
+
+**The flinch.** The capture was the first 0.3 s of a knockback: it ended with the hips half way down and both feet 1.2 m up. The idle after it keys no
+leg, so the player stood up with his legs still in the air (hips 0.95 m, feet 1.25 to 1.30 m) for a whole stun, until he walked. Now, over the second
+after a hit from a stand or a step, no foot is over 0.12 m and he ends at 0.06 m. Same name, same 0.3 s, so no stun, window or hit changed. The blow
+that knocks a body off its feet (`karate_mc_knockdown`) is another clip and is as it was.
+
+**The dribble.** The recorded ball hand came up to his own shoulder: the elbow bent 162° at the top (0 = straight) and over 150° for a quarter of the loop.
+Now 132° at the top; the hand tops out 4 cm lower and 10 cm further out; from 115° of bend down, and in the other arm, nothing moved. Three seconds of the
+protect crouch on this clip: the hand turned 58° off the forearm at worst, now 30°. The ball's path, its pace and every window are as they were.
+
+**The Physics Arena is frozen** and keeps both clips as recorded, whatever the knobs say (`motionFrozen` in `clipScope.ts`).
+
+Seen without a browser: `npx tsx scripts/probes/motion-bar/clip-stand.ts karate_hit_react 6 anim.flinchOnFeetOn=0`, `clip-arms.ts bball_mc_dribble_idle anim.dribbleElbowOpen=0`.
 ## The real PRQ (lane `prq-real`, 2026-12-27)
 
 | Knob | Ships | What it does |
