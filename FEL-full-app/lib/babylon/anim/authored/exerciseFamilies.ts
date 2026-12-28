@@ -7,7 +7,7 @@
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import { ANKLE, STAND, STANCE, HANG, HANG_POLES, both, bothDir, loop, type Deg3, type ExKey, type Pair } from './exerciseKit';
 import { mirror, SUPINE, LIE_BACK } from './exerciseFloor';
-import { run, at } from './exerciseBody';
+import { run, at, dense } from './exerciseBody';
 
 type Pose = Omit<ExKey, 't'>;
 type Builder = (scene: Scene, sk: Skeleton) => AnimationGroup | null;
@@ -149,9 +149,18 @@ const hipCircles: Builder = (scene, sk) => {
     return { ...base(s), bones: { ...STAND, [`${leg}UpLeg`]: [-70 + 20 * Math.cos(a), 0, (24 * Math.sin(a) + 10) * s], [`${leg}Leg`]: [86, 0, 0], [`${leg}Foot`]: [10, 0, 0] } as Record<string, Deg3> };
   };
   const both2: Pose = { ...base(1), feet: both(0.10, ANKLE, 0.06), kneePoles: bothDir(0.05, 0, 1), hipsX: 0 };
-  return run(scene, sk, 'ex_circle_hip', 9.0, [
+  // CLIP-FIX (2026-12-28, class B2): the knee is keyed by bone angles and the stand by ankle targets. A half-way key takes a target
+  // only one of its two keys has from the LATER key, so half-way down the foot was already on the floor: it fell 0.27 m in
+  // three frames (4.5 m/s in one), while the lift takes 0.6 s. The two half-way keys of the step down now hold the ankle
+  // half-way (0.22 m up), so the foot is set down at one pace.
+  const keys = dense([
     at(both2, 0, true), ...circle((a) => knee(1, a), 0.6, 0.15), at(both2, 4.4, true), ...circle((a) => knee(-1, a), 5.0, 0.15),
-  ]);
+  ], 9.0);
+  for (const [t, leg, x] of [[4.3, 'Left', -0.105], [8.8, 'Right', 0.105]] as const) {
+    const i = keys.findIndex((e) => Math.abs(e.t - t) < 1e-6);
+    keys[i] = { ...keys[i], feet: { ...keys[i].feet, [leg]: [x, 0.22, 0.07] } };
+  }
+  return loop(scene, sk, 'ex_circle_hip', 9.0, keys);
 };
 
 /** ex_circle_wrist — the arms long out to the sides at shoulder height, palms down (carried a little forward of the T: the T is

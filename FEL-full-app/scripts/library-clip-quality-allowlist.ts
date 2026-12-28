@@ -25,25 +25,10 @@ import type { FailKind } from '../lib/babylon/anim/authored/clipQuality';
 export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> = {
   // ---- A ONE-FRAME POP (48; eight fixed 2026-12-27)
   ex_rebound_chin: { fails: ['pop'], why: 'pop 14.7 m/s (x3.9) at RightHand@14. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
-  ex_approach_jump_two_step: { fails: ['pop'], why: 'pop 13.9 m/s (x3.3) at LeftHand@38. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_snap_down: { fails: ['pop'], why: 'pop 12.7 m/s (x5.0) at LeftHand@20. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_approach_two: { fails: ['pop'], why: 'pop 12.7 m/s (x3.5) at LeftHand@49. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_approach_jump_one_step: { fails: ['pop'], why: 'pop 12.7 m/s (x3.5) at LeftHand@28. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_approach_one: { fails: ['pop'], why: 'pop 12.4 m/s (x3.1) at LeftHand@49. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_approach_jump_three_step: { fails: ['pop'], why: 'pop 11.8 m/s (x3.5) at LeftHand@48. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_launch: { fails: ['pop'], why: 'pop 11.6 m/s (x3.7) at LeftHand@16. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_squat_jump_stick: { fails: ['pop'], why: 'pop 11.6 m/s (x3.7) at LeftHand@16. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_wake_up: { fails: ['pop'], why: 'pop 11.6 m/s (x3.7) at LeftHand@271. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_approach_jump_one_foot: { fails: ['pop'], why: 'pop 11.0 m/s (x3.1) at LeftHand@47. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_burpee: { fails: ['pop'], why: 'pop 10.8 m/s (x4.0) at LeftHand@66. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
   ex_spiderman_lunge_walk: { fails: ['pop'], why: 'pop 9.9 m/s (x3.0) at LeftHand@143. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
   ex_power_layup: { fails: ['pop'], why: 'pop 8.8 m/s (x4.4) at RightHand@39. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
   ex_slide_run_slide: { fails: ['pop'], why: 'pop 8.1 m/s (x4.4) at RightLeg@29. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_combo_cross_between: { fails: ['pop'], why: 'pop 7.3 m/s (x7.6) at RightHand@1. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
-  ex_squat_thrust: { fails: ['pop'], why: 'pop 7.5 m/s (x4.4) at RightLeg@14. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
-  ex_butt_kicks: { fails: ['pop'], why: 'pop 7.6 m/s (x3.0) at LeftFoot@2. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
-  ex_drop_landing: { fails: ['pop'], why: 'pop 7.0 m/s (x2.7) at RightHand@17. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
-  ex_fast_skip: { fails: ['pop'], why: 'pop 7.0 m/s (x3.6) at RightLeg@19. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_cross_layup: { fails: ['pop'], why: 'pop 6.1 m/s (x3.9) at RightHand@33. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion). held equipment is not drawn' },
   ex_dead_bug_press: { fails: ['pop'], why: 'pop 5.3 m/s (x4.2) at RightHand@88. KEY SPACING: the arm swing goes from low to overhead between two keys a few frames apart (plausible in stills; the owner\'s eye in motion)' },
   ex_bb_clean: { fails: ['pop'], why: 'pop 5.1 m/s (x2.5) at LeftForeArm@40. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
@@ -52,9 +37,7 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_bb_clean_jerk: { fails: ['pop'], why: 'pop 5.1 m/s (x2.5) at LeftForeArm@40. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
   ex_bb_split_clean: { fails: ['pop'], why: 'pop 4.9 m/s (x3.7) at LeftForeArm@40. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
   ex_combo_between_behind: { fails: ['pop'], why: 'pop 4.7 m/s (x4.2) at RightForeArm@32. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side). held equipment is not drawn' },
-  ex_circle_hip: { fails: ['pop'], why: 'pop 4.5 m/s (x5.3) at LeftLeg@127. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_bb_split_snatch: { fails: ['pop'], why: 'pop 4.1 m/s (x3.7) at LeftLeg@37. KEY SPACING: a foot or knee target changes sides inside one or two frames. held equipment is not drawn' },
-  ex_sprint_spot: { fails: ['pop'], why: 'pop 4.1 m/s (x5.6) at RightLeg@54. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_rope_highknee: { fails: ['pop'], why: 'pop 4.0 m/s (x2.7) at RightLeg@28. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_two_point_start: { fails: ['pop'], why: 'pop 3.8 m/s (x2.9) at LeftLeg@61. KEY SPACING: a foot or knee target changes sides inside one or two frames' },
   ex_fast_leg: { fails: ['pop'], why: 'pop 3.7 m/s (x4.0) at RightForeArm@12. ELBOW POLE: the elbow jumps between two keys while the hand moves slowly (the pole flips side)' },
@@ -172,4 +155,4 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
 };
 
 /** The list's length. It never goes up: lower it with every line you delete. */
-export const KNOWN_FAILING_CEILING = 140;
+export const KNOWN_FAILING_CEILING = 123;
