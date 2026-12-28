@@ -201,10 +201,18 @@ const takeoff = (h: number): Pose => ({ bones: { Hips: [0, 0, 0], Spine: [-2, 0,
 const peak = (h: number): Pose => ({ bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], ...legs(-10, 14), LeftFoot: [26, 0, 0], RightFoot: [26, 0, 0] }, hands: both(0.22, 2.0 + h, 0.14), poles: bothDir(0.9, 0.1, -0.3), hipsY: h });
 const STICK: Pose = { bones: { Hips: [20, 0, 0], Spine: [10, 0, 0], Neck: [-10, 0, 0], LeftFoot: [-16, 0, 0], RightFoot: [-16, 0, 0] }, feet: STANCE, kneePoles: bothDir(0.15, 0, 1), hands: both(0.26, 0.70, 0.34), poles: HANG_POLES, hipsY: -0.22 };
 const swing = (p: Pose): Pose => ({ ...p, bones: { ...p.bones, Hips: [8, 0, 0], Spine: [2, 0, 0] }, hands: both(0.24, 1.40, 0.10), hipsY: -0.02 });
+/** CLIP-FIX (2026-12-28, class B): the arms half-way from the dip to the swing. Without this key the half-way pose was the two
+ *  hand targets mixed (back-and-low to chest-high) and then LIFTED 10 cm over both by `run` (a hand travelling over 0.18 m is
+ *  lifted like a stepping foot): the hands were at chest height one frame after the dip's hold and the elbows flicked out wide
+ *  (hands 11.6 m/s in one frame, peak 15.2). An arm swing is an arc: the hands pass low, beside the hips (exerciseSignature THROUGH). */
+/** (the same fix, coming down) half-way from the peak to the landing `run` lifted the hands 10 cm ABOVE the peak's, so they hung
+ *  overhead and then fell 1.2 m in four frames, elbows wide (12.9 m/s). The hands come down in front of the chest instead. */
+const descend = (h: number): Pose => ({ ...mix(peak(h), STICK, 0.5), hands: both(0.24, 1.40, 0.30), poles: bothDir(0.6, -0.4, -0.4) });
+const through = (p: Pose): Pose => ({ ...mix(p, swing(p), 0.5), hands: both(0.25, 0.80, 0.16), poles: bothDir(0.3, 0.3, -0.9) });
 
 /** ex_squat_jump_stick (the squat jump primer) — dip, jump a little way up, land quiet and stick it for a two-count. */
 const squatJumpStick: Builder = (scene, sk) => run(scene, sk, 'ex_squat_jump_stick', 3.6, [
-  at(TALL, 0, true), at(DIP, 0.5, true), at(swing(DIP), 0.7), at(takeoff(0.12), 0.82), at(peak(0.14), 1.0, true), at(STICK, 1.36, true), at(STICK, 2.4, true), at(TALL, 3.0, true),
+  at(TALL, 0, true), at(DIP, 0.5, true), at(through(DIP), 0.6), at(swing(DIP), 0.7), at(takeoff(0.12), 0.82), at(peak(0.14), 1.0, true), at(descend(0.14), 1.18), at(STICK, 1.36, true), at(STICK, 2.4, true), at(TALL, 3.0, true),
 ]);
 
 /** ex_launch (Prime the Launch) — stance, dip, jump, land and pause; then a low hop and a stomp, held. */
@@ -212,7 +220,7 @@ const launch: Builder = (scene, sk) => {
   const hopAir: Pose = { bones: { ...STAND, ...legs(-6, 10), LeftFoot: [24, 0, 0], RightFoot: [24, 0, 0] }, hands: both(0.26, 1.02, 0.20), poles: bothDir(0.3, -0.4, -0.8), hipsY: 0.06 };
   const stomp: Pose = { ...STICK, bones: { ...STICK.bones, Hips: [16, 0, 0], Spine: [8, 0, 0] }, feet: both(0.16, ANKLE, 0.08), hands: both(0.30, 0.78, 0.30), hipsY: -0.18 };
   return run(scene, sk, 'ex_launch', 6.2, [
-    at(TALL, 0, true), at(DIP, 0.5, true), at(swing(DIP), 0.7), at(takeoff(0.22), 0.82), at(peak(0.24), 1.02, true), at(STICK, 1.4, true), at(STICK, 2.2, true), at(TALL, 2.8, true),
+    at(TALL, 0, true), at(DIP, 0.5, true), at(through(DIP), 0.6), at(swing(DIP), 0.7), at(takeoff(0.22), 0.82), at(peak(0.24), 1.02, true), at(descend(0.24), 1.21), at(STICK, 1.4, true), at(STICK, 2.2, true), at(TALL, 2.8, true),
     at({ ...TALL, bones: { ...STAND, Hips: [6, 0, 0] }, hipsY: -0.05, kneePoles: bothDir(0.1, 0, 1) }, 3.3), at(hopAir, 3.55), at(stomp, 3.8, true), at(stomp, 4.9, true), at(TALL, 5.6, true),
   ]);
 };
