@@ -27,7 +27,7 @@ export type Shapes = Record<string, number>;
  *  bodies (judged by eye, him and her, scripts/probes/builder-bar/hair-look.ts with PEOPLE). A shape not named goes as far as the file's own. */
 export const SHAPE_ENDS: Readonly<Record<string, number>> = {
   noseWide: 1.7, noseNarrow: 1.5, noseRounded: 2.4, noseButton: 1.5, noseAquiline: 1.35, lipsFull: 1.5, mouthWide: 1.9, lipsDefined: 1.2, eyesRound: 1.5, eyesHooded: 1.9, eyesMonolid: 2.6,
-  jawWide: 1.5, chinStrong: 1.8, cheekbones: 1, cheeksFull: 1.3, earsLarge: 2.6, browRaise: 1.3,
+  jawWide: 1.5, chinStrong: 1.8, cheekbones: 1, cheeksFull: 1.3, earsLarge: 2.6, browRaise: 1.3, eyesUpturned: 1.3, eyesDownturned: 1.25,
 };
 /** Shapes that are another one turned round: the files need nothing new for them. */
 export const SHAPE_TURNED: Readonly<Record<string, readonly [string, number]>> = {
