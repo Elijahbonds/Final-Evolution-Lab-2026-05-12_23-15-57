@@ -17,6 +17,8 @@
 // (visual/ParticleBudget) and the tier the harness recorded on the scene; the sprites are procedural (fxPaint.ts).
 // Everything pooled is built once at mount and warmed there, so the first hit of a match never compiles a shader.
 
+import { fightOneOn } from '../visual/magicFx/switches';   // lane/magic-fx
+import { FightHits } from '../visual/magicFx/fightHits';
 import { Color3, Color4, DynamicTexture, Mesh, MeshBuilder, ParticleSystem, StandardMaterial, Texture, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AbstractMesh, Scene, ShadowGenerator } from '@babylonjs/core';
 import { fightPhoneOneFx, fightPhoneSet } from './fightPhone';   // lane/fight-perf; lane/fight-b: + the one-draw auras and marks
@@ -383,8 +385,11 @@ export function mountCombatFx(scene: Scene, opts: { tier?: FxTier } = {}): Comba
     fire(r, 1);
   };
 
+  let one: FightHits | null = null;   // lane/magic-fx (`fx.fightOne`): the hits in the shared kit's shapes, two draws for all of them; built at the first use
+  if (fightOneOn()) one = own(new FightHits(scene));
   const fx: CombatFx = {
     hit(at, from, kind, tint) {
+      if (fightOneOn()) { (one ??= own(new FightHits(scene))).hit(at, from, kind, tint); return; }
       const L = HIT_LOOK[kind], plan = planHit(kind, tier);
       const hot = c4(L.colors[0]), body = c4(tint ?? L.colors[1]);
       hitSeq++;
