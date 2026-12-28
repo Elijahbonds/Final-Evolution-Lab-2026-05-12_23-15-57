@@ -450,7 +450,7 @@ export function mountAnimPolish(o: AnimPolishOpts): AnimPolishHandle {
   let lookYaw = 0, lookYawV = 0, lookPitch = 0, lookPitchV = 0, lastFrame = -1;
   const phone = (): boolean => (scene.metadata as { felTier?: string } | null)?.felTier === 'mobile';
 
-  const air = new AirRise();
+  const air = new AirRise(root);
   const applyFeet = (dt: number): void => {
     if (legs.length !== 2) return;
     const rp = root.getAbsolutePosition(), rootY = rp.y;   // the CACHED root (never forced: see the restore list)
