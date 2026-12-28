@@ -243,12 +243,12 @@ describe('ANIM-WIRING: every clip name resolves on every body', () => {
   it('no name is handed straight to a body that no clip and no alias knows', () => {
     const lost: string[] = [];
     const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [path.join(d, e.name)] : []));
-    for (const f of walk(path.join(ROOT, 'lib/babylon'))) for (const m of stripComments(fs.readFileSync(f, 'utf8')).matchAll(/([A-Za-z_$.?!\])]*(?:[aA]nim|[aA]nimator|[tT]ree|Body|own)[!?]?)\.(?:play|beat|loop|hold)\(\s*'([a-z0-9_]+)'/g)) if (!KNOWN.has(m[2])) lost.push(`${m[2]} in ${path.relative(ROOT, f)}`);
+    for (const d of ['lib/babylon', 'lib/adventure', 'components', 'app']) for (const f of walk(path.join(ROOT, d))) for (const m of stripComments(fs.readFileSync(f, 'utf8')).matchAll(/([A-Za-z_$.?!\])]*(?:[aA]nim|[aA]nimator|[tT]ree|Body|own)[!?]?)\.(?:play|beat|loop|hold)\(\s*'([a-z0-9_]+)'/g)) if (!KNOWN.has(m[2])) lost.push(`${m[2]} in ${path.relative(ROOT, f)}`);
     // …nor through a variable: the courts' shooters in Venice and the city asked for `shooterClip = 'catch_pass'`, which nobody made
     const real = new Set([...KNOWN, ...DANCE_CLIP_IDS, ...MOCAP_OPPONENT_CLIPS.flatMap((m) => [m.name, m.replaces]), ...MOCAP_STYLE_CLIPS.map((m) => m.name)]);
     // (the drawn crowd bakes its own clips; the possession machine's labels and the owner's whole captured dunks are not asked of the registry)
     const OWN_CLIPS = /visual\/crowd\/|core\/PlayerStateMachine\.ts$|core\/WholeDunk\.ts$/;
-    for (const d of ['lib/babylon', 'lib/adventure']) for (const f of walk(path.join(ROOT, d))) {
+    for (const d of ['lib/babylon', 'lib/adventure', 'components', 'app']) for (const f of walk(path.join(ROOT, d))) {
       if (DATA_TABLES.test(path.relative(ROOT, f)) || OWN_CLIPS.test(path.relative(ROOT, f))) continue;
       for (const m of stripComments(fs.readFileSync(f, 'utf8')).matchAll(/\b(\w*[cC]lip)\s*[:=]\s*'([a-z0-9]+(?:_[a-z0-9]+)+)'/g)) if (!real.has(m[2])) lost.push(`${m[1]} ${m[2]} in ${path.relative(ROOT, f)}`);
     }

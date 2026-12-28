@@ -43,6 +43,7 @@ const { InputBus } = await import('../../../lib/babylon/core/InputBus');
 const { InputBuffer } = await import('../../../lib/babylon/core/gameFeel');
 const { GroundLock } = await import('../../../lib/babylon/anim/importSanitizer');
 
+if (process.env.FEEL) { const F = await import('../../../lib/feel-panel/feel'); F.setFeelUser(true); F.setFeelSession(null); for (const [k, v] of Object.entries(JSON.parse(process.env.FEEL))) F.setFeelOverride(k, Number(v)); }   // FEEL='{"knob":0}': an A/B
 const def = MODES[MODE]; if (!def) throw new Error(`no mode ${MODE}: ${Object.keys(MODES).join(' ')}`);
 
 // ── the recorder ──

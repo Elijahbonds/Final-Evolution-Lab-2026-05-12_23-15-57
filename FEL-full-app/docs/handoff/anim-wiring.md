@@ -1,9 +1,22 @@
 # Hand-off: lane/anim-wiring
 
+## DONE (2026-12-28). What is left, and why
+
+**Sha:** the commit that carries this file: hand-ins 1 and 2 (both GREEN on CI), the latest finish-release, and the guard widened to every screen.
+**CI:** running on this commit. Local: tsc clean, 238 headless suites green (11 database suites need CI), the guard 11 of 11.
+
+- **The film is complete** for the football, sprint, net sports, fights, hoops charge, derby (home run and robbed), penalties (goal, keeper), Carnival, golf (out of bounds, springboard), baseball and Tiebreak. The end of a won board run was filmed in skate and surf: both arms go up. Not filmed: a holed putt (the bot never holed one; it plays the same two clips as the home run and the derby).
+- **Karate VS snaps are closed:** rival 105 to 28 degrees, frames 69 to 23; hero 62 to 25.
+- **1v1 and 3v3 snaps:** `anim.fadeKeepAll` helps (4 seeds a mode: turns over 60 degrees 63 to 50 in 1v1, 97 to 78 in 3v3). The rest are arms coming down from overhead, where the plain blend flips half way round (up to 177 degrees). The karate hero's blend (`anim.inertial` 1) was measured on the same seeds: 48 and 60, but with new snaps of its own at the dribble's hand changes. **Recommendation: leave hoops as it is**; the cure is clip work on the hand-up (motion-clips).
+- **The guard** (`clipScope.test.ts`) reads lib/babylon, lib/adventure, components and app: profile, Closet, creator and library ask only for clips that exist. Those screens were read, not run in the probe.
+- **Left to their owners:** workout stages (workout-moves), creatures (monster-bar), the Adventure's fight clips and its hero's blend (fight-moves, open-fire), dunk landings (rig-bar), `football_mc_run`'s low foot (motion-clips).
+- **For the owner, nothing to decide now.** Kept and listed, as asked: the two unused trees `anim/soccerTree.ts` and `anim/tennisTree.ts`; the unused clips `freerun_tuck`, `prop_dubble_kneel`, `prop_row_crouch`.
+
+---
+
 ## HAND-IN 2 (2026-12-28): every mode measured, and what that found
 
-**Sha:** the commit that carries this file (it contains hand-in 1). **CI:** running at hand-in. Local on the merged tree: tsc clean, 238 headless suites green (11 database suites need CI), vitest over anim,
-modes, core, combat, adventure and the feel panel 9,296 passed; 2 failed on an opt-in that was then taken out, and pass since.
+**Sha:** the commit that carries this file (it contains hand-in 1). **CI:** GREEN on `8404dc2e7`.
 
 ### What a player notices
 - **Venice and the city:** the people shooting on the courts run to the next spot and catch the ball. They asked for a clip nobody ever made and glided there in a karate guard. This is in the game today, and it was the only missing clip in any mode.
@@ -27,7 +40,7 @@ Not run: kart and aero (seated by design), profile, Closet, workout stages, crea
 The probe counted a jump to a new spot and a slowing body as speed. Measured properly: football's sliding opponents and most of 3v3's were not sliding; what was real is fixed (3v3 102 to 24 frames by the first correction, tenths of a second left as a body stops).
 
 ### Not checked
-- The board run's end has a stick-figure check and a unit test, no film (a run is over a minute long). The snowboard film lost its rider: numbers only.
+- The snowboard film lost its rider: numbers only.
 
 ### Recommendations (feel or other lanes, not done)
 - Football defenders are moved every fourth frame (15 a second) by `MobPool`'s stagger; `everyFrame` exists and the karate horde uses it. Worth a look on a film.
@@ -84,14 +97,12 @@ Football's captured opponent run (`football_mc_run`) puts a foot 12 cm or more i
 - Rivals' dunk landing in 3v3 slides 1.3 m in the crouch (rig-bar).
 
 ### Not checked
-- No film of a holed putt, a home run, a goal, or the Tiebreak and Carnival reactions; each is covered by a source test only. The 11 database suites run on CI only.
+- (Filmed since, but for a holed putt.) The 11 database suites run on CI only.
 
 ### For the owner
 - The two unused animation trees stay, as asked: `anim/soccerTree.ts`, `anim/tennisTree.ts` (only their tests use them).
 - Clips built and never asked for: `freerun_tuck`, `prop_dubble_kneel`, `prop_row_crouch`.
 
-### Next
-Football opponents that slide, the end of a board run, the modes not measured yet (below), the pops still open in 1v1 and Karate VS.
 
 ---
 
