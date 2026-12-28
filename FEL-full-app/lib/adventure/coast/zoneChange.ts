@@ -6,6 +6,7 @@ import type { KeepOut } from '@/lib/adventure/change/state';
 import type { Material } from '@/lib/adventure/change/table';
 import { BOAT_AT, DECKS, ISLANDS, SEA_Y, deckAt, surfaceY, terrainY, zoneProps, type PropPlace } from './zoneLayout';
 import { SPORT_SPOTS, TOWNSFOLK, townSolids } from './zoneTown';
+import { COAST_EVENT_SPOTS } from './coastGround';
 import { zoneFinds } from './zoneFinds';
 import { COAST_GATE_AT } from '@/lib/sanctuary/coastGate';
 
@@ -25,6 +26,7 @@ export function coastKeepOuts(glass = false): KeepOut[] {
     ...townSolids().map((s): KeepOut => ({ id: s.id, minX: s.minX - 0.5, maxX: s.maxX + 0.5, minZ: s.minZ - 0.5, maxZ: s.maxZ + 0.5, why: 'home' })),
     ...DECKS.map((d): KeepOut => ({ id: d.id, minX: d.minX, maxX: d.maxX, minZ: d.minZ, maxZ: d.maxZ, why: 'road' })),
     ...SPORT_SPOTS.map((s) => box(s.id, s.at[0], s.at[1], s.radius * 0.8, 'spot')),
+    ...COAST_EVENT_SPOTS.map((s) => box(s.id, s.at[0], s.at[1], s.r, 'spot')),   // the coast's activities start there (coast.events)
     ...TOWNSFOLK.map((s) => box(s.id, s.at[0], s.at[1], 1.2, 'people')),
     ...(glass ? zoneFinds().map((f) => box(f.id, f.x, f.z, 0.4, 'spot')) : []),
     { id: 'boat', minX: BOAT_AT[0] - 6.5, maxX: BOAT_AT[0] + 3, minZ: BOAT_AT[1] + 1.6, maxZ: BOAT_AT[1] + 5.2, why: 'road' },

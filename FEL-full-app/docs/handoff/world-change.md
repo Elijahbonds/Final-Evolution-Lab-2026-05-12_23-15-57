@@ -50,7 +50,7 @@ picks, R2 casts, Y slams.
 | Triangles added at most (six craters, all marks, all ice, all stone) | | under 16,000; 2,000 in the films |
 | Dock to Palm Key on ice (real host) | not possible | 5 casts, 65 of 100 energy, never turned back |
 
-CI: read the check on this branch's head; not green yet when this was written.
+CI: `5656948f2` (the first piece of this) is green on GitHub: type-check, lint, unit tests, suites and build. Later heads: read the check.
 
 **Switches.** `world.change` 0 (new). At 0 nothing is built and the fight presses are thrown away as before.
 **Tuned, all first cuts:** crater 2.2 to 3.1 m wide by 0.4 to 0.66 m deep by the height of the fall; slam speed 27 m/s; path 11 x 4.4 m; ice at

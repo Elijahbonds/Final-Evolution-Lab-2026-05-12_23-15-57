@@ -31,6 +31,7 @@ import { applyFabric } from './fabric';
 import { TUBE_SPANS, tubeFit, headRing, headEllipse, type TubeFit, type TubeSpan } from './accessoryFit';
 import { isOn, readRivalFit } from './artPlayers';   // art-p1: the headband on an oval head
 import { isBodyMesh, isShrunk, scheduleBodyMask, skinnedWorld } from './bodyMask';
+import { rigSafeFitOn, staleHeadJoint } from './rigSanity';   // quality pass 9 (chars.rigSafeFit, 0 = as before)
 
 export { ACCESSORY_IDS, type AccessoryId } from './accessoryIds';
 
@@ -222,6 +223,13 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
   // 0.27 m hoop over a forge rival's head (k 1.14, and the forge rig's Head bone sits under its shoulder joints).
   const headbands: { mesh: Mesh; mat: PBRMaterial; fitted: boolean; wide?: boolean }[] = [];
   const ovalBand = isOn(readRivalFit());   // art-p1 (`art.rivalFit`, 0 = the circle as before)
+  // quality pass 9 (`chars.rigSafeFit`, 0 = as before): on a body whose Head joint is not above its Neck joint (rigSanity.ts) the
+  // reference band hangs off the wrong place, so it is not drawn until it has been measured on the skin, and never if it cannot be
+  const holdBand = ((): boolean => {
+    if (!rigSafeFitOn()) return false;
+    const h = (bone: string): number => { const n = boneNode(skeleton, bone); if (!n) return NaN; n.computeWorldMatrix(true); return Vector3.Dot(n.getAbsolutePosition(), up); };
+    return staleHeadJoint(h('Hips'), h('Neck'), h('Head'));
+  })();
   const fitHeadband = (h: { mesh: Mesh; mat: PBRMaterial; fitted: boolean; wide?: boolean }, P: Float32Array): boolean => {
     if (ovalBand || h.wide) return fitOvalBand(h, P);   // the wide band is always the oval (a short tube round the head)
     const ring = headRing(P);
@@ -327,11 +335,13 @@ export function attachAccessories(scene: Scene, skeleton: Skeleton, root: Transf
         // showed. The brow is about 0.13 above that origin and a little forward.
         const m = band(scene, `${tag}_headband`, 0.175, 0.026, mat('headband', accent, 'band'), k);
         on('Head', m, new Vector3(0, 0.132, 0.018), new Vector3(0.14, 0, 0));
+        if (holdBand) m.isVisible = false;
         headbands.push({ mesh: m, mat: m.material as PBRMaterial, fitted: false });
       } else if (id === 'wideband') {
         // lane/variety-presentation: the wide terry headband — placed like the thin one, then fitted as an oval tube on the head's skin
         const m = band(scene, `${tag}_wideband`, 0.175, 0.04, mat('wideband', accent, 'band'), k);
         on('Head', m, new Vector3(0, 0.132, 0.018), new Vector3(0.14, 0, 0));
+        if (holdBand) m.isVisible = false;
         headbands.push({ mesh: m, mat: m.material as PBRMaterial, fitted: false, wide: true });
       } else if (id === 'armband') {
         // lane/variety-presentation: a thin elastic band round the biceps, on the arm the shooting sleeve is NOT on

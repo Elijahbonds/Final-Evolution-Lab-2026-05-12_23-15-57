@@ -19,6 +19,7 @@ import { questById } from '@/lib/adventure/coast/zoneQuests';
 import { CoastMiniMap } from './wayfinding';
 import { CoastMagicBar } from './magic';   // lane/world-change
 import type { SportSpot, Townsperson } from '@/lib/adventure/coast/zoneTown';
+import { CoastEventPrompt } from './eventPrompt';   // quality pass 25 (coast.events, ships 0: draws nothing)
 import { CoastGateCard } from '@/lib/sanctuary/CoastGateCard';   // lane/sanctuary-finish: the Sanctuary's gate sign card
 
 /** How long the "new in your log" note stays up (ms). */
@@ -260,6 +261,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       <CoastGateCard show={phase === 'playing' && !panelOpen && !spot} />
       {/* lane/world-change (world.change): the spells the Coast lends you (nothing with the switch off) */}
       {phase === 'playing' && !panelOpen && <CoastMagicBar touch={touch} />}
+      <CoastEventPrompt on={phase === 'playing' && !panelOpen && !spot} />{/* quality pass 25 */}
       {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
     </div>
   );

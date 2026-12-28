@@ -5,6 +5,7 @@ import { emptyAdventureSave, type MoveInput } from '@/lib/babylon/adventure/cont
 import { buildCoastWorld } from '@/lib/adventure/coast/zoneWorld';
 import { coastKeepOuts, coastPlace } from '@/lib/adventure/coast/zoneChange';
 import { RUIN_AT, RUIN_R, coastCrates, coastThings, inRing, propId } from '@/lib/adventure/coast/zoneBreaks';
+import { COAST_EVENT_SPOTS, COAST_STORY_ANCHORS } from '@/lib/adventure/coast/coastGround';
 import { ZONE_CREATURES } from '@/lib/adventure/coast/zoneCreatures';
 import { dropGroundChange, setGroundChange, surfaceY, terrainY, zoneProps, type GroundChange } from '@/lib/adventure/coast/zoneLayout';
 import { ALL_SPOTS, HOUSES } from '@/lib/adventure/coast/zoneTown';
@@ -35,6 +36,7 @@ describe('what stands on the Coast', () => {
     for (const q of t) {
       expect(HOUSES.some((h) => q.x > h.minX && q.x < h.maxX && q.z > h.minZ && q.z < h.maxZ), q.id).toBe(false);
       if (q.half) for (const s of ALL_SPOTS) expect(Math.hypot(q.x - s.at[0], q.z - s.at[1]), `${q.id} ${s.id}`).toBeGreaterThan(s.radius);
+      if (q.half) for (const s of [...COAST_EVENT_SPOTS, ...COAST_STORY_ANCHORS]) expect(Math.hypot(q.x - s.at[0], q.z - s.at[1]), `${q.id} ${s.id}`).toBeGreaterThan(s.r + 0.5);
       if (q.kind === 'ruin') for (const c of ZONE_CREATURES) expect(Math.hypot(q.x - c.home[0], q.z - c.home[1]), c.id).toBeGreaterThan(c.wanderR);
     }
     expect(coastCrates().length).toBeGreaterThanOrEqual(9);

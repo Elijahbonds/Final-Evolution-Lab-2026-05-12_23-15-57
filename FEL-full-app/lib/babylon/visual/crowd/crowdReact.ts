@@ -184,6 +184,18 @@ export class CrowdDirector {
     return joined;
   }
 
+  /** quality pass 13 (city.peopleReact): ONE fan reacts, at once (a city person's wave or cheer). The priority rule of react()
+   *  holds (a busy fan of equal or higher rank carries on); never the finish; the reaction count the stagger hashes is untouched. */
+  reactOne(fan: number, kind: ReactionKind, strength: number, now: number, reduced: boolean): boolean {
+    const f = this.fans[fan];
+    if (!f || this.finished || kind === 'finish') return false;
+    const rank = PRIORITY[kind];
+    const busy = f.plan.length > 0 || f.pending !== null;
+    if (busy && Math.max(f.rank, f.pending?.rank ?? 0) >= rank) return false;
+    f.pending = { at: now, rank, kind, strength, reduced };
+    return true;
+  }
+
   /** Advance to `now`; returns the fans whose clip changed (each at most once). */
   tick(now: number): ClipChange[] {
     const out: ClipChange[] = [];

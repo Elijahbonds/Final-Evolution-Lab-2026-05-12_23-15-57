@@ -156,6 +156,15 @@ export function mountHeatHaze(scene: Scene, tier: QualityTier, camera?: Camera |
   const cam = camera ?? scene.activeCamera ?? scene.cameras[0];
   if (!cam) return null;
   const engine = scene.getEngine();
+  // quality pass 27: the pass is GLSL only. Under WebGPU it would never compile (no translator is loaded) and a post-process
+  // that is never ready draws nothing into the chain behind it. Under WebGL this reads one boolean and goes on exactly as before.
+  // The name goes on the scene (metadata.felGlslOff) so a WebGPU proof run can say the picture is missing it (webgpuRoute/proofHook.ts).
+  if ((engine as { isWebGPU?: boolean }).isWebGPU) {
+    const meta = (scene.metadata ??= {}) as { felGlslOff?: string[] };
+    (meta.felGlslOff ??= []).push('the heat haze over fire and lava');
+    console.info('[FEL-HEAT] the haze pass is off under WebGPU (written in GLSL only; WebGL is unchanged)');
+    return null;
+  }
   ShaderStore.ShadersStore['felHeatHazeFragmentShader'] = FRAGMENT;
   let post: PostProcess;
   try {
