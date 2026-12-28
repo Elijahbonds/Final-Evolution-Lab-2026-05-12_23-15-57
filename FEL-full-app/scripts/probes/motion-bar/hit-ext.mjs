@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 export default async function ({ ev, runFrames, say, result, MODE, OUT }) {
   const TAG = process.env.TAG || 'run', BTN = process.env.HIT_BTN || 'A', TAIL = Number(process.env.HIT_TAIL ?? 40), HITS = Number(process.env.HITS ?? 3), MAX = Number(process.env.HIT_MAX ?? 1500);
+  await ev(() => { window.__drawOn = true; });   // (LOAD_NODRAW=1: nothing was drawn while it loaded; from here `draw` below decides)
   await runFrames(60);
   await ev(([TAIL]) => {
     const dev = window.__FEL_DEV__, scene = dev.scene, top = (n) => { while (n && n.parent) n = n.parent; return n; }, hero = top(dev.hero()), M = window.__hit = { F: 0, until: -1, pics: [], hits: [], seen: new Map() };
