@@ -23,7 +23,7 @@ import {
   freshStakes, call as callTrick, spendAttempt, attemptsLeft, canRetry,
   stakesScale, callLanded, stakesLabel, callPreview, type Stakes,
 } from '../core/DunkStakes';
-import { nextPropCategory, stepPropInCategory, guestSlamFactor, idleTip, trickInput, PROP_CATEGORY_LABEL, RUNWAY_TIPS, WHOLE_TEACH, WHOLE_TIP, SCOOP_TEACH, SCOOP_TIP, type PropCategory, type PropRing } from '../core/DunkAssist';   // IMPROVE (2026-10-06)
+import { nextPropCategory, stepPropInCategory, guestSlamFactor, idleTip, trickInput, PROP_CATEGORY_LABEL, RUNWAY_TIPS, WHOLE_TEACH, WHOLE_TIP, SCOOP_TEACH, SCOOP_TIP, stickCallsRight, type PropCategory, type PropRing } from '../core/DunkAssist';   // IMPROVE (2026-10-06)
 import { readWalkOut, saveWalkOut, countPlay, musicCredential, type WalkOut } from '../music/WalkOut';
 import { resolveWalkOut, walkOutLine, type WalkOutCue } from '../music/WalkOutCue';
 // PIPELINES (2026-10-06): the walk-out plays on the MUSIC bus, from your song or a soundtrack hype track, credited.
@@ -1690,9 +1690,9 @@ export const DunkMode: ModeDefinition = (() => {
   /** DOWN + B IN THE LAST STRIDES, going up off two feet: the dunk is chosen on the ground, so the strides and the take-off are the take's as
    *  well. (On the rest of the run that press is still the kick-up.) As with a trick armed in the air, the first press is the one that goes. */
   function groundCall(ctx: ModeContext, e: FelInput): boolean {
-    const spun = heldDpad === 'right' && !!whole.scoop;   // the 360 the same way (RIGHT + B), once it is his own take: his first quarter of the turn is made on the floor
+    const spun = (heldDpad === 'right' || (!heldDpad && stickCallsRight(stickX, stickY))) && !!whole.scoop;   // the 360 the same way (RIGHT + B), once it is his own take: his first quarter of the turn is made on the floor
     if (e.t !== 'button' || !e.pressed || e.btn !== 'B' || (heldDpad !== 'down' && !spun) || phase !== 'charge' || !gatherRun || runwayBeat || launchQueued) return false;
-    if (whole.ground) return true; if (!wholeWanted()) return false;
+    if (whole.ground) return true; if (!wholeWanted() && !(spun && spinBodyOn() && wholeWanted('one'))) return false;   // (off one foot too, with the family's own switch: called on the floor he goes up off two, as in his take)
     whole.ground = true; whole.pick = spun ? whole.scoop : null; flash(ctx, spun ? '360' : 'BETWEEN THE LEGS', 600);
     console.info(`[DUNK-WHOLE] called on the ground, ${(player.root.position.z - gatherLine()).toFixed(2)} m before the line at ${holdRunSpeed.toFixed(1)} m/s`); return true;
   }
@@ -2404,7 +2404,7 @@ export const DunkMode: ModeDefinition = (() => {
         const lineX = vectorLive() ? rim.x
           : curveSide ? rim.x + curveOffset(dzLine) + curveErr0 * Math.pow(Math.min(1, Math.max(0, dzLine / Math.max(0.1, curveFromD))), 1.5)
           : null;
-        const steer = ctx.camDirector.rightFlat().x * stickX * 3 + (lineX == null ? 0 : Math.max(-2.2, Math.min(2.2, (lineX - player.root.position.x) * 1.2)));
+        const steer = (whole.ground ? 0 : ctx.camDirector.rightFlat().x * stickX * 3) + (lineX == null ? 0 : Math.max(-2.2, Math.min(2.2, (lineX - player.root.position.x) * 1.2)));
         player.root.position.x = Math.max(-6, Math.min(6, player.root.position.x + steer * dt + (performance.now() < stickReboundUntil ? stickReboundX * 3.5 * dt : 0)));
         tryGlass(ctx, steer, -holdRunSpeed);   // DUNK PARKOUR: into the glass at an angle on the hold-run
         // a runway beat (a toss, a kick, a cartwheel, the hop) runs under the body at its own pace
@@ -3770,9 +3770,9 @@ export const DunkMode: ModeDefinition = (() => {
     // BEFORE the resolve, so for 34–50 ms NO clip played on the athlete — a held pose (pose Δ 0.000) that the finish then
     // crossfaded out of. A launch clip that ends while the flight is still in the air now flows into the held hang; the
     // resolve's finish supersedes it (the token guard kills this chain once superseded). Ends at the flush → nothing here.
-    whole.ok = wholeWanted(); whole.slam = false; whole.back = -1; whole.one = !whole.ok && spinBodyOn() && wholeWanted('one');   // lane/motion-dunks: this flight may go over to the take, if it is called
+    whole.ok = wholeWanted(); whole.slam = false; whole.back = -1; whole.one = !whole.ok && spinBodyOn() && wholeWanted('one'); const floor = whole.ground && (whole.ok || (whole.one && whole.pick === whole.scoop));   // lane/motion-dunks: this flight may go over to the take, if it is called
     lobScoop.called = lobScoop.called && lob.live && whole.ok; if (lobScoop.called) { wholeStart(ctx); lobTo(Math.max(0.12, lobMeetSec(whole.first!.take, SCOOP_LOB, whole.life)), 'at the line'); }
-    else if (whole.ok && whole.ground) wholeStart(ctx); else whole.want = 0;
+    else if (floor) wholeStart(ctx); else whole.want = 0;
     if (whole.ground) { whole.ground = false; armedAir = DUNK_TRICKS.find((t) => t.id === (whole.pick?.take.trick ?? BETWEEN_LEGS_ID))!; whole.pick = null; armedGrade = gradeTrickPress(armedAir, clipTime, beatTol()); }   // chosen on the ground: it goes off on its beat, as one armed in the air
     playClip(launchClip(), { speedRatio: 1, onEnd: () => { if (phase === 'cinematic') { const c = carryClip(); console.info(`[HANDS] launch → ${c}`); playAir(c, carryRateToResolve(c), CARRY_FLOW_FADE_SEC); } } });
     // HOTFIX (2026-09-24): stamped LAST, once the launch's own work is done — a first launch that hitches (clips, the lob re-aim)

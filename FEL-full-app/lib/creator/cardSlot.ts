@@ -82,7 +82,7 @@ const SYSTEM_ROWS: Record<string, ButtonRow[]> = {
     { input: 'HOLD L2', action: 'GATHER (TWO-FOOT)', group: 'system', keys: null, touch: null },
     { input: 'D-PAD + A/B/X/Y', action: 'AIR TRICK', group: 'system', touch: null },
     ...((WHOLE_DUNK_ON as number) ? [{ ...WHOLE_SHEET_ROW, group: 'system' as const, touch: null }] : []),   // lane/motion-dunks: comes with its switch
-    ...((WHOLE_SCOOP_ON as number) ? SCOOP_SHEET_ROWS.map((r) => ({ ...r, group: 'system' as const, touch: null })) : []),
+    ...((WHOLE_SCOOP_ON as number) ? SCOOP_SHEET_ROWS.map((r) => ({ ...r, group: 'system' as const })) : []),
     { input: 'SELECT', action: 'CAMERA', group: 'system', keys: 'C', touch: null },
   ],
 };

@@ -8852,7 +8852,7 @@ Solved from one of his own clips: joint turns only, no picture. The clip is slow
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.spinBodyOn` | 0 | 1 = the 360s that have a run or a second trick of their own get the body of his scoop with the turn taken out (`anim/authored/turnBody.ts`), and his pace of turning: quick off the floor, slow at the ring. The windmill takes his legs and keeps its own arms. With `anim.wholeScoopOn` on as well, the contest's one-foot 360, 720 and 360 windmill, called before 0.5 s, go over to his whole take: the 720 is that take with a second whole turn on top, the windmill keeps its own arm circle until the ball comes up to the ring. The rim cut stands where it does for his whole takes (1.2 m further back, aimed 1 m lower): today's lost his legs, and the turn with them. 0 = today's stiff body and even turn. Takes a new game |
+| `anim.spinBodyOn` | 0 | 1 = the 360s that have a run or a second trick of their own get the body of his scoop with the turn taken out (`anim/authored/turnBody.ts`), and his pace of turning: quick off the floor, slow at the ring. The windmill takes his legs and keeps its own arms. With `anim.wholeScoopOn` on as well, the contest's one-foot 360, 720 and 360 windmill, called before 0.5 s, go over to his whole take (and right + B in the last strides calls the 360 at a one-foot speed too, going up off two as he does): the 720 is that take with a second whole turn on top, the windmill keeps its own arm circle until the ball comes up to the ring. The rim cut stands where it does for his whole takes (1.2 m further back, aimed 1 m lower): today's lost his legs, and the turn with them. 0 = today's stiff body and even turn. Takes a new game |
 
 The clips are as long as today's and the turn is home at the same second (1.00). New number: `TURN_EASE` 1.6 (life: 24, 57, 78 % of the turn by 21, 42, 65 % of the way; 1.6 gives 23, 60, 91).
 `assumption:` the 720 holds his fold through its second turn; he has not filmed one.
@@ -8860,9 +8860,11 @@ The clips are as long as today's and the turn is home at the same second (1.00).
 **A bug fixed with it, whole takes only:** the slam's freeze stops him in mid-air, both foot layers took that for a floor, locked one shoe there and dragged it after him down the fall (0.6 m in one frame as it let go).
 
 **FLAG, a press that changes with it:** right + B in about the last 0.3 s of the run, going up off two feet, was the kick-up; it is the 360 there. **The kick-up is B on its own**, all the way to the line, as
-the line on the run has always said ("B KICK-UP"): no new button, on pad, keys or phone. (Right + B only threw it because that direction had no move of its own.) On the phone nothing moves: its deck has no
-d-pad, so STYLE on the run is the kick-up as before and the 360 is called in the air. On the keys a player who steers with the right arrow and presses B in those last strides gets the 360. Said on the run
-("B+RIGHT 360"), in the standing tips and on the controls sheet, which now lists the kick-up too.
+the line on the run has always said ("B KICK-UP"): no new button, on pad, keys or phone. (Right + B only threw it because that direction had no move of its own.) **The left stick held to the right is the same press**
+(0.6 of the way and more right than up or down, `core/DunkAssist.ts STICK_CALL`, new, on trial): on a phone the left thumb is on the stick, and the deck's small d-pad sits above it. The run goes straight by
+itself, so the stick is free there; once the 360 is called it no longer steers him. The cost, on every device: whoever is steering right in those last 0.3 s and presses B gets the 360, not the kick-up.
+Said on the run
+("B+RIGHT 360", on a phone "STICK RIGHT + STYLE ON THE LAST STEPS = 360"), in the standing tips and on the controls sheet, which now lists the kick-up too.
 
 **His head past the net:** the neck leans 10 degrees off the ring as he goes by it (`HEAD_ASIDE` 0.18 rad, `core/WholeDunk.ts headAside`); nothing below the neck moves.
 
@@ -8879,7 +8881,7 @@ d-pad, so STYLE on the run is the kick-up as before and the 360 is called in the
 | Slam window | | 0.30 s (0.42 on a first jump) | the same, at the same moment |
 | Ball at the ring, after the feet leave | 0.58 | | the world slows so that it meets the window |
 
-@@LOB@@
+Not filmed on the final code yet: off until the owner has seen it.
 
 Only that ball comes early, and only when the 360 was called: every other lob, and this one without the call, is caught where it was. Off the glass, off a bounce, from a
 passer, over a prop or off one foot the call is not taken. The trick then fires on its own beat, neither early nor late in the marks (a call on the run has no beat to be judged by).
