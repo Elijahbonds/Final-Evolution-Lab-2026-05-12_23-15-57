@@ -61,7 +61,9 @@ export const LOCK = {
   harmlessM: 10,
   /** combat.lockAim (ships 0), all new. The stick is pushed: angle off the push counts this much per radian and distance this much per metre,
    *  so the enemy you push at wins; otherwise the view does the same. One about to strike you counts as nearer, one off the screen as further. */
-  aim: { pushAngle: 16, pushDist: 0.25, viewAngle: 8, viewDist: 1, dangerM: 4, offScreenM: 6, parryM: 4 },
+  aim: { pushAngle: 16, pushDist: 0.25, viewAngle: 8, viewDist: 1, dangerM: 4, offScreenM: 6, parryM: 4,
+    /** A lock that passes on by itself, or the soft aim: one this far above your feet counts as so many metres further, so it goes to what you can hit. */
+    highAboveM: 2.8, highM: 8 },
   /** After a knock-out: the beat before the lock goes on, how far and how far round it may go. */
   next: { beatSec: 0.18, rangeM: 14, halfAngleRad: 1.9 },
   /** Lost behind a wall: taken back if it shows again within this. */

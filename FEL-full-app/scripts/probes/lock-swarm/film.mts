@@ -46,10 +46,11 @@ async function open(site: string, feel: Record<string, number>, phone = false): 
 const done = (p: Page, sec: number) => p.waitForFunction('window.__ls.done', null, { timeout: sec * 1000, polling: 300 }).then(() => true).catch(() => false);
 const X = -1, Z = 150;
 /** Ready: the player stands at the camp's middle looking up the yard, nobody else there. */
-async function stand(p: Page): Promise<void> {
-  await p.evaluate(`(() => { const F = window.__ls; F.reset(${X}, ${Z}); F.run({ frames: 50, tick: (f) => F.raw(0, f < 6 ? 0.4 : 0) }); })()`); await done(p, 90);
+async function stand(p: Page, at: [number, number, number] = [X, Z, 0]): Promise<void> {
+  const dir = `${Math.sin(at[2]).toFixed(3)}, ${Math.cos(at[2]).toFixed(3)}`;
+  await p.evaluate(`(() => { const F = window.__ls; F.reset(${at[0]}, ${at[1]}); F.run({ frames: 280, tick: (f) => { if (f % 20 === 0) F.reset(${at[0]}, ${at[1]}); if (f < 220 && f % 20 > 1) F.stick(${dir}); else F.raw(0, 0); } }); })()`); await done(p, 90);
 }
-interface Take { frames: number; every: number; foes: [string, number, number][]; hold?: boolean; tick: string }
+interface Take { at?: [number, number, number]; frames: number; every: number; foes: [string, number, number][]; hold?: boolean; tick: string }
 const TEN: [string, number, number][] = [['brute', -3, 11], ['brute', 4, 12], ['skitter', -6, 9], ['skitter', 6, 9], ['caster', -2, 14], ['caster', 3, 15], ['flyer', -5, 13], ['flyer', 5, 13], ['swarm', 0, 10], ['swarm', 1.6, 10]];
 const TAKES: Record<string, Take> = {
   // the stick held sideways on a locked enemy for 4 s
@@ -57,7 +58,10 @@ const TAKES: Record<string, Take> = {
   // a press with the stick toward the one on the right, a flick left twice, then the locked one falls
   pick: { frames: 230, every: 4, hold: true, foes: [['brute', 0, 8], ['skitter', 6, 7], ['swarm', -5, 8]], tick: `if (f === 14) F.raw(0.9, 0.5); if (f === 18) F.tap('R1'); if (f === 26) F.raw(0, 0); if (f === 80) F.raw(-1, 0, 'R'); if (f === 86) F.raw(0, 0, 'R'); if (f === 130) F.raw(-1, 0, 'R'); if (f === 136) F.raw(0, 0, 'R'); if (f === 170) { const p = window.__FEL_DEV__.scene.metadata.adventure.host.player, a = p.lock && F.held.find((q) => q.id === p.lock.actorId); if (a) { F.held = F.held.filter((q) => q !== a); a.stats.hp.cur = 0; } }` },
   // one in front, one that comes from behind while the player looks away
-  behind: { frames: 200, every: 4, foes: [['brute', 0, 9], ['brute', 1.5, -5]], tick: `const p = window.__FEL_DEV__.scene.metadata.adventure.host.player; p.stats.hp.cur = p.stats.hp.max;` },
+  behind: { frames: 280, every: 4, foes: [['brute', 0, 9], ['skitter', -2.5, -12], ['brute', 3, -13]], tick: `const p = window.__FEL_DEV__.scene.metadata.adventure.host.player; p.stats.hp.cur = p.stats.hp.max;` },
+  // the back to a wall 6 m high and an enemy in front; then along the wall with it on the right
+  wall: { at: [-14, 194.6, Math.PI], frames: 200, every: 4, hold: true, foes: [['brute', 0, 6]], tick: `if (f === 10) F.tap('R1'); if (f === 90) F.raw(1, 0); if (f === 180) F.raw(0, 0);` },
+  side: { at: [-14, 194.6, -Math.PI / 2], frames: 200, every: 4, hold: true, foes: [['brute', 0, 6]], tick: `if (f === 10) F.tap('R1'); if (f === 60) F.raw(1, 0); if (f === 180) F.raw(0, 0);` },
   crowd: { frames: 1500, every: 5, foes: TEN, tick: 'F.bot(f);' },
 };
 if (JOB === 'film') {
@@ -65,7 +69,7 @@ if (JOB === 'film') {
   for (const side of SIDES) {
     const o = await open(side.site, side.feel);
     for (const name of want) {
-      const t = TAKES[name], id = `${name}${tag}-${side.name}`, at = Date.now(); await stand(o.page);
+      const t = TAKES[name], id = `${name}${tag}-${side.name}`, at = Date.now(); await stand(o.page, t.at);
       await o.page.evaluate(`(() => { const F = window.__ls; F.k = 0; F.next = 0; F.rollUntil = 0; window.__vc.reseed && window.__vc.reseed(11); F.crowd(${JSON.stringify(t.foes)}, ${!!t.hold}); F.run({ frames: ${t.frames}, every: ${t.every}, tick: (f) => { ${t.tick} } }); })()`);
       const ok = await done(o.page, 400), got = await o.page.evaluate('({ rows: window.__ls.rows, shots: window.__ls.shots, ms: window.__ls.ms })') as { rows: { me: number[]; cam: number; seen: number; lockSeen: number | null; lock: string | null; foes: unknown[][]; ev: unknown[][] }[]; shots: string[]; ms: number[] };
       got.shots.forEach((u, i) => fs.writeFileSync(path.join(OUT, 'fr', `${id}-${String(i).padStart(3, '0')}.jpg`), Buffer.from(u.split(',')[1], 'base64')));

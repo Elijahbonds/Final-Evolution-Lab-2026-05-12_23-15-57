@@ -40,6 +40,7 @@
     const ux = (m.pos.x - p.pos.x) / (d || 1), uz = (m.pos.z - p.pos.z) / (d || 1), tele = near.find(([a, q]) => { const t = h.combat.telegraphOf(a.id); return q < 4 && t && t.phase === 'windup' && t.t01 > 0.7 && inView(a); });
     if (tele && f > (F.next || 0)) { F.next = f + 50; if (F.k++ % 2) { F.stick(uz, -ux); F.tap('B'); F.rollUntil = f + 6; } else F.tap('L1', 26); return; }
     if (f < (F.rollUntil || 0)) return;
+    if (f % 12 === 0) { F.raw(0, 0); return; }   // the game reads a held stick against the yaw it was pressed at: let go now and then, as a thumb does
     if (d > 1.9) F.stick(ux, uz); else F.stick(0, 0);
     if (d < 2.6 && f % 17 === 0 && !down.has('L1')) F.tap(F.k++ % 3 === 2 ? 'Y' : 'X');
   };

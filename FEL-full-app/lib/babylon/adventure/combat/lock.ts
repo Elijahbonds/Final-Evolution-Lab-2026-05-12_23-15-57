@@ -100,7 +100,7 @@ export function pickLock(self: Pick<AdventureActor, 'pos'>, camYaw: number, cand
 }
 
 /** What the player is asking for (combat.lockAim): where the stick is pushed (null = not), where the view looks, who is about to strike. */
-export interface LockAsk { camYaw: number; pushYaw: number | null; dangerous: (id: ActorId) => boolean; onScreen: (x: number, z: number) => boolean; maxAngle?: number; maxDist?: number; skip?: ActorId | null }
+export interface LockAsk { camYaw: number; pushYaw: number | null; dangerous: (id: ActorId) => boolean; onScreen: (x: number, z: number) => boolean; maxAngle?: number; maxDist?: number; skip?: ActorId | null; /** nobody pressed: the lock goes on by itself */ auto?: boolean }
 /**
  * combat.lockAim: the enemy a player means. Pushing the stick at one says so; with the stick at rest it is the one looked at. Then what is
  * near, and what is about to hit. The nearest anywhere when nothing is in front (unless `maxAngle` says a lock may also be nothing). -1 = none.
@@ -113,7 +113,7 @@ export function pickLockAim(self: Pick<AdventureActor, 'pos'>, ask: LockAsk, can
     if (c.part || c.actorId === ask.skip || (ask.maxDist !== undefined && c.dist > ask.maxDist)) continue;
     const ang = c.dist < 0.4 ? 0 : Math.abs(wrap(yawTo(self.pos.x, self.pos.z, c.x, c.z) - yaw));
     if (ask.maxAngle !== undefined && ang > ask.maxAngle) continue;
-    const extra = (c.harmless ? LOCK.harmlessM : 0) + (ask.onScreen(c.x, c.z) ? 0 : w.offScreenM) - (c.dist < w.parryM && ask.dangerous(c.actorId) ? w.dangerM : 0);
+    const extra = (c.harmless ? LOCK.harmlessM : 0) + (ask.onScreen(c.x, c.z) ? 0 : w.offScreenM) + (ask.auto && c.y - self.pos.y > w.highAboveM ? w.highM : 0) - (c.dist < w.parryM && ask.dangerous(c.actorId) ? w.dangerM : 0);
     if (c.dist + extra < nearestD) { nearestD = c.dist + extra; nearest = i; }
     if (ang > LOCK.acquireHalfAngleRad) continue;
     const s = push ? ang * w.pushAngle + c.dist * w.pushDist + extra * 0.5 : ang * w.viewAngle + c.dist * w.viewDist + extra;

@@ -133,6 +133,13 @@ describe('the lock by itself (combat.lockAim)', () => {
     h.world.actors.get('a')!.stats.hp.cur = 0; run(h, 0.1); expect(h.player.lock?.hard ?? false).toBe(false); run(h, 0.3); expect(h.player.lock).toMatchObject({ actorId: 'b', hard: true });
     tap = true; run(h, 1); expect(h.player.lock?.hard ?? false).toBe(false); h.dispose();
   });
+  it('going on by itself it takes one on the ground before a nearer one high up; a press still reaches the flyer', () => {
+    forceLockSwarmForTests({ lockAim: true }); const h = host(); add(h, 'a', 'brute', 0, 5, still); add(h, 'b', 'brute', 4, 8, still);
+    const f = h.spawnMonster({ ...MONSTERS.flyer, ...still }, 'f', { x: 0.5, y: 3, z: 6 }, { fly: true }); let tap = false; drive(h, (i) => { i.lock = tap; tap = false; });
+    h.player.lock = { actorId: 'a', sinceSec: 0, hard: true }; run(h, 0.05); h.world.actors.get('a')!.stats.hp.cur = 0; run(h, 0.5);
+    expect(f.pos.y).toBeGreaterThan(2.5); expect(h.player.lock).toMatchObject({ actorId: 'b', hard: true });
+    tap = true; run(h, 0.05); h.world.actors.get('b')!.stats.hp.cur = 0; tap = true; run(h, 0.05); expect(h.player.lock).toMatchObject({ actorId: 'f', hard: true }); h.dispose();
+  });
   it('with nothing chosen there is a soft aim for a spell, and it never counts as a lock', () => {
     forceLockSwarmForTests({ lockAim: true }); const h = host(); add(h, 'a', 'brute', 0.5, 8, still); let locks = 0; h.bus.on('lock', () => locks++);
     drive(h, () => {}); run(h, 0.5); expect(h.player.lock).toMatchObject({ actorId: 'a', hard: false }); expect(locks).toBe(0); expect(h.camera.rig().hint).toBe('follow'); h.dispose();

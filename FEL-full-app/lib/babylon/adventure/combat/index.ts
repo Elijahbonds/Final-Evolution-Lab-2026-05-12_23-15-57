@@ -242,7 +242,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
   };
   const askOf = (a: AdventureActor, camYaw: number, wish: { x: number; z: number; mag: number } | null): LockAsk => {
     askFor = a; ask.camYaw = camYaw; ask.pushYaw = wish && wish.mag > 0.3 ? Math.atan2(wish.x, wish.z) : null;
-    ask.maxAngle = undefined; ask.maxDist = undefined; ask.skip = null; return ask;
+    ask.maxAngle = undefined; ask.maxDist = undefined; ask.skip = null; ask.auto = false; return ask;
   };
   /** A person's lock between presses. */
   function tendAim(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, input: MoveInput, wish: { x: number; z: number; mag: number }, dt: number): void {
@@ -252,7 +252,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     if (s.next && (s.inSec -= dt) <= 0) {
       s.next = false;
       const cands = lockCandidates(a, ctx.world, partsOf, LOCK.next.rangeM, harmless), q = askOf(a, input.camYaw, wish);
-      q.maxAngle = LOCK.next.halfAngleRad;
+      q.maxAngle = LOCK.next.halfAngleRad; q.auto = true;
       const i = pickLockAim(a, q, cands);
       if (i >= 0 && !cands[i].harmless) { setLock(ctx, a, { actorId: cands[i].actorId, sinceSec: ctx.tSec, hard: true }); return; }
     }
@@ -266,7 +266,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     if ((s.softSec -= dt) <= 0 && !fs.move) {
       s.softSec = LOCK.soft.everySec;
       const cands = lockCandidates(a, ctx.world, partsOf, LOCK.soft.rangeM, harmless, softPool), q = askOf(a, input.camYaw, wish);
-      q.maxAngle = LOCK.soft.halfAngleRad;
+      q.maxAngle = LOCK.soft.halfAngleRad; q.auto = true;
       const i = pickLockAim(a, q, cands), id = i >= 0 ? cands[i].actorId : null;
       if ((a.lock?.actorId ?? null) !== id) a.lock = id ? { actorId: id, sinceSec: ctx.tSec, hard: false } : null;   // no 'lock' event: nothing was pressed
     }

@@ -47,4 +47,17 @@ describe('combat.lockCam', () => {
     for (let k = 0; k < 40; k++) { l.before(c); c.position.copyFrom(home); c.setTarget(new Vector3(0, 1.2, 0)); l.after(c, me, null, wall, REST, 1.78, DT); step = Math.max(step, Vector3.Distance(was, c.position)); was = c.position.clone(); }
     expect(Vector3.Distance(c.position, home)).toBeLessThan(0.01); expect(step).toBeLessThan(0.6);
   });
+  it('pressed against a wall: the eye finds the open side, never sits in the wall or in the body, and the enemy stays in the picture', () => {
+    forceLockSwarmForTests({ lockCam: true });
+    // solid from z = 0 outward (z <= 0): the player's own centre is on its face, as when running along a wall
+    const crosses = (a: { x: number; z: number }, b: { x: number; z: number }) => a.z <= 0 || b.z <= 0;
+    const wall = { clear: (a: { x: number; z: number }, b: { x: number; z: number }) => !crosses(a, b), groundY: () => 0 } as unknown as AdventureWorld;
+    for (const aspect of [16 / 9, 390 / 844]) for (const [tx, tz] of [[6, 1.5], [-6, 1.5], [6, 0.4], [0, 6]] as const) {
+      const c = cam(), l = new LockCam(), me = body(0, 0), t = body(tx, tz, 2.6);
+      for (let k = 0; k < 240; k++) { l.before(c); l.after(c, me, t, wall, REST, aspect, DT); }
+      const id = `${aspect.toFixed(2)} ${tx},${tz}`, d = Math.hypot(c.position.x, c.position.y - 1.2, c.position.z);
+      expect(c.position.z, id).toBeGreaterThan(0); expect(d, id).toBeGreaterThan(1.2); expect(ndc(c, t, 1.4, aspect), id).toBeLessThan(1);
+      if (tz < 6) { expect(d, `${id} has room along the wall`).toBeGreaterThan(3); expect(ndc(c, me, 1.4, aspect), `me ${id}`).toBeLessThan(1); }
+    }
+  });
 });
