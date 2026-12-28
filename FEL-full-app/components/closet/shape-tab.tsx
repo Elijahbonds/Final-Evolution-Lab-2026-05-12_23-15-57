@@ -35,6 +35,8 @@ export interface ShapeTabProps {
   onLocks: (next: ShapeRandomSection[]) => void;
   onRoll: () => void;
   canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void;
+  /** chars.builderTabs: the Closet draws Undo and Redo in its tool row above this tab, so they are not drawn here too; unset = as before */
+  toolRowAbove?: boolean;
   /** false: the numbers stay on this device (the adult's numbers opt-in is off, or a teen) */
   numbersSaved: boolean;
   /** NEXUS STUDIO (studio-5): only set in the Closet's Studio-edit mode, which has no look-numbers consent: the note says the shape
@@ -72,10 +74,12 @@ export function ShapeTab(p: ShapeTabProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+        {!p.toolRowAbove && (<>
         <button type="button" onClick={p.onUndo} disabled={!p.canUndo} aria-label="Undo" title="Undo (Ctrl+Z)"
           className="flex items-center gap-1 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-white/80 transition hover:bg-white/10 disabled:opacity-30"><Undo2 className="h-3.5 w-3.5" /> Undo</button>
         <button type="button" onClick={p.onRedo} disabled={!p.canRedo} aria-label="Redo" title="Redo (Shift+Ctrl+Z)"
           className="flex items-center gap-1 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-white/80 transition hover:bg-white/10 disabled:opacity-30"><Redo2 className="h-3.5 w-3.5" /> Redo</button>
+        </>)}
         <button type="button" onClick={p.onRoll} disabled={p.locks.length === SHAPE_RANDOM_SECTIONS.length} aria-label="Randomise shape"
           className="flex min-h-11 items-center gap-1 rounded-lg bg-cyan-400/15 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-400/25 disabled:opacity-30"><Shuffle className="h-3.5 w-3.5" /> Randomise shape</button>
         <div className="flex flex-wrap gap-1.5">
