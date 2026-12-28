@@ -10574,14 +10574,6 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 | `prq.casualOn` | 0 | 1 = a real Jump, Speed or Strength over 75 raises finishing, speed or defense a little in casual 1v1 and 3v3. Never lowers anything, never in ranked, staked, arena, challenge, online or party runs |
 | `prq.casualPoints` | 10 | How many builder points a 99 adds (75 adds none). First value, for the owner to feel |
 
-## The real PRQ: the screen (lane `prq-screen`, 2026-12-27)
-
-No new knob: the owner approved the words about sex and body weight, so they need no switch of their own. `prq.realOn` (still 0) now also decides the body rating page
-(`/profile/body`), the Profile tab's number, the "PRQ 55+" door labels, what the AI coach is told, and the privacy page's sentence. Those are pages, and this panel reaches games only:
-they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on has to change is `docs/PRQ-REAL-PLAN.md` section 9. To look at it: `next dev`, then `/dev/prq`.
-
-Update, the switch-on (lane `prq-on`, 2026-12-28, the owner's yes that day): `prq.realOn` ships **1**, from 0. No screen or game prints the old number; an adult sees their own body rating
-or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `prq.casualOn` stays 0.
 ## Lock-on and crowds (lane `lock-swarm`, 2026-12-28)
 
 | Knob | Ships | What it does |
@@ -10602,8 +10594,8 @@ Also always on: a story enemy never appears within 4.5 m of the player and a hor
 
 | knob | ships | what it does |
 |---|---|---|
-| `fx.magicOne` | 0 (as before) | Adventure and Battle Royale. A spell gathers in the hand, is let go from it, flies, lands and leaves a mark, and each element has its own shape: fire tongues, water a coiling globe and a crown, earth stones and splinters, wind sickles, lightning a jagged stroke, ice blades, light rays and a shaft, shadow feelers and a dark pool. The partner's cone and wave are rows and rings of the same shapes. The ward, the insight, the lift and the stillness can be seen for as long as they last |
-| `fx.hitsOne` | 0 (as before) | There too. A light and a heavy hit, a finisher, a launch, a block, a parry, a broken guard, a slip and a fall each have their own shape. What foes throw is a black heart in crimson thorns with a pale edge; a rival's spell looks the same. A strike leaves the streak of the hand that is moving, or its own arc where no clip plays |
+| `fx.magicOne` | 1 (owner, 2026-12-28; 0 = as before) | Adventure and Battle Royale. A spell gathers in the hand, is let go from it, flies, lands and leaves a mark, and each element has its own shape: fire tongues, water a coiling globe and a crown, earth stones and splinters, wind sickles, lightning a jagged stroke, ice blades, light rays and a shaft, shadow feelers and a dark pool. The partner's cone and wave are rows and rings of the same shapes. The ward, the insight, the lift and the stillness can be seen for as long as they last |
+| `fx.hitsOne` | 1 (owner, 2026-12-28; 0 = as before) | There too. A light and a heavy hit, a finisher, a launch, a block, a parry, a broken guard, a slip and a fall each have their own shape. What foes throw is a black heart in crimson thorns with a pale edge; a rival's spell looks the same. A strike leaves the streak of the hand that is moving, or its own arc where no clip plays |
 | `fx.fightOne` | 0 (as before) | Karate, Showdown, the Duel, Mixed Combat: hits, slams, smoke, debris and the blink in the same shapes, and the whole sheet a blade or a staff cuts in place of the thin streak |
 | `fx.amount` | 1 | How much glow and how many loose pieces, 0.3 to 1.4 |
 
@@ -10617,6 +10609,16 @@ sheet (`atlas.ts`). Reduced motion: smaller flashes (never a smaller cone or wav
 node scripts/probes/magic-fx/build.mjs <site>                                                  # story.js (the real Adventure), sheet.js (the kit on a plain floor)
 SITE=<site> OUT=<dir> SETS=bolts,surge,wave,mind,hits,swings,foes npx tsx scripts/probes/magic-fx/sheet.mts        # every shape, moment by moment, in a minute
 SITE=<site> OUT=<dir> SIDES='today={};new={"fx.magicOne":1,"fx.hitsOne":1}' VIEWS=desktop,portrait npx tsx scripts/probes/magic-fx/film.mts   # in the game
+
+
+## The real PRQ: the screen (lane `prq-screen`, 2026-12-27)
+
+No new knob: the owner approved the words about sex and body weight, so they need no switch of their own. `prq.realOn` (still 0) now also decides the body rating page
+(`/profile/body`), the Profile tab's number, the "PRQ 55+" door labels, what the AI coach is told, and the privacy page's sentence. Those are pages, and this panel reaches games only:
+they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on has to change is `docs/PRQ-REAL-PLAN.md` section 9. To look at it: `next dev`, then `/dev/prq`.
+
+Update, the switch-on (lane `prq-on`, 2026-12-28, the owner's yes that day): `prq.realOn` ships **1**, from 0. No screen or game prints the old number; an adult sees their own body rating
+or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `prq.casualOn` stays 0.
 
 ### phone-cloth: whole shirts, and picked courts inside the phone's draw row (lane/phone-cloth, 2026-12-28)
 
@@ -10649,11 +10651,6 @@ PAGE=http://127.0.0.1:3995/cloth.html OUT=<dir> MODES=onevone LOCATIONS=blossom 
 ... MODES=onevone,threevthree,skateboard                                                                                             # the shirts, every variant
 ... PICS=4 CLOSE=1.1                                                                                                                 # the shirts from 1.1 m, six sides
 ```
-## The real PRQ: the screen (lane `prq-screen`, 2026-12-27)
-
-No new knob: the owner approved the words about sex and body weight, so they need no switch of their own. `prq.realOn` (still 0) now also decides the body rating page
-(`/profile/body`), the Profile tab's number, the "PRQ 55+" door labels, what the AI coach is told, and the privacy page's sentence. Those are pages, and this panel reaches games only:
-they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on has to change is `docs/PRQ-REAL-PLAN.md` section 9. To look at it: `next dev`, then `/dev/prq`.
 ### Group sessions (2026-12-27; docs/GROUP-SESSIONS-PLAN.md)
 
 The switch ships off. The three timings are first values nobody has felt.
