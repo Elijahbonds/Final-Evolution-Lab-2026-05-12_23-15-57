@@ -22,6 +22,8 @@ import { buildTimeline, isWork, locate, shownBlock, visitAt, type Located, type 
 import { COACH, type Port } from './transport';
 import { BOARD_EVERY_MS, cleanName, decodePose, encodeCtl, FOCUS_POSE_HZ, GRID_POSE_HZ, parseCtl, WIRE_VERSION, type Ctl, type WirePose, type WireRow, type WireSeat } from './wire';
 
+import { initialVideoConsent, videoAgreed, videoConsentStep, type VideoConsent } from '@/lib/coach/live/videoConsent';
+
 /** A coach who came back waits this long for the phones to say what time it is. (new) */
 export const REJOIN_COLLECT_MS = 1500;
 /** A tile whose newest pose frame is older than this is "not in the picture". (new) */
@@ -43,6 +45,14 @@ export interface CoachOptions {
   rejoining?: boolean;
   /** This page came back with what it saved (a reload on the same device): carry on from it. Wins over `rejoining`. */
   restore?: CoachSnapshot | null;
+  /**
+   * VIDEO (owner, 2026-12-28). The door's answer for each athlete: true = a verified adult, who may be asked for video.
+   * Anyone not listed as true (an under-18, an unknown age, a name left out) can never send video, whatever is said.
+   * The SERVER decides this at the door; no page for it exists yet, so nothing passes it today and it is empty.
+   */
+  videoEligible?: Readonly<Record<string, boolean>>;
+  /** The coach's choice before starting: ask every athlete who may be asked. It is the coach's own yes, no one else's. */
+  askVideo?: boolean;
 }
 
 /** What the coach's page saves so a reload loses nothing: numbers only (the clock, the seats, the counts). */
@@ -71,6 +81,10 @@ export interface CoachTile {
   lastFaults: string[];
   place: number | null;
   points: number | null;
+  /** The coach asked AND this athlete said yes, both standing right now: the tile may show their camera picture. */
+  video: boolean;
+  /** This athlete may be asked at all (the door's answer). */
+  videoOffered: boolean;
 }
 
 export interface ShoutEvent { n: number; key: ShoutKey; from: number; to: number; at: number }
@@ -111,6 +125,8 @@ export class CoachSession {
   /** Connected while the page is still asking the phones what they had: not seated yet. */
   private pending = new Set<string>();
   private heldSlots = new Map<string, number>();
+  /** Video, one agreement per athlete: the coach and that athlete, nobody else (lib/coach/live/videoConsent.ts). */
+  private video = new Map<string, VideoConsent>();
 
   constructor(private readonly o: CoachOptions) {
     this.timeline = buildTimeline(o.template);
@@ -146,8 +162,34 @@ export class CoachSession {
   private send(to: string, m: Ctl): void { if (this.connected.has(to)) this.o.port.sendCtl(to, encodeCtl(m)); }
   private all(m: Ctl): void { for (const id of this.connected) this.send(id, m); }
 
+  // ── video: one agreement per athlete ────────────────────────────────────────────────────────────────
+
+  private videoEligible(id: string): boolean { return this.o.videoEligible?.[id] === true; }
+  /** Where the agreement with one athlete stands. Until they are first seated, the coach's side is the lobby choice. */
+  videoOf(id: string): VideoConsent {
+    const had = this.video.get(id);
+    if (had) return had;
+    const s = videoConsentStep(initialVideoConsent(this.videoEligible(id)), { t: 'choose', who: 'coach', agree: this.o.askVideo === true });
+    this.video.set(id, s);
+    return s;
+  }
+  private videoStep(id: string, e: Parameters<typeof videoConsentStep>[1]): void { this.video.set(id, videoConsentStep(this.videoOf(id), e)); }
+  private sendVideo(id: string): void { if (this.videoEligible(id)) this.send(id, { t: 'vd', a: this.videoOf(id).coach ? 1 : 0 }); }
+
+  /** The coach's own yes or no to seeing one athlete, or (null) every athlete who may be asked. Each is told at once. */
+  askVideo(agree: boolean, id: string | null = null): void {
+    if (this.recapDone) return;
+    for (const a of id ? [id] : Object.keys(this.o.invited)) {
+      if (!this.invited(a) || !this.videoEligible(a)) continue;
+      this.videoStep(a, { t: 'choose', who: 'coach', agree });
+      this.sendVideo(a);
+    }
+  }
+
   private onPeer(id: string, up: boolean): void {
     if (id === COACH || !this.invited(id)) return;
+    // the athlete left, or their page started again: their yes to video is gone until they give it again
+    this.videoStep(id, { t: 'gone', who: 'client' });
     if (!up) {
       this.pending.delete(id);
       if (!this.connected.delete(id)) return;
@@ -184,6 +226,7 @@ export class CoachSession {
       if (t) this.send(id, { t: 'ty', b: block, n: t.reps, c: t.clean, u: t.unread, f: [] });
     }
     this.send(id, { t: 'hz', hz: GRID_POSE_HZ });
+    this.sendVideo(id);
     this.boardDirty = true;
   }
 
@@ -241,6 +284,10 @@ export class CoachSession {
         this.shout(m.k, this.seatIndex(from), -1);
         return;
       }
+      case 'vd':
+        // only this athlete's own yes or no, for their own link; ignored unless the door said they may be asked
+        if (this.videoEligible(from)) this.videoStep(from, { t: 'choose', who: 'client', agree: m.a === 1 });
+        return;
       default: return;   // hi, and everything only a coach may send
     }
   }
@@ -322,6 +369,7 @@ export class CoachSession {
       lastVisit: visitAt(this.timeline, el),
     });
     this.recapDone = recap;
+    for (const id of [...this.video.keys()]) this.videoStep(id, { t: 'end' });
     const ix = (id: string) => this.seatIndex(id);
     const statusN = { full: 0, late: 1, leftEarly: 2, part: 3 } as const;
     this.all({
@@ -393,6 +441,7 @@ export class CoachSession {
         tally: (block >= 0 ? this.tallies.get(block)?.get(s.athleteId) : undefined) ?? NO_TALLY,
         lastFaults: f && f.block === block ? f.faults : [],
         place: row?.place ?? null, points: row?.points ?? null,
+        video: s.here && videoAgreed(this.videoOf(s.athleteId)), videoOffered: this.videoEligible(s.athleteId),
       };
     });
     const all = new Map<number, BlockEntry[]>(this.timeline.blocks.map((b) => [b.i, this.entries(b.i)]));

@@ -3,18 +3,21 @@
 // THE OWNER'S RULE (fitness service card 2, 2026-12-26): "Skeleton and rep count by default, video if both agree."
 //
 //   · A session starts with video OFF. The coach receives the stick figure, the rep count and the form flags.
-//   · Video is sent only after BOTH people say yes, each on their own screen, during the session. Nothing said before
-//     the session counts: there is no lobby choice and no saved preference.
+//   · Video is sent only after BOTH people say yes, each on their own screen. Nothing is saved between sessions.
+//     OWNER, 2026-12-28 ("Athlete is asked at the start of each session"): the coach's yes may be said on the coach's
+//     own start screen, each session, and the client is then asked once on their phone (lib/coach/live/videoAsk.ts).
+//     The client's yes is still only ever the client's own tap, during the session.
 //   · Either person can take their yes back at any moment. Video is off from that instant.
 //   · An under-18, or an account whose age is not known, can never turn video on. The server's door decides that
 //     (lib/coach/live/gate.ts `clientVideo`: a verified adult client; the coach is always a verified adult). When the
 //     door says no, every yes is ignored and the state can never be on.
 //   · When the other person leaves or their page starts again, their yes is gone and they must give it again.
 //   · Both screens show the same three facts: mine, theirs, and whether video is on.
-//   · ONE COACH AND ONE CLIENT ONLY. This rule has two people in it and no more. A group session (owner, 2026-12-26:
-//     station circuits, 3 to 8 athletes, graded reps only) never carries athlete video, whoever agrees: it must not use
-//     this state, lib/coach/live/videoSender.ts or LiveLink.setVideo. videoConsent.test.ts pins that the state has
-//     exactly two voices.
+//   · ONE COACH AND ONE ATHLETE PER AGREEMENT. This state has two voices and no more, so one person's yes can never
+//     stand for another's. OWNER, 2026-12-28 ("Yes, I see each athlete's video on my board"): a group session now holds
+//     ONE of these states PER ATHLETE (lib/group-sessions/coach.ts), each athlete's picture goes to the coach only,
+//     and an athlete never receives another athlete's (lib/group-sessions/star.ts). This replaces the rule of
+//     2026-12-26 that a group session never carried athlete video. videoConsent.test.ts pins the two voices.
 //
 // Pure: a state and an event in, a state out. No DOM, no network. The camera track itself is made and stopped by
 // lib/coach/live/videoSender.ts, which reads this state and nothing else.

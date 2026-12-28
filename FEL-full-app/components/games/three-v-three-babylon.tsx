@@ -16,7 +16,7 @@ import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } 
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { hnode } from './hud-format';
-import { HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudTopBar, ScoreValue, Scorebug } from './tv-hud';
+import { HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudScore, HudTopBar } from './tv-hud';
 import { PerfGradeChip } from './perf-grade/grade-chip';   // lane/perf-grade: the live Performance Grade (perf.grade, perf.gradeHoops3v3)
 import { HoopsShotMeter } from './hoops-shot-meter';
 import { HoopsShotClock } from './hoops-shot-clock';   // lane/hoops-shot-core: ELITE's shot clock on the scorebug
@@ -143,12 +143,9 @@ export default function ThreeVThreeBabylon({ onEnd }: GameProps) {
       <HudFrame>
       {/* HUD bezel */}
       <HudTopBar layout="wrap" align="center">
-        <Scorebug>
-          <ScoreValue value={hnode(hud.score, 0)} size="stat" />
-          <HudText size="stat" alpha={HUD_TEXT_ALPHA.faint}>–</HudText>
-          <ScoreValue value={hnode(hud.foeScore, 0)} size="stat" />
+        <HudScore you={hnode(hud.score, 0)} them={hnode(hud.foeScore, 0)}>
           {phase === 'playing' && <HoopsShotClock value={hud.shotClock} />}
-        </Scorebug>
+        </HudScore>
         <HudChip tone="you" size="body">AST {hnode(hud.ast, 0)}</HudChip>
         {phase === 'playing' && <PerfGradeChip mode="hoops3v3" />}{/* lane/perf-grade: beside the assists */}
         {/* CHOKEPOINT COURT (?choke=1): the rails are on */}

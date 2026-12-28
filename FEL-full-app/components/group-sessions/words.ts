@@ -69,3 +69,21 @@ export const W = {
   simulated: 'Simulated athletes',
   slot: (id: string) => `[PLACEHOLDER] coach line: ${id}`,
 } as const;
+
+/**
+ * VIDEO (owner, 2026-12-28: "Athlete is asked at the start of each session"; "Yes, I see each athlete's video on my
+ * board"). DRAFTS: every line here is new and written by the build for the owner to read and change. "Turn on video"
+ * and "Stop video" are the 1-to-1 session's approved buttons (lib/coach/live/videoConsent.ts VIDEO_WORDS).
+ */
+export const VIDEO_W = {
+  ask: 'Your coach would like to see you on camera.',
+  askDetail: 'Only your coach sees it. The other athletes do not. You can stop at any time. Nothing is recorded.',
+  yes: 'Turn on video',
+  notNow: 'Not now',
+  stop: 'Stop video',
+  on: 'Camera on: your coach can see you',
+  off: 'Your coach sees your stick figure',
+  coachAsk: 'Ask to see athletes on camera',
+  coachStop: 'Stop asking for video',
+  tileOn: 'Video',
+} as const;

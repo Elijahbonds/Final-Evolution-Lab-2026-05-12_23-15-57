@@ -12,7 +12,8 @@ import { isLegacyLook, readShadowCacheParam, readMobilePostParam, lookFeatureOff
 import { mountShadowCache, shadowCacheWanted, gpuCanCopyShadowMap, type ShadowCacheHandle } from './ShadowCache';
 import { mountKickerLight, type KickerHandle } from './KickerLight';
 import { courtLand, courtMood, mountOneCourt, oneLookCourt, type OneCourtHandle } from './oneLookCourt';
-import { pickedCourtHour } from './courtHours';   // owner 2026-12-25: each picked court lit by its own hour (court.ownLight, 0 = as before)
+import { pickedPlaceLight } from './placeLight';   // owner 2026-12-26: the Night Rooftop at night brings its whole light (court.rooftopNight; 0 = null)
+import { hourMood, pickedCourtHour } from './courtHours';   // owner 2026-12-25: each picked court lit by its own hour (court.ownLight, 0 = as before)
 import { mountBodyFill, bodyFormDefault, type BodyFillHandle } from './bodyFill';   // depth pass phase 2
 import { mountEmissiveGlow, type GlowHandle } from './EmissiveGlow';
 import { ONE_MOODS, ONE_NIGHT, oneLookMood, oneNight, sceneOneLook } from './oneLook';
@@ -153,11 +154,12 @@ function gpuMsaa(scene: Scene): number {
 export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier = 'desktop'): LightRigHandle {
   const one = sceneOneLook(scene);   // lane/one-look (look.oneLook, 0 = as before): the moods the FEL Look had no numbers for
   const court = oneLookCourt(sceneModeId(scene));   // lane/one-look-b: the sunset courts keep their sky, grade and bloom
-  const golden = felGoldenRigOn(sceneModeId(scene)) && (!one || mood === 'goldenHour');   // FEL Look slice 1 (look.felGoldenRig, 0 = today)
-  const night = mood === 'nightGame' && !isLegacyLook() && felNightRigOn(sceneModeId(scene));
-  const hour = court && !night && !golden ? pickedCourtHour() : null;   // the picked court's own hour: numbers on this rig's own lights, nothing added (null on Venice and with court.ownLight 0)
-  const p5Key = !night && !golden && !court && !one && p5KeyLightOn(sceneModeId(scene));
-  const M = night ? (one ? oneNight(nightMood(MOODS[mood])) : nightMood(MOODS[mood])) : golden ? goldenMood(MOODS[mood]) : court ? courtMood(MOODS[mood], undefined, hour ?? undefined) : one ? oneLookMood(mood, MOODS[mood]) : p5Key ? phase5KeyMood(mood, MOODS[mood]) : MOODS[mood];
+  const place = pickedPlaceLight(sceneModeId(scene));   // a place that brings its whole light: the golden hour's and the night's own passes stand down for it
+  const golden = !place && felGoldenRigOn(sceneModeId(scene)) && (!one || mood === 'goldenHour');   // FEL Look slice 1 (look.felGoldenRig, 0 = today)
+  const night = !place && mood === 'nightGame' && !isLegacyLook() && felNightRigOn(sceneModeId(scene));
+  const hour = place ?? (court && !night && !golden ? pickedCourtHour() : null);   // the picked court's own hour: numbers on this rig's own lights, nothing added (null on Venice and with court.ownLight 0)
+  const p5Key = !place && !night && !golden && !court && !one && p5KeyLightOn(sceneModeId(scene));
+  const M = place ? hourMood(MOODS[mood], place) : night ? (one ? oneNight(nightMood(MOODS[mood])) : nightMood(MOODS[mood])) : golden ? goldenMood(MOODS[mood]) : court ? courtMood(MOODS[mood], undefined, hour ?? undefined) : one ? oneLookMood(mood, MOODS[mood]) : p5Key ? phase5KeyMood(mood, MOODS[mood]) : MOODS[mood];
   // Ship pass (2026-09-02): desktop 60 fps / mobile 30 fps. The tier decides
   // shadow map size, cascades on outdoor moods, sharpen and bloom weight.
   const legacy = isLegacyLook();   // ?look=legacy: the shared look as it shipped before 2026-10-06 (before/after shots)
@@ -310,7 +312,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   pipeline.imageProcessing.contrast = M.contrast;                 // M44 grade
   // M44: bloom on bright surfaces (backboard/floodlights/lanterns)
   pipeline.bloomEnabled = true;
-  const felBloom = felBloomOn(sceneModeId(scene)) ? felBloomForMood(mood, one) : null;
+  const felBloom = !place && felBloomOn(sceneModeId(scene)) ? felBloomForMood(mood, one) : null;
   pipeline.bloomThreshold = felBloom?.threshold ?? M.bloomThreshold;
   pipeline.bloomWeight = felBloom?.weight ?? M.bloomWeight;
   pipeline.bloomScale = M.bloomScale * T.bloomScaleMul;
@@ -338,7 +340,7 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   // A9.3: the mood's colour grade, mounted with the pipeline (one define on a pass that already runs; never toggled).
   if (!legacy) {
     pipeline.imageProcessing.colorCurvesEnabled = true;
-    pipeline.imageProcessing.colorCurves = moodColorCurves((felGradeOn(sceneModeId(scene)) ? felGradeForMood(mood, one) : null) ?? M.curves);
+    pipeline.imageProcessing.colorCurves = moodColorCurves((!place && felGradeOn(sceneModeId(scene)) ? felGradeForMood(mood, one) : null) ?? M.curves);
   }
   const rest = { exposure: M.exposure, vignette: M.vignetteWeight };
   // A9.6: a rim light on the players only — every tier (one shadowless light on a handful of bodies costs no draws)
@@ -400,9 +402,9 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       if (!legacy && tier !== 'mobile' && !lookFeatureOff('fixtures')) { fixtureLights?.dispose(); fixtureLights = mountFixtureLights(scene, tier, mood, at ?? null); }
       // A9.11: the sky on the domes the venue left (desktop/high), and air over a world nobody else fogs (every tier)
       if (!legacy) {
-        sky?.dispose(); sky = mountSkyDome(scene, mood, tier, lookFeatureOff('sky'), hour);
-        oneSurfaces?.dispose(); oneSurfaces = one ? mountOneSurfaces(scene, 0, !/night|dusk|indoor/i.test(mood), court ? courtLand(land()) : land(), !court && !/night|dusk|indoor/i.test(mood)) : null; if (one) (scene.metadata ??= {}).felOneLook = { surfaces: oneSurfaces, sky: sky?.keys ?? [] };   // lane/one-look: before the phone's still set merges (a task later)
-        oneCourt?.dispose(); atmosphere?.dispose(); atmosphere = mountAtmosphere(scene, mood, lookFeatureOff('air'));
+        sky?.dispose(); sky = mountSkyDome(scene, mood, tier, lookFeatureOff('sky'), hour, !!place);
+        oneSurfaces?.dispose(); oneSurfaces = one ? place ? mountOneSurfaces(scene, 0, false, undefined, false) : mountOneSurfaces(scene, 0, !/night|dusk|indoor/i.test(mood), court ? courtLand(land()) : land(), !court && !/night|dusk|indoor/i.test(mood)) : null; if (one) (scene.metadata ??= {}).felOneLook = { surfaces: oneSurfaces, sky: sky?.keys ?? [] };   // lane/one-look: before the phone's still set merges (a task later)
+        oneCourt?.dispose(); atmosphere?.dispose(); atmosphere = place ? null : mountAtmosphere(scene, mood, lookFeatureOff('air'));
         oneCourt = court ? mountOneCourt(scene) : null;
         // A9.7 second half: the gym's / the stage's floor reflects the players (before the probe: a mirrored floor keeps it)
         glossyFloor?.dispose(); glossyFloor = mountGlossyFloor(scene, tier, at ?? null, lookFeatureOff('mirror'));

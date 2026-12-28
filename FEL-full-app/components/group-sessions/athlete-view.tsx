@@ -4,6 +4,11 @@
 // after it, their own stick figure, their count, the board for the station, and the five shout-outs. Portrait stacks;
 // landscape (the phone propped on its side to see the whole body) puts the board beside the figure.
 //
+// VIDEO (owner, 2026-12-28): when the coach asks, this screen puts the question once ("Turn on video" / "Not now").
+// While this athlete's camera is going to the coach the screen says so, with "Stop video" beside it, the whole time.
+// This screen shows no camera picture of anyone: the athlete's own figure is the stick figure, and no other athlete's
+// picture can arrive here (lib/group-sessions/star.ts).
+//
 // What they see of the others is a name, a count and a place: nobody's pose leaves that person's phone for anywhere
 // but the coach. A count is what the camera graded, a jump is what the phone measured, a coach-scored station says so,
 // and a station that is not scored says "Not scored".
@@ -17,7 +22,7 @@ import { openVoiceSlots, stationsOf, type SessionTemplate } from '@/lib/group-se
 import { clockText, isWork } from '@/lib/group-sessions/timeline';
 import { RecapPanel } from './recap-panel';
 import { SkeletonTile } from './skeleton-tile';
-import { COUNT_WORD, SEGMENT_WORD, W } from './words';
+import { COUNT_WORD, SEGMENT_WORD, VIDEO_W, W } from './words';
 
 export interface AthleteScreenProps {
   template: SessionTemplate;
@@ -25,12 +30,19 @@ export interface AthleteScreenProps {
   /** This phone's own landmarks, for its own figure (never sent anywhere from here). */
   readPose: () => readonly Lm[] | null;
   onShout: (key: ShoutKey) => void;
+  /** This athlete's own yes or no to video (AthleteSession.chooseVideo). Left out: no video control is drawn. */
+  onVideo?: (agree: boolean) => void;
+  /** "Not now" to the coach's question (AthleteSession.declineVideo). */
+  onVideoNotNow?: () => void;
   showSlots?: boolean;
 }
 
+const VIDEO_BTN = `fel-press min-h-11 min-w-11 rounded-xl border border-fel-wire-15 bg-fel-surface-2 px-4 text-white ${TYPE.small}`;
+const VIDEO_BTN_MAIN = `fel-press min-h-11 min-w-11 rounded-xl bg-fel-cyan px-4 text-fel-bg ${TYPE.small}`;
+
 const SHOUT_BTN = `fel-press flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-fel-wire-15 bg-fel-surface-2 ${TYPE.heading}`;
 
-export function AthleteScreen({ template, view, readPose, onShout, showSlots = false }: AthleteScreenProps) {
+export function AthleteScreen({ template, view, readPose, onShout, onVideo, onVideoNotNow, showSlots = false }: AthleteScreenProps) {
   const stations = stationsOf(template);
   if (view.phase === 'ended' && view.recap) {
     const r = view.recap;
@@ -68,6 +80,22 @@ export function AthleteScreen({ template, view, readPose, onShout, showSlots = f
           </div>
         </header>
         {!view.coachHere && view.phase !== 'connecting' && <Chip tone="warning">{W.coachAway}</Chip>}
+        {onVideo && view.video.ask && (
+          <section data-gs-video-ask role="dialog" aria-label={VIDEO_W.ask} className="flex flex-col gap-2 rounded-xl border border-fel-cyan bg-fel-surface p-3">
+            <p className={`${TYPE.heading} text-white`}>{VIDEO_W.ask}</p>
+            <p className={`${TYPE.small} text-fel-soft`}>{VIDEO_W.askDetail}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={VIDEO_BTN_MAIN} data-gs-video-yes onClick={() => onVideo(true)}>{VIDEO_W.yes}</button>
+              <button type="button" className={VIDEO_BTN} data-gs-video-not-now onClick={() => onVideoNotNow?.()}>{VIDEO_W.notNow}</button>
+            </div>
+          </section>
+        )}
+        {onVideo && view.video.offered && view.video.coachAsks && !view.video.ask && (
+          <div data-gs-video-state={view.video.on ? 'on' : 'off'} className="flex flex-wrap items-center justify-between gap-2" role="status">
+            {view.video.on ? <Chip tone="danger">{VIDEO_W.on}</Chip> : <span className={`${TYPE.small} text-fel-soft`}>{VIDEO_W.off}</span>}
+            <button type="button" className={VIDEO_BTN} data-gs-video-toggle onClick={() => onVideo(!view.video.mine)}>{view.video.mine ? VIDEO_W.stop : VIDEO_W.yes}</button>
+          </div>
+        )}
         <section className="relative min-h-48 flex-1 overflow-hidden rounded-xl border border-fel-wire-15 bg-fel-bg">
           <SkeletonTile read={readPose} state={view.lastFaults.length ? 'fault' : working ? 'clean' : 'tracking'} label={station?.name ?? ''} />
           <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3">

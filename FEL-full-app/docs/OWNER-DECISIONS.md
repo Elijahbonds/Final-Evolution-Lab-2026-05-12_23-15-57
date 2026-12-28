@@ -3181,7 +3181,8 @@ Given on question cards and in chat.
   the owner; the bodies stay switched off until then.
 - **"Yes the monster designs are good."** The Downpour, Drizzle, Gust and Storm Skitter. Designs only: each is shown in a real fight before
   it is switched on.
-
+- The two court answers above are built on `lane/court-look` behind `court.ownFloor` and `court.rooftopNight`; the gym follows on its own
+  branch. `assumption:` Venice keeps its blue floor.
 
 ## Second decision card answers: the flaky privacy test, "Settings", Practice Duels lines, city doors, the outfits brief (2026-12-26)
 
@@ -3557,6 +3558,56 @@ courts".
   The tool will not export without a consent note. An exported clip lands switched off until the owner picks it.
 - Not decided: the two-camera version, and any heavier model or outside service. Nothing was added for this build.
 
+## The new court colours and the darker Night Rooftop: on (2026-12-27)
+
+- Asked, with the before and after sheets for phone and computer: may the new court colours and the darker Night Rooftop go into the next
+  version, once the ring on Blossom Park is easier to see? Owner: **"I like them. Turn it on"**.
+- Done: `court.ownFloor` 0 -> 1 and `court.rooftopNight` 0 -> 1. Blossom Park (rose and plum), Orbit (violet), the Canopy Court (green and
+  brown) and the Night Rooftop (charcoal, maroon, yellow lines, a real night under its lamps); Venice keeps its blue. The ring on Blossom Park
+  got a dark edge first. The Dunk Contest's gym stays off until the owner has seen it.
+
+## 2026-12-27: the PRQ becomes a real rating of the body
+
+Owner, in chat: "Our PRQ needs to be comparable to the 2K rating system but with this actually giving us real data about our body." (The
+owner's own words, kept here as a record only. No other game is named on screen, in code or in copy.) Then on question cards:
+
+- **Compared with: "Your age and sex".** The real result (inches, seconds, pounds) always stands beside the rating. Sex is optional.
+- **In the game: "Casual games only".** A better real sprint or jump gives a small edge in casual play. Ranked, staked, arena, challenge,
+  online and party games stay even for everyone, as today.
+- **The overall: "Body only, skills beside it".** Jump, speed, agility, strength, endurance and movement make the overall. Real shooting
+  and handles get their own Hoops rating next to it.
+
+Built behind `prq.realOn` (0) to `docs/PRQ-REAL-PLAN.md`; the owner sees it on a phone before it goes on. Waiting for the owner when they come
+up: the words that ask for sex and any new line in the privacy policy, and any new database table.
+
+Later the same day, in chat, approving the plan: "That works, research our own material as well." And of the two books the owner uploaded: "These are
+old versions that have been revised, can still be used as material." So the plan sets our own tests beside the published ones, every number from a book is marked
+"earlier version" for the owner to check, and no book text is in the repo.
+
+## In-game screens card (2026-12-26)
+
+The four answers, and what was built from each (lane: quality plan phase 3, `docs/QUALITY-PLAN.md` §7.3).
+
+- New pause menu and countdown for the four basketball modes: **"Yes, on for the four"**. `ui.inGameKit` 0 → 1 for Ones,
+  Threes, Downtown and Flight Night (`lib/ui/inGameKit.ts`). 0 still draws the old screens exactly. Before the flip
+  Restart and Quit were tapped in real play: Restart rebuilds the game with one canvas, one live graphics context and one
+  audio context (none left over); Quit goes to `/play`. The card named a side effect, the "USB controller?" line hiding
+  while paused in Flight Night and Downtown: that line is now drawn INSIDE the pause sheet (same words), so nothing is
+  hidden. The phone-link QR panel is still folded while paused; it is on the start card.
+- The score laid out three ways: **"Yes, one layout, switch it on"**. One two-sided score cell (`HudScore`): yours, a
+  faint dash, theirs, 18 px, at the bar's left end; the clock or target at the right end. Ships on, no switch. The visible
+  change is Flight Night ("0 vs 0" with a small "vs" became "0 – 0"). Downtown keeps its large centred score, as the card's
+  recommendation said: it is a solo score.
+- Faint red and purple over bright sand: **"Yes, lighten both"**. Text only: the last-seconds red #FF3366 → #FF93AE and
+  the purple power tone #A855F7 → #CEA0FB (tokens `crimsonRead`, `violetRead`). Fills, glows and meters keep the old
+  colours. Both now read 4.6:1 over bright sand (were 2.7 and 2.4). A look change: the red text reads pinker.
+- Small tap targets: **"Yes, all four to 44 px"**. The tap area grew, the drawn size did not ("Play with your body",
+  Downtown's shot picker). Correction to the finding: the capture dots and the body-play corner button already had an
+  invisible 45 to 46 px tap area; the first measurement read the drawn box only. All four are now held by a test.
+- Added 2026-12-28 (coordinator, from the courts lane; a look change, flagged for you): the Rec Gym floor is brighter than Venice
+  sand, and HUD text on the glass plate fell under 4.5:1 over it. The plate went from 66 % to 78 % opaque (the least at which
+  every text colour passes there). Every HUD plate in every mode is slightly darker; the court still shows through.
+
 ## Merging, shipping and the privacy cards (2026-12-27)
 
 - Owner: "Continue till usage limits hit. Have other agents assists in parallel lanes… look at the other lanes too, I
@@ -3595,3 +3646,29 @@ courts".
   do not." These are no longer drafts.
 - Moment text (Q17): "One rule: cyan call, green success, yellow points", always on a plate. A look change in about
   ten modes; to be built and flagged per mode.
+## The coach sees the athlete: video in live and group sessions (2026-12-27 and 2026-12-28)
+
+Relayed by the coordinator session; the quotes are the owner's words as the coordinator recorded them.
+
+- **2026-12-27, about live sessions: "I'd rather I actually see the athlete too".** He is the coach. He wants the
+  athlete's camera picture in a live session, not only the stick figure. This was also his card 3 answer ("Change it"
+  plus this sentence).
+- **2026-12-28, asked how the athlete's camera should come on (adults only; under 18 never): "Athlete is asked at the
+  start of each session".** Built: the coach's own start screen has "Ask to see your client on camera" (on to start
+  with, chosen each session, never saved); the client is asked once on their phone, "Turn on video" or "Not now".
+  Video is still sent only while both yeses stand, no camera track exists before the client's own tap, either stops it
+  at once, and an under-18 or an account of unknown age is never asked and can never send video. Behind the existing
+  live-session switch (`NEXT_PUBLIC_COACH_LIVE_ENABLED`, off). `docs/COACH-LIVE.md` "Coach sees the athlete".
+- **2026-12-28, asked whether that applies to group sessions too: "Yes, I see each athlete's video on my board".**
+  This REPLACES the rule of 2026-12-26 that a group session never carries an athlete's video. Built behind
+  `train.groupSessions` (0): each adult athlete is asked at the start (the same action); the picture goes to the coach
+  only and no athlete receives another athlete's; a tile shows the picture while that athlete agrees and the stick
+  figure otherwise; the athlete can stop at any time; under 18 or unknown age, never. It needs the relay (TURN) to
+  work on every network. `docs/GROUP-SESSIONS-PLAN.md` sections 11 and 13.
+- **The vehicle ride's name already in Dunk mode: "Leave it, I have their consent".** Nothing was changed.
+- **Deploying:** asked who dispatches the deploy: "You dispatch it when main is green" (to the coordinator).
+- `assumption:` "Ask to see your client on camera" starts ON for an adult client, because he said he would rather see
+  the athlete; a coach can turn it off before starting. His call.
+- Still his: every new on-screen word (drafts), the privacy sentence (`docs/DRAFT-privacy-corrections.md` card 3, a
+  draft; no policy page was edited), the relay and its cost, and whether a guardian's consent could ever cover video
+  for a teen (today: never).

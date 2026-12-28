@@ -6,7 +6,10 @@
 // what the camera flagged on the last rep, a shout-out from the fixed list, and the score for a station only the coach
 // can score.
 //
-// NO VIDEO IS EVER HERE: a tile is drawn from 105 bytes of numbers (lib/group-sessions/wire.ts). Coach voice lines are
+// A TILE IS THE STICK FIGURE, drawn from 105 bytes of numbers (lib/group-sessions/wire.ts), unless that athlete and the
+// coach have BOTH agreed to video (owner, 2026-12-28: "Yes, I see each athlete's video on my board"): then the tile
+// shows that athlete's camera picture (./video-tile.tsx) and goes back to the figure the moment either stops. An
+// under-18 or an athlete whose age is not known is never asked and their tile is always the figure. Coach voice lines are
 // the template's slots; a slot that is still [PLACEHOLDER] draws nothing unless `showSlots` (the dev harness) is on.
 import { useState } from 'react';
 import { Chip, Title, type ChipTone } from '@/components/ui/fel';
@@ -18,7 +21,8 @@ import { MEASURE_MAX, openVoiceSlots, stationsOf, type SessionTemplate, type Sta
 import { clockText } from '@/lib/group-sessions/timeline';
 import { RecapPanel } from './recap-panel';
 import { SkeletonTile } from './skeleton-tile';
-import { COUNT_WORD, SEGMENT_WORD, W } from './words';
+import { VideoTile } from './video-tile';
+import { COUNT_WORD, SEGMENT_WORD, VIDEO_W, W } from './words';
 
 const STATUS_TONE: Record<TileStatus, ChipTone> = { working: 'success', resting: 'neutral', away: 'danger', notInFrame: 'warning' };
 const BTN = `fel-press min-h-11 min-w-11 rounded-xl border border-fel-wire-15 bg-fel-surface-2 px-4 text-white ${TYPE.small}`;
@@ -27,7 +31,11 @@ const BTN_MAIN = `fel-press min-h-11 min-w-11 rounded-xl bg-fel-cyan px-5 text-f
 export interface CoachBoardProps {
   template: SessionTemplate;
   view: CoachView;
-  session: Pick<CoachSession, 'poseOf' | 'start' | 'pause' | 'skip' | 'end' | 'focus' | 'shoutOut' | 'enterScore'>;
+  session: Pick<CoachSession, 'poseOf' | 'start' | 'pause' | 'skip' | 'end' | 'focus' | 'shoutOut' | 'enterScore'> & Partial<Pick<CoachSession, 'askVideo'>>;
+  /** One athlete's camera stream (CoachStar.streamOf). Left out, or null for an athlete: that tile is the stick figure. */
+  streamOf?: (athleteId: string) => MediaStream | null;
+  /** The coach is asking athletes for video right now (the lobby choice, or the button). Left out: no button. */
+  askingVideo?: boolean;
   /** Dev harness only: mark where each [PLACEHOLDER] coach line will go. */
   showSlots?: boolean;
 }
@@ -38,12 +46,19 @@ function countOf(t: CoachTile): string {
   return t.tally.reps > 0 ? String(t.tally.clean) : W.noScore;
 }
 
-function Tile({ t, station, session, open, onOpen, counting }: { t: CoachTile; station: Station | null; session: CoachBoardProps['session']; open: boolean; onOpen: () => void; counting: boolean }) {
+/** The picture for a tile: only while both agreed (t.video) and a stream is there. Anything else is the stick figure. */
+function pictureOf(t: CoachTile, streamOf: CoachBoardProps['streamOf']): MediaStream | null {
+  return t.here && t.video && t.videoOffered ? streamOf?.(t.athleteId) ?? null : null;
+}
+
+function Tile({ t, station, session, open, onOpen, counting, streamOf }: { t: CoachTile; station: Station | null; session: CoachBoardProps['session']; open: boolean; onOpen: () => void; counting: boolean; streamOf: CoachBoardProps['streamOf'] }) {
   const state = t.lastFaults.length ? 'fault' : t.status === 'working' ? 'clean' : 'tracking';
+  const picture = pictureOf(t, streamOf);
   return (
-    <button type="button" onClick={onOpen} aria-pressed={open} data-gs-tile={t.athleteId}
+    <button type="button" onClick={onOpen} aria-pressed={open} data-gs-tile={t.athleteId} data-gs-tile-video={picture ? '1' : '0'}
       className={`fel-press relative min-h-24 overflow-hidden rounded-xl border bg-fel-bg text-left ${open ? 'border-fel-cyan' : 'border-fel-wire-15'}`}>
-      {t.here && <SkeletonTile read={() => { const p = session.poseOf(t.athleteId); return p && p.present ? p.image : null; }} state={state} label={`${t.name}: ${W.status[t.status]}`} />}
+      {picture && <VideoTile stream={picture} label={`${t.name}: ${VIDEO_W.tileOn}`} />}
+      {t.here && !picture && <SkeletonTile read={() => { const p = session.poseOf(t.athleteId); return p && p.present ? p.image : null; }} state={state} label={`${t.name}: ${W.status[t.status]}`} />}
       <span className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2">
         <span className={`${TYPE.small} truncate text-white`}>{t.place ? `${t.place}. ` : ''}{t.name}</span>
         {/* while the group moves, the station named on the tile is the next one: no count is shown against it */}
@@ -58,7 +73,8 @@ function Tile({ t, station, session, open, onOpen, counting }: { t: CoachTile; s
   );
 }
 
-function FocusPanel({ t, station, session, onClose }: { t: CoachTile; station: Station | null; session: CoachBoardProps['session']; onClose: () => void }) {
+function FocusPanel({ t, station, session, onClose, streamOf }: { t: CoachTile; station: Station | null; session: CoachBoardProps['session']; onClose: () => void; streamOf: CoachBoardProps['streamOf'] }) {
+  const picture = pictureOf(t, streamOf);
   const [score, setScore] = useState(t.tally.clean);
   const measured = t.grading === 'coach' || t.grading === 'jump';
   const labels = station?.movement ? MOVEMENT_SPECS[station.movement].label_of : {};
@@ -66,7 +82,8 @@ function FocusPanel({ t, station, session, onClose }: { t: CoachTile; station: S
   return (
     <aside data-gs-focus={t.athleteId} className="absolute inset-0 z-10 flex gap-3 overflow-y-auto bg-fel-bg p-3 xl:inset-y-0 xl:left-auto xl:w-96 xl:flex-col xl:border-l xl:border-fel-line">
       <div className="relative min-h-40 flex-1 overflow-hidden rounded-xl border border-fel-wire-15 bg-fel-bg">
-        {t.here && <SkeletonTile read={() => { const p = session.poseOf(t.athleteId); return p && p.present ? p.image : null; }} state={t.lastFaults.length ? 'fault' : 'clean'} label={t.name} />}
+        {picture && <VideoTile stream={picture} label={`${t.name}: ${VIDEO_W.tileOn}`} />}
+        {t.here && !picture && <SkeletonTile read={() => { const p = session.poseOf(t.athleteId); return p && p.present ? p.image : null; }} state={t.lastFaults.length ? 'fault' : 'clean'} label={t.name} />}
       </div>
       <div className="flex w-1/2 shrink-0 flex-col gap-3 xl:w-auto">
         <div className="flex items-start justify-between gap-2">
@@ -103,7 +120,7 @@ function FocusPanel({ t, station, session, onClose }: { t: CoachTile; station: S
   );
 }
 
-export function CoachBoard({ template, view, session, showSlots = false }: CoachBoardProps) {
+export function CoachBoard({ template, view, session, streamOf, askingVideo, showSlots = false }: CoachBoardProps) {
   const stations = stationsOf(template);
   const { seg, leftMs } = view.at;
   const part = template.parts[seg.part];
@@ -142,12 +159,15 @@ export function CoachBoard({ template, view, session, showSlots = false }: Coach
             : <button type="button" className={BTN_MAIN} onClick={() => session.start()}>{view.phase === 'waiting' ? W.start : W.go}</button>}
           <button type="button" className={BTN} onClick={() => session.skip()} disabled={view.phase === 'waiting'}>{W.skip}</button>
           <button type="button" className={BTN} onClick={() => session.end()} disabled={view.phase === 'waiting'}>{W.end}</button>
+          {askingVideo !== undefined && session.askVideo && view.tiles.some((t) => t.videoOffered) && (
+            <button type="button" className={BTN} data-gs-ask-video aria-pressed={askingVideo} onClick={() => session.askVideo?.(!askingVideo)}>{askingVideo ? VIDEO_W.coachStop : VIDEO_W.coachAsk}</button>
+          )}
         </div>
       </header>
       <div className="flex min-h-0 flex-1 gap-3">
         <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 md:grid-cols-4">
           {view.tiles.map((t) => (
-            <Tile key={t.athleteId} t={t} station={t.stationIdx === null ? null : stations[t.stationIdx]} session={session} counting={seg.kind === 'work' || seg.kind === 'test' || seg.kind === 'finisher' || seg.kind === 'rest'} open={view.focus === t.athleteId} onOpen={() => session.focus(view.focus === t.athleteId ? null : t.athleteId)} />
+            <Tile key={t.athleteId} t={t} station={t.stationIdx === null ? null : stations[t.stationIdx]} session={session} streamOf={streamOf} counting={seg.kind === 'work' || seg.kind === 'test' || seg.kind === 'finisher' || seg.kind === 'rest'} open={view.focus === t.athleteId} onOpen={() => session.focus(view.focus === t.athleteId ? null : t.athleteId)} />
           ))}
         </div>
         <aside className="hidden w-72 shrink-0 flex-col gap-2 overflow-y-auto rounded-xl border border-fel-line bg-fel-surface p-3 xl:flex">
@@ -168,7 +188,7 @@ export function CoachBoard({ template, view, session, showSlots = false }: Coach
           </ul>
         </aside>
       </div>
-      {focused && <FocusPanel key={`${focused.athleteId}:${view.block}`} t={focused} station={focused.stationIdx === null ? null : stations[focused.stationIdx]} session={session} onClose={() => session.focus(null)} />}
+      {focused && <FocusPanel key={`${focused.athleteId}:${view.block}`} t={focused} station={focused.stationIdx === null ? null : stations[focused.stationIdx]} session={session} streamOf={streamOf} onClose={() => session.focus(null)} />}
     </div>
   );
 }

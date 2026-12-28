@@ -14,12 +14,23 @@
 // THE JUMP MEASURE, said plainly. BodyReader is the live reader the games use (it calibrates on the first still stand
 // it sees, then times each flight). The Mirror's checked jump (lib/assess/graders/t5-cmj.ts gradeT5, with lib/jump's
 // re-timing and its refusals) reads a whole recorded take at once and needs the space check's calibration, so it cannot
-// score a jump the moment it lands. For the session's TEST to be a checked number, the frames of the test block should
-// be kept on the phone and read by gradeT5 when the block ends: that is `onTestFrames` below, wired to nothing yet
-// (docs/GROUP-SESSIONS-PLAN.md section 7).
+// score a jump the moment it lands.
+//
+// THE TEST IS THE CHECKED NUMBER (2026-12-28) when the caller gives `testAspect`. The frames of the test block are kept
+// on the phone; each time a jump has landed and its landing has settled (t5.landingWindowMs, the wait the live takes
+// use), the take so far is read by lib/jump/seam.ts readJumpTake (the stand, gradeT5, the verified rule) and ITS best
+// is what the session records. The live reader's own heights are not recorded in that block: it only says "a jump
+// just landed". The read happens while the test is still running because the session takes a number only during the
+// block it belongs to. Two limits, said plainly: a jump that lands in the last t5.landingWindowMs of the test is not
+// read in time and does not count; and the session keeps the largest number it was given, so if the checked best of the
+// take later falls (a later jump verifies and an earlier, higher one did not) the earlier number stands.
+// Without `testAspect` the test is measured by the live reader, as every other jump station is.
+// `onTestFrames` still hands the kept frames over when the block ends (docs/GROUP-SESSIONS-PLAN.md section 7).
 //
 // Client-safe. No DOM, no camera of its own: the caller owns the pose service and hands frames in.
 import { createSetReader, type SetReader } from '@/lib/coach/formReview/reader';
+import { th } from '@/lib/assess/thresholds';
+import { readJumpTake } from '@/lib/jump/seam';
 import { BodyReader } from '@/lib/pose/BodyReader';
 import type { PoseFrame } from '@/lib/pose/landmarks';
 import type { AthleteSession } from './athlete';
@@ -37,9 +48,13 @@ export interface PhoneOptions {
   now: () => number;
   /** The frames of a test block at a jump station, handed over when the block ends, for a checked read. */
   onTestFrames?: (frames: PoseFrame[]) => void;
+  /** The camera picture's width over its height. Given: the TEST at a jump station records the checked read
+   *  (lib/jump/seam.ts readJumpTake). Left out: the live read, as at every other jump station. */
+  testAspect?: number;
 }
 
-export interface PhoneStep { rep: boolean; jumpCm: number | null; sent: boolean }
+/** `verified` is set only on a checked read (the test, with `testAspect`): the owner's verified rule passed for it. */
+export interface PhoneStep { rep: boolean; jumpCm: number | null; sent: boolean; verified?: boolean }
 
 export class PhoneInputs {
   private readonly stations: Station[];
@@ -47,6 +62,8 @@ export class PhoneInputs {
   private set: SetReader | null = null;
   private body: BodyReader | null = null;
   private kept: PoseFrame[] | null = null;
+  /** The test's checked read is due at this frame time (a jump landed; its landing is settling). */
+  private checkAt: number | null = null;
   private lastPose = -Infinity;
   private seq = 0;
 
@@ -54,7 +71,7 @@ export class PhoneInputs {
 
   private drop(): void {
     if (this.kept && this.kept.length) this.o.onTestFrames?.(this.kept);
-    this.block = -1; this.set = null; this.body = null; this.kept = null;
+    this.block = -1; this.set = null; this.body = null; this.kept = null; this.checkAt = null;
   }
 
   /** One camera frame. */
@@ -71,7 +88,7 @@ export class PhoneInputs {
       if (station && v.grading === 'camera' && station.movement) this.set = createSetReader(station.movement);
       else if (station && v.grading === 'jump') {
         this.body = new BodyReader({});
-        if (v.at.seg.kind === 'test' && this.o.onTestFrames) this.kept = [];
+        if (v.at.seg.kind === 'test' && (this.o.onTestFrames || this.o.testAspect !== undefined)) this.kept = [];
       }
     }
     if (this.set) {
@@ -79,10 +96,17 @@ export class PhoneInputs {
       if (rep) out.rep = session.rep({ read: rep.read, faults: rep.faults }) >= 0;
     } else if (this.body) {
       this.kept?.push(f);
+      const checked = this.kept !== null && this.o.testAspect !== undefined;
       for (const e of this.body.read(f).events) {
         if (e.kind !== 'land') continue;
+        if (checked) { this.checkAt = f.t + th('t5.landingWindowMs'); continue; }
         const cm = e.heightM * 100;
         if (cm >= JUMP_MIN_CM && session.measure(cm) >= 0) out.jumpCm = Math.round(cm);
+      }
+      if (checked && this.checkAt !== null && f.t >= this.checkAt) {
+        this.checkAt = null;
+        const r = readJumpTake(this.kept!, { aspect: this.o.testAspect! });
+        if (r.bestCm !== null && r.bestCm >= JUMP_MIN_CM && session.measure(r.bestCm) >= 0) { out.jumpCm = Math.round(r.bestCm); out.verified = r.verified; }
       }
     }
     // the coach's board: the stick figure, thinned to what the coach asked for

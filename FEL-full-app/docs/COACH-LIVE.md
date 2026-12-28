@@ -22,14 +22,70 @@ where an adult client alone chose video and it was ticked to start with.
   (`lib/coach/live/gate.ts` `clientVideo`: a verified adult client; the coach is always a verified adult). Their pages
   are not shown the control, and a yes that arrives anyway is ignored.
 - **Both screens show the same state**, one line: "Video: off · You: yes · Coach: no".
-- **Group sessions never carry athlete video** (owner, 2026-12-26: group sessions are station circuits for 3 to 8
-  athletes, graded reps only, with the coach's live voice for adults). This agreement is between two people, one coach
-  and one client. It does not extend to a group: no athlete's camera picture is sent to the coach or to another athlete
-  in a group session, whoever agrees, and a group session has no "Turn on video" control. The group build must not
-  reuse `LiveVideoSender` or `LiveLink.setVideo`. A group that wanted video would be a new owner decision, not a
-  setting.
+- **Group sessions: replaced 2026-12-28.** The rule of 2026-12-26 was that a group session never carried athlete
+  video. The owner then decided **"Yes, I see each athlete's video on my board"**. An agreement is still between two
+  people: a group holds one per athlete (the coach and that athlete), the picture goes to the coach only, and no
+  athlete receives another athlete's. See "Coach sees the athlete" below.
 - The camera track for the link **is not made** until both have agreed. Until then the camera is read on the phone for
   the stick figure only.
+
+## Coach sees the athlete (owner, 2026-12-27 and 2026-12-28)
+
+**2026-12-27: "I'd rather I actually see the athlete too".** He is the coach and wants the athlete's camera picture
+in a live session, not only the stick figure. Three ways were put to him:
+
+| | How the camera comes on | What it needs |
+|---|---|---|
+| A | On by default for an adult who ticked a one-time consent when booking or joining | A stored consent (a database column and its erase rule), a camera-on indicator, a one-tap off, new consent wording for a lawyer, and a policy change: video would no longer be agreed in the session |
+| **B (chosen)** | The athlete is asked once at the start of each session: "Your coach would like to see you on camera." "Turn on video" / "Not now" | Nothing stored. The existing agreement, said a different way. New words, and the privacy sentence |
+| C | As it was: each presses "Turn on video" during the session | Nothing |
+
+Under 18, or age unknown: never, in every option.
+
+**2026-12-28: "Athlete is asked at the start of each session".** Option B, built behind the existing switch
+(`NEXT_PUBLIC_COACH_LIVE_ENABLED`, off):
+
+- **The coach's yes** is a choice on the coach's own start screen, "Ask to see your client on camera". It is made each
+  session and never saved. `assumption:` it starts on for an adult client; the coach can turn it off before starting.
+  Starting with it off is the session as it was.
+- **The client's yes** is their answer to one question on their own phone, put when the coach's yes arrives.
+  "Turn on video" is the same action as the standing button. "Not now" agrees to nothing: the question goes away, the
+  standing button stays. The question is put once a session, not on every reconnect.
+- **Nothing about consent itself changed.** Video is sent only while both yeses stand. No camera track exists for the
+  link before the client's own tap (tested on the link: `lib/coach/live/videoAsk.test.ts`). Either stops it at once.
+- **While the camera is going to the coach**, the client's screen says "Camera on: your coach can see you".
+- **Under 18 or age unknown:** the coach's page has no choice to make, the client is never asked, no yes counts.
+- Code: `lib/coach/live/videoAsk.ts` (pure), drawn by `components/coach/live/coach-live.tsx` and `client-live.tsx`.
+
+**New words, all DRAFTS for the owner** (`VIDEO_ASK_WORDS`):
+
+| Where | Words |
+|---|---|
+| Client, the question | "Your coach would like to see you on camera." |
+| Client, under it | "You choose. You can stop at any time. Nothing is recorded." |
+| Client, the two answers | "Turn on video" (the approved button) / "Not now" |
+| Client, while sending | "Camera on: your coach can see you" |
+| Coach, start screen | "Ask to see your client on camera: yes / no" |
+| Coach, under it (on) | "Your client is asked when the session starts. Video starts only if they turn it on." |
+| Coach, under it (off) | "Your client is not asked. You see the stick figure and the rep count." |
+
+The lobby line "Video is off unless you both turn it on during the session." is unchanged and still true.
+
+### Group sessions (owner, 2026-12-28: "Yes, I see each athlete's video on my board")
+
+This replaces "group sessions never carry athlete video". Built behind `train.groupSessions` (0):
+
+- Each adult athlete is asked at the start, the same question and the same two answers.
+- **The picture goes to the coach only.** The network is a star: each phone has one link, to the coach's page. An
+  athlete's phone has no link to another athlete, the coach's page has no call that sends a picture, and what an
+  athlete is told about video is one bit about themselves (`lib/group-sessions/star.ts`, tested on real links).
+- A tile on the coach's board is that athlete's picture while they agree, and the stick figure at every other time.
+- The athlete can stop at any time; the coach can stop asking one athlete or all.
+- Under 18 or age unknown: never. Their link is made with no video slot at all (`LiveLink`'s `video: false`).
+- Detail, the bandwidth and the relay: `docs/GROUP-SESSIONS-PLAN.md` sections 11 and 13.
+
+Not done, and needed before any of it reaches a person: the group's signal routes and its door (who is a verified
+adult), which need the database; the relay; a run on real phones. No real camera has been through either build.
 
 Where it lives: the rule is `lib/coach/live/videoConsent.ts` (pure); the track's life is
 `lib/coach/live/videoSender.ts`; the link's `setVideo` is in `lib/coach/live/link.ts`. Tests:
@@ -164,6 +220,9 @@ Shots: `scratchpad/round7/coach-live/shots/`.
      slot);
    - nothing else changes.
    - The costs are a VM and its egress, about the video bitrate for each relayed session, roughly 0.5 Mbps each way.
+   - **This matters more since 2026-12-28.** The owner chose to see the athlete on camera, 1-to-1 and in groups. On a
+     network with no direct path there is no picture and no voice without the relay; the session falls back to the
+     stick figure. A group's numbers are in `docs/GROUP-SESSIONS-PLAN.md` section 11.
 2. **Minors and live video.** Teens get pose + voice, never video. Whether a guardian consent could ever cover live
    video is the owner's call. No consent wording says it does today, so none is read as covering it.
 3. **Copy.**

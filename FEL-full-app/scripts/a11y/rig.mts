@@ -18,7 +18,7 @@ const STUBS: Record<string, string> = {
     export default function Image({ src, alt, fill, priority, quality, placeholder, blurDataURL, loader, unoptimized, sizes, ...rest }) {
       return createElement('img', { src: typeof src === 'string' ? src : (src && src.src) || '', alt, ...rest, style: fill ? { position: 'absolute', inset: 0, width: '100%', height: '100%', ...(rest.style || {}) } : rest.style }); }`,
   'next/navigation': `export const usePathname = () => window.__PATH;
-    export const useRouter = () => ({ push() {}, replace() {}, refresh() {}, back() {}, prefetch() {} });
+    export const useRouter = () => ({ push(to) { (window.__PUSHED = window.__PUSHED || []).push(String(to)); }, replace() {}, refresh() {}, back() {}, prefetch() {} });   // quality-p3: a probe can read where a page tried to go
     export const useSearchParams = () => new URLSearchParams('');
     export const useParams = () => ({});
     export const redirect = (to) => { throw new Error('redirect ' + to); };
