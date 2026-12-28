@@ -1,6 +1,7 @@
 // FIGHT-MOVES rig entry (lane/fight-moves, 2026-12-28): the REAL modes, no Next. `?face=story` mounts the /play/adventure stage as a player
 // meets it; otherwise a registry mode through runMode (`?mode=adventure` is the yard). `?feel=<json>` sets feel-panel values (today = the
 // lane's knobs at 0). Publishes window.__FM: the fight record behind an actor, so the rig can say which clip was on the body at a strike.
+import { Ray } from '@babylonjs/core';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { setAgentRunHooksAllowed } from '@/lib/agentRunHooks';
@@ -14,7 +15,7 @@ import { forceLockFeet } from '@/lib/babylon/adventure/combat/fightLook';
 import { MONSTERS } from '@/lib/babylon/adventure/combat/monsters/defs';
 
 const W = window as unknown as Record<string, unknown>;
-W.__FM = { fightStateOf, MONSTERS };
+W.__FM = { fightStateOf, MONSTERS, Ray };
 if (new URLSearchParams(window.location.search).get('lockFeet') === '1') forceLockFeet(true);
 setAgentRunHooksAllowed(true);
 const q = new URLSearchParams(window.location.search);

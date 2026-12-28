@@ -1,5 +1,26 @@
 # Hand-off: lane fight-moves (better attacks, better dodges and rolls)
 
+## 2026-12-28, 20:40: a hero behind a foe is seen; join-13's three red tests (the commit that carries this note; CI: see its check on GitHub)
+
+**Merge this soon: `lane/join-13` at `908ec910d` fails three tests in `combat/winConditions.test.ts` (measured here on the merged tree).** They hold fingerprints of fights "as before",
+and my roll repairs and the kept press that follows the stick change fights on purpose. With exactly those three undone, all four old fingerprints came back, so nothing else in the merge
+changed a fight. I took three of them again and wrote why beside them.
+
+**The hidden hero, repaired, on.** Two causes: the see-through rule rebuilt its list of what may block the view once a second, so a foe that had just
+arrived stayed solid; and it never looked at the last metre before the hero, where a foe stands in a fight. A skinned foe was never looked at at all. (The "today"
+row showed a clear foe by luck of timing.) Now foes are registered as whole bodies: one that covers the hero's chest, or two of head, chest and hips, goes
+see-through whole, in the story, the yard, Chapter 2's shadow and the royale's rivals.
+- Measured in the running yard, string from 3 m: the hero was hidden for 25 frames of 74, now 7 at the most (0.12 s).
+- TUNED (new): a foe clears in 0.08 s; scenery keeps 0.18 s. Alpha and hold are the shipped ones.
+- Files: `core/OccluderFade.ts` (shared), one marked line each in `world/view.ts`, `AdventureMode.ts`, `AdventureBRMode.ts`. Test in `OccluderFade.test.ts`.
+- Film: `computer-far`, now six pictures a row. The hero still runs through the foe: that is `combat.strikeFormsV1`, with the owner.
+- Not looked at on screen: the shadow, the royale. A foe's see-through costs up to three ray tests a foe every third frame; not timed on a phone.
+
+**CI:** `eb673c67` is green on GitHub to the end, build included. Near tests here: 1,317 passed, type check clean.
+**Next:** the film of real hits (shot, but from behind the foe's answer hardly shows), then karate horde, versus, showdown, duel, mixed.
+
+---
+
 ## 2026-12-28, last: take this sha, not the ones before it; locked footwork ready for lock-swarm (CI: see the check on GitHub)
 
 **A bug of mine, repaired here. `eb673c67`, `d251cff6` and `3064cd4d` all carry it, switched on.** The twist that turns the chest to the enemy while the legs run was added

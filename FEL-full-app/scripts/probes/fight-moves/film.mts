@@ -80,7 +80,7 @@ if (JOB === 'prove') {
       finished: won, wallSec: Math.round((Date.now() - t0) / 1000), done: ok, frames: rows.length,
       swings: rows.filter((r, i) => r.move && (!rows[i - 1] || rows[i - 1].move !== r.move || (rows[i - 1].mt as number) > r.mt)).length,
       hitsLanded: rows.flatMap((r) => r.ev).filter((e) => e[2] === 'hit' && e[0] === 'player').length, kos: rows.flatMap((r) => r.ev).filter((e) => e[0] === 'ko').length,
-      clipWhileSwinging: tally((r) => !!r.move), clipOnTheHitFrame: tally((r) => !!r.move && r.hit && r.mt < 0.16 && r.mt > 0), clipWhileGuarding: tally((r) => r.guard && !r.move), clipWhileRolling: tally((r) => r.roll > 0), clipWhileDashing: tally((r) => r.dash > 0 || r.hom > 0), clipWhileCasting: tally((r) => !!r.cast), casts: rows.filter((r, i) => r.cast && !rows[i - 1]?.cast).length, rolls: rows.filter((r, i) => r.roll > 0 && !(rows[i - 1]?.roll > 0)).length, dashes: rows.filter((r, i) => r.dash > 0 && !(rows[i - 1]?.dash > 0)).length, errors: [...new Set(o.errors)].slice(0, 6),
+      clipWhileSwinging: tally((r) => !!r.move), clipOnTheHitFrame: tally((r) => !!r.move && r.hit && r.mt < 0.16 && r.mt > 0), clipWhileGuarding: tally((r) => r.guard && !r.move), clipWhileRolling: tally((r) => r.roll > 0), clipWhileDashing: tally((r) => r.dash > 0 || r.hom > 0), clipWhileCasting: tally((r) => !!r.cast), casts: rows.filter((r, i) => r.cast && !rows[i - 1]?.cast).length, rolls: rows.filter((r, i) => r.roll > 0 && !(rows[i - 1]?.roll > 0)).length, dashes: rows.filter((r, i) => r.dash > 0 && !(rows[i - 1]?.dash > 0)).length, heroHiddenFrames: rows.filter((r) => (r.hid as number) >= 2).length, longestHidden: Math.max(0, ...rows.map((r, i) => { let n = 0; while (rows[i + n] && (rows[i + n].hid as number) >= 2) n++; return n; })), errors: [...new Set(o.errors)].slice(0, 6),
     };
     console.log(face, side, JSON.stringify(summary[`${face}-${side}`], null, 1));
     fs.writeFileSync(path.join(OUT, `prove-${face}-${side}.json`), JSON.stringify(rows));
@@ -95,8 +95,11 @@ const b = (btn: string, f: number, hold = 2): [number, object[]][] => [[f, [{ t:
 const st = (f: number, x: number, y: number): [number, object[]] => [f, [{ t: 'stick', side: 'L', x, y: -y }]];
 const trig = (f: number, hold: number): [number, object[]][] => [[f, [{ t: 'trigger', side: 'R', value: 1 }]], [f + hold, [{ t: 'trigger', side: 'R', value: 0 }]]];
 const slot = (f: number, n: number): [number, object[]][] => Array.from({ length: n }, (_, k) => [[f + k * 4, [{ t: 'dpad', dir: 'right', pressed: true }]], [f + k * 4 + 2, [{ t: 'dpad', dir: 'right', pressed: false }]]] as [number, object[]][]).flat();
-interface Take { frames: number; from: number; foe: [number, number] | null; live?: boolean; script: [number, object[]][] }
+interface Take { /** A foe of the camp by its own id, live (default: the brute, held still). */ who?: string; frames: number; from: number; foe: [number, number] | null; live?: boolean; script: [number, object[]][] }
 const TAKES: Record<string, Take> = {
+  // real hits: a live foe, nothing held still, its own answer to each blow
+  hitSkitter: { who: 'skitter.1', live: true, frames: 96, from: 8, foe: [0, 1.5], script: [...b('X', 10), ...b('X', 24), ...b('X', 38)] },
+  hitBrute: { live: true, frames: 96, from: 8, foe: [0, 1.7], script: [...b('Y', 10), ...b('Y', 32)] },
   string: { frames: 74, from: 8, foe: [0, 1.5], script: [...b('X', 10), ...b('X', 24), ...b('X', 38)] },
   heavies: { frames: 74, from: 8, foe: [0, 1.5], script: [...b('Y', 10), ...b('Y', 30)] },
   beside: { frames: 46, from: 8, foe: [1.4, -0.2], script: [...b('X', 10), ...b('X', 24)] },
@@ -139,14 +142,14 @@ if (JOB === 'film') {
         for (const btn of ['A', 'B', 'X', 'Y', 'L1', 'R1']) window.__bus.emit({ t: 'button', btn, pressed: false }); window.__bus.emit({ t: 'stick', side: 'L', x: 0, y: 0 }); window.__bus.emit({ t: 'stick', side: 'L', x: 0, y: -0.4 }); F.run({ frames: 40, views: [] }); })()`);
       await done(o.page, 60); await o.page.evaluate(`window.__bus.emit({ t: 'stick', side: 'L', x: 0, y: 0 }); window.__fm.run({ frames: 40, views: [] })`); await done(o.page, 60);
       await o.page.evaluate(`(() => { const F = window.__fm, h = window.__FEL_DEV__.scene.metadata.adventure.host, p = h.player; ${t.foe ? `const y = p.facingYaw, r = [${t.foe}], at = { x: p.pos.x + Math.cos(y) * r[0] + Math.sin(y) * r[1], y: 0, z: p.pos.z - Math.sin(y) * r[0] + Math.cos(y) * r[1] };
-        const d = h.spawnMonster(window.__FM.MONSTERS.brute, 'brute.1', at)   /* an id of the camp: the yard draws no other */; ${t.live ? 'p.stats.hp.cur = p.stats.hp.max;' : "F.pins = [() => { d.stats.hp.cur = d.stats.hp.max; d.stunSec = Math.max(d.stunSec, 0.3); }];"}` : ''}
+        const d = h.spawnMonster(window.__FM.MONSTERS['${(t.who ?? 'brute.1').split('.')[0]}'], '${t.who ?? 'brute.1'}', at)   /* an id of the camp: the yard draws no other */; ${t.live ? 'p.stats.hp.cur = p.stats.hp.max;' : "F.pins = [() => { d.stats.hp.cur = d.stats.hp.max; d.stunSec = Math.max(d.stunSec, 0.3); }];"}` : ''}
         const q = h.partnerActor; if (q) F.pins.push(() => { q.warp = { x: p.pos.x + 40, y: 0, z: p.pos.z - 20 }; });   // the partner fights elsewhere
         F.run({ frames: ${t.frames}, from: ${t.from}, every: 2, views: ['game', 'side'], script: ${JSON.stringify(t.script)}, sideYaw: p.facingYaw, sideR: 4.4 }); })()`);
       await done(o.page, 120);
       const got = await o.page.evaluate('({ rows: window.__fm.rows, shots: window.__fm.shots })') as { rows: Row[]; shots: { f: number; game?: string; side?: string }[] };
       rowsOf[`${name}-${side}`] = got.rows;
       got.shots.forEach((s, i) => { save(`fr/${name}-${side}-game-${String(i).padStart(3, '0')}.jpg`, s.game); save(`fr/${name}-${side}-side-${String(i).padStart(3, '0')}.jpg`, s.side); });
-      console.log(side, name, 'shots', got.shots.length, 'moves', [...new Set(got.rows.map((r) => r.move).filter(Boolean))].join(','), 'clips', [...new Set(got.rows.map((r) => (r.over as [string] | null)?.[0] ?? r.clips?.[r.clips.length - 1]?.[0]))].join(','), 'ev', got.rows.flatMap((r) => r.ev).map((e) => e.join('/')).join(' ').slice(0, 160));
+      console.log(side, name, 'shots', got.shots.length, 'hidden', got.rows.filter((r) => (r.hid as number) >= 2).length, 'of', got.rows.length, 'moves', [...new Set(got.rows.map((r) => r.move).filter(Boolean))].join(','), 'clips', [...new Set(got.rows.map((r) => (r.over as [string] | null)?.[0] ?? r.clips?.[r.clips.length - 1]?.[0]))].join(','), 'ev', got.rows.flatMap((r) => r.ev).map((e) => e.join('/')).join(' ').slice(0, 160));
     }
     if (o.errors.length) console.log(side, 'errors', [...new Set(o.errors)].slice(0, 5));
     await o.close(); fs.writeFileSync(path.join(OUT, 'film.json'), JSON.stringify(rowsOf));

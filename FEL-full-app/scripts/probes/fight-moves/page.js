@@ -23,7 +23,7 @@
     const bones = {}; if (b) for (const k in b.pts) if (b.pts[k]) bones[k] = r3(b.pts[k].getAbsolutePosition());
     const pose = scene.getTransformNodeByName('adv_' + p.id + '_pose'), ov = pose && pose.metadata && pose.metadata.fight && pose.metadata.fight.over;
     const row = { over: ov && ov.weight > 0 ? [ov.clip, +ov.weight.toFixed(2)] : null, turn: pose ? +pose.rotation.y.toFixed(2) : 0, f: F.f, t: +h.tSec.toFixed(3), st: p.state, move: fs.move ? fs.move.id : null, mt: fs.move ? +fs.moveT.toFixed(3) : 0, hit: fs.moveHitDone, dash: +fs.dashSec.toFixed(3), roll: +fs.rollSec.toFixed(3), hom: +fs.homingSec.toFixed(3),
-      guard: fs.guardWasHeld, cast: F.castOf(h, p), stun: +p.stunSec.toFixed(2), inv: +p.iframeSec.toFixed(2), pos: r3(p.pos), yaw: +p.facingYaw.toFixed(2), sp: +Math.hypot(p.vel.x, p.vel.z).toFixed(2), sta: Math.round(p.stats.stamina.cur), clips, bones, ev: F.ev.splice(0) };
+      guard: fs.guardWasHeld, cast: F.castOf(h, p), hid: F.hidden(b, p), stun: +p.stunSec.toFixed(2), inv: +p.iframeSec.toFixed(2), pos: r3(p.pos), yaw: +p.facingYaw.toFixed(2), sp: +Math.hypot(p.vel.x, p.vel.z).toFixed(2), sta: Math.round(p.stats.stamina.cur), clips, bones, ev: F.ev.splice(0) };
     F.rows.push(row);
     if (F.shoot && F.shoot(row)) {
       F.busy = true;
@@ -35,7 +35,8 @@
           const pos = cam.position.clone(), rot = cam.rotation.clone(), rq = cam.rotationQuaternion && cam.rotationQuaternion.clone(), up = cam.upVector.clone(), par = cam.parent, fov = cam.fov;
           const V = pos.constructor; cam.parent = null; cam.rotationQuaternion = null; cam.fov = 0.7;
           cam.position.set(at.x + Math.cos(k) * R, at.y + 1.15, at.z - Math.sin(k) * R); cam.setTarget(new V(at.x + Math.sin(k) * 0.5, at.y + 0.95, at.z + Math.cos(k) * 0.5)); cam.getViewMatrix(true);
-          scene.render(); img.side = cv.toDataURL('image/jpeg', 0.82);
+          const ob = scene.onBeforeRenderObservable, tell = ob.notifyObservers; ob.notifyObservers = () => true;   // the side picture must not drive the game (the see-through rule judged the view from this camera)
+          try { scene.render(); } finally { ob.notifyObservers = tell; } img.side = cv.toDataURL('image/jpeg', 0.82);
           cam.parent = par; cam.position.copyFrom(pos); cam.rotation.copyFrom(rot); cam.rotationQuaternion = rq; cam.upVector.copyFrom(up); cam.fov = fov; cam.getViewMatrix(true);
         }
         F.shots.push({ f: F.f, ...img });
@@ -46,6 +47,12 @@
     for (const s of F.script) if (s[0] === F.f) for (const e of s[1]) emit(e);
     if (F.f >= F.until) { F.on = false; F.done = true; }
   });
+  // is the hero hidden? how many of head, chest and hips have a SOLID foe on the line from the camera (3 = nothing of them to be seen)
+  F.hidden = (b, p) => {
+    const cam = scene.activeCamera; if (!b || !cam || !window.__FM.Ray) return 0; const eye = cam.globalPosition, V = eye.constructor; let n = 0;
+    const foes = scene.meshes.filter((m) => { if (!m.isEnabled() || !m.isVisible || m.visibility < 0.5) return false; for (let r = m.parent; r; r = r.parent) { const k = /^adv_(.+)$/.exec(r.name); if (k && !r.parent) return k[1] !== p.id && k[1] !== 'partner'; } return false; });
+    for (const k of ['Head', 'Spine2', 'Hips']) { const q = b.pts[k]; if (!q) continue; const d = q.getAbsolutePosition().subtract(eye), l = d.length(); const ray = new window.__FM.Ray(eye.clone(), d.scale(1 / l), l - 0.12); if (foes.some((m) => { const h = ray.intersectsMesh(m, false); return h.hit && h.distance < l - 0.12; })) n++; }
+    return n; };
   F.castOf = (h, p) => h.magic.castingOf(p.id)?.spell.shape ?? null;
   F.ev = [];
   F.hook = () => { const h = host(); if (F.hooked === h) return; F.hooked = h;

@@ -11,16 +11,19 @@ def cell(f, cam):
 D, sides, takes = sys.argv[1], sys.argv[2].split(','), sys.argv[3:]
 W, H = (int(v) for v in os.environ.get('CELL', '288x162').split('x'))   # CELL=150x270 for an upright phone
 CAMS = os.environ.get('CAMS', 'game,side').split(',')
+PER = int(os.environ.get('PER', '10'))   # pictures in a row
+WRAP = int(os.environ.get('WRAP', '1'))   # rows of them for each side: 2 = twice as many pictures
 for t in takes:
     rows = []
     for cam in CAMS:
         for s in sides:
             fs = sorted(glob.glob(f'{D}/fr/{t}-{s}-{cam}-*.jpg'))
-            if fs: rows.append((cam, f'{s} - {cam}', [fs[round(i * (len(fs) - 1) / 9)] for i in range(10)]))
+            for w in range(WRAP if fs else 0): rows.append((cam, f'{s} - {cam}' if w == 0 else '', [fs[round((w * PER + i) * (len(fs) - 1) / (PER * WRAP - 1))] for i in range(PER)]))
     if not rows: print('no frames', t); continue
-    out = Image.new('RGB', (10 * (W + 2), len(rows) * (H + 2)))
+    out = Image.new('RGB', (PER * (W + 2), len(rows) * (H + 2)))
     for y, (cam, label, fs) in enumerate(rows):
         for x, f in enumerate(fs): out.paste(cell(f, cam), (x * (W + 2), y * (H + 2)))
+        if not label: continue
         d = ImageDraw.Draw(out); d.rectangle((0, y * (H + 2), 130, y * (H + 2) + 14), fill='black'); d.text((4, y * (H + 2) + 1), label, fill='white')
     out.save(f'{D}/{t}.jpg', quality=82)
     n = len(sides); ins = []

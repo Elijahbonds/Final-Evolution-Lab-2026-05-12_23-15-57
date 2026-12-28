@@ -42,6 +42,7 @@ import type { CharacterAnimator } from '../anim/CharacterAnimator';
 import { SoundKit } from '../audio/SoundKit';
 import type { ActorId, AdventureActor, AdventureSave } from '../adventure/contracts';
 import { createSandbox, type Sandbox } from '../adventure/world/sandboxSetup';
+import { registerFoeBody } from '../core/OccluderFade';   // lane/fight-moves: a foe that hides the hero goes see-through
 import { archetypeOf, buildMonsterBody, buildYardView, placeBody, type PlaceholderBody, type YardView } from '../adventure/world/view';
 import { partnerCreatureBody } from '../adventure/world/creatureBody';   // lane/models-c (models pass phase 2)
 import { ADVENTURE_ACTIONS, createInputMapper, DEFAULT_BINDINGS, DIGIT_DPAD, loadBindings, type InputMapper } from '../adventure/host/inputMap';
@@ -880,7 +881,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
     const c2 = T.ch2;
     if (c2?.view.skipBody(a.id)) continue;
     if (c2 && a.id === 'boss.shadow') {
-      if (c2.shadow) { T.bodies.set(a.id, c2.shadow); c2.shadow = null; }
+      if (c2.shadow) { registerFoeBody(c2.shadow.root); T.bodies.set(a.id, c2.shadow); c2.shadow = null; }
       else if (!c2.loading) { c2.loading = true; void c2.spawnShadow().then((b) => { if (scene.isDisposed) { b.char?.dispose(); b.root.dispose(); } else c2.shadow = b; }).catch((e) => console.warn('[FEL-CH2] shadow body', e)); }
       continue;
     }

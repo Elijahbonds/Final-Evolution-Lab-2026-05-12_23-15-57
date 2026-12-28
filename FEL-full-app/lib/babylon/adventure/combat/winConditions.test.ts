@@ -199,10 +199,12 @@ function replayDuel(hooks: ReplayHooks = {}): string {
 describe('pass 17, every switch off: the fight is the fight as it was before the pass', () => {
   // The fingerprints of the existing tests' fights, taken from the tree WITHOUT any pass 17 line. First taken 2026-12-23; taken
   // again on 2026-12-28 from finish-release 1ff390fa1 before these waves joined it (these same functions, run on that tree): three
-  // are the same, and minute9 is that tree's own (a644d73e before the Phase 3 fight work). What they cover:
-  // every damage event (time, who, move, outcome, amount, stamina and poise damage, stagger, launch, knockback), every KO,
+  // are the same, and minute9 is that tree's own (a644d73e before the Phase 3 fight work).
+  // Taken a third time the same evening for lane/fight-moves' three intended changes (a press during a roll is kept, the roll eases out, a
+  // kept press follows the stick): with exactly those three undone, the fingerprints above came back (fbb6c62f, 54f817b4, 4e3b2376, fe2212dd).
+  // What they cover, still: every damage event (time, who, move, outcome, amount, stamina and poise damage, stagger, launch, knockback), every KO,
   // every boss phase, and every body's last position, speed, health, stamina, poise, stun and state.
-  const BEFORE = { minute9: 'fbb6c62f', minute4: '54f817b4', boss: '4e3b2376', duel: 'fe2212dd' } as const;
+  const BEFORE = { minute9: '434e4a12', minute4: '96c7e5ea', boss: '219e3721', duel: 'fe2212dd' } as const;
 
   it('ships off: all eight switches are 0', () => {
     for (const s of SWITCHES) expect(FEEL_KNOB_BY_ID.get(`advWin.${s}`)!.def, s).toBe(0);
