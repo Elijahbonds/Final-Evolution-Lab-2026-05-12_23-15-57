@@ -18,14 +18,15 @@ four times, so these compare places with one another; they are **not** a real ph
 
 | Into | Computer: built / moving | Phone profile: built / moving | Longest freeze, computer / phone | Files, phone | Phone row: draws / textures |
 |---|---|---|---|---|---|
-| City (with Venice's park) | 8.7 to 9.4 s / 14 to 15 s | 41 to 43 s / 42 to 44 s | **8 s / 33 to 34 s** | 9.4 MB | 76 / 88 MB |
+| City (with Venice's park) | 1.9 s / 7.9 s | 11 to 14 s / 11 to 15 s | 3.2 s / 2.2 to 4.3 s | 9.4 MB | 76 / 88 MB |
 | Coast | 1.2 s / 8.3 s | 11 s / 11 s | 3.8 s / 1.9 s | 5.9 MB | 136 / 63 MB |
 | Sanctuary | 1.1 s / 11 s | 11 s / 12 s | 6.0 s / 2.1 s | 8.8 MB | 232 / 50 MB |
 | Story | 0.8 s / 5.8 s | 8.1 s / 8.5 s | 2.7 s / 2.2 s | 3.1 MB | 81 / 36 MB |
 | A sport (one on one) | 7.5 s / 37 s | 25 s / 28 s | 19 s / 4.0 s | 21.6 MB | its own row |
 
-On a computer the wait after "built" is the software renderer preparing its materials; a graphics chip does that far faster. A second visit to the city was no quicker than the first: nothing is kept.
-**The city's freeze is processor work in one block**, and the largest single part of any crossing.
+On a computer the wait after "built" is the software renderer preparing its materials; a graphics chip does that far faster. A second visit is hardly quicker than the first: nothing is kept.
+**Found by this and repaired the same night:** the city froze for 8 s here (33 s on the phone profile) while `travel.flow` looked for room for its ramps. My own fault, pushed with the
+switch-on in `49d337bb`; the search now asks a hundredth of the questions and finds the same twelve places. The row above is after the repair.
 
 ### The crossings
 "New page" everywhere means: black or a loading line until the place is built, then you stand still at a fixed spot.

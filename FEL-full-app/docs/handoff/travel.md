@@ -1,8 +1,10 @@
 # Hand-off: lane/travel
 
 ## 2026-12-28, late: one world without seams, the survey and the plan (`docs/WORLD-SEAMS.md`)
-Every way between places, timed, with what is lost, the dead ends and a one-page plan. Largest finding: the city is built in one frozen block (8 s here, 33 s with the
-processor slowed four times). No game code changed by this. `world.seams` does not exist yet.
+Every way between places, timed, with what is lost, the dead ends and a one-page plan. `world.seams` does not exist yet.
+**Repaired, on: the switch-on had made the city slow to open.** Looking for room for the ramps froze its load for 8 s on this computer, 33 s with the processor slowed four times. It was in
+`49d337bb` and `ae8d1da5`; **any branch that took those needs this commit too.** Same twelve ramps, a hundredth of the work. The city now opens in 11 to 15 s on that slowed profile (was 42).
+`cityRamps.test.ts` counts the questions asked.
 Gate on `49d337bb` (the switch-on): 238 script suites green, types clean, 37954 unit tests passed; one more (`ciSuiteRunner`, where a tool is installed) failed only in the separate
 copy the run used and passes in the lane's checkout. GitHub's check was still running.
 
