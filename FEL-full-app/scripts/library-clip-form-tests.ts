@@ -36,7 +36,7 @@ export const LIMIT: Record<FormFault, number> = { footSlide: 0.04, handSlide: 0.
 const FAULTS = Object.keys(LIMIT) as FormFault[];
 type Worst = Record<FormFault, number> & { range?: [number, number, number] };
 /** a lone spike is a jerk; a quick turn among quick turns is a quick turn */
-const worst = (rs: FormReading[]): Worst => Object.fromEntries(FAULTS.map((k) => [k, Math.max(...rs.map((r) => (k === 'jerk' && r.jerkX <= 2.5 ? 0 : r[k])))])) as Worst;
+const worst = (rs: FormReading[]): Worst => Object.fromEntries(FAULTS.map((k) => [k, Math.max(...rs.map((r) => (k === 'jerk' && r.jerkX <= 2.5 ? 0 : r[k])))])) as unknown as Worst;
 const over = (w: Worst) => FAULTS.filter((k) => w[k] > LIMIT[k]);
 
 /** the box the hips, a hand and a foot travel in, m (its diagonal; the longer side's) */
