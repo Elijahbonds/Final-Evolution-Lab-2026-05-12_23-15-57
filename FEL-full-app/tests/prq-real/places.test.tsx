@@ -2,7 +2,7 @@
 // number. Teens, children and anyone looking at someone else: nothing. At 0: as before. The live pages are held by scripts/probes/prq-places-probe.mts.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createElement } from 'react';
+import { createElement, isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,8 +16,10 @@ vi.mock('@/lib/wallet/wallet-service', () => ({ readWallet: vi.fn(async () => ({
 vi.mock('@/lib/prq-entries', async (real) => ({ ...(await real<object>()), computeTraceablePrq: vi.fn(async () => null) }));
 vi.mock('@/lib/db', () => ({ prisma: {
   user: { findUnique: vi.fn(async () => ({ dobYear: m.dobYear })) }, facilitatorProfile: { findUnique: vi.fn(async () => null) }, coachClient: { findFirst: vi.fn(async () => null) },
+  playerProfile: { findUnique: vi.fn(async () => null) },
 } }));
 
+import EditPage from '@/app/profile/edit/page';
 import { GET } from '@/app/api/profile/route';
 import { DEV_PEOPLE } from '@/app/dev/prq/people';
 import { MenuGameTools } from '@/components/games/compact-header';
@@ -25,6 +27,8 @@ import { PrqFloatLayer } from '@/components/games/prq-float';
 import { buildSteps } from '@/components/games/end-screen/reveal';
 import { claimLines } from '@/components/games/end-screen/claim';
 import { BodyMarkLine } from '@/components/prq-real/mark';
+import { TestsWayIn } from '@/components/prq-real/tests-way-in';
+import { PrqFoundation } from '@/components/profile-view';
 import { CreatorCard } from '@/components/creator/creator-card';
 import { accountBody } from '@/lib/prq-real/client';
 import { loadBodyMark, markAsBadge, readBodyWho } from '@/lib/prq-real/mark';
@@ -74,6 +78,19 @@ describe('/api/profile', () => {
   });
 });
 
+describe('Edit profile', () => {
+  const has = (n: ReactNode, type: unknown): boolean => Array.isArray(n) ? n.some((x) => has(x, type)) : isValidElement<{ children?: ReactNode }>(n) && (n.type === type || has(n.props.children, type));
+  it('at 1 an adult gets the way to the body tests and nobody the old form; at 0 the old form', async () => {
+    const adult = await EditPage();
+    expect([has(adult, TestsWayIn), has(adult, PrqFoundation)]).toEqual([true, false]);
+    expect(renderToStaticMarkup(createElement(TestsWayIn))).toContain('/profile/body');
+    for (const y of [YEAR - 15, YEAR - 9, null]) { m.dobYear = y; const p = await EditPage(); expect([has(p, TestsWayIn), has(p, PrqFoundation)]).toEqual([false, false]); }
+    on.v = 0;
+    const was = await EditPage();
+    expect([has(was, TestsWayIn), has(was, PrqFoundation)]).toEqual([false, true]);
+  });
+});
+
 describe('what each place draws', () => {
   const line = (rating: number | null | undefined, ask = false) => renderToStaticMarkup(createElement(BodyMarkLine, { mark: rating === undefined ? null : { rating }, ask }));
   it('the line: the rating, the way in only where it is asked for, else nothing', () => {
@@ -115,6 +132,6 @@ describe('what each place draws', () => {
     const html = () => renderToStaticMarkup(createElement(CreatorCard, { card, stats })).replace(/<[^>]*>/g, ' ');   // the words, not an icon's path
     expect(html()).not.toMatch(/PRQ|63|61|Body/); expect(html()).toContain('900');
     on.v = 0;
-    expect(html()).toMatch(/PRQ[\s\S]*63/); expect(html()).toContain('PRQ profile');
+    expect(html()).toMatch(/63\s+PRQ/); expect(html()).toContain('PRQ profile');
   });
 });

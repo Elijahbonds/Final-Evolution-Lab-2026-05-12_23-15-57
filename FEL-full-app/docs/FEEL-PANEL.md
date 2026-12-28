@@ -9319,6 +9319,9 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 No new knob: the owner approved the words about sex and body weight, so they need no switch of their own. `prq.realOn` (still 0) now also decides the body rating page
 (`/profile/body`), the Profile tab's number, the "PRQ 55+" door labels, what the AI coach is told, and the privacy page's sentence. Those are pages, and this panel reaches games only:
 they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on has to change is `docs/PRQ-REAL-PLAN.md` section 9. To look at it: `next dev`, then `/dev/prq`.
+
+Update, the switch-on (lane `prq-on`, 2026-12-28, held until the owner says yes): `prq.realOn` ships **1**, from 0. No screen or game prints the old number; an adult sees their own body rating
+or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `prq.casualOn` stays 0.
 ### phone-cloth: whole shirts, and picked courts inside the phone's draw row (lane/phone-cloth, 2026-12-28)
 
 | knob | ships | what it does |

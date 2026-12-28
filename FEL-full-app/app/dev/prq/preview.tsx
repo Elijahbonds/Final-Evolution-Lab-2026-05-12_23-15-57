@@ -35,7 +35,7 @@ export default function Preview() {
   const source = useMemo<BodySource>(() => ({ store: phoneOf(p, q?.get('phone') === 'real'), account: q?.get('offline') ? null : p.account }), [p, q]);
   const who = { owner: p.id, who: p.who, dobYear: p.who === 'adult' ? new Date().getFullYear() - p.age : null };
   const place = q?.get('place');
-  if (place) return <Places place={place} who={who} />;
+  if (place) { fillPhone(window.localStorage, p); return <Places place={place} who={who} />; }   // these read this browser's own storage, as the app does
   const nav: BodyNav = { home: `/dev/prq?who=${p.id}`, test: `/dev/prq?who=${p.id}&test=:slug` };
   return (
     <>

@@ -19,7 +19,7 @@ export default function Places({ place, who }: { place: string; who: BodyWho }) 
   switch (place) {
     case 'ladder': return <LadderView />;
     case 'fuel': return <FuelView />;
-    case 'edit': return <main className="mx-auto max-w-3xl px-5 pb-10">{prqRealOn() ? <TestsWayIn who={who.who} /> : <PrqFoundation />}</main>;
+    case 'edit': return <main className="mx-auto max-w-3xl px-5 pb-10">{prqRealOn() ? who.who === 'adult' && <TestsWayIn /> : <PrqFoundation />}</main>;
     case 'card': return <main className="grid place-items-center p-5"><CreatorCard card={CARD} /></main>;
     case 'quiz': return <GameShell mode="brainBrawl" title="BRAIN BRAWL" venue="The Lab" Game={BrainBrawlGame} />;
     case 'scene': return <GameShell mode="whoSceneIt" title="WHO SCENE IT" venue="The Lab" Game={WhoSceneItGame} />;
