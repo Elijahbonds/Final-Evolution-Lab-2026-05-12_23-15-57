@@ -9,6 +9,7 @@ import { Maximize2, Minimize2, ArrowLeft, Loader2 } from 'lucide-react';
 import { GAME_LOADING } from '@/components/games/game-loading';
 import type { PrqGrade } from '@/lib/prq';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
+import { gradeForPlay, scoreForPlay } from '@/lib/prq-real/play';   // lane/prq-real: at prq.realOn 1 no seeded PRQ reaches a game
 import { PhysicalGamepadPoller } from '@/lib/gamepad-bridge';
 import { getScheme } from '@/lib/input-schemes';
 import { isBabylon } from '@/components/three/flags';
@@ -342,7 +343,7 @@ function GameShellInner({
       .then((j) => {
         if (!live) return;
         if (j?.grade) {
-          setProfile({ prq: j?.prq ?? 50, grade: j.grade, display: readPrqDisplay(j) });
+          setProfile({ prq: scoreForPlay(j?.prq ?? 50), grade: gradeForPlay(j.grade), display: readPrqDisplay(j) });   // only the game reads prq and grade; the badge reads display
           // QA-H2: who is signed in; a finish a reload cut off is re-sent once that is known, and only that user's
           // (the server finishes a runId once: never paid twice)
           finishUser.current = typeof j?.profile?.userId === 'string' ? j.profile.userId : null;
