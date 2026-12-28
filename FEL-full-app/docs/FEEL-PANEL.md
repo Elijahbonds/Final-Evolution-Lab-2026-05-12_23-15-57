@@ -1143,6 +1143,14 @@ Group **Coast · zone**. All new; each off restores phase B.
 - `coast.gulls` **0** (`lib/adventure/coast/zoneAmbient.ts` `COAST_GULLS`; open-world pass phase 6, NEW, ships at none): how many gulls
   (0 to 16) wheel over the Landing, Gull Key, Reef Rock, Palm Key and the surf. One mesh, thin instances, two triangles a gull, one
   draw. Its numbers are `GULL` in that file. NOT yet seen. Read at load: reload to apply.
+- `world.restore` **0** (`lib/adventure/coast/zoneGrey.ts` `WORLD_RESTORE`; lane/world-change, NEW, ships OFF, needs `world.change`): three
+  grey hollows (the southern dunes, Reef Rock, Gull Key); light brings the colour back for good (save flag `coast.colour`). 0 = all in colour.
+- `world.breaks` **1** (`lib/adventure/coast/zoneBreaks.ts` `WORLD_BREAKS`; lane/world-change, NEW, 0 > 1 by the owner's approval, 2026-12-28; needs `world.change`): rocks,
+  palms, bushes, crates and an old ring of stones on Palm Key break; bushes burn and grow back. 0 = the props stand as before and the
+  crates and the ring are not there.
+- `world.change` **1** (`lib/adventure/coast/zoneChangeOn.ts` `WORLD_CHANGE`; lane/world-change, NEW, 0 > 1 by the owner's approval of the film, 2026-12-28): magic and slams change the
+  Coast's ground. Four lent spells (ice, earth, fire, light) and a slam: a crater, a frozen path, raised stone, scorch, flowers; all of it
+  mends. 0 = the Coast exactly as before: nothing is built and the fight presses are thrown away. docs/WORLD-CHANGE-PLAN.md.
 - `coast.seaGlass` **0** (`lib/adventure/coast/zoneFinds.ts` `COAST_SEA_GLASS`; open-world pass phase 7, NEW, ships OFF): twenty pieces
   of sea glass to find, on every landform (beach, dunes, back grove, town, Palm Key, the sandbar, Reef Rock, the sandbank, Gull
   Key). Each lies at the nearest point to its target that can be walked to from the Landing. Walk within 1.3 m to keep it; the

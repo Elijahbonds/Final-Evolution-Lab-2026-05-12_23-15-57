@@ -800,3 +800,4 @@ the result and move beats in the mode files, `scripts/probes/anim-wiring/**`. Wh
 Owns `adventure/host/**`, `modes/AdventureMode.ts`, `app/play/adventure/**`, `app/play/adventure-br/**`, `components/adventure/**` and the
 casting rules in `adventure/magic/cast.ts`; short marked lines (`lane/open-fire`) in combat, movement, partner, story input, the battle
 royale's mode and the coast's mode.
+- 2026-12-28: `lane/world-change` (no port yet): `lib/adventure/change/**`, `docs/WORLD-CHANGE-PLAN.md`, `docs/handoff/world-change.md`. What magic leaves behind on the ground (state and drawing, not the spell).
