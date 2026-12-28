@@ -1,4 +1,5 @@
 'use client';
+import { p7CurrencyUnit } from '@/lib/ui/phase7/plainWords';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -94,7 +95,7 @@ export function ShopView({
         </div>
         <span className="inline-flex items-center gap-2 rounded-lg border border-fel-gold/40 bg-fel-gold/10 px-4 py-2 font-mono text-[20px] font-bold text-fel-gold">
           <Coins className="h-5 w-5" />
-          {credits ?? '–'} LC
+          {credits ?? '–'} {p7CurrencyUnit()}
         </span>
       </div>
 
@@ -167,7 +168,7 @@ export function ShopView({
                   'NOT ON SALE YET'
                 ) : (
                   <>
-                    <Coins className="h-4 w-4" /> {card.price} LC
+                    <Coins className="h-4 w-4" /> {card.price} {p7CurrencyUnit()}
                   </>
                 )}
               </button>
@@ -185,7 +186,7 @@ export function ShopView({
                 <span className="text-fel-white-70">{shopLedgerReason(row?.reason)}</span>
                 <span className={`font-mono font-bold ${(row?.amount ?? 0) >= 0 ? 'text-[#00FF9D]' : 'text-[#FF3366]'}`}>
                   {(row?.amount ?? 0) >= 0 ? '+' : ''}
-                  {row?.amount} LC
+                  {row?.amount} {p7CurrencyUnit()}
                 </span>
               </div>
             ))}

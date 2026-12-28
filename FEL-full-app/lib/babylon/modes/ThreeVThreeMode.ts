@@ -4,6 +4,10 @@ import { mountRimNetFeel, type RimNetFeelHandle } from '../hoops/rimNetFeel';
 import { mountHandChangeSmooth, type HandChangeSmoothHandle } from '../anim/handChangeSmooth';
 import { selectVisualBodyNode, createVisualFootSlideClamper, createVisualReleaseBlender, type VisualFootSlideClamper, type VisualReleaseBlender } from '../hoops/shotBodyFeel';
 import type { RimPlayKind } from '../core/RimPlay';
+import { phase6AudioAllowed } from '../audio/phase6/phase6Guard';
+import { PlantWeightSynth, plantWeightOn, resolveCourtSurface } from '../audio/phase6/plantWeightSfx';
+import { CUT_SQUEAK_IDLE, cutSqueaksOn, playCutSqueak, tickCutSqueak, type CutSqueakState } from '../audio/phase6/cutSqueakSfx';
+import { mapRimPlayToAudio, playRimNetOutcome, rimNetSfxOn } from '../audio/phase6/rimNetSfx';
 // ThreeVThreeMode v3 — REPLACES the M52 file. The comprehensive upgrade
 // (same systems as OneVOne v3, wired for the team game). Everything from
 // v2 is kept — body collision on all 15 pairs, ankle-breakers, shot
@@ -828,8 +832,18 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   const MATE_RUN_MPS = 4.2, FOE_RUN_MPS = 3.8;
   /** HOOPS MOTION phase 3b: a body's plant-and-cut pins a foot (the hero's FootPlant, on the rising edge of its plant), and the pin's
    *  window runs down every frame. */
+  const p6PlantSynth = new PlantWeightSynth();
+  let p6CutState: CutSqueakState = { ...CUT_SQUEAK_IDLE };
+  let p6Location: string | undefined = undefined;
+  let p6MyStreak = 0;
   function plantBody(b: Body, planting: boolean, dt: number): void {
-    if (planting && !b.wasPlanting) b.plant?.plant();
+    if (planting && !b.wasPlanting) {
+      b.plant?.plant();
+      if (plantWeightOn() && phase6AudioAllowed('threevthree')) {
+        const g = SoundKit.phase6Graph();
+        if (g) p6PlantSynth.play(g.ctx, g.sfx, { surface: resolveCourtSurface(p6Location), grade: 'good', speed01: b.speed01, kind: 'plant', actorId: `3v3-${b.slot}` });
+      }
+    }
     b.wasPlanting = planting;
     b.plant?.update(dt);
   }
@@ -1302,6 +1316,7 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
       // #3: the OPPONENT pick — PRO on a staked or head-to-head run (threevthreeRules.tierForRun), before the brains are built
       { const tier = tierForRun(typeof window !== 'undefined' ? window.location.search : '', readTier()); knobs = THREEV_TIER[tier] ?? THREEV_TIER.pro; runTierNow = tier;
         console.info(`[3V3-RULES] opponent ${tier} (poke ${knobs.defenderAggression}, layup ${knobs.layupPct}, jumper ${knobs.jumperPct}, swing ${knobs.kickChance} ×${knobs.maxPasses})`); }
+      p6Location = ctx.location; p6MyStreak = 0;
       threeVenue = mountVenue(ctx, 'basketball_3v3', { keepGameplayCamera: true, location: ctx.location });
       choke = typeof window !== 'undefined' && (readChoke(window.location.search) || readCourtLayout('threevthree') === 'chokepoint');   // CHOKEPOINT COURT: the url, or the splash's remembered pick
       if (choke) { buildChoke(ctx); putHud(ctx, { court: 'CHOKEPOINT' }); console.info('[3V3-CHOKE] the chokepoint court: 4 rails'); }
@@ -1915,7 +1930,15 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           // get the juice.
           const bigShot = arcPoints === 3;
           SoundKit.play('score', { pitch: arcQuality === 'perfect' ? 1.2 : 1 });
-          SoundKit.play('swish', { volume: arcQuality === 'perfect' ? 0.85 : 0.6 });
+          if (rimNetSfxOn() && phase6AudioAllowed('threevthree')) {
+            const g = SoundKit.phase6Graph();
+            if (g) playRimNetOutcome(g.ctx, g.sfx, 'swish', { strength01: arcQuality === 'perfect' ? 0.95 : 0.75, dedupKey: '3v3:swish' });
+          } else {
+            SoundKit.play('swish', { volume: arcQuality === 'perfect' ? 0.85 : 0.6 });
+          }
+          p6MyStreak += 1;
+          SoundKit.setPhase6CrowdContext({ runStreak: p6MyStreak, closeFinish: Math.max(myScore, foeScore) >= TARGET_SCORE - 2 && Math.abs(myScore - foeScore) <= 2 });
+          SoundKit.triggerPhase6BigPlay(bigShot || arcQuality === 'perfect' ? 0.9 : 0.65);
           EffectsKit.burst(ctx.scene, RIM, 'net');
           if (bigShot || arcQuality === 'perfect') {
             SoundKit.play('crowdCheer', { volume: bigShot ? 1 : 0.7 });
@@ -2092,7 +2115,18 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         scuff = sc.state;
         if (sc.strength > 0) {
           EffectsKit.burst(ctx.scene, me.char.root.position.clone(), 'dust', scuffPuffScale(sc.strength));
-          SoundKit.play('squeak', { volume: scuffVolume(sc.strength), pitch: 0.92 + sc.strength * 0.2 });
+          if (!(cutSqueaksOn() && phase6AudioAllowed('threevthree'))) {
+            SoundKit.play('squeak', { volume: scuffVolume(sc.strength), pitch: 0.92 + sc.strength * 0.2 });
+          }
+        }
+        if (cutSqueaksOn() && phase6AudioAllowed('threevthree')) {
+          const grounded = !dunking && !shooting && !me.floored;
+          const cut = tickCutSqueak(p6CutState, me.drib.vel.x, me.drib.vel.z, dt, grounded);
+          p6CutState = cut.state;
+          if (cut.strength > 0 && cut.kind !== 'none') {
+            const g = SoundKit.phase6Graph();
+            if (g) playCutSqueak(g.ctx, g.sfx, cut.strength, cut.kind, p6CutState.lastVariation);
+          }
         }
       }
       // HOOPS-MOVE-KIT-A: never inside a shot / finish — the hand swap moved the finishing hand's ball to the other palm mid-hop
@@ -2807,6 +2841,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           // M8 / M13 / M14: the footwork owns this squeeze
         } else {
           shooting = true;
+          if (plantWeightOn() && phase6AudioAllowed('threevthree')) {
+            const g = SoundKit.phase6Graph();
+            if (g) p6PlantSynth.play(g.ctx, g.sfx, { surface: resolveCourtSurface(ctx.location), grade: 'good', speed01: 0.65, kind: 'takeoff', actorId: '3v3-me' });
+          }
           banked = null;   // M12: each release calls its own glass
           // HOOPS MOTION phase 4b (U14): the dribble parked now (the carries loop would park it next frame, into whichever hand it was in) and
           // the ball gathered into the RIGHT hand
@@ -3140,6 +3178,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
 
   function startDunk(ctx: ModeContext, kind: 'dunk' | 'poster' | 'standing', defenderPos: Vector3 | null, force?: HoopsDunk): void {   // STICK HANDLE: pausin' forces its 360
     if (whistle.dead) return;   // lane/rig-bar-whistle
+    if (plantWeightOn() && phase6AudioAllowed('threevthree')) {
+      const g = SoundKit.phase6Graph();
+      if (g) p6PlantSynth.play(g.ctx, g.sfx, { surface: resolveCourtSurface(p6Location), grade: kind === 'poster' ? 'perfect' : 'good', speed01: Math.max(0.6, meSpeed01), kind: 'takeoff', actorId: '3v3-me' });
+    }
     dunking = true; contactLatch = false; finishFoul = false;   // A+ P0: a fresh attempt gets one punch
     box.fga++;   // IMPROVE (2026-10-06) #9: a dunk is a shot
     me.shotWin = 'none'; dunkFlush = null; let resolved = false, released = false; dunkFlight = { k: 0, made: null };   // BIOMECH-HOOPS-WAVE1 (H2 leftovers: `released` — a trick decides the make early, the ball still leaves at the iron)
@@ -3584,6 +3626,10 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
         plan.dunk = comboDunkPick(plan.kind, { speed: sp, lateral01: 0, contest01: onMe < 1.5 ? 0.6 : 0, poster: false, momentum01: mbus.score01, roll });
     }
     shooting = true;
+    if (plantWeightOn() && phase6AudioAllowed('threevthree')) {
+      const g = SoundKit.phase6Graph();
+      if (g) p6PlantSynth.play(g.ctx, g.sfx, { surface: resolveCourtSurface(ctx.location), grade: 'good', speed01: 0.65, kind: 'takeoff', actorId: '3v3-me' });
+    }
     shotContest = plan.kind === 'shimmy' ? contest * SHIMMY_CONTEST_CUT : contest;
     pumpWindow = 0; endDeadDribble();   // hoops-gather: the step-through (or any footwork) is the dead dribble's own way on: the feet go
     { const c = carries.get(me); if (c) c.pickUp(hoopsHand(me.char)); else gatherToShootingHand(); }   // hoops-gather G1: the carry's pick-up (reads the bounce behind hoops.pickupReadOn; off = the update(0, 0, false) + gather it replaced)   // (U14: the footwork's gather is the right hand's too)
@@ -3892,7 +3938,17 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
   /** …and the touches while it is there: the iron's rattle and the ring's spring, the glass's thud. */
   function rimTouches(a: ShotArc): void {
     const playKind: RimPlayKind = a === mateArc ? activeMatePlayKind : activeArcPlayKind;
+    let bounceIdx = 0;
     for (const t of a.takeTouches()) {
+      if (rimNetSfxOn() && phase6AudioAllowed('threevthree')) {
+        const g = SoundKit.phase6Graph();
+        if (g) {
+          const out = mapRimPlayToAudio(a.play?.kind ?? (t.on === 'glass' ? 'glass_out' : 'front_iron'), t.on);
+          if (out) playRimNetOutcome(g.ctx, g.sfx, out, { strength01: t.strength01, bounceIndex: bounceIdx++, dedupKey: `3v3:${t.on}` });
+        }
+        if (t.on !== 'glass') { hoopJuice?.graze(); shotClock.rimTouch(); }
+        continue;
+      }
       if (t.on === 'glass') { const gk = glassKissSound(); SoundKit.play(gk.name, gk.opts); rimNetFeel?.apply('backboard'); console.info(`[3V3-RIM] glass kiss`); }   // hoops-items + phase4 #23
       else { const rn = rimNetFeel?.apply(playKind) ?? null; if (!rn || rn.allowIronSound) SoundKit.play('rattle', { volume: rn ? rn.ironRingVolume : 0.18 + t.strength01 * 0.22, ...(rn ? { pitch: rn.ironRingPitch } : {}) }); hoopJuice?.graze(); shotClock.rimTouch(); }   // lane/hoops-shot-core + phase4 #23
     }
@@ -4007,7 +4063,14 @@ const CHARGE_RANGE = BODY_STANDOFF + 0.5;
           winnerBody.tree.beat('bball_score_celebrate', { fadeSec: 0.2 });
           const v = netExitVelocity('layup');
           ballSim.launch(RIM.clone(), new Vector3(v.x, v.y, v.z));
-          SoundKit.play('score'); SoundKit.play('swish', { volume: 0.6 }); EffectsKit.burst(ctx.scene, RIM, 'net');
+          SoundKit.play('score');
+          if (rimNetSfxOn() && phase6AudioAllowed('threevthree')) {
+            const g = SoundKit.phase6Graph();
+            if (g) playRimNetOutcome(g.ctx, g.sfx, 'swish', { strength01: 0.7, dedupKey: '3v3:tipin-swish' });
+          } else {
+            SoundKit.play('swish', { volume: 0.6 });
+          }
+          EffectsKit.burst(ctx.scene, RIM, 'net');
           console.info(`[3V3-BOARD] TIP-IN by ${r.winner.id} contest ${contest.toFixed(2)}`);
           if (team === 'me') {
             myScore += evoC.points(2); evoScored(r.winner.id === 'me' ? 'me' : r.winner.id, 'make');   // lane/hoops-powers

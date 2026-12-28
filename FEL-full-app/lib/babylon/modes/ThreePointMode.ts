@@ -1,4 +1,7 @@
 import { resolveThreePointShot } from './threePointSkillShot';
+import { phase6AudioAllowed } from '../audio/phase6/phase6Guard';
+import { PlantWeightSynth, plantWeightOn, resolveCourtSurface } from '../audio/phase6/plantWeightSfx';
+import { mapRimPlayToAudio, playRimNetOutcome, rimNetSfxOn } from '../audio/phase6/rimNetSfx';
 // ThreePointMode — Babylon 9 Three-Point Shootout.
 //
 // Ported from the react-three-fiber implementation (components/games/
@@ -211,6 +214,8 @@ function trySetBatch(scene: Scene): void {
 }
 
 let modeVenue: VenueHandle | null = null;   // ship pass 4: the mounted venue spec, disposed with the mode
+const p6PlantSynth = new PlantWeightSynth();
+let p6Location: string | undefined = undefined;
 // HOOPS-10PHASE-2 (3PT corner camera): CameraDirector.clampToBounds derives its camera-roaming
 // box from any VENUE_SHELL-named mesh in the scene — here that is basketball_h2h's 16x19
 // venue_ground alone (no wall_/venue_box dressing in this venue spec). That box is barely
@@ -377,6 +382,10 @@ function beginShootPhase(): void {
   // IMPROVE (2026-10-06) #8: the shot input is shown on READY and can be switched on the pause screen
   // (components/games/three-point-options.tsx); a switch takes effect from the next ball — never inside one
   shotInputMode = readShotInputMode();
+  if (plantWeightOn() && phase6AudioAllowed('threepoint')) {
+    const g = SoundKit.phase6Graph();
+    if (g) p6PlantSynth.play(g.ctx, g.sfx, { surface: resolveCourtSurface(p6Location), grade: 'good', speed01: 0.55, kind: 'plant', actorId: '3pt-me' });
+  }
   shotMeter.start(distanceContestForRack(S.rack), 'jumper', 0);
   shotMeter.widenBy(shotFactor);
   bodyShot.reset(); bodyShotAt = -1;   // HOOPS BODY: a new ball, a new shot
@@ -1131,6 +1140,14 @@ function contactMake(ctx: ModeContext, f: Flight): void {
   }
   // THE NET ANSWERS (suite pass, 2026-09-16): 1v1, 3v3 and the dunk contest burst the net on a make; the shootout —
   // the mode that is nothing but makes — did not. Sparks on the money ball and the perfect release.
+  if (rimNetSfxOn() && phase6AudioAllowed('threepoint')) {
+    const g = SoundKit.phase6Graph();
+    if (g && (!f.arc.play || f.arc.play.kind === 'swish')) {
+      playRimNetOutcome(g.ctx, g.sfx, 'swish', { strength01: f.perfect ? 0.95 : 0.78, dedupKey: '3pt:swish' });
+    }
+  }
+  SoundKit.setPhase6CrowdContext({ runStreak: S.streak, closeFinish: S.round !== 'practice' && S.clock <= 10 });
+  if (big || S.streak >= 3) SoundKit.triggerPhase6BigPlay(f.money ? 0.95 : 0.7);
   EffectsKit.burst(ctx.scene, RIM, 'net');
   if (big) { if (!phoneFx) EffectsKit.burst(ctx.scene, RIM, 'sparks'); if (trail?.emitter === f.mesh) setTrail('flash', '#ffffff'); }   // FX-PHONE: no sparks on a capped phone
   console.info(`[3PT-JUICE] make${f.perfect ? ' perfect' : ''}${f.money ? ' money' : ''}`);
@@ -1235,6 +1252,10 @@ function launchFlight(): void {
   f.mesh.position.copyFrom(from); f.mesh.rotationQuaternion = null; f.mesh.setEnabled(true); halos?.set(f.mesh, f.money);   // (the glow rides the flight of a money ball)
   hotHalos?.set(f.mesh, f.hot && !f.money);   // FX-PHONE: a capped phone's hot hand flies in a flame-orange glow where its trail was
   f.arc.start(from, RIM, f.made, 'jumper', 0, null, pendingPlay); pendingPlay = null;
+  if (plantWeightOn() && phase6AudioAllowed('threepoint')) {
+    const g = SoundKit.phase6Graph();
+    if (g) p6PlantSynth.play(g.ctx, g.sfx, { surface: resolveCourtSurface(p6Location), grade: f.perfect ? 'perfect' : 'good', speed01: f.perfect ? 0.85 : 0.65, kind: 'takeoff', actorId: '3pt-me' });
+  }
   trailOn(f.mesh);
   nextUpIn = f.endsRun ? -1 : NEXT_UP_SEC;
 }
@@ -1263,7 +1284,17 @@ function stepFlights(ctx: ModeContext, dt: number): void {
     }
     if (f.state !== 'air') continue;
     const r = f.arc.step(dt, f.mesh.position, f.mesh);
+    let bounceIdx = 0;
     for (const t of f.arc.takeTouches()) {   // RIM PLAY: the iron answers every touch of the dwell
+      if (rimNetSfxOn() && phase6AudioAllowed('threepoint')) {
+        const g = SoundKit.phase6Graph();
+        if (g) {
+          const out = mapRimPlayToAudio(f.arc.play?.kind ?? (t.on === 'glass' ? 'glass_out' : 'front_iron'), t.on);
+          if (out) playRimNetOutcome(g.ctx, g.sfx, out, { strength01: t.strength01, bounceIndex: bounceIdx++, dedupKey: `3pt:${t.on}` });
+        }
+        if (t.on !== 'glass') hoopJuice?.graze();
+        continue;
+      }
       if (t.on === 'glass') { const gk = glassKissSound(); SoundKit.play(gk.name, gk.opts); console.info(`[3PT-RIM] glass kiss`); }   // hoops-items: its own sound (hoops.glassSoundOn)
       else { SoundKit.play('rattle', { volume: 0.18 + t.strength01 * 0.22 }); hoopJuice?.graze(); }
     }
@@ -1550,6 +1581,7 @@ export const ThreePointMode: ModeDefinition = {
 
     // ship pass 4: the venue spec (with its baked map) first; the kit venue only if no spec
 
+    p6Location = ctx.location;
     modeVenue = mountVenue(ctx, 'basketball_h2h', { keepGameplayCamera: true, location: ctx.location });
 
     if (!modeVenue) VenueKit.buildCourt(ctx.scene, 'venice');
