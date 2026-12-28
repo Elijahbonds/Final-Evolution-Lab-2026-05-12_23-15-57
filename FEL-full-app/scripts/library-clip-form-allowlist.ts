@@ -5,9 +5,8 @@ export type FormFault = 'footSlide' | 'handSlide' | 'sink' | 'floatSec' | 'prop'
 // 219 when this guard landed; 228 the same day, when the half-way keys began to swing the arms (`mid`): 19 loops keep the old half-way key, and the loops
 // over a limit went from 409 to 382 with it. It does not go up again.
 export const KEEP_CEILING = 228;
-export const FORM_CEILING = 382;
+export const FORM_CEILING = 381;
 export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
-  ex_reverse_lunge: { footSlide: 0.059 },
   ex_jump: { footSlide: 0.059 },
   ex_jump_rope: { footSlide: 0.048, kick: 0.405 },
   ex_carry: { footSlide: 0.427 },
@@ -203,8 +202,8 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_plank_bear_leg: { sink: 0.111, over: 19.714 },
   ex_plank_bear_knee: { over: 11.954 },
   ex_bear_tap: { handSlide: 0.094, sink: 0.111 },
-  ex_squat_thrust: { footSlide: 0.189, handSlide: 0.054, sink: 0.068, over: 19.024, jerk: 35.181 },
-  ex_burpee: { footSlide: 0.187, handSlide: 0.054, sink: 0.068, over: 18.952, jerk: 49.96 },
+  ex_squat_thrust: { footSlide: 0.189, handSlide: 0.036, sink: 0.057, over: 19.024, jerk: 35.181 },
+  ex_burpee: { footSlide: 0.187, handSlide: 0.036, sink: 0.057, over: 18.952, jerk: 49.96 },
   ex_seal_jack: { footSlide: 0.252 },
   ex_high_knees: { footSlide: 0.066 },
   ex_butt_kicks: { footSlide: 0.091, sink: 0.052 },
@@ -261,8 +260,8 @@ export const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {
   ex_supported_sl_rdl: { footSlide: 0.082 },
   ex_two_point_start: { footSlide: 0.565, sink: 0.142, floatSec: 0.9, over: 15.67 },
   ex_decel_stick: { footSlide: 0.158, jerk: 21.983 },
-  ex_jump_stop: { footSlide: 0.235, over: 10.416 },
-  ex_lateral_skip: { footSlide: 0.236 },
+  ex_jump_stop: { footSlide: 0.157, over: 10.416 },
+  ex_lateral_skip: { footSlide: 0.214 },
   ex_copenhagen_knee: { prop: 0.104 },
   ex_copenhagen_raise_knee: { sink: 0.231, prop: 0.122 },
   ex_calf_smr: { handSlide: 0.141 },

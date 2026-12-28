@@ -120,6 +120,59 @@ function stanceClip(base: string, re: RegExp, actions: Readonly<Record<string, s
 /** Every rule (first match wins). DEMO_CLIPS (below) is the set of loops these name; demo.test.ts holds the hoops ones
  *  equal to the stage scope's borrow list (clipScope LIBRARY_HOOPS_BORROW). */
 export const DEMO_RULES: readonly DemoRule[] = [
+  // ── lane/workout-moves (2026-12-28): the lifts that showed another lift's loop, each with its own now (exerciseStrength.ts), and a few that
+  // belong to a loop that was already here. Null: no loop is this exercise, so it says so with the cue card. ──
+  { clip: (b, eq) => {
+    const bar = eq.includes('barbell');
+    if (b === 'front-squat') return bar ? 'ex_squat_front' : 'ex_squat_rack';
+    if (b === 'front-squat-two' || b === 'front-kb2') return 'ex_squat_rack';
+    if (b === 'front-squat-bench') return 'ex_squat_front_box';
+    if (b === 'front-squat-clean-grip') return null;   // the clean's rack is not a pose this body makes yet
+    if (b === 'goblet-box-db') return 'ex_squat_goblet_box';
+    if (b.startsWith('goblet')) return 'ex_squat_goblet';
+    if (b === 'pli-squat') return 'ex_squat_sumo';
+    if (b === 'box-bw') return 'ex_squat_box';
+    if (b === 'box-squat' || b === 'squat-bench') return bar ? 'ex_box_squat_bar' : eq.includes('dumbbell') ? 'ex_squat_db_box' : 'ex_squat_box';
+    return bar ? 'ex_squat_bar' : eq.includes('dumbbell') || eq.includes('kettlebell') ? 'ex_squat_db' : 'ex_squat';
+  }, families: ['squat'], bases: /^(squat|front-squat|front-squat-two|front-kb2|front-squat-bench|front-squat-clean-grip|goblet-squat|goblet-db|goblet-heels-up|goblet-box-db|goblet-db-tempo|pli-squat|box-bw|box-squat|squat-bench)$/,
+    emits: ['ex_squat_front', 'ex_squat_rack', 'ex_squat_front_box', 'ex_squat_goblet', 'ex_squat_goblet_box', 'ex_squat_sumo', 'ex_squat_box', 'ex_squat_db', 'ex_squat_db_box', 'ex_box_squat_bar', 'ex_squat_bar', 'ex_squat'] },
+  { clip: (b) => ({ front: 'ex_squat_rack', sumo: 'ex_squat_sumo', box: 'ex_squat_db_box', 'heels-up': 'ex_squat_db' } as Record<string, string>)[b] ?? null, families: ['db-lower'], bases: /^(front|sumo|box|heels-up)$/, emits: ['ex_squat_rack', 'ex_squat_sumo', 'ex_squat_db_box', 'ex_squat_db'] },
+  { clip: 'ex_squat_sumo', families: ['kb-lower'], bases: /^sumo-squat$/ },
+  { clip: 'ex_squat_goblet', families: ['landmine-lower'], bases: /^squat$/ },
+  { clip: 'ex_squat_goblet', families: ['sandbag'], bases: /^bear-hug-squat$/ },
+  { clip: (b) => (b === 'trap-bar-deadlift' ? 'ex_deadlift_trap' : 'ex_deadlift'), families: ['deadlift'], bases: /^(deadlift|axl-deadlift|deficit-deadlift|trap-bar-deadlift)$/, emits: ['ex_deadlift_trap', 'ex_deadlift'] },
+  { clip: (b) => (b === 'kb-deadlift' ? 'ex_deadlift_kb' : 'ex_deadlift'), families: ['hinge-pattern'], bases: /^(bb-deadlift|kb-deadlift)$/, emits: ['ex_deadlift_kb', 'ex_deadlift'] },
+  { clip: 'ex_deadlift_trap', families: ['kb-lower'], bases: /^suitcase-dl$/ },
+  { clip: 'ex_deadlift', families: ['clean', 'snatch'], bases: /^(clean|snatch)-deadlift$/ },
+  // approved exercises that had no demo though a loop here is theirs
+  { clip: 'ex_deadlift', families: ['deadlift'], bases: /^(deadlift-chain|revers-deadlift)$/ },
+  { clip: 'ex_deadlift_trap', families: ['deadlift'], bases: /^(car-deadlift|rickshaw-deadlift)$/ },   // the handles at the sides
+  { clip: (b) => ({ 'push-press': 'ex_bb_push_press', 'push-press-behind-neck': 'ex_bb_push_press_behind', 'power-jerk': 'ex_bb_power_jerk', 'split-jerk': 'ex_bb_split_jerk', 'jerk-dip-squat': 'ex_bb_jerk_dip' } as Record<string, string>)[b] ?? null, families: ['jerk-press'], bases: /^(push-press|push-press-behind-neck|power-jerk|split-jerk|jerk-dip-squat)$/,
+    emits: ['ex_bb_push_press', 'ex_bb_push_press_behind', 'ex_bb_power_jerk', 'ex_bb_split_jerk', 'ex_bb_jerk_dip'] },
+  { clip: 'ex_shrug_behind', families: ['upright-row-shrug'], bases: /^(shrug-behind-back|smith-behind-back-shrug)$/ },
+  { clip: 'ex_upright_row_one', families: ['upright-row-shrug'], bases: /^smith-singl-arm-upright-row$/ },
+  { clip: (_b, eq) => (eq.includes('dumbbell') ? 'ex_pos_sideer' : 'ex_er_side'), families: ['rotator'], bases: /^external-rotation$/, emits: ['ex_pos_sideer', 'ex_er_side'] },
+  { clip: 'ex_ir_side', families: ['rotator'], bases: /^internal-rotation$/ },
+  { clip: 'ex_rollout_knees', families: ['rollout'], bases: /^ab-roller$/ },
+  { clip: 'ex_bench_press', families: ['bench-press'], bases: /^(board-press|pin-press|chain-press)$/ },
+  { clip: 'ex_press_alt', families: ['overhead-press'], bases: /^see-saw-press-alternat-sid-press$/ },
+  { clip: 'ex_inverted_row', families: ['row'], bases: /^bodyweight-mid-row$/ },
+  { clip: 'ex_squat_bar', families: ['leg-press-hack'], bases: /^smith-squat$/ },
+  { clip: 'ex_hack_squat', families: ['leg-press-hack'], bases: /^narrow-stanc-hack-squat$/ },
+  { clip: 'ex_leg_press', families: ['leg-press-hack'], bases: /^narrow-stanc-leg-press$/ },
+  { clip: 'ex_curl_hammer', families: ['curl'], bases: /^hammer-curl(-rop-attachment)?$/ },
+  { clip: 'ex_curl_reverse', families: ['curl'], bases: /^(stand-)?revers-curl$/ },
+  { clip: 'ex_bench_press_close', families: ['bench-press'], bases: /^(clos-grip-bench-press|clos-grip-ez-bar-press|clos-grip-press|smith-clos-grip-bench-press)$/ },
+  { clip: 'ex_pushup_close', families: ['push-up'], bases: /^(clos-grip-push-up|push-ups-clos-tricep-position)$/ },
+  { clip: 'ex_pushup_close', families: ['triceps-accessory'], bases: /^close-push-up$/ },
+  { clip: 'ex_pushup_wide', families: ['push-up'], bases: /^push-up-wid$/ },
+  { clip: (_b, eq) => (eq.includes('barbell') ? 'ex_lunge_bar' : 'ex_lunge'), families: ['lunge'], bases: /^lung$/, emits: ['ex_lunge_bar', 'ex_lunge'] },
+  { clip: 'ex_reverse_lunge_bar', families: ['lunge'], bases: /^reverse-bb$/ },
+  { clip: (_b, eq) => (eq.includes('cable') ? 'ex_rope_crunch_kneel' : 'ex_crunch'), families: ['flexion'], bases: /^crunch$/, emits: ['ex_rope_crunch_kneel', 'ex_crunch'] },
+  { clip: 'ex_pull_through', families: ['good-morning'], bases: /^morn-pull-through$/ },
+  { clip: (b, eq) => (b !== 'revers-fly' ? 'ex_pull_apart' : eq.includes('machine') ? null : 'ex_reverse_fly'), families: ['rear-delt-face-pull'], bases: /^(back-fly|rear-shoulder-fly|revers-fly)$/, emits: ['ex_pull_apart', 'ex_reverse_fly'] },
+  { clip: (b, eq) => (eq.includes('machine') ? 'ex_seated_press' : 'ex_press'), families: ['overhead-press'], bases: /^shoulder-military-press$/, emits: ['ex_seated_press', 'ex_press'] },
+  { clip: (b, eq) => (eq.includes('barbell') ? null : 'ex_hack_squat'), families: ['leg-press-hack'], bases: /^hack-squat$/, emits: ['ex_hack_squat'] },   // (the barbell one lifts a bar behind the legs: not a machine)
   // ── lower body ──
   { clip: squatClip, families: ['squat'], bases: /^(squat|bodyweight-squat|full-squat|front-squat|front-squat-two|front-kb2|goblet-squat|goblet-db|goblet-heels-up|goblet-box-db|goblet-db-tempo|back-bb|back-bb-pause|box-bw|box-squat|squat-bench|narrow-stanc-squat|wid-stanc-squat|pli-squat|counterweight|olympic-squat|weight-squat|squat-chain|front-squat-clean-grip|front-squat-bench)$/ },
   { clip: 'ex_squat', families: ['db-lower'], bases: /^(front|heels-up|sumo|box)$/ },
@@ -919,7 +972,7 @@ export const DEMO_RULES: readonly DemoRule[] = [
   // the hip work, standing (flag: the post and the cable's frame are not drawn — the hands are on the hips; and the band
   // "hip adduction" entry's own instructions raise the leg out to the side, so it plays the abduction it describes), on
   // all fours, the monster walk, and the thigh machines (flag: drawn as a plain seat)
-  { clip: (_b, eq) => (eq.includes('cable') ? 'ex_hip_adduction_stand' : eq.includes('band') ? 'ex_hip_abduction_stand' : null), families: ['hip-machine'], bases: /^hip-adduction$/, emits: ['ex_hip_adduction_stand', 'ex_hip_abduction_stand'] },
+  { clip: (_b, eq) => (eq.includes('cable') || eq.includes('band') ? 'ex_hip_adduction_stand' : null), families: ['hip-machine'], bases: /^hip-adduction$/, emits: ['ex_hip_adduction_stand'] },   // (the band's showed the leg going out: abduction)
   { clip: 'ex_hip_extension_stand', families: ['hip-machine'], bases: /^(hip-extension|one-leg-kickback)$/ },
   { clip: 'ex_hip_flexion_stand', families: ['hip-machine'], bases: /^hip-flexion$/ },
   { clip: 'ex_donkey_kick', families: ['hip-machine'], bases: /^glut-kickback$/ },
@@ -1135,6 +1188,10 @@ export const ISO_HOLD_SEC: Readonly<Record<string, number>> = {
   ex_skater_squat: 1.26, ex_bridge_sl: 1.02, ex_bulgarian_bar: 1.14, ex_straight_arm_pulldown: 0.96, ex_pulldown_close: 0.96,
   ex_seated_reverse_fly: 0.95, ex_seated_reverse_fly_one: 0.95, ex_seated_kickback: 0.75, ex_seated_kickback_one: 0.75,
   ex_decline_press: 1.1, ex_decline_skull: 1.0, ex_decline_skull_one: 1.0, ex_spiderman_pushup: 1.0, ex_archer_pushup: 1.0,
+  // lane/workout-moves: the new lifts, at the bottom of a squat, a press or a lunge, half-way up a curl, with the bar at the knee in a deadlift
+  ex_deadlift: 0.42, ex_deadlift_trap: 0.42, ex_deadlift_kb: 0.42, ex_squat_front: 1.2, ex_squat_rack: 1.2, ex_squat_goblet: 1.2, ex_squat_db: 1.2, ex_squat_sumo: 1.2,
+  ex_squat_box: 1.4, ex_squat_front_box: 1.4, ex_squat_goblet_box: 1.4, ex_squat_db_box: 1.4, ex_box_squat_bar: 1.45, ex_curl_hammer: 0.4, ex_curl_reverse: 0.4, ex_bench_press_close: 1.1,
+  ex_pushup_close: 1.1, ex_pushup_wide: 1.1, ex_lunge_bar: 1.3, ex_reverse_lunge_bar: 1.3,
   ex_high_curl: 0.4, ex_high_curl_one: 0.4, ex_z_press: 0.38, ex_z_press_one: 0.38, ex_seated_row: 0.99, ex_seated_row_one: 0.99,
 };
 
@@ -1152,7 +1209,7 @@ export interface DemoPick {
  */
 export const MODIFIER_LOOPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'single-arm': {
-    ex_curl: 'ex_curl_one', ex_press: 'ex_press_one', ex_lateral_raise: 'ex_lateral_raise_one', ex_front_raise: 'ex_front_raise_one',
+    ex_curl: 'ex_curl_one', ex_curl_hammer: 'ex_curl_one', ex_curl_reverse: 'ex_curl_one', ex_press: 'ex_press_one', ex_lateral_raise: 'ex_lateral_raise_one', ex_front_raise: 'ex_front_raise_one',
     ex_triceps_overhead: 'ex_triceps_overhead_one', ex_pushdown: 'ex_pushdown_one', ex_row: 'ex_row_one', ex_upright_row: 'ex_upright_row_one',
     ex_seated_press: 'ex_seated_press_one', ex_seated_curl: 'ex_seated_curl_one', ex_seated_lateral_raise: 'ex_seated_lateral_raise_one',
     ex_seated_triceps: 'ex_seated_triceps_one', ex_skull_crusher: 'ex_skull_crusher_one', ex_fly: 'ex_fly_one', ex_incline_press: 'ex_incline_press_one',
@@ -1161,12 +1218,12 @@ export const MODIFIER_LOOPS: Readonly<Record<string, Readonly<Record<string, str
     ex_seated_reverse_fly: 'ex_seated_reverse_fly_one', ex_seated_kickback: 'ex_seated_kickback_one',
   },
   alternating: {
-    ex_curl: 'ex_curl_alt', ex_press: 'ex_press_alt', ex_lateral_raise: 'ex_lateral_raise_alt', ex_front_raise: 'ex_front_raise_alt', ex_row: 'ex_row_alt',
+    ex_curl: 'ex_curl_alt', ex_curl_hammer: 'ex_curl_alt', ex_curl_reverse: 'ex_curl_alt', ex_press: 'ex_press_alt', ex_lateral_raise: 'ex_lateral_raise_alt', ex_front_raise: 'ex_front_raise_alt', ex_row: 'ex_row_alt',
     ex_seated_press: 'ex_seated_press_alt', ex_seated_curl: 'ex_seated_curl_alt', ex_incline_press: 'ex_incline_press_alt', ex_press_hk: 'ex_press_hk_alt', ex_incline_curl: 'ex_incline_curl_alt',
     ex_z_press: 'ex_z_press_alt',
   },
   // the kickstand: one foot back on its toes, the hinge on the front leg
-  staggered: { ex_hinge: 'ex_kickstand_rdl' },
+  staggered: { ex_hinge: 'ex_kickstand_rdl', ex_deadlift: 'ex_kickstand_rdl', ex_deadlift_kb: 'ex_kickstand_rdl' },
   'half-kneeling': { ex_press: 'ex_press_hk', ex_press_one: 'ex_press_hk_one', ex_press_alt: 'ex_press_hk_alt' },
   // the finishes the court plays with either hand (the right-hand loop's own left-hand twin)
   'off-hand': {

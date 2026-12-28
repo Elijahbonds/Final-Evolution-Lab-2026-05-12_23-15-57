@@ -15,7 +15,7 @@ export type Gear = 'bar' | 'handle' | 'dumbbells' | 'kettlebells' | null;
 
 /** The gear an exercise's own equipment list says is in the hands of a loop that holds something; null: draw nothing (never a guess). */
 export function gearFor(clip: string | null, equipment: readonly string[]): Gear {
-  const h = clip ? holdOf(clip) : null; if (!h || h.fixed) return null;
+  const h = clip ? holdOf(clip) : null; if (!h || h.fixed || (h.grip ?? 1) < 0.1 /* both hands on one bell: not drawn yet */) return null;
   const has = (...e: string[]) => e.some((x) => equipment.includes(x));
   if (h.kind === 'bar') return has('barbell', 'ez-bar') ? 'bar' : has('dumbbell') ? 'dumbbells' : has('kettlebell') ? 'kettlebells' : has('cable') ? 'handle' : null;
   return has('dumbbell') ? 'dumbbells' : has('kettlebell') ? 'kettlebells' : null;

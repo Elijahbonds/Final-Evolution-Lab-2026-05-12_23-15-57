@@ -1,5 +1,28 @@
 # Hand-off: lane/workout-moves (exercise demos), 2026-12-28
 
+## 2026-12-28, fourth entry: each lift shows its own demo; 25 new loops
+
+**What a player notices.** A deadlift starts on the floor (ten approved deadlifts played a Romanian deadlift that stopped at the shins). Front, goblet,
+dumbbell, sumo and box squats, hammer and reverse curls, close and wide push-ups, the close-grip bench and the barbell lunge each show themselves,
+not their neighbour. The push press, the power jerk and the split jerk have a demo for the first time. Film: `workout-moves-film/5-new-lifts.jpg`.
+
+**The mapping, read by hand:** all 664 approved exercises that had a demo, name by name against the loop. The 2,233 drafts follow the same rules (they are mostly the
+same lifts with a pause, a slower way down or a hold); only the largest groups of their names were read. Wrong ones went to the right loop
+(`lib/library/demo.ts`, the first block of `DEMO_RULES`). Three show the cue card now, because no loop is honest for them: Front Squat (Clean Grip),
+Barbell Hack Squat, Reverse Machine Flyes. A band hip adduction showed the leg going out, not in: repaired.
+
+**Approved exercises with no demo: 211 before, 188 now** (26 found a demo, 3 lost a wrong one). The rest need new loops; see "Next".
+
+**New loops** (`exerciseStrength.ts`, `exerciseOly.ts`), clean on both guards on both bodies. The deadlift is worked out from the body's own lengths; its bar drifts 2 cm.
+
+**For the owner to decide:** is "Neck Press" the bench press lowered to the neck, or a standing press? Its words say standing, its name says the bench. It
+shows the cue card until then. "Leg Lift" has crunch words and a standing leg curl for a demo: not touched, someone should say what it is.
+
+**Tests changed:** `demo.test.ts`: three lines said a goblet or front squat plays `ex_squat`; they name the new loops now, and a new test holds 14 of these pairs.
+`assumption:` the lit muscles' timing on the new squats and push-ups is the timing of the loop they played before (`muscleTiming.ts`); which muscles light is unchanged.
+
+**CI:** see the newest line here: result to follow.
+
 ## 2026-12-28, third entry: steps, boxes, jumps, the incline bench; the pulldown moves again
 
 **What a player notices.** The incline bench holds the athlete's back (a board used to go through the chest in all seven incline loops). Stepping up, no
