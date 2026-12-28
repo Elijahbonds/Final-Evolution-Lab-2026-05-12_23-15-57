@@ -129,7 +129,11 @@ const UA = 'AgeScreenTest/1.0';
 // prisma/pending/2026-12-15-studio-publication.sql (pending SQL only; schema.prisma untouched; StudioPublication, additive raw
 // SQL, docs/PENDING-SQL.md §5) at b114f582, the lane commit carrying it on top of every file above (45c0c93f → b114f582 differs
 // in prisma/ by that one file only); pinned there.
-const PARENT = 'b114f5828e5126c81d7ad3352b5b14fdf148b3c7';
+// GROUP-SESSIONS-8 (lane/fel-group-sessions-8, PR #937, 2026-12-26) prisma/pending/2026-12-26-group-sessions-8.sql (pending SQL
+// only, unapplied; schema.prisma untouched; GroupRoomState + GroupRoomPeer + GroupRoomSignal and columns on the group-booking
+// tables, additive) at 1f88d1df, the lane commit carrying it on top of every file above (b114f582 → 1f88d1df differs in
+// prisma/ by that one file only); pinned there.
+const PARENT = '1f88d1dfb9c6a3c7a8254ac38b1b664ba0039182';
 
 /** Resolve a diff base for the schema-ban check when CI's checkout is shallow. */
 function resolvePrismaDiffBase(): string {

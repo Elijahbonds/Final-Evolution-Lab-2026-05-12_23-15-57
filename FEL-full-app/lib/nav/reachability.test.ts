@@ -57,6 +57,9 @@ const NOT_NAVIGABLE: Record<string, string> = {
   '/press/receipt': 'Stripe Checkout success_url for a book purchase (lib/books/bookCheckout.ts), where Stripe sends the buyer back; BOOK_STORE_ENABLED keeps checkout closed, so nothing opens it yet',
   '/coach/thanks': 'Stripe Checkout success_url (lib/coach-store/checkout.ts), flag-gated by COACH_STORE_ENABLED, noindex',
   '/coach/business/thanks': 'Stripe Checkout success_url for a coach package (lib/coach-business/connect.ts checkoutParams), noindex',
+  '/coach/elijah': 'HOLD — the coach profile and first-cohort page (group sessions of 8); GROUP_COACH_ELIJAH_PAGE_ENABLED is off, and until then this address answers as the coach-store page /coach/[slug] does. Nothing links to it until the owner turns it on',
+  '/groups/online/[sessionId]/lobby': 'HOLD — the waiting room of an online group session (group sessions of 8); GROUP_ONLINE_SESSIONS_ENABLED keeps it a 404 until the owner ships it, and only a paid seat or the coach of that session gets in',
+  '/groups/online/[sessionId]/room': 'HOLD — the online group session itself, entered from its lobby; GROUP_ONLINE_SESSIONS_ENABLED keeps it a 404 until the owner ships it',
   '/story/rail': 'Story is parked (drafts-keep-7, #153): the standalone Nexus rail is deliberately unlinked from /story',
   '/story/boss': 'Story is parked (drafts-keep-7, #153): the standalone Vertigo boss is deliberately unlinked from /story',
 };
