@@ -51,14 +51,14 @@ export function coastGroundY(x: number, z: number, town = true, swim = false): n
   return b === null ? s : Math.max(b, s);
 }
 
-export function buildCoastWorld(o: { town?: boolean; spawn?: { pos: Vec3; yaw: number } | null; /** is the player riding now? (zoneRide) */ swim?: () => boolean } = {}): CoastWorld {
+export function buildCoastWorld(o: { /** lane/world-change: raised stone between two points (null = none) */ clear?: (a: Vec3, b: Vec3) => boolean;  town?: boolean; spawn?: { pos: Vec3; yaw: number } | null; /** is the player riding now? (zoneRide) */ swim?: () => boolean } = {}): CoastWorld {
   const town = o.town !== false;
   const swim = o.swim;
   return {
     spawn: o.spawn ?? arrivalSpawn(),
     source: {
       groundY: swim ? (x, z) => coastGroundY(x, z, town, swim()) : (x, z) => coastGroundY(x, z, town),
-      clear: () => true,   // no line-of-sight blockers: nothing in this zone locks on or homes yet (no combat)
+      clear: o.clear ?? (() => true),   // no line-of-sight blockers: nothing in this zone locks on or homes yet (no combat)
       rails: { id: 'coast.rails', segments: [] },
       walls: [],
       bounds: { minX: ZONE_MIN_X, maxX: ZONE_MAX_X, minZ: ZONE_MIN_Z, maxZ: ZONE_MAX_Z },

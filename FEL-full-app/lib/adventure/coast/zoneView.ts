@@ -38,6 +38,7 @@ import { enrichGround, richProps } from './zoneDressing';
 // open-world pass, phase 5 (coast.assetDetail): the boat's details, merged into the boat's one mesh
 import { boatDetails } from './zoneAssets';
 import { buildDetailBox } from './zoneAssetsView';
+import { cutIndices } from '@/lib/adventure/change/patch';   // lane/world-change
 import {
   BOAT_AT, DECKS, ISLANDS, deckSurfaceY, PIECE_M, PROP_MODELS, SEA_Y, SEABED_Y, ZONE_SPOTS, propsDrawnAt, terrainY, zoneProps, zonePieces,
   type Piece, type PropModel, type Tier,
@@ -63,6 +64,17 @@ export interface ZoneView {
   frame(camX: number, camZ: number, dt: number): void;
   stats(): ZoneViewStats;
   dispose(): void;
+  /** lane/world-change (world.change): the land under a change is drawn finer elsewhere (lib/adventure/change/patch.ts). */
+  ground: ZoneGround;
+}
+export interface ZoneGround {
+  material: StandardMaterial;
+  /** Is the 2 m mesh of this piece the one on screen? */
+  fineOn(key: string): boolean;
+  /** The land's colour as its mesh has it. */
+  color(y: number, x: number, z: number, out: { r: number; g: number; b: number }): void;
+  /** Leave these squares (col + row * FINE_DIV, Babylon's ground order) out of the piece's 2 m mesh; an empty set puts them back. */
+  cut(key: string, squares: ReadonlySet<number>): void;
 }
 
 // ── colours ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -239,6 +251,9 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
   terrainMat.diffuseTexture = sand; terrainMat.specularColor = Color3.Black(); mats.push(terrainMat);
   const landPieces = zonePieces().filter((p) => p.kind !== 'sea');
   const coarse = new Map<string, Mesh>(), fine = new Map<string, Mesh>();
+  const cuts = new Map<string, ReadonlySet<number>>();   // lane/world-change
+  let baseIdx: number[] | null = null;
+  const cutC = new Color3();
   const buildTerrain = (p: Piece, div: number): Mesh => {
     const g = MeshBuilder.CreateGround(`coast_t_${div === FINE_DIV ? 'f' : 'c'}_${p.key}`, { width: PIECE_M, height: PIECE_M, subdivisions: div, updatable: false }, scene);
     const cx = (p.rect.minX + p.rect.maxX) / 2, cz = (p.rect.minZ + p.rect.maxZ) / 2;
@@ -258,6 +273,7 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
     g.setVerticesData(VertexBuffer.PositionKind, pos, false);
     g.setVerticesData(VertexBuffer.NormalKind, nrm, false);
     g.setVerticesData(VertexBuffer.ColorKind, col, false);
+    if (div === FINE_DIV) { baseIdx ??= Array.from(idx); const c = cuts.get(p.key); if (c?.size) g.setIndices(cutIndices(baseIdx, FINE_DIV, c)); }   // lane/world-change
     g.position.set(cx, 0, cz);
     g.material = terrainMat; g.isPickable = false; g.receiveShadows = true; g.parent = root;
     g.refreshBoundingInfo();
@@ -365,6 +381,16 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
   const sky: AbstractMesh[] = [];
   const view: ZoneView = {
     root,
+    ground: {
+      material: terrainMat,
+      fineOn: (key) => !!fine.get(key)?.isEnabled(),
+      color(y, x, z, out) { terrainColor(y, x, z, cutC); if (opts.rich) enrichGround(cutC, y, x, z, true); out.r = cutC.r; out.g = cutC.g; out.b = cutC.b; },
+      cut(key, squares) {
+        if (squares.size) cuts.set(key, squares); else if (!cuts.delete(key)) return;
+        const m = fine.get(key);
+        if (m && baseIdx) m.setIndices(squares.size ? cutIndices(baseIdx, FINE_DIV, squares) : baseIdx.slice());
+      },
+    },
     ready: Promise.allSettled(jobs).then(() => undefined),
     stream(tiers, changed) {
       tiersNow = tiers;

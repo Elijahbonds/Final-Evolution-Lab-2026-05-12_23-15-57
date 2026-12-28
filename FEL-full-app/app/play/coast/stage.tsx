@@ -17,6 +17,7 @@ import { logCount } from '@/lib/adventure/coast/creatureLog';
 import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';
 import { questById } from '@/lib/adventure/coast/zoneQuests';
 import { CoastMiniMap } from './wayfinding';
+import { CoastMagicBar } from './magic';   // lane/world-change
 import type { SportSpot, Townsperson } from '@/lib/adventure/coast/zoneTown';
 import { CoastGateCard } from '@/lib/sanctuary/CoastGateCard';   // lane/sanctuary-finish: the Sanctuary's gate sign card
 
@@ -257,6 +258,8 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       )}
       {/* lane/sanctuary-finish (sanctuary.coastDoorOn): at the Sanctuary's gate sign by the Landing, its card (none with the switch off) */}
       <CoastGateCard show={phase === 'playing' && !panelOpen && !spot} />
+      {/* lane/world-change (world.change): the spells the Coast lends you (nothing with the switch off) */}
+      {phase === 'playing' && !panelOpen && <CoastMagicBar touch={touch} />}
       {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
     </div>
   );

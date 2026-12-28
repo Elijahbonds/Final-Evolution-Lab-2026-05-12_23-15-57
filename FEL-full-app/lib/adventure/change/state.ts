@@ -9,7 +9,8 @@
  * Overlaps take the deepest bowl and the highest stone, never a sum: ten blows in one spot are as deep as the deepest, order does not
  * matter, and two players with the same stamps stand on the same ground. Stone sides are straight up (a sloped side can be crept up a
  * centimetre a tick, the sim's step rule is per tick) and stone comes up over RISE_SEC, so a body over it rides it up. Ice with a body
- * on it stays (zoneWorld WaterEdge puts a body back where it LAST STOOD, which would be deep water once the ice had gone). Every
+ * on it stays (zoneWorld WaterEdge puts a body back where it LAST STOOD, which would be deep water once the ice had gone), and so does a
+ * stepping stone in deep water. Every
  * stamp ends; what stays for good is a story flag of a named place, not a stamp.
  *
  * Pure: the caller gives the time (seconds). No allocation in the height questions. Every number is a first cut [TUNE].
@@ -41,11 +42,13 @@ export const CELL_M = 8;
 export const RISE_SEC = 0.35;
 /** The last share of a stamp's life is spent mending. */
 export const MEND_SHARE = 0.3;
-/** Just under the water's face, so a swimming mount (0.5 m down, step 0.45) gets on, and a wader walks up the sloped edge. */
-export const ICE_Y = -0.08;
+/** Just over the water's face, so what is drawn is what is stood on; a wader or a swimming mount walks up the sloped edge. */
+export const ICE_Y = 0.05;
 export const ICE_EDGE_M = 1.2;
 export const ICE_EDGE_DROP = 0.77;
-export const RIM_OUT = 1.35;
+/** Stone whose foot is lower than this stands in water. */
+export const STEPPING_Y = -0.4;
+export const RIM_OUT = 1.5;
 export const RIM_UP = 0.18;
 /** A bowl in dry land is never lower than this (it fills to the ankle; wading stops at -0.85). */
 export const BOWL_FLOOR_Y = -0.35;
@@ -59,7 +62,7 @@ export type Family = 'land' | 'stone' | 'ice' | 'mark';
 export const familyOf = (k: StampKind): Family =>
   (k === 'crater' ? 'land' : k === 'floe' ? 'ice' : k === 'wall' || k === 'ramp' || k === 'pillar' ? 'stone' : 'mark');
 /** The most of each family alive at once; the oldest goes first (ice with a body on it last). */
-export const CAPS: Readonly<Record<Family, number>> = { land: 8, stone: 6, ice: 10, mark: 24 };
+export const CAPS: Readonly<Record<Family, number>> = { land: 6, stone: 6, ice: 10, mark: 24 };
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -114,11 +117,17 @@ export class ChangeField {
   get list(): readonly Stamp[] { return this.stamps; }
 
   /** Nothing touches a home or a placed thing. Flat marks may lie on roads and game grounds; ice may lie by a dock. */
-  keptBy(k: StampKind, x: number, z: number, reach: number): KeepOut | null {
-    const fam = familyOf(k);
+  keptBy(d: Pick<Stamp, 'k' | 'x' | 'z' | 'r' | 'len' | 'yaw'>): KeepOut | null {
+    const fam = familyOf(d.k), long = d.k === 'wall' || d.k === 'ramp' || d.k === 'floe';
+    // a long shape is asked about along its line, so a path may pass beside a moored boat
+    const n = long ? Math.max(1, Math.ceil(d.len)) : 0, r = d.k === 'crater' ? d.r * RIM_OUT : d.r;
+    const ux = d.k === 'wall' ? Math.cos(d.yaw) : Math.sin(d.yaw), uz = d.k === 'wall' ? -Math.sin(d.yaw) : Math.cos(d.yaw);
     for (const o of this.keepOuts) {
-      if (x + reach < o.minX || x - reach > o.maxX || z + reach < o.minZ || z - reach > o.maxZ) continue;
-      if (o.why === 'home' || o.why === 'placed' || (fam !== 'mark' && !(fam === 'ice' && o.why === 'road'))) return o;
+      if (!(o.why === 'home' || o.why === 'placed' || (fam !== 'mark' && !(fam === 'ice' && o.why === 'road')))) continue;
+      for (let i = 0; i <= n; i++) {
+        const q = n ? (i / n - 0.5) * d.len : 0, x = d.x + ux * q, z = d.z + uz * q;
+        if (Math.hypot(x - Math.min(o.maxX, Math.max(o.minX, x)), z - Math.min(o.maxZ, Math.max(o.minZ, z))) < r) return o;
+      }
     }
     return null;
   }
@@ -127,7 +136,7 @@ export class ChangeField {
   add(d: NewStamp, soft = false, now = this.t): AddResult {
     const life = LIFE[d.k][soft ? 1 : 0];
     if (life <= 0) return { ok: false, why: 'no-life' };
-    if (this.keptBy(d.k, d.x, d.z, reachOf(d))) return { ok: false, why: 'keep-out' };
+    if (this.keptBy(d)) return { ok: false, why: 'keep-out' };
     if (familyOf(d.k) !== 'stone') {
       const near = this.stamps.find((s) => s.k === d.k && Math.hypot(s.x - d.x, s.z - d.z) < Math.min(s.r, d.r) * 0.5
         && Math.abs(s.len - d.len) < 1.5 && (s.len < 0.5 || Math.abs(Math.sin(s.yaw - d.yaw)) < 0.25));
@@ -168,6 +177,8 @@ export class ChangeField {
     this.held.clear();
     for (const b of bodies) for (const s of this.cells.get(cellAt(b.x, b.z)) ?? []) {
       if (s.k === 'floe' && floeDist(s, b.x, b.z) <= s.r) { this.held.add(s.id); s.until = Math.max(s.until, t + 1); }
+      // a stepping stone (its foot under water) stays all the way up: `until` moves so that the mending has not begun
+      else if (s.y < STEPPING_Y && familyOf(s.k) === 'stone' && inStone(s, b.x, b.z)) { this.held.add(s.id); s.until = Math.max(s.until, (t + 0.5 - MEND_SHARE * s.t0) / (1 - MEND_SHARE)); }
     }
     if (this.stamps.some((s) => t >= s.until)) this.remove((s) => t >= s.until);
   }
@@ -222,6 +233,15 @@ export class ChangeField {
   stoneOver(x: number, y: number, z: number): boolean {
     for (const s of this.cells.get(cellAt(x, z)) ?? []) {
       if (familyOf(s.k) === 'stone' && inStone(s, x, z) && y >= s.y - 1 && y <= stoneTop(s, x, z, amountOf(s, this.t))) return true;
+    }
+    return false;
+  }
+
+  /** Is there raised stone or ice at (x, z), grown by `pad`? (animals keep off it; nothing is drawn under it) */
+  raisedAt(x: number, z: number, pad = 0): boolean {
+    for (const s of this.cells.get(cellAt(x, z)) ?? []) {
+      const f = familyOf(s.k);
+      if ((f === 'stone' && inStone(s, x, z, pad)) || (f === 'ice' && floeDist(s, x, z) <= s.r + pad)) return true;
     }
     return false;
   }

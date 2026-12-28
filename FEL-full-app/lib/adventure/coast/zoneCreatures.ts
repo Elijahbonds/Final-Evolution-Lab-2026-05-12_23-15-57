@@ -10,7 +10,7 @@
  */
 
 import type { Element } from '@/lib/babylon/adventure/contracts';
-import { ISLANDS, hash01, mainlandShoreX, surfaceY, walkable } from './zoneLayout';
+import { ISLANDS, hash01, mainlandShoreX, raisedAt, surfaceY, walkable } from './zoneLayout';
 
 export interface CreatureDef {
   id: string;
@@ -66,7 +66,8 @@ export interface CreatureState { id: string; x: number; y: number; z: number; ya
 
 /** May this creature stand at (x, z)? Inside its wander circle, on ground a person could stand on, not too low for it. */
 export function creatureCanStand(d: CreatureDef, x: number, z: number): boolean {
-  return Math.hypot(x - d.home[0], z - d.home[1]) <= d.wanderR && walkable(x, z) && surfaceY(x, z) >= d.minY;
+  return Math.hypot(x - d.home[0], z - d.home[1]) <= d.wanderR && walkable(x, z) && surfaceY(x, z) >= d.minY
+    && !raisedAt(x, z, 0.4);   // lane/world-change: animals keep off raised stone and ice
 }
 
 interface Walker { def: CreatureDef; s: CreatureState; tx: number; tz: number; wait: number; n: number; seed: number; /** seconds of fright left */ spooked: number }
