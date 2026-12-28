@@ -144,6 +144,15 @@ describe('bodyMask', () => {
     }
   });
 
+  it('a tailored garment hides skin further under it (reach), and not the skin of the other leg facing its cloth (lane/cloth-bar)', () => {
+    const leg = tube(0.08, 0, 1, 21, 24), wide = tube(0.14, 0.2, 0.8, 13, 24), run = (reach?: number) => computeBodyMask({ bodyP: leg.P, bodyN: leg.N, bodyInd: leg.ind, slots: [{ slot: 'shorts', surfaces: [wide], ...(reach ? { reach, edge: 0.025, margin: 0.025 } : {}) }] });
+    expect(run().hiddenBySlot.shorts).toBe(0);   // the control: cloth 6 cm off the leg is out of MASK_REACH
+    const far = run(0.08); expect(far.hiddenBySlot.shorts).toBeGreaterThan(200);
+    for (let v = 0; v < far.hidden.length; v++) if (ringOf(leg, v) < 0.2 || ringOf(leg, v) > 0.8) expect(far.hidden[v]).toBe(0);
+    // a second leg outside the garment, 3 cm from its cloth: its near side faces the cloth's outside and stays drawn
+    const other = tube(0.08, 0, 1, 21, 24, false, 0.25), r = computeBodyMask({ bodyP: other.P, bodyN: other.N, bodyInd: other.ind, slots: [{ slot: 'shorts', surfaces: [wide], reach: 0.08, edge: 0.025 }] });
+    expect(r.hiddenBySlot.shorts).toBe(0);
+  });
   it('drops a triangle only when all three of its vertices are hidden', () => {
     const sleeve = tube(0.12, 0, 0.3, 7, 16);
     const P = [0.11, 0.15, 0, 0.11, 0.16, 0.01, 0.11, 0.9, 0];   // two under the sleeve, one far above it
