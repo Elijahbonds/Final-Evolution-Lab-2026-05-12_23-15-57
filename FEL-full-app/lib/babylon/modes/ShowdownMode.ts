@@ -23,6 +23,7 @@
 //     opener lands clean.
 // All naming/visuals original.
 
+import { SwingFeed } from '../combat/strikeReads';   // lane/fight-moves
 import { timeOutVerdict, roundsExhausted } from './roundVerdict';
 import { mountPostureLayer } from '../anim/PostureLayer';
 type PostureHandle = ReturnType<typeof mountPostureLayer>;
@@ -727,6 +728,7 @@ export const ShowdownMode: ModeDefinition = (() => {
   /** The animation trees and the posture bios, in every phase but the match's end. IMPROVE (2026-10-06): the ultimate runs
    *  through the tree (`ulting`) — it was an animator.play of a one-shot every frame, outside the tree — and each fighter's
    *  parry / guard impact flash reaches it. */
+  const meSwing = new SwingFeed(), foeSwing = new SwingFeed();
   function animate(dt: number): void {
     const meStriking = meStrike.current ? WEIGHT_BY_MOVE[meStrike.current.move.atk.id] ?? 'light' : null;
     const foeStriking = foeStrike.current ? WEIGHT_BY_MOVE[foeStrike.current.move.atk.id] ?? 'light' : null;
@@ -734,14 +736,14 @@ export const ShowdownMode: ModeDefinition = (() => {
     meAnim.update({
       speed01: meMove.vel.length() / 6.4, dashing: meMove.dashing,
       hasWeapon: false,
-      striking: meStriking,
+      striking: meStriking, ...meSwing.read(meStrike.current),   // lane/fight-moves: which strike it is
       blocking: meDef.blocking, parryFlash: parryFlash > 0, guardImpactFlash: giFlash > 0,
       hitBy: meHitBy, hitClip: meHitClip, down: meFloor.read(meState.staggerSec), out: meState.hp <= 0, ulting: ult && ultBy === 'me',
     });
     foeAnim.update({
       speed01: foeMove.vel.length() / 6.4, dashing: foeMove.dashing,
       hasWeapon: false,
-      striking: foeStriking,
+      striking: foeStriking, ...foeSwing.read(foeStrike.current),
       blocking: foeDef.blocking, parryFlash: foeParryFlash > 0, guardImpactFlash: foeGiFlash > 0,
       hitBy: foeHitBy, hitClip: foeHitClip, down: foeFloor.read(foeState.staggerSec), out: foeState.hp <= 0, ulting: ult && ultBy === 'foe',
     });

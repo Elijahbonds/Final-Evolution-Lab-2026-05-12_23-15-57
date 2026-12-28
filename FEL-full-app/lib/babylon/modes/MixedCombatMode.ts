@@ -115,7 +115,7 @@ const REACT_SEC = 0.32, LAUNCH_SEC = 1.0, PARRY_SEC = 0.3, IMPACT_SEC = 0.24, CE
 const REACT_STATES: CombatAnimState[] = ['react_light', 'react_medium', 'react_heavy', 'react_launch'];
 interface FighterAnim {
   tree: CombatAnimTree;
-  strike: { weight: StrikeWeight; clip: string; until: number; speed?: number; cancelFrom?: number } | null;
+  strike: { weight: StrikeWeight; clip: string; until: number; speed?: number; hitSec?: number; cancelFrom?: number } | null;
   hitBy: StrikeWeight | null; hitUntil: number;
   parryUntil: number; impactUntil: number; downUntil: number; celebrateUntil: number;
   out: boolean; falling: boolean;
@@ -491,7 +491,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
     return {
       speed01: moving, strafe, backing: strafe === 0 && bio.approach < 0, dashing: mine && t < meDashUntil, hasWeapon: weapon,
       rolling: mine ? meEvade.rolling : false, airborne: mine ? meEvade.airborne : false,
-      striking: f.strike?.weight ?? null, strikeClip: f.strike?.clip, strikeSpeed: f.strike?.speed,
+      striking: f.strike?.weight ?? null, strikeClip: f.strike?.clip, strikeSpeed: f.strike?.speed, strikeHitSec: f.strike?.hitSec,
       blocking: s.blockHeld, parryFlash: t < f.parryUntil, guardImpactFlash: t < f.impactUntil,
       hitBy: t < f.hitUntil ? f.hitBy : null, down: t < f.downUntil, out: f.out, falling: f.falling, ulting: false, celebrating: t < f.celebrateUntil,
       speedMps: Math.hypot(vel.x, vel.z),   // STRIDE MATCHING: real ground speed, not the normalised one
@@ -616,7 +616,7 @@ export const MixedCombatMode: ModeDefinition = (() => {
     if (mine) myImpactAt = now() + hitDelay;   // IMPROVE (2026-10-06)
     const swungAt = now();   // IMPROVE (2026-10-06): the dash read is measured against the swing's start
     if (body && move) { const d = Vector3.Distance(player.root.position, rival.root.position), lunge = bodyLunge(d, atk.range); if (lunge > 0) { const v = rival.root.position.subtract(player.root.position); v.y = 0; bodyShift = { v: v.normalize().scale(lunge / 0.15), left: 0.15 }; } }
-    animOf(mine).strike = { weight: special ? 'finisher' : move ? move.weight : WEIGHT_OF[key], clip: atk.clip, speed: move?.speed, cancelFrom: move ? (body ? bodyCancelAt(now() + hitDelay, body.onsetPage, move) : now() + (STRIKE_TIMING[move.weight].cancelAt / move.speed) * 1000) : undefined, until: now() + STRIKE_MAX_SEC * 1000 };   // the tree plays it; its settle ends the swing
+    animOf(mine).strike = { weight: special ? 'finisher' : move ? move.weight : WEIGHT_OF[key], clip: atk.clip, speed: move?.speed, hitSec: hitDelay / 1000, cancelFrom: move ? (body ? bodyCancelAt(now() + hitDelay, body.onsetPage, move) : now() + (STRIKE_TIMING[move.weight].cancelAt / move.speed) * 1000) : undefined, until: now() + STRIKE_MAX_SEC * 1000 };   // the tree plays it; its settle ends the swing
 
     // the dodge window is read against when THIS strike would connect -- see DodgeRead
     // MATRIX FOCUS: the rival's swing lands on the ROOM clock (inside Focus it takes 1/worldScale longer in real time, and the

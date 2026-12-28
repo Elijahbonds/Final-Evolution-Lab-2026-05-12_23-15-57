@@ -17,7 +17,11 @@
 // guard step — no idle flash), ignores the callback when the tree itself cut the clip (state + token guard), holds the
 // floor after a knockdown until the mode lets the fighter rise, and rises through the get-up before any standing state.
 
-import type { AnimationGroup } from '@babylonjs/core';
+import { Quaternion, Vector3 } from '@babylonjs/core';
+import type { AnimationGroup, Scene, TransformNode } from '@babylonjs/core';
+import { CLIP_ALIASES } from './clipAliases';
+import { styleMotionOf, styleVariant } from './styleMotion';
+import { AIM_HOLD_SEC, AIM_OUT_SEC, paceStrike, STRIKE_READS, strikeSyncOn, type StrikeRead } from '../combat/strikeReads';   // lane/fight-moves
 import type { CharacterAnimator } from './CharacterAnimator';
 import { combatGait } from '../core/StrideMatch';
 import { combatRateFor, StrideRateFilter } from '../core/StrideMatch';
@@ -53,6 +57,10 @@ export interface CombatAnimInput {
   /** A new swing of the SAME weight (a jab cancelled into a jab) re-enters the strike when this changes. Absent = the
    *  old dedupe: one strike state plays once until it settles. */
   strikeSeq?: number;
+  /** lane/fight-moves (combat.strikeSyncV1): when this swing's hit lands, seconds from its start: the clip is paced to have the blow out then. Absent = the clip's own pace. */
+  strikeHitSec?: number;
+  /** The mode turns the body through this strike itself (the horde's spins): the tree does not aim it. */
+  strikeTurned?: boolean;
   blocking: boolean;
   parryFlash: boolean;          // one-beat, set on successful parry (the defender)
   guardImpactFlash: boolean;    // one-beat, set when a hit lands on the guard
@@ -224,7 +232,53 @@ export class CombatAnimTree {
   private strideAuthored = 1;
   /** The clip the tree's last play() put on the body (null: unknown — a stub animator returns none). */
   private played: AnimationGroup | null = null;
+  // ── lane/fight-moves: the blow is out on the hit, and points at the foe ──
+  private pace: { contactF: number; startF: number; fps: number; /** The clip's own frames a second, its last frame, how long it used to run (s), the wind-up's rate. */ own: number; toF: number; total: number; wind: number; bear: number; group: AnimationGroup; hit: boolean } | null = null;
+  private aim = 0;
+  private hips: TransformNode | null = null;
+  /** The body is drawn as a mirror image (CharacterLibrary.spawn drops the importer's conversion): a clip's own bearing is then the other way. */
+  mirrored = false;
+  private readonly up = new Vector3(0, 1, 0);
+  private readonly turnQ = new Quaternion();
   constructor(private animator: CharacterAnimator) {}
+  private readOf(clip: string): { r: StrikeRead; k: number } | null {
+    const style = styleMotionOf(this.animator)?.vocab ?? null;
+    if (style && styleVariant(clip, style, this.animator.clipNames) !== clip) return null;   // the style's own move: not measured
+    const own = STRIKE_READS[clip]; if (own) return { r: own, k: 1 };
+    const al = CLIP_ALIASES[clip], r = al && !this.animator.clipNames?.has(clip) ? STRIKE_READS[al[0]] : undefined;
+    return r ? { r, k: al[1] } : null;
+  }
+  /** Found on the first strike: the hips, which way is up for them, and whether the body is a mirror image. */
+  private bindHips(g: AnimationGroup): void {
+    if (this.hips) return;
+    const n = g.targetedAnimations.map((t) => t.target as TransformNode).find((t) => /(^|[:_])Hips(_|$)/.test(t.name ?? '')), base = n?.parent as TransformNode | null | undefined;
+    if (!n || !base) return;
+    this.hips = n;
+    const m = base.computeWorldMatrix(true);
+    this.mirrored = m.determinant() > 0;
+    Vector3.TransformNormalToRef(Vector3.UpReadOnly, m.clone().invert(), this.up); this.up.normalize().scaleInPlace(m.determinant() < 0 ? -1 : 1);
+    const scene: Scene = n.getScene();
+    const obs = scene.onAfterAnimationsObservable.add(() => {
+      const q = this.hips?.rotationQuaternion; if (!q || Math.abs(this.aim) < 1e-3) return;
+      if (this.wrote && q.equals(this.left)) q.copyFrom(this.base);   // no clip wrote the hips this frame: never turn a turned body again
+      this.base.copyFrom(q); Quaternion.RotationAxisToRef(this.up, this.aim, this.turnQ); this.turnQ.multiplyToRef(q, q); this.left.copyFrom(q); this.wrote = true;
+    });
+    n.onDisposeObservable.addOnce(() => { scene.onAfterAnimationsObservable.remove(obs); });
+  }
+  private wrote = false;
+  private readonly base = new Quaternion();
+  private readonly left = new Quaternion();
+  /** Each frame of a paced strike: the rate changes over at the blow, and the turn follows the clip's own playhead. */
+  private stepPace(): void {
+    const p = this.pace;
+    if (!p || this.animator.currentGroup !== p.group || !this.striking) { this.pace = null; this.aim = Math.abs(this.aim) < 0.01 ? 0 : this.aim * 0.78; return; }
+    const f = this.animator.currentFrame, u = (x: number): number => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
+    if (!p.hit && f >= p.contactF - 0.01) { p.hit = true;
+      // from where the clip really is: what is left of it, in the time that is left of the strike as it always was
+      const gone = (f - p.startF) / (p.own * p.wind), after = ((p.toF - f) / p.own) / Math.max(0.05, p.total - gone);
+      p.group.speedRatio = (p.group.speedRatio * after) / p.wind; }
+    this.aim = f < p.contactF ? p.bear * u((f - p.startF) / Math.max(0.5, p.contactF - p.startF)) : p.bear * (1 - u(((f - p.contactF) / p.fps - AIM_HOLD_SEC) / AIM_OUT_SEC));
+  }
   get state(): CombatAnimState | null { return this.current; }
   update(input: CombatAnimInput): CombatAnimState {
     this.lastInput = input;
@@ -250,6 +304,7 @@ export class CombatAnimTree {
     const reswing = input.strikeSeq !== undefined && input.strikeSeq !== this.strikeSeq && isStrike(c.state);
     if (input.strikeSeq !== undefined && isStrike(c.state)) this.strikeSeq = input.strikeSeq;
     if (c.state !== cur || (reswing && cur !== null && isStrike(cur))) this.enter(c, reswing);
+    this.stepPace();
     // STRIDE MATCHING, every frame. Set on the RUNNING animation, never through play(): the state-change guard above is
     // what keeps this tree stable, and a per-frame play() would restart the clip every frame.
     if (this.strideClip && input.speedMps !== undefined) {
@@ -278,7 +333,18 @@ export class CombatAnimTree {
       this.enter(settleAfter(st, this.lastInput ?? EMPTY_INPUT));
     } : undefined;
     const opts = { loop: c.loop, fadeSec: c.fadeSec, ...(c.speedRatio === undefined ? {} : { speedRatio: c.speedRatio }), ...(restart ? { restart: true } : {}) };
+    const read = isStrike(st) && this.lastInput?.strikeHitSec !== undefined && strikeSyncOn() ? this.readOf(c.clip) : null;
+    const pace = read ? paceStrike(read.r, (c.speedRatio ?? 1) * read.k, this.lastInput!.strikeHitSec!) : null;
+    if (read && pace) Object.assign(opts, { speedRatio: pace.wind / read.k, from01: Math.min(0.95, pace.startSec / read.r.clipSec) });
     this.played = this.animator.play(c.clip, onEnd ? { ...opts, onEnd } : opts) ?? null;
+    this.pace = null;
+    const g = this.played;
+    if (read && pace && g && g.targetedAnimations?.length) {
+      this.bindHips(g);
+      const span = g.to - g.from, at = (sec: number): number => g.from + (sec / read.r.clipSec) * span;
+      this.pace = { contactF: at(read.r.contactSec), startF: at(pace.startSec), fps: span / read.r.clipSec, own: g.targetedAnimations[0].animation.framePerSecond, toF: g.to, total: span / g.targetedAnimations[0].animation.framePerSecond / ((c.speedRatio ?? 1) * read.k), wind: pace.wind, group: g, hit: false,
+        bear: this.lastInput?.strikeTurned ? 0 : (read.r.bearDeg * Math.PI / 180) * (this.mirrored ? 1 : -1) };
+    }
     // remember what this loop was authored at, so stride matching can scale it while KEEPING ITS SIGN (walk_back is
     // the guard step at −1: the same cadence played backwards)
     this.strideAuthored = c.speedRatio ?? 1;

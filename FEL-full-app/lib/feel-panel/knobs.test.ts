@@ -1311,8 +1311,10 @@ describe('the feel knob catalogue', () => {
       const d = FEEL_KNOB_BY_ID.get(id)!, [df, dn] = d.source.split(' ');
       expect([d.def, d.min, d.max, d.step], id).toEqual([0, 0, 1, 1]); expect(readFileSync(df, 'utf8')).toContain(`export const ${dn} = ${d.def};`);
     }
-    const f = FEEL_KNOB_BY_ID.get('combat.faceFoeV1')!, [ff, fn] = f.source.split(' ');   // new feel the coordinator put on, with a way off
-    expect([f.def, f.min, f.max, f.step]).toEqual([1, 0, 1, 1]); expect(readFileSync(ff, 'utf8')).toContain(`export const ${fn} = ${f.def};`);
+    for (const id of ['combat.faceFoeV1', 'combat.strikeSyncV1']) {   // on, with a way off
+      const f = FEEL_KNOB_BY_ID.get(id)!, [ff, fn] = f.source.split(' ');
+      expect([f.def, f.min, f.max, f.step]).toEqual([1, 0, 1, 1]); expect(readFileSync(ff, 'utf8')).toContain(`export const ${fn} = ${f.def};`);
+    }
   });
 
   it('lane/field-perf: the field modes phone set and the particle cut, each beside its constant', () => {

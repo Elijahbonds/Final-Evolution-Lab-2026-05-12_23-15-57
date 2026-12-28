@@ -53,6 +53,7 @@
 // appear anywhere in this file, consistent with this project's standing
 // original-content-only rule (already enforced for NeuroArena/Who Scene It).
 
+import { aimTurn, STRIKE_READS, strikeSyncOn } from '../combat/strikeReads';   // lane/fight-moves
 import { cloneForTint, SLOT_KEYS } from '../core/playerIdentity';   // EYE SORES: the agents wear a kit, their skin stays skin (IMPROVE 2026-10-06: from a cache, dressAgent)
 import { stepFeet } from '../core/fightFootwork';
 import { mountPlayerRing, type PlayerRingHandle } from '../visual/PlayerRing';   // PLAYER RING (owner): who you are, and the gauge at your feet
@@ -502,7 +503,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
   // THE SPIN LAYER (RECOGNISABLE ON SIGHT, 2026-09-15): a spinning move's whole-body turn, added AFTER the facing is written
   // and taken back before it is written again, so re-aiming and travel never see it and a 360 always comes back to the aim.
   let spinApplied = 0;
-  let spinMove: { deg: number; sec: number; at: number } | null = null;
+  let spinMove: { deg: number; sec: number; at: number; bear: number; hit: number } | null = null;
   /** BIOMECH-WAVE2 G5: the Posture Poses layer on the hero and the ally, and the bodies it is fed. */
   let mePosture: { layer: PostureLayer; dispose(): void } | null = null, partnerPosture: { layer: PostureLayer; dispose(): void } | null = null;
   const meBio: CombatPostureInput = { ...COMBAT_INPUT_IDLE }, pBio: CombatPostureInput = { ...COMBAT_INPUT_IDLE };
@@ -1076,7 +1077,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     // a picked STYLE's move may be a captured flip / spin with its own root track: it turns itself, so the spin layer stands down
     const played = styleVariant(move.clip, styleMotionOf(player.animator)?.vocab ?? null, player.animator.clipNames);
     const styleName = styleLabel(played);
-    spinMove = move.spinDeg && !hasRootTrack(played) ? { deg: (move.spinDeg * Math.PI) / 180, sec: move.spinSec ?? 0.45, at: gameSec } : null;
+    spinMove = move.spinDeg && !hasRootTrack(played) ? { deg: (move.spinDeg * Math.PI) / 180, sec: move.spinSec ?? 0.45, at: gameSec, bear: ((STRIKE_READS[move.clip]?.bearDeg ?? 0) * Math.PI) / 180, hit: STRIKE_TIMING[move.weight].hitAt * style.startupMult } : null;
     const tok = strikeSeq;
     myStrike = { weight: move.weight, clip: move.clip, until: now() + STRIKE_MAX_SEC * 1000 };   // the tree plays it (strikeSeq replays a same-weight link)
     if (!flowStats.clips.includes(move.clip)) flowStats.clips.push(move.clip);
@@ -1766,7 +1767,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       speed01: blocking || myDown.downed ? 0 : mySpeed01, dashing: false, hasWeapon: false,
       speedMps: blocking || myDown.downed ? 0 : myMps,   // STRIDE MATCHING: real ground speed
       striking: myStrike?.weight ?? null, strikeClip: myStrike?.clip,
-      strikeSpeed: myStrike && strikeMove ? strikeMove.speed : undefined, strikeSeq,   // THE-HUNDRED: the de-lagged rate; a cancelled link replays
+      strikeSpeed: myStrike && strikeMove ? strikeMove.speed : undefined, strikeHitSec: myStrike && strikeMove ? STRIKE_TIMING[strikeMove.weight].hitAt * style.startupMult : undefined, strikeTurned: !!spinMove, strikeSeq,   // THE-HUNDRED: the de-lagged rate; a cancelled link replays
       blocking, dodging, dodgeClip, airborne: meAir.airborne, parryFlash: false, guardImpactFlash: t < impactUntil,
       hitBy: t < hitUntil ? hitWeight : null, down: myDown.downed, out: outFlag, ulting: false,
     };
@@ -1782,7 +1783,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     meTree.update(mine);
     partnerTree.update({
       speed01: partnerSpeed01, dashing: false, hasWeapon: false, striking: pStrike?.weight ?? null, strikeClip: pStrike?.clip,
-      strikeSpeed: pStrike ? MOVES.jab.speed : undefined,   // #13: the hero's de-lagged jab, so its contact is PARTNER_STRIKE.hitAtSec
+      strikeSpeed: pStrike ? MOVES.jab.speed : undefined, strikeHitSec: pStrike ? PARTNER_STRIKE.hitAtSec : undefined,   // #13: the hero's de-lagged jab, so its contact is PARTNER_STRIKE.hitAtSec
       blocking: false, parryFlash: false, guardImpactFlash: false, hitBy: t < pHitUntil ? pHitWeight : null, down: partnerDown.downed, out: false, ulting: false,
     });
   }
@@ -2344,9 +2345,9 @@ export const KarateEndlessMode: ModeDefinition = (() => {
           if (turnClock) { dyn.lastRedirect = `${turnClock.deg}deg in ${Math.round(now() - turnClock.at)}ms`; turnClock = null; }
         }
       if (spinMove) {
-        const k = Math.min(1, (gameSec - spinMove.at) / spinMove.sec);
+        const k = Math.min(1, (gameSec - spinMove.at) / (spinMove.sec + (strikeSyncOn() ? spinMove.hit : 0)));
         const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-        spinApplied = spinMove.deg * e;
+        spinApplied = strikeSyncOn() ? aimTurn(spinMove.bear * (meTree?.mirrored ? 1 : -1), spinMove.deg, gameSec - spinMove.at, spinMove.hit, spinMove.sec) : spinMove.deg * e;   // lane/fight-moves: through the angle that points the leg at the foe on the hit
         player.root.rotation.y += spinApplied;
         if (k >= 1) { player.root.rotation.y -= spinApplied; spinApplied = 0; spinMove = null; }
       }

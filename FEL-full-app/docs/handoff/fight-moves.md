@@ -1,5 +1,27 @@
 # Hand-off: lane fight-moves (better attacks, better dodges and rolls)
 
+## 2026-12-28, 21:15: the horde, versus, mixed, Showdown and Duel: the blow is out when it lands (the commit that carries this note; CI: see its check on GitHub)
+
+**What a player notices (on, a repair of the picture; switch `combat.strikeSyncV1`, 1).** In all five modes the damage used to land before the punch or kick was out:
+about 40 to 60 ms early for a jab, 90 to 150 for the heavy and the uppercut, 250 to 365 for the big spins; and the cross and the heavy pointed 37 and 45 degrees beside the foe.
+Now the fist or foot is out, and points at the foe, on the frame the hit lands. **Showdown and Duel also played four clips for all 21 strikes**
+(they told the body only light, medium, heavy or finisher), and a chained strike of the same weight did not start again. Each strike plays its own clip now.
+
+**Fights do not change.** No hit, damage or timing was touched. In versus and mixed the end of a strike's clip gives control back, so the follow-through is stretched to end
+exactly when it did: all 21 strikes hold the body for the same number of frames as before, and in the running versus and mixed modes the player's strikes took the same frames in both builds.
+So there is no bot fight to compare; the ten fight suites pass (`combat`, `combat-anim`, `combat-ai`, `combat-movement`, `duel-mode`, `showdown-mode`, `karate-neo`, `karate-clash`, `mixedcombat-depth`, `fight-balance`).
+
+**Seen running, old build beside new, the same presses** (`scripts/probes/fight-moves/versus.mts`): all five modes. Showdown: a rival's strikes all showed as a hook before, as a heavy and a
+jab now. Duel: a roundhouse stood in for the back kick.
+**How:** `combat/strikeReads.ts` (new: the measured clips and the two sums; the Adventure reads the same file), `anim/combatTree.ts` (pace and turn), small marked lines in the five modes.
+Table of every strike: `npx tsx scripts/probes/fight-moves/modes.ts`. Test: `combat/strikeSync.test.ts`, on the hero's skeleton, every strike at each mode's hit time.
+**Not covered:** a picked fighting style's own moves (not measured, left at their own pace); weapons in Duel (they keep their weight's clip); the new strike and dodge forms in these modes (not started).
+**Not checked:** a phone, frame time.
+
+**CI:** `a31dcb586` is green on GitHub to the end.
+
+---
+
 ## 2026-12-28, 20:40: a hero behind a foe is seen; join-13's three red tests (the commit that carries this note; CI: see its check on GitHub)
 
 **Merge this soon: `lane/join-13` at `908ec910d` fails three tests in `combat/winConditions.test.ts` (measured here on the merged tree).** They hold fingerprints of fights "as before",

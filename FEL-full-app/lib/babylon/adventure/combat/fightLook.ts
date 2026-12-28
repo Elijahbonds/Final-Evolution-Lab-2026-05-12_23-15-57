@@ -14,6 +14,7 @@
 import { MOVES, type HordeMove, type MoveId } from '@/lib/babylon/core/HordeDynamics';
 import { feel } from '@/lib/feel-panel/feel';
 import type { AdventureActor, SpellShape } from '../contracts';
+import { aimTurn, STRIKE_READS, STRIKE_WIND_MAX as WIND_MAX } from '@/lib/babylon/combat/strikeReads';
 import { DODGE_FORMS, dodgeFormOf } from './dash';
 import type { CastRead } from './fightNotes';
 import type { FightState } from './fightState';
@@ -26,26 +27,6 @@ let lockFeetForced: boolean | null = null;
 /** Tests and films: switch it without the knob's row, which arrives with lane/lock-swarm (null = the knob again). */
 export function forceLockFeet(v: boolean | null): void { lockFeetForced = v; }
 export const lockFeetOn = (): boolean => lockFeetForced ?? feel(LOCK_FEET_KNOB, 0) >= 0.5;
-
-/** A strike clip as measured on the hero: its length, the moment of contact, the part that hits, how far out it is then (m from the body's
- *  middle), where it points then (deg off the front, + = the body's right as the file has it), and whether the move needs the legs (a kick is never thrown by the top half alone). */
-export interface StrikeRead { clipSec: number; contactSec: number; limb: 'LeftHand' | 'RightHand' | 'LeftFoot' | 'RightFoot' | 'RightForeArm'; reachM: number; legs: boolean; bearDeg: number }
-export const STRIKE_READS: Readonly<Record<string, StrikeRead>> = {
-  jab: { clipSec: 0.45, contactSec: 0.2, limb: 'LeftHand', reachM: 0.45, legs: false, bearDeg: 0 },
-  karate_cross: { clipSec: 0.48, contactSec: 0.2, limb: 'RightHand', reachM: 0.48, legs: false, bearDeg: 37 },
-  hook: { clipSec: 0.63, contactSec: 0.23, limb: 'RightHand', reachM: 0.37, legs: false, bearDeg: 3 },
-  uppercut: { clipSec: 0.5, contactSec: 0.32, limb: 'RightHand', reachM: 0.3, legs: false, bearDeg: 27 },
-  karate_heavy: { clipSec: 0.6, contactSec: 0.3, limb: 'RightHand', reachM: 0.39, legs: false, bearDeg: 45 },
-  karate_hammer: { clipSec: 0.62, contactSec: 0.45, limb: 'RightHand', reachM: 0.63, legs: false, bearDeg: 3 },
-  karate_rush: { clipSec: 0.9, contactSec: 0.25, limb: 'RightHand', reachM: 0.36, legs: true, bearDeg: 14 },
-  karate_elbow: { clipSec: 0.42, contactSec: 0.17, limb: 'RightForeArm', reachM: 0.34, legs: false, bearDeg: 17 },
-  karate_spin_elbow: { clipSec: 0.6, contactSec: 0.37, limb: 'RightForeArm', reachM: 0.5, legs: true, bearDeg: 17 },
-  high_kick: { clipSec: 0.66, contactSec: 0.38, limb: 'RightFoot', reachM: 0.72, legs: true, bearDeg: 1 },
-  roundhouse: { clipSec: 0.8, contactSec: 0.4, limb: 'RightFoot', reachM: 0.74, legs: true, bearDeg: 0 },
-  karate_whirl: { clipSec: 0.85, contactSec: 0.5, limb: 'RightFoot', reachM: 0.65, legs: true, bearDeg: 29 },
-  karate_typhoon: { clipSec: 1, contactSec: 0.55, limb: 'RightFoot', reachM: 0.52, legs: true, bearDeg: 66 },
-  karate_backspin: { clipSec: 0.64, contactSec: 0.2, limb: 'LeftFoot', reachM: 0.81, legs: true, bearDeg: -79 },
-};
 
 /**
  * HOW EACH SPELL LEAVES THE BODY (magic's picture reads this: which hand, and when). `releaseSec` is the clip's release moment; the clip is
@@ -66,8 +47,6 @@ export const SPELL_POSE: Readonly<Record<SpellShape, SpellPose>> = {
 export const HOLD_CLIP = 'karate_cast_hold';
 
 // ── [TUNE] the look's own numbers (pictures only) ──
-/** A wind-up is never played faster than this: past it the clip starts further in. */
-export const WIND_MAX = 2;
 /** Over this ground speed (m/s) a hand strike, a guard or a cast is thrown by the top half while the legs run on. */
 export const RUNNING_MPS = 2.2;
 export const GUARD_WALK_MPS = 0.8;
@@ -101,6 +80,7 @@ export interface FightPose {
   twist: number; gait: 1 | -1;
 }
 
+export { aimTurn, STRIKE_READS, WIND_MAX };
 const wrap = (x: number): number => Math.atan2(Math.sin(x), Math.cos(x));
 const smooth = (k: number): number => { const u = Math.max(0, Math.min(1, k)); return u * u * (3 - 2 * u); };
 
@@ -111,21 +91,6 @@ export function strikeAt(move: Pick<HordeMove, 'clip' | 'speed'>, t: number, sta
   const wind = Math.min(WIND_MAX, r.contactSec / Math.max(0.02, startupSec));
   return t < startupSec ? { atSec: r.contactSec - wind * (startupSec - Math.max(0, t)), rate: wind }
     : { atSec: Math.min(r.clipSec, r.contactSec + move.speed * (t - startupSec)), rate: move.speed };
-}
-
-/** [TUNE] How long the turn that aims a strike is held after the hit, and how long it takes to go. */
-export const AIM_HOLD_SEC = 0.07, AIM_OUT_SEC = 0.25;
-/**
- * The body's turn (rad) `t` seconds into a strike, so that the fist or foot POINTS AT THE FOE on the hit frame: the clips strike off their own front
- * (the cross 37 degrees, the heavy 45, the back kick 79), so they used to land beside the foe, and the spinning ones with the leg pointing away.
- * A straight strike turns in with the wind-up and back after the hit; a spinning one goes through the same angle and on, round.
- */
-export function aimTurn(bearRad: number, spinRad: number, t: number, startupSec: number, spinSec: number): number {
-  const into = bearRad * smooth(t / Math.max(0.02, startupSec)), after = t - startupSec;
-  if (after <= 0) return into;
-  if (!spinRad) return bearRad * (1 - smooth((after - AIM_HOLD_SEC) / AIM_OUT_SEC));
-  const end = (bearRad < 0 ? -1 : 1) * Math.abs(spinRad);
-  return bearRad + (end - bearRad) * smooth(after / Math.max(0.15, spinSec));
 }
 
 /** One body's memory between frames: what changed since the last one is what starts a clip. */

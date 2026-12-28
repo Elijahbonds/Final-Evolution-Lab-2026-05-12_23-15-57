@@ -52,7 +52,7 @@ for (const name of names) {
   let best = { limb: '', f: 0, d: 0 }, fast = { f: 0, s: 0 };
   for (const j of ['LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'LeftForeArm', 'RightForeArm']) for (let f = 0; f <= N; f++) { const p = P[j][f]; if (j.includes('Foot') && p.y < 0.35) continue; const d = planar(p) * (p.z - root.z >= -0.1 ? 1 : 0.6); if (d > best.d) best = { limb: j, f, d: planar(p) }; }
   if (best.limb) for (let f = 1; f <= N; f++) { const s = Vector3.Distance(P[best.limb][f], P[best.limb][f - 1]) * (N / sec); if (s > fast.s) fast = { f, s }; }
-  if (process.env.CURVES) for (const j of ['LeftHand', 'RightHand', ...(/kick|house|whirl|typhoon|spin/.test(name) ? ['LeftFoot', 'RightFoot'] : [])]) console.log(name.padEnd(16), j.padEnd(9), P[j].map((p, f) => f % 2 ? null : `${((f / N) * sec).toFixed(2)}:${(p.z - root.z).toFixed(2)}/${p.y.toFixed(1)}`).filter(Boolean).join(' '));
+  if (process.env.CURVES) for (const j of ['LeftHand', 'RightHand', ...(/elbow/.test(name) ? ['LeftForeArm', 'RightForeArm'] : []), ...(/kick|house|whirl|typhoon|spin/.test(name) ? ['LeftFoot', 'RightFoot'] : [])]) console.log(name.padEnd(16), j.padEnd(9), P[j].map((p, f) => f % 2 ? null : `${((f / N) * sec).toFixed(2)}:${(p.z - root.z).toFixed(2)}/${p.y.toFixed(1)}`).filter(Boolean).join(' '));
   if (process.env.STICKS) {   // every bone's place, 13 moments: sticks.py draws them (side and front)
     const par = bind.map(([n]) => bind.findIndex(([m]) => m === n.parent)), frames: number[][][] = [];
     for (let k = 0; k <= 12; k++) {

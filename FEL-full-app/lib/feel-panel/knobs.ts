@@ -5177,6 +5177,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'New feel, waits for the owner (lane/fight-moves). On: roundhouse, spinning back kick, spinning elbow, high kick, rising punch, whirlwind, spiral launcher and air hook come out of a stick direction with light or heavy. Those on the light button hit for 13 and cost 16 stamina (a light: 6 and 10). Toward and light still opens with the jab.',
   },
   {
+    id: 'combat.strikeSyncV1', label: 'Horde, versus, mixed, Showdown and Duel: a blow is out, and points at the foe, when it lands (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/combat/strikeReads.ts STRIKE_SYNC_V1',
+    hint: 'A repair (lane/fight-moves), pictures only. Before, the damage landed up to a third of a second before the fist or foot was out, the cross and the heavy pointed beside the foe, and Showdown and Duel played four clips for all strikes. Hits, damage and the moment control comes back do not change.',
+  },
+  {
     id: 'combat.faceFoeV1', label: 'Adventure strikes: a standing fighter turns to who it swings at, and a kept press goes to the foe the stick points at (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/adventure/combat/fightNotes.ts FACE_FOE_V1',
     hint: 'New feel, on (lane/fight-moves). Only without a hard lock. Off: a standing fighter hits whoever is beside it without turning, and a press kept inside a string always goes to the nearest foe. No damage or timing changes.',
