@@ -81,6 +81,7 @@ describe('hoops.slamOver', () => {
   it.each(fixture.flights.map((_, i) => [i]))('flight %s: he stands in front of the ring, not under it, and the ball drops past him', async (i) => {
     const a = await dunk(i, 0), b = await dunk(i, 2), from = b.ks.findIndex((k) => k >= 0.5), to = b.ks.findIndex((k) => k >= 0.72);
     expect(Math.min(...b.heads.slice(from, to)), 'head and neck from the ring\'s axis while the ball goes through (m)').toBeGreaterThan(0.27); expect(Math.min(...a.heads.slice(from, to)), 'today').toBeLessThan(0.25);
+    expect(Math.min(...b.heads.slice(to)), 'and he comes down there, not back under the ball').toBeGreaterThan(0.25);
     expect(b.gaps.length).toBeGreaterThan(2); expect(Math.min(...b.gaps), 'the ball\'s skin from his body (m)').toBeGreaterThan(0.02);
     for (let j = 0; a.ks[j] < K; j++) expect(Vector3.Distance(a.roots[j], b.roots[j]), 'the body the plays read flies as it did, to the let-go').toBeLessThan(0.04);
   }, 60_000);
