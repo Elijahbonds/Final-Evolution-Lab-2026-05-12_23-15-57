@@ -46,7 +46,7 @@ def pairs(L, i, n=4): f = i / n; return L.of_k(7.35 - 2.55 * f), L.of_k(12.65 + 
 def shoe(lod=1.0):
     """The left shoe's parts: name → mesh with part coordinates U."""
     L = Last(); M = {}; hi = lod > .7; n = 56 if hi else 32; nv = 9 if hi else 6; u = cols(L, n); P0, out, top, k, toe, heel, ank = L.frame(u); up = np.array([0, 1., 0]); v = np.linspace(0, 1, nv); R = np.stack([L.S(u, q) for q in v]); M['upper'] = grid(R, np.tile(u, (nv, 1)), np.tile(v[:, None], (1, n)))
-    g = M['upper']; q = np.interp(np.mod(g['U'][:, 0], 1), L.u, L.k); q = np.where(q > 10, q - 20, q); q = q / np.where(q > 0, CUP_K[0], CUP_K[1]); deep = (g['U'][:, 1] < CUP(np.clip(q, -1, 1)) - .06) & (np.abs(q) < .84); F_, _, g['P'], g['U'], g['N'] = compact(g['F'][~deep[g['F']].all(1)], g['P'], g['U'], g['N']); g['F'] = F_      # what the heel cup hides is left out, or a coarse shoe's knit comes through it
+    g = M['upper']; q = np.interp(np.mod(g['U'][:, 0], 1), L.u, L.k); q = np.where(q > 10, q - 20, q); q = q / np.where(q > 0, CUP_K[0], CUP_K[1]); deep = (g['U'][:, 1] < np.minimum(CUP(np.clip(q, -1, 1)) - .06, .60)) & (np.abs(q) < .84); F_, _, g['P'], g['U'], g['N'] = compact(g['F'][~deep[g['F']].all(1)], g['P'], g['U'], g['N']); g['F'] = F_      # what the heel cup hides is left out, or a coarse shoe's knit comes through it
     Tn = L.S(u, 1.0) - L.S(u, .97); Tn /= np.linalg.norm(Tn, axis=1, keepdims=True) + 1e-12; nn = L.n(u, .98); pad = (.0013 + .0040 * ank)[:, None]
     rim = [top, top + Tn * pad * .60 - nn * pad * .5, top + Tn * pad * .55 - nn * pad * 1.4, top - Tn * pad * .4 - nn * pad * 2.0, top - up * (.004 + .018 * ank)[:, None] - nn * pad * 1.6]; rim = [rim[i] for i in (0, 1, 3, 4)]; M['rim'] = grid(np.array(rim), np.tile(u, (len(rim), 1)), np.tile(np.linspace(0, 1, len(rim))[:, None], (1, n)))
     # the heel cup: a moulded shell standing 2.4 mm off the knit, two arms running forward to nothing
@@ -61,9 +61,9 @@ def shoe(lod=1.0):
     rows += [rows[-1] + d[-1] * .0025 - nr[-1] * th * .4, rows[-1] + d[-1] * .001 - nr[-1] * th, rows[-3] - nr[-1] * th * .8, rows[1] - nr[1] * th * .8]; M['tongue'] = grid(np.array(rows), np.tile(a[None] * .5 + .5, (len(rows), 1)), np.tile(np.r_[t, 1.02, 1.05, 1.08, 1.08][:, None], (1, w)), close=False); g = M['tongue']
     if (g['N'] * np.array([0, .6, .8])).sum(1).mean() < 0: g['F'] = g['F'][:, ::-1]; g['N'] = -g['N']
     # laces: a bar at the bottom, then crossed, and a small tied bow
-    X = []; sd = 4; ns = 7 if hi else 4; nt = 4
+    X = []; EYE = lambda q_: 1 - .0066 / (.030 + .030 * smoothstep(5.2, 3, np.minimum(L.at(q_, L.k), 20 - L.at(q_, L.k)))); sd = 4; ns = 7 if hi else 4; nt = 4
     def lace(ua, ub, h, side=0):
-        A_, B_ = L.S(ua, .93), L.S(ub, .93); q = np.linspace(0, 1, ns); f = (A_[1] - .045) / .035; nrm = np.array([0, .78 - .22 * f, .62 + .20 * f]); nrm /= np.linalg.norm(nrm); wid = np.linalg.norm(A_ - B_); X.append(tube(A_ + (B_ - A_) * q[:, None] + nrm * (.0010 + (h + wid * .13) * (1 - (2 * q - 1) ** 2))[:, None], np.full(ns, .0043), sd, nrm, .26))
+        A_, B_ = (L.S(q_, EYE(q_)) - L.n(q_, EYE(q_)) * .0012 for q_ in (ua, ub)); q = .5 - .5 * np.cos(np.linspace(0, math.pi, ns)); f = (A_[1] - .045) / .035; nrm = np.array([0, .78 - .22 * f, .62 + .20 * f]); nrm /= np.linalg.norm(nrm); wid = np.linalg.norm(A_ - B_); X.append(tube(A_ + (B_ - A_) * q[:, None] + nrm * ((h + .0034 + wid * .15) * (1 - np.abs(2 * q - 1) ** 2.6))[:, None], np.full(ns, .0043), sd, nrm, .26))
     a0, b0 = pairs(L, 0); lace(a0, b0, .0014)
     for i in range(nt): (a0, b0), (a1, b1) = pairs(L, i), pairs(L, i + 1); lace(a0, b1, .0010); lace(b0, a1, .0026)
     A_, B_ = (L.S(q, .93) for q in pairs(L, nt)); kn = (A_ + B_) / 2 + np.array([0, .0125, .0105]); nrm = np.array([0, .50, .87])
@@ -164,7 +164,7 @@ def shoe_maps(size, sk, mirror=True):
             top_d = (1 - v) * (.030 + .030 * smoothstep(5.2, 3, s)); stay = np.where(s > 4.45, .0125 - top_d, -.01); film(stay, FILM * 1.3, .42)
             for i in range(5):
                 f = i / 4
-                for q_ in (7.35 - 2.55 * f, 12.65 + 2.55 * f): de = np.hypot((k - q_) * .0165, top_d - .0066); r_ = np.exp(-((de - .0024) / .0007) ** 2); h += r_ * .0008; col = mix(GREY, np.clip(r_ * 1.2, 0, 1) * .8); ro = ro * (1 - r_) + .35 * r_; ho = aa(.0018 - de); col = mix(INK * .3, ho); h -= ho * .0014
+                for q_ in (7.35 - 2.55 * f, 12.65 + 2.55 * f): de = np.hypot((k - q_) * .0165, top_d - .0066); r_ = aa(.00075 - np.abs(de - .0024), .0005); h += r_ * .0006; col = mix(GREY, r_ * .85); ro = ro * (1 - r_) + .35 * r_; ho = aa(.0018 - de); col = mix(INK * .3, ho); h -= ho * .0014
             # the mark: six dots that grow as they climb to the collar, silver, on the outer side only
             for i in range(6): f = i / 5; zc, yc, rr = .078 - .098 * f, .0135 + .0300 * f ** 1.25 + .004 * math.sin(math.pi * f), .0014 + .0031 * f; d = np.where(k < 10, rr - np.hypot(z - zc, (y - yc) * 1.05), -.01); k_ = aa(d); col = mix(GREY * 1.35, k_); ro = ro * (1 - k_) + .30 * k_; h = h * (1 - k_) + .0006 * smoothstep(-.0002, .0006, d)
             ao = ao * (1 - .5 * np.exp(-np.maximum(0, H) / .0035)); h += fr * 1.0e-4
