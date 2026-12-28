@@ -33,7 +33,7 @@ const kneelIK = (p: Pose, down: readonly ('Left' | 'Right')[]): Pose => {
 const boxJumpLat: Builder = (scene, sk) => {
   const top = 0.40, xb = 0.45, zb = 0.04;
   const air: Pose = { ...FLIGHT(zb, top + 0.12, xb * 0.5), bones: { Hips: [6, 0, 0], Spine: [0, 0, 0], ...legs(-56, 84), LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] } };
-  const down: Pose = { ...STANDING(zb, xb, top), feet: { Left: [0.02, ANKLE, zb], Right: [xb + 0.12, ANKLE + top, zb] }, hipsY: top - 0.24, hipsX: xb - 0.20 };
+  const down: Pose = { ...STANDING(zb, xb, top), feet: { Left: [0.02, ANKLE, zb], Right: [xb + 0.12, ANKLE + top, zb] }, hands: { Left: [xb - 0.50, 0.64 + top, zb], Right: [xb + 0.06, 0.64 + top, zb] }, hipsY: top - 0.24, hipsX: xb - 0.20 };   // (the hands go down and across with the hips: the left one had stayed over the box, through the belly)
   return run(scene, sk, 'ex_box_jump_lat', 4.4, [
     at(STANDING(zb), 0, true), at(DIPPED(zb), 0.37, true), at(SWING(zb), 0.48), at(PUSH(zb), 0.6), at(air, 0.82), at(LANDED(zb, xb, top), 1.05, true), at(LANDED(zb, xb, top), 1.45, true),
     at(STANDING(zb, xb, top), 1.9, true), at(down, 2.6, true), at(STANDING(zb, 0.02), 3.3, true), at(STANDING(zb), 3.8, true),

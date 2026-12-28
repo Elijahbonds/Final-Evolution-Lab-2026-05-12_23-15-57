@@ -115,13 +115,13 @@ export const SWING = (z: number, y = 0): Pose => ({ bones: { Hips: [21, 0, 0], S
 export const PUSH = (z: number, y = 0): Pose => ({ bones: { Hips: [10, 0, 0], Spine: [2, 0, 0], LeftFoot: [12, 0, 0], RightFoot: [12, 0, 0] }, feet: both(0.13, ANKLE + 0.06 + y, z), kneePoles: bothDir(0.15, 0, 1), hands: { Left: [-0.24, 1.22 + y, z + 0.44], Right: [0.24, 1.22 + y, z + 0.44] }, poles: bothDir(0.6, -0.4, -0.3), hipsY: 0.0 + y, hipsZ: z + 0.02 });
 export const FLIGHT = (z: number, y: number, x = 0): Pose => ({ bones: { Hips: [4, 0, 0], Spine: [0, 0, 0], ...legs(-30, 50), LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, hands: { Left: [x - 0.22, 1.60 + y, z + 0.30], Right: [x + 0.22, 1.60 + y, z + 0.30] }, poles: bothDir(0.9, 0.1, -0.3), hipsY: y, hipsX: x, hipsZ: z });
 /** Walking back from (x, z) to the start in short steps (the loop closes standing where it began). */
-export function walkBack(z0: number, t0: number, step = 0.4, dt = 0.45, x0 = 0): ExKey[] {
+export function walkBack(z0: number, t0: number, step = 0.4, dt = 0.45, x0 = 0, soft = 0): ExKey[] {   // soft: how far the hips drop at the wide of a stride (the back knee snapped straight and bent again in a frame)
   const keys: ExKey[] = [];
   const n = Math.max(1, Math.ceil(Math.hypot(z0, x0) / step));
   for (let i = 1; i <= n; i++) {
     const f = 1 - i / n, fPrev = 1 - (i - 1) / n;
-    keys.push(at(STANDING(z0 * f, x0 * f, 0, z0 * f, z0 * fPrev), t0 + (i - 0.5) * dt));
-    keys.push(at(STANDING(z0 * f, x0 * f), t0 + i * dt, i === n));
+    keys.push(at({ ...STANDING(z0 * f, x0 * f, 0, z0 * f, z0 * fPrev), hipsY: -soft }, t0 + (i - 0.5) * dt));
+    keys.push(at({ ...STANDING(z0 * f, x0 * f), hipsY: i === n ? 0 : -soft }, t0 + i * dt, i === n));
   }
   return keys;
 }
@@ -146,7 +146,7 @@ function broadJumpStick(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const d = 0.95;
   return run(scene, sk, 'ex_broad_jump_stick', 5.0, [
     at(STANDING(0), 0, true), at(DIPPED(0), 0.42, true), at(SWING(0), 0.53), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.45, 0.20), 0.84), at(LANDED(d), 1.1, true), at(LANDED(d), 1.9, true), at(STANDING(d), 2.3, true),
-    ...walkBack(d, 2.3),
+    ...walkBack(d, 2.3, 0.4, 0.45, 0, 0.05),
   ]);
 }
 
@@ -171,7 +171,7 @@ function oneLegStand(s: Side, x: number, z: number): Pose {
 }
 function oneLegAir(s: Side, x: number, z: number): Pose {
   const o = other(s);
-  return { bones: { Hips: [8, 0, 0], Spine: [2, 0, 0], [`${s}UpLeg`]: [-10, 0, 0], [`${s}Leg`]: [20, 0, 0], [`${s}Foot`]: [14, 0, 0], [`${o}UpLeg`]: [-40, 0, 0], [`${o}Leg`]: [80, 0, 0], [`${o}Foot`]: [20, 0, 0] } as Record<string, Deg3>, rel: ONE_LEG_ARMS, poles: bothDir(0.6, -0.4, -0.4), hipsY: 0.12, hipsX: x, hipsZ: z };
+  return { bones: { Hips: [8, 0, 0], Spine: [2, 0, 0], [`${s}UpLeg`]: [-10, 0, 0], [`${s}Leg`]: [20, 0, 0], [`${s}Foot`]: [14, 0, 0], [`${o}UpLeg`]: [-40, 0, 0], [`${o}Leg`]: [80, 0, 0], [`${o}Foot`]: [20, 0, 0] } as Record<string, Deg3>, feet: { [s]: [x + sx(s, 0.09), 0.25, z - 0.06] } as Pair, kneePoles: { [s]: [sx(s, 0.1), 0, 1] } as Pair, rel: ONE_LEG_ARMS, poles: bothDir(0.6, -0.4, -0.4), hipsY: 0.12, hipsX: x, hipsZ: z };
 }
 /** ex_sl_hop_stick — on the right leg: dip, hop forward, land on the same leg and hold the stick; step back. */
 function slHopStick(scene: Scene, sk: Skeleton): AnimationGroup | null {
@@ -186,8 +186,9 @@ function lateralHopStick(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const d = 0.40;
   return run(scene, sk, 'ex_lateral_hop_stick', 4.0, [
     at(oneLegStand('Right', 0, 0.04), 0, true), at(oneLegLand('Right', 0, 0.04, 0), 0.4, true), at(oneLegPush('Right', 0, 0.04), 0.52), at(oneLegAir('Right', d / 2, 0.04), 0.68), at(oneLegLand('Right', d, 0.04, 1), 0.9, true), at(oneLegLand('Right', d, 0.04, 1), 1.6, true),
-    at(STANDING(0.04, d), 1.95, true), at(oneLegStand('Left', d - 0.02, 0.04), 2.2, true), at(oneLegLand('Left', d - 0.02, 0.04, 0), 2.45, true), at(oneLegPush('Left', d - 0.02, 0.04), 2.56), at(oneLegAir('Left', d / 2, 0.04), 2.72), at(oneLegLand('Left', 0.02, 0.04, 1), 2.95, true), at(oneLegLand('Left', 0.02, 0.04, 1), 3.4, true),
-    at(oneLegStand('Left', 0.02, 0.04), 3.65, true), at(STANDING(0.04), 3.85, true),
+    at(STANDING(0.04, d), 1.95, true), at(oneLegStand('Left', d - 0.02, 0.04), 2.17, true), at(oneLegLand('Left', d - 0.02, 0.04, 0), 2.47, true), at(oneLegPush('Left', d - 0.02, 0.04), 2.58), at(oneLegAir('Left', d / 2, 0.04), 2.72), at(oneLegLand('Left', 0.02, 0.04, 1), 2.95, true), at(oneLegLand('Left', 0.02, 0.04, 1), 3.4, true),
+    // (the free foot is keyed where the bent leg holds it, so it comes DOWN beside the other: taken only from the key after, the knee snapped there in a frame)
+    at({ ...oneLegStand('Left', 0.02, 0.04), feet: { Left: [-0.07, ANKLE, 0.04], Right: [0.11, 0.26, -0.08] }, kneePoles: bothDir(0.1, 0, 1) }, 3.65, true), at(STANDING(0.04), 3.85, true),
   ]);
 }
 /** ex_drop_landing — standing on a low box (demo.ts PROP_SHAPES stepbox), step off forward (not a jump), land on both feet

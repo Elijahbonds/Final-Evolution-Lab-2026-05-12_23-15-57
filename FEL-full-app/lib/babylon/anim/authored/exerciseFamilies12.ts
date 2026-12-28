@@ -6,7 +6,7 @@
 // exercise.test.ts.
 import { Quaternion, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, LOW_PLANK, PLANK_ANKLE, STAND, HANG_POLES, HIGH_PLANK, both, bothDir, lie, loop, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { mix, ANKLE, TOE_ANKLE, LOW_PLANK, PLANK_ANKLE, STAND, HANG_POLES, HIGH_PLANK, both, bothDir, lie, loop, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
 import { buildPoseClip, type PoseKey } from '../poseClip';
 import { BEHIND_V2, BETWEEN_V2, CROSSOVER_V2, STANCE_FEET, carryStanceAtBind, handleV2Keys, mirrorKey, type V2Key } from './basketball';
 import { run, at, other, plainMids, sx, stride, BEAR, SIDE_PLANK } from './exerciseBody';
@@ -52,8 +52,8 @@ const broadJumpDouble: Builder = (scene, sk) => {
   const d = 0.60;
   return run(scene, sk, 'ex_broad_jump_double', 5.8, [
     at(STANDING(0), 0, true), at(DIPPED(0), 0.42, true), at(SWING(0), 0.53), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.5, 0.16), 0.8), at(LANDED(d), 0.98),
-    at(DIPPED(d), 1.26), at(SWING(d), 1.37), at(PUSH(d + 0.06), 1.48), at(FLIGHT(d * 1.5, 0.16), 1.64), at(LANDED(2 * d), 1.84, true), at(LANDED(2 * d), 2.74, true), at({ ...STANDING(2 * d), feet: LANDED(2 * d).feet }, 3.14, true),
-    ...walkBack(2 * d, 3.14),
+    at({ ...mix(LANDED(d), DIPPED(d), 0.5), rel: undefined, hands: { Left: [-0.28, 0.66, d - 0.02], Right: [0.28, 0.66, d - 0.02] }, poles: bothDir(0.4, 0.1, -0.9) }, 1.13), at(DIPPED(d), 1.27), at(SWING(d), 1.375), at(PUSH(d + 0.06), 1.48), at(FLIGHT(d * 1.5, 0.16), 1.64), at(LANDED(2 * d), 1.84, true), at(LANDED(2 * d), 2.74, true), at({ ...STANDING(2 * d), feet: LANDED(2 * d).feet }, 3.14, true),
+    ...walkBack(2 * d, 3.14, 0.4, 0.45, 0, 0.05).map((k, i) => (i ? k : { ...k, feet: { Left: k.feet!.Left, Right: LANDED(2 * d).feet!.Right } })),   // (the foot that has not stepped yet stays on its spot)
   ]);
 };
 

@@ -238,7 +238,7 @@ export function buildExMountainClimber(scene: Scene, sk: Skeleton): AnimationGro
   const drive = (side: 'Left' | 'Right'): Omit<ExKey, 't'> => {
     const other = side === 'Left' ? 'Right' : 'Left';
     // the driving foot under the chest, off the floor, the knee pointing forward at the elbows; the other stays planted
-    return { ...HIGH_PLANK, bones: { ...HIGH_PLANK.bones, Hips: [66, 0, 0], [`${side}Foot`]: [-24, 0, 0] }, feet: { [other]: HIGH_PLANK.feet![other], [side]: [side === 'Left' ? -0.12 : 0.12, 0.36, -0.16] } as Pair, kneePoles: { [other]: [0, -1, 0.1], [side]: [0, -0.5, 1] } as Pair, hipsY: -0.49 };
+    return { ...HIGH_PLANK, bones: { ...HIGH_PLANK.bones, Hips: [66, 0, 0], [`${other}Foot`]: [14, 0, 0], [`${side}Foot`]: [-24, 0, 0] }, feet: { [other]: HIGH_PLANK.feet![other], [side]: [side === 'Left' ? -0.12 : 0.12, 0.36, -0.16] } as Pair, kneePoles: { [other]: [0, -1, 0.1], [side]: [0, -0.5, 1] } as Pair, hipsY: -0.49 };
   };
   const L = drive('Left'), R = drive('Right');
   // CLIP-FIX (2026-12-27, class B2): the driving knee's pole went from straight down (the plank) to forward and UP in one step at

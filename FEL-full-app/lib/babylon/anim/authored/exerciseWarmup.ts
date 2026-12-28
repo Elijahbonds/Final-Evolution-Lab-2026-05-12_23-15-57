@@ -313,20 +313,20 @@ const squatReach: Builder = (scene, sk) => {
  *  the hand comes back down, the foot steps back to the plank; then the other side. The stepping foot is LIFTED between its two
  *  places (0.30 m up at the half-way key), never slid along the floor. */
 const worldsGreatest: Builder = (scene, sk) => {
-  const lunge = POSITIONS.spider[0];                                    // the left foot up outside the left hand
+  const lunge: Pose = { ...POSITIONS.spider[0], hipsY: -0.50 };                                    // the left foot up outside the left hand
   const backFoot = lunge.feet!.Right!, hands = lunge.hands!;
   const plank: Pose = { bones: { Hips: [68, 0, 0], Spine: [0, 0, 0], Neck: [-30, 0, 0], LeftFoot: [10, 0, 0], RightFoot: [10, 0, 0] }, feet: { Left: [-backFoot[0], backFoot[1], backFoot[2]], Right: backFoot }, kneePoles: bothDir(0, -1, 0.1), hands, poles: lunge.poles, hipsY: -0.56 };
   const side = (m: (p: Pose) => Pose, t0: number): ExKey[] => {
     const front = lunge.feet!.Left!;
-    const step: Pose = { ...mix(plank, lunge, 0.5), feet: { Right: backFoot, Left: [front[0] * 0.8, 0.30, (front[2] + plank.feet!.Left![2]) / 2] }, kneePoles: lunge.kneePoles };
+    const step: Pose = { ...mix(plank, lunge, 0.5), feet: { Right: backFoot, Left: [front[0] * 0.8, 0.30, (front[2] + plank.feet!.Left![2]) / 2] }, kneePoles: lunge.kneePoles, hipsY: (lunge.hipsY ?? 0) + 0.18 };
     const open = (u: number): Pose => ({
       ...lunge, bones: { ...lunge.bones, Spine: [6, WGS_TURN * 0.55 * u, 0], Spine1: [0, WGS_TURN * 0.45 * u, 0], Neck: [-30 + 20 * u, WGS_TURN * 0.4 * u, 0] },
       hands: { Right: hands.Right, Left: [hands.Left![0] - 0.34 * Math.sin(Math.PI * u * 0.5) - 0.10 * Math.sin(Math.PI * u), hands.Left![1] + 1.10 * u * u + 0.20 * Math.sin(Math.PI * u), hands.Left![2] - 0.14 * u] },
       poles: { Right: lunge.poles!.Right, Left: [-1, 0.2, -0.2] },
     });
     // the foot is set down from straight above its place, and leaves it straight up (clear of the planter's band before it travels)
-    const over: Pose = { ...lunge, feet: { Right: backFoot, Left: [front[0], 0.22, front[2] - 0.03] }, hipsY: (lunge.hipsY ?? 0) + 0.04 };
-    const carry: Pose = { ...over, feet: { Right: backFoot, Left: [front[0] * 0.95, 0.28, front[2] - 0.30] } };   // (between the two the leg's arc dipped to the band's edge)
+    const over: Pose = { ...lunge, feet: { Right: backFoot, Left: [front[0], 0.22, front[2] - 0.03] }, hipsY: (lunge.hipsY ?? 0) + 0.18 };   // (the hips give the foot its room: at +0.04 the thigh folded 46 degrees past what a hip does)
+    const carry: Pose = { ...over, feet: { Right: backFoot, Left: [front[0] * 0.95, 0.28, front[2] - 0.30] }, hipsY: (lunge.hipsY ?? 0) + 0.24 };   // (between the two the leg's arc dipped to the band's edge)
     return [at(plank, t0, true), at(step, t0 + 0.4), at(carry, t0 + 0.54), at(over, t0 + 0.66), at(lunge, t0 + 0.8, true), at(lunge, t0 + 1.2, true), at(open(0.5), t0 + 1.7), at(open(1), t0 + 2.2, true), at(open(1), t0 + 3.0, true), at(open(0.5), t0 + 3.45),
       at(lunge, t0 + 3.9, true), at(over, t0 + 4.04), at(carry, t0 + 4.16), at(step, t0 + 4.3)].map((k) => ({ ...m(k), t: k.t, ...(k.hold ? { hold: true } : {}) }));
   };
