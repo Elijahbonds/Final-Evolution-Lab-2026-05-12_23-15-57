@@ -5,9 +5,8 @@ The owner: "Better lock on mechanics", "Better swarm of enemies mechanics". Adve
 `docs/OWNER-DECISIONS.md`.
 
 ## Hand-in 2, 2026-12-28 (late): every switch filmed, balanced and measured; which to turn on
-CI: `72503357` (the repairs) and `0dffcb3e` (the crowd as hard as today) are green. `c735cd55` (the merge) was cancelled by the job's 75 minute
-limit: the runner needed 66 minutes to reach the type check. The commit this note is in: read its check. Here: type-check, lint, the Adventure's
-and the feel panel's tests green on it; the full unit tests and the 237 headless suites that need no database were green on `72503357`.
+CI: **green at `bdb18929`** (type-check, lint, unit tests, headless suites, build): take this sha, it holds hand-in 1 as well, and all new behaviour
+is at 0. `c735cd55` was cancelled by the job's 75 minute limit (the runner took 66 minutes to reach the type check), not by the code.
 Films: `docs/handoff/lock-swarm-film/` 1 to 5 (game characters only; the yard's enemies are its stand-in bodies).
 
 **What a player notices with the switches on.** The lock takes the enemy you push the stick at, goes on to the next after a knock-out (to one you
