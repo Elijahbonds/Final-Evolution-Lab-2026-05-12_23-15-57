@@ -46,9 +46,9 @@ export const BASEBALL_CLIP_FOR: Readonly<Record<BaseballAnimState, { clip: strin
   // BASEBALL-FEEL (2026-10-23, PM): a fielder's throw is the side-arm, not the pitcher's over-the-top delivery.
   throw:         { clip: 'baseball_pitch_side', loop: false, fadeSec: 0.07 },
   run:           { clip: 'baseball_homer_trot', loop: true, fadeSec: 0.12 },
-  slide:         { clip: 'jump_land', loop: false, fadeSec: 0.05 },
+  slide:         { clip: 'freerun_slide', loop: true, fadeSec: 0.08 },   // ANIM-WIRING: down on the slide (it was the jump's landing, stood up)
   celebrate:     { clip: 'jump_up', loop: false, fadeSec: 0.12 },
-  dejected:      { clip: 'idle_stand', loop: false, fadeSec: 0.2 },
+  dejected:      { clip: 'party_slump', loop: false, fadeSec: 0.2 },   // ANIM-WIRING: the head drops (it was the standing idle, played once)
 };
 
 export function chooseBaseballClip(i: BaseballAnimInput): { state: BaseballAnimState; clip: string; loop: boolean; fadeSec: number; speedRatio: number } {

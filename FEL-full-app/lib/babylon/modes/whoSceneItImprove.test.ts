@@ -3,6 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { isResolvable } from '../anim/clipRegistry';
+import { scopeAllows, scopeForMode } from '../anim/clipScope';
 import { DPAD, replayWhoSceneIt } from './WhoSceneItMode';
 
 const ROOT = path.join(__dirname, '../../..');
@@ -34,5 +36,14 @@ describe('Spot the Scene IMPROVE wiring', () => {
     expect(c).toMatch(/cast\?\.perform\(/);
     expect(c).not.toMatch(/setTimeout\(/);
     expect(c).not.toMatch(/setTarget\(new Vector3/);
+  });
+  it('ANIM-WIRING: thinking, right, wrong, out of time, won and lost are the quiz suite\'s own clips, in this mode\'s scope', () => {
+    const c = code(mode);
+    for (const clip of ['party_think', 'party_yes', 'party_facepalm', 'party_shrug', 'party_win_in', 'party_win', 'party_slump']) {
+      expect(c, clip).toContain(`'${clip}'`);
+      expect(isResolvable(clip), clip).toBe(true);
+      expect(scopeAllows(scopeForMode('who-scene-it'), clip), clip).toBe(true);
+    }
+    expect(c).not.toMatch(/karateHitReact/);
   });
 });

@@ -86,6 +86,9 @@ export interface FootballPostureInput {
   trucking: boolean;
   downed: boolean;
   celebrating: boolean;
+  /** ANIM-WIRING (2026-12-28): the slide and the ramp's air wear the freerunner's windows under their clips. */
+  sliding?: boolean;
+  airborne?: boolean;
 }
 export const FOOTBALL_INPUT_IDLE: FootballPostureInput = { presnap: true, speed01: 0, move: null, trucking: false, downed: false, celebrating: false };
 export function footballWindow(i: FootballPostureInput): RunWindow {
@@ -93,6 +96,8 @@ export function footballWindow(i: FootballPostureInput): RunWindow {
   if (i.celebrating) return 'celebrate';
   if (i.presnap) return 'set';
   if (i.move) return i.move;
+  if (i.airborne) return 'air';
+  if (i.sliding) return 'slide';
   if (i.trucking) return 'truck';
   return i.speed01 > 0.15 ? 'carry' : 'idle';
 }

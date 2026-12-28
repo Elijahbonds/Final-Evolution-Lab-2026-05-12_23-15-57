@@ -498,6 +498,12 @@ yet.
   `FootPlanting.replant.test.ts`; 6 degrees with the clean-4 release off). 0 = a replant ends the release at once, exactly as before.
   Feel-check: Showdown or Karate, walk and strafe in guard; watch the knees.
 
+- Same group (`anim/CharacterAnimator.ts`, lane/anim-wiring, 2026-12-28), **NEW (on / off, no tuned number)**: `anim.fadeKeepAll` 1. A
+  body that changes its mind while it is still blending (a play inside an earlier play's crossfade) fades every move in the blend
+  together, and a loop asked for again carries on from where it is. Before, one of them vanished in a frame and the body jumped toward a
+  stale pose (`CharacterAnimator.fadeKeep.test.ts`; filmed: a false start stood both crouched sprinters upright). 0 = the old behaviour.
+  Feel-check: any mode; the sprint's false start shows it best.
+
 - Same group (`anim/CharacterAnimator.ts`, lane/gameplay-clean-5), **NEW (on / off, no tuned number)**: `anim.fadeHoldEnded` 1. A
   one-shot move (a strike, a hit react) that reaches its last frame while it is still blending out is held on that frame until the
   blend ends. Before, it stopped mid-blend, the weight it still had was gone in one frame, and the body jumped toward a stale pose:

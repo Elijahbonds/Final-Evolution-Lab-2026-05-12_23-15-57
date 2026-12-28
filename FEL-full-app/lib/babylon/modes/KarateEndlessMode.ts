@@ -171,6 +171,7 @@ const STANCE = SPORT_CLIP.karateStance;
 // knockdown cut to 0.08 s by the per-frame stance, guard steps on the spot). KARATE-NEO-COOP: the agents are owned by
 // a BeatOwner each (stance / guard step / wind-up loops, strike / knockdown beats) — MobSteering never plays a clip here.
 const IDLE_CLIP = 'karate_idle_stance';
+const SHOVED_STEP_MPS = 1.0;   // ANIM-WIRING (new, visual only): moved faster than this, a standing agent steps
 const AGENT_STEP = SPORT_CLIP.combatStep;          // the chase: guard up, a fighter's step (was the shared jog)
 const AGENT_WINDUP = SPORT_CLIP.karateWindup;      // the telegraph: rear fist chambered, weight back (a HOLD)
 const AGENT_FLOOR = 'karate_floor_hold';
@@ -242,7 +243,7 @@ const SHOP_SEC = 5;                            // the between-wave window; B fig
 const PICKUP_STYLE: Record<DropKind, { hex: string }> = { shard: { hex: '#FFC53D' }, chi: { hex: '#22d3ee' }, health: { hex: '#7CFFB2' } };
 
 interface Enemy {
-  mob: Mob; anim: BeatOwner; brain: EnemyBrain; hp: number; maxHp: number; /** launched: helpless and takes more until this timestamp */ airUntil: number;
+  mob: Mob; anim: BeatOwner; /** ANIM-WIRING: where it was last frame and how fast it is being moved; `stepping` = the guard step is that move's */ at?: { x: number; z: number; v: number }; stepping?: boolean; brain: EnemyBrain; hp: number; maxHp: number; /** launched: helpless and takes more until this timestamp */ airUntil: number;
   /** The floating health bar over this body (2026-09-14). Null until the first hit — a full bar on an
    *  untouched mook is eight bars of clutter the player has not earned any information from yet. */ bar: Mesh | null;
   /** capped out of a strike: circling until this game-clock time (0 = not orbiting) */ orbitUntil: number; orbitDir: 1 | -1;
@@ -641,6 +642,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     const base = STEERING_PRESETS[archetype];
     const preset = { ...base, maxSpeed: base.maxSpeed * hordeSpeed };
     // ONE owner of this body's clips: the steering reports (idle / move / down), the owner shows it.
+    applyInertialBlend(char.animator, 'measured');   // ANIM-WIRING (2026-12-28): the opponent's clip changes blend as the hero's do (same switch); on the linear blend a guard to a guard step turned a forearm about 100 degrees in one frame
     const anim = new BeatOwner(char.animator);
     char.animator.setTimeScale(focus.worldScale);   // MATRIX: a body spawned inside Focus arrives on the room's clock
     const mob = new Mob(char, preset, (st) => {
@@ -1584,6 +1586,15 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     // every frame, a second O(n²) pass at a different spacing (0.9 vs BODY_SPACING 0.82) that the two fought over. What
     // the old pass did that the pool's does not — keep a pushed body inside the arena — is the clamp below.
     for (const e of enemies) if (!e.carried) clampDisc(e.mob.char.root.position);
+    // ANIM-WIRING (2026-12-28): a body the game moves STEPS. Shoved, or pushed out of a neighbour, an agent slid up to 0.8 m in its standing
+    // guard (measured); it takes the guard step while it covers ground, backwards when it gives it, and is back in the guard when it stops.
+    if (dt > 1e-4) for (const e of enemies) {
+      const p = e.mob.char.root.position, vx = (p.x - (e.at?.x ?? p.x)) / dt, vz = (p.z - (e.at?.z ?? p.z)) / dt, yaw = e.mob.char.root.rotation.y;
+      (e.at ??= { x: 0, z: 0, v: 0 }).x = p.x; e.at.z = p.z; const v = Math.hypot(vx, vz); e.at.v += ((v < 15 ? v : 0) - e.at.v) * 0.3;
+      if (e.anim.baseLoop === STANCE && e.at.v > SHOVED_STEP_MPS) { e.anim.loop(AGENT_STEP, { fadeSec: 0.1, speedRatio: vx * Math.sin(yaw) + vz * Math.cos(yaw) < 0 ? -1 : 1 }); e.stepping = true; }
+      else if (e.stepping && (e.anim.baseLoop !== AGENT_STEP || e.mob.state === 'pursuing' || e.orbitUntil > 0)) e.stepping = false;
+      else if (e.stepping && e.at.v < SHOVED_STEP_MPS * 0.4) { e.stepping = false; e.anim.loop(STANCE, { fadeSec: 0.2 }); }
+    }
     // THE-HUNDRED: a stagger that ran out puts the body straight back on the chase
     for (const e of enemies) if (e.stunUntil > 0 && !e.carried && gameSec >= e.stunUntil) { e.stunUntil = 0; e.mob.resume(); }
     for (const e of enemies) {
@@ -2037,6 +2048,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       ctx.groundLock?.track(partner.root, partner.skeleton);
       meTree = new CombatAnimTree(player.animator);
       applyInertialBlend(player.animator, 'measured');   // SWITCH-ON: on by default here (anim.inertialModesOn; 0 = linear, as before)   // GAMEPLAY-CLEAN P2 #2: AF-1 inertial transitions behind anim.inertial (default off: linear, unchanged)
+      applyInertialBlend(partner.animator, 'measured');   // ANIM-WIRING: and the partner's
       partnerTree = new CombatAnimTree(partner.animator);
       // G5: the hero and the ally carry the chest / shoulders / head; the aim is the nearest agent's chest (the ring's
       // objective), the eyes go with it. No horde body gets a layer — see the header.

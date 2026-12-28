@@ -24,7 +24,7 @@ import { moveFadeSec } from '../core/HandleSystem';   // F4: one turbo crossover
 import { MOVE_LEGS_BEAT, type MoveLegs } from './moveLegs';   // H2: the legs keep running under a handle move
 import { feel } from '../../feel-panel/feel';   // AF-11: the anim.holdLast knob (default off); hoops-p04: the plant lock's release fade
 import { protectClip, protectDribbles, restTempoFor } from './RestDribble';   // lane/h3-handler (#312 port): the dribble at rest
-import { transitionFor, transitionRuleOn } from './hoopsTransitions';   // hoops-p04: one blend + minimum-hold rule for every clip change
+import { setsOff, transitionFor, transitionRuleOn } from './hoopsTransitions';   // hoops-p04: one blend + minimum-hold rule for every clip change
 import { BACKPEDAL_REVERSED_TRAVEL_DEG, type HipSteer } from './hipSteer';   // hoops-p05: the pelvis turns toward the travel
 
 // ── Blend tree ─────────────────────────────────────────────────────────────
@@ -585,7 +585,7 @@ export class BasketballAnimTree {
     // hoops-p04: THE RULE (anim/hoopsTransitions) — the fade floor and the minimum hold for this pair; off, the release's dwell exactly
     const tr = transitionFor(this.current, c.state, c.loop, c.fadeSec);
     const holdSec = transitionRuleOn() ? tr.holdSec : c.loop && this.sameGroup(this.current, c.state) ? BasketballAnimTree.DWELL_SEC : 0;
-    if (c.state !== this.current && c.loop && holdSec > 0 && now - this.stateSince < holdSec) return this.current!;   // the dwell
+    if (c.state !== this.current && c.loop && holdSec > 0 && now - this.stateSince < holdSec && !setsOff(this.current, c.state, input.speedMps)) return this.current!;   // the dwell   // ANIM-WIRING: never on a man already on his way
     // (phase 4b) the same loop state in the other hand is its twin: replayed with the state's own fade
     const handChanged = c.state === this.current && c.loop && !!this.strideClip && c.clip !== this.strideClip;
     if (c.state !== this.current || handChanged) {
@@ -779,6 +779,15 @@ export class FootPlant {
     this.release();
     if (this.obs) { this.mesh.getScene().onAfterAnimationsObservable.remove(this.obs); this.obs = null; }
   }
+}
+
+/** ANIM-WIRING (2026-12-28): TAKING THE CHARGE IS A BODY. The held button stopped the defender dead and the ref read him as planted, and he
+ *  stood in the slide's stance: the one posture the driver has to see was not drawn. The set screen's shape (a wide base, the arms in) for as
+ *  long as he is planted; a hand-up, a reach or a stumble in flight keeps the body, and only this hold is let go here. */
+export const CHARGE_SET_CLIP = 'bball_screen_set';
+export function chargeBody(tree: Pick<BasketballAnimTree, 'busy' | 'held' | 'hold' | 'releaseHold'>, planted: boolean): void {
+  if (planted) { if (!tree.busy) tree.hold(CHARGE_SET_CLIP, { fadeSec: 0.14 }); }
+  else if (tree.held === CHARGE_SET_CLIP) tree.releaseHold();
 }
 
 /** DEFENSE-LOOK (2026-09-17): is this body moving AWAY from the man it faces? (planar; a standing body is not retreating) */
