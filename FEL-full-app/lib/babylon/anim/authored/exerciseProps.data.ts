@@ -1,7 +1,7 @@
 // Which prop each loop in exerciseProps.ts needs (LIBRARY-ANATOMY-2, 2026-10-25): data only, so the pure demo table
 // (lib/library/demo.ts DEMO_PROPS) reads it without importing Babylon. The stage draws the prop (demo.ts PROP_SHAPES).
 export const PROPPED_LOOPS = {
-  ex_step_up: 'box', ex_step_up_knee: 'box', ex_step_up_lat: 'boxside', ex_step_down: 'stepbox', ex_step_down_lat: 'stepbox', ex_sl_box_squat: 'boxback',
+  ex_step_up: 'box', ex_step_up_knee: 'box', ex_step_up_lat: 'boxside', ex_step_down: 'lowbox', ex_step_down_lat: 'lowbox', ex_sl_box_squat: 'boxback',
   ex_bulgarian: 'rearbench', ex_bulgarian_bar: 'rearbench', ex_lying_leg_curl: 'legcurl', ex_seated_leg_curl: 'seat', ex_leg_extension: 'seat', ex_leg_extension_one: 'seat',
   ex_seated_calf: 'seat', ex_hip_thrust: 'thrust', ex_hip_thrust_sl: 'thrust', ex_bridge_feetup: 'feetbenchfront',
   ex_pullup: 'pullbar', ex_chinup: 'pullbar', ex_dead_hang: 'pullbar', ex_scap_pullup: 'pullbar', ex_pulldown: 'seat', ex_pulldown_close: 'seat', ex_pulldown_one: 'seat',

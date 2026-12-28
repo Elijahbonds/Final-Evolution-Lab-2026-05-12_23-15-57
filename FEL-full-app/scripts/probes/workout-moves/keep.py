@@ -17,9 +17,9 @@ if len(sys.argv) > 4:
     rows = '\n'.join(f"  ...of([{', '.join(repr(x) for x in v.split(','))}], '{' '.join(c[3:] for c in cs)}')," for v, cs in sorted(by.items()))
     open('lib/babylon/anim/authored/exerciseKeep.ts', 'w').write(f"""// Written by scripts/probes/workout-moves/keep.py (lane/workout-moves): do not edit by hand. The loops that the contact pass (exerciseContact.ts)
 // would make worse than they were on some fault, and the part of it each does without: its feet, its hands or its body are left as authored, and
-// `old` leaves out the whole pass. Everything else takes all of it. A loop comes off when its keys are repaired; the list only shrinks
+// `mid` keeps the straight half-way keys (exerciseBody.ts dense), `old` leaves out all of it. Everything else takes all of it. A loop comes off when its keys are repaired; the list only shrinks
 // (scripts/library-clip-form-tests.ts).
-export type KeepPart = 'feet' | 'hands' | 'body' | 'old';
+export type KeepPart = 'feet' | 'hands' | 'body' | 'mid' | 'old';
 const of = (parts: readonly KeepPart[], names: string) => Object.fromEntries(names.split(' ').map((n) => [`ex_${{n}}`, parts]));
 export const KEEP: Record<string, readonly KeepPart[]> = {{
 {rows}

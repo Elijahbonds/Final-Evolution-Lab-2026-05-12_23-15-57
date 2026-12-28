@@ -7,7 +7,7 @@
 // something gets that thing drawn under it (lib/library/demo.ts PROP_SHAPES, by exerciseProps.data.ts PROPPED_LOOPS), so
 // a step-up steps onto a box and a pull-up hangs from a bar. Positions here are written against those props' sizes.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, LOW_PLANK, PLANK_ANKLE, PLANK_TOP, PLANK_LOW, plank, STAND, HIGH_PLANK, SEATED, SEAT_Y, INCLINE_Y, INCLINED, both, bothDir, loop, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { ANKLE, TOE_ANKLE, LOW_PLANK, PLANK_ANKLE, PLANK_TOP, PLANK_LOW, plank, STAND, HIGH_PLANK, SEATED, SEAT_Y, INCLINE_Y, INCLINED, both, bothDir, loop, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
 import type { ContactOpts } from './exerciseContact';
 import { oneArm, sides } from './exerciseMore';
 import { run, at } from './exerciseBody';
@@ -31,14 +31,20 @@ const CHEST: Pair = { Left: [0.13, -0.24, 0.26], Right: [-0.13, -0.24, 0.26] };
 // DEMOS-FIX (2026-11-10): exported, `arms` added (default: the arms hanging, exactly as before) for the barbell step-up
 export function stepUp(scene: Scene, sk: Skeleton, name: string, drive: boolean, arms: Pose = { rel: HANG_REL, poles: HANG_POLES }): AnimationGroup | null {
   const on = BOX_TOP + ANKLE;
-  const home: Pose = { bones: { ...STAND }, feet: both(0.13, ANKLE, -0.04), kneePoles: bothDir(0.1, 0, 1), ...arms, hipsY: 0 };
+  const home: Pose = { bones: { ...STAND }, feet: both(0.13, ANKLE, -0.04), kneePoles: bothDir(0.1, 0, 1), ...arms, hipsY: -0.02 };
   const foot: Pose = { ...home, bones: { ...STAND, Hips: [10, 0, 0] }, feet: { Left: [-0.13, ANKLE, -0.04], Right: [0.13, on, 0.40] }, hipsY: -0.02, hipsZ: 0.02 };
-  const mid: Pose = { ...home, bones: { ...STAND, Hips: [14, 0, 0] }, feet: { Left: [-0.13, ANKLE + 0.12, 0.10], Right: [0.13, on, 0.40] }, hipsY: 0.20, hipsZ: 0.22 };
-  const top: Pose = drive
-    ? { ...home, bones: { ...STAND, LeftUpLeg: [-84, 0, 0], LeftLeg: [94, 0, 0], LeftFoot: [10, 0, 0] }, feet: { Right: [0.10, on, 0.40] }, hipsY: BOX_TOP, hipsZ: 0.38 }
-    : { ...home, feet: { Left: [-0.13, on, 0.38], Right: [0.13, on, 0.40] }, hipsY: BOX_TOP, hipsZ: 0.38 };
+  // (lane/workout-moves: a foot goes straight up in front of the box before it goes over it, and comes straight down after: its toes went 15 cm through)
+  const up = (s: Side, y: number): V3 => [sx(s, 0.13), y, -0.10];
+  const mid: Pose = { ...home, bones: { ...STAND, Hips: [16, 0, 0] }, feet: { Left: up('Left', 0.36), Right: [0.13, on, 0.40] }, hipsY: 0.20, hipsZ: 0.22 };
+  const top: Pose = { ...home, feet: { Left: [-0.13, on, 0.38], Right: [0.13, on, 0.40] }, hipsY: BOX_TOP, hipsZ: 0.38 };
   const down1: Pose = { ...home, bones: { ...STAND, Hips: [8, 0, 0] }, feet: { Left: [-0.13, ANKLE, -0.04], Right: [0.13, on, 0.40] }, hipsY: -0.02, hipsZ: 0.04 };
-  return run(scene, sk, name, 3.2, [at(home, 0, true), at(foot, 0.5, true), at(mid, 0.9), at(top, 1.3, true), at(top, 1.65, true), at(down1, 2.3, true)], true);
+  // the knee drive: from behind the box, over its edge and up to the hip's height, in steps short enough that `dense` adds no hop of its own
+  const drv = (u: number): Pose => ({ ...home, bones: { ...STAND, Hips: [12 - 12 * u, 0, 0], LeftFoot: [6 * u, 0, 0] }, feet: { Left: [-0.12 + 0.01 * u, on + 0.12 + 0.32 * u, 0.04 + 0.70 * u], Right: [0.13, on, 0.40] }, hipsY: 0.28 + (BOX_TOP - 0.28) * Math.min(1, u * 1.6), hipsZ: 0.28 + 0.10 * Math.min(1, u * 1.6) });
+  const lift: Pose = { ...mix(home, foot, 0.4), feet: { Left: home.feet!.Left, Right: up('Right', 0.38) } };
+  const lower: Pose = { ...mix(top, down1, 0.72), bones: { ...STAND, Hips: [16, 0, 0] }, feet: { Left: up('Left', 0.36), Right: [0.13, on, 0.40] }, hipsY: 0.15, hipsZ: 0.18 };
+  const swing = (t0: number, t1: number, back: boolean): ExKey[] => [0, 1, 2, 3].map((i) => at(drv(back ? 0.76 - i * 0.24 : 0.04 + i * 0.24), t0 + ((t1 - t0) * (back ? i + 1 : i)) / 4));
+  if (drive) return run(scene, sk, name, 4.7, [at(home, 0, true), at(home, 0.15, true), at({ ...mix(home, lift, 0.4), feet: { Left: home.feet!.Left, Right: [0.13, 0.17, -0.07] } }, 0.34), at(lift, 0.5), at(foot, 0.8, true), at(mid, 1.15), ...swing(1.45, 2.05, false), at(drv(1), 2.05, true), at(drv(1), 2.4, true), ...swing(2.55, 2.95, true), at(lower, 3.2), at(down1, 3.55, true), at(lift, 4.1)], true);
+  return run(scene, sk, name, 3.9, [at(home, 0, true), at(home, 0.15, true), at({ ...mix(home, lift, 0.4), feet: { Left: home.feet!.Left, Right: [0.13, 0.17, -0.07] } }, 0.34), at(lift, 0.5), at(foot, 0.8, true), at(mid, 1.15), at(top, 1.6, true), at(top, 1.95, true), at(lower, 2.5), at(down1, 2.85, true), at(lift, 3.35)], true);
 }
 
 /** ex_step_up_lat — the box to the right: the right foot onto it sideways, drive up, the left foot joins; and back down. */
@@ -50,13 +56,16 @@ function stepUpLateral(scene: Scene, sk: Skeleton): AnimationGroup | null {
   return run(scene, sk, 'ex_step_up_lat', 3.0, [at(home, 0, true), at(foot, 0.5, true), at(top, 1.2, true), at(top, 1.5, true), at(foot, 2.3, true)], true);
 }
 
-/** ex_step_down / ex_step_down_lat — standing on the box on the left leg, the right heel lowers to touch the floor in front
- *  (or beside the box) and the left leg drives back up. */
+/** ex_step_down / ex_step_down_lat — standing on a low box (demo.ts PROP_SHAPES lowbox) on the left leg, the right heel lowers to touch the
+ *  floor in front (or beside the box) and the left leg drives back up. (lane/workout-moves: the box was 40 cm, higher than the leg can lower the
+ *  heel from: it stopped 25 cm over the floor and went through the box on its way) */
+export const STEP_TOP = 0.22;
 function stepDown(scene: Scene, sk: Skeleton, name: string, lateral: boolean): AnimationGroup | null {
-  const on = BOX_TOP + ANKLE;
-  const top: Pose = { bones: { ...STAND, RightUpLeg: [lateral ? 0 : -14, 0, lateral ? -12 : 0], RightLeg: [8, 0, 0], RightFoot: [-10, 0, 0] }, feet: { Left: [-0.08, on, 0.0] }, kneePoles: { Left: [0, 0, 1] }, rel: ARMS_FWD, poles: bothDir(0.3, -1, 0), hipsY: BOX_TOP };
-  const low: Pose = { bones: { Hips: [22, 0, 0], Spine: [6, 0, 0], Neck: [-10, 0, 0], LeftFoot: [-22, 0, 0], RightFoot: [-24, 0, 0] }, feet: { Left: [-0.08, on, 0.0], Right: lateral ? [0.42, ANKLE, 0.02] : [0.10, ANKLE, 0.34] }, kneePoles: { Left: [0, 0, 1], Right: [lateral ? 0.4 : 0, 0, 1] }, rel: ARMS_FWD, poles: bothDir(0.3, -1, 0), hipsY: BOX_TOP - 0.26, hipsZ: -0.04 };
-  return run(scene, sk, name, 2.4, [at(top, 0, true), at(low, 0.9, true), at(low, 1.1, true)], true);
+  const on = STEP_TOP + ANKLE, L: V3 = [-0.08, on, 0.0], arms = { rel: ARMS_FWD, poles: bothDir(0.3, -1, 0) }, kneePoles: Pair = { Left: [0, 0, 1], Right: [lateral ? 0.3 : 0, 0, 1] };
+  const top: Pose = { bones: { ...STAND }, feet: { Left: L, Right: lateral ? [0.26, on + 0.05, 0.02] : [0.08, on + 0.05, 0.16] }, kneePoles, ...arms, hipsY: STEP_TOP - 0.02, hipsX: -0.03, hipsZ: -0.01 };
+  const edge: Pose = { bones: { ...STAND, Hips: [12, 0, 0], RightFoot: [-10, 0, 0] }, feet: { Left: L, Right: lateral ? [0.42, on - 0.02, 0.02] : [0.10, on, 0.36] }, kneePoles, ...arms, hipsY: STEP_TOP - 0.12, hipsX: -0.03, hipsZ: -0.05 };
+  const low: Pose = { bones: { Hips: [26, 0, 0], Spine: [6, 0, 0], Neck: [-14, 0, 0], LeftFoot: [-22, 0, 0], RightFoot: [-20, 0, 0] }, feet: { Left: L, Right: lateral ? [0.40, ANKLE, 0.02] : [0.10, ANKLE, 0.32] }, kneePoles, ...arms, hipsY: STEP_TOP - 0.33, hipsX: -0.03, hipsZ: -0.11 };
+  return run(scene, sk, name, 2.8, [at(top, 0, true), at(edge, 0.45), at(low, 1.1, true), at(low, 1.3, true), at(edge, 1.85), at(top, 2.4, true)], true);
 }
 
 /** ex_sl_box_squat — on the left leg in front of a box, the right leg forward off the floor: sit back to the box, stand. */
@@ -85,8 +94,8 @@ function bulgarian(scene: Scene, sk: Skeleton, name: string, bar: boolean): Anim
   const feet: Pair = { Left: [-0.12, ANKLE, 0.30], Right: [0.12, BENCH_TOP + 0.07, -0.60] };
   const arms = bar ? { rel: { Left: [-0.24, 0.02, -0.10] as V3, Right: [0.24, 0.02, -0.10] as V3 }, poles: bothDir(0.3, -1, -0.3) } : { rel: HANG_REL, poles: HANG_POLES };
   const grip: Record<string, Deg3> = bar ? { LeftHand: [0, 0, -85], RightHand: [0, 0, -85] } : {};
-  const top: Pose = { bones: { ...STAND, ...grip, RightFoot: [70, 0, 0] }, feet, kneePoles: { Left: [-0.1, 0, 1], Right: [0, -1, 0.3] }, ...arms, hipsY: -0.08 };
-  const low: Pose = { bones: { ...STAND, ...grip, Spine: [6, 0, 0], RightFoot: [70, 0, 0], LeftFoot: [-16, 0, 0] }, feet, kneePoles: { Left: [-0.1, 0, 1], Right: [0, -1, 0.3] }, ...arms, hipsY: -0.42, hipsZ: -0.02 };
+  const top: Pose = { bones: { ...STAND, ...grip, Hips: [6, 0, 0], RightFoot: [70, 0, 0] }, feet, kneePoles: { Left: [-0.1, 0, 1], Right: [0, -1, 0.3] }, ...arms, hipsY: -0.10 };
+  const low: Pose = { bones: { ...STAND, ...grip, Hips: [12, 0, 0], Spine: [4, 0, 0], RightFoot: [70, 0, 0], LeftFoot: [-16, 0, 0] }, feet, kneePoles: { Left: [-0.1, 0, 1], Right: [0, -1, 0.3] }, ...arms, hipsY: -0.42, hipsZ: -0.02 };
   return run(scene, sk, name, 2.6, [at(top, 0, true), at(low, 1.0, true), at(low, 1.25, true)], true);
 }
 
@@ -145,8 +154,8 @@ function bridgeSl(scene: Scene, sk: Skeleton): AnimationGroup | null {
 /** ex_bridge_feetup — the bridge with the feet on a bench in front. */
 function bridgeFeetUp(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const feet = both(0.14, BENCH_TOP + 0.08, 0.62);
-  const down: Pose = { ...BRIDGE_DOWN, feet, kneePoles: bothDir(0.1, 1, 0.4) };
-  const up: Pose = { ...BRIDGE_UP, bones: { ...BRIDGE_UP.bones, Hips: [-108, 0, 0] }, feet, kneePoles: bothDir(0.1, 1, 0.4), hipsY: -0.50 };
+  const down: Pose = { ...BRIDGE_DOWN, hands: both(0.27, 0.05, 0.0), feet, kneePoles: bothDir(0.1, 1, 0.4) };
+  const up: Pose = { ...BRIDGE_UP, hands: both(0.27, 0.05, 0.0), bones: { ...BRIDGE_UP.bones, Hips: [-126, 0, 0], Neck: [42, 0, 0] }, feet, kneePoles: bothDir(0.1, 1, 0.4), hipsY: -0.50, hipsZ: -0.10 };   // (the shoulders stay on the floor: they rose with the hips)
   return run(scene, sk, 'ex_bridge_feetup', 2.4, [at(down, 0, true), at(up, 0.8, true), at(up, 1.2, true)], true);
 }
 /** ex_slider_curl — the hips held up in a bridge, the heels slide out until the legs are nearly long and pull back in. */

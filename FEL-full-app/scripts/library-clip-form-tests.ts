@@ -22,7 +22,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Logger } from '@babylonjs/core';
-import { FORM_BONES, readForm, type FormBone, type FormBox, type FormReading } from '../lib/babylon/anim/authored/clipForm';
+import { FORM_BONES, readForm, type FormBone, type FormBox, type FormLoop, type FormReading } from '../lib/babylon/anim/authored/clipForm';
 import { KEEP } from '../lib/babylon/anim/authored/exerciseKeep';
 import { DEMO_PROPS, PROP_SHAPES } from '../lib/library/demo';
 import { BODY_LIST, CLIP_NAMES } from './probes/library-audit/rig';
@@ -34,18 +34,29 @@ Logger.LogLevels = Logger.ErrorLogLevel;
 /** The one fixed set of limits (scripts/probes/workout-moves/faults.py has the same): m, s, degrees, m/s. */
 export const LIMIT: Record<FormFault, number> = { footSlide: 0.04, handSlide: 0.03, sink: 0.04, floatSec: 0.25, prop: 0.05, over: 10, flip: 30, jerk: 20, kick: 0.3 };
 const FAULTS = Object.keys(LIMIT) as FormFault[];
-type Worst = Record<FormFault, number>;
+type Worst = Record<FormFault, number> & { range?: [number, number, number] };
 /** a lone spike is a jerk; a quick turn among quick turns is a quick turn */
 const worst = (rs: FormReading[]): Worst => Object.fromEntries(FAULTS.map((k) => [k, Math.max(...rs.map((r) => (k === 'jerk' && r.jerkX <= 2.5 ? 0 : r[k])))])) as Worst;
 const over = (w: Worst) => FAULTS.filter((k) => w[k] > LIMIT[k]);
 
+/** the box the hips, a hand and a foot travel in, m (its diagonal; the longer side's) */
+function rangeOf(o: FormLoop): [number, number, number] {
+  const span = (b: FormBone) => { const k = FORM_BONES.indexOf(b), lo = [9, 9, 9], hi = [-9, -9, -9]; for (let f = 0; f < o.n; f++) for (let a = 0; a < 3; a++) { const v = o.p[(f * FORM_BONES.length + k) * 3 + a]; lo[a] = Math.min(lo[a], v); hi[a] = Math.max(hi[a], v); } return Math.hypot(...hi.map((v, a) => v - lo[a])); };
+  return [span('Hips'), Math.max(span('LeftHand'), span('RightHand')), Math.max(span('LeftFoot'), span('RightFoot'))];
+}
+/** Loops that travel less than half as far as before on purpose (scripts/library-clip-range.json has how far each went on 2026-12-28). */
+const CALMER: Record<string, string> = {
+  ex_shoulder_tap: 'the hand went 15 cm over the shoulder it taps', ex_bear_tap: 'the same', ex_hand_release: 'the hands lift off the floor, they no longer fly out',
+  ex_chinup: 'the hands stay on the bar', ex_sternum_chin: 'the same', ex_pushup_eccentric: 'the feet stay on their spot', ex_bridge_feetup: 'the palms stay on the floor', ex_bridge: 'the same',
+};
+
 async function read(names: readonly string[]): Promise<Record<string, Worst>> {
-  const all: Record<string, FormReading[]> = {};
+  const all: Record<string, FormReading[]> = {}, ranges: Record<string, [number, number, number]> = {};
   for (const b of BODY_LIST) {
     const r = await loadFormRig(b);
-    for (const c of names) { const g = r.rig.build(c); if (!g) continue; (all[c] ??= []).push(readForm(r.body, r.loop(g), DEMO_PROPS[c] ? (PROP_SHAPES[DEMO_PROPS[c]] as readonly FormBox[]) : [])); g.dispose(); }
+    for (const c of names) { const g = r.rig.build(c); if (!g) continue; const o = r.loop(g); if (b === 'male') ranges[c] = rangeOf(o); (all[c] ??= []).push(readForm(r.body, o, DEMO_PROPS[c] ? (PROP_SHAPES[DEMO_PROPS[c]] as readonly FormBox[]) : [])); g.dispose(); }
   }
-  return Object.fromEntries(Object.entries(all).map(([c, r]) => [c, worst(r)]));
+  return Object.fromEntries(Object.entries(all).map(([c, r]) => [c, { ...worst(r), range: ranges[c] }]));
 }
 
 let pass = 0, failed = 0;
@@ -70,7 +81,7 @@ async function main() {
     }
     if (refused.length) { console.log(`not written: these got worse, and the list only shrinks\n  ${refused.join('\n  ')}`); process.exit(1); }
     const src = fs.readFileSync('scripts/library-clip-form-allowlist.ts', 'utf8'), at = src.indexOf('export const KEEP_CEILING');
-    fs.writeFileSync('scripts/library-clip-form-allowlist.ts', `${src.slice(0, at)}export const KEEP_CEILING = ${Object.keys(KEEP).length};\nexport const FORM_CEILING = ${rows.length};\nexport const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {\n${rows.join('\n')}\n};\n`);
+    fs.writeFileSync('scripts/library-clip-form-allowlist.ts', `${src.slice(0, at)}export const KEEP_CEILING = ${Math.min(KEEP_CEILING || 999, Object.keys(KEEP).length)};\nexport const FORM_CEILING = ${rows.length};\nexport const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {\n${rows.join('\n')}\n};\n`);
     console.log(`${rows.length} loops listed`); return;
   }
 
@@ -95,9 +106,27 @@ async function main() {
   }
   ok('the push-ups and the planks are one straight body: no knee or hip bent more than 20 degrees', () => assert.deepStrictEqual(bent, []));
 
+  // (a back pad tipped the wrong way went through the chest of seven incline loops and no limit saw it: a pad is thinner than the prop limit. The hips
+  // and the head of a body that lies on a tilted pad are on one side of it, its upper one or its lower one, never one on each)
+  const through: string[] = [], pads = CLIP_NAMES.filter((c) => DEMO_PROPS[c] && DEMO_PROPS[c] !== 'preacher' /* the arms' pad: the body sits behind it */ && PROP_SHAPES[DEMO_PROPS[c]].some((b) => Math.abs(b.rx ?? 0) > 0.2 && b.h < 0.12));
+  {
+    const r = await loadFormRig('male');
+    for (const c of pads) {
+      const g = r.rig.build(c)!, o = r.loop(g), b = PROP_SHAPES[DEMO_PROPS[c]].find((x) => Math.abs(x.rx ?? 0) > 0.2 && x.h < 0.12)!, a = b.rx!;
+      const side = (f: number, n: FormBone) => { const k = (f * FORM_BONES.length + FORM_BONES.indexOf(n)) * 3; return (o.p[k + 1] - b.y) * Math.cos(a) + (o.p[k + 2] - b.z) * Math.sin(a); };
+      for (let f = 0; f < o.n; f += 5) if (side(f, 'Hips') * side(f, 'Head') < 0 && Math.min(Math.abs(side(f, 'Hips')), Math.abs(side(f, 'Head'))) > 0.03) { through.push(`${c}@${f} hips ${side(f, 'Hips').toFixed(2)} head ${side(f, 'Head').toFixed(2)}`); break; }
+      g.dispose();
+    }
+  }
+  ok(`no body lies through its tilted pad (${pads.length} loops)`, () => assert.deepStrictEqual(through, []));
+
   console.log(`\nevery exercise loop (${CLIP_NAMES.length} loops x ${BODY_LIST.length} bodies)`);
   const worse = CLIP_NAMES.flatMap((c) => (now[c] ? over(now[c]).filter((k) => now[c][k] > (FORM_KNOWN[c]?.[k] ?? 0) + LIMIT[k] * 0.1).map((k) => `${c}: ${k} ${now[c][k].toFixed(3)} (limit ${LIMIT[k]}, listed ${FORM_KNOWN[c]?.[k] ?? 'no'})`) : [`${c}: does not build`]));
   ok('no loop is over a limit its line does not name, or further over than it says', () => { assert.ok(!worse.length, `    ${worse.join('\n    ')}\n  Fix the clip; do not add it to the list.`); });
+  // (a repair froze the pulldown and the bar twist and halved the pogo's hop, and every limit above was content)
+  const was = JSON.parse(fs.readFileSync('scripts/library-clip-range.json', 'utf8')) as Record<string, [number, number, number]>, part_ = ['hips', 'hands', 'feet'];
+  const frozen = CLIP_NAMES.flatMap((c) => (was[c] && now[c]?.range && !CALMER[c] ? was[c].flatMap((w, k) => (w > 0.12 && now[c].range![k] < 0.5 * w ? [`${c}: the ${part_[k]} travel ${now[c].range![k].toFixed(2)} m, they went ${w.toFixed(2)}`] : [])) : []));
+  ok('no repair took the movement out of a loop', () => { assert.ok(!frozen.length, `    ${frozen.join('\n    ')}`); });
   const stale = Object.entries(FORM_KNOWN).flatMap(([c, f]) => (Object.keys(f) as FormFault[]).filter((k) => !now[c] || now[c][k] <= LIMIT[k]).map((k) => `${c}: ${k}`));
   ok('every listed fault is still there (a repaired one comes off: --write)', () => { assert.ok(!stale.length, `    ${stale.join('\n    ')}`); });
   ok(`the lists only shrink: ${Object.keys(FORM_KNOWN).length} loops over a limit, ${Object.keys(KEEP).length} without the whole contact pass`, () => {

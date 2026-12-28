@@ -294,7 +294,9 @@ export function settle(g: AnimationGroup, sk: Skeleton, name: string, keys: read
     if (first < 0) { if (Math.max(...gap) < HANG) frames.forEach((_, f) => settleDown(f, Math.min(...gap))); return; }
     for (let k = 0, run: number[] = []; k <= end; k++) {
       const f = (first + k) % end; if (gap[f] > HOVER && k < end) { run.push(f); continue; }
-      if (run.length >= 5 && Math.max(...run.map((x) => gap[x])) < HANG) for (const x of run) down[x] = gap[x] - 0.004;
+      // (a small hop is a hop: short, and its hips go up and come down again)
+      const hips = run.map((x) => Vector3.Dot(hipsAt[x], U) / unitScale), hop = hips.length && run.length <= 11 ? Math.max(...hips) - Math.max(hips[0], hips[hips.length - 1]) : 0;
+      if (run.length >= 5 && hop < 0.01 && Math.max(...run.map((x) => gap[x])) < HANG) for (const x of run) down[x] = gap[x] - 0.004;
       run = [];
     }
     down[end] = down[0]; eased(down, false).forEach((v, f) => settleDown(f, v));
@@ -380,7 +382,7 @@ export function settle(g: AnimationGroup, sk: Skeleton, name: string, keys: read
       const r = spots[s], a = r[0], z = r[r.length - 1];
       if (r.length > 1 && a.from === 0 && z.to >= frames.length - 2 && Vector3.Distance(a.at, z.at) < 0.04 * m) { const mid = a.at.add(z.at).scale(0.5); a.at = mid.clone(); z.at = mid.clone(); z.head = a.head; z.up = a.up; }
     }
-    const grip = held?.kind === 'bar' ? held : null; let half = 0, midX = 0; const rail = V(0, 0, 0);
+    const grip = held?.kind === 'bar' && !held.loose ? held : null; let half = 0, midX = 0; const rail = V(0, 0, 0);
     if (grip) { frames.forEach((_, f) => { pose(f); half += Vector3.Dot(P[ix.RightHand].subtract(P[ix.LeftHand]), X) / 2; midX += Vector3.Dot(P[ix.RightHand].add(P[ix.LeftHand]), X) / 2; rail.addInPlace(P[ix.RightHand].add(P[ix.LeftHand]).scale(0.5 / frames.length)); }); half = grip.grip ? grip.grip * m : half / frames.length; midX /= frames.length; }
     for (const s of SIDES) {
       const up = ix[`${s}Arm`], fore = ix[`${s}ForeArm`], hand = ix[`${s}Hand`], out = s === 'Left' ? -1 : 1, holds = !!held && (!held.hands || held.hands === s);

@@ -12,7 +12,7 @@ import { BEHIND_V2, BETWEEN_V2, CROSSOVER_V2, STANCE_FEET, carryStanceAtBind, ha
 import { run, at, other, sx, stride, BEAR, SIDE_PLANK } from './exerciseBody';
 import { QUAD_POSE, turn } from './exerciseFloor';
 import { alternating } from './exerciseMore';
-import { DIPPED, FLIGHT, LANDED, PUSH, STANDING, STICK, oneLegLand, runStep, walkBack } from './exerciseSignature';
+import { DIPPED, FLIGHT, LANDED, PUSH, SWING, STANDING, STICK, oneLegLand, runStep, walkBack } from './exerciseSignature';
 
 type Pose = Omit<ExKey, 't'>;
 type Side = 'Left' | 'Right';
@@ -50,10 +50,10 @@ const pikeFeetUp: Builder = (scene, sk) => {
  *  landing (the arms swing back as the knees dip and through again), the last landing stuck for a two-count; walk back. */
 const broadJumpDouble: Builder = (scene, sk) => {
   const d = 0.60;
-  return run(scene, sk, 'ex_broad_jump_double', 5.6, [
-    at(STANDING(0), 0, true), at(DIPPED(0), 0.5, true), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.5, 0.16), 0.8), at(LANDED(d), 0.98),
-    at(DIPPED(d), 1.1), at(PUSH(d + 0.06), 1.24), at(FLIGHT(d * 1.5, 0.16), 1.4), at(LANDED(2 * d), 1.6, true), at(LANDED(2 * d), 2.5, true), at(STANDING(2 * d), 2.9, true),
-    ...walkBack(2 * d, 2.9),
+  return run(scene, sk, 'ex_broad_jump_double', 5.8, [
+    at(STANDING(0), 0, true), at(DIPPED(0), 0.42, true), at(SWING(0), 0.53), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.5, 0.16), 0.8), at(LANDED(d), 0.98),
+    at(DIPPED(d), 1.26), at(SWING(d), 1.37), at(PUSH(d + 0.06), 1.48), at(FLIGHT(d * 1.5, 0.16), 1.64), at(LANDED(2 * d), 1.84, true), at(LANDED(2 * d), 2.74, true), at({ ...STANDING(2 * d), feet: LANDED(2 * d).feet }, 3.14, true),
+    ...walkBack(2 * d, 3.14),
   ]);
 };
 

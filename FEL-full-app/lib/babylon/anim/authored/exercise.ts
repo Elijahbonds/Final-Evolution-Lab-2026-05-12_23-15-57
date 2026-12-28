@@ -81,10 +81,10 @@ export function buildExHinge(scene: Scene, sk: Skeleton): AnimationGroup | null 
 
 /** ex_good_morning — the hinge with the hands behind the head (good morning, hip-hinge drill). */
 export function buildExGoodMorning(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const feet = both(0.14, ANKLE, 0.16);
+  const feet = both(0.14, ANKLE, 0.07);
   const head: Pair = { Left: [0.12, 0.17, -0.10], Right: [-0.12, 0.17, -0.10] };
   const top = { bones: { ...STAND, LeftLeg: [6, 0, 0] as Deg3, RightLeg: [6, 0, 0] as Deg3 }, feet, rel: head, poles: ELBOWS_UP, hipsY: 0 };
-  const bottom = { bones: { Hips: [62, 0, 0] as Deg3, Spine: [6, 0, 0] as Deg3, Spine1: [0, 0, 0] as Deg3, Neck: [-24, 0, 0] as Deg3 }, feet, rel: { Left: [0.12, 0.12, 0.14] as V3, Right: [-0.12, 0.12, 0.14] as V3 }, poles: bothDir(0.8, 0.2, 0.4), hipsY: -0.10 };
+  const bottom = { bones: { Hips: [62, 0, 0] as Deg3, Spine: [6, 0, 0] as Deg3, Spine1: [0, 0, 0] as Deg3, Neck: [-24, 0, 0] as Deg3 }, feet, rel: { Left: [0.12, 0.12, 0.14] as V3, Right: [-0.12, 0.12, 0.14] as V3 }, poles: bothDir(0.8, 0.2, 0.4), hipsY: -0.11, hipsZ: -0.19 };
   return rep(scene, sk, 'ex_good_morning', top, bottom, 1.1, 0.2, 1.0, 0.4);
 }
 
@@ -276,7 +276,7 @@ export function buildExPlank(scene: Scene, sk: Skeleton): AnimationGroup | null 
 /** ex_bridge — on the back, knees bent, feet flat: the hips lift to one line from knees to shoulders and lower. */
 export function buildExBridge(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const feet = both(0.14, ANKLE, 0.50);
-  const arms = both(0.28, 0.05, -0.08);   // (the palms stay where they are, by the hips)
+  const arms = both(0.27, 0.05, 0.0);   // (long on the floor, the palms down by the hips, and they stay there)
   // the shoulders stay on the floor: at the top the torso is pitched PAST horizontal (head lower than the hips), and the neck
   // folds so the head stays down
   const down = { bones: { Hips: [-86, 0, 0] as Deg3, Spine: [0, 0, 0] as Deg3, Neck: [10, 0, 0] as Deg3 }, feet, kneePoles: bothDir(0.1, 1, 0.2), hands: arms, poles: bothDir(0.6, 0.3, 0), hipsY: -0.82 };

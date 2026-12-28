@@ -108,8 +108,11 @@ export const legs = (thigh: number, knee: number): Record<string, Deg3> => ({ Le
 export const LANDED = (z: number, x = 0, y = 0): Pose => ({ bones: { Hips: [24, 0, 0], Spine: [10, 0, 0], Neck: [-12, 0, 0], LeftFoot: [-18, 0, 0], RightFoot: [-18, 0, 0] }, feet: { Left: [x - 0.14, ANKLE + y, z], Right: [x + 0.14, ANKLE + y, z] }, kneePoles: bothDir(0.15, 0, 1), rel: { Left: [0.06, -0.20, 0.32], Right: [-0.06, -0.20, 0.32] }, poles: bothDir(0.3, -1, 0), hipsY: -0.24 + y, hipsX: x, hipsZ: z - 0.12 });
 export const STANDING = (z: number, x = 0, y = 0, lz = z, rz = z): Pose => ({ bones: { ...STAND }, feet: { Left: [x - 0.12, ANKLE + y, lz], Right: [x + 0.12, ANKLE + y, rz] }, kneePoles: bothDir(0.1, 0, 1), hands: { Left: [x - 0.24, 0.84 + y, z], Right: [x + 0.24, 0.84 + y, z] }, poles: HANG_POLES, hipsY: y, hipsX: x, hipsZ: z - 0.06 });
 export const DIPPED = (z: number, y = 0): Pose => ({ bones: { Hips: [26, 0, 0], Spine: [12, 0, 0], Neck: [-14, 0, 0], LeftFoot: [-20, 0, 0], RightFoot: [-20, 0, 0] }, feet: both(0.13, ANKLE + y, z), kneePoles: bothDir(0.15, 0, 1), hands: { Left: [-0.26, 0.62 + y, z - 0.36], Right: [0.26, 0.62 + y, z - 0.36] }, poles: bothDir(0.3, 0.3, -0.9), hipsY: -0.28 + y, hipsZ: z - 0.10 });
+/** Between the dip and the push: the arms come down past the hips and through in front, long, as they swing (lane/workout-moves: straight from
+ *  behind the hips to over the head the hands cut past the shoulders and the elbows folded and turned over in a frame or two). */
+export const SWING = (z: number, y = 0): Pose => ({ bones: { Hips: [21, 0, 0], Spine: [8, 0, 0], Neck: [-9, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: both(0.13, ANKLE + y, z), kneePoles: bothDir(0.15, 0, 1), hands: { Left: [-0.27, 0.70 + y, z + 0.16], Right: [0.27, 0.70 + y, z + 0.16] }, poles: bothDir(0.4, 0.1, -0.9), hipsY: -0.19 + y, hipsZ: z - 0.07 });
 /** The push: the feet still down on their balls, the legs driving long, the arms swinging through (the take-off's last contact). */
-export const PUSH = (z: number, y = 0): Pose => ({ bones: { Hips: [10, 0, 0], Spine: [2, 0, 0], LeftFoot: [12, 0, 0], RightFoot: [12, 0, 0] }, feet: both(0.13, ANKLE + 0.06 + y, z), kneePoles: bothDir(0.15, 0, 1), hands: { Left: [-0.24, 1.30 + y, z + 0.20], Right: [0.24, 1.30 + y, z + 0.20] }, poles: bothDir(0.6, -0.2, -0.5), hipsY: 0.0 + y, hipsZ: z + 0.02 });
+export const PUSH = (z: number, y = 0): Pose => ({ bones: { Hips: [10, 0, 0], Spine: [2, 0, 0], LeftFoot: [12, 0, 0], RightFoot: [12, 0, 0] }, feet: both(0.13, ANKLE + 0.06 + y, z), kneePoles: bothDir(0.15, 0, 1), hands: { Left: [-0.24, 1.22 + y, z + 0.44], Right: [0.24, 1.22 + y, z + 0.44] }, poles: bothDir(0.6, -0.4, -0.3), hipsY: 0.0 + y, hipsZ: z + 0.02 });
 export const FLIGHT = (z: number, y: number, x = 0): Pose => ({ bones: { Hips: [4, 0, 0], Spine: [0, 0, 0], ...legs(-30, 50), LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, hands: { Left: [x - 0.22, 1.60 + y, z + 0.30], Right: [x + 0.22, 1.60 + y, z + 0.30] }, poles: bothDir(0.9, 0.1, -0.3), hipsY: y, hipsX: x, hipsZ: z });
 /** Walking back from (x, z) to the start in short steps (the loop closes standing where it began). */
 export function walkBack(z0: number, t0: number, step = 0.4, dt = 0.45, x0 = 0): ExKey[] {
@@ -126,11 +129,14 @@ export function walkBack(z0: number, t0: number, step = 0.4, dt = 0.45, x0 = 0):
 /** ex_box_jump — a two-foot dip and jump up onto the box in front (demo.ts PROP_SHAPES box), landing soft on top; stand
  *  tall, step back down, one foot then the other. */
 function boxJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const top = 0.40, zb = 0.42;
+  const top = 0.40, zb = 0.42, z0 = -0.14;   // (a shin's length off the box: the knees dipped into it)
   return run(scene, sk, 'ex_box_jump', 4.4, [
-    at(STANDING(0), 0, true), at(DIPPED(0), 0.5, true), at(PUSH(0), 0.66), at(FLIGHT(0.22, 0.40), 0.86), at(LANDED(zb, 0, top), 1.1, true), at(LANDED(zb, 0, top), 1.5, true),
-    at(STANDING(zb, 0, top), 2.0, true), at({ ...STANDING(zb, 0, top), feet: { Left: [-0.12, ANKLE + top, zb], Right: [0.12, ANKLE, 0.0] }, hipsY: top - 0.22, hipsZ: zb - 0.20 }, 2.6, true),
-    at(STANDING(0), 3.3, true),
+    at(STANDING(z0), 0, true), at(DIPPED(z0), 0.42, true), at(SWING(z0), 0.54), at(PUSH(z0), 0.66), at(FLIGHT(0.16, 0.42), 0.86), at(LANDED(zb, 0, top), 1.1, true), at(LANDED(zb, 0, top), 1.5, true),
+    // (steps down backwards, one foot at a time, each straight down behind the box's edge: they went 10 cm through it)
+    at(STANDING(zb, 0, top), 2.0, true), at({ ...STANDING(zb, 0, top), feet: { Left: [-0.12, ANKLE + top, zb], Right: [0.12, ANKLE + top + 0.08, 0.10] }, hipsY: top - 0.08, hipsZ: zb - 0.14 }, 2.3),
+    at({ ...STANDING(zb, 0, top), feet: { Left: [-0.12, ANKLE + top, zb], Right: [0.12, ANKLE, -0.18] }, hipsY: top - 0.36, hipsZ: zb - 0.30 }, 2.75, true),
+    at({ ...STANDING(z0), feet: { Left: [-0.12, ANKLE + top + 0.04, 0.02], Right: [0.12, ANKLE, -0.18] }, hipsY: 0, hipsZ: -0.16 }, 3.1), at({ ...STANDING(z0), feet: { Left: [-0.12, ANKLE + 0.14, -0.14], Right: [0.12, ANKLE, -0.18] }, hipsZ: -0.18 }, 3.35),
+    at({ ...STANDING(z0), feet: { Left: [-0.12, ANKLE, z0], Right: [0.12, ANKLE, -0.18] }, hipsZ: -0.16 }, 3.6, true), at(STANDING(z0), 3.95, true),
   ]);
 }
 
@@ -139,7 +145,7 @@ function boxJump(scene: Scene, sk: Skeleton): AnimationGroup | null {
 function broadJumpStick(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const d = 0.95;
   return run(scene, sk, 'ex_broad_jump_stick', 5.0, [
-    at(STANDING(0), 0, true), at(DIPPED(0), 0.5, true), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.45, 0.20), 0.84), at(LANDED(d), 1.1, true), at(LANDED(d), 1.9, true), at(STANDING(d), 2.3, true),
+    at(STANDING(0), 0, true), at(DIPPED(0), 0.42, true), at(SWING(0), 0.53), at(PUSH(0.06), 0.64), at(FLIGHT(d * 0.45, 0.20), 0.84), at(LANDED(d), 1.1, true), at(LANDED(d), 1.9, true), at(STANDING(d), 2.3, true),
     ...walkBack(d, 2.3),
   ]);
 }

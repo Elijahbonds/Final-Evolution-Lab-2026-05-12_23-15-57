@@ -1,8 +1,33 @@
 # Hand-off: lane/workout-moves (exercise demos), 2026-12-28
 
+## 2026-12-28, third entry: steps, boxes, jumps, the incline bench; the pulldown moves again
+
+**What a player notices.** The incline bench holds the athlete's back (a board used to go through the chest in all seven incline loops). Stepping up, no
+foot goes through the box; the step-down's heel reaches the floor, off a lower box. In every jump the arms swing down and through instead of
+cutting past the shoulders. In a bridge the arms lie long on the floor. Film: `workout-moves-film/3-steps-boxes-benches.jpg`, `4-jumps-calves-floor.jpg`.
+
+**All 942 loops, both bodies, same limits:** any fault 710 -> 382, worse than today on any fault: **0**. Foot slides 435 -> 302, hand slides 230 -> 157, through
+the floor 544 -> 182, floats 82 -> 69, through a prop 56 -> 21, past range 425 -> 193, flips 24 -> 4, jerk 78 -> 31, seam 10 -> 9. Weighted by use 69% -> 26%; in the
+plans 118 of 149 loops -> 55.
+
+**Found by looking, not by the limits, and now each has a check** (`library-clip-form-tests.ts`): the second entry's version (334147a6c) froze the
+**pulldown** and the seated bar twist, almost froze the bar side bend and halved the pogo's hop. "No movement" was on no list of faults. The guard now holds every
+loop's hips, hands and feet to at least half of how far they went before (`library-clip-range.json`; eight loops travel less on purpose, each with
+its reason). **Ship this version, not 334147a6c.** Also new: no body lies through its tilted pad.
+
+**Tuned numbers, from -> to:** step-down box 40 -> 22 cm (a prop of its own, `lowbox`; the drop landing keeps 40) and 2.4 -> 2.8 s; step-up 3.2 -> 3.9 s, with knee drive 3.2 -> 4.7;
+box jump starts 14 cm further from the box; double broad jump 5.6 -> 5.8 s, .24 s more on the ground between the jumps; jumps: the dip .08 s sooner, so the push takes .22 to .24 s;
+box squat 5 cm higher (the hips were in the box); prone bench post 34 -> 14 cm wide (the thighs went through it).
+`exerciseBody.ts` dense: the key half-way between two now swings the hand round the shoulder and turns the elbow half-way; it used to lift the hand 10 cm.
+19 loops keep the old half-way key (`mid`), so `exerciseKeep.ts` went from 219 to 228 loops in the same hour it landed, and does not go up again.
+
+**CI on 334147a6c:** type-check, lint and 36,394 unit tests passed, one failed: `library-demo.lit.test.tsx`, because the demo always handed the stage the
+exercise's equipment (since 2c7d323aa). Repaired here: it does so only with `library.heldGear` on; the test is unchanged. The headless suites and the
+build did not run there. **CI on this entry's commit:** result to follow here.
+
 ## 2026-12-28, second entry: the contact pass repaired; push-ups, planks, squats, hinges, lunges ready to ship
 
-**Ready to merge** once CI is green (the sha is in the lane's log; CI result: see the newest line under "CI" below). It ships on: these are repairs.
+**Superseded by the third entry (do not ship 334147a6c on its own).** It ships on: these are repairs.
 One new switch, `library.heldGear`, ships 0.
 
 **What a player notices.** Push-up hands lie flat on the floor and stay there; the body is one straight line, down for a second and up a little
@@ -50,7 +75,7 @@ down); shoulder tap and bear tap 1.6 -> 2.4 s; staggered push-up 4.4 -> 5.6 s (t
 at 1 the closed hand is tighter than the bar: 11 to 25% of the hand's skin is inside the bar's radius (`grip.ts`); to be judged on the film.
 The good morning's hands still leave the head as the chest folds. That is first in the next batch.
 
-**CI:** pushed; result to follow here.
+**CI:** see the third entry.
 
 ---
 

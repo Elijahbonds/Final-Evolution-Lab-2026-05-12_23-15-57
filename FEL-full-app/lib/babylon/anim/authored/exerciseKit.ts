@@ -111,7 +111,7 @@ export function loop(scene: Scene, sk: Skeleton, name: string, duration: number,
   const filled = closed.map((e) => ({ ...e, bones: Object.fromEntries([...names].map((b) => [b, e.bones?.[b] ?? [0, 0, 0]])) as Record<string, Deg3> }));
   const g = buildPoseClip(scene, sk, name, duration, filled.map(k), { smooth: true, periodic: true });
   if (g && closed.some((e) => e.hipsX || e.hipsZ)) shiftHips(g, sk, closed, duration);
-  if (g && !old) settle(g, sk, name, closed, duration, keep.length ? { ...opts, free: [...(opts.free ?? []), ...keep.filter((x): x is 'feet' | 'hands' | 'body' => x !== 'old')] } : opts);   // CONTACT (lane/workout-moves): what holds the body up holds still
+  if (g && !old) settle(g, sk, name, closed, duration, keep.length ? { ...opts, free: [...(opts.free ?? []), ...keep.filter((x): x is 'feet' | 'hands' | 'body' => x !== 'old' && x !== 'mid')] } : opts);   // CONTACT (lane/workout-moves): what holds the body up holds still
   return g;
 }
 

@@ -5285,7 +5285,7 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   // ── lane/workout-moves (2026-12-28): what the hands hold in an exercise demo ──
   {
     id: 'library.heldGear', label: 'Exercise demo: the bar, dumbbells or kettlebells drawn in the hands (1) / hands closed on nothing, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Library · demo',
-    source: 'lib/babylon/library/heldGear.ts HELD_GEAR_ON',
+    source: 'lib/library/heldGearKnob.ts HELD_GEAR_ON',
     hint: 'With 1, a lift shows what the exercise itself lists: a barbell, two dumbbells, a kettlebell or a cable handle, plain and our own, carried by the closed hands. An exercise that lists none of them draws nothing. The hands close round it either way. Read when an exercise opens.',
   },
   {

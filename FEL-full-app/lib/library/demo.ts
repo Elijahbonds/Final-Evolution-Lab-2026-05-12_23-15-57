@@ -1286,7 +1286,7 @@ export const SIDE_CLIPS: ReadonlySet<string> = new Set(['ex_jefferson_curl', 'ex
 /** What the stage draws under a loop that needs it: a bench seat, a flat bench to lie on, or an incline bench. Bench loops
  *  lying down are framed from the side, like the floor loops. LIBRARY-ANATOMY-2: and the rest of a gym's furniture a loop
  *  stands, sits, lies or hangs on — a box, benches in front and behind, a pull-up bar, a low bar, dip bars, pads, a wall. */
-export type DemoProp = 'seat' | 'bench' | 'incline' | 'box' | 'boxside' | 'stepbox' | 'boxback' | 'rearbench' | 'handbench' | 'feetbench' | 'feetbenchfront' | 'thrust'
+export type DemoProp = 'seat' | 'bench' | 'incline' | 'box' | 'boxside' | 'stepbox' | 'lowbox' | 'boxback' | 'rearbench' | 'handbench' | 'feetbench' | 'feetbenchfront' | 'thrust'
   | 'pullbar' | 'lowbar' | 'dipbars' | 'dipbench' | 'legcurl' | 'proneincline' | 'decline' | 'preacher' | 'wall' | 'calfstep' | 'wallback' | 'rowseat' | 'dowel' | 'cphbench' | 'roller' | 'rollerseat'
   | 'doorpost' | 'doorway' | 'seatwall' | 'rollerthigh' | 'rollerquad' | 'rollerback' | 'rollerlow' | 'rollerit' | 'rollershin' | 'wallhinge' | 'wallhead' | 'lowbarfeet' | 'hyper45' | 'legpress' | 'hackpad' | 'rollerlat' | 'cphlong'
   | 'feetbox' | 'lowstep' | 'rowbench' | 'kneelbench' | 'rails' | 'ramp' | 'lyingpad';
@@ -1298,10 +1298,14 @@ export interface PropBox { w: number; h: number; d: number; x?: number; y: numbe
 export const PROP_SHAPES: Readonly<Record<DemoProp, readonly PropBox[]>> = {
   seat: [{ w: 0.34, h: 0.44, d: 0.42, y: 0.22, z: -0.02 }],
   bench: [{ w: 0.30, h: 0.44, d: 1.30, y: 0.22, z: -0.52 }],
-  incline: [{ w: 0.34, h: 0.44, d: 0.42, y: 0.22, z: 0.02 }, { w: 0.34, h: 0.08, d: 0.95, y: 0.79, z: -0.43, rx: -Math.PI / 4 }],
+  // (lane/workout-moves, flag: the back pad's tilt was the wrong way round, as the leg press's and the prone bench's had been: a board through the chest
+  // of all seven incline loops. Its high end is behind the head)
+  incline: [{ w: 0.34, h: 0.44, d: 0.42, y: 0.22, z: 0.02 }, { w: 0.34, h: 0.08, d: 0.95, y: 0.79, z: -0.43, rx: Math.PI / 4 }],
   box: [{ w: 0.55, h: 0.40, d: 0.45, y: 0.20, z: 0.42 }],
   boxside: [{ w: 0.55, h: 0.40, d: 0.50, x: 0.45, y: 0.20, z: 0.04 }],
   stepbox: [{ w: 0.50, h: 0.40, d: 0.40, y: 0.20, z: 0.0 }],
+  // lane/workout-moves: the low box the step-downs lower their heel from (exerciseProps.ts STEP_TOP)
+  lowbox: [{ w: 0.50, h: 0.22, d: 0.40, y: 0.11, z: 0.0 }],
   boxback: [{ w: 0.45, h: 0.45, d: 0.40, y: 0.225, z: -0.38 }],
   rearbench: [{ w: 0.34, h: 0.44, d: 0.50, y: 0.22, z: -0.74 }],
   handbench: [{ w: 0.95, h: 0.44, d: 0.34, y: 0.22, z: 0.58 }],
@@ -1315,7 +1319,7 @@ export const PROP_SHAPES: Readonly<Record<DemoProp, readonly PropBox[]>> = {
   legcurl: [{ w: 0.30, h: 0.44, d: 1.35, y: 0.22, z: 0.30 }],
   // DEMOS-FIX-2 (flag): the pad's tilt was the wrong way round — it crossed the chest of every loop lying on it (ex_incline_t,
   // the anti-gravity press; the coordinator's sheet review): now its high end is under the head
-  proneincline: [{ w: 0.34, h: 0.50, d: 0.30, y: 0.25, z: -0.28 }, { w: 0.34, h: 0.07, d: 0.90, y: 0.80, z: 0.02, rx: -0.66 }],
+  proneincline: [{ w: 0.14, h: 0.50, d: 0.30, y: 0.25, z: -0.28 }, { w: 0.34, h: 0.07, d: 0.90, y: 0.80, z: 0.02, rx: -0.66 }],
   // LIBRARY-ANATOMY-2: the decline bench as exerciseVariants.ts lies on it (the pad 14° head-down, its top 0.60 at the hips;
   // the roller in front of the ankles at its high end)
   decline: [{ w: 0.30, h: 0.07, d: 1.20, y: 0.458, z: -0.42, rx: 0.25 }, { w: 0.24, h: 0.40, d: 0.24, y: 0.20, z: -0.40 }, { w: 0.06, h: 0.30, d: 0.06, y: 0.15, z: 0.52 }, { w: 0.40, h: 0.08, d: 0.08, y: 0.30, z: 0.51 }],

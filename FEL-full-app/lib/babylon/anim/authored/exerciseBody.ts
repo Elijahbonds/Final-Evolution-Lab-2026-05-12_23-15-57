@@ -8,6 +8,7 @@
 // bound that lands somewhere else carries the hips there and back (exerciseKit hipsX / hipsZ) so a planted foot stays put.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import { ANKLE, TOE_ANKLE, FOREARM_PLANK, PLANK_ANKLE, HIGH_PLANK, STAND, HANG, HANG_POLES, both, bothDir, loop, mix, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { KEEP } from './exerciseKeep';
 import { LIE_BACK, SUPINE, turn } from './exerciseFloor';
 
 type Pose = Omit<ExKey, 't'>;
@@ -18,25 +19,43 @@ export const sx = (s: Side, x: number) => (s === 'Left' ? -x : x);
 
 /** Keys at the given times, each move solved half-way too (a planted foot stays planted between two far-apart keys); a foot
  *  or hand that travels further than a step between two keys is lifted at the half-way key, not slid. */
-export function dense(keys: ExKey[], dur: number): ExKey[] {
+/** about where a key's shoulder is (+x the body's right), from its hips and how far the trunk is pitched: near enough to swing an arm round */
+const shoulderOf = (k: ExKey, s: 'Left' | 'Right'): V3 => {
+  const b = k.bones ?? {}, a = (((b.Hips?.[0] ?? 0) + 0.7 * ((b.Spine?.[0] ?? 0) + (b.Spine1?.[0] ?? 0))) * Math.PI) / 180;
+  return [(s === 'Left' ? -0.175 : 0.175) + (k.hipsX ?? 0), 0.91 + (k.hipsY ?? 0) + 0.49 * Math.cos(a), (k.hipsZ ?? 0) + 0.49 * Math.sin(a)];
+};
+/** The keys with one more half-way between each two. `line`: the half-way hands as they were before the arms swung (exerciseKeep.ts `mid`). */
+export function dense(keys: ExKey[], dur: number, line = false): ExKey[] {
   const out: ExKey[] = [];
   keys.forEach((k, i) => {
     out.push(k);
     const n = keys[i + 1] ?? { ...keys[0], t: dur };
     const m: ExKey = { ...mix(k, n, 0.5), t: (k.t + n.t) / 2 };
-    for (const f of ['feet', 'hands'] as const) {
-      const a = k[f], b = n[f], c = m[f];
-      if (!a || !b || !c) continue;
-      for (const s of ['Left', 'Right'] as const) {
-        const x = a[s], y = b[s], z = c[s];
-        if (x && y && z && Math.hypot(x[0] - y[0], x[2] - y[2]) > 0.18) c[s] = [z[0], Math.max(x[1], y[1]) + (f === 'feet' ? 0.12 : 0.10), z[2]];
-      }
+    for (const s of ['Left', 'Right'] as const) {
+      const lift = (a?: V3, b?: V3, c?: V3, h = 0.12): V3 | undefined => (a && b && c && Math.hypot(a[0] - b[0], a[2] - b[2]) > 0.18 ? [c[0], Math.max(a[1], b[1]) + h, c[2]] : c);
+      if (m.feet?.[s]) m.feet[s] = lift(k.feet?.[s], n.feet?.[s], m.feet[s]);
+      // a hand is lifted only when it walks along the floor. In the air that threw every arm swing up 10 cm between two keys, half a metre in a frame:
+      // there it swings round the shoulder, as far from it as the two keys are; and a key that says where the hand is in the room beside one that says
+      // it from the shoulder is the same swing (half-way, one of the two was simply dropped)
+      if (line) { if (m.hands?.[s]) m.hands[s] = lift(k.hands?.[s], n.hands?.[s], m.hands[s], 0.10); continue; }
+      const A = shoulderOf(k, s), B = shoulderOf(n, s), ka = k.rel?.[s], na = n.rel?.[s], x = ka ? undefined : k.hands?.[s], y = na ? undefined : n.hands?.[s];
+      if (x && y && Math.max(x[1], y[1]) < 0.3) { m.hands![s] = lift(x, y, m.hands![s], 0.10); continue; }
+      if (!(x && y) && !(x && na) && !(ka && y)) continue;
+      const p = x ? x.map((v, i) => v - A[i]) : ka!, q = y ? y.map((v, i) => v - B[i]) : na!, a = Math.hypot(...p), b = Math.hypot(...q), cos = (p[0] * q[0] + p[1] * q[1] + p[2] * q[2]) / (a * b || 1);
+      if (x && y && (cos > 0.94 || cos < -0.86)) continue;   // (a small turn is a straight line, and half a turn has no middle)
+      const M = shoulderOf(m, s), u = p.map((v, i) => v / (a || 1) + q[i] / (b || 1)), l = Math.hypot(...u) || 1;
+      m.hands = { ...m.hands, [s]: u.map((v, i) => M[i] + (v / l) * ((a + b) / 2)) as V3 }; if (m.rel) { m.rel = { ...m.rel }; delete m.rel[s]; }
     }
+    // (and the elbow points half-way between the two keys' ways, not at once the later one's)
+    if (!line && k.poles && n.poles) m.poles = Object.fromEntries((['Left', 'Right'] as const).flatMap((s) => {
+      const a = k.poles![s], b = n.poles![s]; if (!a || !b) return b ?? a ? [[s, b ?? a]] : [];
+      const la = Math.hypot(...a) || 1, lb = Math.hypot(...b) || 1, c = a.map((v, i) => v / la + b[i] / lb) as V3; return [[s, Math.hypot(...c) > 0.7 ? c : b]];
+    })) as Pair;
     out.push(m);
   });
   return out;
 }
-export const run = (scene: Scene, sk: Skeleton, name: string, dur: number, keys: ExKey[], pivot = false) => loop(scene, sk, name, dur, dense(keys, dur), { pivot });
+export const run = (scene: Scene, sk: Skeleton, name: string, dur: number, keys: ExKey[], pivot = false) => loop(scene, sk, name, dur, dense(keys, dur, !!KEEP[name]?.some((x) => x === 'mid' || x === 'old')), { pivot });
 export const at = (p: Omit<ExKey, 't'>, t: number, hold = false): ExKey => ({ ...p, t, ...(hold ? { hold: true } : {}) });
 
 // ── lunges to the side and behind, the sumo pull, single-leg hinges ───────────────────────────────────────────────────

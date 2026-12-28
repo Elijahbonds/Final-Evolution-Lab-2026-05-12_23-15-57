@@ -6,12 +6,8 @@
 import { Color3, Mesh, MeshBuilder, Quaternion, StandardMaterial, Vector3, VertexBuffer, type AbstractMesh, type Scene, type Skeleton, type TransformNode } from '@babylonjs/core';
 import { findBone } from '../anim/boneLookup';
 import { holdOf, type Hold } from '../anim/authored/exerciseHold';
-import { feel } from '../../feel-panel/feel';
-export { holdOf };
-
-/** What the hands hold is drawn: no, as before (0) / yes (1). Knob `library.heldGear`. The hands close either way. */
-export const HELD_GEAR_ON = 0;
-export const heldGearOn = (): boolean => feel('library.heldGear', HELD_GEAR_ON) >= 0.5;
+import { heldGearOn } from '../../library/heldGearKnob';
+export { heldGearOn, holdOf };
 
 type Side = 'Left' | 'Right';
 const SIDES: Side[] = ['Left', 'Right'];
