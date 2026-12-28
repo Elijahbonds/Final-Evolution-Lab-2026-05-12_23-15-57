@@ -12,7 +12,7 @@ import type { SwarmCue } from '../combat/swarm';
 import { edgeWarnOn, lockAimOn, swarmOn } from '../combat/swarmTuning';
 
 /** [TUNE] sizes as a share of the picture's height, and how far in from the edge the arrow sits. */
-export const EDGE = { pool: 4, size: 0.034, grow: 0.022, inset: 0.86, marks: 12, markM: 0.24, leaderM: 0.16 } as const;
+export const EDGE = { pool: 3, poolUpright: 2, upright: 0.72, size: 0.034, grow: 0.022, inset: 0.86, marks: 12, markM: 0.24, leaderM: 0.16 } as const;
 export type SwarmSound = SwarmCue | 'warn';
 
 /** Where the arrow for a point outside the picture goes: x, y on the inset frame (-1..1) and its turn. False = it is in the picture. */
@@ -32,6 +32,8 @@ export function bindSwarmView(o: { scene: Scene; combat: CombatSystem; actors: R
   let arrows: Mesh[] | null = null, marks: Mesh[] | null = null, ring: Mesh | null = null, shown = 0;
   const own: { dispose(): void }[] = [], v = new Vector3(), at = { x: 0, y: 0, turn: 0 };
   const warned = new Set<ActorId>();
+  // the most urgent ones outside the picture, soonest first; an upright screen shows two, or its edges fill up
+  const pick = Array.from({ length: EDGE.pool }, () => ({ x: 0, y: 0, turn: 0, going: 0 }));
   const mat = (name: string, hex: string, alpha: number): StandardMaterial => { const m = new StandardMaterial(name, scene); m.emissiveColor = Color3.FromHexString(hex); m.diffuseColor = Color3.Black(); m.specularColor = Color3.Black(); m.disableLighting = true; m.alpha = alpha; m.backFaceCulling = false; own.push(m); return m; };
   const tri = (name: string, m: StandardMaterial): Mesh => { const d = MeshBuilder.CreateDisc(name, { radius: 1, tessellation: 3 }, scene); d.isPickable = false; d.material = m; d.setEnabled(false); own.push(d); return d; };
   const arrowsOf = (): Mesh[] => { if (!arrows) { const m = mat('adv_edge_warn', '#ff5a3b', 0.9); arrows = Array.from({ length: EDGE.pool }, (_, k) => { const d = tri(`adv_edge_${k}`, m); d.renderingGroupId = 1; return d; }); } return arrows; };
@@ -47,7 +49,8 @@ export function bindSwarmView(o: { scene: Scene; combat: CombatSystem; actors: R
         const half = Math.tan(cam.fov / 2), aspect = scene.getEngine().getAspectRatio(cam) || 1.78;
         if (crowd) { sw.viewHalfRad = Math.atan(half * aspect); sw.drainCues((kind, id) => { if (id === o.localPlayerId) o.onSound?.(kind, id); }); }
         if (crowd || edgeWarnOn()) {
-          const view = cam.getViewMatrix();
+          const view = cam.getViewMatrix(), most = aspect < 1 ? EDGE.poolUpright : EDGE.pool;
+          for (const q of pick) q.going = 0;
           for (const a of actors.values()) {
             if ((a.kind !== 'monster' && a.kind !== 'boss') || !(a.stats.hp.cur > 0)) continue;
             const t = combat.telegraphOf(a.id), m = sw.memberOf(a.id);
@@ -56,9 +59,15 @@ export function bindSwarmView(o: { scene: Scene; combat: CombatSystem; actors: R
             v.set(a.pos.x, a.pos.y + a.height * 0.6, a.pos.z); Vector3.TransformCoordinatesToRef(v, view, v);
             if (!edgePlace(v.x, v.y, v.z, half, aspect, at)) continue;
             if (!warned.has(a.id)) { warned.add(a.id); o.onSound?.('warn', a.id); }
-            if (shown >= EDGE.pool) continue;
-            const d = arrowsOf()[shown++], z = Math.max(1, cam.minZ * 3), s = (EDGE.size + EDGE.grow * going) * 2 * half * z;
-            d.parent = cam; d.position.set(at.x * half * aspect * z, at.y * half * z, z); d.rotation.z = at.turn; d.scaling.set(s, s * 0.8, 1);
+            let i = shown < most ? shown++ : most - 1;
+            if (i === most - 1 && shown === most && pick[i].going >= going && pick[i].going > 0) continue;
+            for (; i > 0 && pick[i - 1].going < going; i--) { const u = pick[i], w = pick[i - 1]; pick[i - 1] = u; pick[i] = w; }
+            const q = pick[i]; q.x = at.x; q.y = at.y; q.turn = at.turn; q.going = going;
+          }
+          const z = Math.max(1, cam.minZ * 3);
+          for (let i = 0; i < shown; i++) {
+            const d = arrowsOf()[i], q = pick[i], s = (EDGE.size + EDGE.grow * q.going) * 2 * half * z * (aspect < 1 ? EDGE.upright : 1);
+            d.parent = cam; d.position.set(q.x * half * aspect * z, q.y * half * z, z); d.rotation.z = q.turn; d.scaling.set(s, s * 0.8, 1);
             if (!d.isEnabled()) d.setEnabled(true);
           }
         }

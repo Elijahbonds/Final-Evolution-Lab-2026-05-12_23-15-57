@@ -4,6 +4,73 @@ The owner: "Better lock on mechanics", "Better swarm of enemies mechanics". Adve
 `lane/lock-swarm`, port 4006, cut from finish-release at `40b994c0b`. Rules: CLAUDE.md, `docs/AGENT-OPERATING-RULES.md`, `docs/LANES.md`,
 `docs/OWNER-DECISIONS.md`.
 
+## Hand-in 2, 2026-12-28 (late): every switch filmed, balanced and measured; which to turn on
+CI: `72503357` (the repairs) and `0dffcb3e` (the crowd as hard as today) are green. `c735cd55` (the merge) was cancelled by the job's 75 minute
+limit: the runner needed 66 minutes to reach the type check. The commit this note is in: read its check. Here: type-check, lint, the Adventure's
+and the feel panel's tests green on it; the full unit tests and the 237 headless suites that need no database were green on `72503357`.
+Films: `docs/handoff/lock-swarm-film/` 1 to 5 (game characters only; the yard's enemies are its stand-in bodies).
+
+**What a player notices with the switches on.** The lock takes the enemy you push the stick at, goes on to the next after a knock-out (to one you
+can hit, not a flyer overhead), and the view keeps you both in the picture, also against a wall, where today the wall fills the whole screen for
+seconds. Enemies come in turns from all sides, call before they rush, and a red arrow shows one about to strike from outside the picture.
+
+| Measured | Today | New |
+|---|---|---|
+| You and the enemy both in the picture, circling at 3 to 16 m, wide / upright | 78% / 50% over all distances | 100% / 100% |
+| the same with the back to a wall and the enemy 22 m off | 0% / 0% in the first version | 32% / 0% (the enemy always is) |
+| Bars lost per 100 dealt, 72 fresh seeds a cell: 8 enemies alone / with partner | 1.79 / 0.96 | 1.66 / 0.84 (-7% / -12%) |
+| the same, 10 enemies | 2.00 / 1.24 | 2.30 / 1.26 (+15% / +1%) |
+| the same, 3 enemies | 0.11 | 0.10 (both win every fight) |
+| Enemies inside each other, 8 / 10 | 32% / 65% of the time | 2% / 3% |
+| Step of the whole simulation, ms, 10 / 20 enemies (five rounds) | 0.018 / 0.030 | 0.023 / 0.037; repairs alone 0.019 / 0.032 |
+| Phone tier, 20 enemies, ms a frame p50 / p95 (five rounds) | 5.2 / 7.5 | 4.3 / 6.6; repairs alone 4.8 / 7.2 |
+| The Hundred, waves 1 / 5 / 9, 25 s standing: wind-ups on one beat | 2-3 / 27-36 / 60-63 | 0 / 0-1 / 0-1 |
+| the same: bodies within 1.8 m | 5 / 9 / 9 | 3 / 5 / 8 |
+| the same: clean hits taken standing / fighting | 22-32 / 0-2 | 22-31 / 0-2 |
+| the same: a stunned or grabbed fighter still holding its turn | (no turns) | 0 frames |
+
+FLAG on difficulty: the mean of the four cells is -1%, but two of them (10 alone +15%, 8 with the partner -12%) are just outside "about 10
+percent", with an error of about 5. They pull opposite ways, so no one number closes both. The bots press the lock themselves, so the automatic
+hand-over is in no bot number. The phone's time is the processor's share, on this computer, without a phone's graphics chip.
+FLAG, new numbers behind the knobs: turns 3/5/6, throwers 1/2, rush +1, gap 0.3 s (`swarmTuning.ts`); one overhead counts 8 m further
+(`LOCK.aim.highM`); against a wall the eye swings up to 1.25 rad (0.35 upright), keeps 1.8 m off the body and the lens opens by up to 0.36 rad
+(`LOCK_CAM`); three arrows at most, two on an upright screen, the most urgent.
+Tests changed: two fingerprints in `winConditions.test` taken again, by the way that test says; with the bodies' push at 0 the old ones return.
+
+### Which switches to turn on (recommendation; the owner decides after the films)
+| Switch | Say | Why |
+|---|---|---|
+| `combat.lockAim`, `combat.lockCam` | on | The largest gain here; film 1 and 2 |
+| `combat.swarm`, `combat.edgeWarn` | on, together | Film 3 and 5; the arrows are what makes attacks from behind fair |
+| `combat.hordeTurns` | on | Same difficulty, no more two or three blows on one beat; film 4 |
+| `combat.swarmRoles` | on with the crowd | Balanced and filmed only together with it |
+| `combat.lockFeet` | wait | It needs the clips below; until then a turned jog and the slow shuffle stand in |
+| `combat.feel` (phase 3) | on, after one repair | Ground marks in the attack's true shape read far better than today's full discs. But its flash wraps the enemy in a plain yellow egg: fit it to the body first |
+| `combat.koBurst` (phase 3) | on | Fallen enemies clear away in light instead of lying in a crowded fight |
+| `combat.lockHud` (phase 3) | see it first | The reticle is fine on film; the distance and combo text live in the page, which this rig does not draw |
+| `combat.bars`, `combat.react` (phase 3) | leave off | The Adventure already has the shared bars (`combat.supersAdventure` 1); the extra sparks add little in a crowd |
+| `combat.energy`, `combat.cutins` | not judged | Another way to use the heavy button: open-fire and fight-moves territory |
+| `advWin.knockback` (waves) | can go on | Difficulty -3% / -2% at 8 / 10 |
+| `advWin.posture`, `advWin.shield` (waves) | leave off for crowds | On top of the new crowd +8% / +10% and +7% / +23%; made for bosses and arenas, judge them there |
+
+### For lane/fight-moves: the clips the locked footwork is missing
+All with the chest and guard on the enemy, in place (no travel in the clip), looping, feet planted at the speed given:
+1. Fast side run to the LEFT: **4.5 m/s** (used from about 2.4 up to 4.5). Never a crossed-leg stumble: hips may open up to 60 degrees.
+2. Fast side run to the RIGHT: **4.5 m/s**, its own clip, not a mirror that swaps the lead hand.
+3. Fast back run: **3.9 m/s** (used from about 2.5 up to 3.9).
+4. An upper-body twist, additive, from 60 degrees left to 60 degrees right, that keeps the chest on the enemy while the hips turn.
+Now stand in: `karate_shuffle_left` / `_right` (1.7 m/s), `karate_guard_step` backwards (1.95 m/s), and the jog with turned hips.
+
+### Not done, not checked
+- A real phone, a real pad, sound by ear, the story's own fights on film (the yard and The Hundred were filmed).
+- Big monsters lockable at more than one spot (bosses' weak points already are); a smaller reticle.
+- In The Hundred one fighter may wait up to 19 s at wave 5 before it strikes (10 s today); every one of them does.
+- The dive and wind-up of a flyer right above the player shows as an arrow at the top edge: seen on film, not judged by a player.
+
+### Questions only the owner can answer
+1. Films 1 to 5: which of the switches above go on?
+2. Ten enemies alone are about 15% harder and eight with the partner 12% easier than today. Good, or softer for the lone player?
+
 ## Hand-in 1, 2026-12-28: the repairs, green at `72503357`
 CI: check green (type-check, lint, unit tests, headless suites, build). Take this sha for the next version; every new behaviour in it is behind a
 knob at 0. What a player notices, nothing to switch on:
@@ -69,19 +136,6 @@ Phone frame time in the browser has not been measured at all.
 - Seven knobs, all 0, group "Combat · lock and crowds": `combat.lockAim`, `lockCam`, `lockFeet`, `swarm`, `swarmRoles`, `edgeWarn`, `hordeTurns`.
   What each does: `docs/FEEL-PANEL.md`. Tuned numbers: `combat/swarmTuning.ts`, `combat/tuning.ts` LOCK, `host/lockCam.ts` LOCK_CAM,
   `movement/lockFeet.ts` LOCK_FEET (side pace 6 > 4.5 m/s, back 6 > 3.9), `core/HordeTurns.ts`.
-- The film rig is written and both pages bundle; it has NEVER RUN (it waited for a drawing slot), so expect faults in `film.mts` / `page.js`.
-
-## Half done or not started, in order
-1. Read CI on the branch tip and fix what it finds. The full suites have not passed yet (two pushes stopped at type-check, 3 lines then 2, all fixed; unit tests, headless suites and the build have never been reached).
-2. Run the film (below), look hard at it, fix what looks wrong. Edge arrow, call mark, leader mark and soft ring have never been SEEN.
-3. Top-down plot from the film's `film.json` rows (me, foes, phase per frame), or from `fight(..., {track})` in `rig.ts`.
-4. Find the allocation and the doubled step (above), then `JOB=time` for the phone's frame time at 20, against the budget rows.
-5. Rebalance with all knobs on; bot fights before and after, with and without the partner; tests for tiers if a mode sets `swarm.tier`.
-6. The Hundred in the running mode: film, body view, fair arrows; check a stunned or grabbed fighter gives its turn back (`goIn` is only
-   cleared when its strike ends, it is made to wait, or it is removed, so a fighter hit out of its wind-up keeps its place).
-7. Not built: big monsters lockable at more than one spot (bosses' weak points already are); a smaller reticle; a wall-hugging camera case.
-8. Say which existing switches to turn on: `combat.feel`, `combat.lockHud`, `combat.bars`, `combat.koBurst` and the waves' code were on the list
-   to judge, not judged yet. `lane/land-waves` edits combat/index.ts, view.ts, movement/index.ts: merge finish-release when it lands.
 
 ## Decisions and rules from the coordinator
 Files: this lane owns `adventure/combat/{lock,lockHud}.ts`, the lock camera, monsters' turn-taking, spacing, spawning, horde modes. Shared:
@@ -97,13 +151,11 @@ main, deploy, dependency or schema. Big suites run on GitHub by pushing. No othe
 ## Run the probes (from FEL-full-app)
 - `npx tsx scripts/probes/lock-swarm/lock.ts [knob=1 ...]` and `.../fights.ts [knob=1 ...] [seeds=] [pool=12] [partner=0|1] [only=8,10]`;
   `N="8 10" S=10 bash scripts/probes/lock-swarm/try.sh combat.swarm=1`; `node --expose-gc --import tsx scripts/probes/lock-swarm/cost.ts n=20 [knob=1 ...]`.
-- Film. "Today" needs a tree from before the lane: `git archive 40b994c0b lib app components messages hooks data types server config content
-  tsconfig.json package.json tailwind.config.ts | tar -x -C <base>` (from FEL-full-app; leave out a name that does not exist, git refuses the whole
-  list otherwise), link `node_modules` into it, copy this lane's `scripts/probes/lock-swarm/entry.tsx` to the same place there. Then
-  `JOB=bundle APPDIR=<base> SITE=<siteA> npx tsx scripts/probes/lock-swarm/film.mts`, the same with this tree and `<siteB>`, then
-  `JOB=film OUT=<dir> SIDES='today=<siteA>={};new=<siteB>={"combat.lockAim":1,...}' PUBLIC=<a full checkout's FEL-full-app> npx tsx .../film.mts`
-  (TAKES circle,pick,behind,crowd; W= H= for the upright phone; TAG= names a second pass). `JOB=time` is the frame time.
-  `PUBLIC` defaults to a path on the old machine: on a full checkout give it this app. The second site uses port 4106.
+- Difficulty with error bars: `node scripts/probes/lock-swarm/balance.mjs seeds=48 partner=0 -- today=<tree> "new=.:combat.swarm=1,..."`; try a crowd
+  number with `S.turns=3/5/6`. "today" is a tree made by `bash scripts/probes/lock-swarm/today-tree.sh <dir>`. Who allocates: `alloc.ts`; the step: `cost.sh`.
+- Film: `JOB=bundle APPDIR=<tree> SITE=<siteA>` and the same for this app, then `JOB=film OUT=<dir> PUBLIC=$PWD SIDES='today=<siteA>={};new=<siteB>={"combat.lockAim":1}'`
+  before `npx tsx scripts/probes/lock-swarm/film.mts` (TAKES circle,pick,behind,wall,side,crowd; W= H=; TAG=). `JOB=horde WAVES=5 BOT=stand,fight` is
+  The Hundred (EVERY= takes pictures, without it only numbers), `JOB=time` the frame time. From above: `track.ts` twice, then `plot.mjs`.
 
 ## Traps met
 - `feel()` must be called with the literal id or the knob test says the knob is never read; every `feelNum` reader needs a registered row.
@@ -114,7 +166,6 @@ main, deploy, dependency or schema. Big suites run on GitHub by pushing. No othe
 - A soft lock also steers the partner (`partner/brain.ts` reads `player.lock`) and homing.
 
 ## Questions open
-- For the owner, after a film: which of the seven to turn on; is a somewhat easier crowd wanted?
 - For fight-moves / anim-wiring: no authored fast side run (4-5 m/s, left and right), no fast back run, no upper-body twist that keeps the chest on
   the enemy while the hips turn. `lockFeet` uses the karate shuffles and a turned jog for now.
 

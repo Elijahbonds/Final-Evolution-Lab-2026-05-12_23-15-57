@@ -163,7 +163,7 @@ export class LockCam {
     let lo = 0, hi = 1; for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (this.clear(world, m)) lo = m; else hi = m; }
     return Math.max(0.02, lo - LOCK_CAM.wallRoom / Math.max(1, this.dist));
   }
-  /** Which swing and which shoulder leave the most room (the way it stands now is kept unless another is clearly better). */
+  /** Which swing and which shoulder leave room enough (`nearest`; more than that is not worth a swing; the way it stands now is kept unless another is clearly better). */
   private findRoom(world: AdventureWorld): void {
     const C = LOCK_CAM; this.place(this.dist, 0, 1);
     if (this.free(world) >= 1) { this.swingTo = 0; this.handTo = 1; return; }
@@ -171,7 +171,7 @@ export class LockCam {
     const far = C.swings[C.swings.length - 1], most = far + (C.swingUpright - far) * this.tall + 1e-6;
     for (let i = 0; i < C.swings.length && C.swings[i] <= most; i++) for (let d = i ? -1 : 1; d <= 1; d += 2) for (let h = -1; h <= 1; h += 2) {
       const sw = C.swings[i] * d; this.place(this.dist, sw, h);
-      const v = this.free(world) * this.dist - Math.abs(sw) * C.swingCostM + (sw === this.swingTo && h === this.handTo ? 0.4 : 0) + (sw * this.swingTo > 0 ? C.sideKeepM : 0) + (h > 0 ? 0.1 : 0);
+      const v = Math.min(C.nearest, this.free(world) * this.dist) - Math.abs(sw) * C.swingCostM + (sw === this.swingTo && h === this.handTo ? 0.4 : 0) + (sw * this.swingTo > 0 ? C.sideKeepM : 0) + (h > 0 ? 0.1 : 0);
       if (v > best) { best = v; bs = sw; bh = h; }
     }
     this.swingTo = bs; this.handTo = bh;

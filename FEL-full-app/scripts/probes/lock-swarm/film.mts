@@ -105,14 +105,15 @@ if (JOB === 'horde') {   // The Hundred in the running mode: BOT=stand|fight WAV
   }
 }
 if (JOB === 'time') {
-  const res: Record<string, { p50: number[]; p95: number[] }> = {}, pages = [];
-  for (const side of SIDES) { const o = await open(side.site, side.feel, true); await o.page.evaluate('window.__vc.pause && window.__vc.pause()'); pages.push({ side, o }); }
-  for (let round = 0; round < Number(E.ROUNDS ?? 4); round++) for (const { side, o } of pages) {
-    await o.page.bringToFront(); await o.page.evaluate('window.__vc.resume && window.__vc.resume()'); await stand(o.page);
-    await o.page.evaluate(`(() => { const F = window.__ls; F.k = 0; F.next = 0; F.rollUntil = 0; F.crowd(${JSON.stringify([...TEN, ...TEN.map(([k, x, z]) => [k, -x * 1.3, z + 1])])}); F.run({ frames: 300, tick: (f) => { const h = window.__FEL_DEV__.scene.metadata.adventure.host; for (const a of h.world.actors.values()) if (a.kind === 'monster') a.stats.hp.cur = a.stats.hp.max; F.bot(f); } }); })()`);
-    await done(o.page, 300); const ms = ((await o.page.evaluate('window.__ls.ms')) as number[]).slice(60).sort((a, b) => a - b), r = (res[side.name] ??= { p50: [], p95: [] });
-    r.p50.push(ms[ms.length >> 1]); r.p95.push(ms[Math.floor(ms.length * 0.95)]); console.log(round, side.name, r.p50.at(-1), r.p95.at(-1)); await o.page.evaluate('window.__vc.pause && window.__vc.pause()');
+  // one page at a time, the sides in turn, a fresh page each (two pages at once share the processor and one that is paused never answers)
+  const res: Record<string, { p50: number[]; p95: number[] }> = {};
+  for (let round = 0; round < Number(E.ROUNDS ?? 4); round++) for (const side of SIDES) {
+    const o = await open(side.site, side.feel, true); await stand(o.page);
+    await o.page.evaluate(`(() => { const F = window.__ls; F.k = 0; F.next = 0; F.rollUntil = 0; F.crowd(${JSON.stringify([...TEN, ...TEN.map(([k, x, z]) => [k, -x * 1.3, z + 1])])}); F.run({ frames: ${Number(E.FRAMES ?? 260)}, tick: (f) => { const h = window.__FEL_DEV__.scene.metadata.adventure.host; for (const a of h.world.actors.values()) if (a.kind === 'monster') a.stats.hp.cur = a.stats.hp.max; F.bot(f); } }); })()`);
+    const ok = await done(o.page, 120), got = await o.page.evaluate('({ ms: window.__ls.ms, tier: window.__FEL_DEV__.scene.metadata.felTier })') as { ms: number[]; tier: string }, ms = got.ms.slice(60).sort((a, b) => a - b), r = (res[side.name] ??= { p50: [], p95: [] });
+    r.p50.push(ms[ms.length >> 1]); r.p95.push(ms[Math.floor(ms.length * 0.95)]); console.log(round, side.name, ok, got.tier, ms.length, r.p50.at(-1), r.p95.at(-1)); await o.close();
   }
+  const med = (a: number[]): number => [...a].sort((x, y) => x - y)[a.length >> 1]; for (const k in res) console.log(k.padEnd(9), 'median p50', med(res[k].p50), 'p95', med(res[k].p95));
   fs.writeFileSync(path.join(OUT, 'time.json'), JSON.stringify(res, null, 1)); console.log(JSON.stringify(res));
 }
 await browser.close(); stop(); process.exit(0);
