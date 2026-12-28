@@ -8,8 +8,7 @@ import { MOVEMENT_STATES, type MovementState } from '../contracts';
 import type { MovementTelemetry } from './index';
 import {
   BOOM_SEC, CRUISE_BODY_PITCH, MOVEMENT_CLIP_SUITES, RAIL_TRICK_TURN_RATE, boomProgress, movementClipFor, poseTiltFor,
-  sparkTierFor, streakFracFor,
-} from './look';
+  sparkTierFor, streakFracFor, STAND_CLIP } from './look';
 
 const tele = (over: Partial<MovementTelemetry> = {}): MovementTelemetry => ({
   id: 'p', state: 'ground', speed: 0, speed01: 0, flowTier: 0, flow01: 0, spinning: false, skidding: false,
@@ -35,12 +34,12 @@ describe('look: clips', () => {
         const c = movementClipFor({ state, stateSec, vel: { x: 0, y, z: 0 } }, tele(v), 0.05);
         seen.add(c.clip);
         expect(REAL_CLIPS.has(c.clip) || isResolvable(c.clip), c.clip).toBe(true);
-        expect(['core', ...MOVEMENT_CLIP_SUITES]).toContain(suiteOfClip(c.clip));
+        if (c.clip !== STAND_CLIP) expect(['core', ...MOVEMENT_CLIP_SUITES]).toContain(suiteOfClip(c.clip));   // lane/homes-cities: the standing pose is borrowed (standing.test.ts holds every scope to it)
         expect(c.speedRatio).toBeGreaterThan(0);
       }
     }
     expect(seen).toEqual(new Set([
-      'idle_stand', 'walk', 'freerun_jog', 'freerun_run', 'freerun_sprint', 'freerun_land_light', 'freerun_land_heavy',
+      STAND_CLIP, 'walk', 'freerun_jog', 'freerun_run', 'freerun_sprint', 'freerun_land_light', 'freerun_land_heavy',
       'jump_up', 'freerun_takeoff', 'freerun_rise', 'freerun_leap', 'freerun_fall', 'freerun_drop', 'freerun_air_hold', 'freerun_kick',
       'freerun_twist', 'board_grind', 'prop_bike_rider', 'karate_hit_react', 'karate_knockdown', 'karate_floor_hold',
     ]));
