@@ -5,6 +5,8 @@
  * Pure: words only. `—` = this device has no way to do it.
  */
 
+import { stickStrikesOn } from '../combat/stickStrikes';
+
 export type SheetDevice = 'pad' | 'keys' | 'touch';
 export const SHEET_DEVICES: readonly { id: SheetDevice; label: string }[] = [{ id: 'pad', label: 'PAD' }, { id: 'keys', label: 'KEYS' }, { id: 'touch', label: 'TOUCH' }];
 export type SheetGroup = 'MOVE' | 'STRIKE' | 'DEFEND' | 'LOCK ON' | 'MAGIC' | 'PARTNER' | 'SUPERS';
@@ -19,6 +21,8 @@ export interface SheetRow {
   proves: readonly string[];
   /** Shown only with the drive bar on (true) or off (false). Absent = always. */
   drive?: boolean;
+  /** Shown only with combat.stickStrikes on. */
+  stick?: boolean;
   /** Where the story opens it, when it does. */
   opens?: string;
 }
@@ -44,6 +48,8 @@ export const MOVE_SHEET: readonly SheetRow[] = [
   { group: 'STRIKE', name: 'Rush in', pad: 'STICK IN + Y', keys: 'W + I', touch: 'STICK IN + HEAVY', proves: ['rush (stick in + heavy)'] },
   { group: 'STRIKE', name: 'Dash attack', pad: 'B · X', keys: 'SHIFT · L', touch: 'DASH · LIGHT', proves: ['dash attack'] },
   { group: 'STRIKE', name: 'Jump attack', pad: 'A · X or Y', keys: 'SPACE · L or I', touch: 'JUMP · LIGHT or HEAVY', proves: ['jump attack', 'jump heavy'] },
+  { group: 'STRIKE', name: 'Kick', pad: 'STICK BACK + X', keys: 'S + L', touch: 'STICK BACK + LIGHT', proves: ['kick (stick back + light)', 'kick string'], stick: true },
+  { group: 'STRIKE', name: 'Uppercut', pad: 'X · STICK BACK + Y', keys: 'L · S + I', touch: 'LIGHT · STICK BACK + HEAVY', proves: ['uppercut (light, stick back + heavy)'], stick: true },
   { group: 'DEFEND', name: 'Guard', pad: 'HOLD L1', keys: 'HOLD Q', touch: 'HOLD ◎ GUARD', proves: ['guard', 'guard blocks a hit'] },
   { group: 'DEFEND', name: 'Parry', pad: 'L1 as the hit lands', keys: 'Q as the hit lands', touch: '◎ GUARD as it lands', proves: ['parry'] },
   { group: 'DEFEND', name: 'Vanish from a hit', pad: 'HOLD L1 · B', keys: 'HOLD Q · SHIFT', touch: 'HOLD ◎ GUARD · DASH', proves: ['substitution (guard + dash)'] },
@@ -67,6 +73,6 @@ export const MOVE_SHEET: readonly SheetRow[] = [
 ];
 
 /** The rows this player can use: the supers as the drive switch has them, and only what this device has buttons for. */
-export function sheetFor(device: SheetDevice, drive: boolean): readonly SheetRow[] {
-  return MOVE_SHEET.filter((r) => (r.drive === undefined || r.drive === drive) && r[device] !== '—');
+export function sheetFor(device: SheetDevice, drive: boolean, stick = stickStrikesOn()): readonly SheetRow[] {
+  return MOVE_SHEET.filter((r) => (!r.stick || stick) && (r.drive === undefined || r.drive === drive) && r[device] !== '—');
 }

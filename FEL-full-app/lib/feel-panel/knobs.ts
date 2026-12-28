@@ -4510,6 +4510,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
     hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
   },
+  // ── lane/open-fire: the string book's kicks, by the stick. Group "Combat · kicks".
+  {
+    id: 'combat.stickStrikes', label: 'Adventure: stick back + light is a kick, stick back + heavy in a string an uppercut (1) / a jab and a heavy (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · kicks',
+    source: 'lib/babylon/adventure/combat/stickStrikes.ts STICK_STRIKES',
+    hint: 'Eight of the 21 strikes in the book need a kick button nobody has: the high kick, roundhouse, whirl, spin back kick, spinning elbow, spiral launcher, air hook and the short uppercut. At 1 the stick pulled away from your foe turns light into that button. Your own strings only: bots and partners fight as before. The special (stick back + heavy first) and the sweep (stick back + heavy third) stay.',
+  },
   // ── lane/open-fire: every spell can be learned in normal play. Group "Story · trainer".
   {
     id: 'story.trainer', label: 'Story: a trainer in the hub teaches the spells no chapter does, one at a time (1) / nobody does (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · trainer',

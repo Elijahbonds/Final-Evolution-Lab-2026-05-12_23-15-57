@@ -23,6 +23,7 @@
 
 import { combatEnergyOn, LOCK_COMBO_WINDOW_SEC, ULTIMATE_HOLD_SEC } from './barsTuning';
 import { DriveStore } from './drive';
+import { playersBook } from './stickStrikes';   // lane/open-fire
 import { GuardHeavyBuffer, pickDriveTier, type DriveTierPick } from './tiers';
 import { MOVES, pickTarget, stickDirTo, lungeFor, DASH_ATTACK_SEC, type Body2, type StickDir } from '@/lib/babylon/core/HordeDynamics';
 import { DASH } from '@/lib/babylon/core/StormCombat';
@@ -299,6 +300,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     }
 
     if (onRail) return;   // X / Y on a rail are A1's tricks
+    if (a.kind === 'player') playersBook(fs.book);   // lane/open-fire (combat.stickStrikes)
     if (input.attackLight) press(ctx, a, fs, 'light', wish);
     if (holdForUltimate(ctx, a, fs, input, wish)) return;   // lane/open-fire
     if (input.attackHeavy) press(ctx, a, fs, 'heavy', wish);
