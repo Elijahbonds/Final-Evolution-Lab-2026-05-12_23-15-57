@@ -2561,6 +2561,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: the Coast lends you four spells and a slam. Ice freezes a path over the sea, earth raises a wall (standing), a ramp (running) or a pillar (in the air), fire scorches and melts ice, light grows flowers, and a slam leaves a crater. It all mends by itself: stone 20 s, ice 30 s, craters 3 minutes. Houses, people, animals and the games grounds are never touched. Read when the place loads.',
   },
   {
+    id: 'world.restore', label: 'Coast zone: three grey hollows that light brings back to colour (1) / all in colour (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneGrey.ts WORLD_RESTORE',
+    hint: 'Needs world.change. On: the southern dunes, Reef Rock and Gull Key have lost their colour and no brush grows there. Touch one with light and the colour runs out from that spot, bushes spring up and flowers open. It stays for good, in the Adventure save. Read when the place loads.',
+  },
+  {
     id: 'world.breaks', label: 'Coast zone: rocks, palms, bushes, crates and an old ring of stones break (1) / they stand (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/zoneBreaks.ts WORLD_BREAKS',
     hint: 'Needs world.change. On: a slam shatters rocks, fire or a slam fells a palm, fire burns a bush and passes to the next one, and it grows back after five minutes. New crates give back energy. A ring of old stones on Palm Key opens to a slam. Wood and stone stay broken until you leave and come back. Read when the place loads.',

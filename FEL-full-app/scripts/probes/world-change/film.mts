@@ -48,6 +48,8 @@ const SCRIPT: Record<string, { start: [number, number][]; sec: number; at: [numb
   slam: { start: [[92, 30], [90, 44]], sec: 8, at: [[0.3, { press: 'slam' }], [1.5, { drive: [90, 56] }], [2.4, { drive: [90, 36] }], [3.8, { drive: null }], [4.0, { jump: true }], [4.15, { press: 2 }], [5.6, { press: 3 }], [7, { drive: [90, 50] }]] },
   // the crates and the rocks by the shore, then the palms of the dune line
   breaks: { start: [[92, 30], [92.4, 41]], sec: 11, at: [[0.4, { press: 'slam' }], [2.6, { drive: [100, 50] }], [3.6, { drive: [113, 50] }], [4.6, { drive: null }], [4.8, { press: 2 }], [7.4, { drive: [106, 56] }], [8.4, { drive: null }]] },
+  // the grey dunes to the south: one touch of light
+  grey: { start: [[90, 24], [92, 60], [92, 92], [94, 99]], sec: 10, at: [[0.2, { drive: [97, 108] }], [0.9, { drive: null }], [1.6, { press: 3 }], [5.6, { drive: [102, 118] }], [7, { drive: null }]] },
   // the old ring of stones on Palm Key: slam it open, walk in
   ring: { start: [[90, 24], [94, 10], [82, -34], [70, -36], [-16, -36], [-40, -31], [-47.2, -29.3]], sec: 9, at: [[0.4, { press: 'slam' }], [2.4, { drive: [-54, -28] }], [4.6, { drive: null }], [6.4, { drive: [-60, -18] }]] },
   ice: { start: [[43.5, 24]], sec: 13, at: [[0.2, { drive: [36, 18.2] }], [0.4, { drive: null }], [0.6, { press: 0 }], [1.4, { drive: [-30, -34] }]], auto: 'ice' },

@@ -11,7 +11,7 @@ import { changeUi } from '@/lib/adventure/change/ui';
 const ICON: Record<string, LucideIcon> = { ice: Snowflake, earth: Mountain, fire: Flame, light: Flower2 };
 /** What each does here, in a word: the button's name for a screen reader too. */
 const DOES: Record<string, string> = { ice: 'Freeze', earth: 'Raise', fire: 'Burn', light: 'Bloom' };
-const NOTE_MS = 1800;
+const NOTE_MS = 2600;
 
 export function CoastMagicBar({ touch }: { touch: boolean }) {
   const ui = useSyncExternalStore(changeUi.subscribe, changeUi.getSnapshot, changeUi.getSnapshot);
@@ -50,7 +50,7 @@ export function CoastMagicBar({ touch }: { touch: boolean }) {
       <div aria-label={`Energy ${ui.energy10 * 10} percent`} role="img" className={`self-stretch overflow-hidden rounded-full bg-fel-backdrop-60 ${touch ? 'h-2 landscape:hidden' : 'hidden'}`}>
         <div className="h-full bg-fel-them" style={{ width: `${ui.energy10 * 10}%` }} />
       </div>
-      {note && <p role="status" className={`absolute whitespace-nowrap rounded-full bg-fel-backdrop-75 px-3 py-1 text-sm text-white ${touch ? 'right-0 top-full mt-1' : 'bottom-full left-0 mb-1'}`}>Not here</p>}
+      {note && <p role="status" className={`absolute whitespace-nowrap rounded-full bg-fel-backdrop-75 px-3 py-1 text-sm text-white ${touch ? 'right-0 top-full mt-1' : 'bottom-full left-0 mb-1'}`}>{ui.note}</p>}
     </div>
   );
 }

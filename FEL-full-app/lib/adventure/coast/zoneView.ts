@@ -78,6 +78,9 @@ export interface ZoneGround {
   fineOn(key: string): boolean;
   /** The land's colour as its mesh has it. */
   color(y: number, x: number, z: number, out: { r: number; g: number; b: number }): void;
+  /** Change the land's colour after its own rules (world.restore: the grey hollows); `recolor` paints the meshes round a point again. */
+  grade(fn: ((c: { r: number; g: number; b: number }, x: number, z: number) => void) | null): void;
+  recolor(x: number, z: number, r: number): void;
   /** Leave these squares (col + row * FINE_DIV, Babylon's ground order) out of the piece's 2 m mesh; an empty set puts them back. */
   cut(key: string, squares: ReadonlySet<number>): void;
 }
@@ -259,6 +262,18 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
   const cuts = new Map<string, ReadonlySet<number>>();   // lane/world-change
   let baseIdx: number[] | null = null;
   const cutC = new Color3();
+  let grade: Parameters<ZoneGround['grade']>[0] = null;
+  const repaint = (g: Mesh, p: Piece, isFine: boolean): void => {
+    const pos = g.getVerticesData(VertexBuffer.PositionKind)!, col = new Float32Array((pos.length / 3) * 4), cx = (p.rect.minX + p.rect.maxX) / 2, cz = (p.rect.minZ + p.rect.maxZ) / 2;
+    for (let v = 0, k = 0; v < pos.length; v += 3, k += 4) {
+      const x = cx + pos[v], z = cz + pos[v + 2], c = terrainColor(pos[v + 1], x, z);
+      if (opts.rich) enrichGround(c, pos[v + 1], x, z, isFine);
+      grade?.(c, x, z);
+      col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; col[k + 3] = 1;
+    }
+    if (painted.has(g)) g.updateVerticesData(VertexBuffer.ColorKind, col); else { painted.add(g); g.setVerticesData(VertexBuffer.ColorKind, col, true); }
+  };
+  const painted = new WeakSet<Mesh>();
   const buildTerrain = (p: Piece, div: number): Mesh => {
     const g = MeshBuilder.CreateGround(`coast_t_${div === FINE_DIV ? 'f' : 'c'}_${p.key}`, { width: PIECE_M, height: PIECE_M, subdivisions: div, updatable: false }, scene);
     const cx = (p.rect.minX + p.rect.maxX) / 2, cz = (p.rect.minZ + p.rect.maxZ) / 2;
@@ -270,6 +285,7 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
       pos[v + 1] = y;
       const c = terrainColor(y, x, z);
       if (opts.rich) enrichGround(c, y, x, z, div === FINE_DIV);
+      grade?.(c, x, z);
       const k = (v / 3) * 4; col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; col[k + 3] = 1;
     }
     const idx = g.getIndices()!;
@@ -393,7 +409,16 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
     ground: {
       material: terrainMat,
       fineOn: (key) => !!fine.get(key)?.isEnabled(),
-      color(y, x, z, out) { terrainColor(y, x, z, cutC); if (opts.rich) enrichGround(cutC, y, x, z, true); out.r = cutC.r; out.g = cutC.g; out.b = cutC.b; },
+      color(y, x, z, out) { terrainColor(y, x, z, cutC); if (opts.rich) enrichGround(cutC, y, x, z, true); grade?.(cutC, x, z); out.r = cutC.r; out.g = cutC.g; out.b = cutC.b; },
+      grade(fn) { grade = fn; },
+      recolor(x, z, r) {
+        for (const p of landPieces) {
+          if (x + r < p.rect.minX || x - r > p.rect.maxX || z + r < p.rect.minZ || z - r > p.rect.maxZ) continue;
+          const f = fine.get(p.key), c = coarse.get(p.key);
+          if (f) repaint(f, p, true);
+          if (c) repaint(c, p, false);
+        }
+      },
       cut(key, squares) {
         if (squares.size) cuts.set(key, squares); else if (!cuts.delete(key)) return;
         const m = fine.get(key);

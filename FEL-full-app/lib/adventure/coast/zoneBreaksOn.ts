@@ -7,12 +7,12 @@ import { EffectsKit } from '@/lib/babylon/visual/EffectsKit';
 import { BURN_SEC, Breaks, FALL_SEC, fallOf, type Thing } from '@/lib/adventure/change/breaks';
 import { noise } from '@/lib/adventure/change/patch';
 import { CRATE_ENERGY, ROOF_HALF, ROOF_ID, RUIN_AT, coastThings, inRing, inRuinWay, propId } from './zoneBreaks';
-import type { PropCopy, ZoneView } from './zoneView';
+import type { PropCopy, PropLook } from './zoneView';
 import { terrainY, type PropPlace } from './zoneLayout';
 
-export interface CoastBreaks { breaks: Breaks; frame(dt: number, tSec: number, me: { x: number; z: number }): void; dispose(): void }
+export interface CoastBreaks { breaks: Breaks; look: PropLook; frame(dt: number, tSec: number, me: { x: number; z: number }): void; dispose(): void }
 
-export function mountCoastBreaks(scene: Scene, view: ZoneView['dressing'], o: { extraProps?: readonly PropPlace[]; give: (energy: number) => void; shake: (amp: number, ms: number) => void; bloomAt: (x: number, z: number) => void }): CoastBreaks {
+export function mountCoastBreaks(scene: Scene, relay: () => void, o: { extraProps?: readonly PropPlace[]; give: (energy: number) => void; shake: (amp: number, ms: number) => void; bloomAt: (x: number, z: number) => void }): CoastBreaks {
   let now = 0, sec = 0, found = false;
   const at = new Vector3();
   const burst = (t: Thing, kind: 'dust' | 'sparks', k: number, tint: string, up = 0.5): void => { at.set(t.x, t.y + t.h * up, t.z); EffectsKit.burst(scene, at, kind, k, tint); };
@@ -26,15 +26,14 @@ export function mountCoastBreaks(scene: Scene, view: ZoneView['dressing'], o: { 
   });
 
   const rubble = (p: PropPlace): PropCopy[] => [0, 1, 2].map((k) => { const a = noise(p.x, k) * 6.28, d = p.scale * (0.18 + 0.16 * k), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; return { x, y: terrainY(x, z) - 0.05, z, yaw: a, scale: p.scale * (0.2 + noise(k, p.z) * 0.12) }; });
-  view.look((p) => {
+  const look: PropLook = (p) => {
     if (inRuinWay(p)) return [];
     const f = breaks.fates.get(propId(p));
     if (!f) return null;
     if (p.model.startsWith('rock')) return rubble(p);
     if (p.model === 'bush') { const g = breaks.grownOf(propId(p), now); return g > 0.02 ? [{ ...p, scale: p.scale * g }] : []; }
     return [{ ...p, tip: fallOf(now - f.at), toYaw: f.yaw }];
-  });
-  view.relay();
+  };
 
   // the crates and the ring: a box each, coloured by vertex
   const own: { dispose(): void }[] = [];
@@ -65,17 +64,17 @@ export function mountCoastBreaks(scene: Scene, view: ZoneView['dressing'], o: { 
   let rev = breaks.rev;
 
   return {
-    breaks,
+    breaks, look,
     frame(dt, tSec, me) {
       now = tSec; sec += dt;
       breaks.step(now);
       const fall = [...breaks.fates.values()].some((f) => now - f.at < FALL_SEC + 0.6);
-      if (breaks.rev !== rev || fall || (sec > 1 && breaks.moving(now))) { if (breaks.rev !== rev) laySolids(); rev = breaks.rev; view.relay(); }
+      if (breaks.rev !== rev || fall || (sec > 1 && breaks.moving(now))) { if (breaks.rev !== rev) laySolids(); rev = breaks.rev; relay(); }
       if (sec > 1) sec = 0;
       for (const f of breaks.fires) if (Math.floor((now - f.at) / 0.4) !== Math.floor((now - dt - f.at) / 0.4) && now - f.at < BURN_SEC) burst(f.t, 'sparks', 1.1, '#ff8a3d');
       if (!found && inRing(me.x, me.z)) { found = true; o.give(1000); o.bloomAt(RUIN_AT[0], RUIN_AT[1]); }
     },
-    dispose() { view.look(null); for (const d of own) d.dispose(); },
+    dispose() { for (const d of own) d.dispose(); },
   };
 }
 

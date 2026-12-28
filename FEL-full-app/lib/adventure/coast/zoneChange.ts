@@ -36,7 +36,7 @@ const CELL = 8;
 const keyOf = (x: number, z: number): string => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
 
 /** `extra`: more standing props (coast.richGround). `animals`: where the herd stands now. */
-export function coastPlace(o: { extra?: readonly PropPlace[]; animals?: () => readonly { x: number; z: number }[]; /** has this prop been broken or burnt? */ gone?: (p: PropPlace) => boolean; stops?: ChangePlace['stops'] } = {}): ChangePlace {
+export function coastPlace(o: { extra?: readonly PropPlace[]; animals?: () => readonly { x: number; z: number }[]; /** has this prop been broken or burnt? */ gone?: (p: PropPlace) => boolean; stops?: ChangePlace['stops']; /** how grey the land is here, 0..1 (zoneGrey) */ grey?: (x: number, z: number) => number } = {}): ChangePlace {
   const near = new Map<string, PropPlace[]>();
   for (const p of [...zoneProps(), ...(o.extra ?? [])]) { const k = keyOf(p.x, p.z), l = near.get(k); if (l) l.push(p); else near.set(k, [p]); }
   /** The nearest prop within a cell of here. */
@@ -52,6 +52,7 @@ export function coastPlace(o: { extra?: readonly PropPlace[]; animals?: () => re
     if (y < WATER_Y) return 'water';
     const n = prop(x, z);
     if (n.p && n.d < PROP_M) return n.p.model.startsWith('rock') ? 'rock' : n.p.model.startsWith('palm') ? 'wood' : 'plants';
+    if ((o.grey?.(x, z) ?? 0) > 0.5) return 'grey';
     if (reef && y > 2.4 && Math.hypot(x - reef.at[0], z - reef.at[1]) < reef.radius + 2) return 'rock';
     return y < SAND_Y ? 'sand' : 'ground';
   };

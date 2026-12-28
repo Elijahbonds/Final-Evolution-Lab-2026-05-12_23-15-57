@@ -128,6 +128,9 @@ export class GroundPatch {
     return out;
   }
 
+  /** The land's own colour has changed: read it again for every square. */
+  forget(): void { this.quads.clear(); this.count = 0; }
+
   /** Which squares to draw. Returns true when the set changed. */
   set(want: readonly [number, number][]): boolean {
     const keys = new Set(want.map(([i, j]) => quadKey(i, j)));

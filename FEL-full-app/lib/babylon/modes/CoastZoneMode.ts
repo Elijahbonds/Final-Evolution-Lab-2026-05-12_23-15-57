@@ -76,6 +76,7 @@ import { COAST_RIDE_RULE, ZoneRide } from '@/lib/adventure/coast/zoneRide';
 import { COAST_WAYFINDING, zonePos } from '@/lib/adventure/coast/zoneWayfinding';
 // lane/world-change (world.change): magic and slams that change the ground
 import { coastField, lentLoadout, mountCoastChange, worldChangeOn, type CoastChange } from '@/lib/adventure/coast/zoneChangeOn';
+import { readColour, withColour } from '@/lib/adventure/coast/zoneGrey';
 import { richProps } from '@/lib/adventure/coast/zoneDressing';
 
 export const COAST_MODE_ID = 'coast_zone';
@@ -370,6 +371,7 @@ export const CoastZoneMode: ModeDefinition = {
     publishQuests(S, null);
     if (changeField) S.change = mountCoastChange(scene, host, {
       field: changeField, ground: view.ground, dressing: view.dressing, juice: ctx.juice, animals: () => S.herd?.states ?? [],
+      colour: { mask: readColour(log.doc), back: (h, done, of) => { log.update((sv) => withColour(sv, h.bit)); S.sound?.event(done >= of ? 'glassAll' : 'glass'); } },
       extraProps: feel('coast.richGround', COAST_RICH_GROUND) >= 0.5 ? richProps() : [],
     });
     host.setInputSource(host.playerId, (out) => {

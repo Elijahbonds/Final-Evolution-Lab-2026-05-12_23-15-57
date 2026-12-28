@@ -1,5 +1,17 @@
 # Hand-off: world-change
 
+## 2026-12-28, night: light brings grey land back to colour (switch `world.restore`, 0 = off; needs `world.change`)
+
+**What a player notices.** Three places on the Coast have lost their colour: the dunes in the south, Reef Rock and Gull Key. No brush grows
+there. Touch one with light and the colour runs out from that spot over three seconds, bushes spring up, flowers open as it reaches them,
+and a note says how many are back. It stays for good. Film: sheet 6.
+
+**Where it is kept:** one number in the Adventure save, flag `coast.colour` (a bit a place), the way the sea glass is. No table, no save version.
+**Cost:** no draw at all; for three seconds the land under it is painted again about sixteen times a second (its cost on a phone is not measured).
+**assumption:** that the Coast has grey places, and where. The owner's list of drained places never named the Coast.
+
+**Order to try the switches in:** `world.change`, then `world.breaks`, then `world.restore`. All three on is the whole of it.
+
 ## 2026-12-28, later: things break, burn and grow back (switch `world.breaks`, 0 = off; needs `world.change`)
 
 **What a player notices.** A slam shatters rocks and crates; fire or a slam fells a palm, away from you; fire burns a bush, passes to the

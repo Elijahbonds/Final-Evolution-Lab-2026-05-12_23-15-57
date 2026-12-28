@@ -21,7 +21,7 @@ export interface ChangeGround extends PatchGround {
   rev(): number;
 }
 
-export interface ChangeView { sync(dt: number): void; stats(): { quads: number; draws: number; tris: number }; dispose(): void }
+export interface ChangeView { sync(dt: number): void; /** the land under it was repainted */ recolor(): void; stats(): { quads: number; draws: number; tris: number }; dispose(): void }
 
 /** How long the ice takes to run out from your feet, and to go under at the end (s). */
 export const FREEZE_SEC = 0.28, SINK_SEC = 0.6;
@@ -173,6 +173,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
   };
 
   return {
+    recolor() { if (patch.count) { patch.forget(); layGround(); } },
     sync(dt) {
       now += dt; sec += dt;
       const t = field.t, list = field.list;

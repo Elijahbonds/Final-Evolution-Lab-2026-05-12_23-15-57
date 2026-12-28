@@ -20,6 +20,7 @@ import { QUAD_M } from '@/lib/adventure/change/patch';
 import { mountChangeView, type ChangeView } from '@/lib/adventure/change/view';
 import { coastKeepOuts, coastPlace } from './zoneChange';
 import { WORLD_BREAKS, propId } from './zoneBreaks';
+import { EDGE_M, GreyLand, WORLD_RESTORE, drain, type Hollow } from './zoneGrey';
 import { mountCoastBreaks, type CoastBreaks } from './zoneBreaksOn';
 import { FINE_DIV, drawnY, type ZoneGround, type ZoneView } from './zoneView';
 import { PIECE_M, dropGroundChange, inZoneAt, pieceAt, pieceKey, pieceRect, setGroundChange, terrainY, type PropPlace } from './zoneLayout';
@@ -28,6 +29,7 @@ import { PIECE_M, dropGroundChange, inZoneAt, pieceAt, pieceKey, pieceRect, setG
 export const WORLD_CHANGE = 0;
 /** Things break only where the ground changes too. */
 export const worldBreaksOn = (): boolean => worldChangeOn() && feel('world.breaks', WORLD_BREAKS) >= 0.5;
+export const worldRestoreOn = (): boolean => worldChangeOn() && feel('world.restore', WORLD_RESTORE) >= 0.5;
 export const worldChangeOn = (): boolean => feel('world.change', WORLD_CHANGE) >= 0.5;
 
 /** Up, right, down, left on the d-pad. */
@@ -55,6 +57,8 @@ export interface CoastChangeOptions {
   juice: { shake(amp?: number, ms?: number): void } | null;
   animals?: () => readonly { x: number; z: number }[];
   extraProps?: readonly PropPlace[];
+  /** The hollows already in colour (the save), and what to do when one comes back. */
+  colour?: { mask: number; back: (h: Hollow, done: number, of: number) => void };
 }
 
 /** The field must exist before the host asks for the ground: mounted first, handed in here. */
@@ -63,22 +67,45 @@ export function coastField(glass: boolean): ChangeField { const f = new ChangeFi
 export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChangeOptions): CoastChange {
   const { field } = o;
   const energy = (n: number): void => { const e = host.player.stats.energy; e.cur = Math.min(e.max, e.cur + n); };
-  const breaks = worldBreaksOn() ? mountCoastBreaks(scene, o.dressing, {
+  const grey = worldRestoreOn() ? new GreyLand(o.colour?.mask ?? 0) : null;
+  const breaks = worldBreaksOn() ? mountCoastBreaks(scene, o.dressing.relay, {
     extraProps: o.extraProps, give: energy, shake: (a, ms) => o.juice?.shake(a, ms),
     bloomAt: (x, z) => { field.add({ k: 'bloom', x, z, y: terrainY(x, z), r: 2.6, len: 0, yaw: 0, h: 0, src: 'light' }); },
   }) : null;
+  if (grey) {
+    o.ground.grade((c, x, z) => drain(c, grey.at(x, z)));
+    for (const h of grey.list) o.ground.recolor(h.x, h.z, h.r + EDGE_M);
+  }
+  // how each prop stands: nothing grows in the grey (a bush springs up as the colour reaches it), then what broke
+  if (grey || breaks) {
+    o.dressing.look((p) => {
+      const g = grey && p.model === 'bush' ? grey.at(p.x, p.z) : 0;
+      if (g > 0.02) return g > 0.95 ? [] : [{ ...p, scale: p.scale * (1 - g) }];
+      return breaks ? breaks.look(p) : null;
+    });
+    o.dressing.relay();
+  }
   const b = breaks?.breaks;
   // with things that stand, the ground a body meets is the changed land and their tops
   const solid = b ? { land: field.land.bind(field), over: (x: number, z: number, y: number) => Math.max(field.over(x, z, y), b.topAt(x, z) ?? -Infinity), raisedAt: (x: number, z: number, pad = 0) => field.raisedAt(x, z, pad) || b.topAt(x, z, pad) !== null } : null;
   if (solid) setGroundChange(solid);
-  const place = coastPlace({ extra: o.extraProps, animals: o.animals, ...(b ? { gone: (p: PropPlace) => !b.whole(propId(p)), stops: (x: number, y: number, z: number) => b.stops(x, y, z) } : {}) });
+  const place = coastPlace({ extra: o.extraProps, animals: o.animals, ...(grey ? { grey: (x: number, z: number) => grey.at(x, z) } : {}), ...(b ? { gone: (p: PropPlace) => !b.whole(propId(p)), stops: (x: number, y: number, z: number) => b.stops(x, y, z) } : {}) });
   const mine = (id: string): boolean => id === host.playerId || id === host.partnerId;
+  /** Flowers waiting for the colour to reach them. */
+  const toOpen: [number, number][] = [];
   const events: ChangeEvent[] = [], at = new Vector3();
   const burst = (e: { x: number; y: number; z: number }, kind: 'dust' | 'sparks', k: number, tint?: string): void => { at.set(e.x, e.y + 0.15, e.z); EffectsKit.burst(scene, at, kind, k, tint); };
   const caster = new ChangeCaster({
     field, place, mine, actorOf: (id) => host.world.actors.get(id), bolts: host.magic.bolts, bus: host.bus, ...(b ? { strike: (src, x, z, force) => b.hit(src, x, z, force, host.tSec).length > 0 } : {}), shapeOf: (id) => host.magic.spells.get(id)?.shape,
     onEvent: (e) => {
       events.push(e); if (events.length > 40) events.shift();
+      if (grey && e.src === 'light') {
+        const h = grey.touch(e.x, e.z, host.tSec);
+        if (h) {
+          for (const [dx, dz] of [[0, 0], [5.5, 3], [-4, 5.5], [-3, -6]]) { const x = h.x + dx, z = h.z + dz; if (place.materialAt(x, z) !== 'water') toOpen.push([x, z]); }
+          changeUi.say(`Colour is back: ${grey.done} of ${grey.list.length}`); o.colour?.back(h, grey.done, grey.list.length);
+        }
+      }
       if (e.kind === 'refused') { changeUi.note(); return; }
       if (e.kind === 'slam') { burst(e, 'dust', 2, '#d9c39a'); o.juice?.shake(0.16, 200); }
       else if (e.kind === 'raise') { burst(e, 'dust', 1.8, '#cbb189'); o.juice?.shake(0.07, 220); }
@@ -118,6 +145,7 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
 
   const kept = { heavy: false, magic: false, slot: null as number | null };
   changeUi.open(LENT_SPELLS.map((id) => ({ id, name: host.magic.spells.get(id)?.name ?? id, element: id.slice(5) })));
+  let paintSec = 0;
   return {
     field, view, events, breaks,
     camBoxes() {
@@ -138,10 +166,15 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
       caster.press(inp, host.player);
     },
     frame(dt) {
+      if (grey) {
+        const waves = grey.step(host.tSec); paintSec += dt;
+        for (let k = toOpen.length - 1; k >= 0; k--) if (grey.at(...toOpen[k]) < 0.1) { const [x, z] = toOpen.splice(k, 1)[0]; field.add({ k: 'bloom', x, z, y: terrainY(x, z), r: 2.6, len: 0, yaw: 0, h: 0, src: 'light' }); }
+        if (waves.length && paintSec > 0.06) { paintSec = 0; for (const h of waves) o.ground.recolor(h.x, h.z, h.r + EDGE_M); view.recolor(); o.dressing.relay(); }
+      }
       breaks?.frame(dt, host.tSec, host.player.pos); view.sync(dt); magic?.sync();
       const e = host.player.stats.energy;
       changeUi.set(host.magic.selectedSlot(host.playerId), e.max > 0 ? e.cur / e.max : 0);
     },
-    dispose() { offTick(); caster.dispose(); view.dispose(); breaks?.dispose(); magic?.dispose(); dropGroundChange(field); if (solid) dropGroundChange(solid); changeUi.close(); },
+    dispose() { o.ground.grade(null); o.dressing.look(null); offTick(); caster.dispose(); view.dispose(); breaks?.dispose(); magic?.dispose(); dropGroundChange(field); if (solid) dropGroundChange(solid); changeUi.close(); },
   };
 }
