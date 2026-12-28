@@ -16,6 +16,7 @@
  */
 import { NextResponse } from 'next/server';
 import { readDobYear, verifiedAdult, type GateDb } from '@/lib/privacy/scanSaveGate';
+import { adultByBirthday } from '@/lib/age/accountBirth';
 
 export type BuyerAgeRefusal = 'under_18' | 'age_unknown';
 
@@ -29,7 +30,8 @@ export const BUYER_AGE_MESSAGES: Record<BuyerAgeRefusal, string> = {
 export async function buyerAgeRefusal(db: GateDb, userId: string, now: Date = new Date()): Promise<BuyerAgeRefusal | null> {
   const dobYear = await readDobYear(db, userId, 'purchase_gate');
   if (dobYear === null) return 'age_unknown';
-  return verifiedAdult(dobYear, now) ? null : 'under_18';
+  // The full date is read only behind BIRTH_DATE_ENABLED (off): lib/age/accountBirth.ts adultByBirthday.
+  return verifiedAdult(dobYear, now) || (await adultByBirthday(db, userId, dobYear, now)) ? null : 'under_18';
 }
 
 /** The 403 a refused buyer gets. Nothing was created at Stripe or in the database. */

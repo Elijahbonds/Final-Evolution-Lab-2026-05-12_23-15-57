@@ -395,7 +395,7 @@ export function makeTimingHost(opts: TimingHostOpts) {
               {typeof hud.targets === 'string' && hud.targets && <HudChip plate={false} fill={0.2} tone="danger" className="ml-2 rounded">TARGETS {hud.targets}</HudChip>}
               {typeof hud.mult === 'string' && hud.mult && <HudChip plate={false} fill={0.25} tone="score" className="ml-2 rounded">{hud.mult}</HudChip>}
             </Scorebug>
-            <HudBanner flow text={typeof hud.distance === 'string' ? hud.distance : ''} tone="score" />
+            <HudBanner flow text={typeof hud.distance === 'string' ? hud.distance : ''} kind="points" />
           </div>
         )}
 
@@ -461,7 +461,7 @@ export function makeTimingHost(opts: TimingHostOpts) {
             <HudChip alpha={0.85}>{hud.weather}</HudChip>
           </div>
         )}
-        <HudBanner text={typeof hud.dive === 'string' ? hud.dive : ''} tone="good" className="top-1/4" />
+        <HudBanner text={typeof hud.dive === 'string' ? hud.dive : ''} kind="call" className="top-1/4" />
 
         {/* TENNIS (A+ mission #6, Mario Tennis feel + Wii size): the scoreboard chip — games both sides, the umpire's
             call, the streak — and the TELL on the incoming ball with the answer that beats it. Key-gated. */}
@@ -532,7 +532,7 @@ export function makeTimingHost(opts: TimingHostOpts) {
             0.35 s) share ONE slot under the meters — they used to sit at their own offsets and stack in a rally. */}
         <TimingPrompt hud={hud} />
 
-        <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="good" />
+        <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} />
 
         {/* WAVE 3 (lane/w3-present): the shootout's lower third — "PENALTY 3 OF 5" (or SUDDEN DEATH) slides in as each kick's round starts, with the
             tally, from the round label and the goals the mode already sends (penalty only: the key is the round label). */}

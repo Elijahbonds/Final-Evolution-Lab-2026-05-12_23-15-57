@@ -109,7 +109,8 @@ describe('the app header and /play', () => {
   it('the rail: the ring shows only with a number while on; the cluster keeps its own row (its count-up must not wrap it mid-load)', () => {
     const r = read('components/shell/status-rail.tsx');
     expect(r).toContain('ml-auto flex min-w-0 basis-full flex-wrap items-center justify-end gap-2 sm:basis-auto');
-    expect(r).toContain('{(!compact || (data && data.prq.score !== null)) && <Link');
+    expect(r).toContain('{!real && (!compact || (data && data.prq.score !== null)) && <Link'); // test changed (2026-12-28, lane/prq-on): the old ring only while prq.realOn is 0; the body rating's own mark:
+    expect(r).toContain('{real && mark && (\n                <Link href={PROFILE_NAV.home} data-rail-body');
   });
 });
 

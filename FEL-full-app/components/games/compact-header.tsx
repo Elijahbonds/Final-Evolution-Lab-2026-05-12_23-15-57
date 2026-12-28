@@ -45,6 +45,7 @@ const label = 'font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-
 export function MenuGameTools({ body, graphics, prq, fullscreen }: {
   body: ReactNode;
   graphics: ReactNode;
+  /** undefined: not here yet. null (PRQ-REAL, prq.realOn 1): there is nothing to print. */
   prq: PrqDisplay | null | undefined;
   fullscreen: { available: boolean; on: boolean; toggle: () => void } | null;
 }) {
@@ -68,9 +69,9 @@ export function MenuGameTools({ body, graphics, prq, fullscreen }: {
           <span>{fullscreen.on ? 'Exit full screen' : 'Full screen'}</span>
         </button>
       ) : null}
-      <p data-testid="menu-prq" className="pt-1 font-mono text-[12px] text-fel-white-55" style={prq && prq.score !== null ? { color: prq.color } : undefined}>
+      {prq !== null && <p data-testid="menu-prq" className="pt-1 font-mono text-[12px] text-fel-white-55" style={prq && prq.score !== null ? { color: prq.color } : undefined}>
         {menuPrqLine(prq)}
-      </p>
+      </p>}
     </div>
   );
 }

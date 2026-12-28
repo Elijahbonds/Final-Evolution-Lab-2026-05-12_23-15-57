@@ -10539,6 +10539,14 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 | `prq.casualOn` | 0 | 1 = a real Jump, Speed or Strength over 75 raises finishing, speed or defense a little in casual 1v1 and 3v3. Never lowers anything, never in ranked, staked, arena, challenge, online or party runs |
 | `prq.casualPoints` | 10 | How many builder points a 99 adds (75 adds none). First value, for the owner to feel |
 
+## The real PRQ: the screen (lane `prq-screen`, 2026-12-27)
+
+No new knob: the owner approved the words about sex and body weight, so they need no switch of their own. `prq.realOn` (still 0) now also decides the body rating page
+(`/profile/body`), the Profile tab's number, the "PRQ 55+" door labels, what the AI coach is told, and the privacy page's sentence. Those are pages, and this panel reaches games only:
+they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on has to change is `docs/PRQ-REAL-PLAN.md` section 9. To look at it: `next dev`, then `/dev/prq`.
+
+Update, the switch-on (lane `prq-on`, 2026-12-28, the owner's yes that day): `prq.realOn` ships **1**, from 0. No screen or game prints the old number; an adult sees their own body rating
+or "Get your rating". The list of places is `docs/PRQ-REAL-PLAN.md` section 9. `prq.casualOn` stays 0.
 ### phone-cloth: whole shirts, and picked courts inside the phone's draw row (lane/phone-cloth, 2026-12-28)
 
 | knob | ships | what it does |
@@ -10555,6 +10563,11 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 | Canopy Court | 182 / 142 | 100 / 100 |
 | Orbit | 66 / 66 | the same |
 | Night Rooftop, night on | about 137 / 111 | 94 / 90 |
+| Rec Gym | 69 / 69 | the same: its set is already three draws |
+| Lot Court | 69 / 69 | the same |
+| Night Run | 70 / 70 | the same |
+
+The last three came with #944 and were counted on `lane/join-12` (2026-12-28). In 3-Point (row 264) they draw 182 / 131, 185 / 133 and 182 / 134.
 
 3-Point on Blossom Park sideways, one frozen frame: 277 to 217 (row 264). `lib/babylon/nexus/courtPhoneSet.test.ts` counts every court a player can pick against
 the row, all its trees and lights in view; a new court fails there until it has been counted.
@@ -10565,3 +10578,34 @@ PAGE=http://127.0.0.1:3995/cloth.html OUT=<dir> MODES=onevone LOCATIONS=blossom 
 ... MODES=onevone,threevthree,skateboard                                                                                             # the shirts, every variant
 ... PICS=4 CLOSE=1.1                                                                                                                 # the shirts from 1.1 m, six sides
 ```
+## The real PRQ: the screen (lane `prq-screen`, 2026-12-27)
+
+No new knob: the owner approved the words about sex and body weight, so they need no switch of their own. `prq.realOn` (still 0) now also decides the body rating page
+(`/profile/body`), the Profile tab's number, the "PRQ 55+" door labels, what the AI coach is told, and the privacy page's sentence. Those are pages, and this panel reaches games only:
+they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on has to change is `docs/PRQ-REAL-PLAN.md` section 9. To look at it: `next dev`, then `/dev/prq`.
+### Group sessions (2026-12-27; docs/GROUP-SESSIONS-PLAN.md)
+
+The switch ships off. The three timings are first values nobody has felt.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `train.groupSessions` | 0 | 1: group sessions may be offered once their pages exist. Nothing a player can reach reads it yet; the screens are on the dev harness only. `lib/group-sessions/switches.ts`. |
+| `train.groupStrengthWorkSec` | **40** | Seconds of work at a strength and conditioning station. First value. |
+| `train.groupSkillWorkSec` | **30** | Seconds of work at a skill, movement or plyometric station. First value. |
+| `train.groupRotateSec` | **20** | Seconds to move to the next station and set the phone, both blocks. First value. |
+
+### Three more courts: the rec gym, the car-park court, the night court (owner decision cards 2026-12-26/27)
+
+Group "Courts · three more". The courts are `lib/babylon/nexus/courtSets.ts`; the plan and the measurements are in
+`docs/SPEC-COURT-LOCATIONS.md`, "Three more courts". Their light (`COURT_HOURS`), sound bed (`COURT_BEDS`), music
+(`COURT_STYLES`) and PA (`PA_PRESETS`) rows are new numbers of 2026-12-27 that the owner has not seen or heard; they are tuned by
+the same two court knobs as every other court (`court.ownLight`, `court.ownSound`).
+
+| Knob | Default | What it does |
+|---|---|---|
+| `court.recGym` | **1** | 1: the Rec Gym is on the court picker. 0: it is not offered, and a remembered pick of it plays Venice. Read when a page loads. |
+| `court.lotCourt` | **1** | 1: the Lot Court (a car park in daylight, the hoop on a rig off the back of an original parked vehicle) is on the picker. 0: not offered. |
+| `court.nightRun` | **1** | 1: the Night Run (a dark hall, green and purple light tubes, a floodlit court, a crowd at the lines) is on the picker. 0: not offered. |
+| `court.setPeople` | **1** | How many people stand round the three courts, as a multiple of the table: the gym 11 (5 on a phone), the car park 26 (10), the night court 44 (14). 0 = nobody. They are the crowd bodies already loaded, one draw a body. Read when a game loads. |
+| `court.phoneLights` | **1** | 1: about half the night court's crowd hold a lit phone up (one draw). Torches, not flashes: each drifts between 78% and 100% over 3.2 to 6.4 s and never goes out; with reduced motion they do not change. 0: none. |
+| `court.lotPartnerSkin` | **0** | The car-park vehicle: 0 = the original design. 1 = a named partner's skin, ONLY if the slot `LOT_PARTNER_SKIN` is filled (a name and three colours, no logo art). The slot ships empty, so 1 changes nothing today. The owner fills it and turns this on once the partner's written consent is on file (`docs/OWNER-DECISIONS.md`). |

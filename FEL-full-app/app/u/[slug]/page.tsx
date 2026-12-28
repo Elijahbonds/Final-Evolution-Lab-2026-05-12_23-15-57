@@ -10,6 +10,7 @@ import { isValidSlug } from '@/lib/creator/card-core';
 import { redactForViewer } from '@/lib/profile-v2/viewer';
 import { areSquadmates, type RawDb } from '@/lib/groups/store';
 import { TabPage } from '@/components/shell/tab-page';
+import { prqRealOn } from '@/lib/prq-real/knob';
 import { ProgressHeader } from '@/components/profile-v2/progress-header';
 import { StatsSection } from '@/components/profile-v2/stats-section';
 import { BadgesSection } from '@/components/profile-v2/badges-section';
@@ -61,8 +62,9 @@ export default async function ViewProfilePage({ params }: { params: { slug: stri
           This is how {as === 'public' ? 'anyone with your link' : 'your coaches'} see{as === 'public' ? 's' : ''} your profile. <Link href="/profile" className="font-bold text-fel-cyan underline-offset-2 hover:underline">Back to yours</Link>
         </p>
       )}
-      <ProgressHeader data={data} viewer />
-      <StatsSection data={data} viewer />
+      {/* PRQ-REAL (prq.realOn 1): nobody reads another person's body rating, and the old number goes with it */}
+      <ProgressHeader data={data} viewer body={prqRealOn() ? null : undefined} />
+      <StatsSection data={data} viewer noSkills={prqRealOn()} />
       <BadgesSection data={data} viewer />
       <HighlightsSection data={data} viewer />
     </TabPage>

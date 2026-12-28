@@ -13,6 +13,9 @@
     "openStore": "Open the store",
     "prq": "PRQ: your readiness score",
     "prqScore": "PRQ: your readiness score, {score}",
+    "body": "Body",
+    "bodyRating": "Body rating, {score}",
+    "getRating": "Get your rating",
     "metrics": "Growth metrics",
     "kbAdmin": "Exercise knowledge-base admin",
     "signOut": "Sign out"

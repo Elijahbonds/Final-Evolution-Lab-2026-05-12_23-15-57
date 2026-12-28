@@ -25,7 +25,8 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 import { forwardRef } from 'react';
 import { HUD_CLEAR_CORNER } from './hud-frame';
-import { HUD_TEXT_SHADOW } from './tokens';
+import { HudText, ScoreValue, Scorebug } from './scorebug';
+import { HUD_TEXT_ALPHA, HUD_TEXT_SHADOW } from './tokens';
 
 // ── The score / clock bar ────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -67,11 +68,40 @@ export function HudTopBar({ children, layout = 'split', align = 'start', gap = f
   );
 }
 
+// ── the score cell ─────────────────────────────────────────────────────────────────────�
+/**
+ * ONE SCORE ARRANGEMENT (owner, in-game screens card 2026-12-26: "Yes, one layout, switch it on"). A two-sided score is drawn one
+ * way wherever it appears: one plate at the bar's left end, YOURS first, a faint dash, THEIRS, both 18 px (the `stat` step), then
+ * the mode's own cell if it has one (the shot clock). The clock or the target goes at the bar's right end; a mode's extra chips
+ * sit between. Before this the Dunk wrote "0 vs 0" with a 12 px "vs", the 1v1 and 3v3 "0 – 0". 3-Point is a solo score and keeps its
+ * large centred number (the score is the whole screen there): the one named exception, held in kit.scan.test.ts.
+ */
+export const HUD_SCORE_DASH = '–';
+export function HudScore({ you, them, children }: { you: ReactNode; them: ReactNode; children?: ReactNode }) {
+  return (
+    <Scorebug>
+      <ScoreValue value={you} size="stat" />
+      <HudText size="stat" alpha={HUD_TEXT_ALPHA.faint}>{HUD_SCORE_DASH}</HudText>
+      <ScoreValue value={them} size="stat" />
+      {children}
+    </Scorebug>
+  );
+}
+
 // ── The in-game button ───────────────────────────────────────────────────────────────────────────────────────────────
 
 export type HudButtonKind = 'primary' | 'secondary' | 'quiet';
 /** The shortest side of anything a thumb presses in the kit, in px (min-h-12). The rule is 44. */
 export const HUD_TAP_MIN_PX = 48;
+
+/**
+ * HIT SLOP (owner 2026-12-26, "Yes, all four to 44 px"). A control drawn smaller than 44 px keeps its look and gains an
+ * invisible box, centred on it, at least 44 x 44 px and never smaller than the control: taps in that box are the control's.
+ * The same device as body-control.tsx COMPACT_TAP and the capture menu's box in app/game-surface.css. Not for a control
+ * with overflow hidden (the box would be clipped). `HUD_TAP_SLOP_Y` only reaches up and down, for a pill in a tight row.
+ */
+export const HUD_TAP_SLOP = "relative before:absolute before:left-1/2 before:top-1/2 before:h-full before:min-h-11 before:w-full before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']";
+export const HUD_TAP_SLOP_Y = "relative before:absolute before:left-0 before:top-1/2 before:h-full before:min-h-11 before:w-full before:-translate-y-1/2 before:content-['']";
 
 const BUTTON_BASE = 'inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-xl border px-5 font-display text-[20px] font-bold uppercase leading-none tracking-[0.06em] transition-colors disabled:opacity-50';
 const BUTTON_KIND: Record<HudButtonKind, string> = {
@@ -121,8 +151,10 @@ export function HudSheet({ title, eyebrow, accent, children, aside, footer, labe
   return (
     <div {...{ [HUD_SHEET_ATTR]: '' }} {...rest}
       className={`absolute inset-0 z-[25] flex items-center justify-center bg-fel-backdrop-80 px-4 pb-4 pt-16 font-sans [@media(orientation:landscape)_and_(max-height:520px)]:pb-14 [@media(orientation:landscape)_and_(max-height:520px)]:pt-4 ${className}`}>
+      {/* overflow-y-auto (pictured 2026-12-27): Spot the Scene's stage is 232 px tall on an upright phone, shorter than the title and
+          three buttons; the card scrolls there so Restart and Quit can be reached. Where the card fits, nothing changes. */}
       <div role="dialog" aria-modal="true" aria-label={label}
-        className={`flex max-h-full w-full min-h-0 flex-col gap-4 rounded-[20px] border border-fel-line bg-fel-surface p-5 text-fel-text shadow-2xl ${aside ? 'max-w-sm landscape:max-w-3xl landscape:flex-row landscape:items-stretch' : 'max-w-sm'}`}>
+        className={`flex max-h-full w-full min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[20px] border border-fel-line bg-fel-surface p-5 text-fel-text shadow-2xl [scrollbar-width:thin] ${aside ? 'max-w-sm landscape:max-w-3xl landscape:flex-row landscape:items-stretch' : 'max-w-sm'}`}>
         <div className="flex min-w-0 shrink-0 flex-col gap-3 landscape:w-64">
           <div className="flex flex-col gap-1 text-center landscape:text-left">
             {eyebrow != null && eyebrow !== '' && (

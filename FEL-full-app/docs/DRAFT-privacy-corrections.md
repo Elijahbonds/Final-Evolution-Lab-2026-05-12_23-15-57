@@ -18,6 +18,71 @@ whether users must be asked to accept again.
 
 ---
 
+## The eight, as cards
+
+Owner, 2026-12-26: **"Send me the eight as a card, one by one"**. One card each: what it is, the sentence now, the
+sentence proposed. Long sentences are cut to their changed part; the full text and the code behind each are in the
+numbered sections below. Every one is a DRAFT: owner approves, lawyer reads.
+
+**Card 1. Health data for under-18s.** The policy says two different things; the app saves none for under-18s.
+- Now: "If you are under 18 ... a parent or guardian has to give that consent before any of it is collected"
+- Proposed: "This health data is saved only for players who are 18 or over. A parent or guardian's consent does not change that."
+
+**Card 2. "Never leaves your browser".** True except in a live session, when both adults turn video on.
+- Now: "The camera picture ... never leaves your browser and is never stored."
+- Proposed: "The camera picture is never stored. It leaves your device only in a live session, if you are 18 or over and you and your coach both turn video on."
+
+**Card 3. Live sessions are not described.** Add a short paragraph saying what the coach sees.
+- Now: nothing about live sessions with a coach on your roster.
+- Proposed: "In a live session your coach sees a stick figure of your movement and your rep count, and you can talk. Video is off unless you both turn it on. Nothing is recorded."
+- **Owner, 2026-12-27, on this card: "Change it"**, with **"I'd rather I actually see the athlete too"**. On
+  2026-12-28 he chose how: "Athlete is asked at the start of each session", and for group sessions "Yes, I see each
+  athlete's video on my board". **Revised sentence, DRAFT for his approval (not approved, not applied):**
+  "In a live session your coach sees a stick figure of your movement and your rep count, and you can talk. At the
+  start your coach may ask to see you on camera: you choose, and you can stop at any time. In a group session only
+  the coach can see your video. Nothing is recorded."
+  - What must be true for that sentence, and is in the code behind the off switches: the question is asked on the
+    athlete's own phone; no camera picture leaves the phone before their own tap; "Stop video" ends it at once; in a
+    group the picture goes to the coach's page only; an account under 18 or of unknown age is never asked.
+  - What the sentence does not say and a lawyer may want: that video is for 18 and over only; and, if a relay is set
+    up, that video can pass through it (card 8's relay sentence).
+  - Card 2's proposed sentence ("...if you are 18 or over and you and your coach both turn video on") stays true under
+    this answer: the coach turns it on by asking, the athlete by answering yes.
+  - Section 2 below still carries the longer "Live sessions" paragraph written for the 2026-12-26 answer. Its sentence
+    "Video is off unless you and your coach both turn it on during the session" needs the same revision once he
+    approves the short one. It was left as it is: no policy text and no approved wording was edited.
+
+**Card 4. "Only numbers" and the skeleton replay.** Body-point positions are also saved (form review) and sent (live).
+- Now: "only numbers worked out from the camera (for example jump height, rep counts or form reads) may be saved"
+- Proposed: "Only numbers are saved or sent, never the picture. Two features use the positions of points on your body: a form review you send (kept 90 days) and a live session (not saved)."
+
+**Card 5. The coach is named as Elijah Bonds.** Other coaches can also coach on FEL.
+- Now: "Your coach (today that is Elijah Bonds) sees your booking details, notes, clips and messages"
+- Proposed: "In the Final Evolution coach store the coach is Elijah Bonds. Another coach you train with on FEL sees what you share with them in the same way."
+
+**Card 6. How "18 and over" is worked out.** From a birth year, a person counts as an adult from 1 January after turning 18.
+- Now: "Only adults 18 and over can buy ... based on the birth year given when the account was created."
+- Proposed: "We work out your age from your birth year. Because a year does not tell us your birthday, we treat you as an adult from the start of the year after you turn 18."
+- Once the full date of birth is live: "based on the date of birth on your account."
+
+**Card 7. Date of birth is not listed in "Data We Collect".** Sign-up asks for it.
+- Now: "Account data: email, name, hashed password."
+- Proposed: "Account data: email, name, hashed password, and your birth year. Sign-up asks for your date of birth; we keep only the year."
+- Once the full date is saved: "... and your date of birth, used only to apply the right rules for your age."
+
+**Card 8. Connection data and a relay.** Two rooms keep connection data for different times; a relay is not mentioned.
+- Now: "Live session connection data: it expires after 10 minutes and is then cleared."
+- Proposed: "Live session connection data: cleared within 10 minutes for a booked call, and within 2 hours for a live training session."
+- Only if a relay is set up: "If a direct connection is not possible, the call passes through a relay server we run, which forwards it without recording it."
+
+**Not a card: the coach fee.** §A10's sixth item is not privacy text. The live Coach Terms already say 5% on Coach
+Free and 0% on Coach Pro; only an old draft file disagrees (section 6 below). Suggested: mark that file superseded.
+
+How the cards map to the sections below: card 1 is section 1; cards 2 and 3 are section 2; card 4 is section 3; card 5
+is section 4; card 6 is section 5; card 7 is section 7; card 8 is section 8.
+
+---
+
 ## 1. Health data for under-18s: two rules in one section
 
 DRAFT — owner approves; lawyer reads.

@@ -39,6 +39,10 @@ export const COURT_BEDS: Readonly<Record<CourtLocationId, CourtBedMix>> = {
   canopy: { birds: 1, wind: 0.9 },                  // a wood full of birds, the leaves moving
   orbit: { hum: 0.85, wind: 0.5 },                  // the station's hum, and its air handling (the part a phone's speaker can carry)
   rooftop: { wind: 0.8, hum: 0.6 },                 // wind over the roof, the city's low rumble under it
+  // three more courts (2026-12-27; new, unheard). Indoors there is no wind: the room is its ventilation's hum.
+  recgym: { hum: 0.5 },                             // the gym's air handling
+  lot: { wind: 0.5, birds: 0.4, hum: 0.25 },        // a breeze over the lot, a bird in the palms, the road's low rumble
+  nightrun: { hum: 0.9 },                           // the hall's low rumble under the crowd
 };
 /**
  * × the volume of a court's scheduled cues (a wave, a bird, a gull), not how often they come. TUNED BY MEASUREMENT, unheard
@@ -46,7 +50,7 @@ export const COURT_BEDS: Readonly<Record<CourtLocationId, CourtBedMix>> = {
  * a bird sounded at -43 (over the crowd) and peaked at -27; a wave peaked at -30. With these every cue sounds at least 6 dB under
  * the crowd and each court's whole bed sits 8 to 10 dB under it.
  */
-export const COURT_CUE_TRIM: Readonly<Record<CourtLocationId, number>> = { venice: 0.5, blossom: 0.35, canopy: 0.35, orbit: 1, rooftop: 1 };
+export const COURT_CUE_TRIM: Readonly<Record<CourtLocationId, number>> = { venice: 0.5, blossom: 0.35, canopy: 0.35, orbit: 1, rooftop: 1, recgym: 1, lot: 0.35, nightrun: 1 };
 
 /** Pure: the layers a court asks for at a level knob (`on` false, an unknown place or level 0: null = nothing is mounted). */
 export function courtBedMix(location: string | null | undefined, on: boolean, level = 1): Record<CourtBedLayer, number> | null {
