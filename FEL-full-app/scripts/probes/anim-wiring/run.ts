@@ -112,7 +112,10 @@ const presses: { t: number; what: string; held: string }[] = [];
 const send = (e: any) => { try { def.onInput(ctx, e); } catch (x) { console.error('onInput', x); } };
 const BTN = (process.env.BTNS ?? 'A,B,X,Y,L1,R1,LS,RS').split(',') as any[]; const releases: { at: number; f: () => void }[] = [];
 let stick = { x: 0, y: 0 }, trig = { L: 0, R: 0 }, nextStick = 0, nextBtn = 0.6, nextTrig = 1.1, nextDpad = 3, nextR = 1.7, bi = 0;
+let altAt = 4, altL = false;
 function bot(t: number): void {
+  // BOT=alt: the sprint's cadence (d-pad left / right every 0.2 s from the gun, one doubled tap in ten, UP near the tape)
+  if (process.env.BOT === 'alt') { if (t >= altAt) { if (rnd() > 0.1) altL = !altL; send({ t: 'dpad', dir: altL ? 'left' : 'right', pressed: true }); presses.push({ t, what: `dpad_${altL ? 'left' : 'right'}`, held: '' }); if (hud.hint === 'DIP NOW' || /DIP/i.test(String(hud.banner ?? '') + String(hud.hint ?? ''))) send({ t: 'dpad', dir: 'up', pressed: true }); altAt = t + 0.2; } return; }
   for (const r of releases.filter((x) => x.at <= t)) { r.f(); releases.splice(releases.indexOf(r), 1); }
   if (t >= nextStick) { const r = rnd(); const a = r < 0.45 ? -Math.PI / 2 + (rnd() - 0.5) : rnd() * Math.PI * 2, m = r > 0.85 ? 0 : 0.6 + rnd() * 0.4; stick = { x: Math.cos(a) * m, y: Math.sin(a) * m }; nextStick = t + 0.4 + rnd() * 1.4; send({ t: 'stick', side: 'L', ...stick }); }
   if (t >= nextTrig) { const side = rnd() < 0.7 ? 'R' : 'L'; trig[side as 'L'] = trig[side as 'L'] ? 0 : 1; presses.push({ t, what: `trig${side}${trig[side as 'L']}`, held: '' }); send({ t: 'trigger', side, value: trig[side as 'L'] }); nextTrig = t + 0.5 + rnd() * 1.6; }
@@ -129,7 +132,7 @@ function sample(): void {
     b.seen++;
     const g = b.a.currentGroup, clip = bareClip(g);
     if (!g || !b.a.isPlaying) { b.none++; bump(b.stuck, clip || '(nothing)'); }
-    else if (!g.loopAnimation) { /* a one-shot, running */ } else if (g.speedRatio < 0.01) bump(b.held, clip);
+    else if (!g.loopAnimation) { /* a one-shot, running */ } else if (Math.abs(g.speedRatio) < 0.01) bump(b.held, clip);
     let worst = 0, wb = '';
     for (const x of b.bones) {
       const q = x.node.rotationQuaternion; if (!q || !WATCH.test(x.name)) continue;

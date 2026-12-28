@@ -39,6 +39,7 @@ import {
 } from './basketball';
 import { buildStepbackRelease, buildBankFollowThrough, buildCatchHop } from './shotKit';   // hoops-shot-content (2026-10-20): the step-back's release, the bank's follow-through, the 3PT catch hop
 import { buildBatStance, buildBatSwing, buildPitchOver, buildPitchSide } from './baseball';
+import { buildTrackMarks, buildTrackSet, buildTrackDip, buildTrackStumble } from './track';
 import { buildPartyThink, buildPartyBuzz, buildPartyLocked, buildPartyYes, buildPartyFacepalm, buildPartyShrug, buildPartySlump, buildPartyWin, buildPartyWinIn, buildPartyLose, buildPartyTalk, buildPartyPresent } from './party';   // BRAINBRAWL-MAJOR (+ talk/present: RESIDUAL)
 import { buildGolfAddress, buildGolfSwing, buildGolfPutt, buildGolfFinishHold } from './golf';
 import { buildTennisBackhand, buildTennisReady, buildTennisServe, buildTennisSwing, buildTennisShuffle } from './tennis';
@@ -308,6 +309,8 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['baseball_swing', () => buildBatSwing(scene, skeleton)],
     ['baseball_pitch_over', () => buildPitchOver(scene, skeleton)],
     ['baseball_pitch_side', () => buildPitchSide(scene, skeleton)],
+    // The sprint straight (ANIM-WIRING, 2026-12-28): the blocks and the dip — see track.ts
+    ['track_marks', () => buildTrackMarks(scene, skeleton)], ['track_set', () => buildTrackSet(scene, skeleton)], ['track_dip', () => buildTrackDip(scene, skeleton)], ['track_stumble', () => buildTrackStumble(scene, skeleton)],
     // The quiz podium (BRAINBRAWL-MAJOR, 2026-09-24): think, buzz in, lock in, the verdicts, the finish — see party.ts
     ['party_think', () => buildPartyThink(scene, skeleton)], ['party_buzz', () => buildPartyBuzz(scene, skeleton)],
     ['party_locked', () => buildPartyLocked(scene, skeleton)], ['party_yes', () => buildPartyYes(scene, skeleton)],

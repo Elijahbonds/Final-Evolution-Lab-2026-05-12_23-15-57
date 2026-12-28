@@ -781,6 +781,15 @@ export class FootPlant {
   }
 }
 
+/** ANIM-WIRING (2026-12-28): TAKING THE CHARGE IS A BODY. The held button stopped the defender dead and the ref read him as planted, and he
+ *  stood in the slide's stance: the one posture the driver has to see was not drawn. The set screen's shape (a wide base, the arms in) for as
+ *  long as he is planted; a hand-up, a reach or a stumble in flight keeps the body, and only this hold is let go here. */
+export const CHARGE_SET_CLIP = 'bball_screen_set';
+export function chargeBody(tree: Pick<BasketballAnimTree, 'busy' | 'held' | 'hold' | 'releaseHold'>, planted: boolean): void {
+  if (planted) { if (!tree.busy) tree.hold(CHARGE_SET_CLIP, { fadeSec: 0.14 }); }
+  else if (tree.held === CHARGE_SET_CLIP) tree.releaseHold();
+}
+
 /** DEFENSE-LOOK (2026-09-17): is this body moving AWAY from the man it faces? (planar; a standing body is not retreating) */
 export function retreatFor(pos: { x: number; z: number }, vel: { x: number; z: number }, man: { x: number; z: number } | null): boolean {
   if (!man) return false;

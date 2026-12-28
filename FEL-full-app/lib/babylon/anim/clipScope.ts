@@ -23,9 +23,9 @@ import { CLIP_ALIASES } from './clipAliases';
 
 export type ClipSuite =
   | 'core' | 'dunk' | 'hoops' | 'football' | 'combat' | 'freerun' | 'board'
-  | 'golf' | 'tennis' | 'volleyball' | 'soccer' | 'baseball' | 'party' | 'exercise';
+  | 'golf' | 'tennis' | 'volleyball' | 'soccer' | 'baseball' | 'party' | 'track' | 'exercise';
 
-export const ALL_SUITES: readonly ClipSuite[] = ['core', 'dunk', 'hoops', 'football', 'combat', 'freerun', 'board', 'golf', 'tennis', 'volleyball', 'soccer', 'baseball', 'party', 'exercise'];
+export const ALL_SUITES: readonly ClipSuite[] = ['core', 'dunk', 'hoops', 'football', 'combat', 'freerun', 'board', 'golf', 'tennis', 'volleyball', 'soccer', 'baseball', 'party', 'track', 'exercise'];
 
 /**
  * LIBRARY-ANATOMY (2026-10-25): suites an UNSCOPED body does not build. The exercise library's demo loops (`ex_*`,
@@ -33,7 +33,7 @@ export const ALL_SUITES: readonly ClipSuite[] = ['core', 'dunk', 'hoops', 'footb
  * them on every Closet, profile and dev spawn would add their solve time to each one for nothing. A scope that names the
  * suite builds it; scopeAllows is unchanged (a registered clip stays playable).
  */
-export const OPT_IN_SUITES: readonly ClipSuite[] = ['exercise'];
+export const OPT_IN_SUITES: readonly ClipSuite[] = ['exercise', 'track'];   // ('track': the sprint straight's blocks and dip, only ever played there)
 
 /** The suite a clip NAME belongs to, by its sport prefix. Names with no sport prefix (idle_stand, run, walk, guard, the
  *  base strikes, jump_up, strafe_left, cheer, dance steps, mirrored '.M' groups) are core: every body may play them. */
@@ -51,6 +51,7 @@ export function suiteOfClip(name: string): ClipSuite {
   if (/^(soccer_|keeper_|penalty_)/.test(n)) return 'soccer';
   if (/^(baseball_|derby_)/.test(n)) return 'baseball';
   if (n.startsWith('party_')) return 'party';
+  if (n.startsWith('track_')) return 'track';
   if (n.startsWith('ex_')) return 'exercise';   // LIBRARY-ANATOMY: the exercise library's demo loops (opt-in, OPT_IN_SUITES)   // the quiz podium (BRAINBRAWL-MAJOR): only a mode that names the suite builds it
   return 'core';
 }
@@ -117,7 +118,7 @@ export const MODE_CLIP_SCOPES: Record<string, { suites: readonly ClipSuite[]; bo
   skateboard: BOARD, surf: BOARD, bigair: BOARD,
   snowboard: { suites: ['board'], borrow: ['karate_knockdown', 'karate_floor_hold'] },   // the yeti left in the snow: down, and he stays down (ANIM-WIRING)
   freerun: { suites: ['freerun'], borrow: ['karate_floor_hold', 'karate_get_up', 'football_tackled_fall', 'dunk_celebrate_big'] },
-  sprint: { suites: [], borrow: ['dunk_celebrate_big'] },   // IMPROVE (2026-10-06, Sprint #7): the run-out's winner celebration (SPORT_CLIP.scoreCelebrate), arms overhead like freerun's
+  sprint: { suites: ['track'], borrow: ['dunk_celebrate_big', 'party_slump'] },   // IMPROVE (2026-10-06, Sprint #7): the run-out's winner celebration (SPORT_CLIP.scoreCelebrate), arms overhead like freerun's
   dance: { suites: [], borrow: ['karate_hit_react'] },
   tennis: NET, tiebreak: { suites: ['tennis'], borrow: NET.borrow }, volleyball: NET,
   golf: { suites: ['golf'], borrow: [...REACT, 'freerun_slide', 'freerun_leap'] },   // the holed putt's fist and the drop (ANIM-WIRING)
@@ -128,7 +129,7 @@ export const MODE_CLIP_SCOPES: Record<string, { suites: readonly ClipSuite[]; bo
   velocitykart: { suites: ['board'], borrow: [] }, aeroaces: { suites: [], borrow: [] },
   // BRAINBRAWL-MAJOR (2026-09-24): Brain Brawl's podiums own the party suite (think / buzz / locked / yes / facepalm / shrug / win /
   // lose, authored/party.ts); Who Scene It keeps its borrowed pair until it is given the same pass
-  who_scene_it: PARTY, brainbrawl: { suites: ['party'], borrow: PARTY.borrow },
+  who_scene_it: { suites: ['party'], borrow: PARTY.borrow }, brainbrawl: { suites: ['party'], borrow: PARTY.borrow },
   // ADVENTURE A4 (2026-10-06): the Adventure's bodies run, grind and fight — A1's MOVEMENT_CLIP_SUITES (freerun, board, combat)
   adventure: { suites: ['freerun', 'board', 'combat'], borrow: [] },
   adventure_br: { suites: ['freerun', 'board', 'combat'], borrow: [] },

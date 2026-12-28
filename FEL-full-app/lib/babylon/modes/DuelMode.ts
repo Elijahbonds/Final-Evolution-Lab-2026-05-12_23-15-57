@@ -46,7 +46,7 @@ import { CombatMovement } from '../core/CombatMovement';
 import { XButtonReader, LAUNCH_AIR_SEC, launchHeight } from '../core/StormCombat';
 import { FOCUS, FocusMeter } from '../core/MatrixFocus';   // phase 8: bullet time on R2, a clock per rig
 import { StringBook, type StickDir, type StrikeBtn } from '../core/HordeDynamics';   // phase 4   // combat pass phase 3: X = tap dash / double = chakra dash / hold = guard, the same reader the Storm modes use
-import { CombatAnimTree } from '../anim/combatTree';
+import { CombatAnimTree, FloorLatch } from '../anim/combatTree';
 import { applyInertialBlend } from '../anim/inertialize';   // SWITCH-ON
 import { fightTally, resetFightTally, countBlow, fightTallyStats } from '../combat/fightTally';   // lane/fight-perf: the Performance Grade's counts
 import { markFightersMovers, mountFightSetBatcher } from '../combat/fightSetBatch';   // lane/fight-perf: the set's twin pieces on a phone
@@ -215,6 +215,7 @@ export const DuelMode: ModeDefinition = (() => {
     ctx.juice.hitStop(60); ctx.juice.shake(0.14, 160); ctx.juice.flash('#FFD700', 140);
     console.info('[DUEL-JUICE] match punch');
   }
+  const meFloor = new FloorLatch(), foeFloor = new FloorLatch();   // ANIM-WIRING: a parry staggers, a guard break floors
   let meHitBy: 'light' | 'medium' | 'heavy' | 'finisher' | null = null;
   let foeHitBy: 'light' | 'medium' | 'heavy' | 'finisher' | null = null;
   // IMPROVE (2026-10-06): a hit-react timer PER fighter — the one shared `hitT` let a hit on one fighter cut the other's
@@ -481,7 +482,7 @@ export const DuelMode: ModeDefinition = (() => {
         banner(ctx, mine ? 'GUARD BREAK!' : 'GUARD SHATTERED!');
         break;
       case 'parried':
-        beatParry(!mine);   // IMPROVE (2026-10-06): the defender's parry plays
+        beatParry(!mine); hitReact(mine, 'medium');   // IMPROVE (2026-10-06): the defender's parry plays
         if (!mine) focus.gain(FOCUS.dodgeGain);   // phase 8: a read refills Focus
         SoundKit.play('impact', { pitch: 1.6, volume: 0.5 });
         // A PARRY IS THE NEAR MISS. Reach decides this fight, so reading a swing and answering it is the
@@ -491,7 +492,7 @@ export const DuelMode: ModeDefinition = (() => {
         banner(ctx, mine ? 'PARRIED!' : 'PERFECT PARRY!');
         break;
       case 'guardImpacted':
-        beatGuardImpact(!mine);   // IMPROVE (2026-10-06): the defender's guard impact plays
+        beatGuardImpact(!mine); hitReact(mine, 'heavy');   // IMPROVE (2026-10-06): the defender's guard impact plays
         if (!mine) { focus.gain(FOCUS.dodgeGain); guardImpacts++; }   // phase 8: a read refills Focus; IMPROVE (2026-10-06): and the score pays it
         // THE Duel skill: unmistakable stinger + flash + camera beat
         SoundKit.play('impact', { pitch: 2.1, volume: 0.7 });   // the GI stinger is the one sound; the feel thud is replaced by the latched hit-stop + shake
@@ -719,7 +720,7 @@ export const DuelMode: ModeDefinition = (() => {
     bio.speed01 = Math.min(1, Math.hypot(mv.vel.x, mv.vel.z) / 6.4); bio.strafe = strafeAxis(mv.vel, yaw); bio.approach = combatApproach(closing);
     bio.striking = str.current?.move.weight ?? null; bio.windingUp = false;
     bio.blocking = df.blocking; bio.parrying = parrying; bio.guardImpact = impact;
-    bio.hitBy = hb; bio.down = st.staggerSec > 0.8; bio.out = st.hp <= 0;
+    bio.hitBy = hb; bio.down = (st === meState ? meFloor : foeFloor).read(st.staggerSec); bio.out = st.hp <= 0;
     bio.rising = false; bio.dodging = false; bio.celebrating = celebrating; bio.engaged = phase === 'fighting';
   }
 
@@ -731,14 +732,14 @@ export const DuelMode: ModeDefinition = (() => {
       speed01: meMove.vel.length() / 6.4, dashing: false, hasWeapon: myWeapon !== 'fists',
       striking: meStrike.current?.move.weight ?? null,
       blocking: meDef.blocking, parryFlash: parryFlash > 0, guardImpactFlash: giFlash > 0,
-      hitBy: meHitBy, down: meState.staggerSec > 0.8, out: meState.hp <= 0 || meOut, ulting: false,
+      hitBy: meHitBy, down: meFloor.read(meState.staggerSec), out: meState.hp <= 0 || meOut, ulting: false,
       celebrating: verdict && foeOut,
     });
     foeAnim.update({
       speed01: foeMove.vel.length() / 6.4, dashing: false, hasWeapon: foeWeapon !== 'fists',
       striking: foeStrike.current?.move.weight ?? null,
       blocking: foeDef.blocking, parryFlash: foeParryFlash > 0, guardImpactFlash: foeGiFlash > 0,
-      hitBy: foeHitBy, down: foeState.staggerSec > 0.8, out: foeState.hp <= 0 || foeOut, ulting: false,
+      hitBy: foeHitBy, down: foeFloor.read(foeState.staggerSec), out: foeState.hp <= 0 || foeOut, ulting: false,
       celebrating: verdict && meOut,
     });
     // the posture bios, resolved in each fighter's OWN frame so a backstep and a circle read differently

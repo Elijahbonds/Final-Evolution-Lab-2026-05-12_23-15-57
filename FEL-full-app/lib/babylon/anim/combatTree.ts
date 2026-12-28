@@ -174,6 +174,16 @@ const isReact = (s: CombatAnimState): boolean => s.startsWith('react_') && s !==
 /** Standing states a get-up must finish before; a hit, a knockdown or a KO may cut it. */
 const RISE_INTERRUPTS: ReadonlySet<CombatAnimState> = new Set<CombatAnimState>(['react_light', 'react_medium', 'react_heavy', 'react_launch', 'knockdown', 'ko', 'fall', 'ultimate']);
 
+/** ANIM-WIRING (2026-12-28): WHICH STAGGERS PUT A BODY ON THE FLOOR. Showdown and Duel read `staggerSec > 0.8` as down, so a parried
+ *  attacker (0.9 s) fell for 0.1 s and got up again: the knockdown clip was cut at an eighth of its length, every parry. A guard break
+ *  (1.4 s) or a super (1.6 s) floors him, and he rises for the last RISE_AT_SEC of it as before; a shorter stagger stays on its feet
+ *  and the mode plays a flinch. */
+export const FLOOR_FROM_SEC = 1.2, RISE_AT_SEC = 0.8;
+export class FloorLatch {
+  private on = false;
+  read(staggerSec: number): boolean { if (staggerSec > FLOOR_FROM_SEC) this.on = true; else if (staggerSec <= RISE_AT_SEC) this.on = false; return this.on; }
+}
+
 /** Where a finished one-shot settles: the down states hold the floor; every other one-shot re-chooses from the context
  *  with its OWN trigger cleared, so a strike that ran out under a held stick lands on the guard step, not an idle flash. */
 export function settleAfter(st: CombatAnimState, i: CombatAnimInput): CombatClipChoice {

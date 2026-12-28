@@ -140,6 +140,7 @@ export const REAL_CLIPS = new Set<string>([
   'bball_catch',   // HOOPS-10PHASE-2 phase 6: authored/basketball.ts — hands out to meet a pass, in to secure it
   'bball_pass_chest', 'bball_pass_lob', 'bball_pass_bounce',   // lane/motion-bar: the thrower's body (hoops/passBody.ts)
   // the quiz podium (BRAINBRAWL-MAJOR, 2026-09-24): authored/party.ts
+  'track_marks', 'track_set', 'track_dip', 'track_stumble',   // ANIM-WIRING (2026-12-28): the sprint's blocks and dip
   'party_think', 'party_buzz', 'party_locked', 'party_yes', 'party_facepalm', 'party_shrug', 'party_slump', 'party_win', 'party_win_in', 'party_lose',
   'party_talk', 'party_present',   // BRAINBRAWL-RESIDUAL: the podiums and the host talk
 ]);

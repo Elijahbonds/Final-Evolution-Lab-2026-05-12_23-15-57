@@ -2,7 +2,6 @@
 // a window, a clock the runner owns, and a no-op for everything that only draws or sounds. Nothing here touches an animation.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { installOffscreenShim } from '../../../tests/helpers/canvasShim';
 
 /** Where public/ is read from (a light checkout has no models: FEL_PUBLIC=<another checkout>/public). */
 export const PUBLIC = process.env.FEL_PUBLIC ?? (existsSync('/home/user/wt/smoke/FEL-full-app/public/models') ? '/home/user/wt/smoke/FEL-full-app/public' : join(process.cwd(), 'public'));
@@ -95,5 +94,16 @@ export function installShims(): void {
     return b ? new Response(new Uint8Array(b)) : new Response('', { status: 404 });
   };
   win.fetch = g.fetch;
-  installOffscreenShim();
+  const grad = { addColorStop: () => undefined };
+  const ctx2d = () => new Proxy({} as any, {
+    get(t, k: string) {
+      if (k in t) return t[k];
+      if (k === 'canvas') return { width: 0, height: 0 };
+      if (k === 'measureText') return () => ({ width: 10, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 });
+      if (k === 'getImageData' || k === 'createImageData') return (...a: number[]) => { const w = a.length > 2 ? a[2] : a[0], h = a.length > 2 ? a[3] : a[1]; return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; };
+      return () => (k.startsWith('create') ? grad : undefined);
+    },
+    set(t, k: string, v) { t[k] = v; return true; },
+  });
+  (globalThis as any).OffscreenCanvas = class { constructor(public width: number, public height: number) {} getContext(): unknown { return ctx2d(); } };
 }
