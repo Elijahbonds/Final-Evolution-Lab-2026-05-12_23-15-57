@@ -161,7 +161,7 @@ export default function VelocityKartBabylon({ onEnd }: GameProps) {
 
       <BoostGauge hud={hud} className="absolute inset-x-0 bottom-28" />
       {phase === 'playing' && <HudLine text={typeof hud.hint === 'string' ? hud.hint : ''} className="bottom-16" alpha={0.7} padding={HUD_LINE_PAD} />}
-      <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="score" />
+      <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} />
       </HudFrame>
 
       <BootSplash

@@ -6,6 +6,7 @@
 // hand's place is worked out here from where the shoulder is.
 //
 // Pure: angles and lengths only, in the body's frame (x out to the arm's own side, y up, z ahead).
+import { feel } from '../../feel-panel/feel';   // (lane/motion-clips: `dribbleElbow` alone reads a knob)
 
 const D = Math.PI / 180;
 /** The upper arm off hanging straight down (degrees, + = ahead) at the back and the front of the swing, at a sprint. [TUNE] */
@@ -51,13 +52,25 @@ export const CAPTURE_ELBOW_KNEE_DEG = 115;
 /** The loops this is for: running and back-pedalling, where no hand is on a ball or a man. */
 export const CAPTURE_OPEN_ARMS: ReadonlySet<string> = new Set(['bball_mc_run', 'bball_mc_dribble_run', 'bball_mc_dribble_jog', 'bball_mc_defend_backpedal']);
 
+/** lane/motion-clips (2026-12-28): the standing dribble. Its ball hand was recorded so high that on these bodies it came to the shoulder, the
+ *  elbow folded to 18 degrees (162 of bend) for a third of the loop, and any crouch that solves the arm again swung the forearm and the wrist
+ *  with it. Opened to this much at least; from the knee up the arm is as recorded, so the low half of the dribble is untouched. */
+export const DRIBBLE_ELBOW_MIN_DEG = 42;
+export const DRIBBLE_ELBOW_KNEE_DEG = 65;
+export const DRIBBLE_OPEN_ARM = 'bball_mc_dribble_idle';
+/** The build options for it: nothing for any other clip, and nothing with the knob `anim.dribbleElbowOpen` at 0. */
+export function dribbleElbow(name: string): { openElbowsDeg?: number; openElbowsKneeDeg?: number } {
+  const min = name === DRIBBLE_OPEN_ARM ? feel('anim.dribbleElbowOpen', DRIBBLE_ELBOW_MIN_DEG) : 0;
+  return min > 0 ? { openElbowsDeg: min, openElbowsKneeDeg: Math.max(DRIBBLE_ELBOW_KNEE_DEG, min) } : {};
+}
+
 /** The elbow (degrees) a recorded one opens to: never under `min`, unchanged from `knee` up, in order between. */
 export function openedElbowDeg(deg: number, min = CAPTURE_ELBOW_MIN_DEG, knee = Math.max(CAPTURE_ELBOW_KNEE_DEG, CAPTURE_ELBOW_MIN_DEG)): number {
   return deg >= knee ? deg : min + (knee - min) * (Math.max(0, deg) / knee);
 }
 /** How far the hand must be from the shoulder for that: the recorded reach in, the opened reach out (metres). */
-export function openedReach(reachM: number, upperM: number, foreM: number, min = CAPTURE_ELBOW_MIN_DEG): number {
+export function openedReach(reachM: number, upperM: number, foreM: number, min = CAPTURE_ELBOW_MIN_DEG, knee?: number): number {
   const c = (upperM * upperM + foreM * foreM - reachM * reachM) / (2 * upperM * foreM);
-  const deg = Math.acos(Math.max(-1, Math.min(1, c))) / D, open = openedElbowDeg(deg, min) * D;
+  const deg = Math.acos(Math.max(-1, Math.min(1, c))) / D, open = openedElbowDeg(deg, min, knee) * D;
   return open <= deg * D ? reachM : Math.sqrt(upperM * upperM + foreM * foreM - 2 * upperM * foreM * Math.cos(open));
 }

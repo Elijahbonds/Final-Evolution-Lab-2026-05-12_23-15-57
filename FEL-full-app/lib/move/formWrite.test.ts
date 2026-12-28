@@ -2,7 +2,10 @@
 // checked statically at the end, the way lib/api/routeContract.test.ts reads route files). And the owner's rule for
 // the PRQ row: a camera estimate feeds PRQ power, "never the verified shield".
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// (2026-12-28, lane/prq-on) These hold the old number's own lines, which show only while prq.realOn is 0; at 1 there are none (tests/prq-real/places.test.tsx).
+vi.mock('@/lib/prq-real/knob', () => ({ prqRealOn: () => false, PRQ_REAL_ON: 0 }));
+
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeFormRead, writeFormPlan } from './formWrite';

@@ -10,6 +10,7 @@
 // the same panels as before, for one athlete), SETUP (components/coach/setup), the BUILDER full screen, and the coach's
 // tools (Send, Exercises, Form Check, their own Today, the AI coach) as plain rows under the strip.
 // A coach with nobody on the roster sees the first-client checklist and the invite panel instead: that is the work.
+import { prqRealOn } from '@/lib/prq-real/knob';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
@@ -262,7 +263,7 @@ export function ClientsView({ me = null, chatOn = false }: { me?: SharedBy | nul
                       relabelled the one count "games" because it was GameSession (lib/camp/profile.ts history.sessions)
                       and a client with six coached sessions read "0 sessions"; the coached number is now beside it. */}
                   <div className="text-sm text-white">{r.name} <span className="whitespace-nowrap text-fel-dim">{r.coachedSessions != null && <>· {r.coachedSessions} coached </>}· {r.gamesAtCap ? `${r.games ?? r.sessions}+` : (r.games ?? r.sessions)} games · {r.wins}W</span></div>
-                  <div className="text-fel-white-50">{r.prq ? Object.entries(r.prq).slice(0, 5).map(([k, v]) => `${k.slice(0, 3)} ${Math.round(v)}${r.prqDelta?.[k] ? ` (${r.prqDelta[k] > 0 ? '+' : ''}${Math.round(r.prqDelta[k])})` : ''}`).join(' · ') : 'no PRQ yet'}</div>
+                  {!prqRealOn() && <div className="text-fel-white-50">{r.prq ? Object.entries(r.prq).slice(0, 5).map(([k, v]) => `${k.slice(0, 3)} ${Math.round(v)}${r.prqDelta?.[k] ? ` (${r.prqDelta[k] > 0 ? '+' : ''}${Math.round(r.prqDelta[k])})` : ''}`).join(' · ') : 'no PRQ yet'}</div>}
                   {/* the six-pattern strip, last 7 days; absent when this coach has no active program for them */}
                   {r.coverage && <><CoverageLegend /><CoverageStrip strip={r.coverage} /></>}
                   {guardian.eligible.includes(r.clientId) && <GuardianReportButton clientId={r.clientId} name={r.name} emailOn={guardian.email} />}

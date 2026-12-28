@@ -23,8 +23,9 @@
 
 import type { AbstractEngine, IParticleSystem, Scene } from '@babylonjs/core';
 import type { FitResult, ScalableEngine } from './canvasFit';
+import { feel } from '@/lib/feel-panel/feel';   // quality pass 8: perf.ladderHoldBackoff
 import {
-  FramePacer, GovernorCore, ThermalWatch, LEVELS, IDLE_FRAME_MS, scaledHardwareLevel, thermalBench,
+  FramePacer, GovernorCore, ThermalWatch, LEVELS, IDLE_FRAME_MS, LADDER_HOLD_BACKOFF, scaledHardwareLevel, thermalBench,
   type FpsCap, type GovernorState, type PaceMode, type PerfLevel,
 } from './PerfGovernor';
 
@@ -184,7 +185,9 @@ export function mountPerfGuard(o: PerfGuardOpts): PerfGuardHandle {
   const policy = o.policy ?? guardPolicy(o.tier, readCoarse(), param);
   const pacer = new FramePacer();
   pacer.setCap(policy.pacing ? 60 : null);
-  const gov = new GovernorCore(policy.pacing ? {} : { allowCap30: false, maxPromotions: 0 });
+  // quality pass 8 (#53, perf.ladderHoldBackoff, ships 0): 0 = the governor's config exactly as before
+  const holdBackoff = feel('perf.ladderHoldBackoff', LADDER_HOLD_BACKOFF) >= 0.5;
+  const gov = new GovernorCore(policy.pacing ? { holdBackoff } : { allowCap30: false, maxPromotions: 0, holdBackoff });
   const thermal = new ThermalWatch();
 
   let phase: GuardPhase = 'loading';

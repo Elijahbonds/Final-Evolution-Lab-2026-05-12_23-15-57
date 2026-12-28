@@ -11,6 +11,8 @@ import { prisma } from '@/lib/db';
 import { groupBookingOpen, type GroupDb } from '@/lib/group-booking/server';
 import { GROUP_DARK } from '@/lib/group-booking/copy';
 import { Title } from '@/components/ui/fel/title';
+import { firstCohortOn } from '@/lib/group-sessions-8/flags';
+import { FirstCohortCard } from '@/components/group-sessions-8/first-cohort-card';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Groups · Coach', robots: { index: false, follow: false } };
@@ -28,6 +30,7 @@ export default async function CoachGroupsPage() {
       <p className={L.eyebrow}>Coach</p>
       <Title className="mt-2">Groups</Title>
       <div className="mt-6">{open ? <CoachGroups /> : <OpensSoon why={GROUP_DARK.coach.why} instead={GROUP_DARK.coach.instead} />}</div>
+      {firstCohortOn() ? <FirstCohortCard /> : null}
       <div className={L.section}><Link href="/groups" className={L.buy}>See the public page</Link></div>
     </main>
   );

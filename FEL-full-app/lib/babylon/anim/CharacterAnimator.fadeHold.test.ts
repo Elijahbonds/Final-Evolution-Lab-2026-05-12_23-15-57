@@ -98,6 +98,7 @@ beforeAll(async () => {
   animator = new CharacterAnimator(scene, r.animationGroups);
   registerAuthoredClips(animator, scene, sk, null);
   neverBindPose(animator, 'idle_stand');
+  knob.v.set('anim.flinchOnFeetOn', 0);   // (lane/motion-clips: the bad case these two are measured on is the old captured flinch, whose legs flew; the game plays the one that stays on its feet)
   installOpponentMotion(animator, scene, sk, null);
   (engine as unknown as { getDeltaTime: () => number }).getDeltaTime = () => 1000 / 60;
   scene.useConstantAnimationDeltaTime = true;

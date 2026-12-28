@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { EndScreen } from '@/components/games/end-screen/end-screen';
 import { applyRun, memoryStore, EMPTY_RECORDS } from '@/components/games/end-screen/records';
+import { oldPrqGain } from '@/lib/prq-real/play';
 import type { EndScreenProps } from '@/components/games/end-screen/types';
 
 type Case = Omit<EndScreenProps, 'share' | 'onReplay' | 'onNavigate' | 'store' | 'title'> & { title?: string; seedBest?: number };
@@ -20,7 +21,7 @@ const goals = {
     { id: 'runs-5', kind: 'runs' as const, target: 5, text: 'Finish 5 runs', progress: 3, done: false },
   ],
 };
-const paid = { xp: 140, shards: 3, credits: 35, prqDelta: 0.8, prqAfter: 63.4, grade: { label: 'Elite', color: '#00E5FF' }, streakDays: 4, streakBonus: 20, profileXp: 12_400, goals };
+const paid = { xp: 140, shards: 3, credits: 35, prqDelta: oldPrqGain(0.8), prqAfter: 63.4, grade: { label: 'Elite', color: '#00E5FF' }, streakDays: 4, streakBonus: 20, profileXp: 12_400, goals };
 const season = { name: 'Season 1 · Boardwalk', gained: 420, tier: 6, into: 610, need: 858, hasPro: false, tierUps: [] };
 
 const CASES: Record<string, Case> = {
@@ -49,7 +50,7 @@ const CASES: Record<string, Case> = {
   loss: {
     mode: 'hoops1v1', run: { score: 8, won: false, duration: 300, opponentScore: 11, stats: { foeScore: 11 } },
     headline: 'GAME OVER', won: false, proofLine: '8–11 · LOST', arenaRefused: false, arenaVerdict: null,
-    recap: { ...paid, xp: 60, shards: 1, credits: 0, prqDelta: -0.2, streakBonus: 0, season: { ...season, gained: 84, into: 274 } },
+    recap: { ...paid, xp: 60, shards: 1, credits: 0, prqDelta: oldPrqGain(-0.2), streakBonus: 0, season: { ...season, gained: 84, into: 274 } },
     coins: { coins: 40, capped: true }, seedBest: 11,
     storyNodeId: null, storyReward: null, storyRefused: null, mpResult: null, challengeResult: null, arenaResult: null, carnivalRun: null,
   },

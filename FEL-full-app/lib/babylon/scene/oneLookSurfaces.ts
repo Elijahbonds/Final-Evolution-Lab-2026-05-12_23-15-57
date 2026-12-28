@@ -247,7 +247,9 @@ export function oneSurfaceKind(a: OneSurfaceAsk): OneKind {
   if (isTan(a.rgb)) return a.flat ? 'sand' : 'wood';
   return a.flat ? 'concrete' : 'plaster';
 }
-const DETAILS: ReadonlyArray<readonly [RegExp, OneKind]> = [[/detail_grass/, 'turf'], [/detail_sand/, 'sand'], [/detail_wood/, 'wood'], [/detail_(snow|ice)/, 'snow']];
+// (2026-12-27: `detail_court` — an indoor floor, the gym's boards and the night court's gloss of nexus/courtSets.ts. Without it a
+// `venue_ground` is concrete by its name, and concrete's slab seams drew a grid of paving on a wood floor.)
+const DETAILS: ReadonlyArray<readonly [RegExp, OneKind]> = [[/detail_grass/, 'turf'], [/detail_sand/, 'sand'], [/detail_wood/, 'wood'], [/detail_(snow|ice)/, 'snow'], [/detail_court/, 'court']];
 const isGreen = ([r, g, b]: readonly [number, number, number]): boolean => g > r * 1.12 && g > b * 1.12;
 const isTan = ([r, g, b]: readonly [number, number, number]): boolean => r > g * 1.02 && g > b * 1.12 && r - b > 0.12;
 

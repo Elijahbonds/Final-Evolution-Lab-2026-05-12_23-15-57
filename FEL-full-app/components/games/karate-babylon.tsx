@@ -13,6 +13,7 @@ import { surfaceBootError } from './boot-error';
 import { useBabylonBootRetry } from './use-babylon-boot-retry';
 import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
+import { prqRealOn } from '@/lib/prq-real/knob';   // lane/prq-real: at 1 the seeded band is not read (no band = READY)
 import { mergeHud } from '@/lib/babylon/core/hudMerge';   // IMPROVE (2026-10-06): an unchanged HUD patch is not a render
 import { clockText } from '@/lib/babylon/core/HundredPacing';   // IMPROVE (2026-10-06, #17): the run's clock to the 180 s cap
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
@@ -79,7 +80,7 @@ export default function KarateBabylon({ onEnd }: GameProps) {
       if (disposed) return;
       runMode(MODES.karate, {
       canvas,
-      prqBand: band,
+      prqBand: prqRealOn() ? null : band,
       input: bus,
       onPhase: (p, cd) => {
         setPhase(p);
@@ -196,7 +197,7 @@ export default function KarateBabylon({ onEnd }: GameProps) {
         </div>
       )}
 
-      <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="good" />
+      <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} />
       </HudFrame>
 
       <BootSplash

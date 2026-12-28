@@ -133,11 +133,12 @@ describe('GameShell wires it', () => {
     expect(shell).toContain('<CompactHeaderStyle />');
     expect(shell).toMatch(/<header data-game-chrome ref=\{headerRef\} \{\.\.\.compact\.header\}/);
   });
+  // test changed (2026-12-28, lane/prq-on, prq.realOn 1): the body rating stands first in the pushed-right group, on wide screens only; the order is unchanged
   it('the header\'s markup is today\'s: the shape the rules key on (the title block, the pushed-right pause and BODY, then the PRQ badge, graphics and full screen)', () => {
     const header = shell.slice(shell.indexOf('<header data-game-chrome'), shell.indexOf('</header>'));
     expect(header).toContain('<div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">');
     expect(header).toContain('<div className="min-w-0">');
-    expect(header).toMatch(/<div className="ml-auto flex items-center gap-3">\s*\{stageFitOn && isBabylon\(mode\) \? <span data-fel-pause-slot[^\n]*\n\s*<BodyControl \/>\s*<\/div>/);
+    expect(header).toMatch(/<div className="ml-auto flex items-center gap-3">\s*(?:\{\/\*[^\n]*\n[^\n]*\*\/\}\s*)?\{bodyBadge && <span data-game-body className="hidden [^\n]*\n\s*\{stageFitOn && isBabylon\(mode\) \? <span data-fel-pause-slot[^\n]*\n\s*<BodyControl \/>\s*<\/div>/);
     expect(header.indexOf('<BodyControl />')).toBeLessThan(header.indexOf('{profile.display.badge}'));
     expect(header.indexOf('{profile.display.badge}')).toBeLessThan(header.indexOf('<GraphicsToggle />'));
     expect(header.indexOf('<GraphicsToggle />')).toBeLessThan(header.indexOf('onClick={onFullscreen}'));
