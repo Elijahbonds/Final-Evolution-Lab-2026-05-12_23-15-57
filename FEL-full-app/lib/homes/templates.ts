@@ -78,6 +78,38 @@ const COURTYARD: Plan = {
   ],
 };
 
+/** One big brick room over the water's side of things: training down one end, sleep down the other. */
+const LOFT: Plan = {
+  id: 'loft', name: [1, 4], words: 'Harbor Loft', line: 'One long brick room: a gym at one end, a bed at the other, a long table between.',
+  rooms: [[4, 3, 8, 5]], floor: { m: 0, col: 19 }, wall: { m: 2, col: 4 }, trim: 22, roof: { kind: 'flat', col: 5 },
+  walls: { '4,7,0': 'wall_wide', '5,7,0': 'wall_wide', '6,7,0': 'wall_wide', '8,7,0': 'wall_door', '10,7,0': 'wall_wide', '11,7,0': 'wall_wide', '4,5,3': 'wall_wide', '11,4,1': 'wall_window', '11,6,1': 'wall_window', '7,3,2': 'wall_window' },
+  doorCol: 23, gateX: 8, fence: 22, paths: [[8, 8], [8, 9], [8, 10], [8, 11], [8, 12], [8, 13]],
+  inside: [
+    ['gym', -6.25, -6.5, 0, 5], ['dumbbells', -4.25, -7.5, 0, 22], ['punch_bag', -6.75, -3.5, 1, 5], ['ball_rack', -7.5, -1.25, 1, 22], ['kitchen', -2.25, -7.5, 0, 21], ['stove', -0.75, -7.5, 0, 22], ['fridge', 0.25, -7.5, 0, 1], ['table', -1.5, -4.75, 0, 19], ['chair', -2, -4, 2, 22], ['chair', -1, -4, 2, 22],
+    ['trophy_wall', 2.5, -7.5, 0, 22], ['rug', 2.5, -4.75, 0, 3], ['coffee_table', 2.5, -4.75, 0, 19], ['sofa', 2.5, -3, 2, 21], ['bed', 6.5, -6.5, 0, 12], ['nightstand', 5.25, -7.5, 0, 19], ['wardrobe', 7.5, -2, 3, 19], ['music', -7.5, 0.75, 1, 19], ['armchair', -5.25, 0.75, 3, 4], ['lamp_floor', 4.25, -3, 0, 22], ['partner_bed', -3, -1, 0, 21], ['shelf', 4.5, 1.5, 2, 19], ['plant', 7.25, 1.25, 0, 4],
+  ],
+  small: [['lamp_table', 15, 0.54, 0, 0, 3]],
+  yard: [
+    ['hoop', 13.75, 7.5, 3, 5], ['garden', -11, 6, 0, 19], ['garden', -11, 8.5, 0, 19], ['bike_rack', 5.5, 3.75, 0, 22], ['yard_bench', -4.5, 3.75, 0, 22], ['mailbox', 3.5, 13, 0, 22], ['parasol', -5.5, 8.5, 0, 3], ['tree', -13, -11, 0], ['tree', 13, -11, 0], ['bush', -13, 1, 0, 23], ['tree', -13.25, 12.25, 0],
+  ],
+};
+/** Two rooms round a corner of flowers, for whoever is outside most of the day. */
+const GARDEN: Plan = {
+  id: 'garden', name: [3, 0], words: 'Garden House', line: 'A green-roofed house with more garden than walls, and a bench to sit in it.',
+  rooms: [[4, 3, 5, 4], [9, 5, 3, 4]], floor: { m: 0, col: 18 }, wall: { m: 1, col: 13 }, trim: 1, roof: { kind: 'hip', col: 2 },
+  walls: { '4,6,0': 'wall_flowerbox', '5,6,0': 'wall_wide', '7,6,0': 'wall_door', '9,8,0': 'wall_flowerbox', '10,8,0': 'wall_wide', '11,8,0': 'wall_flowerbox', '4,4,3': 'wall_window', '6,3,2': 'wall_window', '11,6,1': 'wall_wide', '9,7,3': 'wall_window' },
+  doorCol: 3, gateX: 7, fence: 1, paths: [[7, 7], [7, 8], [7, 9], [7, 10], [7, 11], [7, 12], [7, 13]],
+  inside: [
+    ['kitchen', -6.75, -7.5, 0, 15], ['stove', -5.25, -7.5, 0, 1], ['fridge', -4.25, -7.5, 0, 13], ['table', -5.75, -4.75, 0, 18], ['chair', -6.25, -4, 2, 3], ['chair', -5.25, -4, 2, 3], ['trophy_wall', -1, -7.5, 0, 18], ['music', 1.5, -5, 3, 18], ['rug', -1, -4.75, 0, 16], ['armchair', -2, -3.25, 2, 16], ['armchair', 0, -3.25, 2, 16], ['partner_bed', -5, -1, 0, 13], ['plant', -7.25, -1, 0, 4],
+    ['bed', 6.75, -2.75, 0, 15], ['nightstand', 5.25, -3.5, 0, 18], ['wardrobe', 7.5, 1, 3, 1], ['gym', 4, 2.25, 1, 16], ['lamp_floor', 7.25, 3.25, 0, 22],
+  ],
+  small: [['lamp_table', 14, 0.54, 0, 0, 7]],
+  yard: [
+    ['garden', -5, 4, 0, 18], ['garden', -8, 4, 0, 18], ['garden', -11, 4, 0, 18], ['garden', -5, 7, 0, 18], ['garden', -8, 7, 0, 18], ['garden', -11, 7, 0, 18], ['yard_bench', -8, 10, 2, 1], ['hoop', 13.75, 8, 3, 16], ['mailbox', 0.5, 13, 0, 16], ['bike_rack', 5, 6.5, 0, 16], ['parasol', 1, 7, 0, 13],
+    ['bush', -3, 1.25, 0, 7], ['bush', -6, 1.25, 0, 23], ['bush', 10, 1, 0, 7], ['tree', -13, -11, 0], ['tree', 0, -11.5, 0], ['tree', 13, -11, 0], ['tree', -13.25, 12, 0],
+  ],
+};
+
 /** An open plot: the fence, the gate and a first square of floor with a door, so there is always a way in. */
 const OPEN: Plan = {
   id: 'open', name: [9, 2], words: 'Open plot', line: 'One small room and a lot of grass. Build the rest yourself.',
@@ -87,7 +119,7 @@ const OPEN: Plan = {
 
 export interface HomeTemplate { id: string; name: string; line: string; make(): BuildDoc }
 const T = (p: Plan): HomeTemplate => { let made: BuildDoc | null = null; return { id: p.id, name: p.words, line: p.line, make: () => cloneBuild((made ??= make(p))) }; };
-export const HOME_TEMPLATES: readonly HomeTemplate[] = [T(COTTAGE), T(COURTYARD), T(OPEN)];
+export const HOME_TEMPLATES: readonly HomeTemplate[] = [T(COTTAGE), T(COURTYARD), T(LOFT), T(GARDEN), T(OPEN)];
 export const homeTemplate = (id: string): HomeTemplate => HOME_TEMPLATES.find((t) => t.id === id) ?? HOME_TEMPLATES[0];
 /** The home everyone starts with. */
 export const starterHome = (): BuildDoc => HOME_TEMPLATES[0].make();

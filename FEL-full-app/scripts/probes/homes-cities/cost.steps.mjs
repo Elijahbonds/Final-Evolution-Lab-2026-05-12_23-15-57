@@ -1,5 +1,5 @@
 export default async (P) => { await P.open('at=stormside'); await P.frames(20); const on = process.env.N;
-  const spots = [[352, 288, 'street'], [345, 287, 'gate'], [340, 280, 'yard'], [352, 256, 'stop'], [360, 230, 'courts'], ...(process.env.ROW ? [[364, 318, 'row'], [378, 324, 'row2'], [392, 322, 'row3']] : [])];
+  const spots = [[352, 288, 'street'], [345, 287, 'gate'], [340, 280, 'yard'], [352, 256, 'stop'], [360, 230, 'courts'], ...(process.env.ROW ? [[364, 318, 'row'], [378, 324, 'row2'], [392, 322, 'row3'], [416, 322, 'between'], [448, 320, 'second'], [468, 322, 'second2']] : [])];
   await P.page.evaluate(() => { const s = window.__SC = window.__HOME__?.scene() ?? window.__FEL_DEV__?.scene; });
   const rows = [];
   for (const [x, z, n] of spots) { let worst = [0, 0]; await P.page.evaluate(([a, b]) => { window.__CITY__.walkToPoint(a, b); }, [x, z]);

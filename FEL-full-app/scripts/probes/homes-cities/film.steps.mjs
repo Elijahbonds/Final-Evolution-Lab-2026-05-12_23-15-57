@@ -17,7 +17,8 @@ export const parts = {
     await P.open('spot=sts.home&daypart=evening'); await P.warp(337.2, 287, -Math.PI / 2); await P.frames(30); await P.tap('home-enter'); await P.frames(50); await P.shot('1-in');
     await near(P, (s) => /use/.test(s.id) && s.z < 597 && s.x > 1154, 0, 1.6, Math.PI); await P.shot('2-trophies');
     await P.warp(1152 + 2, 600 + 1.6, Math.PI / 2 + 0.3); await P.frames(30); await P.shot('3-gym');
-    await P.view([1152 + 7, 7.5, 600 + 9.5], [1152 - 0.4, 0, 600 - 1]); await P.shot('4-all');
+    { const i = (await P.doc()).items.find((q) => q.k === 'sofa'), t = (await P.spots()).find((q) => q.id.endsWith(`.use.${i.id}`)); await P.warp(t.x, t.z - 0.95, 0); await P.frames(40); await P.tap('home-live'); await P.frames(50); }   // on the sofa, not the floor
+    await P.view([1152 + 7, 6.5, 600 - 6.5], [1152 + 1.6, 0.2, 600 - 0.4]); await P.shot('4-seated');
   },
   async build(P) {
     await P.open('spot=sts.home&daypart=midday'); await P.warp(337.2, 287, -Math.PI / 2); await P.frames(30); await P.tap('home-enter'); await P.frames(50); await P.tap('home-build'); await P.frames(30);

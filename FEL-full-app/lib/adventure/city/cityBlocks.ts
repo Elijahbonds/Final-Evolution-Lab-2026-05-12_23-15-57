@@ -15,7 +15,7 @@ import {
 } from './cityLayout';
 import { DOORS_OFF, doorLot, doorsKey, type DoorsOn } from './cityDoors';   // lane/city-c2: a door's lot (absent = C1's massing)
 import { HOME_CELL, HOME_CLEARED, HOME_GRASS } from '@/lib/homes/plotCell';   // lane/homes-cities: your plot's ground
-import { STREET_CELL, STREET_CLEARED, STREET_PAVING } from '@/lib/homes/streetSites';
+import { STREET_BLOCKS, STREET_CLEARED } from '@/lib/homes/streetSites';
 import { streetBoxes } from '@/lib/homes/cityStreet';
 import { STORMSIDE_CLEARED } from './cityRestoreLinks';   // lane/city-c7: the blocks Stormside's courts stand on
 
@@ -158,7 +158,7 @@ export function pieceContent(k: number, r: number, doors: DoorsOn = DOORS_OFF): 
       // lane/city-c7 (city.stormside): the First Court's, the School Yard's and the Block Court's blocks are not built (the same
       // random draws, so every other block is exactly as before)
       out.buildings.push(...grid(id, lot, 2, 2, 7, d, R).filter((b) => !(doors.stormside && STORMSIDE_CLEARED.has(b.id)) && !(doors.home && HOME_CLEARED.has(b.id)) && !(doors.street && STREET_CLEARED.has(b.id))));
-      if (doors.street && k === STREET_CELL[0] && r === STREET_CELL[1]) { out.ground.push(...STREET_PAVING); out.buildings.push(...streetBoxes()); }   // lane/homes-cities
+      if (doors.street) for (const b of STREET_BLOCKS) if (k === b.cell[0] && r === b.cell[1]) { out.ground.push(...b.paving); out.buildings.push(...streetBoxes(b.sites)); }   // lane/homes-cities
       if (doors.home && k === HOME_CELL[0] && r === HOME_CELL[1]) out.ground.push({ ...HOME_GRASS });   // lane/homes-cities
       break;
     case 'market': {

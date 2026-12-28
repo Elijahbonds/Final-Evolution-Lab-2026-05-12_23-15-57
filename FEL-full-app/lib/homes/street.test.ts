@@ -20,7 +20,7 @@ import { homeProblems, insideBoxes, whyNot, yardBoxes } from './plan';
 import { readKit } from './kitFile';
 import { buildHome } from './build';
 import { STREET, streetBoxes, streetBuilding } from './cityStreet';
-import { STREET_CELL, STREET_CLEARED, STREET_SITES, STREET_SPOTS } from './streetSites';
+import { STREET_BLOCKS, STREET_CELLS, STREET_CLEARED, STREET_SITES, STREET_SPOTS } from './streetSites';
 import { STREET_PHONE_FOLK, folkSeats, onStreet, streetDoor } from './cityStreetView';
 import { houseMid, roomEntry, roomPieces, toBay } from './room';
 
@@ -30,13 +30,14 @@ const file = (n: string) => { const b = readFileSync(join(process.cwd(), 'public
 const kit = new Map([...readKit(file('kit-phone.glb')), ...readKit(file('city-phone.glb'))]);
 
 describe('the street of templates', () => {
-  it('ships off; on, only its own piece changes, and no arch moves', () => {
+  it('ships off; on, only its own pieces change, and no arch moves', () => {
     expect(HOMES_CITY).toBe(0); expect(homesCityOn()).toBe(false);
     const a = cityPieces(ALL), b = cityPieces(on);
-    a.forEach((p, i) => { if (p.k !== STREET_CELL[0] || p.r !== STREET_CELL[1]) expect(b[i]).toEqual(p); });
-    const now = b.find((p) => p.k === STREET_CELL[0] && p.r === STREET_CELL[1])!;
-    expect(now.buildings.length).toBe(4 - STREET_CLEARED.size + STREET.length);
-    for (const x of now.buildings) for (const y of now.buildings) if (x !== y) expect(x.minX < y.maxX && x.maxX > y.minX && x.minZ < y.maxZ && x.maxZ > y.minZ, `${x.id} in ${y.id}`).toBe(false);
+    a.forEach((p, i) => { if (!STREET_CELLS.has(`${p.k}.${p.r}`)) expect(b[i]).toEqual(p); });
+    for (const id of STREET_CLEARED) expect(a.some((p) => p.buildings.some((q) => q.id === id)), id).toBe(true);
+    for (const block of STREET_BLOCKS) { const now = b.find((p) => p.k === block.cell[0] && p.r === block.cell[1])!;
+    expect(now.buildings.length).toBe(4 - block.cleared.length + block.sites.length);
+    for (const x of now.buildings) for (const y of now.buildings) if (x !== y) expect(x.minX < y.maxX && x.maxX > y.minX && x.minZ < y.maxZ && x.maxZ > y.minZ, `${x.id} in ${y.id}`).toBe(false); }
     expect(cityDarkArches(on)).toEqual(cityDarkArches(ALL));
   });
   it('the far mesh stays inside its cap with everything on', () => { expect(farGeometry(on).idx.length / 3 - farGeometry(DOORS_OFF).idx.length / 3).toBeLessThanOrEqual(4500); });
@@ -81,8 +82,8 @@ describe('the street of templates', () => {
   it('every card has at least one page open today, and every page exists', () => {
     for (const b of STREET) { expect(cityOpensSplit(b.opens).open.length, b.id).toBeGreaterThan(0); for (const o of b.opens) expect(() => readFileSync(join(process.cwd(), 'app', o.href.split('?')[0], 'page.tsx')), o.href).not.toThrow(); }
   });
-  it('the whole street is under a phone\'s triangles, and each room under a home\'s', () => {
-    expect(STREET.reduce((a, b) => { const g = buildHome(b.make(), kit, { mode: 'yard' }); return a + g.solid.tris + g.glow.tris + g.shade.tris; }, 0)).toBeLessThan(45_000);
+  it('each block of the street is under a phone\'s triangles, and each room under a home\'s', () => {
+    for (const block of STREET_BLOCKS) expect(STREET.filter((b) => block.sites.some((s) => s.spot === b.spot)).reduce((a, b) => { const g = buildHome(b.make(), kit, { mode: 'yard' }); return a + g.solid.tris + g.glow.tris + g.shade.tris; }, 0)).toBeLessThan(45_000);
     for (const b of STREET) { const g = buildHome(b.make(), kit, { mode: 'inside' }); expect(g.solid.tris + g.glow.tris, b.id).toBeLessThan(26_000); }
   });
 });

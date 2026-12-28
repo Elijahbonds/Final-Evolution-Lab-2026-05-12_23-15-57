@@ -1,5 +1,34 @@
 # homes-cities: hand-off
 
+## 2026-12-28, late night: legs on the floor, things you can use, a second row of doors, two more homes, the editor by hand
+
+**The folded legs were the game, not the film rig.** Every time the player stopped, in Venice, the city, the coast, the Sanctuary and the Adventure, the legs froze
+in the last stride or the fall: the standing clip (`idle_stand`) keys no leg. A foot stood 0.13 to 0.66 m up after a walk, a jump or a door; now 0.07 to 0.08 m.
+**Repaired and ON** (a repair by the lane rules, no switch): the shared movement view stands in `bball_idle_stand`, the clip hoops uses for the same reason. The arms'
+rest changes a little with it. Test: `lib/babylon/adventure/movement/standing.test.ts`. Same frames again: `1-yard.jpg`, `2-inside.jpg`.
+The frame "sitting on the floor" was that fault from the side. Real sitting now exists: see below.
+
+**With the homes switches at 1 (all still 0), a player also notices:**
+- **Things answer** (`6-use.jpg`): sofas, chairs, benches and stools seat you, the bed lets you lie down, a button or a step gets you up. Lamps go out and the room darkens,
+  the stove lights, the fridge opens. The music corner plays the game's own soundtrack (next record, needle up) with a turning record. The home gym opens `/workout` and the
+  exercise library (it was Today's drill and Training). Nothing used is saved.
+- **Two more homes** (`8-homes.jpg`): Harbor Loft and Garden House, beside the cottage, the villa and the open plot.
+- **A second row of doors** (`7-second-row.jpg`), further along the same street, for rooms of the app that had no door in the city: Tailor (Closet, your player), Library
+  (exercise library, lessons), Coaches' office (coaching, progress), Makers' workshop (`/create`), Card shop (cards, signature). `/studio` is held and unlinked, so no door names it.
+- **Nexus** (`9-nexus-editor.jpg`): the same eleven city templates and five homes, now driven by mouse on the real editor page: added, painted, undone, reloaded. It found a fault,
+  fixed: every new building landed on the court, inside the last one. One added from the shelf now takes free ground beside the court, its front to the play; one
+  dropped by hand stays where it was dropped.
+
+**Cost** (phone size, test machine, draws / active meshes, worst of eight directions; the row is 76 / 56): with home and both rows on, at most 49 / 29; all off, at most 44 / 24.
+The two rows are 64,260 triangles together when both are near. The city's kit is 0.77 MB on a phone (was 0.62), asked for only near the street.
+
+**New numbers, all [TUNE]:** `LIVE_REACH` 0.7 m, `NEXT_BY` 0.25 m (`cityHome.ts`), `SIT` (`sit.ts`), `SPOT` (`buildingSpot.ts`).
+**Tests changed, and why:** `movement/look.test.ts` (the new standing clip is borrowed from outside the view's suites); this lane's own `street.test.ts` (two blocks instead of one).
+New: `standing`, `live`, `account` tests, and "adding from the shelf" in `buildings.test.ts`.
+**assumption:** "each real place in the app" was read as: the app's open rooms that had no door in the city. Names are plain kinds.
+**Not checked:** a real phone; a pad in hand; the records' sound (the test page has the player but no song files playing); the editor at phone size.
+**Not built:** the list of what earns a bigger home (story chapters and training weeks, never coins): there is still one plot size, so nothing is locked.
+
 ## 2026-12-28, night: the film, for the owner
 
 Five sheets in `docs/handoff/homes-cities-film/`, stills taken from the real page at phone size (a test machine, not a phone):

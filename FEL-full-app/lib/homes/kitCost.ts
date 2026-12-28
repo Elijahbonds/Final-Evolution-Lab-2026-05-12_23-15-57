@@ -76,4 +76,12 @@ export const KIT_COST: Readonly<Record<string, number>> = {
   notice_board: 320,
   long_table: 210,
   piano: 288,
+  sign_tailor: 364,
+  sign_library: 460,
+  sign_coach: 460,
+  sign_workshop: 316,
+  sign_cards: 372,
+  clothes_rail: 536,
+  card_case: 250,
+  big_screen: 94,
 };

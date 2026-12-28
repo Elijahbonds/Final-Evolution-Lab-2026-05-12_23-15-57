@@ -126,6 +126,14 @@ export const THINGS = t({
   sign_gym: { name: 'Sign: a dumbbell', shelf: 'shops', w: 0.25, d: 1.1, h: 3.06, col: 11, where: 'yard', wall: true, flat: true },
   sign_flats: { name: 'Sign: a key', shelf: 'shops', w: 0.25, d: 1.1, h: 3.06, col: 9, where: 'yard', wall: true, flat: true },
   sign_centre: { name: 'Sign: people together', shelf: 'shops', w: 0.25, d: 1.1, h: 3.06, col: 14, where: 'yard', wall: true, flat: true },
+  sign_tailor: { name: 'Sign: a shirt', shelf: 'shops', w: 0.25, d: 1.1, h: 3.06, col: 7, where: 'yard', wall: true, flat: true },
+  sign_library: { name: 'Sign: a book', shelf: 'shops', w: 0.25, d: 1.1, h: 3.06, col: 17, where: 'yard', wall: true, flat: true },
+  sign_coach: { name: 'Sign: a whistle', shelf: 'shops', w: 0.25, d: 1.1, h: 3.06, col: 12, where: 'yard', wall: true, flat: true },
+  sign_workshop: { name: 'Sign: building blocks', shelf: 'shops', w: 0.25, d: 1.1, h: 3.06, col: 10, where: 'yard', wall: true, flat: true },
+  sign_cards: { name: 'Sign: three cards', shelf: 'shops', w: 0.25, d: 1.1, h: 3.06, col: 9, where: 'yard', wall: true, flat: true },
+  clothes_rail: { name: 'Clothes rail', shelf: 'shops', w: 1.75, d: 0.6, h: 1.65, col: 13, where: 'in' },
+  card_case: { name: 'Card counter', shelf: 'shops', w: 1.85, d: 0.65, h: 1.04, col: 19, where: 'in' },
+  big_screen: { name: 'Big screen', shelf: 'shops', w: 2.2, d: 0.45, h: 1.86, col: 18, where: 'in' },
 });
 export type ThingKind = keyof typeof THINGS;
 export const THING_KINDS = Object.keys(THINGS) as ThingKind[];

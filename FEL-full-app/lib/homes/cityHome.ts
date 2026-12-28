@@ -156,7 +156,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
     const all = list(), edge = (q: Spot) => Math.hypot(x - q.at[0], z - q.at[1]) - q.radius;
     const s = all.filter((q) => within(q, 0)).sort((a, b) => edge(a) - edge(b))[0];
     // what you stand at holds, until you leave it or stand clearly nearer to the thing beside it (a stove and a fridge touch)
-    if (near) { const h = all.find((q) => q.id === near!.id); if (h && within(h, WALKUP_HOLD * 0.5) && (sitter.seated() || !s || s.id === h.id || edge(s) > edge(h) - NEXT_BY)) { dwell = 0; return near; } if (!h || !within(h, WALKUP_HOLD * 0.5)) near = null; }
+    if (near) { const h = all.find((q) => q.id === near!.id); if (h && within(h, WALKUP_HOLD * 0.5) && (sitter.seated() || !s || s.id === h.id || edge(s) > edge(h) - NEXT_BY)) { dwell = 0; return (near = h); } if (!h || !within(h, WALKUP_HOLD * 0.5)) near = null; }
     if (!s) { dwell = 0; return null; }
     dwell += dt;
     if (dwell >= WALKUP_DWELL) { near = s; dwell = 0; }

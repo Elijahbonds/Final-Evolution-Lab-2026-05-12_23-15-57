@@ -109,5 +109,57 @@ const FLATS = T({
   folk: [{ who: 'keeper', at: [-6.85, -2], yaw: Math.PI / 2, when: ALWAYS }, { who: 'regular', at: [2.5, -4.9], yaw: 0, sit: true, when: ['evening', 'night'] }, { who: 'regular', at: [-1.5, -5.3], yaw: Math.PI, when: ['morning'] }, { who: 'regular', at: [-5.2, 5.85], yaw: 0, sit: true, out: true, when: ['midday', 'evening'] }],
 });
 
-export const BUILDING_TEMPLATES: readonly BuildingTemplate[] = [STORE, BARBER, CAFE, GYM, FLATS, CENTRE];
+// ── the second row: the app's own rooms that had no door in the city ──
+/** Tailor: 10 x 10 m. The Closet's door. */
+const TAILOR = T({
+  id: 'tailor', use: 'shop', w: 5, d: 5, floors: 2, wall: { m: 0, col: 7 }, front: { m: 0, col: 9 }, trim: 1, floor: { m: 2, col: 2 }, roof: { kind: 'flat', col: 7 },
+  fronts: [['shop_window', 'shop_window', 'shop_door', 'shop_window', 'shop_window'], ['wall_shutters', 'wall', 'wall_shutters', 'wall', 'wall_shutters']], sideWindow: 'wall_window',
+  things: [['clothes_rail', -3.75, -5.25, 0, 13], ['clothes_rail', -1.5, -5.25, 0, 6], ['clothes_rail', -4.5, -2.5, 1, 11], ['mirror', 4.25, -5.5, 0, 18], ['mirror', 3, -5.5, 0, 18], ['rug', 3.25, -4, 0, 8], ['shop_counter', 0.75, -3, 0, 9], ['shelf', 4.75, -1.25, 3, 1], ['armchair', 3.5, 1.5, 3, 8], ['armchair', -3.75, 1.5, 1, 8], ['plant', 4.25, 3.25, 0, 1], ['lamp_floor', -4.25, 3.25, 0, 22],
+    ['yard_bench', -3, 4.75, 0, 9], ['awning', -3, 4, 0, 7], ['awning', 3, 4, 0, 7], ['sign_tailor', 1, 4, 0, 9]],
+}, {
+  name: 'Tailor', line: 'Rails of colour and two good mirrors.', opens: [{ label: 'Open the Closet', href: '/closet' }, { label: 'Your player', href: '/creator' }],
+  folk: [{ who: 'keeper', at: [0.75, -4], yaw: 0, when: DAY }, { who: 'regular', at: [3.4, -3.8], yaw: Math.PI, when: ['midday', 'evening'] }, { who: 'regular', at: [-3.65, 1.5], yaw: Math.PI / 2, sit: true, when: ['evening'] }],
+});
+/** Library: 12 x 10 m. The exercise library's door, and the lessons'. */
+const LIBRARY = T({
+  id: 'library', use: 'community', w: 6, d: 5, floors: 1, wall: { m: 3, col: 2 }, front: { m: 3, col: 2 }, trim: 17, floor: { m: 2, col: 17 }, roof: { kind: 'hip', col: 2 },
+  fronts: [['wall_wide', 'wall_wide', 'shop_door', 'wall_wide', 'wall_wide', 'wall_wide']],
+  things: [['shelf', -5.25, -5.5, 0, 19], ['shelf', -4, -5.5, 0, 19], ['shelf', -2.75, -5.5, 0, 19], ['shelf', 2.75, -5.5, 0, 19], ['shelf', 4, -5.5, 0, 19], ['shelf', 5.25, -5.5, 0, 19], ['shelf', -5.5, -2.75, 1, 19], ['shelf', -5.5, -1.5, 1, 19], ['shop_counter', 0, -4.25, 0, 17], ['long_table', 3.25, -1.5, 1, 18], ['armchair', -3.25, 0.75, 1, 17], ['armchair', -0.75, 0.75, 3, 17], ['coffee_table', -2, 0.75, 1, 18], ['rug', -2, 0.75, 0, 3], ['lamp_floor', -4.75, 2.75, 0, 22], ['plant', 5.25, 2.75, 0, 1],
+    ['yard_bench', 3, 4.75, 0, 17], ['notice_board', -4, 4.75, 0, 18], ['sign_library', -2, 4, 0, 17]],
+}, {
+  name: 'Library', line: 'Every exercise, shown and explained. Take your time.', opens: [{ label: 'Look up an exercise', href: '/train/library' }, { label: 'Lessons', href: '/education' }, { label: 'Watch and learn', href: '/learn' }],
+  folk: [{ who: 'keeper', at: [0, -5.2], yaw: 0, when: DAY }, { who: 'regular', at: [-3.15, 0.75], yaw: Math.PI / 2, sit: true, when: ['morning', 'evening'] }, { who: 'regular', at: [-3.6, -4.2], yaw: Math.PI, when: ['midday'] }, { who: 'regular', at: [3, 4.85], yaw: 0, sit: true, out: true, when: ['midday'] }],
+});
+/** The coaches' office: 8 x 10 m. */
+const COACHES = T({
+  id: 'coaches', use: 'studio', w: 4, d: 5, floors: 2, wall: { m: 2, col: 11 }, front: { m: 0, col: 12 }, trim: 1, floor: { m: 0, col: 18 }, roof: { kind: 'flat', col: 1 },
+  fronts: [['shop_window', 'shop_door', 'shop_window', 'shop_window'], ['wall_window', 'wall', 'wall_window', 'wall_window']], sideWindow: 'wall_window',
+  things: [['shop_counter', -2, -3.75, 0, 12], ['big_screen', 1.75, -5.5, 0, 12], ['training_mat', 1.75, -3.25, 0, 14], ['dumbbells', 3.5, -3, 3, 22], ['ball_rack', 3.5, -1.25, 3, 22], ['notice_board', -2, -5.5, 0, 18], ['sofa', 2.5, 1.5, 3, 11], ['coffee_table', 1, 1.5, 1, 18], ['plant', 3.25, 3.25, 0, 1], ['lamp_floor', -3.25, 3, 0, 22], ['painting', -4, 0, 1, 11],
+    ['sign_coach', 0, 4, 0, 12], ['yard_bench', 2, 4.75, 0, 12]],
+}, {
+  name: 'Coaches’ office', line: 'Ask a coach. Someone is always happy to look at your form.', opens: [{ label: 'Open coaching', href: '/coach' }, { label: 'Your progress', href: '/train/progress' }],
+  folk: [{ who: 'keeper', at: [-2, -4.65], yaw: 0, when: DAY }, { who: 'regular', at: [1.6, -3.2], yaw: Math.PI, when: ['morning', 'evening'] }, { who: 'regular', at: [2.4, 1.5], yaw: -Math.PI / 2, sit: true, when: ['midday', 'evening'] }],
+});
+/** The makers' workshop: 12 x 10 m. The door to making your own. */
+const WORKSHOP = T({
+  id: 'workshop', use: 'studio', w: 6, d: 5, floors: 1, wall: { m: 1, col: 10 }, front: { m: 1, col: 10 }, trim: 1, floor: { m: 3, col: 20 }, roof: { kind: 'gable', col: 6 },
+  fronts: [['wall_wide', 'wall_wide', 'wall_wide', 'shop_door', 'wall_wide', 'wall_wide']],
+  things: [['big_screen', -4, -5.5, 0, 18], ['big_screen', -1.5, -5.5, 0, 18], ['big_screen', 1, -5.5, 0, 18], ['stool', -4, -4, 0, 23], ['stool', -1.5, -4, 0, 5], ['stool', 1, -4, 0, 14], ['shop_counter', 4.5, -3.75, 0, 11], ['shelf', 4.5, -5.5, 0, 18], ['long_table', -3.25, 0.25, 0, 18], ['rug', 3.25, 0.75, 0, 3], ['cushion', 2.5, 0.75, 0, 6], ['cushion', 3.75, 1.25, 0, 14], ['cushion', 3.25, 0.25, 0, 23], ['plant', 5.25, 3.25, 0, 1], ['lamp_floor', -5.25, 3, 0, 22], ['painting', 6, 0, 3, 14],
+    ['sign_workshop', 0, 4, 0, 10], ['yard_bench', -4, 4.75, 0, 11]],
+}, {
+  name: 'Makers’ workshop', line: 'Everything in this city was made by someone. Make the next thing.', opens: [{ label: 'Make something', href: '/create' }],
+  folk: [{ who: 'keeper', at: [4.5, -4.65], yaw: 0, when: DAY }, { who: 'regular', at: [-4, -3.95], yaw: Math.PI, sit: true, when: ['midday', 'evening'] }, { who: 'regular', at: [1, -3.95], yaw: Math.PI, sit: true, when: ['morning', 'evening'] }, { who: 'regular', at: [-4, 4.85], yaw: 0, sit: true, out: true, when: ['evening'] }],
+});
+/** Card shop: 8 x 10 m. */
+const CARDS = T({
+  id: 'cards', use: 'shop', w: 4, d: 5, floors: 2, wall: { m: 0, col: 3 }, front: { m: 0, col: 19 }, trim: 0, floor: { m: 0, col: 19 }, roof: { kind: 'flat', col: 0 },
+  fronts: [['shop_window', 'shop_window', 'shop_door', 'shop_window'], ['wall_flowerbox', 'wall', 'wall_flowerbox', 'wall']], sideWindow: 'wall_window',
+  things: [['card_case', -2, -3.75, 0, 19], ['card_case', 0.25, -3.75, 0, 19], ['card_case', -3.5, -0.75, 1, 19], ['shelf', -2.5, -5.5, 0, 19], ['shelf', 2.75, -5.5, 0, 19], ['cafe_table', 2.25, 0.25, 0, 18], ['chair', 2.25, -0.75, 0, 5], ['chair', 2.25, 1.25, 2, 5], ['painting', 0, -6, 0, 3], ['painting', 4, 0.25, 3, 14], ['plant', -3.25, 3, 0, 1], ['lamp_floor', 3.25, 3, 0, 22],
+    ['awning', -2, 4, 0, 3], ['sign_cards', 2, 4, 0, 9]],
+}, {
+  name: 'Card shop', line: 'Your cards behind the glass, and a table to compare them.', opens: [{ label: 'Look at your cards', href: '/cards' }, { label: 'Your signature', href: '/signature' }],
+  folk: [{ who: 'keeper', at: [-0.9, -4.65], yaw: 0, when: DAY }, { who: 'regular', at: [2.25, -0.65], yaw: 0, sit: true, when: ['midday', 'evening'] }, { who: 'regular', at: [2.25, 1.15], yaw: Math.PI, sit: true, when: ['evening'] }],
+});
+
+export const BUILDING_TEMPLATES: readonly BuildingTemplate[] = [STORE, BARBER, CAFE, GYM, FLATS, CENTRE, TAILOR, LIBRARY, COACHES, WORKSHOP, CARDS];
 export const buildingTemplate = (id: string): BuildingTemplate | undefined => BUILDING_TEMPLATES.find((t) => t.id === id);

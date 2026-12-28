@@ -759,6 +759,63 @@ def _(p):
         if i % 7 not in (2, 6): x = -0.58 + i * 0.094; p.box(x, x + 0.045, 0.745, 0.765, 0.05, 0.18, col=RUBBER, b=0)
     for s in (-1, 1): p.box(s * 0.68 - 0.04, s * 0.68 + 0.04, 0, 0.62, 0.2, 0.28, slot=PAINT, row='wood', b=0.015, grain='up')
 
+# ── the second street: the app's own places ──────────────────────────────────────────────────
+@piece('sign_tailor', floor_shade=False)
+def _(p):   # a shirt
+    def art(b, s, c):
+        b(-0.13, -0.2, 0.13, 0.13, t=0.02); b(-0.27, 0.0, -0.13, 0.13, t=0.02); b(0.13, 0.0, 0.27, 0.13, t=0.02); b(-0.05, 0.09, 0.05, 0.14, col='#3B4149', t=0.026); b(-0.13, -0.07, 0.13, -0.02, col='#E3B341', t=0.026)
+    blade(p, art)
+
+@piece('sign_library', floor_shade=False)
+def _(p):   # an open book
+    def art(b, s, c):
+        b(-0.27, -0.14, -0.015, 0.14, t=0.02); b(0.015, -0.14, 0.27, 0.14, t=0.02); b(-0.015, -0.17, 0.015, 0.12, col='#C8553D', t=0.026)
+        for i in range(3): b(-0.22, 0.06 - i * 0.075, -0.06, 0.08 - i * 0.075, col='#7D868D', t=0.024); b(0.06, 0.06 - i * 0.075, 0.22, 0.08 - i * 0.075, col='#7D868D', t=0.024)
+    blade(p, art)
+
+@piece('sign_coach', floor_shade=False)
+def _(p):   # a whistle
+    def art(b, s, c):
+        c(-0.08, -0.04, 0.14, t=0.02); c(-0.08, -0.04, 0.05, col='#3B4149', t=0.026); b(-0.08, 0.02, 0.24, 0.1, t=0.02); b(0.1, 0.1, 0.15, 0.13, col='#3B4149', t=0.024); c(-0.2, 0.13, 0.04, col='#E3B341', t=0.024)
+    blade(p, art)
+
+@piece('sign_workshop', floor_shade=False)
+def _(p):   # building blocks
+    def art(b, s, c):
+        b(-0.22, -0.2, -0.01, 0.0, col='#4F8FD0', t=0.02); b(0.01, -0.2, 0.22, 0.0, col='#F2C14E', t=0.022); b(-0.1, 0.02, 0.11, 0.21, col='#E8573F', t=0.024)
+    blade(p, art)
+
+@piece('sign_cards', floor_shade=False)
+def _(p):   # three cards
+    def art(b, s, c):
+        for i, col in enumerate(('#4F8FD0', '#E8573F', CREAM)): b(-0.24 + i * 0.13, -0.18 + i * 0.03, -0.02 + i * 0.13, 0.13 + i * 0.03, col=col, t=0.018 + i * 0.004)
+        c(0.13, 0.05, 0.05, col='#E3B341', t=0.032)
+    blade(p, art)
+
+@piece('clothes_rail')
+def _(p):   # shirts and jackets on a rail
+    for s in (-0.8, 0.8): p.bar((s, 0.04, 0), (s, 1.62, 0), 0.02, col=IRON); p.bar((s, 0.04, -0.22), (s, 0.04, 0.22), 0.022, col=IRON)
+    p.bar((-0.84, 1.62, 0), (0.84, 1.62, 0), 0.02, col=IRON); n = 7 if PHONE else 11; cols = ['#E8573F', '#F3E9D6', '#3F7FA6', '#E3B341', '#5F9150', '#34383E']
+    for i in range(n):
+        x = -0.7 + 1.4 * i / (n - 1); h = 0.78 if i % 3 else 0.62; k = dict(slot=PAINT) if i % 4 == 1 else dict(col=cols[i % 6])
+        p.box(x - 0.03, x + 0.03, 1.5 - h, 1.5, -0.2, 0.2, row='fabric', b=0.025, **k); p.box(x - 0.022, x + 0.022, 1.12, 1.46, -0.27, 0.27, row='fabric', b=0.02, **k); p.bar((x, 1.5, 0), (x, 1.62, 0), 0.007, col=STEEL)
+
+@piece('card_case')
+def _(p):   # a glass counter with cards standing in it
+    p.box(-0.9, 0.9, 0, 0.55, -0.3, 0.3, slot=PAINT, row='wood', b=0.025); p.box(-0.92, 0.92, 1.0, 1.04, -0.32, 0.32, slot=TRIM, row='wood', b=0.015)
+    p.quad([(-0.86, 0.57, 0.25), (0.86, 0.57, 0.25), (0.86, 1.0, 0.25), (-0.86, 1.0, 0.25)], col='#F6E7C2', glow=1)
+    for s in (-0.89, 0.89): p.box(s - 0.02, s + 0.02, 0.55, 1.0, -0.3, 0.3, slot=TRIM, row='wood', b=0.008)
+    cols = ['#E8573F', '#4F8FD0', '#E3B341', '#5F9150', '#8E6BB5']; n = 7
+    for i in range(n): x = -0.72 + 1.44 * i / (n - 1); p.box(x - 0.075, x + 0.075, 0.64, 0.88, 0.255, 0.265, col=CREAM, b=0); p.box(x - 0.055, x + 0.055, 0.7, 0.86, 0.265, 0.272, col=cols[i % 5], b=0)
+
+@piece('big_screen')
+def _(p):   # a wide screen on a stand, with a little world being built on it
+    p.box(-1.0, 1.0, 0, 0.42, -0.2, 0.2, slot=PAINT, row='wood', b=0.03); p.box(-1.1, 1.1, 0.62, 1.86, -0.06, 0.0, col=IRON, b=0.02); p.box(-0.08, 0.08, 0.4, 0.66, -0.06, 0.0, col=IRON, b=0.01)
+    def face(x0, x1, y0, y1, c, z=0.006): p.quad([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], col=c, glow=1)
+    face(-1.04, 1.04, 0.68, 1.8, '#8FD0EA'); face(-1.04, 1.04, 0.68, 0.98, '#7DBB63', 0.009); face(-0.75, -0.35, 0.86, 1.3, '#F2A33A', 0.012); face(-0.3, 0.05, 0.86, 1.52, '#E8573F', 0.012); face(0.3, 0.62, 0.86, 1.2, '#F3E9D6', 0.012)
+    face(0.26, 0.66, 1.2, 1.26, '#C8553D', 0.014); face(0.78, 0.84, 0.86, 1.1, '#7B5236', 0.012); face(0.68, 0.94, 1.08, 1.4, '#4E9A4C', 0.013); face(-1.04, -0.86, 0.68, 1.8, '#2B3440', 0.015)
+    for i, c in enumerate(('#E8573F', '#F2C14E', '#4F8FD0', '#79B45C')): face(-1.0, -0.9, 1.62 - i * 0.16, 1.72 - i * 0.16, c, 0.018)
+
 # ── writing ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 def write(path, phone, names):
     global PHONE; PHONE = phone

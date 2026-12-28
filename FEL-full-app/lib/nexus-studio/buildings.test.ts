@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { aiCatalog, aiCatalogItem, catalog, catalogIdOf, catalogItem, instantiate, proxyBox } from './catalog';
 import { newProject, newVenue, parseProject, sanitizeObject, serializeProject, type StudioObject } from './doc';
 import { BUILDINGS_MAX, exportVenue, sanitizeVenueExport } from './exportVenue';
-import { buildingFootprint, exportFootprints } from './publishGate';
+import { buildingFootprint, exportFootprints, publishGate } from './publishGate';
+import { placeItem } from './edits';
+import { PLAYTEST_TARGETS, targetOf } from './targets';
 import { buildingDoc } from './buildingLayer';
 import { changedLayers } from './viewport';
 import { livePlan } from './playHere';
@@ -38,6 +40,19 @@ describe('the Buildings shelf', () => {
     const i = ownHomeItem(s)!; expect(i.label).toBe('Your home: Lantern Cottage');
     const o = sanitizeObject(JSON.parse(JSON.stringify(instantiate(i, [0, 0, 0]))), new Set()); expect(o?.type === 'building' && o.doc?.trim).toBe(9);
   });
+});
+describe('adding from the shelf', () => {
+  it('every new building takes ground of its own, off the play and the camera line, and the lot passes the keep-out check', () => {
+    for (const target of Object.keys(PLAYTEST_TARGETS)) {
+      const v = venue(); v.base = { spec: targetOf(target)!.spec, target };
+      for (const id of ['library', 'tailor', 'loft', 'store', 'flats']) { const r = placeItem(v, catalogItem(`building:${id}`)!, [0, 0, -2]); v.objects.push((r.cmd.ops[0] as { object: StudioObject }).object); }
+      expect(publishGate(exportVenue(v), null).problems.filter((p) => p.kind === 'keepOut')).toEqual([]);
+      const seen = new Set<string>(); for (const o of v.objects) { const k = o.t.p.join(); expect(seen.has(k)).toBe(false); seen.add(k); expect(Math.hypot(o.t.p[0], o.t.p[2])).toBeLessThan(90);
+        expect(Math.sin(o.t.ry) * -o.t.p[0] + Math.cos(o.t.ry) * -o.t.p[2], `${o.name} faces the court`).toBeGreaterThan(0); }
+      for (const a of v.objects) for (const b of v.objects) if (a !== b) { const pa = buildingFootprint({ template: (a as { template: string }).template, at: a.t.p, yaw: a.t.ry, scale: 1 }), pb = buildingFootprint({ template: (b as { template: string }).template, at: b.t.p, yaw: b.t.ry, scale: 1 }), box = (p: ReadonlyArray<readonly [number, number]>) => [Math.min(...p.map((q) => q[0])), Math.max(...p.map((q) => q[0])), Math.min(...p.map((q) => q[1])), Math.max(...p.map((q) => q[1]))], [A, B] = [box(pa), box(pb)]; expect(A[0] < B[1] && A[1] > B[0] && A[2] < B[3] && A[3] > B[2], `${a.name} in ${b.name}`).toBe(false); }
+    }
+  });
+  it('anything else lands where it was asked, as before', () => { const i = catalog().find((c) => c.group === 'Lights')!, r = placeItem(venue(), i, [3, 0, 4]); expect((r.cmd.ops[0] as { object: StudioObject }).object.t.p).toEqual([3, 0, 4]); });
 });
 describe('a building in a venue', () => {
   it('survives the document, junk does not, and an older project reads as before', () => {
