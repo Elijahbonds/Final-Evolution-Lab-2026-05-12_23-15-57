@@ -25,14 +25,14 @@
 import { DownRevive, REVIVE_CHANNEL_SEC, REVIVE_RANGE } from '@/lib/babylon/core/OnslaughtCore';
 import type { Companion } from '@/lib/babylon/core/EvolutionGarden';
 import {
-  partnerCanCarry, type ActorId, type AdventureActor, type AdventureBus, type AdventureEventName, type AdventureEvents,
+  fusionTierFor, partnerCanCarry, type ActorId, type AdventureActor, type AdventureBus, type AdventureEventName, type AdventureEvents,
   type AdventureStepContext, type AdventureSystem, type AdventureWorld, type MoveInput, type PartnerDef,
 } from '../contracts';
 import { PARTNER_COMMANDS, PartnerBrain, copyMoveInput, type BrainMode, type PartnerCommand } from './brain';
 import { companionOf, trainCreature, trainingEventsFor } from './evolution';
 import {
   BOND_MAX, BOND_PER_FUSION, BOND_PER_SHARED_KO, FUSION_TOGETHER_RADIUS_M, beginFusion, endFusion, fillFusionMeter,
-  fuseRefusal, fusionTierFor, syncIdleTier, tickFusion, type FuseRefusal,
+  fuseRefusal, syncIdleTier, tickFusion, type FuseRefusal,
 } from './fusion';
 import { partnerGear } from './defs';
 
