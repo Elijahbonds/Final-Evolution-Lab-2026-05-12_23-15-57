@@ -165,8 +165,8 @@ def shoe_maps(size, sk, mirror=True):
             def film(d, c, rough, lift=.0008):
                 nonlocal col, ro, h, ao
                 k_ = aa(d); h = h * (1 - k_) + lift * smoothstep(-.0003, .0009, d); col = mix(c, k_); ro = ro * (1 - k_) + rough * k_; ao = ao * (1 - k_) + k_; col = col * (1 - .4 * np.exp(-((d + .0003) / .0006) ** 2))[:, None]; edge = np.exp(-((d - .0012) / .0006) ** 2); col = col + (edge * .018)[:, None]
-            toe = .0125 + .0085 * smoothstep(.135, .195, z) - H; film(np.minimum(toe, (z - .070) * .5), FILM, .36)
-            top_d = (1 - v) * (.030 + .030 * smoothstep(5.2, 3, s)); stay = np.where(s > 4.45, .0125 - top_d, -.01); film(stay, FILM * 1.3, .42)
+            toe = .0125 + .0085 * smoothstep(.135, .195, z) - H; film(np.minimum(toe, (z - .070) * .5), FILM, .52)
+            top_d = (1 - v) * (.030 + .030 * smoothstep(5.2, 3, s)); stay = np.where(s > 4.45, .0125 - top_d, -.01); film(stay, FILM * 1.3, .72)
             for i in range(5):
                 f = i / 4
                 for q_ in (7.35 - 2.55 * f, 12.65 + 2.55 * f): de = np.hypot((k - q_) * .0165, top_d - .0066); r_ = aa(.00075 - np.abs(de - .0024), .0005); h += r_ * .0006; col = mix(GREY, r_ * .85); ro = ro * (1 - r_) + .35 * r_; ho = aa(.0018 - de); col = mix(INK * .3, ho); h -= ho * .0014
