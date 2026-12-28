@@ -77,3 +77,20 @@ describe('the eight stick strikes (combat.stickStrikesV1)', () => {
     expect(ADVENTURE_MOVES.kick.dmg).toBe(13);
   });
 });
+
+describe('a blow moves the foe that takes it (lane/fight-moves)', () => {
+  /** The highest and furthest the foe goes; `keys` are frames of light presses, the last one the string's launcher. */
+  const hit = (id: string, heavyAt: number | null, lights: number[]) => {
+    const { host } = createSandbox({ seed: 3 }), p = host.player, foe = host.world.actors.get(id)!;
+    for (const a of [...host.world.actors.values()]) if (a.kind === 'monster' && a !== foe) host.despawn(a.id);
+    p.pos.x = 0; p.pos.z = 60; foe.stats.hp.max = foe.stats.hp.cur = 900; let f = 0, up = 0, back = 0;
+    host.setInputSource(p.id, (o) => { o.attackLight = lights.includes(f); o.attackHeavy = f === heavyAt; });
+    for (; f < 150; f++) { if (f < 18) { foe.pos.x = 0; foe.pos.y = 0; foe.pos.z = 61.5; } if (f < 20) foe.stunSec = 0.3; host.tick(); if (f > 20) { up = Math.max(up, foe.pos.y); back = Math.max(back, foe.pos.z - 61.5); } }
+    return { up, back, landed: foe.pos.y };
+  };
+  it('the launcher at the end of a string throws a reeling foe up and back, and it comes down again (it never left the ground)', () => {
+    for (const id of ['swarm.1', 'skitter.1', 'caster.1']) { const r = hit(id, null, [20, 34, 48]); expect(r.up, id).toBeGreaterThan(1.5); expect(r.back, id).toBeGreaterThan(1); expect(r.landed, id).toBeLessThan(0.05); }
+    expect(hit('skitter.1', 20, []).up).toBeGreaterThan(1.5);
+  });
+  it('a brute still stands its ground', () => { expect(hit('brute.1', null, [20, 34, 48]).up).toBe(0); });
+});

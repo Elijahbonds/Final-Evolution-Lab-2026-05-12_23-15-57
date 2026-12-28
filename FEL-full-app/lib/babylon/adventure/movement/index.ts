@@ -234,14 +234,17 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     if (a.state === 'wallrun') { b.wall = null; enterState(a, 'air', env.bus); }
     if (b.homingId) { const id = b.homingId; b.homingId = null; env.bus.emit('homing', { actorId: a.id, targetId: id, hit: false }); }
     if (a.state === 'flight' && b.fl.mode === 'cruise') { b.fl.mode = 'free'; b.fl.bank = 0; }
-    if (a.state === 'ground') {
+    // lane/fight-moves: a body that is still reeling on its feet is pushed and launched like any other. It was not: the push was added and then
+    // overwritten by the ground step, so no blow after the first of a string ever moved or lifted a foe.
+    const reeling = a.state === 'stunned' && a.grounded && a.kind === 'monster';
+    if (a.state === 'ground' || reeling) {
       a.vel.x = Math.sin(b.heading) * b.speed; a.vel.z = Math.cos(b.heading) * b.speed;
     }
     a.vel.x += im.x; a.vel.y += im.y; a.vel.z += im.z;
-    if (a.state === 'ground') {
+    if (a.state === 'ground' || reeling) {
       b.speed = Math.hypot(a.vel.x, a.vel.z);
       if (b.speed > 0.1) b.heading = Math.atan2(a.vel.x, a.vel.z);
-      if (im.y > 0.5) { leaveGround(a, b, env); b.coyote = Infinity; }
+      if (im.y > 0.5) { if (reeling) { a.grounded = false; b.rising = false; b.skidding = false; } else leaveGround(a, b, env); b.coyote = Infinity; }
     }
     if (im.y > 0.5 && !a.grounded) b.launched = true;
   }

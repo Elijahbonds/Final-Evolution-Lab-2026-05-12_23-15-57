@@ -1,5 +1,26 @@
 # Hand-off: lane fight-moves (better attacks, better dodges and rolls)
 
+## 2026-12-28, 22:00: hits move the enemy; the film of real hits (the commit that carries this note; CI: see its check on GitHub)
+
+**What a player notices (on, a repair).** A foe that takes a launcher flies: 2 m up and 2 m back, and comes down again. It never did at the end of a string. The rules said "launched" and
+counted the foe as in the air for 0.9 s while its body stood on the spot: a foe still reeling from the blow before was in the stunned state, and the ground step wiped the push. Old,
+in the game before this lane. A brute still stands its ground. The player is left as before (moving them too broke Chapter 1's scripted run and the ring's fairness test).
+- `movement/index.ts` applyImpulse, one marked change; tests in `combat/dash.test.ts`; ruler `scripts/probes/fight-moves/launch.ts`.
+- **Bot fights, before and after:** three foes 11.8 and 12.0 s, damage taken 1.12 and 1.20 a second (±0.09); six foes 29 and 30 of 120 won, 2.18 and 2.07 (±0.18). Time and damage dealt are within
+  5 %, damage taken within 7 %.
+
+**Film of real hits, live enemies, nothing held still, six pictures a row:** `computer-hits` (side camera: a string that launches a skitter, then two heavies on a brute; today above new) and `phone-hits`
+(game camera, upright). `combat.react`, `feel` and `koBurst` at 1 added little to see in the same film, so I do not recommend them for this.
+
+**For lane/open-fire, a finding:** with a lock on a living foe in reach, A in the air is always the homing attack and never the take-off, whichever way the hero faces. A fused player must let go of the
+lock to fly. The yard's 60 s script (`host/sandboxScript.ts`, yours, one marked line) now lets go first: all beats in 40 of 40 seeds, where it was 22 of 40. Players may need the same hint.
+
+**Tests changed:** none relaxed. The script line above; tests added for the launch.
+**Not checked:** a phone's frame time; the launch in the royale and Chapter 2 on screen.
+**Next:** `combat.strikeFormsV1` and `dodgeFormsV1` in the other fight modes, once the owner has answered for the Adventure; a picked style's own moves; Duel's weapons.
+
+---
+
 ## 2026-12-28, 21:15: the horde, versus, mixed, Showdown and Duel: the blow is out when it lands (the commit that carries this note; CI: see its check on GitHub)
 
 **What a player notices (on, a repair of the picture; switch `combat.strikeSyncV1`, 1).** In all five modes the damage used to land before the punch or kick was out:
