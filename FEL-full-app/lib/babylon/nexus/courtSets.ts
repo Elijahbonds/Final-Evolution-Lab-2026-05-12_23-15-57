@@ -18,6 +18,7 @@
 import { Color3, DynamicTexture, Matrix, Mesh, MeshBuilder, PBRMaterial, RawTexture, StandardMaterial, Texture, TransformNode, Vector3, VertexBuffer } from '@babylonjs/core';
 import type { AbstractMesh, Scene } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
+import { RIM_HEIGHT_M } from '../core/courtDims';
 import { motionPolicy } from '@/lib/a11y/reducedMotion';
 import { mountFootprints, type Footprint } from '../visual/GroundDecals';
 import { crowdShareVatOn, mountCrowd } from '../visual/crowd/crowdStands';
@@ -428,7 +429,7 @@ export function decorateRecGym(scene: Scene, root: TransformNode): void {
 // fronts, parked cars, a pop-up tent, people round the lines — and the hoop on a rig off the back of a parked vehicle.
 // THE VEHICLE IS AN ORIGINAL DESIGN (owner rule): a flat-nosed shuttle in teal over cream with a coral band, a striped awning down
 // one side and a steel rig off its tail that carries the hoop. No real vehicle's shape, colours, name or marks.
-export const LOT_VEHICLE = { widthM: 2.5, lengthM: 7.2, floorM: 0.55, roofM: 3.05, rearGapM: 1.5 } as const;
+export const LOT_VEHICLE = { widthM: 2.5, lengthM: 7.2, floorM: 0.55, roofM: RIM_HEIGHT_M, rearGapM: 1.5 } as const;   // the roof line is level with the rim (the one number, core/courtDims.ts)
 
 export function decorateLot(scene: Scene, root: TransformNode): void {
   const f = readFrame(root); if (!f) return;
