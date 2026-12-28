@@ -266,12 +266,16 @@ export function buildExMountainClimber(scene: Scene, sk: Skeleton): AnimationGro
   const drive = (side: 'Left' | 'Right'): Omit<ExKey, 't'> => {
     const other = side === 'Left' ? 'Right' : 'Left';
     // the driving foot under the chest, off the floor, the knee pointing forward at the elbows; the other stays planted
-    return { ...HIGH_PLANK, bones: { ...HIGH_PLANK.bones, Hips: [66, 0, 0], [`${side}Foot`]: [-24, 0, 0] }, feet: { [other]: HIGH_PLANK.feet![other], [side]: [side === 'Left' ? -0.12 : 0.12, 0.36, -0.16] } as Pair, kneePoles: { [other]: [0, -1, 0.1], [side]: [0, 0.3, 1] } as Pair, hipsY: -0.49 };
+    return { ...HIGH_PLANK, bones: { ...HIGH_PLANK.bones, Hips: [66, 0, 0], [`${side}Foot`]: [-24, 0, 0] }, feet: { [other]: HIGH_PLANK.feet![other], [side]: [side === 'Left' ? -0.12 : 0.12, 0.36, -0.16] } as Pair, kneePoles: { [other]: [0, -1, 0.1], [side]: [0, -0.5, 1] } as Pair, hipsY: -0.49 };
   };
   const L = drive('Left'), R = drive('Right');
+  // CLIP-FIX (2026-12-27, class B2): the driving knee's pole went from straight down (the plank) to forward and UP in one step at
+  // the half-way key, so the knee flicked (8.0 m/s in one frame). The driven knee now points forward and down, under the chest,
+  // and the half-way keys carry the pole between the two.
+  const half = (a: Omit<ExKey, 't'>, b: Omit<ExKey, 't'>, side: 'Left' | 'Right'): Omit<ExKey, 't'> => ({ ...mix(a, b, 0.5), kneePoles: { [side === 'Left' ? 'Right' : 'Left']: [0, -1, 0.1], [side]: [0, -1, 0.6] } as Pair });
   return loop(scene, sk, 'ex_mountain_climber', 0.9, [
-    { ...HIGH_PLANK, t: 0 }, { ...mix(HIGH_PLANK, L, 0.5), t: 0.11 }, { ...L, t: 0.22, hold: true }, { ...mix(L, HIGH_PLANK, 0.5), t: 0.335 },
-    { ...HIGH_PLANK, t: 0.45 }, { ...mix(HIGH_PLANK, R, 0.5), t: 0.56 }, { ...R, t: 0.67, hold: true }, { ...mix(R, HIGH_PLANK, 0.5), t: 0.785 },
+    { ...HIGH_PLANK, t: 0 }, { ...half(HIGH_PLANK, L, 'Left'), t: 0.11 }, { ...L, t: 0.22, hold: true }, { ...half(L, HIGH_PLANK, 'Left'), t: 0.335 },
+    { ...HIGH_PLANK, t: 0.45 }, { ...half(HIGH_PLANK, R, 'Right'), t: 0.56 }, { ...R, t: 0.67, hold: true }, { ...half(R, HIGH_PLANK, 'Right'), t: 0.785 },
   ]);
 }
 

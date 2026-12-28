@@ -375,6 +375,19 @@ export function isAdventureChapterPayEnabled(): boolean {
 }
 
 /**
+ * Fitness service card 3 (owner, 2026-12-26: "Build everything up to the database step"): the full date of birth is
+ * USED for age decisions, and an account with only a birth year can add its birthday. Default OFF. While
+ * BIRTH_DATE_ENABLED is unset every age decision reads the birth year alone, exactly as before, and
+ * /api/account/birth-date and /account/birthday are 404s. Turning it on needs the User.dob column first
+ * (prisma/pending/2026-10-19-user-dob.sql; docs/SWITCH-ON-SESSION.md has the steps). Server only.
+ * THE SHARED PROFILE: switching this on changes who counts as an adult across the product. It is the owner's switch.
+ */
+export function isBirthDateEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const v = (env.BIRTH_DATE_ENABLED ?? '').trim().toLowerCase();
+  return v === '1' || v === 'true' || v === 'on' || v === 'yes';
+}
+
+/**
  * FEL Quality Phase 3 Slice 1 (fel.combat.feel): capped hit-stop (<= 90 ms) and readable 5-shape enemy telegraphs.
  * Default OFF: while COMBAT_FEEL_ENABLED is unset, Adventure combat uses the exact pre-Phase-3 hit-stop and tell disc.
  */

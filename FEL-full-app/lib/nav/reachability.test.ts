@@ -24,6 +24,7 @@ const ROOT = join(__dirname, '..', '..');
 /** Routes that are reached by something other than a link, and why. */
 const NOT_NAVIGABLE: Record<string, string> = {
   '/login': 'where an unauthenticated request is redirected',
+  '/account/birthday': 'a 404 while BIRTH_DATE_ENABLED is off; the one-time prompt that leads here is the owner\'s to place at switch-on (docs/SWITCH-ON-SESSION.md 1.2b). Remove this line when it is linked',
   '/signup': 'reached from /login and from a scanned card',
   '/dev': 'developer views, deliberately unlisted',
   '/c': 'a scanned creator card, entered by its code',

@@ -6,7 +6,7 @@
 // PRESENTATION ONLY: every piece renders what the host hands it. Nothing here reads a mode, a score rule or a timer.
 import type { CSSProperties, ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { HUD_PLATE, HUD_TEXT_ALPHA, hudColor, hudPop, hudType, type HudSize, type HudTone } from './tokens';
+import { HUD_PLATE, HUD_TEXT_ALPHA, hudColor, hudTextColor, hudPop, hudType, type HudSize, type HudTone } from './tokens';
 import { useHudReducedMotion } from './use-hud-motion';
 
 /** The plate: dark glass with a hairline edge. `accent` draws a tone along its left edge (a side's colour). */
@@ -52,7 +52,7 @@ export function HudText({ children, size = 'label', tone = 'text', alpha = 1, cl
 }) {
   const Tag = as;
   return (
-    <Tag className={className} style={{ ...hudType(size), color: hudColor(tone, alpha), ...style }} {...rest}>
+    <Tag className={className} style={{ ...hudType(size), color: hudTextColor(tone, alpha), ...style }} {...rest}>
       {children}
     </Tag>
   );
@@ -86,9 +86,9 @@ export function HudChip({
   const body = (
     <>
       {label != null && label !== '' && (
-        <span style={{ ...hudType(labelSize), color: labelTone ? hudColor(labelTone) : hudColor('text', HUD_TEXT_ALPHA.muted) }}>{label}</span>
+        <span style={{ ...hudType(labelSize), color: labelTone ? hudTextColor(labelTone) : hudColor('text', HUD_TEXT_ALPHA.muted) }}>{label}</span>
       )}
-      {children != null && <span style={{ ...hudType(size), color: hudColor(tone, alpha) }}>{children}</span>}
+      {children != null && <span style={{ ...hudType(size), color: hudTextColor(tone, alpha) }}>{children}</span>}
     </>
   );
   const cls = `inline-flex items-baseline gap-[0.4em] whitespace-nowrap px-[0.75em] py-[0.25em] ${className}`;
@@ -112,7 +112,7 @@ export function ScoreValue({ value, size = 'score', tone = 'text', pop = true, c
   style?: CSSProperties;
 }) {
   const reduced = useHudReducedMotion();
-  const s: CSSProperties = { ...hudType(size), color: hudColor(tone), display: 'inline-block', fontVariantNumeric: 'tabular-nums', ...style };
+  const s: CSSProperties = { ...hudType(size), color: hudTextColor(tone), display: 'inline-block', fontVariantNumeric: 'tabular-nums', ...style };
   if (!pop) return <span data-hud-value className={className} style={s}>{value}</span>;
   const p = hudPop(reduced);
   return (
@@ -137,7 +137,7 @@ export function ScoreCell({ label, value, tone = 'text', labelTone, size = 'scor
   return (
     <span data-hud-cell className={`inline-flex ${inline ? 'items-baseline gap-[0.35em]' : 'flex-col items-center leading-none'} ${className}`}>
       {label != null && label !== '' && (
-        <span style={{ ...hudType('caption'), color: labelTone ? hudColor(labelTone) : hudColor('text', HUD_TEXT_ALPHA.muted) }}>{label}</span>
+        <span style={{ ...hudType('caption'), color: labelTone ? hudTextColor(labelTone) : hudColor('text', HUD_TEXT_ALPHA.muted) }}>{label}</span>
       )}
       <ScoreValue value={value} size={size} tone={tone} pop={pop} />
     </span>

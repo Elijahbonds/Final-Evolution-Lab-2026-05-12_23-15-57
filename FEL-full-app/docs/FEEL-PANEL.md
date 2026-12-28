@@ -10559,3 +10559,29 @@ PAGE=http://127.0.0.1:3995/cloth.html OUT=<dir> MODES=onevone LOCATIONS=blossom 
 No new knob: the owner approved the words about sex and body weight, so they need no switch of their own. `prq.realOn` (still 0) now also decides the body rating page
 (`/profile/body`), the Profile tab's number, the "PRQ 55+" door labels, what the AI coach is told, and the privacy page's sentence. Those are pages, and this panel reaches games only:
 they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on has to change is `docs/PRQ-REAL-PLAN.md` section 9. To look at it: `next dev`, then `/dev/prq`.
+### Group sessions (2026-12-27; docs/GROUP-SESSIONS-PLAN.md)
+
+The switch ships off. The three timings are first values nobody has felt.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `train.groupSessions` | 0 | 1: group sessions may be offered once their pages exist. Nothing a player can reach reads it yet; the screens are on the dev harness only. `lib/group-sessions/switches.ts`. |
+| `train.groupStrengthWorkSec` | **40** | Seconds of work at a strength and conditioning station. First value. |
+| `train.groupSkillWorkSec` | **30** | Seconds of work at a skill, movement or plyometric station. First value. |
+| `train.groupRotateSec` | **20** | Seconds to move to the next station and set the phone, both blocks. First value. |
+
+### Three more courts: the rec gym, the car-park court, the night court (owner decision cards 2026-12-26/27)
+
+Group "Courts · three more". The courts are `lib/babylon/nexus/courtSets.ts`; the plan and the measurements are in
+`docs/SPEC-COURT-LOCATIONS.md`, "Three more courts". Their light (`COURT_HOURS`), sound bed (`COURT_BEDS`), music
+(`COURT_STYLES`) and PA (`PA_PRESETS`) rows are new numbers of 2026-12-27 that the owner has not seen or heard; they are tuned by
+the same two court knobs as every other court (`court.ownLight`, `court.ownSound`).
+
+| Knob | Default | What it does |
+|---|---|---|
+| `court.recGym` | **1** | 1: the Rec Gym is on the court picker. 0: it is not offered, and a remembered pick of it plays Venice. Read when a page loads. |
+| `court.lotCourt` | **1** | 1: the Lot Court (a car park in daylight, the hoop on a rig off the back of an original parked vehicle) is on the picker. 0: not offered. |
+| `court.nightRun` | **1** | 1: the Night Run (a dark hall, green and purple light tubes, a floodlit court, a crowd at the lines) is on the picker. 0: not offered. |
+| `court.setPeople` | **1** | How many people stand round the three courts, as a multiple of the table: the gym 11 (5 on a phone), the car park 26 (10), the night court 44 (14). 0 = nobody. They are the crowd bodies already loaded, one draw a body. Read when a game loads. |
+| `court.phoneLights` | **1** | 1: about half the night court's crowd hold a lit phone up (one draw). Torches, not flashes: each drifts between 78% and 100% over 3.2 to 6.4 s and never goes out; with reduced motion they do not change. 0: none. |
+| `court.lotPartnerSkin` | **0** | The car-park vehicle: 0 = the original design. 1 = a named partner's skin, ONLY if the slot `LOT_PARTNER_SKIN` is filled (a name and three colours, no logo art). The slot ships empty, so 1 changes nothing today. The owner fills it and turns this on once the partner's written consent is on file (`docs/OWNER-DECISIONS.md`). |

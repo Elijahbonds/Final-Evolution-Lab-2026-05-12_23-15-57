@@ -69,6 +69,8 @@ const base = `http://127.0.0.1:${PORT}/index.html${BODY ? `?body=${BODY}` : ''}`
 for (let i = 0; i < 40; i++) { try { if ((await fetch(base)).ok) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 250)); }
 
 const TW = 400, TH = 450, N = 8;
+// FRACS=0.05,0.1,…: the eight pictures at these fractions of the loop instead of every eighth (a long loop's short move falls between eighths)
+const FRACS = process.env.FRACS?.split(',').map(Number);
 const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page: Page = await browser.newPage({ viewport: { width: TW, height: TH }, deviceScaleFactor: 1 });
 await page.addInitScript('window.__name = window.__name || function (f) { return f; }');
@@ -164,7 +166,7 @@ for (const clip of ['ex_squat', ...clips.filter((c) => c !== 'ex_squat')]) {
       const fit = (wide: number) => Math.max(((mx[1] - mn[1]) / 2 / t) / 0.8, ((wide + 0.7) / 2 / (t * aspect)) / 0.9, 2.0);
       for (const [vname, yaw, wide] of [['side', 90, mx[2] - mn[2]], ['front', 0, mx[0] - mn[0]]] as const) {
         await view(yaw, fit(wide), (mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2);
-        for (let k = 0; k < N; k++) { await at(clip, k / N); const f = path.join(shots, `${clip}-${vname}-${k}.png`); await page.screenshot({ path: f }); tiles.push([`${clip} · ${vname} · ${Math.round((k / N) * 100)}%`, f]); }
+        for (let k = 0; k < N; k++) { await at(clip, FRACS?.[k] ?? k / N); const f = path.join(shots, `${clip}-${vname}-${k}.png`); await page.screenshot({ path: f }); tiles.push([`${clip} · ${vname} · ${Math.round((k / N) * 100)}%`, f]); }
       }
     }
   } catch (e) { rows.push({ clip, ok: false, error: String(e).slice(0, 200) }); console.log(clip, 'ERROR', String(e).slice(0, 200)); }
