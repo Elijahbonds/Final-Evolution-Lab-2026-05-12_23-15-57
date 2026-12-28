@@ -1,0 +1,26 @@
+{
+  "formatVersion": 1,
+  "note": "quality pass 23 (audit Phase 15, Chapter 2): what the knob advStory.chapter2Polish lays over chapters/02-stormside.json (lib/babylon/adventure/story/ch2Polish.ts). Every line and label here is an agent DRAFT for the owner to approve or rewrite (docs/CHAPTER-2-READINESS.md lists them). With the knob at 0 (as it ships) nothing here is read by the game. No beat is added, removed or reordered, and no real-life slot is filled.",
+  "setFlags": {
+    "b04-first-shots": { "ch02.b04": true },
+    "b09-wall": { "ch02.b09": true },
+    "b10-downpour": { "ch02.b10": true }
+  },
+  "lines": [
+    { "beat": "b11-mentor", "before": "c2l06",
+      "line": { "id": "c2p01", "speaker": "partner", "text": "Look, the Downpour is just rain again. It only needed the light back." } },
+    { "beat": "b15-pulls-back", "after": "c2l12",
+      "line": { "id": "c2p02", "speaker": "partner", "text": "Then I'm playing too.", "ifFlag": { "flag": "ch02.answer", "is": "playing" } } },
+    { "beat": "b15-pulls-back", "after": "c2p02",
+      "line": { "id": "c2p03", "speaker": "partner", "text": "And you won't be playing alone.", "ifFlag": { "flag": "ch02.answer", "is": "together" } } },
+    { "beat": "b17-two-on-court", "after": "c2l14",
+      "line": { "id": "c2p04", "speaker": "player", "text": "I kept playing. Now there are two of us.", "ifFlag": { "flag": "ch02.answer", "is": "playing" } } },
+    { "beat": "b17-two-on-court", "after": "c2p04",
+      "line": { "id": "c2p05", "speaker": "player", "text": "That's what I meant. Not alone.", "ifFlag": { "flag": "ch02.answer", "is": "together" } } }
+  ],
+  "callers": {
+    "caller.first": "A voice at the gate",
+    "caller.home": "A voice from home",
+    "caller.store": "A voice from the store"
+  }
+}

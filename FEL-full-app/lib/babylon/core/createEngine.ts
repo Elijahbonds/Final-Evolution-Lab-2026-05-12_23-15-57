@@ -15,11 +15,21 @@
 // GLSL-only shader compiles under WebGPU. We never let it (NO_GLSL_TRANSLATOR): such a shader is not drawn under WebGPU, and a
 // console line says so once.
 // Which backend is running, and why, is engineChoice(engine): the owner's perf readout shows it (perfReadout.ts).
+//
+// QUALITY PASS 27 (audit Phase 16, "a proven WebGPU route"; built, not proven): a third, separate way in, also off by default.
+//   gpu.webgpuRoute = 1 (the owner's knob), or ?engine=route typed on a dev build or by the owner:
+//     a mode on the allow list (webgpuRoute/modeAllow.ts), on a device the probe accepts (webgpuRoute/gpuProbe.ts: an adapter
+//     inside a timeout, a deny list, limits, phones off), tries WebGPU; anything else, any failure and any slow start ends in
+//     the WebGL engine made by the SAME lines below. With the knob 0 and no ?engine=route, routeWanted() is false and nothing
+//     of the route runs (webgpuRoute/createEngine.route.test.ts). The two older ways above are untouched and win over it.
 
 import { Engine, WebGPUEngine } from '@babylonjs/core';
 import type { AbstractEngine } from '@babylonjs/core';
 import { quietCanvas } from './canvasA11y';
 import { ownerToolsAllowed } from './ownerTools';
+import { noteRouteFallbackEngine, routeWanted, runWebGpuRoute, type RouteOutcome } from './webgpuRoute/engineRoute';   // quality pass 27
+import { abandonWebGpuEngine } from './webgpuRoute/abandon';   // quality pass 27
+import { takeRouteModeHint } from './webgpuRoute/modeAllow';   // quality pass 27
 
 /** Options every engine in this app shares regardless of backend. */
 const SHARED = { adaptToDeviceRatio: true, antialias: true } as const;
@@ -30,7 +40,7 @@ export type EngineAsk = 'webgpu' | 'webgl' | null;
 /** Which backend an engine runs on, what was asked, and why it is what it is (the perf readout shows this). */
 export interface EngineChoice {
   backend: 'webgpu' | 'webgl2' | 'webgl1';
-  asked: EngineAsk | 'build';
+  asked: EngineAsk | 'build' | 'route';   // 'route': quality pass 27's WebGPU route decided (webgpuRoute/engineRoute.ts)
   note: string;
 }
 
@@ -74,12 +84,13 @@ const NO_GLSL_TRANSLATOR = {
  * Falls back to WebGL2 whenever WebGPU is not requested, not supported, or
  * fails to initialise — a rendering backend is never worth a hard crash.
  */
-export async function createEngine(canvas: HTMLCanvasElement): Promise<AbstractEngine> {
+export async function createEngine(canvas: HTMLCanvasElement, hint?: { modeId?: string }): Promise<AbstractEngine> {
+  const routeMode = hint?.modeId ?? takeRouteModeHint();   // quality pass 27: taken before any await (the look stack left it on the line before); unused unless the route is wanted
   const ask = readAsk();
   const buildFlag = process.env.NEXT_PUBLIC_WEBGPU === 'true';
   // the owner check costs nothing for anyone who did not type ?engine=webgpu: it is not even asked
   const owner = ask === 'webgpu' && !buildFlag ? await ownerToolsAllowed() : false;
-  const asked: EngineChoice['asked'] = ask ?? (buildFlag ? 'build' : null);
+  let asked: EngineChoice['asked'] = ask ?? (buildFlag ? 'build' : null);
   let note = ask === 'webgpu' && !buildFlag && !owner ? 'WebGPU asked, but owner tools are closed for this user' : '';
   if (wantsWebGpu(buildFlag, ask, owner)) {
     try {
@@ -103,6 +114,32 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<AbstractE
       console.warn('[FEL] WebGPU init failed, falling back to WebGL2:', err);
     }
   }
+  // QUALITY PASS 27: the WebGPU route. Only when nothing older was asked (no ?engine=webgpu|webgl, no build switch) and the route
+  // is wanted; routeWanted() is one knob read and one look at the URL, with no await, so a normal page goes straight on.
+  let routed: RouteOutcome | null = null;
+  if (ask === null && !buildFlag && routeWanted()) {
+    const r = await runWebGpuRoute<AbstractEngine>({
+      modeId: routeMode,
+      makeWebGpu: (features) => {
+        const engine = new WebGPUEngine(canvas, {
+          ...SHARED,
+          glslangOptions: { glslang: NO_GLSL_TRANSLATOR as unknown as Promise<unknown> },
+          // only features the adapter said it has (gpuProbe.ts WANTED_FEATURES): compressed textures stay compressed
+          deviceDescriptor: { requiredFeatures: [...features] },
+        } as ConstructorParameters<typeof WebGPUEngine>[1]);
+        return { engine, init: () => engine.initAsync() };
+      },
+      abandon: abandonWebGpuEngine,
+    });
+    asked = 'route';
+    if (r.engine) {
+      quietCanvas(r.engine, canvas);
+      choices.set(r.engine, { backend: 'webgpu', asked, note: r.outcome.detail });
+      return r.engine;
+    }
+    routed = r.outcome;
+    note = `WebGPU route off: ${r.outcome.detail}`;
+  }
   // OOM-HYGIENE (2026-09-07): a disposed engine must also LOSE its WebGL context. Babylon's dispose deletes the
   // textures and buffers it knows about, but the context itself (its default framebuffer, MSAA resolve buffers and
   // anything still referenced from JS) lives until the canvas is garbage-collected — and a React key remount (DUNK
@@ -115,5 +152,6 @@ export async function createEngine(canvas: HTMLCanvasElement): Promise<AbstractE
   // a host that named its canvas keeps its name
   quietCanvas(engine, canvas);
   choices.set(engine, { backend: engine.webGLVersion >= 2 ? 'webgl2' : 'webgl1', asked, note: note || 'default' });
+  if (routed) noteRouteFallbackEngine(engine, routed);   // quality pass 27: the badge and the proof record say why WebGL
   return engine;
 }

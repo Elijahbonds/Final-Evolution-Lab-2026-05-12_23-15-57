@@ -28,6 +28,7 @@ import {
 } from './cityLifePeople';
 import { mountCrowd, type CrowdHandle } from '@/lib/babylon/visual/crowd/crowdStands';
 import type { CrowdVenue } from '@/lib/babylon/visual/crowd/crowdLayout';
+import type { ReactionKind } from '@/lib/babylon/visual/crowd/crowdReact';   // quality pass 13
 import { CharacterPipeline } from '@/lib/babylon/core/characterPipeline';
 import type { SpawnedCharacter } from '@/lib/babylon/core/CharacterLibrary';
 import { DUNK_CONFIG } from '@/lib/babylon/modes/modeConfigs';
@@ -99,8 +100,15 @@ export interface LifeView {
   /** The walls' cards arrived (or changed): repaint the frames. */
   setPaint(p: LifePaint): void;
   stats(): { places: number; fixtures: number; tris: number; ring: string | null; part: DayPart; stands: string[]; crowds: number; people: number; drawn: number; pickup: boolean; pickupBodies: number };
+  /** quality pass 13 (city.peopleReact): the people drawn now, seat by seat (who they are: cityReact.peopleOfSeats). */
+  seats(): LifeSeat[];
+  /** quality pass 13: turn or shift one person (null: back as laid), and have one clap or cheer (the crowd's own clips). */
+  poseSeat(stand: string, i: number, pose: { yaw: number; dx?: number; dz?: number } | null): void;
+  stirSeat(stand: string, i: number, kind: ReactionKind, strength?: number): void;
   dispose(): void;
 }
+/** quality pass 13: one drawn person: the stand, the seat along it (standSeats' order), where and how they stand. */
+export interface LifeSeat { stand: string; i: number; pos: readonly [number, number, number]; yaw: number; posture: 'standing' | 'seated' }
 
 export interface LifeViewOpts {
   tier: string;
@@ -149,7 +157,7 @@ export function mountLifeView(scene: Scene, parent: TransformNode, o: LifeViewOp
   };
 
   // ── the people ──
-  const crowds = new Map<string, { crowd: CrowdHandle; n: number; stands: string[]; ready: boolean }>();
+  const crowds = new Map<string, { crowd: CrowdHandle; n: number; stands: string[]; ready: boolean; refs: LifeSeat[] }>();   // quality pass 13: refs (each seat's stand and place along it)
   const venueOf = (st: LifeStand): CrowdVenue => {
     const cx = (st.a[0] + st.b[0]) / 2, cy = (st.a[1] + st.b[1]) / 2, cz = (st.a[2] + st.b[2]) / 2;
     // no camera line (the city's camera walks anywhere); every seat is laid at dist 0, so each is a body, never a card
@@ -170,7 +178,9 @@ export function mountLifeView(scene: Scene, parent: TransformNode, o: LifeViewOp
       // the owner turned down: Venice's V2 rule), so few that this is all it draws
       const seats = g.stands.flatMap((w) => standSeats(w.stand, w.n, phone)).map((s) => (phone ? { ...s, stand: PHONE_CROWD_STAND } : s));
       const crowd = mountCrowd(scene, venueOf(g.stands[0].stand), { tier: phone ? 'desktop' : o.tier, seed: 41, seats, shareVat: true });
-      const entry = { crowd, n: g.n, stands: g.stands.map((w) => w.stand.id), ready: false };
+      const refs: LifeSeat[] = [];   // quality pass 13: the crowd's seats in its own order (a phone's one crowd holds several stands)
+      { let k = 0; for (const w of g.stands) for (let i = 0; i < w.n; i++, k++) refs.push({ stand: w.stand.id, i, pos: seats[k].pos, yaw: seats[k].yaw, posture: seats[k].posture }); }
+      const entry = { crowd, n: g.n, stands: g.stands.map((w) => w.stand.id), ready: false, refs };
       crowds.set(g.key, entry);
       void crowd.ready.then((ok) => { entry.ready = ok; }, () => {});
     }
@@ -255,6 +265,9 @@ export function mountLifeView(scene: Scene, parent: TransformNode, o: LifeViewOp
     },
     setPaint(p) { paint = p; build(true); },
     stats: () => ({ places, fixtures, tris, ring: shown, part, stands: [...drawnStands()], crowds: crowds.size, people: [...crowds.values()].reduce((a, c) => a + c.n, 0), drawn: [...crowds.values()].filter((c) => c.ready).reduce((a, c) => a + c.crowd.meshes().length, 0), pickup: !!pickup, pickupBodies: (pickup?.shooter ? 1 : 0) + (pickup?.rebounder ? 1 : 0) }),
+    seats: () => [...crowds.values()].filter((c) => c.ready).flatMap((c) => c.refs),   // quality pass 13
+    poseSeat(stand, i, pose) { for (const c of crowds.values()) { const k = c.refs.findIndex((r) => r.stand === stand && r.i === i); if (k >= 0) c.crowd.poseSeat(k, pose); } },
+    stirSeat(stand, i, kind, strength) { for (const c of crowds.values()) { const k = c.refs.findIndex((r) => r.stand === stand && r.i === i); if (k >= 0) c.crowd.reactSeat(k, kind, strength); } },
     dispose() {
       disposed = true;
       stopPickup();

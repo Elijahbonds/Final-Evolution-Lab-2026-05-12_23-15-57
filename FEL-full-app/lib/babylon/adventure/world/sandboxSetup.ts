@@ -20,6 +20,7 @@ import { createCharacterPartner, createCreaturePartner } from '../partner/defs';
 import type { SpellLoadout } from '../magic/cast';
 import { buildSandbox, sandboxWorldSource, type SandboxSpec } from './sandbox';
 import { SandboxRuntime } from './sandboxRuntime';
+import { ringsFor } from '../combat/rings';
 
 export type SandboxPartnerKind = 'creature' | 'character';
 
@@ -101,6 +102,8 @@ export function createSandbox(o: SandboxOptions = {}): Sandbox {
   });
   runtime = new SandboxRuntime(host, spec);
   runtime.start();
+  // quality pass 17 (advWin.ringOut; nothing reads it with the switch off): the yard's boss arena declares a ring
+  host.combat.setRings(ringsFor(spec.id));
   if (o.fuseReady) {
     // a spawn's first value (A3's field, set before the first step): the meter starts full
     host.player.fusion.meter = 1;
