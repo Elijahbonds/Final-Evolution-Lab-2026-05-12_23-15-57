@@ -8822,6 +8822,107 @@ it on, 6.3 and 7.5 ms with it off; the slowest twentieth 9.5 and 10.2 against 8.
 **One drawing fault fixed for every contest hang, on in today's game:** hanging on the rim longer than 1.6 s in all brought his floor shadow back at full strength
 under his feet in the air, and it came down with him. It stays on the floor now (`visual/contactShadow.ts` `OFF_FLOOR`, set by the contest). Nothing else reads it.
 
+### The 360 is the owner's 360 scoop (group "Anim · hoops", lane/motion-dunks, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.wholeScoopOn` | **1** (0 until 2026-12-28: the owner saw it beside his own video and said yes, by the coordinator) | 1 = the contest's 360 (right + B) is his 360 scoop off the dribble as one take: the ball goes down behind him on one open hand as he turns and comes up over the top. Same button, score, name on screen and slam window. 0 = today's 360. Needs `anim.wholeDunkOn` and a new game |
+
+Solved from one of his own clips: joint turns only, no picture. The clip is slowed 4.06 times; that was measured from how fast he falls. Seconds after the feet leave the floor:
+
+| Moment | Life | Game today | Rebuilt |
+|---|---|---|---|
+| Ball at the ring | 0.62 | set by the slam window | on the window, as the between-the-legs (the world slows in the air to meet it) |
+| First foot down | 0.80 to 0.82 | set by the jump | 0.82 |
+| The turn | 465 degrees, a quarter of it before the feet leave | one turn on the spot, all in the air | his |
+
+- `assumption:` the clip is cut at the first foot down, so the rest of the landing is his own from the between-the-legs, joined over 0.36 s.
+- **Called in the last strides** (right + B, from the gather on) the strides, the plant and the take-off are his as well, so the part of the turn he makes on the
+  floor is there. **Called in the air** the run and the take-off are today's; he goes over to the scoop as the feet leave the floor (0.15 s), starting from the way he faces, and makes up the missing turn over
+  the rise. Thrown again for the 720 he goes back to today's jump.
+  Only the 360 as the first trick, off two feet, goes into it: every other dunk is as it is with the switch at 0.
+- The same 360 pressed twice (the 720), any 360 off a lob, a one-foot run-up and a trick called too late keep today's moves.
+
+**Measured, 2026-12-28** (the owner on today's 360s: unnatural, use my footage). Contest, seed 7, the same presses; degrees and metres:
+
+| | Life | Today | Called in the air | Called on the floor |
+|---|---|---|---|---|
+| Turned before the feet leave | 141 | 0 | 0 | 80 |
+| The turn in the air | uneven: up to 520 a second, about 60 at the top, 500 into the ring | one even hump, up to 966 | his | his |
+| The head ahead of the hips, most | 51 | 2 | 49 | 48 |
+| Shoulders against the hips, most | 26 | 2 | 27 | 27 |
+| Shoes behind the hips, most | 84 | 7 | 85 | 86 |
+| Knees at the deepest | 46, then 111: one after the other | 93 and 96 together, held | 48, then 110 | 48, then 110 |
+| Ball hand, height against the hips | +0.59, down to -0.08, up to +0.94 | never under +0.38 in the turn | +0.49, -0.09, +1.0 | +0.56, -0.09, +1.0 |
+| Free hand | across the body, then out at the hip | beside the head, +0.6 all the way | his | his |
+| Hips when the ball meets the ring | 1.6 | 2.09, after 0.8 s held at 2.50 | 2.06 | 2.03 |
+| First foot down | on a straight front leg, the other still folded | both knees 143 | his (knee 154) | his (knee 156) |
+| Head against the iron | clear | 0.04 through it | 0.14 clear | 0.14 clear |
+| Press to the iron | | 483 ms | 317 ms | 300 ms |
+
+`scripts/probes/motion-bar/ballpath.py` passes both. The press, its window (0.32 s on a guest's first jump, 0.28 after) and the marks are the same; the ball reaches the ring sooner after the press.
+
+### The other 360s: one foot, a late lob, the 720, the 360 windmill, the live games (group "Anim · hoops", lane/motion-dunks-aut, 2026-12-28)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.spinBodyOn` | 0 | 1 = the 360s that have a run or a second trick of their own get the body of his scoop with the turn taken out (`anim/authored/turnBody.ts`), and his pace of turning: quick off the floor, slow at the ring. The windmill takes his legs and keeps its own arms. With `anim.wholeScoopOn` on as well, the contest's one-foot 360, 720 and 360 windmill, called before 0.5 s, go over to his whole take (and right + B in the last strides calls the 360 at a one-foot speed too, going up off two as he does): the 720 is that take with a second whole turn on top, the windmill keeps its own arm circle until the ball comes up to the ring. The rim cut stands where it does for his whole takes (1.2 m further back, aimed 1 m lower): today's lost his legs, and the turn with them. 0 = today's stiff body and even turn. Takes a new game |
+
+The clips are as long as today's and the turn is home at the same second (1.00). New number: `TURN_EASE` 1.6 (life: 24, 57, 78 % of the turn by 21, 42, 65 % of the way; 1.6 gives 23, 60, 91).
+`assumption:` the 720 holds his fold through its second turn; he has not filmed one.
+
+**A bug fixed with it, whole takes only:** the slam's freeze stops him in mid-air, both foot layers took that for a floor, locked one shoe there and dragged it after him down the fall (0.6 m in one frame as it let go).
+
+**FLAG, a press that changes with it:** right + B in about the last 0.3 s of the run, going up off two feet, was the kick-up; it is the 360 there. **The kick-up is B on its own**, all the way to the line, as
+the line on the run has always said ("B KICK-UP"): no new button, on pad, keys or phone. (Right + B only threw it because that direction had no move of its own.) **The left stick held to the right is the same press**
+(0.6 of the way and more right than up or down, `core/DunkAssist.ts STICK_CALL`, new, on trial): on a phone the left thumb is on the stick, and the deck's small d-pad sits above it. The run goes straight by
+itself, so the stick is free there; once the 360 is called it no longer steers him. The cost, on every device: whoever is steering right in those last 0.3 s and presses B gets the 360, not the kick-up.
+Said on the run
+("B+RIGHT 360", on a phone "STICK RIGHT + STYLE ON THE LAST STEPS = 360"), in the standing tips and on the controls sheet, which now lists the kick-up too.
+
+**The rim hang after a whole take (the 360 and the between-the-legs, fixed 2026-12-28, no knob: a fault).** His feet stood still in the air while his body moved under the ring, and
+a knee snapped up to 70 degrees in one frame, at the start and as he let go: the layer that plants feet on the floor was off for the flight and on again for the hang. It stays off now while he
+hangs. On film: the knees turn at most 11 degrees a frame in the hang and out of it, the shoes hang under him, and from the hand's release to the floor it is as long as before.
+
+**His head past the net:** the neck leans 10 degrees off the ring as he goes by it (`HEAD_ASIDE` 0.18 rad, `core/WholeDunk.ts headAside`); nothing below the neck moves.
+
+**The 360 scoop off a lob** (his first clip; the owner decides on the film)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.wholeLobScoopOn` | 0 | 1 = throw a lob on the run (the kick-up, the handspring's, or a standing self-lob), then right + B while it is up: both hands meet the ball in the push, before the feet leave the floor, and he turns with it on one hand. Needs `anim.wholeDunkOn` and a new game |
+
+| Moment | Life | Game today | With the switch |
+|---|---|---|---|
+| Hands meet the ball | about 0.10 s before the feet leave the floor | 0.62 s after the line, near the top | 0.23 to 0.35 s after the line, before the feet leave |
+| **When the 360 may be pressed** | | only after the catch: from 0.62 to 0.70 s of the jump | from the moment the ball is thrown to 0.3 s before it is met |
+| Slam window | | 0.30 s (0.42 on a first jump) | the same, at the same moment |
+| Ball at the ring, after the feet leave | 0.58 | | the world slows so that it meets the window |
+
+Not filmed on the final code yet: off until the owner has seen it.
+
+Only that ball comes early, and only when the 360 was called: every other lob, and this one without the call, is caught where it was. Off the glass, off a bounce, from a
+passer, over a prop or off one foot the call is not taken. The trick then fires on its own beat, neither early nor late in the marks (a call on the run has no beat to be judged by).
+`assumption:` his arms cannot be read in the first three pictures, so they are up at the ball there; his landing is the between-the-legs' again.
+
+### AUT 360 (group "Anim · hoops", lane/motion-dunks-aut, 2026-12-25)
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `anim.wholeAutOn` | 0 | 1 = the 360 called with the stick (the two-hand slam's) pushed up in the air, off two feet, by 0.5 s, is AUT 360: both hands on the ball from the floor to the ring, one turn. Needs `anim.wholeDunkOn`. Without the stick the 360 is the one it was |
+
+| Moment | Life (the take's true speed is 1.00: he falls at 9.8 m/s² in it) | With the switch |
+|---|---|---|
+| Feet leave to feet down | 0.80 s | the world slows between the call and the ring, 0.3 to 0.5 of life speed at the slowest |
+| Feet leave to the ball at the ring | 0.52 s | meets the slam window, whose length and place are as for every dunk |
+| Hips at the top, over standing | | lifted with the ball to the 3.05 m ring |
+
+**Proposed, for the owner to set:** the button (right + B with the stick up: one hand is the scoop, two hands is the AUT), difficulty 3.2 (the 360 is 2.8, the 720 is 4.6),
+window cost 0.36 (0.34 for the 360) and a nod of 0.6. The stick has to be pushed up after the feet
+leave: a player who still holds it up from the run gets the 360 he always got, at the same moment.
+The label is AUT 360, the credit FLIGHT NIGHT. `assumption:` his depth into the picture is read from one view, so the way in to the ring keeps the game's own run until the ball is there; the
+landing is the between-the-legs' own, its legs taken up before the feet touch.
+
 ### Feet and arms, as a match draws them (group "Anim · polish", lane/motion-dunks, 2026-12-25)
 
 | Knob | Ships | What it does |
