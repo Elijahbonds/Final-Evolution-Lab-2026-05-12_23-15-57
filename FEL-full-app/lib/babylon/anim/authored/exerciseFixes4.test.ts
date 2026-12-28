@@ -24,7 +24,28 @@ import { BODY_LIST, loadRig, type Body } from '@/scripts/probes/library-audit/ri
 const APPROACH = ['ex_approach_one', 'ex_approach_two', 'ex_approach_jump_one_step', 'ex_approach_jump_two_step', 'ex_approach_jump_three_step', 'ex_approach_jump_one_foot'] as const;
 const JUMPS = ['ex_squat_jump_stick', 'ex_launch', 'ex_wake_up'] as const;
 const BATCH5 = [...APPROACH, ...JUMPS, 'ex_snap_down', 'ex_burpee', 'ex_squat_thrust', 'ex_drop_landing', 'ex_butt_kicks', 'ex_fast_skip', 'ex_sprint_spot', 'ex_circle_hip'] as const;
-const CLIPS: readonly string[] = [...BATCH5];
+// BATCH 6, hands through the trunk on the turning medicine-ball and cable actions (22 loops):
+//  ex_scoop_*, ex_shotput_*, ex_sidetoss_* (6 stances each),   the hands are keyed in the TRUNK's frame and turned with it; the
+//  ex_chop_hk/_standing, ex_lift_hk/_standing                  half-way key between two trunk turns mixed the two TURNED targets
+//                                                              in a straight line, which cuts the corner THROUGH the body (a
+//                                                              wrist 6 to 16 mm from the spine line for 8 to 19% of the loop).
+//                                                              The half-way key now mixes in the trunk's frame and turns by the
+//                                                              half-way angle: the hands go round the body (nearest 0.125 m+).
+const STANCES = ['standing', 'tk', 'hk', 'split', 'stepin', 'single'] as const;
+const BATCH6 = [...['ex_scoop', 'ex_shotput', 'ex_sidetoss'].flatMap((a) => STANCES.map((s) => `${a}_${s}`)), 'ex_chop_hk', 'ex_chop_standing', 'ex_lift_hk', 'ex_lift_standing'] as const;
+// BATCH 7, the turnover of the cleans and snatches, and the drop into the split (15 loops):
+//  ex_bb_clean, _power_clean, _clean_press,      between the high pull and the catch the hands hardly move and the elbows swing
+//  _clean_jerk, _split_clean, _power_snatch,     from out-and-up to under the bar. One key at each end, the later key's poles
+//  _split_snatch; ex_kb_clean_one/_two,          taken whole at the half-way key: the elbow made the whole turn, 0.2 to 0.3 m, in
+//  _clean_jerk_one, _dead_clean,                 two or three frames (2.4 to 5.1 m/s, x2.5 to x4.9). Now keyed at every quarter.
+//  _snatch_one/_two
+//  ex_bb_clean_jerk, ex_kb_split_jerk_one,       the split is a quarter-second step: `run` lifted the feet 12 cm at its half-way
+//  ex_kb_split_snatch_one                        key, which stopped them in the air (3.5 m/s, a halt, 3 m/s). Keyed at quarters.
+const TURNOVER = ['ex_bb_clean', 'ex_bb_power_clean', 'ex_bb_clean_press', 'ex_bb_clean_jerk', 'ex_bb_split_clean', 'ex_bb_power_snatch', 'ex_bb_split_snatch',
+  'ex_kb_clean_one', 'ex_kb_clean_two', 'ex_kb_clean_jerk_one', 'ex_kb_dead_clean', 'ex_kb_snatch_one', 'ex_kb_snatch_two'] as const;
+const SPLITS = ['ex_bb_clean_jerk', 'ex_kb_split_jerk_one', 'ex_kb_split_snatch_one'] as const;
+const BATCH7 = [...new Set<string>([...TURNOVER, ...SPLITS])];
+const CLIPS: readonly string[] = [...BATCH5, ...BATCH6, ...BATCH7];
 const frames: Partial<Record<Body, Record<string, QFrame[]>>> = {};
 const stand: Partial<Record<Body, QFrame>> = {};
 beforeAll(async () => {
@@ -137,5 +158,49 @@ describe('batch 5: steps on the spot', () => {
   });
   it.each(['ex_fast_skip', 'ex_sprint_spot'])('%s: the elbows do not swing out as the arms change over (under 4 m/s)', (c) => {
     for (const body of BODY_LIST) expect(peakOf(frames[body]![c], ELBOWS), body).toBeLessThan(4);   // (5.2 / 4.2)
+  });
+});
+
+describe('batch 6: the turning throws and cable actions keep the hands out of the trunk', () => {
+  it.each(BATCH6)('%s: no check fails; no wrist or elbow nearer than 0.10 m to the spine line; the hands still swing across', (c) => {
+    for (const body of BODY_LIST) {
+      const fs = frames[body]![c], r = readLoop(fs, stand[body]!);
+      expect(r.fails, body).toEqual([]);
+      expect(r.trunk, body).toBe(0);   // (8 to 19% of the loop)
+      expect(r.trunkDeep, body).toBeGreaterThan(0.10);   // (0.006 to 0.054)
+      const xs = fs.map((f) => (f.LeftHand.x + f.RightHand.x) / 2 - f.Hips.x), ys = fs.map((f) => (f.LeftHand.y + f.RightHand.y) / 2);
+      expect(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)), `${body}: the action is still there`).toBeGreaterThan(0.30);
+    }
+  });
+});
+
+describe('batch 7: the turnover and the split', () => {
+  it.each(BATCH7)('%s: no check fails on either body', (c) => {
+    for (const body of BODY_LIST) expect(readLoop(frames[body]![c], stand[body]!).fails, body).toEqual([]);
+  });
+  it.each(['ex_bb_clean', 'ex_bb_power_clean', 'ex_bb_clean_press', 'ex_bb_split_clean'])('%s: the elbows turn under the bar at under 5.5 m/s, and still finish under it', (c) => {
+    for (const body of BODY_LIST) {
+      const fs = frames[body]![c];
+      expect(peakOf(fs, ELBOWS), body).toBeLessThan(5.5);   // (5.7 to 7.6, all of it on two frames)
+      expect(readLoop(fs, stand[body]!).pop, body).toBeLessThan(2.5);   // (4.9 to 5.1)
+      const rack = fs.reduce((a, b) => (a.LeftForeArm.y - a.LeftArm.y < b.LeftForeArm.y - b.LeftArm.y ? a : b)), high = fs.reduce((a, b) => (a.LeftForeArm.y - a.LeftArm.y > b.LeftForeArm.y - b.LeftArm.y ? a : b));
+      expect(rack.LeftForeArm.y - rack.LeftArm.y, `${body}: elbows under in the rack`).toBeLessThan(-0.10);
+      expect(high.LeftForeArm.y - high.LeftArm.y, `${body}: elbows high in the pull`).toBeGreaterThan(-0.02);
+    }
+  });
+  it.each(['ex_kb_clean_one', 'ex_kb_clean_two', 'ex_kb_dead_clean'])('%s: the elbow comes in under the bell at under 3 m/s', (c) => {
+    for (const body of BODY_LIST) {
+      const fs = frames[body]![c];
+      expect(peakOf(fs, ['RightForeArm']), body).toBeLessThan(3);   // (3.0 to 3.5, on three frames)
+      expect(readLoop(fs, stand[body]!).pop, body).toBeLessThan(1.8);   // (2.7 to 3.1)
+    }
+  });
+  it.each(SPLITS)('%s: the feet reach the split without a halt in the air (pop under 3.2 m/s) and still split 0.6 m', (c) => {
+    for (const body of BODY_LIST) {
+      const fs = frames[body]![c], r = readLoop(fs, stand[body]!);
+      expect(r.pop, body).toBeLessThan(3.2);   // (2.9 to 3.5 at a FOOT, x2.7 to x3.2)
+      expect(r.popAt, body).not.toMatch(/Foot|Leg/);
+      expect(Math.max(...fs.map((f) => f.LeftFoot.z - f.RightFoot.z)), `${body}: the split`).toBeGreaterThan(0.6);
+    }
   });
 });
