@@ -5372,10 +5372,10 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── the real PRQ (owner 2026-12-27): six ratings from body results, compared with your age and sex ──
   {
-    id: 'prq.realOn', group: 'PRQ · the real rating', label: 'PRQ from real body results: off, as today (0) / on (1)',
-    min: 0, max: 1, step: 1, def: 0, unit: '',
+    id: 'prq.realOn', group: 'PRQ · the real rating', label: 'PRQ from real body results: off, the old PRQ (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 1, unit: '',
     source: 'lib/prq-real/shipped.ts PRQ_REAL_ON',
-    hint: 'Ships 0. 1 = no game reads the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). This panel reaches games only; the body rating page follows the shipped number.',
+    hint: '1 = no game reads or prints the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). This panel reaches games only; the body rating page follows the shipped number.',
   },
   {
     id: 'prq.casualOn', group: 'PRQ · the real rating', label: 'Real body results nudge casual hoops: off, as today (0) / on (1)',

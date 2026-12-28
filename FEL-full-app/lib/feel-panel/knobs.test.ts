@@ -1483,8 +1483,9 @@ describe('the feel knob catalogue', () => {
     expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
   });
 
-  it('the real PRQ (owner 2026-12-27): ships 0, beside its constant, in its own group', () => {
-    for (const [id, want] of [['prq.realOn', [0, 0, 1, 1]], ['prq.casualOn', [0, 0, 1, 1]], ['prq.casualPoints', [10, 0, 20, 1]]] as const) {
+  // test changed (2026-12-28, lane/prq-on, the switch-on): prq.realOn's default was 0. The casual-games edge stays 0: nobody asked for it yet.
+  it('the real PRQ (owner 2026-12-27): on, its casual edge off, each beside its constant, in its own group', () => {
+    for (const [id, want] of [['prq.realOn', [1, 0, 1, 1]], ['prq.casualOn', [0, 0, 1, 1]], ['prq.casualPoints', [10, 0, 20, 1]]] as const) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
       expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([...want, 'PRQ · the real rating']);
       expect(k.label + k.hint).not.toMatch(/'/);

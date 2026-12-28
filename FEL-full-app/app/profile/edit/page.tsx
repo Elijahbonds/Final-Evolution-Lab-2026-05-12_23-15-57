@@ -9,6 +9,9 @@ import { AthletePicker, PrqFoundation } from '@/components/profile-view';
 import { CardEditor } from '@/components/creator/card-editor';
 import { ReferralCard } from '@/components/marketing/referral-card';
 import { TYPE } from '@/lib/design/type';
+import { prqRealOn } from '@/lib/prq-real/knob';
+import { bodyWho } from '@/lib/prq-real/who';
+import { TestsWayIn } from '@/components/prq-real/tests-way-in';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,14 +26,17 @@ export default async function EditProfilePage() {
   if (!session || !me) redirect(loginPath('/profile/edit'));
   const profile = await prisma.playerProfile.findUnique({ where: { userId: me }, select: { avatarKey: true } }).catch(() => null);
 
+  // PRQ-REAL (prq.realOn 1): the old attribute form is replaced by the way to the body tests; nothing there under 13
+  const real = prqRealOn(), body = real ? await bodyWho(me) : null;
+
   return (
     <TabPage eyebrow="Profile" title="Edit profile" lede="Your athlete, your card, and anything you measured yourself." accent="#FFD700"
       aside={<Link href="/profile" className="inline-flex min-h-11 items-center rounded-xl border border-fel-wire-10 px-3 py-2 text-[12px] font-bold text-white/75 hover:bg-white/[0.05] hover:text-white">← Back to profile</Link>}>
       <nav aria-label="On this page" className="mb-7 flex flex-wrap gap-2 font-mono text-[12px] uppercase tracking-[0.12em] text-fel-white-50">
         <a href="#athlete" className="inline-flex min-h-11 items-center hover:text-white">Athlete</a><span aria-hidden>·</span>
         <a href="#card" className="inline-flex min-h-11 items-center hover:text-white">Creator card</a><span aria-hidden>·</span>
-        <a href="#invite" className="inline-flex min-h-11 items-center hover:text-white">Invite</a><span aria-hidden>·</span>
-        <a href="#measure" className="inline-flex min-h-11 items-center hover:text-white">Log a measurement</a>
+        <a href="#invite" className="inline-flex min-h-11 items-center hover:text-white">Invite</a>
+        {(!real || body) && <><span aria-hidden>·</span><a href="#measure" className="inline-flex min-h-11 items-center hover:text-white">{real ? 'Body tests' : 'Log a measurement'}</a></>}
       </nav>
       <section id="athlete" className="scroll-mt-20"><AthletePicker initialKey={profile?.avatarKey ?? null} /></section>
       <section id="card" className="mt-10 scroll-mt-20">
@@ -39,7 +45,8 @@ export default async function EditProfilePage() {
         <div className="mt-3"><CardEditor /></div>
       </section>
       <section id="invite" className="mt-10 scroll-mt-20"><ReferralCard /></section>
-      <section id="measure" className="mt-2 scroll-mt-20"><PrqFoundation /></section>
+      {!real && <section id="measure" className="mt-2 scroll-mt-20"><PrqFoundation /></section>}
+      {body && <TestsWayIn who={body.who} />}
     </TabPage>
   );
 }

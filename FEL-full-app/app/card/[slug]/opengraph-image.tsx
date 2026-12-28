@@ -1,5 +1,6 @@
 // The card's link preview (lane 5 S3): a shared /card/<slug> renders as the card itself — name, rarity, PRQ, top score,
 // wins — on every platform that reads Open Graph. Built-in next/og, no new dependency.
+import { prqRealOn } from '@/lib/prq-real/knob';
 import { ImageResponse } from 'next/og';
 import { prisma } from '@/lib/db';
 import { getPublicCard } from '@/lib/creator/card-service';
@@ -37,7 +38,7 @@ export default async function Image({ params }: { params: { slug: string } }) {
           <div style={{ fontSize: 30, color: 'rgba(255,255,255,0.65)', marginTop: 14 }}>{card?.tagline ?? (card?.signatureMove ? `Signature: ${card.signatureMove}` : 'Real sports, real training — your reps become real stats.')}</div>
         </div>
         <div style={{ display: 'flex', gap: 22 }}>
-          {stat('PRQ', card?.prq ?? 0)}{stat('TOP', card?.topScore ?? 0)}{stat('WINS', card?.wins ?? 0)}
+          {prqRealOn() ? null : stat('PRQ', card?.prq ?? 0)}{stat('TOP', card?.topScore ?? 0)}{stat('WINS', card?.wins ?? 0)}
           <div style={{ marginLeft: 'auto', alignSelf: 'flex-end', fontSize: 22, color: accent }}>{`fel · /card/${card?.slug ?? ''}`}</div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { prqRealOn } from '@/lib/prq-real/knob';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Send, Loader2, Sparkles, RotateCcw } from 'lucide-react';
 import { AiDisclosure } from '@/components/ai-disclosure';
@@ -162,7 +163,7 @@ export function CoachChat() {
             <h3 className="fel-heading text-xl text-white mb-2">Coach Elijah Bonds</h3>
             <p className="text-fel-white-50 text-sm max-w-md mb-6">
               Your personal Neuro-Performance Coach. I&apos;ll build workout plans from the Blueprint,
-              adapted to your PRQ profile and goals.
+              adapted to {prqRealOn() ? 'what you want to work on' : 'your PRQ profile and goals'}.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-lg">
               {STARTERS.map((s) => (

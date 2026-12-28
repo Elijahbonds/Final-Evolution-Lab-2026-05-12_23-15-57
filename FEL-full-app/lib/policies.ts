@@ -118,7 +118,8 @@ const WRITE_TO = isMailingAddressSet(REAL_MAILING_ADDRESS) ? `, or write to ${BU
 // shipped, and '2026-10-27' already labels the release's text without the Studio save bullets (it is live on main, so
 // signups have recorded it). The combined text needs its own label: '2026-10-27b', the later date with a suffix, as
 // '2026-10-14b' was. No wording changed; the bullets are each side's approved text, unedited.
-export const CURRENT_POLICY_VERSION = '2026-10-27b';
+// PRQ-REAL: the body rating's sentence (BODY_RATING_LINE below) and its label go on and off together, with prq.realOn's shipped constant.
+export const CURRENT_POLICY_VERSION: string = PRQ_REAL_ON >= 0.5 ? '2026-12-28' : '2026-10-27b';
 
 export const TERMS_CONTENT = `
 # Terms of Service
@@ -198,8 +199,8 @@ ${BUSINESS_CONTACT_EMAIL}${MAIL_LINE}
 `;
 
 // PRQ-REAL (owner 2026-12-27, "Yes" to these words; docs/OWNER-DECISIONS.md): §5 gains one sentence the day the body rating ships, not before:
-// it follows prq.realOn's shipped constant, so the page and the feature go live together. Whoever sets it to 1 must also move
-// CURRENT_POLICY_VERSION and add its fingerprint (policies.test.ts fails until they do). At 0 the text is '2026-10-27b', unchanged.
+// it follows prq.realOn's shipped constant, so the page and the feature go live together. CURRENT_POLICY_VERSION
+// follows it too: '2026-12-28' with the sentence, '2026-10-27b' without it, that text unchanged (both fingerprints are in policies.test.ts).
 export const BODY_RATING_LINE = 'If you choose a comparison group or type a body weight for your body ratings, it is kept on your device and is not sent to us.';
 export const privacyText = (bodyRating: boolean): string => `
 # Privacy Policy

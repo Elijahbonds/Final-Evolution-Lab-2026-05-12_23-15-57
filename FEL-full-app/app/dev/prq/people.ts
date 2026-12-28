@@ -1,6 +1,6 @@
 // MADE-UP PEOPLE for the development page and its pictures. Nobody real; every number was chosen to show a part of the screen.
-import type { EntryId, Typed } from '@/lib/prq-real/entry';
-import type { Me } from '@/lib/prq-real/phone';
+import { ENTRIES, readTyped, type EntryId, type Typed } from '@/lib/prq-real/entry';
+import { addDraft, NOTHING, writeBody, writeMe, type Me, type PhoneBody, type Store } from '@/lib/prq-real/phone';
 import type { PrqRealData } from '@/lib/prq-real/server';
 
 export interface DevPerson { id: string; name: string; who: 'adult' | 'teen'; age: number; me: Me; account: PrqRealData | null; typed: readonly (readonly [EntryId, Typed, number])[] }
@@ -42,3 +42,13 @@ export const DEV_PEOPLE: readonly DevPerson[] = [
   },
   { id: 'empty', name: 'Empty account, 41', who: 'adult', age: 41, me: { group: null, bodyKg: null }, account: nothing(born(41)), typed: [] },
 ];
+
+/** What this person typed, into a phone's storage. */
+export function fillPhone(store: Store, p: DevPerson): void {
+  let b: PhoneBody = NOTHING;
+  for (const [id, typed, days] of p.typed) {
+    const r = readTyped(ENTRIES[id], typed);
+    if (r.ok) b = addDraft(b, r.draft, null, new Date(Date.now() - days * DAY)).body;
+  }
+  writeBody(store, p.id, b); writeMe(store, p.id, p.me);
+}
