@@ -30,6 +30,7 @@ import { BodyMarkLine } from '@/components/prq-real/mark';
 import { TestsWayIn } from '@/components/prq-real/tests-way-in';
 import { PrqFoundation } from '@/components/profile-view';
 import { CreatorCard } from '@/components/creator/creator-card';
+import { flagsFor } from '@/lib/coach/triage';
 import { accountBody } from '@/lib/prq-real/client';
 import { loadBodyMark, markAsBadge, readBodyWho } from '@/lib/prq-real/mark';
 import { oldPrqGain, oldPrqLine, oldPrqWord } from '@/lib/prq-real/play';
@@ -45,7 +46,8 @@ describe('the one number', () => {
     answer({ ...account, results: [], movement: [] });
     expect(await loadBodyMark(adult('few'))).toEqual({ rating: null });
     const f = answer(account), a = await loadBodyMark(adult('one'));
-    expect(a === null || a.rating === null || (a.rating >= 60 && a.rating <= 99)).toBe(true);
+    expect(a, 'the account answered').not.toBeNull();
+    expect(a!.rating === null || (a!.rating >= 60 && a!.rating <= 99)).toBe(true);
     expect(f).toHaveBeenCalledTimes(1);
     await accountBody('one');
     expect(f, 'several places at once ask once').toHaveBeenCalledTimes(1);
@@ -75,6 +77,18 @@ describe('/api/profile', () => {
     for (const y of [YEAR - 15, YEAR - 9, null]) { m.dobYear = y; expect(await body()).toBeNull(); }
     on.v = 0; m.dobYear = YEAR - 34;
     expect(await body()).toBeUndefined();
+  });
+});
+
+describe('the coach', () => {
+  it('no line about an athlete is worked out from the old number', () => {
+    const now = Date.now(), snap = (composite: number, days: number) => ({ at: new Date(now - days * 86_400_000).toISOString(), composite });
+    const kinds = (a: number, b: number) => flagsFor({ clientId: 'c', name: 'C', lastActiveAt: new Date(now).toISOString(), sessions24h: 0, sessions7d: 3, hasProgram: true, daysSinceJoined: 60,
+      profile: { prq: [snap(a, 20), snap(b, 1)] } } as unknown as Parameters<typeof flagsFor>[0], now).map((f) => f.kind);
+    expect([kinds(70, 40), kinds(85, 90)].flat()).not.toEqual(expect.arrayContaining(['off-baseline']));
+    expect(kinds(85, 90)).not.toContain('ready-to-progress');
+    on.v = 0;
+    expect(kinds(70, 40)).toContain('off-baseline'); expect(kinds(85, 90)).toContain('ready-to-progress');
   });
 });
 

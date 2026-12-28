@@ -10,10 +10,11 @@ import { FuelView } from '@/components/kitchens/fuel-view';
 import { LadderView } from '@/components/ladder-view';
 import { PrqFoundation } from '@/components/profile-view';
 import { TestsWayIn } from '@/components/prq-real/tests-way-in';
+import { PALETTE } from '@/lib/design/palette';
 import { prqRealOn } from '@/lib/prq-real/knob';
 import type { BodyWho } from '@/lib/prq-real/mark';
 
-const CARD = { slug: 'made-up', displayName: 'Made-up man', tagline: null, mode: 'dunkContest', rarity: 'rare', accent: '#00E5FF', prq: 63, topScore: 940, wins: 12, signatureMove: 'Two-foot reverse' };
+const CARD = { slug: 'made-up', displayName: 'Made-up man', tagline: null, mode: 'dunkContest', rarity: 'rare', accent: PALETTE.cyan, prq: 63, topScore: 940, wins: 12, signatureMove: 'Two-foot reverse' };
 
 export default function Places({ place, who }: { place: string; who: BodyWho }) {
   switch (place) {

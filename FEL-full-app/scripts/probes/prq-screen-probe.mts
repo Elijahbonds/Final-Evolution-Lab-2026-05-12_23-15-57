@@ -11,7 +11,9 @@ import { chromium, type BrowserContext, type Page } from 'playwright-core';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromiumExe } from './_chromium.mts';
-import { PRQ_REAL_ON } from '../../lib/prq-real/shipped';
+import * as shipped from '../../lib/prq-real/shipped';
+
+const { PRQ_REAL_ON } = (shipped as unknown as { default?: typeof shipped }).default ?? shipped;
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:3998', SHOTS = process.env.SHOTS ?? '/tmp/prq-shots';
 mkdirSync(SHOTS, { recursive: true });

@@ -7,9 +7,12 @@ import { chromium, type BrowserContext, type Page, type Route } from 'playwright
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromiumExe } from './_chromium.mts';
-import { DEV_PEOPLE } from '../../app/dev/prq/people';
-import { prqGrade } from '../../lib/prq';
-import { prqDisplay } from '../../lib/prq-display';
+import * as people from '../../app/dev/prq/people';
+import * as prqLib from '../../lib/prq';
+import * as display from '../../lib/prq-display';
+
+const unwrap = <T,>(ns: T): T => ((ns as unknown as { default?: T }).default ?? ns);   // the app's modules load as CommonJS under tsx
+const { DEV_PEOPLE } = unwrap(people), { prqGrade } = unwrap(prqLib), { prqDisplay } = unwrap(display);
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:3998', SHOTS = process.env.SHOTS ?? '/tmp/prq-places', NEW = process.env.STATE !== 'today', STATE = NEW ? 'new' : 'today';
 mkdirSync(SHOTS, { recursive: true });

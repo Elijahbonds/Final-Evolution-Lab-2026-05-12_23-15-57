@@ -3,6 +3,7 @@
 // Worked out here on the person's device, like the page, because part of it is only there (lib/prq-real/phone.ts). The score and its tables load
 // with the first ask, so a page that has nothing to show carries none of it. An adult only: a teen, a child and someone else get null, no request.
 // If the account does not answer it is null too: a number from half the results would be a wrong number.
+import { PALETTE } from '../design/palette';
 import type { PrqDisplay } from '../prq-display';
 
 /** Who is looking, from the server: never younger than 13. `dobYear` is an adult's own; a teen's stays on the server. */
@@ -32,7 +33,7 @@ export async function loadBodyMark(who: BodyWho | null | undefined, now: Date = 
 
 /** The rating in the shape the old badges print, or null where there is none: then the place prints nothing. */
 export const markAsBadge = (m: BodyMark | null): PrqDisplay | null => (m === null || m.rating === null ? null : {
-  score: m.rating, measured: 0, total: 0, grade: null, label: `Body rating ${m.rating}`, status: '', coverage: '', badge: `Body rating ${m.rating}`, color: '#00E5FF',
+  score: m.rating, measured: 0, total: 0, grade: null, label: `Body rating ${m.rating}`, status: '', coverage: '', badge: `Body rating ${m.rating}`, color: PALETTE.cyan,
 });
 
 /** `/api/profile`'s own `body`: whose rating this is, or null. Tolerant: an older answer has none. */

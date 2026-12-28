@@ -804,8 +804,9 @@ function GameShellInner({
               header to one more row (117 -> 169 px on a 390 x 844 phone) and the stage shrank under the player mid-countdown (layout
               shift 0.006 -> 0.05 in 3v3, measured). A harness game holds its place from the first frame, so the header never moves. */}
           <div className="ml-auto flex items-center gap-3">
-            {/* PRQ-REAL (prq.realOn 1): your body rating, or nothing. First in the pushed-right group, so its arrival moves nothing */}
-            {bodyBadge && <span data-game-body className="whitespace-nowrap rounded-md border border-fel-wire-15 px-2.5 py-1 font-mono text-xs text-fel-cyan">{bodyBadge.badge}</span>}
+            {/* PRQ-REAL (prq.realOn 1): your body rating, or nothing. First in the pushed-right group, so its arrival moves nothing;
+                not under 640 px, where that row is full (there it is in the game's menu) */}
+            {bodyBadge && <span data-game-body className="hidden whitespace-nowrap rounded-md border border-fel-wire-15 px-2.5 py-1 font-mono text-xs text-fel-cyan sm:inline">{bodyBadge.badge}</span>}
             {stageFitOn && isBabylon(mode) ? <span data-fel-pause-slot className="grid h-11 w-11 shrink-0 place-items-center"><PauseButton /></span> : <PauseButton />}
             <BodyControl />
           </div>
