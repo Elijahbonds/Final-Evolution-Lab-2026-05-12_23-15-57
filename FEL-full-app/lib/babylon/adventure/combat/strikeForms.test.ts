@@ -1,5 +1,5 @@
 // lane/fight-moves (2026-12-28): strikes by what the body is doing (knob combat.strikeFormsV1), and the kept press that follows the stick.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import type { MoveInput } from '../contracts';
 import { createSandbox } from '../world/sandboxSetup';
@@ -10,7 +10,10 @@ import { CHARGE_MAX_SEC, CHARGE_MULT, chargeMult, formMove, STEP_EXTRA_SEC, STEP
 import { ADVENTURE_MOVES } from './strings';
 
 const on = (): void => { setFeelUser(true); setFeelSession(null); setFeelOverride('combat.strikeFormsV1', 1); };
-afterEach(() => { resetFeelOverride('combat.strikeFormsV1'); setFeelUser(false); });
+/** The fight as it was before the new strikes and dodges went on (owner, 2026-12-28): the three switches at 0. */
+const formsOff = (): void => { setFeelUser(true); setFeelSession(null); for (const id of ['combat.strikeFormsV1', 'combat.dodgeFormsV1', 'combat.stickStrikesV1']) setFeelOverride(id, 0); };
+afterEach(() => { for (const id of ['combat.strikeFormsV1', 'combat.dodgeFormsV1', 'combat.stickStrikesV1']) resetFeelOverride(id); setFeelUser(false); });
+beforeEach(formsOff);   // each case turns on what it is about
 
 type Press = Partial<MoveInput> & { x?: number; y?: number; attackHeavyHeld?: boolean };
 /** The player in the open yard with still foes at the given places (from the player's feet, facing +z). */

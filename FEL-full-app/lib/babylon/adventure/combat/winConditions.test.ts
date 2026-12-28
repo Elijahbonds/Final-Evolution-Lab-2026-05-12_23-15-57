@@ -2,7 +2,7 @@
 // what a headless run can prove. The sim on the test arena, the real host and movement for the ring's restart, the view on a
 // NullEngine scene, a server render of the HUD. Nothing here is a look at a screen or a hand on a pad: how any of it feels
 // or reads is not claimed by these tests.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -197,6 +197,9 @@ function replayDuel(hooks: ReplayHooks = {}): string {
 
 // ── switch off = the fight as it was ──────────────────────────────────────────────────────────────────────────────
 describe('pass 17, every switch off: the fight is the fight as it was before the pass', () => {
+  // lane/fight-moves: its new strikes and dodges went on on 2026-12-28 (owner); these fights are from before them, so they are played with those at 0
+  const formsOff = (): void => knobs({ 'combat.strikeFormsV1': 0, 'combat.dodgeFormsV1': 0, 'combat.stickStrikesV1': 0 });
+  beforeEach(formsOff);
   // The fingerprints of the existing tests' fights, taken from the tree WITHOUT any pass 17 line. First taken 2026-12-23; taken
   // again on 2026-12-28 from finish-release 1ff390fa1 before these waves joined it (these same functions, run on that tree): three
   // are the same, and minute9 is that tree's own (a644d73e before the Phase 3 fight work).
@@ -243,7 +246,7 @@ describe('pass 17, every switch off: the fight is the fight as it was before the
   it('each switch on does change its own fight (the fingerprints are not blind)', () => {
     on('posture');
     expect(digest(replayDuel())).not.toBe(BEFORE.duel);
-    resetFeelForTests();
+    resetFeelForTests(); formsOff();
     on('shield');
     expect(digest(replayBoss())).not.toBe(BEFORE.boss);
   });

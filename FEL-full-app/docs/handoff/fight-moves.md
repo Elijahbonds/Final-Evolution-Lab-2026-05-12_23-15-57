@@ -1,5 +1,35 @@
 # Hand-off: lane fight-moves (better attacks, better dodges and rolls)
 
+## 2026-12-28, 22:00Z: the new strikes and dodges tuned to today's difficulty; the switch-on waits for a green GitHub
+
+**Owner, 2026-12-28:** strikes, rolls and stick strikes approved ("I approve all 3", `docs/OWNER-DECISIONS.md`), the camera behind a big enemy first. The coordinator's conditions:
+
+| condition | state |
+| --- | --- |
+| a hero behind a big foe is seen | done (`8a9f65cb`) |
+| bot fights within 10 % | met after tuning, one figure a little over in the player's favour (below) |
+| phone frame time at most 5 % over today | met: 36.0 ms a frame against 35.6 in the game before this lane (+1.3 %), and 34.7 with the switches off (+3.8 %) |
+| GitHub green | waiting for `64d40c24` |
+
+The switch-on is the last commit, `combat.strikeFormsV1`, `dodgeFormsV1`, `stickStrikesV1` 0 -> 1 with constant, row and test. If the newest commit here is this one, they are still 0.
+
+**Bot fights, 1,200 a side on seeds never used for the tuning, six foes standing otherwise in every fight** (`bots.ts` with SPREAD, `bots-sum.py`): off -> on
+
+| | won | length | dealt a second | taken a second |
+| --- | --- | --- | --- | --- |
+| normal play | 22 -> 23 % (+5 ±8 %) | -3 % | +2 % | +3 % |
+| stick strikes used | 20 -> 22 % (+13 ±8 %) | -2 % | +5 % | 0 % |
+
+**TUNED (from, to, why):** step into a strike 8 -> 10 m/s and its extra wind-up 0.08 -> 0.03 s (with the first numbers the player won a third fewer fights against six foes);
+sidestep 1.95 -> 2.5 m (the short one left the player in reach); a stick strike on the light button 16 -> 18 stamina.
+**Phone figure:** main-thread time on a phone profile with the CPU 4 times slower, software graphics, 4 rounds in turns (`cost.mts`). Single runs differ by up to 7 ms, so it is a pass, not a
+precise number. The graphics chip and a real phone were not measured.
+**Film:** `computer-far` is new: the game before this lane above the switches on. Today the hero runs through the brute; on, three punches land from in front.
+**Tests changed:** those about the fight before the forms now set the three switches to 0 themselves; no expected value changed, and the old fight fingerprints still match at 0.
+**For the coordinator:** `lane/join-13` at `908ec910d` also fails `nexus/courtPhoneSet.test.ts` (the three new courts are not counted there); the fix is `f1c08aefd` on `lane/decisions-1228`, merged here.
+
+---
+
 ## 2026-12-28, 22:00: hits move the enemy; the film of real hits (the commit that carries this note; CI: see its check on GitHub)
 
 **What a player notices (on, a repair).** A foe that takes a launcher flies: 2 m up and 2 m back, and comes down again. It never did at the end of a string. The rules said "launched" and

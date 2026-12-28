@@ -1,6 +1,6 @@
 // lane/fight-moves (2026-12-28): the shipped roll's three faults, in the real host. It stopped dead, dropped every press, and its body went 14 cm
 // through the floor (the last is in body/fightBody.test.ts).
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { createSandbox } from '../world/sandboxSetup';
 import { fightStateOf } from './fightState';
@@ -27,7 +27,11 @@ function roll(hold: boolean) {
   const steps = speeds.slice(1).map((v, i) => Math.abs(v - speeds[i]));
   return { m: Math.hypot(p.pos.x - from!.x, p.pos.z - from!.z), sec, iframe, slowest, brake: Math.max(...steps.slice(2)) };
 }
-describe('the shipped roll', () => {
+/** The fight as it was before the new strikes and dodges went on (owner, 2026-12-28): the three switches at 0. */
+const formsOff = (): void => { setFeelUser(true); setFeelSession(null); for (const id of ['combat.strikeFormsV1', 'combat.dodgeFormsV1', 'combat.stickStrikesV1']) setFeelOverride(id, 0); };
+afterEach(() => { for (const id of ['combat.strikeFormsV1', 'combat.dodgeFormsV1', 'combat.stickStrikesV1']) resetFeelOverride(id); setFeelUser(false); });
+describe('the roll with the forms at 0', () => {
+  beforeEach(formsOff);
   it('goes as far, lasts as long and protects as long as it did, and no longer stops in one frame', () => {
     const r = roll(false);
     expect(Math.abs(r.m - BEFORE_M), `${r.m} m, before ${BEFORE_M}`).toBeLessThan(0.15);
@@ -70,6 +74,7 @@ describe('the eight stick strikes (combat.stickStrikesV1)', () => {
     return thrown(keys, s.place === 'air', lock).pop()!;
   };
   it('at 1 real presses throw each of the eight; at 0 none of them', () => {
+    formsOff();
     expect(STICK_STRIKES.map((s) => press(s)).filter((m) => EIGHT.includes(m))).toEqual([]);
     setFeelUser(true); setFeelSession(null); setFeelOverride('combat.stickStrikesV1', 1);
     expect(STICK_STRIKES.map((s) => press(s))).toEqual(STICK_STRIKES.map((s) => s.move));

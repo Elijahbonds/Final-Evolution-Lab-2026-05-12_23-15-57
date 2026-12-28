@@ -15,7 +15,7 @@ import { ADVENTURE_MOVES } from './strings';
 import { MONSTERS } from './monsters/defs';
 import { STARTER_SPELLS } from '../magic/spells';
 
-afterEach(() => { resetFeelOverride('combat.fightBodyV1'); resetFeelOverride('combat.dodgeFormsV1'); setFeelUser(false); });
+afterEach(() => { resetFeelOverride('combat.fightBodyV1'); resetFeelOverride('combat.dodgeFormsV1'); resetFeelOverride('combat.strikeFormsV1'); setFeelUser(false); });
 const knob = (id: string, v: number): void => { setFeelUser(true); setFeelSession(null); setFeelOverride(id, v); };
 
 type Press = Partial<Pick<MoveInput, 'attackLight' | 'attackHeavy' | 'dash' | 'dashHeld' | 'guardHeld' | 'lock' | 'magic' | 'magicHeld' | 'magicSlot'>> & { x?: number; y?: number };
@@ -81,6 +81,7 @@ describe('the fight is on the body', () => {
     for (const r of dashing) expect(r.clip).toBe('karate_dash');
   });
   it('on the run a strike is thrown by the top half: the legs keep running', () => {
+    knob('combat.strikeFormsV1', 0);   // at 1 a press at a full run is the front kick, which needs the legs
     const { rows } = play(120, (f) => (f === 80 ? { y: 1, attackLight: true } : { y: 1 }));
     const sw = rows.filter((r) => r.move);
     expect(sw.length).toBeGreaterThan(8);
@@ -139,6 +140,7 @@ describe('the dodge takes the shape of its way (combat.dodgeFormsV1)', () => {
     expect(dodgeFormFor(0, false, true)).toBe('backstep'); expect(dodgeFormFor(0, true, false)).toBe('airTuck');
   });
   it('the roll of the forms goes as far and protects as long as the shipped one, and both hand their speed on', () => {
+    knob('combat.dodgeFormsV1', 0);
     const now = dodge(0, 1);
     knob('combat.dodgeFormsV1', 1);
     const next = dodge(0, 1), side = dodge(1, 0);
@@ -153,6 +155,7 @@ describe('the dodge takes the shape of its way (combat.dodgeFormsV1)', () => {
 
 describe('one roll, one clip', () => {
   it('a roll keeps the clip it started with while the locked facing turns under it', () => {
+    knob('combat.dodgeFormsV1', 0);
     const { host } = createSandbox({ seed: 3 }), a = host.player, fs = fightStateOf(a), look = new FightLook();
     a.facingYaw = 0; expect(startDodge(a, fs, 'roll', 1, -0.6, host.bus).ok).toBe(true);
     const clips = new Set<string>();
