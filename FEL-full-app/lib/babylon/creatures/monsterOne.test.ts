@@ -11,7 +11,7 @@ import { CH2_BESTIARY, isStormBornId } from '../adventure/world/ch2/bestiary';
 import type { AdventureActor } from '../adventure/contracts';
 import { countSkinnedBodies } from '../core/skinnedBodies';
 import { factsFromGltf, gateCreature, glbJson } from './creatureGate';
-import { ART_MONSTER_ONE, MONSTER_FILES, PHONE_MAX_TRIANGLES, inTheWay, mountMonsterOne, type MonsterFile } from './monsterOne';
+import { ART_MONSTER_ONE, MONSTER_FILES, PHONE_MAX_TRIANGLES, bonesPerPoint, inTheWay, mountMonsterOne, type MonsterFile } from './monsterOne';
 import { MonsterMotion, STRIDE, addPose, lidAt, mixPose, sampleClip, type Clip, type MotionInput, type MotionSpec } from './monsterMotion';
 import { StormWaterPlugin, stormWaterOn } from './stormWater';
 
@@ -114,6 +114,7 @@ describe('the water is the bake s water', () => {
 });
 
 describe('the bodies (art.monsterOne)', () => {
+  it('counts the bones the most bent point follows', () => { expect([bonesPerPoint(null), bonesPerPoint([1, 0, 0, 0]), bonesPerPoint([1, 0, 0, 0, 0.6, 0.4, 0, 0]), bonesPerPoint([0.5, 0, 0.5, 0]), bonesPerPoint([0.4, 0.3, 0.2, 0.1, 1, 0, 0, 0])]).toEqual([1, 1, 2, 3, 4]); });
   it('ships 0: nothing is mounted, nothing fetched', () => { expect(ART_MONSTER_ONE).toBe(0); const s = new Scene(new NullEngine()); expect(mountMonsterOne(s, { phone: false })).toBeNull(); s.dispose(); });
 
   it('on: the Downpour arrives hidden, is worn once, moves its bones with the fight, is given back, and is no person to the counter', async () => withKnob(1, async () => {
@@ -156,7 +157,8 @@ describe('the bodies (art.monsterOne)', () => {
     const id = 'mid.downpour', s = new Scene(new NullEngine()), told: [string, boolean][] = [], f = MONSTER_FILES[id], all = mountMonsterOne(s, { phone: true, shadow: (m, on) => told.push([m.name, on]), files: { [id]: { ...f, lods: [data(f.lods[0]), plain(f.lods[1])] } } })!;
     all.want(); await until(() => { for (const t of s.textures) { const x = t.getInternalTexture(); if (x && !x.isReady) x.isReady = true; } return all.state[id] === 'ready' || all.state[id] === 'failed'; });   // no engine here ever says a map made from numbers has arrived
     expect(all.state[id]).toBe('ready'); expect(told).toEqual([['downpour', false]]);
-    const b = all.take(actor(id))!, m = b.meshes[0]; expect(m.material!.name).toBe('downpour_phone'); expect(m.receiveShadows).toBe(false); expect(s.meshes[0]).toBe(m); b.end(); expect(told.some(([, on]) => on)).toBe(false);
+    const b = all.take(actor(id))!, m = b.meshes[0]; expect(m.material!.name).toBe('downpour_phone'); expect(m.receiveShadows).toBe(false); expect(m.numBoneInfluencers).toBe(2);   // it pays for the bones its points follow, not for the file's four
+    expect(s.meshes[0]).toBe(m); b.end(); expect(told.some(([, on]) => on)).toBe(false);
     all.dispose(); expect(s.materials.some((x) => x.name === 'downpour_phone')).toBe(false); s.dispose();
   }), 60000);
 

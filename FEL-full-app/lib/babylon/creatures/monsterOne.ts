@@ -16,7 +16,7 @@
  * Knob art.monsterOne: 0 = today's bodies, nothing fetched. Ships 0: turning it on is the owner's.
  */
 import {
-  BoundingInfo, Color3, PBRMaterial, Quaternion, TransformNode, Vector3,
+  BoundingInfo, Color3, PBRMaterial, Quaternion, TransformNode, Vector3, VertexBuffer,
   type Animation, type AnimationGroup, type Mesh, type Observer, type Scene, type StandardMaterial,
 } from '@babylonjs/core';
 import { feel } from '@/lib/feel-panel/feel';
@@ -119,6 +119,12 @@ export function clipOf(g: AnimationGroup, key: string, names: readonly string[],
   return { name: key, frames, sec: (frames - 1) / CLIP_FPS, bones: names.length, data };
 }
 
+/** How many bones the most bent point of a shape follows: what its drawing has to pay for (a file always carries room for four). */
+export function bonesPerPoint(weights: ArrayLike<number> | null): number {
+  let most = 1; if (weights) for (let i = 0; i < weights.length && most < 4; i += 4) for (let k = 3; k >= most; k--) if (weights[i + k] > 0) { most = k + 1; break; }
+  return most;
+}
+
 /** A body in the scene, hidden until an actor takes it. */
 interface Ready { creature: LoadedCreature; mesh: Mesh; water: StormGlow; nodes: TransformNode[]; rest: Float32Array; clips: Map<string, Clip>; spec: MotionSpec; lean: StandardMaterial | null }
 
@@ -136,6 +142,7 @@ function prepare(scene: Scene, f: MonsterFile, c: LoadedCreature, twin: Ready | 
   c.clips.clear();
   mat.backFaceCulling = true;
   const lean = phone && own?.albedoTexture ? stormLean(scene, `${f.id}_phone`, own.albedoTexture) : null; if (lean) mesh.material = lean;   // one painted map (stormLean.ts)
+  if (phone) mesh.numBoneInfluencers = bonesPerPoint(mesh.getVerticesData(VertexBuffer.MatricesWeightsKind));
   mesh.isPickable = false; mesh.receiveShadows = !phone;
   // the box the camera culls by: the rest shape and all its clips reach
   const w = f.reach.side; mesh.setBoundingInfo(new BoundingInfo(new Vector3(-w, -0.6, -w), new Vector3(w, f.reach.up, w)));
