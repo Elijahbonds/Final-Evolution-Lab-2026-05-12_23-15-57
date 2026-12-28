@@ -42,7 +42,11 @@ NAMED = [*SEVEN, *SCULPT]
 def sculpted(b):
     """Every named shape on this body: the kit's seven at this head's size, and SCULPT's."""
     k = b.get('head_scale', 1.0); T = lambda t: b['base'].target(t)[b['k2b']]; r = b['targets']['faceLong']; q = T('head/head-rectangular'); m = float((r * q).sum() / (q * q).sum())
-    return {**{n: b['targets'][n] * k for n in SEVEN}, **{n: sum(w * T(t.replace('*', s)) for t, w in d.items() for s in (('l', 'r') if '*' in t else ('',))) * m * k * (KEEP[n](b['c'])[:, None] if n in KEEP else 1) for n, d in SCULPT.items()}}
+    out = {**{n: b['targets'][n] * k for n in SEVEN}, **{n: sum(w * T(t.replace('*', s)) for t, w in d.items() for s in (('l', 'r') if '*' in t else ('',))) * m * k * (KEEP[n](b['c'])[:, None] if n in KEEP else 1) for n, d in SCULPT.items()}}
+    for n in ('eyesUpturned', 'eyesDownturned'):      # the lid slides over the eyeball, it does not press into it
+        for (e, r) in b['eyes']:
+            e = np.asarray(e); v = b['p'] - e; d = np.linalg.norm(v, axis=1); q = v + out[n]; l = np.linalg.norm(q, axis=1); push = np.maximum(0, np.minimum(d, r + .0008) - l) * (d < r + .012); out[n] = out[n] + q / l[:, None] * push[:, None]
+    return out
 def ride(P, skin_P, F, D):
     """How far each point of something worn on the head goes with the skin right under it, for every shape in D: {name: per skin point}."""
     from mathutils.bvhtree import BVHTree; from mathutils import Vector
