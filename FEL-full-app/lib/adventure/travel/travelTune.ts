@@ -8,11 +8,11 @@
  */
 import { feel } from '@/lib/feel-panel/feel';
 
-/** Ships 0 until the owner has seen the film (a change of feel). */
-export const TRAVEL_FLOW = 0;
+/** On since 2026-12-28: the owner saw the film and approved it (docs/OWNER-DECISIONS.md, "Switch-ons"). 0 = the open world as it was. */
+export const TRAVEL_FLOW = 1;
 /** travel.plane  1 = a plane stands on Skyfield's strip: walk up, get in, fly it, land it where it fits. Needs travel.flow. On since
  *  2026-12-28 with it. */
-export const TRAVEL_PLANE = 0;
+export const TRAVEL_PLANE = 1;
 export const travelPlaneOn = (): boolean => travelFlowOn() && feel('travel.plane', TRAVEL_PLANE) >= 0.5;
 /** travel.whistle  1 = whistle in the air and your partner flies in, beside you or under you. Needs travel.flow. */
 export const TRAVEL_WHISTLE = 0;

@@ -15,12 +15,12 @@ import { boardTopSpeed, inSquare, onStreet, type Ride } from '@/lib/adventure/ci
 import { rideNearAt, rideNearGeometry } from '@/lib/adventure/city/cityRideView';
 import { buildCoastWorld } from '@/lib/adventure/coast/zoneWorld';
 import { travelDeck, travelHint } from '@/components/adventure/travel-deck';
-import { resetFeelForTests } from '@/lib/feel-panel/feel';
+import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { cityPieces } from '@/lib/adventure/city/cityBlocks';
 import { cityRamps, KICKER, SKYFIELD_STRIP } from './cityRamps';
 import { rampGround, rampRun } from './templates';
 import { NO_TRAVEL, Travel, travelUi, type TravelState } from './travel';
-import { TRAVEL_FLOW, travelFlowOn } from './travelTune';
+import { TRAVEL_FLOW, TRAVEL_PLANE, TRAVEL_WHISTLE, travelFlowOn, travelPlaneOn, travelWhistleOn } from './travelTune';
 
 afterEach(() => { resetFeelForTests(); travelUi.reset(); });
 
@@ -28,10 +28,12 @@ const clear = (x: number, z: number) => clearAt(x, z, DOORS_OFF);
 const PLAN = cityLifeTwoPlan({ doors: DOORS_OFF, routineDoors: [], rings: [], clear }, { clock: false, pick: 'clear', vehicles: true, spotsOn: false });
 const RAMPS = cityRamps(PLAN.racks, clear, PLAN.spots.map((s) => s.at));
 
-describe('off by default', () => {
-  it('the knob ships 0 and the page is told nothing', () => {
-    expect(TRAVEL_FLOW).toBe(0);
-    expect(travelFlowOn()).toBe(false);
+describe('the switches', () => {
+  it('the one motion and the plane are on (the owner saw the film, 2026-12-28), the whistle waits; a page nothing drives is told nothing', () => {
+    expect([TRAVEL_FLOW, TRAVEL_PLANE, TRAVEL_WHISTLE]).toEqual([1, 1, 0]);
+    expect([travelFlowOn(), travelPlaneOn(), travelWhistleOn()]).toEqual([true, true, false]);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('travel.flow', 0);
+    expect([travelFlowOn(), travelPlaneOn()]).toEqual([false, false]);   // the plane needs the motion
     expect(travelDeck(NO_TRAVEL)).toBeUndefined();
     expect(travelHint(NO_TRAVEL, 'pad')).toBe('');
   });
