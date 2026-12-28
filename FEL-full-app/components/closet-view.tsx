@@ -804,8 +804,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
         </>
       ) : null}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-fel-wire-10 bg-white/[0.02] p-3">
-        {/* the tab row above has its own undo and redo (TabTools); a panel of the ten-tab builder has only these */}
-        {(!tabsOn || (builderOn && builderTab !== null)) && (<>
+        {!tabsOn && (<>
         <button type="button" onClick={() => setHist(undo)} disabled={!canUndo(hist)} aria-label="Undo" title="Undo (Ctrl+Z)"
           className="flex items-center gap-1 rounded-lg bg-fel-wash-5 px-2.5 py-1.5 text-xs text-fel-white-80 transition hover:bg-fel-wash-10 disabled:opacity-30"><Undo2 className="h-3.5 w-3.5" /> Undo</button>
         <button type="button" onClick={() => setHist(redo)} disabled={!canRedo(hist)} aria-label="Redo" title="Redo (Shift+Ctrl+Z)"

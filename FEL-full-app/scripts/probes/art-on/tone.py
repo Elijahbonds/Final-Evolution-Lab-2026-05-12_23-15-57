@@ -1,6 +1,6 @@
 # art-on: did the shading change the colour a player picked? The same frozen frame with the shading on (shots.mts), off, and with each surface painted flat (try-tone.json,
 # hold.sh tag try-tone-*): the mean colour of the skin, the hair and the cloth, as lightness, hue and strength of colour against the first of V.
-#   V=off,,a,b python3 scripts/probes/art-on/tone.py try-tone- dark2 mid2 light2   (run beside the pictures: one/<tag>-onevone-portrait-...jpg)
+#   (a mask of the hair can come from the first pictures of the same style) V=off,,a,b python3 scripts/probes/art-on/tone.py try-tone- dark2 mid2 light2   (run beside the pictures: one/<tag>-onevone-portrait-...jpg)
 import sys,numpy as np,colorsys
 from PIL import Image
 def L(p): return np.asarray(Image.open(p).convert('RGB')).astype(float)
@@ -20,7 +20,7 @@ for t in sys.argv[2:]:
     for k,m in M.items():
         m&=~((M['skin']&M['hair'])|(M['skin']&M['cloth'])) if False else m
         if m.sum()<500: print(t,view,k,'few',m.sum()); continue
-        r0=base[m].mean(0); l0=lab(r0); out=[f'today {r0.round().astype(int)}']
+        r0=base[m].mean(0); l0=lab(r0); out=[f'{names[0] or "on"} {r0.round().astype(int)}']
         for n in names[1:]:
             try: r=L(p(n))[m].mean(0)
             except Exception: continue
