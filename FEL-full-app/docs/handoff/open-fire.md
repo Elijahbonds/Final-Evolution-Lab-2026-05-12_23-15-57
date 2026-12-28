@@ -6,8 +6,9 @@ Newest code: `8636623a7`. No PR, no main, no deploy, no dependency, no schema, n
 
 ### Checks
 
-- GitHub: `086ae87a` red (8 unit tests, all this lane's), `d3dd136e` red (one: `noRawIndices`). Both causes are repaired in `9d6a191a` and later. **No later run had finished when
-  this was written**: read the newest sha before merging.
+- GitHub: **`1366f019` green** (type check, lint, unit tests, headless suites, build), `9d6a191a` and `24814f0b` too. `086ae87a` and `d3dd136e` were red; repaired since.
+- finish-release has moved by 17 commits. It is not merged here: the join of the Adventure lanes (local, waiting for leave to push `lane/join-13`) has it with the clashes
+  resolved. In that join `combat.stickStrikes` gives way to lane/fight-moves' `combat.stickStrikesV1`, and U / O pass the lock while Z / X only turn the view.
 - Here: type check and lint clean; `lib/babylon/adventure/{host,audio,combat,partner,br,magic,movement}`, `story/trainer`, `lib/input`, `lib/feel-panel`, `tests/fel-quality-phase1`, Venice and coast:
   green. 26 of 26 headless suites that read a touched file: green. The whole unit suite, started on `147a457c`: 36,426 passed, 2 failed, 72 skipped.
   The two are in files edited while it ran (new tests against modules already loaded: `targets.test.ts`, `fireAll.test.ts`); both files are green on the current code. It has not been run whole again.
