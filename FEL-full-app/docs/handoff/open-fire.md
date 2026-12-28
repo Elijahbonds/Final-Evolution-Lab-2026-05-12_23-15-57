@@ -2,7 +2,15 @@
 
 ## 2026-12-28, second session (own computer): the table is run, both sides; three proposals behind switches at 0
 
-Newest code: `9d6a191a4`. GitHub: see "Checks" below. No PR, no main, no deploy, no dependency, no schema, no workflow.
+Newest code: `8636623a7`. No PR, no main, no deploy, no dependency, no schema, no workflow.
+
+### Checks
+
+- GitHub: `086ae87a` red (8 unit tests, all this lane's), `d3dd136e` red (one: `noRawIndices`). Both causes are repaired in `9d6a191a` and later. **No later run had finished when
+  this was written**: read the newest sha before merging.
+- Here: type check and lint clean; `lib/babylon/adventure/{host,audio,combat,partner,br,magic,movement}`, `story/trainer`, `lib/input`, `lib/feel-panel`, `tests/fel-quality-phase1`, Venice and coast:
+  green. 26 of 26 headless suites that read a touched file: green. The whole unit suite was still running (about nine tenths, two failures, both from files edited while it ran; green on their own since).
+- Not run here: the other headless suites and the production build (GitHub runs both).
 
 ### What a player notices (ships on)
 
