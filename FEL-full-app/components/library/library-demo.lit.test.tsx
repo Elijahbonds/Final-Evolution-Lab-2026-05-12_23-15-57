@@ -99,8 +99,4 @@ describe('library.musclesLit at 1', () => {
   });
 });
 
-// Taken from the switcher as it is WITHOUT this slice (the same digest, measured on that file under this harness).
-// 2026-12-27, merge of lane/finish-release: '28967bda628e84e3' -> 'aa3da2c6370a39e5'. The release lane's muscle-view changed the
-// switcher itself (its own tree, with `art.muscleLayer` off), so "as it was before this slice" is now the release lane's file:
-// `git show 1cbbaa607:FEL-full-app/components/library/library-demo.tsx` mounted here gives aa3da2c6370a39e5, and so does the merged file at 0.
-const PINNED_AT_ZERO = 'aa3da2c6370a39e5';
+const PINNED_AT_ZERO = 'aa3da2c6370a39e5';   // taken from the switcher as it was before this slice (git show <parent>:components/library/library-demo.tsx, the same digest)

@@ -257,20 +257,22 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
   type Group = ReturnType<typeof hero.animator.play>;
   let loop: Group = null;
   const layered = (p: ExerciseStageProps) => p.view === 'muscles' && !!p.layer && !musclesFailed;
-
   let shownLitFramed = false;
   let latest: ExerciseStageProps = first;
 
-  // LIBRARY slice 1: while the muscles are lit, a movement whose main muscles are on the back is framed from behind
-  // (lib/library/musclesLit.ts litFrame; only once its module is loaded, so the knob at 0 never reaches it)
-  const frame = (p: ExerciseStageProps) => { const b = baseFrame(p); return litMod && p.view === 'demo' && p.lit && p.clip ? litMod.litFrame(b, p.muscles, litMod.litLieOf(p.clip, DEMO_PROPS[p.clip])) : b; };
-  const baseFrame = (p: ExerciseStageProps) => {
+  const frame = (p: ExerciseStageProps) => {
     if (layered(p) && p.clip) {
       const f = p.side === 'front' ? 1 : -1;
       // face down on the floor, the front of the body is seen from under it (the floor is one-sided: from below it is not there)
       if (FLOOR_CLIPS.has(p.clip)) return { alpha: f > 0 ? 0.62 : 0.42, beta: f > 0 ? 2.5 : 0.8, radius: f > 0 ? 2 : 2.15, y: 0.3 };
       return { alpha: f * FRONT_ALPHA - f * 0.42, beta: 1.42, radius: DEMO_PROPS[p.clip] ? 3.2 : 2.5, y: 0.86 };
     }
+    // LIBRARY slice 1: while the muscles are lit, a movement whose main muscles are on the back is framed from behind
+    // (lib/library/musclesLit.ts litFrame; only once its module is loaded, so the knob at 0 never reaches it)
+    const b = baseFrame(p);
+    return litMod && p.view === 'demo' && p.lit && p.clip ? litMod.litFrame(b, p.muscles, litMod.litLieOf(p.clip, DEMO_PROPS[p.clip])) : b;
+  };
+  const baseFrame = (p: ExerciseStageProps) => {
     if (p.view === 'muscles') return { alpha: p.side === 'front' ? FRONT_ALPHA : -FRONT_ALPHA, beta: 1.47, radius: 2.5, y: 0.9 };
     if (p.clip && FLOOR_CLIPS.has(p.clip)) return { alpha: 0.3, beta: 1.25, radius: 2.3, y: 0.3 };
     // DEMO-LOOPS: a loop that travels is framed wide enough to keep the body in view the whole way
@@ -344,8 +346,6 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
       if (p.view !== shownView || p.side !== shownSide || p.clip !== shownClip) { target = frame(p); userTurned = false; }
       shownView = p.view; shownClip = p.clip; shownHold = p.hold; shownSide = p.side;
       canvas.setAttribute('aria-label', 'The muscles this exercise works, on your athlete as they move. Drag sideways to turn.');
-      if (canvas.hasAttribute('data-lit')) canvas.setAttribute('data-lit', 'off');   // (the lit Demo was given back above)
-      shownLitFramed = false;
       return;
     }
     if (muscles && shownView === 'muscles') { muscles.fade(0, still); cam.upperBetaLimit = 1.62; if (loop) { loop.speedRatio = 1; if (!loop.isPlaying && p.hold == null) loop.play(true); } }
@@ -485,8 +485,8 @@ async function buildStage(first: ExerciseStageProps, gone: () => boolean): Promi
       if (uses > 1) {
         // a parked stage, taken again: it was showing something else, so it is measured again before it is shown
         anatomy?.restore(); anatomy = null; showBare(false);
-        lit?.restore(); lit = null;
         muscles?.fade(0, true); cam.upperBetaLimit = 1.62;
+        lit?.restore(); lit = null;
         shownView = undefined; shownClip = undefined; shownHold = undefined; shownSide = undefined;
         state = 'loading'; canvas.setAttribute('data-state', 'loading');
         setView(p);

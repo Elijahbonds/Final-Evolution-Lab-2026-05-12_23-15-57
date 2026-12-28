@@ -3182,6 +3182,7 @@ Given on question cards and in chat.
 - **"Yes the monster designs are good."** The Downpour, Drizzle, Gust and Storm Skitter. Designs only: each is shown in a real fight before
   it is switched on.
 
+
 ## Second decision card answers: the flaky privacy test, "Settings", Practice Duels lines, city doors, the outfits brief (2026-12-26)
 
 Each answer below is the owner's own words from the card, carried out as its own commit on a worktree branch off
@@ -3529,6 +3530,23 @@ The owner's answers, quoted. Built only where another section says so.
   the visible court is an original vehicle-hoop design. No other brand mark from his clips is reproduced.
 - After the usage limit resets (2026-12-28 17:00 UTC): "All three in parallel" (group sessions; footage and animation
   fixes; in-game screens follow-ups), plus the three courts.
+## The three courts as built (2026-12-27)
+
+Built from the answers above; nothing here is a new owner decision. Detail in `docs/SPEC-COURT-LOCATIONS.md`, "Three more
+courts".
+
+- Names are placeholders for the owner to pick: `[PLACEHOLDER]` "Rec Gym", `[PLACEHOLDER]` "Lot Court",
+  `[PLACEHOLDER]` "Night Run". They are plain descriptions on screen until he chooses.
+- The car-park court's vehicle is an original design (teal, cream, coral; no name, no logo). The partner slot
+  (`LOT_PARTNER_SKIN` in `lib/babylon/nexus/courtSets.ts`) ships EMPTY and its switch (`court.lotPartnerSkin`) ships 0.
+  No partner's name is anywhere in the shipped data. To turn it on the owner needs the partner's written consent on file,
+  then: fill the slot (a name and three colours; no logo art) and set the switch to 1.
+- `assumption:` the three borrow an MC each (Uncle June, Uncle June, Velvet) until the mic lane writes them their own.
+- `assumption:` no referee in the gym: the crowd bodies cannot wear stripes without new art.
+- Already in the game before this rule and NOT changed here: the Dunk mode's corner ride is a bus that
+  `lib/babylon/core/DunkParkour.ts` labels with the partner's name (since 2026-09-18), on every court. Under the rule
+  above it needs the same written consent or a rename. Waiting for the owner.
+
 ## Footage to motion: build the single-view tool (2026-12-26)
 
 - Asked, after the footage trial: "build the single-view pipeline now, so simpler moves can come from footage you film to

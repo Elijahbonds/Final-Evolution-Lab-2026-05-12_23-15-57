@@ -10,6 +10,7 @@
 
 import type { ModeContext } from '@/lib/babylon/core/ModeHarness';
 import { MicDirector, type CastScript, type MicCue, type MicEvent, type MicLine } from './MicDirector';
+import { guestLines } from './guestCourt';
 import { VoiceKit, captionWithoutAudio, type BankIndex, type VoicePlayResult } from './VoiceKit';
 import { deviceLineMemory, saveLineMemory } from '../voice/lineMemory';
 import { CROWD, SIDEKICK, castById, mcFor } from './cast';
@@ -198,7 +199,7 @@ export class ModeMic {
     if (this.disposed) return;
     this.show?.setBank(idx.find((i) => i.cast === BOOTH_CAST) ?? null);   // lane/hoops-sound
     this.director = new MicDirector({
-      scripts: toScripts(idx.filter((i) => i.cast !== BOOTH_CAST)),
+      scripts: toScripts(idx.filter((i) => i.cast !== BOOTH_CAST)).map((sc) => (sc.cast === this.mc ? { ...sc, lines: [...guestLines(this.mc, this.court, sc.lines)] } : sc)),   // a guest MC never names its home court (guestCourt.ts)
       booth: { mc: this.mc, side: SIDEKICK },
       crowd: crowd.filter((c) => idx.some((i) => i.cast === c)),
       players: this.o.coach ? { ...this.o.players, coach: 'coach' } : this.o.players,

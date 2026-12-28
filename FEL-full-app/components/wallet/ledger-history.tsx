@@ -1,4 +1,6 @@
 'use client';
+import { EmptyStateCard } from '@/components/ui/fel/empty-state-card';
+import { isP7ClearResultsEmptyOn } from '@/lib/ui/phase7/switches';
 
 /**
  * components/wallet/ledger-history.tsx — the player's coins/shards audit trail.
@@ -74,9 +76,19 @@ export function LedgerHistory() {
       </div>
 
       {entries.length === 0 && done && (
-        <div className="rounded-xl border border-fel-wire-10 bg-white/[0.03] p-8 text-center text-sm text-fel-white-50">
-          No wallet activity yet. Play a mode to start earning coins and shards.
-        </div>
+        isP7ClearResultsEmptyOn() ? (
+          <EmptyStateCard
+            testId="p7-wallet-empty"
+            title="No activity yet"
+            body="Your earned Lab Credits, Coins, and Shards will appear here after your first game."
+            ctaLabel="Play a game"
+            ctaHref="/play"
+          />
+        ) : (
+          <div className="rounded-xl border border-fel-wire-10 bg-white/[0.03] p-8 text-center text-sm text-fel-white-50">
+            No wallet activity yet. Play a mode to start earning coins and shards.
+          </div>
+        )
       )}
 
       <ul className="space-y-2">

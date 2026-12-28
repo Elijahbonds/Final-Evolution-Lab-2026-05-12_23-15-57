@@ -1,3 +1,6 @@
+import { SoundKit } from '../../audio/SoundKit';
+import { phase6AudioAllowed } from '../../audio/phase6/phase6Guard';
+import { classifyAdventureHit, combatLayersOn, playCombatImpact, playTelegraphReleaseCue } from '../../audio/phase6/combatImpactSfx';
 /**
  * THE STORY'S SOUND (improve pass phase 5, lane/improve-world, 2026-11-22; docs/IMPROVE-10-PHASE-AUDIT.md §2.5, finding #8).
  *
@@ -123,6 +126,15 @@ export class StorySfx {
         if (k <= 0) return;
         const big = Math.min(1, Math.max(0, e.amount) / 30), mine = e.targetId === this.src.playerId, pan = this.panAt(at);
         const tag = e.source === 'partner' ? 'hit.partner' : e.source === 'spell' ? 'hit.spell' : 'hit';
+        if (combatLayersOn() && phase6AudioAllowed('adventure')) {
+          const p6Kind = classifyAdventureHit(e.outcome, e.amount);
+          const g = p6Kind ? SoundKit.phase6Graph() : null;
+          if (p6Kind && g) {
+            const { duckDb } = playCombatImpact(g.ctx, g.sfx, { kind: p6Kind, gainScale: (0.65 + 0.35 * big) * k, pan, targetId: e.targetId }, this.rand);
+            if (duckDb > 0) SoundKit.impactDuck(duckDb);
+            return;
+          }
+        }
         switch (e.outcome) {
           case 'hit': this.cue('impact', (0.3 + 0.45 * big) * k, (mine ? 0.8 : 1.1) + this.rand() * 0.1, tag, pan); break;
           case 'blocked': this.cue('clang', 0.28 * k, 1.2, 'block', pan); break;
@@ -251,6 +263,16 @@ export class StorySfx {
     const a = actorId ? this.src.actor(actorId) : this.src.actor(this.src.playerId);
     this.cue(PERFECT_BLOCK_CHIME.cue, PERFECT_BLOCK_CHIME.volume, PERFECT_BLOCK_CHIME.pitch, PERFECT_BLOCK_CHIME.tag, this.panAt(a));
     return true;
+  }
+
+  /** Phase 6 Audio (#34 / Q-5): fire crisp release chime on wind-up -> strike transition (silent if interrupted or muted). */
+  telegraphRelease(actorId: string): void {
+    if (!combatLayersOn() || !phase6AudioAllowed('adventure')) return;
+    const a = this.src.actor(actorId), k = this.near(a);
+    if (k <= 0 || !a) return;
+    const g = SoundKit.phase6Graph();
+    if (!g) return;
+    playTelegraphReleaseCue(g.ctx, g.sfx, { boss: a.kind === 'boss', gainScale: k, pan: this.panAt(a) });
   }
 
   dispose(): void { for (const f of this.off.splice(0)) f(); this.later.length = 0; }

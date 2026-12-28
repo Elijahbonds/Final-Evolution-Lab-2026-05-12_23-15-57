@@ -32,6 +32,7 @@ const VARIANTS: Record<string, unknown> | null = process.env.VARIANTS ? JSON.par
 fs.mkdirSync(OUT, { recursive: true });
 const VIEW: Record<string, { width: number; height: number; dpr: number; phone: boolean }> = {
   portrait: { width: 390, height: 844, dpr: 3, phone: true }, landscape: { width: 844, height: 390, dpr: 3, phone: true }, desktop: { width: 1280, height: 720, dpr: 1, phone: false },
+  wide: { width: 1440, height: 900, dpr: 1, phone: false },   // 2026-12-27 (the three courts' pictures)
 };
 const INIT = `(() => {
   window.__hold = (sc) => { const pose = [...sc.transformNodes, ...sc.meshes].map((n) => [n, n.position.clone(), n.scaling.clone(), n.rotationQuaternion ? n.rotationQuaternion.clone() : null, n.rotation.clone()]);

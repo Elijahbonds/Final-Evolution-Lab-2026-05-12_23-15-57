@@ -23,6 +23,13 @@ import { captureVenueReflection, type VenueReflectionHandle } from './VenueRefle
 import { mountFixtureLights, type FixtureLightsHandle } from './FixtureLights';
 import { mountSkyDome, type SkyDomeHandle } from './SkyDome';
 import { mountAtmosphere, type AtmosphereHandle } from './Atmosphere';
+import { scenePhase5Allowed } from './phase5Guard';
+import { p5KeyLightOn, phase5KeyMood, phase5ShadowDarkness } from './phase5KeyLight';
+import { mountPhase5SkyHaze, type Phase5SkyHazeHandle } from './phase5SkyHaze';
+import { mountPhase5NightArena, type Phase5NightArenaHandle } from './phase5NightArena';
+import { mountPhase5ContactGround, type Phase5ContactHandle } from '../visual/phase5ContactGround';
+import { mountPhase5CourtSurfaces, type Phase5SurfaceHandle } from '../visual/phase5CourtSurfaces';
+import { mountPhase5LivingArena, type Phase5LivingArenaHandle } from '../visual/phase5LivingArena';
 import { mountGlossyFloor, type GlossyFloorHandle } from './GlossyFloor';
 import { mountHeatHaze, type HeatHazeHandle } from './HeatHaze';
 import { mountSunShafts, type SunShaftsHandle } from './SunShafts';
@@ -149,7 +156,8 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   const golden = felGoldenRigOn(sceneModeId(scene)) && (!one || mood === 'goldenHour');   // FEL Look slice 1 (look.felGoldenRig, 0 = today)
   const night = mood === 'nightGame' && !isLegacyLook() && felNightRigOn(sceneModeId(scene));
   const hour = court && !night && !golden ? pickedCourtHour() : null;   // the picked court's own hour: numbers on this rig's own lights, nothing added (null on Venice and with court.ownLight 0)
-  const M = night ? (one ? oneNight(nightMood(MOODS[mood])) : nightMood(MOODS[mood])) : golden ? goldenMood(MOODS[mood]) : court ? courtMood(MOODS[mood], undefined, hour ?? undefined) : one ? oneLookMood(mood, MOODS[mood]) : MOODS[mood];
+  const p5Key = !night && !golden && !court && !one && p5KeyLightOn(sceneModeId(scene));
+  const M = night ? (one ? oneNight(nightMood(MOODS[mood])) : nightMood(MOODS[mood])) : golden ? goldenMood(MOODS[mood]) : court ? courtMood(MOODS[mood], undefined, hour ?? undefined) : one ? oneLookMood(mood, MOODS[mood]) : p5Key ? phase5KeyMood(mood, MOODS[mood]) : MOODS[mood];
   // Ship pass (2026-09-02): desktop 60 fps / mobile 30 fps. The tier decides
   // shadow map size, cascades on outdoor moods, sharpen and bloom weight.
   const legacy = isLegacyLook();   // ?look=legacy: the shared look as it shipped before 2026-10-06 (before/after shots)
@@ -224,7 +232,8 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
     shadows = new ShadowGenerator(T.shadowMapSize, sun);
     shadows.useBlurExponentialShadowMap = true;   // M44: soft, cheap shadows
     shadows.blurKernel = tier === 'mobile' ? 12 : 24;   //TUNE(elijah)
-    shadows.darkness = night ? NIGHT_RIG.shadowDarkness : 0.35;                        //TUNE(elijah) shadows read, never pitch black
+    const p5Dark = p5Key ? phase5ShadowDarkness(mood) : null;
+    shadows.darkness = night ? NIGHT_RIG.shadowDarkness : (p5Dark ?? 0.35);                        //TUNE(elijah) shadows read, never pitch black
     // depth pass phase 1 (look.phoneShadowDepth, 0 = today): the phone map's depth range from its casters, not the camera's 10 km
     if (phoneDepth) sun.autoCalcShadowZBounds = true;
   }
@@ -346,6 +355,11 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
   let artCourts: ArtCourtsHandle | null = null;   // art plan phase 5
   let artBake: ArtBake | null = null;   // lane/env-bake
   let envScale: EnvScaleSlot | null = null;   // lane/env-scale
+  let p5Contact: Phase5ContactHandle | null = null;
+  let p5Sky: Phase5SkyHazeHandle | null = null;
+  let p5Surfaces: Phase5SurfaceHandle | null = null;
+  let p5Night: Phase5NightArenaHandle | null = null;
+  let p5Living: Phase5LivingArenaHandle | null = null;
   let fixtureLights: FixtureLightsHandle | null = null;
   let sky: SkyDomeHandle | null = null;
   let atmosphere: AtmosphereHandle | null = null;
@@ -408,6 +422,21 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       if (!legacy) { artBake?.dispose(); artBake = mountArtBake(scene, tier); }
       // lane/env-scale (art.envHorizon, art.envFoliage, art.envDecals, art.envLod, art.envOcclusion; 0 = nothing loaded): the three worlds' scale
       if (!legacy) { envScale?.dispose(); envScale = mountEnvScaleLazy(scene, tier); }
+      // Q-6: always dispose prior Phase 5 handles before guard check so a failed capture never leaks
+      p5Contact?.dispose(); p5Contact = null;
+      p5Sky?.dispose(); p5Sky = null;
+      p5Surfaces?.dispose(); p5Surfaces = null;
+      p5Night?.dispose(); p5Night = null;
+      p5Living?.dispose(); p5Living = null;
+      if (!legacy && scenePhase5Allowed(scene)) {
+        const meta = (scene.metadata ?? {}) as { felLocation?: string; location?: string };
+        const venueLoc = meta.felLocation ?? meta.location ?? null;
+        p5Contact = mountPhase5ContactGround(scene, tier, at ?? null);
+        p5Sky = mountPhase5SkyHaze(scene, mood);
+        p5Surfaces = mountPhase5CourtSurfaces(scene, tier);
+        p5Night = mountPhase5NightArena(scene, mood, tier);
+        p5Living = mountPhase5LivingArena(scene, tier, { location: venueLoc });
+      }
       if (!probeSize) return false;
       const where = at?.clone() ?? null;
       scene.executeWhenReady(() => {
@@ -463,6 +492,11 @@ export function mountLightRig(scene: Scene, mood: VenueMood, tier: QualityTier =
       edges?.dispose();
       artBake?.dispose(); artBake = null;
       envScale?.dispose(); envScale = null;   // lane/env-scale
+      p5Contact?.dispose(); p5Contact = null;
+      p5Sky?.dispose(); p5Sky = null;
+      p5Surfaces?.dispose(); p5Surfaces = null;
+      p5Night?.dispose(); p5Night = null;
+      p5Living?.dispose(); p5Living = null;
       fixtureLights?.dispose();
       oneCourt?.dispose(); sky?.dispose(); atmosphere?.dispose(); glossyFloor?.dispose(); decals?.dispose(); heat?.dispose(); sunShafts?.dispose(); oneSurfaces?.dispose();
       hemi.dispose(); sun.dispose(); shadows.dispose(); pipeline.dispose();

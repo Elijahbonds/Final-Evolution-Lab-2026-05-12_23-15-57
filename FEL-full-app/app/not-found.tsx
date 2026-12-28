@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Title } from '@/components/ui/fel/title';
+import { p7GlassProps } from '@/lib/ui/phase7/readableFloor';
 
 const RECOVERY_LINKS = [
   {
@@ -26,6 +27,7 @@ export default function NotFound() {
   return (
     <main
       data-testid="fel-not-found"
+      {...p7GlassProps()}
       className="flex min-h-[calc(100vh-5rem)] items-center justify-center bg-fel-bg px-4 py-16 text-white"
     >
       <section className="w-full max-w-3xl rounded-[2rem] border border-fel-wire-10 bg-white/[0.04] p-6 text-center shadow-2xl shadow-fel-cyan/10 sm:p-10">

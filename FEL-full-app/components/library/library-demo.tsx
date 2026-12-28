@@ -17,12 +17,12 @@ import { ChevronDown, Dumbbell, Eye, MessageSquareText, Pause, Play, RotateCcw, 
 import type { LibraryCard } from '@/lib/library/server';
 import { ANATOMY_PALETTE, anatomyLegend, initialSide, rgbHex, secondaryShown } from '@/lib/library/anatomy';
 import { isBallClip } from '@/lib/library/demo';
-import { LIT_MARK, musclesLitOn } from '@/lib/library/musclesLit';
-import { TYPE } from '@/lib/design/type';
 import { MUSCLE_PLAIN, plainLabel } from '@/lib/library/musclePlain';
 import type { MuscleId } from '@/lib/library/vocab';
 import { layerShows, readMuscleLayer } from '@/lib/library/muscleLayerKnob';
 import type { Phase } from '@/lib/library/muscleTiming';
+import { LIT_MARK, musclesLitOn } from '@/lib/library/musclesLit';
+import { TYPE } from '@/lib/design/type';
 import type { StageSide } from './exercise-stage';
 
 // LIBRARY-ANATOMY-2 (owner, 2026-10-25): no blank wait. The cue card (Demo) or the muscle list (Muscles) shows in the stage's
@@ -85,11 +85,6 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
   const video = videoSource(entry.demo.videoUrl);
   const [stageState, setStageState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const secondary = rgbHex(secondaryShown());
-  // LIBRARY slice 1 (`library.musclesLit`, ships 0): the working muscles lit on the moving demo, a switch to turn them off
-  // and the legend that names them. At 0 none of it is in the tree and the stage is handed nothing new.
-  const litKnob = useMemo(() => musclesLitOn(), []);
-  const [litOn, setLitOn] = useState(true);
-  const litId = `lit-${entry.id}`;   // the legend is labelled by the switch (one sheet shows one entry)
   // lane/muscle-view: the Muscles tab that plays the exercise (read after mount: the server draws the page as it is without it)
   const [layerOn, setLayerOn] = useState(false), layer = layerOn && layerShows(entry.muscleMap.primary);
   const [speed, setSpeed] = useState(1);
@@ -97,6 +92,11 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
   const [more, setMore] = useState(false);
   const [phase, setPhase] = useState<Phase | null>(null);
   useEffect(() => { setLayerOn(readMuscleLayer()); }, []);
+  // LIBRARY slice 1 (`library.musclesLit`, ships 0): the working muscles lit on the moving demo, a switch to turn them off
+  // and the legend that names them. At 0 none of it is in the tree and the stage is handed nothing new.
+  const litKnob = useMemo(() => musclesLitOn(), []);
+  const [litOn, setLitOn] = useState(true);
+  const litId = `lit-${entry.id}`;   // the legend is labelled by the switch (one sheet shows one entry)
   // the sheet's "Easier / Harder version" swaps the entry under the same switcher: the stage stays loaded and plays the new
   // one; the side, the video and a tab the new entry does not have start over
   const lastId = useRef(entry.id);
@@ -136,8 +136,7 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
           <div className="relative aspect-[4/3] w-full bg-gradient-to-b from-[#0b0b12] to-[#05050a] sm:aspect-video">
             <div className={`h-full w-full transition-opacity duration-300 ${stageState === 'ready' ? 'opacity-100' : 'opacity-0'}`}>
               <ExerciseStage view={stageView} clip={clip} hold={entry.avatarHold} muscles={entry.muscleMap} side={side} onState={setStageState}
-                {...(litKnob ? { lit: litShown && litOn } : {})}
-                {...(layer ? { layer, speed, paused, onPhase: setPhase } : {})} />
+                {...(layer ? { layer, speed, paused, onPhase: setPhase } : {})} {...(litKnob ? { lit: litShown && litOn } : {})} />
             </div>
             <StagePreview entry={entry} view={stageView} legend={legend} secondary={secondary} state={stageState} cuesShown={cuesShown} />
           </div>
@@ -148,12 +147,6 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
           )}
           {tab === 'demo' && stageState === 'ready' && isBallClip(clip) && (
             <span className="pointer-events-none absolute bottom-2 left-2 rounded bg-fel-backdrop-60 px-2 py-0.5 text-[12px] text-fel-white-70" data-testid="ball-note">The ball isn&apos;t drawn here.</span>
-          )}
-          {litShown && (
-            <button type="button" id={litId} onClick={() => setLitOn((v) => !v)} aria-pressed={litOn} data-testid="lit-toggle"
-              className={`${TYPE.label} fel-press absolute right-2 top-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-fel-backdrop-60 px-4 ${litOn ? 'border-fel-cyan/60 text-fel-cyan' : 'border-fel-wire-20 text-fel-soft'}`}>
-              <Eye className="h-4 w-4" aria-hidden />{DEMO_TAB_LABEL.muscles}
-            </button>
           )}
           {layer && tab === 'muscles' && clip && entry.avatarHold == null && stageState === 'ready' && (
             <div className="absolute bottom-2 right-2 flex overflow-hidden rounded-lg border border-fel-line bg-fel-bg/60 text-[12px] font-bold" role="group" aria-label="Speed" data-testid="muscle-speed">
@@ -175,6 +168,12 @@ export function LibraryDemo({ entry, initialTab, cuesShown = false }: {
           )}
           {layer && tab === 'muscles' && phase && stageState === 'ready' && (
             <span className={`pointer-events-none absolute bottom-2 left-2 rounded bg-fel-bg/60 px-2 py-0.5 text-[12px] font-bold ${phase === 'work' ? 'text-fel-gold' : 'text-fel-dim'}`} data-testid="muscle-phase">{PHASE_LABEL[phase]}</span>
+          )}
+          {litShown && (
+            <button type="button" id={litId} onClick={() => setLitOn((v) => !v)} aria-pressed={litOn} data-testid="lit-toggle"
+              className={`${TYPE.label} fel-press absolute right-2 top-2 inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-fel-backdrop-60 px-4 ${litOn ? 'border-fel-cyan/60 text-fel-cyan' : 'border-fel-wire-20 text-fel-soft'}`}>
+              <Eye className="h-4 w-4" aria-hidden />{DEMO_TAB_LABEL.muscles}
+            </button>
           )}
           {tab === 'muscles' && (
             <div className="absolute right-2 top-2 flex overflow-hidden rounded-lg border border-fel-wire-15 bg-fel-backdrop-60 text-[12px] font-bold" role="group" aria-label="Which side of the body">
