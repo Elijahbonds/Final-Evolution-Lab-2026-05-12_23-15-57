@@ -8,17 +8,19 @@ const VIEW = { phone: { viewport: { width: 390, height: 844 }, isMobile: true, h
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
 const ctx = await b.newContext({ ...VIEW, deviceScaleFactor: Number(process.env.DSF ?? 1) });
 await ctx.addInitScript(() => { let vt = performance.now(), last = -1; const raf = window.requestAnimationFrame.bind(window); performance.now = () => vt; window.__frames = 0; window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== last) { last = ts; vt += 1000 / 60; window.__frames++; } cb(vt); }); });
+if (process.env.SAVE) await ctx.addInitScript((t) => { try { localStorage.setItem('fel.adventure.save.v1', t); } catch { /* no storage */ } }, fs.readFileSync(process.env.SAVE, 'utf8'));   // a sample story record
 const page = await ctx.newPage(); page.setDefaultTimeout(9000); const errs = [];
 page.on('pageerror', (e) => { errs.push(e.message.slice(0, 200)); }); page.on('console', (m) => { if (/HOMES|homes/.test(m.text())) console.log('page:', m.text().slice(0, 200)); });
 const t0 = Date.now(), steps = (await import(pathToFileURL(path.resolve(stepsFile)).href)).default;
 const P = {
   page, size, log: (...a) => console.log(((Date.now() - t0) / 1000).toFixed(0) + 's', ...a),
-  open: async (q) => { await page.goto(`http://127.0.0.1:${process.env.PORT ?? 3995}/ui.html?view=city&perf=off&feel=${encodeURIComponent(process.env.FEEL ?? '{"homes.on":1,"homes.build":1,"homes.city":1}')}&${q}`, { waitUntil: "domcontentloaded", timeout: 60000 }); await page.waitForFunction(() => window.__CITY__ && (!window.__HOME__ || window.__HOME__.ui().ready), null, { timeout: 60000, polling: 300 }); await P.cut(true); await P.frames(20); },
+  url: (q, feel = process.env.FEEL ?? '{"homes.on":1,"homes.build":1,"homes.city":1}') => `http://127.0.0.1:${process.env.PORT ?? 3995}/ui.html?view=city&perf=off&feel=${encodeURIComponent(feel)}&${q}`,
+  open: async (q) => { await page.goto(P.url(q), { waitUntil: "domcontentloaded", timeout: 60000 }); await page.waitForFunction(() => window.__CITY__ && (!window.__HOME__ || window.__HOME__.ui().ready), null, { timeout: 60000, polling: 300 }); await P.cut(true); await P.frames(20); },
   frames: async (n) => { const f = await page.evaluate(() => window.__frames); await page.waitForFunction((x) => window.__frames >= x, f + n, { timeout: 60000, polling: 100 }); },
   /** Between pictures the game draws at a quarter size, so a slow machine keeps up; a picture is at the full size. */
   cut: (on) => page.evaluate((c) => { const e = (window.__HOME__?.scene() ?? window.__FEL_DEV__?.scene)?.getEngine(); if (!e) return; window.__hw ??= e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw * (c ? 4 : 1)); }, on),
   /** A photographer's camera (null: the game's own). */
-  view: async (pos, to) => { await page.evaluate(([p, t]) => { const s = window.__HOME__.scene(); if (window.__cam) { s.onBeforeCameraRenderObservable.remove(window.__cam); window.__cam = null; } if (p) window.__cam = s.onBeforeCameraRenderObservable.add(() => { const c = s.activeCamera; c.position.set(...p); c.setTarget(new c.position.constructor(...t)); c.getViewMatrix(true); }); }, [pos, to]); await P.frames(3); },
+  view: async (pos, to) => { await page.evaluate(([p, t]) => { const s = window.__HOME__ ? window.__HOME__.scene() : window.__FEL_DEV__.scene; if (window.__cam) { s.onBeforeCameraRenderObservable.remove(window.__cam); window.__cam = null; } if (p) window.__cam = s.onBeforeCameraRenderObservable.add(() => { const c = s.activeCamera; c.position.set(...p); c.setTarget(new c.position.constructor(...t)); c.getViewMatrix(true); }); }, [pos, to]); await P.frames(3); },
   warp: async (x, z, yaw) => { await page.evaluate(([a, b, c]) => window.__HOME__.warp(a, b, c), [x, z, yaw]); await P.frames(12); },
   shot: async (n) => { await P.cut(false); await P.frames(3); await page.screenshot({ path: path.join(out, `${n}-${size}.jpg`), type: 'jpeg', quality: 82 }); await P.cut(true); P.log('shot', n); },
   tap: async (id) => { await page.getByTestId(id).first().scrollIntoViewIfNeeded(); await page.getByTestId(id).first().click({ timeout: 8000 }); await P.frames(4); },

@@ -1,5 +1,37 @@
 # homes-cities: hand-off
 
+## 2026-12-28, night: the film, for the owner
+
+Five sheets in `docs/handoff/homes-cities-film/`, stills taken from the real page at phone size (a test machine, not a phone):
+1. `1-yard.jpg`: the plot, the front door, a shot in the air, the make.
+2. `2-inside.jpg`: in the door, the trophy wall, the gym side, the whole room. The wall shows a **sample** record (two chapters, four garden runs).
+3. `3-build.jpg`: an armchair held over the floor, a sofa that does not fit and says why, new walls and floor, the room after.
+4. `4-street.jpg`: the street, the cafe, the barber, the gym.
+5. `5-nexus.jpg`: the same buildings and a home on Nexus's stage (the stage alone, not the whole editor page).
+
+**To try it:** the feel panel, group "City · homes": `homes.on`, `homes.build`, `homes.city`, `homes.nexus` to 1, then open the city again. (`next dev` cannot
+show the city, see Traps; on this lane it was run with city-c2's rig, as `scripts/probes/homes-cities/play.mjs` says.)
+**The question:** turn them on for everyone? They stay 0 until the owner says so.
+
+**The film found a fault, fixed:** at the hoop, the card covered the ring on an upright phone. Standing still there now brings the camera behind your
+shoulder, with the ring under the card; it lets go when you walk. New feel numbers, all [TUNE]: `HOOP_CAM` in `lib/homes/hoopShot.ts`.
+
+**Test changed, and why:** `scripts/city-budget-tests.ts` looked for the exact words `reserve: cityPeopleReserve`. The street's people now count toward a phone's
+six too, so that line has a second part. The check now asks for both parts. (It was red on `6277ec73`: the full scripts suite had not finished when that was pushed.)
+
+**Cost with `homes.on` and `homes.city` at 1** (phone size, draws / active meshes, worst of eight directions; the row is 76 / 56):
+
+| place | all 0 | home and street on |
+|---|---|---|
+| the street before the gate | 42 / 22 | 46 / 26 |
+| the gate | 44 / 23 | 46 / 26 |
+| the yard | 42 / 22 | 45 / 25 |
+| the Stormside stop | 42 / 19 | 48 / 25 |
+| the courts | 44 / 20 | 48 / 27 |
+| the building street, three places | 44 / 24 | 49 / 29 |
+
+**Not built:** saving a home to the account. Only its question and draft sentence exist (plan, section 12); `homes.account` does nothing yet.
+
 ## 2026-12-28, night (slice 8): the same buildings in Nexus
 
 **What a creator notices with `homes.nexus` at 1** (it ships 0: the shelf is exactly today's; an older project reads and exports as before either way): a Buildings shelf with

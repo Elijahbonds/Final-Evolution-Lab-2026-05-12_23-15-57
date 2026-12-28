@@ -27,3 +27,12 @@ export function ballAt(from: P3, rim: P3, end: ShotEnd, t: number): P3 | null {
   return [hit[0] + ux * back * 2.1 * s, Math.max(0.12, hit[1] + 2.2 * s - 4.9 * s * s), hit[2] + uz * back * 2.1 * s];
 }
 export const RIM_Y = RIM_HEIGHT_M;
+
+/** The shooting camera: behind your shoulder, with the ring under the card and over your head. It comes in once you stand still, and lets
+ *  go when you walk. back/up/side from you (m), aim = the height looked at under the ring, still = how long you stand (s). [TUNE] */
+export const HOOP_CAM = { back: 4.4, up: 2.7, side: 0.75, aim: 3.35, still: 0.3, ease: 4.5 } as const;
+/** Where that camera stands and what it looks at. `tall` is a phone held upright, where the card covers the top of the picture. */
+export function hoopCam(p: P3, rim: P3, tall: boolean): { pos: P3; look: P3 } {
+  const dx = rim[0] - p[0], dz = rim[2] - p[2], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, C = HOOP_CAM;
+  return { pos: [p[0] - ux * C.back + uz * C.side, p[1] + C.up, p[2] - uz * C.back - ux * C.side], look: [rim[0], tall ? C.aim : C.aim - 0.85, rim[2]] };
+}

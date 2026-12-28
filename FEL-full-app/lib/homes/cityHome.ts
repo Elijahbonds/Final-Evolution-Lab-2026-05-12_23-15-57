@@ -27,7 +27,7 @@ import { homeTemplate } from './templates';
 import { BuildTool, type Place } from './tool';
 import { homeUi, type HomeAsk, type HomeUiState } from './ui';
 import { trophiesOf, type Trophy } from './trophies';
-import { RIM_Y, SHOT, ballAt, barAt, shotEnd, type ShotEnd } from './hoopShot';
+import { HOOP_CAM, RIM_Y, SHOT, ballAt, barAt, hoopCam, shotEnd, type ShotEnd } from './hoopShot';
 import { SoundKit } from '@/lib/babylon/audio/SoundKit';
 import type { Kit } from './kitFile';
 import { CITY_RING_R } from '@/lib/adventure/city/cityLayout';
@@ -252,10 +252,25 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   // ── the hoop in the yard ──
   const shots: { made: number; taken: number; row: number; last: ShotEnd | null } = { made: 0, taken: 0, row: 0, last: null };
   let fly: { from: [number, number, number]; rim: [number, number, number]; end: ShotEnd; t: number; rang: boolean } | null = null, clock = 0, ball: Mesh | null = null, ballMat: StandardMaterial | null = null;
+  const ringOf = (i: { at: readonly number[]; t: 0 | 1 | 2 | 3 }): [number, number] => { const [ox, oz] = turnXZ(0, SHOT.rimAhead, i.t); return toWorld(i.at[0] + ox, i.at[2] + oz); };
+  /** Standing at the hoop, the camera steps back so you see the ring you shoot at (the play camera has you in front of it, and the card on top). */
+  let still = 0, camIn = 0, wasX = 0, wasZ = 0;
+  const watch = (dt: number): void => {
+    const p = o.player.pos, moved = Math.hypot(p.x - wasX, p.z - wasZ) > 0.35 * dt; wasX = p.x; wasZ = p.z;
+    const i = useHere === 'hoop' && !tool ? home().items.find((q) => q.id === usedItemOf(near?.id)) : undefined, cam = o.scene.activeCamera as (Camera & { setTarget?(v: Vector3): void; getTarget?(): Vector3 }) | null;
+    still = i && !moved ? still + dt : 0;
+    if (!i || !cam?.setTarget) { camIn = 0; return; }
+    camIn += ((still > HOOP_CAM.still || fly ? 1 : 0) - camIn) * (1 - Math.exp(-dt * HOOP_CAM.ease));
+    if (camIn < 0.01) return;
+    const [rx, rz] = ringOf(i), c = hoopCam([p.x, p.y, p.z], [rx, RIM_Y, rz], o.scene.getEngine().getAspectRatio(cam) < 1), D = Math.hypot(c.look[0] - c.pos[0], c.look[1] - c.pos[1], c.look[2] - c.pos[2]);
+    // the play camera wrote its own turn this frame: look from there toward ours
+    const from = cam.position.add(cam.getDirection(Vector3.Forward()).scale(D));
+    Vector3.LerpToRef(cam.position, new Vector3(...c.pos), camIn, cam.position); cam.setTarget(Vector3.Lerp(from, new Vector3(...c.look), camIn));
+  };
   const shoot = (): void => {
     const i = useHere === 'hoop' ? home().items.find((q) => q.id === usedItemOf(near?.id)) : undefined;
     if (!i || fly || tool) return;
-    const [ox, oz] = turnXZ(0, SHOT.rimAhead, i.t), [rx, rz] = toWorld(i.at[0] + ox, i.at[2] + oz), p = o.player.pos, y = Math.atan2(rx - p.x, rz - p.z);
+    const [rx, rz] = ringOf(i), p = o.player.pos, y = Math.atan2(rx - p.x, rz - p.z);
     o.player.facingYaw = y;
     if (!ball) { ball = MeshBuilder.CreateSphere('venue_props_home_ball', { diameter: 0.24, segments: phone ? 8 : 14 }, o.scene); ballMat = new StandardMaterial('home_ball_mat', o.scene); ballMat.diffuseColor = Color3.FromHexString('#D9692E'); ballMat.emissiveColor = new Color3(0.2, 0.08, 0.03); ballMat.specularColor = Color3.Black(); ball.material = ballMat; ball.isPickable = false; }
     fly = { from: [p.x + Math.sin(y) * 0.3, p.y + 2.05, p.z + Math.cos(y) * 0.3], rim: [rx, RIM_Y, rz], end: shotEnd(barAt(clock)), t: 0, rang: false };
@@ -295,7 +310,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
           if (storeIn > 0 && (storeIn -= dt) <= 0) commit();
         }
       }
-      court(dt);
+      court(dt); watch(dt);
       if (dirty && shown) drawYard();
       if (inside && dirtyIn) { if (!room && kit) { inn ??= homeSkin(o.scene, phone, true); room = homeView(o.scene, kit, inn, phone, 'home_in'); } drawRoom(); }
       if (tool && held && marker && kit) {

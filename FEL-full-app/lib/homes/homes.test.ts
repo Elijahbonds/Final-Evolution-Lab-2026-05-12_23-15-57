@@ -14,13 +14,24 @@ import { buildHome } from './build';
 import { TROPHY_SLOTS, trophiesOf } from './trophies';
 import { USES } from './uses';
 import { KIT_COST } from './kitCost';
-import { RIM_Y, SHOT, ballAt, barAt, shotEnd } from './hoopShot';
+import { RIM_Y, SHOT, ballAt, barAt, hoopCam, shotEnd } from './hoopShot';
 import { cityPageOpen } from '@/lib/adventure/city/cityClosedRooms';
 
 const file = (n: string) => { const b = readFileSync(join(process.cwd(), 'public/models/homes', n)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
 const phone = new Map([...readKit(file('kit-phone.glb')), ...readKit(file('city-phone.glb'))]), desk = new Map([...readKit(file('kit.glb')), ...readKit(file('city.glb'))]);
 const thing = (d: BuildDoc, k: string): BuildItem => d.items.find((i) => i.k === k)!;
 const memory = () => { const m = new Map<string, string>(); return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); } }; };
+
+describe('the shooting camera', () => {
+  // how far above the middle of the picture a point sits (tan of the angle), from a camera looking level enough to treat its tilt as an angle
+  const rise = (c: ReturnType<typeof hoopCam>, p: [number, number, number]): number => { const el = (q: [number, number, number]) => Math.atan2(q[1] - c.pos[1], Math.hypot(q[0] - c.pos[0], q[2] - c.pos[2])); return el(p) - el(c.look); };
+  it('has the ring near the middle and you under it, from anywhere on the pad, both ways up', () => {
+    const rim: [number, number, number] = [0, RIM_Y, 0];
+    for (const tall of [true, false]) for (const p of [[0, 0, -4.3], [2.2, 0, -4.3], [-2.2, 0, -5], [0, 0, -2.2]] as Array<[number, number, number]>) {
+      const c = hoopCam(p, rim, tall); expect(Math.abs(rise(c, rim))).toBeLessThan(0.12); expect(rise(c, [p[0], 1.8, p[2]])).toBeLessThan(-0.1); expect(Math.hypot(c.pos[0], c.pos[2])).toBeGreaterThan(Math.hypot(p[0], p[2]) + 3);
+    }
+  });
+});
 
 describe('a saved home', () => {
   it('reads back exactly as it was written, every template', () => {
