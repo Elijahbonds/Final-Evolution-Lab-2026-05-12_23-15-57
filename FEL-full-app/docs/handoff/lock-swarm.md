@@ -1,0 +1,156 @@
+# Hand-off: lane lock-swarm (2026-12-28)
+
+The owner: "Better lock on mechanics", "Better swarm of enemies mechanics". Adventure first (yard, story), then The Hundred. Branch
+`lane/lock-swarm`, port 4006, cut from finish-release at `40b994c0b`. Rules: CLAUDE.md, `docs/AGENT-OPERATING-RULES.md`, `docs/LANES.md`,
+`docs/OWNER-DECISIONS.md`.
+
+## The task as the coordinator gave it (short)
+1. Measure with scripted fights of 1, 3, 8 and the largest wave. 2. Make lock-on and crowds better. 3. Reuse phase 3 combat's switches and the
+waves' code, say which to turn on; difficulty about as today unless flagged, bot fights before and after for all tiers; no allocation per frame;
+phone frame time never worse than today at the largest wave. The chapter bosses keep their patterns; monster models are monster-bar's.
+Repairs ship on with a test that fails without them. New behaviour sits behind knobs at 0 until the owner has seen a film, today beside new.
+Hand in small green pieces with films from the game camera and a top-down plot of where the crowd stands over time (dataviz skill first).
+
+## Findings, measured headless on the real host and the real camera director
+| What | Today | After the repairs (on) | With the new knobs |
+|---|---|---|---|
+| Fresh lock takes the enemy the stick is pushed at (60 crowds of 8) | 18% | 18% | 100% |
+| Real enemy at 9 m before a harmless light at 5 m | 0% | 100% | 100% |
+| Knock-out: lock on the next enemy | never | never | 0.20 s |
+| Behind a wall: lost / taken back | 1.8 s / never | same | 1.8 s / at about 3 s when seen |
+| Stick held right 4 s on an enemy at 4.0 m | runs off to 21.7 m | 5.0 m, 304 degrees round | same |
+| View swing on a flick, mean (worst) | 46 (65) degrees | same | 18 mean |
+| Fastest view turn | up to 19-21 rad/s | same | 3.5-5.5 rad/s |
+| Player and target both in the picture, wide / upright | 78-82% / 50-69% | same | 98-100%; 0% in one scene: player's back to a wall, enemy 22 m away |
+| Jump sideways: facing off the target | 38-39 degrees | same | 0 |
+| Keyboard switches target | no way to | Z / X | Z / X |
+| Enemies inside each other, 8 / 10 / 20 of them (12-bar fights) | 24-39 / 66-73 / 98% | 3 / 4 / 15% | same |
+| Hits nobody could have seen, 8 and 10 | 5-13% | same | 2-5% (combat.swarm alone, 10 seeds) |
+| Bars lost per 100 dealt, 8 (bots new/steady/good) | 1.64/1.76/1.24 | same | swarm alone 1.76/1.26/1.45; all knobs 1.18/1.05/0.74 |
+| the same, 10 | 2.24/2.12/1.58 | same | swarm alone 1.96/1.41/1.41; all knobs 1.42/1.50/1.10 |
+
+FLAG: with every knob on the crowd is easier than today (see the last two rows). It must be rebalanced or the owner told.
+Bots never win against 8 or more, today or new, with or without the partner; 1 and 3 they win with the partner. The Adventure has no difficulty
+tiers; the hook is `swarm.tier` (nothing sets it).
+
+The Hundred (`HordeTurns.test.ts`: the rules in a small simulation, NOT the running mode), knob 0 > 1, waves 1 / 5 / 9: bodies within 1.8 m of the
+hero 8/12/12 > 4/6/10; wind-ups starting within 0.1 s of another 14/90/92 > 0; clean hits on a hero who only stands there, 40 s, 37/30/55 > 37/49/52.
+FLAG: at wave 5 that is more, because today the pack strikes in step and most of it is wasted in the hurt window.
+
+Simulation cost (`cost.ts`, one run each, on a machine under heavy load, so weak): 10 enemies p50 / p95 ms and kB a step: before the lane
+0.036 / 0.117 / 20.9, repairs 0.039 / 0.132 / 20.5, all knobs 0.084 / 0.280 / 31.1. 20 enemies: before 0.090 / 0.312 / 32.9, repairs
+0.067 / 0.235 / 33.3, all knobs COST20. FLAG: all knobs about double the sim step at 10 and allocate about 10 kB more a step: breaks "no
+allocation per frame" until found. Suspects: `tendAim` / `lockCandidates` in `combat/index.ts` (askOf objects), then `SwarmDirector.step`.
+Phone frame time in the browser has not been measured at all.
+
+## Done
+- Repairs, on, with tests: stick circles a locked enemy (`adventure/host/stickBasis.ts`); harmless lights last (`LOCK.harmlessM` 0 > 10);
+  Z / X on the keyboard; bodies keep apart (`roomPush` in `combat/swarm.ts`); a story enemy never appears within 4.5 m of the player
+  (`world/story/spawnSpot.ts`); a horde fighter never within 3.5 m; the horde's attacker count builds no array.
+- Seven knobs, all 0, group "Combat · lock and crowds": `combat.lockAim`, `lockCam`, `lockFeet`, `swarm`, `swarmRoles`, `edgeWarn`, `hordeTurns`.
+  What each does: `docs/FEEL-PANEL.md`. Tuned numbers: `combat/swarmTuning.ts`, `combat/tuning.ts` LOCK, `host/lockCam.ts` LOCK_CAM,
+  `movement/lockFeet.ts` LOCK_FEET (side pace 6 > 4.5 m/s, back 6 > 3.9), `core/HordeTurns.ts`.
+- The film rig is written and both pages bundle; it has NEVER RUN (it waited for a drawing slot), so expect faults in `film.mts` / `page.js`.
+
+## Half done or not started, in order
+1. Read CI on the branch tip and fix what it finds. The full suites have not passed yet (first push failed type-check on 3 lines, fixed since).
+2. Run the film (below), look hard at it, fix what looks wrong. Edge arrow, call mark, leader mark and soft ring have never been SEEN.
+3. Top-down plot from the film's `film.json` rows (me, foes, phase per frame), or from `fight(..., {track})` in `rig.ts`.
+4. Find the allocation and the doubled step (above), then `JOB=time` for the phone's frame time at 20, against the budget rows.
+5. Rebalance with all knobs on; bot fights before and after, with and without the partner; tests for tiers if a mode sets `swarm.tier`.
+6. The Hundred in the running mode: film, body view, fair arrows; check a stunned or grabbed fighter gives its turn back (`goIn` is only
+   cleared when its strike ends, it is made to wait, or it is removed, so a fighter hit out of its wind-up keeps its place).
+7. Not built: big monsters lockable at more than one spot (bosses' weak points already are); a smaller reticle; a wall-hugging camera case.
+8. Say which existing switches to turn on: `combat.feel`, `combat.lockHud`, `combat.bars`, `combat.koBurst` and the waves' code were on the list
+   to judge, not judged yet. `lane/land-waves` edits combat/index.ts, view.ts, movement/index.ts: merge finish-release when it lands.
+
+## Decisions and rules from the coordinator
+Files: this lane owns `adventure/combat/{lock,lockHud}.ts`, the lock camera, monsters' turn-taking, spacing, spawning, horde modes. Shared:
+`adventure/combat/{index,tuning,view}.ts` (short marked edits). Other lanes' files only by small lines marked `lane/lock-swarm`. Push this branch only; no PR,
+main, deploy, dependency or schema. Big suites run on GitHub by pushing. No other commercial game named anywhere. Merge, never rebase.
+
+## Files touched outside the lane, and why
+- `modes/AdventureMode.ts` (open-fire): stick basis, Z / X, the lock camera round the director in both syncs, two sound lines.
+- `adventure/host/inputMap.ts` (open-fire): `lockKey` and the controls sheet's line.
+- `adventure/movement/{index,view}.ts`: locked pace, facing, footwork, hips. `adventure/audio/storySfx.ts`: `swarm()` sounds.
+- `adventure/combat/{index,view,tuning}.ts`, `combat/monsters/brain.ts`, `world/story/runtime.ts`, `modes/KarateEndlessMode.ts`, `lib/feel-panel/knobs.ts` (+ test).
+
+## Run the probes (from FEL-full-app)
+- `npx tsx scripts/probes/lock-swarm/lock.ts [knob=1 ...]` and `.../fights.ts [knob=1 ...] [seeds=] [pool=12] [partner=0|1] [only=8,10]`;
+  `N="8 10" S=10 bash scripts/probes/lock-swarm/try.sh combat.swarm=1`; `node --expose-gc --import tsx scripts/probes/lock-swarm/cost.ts n=20 [knob=1 ...]`.
+- Film. "Today" needs a tree from before the lane: `git archive 40b994c0b lib app components messages hooks data types server config content
+  tsconfig.json package.json tailwind.config.ts | tar -x -C <base>` (from FEL-full-app; leave out a name that does not exist, git refuses the whole
+  list otherwise), link `node_modules` into it, copy this lane's `scripts/probes/lock-swarm/entry.tsx` to the same place there. Then
+  `JOB=bundle APPDIR=<base> SITE=<siteA> npx tsx scripts/probes/lock-swarm/film.mts`, the same with this tree and `<siteB>`, then
+  `JOB=film OUT=<dir> SIDES='today=<siteA>={};new=<siteB>={"combat.lockAim":1,...}' PUBLIC=<a full checkout's FEL-full-app> npx tsx .../film.mts`
+  (TAKES circle,pick,behind,crowd; W= H= for the upright phone; TAG= names a second pass). `JOB=time` is the frame time.
+  `PUBLIC` defaults to a path on the old machine: on a full checkout give it this app. The second site uses port 4106.
+
+## Traps met
+- `feel()` must be called with the literal id or the knob test says the knob is never read; every `feelNum` reader needs a registered row.
+- Health multipliers on the player do nothing: stats recompute the maximum; the rig tops the bar up and counts what was lost instead.
+- `karate_idle_stance` is only an alias of `guard`; `REAL_CLIPS` holds the real names.
+- The simulation's `inPicture` agrees with the real camera on 253 of 254 wind-ups, so off-screen numbers can be trusted.
+- One or two enemies must fight exactly as before with `combat.swarm` on (assumption: a crowd starts at three); a test holds it.
+- A soft lock also steers the partner (`partner/brain.ts` reads `player.lock`) and homing.
+
+## Questions open
+- For the owner, after a film: which of the seven to turn on; is a somewhat easier crowd wanted?
+- For fight-moves / anim-wiring: no authored fast side run (4-5 m/s, left and right), no fast back run, no upper-body twist that keeps the chest on
+  the enemy while the hips turn. `lockFeet` uses the karate shuffles and a turned jog for now.
+
+## The tables as measured before the lane
+```
+pick: the enemy the stick is pushed at (60 crowds of 8)                    18%
+pick: with no push, one that is on the screen                              100%
+pick: the one winding up beside you, not its idle neighbour                100%
+pick: a real enemy at 9 m rather than a harmless light at 5 m              0%
+switch: a flick goes to the next one on that side of the screen            97% of 77
+switch: how far the view swings, degrees (mean / worst)                    46 / 65
+defeated: seconds until the lock is on the next enemy                      never (the lock is dropped)
+defeated: fastest view turn after it, rad/s; camera rigs used              3.6; lock > follow
+behind a wall: lost after / taken back when it is seen again               1.8 s / never by itself
+circling: stick held right 4 s: distance to the target, start > end, m     4.0 > 21.7; went round 99 deg; facing off by 0 deg; locked true
+circling: stick held left and forward 4 s: distance to the target, start > end, m 4.0 > 21.0; went round 106 deg; facing off by 0 deg; locked true
+circling: stick held back 4 s: distance to the target, start > end, m      4.0 > 26.8; went round 16 deg; facing off by 10 deg; locked false
+jump sideways while locked: facing off the target by                       39 deg
+camera (wide 16:9): player and target both in the picture                  78% (target 97%); frames with the eye in a wall 22
+camera (phone upright 9:19): player and target both in the picture         50% (target 62%); frames with the eye in a wall 22
+view: R stick held at 60% for 1.2 s while locked turns the view by         106 deg
+
+knobs: none (as shipped) · 6 fights a row · partner false · health x12 (hp lost is in whole normal bars)
+foes bot     won   sec  hp lost hits unseen surprise | at once max avg | inside idle longest still arc  line | lock both target maxturn rad/s jerk against | s to relock | 2+ hit
+  1  new     100%   17.3  135%    5.7    0%    0%   |      1   0.45 |    0%    4%    1.0    0%    0% |  100%  100%  100%   2.95  0.045    0% |   0.00 |    0.0
+  1  steady  100%   14.2   73%    3.2    0%    0%   |      1   0.41 |    0%    3%    0.9    0%    0% |  100%  100%  100%   2.73  0.039    0% |   0.00 |    0.0
+  1  good    100%   11.2   49%    2.0    0%    0%   |      1   0.37 |    0%    2%    0.9    0%    0% |  100%  100%  100%   2.59  0.031    0% |   0.00 |    0.0
+  3  new     100%   10.6   15%    2.8    0%    0%   |      3   0.37 |    4%    0%    0.4   23%    1% |  100%  100%  100%  16.65  0.081    0% |   0.02 |    0.3
+  3  steady  100%   12.1   12%    2.0    0%    0%   |      2   0.30 |    1%    0%    0.4   23%    1% |  100%  100%  100%  15.10  0.074    0% |   0.02 |    0.2
+  3  good    100%    9.4    8%    1.3    0%    0%   |      2   0.28 |    0%    0%    0.4   21%    6% |   99%  100%  100%   9.25  0.070    0% |   0.02 |    0.3
+  8  new       0%   90.0  766%   66.3    7%    7%   |      3   1.15 |   39%    7%    2.8   41%    4% |  100%  100%  100%  14.39  0.056    0% |   0.03 |    1.3
+  8  steady    0%   90.0  633%   55.0    7%    7%   |      3   1.09 |   26%    5%    2.3   41%    3% |  100%  100%  100%  12.65  0.075    0% |   0.03 |    2.2
+  8  good     17%   88.9  519%   42.5    9%    9%   |      3   0.99 |   24%    5%    2.5   40%    5% |  100%  100%  100%  16.96  0.072    0% |   0.03 |    1.8
+ 10  new       0%   85.4 1125%   80.2   11%   11%   |      3   1.60 |   73%    8%    3.6   47%    2% |  100%  100%  100%  18.81  0.061    0% |   0.02 |    2.2
+ 10  steady    0%   90.0 1014%   71.7   11%   11%   |      3   1.55 |   66%    8%    4.1   48%    1% |  100%  100%  100%  12.02  0.061    0% |   0.02 |    2.2
+ 10  good      0%   90.0  894%   62.2   11%   11%   |      3   1.52 |   66%    7%    3.6   47%    2% |  100%  100%  100%  11.67  0.079    0% |   0.01 |    2.2
+ 20  new       0%   90.0 1005%   91.3   14%   14%   |      3   1.72 |   98%   19%    7.7   58%    0% |  100%  100%  100%  15.90  0.057    0% |   0.01 |    2.8
+ 20  steady    0%   89.4  930%   77.3   12%   12%   |      3   1.69 |   99%   17%    7.6   57%    0% |  100%  100%  100%  10.35  0.068    0% |   0.01 |    2.7
+ 20  good      0%   90.0  880%   74.7   15%   15%   |      3   1.67 |   83%   17%    6.8   57%    0% |  100%  100%  100%  13.63  0.067    0% |   0.01 |    5.0
+
+knobs: none (as shipped) · 8 fights a row · partner true
+foes bot     won   sec  hp lost hits unseen surprise | at once max avg | inside idle longest still arc  line | lock both target maxturn rad/s jerk against | s to relock | 2+ hit
+  1  new     100%    7.6   26%    1.4    0%    0%   |      1   0.29 |    0%    1%    0.8    0%    0% |  100%  100%  100%   2.51  0.047    0% |   0.00 |    0.0
+  1  steady  100%    6.3   10%    0.5    0%    0%   |      1   0.24 |    0%    0%    0.4    0%    0% |  100%  100%  100%   2.57  0.045    0% |   0.00 |    0.0
+  1  good    100%    6.8   20%    1.0    0%    0%   |      1   0.27 |    0%    0%    0.6    0%    0% |  100%  100%  100%   2.79  0.051    0% |   0.00 |    0.0
+  3  new     100%    5.8    4%    0.5    0%    0%   |      2   0.15 |    2%    0%    0.3   24%    4% |   99%   99%   99%  19.17  0.173    1% |   0.02 |    0.3
+  3  steady  100%    5.4    0%    0.0    0%    0%   |      2   0.14 |    1%    0%    0.3   24%    4% |   99%   99%   99%  20.87  0.217    0% |   0.03 |    0.3
+  3  good    100%    5.2    2%    0.3    0%    0%   |      2   0.12 |    1%    0%    0.3   24%    4% |   99%  100%  100%  14.50  0.214    0% |   0.03 |    0.1
+  8  new       0%   15.3  107%   10.0    9%    9%   |      4   1.47 |   52%    3%    1.2   46%    2% |  100%  100%  100%  11.92  0.109    0% |   0.02 |    0.4
+  8  steady    0%   11.9  105%    9.0    6%    6%   |      5   1.55 |   59%    3%    1.5   48%    2% |  100%  100%  100%  15.70  0.096    0% |   0.03 |    0.3
+  8  good      0%   11.8  106%    9.5    8%    8%   |      4   1.54 |   46%    3%    1.3   44%    4% |   99%  100%  100%   9.34  0.087    0% |   0.04 |    0.9
+ 10  new       0%   12.1  104%    8.5    3%    3%   |      5   1.75 |   73%    4%    1.7   51%    1% |  100%  100%  100%  10.33  0.066    0% |   0.03 |    0.1
+ 10  steady    0%   14.3  106%    8.6    7%    7%   |      5   1.74 |   72%    4%    1.6   52%    0% |  100%  100%  100%  16.44  0.066    0% |   0.02 |    0.0
+ 10  good      0%   12.9  105%    7.9    3%    3%   |      4   1.71 |   80%    4%    1.4   48%    3% |   99%  100%  100%  11.91  0.083    0% |   0.05 |    0.3
+ 20  new       0%   11.4  106%   10.0    5%    5%   |      6   2.08 |   98%    9%    3.3   60%    0% |  100%  100%  100%  12.72  0.094    0% |   0.02 |    0.4
+ 20  steady    0%   10.6  104%    8.0   11%   11%   |      6   1.98 |   99%    8%    2.4   59%    0% |  100%  100%  100%   9.38  0.076    0% |   0.02 |    0.5
+ 20  good      0%   11.8  108%    9.8    8%    8%   |      5   2.01 |   99%    9%    3.3   62%    0% |  100%  100%  100%  14.13  0.077    0% |   0.02 |    0.5
+```

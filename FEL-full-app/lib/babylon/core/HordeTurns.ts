@@ -8,7 +8,7 @@
 import { feel } from '@/lib/feel-panel/feel';
 
 export const HORDE_TURNS_ON = 0;
-export const hordeTurnsOn = (): boolean => feel('combat.hordeTurns') >= 1;
+export const hordeTurnsOn = (): boolean => feel('combat.hordeTurns', HORDE_TURNS_ON) >= 1;
 
 /** [TUNE] ringM: where the waiting ones stand (by their number, in turn). backMps: how fast they step out. startGapSec: between two wind-ups. spare: how many may be stepping in beyond the free slots.
  *  unseenSec: how long the arrow burns before one behind the camera may start. holdSec / holdMaxSec: the shortest and longest wait. */
