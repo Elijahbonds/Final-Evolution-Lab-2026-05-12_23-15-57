@@ -369,7 +369,7 @@ export const CoastZoneMode: ModeDefinition = {
     }
     publishQuests(S, null);
     if (changeField) S.change = mountCoastChange(scene, host, {
-      field: changeField, ground: view.ground, juice: ctx.juice, animals: () => S.herd?.states ?? [],
+      field: changeField, ground: view.ground, dressing: view.dressing, juice: ctx.juice, animals: () => S.herd?.states ?? [],
       extraProps: feel('coast.richGround', COAST_RICH_GROUND) >= 0.5 ? richProps() : [],
     });
     host.setInputSource(host.playerId, (out) => {
@@ -462,7 +462,7 @@ export const CoastZoneMode: ModeDefinition = {
     ctx.camDirector.update(TMP_SUBJECT, TMP_VEL, null);
     if (S.cam) {
       S.cam.sec += dt;
-      if (S.cam.sec >= CAM_BOXES_EVERY) { S.cam.sec = 0; S.cam.all = coastCamBoxes(ctx.scene, S.cam.town); }
+      if (S.cam.sec >= CAM_BOXES_EVERY) { S.cam.sec = 0; S.cam.all = coastCamBoxes(ctx.scene, S.cam.town); if (S.change) S.cam.all.push(...S.change.camBoxes()); }
       if (keepEyeClear(ctx.camera, me.pos, boxesNear(S.cam.all, me.pos.x, me.pos.z, CAM_BOXES_NEAR, S.cam.near))) S.cam.pulls++;
     }
     if (S.sound) { ctx.camDirector.forwardFlatToRef(TMP_FWD); S.sound.update(dt, { x: me.pos.x, z: me.pos.z, speed: Math.hypot(me.vel.x, me.vel.z), grounded: me.grounded }, Math.atan2(TMP_FWD.x, TMP_FWD.z)); }

@@ -1,5 +1,18 @@
 # Hand-off: world-change
 
+## 2026-12-28, later: things break, burn and grow back (switch `world.breaks`, 0 = off; needs `world.change`)
+
+**What a player notices.** A slam shatters rocks and crates; fire or a slam fells a palm, away from you; fire burns a bush, passes to the
+next one close by, and it grows back after five minutes. Crates (three piles on the beach, one on Palm Key) give back 25 energy. An old
+ring of stones with a roof stands on Palm Key: you cannot walk or hop in, one slam brings it down, and inside flowers open and your
+energy is full. Wood and stone stay broken until you leave and come back. Film: sheet 5.
+
+**Cost with the switch on:** two more draws (crates, ring). The props keep their own draws; broken ones are the same models, small or tipped.
+**New numbers, first cuts:** bush gone 300 s, burning 1.6 s, passes on within 5 m; a palm falls in 0.9 s; a slam reaches 2.6 m, a bolt 0.7 m.
+**Found on the way:** a hop at any wall lands you on top of it (the fault `lane/travel` measured), so the ring has a roof; tall walls left
+the camera no room, so all of it comes down at once. The camera's clear view now knows the ring, the crates and raised walls.
+**Not checked:** a phone film of this part; burning bushes on film (tested headless only).
+
 ## 2026-12-28, evening: the Coast answers to magic (switch `world.change`, 0 = off)
 
 **What a player notices with the switch on.** On the Coast you have four spells and a slam. Freeze: a path of ice runs out from your feet over
@@ -38,7 +51,7 @@ because of the moored boat; a cast at a run, early, threw a bolt in place of the
 of one party; `lane/open-fire` merged with this (it edits the same lines of `CoastZoneMode.ts`; our view of the bolts steps aside when theirs
 is there); the body has no cast or slam clip until `lane/fight-moves` lands.
 
-**Next:** things that break and burn (slice 4), then the grey land coming back (slice 5), then saving (slice 3).
+**Next:** see the newest entry above.
 
 ---
 Older notes, 19:25Z the same day:

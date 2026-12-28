@@ -46,6 +46,10 @@ type Act = { drive?: [number, number] | null; press?: number | 'slam'; jump?: bo
 const SCRIPT: Record<string, { start: [number, number][]; sec: number; at: [number, Act][]; auto?: 'ice' | 'ramp' }> = {
   // off the dock onto the beach, slam, run through the bowl and back, then fire from the air
   slam: { start: [[92, 30], [90, 44]], sec: 8, at: [[0.3, { press: 'slam' }], [1.5, { drive: [90, 56] }], [2.4, { drive: [90, 36] }], [3.8, { drive: null }], [4.0, { jump: true }], [4.15, { press: 2 }], [5.6, { press: 3 }], [7, { drive: [90, 50] }]] },
+  // the crates and the rocks by the shore, then the palms of the dune line
+  breaks: { start: [[92, 30], [92.4, 41]], sec: 11, at: [[0.4, { press: 'slam' }], [2.6, { drive: [100, 50] }], [3.6, { drive: [113, 50] }], [4.6, { drive: null }], [4.8, { press: 2 }], [7.4, { drive: [106, 56] }], [8.4, { drive: null }]] },
+  // the old ring of stones on Palm Key: slam it open, walk in
+  ring: { start: [[90, 24], [94, 10], [82, -34], [70, -36], [-16, -36], [-40, -31], [-47.2, -29.3]], sec: 9, at: [[0.4, { press: 'slam' }], [2.4, { drive: [-54, -28] }], [4.6, { drive: null }], [6.4, { drive: [-60, -18] }]] },
   ice: { start: [[43.5, 24]], sec: 13, at: [[0.2, { drive: [36, 18.2] }], [0.4, { drive: null }], [0.6, { press: 0 }], [1.4, { drive: [-30, -34] }]], auto: 'ice' },
   ramp: { start: [[92, 30], [90, 40]], sec: 9, at: [[0.2, { drive: [90, 75] }], [1.0, { press: 1 }], [4.2, { drive: null }], [5.2, { press: 1 }], [6.6, { jump: true }], [6.8, { press: 1 }]], auto: 'ramp' },
 };
@@ -67,7 +71,7 @@ async function film(name: string): Promise<void> {
   const step = async (n: number, ms: number, draw = false) => page.evaluate(`(() => { window.__draw = ${draw}; for (let k = 0; k < ${n}; k++) window.__vc.step(${ms}); })()`);
   const drive = (p: [number, number] | null) => page.evaluate(`window.__COAST__.drive(${p ? `{x:${p[0]},z:${p[1]}}` : 'null'})`);
   const read = () => page.evaluate(STATE) as Promise<Stat>;
-  for (const p of S.start) { await drive(p); for (let k = 0; k < 60; k++) { await step(3, 50, k % 10 === 0); const s = await read(); if (Math.hypot(s.x - p[0], s.z - p[1]) < 1.2) break; } }
+  for (const p of S.start) { await drive(p); for (let k = 0; k < 160; k++) { await step(3, 50, k % 20 === 0); const s = await read(); if (Math.hypot(s.x - p[0], s.z - p[1]) < 1.2) break; } }
   await drive(null); await step(16, 50); console.log(name, 'filming');
   const log: (Stat & { t: number })[] = [], todo = [...S.at]; let jumped = -9, iced = 0, up = 0;
   for (let k = 0; k < S.sec * FPS; k++) {

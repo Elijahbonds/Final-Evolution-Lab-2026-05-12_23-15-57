@@ -35,6 +35,8 @@ export interface ChangePlace {
   deckAt(x: number, z: number): boolean;
   /** The nearest thing that stands on the land and would hang in the air over a hole (a palm, a rock), metres; Infinity = none near. */
   propDist(x: number, z: number): number;
+  /** Would a bolt here run into something that stands (world.breaks)? */
+  stops?(x: number, y: number, z: number): boolean;
   /** Does anyone who is not of the party stand within `r` (townsfolk, animals)? Stone never comes up under them. */
   someoneAt(x: number, z: number, r: number): boolean;
 }
@@ -107,6 +109,8 @@ export interface CasterOptions {
   /** What shape a spell id has (magic.spells). */
   shapeOf: (spellId: string) => string | undefined;
   onEvent?: (e: ChangeEvent) => void;
+  /** A blow lands here, before the ground answers: what stands there may break (breaks.ts). True = something did. */
+  strike?: (src: Source, x: number, z: number, force: number) => boolean;
 }
 
 interface Seen { live: boolean; life: number; x: number; y: number; z: number; el: Source; force: number; mine: boolean }
@@ -158,8 +162,10 @@ export class ChangeCaster {
   touch(src: Source, x: number, z: number, force: number, crater: { r: number; h: number } = CRATER.bolt): void {
     const { place, field } = this.o, soft = place.cls === 'soft';
     if (place.cls === 'still') return;
+    const broke = !!this.o.strike?.(src, x, z, force);
     const y = this.topAt(x, z), deck = place.deckAt(x, z);
     const ops = deck ? [] : resultOf(src, place.materialAt(x, z), place.cls, force);
+    if (broke && src === 'earth') ops.length = 0;
     let last: Stamp | null = null;
     const done: Op[] = [];
     for (const op of ops) {
@@ -243,7 +249,7 @@ export class ChangeCaster {
       }
       const g = this.topAt(b.x, b.z);
       w.live = true; w.life = b.lifeSec; w.x = b.x; w.y = b.y; w.z = b.z;
-      if (b.y <= g + 0.05 || field.stoneOver(b.x, b.y, b.z)) {
+      if (b.y <= g + 0.05 || field.stoneOver(b.x, b.y, b.z) || (w.mine && place.stops?.(b.x, b.y, b.z))) {
         b.active = false; w.live = false;
         if (w.mine) this.landed(w);
       }

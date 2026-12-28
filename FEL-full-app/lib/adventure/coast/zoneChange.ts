@@ -36,13 +36,13 @@ const CELL = 8;
 const keyOf = (x: number, z: number): string => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
 
 /** `extra`: more standing props (coast.richGround). `animals`: where the herd stands now. */
-export function coastPlace(o: { extra?: readonly PropPlace[]; animals?: () => readonly { x: number; z: number }[] } = {}): ChangePlace {
+export function coastPlace(o: { extra?: readonly PropPlace[]; animals?: () => readonly { x: number; z: number }[]; /** has this prop been broken or burnt? */ gone?: (p: PropPlace) => boolean; stops?: ChangePlace['stops'] } = {}): ChangePlace {
   const near = new Map<string, PropPlace[]>();
   for (const p of [...zoneProps(), ...(o.extra ?? [])]) { const k = keyOf(p.x, p.z), l = near.get(k); if (l) l.push(p); else near.set(k, [p]); }
   /** The nearest prop within a cell of here. */
   const prop = (x: number, z: number): { p: PropPlace | null; d: number } => {
     let best: PropPlace | null = null, d = Infinity;
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of near.get(keyOf(x + i * CELL, z + j * CELL)) ?? []) { const q = Math.hypot(p.x - x, p.z - z); if (q < d) { d = q; best = p; } }
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of near.get(keyOf(x + i * CELL, z + j * CELL)) ?? []) { if (o.gone?.(p)) continue; const q = Math.hypot(p.x - x, p.z - z); if (q < d) { d = q; best = p; } }
     return { p: best, d };
   };
   const materialAt = (x: number, z: number): Material => {
@@ -57,6 +57,7 @@ export function coastPlace(o: { extra?: readonly PropPlace[]; animals?: () => re
   };
   return {
     cls: 'wild', seaY: SEA_Y, terrainY, surfaceY, materialAt,
+    ...(o.stops ? { stops: o.stops } : {}),
     deckAt: (x, z) => !!deckAt(x, z),
     propDist: (x, z) => prop(x, z).d,
     someoneAt: (x, z, r) => TOWNSFOLK.some((t) => Math.hypot(t.at[0] - x, t.at[1] - z) < r) || !!o.animals?.().some((a) => Math.hypot(a.x - x, a.z - z) < r),

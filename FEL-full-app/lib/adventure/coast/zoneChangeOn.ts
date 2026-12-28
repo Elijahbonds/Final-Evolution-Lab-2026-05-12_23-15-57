@@ -19,11 +19,15 @@ import { ChangeField } from '@/lib/adventure/change/state';
 import { QUAD_M } from '@/lib/adventure/change/patch';
 import { mountChangeView, type ChangeView } from '@/lib/adventure/change/view';
 import { coastKeepOuts, coastPlace } from './zoneChange';
-import { FINE_DIV, drawnY, type ZoneGround } from './zoneView';
+import { WORLD_BREAKS, propId } from './zoneBreaks';
+import { mountCoastBreaks, type CoastBreaks } from './zoneBreaksOn';
+import { FINE_DIV, drawnY, type ZoneGround, type ZoneView } from './zoneView';
 import { PIECE_M, dropGroundChange, inZoneAt, pieceAt, pieceKey, pieceRect, setGroundChange, terrainY, type PropPlace } from './zoneLayout';
 
 /** world.change: 1 = magic and slams change the Coast's ground; 0 = the Coast as before. Ships 0 until the owner has seen a film. */
 export const WORLD_CHANGE = 0;
+/** Things break only where the ground changes too. */
+export const worldBreaksOn = (): boolean => worldChangeOn() && feel('world.breaks', WORLD_BREAKS) >= 0.5;
 export const worldChangeOn = (): boolean => feel('world.change', WORLD_CHANGE) >= 0.5;
 
 /** Up, right, down, left on the d-pad. */
@@ -36,7 +40,10 @@ export interface CoastChange {
   keep(inp: MoveInput): void;
   give(inp: MoveInput): void;
   frame(dt: number): void;
+  /** What the camera must not look through: raised stone, the ring, the crates (host/camBoxes). */
+  camBoxes(): { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number }[];
   view: ChangeView;
+  breaks: CoastBreaks | null;
   events: ChangeEvent[];
   dispose(): void;
 }
@@ -44,6 +51,7 @@ export interface CoastChange {
 export interface CoastChangeOptions {
   field: ChangeField;
   ground: ZoneGround;
+  dressing: ZoneView['dressing'];
   juice: { shake(amp?: number, ms?: number): void } | null;
   animals?: () => readonly { x: number; z: number }[];
   extraProps?: readonly PropPlace[];
@@ -53,12 +61,22 @@ export interface CoastChangeOptions {
 export function coastField(glass: boolean): ChangeField { const f = new ChangeField(coastKeepOuts(glass)); setGroundChange(f); return f; }
 
 export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChangeOptions): CoastChange {
-  const { field } = o, place = coastPlace({ extra: o.extraProps, animals: o.animals });
+  const { field } = o;
+  const energy = (n: number): void => { const e = host.player.stats.energy; e.cur = Math.min(e.max, e.cur + n); };
+  const breaks = worldBreaksOn() ? mountCoastBreaks(scene, o.dressing, {
+    extraProps: o.extraProps, give: energy, shake: (a, ms) => o.juice?.shake(a, ms),
+    bloomAt: (x, z) => { field.add({ k: 'bloom', x, z, y: terrainY(x, z), r: 2.6, len: 0, yaw: 0, h: 0, src: 'light' }); },
+  }) : null;
+  const b = breaks?.breaks;
+  // with things that stand, the ground a body meets is the changed land and their tops
+  const solid = b ? { land: field.land.bind(field), over: (x: number, z: number, y: number) => Math.max(field.over(x, z, y), b.topAt(x, z) ?? -Infinity), raisedAt: (x: number, z: number, pad = 0) => field.raisedAt(x, z, pad) || b.topAt(x, z, pad) !== null } : null;
+  if (solid) setGroundChange(solid);
+  const place = coastPlace({ extra: o.extraProps, animals: o.animals, ...(b ? { gone: (p: PropPlace) => !b.whole(propId(p)), stops: (x: number, y: number, z: number) => b.stops(x, y, z) } : {}) });
   const mine = (id: string): boolean => id === host.playerId || id === host.partnerId;
   const events: ChangeEvent[] = [], at = new Vector3();
   const burst = (e: { x: number; y: number; z: number }, kind: 'dust' | 'sparks', k: number, tint?: string): void => { at.set(e.x, e.y + 0.15, e.z); EffectsKit.burst(scene, at, kind, k, tint); };
   const caster = new ChangeCaster({
-    field, place, mine, actorOf: (id) => host.world.actors.get(id), bolts: host.magic.bolts, bus: host.bus, shapeOf: (id) => host.magic.spells.get(id)?.shape,
+    field, place, mine, actorOf: (id) => host.world.actors.get(id), bolts: host.magic.bolts, bus: host.bus, ...(b ? { strike: (src, x, z, force) => b.hit(src, x, z, force, host.tSec).length > 0 } : {}), shapeOf: (id) => host.magic.spells.get(id)?.shape,
     onEvent: (e) => {
       events.push(e); if (events.length > 40) events.shift();
       if (e.kind === 'refused') { changeUi.note(); return; }
@@ -101,7 +119,17 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
   const kept = { heavy: false, magic: false, slot: null as number | null };
   changeUi.open(LENT_SPELLS.map((id) => ({ id, name: host.magic.spells.get(id)?.name ?? id, element: id.slice(5) })));
   return {
-    field, view, events,
+    field, view, events, breaks,
+    camBoxes() {
+      const out = (b?.things ?? []).filter((t) => t.half > 0 && b!.whole(t.id)).map((t) => ({ minX: t.x - t.half, maxX: t.x + t.half, minY: t.y, maxY: t.y + t.h, minZ: t.z - t.half, maxZ: t.z + t.half }));
+      for (const s of field.list) {
+        if (s.k !== 'wall' && s.k !== 'pillar') continue;
+        // a wall at an angle is a row of small boxes, not one big one
+        const n = s.k === 'wall' ? Math.ceil(s.len) : 1, w = s.k === 'wall' ? 0.55 : s.r;
+        for (let k = 0; k < n; k++) { const q = n > 1 ? ((k + 0.5) / n - 0.5) * s.len : 0, x = s.x + Math.cos(s.yaw) * q, z = s.z - Math.sin(s.yaw) * q; out.push({ minX: x - w, maxX: x + w, minY: s.y, maxY: s.y + s.h, minZ: z - w, maxZ: z + w }); }
+      }
+      return out;
+    },
     keep(inp) { kept.heavy = inp.attackHeavy; kept.magic = inp.magic; kept.slot = inp.magicSlot; },
     give(inp) {
       const tap = changeUi.take();   // a button on the page: that spell, now; or the slam
@@ -110,10 +138,10 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
       caster.press(inp, host.player);
     },
     frame(dt) {
-      view.sync(dt); magic?.sync();
+      breaks?.frame(dt, host.tSec, host.player.pos); view.sync(dt); magic?.sync();
       const e = host.player.stats.energy;
       changeUi.set(host.magic.selectedSlot(host.playerId), e.max > 0 ? e.cur / e.max : 0);
     },
-    dispose() { offTick(); caster.dispose(); view.dispose(); magic?.dispose(); dropGroundChange(field); changeUi.close(); },
+    dispose() { offTick(); caster.dispose(); view.dispose(); breaks?.dispose(); magic?.dispose(); dropGroundChange(field); if (solid) dropGroundChange(solid); changeUi.close(); },
   };
 }

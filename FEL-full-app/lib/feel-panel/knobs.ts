@@ -2561,6 +2561,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: the Coast lends you four spells and a slam. Ice freezes a path over the sea, earth raises a wall (standing), a ramp (running) or a pillar (in the air), fire scorches and melts ice, light grows flowers, and a slam leaves a crater. It all mends by itself: stone 20 s, ice 30 s, craters 3 minutes. Houses, people, animals and the games grounds are never touched. Read when the place loads.',
   },
   {
+    id: 'world.breaks', label: 'Coast zone: rocks, palms, bushes, crates and an old ring of stones break (1) / they stand (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
+    source: 'lib/adventure/coast/zoneBreaks.ts WORLD_BREAKS',
+    hint: 'Needs world.change. On: a slam shatters rocks, fire or a slam fells a palm, fire burns a bush and passes to the next one, and it grows back after five minutes. New crates give back energy. A ring of old stones on Palm Key opens to a slam. Wood and stone stay broken until you leave and come back. Read when the place loads.',
+  },
+  {
     id: 'coast.playedProof', label: 'Coast zone: a game counts as played only from its end screen (1) / any arrival at the spot (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Coast · zone',
     source: 'lib/adventure/coast/spotReturn.ts COAST_PLAYED_PROOF',
     hint: 'On: the beach net quest needs a match played to its end screen, then Back to the coast. Off: opening the coast with a spot in the address counts, as before. Reload to apply.',

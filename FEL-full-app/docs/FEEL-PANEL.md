@@ -1137,6 +1137,9 @@ Group **Coast · zone**. All new; each off restores phase B.
 - `coast.gulls` **0** (`lib/adventure/coast/zoneAmbient.ts` `COAST_GULLS`; open-world pass phase 6, NEW, ships at none): how many gulls
   (0 to 16) wheel over the Landing, Gull Key, Reef Rock, Palm Key and the surf. One mesh, thin instances, two triangles a gull, one
   draw. Its numbers are `GULL` in that file. NOT yet seen. Read at load: reload to apply.
+- `world.breaks` **0** (`lib/adventure/coast/zoneBreaks.ts` `WORLD_BREAKS`; lane/world-change, NEW, ships OFF, needs `world.change`): rocks,
+  palms, bushes, crates and an old ring of stones on Palm Key break; bushes burn and grow back. 0 = the props stand as before and the
+  crates and the ring are not there.
 - `world.change` **0** (`lib/adventure/coast/zoneChangeOn.ts` `WORLD_CHANGE`; lane/world-change, NEW, ships OFF): magic and slams change the
   Coast's ground. Four lent spells (ice, earth, fire, light) and a slam: a crater, a frozen path, raised stone, scorch, flowers; all of it
   mends. 0 = the Coast exactly as before: nothing is built and the fight presses are thrown away. docs/WORLD-CHANGE-PLAN.md.

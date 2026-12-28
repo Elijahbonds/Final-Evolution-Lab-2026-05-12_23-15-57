@@ -41,7 +41,7 @@ import { buildDetailBox } from './zoneAssetsView';
 import { cutIndices } from '@/lib/adventure/change/patch';   // lane/world-change
 import {
   BOAT_AT, DECKS, ISLANDS, deckSurfaceY, PIECE_M, PROP_MODELS, SEA_Y, SEABED_Y, ZONE_SPOTS, propsDrawnAt, terrainY, zoneProps, zonePieces,
-  type Piece, type PropModel, type Tier,
+  type Piece, type PropModel, type PropPlace, type Tier,
 } from './zoneLayout';
 
 /** coast.streamOn: 1 = stream the 64 m pieces (new); 0 = every piece at full detail (the control). */
@@ -66,7 +66,12 @@ export interface ZoneView {
   dispose(): void;
   /** lane/world-change (world.change): the land under a change is drawn finer elsewhere (lib/adventure/change/patch.ts). */
   ground: ZoneGround;
+  /** lane/world-change (world.breaks): how each prop stands now, asked when its model is laid. Null = as authored. `relay` lays them again. */
+  dressing: { look(fn: PropLook | null): void; relay(): void };
 }
+/** One prop as drawn: nothing (gone), or one or more copies (rubble is the rock itself, small, three times). */
+export interface PropCopy { x: number; y: number; z: number; yaw: number; scale: number; /** fallen this far (rad) toward `toYaw` */ tip?: number; toYaw?: number }
+export type PropLook = (p: PropPlace) => readonly PropCopy[] | null;
 export interface ZoneGround {
   material: StandardMaterial;
   /** Is the 2 m mesh of this piece the one on screen? */
@@ -353,13 +358,16 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
   const props = opts.rich ? [...zoneProps(), ...richProps()] : zoneProps();
   const masters = new Map<string, Mesh[]>();
   let tiersNow: ReadonlyMap<string, Tier> = new Map();
+  let propLook: PropLook | null = null;
+  const tipAxis = new Vector3(), tipQ = new Quaternion();
   const fill = (model: PropModel): number => {
     const list = masters.get(model.id);
     if (!list || !list.length) return 0;
-    const at = props.filter((p) => p.model === model.id && (!opts.streamOn || propsDrawnAt(tiersNow.get(p.piece) ?? 'far', model)));
+    const want = props.filter((p) => p.model === model.id && (!opts.streamOn || propsDrawnAt(tiersNow.get(p.piece) ?? 'far', model)));
+    const at: readonly PropCopy[] = propLook ? want.flatMap((p) => propLook!(p) ?? [p]) : want;
     const buf = new Float32Array(Math.max(1, at.length) * 16);
     const m = new Matrix(), q = new Quaternion(), s = new Vector3(), t = new Vector3();
-    at.forEach((p, i) => { Quaternion.RotationYawPitchRollToRef(p.yaw, 0, 0, q); s.setAll(p.scale); t.set(p.x, p.y, p.z); Matrix.ComposeToRef(s, q, t, m); m.copyToArray(buf, i * 16); });
+    at.forEach((p, i) => { Quaternion.RotationYawPitchRollToRef(p.yaw, 0, 0, q); if (p.tip) { const y = p.toYaw ?? 0; Quaternion.RotationAxisToRef(tipAxis.set(Math.cos(y), 0, -Math.sin(y)), p.tip, tipQ); tipQ.multiplyToRef(q, q); } s.setAll(p.scale); t.set(p.x, p.y, p.z); Matrix.ComposeToRef(s, q, t, m); m.copyToArray(buf, i * 16); });
     for (const mesh of list) {
       mesh.thinInstanceSetBuffer('matrix', buf, 16, false);
       mesh.thinInstanceCount = at.length;
@@ -381,6 +389,7 @@ export function mountZoneView(scene: Scene, opts: { streamOn: boolean; sliced?: 
   const sky: AbstractMesh[] = [];
   const view: ZoneView = {
     root,
+    dressing: { look(fn) { propLook = fn; }, relay() { for (const m of PROP_MODELS) fill(m); } },
     ground: {
       material: terrainMat,
       fineOn: (key) => !!fine.get(key)?.isEnabled(),
