@@ -26,16 +26,28 @@ export type Shapes = Record<string, number>;
  *  bodies (judged by eye, him and her, scripts/probes/builder-bar/hair-look.ts with PEOPLE). A shape not named goes as far as the file's own. */
 export const SHAPE_ENDS: Readonly<Record<string, number>> = {
   noseWide: 1.7, noseNarrow: 1.5, noseRounded: 2.4, noseButton: 1.5, noseAquiline: 1.35, lipsFull: 1.5, mouthWide: 1.9, lipsDefined: 1.2, eyesRound: 1.5, eyesHooded: 1.9, eyesMonolid: 2.6,
-  eyesUpturned: 2.5, eyesDownturned: 2.5, jawWide: 1.5, chinStrong: 1.8, cheekbones: 1, cheeksFull: 1.3, earsLarge: 2.6, browRaise: 1.3,
+  jawWide: 1.5, chinStrong: 1.8, cheekbones: 1, cheeksFull: 1.3, earsLarge: 2.6, browRaise: 1.3,
 };
 /** Shapes that are another one turned round: the files need nothing new for them. */
 export const SHAPE_TURNED: Readonly<Record<string, readonly [string, number]>> = {
-  noseFlat: ['noseAquiline', -0.8], lipsThin: ['lipsFull', -0.55], mouthSmall: ['mouthWide', -1.7], eyesSmall: ['eyesRound', -0.9], jawNarrow: ['jawWide', -1.1], chinShort: ['chinLong', -0.6], cheeksHollow: ['cheeksFull', -1.1], browLow: ['browRaise', -0.9], earsSmall: ['earsLarge', -1.6],
+  noseFlat: ['noseAquiline', -0.8], lipsThin: ['lipsFull', -0.55], mouthSmall: ['mouthWide', -1.7], eyesSmall: ['eyesRound', -1.3], jawNarrow: ['jawWide', -1.1], chinShort: ['chinLong', -0.6], cheeksHollow: ['cheeksFull', -1.1], browLow: ['browRaise', -1.3], earsSmall: ['earsLarge', -1.6],
+  // (the files have these two the wrong way round: they move the eye's inner corner and leave the outer one, so their "Upturned" drew eyes that fall to the outside. Measured on both heads,
+  //  2026-12-27. When a body build sets that right this line goes with it: sliderReach.test.ts fails on either one alone)
+  eyesUpturned: ['eyesDownturned', 2.5], eyesDownturned: ['eyesUpturned', 2.5],
 };
+/** WHERE A NAME DID NOT DO WHAT IT SAYS (measured on both heads, 2026-12-27: sliderReach.test.ts holds them to it). The files' "jawWide" moves the chin and not the jaw behind it, and their
+ *  "faceLong" makes the jaw wider and the face no longer. The shapes that do it are in the files under other names; these go along with the slider, as much as is written here at its end.
+ *  assumption: the amounts are by eye, on both bodies. */
+export const SHAPE_ALSO: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  jawWide: { faceSquare: 0.6 }, jawNarrow: { faceSquare: -0.4, faceHeart: 0.2 }, faceLong: { chinLong: 0.75, faceSquare: -0.75 },
+};
+/** How far those may go when several sliders ask for the same one. */
+const ALSO_ENDS: Readonly<Record<string, readonly [number, number]>> = { faceSquare: [-0.9, 1.25], chinLong: [-0.6, 1.25], faceHeart: [0, 1.15] };
 /** What each of a finished head's own shapes is set to, for the sliders as the player left them. */
 export function shapeAmounts(s: Readonly<Shapes>): Shapes {
   const out: Shapes = {}; for (const [k, v] of Object.entries(s)) if (!SHAPE_TURNED[k]) out[k] = (out[k] ?? 0) + v * (SHAPE_ENDS[k] ?? 1);
   for (const [k, [of, by]] of Object.entries(SHAPE_TURNED)) if (s[k]) out[of] = (out[of] ?? 0) + s[k] * by;
+  for (const [k, more] of Object.entries(SHAPE_ALSO)) if (s[k]) for (const [of, by] of Object.entries(more)) { const [lo, hi] = ALSO_ENDS[of]; out[of] = Math.min(hi, Math.max(lo, (out[of] ?? 0) + s[k] * by)); }
   return out;
 }
 /** The sliders a body with these shapes has. */

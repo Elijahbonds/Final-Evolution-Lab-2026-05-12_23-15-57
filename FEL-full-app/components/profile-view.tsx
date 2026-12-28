@@ -1,4 +1,6 @@
 'use client';
+import { p7PrqHeading } from '@/lib/ui/phase7/plainWords';
+import { isP7PlainWordsOn } from '@/lib/ui/phase7/switches';
 
 import { useEffect, useState } from 'react';
 import { healthEraseToast, healthStoredLine } from '@/lib/health/healthDataCopy';
@@ -133,7 +135,7 @@ export function PrqDataRights() {
 
   return (
     <div className="mt-8 rounded-xl border border-fel-wire-10 bg-white/[0.02] p-5">
-      <h3 className="fel-heading text-[20px] font-bold text-white mb-1">YOUR DATA RIGHTS</h3>
+      <h3 className="fel-heading text-[20px] font-bold text-white mb-1">{isP7PlainWordsOn() ? p7PrqHeading() : 'YOUR DATA RIGHTS'}</h3>
       {/* REVIEW (2026-09-24, D5): both buttons cover the movement history too (lib/prq-data-rights.ts), the numbers
           worked out from the camera that the privacy policy sends people here to export or delete */}
       <p className={`${TYPE.body} text-fel-dim mb-4`}>

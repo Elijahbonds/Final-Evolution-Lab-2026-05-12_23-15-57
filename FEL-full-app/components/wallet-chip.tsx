@@ -19,6 +19,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import { Coins } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { p7CurrencyUnit } from '@/lib/ui/phase7/plainWords';
 
 export const WALLET_REFRESH_EVENT = 'wallet:refresh';
 
@@ -101,7 +102,7 @@ export function WalletChip({ className }: WalletChipProps) {
         </motion.span>
       )}
       <span className="text-[12px] font-semibold uppercase tracking-widest text-zinc-400">
-        LC
+        {p7CurrencyUnit()}
       </span>
     </motion.div>
   );

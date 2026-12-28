@@ -130,3 +130,36 @@ The list is docs/HERO-CLOSET.md, sections 1, 2 and 5. "Closed" = the rule (`hero
 different shoes. On the finished bodies there is one modelled shoe, so the Evolution pair is **the same shoe as the free one, in its own cyan** (or the colour the buyer picks);
 the free pair stays white and black as made until a colour is picked. A free player who picks the same cyan looks the same as the buyer. Nothing is lost from the account and no
 price changed. The choices: leave it at colour, or model a second shoe for both bodies (body-file work, the same for each later pair).
+
+## Face sliders, measured (2026-12-27)
+
+`lib/creator/look/sliderReach.test.ts` holds each nose, mouth, jaw and chin slider to a least movement, in millimetres, where its name says it acts, on both finished heads.
+"Jaw width" and "Jaw slim" moved only the chin; now the jaw goes along (about 9 mm wider, 8 mm slimmer). "Length" made the jaw wider and the face no longer; now the chin comes
+9 mm down and the jaw keeps its width. The blends are `SHAPE_ALSO` in `faces.ts`; amounts by eye (assumption). Saved numbers are untouched; a face that uses one of the three looks different on a finished body.
+
+**Three shapes the files lack** (for the next body build; both heads, both tiers; targets on the skin, the teeth and, where it applies, the lashes):
+
+| Name | What moves | At full |
+|---|---|---|
+| `mouthHigh` | the whole mouth and the skin round it, up or down between the nose and the chin; nose base and chin stay | 5 mm up; used at -1 for 5 mm down |
+| `lipsBow` | the bow of the upper lip: its two peaks up, the dip between them down; the seam and the corners stay | peaks 2 mm up, dip 1 mm down; used at -1 for a flat upper lip |
+| `lipsThin` | both lips thinner from the outside in; **the seam stays shut** | 4 mm less in height |
+
+`lipsThin` is needed because the slider of that name is `lipsFull` turned round, and that opens the mouth (1.1 mm at the slider's end today, 2.1 mm if it went twice as far), so it stays as weak as it was.
+
+**The eyes, measured the same day.** In the body files "Upturned" lifts the eye's inner corner 2.6 mm and leaves the outer one: eyes that fall to the outside, and "Downturned" the reverse.
+The two are read the other way round now (`SHAPE_TURNED`), so each does what its name says. "Eyes narrow" and "Brow heavy" went two thirds as far as "Eyes round" and the raised brow; now as far.
+For the next body build: `eyesUpturned` / `eyesDownturned` on the OUTER corner, 3 mm up / down (in `scripts/avatar/hero-one/faces.py` that is `eye-corner1`, not `eye-corner2`), the inner corner still.
+The two lines in `faces.ts` go in the same change; `sliderReach.test.ts` fails if only one of the two is done.
+
+## Round three, closed and open (2026-12-27, seen in the 1v1 on a phone; the six people on a computer too)
+
+| What | Now |
+|---|---|
+| Jaw width, Jaw slim, Length | closed: they do what their names say, measured |
+| Eyes tilt up / down | closed: they were the wrong way round; a tilt by the outer corner waits for the next body build |
+| Flat patches in Locs and Box Braids; dyed hairlines; the back of blond Straight; full beard on a phone | closed |
+| Straight and Bold brows on her | closed |
+| Long hair whose colour alone is changed | closed: the hanging part kept the old colour, on every body. A repair, so it has no switch |
+| Lips thin, the lip's bow, the mouth's height | open: three shapes the body files lack (above) |
+| Curly | open: today's hair until its own round |

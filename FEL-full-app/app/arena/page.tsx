@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { loginPath } from '@/lib/auth/safeNext';
 import { prisma } from '@/lib/db';
 import { ArenaView } from '@/components/arena-view';
+import { p7ReadableProps } from '@/lib/ui/phase7/readableFloor';
 import { TeenArenaView } from '@/components/arena/teen-arena-view';
 import { arenaBand, ARENA_BIRTH_YEAR_HREF } from '@/lib/age/arenaAgeBand';
 import { teenPrizeLc, teenDailyCapLc } from '@/lib/arena-teen';
@@ -50,7 +51,7 @@ export default async function ArenaPage() {
 
   return (
     <div className="min-h-screen bg-fel-bg pb-20">
-      <main className="mx-auto max-w-[960px] px-4 py-8">
+      <main {...p7ReadableProps('arena', '/arena')} className="mx-auto max-w-[960px] px-4 py-8">
         <div className="flex items-center gap-3">
           <Title>
             PRACTICE <span className="text-fel-crimson">DUELS</span>

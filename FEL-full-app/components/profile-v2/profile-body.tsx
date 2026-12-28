@@ -1,3 +1,5 @@
+import { EmptyStateCard } from '@/components/ui/fel/empty-state-card';
+import { isP7ClearResultsEmptyOn } from '@/lib/ui/phase7/switches';
 // The profile's body, top to bottom (PROFILE V2; layout and data map in docs/PROFILE-V2.md). Server-safe: the page
 // renders it with the data it read, and the phone rig renders the same component.
 import { Gem, Shirt, Store, CalendarDays, PersonStanding, Settings, PenLine } from 'lucide-react';
@@ -43,6 +45,7 @@ export function ProfileBody({ data, poster = null, body }: {
   /** PRQ-REAL (prq.realOn 1): whose body rating this is; null for under 13. Left out: the page as it is today. */
   body?: BodyWho | null;
 }) {
+  const showEmpty = isP7ClearResultsEmptyOn() && data.stats.modes.length === 0 && data.highlights.pinned.length === 0;
   return (
     <>
       <ProgressHeader data={data} poster={poster} body={body === undefined ? undefined : body && <LazyBodyBadge who={body} nav={PROFILE_NAV} />} />
@@ -50,6 +53,17 @@ export function ProfileBody({ data, poster = null, body }: {
         <Section id="body" title="Body rating" purpose={body.who === 'adult' ? 'What your body did, against people your age.' : 'What your body did. It stays on this phone.'} accent="var(--fel-cyan)">
           <LazyBodyRows who={body} nav={PROFILE_NAV} />
         </Section>
+      )}
+      {showEmpty && (
+        <div className="mt-6">
+          <EmptyStateCard
+            testId="p7-profile-empty"
+            title="Your stats will show up here"
+            body="Finish your first game to unlock highlights, badges, and weekly progress on your profile."
+            ctaLabel="Play a game"
+            ctaHref="/play"
+          />
+        </div>
       )}
       <StatsSection data={data} noSkills={body !== undefined} />
       <BadgesSection data={data} />
