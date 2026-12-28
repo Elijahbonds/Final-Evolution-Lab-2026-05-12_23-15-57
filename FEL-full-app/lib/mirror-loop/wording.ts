@@ -11,9 +11,6 @@
  *                        owner's own safety copy and is not a claim; nor is the coach screen's heads-up that a cue "reads as
  *                        medical language". The sweep over the existing screens uses this read.
  *
- * WHO READS IT TODAY: only tests (the copy of crews, hype, solo tournaments, city events and city people is held to
- * BANNED_WORDING). The sweep over the existing Mirror and coaching screens named above has not been landed.
- *
  * Pure. No network, no storage.
  */
 
