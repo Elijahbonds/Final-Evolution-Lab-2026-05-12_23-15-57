@@ -11,6 +11,8 @@ import { DoorsRow } from '@/components/shell/doors-row';
 import { ProfileBody, ProfileActions } from '@/components/profile-v2/profile-body';
 import { AthleteStatusSection } from '@/components/profile/athlete-status-card';
 import { PrimaryCta } from '@/components/ui/fel/primary-cta';
+import { prqRealOn } from '@/lib/prq-real/knob';
+import { bodyWho } from '@/lib/prq-real/who';
 import { CalendarDays } from 'lucide-react';
 import { t } from '@/lib/i18n';
 import { ShareFelCard } from '@/components/rewards/share-fel-card';
@@ -37,10 +39,11 @@ export default async function ProfilePage() {
 
   // PROFILE-CHARACTER: the athlete's kept picture is this account's and this look's (lib/profile-v2/athletePoster.ts) —
   // the look rows' last change, read beside the profile (two unique-key reads; a failed one only means "re-take it")
-  const [data, look, build] = await Promise.all([
+  const [data, look, build, body] = await Promise.all([
     loadProfile(prisma as unknown as ProfileDb, me),
     prisma.avatarLook.findUnique({ where: { userId: me }, select: { updatedAt: true } }).catch(() => null),
     prisma.athleteBuild.findUnique({ where: { userId: me }, select: { updatedAt: true } }).catch(() => null),
+    prqRealOn() ? bodyWho(me) : undefined,   // PRQ-REAL: undefined = the PRQ ring, as today
   ]);
   const poster = { owner: ownerKey(me), stamp: serverLookStamp(look?.updatedAt, build?.updatedAt) };
 
@@ -63,7 +66,7 @@ export default async function ProfilePage() {
         chips: <ProfileActions />,
       }}
     >
-      <ProfileBody data={data} poster={poster} />
+      <ProfileBody data={data} poster={poster} body={body} />
 
       {/* #337: the athlete status card (components/profile/athlete-status-card.tsx), placed under the profile body */}
       <AthleteStatusSection userId={me} />

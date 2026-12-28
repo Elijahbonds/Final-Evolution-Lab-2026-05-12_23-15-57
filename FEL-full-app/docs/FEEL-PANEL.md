@@ -9293,3 +9293,9 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 |---|---|---|
 | `prq.casualOn` | 0 | 1 = a real Jump, Speed or Strength over 75 raises finishing, speed or defense a little in casual 1v1 and 3v3. Never lowers anything, never in ranked, staked, arena, challenge, online or party runs |
 | `prq.casualPoints` | 10 | How many builder points a 99 adds (75 adds none). First value, for the owner to feel |
+
+## The real PRQ: the screen (lane `prq-screen`, 2026-12-27)
+
+No new knob: the owner approved the words about sex and body weight, so they need no switch of their own. `prq.realOn` (still 0) now also decides the body rating page
+(`/profile/body`), the Profile tab's number, the "PRQ 55+" door labels, what the AI coach is told, and the privacy page's sentence. Those are pages, and this panel reaches games only:
+they follow the shipped number in `lib/prq-real/shipped.ts`. What the switch-on has to change is `docs/PRQ-REAL-PLAN.md` section 9. To look at it: `next dev`, then `/dev/prq`.

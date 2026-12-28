@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CURRENT_POLICY_VERSION, PRIVACY_CONTENT, TERMS_CONTENT } from './policies';
+import { BODY_RATING_LINE, CURRENT_POLICY_VERSION, PRIVACY_CONTENT, privacyText, TERMS_CONTENT } from './policies';
+import { PRQ_REAL_ON } from './prq-real/shipped';
 import { BUSINESS_CONTACT_EMAIL, BUSINESS_LEGAL_NAME, REAL_MAILING_ADDRESS, isMailingAddressSet } from './legal/business';
 
 // CONTEXT (2026-09-24): the camera section went in under the version that signups had been recording for the text
@@ -582,5 +583,23 @@ describe('teens on a coach roster, training logs, form reviews, payments (C11, C
     const { COACH_TERMS_HREF } = await import('@/lib/payments/terms');
     expect(TERMS_CONTENT).toContain(`the Purchase Terms and Refund Policy at ${PURCHASE_TERMS_HREF} also apply`);
     expect(TERMS_CONTENT).toContain(`the Coach Terms and Payout Terms at ${COACH_TERMS_HREF} also apply`);
+  });
+});
+
+// PRQ-REAL (owner 2026-12-27): the sentence and the feature go live together, and nothing else on the page moves.
+describe('the body rating’s sentence on the privacy page', () => {
+  it('is the owner’s, word for word, and is shown only when prq.realOn ships as 1', () => {
+    expect(BODY_RATING_LINE).toBe('If you choose a comparison group or type a body weight for your body ratings, it is kept on your device and is not sent to us.');
+    expect(PRIVACY_CONTENT).toBe(privacyText(PRQ_REAL_ON >= 0.5));
+    expect(privacyText(false)).not.toContain('comparison group');
+    expect(privacyText(true).replace(`\n\n${BODY_RATING_LINE}`, '')).toBe(privacyText(false));
+    const five = privacyText(true).split('## 5.')[1].split('## 6.')[0];
+    expect(five.split(BODY_RATING_LINE)).toHaveLength(2);
+  });
+  it('while it is off the text is the one signups have accepted; the day it ships the version has to move (the fingerprint test above)', () => {
+    const print = (privacy: string) => createHash('sha256').update((TERMS_CONTENT + '\n' + privacy).split(CURRENT_POLICY_VERSION).join('')).digest('hex').slice(0, 16);
+    if (PRQ_REAL_ON >= 0.5) return;
+    expect(print(PRIVACY_CONTENT)).toBe(TEXT_BY_VERSION[CURRENT_POLICY_VERSION]);
+    expect(Object.values(TEXT_BY_VERSION), 'the text with the sentence has no version yet').not.toContain(print(privacyText(true)));
   });
 });
