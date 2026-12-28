@@ -178,6 +178,12 @@ export function makeTiebreakMode(opts: TiebreakModeOpts): ModeDefinition {
     }
   }
 
+  /** ANIM-WIRING (2026-12-28): a point lost on a swing: the swing is seen first (the drop cut it on its first frame), then the answer. */
+  const owed = new Map<BeatOwner, { clip: string; at: number }>();
+  const answer = (body: BeatOwner | null, clip: string): void => {
+    if (!body) return;
+    if (body.busy && !/^party_/.test(body.current ?? '')) owed.set(body, { clip, at: performance.now() }); else { owed.delete(body); body.beat(clip, { fadeSec: 0.15 }); }
+  };
   /** #5: a body slides to its spot, shuffling while the gap is large and settling into the ready bounce when it is there. */
   function slide(root: TransformNode | undefined, body: BeatOwner | null, yaw: number, side: Side, z: number, dt: number): void {
     if (!root) return;
@@ -186,6 +192,8 @@ export function makeTiebreakMode(opts: TiebreakModeOpts): ModeDefinition {
     root.position.x += gap * Math.min(1, dt * 6);
     root.position.z = z;
     if (!body) return;
+    const due = owed.get(body);
+    if (due && !body.busy) { owed.delete(body); if (performance.now() - due.at < 900) body.beat(due.clip, { fadeSec: 0.15 }); }
     if (Math.abs(gap) <= SHUFFLE_GAP) body.loop(SPORT_CLIP.tennisIdle);
     else body.loop(gap * Math.cos(yaw) > 0 ? SPORT_CLIP.tennisShuffleRight : SPORT_CLIP.tennisShuffleLeft, { fadeSec: 0.12 });
   }
@@ -317,8 +325,7 @@ export function makeTiebreakMode(opts: TiebreakModeOpts): ModeDefinition {
     const mine = state.myPts > reactMy, his = state.aiPts > reactAi;
     reactMy = state.myPts; reactAi = state.aiPts;
     if (mine === his) return;
-    playerBody?.beat(mine ? 'party_yes' : 'party_slump', { fadeSec: 0.15 });
-    rivalBody?.beat(mine ? 'party_slump' : 'party_yes', { fadeSec: 0.15 });
+    answer(playerBody, mine ? 'party_yes' : 'party_slump'); answer(rivalBody, mine ? 'party_slump' : 'party_yes');
   }
 
   function finish(ctx: ModeContext): void {

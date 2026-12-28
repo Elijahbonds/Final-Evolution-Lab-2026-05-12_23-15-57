@@ -47,7 +47,7 @@ import { buildVolleyBlock, buildVolleyBump, buildVolleyReady, buildVolleySet, bu
 import { buildKeeperDive, buildKeeperSet, buildSoccerKick, buildKeeperDiveHold, buildKeeperRise } from './soccer';
 import {
   buildBoardRideIdle, buildBoardCarveLeft, buildBoardCarveRight, buildBoardTuck,
-  buildBoardGrab, buildBoardAir, buildBoardGrind, buildBoardLand, buildBoardPush, buildBoardStandIdle, buildBoardLandSketchy,
+  buildBoardGrab, buildBoardAir, buildBoardGrind, buildBoardLand, buildBoardWin, buildBoardPush, buildBoardStandIdle, buildBoardLandSketchy,
   buildSkateKickflip, buildSkateBail, buildSnowBail,
   buildBoardManual, buildSkateOllie,   // VENICE-SKATE-THPS (2026-09-09): the manual had no clip and the pop had no body
 } from './boardSuite';
@@ -187,7 +187,7 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['board_grab', () => buildBoardGrab(scene, skeleton)],
     ['board_air', () => buildBoardAir(scene, skeleton)],
     ['board_grind', () => buildBoardGrind(scene, skeleton)],
-    ['board_land', () => buildBoardLand(scene, skeleton)],
+    ['board_land', () => buildBoardLand(scene, skeleton)], ['board_win', () => buildBoardWin(scene, skeleton)],   // ANIM-WIRING: the won run
     ['board_stand_idle', () => buildBoardStandIdle(scene, skeleton)],       // ANIM-READABILITY (2026-09-21): stopped ≠ cruising
     ['board_land_sketchy', () => buildBoardLandSketchy(scene, skeleton)],   // ANIM-READABILITY (2026-09-21): a sketchy landing looks sketchy
     ['board_push', () => buildBoardPush(scene, skeleton)],   // ANIM-READABILITY (2026-09-07): the skate push, replacing the walk alias

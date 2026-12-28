@@ -31,7 +31,7 @@ import type { CrowdVenue } from '@/lib/babylon/visual/crowd/crowdLayout';
 import { CharacterPipeline } from '@/lib/babylon/core/characterPipeline';
 import type { SpawnedCharacter } from '@/lib/babylon/core/CharacterLibrary';
 import { DUNK_CONFIG } from '@/lib/babylon/modes/modeConfigs';
-import { CourtShootaround } from '@/lib/adventure/venice/courtLife';
+import { CourtShootaround, courtClipLoops } from '@/lib/adventure/venice/courtLife';
 import type { Spot } from '@/lib/adventure/venice/layout';
 
 /** The near mesh's geometry for these places and fixtures (pure apart from Babylon's colour maths; the tests count it). */
@@ -217,13 +217,13 @@ export function mountLifeView(scene: Scene, parent: TransformNode, o: LifeViewOp
     if (!pickup) return;
     const f = pickup.run.step(dt);
     pickup.ball.position.set(f.ball[0], f.ball[1], f.ball[2]);
-    const sh = pickup.shooter, rb = pickup.rebounder, rim = pickup.run.rim;
+    const sh = pickup.shooter, rb = pickup.rebounder;
     if (sh) {
       sh.root.position.set(f.shooter[0], 0, f.shooter[1]);
-      sh.root.rotation.y = Math.atan2(rim[0] - f.shooter[0], rim[2] - f.shooter[1]);
-      if (f.shooterClip) sh.animator.play(f.shooterClip, { loop: f.shooterClip === 'bball_dribble_idle', fadeSec: 0.2 });
+      sh.root.rotation.y = Math.atan2(f.face[0] - f.shooter[0], f.face[1] - f.shooter[1]);
+      if (f.shooterClip) sh.animator.play(f.shooterClip, { loop: courtClipLoops(f.shooterClip), fadeSec: 0.2 });
     }
-    if (rb && f.rebounderClip) rb.animator.play(f.rebounderClip, { loop: f.rebounderClip === 'bball_idle_stand', fadeSec: 0.2 });
+    if (rb && f.rebounderClip) rb.animator.play(f.rebounderClip, { loop: courtClipLoops(f.rebounderClip), fadeSec: 0.2 });
     // watching others play: the bleacher cheers a make
     if (f.cue && (f.cue.name === 'swish' || f.cue.name === 'rattle')) crowds.get('courts.bleacher')?.crowd.react('make', 0.6);
   };

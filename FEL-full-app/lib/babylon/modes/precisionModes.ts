@@ -1958,8 +1958,10 @@ export const PenaltyMode: ModeDefinition = (() => {
       }
       if (brk.keeperSlide.t >= KEEPER.slideSec) { brk.keeperSlide = null; brk.keeperCool = KEEPER.slideCool; const sgn = keeperDiveSign; timers.later(() => { if (!ended && phase === 'break') rise(keeperAnim, sgn, SPORT_CLIP.keeperIdle); }, 300); }
     } else {
-      const tz = keeperTargetZ(p.z); kp.z += Math.max(-KEEPER.closeRate * dt, Math.min(KEEPER.closeRate * dt, tz - kp.z));
+      const kz0 = kp.z, tz = keeperTargetZ(p.z); kp.z += Math.max(-KEEPER.closeRate * dt, Math.min(KEEPER.closeRate * dt, tz - kp.z));
       kp.x += (ball.position.x * KEEPER.trackX - kp.x) * Math.min(1, 3 * dt);
+      // ANIM-WIRING: he comes off his line on his feet (he glided 3 m at 3.5 m/s in his set crouch); set again when he is there
+      if (dt > 1e-4) { const run = kz0 - kp.z > (keeperAnim.baseLoop === SPORT_CLIP.moveLoop ? 0.8 : 1.6) * dt; keeperAnim.loop(run ? SPORT_CLIP.moveLoop : SPORT_CLIP.keeperIdle, { fadeSec: 0.18 }); }
       if (!brk.counterLive && keeperSlideRead({ x: kp.x, z: kp.z }, { x: ball.position.x, z: ball.position.z }, brk.keeperCool, brk.struck)) {
         const dir = ball.position.subtract(kp); dir.y = 0; dir.normalize(); brk.keeperSlide = { t: 0, dir }; keeperDiveSign = dir.x > 0 ? 1 : -1;
         keeperAnim.beat(sided(SPORT_CLIP.keeperDive, keeperDiveSign), { fadeSec: 0.08 });

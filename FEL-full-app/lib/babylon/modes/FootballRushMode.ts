@@ -200,7 +200,7 @@ export const FootballRushMode: ModeDefinition = (() => {
   // the stiff-arm, the three lanes, the gunners' pounce and the strip. Pure reads in core/KickoffReturn; this is the wiring.
   let kick: { k: number; caught: boolean; pressed: CatchGrade | null } | null = null;
   let kickBall: Mesh | null = null;
-  let blockers: { char: SpawnedCharacter; side: 1 | -1; busy: number; moving: boolean; speed: number }[] = [];
+  let blockers: { char: SpawnedCharacter; side: 1 | -1; busy: number; moving: boolean; speed: number; /** ANIM-WIRING: the loop his body is on (null: inside a block) */ shown: boolean | null }[] = [];
   let slingSec = 0;                            // ANIM-WIRING: the slingshot's own share of launchSec, for the body only
   let launchSec = 0, launchMult = 1;          // a speed burst (catapult / vault / slingshot / tunnel exit): seconds left, its multiplier
   let vault: { from: Vector3; dir: Vector3; t: number } | null = null;
@@ -411,6 +411,7 @@ export const FootballRushMode: ModeDefinition = (() => {
       char.root.setEnabled(true);
       char.animator.play(SPORT_CLIP.idle, { loop: true, fadeSec: 0, restart: true });
       const archetype = i % 3 === 2 ? 'flanker' : 'defender';
+      applyInertialBlend(char.animator, 'football');   // ANIM-WIRING: the defenders' clip changes blend as the runner's do (same switch): run to stand turned a limb 139 degrees in a frame
       const mob = new Mob(char, STEERING_PRESETS[archetype]);
       // NO pursuit yet — defenders stand in their alignment until the snap
       // (D1: the pre-snap read). startPursuit moves to snap().
@@ -548,17 +549,18 @@ export const FootballRushMode: ModeDefinition = (() => {
       if (!target) target = blockerLeadPoint(me, v, b.side);
       const dx = target.x - root.position.x, dz = target.z - root.position.z, d = Math.hypot(dx, dz);
       const step = Math.min(d, BLOCK.speed * dt);
-      const moving = d > 0.35 && !set;
-      b.speed = moving && dt > 1e-4 ? step / dt : 0;
-      if (moving) { root.position.x += (dx / d) * step; root.position.z += (dz / d) * step; root.rotation.y = stepYaw(root.rotation.y, Math.atan2(dx, dz), dt, 8); }
-      else if (set) { root.position.x += (dx) * Math.min(1, dt * 6); root.position.z += dz * Math.min(1, dt * 6); root.rotation.y = 0; }
-      if (moving !== b.moving) { b.moving = moving; if (b.busy < BLOCK.busySec - 0.6) b.char.animator.play(moving ? SPORT_CLIP.moveLoop : SPORT_CLIP.idle, { loop: true, fadeSec: 0.15 }); }
+      const moving = d > (set ? 0.6 : 0.35);   // ANIM-WIRING: they RUN back to their marks (they glided 1.5 m at 7 m/s standing still)
+      b.speed = moving && !set && dt > 1e-4 ? step / dt : 0;
+      if (moving && !set) { root.position.x += (dx / d) * step; root.position.z += (dz / d) * step; root.rotation.y = stepYaw(root.rotation.y, Math.atan2(dx, dz), dt, 8); }
+      else if (set) { root.position.x += (dx) * Math.min(1, dt * 6); root.position.z += dz * Math.min(1, dt * 6); root.rotation.y = moving ? Math.atan2(dx, dz) : stepYaw(root.rotation.y, 0, dt, 12); }
+      b.moving = moving;
+      if (b.shown !== null && b.shown !== moving) { b.shown = moving; b.char.animator.play(moving ? SPORT_CLIP.moveLoop : SPORT_CLIP.idle, { loop: true, fadeSec: 0.15 }); }   // ANIM-WIRING: read off the body, so a change that came during a block is not lost (he ran on the spot to the next snap)
       if (set || b.busy > 0) continue;
       for (const g of standing) {
         if (g.mob.state !== 'pursuing' || pounces.has(g.mob)) continue;
         if (!engageRead(root.position, g)) continue;
         b.char.root.rotation.y = Math.atan2(g.mob.char.root.position.x - root.position.x, g.mob.char.root.position.z - root.position.z);
-        b.char.animator.play('football_block', { fadeSec: 0.08, onEnd: () => { b.char.animator.play(b.moving ? SPORT_CLIP.moveLoop : SPORT_CLIP.idle, { loop: true, fadeSec: 0.18 }); } });   // ANIM-WIRING: he drives him (he ran on past the man he put down)
+        b.shown = null; b.char.animator.play('football_block', { fadeSec: 0.08, onEnd: () => { b.shown = b.moving; b.char.animator.play(b.moving ? SPORT_CLIP.moveLoop : SPORT_CLIP.idle, { loop: true, fadeSec: 0.18 }); } });   // ANIM-WIRING: he drives him (he ran on past the man he put down)
         g.mob.down(); g.down = true; b.busy = BLOCK.busySec; ret.engages++;   // marked down in the frame's list: the other blocker's pick skips him
         EffectsKit.burst(ctx.scene, g.mob.char.root.position.add(new Vector3(0, TURF_Y, 0)), 'dust');
         SoundKit.play('impact', { pitch: 0.9, volume: 0.4 }); flash(ctx, 'BLOCKED! — HURDLE HIM (A)', 600);
@@ -876,8 +878,8 @@ export const FootballRushMode: ModeDefinition = (() => {
       }
       // KICKOFF RETURN: the two lead blockers (my colours), the field's parkour, and the dev seam
       for (const [side, char] of [[1, blockR], [-1, blockL]] as const) {
-        neverBindPose(char.animator, SPORT_CLIP.idle); installSafePlay(char.animator, 'football-blocker'); ctx.groundLock?.track(char.root, char.skeleton);
-        blockers.push({ char, side, busy: 0, moving: false, speed: 0 });
+        applyInertialBlend(char.animator, 'football'); neverBindPose(char.animator, SPORT_CLIP.idle); installSafePlay(char.animator, 'football-blocker'); ctx.groundLock?.track(char.root, char.skeleton);
+        blockers.push({ char, side, busy: 0, moving: false, speed: 0, shown: false });
       }
       buildLanes(ctx);
       if (process.env.NODE_ENV === 'development') {
