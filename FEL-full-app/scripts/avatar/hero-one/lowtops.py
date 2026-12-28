@@ -20,7 +20,7 @@ _Z = np.linspace(-.09, .22, 400)
 def _smooth(x, y, s=13): from scipy.ndimage import gaussian_filter1d; return gaussian_filter1d(np.interp(_Z, x, y), s, mode='nearest')
 _E = _smooth([-.08, -.055, -.02, .03, .07, .13, .175, .21], [.0165, .0150, .0095, .0020, -.0010, -.0010, .0040, .0110])
 _G = _smooth([-.085, -.052, -.045, .008, .040, .072, .140, .165, .190, .212], [.0125, .0010, 0, 0, .0085, 0, 0, .0022, .0092, .0185], 7); _G -= _G.min()
-def ground(z): return -.028 + np.interp(z, _Z, _G)      # the lowest of it is the free pair's floor, so planting and grounding stay as they are
+def ground(z): return -.028 + np.interp(z, _Z, _G)      # as the free pair's; stood() then sets the pair on the court
 class Last:
     """The upper as one smooth surface: S(u, v), u once round the sole's edge from the heel by the outer side, v from the sole to the top edge."""
     def __init__(s):
@@ -50,11 +50,11 @@ def shoe(lod=1.0):
     Tn = L.S(u, 1.0) - L.S(u, .97); Tn /= np.linalg.norm(Tn, axis=1, keepdims=True) + 1e-12; nn = L.n(u, .98); pad = (.0013 + .0040 * ank)[:, None]
     rim = [top, top + Tn * pad * .60 - nn * pad * .5, top + Tn * pad * .55 - nn * pad * 1.4, top - Tn * pad * .4 - nn * pad * 2.0, top - up * (.004 + .018 * ank)[:, None] - nn * pad * 1.6]; rim = [rim[i] for i in (0, 1, 3, 4)]; M['rim'] = grid(np.array(rim), np.tile(u, (len(rim), 1)), np.tile(np.linspace(0, 1, len(rim))[:, None], (1, n)))
     # the heel cup: a moulded shell standing 2.4 mm off the knit, two arms running forward to nothing
-    a = np.r_[-1, -.97, np.linspace(-.9, .9, 19 if hi else 11), .97, 1]; T = [0, .3, .6, .85, .97, 1.0, 1.004] if hi else [0, .5, .93, 1.0]; H = [.0024, .0024, .0024, .0024, .0021, .0008, -.0010] if hi else [.0032, .0034, .0030, -.0008]
+    a = np.r_[-1, -.97, np.linspace(-.9, .9, 19 if hi else 11), .97, 1]; T = [0, .16, .55, .85, .97, 1.0, 1.004] if hi else [0, .17, .6, .93, 1.0]; H = [-.0012, .0024, .0024, .0024, .0021, .0008, -.0010] if hi else [-.0012, .0032, .0034, .0030, -.0008]      # it starts under the sole's lip
     fade = smoothstep(1.0, .90, np.abs(a)); G = np.stack([shell(L, a, np.full(len(a), t), (h + .0010) * fade - .0010)[0] for t, h in zip(T, H)]); M['cup'] = grid(G, np.tile(a * .5 + .5, (len(T), 1)), np.tile(np.array(T)[:, None], (1, len(a))), close=False)
     # a pull loop on the heel, in the shoe's colour
     q = np.array([.72, .80, .90, .98]); H_ = L.S(np.zeros(4), q) + L.n(np.full(4, 1e-6), np.minimum(q, .97)) * np.array([.0022, .0040, .0044, .0050])[:, None]; t_ = L.S(np.zeros(1), 1.)[0]; from scipy.interpolate import CubicSpline
-    C = np.concatenate([H_, t_ + np.array([[0, .0085, -.0035], [0, .0118, .0015], [0, .0070, .0062], [0, -.0040, .0078], [0, -.0120, .0070]])]); C[:, 0] = t_[0]; C = CubicSpline(np.arange(len(C)), C)(np.linspace(0, len(C) - 1, 17 if hi else 8)); M['loop'] = tube(C, np.full(len(C), .0058), 6 if hi else 4, np.array([0, .7, -.7]), .17)
+    C = np.concatenate([H_, t_ + np.array([[0, .0085, -.0035], [0, .0118, .0015], [0, .0070, .0062], [0, -.0040, .0078], [0, -.0120, .0070]])]); C[:, 0] = t_[0]; C = CubicSpline(np.arange(len(C)), C)(np.linspace(0, len(C) - 1, 15 if hi else 8)); M['loop'] = tube(C, np.full(len(C), .0058), 6 if hi else 4, np.array([0, .7, -.7]), .17)
     # the tongue: padded, lower than the free pair's, lined down its back
     m, w = max(6, int(9 * lod)), max(5, int(8 * lod)); t = np.linspace(0, 1, m); q = [0, .25, .5, .75, .92, 1]; C = np.stack([np.interp(t, [0, .5, 1], [.0785, .0815, .0840]), _along(t, q, [.0390, .0545, .0700, .0860, .0975, .1010]), _along(t, q, [.1185, .0940, .0745, .0600, .0528, .0512])], 1); hw = np.interp(t, [0, .15, .3, .6, .85, .95, 1], [.015, .020, .0245, .0265, .0250, .0215, .0165]); a = np.linspace(-1, 1, w)
     d = np.gradient(C, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); nr = np.cross(d, [1., 0, 0]); nr *= np.where(nr[:, 1:2] < 0, -1, 1); rows = [C[i] + np.outer(a * hw[i], [1, 0, 0]) - np.outer(np.abs(a) ** 2.2 * hw[i] * .60, nr[i]) - np.outer(np.abs(a) ** 3 * .0050 * max(0., t[i] - .5) * 2, d[i]) for i in range(m)]; th = .0055
@@ -123,6 +123,11 @@ def sock(sk, lod=1.0):
     g = grid(np.array(rows), np.tile(th / (2 * math.pi), (len(rows), 1)), np.tile(yy[:, None], (1, n))); q = g['P'] - np.array([.085, 0, 0]); q[:, 1] = 0
     if (g['N'] * q).sum(1).mean() < 0: g['F'] = g['F'][:, ::-1]; g['N'] = -g['N']
     d, i = sk.t.query(g['P'], k=5); k = 1 / (d + 1e-3) ** 2; k /= k.sum(1, keepdims=True); g['W'] = np.einsum('nk,nkd->nd', k, sk.W[i]); return g
+FLOOR, KNEEL = -.010, .10
+def stood(p, n):
+    """The pair set on the court. The game keeps a finished body's root on the floor (the 1 on 1 puts it back there after the spawn's snap), so a sole modelled at
+    -.028, as the free pair's is, stands inside the court and is never seen. Everything under KNEEL is pressed together so the sole ends at FLOOR, just under the bare foot."""
+    k = (KNEEL - FLOOR) / (KNEEL + .028); lo = p[:, 1] < KNEEL; p, n = p.copy(), n.copy(); p[lo, 1] = KNEEL - (KNEEL - p[lo, 1]) * k; n[lo, 1] /= k; return p, n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)
 def weights(P):
     """The shoe bends at the ball of the foot with the toes, and nowhere else: a low collar has no shin to follow."""
     W = np.zeros((len(P), 22)); f = smoothstep(.095, .140, P[:, 2]) * smoothstep(.075, .045, P[:, 1]); W[:, B['LeftToeBase']] = f; W[:, B['LeftFoot']] = 1 - f; return W
@@ -133,7 +138,7 @@ def pair(sk, lod=1.0):
         W = g.get('W'); W = weights(g['P']) if W is None else W; q = dict(p=g['P'], n=g['N'], uv=uv_of(name, g['U']), idx=g['F'], W=W); out.append(q); r = {k: v.copy() for k, v in (q if name != 'sock' else dict(p=s2['P'], n=s2['N'], uv=q['uv'], idx=s2['F'], W=s2['W'])).items()}
         if name in ('tongue', 'cup'): r['uv'][:, 0] = 2 * SLOT[name][0] + SLOT[name][2] - r['uv'][:, 0]      # the lettering reads the right way on both feet
         right.append(r)
-    L, R = join(out), join(right); R['p'][:, 0] *= -1; R['n'][:, 0] *= -1; R['idx'] = R['idx'][:, ::-1]; R['W'] = R['W'][:, SWAP]; return join([L, R])
+    L, R = join(out), join(right); R['p'][:, 0] *= -1; R['n'][:, 0] *= -1; R['idx'] = R['idx'][:, ::-1]; R['W'] = R['W'][:, SWAP]; J_ = join([L, R]); J_['p'], J_['n'] = stood(J_['p'], J_['n']); return J_
 def ankle(b, phone):
     """The skin a tall sock hid, from inside the short one up to where the body's own begins: the body's own faces there, on its own chart, cut and rounded as build.py cuts them, so the two meet.
     A little of it runs on under the body's skin: a phone's body is coarser, and its edge does not lie on this one."""
@@ -176,7 +181,7 @@ def shoe_maps(size, sk, mirror=True):
             seam = np.exp(-((hh - .955) / .020) ** 2); h -= .0007 * seam; ao *= 1 - .3 * seam; ao *= .70 + .30 * smoothstep(0, .30, hh); col = col * (1 + .04 * fr - .16 * fl - .10 * seam)[:, None]; h += fr * 1.4e-4
         elif name == 'tread': w_ = np.abs(np.mod(z / .010 + np.abs(np.mod(x_ / .026, 1) - .5) * 1.5, 1) - .5); g_ = smoothstep(.13, .21, w_); col = np.tile(INK * 1.3, (n, 1)) * (.5 + .5 * g_)[:, None]; mid_ = aa(.0165 - np.hypot(x_ - .078, (z - .040) * .42)); col = mix(WHITE * .95, mid_); h += g_ * .0018 * (1 - mid_); ro[:] = .75; ao = .5 + .5 * np.maximum(g_, mid_)
         elif name == 'cup':
-            a = np.abs(u - .5) * 2; col = np.tile(WHITE, (n, 1)); ro[:] = .40; up = v; rl = np.exp(-((up - .80) / .035) ** 2) * smoothstep(.95, .75, a); h -= .0008 * rl; r2 = np.exp(-((up - .30) / .05) ** 2) * smoothstep(.85, .55, a) * smoothstep(.16, .30, a); h -= .0008 * r2; q = stamp((u - .5) * .205, y - .0385, 'FEL', 0, 0, .0125, size * .60 / .205, mirror); col = mix(INK, q); h += .0004 * q; ao = (.70 + .30 * smoothstep(0, .18, up)) * (1 - .3 * np.maximum(rl, r2)); h += fr * .8e-4
+            a = np.abs(u - .5) * 2; col = np.tile(WHITE, (n, 1)); ro[:] = .40; up = v; rl = np.exp(-((up - .80) / .035) ** 2) * smoothstep(.95, .75, a); h -= .0008 * rl; r2 = np.exp(-((up - .30) / .05) ** 2) * smoothstep(.85, .55, a) * smoothstep(.16, .30, a); h -= .0008 * r2; q = stamp((u - .5) * .205, y - .0385, 'FEL', 0, 0, .0125, size * .60 / .205, not mirror); col = mix(INK, q); h += .0004 * q; ao = (.70 + .30 * smoothstep(0, .18, up)) * (1 - .3 * np.maximum(rl, r2)); h += fr * .8e-4
         elif name == 'rim': s = np.minimum(u, 1 - u) * 20; c_ = smoothstep(5.0, 4.4, s); col = np.tile(DARK * 1.5, (n, 1)); ro = .88 * c_ + .5 * (1 - c_); q = .0026; e = np.sin(tau * z / q) * np.sin(tau * y / q); h += c_ * 2.2e-4 * e; col = col * (1 + .25 * e * c_)[:, None]; ao = 1 - .65 * smoothstep(.35, 1, v)
         elif name == 'tongue':
             col = np.tile(DARK * 1.2, (n, 1)); ro[:] = .86; q = .0030; e = np.sin(tau * x_ / q) * np.sin(tau * v * .095 / q); h += e * 2.6e-4; col = col * (1 + .25 * e)[:, None]; e2 = np.minimum(u, 1 - u) * .045; h -= .0008 * np.exp(-((e2 - .005) / .0008) ** 2); lab = np.minimum(.0120 - np.abs(u - .5) * .043, .0062 - np.abs(v - .900) * .095); k_ = aa(lab); col = mix(WHITE, k_); ro = ro * (1 - k_) + .5 * k_; h = h * (1 - k_) + .0008 * smoothstep(-.0002, .0007, lab); t = stamp((u - .5) * .043, (v - .900) * .095, 'FEL', 0, 0, .0068, size * .165 / .043, mirror); col = mix(INK, t); ao = .45 + .55 * smoothstep(.45, .85, v)

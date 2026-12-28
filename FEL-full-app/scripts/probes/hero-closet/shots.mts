@@ -3,6 +3,7 @@
 // answers the spawn reads (the closet, the body) are served from ./players.mts, and everything after them is the game's own code.
 //   SIDES=red:0,red:2       a side is <player>:<art.heroOne>
 //   FORM=0.6                the bodies' form light (look.bodyFormLight: the owner approved 0.6; the branch's own default is 0.3)
+//   PRESS=1                 press a key first: the intro ends and 'play' is the match's own camera
 //   STRIP=<file.json>       after the last side, on its frozen body: {"shot":"face","looks":[<Who>,...]} dressed one after another
 //   PAGE=http://127.0.0.1:3985/zone.html PROFILE=desktop|portrait OUT=<dir> npx tsx scripts/probes/hero-closet/shots.mts
 import { chromium, type Page } from 'playwright-core';
@@ -17,6 +18,7 @@ const VIEW: Record<string, { width: number; height: number; dpr: number; mobile:
   small: { width: 600, height: 600, dpr: 1, mobile: false } };   // the computer's body in a small picture: for strips of many looks
 /** name, pose ('live' = as the game stood; else clip@share of its length), the bone looked at, its lift, distance, angle round the body (deg, 0 = from in front), camera lift */
 type Shot = [string, string, string, number, number, number, number];
+const TALL = PROFILE === 'portrait' ? 1.9 : 1;   // lane/outfits: a phone held upright is narrow, so its shoe pictures are taken from further away
 const SHOTS: Shot[] = [
   ['play', 'live', '', 0, 0, 0, 0],
   ['face', 'bball_idle_stand@0.2', 'Head', 0.085, 0.62, 28, 0.0],
@@ -27,10 +29,11 @@ const SHOTS: Shot[] = [
   ['full', 'bball_idle_stand@0.2', 'Hips', -0.02, 3.3, 25, 0.1],
   ['behind', 'bball_idle_stand@0.2', 'Spine1', 0.0, 2.6, 200, 0.15],
   ['shoes', 'bball_idle_stand@0.2', 'LeftFoot', 0.05, 1.1, 50, 0.3],
-  ['shoeside', 'bball_idle_stand@0.2', 'LeftFoot', 0.03, 0.95, 80, 0.1],
-  ['shoetop', 'bball_idle_stand@0.2', 'LeftFoot', 0.0, 0.55, 35, 0.85],
-  ['shoeback', 'bball_idle_stand@0.2', 'LeftFoot', 0.05, 1.0, 205, 0.2],
-  ['shoerun', 'run@0.3', 'LeftFoot', 0.1, 1.5, 70, 0.1],
+  ['shoeside', 'live', 'LeftToeBase', 0.03, 0.95 * TALL, 85, 0.12 * TALL],
+  ['shoetop', 'live', 'LeftToeBase', 0.0, 0.5 * TALL, 35, 0.85 * TALL],
+  ['shoeback', 'live', 'LeftFoot', 0.05, 1.0 * TALL, 205, 0.2 * TALL],
+  ['shoerun', 'run@0.3', 'LeftFoot', 0.1, 1.5 * TALL, 70, 0.1],
+  ['match', 'live', 'Hips', -0.35, 5.2, 30, 0.9],
   ['arms', 'jumpshot@0.45', 'Spine2', 0.12, 2.1, 30, 0.0],
   ['dunk', 'dunk_finish_tomahawk@0.45', 'Hips', 0.15, 3.4, 40, -0.3],
   ['layup', 'bball_finger_roll@0.5', 'Hips', 0.15, 3.2, -35, -0.1],
@@ -125,6 +128,7 @@ for (const side of SIDES) {
     await p.goto(`${PAGE}?mode=onevone&perf=off&guest=${PLAYERS[who].guest ? 1 : 0}&feel=${encodeURIComponent(JSON.stringify({ 'art.heroOne': Number(knob), 'look.bodyFormLight': Number(process.env.FORM ?? 0.6), ...JSON.parse(process.env.FEEL ?? '{}') }))}`, { waitUntil: 'domcontentloaded' });
     for (let n = 0, held = 0; n < 500 && held < 3; n++) { const ph = await p.evaluate(() => (window as any).__phase) as string; if (ph === 'error') break; if (ph === 'playing') { held++; await p.waitForTimeout(400); continue; } held = 0; await p.waitForTimeout(500); }
     const ph = await p.evaluate(() => (window as any).__phase); if (ph !== 'playing') { say(`${side} phase ${ph} ${await p.evaluate(() => (window as any).__err)}`); continue; }
+    if (process.env.PRESS) { await p.keyboard.down('KeyD'); await p.waitForTimeout(2500); await p.keyboard.up('KeyD'); }   // the first press ends the intro: the play camera's own frame
     await p.evaluate(PLAY); await p.waitForFunction(() => (window as any).__freeze === true, null, { polling: 300 });
     const r = await p.evaluate(RIG(P)) as { P: string | null; bodies: unknown[]; tris: number[]; parts: string[] }; if (r.P) { P = r.P; fs.writeFileSync(poseFile, P); }
     await settle(p, 14); const draws = await p.evaluate(`(() => { const s = window.__RIG.scene, e = s.getEngine(), at = () => e._drawCalls.current; let n = 0; const a = s.onBeforeRenderObservable.addOnce(() => { n = at(); }); s.render(); return at() - n; })()`).catch(() => null);

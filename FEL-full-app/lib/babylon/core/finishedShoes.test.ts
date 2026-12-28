@@ -56,11 +56,11 @@ describe.each([['desktop', 'kit-male', HERO_ONE_URL], ['mobile', 'kit-male', HER
     vi.restoreAllMocks(); fromDisk(true); const said = vi.spyOn(console, 'warn').mockImplementation(() => undefined), q = await up(url, tier); await bringShoes(q.scene, evo(), tier); dressHeroOne(q.body, evo(), q.scene, tier);
     expect(said.mock.calls.flat().join()).toContain('the made pair stands in'); expect(q.body.meshes.filter((m) => /^Kit_/.test(m.name)).every(live)).toBe(true); q.scene.dispose();
   }, 60_000);
-  it('stands where the made pair stands, and every colour goes to the sole and leaves the knit dark', async () => {
+  it('stands on the court and not in it, and every colour goes to the sole and leaves the knit dark', async () => {
     fromDisk(); const b = await up(url, tier); await bringShoes(b.scene, evo(), tier); const made = phone ? null : box(b.body.meshes.find((m) => /^Kit_shoes_(hero|cast)_one/.test(m.name))!);
     dressHeroOne(b.body, evo(), b.scene, tier); const shoe = b.body.meshes.find((m) => m.name.startsWith('Kit_shoes_shoes_evo'))!, q = box(shoe), p = paintOf(shoe.material as PBRMaterial)!, sheet = sheetOf(shoe.material as PBRMaterial, phone)!;
-    expect(q.lo[1]).toBeCloseTo(-0.028, 3);   // the ground: planting, the snap to the floor and the foot's shadow read it
-    if (made) { expect(q.lo[1]).toBeCloseTo(made.lo[1], 3); for (const k of [0, 2]) { expect(Math.abs(q.lo[k] - made.lo[k])).toBeLessThan(0.012); expect(Math.abs(q.hi[k] - made.hi[k])).toBeLessThan(0.012); } expect(made.hi[1] - q.hi[1]).toBeGreaterThan(0.08); }   // as long and as wide on the floor, and 8 cm lower: ankle bare
+    expect(q.lo[1]).toBeCloseTo(-0.010, 3);   // the court is the body's 0 in a match: a sole at the made pair's -0.028 stands inside it and is never seen
+    if (made) { for (const k of [0, 2]) { expect(Math.abs(q.lo[k] - made.lo[k])).toBeLessThan(0.012); expect(Math.abs(q.hi[k] - made.hi[k])).toBeLessThan(0.012); } expect(made.hi[1] - q.hi[1]).toBeGreaterThan(0.08); }   // as long and as wide on the floor, and 8 cm lower: ankle bare
     expect(sheet.zones!.length).toBeLessThanOrEqual(MAX_ZONES); expect(sheet.zones!.every((z) => z.part === 'shoes' && z.rect![1] > 0.35)).toBe(true);   // (the knit, laces and sock lie above that line, or left of it: no zone, never painted)
     for (const [hex, line] of [['#101010', CHALK], ['#FFFFFF', INK], ['#1E3A8A', CHALK], ['#00E5FF', INK], ['#EF4444', INK]] as const) {
       dressHeroOne(b.body, evo({ shoes: hex }), b.scene, tier); const c = clothAlbedo(linearOf(hex)); expect([p.kind, ...[p.mains[0].x, p.mains[0].y, p.mains[0].z].map((v, i) => Math.abs(v - c[i]) < 1e-5)]).toEqual(['cloth', true, true, true]); expect(p.panels[0].x, hex).toBeCloseTo(line[0], 5);

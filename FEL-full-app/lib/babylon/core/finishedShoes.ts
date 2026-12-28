@@ -23,7 +23,7 @@ export const isAnkle = (m: AbstractMesh): boolean => ANKLE.test(m.name);
 
 /** Pure: the pair of its own this look wears on a finished body, or null (the made pair, or the Creator's clothes stand there). */
 export function shoesOf(id: Pick<PlayerIdentity, 'wardrobe' | 'creator'>, on = feel('art.finishedShoes', FINISHED_SHOES_ON)): string | null {
-  const item = id.wardrobe.shoes; if (!on || !item || !Object.hasOwn(FINISHED_SHOES, item)) return null;
+  const item = id.wardrobe.shoes; if (!on || !item || !Object.prototype.hasOwnProperty.call(FINISHED_SHOES, item)) return null;
   return id.creator?.flags.suit || clothKitSlots(id.creator?.clothes).has('shoes') ? null : item;
 }
 
