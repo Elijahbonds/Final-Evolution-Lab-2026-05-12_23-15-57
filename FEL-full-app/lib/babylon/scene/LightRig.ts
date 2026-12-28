@@ -12,7 +12,7 @@ import { isLegacyLook, readShadowCacheParam, readMobilePostParam, lookFeatureOff
 import { mountShadowCache, shadowCacheWanted, gpuCanCopyShadowMap, type ShadowCacheHandle } from './ShadowCache';
 import { mountKickerLight, type KickerHandle } from './KickerLight';
 import { courtLand, courtMood, mountOneCourt, oneLookCourt, type OneCourtHandle } from './oneLookCourt';
-import { pickedPlaceLight } from './placeLight';   // owner 2026-12-26: the Night Rooftop at night brings its whole light (court.rooftopNight; 0 = null)
+import { pickedPlaceLight } from './placeLight';   // owner 2026-12-26: the Night Rooftop at night and the Dunk's gym bring their whole light (court.rooftopNight, dunk.gym; 0 = null)
 import { hourMood, pickedCourtHour } from './courtHours';   // owner 2026-12-25: each picked court lit by its own hour (court.ownLight, 0 = as before)
 import { mountBodyFill, bodyFormDefault, type BodyFillHandle } from './bodyFill';   // depth pass phase 2
 import { mountEmissiveGlow, type GlowHandle } from './EmissiveGlow';

@@ -5232,6 +5232,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/nexus/rooftopNight.ts ROOFTOP_NIGHT',
     hint: 'The sky, the roof and the walls go dark; the light on the players and the ball keeps its strength. Four lamp heads stand behind the hoop and their light lies in a pool on the court. The rooftop also takes its own dark floor, whatever court.ownFloor says. In the Dunk it replaces the beach light the rooftop had there. Read when a game loads. On since 2026-12-27 (owner: I like them. Turn it on). 0 = as before.',
   },
+  {
+    id: 'dunk.gym', label: 'Dunk Contest: the start card offers a second place, a dark packed gym (1) / the courts it has now (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Courts · look',
+    source: 'lib/babylon/nexus/dunkGym.ts DUNK_GYM_ON',
+    hint: 'A hall round a full hardwood court: the house lights down, four full banks of people, one spotlight on the rim. The chip stands second, after Venice, and Venice is still what opens. The dunk, its timing, the judges and the rewards are the same. The Dunk Contest only. Read when the page loads. 0 = not offered anywhere, until the owner has seen the pictures.',
+  },
   // ── five-on-five (slice 1, 2026-12-25): 5-on-5 full court, online first. Foundations only; nothing reads this yet ──
   {
     id: 'hoops.fiveOn', label: '5-on-5 full court: off (0) / the mode may mount, once it is built (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · 5-on-5',

@@ -7,6 +7,7 @@
 // lives in lib/babylon/* cores; nothing game-specific is duplicated here.
 
 import { readCourtLocation } from '@/lib/babylon/nexus/courtLocations';
+import { gymPick } from '@/lib/babylon/nexus/dunkGym';
 import { courtArtSkin } from '@/lib/modes/art/apply-art-card';
 import { useEffect, useRef, useState, useCallback, useMemo, type ReactNode } from 'react';
 import type { GameProps, GameResult } from './game-shell';
@@ -177,6 +178,7 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
       runMode(MODES.dunk, {
         canvas,
         location: readCourtLocation(),   // court location pick (docs/SPEC-COURT-LOCATIONS.md)
+        ...gymPick(),   // owner 2026-12-26: the Dunk Contest's gym, when it is picked (nexus/dunkGym.ts, dunk.gym; nothing with the knob at 0)
         applySkin: courtArtSkin,   // PIPELINES (2026-10-06): the player's court art card, a centre-court decal
         input: bus,
         continuous: continuousRef.current,

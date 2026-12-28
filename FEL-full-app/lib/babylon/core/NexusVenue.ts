@@ -38,7 +38,9 @@ import type { Vector3 } from '@babylonjs/core';
 import { specFor } from '../nexus/venueSpecs';
 import { applyFloorDetail, applyFloorDetailToMesh } from '../visual/groundTextures';
 import { flattenMapBoxes, type FlattenBox } from '../visual/mapSurgery';
-import { applyLocation, COURT_LOCATIONS, isCourtLocationId } from '../nexus/courtLocations';
+import { DUNK_GYM, DUNK_GYM_ID } from '../nexus/dunkGym';
+import { buildHoopsGym } from '../court/HoopsGym';
+import { applyLocation, applyPlace, COURT_LOCATIONS, isCourtLocationId } from '../nexus/courtLocations';
 import { mountRooftopNight, rooftopNightOn } from '../nexus/rooftopNight';
 import { paintCourtFloor } from '../nexus/courtPaint';   // owner 2026-12-26: each court's own floor (court.ownFloor)
 import { fieldMaterial } from '../visual/PlacePack';
@@ -189,8 +191,10 @@ export function venueBounds(spec: { ground: { size: [number, number]; offset?: [
 
 export function mountVenue(ctx: VenueCtx, modeId: string, options: MountVenueOptions = {}): VenueHandle | null {
   const authored = specFor(modeId);
-  const spec = authored ? (options.arena ? applyArena(authored, options.arena) : options.look ? applyLook(authored, options.look) : applyLocation(authored, options.location)) : authored;
-  const location = isCourtLocationId(options.location) && spec !== authored ? COURT_LOCATIONS[options.location] : null;
+  // owner 2026-12-26: the Dunk Contest's second place, a dark packed gym (nexus/dunkGym.ts, dunk.gym): a location of the Dunk's venue alone
+  const gym = options.location === DUNK_GYM_ID && modeId === 'basketball_dunk';
+  const spec = authored ? (options.arena ? applyArena(authored, options.arena) : options.look ? applyLook(authored, options.look) : gym ? applyPlace(authored, DUNK_GYM) : applyLocation(authored, options.location)) : authored;
+  const location = gym ? { ...DUNK_GYM, decorate: (scene: Scene, root: TransformNode) => { buildHoopsGym(scene, root); } } : isCourtLocationId(options.location) && spec !== authored ? COURT_LOCATIONS[options.location] : null;
   if (!spec) {
     console.warn(`[NEXUS] no venue spec for "${modeId}" — falling back to VenueKit. `
       + 'Add one to venueSpecs.ts to give this mode its own venue.');

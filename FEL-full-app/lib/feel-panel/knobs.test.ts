@@ -1426,6 +1426,12 @@ describe('the feel knob catalogue', () => {
     }
   });
 
+  it('court-gym: the Dunk Contest gym waits at 0 beside its constant until the owner has seen the pictures', () => {
+    const k = FEEL_KNOB_BY_ID.get('dunk.gym')!, [file, name] = k.source.split(' ');
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Courts · look']);
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+  });
+
   it('five-on-five slice 1: 5-on-5 ships 0, beside its constant, and no mode or menu reads it yet', () => {
     const k = FEEL_KNOB_BY_ID.get('hoops.fiveOn')!;
     expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Hoops · 5-on-5']);
