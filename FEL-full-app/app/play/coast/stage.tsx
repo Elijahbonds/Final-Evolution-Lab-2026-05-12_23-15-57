@@ -13,6 +13,7 @@ import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { showMovesOn } from '@/lib/babylon/adventure/host/showMovesOn';   // lane/open-fire (0 = jump and dash only, as before)
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
+import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, ships 0)
 import { noteDue, zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { logCount } from '@/lib/adventure/coast/creatureLog';
 import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';
@@ -35,6 +36,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const busRef = useRef<InputBus | null>(null);
   const [phase, setPhase] = useState<ModePhase>('loading');
+  const travelDeck = useTravelDeck(showMovesOn());   // lane/travel
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { logLoadError('The coast', err); }, [err]);
   const [touch, setTouch] = useState(false);
@@ -263,7 +265,8 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       {/* lane/world-change (world.change): the spells the Coast lends you (nothing with the switch off) */}
       {phase === 'playing' && !panelOpen && <CoastMagicBar touch={touch} />}
       <CoastEventPrompt on={phase === 'playing' && !panelOpen && !spot} />{/* quality pass 25 */}
-      {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible />}
+      {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
+      {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
     </div>
   );
 }

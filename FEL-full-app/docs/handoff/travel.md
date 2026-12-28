@@ -1,0 +1,134 @@
+# Hand-off: lane/travel
+
+## 2026-12-28, fourth piece: whistle for your partner (`travel.whistle`, off until the owner has seen the film), and the waves merged in
+**What a player notices with `travel.flow` and `travel.whistle` at 1.** Off the ground, the one button whistles. Your creature partner (the loaned one if you have
+none) flies in from behind and takes your pace beside you. Again: it is under you, in the air and down on the street, where it runs with you. Again: you are off
+and it flies beside you. It leaves when you walk about. Whistle while falling and you are flying at once. Film: `travel-film/partner-phone.jpg`.
+**How.** `lib/adventure/travel/wing.ts`: it matches you and never moves you, so there is nothing to hand over (`wing.test.ts`: the same flight with it and without it, tick
+for tick). It is not the Adventure's partner system: no fight, no fusion, nothing written to the save. Nothing is built until you whistle.
+**Assumptions to confirm:** in the open zones it comes with wings whatever its stage in the story; a built (human) partner does not carry, so the loaned creature
+comes. With this switch on, the button no longer readies the board while you fly.
+
+**The phone's cost**, worst draws / meshes in a full turn of the camera, upright, row 76 / 56 (`scripts/probes/travel/cost.mjs`):
+
+| Stop | street | flying at 12, 40, 100 m | on your partner, same heights | on it on the street |
+|---|---|---|---|---|
+| Commons (the dearest) | 73 / 51 | 73, 72, 71 / 49 | 71, 72, 72 / 47 | 74 / 50 |
+| Cedar | 69 to 72 / 39 | 65, 64, 63 / 36 | 62, 61, 60 / 37 | not measured |
+| Eight other stops | 41 to 66 | never above the street's | not measured | not measured |
+
+The partner's 2 to 4 draws are paid for on a phone: while it is out the bike racks are not drawn, and from 10 m up the people on the street are not either. The plane's
+2 draws were not counted at Commons (73 + 2 is inside the row). These are counts in a software renderer, not frame times on a real phone.
+
+**The waves are in** (merged from `lane/finish-release`). Their climb, vault and hover board work beside this; nobody has tried them together with `travel.flow` at 1.
+
+**Next, in order:** slice 7 (a board and a strip on the coast; flying there works, unfilmed), slice 6 (a soft turn at the city's edge and an offer to go to the coast), slice 8 (rings, roof
+finds), slice 10 (clips from the animation lanes: hover, cruise, landing flare, pilot seat, astride, whistle). Slice 9 (friends in the air) waits for the party server.
+
+**Questions for the owner:** 1. Turn on `travel.flow` after the film? Recommended: yes. 2. Then `travel.plane` and `travel.whistle`? Recommended: yes, after a try on a real phone. 3. Chapter 1's
+chasm forgives a miss through a fault (see the first piece). Recommended: a ledge to catch, then solid walls there too.
+
+## 2026-12-28, second and third piece: one motion across the city, and a plane (both off until the owner has seen the film)
+**What a player notices with `travel.flow` at 1.** In the city: press jump again in the air and you fly, alone, at no cost. Jump held climbs, L1 (Q,
+the deck's DOWN) lets down, dash held cruises. One button (D-pad down, key 2, the deck's BOARD) brings the board out at the speed you
+have, puts it away, or readies it so you touch down rolling. Kickers stand in the road near the bike racks. You come down from a cruise
+running. The sea and the hills are flown over, never landed on. On the coast: flying, over the sea too.
+**With `travel.plane` at 1 as well.** A plane stands on Skyfield's runway. Walk up, press the same button, roll, hold jump to lift. It lands
+where the ground is flat, clear and 36 m long, and says "Too short to land here" or "No landing here" where it is not. Step out while it
+rolls and you run on; step out in the air and you fly on. It banks away from buildings and slides off what it still meets.
+
+**Film** (`docs/handoff/travel-film/`): `line-phone.jpg`, `line-desk.jpg`: top row today, bottom row new, the same presses at the same moments.
+`plane-phone.jpg`, `plane-desk.jpg`: get in, lift, turn, land, run on. Made by `scripts/probes/travel/film.mjs` in the real city.
+
+| The filmed line | today | new |
+|---|---|---|
+| Highest point | 2.3 m | 13.9 m |
+| Top speed | 17 m/s | 40 m/s |
+| Biggest loss of pace in one frame | 0.0 | 0.3 m/s |
+
+**Changed from the plan:** no wheel. One button that does the one thing that makes sense where you are needs no menu and leaves every fight
+button alone (assumption: right for the owner too).
+**New numbers, to flag:** `carryDecay` 6 m/s², `edgeFloorM` 1.5 m, kicker 5 x 3 x 1.5 m, and all of `PLANE` in `lib/adventure/travel/plane.ts` (top 32 m/s,
+26 on a phone; lift at 15; landing room 36 m).
+**Where it plugs in:** `flow` and `setCarrier` in `movement/index.ts`; `lib/adventure/travel/` for the rest. When the waves land, their `setTraverse` sits
+after `setCarrier` in `stepBody`; the two do not touch. When lane/open-fire lands, its `keys.ts` replaces `travel/travelKey.ts`.
+**Not done or not checked:** no real phone. Flying has one pose (the falling one); the animation lanes have the list in the plan. The coast has no
+board. The plane's pilot uses the bike pose.
+
+## 2026-12-28, first piece: the four hand-over faults are repaired (on, no knob)
+**What a player notices.** In the city, Venice, on the coast and in the Sanctuary: a ramp now throws you, on foot and on the board. The
+board stays under you over kerbs, slopes, ramps and jumps. A fast landing runs out for about a second instead of stopping dead. A
+jump at a building stays on the street; at a slant you slide along the wall, also when flying. (The city has no ramp yet: that is next.)
+
+| Fault | Before | Now |
+|---|---|---|
+| Off a 2.4 m ramp, up speed | 0.00 m/s | 2.39 at a run, 2.75 on the board |
+| Landing at 40 m/s, one tick later | 22.0 | 39.7, and 22 after about a second |
+| Jump at a 12 m wall | on the roof, 10.48 m up in a tick | on the street |
+| The board on a slope | thrown off | 13 m/s |
+
+**Feel numbers added, to flag** (`movement/params.ts`, `ground.ts`): `runOutDecel` 18 m/s² (new, above the 22 m/s cap only), `lipShare` 0.92
+and `lipMinRise` 1.6 m/s (the board mode's own lip rule), a lip counts from a 0.15 m drop. Ramp lift and run-out hold everywhere the
+movement runs, story and royale too, the same for everybody. No older number was changed.
+**The board and flat ground.** The decision of 2026-12-08 said the board rides "on flat ground". That clause is what threw it off;
+it is gone on the coordinator's order. The owner may overrule.
+**The story and the royale keep the old air** (`solidAir` is asked for by the open places only). Chapter 1's chasm leans on it: a player
+who falls short of the far side is put up on the deck from as deep as 24 m under it. With solid walls the scripted player who
+resumes at `b04-arrival` never gets across. *Recommended:* give that deck a ledge catch, then turn solid walls on there too.
+**Tests.** New: `movement/handover.test.ts` (6 of 10 fail on the old code), `lib/adventure/travel/solidPlaces.test.ts` (no place in the city,
+Venice or the coast can be entered and not left). Changed: `cityLifeTwo.test.ts`, the line that said the board steps off on a
+slope: it described the fault. **For whoever lands the waves:** their "today, measured" tests build a host without `solidAir`, so they stay true.
+**Not checked:** no film and no device yet for this piece.
+
+
+## 2026-12-28 19:15Z, survey
+**State:** survey done, plan drafted in `docs/TRAVEL-PLAN.md`, a measuring probe added. **No game code changed**, so a player notices
+nothing yet. Slice 1 is not started.
+
+## Findings, measured
+Run `npx tsx scripts/probes/travel/handover-faults.ts` (no browser, seconds). On the shipped movement at `40b994c0b`:
+- Off a 2.4 m ramp: 0.00 m/s of lift, at a run (8.6 m/s at the lip) and with the board's top speed (10.0 at the lip).
+- Landing at 32 or 40 m/s: 22.0 m/s one tick after touchdown. At 18: no loss.
+- Jumping at a 12 m wall: on the roof, 10.48 m up in one tick.
+- The board is `'off'` on any ground that is not flat.
+Everything else in the plan's tables was read, not run, and is marked so.
+
+## Next, in order
+1. Merge `origin/lane/finish-release`. Check whether the waves (`lane/quality-waves-3-7`, via `lane/land-waves`) are in: they bring
+   `MovementSystem.setTraverse` and `clampAir`. If they are, compose with them; if not, shape your hook like
+   `TraverseHook { pre(a, b, inp, w, env, dt, groundTop): boolean; air(a, b, env): void }` and mark the lines `// lane/travel:`.
+2. Read `docs/` on `lane/world-change` and `lane/homes-cities`; settle the three seams in section 3 of the plan.
+3. Slice 1 in new files under `lib/adventure/travel/`, tested with `movement/testkit.ts` (`fakeWorld`, `makeActor`, `Runner`).
+   Turn the probe's four faults into tests that fail with the knob at 0 behaviour and pass at 1; also test that 0 equals today tick for tick.
+4. Then slices 2 to 10, each behind its knob at 0, each with a film.
+
+## Decisions carried from the coordinator
+- Free in the open zones, story chapters keep their rules (an assumption, to be confirmed by the owner).
+- Reuse the skateboard, plane and kart feel cores; no new physics. The own ship and planets stay for Chapter 3.
+- Benchmark titles never go into code, text, commits or docs. New tables, dependencies, prices and policy text wait for the owner.
+- Magic never damages a home or anything a player placed; strips, ramps, docks and roads are building templates; one place-and-save format.
+- Lanes: `world-change` owns how the world answers to magic; `homes-cities` owns plots, homes, buildings and the build tool.
+- Broken things ship repaired and on; changes of feel go behind a knob at 0 until the owner has seen a film.
+
+## Traps
+- `lib/board` physics has its own analytic ground and a 15.5 m fence: reuse its numbers and lip rule, not the class.
+- `FlightModel.ts` is the stall simulation. The plane to reuse is `ArcadeFlight.ts`. It holds 14 m/s at least, so rolling and landing are new.
+- `movement/` has a purity test; keep the plane adapter outside it.
+- `applyWarp` zeroes speed: never use a warp for a hand-over.
+- `walkOnly` (VeniceHubMode, CityMode) and `zoneMoveOnly` (CoastZoneMode) clear the presses flight needs; lane/open-fire edits the same place.
+- The city uses `emptyAdventureSave(0)`: no partner until that changes.
+- Phone budget rows for the city have no room (76 of 76 draws, 56 of 56 meshes).
+- Knob rows: the `lane/fel-quality-phase1` rows stay last in their groups; add a section to `docs/FEEL-PANEL.md`; run
+  `npx vitest run tests/fel-quality-phase1 lib/feel-panel`.
+- Many tests read source text: grep the tests for a file's name before you push a change to it.
+- Probes that import the app's `.ts` must be `.ts` themselves, not `.mts` (named exports fail to load).
+- This branch may track `lane/finish-release`: push with `git push origin lane/travel:lane/travel`.
+
+## Files added
+`docs/TRAVEL-PLAN.md`, `docs/handoff/travel.md`, `scripts/probes/travel/handover-faults.ts`. No existing file changed.
+
+## Not checked
+tsc and the suites were not run here (GitHub runs them on the push). No film, no page, no device. The phone ceilings are arithmetic.
+
+## Questions open
+The three in section 6 of the plan: solo flight free from the start, cars in the city, the party server redeploy.

@@ -17,6 +17,7 @@ import { FLOW } from '@/lib/babylon/core/FreeRunFlow';
 import type { BodyState, StepEnv } from './body';
 import type { HomingParams } from './params';
 import { yawOf } from './math';
+import { holdOut } from './solid';
 import { FACE_RUN_SPEED } from './air';
 
 const aEye: Vec3 = { x: 0, y: 0, z: 0 }, bEye: Vec3 = { x: 0, y: 0, z: 0 };
@@ -122,7 +123,9 @@ export function stepHoming(a: AdventureActor, b: BodyState, env: StepEnv, dt: nu
     return false;
   }
   a.vel.x = ux * h.speed; a.vel.y = uy * h.speed; a.vel.z = uz * h.speed;
+  const px = a.pos.x, py = a.pos.y, pz = a.pos.z;
   a.pos.x += a.vel.x * dt; a.pos.y += a.vel.y * dt; a.pos.z += a.vel.z * dt;
+  holdOut(a, px, py, pz, env);   // lane/travel: the snap does not pass into a building
   if (Math.hypot(ux, uz) > 1e-3) a.facingYaw = yawOf(ux, uz);
   if (b.homingT >= h.maxSec) {
     a.vel.x *= 0.5; a.vel.y *= 0.5; a.vel.z *= 0.5;

@@ -6001,7 +6001,7 @@ never a step in front):
 - **The bike and the board** (`city.vehicles`, decision 9). A rack beside every Lantern Line stop outside Venice's park (12):
   "Take a bike" on its card; the bike rides at **18 m/s on the streets and the seam street** (twice the run's 9), 6 m/s off them.
   **The board** ("Ride your board" chip, every player has one: no item, no price) rolls at **lib/board's skate pace, 13 m/s**,
-  on flat ground outside only. **No driving among people:** within 10 m of a stand with people and on the square a ride goes at
+  anywhere outside (slopes and ramps too since 2026-12-28). **No driving among people:** within 10 m of a stand with people and on the square a ride goes at
   a walk (3.2 m/s); inside a room and in Venice's park you step off. Cosmetic physics only: it is the player's own movement with
   a ride's top speed (movement's new optional `rideTopOf`, like a mount's pace), so the solids, slopes, turning and skid are the
   run's. The rider takes the clip library's seated bike pose or the board's ride pose. No kart, no car (the taxi stays fast travel).
@@ -10675,3 +10675,15 @@ the same two court knobs as every other court (`court.ownLight`, `court.ownSound
 |---|---|---|
 | `story.trainer` | 0 | A trainer on the hub's plaza teaches the spells no chapter does, one press at a time, more after each chapter; the bond teaches the two partner spells (tiers 1 and 2). 0 = only the two spells the chapters teach |
 | `world.showMoves` | 0 | A proposal. 0 keeps the written rule: no fights in Venice, Lanternside or on the coast, every fight press does nothing. 1 = strikes, guard and known spells play for show there, and a bag and two dummies take real hits: no person is hit, no fright, no reward |
+
+### travel: one motion across the open world (group "City · life II", lane/travel, 2026-12-28)
+
+| knob | ships | what it does |
+|---|---|---|
+| `travel.flow` | 0 | 1 = in the city and on the coast a second jump press in the air flies, alone and at no cost (jump held climbs, L1 or Q lets down, dash held cruises). In the city one button (D-pad down, key 2, the touch deck's X) brings the board out at the speed you have, puts it away, or readies it for a landing, and a kicker stands in the road near each bike rack that has room for one. Speed is carried through every change. 0 = as before. The story and the royale never read it |
+| `travel.plane` | 0 | 1 = a plane stands on Skyfield's painted runway, which is a real strip now. Needs `travel.flow`. Top speed 32 m/s, 26 on a phone; every other number is in `lib/adventure/travel/plane.ts` PLANE |
+| `travel.whistle` | 0 | 1 = off the ground the same button whistles for your partner: beside you, then under you, then off. Needs `travel.flow`. Numbers in `lib/adventure/travel/wing.ts` WING |
+
+First numbers, for the owner to feel: `carryDecay` 6 m/s² (flight faster than its own 14 m/s eases down to it), `edgeFloorM` 1.5 m (the air kept over the sea
+and the hills, where nobody lands), the kicker 5 m long, 3 m wide, 1.5 m high (`lib/adventure/travel/cityRamps.ts`). The four repairs under it have no knob:
+`docs/handoff/travel.md`.

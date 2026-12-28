@@ -11,6 +11,7 @@ import type { AdventureActor, FlightSource, MoveInput } from '../contracts';
 import type { BodyState, StepEnv } from '../movement/body';
 import type { Wish } from '../movement/input';
 import { yawOf } from '../movement/math';
+import { holdOut } from '../movement/solid';
 import { ascendOf, boxFlight, flightReserve, payFlight } from './common';
 import { enterCruise } from './cruise';
 
@@ -37,10 +38,12 @@ export function stepFree(
 
   if (fl.dashT > 0) {
     fl.dashT = Math.max(0, fl.dashT - dt);
-    const sp = F.dashSpeed * mult;
+    const sp = env.flow ? Math.max(F.dashSpeed * mult, Math.hypot(a.vel.x, a.vel.y, a.vel.z)) : F.dashSpeed * mult;   // lane/travel: a burst never slows you
     a.vel.x = fl.dashDir.x * sp; a.vel.y = fl.dashDir.y * sp; a.vel.z = fl.dashDir.z * sp;
   } else {
-    const top = F.freeSpeed * mult * (fl.glide ? X.glideSpeedShare : 1);
+    let top = F.freeSpeed * mult * (fl.glide ? X.glideSpeedShare : 1);
+    // lane/travel (flow): faster than flight's own top (off the board, out of a cruise), a held stick eases down to it
+    if (env.flow && w.mag > 0.5) top = Math.max(top, (Math.hypot(a.vel.x, a.vel.z) - X.carryDecay * dt) / w.mag);
     const tx = w.x * top, tz = w.z * top;
     const ty = fl.glide ? -X.glideSink : ascend ? F.ascendSpeed * mult : descend ? -F.descendSpeed * mult : 0;
     const dx = tx - a.vel.x, dy = ty - a.vel.y, dz = tz - a.vel.z;
@@ -55,7 +58,9 @@ export function stepFree(
 
   if (!payFlight(a, b, source, F.drainPerSec.free * dt, env.freeFlight)) fl.glide = true;
 
+  const px = a.pos.x, py = a.pos.y, pz = a.pos.z;
   a.pos.x += a.vel.x * dt; a.pos.y += a.vel.y * dt; a.pos.z += a.vel.z * dt;
+  holdOut(a, px, py, pz, env);   // lane/travel: slide along a building (it used to put you on its roof)
   if (planar > 0.5) a.facingYaw = yawOf(a.vel.x, a.vel.z);
   else if (w.mag > 0.2) a.facingYaw = yawOf(w.x, w.z);
   return boxFlight(a, b, descend || fl.glide, env);

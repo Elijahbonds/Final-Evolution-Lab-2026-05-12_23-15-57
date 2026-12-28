@@ -58,6 +58,8 @@ export function buildCoastWorld(o: { /** lane/world-change: raised stone between
     spawn: o.spawn ?? arrivalSpawn(),
     source: {
       groundY: swim ? (x, z) => coastGroundY(x, z, town, swim()) : (x, z) => coastGroundY(x, z, town),
+      // lane/travel: deep water and the land outside the zone are flown over and never stood on; read only by a body with `flow`
+      edge: (x, z) => !walkable(x, z) && !(town && inZoneAt(x, z) && buildingTopAt(x, z) !== null),
       clear: o.clear ?? (() => true),   // no line-of-sight blockers: nothing in this zone locks on or homes yet (no combat)
       rails: { id: 'coast.rails', segments: [] },
       walls: [],

@@ -30,7 +30,7 @@ import type {
 import { NEUTRAL_MOVE_INPUT } from '../contracts';
 import { DEFAULT_FLIGHT, DEFAULT_FLIGHT_EXTRA, type FlightExtra, type WorldBounds } from '../flight/params';
 import { canTakeOff, flightSpeedMult } from '../flight/gate';
-import { dropFromFlight, takeOff } from '../flight/common';
+import { dropFromFlight, overEdge, takeOff } from '../flight/common';
 import { stepFree } from '../flight/free';
 import { stepCruise } from '../flight/cruise';
 import { buildRailIndex, type RailIndex } from '../rails/railMath';
@@ -87,7 +87,27 @@ export interface MovementSystemOptions {
    * (m/s, exact, like a mount's), or undefined for the body's own run. Absent (every mode but the city) = today exactly.
    */
   rideTopOf?: (a: AdventureActor) => number | undefined;
+  /**
+   * lane/travel: a building's face stops a body in the air and in flight, and it slides along (movement/solid.ts). The open places set
+   * it; absent (the story, the royale, the yard) = the old air, where a body that enters a face comes out on its roof.
+   */
+  solidAir?: boolean;
+  /**
+   * lane/travel (`travel.flow`; the owner, 2026-12-28: run, board, ramp, jump, fly, land running, in one motion). True for a body now:
+   *   it flies on its own, at no cost: a second jump press in the air takes off (the fused body's own button), L1 lets down;
+   *   it keeps its speed at every change: flight eases down to its own top instead of braking to it, a jump off a ramp adds the
+   *   climb, and a cruise let down to the ground touches down at speed and runs out;
+   *   ground nobody may stand on (world.edge: the sea, the hills) is flown over, never landed on.
+   * False or absent = the rule of 2026-10-06 exactly (flight is fused, or on a flying partner): the story and the royale never set it.
+   */
+  flow?: (a: AdventureActor) => boolean;
 }
+
+/**
+ * lane/travel: something the player sits in that moves them itself (the open world's plane, lib/adventure/travel/plane). Asked before the
+ * player's own step, once the forced states are done. True: it wrote the body this step. Null (every mode until a place sets one) = today.
+ */
+export interface Carrier { step(a: AdventureActor, b: BodyState, inp: MoveInput, env: StepEnv, dt: number): boolean }
 
 /**
  * quality pass 12 (the open world's traversal kit, lib/adventure/traverse): a place may hand the system a kit that moves the PLAYER's
@@ -142,6 +162,8 @@ export interface MovementSystem extends AdventureSystem {
   /** lane/br-online: write the record of a body another page steps (its clip and tilt are read from it), and enough of its motion that this
    *  page can step it from there if it takes the match over. */
   puppet(a: AdventureActor, world: AdventureStepContext['world'], p: PuppetPose): void;
+  /** lane/travel: the player's plane, or none. */
+  setCarrier(c: Carrier | null): void;
   /** quality pass 12: the open world's traversal kit for bodies that carry nobody (null: none, today's movement exactly). */
   setTraverse(hook: TraverseHook | null): void;
   readonly params: MovementParams;
@@ -190,6 +212,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
   const groundRail = { ...params.rail, catchReach: Math.min(0.6, params.rail.catchReach) };
   const lastGood = { x: 0, y: 0, z: 0 };
   let rails: RailIndex | null = null;
+  let carrier: Carrier | null = null;   // lane/travel (setCarrier): null = today
   let trav: TraverseHook | null = null;   // quality pass 12 (setTraverse): null = today
   /** [TUNE] 6 m/s: the plan's jog. */
   const lockedTop = opts.lockedTopSpeed ?? params.ground.jogSpeed;
@@ -210,7 +233,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
 
   const env: StepEnv = {
     tSec: 0, world: null as unknown as StepEnv['world'], bus: null as unknown as StepEnv['bus'], p: params, flight, fx,
-    rails: null as unknown as RailIndex, bounds: opts.bounds ?? null, hint: null, freeFlight: false,
+    rails: null as unknown as RailIndex, bounds: opts.bounds ?? null, hint: null, freeFlight: false, solidAir: opts.solidAir === true, flow: false,
   };
 
   function bodyFor(a: AdventureActor): BodyState {
@@ -356,6 +379,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
 
   function stepBody(a: AdventureActor, ctx: AdventureStepContext, dt: number): void {
     const b = bodyFor(a);
+    env.flow = false;
     a.stateSec += dt;
     if (b.recatchT > 0) b.recatchT = Math.max(0, b.recatchT - dt);
     const rider = riderOf.get(a.id) ?? null;
@@ -376,6 +400,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       a.spinning = false;
       return;
     }
+    if (carrier && !isMount && a.kind === 'player' && carrier.step(a, b, inp, env, dt)) return;   // lane/travel
     if (a.state === 'ko' || a.state === 'stunned' || a.state === 'riding') enterState(a, settleState(a.grounded), env.bus);
 
     // A combat verb holds the body (contracts v2 moveLockSec): carried, not steered. A rail or a wall lets go first.
@@ -389,6 +414,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       return;
     }
 
+    env.flow = !isMount && a.kind === 'player' && !!opts.flow?.(a);   // lane/travel
     // The mount verb (a body that carries nobody, beside its partner).
     if (!isMount && inp.fuse && a.partnerId && (a.state === 'ground' || a.state === 'air')) {
       const m = env.world.actors.get(a.partnerId);
@@ -405,10 +431,11 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     // Flight's source: the fusion for a body on its own, the mount's wings for a body carrying a rider.
     if (isMount && spec && spec.canFly && b.mountStaminaMax === 0) { b.mountStaminaMax = spec.staminaMax; b.mountStamina = spec.staminaMax; }
     const innate = !isMount && a.kind !== 'player' && (a.canFly === true || !!opts.innateFlyer?.(a));
+    const flow = env.flow;
     const source: FlightSource | null = isMount
       ? (spec?.canFly && a.stats.hp.cur > 0 ? 'mount' : null)
-      : innate ? 'fusion' : canTakeOff(a, false);
-    env.freeFlight = innate;
+      : innate || flow ? 'fusion' : canTakeOff(a, false);
+    env.freeFlight = innate || flow;
     const locked = lockYaw(a);
     const rideTop = !isMount && opts.rideTopOf ? opts.rideTopOf(a) : undefined;   // lane/city-c9: the city's bike or board (absent: today)
     const groundTop = isMount && spec ? spec.groundSpeed * b.feel.run
@@ -464,6 +491,8 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
           enterGrind(a, b, caught, env);
           break;
         }
+        // lane/travel: over the sea or the hills there is nothing to land on, so a body that can fly is flying again
+        if (flow && source && a.vel.y <= 0 && overEdge(a, env)) { takeOff(a, b, env); break; }
         if (tryLand(a, b, env) && b.jumpBuffer > 0) groundJump(a, b, env);
         if (locked !== null && !isMount && lockFeetOn() && !b.homingId && b.airDashT <= 0 && a.kind === 'player') a.facingYaw = locked;   // lane/lock-swarm
         break;
@@ -588,6 +617,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       b.fl.heading = b.heading; b.fl.speed = Math.hypot(a.vel.x, a.vel.y, a.vel.z);
     },
     railIndex: () => rails,
+    setCarrier(c: Carrier | null): void { carrier = c; },   // lane/travel
     bodyOf: (id) => bodies.get(id) ?? null,
     setTraverse(hook: TraverseHook | null): void { trav = hook; },
     reset(id?: ActorId): void {

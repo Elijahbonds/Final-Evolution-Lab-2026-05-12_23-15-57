@@ -61,6 +61,8 @@ export interface BodyState {
   speed: number;
   heading: number;
   skidding: boolean;
+  /** lane/travel: the planar speed of the last touchdown, eased down to the ground's cap (the run-out of a fast landing). */
+  landCap: number;
   /** Air: time since the ground (coyote), a buffered jump, a rising jump that a release can cut. */
   coyote: number;
   jumpBuffer: number;
@@ -110,7 +112,7 @@ export function newBody(id: ActorId, seed: number): BodyState {
     rnd,
     feel: { ...NEUTRAL_FEEL },
     flow: new FlowMeter(),
-    speed: 0, heading: 0, skidding: false,
+    speed: 0, heading: 0, skidding: false, landCap: 0,
     coyote: Infinity, jumpBuffer: 0, rising: false, spinning: false, launched: false, airDashes: 1, airDashT: 0,
     homingId: null, homingT: 0, homingChain: 0, lastHomedId: null,
     wall: null, wallT: 0, wallSpeed: 0, wallBaseY: 0,
@@ -139,4 +141,8 @@ export interface StepEnv {
   hint: ((h: CameraHint) => void) | null;
   /** The body being stepped flies at no cost (an innate flyer). */
   freeFlight: boolean;
+  /** lane/travel: a building's face stops a body in the air and in flight (MovementSystemOptions.solidAir). */
+  solidAir: boolean;
+  /** lane/travel: the body being stepped flies on its own and keeps its speed at a change of way (MovementSystemOptions.flow). */
+  flow: boolean;
 }

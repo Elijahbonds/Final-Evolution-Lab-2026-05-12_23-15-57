@@ -53,7 +53,7 @@ export function landFromFlight(a: AdventureActor, b: BodyState, gy: number, env:
   a.pos.y = gy; a.vel.y = 0;
   a.grounded = true;
   b.fl.mode = 'free'; b.fl.dashT = 0; b.fl.bank = 0; b.fl.pitch = 0; b.fl.glide = false;
-  b.speed = Math.hypot(a.vel.x, a.vel.z);
+  b.speed = b.landCap = Math.hypot(a.vel.x, a.vel.z);
   if (b.speed > 0.1) b.heading = yawOf(a.vel.x, a.vel.z);
   b.coyote = 0; b.airDashes = 1; b.homingChain = 0; b.lastHomedId = null;
   b.landedAt = env.tSec;
@@ -67,6 +67,18 @@ export function dropFromFlight(a: AdventureActor, b: BodyState, env: StepEnv): v
   b.fl.mode = 'free'; b.fl.dashT = 0; b.fl.bank = 0; b.fl.pitch = 0; b.fl.glide = false;
   b.coyote = Infinity; b.rising = false;
   enterState(a, 'air', env.bus);
+}
+
+/** lane/travel (flow): the feet reach the ground before it counts as a landing (the 0.6 m rule drops the body that far in one tick), m. */
+const FLOW_CLEARANCE_M = 0.08;
+/** lane/travel (flow): how fast a low flyer is lifted over the sea's or a hill's edge, m a tick (12 m/s). [TUNE] */
+const EDGE_LIFT_M = 0.2;
+
+/** lane/travel: is the body at (or under) the least height it keeps over ground nobody may stand on? */
+export function overEdge(a: AdventureActor, env: StepEnv): boolean {
+  if (!env.world.edge?.(a.pos.x, a.pos.z)) return false;
+  const gy = env.world.groundY(a.pos.x, a.pos.z);
+  return gy !== null && a.pos.y <= gy + env.fx.edgeFloorM;
 }
 
 /**
@@ -85,7 +97,12 @@ export function boxFlight(a: AdventureActor, b: BodyState, descending: boolean, 
   }
   const gy = env.world.groundY(a.pos.x, a.pos.z);
   if (gy === null) return false;
-  if (descending && a.vel.y <= 0 && a.pos.y - gy <= F.landClearanceM) { landFromFlight(a, b, gy, env); return true; }
+  if (env.flow && env.world.edge?.(a.pos.x, a.pos.z)) {   // lane/travel: never landed on; coming in low, the flyer is lifted over it
+    const floor = gy + env.fx.edgeFloorM;
+    if (a.pos.y < floor) { a.pos.y = Math.min(floor, a.pos.y + EDGE_LIFT_M); if (a.vel.y < 0) a.vel.y = 0; }
+    return false;
+  }
+  if (descending && a.vel.y <= 0 && a.pos.y - gy <= (env.flow ? FLOW_CLEARANCE_M : F.landClearanceM)) { landFromFlight(a, b, gy, env); return true; }
   if (a.pos.y < gy + floorM) { a.pos.y = gy + floorM; if (a.vel.y < 0) a.vel.y = 0; }
   return false;
 }
