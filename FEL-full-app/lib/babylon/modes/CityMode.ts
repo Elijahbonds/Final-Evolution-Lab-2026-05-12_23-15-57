@@ -283,7 +283,7 @@ export const CITY_EXTENSION: HubExtension = {
     // lane/homes-cities: your home first (its door is a room's door like any other); nothing with homes.on 0
     const homeWorld = (hub.world as HubWorld & { home?: HomeWorldHook }).home;
     const home: CityHome | null = doors.home && homeWorld ? mountCityHome({
-      scene: ctx.scene, parent: view.root, tier, player: host.player, world: homeWorld, room: roomHook ?? null, build: homesBuildOn(), body: hub.rider?.body, inside: () => rooms?.inside() ?? null,
+      scene: ctx.scene, parent: view.root, tier, player: host.player, world: homeWorld, room: roomHook ?? null, build: homesBuildOn(), body: hub.rider?.body, rider: hub.rider, inside: () => rooms?.inside() ?? null,
       recam: () => { const p = host.player.warp ?? host.player.pos, y = host.player.facingYaw; ctx.camDirector.snapTo(new Vector3(p.x, 0, p.z), new Vector3(p.x + Math.sin(y) * 8, 0, p.z + Math.cos(y) * 8)); },
     }) : null;
     const street: CityStreet | null = doors.street ? mountCityStreet({ scene: ctx.scene, parent: view.root, tier, inside: () => rooms?.inside() ?? null }) : null;   // lane/homes-cities

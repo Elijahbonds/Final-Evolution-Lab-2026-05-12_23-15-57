@@ -38,10 +38,10 @@ export class Layer {
   }
 }
 export interface HomeGeometry { solid: Layer; glow: Layer; shade: Layer }
-export interface BuildLook { mode: 'yard' | 'inside'; level?: Level; trophies?: readonly Trophy[]; /** 0 day .. 1 night: the windows' light. */ night?: number; /** Left out (it is being moved). */ skip?: ReadonlySet<string> }
+export interface BuildLook { mode: 'yard' | 'inside'; level?: Level; trophies?: readonly Trophy[]; /** 0 day .. 1 night: the windows' light. */ night?: number; /** Left out (it is being moved). */ skip?: ReadonlySet<string>; /** Things you used this visit (live.ts): a lamp put out, a stove lit, a fridge opened. */ live?: ReadonlySet<string> }
 
 const CUT = 1.15;   // how high a wall you built inside is drawn (m)
-interface Put { x: number; y: number; z: number; t: number; paint?: number; trim: number; row?: number; hex?: string; wallHex?: string; shadeTop?: boolean; keep?: (nx: number, nz: number, z: number) => boolean; cut?: number }
+interface Put { x: number; y: number; z: number; t: number; paint?: number; trim: number; row?: number; hex?: string; wallHex?: string; shadeTop?: boolean; keep?: (nx: number, nz: number, z: number) => boolean; cut?: number; /** its lamp is out */ dark?: boolean }
 
 function paneRgb(kind: number, y: number, night: number): RGB {
   const k = Math.min(1, Math.max(0, (y - 0.5) / 2));   // the sky stands in the top of a pane
@@ -65,7 +65,7 @@ function stamp(g: HomeGeometry, kit: Kit, name: string, o: Put, night: number): 
     layer.pos.push(x + o.x, y + o.y, z + o.z); layer.nrm.push(nx, p.nrm[v * 3 + 1], nz);
     layer.uv.push(p.uv[v * 2] + (slot === SLOT.finish ? (o.x * (o.t % 2 ? 0 : 1) + o.z * (o.t % 2 ? 1 : 0)) / SHEET_M : 0), sheetV(row, p.uv[v * 2 + 1]));
     if (glow >= 2) layer.col.push(...paneRgb(glow, y, night), 1);
-    else if (glow === 1) layer.col.push(p.rgb[v * 3], p.rgb[v * 3 + 1], p.rgb[v * 3 + 2], 1);
+    else if (glow === 1) { const k = o.dark ? 0.34 : 1; layer.col.push(p.rgb[v * 3] * k, p.rgb[v * 3 + 1] * k, p.rgb[v * 3 + 2] * k, 1); }
     else if (slot === SLOT.own) layer.col.push(p.rgb[v * 3], p.rgb[v * 3 + 1], p.rgb[v * 3 + 2], 1);
     else { const k = slot === SLOT.finish ? (1 - (1 - ao) * 0.4) * (o.shadeTop && y0 > 2.9 ? 0.66 : 1) : ao; layer.col.push(c[0] * k, c[1] * k, c[2] * k, 1); }   // a wall's big faces take little corner shade; under the eaves they darken
     map.set(v, n);
@@ -193,6 +193,24 @@ function light(L: Layer, lamps: ReadonlyArray<readonly [number, number, number, 
   }
 }
 
+/** The stove's ring under the pan, lit: a blue flame with a warm heart (the thing's own metres). */
+function stoveLit(g: Layer): void {
+  const N = 12, cx = 0.18, cz = 0.14, y = 0.945;
+  for (let i = 0; i < N; i++) {   // small tongues round the pan, both sides drawn
+    const a = (i / N) * Math.PI * 2, b = a + 0.3, m = (a + b) / 2, r = 0.118, h = 0.055 + 0.02 * (i % 2), n = g.pos.length / 3;
+    for (const [q, R, dy, c] of [[a, r, 0, [0.2, 0.45, 1]], [b, r, 0, [0.2, 0.45, 1]], [m, r + 0.02, h, [1, 0.72, 0.3]]] as Array<[number, number, number, RGB]>) { g.pos.push(cx + Math.cos(q) * R, y + dy, cz + Math.sin(q) * R); g.nrm.push(Math.cos(q), 0, Math.sin(q)); g.uv.push(0, 0); g.col.push(...c, 1); }
+    g.idx.push(n, n + 1, n + 2, n, n + 2, n + 1);
+  }
+}
+/** The fridge's big door open and its shelves lit (the thing's own metres). */
+function fridgeOpen(w: Layer, g: Layer, paint: RGB): void {
+  const lit = (x0: number, x1: number, y0: number, y1: number, z: number, c: RGB) => quad(g, [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], [0, 0, 1], 0, [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]], c);
+  lit(-0.33, 0.33, 0.12, 1.16, 0.378, [0.93, 0.97, 1]);
+  for (const y of [0.44, 0.78]) lit(-0.33, 0.33, y, y + 0.018, 0.381, [0.62, 0.7, 0.76]);
+  for (const [x, y, wd, h, c] of [[-0.28, 0.12, 0.2, 0.2, [0.45, 0.72, 0.32]], [-0.02, 0.12, 0.28, 0.16, [0.93, 0.5, 0.25]], [-0.27, 0.46, 0.1, 0.24, [0.98, 0.98, 0.95]], [-0.13, 0.46, 0.1, 0.24, [0.95, 0.7, 0.2]], [0.06, 0.46, 0.2, 0.12, [0.83, 0.28, 0.26]], [-0.24, 0.8, 0.24, 0.12, [0.99, 0.86, 0.45]], [0.08, 0.8, 0.16, 0.2, [0.4, 0.62, 0.85]]] as Array<[number, number, number, number, RGB]>) lit(x, x + wd, y, y + h, 0.384, c);
+  box(w, 0.35, 0.4, 0.1, 1.18, 0.33, 1.0, 0, paint); box(w, 0.31, 0.35, 0.3, 0.36, 0.42, 0.92, 0, [0.9, 0.92, 0.94]); box(w, 0.31, 0.35, 0.72, 0.78, 0.42, 0.92, 0, [0.9, 0.92, 0.94]);
+}
+
 export function buildHome(d: BuildDoc, kit: Kit, look: BuildLook): HomeGeometry {
   const g: HomeGeometry = { solid: new Layer(), glow: new Layer(), shade: new Layer() }, cells = floorCells(d), night = look.night ?? 0, yard = look.mode === 'yard', level = look.level ?? 0;
   const has = (x: number, l: number, z: number) => cells.has(cellKey(x, l, z));
@@ -247,8 +265,10 @@ export function buildHome(d: BuildDoc, kit: Kit, look: BuildLook): HomeGeometry 
   for (const i of d.items) {
     const l = levelOf(i.at[1]), def = THINGS[i.k], hung = 'wall' in def && def.wall, inside = hung ? def.where !== 'yard' : insideAt(d, cells, i.at[0], i.at[2], l);
     if (look.skip?.has(i.id) || (i.on && look.skip?.has(i.on)) || inside === yard || (inside && l !== level)) continue;
-    const at: Put = { x: i.at[0], y: i.at[1], z: i.at[2], t: i.t, paint: i.col, trim: d.trim };
+    const at: Put = { x: i.at[0], y: i.at[1], z: i.at[2], t: i.t, paint: i.col, trim: d.trim }, used = !!look.live?.has(i.id);
+    if (used && (i.k === 'lamp_floor' || i.k === 'lamp_table')) { stamp(g, kit, i.k, { ...at, dark: true }, night); if (!i.on) { const b = itemBox(i, true); patch(g.shade, b.minX, b.maxX, b.minZ, b.maxZ, i.at[1] + 0.055, inside ? 0.42 : 0.34, 0.28); } continue; }
     stamp(g, kit, i.k, at, night);
+    if (used && (i.k === 'stove' || i.k === 'fridge')) { const w = new Layer(), h = new Layer(); if (i.k === 'stove') stoveLit(h); else fridgeOpen(w, h, toneRgb(PAINTS[i.col].hex)); g.solid.add(w, i.at[0], i.at[2], i.t); g.glow.add(h, i.at[0], i.at[2], i.t); const [fx, fz] = turnXZ(0, i.k === 'stove' ? 0.25 : 0.7, i.t); lamps.push([i.at[0] + fx, i.k === 'stove' ? 1.15 : 0.9, i.at[2] + fz, i.k === 'stove' ? 0.35 : 0.6]); }
     if (i.k === 'lamp_floor') lamps.push([i.at[0], i.at[1] + 1.5, i.at[2], 1.15]);
     if (i.k === 'lamp_table') lamps.push([i.at[0], i.at[1] + 0.4, i.at[2], 0.8]);
     if (i.k === 'trophy_wall') { lamps.push([i.at[0] + TURN_DX[i.t] * 0.9, i.at[1] + 1.9, i.at[2] + TURN_DZ[i.t] * 0.9, 0.8]); look.trophies?.forEach((t, n) => { const [sx, sy, sz] = trophySlot(n), [tx, tz] = turnXZ(sx, sz, i.t); stamp(g, kit, t.piece, { x: i.at[0] + tx, y: i.at[1] + sy, z: i.at[2] + tz, t: i.t, hex: t.hex, trim: d.trim }, night); }); }

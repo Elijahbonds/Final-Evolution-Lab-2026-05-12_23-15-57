@@ -62,26 +62,26 @@ export interface ThingDef {
   /** Its middle is not its footprint's middle (the hoop's pole stands behind its ring): the solid part, about the origin. */
   body?: { x0: number; x1: number; z0: number; z1: number };
 }
-export type ThingUse = 'hoop' | 'gym' | 'trophies' | 'closet' | 'music' | 'garden' | 'rides' | 'partner';
+export type ThingUse = 'hoop' | 'gym' | 'trophies' | 'closet' | 'music' | 'garden' | 'rides' | 'partner' | 'seat' | 'bed' | 'lamp' | 'stove' | 'fridge';
 
 const t = <T extends Record<string, ThingDef>>(x: T): { readonly [K in keyof T]: ThingDef } => x;
 export const THINGS = t({
-  sofa: { name: 'Sofa', shelf: 'living', w: 2.2, d: 1, h: 0.95, col: 14 },
-  armchair: { name: 'Armchair', shelf: 'living', w: 1.1, d: 1, h: 1, col: 6 },
+  sofa: { name: 'Sofa', shelf: 'living', w: 2.2, d: 1, h: 0.95, col: 14, use: 'seat' },
+  armchair: { name: 'Armchair', shelf: 'living', w: 1.1, d: 1, h: 1, col: 6, use: 'seat' },
   coffee_table: { name: 'Coffee table', shelf: 'living', w: 1.2, d: 0.7, h: 0.42, col: 18, top: 0.42 },
   rug: { name: 'Rug', shelf: 'living', w: 2.4, d: 1.7, h: 0.03, col: 11, flat: true },
   shelf: { name: 'Bookshelf', shelf: 'living', w: 1.2, d: 0.4, h: 1.9, col: 19 },
   music: { name: 'Music corner', shelf: 'living', w: 1.2, d: 0.5, h: 1.05, col: 18, use: 'music' },
   trophy_wall: { name: 'Trophy wall', shelf: 'living', w: 2.5, d: 0.4, h: 2.58, col: 12, use: 'trophies' },
-  lamp_floor: { name: 'Tall lamp', shelf: 'living', w: 0.5, d: 0.5, h: 1.66, col: 22 },
+  lamp_floor: { name: 'Tall lamp', shelf: 'living', w: 0.5, d: 0.5, h: 1.66, col: 22, use: 'lamp' },
   plant: { name: 'Leafy plant', shelf: 'living', w: 0.6, d: 0.6, h: 1.25, col: 4 },
   partner_bed: { name: 'Partner’s basket', shelf: 'living', w: 1.25, d: 1.25, h: 0.26, col: 10, where: 'in', use: 'partner' },
   kitchen: { name: 'Kitchen counter', shelf: 'kitchen', w: 2, d: 0.65, h: 2.2, col: 13, where: 'in' },
-  stove: { name: 'Stove', shelf: 'kitchen', w: 0.8, d: 0.65, h: 1.05, col: 0, where: 'in' },
-  fridge: { name: 'Fridge', shelf: 'kitchen', w: 0.8, d: 0.7, h: 1.85, col: 3, where: 'in' },
+  stove: { name: 'Stove', shelf: 'kitchen', w: 0.8, d: 0.65, h: 1.05, col: 0, where: 'in', use: 'stove' },
+  fridge: { name: 'Fridge', shelf: 'kitchen', w: 0.8, d: 0.7, h: 1.85, col: 3, where: 'in', use: 'fridge' },
   table: { name: 'Table', shelf: 'kitchen', w: 1.8, d: 0.9, h: 0.77, col: 18, top: 0.77 },
-  chair: { name: 'Chair', shelf: 'kitchen', w: 0.5, d: 0.6, h: 0.96, col: 4 },
-  bed: { name: 'Bed', shelf: 'bedroom', w: 1.75, d: 2.2, h: 1.15, col: 11, where: 'in' },
+  chair: { name: 'Chair', shelf: 'kitchen', w: 0.5, d: 0.6, h: 0.96, col: 4, use: 'seat' },
+  bed: { name: 'Bed', shelf: 'bedroom', w: 1.75, d: 2.2, h: 1.15, col: 11, where: 'in', use: 'bed' },
   nightstand: { name: 'Nightstand', shelf: 'bedroom', w: 0.5, d: 0.45, h: 0.54, col: 18, top: 0.54 },
   wardrobe: { name: 'Wardrobe', shelf: 'bedroom', w: 1.55, d: 0.65, h: 2.14, col: 7, where: 'in', use: 'closet' },
   mirror: { name: 'Mirror', shelf: 'bedroom', w: 1, d: 0.3, h: 2, col: 18 },
@@ -94,12 +94,12 @@ export const THINGS = t({
   garden: { name: 'Garden bed', shelf: 'yard', w: 2, d: 1.2, h: 0.82, col: 18, where: 'yard', use: 'garden' },
   tree: { name: 'Tree', shelf: 'yard', w: 0.7, d: 0.7, h: 5, col: 16, where: 'yard' },
   bush: { name: 'Flower bush', shelf: 'yard', w: 1.4, d: 1.1, h: 0.75, col: 7, where: 'yard' },
-  yard_bench: { name: 'Bench', shelf: 'yard', w: 1.6, d: 0.8, h: 0.98, col: 18 },
+  yard_bench: { name: 'Bench', shelf: 'yard', w: 1.6, d: 0.8, h: 0.98, col: 18, use: 'seat' },
   parasol: { name: 'Table with a parasol', shelf: 'yard', w: 1.2, d: 1.2, h: 2.55, col: 6, where: 'yard' },
   bike_rack: { name: 'Bike and board rack', shelf: 'yard', w: 1.9, d: 0.5, h: 0.62, col: 11, where: 'yard', use: 'rides' },
   mailbox: { name: 'Mailbox', shelf: 'yard', w: 0.35, d: 0.5, h: 1.4, col: 5, where: 'yard' },
   awning: { name: 'Awning', shelf: 'yard', w: 2, d: 1, h: 0.6, col: 4, where: 'yard', wall: true, flat: true },
-  lamp_table: { name: 'Table lamp', shelf: 'small', w: 0.3, d: 0.3, h: 0.42, col: 13, small: true },
+  lamp_table: { name: 'Table lamp', shelf: 'small', w: 0.3, d: 0.3, h: 0.42, col: 13, small: true, use: 'lamp' },
   painting: { name: 'Painting', shelf: 'small', w: 1, d: 0.1, h: 0.7, col: 14, where: 'in', wall: true, flat: true },
   cushion: { name: 'Floor cushion', shelf: 'small', w: 0.6, d: 0.6, h: 0.16, col: 8, flat: true },
   trophy_cup: { name: 'Vase cup', shelf: 'small', w: 0.25, d: 0.25, h: 0.36, col: 23, small: true },
@@ -110,7 +110,7 @@ export const THINGS = t({
   barber_chair: { name: 'Barber’s chair', shelf: 'shops', w: 0.8, d: 1.2, h: 1.32, col: 5, where: 'in' },
   barber_station: { name: 'Barber’s mirror', shelf: 'shops', w: 1.4, d: 0.5, h: 2.12, col: 12, where: 'in' },
   coffee_bar: { name: 'Coffee bar', shelf: 'shops', w: 2.55, d: 0.8, h: 1.56, col: 15, where: 'in' },
-  stool: { name: 'Stool', shelf: 'shops', w: 0.4, d: 0.4, h: 0.74, col: 5 },
+  stool: { name: 'Stool', shelf: 'shops', w: 0.4, d: 0.4, h: 0.74, col: 5, use: 'seat' },
   cafe_table: { name: 'Cafe table', shelf: 'shops', w: 0.8, d: 0.8, h: 0.92, col: 18 },
   treadmill: { name: 'Treadmill', shelf: 'shops', w: 0.8, d: 1.6, h: 1.4, col: 11, where: 'in' },
   training_mat: { name: 'Training mat', shelf: 'shops', w: 1.9, d: 1.2, h: 0.03, col: 14, flat: true },

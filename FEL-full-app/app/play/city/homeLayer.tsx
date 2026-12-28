@@ -20,6 +20,7 @@ import { rideUi } from '@/lib/adventure/city/cityVehicles';
 import { cityOpensSplit } from '@/lib/adventure/city/cityClosedRooms';
 import { MODE_INFO } from '@/lib/game-data';
 import { SoonLines } from './soonLines';
+import { getSoundtrackPlayer } from '@/lib/soundtrack/client';
 import { HomeAccountCopy, useHomeAccount } from './homeAccount';
 
 const useHomeUi = () => useSyncExternalStore(homeUi.subscribe, homeUi.getSnapshot, homeUi.getSnapshot);
@@ -68,6 +69,14 @@ export function HomeCardBody({ spotId, inside, build, signedIn, onOpen, onEnter,
   const kind = Object.keys(USES).find((u) => u === ui.useAt) as keyof typeof USES | undefined;
   if (!kind) return null;
   const use = USES[kind], { open, soon } = cityOpensSplit(use.opens), won = ui.trophies.filter((t) => t.piece !== 'trophy_empty'), next = ui.trophies.filter((t) => t.piece === 'trophy_empty' && t.words);
+  // a thing that answers on the spot: one button, and it does it
+  if (ui.live) return (
+    <>
+      <button type="button" data-testid="home-live" onClick={() => ask({ do: 'use' })} className={GOLD}>{ui.live.label}</button>
+      {open.map((o) => <button key={o.href} type="button" data-testid="home-open" onClick={() => onOpen(o.href, !!o.game)} className={LINE}>{o.label}</button>)}
+      <SoonLines soon={soon} />
+    </>
+  );
   // the hoop's card is a low one: you have to see the ring you shoot at
   if (kind === 'hoop') return (
     <>
@@ -87,14 +96,31 @@ export function HomeCardBody({ spotId, inside, build, signedIn, onOpen, onEnter,
           {next.map((t) => <li key={t.id} className="flex items-center gap-2 text-fel-white-70"><span aria-hidden className="h-3 w-3 shrink-0 rounded-full border border-fel-wire-30" />{t.words}</li>)}
         </ul>
       )}
+      {kind === 'music' && <Records />}
       {kind === 'rides' && <button type="button" data-testid="home-ride" onClick={() => rideUi.request('board')} className={GOLD}>Take your board</button>}
       {open.map((o, i) => (
-        <button key={o.href} type="button" data-testid={i ? `home-open-${i}` : 'home-open'} onClick={() => onOpen(o.href, !!o.game)} className={i ? LINE : GOLD}>
+        <button key={o.href} type="button" data-testid={i ? `home-open-${i}` : 'home-open'} onClick={() => onOpen(o.href, !!o.game)} className={i || kind === 'music' ? LINE : GOLD}>
           {o.game && <Play aria-hidden className="h-4 w-4" />} {o.game && !signedIn ? `Sign in: ${o.label}` : o.label}
         </button>
       ))}
       <SoonLines soon={soon} />
       {build && <button type="button" data-testid="home-build" onClick={() => ask({ do: 'open', place: inside ? 'in' : 'yard' })} className={LINE}><Hammer aria-hidden className="h-4 w-4" /> {inside ? 'Change your room' : 'Change your house and yard'}</button>}
+    </>
+  );
+}
+
+/** The record player: the game's own soundtrack (lib/soundtrack), by its own rules and its own switch. No song is loaded or chosen here. */
+function Records() {
+  const player = getSoundtrackPlayer(), [, turn] = useState(0);
+  useEffect(() => player?.subscribe(() => turn((n) => n + 1)), [player]);
+  const s = player?.snapshot() ?? null, on = !!s?.enabled && s.playing;
+  useEffect(() => { homeUi.record = on; return () => { /* it plays on when you walk away */ }; }, [on]);
+  if (!player || !s) return null;
+  return (
+    <>
+      <p data-testid="home-record" role="status" className="text-sm font-bold text-white">{on && s.track ? `Playing: ${s.track.title}` : s.enabled ? 'The needle is up.' : 'Music is off.'}</p>
+      {s.enabled && <button type="button" data-testid="home-record-next" onClick={() => player.skip()} className={GOLD}>Put on another record</button>}
+      <button type="button" data-testid="home-record-power" onClick={() => player.setEnabled(!s.enabled)} className={s.enabled ? LINE : GOLD}>{s.enabled ? 'Lift the needle' : 'Put a record on'}</button>
     </>
   );
 }
