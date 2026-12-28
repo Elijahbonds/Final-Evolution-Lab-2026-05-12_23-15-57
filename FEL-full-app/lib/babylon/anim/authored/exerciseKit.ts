@@ -8,6 +8,7 @@ import { bindFrame } from '../bindFrame';
 import { boneNode } from '../boneLookup';
 import { smoothScalarKeys } from '../smoothKeys';
 import { settle, type ContactOpts } from './exerciseContact';
+import { KEEP } from './exerciseKeep';
 
 export type { Deg3 };
 export type V3 = [number, number, number];
@@ -104,12 +105,13 @@ export function mix(a: Omit<ExKey, 't'>, b: Omit<ExKey, 't'>, u: number): Omit<E
  *  the other three, and a foot pointed for the flight stayed pointed on the floor. */
 export function loop(scene: Scene, sk: Skeleton, name: string, duration: number, keys: ExKey[], opts: { pivot?: boolean } & ContactOpts = {}): AnimationGroup | null {
   let closed = [...keys, { ...keys[0], t: duration }];
-  closed = pivotFix(sk, closed);   // (lane/workout-moves: every loop; it was opt-in, and the lying lifts sank the female body's hips 9 cm into the bench)
+  const keep = KEEP[name] ?? [], old = keep.includes('old');
+  if (opts.pivot || !old) closed = pivotFix(sk, closed);   // (lane/workout-moves: every loop; it was opt-in, and the lying lifts sank the female body's hips 9 cm into the bench)
   const names = new Set(closed.flatMap((e) => Object.keys(e.bones ?? {})));
   const filled = closed.map((e) => ({ ...e, bones: Object.fromEntries([...names].map((b) => [b, e.bones?.[b] ?? [0, 0, 0]])) as Record<string, Deg3> }));
   const g = buildPoseClip(scene, sk, name, duration, filled.map(k), { smooth: true, periodic: true });
   if (g && closed.some((e) => e.hipsX || e.hipsZ)) shiftHips(g, sk, closed, duration);
-  if (g) settle(g, sk, name, closed, duration, opts);   // CONTACT (lane/workout-moves): what holds the body up holds still
+  if (g && !old) settle(g, sk, name, closed, duration, keep.length ? { ...opts, free: [...(opts.free ?? []), ...keep.filter((x): x is 'feet' | 'hands' | 'body' => x !== 'old')] } : opts);   // CONTACT (lane/workout-moves): what holds the body up holds still
   return g;
 }
 
@@ -225,9 +227,18 @@ export function plank(shoulder: number, ankle = PLANK_ANKLE, az = -0.853): { bon
   const y = ankle + LEG * Math.sin(th) + DROP * Math.cos(pitch), z = az + LEG * Math.cos(th) + DROP * Math.sin(pitch);
   return { bones: { Hips: [(pitch * 180) / Math.PI, 0, 0], Spine: [0, 0, 0], Neck: [-12, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: both(0.11, ankle, az), kneePoles: bothDir(0, -1, 0.1), hipsY: y - REF_HIPS_Y, hipsZ: z - 0.011 };
 }
+/** The same straight line from the knees up, the feet still on the spot a plank has them (a push-up from the knees, the way back up from the floor). */
+export function kneePlank(shoulder: number, ankle = PLANK_ANKLE, az = -0.853): Omit<ExKey, 't'> {
+  const SHIN = 0.42, UP = 0.422 + 0.49, KNEE = 0.06, DROP = REF_HIPS_Y - REF_HIP_JOINT_Y, kz = az + Math.sqrt(SHIN * SHIN - (ankle - KNEE) ** 2);
+  const th = Math.asin((shoulder - KNEE) / UP), pitch = Math.PI / 2 - th, y = KNEE + 0.422 * Math.sin(th) + DROP * Math.cos(pitch), z = kz + 0.422 * Math.cos(th) + DROP * Math.sin(pitch);
+  return { bones: { Hips: [(pitch * 180) / Math.PI, 0, 0], Spine: [0, 0, 0], Neck: [-12, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: both(0.11, ankle, az), kneePoles: bothDir(0, -1, 0.1), hipsY: y - REF_HIPS_Y, hipsZ: z - 0.011 };
+}
 /** the shoulders' height with the arms long over flat hands, and with the chest a fist off the floor */
-export const PLANK_TOP = 0.515, PLANK_LOW = 0.225;
+export const PLANK_TOP = 0.533, PLANK_LOW = 0.225;
 export const HIGH_PLANK: Omit<ExKey, 't'> = { ...plank(PLANK_TOP), hands: both(0.25, 0.05, 0.44), poles: bothDir(0.6, 0.2, -0.7) };
+/** The high plank the mobility flows pass through, as it was: their poses share its hands' and feet's spots with the dog, the cobra and the spider, and
+ *  the straight plank above moved those 5 cm away. */
+export const FLOW_PLANK: Omit<ExKey, 't'> = { bones: { Hips: [70, 0, 0], Spine: [0, 0, 0], Neck: [-30, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: both(0.11, TOE_ANKLE, -0.90), kneePoles: bothDir(0, -1, 0.1), hands: both(0.24, 0.05, 0.44), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.58 };
 /** The bottom of a push-up: the elbows back at about 45 degrees from the ribs, not out to the sides. */
 export const LOW_PLANK: Omit<ExKey, 't'> = { ...plank(PLANK_LOW), hands: both(0.25, 0.05, 0.44), poles: bothDir(0.6, 0.4, -0.7) };
 

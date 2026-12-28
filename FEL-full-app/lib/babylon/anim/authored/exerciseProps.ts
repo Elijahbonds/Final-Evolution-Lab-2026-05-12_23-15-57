@@ -7,7 +7,8 @@
 // something gets that thing drawn under it (lib/library/demo.ts PROP_SHAPES, by exerciseProps.data.ts PROPPED_LOOPS), so
 // a step-up steps onto a box and a pull-up hangs from a bar. Positions here are written against those props' sizes.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, LOW_PLANK, PLANK_ANKLE, STAND, HIGH_PLANK, SEATED, SEAT_Y, INCLINE_Y, INCLINED, both, bothDir, loop, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { ANKLE, TOE_ANKLE, LOW_PLANK, PLANK_ANKLE, PLANK_TOP, PLANK_LOW, plank, STAND, HIGH_PLANK, SEATED, SEAT_Y, INCLINE_Y, INCLINED, both, bothDir, loop, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import type { ContactOpts } from './exerciseContact';
 import { oneArm, sides } from './exerciseMore';
 import { run, at } from './exerciseBody';
 import { PRONE } from './exerciseFloor';
@@ -218,30 +219,33 @@ function benchDip(scene: Scene, sk: Skeleton, name: string, bent: boolean): Anim
   const legBones: Record<string, Deg3> = bent ? {} : { LeftFoot: [-20, 0, 0], RightFoot: [-20, 0, 0] };
   const top: Pose = { bones: { Hips: [0, 0, 0], Spine: [0, 0, 0], ...legBones }, feet, kneePoles: bothDir(0.1, 1, 0.4), handsAt: both(0.22, BENCH_TOP + 0.02, -0.30), poles: bothDir(0, 0, -1), hipsY: -0.46, hipsZ: -0.18 };
   const low: Pose = { ...top, bones: { Hips: [4, 0, 0], Spine: [2, 0, 0], ...legBones }, hipsY: -0.74, hipsZ: -0.16 };
-  return run(scene, sk, name, 2.4, [at(top, 0, true), at(low, 0.9, true), at(low, 1.1, true)], true);
+  return rep(scene, sk, name, top, low, 1.0, 0.2, 0.8, 0.4, { pivot: true, palm: BENCH_TOP });
 }
 
 // ── push-ups with the hands or feet raised, against a wall, off the floor ────────────────────────────────────────────
-function pushVariant(scene: Scene, sk: Skeleton, name: string, top: Pose, bottom: Pose, dur = 2.2): AnimationGroup | null {
-  return run(scene, sk, name, dur, [at(top, 0, true), at(bottom, dur * 0.42, true), at(bottom, dur * 0.5, true)], true);
+// (lane/workout-moves: down for a second under control, a short stop, up a little quicker, as ex_pushup; they went down quicker than they came up)
+function pushVariant(scene: Scene, sk: Skeleton, name: string, top: Pose, bottom: Pose, opts: ContactOpts = {}): AnimationGroup | null {
+  return rep(scene, sk, name, top, bottom, 1.0, 0.25, 0.75, 0.4, { pivot: true, ...opts });
 }
-const PUSH_FEET = { LeftFoot: [8, 0, 0] as Deg3, RightFoot: [8, 0, 0] as Deg3 };
-const INCLINE_TOP: Pose = { bones: { Hips: [56, 0, 0], Spine: [0, 0, 0], Neck: [-20, 0, 0], LeftFoot: [22, 0, 0], RightFoot: [22, 0, 0] }, feet: both(0.11, TOE_ANKLE + 0.04, -0.78), kneePoles: bothDir(0, -1, 0.1), handsAt: both(0.24, BENCH_TOP + 0.03, 0.52), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.36, hipsZ: -0.04 };
-const INCLINE_LOW: Pose = { ...INCLINE_TOP, bones: { ...INCLINE_TOP.bones, Hips: [66, 0, 0] }, handsAt: both(0.27, BENCH_TOP + 0.03, 0.52), poles: bothDir(0.7, 0.4, -0.5), hipsY: -0.52 };
-const DECLINE_TOP: Pose = { bones: { Hips: [86, 0, 0], Spine: [0, 0, 0], Neck: [-36, 0, 0], ...PUSH_FEET }, feet: both(0.11, BENCH_TOP + 0.10, -0.92), kneePoles: bothDir(0, -1, 0.1), hands: both(0.24, 0.05, 0.44), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.48 };
-const DECLINE_LOW: Pose = { ...DECLINE_TOP, bones: { ...DECLINE_TOP.bones, Hips: [96, 0, 0], Neck: [-44, 0, 0] }, hands: both(0.27, 0.05, 0.44), poles: bothDir(0.7, 0.4, -0.5), hipsY: -0.66 };
+/** The hands on a bench: one straight body from the toes to the head (exerciseKit plank), the chest to the bench's edge and back to long arms. */
+const INCLINE_AZ = -0.66;
+const INCLINE_TOP: Pose = { ...plank(BENCH_TOP + PLANK_TOP - 0.02, PLANK_ANKLE, INCLINE_AZ), handsAt: both(0.25, BENCH_TOP + 0.03, 0.54), poles: bothDir(0.6, 0.2, -0.7) };
+const INCLINE_LOW: Pose = { ...INCLINE_TOP, ...plank(BENCH_TOP + PLANK_LOW, PLANK_ANKLE, INCLINE_AZ), poles: bothDir(0.6, 0.4, -0.7) };
+/** The toes on a bench: the same line, the head end lower. */
+const DECLINE_TOP: Pose = { ...HIGH_PLANK, ...plank(PLANK_TOP, BENCH_TOP + PLANK_ANKLE, -0.90) };
+const DECLINE_LOW: Pose = { ...LOW_PLANK, ...plank(PLANK_LOW + 0.02, BENCH_TOP + PLANK_ANKLE, -0.90) };
 const WALL_TOP: Pose = { bones: { Hips: [12, 0, 0], Spine: [0, 0, 0], Neck: [-6, 0, 0] }, feet: both(0.12, ANKLE + 0.02, -0.06), kneePoles: bothDir(0, 0, 1), handsAt: both(0.24, 1.30, 0.67), poles: bothDir(0.6, -0.3, -0.6), hipsY: -0.02 };
 const WALL_LOW: Pose = { ...WALL_TOP, bones: { ...WALL_TOP.bones, Hips: [22, 0, 0], LeftFoot: [24, 0, 0], RightFoot: [24, 0, 0] }, feet: both(0.12, ANKLE + 0.06, -0.06), handsAt: both(0.27, 1.30, 0.67), poles: bothDir(0.8, -0.2, -0.5), hipsY: -0.04, hipsZ: 0.10 };
 /** ex_plyo_pushup — the push-up driven hard enough that the hands leave the floor at the top, and land soft. */
 function plyoPushup(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const low: Pose = LOW_PLANK;
-  const air: Pose = { ...HIGH_PLANK, bones: { ...HIGH_PLANK.bones, Hips: [62, 0, 0] }, hands: both(0.24, 0.20, 0.42), poles: bothDir(0.5, 0.2, -0.8), hipsY: -0.48 };
+  const air: Pose = { ...HIGH_PLANK, ...plank(PLANK_TOP + 0.13), hands: both(0.25, 0.17, 0.44) };
   return run(scene, sk, 'ex_plyo_pushup', 1.8, [at(HIGH_PLANK, 0, true), at(low, 0.6, true), at(air, 0.9, true), at(HIGH_PLANK, 1.2, true)], true);
 }
 /** ex_hand_release — the push-up lowered all the way to the floor, the hands lifted off it for a beat, then pressed up. */
 function handRelease(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const flat: Pose = { ...PRONE, bones: { ...PRONE.bones, LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: both(0.11, PLANK_ANKLE, -0.853), kneePoles: bothDir(0, -1, 0.1), hands: both(0.25, 0.05, 0.44), poles: bothDir(0.7, 0.5, -0.4) };
-  const lifted: Pose = { ...flat, hands: both(0.46, 0.16, 0.28), poles: bothDir(0.3, 1, 0) };
+  const lifted: Pose = { ...flat, hands: both(0.27, 0.13, 0.42), poles: bothDir(0.5, 0.8, -0.4) };
   return run(scene, sk, 'ex_hand_release', 2.6, [at(HIGH_PLANK, 0, true), at(flat, 0.8, true), at(lifted, 1.1, true), at(flat, 1.4, true), at(HIGH_PLANK, 2.1, true)], true);
 }
 
@@ -343,7 +347,7 @@ export const PROP_BUILDERS: readonly [string, Builder][] = [
   two('ex_straight_arm_pulldown', STRAIGHT_PULLDOWN),
   ['ex_inverted_row', invertedRow], ['ex_dip', (scene, sk) => dip(scene, sk, 'ex_dip', false)], ['ex_dip_hold', (scene, sk) => dip(scene, sk, 'ex_dip_hold', true)],
   ['ex_bench_dip', (scene, sk) => benchDip(scene, sk, 'ex_bench_dip', false)], ['ex_bench_dip_bent', (scene, sk) => benchDip(scene, sk, 'ex_bench_dip_bent', true)],
-  ['ex_incline_pushup', (scene, sk) => pushVariant(scene, sk, 'ex_incline_pushup', INCLINE_TOP, INCLINE_LOW)],
+  ['ex_incline_pushup', (scene, sk) => pushVariant(scene, sk, 'ex_incline_pushup', INCLINE_TOP, INCLINE_LOW, { palm: BENCH_TOP })],
   ['ex_decline_pushup', (scene, sk) => pushVariant(scene, sk, 'ex_decline_pushup', DECLINE_TOP, DECLINE_LOW)],
   ['ex_wall_pushup', (scene, sk) => pushVariant(scene, sk, 'ex_wall_pushup', WALL_TOP, WALL_LOW)],
   ['ex_plyo_pushup', plyoPushup], ['ex_hand_release', handRelease],

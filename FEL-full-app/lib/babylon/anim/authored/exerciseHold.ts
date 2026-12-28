@@ -27,7 +27,7 @@ const ROWS: [string, Hold][] = [
   ...T('curl preacher_curl spider_curl drag_curl seated_curl incline_curl wrist_curl lying_cable_curl high_curl', { kind: 'bar', thumb: 'out' }),
   ...T('chinup pulldown_close', { kind: 'bar', thumb: 'out', fixed: true }),
   // one in each hand
-  ...T('split_squat lunge reverse_lunge walking_lunge bulgarian step_up step_up_knee step_up_lat step_down_lat carry shrug lateral_raise seated_lateral_raise lateral_raise_alt lateral_raise_one seated_lateral_raise_one curtsy_lunge sl_rdl calf_raise calf_raise_step sl_box_squat march_carry suitcase_march', { kind: 'bells', thumb: 'front' }),
+  ...T('split_squat lunge reverse_lunge walking_lunge bulgarian step_up step_up_knee step_up_lat step_down_lat carry shrug lateral_raise seated_lateral_raise lateral_raise_alt lateral_raise_one seated_lateral_raise_one curtsy_lunge sl_rdl calf_raise calf_raise_step sl_box_squat march_carry', { kind: 'bells', thumb: 'front' }),
   ...T('press_alt seated_press_alt incline_press_alt z_press_alt floor_press_alt fly incline_fly decline_fly tate_press', { kind: 'bells', thumb: 'in' }),
   ...T('curl_alt seated_curl_alt incline_curl_alt', { kind: 'bells', thumb: 'out' }),
   ...T('row_alt renegade_row kickback seated_kickback reverse_fly seated_reverse_fly', { kind: 'bells', thumb: 'up' }),

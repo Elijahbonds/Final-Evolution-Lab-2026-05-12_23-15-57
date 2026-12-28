@@ -1,0 +1,110 @@
+#!/usr/bin/env -S npx tsx
+/**
+ * scripts/library-clip-form-tests.ts — A DEMO A COACH COULD TEACH FROM (lane/workout-moves, 2026-12-28).
+ *
+ * Every exercise loop, built by its real builder on both kit bodies and read on every frame with the body's own skin
+ * (lib/babylon/anim/authored/clipForm.ts): planted feet and hands that slide, a body in the floor or over it, a joint past what a person
+ * has, an elbow or knee that turns over, a jerk, a jump at the seam, a body in the bench. library-clip-quality-tests.ts reads fifteen joints
+ * for pops and limbs through limbs; this one reads what holds the body up.
+ *
+ * THE LISTS ONLY SHRINK. scripts/library-clip-form-allowlist.ts has each loop that is over a limit, with how far (measured when it was
+ * written). This suite fails when a loop is over a limit its line does not name, or further over than its line says, or no longer over it
+ * (take it off: `--write` rewrites the list, and refuses to raise or add anything). exerciseKeep.ts, the loops that cannot take the whole
+ * contact pass yet, has a ceiling too.
+ *
+ * TIME. The loops are shared between up to four processes: about 30 s on four cores. Nothing is sampled.
+ *   npx tsx scripts/library-clip-form-tests.ts [--write]
+ */
+import assert from 'node:assert';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { Logger } from '@babylonjs/core';
+import { FORM_BONES, readForm, type FormBone, type FormBox, type FormReading } from '../lib/babylon/anim/authored/clipForm';
+import { KEEP } from '../lib/babylon/anim/authored/exerciseKeep';
+import { DEMO_PROPS, PROP_SHAPES } from '../lib/library/demo';
+import { BODY_LIST, CLIP_NAMES } from './probes/library-audit/rig';
+import { loadFormRig } from './probes/library-audit/form-rig';
+import { FORM_CEILING, FORM_KNOWN, KEEP_CEILING, type FormFault } from './library-clip-form-allowlist';
+
+process.chdir(path.join(__dirname, '..'));
+Logger.LogLevels = Logger.ErrorLogLevel;
+/** The one fixed set of limits (scripts/probes/workout-moves/faults.py has the same): m, s, degrees, m/s. */
+export const LIMIT: Record<FormFault, number> = { footSlide: 0.04, handSlide: 0.03, sink: 0.04, floatSec: 0.25, prop: 0.05, over: 10, flip: 30, jerk: 20, kick: 0.3 };
+const FAULTS = Object.keys(LIMIT) as FormFault[];
+type Worst = Record<FormFault, number>;
+/** a lone spike is a jerk; a quick turn among quick turns is a quick turn */
+const worst = (rs: FormReading[]): Worst => Object.fromEntries(FAULTS.map((k) => [k, Math.max(...rs.map((r) => (k === 'jerk' && r.jerkX <= 2.5 ? 0 : r[k])))])) as Worst;
+const over = (w: Worst) => FAULTS.filter((k) => w[k] > LIMIT[k]);
+
+async function read(names: readonly string[]): Promise<Record<string, Worst>> {
+  const all: Record<string, FormReading[]> = {};
+  for (const b of BODY_LIST) {
+    const r = await loadFormRig(b);
+    for (const c of names) { const g = r.rig.build(c); if (!g) continue; (all[c] ??= []).push(readForm(r.body, r.loop(g), DEMO_PROPS[c] ? (PROP_SHAPES[DEMO_PROPS[c]] as readonly FormBox[]) : [])); g.dispose(); }
+  }
+  return Object.fromEntries(Object.entries(all).map(([c, r]) => [c, worst(r)]));
+}
+
+let pass = 0, failed = 0;
+function ok(name: string, fn: () => void) { try { fn(); pass++; console.log(`  ✓ ${name}`); } catch (e) { failed++; console.log(`  ✗ ${name}\n${(e as Error).message}`); } }
+
+async function main() {
+  const part = process.argv.find((a) => a.startsWith('--part='))?.slice(7);
+  if (part) { const [, i, of, out] = /^(\d+)-(\d+):(.+)$/.exec(part)!; fs.writeFileSync(out, JSON.stringify(await read(CLIP_NAMES.filter((_, k) => k % +of === +i)))); return; }
+  const t0 = Date.now(), n = Math.max(1, Math.min(4, os.cpus().length)), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fel-clip-form-'));
+  const tsx = createRequire(__filename).resolve('tsx/cli'), now: Record<string, Worst> = {};
+  await Promise.all(Array.from({ length: n }, (_, i) => new Promise<void>((done, fail) => {
+    const out = path.join(dir, `${i}.json`), p = spawn(process.execPath, [tsx, __filename, `--part=${i}-${n}:${out}`], { stdio: ['ignore', 'ignore', 'inherit'] });
+    p.on('error', fail); p.on('exit', (code) => { if (code) return fail(new Error(`part ${i} left with ${code}`)); Object.assign(now, JSON.parse(fs.readFileSync(out, 'utf8'))); done(); });
+  })));
+  fs.rmSync(dir, { recursive: true, force: true });
+
+  if (process.argv.includes('--write')) {
+    const first = Object.keys(FORM_KNOWN).length === 0, rows: string[] = [], refused: string[] = [];
+    for (const c of CLIP_NAMES) {
+      const f = over(now[c]); for (const k of f) if (!first && !(now[c][k] <= (FORM_KNOWN[c]?.[k] ?? 0) + LIMIT[k] * 0.1)) refused.push(`${c} ${k} ${now[c][k].toFixed(3)} (listed ${FORM_KNOWN[c]?.[k] ?? 'no'})`);
+      if (f.length) rows.push(`  ${c}: { ${f.map((k) => `${k}: ${+Math.min(first ? 999 : FORM_KNOWN[c]?.[k] ?? 999, Math.ceil(now[c][k] * 1000) / 1000).toFixed(3)}`).join(', ')} },`);
+    }
+    if (refused.length) { console.log(`not written: these got worse, and the list only shrinks\n  ${refused.join('\n  ')}`); process.exit(1); }
+    const src = fs.readFileSync('scripts/library-clip-form-allowlist.ts', 'utf8'), at = src.indexOf('export const KEEP_CEILING');
+    fs.writeFileSync('scripts/library-clip-form-allowlist.ts', `${src.slice(0, at)}export const KEEP_CEILING = ${Object.keys(KEEP).length};\nexport const FORM_CEILING = ${rows.length};\nexport const FORM_KNOWN: Record<string, Partial<Record<FormFault, number>>> = {\n${rows.join('\n')}\n};\n`);
+    console.log(`${rows.length} loops listed`); return;
+  }
+
+  console.log('\nthe reading, against a control');
+  const kept = KEEP.ex_pushup; KEEP.ex_pushup = ['old']; const bare = (await read(['ex_pushup'])).ex_pushup; if (kept) KEEP.ex_pushup = kept; else delete KEEP.ex_pushup;
+  ok('without the contact pass the push-up\'s hands slide and go through the floor, and the reading says so', () => { assert.ok(bare.handSlide > LIMIT.handSlide && bare.sink > LIMIT.sink, JSON.stringify(bare)); });
+  ok('with it the push-up, the squats, the hinge, the lunge, the jump, the bridge and the calf raise hold their feet and hands', () => {
+    for (const c of ['ex_pushup', 'ex_incline_pushup', 'ex_decline_pushup', 'ex_plank', 'ex_squat', 'ex_squat_bar', 'ex_hinge', 'ex_lunge', 'ex_bridge', 'ex_calf_raise']) assert.deepStrictEqual(over(now[c]), [], `${c} ${JSON.stringify(now[c])}`);
+  });
+
+  // (a push-up with bent knees and dropped hips was inside every limit above, and only a picture showed it: the ankle, the knee, the hip and the
+  // shoulder are one line, on both bodies, all the way down and up)
+  const bent: string[] = [];
+  for (const b of BODY_LIST) {
+    const r = await loadFormRig(b), ix = (n: FormBone) => FORM_BONES.indexOf(n);
+    for (const c of ['ex_pushup', 'ex_incline_pushup', 'ex_decline_pushup', 'ex_plank', 'ex_plank_high', 'ex_plyo_pushup']) {
+      const g = r.rig.build(c)!, o = r.loop(g), at = (f: number, n: FormBone) => [0, 1, 2].map((k) => o.p[(f * FORM_BONES.length + ix(n)) * 3 + k]);
+      const turn = (x: number[], y: number[], z: number[]) => { const u = y.map((v, k) => v - x[k]), w = z.map((v, k) => v - y[k]); return (Math.acos(Math.min(1, u.reduce((q, v, k) => q + v * w[k], 0) / Math.hypot(...u) / Math.hypot(...w))) * 180) / Math.PI; };
+      let most = 0, where = ''; for (let f = 0; f < o.n; f++) for (const s of ['Left', 'Right'] as const) for (const [n, t] of [['knee', turn(at(f, `${s}UpLeg`), at(f, `${s}Leg`), at(f, `${s}Foot`))], ['hip', turn(at(f, `${s}Arm`), at(f, `${s}UpLeg`), at(f, `${s}Leg`))]] as [string, number][]) if (t > most) { most = t; where = `${s} ${n}@${f}`; }
+      if (most > 20) bent.push(`${b} ${c} ${where} ${most.toFixed(0)} degrees`); g.dispose();
+    }
+  }
+  ok('the push-ups and the planks are one straight body: no knee or hip bent more than 20 degrees', () => assert.deepStrictEqual(bent, []));
+
+  console.log(`\nevery exercise loop (${CLIP_NAMES.length} loops x ${BODY_LIST.length} bodies)`);
+  const worse = CLIP_NAMES.flatMap((c) => (now[c] ? over(now[c]).filter((k) => now[c][k] > (FORM_KNOWN[c]?.[k] ?? 0) + LIMIT[k] * 0.1).map((k) => `${c}: ${k} ${now[c][k].toFixed(3)} (limit ${LIMIT[k]}, listed ${FORM_KNOWN[c]?.[k] ?? 'no'})`) : [`${c}: does not build`]));
+  ok('no loop is over a limit its line does not name, or further over than it says', () => { assert.ok(!worse.length, `    ${worse.join('\n    ')}\n  Fix the clip; do not add it to the list.`); });
+  const stale = Object.entries(FORM_KNOWN).flatMap(([c, f]) => (Object.keys(f) as FormFault[]).filter((k) => !now[c] || now[c][k] <= LIMIT[k]).map((k) => `${c}: ${k}`));
+  ok('every listed fault is still there (a repaired one comes off: --write)', () => { assert.ok(!stale.length, `    ${stale.join('\n    ')}`); });
+  ok(`the lists only shrink: ${Object.keys(FORM_KNOWN).length} loops over a limit, ${Object.keys(KEEP).length} without the whole contact pass`, () => {
+    assert.strictEqual(Object.keys(FORM_KNOWN).length, FORM_CEILING, 'lower FORM_CEILING with the list; never raise it'); assert.ok(Object.keys(KEEP).length <= KEEP_CEILING, 'exerciseKeep.ts grew');
+    for (const c of Object.keys(KEEP)) assert.ok(CLIP_NAMES.includes(c), `${c} is not a loop`);
+  });
+  console.log(`\nlibrary-clip-form: ${pass} passed${failed ? `, ${failed} FAILED` : ''} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  if (failed) process.exit(1);
+}
+void main().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });

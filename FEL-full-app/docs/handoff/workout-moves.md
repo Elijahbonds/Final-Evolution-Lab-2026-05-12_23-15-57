@@ -1,8 +1,61 @@
 # Hand-off: lane/workout-moves (exercise demos), 2026-12-28
 
+## 2026-12-28, second entry: the contact pass repaired; push-ups, planks, squats, hinges, lunges ready to ship
+
+**Ready to merge** once CI is green (the sha is in the lane's log; CI result: see the newest line under "CI" below). It ships on: these are repairs.
+One new switch, `library.heldGear`, ships 0.
+
+**What a player notices.** Push-up hands lie flat on the floor and stay there; the body is one straight line, down for a second and up a little
+quicker. The incline and decline push-ups no longer sag. Squats reach parallel with the heels down. The deadlift's hips travel back and the bar goes
+straight up and down. In a lunge both knees are square and the front shin is upright. Feet do not skate, toes do not go through the floor.
+Film: `workout-moves-film/1-pushups-planks.jpg`, `2-squats-hinges-lunges.jpg` (today left, new right, the female body).
+
+**Every one of the 942 loops, both bodies, one fixed set of limits (`scripts/probes/workout-moves/faults.py`), before and after:**
+
+| Fault | Today | New | Worse than today |
+|---|---|---|---|
+| Any fault | 710 | 409 | **0** |
+| Foot slides | 435 | 305 | 0 |
+| Hand slides | 230 | 166 | 0 |
+| Through the floor | 544 | 191 | 0 |
+| Floats | 82 | 69 | 0 |
+| Through a prop | 56 | 34 | 0 |
+| Past range | 425 | 203 | 0 |
+| Flips | 24 | 7 | 0 |
+| Jerk | 78 | 44 | 0 |
+| Seam jump | 10 | 9 | 0 |
+
+Weighted by how often people meet them, faulty loops went from 69% to 31%. In the plans: 118 of 149 loops to 66. (The older table further down counts 715 and
+160: it was read with a tighter wrist limit. This table is one reading of both versions with one set of limits.)
+
+**What was wrong in the pass:** the toe's bend was switched on and off in one frame; two spots close together both claimed the foot; a free hand chose
+palm or back frame by frame; the pass knew the soles, the palms and three eggs for a trunk, so nothing set down a body that the hip fix had lifted
+2 cm (`exerciseSkin.ts` now holds the skin's measured outer points of both bodies). It also spreads out one-frame spikes, its own and the loops'.
+
+**Loops that cannot take all of it yet** keep what they had: `exerciseKeep.ts`, 219 loops, 105 of them wholly as before (most are mobility flows). It is
+measured (`keep.py`, `pick.sh`), not chosen by hand, and may only shrink.
+
+**Tests.** New guard `scripts/library-clip-form-tests.ts` over every loop (fails without the pass; 40 s on four cores). `library-clip-quality`: 33 loops
+came off its list (159 to 126), none was added; it now reads its two bodies side by side. Changed on purpose, please look:
+- `exercise.test.ts`, the hinge: the head's travel is read from the hips (they now go back 20 cm; before, the bar swung 39 cm forward), and the hips must go back.
+- `exercise.test.ts`, the split squat: the back foot is held to its ball, not its ankle; the ankle rolls over the ball as the hips go down.
+- `exercise.test.ts`, the floor test: each frame is posed once instead of once a joint (99 s to 13 s), same assertions.
+- The new straight-body check started at 18 degrees, a guess; the clapping push-up reads 18.3 as it leaves the floor, so it is 20.
+
+**Tuned numbers in this entry, from -> to:** incline and decline push-up .92 s down/.18/1.1 up -> 1.0/.25/.75 with .4 rest (they came up slower than they went
+down); shoulder tap and bear tap 1.6 -> 2.4 s; staggered push-up 4.4 -> 5.6 s (the hands change places one at a time); plank shoulder height .515 -> .533 m
+(arms straight); burpee and squat thrust: the chest lower so the hands reach the floor (they hung 23 cm over it).
+
+**Not checked:** a browser (the SKINNING STALL warning, the closed hands, the gear, a phone's frame time when a loop is built). With `library.heldGear`
+at 1 the closed hand is tighter than the bar: 11 to 25% of the hand's skin is inside the bar's radius (`grip.ts`); to be judged on the film.
+The good morning's hands still leave the head as the chest folds. That is first in the next batch.
+
+**CI:** pushed; result to follow here.
+
+---
+
 The owner asked for the workout animations to be repaired, with form a coach could teach from. This file is all the next session needs: nothing
-outside this branch reaches it. The work is **half done**. Do not merge it as it stands: the repairs are on by default, and some loops got worse
-(see "Got worse").
+outside this branch reaches it. (First entry, kept for its findings; where it differs, the second entry above holds.)
 
 ## The job, as given
 

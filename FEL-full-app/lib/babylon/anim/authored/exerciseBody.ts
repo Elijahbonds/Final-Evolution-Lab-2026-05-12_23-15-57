@@ -195,10 +195,14 @@ function plankAct(scene: Scene, sk: Skeleton, name: string, base: Pose, act: Pla
       case 'leg': return { ...base, feet: { [o]: base.feet![o], [s]: [sx(s, 0.14), footY + (base === BEAR ? 0.24 : 0.30), footZ - 0.06] } as Pair, kneePoles: { [o]: base.kneePoles![o], [s]: [0, -1, -0.2] } as Pair };
       case 'reach': return { ...base, hands: { [o]: base.hands![o], [s]: [sx(s, 0.16), shoulderY, handZ + 0.48] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 0.3), -1, 0] } as Pair };
       case 'knee': return { ...base, bones: { ...base.bones, Hips: [((base.bones!.Hips as Deg3)[0]) - 6, 0, 0] }, feet: { [o]: base.feet![o], [s]: [sx(s, 0.30), handY + 0.20, footZ + (base === BEAR ? 0.30 : 0.62)] } as Pair, kneePoles: { [o]: base.kneePoles![o], [s]: [sx(s, 0.9), 0.2, 0.6] } as Pair };
-      case 'tap': return { ...base, hands: { [o]: base.hands![o], [s]: [sx(o, 0.10), shoulderY + 0.06, handZ - 0.08] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 1), 0, 0] } as Pair };
+      case 'tap': return { ...base, hands: { [o]: base.hands![o], [s]: [sx(o, 0.04), base === BEAR ? 0.36 : 0.34, handZ - (base === BEAR ? 0.10 : 0.04)] } as Pair, poles: { [o]: base.poles![o], [s]: [sx(s, 1), 0, 0] } as Pair };
     }
   };
-  const D = act === 'tap' ? 1.6 : 2.4, q = D / 4;
+  const D = 2.4, q = D / 4;
+  if (act === 'tap') {   // (the hand comes straight up off its spot, meets the front of the other shoulder from below, and goes back over its spot before it sets down)
+    const up = (s: Side): Pose => ({ ...base, hands: { [other(s)]: base.hands![other(s)], [s]: [sx(s, 0.24), handY + 0.17, handZ - 0.03] } as Pair, poles: { [other(s)]: base.poles![other(s)], [s]: [sx(s, 1), 0.2, -0.6] } as Pair });
+    return run(scene, sk, name, D, (['Left', 'Right'] as const).flatMap((s, i) => [at(base, i * 2 * q, true), at(up(s), (i * 2 + 0.36) * q), at(move(s), (i * 2 + 0.9) * q, true), at(move(s), (i * 2 + 1.1) * q, true), at(up(s), (i * 2 + 1.64) * q)]), true);
+  }
   return run(scene, sk, name, D, [at(base, 0, true), at(move('Left'), q, true), at(base, 2 * q, true), at(move('Right'), 3 * q, true)], true);
 }
 
@@ -224,8 +228,10 @@ const AIR_UP: Pose = { bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], LeftUpLeg: [
 /** ex_squat_thrust — squat, hands to the floor, the feet jump back to a plank and in again, stand. ex_burpee adds the jump. */
 function burpee(scene: Scene, sk: Skeleton, name: string, jump: boolean): AnimationGroup | null {
   // the feet jump back (and in) clear of the floor: a key half-way with them up and pointing, the hips held on the hands
-  const KICK: Pose = { ...PLANK_BACK, bones: { ...PLANK_BACK.bones, Hips: [56, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, feet: both(0.13, 0.24, -0.40), kneePoles: bothDir(0, -0.6, 0.8), hipsY: -0.52 };
-  const keys = [at(STANDING, 0, true), at(SQUAT_DOWN, 0.45, true), at(KICK, 0.62), at(PLANK_BACK, 0.8, true), at(PLANK_BACK, 1.05, true), at(KICK, 1.22), at(SQUAT_DOWN, 1.4, true)];
+  // (lane/workout-moves: the chest low enough that the arms reach: the hands hung 23 cm over the floor while the feet jumped)
+  const DOWN: Pose = { ...SQUAT_DOWN, bones: { ...SQUAT_DOWN.bones, Hips: [80, 0, 0], Spine: [6, 0, 0], Neck: [-40, 0, 0] }, hands: PLANK_BACK.hands, poles: PLANK_BACK.poles, hipsY: -0.44, hipsZ: -0.03 };
+  const KICK: Pose = { ...PLANK_BACK, bones: { ...PLANK_BACK.bones, Hips: [84, 0, 0], Neck: [-34, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, feet: both(0.13, 0.26, -0.42), kneePoles: bothDir(0, -1, 0.25), hipsY: -0.42, hipsZ: -0.04 };
+  const keys = [at(STANDING, 0, true), at(DOWN, 0.45, true), at(KICK, 0.62), at(PLANK_BACK, 0.8, true), at(PLANK_BACK, 1.05, true), at(KICK, 1.22), at(DOWN, 1.4, true)];
   if (jump) { keys.push(at({ ...STANDING, hands: both(0.22, 1.40, 0.20), poles: bothDir(0.6, 0, -0.6), hipsY: -0.04 }, 1.75), at(AIR_UP, 2.0, true), at({ ...SQUAT_DOWN, bones: { ...SQUAT_DOWN.bones, Hips: [20, 0, 0], Spine: [8, 0, 0] }, hands: both(0.24, 0.90, 0.30), hipsY: -0.24 }, 2.3)); return run(scene, sk, name, 2.8, keys); }
   return run(scene, sk, name, 2.1, keys);
 }

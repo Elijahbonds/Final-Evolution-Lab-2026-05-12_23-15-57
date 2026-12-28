@@ -4,7 +4,7 @@
 //
 // Owner decision (2026-10-25, held 2026-10-27): authored loops only, never a wrong movement.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, STAND, HANG, HANG_POLES, SEATED, SEAT_Y, both, bothDir, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { PLANK_ANKLE, PLANK_TOP, plank, ANKLE, TOE_ANKLE, STAND, HANG, HANG_POLES, SEATED, SEAT_Y, both, bothDir, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
 import { run, at, sx, other } from './exerciseBody';
 import { SUPINE, PRONE } from './exerciseFloor';
 
@@ -248,9 +248,9 @@ function proneT(scene: Scene, sk: Skeleton): AnimationGroup | null {
 /** ex_incline_scap_push_up — the hands on a bench (demo.ts PROP_SHAPES handbench), the arms straight: the chest sinks
  *  between the shoulder blades and pushes away (the blades only, no elbow bend). */
 function inclineScapPushup(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const top: Pose = { bones: { Hips: [56, 0, 0], Spine: [-4, 0, 0], Neck: [-20, 0, 0], LeftFoot: [22, 0, 0], RightFoot: [22, 0, 0] }, feet: both(0.11, TOE_ANKLE + 0.04, -0.78), kneePoles: bothDir(0, -1, 0.1), handsAt: both(0.22, 0.47, 0.52), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.33, hipsZ: -0.04 };
-  const sink: Pose = { ...top, bones: { ...top.bones, Spine: [6, 0, 0] }, hipsY: -0.38 };
-  return run(scene, sk, 'ex_incline_scap_push_up', 2.0, [at(top, 0, true), at(sink, 0.7, true), at(sink, 1.0, true)], true);
+  // (one straight body from the toes, as ex_incline_pushup's; only the shoulders sink, 4 cm)
+  const line = (sink: number): Pose => ({ ...plank(0.44 + PLANK_TOP - 0.02 - sink, PLANK_ANKLE, -0.66), handsAt: both(0.24, 0.47, 0.54), poles: bothDir(0.6, 0.2, -0.7) });
+  return rep(scene, sk, 'ex_incline_scap_push_up', line(0), line(0.045), 0.7, 0.3, 0.7, 0.3, { pivot: true, palm: 0.44 });
 }
 
 // ── running a few steps, and stopping ─────────────────────────────────────────────────────────────────────────────

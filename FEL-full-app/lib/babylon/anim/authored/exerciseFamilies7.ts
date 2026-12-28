@@ -4,7 +4,7 @@
 // and the closed seam exercise.test.ts.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import {
-  ANKLE, STAND, STANCE, HANG, HANG_POLES, HIGH_PLANK, OVERHEAD, RACK, UPPER, both, bothDir, incline, rep, repOf, seat,
+  ANKLE, STAND, STANCE, HANG, HANG_POLES, FLOW_PLANK, OVERHEAD, RACK, UPPER, both, bothDir, incline, rep, repOf, seat,
   type Deg3, type ExKey, type Pair, type RepPair, type V3,
 } from './exerciseKit';
 import { alternating, kneel, oneArm } from './exerciseMore';
@@ -229,7 +229,7 @@ const shoulderRolls: Builder = (scene, sk) => {
 /** ex_groiner — from the push-up position, both feet jump forward to land beside the hands (the hips low, the head up), and
  *  jump back out to the plank. */
 const groiner: Builder = (scene, sk) => {
-  const P = HIGH_PLANK;
+  const P = FLOW_PLANK;
   const inn: Pose = { ...P, bones: { Hips: [64, 0, 0], Spine: [10, 0, 0], Neck: [-40, 0, 0], LeftFoot: [-10, 0, 0], RightFoot: [-10, 0, 0] }, feet: both(0.34, ANKLE, 0.16), kneePoles: bothDir(0.8, 0.2, 0.6), hipsY: -0.62 };
   const air: Pose = { ...P, bones: { ...P.bones, Hips: [74, 0, 0] }, feet: both(0.22, ANKLE + 0.10, -0.40), kneePoles: bothDir(0.4, -0.6, 0.6), hipsY: -0.46 };
   return twoKey(scene, sk, 'ex_groiner', [[P, 0], [air, 0.25, false], [inn, 0.5], [inn, 0.8], [air, 1.05, false], [P, 1.3]], 1.6);

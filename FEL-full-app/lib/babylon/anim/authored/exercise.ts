@@ -127,7 +127,7 @@ export const buildExReverseLunge = (scene: Scene, sk: Skeleton) => lunge(scene, 
 /** ex_calf_raise — up onto the toes and down (calf raise, heel raise). */
 export function buildExCalfRaise(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const down = { bones: STAND, feet: STANCE, hands: HANG, poles: HANG_POLES, hipsY: 0 };
-  const up = { bones: { ...STAND, LeftFoot: [34, 0, 0] as Deg3, RightFoot: [34, 0, 0] as Deg3 }, feet: both(0.13, ANKLE + 0.09, 0.08), hands: both(0.24, 0.84 + 0.09, 0.06), poles: HANG_POLES, hipsY: 0.09 };
+  const up = { bones: { ...STAND, LeftFoot: [34, 0, 0] as Deg3, RightFoot: [34, 0, 0] as Deg3 }, feet: both(0.13, ANKLE + 0.09, 0.045), hands: both(0.24, 0.84 + 0.09, 0.06), poles: HANG_POLES, hipsY: 0.09 };
   return rep(scene, sk, 'ex_calf_raise', down, up, 0.6, 0.4, 0.7, 0.3);
 }
 

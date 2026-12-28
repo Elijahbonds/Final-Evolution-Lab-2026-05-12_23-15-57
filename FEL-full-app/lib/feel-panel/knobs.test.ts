@@ -1462,11 +1462,18 @@ describe('the feel knob catalogue', () => {
     expect(k.label).not.toMatch(/'/);
     const [file, name] = k.source.split(' ');
     expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
-    expect(FEEL_KNOBS.filter((x) => x.group === 'Library · demo').map((x) => x.id)).toEqual(['library.musclesLit']);
+    expect(FEEL_KNOBS.filter((x) => x.group === 'Library · demo').map((x) => x.id)).toEqual(['library.musclesLit', 'library.heldGear']);   // (lane/workout-moves added the gear in the hands)
     // appended after the Closet block: nothing that was pinned by its place moved
     const ids = FEEL_KNOBS.map((x) => x.id);
     expect(ids.indexOf('library.musclesLit')).toBeGreaterThan(ids.indexOf('closet.tailored'));
     expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
+  });
+
+  it('the gear in an exercise demo\'s hands ships 0 until the owner has seen the film, beside its constant (lane/workout-moves)', () => {
+    const k = FEEL_KNOB_BY_ID.get('library.heldGear')!;
+    expect([k.def, k.min, k.max, k.step, k.group]).toEqual([0, 0, 1, 1, 'Library · demo']);
+    const [file, name] = k.source.split(' ');
+    expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
 
   it('the foot planter\'s floor rule ships 0, beside its constant, in its own block right after the library demo', () => {
