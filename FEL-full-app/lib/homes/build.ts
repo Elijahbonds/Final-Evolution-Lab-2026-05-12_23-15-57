@@ -28,6 +28,14 @@ export class Layer {
     for (const v of o.col) this.col.push(v);
     for (const v of o.idx) this.idx.push(v + b);
   }
+  /** Another layer at any place, turn (radians) and size: how Nexus stands a building in a venue. */
+  place(o: Layer, at: readonly [number, number, number], yaw: number, s: number): void {
+    const b = this.pos.length / 3, c = Math.cos(yaw), q = Math.sin(yaw);
+    for (let i = 0; i < o.pos.length; i += 3) { const x = o.pos[i] * s, z = o.pos[i + 2] * s; this.pos.push(at[0] + x * c + z * q, at[1] + o.pos[i + 1] * s, at[2] + z * c - x * q); this.nrm.push(o.nrm[i] * c + o.nrm[i + 2] * q, o.nrm[i + 1], o.nrm[i + 2] * c - o.nrm[i] * q); }
+    for (const v of o.uv) this.uv.push(v);
+    for (const v of o.col) this.col.push(v);
+    for (const v of o.idx) this.idx.push(v + b);
+  }
 }
 export interface HomeGeometry { solid: Layer; glow: Layer; shade: Layer }
 export interface BuildLook { mode: 'yard' | 'inside'; level?: Level; trophies?: readonly Trophy[]; /** 0 day .. 1 night: the windows' light. */ night?: number; /** Left out (it is being moved). */ skip?: ReadonlySet<string> }

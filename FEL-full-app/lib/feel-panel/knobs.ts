@@ -4534,6 +4534,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A corner store, a barber, a cafe, a gym, a community center and apartments, made from the same templates as your home, each with a keeper and regulars who come at their own hours. Reload the city after changing it.',
   },
   {
+    id: 'homes.nexus', label: 'Nexus Studio: the Buildings shelf, city templates and your own home (1) / the shelf as today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
+    source: 'lib/homes/knobs.ts HOMES_NEXUS',
+    hint: 'Place, turn, scale and colour whole buildings in a venue. Reload the Studio after changing it. A project that already holds buildings opens and plays the same either way.',
+  },
+  {
     id: 'homes.account', label: 'Your home: also kept on the account (1) / on this device only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · homes',
     source: 'lib/homes/knobs.ts HOMES_ACCOUNT',
     hint: 'Waits for the owner: the question is in docs/HOMES-CITIES-PLAN.md section 5. Nothing is sent anywhere while this is 0.',

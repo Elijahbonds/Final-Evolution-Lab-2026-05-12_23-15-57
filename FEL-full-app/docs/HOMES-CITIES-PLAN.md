@@ -219,5 +219,9 @@ which colours) with your account so it follows you to a new device. You can dele
 - **The yard hoop shoots.** Its card has a small timing bar; no score is kept past the visit and nothing is paid.
 - **Pad:** left stick aims, right stick looks round, A chooses and sets down, X picks up, Y next colour, shoulders turn, B lets go or takes away or
   leaves, d-pad left and right walk the shelf, d-pad down undoes. **Keyboard:** WASD or arrows, Enter, R, Delete, Ctrl+Z, and [ ] to look round.
+- **Nexus:** the Buildings shelf holds the six city templates, the three homes, and "Your home" once this device keeps one. A placed building is one object
+  (`type: 'building'` in `doc.ts`, `buildings?` in the export: absent in every older project, so nothing else changes). Its walls, frames and roof take our named
+  colours. It is drawn by the same code as in the city (`buildingLayer.ts`), all of a venue's buildings in three meshes at most, and its whole plot counts in the
+  publish check. The AI builder and the Hub do not place buildings yet: the Hub pins the list's text by its hash, so both sides must be told together.
 - **Not built yet:** a second floor and stairs (the document, the walls and the roofs know a second storey; the inside does not draw it), the partner
   walking home with you, night light in the windows (`city.lifeTime` is 0), a lighter far version of the house.

@@ -1,5 +1,15 @@
 # homes-cities: hand-off
 
+## 2026-12-28, night (slice 8): the same buildings in Nexus
+
+**What a creator notices with `homes.nexus` at 1** (it ships 0: the shelf is exactly today's; an older project reads and exports as before either way): a Buildings shelf with
+the six city templates, three homes and "Your home" from this device. Place, turn and scale them like anything else; walls, frames and roof take a named colour.
+Play mode swaps them into a running round. The publish check keeps a building's whole plot off the play.
+
+**Tests changed, and why:** `doc.test.ts`: its "every kind of object" sample gets a building, because there is a new kind. `hubSkill.test.ts`: it walks the list the AI
+and the Hub are given (`aiCatalog`), not the whole shelf, because buildings are left out of that list on purpose (the Hub pins its text). New: `buildings.test.ts`.
+**Not checked:** the editor by hand with a mouse on `/studio` (its stage was run with five buildings and a home in it; see `nexus-entry.mjs`).
+
 ## 2026-12-28, late (slices 1 to 6): your home stands in Stormside, and round the corner a street you can go into. All behind switches at 0
 
 **Sha:** see the branch's head. **CI:** read it on that sha; the local gate is in the numbers below.
@@ -50,7 +60,7 @@ may draw itself), `cityBlocks.ts`, `cityDoors.ts`, `cityArches.ts`, `cityUi.ts`,
 **Traps:** `next dev` cannot show the city (strict mode mounts the stage twice and the first one's cleanup takes the graphics away): use city-c2's rig, as
 `scripts/probes/homes-cities/play.mjs` says at its top. After `build_kit.py`, run `thumbs.mjs`. `PARTS` holds floors too: filter by `group` before you look at edges.
 
-**Next:** the Buildings shelf in Nexus, then the second storey, then more streets from the same templates.
+**Next:** the second storey, then more streets from the same templates.
 
 ---
 # The first hand-off (survey and plan)

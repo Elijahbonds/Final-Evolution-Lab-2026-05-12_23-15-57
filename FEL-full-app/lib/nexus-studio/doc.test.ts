@@ -1,5 +1,6 @@
 // The Studio document (docs/NEXUS-STUDIO.md §2): what survives a round trip, what an untrusted file cannot smuggle in,
 // how versions are read, and that the doc's vocabularies are the engine's own lists.
+import { catalogItem, instantiate } from './catalog';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -19,6 +20,7 @@ const ROOT = join(__dirname, '..', '..');
 describe('round trip', () => {
   it('a project serialises and parses back to the same document, every kind of object included', () => {
     const p = everyKindProject();
+    p.venues[0].objects.push(instantiate(catalogItem('building:cafe')!, [40, 0, 0]));   // lane/homes-cities: a building too
     const r = parseProject(serializeProject(p));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
