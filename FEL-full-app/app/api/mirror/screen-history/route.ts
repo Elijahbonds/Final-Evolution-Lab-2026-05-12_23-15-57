@@ -33,3 +33,26 @@ export async function POST(req: NextRequest) {
   });
   return NextResponse.json({ saved: true, alreadyStored: false });
 }
+
+/** How many saved re-screens the reveal reads: this run (already saved by the POST above) and the two before it. */
+const HISTORY_READ = 3;
+
+/**
+ * GET /api/mirror/screen-history — quality pass 6 (#45): the caller's OWN newest saved re-screens (bands, flags and the jump:
+ * exactly what the POST stored), for the last-vs-today reveal. The same gate as the save: a verified adult who opted in.
+ * Signed out 401; under 18, unknown age or not opted in, the save's own refusal, before the table is read. Read only.
+ */
+export async function GET() {
+  const session = await getServerSession(authOptions);
+  const userId = (session?.user as { id?: string } | undefined)?.id;
+  if (!userId) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  if (!(await canSaveScanNumbers(prisma, userId))) return refuseScanSave();
+  try {
+    const rows = await prisma.workoutScan.findMany({
+      where: { userId, kind: 'rescreen' }, orderBy: { createdAt: 'desc' }, take: HISTORY_READ, select: { metrics: true, createdAt: true },
+    });
+    return NextResponse.json({ runs: rows.map((r) => ({ at: r.createdAt.toISOString(), metrics: r.metrics })) });
+  } catch {
+    return NextResponse.json({ error: 'unavailable', runs: [] }, { status: 503 });
+  }
+}
