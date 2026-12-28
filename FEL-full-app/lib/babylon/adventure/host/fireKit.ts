@@ -37,6 +37,7 @@ import { sampleRail } from '../rails/railMath';
 import { bindAdventureKeys } from './keys';
 import { MoveNotes, partnerNotes, SUMMON_WORDS, type NoteSource } from './moveNotes';
 import { RADIAL_SLICES, RadialGesture, slicePos } from './touchRadial';
+import { FakePad, type PadControl } from '../../../input/fakePad';
 import type { AdventureHost } from './AdventureHost';
 
 export const DT = 1 / 60;
@@ -59,9 +60,9 @@ export type Verb =
   | 'jump' | 'dash' | 'light' | 'heavy' | 'lock' | 'guard' | 'cast' | 'focus' | 'partner' | 'fuse' | 'slotPrev' | 'slotNext'
   | 'interact' | 'up' | 'right' | 'down' | 'left' | 'flick';
 
-const PAD_BUTTON: Partial<Record<Verb, number>> = {
-  jump: 0, dash: 1, light: 2, heavy: 3, guard: 4, lock: 5, focus: 6, cast: 7, interact: 10,
-  partner: 12, up: 12, fuse: 13, down: 13, slotPrev: 14, left: 14, slotNext: 15, right: 15,
+const PAD: Partial<Record<Verb, PadControl>> = {
+  jump: 'A', dash: 'B', light: 'X', heavy: 'Y', guard: 'L1', lock: 'R1', focus: 'trigger.L', cast: 'trigger.R', interact: 'LS',
+  partner: 'dpad.up', up: 'dpad.up', fuse: 'dpad.down', down: 'dpad.down', slotPrev: 'dpad.left', left: 'dpad.left', slotNext: 'dpad.right', right: 'dpad.right',
 };
 const KEY: Partial<Record<Verb, string>> = {
   jump: ' ', dash: 'Shift', light: 'l', heavy: 'i', lock: 'e', guard: 'q', cast: 'f', focus: 'r', interact: 'v',
@@ -78,7 +79,7 @@ export class Hand {
   readonly bus = new InputBus();
   private keys = new Map<string, KeyHandler[]>();
   private raf: (() => void) | null = null;
-  private readonly pad = { index: 0, id: 'Xbox Wireless Controller', mapping: 'standard', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0, touched: false })) };
+  private readonly pad = new FakePad();
   private readonly gesture = new RadialGesture();
   private radial: Verb | null = null;
   private offKeys: () => void = () => {};
@@ -105,7 +106,7 @@ export class Hand {
   private withPad(fn: () => void): void {
     const g = globalThis as Record<string, unknown>;
     const nav = Object.getOwnPropertyDescriptor(g, 'navigator'), raf = g.requestAnimationFrame;
-    Object.defineProperty(g, 'navigator', { configurable: true, value: { getGamepads: () => (this.id === 'pad' ? [this.pad] : []) } });
+    Object.defineProperty(g, 'navigator', { configurable: true, value: { getGamepads: () => (this.id === 'pad' ? [this.pad.state] : []) } });
     g.requestAnimationFrame = (f: () => void) => { this.raf = f; return 1; };
     try { fn(); } finally {
       if (nav) Object.defineProperty(g, 'navigator', nav); else delete g.navigator;
@@ -124,14 +125,14 @@ export class Hand {
 
   /** Is there anything on this device for `v`? */
   has(v: Verb): boolean {
-    if (this.id === 'pad') return v === 'flick' || PAD_BUTTON[v] !== undefined;
+    if (this.id === 'pad') return v === 'flick' || PAD[v] !== undefined;
     if (this.id === 'keyboard') { const k = KEY[v]; return k !== undefined && (this.ownKeys || !/^[1-4zx]$/.test(k)); }
     return v === 'flick' || !!TOUCH_BUTTON[v] || !!TOUCH_DPAD[v] || RADIAL_SLICES.some((s) => s.id === radialId(v));
   }
 
   /** The stick, in world directions (the camera looks along +z). */
   stick(x: number, z: number): void {
-    if (this.id === 'pad') { this.pad.axes[0] = x; this.pad.axes[1] = -z; return; }
+    if (this.id === 'pad') { this.pad.stick('L', x, -z); return; }
     if (this.id === 'touch') { this.bus.emit({ t: 'stick', side: 'L', x, y: -z }); return; }
     const want = { w: z > 0.35, s: z < -0.35, a: x < -0.35, d: x > 0.35 };
     for (const k of ['w', 'a', 's', 'd'] as const) if (want[k] !== this.wasd[k]) { this.wasd[k] = want[k]; this.key(k, want[k]); }
@@ -140,8 +141,8 @@ export class Hand {
   set(v: Verb, down: boolean): void {
     if (!this.has(v)) return;
     if (this.id === 'pad') {
-      if (v === 'flick') { this.pad.axes[2] = down ? 1 : 0; return; }
-      const b = this.pad.buttons[PAD_BUTTON[v]!]; b.pressed = down; b.value = down ? 1 : 0; return;
+      if (v === 'flick') { this.pad.stick('R', down ? 1 : 0, 0); return; }
+      this.pad.press(PAD[v]!, down); return;
     }
     if (this.id === 'keyboard') { this.key(KEY[v]!, down); return; }
     if (v === 'flick') { this.bus.emit({ t: 'stick', side: 'R', x: down ? 1 : 0, y: 0 }); return; }
