@@ -5548,6 +5548,10 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/adventure/combat/swarmTuning.ts EDGE_WARN_ON',
     hint: '1 = a small arrow on the side it comes from, with a sound from that side, while an enemy you cannot see winds up. 0 = no arrow.',
   },
+  {
+    id: 'combat.hordeTurns', group: 'Combat · lock and crowds', label: 'The Hundred: the crowd takes turns', source: 'lib/babylon/core/HordeTurns.ts HORDE_TURNS_ON', def: 0, min: 0, max: 1, step: 1,
+    hint: '1 = waiting fighters step back to a ring and circle, wind-ups start a beat apart, and one behind you shows a red arrow first. 0 = they press at arms length as before.',
+  },
 ];
 
 export const FEEL_KNOB_BY_ID: ReadonlyMap<string, FeelKnob> = new Map(FEEL_KNOBS.map((k) => [k.id, k]));

@@ -1,0 +1,92 @@
+// LOCK-SWARM film rig (lane/lock-swarm, 2026-12-28; the approach is fight-moves'): the yard's fights in the REAL running mode on the frame clock.
+//   JOB=bundle APPDIR=<app> SITE=<dir>    the page from that tree (esbuild; no Next): the tree before this lane, and this one
+//   JOB=film   OUT=<dir> SIDES='today=<site>={..};new=<site>={..}' TAKES=a,b [W= H=] [TAG=]   the takes, both sides, the game's own camera
+//   JOB=time   OUT=<dir> SIDES=...          20 enemies round the player on the phone tier: ms a frame, sides in turn, 4 rounds
+// Models come from the smoke worktree's public/ (PUBLIC=<app>). /home/user/wt/cpu-run.sh 900 env JOB=... npx tsx .../film.mts    PORT 4006
+import { chromium, type Page } from 'playwright-core';
+import { createRequire } from 'node:module';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromiumExe } from '../_chromium.mts';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), APP = path.resolve(HERE, '../../..');
+const E = process.env, JOB = E.JOB ?? 'film', OUT = E.OUT ?? '/tmp/lock-swarm', PORT = Number(E.PORT ?? 4006), PUBLIC_APP = E.PUBLIC ?? '/home/user/wt/smoke/FEL-full-app';
+if (JOB === 'bundle') {
+  const SITE = E.SITE!, dir = path.resolve(E.APPDIR ?? APP); fs.mkdirSync(SITE, { recursive: true });
+  await createRequire(path.join(APP, 'package.json'))('esbuild').build({ absWorkingDir: dir, entryPoints: [path.join(dir, 'scripts/probes/lock-swarm/entry.tsx')], bundle: true, minify: true, format: 'iife', platform: 'browser', target: 'es2020', tsconfig: path.join(dir, 'tsconfig.json'), jsx: 'automatic',
+    define: { 'process.env.NODE_ENV': '"development"' }, banner: { js: 'window.process=window.process||{env:{NODE_ENV:"development"}};' }, loader: { '.glb': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.wasm': 'dataurl' }, logLevel: 'error', outfile: path.join(SITE, 'ls.js') });
+  fs.writeFileSync(path.join(SITE, 'index.html'), '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#root{margin:0;height:100%;background:#000;overflow:hidden}</style></head><body><div id="root"></div><script src="/ls.js"></script></body></html>');
+  console.log('built', SITE, (fs.statSync(path.join(SITE, 'ls.js')).size / 1e6).toFixed(1), 'MB'); process.exit(0);
+}
+fs.mkdirSync(path.join(OUT, 'fr'), { recursive: true });
+const SIDES = (E.SIDES ?? '').split(';').filter(Boolean).map((s) => { const [name, site, ...j] = s.split('='); return { name, site, feel: JSON.parse(j.join('=') || '{}') as Record<string, number> }; });
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const servers: ChildProcess[] = [], portOf = new Map<string, number>();
+const stop = () => { for (const s of servers) try { s.kill(); } catch { /* gone */ } };
+process.on('exit', stop); process.on('SIGTERM', () => process.exit(143));
+for (const { site } of SIDES) if (!portOf.has(site)) {
+  const port = PORT + portOf.size * 100; portOf.set(site, port); servers.push(spawn(process.execPath, [path.join(PUBLIC_APP, 'scripts/probes/hoops-gap/serve.mjs'), site, String(port)], { stdio: 'ignore' }));
+  for (let i = 0; i < 40; i++) { try { if ((await fetch(`http://127.0.0.1:${port}/index.html`)).ok) break; } catch { /* not yet */ } await sleep(250); }
+}
+const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--js-flags=--expose-gc'] });
+const W = Number(E.W ?? 640), H = Number(E.H ?? 360);
+async function open(site: string, feel: Record<string, number>, phone = false): Promise<{ page: Page; errors: string[]; close(): Promise<void> }> {
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, ...(phone ? { isMobile: true, hasTouch: true } : {}) }); await ctx.addInitScript('window.__name = (f) => f');
+  const page = await ctx.newPage(), errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+  await page.goto(`http://127.0.0.1:${portOf.get(site)}/index.html?mode=adventure&at=camp&perf=off&feel=${encodeURIComponent(JSON.stringify(feel))}`, { waitUntil: 'load' });
+  await page.waitForFunction('window.__phase === "ready" || window.__phase === "playing" || window.__err', null, { timeout: 300000 });
+  for (let k = 0; k < 20 && await page.evaluate('window.__phase') !== 'playing'; k++) { await page.evaluate(`window.__bus.emit({t:'button',btn:'START',pressed:true}); window.__bus.emit({t:'button',btn:'START',pressed:false})`); await sleep(500); }
+  const err = await page.evaluate('window.__err'); if (err) throw new Error(String(err));
+  await page.evaluate(`window.__VC_CFG = { startPaused: false, seed: 7 }`);
+  await page.evaluate(fs.readFileSync(path.join(HERE, '../_vclock-page.js'), 'utf8')); await page.evaluate(fs.readFileSync(path.join(HERE, 'page.js'), 'utf8'));
+  return { page, errors, close: () => ctx.close() };
+}
+const done = (p: Page, sec: number) => p.waitForFunction('window.__ls.done', null, { timeout: sec * 1000, polling: 300 }).then(() => true).catch(() => false);
+const X = -1, Z = 150;
+/** Ready: the player stands at the camp's middle looking up the yard, nobody else there. */
+async function stand(p: Page): Promise<void> {
+  await p.evaluate(`(() => { const F = window.__ls; F.reset(${X}, ${Z}); F.run({ frames: 50, tick: (f) => F.raw(0, f < 6 ? 0.4 : 0) }); })()`); await done(p, 90);
+}
+interface Take { frames: number; every: number; foes: [string, number, number][]; hold?: boolean; tick: string }
+const TEN: [string, number, number][] = [['brute', -3, 11], ['brute', 4, 12], ['skitter', -6, 9], ['skitter', 6, 9], ['caster', -2, 14], ['caster', 3, 15], ['flyer', -5, 13], ['flyer', 5, 13], ['swarm', 0, 10], ['swarm', 1.6, 10]];
+const TAKES: Record<string, Take> = {
+  // the stick held sideways on a locked enemy for 4 s
+  circle: { frames: 270, every: 4, hold: true, foes: [['brute', 0, 5]], tick: `if (f === 8) F.tap('R1'); if (f === 24) F.raw(1, 0); if (f === 160) F.raw(0, -1); if (f === 230) F.raw(0, 0);` },
+  // a press with the stick toward the one on the right, a flick left twice, then the locked one falls
+  pick: { frames: 230, every: 4, hold: true, foes: [['brute', 0, 8], ['skitter', 6, 7], ['swarm', -5, 8]], tick: `if (f === 14) F.raw(0.9, 0.5); if (f === 18) F.tap('R1'); if (f === 26) F.raw(0, 0); if (f === 80) F.raw(-1, 0, 'R'); if (f === 86) F.raw(0, 0, 'R'); if (f === 130) F.raw(-1, 0, 'R'); if (f === 136) F.raw(0, 0, 'R'); if (f === 170) { const p = window.__FEL_DEV__.scene.metadata.adventure.host.player, a = p.lock && F.held.find((q) => q.id === p.lock.actorId); if (a) { F.held = F.held.filter((q) => q !== a); a.stats.hp.cur = 0; } }` },
+  // one in front, one that comes from behind while the player looks away
+  behind: { frames: 200, every: 4, foes: [['brute', 0, 9], ['brute', 1.5, -5]], tick: `const p = window.__FEL_DEV__.scene.metadata.adventure.host.player; p.stats.hp.cur = p.stats.hp.max;` },
+  crowd: { frames: 1500, every: 5, foes: TEN, tick: 'F.bot(f);' },
+};
+if (JOB === 'film') {
+  const want = (E.TAKES ?? Object.keys(TAKES).join(',')).split(','), tag = E.TAG ?? '', file = path.join(OUT, `film${tag}.json`), all: Record<string, unknown> = {};
+  for (const side of SIDES) {
+    const o = await open(side.site, side.feel);
+    for (const name of want) {
+      const t = TAKES[name], id = `${name}${tag}-${side.name}`, at = Date.now(); await stand(o.page);
+      await o.page.evaluate(`(() => { const F = window.__ls; F.k = 0; F.next = 0; F.rollUntil = 0; window.__vc.reseed && window.__vc.reseed(11); F.crowd(${JSON.stringify(t.foes)}, ${!!t.hold}); F.run({ frames: ${t.frames}, every: ${t.every}, tick: (f) => { ${t.tick} } }); })()`);
+      const ok = await done(o.page, 400), got = await o.page.evaluate('({ rows: window.__ls.rows, shots: window.__ls.shots, ms: window.__ls.ms })') as { rows: { me: number[]; cam: number; seen: number; lockSeen: number | null; lock: string | null; foes: unknown[][]; ev: unknown[][] }[]; shots: string[]; ms: number[] };
+      got.shots.forEach((u, i) => fs.writeFileSync(path.join(OUT, 'fr', `${id}-${String(i).padStart(3, '0')}.jpg`), Buffer.from(u.split(',')[1], 'base64')));
+      all[id] = got.rows; const R = got.rows; let turn = 0; for (let i = 6; i < R.length; i++) { const d = R[i].cam - R[i - 6].cam; turn = Math.max(turn, Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 10); }
+      const locked = R.filter((r) => r.lockSeen !== null);
+      console.log(JSON.stringify({ id, ok, sec: Math.round((Date.now() - at) / 1000), frames: R.length, locks: [...new Set(R.map((r) => r.lock))], bothSeen: locked.length ? +(locked.filter((r) => r.seen && r.lockSeen).length / locked.length).toFixed(2) : null, turnMax: +turn.toFixed(1), kos: R.flatMap((r) => r.ev).filter((e) => e[0] === 'ko').length, hitsTaken: R.flatMap((r) => r.ev).filter((e) => e[1] === 'player' && e[2] === 'hit').length, msMid: got.ms.sort((a, b) => a - b)[got.ms.length >> 1] }));
+      fs.writeFileSync(file, JSON.stringify(all));
+    }
+    if (o.errors.length) console.log(side.name, 'errors', [...new Set(o.errors)].slice(0, 5));
+    await o.close();
+  }
+}
+if (JOB === 'time') {
+  const res: Record<string, { p50: number[]; p95: number[] }> = {}, pages = [];
+  for (const side of SIDES) { const o = await open(side.site, side.feel, true); await o.page.evaluate('window.__vc.pause && window.__vc.pause()'); pages.push({ side, o }); }
+  for (let round = 0; round < Number(E.ROUNDS ?? 4); round++) for (const { side, o } of pages) {
+    await o.page.bringToFront(); await o.page.evaluate('window.__vc.resume && window.__vc.resume()'); await stand(o.page);
+    await o.page.evaluate(`(() => { const F = window.__ls; F.k = 0; F.next = 0; F.rollUntil = 0; F.crowd(${JSON.stringify([...TEN, ...TEN.map(([k, x, z]) => [k, -x * 1.3, z + 1])])}); F.run({ frames: 300, tick: (f) => { const h = window.__FEL_DEV__.scene.metadata.adventure.host; for (const a of h.world.actors.values()) if (a.kind === 'monster') a.stats.hp.cur = a.stats.hp.max; F.bot(f); } }); })()`);
+    await done(o.page, 300); const ms = ((await o.page.evaluate('window.__ls.ms')) as number[]).slice(60).sort((a, b) => a - b), r = (res[side.name] ??= { p50: [], p95: [] });
+    r.p50.push(ms[ms.length >> 1]); r.p95.push(ms[Math.floor(ms.length * 0.95)]); console.log(round, side.name, r.p50.at(-1), r.p95.at(-1)); await o.page.evaluate('window.__vc.pause && window.__vc.pause()');
+  }
+  fs.writeFileSync(path.join(OUT, 'time.json'), JSON.stringify(res, null, 1)); console.log(JSON.stringify(res));
+}
+await browser.close(); stop(); process.exit(0);

@@ -238,7 +238,7 @@ export class SwarmDirector {
       let r = (ring++ < SWARM.firstRing && !(roles && m.role === 'rusher') ? SWARM.ringM[0] : SWARM.ringM[1]) + m.actor.radius + back;
       m.feintIn -= dt;
       if (m.feintIn <= 0 && c.phase === 'turns') { m.feintSec = SWARM.feintSec; m.feintIn = SWARM.feintEverySec + ((m.order * 0.618034 + c.t) % 1) * SWARM.feintSpreadSec; }
-      let pace = SWARM.circle;
+      let pace: number = SWARM.circle;
       if (m.feintSec > 0) { m.feintSec -= dt; r -= SWARM.feintInM; pace = 1; }
       if (m.pressed > 0) r = Math.min(r, m.dist);   // no running from someone who walks up
       b.holding = true; this.hold(m, T, goal, r, pace);

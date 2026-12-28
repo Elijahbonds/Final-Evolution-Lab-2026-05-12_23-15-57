@@ -20,6 +20,7 @@
  * Pure. [TUNE] every timer and distance.
  */
 
+import { spawnSpot } from './spawnSpot';
 import type { ActorId, AdventureActor, CameraHint, Element, Vec3 } from '../../contracts';
 import type { AdventureHost } from '../../host/AdventureHost';
 import type { MonsterArchetype } from '../../combat/monsters/defs';
@@ -262,9 +263,10 @@ export class StoryRuntime implements StoryPort {
     for (const m of e.monsters) {
       const def = STORY_BESTIARY[m.def];
       if (!def || this.host.world.actors.has(m.id)) continue;
-      this.host.spawnMonster(def, m.id, m.pos, { fly: !!m.fly });
+      const at = spawnSpot(m.pos, this.host.player.pos, (x, z) => this.host.world.groundY(x, z));   // lane/lock-swarm: never on top of the player
+      this.host.spawnMonster(def, m.id, at, { fly: !!m.fly });
       this.archetypes.set(m.id, def.archetype);
-      this.foeSpawn.set(m.id, { ...m.pos });
+      this.foeSpawn.set(m.id, at);
       ids.push(m.id);
     }
     let bossId: string | null = null;

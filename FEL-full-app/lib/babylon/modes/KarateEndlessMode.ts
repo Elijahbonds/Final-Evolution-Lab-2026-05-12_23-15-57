@@ -53,6 +53,7 @@
 // appear anywhere in this file, consistent with this project's standing
 // original-content-only rule (already enforced for NeuroArena/Who Scene It).
 
+import { HORDE_TURNS, clearOfHero, hordeTurnsOn, mayGoIn, mayPress, mayStart, ringOf, ringStep } from '../core/HordeTurns';   // lane/lock-swarm
 import { cloneForTint, SLOT_KEYS } from '../core/playerIdentity';   // EYE SORES: the agents wear a kit, their skin stays skin (IMPROVE 2026-10-06: from a cache, dressAgent)
 import { stepFeet } from '../core/fightFootwork';
 import { mountPlayerRing, type PlayerRingHandle } from '../visual/PlayerRing';   // PLAYER RING (owner): who you are, and the gauge at your feet
@@ -250,6 +251,7 @@ interface Enemy {
   /** game-clock time of the last hit this body took (a freshly hit body is grabbable) */ hitAt: number;
   /** in the hero's hands (or in flight): out of the brain, the steering, the arcs and the targeting */ carried: boolean;
   /** Counter cue while a strike is about to land, and an arrow when the body is off screen. */ cue: Mesh | null; arrow: Mesh | null;
+  /** lane/lock-swarm: since when it is off the screen (0 = seen), when it began to wait, and its ring (0 = the old shuffle). */ offAt: number; orbitAt: number; ringM: number; /** its turn to step in */ goIn: boolean; ringI: number;
   /** IMPROVE (2026-10-06): the hp fraction the bar last showed (-1 = none yet): the bar recolours only when it moves */ barK: number;
   /** IMPROVE (2026-10-06, #15): this body hunts the PARTNER while it stands (chasesPartner) — the rest come for you */ onAlly: boolean;
 }
@@ -587,6 +589,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     const epoch = runEpoch;
     const sr = spawnRadius(arena);
     const pos = new Vector3(Math.sin(angle) * sr, 0, Math.cos(angle) * sr); arenaClamp(pos, arena, 0.6);
+    if (!clearOfHero(pos.x, pos.z, player.root.position.x, player.root.position.z)) { pos.x = -pos.x; pos.z = -pos.z; }   // lane/lock-swarm: never on top of the hero
     const skinTints = ['#a67c5b', '#8d6e52', '#c49a6c', '#7a5c3e', '#b88968'];
     const kitTint = CFG.enemyTints[(wave * 3 + i) % CFG.enemyTints.length];
     const spawnName = `horde_w${wave}_e${i}`;
@@ -655,7 +658,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     // touch, so the health fields existed and meant nothing and there was no bar worth drawing. MookHealth
     // owns the curve; it is shallow and capped on purpose, because one swing still has to clear a crowd.
     const hpPool = mookMaxHp(wave);   // `pool` above is the MOB pool — different thing, same word
-    enemies.push({ mob, anim, brain: new EnemyBrain(wave), hp: hpPool, maxHp: hpPool, airUntil: 0, orbitUntil: 0, orbitDir: i % 2 ? 1 : -1, bar: null, stunUntil: 0, hitAt: -1e9, carried: false, cue: null, arrow: null, barK: -1, onAlly });
+    enemies.push({ mob, anim, brain: new EnemyBrain(wave), hp: hpPool, maxHp: hpPool, airUntil: 0, orbitUntil: 0, orbitDir: i % 2 ? 1 : -1, bar: null, stunUntil: 0, hitAt: -1e9, carried: false, cue: null, arrow: null, barK: -1, onAlly, offAt: 0, orbitAt: 0, ringM: 0, goIn: false, ringI: i });
     return loaded;
   }
 
@@ -1563,20 +1566,28 @@ export const KarateEndlessMode: ModeDefinition = (() => {
   }
 
   // ── the agents' attack cycle (EnemyBrain steps on the GAME clock — the slow-mo slows the telegraph, that is the point) ──
-  const attackers = () => enemies.filter((e) => e.brain.attacking).length;
+  const attackers = () => { let n = 0; for (const e of enemies) if (e.brain.attacking) n++; return n; };   // lane/lock-swarm: no array a frame
+  const inside = () => { let n = 0; for (const e of enemies) if (e.goIn) n++; return n; };
+  let lastStartAt = -1;   // lane/lock-swarm (combat.hordeTurns): the last wind-up's start
 
   /** The steering reached the player: the agent squares up and winds up — or, capped out, circles and presses again. */
   function agentContact(ctx: ModeContext, e: Enemy, i: number): void {
     e.mob.hold();
-    if (attackers() < maxAttackers(wave)) {
+    const turns = hordeTurnsOn();   // lane/lock-swarm: starts a beat apart, and one behind the camera shows its arrow first
+    if (turns ? mayStart(attackers() < maxAttackers(wave), clockSec - lastStartAt, !e.offAt, e.offAt ? clockSec - e.offAt : 0) : attackers() < maxAttackers(wave)) {
+      lastStartAt = clockSec;
       const kick = wave >= ENEMY_ATTACK.kick.fromWave && (i + wave) % 3 === 0;
       e.brain.engage(kick ? 'kick' : 'jab');
       e.anim.loop(AGENT_WINDUP, { fadeSec: 0.12 });
       SoundKit.play('uiTick', { pitch: 0.7, volume: 0.25 });
     } else {
-      e.orbitUntil = clockSec + ORBIT_SEC; stats.orbits++;
-      e.anim.loop(AGENT_STEP, { fadeSec: 0.16, speedRatio: 0.8 });   // circling on the guard step
+      waitTurn(e, turns ? e.ringI : -1);
     }
+  }
+  /** No slot: circle on the guard step. lane/lock-swarm: ring >= 0 (combat.hordeTurns) steps back to that ring until its turn; -1 = the old shuffle. */
+  function waitTurn(e: Enemy, ring: number): void {
+    e.orbitUntil = clockSec + (ring >= 0 ? HORDE_TURNS.holdMaxSec : ORBIT_SEC); e.orbitAt = clockSec; e.ringM = ring >= 0 ? ringOf(ring) : 0; e.goIn = false; stats.orbits++;
+    e.anim.loop(AGENT_STEP, { fadeSec: 0.16, speedRatio: 0.8 });   // circling on the guard step
   }
   function tickAgents(ctx: ModeContext, dt: number): void {
     // the pack fans out — a horde, not a conga line. IMPROVE (2026-10-06): ONE separation, MobPool's (every standing body,
@@ -1586,9 +1597,14 @@ export const KarateEndlessMode: ModeDefinition = (() => {
     for (const e of enemies) if (!e.carried) clampDisc(e.mob.char.root.position);
     // THE-HUNDRED: a stagger that ran out puts the body straight back on the chase
     for (const e of enemies) if (e.stunUntil > 0 && !e.carried && gameSec >= e.stunUntil) { e.stunUntil = 0; e.mob.resume(); }
+    const turns = hordeTurnsOn();
     for (const e of enemies) {
       const root = e.mob.char.root;
       const busy = e.brain.phase !== 'pursue' || e.orbitUntil > 0;
+      if (!busy && !e.carried && turns && !e.goIn && e.stunUntil === 0 && e.mob.state === 'pursuing') {   // lane/lock-swarm: at its ring: in, or wait there
+        const h = huntPos(e), dx = h.x - root.position.x, dz = h.z - root.position.z, near = ringOf(e.ringI) + 0.2;
+        if (dx * dx + dz * dz < near * near) { if (mayGoIn(inside(), maxAttackers(wave))) e.goIn = true; else { e.mob.hold(); waitTurn(e, e.ringI); } }
+      }
       if (!busy || e.carried) continue;
       const me = huntPos(e);   // #15: you, or the partner it hunts
       // a squared-up agent tracks you (the wind-up faces where you ARE — the read is honest)
@@ -1601,8 +1617,8 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       if (e.orbitUntil > 0) {
         // capped out: circle the player at ENEMY_ATTACK.orbitSpeed, then press again
         const tx = me.x - root.position.x, tz = me.z - root.position.z, dist = Math.hypot(tx, tz);
-        if (dist > 0.01) { const k = (e.orbitDir / dist) * ENEMY_ATTACK.orbitSpeed * dt; root.position.x += -tz * k; root.position.z += tx * k; clampDisc(root.position); }
-        if (clockSec >= e.orbitUntil) { e.orbitUntil = 0; e.mob.resume(); }
+        if (dist > 0.01) { const k = (e.orbitDir / dist) * ENEMY_ATTACK.orbitSpeed * dt; root.position.x += -tz * k; root.position.z += tx * k; if (e.ringM > 0) { const o = ringStep(dist, e.ringM, dt) / dist; root.position.x -= tx * o; root.position.z -= tz * o; } clampDisc(root.position); }
+        if (clockSec >= e.orbitUntil || (e.ringM > 0 && mayPress(clockSec - e.orbitAt, mayGoIn(inside(), maxAttackers(wave)), e.ringM))) { e.goIn = e.ringM > 0; e.orbitUntil = 0; e.mob.resume(); }
         continue;
       }
       const ev = e.brain.step(dt);
@@ -1614,7 +1630,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
       } else if (ev === 'land') {
         if (e.onAlly && partnerUp()) { if (inArc(root.position, root.rotation.y, partner.root.position, ENEMY_ATTACK.hitRange, AGENT_STRIKE_ARC_DEG)) agentHitsPartner(ctx, e); }
         else if (inArc(root.position, root.rotation.y, player.root.position, ENEMY_ATTACK.hitRange, AGENT_STRIKE_ARC_DEG)) agentHitsPlayer(ctx, e);
-      } else if (ev === 'resume') e.mob.resume();
+      } else if (ev === 'resume') { e.goIn = false; e.mob.resume(); }
     }
   }
 
@@ -1939,6 +1955,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
         const p = Vector3.ProjectToRef(cueAt, Matrix.IdentityReadOnly, view, vp, cueScreen);
         off = p.z < 0 || p.z > 1 || p.x < 12 || p.y < 12 || p.x > w - 12 || p.y > h - 12;
       }
+      e.offAt = off ? e.offAt || clockSec : 0;   // lane/lock-swarm
       if (off && !e.carried) {
         if (!e.arrow) {
           const arrow = MeshBuilder.CreateCylinder(`threat_arrow_${e.mob.char.root.uniqueId}`, { diameterTop: 0, diameterBottom: 0.22, height: 0.42, tessellation: 6 }, ctx.scene);
@@ -1950,6 +1967,7 @@ export const KarateEndlessMode: ModeDefinition = (() => {
         const dx = rp.x - from.x, dz = rp.z - from.z, len = Math.hypot(dx, dz) || 1;
         e.arrow.isVisible = true;
         e.arrow.position.copyFromFloats(from.x + (dx / len) * 3.2, from.y + 1.55, from.z + (dz / len) * 3.2);
+        if (hordeTurnsOn()) { const hot = e.brain.attacking || len < 2.6; e.arrow.material = sharedMat(ctx, hot ? '#ff3355' : '#ffcc33'); e.arrow.scaling.setAll(hot ? 1.5 : 1); }   // lane/lock-swarm: red and bigger = it is the next to strike
         e.arrow.rotation.z = Math.PI / 2;
         e.arrow.rotation.y = Math.atan2(dx, dz);
       } else if (e.arrow) e.arrow.isVisible = false;

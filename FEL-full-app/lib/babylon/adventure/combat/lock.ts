@@ -49,7 +49,7 @@ const eye = (a: AdventureActor, out: Vec3 = EYE_A): Vec3 => { out.x = a.pos.x; o
  * Every lockable point within `rangeM` and in sight: hostile bodies, and each boss weak point as its own candidate.
  * Called on a lock press or a flick (edges), where it may allocate; the soft lock passes its own `pool`.
  */
-export function lockCandidates(self: AdventureActor, world: AdventureWorld, partsOf: PartsOf, rangeM = LOCK.acquireM,
+export function lockCandidates(self: AdventureActor, world: AdventureWorld, partsOf: PartsOf, rangeM: number = LOCK.acquireM,
   harmlessOf?: (id: ActorId) => boolean, pool?: LockCandidate[]): LockCandidate[] {
   // `pool`: a caller that asks several times a second keeps the list and its rows (combat.lockAim's soft lock)
   const out: LockCandidate[] = pool ?? []; let n = 0;
