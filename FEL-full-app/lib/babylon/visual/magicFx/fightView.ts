@@ -18,6 +18,8 @@ import { hitsOneOn } from './switches';
 const HEAVY = 20;
 /** A hand or foot faster than this against the body leaves its own streak (metres a second); slower, the strike's arc is drawn. assumption: by eye. */
 const FAST = 4.5;
+/** A blow neither thrown nor taken by the player (the partner's, a rival's on another) is drawn this much smaller: it must not cover the foe the player is reading. */
+export const OTHERS = 0.6;
 const ENDS = ['RightHand', 'LeftHand', 'RightFoot', 'LeftFoot'] as const, TRAIL = 12;
 interface Shot { live: boolean; age: number; pts: Float32Array; n: number; x: number; y: number; z: number; gy: number; dx: number; dz: number }
 interface Swing { seen: string; side: number; n: number; end: number; prev: Float32Array; pts: Float32Array; had: boolean }
@@ -35,7 +37,7 @@ export class FightView implements Painter {
     const { actors, localPlayerId } = this.o, t = actors.get(e.targetId), k = this.kit; if (!t) return; const s = e.sourceId ? actors.get(e.sourceId) : undefined; let dx = s ? s.pos.x - t.pos.x : Math.sin(t.facingYaw), dz = s ? s.pos.z - t.pos.z : Math.cos(t.facingYaw); const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m;
     const eye = 0.25 + t.radius * 0.5, r = t.radius, x = t.pos.x + dx * r, y = t.pos.y + t.height * (0.56 + 0.12 * Math.sin(k.now * 91)), z = t.pos.z + dz * r, gy = t.pos.y, big = Math.min(1.5, Math.max(0.75, t.height / 1.9)), onMe = e.targetId === localPlayerId, look = e.element ? LOOK[e.element] : onMe ? FOE : BLOW;
     switch (e.outcome) {
-      case 'hit': k.toEye(k.start(e.finisher ? HIT_FINISH : e.launch ? HIT_LAUNCH : e.amount >= HEAVY ? HIT_HEAVY : HIT_LIGHT, look, x, y, z, gy, -dx, e.launch ? 0.8 : 0.1, -dz, big), eye); break;
+      case 'hit': k.toEye(k.start(e.finisher ? HIT_FINISH : e.launch ? HIT_LAUNCH : e.amount >= HEAVY ? HIT_HEAVY : HIT_LIGHT, look, x, y, z, gy, -dx, e.launch ? 0.8 : 0.1, -dz, onMe || e.sourceId === localPlayerId ? big : big * OTHERS), eye); break;
       case 'parried': k.toEye(k.start(PARRY, GUARD, x + dx * 0.25, t.pos.y + t.height * 0.68, z + dz * 0.25, gy, dx, 0, dz, big), eye); break;
       case 'blocked': k.start(HELD, GUARD, t.pos.x + dx * (t.radius + 0.28), t.pos.y + t.height * 0.6, t.pos.z + dz * (t.radius + 0.28), gy, dx, 0, dz, big); break;
       case 'guardBreak': k.toEye(k.start(BROKEN, BLOW, x + dx * 0.2, t.pos.y + t.height * 0.6, z + dz * 0.2, gy, dx, 0, dz, big), eye); break;

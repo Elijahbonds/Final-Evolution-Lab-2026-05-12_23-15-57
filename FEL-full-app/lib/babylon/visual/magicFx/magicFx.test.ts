@@ -17,6 +17,7 @@ import { bindMagicView } from '../../adventure/magic/view';
 import * as motion from '../../../a11y/reducedMotion';
 import { CELLS, GRID, TILE_NAMES, UV, paintTile, type Ctx } from './atlas';
 import { ART, CONE, SPLASH, WAVE } from './elements';
+import { OTHERS } from './fightView';
 import { Hands } from './hands';
 import { fxKitFor, fxKitOf } from './kit';
 import { FOE, LOOK, lookOf } from './palette';
@@ -111,6 +112,13 @@ describe('what an effect says', () => {
   it('a cone and a wave are drawn to their true reach for everyone; a flash may be smaller for reduced motion', () => {
     vi.spyOn(motion, 'motionPolicy').mockReturnValue({ ...motion.motionPolicy(), reduced: true }); const s = new Scene(new NullEngine()), k = fxKitFor(s); k.frame(); expect(k.reduced).toBe(true);
     for (const e of ELEMENTS) { expect(k.start(CONE[e], LOOK[e], 0, 0, 0, 0, 0, 0, 1, 5).r).toBe(5); expect(k.start(WAVE[e], LOOK[e], 0, 0, 0, 0, 0, 0, 1, 4).r).toBe(4); expect(k.start(SPLASH[e], LOOK[e], 0, 0, 0, 0, 0, 0, 1, 1).r).toBeLessThan(1); } k.dispose();
+  });
+});
+
+describe('whose blow it is', () => {
+  it('the partner\'s finisher is drawn smaller than the player\'s own, so it does not cover the foe being read', () => {
+    on('fx.hitsOne'); const s = stage('bolt.fire', null), k = fxKitOf(s.scene)!, pal = s.ar.add(makeActor('pal', { x: 1, z: 1 })); const r = (sourceId: string): number => { for (const f of k.fx) f.on = false; s.ar.bus.emit('damage', { tSec: 0, sourceId, targetId: 'f0', amount: 60, source: 'strike', element: null, outcome: 'hit', staminaDamage: 0, poiseDamage: 0, staggerSec: 0, launch: false, knockback: null, finisher: true }); return k.fx.find((f) => f.on)!.r; };
+    expect(r(pal.id)).toBeCloseTo(r('me') * OTHERS); s.end();
   });
 });
 

@@ -1,4 +1,65 @@
-# Hand-off: magic-fx (2026-12-28)
+# Hand-off: magic-fx
+
+## 2026-12-28, evening: seen in the real game, mended, first film sheets
+
+Sheets, today above new, all from the running Adventure: `docs/handoff/magic-fx-film/` 1 bolts, 2 cones and waves, 3 mind powers and fusion, 4 strikes, guards and foes, 5 phone upright.
+
+**What a player notices**
+- With no switch, on a phone: a body slam in the fight modes leaves its crack in the floor again. It has been missing there.
+- With `fx.magicOne` and `fx.hitsOne` at 1: a spell can be told by its shape, from the hand to the mark it leaves; the ward and the insight can be seen as long as they last; a cone and a wave show the ground they take;
+  finisher, parry, block, broken guard, dodge, knock-out, fusion and revive each have a moment. Before, most of these drew nothing one could see.
+
+**Switches.** All four as they were: `fx.magicOne` 0, `fx.hitsOne` 0, `fx.fightOne` 0, `fx.amount` 1. The crack repair is on, without a switch.
+
+**What the first film found**
+1. The new effects were painted UNDER World 1's paving: a wide see-through sheet that sorts after the kit, so spells showed on grass and monsters and nowhere on the court. No headless test could see it. Such floors now go first while
+   the kit is up (flat, over 40 m, see-through), and get their place back after. Checked by picture: today's warning circles are NOT affected (the sheet's middle is 180 m away, over the void), so nothing was changed for them.
+2. Cones and waves looked like rows of separate things. Each now pushes one joined wall of its element, and the cone's edges and lip are drawn on the ground.
+3. Light added to pale stone turned white: ground light is now laid over it in its own colour.
+4. The finisher was a white disc: now two crossing cuts. A broken guard threw brown squares: now splinters. A dodge leaves the body's shape behind. A ring closing on the feet shows a cast the body hides from the camera.
+5. Pieces near the eye filled the picture: they thin out within 4.6 m. Near a foe winding up each piece is held back by where it stands, not by the middle of the wave. The partner's blows are drawn at 60% so they do not cover your foe.
+6. Reduced motion drew a cone or a wave at 75% of the reach that hits. Now the true reach. Looked at on the test floor only: calm, fewer pieces, lightning still.
+
+**The repair.** `combat/combatFx.ts`, `perf.fightPhoneOneFx` (ships 1): the phone's one crack mesh wore a cloned material, and Babylon's `DynamicTexture.clone()` is blank and never ready. So no crack was drawn, and `scene.executeWhenReady`
+could not fire after a fight had mounted its effects; `core/phoneSkinMap.ts` starts its texture swap from it. Whether phone skins really stayed on the heavy map in the fight modes was NOT measured. Any other `material.clone()` over a
+painted texture has the same trap; the rest of the code was not searched.
+
+**Numbers, worst swarm** (8 foes, 3 casting, your wave going off, phone tier upright, software renderer, same 45 frames, sides in turn; `bench.js`), median ms a frame:
+
+| | today | new |
+|---|---|---|
+| script and draws, picture shrunk (fire / shadow) | 38.8 / 37.4 | 39.2 / 38.2 |
+| the kit's own script | | 0.2 to 0.3 |
+| full size, first version (fire) | 262 | 306 (+17%) |
+| full size, after thinning for phones (fire / water) | 263 / 268 | 288 / 300 (+10% / +12%) |
+
+Draws 58 to 67 on both sides (row 86), at most 721 shapes a frame, none dropped. **So the bar "never slower than today" is NOT met on this renderer while a wave is up**, about half a second. A software renderer overstates what covering pixels
+costs; it needs a look on a real phone. If it is too much there, `fx.amount` or fewer wall pieces on phones is the place to cut. (A build with the tone curve off read +8%, but washed the colours out, so it was taken back.)
+
+**The two failing tests** in `adventure/world/dress.places.test.ts` were only missing models: 3 of 3 pass here, with nothing changed.
+
+**Tests.** New: `combatFx.crackPhone.test.ts` (red without the repair, green with it) and four in `magicFx.test.ts` (27). None relaxed. On this machine: `tsc --noEmit` clean; vitest over adventure, combat, visual, feel-panel and fel-quality-phase1 2129 passed, 4 skipped, 0 failed (before the last small commit, whose own file then ran 27 of 27). CI was wholly green
+on the head this session started from (`9edd43b9`); for the new commits read it on the branch, it had not finished when this was written.
+
+**Numbers to flag** (all behind the knobs): others' blows 60%; pieces thin within 4.6 m of the eye; see-through floors over 40 m go first; knock-out gold `#ffe08a` to `#ffcf4a`. `assumption:` all by eye.
+
+**Not checked:** a real phone; landscape; the true desktop tier in the game (the film runs on the phone tier; the desktop tier was seen on the test floor); the fight modes themselves with `fx.fightOne` (seen on the test floor only, there the
+hits are clearer and the blade's cut was thin from the side, since given an edge line); reduced motion in the game; the other worlds.
+
+**Waiting:** `lane/fight-moves` has not landed in `lane/finish-release`, so `castLook` is still the stand-in. Its `SPELL_POSE` was read: same hands, but for the insight (both hands there, the right one here).
+
+**For the rig's owner:** the hero's bone `RightHand` is drawn on the LEFT of the screen when seen from behind (facing +z it stands at x -0.24, in a left-handed scene). Effects follow the bone, so they are in the right place on the body; the body
+itself looks mirrored. Not touched.
+
+**Still weak to my eye:** the wind bolt in flight (thin against pale stone); a dodge's afterimage is faint; a bolt's charge is mostly hidden by the body, so the ring at the feet carries it until the cast clips land.
+
+**Next:** join the cast table; film karate, Showdown, the Duel and Mixed Combat; other worlds; landscape; reduced motion in the game; cut the wave's cost.
+
+**Question for the owner:** after the sheets, may `fx.magicOne` and `fx.hitsOne` be turned on? Recommended: yes on computers now, on phones after a try on a real one.
+
+---
+
+# The first hand-off (2026-12-28, before anything had been seen)
 
 Branch `lane/magic-fx`, port 4004, from `origin/lane/finish-release` at `40b994c0b`. The subject, in the owner's words: "Do a magic pass/ special effects pass".
 Goal: magic and hits that look better than the best action games, original, readable and fast on a phone. All of it stays behind knobs at 0 until the owner has seen the film.
@@ -83,6 +144,10 @@ New camera shakes on your own spells: bolt 0.05, throw 0.05, cone 0.05, wave 0.0
 
     node scripts/probes/magic-fx/build.mjs <site>             # story.js = the real Adventure, sheet.js = the kit on a plain floor; add "sheet" or "story" for one
     SITE=<site> OUT=<dir> SETS=bolts,surge,wave,mind,hits,swings,foes,fight TIER=desktop NIGHT=0 npx tsx scripts/probes/magic-fx/sheet.mts
+    scripts/probes/magic-fx/sheets.sh <site> <dir> [mobile] [1 = night]          # every sheet, 20 s
+    scripts/probes/magic-fx/films.sh <site> <dir> <view> <acts> <acts> <acts>     # the game, three processes; about 13 s an act and side
+    node scripts/probes/magic-fx/contact.mjs <dir> <out.jpg> <view> <acts>        # today above new, under 400 KB
+    PRE="$(cat scripts/probes/magic-fx/bench.js)" VIEWS=portrait ACTS=none SITE=<site> OUT=<dir> npx tsx scripts/probes/magic-fx/film.mts   # the swarm, run it alone
     SITE=<site> OUT=<dir> SIDES='today={};new={"fx.magicOne":1,"fx.hitsOne":1}' VIEWS=desktop,portrait ACTS=bolt-*,ward npx tsx scripts/probes/magic-fx/film.mts
 
 Each starts its own server on 4004. `film.mts` needs `public/models`, `textures` and `audio`; `SERVE=<another checkout's serve.mjs>` serves them from there. `ALL=0` takes two elements for the cone and wave instead of eight.

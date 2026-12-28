@@ -9324,8 +9324,9 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 | `fx.amount` | 1 | How much glow and how many loose pieces, 0.3 to 1.4 |
 
 They are read each frame. All of it is two draws (`lib/babylon/visual/magicFx/batch.ts`): one blended, one added on top, both drawn before every other see-through thing, so the
-warning circles stay on top; within 3 m of a foe that is winding up an effect is held back to 55%. Nothing is built while the switches are 0. The shapes are painted by code on one
-sheet (`atlas.ts`). Reduced motion: smaller, half the pieces, no loose bits, a softer glow, and lightning holds its shape. The release moment and the hand come from
+warning circles stay on top; within 3 m of a foe that is winding up an effect is held back to 55% (each piece of a cone or a wave by where IT stands), and pieces within 4.6 m of the eye thin out. A wide
+see-through floor (World 1's paving) is told to draw first while the kit is up, or it would be painted over every effect standing on it. Another fighter's blow is drawn at 60%. Nothing is built while the switches are 0. The shapes are painted by code on one
+sheet (`atlas.ts`). Reduced motion: smaller flashes (never a smaller cone or wave: that is the reach that hits), half the pieces, no loose bits, a softer glow, and lightning holds its shape. The release moment and the hand come from
 `adventure/magic/castLook.ts`, a stand-in until the body's own cast clips land.
 
 ```

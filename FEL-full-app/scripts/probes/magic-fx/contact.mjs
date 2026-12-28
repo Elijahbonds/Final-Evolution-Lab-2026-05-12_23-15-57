@@ -1,11 +1,11 @@
 // MAGIC-FX contact sheets: puts film.mts's pictures together, today above new, one column a beat.
-//   node scripts/probes/magic-fx/contact.mjs <film dir> <out.jpg> <view> <act,act,...> [cell width] [crop: 0..1 of the picture's middle kept]
+//   node scripts/probes/magic-fx/contact.mjs <film dir> <out.jpg> <view> <act,act,...> [cell width] [crop: 0..1 of the picture's middle kept] [beats kept, e.g. travel,hit]
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const sharp = createRequire(import.meta.url)('sharp');
-const [dir, out, view, acts, cw = '480', crop = '1'] = process.argv.slice(2), W = Number(cw), K = Number(crop), all = fs.readdirSync(dir), rows = [];
-for (const act of acts.split(',')) for (const side of ['today', 'new']) { const f = all.filter((n) => new RegExp(`^${view}-${side}-${act}-\\d+-`).test(n)).sort(); if (f.length) rows.push({ act, side, f }); }
+const [dir, out, view, acts, cw = '480', crop = '1', beats = ''] = process.argv.slice(2), W = Number(cw), K = Number(crop), all = fs.readdirSync(dir), rows = [];
+for (const act of acts.split(',')) for (const side of ['today', 'new']) { const f = all.filter((n) => new RegExp(`^${view}-${side}-${act}-\\d+-`).test(n) && (!beats || beats.split(',').includes(n.replace(/\.jpg$/, '').split('-').pop()))).sort(); if (f.length) rows.push({ act, side, f }); }
 if (!rows.length) { console.error('no pictures for', view, acts); process.exit(1); }
 const m = await sharp(path.join(dir, rows[0].f[0])).metadata(), w = Math.round(m.width * K), h = Math.round(m.height * K), H = Math.round(W * h / w), parts = [];
 await Promise.all(rows.flatMap((r, y) => r.f.map(async (n, x) => {
