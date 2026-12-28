@@ -1,5 +1,29 @@
 # Hand-off: lane/workout-moves (exercise demos), 2026-12-28
 
+## 2026-12-28, fifth entry: arms long again; 26 loops for approved exercises that had none
+
+**Ship this one, not the four commits before it.** They bent straight arms: the lateral and front raises (nine loops) and the new deadlifts and dumbbell squats
+held the elbows bent 45 to 55 degrees, because my hand positions stopped 14% short of the arm's length. No limit saw it; a picture did. They are
+straight now, all the way through the raise (before this lane they were straight only at the two ends and folded half-way).
+
+**What a player notices.** 33 more approved exercises show their demo: block cleans and snatches, the dumbbell clean, the seated good morning, the sissy
+squat, the one-arm side deadlift, the yoke walk, stone, keg and sandbag loads, the triceps lifts behind the head and to the chin, the pulldown behind the
+neck, neck holds, oblique crunches, butt-ups, body-ups and more. **Approved exercises with no demo: 188 -> 155** (`no-demo.ts` lists them).
+Film: `workout-moves-film/5-new-lifts.jpg` (this entry's loops and the last one's; female body).
+
+**Checks.** All 993 loops, both bodies: none is further over a limit than its line on the list, and the lists did not grow (381 and 118). New check in `library-clip-form-tests.ts`: an arm that was long still gets
+long (`library-clip-range.json` has the straightest each elbow got before this lane). Looked at in the real library screen in Chromium at phone size: four of
+the new demos, no page error, no SKINNING STALL.
+
+**Tuned numbers, from -> to:** raises: the hand 0.47 -> 0.54 from the shoulder (an arm is 0.546 in these numbers); the row's start the same; the deadlifts' arm 0.478 -> 0.54.
+
+`assumption:` Smith Machine Hang Power Clean shows the free-bar one (same body, the bar's path a little straighter); Plate Twist shows the Russian twist, Plate Pinch the farmer's hold,
+Reverse Plate Curls the reverse curl. The stone, keg and sandbag loads stop at the chest: no platform is drawn.
+
+**Not checked:** phone frame time. The bench dip's top (150 degrees, was 178) and the clean's rack (elbows down, not high) could still be better.
+
+**CI:** result to follow on the newest line here.
+
 ## 2026-12-28, fourth entry: each lift shows its own demo; 25 new loops
 
 **What a player notices.** A deadlift starts on the floor (ten approved deadlifts played a Romanian deadlift that stopped at the shins). Front, goblet,

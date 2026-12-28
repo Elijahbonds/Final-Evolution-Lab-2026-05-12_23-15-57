@@ -34,7 +34,7 @@ Logger.LogLevels = Logger.ErrorLogLevel;
 /** The one fixed set of limits (scripts/probes/workout-moves/faults.py has the same): m, s, degrees, m/s. */
 export const LIMIT: Record<FormFault, number> = { footSlide: 0.04, handSlide: 0.03, sink: 0.04, floatSec: 0.25, prop: 0.05, over: 10, flip: 30, jerk: 20, kick: 0.3 };
 const FAULTS = Object.keys(LIMIT) as FormFault[];
-type Worst = Record<FormFault, number> & { range?: [number, number, number] };
+type Worst = Record<FormFault, number> & { range?: [number, number, number]; elbows?: [number, number] };
 /** a lone spike is a jerk; a quick turn among quick turns is a quick turn */
 const worst = (rs: FormReading[]): Worst => Object.fromEntries(FAULTS.map((k) => [k, Math.max(...rs.map((r) => (k === 'jerk' && r.jerkX <= 2.5 ? 0 : r[k])))])) as unknown as Worst;
 const over = (w: Worst) => FAULTS.filter((k) => w[k] > LIMIT[k]);
@@ -44,6 +44,11 @@ function rangeOf(o: FormLoop): [number, number, number] {
   const span = (b: FormBone) => { const k = FORM_BONES.indexOf(b), lo = [9, 9, 9], hi = [-9, -9, -9]; for (let f = 0; f < o.n; f++) for (let a = 0; a < 3; a++) { const v = o.p[(f * FORM_BONES.length + k) * 3 + a]; lo[a] = Math.min(lo[a], v); hi[a] = Math.max(hi[a], v); } return Math.hypot(...hi.map((v, a) => v - lo[a])); };
   return [span('Hips'), Math.max(span('LeftHand'), span('RightHand')), Math.max(span('LeftFoot'), span('RightFoot'))];
 }
+/** the straightest each elbow gets in the loop, degrees: 180 is a straight arm */
+function elbowsOf(o: FormLoop): [number, number] {
+  const at = (f: number, b: FormBone) => { const k = (f * FORM_BONES.length + FORM_BONES.indexOf(b)) * 3; return [o.p[k], o.p[k + 1], o.p[k + 2]]; };
+  return (['Left', 'Right'] as const).map((s) => { let most = 0; for (let f = 0; f < o.n; f++) { const e = at(f, `${s}ForeArm`), a = at(f, `${s}Arm`).map((v, i) => v - e[i]), b = at(f, `${s}Hand`).map((v, i) => v - e[i]); most = Math.max(most, (Math.acos(Math.max(-1, Math.min(1, a.reduce((q, v, i) => q + v * b[i], 0) / Math.hypot(...a) / Math.hypot(...b)))) * 180) / Math.PI); } return most; }) as [number, number];
+}
 /** Loops that travel less than half as far as before on purpose (scripts/library-clip-range.json has how far each went on 2026-12-28). */
 const CALMER: Record<string, string> = {
   ex_shoulder_tap: 'the hand went 15 cm over the shoulder it taps', ex_bear_tap: 'the same', ex_hand_release: 'the hands lift off the floor, they no longer fly out',
@@ -51,12 +56,12 @@ const CALMER: Record<string, string> = {
 };
 
 async function read(names: readonly string[]): Promise<Record<string, Worst>> {
-  const all: Record<string, FormReading[]> = {}, ranges: Record<string, [number, number, number]> = {};
+  const all: Record<string, FormReading[]> = {}, ranges: Record<string, [number, number, number]> = {}, elbows: Record<string, [number, number]> = {};
   for (const b of BODY_LIST) {
     const r = await loadFormRig(b);
-    for (const c of names) { const g = r.rig.build(c); if (!g) continue; const o = r.loop(g); if (b === 'male') ranges[c] = rangeOf(o); (all[c] ??= []).push(readForm(r.body, o, DEMO_PROPS[c] ? (PROP_SHAPES[DEMO_PROPS[c]] as readonly FormBox[]) : [])); g.dispose(); }
+    for (const c of names) { const g = r.rig.build(c); if (!g) continue; const o = r.loop(g); if (b === 'male') { ranges[c] = rangeOf(o); elbows[c] = elbowsOf(o); } (all[c] ??= []).push(readForm(r.body, o, DEMO_PROPS[c] ? (PROP_SHAPES[DEMO_PROPS[c]] as readonly FormBox[]) : [])); g.dispose(); }
   }
-  return Object.fromEntries(Object.entries(all).map(([c, r]) => [c, { ...worst(r), range: ranges[c] }]));
+  return Object.fromEntries(Object.entries(all).map(([c, r]) => [c, { ...worst(r), range: ranges[c], elbows: elbows[c] }]));
 }
 
 let pass = 0, failed = 0;
@@ -124,9 +129,12 @@ async function main() {
   const worse = CLIP_NAMES.flatMap((c) => (now[c] ? over(now[c]).filter((k) => now[c][k] > (FORM_KNOWN[c]?.[k] ?? 0) + LIMIT[k] * 0.1).map((k) => `${c}: ${k} ${now[c][k].toFixed(3)} (limit ${LIMIT[k]}, listed ${FORM_KNOWN[c]?.[k] ?? 'no'})`) : [`${c}: does not build`]));
   ok('no loop is over a limit its line does not name, or further over than it says', () => { assert.ok(!worse.length, `    ${worse.join('\n    ')}\n  Fix the clip; do not add it to the list.`); });
   // (a repair froze the pulldown and the bar twist and halved the pogo's hop, and every limit above was content)
-  const was = JSON.parse(fs.readFileSync('scripts/library-clip-range.json', 'utf8')) as Record<string, [number, number, number]>, part_ = ['hips', 'hands', 'feet'];
-  const frozen = CLIP_NAMES.flatMap((c) => (was[c] && now[c]?.range && !CALMER[c] ? was[c].flatMap((w, k) => (w > 0.12 && now[c].range![k] < 0.5 * w ? [`${c}: the ${part_[k]} travel ${now[c].range![k].toFixed(2)} m, they went ${w.toFixed(2)}`] : [])) : []));
+  const was = JSON.parse(fs.readFileSync('scripts/library-clip-range.json', 'utf8')) as Record<string, [number, number, number, [number, number]?]>, part_ = ['hips', 'hands', 'feet'];
+  const frozen = CLIP_NAMES.flatMap((c) => (was[c] && now[c]?.range && !CALMER[c] ? (was[c].slice(0, 3) as number[]).flatMap((w, k) => (w > 0.12 && now[c].range![k] < 0.5 * w ? [`${c}: the ${part_[k]} travel ${now[c].range![k].toFixed(2)} m, they went ${w.toFixed(2)}`] : [])) : []));
   ok('no repair took the movement out of a loop', () => { assert.ok(!frozen.length, `    ${frozen.join('\n    ')}`); });
+  // (the lateral and front raises and four new lifts hung on elbows bent 55 degrees, because the hands' keys stopped short of the arm's length)
+  const folded = CLIP_NAMES.flatMap((c) => (now[c]?.elbows && was[c]?.[3] ? was[c][3]!.flatMap((w, k) => (w && now[c].elbows![k] < 145 ? [`${c}: the ${['left', 'right'][k]} arm gets no straighter than ${now[c].elbows![k].toFixed(0)} degrees, it was ${w}`] : [])) : []));
+  ok('an arm that was long still gets long: a hang, a lockout, the end of a raise', () => { assert.ok(!folded.length, `    ${folded.join('\n    ')}`); });
   const stale = Object.entries(FORM_KNOWN).flatMap(([c, f]) => (Object.keys(f) as FormFault[]).filter((k) => !now[c] || now[c][k] <= LIMIT[k]).map((k) => `${c}: ${k}`));
   ok('every listed fault is still there (a repaired one comes off: --write)', () => { assert.ok(!stale.length, `    ${stale.join('\n    ')}`); });
   ok(`the lists only shrink: ${Object.keys(FORM_KNOWN).length} loops over a limit, ${Object.keys(KEEP).length} without the whole contact pass`, () => {

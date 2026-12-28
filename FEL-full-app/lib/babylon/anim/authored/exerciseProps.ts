@@ -194,6 +194,8 @@ const PULLDOWN = {
   b: { ...SEATED, bones: { ...SEATED.bones, Hips: [-10, 0, 0] as Deg3 }, rel: { Left: [-0.06, 0.0, 0.10] as V3, Right: [0.06, 0.0, 0.10] as V3 }, poles: bothDir(0.8, -1, -0.3), hipsY: SEAT_Y },
   t: [0.8, 0.3, 1.0, 0.3] as [number, number, number, number],
 };
+/** The bar comes down behind the head to the top of the back: the trunk leans forward a little, the elbows straight down. */
+const PULLDOWN_BEHIND = { ...PULLDOWN, a: { ...PULLDOWN.a, bones: { ...SEATED.bones, Hips: [10, 0, 0] as Deg3, Neck: [10, 0, 0] as Deg3 }, rel: both(0.22, 0.495, -0.02) }, b: { ...PULLDOWN.b, bones: { ...SEATED.bones, Hips: [12, 0, 0] as Deg3, Neck: [16, 0, 0] as Deg3 }, rel: both(0.18, 0.06, -0.11), poles: bothDir(0.7, -1, -0.1) } };
 const PULLDOWN_CLOSE = { ...PULLDOWN, a: { ...PULLDOWN.a, rel: { Left: [0.04, 0.50, 0.06] as V3, Right: [-0.04, 0.50, 0.06] as V3 } }, b: { ...PULLDOWN.b, rel: { Left: [0.06, -0.04, 0.16] as V3, Right: [-0.06, -0.04, 0.16] as V3 }, poles: bothDir(0.3, -1, -0.5) } };
 function rep2(scene: Scene, sk: Skeleton, name: string, p: { a: Pose; b: Pose; t: [number, number, number, number] }, pivot = true): AnimationGroup | null {
   const [down, hold, up, rest] = p.t;
@@ -273,6 +275,9 @@ const SPIDER_CURL = { a: PAD(PAD_HANG, bothDir(0.2, 0, -1)), b: PAD(both(0.02, -
 const CHEST_ROW = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.02, -0.26, -0.22), bothDir(0.4, 0.6, -0.8)), t: [0.7, 0.3, 0.9, 0.3] as [number, number, number, number] };
 const PAD_Y = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.24, 0.30, 0.42), bothDir(0.4, 1, 0)), t: [0.8, 0.3, 1.0, 0.3] as [number, number, number, number] };
 const PAD_T = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.52, -0.06, 0.02), bothDir(0.2, 1, 0)), t: [0.8, 0.3, 1.0, 0.3] as [number, number, number, number] };
+/** chest down on the pad, the arms long: only the shoulder blades move, back and together */
+const PAD_BLADES = (deg: number): Pose => ({ ...PAD(PAD_HANG, bothDir(0.4, 0, -1)), bones: { ...PRONE_PAD.bones, LeftShoulder: [0, deg, 0], RightShoulder: [0, -deg, 0] } });
+const PAD_SHRUG = { a: PAD_BLADES(-16), b: PAD_BLADES(26), t: [0.6, 0.5, 0.8, 0.3] as [number, number, number, number] };
 const PAD_W = { a: PAD(PAD_HANG, bothDir(0.4, 0, -1)), b: PAD(both(0.28, -0.08, -0.12), bothDir(0.4, 0.4, -1)), t: [0.8, 0.3, 1.0, 0.3] as [number, number, number, number] };
 /**
  * The preacher curl: seated, the upper arms down a pad sloping away in front (demo.ts PROP_SHAPES preacher), the elbows held
@@ -361,6 +366,6 @@ export const PROP_BUILDERS: readonly [string, Builder][] = [
   ['ex_wall_pushup', (scene, sk) => pushVariant(scene, sk, 'ex_wall_pushup', WALL_TOP, WALL_LOW)],
   ['ex_plyo_pushup', plyoPushup], ['ex_hand_release', handRelease],
   two('ex_incline_curl', INCLINE_CURL), alt('ex_incline_curl_alt', INCLINE_CURL),
-  two('ex_spider_curl', SPIDER_CURL), two('ex_chest_row', CHEST_ROW), two('ex_incline_y', PAD_Y), two('ex_incline_t', PAD_T), two('ex_incline_w', PAD_W),
+  two('ex_spider_curl', SPIDER_CURL), two('ex_chest_row', CHEST_ROW), two('ex_incline_y', PAD_Y), two('ex_incline_t', PAD_T), two('ex_incline_w', PAD_W), two('ex_incline_shrug', PAD_SHRUG), two('ex_pulldown_behind', PULLDOWN_BEHIND),
   ['ex_preacher_curl', (scene, sk) => preacher(scene, sk, 'ex_preacher_curl', false)], ['ex_preacher_curl_one', (scene, sk) => preacher(scene, sk, 'ex_preacher_curl_one', true)], ['ex_concentration_curl', concentration],
 ];
