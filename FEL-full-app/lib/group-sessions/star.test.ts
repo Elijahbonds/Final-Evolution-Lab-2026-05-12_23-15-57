@@ -10,7 +10,7 @@ import { COACH } from './transport';
 import { encodeCtl, encodePose } from './wire';
 import { simPose } from './sim';
 
-// LiveLink's sendCtl, sendPose and close are the shape a group link needs (its parser is what is missing: see star.ts).
+// LiveLink's sendCtl, sendPose, close and setVideo are the shape a group link needs. Real LiveLinks: liveStar.test.ts.
 const fits = (l: LiveLink): GroupLink => l;
 void fits;
 
@@ -105,6 +105,14 @@ describe('the star of links', () => {
     for (let i = 0; i < 40; i++) { x.to(x.now() + 50); port.sendPose(COACH, frame); }
     expect(x.n.sent.relayPose).toBeGreaterThanOrEqual(13);
     expect(x.n.sent.relayPose).toBeLessThanOrEqual(17);
+  });
+
+  it('VIDEO: the coach\'s end of the star has no call that sends a picture or takes a stream in; an athlete\'s end has one link to put its own on', () => {
+    const x = session();
+    for (const k of ['setVideo', 'setVideoQuality', 'sendVideo', 'forward', 'addStream', 'addTrack']) expect(k in x.star, k).toBe(false);
+    expect(x.star.streamOf('a1')).toBeNull();                 // nothing arrives until that athlete sends, and it is read-only here
+    expect(typeof x.phones.get('a1')!.port.setVideo).toBe('function');
+    x.phones.get('a1')!.port.setVideo(null);                  // a link with no video (these fakes) takes the call and does nothing
   });
 
   it('text that is not a message never reaches a link', () => {

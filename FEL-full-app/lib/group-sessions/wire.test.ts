@@ -17,8 +17,18 @@ const ALL: Ctl[] = [
   { t: 'rx', k: 'hundred', from: 7, to: -1 },
   { t: 'cu', n: 999, k: 'squat:kneeValgus' },
   { t: 'hz', hz: FOCUS_POSE_HZ },
+  { t: 'vd', a: 1 },
   { t: 'en', m: 1, st: Array.from({ length: 8 }, (_, i) => [i, 1600, 1500, 1500] as [number, number, number, number]), w: Array.from({ length: 56 }, (_, b) => [b, b % 8] as [number, number]), pb: Array.from({ length: 64 }, (_, i) => [i % 8, i % 10, 40, i % 2 ? 38 : -1, i % 3] as [number, number, number, number, number]), at: Array.from({ length: 8 }, (_, i) => [i, i % 4, 55, 55] as [number, number, number, number]), sw: Array.from({ length: 4 }, (_, i) => [5 + i, i, 48] as [number, number, number]) },
 ];
+
+describe('the video message (owner, 2026-12-28)', () => {
+  it('is one bit, the sender\'s own yes or no, and carries nothing else: no name, no seat, no word about anybody else', () => {
+    expect(parseCtl('{"t":"vd","a":1}')).toEqual({ t: 'vd', a: 1 });
+    expect(parseCtl('{"t":"vd","a":0}')).toEqual({ t: 'vd', a: 0 });
+    expect(parseCtl('{"t":"vd","a":1,"seat":3,"who":"a2","eligible":true}')).toEqual({ t: 'vd', a: 1 });
+    for (const bad of ['{"t":"vd"}', '{"t":"vd","a":true}', '{"t":"vd","a":2}', '{"t":"vd","a":"1"}', '{"t":"video","role":"coach","agree":true}']) expect(parseCtl(bad), bad).toBeNull();
+  });
+});
 
 describe('control messages', () => {
   it('every message survives the trip, word for word', () => {
@@ -27,7 +37,7 @@ describe('control messages', () => {
 
   it('the LARGEST form of every message is small: none over 2,000 characters (the recap, sent once), and the ones sent many times a minute under 250', () => {
     const size = Object.fromEntries(ALL.map((m) => [m.t, encodeCtl(m).length]));
-    expect(size).toEqual({ hi: 31, pi: 28, po: 46, ck: 55, ce: 42, ro: 512, ty: 104, bd: 167, rx: 41, cu: 41, hz: 18, en: 1612 });   // measured
+    expect(size).toEqual({ hi: 31, pi: 28, po: 46, ck: 55, ce: 42, ro: 512, ty: 104, bd: 167, rx: 41, cu: 41, hz: 18, vd: 16, en: 1612 });   // measured (vd added 2026-12-28: one new message, 16 characters)
     for (const t of ['pi', 'po', 'ck', 'ty', 'bd', 'rx', 'cu'] as const) expect(size[t]).toBeLessThan(250);
     for (const n of Object.values(size)) { expect(n).toBeLessThan(2000); expect(n).toBeLessThan(CTL_MAX_CHARS); }
   });

@@ -58,14 +58,91 @@ describe('the group session screens', () => {
     expect(athlete(mid, 'a2', true)).toContain('[PLACEHOLDER] coach line: station-hinge');
   });
 
-  it('nothing on either screen can show a picture of anyone or take typed words', () => {
+  // OWNER, 2026-12-28: "Yes, I see each athlete's video on my board". This test used to be 'nothing on either screen
+  // can show a picture of anyone or take typed words', and its source scan refused MediaStream and <video in every
+  // file of this folder. OLD -> NEW: the coach's board may now hold one picture element per athlete, in video-tile.tsx
+  // only, drawn only while that athlete agreed. Everything else it pinned still holds and is pinned here: a session
+  // nobody agreed video in draws no picture at all; the ATHLETE's screen can never show one; no file opens a camera
+  // (getUserMedia), draws an image or takes typed words.
+  it('with no video agreed neither screen shows a picture of anyone; the athlete\'s screen never can; nothing takes typed words', () => {
     for (const html of [coach(mid), athlete(mid, 'a2')]) expect(html).not.toMatch(/<video|<img|<input|<textarea|contenteditable/);
     const dir = join(process.cwd(), 'components/group-sessions');
+    const withPicture: string[] = [];
     for (const f of readdirSync(dir)) {
       if (f.endsWith('.test.tsx')) continue;
       const src = readFileSync(join(dir, f), 'utf8');
-      expect(src, f).not.toMatch(/getUserMedia|MediaStream|<video|<img|<input|<textarea/);
+      expect(src, f).not.toMatch(/getUserMedia|<img|<input|<textarea/);
+      if (/<video/.test(src)) withPicture.push(f);
     }
+    expect(withPicture).toEqual(['video-tile.tsx']);
+    // the athlete's screen, and everything it draws with, has no picture element and never touches a stream
+    for (const f of ['athlete-view.tsx', 'recap-panel.tsx', 'skeleton-tile.tsx', 'words.ts']) {
+      const src = readFileSync(join(dir, f), 'utf8');
+      expect(src, f).not.toMatch(/MediaStream|<video|video-tile|VideoTile|srcObject/);
+    }
+    expect(readFileSync(join(dir, 'video-tile.tsx'), 'utf8')).toContain(' muted ');
+  });
+
+  describe('video (owner, 2026-12-28): the coach sees an athlete only while that athlete agreed', () => {
+    const stream = {} as MediaStream;
+    const board = (video: Record<string, { video: boolean; videoOffered: boolean }>, streamOf: (id: string) => MediaStream | null = () => stream) => {
+      const view = mid.coach.view();
+      return renderToStaticMarkup(h(CoachBoard, { template: T, session: mid.coach, streamOf, view: { ...view, tiles: view.tiles.map((t) => ({ ...t, ...(video[t.athleteId] ?? {}) })) } }));
+    };
+    const tile = (html: string, id: string) => html.split('data-gs-tile=').find((part) => part.startsWith(`"${id}"`)) ?? '';
+
+    it('a tile is the camera picture for the athlete who agreed, and the stick figure for everyone else', () => {
+      const html = board({ a2: { video: true, videoOffered: true } });
+      expect(html.match(/<video/g)).toHaveLength(1);
+      expect(tile(html, 'a2')).toContain('<video');
+      expect(tile(html, 'a2')).toContain('muted');
+      expect(tile(html, 'a2')).not.toContain('<canvas');
+      for (const id of ['a1', 'a3', 'a4']) { expect(tile(html, id)).not.toContain('<video'); expect(tile(html, id)).toContain('<canvas'); }
+    });
+
+    it('a stream that is there WITHOUT the agreement is never drawn; an agreement with no stream yet is the stick figure', () => {
+      expect(board({})).not.toContain('<video');                                              // streams for all eight, nobody agreed
+      expect(board({ a2: { video: false, videoOffered: true } })).not.toContain('<video');    // asked, not agreed
+      expect(board({ a2: { video: true, videoOffered: true } }, () => null)).not.toContain('<video');
+    });
+
+    it('an athlete the door did not allow (under 18, age unknown) is never drawn, whatever else the tile says', () => {
+      expect(board({ a2: { video: true, videoOffered: false } })).not.toContain('<video');
+    });
+
+    const phone = (video: Partial<ReturnType<typeof mid.athletes.get>> | object, withHandlers = true) => renderToStaticMarkup(h(AthleteScreen, {
+      template: T, view: { ...mid.athletes.get('a2')!.session.view(), video: { offered: false, coachAsks: false, mine: false, on: false, ask: false, ...video } },
+      readPose: () => null, onShout: () => {}, ...(withHandlers ? { onVideo: () => {}, onVideoNotNow: () => {} } : {}),
+    }));
+
+    it('the athlete is asked once, with two answers; no picture of anyone is on their screen at any point', () => {
+      const html = phone({ offered: true, coachAsks: true, ask: true });
+      expect(html).toContain('data-gs-video-ask');
+      expect(html).toContain('Your coach would like to see you on camera.');
+      expect(html).toContain('>Turn on video</button>');
+      expect(html).toContain('>Not now</button>');
+      expect(html).not.toMatch(/<video|<img/);
+    });
+
+    it('while their camera is going to the coach the screen says so and "Stop video" is one tap away', () => {
+      const html = phone({ offered: true, coachAsks: true, mine: true, on: true });
+      expect(html).toContain('data-gs-video-state="on"');
+      expect(html).toContain('Camera on: your coach can see you');
+      expect(html).toContain('>Stop video</button>');
+      expect(html).not.toContain('data-gs-video-ask');
+      expect(html).not.toMatch(/<video|<img/);
+    });
+
+    it('after "Not now" the question is gone and they can still turn it on', () => {
+      const html = phone({ offered: true, coachAsks: true });
+      expect(html).not.toContain('data-gs-video-ask');
+      expect(html).toContain('data-gs-video-state="off"');
+      expect(html).toContain('>Turn on video</button>');
+    });
+
+    it('an athlete who may not be asked, or whose coach did not ask, sees nothing about video', () => {
+      for (const html of [phone({}), phone({ offered: true }), phone({ offered: true, coachAsks: true, ask: true }, false)]) expect(html).not.toMatch(/data-gs-video|video/i);
+    });
   });
 
   it('every button is at least 44 px on both sides', () => {

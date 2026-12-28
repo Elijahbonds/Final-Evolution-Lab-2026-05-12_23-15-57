@@ -4,7 +4,8 @@ Owner, 2026-12-26: **"Make my training sessions in the app group sessions. Mirro
 
 This is the plan, what is built, and what waits for the owner. His answers are quoted from
 `docs/OWNER-DECISIONS.md`, "Group sessions, in-game screens and service answers not yet built (decision cards,
-2026-12-26)". Nothing here is switched on: `lib/group-sessions/switches.ts` `GROUP_SESSIONS_ON = 0`, no page a
+2026-12-26)". **2026-12-28: he decided the coach sees each athlete's video on the board** ("The coach sees the
+athlete" in that file); sections 6, 11 and 13 carry it. Nothing here is switched on: `lib/group-sessions/switches.ts` `GROUP_SESSIONS_ON = 0`, no page a
 player can reach draws it, no schema changed, no dependency added, nothing deployed.
 
 "dstrkt" appears nowhere in the repo. What is known about his sessions is what he answered on the cards, plus
@@ -90,6 +91,11 @@ Every exercise and every number in that table is a first value for the owner to 
   needs to look (Resting, Away, Not in frame). Tap a tile to open it: bigger figure, the fault the camera flagged on
   the last rep, a shout-out to that athlete, and the score steppers at a coach-scored station. On a wide screen the
   standings and a shout-out to everyone sit beside the grid.
+- **Video (2026-12-28).** A tile is that athlete's camera picture while they and the coach both agree
+  (`video-tile.tsx`, the only picture element, coach's board only), and the stick figure otherwise. The board has
+  "Ask to see athletes on camera" / "Stop asking for video". The athlete's screen puts the question once
+  ("Turn on video" / "Not now"), then shows "Camera on: your coach can see you" with "Stop video" for as long as the
+  picture is being sent. Ten new labels, all drafts (`VIDEO_W` in `words.ts`).
 - **Athlete's screen** (`components/group-sessions/athlete-view.tsx`): the clock, the station and the one after it,
   their own figure, their count, the round's board (name, station, number), the five shout-outs. A banner says so
   when the coach's link is down and tells them to keep going.
@@ -111,11 +117,13 @@ Raw reps and percent-of-own-best are also built and tested, unused.
   read within 4 cm). Nothing calls it from a real camera yet: the session has no page outside the dev harness.
 - **The jump number is the live read, not the checked one.** The Mirror's checked jump (`gradeT5` with `lib/jump`'s
   re-timing and refusals) reads a whole recorded take with the space check's calibration, so it cannot score a jump
-  as it lands. `phone.ts` hands over the frames of the TEST block when it ends (`onTestFrames`), wired to nothing.
-  To make the test a checked number, one of these is needed from the jump lane (not edited here):
-  `export function readJumpTake(frames: readonly PoseFrame[], o: { aspect: number }): { bestCm: number | null; verified: boolean }`
-  in `lib/jump/seam.ts`, doing the calibration (`lib/jump/bench.ts calibrateTake` is bench-only today), `gradeT5`
-  and `bestJumpRecord` in one call. `assumption:` jumps under 5 cm are ignored as hops.
+  as it lands. **The TEST is now the checked number (2026-12-28)** when the page gives the camera's shape
+  (`testAspect`): `lib/jump/seam.ts` `readJumpTake(frames, { aspect })` does the stand, `gradeT5` and
+  `bestJumpRecord` in one call and changes no number (it equals the three calls exactly on nine bench takes).
+  `phone.ts` keeps the test's frames and reads them each time a jump has landed and settled; that best is what the
+  session records, and the live reader's height is not. Two limits: a jump landing in the last moment of the test is
+  not read in time; and the session keeps the largest number it was given. Every other jump station is still the
+  live read. `assumption:` jumps under 5 cm are ignored as hops.
 - **Coach-entered** stations: only the coach's number counts. A phone cannot score itself (tested).
 - A broad jump is a distance along the floor. The phone's jump check measures height, so the broad jump is
   coach-entered and not faked.
@@ -159,8 +167,8 @@ Also `assumption:` the test is a measurement, not a contest, so it is left out o
 - The coach's microphone is one audio track added to each athlete's existing 1-to-1 connection. No new dependency,
   no media server. Athletes hear the coach; they do not hear each other (that would need a mesh or a media server:
   a separate decision).
-- The other agent's video-consent work (`worktree-agent-a1b63a91b0c11baf0`: `videoConsent.ts`, `videoSender.ts`)
-  is untouched and unaffected: group sessions never carry video.
+- Video is separate from voice and is now in the plan (owner, 2026-12-28; section 11, "Video on the board"). It
+  reuses `videoConsent.ts` and `videoSender.ts` as they are.
 - **It needs the TURN relay** (`docs/SWITCH-ON-SESSION.md` step 1.5: coturn on a small VM, `PARTY_TURN_URLS`,
   `PARTY_TURN_SECRET`). Without it, voice fails for people on strict networks; the fallback relay carries pose and
   counts but not voice. Adding the service is the owner's step.
@@ -192,33 +200,69 @@ relay's slower pose rate all run over it in tests with two-ended fake links. `Li
 `close` fit the link shape (checked by the compiler). The fake peer connection in
 `lib/coach/live/link-video.test.ts` is private to that test file, so it could not be imported.
 
-**It cannot run on `LiveLink` yet. The one change needed, in another agent's files (proposal, not made):**
-`LiveLink` reads every control message through the 1-to-1 parser (`parseCtl`), on the direct channel and on the
-relay, and that parser returns nothing for a message it does not know. Every group message is dropped on arrival.
+**It runs on `LiveLink` (2026-12-28).** The one change section 11 asked for was made in `lib/coach/live/link.ts`
+(+26 -9 lines): `LinkOptions<M = Ctl>` / `LiveLink<M = Ctl>` with an optional `parse`, and an optional
+`video: false`. A 1-to-1 link passes neither and runs the same statements as before; no existing test in
+`lib/coach/live` or `tests/coach-live` was edited and all pass. `lib/group-sessions/liveStar.ts` makes the star's
+links out of real `LiveLink`s with the group's parser, and returns nothing while `train.groupSessions` is 0.
+`liveStar.test.ts` runs a coach and three phones over real links on a two-ended fake peer connection
+(`tests/helpers/fakePeer.ts`): a session start, counts to the board and back, the star's shape, a session with no
+direct path (through the relay), a phone that reloads, a phone that leaves.
 
-```ts
-// lib/coach/live/link.ts
-export interface LinkOptions<M = Ctl> {
-  // ...unchanged...
-  /** Reads one control message off the wire; null = drop it. Default: the 1-to-1 parser. */
-  parse?: (raw: unknown) => M | null;
-  onCtl: (m: M, via: 'direct' | 'relay') => void;
-}
-export class LiveLink<M = Ctl> {
-  sendCtl(m: M): boolean { /* body unchanged */ }
-  // the two places that call parseCtl(...) call (this.o.parse ?? parseCtl)(...) instead
-}
-```
-
-Three more things a group needs from the same lane, none built:
+Still missing before a real session, none built:
 1. **A way to open the link.** `HttpSignaller` talks to a booked 1-to-1 session's routes. A group needs the same
    routes per (session, athlete) pair, behind the group's own entitlement check. Needs the database (section 14).
-2. **Who makes the offer.** `LinkOptions.role` is `coach | client`; the coach's page makes eight links as `coach`.
-   That works as it is.
-3. **Video must be impossible.** `LiveLink` adds a video slot to every connection. A group link should pass
-   `video: false` (a new option) so the slot is never made; today it would sit unused and refused by consent.
+   `liveStar.ts` takes the signaller from its caller for this reason.
+2. **The door.** Who is in the session and who is a verified adult must come from the server. `liveStar.ts` and the
+   two session classes take that answer as an option; nothing supplies it yet, so today nobody is eligible.
+3. **A run on real phones.** Nothing here has been through a real browser's peer connection or a real camera.
 
-Until then the in-memory hub is the only transport and the switch stays off.
+### Video on the board (owner, 2026-12-28: "Yes, I see each athlete's video on my board")
+
+This replaces the earlier rule that a group session never carries athlete video. Built behind the same switch:
+
+- **One agreement per athlete**: the coach and that athlete, the 1-to-1 rule (`lib/coach/live/videoConsent.ts`), held
+  per athlete by `CoachSession` and per phone by `AthleteSession`. The coach's yes is "ask athletes for video",
+  chosen before starting or on the board; the athlete's yes is their own tap on the question their phone puts once.
+- **To the coach only.** An athlete's camera track goes on that athlete's one link, which ends at the coach's page.
+  `CoachStar` has no call that sends a picture or takes a stream in; the coach's `LiveLink` never sends video. What
+  a phone is told about video is one bit about itself (`{"t":"vd","a":1}`, 16 characters).
+- **No track before the tap.** The page's `LiveVideoSender` makes the camera track only while both yeses stand, and
+  takes it off the link and ends it inside the call that stops it (tested on the links).
+- **Under 18 or age unknown: never.** Their link is made with `video: false` (no slot at all), their phone is not
+  asked, and a yes from it, forged or not, reaches no tile (tested).
+- **The board** shows the picture in a tile only while that athlete agrees and a stream is there; a stream without
+  the agreement is never drawn. The athlete's screen has no picture element and cannot show anyone.
+
+**What eight pictures cost. ESTIMATES, not measured** (the skeleton row is measured; no real camera has been through
+this build). A picture is capped at the sender: longer edge, frames a second, and bit rate.
+
+| Into the coach's page | Per athlete | 8 athletes | Whole 51:50 session |
+|---|---|---|---|
+| Stick figures only (measured) | 8.4 kbit/s | 68 kbit/s | 26.5 MB |
+| **Small tiles: 320 px, 15 a second, 150 kbit/s (the build's first value)** | 150 kbit/s | 1.2 Mbit/s | about 470 MB |
+| Small tiles, one tile open at 640 px, 24 a second, 500 kbit/s (first value) | | 1.55 Mbit/s | about 600 MB |
+| Medium tiles: 426 px, 15 a second, 250 kbit/s | 250 kbit/s | 2.0 Mbit/s | about 780 MB |
+| Large tiles: 640 px, 24 a second, 500 kbit/s | 500 kbit/s | 4.0 Mbit/s | about 1.6 GB |
+
+- The first values are the small tile with the opened tile larger: about 18 to 23 times the stick figures. Each phone
+  sends about 58 MB a session instead of 3.3 MB. A tile on a board of eight is small on screen, so 320 px is enough to
+  see a body; the opened tile is where detail matters. `GROUP_VIDEO` in `lib/group-sessions/liveStar.ts`; his eye is
+  the judge. The 1-to-1 session measured about 514 kbit/s for 640x480 at 20 a second, which is where the large row
+  comes from.
+- The stick figures keep going beside the picture: the rep count and the form flags come from them, not the video.
+- Not measured and a real risk: the coach's device decoding eight pictures at once, and a phone encoding video while
+  it runs the pose model.
+
+**It needs the relay (TURN).** Video and voice cannot use the app's own fallback, which carries numbers only. On a
+network with no direct path an athlete's tile stays a stick figure unless the relay from the switch-on checklist is
+set up (`docs/SWITCH-ON-SESSION.md` 1.5 / 3.7: coturn on a small VM, `PARTY_TURN_URLS`, `PARTY_TURN_SECRET`).
+What a session costs through it, `assumption:` cloud network egress at about $0.08 to $0.12 a GB (no price was
+looked up or quoted by a provider):
+- Only the athletes with no direct path go through the relay; usually that is a minority.
+- Worst case, all eight relayed, small tiles plus voice: about 0.6 to 0.7 GB a session, about 5 to 9 cents.
+- With large tiles: about 1.7 GB, about 14 to 20 cents.
+- Plus the VM itself, running whether or not a session is on (a small one is a few dollars a month).
 
 - **netd is not used and needs no redeploy.** Its rooms cap at 6 and relay to everyone; a star over the 1-to-1
   links fits better.
@@ -240,10 +284,13 @@ Until then the in-memory hub is the only transport and the switch stays off.
 
 - **Adults first.** Premium coaching is adults only at launch, so the first crews are adults.
 - **A crew with anyone under 18 or of unknown age** needs, before it can exist: no voice (recorded lines only), no
-  video ever, fixed-list shout-outs only (already the only kind), no coach free-text notes, invited members only,
+  video ever for that athlete (built: never asked, no video slot on their link), fixed-list shout-outs only (already the only kind), no coach free-text notes, invited members only,
   no shareable card, no streak pressure, and a guardian's consent in wording the owner and a lawyer approve.
-- **No video, ever**, in a group session. The screens hold no picture element and never ask for a camera stream of
-  their own (tested).
+- **Video (owner, 2026-12-28: "Yes, I see each athlete's video on my board").** This replaces "No video, ever".
+  An adult athlete is asked at the start of each session and chooses; the picture goes to the coach only; no athlete
+  receives another athlete's; either stops it at once; nothing is recorded. The athlete's screen holds no picture
+  element; the coach's board holds one per agreeing athlete (tested). The privacy sentence for this is a draft
+  (`docs/DRAFT-privacy-corrections.md` card 3).
 - **Pose is not stored.** The coach's page keeps only the newest frame per athlete, in memory, and drops it after
   2 seconds. The recap and the coach's reload snapshot hold numbers only (tested).
 - **Nothing typed travels.** Shout-outs and cues are keys from fixed lists; an unknown key shows nothing.
@@ -373,6 +420,12 @@ Plain labels written by the build for him to read and change. None is his voice.
 | Recap (13) | Session recap · Place 1 · Clean reps · Stations won · Best of the crew · First mark · Personal best · was 12 · Attendance · 9 of 11 stations · Test · No score · Simulated athletes (dev only) |
 | Attendance (4) | Whole session · Joined late · Left early · Part of the session |
 
+**Video labels (10, added 2026-12-28, all drafts; `VIDEO_W` in the same file).** Your coach would like to see you on
+camera. · Only your coach sees it. The other athletes do not. You can stop at any time. Nothing is recorded. ·
+Turn on video · Not now · Stop video · Camera on: your coach can see you · Your coach sees your stick figure ·
+Ask to see athletes on camera · Stop asking for video · Video. ("Turn on video" and "Stop video" are the 1-to-1
+session's approved buttons.)
+
 ### 15.3 The rest
 
 3. **Feel numbers, all first values:** strength work 40 s, skill work 30 s, move 20 s, 5 and 6 rounds, one set,
@@ -407,7 +460,8 @@ Loops to check or author for the default stations (clips were not built here):
 | 2. Wire, in-memory transport, simulated athletes, scripted full session | Built, tested |
 | 3. Coach's board, athlete's screen, recap, dev harness | Built, pictured |
 | 4. Default template as data, voice slots | Built |
-| 5. Real transport: a star of `LiveLink`s from the coach's page | Star built and tested on fake links; blocked on one change in `lib/coach/live` (section 11) |
+| 5. Real transport: a star of `LiveLink`s from the coach's page | Built 2026-12-28 on real `LiveLink`s, tested on a fake peer connection; needs signal routes and the door (database) |
+| 5b. Athlete video to the coach's board, by each athlete's own yes | Built 2026-12-28 behind the switch; needs the door, the relay, real phones |
 | 6. The phone's camera loop: the Mirror reader feeding `rep()`, the body reader feeding `measure()` | Built, tested on made-up takes; no real page calls it yet |
 | 7. Database, crew, schedule, booking, entitlement | Owner: schema |
 | 8. Progress history, streak, crew feed, coach notes, shareable card | After 7 |

@@ -11,6 +11,7 @@
 // go the moment the coach is back.
 //
 // No DOM, no timers: `now` is this phone's own clock, `tick()` is called by whoever owns the timer.
+import { initialVideoConsent, videoAgreed, videoConsentStep, type VideoConsent, type VideoConsentEvent } from '@/lib/coach/live/videoConsent';
 import { FollowerClock } from './clock';
 import { isShoutKey, type ShoutKey } from './reactions';
 import { stationFor } from './rotation';
@@ -20,10 +21,27 @@ import { buildTimeline, locate, shownBlock, workBlockAt, type Located, type Time
 import { COACH, type Port } from './transport';
 import { encodeCtl, GRID_POSE_HZ, parseCtl, PING_EVERY_MS, TALLY_MIN_GAP_MS, WIRE_VERSION, type Ctl, type WireRow, type WireSeat } from './wire';
 
+/**
+ * Who holds this phone's video agreement with the coach. The real page passes its LiveVideoSender
+ * (lib/coach/live/videoSender.ts), which makes the camera track only while both agree and stops it first when either
+ * takes it back. A test, or a phone that may never send video, uses the plain state.
+ */
+export interface VideoVoice { readonly state: VideoConsent; apply(e: VideoConsentEvent): VideoConsent }
+
+function plainVideo(eligible: boolean): VideoVoice {
+  let s = initialVideoConsent(eligible);
+  return { get state() { return s; }, apply(e) { s = videoConsentStep(s, e); return s; } };
+}
+
 export interface AthleteOptions {
   template: SessionTemplate;
   port: Port;
   now: () => number;
+  /**
+   * VIDEO (owner, 2026-12-28). The door's answer for THIS phone (true = a verified adult, who may be asked), or the
+   * page's LiveVideoSender built with that answer. Left out: this phone can never send video, whatever arrives.
+   */
+  video?: boolean | VideoVoice;
 }
 
 export interface AthleteRep {
@@ -66,6 +84,21 @@ export interface AthleteView {
   cue: { n: number; key: string; at: number } | null;
   shout: { key: ShoutKey; from: number; at: number } | null;
   recap: AthleteRecap | null;
+  video: AthleteVideoView;
+}
+
+/** What this phone shows about video. Nothing here is about any other athlete. */
+export interface AthleteVideoView {
+  /** This phone may be asked at all (the door's answer). False: none of the rest is ever true. */
+  offered: boolean;
+  /** The coach would like to see this athlete. */
+  coachAsks: boolean;
+  /** This athlete's own yes. */
+  mine: boolean;
+  /** Both yeses stand: the camera picture is going to the coach, and the screen must say so. */
+  on: boolean;
+  /** Show the question now: the coach asks, and this athlete has not answered it on this page yet. */
+  ask: boolean;
 }
 
 export class AthleteSession {
@@ -85,8 +118,13 @@ export class AthleteSession {
   private ended: Extract<Ctl, { t: 'en' }> | null = null;
   /** Pose frames a second the coach wants (the caller's thinner reads it). */
   poseHz = GRID_POSE_HZ;
+  private readonly vid: VideoVoice;
+  /** The athlete answered the question on this page ("Not now", or a yes later taken back): it is not put again. The
+   *  standing control stays, so they can still turn video on. One question a session, not one per reconnect. */
+  private notNow = false;
 
   constructor(private readonly o: AthleteOptions) {
+    this.vid = typeof o.video === 'object' ? o.video : plainVideo(o.video === true);
     this.timeline = buildTimeline(o.template);
     o.port.onPeer = (id, up) => { if (id === COACH) this.onCoach(up); };
     o.port.onCtl = (from, text) => { if (from === COACH) this.onCtl(text); };
@@ -94,8 +132,22 @@ export class AthleteSession {
 
   private send(m: Ctl): void { if (this.coachUp) this.o.port.sendCtl(COACH, encodeCtl(m)); }
 
+  private sendVideo(): void { if (this.vid.state.eligible) this.send({ t: 'vd', a: this.vid.state.client ? 1 : 0 }); }
+
+  /** This athlete's own yes or no to video, said on this phone. The same action whether it answers the question or not. */
+  chooseVideo(agree: boolean): void {
+    if (this.ended || !this.vid.state.eligible) return;
+    this.vid.apply({ t: 'choose', who: 'client', agree });
+    if (!agree) this.notNow = true;
+    this.sendVideo();
+  }
+  /** "Not now": the question goes away. Nothing is agreed, and no message is sent. */
+  declineVideo(): void { this.notNow = true; }
+
   private onCoach(up: boolean): void {
     this.coachUp = up;
+    // the coach left, or their page started again: their ask is gone until it is made again
+    this.vid.apply({ t: 'gone', who: 'coach' });
     if (!up) return;
     this.send({ t: 'hi', v: WIRE_VERSION, role: 'athlete' });
     this.lastPing = -Infinity;
@@ -113,6 +165,14 @@ export class AthleteSession {
         if (this.clock.epoch > 0) { const e = this.clock.echo(now); this.send({ t: 'ce', e: e.epoch, r: e.running ? 1 : 0, el: Math.round(e.elapsedNowMs), s: this.mySlot() ?? -1 }); }
         for (const b of this.tallies.keys()) this.dirty.add(b);
         this.lastTally = -Infinity;
+        // a coach who has just come (or come back) has asked for nothing yet; they are told where this phone stands
+        this.vid.apply({ t: 'gone', who: 'coach' });
+        this.sendVideo();
+        return;
+      }
+      case 'vd': {
+        // only the coach's own ask is taken from the coach; it is never this athlete's yes
+        this.vid.apply({ t: 'choose', who: 'coach', agree: m.a === 1 });
         return;
       }
       case 'po': this.clock.pong(m.a, m.b, now); return;
@@ -128,7 +188,7 @@ export class AthleteSession {
       case 'rx': if (m.from !== undefined && m.from !== this.you) this.shout = { key: m.k, from: m.from, at: now }; return;
       case 'cu': this.cue = { n: m.n, key: m.k, at: now }; return;
       case 'hz': this.poseHz = m.hz; return;
-      case 'en': this.ended = m; return;
+      case 'en': this.ended = m; this.vid.apply({ t: 'end' }); return;
       default: return;
     }
   }
@@ -244,6 +304,7 @@ export class AthleteSession {
       mode: this.board?.mode ?? 'graded',
       board: this.board && this.board.block === block ? this.rows(this.board.rows, true, block) : [],
       cue: this.cue, shout: this.shout, recap,
+      video: ((v) => ({ offered: v.eligible, coachAsks: v.coach, mine: v.client, on: videoAgreed(v), ask: v.eligible && v.coach && !v.client && !this.notNow && !en }))(this.vid.state),
     };
   }
 }

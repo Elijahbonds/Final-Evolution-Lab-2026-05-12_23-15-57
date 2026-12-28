@@ -151,8 +151,13 @@ describe('on the wire', () => {
   });
 });
 
-describe('video consent: one coach and one client, never a group', () => {
-  it('the state has exactly two voices, so it cannot describe a group session', () => {
+// Owner, 2026-12-28: "Yes, I see each athlete's video on my board". These two titles used to read 'video consent: one
+// coach and one client, never a group' and 'the state has exactly two voices, so it cannot describe a group session'.
+// OLD -> NEW titles only; the assertions are unchanged. A group session now holds ONE of these states PER ATHLETE
+// (lib/group-sessions/coach.ts), so what the two-voice shape guarantees is that one athlete's yes can never stand for
+// another athlete's.
+describe('video consent: one coach and one athlete per agreement (a group holds one per athlete)', () => {
+  it('the state has exactly two voices, so one athlete\'s yes can never count for another athlete', () => {
     expect(Object.keys(initialVideoConsent(true)).sort()).toEqual(['client', 'coach', 'eligible']);
   });
   it('a yes from anyone who is not the coach or the client changes nothing', () => {
