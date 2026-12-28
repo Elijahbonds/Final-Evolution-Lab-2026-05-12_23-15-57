@@ -1,10 +1,10 @@
 {
- "measured": "2026-12-27",
+ "measured": "2026-12-28",
  "total": {
-  "hex": 3455,
-  "arbitrary": 1473,
+  "hex": 3454,
+  "arbitrary": 1472,
   "alpha": 735,
-  "token": 7055
+  "token": 7076
  },
  "areas": {
   "app/(root)": {
@@ -299,7 +299,7 @@
    "hex": 0,
    "arbitrary": 0,
    "alpha": 0,
-   "token": 2
+   "token": 3
   },
   "app/signature": {
    "hex": 0,
@@ -422,10 +422,10 @@
    "token": 1
   },
   "components/(root)": {
-   "hex": 230,
-   "arbitrary": 141,
+   "hex": 229,
+   "arbitrary": 140,
    "alpha": 75,
-   "token": 456
+   "token": 458
   },
   "components/account": {
    "hex": 3,
@@ -773,7 +773,7 @@
    "hex": 25,
    "arbitrary": 4,
    "alpha": 1,
-   "token": 85
+   "token": 86
   },
   "components/program-ask": {
    "hex": 3,
@@ -869,13 +869,13 @@
    "hex": 3,
    "arbitrary": 0,
    "alpha": 1,
-   "token": 34
+   "token": 43
   },
   "components/shop": {
    "hex": 0,
    "arbitrary": 0,
    "alpha": 0,
-   "token": 8
+   "token": 14
   },
   "components/signature": {
    "hex": 7,
@@ -947,7 +947,7 @@
    "hex": 8,
    "arbitrary": 3,
    "alpha": 12,
-   "token": 35
+   "token": 37
   },
   "components/vbt": {
    "hex": 10,
