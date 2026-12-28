@@ -3906,6 +3906,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/core/heroOneSwitch.ts HERO_ONE',
     hint: 'One body made as one person: face, eyes, hair, jersey, shorts, socks and shoes in one file, on the same skeleton and moves. Only ever the player, never an opponent. 2 = it wears the player\'s own skin tone, eyes, hair, colours, number and name, in every place checked with it (today: 1v1, 3v3, 3-Point, the Dunk Contest, Dunk Duel, the profile, the Closet, the Creator and the workouts). A player who chose a woman\'s body gets the finished woman. Anyone whose look it cannot show in full (a bought or earned garment, Creator work, another height or build) keeps the body of before. 3 = the same, and also in the places still being checked (the Carnival, the hub, the Coast, motion lessons): for judging. 1 = the first preview: everyone gets it, undressed, in 1v1. 0 = nothing of it loads. Takes a new match (it is read when the body spawns), or ?art.heroOne=2 for one load.',
   },
+  {
+    id: 'art.heroFloor', label: 'The finished character stands on the soles of its shoes, toes and all (1) / as before, the shoes a little in the floor (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/cleanRiggingSwitch.ts HERO_FLOOR',
+    hint: 'Works only where a finished body is shown (art.heroOne). Its shoes are made 28 mm under the body, and most moves dip deeper: standing, running, dribbling and landing stood 3 to 12 cm in the court. 1 = toes that point into the floor come up at the ankle, then the hips and knees take the rest. Nothing is lifted in a jump. 0 = as before.',
+  },
   // ── muscle-view (lane/muscle-view, 2026-12-24; owner: "Models that beat the competition"): the library's Muscles tab, moving ──
   {
     id: 'art.muscleLayer', label: 'Exercise library: the Muscles tab plays the exercise and the skin fades to the muscles (1) / a coloured body standing still (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',

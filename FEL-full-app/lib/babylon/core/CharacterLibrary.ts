@@ -33,6 +33,7 @@ import { clothingFabricOn, fabricLoadUrl, phoneFullBodiesOn, withoutFabric } fro
 import { anatomicalSculptLoadUrl, anatomicalSculptOn, sourceOfAnatomicalSculptCopy, withoutAnatomicalSculpt } from './anatomicalSculptSwitch';
 import { mountStylizedShading, type StylizedShadingHandle } from './stylizedShading';
 import { mountCleanRigging, type CleanRiggingHandle } from './cleanRigging';
+import { heroFloorOn } from './cleanRiggingSwitch';
 import { mountMuscleDeformation, type MuscleDeformationHandle } from './muscleDeformation';
 import { isStandardFrame, playContextOf } from './playFrame';
 import { mountAutoLodDistance } from './autoLodDistance';
@@ -752,7 +753,10 @@ export const CharacterLibrary = {
     stylized = mountStylizedShading(scene, root.getChildMeshes(false), effectiveUrl);
     // Quality Phase 2 item #12 (ui.cleanRigging): floor-dip clamp + joint-volume twist guards. Off: no-op.
     // lane/art-on: neither on a finished body (art.heroOne, art.castOne, art.ownerOne): it has its own rig work and its own flexing (rigExtras.ts, scripts/avatar/rig-bar), measured without these.
-    cleanRig = finished ? null : mountCleanRigging(scene, root, meshes, skeleton, opts.position?.y ?? 0);
+    // lane/feet-floor (art.heroFloor): the floor is one place's for every body, so a finished one gets that part of it, by the points of its own shoes.
+    cleanRig = finished
+      ? (heroFloorOn() ? mountCleanRigging(scene, root, meshes, skeleton, opts.position?.y ?? 0, { twist: false, soles: true }) : null)
+      : mountCleanRigging(scene, root, meshes, skeleton, opts.position?.y ?? 0);
     // Quality Phase 2 item #64 (ui.muscleDeformation): pose-driven corrective joint & muscle volume preservation. Off: no-op.
     muscleDef = finished ? null : mountMuscleDeformation(scene, skeleton, meshes);
     attachContactShadow(scene, root);   // Pass 7 phase 8: a soft disc grounds the feet where the shadow map does not reach
