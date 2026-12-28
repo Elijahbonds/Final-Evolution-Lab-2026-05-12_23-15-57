@@ -25,7 +25,7 @@ export type DodgeKind = 'dash' | 'roll';
 
 // ── lane/fight-moves (2026-12-28): FIVE DODGES IN PLACE OF ONE ────────────────────────────────────────────────────────────────────────────
 /** Knob `combat.dodgeFormsV1`: 1 = a locked dodge takes the shape its direction asks for (below); 0 = one roll for every way, as before. */
-export const DODGE_FORMS_V1 = 0;
+export const DODGE_FORMS_V1 = 1;   // on: owner 2026-12-28 (docs/OWNER-DECISIONS.md)
 export const dodgeFormsOn = (): boolean => feel('combat.dodgeFormsV1', DODGE_FORMS_V1) >= 0.5;
 export type DodgeForm = 'roll' | 'stepLeft' | 'stepRight' | 'backstep' | 'airTuck';
 /**

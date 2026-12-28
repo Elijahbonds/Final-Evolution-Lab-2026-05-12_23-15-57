@@ -1,5 +1,17 @@
 # Hand-off: lane fight-moves (better attacks, better dodges and rolls)
 
+## 2026-12-28, 22:15Z: SWITCHED ON: strike forms, dodge forms, stick strikes (the commit that carries this note; CI: see its check on GitHub)
+
+`combat.strikeFormsV1`, `combat.dodgeFormsV1` and `combat.stickStrikesV1` are 1: constant, knob row, panel page and test together, nothing else in the commit, so it can be taken back alone.
+Approved by the owner on 2026-12-28 (`docs/OWNER-DECISIONS.md`). All four conditions of the entry below are met: `64d40c24` is green on GitHub to the end (38,449 unit tests, suites, build).
+`combat.lockFeet` stays 0. To go back: the three knobs at 0; the old fight fingerprints still match there.
+
+**What a player notices.** Strikes stop in front of the enemy and reach them; a press at a full run, out of a dodge or held is its own attack; a locked dodge is a shoulder roll, a sidestep, a backstep or
+an air tuck; a stick direction with light or heavy throws eight more strikes. **For lane/open-fire:** the help text can show `STICK_STRIKES` now; the held heavy (charge) still needs your `attackHeavyHeld`.
+**Next:** the same strikes and dodges in the horde, versus, mixed, Showdown and Duel, behind these switches.
+
+---
+
 ## 2026-12-28, 22:00Z: the new strikes and dodges tuned to today's difficulty; the switch-on waits for a green GitHub
 
 **Owner, 2026-12-28:** strikes, rolls and stick strikes approved ("I approve all 3", `docs/OWNER-DECISIONS.md`), the camera behind a big enemy first. The coordinator's conditions:

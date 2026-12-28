@@ -5162,19 +5162,19 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A repair (lane/fight-moves). On: the hero, a human partner and human foes throw the punch on the frame it lands, hold the guard, flick the parry, roll the way they go and cast from the hands; on the run the legs keep running under it. Off: the open world before 2026-12-28. No damage or timing changes.',
   },
   {
-    id: 'combat.dodgeFormsV1', label: 'Adventure locked dodge: a shoulder roll, sidesteps, a backstep and an air tuck (1) / one short duck for every way (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    id: 'combat.dodgeFormsV1', label: 'Adventure locked dodge: a shoulder roll, sidesteps, a backstep and an air tuck (1) / one short duck for every way (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/adventure/combat/dash.ts DODGE_FORMS_V1',
-    hint: 'New feel, waits for the owner (lane/fight-moves). On: no stick = a backstep, sideways = a quick sidestep, any other way = a roll over the shoulder and back that hands its speed on to the run. The roll goes as far and protects as long as before; the steps are shorter, protect for less and are ready again sooner. Read when a game loads.',
+    hint: 'On since the owner approved it on 2026-12-28 (lane/fight-moves). On: no stick = a backstep, sideways = a quick sidestep, any other way = a roll over the shoulder and back that hands its speed on to the run. The roll goes as far and protects as long as before; the steps are shorter, protect for less and are ready again sooner. Read when a game loads.',
   },
   {
-    id: 'combat.strikeFormsV1', label: 'Adventure strikes: run, after-dodge and charged attacks, and a step in that really reaches (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    id: 'combat.strikeFormsV1', label: 'Adventure strikes: run, after-dodge and charged attacks, and a step in that really reaches (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/adventure/combat/strikeForms.ts STRIKE_FORMS_V1',
-    hint: 'New feel, waits for the owner (lane/fight-moves). On: a press at a full run is the front kick (light) or the rush (heavy); a press during a dodge is kept and thrown out of it; the heavy held winds up for up to half as much damage again; the step in ends where the fist touches, no faster than 8 metres a second. Off: a press during a dodge comes out as the plain strike when it ends, and hits land with half a metre of air.',
+    hint: 'On since the owner approved it on 2026-12-28 (lane/fight-moves). On: a press at a full run is the front kick (light) or the rush (heavy); a press during a dodge is kept and thrown out of it; the heavy held winds up for up to half as much damage again; the step in ends where the fist touches, no faster than 10 metres a second. Off: a press during a dodge comes out as the plain strike when it ends, and hits land with half a metre of air.',
   },
   {
-    id: 'combat.stickStrikesV1', label: 'Adventure strikes: eight more by the stick, sideways goes round, away turns or rises, toward goes straight (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    id: 'combat.stickStrikesV1', label: 'Adventure strikes: eight more by the stick, sideways goes round, away turns or rises, toward goes straight (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/adventure/combat/strings.ts STICK_STRIKES_V1',
-    hint: 'New feel, waits for the owner (lane/fight-moves). On: roundhouse, spinning back kick, spinning elbow, high kick, rising punch, whirlwind, spiral launcher and air hook come out of a stick direction with light or heavy. Those on the light button hit for 13 and cost 16 stamina (a light: 6 and 10). Toward and light still opens with the jab.',
+    hint: 'On since the owner approved it on 2026-12-28 (lane/fight-moves). On: roundhouse, spinning back kick, spinning elbow, high kick, rising punch, whirlwind, spiral launcher and air hook come out of a stick direction with light or heavy. Those on the light button hit for 13 and cost 18 stamina (a light: 6 and 10). Toward and light still opens with the jab.',
   },
   {
     id: 'combat.strikeSyncV1', label: 'Horde, versus, mixed, Showdown and Duel: a blow is out, and points at the foe, when it lands (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',

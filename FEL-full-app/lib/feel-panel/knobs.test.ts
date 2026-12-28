@@ -1307,9 +1307,9 @@ describe('the feel knob catalogue', () => {
   it('lane/fight-moves: the fight on the Adventure body is registered beside its constant', () => {
     const k = FEEL_KNOB_BY_ID.get('combat.fightBodyV1')!; const [file, name] = k.source.split(' ');
     expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]); expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
-    for (const id of ['combat.dodgeFormsV1', 'combat.strikeFormsV1', 'combat.stickStrikesV1']) {   // new feel: off until the owner has seen it
+    for (const id of ['combat.dodgeFormsV1', 'combat.strikeFormsV1', 'combat.stickStrikesV1']) {   // new feel, on: the owner approved it from the films, 2026-12-28
       const d = FEEL_KNOB_BY_ID.get(id)!, [df, dn] = d.source.split(' ');
-      expect([d.def, d.min, d.max, d.step], id).toEqual([0, 0, 1, 1]); expect(readFileSync(df, 'utf8')).toContain(`export const ${dn} = ${d.def};`);
+      expect([d.def, d.min, d.max, d.step], id).toEqual([1, 0, 1, 1]); expect(readFileSync(df, 'utf8')).toContain(`export const ${dn} = ${d.def};`);
     }
     for (const id of ['combat.faceFoeV1', 'combat.strikeSyncV1']) {   // on, with a way off
       const f = FEEL_KNOB_BY_ID.get(id)!, [ff, fn] = f.source.split(' ');

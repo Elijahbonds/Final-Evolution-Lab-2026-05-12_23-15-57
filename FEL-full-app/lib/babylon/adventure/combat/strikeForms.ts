@@ -1,7 +1,7 @@
 /**
  * STRIKE FORMS (lane/fight-moves, 2026-12-28): what a press becomes from what the body is doing, and how a strike gets to its target. Pure.
  *
- * Knob `combat.strikeFormsV1` (0 = as before; new feel, waits for the owner). On:
+ * Knob `combat.strikeFormsV1` (1, on: owner 2026-12-28, "I approve all 3", docs/OWNER-DECISIONS.md; 0 = as before). On:
  *   RUN    a press at a full run is thrown off the run: light = the front kick, heavy = the rush.
  *   DODGE  a press during a roll or a step is thrown out of it as its own move: light = the rising punch (13), heavy = the rush (29, today's strongest).
  *   CHARGE the heavy held at the top of its wind-up: up to 0.55 s, for up to half as much damage again. Let go and it is thrown.
@@ -26,7 +26,7 @@ import { STRIKE_READS } from './fightLook';
 import type { AdventureMove, StickWay, StrikeInput } from './strings';
 
 /** Knob `combat.strikeFormsV1`. */
-export const STRIKE_FORMS_V1 = 0;
+export const STRIKE_FORMS_V1 = 1;
 export const strikeFormsOn = (): boolean => feel('combat.strikeFormsV1', STRIKE_FORMS_V1) >= 0.5;
 
 // ── [TUNE] ──

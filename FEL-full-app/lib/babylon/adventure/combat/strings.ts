@@ -101,7 +101,7 @@ export const swingSec = (m: AdventureMove): number => m.startupSec + m.activeSec
 
 // ── lane/fight-moves (2026-12-28): THE STICK STRIKES ───────────────────────────────────────────────────────────────────────────────────────
 /** Knob `combat.stickStrikesV1`: 1 = the table below; 0 = the eight strikes on the book's third button stay out of reach, as before. */
-export const STICK_STRIKES_V1 = 0;
+export const STICK_STRIKES_V1 = 1;   // on: owner 2026-12-28 (docs/OWNER-DECISIONS.md)
 export const stickStrikesOn = (): boolean => feel('combat.stickStrikesV1', STICK_STRIKES_V1) >= 0.5;
 /** The stick against the line to the target: toward it, away from it, to either side, or nowhere. */
 export type StickWay = 'f' | 'b' | 's' | 'n';
