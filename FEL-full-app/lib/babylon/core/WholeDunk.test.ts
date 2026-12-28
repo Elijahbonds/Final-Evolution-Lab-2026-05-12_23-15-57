@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from '@babylonjs/core';
-import { AUT_TAKE as A, gapLeft, BETWEEN_LEGS as T, SCOOP_360 as S, SCOOP_LOB as L, LOB_SCOOP_LEAD, lobMeetSec, SLAM_BOUNCE_M, SLOWEST, WHOLE_DUNK_ON, WholeBody, joinAt, realSecs, slamBounceMps, slowFor, wholeCamSpot, worldRate } from './WholeDunk';
+import { AUT_TAKE as A, gapLeft, sideLeft, BETWEEN_LEGS as T, SCOOP_360 as S, SCOOP_LOB as L, LOB_SCOOP_LEAD, lobMeetSec, SLAM_BOUNCE_M, SLOWEST, WHOLE_DUNK_ON, WholeBody, joinAt, realSecs, slamBounceMps, slowFor, wholeCamSpot, worldRate } from './WholeDunk';
 import { RIM_CUT_OFFSET, rimCutSpot } from './dunkCamFraming';
 import { CAPTURED_MOVES } from '../anim/authored/capturedMoves';
 import { EASTBAY_TIMING } from '../anim/authored/timing';
@@ -86,4 +86,14 @@ describe('AUT 360 (lane/motion-dunks)', () => {
     expect(gapLeft(T, T.off, T.slowTo)).toBe(0); expect(gapLeft(T, T.off, (T.off + T.slowTo) / 2)).toBeCloseTo(0.5, 6);   // the others as they were
   });
   it('the ball is at the ring when the slam wants it, called anywhere it may be called', () => { for (const clip of [0.3, 0.4, 0.5]) { const real = EASTBAY_TIMING.extend + 0.16 - clip, min = slowFor(A, A.off, real); expect(realSecs(A, A.off, A.ring, min), `called @${clip}`).toBeGreaterThan(real - 0.35); expect(min).toBeGreaterThanOrEqual(SLOWEST); } });
+});
+
+describe('the sideways gap between the run and the take is closed in the air, not under planted shoes', () => {
+  it('whole till the feet leave, at an even speed after that, gone before the body is at the net', () => {
+    for (const t of [T, S, A]) {
+      expect(sideLeft(t, t.t0)).toBe(1); expect(sideLeft(t, t.off - 0.06)).toBe(1); expect(sideLeft(t, t.off)).toBeGreaterThan(0.9); expect(sideLeft(t, t.slowTo - 0.06)).toBeCloseTo(0, 9); expect(sideLeft(t, t.end)).toBeCloseTo(0, 9);
+      let last = 1, step = 0; for (let l = t.off - 0.06; l < t.slowTo; l += 0.005) { const k = sideLeft(t, l); expect(k).toBeLessThanOrEqual(last + 1e-12); step = Math.max(step, last - k); last = k; }
+      expect(step * (t.slowTo - t.off)).toBeLessThan(0.005 * 1.6);   // never more than 1.6 times the even speed
+    }
+  });
 });
