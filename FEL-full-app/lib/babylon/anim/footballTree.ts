@@ -27,7 +27,8 @@ export type FootballAnimState =
   | 'presnap_idle' | 'snap' | 'dropback' | 'throw'
   | 'route_run' | 'carry' | 'juke' | 'spin' | 'stiff_arm' | 'truck'
   | 'catch_clean' | 'catch_contested' | 'tackled' | 'block' | 'rush'
-  | 'celebrate' | 'dejected' | 'floor_hold';
+  | 'celebrate' | 'dejected' | 'floor_hold'
+  | 'slide' | 'lane_air' | 'stripped';
 
 export interface FootballAnimInput {
   presnap: boolean;
@@ -46,6 +47,11 @@ export interface FootballAnimInput {
   rushing: boolean;
   celebrating?: boolean;
   dejected?: boolean;
+  /** ANIM-WIRING (2026-12-28): down on the slide (the tunnel under the bench; LT held on the turf), up off a ramp, and the hit that
+   *  knocks the ball out. The mode has all three and the runner ran upright through every one. */
+  sliding?: boolean;
+  airborne?: boolean;
+  stripped?: boolean;
   /** GAMEPLAY-CLEAN P2 #6: the carrier's planar speed (m/s) — the carry loop's stride is paced to it. Absent: the loop runs at 1×. */
   speedMps?: number;
   /** The frame's dt for the stride filter (default 1/60). */
@@ -94,7 +100,7 @@ const CLIP_FOR: Record<FootballAnimState, { clip: string; loop: boolean; fadeSec
   spin:            { clip: 'football_spin_move', loop: false, fadeSec: 0.06 },
   stiff_arm:       { clip: 'football_stiff_arm', loop: false, fadeSec: 0.06 },
   truck:           { clip: 'football_carry_run', loop: true, fadeSec: 0.08 },
-  catch_clean:     { clip: 'jump_up', loop: false, fadeSec: 0.08 },
+  catch_clean:     { clip: 'football_catch', loop: false, fadeSec: 0.08 },   // ANIM-WIRING: hands up, the ball in, the tuck (was a jump, and no mode asked)
   catch_contested: { clip: 'jump_up', loop: false, fadeSec: 0.05 },
   tackled:         { clip: 'football_tackled_fall', loop: false, fadeSec: 0.05 },
   block:           { clip: 'idle_stand', loop: true, fadeSec: 0.15 },   // SHARED-ANIM-BUS: was the hoops defend stance (no football block clip is authored; the rush never blocks)
@@ -103,6 +109,9 @@ const CLIP_FOR: Record<FootballAnimState, { clip: string; loop: boolean; fadeSec
   dejected:        { clip: 'football_tackled_fall', loop: false, fadeSec: 0.2 },
   // SCORECARD BODY (2026-09-15): the fall is a ONE-SHOT, and when it ended the runner had NO clip until the next snap
   // (measured: 4.6 % of the session's samples with nothing playing). It settles into the authored floor hold instead.
+  slide:           { clip: 'freerun_slide', loop: true, fadeSec: 0.12 },
+  lane_air:        { clip: 'freerun_leap', loop: true, fadeSec: 0.12 },
+  stripped:        { clip: 'karate_hit_react', loop: false, fadeSec: 0.05 },
   floor_hold:      { clip: 'karate_floor_hold', loop: true, fadeSec: 0.12 },
 };
 
@@ -114,6 +123,9 @@ export function chooseFootballClip(i: FootballAnimInput): FootballClipChoice {
   else if (i.catching === 'contested') state = 'catch_contested';
   else if (i.catching === 'clean') state = 'catch_clean';
   else if (i.move) state = i.move === 'stiffArm' ? 'stiff_arm' : i.move;
+  else if (i.stripped) state = 'stripped';
+  else if (i.airborne) state = 'lane_air';
+  else if (i.sliding) state = 'slide';
   else if (i.throwing) state = 'throw';
   else if (i.droppingBack) state = 'dropback';
   else if (i.carrying) state = 'carry';
@@ -139,6 +151,7 @@ export function settleAfter(st: FootballAnimState, i: FootballAnimInput): Footba
     case 'celebrate': return chooseFootballClip({ ...i, celebrating: false });
     case 'juke': case 'spin': case 'stiff_arm': return chooseFootballClip({ ...i, move: null });
     case 'catch_clean': case 'catch_contested': return chooseFootballClip({ ...i, catching: 'none' });
+    case 'stripped': return chooseFootballClip({ ...i, stripped: false });
     case 'throw': return chooseFootballClip({ ...i, throwing: false });
     case 'snap': return chooseFootballClip({ ...i, snapped: false });
     default: return chooseFootballClip(i);

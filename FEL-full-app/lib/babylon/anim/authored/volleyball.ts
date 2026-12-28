@@ -9,11 +9,13 @@
 //   volleyball_ready — low, hands together in front, weight bouncing (loop)
 //   volleyball_spike — load with the hitting arm back, contact overhead, snap down
 //   volleyball_block — both hands straight up over the net
+//   volleyball_bump — the dig: arms straight and together in front, knees deep, the legs lift the ball (ANIM-WIRING)
+//   volleyball_set  — the overhead set: hands at the forehead, elbows out, the whole body extends under the ball (ANIM-WIRING)
 import type { Scene, Skeleton, AnimationGroup } from '@babylonjs/core';
 import { buildPoseClip, type Deg3 } from '../poseClip';
 import { strafeBones, STRAFE_PHASES } from './locomotion';
 
-export const VOLLEYBALL_CLIPS = ['volleyball_ready', 'volleyball_spike', 'volleyball_block', 'volleyball_shuffle_left', 'volleyball_shuffle_right'] as const;
+export const VOLLEYBALL_CLIPS = ['volleyball_ready', 'volleyball_spike', 'volleyball_block', 'volleyball_bump', 'volleyball_set', 'volleyball_shuffle_left', 'volleyball_shuffle_right'] as const;
 type V3 = [number, number, number];
 const UP_R: V3 = [0.9, 0.1, -0.3], UP_L: V3 = [-0.9, 0.1, -0.3];   // elbows out for overhead reaches
 
@@ -53,6 +55,34 @@ export function buildVolleyBlock(scene: Scene, sk: Skeleton): AnimationGroup | n
     { t: 0,    bones: { Hips: [0, 0, 0], Spine: [22, 0, 0], ...crouch(-30, 44) },   hands: { Right: [0.11, 0.95, 0.34], Left: [-0.11, 0.95, 0.34] }, hipsY: -0.10 },
     { t: 0.25, bones: { Hips: [0, 0, 0], Spine: [0, 0, 0],  ...crouch(-4, 6, 8) },  hands: up, poles: { Right: UP_R, Left: UP_L }, hipsY: 0.02 },
     { t: 0.5,  bones: { Hips: [0, 0, 0], Spine: [-4, 0, 0], ...crouch(0, 0, 8) },   hands: up, poles: { Right: UP_R, Left: UP_L }, hipsY: 0.05 },
+  ]);
+}
+
+/** ANIM-WIRING (2026-12-28): THE BUMP. Every touch of a rally — dig, set and attack — played the overhead spike. The platform: both
+ *  arms straight and together, low in front, the knees deep; the lift comes from the legs, the arms barely swing. It starts and
+ *  ends in the ready, like the spike, so its crossfades blend like with like. Contact 0.2 s. */
+export function buildVolleyBump(scene: Scene, sk: Skeleton): AnimationGroup | null {
+  const down = { Right: [0.3, -0.8, -0.2] as V3, Left: [-0.3, -0.8, -0.2] as V3 };
+  const pair = (y: number, z: number, x = 0.05) => ({ Right: [x, y, z] as V3, Left: [-x, y, z] as V3 });
+  return buildPoseClip(scene, sk, 'volleyball_bump', 0.6, [
+    { t: 0,    bones: { Hips: [0, 0, 0], Spine: [22, 0, 0], ...crouch(-30, 44) }, hands: pair(0.95, 0.34, 0.11), hipsY: -0.10 },
+    { t: 0.1,  bones: { Hips: [0, 0, 0], Spine: [28, 0, 0], Neck: [-14, 0, 0], ...crouch(-46, 66) }, hands: pair(0.66, 0.50), poles: down, hipsY: -0.20 },   // under it: the platform locks low
+    { t: 0.2,  bones: { Hips: [0, 0, 0], Spine: [20, 0, 0], Neck: [-14, 0, 0], ...crouch(-26, 38) }, hands: pair(0.92, 0.56), poles: down, hipsY: -0.08 },   // contact: the legs drive up
+    { t: 0.34, bones: { Hips: [0, 0, 0], Spine: [10, 0, 0], Neck: [-14, 0, 0], ...crouch(-10, 14) }, hands: pair(1.14, 0.56), poles: down, hipsY: 0 },      // the follow, no higher than the chest
+    { t: 0.6,  bones: { Hips: [0, 0, 0], Spine: [22, 0, 0], ...crouch(-30, 44) }, hands: pair(0.95, 0.34, 0.11), hipsY: -0.10 },
+  ]);
+}
+
+/** ANIM-WIRING (2026-12-28): THE SET — hands open above the forehead, elbows out, and the body extends under the ball. Contact 0.2 s. */
+export function buildVolleySet(scene: Scene, sk: Skeleton): AnimationGroup | null {
+  const out = { Right: [0.8, -0.5, 0.2] as V3, Left: [-0.8, -0.5, 0.2] as V3 };
+  const pair = (y: number, z: number, x = 0.12) => ({ Right: [x, y, z] as V3, Left: [-x, y, z] as V3 });
+  return buildPoseClip(scene, sk, 'volleyball_set', 0.62, [
+    { t: 0,    bones: { Hips: [0, 0, 0], Spine: [22, 0, 0], ...crouch(-30, 44) }, hands: pair(0.95, 0.34, 0.11), hipsY: -0.10 },
+    { t: 0.08, bones: { Hips: [0, 0, 0], Spine: [10, 0, 0], Neck: [-14, 0, 0], ...crouch(-32, 48) }, hands: pair(1.34, 0.32, 0.13), poles: out, hipsY: -0.12 },   // up the front of the body
+    { t: 0.2,  bones: { Hips: [0, 0, 0], Spine: [2, 0, 0], Neck: [-24, 0, 0], ...crouch(-22, 32, 10) }, hands: pair(1.68, 0.24), poles: out, hipsY: -0.07 },      // contact at the forehead
+    { t: 0.34, bones: { Hips: [0, 0, 0], Spine: [-2, 0, 0], Neck: [-22, 0, 0], ...crouch(-2, 2, 8) }, hands: pair(1.94, 0.26, 0.14), poles: out, hipsY: 0.03 },   // the whole body extends after it
+    { t: 0.62, bones: { Hips: [0, 0, 0], Spine: [22, 0, 0], ...crouch(-30, 44) }, hands: pair(0.95, 0.34, 0.11), hipsY: -0.10 },
   ]);
 }
 

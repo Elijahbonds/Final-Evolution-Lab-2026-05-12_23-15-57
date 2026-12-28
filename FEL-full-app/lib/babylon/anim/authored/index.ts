@@ -24,7 +24,7 @@ import { buildCelebSpidermanSplits, buildCelebItsOver, buildCelebRoar, buildCele
 import { buildSelfLob, buildBounceThrow, buildKickUp, buildBackHandspring, buildCartwheel, buildBackflip, buildDoubleUp, buildScorpion, buildScorpionFlush, buildSpin720, buildLostFound, buildHideSeek, buildSpin360, buildBetweenLegs, buildCradle, buildDoubleClutch, buildBehindBack, buildFakeBack, buildDoubleEastbay, buildWindmill360, buildFakeEastbay, buildTap } from './dunkTricks';
 import { buildIdleStand, buildStrafe, buildJumpUp, buildJumpLand } from './locomotion';
 import { buildBaseClips } from './baseClips';
-import { buildJuke, buildSpinMove, buildTackledFall, buildCarryRun, buildTouchdownSpike, buildStiffArm, buildQbThrow } from './football';
+import { buildJuke, buildSpinMove, buildTackledFall, buildCarryRun, buildTouchdownSpike, buildStiffArm, buildQbThrow, buildFootballBlock, buildFootballCatch, buildFootballWrap } from './football';
 import { buildHitReact, buildKnockdown, buildGuardStep, buildShuffle, buildBlockHold, buildGuardImpact, buildParry, buildFloorHold, buildGetUp, buildWindupHold, buildEvade, buildLeanDodge, buildCombatRoll, buildCombatJump, buildElbow, buildSpinElbow } from './karate';
 import { buildFreeRunAirHold, buildFreeRunTuck, buildFreeRunSlide } from './freerun';
 import { MOVE_AIR_CLIPS } from './moveAir';
@@ -39,10 +39,10 @@ import {
 } from './basketball';
 import { buildStepbackRelease, buildBankFollowThrough, buildCatchHop } from './shotKit';   // hoops-shot-content (2026-10-20): the step-back's release, the bank's follow-through, the 3PT catch hop
 import { buildBatStance, buildBatSwing, buildPitchOver, buildPitchSide } from './baseball';
-import { buildPartyThink, buildPartyBuzz, buildPartyLocked, buildPartyYes, buildPartyFacepalm, buildPartyShrug, buildPartyWin, buildPartyWinIn, buildPartyLose, buildPartyTalk, buildPartyPresent } from './party';   // BRAINBRAWL-MAJOR (+ talk/present: RESIDUAL)
+import { buildPartyThink, buildPartyBuzz, buildPartyLocked, buildPartyYes, buildPartyFacepalm, buildPartyShrug, buildPartySlump, buildPartyWin, buildPartyWinIn, buildPartyLose, buildPartyTalk, buildPartyPresent } from './party';   // BRAINBRAWL-MAJOR (+ talk/present: RESIDUAL)
 import { buildGolfAddress, buildGolfSwing, buildGolfPutt, buildGolfFinishHold } from './golf';
-import { buildTennisReady, buildTennisServe, buildTennisSwing, buildTennisShuffle } from './tennis';
-import { buildVolleyBlock, buildVolleyReady, buildVolleySpike, buildVolleyShuffle } from './volleyball';
+import { buildTennisBackhand, buildTennisReady, buildTennisServe, buildTennisSwing, buildTennisShuffle } from './tennis';
+import { buildVolleyBlock, buildVolleyBump, buildVolleyReady, buildVolleySet, buildVolleySpike, buildVolleyShuffle } from './volleyball';
 import { buildKeeperDive, buildKeeperSet, buildSoccerKick, buildKeeperDiveHold, buildKeeperRise } from './soccer';
 import {
   buildBoardRideIdle, buildBoardCarveLeft, buildBoardCarveRight, buildBoardTuck,
@@ -134,6 +134,7 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['karate_knockdown', () => buildKnockdown(scene, skeleton)],
     // MODE-STICK-FACE family (2026-09-07): sport-correct loco — the carrier's tucked-ball run, the fighter's guard step
     ['football_carry_run', () => buildCarryRun(scene, skeleton)],
+    ['football_catch', () => buildFootballCatch(scene, skeleton)], ['football_block', () => buildFootballBlock(scene, skeleton)], ['football_wrap', () => buildFootballWrap(scene, skeleton)],   // ANIM-WIRING
     ['karate_guard_step', () => buildGuardStep(scene, skeleton)],
     ['karate_shuffle_left', () => buildShuffle(scene, skeleton, 'left')],    // BIOMECH-WAVE2 (2026-09-09) G2: a lock-on fighter travels SIDEWAYS — the forward guard step was the only loco either duel had
     ['karate_shuffle_right', () => buildShuffle(scene, skeleton, 'right')],
@@ -159,11 +160,12 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['golf_address_idle', () => buildGolfAddress(scene, skeleton)],
     ['golf_swing_full', () => buildGolfSwing(scene, skeleton)],
     ['tennis_ready', () => buildTennisReady(scene, skeleton)],
-    ['tennis_swing', () => buildTennisSwing(scene, skeleton)],
+    ['tennis_swing', () => buildTennisSwing(scene, skeleton)], ['tennis_backhand', () => buildTennisBackhand(scene, skeleton)],   // ANIM-WIRING
     ['tennis_serve', () => buildTennisServe(scene, skeleton)],
     ['volleyball_ready', () => buildVolleyReady(scene, skeleton)],
     ['volleyball_spike', () => buildVolleySpike(scene, skeleton)],
     ['volleyball_block', () => buildVolleyBlock(scene, skeleton)],
+    ['volleyball_bump', () => buildVolleyBump(scene, skeleton)], ['volleyball_set', () => buildVolleySet(scene, skeleton)],   // ANIM-WIRING
     ['soccer_kick_shoot', () => buildSoccerKick(scene, skeleton)],
     ['keeper_set', () => buildKeeperSet(scene, skeleton)],
     ['keeper_dive', () => buildKeeperDive(scene, skeleton)],
@@ -309,7 +311,7 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     // The quiz podium (BRAINBRAWL-MAJOR, 2026-09-24): think, buzz in, lock in, the verdicts, the finish — see party.ts
     ['party_think', () => buildPartyThink(scene, skeleton)], ['party_buzz', () => buildPartyBuzz(scene, skeleton)],
     ['party_locked', () => buildPartyLocked(scene, skeleton)], ['party_yes', () => buildPartyYes(scene, skeleton)],
-    ['party_facepalm', () => buildPartyFacepalm(scene, skeleton)], ['party_shrug', () => buildPartyShrug(scene, skeleton)],
+    ['party_facepalm', () => buildPartyFacepalm(scene, skeleton)], ['party_shrug', () => buildPartyShrug(scene, skeleton)], ['party_slump', () => buildPartySlump(scene, skeleton)],   // slump: ANIM-WIRING
     ['party_win', () => buildPartyWin(scene, skeleton)], ['party_win_in', () => buildPartyWinIn(scene, skeleton)], ['party_lose', () => buildPartyLose(scene, skeleton)],
     // BRAINBRAWL-RESIDUAL: the podiums and the host talk
     ['party_talk', () => buildPartyTalk(scene, skeleton)], ['party_present', () => buildPartyPresent(scene, skeleton)],

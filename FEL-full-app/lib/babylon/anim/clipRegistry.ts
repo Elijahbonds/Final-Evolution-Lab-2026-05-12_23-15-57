@@ -86,13 +86,14 @@ export const REAL_CLIPS = new Set<string>([
   'karate_evade',   // KARATE-NEO-COOP (2026-09-07): the fighter's slip (the endless dodge)
   'karate_shuffle_left', 'karate_shuffle_right',   // BIOMECH-WAVE2 (2026-09-09): the lock-on strafe
   'karate_roll', 'karate_jump',   // 2026-09-14: combat had no roll and no jump in ANY of its four modes
+  'football_catch', 'football_block', 'football_wrap',   // ANIM-WIRING (2026-12-28): the kick's catch, the lead block, the tackler's wrap
   'football_stiff_arm', 'football_throw',   // RECOGNISABLE (2026-09-15): authored (the stiff arm and the pass both played the jab)
   'football_carry_run',   // BIOMECH-WAVE2: authored (MODE-STICK-FACE) and registered on the animator, never listed — the football tree resolves it (same case as bball_follow_through)
   // the racket / club / net / keeper sports (anim/authored/{tennis,volleyball,golf,soccer}) — Phase 3, 2026-09-03; never
   // listed here (installSafePlay's clipNames check carried them). ANIM-READABILITY (net / precision, 2026-09-07) adds
   // the putt, the ready shuffles, the keeper's held stretch and rise.
-  'tennis_ready', 'tennis_swing', 'tennis_serve', 'tennis_shuffle_left', 'tennis_shuffle_right',
-  'volleyball_ready', 'volleyball_spike', 'volleyball_block', 'volleyball_shuffle_left', 'volleyball_shuffle_right',
+  'tennis_ready', 'tennis_swing', 'tennis_backhand', 'tennis_serve', 'tennis_shuffle_left', 'tennis_shuffle_right',
+  'volleyball_ready', 'volleyball_spike', 'volleyball_block', 'volleyball_bump', 'volleyball_set', 'volleyball_shuffle_left', 'volleyball_shuffle_right',
   'golf_address_idle', 'golf_swing_full', 'golf_putt', 'golf_finish_hold',
   'soccer_kick_shoot', 'keeper_set', 'keeper_dive', 'keeper_dive_hold', 'keeper_rise',
   // basketball packages (anim/authored/basketball) — Phase 4, 2026-09-03
@@ -139,7 +140,7 @@ export const REAL_CLIPS = new Set<string>([
   'bball_catch',   // HOOPS-10PHASE-2 phase 6: authored/basketball.ts — hands out to meet a pass, in to secure it
   'bball_pass_chest', 'bball_pass_lob', 'bball_pass_bounce',   // lane/motion-bar: the thrower's body (hoops/passBody.ts)
   // the quiz podium (BRAINBRAWL-MAJOR, 2026-09-24): authored/party.ts
-  'party_think', 'party_buzz', 'party_locked', 'party_yes', 'party_facepalm', 'party_shrug', 'party_win', 'party_win_in', 'party_lose',
+  'party_think', 'party_buzz', 'party_locked', 'party_yes', 'party_facepalm', 'party_shrug', 'party_slump', 'party_win', 'party_win_in', 'party_lose',
   'party_talk', 'party_present',   // BRAINBRAWL-RESIDUAL: the podiums and the host talk
 ]);
 

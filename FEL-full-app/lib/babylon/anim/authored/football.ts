@@ -133,3 +133,45 @@ export function buildQbThrow(scene: Scene, sk: Skeleton): AnimationGroup | null 
     { t: 0.8,  bones: { Hips: [0, -10, 0], Spine: [8, -8, 0],   Neck: [-6, 4, 0],   LeftUpLeg: [-14, 0, 4], RightUpLeg: [2, 0, -4] }, hands: { Right: [0.18, 1.02, 0.20], Left: [-0.20, 1.02, 0.18] }, hipsY: 0 },
   ]);
 }
+
+// ── ANIM-WIRING (2026-12-28): the beats the return announced and no body made ────────────────────────────────────────
+/** THE CATCH: the kick came down into a man standing in his pre-snap idle. Both hands go up in front of the chest, take the ball at
+ *  0.28 s and pull it into the tuck the carry holds. Staggered feet: he is often still moving under it. */
+export function buildFootballCatch(scene: Scene, sk: Skeleton): AnimationGroup | null {
+  const legs = (k: number): Record<string, Deg3> => ({ LeftUpLeg: [-20 - 8 * k, 0, 4], RightUpLeg: [2, 0, -4], LeftLeg: [22 + 14 * k, 0, 0], RightLeg: [16, 0, 0] });
+  const cup = { Right: [0.7, -0.7, 0.0] as V3, Left: [-0.7, -0.7, 0.0] as V3 };
+  return buildPoseClip(scene, sk, 'football_catch', 0.5, [
+    { t: 0,    bones: { Hips: [0, 0, 0], Spine: [4, 0, 0], Neck: [-10, 0, 0], ...legs(0) }, hands: { Right: [0.24, 1.00, 0.16], Left: [-0.24, 1.00, 0.16] }, hipsY: 0 },
+    { t: 0.16, bones: { Hips: [0, 0, 0], Spine: [-4, 0, 0], Neck: [-20, 0, 0], ...legs(0.4) }, hands: { Right: [0.12, 1.44, 0.44], Left: [-0.12, 1.44, 0.44] }, poles: cup, hipsY: -0.03 },   // the basket, eyes up at it
+    { t: 0.28, bones: { Hips: [0, 0, 0], Spine: [6, 0, 0], Neck: [-8, 0, 0], ...legs(1) }, hands: { Right: [0.10, 1.26, 0.38], Left: [-0.10, 1.26, 0.38] }, poles: cup, hipsY: -0.06 },     // the ball: the arms give with it
+    { t: 0.5,  bones: { Hips: [0, 0, 0], Spine: [8, 0, 0], Neck: [-4, 0, 0], ...legs(0.3) }, hands: CARRY, hipsY: -0.02 },
+  ]);
+}
+/** Seconds into football_catch where the ball is in the hands. */
+export const FOOTBALL_CATCH_CONTACT_SEC = 0.28;
+
+/** THE LEAD BLOCK: both hands punched into the chest and driven through, off a wide low base. The blocker ran past the man he put down. */
+export function buildFootballBlock(scene: Scene, sk: Skeleton): AnimationGroup | null {
+  const base = (k: number): Record<string, Deg3> => ({ LeftUpLeg: [-22 - 16 * k, 0, 9], RightUpLeg: [-14 + 20 * k, 0, -9], LeftLeg: [28 + 14 * k, 0, 0], RightLeg: [26 - 8 * k, 0, 0] });
+  const elbows = { Right: [0.8, -0.5, -0.1] as V3, Left: [-0.8, -0.5, -0.1] as V3 };
+  const punch = { Right: [0.17, 1.30, 0.58] as V3, Left: [-0.17, 1.30, 0.58] as V3 };
+  return buildPoseClip(scene, sk, 'football_block', 0.6, [
+    { t: 0,    bones: { Hips: [0, 0, 0], Spine: [14, 0, 0], Neck: [-10, 0, 0], ...base(0) }, hands: { Right: [0.22, 1.08, 0.20], Left: [-0.22, 1.08, 0.20] }, poles: elbows, hipsY: -0.06 },
+    { t: 0.13, bones: { Hips: [0, 0, 0], Spine: [22, 0, 0], Neck: [-16, 0, 0], ...base(1) }, hands: punch, poles: elbows, hipsY: -0.12 },
+    { t: 0.36, bones: { Hips: [0, 0, 0], Spine: [16, 0, 0], Neck: [-12, 0, 0], ...base(0.6) }, hands: { Right: [0.18, 1.38, 0.60], Left: [-0.18, 1.38, 0.60] }, poles: elbows, hipsY: -0.08 },   // driven up and through
+    { t: 0.6,  bones: { Hips: [0, 0, 0], Spine: [8, 0, 0], Neck: [-6, 0, 0], ...base(0) }, hands: { Right: [0.24, 1.02, 0.18], Left: [-0.24, 1.02, 0.18] }, hipsY: -0.03 },
+  ]);
+}
+
+/** THE WRAP: the tackler lunges, both arms close round the carrier's waist, and he goes down to a knee with him. He stood up straight
+ *  beside the man he had just tackled; the same lunge closes on air when the carrier slips him. */
+export function buildFootballWrap(scene: Scene, sk: Skeleton): AnimationGroup | null {
+  const wide = { Right: [0.9, -0.2, -0.1] as V3, Left: [-0.9, -0.2, -0.1] as V3 };
+  return buildPoseClip(scene, sk, 'football_wrap', 0.95, [
+    { t: 0,    bones: { Hips: [0, 0, 0], Spine: [16, 0, 0], Neck: [-12, 0, 0], LeftUpLeg: [-30, 0, 6], RightUpLeg: [10, 0, -6], LeftLeg: [30, 0, 0], RightLeg: [30, 0, 0] }, hands: { Right: [0.34, 1.08, 0.26], Left: [-0.34, 1.08, 0.26] }, poles: wide, hipsY: -0.06 },
+    { t: 0.14, bones: { Hips: [10, 0, 0], Spine: [28, 0, 0], Neck: [-24, 0, 0], LeftUpLeg: [-62, 0, 8], RightUpLeg: [22, 0, -6], LeftLeg: [58, 0, 0], RightLeg: [24, 0, 0] }, hands: { Right: [0.30, 0.94, 0.54], Left: [-0.30, 0.94, 0.54] }, poles: wide, hipsY: -0.22 },   // the lunge, arms open
+    { t: 0.3,  bones: { Hips: [12, 0, 0], Spine: [32, 0, 0], Neck: [-26, 0, 0], LeftUpLeg: [-74, 0, 8], RightUpLeg: [8, 0, -6], LeftLeg: [80, 0, 0], RightLeg: [56, 0, 0] }, hands: { Right: [-0.02, 0.76, 0.48], Left: [0.02, 0.70, 0.46] }, poles: wide, hipsY: -0.34 },       // …closed
+    { t: 0.6,  bones: { Hips: [6, 0, 0], Spine: [26, 0, 0], Neck: [-14, 0, 0], LeftUpLeg: [-82, 0, 8], RightUpLeg: [-2, 0, -6], LeftLeg: [92, 0, 0], RightLeg: [84, 0, 0] }, hands: { Right: [0.10, 0.62, 0.42], Left: [-0.14, 0.62, 0.38] }, poles: wide, hipsY: -0.42 },         // down on the back knee
+    { t: 0.95, bones: { Hips: [0, 0, 0], Spine: [8, 0, 0], Neck: [-4, 0, 0], LeftUpLeg: [-22, 0, 5], RightUpLeg: [-6, 0, -5], LeftLeg: [28, 0, 0], RightLeg: [18, 0, 0] }, hands: { Right: [0.25, 0.92, 0.12], Left: [-0.25, 0.92, 0.12] }, hipsY: -0.05 },
+  ]);
+}
