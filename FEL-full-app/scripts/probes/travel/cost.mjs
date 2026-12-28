@@ -1,5 +1,6 @@
 // lane/travel: what a phone's city frame costs from the air. At each stop: a full turn of the camera on the street, then flying at 12, 40 and 100 m,
 // the worst draws and active meshes of each, against the `city` row of mobileBudget.json. The page of film.mjs (entry.tsx), virtual clock.
+//   PLANE=1: only the plane: parked beside you on the street, and flown over the stop.
 //   WING=1: with your partner carrying you.
 //   PORT=3996 node scripts/probes/travel/cost.mjs <site> <out.json> <portrait|landscape> [stop,stop]
 // Read-only: nothing here ships.
@@ -44,7 +45,20 @@ const turn = async () => {
   return r;
 };
 const rows = [];
-for (const s of stops) {
+if (process.env.PLANE) for (const s of stops) {
+  await page.evaluate((id) => window.__CITY__.travel(id), s); await frames(40);
+  // parked 6 m ahead of you, then flown round and round over the stop with the camera turning
+  await page.evaluate(() => { const p = window.__CITY__.plane(), q = window.__CITY__.state(); p.s.pos.set(q.x, q.y, q.z + 5); });
+  await frames(20); const parked = await turn();
+  await page.evaluate(() => { const p = window.__CITY__.plane(), q = window.__CITY__.state(); window.__AT = [q.x, q.z]; p.getIn(); }); await frames(60);
+  const row = { stop: s, parked };
+  for (const h of [15, 40]) {
+    await page.evaluate((y) => { const p = window.__CITY__.plane(); p.mode = 'air'; p.creep = 1; p.s.pos.set(window.__AT[0], y, window.__AT[1]); p.s.speed = 20; window.__bus.emit({ t: 'stick', side: 'L', x: 1, y: 0 }); }, h);
+    row[`flown${h}`] = await turn();
+  }
+  await page.evaluate(() => { window.__bus.emit({ t: 'stick', side: 'L', x: 0, y: 0 }); const p = window.__CITY__.plane(); p.s.pos.y = 0; p.mode = 'roll'; p.s.speed = 0; p.getOut(); }); await frames(40);
+  rows.push(row); console.log(profile, s, ['parked', 'flown15', 'flown40'].map((k) => `${k} ${row[k].d}/${row[k].m} (y ${row[k].y})`).join('  '));
+} else for (const s of stops) {
   await btn('L1', true); for (let i = 0; i < 60 && (await page.evaluate(() => window.__CITY__.state().y)) > 0.05; i++) await frames(20); await btn('L1', false);
   await page.evaluate((id) => window.__CITY__.travel(id), s); await frames(60);
   const row = { stop: s, street: await turn() };
@@ -59,6 +73,7 @@ for (const s of stops) {
   rows.push(row); console.log(s, ['street', 'at12', 'at40', 'at100'].map((k) => `${k} ${row[k].d}/${row[k].m} (y ${row[k].y})`).join('  '));
 }
 const cap = JSON.parse(fs.readFileSync(path.join(HERE, '../../../lib/babylon/config/mobileBudget.json'), 'utf8')).modes.city.budget;
+if (process.env.PLANE) { fs.writeFileSync(out, JSON.stringify({ profile, cap, rows }, null, 1)); await b.close(); process.exit(0); }
 const worst = (k) => `${Math.max(...rows.map((r) => r[k].d))}/${Math.max(...rows.map((r) => r[k].m))}`;
 console.log(profile, 'worst: street', worst('street'), 'at 12 m', worst('at12'), 'at 40 m', worst('at40'), 'at 100 m', worst('at100'), `row ${cap.drawCalls}/${cap.activeMeshes}`);
 fs.writeFileSync(out, JSON.stringify({ profile, cap, rows }, null, 1));

@@ -308,10 +308,13 @@ export const CITY_EXTENSION: HubExtension = {
     // lane/travel (travel.whistle, 0 = none): your partner, built when you whistle and gone again after
     const wing = travelWhistleOn() ? new Wing((x, z) => hub.world.source.groundY(x, z)) : null;
     wingNow = wing;
-    // on a phone your partner's draws are paid for by the people on the street, once you are too high to see them (the quiet rule below asks
-    // every frame; this answers for it)
-    if (wing && life && tier === 'mobile') { const setOn = life.setOn.bind(life); life.setOn = (v) => setOn(v && !(wing.here && host.player.pos.y > WING.peopleHiddenM)); }
-    if (wing && two && tier === 'mobile') { const setOn = two.setOn.bind(two); two.setOn = (v) => setOn(v && !wing.here); }   // and the bike racks: you are riding
+    // on a phone the partner's and the plane's draws are paid for by the bike racks and, once you are too high to see them, the people on the
+    // street (the quiet rule below asks every frame; this answers for it). Measured sideways over the Commons: 78 draws without, the row is 76
+    if ((wing || plane) && tier === 'mobile') {
+      const out = (): boolean => !!wing?.here || !!plane?.flown;
+      if (life) { const setOn = life.setOn.bind(life); life.setOn = (v) => setOn(v && !(out() && host.player.pos.y > WING.peopleHiddenM)); }
+      if (two) { const setOn = two.setOn.bind(two); two.setOn = (v) => setOn(v && !out()); }
+    }
     const wingView = wing ? mountWingView(ctx.scene, view.root, wing, hub.rider ?? null) : null;
     // lane/city-c10 (city.presence 0 = nothing constructed): the party's figures and this page's place
     const together = cityPresenceOn() ? mountCityTogether(ctx.scene, view.root, { tier, player: host.player, groundY: (x, z) => hub.world.source.groundY(x, z) ?? 0, inRoom: () => !!rooms?.inside(), quiet: () => quiet && inPark(host.player.pos.x, host.player.pos.z), ride: () => rideUi.getSnapshot().ride }) : null;
@@ -360,6 +363,7 @@ export const CITY_EXTENSION: HubExtension = {
       walkToPoint: (x: number, z: number) => (window as unknown as { __VENICE__?: { walkToPoint(x: number, z: number): void } }).__VENICE__?.walkToPoint(x, z),
       state: () => ({ x: host.player.pos.x, z: host.player.pos.z, y: host.player.pos.y, district: cityDistrictAt(host.player.pos.x, host.player.pos.z)?.id ?? null, stream: view.stats(), sports: sports?.stats() ?? null, life: life?.stats() ?? null, edges: edges?.stats() ?? null, venice: hub.root.isEnabled(false), room: rooms?.inside() ?? null, cull: cull?.stats() ?? null, restore: rv?.stats() ?? null, two: two?.stats() ?? null, together: together?.stats() ?? null }),   // lane/city-c10: together   // lane/city-cull: and the cull's count; lane/city-c7: restore
       ground: (x: number, z: number) => hub.world.source.groundY(x, z),
+      plane: () => plane,   // lane/travel: the cost probe puts it over the dearest stop
     } : null;
     if (seam) (window as unknown as { __CITY__?: unknown }).__CITY__ = seam;
     return {

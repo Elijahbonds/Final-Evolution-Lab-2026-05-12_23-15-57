@@ -78,6 +78,6 @@ describe('solid buildings in the open places', () => {
   it('every open place asks for it, and the story and the royale do not (Chapter 1\'s chasm leans on the old air)', () => {
     const src = (f: string) => readFileSync(f, 'utf8');
     for (const m of ['VeniceHubMode', 'CoastZoneMode', 'SanctuaryMode']) expect(src(`lib/babylon/modes/${m}.ts`), m).toMatch(/solidAir: true/);
-    for (const f of ['lib/babylon/adventure/story/session.ts', 'lib/babylon/adventure/br/match.ts']) expect(src(f), f).not.toMatch(/solidAir/);
+    for (const f of ['lib/babylon/adventure/story/session.ts', 'lib/babylon/adventure/br/match.ts']) { expect(src(f), f).not.toMatch(/solidAir/); expect(src(f), f).not.toMatch(/\bflow:|travelFlowOn|setCarrier/); }
   });
 });
