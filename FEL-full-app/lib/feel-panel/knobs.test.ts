@@ -1304,6 +1304,17 @@ describe('the feel knob catalogue', () => {
     expect([k.min, k.max, k.step]).toEqual([0, 1, 1]); expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
   });
 
+  it('lane/fight-moves: the fight on the Adventure body is registered beside its constant', () => {
+    const k = FEEL_KNOB_BY_ID.get('combat.fightBodyV1')!; const [file, name] = k.source.split(' ');
+    expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]); expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    for (const id of ['combat.dodgeFormsV1', 'combat.strikeFormsV1', 'combat.stickStrikesV1']) {   // new feel: off until the owner has seen it
+      const d = FEEL_KNOB_BY_ID.get(id)!, [df, dn] = d.source.split(' ');
+      expect([d.def, d.min, d.max, d.step], id).toEqual([0, 0, 1, 1]); expect(readFileSync(df, 'utf8')).toContain(`export const ${dn} = ${d.def};`);
+    }
+    const f = FEEL_KNOB_BY_ID.get('combat.faceFoeV1')!, [ff, fn] = f.source.split(' ');   // new feel the coordinator put on, with a way off
+    expect([f.def, f.min, f.max, f.step]).toEqual([1, 0, 1, 1]); expect(readFileSync(ff, 'utf8')).toContain(`export const ${fn} = ${f.def};`);
+  });
+
   it('lane/field-perf: the field modes phone set and the particle cut, each beside its constant', () => {
     const set = FEEL_KNOB_BY_ID.get('perf.fieldPhoneSet')!, fx = FEEL_KNOB_BY_ID.get('perf.fieldPhoneFx')!, golf = FEEL_KNOB_BY_ID.get('perf.golfPhoneFx')!;
     expect([fx.def, golf.def]).toEqual([0, 0]);   // the cuts wait for the owner

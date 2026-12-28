@@ -793,3 +793,6 @@ _Sources: `git ls-remote`, `git rev-list --left-right --count`, `git merge-base 
 
 **lane/anim-wiring (2026-12-28), port 4002.** Every clip wired: `lib/babylon/anim/{clipRegistry,clipScope}.ts`, each mode's animation tree (`lib/babylon/anim/*Tree.ts`), `anim/authored/track.ts`,
 the result and move beats in the mode files, `scripts/probes/anim-wiring/**`. What is done and next: `docs/handoff/anim-wiring.md`.
+**lane/fight-moves (2026-12-28), port 4005.** Better attacks, dodges and rolls: `lib/babylon/adventure/combat/{strings,dash,defense,drive,stamina,fightLook,fightNotes,strikeForms}.ts`, `lib/babylon/adventure/body/fightBody.ts`,
+`lib/babylon/core/{EvadeMoves,DodgeRead}.ts`, `lib/babylon/combat/{arsenal,schools,bodyFight}.ts`, `lib/babylon/anim/authored/fightMoves.ts`, `scripts/probes/fight-moves/**`; marked lines only in
+`adventure/movement/{view,index}.ts`, `adventure/combat/index.ts` and `adventure/magic/index.ts`.

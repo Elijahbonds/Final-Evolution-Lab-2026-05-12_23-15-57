@@ -16,7 +16,8 @@
  */
 
 import { KARATE_ATTACKS } from '@/lib/babylon/core/FightCore';
-import { MOVES, type HordeMove, type MoveId, type MoveOpts, type StickDir, type StrikeBtn } from '@/lib/babylon/core/HordeDynamics';
+import { MOVES, STRING_MAX, TARGET, type HordeMove, type MoveId, type MoveOpts, type StickDir, type StringBook, type StrikeBtn } from '@/lib/babylon/core/HordeDynamics';
+import { feel } from '@/lib/feel-panel/feel';
 import { bookMoveset, validateMoveset, type CombatMove } from '@/lib/babylon/core/StrikeSystem';
 import type { RouteStrike } from '@/lib/babylon/core/FighterStyle';
 
@@ -97,6 +98,49 @@ export function validateAdventureMoves(): string[] {
 
 /** Total length of a swing, seconds. */
 export const swingSec = (m: AdventureMove): number => m.startupSec + m.activeSec + m.recoverySec;
+
+// ── lane/fight-moves (2026-12-28): THE STICK STRIKES ───────────────────────────────────────────────────────────────────────────────────────
+/** Knob `combat.stickStrikesV1`: 1 = the table below; 0 = the eight strikes on the book's third button stay out of reach, as before. */
+export const STICK_STRIKES_V1 = 0;
+export const stickStrikesOn = (): boolean => feel('combat.stickStrikesV1', STICK_STRIKES_V1) >= 0.5;
+/** The stick against the line to the target: toward it, away from it, to either side, or nowhere. */
+export type StickWay = 'f' | 'b' | 's' | 'n';
+/** Where in a fight a press is thrown: a string's first, second or last press, or at a foe that is up in the air. */
+export type StickPlace = 'open' | 'link' | 'end' | 'air';
+export interface StickStrike { place: StickPlace; button: StrikeInput; ways: readonly StickWay[]; move: MoveId }
+/**
+ * THE TABLE (coordinator, 2026-12-28: a stick direction plus light or heavy, no third button). One idea to learn: TOWARD goes straight, AWAY turns or
+ * rises, SIDEWAYS goes round. It takes no press that already meant something else: toward + light still opens with the jab (the stick is nearly always
+ * toward a foe), toward + heavy is the rush, away + heavy the special, and away or toward on a last press the sweep and the launcher.
+ * The help text (lane/open-fire) reads this table.
+ */
+export const STICK_STRIKES: readonly StickStrike[] = [
+  { place: 'open', button: 'light', ways: ['s'], move: 'roundhouse' },
+  { place: 'open', button: 'light', ways: ['b'], move: 'backSpin' },
+  { place: 'open', button: 'heavy', ways: ['s'], move: 'spinElbow' },
+  { place: 'link', button: 'light', ways: ['f'], move: 'kick' },
+  { place: 'link', button: 'light', ways: ['b'], move: 'uppercutLink' },
+  { place: 'end', button: 'light', ways: ['s'], move: 'whirl' },
+  { place: 'end', button: 'heavy', ways: ['s'], move: 'typhoon' },
+  { place: 'air', button: 'light', ways: ['f', 'b', 's'], move: 'airHook' },
+];
+/** [TUNE] What a stick strike on the light button costs: it hits for 13 where a light hits for 6, so it costs between a light (10) and a heavy (22). */
+export const STICK_MEDIUM_STAMINA = 16;
+export function stickWay(stick: { x: number; z: number } | null, lineYaw: number): StickWay {
+  if (!stick || Math.hypot(stick.x, stick.z) <= TARGET.stickDead) return 'n';
+  const d = Math.atan2(stick.x, stick.z) - lineYaw, off = Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+  return off < Math.PI / 4 ? 'f' : off > (3 * Math.PI) / 4 ? 'b' : 's';
+}
+/** The stick strike for a press, or null: the string book answers. `link` is which press of the string this is, from 1. */
+export function stickStrike(button: StrikeInput, way: StickWay, o: { link: number; air: boolean; airborne: boolean; afterDash: boolean }): MoveId | null {
+  if (way === 'n' || o.airborne || (o.afterDash && o.link === 1)) return null;
+  const place: StickPlace = o.air ? 'air' : o.link >= STRING_MAX ? 'end' : o.link === 1 ? 'open' : 'link';
+  return STICK_STRIKES.find((s) => s.place === place && s.button === button && s.ways.includes(way))?.move ?? null;
+}
+/** Throw it: the string goes on under the same button. */
+export function throwStick(book: Pick<StringBook, 'pressMove'>, id: MoveId, button: StrikeInput, now: number): AdventureMove {
+  return ADVENTURE_MOVES[book.pressMove(MOVES[id], BUTTON_OF[button], now).id as MoveId];
+}
 
 /** Resolve a press through an actor's string book. */
 export function pressString(book: { press(btn: StrikeBtn, dir: StickDir, now: number, opts?: MoveOpts): HordeMove },
