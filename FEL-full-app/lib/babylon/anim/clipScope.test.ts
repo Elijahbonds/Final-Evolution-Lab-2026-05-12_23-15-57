@@ -22,6 +22,7 @@ import { MOCAP_STYLE_CLIPS } from './authored/mocapStyles';
 import { LoadAssetContainerAsync } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import { DANCE_CLIP_IDS } from './danceClips';
+import { DODGE_FORM_CLIPS, FIGHT_MOVE_CLIPS } from './authored/fightMoves';
 import { MODES, ENABLED_BABYLON_MODES } from '../modes/registry';
 import { MODE_CLIP_SCOPES, OPT_IN_SUITES, requestAllowed, scopeAllows, scopeForMode, suiteOfClip, animReadout, ledgerFor } from './clipScope';
 import { CharacterAnimator } from './CharacterAnimator';
@@ -245,7 +246,7 @@ describe('ANIM-WIRING: every clip name resolves on every body', () => {
     const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [path.join(d, e.name)] : []));
     for (const d of ['lib/babylon', 'lib/adventure', 'components', 'app']) for (const f of walk(path.join(ROOT, d))) for (const m of stripComments(fs.readFileSync(f, 'utf8')).matchAll(/([A-Za-z_$.?!\])]*(?:[aA]nim|[aA]nimator|[tT]ree|Body|own)[!?]?)\.(?:play|beat|loop|hold)\(\s*'([a-z0-9_]+)'/g)) if (!KNOWN.has(m[2])) lost.push(`${m[2]} in ${path.relative(ROOT, f)}`);
     // …nor through a variable: the courts' shooters in Venice and the city asked for `shooterClip = 'catch_pass'`, which nobody made
-    const real = new Set([...KNOWN, ...DANCE_CLIP_IDS, ...MOCAP_OPPONENT_CLIPS.flatMap((m) => [m.name, m.replaces]), ...MOCAP_STYLE_CLIPS.map((m) => m.name)]);
+    const real = new Set([...KNOWN, ...DANCE_CLIP_IDS, ...MOCAP_OPPONENT_CLIPS.flatMap((m) => [m.name, m.replaces]), ...MOCAP_STYLE_CLIPS.map((m) => m.name), ...Object.keys(FIGHT_MOVE_CLIPS), ...Object.keys(DODGE_FORM_CLIPS)]);   // (the Adventure builds its own dodge and cast clips onto the player: body/fightBody.ts)
     // (the drawn crowd bakes its own clips; the possession machine's labels and the owner's whole captured dunks are not asked of the registry)
     const OWN_CLIPS = /visual\/crowd\/|core\/PlayerStateMachine\.ts$|core\/WholeDunk\.ts$/;
     for (const d of ['lib/babylon', 'lib/adventure', 'components', 'app']) for (const f of walk(path.join(ROOT, d))) {
