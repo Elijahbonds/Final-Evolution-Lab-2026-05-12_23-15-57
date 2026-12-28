@@ -15,8 +15,8 @@
  * mapper as the FelInput the bus makes of it: J = A, K = B, L = X, I = Y, Q = L1, E = R1, SHIFT = R1 (tagged 'key'),
  * F = L1 (tagged 'key'), R = R3, V = L3, SPACE = the R trigger's space marker, and the arrows double as the stick
  * (their d-pad copies, tagged 'key', are ignored here). The plan's keyboard column is honoured where the bus allows it:
- * SPACE jumps, SHIFT dashes, F casts, R is slow-time; and 1–4 are the d-pad (AdventureMode adds those four keys, which
- * no mode had bound). Where the bus has the key bound already, the bus wins: light / heavy are L / I (the plan asked for
+ * SPACE jumps, SHIFT dashes, F casts, R is slow-time; and 1–4 are the d-pad, Z / X the right stick (host/keys adds those
+ * keys, which no mode had bound). Where the bus has the key bound already, the bus wins: light / heavy are L / I (the plan asked for
  * J / K, which the bus sends as A / B = jump / dash), lock is E and guard Q (the plan had them the other way).
  */
 
@@ -66,7 +66,7 @@ export const DEFAULT_BINDINGS: Readonly<Bindings> = Object.freeze({
 
 /** A trigger counts as pressed past this. [TUNE] */
 export const TRIGGER_ON = 0.5;
-/** The keyboard keys AdventureMode turns into d-pad presses (none of them is in the shared bus map). */
+/** The keyboard keys host/keys turns into d-pad presses (none of them is in the shared bus map). */
 export const DIGIT_DPAD: Readonly<Record<string, 'up' | 'down' | 'left' | 'right'>> = Object.freeze({ '1': 'up', '2': 'down', '3': 'left', '4': 'right' });
 
 export interface FillContext {
@@ -194,6 +194,7 @@ export function createInputMapper(o: { bindings?: Partial<Bindings> | null } = {
       out.dashHeld = isHeld('dash');
       out.attackLight = pressed.has('light');
       out.attackHeavy = pressed.has('heavy');
+      out.attackHeavyHeld = isHeld('heavy');   // lane/open-fire: the ultimate's hold
       out.lock = pressed.has('lock');
       out.magic = pressed.has('cast');
       out.magicHeld = isHeld('cast');
@@ -279,18 +280,4 @@ export function storeBindings(b: Partial<Bindings>, store: BindingStorage | null
   try { store.setItem(BINDINGS_KEY, JSON.stringify(b)); return true; } catch { return false; }
 }
 
-/** The controls screen's rows for the shipped map (what pad, keyboard and touch press for each action). */
-export const CONTROLS_SHEET: readonly { action: string; pad: string; keys: string; touch: string }[] = [
-  { action: 'RUN / STEER / LEAN', pad: 'L STICK', keys: 'WASD · ARROWS', touch: 'STICK' },
-  { action: 'JUMP · HOMING DASH (AIR) · HOP / SWITCH (RAIL) · CLIMB (FLIGHT)', pad: 'A', keys: 'SPACE · J', touch: 'JUMP' },
-  { action: 'DASH · HOLD SPRINT · DODGE (LOCKED) · DOUBLE-TAP HOMING DASH · BURST / HOLD CRUISE (FLIGHT)', pad: 'B', keys: 'SHIFT · K', touch: 'DASH' },
-  { action: 'LIGHT / HEAVY · TRICK (RAIL)', pad: 'X / Y', keys: 'L / I', touch: 'LIGHT / HEAVY' },
-  { action: 'LOCK ON / OFF · FLICK R STICK TO SWITCH', pad: 'R1', keys: 'E', touch: 'RADIAL · LOCK' },
-  { action: 'GUARD · PARRY ON THE PRESS · DESCEND (FLIGHT)', pad: 'L1', keys: 'Q', touch: 'RADIAL · GUARD' },
-  { action: 'CAST · HOLD + D-PAD PICKS A SLOT', pad: 'R2', keys: 'F', touch: 'RADIAL · CAST' },
-  { action: 'SLOW-TIME (HELD)', pad: 'L2 · R3', keys: 'R', touch: 'RADIAL · SLOW' },
-  { action: 'PARTNER COMMAND', pad: 'D-PAD ▲', keys: '1', touch: 'RADIAL · PARTNER' },
-  { action: 'FUSE / UNFUSE (METER FULL) · ELSE MOUNT / DISMOUNT', pad: 'D-PAD ▼', keys: '2', touch: 'RADIAL · FUSE' },
-  { action: 'SPELL SLOT ◀ ▶', pad: 'D-PAD ◀ ▶', keys: '3 / 4', touch: 'D-PAD ◀ ▶' },
-  { action: 'CAMERA', pad: 'R STICK', keys: '—', touch: 'R STICK' },
-];
+// The controls screen's rows: host/moveSheet (lane/open-fire), one device at a time, proven by the scripted player.

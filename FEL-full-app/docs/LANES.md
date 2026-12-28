@@ -786,3 +786,8 @@ _Sources: `git ls-remote`, `git rev-list --left-right --count`, `git merge-base 
 `~/Claude/inbox/PASTE-NOW-*.txt` (headers, SCOPE, OUT OF SCOPE, queue lines), `~/Claude/inbox/NO-REPASTE.lock`;
 `~/Claude/outbox/WEBAPP-LIVE-3a0f4edf.txt`; session notes `project_fel_economy_sessions_harden`,
 `project_fel_hoops_motion_pass`, `project_fel_book_shop_lane`; `~/Claude/outbox/creator-platform-status.md`._
+
+**2026-12-28 · lane/open-fire** (worktree `/home/user/wt/open-fire`, port 4003): every move can be triggered everywhere in the open world.
+Owns `adventure/host/**`, `modes/AdventureMode.ts`, `app/play/adventure/**`, `app/play/adventure-br/**`, `components/adventure/**` and the
+casting rules in `adventure/magic/cast.ts`; short marked lines (`lane/open-fire`) in combat, movement, partner, story input, the battle
+royale's mode and the coast's mode.

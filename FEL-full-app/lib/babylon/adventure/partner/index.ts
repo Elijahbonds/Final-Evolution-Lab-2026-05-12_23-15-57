@@ -93,6 +93,10 @@ export interface PartnerSystem extends AdventureSystem {
   targetId(): ActorId | null;
   /** Why the last fuse press did nothing (null when it fused, or no press yet). */
   lastFuseRefusal(): FuseRefusal | null;
+  /** lane/open-fire: how many fuse presses were refused so far. */
+  fuseRefusals(): number;
+  /** lane/open-fire: could a full meter fuse at all (the story opened it, the bond reaches a tier)? */
+  fuseOpen(): boolean;
   revive(): PartnerRevive;
   /** A4 passes this to A1 (createMovementSystem's mountCanFly): may this mount fly with a rider? */
   mountCanFly(mountId: ActorId): boolean;
@@ -122,6 +126,7 @@ export function createPartnerSystem(opts: PartnerSystemOptions): PartnerSystem {
   let playerBledOut = false, partnerBledOut = false;
   let command: PartnerCommand = opts.command ?? 'follow';
   let refusal: FuseRefusal | null = null;
+  let refused = 0;
   let bus: AdventureBus | null = null;
   let unsubs: (() => void)[] = [];
   let world: AdventureWorld | null = null;
@@ -246,6 +251,7 @@ export function createPartnerSystem(opts: PartnerSystemOptions): PartnerSystem {
           refusal = null;
         } else {
           refusal = fuseRefusal(player, partner, def.bond, fusionOpen());
+          if (refusal !== null) refused++;
           if (refusal === null && beginFusion(player, partner, def.bond, def.element, flightOpen()) !== null) {
             def.bond = Math.min(BOND_MAX, def.bond + BOND_PER_FUSION);
             inp.fuse = false;
@@ -304,6 +310,8 @@ export function createPartnerSystem(opts: PartnerSystemOptions): PartnerSystem {
     brainMode: () => brain.mode,
     targetId: () => brain.targetId,
     lastFuseRefusal: () => refusal,
+    fuseRefusals: () => refused,
+    fuseOpen: () => fusionOpen() && fusionTierFor(def.bond) >= 1,
     revive: () => ({
       playerDowned: playerDown.downed, partnerDowned: partnerDown.downed,
       channel01: Math.max(playerDown.channelSec, partnerDown.channelSec) / REVIVE_CHANNEL_SEC,

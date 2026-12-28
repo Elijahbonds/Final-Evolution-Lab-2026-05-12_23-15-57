@@ -56,6 +56,8 @@ export interface MovementSystemOptions {
   mountCanFly?: boolean | ((mountId: ActorId) => boolean);
   /** A mount's carry and pace (riding.mountSpecFromPartner). Without it: defaultMountSpec(mountCanFly). */
   mountSpecOf?: (mountId: ActorId) => MountSpec | null;
+  /** lane/open-fire: could a full meter fuse at all (the story opened it, the bond reaches a tier)? False: the one FUSE / RIDE button rides. Absent = true. */
+  fuseOpen?: () => boolean;
   params?: { [K in keyof MovementParams]?: Partial<MovementParams[K]> };
   flight?: Partial<FlightParams>;
   flightExtra?: Partial<FlightExtra>;
@@ -370,7 +372,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       const m = env.world.actors.get(a.partnerId);
       const mSpec = m ? specOf(m.id) : null;
       const taken = m ? riderOf.get(m.id)?.id ?? null : null;
-      if (m && mountReason(a, m, mSpec, params.ride.mountReach, taken) === 'ok') {
+      if (m && mountReason(a, m, mSpec, params.ride.mountReach, taken, opts.fuseOpen?.() ?? true) === 'ok') {
         mount(a, b, m, env);
         riderOf.set(m.id, a);
         glueRider(a, m, mSpec!.seatHeight);

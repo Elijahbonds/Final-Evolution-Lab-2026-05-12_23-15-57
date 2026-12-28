@@ -3,8 +3,7 @@
 // /dev/adventure — the Adventure's test yard on the real ModeHarness (ADVENTURE PLAN A4). Mounts MODES.adventure the way
 // /dev/mode/[key] mounts any registered mode (one harness per canvas, deferred past StrictMode's phantom mount), and
 // draws only what the owner allows during play: the HUD. Before START and on a pause it shows the controls screen —
-// the same button map every mode's start screen reads (lib/creator/cardSlot buttonMap) plus the keyboard and touch
-// columns of the Adventure's mapper (adventure/host/inputMap CONTROLS_SHEET). On a touch screen the app's touch rig
+// the Adventure's move list for the device in hand (adventure/host/moveSheet). On a touch screen the app's touch rig
 // (TouchOverlay: stick, d-pad, JUMP / DASH / LIGHT / HEAVY) and the Adventure's radial (lock, cast, fuse·ride, slow,
 // guard, partner) appear while playing.
 
@@ -12,8 +11,8 @@ import { useEffect, useRef, useState } from 'react';
 import { runMode, InputBus, type ModePhase, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
-import { buttonMap } from '@/lib/creator/cardSlot';
-import { CONTROLS_SHEET } from '@/lib/babylon/adventure/host/inputMap';
+import { MoveList } from '@/components/adventure/MoveList';   // lane/open-fire
+import { MoveNote } from '@/components/adventure/MoveNote';   // lane/open-fire
 import { AdventureRadial } from './radial';
 
 const MODE_KEY = 'adventure';
@@ -62,6 +61,7 @@ export function AdventureStage() {
     <div className="relative h-screen w-screen overflow-hidden bg-black font-mono text-xs text-white">
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none outline-none" />
       {playing && <Hud hud={hud} />}
+      {playing && <MoveNote text={hud.note} />}
       {(phase === 'ready' || phase === 'loading') && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-fel-backdrop-70 p-4">
           <p className="text-[10px] tracking-[0.3em] text-fel-white-50">DEV · THE ADVENTURE · TEST YARD [PLACEHOLDER]</p>
@@ -92,27 +92,9 @@ export function AdventureStage() {
   );
 }
 
-/** The controls screen: the start screen's button map for this mode, then the keyboard and touch columns. */
+/** The controls screen: every move and the buttons for it on this device (lane/open-fire: components/adventure/MoveList). */
 function Controls() {
-  const rows = buttonMap(MODE_KEY);
-  return (
-    <div className="max-h-[70vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-fel-wire-10 bg-fel-backdrop-60 p-3" data-testid="adventure-controls">
-      <p className="mb-2 text-[9px] font-black tracking-[0.3em] text-white/45">BUTTONS</p>
-      <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
-        {rows.map((r) => (
-          <p key={r.input + r.action} className="flex justify-between gap-2"><span className="text-fel-white-50">{r.input}</span><span className="font-bold">{r.action}</span></p>
-        ))}
-      </div>
-      <table className="w-full text-left text-[10px]">
-        <thead className="text-white/40"><tr><th className="pr-2">ACTION</th><th className="pr-2">PAD</th><th className="pr-2">KEYS</th><th>TOUCH</th></tr></thead>
-        <tbody>
-          {CONTROLS_SHEET.map((r) => (
-            <tr key={r.action} className="border-t border-fel-wire-5"><td className="py-0.5 pr-2">{r.action}</td><td className="pr-2 text-fel-white-70">{r.pad}</td><td className="pr-2 text-fel-white-70">{r.keys}</td><td className="text-fel-white-70">{r.touch}</td></tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+  return <div className="flex w-full justify-center" data-testid="adventure-controls"><MoveList /></div>;
 }
 
 const bar = (v: number, max: number) => `${Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100))}%`;

@@ -164,6 +164,7 @@ export class AdventureHost {
     this.movement = createMovementSystem({
       mountCanFly: (id) => !!partner && partner.mountCanFly(id),
       mountSpecOf: (id) => (partner && id === partnerId ? (o.mountSpecOf ? o.mountSpecOf(partner.def()) : mountSpecFromPartner(partner.def())) : null),
+      fuseOpen: () => !partner || partner.fuseOpen(),   // lane/open-fire
       localId: this.playerId,
       seed: seed ^ 0xa1,
       ...(o.rideTopOf ? { rideTopOf: o.rideTopOf } : {}),   // lane/city-c9

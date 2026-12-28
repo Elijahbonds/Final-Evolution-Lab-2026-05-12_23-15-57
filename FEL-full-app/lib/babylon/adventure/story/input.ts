@@ -11,14 +11,25 @@ import { KEY_SPACE_DOWN } from '@/lib/babylon/core/StartWake';
 import type { InputMapper } from '../host/inputMap';
 import type { ChapterRunner } from './chapter';
 
-export interface StoryInputState { wasBlocking: boolean; spaceDown: boolean }
+/** `stick*`: where the sticks are now. A pad or a held key sends a stick only when it moves, so the mapper must be told after a reset (lane/open-fire). */
+export interface StoryInputState { wasBlocking: boolean; spaceDown: boolean; stickL: { x: number; y: number }; stickR: { x: number; y: number } }
 
-export const storyInputState = (): StoryInputState => ({ wasBlocking: false, spaceDown: false });
+export const storyInputState = (): StoryInputState => ({ wasBlocking: false, spaceDown: false, stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 } });
+
+/** A scene started or ended: no held BUTTON survives it; a stick still held when play resumes goes on steering. */
+function turn(blocking: boolean, mapper: InputMapper, st: StoryInputState): void {
+  st.wasBlocking = blocking;
+  mapper.reset();
+  if (blocking) return;
+  mapper.onInput({ t: 'stick', side: 'L', x: st.stickL.x, y: st.stickL.y });
+  mapper.onInput({ t: 'stick', side: 'R', x: st.stickR.x, y: st.stickR.y });
+}
 
 /** Route one FelInput. Returns 'scene' when the scene took it, 'play' when the mapper did. */
 export function routeStoryInput(e: FelInput, runner: ChapterRunner, mapper: InputMapper, st: StoryInputState): 'scene' | 'play' {
   const blocking = runner.blocking;
-  if (blocking !== st.wasBlocking) { st.wasBlocking = blocking; mapper.reset(); }
+  if (blocking !== st.wasBlocking) turn(blocking, mapper, st);
+  if (e.t === 'stick') { const s = e.side === 'L' ? st.stickL : st.stickR; s.x = e.x; s.y = e.y; }
   if (!blocking) { mapper.onInput(e); return 'play'; }
   switch (e.t) {
     case 'button':
@@ -42,5 +53,5 @@ export function routeStoryInput(e: FelInput, runner: ChapterRunner, mapper: Inpu
 /** Call once per frame: a scene that started or ended since the last input lets go of whatever the mapper held. */
 export function settleStoryInput(runner: ChapterRunner, mapper: InputMapper, st: StoryInputState): void {
   const blocking = runner.blocking;
-  if (blocking !== st.wasBlocking) { st.wasBlocking = blocking; mapper.reset(); st.spaceDown = false; }
+  if (blocking !== st.wasBlocking) { turn(blocking, mapper, st); st.spaceDown = false; }
 }

@@ -70,6 +70,8 @@ export interface StorySfxSource {
   actor(id: ActorId): AdventureActor | undefined;
   /** Seconds a combat verb holds the player (CombatSystem.moveLockOf): rising from 0 is a swing. */
   swingLock(): number;
+  /** lane/open-fire: seconds into the strike being swung, -1 when none. A swing with nobody near has no lunge, so no hold: it was silent. */
+  swingAt?(): number;
 }
 
 /** A runner event, as much as the soundscape reads (story/chapter.ts RunnerEvent). */
@@ -90,6 +92,7 @@ export class StorySfx {
   private gustWait: number;
   private lastVy = 0;
   private lastSwing = 0;
+  private lastSwingAt = -1;
   private yaw = 0;
   private t = 0;
   private readonly later: Later[] = [];
@@ -230,9 +233,10 @@ export class StorySfx {
       } else this.grindAcc = 0;
       this.lastVy = me.vel.y;
       // a swing: the combat verb's hold rising from nothing
-      const lock = this.src.swingLock();
-      if (lock > 0 && !(this.lastSwing > 0)) this.cue('whoosh', 0.2, 1.3 + this.rand() * 0.15, 'swing');
-      this.lastSwing = lock;
+      const lock = this.src.swingLock(), at = this.src.swingAt?.() ?? -1;
+      const started = at >= 0 && (this.lastSwingAt < 0 || at < this.lastSwingAt - 0.1);   // a new strike, or the next one of a string
+      if (started || (lock > 0 && !(this.lastSwing > 0))) this.cue('whoosh', 0.2, 1.3 + this.rand() * 0.15, 'swing');
+      this.lastSwing = lock; this.lastSwingAt = at;
       // the partner's steps, quieter and quicker
       const q = this.src.partnerId ? this.src.actor(this.src.partnerId) : undefined;
       if (q && q.grounded && q.state === 'ground') {
