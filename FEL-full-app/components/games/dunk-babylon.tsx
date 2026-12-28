@@ -20,7 +20,7 @@ import { MODES } from '@/lib/babylon/modes/dunkRegistry';
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
 import { PadChips } from '@/lib/babylon/ui/PadChips';
 import { inGameKitFor } from '@/lib/ui/inGameKit';
-import { HostLobby } from '@/components/controller-link/host-lobby';
+import { HostLobby, PauseLobbyLine } from '@/components/controller-link/host-lobby';
 import { familyFor, withButtons, type PadFamily } from '@/lib/input/padLabels';
 import { controllerConfigFor } from '@/lib/controller-link/schemas/registry';
 import { toInputBus } from '@/lib/controller-link/modeBridge';
@@ -35,7 +35,7 @@ import { LINE_SLOT_CSS, useBelowFold } from './hoops-bottom-stack';   // hoops-p
 import { useHintDevice } from './use-hoops-hint';   // hoops-p08
 import { touchHint, hintForDevice } from '@/lib/babylon/ui/hudHints';   // hoops-p08
 import { DunkPreloadCard } from './dunk-preload-card';   // RUNUP-STALL-3
-import { HUD_PLATE, HUD_TEXT_ALPHA, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudTopBar, LINE_CLAMP_STYLE, ScoreValue, Scorebug, hudColor, hudType, type HudTone } from './tv-hud';
+import { HUD_PLATE, HudBanner, HudChip, HudFrame, HudMeter, HudPlate, HudText, HudScore, HudTopBar, LINE_CLAMP_STYLE, hudColor, hudType, type HudTone } from './tv-hud';
 import { JudgeCards } from './judge-cards';
 import { InSlot, useUprightZones } from './hud-zones';   // look-screens A2 (ui.hudZonesUpright): the upright phone's HUD zones
 import type { HudPoster } from '@/lib/babylon/core/ModeHarness';
@@ -389,11 +389,8 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
       <HudTopBar gap flow={zones}>
         <div className="flex min-w-0 flex-col items-start gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Scorebug>
-              <ScoreValue value={hnode(hud.score, 0)} size="stat" />
-              <HudText size="label" alpha={HUD_TEXT_ALPHA.faint}>vs</HudText>
-              <ScoreValue value={hnode(hud.rivalScore, 0)} size="stat" />
-            </Scorebug>
+            {/* one score arrangement (owner 2026-12-26): was "0 vs 0" with a 12 px "vs"; now the kit's cell, as the 1v1 and 3v3 */}
+            <HudScore you={hnode(hud.score, 0)} them={hnode(hud.rivalScore, 0)} />
             {hud.round != null && (
               <HudChip tone="you" size="body">{/^\d/.test(String(hud.round)) ? 'RD ' : ''}{hnode(hud.round)}</HudChip>
             )}
@@ -628,6 +625,7 @@ export default function DunkBabylon({ onEnd, onCard, cardSlot, continuous = fals
         detail={phase === 'error' ? (loadError ?? undefined) : (countdown ?? undefined)}
         onStart={tapStart}
         onRetry={retryBoot}
+        pauseExtra={kitPause && controllerConfig && bus ? <PauseLobbyLine bus={bus} /> : undefined}
       />
 
       {/* CONTROLLER-UNIVERSAL-MULTI: phones join as pads (lazy — no room until the badge is tapped), TV MODE lives in its

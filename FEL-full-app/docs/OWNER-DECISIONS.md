@@ -3557,6 +3557,30 @@ courts".
   The tool will not export without a consent note. An exported clip lands switched off until the owner picks it.
 - Not decided: the two-camera version, and any heavier model or outside service. Nothing was added for this build.
 
+## In-game screens card (2026-12-26)
+
+The four answers, and what was built from each (lane: quality plan phase 3, `docs/QUALITY-PLAN.md` §7.3).
+
+- New pause menu and countdown for the four basketball modes: **"Yes, on for the four"**. `ui.inGameKit` 0 → 1 for Ones,
+  Threes, Downtown and Flight Night (`lib/ui/inGameKit.ts`). 0 still draws the old screens exactly. Before the flip
+  Restart and Quit were tapped in real play: Restart rebuilds the game with one canvas, one live graphics context and one
+  audio context (none left over); Quit goes to `/play`. The card named a side effect, the "USB controller?" line hiding
+  while paused in Flight Night and Downtown: that line is now drawn INSIDE the pause sheet (same words), so nothing is
+  hidden. The phone-link QR panel is still folded while paused; it is on the start card.
+- The score laid out three ways: **"Yes, one layout, switch it on"**. One two-sided score cell (`HudScore`): yours, a
+  faint dash, theirs, 18 px, at the bar's left end; the clock or target at the right end. Ships on, no switch. The visible
+  change is Flight Night ("0 vs 0" with a small "vs" became "0 – 0"). Downtown keeps its large centred score, as the card's
+  recommendation said: it is a solo score.
+- Faint red and purple over bright sand: **"Yes, lighten both"**. Text only: the last-seconds red #FF3366 → #FF93AE and
+  the purple power tone #A855F7 → #CEA0FB (tokens `crimsonRead`, `violetRead`). Fills, glows and meters keep the old
+  colours. Both now read 4.6:1 over bright sand (were 2.7 and 2.4). A look change: the red text reads pinker.
+- Small tap targets: **"Yes, all four to 44 px"**. The tap area grew, the drawn size did not ("Play with your body",
+  Downtown's shot picker). Correction to the finding: the capture dots and the body-play corner button already had an
+  invisible 45 to 46 px tap area; the first measurement read the drawn box only. All four are now held by a test.
+- Added 2026-12-28 (coordinator, from the courts lane; a look change, flagged for you): the Rec Gym floor is brighter than Venice
+  sand, and HUD text on the glass plate fell under 4.5:1 over it. The plate went from 66 % to 78 % opaque (the least at which
+  every text colour passes there). Every HUD plate in every mode is slightly darker; the court still shows through.
+
 ## Merging, shipping and the privacy cards (2026-12-27)
 
 - Owner: "Continue till usage limits hit. Have other agents assists in parallel lanes… look at the other lanes too, I
