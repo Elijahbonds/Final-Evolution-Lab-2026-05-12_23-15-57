@@ -22,6 +22,11 @@ import { DODGE } from './tuning';
 export const FIGHT_BODY_V1 = 1;
 export const fightBodyOn = (): boolean => feel('combat.fightBodyV1', FIGHT_BODY_V1) >= 0.5;
 
+/** Knob `combat.lockFeetV1`: 1 = with a hard lock the legs run the way the body goes while the trunk stays on the foe, hands up; 0 = the
+ *  forward run plays whichever way the locked body slides, as before. New look: waits for the owner. */
+export const LOCK_FEET_V1 = 0;
+export const lockFeetOn = (): boolean => feel('combat.lockFeetV1', LOCK_FEET_V1) >= 0.5;
+
 /** A strike clip as measured on the hero: its length, the moment of contact, the part that hits, how far out it is then (m from the body's
  *  middle), and whether the move needs the legs (a kick is never thrown by the top half alone). */
 export interface StrikeRead { clipSec: number; contactSec: number; limb: 'LeftHand' | 'RightHand' | 'LeftFoot' | 'RightFoot' | 'RightForeArm'; reachM: number; legs: boolean }
@@ -89,8 +94,10 @@ export const TAIL_SEC = 0.4;
 export const PARRY_SEC = 0.34, GUARD_HIT_SEC = 0.24;
 /** A stagger this long is the reel (guard broken, parried); a shorter one is the flinch. */
 export const REEL_SEC = 0.6;
-/** How far a running body turns to its target (rad): the legs still have to look like they run where it goes. */
-export const RUN_TURN_MAX = 0.9;
+/** How far the trunk twists over running legs to its target (rad): the legs keep running where the body goes. */
+export const TWIST_MAX = 1.15;
+/** Locked footwork: past the first the legs run backwards instead of turning further, under the second they turn round again (rad). */
+export const BACK_PEDAL_RAD = 1.95, FRONT_RUN_RAD = 1.5, LEGS_TURN_MAX = 1.3;
 /** A roll whose way is within this of straight back is the backstep (rad from the front). */
 export const BACK_RAD = 2.36;
 
@@ -108,6 +115,8 @@ export interface FightPose {
   upper: boolean;
   /** The body's extra turn about the vertical (rad), or null to leave it. */
   yaw: number | null;
+  /** Upper only: how far the trunk turns over the hips (rad), and whether the legs run backwards (-1). */
+  twist: number; gait: 1 | -1;
 }
 
 const wrap = (x: number): number => Math.atan2(Math.sin(x), Math.cos(x));
@@ -128,11 +137,29 @@ export class FightLook {
   private prevStun = 0; private stunLen = 0; private prevCounter = 0; private prevStam = 0;
   private prevMove: unknown = null; private prevMoveT = 0; private prevRoll = 0; private prevDash = 0; private prevCasts = 0; private wasCasting = false; private wasHolding = false;
   private parryT = 0; private guardHitT = 0; private loopT = 0; private tailT = 0; private hitT = 0;
-  private turn = 0; private prevFacing = 0;
-  private readonly out: FightPose = { kind: 'stance', clip: '', loop: false, fadeSec: 0.1, speedRatio: 1, atSec: 0, clipSec: 1, seq: 0, upper: false, yaw: null };
+  private turn = 0; private prevFacing = 0; private legs = 0; private gait: 1 | -1 = 1;
+  private readonly out: FightPose = { kind: 'stance', clip: '', loop: false, fadeSec: 0.1, speedRatio: 1, atSec: 0, clipSec: 1, seq: 0, upper: false, yaw: null, twist: 0, gait: 1 };
 
   /** The fight clip for this frame, or null: the movement's own clip stands. `target` is what the swing or the lock is on. */
-  step(a: AdventureActor, fs: FightState, cast: CastRead | null, target: { x: number; z: number } | null, speedMps: number, dt: number): FightPose | null {
+  /** One frame. A pose for the top half gets its trunk turned to the target here, and (knob) legs that run the way the body goes. */
+  step(a: AdventureActor, fs: FightState, cast: CastRead | null, target: { x: number; z: number } | null, speedMps: number, dt: number, charging = false): FightPose | null {
+    const o = this.choose(a, fs, cast, target, speedMps, dt, charging);
+    if (!o) { this.legs = 0; this.gait = 1; return null; }
+    o.twist = 0; o.gait = 1;
+    if (!o.upper) { this.legs = 0; this.gait = 1; return o; }
+    const want = o.yaw ?? 0;
+    if (lockFeetOn() && a.lock?.hard && a.state === 'ground' && speedMps > GUARD_WALK_MPS) {
+      const way = wrap(Math.atan2(a.vel.x, a.vel.z) - a.facingYaw);
+      if (Math.abs(way) > BACK_PEDAL_RAD) this.gait = -1; else if (Math.abs(way) < FRONT_RUN_RAD) this.gait = 1;
+      const legs = Math.max(-LEGS_TURN_MAX, Math.min(LEGS_TURN_MAX, this.gait > 0 ? way : wrap(way + Math.PI)));
+      this.legs += (legs - this.legs) * (1 - Math.exp(-14 * Math.max(0, dt)));
+      o.gait = this.gait;
+    } else this.legs *= Math.exp(-14 * Math.max(0, dt));
+    o.yaw = this.legs; o.twist = Math.max(-TWIST_MAX, Math.min(TWIST_MAX, wrap(want - this.legs)));
+    return o;
+  }
+
+  private choose(a: AdventureActor, fs: FightState, cast: CastRead | null, target: { x: number; z: number } | null, speedMps: number, dt: number, charging: boolean): FightPose | null {
     const o = this.out, st = a.state;
     const stunUp = a.stunSec > this.prevStun + 0.02;
     if (stunUp) { this.stunLen = a.stunSec; this.hitT = 0; }
@@ -195,12 +222,12 @@ export class FightLook {
       const upper = running && !r?.legs;
       const spin = m.spinDeg ? (m.spinDeg * Math.PI / 180) * smooth(fs.moveT / (m.spinSec ?? 0.45)) : 0;
       this.tailT = TAIL_SEC;
-      return this.set('strike', m.clip, false, 0.04, p.rate, p.atSec, r?.clipSec ?? 0.6, upper, yawTo(upper ? RUN_TURN_MAX : Math.PI) + spin);
+      return this.set('strike', m.clip, false, 0.04, charging ? 0.01 : p.rate, p.atSec, r?.clipSec ?? 0.6, upper, yawTo(upper ? TWIST_MAX : Math.PI) + spin);
     }
     if (casting || released || holding || letGo) {
       if (holding) {
         if (o.kind !== 'lift') { this.seq++; this.loopT = 0; }
-        return this.set('lift', HOLD_CLIP, true, 0.1, 1, this.loopT % 1, 1, running, yawTo(running ? RUN_TURN_MAX : Math.PI));
+        return this.set('lift', HOLD_CLIP, true, 0.1, 1, this.loopT % 1, 1, running, yawTo(running ? TWIST_MAX : Math.PI));
       }
       const p = casting ? SPELL_POSE[casting.shape] : letGo ? SPELL_POSE.grab : null;
       if (p) {
@@ -208,7 +235,7 @@ export class FightLook {
         const sec = casting ? Math.max(0.05, casting.castSec) : 0.1, wind = Math.min(WIND_MAX, p.releaseSec / sec);
         const at = casting ? Math.max(0, p.releaseSec - wind * Math.max(0, sec - (cast?.castT ?? 0))) : p.releaseSec;
         this.tailT = TAIL_SEC;
-        return this.set('cast', p.clip, false, 0.05, casting ? wind : 1, at, p.clipSec, running, yawTo(running ? RUN_TURN_MAX : Math.PI));
+        return this.set('cast', p.clip, false, 0.05, casting ? wind : 1, at, p.clipSec, running, yawTo(running ? TWIST_MAX : Math.PI));
       }
     }
     if (this.parryT > 0) {
@@ -229,6 +256,10 @@ export class FightLook {
       const rate = o.kind === 'strike' ? Math.max(1, o.speedRatio) : 1, at = o.atSec + rate * dt;
       const slow = o.kind === 'roll' || o.kind === 'backstep' ? Infinity : GUARD_WALK_MPS;   // a dodge's own way carries on under its last steps
       if (!running && speedMps < slow && at < o.clipSec) return this.set(o.kind, o.clip, false, o.fadeSec, o.kind === 'strike' ? o.speedRatio : 1, at, o.clipSec, o.upper, o.yaw === null ? null : wrap(o.yaw) * Math.exp(-12 * dt));
+    }
+    if (a.lock?.hard && st === 'ground' && speedMps > GUARD_WALK_MPS && lockFeetOn()) {
+      if (o.kind !== 'stance' || !o.clip) { this.seq++; this.loopT = 0; }
+      return this.set('stance', 'karate_idle_stance', true, 0.2, 1, this.loopT % 1, 1, true, 0);
     }
     if (a.lock?.hard && st === 'ground' && speedMps < 0.5) {
       if (o.kind !== 'stance' || !o.clip) { this.seq++; this.loopT = 0; }

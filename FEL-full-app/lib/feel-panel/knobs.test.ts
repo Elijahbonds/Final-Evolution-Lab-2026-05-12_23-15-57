@@ -1304,8 +1304,10 @@ describe('the feel knob catalogue', () => {
   it('lane/fight-moves: the fight on the Adventure body is registered beside its constant', () => {
     const k = FEEL_KNOB_BY_ID.get('combat.fightBodyV1')!; const [file, name] = k.source.split(' ');
     expect([k.def, k.min, k.max, k.step]).toEqual([1, 0, 1, 1]); expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
-    const d = FEEL_KNOB_BY_ID.get('combat.dodgeFormsV1')!, [df, dn] = d.source.split(' ');   // new feel: off until the owner has seen it
-    expect([d.def, d.min, d.max, d.step]).toEqual([0, 0, 1, 1]); expect(readFileSync(df, 'utf8')).toContain(`export const ${dn} = ${d.def};`);
+    for (const id of ['combat.dodgeFormsV1', 'combat.strikeFormsV1', 'combat.lockFeetV1']) {   // new feel: off until the owner has seen it
+      const d = FEEL_KNOB_BY_ID.get(id)!, [df, dn] = d.source.split(' ');
+      expect([d.def, d.min, d.max, d.step], id).toEqual([0, 0, 1, 1]); expect(readFileSync(df, 'utf8')).toContain(`export const ${dn} = ${d.def};`);
+    }
   });
 
   it('lane/field-perf: the field modes phone set and the particle cut, each beside its constant', () => {

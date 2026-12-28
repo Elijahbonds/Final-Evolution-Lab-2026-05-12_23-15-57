@@ -33,6 +33,7 @@ import {
   type CameraHint, type LockTarget, type MoveInput, type Vec3,
 } from '../contracts';
 import { applyHit, makeHitSpec, requestPlanarVel, resetHitSpec, type HitSpec } from './damage';
+import { chargeMult, chargeStep, DODGE_CANCEL_SEC, AFTER_DODGE_SEC, formMove, stepIn, strikeFormsOn, strikeNoteOf, withStartup } from './strikeForms';   // lane/fight-moves
 import { noteTarget } from './fightLook';   // lane/fight-moves
 import { startDodge, startHoming, stepDodgeMotion } from './dash';
 import { elementOf, fightStateOf, type FightState } from './fightState';
@@ -272,6 +273,8 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     }
     const wish = wishDir(input);
     const locked = !!(a.lock && a.lock.hard);
+    const note = strikeNoteOf(a);   // lane/fight-moves: a kept press reads the stick it is thrown with
+    note.stickX = wish.mag > 0 ? wish.x : 0; note.stickZ = wish.mag > 0 ? wish.z : 0; note.heldHeavy = input.attackHeavy || !!(input as { attackHeavyHeld?: boolean }).attackHeavyHeld;
     if (gesture === 'tap' && input.guardHeld) {
       // Substitution (DefenseSystem): guard + dash, armed for a beat, paid in energy up front.
       if (fs.subCooldownSec <= 0 && a.stunSec <= 0 && spendPool(a.stats.energy, SUBSTITUTION.energyCost)) {
@@ -297,7 +300,8 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
   }
 
   function press(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, kind: StrikeInput, wish: { x: number; z: number; mag: number }): void {
-    if (a.stunSec > 0 || fs.rollSec > 0) return;
+    if (a.stunSec > 0) return;
+    if (fs.rollSec > 0) { if (strikeFormsOn()) strikeNoteOf(a).pending = kind; return; }   // lane/fight-moves: kept, thrown as the dodge ends
     if (fs.homingSec > 0) { fs.homingSec = 0; fs.moveLockSec = 0; fs.afterDashSec = DASH_ATTACK_SEC; }
     const stick = wish.mag > 0 ? { x: wish.x, z: wish.z } : null;
     if (fs.move && fs.moveT < fs.move.cancelAtSec) {
@@ -334,9 +338,18 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     const lineYaw = t ? yawTo(a.pos.x, a.pos.z, t.pos.x, t.pos.z) : a.facingYaw;
     const dir = queuedDir ?? stickDirTo(stick, lineYaw);
     const air = !!(t && tfs && tfs.airSec > 0 && Math.abs(t.pos.y - a.pos.y) <= AIR.verticalReachM);
-    const move = pressString(fs.book, kind, dir, fs.localSec, {
+    let move = pressString(fs.book, kind, dir, fs.localSec, {
       air, airborne: !air && a.state === 'air', close: dist < 0.9, afterDash: fs.afterDashSec > 0,
     });
+    // ── lane/fight-moves (knob combat.strikeFormsV1): off the run, out of a dodge, the charge, and the step in to where the limb touches ──
+    const forms = strikeFormsOn(), note = strikeNoteOf(a);
+    let step: { m: number; startupSec: number } | null = null;
+    if (forms) {
+      const id = formMove(kind, { opener: fs.book.history.length === 1, air, airborne: a.state === 'air', speedMps: Math.hypot(a.vel.x, a.vel.z), afterDodge: note.afterDodge > 0 });
+      if (id) move = ADVENTURE_MOVES[id];
+      if (t) { step = stepIn(Math.max(0, dist - t.radius), move); move = withStartup(move, step.startupSec); }
+    }
+    note.afterDodge = 0; note.pending = null; note.charge = 0; note.charging = false; note.canCharge = forms && kind === 'heavy' && !air && a.state === 'ground'; note.stepped = false;
     fs.afterDashSec = 0;
     fs.move = move; fs.moveT = 0; fs.moveHitDone = false; fs.moveTarget = t ? t.id : null;
     noteTarget(a, t);   // lane/fight-moves: the body turns to them (combat/fightLook.ts)
@@ -384,8 +397,9 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     if (t && !(a.lock && a.lock.hard)) a.lock = { actorId: t.id, sinceSec: ctx.tSec, hard: false };
     // The lunge: close on a far target during the startup (HordeDynamics.lungeFor).
     if (t) {
-      const l = lungeFor(Math.max(0, dist - t.radius), MOVES[move.id]);
+      const l = step ? step.m : lungeFor(Math.max(0, dist - t.radius), MOVES[move.id]);
       if (l > 0.05) {
+        note.stepped = !!step;
         const v = l / Math.max(0.05, move.startupSec);
         requestPlanarVel(a, Math.sin(lineYaw) * v, Math.cos(lineYaw) * v);
         fs.moveLockSec = Math.max(fs.moveLockSec, move.startupSec);
@@ -440,6 +454,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
         if (driveTier.finisher) { spec.finisher = true; spec.staggerSec = Math.max(spec.staggerSec, 1.0); }
         if (driveTier.tier === 'ultimate') { spec.launch = true; spec.staggerSec = Math.max(spec.staggerSec, 1.2); }
       }
+      if (strikeNoteOf(a).charge > 0) { spec.mult *= chargeMult(strikeNoteOf(a).charge); }   // lane/fight-moves: the charged heavy
       if (o === primary) {
         if (fs.counterSec > 0) { spec.mult *= GUARD.riposteMult; fs.counterSec = 0; }
         fs.landed.push(move.route);
@@ -469,7 +484,10 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
   function advanceSwing(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, adt: number): void {
     const move = fs.move;
     if (!move) return;
-    fs.moveT += adt;
+    const note = strikeNoteOf(a);   // lane/fight-moves: a held heavy waits at the top of its wind-up
+    fs.moveT = note.canCharge && !fs.moveHitDone ? chargeStep(note, fs.moveT, move.startupSec, adt) : fs.moveT + adt;
+    if (note.charging) { requestPlanarVel(a, 0, 0); fs.moveLockSec = Math.max(fs.moveLockSec, 0.05); }
+    if (note.stepped && fs.moveT >= move.startupSec) { note.stepped = false; requestPlanarVel(a, a.vel.x * 0.15, a.vel.z * 0.15); }   // the feet plant on the hit
     if (!fs.moveHitDone && fs.moveT >= move.startupSec) {
       fs.moveHitDone = true;
       resolveSwing(ctx, a, fs, move);
@@ -481,7 +499,9 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       const q = pastCancel ? fs.queue.take(fs.localSec) : null;
       fs.move = null;
       if (a.lock && !a.lock.hard) a.lock = null;
-      if (q) startSwing(ctx, a, fs, q.btn === 'Y' ? 'heavy' : 'light', null, q.dir);
+      // lane/fight-moves: a kept press goes where the stick points now, as a fresh one does; nobody there = the nearest, as before
+      const s = strikeNoteOf(a), stick = Math.hypot(s.stickX, s.stickZ) > 0 ? { x: s.stickX, z: s.stickZ } : null;
+      if (q) startSwing(ctx, a, fs, q.btn === 'Y' ? 'heavy' : 'light', stick && aimTarget(ctx, a, stick) ? stick : null, q.dir);
     }
   }
 
@@ -675,6 +695,13 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
         const adt = dt * ctx.timeScaleOf(a.id);
         const m = stepDodgeMotion(a, fs, world, adt);
         if (m === 'arrived') fs.afterDashSec = DASH_ATTACK_SEC;
+        const note = strikeNoteOf(a);   // lane/fight-moves: a press kept during a dodge is thrown as its push ends
+        note.afterDodge = fs.rollSec > 0 && strikeFormsOn() ? AFTER_DODGE_SEC : Math.max(0, note.afterDodge - adt);
+        if (note.pending && a.stunSec > 0) note.pending = null;
+        if (note.pending && fs.rollSec <= DODGE_CANCEL_SEC) {
+          const kind = note.pending; fs.rollSec = 0; fs.moveLockSec = 0; note.pending = null;
+          startSwing(ctx, a, fs, kind, note.stickX || note.stickZ ? { x: note.stickX, z: note.stickZ } : null, null);
+        }
         advanceSwing(ctx, a, fs, adt);
         upkeepLock(ctx, a, fs, adt);
       }

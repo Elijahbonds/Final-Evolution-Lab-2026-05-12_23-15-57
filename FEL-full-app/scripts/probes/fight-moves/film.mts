@@ -1,9 +1,9 @@
 // FIGHT-MOVES film rig (lane/fight-moves, 2026-12-28): the Adventure's fight in the REAL running mode, on the frame clock (_vclock-page.js).
 //   JOB=bundle SITE=<dir>              the page (esbuild; no Next)
 //   JOB=prove  SITE= OUT= FACES=yard,story   a scripted fight to its end; which clip was on the hero at every strike, guard, roll and dash frame
-//   JOB=film   SITE= OUT= SIDES='today={..};new={..}' TAKES=a,b   the takes below, both sides, from the game camera and the side (then sheet.sh)
-// Models: this checkout is light, so the server is the smoke worktree's copy (PUBLIC=<app>, its public/ behind the site).
-//   /home/user/wt/cpu-run.sh 900 env JOB=... npx tsx scripts/probes/fight-moves/film.mts      PORT 4005 (docs/LANES.md)
+//   JOB=film   SITE= OUT= SIDES='today={..};new={..}' TAKES=a,b   the takes below, both sides, from the game camera and the side (then sheet.py)
+// Models: this checkout's own public/ when it has the models, else PUBLIC=<app>.
+//   env JOB=... npx tsx scripts/probes/fight-moves/film.mts      PORT 4005 (docs/LANES.md)
 import { chromium, type Page } from 'playwright-core';
 import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
@@ -14,7 +14,7 @@ import { chromiumExe } from '../_chromium.mts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), APP = path.resolve(HERE, '../../..');
 const E = process.env, JOB = E.JOB ?? 'prove', OUT = E.OUT ?? '/tmp/fight-moves', SITE = E.SITE ?? path.join(OUT, 'site'), PORT = Number(E.PORT ?? 4005);
-const PUBLIC_APP = E.PUBLIC ?? '/home/user/wt/smoke/FEL-full-app';
+const PUBLIC_APP = E.PUBLIC ?? (fs.existsSync(path.join(APP, 'public/models')) ? APP : '/home/user/wt/smoke/FEL-full-app');
 fs.mkdirSync(OUT, { recursive: true });
 if (JOB === 'bundle') {
   fs.mkdirSync(path.join(SITE, 'play/adventure'), { recursive: true });
@@ -101,6 +101,9 @@ const TAKES: Record<string, Take> = {
   rollLeft: { frames: 60, from: 18, foe: [0, 2.4], script: [...b('R1', 4), st(16, -1, 0), ...b('B', 20), st(30, 0, 0)] },
   rollBack: { frames: 60, from: 18, foe: [0, 2.4], script: [...b('R1', 4), ...b('B', 20)] },
   rollIn: { frames: 60, from: 18, foe: [0, 4], script: [...b('R1', 4), st(16, 0, 1), ...b('B', 20), st(30, 0, 0)] },
+  circle: { frames: 90, from: 20, foe: [0, 3], script: [...b('R1', 4), st(12, 1, 0), ...b('X', 60), st(74, 0, -1)] },
+  charge: { frames: 90, from: 8, foe: [0, 2], script: [...b('Y', 12, 60)] },
+  rollStrike: { frames: 70, from: 18, foe: [0, 3.6], script: [...b('R1', 4), st(16, 0, 1), ...b('B', 20), st(30, 0, 0), ...b('X', 34)] },
   dash: { frames: 50, from: 14, foe: null, script: [st(14, 0, 1), ...b('B', 18), st(34, 0, 0)] },
   bolt: { frames: 60, from: 8, foe: [0, 5], script: [...trig(12, 4)] },
   jumpKick: { frames: 60, from: 8, foe: [0, 2], script: [...b('A', 10), ...b('X', 20)] },

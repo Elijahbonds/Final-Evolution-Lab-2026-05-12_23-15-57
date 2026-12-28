@@ -9306,6 +9306,8 @@ WHO=red FACE=1 ...the same                                                      
 | --- | --- | --- |
 | `combat.fightBodyV1` | 1 | A repair. Strikes, guard, parry, the answer to a hit, rolls, the dash and casts are played by the body in every open-world place (story, yard, battle royale, city, coast). On the run the top half fights and the legs keep running. 0 = the body only stands or runs while the numbers land. |
 | `combat.dodgeFormsV1` | 0 | New feel, waits for the owner. A locked dodge takes the shape of its way: no stick = backstep, sideways = sidestep, any other way = a roll over hand, shoulder and back, off the ground = a tuck. The numbers are `DODGE_FORMS` in `adventure/combat/dash.ts`. |
+| `combat.strikeFormsV1` | 0 | New feel, waits for the owner. Attacks off a run and out of a dodge, a heavy that charges while held, and a step in that ends where the fist touches. The numbers and every cancel window are written down in `adventure/combat/strikeForms.ts`. |
+| `combat.lockFeetV1` | 0 | Looks only, waits for the owner. Locked on a foe, the legs run the way the body goes (they back-pedal when it goes back) and the trunk stays on the foe with the hands up. Today the forward run slides whichever way. |
 
 What is chosen, and when, is `lib/babylon/adventure/combat/fightLook.ts` (pure); `fightBody.ts` puts it on; `movement/view.ts` asks it first.
 `STRIKE_READS` holds each strike clip's measured moment of contact: the clip is started so that moment falls on the move's own hit frame.
@@ -9314,7 +9316,7 @@ A standing fighter with no lock now also faces who it swings at (`swingYaw`), so
 
 ```
 npx tsx scripts/probes/fight-moves/clips.ts [clip,clip]                  # the ruler: contact, reach, lowest bone, foot drag (CURVES=1, STICKS=<dir> + sticks.py)
-JOB=bundle SITE=<site> npx tsx scripts/probes/fight-moves/film.mts        # then JOB=prove (a scripted fight to its end) or JOB=film (the takes; sheet.sh lays them out)
+JOB=bundle SITE=<site> npx tsx scripts/probes/fight-moves/film.mts        # then JOB=prove (a scripted fight to its end) or JOB=film (the takes; sheet.py lays them out)
 ```
 ## The real PRQ (lane `prq-real`, 2026-12-27)
 

@@ -2,7 +2,7 @@
 // the striking limb is furthest out in front (the contact), how far out it is, the fastest moment, the lowest point of any bone, how far the
 // planted foot drags, and how far the hips pitch (a roll turns over; a crouch does not). The body faces +z.
 //   PUBLIC=<app with models> npx tsx scripts/probes/fight-moves/clips.ts [clip,clip]      BODY=fel-hero.glb  JSON=<file>
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FreeCamera, LoadAssetContainerAsync, NullEngine, Quaternion, Scene, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, TransformNode } from '@babylonjs/core';
@@ -15,7 +15,7 @@ import { HERO_CAPTURE, installOpponentMotion, variantFor } from '../../../lib/ba
 
 export interface ClipRead { clip: string; group: string; sec: number; limb: string; contactSec: number; reachM: number; fastSec: number; topMps: number; lowestM: number; hipsPitchDeg: number; hipsMinM: number; headMinM: number; dragCm: number; hipsFwdM: number; bones: number }
 async function main() {
-const PUB = process.env.PUBLIC ?? '/home/user/wt/smoke/FEL-full-app', BODY = process.env.BODY ?? 'fel-hero.glb';
+const PUB = process.env.PUBLIC ?? (existsSync('public/models') ? process.cwd() : '/home/user/wt/smoke/FEL-full-app'), BODY = process.env.BODY ?? 'fel-hero.glb';
 const DEFAULT = 'jab,karate_cross,uppercut,high_kick,karate_whirl,roundhouse,karate_typhoon,karate_heavy,karate_hammer,karate_rush,hook,karate_backspin,karate_elbow,karate_spin_elbow,karate_block,karate_parry,karate_guard_impact,karate_hit_react,karate_stagger,karate_roll,karate_evade,karate_lean_dodge,karate_shuffle_left,karate_shuffle_right,karate_idle_stance,karate_guard_step,karate_jump,karate_counter_throw';
 const names = (process.argv[2] ?? DEFAULT).split(',');
 const scene = new Scene(new NullEngine()); new FreeCamera('c', new Vector3(0, 1.5, -4), scene); scene.metadata = { felModeId: 'adventure' };

@@ -48,6 +48,7 @@ export function bindMovementView(o: MovementViewOpts): MovementView {
       movementClipFor(a, t as MovementTelemetry, o.clock(), choice);
       // ── lane/fight-moves: a strike, guard, parry, hit, dodge or cast takes the whole body, or lays its top half over the running legs ──
       const f = fight?.step(a, t.speed, dtSec) ?? null;
+      choice.speedRatio *= fight?.gait ?? 1;   // locked footwork: the legs may run backwards
       if (f) {
         if (f.seq !== fightSeq || f.clip !== current) {
           fightGroup = o.animator.play(f.clip, { loop: f.loop, fadeSec: f.fadeSec, speedRatio: f.speedRatio, restart: true, from01: f.loop ? 0 : Math.min(0.98, f.atSec / f.clipSec) })?.name ?? f.clip;

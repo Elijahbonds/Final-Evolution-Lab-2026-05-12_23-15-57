@@ -6,15 +6,17 @@
  * It allocates nothing per frame and evaluates nothing while no fight clip is on.
  */
 
-import { Quaternion } from '@babylonjs/core';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, IAnimationKey, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import type { CharacterAnimator } from '@/lib/babylon/anim/CharacterAnimator';
+import { boneNode } from '@/lib/babylon/anim/boneLookup';
 import { UPPER_RE } from '@/lib/babylon/anim/captureClip';
 import { DODGE_FORM_CLIPS, FIGHT_MOVE_CLIPS } from '@/lib/babylon/anim/authored/fightMoves';
 import type { AdventureActor } from '../contracts';
 import { dodgeFormsOn } from './dash';
 import { fightStateOf } from './fightState';
 import { castReadOf, fightBodyOn, FightLook, targetOf, type FightPose } from './fightLook';
+import { chargingOf } from './strikeForms';
 
 /** How fast the top half takes a fight clip and lets go of it, seconds. [TUNE] */
 export const OVER_IN_SEC = 0.05, OVER_OUT_SEC = 0.14, OVER_SWAP_SEC = 0.06;
@@ -36,6 +38,22 @@ class UpperOver {
   private readonly was: Quaternion[] = [];
   private readonly q = new Quaternion();
   private obs: Observer<Scene> | null;
+  /** The trunk's turn over the hips, rad: shared by the three spine bones, about the body's own upright. */
+  twist = 0;
+  private spine: TransformNode[] = [];
+  private hips: TransformNode | null = null;
+  private readonly up = new Vector3(0, 1, 0);
+  private readonly axis = new Vector3();
+  private readonly acc = new Quaternion(); private readonly inv = new Quaternion(); private readonly tw = new Quaternion();
+  /** The rig's spine, and which way is up in the space the hips hang in (a mirrored root turns the other way round). */
+  rig(sk: Skeleton): void {
+    this.hips = boneNode(sk, 'Hips') as TransformNode | null;
+    this.spine = ['Spine', 'Spine1', 'Spine2'].map((n) => boneNode(sk, n) as TransformNode | null).filter((n): n is TransformNode => !!n);
+    const base = this.hips?.parent as TransformNode | null; if (!base) return;
+    const m = base.computeWorldMatrix(true);
+    Vector3.TransformNormalToRef(Vector3.UpReadOnly, Matrix.Invert(m), this.up);
+    this.up.normalize().scaleInPlace(m.determinant() < 0 ? -1 : 1);
+  }
   constructor(private readonly scene: Scene, private readonly groupOf: (name: string) => AnimationGroup | null) {
     this.obs = scene.onAfterAnimationsObservable.add(() => this.write());
   }
@@ -81,6 +99,19 @@ class UpperOver {
       this.last[t.slot].copyFrom(this.q);
       if (ease >= 1) rq.copyFrom(this.q); else Quaternion.SlerpToRef(rq, this.q, ease, rq);
     }
+    this.turnTrunk(this.twist * ease);
+  }
+  private turnTrunk(rad: number): void {
+    const h = this.hips?.rotationQuaternion; if (!h || !this.spine.length || Math.abs(rad) < 1e-3) return;
+    this.acc.copyFrom(h);
+    for (const n of this.spine) {
+      const q = n.rotationQuaternion; if (!q) return;
+      this.inv.copyFrom(this.acc).conjugateInPlace();
+      this.up.rotateByQuaternionToRef(this.inv, this.axis);
+      Quaternion.RotationAxisToRef(this.axis, rad / this.spine.length, this.tw);
+      this.tw.multiplyToRef(q, q);
+      this.acc.multiplyToRef(q, this.acc);
+    }
   }
   dispose(): void { if (this.obs) { this.scene.onAfterAnimationsObservable.remove(this.obs); this.obs = null; } this.clip = null; this.weight = 0; }
 }
@@ -90,6 +121,8 @@ export interface FightBody {
   step(a: AdventureActor, speedMps: number, dtSec: number): FightPose | null;
   /** The body's extra turn this frame (rad), or null. */
   readonly yaw: number | null;
+  /** -1 while the legs run backwards under a locked body (knob combat.lockFeetV1), else 1. */
+  readonly gait: 1 | -1;
   /** What the top half shows over the legs, for a probe: the clip and its weight. */
   readonly over: { clip: string | null; weight: number };
   dispose(): void;
@@ -101,7 +134,7 @@ export function bindFightBody(animator: Pick<CharacterAnimator, 'play' | 'setSpe
   if (!scene || !rig.groupFor || !rig.register || !rig.clipNames?.size) return null;
   const look = new FightLook();
   let over: UpperOver | null = null, skeleton: Skeleton | null | undefined;
-  let yaw: number | null = null, overSeq = -1;
+  let yaw: number | null = null, overSeq = -1, gait: 1 | -1 = 1;
   const shown = { clip: null as string | null, weight: 0 };
   /** This file's own clips are built on the body once, on its first frame (a load frame, never mid-fight). */
   const ready = (): void => {
@@ -118,15 +151,17 @@ export function bindFightBody(animator: Pick<CharacterAnimator, 'play' | 'setSpe
   };
   return {
     get yaw() { return yaw; },
+    get gait() { return gait; },
     get over() { shown.weight = over?.weight ?? 0; if (shown.weight <= 0) shown.clip = null; return shown; },
     step(a, speedMps, dtSec) {
-      if (!fightBodyOn()) { yaw = null; over?.hide(); over?.tick(dtSec); return null; }
+      if (!fightBodyOn()) { yaw = null; gait = 1; over?.hide(); over?.tick(dtSec); return null; }
       ready();
       const fs = fightStateOf(a);
-      const p = look.step(a, fs, castReadOf(a), fs.move ? targetOf(a)?.pos ?? null : null, speedMps, dtSec);
-      yaw = p ? p.yaw : null;
+      const p = look.step(a, fs, castReadOf(a), fs.move ? targetOf(a)?.pos ?? null : null, speedMps, dtSec, chargingOf(a));
+      yaw = p ? p.yaw : null; gait = p ? p.gait : 1;
       if (p?.upper) {
-        over ??= new UpperOver(scene, (n) => rig.groupFor(n));
+        if (!over) { over = new UpperOver(scene, (n) => rig.groupFor(n)); if (skeleton) over.rig(skeleton); }
+        over.twist = p.twist;
         over.show(p.clip, p.atSec, p.seq !== overSeq);
         overSeq = p.seq; shown.clip = p.clip;
       } else over?.hide();

@@ -10,7 +10,7 @@ import { bindMovementView } from '../movement/view';
 import { createSandbox } from '../world/sandboxSetup';
 import { DODGE_FORMS, dodgeFormFor, startDodge, stepDodgeMotion } from './dash';
 import { fightStateOf } from './fightState';
-import { SPELL_POSE, STRIKE_READS, strikeAt } from './fightLook';
+import { FightLook, SPELL_POSE, STRIKE_READS, strikeAt, TWIST_MAX } from './fightLook';
 import { ADVENTURE_MOVES } from './strings';
 import { STARTER_SPELLS } from '../magic/spells';
 
@@ -134,5 +134,26 @@ describe('the dodge takes the shape of its way (combat.dodgeFormsV1)', () => {
   });
   it('protection always ends before the dodge does, and the clip outlasts the push', () => {
     for (const [k, f] of Object.entries(DODGE_FORMS)) { expect(f.iframeSec, k).toBeLessThan(f.sec); expect(f.clipSec, k).toBeGreaterThanOrEqual(f.sec); expect(f.cooldownSec, k).toBeGreaterThan(f.sec); }
+  });
+});
+
+describe('locked footwork (combat.lockFeetV1)', () => {
+  /** A locked body facing +z that moves at `deg` to its front for a second: the legs' turn, the trunk's, and which way they run. */
+  const circle = (deg: number) => {
+    const { host } = createSandbox({ seed: 3 }), a = host.player, fs = fightStateOf(a), look = new FightLook(), r = (deg * Math.PI) / 180;
+    a.facingYaw = 0; a.vel.x = Math.sin(r) * 6; a.vel.z = Math.cos(r) * 6; a.lock = { actorId: 'brute.1', sinceSec: 0, hard: true };
+    let p = null as ReturnType<FightLook['step']>;
+    for (let i = 0; i < 60; i++) p = look.step(a, fs, null, null, 6, 1 / 60);
+    return p;
+  };
+  it('at 0 a circling body has no fight pose: the run as it was', () => { expect(circle(90)).toBeNull(); });
+  it('at 1 the legs go the way of the body and the chest stays on the foe, all the way round', () => {
+    knob('combat.lockFeetV1', 1);
+    for (const deg of [0, 30, 60, 90, 120, 150, 180, -45, -90, -135]) {
+      const p = circle(deg)!, r = (deg * Math.PI) / 180, run = p.yaw! + (p.gait < 0 ? Math.PI : 0);
+      expect(p.upper).toBe(true); expect(p.gait, String(deg)).toBe(Math.abs(deg) > 111 ? -1 : 1);
+      expect(Math.cos(run - r), `legs at ${deg}`).toBeGreaterThan(0.95);
+      expect(Math.abs(p.yaw! + p.twist), `chest at ${deg}`).toBeLessThan(0.2); expect(Math.abs(p.twist)).toBeLessThanOrEqual(TWIST_MAX);
+    }
   });
 });

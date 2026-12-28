@@ -5145,6 +5145,16 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'New feel, waits for the owner (lane/fight-moves). On: no stick = a backstep, sideways = a quick sidestep, any other way = a roll over the shoulder and back that hands its speed on to the run. The roll goes as far and protects as long as before; the steps are shorter, protect for less and are ready again sooner. Read when a game loads.',
   },
   {
+    id: 'combat.strikeFormsV1', label: 'Adventure strikes: run, after-dodge and charged attacks, and a step in that really reaches (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/adventure/combat/strikeForms.ts STRIKE_FORMS_V1',
+    hint: 'New feel, waits for the owner (lane/fight-moves). On: a press at a full run is the front kick (light) or the rush (heavy); a press during a dodge is kept and thrown out of it; the heavy held winds up for up to half as much damage again; the step in ends where the fist touches, no faster than 8 metres a second. Off: the press during a dodge is dropped and hits land with half a metre of air.',
+  },
+  {
+    id: 'combat.lockFeetV1', label: 'Adventure lock-on: the legs run the way you go while the trunk stays on the foe (1) / the forward run slides sideways (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/adventure/combat/fightLook.ts LOCK_FEET_V1',
+    hint: 'Looks only, waits for the owner (lane/fight-moves). On: circling a foe the hips and legs turn to the way you run (backwards they back-pedal), the chest and the fists stay on the foe. Speeds are the same.',
+  },
+  {
     id: 'combat.hordeStandUp', label: 'Karate horde: an agent that comes back in a later wave stands at full height (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/combat/hordeReuse.ts HORDE_STAND_UP',
     hint: 'Looks only. Before, an agent whose body was used again fought waist-deep in the floor, because its knockdown had lowered its hips. 0 = as before.',
