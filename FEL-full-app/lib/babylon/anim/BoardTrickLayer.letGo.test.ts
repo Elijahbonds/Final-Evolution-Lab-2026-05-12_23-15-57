@@ -28,7 +28,7 @@ describe('BoardTrickLayer: the grab ends', () => {
       scene.onAfterAnimationsObservable.notifyObservers(scene);
       worst = Math.max(...arms.map((n, i) => turn(n.rotationQuaternion!, last[i]))); last = arms.map((n) => n.rotationQuaternion!.clone());
     };
-    layer.start(SNOW_TRICKS.find((t) => t.kind === 'air' && !!t.grab)!);
+    layer.start(SNOW_TRICKS.find((t) => t.kind === 'air' && t.grab !== 'none')!);
     for (let i = 0; i < 30; i++) frame(true);
     const far = Math.max(...arms.map((n, i) => turn(n.rotationQuaternion!, clip[i]))); expect(far).toBeGreaterThan(40);   // the control: the grab moved an arm
     let step = 0; for (let i = 0; i < Math.ceil(LET_GO_SEC * 60) + 2; i++) { frame(false); step = Math.max(step, worst); }

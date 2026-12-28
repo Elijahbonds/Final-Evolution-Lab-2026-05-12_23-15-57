@@ -1,5 +1,40 @@
 # Hand-off: lane/anim-wiring
 
+## HAND-IN 2 (2026-12-28): every mode measured, and what that found
+
+**Sha:** the commit that carries this file (it contains hand-in 1). **CI:** running at hand-in. Local on the merged tree: tsc clean, 238 headless suites green (11 database suites need CI), vitest over anim,
+modes, core, combat, adventure and the feel panel 9,296 passed; 2 failed on an opt-in that was then taken out, and pass since.
+
+### What a player notices
+- **Venice and the city:** the people shooting on the courts run to the next spot and catch the ball. They asked for a clip nobody ever made and glided there in a karate guard. This is in the game today, and it was the only missing clip in any mode.
+- **Penalties:** the keeper runs off his line (he glided 3 m in his crouch).
+- **Skate, snow, surf:** a won run ends with both arms up; any other end stands the rider up out of the ride crouch. Before, he froze.
+- **Boards:** the hand comes off the deck smoothly at a landing (one frame turned the arm 151 degrees; now 46 at most).
+- **Tiebreak:** a point lost on a swing shows the swing, then the drop (this lane's first version cut the swing at once).
+- **Football:** the lead blockers run back to their marks between plays.
+
+### Measured now (18 s each, 14 s for the Adventure): 0 missing, 0 refused, 0 bodies running on the spot in all of them
+derby, baseball, penalties, golf, Tiebreak, Carnival, Who Scene It, Brain Brawl, Mixed Combat, skateboard, snowboard, surf, Big Air, Venice, city, coast, Sanctuary, Adventure, Adventure BR.
+Not run: kart and aero (seated by design), profile, Closet, workout stages, creatures.
+
+### New numbers, all visual: `LET_GO_SEC` 0.18 (the grab hand), `board_win` 1.5 s. No knob, speed or timing window changed.
+
+### Tests
+- Changed: `hubPass.test.ts` pinned the missing name; it now checks that every name the courts play is a real clip.
+- New: `BoardTrickLayer.letGo`, the board run's end in `board-anim-tests`, and the guard reads clip names given through a variable (it fails with the old name put back).
+
+### Corrections to the first agent's table
+The probe counted a jump to a new spot and a slowing body as speed. Measured properly: football's sliding opponents and most of 3v3's were not sliding; what was real is fixed (3v3 102 to 24 frames by the first correction, tenths of a second left as a body stops).
+
+### Not checked
+- The board run's end has a stick-figure check and a unit test, no film (a run is over a minute long). The snowboard film lost its rider: numbers only.
+
+### Recommendations (feel or other lanes, not done)
+- Football defenders are moved every fourth frame (15 a second) by `MobPool`'s stagger; `everyFrame` exists and the karate horde uses it. Worth a look on a film.
+- The Adventure's hero turns an arm 122 degrees in one frame from take-off into the leap (plain blend); the karate hero's blend would help (open-fire's file).
+
+---
+
 ## HAND-IN 1 (2026-12-28, second agent): ready for the next version
 
 **Sha:** the commit that carries this file. **CI:** running at hand-in; this line is updated when it finishes. Local on the merged tree: tsc clean; vitest over

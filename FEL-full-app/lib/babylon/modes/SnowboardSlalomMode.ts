@@ -36,7 +36,6 @@ import { CharacterLibrary, type SpawnedCharacter } from '../core/CharacterLibrar
 import { groundYUnder, rideFilter } from '../core/rideFilter';   // IMPROVE (2026-10-06, item 16): the Rider's ground hit, reused
 import { neverBindPose } from '../anim/importSanitizer';
 import { installSafePlay, SPORT_CLIP } from '../anim/clipRegistry';
-import { applyInertialBlend } from '../anim/inertialize';   // ANIM-WIRING
 import { BoardAnimTree } from '../anim/boardTree';
 import { BoardMovement, SNOW_TUNING } from '../core/BoardMovement';
 import { MomentumBus } from '../core/MomentumBus';
@@ -644,7 +643,6 @@ export const SnowboardSlalomMode: ModeDefinition = (() => {
           markSnow(b === 'land' ? 'clean' : 'sketchy');   // vis-board: and keeps the roll-out
         } else startWipe(rig.char.root.rotation.z >= 0 ? 1 : -1);   // a trick not finished before the snow is a wipeout
       } });
-      applyInertialBlend(rig.char.animator, 'measured');   // ANIM-WIRING: as the skater's (anim.inertialModesOn): out of a grab into the landing the left arm turned 151 degrees in a frame
       animTree = new BoardAnimTree(rig.char.animator, { bail: 'snow_bail' });   // POLISH-2: the snowboard's own wipeout, down in the snow
       // GC-6: the snow's shadow replaces the shared contact disc for the rider (that one holds the take-off height, level)
       ctx.scene.getMeshByName(`${rig.char.root.name}_contact`)?.setEnabled(false);

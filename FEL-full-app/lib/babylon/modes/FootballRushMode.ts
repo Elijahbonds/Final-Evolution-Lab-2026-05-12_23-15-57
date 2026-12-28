@@ -411,7 +411,6 @@ export const FootballRushMode: ModeDefinition = (() => {
       char.root.setEnabled(true);
       char.animator.play(SPORT_CLIP.idle, { loop: true, fadeSec: 0, restart: true });
       const archetype = i % 3 === 2 ? 'flanker' : 'defender';
-      applyInertialBlend(char.animator, 'football');   // ANIM-WIRING: the defenders' clip changes blend as the runner's do (same switch): run to stand turned a limb 139 degrees in a frame
       const mob = new Mob(char, STEERING_PRESETS[archetype]);
       // NO pursuit yet — defenders stand in their alignment until the snap
       // (D1: the pre-snap read). startPursuit moves to snap().
@@ -878,7 +877,7 @@ export const FootballRushMode: ModeDefinition = (() => {
       }
       // KICKOFF RETURN: the two lead blockers (my colours), the field's parkour, and the dev seam
       for (const [side, char] of [[1, blockR], [-1, blockL]] as const) {
-        applyInertialBlend(char.animator, 'football'); neverBindPose(char.animator, SPORT_CLIP.idle); installSafePlay(char.animator, 'football-blocker'); ctx.groundLock?.track(char.root, char.skeleton);
+        neverBindPose(char.animator, SPORT_CLIP.idle); installSafePlay(char.animator, 'football-blocker'); ctx.groundLock?.track(char.root, char.skeleton);
         blockers.push({ char, side, busy: 0, moving: false, speed: 0, shown: false });
       }
       buildLanes(ctx);
