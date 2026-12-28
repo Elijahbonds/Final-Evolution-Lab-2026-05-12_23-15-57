@@ -28,7 +28,8 @@ import { installSafePlay } from '../anim/clipRegistry';
 import { DUNK_CONFIG } from './modeConfigs';
 import { emptyAdventureSave, type MoveInput } from '../adventure/contracts';
 import { AdventureHost } from '../adventure/host/AdventureHost';
-import { mountShowMoves, showMovesFilter, type ShowMoves } from '../adventure/host/showMoves';   // lane/open-fire (world.showMoves, 0 = no fights here, as before)
+import { mountShowMoves, showGround, showMovesFilter, storySpells, type ShowMoves } from '../adventure/host/showMoves';
+import { showMovesOn } from '../adventure/host/showMovesOn';   // lane/open-fire (world.showMoves, 0 = no fights here, as before)
 import { bindAdventureKeys } from '../adventure/host/keys';   // lane/open-fire
 import { createInputMapper, loadBindings, type InputMapper } from '../adventure/host/inputMap';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
@@ -280,7 +281,7 @@ export const CoastZoneMode: ModeDefinition = {
     const pick = partnerOn ? zonePartner(log.doc) : { partner: null, loaned: false };
     const party = { ...emptyAdventureSave(0), partner: pick.partner };
     const partnerSpawn = { pos: besidePlayer(world.spawn.pos, world.spawn.yaw, { x: 0, y: 0, z: 0 }), yaw: world.spawn.yaw };
-    const host = new AdventureHost({ world: world.source, save: party, playerSpawn: world.spawn, partnerSpawn, band: ctx.prqBand ?? null, mountSpecOf: ride.specOf() });
+    const host = new AdventureHost({ world: showGround(world.source, 'coast'), save: party, playerSpawn: world.spawn, partnerSpawn, band: ctx.prqBand ?? null, mountSpecOf: ride.specOf(), ...(showMovesOn() ? { loadout: storySpells() } : {}) });
 
     // the place first, around where you arrive (the plan's "you and your 3 × 3 first" loading rule)
     const streamOn = feel('coast.streamOn', COAST_STREAM_ON) >= 0.5;
@@ -340,7 +341,7 @@ export const CoastZoneMode: ModeDefinition = {
       host, mapper, view, me, body, move, edge: new WaterEdge(world.spawn.pos), streamer,
       stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, preset: 'runner', rigKey: '', spotSec: SPOT_EVERY,
       partner, partnerEdge: host.partnerActor ? new WaterEdge(host.partnerActor.pos) : null, keeper: new PartnerKeeper(),
-      herd, creatures, gulls, finds, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null, wasRiding: false, offKeys: null, show: mountShowMoves(scene, host, ctx.juice),
+      herd, creatures, gulls, finds, log, creaturesShown: 0, town: null, spots: ALL_SPOTS, questsOn: false, cost: new FrameCosts(), sound: null, wasRiding: false, offKeys: null, show: mountShowMoves(scene, host, 'coast', world.source, ctx.juice),
       cam: feel('venue.camClearView', VENUE_CAM_CLEAR_VIEW) >= 0.5 ? { all: [], near: [], sec: CAM_BOXES_EVERY, town: townOn, pulls: 0 } : null,
     };
     // the sea, not the stadium: the zone asks for its bed in load (so the harness's mood bed stays off), then the shore ticks in update

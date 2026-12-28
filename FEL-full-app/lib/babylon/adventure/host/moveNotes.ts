@@ -3,7 +3,10 @@
  * a fuse before the story opens it, a spell not learned yet, an empty slot, no stamina left. A few plain words for two seconds, on the HUD.
  * Pure: the modes ask once a frame and put the line in their HUD (`note`).
  */
-import type { ActorId, AdventureBus } from '../contracts';
+import { partnerCanCarry, type ActorId, type AdventureActor, type AdventureBus } from '../contracts';
+import type { CombatSystem } from '../combat';
+import type { MovementSystem } from '../movement';
+import type { PartnerSystem } from '../partner';
 import type { Refusal } from '../magic/cast';
 import type { FuseRefusal } from '../partner/fusion';
 
@@ -43,12 +46,28 @@ export interface NoteSource {
   playerId: ActorId;
   bus: AdventureBus;
   magic: { refusalsOf(id: ActorId): number; lastRefusal(id: ActorId): Refusal | null };
-  partner: { fuseRefusals(): number; lastFuseRefusal(): FuseRefusal | null } | null;
+  partner: { fuseRefusals(): number; lastFuseRefusal(): FuseRefusal | null; tooFarToRide?(): boolean } | null;
+  combat?: Pick<CombatSystem, 'vanishRefusal'>;
+}
+
+/** A partner that would carry you, but stands out of reach: the FUSE / RIDE press then talks about the ride, not the bond bar. */
+export const FAR_WORDS = 'Your partner is too far to ride';
+export function partnerNotes(host: { player: AdventureActor; partnerActor: AdventureActor | null; partner: PartnerSystem | null; movement: Pick<MovementSystem, 'params'> }): NoteSource['partner'] {
+  const p = host.partner;
+  if (!p) return null;
+  return {
+    fuseRefusals: () => p.fuseRefusals(), lastFuseRefusal: () => p.lastFuseRefusal(),
+    tooFarToRide: () => {
+      const q = host.partnerActor, a = host.player;
+      return !!q && q.stats.hp.cur > 0 && partnerCanCarry(p.def()).ride && Math.hypot(q.pos.x - a.pos.x, q.pos.y - a.pos.y, q.pos.z - a.pos.z) > host.movement.params.ride.mountReach;
+    },
+  };
 }
 
 export class MoveNotes {
   private casts = 0;
   private fuses = 0;
+  private vanishes = 0;
   private left = 0;
   private text: string | null = null;
   private rode = false;
@@ -57,6 +76,7 @@ export class MoveNotes {
   constructor(private readonly src: NoteSource) {
     this.casts = src.magic.refusalsOf(src.playerId);
     this.fuses = src.partner?.fuseRefusals() ?? 0;
+    this.vanishes = src.combat?.vanishRefusal(src.playerId)?.n ?? 0;
     this.off = src.bus.on('mount', (e) => { if (e.riderId === src.playerId) this.rode = true; });
   }
 
@@ -69,7 +89,9 @@ export class MoveNotes {
     const s = this.src, c = s.magic.refusalsOf(s.playerId), f = s.partner?.fuseRefusals() ?? 0;
     if (c !== this.casts) { this.casts = c; const r = s.magic.lastRefusal(s.playerId); if (r) this.say(castWords(r)); }
     // the one FUSE / RIDE button: a press that did not fuse but got you on (or off) your partner did its work
-    if (f !== this.fuses) { this.fuses = f; const r = s.partner?.lastFuseRefusal() ?? null; if (r && !this.rode) this.say(fuseWords(r)); }
+    if (f !== this.fuses) { this.fuses = f; const r = s.partner?.lastFuseRefusal() ?? null; if (r && !this.rode) this.say((r === 'meter' || r === 'locked' || r === 'tier') && s.partner?.tooFarToRide?.() ? FAR_WORDS : fuseWords(r)); }
+    const v = s.combat?.vanishRefusal(s.playerId);
+    if (v && v.n !== this.vanishes) { this.vanishes = v.n; this.say(castWords(v.why)); }
     this.rode = false;
     return this.text;
   }

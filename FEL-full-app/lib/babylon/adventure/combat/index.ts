@@ -107,6 +107,8 @@ export interface CombatSystem extends AdventureSystem {
   moveLockOf(id: ActorId): number;
   /** lane/open-fire: seconds into the strike this body is swinging, -1 when none (the swing's sound). */
   swingAtOf(id: ActorId): number;
+  /** lane/open-fire: guard + dash (the vanish) refused so far, and why the last time. It refused in silence. */
+  vanishRefusal(id: ActorId): { n: number; why: 'energy' | 'cooldown' } | null;
   /** Weak points by actor (bosses), for lock-on and the view's reticle. */
   readonly partsOf: PartsOf;
   readonly projectiles: ProjectilePool;
@@ -153,6 +155,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
   const guardHeavyBuf = new Map<ActorId, GuardHeavyBuffer>();
   const armedDriveTier = new Map<ActorId, DriveTierPick>();
   const comboCounts = new Map<ActorId, { n: number; leftSec: number }>();   // lane/open-fire: landed hits in a row, and the window's seconds left
+  const vanishNo = new Map<ActorId, { n: number; why: 'energy' | 'cooldown' }>();   // lane/open-fire
   const superEvents: SuperEvent[] = [];
   const pushSuper = (id: string, actorId: ActorId, targetId: ActorId | null, phase: SuperEvent['phase']): void => {
     if (superEvents.length < 32) superEvents.push({ id, actorId, targetId, phase });
@@ -277,6 +280,9 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       // Substitution (DefenseSystem): guard + dash, armed for a beat, paid in energy up front.
       if (fs.subCooldownSec <= 0 && a.stunSec <= 0 && spendPool(a.stats.energy, SUBSTITUTION.energyCost)) {
         fs.subArmedSec = SUBSTITUTION.armedSec;
+      } else if (a.stunSec <= 0) {   // lane/open-fire: say why
+        const why = fs.subCooldownSec > 0 ? 'cooldown' : 'energy', v = vanishNo.get(a.id);
+        if (v) { v.n++; v.why = why; } else vanishNo.set(a.id, { n: 1, why });
       }
     } else if (gesture === 'tap') {
       const r = startDodge(a, fs, locked ? 'roll' : 'dash', wish.x, wish.z, ctx.bus);
@@ -678,6 +684,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
     /** The same number as the actor's `moveLockSec` (contracts v2; A1 reads the field). Kept for the test arena. */
     moveLockOf(id) { return warpOf.get(id)?.moveLockSec ?? 0; },
+    vanishRefusal(id) { return vanishNo.get(id) ?? null; },
     swingAtOf(id) { const f = warpOf.get(id); return f?.move ? f.moveT : -1; },
 
     step(ctx, dt) {
@@ -767,7 +774,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
     dispose() {
       offRevive?.(); offRevive = null; bus = null; revives.length = 0;
-      monsters.clear(); bosses.clear(); aiInputs.clear(); projectiles.clear(); warpOf.clear(); driveStore.clear(); guardHeavyBuf.clear(); armedDriveTier.clear(); comboCounts.clear(); holding.clear();
+      monsters.clear(); bosses.clear(); aiInputs.clear(); projectiles.clear(); warpOf.clear(); driveStore.clear(); guardHeavyBuf.clear(); armedDriveTier.clear(); comboCounts.clear(); holding.clear(); vanishNo.clear();
     },
   };
   return system;

@@ -45,6 +45,7 @@ export function mountStorySfx(st: SfxStage, play: StoryPlayFn = storyPlay): Stor
       const a = st.actor(st.playerId), f = st.movement?.inspect(st.playerId)?.flight, fs = a ? fightStateOf(a) : null;
       d.guard = !!fs?.guardWasHeld;
       d.sprint = !!fs && a!.state === 'ground' && fs.dashWasHeld && fs.xButton.guardHeld(fs.localSec);
+      d.airDash = a?.state === 'air' && !!st.movement?.inspect(st.playerId)?.airDashing;
       d.burst = a?.state === 'flight' && !!f?.dashing;
       d.cruise = a?.state === 'flight' && f?.mode === 'cruise';
     },

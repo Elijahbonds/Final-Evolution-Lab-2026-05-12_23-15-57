@@ -67,7 +67,7 @@ const spellMoves: Move[] = STARTER_SPELLS.filter((s) => s.mind !== 'slowTime').m
   prep: (r) => { equip(r, s.id); if (s.requires?.fusionTier) r.place.bond(s.requires.fusionTier >= 2 ? 40 : 10); r.tick(2); },
   play: (r) => { r.hold('cast'); r.tick(50); r.release('cast'); r.tick(20); },
   ok: cast(s.id),
-  shut: (r) => (r.place.loadout().known.includes(s.id) ? null : 'the story has not taught it'),
+  shut: (r) => (!r.place.loadout().known.includes(s.id) ? 'the story has not taught it' : (s.requires?.fusionTier ?? 0) > r.me.fusion.tier ? 'the bond is not deep enough' : null),
 }));
 
 export const FIRE_MOVES: readonly Move[] = [
@@ -77,14 +77,15 @@ export const FIRE_MOVES: readonly Move[] = [
   { id: 'heavy', group: 'strike', needs: ['heavy'], play: (r) => { r.tap('heavy'); r.tick(50); }, ok: (r) => r.trace.moves.length > 0 },
   { id: 'light light heavy', group: 'strike', needs: ['light', 'heavy'], play: (r) => { r.tap('light', 3, 15); r.tap('light', 3, 15); r.tap('heavy', 3, 15); r.tick(40); }, ok: (r) => r.trace.moves.length >= 3 },
   { id: 'rush (stick in + heavy)', group: 'strike', needs: ['heavy'], states: [...GROUND], play: (r) => { r.stick(0, 1); r.tap('heavy'); r.stick(0, 0); r.tick(40); }, ok: swung('rush') },
-  { id: 'dash attack', group: 'strike', needs: ['dash', 'light'], states: GROUND, play: (r) => { r.stick(0, 1); r.tap('dash', 2, 4); r.tap('light'); r.stick(0, 0); r.tick(40); }, ok: swung('rush') },
+  { id: 'dash attack', group: 'strike', needs: ['dash', 'light'], states: ['standing', 'running', 'swarm', 'low'],   // locked, the dash is a roll, and a press during it is dropped: lane/fight-moves' combat.strikeFormsV1
+    play: (r) => { r.stick(0, 1); r.tap('dash', 2, 4); r.tap('light'); r.stick(0, 0); r.tick(40); }, ok: swung('rush') },
   { id: 'jump attack', group: 'strike', needs: ['jump', 'light'], states: ON_FOOT, play: (r) => { if (r.me.state === 'ground') r.tap('jump', 3, 8); r.tap('light'); r.tick(30); }, ok: swung('jumpKick') },
   { id: 'jump heavy', group: 'strike', needs: ['jump', 'heavy'], states: ON_FOOT, play: (r) => { if (r.me.state === 'ground') r.tap('jump', 3, 8); r.tap('heavy'); r.tick(30); }, ok: swung('jumpSpinKick') },
-  { id: 'air string (after a launch)', group: 'strike', needs: ['light', 'heavy'], states: GROUND, play: (r) => { r.tap('light', 3, 15); r.tap('light', 3, 15); r.tap('heavy', 3, 28); r.tap('light', 3, 12); r.tap('light', 3, 12); r.tap('heavy', 3, 12); r.tick(20); }, ok: (r) => swung('airJab', 'airHook')(r) || swung('spike')(r) },
+  { id: 'air string (after a launch)', group: 'strike', needs: ['light', 'heavy'], states: ['standing', 'locked', 'swarm', 'low'], play: (r) => { r.tap('light', 3, 15); r.tap('light', 3, 15); r.tap('heavy', 3, 28); r.tap('light', 3, 12); r.tap('light', 3, 12); r.tap('heavy', 3, 12); r.tick(20); }, ok: (r) => swung('airJab', 'airHook')(r) || swung('spike')(r) },
   { id: 'strike lands', group: 'strike', needs: ['light'], play: (r) => { r.tap('light'); r.tick(40); }, ok: (r) => r.hits() > 0 },
   // ── defence ──
   { id: 'guard', group: 'defence', needs: ['guard'], states: ON_FOOT.concat('riding'), play: (r) => { r.hold('guard'); r.tick(30); r.release('guard'); r.tick(6); }, ok: (r) => r.trace.seen.has('guard') },
-  { id: 'guard blocks a hit', group: 'defence', needs: ['guard'], states: ON_FOOT, play: (r) => { r.hold('guard'); r.tick(30); r.strike(foeOf(r)); r.tick(12); r.release('guard'); r.tick(6); }, ok: (r) => r.has('damage', (p) => p.targetId === r.place.playerId && p.outcome === 'blocked') },
+  { id: 'guard blocks a hit', group: 'defence', needs: ['guard'], states: ON_FOOT, play: (r) => { r.hold('guard'); r.tick(30); r.inFront(foeOf(r)); r.strike(foeOf(r)); r.tick(12); r.release('guard'); r.tick(6); }, ok: (r) => r.has('damage', (p) => p.targetId === r.place.playerId && p.outcome === 'blocked') },
   { id: 'parry', group: 'defence', needs: ['guard'], states: ON_FOOT, play: (r) => { r.hold('guard'); r.tick(3); r.strike(foeOf(r)); r.tick(12); r.release('guard'); r.tick(6); }, ok: (r) => r.has('damage', (p) => p.targetId === r.place.playerId && p.outcome === 'parried') },
   { id: 'substitution (guard + dash)', group: 'defence', needs: ['guard', 'dash'], states: ON_FOOT, play: (r) => { r.hold('guard'); r.tick(4); r.tap('dash', 2, 2); r.strike(foeOf(r)); r.tick(10); r.release('guard'); r.tick(6); }, ok: (r) => r.trace.seen.has('substitution') },
   { id: 'dodge roll (locked)', group: 'defence', needs: ['lock', 'dash'], states: GROUND, prep: lockOn, play: (r) => { r.stick(1, 0); r.tap('dash', 2, 30); r.stick(0, 0); r.tick(4); }, ok: (r) => r.trace.seen.has('roll') },
@@ -113,7 +114,8 @@ export const FIRE_MOVES: readonly Move[] = [
   { id: 'slow-time from its slot', group: 'magic', needs: ['cast'], prep: (r) => { equip(r, 'mind.slowTime'); }, play: (r) => { r.hold('cast'); r.tick(30); r.release('cast'); r.tick(6); }, ok: (r) => r.trace.seen.has('slow'), shut: (r) => (r.place.loadout().known.includes('mind.slowTime') ? null : 'the story has not taught it') },
   { id: 'lift: hold it, then throw', group: 'magic', needs: ['cast'], prep: (r) => { equip(r, 'mind.telekinesis'); }, play: (r) => { r.hold('cast'); r.tick(60); r.release('cast'); r.tick(30); }, ok: (r) => r.trace.seen.has('hold') && holdTicks(r) >= 20, shut: (r) => (r.place.loadout().known.includes('mind.telekinesis') ? null : 'the story has not taught it') },
   // ── the partner ──
-  { id: 'partner command', group: 'partner', needs: ['partner'], play: (r) => { r.tap('partner', 2, 30); }, ok: (r, c) => r.place.command() !== c.place.command() || r.place.partner()?.id !== c.place.partner()?.id || !!r.place.partner() !== !!c.place.partner() },
+  { id: 'partner command', group: 'partner', needs: ['partner'], play: (r) => { r.tap('partner', 2, 30); }, ok: (r, c) => r.place.command() !== c.place.command() || r.place.partner()?.id !== c.place.partner()?.id || !!r.place.partner() !== !!c.place.partner(),
+    shut: (r) => (r.place.id === 'royale' && (r.me.fusion.active || r.me.ridingId) ? 'the partner is with you already' : null) },
   { id: 'fuse', group: 'partner', needs: ['fuse'], states: ON_FOOT, prep: (r) => { r.me.fusion.meter = 1; }, play: (r) => { r.tap('fuse', 2, 20); }, ok: (r) => r.me.fusion.active, shut: (r) => (r.place.fusionOpen ? null : 'the story opens it at the end of Chapter 1') },
   { id: 'come apart', group: 'partner', needs: ['fuse'], states: ['flying'], play: (r) => { r.tap('fuse', 2, 20); }, ok: (r, c) => !r.me.fusion.active && c.me.fusion.active },
   { id: 'ride', group: 'partner', needs: ['fuse'], states: GROUND, prep: (r) => { r.me.fusion.meter = 0.2; }, play: (r) => { r.tap('fuse', 2, 20); }, ok: (r) => r.has('mount', (p) => p.on === true), shut: rideShut },
@@ -121,7 +123,8 @@ export const FIRE_MOVES: readonly Move[] = [
   { id: 'get off', group: 'partner', needs: ['fuse'], states: ['riding'], play: (r) => { r.tap('fuse', 2, 20); }, ok: (r) => r.has('mount', (p) => p.on === false) },
   { id: 'help the partner up', group: 'partner', needs: [], states: ['standing', 'low'], here: (r) => r.place.id !== 'royale', prep: (r) => { const q = r.place.partner(); if (q) q.stats.hp.cur = 0; for (const a of [...r.place.actors.values()]) if (a.id.startsWith('dummy')) { a.pos.x += 300; a.stats.hp.cur = 0; } }, play: (r) => { r.tick(300); }, ok: (r) => r.has('revive') },
   // ── supers ──
-  { id: 'special (stick back + heavy)', group: 'super', needs: ['heavy'], states: GROUND, prep: (r) => { r.me.stats.special = 0.6; }, play: (r) => { r.stick(0, -1); r.tick(1); r.tap('heavy'); r.stick(0, 0); r.tick(50); }, ok: superOf('special') },
+  { id: 'special (stick back + heavy)', group: 'super', needs: ['heavy'], states: ['standing', 'running', 'locked', 'low'],   // foes on every side: "back" is toward another one; the lock decides
+    prep: (r) => { r.me.stats.special = 0.6; }, play: (r) => { r.stick(0, -1); r.tick(1); r.tap('heavy'); r.stick(0, 0); r.tick(50); }, ok: superOf('special') },
   { id: 'finisher (heavy on a low, staggered foe)', group: 'super', needs: ['heavy'], states: [...GROUND], prep: (r) => { for (const a of dummies(r)) { a.stats.hp.cur = a.stats.hp.max * 0.1; a.stunSec = 2; } }, play: (r) => { r.tap('heavy'); r.tick(50); }, ok: superOf('finisher') },
   { id: 'ultimate (heavy at a full meter)', group: 'super', needs: ['heavy'], states: [...GROUND, 'air', 'flying'], prep: (r) => { r.me.stats.special = 1; }, play: (r) => { r.tap('heavy'); r.tick(60); }, ok: superOf('ultimate') },
   // ── the drive bar's (its switch on) ──
@@ -141,7 +144,8 @@ function driveUp(r: Run, to: number): void {
 function rideShut(r: Run): string | null {
   const q = r.place.partner();
   if (!q) return r.place.id === 'royale' ? 'the partner is called first' : 'no partner here';
-  return r.place.carries() ? null : 'the partner is too young to carry you';
+  if (!r.place.carries()) return 'the partner is too young to carry you';
+  return Math.hypot(q.pos.x - r.me.pos.x, q.pos.z - r.me.pos.z) > r.place.movement.params.ride.mountReach ? 'the partner is too far' : null;
 }
 const dummies = (r: Run) => [...r.place.actors.values()].filter((a) => a.id.startsWith('dummy'));
 const foeOf = (r: Run) => dummies(r)[0];
@@ -221,7 +225,7 @@ function fireCase(move: Move, place: PlaceId, device: DeviceId, state: FireState
     if (move.needs.some((v) => !r.hand.has(v))) { out.verdicts.push('no button'); return out; }
     if (!move.ok(r, control)) {
       const said = [...r.trace.said].find((x) => !control.trace.said.has(x)) ?? null;
-      const shut = WALK_PLACES.has(place) ? 'the place has no fights' : move.shut?.(r) ?? (state === 'low' && (move.group === 'magic' || move.id === 'substitution (guard + dash)') ? 'no energy' : null);
+      const shut = WALK_PLACES.has(place) ? 'the place has no fights' : move.shut?.(r) ?? (state === 'low' && (move.group === 'magic' || move.id === 'substitution (guard + dash)' || move.id === 'fuse') ? 'no energy' : null);
       out.verdicts.push(shut ? (said ? 'shut, says why' : 'shut, silent') : 'nothing');
       if (shut) out.why = said ?? shut;
       return out;

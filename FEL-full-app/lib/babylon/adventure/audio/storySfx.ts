@@ -77,11 +77,11 @@ export interface StorySfxSource {
   /** lane/open-fire: the partner's order now. */
   command?(): string;
 }
-export interface Doing { guard: boolean; sprint: boolean; burst: boolean; cruise: boolean }
+export interface Doing { guard: boolean; sprint: boolean; airDash: boolean; burst: boolean; cruise: boolean }
 
 /** lane/open-fire: the start of each held move, once. Quiet: under a strike (0.2) but for the burst. [TUNE] new numbers */
 export const VERB_CUES = {
-  guard: ['swish', 0.14, 0.7], sprint: ['whoosh', 0.14, 1], burst: ['whoosh', 0.3, 1.1], cruise: ['powerUp', 0.18, 0.5], climb: ['whoosh', 0.16, 0.9], sink: ['whoosh', 0.12, 0.65], command: ['uiTick', 0.2, 0.9],
+  guard: ['swish', 0.14, 0.7], sprint: ['whoosh', 0.14, 1], airDash: ['whoosh', 0.2, 1.35], burst: ['whoosh', 0.3, 1.1], cruise: ['powerUp', 0.18, 0.5], climb: ['whoosh', 0.16, 0.9], sink: ['whoosh', 0.12, 0.65], command: ['uiTick', 0.2, 0.9],
 } as const satisfies Record<string, readonly [StoryCue, number, number]>;
 /** A climb (or a sink) in flight is heard when it passes this (m/s), and again only after it has been level. [TUNE] new */
 export const CLIMB_MPS = 4;
@@ -105,8 +105,8 @@ export class StorySfx {
   private lastVy = 0;
   private lastSwing = 0;
   private lastSwingAt = -1;
-  private readonly was: Doing = { guard: false, sprint: false, burst: false, cruise: false };
-  private readonly now: Doing = { guard: false, sprint: false, burst: false, cruise: false };
+  private readonly was: Doing = { guard: false, sprint: false, airDash: false, burst: false, cruise: false };
+  private readonly now: Doing = { guard: false, sprint: false, airDash: false, burst: false, cruise: false };
   private climbing = 0;
   private lastCommand: string | null = null;
   private yaw = 0;
@@ -281,7 +281,7 @@ export class StorySfx {
   private verbs(me: AdventureActor): void {
     if (this.src.doing) {
       this.src.doing(this.now);
-      for (const k of ['guard', 'sprint', 'burst', 'cruise'] as const) { if (this.now[k] && !this.was[k]) this.verb(k); this.was[k] = this.now[k]; }
+      for (const k of ['guard', 'sprint', 'airDash', 'burst', 'cruise'] as const) { if (this.now[k] && !this.was[k]) this.verb(k); this.was[k] = this.now[k]; }
     }
     const up = me.state === 'flight' ? me.vel.y : 0;
     const way = Math.abs(up) > CLIMB_MPS ? Math.sign(up) : Math.abs(up) < 1 ? 0 : this.climbing;

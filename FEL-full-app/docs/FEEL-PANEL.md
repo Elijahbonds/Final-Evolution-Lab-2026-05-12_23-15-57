@@ -9318,4 +9318,4 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `world.showMoves` | 0 | A proposal. 0 keeps the written rule: no fights in Venice, Lanternside or on the coast, every fight press does nothing. 1 = strikes, guard and known spells play for show there: no hits, no fright, no reward |
+| `world.showMoves` | 0 | A proposal. 0 keeps the written rule: no fights in Venice, Lanternside or on the coast, every fight press does nothing. 1 = strikes, guard and known spells play for show there, and a bag and two dummies take real hits: no person is hit, no fright, no reward |

@@ -30,7 +30,7 @@ import { AdventureHost } from '../adventure/host/AdventureHost';
 import { createInputMapper, loadBindings, type InputMapper } from '../adventure/host/inputMap';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
 import { showMovesOn } from '../adventure/host/showMovesOn';   // lane/open-fire
-import { mountShowMoves, storySpells, showMovesFilter, type ShowMoves } from '../adventure/host/showMoves';   // lane/open-fire (world.showMoves, 0 = no fights here, as before)
+import { mountShowMoves, showGround, storySpells, showMovesFilter, type ShowMoves } from '../adventure/host/showMoves';   // lane/open-fire (world.showMoves, 0 = no fights here, as before)
 import { placeBody } from '../adventure/world/view';
 import { loadRatedTuning, ratedLookScale } from '../hoops/ratedPlay';
 import { buildHubWorld, courtsRect, v1Area, v1Spots, type HubWorld } from '@/lib/adventure/venice/hubWorld';
@@ -221,7 +221,8 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
     const extSpawn = ext ? ext.spawn(world) : null;   // lane/city-shell: the city's arrival (a stop, the last position, the square)
     const spawn = extSpawn ?? (fromStory ? storyReturnSpawn() : arrivalFor(back, doorOn)) ?? world.spawn;
     const rideTop = ext?.rideTop;   // lane/city-c9: the city's bike and board (absent: Venice's run exactly)
-    const host = new AdventureHost({ world: world.source, save: emptyAdventureSave(0), playerSpawn: spawn, band: ctx.prqBand ?? null, ...(showMovesOn() ? { loadout: storySpells() } : {}), ...(rideTop ? { rideTopOf: (a: AdventureActor) => rideTop(a) } : {}) });
+    const place = ext ? 'city' as const : 'venice' as const;   // lane/open-fire
+    const host = new AdventureHost({ world: showGround(world.source, place), save: emptyAdventureSave(0), playerSpawn: spawn, band: ctx.prqBand ?? null, ...(showMovesOn() ? { loadout: storySpells() } : {}), ...(rideTop ? { rideTopOf: (a: AdventureActor) => rideTop(a) } : {}) });
 
     // the courts first (the court and you first: the plan's loading rule); the dressing lands after
     const view = mountCourtsView(scene);
@@ -252,7 +253,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
       walkup: feel('venue.walkupV2', WALKUP_V2) >= 0.5 ? new Walkup(v1Spots()) : null, solids: solidsOn ? world.pieces : null,
       boat: doorOn ? new BoatWalkup() : null, boatView: doorOn ? mountCoastDoorView(scene, view.root) : null,
       story: storyOn ? new StoryWalkup() : null, storyView: storyOn ? mountStoryDoorView(scene, view.root) : null,
-      art, ext: null, worldLife: null, show: mountShowMoves(scene, host, ctx.juice),
+      art, ext: null, worldLife: null, show: mountShowMoves(scene, host, place, world.source, ctx.juice),
     };
     // phase 7: the beach bed now (so the harness's crowd bed for the mood stays off); the rest of the soundscape ticks in update
     const mine = hubs.isCurrent(scene);   // a newer hub began while this one loaded: this one leaves the page's globals alone

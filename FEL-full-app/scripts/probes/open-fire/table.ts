@@ -1,8 +1,11 @@
 // The open-fire table (lane/open-fire): the scripted player (adventure/host/fireAll) over every move, place, device and state, headless.
-//   npx tsx scripts/probes/open-fire/table.ts [--places=yard,royale] [--devices=pad] [--states=standing] [--moves=text] [--rows] [--sim]
+//   npx tsx scripts/probes/open-fire/table.ts [--places=yard,royale] [--devices=pad] [--states=standing] [--moves=text] [--rows] [--sim] [--show]
+//   --show: Venice, the city and the coast with world.showMoves at 1
 import { walkOnly } from '../../../lib/babylon/modes/VeniceHubMode';
 import { zoneMoveOnly } from '../../../lib/babylon/modes/CoastZoneMode';
+import type { MoveInput } from '../../../lib/babylon/adventure/contracts';
 import { DEVICES, headlessScene, PLACES } from '../../../lib/babylon/adventure/host/fireKit';
+import { showMovesFilter } from '../../../lib/babylon/adventure/host/showMoves';
 import { FIRE_MOVES, fire, STATES, type Answer } from '../../../lib/babylon/adventure/host/fireAll';
 
 const arg = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=')[1]?.split(',') ?? null;
@@ -11,12 +14,14 @@ const devices = DEVICES.filter((p) => !arg('devices') || arg('devices')!.include
 const states = STATES.filter((p) => !arg('states') || arg('states')!.includes(p));
 const moves = FIRE_MOVES.filter((m) => !arg('moves') || arg('moves')!.some((x) => m.id.includes(x)));
 const sim = process.argv.includes('--sim');
+const show = process.argv.includes('--show');
+const walk = { venice: (i: MoveInput) => (show ? showMovesFilter(i, walkOnly, true, false) : walkOnly(i)), coast: (i: MoveInput) => (show ? showMovesFilter(i, zoneMoveOnly, true, false) : zoneMoveOnly(i)) };
 console.info = () => {};
 let scene = headlessScene(), n = 0;
 const next = () => { if (sim) return null; if (n++ % 200 === 0) { scene.dispose(); scene = headlessScene(); } return scene; };
 const rows: Answer[] = [];
 const t0 = Date.now();
-for (const p of places) for (const m of moves) for (const s of states) { if (m.states && !m.states.includes(s)) continue; for (const d of devices) rows.push(fire(m, p, d, s, { scene: next, walk: { venice: walkOnly, coast: zoneMoveOnly } })); }
+for (const p of places) for (const m of moves) for (const s of states) { if (m.states && !m.states.includes(s)) continue; for (const d of devices) rows.push(fire(m, p, d, s, { scene: next, walk })); }
 const count = (f: (a: Answer) => boolean) => rows.filter(f).length;
 const kinds = ['nothing', 'shut, silent', 'no button', 'no body', 'no effect', 'no sound', 'fires', 'shut, says why', 'not here'] as const;
 console.log(`cases ${rows.length} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);

@@ -78,7 +78,7 @@ import { cancelNatural, speakNatural } from '../audio/voice/speakNatural';
 import type { StorySfx } from '../adventure/audio/storySfx';
 import { mountStorySfx } from '../adventure/audio/playStory';   // lane/open-fire
 import { bindAdventureKeys } from '../adventure/host/keys';   // lane/open-fire
-import { MoveNotes } from '../adventure/host/moveNotes';   // lane/open-fire
+import { MoveNotes, partnerNotes } from '../adventure/host/moveNotes';   // lane/open-fire
 import type { AdventureHost } from '../adventure/host/AdventureHost';
 // improve pass phase 7 (story.worldDressed): textures, trims and the nature kit on the story's worlds (view only)
 import { dressCutOf, mountWorldDress, STORY_WORLD_DRESSED, type WorldDress } from '../adventure/world/dress';
@@ -157,7 +157,7 @@ const storySfxFor = (host: AdventureHost): StorySfx | null => mountStorySfx({
   movement: host.movement, command: () => host.partner?.command() ?? '',
 });
 /** lane/open-fire: why a press did nothing, in a few words (the HUD's `note`). */
-const notesFor = (host: AdventureHost): MoveNotes => new MoveNotes({ playerId: host.playerId, bus: host.bus, magic: host.magic, partner: host.partner });
+const notesFor = (host: AdventureHost): MoveNotes => new MoveNotes({ playerId: host.playerId, bus: host.bus, magic: host.magic, partner: partnerNotes(host), combat: host.combat });
 const TMP_SUBJECT = new Vector3(), TMP_VEL = new Vector3(), TMP_OBJ = new Vector3(), TMP_FWD = new Vector3();
 
 /** The yard's storage: the device store, with every key under YARD_SAVE_PREFIX (try/catch inside A3's store). */

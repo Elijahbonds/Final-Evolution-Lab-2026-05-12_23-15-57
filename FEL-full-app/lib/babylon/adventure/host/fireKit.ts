@@ -35,7 +35,7 @@ import { BRMatch, BR_PLAYER_ID } from '../br/match';
 import { createInputMapper, type InputMapper } from './inputMap';
 import { sampleRail } from '../rails/railMath';
 import { bindAdventureKeys } from './keys';
-import { MoveNotes, SUMMON_WORDS, type NoteSource } from './moveNotes';
+import { MoveNotes, partnerNotes, SUMMON_WORDS, type NoteSource } from './moveNotes';
 import { RADIAL_SLICES, RadialGesture, slicePos } from './touchRadial';
 import type { AdventureHost } from './AdventureHost';
 
@@ -193,7 +193,7 @@ export interface Place {
   command(): string;
   fusionOpen: boolean;
   /** Why a press did nothing, as the place's HUD reads it. */
-  notes: Pick<NoteSource, 'magic' | 'partner'> & { summonNote?: () => string | null };
+  notes: Pick<NoteSource, 'magic' | 'partner' | 'combat'> & { summonNote?: () => string | null };
   /** May the partner that is here now carry a rider? */
   carries(): boolean;
   /** Set the bond with the partner (a run that has gone this far). */
@@ -212,7 +212,7 @@ function onHost(id: PlaceId, host: AdventureHost, o: { tick?: () => void; onInpu
     id, playerId: host.playerId, player: () => host.player, partner: () => host.partnerActor, actors: host.world.actors,
     bus: host.bus, combat: host.combat, magic: host.magic, movement: host.movement, walls: host.world.walls, mapper, loadout: () => host.loadout, tSec: () => host.tSec,
     onInput: o.onInput ?? ((e) => mapper.onInput(e)), tick: () => { o.before?.(); (o.tick ?? (() => host.tick()))(); }, add: (a) => { host.addActor(a); },
-    command: () => host.partner?.command() ?? '', fusionOpen: o.fusionOpen ?? true, carries: () => { const d = host.partnerDefNow(); return !!d && partnerCanCarry(d).ride; }, bond: (n) => { const d = host.partner?.def(); if (d) d.bond = Math.max(d.bond, n); }, notes: { magic: host.magic, partner: host.partner }, dispose: o.dispose ?? (() => host.dispose()),
+    command: () => host.partner?.command() ?? '', fusionOpen: o.fusionOpen ?? true, carries: () => { const d = host.partnerDefNow(); return !!d && partnerCanCarry(d).ride; }, bond: (n) => { const d = host.partner?.def(); if (d) d.bond = Math.max(d.bond, n); }, notes: { magic: host.magic, partner: partnerNotes(host), combat: host.combat }, dispose: o.dispose ?? (() => host.dispose()),
   };
 }
 
@@ -255,7 +255,7 @@ function royale(): Place {
     add: (a) => { m.world.add(a); }, command: () => (f.summonId ? 'summoned' : ''), fusionOpen: true,
     carries: () => { const d = m.bond.summonDefOf(f.summonId ?? ''); return !!d && partnerCanCarry(d).ride; }, bond: (n) => { f.partner.bond = Math.max(f.partner.bond, n); }, dispose: () => m.dispose(),
     notes: {
-      magic: m.magic, partner: { fuseRefusals: () => m.bond.refusedOf(BR_PLAYER_ID).fuses, lastFuseRefusal: () => m.bond.refusedOf(BR_PLAYER_ID).fuseWhy },
+      magic: m.magic, combat: m.combat, partner: { fuseRefusals: () => m.bond.refusedOf(BR_PLAYER_ID).fuses, lastFuseRefusal: () => m.bond.refusedOf(BR_PLAYER_ID).fuseWhy },
       summonNote: () => { const n = m.bond.refusedOf(BR_PLAYER_ID).summons, why = m.bond.lastSummonRefusal(BR_PLAYER_ID); if (n === summons) return null; summons = n; return why ? SUMMON_WORDS[why] : null; },
     },
   };
@@ -442,6 +442,8 @@ export class Run {
     this.place.add(a);
     return a;
   }
+  /** Put a foe in front of the player, in reach (a runner has gone past it). */
+  inFront(f: AdventureActor, d = 1.6): void { const a = this.me; f.pos.x = a.pos.x + Math.sin(a.facingYaw) * d; f.pos.z = a.pos.z + Math.cos(a.facingYaw) * d; }
   /** Every foe that already stands here steps back to this distance ahead. */
   foesBack(ahead: number): void { for (const a of this.place.actors.values()) if (a.id.startsWith('dummy.')) { a.pos.x = this.me.pos.x; a.pos.z = this.me.pos.z + ahead; } }
   /** A foe's strike landing on the player now. */
