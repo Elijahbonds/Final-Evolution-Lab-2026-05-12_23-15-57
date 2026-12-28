@@ -8812,7 +8812,7 @@ under his feet in the air, and it came down with him. It stays on the floor now 
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.wholeScoopOn` | 0 | 1 = the contest's 360 (right + B) is his 360 scoop off the dribble as one take: the ball goes down behind him on one open hand as he turns and comes up over the top. Same button, score, name on screen and slam window. 0 = today's 360. Needs `anim.wholeDunkOn` and a new game |
+| `anim.wholeScoopOn` | **1** (0 until 2026-12-28: the owner saw it beside his own video and said yes, by the coordinator) | 1 = the contest's 360 (right + B) is his 360 scoop off the dribble as one take: the ball goes down behind him on one open hand as he turns and comes up over the top. Same button, score, name on screen and slam window. 0 = today's 360. Needs `anim.wholeDunkOn` and a new game |
 
 Solved from one of his own clips: joint turns only, no picture. The clip is slowed 4.06 times; that was measured from how fast he falls. Seconds after the feet leave the floor:
 
@@ -8823,7 +8823,7 @@ Solved from one of his own clips: joint turns only, no picture. The clip is slow
 | The turn | 465 degrees, a quarter of it before the feet leave | one turn on the spot, all in the air | his |
 
 - `assumption:` the clip is cut at the first foot down, so the rest of the landing is his own from the between-the-legs, joined over 0.36 s.
-- **Called in the last strides** (right + B, from the gather on; that press is the kick-up today) the strides, the plant and the take-off are his as well, so the part of the turn he makes on the
+- **Called in the last strides** (right + B, from the gather on) the strides, the plant and the take-off are his as well, so the part of the turn he makes on the
   floor is there. **Called in the air** the run and the take-off are today's; he goes over to the scoop as the feet leave the floor (0.15 s), starting from the way he faces, and makes up the missing turn over
   the rise. Thrown again for the 720 he goes back to today's jump.
   Only the 360 as the first trick, off two feet, goes into it: every other dunk is as it is with the switch at 0.
@@ -8852,12 +8852,19 @@ Solved from one of his own clips: joint turns only, no picture. The clip is slow
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `anim.spinBodyOn` | 0 | 1 = the 360s that have a run or a second trick of their own get the body of his scoop with the turn taken out (`anim/authored/turnBody.ts`), and his pace of turning: quick off the floor, slow at the ring. The windmill takes his legs and keeps its own arms. The rim cut stands where it does for his whole takes (1.2 m further back, aimed 1 m lower): today's lost his legs, and the turn with them. 0 = today's stiff body and even turn. Takes a new game |
+| `anim.spinBodyOn` | 0 | 1 = the 360s that have a run or a second trick of their own get the body of his scoop with the turn taken out (`anim/authored/turnBody.ts`), and his pace of turning: quick off the floor, slow at the ring. The windmill takes his legs and keeps its own arms. With `anim.wholeScoopOn` on as well, the contest's one-foot 360, 720 and 360 windmill, called before 0.5 s, go over to his whole take: the 720 is that take with a second whole turn on top, the windmill keeps its own arm circle until the ball comes up to the ring. The rim cut stands where it does for his whole takes (1.2 m further back, aimed 1 m lower): today's lost his legs, and the turn with them. 0 = today's stiff body and even turn. Takes a new game |
 
 The clips are as long as today's and the turn is home at the same second (1.00). New number: `TURN_EASE` 1.6 (life: 24, 57, 78 % of the turn by 21, 42, 65 % of the way; 1.6 gives 23, 60, 91).
 `assumption:` the 720 holds his fold through its second turn; he has not filmed one.
 
 **A bug fixed with it, whole takes only:** the slam's freeze stops him in mid-air, both foot layers took that for a floor, locked one shoe there and dragged it after him down the fall (0.6 m in one frame as it let go).
+
+**FLAG, a press that changes with it:** right + B in about the last 0.3 s of the run, going up off two feet, was the kick-up; it is the 360 there. **The kick-up is B on its own**, all the way to the line, as
+the line on the run has always said ("B KICK-UP"): no new button, on pad, keys or phone. (Right + B only threw it because that direction had no move of its own.) On the phone nothing moves: its deck has no
+d-pad, so STYLE on the run is the kick-up as before and the 360 is called in the air. On the keys a player who steers with the right arrow and presses B in those last strides gets the 360. Said on the run
+("B+RIGHT 360"), in the standing tips and on the controls sheet, which now lists the kick-up too.
+
+**His head past the net:** the neck leans 10 degrees off the ring as he goes by it (`HEAD_ASIDE` 0.18 rad, `core/WholeDunk.ts headAside`); nothing below the neck moves.
 
 **The 360 scoop off a lob** (his first clip; the owner decides on the film)
 

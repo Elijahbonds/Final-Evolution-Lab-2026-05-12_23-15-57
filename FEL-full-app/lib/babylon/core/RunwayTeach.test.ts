@@ -9,7 +9,7 @@ import { buttonMap } from '../../creator/cardSlot';
 import { touchHint } from '../ui/hudHints';
 import { PANEL_MAX_CHARS } from '../ui/panelLines';
 import { SCOOP_SHEET_ROWS, SCOOP_TEACH, SCOOP_TIP, WHOLE_DUNK_ON, WHOLE_SCOOP_ON, WHOLE_SHEET_ROW, WHOLE_TEACH, WHOLE_TIP } from './DunkAssist';
-import { RUNWAY_TRICKS, runwayTeachLine, RUN_COMMIT_TEACH, STANDING_ONLY } from './DunkSystem';
+import { RUNWAY_TRICKS, runwayTrickFor, runwayTeachLine, RUN_COMMIT_TEACH, STANDING_ONLY } from './DunkSystem';
 
 const running = { distToLine: 8, speed: 6, ballThrown: false };
 
