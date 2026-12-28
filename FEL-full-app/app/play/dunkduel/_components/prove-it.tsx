@@ -13,6 +13,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { setReady } from '@/lib/babylon/core/readyMarker';
 import { Camera, CameraOff, Pause, Play, RotateCcw, SwitchCamera, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { MediaPipePoseAdapter, onVideoFrames, type VideoFrameTick } from '@/lib/babylon/nexus/neuro-mirror/pose/mediapipe-adapter';
+import { prqRealOn } from '@/lib/prq-real/knob';   // lane/prq-real: at 1 a filmed dunk is judged at the page's own 60, never a seed
 import { DunkTracker, scoreIrlDunk, refusalLine, type DunkMetrics, type DunkRefusal } from '@/lib/irl/dunkTracker';
 import { judgeDunk, type JudgeScore } from '@/lib/babylon/core/JudgePanel';
 import { cameraHelp, cameraHelpText } from '@/lib/camera/cameraHelp';   // QA P1-23: the camera-off copy says what to do
@@ -157,7 +158,7 @@ export default function ProveIt({
 
   useEffect(() => {
     fetch('/api/profile').then((r) => (r.ok ? r.json() : null)).then((j) => {
-      if (typeof j?.prq === 'number') setPrq(Math.round(j.prq));
+      if (typeof j?.prq === 'number' && !prqRealOn()) setPrq(Math.round(j.prq));
     }).catch(() => {});
   }, []);
 
