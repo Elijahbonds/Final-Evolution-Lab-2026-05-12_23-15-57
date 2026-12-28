@@ -10696,3 +10696,16 @@ the same two court knobs as every other court (`court.ownLight`, `court.ownSound
 First numbers, for the owner to feel: `carryDecay` 6 m/s² (flight faster than its own 14 m/s eases down to it), `edgeFloorM` 1.5 m (the air kept over the sea
 and the hills, where nobody lands), the kicker 5 m long, 3 m wide, 1.5 m high (`lib/adventure/travel/cityRamps.ts`). The four repairs under it have no knob:
 `docs/handoff/travel.md`.
+
+## Chapter 2's fights: the light repair (lane/ch2-light, 2026-12-28; the coordinator's order, a fault in the running game)
+
+On a computer a Chapter 2 storm fight went nearly black for seconds. The storm's see-through wall was drawn between the camera and the fight, and the
+corner-darkening pass (`QualityTier.ts mountSsao`) read that wall's depth as if it were solid. Phones have no such pass and only saw the wall twice over.
+
+| Knob | Default | What it does |
+|---|---|---|
+| `story.ch2FightLight` | **1** (new) | 1: only the wall's far side is drawn, behind the fight; what is see-through stays out of the depth the corner-darkening reads; the court is wet and catches a low cool light; the stand-ins get a cool edge. 0: as before |
+| `story.seeThrough` | **1** (new) | 1: a hoop, or a run of chain-link fence with its posts, that stands between the camera and you fades out (0.16 s) and comes back. 0: it hides you |
+
+New numbers, by eye: `FIGHT` in `world/ch2/fightLight.ts`; `SEE`, `FENCE_NEAR` 0 m and `FENCE_HALF` 0.12 m in `host/seeThrough.ts`. Nothing in the fight, the camera
+or the collisions changes, and no draw is added.
