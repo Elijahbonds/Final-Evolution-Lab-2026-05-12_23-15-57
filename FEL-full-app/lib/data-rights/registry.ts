@@ -438,6 +438,7 @@ export const REGISTRY: Record<string, TableRights> = {
   },
   GroupSeat: { subjects: [{ col: 'userId', export: true, erase: 'delete', why: "The person's own seats and attendance; deleting a future seat frees it for someone else. The pass (the money record) stays." }] },
   GroupWaitlist: { subjects: [{ col: 'userId', export: true, erase: 'delete', why: OWN }] },
+  GroupRoomPeer: { subjects: [{ col: 'userId', export: true, erase: 'delete', why: "The person's own place in an online group session: whether they were ready, when they were last there and whether the coach removed them. Nothing said or shown in the room is kept." }] },
   InPersonSession: {
     subjects: [
       { col: 'clientUserId', export: true, erase: 'keep', why: 'A booked 1:1: the price, the gym, the time and whether it was paid. ' + MONEY },

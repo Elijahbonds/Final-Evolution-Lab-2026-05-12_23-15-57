@@ -21,6 +21,7 @@ import { NPC_BODY_VARIETY, NPC_ACCESSORY_VARIETY, NPC_SHOE_VARIETY } from '@/lib
 import { GAME_SWEAT, GAME_SWEAT_FULL_MIN } from '@/lib/babylon/visual/gameSweat';   // variety-presentation
 import { INTRO_CLOSE_UP, CELEBRATE_CAM, PRES_DOF, BROADCAST_GRADE, BROADCAST_TONEMAP } from '@/lib/babylon/scene/presentationCams';   // variety-presentation
 import { INK_HEAD_OFF } from '@/lib/babylon/visual/AnimeInk';   // art-p1 (owner 2026-12-04: off on heads in the sports)
+import { CLOTH_WHOLE } from '@/lib/babylon/core/garmentFixes';   // phone-cloth (2026-12-28)
 import { PHONE_SHADOW_FIT, PHONE_SHADOW_DEPTH } from '@/lib/babylon/scene/phoneCasters';   // depth-light (depth pass phase 1)
 import { BODY_FORM_LIGHT } from '@/lib/babylon/scene/bodyFill';   // depth-light (depth pass phase 2)
 import { VENUE_PROBE_TIERS } from '@/lib/babylon/scene/QualityTier';   // depth-light (depth pass phase 3)
@@ -595,6 +596,7 @@ describe('the feel knob catalogue', () => {
     expect(def('art.skinScatter')).toBe(SKIN_SCATTER); expect(def('art.eyeLife')).toBe(EYE_LIFE); expect(def('art.hairFlow')).toBe(HAIR_FLOW);
     expect(def('art.heroBrows')).toBe(HERO_BROWS); expect(def('art.rivalFit')).toBe(RIVAL_FIT); expect(def('art.inkHeadOff')).toBe(INK_HEAD_OFF);
     expect([SKIN_SCATTER, EYE_LIFE, HAIR_FLOW, HERO_BROWS, RIVAL_FIT, INK_HEAD_OFF]).toEqual([0, 1, 1, 1, 1, 1]);
+    expect(def('art.clothWhole')).toBe(CLOTH_WHOLE);   // phone-cloth
     // players-cc0 (owner 2026-12-07, "close the gap" → "Both"): the CC0 face rig and its life, 0 on each = the face before the lane
     expect(def('art.faceRig')).toBe(FACE_RIG); expect(def('art.faceLife')).toBe(FACE_LIFE);
     // lane/cam-impact (owner card 2026-12-03): the upright preset ships OFF (side by side); slow-mo, the buzz, the punch and the kickoff ON
@@ -1479,5 +1481,15 @@ describe('the feel knob catalogue', () => {
     // (the quality phase knobs come after it since the join of 2026-12-27; what it needs is its place beside the library demo)
     expect(ids.indexOf('anim.plantDownOff')).toBe(ids.indexOf('library.musclesLit') + 1);
     expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
+  });
+
+  it('the real PRQ (owner 2026-12-27): ships 0, beside its constant, in its own group', () => {
+    for (const [id, want] of [['prq.realOn', [0, 0, 1, 1]], ['prq.casualOn', [0, 0, 1, 1]], ['prq.casualPoints', [10, 0, 20, 1]]] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([...want, 'PRQ · the real rating']);
+      expect(k.label + k.hint).not.toMatch(/'/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
   });
 });
