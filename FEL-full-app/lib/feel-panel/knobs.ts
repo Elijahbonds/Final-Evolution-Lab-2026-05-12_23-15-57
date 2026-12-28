@@ -3936,6 +3936,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the finger bones (anim.rigExtras). Both hands take the iron the same way in both. At 1 one hand lets go 0.2 s before the hang ends, he swings round to that side and comes down facing the court, the way every other body lands.',
   },
   {
+    // lane/phone-cloth (2026-12-28)
+    id: 'art.clothWhole', label: 'Shirts and shorts from a game camera: whole (1) / broken into specks, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/garmentFixes.ts CLOTH_WHOLE',
+    hint: 'Every mode and every body that wears the kit. A shirt and shorts were pulled toward the camera, further the smaller the player is drawn, so from a game camera the shorts showed through the shirt and the shirt through a braid. At 1 whatever is in front is in front. Close up nothing changes. No extra draws. Read when a body is dressed.',
+  },
+  {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/visual/AnimeInk.ts INK_DAYLIGHT_SOFT',
@@ -5166,6 +5172,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'perf.playPhoneSet', label: 'Skate, kart and carnival on a phone: the still set drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
     source: 'lib/babylon/modes/playPhoneSet.ts PLAY_PHONE_SET',
     hint: 'The phone tier only. The skatepark, the kart course, the trick gauntlet and the fair between events are baked into a few meshes with one draw a look, and the board, the karts and the event balls no longer re-bake the shadow map. The same pieces, shadows and collisions; desktop is untouched. 0 = as before.',
+  },
+  {
+    // lane/phone-cloth (2026-12-28)
+    id: 'perf.courtPhoneSet', label: 'Picked courts on a phone: the trees, bulbs and towers drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
+    source: 'lib/babylon/nexus/courtPhoneSet.ts COURT_PHONE_SET',
+    hint: 'The phone tier only, in every basketball mode on Blossom Park, Canopy Court and Night Rooftop. The same pieces, colours, shadows and fades with one draw a colour instead of one a ball of blossom. Venice, Orbit and computers are untouched. 0 = as before.',
   },
   {
     id: 'perf.playPhoneFx', label: 'Skate, kart and carnival on a phone: no live particle, as their rows say (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',

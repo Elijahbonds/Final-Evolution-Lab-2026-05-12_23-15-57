@@ -17,7 +17,7 @@ export interface Fx {
   /** Where, the ground under it, which way it goes (a unit line), how big, and how hard (0..1). */
   x: number; y: number; z: number; gy: number; dx: number; dy: number; dz: number; r: number; pw: number;
 }
-export interface FxDef { readonly life: number; ground?(k: FxKit, f: Fx, u: number): void; air?(k: FxKit, f: Fx, u: number): void }
+export interface FxDef { readonly life: number; /** Its size is the reach of a blow: never drawn smaller than it is, not even for reduced motion. */ readonly reach?: true; ground?(k: FxKit, f: Fx, u: number): void; air?(k: FxKit, f: Fx, u: number): void }
 interface Bit { on: boolean; l: Layer; t: Tile; x: number; y: number; z: number; vx: number; vy: number; vz: number; g: number; age: number; life: number; s0: number; s1: number; rot: number; spin: number; c: RGB; a: number }
 /** A view's own drawing: `ground` first (marks lie under everything), then `air`. */
 export interface Painter { ground?(k: FxKit): void; air?(k: FxKit): void }
@@ -56,7 +56,7 @@ export class FxKit {
   /** Starts an effect. The oldest makes room when the pool is full. */
   start(def: FxDef, look: Look, x: number, y: number, z: number, gy: number, dx: number, dy: number, dz: number, r = 1, pw = 1): Fx {
     let f = this.fx[0], best = -1; for (const q of this.fx) { if (!q.on) { f = q; break; } const s = q.age / q.life; if (s > best) { best = s; f = q; } }
-    f.on = true; f.def = def; f.look = look; f.age = 0; f.life = def.life; f.seed = (this.seq = this.seq % 997 + 1); f.x = x; f.y = y; f.z = z; f.gy = gy; f.r = r * (this.reduced ? 0.75 : 1); f.pw = pw;
+    f.on = true; f.def = def; f.look = look; f.age = 0; f.life = def.life; f.seed = (this.seq = this.seq % 997 + 1); f.x = x; f.y = y; f.z = z; f.gy = gy; f.r = r * (this.reduced && !def.reach ? 0.75 : 1); f.pw = pw;
     const L = Math.hypot(dx, dy, dz) || 1; f.dx = dx / L; f.dy = dy / L; f.dz = dz / L; return f;
   }
   /** Brings an effect `d` metres toward the eye, so a big body does not swallow the flash on its own skin. */

@@ -287,7 +287,7 @@ function wedge(k: FxKit, f: Fx, d: number, L: Look, a: number): void {
 /** The cone: rows of sprouts marching out, each row wider than the last. r = its reach in metres. */
 export const CONE_DEG = 35;
 const coneOf = (e: Element): FxDef => { const A = ART[e], L = LOOK[e]; return {
-  life: 0.95,
+  life: 0.95, reach: true,
   ground(k, f, u) { const d = outCubic(u * 1.7) * f.r * 0.62, a = clamp01(1 - u * 1.1); k.lit(f.x + f.dx * d, f.gy, f.z + f.dz * d, f.r * 0.5 + d * 1.5, L.main, a); wedge(k, f, outCubic(u * 1.7) * f.r, L, a); },
   air(k, f, u) {
     wall(k, A, f, u / 0.62, f.r, CONE_DEG * Math.PI / 180);
@@ -299,7 +299,7 @@ const coneOf = (e: Element): FxDef => { const A = ART[e], L = LOOK[e]; return {
 }; };
 /** The wave: rings of sprouts rolling out to r metres, and a pillar of it in the middle. */
 const waveOf = (e: Element): FxDef => { const A = ART[e], L = LOOK[e]; return {
-  life: 1.1,
+  life: 1.1, reach: true,
   ground(k, f, u) { const q = f.r * outCubic(u * 1.5); hoop(k, BODY, f.x, f.gy + 0.03, f.z, 0, 1, 0, q, L.main, clamp01(1.1 - u * 1.3)); k.lit(f.x, f.gy, f.z, f.r * 2.1, L.main, clamp01(1 - u * 1.1)); },
   air(k, f, u) {
     wall(k, A, f, u / 0.66, f.r, Math.PI);

@@ -16,7 +16,7 @@ import { STARTER_SPELLS } from '../../adventure/magic/spells';
 import { bindMagicView } from '../../adventure/magic/view';
 import * as motion from '../../../a11y/reducedMotion';
 import { CELLS, GRID, TILE_NAMES, UV, paintTile, type Ctx } from './atlas';
-import { ART } from './elements';
+import { ART, CONE, SPLASH, WAVE } from './elements';
 import { Hands } from './hands';
 import { fxKitFor, fxKitOf } from './kit';
 import { FOE, LOOK, lookOf } from './palette';
@@ -104,6 +104,13 @@ describe('told apart', () => {
 describe('reduced motion', () => {
   it('fewer pieces, no loose bits, a softer glow, and lightning holds its shape', () => {
     on('fx.magicOne', 'fx.hitsOne'); const s = stage('bolt.lightning', null), k = fxKitOf(s.scene)!; s.step(); const full = k.share, a = k.jit(1); k.now += 0.2; expect(k.jit(1)).not.toBe(a); vi.spyOn(motion, 'motionPolicy').mockReturnValue({ ...motion.motionPolicy(), reduced: true }); s.step(); expect(k.reduced).toBe(true); expect(k.share).toBeLessThan(full); expect(k.pen.glowGain).toBeLessThan(0.7); const b = k.jit(1); k.now += 0.2; expect(k.jit(1)).toBe(b); s.ar.input('me').magic = true; s.step(60); expect(k.bits.some((x) => x.on)).toBe(false); s.end();
+  });
+});
+
+describe('what an effect says', () => {
+  it('a cone and a wave are drawn to their true reach for everyone; a flash may be smaller for reduced motion', () => {
+    vi.spyOn(motion, 'motionPolicy').mockReturnValue({ ...motion.motionPolicy(), reduced: true }); const s = new Scene(new NullEngine()), k = fxKitFor(s); k.frame(); expect(k.reduced).toBe(true);
+    for (const e of ELEMENTS) { expect(k.start(CONE[e], LOOK[e], 0, 0, 0, 0, 0, 0, 1, 5).r).toBe(5); expect(k.start(WAVE[e], LOOK[e], 0, 0, 0, 0, 0, 0, 1, 4).r).toBe(4); expect(k.start(SPLASH[e], LOOK[e], 0, 0, 0, 0, 0, 0, 1, 1).r).toBeLessThan(1); } k.dispose();
   });
 });
 
