@@ -7,7 +7,7 @@ import type { Scene } from '@babylonjs/core';
 import { SPELL_SLOTS } from '../contracts';
 import { resetCombatSlice2ServerFlags, setCombatSlice2ServerFlags } from '../combat/barsTuning';
 import { STARTER_SPELLS } from '../magic/spells';
-import { STICK_STRIKES } from '../combat/stickStrikes';
+import { STICK_STRIKES_V1 } from '../combat/strings';
 import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { openPlace, Run, WALK_PLACES, type DeviceId, type PlaceId, type Verb, type WalkFilters, PASS } from './fireKit';
 
@@ -32,7 +32,7 @@ export interface Move {
   quiet?: boolean;
   /** Played with the drive bar on (fel.combat.energy, 0 as shipped). */
   drive?: boolean;
-  /** Played with combat.stickStrikes on (0 as shipped). */
+  /** Played with combat.stickStrikesV1 on (as shipped). */
   stick?: boolean;
   /** Holds only while the story says so: the reason it is shut, or null when it is open. */
   shut?: (r: Run) => string | null;
@@ -81,16 +81,17 @@ export const FIRE_MOVES: readonly Move[] = [
   { id: 'heavy', group: 'strike', needs: ['heavy'], play: (r) => { r.tap('heavy'); r.tick(50); }, ok: (r) => r.trace.moves.length > 0 },
   { id: 'light light heavy', group: 'strike', needs: ['light', 'heavy'], play: (r) => { r.tap('light', 3, 15); r.tap('light', 3, 15); r.tap('heavy', 3, 15); r.tick(40); }, ok: (r) => r.trace.moves.length >= 3 },
   { id: 'rush (stick in + heavy)', group: 'strike', needs: ['heavy'], states: [...GROUND], play: (r) => { r.stick(0, 1); r.tap('heavy'); r.stick(0, 0); r.tick(40); }, ok: swung('rush') },
-  { id: 'dash attack', group: 'strike', needs: ['dash', 'light'], states: ['standing', 'running', 'swarm', 'low'],   // locked, the dash is a roll, and a press during it is dropped: lane/fight-moves' combat.strikeFormsV1
+  { id: 'dash attack', group: 'strike', needs: ['dash', 'light'], states: ['standing', 'running', 'swarm', 'low'],   // locked, the dash is a dodge, and a press out of it is a strike of its own (combat.strikeFormsV1)
     play: (r) => { r.stick(0, 1); r.tap('dash', 2, 4); r.tap('light'); r.stick(0, 0); r.tick(40); }, ok: swung('rush') },
   { id: 'jump attack', group: 'strike', needs: ['jump', 'light'], states: ON_FOOT, play: (r) => { if (r.me.state === 'ground') r.tap('jump', 3, 8); r.tap('light'); r.tick(30); }, ok: swung('jumpKick') },
   { id: 'jump heavy', group: 'strike', needs: ['jump', 'heavy'], states: ON_FOOT, play: (r) => { if (r.me.state === 'ground') r.tap('jump', 3, 8); r.tap('heavy'); r.tick(30); }, ok: swung('jumpSpinKick') },
   { id: 'air string (after a launch)', group: 'strike', needs: ['light', 'heavy'], states: ['standing', 'locked', 'swarm', 'low'], play: (r) => { r.tap('light', 3, 15); r.tap('light', 3, 15); r.tap('heavy', 3, 28); r.tap('light', 3, 12); r.tap('light', 3, 12); r.tap('heavy', 3, 12); r.tick(20); }, ok: (r) => swung('airJab', 'airHook')(r) || swung('spike')(r) },
   { id: 'strike lands', group: 'strike', needs: ['light'], play: (r) => { r.tap('light'); r.tick(40); }, ok: (r) => r.hits() > 0 },
-  // ── the kicks (combat.stickStrikes on): stick away from the locked foe ──
-  { id: 'kick (stick back + light)', group: 'strike', needs: ['light'], states: ['locked'], stick: true, play: (r) => { r.stick(0, -1); r.tick(1); r.tap('light'); r.stick(0, 0); r.tick(30); }, ok: swung('backSpin') },
-  { id: 'kick string', group: 'strike', needs: ['light', 'heavy'], states: ['locked'], stick: true, play: (r) => { r.stick(0, -1); r.tick(1); r.tap('light', 3, 15); r.tap('light', 3, 15); r.stick(0, 0); r.tap('heavy', 3, 40); }, ok: (r) => ['backSpin', 'roundhouse', 'typhoon'].every((m) => r.trace.moves.includes(m)) },
-  { id: 'uppercut (light, stick back + heavy)', group: 'strike', needs: ['light', 'heavy'], states: ['locked'], stick: true, play: (r) => { r.tap('light', 3, 12); r.stick(0, -1); r.tick(1); r.tap('heavy'); r.stick(0, 0); r.tick(30); }, ok: swung('uppercutLink') },
+  // ── the stick strikes (combat.stickStrikesV1, combat/strings.ts STICK_STRIKES): away turns or rises, sideways goes round ──
+  { id: 'back kick (stick back + light)', group: 'strike', needs: ['light'], states: ['locked'], stick: true, play: (r) => { r.stick(0, -1); r.tick(1); r.tap('light'); r.stick(0, 0); r.tick(30); }, ok: swung('backSpin') },
+  { id: 'round kick (stick sideways + light)', group: 'strike', needs: ['light'], states: ['locked'], stick: true, play: (r) => { r.stick(1, 0); r.tick(1); r.tap('light'); r.stick(0, 0); r.tick(30); }, ok: swung('roundhouse') },
+  { id: 'spinning elbow (stick sideways + heavy)', group: 'strike', needs: ['heavy'], states: ['locked'], stick: true, play: (r) => { r.stick(1, 0); r.tick(1); r.tap('heavy'); r.stick(0, 0); r.tick(40); }, ok: swung('spinElbow') },
+  { id: 'uppercut (light, stick back + light)', group: 'strike', needs: ['light'], states: ['locked'], stick: true, play: (r) => { r.tap('light', 3, 12); r.stick(0, -1); r.tick(1); r.tap('light'); r.stick(0, 0); r.tick(30); }, ok: swung('uppercutLink') },
   // ── defence ──
   { id: 'guard', group: 'defence', needs: ['guard'], states: ON_FOOT.concat('riding'), play: (r) => { r.hold('guard'); r.tick(30); r.release('guard'); r.tick(6); }, ok: (r) => r.trace.seen.has('guard') },
   { id: 'guard blocks a hit', group: 'defence', needs: ['guard'], states: ON_FOOT, play: (r) => { r.hold('guard'); r.tick(30); r.inFront(foeOf(r)); r.strike(foeOf(r)); r.tick(12); r.release('guard'); r.tick(6); }, ok: (r) => r.has('damage', (p) => p.targetId === r.place.playerId && p.outcome === 'blocked') },
@@ -207,8 +208,8 @@ export interface FireOptions { scene: () => Scene | null; walk?: WalkFilters }
 
 export function fire(move: Move, place: PlaceId, device: DeviceId, state: FireState, o: FireOptions): Answer {
   if (move.stick) {
-    setFeelUser(true); setFeelSession(null); setFeelOverride('combat.stickStrikes', 1);
-    try { return fireCase(move, place, device, state, o); } finally { setFeelOverride('combat.stickStrikes', STICK_STRIKES); setFeelUser(false); }
+    setFeelUser(true); setFeelSession(null); setFeelOverride('combat.stickStrikesV1', 1);
+    try { return fireCase(move, place, device, state, o); } finally { setFeelOverride('combat.stickStrikesV1', STICK_STRIKES_V1); setFeelUser(false); }
   }
   if (!move.drive) return fireCase(move, place, device, state, o);
   setCombatSlice2ServerFlags({ combatBars: true, combatEnergy: true });   // the drive bar needs the bars switch too

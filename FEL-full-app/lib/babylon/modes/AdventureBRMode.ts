@@ -39,6 +39,7 @@ import { mountStorySfx } from '../adventure/audio/playStory';   // lane/open-fir
 import type { StorySfx } from '../adventure/audio/storySfx';
 import { BodyBudget, type Fidelity } from '../adventure/host/BodyBudget';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
+import { registerFoeBody } from '../core/OccluderFade';
 import { GrindSparksView } from '../adventure/rails/view';
 import { SpeedFlightView } from '../adventure/flight/view';
 import { bindCombatView, type CombatView } from '../adventure/combat/view';
@@ -315,6 +316,7 @@ export const AdventureBRMode: ModeDefinition = {
 
 function makeBody(S: { impMats: Map<number, Material>; scene: Scene }, match: BRMatch, a: AdventureActor, root: TransformNode,
   pose: TransformNode, char: SpawnedCharacter | undefined, ph: PlaceholderBody | undefined, team: number): Body {
+  if (team !== (match.player ? match.fighter(match.player.id)?.team : undefined)) registerFoeBody(root);   // lane/fight-moves: a rival goes see-through while they hide the player
   const view = bindMovementView({
     animator: char ? char.animator : NO_ANIM, poseNode: pose, actor: () => match.world.actors.get(a.id),
     telemetry: () => match.movement.inspect(a.id), clock: () => match.tSec,

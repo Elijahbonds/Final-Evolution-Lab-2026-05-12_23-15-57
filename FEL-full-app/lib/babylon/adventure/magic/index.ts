@@ -17,6 +17,7 @@ import {
   type Element, type MoveInput, type SpellDef,
 } from '../contracts';
 import { applyHit, makeHitSpec, resetHitSpec, type HitSpec } from '../combat/damage';
+import { noteCaster } from '../combat/fightNotes';   // lane/fight-moves
 import { fightStateOf } from '../combat/fightState';
 import { isHostile } from '../combat/lock';
 import { ProjectilePool } from '../combat/projectiles';
@@ -174,6 +175,7 @@ export function createMagicSystem(opts: MagicSystemOptions = {}): MagicSystem {
 
   function stepCaster(ctx: AdventureStepContext, a: AdventureActor, input: MoveInput, dt: number): void {
     const cs = casterOf(a.id);
+    noteCaster(a, cs);   // lane/fight-moves: the body casts it (combat/fightLook.ts)
     const adt = dt * ctx.timeScaleOf(a.id);
     for (const [k, v] of cs.cooldowns) { const n = v - adt; if (n <= 0) cs.cooldowns.delete(k); else cs.cooldowns.set(k, n); }
     const alive = a.stats.hp.cur > 0;

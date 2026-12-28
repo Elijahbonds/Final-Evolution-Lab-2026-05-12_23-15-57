@@ -10529,6 +10529,26 @@ protect crouch on this clip: the hand turned 58° off the forearm at worst, now 
 **The Physics Arena is frozen** and keeps both clips as recorded, whatever the knobs say (`motionFrozen` in `clipScope.ts`).
 
 Seen without a browser: `npx tsx scripts/probes/motion-bar/clip-stand.ts karate_hit_react 6 anim.flinchOnFeetOn=0`, `clip-arms.ts bball_mc_dribble_idle anim.dribbleElbowOpen=0`.
+## The fight is on the body in the open world (lane/fight-moves, 2026-12-28)
+
+| knob | default | what it does |
+| --- | --- | --- |
+| `combat.fightBodyV1` | 1 | A repair. Strikes, guard, parry, the answer to a hit, rolls, the dash and casts are played by the body in every open-world place (story, yard, battle royale, city, coast). On the run the top half fights and the legs keep running. 0 = the body only stands or runs while the numbers land. |
+| `combat.dodgeFormsV1` | 1 | On, owner 2026-12-28. A locked dodge takes the shape of its way: no stick = backstep, sideways = sidestep, any other way = a roll over hand, shoulder and back, off the ground = a tuck. The numbers are `DODGE_FORMS` in `adventure/combat/dash.ts`. |
+| `combat.strikeFormsV1` | 1 | On, owner 2026-12-28. Attacks off a run and out of a dodge, a heavy that charges while held, and a step in that ends where the fist touches. The numbers and every cancel window are written down in `adventure/combat/strikeForms.ts`. |
+| `combat.stickStrikesV1` | 1 | On, owner 2026-12-28. Eight strikes no button reached, on a stick direction with light or heavy: sideways goes round, away turns or rises, toward goes straight. The table is `STICK_STRIKES` in `adventure/combat/strings.ts`. The light ones hit for 13 and cost 18 stamina. |
+| `combat.strikeSyncV1` | 1 | A repair, pictures only. In the horde, versus, mixed, Showdown and Duel a strike is out, and points at the foe, on the frame it lands; Showdown and Duel play each strike's own clip. The measured clips are `combat/strikeReads.ts`, the pacing `anim/combatTree.ts`. 0 = as before. |
+| `combat.faceFoeV1` | 1 | New feel, on. With no hard lock a standing fighter turns to who it swings at, and a press kept inside a string goes to the foe the stick points at. 0 = it swings the way it stood, and the kept press goes to the nearest. |
+
+What is chosen, and when, is `lib/babylon/adventure/combat/fightLook.ts` (pure); `adventure/body/fightBody.ts` puts it on; `movement/view.ts` asks it first. Under lane/lock-swarm's `combat.lockFeet` the legs run the way a locked body goes and the chest stays on the foe.
+`STRIKE_READS` holds each strike clip's measured moment of contact: the clip is started so that moment falls on the move's own hit frame.
+`SPELL_POSE` holds how each spell leaves the body: on the frame `spell:cast` arrives, the spell leaves the bone in `hand`. No damage or timing number changes.
+A standing fighter with no lock now also faces who it swings at (`swingYaw`), so its guard faces them too.
+
+```
+npx tsx scripts/probes/fight-moves/clips.ts [clip,clip]                  # the ruler: contact, reach, lowest bone, foot drag (CURVES=1, STICKS=<dir> + sticks.py)
+JOB=bundle SITE=<site> npx tsx scripts/probes/fight-moves/film.mts        # then JOB=prove (a scripted fight to its end) or JOB=film (the takes; sheet.py lays them out)
+```
 ## The real PRQ (lane `prq-real`, 2026-12-27)
 
 | Knob | Ships | What it does |
@@ -10634,6 +10654,5 @@ the same two court knobs as every other court (`court.ownLight`, `court.ownSound
 
 | Knob | Ships | What it does |
 |---|---|---|
-| `combat.stickStrikes` | 0 | Adventure: stick back + light is the kick button, stick back + heavy as a string's second press the short uppercut: the eight strikes nobody could throw. The player's strings only. 0 = as before |
 | `story.trainer` | 0 | A trainer on the hub's plaza teaches the spells no chapter does, one press at a time, more after each chapter; the bond teaches the two partner spells (tiers 1 and 2). 0 = only the two spells the chapters teach |
 | `world.showMoves` | 0 | A proposal. 0 keeps the written rule: no fights in Venice, Lanternside or on the coast, every fight press does nothing. 1 = strikes, guard and known spells play for show there, and a bag and two dummies take real hits: no person is hit, no fright, no reward |

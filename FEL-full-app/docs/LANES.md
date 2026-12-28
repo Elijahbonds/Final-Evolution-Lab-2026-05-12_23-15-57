@@ -801,3 +801,6 @@ Owns `adventure/host/**`, `modes/AdventureMode.ts`, `app/play/adventure/**`, `ap
 casting rules in `adventure/magic/cast.ts`; short marked lines (`lane/open-fire`) in combat, movement, partner, story input, the battle
 royale's mode and the coast's mode.
 - 2026-12-28: `lane/world-change` (no port yet): `lib/adventure/change/**`, `docs/WORLD-CHANGE-PLAN.md`, `docs/handoff/world-change.md`. What magic leaves behind on the ground (state and drawing, not the spell).
+**lane/fight-moves (2026-12-28), port 4005.** Better attacks, dodges and rolls: `lib/babylon/adventure/combat/{strings,dash,defense,drive,stamina,fightLook,fightNotes,strikeForms}.ts`, `lib/babylon/adventure/body/fightBody.ts`,
+`lib/babylon/core/{EvadeMoves,DodgeRead}.ts`, `lib/babylon/combat/{arsenal,schools,bodyFight}.ts`, `lib/babylon/anim/authored/fightMoves.ts`, `scripts/probes/fight-moves/**`; marked lines only in
+`adventure/movement/{view,index}.ts`, `adventure/combat/index.ts` and `adventure/magic/index.ts`.

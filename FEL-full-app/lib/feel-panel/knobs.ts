@@ -4548,12 +4548,6 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityPresence.ts CITY_PRESENCE',
     hint: 'Party only, never strangers, never recorded. Friends in /play/city are simple figures in their look colours (a teen shows the default look) with a name chip; a phone draws three at most, each taking one of the six people. The host at a court starts the run with the friends at the bench; a friend playing a party game shows playing now with Watch. Needs a party server with city1 (an older one: the solo city, quietly).',
   },
-  // ── lane/open-fire: the string book's kicks, by the stick. Group "Combat · kicks".
-  {
-    id: 'combat.stickStrikes', label: 'Adventure: stick back + light is a kick, stick back + heavy in a string an uppercut (1) / a jab and a heavy (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Combat · kicks',
-    source: 'lib/babylon/adventure/combat/stickStrikes.ts STICK_STRIKES',
-    hint: 'Eight of the 21 strikes in the book need a kick button nobody has: the high kick, roundhouse, whirl, spin back kick, spinning elbow, spiral launcher, air hook and the short uppercut. At 1 the stick pulled away from your foe turns light into that button. Your own strings only: bots and partners fight as before. The special (stick back + heavy first) and the sweep (stick back + heavy third) stay.',
-  },
   // ── lane/open-fire: every spell can be learned in normal play. Group "Story · trainer".
   {
     id: 'story.trainer', label: 'Story: a trainer in the hub teaches the spells no chapter does, one at a time (1) / nobody does (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Story · trainer',
@@ -5191,6 +5185,36 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'A look cut, phones only: about 3 moths under the lights (28 today) and about 7 pieces off a tackle (68 today). The dust ring and the scuff on the turf stay. The touchdown jets are not held. 0 = as before.',
   },
   // ── fight-b (lane/fight-b, 2026-12-23): a horde rig that comes back stands up ──
+  {
+    id: 'combat.fightBodyV1', label: 'Adventure fights: strikes, guard, parry, dodges and casts are played by the body (1) / the body only stands or runs (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/adventure/combat/fightNotes.ts FIGHT_BODY_V1',
+    hint: 'A repair (lane/fight-moves). On: the hero, a human partner and human foes throw the punch on the frame it lands, hold the guard, flick the parry, roll the way they go and cast from the hands; on the run the legs keep running under it. Off: the open world before 2026-12-28. No damage or timing changes.',
+  },
+  {
+    id: 'combat.dodgeFormsV1', label: 'Adventure locked dodge: a shoulder roll, sidesteps, a backstep and an air tuck (1) / one short duck for every way (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/adventure/combat/dash.ts DODGE_FORMS_V1',
+    hint: 'On since the owner approved it on 2026-12-28 (lane/fight-moves). On: no stick = a backstep, sideways = a quick sidestep, any other way = a roll over the shoulder and back that hands its speed on to the run. The roll goes as far and protects as long as before; the steps are shorter, protect for less and are ready again sooner. Read when a game loads.',
+  },
+  {
+    id: 'combat.strikeFormsV1', label: 'Adventure strikes: run, after-dodge and charged attacks, and a step in that really reaches (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/adventure/combat/strikeForms.ts STRIKE_FORMS_V1',
+    hint: 'On since the owner approved it on 2026-12-28 (lane/fight-moves). On: a press at a full run is the front kick (light) or the rush (heavy); a press during a dodge is kept and thrown out of it; the heavy held winds up for up to half as much damage again; the step in ends where the fist touches, no faster than 10 metres a second. Off: a press during a dodge comes out as the plain strike when it ends, and hits land with half a metre of air.',
+  },
+  {
+    id: 'combat.stickStrikesV1', label: 'Adventure strikes: eight more by the stick, sideways goes round, away turns or rises, toward goes straight (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/adventure/combat/strings.ts STICK_STRIKES_V1',
+    hint: 'On since the owner approved it on 2026-12-28 (lane/fight-moves). On: roundhouse, spinning back kick, spinning elbow, high kick, rising punch, whirlwind, spiral launcher and air hook come out of a stick direction with light or heavy. Those on the light button hit for 13 and cost 18 stamina (a light: 6 and 10). Toward and light still opens with the jab.',
+  },
+  {
+    id: 'combat.strikeSyncV1', label: 'Horde, versus, mixed, Showdown and Duel: a blow is out, and points at the foe, when it lands (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/combat/strikeReads.ts STRIKE_SYNC_V1',
+    hint: 'A repair (lane/fight-moves), pictures only. Before, the damage landed up to a third of a second before the fist or foot was out, the cross and the heavy pointed beside the foe, and Showdown and Duel played four clips for all strikes. Hits, damage and the moment control comes back do not change.',
+  },
+  {
+    id: 'combat.faceFoeV1', label: 'Adventure strikes: a standing fighter turns to who it swings at, and a kept press goes to the foe the stick points at (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
+    source: 'lib/babylon/adventure/combat/fightNotes.ts FACE_FOE_V1',
+    hint: 'New feel, on (lane/fight-moves). Only without a hard lock. Off: a standing fighter hits whoever is beside it without turning, and a press kept inside a string always goes to the nearest foe. No damage or timing changes.',
+  },
   {
     id: 'combat.hordeStandUp', label: 'Karate horde: an agent that comes back in a later wave stands at full height (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Combat',
     source: 'lib/babylon/combat/hordeReuse.ts HORDE_STAND_UP',

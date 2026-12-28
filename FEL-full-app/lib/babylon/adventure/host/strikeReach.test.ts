@@ -1,57 +1,41 @@
-// lane/open-fire: which strikes the two strike buttons can really make. Every string of light / heavy up to four presses, with every
-// stick direction and every situation, through the combat's own pressString. What stays out needs the book's kick button, which the
-// Adventure's hand does not have.
-import { afterEach, expect, it } from 'vitest';
-import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
-import { playersBook, STICK_STRIKES } from '../combat/stickStrikes';
+// lane/open-fire: which strikes the two strike buttons can really make. Every string of light / heavy up to three presses, with every
+// stick direction and every situation, the way the combat resolves a press: the stick strikes first (strings.ts stickStrike, lane/fight-moves:
+// one table for both lanes since the join; dash.test.ts plays it in the running combat), else the string book.
+import { expect, it } from 'vitest';
 import { StringBook, type MoveOpts, type StickDir } from '../../core/HordeDynamics';
-import { ADVENTURE_MOVES, pressString, type StrikeInput } from '../combat/strings';
+import { ADVENTURE_MOVES, pressString, STICK_STRIKES, stickStrike, throwStick, type StickWay, type StrikeInput } from '../combat/strings';
 
-const DIRS: readonly StickDir[] = ['n', 'f', 'b'];
+const WAYS: readonly StickWay[] = ['n', 'f', 'b', 's'];
 const BUTTONS: readonly StrikeInput[] = ['light', 'heavy'];
 const SITUATIONS: readonly MoveOpts[] = [{}, { air: true }, { airborne: true }, { close: true }, { afterDash: true }];
 
-afterEach(() => { setFeelOverride('combat.stickStrikes', STICK_STRIKES); setFeelUser(false); });
-
-/** No press makes these with combat.stickStrikes at 0, as shipped; at 1 the stick does. */
+/** No press makes these from the book alone (combat.stickStrikesV1 at 0): they need the kick button, which the Adventure's hand does not have. */
 const NO_WAY_IN = ['airHook', 'backSpin', 'kick', 'roundhouse', 'spinElbow', 'typhoon', 'uppercutLink', 'whirl'];
 
-function reachable(): Set<string> {
+function reachable(byStick: boolean): Set<string> {
   const seen = new Set<string>();
-  const walk = (string: { kind: StrikeInput; dir: StickDir; opts: MoveOpts }[]): void => {
-    if (string.length) { const book = new StringBook(); playersBook(book); let id = ''; string.forEach((p, i) => { id = pressString(book, p.kind, p.dir, i * 0.2, p.opts).id; }); seen.add(id); }
+  type Press = { kind: StrikeInput; way: StickWay; opts: MoveOpts };
+  const last = (string: readonly Press[]): string => {
+    const book = new StringBook(); let id = '';
+    string.forEach((p, i) => {
+      const now = i * 0.2, link = book.opensAt(now) ? 1 : book.history.length + 1;
+      const s = byStick ? stickStrike(p.kind, p.way, { link, air: !!p.opts.air, airborne: !!p.opts.airborne, afterDash: !!p.opts.afterDash }) : null;
+      id = (s ? throwStick(book, s, p.kind, now) : pressString(book, p.kind, (p.way === 's' ? 'n' : p.way) as StickDir, now, p.opts)).id;
+    });
+    return id;
+  };
+  const walk = (string: Press[]): void => {
+    if (string.length) seen.add(last(string));
     if (string.length >= 3) return;
-    for (const kind of BUTTONS) for (const dir of DIRS) for (const opts of SITUATIONS) walk([...string, { kind, dir, opts }]);
+    for (const kind of BUTTONS) for (const way of WAYS) for (const opts of SITUATIONS) walk([...string, { kind, way, opts }]);
   };
   walk([]);
   return seen;
 }
+const missing = (byStick: boolean): string[] => { const seen = reachable(byStick); return Object.keys(ADVENTURE_MOVES).filter((id) => !seen.has(id)).sort(); };
 
-it('every strike in the book has a way in, but for the listed ones', () => {
-  const seen = reachable();
-  expect(Object.keys(ADVENTURE_MOVES).filter((id) => !seen.has(id)).sort()).toEqual([...NO_WAY_IN].sort());
-});
-
-it('combat.stickStrikes 1: every strike in the book has a way in, on two buttons and the stick', () => {
-  setFeelUser(true); setFeelSession(null); setFeelOverride('combat.stickStrikes', 1);
-  const seen = reachable();
-  expect(Object.keys(ADVENTURE_MOVES).filter((id) => !seen.has(id))).toEqual([]);
-});
-
-/** The table as agreed with lane/fight-moves: L light, H heavy, a small b = the stick pulled back. */
-const TABLE: readonly [presses: string, move: string, air?: boolean][] = [
-  ['Lb', 'backSpin'], ['L Lb', 'kick'], ['Lb Lb', 'roundhouse'], ['L L Lb', 'whirl'], ['Lb Lb Lb', 'whirl'], ['H Lb H', 'spinElbow'], ['Lb L H', 'typhoon'], ['Lb Lb H', 'typhoon'],
-  ['L Hb', 'uppercutLink'], ['Lb', 'airHook', true],
-  ['L L L', 'uppercut'], ['L L H', 'hammer'], ['L L Hb', 'sweep'], ['Hb', 'heavy'], ['L', 'jab'], ['H', 'heavy'],   // as before
-];
-const last = (presses: string, air = false, player = true): string => {
-  const book = new StringBook(); if (player) playersBook(book);
-  let id = '';
-  presses.split(' ').forEach((p, i) => { id = pressString(book, p[0] === 'L' ? 'light' : 'heavy', p[1] === 'b' ? 'b' : 'n', i * 0.2, { air }).id; });
-  return id;
-};
-it('the table', () => {
-  setFeelUser(true); setFeelSession(null); setFeelOverride('combat.stickStrikes', 1);
-  for (const [p, move, air] of TABLE) expect(last(p, air), p).toBe(move);
-  expect(last('Lb', false, false)).toBe('jab');   // a bot's book is as it was
+it('every strike in the book has a way in, but for the listed ones', () => { expect(missing(false)).toEqual([...NO_WAY_IN].sort()); });
+it('combat.stickStrikesV1 1: every strike in the book has a way in, on two buttons and the stick', () => {
+  expect(missing(true)).toEqual([]);
+  expect(STICK_STRIKES.map((s) => s.move).sort()).toEqual([...NO_WAY_IN].sort());
 });

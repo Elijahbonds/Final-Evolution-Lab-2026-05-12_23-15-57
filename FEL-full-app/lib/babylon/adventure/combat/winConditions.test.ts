@@ -2,7 +2,7 @@
 // what a headless run can prove. The sim on the test arena, the real host and movement for the ring's restart, the view on a
 // NullEngine scene, a server render of the HUD. Nothing here is a look at a screen or a hand on a pad: how any of it feels
 // or reads is not claimed by these tests.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -197,14 +197,19 @@ function replayDuel(hooks: ReplayHooks = {}): string {
 
 // ── switch off = the fight as it was ──────────────────────────────────────────────────────────────────────────────
 describe('pass 17, every switch off: the fight is the fight as it was before the pass', () => {
+  // lane/fight-moves: its new strikes and dodges went on on 2026-12-28 (owner); these fights are from before them, so they are played with those at 0
+  const formsOff = (): void => knobs({ 'combat.strikeFormsV1': 0, 'combat.dodgeFormsV1': 0, 'combat.stickStrikesV1': 0 });
+  beforeEach(formsOff);
   // The fingerprints of the existing tests' fights, taken from the tree WITHOUT any pass 17 line. First taken 2026-12-23; taken
   // again on 2026-12-28 from finish-release 1ff390fa1 before these waves joined it (these same functions, run on that tree): three
   // are the same, and minute9 is that tree's own (a644d73e before the Phase 3 fight work). The two minutes taken a third time, the same way,
-  // from lane/lock-swarm before the waves joined it (fbb6c62f and 54f817b4 until then): its repair keeps enemies out of each other's bodies,
-  // which moves a fight of six; with that push set to 0 the old values come back, and the boss and the duel never changed. What they cover:
-  // every damage event (time, who, move, outcome, amount, stamina and poise damage, stagger, launch, knockback), every KO,
+  // from lane/lock-swarm before the waves joined it: its repair keeps enemies out of each other's bodies, which moves a fight of six; with
+  // that push set to 0 the old values come back, and the boss and the duel never changed (0e7ba297, ff31e2d8, 4e3b2376, fe2212dd).
+  // The same evening for lane/fight-moves' three intended changes (a press during a roll is kept, the roll eases out, a kept press follows
+  // the stick): with exactly those three undone, the fingerprints above came back (434e4a12, 96c7e5ea, 219e3721, fe2212dd with them).
+  // What they cover, still: every damage event (time, who, move, outcome, amount, stamina and poise damage, stagger, launch, knockback), every KO,
   // every boss phase, and every body's last position, speed, health, stamina, poise, stun and state.
-  const BEFORE = { minute9: '0e7ba297', minute4: 'ff31e2d8', boss: '4e3b2376', duel: 'fe2212dd' } as const;
+  const BEFORE = { minute9: '434e4a12', minute4: '96c7e5ea', boss: '219e3721', duel: 'fe2212dd' } as const;
 
   it('ships off: all eight switches are 0', () => {
     for (const s of SWITCHES) expect(FEEL_KNOB_BY_ID.get(`advWin.${s}`)!.def, s).toBe(0);
@@ -243,7 +248,7 @@ describe('pass 17, every switch off: the fight is the fight as it was before the
   it('each switch on does change its own fight (the fingerprints are not blind)', () => {
     on('posture');
     expect(digest(replayDuel())).not.toBe(BEFORE.duel);
-    resetFeelForTests();
+    resetFeelForTests(); formsOff();
     on('shield');
     expect(digest(replayBoss())).not.toBe(BEFORE.boss);
   });

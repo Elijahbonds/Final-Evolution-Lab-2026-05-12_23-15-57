@@ -8,6 +8,7 @@
  * body 1–3 meshes sharing one material per archetype; the boss's weak points two small spheres.
  */
 
+import { registerFoeBody } from '@/lib/babylon/core/OccluderFade';
 import {
   Color3, Mesh, MeshBuilder, StandardMaterial, TransformNode, Vector3, type AbstractMesh, type Scene,
 } from '@babylonjs/core';
@@ -138,6 +139,11 @@ function sharedMat(scene: Scene, key: string, hex: string, emissive = 0): Standa
 
 /** A monster's or the boss's placeholder: primitives sized to its capsule, in its archetype's colour. */
 export function buildMonsterBody(scene: Scene, a: AdventureActor, archetype: MonsterArchetype | 'boss', tell?: FoeTellSource | null): PlaceholderBody {
+  const b = monsterBody(scene, a, archetype, tell);
+  registerFoeBody(b.root);   // lane/fight-moves: it goes see-through while it hides the hero
+  return b;
+}
+function monsterBody(scene: Scene, a: AdventureActor, archetype: MonsterArchetype | 'boss', tell?: FoeTellSource | null): PlaceholderBody {
   // lane/models-c (art.foeBodiesV1, models pass phase 4): the stand-ins that move, one mesh each; a failing one falls back to these primitives
   if (foeBodiesV1On()) { try { return buildFoeBody(scene, a, archetype, tell); } catch (e) { console.warn('[FEL-MODELS] foe body: the primitives instead', e); } }
   const root = new TransformNode(`adv_${a.id}`, scene);

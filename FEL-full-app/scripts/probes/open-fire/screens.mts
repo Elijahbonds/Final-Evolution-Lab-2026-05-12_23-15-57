@@ -31,7 +31,7 @@ await Promise.all(sizes.map(async (size) => {
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   await page.addInitScript('window.__name = (f) => f');
   const shot = async (n: string) => { await page.waitForTimeout(250); await page.screenshot({ path: path.join(OUT, `${size}-${n}.jpg`), type: 'jpeg', quality: 72 }); };
-  const feel = encodeURIComponent(JSON.stringify({ 'story.trainer': 1, 'combat.stickStrikes': 1 }));
+  const feel = encodeURIComponent(JSON.stringify({ 'story.trainer': 1, 'combat.stickStrikesV1': 1 }));
   await page.goto(`${U}?after=ch02&feel=${feel}`, { waitUntil: 'load' });
   await page.waitForSelector('[data-testid="adventure-start"]:not([disabled])', { timeout: 75000 })
     .catch(async (e) => { await shot('failed'); console.log(size, 'NO START', errors, (await page.evaluate('document.body.innerText') as string).slice(0, 300)); throw e; });

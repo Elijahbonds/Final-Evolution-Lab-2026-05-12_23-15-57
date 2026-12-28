@@ -22,6 +22,7 @@
 // not picked twice; the round clock and the edge call have their own HUD fields; the score pays ring-outs and guard
 // impacts; and the per-frame and per-press garbage is gone. Pure rules: ./duelRules.ts.
 
+import { SwingFeed } from '../combat/strikeReads';   // lane/fight-moves
 import { timeOutVerdict, roundsExhausted } from './roundVerdict';
 import { mountPostureLayer } from '../anim/PostureLayer';
 type PostureHandle = ReturnType<typeof mountPostureLayer>;
@@ -727,18 +728,19 @@ export const DuelMode: ModeDefinition = (() => {
 
   /** The animation trees and the posture bios, in EVERY phase (IMPROVE 2026-10-06): the round's end goes through the trees
    *  — the loser's ko holds the floor, the winner celebrates — and each fighter's parry / guard impact flash reaches them. */
+  const meSwing = new SwingFeed(), foeSwing = new SwingFeed();
   function animate(dt: number): void {
     const verdict = phase === 'roundOver' || phase === 'matchOver';
     meAnim.update({
       speed01: meMove.vel.length() / 6.4, dashing: false, hasWeapon: myWeapon !== 'fists',
-      striking: meStrike.current?.move.weight ?? null,
+      striking: meStrike.current?.move.weight ?? null, ...meSwing.read(meStrike.current),   // lane/fight-moves: which strike it is
       blocking: meDef.blocking, parryFlash: parryFlash > 0, guardImpactFlash: giFlash > 0,
       hitBy: meHitBy, hitClip: meHitClip, down: meFloor.read(meState.staggerSec), out: meState.hp <= 0 || meOut, ulting: false,
       celebrating: verdict && foeOut,
     });
     foeAnim.update({
       speed01: foeMove.vel.length() / 6.4, dashing: false, hasWeapon: foeWeapon !== 'fists',
-      striking: foeStrike.current?.move.weight ?? null,
+      striking: foeStrike.current?.move.weight ?? null, ...foeSwing.read(foeStrike.current),
       blocking: foeDef.blocking, parryFlash: foeParryFlash > 0, guardImpactFlash: foeGiFlash > 0,
       hitBy: foeHitBy, hitClip: foeHitClip, down: foeFloor.read(foeState.staggerSec), out: foeState.hp <= 0 || foeOut, ulting: false,
       celebrating: verdict && meOut,
