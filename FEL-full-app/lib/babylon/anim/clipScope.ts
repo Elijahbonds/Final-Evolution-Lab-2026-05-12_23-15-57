@@ -131,10 +131,11 @@ export const MODE_CLIP_SCOPES: Record<string, { suites: readonly ClipSuite[]; bo
   // lose, authored/party.ts); Who Scene It keeps its borrowed pair until it is given the same pass
   who_scene_it: { suites: ['party'], borrow: PARTY.borrow }, brainbrawl: { suites: ['party'], borrow: PARTY.borrow },
   // ADVENTURE A4 (2026-10-06): the Adventure's bodies run, grind and fight — A1's MOVEMENT_CLIP_SUITES (freerun, board, combat)
-  adventure: { suites: ['freerun', 'board', 'combat'], borrow: [] },
-  adventure_br: { suites: ['freerun', 'board', 'combat'], borrow: [] },
-  coast_zone: { suites: ['freerun', 'board', 'combat'], borrow: [] },
-  sanctuary: { suites: ['freerun', 'board', 'combat'], borrow: [] },   // sanctuary (2026-11-25): the garden walks on the Adventure's movement view, as the Coast does   // coast-islands (2026-11-18): the zone walks on the Adventure's movement view, as the hub does
+  // lane/homes-cities: every world on the Adventure's movement view borrows its standing pose (movement/look.ts STAND_CLIP: the legs are keyed)
+  adventure: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_idle_stand'] },
+  adventure_br: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_idle_stand'] },
+  coast_zone: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_idle_stand'] },
+  sanctuary: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_idle_stand'] },   // sanctuary (2026-11-25): the garden walks on the Adventure's movement view, as the Coast does   // coast-islands (2026-11-18): the zone walks on the Adventure's movement view, as the hub does
   venice_hub: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_dribble_idle', 'bball_follow_through', 'bball_hand_up', 'bball_idle_stand', 'bball_catch'] },
   city: { suites: ['freerun', 'board', 'combat'], borrow: ['bball_dribble_idle', 'bball_follow_through', 'bball_hand_up', 'bball_idle_stand', 'bball_catch'] },   // city-shell (2026-12-08): the city is the Venice hub grown round (its court life's four borrowed clips with it)   // venice-v2 (2026-11-18): the court life's shootaround borrows four hoops clips by name   // venice-v1 (2026-11-17): the hub walks on the Adventure's movement view, as the Adventure does   // ADVENTURE C: the BR's fighters are the Adventure's bodies
   // LIBRARY-ANATOMY (2026-10-25): not a game mode — the exercise library's demo stage (components/library/exercise-stage.tsx

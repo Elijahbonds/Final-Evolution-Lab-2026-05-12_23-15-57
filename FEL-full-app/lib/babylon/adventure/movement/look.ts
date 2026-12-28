@@ -14,8 +14,13 @@ import type { AdventureActor } from '../contracts';
 import type { MovementTelemetry } from './index';
 import { GEAR_CLIPS, gearFor, gearOfClip, gearRate, type RunGear } from '@/lib/babylon/anim/runGears';
 
+/** The standing pose (lane/homes-cities, a repair). `idle_stand` keys no leg: a body that stopped kept the last stride's knees, or the fall's,
+ *  so it stood with its legs folded in the air (a foot 0.4 to 0.6 m up). This one keys its own (authored/basketball.ts), and stands in the base
+ *  idle on a rig that did not build it (clipAliases). A scope that walks on this view must borrow it (clipScope.ts). */
+export const STAND_CLIP = 'bball_idle_stand';
+
 export interface MoveClip { clip: string; loop: boolean; fadeSec: number; speedRatio: number }
-export const moveClip = (): MoveClip => ({ clip: 'idle_stand', loop: true, fadeSec: 0.2, speedRatio: 1 });
+export const moveClip = (): MoveClip => ({ clip: STAND_CLIP, loop: true, fadeSec: 0.2, speedRatio: 1 });
 
 /** The suites the movement clips come from (clipScope.suiteOfClip). Core is always allowed. */
 export const MOVEMENT_CLIP_SUITES = ['freerun', 'board', 'combat'] as const;
@@ -40,7 +45,7 @@ const set = (o: MoveClip, clip: string, loop: boolean, fadeSec: number, speedRat
 
 /** The stride for a gear: the standing pose, or its clip paced to the ground. */
 function stride(o: MoveClip, g: RunGear, mps: number): MoveClip {
-  return g === 'idle' ? set(o, 'idle_stand', true, 0.2) : set(o, GEAR_CLIPS[g].clip, true, 0.15, gearRate(g, mps));
+  return g === 'idle' ? set(o, STAND_CLIP, true, 0.2) : set(o, GEAR_CLIPS[g].clip, true, 0.15, gearRate(g, mps));
 }
 
 /** lane/travel: a cruise banked past this takes the bank's shape, and keeps it down to the second (rad): no flicker between the two. [TUNE] */
@@ -93,7 +98,7 @@ export function movementClipFor(
     case 'ko':
       return a.stateSec < 0.8 ? set(out, 'karate_knockdown', false, 0.06) : set(out, 'karate_floor_hold', true, 0.15);
     default:
-      return set(out, 'idle_stand', true, 0.2);
+      return set(out, STAND_CLIP, true, 0.2);
   }
 }
 

@@ -26,7 +26,7 @@ function play(frames: number, press: (f: number) => Press | null) {
   const sb = createSandbox({ seed: 3 }), host = sb.host, p = host.player;
   for (const a of [...host.world.actors.values()]) if (a.kind === 'monster') host.despawn(a.id);
   const scene = new Scene(new NullEngine()), pose = new TransformNode('pose', scene);
-  const plays: { clip: string; from01: number; rate: number }[] = [], names = new Set(['idle_stand']);
+  const plays: { clip: string; from01: number; rate: number }[] = [], names = new Set(['bball_idle_stand']);
   const animator = {
     clipNames: names, register: () => {}, groupFor: () => null, setSpeed: () => {},
     play: (clip: string, o: { from01?: number; speedRatio?: number } = {}) => { plays.push({ clip, from01: o.from01 ?? 0, rate: o.speedRatio ?? 1 }); return null; },
@@ -63,7 +63,7 @@ describe('the fight is on the body', () => {
       const p = plays.find((x) => x.clip === MOVES[id].clip)!;   // it starts far enough in to be at the contact on time
       expect(p.from01 * read.clipSec + p.rate * (m.startupSec - 1 / 60), id).toBeCloseTo(read.contactSec, 1);
     }
-    expect(rows[rows.length - 1].clip).toBe('idle_stand');
+    expect(rows[rows.length - 1].clip).toBe('bball_idle_stand');
   });
   it('the same strike twice is thrown twice', () => {
     const { plays } = play(140, (f) => (f === 20 || f === 90 ? { attackLight: true } : null));
@@ -72,7 +72,7 @@ describe('the fight is on the body', () => {
   it('the guard is up for as long as it is held, and down after', () => {
     const { rows } = play(80, (f) => (f >= 20 && f < 50 ? { guardHeld: true } : null));
     for (let f = 21; f < 50; f++) expect(rows[f].clip).toBe('karate_block');
-    expect(rows[70].clip).toBe('idle_stand');
+    expect(rows[70].clip).toBe('bball_idle_stand');
   });
   it('a dash lunges', () => {
     const { rows } = play(60, (f) => (f === 20 ? { dash: true, dashHeld: true, y: 1 } : f === 21 ? { y: 1 } : null));

@@ -64,7 +64,7 @@ describe('the fight clip is the one on the real body', () => {
     const sw = rows.filter((r) => r.move && r.mt > 0.05);
     expect(sw.length).toBeGreaterThan(60);
     expect(sw.filter((r) => !FIGHT.test(r.top)).map((r) => `${r.f} ${r.move} ${r.top}`)).toEqual([]);
-    expect(rows[rows.length - 1].top).toBe('idle_stand');   // and it does go back afterwards
+    expect(rows[rows.length - 1].top).toBe('bball_idle_stand');   // and it does go back afterwards
   });
   it('guard and cast hold the body for as long as they last', () => {
     const rows = fight(120, (f) => (f >= 20 && f < 60 ? { guardHeld: true } : f === 90 ? { magic: true } : null));
