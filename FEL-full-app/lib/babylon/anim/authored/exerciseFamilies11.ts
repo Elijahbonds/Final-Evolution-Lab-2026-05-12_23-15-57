@@ -4,7 +4,7 @@
 // source (scripts/probes/demo-loops/source-text.mjs). Same kit and pipeline as the library's loops: GATE 0 on every body is
 // poseGuard.test.ts, the floor and the closed seam exercise.test.ts.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, HIGH_PLANK, STAND, TOE_ANKLE, both, bothDir, rep, seat, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { ANKLE, HIGH_PLANK, LOW_PLANK, STAND, TOE_ANKLE, PLANK_ANKLE, plank, both, bothDir, rep, seat, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
 import { run, at, BEAR, FOREARM, SIDE_PLANK, hops, stride } from './exerciseBody';
 import { kneel } from './exerciseMore';
 import { LIE_BACK, POSITIONS, PRONE, SIDE, turn } from './exerciseFloor';
@@ -150,7 +150,7 @@ const kneeIn = (base: Pose) => (s: Side): Pose => ({ ...base, bones: { ...base.b
 /** ex_plank_bird_dog — from a high plank: one hand reaches long to the wall ahead and the other foot to the wall behind, held,
  *  back down; the other pair. */
 const plankBirdDog: Builder = (scene, sk) => {
-  const base: Pose = { ...HIGH_PLANK, feet: both(0.14, TOE_ANKLE, -0.90) };
+  const base: Pose = { ...HIGH_PLANK, feet: both(0.14, PLANK_ANKLE, -0.853) };
   const reach = (arm: Side): Pose => {
     const leg = other(arm);
     return { ...base, bones: { ...base.bones, Spine: [0, 0, sx(arm, -4)] }, hands: { [leg]: base.hands![leg], [arm]: [sx(arm, 0.16), 0.56, 1.06] } as Pair, poles: { [leg]: base.poles![leg], [arm]: [sx(arm, 0.3), -1, 0] } as Pair, feet: { [arm]: base.feet![arm], [leg]: [sx(leg, 0.14), 0.40, -0.98] } as Pair, kneePoles: { [arm]: base.kneePoles![arm], [leg]: [0, -1, -0.2] } as Pair };
@@ -211,9 +211,8 @@ const bearLateral: Builder = (scene, sk) => {
 
 // ── push-ups ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const PU_FEET = both(0.11, TOE_ANKLE, -0.90), PU_KNEES = bothDir(0, -1, 0.1);
-const PU_TOP: Pose = { bones: { Hips: [70, 0, 0], Spine: [0, 0, 0], Neck: [-30, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: PU_FEET, kneePoles: PU_KNEES, hands: both(0.24, 0.05, 0.44), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.58 };
-const PU_LOW: Pose = { ...PU_TOP, bones: { ...PU_TOP.bones, Hips: [84, 0, 0], Neck: [-40, 0, 0] }, hands: both(0.26, 0.05, 0.44), poles: bothDir(0.7, 0.4, -0.5), hipsY: -0.80 };
+const PU_TOP: Pose = HIGH_PLANK;
+const PU_LOW: Pose = LOW_PLANK;
 /** ex_pushup_staggered — one hand a little ahead of the other, the body one long line: down and up; the hands swap. */
 const pushupStaggered: Builder = (scene, sk) => {
   const st = (lead: Side, p: Pose): Pose => ({ ...p, hands: { [lead]: [sx(lead, 0.25), 0.05, 0.58], [other(lead)]: [sx(other(lead), 0.25), 0.05, 0.30] } as Pair });
@@ -223,16 +222,16 @@ const pushupStaggered: Builder = (scene, sk) => {
 /** ex_pushup_one_arm (the single-arm push-up) — the feet wide, the right hand under the shoulder, the left hand behind the back:
  *  down as one line, and up. */
 const pushupOneArm: Builder = (scene, sk) => {
-  const feet = both(0.34, TOE_ANKLE, -0.90);
-  const top: Pose = { ...PU_TOP, bones: { ...PU_TOP.bones, Hips: [70, 0, -6], Spine: [0, 0, -4] }, feet, hands: { Right: [0.14, 0.05, 0.44], Left: [0.02, 0.50, 0.06] }, poles: { Right: [0.6, 0.2, -0.7], Left: [-0.6, 0.6, -0.4] } };
+  const feet = both(0.34, PLANK_ANKLE, -0.853);
+  const top: Pose = { ...PU_TOP, bones: { ...PU_TOP.bones, Hips: [(PU_TOP.bones!.Hips as Deg3)[0], 0, -6], Spine: [0, 0, -4] }, feet, hands: { Right: [0.14, 0.05, 0.44], Left: [0.02, 0.50, 0.06] }, poles: { Right: [0.6, 0.2, -0.7], Left: [-0.6, 0.6, -0.4] } };
   // (the free hand rests on the low back: a target above the pelvis, lower as the body lowers)
-  const low: Pose = { ...top, bones: { ...PU_LOW.bones, Hips: [80, 0, -8], Spine: [0, 0, -4] }, hands: { Right: [0.14, 0.05, 0.44], Left: [0.02, 0.34, 0.06] }, poles: { Right: [0.7, 0.4, -0.5], Left: [-0.6, 0.6, -0.4] }, hipsY: -0.74 };
-  return rep(scene, sk, 'ex_pushup_one_arm', top, low, 1.1, 0.15, 0.9, 0.35);
+  const low: Pose = { ...top, bones: { ...PU_LOW.bones, Hips: [(PU_LOW.bones!.Hips as Deg3)[0] - 2, 0, -8], Spine: [0, 0, -4] }, hands: { Right: [0.14, 0.05, 0.44], Left: [0.02, 0.34, 0.06] }, poles: { Right: [0.7, 0.4, -0.5], Left: [-0.6, 0.6, -0.4] }, hipsY: (PU_LOW.hipsY ?? 0) + 0.03, hipsZ: PU_LOW.hipsZ };
+  return rep(scene, sk, 'ex_pushup_one_arm', top, low, 1.1, 0.15, 0.9, 0.35, { pivot: true });
 };
 /** ex_pushup_eccentric — from the top of a push-up, the body lowers to the floor over a slow five-count as one line; the knees
  *  come down and the arms press up from the knees, then the feet go back to the plank. */
 const pushupEccentric: Builder = (scene, sk) => {
-  const floor: Pose = { ...PU_LOW, hipsY: -0.84 };
+  const floor: Pose = { ...PU_LOW, ...plank(0.185) };
   const kneesDown: Pose = { bones: { Hips: [66, 0, 0], Spine: [0, 0, 0], Neck: [-36, 0, 0], LeftFoot: [40, 0, 0], RightFoot: [40, 0, 0] }, feet: both(0.11, 0.16, -0.72), kneePoles: bothDir(0, -1, 0.3), hands: both(0.26, 0.05, 0.44), poles: bothDir(0.7, 0.4, -0.5), hipsY: -0.68 };
   const kneesUp: Pose = { ...kneesDown, bones: { ...kneesDown.bones, Hips: [52, 0, 0], Neck: [-28, 0, 0] }, hands: both(0.24, 0.05, 0.44), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.58 };
   return run(scene, sk, 'ex_pushup_eccentric', 6.0, [at(PU_TOP, 0, true), at(floor, 2.6, true), at(kneesDown, 3.2, true), at(kneesUp, 4.0, true), at(kneesUp, 4.4, true), at(PU_TOP, 5.3, true)], true);

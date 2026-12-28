@@ -7,7 +7,7 @@
 // something gets that thing drawn under it (lib/library/demo.ts PROP_SHAPES, by exerciseProps.data.ts PROPPED_LOOPS), so
 // a step-up steps onto a box and a pull-up hangs from a bar. Positions here are written against those props' sizes.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, STAND, HIGH_PLANK, SEATED, SEAT_Y, INCLINE_Y, INCLINED, both, bothDir, loop, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { ANKLE, TOE_ANKLE, LOW_PLANK, PLANK_ANKLE, STAND, HIGH_PLANK, SEATED, SEAT_Y, INCLINE_Y, INCLINED, both, bothDir, loop, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
 import { oneArm, sides } from './exerciseMore';
 import { run, at } from './exerciseBody';
 import { PRONE } from './exerciseFloor';
@@ -234,13 +234,13 @@ const WALL_TOP: Pose = { bones: { Hips: [12, 0, 0], Spine: [0, 0, 0], Neck: [-6,
 const WALL_LOW: Pose = { ...WALL_TOP, bones: { ...WALL_TOP.bones, Hips: [22, 0, 0], LeftFoot: [24, 0, 0], RightFoot: [24, 0, 0] }, feet: both(0.12, ANKLE + 0.06, -0.06), handsAt: both(0.27, 1.30, 0.67), poles: bothDir(0.8, -0.2, -0.5), hipsY: -0.04, hipsZ: 0.10 };
 /** ex_plyo_pushup — the push-up driven hard enough that the hands leave the floor at the top, and land soft. */
 function plyoPushup(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const low: Pose = { ...HIGH_PLANK, bones: { ...HIGH_PLANK.bones, Hips: [84, 0, 0], Neck: [-40, 0, 0] }, hands: both(0.26, 0.05, 0.44), poles: bothDir(0.7, 0.4, -0.5), hipsY: -0.80 };
+  const low: Pose = LOW_PLANK;
   const air: Pose = { ...HIGH_PLANK, bones: { ...HIGH_PLANK.bones, Hips: [62, 0, 0] }, hands: both(0.24, 0.20, 0.42), poles: bothDir(0.5, 0.2, -0.8), hipsY: -0.48 };
   return run(scene, sk, 'ex_plyo_pushup', 1.8, [at(HIGH_PLANK, 0, true), at(low, 0.6, true), at(air, 0.9, true), at(HIGH_PLANK, 1.2, true)], true);
 }
 /** ex_hand_release — the push-up lowered all the way to the floor, the hands lifted off it for a beat, then pressed up. */
 function handRelease(scene: Scene, sk: Skeleton): AnimationGroup | null {
-  const flat: Pose = { ...PRONE, bones: { ...PRONE.bones, LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: both(0.11, TOE_ANKLE, -0.90), kneePoles: bothDir(0, -1, 0.1), hands: both(0.26, 0.06, 0.40), poles: bothDir(0.7, 0.5, -0.4) };
+  const flat: Pose = { ...PRONE, bones: { ...PRONE.bones, LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: both(0.11, PLANK_ANKLE, -0.853), kneePoles: bothDir(0, -1, 0.1), hands: both(0.25, 0.05, 0.44), poles: bothDir(0.7, 0.5, -0.4) };
   const lifted: Pose = { ...flat, hands: both(0.46, 0.16, 0.28), poles: bothDir(0.3, 1, 0) };
   return run(scene, sk, 'ex_hand_release', 2.6, [at(HIGH_PLANK, 0, true), at(flat, 0.8, true), at(lifted, 1.1, true), at(flat, 1.4, true), at(HIGH_PLANK, 2.1, true)], true);
 }

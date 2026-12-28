@@ -7,7 +7,7 @@
 // doing it with the body held where the stage can see it — exercise.ts's `run` and ex_carry do the same); a hop or a
 // bound that lands somewhere else carries the hips there and back (exerciseKit hipsX / hipsZ) so a planted foot stays put.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, HIGH_PLANK, STAND, HANG, HANG_POLES, both, bothDir, loop, mix, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { ANKLE, TOE_ANKLE, FOREARM_PLANK, PLANK_ANKLE, HIGH_PLANK, STAND, HANG, HANG_POLES, both, bothDir, loop, mix, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
 import { LIE_BACK, SUPINE, turn } from './exerciseFloor';
 
 type Pose = Omit<ExKey, 't'>;
@@ -181,8 +181,8 @@ function deadBugHeel(scene: Scene, sk: Skeleton): AnimationGroup | null {
 }
 
 // ── planks with a limb moving; side planks ──────────────────────────────────────────────────────────────────────────
-export const FOREARM: Pose = { bones: { Hips: [78, 0, 0], Spine: [0, 0, 0], Neck: [-36, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet: both(0.13, TOE_ANKLE, -0.95), kneePoles: bothDir(0, -1, 0.1), hands: both(0.10, 0.06, 0.52), poles: bothDir(0.3, 0.2, -1), hipsY: -0.66 };
-const HIGH: Pose = { ...HIGH_PLANK, feet: both(0.14, TOE_ANKLE, -0.90) };
+export const FOREARM: Pose = { ...FOREARM_PLANK, feet: both(0.13, PLANK_ANKLE, -0.853) };
+const HIGH: Pose = { ...HIGH_PLANK, feet: both(0.14, PLANK_ANKLE, -0.853) };
 export const BEAR: Pose = { bones: { Hips: [88, 0, 0], Spine: [0, 0, 0], Neck: [-46, 0, 0], LeftFoot: [0, 0, 0], RightFoot: [0, 0, 0] }, feet: both(0.14, TOE_ANKLE + 0.04, -0.36), kneePoles: bothDir(0, -1, 0.3), hands: both(0.18, 0.05, 0.52), poles: bothDir(0.6, 0.2, -0.5), hipsY: -0.36 };
 type PlankAct = 'leg' | 'reach' | 'knee' | 'tap';
 /** A plank (`base`) holding still while one limb moves and returns, then the other side's. */

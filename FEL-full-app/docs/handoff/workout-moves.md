@@ -1,0 +1,154 @@
+# Hand-off: lane/workout-moves (exercise demos), 2026-12-28
+
+The owner asked for the workout animations to be repaired, with form a coach could teach from. This file is all the next session needs: nothing
+outside this branch reaches it. The work is **half done**. Do not merge it as it stands: the repairs are on by default, and some loops got worse
+(see "Got worse").
+
+## The job, as given
+
+1. Measure every demo the app can show, then rank by what people see most and by how bad it is.
+2. Known faults to include: push-up hands and feet; hands closing on bars; `components/library/exercise-stage.tsx` must await `readyCleanDemo(clip)`
+   before `buildAuthoredClip` in the demo and muscle stages; the library's SKINNING STALL warning; exercises with a wrong or generic clip.
+3. Repair the worst first, a family at a time: foot and hand locks, controlled down, brisk up, real pauses, clean seams. Use widely accepted
+   coaching standards. Never quote or copy the owner's books. The muscle choices shown are the owner's: do not change them.
+4. Add a guard test over every clip, with measured limits.
+5. Hand in the ranked table first, then each family with one sheet, today beside new.
+
+Decisions from the coordinator and `docs/OWNER-DECISIONS.md`: a plain fault is repaired and ships on, with a test that fails without it. A changed
+style of a move the owner approved goes behind a new knob at 0. Failing demos may be repaired and missing loops authored. Edit clip data and its
+helpers only: a fault rooted in the skeleton, the shared animation code or the foot planter is reported. The allowlist and `HIDDEN_DEMOS` only
+shrink. Things held in the hand: "Yes, ball and bar first" (rig-adjacent, flag it). Physics Arena is frozen. No dependency, schema, PR, `main`,
+deploy or force-push. Merge `origin/lane/finish-release` (never rebase) before the last push. New knobs are appended in `lib/feel-panel/knobs.ts` and
+`knobs.test.ts`, and the lane/fel-quality-phase1 rows stay last in their groups. Find bones with `findBone` / `boneNode`, never an exact-match `find`.
+
+## What was measured
+
+`scripts/probes/workout-moves/measured.tsv` has one line for each of the 942 loops, most seen first. A cell is `today|first pass|latest`, the worst of
+the two kit bodies.
+
+- **today**: all 942 loops, before any change.
+- **first pass**: all 942 loops, on an earlier state of this branch.
+- **latest**: 472 loops only (parts 1 and 2 of 4), the run was stopped for this hand-off. A row whose last value is missing was not read again.
+  After that run started, only the stage, the gear file and `SkinningGuard.ts` changed; no clip did.
+- One limit moved between the readings: the wrist's range went from 88 to 100 degrees, because a loaded hand on the floor reads about 101. That
+  flatters `over` in "latest" a little.
+
+### Findings, today, all 942 loops
+
+715 of 942 loops had at least one fault. Weighted by how often people meet them, that is 68%.
+
+| Fault (limit) | Loops | Exercises (approved) | Loops in plans | Examples |
+|---|---|---|---|---|
+| Hand, foot or body through the floor (over 4 cm) | 552 | 1,028 (223) | 68 | push-up hands 15 cm, jump toes 11 cm |
+| Planted foot slides (over 4 cm) | 440 | 882 (187) | 61 | jump 12 cm, incline push-up 12 cm, split squat 10 cm |
+| Joint past human range (over 10 degrees) | 425 | 1,020 (228) | 42 | knee twisted sideways: squat 20, back squat 19 |
+| Planted hand slides (over 3 cm) | 230 | 333 (50) | 9 | bridge 25 cm, push-up 9 cm |
+| Floats when it should stand (over 0.25 s) | 83 | 107 (9) | 4 | door row 1.2 s, calf raise 0.7 s |
+| Jerk between frames | 78 | 88 (42) | 25 | approach jump, set shot, box jump, snap down |
+| Through the bench, box or wall (over 5 cm) | 56 | 280 (88) | 11 | step-down 20 cm, incline push-up hands 17 cm, bench press hips 9 cm |
+| Elbow or knee flips (over 30 degrees a frame) | 24 | 39 (14) | 8 | shuttle 71, set shot 47 |
+| Jump at the loop's seam (over 0.3 m/s) | 10 | 17 (1) | 1 | speed dribble 0.81 |
+
+Also found: every standing lift had 29 degrees of knee bend; hinge bar path drifted 32 to 39 cm; pull-up grip width changed 23 cm; the back-squat bar
+tilted 14 cm; hands were open on every bar.
+
+### The same 472 loops, today to latest
+
+| Fault | Today | First pass | Latest |
+|---|---|---|---|
+| Any fault | 360 | 282 | 246 |
+| Through the floor | 285 | 116 | 106 |
+| Foot slides | 223 | 183 | 152 |
+| Past range | 208 | 130 | 102 |
+| Hand slides | 116 | 91 | 91 |
+| Through a prop | 29 | 29 | 21 |
+| Flips | 10 | 11 | 11 |
+| **Floats** | 37 | 58 | **67** |
+| **Jerk** | 42 | 138 | **119** |
+| **Seam jump** | 4 | 25 | **13** |
+
+**Got worse: the last three rows.** The contact pass caused them. Fix them before anything ships.
+
+### Exercises with no demo
+
+2,132 of 5,026 library exercises have no demo (2,129 have no matching loop, 3 are hidden by `HIDDEN_DEMOS`). They show the cue card, not a wrong
+clip. 211 of them are approved. The full list is `scripts/probes/workout-moves/no-demo.tsv`. By category: sport skill 985, strength 338, speed and
+agility 254, plyometric 161, prehab 121, mobility 104, conditioning 76, core 52, power 35, recovery 6. Largest families: off-dribble shooting 198,
+handle combos 187, sprint starts 60, soccer ball skills 58, finish series 56.
+
+**Not checked: whether the 2,894 exercises that do have a demo have the right one.** Nobody has read that mapping yet.
+
+## Done
+
+- **Contact pass** (`lib/babylon/anim/authored/exerciseContact.ts`, called from `loop()` in `exerciseKit.ts`): runs once per loop when it is built. It
+  locks planted feet and hands, keeps feet and trunk over the floor, lines the kneecap up with the knee's bend, straightens standing legs, and
+  keeps a bar level with a fixed grip. `exerciseHold.ts` says which loop holds what and how the hand is turned.
+- **Forms rewritten, looked at in pictures**: push-up and planks (one straight body worked out from its lengths), squat and back squat (parallel),
+  hinge, forward and reverse lunge, split squat, bench press, curl, raises, row. In each one's last reading these had 0 to 2 cm of foot slide, no hand
+  slide and no sideways knee; the push-up's forearm still dips 5 cm into the floor at the bottom. The bench press, bridge, floor press, dead bug and
+  reverse lunge were read again on their own after the first pass (bench: hips 9 -> 1 cm in the bench; bridge: hand slide 25 -> 0 cm), so their
+  rows in `measured.tsv` are older than the code.
+- **SKINNING STALL**: each part of a kit body carries its own skeleton over the same nodes. The guard watched the body being drawn but read the first
+  part's bones, so a healthy body could be called stalled and put on CPU skinning for good. `lib/babylon/anim/SkinningGuard.ts` (not a lane file, small and
+  marked) now judges the biggest part by its own bones. The new test fails without it. **Not confirmed in a browser.**
+
+## Half done
+
+- **Hands closing** (`lib/babylon/library/heldGear.ts`): wired into the stage and seen working in the offline pictures. No unit test, never run in a browser.
+- **Gear drawn in the hands** (bar, dumbbells, kettlebells): draws in the offline pictures. The code reads `library.heldGear` (0), but **the knob has no row
+  yet** in `knobs.ts`, `knobs.test.ts` (it expects the group "Library · demo" to hold `library.musclesLit` alone) or `FEEL-PANEL.md`. No ball yet.
+- **`readyCleanDemo` awaited** in `exercise-stage.tsx` for the demo and muscle stages: written, no test. At `anim.cleanClipsOn` 0 nothing changes. The
+  226 cleaned demo files were made from the old loops, so at 1 they would replace repaired loops with old ones: they need baking again first.
+
+## Next, in order
+
+1. Fix what the contact pass made worse: jerk (set shot is old; wall drive 71, single-leg pogo 40, single-leg hop and stick 102, step-up 29, lunge 21),
+   seam jumps (walking lunge 0.53, the `ex_flow_*` loops), floats (single-leg calf raise 1.2 s, layups; the female body's ankle may just miss the limit).
+2. `ex_jab_crossover` fails `exerciseFixes.test.ts`: right foot 2.1 cm off at the seam, limit 2 cm. `ex_russian_twist` failed three tests in
+   `exerciseFixes2.test.ts`: its cause (lying loops' floor hands overriding `rel` hands) is fixed and its motion is back, but the tests were not run again.
+3. Read all 942 loops again, then work down `measured.tsv`: incline push-up (feet 15 cm, hands 17 cm in the bench, hips sag), bridge family hands,
+   step-ups and step-downs (feet in the box: pass `stand` heights), carries, knee-to-wall hands through the wall, incline press and curl (body in the pad),
+   box jump, set shot, snap down, approach jumps.
+4. Check that each approved exercise shows the right loop. Then tempo (`ex_pushup` is now 1.0 s down, 0.25 held, 0.75 up, 0.4 rest: confirm that
+   `ISO_HOLD_SEC` and `hold:` in `lib/library/demo.ts` still land in the bottom hold) and left/right sides.
+5. The knob row, tests for `settle`, `holdOf` and `closeHand`, and the guard `scripts/library-clip-form-tests.ts` with a list that only shrinks.
+   Take repaired loops off `scripts/library-clip-quality-allowlist.ts`.
+6. One browser job: hands, gear, console clean of SKINNING STALL, on a phone profile.
+7. A row for the lane in `docs/LANES.md`. Near tests, `tsc`, and CI on GitHub.
+
+## Files touched
+
+- New: `clipForm.ts` (the form reader), `exerciseContact.ts`, `exerciseHold.ts` in `lib/babylon/anim/authored/`; `lib/babylon/library/heldGear.ts`;
+  `scripts/probes/library-audit/form-*` and `usage.ts`; `scripts/probes/workout-moves/`.
+- Clip data: `exerciseKit.ts`, `exercise.ts`, `exerciseBody.ts`, `exerciseFamilies9.ts`, `11`, `12`, `exerciseProps.ts`, `exerciseVariants.ts`, `exerciseWarmup.ts`.
+- Stage: `components/library/exercise-stage.tsx` and one prop in `library-demo.tsx`.
+- Outside the lane: `lib/babylon/anim/SkinningGuard.ts` and its test.
+
+Tuned numbers, from -> to: push-up down/hold/up/rest .9/.15/.8/.35 -> 1.0/.25/.75/.4 s; squat depth `hipsY` -.40 -> -.46; back squat -.38 -> -.46; lunge step
+.62 -> .82 m; stance `z` .08 -> .045; bench bar's lowest wrist height .70 -> .605 m; curl top 1.34 -> 1.33 m high, .20 -> .17 m out. Why: parallel depth, square
+knees, the bar to the chest, straight standing legs. `pivotFix` now runs on every loop; it was opt-in.
+
+## Running the probes (from `FEL-full-app`)
+
+The probes need `public/models/fel-hero.glb` and `public/models/candidates/fel-kit-{male,female}.glb`, which are in the repo.
+
+    scripts/probes/workout-moves/all.sh /tmp/wm new           # whole library and the ranked list
+    npx tsx scripts/probes/library-audit/form-read.ts - ex_squat ex_lunge
+    npx tsx scripts/probes/library-audit/form-sheet.ts /tmp/a.bin female ex_squat_bar:5@bar ex_curl:5@dumbbells
+    python3 scripts/probes/library-audit/form-raster.py /tmp/a.bin /tmp/a.jpg cols=5 cell=300 yaw=60
+    scripts/probes/workout-moves/look.sh /tmp/top.jpg 1 45 3  # the 45 most seen loops, three pictures each
+
+`form-raster.py` needs numpy and Pillow. For "today" beside "new", check out 1ff390fa1 in a second worktree and copy the form-* probes there.
+
+## Traps
+
+- The frame above the hips carries the importer's mirror. `settle` works inside that frame; check handedness by a sign test, never by reasoning.
+- A lying loop's base pose carries `hands` on the floor, and `rel` overrides them. Read `rel` first.
+- The stage draws the body's +x at -x.
+- About 10 to 15% of each shoe's vertices follow the other foot, in both kits, so shoes smear when the feet part. That is the body file's fault,
+  not a clip's, and nobody has been asked to fix it. The form reader leaves those vertices out.
+- `git stash` is shared by every worktree and can take the sparse checkout's files away. Do not use it.
+
+## Open questions for the owner
+
+None blocks the work. When a film exists: should the bar and dumbbells be drawn by default (`library.heldGear` to 1)?

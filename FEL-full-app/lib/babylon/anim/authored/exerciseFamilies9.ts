@@ -4,7 +4,7 @@
 // GATE 0 on every body is poseGuard.test.ts, the floor and the closed seam exercise.test.ts.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
 import {
-  ANKLE, HIGH_PLANK, KNEES_OUT, SQUAT_FEET, STAND, TOE_ANKLE, both, bothDir, rep, seat,
+  ANKLE, HIGH_PLANK, KNEES_OUT, SQUAT_FEET, STAND, PLANK_ANKLE, both, bothDir, rep, seat,
   type Deg3, type ExKey, type Pair, type V3,
 } from './exerciseKit';
 import { kneel, KNEEL_Y, alternating } from './exerciseMore';
@@ -237,7 +237,7 @@ const zercher: Builder = (scene, sk) => {
 /** ex_renegade_row — the push-up position, feet wide, the hands on two kettlebells: one bell rows up to the ribs, the elbow
  *  close, while the other hand presses into the floor; down, then the other side. */
 const renegadeRow: Builder = (scene, sk) => {
-  const P: Pose = { ...HIGH_PLANK, feet: both(0.26, TOE_ANKLE, -0.90), hands: both(0.22, 0.14, 0.44) };
+  const P: Pose = { ...HIGH_PLANK, feet: both(0.26, PLANK_ANKLE, -0.853), hands: both(0.22, 0.14, 0.44) };
   return alternating(scene, sk, 'ex_renegade_row', {
     a: P, b: { ...P, bones: { ...P.bones, Spine: [0, 6, 0] }, hands: both(0.22, 0.42, 0.26), poles: bothDir(0.3, 1, -0.6) }, t: [0.7, 0.3, 0.8, 0.3],
   });

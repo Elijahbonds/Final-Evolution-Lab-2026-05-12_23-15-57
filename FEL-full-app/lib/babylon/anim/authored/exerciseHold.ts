@@ -1,0 +1,39 @@
+// WHO HOLDS WHAT (lane/workout-moves, 2026-12-28): which library loops hold something, and how the hand is turned round it. exerciseContact.ts turns
+// the hands to it, closes the grip's width on a bar, and the stage reads the same row to close the fingers and to draw what is held. A loop that is
+// not here holds nothing we can name (a ball between two palms, a towel, a machine's pads): its hands stay as authored, open.
+//
+// The turn is said by where the THUMB points, because that stays true all the way through a lift: `in` is an overhand grip (a deadlift, a bench
+// press, a pull-up), `out` an underhand one (a curl, a chin-up), `front` the palms facing the body with the arms at the sides (a carry, a lunge
+// with dumbbells) or facing down with the arms out (a lateral raise), `up` a hammer grip that turns with the forearm.
+export type HoldKind = 'bar' | 'bells' | 'bell';
+export type Thumb = 'in' | 'out' | 'front' | 'up';
+export interface Hold {
+  kind: HoldKind; thumb: Thumb;
+  /** which hands hold (default both) */ hands?: 'Left' | 'Right';
+  /** half the grip on a bar, m (left out: the loop's own mean) */ grip?: number;
+  /** the bar is fixed to the room (a pull-up bar, a rack): it never moves */ fixed?: boolean;
+  /** the load drawn is a full-size plate (a squat, a deadlift, a bench press) */ big?: boolean;
+  /** the wrist bent back under the load, degrees (the bar on the back) */ back?: number;
+}
+const T = (names: string, h: Hold): [string, Hold][] => names.trim().split(/\s+/).map((n) => [`ex_${n}`, h]);
+const ROWS: [string, Hold][] = [
+  // a bar, overhand
+  ...T('hinge sumo_deadlift bench_press floor_press incline_press decline_press guillotine_press overhead_squat bb_clean_pull bb_snatch_pull bb_clean_shrug bb_snatch_shrug', { kind: 'bar', thumb: 'in', big: true }),
+  ...T('kickstand_rdl row chest_row upright_row front_raise front_raise_overhead pushdown straight_arm_pulldown press seated_press z_press press_behind_neck bradford_press bradford_seated skull_crusher decline_skull triceps_overhead seated_triceps wrist_curl_down', { kind: 'bar', thumb: 'in' }),
+  ...T('squat_bar box_squat_bar bulgarian_bar step_up_bar walking_lunge_bar side_split_squat_bar side_bend_bar seat_twist_bar kneel_squat kneel_jump_squat', { kind: 'bar', thumb: 'in', back: 40, big: true }),
+  ...T('pullup pullup_eccentric pullup_rear dead_hang scap_pullup hang_leg_raise hang_pike pulldown sternum_chin', { kind: 'bar', thumb: 'in', fixed: true }),
+  ...T('inverted_row inverted_row_feet_up', { kind: 'bar', thumb: 'in', fixed: true }),
+  // a bar, underhand
+  ...T('curl preacher_curl spider_curl drag_curl seated_curl incline_curl wrist_curl lying_cable_curl high_curl', { kind: 'bar', thumb: 'out' }),
+  ...T('chinup pulldown_close', { kind: 'bar', thumb: 'out', fixed: true }),
+  // one in each hand
+  ...T('split_squat lunge reverse_lunge walking_lunge bulgarian step_up step_up_knee step_up_lat step_down_lat carry shrug lateral_raise seated_lateral_raise lateral_raise_alt lateral_raise_one seated_lateral_raise_one curtsy_lunge sl_rdl calf_raise calf_raise_step sl_box_squat march_carry suitcase_march', { kind: 'bells', thumb: 'front' }),
+  ...T('press_alt seated_press_alt incline_press_alt z_press_alt floor_press_alt fly incline_fly decline_fly tate_press', { kind: 'bells', thumb: 'in' }),
+  ...T('curl_alt seated_curl_alt incline_curl_alt', { kind: 'bells', thumb: 'out' }),
+  ...T('row_alt renegade_row kickback seated_kickback reverse_fly seated_reverse_fly', { kind: 'bells', thumb: 'up' }),
+  // one bell, one hand
+  ...T('carry_suitcase side_bend', { kind: 'bell', thumb: 'front', hands: 'Right' }),
+];
+const HOLDS: ReadonlyMap<string, Hold> = new Map(ROWS);
+export const holdOf = (clip: string): Hold | null => HOLDS.get(clip) ?? null;
+export const HOLD_CLIPS: readonly string[] = [...HOLDS.keys()];
