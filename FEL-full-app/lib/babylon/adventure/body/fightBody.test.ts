@@ -13,7 +13,10 @@ import { neverBindPose } from '@/lib/babylon/anim/importSanitizer';
 import { HERO_CAPTURE, installOpponentMotion } from '@/lib/babylon/anim/opponentMotion';
 import { gateContainerRig } from '@/lib/babylon/anim/rigNormalize';
 import type { MoveInput } from '../contracts';
+import { MOVES } from '@/lib/babylon/core/HordeDynamics';
+import { aimTurn, STRIKE_READS } from '../combat/fightLook';
 import { fightStateOf } from '../combat/fightState';
+import { ADVENTURE_MOVES } from '../combat/strings';
 import { bindMovementView } from '../movement/view';
 import { createSandbox } from '../world/sandboxSetup';
 
@@ -77,5 +80,18 @@ describe('the fight clip is the one on the real body', () => {
     };
     for (const n of ['karate_ground_roll', 'karate_ground_lean']) expect(lowest(n), n).toBeGreaterThan(-0.03);
     expect(lowest('karate_roll')).toBeLessThan(-0.08);   // the ruler sees the old fault
+  });
+  it('every strike points at the foe on its hit frame (the cross landed 37 degrees beside it, the back kick faced away)', () => {
+    const root = Vector3.Zero(), deg = (r: number) => Math.atan2(Math.sin(r), Math.cos(r)) * 57.3;
+    for (const m of Object.values(ADVENTURE_MOVES)) {
+      const book = MOVES[m.id], read = STRIKE_READS[book.clip], g = animator.groupFor(book.clip)!, limb = scene.getTransformNodeByName(read.limb)!;
+      animator.play(book.clip, { fadeSec: 0, restart: true }); g.setWeightForAllAnimatables(1); g.pause();
+      g.goToFrame(g.from + (read.contactSec / read.clipSec) * (g.to - g.from)); scene.render(); limb.computeWorldMatrix(true);
+      const p = limb.getAbsolutePosition(), own = Math.atan2(p.x - root.x, p.z - root.z);
+      const turn = aimTurn((-read.bearDeg * Math.PI) / 180, ((book.spinDeg ?? 0) * Math.PI) / 180, m.startupSec, m.startupSec, book.spinSec ?? 0.45);
+      expect(Math.abs(deg(own + turn)), `${m.id} ${deg(own).toFixed(0)}`).toBeLessThan(15);
+      const end = aimTurn((-read.bearDeg * Math.PI) / 180, ((book.spinDeg ?? 0) * Math.PI) / 180, 9, m.startupSec, book.spinSec ?? 0.45);
+      if ((book.spinDeg ?? 0) % 360 === 0) expect(Math.abs(deg(end)), m.id).toBeLessThan(0.01);   // and it ends facing the foe
+    }
   });
 });

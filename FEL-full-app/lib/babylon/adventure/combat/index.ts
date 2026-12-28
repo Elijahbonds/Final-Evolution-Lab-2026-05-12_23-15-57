@@ -33,7 +33,7 @@ import {
   type CameraHint, type LockTarget, type MoveInput, type Vec3,
 } from '../contracts';
 import { applyHit, makeHitSpec, requestPlanarVel, resetHitSpec, type HitSpec } from './damage';
-import { chargeMult, chargeStep, DODGE_CANCEL_SEC, AFTER_DODGE_SEC, formMove, stepIn, strikeFormsOn, strikeNoteOf, withStartup } from './strikeForms';   // lane/fight-moves
+import { chargeMult, chargeStep, DODGE_CANCEL_SEC, AFTER_DODGE_SEC, formMove, PLANT_KEEP, stepIn, strikeFormsOn, strikeNoteOf, withStartup } from './strikeForms';   // lane/fight-moves
 import { faceFoeOn, noteTarget } from './fightNotes';   // lane/fight-moves
 import { startDodge, startHoming, stepDodgeMotion } from './dash';
 import { elementOf, fightStateOf, type FightState } from './fightState';
@@ -309,7 +309,8 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
       const t = aimTarget(ctx, a, stick);
       const dir: StickDir = t ? stickDirTo(stick, yawTo(a.pos.x, a.pos.z, t.pos.x, t.pos.z)) : 'n';
       fs.queue.push(kind === 'heavy' ? 'Y' : 'A', dir, fs.localSec);
-      strikeNoteOf(a).keptWay = t ? stickWay(stick, yawTo(a.pos.x, a.pos.z, t.pos.x, t.pos.z)) : 'n';   // lane/fight-moves: the stick strike it asks for
+      const n = t ?? (stick && stickStrikesOn() ? aimTarget(ctx, a, null) : null);   // lane/fight-moves: the stick strike it asks for (nobody that way = of the one it fights)
+      strikeNoteOf(a).keptWay = n ? stickWay(stick, yawTo(a.pos.x, a.pos.z, n.pos.x, n.pos.z)) : 'n';
       return;
     }
     startSwing(ctx, a, fs, kind, stick, null);
@@ -331,7 +332,13 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
 
   function startSwing(ctx: AdventureStepContext, a: AdventureActor, fs: FightState, kind: StrikeInput,
     stick: { x: number; z: number } | null, queuedDir: StickDir | null): void {
-    const t = aimTarget(ctx, a, stick);
+    let t = aimTarget(ctx, a, stick);
+    // lane/fight-moves (knob combat.stickStrikesV1): the stick picks a foe first; with nobody that way it names a strike at the one being fought
+    // (it used to swing at the empty air, away from them)
+    if (!t && stick && stickStrikesOn()) {
+      const n = aimTarget(ctx, a, null);
+      if (n && stickStrike(kind, stickWay(stick, yawTo(a.pos.x, a.pos.z, n.pos.x, n.pos.z)), { link: fs.book.opensAt(fs.localSec) ? 1 : fs.book.history.length + 1, air: fightStateOf(n).airSec > 0, airborne: a.state === 'air', afterDash: fs.afterDashSec > 0 })) t = n;
+    }
     const tfs = t ? fightStateOf(t) : null;
     const dist = t ? Math.hypot(t.pos.x - a.pos.x, t.pos.z - a.pos.z) : Infinity;
     const lineYaw = t ? yawTo(a.pos.x, a.pos.z, t.pos.x, t.pos.z) : a.facingYaw;
@@ -403,7 +410,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     if (t) {
       const l = step ? step.m : lungeFor(Math.max(0, dist - t.radius), MOVES[move.id]);
       if (l > 0.05) {
-        note.stepped = !!step;
+        note.stepped = !!step;   // lane/fight-moves: the feet plant on the hit (advanceSwing); at 0 a string begun far off coasts on through the foe (fights are 12 % longer without that: docs/handoff/fight-moves.md)
         const v = l / Math.max(0.05, move.startupSec);
         requestPlanarVel(a, Math.sin(lineYaw) * v, Math.cos(lineYaw) * v);
         fs.moveLockSec = Math.max(fs.moveLockSec, move.startupSec);
@@ -491,7 +498,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     const note = strikeNoteOf(a);   // lane/fight-moves: a held heavy waits at the top of its wind-up
     fs.moveT = note.canCharge && !fs.moveHitDone ? chargeStep(note, fs.moveT, move.startupSec, adt) : fs.moveT + adt;
     if (note.charging) { requestPlanarVel(a, 0, 0); fs.moveLockSec = Math.max(fs.moveLockSec, 0.05); }
-    if (note.stepped && fs.moveT >= move.startupSec) { note.stepped = false; requestPlanarVel(a, a.vel.x * 0.15, a.vel.z * 0.15); }   // the feet plant on the hit
+    if (note.stepped && fs.moveT >= move.startupSec) { note.stepped = false; requestPlanarVel(a, a.vel.x * PLANT_KEEP, a.vel.z * PLANT_KEEP); }   // the feet plant on the hit
     if (!fs.moveHitDone && fs.moveT >= move.startupSec) {
       fs.moveHitDone = true;
       resolveSwing(ctx, a, fs, move);

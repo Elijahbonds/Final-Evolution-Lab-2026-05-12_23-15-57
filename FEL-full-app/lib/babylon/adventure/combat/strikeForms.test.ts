@@ -63,6 +63,19 @@ describe('strike forms', () => {
     const heavy = fight(70, [[0, 2]], (f) => (f === 32 ? { attackHeavy: true } : script(f))).moves;
     expect(heavy.map((m) => m.id)).toEqual(['rush']); expect(ADVENTURE_MOVES.rush.dmg).toBe(29);
   });
+  it('a string stays in front of its foe: the step in ends on the hit (at 0, from 2.8 m off, it coasts on through the body)', () => {
+    const near = (far: number): number => {
+      const { host } = createSandbox({ seed: 3 }), p = host.player, foe = [...host.world.actors.values()].find((a) => a.kind === 'monster')!;
+      for (const a of [...host.world.actors.values()]) if (a.kind === 'monster' && a !== foe) host.despawn(a.id);
+      p.pos.x = 0; p.pos.z = 60; let f = 0, nearest = Infinity;
+      host.setInputSource(p.id, (o) => { o.attackLight = f === 20 || f === 34 || f === 48; });
+      for (; f < 100; f++) { foe.pos.x = 0; foe.pos.z = 60 + far; foe.vel.x = foe.vel.z = 0; foe.stunSec = 0.3; foe.stats.hp.cur = foe.stats.hp.max; fightStateOf(foe).airSec = 0; host.tick(); nearest = Math.min(nearest, foe.pos.z - p.pos.z); }
+      return nearest;
+    };
+    expect(near(3.2)).toBeLessThan(0);   // the shipped step, a finding for the owner: change this line when the plant ships on
+    on();
+    for (const far of [1.4, 2, 2.6, 3.2]) expect(near(far), `${far} m`).toBeGreaterThan(0.4);
+  });
   it('the heavy held winds up and hits harder, never past its ceiling; tapped it is the heavy it was', () => {
     const tap = fight(110, [[0, 1.2]], (f) => (f === 20 ? { attackHeavy: true } : null)).hits[0];
     on();

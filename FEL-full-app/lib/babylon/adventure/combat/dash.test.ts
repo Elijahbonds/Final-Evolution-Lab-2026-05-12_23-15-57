@@ -50,12 +50,12 @@ describe('the eight stick strikes (combat.stickStrikesV1)', () => {
     expect([0, 60, 120, 180].map((d) => stickWay({ x: Math.sin(d * Math.PI / 180), z: Math.cos(d * Math.PI / 180) }, 0))).toEqual(['f', 's', 's', 'b']);
   });
   /** Real presses at a foe held still in front; the stick (from the camera, facing the foe) is on the press's own frames. */
-  const thrown = (keys: [number, 'L' | 'H', number, number][], air = false): string[] => {
+  const thrown = (keys: [number, 'L' | 'H', number, number][], air = false, lock = true): string[] => {
     const { host } = createSandbox({ seed: 3 }), p = host.player, all = [...host.world.actors.values()].filter((a) => a.kind === 'monster'), foe = all[0];
     for (const a of all.slice(1)) host.despawn(a.id);
     p.pos.x = 0; p.pos.z = 60; p.facingYaw = 0;
     let f = 0; const out: string[] = []; let was: unknown = null;
-    host.setInputSource(p.id, (o) => { const k = keys.find((x) => x[0] === f); o.camYaw = 0; o.lock = f === 12; o.attackLight = k?.[1] === 'L'; o.attackHeavy = k?.[1] === 'H'; o.move.x = k?.[2] ?? 0; o.move.y = k?.[3] ?? 0; });
+    host.setInputSource(p.id, (o) => { const k = keys.find((x) => x[0] === f); o.camYaw = 0; o.lock = lock && f === 12; o.attackLight = k?.[1] === 'L'; o.attackHeavy = k?.[1] === 'H'; o.move.x = k?.[2] ?? 0; o.move.y = k?.[3] ?? 0; });
     for (; f < 120; f++) {
       foe.pos.x = p.pos.x; foe.pos.z = p.pos.z + 1.5; foe.stats.hp.cur = foe.stats.hp.max; foe.stunSec = Math.max(foe.stunSec, 0.3); fightStateOf(foe).airSec = air ? 0.5 : 0;
       host.tick(); const m = fightStateOf(p).move; if (m && m !== was) out.push(m.id); was = m;
@@ -64,15 +64,16 @@ describe('the eight stick strikes (combat.stickStrikesV1)', () => {
   };
   const WAY = { f: [0, 1], b: [0, -1], s: [1, 0], n: [0, 0] } as const;
   const LEAD = { open: 0, link: 1, end: 2, air: 0 } as const;
-  const press = (s: (typeof STICK_STRIKES)[number]): string => {
+  const press = (s: (typeof STICK_STRIKES)[number], lock = true): string => {
     const keys: [number, 'L' | 'H', number, number][] = Array.from({ length: LEAD[s.place] }, (_, k) => [30 + k * 14, 'L', 0, 0]);
     const w = WAY[s.ways[0]]; keys.push([30 + keys.length * 14, s.button === 'light' ? 'L' : 'H', w[0], w[1]]);
-    return thrown(keys, s.place === 'air').pop()!;
+    return thrown(keys, s.place === 'air', lock).pop()!;
   };
   it('at 1 real presses throw each of the eight; at 0 none of them', () => {
-    expect(STICK_STRIKES.map(press).filter((m) => EIGHT.includes(m))).toEqual([]);
+    expect(STICK_STRIKES.map((s) => press(s)).filter((m) => EIGHT.includes(m))).toEqual([]);
     setFeelUser(true); setFeelSession(null); setFeelOverride('combat.stickStrikesV1', 1);
-    expect(STICK_STRIKES.map(press)).toEqual(STICK_STRIKES.map((s) => s.move));
+    expect(STICK_STRIKES.map((s) => press(s))).toEqual(STICK_STRIKES.map((s) => s.move));
+    expect(STICK_STRIKES.map((s) => press(s, false)), 'with no lock').toEqual(STICK_STRIKES.map((s) => s.move));
     expect(ADVENTURE_MOVES.kick.dmg).toBe(13);
   });
 });

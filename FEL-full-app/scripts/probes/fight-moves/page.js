@@ -10,7 +10,7 @@
     const under = (n) => { for (; n; n = n.parent) if (n === root) return true; return false; };
     const groups = scene.animationGroups.filter((g) => g.targetedAnimations.length && under(g.targetedAnimations[0].target));
     const bone = (name) => root.getDescendants(false).find((n) => n.name.replace(/_c\d+$|^Clone of /g, '') === name && n.getClassName() === 'TransformNode');
-    const pts = {}; for (const b of ['LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'Hips', 'Head', 'Spine2']) pts[b] = bone(b);
+    const pts = {}; for (const b of ['LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'Hips', 'Head', 'Spine2', 'LeftForeArm', 'RightForeArm']) pts[b] = bone(b);
     return { root, groups, pts };
   };
   F.body = {};

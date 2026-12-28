@@ -6,7 +6,8 @@
  *   DODGE  a press during a roll or a step is thrown out of it as its own move: light = the rising punch (13), heavy = the rush (29, today's strongest).
  *   CHARGE the heavy held at the top of its wind-up: up to 0.55 s, for up to half as much damage again. Let go and it is thrown.
  *   REACH  the step in ends where the fist or foot really touches (fightLook.ts STRIKE_READS), not at 70 % of the hit area, which left
- *          0.5 to 1.2 m of air. A far target takes a slightly longer step, never a faster one than STEP_MPS, and the feet plant on the hit.
+ *          0.5 to 1.2 m of air. A far target takes a slightly longer step, never a faster one than STEP_MPS, and the feet plant on the
+ *          hit: at 0 the step's speed is kept, and a string begun 2.4 m or more away goes up to 2.6 m through its foe (glide.ts).
  * The hit area, the damage and the string table are the book's: only which move, when it lands (by up to STEP_EXTRA_SEC) and where the body stands.
  *
  * ── THE WINDOWS, WRITTEN DOWN (both knob values; seconds of the fighter's own clock) ─────────────────────────────────────────────────────
@@ -34,6 +35,8 @@ export const RUN_STRIKE_MPS = 7.5;
 /** How long after a dodge's push a press still counts as thrown out of it; and how early in its end it may start. */
 export const AFTER_DODGE_SEC = 0.25, DODGE_CANCEL_SEC = 0.08;
 export const CHARGE_MAX_SEC = 0.55, CHARGE_MULT = 1.5;
+/** How much of the step's speed is left once the feet plant on the hit. */
+export const PLANT_KEEP = 0.15;
 /** Where in the wind-up a held heavy waits (share of the start-up). */
 export const CHARGE_AT = 0.7;
 /** The step in: its top speed, the most it may add to a start-up, how near a body's middle comes to the other's skin. */

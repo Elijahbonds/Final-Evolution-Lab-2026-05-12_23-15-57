@@ -1,5 +1,31 @@
 # Hand-off: lane fight-moves (better attacks, better dodges and rolls)
 
+## 2026-12-28, night: strikes point at the enemy; the step that goes through the enemy (the commit that carries this note; CI: see its check on GitHub)
+
+**What a player notices (on, a repair of the picture only).** Every punch and kick now points at the enemy on the frame it hits. The cross used to land 37 degrees
+beside them, the heavy 45, and the spinning back kick with the leg pointing away (175; the low sweep plays the same clip). Measured in the running yard on eleven strikes: all
+within 5 degrees. A test holds every strike of the book within 15 on the hero's skeleton. No hit, timing or damage changes.
+
+**Finding that needs a decision: today's step in carries the hero through the enemy** (film `computer-far`, top row). The step's speed is never taken off after the hit.
+A three-punch string begun 2.4 m or more from a skitter, or 2.8 m or more from a brute, ends up to 2.6 m behind it (foe held still, `glide.ts`). Strikes that do
+stop in front leave 0.5 to 0.9 m of air, more from beyond 2.5 m (`gap.ts`).
+- `combat.strikeFormsV1` 1 repairs both: the hero stops 1.3 m from a brute's middle and 0.9 m from a skitter's, from any distance tried, and the fist reaches the
+  skin within about 0.3 m on every strike after the first. A first strike from 2.5 m or more still falls short: the step is no longer than before.
+- I tried the stop alone as an always-on repair and took it back, because it changes the balance: against three foes a fight takes 13.2 s where it took 11.8, and the
+  hero takes 0.68 damage a second where they took 1.12; against six, 23 of 120 won where 29 were (inside the noise); and a battle royale bot test went red.
+- **I recommend `combat.strikeFormsV1` 1 once the owner has seen `computer-far`.** With it on: 12.7 s, 0.87 damage a second taken, 28 of 120 won.
+
+**The stick strikes now work without a lock-on** (knob `combat.stickStrikesV1`, still 0). The film showed they did not: with no lock a sideways or backward stick looks
+for an enemy over there, found nobody, and the hero punched the air. Now the stick picks an enemy first, and with nobody that way the strike goes to the one
+being fought. For lane/open-fire's help text: they need an enemy near, not a lock. The air hook is tested but not filmed.
+
+**Films** (`docs/handoff/fight-moves-film/`): `computer-far` (today, new, strike forms on), `computer-string`, `computer-rollIn` (today, new, dodge forms on), `phone-string`,
+`knob-stick-strikes` (seven of the eight, side camera).
+**Not checked:** frame time, a real phone, coast, hub, battle royale, sanctuary, a human partner and human foes on screen.
+**Next:** the clips lock-swarm asked for (side run left and right, back run, chest twist), frame time, then karate, versus, showdown, duel and mixed.
+
+---
+
 ## 2026-12-28, later: the roll repaired, eight strikes on the stick, bot fights (the commit that carries this note; CI: see its check on GitHub)
 
 **What a player notices (on, repairs).** A punch pressed during a roll comes out as the roll ends; it was thrown away. The roll no longer stops dead: it eases

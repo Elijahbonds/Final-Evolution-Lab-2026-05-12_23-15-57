@@ -11,6 +11,7 @@ import { gateContainerRig } from '../../../lib/babylon/anim/rigNormalize';
 import { CharacterAnimator } from '../../../lib/babylon/anim/CharacterAnimator';
 import { registerAuthoredClips } from '../../../lib/babylon/anim/authored';
 import { DODGE_FORM_CLIPS, FIGHT_MOVE_CLIPS } from '../../../lib/babylon/anim/authored/fightMoves';
+import { STRIKE_READS } from '../../../lib/babylon/adventure/combat/fightLook';
 import { HERO_CAPTURE, installOpponentMotion, variantFor } from '../../../lib/babylon/anim/opponentMotion';
 
 export interface ClipRead { clip: string; group: string; sec: number; limb: string; contactSec: number; reachM: number; fastSec: number; topMps: number; lowestM: number; hipsPitchDeg: number; hipsMinM: number; headMinM: number; dragCm: number; hipsFwdM: number; bones: number }
@@ -64,6 +65,8 @@ for (const name of names) {
   }
   let drag = 0; for (const s of ['Left', 'Right']) { let d = 0; for (let f = 1; f <= N; f++) { const a = P[`${s}ToeBase`][f - 1], b = P[`${s}ToeBase`][f]; if (a.y < 0.06 && b.y < 0.06) d += Math.hypot(b.x - a.x, b.z - a.z); } drag = Math.max(drag, d); }
   const r = (x: number, k = 2) => +x.toFixed(k);
+  const read = STRIKE_READS[name];   // where the striking limb points at the clip's contact, against the way the body faces (deg, + = the body's right)
+  if (read) { const p = P[read.limb][Math.round((read.contactSec / sec) * N)]; console.log('BEARING', name.padEnd(18), read.limb.padEnd(12), r(Math.atan2(p.x - root.x, p.z - root.z) * 57.3, 0), 'out', r(planar(p))); }
   out.push({ clip: name, group: g.name, sec: r(sec, 3), limb: best.limb, contactSec: r((best.f / N) * sec, 3), reachM: r(best.d), fastSec: r((fast.f / N) * sec, 3), topMps: r(fast.s, 1), lowestM: r(low, 3), hipsPitchDeg: r(pitch, 0), hipsMinM: r(hipsMin), headMinM: r(headMin), dragCm: r(drag * 100, 0), hipsFwdM: r(Math.max(...P.Hips.map((p) => p.z - root.z))), bones: g.targetedAnimations.length });
 }
 console.table(out);
