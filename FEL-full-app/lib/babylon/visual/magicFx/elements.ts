@@ -22,6 +22,8 @@ export interface ElementArt {
   splash(k: FxKit, f: Fx, u: number): void;
   /** One piece of the wall a cone or a wave pushes in front of it, `w` metres wide and joined to its neighbours; `a` its strength, going the way (dx, dz). */
   front(k: FxKit, x: number, gy: number, z: number, dx: number, dz: number, w: number, h: number, a: number, i: number): void;
+  /** Its cone and its wave as one drawing (`half` radians each side), in place of the wall and the rows of sprouts. */
+  roll?(k: FxKit, f: Fx, u: number, reach: number, half: number): void;
   readonly mark: Tile; readonly markSize: number; readonly markC: RGB; readonly markA: number; readonly markGlow: number;
 }
 const TAU = Math.PI * 2, { sin, cos } = Math;
@@ -49,6 +51,50 @@ function chips(k: FxKit, f: Fx, u: number, n: number, speed: number, g: number, 
   }
 }
 
+const B = new Float32Array(6);
+/** Two lines across an axis, into B (three numbers each), so a ring can be laid on any plane. */
+function across(ax: number, ay: number, az: number): void {
+  let px = Math.abs(ay) < 0.9 ? az : 1, py = 0, pz = Math.abs(ay) < 0.9 ? -ax : 0; const d = px * ax + py * ay + pz * az; px -= ax * d; py -= ay * d; pz -= az * d; const m = Math.hypot(px, py, pz) || 1; px /= m; py /= m; pz /= m;
+  B[0] = px; B[1] = py; B[2] = pz; B[3] = ay * pz - az * py; B[4] = az * px - ax * pz; B[5] = ax * py - ay * px;
+}
+
+/**
+ * A BREAKER: water as one swept body, never pieces (pieces with hard edges read as blue stone, and their end as ice). `half` radians to each side of (dx, dz), its
+ * crest `d` metres out and `h` high: a long smooth back, a lip that curls over and falls in foam, a hollow front, drops off the crest, and under it a thin sheet
+ * that runs ahead over the ground. `wet` is the sheet's own strength: it stays when the wave has fallen.
+ */
+const ROWS = 8, rowA = new Float32Array(ROWS * 3), rowB = new Float32Array(ROWS * 3);
+/** Out and up, in crest heights: the back from the ground to the crest, over the lip, and from under it down the front. */
+const SWEEP: readonly (readonly [number, number])[] = [[-1.5, 0], [-0.8, 0.34], [-0.3, 0.78], [0.05, 1], [0.38, 0.98], [0.62, 0.74], [0.12, 0.5], [0.3, 0]];
+export function breaker(k: FxKit, x: number, gy: number, z: number, dx: number, dz: number, half: number, d: number, h: number, a: number, wet: number, seed: number): void {
+  const P = k.pen, L = LOOK.water, full = half > 3, t = k.reduced ? 0 : k.now, n = Math.round(Math.min(k.phone ? 20 : 34, Math.max(full ? (k.phone ? 16 : 22) : k.phone ? 9 : 12, d * half * (k.phone ? 3 : 4.6)))), up = a > 0.02 && h > 0.04;
+  let prev = rowA, cur = rowB;
+  if (wet > 0.02) for (let i = 0; i <= n; i++) {   // the sheet: clear inside, thickest at its edge, and the edge is never a clean circle
+    const v = i / n, g = (v * 2 - 1) * half, c = cos(g), s = sin(g), ux = dx * c + dz * s, uz = dz * c - dx * s, e = d + 0.32 + 0.13 * sin(g * 7 + seed) + 0.08 * sin(g * 15 - t * 2);
+    for (let r = 0; r < 4; r++) { const q = r === 0 ? Math.max(0.1, e - 1.9) : r === 1 ? e - 0.34 : r === 2 ? e - 0.05 : e + 0.07; cur[r * 3] = x + ux * q; cur[r * 3 + 1] = gy + 0.028; cur[r * 3 + 2] = z + uz * q; }
+    if (i) { P.gain = k.room(cur[3], gy, cur[5]); strip(P, prev, cur, 0, L.main, 0, L.main, 0.42 * wet); strip(P, prev, cur, 1, L.main, 0.42 * wet, FOAM, 0.95 * wet); strip(P, prev, cur, 2, FOAM, 0.95 * wet, FOAM, 0); }
+    const w = prev; prev = cur; cur = w;
+  }
+  if (up) for (let i = 0; i <= n; i++) {
+    const v = i / n, g = (v * 2 - 1) * half, c = cos(g), s = sin(g), ux = dx * c + dz * s, uz = dz * c - dx * s, end = full ? 1 : Math.min(1, (1 - Math.abs(v * 2 - 1)) * 5 + 0.12), H = h * end * (0.86 + 0.12 * sin(g * 3 + seed) + 0.07 * sin(g * 8 - t * 5));
+    for (let r = 0; r < ROWS; r++) { const [o, u] = SWEEP[r], q = Math.max(0.05, d + o * H); cur[r * 3] = x + ux * q; cur[r * 3 + 1] = gy + 0.02 + u * H; cur[r * 3 + 2] = z + uz * q; }
+    if (i) {
+      P.gain = k.room(cur[9], gy, cur[11]); const m = a * (0.9 + 0.1 * sin(g * 9 + t * 4));   // (the light moves along it, so it flows)
+      strip(P, prev, cur, 6, CLEAR, 0.5 * m, L.deep, 0.55 * m);   // the hollow, seen from in front
+      strip(P, prev, cur, 0, L.main, 0, L.deep, 0.5 * m); strip(P, prev, cur, 1, L.deep, 0.5 * m, L.main, 0.6 * m); strip(P, prev, cur, 2, L.main, 0.6 * m, L.main, 0.72 * m); strip(P, prev, cur, 3, L.main, 0.72 * m, CLEAR, 0.8 * m); strip(P, prev, cur, 4, CLEAR, 0.8 * m, FOAM, 0.75 * a);
+      const f = h01(seed, i), q = h01(seed, i + 60);   // the crest breaks: torn white of uneven size along the lip, and some that has slid down the front
+      P.sprite(BODY, f < 0.5 ? 'smokeA' : 'smokeB', cur[12] + ux * H * 0.12, cur[13] + H * (0.1 * q - 0.04), cur[14] + uz * H * 0.12, H * (0.42 + 0.5 * f), H * (0.24 + 0.2 * q), 0, FOAM, a); if (i % 2) P.sprite(BODY, q < 0.5 ? 'smokeA' : 'smokeB', cur[15], cur[16] - H * 0.2 * f, cur[17], H * (0.3 + 0.35 * q), H * 0.24, 0, FOAM, 0.75 * a);
+      if (!k.reduced) { const w = (t * 1.5 + f) % 1; P.sprite(BODY, 'drop', cur[12] + ux * w * 0.9, cur[13] + H * (1.4 * w - 2 * w * w), cur[14] + uz * w * 0.9, 0.1, 0.15, 0, i % 3 ? CLEAR : FOAM, a * (1 - w)); }
+    }
+    const w = prev; prev = cur; cur = w;
+  }
+  P.gain = 1;
+}
+/** One lengthwise strip of a swept body, between row r and the next. */
+function strip(P: FxKit['pen'], p: Float32Array, c: Float32Array, r: number, c0: RGB, a0: number, c1: RGB, a1: number): void { P.quad(BODY, 'solid', p, r * 3, c, r * 3, c0, a0, c1, a1); }
+/** Sea-green light through thin water: what keeps it from ice, which is pale and cold. */
+const CLEAR: RGB = [0.3, 0.82, 0.9];
+
 const FIRE: ElementArt = {
   head(k, x, y, z, dx, dy, dz, s, age, seed, up) {
     const L = LOOK.fire, P = k.pen, fx = lean(up, dx, 0), fy = lean(up, dy, 1), fz = lean(up, dz, 0), t = k.reduced ? 0 : age;
@@ -57,10 +103,11 @@ const FIRE: ElementArt = {
   },
   tail(k, n, s) { const L = LOOK.fire; k.pen.ribbon(BODY, 'energy', k.pts, n, s * 0.75, s * 0.15, L.main, 0.95, L.deep, 0.1); k.pen.ribbon(GLOW, 'energy', k.pts, n, s * 0.32, 0.02, L.core, 0.8, L.main, 0); },
   shed(k, x, y, z) { const r = Math.random; k.bit(BODY, r() < 0.5 ? 'flameA' : 'flameB', x, y, z, (r() - 0.5) * 0.6, 0.6 + r() * 0.6, (r() - 0.5) * 0.6, 0.6, 0.35, 0.4, 0.1, LOOK.fire.main, 0.8); k.bit(GLOW, 'mote', x, y, z, (r() - 0.5) * 1.4, r() * 1.4, (r() - 0.5) * 1.4, -1, 0.6, 0.07, 0.03, LOOK.fire.main); },
-  sprout(k, x, gy, z, dx, dz, u, s, seed) {
-    const L = LOOK.fire, P = k.pen, a = swell(u, 0.25), h = s * (0.5 + 1.1 * outCubic(u * 1.6)); if (a <= 0) return;
-    for (let i = 0; i < 3; i++) { const o = (i - 1) * s * 0.24, b = h * (i === 1 ? 1 : 0.62) * (0.9 + 0.16 * sin(k.now * 16 + seed + i * 2)); P.stand(BODY, i % 2 ? 'flameA' : 'flameB', x - dz * o, gy, z + dx * o, dx * b * 0.3, b, dz * b * 0.3, s * (i === 1 ? 0.7 : 0.5), i === 1 ? L.main : L.deep, a * 0.95); }
-    P.stand(GLOW, 'flameA', x, gy, z, dx * h * 0.2, h * 0.62, dz * h * 0.2, s * 0.32, L.core, a * 0.85);
+  sprout(k, x, gy, z, dx, dz, u, s, seed) {   // it licks up out of the ground: wide at the root, taller than wide; dying, it narrows and sinks, and never lifts off
+    const L = LOOK.fire, P = k.pen, a = Math.min(1, u * 8) * clamp01((1 - u) * 4), h = s * 1.9 * Math.min(1, u * 5) * Math.pow(1 - u, 0.42), n = 1 - 0.45 * u, t = k.reduced ? 0 : k.now; if (a <= 0) return;
+    P.flat(BODY, 'pool', x, gy + 0.024, z, s * 1.7, 0, L.main, a * 0.7);
+    for (let i = 0; i < 3; i++) { const o = (i - 1) * s * 0.34 * n, b = h * (i === 1 ? 1 : 0.62) * (0.84 + 0.24 * sin(t * 13 + seed * 1.7 + i * 2.6)), l = 0.2 * sin(t * 6 + seed + i * 2), g = (seed + i) & 1 ? 1 : -1; P.stand(BODY, 'tongue', x - dz * o, gy - 0.03, z + dx * o, (dx * 0.1 - dz * l) * b, b, (dz * 0.1 + dx * l) * b, s * (i === 1 ? 0.85 : 0.62) * n * g, i ? L.main : L.deep, a); if (i === 1) P.stand(BODY, 'tongue', x - dz * o, gy - 0.03, z + dx * o, (dx * 0.1 - dz * l) * b * 0.55, b * 0.55, (dz * 0.1 + dx * l) * b * 0.55, s * 0.46 * n * g, HOT, a); }
+    if (!k.reduced) { const v = (t * 1.3 + seed * 0.37) % 1; P.sprite(BODY, 'mote', x + sin(seed + v * 5) * s * 0.3, gy + 0.2 + v * s * 1.8, z + cos(seed + v * 5) * s * 0.3, 0.09, 0.09, 0, HOT, a * (1 - v)); }
   },
   splash(k, f, u) {
     const L = LOOK.fire, P = k.pen, r = f.r, a = clamp01(1.25 - u * 1.6), n = k.n(9);
@@ -69,9 +116,14 @@ const FIRE: ElementArt = {
     P.stand(GLOW, 'flameB', f.x, f.y - 0.2 * r, f.z, 0, r * (0.8 + u), 0, r * 0.6, L.core, clamp01(1 - u * 2.4)); P.sprite(GLOW, 'dot', f.x, f.y, f.z, r * 1.7, r * 1.7, 0, L.main, clamp01(0.8 - u * 2.6));
     chips(k, f, u, k.n(12), 3.4, -5, 0.035, 0.14, L.main, L.core);
   },
-  front(k, x, gy, z, dx, dz, w, h, a, i) { const L = LOOK.fire, P = k.pen, b = h * (1 + 0.22 * sin(k.now * 15 + i * 2.3)), t = i % 2 ? 'flameA' : 'flameB'; if (!k.phone) P.stand(BODY, t, x - dx * 0.2, gy, z - dz * 0.2, dx * b * 0.05, b * 1.3, dz * b * 0.05, w * 1.9, L.deep, a * 0.9); P.stand(BODY, i % 2 ? 'flameB' : 'flameA', x, gy, z, dx * b * 0.1, b, dz * b * 0.1, w * 1.6, L.main, a); P.stand(GLOW, t, x, gy, z, dx * b * 0.1, b * 0.5, dz * b * 0.1, w * 0.8, L.main, a * 0.5); },
+  front(k, x, gy, z, dx, dz, w, h, a, i) {
+    const L = LOOK.fire, P = k.pen, t = k.reduced ? 0 : k.now, b = h * (1.3 + 0.28 * sin(t * 15 + i * 2.3)), g = i & 1 ? 1 : -1, l = 0.16 * sin(t * 7 + i); if (!k.phone) P.stand(BODY, 'tongue', x - dx * 0.2, gy - 0.03, z - dz * 0.2, -dz * l * b, b * 1.2, dx * l * b, w * 1.6 * -g, L.deep, a * 0.75);
+    P.stand(BODY, 'tongue', x, gy - 0.03, z, (dx * 0.08 + dz * l) * b, b, (dz * 0.08 - dx * l) * b, w * 1.5 * g, L.main, a); P.stand(BODY, 'tongue', x, gy - 0.03, z, (dx * 0.08 + dz * l) * b * 0.5, b * 0.5, (dz * 0.08 - dx * l) * b * 0.5, w * 0.95 * g, HOT, a);
+  },
   mark: 'scorch', markSize: 2.2, markC: [0.09, 0.05, 0.04], markA: 0.62, markGlow: 0.5,
 };
+/** The heart of a flame that stands on the ground: yellow, laid over, so it shows on pale stone in daylight. */
+const HOT: RGB = [1, 0.72, 0.16];
 const SOOT: RGB = [0.2, 0.15, 0.14], FOAM: RGB = [0.93, 0.99, 1], DUST: RGB = [0.74, 0.6, 0.42];
 
 const WATER: ElementArt = {
@@ -83,19 +135,19 @@ const WATER: ElementArt = {
   },
   tail(k, n, s) { const L = LOOK.water; k.pen.ribbon(BODY, 'foam', k.pts, n, s * 0.7, s * 0.3, L.main, 0.9, L.deep, 0.05); k.pen.ribbon(BODY, 'line', k.pts, n, s * 0.16, 0.02, FOAM, 0.8, FOAM, 0); },
   shed(k, x, y, z) { const r = Math.random; for (let i = 0; i < 2; i++) k.bit(BODY, 'drop', x, y, z, (r() - 0.5) * 1.6, r() * 1.2, (r() - 0.5) * 1.6, -7, 0.45, 0.13, 0.08, i ? LOOK.water.main : FOAM); },
-  sprout(k, x, gy, z, dx, dz, u, s, seed) {   // a wave's lip: a curling petal with foam on its edge
-    const L = LOOK.water, P = k.pen, a = swell(u, 0.3), h = s * 1.15 * sin(clamp01(u * 1.15) * Math.PI); if (a <= 0) return;
-    for (let i = -1; i <= 1; i++) { const o = i * s * 0.34, b = h * (i ? 0.72 : 1); P.stand(BODY, 'petal', x - dz * o, gy, z + dx * o, dx * b * 0.55, b, dz * b * 0.55, s * 0.55, i ? L.deep : L.main, a * 0.92); P.sprite(BODY, 'smokeB', x - dz * o + dx * b * 0.55, gy + b, z + dx * o + dz * b * 0.55, s * 0.36, s * 0.26, seed + i, FOAM, a * 0.9); }
+  sprout(k, x, gy, z, _dx, _dz, u, s, seed) {   // where drops come down: a ring in the wet and one crown of spray
+    const P = k.pen, a = 1 - u; P.flat(BODY, 'ring', x, gy + 0.03, z, s * (0.4 + 1.1 * outCubic(u)), 0, FOAM, a * 0.7); for (let i = 0; i < 2; i++) { const th = seed + i * 3.1, v = u * 1.1; P.sprite(BODY, 'drop', x + cos(th) * v * s * 0.5, gy + s * (1.7 * v - 1.8 * v * v), z + sin(th) * v * s * 0.5, 0.1, 0.15, 0, i ? CLEAR : FOAM, a); }
   },
   splash(k, f, u) {
-    const L = LOOK.water, P = k.pen, r = f.r, n = k.phone ? 7 : 10, h = r * 0.95 * sin(clamp01(u * 1.25) * Math.PI), q = r * (0.3 + 0.6 * outCubic(u * 1.5)), a = clamp01(1.3 - u * 1.4);
-    for (let i = 0; i < n; i++) { const th = i / n * TAU + f.seed, c = cos(th), s = sin(th), b = h * (0.75 + 0.45 * h01(f.seed, i)); P.stand(BODY, 'petal', f.x + c * q * 0.55, f.y - 0.25 * r, f.z + s * q * 0.55, c * b * 0.55, b, s * b * 0.55, r * 0.42, i % 2 ? L.main : L.deep, a * 0.9); P.sprite(BODY, 'drop', f.x + c * (q * 0.55 + b * 0.6), f.y - 0.25 * r + b * 1.12, f.z + s * (q * 0.55 + b * 0.6), r * 0.13, r * 0.19, 0, FOAM, a); }
-    for (let i = 0; i < k.n(12); i++) { const t = u * f.life, th = h01(f.seed, i + 5) * TAU, sp = 1.4 + h01(f.seed, i + 50) * 2, y = f.y + (2 + h01(f.seed, i + 70) * 2.4) * t - 5 * t * t; if (y > f.gy) P.sprite(BODY, 'drop', f.x + cos(th) * sp * t, y, f.z + sin(th) * sp * t, 0.1, 0.15, 0, i % 3 ? L.main : FOAM, 1 - u); }
-    P.sprite(BODY, 'smokeA', f.x, f.y, f.z, r * (0.8 + u), r * (0.7 + u * 0.7), f.seed, FOAM, 0.75 * clamp01(1 - u * 2)); P.sprite(GLOW, 'dot', f.x, f.y, f.z, r * 1.2, r * 1.2, 0, L.main, clamp01(0.55 - u * 2));
+    const L = LOOK.water, P = k.pen, r = f.r, a = clamp01(1.35 - u * 1.5), y = f.y - 0.42 * r;
+    breaker(k, f.x, y, f.z, 0, 1, Math.PI, r * (0.22 + 0.6 * outCubic(u * 1.5)), r * 0.95 * sin(clamp01(0.12 + u * 1.05) * Math.PI), a, 0, f.seed);   // a crown thrown up round the blow
+    for (let i = 0; i < k.n(14); i++) { const t = u * f.life, th = h01(f.seed, i + 5) * TAU, sp = 1.3 + h01(f.seed, i + 50) * 2.2, q = 0.09 + 0.07 * h01(f.seed, i + 3), h = f.y + (2.2 + h01(f.seed, i + 70) * 2.6) * t - 5.4 * t * t; if (h > f.gy) P.sprite(BODY, 'drop', f.x + cos(th) * sp * t, h, f.z + sin(th) * sp * t, q, q * 1.5, 0, i % 3 ? CLEAR : FOAM, 1 - u * 0.7); }
+    P.sprite(BODY, 'smokeA', f.x, f.y, f.z, r * (0.7 + u), r * (0.6 + u * 0.7), f.seed, FOAM, 0.7 * clamp01(1 - u * 2.2)); P.sprite(GLOW, 'dot', f.x, f.y, f.z, r * 1.2, r * 1.2, 0, L.main, clamp01(0.5 - u * 2));
   },
-  front(k, x, gy, z, dx, dz, w, h, a, i) {   // a breaker: a leaning wall of water and the foam along its lip
-    const L = LOOK.water, P = k.pen, b = h * (1.05 + 0.14 * sin(i * 1.7 + k.now * 6)), X = dx * b * 0.22, Z = dz * b * 0.22; if (!k.phone) P.stand(BODY, 'petal', x - dx * 0.25, gy, z - dz * 0.25, X * 0.6, b * 1.05, Z * 0.6, w * 2, L.deep, a * 0.9); P.stand(BODY, 'petal', x, gy, z, X, b * 0.85, Z, w * 1.9, L.main, a * 0.95);
-    P.sprite(BODY, 'smokeB', x + X, gy + b * 0.84, z + Z, w * 1.5, h * 0.32, 0, FOAM, a); if (!k.phone) P.sprite(BODY, 'smokeA', x + dx * 0.2, gy + 0.1, z + dz * 0.2, w * 1.5, h * 0.26, 0, FOAM, a * 0.8);
+  front() { /* water is one body: `roll` */ },
+  roll(k, f, u, reach, half) {   // it rises, runs, topples, and what is left is a sheet with a foam edge that thins out where it lies
+    const d = reach * outCubic(u * 1.25), h = (half > 3 ? 1.15 : 1.3) * sin(Math.PI * clamp01(u / 0.7)) * Math.min(1, d); breaker(k, f.x, f.gy, f.z, f.dx, f.dz, half, d, h, clamp01((0.72 - u) * 6), clamp01((1 - u) * 1.9) * Math.min(1, u * 6), f.seed);
+    if (u > 0.5) { const n = k.n(half > 3 ? 14 : 7), v = (u - 0.5) * 2; for (let i = 0; i < n; i++) { const g = (h01(f.seed, i) * 2 - 1) * half, q = reach * (0.35 + 0.6 * h01(f.seed, i + 20)), c = cos(g), s = sin(g), w = clamp01(v * 1.5 - h01(f.seed, i + 40) * 0.5); if (w > 0 && w < 1) { const x = f.x + (f.dx * c + f.dz * s) * q, z = f.z + (f.dz * c - f.dx * s) * q; k.pen.gain = k.room(x, f.gy, z); WATER.sprout(k, x, f.gy, z, 0, 0, w, 0.5, i); } } k.pen.gain = 1; }
   },
   mark: 'ripple', markSize: 2.6, markC: LOOK.water.main, markA: 0.7, markGlow: 0.25,
 };
@@ -290,6 +342,7 @@ const coneOf = (e: Element): FxDef => { const A = ART[e], L = LOOK[e]; return {
   life: 0.95, reach: true,
   ground(k, f, u) { const d = outCubic(u * 1.7) * f.r * 0.62, a = clamp01(1 - u * 1.1); k.lit(f.x + f.dx * d, f.gy, f.z + f.dz * d, f.r * 0.5 + d * 1.5, L.main, a); wedge(k, f, outCubic(u * 1.7) * f.r, L, a); },
   air(k, f, u) {
+    if (A.roll) { A.roll(k, f, u, f.r, CONE_DEG * Math.PI / 180); return; }
     wall(k, A, f, u / 0.62, f.r, CONE_DEG * Math.PI / 180);
     const rows = k.phone ? 5 : 6; for (let row = 0; row < rows; row++) {
       const v = (row + 0.7) / rows, born = v * 0.42, w = clamp01((u - born) / 0.5); if (u <= born || w >= 1) continue; const d = f.r * v, n = Math.max(1, Math.round((k.phone ? 0.9 : 1.15) * d * 1.05));
@@ -302,6 +355,7 @@ const waveOf = (e: Element): FxDef => { const A = ART[e], L = LOOK[e]; return {
   life: 1.1, reach: true,
   ground(k, f, u) { const q = f.r * outCubic(u * 1.5); hoop(k, BODY, f.x, f.gy + 0.03, f.z, 0, 1, 0, q, L.main, clamp01(1.1 - u * 1.3)); k.lit(f.x, f.gy, f.z, f.r * 2.1, L.main, clamp01(1 - u * 1.1)); },
   air(k, f, u) {
+    if (A.roll) { A.roll(k, f, u, f.r, Math.PI); return; }
     wall(k, A, f, u / 0.66, f.r, Math.PI);
     const rings = 3; for (let q = 0; q < rings; q++) { const v = (q + 1) / rings, born = v * 0.36, w = clamp01((u - born) / 0.52); if (u <= born || w >= 1) continue; const n = Math.round((k.phone ? 5 : 6) * (1 + q * (k.phone ? 0.8 : 1))), d = f.r * v * 0.94; for (let i = 0; i < n; i++) { const th = (i + q * 0.5) / n * TAU + f.seed, c = cos(th), s = sin(th); k.pen.gain = k.room(f.x + c * d, f.gy, f.z + s * d); A.sprout(k, f.x + c * d, f.gy, f.z + s * d, c, s, w, 0.72 + v * 0.42, f.seed + q * 11 + i); } }
     if (u < 0.5) { const q = 2.4 * (1 - u), v = clamp01(1 - u * 2.4); k.pen.sprite(BODY, 'star', f.x, f.y, f.z, q, q, 0.3, L.main, v); k.pen.sprite(BODY, 'star', f.x, f.y, f.z, q * 0.55, q * 0.55, 0.3, L.core, v); }
@@ -312,5 +366,27 @@ export const SPLASH = each(splashOf), MARK = each(markOf), CONE = each(coneOf), 
 
 /** A bolt that met nothing: a small sigh of its own colour, no mark. */
 export const FIZZLE: FxDef = { life: 0.35, air(k, f, u) { for (let i = 0; i < k.n(6); i++) { const th = i / 6 * TAU + f.seed, q = 0.15 + 0.5 * outCubic(u); k.pen.sprite(BODY, 'mote', f.x + cos(th) * q, f.y + sin(th) * q, f.z + sin(th * 2) * q * 0.5, 0.12, 0.12, 0, f.look.main, 1 - u); } k.pen.sprite(BODY, 'ring', f.x, f.y, f.z, 0.3 + u, 0.3 + u, 0, f.look.deep, 0.7 * (1 - u)); } };
-/** Let go: a flat ring across its way and slivers thrown forward, at the hand. */
-export const RELEASE: FxDef = { life: 0.26, air(k, f, u) { const L = f.look, a = 1 - u, q = f.r * (0.2 + 0.75 * outCubic(u)); hoop(k, BODY, f.x, f.y, f.z, f.dx, f.dy, f.dz, q, L.main, a); hoop(k, GLOW, f.x, f.y, f.z, f.dx, f.dy, f.dz, q * 0.8, L.main, a * 0.5); for (let i = 0; i < k.n(7); i++) { const th = i / 7 * TAU + f.seed, px = -f.dz, pz = f.dx, w = 0.4, x = f.dx + px * cos(th) * w, y = f.dy + sin(th) * w, z = f.dz + pz * cos(th) * w, d0 = f.r * (0.2 + 1.1 * outCubic(u)), d1 = d0 + f.r * 0.5 * a; k.pen.stroke(BODY, 'chip', f.x + x * d0, f.y + y * d0, f.z + z * d0, f.x + x * d1, f.y + y * d1, f.z + z * d1, 0.08, 0.08, i % 2 ? L.main : L.deep, a); } k.pen.sprite(BODY, 'burst', f.x, f.y, f.z, f.r * 1.15, f.r * 1.15, f.seed, L.main, clamp01(1.1 - u * 1.8)); k.pen.sprite(BODY, 'burst', f.x, f.y, f.z, f.r * 0.6, f.r * 0.6, f.seed + 1, L.core, clamp01(1 - u * 2)); } };
+/**
+ * An element's own small ring, laid across (ax, ay, az), `r` metres: tongues, a running ripple, stones, sickles, one jagged loop, needles, a sun, feelers. It says
+ * which element is being called before anything has flown: at the feet while it is drawn in, and round the hand's way when it is let go.
+ */
+export function ringOf(k: FxKit, e: Element, x: number, y: number, z: number, ax: number, ay: number, az: number, r: number, a: number, seed: number): void {
+  if (a <= 0.02 || r <= 0.02) return; const L = LOOK[e], P = k.pen, t = k.reduced ? 0 : k.now; across(ax, ay, az); const X = B[0], Y = B[1], Z = B[2], U = B[3], V = B[4], W = B[5];
+  const px = (g: number, q: number): number => x + (X * cos(g) + U * sin(g)) * q, py = (g: number, q: number): number => y + (Y * cos(g) + V * sin(g)) * q, pz = (g: number, q: number): number => z + (Z * cos(g) + W * sin(g)) * q;
+  const flatRing = ay > 0.9, loop = (n: number, q: (i: number, g: number) => number, w: number, c: RGB, s: number, l: 0 | 1 = BODY): void => { const p = k.pts; for (let i = 0; i <= n; i++) { const g = i / n * TAU, d = q(i % n, g); p[i * 3] = px(g, d); p[i * 3 + 1] = py(g, d); p[i * 3 + 2] = pz(g, d); } P.ribbon(l, 'line', p, n + 1, w, w, c, s, c, s); };
+  switch (e) {
+    case 'fire': for (let i = 0; i < 8; i++) { const g = i / 8 * TAU + t * 0.8 + seed, h = r * (0.42 + 0.12 * sin(t * 14 + i * 2)); if (flatRing) P.stand(BODY, 'tongue', px(g, r), y - 0.02, pz(g, r), 0, h * 0.9, 0, r * 0.62, i % 2 ? L.main : L.deep, a); else P.stand(BODY, i % 2 ? 'flameA' : 'flameB', px(g, r * 0.82), py(g, r * 0.82), pz(g, r * 0.82), px(g + 0.35, h) - x, py(g + 0.35, h) - y, pz(g + 0.35, h) - z, r * 0.4, i % 2 ? L.main : L.deep, a); } break;
+    case 'water': loop(32, (_i, g) => r * (1 + 0.07 * sin(g * 5 - t * 7)), r * 0.13, L.main, a); loop(32, (_i, g) => r * (0.86 + 0.07 * sin(g * 5 - t * 7 + 1.4)), r * 0.07, FOAM, a); break;
+    case 'earth': for (let i = 0; i < 7; i++) { const g = i / 7 * TAU + t * 0.9 + seed; P.rock(px(g, r), py(g, r) + (flatRing ? r * 0.08 : 0), pz(g, r), r * (0.2 + 0.1 * h01(seed, i)), t * 3 + i, t * 2 + i, i, i % 2 ? L.main : L.deep, a); } break;
+    case 'wind': for (let i = 0; i < 3; i++) { const g = i / 3 * TAU + t * 5 + seed, q = r * 0.62, cx = px(g, r * 0.5), cy = py(g, r * 0.5), cz = pz(g, r * 0.5), h = g - Math.PI / 2; P.plane(BODY, 'crescent', cx, cy, cz, px(h, q) - x, py(h, q) - y, pz(h, q) - z, px(g, q) - x, py(g, q) - y, pz(g, q) - z, i ? L.main : L.deep, a); P.plane(GLOW, 'crescent', cx, cy, cz, (px(h, q) - x) * 0.85, (py(h, q) - y) * 0.85, (pz(h, q) - z) * 0.85, (px(g, q) - x) * 0.85, (py(g, q) - y) * 0.85, (pz(g, q) - z) * 0.85, L.core, a * 0.4); } break;
+    case 'lightning': { const j = k.jit(seed); loop(12, (i) => r * (0.8 + 0.4 * h01(j, i)), r * 0.16, L.deep, a * 0.85); loop(12, (i) => r * (0.8 + 0.4 * h01(j, i)), r * 0.09, L.main, a); loop(12, (i) => r * (0.8 + 0.4 * h01(j, i)), r * 0.04, L.core, a, GLOW); break; }
+    case 'ice': for (let i = 0; i < 6; i++) { const g = i / 6 * TAU + seed, l = r * (i % 2 ? 0.5 : 0.7); P.shard(px(g, r * 0.55), py(g, r * 0.55) + (flatRing ? 0.03 : 0), pz(g, r * 0.55), px(g, l) - x, py(g, l) - y, pz(g, l) - z, r * 0.17, g, i % 2 ? L.deep : L.main, a, 0.35); } P.plane(BODY, 'flake', x, y, z, X * r * 0.5, Y * r * 0.5, Z * r * 0.5, U * r * 0.5, V * r * 0.5, W * r * 0.5, L.core, a * 0.8); break;
+    case 'light': { const g = t * 0.6 + seed, c = cos(g) * r * 1.25, s = sin(g) * r * 1.25; P.plane(BODY, 'sigil', x, y, z, X * c + U * s, Y * c + V * s, Z * c + W * s, U * c - X * s, V * c - Y * s, W * c - Z * s, L.deep, a); P.plane(GLOW, 'sigil', x, y, z, X * c + U * s, Y * c + V * s, Z * c + W * s, U * c - X * s, V * c - Y * s, W * c - Z * s, L.main, a * 0.5); break; }
+    case 'shadow': for (let i = 0; i < 5; i++) { const g = i / 5 * TAU - t * 1.6 + seed, q = r * 0.42, cx = px(g, r * 0.8), cy = py(g, r * 0.8), cz = pz(g, r * 0.8), c = cos(g), s = sin(g); for (const [w, col] of [[1.2, L.main], [1, L.deep]] as const) P.plane(BODY, 'tendril', cx, cy, cz, (X * c + U * s) * q * w, (Y * c + V * s) * q * w, (Z * c + W * s) * q * w, (U * c - X * s) * q * w, (V * c - Y * s) * q * w, (W * c - Z * s) * q * w, col, a); } break;
+    default: break;
+  }
+}
+/** Which element a look is (none for the mind's and a foe's, which keep the plain hoop). */
+const ELEMENT_OF: ReadonlyMap<Look, Element> = new Map((Object.keys(LOOK) as Element[]).map((e) => [LOOK[e], e]));
+/** Let go: the element's own ring across its way and slivers thrown forward, at the hand. */
+export const RELEASE: FxDef = { life: 0.26, air(k, f, u) { const L = f.look, a = 1 - u, q = f.r * (0.2 + 0.75 * outCubic(u)); const e = ELEMENT_OF.get(L); if (e) ringOf(k, e, f.x, f.y, f.z, f.dx, f.dy, f.dz, q * 0.78, a, f.seed); else { hoop(k, BODY, f.x, f.y, f.z, f.dx, f.dy, f.dz, q, L.main, a); hoop(k, GLOW, f.x, f.y, f.z, f.dx, f.dy, f.dz, q * 0.8, L.main, a * 0.5); } for (let i = 0; i < k.n(7); i++) { const th = i / 7 * TAU + f.seed, px = -f.dz, pz = f.dx, w = 0.4, x = f.dx + px * cos(th) * w, y = f.dy + sin(th) * w, z = f.dz + pz * cos(th) * w, d0 = f.r * (0.2 + 1.1 * outCubic(u)), d1 = d0 + f.r * 0.5 * a; k.pen.stroke(BODY, 'chip', f.x + x * d0, f.y + y * d0, f.z + z * d0, f.x + x * d1, f.y + y * d1, f.z + z * d1, 0.08, 0.08, i % 2 ? L.main : L.deep, a); } k.pen.sprite(BODY, 'burst', f.x, f.y, f.z, f.r * 1.15, f.r * 1.15, f.seed, L.main, clamp01(1.1 - u * 1.8)); k.pen.sprite(BODY, 'burst', f.x, f.y, f.z, f.r * 0.6, f.r * 0.6, f.seed + 1, L.core, clamp01(1 - u * 2)); } };

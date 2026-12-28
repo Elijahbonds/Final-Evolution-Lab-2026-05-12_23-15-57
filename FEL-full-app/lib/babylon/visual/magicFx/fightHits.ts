@@ -4,14 +4,15 @@
  */
 import type { Scene, TransformNode } from '@babylonjs/core';
 import { BODY, GLOW } from './batch';
-import { fxKitFor, type FxDef, type FxKit, type Painter } from './kit';
+import { clamp01, fxKitFor, h01, outCubic, type FxDef, type FxKit, type Painter } from './kit';
 import { lookOf, type Look } from './palette';
+import { SLAM } from './worldMarks';
 import { BLOW, BROKEN, GUARD, HELD, HIT_FINISH, HIT_HEAVY, HIT_LIGHT, PARRY } from './strikes';
 
 type Kind = 'light' | 'medium' | 'heavy' | 'special' | 'guard' | 'break' | 'parry';
 const HOW: Readonly<Record<Kind, { def: FxDef; r: number; look: Look }>> = {
   light: { def: HIT_LIGHT, r: 1, look: BLOW }, medium: { def: HIT_LIGHT, r: 1.35, look: BLOW }, heavy: { def: HIT_HEAVY, r: 1, look: BLOW }, special: { def: HIT_FINISH, r: 1, look: BLOW },
-  guard: { def: HELD, r: 0.85, look: GUARD }, break: { def: BROKEN, r: 1, look: BLOW }, parry: { def: PARRY, r: 0.9, look: GUARD },
+  guard: { def: HELD, r: 0.85, look: GUARD }, break: { def: BROKEN, r: 1, look: BLOW }, parry: { def: PARRY, r: 0.72, look: GUARD },
 };
 /** Keeps the scene's kit alive for a mode with no view of its own, and draws a hit with it. */
 export class FightHits implements Painter {
@@ -22,9 +23,22 @@ export class FightHits implements Painter {
     const h = HOW[kind]; let dx = from ? at.x - from.x : 0, dz = from ? at.z - from.z : 1; const m = Math.hypot(dx, dz) || 1; dx /= m; dz /= m; const back = kind === 'guard' || kind === 'break' || kind === 'parry' ? -1 : 1, off = back < 0 ? 0.36 : 0.22;
     this.kit.start(h.def, tint ? lookOf(tint) : h.look, at.x - dx * off, at.y, at.z - dz * off, Math.max(0, at.y - 1.2), dx * back, back > 0 ? 0.1 : 0, dz * back, h.r);
   }
+  /** A body thrown on the floor. */
+  slam(at: { x: number; y: number; z: number }, k: number, tint?: string): void { this.kit.start(SLAM, tint ? lookOf(tint) : BLOW, at.x, at.y, at.z, at.y, 0, 0, 1, 2.1 * k); }
+  /** Smoke: a few soft lobes that swell and thin, never a grey ball. */
+  puff(at: { x: number; y: number; z: number }, k: number, tint?: string): void { this.kit.start(PUFF, lookOf(tint ?? '#e4ddd0'), at.x, at.y, at.z, Math.max(0, at.y - 0.6), 0, 1, 0, k); }
+  /** Chunks of what gave way. */
+  debris(at: { x: number; y: number; z: number }, k: number, tint?: string): void { this.kit.start(CHUNKS, lookOf(tint ?? '#6b5a48'), at.x, at.y, at.z, 0, 0, 1, 0, k); }
+  /** Gone from here, there now: the shape of the body left along the way, faint where it left and full where it lands. */
+  blink(from: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }, tint?: string): void { const dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz), l = lookOf(tint ?? '#cfe8ff'); if (d > 0.2) this.kit.start(FLICKER, l, from.x, from.y, from.z, from.y, dx, 0, dz, d); this.puff({ x: to.x, y: to.y + 0.3, z: to.z }, 0.9, tint); }
   air(): void { /* its hits are the kit's own */ }
   dispose(): void { this.off(); }
 }
+
+const PUFF: FxDef = { life: 0.6, air(k, f, u) { const n = k.phone ? 4 : 7, a = clamp01((1 - u) * 1.3) * Math.min(1, u * 10) * 0.6; for (let i = 0; i < n; i++) { const th = i / n * Math.PI * 2 + f.seed, q = f.r * (0.12 + 0.42 * outCubic(u)), s = f.r * (0.4 + 0.45 * u) * (0.8 + 0.4 * h01(f.seed, i)); k.pen.sprite(BODY, i % 2 ? 'smokeA' : 'smokeB', f.x + Math.cos(th) * q, f.y + u * 0.35 * f.r + 0.15 * h01(f.seed, i + 5), f.z + Math.sin(th) * q, s, s, th + u, i % 3 ? f.look.main : f.look.core, a); } } };
+const CHUNKS: FxDef = { life: 0.95, air(k, f, u) { const n = k.phone ? 7 : 14, t = u * f.life, a = clamp01((1 - u) * 4); for (let i = 0; i < n; i++) { const th = h01(f.seed, i) * Math.PI * 2, v = 1.2 + 2.2 * h01(f.seed, i + 20), y = f.y + (1.4 + 2.4 * h01(f.seed, i + 40)) * t - 5.5 * t * t; if (y > f.gy) k.pen.rock(f.x + Math.cos(th) * v * t, y, f.z + Math.sin(th) * v * t, (0.09 + 0.15 * h01(f.seed, i + 60)) * Math.min(1.5, f.r), t * 9 + i, t * 7, i, i % 2 ? f.look.main : f.look.deep, a); } } };
+/** r = how far it went. The ghosts go out one after another, from where it left. */
+const FLICKER: FxDef = { life: 0.45, reach: true, air(k, f, u) { const n = k.reduced ? 2 : k.phone ? 3 : 5; for (let i = 0; i < n; i++) { const v = i / Math.max(1, n - 1) * 0.92, a = clamp01(0.25 + 0.75 * v - u * (1.5 - 0.6 * v)), x = f.x + f.dx * f.r * v, z = f.z + f.dz * f.r * v; if (a <= 0) continue; k.pen.sprite(BODY, 'orb', x, f.gy + 0.8, z, 0.62, 1.5, 0, f.look.main, a * 0.6); k.pen.sprite(BODY, 'orb', x, f.gy + 1.5, z, 0.3, 0.36, 0, f.look.main, a * 0.75); k.pen.sprite(BODY, 'orb', x, f.gy + 0.86, z, 0.22, 1, 0, f.look.core, a * 0.6); } const m = f.r * 0.5; k.pen.stroke(BODY, 'leaf', f.x, f.gy + 0.95, f.z, f.x + f.dx * f.r, f.gy + 0.95, f.z + f.dz * f.r, Math.min(0.5, m), Math.min(0.5, m), f.look.main, clamp01(0.7 - u * 1.8)); } };
 
 const N = 13;
 /** A blade's cut: the sheet between its tip and its foot over the last few frames, in the fighter's colour. `strength()` 0..1, read each frame. */

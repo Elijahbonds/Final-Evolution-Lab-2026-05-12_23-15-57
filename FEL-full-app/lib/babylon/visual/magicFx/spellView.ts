@@ -7,7 +7,7 @@ import type { ActorId, AdventureActor, AdventureBus, Element } from '@/lib/babyl
 import { fightStateOf } from '@/lib/babylon/adventure/combat/fightState';
 import type { MagicSystem } from '@/lib/babylon/adventure/magic/index';
 import { castLook } from '@/lib/babylon/adventure/magic/castLook';
-import { ART, CONE, FIZZLE, MARK, RELEASE, SPLASH, WAVE, foeHead, foeTail, gather, hoop } from './elements';
+import { ART, CONE, FIZZLE, MARK, RELEASE, SPLASH, WAVE, foeHead, foeTail, gather, hoop, ringOf } from './elements';
 import { BODY, GLOW } from './batch';
 import { Hands, type Point } from './hands';
 import { clamp01, fxKitFor, outCubic, type FxKit, type Painter } from './kit';
@@ -106,7 +106,7 @@ export class SpellView implements Painter {
       const look = castLook(c.spell), t = clamp01(c.t01 * c.spell.castSec / Math.max(0.05, look.releaseSec)), h = this.hand(a, look.bone), yaw = this.yaw(a), foe = this.hostile(a), el = c.spell.kind === 'partner' ? a.stats.element ?? this.partnerElement(a) : c.spell.element, s = BOLT_SIZE * (0.3 + 0.62 * outCubic(t)), dx = Math.sin(yaw), dz = Math.cos(yaw);
       k.lit(h.x, a.pos.y, h.z, 2.8 * t, foe ? FOE.main : el ? LOOK[el].main : MIND.main, 0.7 * t);
       // the body hides its own hand from the camera behind it: a ring closing on the feet says how far the cast is
-      if (!foe) { const g = el ? LOOK[el] : MIND; hoop(k, BODY, a.pos.x, a.pos.y + 0.034, a.pos.z, 0, 1, 0, 1.5 - 0.85 * t, g.main, 0.35 + 0.6 * t); }
+      if (!foe) { const r = 1.35 - 0.8 * t, on = 0.35 + 0.6 * t; if (el) ringOf(k, el, a.pos.x, a.pos.y + 0.034, a.pos.z, 0, 1, 0, r, on, 1); else hoop(k, BODY, a.pos.x, a.pos.y + 0.034, a.pos.z, 0, 1, 0, r, MIND.main, on); }
       if (foe) foeHead(k, h.x, h.y, h.z, dx, 0, dz, s, k.now, a.pos.y); else if (el) { gather(k, h.x, h.y, h.z, LOOK[el], t, 0.95); ART[el].head(k, h.x, h.y, h.z, dx, 0, dz, s, k.now, 1, true); if (el === 'fire' || el === 'light') k.pen.sprite(GLOW, 'dot', h.x, h.y, h.z, 1.5 * t, 1.5 * t, 0, LOOK[el].main, 0.35 * t); } else mindCharge(k, h.x, h.y, h.z, t);
     }
     const warded = fs.barrierHp > 0, eyed = fs.foresightSec > 0; let au = this.auras.get(a.id); if (!warded && !eyed && !au) return; if (!au) { au = { ward: 0, share: 1, sx: 0, sz: 1, sa: 0, eye: 0 }; this.auras.set(a.id, au); }

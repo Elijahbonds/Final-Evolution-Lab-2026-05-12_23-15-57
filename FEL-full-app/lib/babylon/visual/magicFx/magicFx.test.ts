@@ -16,11 +16,13 @@ import { STARTER_SPELLS } from '../../adventure/magic/spells';
 import { bindMagicView } from '../../adventure/magic/view';
 import * as motion from '../../../a11y/reducedMotion';
 import { CELLS, GRID, TILE_NAMES, UV, paintTile, type Ctx } from './atlas';
-import { ART, CONE, SPLASH, WAVE } from './elements';
+import { ART, CONE, FIZZLE, SPLASH, WAVE } from './elements';
 import { OTHERS } from './fightView';
 import { Hands } from './hands';
 import { fxKitFor, fxKitOf } from './kit';
 import { FOE, LOOK, lookOf } from './palette';
+import { BLOOM_UP, FREEZE_RUN, GROUND_BURN, SLAM, STONE_RISE, drawChange, type LandChange } from './worldMarks';
+import { mountCombatFx } from '../../combat/combatFx';
 import { FX_AMOUNT, FX_FIGHT_ONE, FX_HITS_ONE, FX_MAGIC_ONE } from './switches';
 
 installOffscreenShim(); setFeelUser(true); setFeelSession(null);
@@ -112,6 +114,20 @@ describe('what an effect says', () => {
   it('a cone and a wave are drawn to their true reach for everyone; a flash may be smaller for reduced motion', () => {
     vi.spyOn(motion, 'motionPolicy').mockReturnValue({ ...motion.motionPolicy(), reduced: true }); const s = new Scene(new NullEngine()), k = fxKitFor(s); k.frame(); expect(k.reduced).toBe(true);
     for (const e of ELEMENTS) { expect(k.start(CONE[e], LOOK[e], 0, 0, 0, 0, 0, 0, 1, 5).r).toBe(5); expect(k.start(WAVE[e], LOOK[e], 0, 0, 0, 0, 0, 0, 1, 4).r).toBe(4); expect(k.start(SPLASH[e], LOOK[e], 0, 0, 0, 0, 0, 0, 1, 1).r).toBeLessThan(1); } k.dispose();
+  });
+});
+
+describe('magic on the land, and the fight modes', () => {
+  const e = (kind: string, src: string, stamp: LandChange['stamp'] = null): LandChange => ({ kind, src: src as LandChange['src'], x: 1, y: 0, z: 2, r: 2, ops: [], stamp });
+  it('drawChange answers false and builds nothing at 0; on, every kind of change has its own drawing, and the kit goes with the scene', () => {
+    on(); const s = new Scene(new NullEngine()); expect(drawChange(s, e('land', 'fire'))).toBe(false); expect(fxKitOf(s)).toBeNull(); on('fx.magicOne');
+    const defs = (x: LandChange): unknown[] => { const k = fxKitFor(s); for (const f of k.fx) f.on = false; expect(drawChange(s, x)).toBe(true); return k.fx.filter((f) => f.on).map((f) => f.def); };
+    drawChange(s, e('slam', 'slam')); const kinds = [defs(e('path', 'ice', { k: 'floe', r: 2.2, len: 11, yaw: 0 })), defs(e('raise', 'earth', { k: 'wall', r: 0.35, len: 5, yaw: 0 })), defs(e('land', 'fire')), defs(e('land', 'light')), defs(e('slam', 'slam')), defs(e('refused', 'earth'))]; expect(kinds.map((d) => d[d.length - 1])).toEqual([FREEZE_RUN, STONE_RISE, GROUND_BURN, BLOOM_UP, SLAM, FIZZLE]);
+    const k = fxKitOf(s)!; defs(e('path', 'ice', { k: 'floe', r: 2.2, len: 11, yaw: Math.PI / 2 })); const f = k.fx.find((q) => q.on)!; expect(f.x).toBeCloseTo(1 - 5.5); expect(f.dx).toBeCloseTo(1); expect(f.r).toBe(11); s.dispose(); expect(fxKitOf(s)).toBeNull();
+  });
+  it('a fight mode with the switch on throws, puffs, breaks and flickers in the kit and lights none of its own particles; the floor keeps its crack', () => {
+    on('fx.fightOne'); const s = new Scene(new NullEngine()); new FreeCamera('c', new Vector3(0, 2, -6), s); const fx = mountCombatFx(s, { tier: 'desktop' }), at = new Vector3(0, 0, 0), k = fxKitOf(s)!; const before = k.fx.filter((f) => f.on).length;
+    fx.slam(at); fx.puff(at); fx.debris(at); fx.blink(at, new Vector3(3, 0, 0)); expect(k.fx.filter((f) => f.on).length - before).toBe(5); expect(s.particleSystems.every((p) => (p as unknown as { manualEmitCount: number }).manualEmitCount <= 0)).toBe(true); expect(s.meshes.some((m) => m.name.startsWith('cfx_crack') && m.isEnabled())).toBe(true); fx.dispose(); expect(fxKitOf(s)).toBeNull();
   });
 });
 

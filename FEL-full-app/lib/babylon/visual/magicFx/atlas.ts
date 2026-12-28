@@ -16,7 +16,7 @@ export const CELLS = {
   energy: [0, 2, 4, 1], foam: [4, 2, 4, 1],
   crack: [0, 3, 2, 2], frost: [2, 3, 2, 2], scorch: [4, 3, 2, 2], ripple: [6, 3, 2, 2],
   swirl: [0, 5, 2, 2], sigil: [2, 5, 2, 2], dial: [4, 5, 2, 2], pool: [6, 5, 2, 2],
-  fang: [0, 7, 1, 1], guard: [1, 7, 1, 1], petal: [2, 7, 1, 1], orb: [3, 7, 1, 1], leaf: [4, 7, 1, 1], rays: [5, 7, 1, 1], mote: [6, 7, 1, 1], burst: [7, 7, 1, 1],
+  fang: [0, 7, 1, 1], guard: [1, 7, 1, 1], tongue: [2, 7, 1, 1], orb: [3, 7, 1, 1], leaf: [4, 7, 1, 1], rays: [5, 7, 1, 1], mote: [6, 7, 1, 1], burst: [7, 7, 1, 1],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 export type Tile = keyof typeof CELLS;
 export const TILE_NAMES = Object.keys(CELLS) as Tile[];
@@ -91,7 +91,13 @@ export function paintTile(c: Ctx, t: Tile, w: number, h: number): void {
     case 'tendril': { for (let i = 0; i <= 40; i++) { const u = i / 40, a = u * 4.2, r = R * 0.86 * (1 - u * 0.82), x = cx + Math.cos(a - 1.2) * r, y = cy + Math.sin(a - 1.2) * r; radial([[0, 1], [0.6, 0.85], [1, 0]], R * (0.05 + 0.13 * Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.06))), x, y); } break; }
     case 'chip': spike(w * 0.04, cy, 0, w * 0.92, h * 0.2, 0.9, 1, 0.62); break;
     case 'fang': { c.fillStyle = W(1); c.beginPath(); c.moveTo(cx, h * 0.03); c.quadraticCurveTo(cx + w * 0.1, h * 0.5, cx + w * 0.3, h * 0.96); c.lineTo(cx, h * 0.74); c.lineTo(cx - w * 0.3, h * 0.96); c.quadraticCurveTo(cx - w * 0.1, h * 0.5, cx, h * 0.03); c.closePath(); c.fill(); break; }
-    case 'petal': { const g = c.createLinearGradient(0, h, 0, 0); g.addColorStop(0, W(0)); g.addColorStop(0.2, W(0.8)); g.addColorStop(0.6, W(0.7)); g.addColorStop(0.86, W(1)); g.addColorStop(1, W(0.5)); c.fillStyle = g; c.beginPath(); c.moveTo(w * 0.03, h); c.bezierCurveTo(w * 0.16, h * 0.7, w * 0.1, h * 0.24, w * 0.4, h * 0.08); c.quadraticCurveTo(w * 0.56, h * 0.0, w * 0.68, h * 0.12); c.bezierCurveTo(w * 0.74, h * 0.34, w * 0.88, h * 0.64, w * 0.97, h); c.closePath(); c.fill(); break; }
+    case 'tongue': {   // fire that stands on the ground: as wide as the cell at its foot, so a row of them joins, running up into one bent tip with a smaller lick beside it
+      for (const [k, a] of [[1, 0.6], [0.72, 0.8], [0.42, 1]] as const) {
+        const y = (v: number): number => h * (1 - v * k), x = (v: number): number => cx + (v - 0.5) * w * (0.35 + 0.65 * k), g = c.createLinearGradient(0, h, 0, y(1)); g.addColorStop(0, W(0)); g.addColorStop(0.1, W(a)); g.addColorStop(0.7, W(a * 0.9)); g.addColorStop(1, W(a * 0.25)); c.fillStyle = g;
+        c.beginPath(); c.moveTo(x(0.0), h); c.bezierCurveTo(x(0.12), y(0.3), x(0.1), y(0.42), x(0.2), y(0.58)); c.quadraticCurveTo(x(0.27), y(0.4), x(0.33), y(0.36)); c.bezierCurveTo(x(0.36), y(0.62), x(0.52), y(0.72), x(0.62), y(0.97)); c.bezierCurveTo(x(0.68), y(0.7), x(0.86), y(0.5), x(0.8), y(0.32)); c.quadraticCurveTo(x(0.92), y(0.16), x(1), h); c.closePath(); c.fill();
+      }
+      break;
+    }
     case 'leaf': { c.fillStyle = W(1); c.beginPath(); c.moveTo(w * 0.06, cy); c.quadraticCurveTo(cx, h * 0.12, w * 0.94, cy); c.quadraticCurveTo(cx, h * 0.72, w * 0.06, cy); c.closePath(); c.fill(); break; }
     case 'energy': case 'foam': {   // a torn ribbon: long strands that end at different lengths; `foam` ends in beads
       const r = rng(t === 'energy' ? 77 : 31), n = t === 'energy' ? 26 : 16;

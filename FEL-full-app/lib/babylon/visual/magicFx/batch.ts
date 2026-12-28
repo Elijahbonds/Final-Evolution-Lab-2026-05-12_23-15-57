@@ -70,6 +70,8 @@ export class Pen {
     b.at = i; b.n++;
   }
 
+  /** One piece of a swept body: `p` and `q` are neighbouring slices of it, `i` and `j` the same place in both; the next point of each slice is its far edge. */
+  quad(l: Layer, t: Tile, p: Float32Array, i: number, q: Float32Array, j: number, c: RGB, a: number, c2: RGB, a2: number): void { this.put(l, t, p[i], p[i + 1], p[i + 2], q[j], q[j + 1], q[j + 2], q[j + 3], q[j + 4], q[j + 5], p[i + 3], p[i + 4], p[i + 5], c, a, a2, c2); }
   /** A picture facing the camera, w × h metres, turned by `rot`. */
   sprite(l: Layer, t: Tile, x: number, y: number, z: number, w: number, h: number, rot: number, c: RGB, a: number): void {
     const s = Math.sin(rot), k = Math.cos(rot), R = this.R, U = this.U, hw = w / 2, hh = h / 2;
