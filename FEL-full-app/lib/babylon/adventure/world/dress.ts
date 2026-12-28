@@ -40,6 +40,7 @@ import { buildRailPath } from '../rails/railMath';
 import { groundYOf, type GroundPiece } from './pieces';
 import { markGraded, textureTintScale } from './grade';
 import type { StoryWorldSpec } from './story/spec';
+import { registeredMood } from '../worlds/registry';   // quality pass 26
 
 /** story.worldDressed: 1 = textures, trims and the nature kit; 0 = the plain colours (before this pass).
  *  SHIPS OFF (lane C, 2026-11-23): no measured win on the phone rig, 3 runs a side, twice. Load: hub 15.3 → 15.5 s and World 1
@@ -301,7 +302,7 @@ export function mountWorldDress(scene: Scene, worlds: readonly StoryWorldSpec[],
   const stoneScale = tScale(stone);
   const lin = !!opts.linear;
   for (const w of worlds) {
-    const L = DRESS_LOOK[w.id] ?? DEFAULT_DRESS;
+    const L = DRESS_LOOK[w.id] ?? registeredMood(w.id)?.dressed ?? DEFAULT_DRESS;   // quality pass 26: a registered world's own colours (none while its switch is off)
     const topTex = cut.tex ? groundTexture(scene, L.top) : null;
     if (topTex) topTex.anisotropicFilteringLevel = DRESS_ANISO;
     // the surfaces: the ground (tops textured, sides stone), the blocks and the walls (stone), all in world metres

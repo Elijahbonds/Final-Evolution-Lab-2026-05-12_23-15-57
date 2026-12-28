@@ -89,6 +89,12 @@ export interface CrowdHandle {
   /** Resolves when the meshes are in the scene (false: the crowd could not be built, the cards stand alone or nothing does). */
   readonly ready: Promise<boolean>;
   react(kind: ReactionKind, strength?: number): void;
+  /** quality pass 13 (city.peopleReact): ONE seat's fan reacts (a city person's wave or cheer); `seat` indexes `opts.seats`. A card
+   *  or a seat with no fan: nothing. */
+  reactSeat(seat: number, kind: ReactionKind, strength?: number): void;
+  /** quality pass 13: turn one seat's fan to `yaw` and shift it (dx, dz) metres from its seat; null puts it back as laid. Rewrites
+   *  that fan's instance matrix only (the block's buffer is set again: a few people, a few times a second at most). */
+  poseSeat(seat: number, pose: { yaw: number; dx?: number; dz?: number } | null): void;
   /** The meshes the crowd draws (for tests and the probes). */
   meshes(): AbstractMesh[];
   /** The director (tests read who plays what). */
@@ -96,7 +102,7 @@ export interface CrowdHandle {
   dispose(): void;
 }
 
-interface FanBlock { mesh: Mesh; settings: Float32Array; index: Map<number, number>; dirty: boolean }
+interface FanBlock { mesh: Mesh; settings: Float32Array; index: Map<number, number>; dirty: boolean; mats: Float32Array; w0: Matrix; w0inv: Matrix }   // quality pass 13: mats, w0, w0inv (poseSeat)
 
 const ZERO = new Float32Array(16);
 const CARD_POSE_OF: Record<CrowdClipName, CardPose> = {
@@ -238,7 +244,7 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
       const llo = corners.reduce((a, c) => Vector3.Minimize(a, c)), lhi = corners.reduce((a, c) => Vector3.Maximize(a, c));
       mesh.setBoundingInfo(new BoundingInfo(llo, lhi, body.w0));   // the world matrix is frozen: hand the box its world now
       mesh.doNotSyncBoundingInfo = true;
-      const block: FanBlock = { mesh, settings, index, dirty: false };
+      const block: FanBlock = { mesh, settings, index, dirty: false, mats, w0: body.w0, w0inv: body.w0inv };
       blocks.push(block);
       list.forEach((fi, j) => { (fanBlock[fi] ??= []).push({ block, slot: j }); });
       owned.push(mesh);
@@ -452,6 +458,21 @@ export function mountCrowd(scene: Scene, venue: CrowdVenue, opts: CrowdOptions =
     react(kind: ReactionKind, strength = 1): void {
       if (disposed) return;
       director.react(kind, strength, clock, reduced());
+    },
+    reactSeat(seat: number, kind: ReactionKind, strength = 1): void {   // quality pass 13
+      const fi = disposed || !seats[seat] ? -1 : fans.indexOf(seats[seat]);
+      if (fi >= 0) director.reactOne(fi, kind, strength, clock, reduced());
+    },
+    poseSeat(seat: number, pose: { yaw: number; dx?: number; dz?: number } | null): void {   // quality pass 13
+      const s = disposed ? undefined : seats[seat];
+      const fbs = s ? fanBlock[fans.indexOf(s)] : undefined;
+      if (!s || !fbs) return;
+      const h = crowdHeightScale(s, crowdVarietyOn());
+      const place = Matrix.Compose(new Vector3(h, h, h), Quaternion.RotationYawPitchRoll(pose ? pose.yaw : s.yaw, 0, 0), new Vector3(s.pos[0] + (pose?.dx ?? 0), s.pos[1], s.pos[2] + (pose?.dz ?? 0)));
+      for (const fb of fbs) {
+        fb.block.w0.multiply(place).multiply(fb.block.w0inv).copyToArray(fb.block.mats, fb.slot * 16);
+        fb.block.mesh.thinInstanceSetBuffer('matrix', fb.block.mats, 16, true);
+      }
     },
     meshes: () => owned.slice(),
     dispose(): void {

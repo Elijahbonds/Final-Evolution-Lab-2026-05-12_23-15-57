@@ -1585,6 +1585,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/anim/runArm.ts CAPTURE_ELBOW_MIN_DEG',
     hint: 'How open the elbows stay in the recorded runs and the backpedal (180 is a straight arm). Takes effect the next time the game loads. 0 = the recording\'s own arms.',
   },
+  // lane/motion-clips (2026-12-28): two recorded clips that broke
+  {
+    id: 'anim.dribbleElbowOpen', label: 'Standing dribble: the ball arm opens to (0 = as recorded)', def: 42, min: 0, max: 90, step: 1, unit: '°', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/runArm.ts DRIBBLE_ELBOW_MIN_DEG',
+    hint: 'How open the elbow of the ball hand stays at the top of the standing dribble (180 is a straight arm). The recording folded it to 18, the hand on his own shoulder. Takes effect the next time the game loads.',
+  },
+  {
+    id: 'anim.flinchOnFeetOn', label: 'Hit flinch: he stays on his feet (0 = the old one, legs left in the air)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
+    source: 'lib/babylon/anim/authored/flinch.ts FLINCH_ON_FEET_ON',
+    hint: 'A small hit rocks the head and chest back and he stands again. The old recording was the start of a fall, so he was left hanging with his feet over a metre up. Takes effect the next time the game loads.',
+  },
   {
     id: 'hoops.carryStartHandOn', label: 'Ball carry: the first bounce palm follows the ball (0 = off)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · transitions',
     source: 'lib/babylon/anim/ballCarry.ts CARRY_START_HAND_ON',
@@ -3936,6 +3947,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Needs the finger bones (anim.rigExtras). Both hands take the iron the same way in both. At 1 one hand lets go 0.2 s before the hang ends, he swings round to that side and comes down facing the court, the way every other body lands.',
   },
   {
+    // lane/phone-cloth (2026-12-28)
+    id: 'art.clothWhole', label: 'Shirts and shorts from a game camera: whole (1) / broken into specks, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
+    source: 'lib/babylon/core/garmentFixes.ts CLOTH_WHOLE',
+    hint: 'Every mode and every body that wears the kit. A shirt and shorts were pulled toward the camera, further the smaller the player is drawn, so from a game camera the shorts showed through the shirt and the shirt through a braid. At 1 whatever is in front is in front. Close up nothing changes. No extra draws. Read when a body is dressed.',
+  },
+  {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
     id: 'art.inkDaylightSoft', label: 'Daylight places: a thinner slate outline with no purple cast (1) / the indigo outline, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Art · players',
     source: 'lib/babylon/visual/AnimeInk.ts INK_DAYLIGHT_SOFT',
@@ -5168,6 +5185,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The phone tier only. The skatepark, the kart course, the trick gauntlet and the fair between events are baked into a few meshes with one draw a look, and the board, the karts and the event balls no longer re-bake the shadow map. The same pieces, shadows and collisions; desktop is untouched. 0 = as before.',
   },
   {
+    // lane/phone-cloth (2026-12-28)
+    id: 'perf.courtPhoneSet', label: 'Picked courts on a phone: the trees, bulbs and towers drawn by a few merged meshes (1) / a mesh a piece (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
+    source: 'lib/babylon/nexus/courtPhoneSet.ts COURT_PHONE_SET',
+    hint: 'The phone tier only, in every basketball mode on Blossom Park, Canopy Court and Night Rooftop. The same pieces, colours, shadows and fades with one draw a colour instead of one a ball of blossom. Venice, Orbit and computers are untouched. 0 = as before.',
+  },
+  {
     id: 'perf.playPhoneFx', label: 'Skate, kart and carnival on a phone: no live particle, as their rows say (1) / all of them (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Perf · play phone',
     source: 'lib/babylon/modes/playPhoneFx.ts PLAY_PHONE_FX',
     hint: 'A look cut, phones only: no grind sparks, speed or boost streaks, exhaust or confetti (up to 429 live in skate, 330 in the kart, 1524 at the carnival trophy today). 0 = as before.',
@@ -5501,6 +5524,422 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/ui/phase7/switches.ts P7_PLAIN_WORDS',
     hint: 'Replaces stake, pot, forfeit, and bare LC with entry, prize, no-show win, Lab Credits, and plain family descriptions. 0 = off.',
   },
+  // quality pass 9 rows (keep this line)
+  // quality pass 9 (plan Phase 2, Characters and the avatar builder: the builder tabs, heights and rig fixes). All three 0: nobody has seen this build; 0 is the app as before.
+  {
+    id: 'chars.builderTabs', label: 'Studio: one tool row on every tab with Undo, Redo and Reset this tab, plain words, height in words (1) / the Studio as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Characters · quality pass 9',
+    source: 'lib/creator/look/studio/tabGuide.ts CHARS_BUILDER_TABS',
+    hint: 'A reset is one undo step. Face options with no 3D shape yet move under one heading that says so. Unseen: check it on a phone.',
+  },
+  {
+    id: 'chars.heightOneSource', label: 'Height: the hoops playing height replaces the Closet height on the drawn body (1) / they multiply, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Characters · quality pass 9',
+    source: 'lib/babylon/core/drawnHeight.ts CHARS_HEIGHT_ONE_SOURCE',
+    hint: 'Venice only so far. At 0 a 104 percent Closet body at the tallest playing height is drawn at 108 percent. Drawing only: reach is not read there.',
+  },
+  {
+    id: 'chars.rigSafeFit', label: 'Rig: no unmeasured headband on a body whose head joint is misplaced (1) / the reference hoop shows meanwhile, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Characters · quality pass 9',
+    source: 'lib/babylon/core/rigSanity.ts CHARS_RIG_SAFE_FIT',
+    hint: 'Ten of the 24 rivals have the head joint at or under the neck joint. The joints need Blender; this only hides a band until it is measured.',
+  },
+  // quality pass 21 rows (keep this line)
+  // quality pass 21 (audit Phase 14: live tournaments and spectator arenas). Both switches ship 0: nothing was seen or played; 0 is the app as before. Neither opens a way to reach another person, and nothing is paid, won or staked.
+  {
+    id: 'tourney.solo', label: 'Tournaments: the solo tournament card on Train, the draw, and the end card counting a bracket game (1) / no tournaments (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Tournaments · quality pass 21',
+    source: 'lib/tournaments/switches.ts TOURNEY_SOLO',
+    hint: 'Audit Phase 14. One player against city roster characters: knockout, everyone plays everyone, or a ladder day. Each game is the real mode on its real route and its result is read from the end card. Kept in this browser only. The name in the draw does not change who the mode fields: a stand-in. Unseen.',
+  },
+  {
+    id: 'tourney.reputation', label: 'Tournaments: a tournament won counts once at its venue through Reputation (1) / a title is words only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Tournaments · quality pass 21',
+    source: 'lib/tournaments/switches.ts TOURNEY_REPUTATION',
+    hint: 'Needs tourney.solo, and counts nothing unless rep.reputation is on. Uses the existing World Event entry with its daily caps, once per tournament. No currency, no prize. Unseen.',
+  },
+  // quality pass 24 rows (keep this line)
+  // quality pass 24 (audit Phase 15 second pass: Chapter 3 scaffold, side stories). Both ship 0: nobody has seen or played either, and neither holds owner-approved words. 0 = the story as before.
+  {
+    id: 'story.ch3', label: 'Story: the Chapter 3 draft scaffold after Chapter 2 (1) / the story ends where it did (0). Needs story.ch2 on', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 24)',
+    source: 'lib/babylon/adventure/story/ch3.ts STORY_CH3',
+    hint: 'Pass 24. A draft outline of ten beats, not an approved chapter: every spoken line is an open slot that shows as a pause, and it plays in the hub and Stormside as stand-ins because the home continent is not built. For review only. Ships off. Nobody has played it.',
+  },
+  {
+    id: 'advStory.sideStories', label: 'Story: side stories are offered in free roam (1) / no side stories (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 24)',
+    source: 'lib/babylon/adventure/story/sideStories.ts ADV_STORY_SIDE_STORIES',
+    hint: 'Pass 24. Short optional arcs for a mentor or a rival, picked up by standing on the south landing of the hub in free roam. The two that exist are drafts with open slots for the owner. The rival one also needs story.ch2 on and Chapter 2 finished. Ships off. Nobody has played it.',
+  },
+  // quality pass 25 rows (keep this line)
+  {
+    id: 'coast.ground', label: 'Coast: the named places, walk lines and anchors are handed to stories, events and roaming that ask (1) / nobody gets any, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · quality pass 25',
+    source: 'lib/adventure/coast/coastGround.ts COAST_GROUND',
+    hint: 'Data only: draws nothing and moves nothing. Nothing asks for the anchors yet, so on its own this changes no screen. See docs/COAST-AND-ISLANDS.md.',
+  },
+  {
+    id: 'coast.events', label: 'Coast: three small things to do turn up (tidy the beach, light the sandbar, show the lookout) (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Coast · quality pass 25',
+    source: 'lib/adventure/coast/coastEvents.ts COAST_EVENTS',
+    hint: 'One ring marker (one draw, no texture, a stand-in shape) and one prompt chip. No reward of any kind. Kept on this device only. Unseen and unplayed.',
+  },
+  // quality pass 26 rows (keep this line)
+  // quality pass 26 (audit Phase 15, last pass: the other worlds and planets). Ships 0: the proving world is a stand-in made of boxes that nobody has seen. 0 = the story map and the hub as before.
+  {
+    id: 'worlds.proving', label: 'Worlds: the proving world, a stand-in made of plain boxes, joins the Open Run map with a gate in the hub (1) / the map and the hub as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Worlds · quality pass 26',
+    source: 'lib/babylon/adventure/worlds/switches.ts WORLDS_PROVING',
+    hint: 'Read when Open Run loads, so change it and reload. It is a test fixture and not a place: no art, no story, no foes. Not measured on a phone, and the story row has almost no room. Unseen.',
+  },
+  // quality pass 27 rows (keep this line)
+  // quality pass 27 (audit Phase 16: a WebGPU route). Every switch 0: nothing was run on a GPU; 0 is the engine made exactly as before.
+  {
+    id: 'gpu.webgpuRoute', label: 'Engine: an allowed mode on an allowed device tries WebGPU and falls back to WebGL (1) / WebGL as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Platform · quality pass 27',
+    source: 'lib/babylon/core/webgpuRoute/switches.ts WEBGPU_ROUTE',
+    hint: 'Read when a game loads, so change it and reload. Only modes on the allow list (threepoint to start). A bad start keeps the tab on WebGL until it is closed. Unproven: no GPU was used to build it.',
+  },
+  {
+    id: 'gpu.webgpuPhones', label: 'Engine: the WebGPU route may run on a phone or tablet (1) / desktop only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Platform · quality pass 27',
+    source: 'lib/babylon/core/webgpuRoute/switches.ts WEBGPU_ROUTE_PHONES',
+    hint: 'Only with the route on. A guess that phones should wait until one has been measured.',
+  },
+  {
+    id: 'gpu.webgpuBadge', label: 'Engine: a small corner label says which engine is live (1) / no label (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Platform · quality pass 27',
+    source: 'lib/babylon/core/webgpuRoute/switches.ts WEBGPU_ROUTE_BADGE',
+    hint: 'Shown on this device only. It also says why the route stepped aside, when it did.',
+  },
+  {
+    id: 'gpu.probeTimeoutMs', label: 'Engine: how long the WebGPU adapter request may take before WebGL is used', def: 1500, min: 250, max: 10000, step: 250, unit: 'ms', group: 'Platform · quality pass 27',
+    source: 'lib/babylon/core/webgpuRoute/switches.ts WEBGPU_PROBE_TIMEOUT_MS',
+    hint: 'Only with the route on. A guess: this wait is added to the load when the adapter is slow.',
+  },
+  {
+    id: 'gpu.initTimeoutMs', label: 'Engine: how long the WebGPU engine may take to start before WebGL is used', def: 6000, min: 1000, max: 30000, step: 500, unit: 'ms', group: 'Platform · quality pass 27',
+    source: 'lib/babylon/core/webgpuRoute/switches.ts WEBGPU_INIT_TIMEOUT_MS',
+    hint: 'Only with the route on. A guess. The half-started engine is thrown away before WebGL starts.',
+  },
+  // quality pass 18 rows (keep this line)
+  // quality pass 18 (audit Phase 13, last third: roaming encounters and co-op challenges). Both switches 0: nobody has played this build; 0 is every world as before.
+  {
+    id: 'advRoam.encounters', label: 'Adventure roaming: small groups of restless foes may turn up out of sight in a world, to restore or to walk away from (1) / worlds as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    source: 'lib/babylon/adventure/roam/switches.ts ROAM_ENCOUNTERS',
+    hint: 'Pass 18. One group at a time, a warning before it comes, a leash so it lets you go, a day limit. The story sets it aside while a chapter runs. Needs a reload. Ships off. Nobody has played it.',
+  },
+  {
+    id: 'advRoam.challenges', label: 'Adventure roaming: challenge circles stand in a world, four kinds, played with your partner (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    source: 'lib/babylon/adventure/roam/switches.ts ROAM_CHALLENGES',
+    hint: 'Pass 18. Hold the ring, restore three groups, guide the cart, break the aura. The partner the game drives is the second player. Two people together is not built. Needs a reload. Ships off. Unplayed.',
+  },
+  {
+    id: 'advRoam.maxLive', label: 'Adventure roaming: the most roaming foes in the world at once', def: 5, min: 1, max: 8, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    source: 'lib/babylon/adventure/roam/switches.ts ROAM_MAX_LIVE',
+    hint: 'A phone never holds more than 3 whatever this says. The body budget of the scene still applies. A guess.',
+  },
+  {
+    id: 'advRoam.spawnMinM', label: 'Adventure roaming: a group never turns up nearer than this (m)', def: 40, min: 25, max: 80, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    source: 'lib/babylon/adventure/roam/switches.ts ROAM_SPAWN_MIN_M',
+    hint: 'It also has to be out of the camera view or behind something solid. A guess.',
+  },
+  {
+    id: 'advRoam.cooldownSec', label: 'Adventure roaming: the quiet after a group has been fought (s)', def: 120, min: 30, max: 600, step: 10, unit: '', group: 'Adventure · roaming (pass 18)',
+    source: 'lib/babylon/adventure/roam/switches.ts ROAM_COOLDOWN_SEC',
+    hint: 'The zone it stood in rests twice as long. A guess.',
+  },
+  {
+    id: 'advRoam.groupsPerDay', label: 'Adventure roaming: the most groups in one day', def: 6, min: 1, max: 12, step: 1, unit: '', group: 'Adventure · roaming (pass 18)',
+    source: 'lib/babylon/adventure/roam/switches.ts ROAM_GROUPS_PER_DAY',
+    hint: 'The day limit on roaming fights and on what they pay. Counted on this device only. A guess.',
+  },
+  // quality pass 20 rows (keep this line)
+  // quality pass 20 (audit Phase 14: crews and the social layer). Every switch ships 0: nothing was seen; 0 is the app as before. None opens an invite, a join, a message or a network call.
+  {
+    id: 'crew.card', label: 'Crews: the crew card on a squad or team page, with the name, member count, home place and crew standing (1) / no card (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Social · quality pass 20',
+    source: 'lib/crews/switches.ts CREW_CARD',
+    hint: 'Audit Phase 14. A crew is the squad or team seen as a crew: no new group, no new member, no new invite. The standing is your own step at the home place on this device, so rep.reputation must be on to show one. Read-only. Unseen.',
+  },
+  {
+    id: 'crew.identity', label: 'Crews: pick a crew colour, emblem and home place from fixed lists, kept on this device (1) / the group colour and a star (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Social · quality pass 20',
+    source: 'lib/crews/switches.ts CREW_IDENTITY',
+    hint: 'Needs crew.card. Eight colours, twelve emblems and the city places: nothing is typed and nothing is uploaded. Kept in this browser only, so other members do not see the pick. Unseen.',
+  },
+  {
+    id: 'crew.rivalry', label: 'Crews: the crew rivals on the card, the city rivals at the home place first (1) / no rivals on the card (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Social · quality pass 20',
+    source: 'lib/crews/switches.ts CREW_RIVALRY',
+    hint: 'Needs crew.card, rep.reputation and rep.rivalries. A crew rival is a city roster character, never a real player or another crew. Two at most, each with a link to the real game. Unseen.',
+  },
+  // quality pass 23 rows (keep this line)
+  // quality pass 23 (audit Phase 15: Chapter 2, audited and finished). Ships 0: nobody has seen or played it; 0 is the story as before. It does not turn Chapter 2 on (that is story.ch2).
+  {
+    id: 'advStory.chapter2Polish', label: 'Story Chapter 2: the finish pass (1) / Chapter 2 as it was built (0). Needs story.ch2 on to show', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 23)',
+    source: 'lib/babylon/adventure/story/ch2Polish.ts ADV_STORY_CH2_POLISH',
+    hint: 'Pass 23. Stormside in the city relights beat by beat, the choice of beat 13 is answered, and the flight up cannot strand you. Five draft lines the owner has not read. Ships off. Nobody has played it.',
+  },
+  {
+    id: 'advStory.keepFused', label: 'Story Chapter 2: the party fuses again if the flight up to the gate runs out (1) / fused once, as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 23)',
+    source: 'lib/babylon/adventure/story/ch2Polish.ts ADV_STORY_KEEP_FUSED',
+    hint: 'The finish pass has this too; here it is alone, with no new line. A fusion lasts 30 to 60 seconds, and a player who lingers in beat 2 is left 8 m under the gate until a reload. Fused again after 3 seconds on the ground.',
+  },
+  // quality pass 28 rows (keep this line)
+  // quality pass 28 (audit Phase 16: world audio). Every switch 0: nobody has heard this build; 0 is the city sounding as before, with no new audio node.
+  {
+    id: 'audio.districtAmbienceOn', label: 'City: each district has its own ambience, crossfaded at the borders (1) / the hub bed alone, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
+    source: 'lib/audio/world/worldSwitches.ts DISTRICT_AMBIENCE_ON',
+    hint: 'Seven synthesised beds: open air, a far crowd, a market murmur, harbour water, night insects, a city hum, trees. Quieter in a room. A phone plays three at once. Unheard.',
+  },
+  {
+    id: 'audio.districtAmbienceVolume', label: 'City: the ambience level', def: 1, min: 0, max: 2, step: 0.05, unit: '', group: 'Audio · world (pass 28)',
+    source: 'lib/audio/world/worldSwitches.ts DISTRICT_AMBIENCE_VOLUME',
+    hint: 'Only with the district ambience on. At 1 the beds together are capped at the level of the ocean bed the hub already plays. A guess.',
+  },
+  {
+    id: 'audio.weatherSoundOn', label: 'City: rain by the ground and muffled in a room, gusts and soft far thunder (1) / the weather sounds as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
+    source: 'lib/audio/world/worldSwitches.ts WEATHER_SOUND_ON',
+    hint: 'Reads the weather and never changes it. Heard only when city.weather or the Block Court makes rain. The older rain and thunder stand down while it is on. Thunder swells in over 1.2 s. Unheard.',
+  },
+  {
+    id: 'audio.weatherSoundVolume', label: 'City: the weather sound level', def: 1, min: 0, max: 2, step: 0.05, unit: '', group: 'Audio · world (pass 28)',
+    source: 'lib/audio/world/worldSwitches.ts WEATHER_SOUND_VOLUME',
+    hint: 'Only with the weather sound on. At 1 the rain is at the level the older weather beds were measured at. A guess for the gusts and the thunder.',
+  },
+  {
+    id: 'audio.cityRadioOn', label: 'City: the soundtrack is heard at the radios and fades with distance (1) / one level everywhere, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Audio · world (pass 28)',
+    source: 'lib/audio/world/worldSwitches.ts CITY_RADIO_ON',
+    hint: 'Sets at courts, small places and some rooms. Plays only what the soundtrack already plays, by its own rules. Away from every set the music fades to nothing. Dips under a greeting line or an event prompt. Unheard.',
+  },
+  {
+    id: 'audio.cityRadioVolume', label: 'City: the radio level at a set', def: 1, min: 0, max: 2, step: 0.05, unit: '', group: 'Audio · world (pass 28)',
+    source: 'lib/audio/world/worldSwitches.ts CITY_RADIO_VOLUME',
+    hint: 'Only with the radio on. At 1 the song beside a set is as loud as it is everywhere today. A guess.',
+  },
+  // quality pass 11 rows (keep this line)
+  // quality pass 11 (audit Phase 11: the other districts dressed; interiors). Both 0: nobody has seen this build; 0 is the city and its rooms as before.
+  {
+    id: 'city.dressAll', label: 'City: every district that has a dressing spec is dressed by the kit, all twelve (1) / only what the pass 7 and pass 10 switches dress (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 11',
+    source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_ALL',
+    hint: 'Ten more districts in data, each with its own palette. Three draws at most, the full ring only, held under the kit triangle cap by leaving the farthest pieces out. Vertex colour scenery, not final art. Needs a reload. Unseen.',
+  },
+  {
+    id: 'city.dressRooms', label: 'City: a room you go into gets its dressing, such as banners, a wall band, lamps, plants, a bench (1) / the room as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 11',
+    source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_ROOMS',
+    hint: 'All 23 rooms, ten themes. At most two more meshes a room, no texture, nothing solid: a dressing bench can be walked through. Read when you go in. Unseen.',
+  },
+  // quality pass 15 rows (keep this line)
+  {
+    id: 'city.peopleReputation', label: 'Living world: city people are warmer where a place knows you, read from Reputation (1) / everyone reads you as new (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Living world · quality pass 15',
+    source: 'lib/adventure/city/cityRepLink.ts CITY_PEOPLE_REPUTATION',
+    hint: 'Audit Phase 12. Needs rep.reputation and city.peopleReact. It hands the place step to the people, nothing else: no stat, score or payout reads it. Unseen.',
+  },
+  {
+    id: 'rep.hype', label: 'Living world: Tournament Hype builds toward the next big game at a venue, in words, posters and what people say (1) / no hype (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Living world · quality pass 15',
+    source: 'lib/hype/switches.ts REP_HYPE',
+    hint: 'Needs rep.reputation. A fixed calendar; hype rises with the days left, your standing at the venue and a hot rival there, and never falls for resting. It changes words only. Unseen.',
+  },
+  {
+    id: 'city.worldEvents', label: 'Living world: World Events turn up in the city, short heroic and mentor moments where someone needs a hand (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Living world · quality pass 15',
+    source: 'lib/adventure/city/cityEvents.ts CITY_WORLD_EVENTS',
+    hint: 'Four events, one on offer at a time, three a day at most. Walking past ends one quietly. A finished one adds Reputation only (rep.reputation), kept on this device. Unseen.',
+  },
+  // quality pass 16 rows (keep this line)
+  // quality pass 16 (audit Phase 13, first third: elemental skill trees). The switch is 0: nobody has seen or played this build; 0 is the story as before.
+  {
+    id: 'advSkills.trees', label: 'Story skills: a skill tree for each of the 8 elements, opened from the story pause screen, and owned skills change your casts a little (1) / no skill trees, every cast as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · skill trees (pass 16)',
+    source: 'lib/babylon/adventure/skills/switches.ts ADV_SKILL_TREES',
+    hint: 'Audit Phase 13. Ships off. Points are counted from the story level, chapters, restored bosses and the partner bond; giving them all back is free. A whole tree stays inside stated bands (no cooldown under 75%, no cast over 115% strength). Story only: the yard and the Battle Royale never read it. Every number is a guess until played.',
+  },
+  // quality pass 17 rows (keep this line)
+  // quality pass 17 (audit Phase 13: posture and shield breaks, ring-outs, light-burst KOs as win conditions). Every switch 0: nobody has felt this build; 0 is the fight as before.
+  {
+    id: 'advWin.posture', label: 'Adventure fights: every fighter has a posture meter that breaks and opens them (1) / no posture (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_POSTURE',
+    hint: 'Pass 17. Guarded hits fill the guard, a parry fills the attacker, clean hits fill a little. Ships off. Nobody has felt it.',
+  },
+  {
+    id: 'advWin.postureMax', label: 'Adventure fights: the size of a posture meter', def: 100, min: 40, max: 300, step: 5, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts POSTURE_MAX',
+    hint: 'Pass 17. A guess. A guarded hit adds 1.5 times its damage, a parry 40, a clean hit half its poise damage.',
+  },
+  {
+    id: 'advWin.postureDrainPerSec', label: 'Adventure fights: posture lost per second when left alone', def: 14, min: 0, max: 60, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts POSTURE_DRAIN_PER_SEC',
+    hint: 'Pass 17. A guess. Starts 1.2 s after the last fill, and not while the guard is held.',
+  },
+  {
+    id: 'advWin.postureBreakSec', label: 'Adventure fights: how long a fighter stays open after a posture break (s)', def: 1.6, min: 0.6, max: 3, step: 0.1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts POSTURE_BREAK_SEC',
+    hint: 'Pass 17. A guess. The same fighter cannot be opened again for 4 s after the window.',
+  },
+  {
+    id: 'advWin.shield', label: 'Adventure fights: a foe with an aura must have it broken before its health moves (1) / no auras (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_SHIELD',
+    hint: 'Pass 17. Yard brute 40, caster 20, placeholder boss 120 and back with each phase. Story foes have none. Ships off.',
+  },
+  {
+    id: 'advWin.knockback', label: 'Adventure fights: knockback reads posture and a guarded hit pushes the guard back (1) / the push as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_KNOCKBACK',
+    hint: 'Pass 17. An open fighter is pushed 1.6 times as far; a guard takes 0.35 of the push. Ships off.',
+  },
+  {
+    id: 'advWin.knockbackScale', label: 'Adventure fights: knockback multiplier', def: 1, min: 0, max: 3, step: 0.05, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts KNOCKBACK_SCALE',
+    hint: 'Pass 17. Read only with the knockback switch on. 1 is the push each move already had.',
+  },
+  {
+    id: 'advWin.ringOut', label: 'Adventure fights: an arena with a ring can be won by pushing a foe out of it (1) / health only (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_RING_OUT',
+    hint: 'Pass 17. Only the test yard boss arena declares a ring, and it can ring the player out too. No story arena does. Ships off.',
+  },
+  {
+    id: 'advWin.teeterSec', label: 'Adventure fights: how long a fighter pushed to the ring edge teeters there (s)', def: 0.9, min: 0, max: 3, step: 0.1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts RING_TEETER_SEC',
+    hint: 'Pass 17. A guess. A second push inside it sends them out; 0 means the edge is the end.',
+  },
+  {
+    id: 'advWin.postureFinish', label: 'Adventure fights: a finisher on an open foe ends the fight, a boss drops one phase (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_POSTURE_FINISH',
+    hint: 'Pass 17. Yard foes only, and only once the aura is gone. Never a player. Ships off.',
+  },
+  {
+    id: 'advWin.result', label: 'Adventure fights: every end writes one result and goes in the light burst (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_RESULT',
+    hint: 'Pass 17. Restored, out of the ring, or cleared. Uses the light burst of the combat feel pass. Ships off.',
+  },
+  {
+    id: 'advWin.airFollow', label: 'Adventure fights: a launcher lifts an open foe for two air hits (1) / launches as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_AIR_FOLLOW',
+    hint: 'Pass 17. No new clip. The foe comes down on its feet. Ships off.',
+  },
+  {
+    id: 'advWin.hud', label: 'Adventure fights: posture bar, aura pips, ring edge warning and result line on the HUD (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · win conditions (pass 17)',
+    source: 'lib/babylon/adventure/combat/winSwitches.ts WIN_HUD',
+    hint: 'Pass 17. Each part shows only while its own switch is on too. Not seen on a phone yet.',
+  },
+  // quality pass 10 rows (keep this line)
+  // quality pass 10 (audit Phase 11: a repeatable dressing kit; one district to final art). Both 0: nobody has seen this build; 0 is the city as before.
+  {
+    id: 'city.dressKit', label: 'City: a dressed district is drawn by the dressing kit, Floodlight Hill included when its own switch is on (1) / by the pass 7 builder (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 10',
+    source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_KIT',
+    hint: 'One set of three near meshes for every dressed district, no texture. Floodlight Hill comes out vertex for vertex the same. Needs a reload. Unseen.',
+  },
+  {
+    id: 'city.dressCrossroads', label: 'City: Crossroads Court is dressed, with lanterns, a compass in the paving, stalls and awnings (1) / the city as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · quality pass 10',
+    source: 'lib/adventure/city/cityDressSwitches.ts CITY_DRESS_CROSSROADS',
+    hint: 'The district a first visit lands in. Vertex colour scenery, three draws at most, near pieces only. A bench can be walked through. No phone record exists at this stop. Needs a reload. Unseen.',
+  },
+  // quality pass 12 rows (keep this line)
+  // quality pass 12 (audit Phase 11, the traversal kit: climbing, vaults, the super-jump, the hover board). Every switch 0: nobody has played
+  // this build; 0 is the open world as before. Every number is a guess until played.
+  {
+    id: 'traverse.climb', label: 'Climb: a ledge in reach is caught and climbed in the hub and the city (1) / no climbing, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_CLIMB',
+    hint: 'Jump at a face within a standing reach, or fly into a ledge within the hands reach. Only onto a top with room to stand. Any traversal switch also makes faces solid in the air. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.vault', label: 'Vault: a jump press at a run goes over a low thin obstacle (1) / the plain jump, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_VAULT',
+    hint: 'Obstacles up to 1.4 m tall and the depth below, with level ground beyond. The Free Run pace gate, 2.6 m/s. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.superJump', label: 'Super-jump: stand still, hold dash to charge, jump to let it go (1) / none, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_SUPER_JUMP',
+    hint: 'A strong jump off two feet, no spin and no flip. The charge is kept a beat after dash is let go, so one thumb can do both. From the ground only. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.hoverBoard', label: 'Hover board: the city board floats, boosts on dash and glides off a ledge (1) / the board as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_HOVER_BOARD',
+    hint: 'Needs the city bike and board switch. The float is drawing only. The board still steps off where the ground is not flat, so a glide ends the ride. Next game load. Unseen.',
+  },
+  {
+    id: 'traverse.climbGroundM', label: 'Climb: the tallest ledge climbed straight from the ground', def: 2.2, min: 1, max: 3, step: 0.1, unit: 'm', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_CLIMB_GROUND_M',
+    hint: 'A guess at a standing reach. Taller ledges need a jump first, then the catch below.',
+  },
+  {
+    id: 'traverse.grabReachM', label: 'Climb: how far above the feet a ledge is still caught in the air', def: 1.9, min: 1, max: 2.6, step: 0.1, unit: 'm', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_GRAB_REACH_M',
+    hint: 'A guess at the hands reach. With the plain jump this tops a 4 m wall, with a full super-jump about 6.9 m.',
+  },
+  {
+    id: 'traverse.climbSpeed', label: 'Climb: how fast the body rises up the face', def: 4, min: 1.5, max: 8, step: 0.5, unit: 'm/s', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_CLIMB_SPEED',
+    hint: 'A guess. The top-out over the edge adds 0.22 s.',
+  },
+  {
+    id: 'traverse.vaultMaxDepthM', label: 'Vault: the deepest obstacle vaulted, along the run', def: 2, min: 0.6, max: 3, step: 0.1, unit: 'm', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_VAULT_MAX_DEPTH',
+    hint: 'A guess. The Map Stone is 1.8 m across; a park bench is 0.55 m.',
+  },
+  {
+    id: 'traverse.superJumpApexM', label: 'Super-jump: the height of a full charge', def: 5, min: 3, max: 8, step: 0.5, unit: 'm', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_SUPER_APEX_M',
+    hint: 'A guess. The plain jump is about 2.2 m. The no-go walls stay solid at any height.',
+  },
+  {
+    id: 'traverse.superJumpChargeSec', label: 'Super-jump: how long a full charge takes', def: 0.6, min: 0.2, max: 1.5, step: 0.05, unit: 's', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_SUPER_CHARGE_SEC',
+    hint: 'A guess. Under 0.15 s of charge the jump is the plain one.',
+  },
+  {
+    id: 'traverse.hoverFloatM', label: 'Hover board: how high the board and rider float', def: 0.35, min: 0.1, max: 0.8, step: 0.05, unit: 'm', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_HOVER_FLOAT_M',
+    hint: 'Drawing only. A guess until seen.',
+  },
+  {
+    id: 'traverse.hoverBoostMult', label: 'Hover board: the boost, as a share of the board top speed', def: 1.35, min: 1, max: 2, step: 0.05, unit: '×', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_HOVER_BOOST_MULT',
+    hint: 'A dash press on the board. Lasts 1.2 s, then waits 3 s. A guess.',
+  },
+  {
+    id: 'traverse.hoverGlideSink', label: 'Hover board: the fastest the board sinks off a ledge', def: 2.5, min: 1, max: 8, step: 0.5, unit: 'm/s', group: 'Traversal · quality pass 12',
+    source: 'lib/adventure/traverse/traverseTune.ts TRAVERSE_HOVER_GLIDE_SINK',
+    hint: 'Lower glides further. A guess.',
+  },
+  // quality pass 13 rows (keep this line)
+  // quality pass 13 (audit Phase 12, first third: city people react to the player and remember them). Every switch 0: nobody has seen this build; 0 is the city as before.
+  {
+    id: 'city.peopleReact', label: 'City people: they glance, turn to you, step aside and cheer when you come near (1) / they carry on, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_REACT',
+    hint: 'Needs city.lifeNpcs. Kind only: nobody is afraid, cross or after you. The people are the baked crowd, so a wave is a full turn held (the bake has no wave clip) and a cheer is its clap. Nobody is solid. Needs a reload. Unseen.',
+  },
+  {
+    id: 'city.peopleRemember', label: 'City people: the named ones remember you on this device, after a reload too (1) / everyone is a stranger (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityMemory.ts CITY_PEOPLE_REMEMBER',
+    hint: 'Needs city.peopleReact. Days met, the last day and the last thing they saw, in this browser only: no server, no account, nothing about who you are. 1, 3 and 7 days met make a familiar face, someone who knows you, a friend. Needs a reload.',
+  },
+  {
+    id: 'city.peopleGreetLines', label: 'City people: a greeting is a short line over the person too (1) / the turn alone (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_GREET_LINES',
+    hint: 'Needs city.peopleReact. One line at a time, drawn by the page over the canvas. With city.peopleRemember on, a familiar face says back again and names the last thing they saw. Needs a reload. Unseen.',
+  },
+  {
+    id: 'city.peopleReactRadius', label: 'City people: how near you must be before someone facing you notices', def: 7, min: 2, max: 20, step: 0.5, unit: 'm', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_REACT_RADIUS_M',
+    hint: 'A guess until seen. Someone with their back to you notices at half this. Needs a reload.',
+  },
+  {
+    id: 'city.peopleReactCap', label: 'City people: the most reacting at once on a desktop or TV', def: 3, min: 0, max: 8, step: 1, unit: '', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_REACT_CAP',
+    hint: 'A guess until seen. 0 is nobody. Needs a reload.',
+  },
+  {
+    id: 'city.peopleReactCapPhone', label: 'City people: the most reacting at once on a phone', def: 1, min: 0, max: 4, step: 1, unit: '', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_REACT_CAP_PHONE',
+    hint: 'A guess until measured: each turning person sets one small buffer again a few times a second. 0 is nobody. Needs a reload.',
+  },
+  {
+    id: 'city.peopleReactCooldown', label: 'City people: how long one person carries on after reacting', def: 20, min: 2, max: 120, step: 1, unit: 's', group: 'City people · quality pass 13',
+    source: 'lib/adventure/city/cityReact.ts CITY_PEOPLE_REACT_COOLDOWN_S',
+    hint: 'A guess until seen. A step aside is never held back by this. Needs a reload.',
+  },
+  // quality pass 14 rows (keep this line)
+  {
+    id: 'rep.reputation', label: 'Reputation: places get to know you from accepted games, training and city errands, counted on this device (1) / nothing counted (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Reputation · quality pass 14',
+    source: 'lib/reputation/switches.ts REP_REPUTATION',
+    hint: 'Audit Phase 12. Five named steps per place, daily caps, a slow drift after a week away, never down for losing. It changes words only: no stat, score or payout reads it.',
+  },
+  {
+    id: 'rep.rivalries', label: 'Reputation: city rivals with a head-to-head record, heat and a rematch offer (1) / no rivals (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Reputation · quality pass 14',
+    source: 'lib/reputation/switches.ts REP_RIVALRIES',
+    hint: 'Needs rep.reputation. Eight roster rivals, each tied to a mode and a place; heat rises with close games and cools with time. The on-court body is not forced to be the named rival yet.',
+  },
+  {
+    id: 'rep.card', label: 'Reputation: the card on Train with your step, the way to the next one in words, and your rivals (1) / no card (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Reputation · quality pass 14',
+    source: 'lib/reputation/switches.ts REP_CARD',
+    hint: 'Needs rep.reputation. Read-only; the number is never shown. Not seen on a screen yet.',
+  },
+  // quality pass 8 rows (keep this line)
+
   {
     id: 'ui.p7MeAndShop', label: 'Phase 7 UI: unified Me page, top Accessibility settings, and unified Shop door (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
     source: 'lib/ui/phase7/switches.ts P7_ME_AND_SHOP',
@@ -5510,6 +5949,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'ui.p7ClearResultsEmpty', label: 'Phase 7 UI: single primary next step on results and helpful empty screens (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'UI · Phase 7',
     source: 'lib/ui/phase7/switches.ts P7_CLEAR_RESULTS_EMPTY',
     hint: 'Highlights one clear primary next step on non-dunk result screens and shows plain explanations with start actions on empty screens. 0 = off.',
+  },
+  {
+    id: 'city.districtDressed', label: 'City: Floodlight Hill is dressed, with streets, concourses and venue entrances (1) / the city as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Environments · quality pass 7',
+    source: 'lib/adventure/city/cityDress.ts CITY_DISTRICT_DRESSED',
+    hint: 'Item 68. Three draws at most, near pieces only, no texture. Scenery: a bench can be walked through. Unseen.',
   },
   // ── Quality Phases 8, 9, 10 (Progression, Mirror & coaching loop, Performance · QA gate) — all default 0 ──
   {

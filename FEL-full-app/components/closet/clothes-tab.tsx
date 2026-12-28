@@ -34,6 +34,8 @@ export interface ClothesTabProps {
   onLocks: (next: ClothKind[]) => void;
   onRoll: () => void;
   canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void;
+  /** chars.builderTabs: the Closet draws Undo and Redo in its tool row above this tab, so they are not drawn here too; unset = as before */
+  toolRowAbove?: boolean;
   /** The selection, held by the Studio when it passes these (the camera frames the selected piece). */
   selectedId?: string | null;
   onSelect?: (id: string | null) => void;
@@ -77,8 +79,10 @@ export function ClothesTab(p: ClothesTabProps) {
           <div className="text-xs font-semibold text-white/80">Clothing — free, built from your body</div>
           <div className="text-[12px] text-white/50">{p.clothes.length} / 6 pieces · top of the list is worn innermost</div>
         </div>
+        {!p.toolRowAbove && (<>
         <button type="button" onClick={p.onUndo} disabled={!p.canUndo} aria-label="Undo" title="Undo (Ctrl+Z)" className="rounded p-1.5 text-white/60 hover:bg-white/10 disabled:opacity-30"><Undo2 className="h-4 w-4" /></button>
         <button type="button" onClick={p.onRedo} disabled={!p.canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)" className="rounded p-1.5 text-white/60 hover:bg-white/10 disabled:opacity-30"><Redo2 className="h-4 w-4" /></button>
+        </>)}
         <button type="button" onClick={p.onRoll} className="flex items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-2.5 py-1.5 text-[12px] font-semibold text-cyan-200 hover:bg-cyan-400/20" title="Randomise every unlocked kind">
           <Shuffle className="h-3.5 w-3.5" /> Randomise
         </button>

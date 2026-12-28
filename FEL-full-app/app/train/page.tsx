@@ -23,6 +23,8 @@ import { ConsistencyPanel } from '@/components/progress/consistency-panel';
 import { StrainMapPanel } from '@/components/mirror-loop/strain-map';
 import { PlanLinksPanel } from '@/components/mirror-loop/plan-links';
 import { AthleteBrainPanel } from '@/components/mirror-loop/athlete-brain';
+import { ReputationCard } from '@/components/reputation/when-on';
+import { TournamentCard } from '@/components/tournaments/when-on';
 import { DoorsRow } from '@/components/shell/doors-row';
 // MIRROR-PROGRESS (2026-10-07): a coached athlete's door to today's session, first on the page (nothing for anyone else)
 import { TodayCard } from '@/components/coach/today-card';
@@ -252,6 +254,8 @@ export default async function TrainPage() {
       <StrainMapPanel />
       <PlanLinksPanel />
       <AthleteBrainPanel />
+      <ReputationCard />
+      <TournamentCard />
       <WeekCardEntry />
       {GROUPS.map((g) => (
         <section key={g} aria-labelledby={`train-${g}`} className="mt-8 first:mt-0">
