@@ -1,6 +1,7 @@
 # Travel: one flowing motion across the open world (lane/travel)
 
-Stage one: survey and design. State on 2026-12-28: **survey done, design drafted, slice 1 not built.** Parts marked
+State on 2026-12-28, evening: **the four faults, slices 1, 2, 3 and 5 are built** (`travel.flow`, `travel.plane`, both 0; `docs/handoff/travel.md`). One contextual button took the
+place of the wheel, so slice 2 needed no `travel.wheel`. Below is the survey as it was written before. Parts marked
 (unfinished) are for the next session. "Measured" means `scripts/probes/travel/handover-faults.ts` printed it on the shipped
 movement at `40b994c0b`; "read" means read in the code and not run.
 

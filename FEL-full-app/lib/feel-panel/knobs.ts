@@ -4512,6 +4512,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'The city and the coast. Press jump again in the air to fly, alone and at no cost; jump held climbs, L1 (Q) lets down, dash held cruises. In the city one button (D-pad down, 2, the touch deck X) brings out your board at the speed you have, puts it away, or readies it for a landing; kickers stand in the road near the bike racks. Speed is carried through every change. The story and the royale keep their own rules. 0 = today. Applies on the next load.',
   },
   {
+    id: 'travel.plane', label: 'Lanternside: a plane on the Skyfield strip you can fly and land (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    source: 'lib/adventure/travel/travelTune.ts TRAVEL_PLANE',
+    hint: 'Needs the one motion switch above. Walk up and press the travel button, roll down the strip, hold jump to lift and climb, L1 lets down, dash is power. It lands where the ground is flat, clear and 36 m long, never on the sea or the hills. Step out while it rolls and you run on; in the air you fly on. It slides off buildings. 0 = no plane. Applies on the next load.',
+  },
+  {
     id: 'city.lifeSpots', label: 'Lanternside: the Photo Booth and the Mailbox (and the Laundromat with Stormside)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/city/cityTime.ts CITY_LIFE_SPOTS',
     hint: 'The Photo Booth beside Evolution Hall opens your card and your week share card (it never posts for you). The Mailbox at Your Place shows your squads and your party, read-only. The Laundromat in Stormside opens the Closet; its TV stays dark. Near only: nothing joins the far mesh.',

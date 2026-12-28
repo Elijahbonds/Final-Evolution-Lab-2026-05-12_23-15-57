@@ -98,6 +98,12 @@ export interface MovementSystemOptions {
   flow?: (a: AdventureActor) => boolean;
 }
 
+/**
+ * lane/travel: something the player sits in that moves them itself (the open world's plane, lib/adventure/travel/plane). Asked before the
+ * player's own step, once the forced states are done. True: it wrote the body this step. Null (every mode until a place sets one) = today.
+ */
+export interface Carrier { step(a: AdventureActor, b: BodyState, inp: MoveInput, env: StepEnv, dt: number): boolean }
+
 /** A fused partner's body is inside its player (contracts v2: A3's while fused). */
 export const isFusedPartner = (a: AdventureActor): boolean => a.kind === 'partner' && a.fusion.active;
 
@@ -138,6 +144,8 @@ export interface MovementSystem extends AdventureSystem {
   /** lane/br-online: write the record of a body another page steps (its clip and tilt are read from it), and enough of its motion that this
    *  page can step it from there if it takes the match over. */
   puppet(a: AdventureActor, world: AdventureStepContext['world'], p: PuppetPose): void;
+  /** lane/travel: the player's plane, or none. */
+  setCarrier(c: Carrier | null): void;
   readonly params: MovementParams;
   readonly flight: FlightParams;
 }
@@ -184,6 +192,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
   const groundRail = { ...params.rail, catchReach: Math.min(0.6, params.rail.catchReach) };
   const lastGood = { x: 0, y: 0, z: 0 };
   let rails: RailIndex | null = null;
+  let carrier: Carrier | null = null;   // lane/travel (setCarrier): null = today
   /** [TUNE] 6 m/s: the plan's jog. */
   const lockedTop = opts.lockedTopSpeed ?? params.ground.jogSpeed;
   /** The input with the sprint let go (one object, refilled: no allocation). */
@@ -367,6 +376,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       a.spinning = false;
       return;
     }
+    if (carrier && !isMount && a.kind === 'player' && carrier.step(a, b, inp, env, dt)) return;   // lane/travel
     if (a.state === 'ko' || a.state === 'stunned' || a.state === 'riding') enterState(a, settleState(a.grounded), env.bus);
 
     // A combat verb holds the body (contracts v2 moveLockSec): carried, not steered. A rail or a wall lets go first.
@@ -576,6 +586,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
       b.fl.heading = b.heading; b.fl.speed = Math.hypot(a.vel.x, a.vel.y, a.vel.z);
     },
     railIndex: () => rails,
+    setCarrier(c: Carrier | null): void { carrier = c; },   // lane/travel
     bodyOf: (id) => bodies.get(id) ?? null,
     reset(id?: ActorId): void {
       if (id === undefined) { bodies.clear(); telemetry.clear(); feelBand.clear(); return; }

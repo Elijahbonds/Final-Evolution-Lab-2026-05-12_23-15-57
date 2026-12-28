@@ -16,7 +16,8 @@ import { rideNearAt, rideNearGeometry } from '@/lib/adventure/city/cityRideView'
 import { buildCoastWorld } from '@/lib/adventure/coast/zoneWorld';
 import { travelDeck, travelHint } from '@/components/adventure/travel-deck';
 import { resetFeelForTests } from '@/lib/feel-panel/feel';
-import { cityRamps, KICKER } from './cityRamps';
+import { cityPieces } from '@/lib/adventure/city/cityBlocks';
+import { cityRamps, KICKER, SKYFIELD_STRIP } from './cityRamps';
 import { rampGround, rampRun } from './templates';
 import { NO_TRAVEL, Travel, travelUi, type TravelState } from './travel';
 import { TRAVEL_FLOW, travelFlowOn } from './travelTune';
@@ -77,7 +78,7 @@ describe('what the kickers cost', () => {
 
 describe('the one button', () => {
   const setup = () => {
-    const me = { state: 'ground' as string, grounded: true };
+    const me = { state: 'ground' as string, grounded: true, pos: { x: 0, y: 0, z: 0 } };
     const ride = { ride: 'none' as Ride, boardOk: true };
     const asks: Ride[] = [];
     const t = new Travel(() => me as never, { getSnapshot: () => ride, request: (r) => { asks.push(r); ride.ride = r; } });
@@ -95,7 +96,7 @@ describe('the one button', () => {
     s.press();
     s.me.state = 'flight'; s.me.grounded = false; s.t.frame();
     expect(s.asks).toEqual(['board', 'none']);
-    expect(travelUi.getSnapshot()).toEqual({ on: true, way: 'fly', air: false, board: true, ready: false });
+    expect(travelUi.getSnapshot()).toEqual({ on: true, way: 'fly', air: false, board: true, ready: false, plane: null });
     s.press(); s.t.frame();
     expect(travelUi.getSnapshot().ready).toBe(true);
     s.me.state = 'ground'; s.me.grounded = true; s.t.frame();
@@ -110,8 +111,23 @@ describe('the one button', () => {
     expect(i.descendHeld).toBe(true);
     expect(travelUi.getSnapshot().board).toBe(false);
   });
+  it('by the plane the button gets you in (the board away first), in it out again', () => {
+    const s = setup(), did: string[] = [], p = { flown: false, refused: null, near: () => true, getIn: () => { did.push('in'); p.flown = true; }, getOut: () => { did.push('out'); } };
+    s.press(); s.t.usePlane(p); s.t.frame();
+    expect(travelUi.getSnapshot().plane).toBe('near');
+    s.press(); s.t.frame(); s.press();
+    expect(did).toEqual(['in', 'out']);
+    expect(s.asks).toEqual(['board', 'none']);
+    expect(travelUi.getSnapshot().way).toBe('plane');
+  });
+  it('the strip is where the runway is painted, and it is clear and long enough on the real city', () => {
+    const paint = cityPieces(DOORS_OFF).flatMap((p) => p.ground).filter((g) => g.color === '#3E4044');
+    const S = SKYFIELD_STRIP, world = wrapCityWorld(buildHubWorld());
+    expect([Math.min(...paint.map((g) => g.minX)), Math.max(...paint.map((g) => g.maxX))]).toEqual([S.at[0] - S.length / 2, S.at[0] + S.length / 2]);
+    for (let x = S.at[0] - S.length / 2 + 4; x < S.at[0] + S.length / 2 - 4; x += 4) for (const z of [-9, 0, 9]) expect(world.source.groundY(x, S.at[2] + z), `${x} ${z}`).toBe(0);
+  });
   it('the deck keeps the jump one button (a new label would let go of a held press), and the words are short', () => {
-    const s = (over: Partial<TravelState>): TravelState => ({ on: true, way: 'foot', air: false, board: true, ready: false, ...over });
+    const s = (over: Partial<TravelState>): TravelState => ({ on: true, way: 'foot', air: false, board: true, ready: false, plane: null, ...over });
     for (const x of [s({}), s({ air: true }), s({ way: 'fly' }), s({ way: 'board' })]) {
       const d = travelDeck(x)!;
       expect(d.A).toBeUndefined();

@@ -1,5 +1,32 @@
 # Hand-off: lane/travel
 
+## 2026-12-28, second and third piece: one motion across the city, and a plane (both off until the owner has seen the film)
+**What a player notices with `travel.flow` at 1.** In the city: press jump again in the air and you fly, alone, at no cost. Jump held climbs, L1 (Q,
+the deck's DOWN) lets down, dash held cruises. One button (D-pad down, key 2, the deck's BOARD) brings the board out at the speed you
+have, puts it away, or readies it so you touch down rolling. Kickers stand in the road near the bike racks. You come down from a cruise
+running. The sea and the hills are flown over, never landed on. On the coast: flying, over the sea too.
+**With `travel.plane` at 1 as well.** A plane stands on Skyfield's runway. Walk up, press the same button, roll, hold jump to lift. It lands
+where the ground is flat, clear and 36 m long, and says "Too short to land here" or "No landing here" where it is not. Step out while it
+rolls and you run on; step out in the air and you fly on. It banks away from buildings and slides off what it still meets.
+
+**Film** (`docs/handoff/travel-film/`): `line-phone.jpg`, `line-desk.jpg`: top row today, bottom row new, the same presses at the same moments.
+`plane-phone.jpg`, `plane-desk.jpg`: get in, lift, turn, land, run on. Made by `scripts/probes/travel/film.mjs` in the real city.
+
+| The filmed line | today | new |
+|---|---|---|
+| Highest point | 2.3 m | 13.9 m |
+| Top speed | 17 m/s | 40 m/s |
+| Biggest loss of pace in one frame | 0.0 | 0.3 m/s |
+
+**Changed from the plan:** no wheel. One button that does the one thing that makes sense where you are needs no menu and leaves every fight
+button alone (assumption: right for the owner too).
+**New numbers, to flag:** `carryDecay` 6 m/s², `edgeFloorM` 1.5 m, kicker 5 x 3 x 1.5 m, and all of `PLANE` in `lib/adventure/travel/plane.ts` (top 32 m/s,
+26 on a phone; lift at 15; landing room 36 m).
+**Where it plugs in:** `flow` and `setCarrier` in `movement/index.ts`; `lib/adventure/travel/` for the rest. When the waves land, their `setTraverse` sits
+after `setCarrier` in `stepBody`; the two do not touch. When lane/open-fire lands, its `keys.ts` replaces `travel/travelKey.ts`.
+**Not done or not checked:** no real phone. Flying has one pose (the falling one); the animation lanes have the list in the plan. The coast has no
+board. The plane's pilot uses the bike pose.
+
 ## 2026-12-28, first piece: the four hand-over faults are repaired (on, no knob)
 **What a player notices.** In the city, Venice, on the coast and in the Sanctuary: a ramp now throws you, on foot and on the board. The
 board stays under you over kerbs, slopes, ramps and jumps. A fast landing runs out for about a second instead of stopping dead. A

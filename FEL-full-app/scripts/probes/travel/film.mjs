@@ -1,6 +1,6 @@
 // lane/travel: one unbroken run in the real city, the same button presses with the knob off ("today") and on ("new"), frame by frame.
 //   node scripts/probes/hoops-gap/build.mjs <site> travel --dev      (ENTRY=../travel/entry.tsx; <site>/tw.css = npx tailwindcss -i app/globals.css)
-//   PORT=3990 node scripts/probes/travel/film.mjs <site> <outDir> <today|new> <phone|side|desk>
+//   PORT=3990 node scripts/probes/travel/film.mjs <site> <outDir> <today|new> <phone|side|desk> [line|plane]
 // The page's clock is virtual (one drawn frame = 1/60 s) and stands still while a picture is taken. Writes <outDir>/<side>-<size>/NNN.jpg and
 // track.json: place, pace, height, state and ride at every drawn frame. Read-only: nothing here ships.
 import fs from 'node:fs';
@@ -10,13 +10,15 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const { chromium } = createRequire(path.join(HERE, '../../../package.json'))('playwright-core');
-const [site, outDir, side = 'new', size = 'phone'] = process.argv.slice(2);
+const [site, outDir, side = 'new', size = 'phone', shot = 'line'] = process.argv.slice(2);
 const PORT = process.env.PORT ?? '3990', EVERY = Number(process.env.EVERY ?? 6), SECS = Number(process.env.SECS ?? 13);
-const FEEL = { ...(side === 'new' ? { 'travel.flow': 1 } : {}), ...JSON.parse(process.env.FEEL ?? '{}') };
+const FEEL = { ...(side === 'new' ? { 'travel.flow': 1, ...(shot === 'plane' ? { 'travel.plane': 1 } : {}) } : {}), ...JSON.parse(process.env.FEEL ?? '{}') };
+/** The plane's near end of the strip, walked up to from behind. */
+const FIELD = { id: 'travel.kicker.skyfield', x: 756, z: -224, yaw: Math.PI / 2, back: 9 };
 /** The Market's kicker: the street runs on 260 m past it. You arrive 30 m before it, facing it (the city's own saved position). */
-const RUN = { id: 'travel.kicker.market', x: 591, z: 192, yaw: Math.PI / 2, back: 30 };
+const RUN = process.argv[6] === 'plane' ? FIELD : { id: 'travel.kicker.market', x: 591, z: 192, yaw: Math.PI / 2, back: 30 };
 const SIZE = { phone: { width: 390, height: 844, dpr: 1.5, touch: true }, side: { width: 844, height: 390, dpr: 1.5, touch: true }, desk: { width: 1280, height: 720, dpr: 1, touch: false } }[size];
-const OUT = path.join(outDir, `${side}-${size}`);
+const OUT = path.join(outDir, `${shot === 'line' ? '' : `${shot}-`}${side}-${size}`);
 fs.mkdirSync(OUT, { recursive: true });
 const html = path.join(site, 'travel.html'), h = fs.readFileSync(html, 'utf8');
 if (!h.includes('tw.css')) fs.writeFileSync(html, h.replace('</head>', '<link rel="stylesheet" href="/tw.css"></head>'));
@@ -54,18 +56,34 @@ const plan = await page.evaluate((id) => {
   return { me: { x: me.x, z: me.z }, k: p && { x: p.at[0], z: p.at[2], dx: Math.round(Math.sin(p.yaw)), dz: Math.round(Math.cos(p.yaw)), id: p.id } };
 }, RUN.id);
 const k = plan.k;
-if (!k || k.x !== RUN.x || k.z !== RUN.z) { console.error('the kicker moved: edit RUN', JSON.stringify(plan)); process.exit(2); }
+if (shot === 'line' && (!k || k.x !== RUN.x || k.z !== RUN.z)) { console.error('the kicker moved: edit RUN', JSON.stringify(plan)); process.exit(2); }
 await step(60);   // the deferred scenery
 // turn the camera to the run, then the same presses either side
-await page.evaluate(([k]) => {
+await page.evaluate(([k, shot]) => {
   const bus = window.__bus, C = window.__CITY__, scene = window.__FEL_DEV__.scene;
   const btn = (b, p) => bus.emit({ t: 'button', btn: b, pressed: p });
-  const si = window.__FEL_DEV__.instrument(); const T = (window.__TRACK = []); let f = 0, jumps = 0, at0 = 0, was = null, dash = false, down = false, landed = -1;
+  const si = window.__FEL_DEV__.instrument(); const T = (window.__TRACK = []); let f = 0, jumps = 0, at0 = 0, was = null, was0 = null, dash = false, down = false, landed = -1;
   bus.emit({ t: 'stick', side: 'L', x: 0, y: -1 });   // a real stick, held forward all the way
   window.__pilot = scene.onBeforeRenderObservable.add(() => {
     const s = C.state(), t = f++ / 60, along = (s.x - k.x) * k.dx + (s.z - k.z) * k.dz, ride = window.__rideUi.getSnapshot().ride, way = window.__travelUi.getSnapshot().way;
     const sp = was ? Math.hypot(s.x - was.x, s.z - was.z) * 60 : 0, vy = was ? (s.y - was.y) * 60 : 0; was = s;
-    T.push({ f, x: s.x, y: s.y, z: s.z, sp, vy, ride, way, along, draws: si.drawCallsCounter.current, meshes: scene.getActiveMeshes().length });
+    const yaw = was0 ? Math.atan2(s.x - was0.x, s.z - was0.z) : 0; if (!was0 || Math.hypot(s.x - was0.x, s.z - was0.z) > 0.01) was0 = s;
+    T.push({ f, x: s.x, y: s.y, z: s.z, sp, vy, ride, way, along, draws: si?.drawCallsCounter?.current ?? 0, yaw, meshes: scene.getActiveMeshes().length });
+    if (shot === 'plane') {
+      const press = () => { for (const p of [true, false]) bus.emit({ t: 'dpad', dir: 'down', pressed: p }); };
+      if (jumps === 0 && window.__travelUi.getSnapshot().plane === 'near' && along > -4) { jumps = 1; press(); at0 = t; btn('A', true); }
+      if (jumps === 1 && s.y > 24 && down === false) { down = true; btn('A', false); btn('B', true); }   // level, full power, out past the far end
+      if (jumps === 1 && s.x > 1010) { jumps = 2; btn('B', false); bus.emit({ t: 'stick', side: 'L', x: 1, y: 0 }); }
+      if (jumps === 2 && yaw < -1 && yaw > -2.4) { jumps = 3; }
+      if (jumps === 3 && landed < 0 && Math.abs(s.z - k.z) < 8) { landed = t; btn('L1', true); }
+      if (jumps === 3) {   // back down the middle of the strip: aim 35 m ahead on its line
+        const want = Math.atan2(-35, k.z - s.z), e = Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw));
+        bus.emit({ t: 'stick', side: 'L', x: Math.max(-1, Math.min(1, e * 1.6)), y: s.y > 0.02 ? -0.3 : -1 });
+      }
+      if (jumps === 3 && s.y < 0.02) { jumps = 4; btn('L1', false); at0 = t; }
+      if (jumps === 4 && t - at0 > 0.8) { jumps = 5; press(); }
+      return;
+    }
     if (f === 40) { bus.emit({ t: 'dpad', dir: 'down', pressed: true }); bus.emit({ t: 'dpad', dir: 'down', pressed: false }); if (!window.__travelUi.getSnapshot().on) window.__rideUi.request('board'); }   // today: the page's chip
     if (jumps === 0 && along > 2.2) { jumps = 1; at0 = t; btn('A', true); }
     if (jumps === 1 && t - at0 > 0.3) { jumps = 2; btn('A', false); }
@@ -75,7 +93,7 @@ await page.evaluate(([k]) => {
     if (dash && !down && t - at0 > 3.6) { down = true; btn('L1', true); }
     if (down && landed < 0 && s.y < 0.05) { landed = t; btn('L1', false); btn('B', false); }
   });
-}, [k]);
+}, [shot === 'line' ? k : { x: RUN.x, z: RUN.z, dx: 1, dz: 0 }, shot]);
 let n = 0;
 const base = await page.evaluate(() => window.__FEL_DEV__.scene.getEngine().getHardwareScalingLevel());
 const scale = (r) => page.evaluate((v) => window.__FEL_DEV__.scene.getEngine().setHardwareScalingLevel(v), base * r);

@@ -10,6 +10,9 @@ import type { TravelPiece } from './templates';
 
 /** assumption: every size here is a first cut. 1.5 m over 5 m is a slope the board climbs at its own pace. [TUNE] */
 export const KICKER = { length: 5, width: 3, rise: 1.5, runUpM: 16, landM: 18, ringM: 7 } as const;
+/** Skyfield's painted runway (cityBlocks 'airfield', row 3: x 736 to 1120, z -234 to -214), as the strip the plane reads. It was only paint. */
+export const SKYFIELD_STRIP: TravelPiece = { id: 'travel.strip.skyfield', kind: 'strip', at: [928, 0, -224], yaw: Math.PI / 2, length: 384, width: 20 };
+
 /** How far from the rack a kicker may stand (m), looked at in steps. */
 const LOOK = { from: 10, to: 60, step: 2 } as const;
 

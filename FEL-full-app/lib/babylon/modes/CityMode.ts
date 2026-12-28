@@ -72,9 +72,11 @@ import { cityPeopleReserve, cityPresenceOn } from '@/lib/adventure/city/cityPres
 import { mountCityTogether } from '@/lib/adventure/city/cityPresenceView';
 import { rideUi } from '@/lib/adventure/city/cityVehicles';
 // lane/travel (travel.flow, ships 0 = none of it): the kickers near the racks, ground and picture
-import { cityRamps } from '@/lib/adventure/travel/cityRamps';
+import { cityRamps, SKYFIELD_STRIP } from '@/lib/adventure/travel/cityRamps';
+import { Plane, PLANE } from '@/lib/adventure/travel/plane';
+import { mountPlaneView } from '@/lib/adventure/travel/planeView';
 import { rampGround } from '@/lib/adventure/travel/templates';
-import { travelFlowOn } from '@/lib/adventure/travel/travelTune';
+import { travelFlowOn, travelPlaneOn } from '@/lib/adventure/travel/travelTune';
 
 export const CITY_MODE_ID = 'city';
 
@@ -279,6 +281,11 @@ export const CITY_EXTENSION: HubExtension = {
     const two = mountLifeTwo(ctx.scene, view.root, two0, { tier, streamOn, lights: ctx.lights, rider: hub.rider ?? null, inRoom: () => !!rooms?.inside(), inVenicePark: inPark, groundY: (x, z) => hub.world.source.groundY(x, z), peopleStands: () => life?.stats().stands ?? [] });
     lifeTwoNow = two;
     if (quiet) two?.setOn(!inPark(host.player.pos.x, host.player.pos.z));
+    // lane/travel (travel.plane, 0 = none): the plane on Skyfield's strip. On a phone the racks and the people are not drawn while you fly it.
+    const plane = travelPlaneOn() ? new Plane(SKYFIELD_STRIP, tier === 'mobile' ? PLANE.topPhone : PLANE.topDesk) : null;
+    if (plane) host.movement.setCarrier(plane);
+    const planeView = plane ? mountPlaneView(ctx.scene, view.root, plane, hub.rider ?? null, tier === 'mobile') : null;
+    const aloft = (): boolean => tier === 'mobile' && !!plane?.flown;
     // lane/city-c10 (city.presence 0 = nothing constructed): the party's figures and this page's place
     const together = cityPresenceOn() ? mountCityTogether(ctx.scene, view.root, { tier, player: host.player, groundY: (x, z) => hub.world.source.groundY(x, z) ?? 0, inRoom: () => !!rooms?.inside(), quiet: () => quiet && inPark(host.player.pos.x, host.player.pos.z), ride: () => rideUi.getSnapshot().ride }) : null;
     // lane/city-c7: the grey grade per place, through env-restore's mount (the hub mounts it after this, via CITY_EXTENSION.life)
@@ -339,9 +346,10 @@ export const CITY_EXTENSION: HubExtension = {
         if (edges) { if (quiet) edges.setOn(!inPark(p.x, p.z)); edges.stream(p.x, p.z); }   // lane/city-c6
         if (rv) { if (quiet) rv.setOn(!inPark(p.x, p.z)); rv.stream(p.x, p.z); }   // lane/city-c7
         ownLife?.update(dt);   // lane/city-c7: the ?city.life= preview's own mount
-        if (life) { if (quiet) life.setOn(!inPark(p.x, p.z)); life.stream(p.x, p.z); life.frame(dt, p.x, p.z); if (cityUi.lifePaint && cityUi.lifePaint !== lifePainted) { lifePainted = cityUi.lifePaint; life.setPaint(cityUi.lifePaint); } }   // lane/city-c8
-        if (two) { if (quiet) two.setOn(!inPark(p.x, p.z)); two.stream(p.x, p.z); two.frame(dt, p.x, p.z); }   // lane/city-c9
+        if (life) { if (quiet) life.setOn(!inPark(p.x, p.z) && !aloft()); life.stream(p.x, p.z); life.frame(dt, p.x, p.z); if (cityUi.lifePaint && cityUi.lifePaint !== lifePainted) { lifePainted = cityUi.lifePaint; life.setPaint(cityUi.lifePaint); } }   // lane/city-c8
+        if (two) { if (quiet) two.setOn(!inPark(p.x, p.z) && !aloft()); two.stream(p.x, p.z); two.frame(dt, p.x, p.z); }   // lane/city-c9
         together?.frame(dt);   // lane/city-c10
+        planeView?.frame(dt, p);   // lane/travel
         if (streamOn) {   // Venice unloads by distance like every other district (its root holds the courts, dressing, sea and life)
           const d = distToRect(p.x, p.z, park), shown = hub.root.isEnabled(false);
           if (shown && d > VENICE_HIDE_M) hub.root.setEnabled(false);
@@ -358,8 +366,11 @@ export const CITY_EXTENSION: HubExtension = {
       },
       // lane/city-c4a: inside a room, its two rings; else the city's walk-ups
       spot: (x: number, z: number, dt: number) => { const r = rooms?.spot(x, z, dt); return r === undefined ? M.walkups.step(dt, x, z) : r; },
+      plane,   // lane/travel
       dispose() {
         save();
+        if (plane) host.movement.setCarrier(null);
+        planeView?.dispose();   // lane/travel
         rooms?.dispose();   // lane/city-c4a
         cull?.dispose();   // lane/city-cull
         rv?.dispose(); unmountLife(ctx.scene, ownLife); ownLife = null; cityLifeIn = null;   // lane/city-c7
