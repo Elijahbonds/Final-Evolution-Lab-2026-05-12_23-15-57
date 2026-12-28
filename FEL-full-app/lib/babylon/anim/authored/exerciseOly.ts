@@ -4,7 +4,7 @@
 // on a wide grip (the snatch), at full depth, in a power (quarter) squat, or in a split; or not at all (the pull, the
 // shrug). The clean and press and the clean and jerk carry on from the rack. Same kit and pipeline as the library's loops.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, STAND, both, bothDir, type ExKey, type Pair } from './exerciseKit';
+import { ANKLE, STAND, both, bothDir, mix, type ExKey, type Pair } from './exerciseKit';
 import { run, at } from './exerciseBody';
 
 type Pose = Omit<ExKey, 't'>;
@@ -73,7 +73,16 @@ function lift(name: string, g: Grip, start: Start, how: Catch, then: Then = null
   if (how === 'muscle') {
     add(received(g, 'stand'), 0.4, true);
   } else {
-    add(received(g, how), 0.2, true);
+    // the turnover, solved at every quarter of the way: the elbows swing from out-and-up to under the bar on an arc. (One key
+    // at each end left the whole swing to two frames: the elbow 0.3 m in 1/15 s while the hands hardly moved.)
+    const hi = pullHigh(g), rc = received(g, how);
+    for (let n = 1; n < 4; n++) {
+      // (the pole turns evenly about the forearm's axis, which points forward here: from 31 deg above level to 55 deg under it.
+      // A straight mix of the two poles left three quarters of the turn to the last key.)
+      const u = n / 4, m = mix(hi, rc, u), deg = g === 'clean' ? 31 - 86 * u : 31 - 25 * u, c = Math.cos((deg * Math.PI) / 180), sn = Math.sin((deg * Math.PI) / 180);
+      add({ ...m, poles: bothDir(c, sn, g === 'clean' ? 0.25 * u : -0.2 * u) }, 0.05);
+    }
+    add(rc, 0.05, true);
     add(received(g, how), 0.35, true);
     add(received(g, 'stand'), how === 'full' ? 0.9 : 0.6, true);
   }
@@ -85,8 +94,16 @@ function lift(name: string, g: Grip, start: Start, how: Catch, then: Then = null
   } else if (then === 'jerk') {
     const over: Pair = { Left: [0.0, 0.60, -0.02], Right: [0.0, 0.60, -0.02] };
     add({ ...received('clean', 'stand'), bones: { Hips: [6, 0, 0], Spine: [0, 0, 0], LeftFoot: [-8, 0, 0], RightFoot: [-8, 0, 0] }, hipsY: -0.09 }, 0.45, true);
-    add({ ...received('clean', 'stand'), bones: { ...STAND, LeftFoot: [16, 0, 0], RightFoot: [16, 0, 0] }, rel: { Left: [0.0, 0.24, 0.06], Right: [0.0, 0.24, 0.06] }, poles: bothDir(0.8, -0.3, 0.2), hipsY: 0.03 }, 0.2);
-    add({ ...received('clean', 'split'), rel: over, poles: bothDir(1, 0.1, -0.1) }, 0.22, true);
+    const drive: Pose = { ...received('clean', 'stand'), bones: { ...STAND, LeftFoot: [16, 0, 0], RightFoot: [16, 0, 0] }, rel: { Left: [0.0, 0.24, 0.06], Right: [0.0, 0.24, 0.06] }, poles: bothDir(0.8, -0.3, 0.2), hipsY: 0.03 };
+    const split: Pose = { ...received('clean', 'split'), rel: over, poles: bothDir(1, 0.1, -0.1) };
+    add(drive, 0.2);
+    // the split, keyed at every quarter of the step: the feet travel evenly, 3 cm off the floor at the middle. (`run` lifts a
+    // stepping foot 12 cm at the half-way key, which on a 0.22 s step stopped the foot in the air: 4 m/s, a halt, 3.5 m/s.)
+    for (let n = 1; n < 4; n++) {
+      const u = n / 4, m = mix(drive, split, u), up = 0.03 * Math.sin(Math.PI * u);
+      add({ ...m, feet: { Left: [m.feet!.Left![0], m.feet!.Left![1] + up, m.feet!.Left![2]], Right: [m.feet!.Right![0], m.feet!.Right![1] + up, m.feet!.Right![2]] } }, 0.055);
+    }
+    add(split, 0.055, true);
     add({ ...received('clean', 'split'), rel: over, poles: bothDir(1, 0.1, -0.1) }, 0.35, true);
     add({ ...received('clean', 'stand'), rel: over, poles: bothDir(1, 0.1, -0.1) }, 0.6, true);
     add(received('clean', 'stand'), 0.7, true);

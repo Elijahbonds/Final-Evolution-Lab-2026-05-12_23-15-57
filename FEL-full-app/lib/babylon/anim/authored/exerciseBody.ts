@@ -55,6 +55,17 @@ export function dense(keys: ExKey[], dur: number, line = false): ExKey[] {
   });
   return out;
 }
+/** CLIP-FIX (2026-12-28): the keys with a PLAIN half-way key between each two — no lifted foot or hand (`dense` lifts one that
+ *  travels over 0.18 m, 10 to 12 cm above both ends: right for a step on the floor, wrong for a limb already in the air), and
+ *  the elbow poles half-way too (taken whole from the later key, an elbow swung out 0.17 m in two frames as the arms changed over). */
+export function plainMids(keys: ExKey[], dur: number): ExKey[] {
+  const mid = (a?: V3, b?: V3): V3 | undefined => (a && b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] : b ?? a);
+  return keys.flatMap((k, i) => {
+    const n = keys[i + 1] ?? { ...keys[0], t: dur };
+    const L = mid(k.poles?.Left, n.poles?.Left), R = mid(k.poles?.Right, n.poles?.Right);
+    return [k, { ...mix(k, n, 0.5), poles: { ...(L ? { Left: L } : {}), ...(R ? { Right: R } : {}) }, t: (k.t + n.t) / 2 }];
+  });
+}
 export const run = (scene: Scene, sk: Skeleton, name: string, dur: number, keys: ExKey[], pivot = false) => loop(scene, sk, name, dur, dense(keys, dur, !!KEEP[name]?.some((x) => x === 'mid' || x === 'old')), { pivot });
 export const at = (p: Omit<ExKey, 't'>, t: number, hold = false): ExKey => ({ ...p, t, ...(hold ? { hold: true } : {}) });
 
@@ -280,11 +291,46 @@ export function inPlace(scene: Scene, sk: Skeleton, name: string, dur: number, p
   return run(scene, sk, name, dur, poses.map((p, i) => at(p, (dur * i) / poses.length)));
 }
 const highKnees = (scene: Scene, sk: Skeleton) => inPlace(scene, sk, 'ex_high_knees', 0.6, [stride('Left', kneeUp('Left'), 0.03), stride('Right', kneeUp('Right'), 0.03)]);
-const buttKicks = (scene: Scene, sk: Skeleton) => inPlace(scene, sk, 'ex_butt_kicks', 0.6, [stride('Left', heelUp('Left'), 0.02), stride('Right', heelUp('Right'), 0.02)]);
+/** ex_butt_kicks — the run on the spot with the heels kicked to the seat.
+ *  CLIP-FIX (2026-12-28, class B2): the kicking leg was keyed by bone angles and the standing foot by an ankle target. A half-way
+ *  key takes a target only one of its two keys has from the LATER key, so the heel went up over 0.3 s and came down in 0.15 s:
+ *  0.75 m in four frames (7.6 m/s in one). Both ankles are targets on every key now, on one smooth path: each foot swings for
+ *  0.36 s (up to the seat and down) and stands for 0.24 s, the other side half a beat later. Same beat (0.6 s), same kick height
+ *  (the ankle 0.87 m up, 0.28 m behind), same arms. */
+function buttKicks(scene: Scene, sk: Skeleton): AnimationGroup | null {
+  const D = 0.6, SWING = 0.18, N = 12;
+  const L = stride('Left', {}, 0.02), R = stride('Right', {}, 0.02);
+  const lift = (s: Side, t: number): number => {   // 0 on the floor, 1 with the heel at the seat
+    let p = (((t - (s === 'Left' ? 0 : D / 2)) % D) + D) % D; if (p > D / 2) p -= D;
+    return Math.abs(p) < SWING ? (1 + Math.cos((Math.PI * p) / SWING)) / 2 : 0;
+  };
+  const keys: ExKey[] = [];
+  for (let i = 0; i < N; i++) {
+    const t = (D * i) / N, w = (1 - Math.cos((2 * Math.PI * t) / D)) / 2, m = mix(L, R, w);
+    const uL = lift('Left', t), uR = lift('Right', t);
+    const foot = (s: Side, u: number): V3 => [sx(s, 0.11 - 0.02 * u), ANKLE + 0.05 + (0.87 - ANKLE - 0.05) * u, 0.04 - 0.32 * u];
+    const pole = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
+    keys.push(at({
+      ...m, bones: { ...m.bones, LeftFoot: [16 + 24 * uL, 0, 0], RightFoot: [16 + 24 * uR, 0, 0] },
+      feet: { Left: foot('Left', uL), Right: foot('Right', uR) }, kneePoles: { Left: [0, -uL, 1 - 0.6 * uL], Right: [0, -uR, 1 - 0.6 * uR] },
+      poles: { Left: pole(L.poles!.Left!, R.poles!.Left!), Right: pole(L.poles!.Right!, R.poles!.Right!) },
+    }, t));
+  }
+  return loop(scene, sk, 'ex_butt_kicks', D, keys);
+}
 /** ex_a_skip / ex_power_skip — the skip: a knee drives up as the other foot hops (higher, and the arms bigger, for the power
  *  skip), the foot steps down, and the other side. */
 function skip(scene: Scene, sk: Skeleton, name: string, hop: number, period = 1.2): AnimationGroup | null {
   const down = (s: Side): Pose => ({ ...stride(s, { [`${s}UpLeg`]: [-20, 0, 0], [`${s}Leg`]: [30, 0, 0] }, 0), feet: both(0.11, ANKLE, 0.04), hipsY: -0.02 });
+  // CLIP-FIX (2026-12-28, class B2; the fast skip only): the raised leg was keyed by bone angles and the step down by ankle
+  // targets, so the half-way key (which takes a target only one of its keys has from the later key) had the foot already down:
+  // the knee fell in 0.1 s (7.0 m/s in one frame). The raised ankle gets a target too (where the angles put it: 0.51 m up,
+  // 0.30 m ahead), and the half-way keys are plain mixes. The slower skips read clean and are left as they were.
+  if (period < 1) {
+    const up = (s: Side): Pose => { const p = stride(s, kneeUp(s), hop); return { ...p, feet: { ...p.feet, [s]: [sx(s, 0.09), 0.485 + hop, 0.30] } as Pair }; };
+    const keys = [down('Right'), up('Left'), down('Left'), up('Right')].map((p, i) => at(p, (period * i) / 4));
+    return loop(scene, sk, name, period, plainMids(keys, period));
+  }
   return inPlace(scene, sk, name, period, [down('Right'), stride('Left', kneeUp('Left'), hop), down('Left'), stride('Right', kneeUp('Right'), hop)]);
 }
 /** ex_b_skip — the A-skip whose raised leg then reaches out long and paws back down under the hip. */

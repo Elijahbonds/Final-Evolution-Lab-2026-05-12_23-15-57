@@ -4,8 +4,8 @@
 //
 // Owner decision (2026-10-25, held 2026-10-27): authored loops only, never a wrong movement.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { PLANK_ANKLE, PLANK_TOP, plank, ANKLE, TOE_ANKLE, STAND, HANG, HANG_POLES, SEATED, SEAT_Y, both, bothDir, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
-import { run, at, sx, other } from './exerciseBody';
+import { PLANK_ANKLE, PLANK_TOP, plank, ANKLE, TOE_ANKLE, STAND, HANG, HANG_POLES, SEATED, SEAT_Y, both, bothDir, loop, mix, rep, type Deg3, type ExKey, type Pair, type V3 } from './exerciseKit';
+import { run, at, dense, sx, other } from './exerciseBody';
 import { SUPINE, PRONE } from './exerciseFloor';
 
 type Pose = Omit<ExKey, 't'>;
@@ -194,20 +194,33 @@ function lateralHopStick(scene: Scene, sk: Skeleton): AnimationGroup | null {
  *  and stick; step back up. */
 function dropLanding(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const top = 0.40, z1 = 0.52;
-  return run(scene, sk, 'ex_drop_landing', 4.6, [
+  // CLIP-FIX (2026-12-28, class B): half-way off the box `run` lifted the hands 10 cm ABOVE the flight's (a hand travelling over
+  // 0.18 m is lifted like a stepping foot): 2.0 m up on a step-off, reached in five frames (7.0 m/s in one frame, peak 10.3).
+  // The half-way key is the plain mix now: the hands come forward and up together.
+  const keys = dense([
     at(STANDING(0, 0, top), 0, true),
     at({ ...STANDING(0, 0, top), bones: { ...STAND, RightUpLeg: [-34, 0, 0], RightLeg: [30, 0, 0] }, feet: { Left: [-0.12, ANKLE + top, 0] }, hipsZ: 0.02 }, 0.5, true),
     at(FLIGHT(z1 * 0.6, top - 0.10), 0.85), at(LANDED(z1), 1.1, true), at(LANDED(z1), 1.9, true), at(STANDING(z1), 2.3, true),
     at({ ...STANDING(z1), feet: { Left: [-0.12, ANKLE, z1], Right: [0.12, ANKLE + top, 0.02] }, hipsY: 0.10, hipsZ: 0.30 }, 3.0, true),
     at(STANDING(0, 0, top), 3.8, true),
-  ]);
+  ], 4.6);
+  const i = keys.findIndex((e) => Math.abs(e.t - 0.675) < 1e-6);
+  keys[i] = { ...keys[i], hands: both(0.23, 1.57, 0.30) };
+  return loop(scene, sk, 'ex_drop_landing', 4.6, keys);
 }
 /** ex_snap_down — tall on the toes, the arms up; snap down fast into the landing position (hips back, the arms swung back),
  *  held; and up. */
 function snapDown(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const tall: Pose = { bones: { ...STAND, LeftFoot: [30, 0, 0], RightFoot: [30, 0, 0] }, feet: both(0.13, ANKLE + 0.08, 0.08), kneePoles: bothDir(0.1, 0, 1), hands: both(0.22, 2.06, 0.10), poles: bothDir(0.9, 0.1, -0.3), hipsY: 0.08 };
   const low: Pose = { ...DIPPED(0.08), hipsZ: -0.02 };
-  return run(scene, sk, 'ex_snap_down', 2.6, [at(tall, 0, true), at(tall, 0.5, true), at(low, 0.75, true), at(low, 1.6, true)]);
+  // CLIP-FIX (2026-12-28, class B): the snap itself. `run`'s half-way key lifted the hands 10 cm ABOVE the overhead reach (a hand
+  // travelling over 0.18 m is lifted like a stepping foot), so they hung up there and then fell 1.5 m in three frames with the
+  // elbows flung wide (12.7 m/s in one frame, peak 15.3). The arms now swing down through the FRONT on an arc: three keys, the
+  // hands ahead and high, ahead and low, then down past the hips.
+  const arc = (u: number, y: number, z: number): Pose => ({ ...mix(tall, low, u), hands: both(0.24, y, z) });
+  const keys = dense([at(tall, 0, true), at(tall, 0.5, true), at(low, 0.75, true), at(low, 1.6, true)], 2.6);
+  keys.splice(3, 1, at(arc(0.25, 1.68, 0.61), 0.5625), at(arc(0.5, 0.99, 0.67), 0.625), at(arc(0.75, 0.60, 0.18), 0.6875));
+  return loop(scene, sk, 'ex_snap_down', 2.6, keys);
 }
 
 // ── hinges, the start, the arms ───────────────────────────────────────────────────────────────────────────────────
