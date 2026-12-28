@@ -10,8 +10,9 @@ import { Quaternion } from '@babylonjs/core';
 import type { AnimationGroup, IAnimationKey, Observer, Scene, Skeleton, TransformNode } from '@babylonjs/core';
 import type { CharacterAnimator } from '@/lib/babylon/anim/CharacterAnimator';
 import { UPPER_RE } from '@/lib/babylon/anim/captureClip';
-import { FIGHT_MOVE_CLIPS } from '@/lib/babylon/anim/authored/fightMoves';
+import { DODGE_FORM_CLIPS, FIGHT_MOVE_CLIPS } from '@/lib/babylon/anim/authored/fightMoves';
 import type { AdventureActor } from '../contracts';
+import { dodgeFormsOn } from './dash';
 import { fightStateOf } from './fightState';
 import { castReadOf, fightBodyOn, FightLook, targetOf, type FightPose } from './fightLook';
 
@@ -94,11 +95,9 @@ export interface FightBody {
   dispose(): void;
 }
 
-type Rigged = Partial<Pick<CharacterAnimator, 'groupFor' | 'clipNames' | 'register'>>;
-
 /** Null for a stand-in body (a creature, a test's stub): it has no clips to fight with. */
-export function bindFightBody(animator: Rigged, scene: Scene | null | undefined): FightBody | null {
-  const rig = animator as CharacterAnimator;
+export function bindFightBody(animator: Pick<CharacterAnimator, 'play' | 'setSpeed'>, scene: Scene | null | undefined): FightBody | null {
+  const rig = animator as Partial<CharacterAnimator> as CharacterAnimator;
   if (!scene || !rig.groupFor || !rig.register || !rig.clipNames?.size) return null;
   const look = new FightLook();
   let over: UpperOver | null = null, skeleton: Skeleton | null | undefined;
@@ -110,9 +109,10 @@ export function bindFightBody(animator: Rigged, scene: Scene | null | undefined)
     const node = rig.groupFor('idle_stand')?.targetedAnimations[0]?.target as TransformNode | undefined;
     skeleton = scene.skeletons.find((s) => s.bones.some((b) => b.getTransformNode() === node)) ?? null;
     if (!skeleton) return;
-    for (const name of Object.keys(FIGHT_MOVE_CLIPS)) {
+    const own = dodgeFormsOn() ? { ...FIGHT_MOVE_CLIPS, ...DODGE_FORM_CLIPS } : FIGHT_MOVE_CLIPS;
+    for (const name of Object.keys(own)) {
       if (rig.clipNames.has(name)) continue;
-      const g = FIGHT_MOVE_CLIPS[name](scene, skeleton);
+      const g = own[name](scene, skeleton);
       if (g) rig.register(g);
     }
   };

@@ -9305,6 +9305,7 @@ WHO=red FACE=1 ...the same                                                      
 | knob | default | what it does |
 | --- | --- | --- |
 | `combat.fightBodyV1` | 1 | A repair. Strikes, guard, parry, the answer to a hit, rolls, the dash and casts are played by the body in every open-world place (story, yard, battle royale, city, coast). On the run the top half fights and the legs keep running. 0 = the body only stands or runs while the numbers land. |
+| `combat.dodgeFormsV1` | 0 | New feel, waits for the owner. A locked dodge takes the shape of its way: no stick = backstep, sideways = sidestep, any other way = a roll over hand, shoulder and back, off the ground = a tuck. The numbers are `DODGE_FORMS` in `adventure/combat/dash.ts`. |
 
 What is chosen, and when, is `lib/babylon/adventure/combat/fightLook.ts` (pure); `fightBody.ts` puts it on; `movement/view.ts` asks it first.
 `STRIKE_READS` holds each strike clip's measured moment of contact: the clip is started so that moment falls on the move's own hit frame.

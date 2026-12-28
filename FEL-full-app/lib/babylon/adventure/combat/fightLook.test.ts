@@ -8,18 +8,20 @@ import { resetFeelOverride, setFeelOverride, setFeelSession, setFeelUser } from 
 import type { MoveInput } from '../contracts';
 import { bindMovementView } from '../movement/view';
 import { createSandbox } from '../world/sandboxSetup';
+import { DODGE_FORMS, dodgeFormFor, startDodge, stepDodgeMotion } from './dash';
 import { fightStateOf } from './fightState';
 import { SPELL_POSE, STRIKE_READS, strikeAt } from './fightLook';
 import { ADVENTURE_MOVES } from './strings';
 import { STARTER_SPELLS } from '../magic/spells';
 
-afterEach(() => { resetFeelOverride('combat.fightBodyV1'); setFeelUser(false); });
+afterEach(() => { resetFeelOverride('combat.fightBodyV1'); resetFeelOverride('combat.dodgeFormsV1'); setFeelUser(false); });
+const knob = (id: string, v: number): void => { setFeelUser(true); setFeelSession(null); setFeelOverride(id, v); };
 
 type Press = Partial<Pick<MoveInput, 'attackLight' | 'attackHeavy' | 'dash' | 'dashHeld' | 'guardHeld' | 'lock' | 'magic' | 'magicHeld' | 'magicSlot'>> & { x?: number; y?: number };
 interface Fr { clip: string | null; over: string | null; move: string | null; moveT: number; hit: boolean; roll: number; dash: number; guard: boolean; cast: boolean; state: string }
 
-/** The player in the yard's camp beside one brute that has no will of its own, played by `press` for `frames`. */
-function play(frames: number, press: (f: number) => Press | null, off = { x: 0.9, z: 0.9 }) {
+/** The player alone in the yard, played by `press` for `frames`. */
+function play(frames: number, press: (f: number) => Press | null) {
   const sb = createSandbox({ seed: 3 }), host = sb.host, p = host.player;
   for (const a of [...host.world.actors.values()]) if (a.kind === 'monster') host.despawn(a.id);
   const scene = new Scene(new NullEngine()), pose = new TransformNode('pose', scene);
@@ -29,7 +31,6 @@ function play(frames: number, press: (f: number) => Press | null, off = { x: 0.9
     play: (clip: string, o: { from01?: number; speedRatio?: number } = {}) => { plays.push({ clip, from01: o.from01 ?? 0, rate: o.speedRatio ?? 1 }); return null; },
   };
   const view = bindMovementView({ animator: animator as never, poseNode: pose, actor: () => p, telemetry: () => host.movement.inspect(p.id), clock: () => host.tSec });
-  const foe = host.world.actors.get('brute.1') ?? null;
   const rows: Fr[] = [], casts: string[] = [];
   host.bus.on('spell:cast', (e) => { casts.push(e.spellId); });
   let now: Press | null = null;
@@ -38,7 +39,6 @@ function play(frames: number, press: (f: number) => Press | null, off = { x: 0.9
     o.attackLight = !!now?.attackLight; o.attackHeavy = !!now?.attackHeavy; o.dash = !!now?.dash; o.dashHeld = !!now?.dashHeld; o.guardHeld = !!now?.guardHeld;
     o.lock = !!now?.lock; o.magic = !!now?.magic; o.magicHeld = !!now?.magicHeld; o.magicSlot = now?.magicSlot ?? null;
   });
-  void foe; void off;
   for (let f = 0; f < frames; f++) {
     now = press(f);
     host.tick(); view.sync(1 / 60);
@@ -92,12 +92,47 @@ describe('the fight is on the body', () => {
     for (const r of casting) expect(r.clip).toBe('karate_cast_throw');
   });
   it('knob 0 is the open world as it was: only movement clips', () => {
-    setFeelUser(true); setFeelSession(null); setFeelOverride('combat.fightBodyV1', 0);
+    knob('combat.fightBodyV1', 0);
     const { plays } = play(90, (f) => (f === 20 ? { attackLight: true } : f > 40 && f < 60 ? { guardHeld: true } : null));
     expect(plays.map((p) => p.clip).filter((c) => /karate|jab|cross/.test(c))).toEqual([]);
   });
   it('every move the book can throw has a measured contact, and every spell a pose with its release inside the clip', () => {
     for (const m of Object.values(MOVES)) { const r = STRIKE_READS[m.clip]; expect(r, m.clip).toBeTruthy(); expect(r.contactSec).toBeLessThan(r.clipSec); }
     for (const s of STARTER_SPELLS) { const p = SPELL_POSE[s.shape]; expect(p, s.id).toBeTruthy(); expect(p.releaseSec).toBeLessThan(p.clipSec); }
+  });
+});
+
+describe('the dodge takes the shape of its way (combat.dodgeFormsV1)', () => {
+  /** A dodge from standing still, facing +z: how far it goes, how long it protects, the speed it ends at. */
+  const dodge = (x: number, z: number, grounded = true) => {
+    const { host } = createSandbox({ seed: 3 }), a = host.player, fs = fightStateOf(a);
+    a.facingYaw = 0; a.grounded = grounded;
+    expect(startDodge(a, fs, 'roll', x, z, host.bus).ok).toBe(true);
+    const iframe = a.iframeSec, sec = fs.rollSec, imp = a as unknown as { impulse?: { x: number; z: number } | null };
+    let way = 0, last = 0, n = 0;
+    while (fs.rollSec > 0 && n++ < 60) {
+      const before = { x: a.vel.x, z: a.vel.z };
+      stepDodgeMotion(a, fs, host.world, 1 / 60);
+      const v = { x: before.x + (imp.impulse?.x ?? 0), z: before.z + (imp.impulse?.z ?? 0) };
+      if (imp.impulse) { imp.impulse.x = 0; imp.impulse.z = 0; }
+      last = Math.hypot(v.x, v.z); way += last / 60;
+    }
+    return { iframe, sec, way, last };
+  };
+  it('eight ways and no way: ahead, behind and the corners roll, the sides step, no stick backs off, off the ground tucks', () => {
+    const at8 = [0, 45, 90, 135, 180, -135, -90, -45].map((d) => dodgeFormFor((d * Math.PI) / 180, true, true));
+    expect(at8).toEqual(['roll', 'roll', 'stepRight', 'roll', 'roll', 'roll', 'stepLeft', 'roll']);
+    expect(dodgeFormFor(0, false, true)).toBe('backstep'); expect(dodgeFormFor(0, true, false)).toBe('airTuck');
+  });
+  it('the roll goes as far and protects as long as today, and hands its speed on; today it stops dead', () => {
+    const now = dodge(0, 1);
+    knob('combat.dodgeFormsV1', 1);
+    const next = dodge(0, 1), side = dodge(1, 0);
+    expect(now.last).toBe(0); expect(next.last).toBeGreaterThan(5);
+    expect(Math.abs(next.way - now.way)).toBeLessThan(0.2); expect(next.iframe).toBe(now.iframe); expect(next.sec).toBe(now.sec);
+    expect(side.way).toBeLessThan(next.way); expect(side.iframe).toBeLessThan(next.iframe);
+  });
+  it('protection always ends before the dodge does, and the clip outlasts the push', () => {
+    for (const [k, f] of Object.entries(DODGE_FORMS)) { expect(f.iframeSec, k).toBeLessThan(f.sec); expect(f.clipSec, k).toBeGreaterThanOrEqual(f.sec); expect(f.cooldownSec, k).toBeGreaterThan(f.sec); }
   });
 });

@@ -10,7 +10,7 @@ import '@babylonjs/loaders/glTF';
 import { gateContainerRig } from '../../../lib/babylon/anim/rigNormalize';
 import { CharacterAnimator } from '../../../lib/babylon/anim/CharacterAnimator';
 import { registerAuthoredClips } from '../../../lib/babylon/anim/authored';
-import { FIGHT_MOVE_CLIPS } from '../../../lib/babylon/anim/authored/fightMoves';
+import { DODGE_FORM_CLIPS, FIGHT_MOVE_CLIPS } from '../../../lib/babylon/anim/authored/fightMoves';
 import { HERO_CAPTURE, installOpponentMotion, variantFor } from '../../../lib/babylon/anim/opponentMotion';
 
 export interface ClipRead { clip: string; group: string; sec: number; limb: string; contactSec: number; reachM: number; fastSec: number; topMps: number; lowestM: number; hipsPitchDeg: number; hipsMinM: number; headMinM: number; dragCm: number; hipsFwdM: number; bones: number }
@@ -24,7 +24,8 @@ gateContainerRig(c, BODY); c.addAllToScene(); for (const g of c.animationGroups)
 const sk = c.skeletons[0], roots = c.rootNodes as TransformNode[];
 const bind = sk.bones.map((b) => { const n = b.getTransformNode()!; return [n, (n.rotationQuaternion ?? Quaternion.FromEulerVector(n.rotation)).clone(), n.position.clone()] as const; });
 const an = new CharacterAnimator(scene, c.animationGroups); registerAuthoredClips(an, scene, sk); installOpponentMotion(an, scene, sk, undefined, HERO_CAPTURE);
-for (const k of Object.keys(FIGHT_MOVE_CLIPS)) { const g = FIGHT_MOVE_CLIPS[k](scene, sk); if (g) an.register(g); }
+const OWN = { ...FIGHT_MOVE_CLIPS, ...DODGE_FORM_CLIPS };
+for (const k of Object.keys(OWN)) { const g = OWN[k](scene, sk); if (g) an.register(g); }
 const groups = (an as unknown as { groups: Map<string, AnimationGroup> }).groups;
 const J = ['LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'Hips', 'Head', 'Spine2', 'LeftForeArm', 'RightForeArm'];
 const nodeOf = new Map(J.map((j) => [j, bind.find(([n]) => n.name.replace(/^mixamorig:?/, '') === j)?.[0]]));

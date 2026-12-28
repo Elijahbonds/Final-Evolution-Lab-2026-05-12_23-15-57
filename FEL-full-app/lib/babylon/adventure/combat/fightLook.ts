@@ -14,7 +14,9 @@
 import { MOVES, type HordeMove, type MoveId } from '@/lib/babylon/core/HordeDynamics';
 import { feel } from '@/lib/feel-panel/feel';
 import type { AdventureActor, SpellShape } from '../contracts';
+import { DODGE_FORMS, dodgeFormOf } from './dash';
 import { fightStateOf, type FightState } from './fightState';
+import { DODGE } from './tuning';
 
 /** Knob `combat.fightBodyV1`: 1 = the fight is on the body (a repair, ships on); 0 = the movement clips only, as before 2026-12-28. */
 export const FIGHT_BODY_V1 = 1;
@@ -92,6 +94,9 @@ export const RUN_TURN_MAX = 0.9;
 /** A roll whose way is within this of straight back is the backstep (rad from the front). */
 export const BACK_RAD = 2.36;
 
+/** How long a body takes to turn to the way it rolls. */
+export const ROLL_TURN_SEC = 0.08;
+
 export type FightKind = 'strike' | 'cast' | 'lift' | 'guard' | 'guardHit' | 'parry' | 'hit' | 'reel' | 'thrown' | 'roll' | 'backstep' | 'dash' | 'stance';
 export interface FightPose {
   kind: FightKind; clip: string; loop: boolean; fadeSec: number; speedRatio: number;
@@ -164,8 +169,14 @@ export class FightLook {
     if (fs.rollSec > 0) {
       if (newRoll) this.seq++;
       const rel = wrap(Math.atan2(fs.rollDirX, fs.rollDirZ) - a.facingYaw), back = Math.abs(rel) > BACK_RAD;
-      const at = Math.max(0, 0.42 - fs.rollSec);
-      return this.set(back ? 'backstep' : 'roll', back ? 'karate_lean_dodge' : 'karate_roll', false, 0.05, 1, at, 0.42, false, back ? 0 : rel);
+      const form = dodgeFormOf(a);
+      if (form) {   // knob combat.dodgeFormsV1: the dodge's own body; the roll and the tuck turn the way they go, a step keeps its eyes on the foe
+        const f = DODGE_FORMS[form], turns = form === 'roll' || form === 'airTuck', at = Math.max(0, f.sec - fs.rollSec);
+        this.tailT = TAIL_SEC;
+        return this.set(turns ? 'roll' : 'backstep', f.clip, false, 0.04, 1, at, f.clipSec, false, turns ? rel * smooth(at / ROLL_TURN_SEC) : 0);
+      }
+      const at = Math.max(0, DODGE.rollSec - fs.rollSec);
+      return this.set(back ? 'backstep' : 'roll', back ? 'karate_lean_dodge' : 'karate_roll', false, 0.05, 1, at, DODGE.rollSec, false, back ? 0 : rel * smooth(at / ROLL_TURN_SEC));
     }
     if (fs.dashSec > 0 || fs.homingSec > 0) {
       if (newDash || o.kind !== 'dash') { this.seq++; this.loopT = 0; }
@@ -212,11 +223,12 @@ export class FightLook {
       if (o.kind !== 'guard' || o.seq !== this.seq) { this.seq++; this.loopT = 0; }
       return this.set('guard', 'karate_block', true, 0.08, 1, this.loopT % 0.9, 0.9, speedMps > GUARD_WALK_MPS, null);
     }
-    // a strike or a cast runs its clip out while the body stands; a body that walks off drops it
-    if ((o.kind === 'strike' || o.kind === 'cast') && o.clip && this.tailT > 0) {
+    // a strike, a cast or a dodge runs its clip out while the body stands; a body that walks off drops it
+    if ((o.kind === 'strike' || o.kind === 'cast' || o.kind === 'roll' || o.kind === 'backstep') && o.clip && this.tailT > 0) {
       this.tailT -= dt;
       const rate = o.kind === 'strike' ? Math.max(1, o.speedRatio) : 1, at = o.atSec + rate * dt;
-      if (!running && speedMps < GUARD_WALK_MPS && at < o.clipSec) return this.set(o.kind, o.clip, false, o.fadeSec, o.kind === 'strike' ? o.speedRatio : 1, at, o.clipSec, o.upper, o.yaw === null ? null : wrap(o.yaw) * Math.exp(-12 * dt));
+      const slow = o.kind === 'roll' || o.kind === 'backstep' ? Infinity : GUARD_WALK_MPS;   // a dodge's own way carries on under its last steps
+      if (!running && speedMps < slow && at < o.clipSec) return this.set(o.kind, o.clip, false, o.fadeSec, o.kind === 'strike' ? o.speedRatio : 1, at, o.clipSec, o.upper, o.yaw === null ? null : wrap(o.yaw) * Math.exp(-12 * dt));
     }
     if (a.lock?.hard && st === 'ground' && speedMps < 0.5) {
       if (o.kind !== 'stance' || !o.clip) { this.seq++; this.loopT = 0; }
