@@ -29,6 +29,7 @@ import { readLocalLook } from '@/lib/creator/localLook';
 import { STORY_INDEX } from '@/lib/babylon/adventure/story/data';
 import { STORY_NAMES } from '@/lib/babylon/adventure/story/names';
 import { storyExitFor } from '@/lib/adventure/venice/storyDoor';
+import { withOrigin } from '@/lib/adventure/travel/origin';   // lane/travel: back from the Sanctuary, the way out is still the city's or Venice's
 import { progressLine, startProgressOn, storyProgress, type StoryProgress } from '@/lib/babylon/adventure/story/progress';
 import { StoryEndCard } from '@/components/adventure/StoryEndCard';
 import { BossBar, FightBar, FIGHT_BAR_PX } from '@/components/games/combat-bars';   // lane/combat-hud: the shared fight bars
@@ -69,7 +70,7 @@ export function AdventureStoryStage({ signedIn, cloudSave = false, combatFeel = 
   const [exit, setExit] = useState(() => storyExitFor(null));
   // story cloud save: where the save is kept, shown only while the switch is on and someone is signed in (null: say nothing new)
   const [saveWhere, setSaveWhere] = useState<SaveWhere | null>(null);
-  useEffect(() => { try { setExit(storyExitFor(window.location.search)); } catch { /* Play */ } }, []);
+  useEffect(() => { try { setExit(storyExitFor(withOrigin('story', window.location.search, Date.now()))); } catch { /* Play */ } }, []);
   const ui = useSyncExternalStore(storyUi.subscribe, storyUi.getSnapshot, storyUi.getSnapshot);
   // look pass C2: read after mount (the feel panel lives in the browser), before the picker or the READY screen can show
   const [titleCard, setTitleCard] = useState(false);

@@ -7,7 +7,7 @@ at `49d337bb` and timed with `scripts/probes/seams/`. Part 2 is the plan. `world
 - **Every change of place is a new page.** The engine, the player and the sound are thrown away and built again behind a loading line. Only the city and
   Venice's park are already one world; so are the story's hub and its two worlds.
 - **Nothing you were doing comes along:** not speed, height, heading, board, plane, partner or camera. The city alone remembers where you stood.
-- **There are ways that lose you:** seven ends with no way back and four that bring you back to the wrong place. The simple ones are repaired first.
+- **There are ways that lose you:** seven ends with no way back and three that brought you back to the wrong place. Six of the ten are repaired.
 - **Room for it:** the city and the Coast together weigh 164 MB of textures by their phone rows (88 + 76); the ceiling is 256. One can load behind the other.
 
 ## 1. Today
@@ -35,20 +35,20 @@ switch-on in `49d337bb`; the search now asks a hundredth of the questions and fi
 |---|---|---|---|
 | City ↔ Venice's park | walk | where you walk | nothing: one world. The separate page `/play/venice` is the old, smaller one |
 | City or Venice → Coast | the boat at the pier's end | on the dock, always | place, speed, flight, board, camera |
-| Coast → City or Venice | boat, or the corner link | by the boat | the same. The link says "Venice" even when it goes to the city |
+| Coast → City or Venice | boat, or the corner link | by the boat | the same (into the city's Venice park, when you came from the city) |
 | City → Sanctuary | the Garden Gate in Stormside | the garden's gate | all; a guest is asked to sign in first |
 | Coast → Sanctuary | the sign by the Landing | the garden's gate | all |
 | Sanctuary → City | corner link | beside the gate | all |
-| Sanctuary → Coast | corner link | **the dock, not the sign** | all, and that you came from the city |
+| Sanctuary → Coast | corner link | beside the sign (repaired; it was the dock) | speed, camera |
 | City or Venice → story | two gates | a title card, then the last checkpoint | all |
 | Story → City or Venice | title card, pause or chapter end | beside the gate | all |
-| Story → Sanctuary → story | chapter end card | title card | all; **the story then forgets the city: its way out says Play** |
+| Story → Sanctuary → story | chapter end card | title card | all (the story's way out stays the city's: repaired) |
 | Hub ↔ Stonerise ↔ Stormside Courts (inside the story) | gates, a warp | the gate's landing | one world, no page. Stonerise has no gate home in free roam |
 | City → a sport | court, door, start line or place card | the sport's own start | all |
 | Sport → City or Venice | end screen, or leaving mid-game | beside the door | speed, board, camera |
 | Coast → a sport (surf, volleyball, golf, kart) | its ring | the sport's own start | all |
-| Sport → Coast | end screen only | outside the ring | **leaving mid-game goes to Play** |
-| City map → any game | the Modes tab | the sport's own start | **no way back is kept** |
+| Sport → Coast | end screen, or leaving mid-game (repaired; it went to Play) | outside the ring | speed, camera |
+| City map → any game | the Modes tab | the sport's own start | place in the game; you come back to where you stood (repaired) |
 | City → shops, coach, cards | service doors | the page | comes back beside the door |
 | Rooms in the city | step in, a short fade | the room, then its door | speed |
 | A party | "Start together" | the game | comes back to the host's court if it was named |
@@ -57,17 +57,17 @@ switch-on in `49d337bb`; the search now asks a hundredth of the questions and fi
 | Homes | lane/homes-cities, not landed | - | - |
 
 ### Ends with no way back
-1. A game opened from the city map's Modes tab. **Repair.**
-2. A Coast sport left mid-game: Play, not the Coast. **Repair.**
-3. Tiebreak tennis from the city: the redirect drops where you came from. **Repair.**
+1. A game opened from the city map's Modes tab. **Repaired.**
+2. A Coast sport left mid-game: Play, not the Coast. **Repaired.**
+3. Tiebreak tennis from the city: the redirect drops where you came from. **Repaired.**
 4. The Physics Arena from the city: its corner goes to Play only. Frozen, left alone; the browser's Back works.
 5. Game Night: its later stops forget the court (read from code, not run).
 6. The first partner picker in the story: no exit until you pick, except to the Sanctuary.
 7. Stonerise in free roam: no gate home; you fly, fall or reload.
 
 ### Ways that bring you back to the wrong place
-City → Coast → a sport or the Sanctuary → Coast → boat ends on the old Venice page instead of the city; the Sanctuary returns you to the dock instead of the sign; the
-story forgets the city after the Sanctuary; the Coast's link says the wrong name. **Repair, all four.**
+City → Coast → a sport or the Sanctuary → Coast → boat ends on the old Venice page instead of the city; the Sanctuary returned you to the dock instead of the sign; the
+story forgot the city after the Sanctuary. **All three repaired** (`lib/adventure/travel/origin.ts`).
 
 ### Places no open world leads to
 The Adventure's battle royale page, the camera games page (map list only), the old Venice page (from Play and the Coast), and The Lantern Gym in the story, whose gate answers with a line.
@@ -110,7 +110,7 @@ passage you walk through. Courts: the walk onto the floor. If a zone is late, th
 on a phone, the fallback is a cover that keeps moving by itself, and I will say so.
 
 **Steps, each on its own green commit**
-1. The repairs above, on, with tests (small, no switch needed).
+1. The repairs above, on, with tests. **Done.**
 2. `runMode` on a given engine, in three steps; the zone manager; City ↔ Coast by air and boat. Too large for one round together with the rest, so this is where the film starts.
 3. Light, haze and sound that meet half-way; one map with every place on it; one meaning for each button; your own height everywhere.
 4. The Sanctuary (island, ice path), with board and flight as far as the garden allows.

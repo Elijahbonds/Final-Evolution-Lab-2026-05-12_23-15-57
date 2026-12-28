@@ -59,6 +59,7 @@ import { COAST_QUESTS_ON, questById, readPlayed, readQuests, withPlayed, withQue
 import type { ZoneSpot } from '@/lib/adventure/coast/zoneLayout';
 import { signedOutVisitor } from '../core/visitor';
 import { closeCoastEvents, coastEventsFrame, mountCoastEvents } from '@/lib/adventure/coast/coastEventsView';   // quality pass 25 (coast.events, ships 0: registers nothing)
+import { coastGateSpawn } from '@/lib/sanctuary/coastGate';
 import { closeCoastGate, coastGateFrame, mountCoastGate } from '@/lib/sanctuary/coastGateView';   // lane/sanctuary-finish: the Sanctuary's gate sign   // the harness sets it from runMode's `guest` on every mount
 // improve pass phase 5 (coast.oceanBed): the sea bed and the shore, Venice's way (lib/adventure/coast/zoneSound.ts)
 import { SoundKit } from '../audio/SoundKit';
@@ -274,7 +275,8 @@ export const CoastZoneMode: ModeDefinition = {
     setZoneGrow(feel('coast.zoneGrow', COAST_ZONE_GROW) >= 0.5);
     const back = sportsOn && typeof window !== 'undefined' ? spotFromSearch(window.location.search) : null;
     const ride = new ZoneRide(Math.round(feel('coast.rideRule', COAST_RIDE_RULE)));
-    const world = buildCoastWorld({ town: townOn, spawn: back ? returnSpawnFor(back) : null, swim: ride.on ? () => ride.swimming : undefined });
+    const world = buildCoastWorld({ town: townOn, spawn: back ? returnSpawnFor(back) : typeof window !== 'undefined' ? coastGateSpawn(window.location.search, terrainY) : null,   // lane/travel: back from the Sanctuary, beside its sign
+      swim: ride.on ? () => ride.swimming : undefined });
     // the Adventure save (the log lives in it; the party's partner comes from it), read once; a guest's stays on the device
     const log = new LogKeeper({ now: () => Date.now(), policy: adventureSavePolicy({ signedIn: !signedOutVisitor() }) });
     // one partner (owner 2026-11-17): the save's own, or the Adventure's default creature on loan (never written back)

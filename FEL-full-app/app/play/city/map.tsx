@@ -12,6 +12,7 @@ import { MapPin, X } from 'lucide-react';
 import { hubPos } from '@/lib/adventure/venice/hubUi';
 import { CITY_DISTRICTS, CITY_NAME, CITY_RECT, CITY_STOPS, GATE_ARCHES, pieceRect, type CityDistrict } from '@/lib/adventure/city/cityLayout';
 import { cityUi } from '@/lib/adventure/city/cityUi';
+import { CITY_HERE, writeCityReturn } from '@/lib/adventure/city/cityReturn';   // lane/travel: a game from this list comes back to where you stood
 import { v1Spots } from '@/lib/adventure/venice/hubWorld';
 import { FAMILIES } from '@/lib/nav/families';
 import { MODE_INFO } from '@/lib/game-data';
@@ -99,7 +100,7 @@ export function CityMap({ onClose, district, tab0 = 'map', doors = DOORS_OFF }: 
               <p className="text-base font-bold text-fel-white-80">{f.family}</p>
               <div className="mt-1 grid grid-cols-2 gap-2">
                 {f.modes.map((m) => (
-                  <Link key={m.key} href={m.href} className="inline-flex min-h-[44px] items-center rounded-xl border border-fel-wire-20 bg-fel-wash-5 px-3 text-base font-bold">{m.name}</Link>
+                  <Link key={m.key} href={m.href} onClick={() => writeCityReturn(CITY_HERE, m.href, Date.now())} className="inline-flex min-h-[44px] items-center rounded-xl border border-fel-wire-20 bg-fel-wash-5 px-3 text-base font-bold">{m.name}</Link>
                 ))}
               </div>
             </section>
