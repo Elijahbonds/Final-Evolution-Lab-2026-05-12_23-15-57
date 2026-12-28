@@ -43,9 +43,18 @@ function stride(o: MoveClip, g: RunGear, mps: number): MoveClip {
   return g === 'idle' ? set(o, 'idle_stand', true, 0.2) : set(o, GEAR_CLIPS[g].clip, true, 0.15, gearRate(g, mps));
 }
 
+/** lane/travel: a cruise banked past this takes the bank's shape, and keeps it down to the second (rad): no flicker between the two. [TUNE] */
+export const BANK_POSE_IN = 0.42, BANK_POSE_OUT = 0.26;
+/** The flying body: the hover, the cruise, the bank into a turn. */
+function flyClip(o: MoveClip, t: MovementTelemetry): MoveClip {
+  if (t.flight.mode !== 'cruise') return set(o, 'freerun_fly_hover', true, 0.3);
+  const b = t.flight.bank, side = b > 0 ? 'freerun_fly_bank_right' : 'freerun_fly_bank_left';
+  return Math.abs(b) > (o.clip === side ? BANK_POSE_OUT : BANK_POSE_IN) ? set(o, side, true, 0.25) : set(o, 'freerun_fly_cruise', true, 0.25);
+}
+
 /** The clip a body should be playing now. Writes into `out`, and reads the clip already there (the gears' hold band). */
 export function movementClipFor(
-  a: Pick<AdventureActor, 'state' | 'stateSec'> & Partial<Pick<AdventureActor, 'vel'>>, t: MovementTelemetry, tSec: number, out: MoveClip = moveClip(),
+  a: Pick<AdventureActor, 'state' | 'stateSec'> & Partial<Pick<AdventureActor, 'vel'>>, t: MovementTelemetry, tSec: number, out: MoveClip = moveClip(), flyPoses = false,
 ): MoveClip {
   switch (a.state) {
     case 'ground': {
@@ -75,6 +84,7 @@ export function movementClipFor(
       return stride(out, g, t.speed);
     }
     case 'flight':
+      if (flyPoses) return flyClip(out, t);   // lane/travel (travel.poses)
       return set(out, 'freerun_air_hold', true, 0.2, t.flight.mode === 'cruise' ? 0.5 : 0.8);
     case 'riding':
       return set(out, 'prop_bike_rider', true, 0.2);

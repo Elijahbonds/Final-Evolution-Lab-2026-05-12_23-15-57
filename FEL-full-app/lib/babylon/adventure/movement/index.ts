@@ -46,6 +46,7 @@ import { wish, wishInto, type Wish } from './input';
 import { isFiniteVec } from './math';
 import { movementFeelFor, movementParams, type MovementParams } from './params';
 import { defaultMountSpec, dismount, glueRider, mount, mountReason } from './riding';
+import { SIDE_KEEP_M } from './solid';
 import { enterState, forcedState, settleState } from './state';
 import { stepWallRun, tryWallRun } from './wallrun';
 
@@ -502,6 +503,12 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
     // A mount's wings rest on the ground (FlightController: +6/s while not flying).
     if (b.mountStaminaMax > 0 && a.state !== 'flight') {
       b.mountStamina = Math.min(b.mountStaminaMax, b.mountStamina + fx.mountRegenPerSec * dt);
+    }
+    // lane/travel: in the open places nobody runs, jumps or steps out of a plane past the world's side (the city's north side was a fall for ever)
+    const bd = env.solidAir && a.kind === 'player' ? env.bounds : null;
+    if (bd) {
+      if (a.pos.x < bd.minX + SIDE_KEEP_M) { a.pos.x = bd.minX + SIDE_KEEP_M; if (a.vel.x < 0) a.vel.x = 0; } else if (a.pos.x > bd.maxX - SIDE_KEEP_M) { a.pos.x = bd.maxX - SIDE_KEEP_M; if (a.vel.x > 0) a.vel.x = 0; }
+      if (a.pos.z < bd.minZ + SIDE_KEEP_M) { a.pos.z = bd.minZ + SIDE_KEEP_M; if (a.vel.z < 0) a.vel.z = 0; } else if (a.pos.z > bd.maxZ - SIDE_KEEP_M) { a.pos.z = bd.maxZ - SIDE_KEEP_M; if (a.vel.z > 0) a.vel.z = 0; }
     }
     // The last line of defence: a non-finite position never leaves this system.
     if (!isFiniteVec(a.pos) || !isFiniteVec(a.vel)) {

@@ -22,6 +22,8 @@ export interface MovementViewOpts {
   poseNode?: TransformNode | null;
   actor: () => AdventureActor | null | undefined;
   telemetry: () => Readonly<MovementTelemetry> | null | undefined;
+  /** lane/travel (`travel.poses`): the flying body's own shapes. Absent = the air hold, as before. */
+  flyPoses?: boolean;
   /** Sim time, seconds (the host's clock). */
   clock: () => number;
 }
@@ -47,7 +49,7 @@ export function bindMovementView(o: MovementViewOpts): MovementView {
       const a = o.actor(), t = o.telemetry();
       if (!a || !t) return;
       phase.step(current, ratio, dtSec);
-      movementClipFor(a, t as MovementTelemetry, o.clock(), choice);
+      movementClipFor(a, t as MovementTelemetry, o.clock(), choice, o.flyPoses);
       // ── lane/fight-moves: a strike, guard, parry, hit, dodge or cast takes the whole body, or lays its top half over the running legs ──
       const f = fight?.step(a, t.speed, dtSec) ?? null;
       choice.speedRatio *= fight?.gait ?? 1;   // locked footwork: the legs may run backwards

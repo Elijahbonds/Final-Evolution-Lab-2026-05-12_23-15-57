@@ -35,8 +35,8 @@ import { bindAdventureKeys } from '../adventure/host/keys';   // lane/open-fire
 import { createInputMapper, loadBindings, lockKey, type InputMapper } from '../adventure/host/inputMap';
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
 import { placeBody } from '../adventure/world/view';
-import { Travel } from '@/lib/adventure/travel/travel';   // lane/travel (travel.flow, ships 0 = nothing mounted)
-import { travelFlowOn } from '@/lib/adventure/travel/travelTune';
+import { Travel } from '@/lib/adventure/travel/travel';   // lane/travel (travel.flow, 0 = nothing mounted)
+import { travelFlowOn, travelPosesOn } from '@/lib/adventure/travel/travelTune';
 import { loadRatedTuning, ratedLookScale } from '../hoops/ratedPlay';
 import { feel } from '@/lib/feel-panel/feel';
 import { devOrAgentHooks } from '@/lib/agentRunHooks';
@@ -342,7 +342,7 @@ export const CoastZoneMode: ModeDefinition = {
       // quality pass 9 (chars.heightOneSource, 0 = the old call exactly): the playing height replaces the Closet height, not times it
       if (shouldDrawPlayingHeight(k, r.why === 'rated') && !scene.isDisposed) applyDrawnHeight(me, k, applyProportions);
     }).catch(() => { /* today's height */ });
-    const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec });
+    const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec, flyPoses: travelPosesOn() });
 
     await breathe();
     const partner = pick.partner ? await mountPartnerBody(scene, host, pick.partner, COAST_MODE_ID) : null;

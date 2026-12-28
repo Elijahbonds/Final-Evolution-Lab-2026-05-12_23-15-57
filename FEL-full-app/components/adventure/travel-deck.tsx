@@ -1,6 +1,6 @@
 'use client';
 
-// lane/travel (travel.flow, ships 0): the touch deck's two extra verbs and the hint line for the ways of moving in the open world.
+// lane/travel (travel.flow, 0): the touch deck's two extra verbs and the hint line for the ways of moving in the open world.
 //   A  JUMP, never relabelled: a new label lets go of a held press (touch2k slotSig), and the jump held through the take-off is the climb.
 //      What the next press does is in the hint line. (A tag over the button was tried: on a phone it lies on its neighbours.)
 //   X  BOARD / OFF (D-pad down); while flying it readies the board for the landing

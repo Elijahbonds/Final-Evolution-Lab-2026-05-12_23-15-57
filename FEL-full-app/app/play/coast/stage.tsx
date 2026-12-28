@@ -13,7 +13,7 @@ import { runMode, InputBus, type ModePhase } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { showMovesOn } from '@/lib/babylon/adventure/host/showMovesOn';   // lane/open-fire (0 = jump and dash only, as before)
 import { TouchOverlay } from '@/lib/babylon/ui/TouchOverlay';
-import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, ships 0)
+import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, 0)
 import { noteDue, zoneUi } from '@/lib/adventure/coast/zoneUi';
 import { logCount } from '@/lib/adventure/coast/creatureLog';
 import { launchHref, writeReturn } from '@/lib/adventure/coast/spotReturn';

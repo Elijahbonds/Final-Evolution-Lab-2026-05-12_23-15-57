@@ -11,7 +11,7 @@ import type { AdventureActor, FlightSource, MoveInput } from '../contracts';
 import type { BodyState, StepEnv } from '../movement/body';
 import type { Wish } from '../movement/input';
 import { yawOf } from '../movement/math';
-import { holdOut } from '../movement/solid';
+import { easeToFace, holdOut } from '../movement/solid';
 import { ascendOf, boxFlight, flightReserve, payFlight } from './common';
 import { enterCruise } from './cruise';
 
@@ -22,7 +22,7 @@ import { enterCruise } from './cruise';
 export function stepFree(
   a: AdventureActor, b: BodyState, inp: MoveInput, w: Wish, env: StepEnv, dt: number, source: FlightSource, mult: number,
 ): boolean {
-  const F = env.flight, X = env.fx, fl = b.fl;
+  const F = env.flight, X = env.fx, fl = b.fl, hadX = a.vel.x, hadZ = a.vel.z;
   if (fl.glide && (env.freeFlight || flightReserve(a, b, source) >= X.glideResume)) fl.glide = false;
   const ascend = ascendOf(inp) && !fl.glide, descend = inp.descendHeld;
 
@@ -58,6 +58,7 @@ export function stepFree(
 
   if (!payFlight(a, b, source, F.drainPerSec.free * dt, env.freeFlight)) fl.glide = true;
 
+  easeToFace(a, env, dt, hadX, hadZ);   // lane/travel
   const px = a.pos.x, py = a.pos.y, pz = a.pos.z;
   a.pos.x += a.vel.x * dt; a.pos.y += a.vel.y * dt; a.pos.z += a.vel.z * dt;
   holdOut(a, px, py, pz, env);   // lane/travel: slide along a building (it used to put you on its roof)

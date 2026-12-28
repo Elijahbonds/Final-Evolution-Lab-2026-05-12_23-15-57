@@ -4537,16 +4537,21 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/adventure/city/cityTime.ts CITY_VEHICLES',
     hint: 'Take a bike at any stop rack: about twice the run on the streets and the seam street, a jog off them. The board rolls at the skate pace anywhere outside, slopes and ramps too. Among people and on the square the ride goes at a walk; inside a room and in Venice you step off. No kart, no car (the taxi stays fast travel).',
   },
-  // ── lane/travel (docs/TRAVEL-PLAN.md): one motion between the ways of moving. Ships 0 until the owner has seen the film. ──
+  // ── lane/travel (docs/TRAVEL-PLAN.md): one motion between the ways of moving. travel.flow and travel.plane on since 2026-12-28 (the owner saw the film); travel.whistle waits. ──
   {
-    id: 'travel.flow', label: 'Open world: run, board, ramp, jump, fly and land running in one motion (1) / as today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.flow', label: 'Open world: run, board, ramp, jump, fly and land running in one motion (1) / as today (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_FLOW',
     hint: 'The city and the coast. Press jump again in the air to fly, alone and at no cost; jump held climbs, L1 (Q) lets down, dash held cruises. In the city one button (D-pad down, 2, the touch deck X) brings out your board at the speed you have, puts it away, or readies it for a landing; kickers stand in the road near the bike racks. Speed is carried through every change. The story and the royale keep their own rules. 0 = today. Applies on the next load.',
   },
   {
-    id: 'travel.plane', label: 'Lanternside: a plane on the Skyfield strip you can fly and land (1) / none (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    id: 'travel.plane', label: 'Lanternside: a plane on the Skyfield strip you can fly and land (1) / none (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
     source: 'lib/adventure/travel/travelTune.ts TRAVEL_PLANE',
     hint: 'Needs the one motion switch above. Walk up and press the travel button, roll down the strip, hold jump to lift and climb, L1 lets down, dash is power. It lands where the ground is flat, clear and 36 m long, never on the sea or the hills. Step out while it rolls and you run on; in the air you fly on. It slides off buildings. 0 = no plane. Applies on the next load.',
+  },
+  {
+    id: 'travel.poses', label: 'Flying: the body has its own hover, cruise and bank (1) / the one falling pose (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',
+    source: 'lib/adventure/travel/travelTune.ts TRAVEL_POSES',
+    hint: 'The city and the coast. Hanging in the air: tall, one knee up, the arms low and open. At speed: an arrow, chin up, arms swept back. In a turn the inside arm reaches into it. Looks only: nothing about how you fly changes. 0 = the falling pose for all of it. Applies on the next load.',
   },
   {
     id: 'travel.whistle', label: 'Lanternside: whistle in the air and your partner flies with you or carries you (1) / no partner (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'City · life II',

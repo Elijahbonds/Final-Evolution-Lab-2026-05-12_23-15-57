@@ -1,5 +1,32 @@
 # Hand-off: lane/travel
 
+## 2026-12-28, night: a hover, a cruise and a bank of its own (`travel.poses`, off until the owner has seen the film), and walls you slow down for (on)
+**Poses.** Four clips from the authored clip tools: hover, cruise, bank left, bank right (the right one mirrored). Until now one falling pose, arms hanging, served for
+every way of flying. Film: `travel-film/poses.jpg`, top row today, bottom row new: hover, cruise, a turn to the right, a turn to the left. The camera is put near for the film; in play
+it is further off. The bank comes in at 0.42 rad and goes at 0.26. Hub, city and coast only; the story keeps its pose. For lane/anim-wiring: the clips are `freerun_fly_*` in
+`lib/babylon/anim/authored/flight.ts`, registered in `authored/index.ts` and `clipRegistry.ts`.
+**Walls.** `movement/solid.ts` `easeToFace`: part of `travel.flow`, so it came on with it. New numbers, flagged: braking 115 m/s², 145 for a wall seen late, planned at 70, stopping
+0.35 m short. Cost, measured on this computer and not on a phone: 0.14 ms a step over the city at full speed, 0.4 ms in the hub, before the last change, which adds no look-ups. The test
+is `flyCity.test.ts` (60 flights).
+**Question for the owner:** turn on `travel.poses` after the film? Recommended: yes.
+
+## 2026-12-28, evening: skating, flying and the plane are ON (`travel.flow` 1, `travel.plane` 1), as the owner approved
+The approval: docs/OWNER-DECISIONS.md, "Switch-ons, owner 2026-12-28". The switch is one commit of its own (constant, knob row, table, test). `travel.whistle`
+was not in it and stays 0.
+
+| Asked for | Measured |
+|---|---|
+| No jolt over 3 m/s in one frame | The filmed circuit: 1.5 (it was 18). A restless thumb on the real city, headless: every one of the 60 flights in the test is under 3. By hand, 1000 flights (about 17 hours of flying): two over, one of 3.1 (the turn has been eased since) and one hard stop of 13.7, where the last rule keeps the pilot out of a building |
+| The same, flying on your own | It was a dead stop at any wall (25.7 in one frame). Now you slow over the last metres and slide along. A restless thumb, 1200 flights of 40 s: one frame over, 3.1; never inside a building. Not counted: the frame you burst in a new direction, and a run that jumps with its nose on a wall (the run's own stop, as before) |
+| Landing and stepping out safe everywhere | In those flights about 980 landings and 980 step-outs: never inside a building, never on the sea or a hill, never outside the city |
+| The phone row in the worst place, plane and kickers in view | Commons, row 76 / 56: upright 74 / 52, sideways 76 / 55. **No room left there.** Sideways it read 78 before; the racks and the people on the street are not drawn while you fly the plane on a phone |
+| Under-13 and chapter rules | Untouched: no line of either changed. A test holds that the story and the royale never set `flow`, `solidAir` or the plane |
+
+**Also repaired, on:** in the open places nobody goes past the world's side any more. Past the city's north side was a fall for ever, on foot too.
+**A wing brushes past lamp posts and tree trunks** it did not manage to steer round: assumption, better than a dead stop.
+**Tests:** new `planeCity.test.ts`. Changed: `travel.test.ts`, the switches' own line. GitHub on `e37e5a2e` (before this): green.
+**Not checked:** a real phone.
+
 ## 2026-12-28, fourth piece: whistle for your partner (`travel.whistle`, off until the owner has seen the film), and the waves merged in
 **What a player notices with `travel.flow` and `travel.whistle` at 1.** Off the ground, the one button whistles. Your creature partner (the loaned one if you have
 none) flies in from behind and takes your pace beside you. Again: it is under you, in the air and down on the street, where it runs with you. Again: you are off
@@ -37,7 +64,7 @@ running. The sea and the hills are flown over, never landed on. On the coast: fl
 where the ground is flat, clear and 36 m long, and says "Too short to land here" or "No landing here" where it is not. Step out while it
 rolls and you run on; step out in the air and you fly on. It banks away from buildings and slides off what it still meets.
 
-**Film** (`docs/handoff/travel-film/`): `line-phone.jpg`, `line-desk.jpg`: top row today, bottom row new, the same presses at the same moments.
+**Film** (`docs/handoff/travel-film/`): `line-phone.jpg` (and the same on a computer until 2026-12-28, in the history): top row today, bottom row new, the same presses at the same moments.
 `plane-phone.jpg`, `plane-desk.jpg`: get in, lift, turn, land, run on. Made by `scripts/probes/travel/film.mjs` in the real city.
 
 | The filmed line | today | new |

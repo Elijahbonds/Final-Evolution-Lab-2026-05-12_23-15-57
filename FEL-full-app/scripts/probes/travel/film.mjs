@@ -1,6 +1,6 @@
 // lane/travel: one unbroken run in the real city, the same button presses with the knob off ("today") and on ("new"), frame by frame.
 //   node scripts/probes/hoops-gap/build.mjs <site> travel --dev      (ENTRY=../travel/entry.tsx; <site>/tw.css = npx tailwindcss -i app/globals.css)
-//   PORT=3990 node scripts/probes/travel/film.mjs <site> <outDir> <today|new> <phone|side|desk> [line|plane|wing]
+//   PORT=3990 node scripts/probes/travel/film.mjs <site> <outDir> <today|new> <phone|side|desk> [line|plane|wing|pose]
 // The page's clock is virtual (one drawn frame = 1/60 s) and stands still while a picture is taken. Writes <outDir>/<side>-<size>/NNN.jpg and
 // track.json: place, pace, height, state and ride at every drawn frame. Read-only: nothing here ships.
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const { chromium } = createRequire(path.join(HERE, '../../../package.json'))('playwright-core');
 const [site, outDir, side = 'new', size = 'phone', shot = 'line'] = process.argv.slice(2);
 const PORT = process.env.PORT ?? '3990', EVERY = Number(process.env.EVERY ?? 6), SECS = Number(process.env.SECS ?? 13);
-const FEEL = { ...(side === 'new' ? { 'travel.flow': 1, ...(shot === 'plane' ? { 'travel.plane': 1 } : {}), ...(shot === 'wing' ? { 'travel.whistle': 1 } : {}) } : {}), ...JSON.parse(process.env.FEEL ?? '{}') };
+const FEEL = { ...(side === 'new' ? { 'travel.flow': 1, ...(shot === 'pose' ? { 'travel.poses': 1 } : {}), ...(shot === 'plane' ? { 'travel.plane': 1 } : {}), ...(shot === 'wing' ? { 'travel.whistle': 1 } : {}) } : {}), ...JSON.parse(process.env.FEEL ?? '{}') };
 /** The plane's near end of the strip, walked up to from behind. */
 const FIELD = { id: 'travel.kicker.skyfield', x: 756, z: -224, yaw: Math.PI / 2, back: 9 };
 /** The Market's kicker: the street runs on 260 m past it. You arrive 30 m before it, facing it (the city's own saved position). */
@@ -59,16 +59,38 @@ const k = plan.k;
 if (shot !== 'plane' && (!k || k.x !== RUN.x || k.z !== RUN.z)) { console.error('the kicker moved: edit RUN', JSON.stringify(plan)); process.exit(2); }
 await step(60);   // the deferred scenery
 // turn the camera to the run, then the same presses either side
-await page.evaluate(([k, shot]) => {
+await page.evaluate(([k, shot, close]) => {
   const bus = window.__bus, C = window.__CITY__, scene = window.__FEL_DEV__.scene;
   const btn = (b, p) => bus.emit({ t: 'button', btn: b, pressed: p });
   const si = window.__FEL_DEV__.instrument(); const T = (window.__TRACK = []); let drawn = 0; scene.getEngine().onEndFrameObservable.add(() => { drawn = si?.drawCallsCounter?.current ?? 0; }); let f = 0, jumps = 0, at0 = 0, was = null, was0 = null, dash = false, down = false, landed = -1;
   bus.emit({ t: 'stick', side: 'L', x: 0, y: -1 });   // a real stick, held forward all the way
+  if (close) {   // the body from near: the camera is put there as the frame is drawn, the mode's own camera is untouched underneath
+    let aim = 0;
+    scene.onBeforeCameraRenderObservable.add((cam) => {
+      const s = C.state(), last = T[T.length - 1]; if (!last) return;
+      aim += Math.atan2(Math.sin(last.yaw - aim), Math.cos(last.yaw - aim)) * 0.5;
+      const a = aim + close, P = cam.position, e = { x: s.x + Math.sin(a) * 3.4, y: s.y + 1.5, z: s.z + Math.cos(a) * 3.4 };
+      P.set(e.x, e.y, e.z); const t = P.clone(); t.set(s.x, s.y + 0.9, s.z);
+      cam.setTarget(t); cam.getViewMatrix(true); scene.setTransformMatrix(cam.getViewMatrix(true), cam.getProjectionMatrix());
+    });
+  }
   window.__pilot = scene.onBeforeRenderObservable.add(() => {
     const s = C.state(), t = f++ / 60, along = (s.x - k.x) * k.dx + (s.z - k.z) * k.dz, ride = window.__rideUi.getSnapshot().ride, way = window.__travelUi.getSnapshot().way;
     const sp = was ? Math.hypot(s.x - was.x, s.z - was.z) * 60 : 0, vy = was ? (s.y - was.y) * 60 : 0; was = s;
     const yaw = was0 ? Math.atan2(s.x - was0.x, s.z - was0.z) : 0; if (!was0 || Math.hypot(s.x - was0.x, s.z - was0.z) > 0.01) was0 = s;
     T.push({ f, x: s.x, y: s.y, z: s.z, sp, vy, ride, way, along, draws: drawn, yaw, meshes: scene.getActiveMeshes().length });
+    if (shot === 'pose') {   // hover, cruise, a turn each way; CLOSE=<rad> films the body from near, that far round from its front
+      const look = (x) => bus.emit({ t: 'stick', side: 'L', x, y: x ? 0 : -1 });
+      if (jumps === 0 && t > 0.6) { jumps = 1; btn('A', true); at0 = t; }
+      const q = t - at0;
+      if (jumps === 1 && q > 0.25) { jumps = 2; btn('A', false); }
+      if (jumps === 2 && q > 0.35) { jumps = 3; btn('A', true); bus.emit({ t: 'stick', side: 'L', x: 0, y: 0 }); }
+      if (jumps === 3 && q > 3.2) { jumps = 4; btn('A', false); }
+      if (jumps === 4 && q > 5) { jumps = 5; look(0); btn('B', true); }
+      if (jumps === 5 && q > 7.5) { jumps = 6; look(0.9); }
+      if (jumps === 6 && q > 9) { jumps = 7; look(-0.9); }
+      return;
+    }
     if (shot === 'wing') {   // jump off the kicker, whistle in the air, on, a cruise, off, on again and down, run on
       const press = () => { for (const p of [true, false]) bus.emit({ t: 'dpad', dir: 'down', pressed: p }); };
       if (jumps === 0 && along > 2.2) { jumps = 1; at0 = t; btn('A', true); }
@@ -106,7 +128,7 @@ await page.evaluate(([k, shot]) => {
     if (dash && !down && t - at0 > 3.6) { down = true; btn('L1', true); }
     if (down && landed < 0 && s.y < 0.05) { landed = t; btn('L1', false); btn('B', false); }
   });
-}, [shot !== 'plane' ? k : { x: RUN.x, z: RUN.z, dx: 1, dz: 0 }, shot]);
+}, [shot !== 'plane' ? k : { x: RUN.x, z: RUN.z, dx: 1, dz: 0 }, shot, Number(process.env.CLOSE ?? 0)]);
 let n = 0;
 const base = await page.evaluate(() => window.__FEL_DEV__.scene.getEngine().getHardwareScalingLevel());
 const scale = (r) => page.evaluate((v) => window.__FEL_DEV__.scene.getEngine().setHardwareScalingLevel(v), base * r);
