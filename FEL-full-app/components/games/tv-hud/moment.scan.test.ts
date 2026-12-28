@@ -25,6 +25,8 @@ const offRule = (tag: string): boolean => /\s(?:tone|plate)=/.test(tag) || (/\sk
 const drawnByHand = (src: string): string[] => [...src.matchAll(/<(\w+)\b((?:[^>{]|\{(?:[^{}]|\{[^{}]*\})*\})*)>\{(?:hud\.banner|banner|readout\.banner|bannerText)\}<\/\1>/g)].map((m) => m[0]);
 /** …and whether that piece is coloured by the rule's reader. */
 const byRule = (tag: string): boolean => /hudMomentTone\(/.test(tag);
+/** …and whether it sits on a plate: a HudChip with its plate on, or the app's glass panel. */
+const onPlate = (tag: string): boolean => (/^<HudChip\b/.test(tag) && !/plate=\{false\}/.test(tag)) || /\bfel-panel\b/.test(tag);
 
 describe('the readers, against a control', () => {
   it('a HudBanner with its own tone, its plate off, or a made-up kind is found; one that leaves it to the rule is not', () => {
@@ -43,6 +45,10 @@ describe('the readers, against a control', () => {
     const good = drawnByHand('{b && <HudChip tone={hudMomentTone(hud.banner)} size="value">{hud.banner}</HudChip>}');
     expect(good).toHaveLength(1); expect(byRule(good[0])).toBe(true);
     expect(drawnByHand('<div data-bb="banner" className="x text-white">{banner}</div>')).toHaveLength(1);
+    expect(onPlate(good[0])).toBe(true);
+    expect(onPlate('<HudText as="div" size="value" tone={hudMomentTone(readout.banner)} className="mt-2">{readout.banner}</HudText>')).toBe(false);   // Big Air, until 2026-12-28
+    expect(onPlate('<HudChip plate={false} tone={hudMomentTone(b)}>{banner}</HudChip>')).toBe(false);
+    expect(onPlate('<span className="fel-heading fel-panel px-5" style={{ color: hudTextColor(hudMomentTone(banner)) }}>{banner}</span>')).toBe(true);
     expect(drawnByHand('<HudBanner flow text={hud.banner} />')).toHaveLength(0);
     expect(drawnByHand('<HudText size="label">{hud.note}</HudText>')).toHaveLength(0);
   });
@@ -56,7 +62,7 @@ const FILES = [...HOSTS, 'combat-hud-band.tsx'];
  *  (The three fighters hand their line to the band; the count is the band's.) */
 const SITES: Record<string, { banners: number; byReader?: number }> = {
   'aero-aces-babylon.tsx': { banners: 1 },
-  'air-session-babylon.tsx': { banners: 0, byReader: 1 },     // the trick's name, a line in the score column's plate
+  'air-session-babylon.tsx': { banners: 0, byReader: 1 },     // the trick's name, a chip in the score column
   'basketball-babylon.tsx': { banners: 2 },                   // one over the court on a wide screen, one in the phone's stack
   'board-babylon.tsx': { banners: 1 },
   'brainbrawl-babylon.tsx': { banners: 0, byReader: 2 },      // the show's own panel and face; the colour is the rule's
@@ -93,6 +99,7 @@ describe('no host draws moment text outside the rule', () => {
   it.each(FILES)('%s: the mode\'s line is never drawn by hand in a colour of the host\'s own', (f) => {
     const hand = drawnByHand(code(read(f)));
     expect(hand.filter((t) => !byRule(t))).toEqual([]);
+    expect(hand.filter((t) => !onPlate(t)), 'always on a plate').toEqual([]);
     expect(hand.length, 'the count of pieces coloured by the reader (a new one is listed in SITES)').toBe(SITES[f]?.byReader ?? 0);
   });
   it('a file that reads hud.banner draws it, or hands it to the band: none reads it for a piece this guard cannot see', () => {

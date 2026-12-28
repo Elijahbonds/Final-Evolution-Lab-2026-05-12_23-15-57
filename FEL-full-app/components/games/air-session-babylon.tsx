@@ -206,7 +206,7 @@ export function makeAirHost(modeKey: string, title: string) {
               )}
             </div>
             {readout.banner && (
-              <HudText as="div" size="value" tone={hudMomentTone(readout.banner)} className="mt-2">{readout.banner}</HudText>
+              <HudChip size="value" tone={hudMomentTone(readout.banner)} className="mt-2">{readout.banner}</HudChip>
             )}
             {typeof hud.note === 'string' && hud.note && (
               <HudText as="div" size="label" tone="heat" className="mt-1">{hud.note}</HudText>
