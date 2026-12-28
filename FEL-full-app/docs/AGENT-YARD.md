@@ -57,7 +57,7 @@ Twenty-seven bodies, in ranks, facing the path you walk in on from the town.
 | back | A body per live lane branch git found, newest first, up to eight | wedge |
 
 Each body's own colour is its own; it never means anything. **The state is the lamp, the badge and the stripe down the
-nameplate**, and the posture:
+nameplate**, the **mat it stands on**, and the posture:
 
 | State | Colour | How the body stands |
 |---|---|---|
@@ -66,6 +66,23 @@ nameplate**, and the posture:
 | `blocked` | red | arms folded, head down, **still** |
 | `idle` | slate | upright, breathing, nothing else |
 | `offline` | dark | slumped, and **frozen** — not a frame of motion |
+
+**The mat is what makes the overview readable.** From the raised view a lamp bulb is a speck and a plate is
+unreadable, so for a while there was no way to tell who was working without flying down to each desk — in the view
+the page opens on. Each station now stands on a patch of its own state's colour, which is what reads from a raised
+camera. It costs nothing: the mat is part of the desk's bake, so 27 mats are still 27 meshes.
+
+Its glow follows the state's own lamp level, so a station with nothing landed is **unlit** and sinks into the ground.
+At a flat glow the eighteen quiet stations came out *lighter* than the yard and pulled the eye straight to the agents
+with the least to say.
+
+**The plates say when, and what is in the way.** The top line carries the name and, in its right corner, how long
+since that agent last did anything here — `now`, `12m`, `3h`, `2d`, `5w`. Without it a station three weeks cold and
+one from five minutes ago read exactly alike. A blocked station names the files it is stuck on
+(`conflicts in 3 files: a.ts, b.ts, c.ts`), which `git merge-tree --name-only` has been printing all along: the first
+version read only its exit code, so the yard could say an agent was stuck but never where — the one thing you need in
+order to unstick it. Only the paths are read, never the `CONFLICT (…)` prose after them, and when Git will not say,
+the plate falls back to the old wording rather than naming a file it did not measure.
 
 ---
 
@@ -131,15 +148,24 @@ Measured on the dev page, desktop, 1680 × 960:
 |---|---|
 | Draws, whole scene | 96 |
 | Draws, the yard's share | 84 — 27 bodies, 27 desks, 27 plates, 3 grounds (floor, apron, path) |
-| Texture | 91 MB (the nameplates; the hub's own is 46 MB) |
+| Texture | 91 MB — the hub's own 63 MB, the yard's 27 nameplates 28 MB |
 
 A body is **one draw**: primitives built in code and baked by `bakeParts` into a single vertex-coloured mesh that
 still poses from its nodes, the same way `lib/babylon/adventure/world/foeBodies.ts` builds the story's foes. **No GLB,
 no texture file, no download, no CDN** — the Nexus zero-asset rule holds here. Every mesh is named under `__agent_`,
 so the rig never takes one as a shadow caster, inks it, or puts it in the glow layer.
 
-This is a desktop dev view and no phone ever loads it, so it is not held to the phone row. If it ever were, the
-nameplates are what to cut: they are 91 of the 91 MB.
+This is a desktop dev view and no phone ever loads it, so it is not held to the phone row.
+
+An earlier version of this page said the nameplates were "91 of the 91 MB". **They are not**, and the number was
+never measured — it was inferred. Grouping the scene's textures by who made them gives the hub's own 42 textures
+63 MB (over a third of it one 2048² `court_street_tex`) and the yard's 27 plates 28 MB. So the plates are under a
+third of the scene, and the biggest single texture is not the yard's to cut.
+
+The plates stay at 1024 × 256. A plate is 2.2 m wide, so at a comfortable reading distance of about three metres it
+covers roughly two-thirds of a 1920-wide canvas — about 1300 px. 1024 is already slightly under that and 512 would
+be visibly soft at exactly the distance the view is designed to be read from. Halving a number that is not binding,
+at the cost of the one thing the plates exist to do, would not be an improvement.
 
 ---
 
@@ -179,19 +205,38 @@ walk camera rather than one of the yard's.
 | `lib/agents/yardLayout.ts` | Where each body stands, and the yard's ground. Pure |
 | `lib/babylon/agents/agentShape.ts` | The body and the desk as primitives. Pure |
 | `lib/babylon/agents/agentPose.ts` | How a body stands, by state. Pure |
-| `lib/babylon/agents/agentBody.ts` | The body built and baked, one draw |
+| `lib/babylon/agents/agentBody.ts` | The body built and baked, one draw. Rebuilds its desk when the state moves |
+| `lib/babylon/agents/agentBody.test.ts` | Reads the baked vertices: the station shows the state it is actually in |
 | `lib/babylon/agents/AgentYard.ts` | The yard mounted: bodies, plates, ground, counts |
 | `app/owner/agent-yard/*` | The page. 404 to everyone but the owner |
 | `app/api/owner/agents/route.ts` | The survey, over HTTP. Behind the same gate |
 | `lib/agents/yardAccess.ts` | Who may see the yard. Fails closed on the flag and on the role |
 | `lib/babylon/agents/AgentYard.ts` → `refresh()` | A newer survey onto the bodies already standing, nothing rebuilt |
 | `scripts/agents-survey.mts` | The terminal readout |
+| `lib/testing/stubCanvas.ts` | The browser's canvas, stood in for under Node. Faithful enough to measure text |
 | `scripts/agent-yard-tests.ts` | The headless suite `ci-suite` finds |
-| `scripts/probes/agent-yard/shot.mts` | Screenshots, the cost, and the plate guard |
+| `scripts/probes/agent-yard/shot.mts` | Screenshots, the cost, and the plate, mat and live-refresh guards |
 
 ---
 
 ## Two things worth knowing
+
+**A baked colour cannot be re-tinted.** A station carries its state in *baked vertex colours* — the lamp bulb and
+the mat. The first version of the mat changed state the way the body does, by re-tinting the mesh's emissive, which
+left every mat showing the state the agent used to be in: the yard's clearest signal would have gone stale on exactly
+the agents that had just moved, and it would have looked completely fine. `bakeParts` is shared with the garden body
+and the story's foes and does not hand back which vertices belong to which part, and it is not this view's to change,
+so the desk is **rebuilt** on a state change instead — only for a body that actually moved, and only its desk.
+`lib/babylon/agents/agentBody.test.ts` reads the vertex buffers to prove the colour follows the state, and the probe
+re-reads them on the real page after standing the whole yard down: no mat anywhere may still be lit.
+
+**A stand-in is only worth what it faithfully reproduces.** Node has no `OffscreenCanvas`, which Babylon reaches for
+to draw a nameplate, so the unit tests install one (`lib/testing/stubCanvas.ts`). Its first version returned
+`undefined` from every method — including `measureText` — and the moment a plate started measuring its own text to
+lay the rest out, five tests failed inside the stub rather than on anything real. The tempting fix was a `?? 0` in
+the production code; the right one was a stub that measures. The fix for an unfaithful probe is a better probe, never
+a weaker assertion or a line of real code bent to satisfy it. The stub stands in for the browser and never for the
+code, and it rasterises nothing: whether a plate **reads** is still measured on real pixels by the probe.
 
 **The nameplate fault that cost the most time.** A `StandardMaterial`'s `emissiveColor` is **added** to its
 `emissiveTexture`, not multiplied by it. With a white one, every plate rendered as a blank white rectangle — no text,

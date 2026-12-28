@@ -134,8 +134,14 @@ export function agentShape(hue: number, badge: BadgeKind, stateHex: string): Age
   };
 }
 
-/** A station's furniture: the desk and the lamp post the body stands at. Built the same way, one bake. */
-export function deskShape(stateHex: string): AgentShape {
+/**
+ * A station's furniture: the desk, the lamp post the body stands at, and the mat it stands on. One bake.
+ *
+ * `lamp` is the state's own lamp level (agentState.STATE_LAMP), 0 for offline. Passing it rather than hard-coding a
+ * glow is what keeps a station that has landed nothing from SHOUTING: at a flat glow, 18 unlit mats came out lighter
+ * than the ground and pulled the eye to the agents with the least to say.
+ */
+export function deskShape(stateHex: string, lamp = 1): AgentShape {
   return {
     nodes: [
       { name: 'body', parent: 'pose', at: [0, 0, 0] },
@@ -146,9 +152,21 @@ export function deskShape(stateHex: string): AgentShape {
       { kind: 'cyl', node: 'body', c: [-0.66, 0.37, 0.46], s: [0.07, 0.74, 0.07], col: 'leg' },
       { kind: 'cyl', node: 'body', c: [0.66, 0.37, 0.46], s: [0.07, 0.74, 0.07], col: 'leg' },
       { kind: 'cyl', node: 'lamp', c: [0, 0.6, 0], s: [0.05, 1.2, 0.05], col: 'leg' },
-      { kind: 'sphere', node: 'lamp', c: [0, 1.26, 0], s: [0.16, 0.16, 0.16], col: 'state' },
+      { kind: 'sphere', node: 'lamp', c: [0, 1.26, 0], s: [0.22, 0.22, 0.22], col: 'state' },
+      // THE MAT. From the raised overview a lamp bulb is a speck and a nameplate is unreadable, so there was no way
+      // to see who was working without flying down to them — the default view, and the weakest. A horizontal patch
+      // is what reads from a raised camera, so each station stands on its own state-coloured ground. It is part of
+      // the desk's bake, so it costs no extra draw: 27 of these are still 27 meshes, not 54.
+      { kind: 'box', node: 'body', c: [0, 0.02, 0.2], s: [2.1, 0.04, 1.9], col: 'mat' },
     ],
-    palette: { top: { hex: '#6b5a48' }, leg: { hex: '#4a4039' }, state: { hex: stateHex, glow: 1 } },
+    palette: {
+      top: { hex: '#6b5a48' },
+      leg: { hex: '#4a4039' },
+      state: { hex: stateHex, glow: lamp },
+      // dimmer than the lamp: the mat is a large area, and at the lamp's own glow a yard of them washed out the
+      // ground. An unlit state (offline) leaves the mat unlit too, so it sinks into the yard instead of calling out.
+      mat: { hex: stateHex, glow: 0.34 * lamp },
+    },
   };
 }
 

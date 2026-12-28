@@ -133,11 +133,33 @@ export function parseAheadBehind(text: string): { ahead: number; behind: number 
 }
 
 /** Builds the facts for one agent from its newest row and its counts. */
+/**
+ * The conflicting paths out of `git merge-tree --write-tree --name-only`.
+ *
+ * Its output is the written tree's object id on the first line, then one conflicting path per line, then a blank
+ * line and whatever Git wants to tell you ("Auto-merging …", "CONFLICT (content): …"). Only the paths are taken: the
+ * informational tail is prose, and reading it as a filename is how a yard ends up pointing at a file that does not
+ * exist. If the first line is not an object id the output is not what we think it is, so nothing is dropped and
+ * nothing is claimed.
+ */
+export function mergeTreeNames(stdout: string): string[] {
+  const lines = stdout.split('\n').map((l) => l.replace(/\r$/, ''));
+  if (lines.length === 0) return [];
+  if (!/^[0-9a-f]{7,64}$/.test(lines[0].trim())) return [];
+  const out: string[] = [];
+  for (const line of lines.slice(1)) {
+    if (line.trim().length === 0) break;            // the blank line ends the paths and starts the prose
+    out.push(line);
+  }
+  return out;
+}
+
 export function factsOf(
   id: string,
   row: RefRow | undefined,
   counts: { ahead: number; behind: number } | null,
   conflicted: boolean,
+  conflictFiles: readonly string[] = [],
 ): AgentFacts {
   if (!row) return { id };
   return {
@@ -148,6 +170,7 @@ export function factsOf(
     ahead: counts?.ahead ?? 0,
     behind: counts?.behind ?? 0,
     conflicted,
+    conflictFiles: conflicted && conflictFiles.length > 0 ? conflictFiles : undefined,
   };
 }
 

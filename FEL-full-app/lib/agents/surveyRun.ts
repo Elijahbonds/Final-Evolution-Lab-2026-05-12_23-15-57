@@ -14,7 +14,7 @@ import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { FLEET } from './fleet';
-import { factsOf, liveLaneWorkers, newestByAgent, parseAheadBehind, parseRefs, branchName, type FleetSurvey, type RefRow } from './survey';
+import { factsOf, mergeTreeNames, liveLaneWorkers, newestByAgent, parseAheadBehind, parseRefs, branchName, type FleetSurvey, type RefRow } from './survey';
 
 const run = promisify(execFile);
 
@@ -57,14 +57,21 @@ export async function takeSurvey(o: SurveyOpts = {}): Promise<FleetSurvey> {
   };
 
   /** True when `branch` cannot merge the lane cleanly. `merge-tree --write-tree` touches no ref and no file. */
-  const conflicts = async (branch: string): Promise<boolean> => {
+  // frozen: it is handed back by reference on every clean branch, and one caller mutating it would
+  // quietly give a conflict to every agent that does not have one
+  const CLEAN = Object.freeze({ conflicted: false, files: Object.freeze([]) as readonly string[] });
+  const conflicts = async (branch: string): Promise<{ conflicted: boolean; files: readonly string[] }> => {
     try {
       await git(['merge-tree', '--write-tree', '--name-only', branch, against]);
-      return false;                                  // exit 0: merges clean
+      return CLEAN;                                  // exit 0: merges clean
     } catch (e) {
-      if ((e as { code?: number }).code === 1) return true;   // exit 1: conflicts — an answer, not a failure
+      // exit 1: conflicts — an answer, not a failure. Its stdout names the paths, which is the whole point of
+      // asking: an agent that is stuck is only actionable once you know what it is stuck on.
+      if ((e as { code?: number }).code === 1) {
+        return { conflicted: true, files: mergeTreeNames((e as { stdout?: string }).stdout ?? '') };
+      }
       notes.push(`merge-tree ${branch}: ${(e as Error).message.split('\n')[0]}`);
-      return false;                                  // unknown: never report a blocker we did not measure
+      return CLEAN;                                  // unknown: never report a blocker we did not measure
     }
   };
 
@@ -72,7 +79,8 @@ export async function takeSurvey(o: SurveyOpts = {}): Promise<FleetSurvey> {
     if (!row) return factsOf(id, undefined, null, false);
     const c = await counts(row.ref);
     const needsCheck = (c?.ahead ?? 0) > 0 && (c?.behind ?? 0) > 0;
-    return factsOf(id, row, c, needsCheck ? await conflicts(row.ref) : false);
+    const k = needsCheck ? await conflicts(row.ref) : CLEAN;
+    return factsOf(id, row, c, k.conflicted, k.files);
   };
 
   const newest = newestByAgent(rows);
