@@ -9340,3 +9340,29 @@ the same two court knobs as every other court (`court.ownLight`, `court.ownSound
 | `court.setPeople` | **1** | How many people stand round the three courts, as a multiple of the table: the gym 11 (5 on a phone), the car park 26 (10), the night court 44 (14). 0 = nobody. They are the crowd bodies already loaded, one draw a body. Read when a game loads. |
 | `court.phoneLights` | **1** | 1: about half the night court's crowd hold a lit phone up (one draw). Torches, not flashes: each drifts between 78% and 100% over 3.2 to 6.4 s and never goes out; with reduced motion they do not change. 0: none. |
 | `court.lotPartnerSkin` | **0** | The car-park vehicle: 0 = the original design. 1 = a named partner's skin, ONLY if the slot `LOT_PARTNER_SKIN` is filled (a name and three colours, no logo art). The slot ships empty, so 1 changes nothing today. The owner fills it and turns this on once the partner's written consent is on file (`docs/OWNER-DECISIONS.md`). |
+### phone-cloth: whole shirts, and picked courts inside the phone's draw row (lane/phone-cloth, 2026-12-28)
+
+| knob | ships | what it does |
+|---|---|---|
+| `perf.courtPhoneSet` (group "Perf · play phone") | **1 (speed only, the picture is the same)** | Phones only. The trees of Blossom Park and the Canopy Court and the bulbs, wires, posts and towers of the Night Rooftop are drawn by a few merged meshes, a draw a colour, instead of a draw a ball of blossom. A tree the camera fades puts back its own quarter of the ground while it fades. 0 = as before |
+| `art.clothWhole` (group "Art · players") | see the row in `knobs.ts` | At 1 a shirt and shorts are no longer pulled toward the camera. That pull grew as the player got smaller on the screen: in a phone's 1v1 it was centimetres, so the shorts showed through the shirt, a sleeve through itself and the shirt through a braid. No draw is added. Read when a body is dressed |
+
+1v1 on the phone tier, the worst frame of 3 s of play, against its row of 126 draws, sideways / upright:
+
+| court | before | with `perf.courtPhoneSet` 1 |
+|---|---|---|
+| Venice Beach | 99 / 93 | the same |
+| Blossom Park | 179 / 126 | 96 / 91 |
+| Canopy Court | 182 / 142 | 100 / 100 |
+| Orbit | 66 / 66 | the same |
+| Night Rooftop, night on | about 137 / 111 | 94 / 90 |
+
+3-Point on Blossom Park sideways, one frozen frame: 277 to 217 (row 264). `lib/babylon/nexus/courtPhoneSet.test.ts` counts every court a player can pick against
+the row, all its trees and lights in view; a new court fails there until it has been counted.
+
+```
+ENTRY=../grade-rig/sweep-entry.mjs node scripts/probes/hoops-gap/build.mjs <site> cloth --dev; node scripts/probes/hoops-gap/serve.mjs <site> 3995
+PAGE=http://127.0.0.1:3995/cloth.html OUT=<dir> MODES=onevone LOCATIONS=blossom PICS=3 npx tsx scripts/probes/phone-cloth/cloth.mts     # the set on and off, one frame
+... MODES=onevone,threevthree,skateboard                                                                                             # the shirts, every variant
+... PICS=4 CLOSE=1.1                                                                                                                 # the shirts from 1.1 m, six sides
+```
