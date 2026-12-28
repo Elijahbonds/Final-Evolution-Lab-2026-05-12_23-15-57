@@ -24,6 +24,7 @@ import {
 import { TRAINING_POINTS_MAX, sanitizeSchool } from '../stats/derive';
 import { adventureLevelFor, clampAdventureXp } from '../stats/level';
 import { ADVENTURE_SPECIES_TABLE } from '../partner/species';
+import { sanitizeOwnedSkills } from '../skills/progress';
 
 // ── Caps [TUNE] ──────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -162,6 +163,8 @@ export function sanitizeAdventureSave(doc: Obj, now: number): AdventureSave {
       school: sanitizeSchool(p.school),
       spells: { known, equipped },
       training: trainingRecord(p.training),
+      // quality pass 16: the owned skill nodes, kept only when there are some (a save without the field stays without it)
+      ...(sanitizeOwnedSkills(p.skills).length ? { skills: sanitizeOwnedSkills(p.skills) } : {}),
     },
     partner: sanitizePartnerDef(doc.partner),
     story: {

@@ -55,6 +55,9 @@ export const ENV_MESH_RE = /^(sky_envs_|grass_envs|fel_decal_envs_)/;
 
 // ── the shader plugins ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** ShaderLanguage.WGSL (1). quality pass 27: both plugins below hand Babylon GLSL; on a WGSL (WebGPU) material they hand it nothing. */
+const WGSL = 1;
+
 /** The grass: far tufts thinned by distance (each by its own hash), the blades swayed by their height above the tuft's root. */
 class GrassPlugin extends MaterialPluginBase {
   eye = new Vector3(); t = 0; full = 26; gone = 60; sway = 0.12;
@@ -68,8 +71,8 @@ class GrassPlugin extends MaterialPluginBase {
     ubo.updateFloat3('envsEye', this.eye.x, this.eye.y, this.eye.z); ubo.updateFloat('envsT', this.t);
     ubo.updateFloat2('envsLod', this.full, this.gone); ubo.updateFloat('envsSway', this.sway);
   }
-  getCustomCode(shaderType: string): Record<string, string> | null {
-    if (shaderType !== 'vertex') return null;
+  getCustomCode(shaderType: string, shaderLanguage?: number): Record<string, string> | null {
+    if (shaderType !== 'vertex' || shaderLanguage === WGSL) return null;   // quality pass 27: GLSL only; a WGSL material gets no code (still grass, no sway or thinning)
     return {
       CUSTOM_VERTEX_UPDATE_WORLDPOS: `{
         vec3 envsO = finalWorld[3].xyz;
@@ -95,8 +98,8 @@ class HazePlugin extends MaterialPluginBase {
   isCompatible(): boolean { return true; }
   getUniforms() { return { ubo: [{ name: 'envsHaze', size: 3, type: 'vec3' }] }; }
   bindForSubMesh(ubo: UniformBuffer): void { ubo.updateFloat3('envsHaze', this.haze.r, this.haze.g, this.haze.b); }
-  getCustomCode(shaderType: string): Record<string, string> | null {
-    if (shaderType !== 'fragment') return null;
+  getCustomCode(shaderType: string, shaderLanguage?: number): Record<string, string> | null {
+    if (shaderType !== 'fragment' || shaderLanguage === WGSL) return null;   // quality pass 27: GLSL only; a WGSL material gets no code (the ring without the haze)
     return { CUSTOM_FRAGMENT_BEFORE_FOG: '#ifdef VERTEXCOLOR\n color.rgb = mix(color.rgb, envsHaze, clamp(vColor.a, 0.0, 1.0));\n#endif' };
   }
 }

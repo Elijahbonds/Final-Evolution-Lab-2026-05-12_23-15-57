@@ -121,6 +121,33 @@ export class FightState {
   thrownPower = 0;
   readonly thrownHit = new Set<ActorId>();
   readonly thrownPrev: Vec3 = { x: 0, y: 0, z: 0 };
+
+  // ── quality pass 17 (advWin.*, combat/winConditions.ts). With the switches off nothing writes these, so they keep these values. ──
+  /** The posture meter, 0..postureMax(): it FILLS, and breaks when full. */
+  posture = 0;
+  postureIdleSec = 99;
+  /** Seconds left of the open window after a break, and of the break immunity that outlasts it. */
+  postureOpenSec = 0;
+  postureSafeSec = 0;
+  postureBreaks = 0;
+  /** A foe's aura: while it is above zero its health does not move. 0 / 0 = it has none. */
+  shield = 0;
+  shieldMax = 0;
+  /** A foe the win-condition data names (combat/rings.ts WIN_FOES): it has a posture meter and can be finished. Fighters who are not foes always have one. */
+  winFoe = false;
+  /** A boss's later phase thresholds (hp fractions, falling): a posture finish drops it to the next one, not to zero. */
+  finishSteps: readonly number[] | null = null;
+  /** Seconds since a knockback pushed this body (counted down), who pushed, and how many pushes it has taken. */
+  pushedSec = 0;
+  pushedBy: ActorId | null = null;
+  pushes = 0;
+  /** The ring this body is fighting in, the teeter at its edge (seconds left, and the push count when it began), and its edge protection. */
+  ringId: string | null = null;
+  teeterSec = 0;
+  teeterPushes = 0;
+  ringSafeSec = 0;
+  /** The air-link cap of the launch in progress (0 = the usual AIR.maxLinks). */
+  airCap = 0;
 }
 
 const states = new WeakMap<AdventureActor, FightState>();

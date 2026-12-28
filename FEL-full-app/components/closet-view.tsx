@@ -51,6 +51,8 @@ import type { OutfitLook } from '@/lib/outfits/wear';
 import { BUILDER_KEPT_TABS, BUILDER_TABS, builderStudioTab, builderTabsOn, type BuilderTabId } from '@/lib/ui/closetBuilderTabs';
 import { subscribeFeel } from '@/lib/feel-panel/feel';
 import { BuilderTabBar, BuilderPanel } from '@/components/closet/builder-tabs';
+import { TabTools } from '@/components/closet/tab-tools';   // quality pass 9 (chars.builderTabs, ships 0)
+import { SKETCH_ONLY_HEADING, SKETCH_ONLY_NOTE, builderTabsOn as toolRowOn, guideFor, resetTab, tabIsAtStart } from '@/lib/creator/look/studio/tabGuide';
 import type { VoiceChoice } from '@/lib/creator/look/doc';
 import { STUDIO_SHOTS, type StudioFocus, type StudioTab } from '@/lib/creator/look/studio/framing';
 import { cycle, isFieldTarget, keyAction, type StudioAction } from '@/lib/creator/look/studio/input';
@@ -242,6 +244,9 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
     sync();
     return subscribeFeel(sync);
   }, []);
+  // quality pass 9 (chars.builderTabs, ships 0): one tool row on every tab. Read after mount, so the first paint is the Studio as before.
+  const [tabsOn, setTabsOn] = useState(false);
+  useEffect(() => { setTabsOn(toolRowOn()); }, []);
   const [openPaste, setOpenPaste] = useState(0);
   const [tapped, setTapped] = useState<{ region: PaintRegion; finest: PaintRegion; xy: { x: number; y: number } | null } | null>(null);
   const [walk, setWalk] = useState<WalkState>(WALK_DONE);
@@ -678,6 +683,12 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, slot.id, loading]);
   const walkStep = walkCurrent(walk);
+  // quality pass 9 (chars.builderTabs): the open tab's chip is brought into view (on a phone the chips are one sideways row)
+  const toolLabel = bar && tab === 'paint' ? 'Tattoos' : bar && tab === 'shape' ? 'Body' : guideFor(tab).label;   // the chip's own words
+  useEffect(() => {
+    if (!tabsOn) return;
+    [...(document.querySelector('aside[aria-label="Editor"] > .sticky')?.children ?? [])].find((c) => c.textContent === toolLabel)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [tabsOn, toolLabel]);
   useEffect(() => { const t = walkStep ? WALK_COPY[walkStep].tab : null; if (t) setTab(t); if (t && builderOn) setBuilderTab(null); }, [walkStep]);
   /** What Before shows: the selected character as it was opened or last saved. */
   const beforeLook: PreviewLook | null = useMemo(() => {
@@ -761,6 +772,16 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   }
 
   const dirty = !!savedSig && sigNow !== savedSig;
+  // quality pass 9 (chars.builderTabs): "Reset this tab" is one undo step on the character; the card skin is kept beside the characters
+  const resetThisTab = () => {
+    if (tab === 'skins') { setSkinCardId(null); return; }
+    setSlot((s) => resetTab(tab, s));
+  };
+  // …and the face groups with no 3D shape behind any option yet sit under one heading, at the foot of the tab
+  const sketchEye = tabsOn && soonField('eyeShape', EYE_SHAPES, finished), sketchMouth = tabsOn && soonField('mouth', MOUTHS, finished), sketchNose = tabsOn && soonField('nose', NOSES, finished);
+  const gEyeShape = <Group title="Eye Shape" soon={soonField('eyeShape', EYE_SHAPES, finished)}><div className="flex flex-wrap gap-2">{EYE_SHAPES.map((s) => <Chip key={s} label={s} active={face.eyeShape === s} onClick={() => setF('eyeShape', s)} />)}</div></Group>;
+  const gMouth = <Group title="Mouth" soon={soonField('mouth', MOUTHS, finished)}><div className="flex flex-wrap gap-2">{MOUTHS.map((s) => <Chip key={s} label={s} active={face.mouth === s} onClick={() => setF('mouth', s)} />)}</div></Group>;
+  const gNose = <Group title="Nose" soon={soonField('nose', NOSES, finished)}><div className="flex flex-wrap gap-2">{NOSES.map((s) => <Chip key={s} label={s} active={face.nose === s} onClick={() => setF('nose', s)} />)}</div></Group>;
   const stageH = fullBleed ? 'h-[100dvh]' : 'h-[calc(100dvh-3.5rem)] max-md:h-[calc(100dvh-3.5rem-4.5rem)]';
   const hudBtn = 'pointer-events-auto flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-fel-wire-10 bg-black/55 px-2.5 py-1.5 max-md:px-2 max-md:py-1 font-display text-[12px] font-semibold uppercase tracking-wider text-white/80 backdrop-blur transition hover:border-cyan-400/50';
   const rail = toolRail(sideways);   // VISUAL-PASS-3: a phone on its side keeps the stage's buttons off the athlete (components/closet/sideways.ts)
@@ -783,10 +804,13 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
         </>
       ) : null}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-fel-wire-10 bg-white/[0.02] p-3">
+        {/* the tab row above has its own undo and redo (TabTools); a panel of the ten-tab builder has only these */}
+        {(!tabsOn || (builderOn && builderTab !== null)) && (<>
         <button type="button" onClick={() => setHist(undo)} disabled={!canUndo(hist)} aria-label="Undo" title="Undo (Ctrl+Z)"
           className="flex items-center gap-1 rounded-lg bg-fel-wash-5 px-2.5 py-1.5 text-xs text-fel-white-80 transition hover:bg-fel-wash-10 disabled:opacity-30"><Undo2 className="h-3.5 w-3.5" /> Undo</button>
         <button type="button" onClick={() => setHist(redo)} disabled={!canRedo(hist)} aria-label="Redo" title="Redo (Shift+Ctrl+Z)"
           className="flex items-center gap-1 rounded-lg bg-fel-wash-5 px-2.5 py-1.5 text-xs text-fel-white-80 transition hover:bg-fel-wash-10 disabled:opacity-30"><Redo2 className="h-3.5 w-3.5" /> Redo</button>
+        </>)}
         <button type="button" onClick={roll} disabled={locks.length === RANDOM_SECTIONS.length}
           className="flex min-h-11 items-center gap-1 rounded-lg bg-cyan-400/15 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-400/25 disabled:opacity-30"><Shuffle className="h-3.5 w-3.5" /> Randomise</button>
         <div className="flex flex-wrap gap-1.5">
@@ -975,6 +999,12 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
           )}
 
           {builderOn && (builderTab === 'body' || builderTab === 'features') && <div className="mb-5 space-y-5">{faceTools}</div>}
+          {/* the ten-tab builder's own panels keep their own tools: a reset of the whole Face tab does not belong on its Eyebrow panel */}
+          {tabsOn && (!builderOn || builderTab === null) && (
+            <TabTools tab={tab} label={toolLabel} canUndo={canUndo(hist)} canRedo={canRedo(hist)} onUndo={() => act('undo')} onRedo={() => act('redo')}
+              atStart={tabIsAtStart(tab, slot, { skinCardId })} onReset={resetThisTab} />
+          )}
+
           {builderOn && builderTab && (
             <BuilderPanel tab={builderTab} face={face} doc={doc} sliders={faceSliders}
               sketch={<div className="rounded-xl border border-fel-line bg-fel-surface py-3"><FacePreview face={face} accent={accent} /></div>}
@@ -1007,6 +1037,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               <BodyControls body={slot.body} frame={slot.frame ?? null} scanOwned={scanOwned} numbersSaved={consent.saveLookNumbers && adult}
                 onBody={(b) => setSlot((s) => ({ ...s, body: b }))}
                 onFrame={(f: SlotFrame | null, g?: string) => setSlot((s) => { const n = { ...s }; if (f) n.frame = f; else delete n.frame; return n; }, g)}
+                {...(tabsOn ? { plainWords: true } : {})}
                 {...(studioEdit ? { studioEdit: true } : {})} />
               {faceScan ? (
                 <div>
@@ -1035,13 +1066,14 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
                 <BodyControls body={slot.body} frame={slot.frame ?? null} scanOwned={scanOwned} numbersSaved={consent.saveLookNumbers && adult}
                   onBody={(b) => setSlot((s) => ({ ...s, body: b }))}
                   onFrame={(f: SlotFrame | null, g?: string) => setSlot((s) => { const n = { ...s }; if (f) n.frame = f; else delete n.frame; return n; }, g)}
+                  {...(tabsOn ? { plainWords: true } : {})}
                   {...(studioEdit ? { studioEdit: true } : {})} />
               </Group>
               {/* CREATOR-PLAN phase 4a (tool #5): any colour for skin, hair and eyes */}
               <Group title="Skin Tone"><ColourRow label="Skin tone" swatches={SKIN_TONES} value={face.skinTone} group="colour:skin" onPick={(h, g) => setFace((p) => ({ ...p, skinTone: h }), g)} /></Group>
               <Group title="Face Shape"><div className="flex flex-wrap gap-2">{FACE_SHAPES.map((s) => <Chip key={s} label={s} active={face.faceShape === s} onClick={() => setF('faceShape', s)} />)}</div></Group>
               <Group title="Hair"><button type="button" onClick={() => setTab('hair')} className="min-h-[44px] w-full rounded-xl border border-fel-wire-10 bg-white/[0.03] px-3 py-2 text-left text-xs text-fel-white-75 hover:bg-white/[0.06]">{hairWorn} · styles, colours, accessories and beards are on the Hair tab →</button></Group>
-              <Group title="Eye Shape" soon={soonField('eyeShape', EYE_SHAPES, finished)}><div className="flex flex-wrap gap-2">{EYE_SHAPES.map((s) => <Chip key={s} label={s} active={face.eyeShape === s} onClick={() => setF('eyeShape', s)} />)}</div></Group>
+              {!sketchEye && gEyeShape}
               <Group title="Eye Color"><ColourRow label="Eye colour" swatches={EYE_COLORS} value={face.eyeColor} group="colour:eye" onPick={(h, g) => setFace((p) => ({ ...p, eyeColor: h }), g)} /></Group>
               {/* CREATOR-PLAN phase 4a (tool #3): the procedural eyes */}
               <Group title="Eyes"><EyeControls eyes={doc?.eyes} onChange={setEyes} /></Group>
@@ -1051,8 +1083,14 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
                 <div className="flex flex-wrap gap-2">{BROWS.map((s) => <Chip key={s} label={faceOptionRenders('brows', s, finished) ? s : `${s} · soon`} active={face.brows === s} onClick={() => setF('brows', s)} />)}</div>
                 {!finished && faceFieldRenders('brows', BROWS) && <p className="mt-1.5 text-[12px] text-fel-white-50">Options marked “soon” show in the sketch only until their 3D shapes land.</p>}
               </Group>
-              <Group title="Mouth" soon={soonField('mouth', MOUTHS, finished)}><div className="flex flex-wrap gap-2">{MOUTHS.map((s) => <Chip key={s} label={s} active={face.mouth === s} onClick={() => setF('mouth', s)} />)}</div></Group>
-              <Group title="Nose" soon={soonField('nose', NOSES, finished)}><div className="flex flex-wrap gap-2">{NOSES.map((s) => <Chip key={s} label={s} active={face.nose === s} onClick={() => setF('nose', s)} />)}</div></Group>
+              {!sketchMouth && gMouth}
+              {!sketchNose && gNose}
+              {(sketchEye || sketchMouth || sketchNose) && (
+                <section className="space-y-5 rounded-xl border border-fel-wire-10 p-3" aria-label={SKETCH_ONLY_HEADING}>
+                  <div><h3 className="text-sm font-semibold text-fel-white-80">{SKETCH_ONLY_HEADING}</h3><p className="mt-1 text-[12px] text-fel-white-50">{SKETCH_ONLY_NOTE}</p></div>
+                  {sketchEye && gEyeShape}{sketchMouth && gMouth}{sketchNose && gNose}
+                </section>
+              )}
               <Group title="Fine-tune">
                 <p className="mb-2 text-[12px] text-fel-white-50">Sculpt on top of the shape preset. These are the same morphs the game renders.</p>
                 <div className="space-y-2">
@@ -1076,7 +1114,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
               <ShapeTab shape={doc?.shape ?? emptyCreatorDoc().shape} presentation={slot.presentation?.scale ?? null}
                 onShape={setShape} onPresentation={setPresentation} locks={shapeLocks} onLocks={setShapeLocks} onRoll={rollShape}
                 canUndo={canUndo(hist)} canRedo={canRedo(hist)} onUndo={() => setHist(undo)} onRedo={() => setHist(redo)}
-                numbersSaved={consent.saveLookNumbers && adult} {...(studioEdit ? { studioEdit: true } : {})} />
+                numbersSaved={consent.saveLookNumbers && adult} {...(tabsOn ? { toolRowAbove: true } : {})} {...(studioEdit ? { studioEdit: true } : {})} />
             </motion.div>
           )}
 
@@ -1084,7 +1122,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <PartsTab parts={doc?.parts ?? []} onChange={setParts} accent={previewPalette.accent}
                 canUndo={canUndo(hist)} canRedo={canRedo(hist)} onUndo={() => setHist(undo)} onRedo={() => setHist(redo)}
-                selectedId={partSel} onSelect={(id) => { setPartSel(id); setTapped(null); }} />
+                selectedId={partSel} onSelect={(id) => { setPartSel(id); setTapped(null); }} {...(tabsOn ? { toolRowAbove: true } : {})} />
             </motion.div>
           )}
 
@@ -1092,7 +1130,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <PaintTab layers={doc?.paint ?? []} suit={doc?.flags.suit ?? false} onChange={setPaint} onSuit={setSuit} accent={previewPalette.accent} marks={doc?.marks ?? []} onMarks={setPaintMarks}
                 canUndo={canUndo(hist)} canRedo={canRedo(hist)} onUndo={() => setHist(undo)} onRedo={() => setHist(redo)}
-                selectedId={layerSel} onSelect={(id) => { setLayerSel(id); setTapped(null); }} bar={bar} />
+                selectedId={layerSel} onSelect={(id) => { setLayerSel(id); setTapped(null); }} bar={bar} {...(tabsOn ? { toolRowAbove: true } : {})} />
             </motion.div>
           )}
 
@@ -1113,7 +1151,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
                 canUndo={canUndo(hist)} canRedo={canRedo(hist)} onUndo={() => setHist(undo)} onRedo={() => setHist(redo)}
                 selectedId={clothSel} onSelect={setClothSel}
                 storeItems={{ tops: equipped.tops ? labelOf(equipped.tops) : null, shorts: equipped.shorts ? labelOf(equipped.shorts) : null, shoes: equipped.shoes ? labelOf(equipped.shoes) : null }}
-                onStore={() => { if (builderOn) setBuilderTab(null); setTab('wear'); }} />
+                onStore={() => { if (builderOn) setBuilderTab(null); setTab('wear'); }} {...(tabsOn ? { toolRowAbove: true } : {})} />
             </motion.div>
           )}
 

@@ -84,6 +84,8 @@ import { DailyCardLines, EnterRoomButton } from './houseCard';   // lane/city-fi
 import { cityHouseRoomsOn, houseRoomOf } from '@/lib/adventure/city/cityHouseRooms';   // lane/city-finish
 // lane/city-c10 (phase 10, Together; city.presence ships 0 = none of it): friends' chips, the bench, Watch, the portals' rooms
 import { TogetherChips, TogetherDoorLines, TogetherPortalLines, togetherBenchStart, useTogetherOn } from './together';
+import { PeopleLine } from './peopleLine';   // quality pass 13 (city.peopleGreetLines, ships 0: draws nothing)
+import { EventPrompt, HypePoster } from './eventPrompt';   // quality pass 15 (city.worldEvents, rep.hype; both ship 0: draw nothing)
 import { litPortals } from '@/lib/adventure/city/cityLifeLinks';
 
 const MODE_KEY = 'city';
@@ -375,6 +377,8 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
       )}
       <RoomFadeLayer dark={fade.dark} />{/* lane/city-c4a */}
       <TogetherChips on={together && phase === 'playing' && !mapOpen} />{/* lane/city-c10 */}
+      <PeopleLine on={phase === 'playing' && !mapOpen} />{/* quality pass 13 */}
+      <EventPrompt on={phase === 'playing' && !mapOpen} /><HypePoster on={phase === 'playing' && !mapOpen} district={city.district} />{/* quality pass 15 */}
       {mapOpen && phase === 'playing' && <CityMap key={mapTab} tab0={mapTab} doors={c2.doors} district={city.district} onClose={() => { setMapOpen(false); setMapTab('map'); }} />}
       {touch && busRef.current && phase === 'playing' && !mapOpen && <TouchOverlay bus={busRef.current} modeId={MODE_KEY} visible />}
       {phase === 'paused' && !err && <PausedLayer onResume={() => busRef.current?.emit({ t: 'button', btn: 'START', pressed: true })} modeId={MODE_KEY} />}
