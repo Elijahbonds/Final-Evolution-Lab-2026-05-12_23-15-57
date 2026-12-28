@@ -25,7 +25,7 @@ function deadlift(name: string, x: number, floor: number, z: number, lean: numbe
       const hy = sy - TRUNK * Math.cos(a), hz = sz - TRUNK * Math.sin(a);
       return { bones: { Hips: [deg, 0, 0], Spine: [0, 0, 0], Neck: [-deg * 0.4, 0, 0] }, feet, kneePoles, ...held(y, z), hipsY: hy + DROP * Math.cos(a) - REF_HIPS_Y, hipsZ: hz + DROP * Math.sin(a) - 0.011 };
     };
-    const top: Pose = { bones: { ...STAND, Hips: [0, 0, 0], Spine: [0, 0, 0] }, feet, kneePoles, ...held(1.40 - Math.sqrt(ARM * ARM - (x - 0.175) ** 2), z - 0.02), hipsY: 0, hipsZ: 0.02 };
+    const top: Pose = { bones: { ...STAND, Hips: [0, 0, 0], Spine: [0, 0, 0] }, feet, kneePoles, ...held(1.40 - Math.sqrt(ARM * ARM - (x - 0.175) ** 2 - (x < 0.1 ? 0.03 : 0)), x < 0.1 ? 0.20 : z - 0.02), hipsY: 0, hipsZ: 0.02 };
     const down = pose(floor, lean), knee = pose(0.53, lean - 5), thigh = pose(0.69, lean * 0.66);
     return loop(scene, sk, name, 3.3, [
       at(down, 0, true), at(knee, 0.42), at(thigh, 0.66), at(top, 1.0, true), at(top, 1.4, true), at(thigh, 1.85), at(knee, 2.2), at(down, 2.8, true),
@@ -44,7 +44,7 @@ const ARMS: Record<string, Pose> = {
   // a bell in each hand at the sides
   db: { rel: both(0.07, -0.535, 0.02), poles: HANG_POLES },
   // one bell hanging between the legs
-  low: { rel: { Left: [0.12, -0.52, 0.06], Right: [-0.12, -0.52, 0.06] }, poles: bothDir(1, -0.2, -0.4) },
+  low: { rel: { Left: [0.12, -0.50, 0.17], Right: [-0.12, -0.50, 0.17] }, poles: bothDir(1, -0.2, -0.4) },
   out: { rel: { Left: [0.13, -0.26, 0.30], Right: [-0.13, -0.26, 0.30] }, poles: bothDir(0.25, -1, -0.1) },
 };
 function squat(name: string, arms: keyof typeof ARMS, o: { box?: boolean; wide?: boolean } = {}): Builder {

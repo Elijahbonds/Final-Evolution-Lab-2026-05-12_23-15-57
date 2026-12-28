@@ -1,5 +1,23 @@
 # Hand-off: lane/workout-moves (exercise demos), 2026-12-28
 
+## 2026-12-28, sixth entry: presses, rows and pulls handed in; nine more demos; the gear filmed
+
+**What a player notices.** Nine more approved exercises have a demo: World's Greatest Stretch, frog hops, the crossover reverse lunge, the halo with overhead extension,
+isometric wipers, the lying lateral raises, straight raises on the incline bench, bear crawl sled drags. **No demo yet: 155 -> 146** of the approved. In the
+kettlebell deadlift and the sumo squat the hands no longer sink into the hips at the top.
+
+**Films, all replaced (five, so older ones are joined):** 1 floor, squats, hinges, lunges; **2 presses, raises, rows, pulls (new)**; 3 steps, boxes, jumps, calves; 4 every new
+loop; **5 bars, dumbbells and kettlebells in the hands**. Every family now has its sheet, today beside new.
+
+**For the owner to decide (film 5):** should the demos show the bar, dumbbells or kettlebells? The knob is `library.heldGear`, 0 today; the film is at 1. Known limits: 11 to 25% of the hand's
+skin overlaps the bar up close; one bell held in both hands is not drawn yet.
+
+**Checks.** 1,001 loops, both bodies: lists unchanged (381 and 118). New probe `hips.ts`: how long a wrist is inside the hips; no loop made here is.
+
+`assumption:` Bear Crawl Sled Drags shows the bear crawl (no sled is drawn); the frog hops are on the spot.
+
+**CI:** result to follow on the newest line here.
+
 ## 2026-12-28, fifth entry: arms long again; 26 loops for approved exercises that had none
 
 **Ship this one, not the four commits before it.** They bent straight arms: the lateral and front raises (nine loops) and the new deadlifts and dumbbell squats
@@ -9,7 +27,7 @@ straight now, all the way through the raise (before this lane they were straight
 **What a player notices.** 33 more approved exercises show their demo: block cleans and snatches, the dumbbell clean, the seated good morning, the sissy
 squat, the one-arm side deadlift, the yoke walk, stone, keg and sandbag loads, the triceps lifts behind the head and to the chin, the pulldown behind the
 neck, neck holds, oblique crunches, butt-ups, body-ups and more. **Approved exercises with no demo: 188 -> 155** (`no-demo.ts` lists them).
-Film: `workout-moves-film/5-new-lifts.jpg` (this entry's loops and the last one's; female body).
+Film: `workout-moves-film/4-new-lifts.jpg`.
 
 **Checks.** All 993 loops, both bodies: none is further over a limit than its line on the list, and the lists did not grow (381 and 118). New check in `library-clip-form-tests.ts`: an arm that was long still gets
 long (`library-clip-range.json` has the straightest each elbow got before this lane). Looked at in the real library screen in Chromium at phone size: four of
@@ -22,7 +40,7 @@ Reverse Plate Curls the reverse curl. The stone, keg and sandbag loads stop at t
 
 **Not checked:** phone frame time. The bench dip's top (150 degrees, was 178) and the clean's rack (elbows down, not high) could still be better.
 
-**CI:** result to follow on the newest line here.
+**CI on bf8672169: everything passed, the build too. It can ship.**
 
 ## 2026-12-28, fourth entry: each lift shows its own demo; 25 new loops
 
@@ -45,7 +63,7 @@ shows the cue card until then. "Leg Lift" has crunch words and a standing leg cu
 **Tests changed:** `demo.test.ts`: three lines said a goblet or front squat plays `ex_squat`; they name the new loops now, and a new test holds 14 of these pairs.
 `assumption:` the lit muscles' timing on the new squats and push-ups is the timing of the loop they played before (`muscleTiming.ts`); which muscles light is unchanged.
 
-**CI:** see the newest line here: result to follow.
+**CI:** f4a3fa222 and 3d5034176 passed everything, the build too (do not ship them: bent arms, see the fifth entry).
 
 ## 2026-12-28, third entry: steps, boxes, jumps, the incline bench; the pulldown moves again
 
