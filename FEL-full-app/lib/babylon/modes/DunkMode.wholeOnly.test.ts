@@ -16,7 +16,7 @@ describe('only this dunk goes on', () => {
     const table: [string, () => null][] = [['dunk_between_legs', () => null], ['jump_shot', () => null]]; expect(capturedBuilders(null as never, null as never, CAPTURED_MOVES, table)).toBe(table);
   });
   it('the take has a name of its own, which no table and no mode plays', () => { expect(BETWEEN_LEGS.clip).toBe('dunk_whole_between_legs'); expect(CAPTURED_MOVES[BETWEEN_LEGS.clip]?.way?.length).toBeGreaterThan(0); expect(code).not.toContain("'dunk_whole_between_legs'"); });
-  it('the player alone builds it, by its own switch and not by the captures\' level', () => { expect(code.match(/buildCaptureClip\(/g)).toHaveLength(4); expect(code).toMatch(/buildCaptureClip\(ctx\.scene, player\.skeleton, BETWEEN_LEGS\.clip/); expect(code).not.toMatch(/whole\.body = captureMovesLevel/); });
+  it('the player alone builds it, by its own switch and not by the captures\' level', () => { expect(code.match(/buildCaptureClip\(/g)).toHaveLength(5); expect(code).toMatch(/if \(whole\.scoop && spinBodyOn\(\)\) \{[^\n]*\n[^\n]*buildCaptureClip\(ctx\.scene, player\.skeleton, SCOOP_ONE\.clip/); expect(code).toMatch(/buildCaptureClip\(ctx\.scene, player\.skeleton, BETWEEN_LEGS\.clip/); expect(code).not.toMatch(/whole\.body = captureMovesLevel/); });
   it('the 360 scoop is a second take, on since the owner saw it (2026-12-28), behind a switch of its own', () => {
     expect(WHOLE_SCOOP_ON).toBe(1); expect(SCOOP_360.trick).toBe('spin360'); expect(CAPTURED_MOVES[SCOOP_360.clip]?.way?.length).toBeGreaterThan(0);
     expect(code).toMatch(/feel\('anim\.wholeScoopOn', WHOLE_SCOOP_ON\) >= 0\.5\) \{[^\n]*\n\s*if \(!takes\.has\(SCOOP_360\.clip\)\) \{ const g = buildCaptureClip/);
@@ -37,7 +37,7 @@ describe('only this dunk goes on', () => {
     expect(code).toMatch(/feel\('anim\.wholeAutOn', WHOLE_AUT_ON\) >= 0\.5\) \{[^\n]*\n\s*if \(!takes\.has\(AUT_TAKE\.clip\)\) \{ const g = buildCaptureClip/);
   });
   it('no other dunk knows about it: only the between-the-legs and the 360, called as the first trick, go into their takes', () => {
-    expect(code.match(/wholeWanted\(\)/g)).toHaveLength(3);   // the call on the ground, the launch, which only notes that it may be called, and the words on the run
+    expect(code.match(/wholeWanted\(\)/g)).toHaveLength(4); expect(code).toContain("scoopOff(wholeWanted() ? 'two' : 'one'); whole.ground = true;"); expect(code).toContain("if (!whole.ground) scoopOff(whole.one ? 'one' : 'two');");   // the call on the ground, which foot it is off, the launch, which only notes that it may be called, and the words on the run
     expect(code).toContain('also: wholeWanted() ? (whole.scoop ? `${WHOLE_TEACH} · ${SCOOP_TEACH}` : WHOLE_TEACH) : undefined });');
     expect(code).toContain('whole.ok = wholeWanted(); whole.slam = false;'); expect(code).toContain('const floor = whole.ground && (whole.ok || (whole.one && whole.pick === whole.scoop));'); expect(code).toContain('else if (floor) wholeStart(ctx); else whole.want = 0;');
     expect(code.match(/whole\.ground = true/g)).toHaveLength(1); expect(code).toMatch(/function groundCall[^\n]*\n[^\n]*const spun = \(heldDpad === 'right' \|\| \(!heldDpad && stickCallsRight\(stickX, stickY\)\)\) && !!whole\.scoop;[^\n]*\n[^\n]*e\.btn !== 'B' \|\| \(heldDpad !== 'down' && !spun\) \|\| phase !== 'charge' \|\| !gatherRun/);   // DOWN + B, and RIGHT + B (the d-pad or the stick) only while the scoop's own switch is on
