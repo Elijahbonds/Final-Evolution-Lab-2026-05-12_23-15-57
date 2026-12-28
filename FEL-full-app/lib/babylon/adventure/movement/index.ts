@@ -82,6 +82,11 @@ export interface MovementSystemOptions {
    * (m/s, exact, like a mount's), or undefined for the body's own run. Absent (every mode but the city) = today exactly.
    */
   rideTopOf?: (a: AdventureActor) => number | undefined;
+  /**
+   * lane/travel: a building's face stops a body in the air and in flight, and it slides along (movement/solid.ts). The open places set
+   * it; absent (the story, the royale, the yard) = the old air, where a body that enters a face comes out on its roof.
+   */
+  solidAir?: boolean;
 }
 
 /** A fused partner's body is inside its player (contracts v2: A3's while fused). */
@@ -189,7 +194,7 @@ export function createMovementSystem(opts: MovementSystemOptions = {}): Movement
 
   const env: StepEnv = {
     tSec: 0, world: null as unknown as StepEnv['world'], bus: null as unknown as StepEnv['bus'], p: params, flight, fx,
-    rails: null as unknown as RailIndex, bounds: opts.bounds ?? null, hint: null, freeFlight: false,
+    rails: null as unknown as RailIndex, bounds: opts.bounds ?? null, hint: null, freeFlight: false, solidAir: opts.solidAir === true,
   };
 
   function bodyFor(a: AdventureActor): BodyState {

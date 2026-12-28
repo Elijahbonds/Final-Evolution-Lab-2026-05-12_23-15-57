@@ -29,7 +29,7 @@ import { BLOCK_COURT } from './cityStormside';
 export const CITY_LIFE_TIME = 0;
 /** city.weather: the city's weather — 0 clear (today) · 1 overcast · 2 rain · 3 storm · 4 changing (env-weather's 12-minute day). */
 export const CITY_WEATHER = 0;
-/** city.vehicles: 1 = bike racks at the stops, the bike (about twice the run) and the board (lib/board's skate pace) on flat ground. */
+/** city.vehicles: 1 = bike racks at the stops, the bike (about twice the run) and the board (lib/board's skate pace). */
 export const CITY_VEHICLES = 1;
 /** city.lifeSpots: 1 = the Photo Booth (beside Evolution Hall) and the Mailbox (at Your Place); the Laundromat follows Stormside. */
 export const CITY_LIFE_SPOTS = 1;

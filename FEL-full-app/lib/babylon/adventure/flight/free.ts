@@ -11,6 +11,7 @@ import type { AdventureActor, FlightSource, MoveInput } from '../contracts';
 import type { BodyState, StepEnv } from '../movement/body';
 import type { Wish } from '../movement/input';
 import { yawOf } from '../movement/math';
+import { holdOut } from '../movement/solid';
 import { ascendOf, boxFlight, flightReserve, payFlight } from './common';
 import { enterCruise } from './cruise';
 
@@ -55,7 +56,9 @@ export function stepFree(
 
   if (!payFlight(a, b, source, F.drainPerSec.free * dt, env.freeFlight)) fl.glide = true;
 
+  const px = a.pos.x, py = a.pos.y, pz = a.pos.z;
   a.pos.x += a.vel.x * dt; a.pos.y += a.vel.y * dt; a.pos.z += a.vel.z * dt;
+  holdOut(a, px, py, pz, env);   // lane/travel: slide along a building (it used to put you on its roof)
   if (planar > 0.5) a.facingYaw = yawOf(a.vel.x, a.vel.z);
   else if (w.mag > 0.2) a.facingYaw = yawOf(w.x, w.z);
   return boxFlight(a, b, descend || fl.glide, env);

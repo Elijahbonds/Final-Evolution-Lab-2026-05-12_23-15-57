@@ -13,7 +13,7 @@ import type { DoorsOn } from './cityDoors';
 import { LIFE_STANDS, type ExtraStands, type LifeStand } from './cityLifePeople';
 import { cityLifeTimeOn, cityLifeSpotsOn, cityVehiclesOn, cityWeatherPick, routineStands, type RoutineSpot } from './cityTime';
 import { mountCityTime, type CityTime } from './cityTimeView';
-import { bikeRacks, rideUi, RACK_RING_R, FLAT_EPS, type BikeRack, type RideHere } from './cityVehicles';
+import { bikeRacks, rideUi, RACK_RING_R, type BikeRack, type RideHere } from './cityVehicles';
 import { cityErrands, ERRAND_RING_R, type ErrandPlace } from './cityErrands';
 import { mountRideView, type Rider, type RideView } from './cityRideView';
 import type { WeatherPick } from '@/lib/envWeather/plan';
@@ -136,15 +136,7 @@ export function mountLifeTwo(scene: Scene, parent: TransformNode, plan: LifeTwoP
     : null;
   if (!time && !view) return null;
   const standById = new Map<string, LifeStand>([...LIFE_STANDS, ...(plan.extra?.stands ?? [])].map((s) => [s.id, s]));
-  let hereSec = HERE_EVERY_S, here: RideHere = { inRoom: false, inVenicePark: false, peopleM: Infinity, flat: true };
-  const flatAt = (x: number, z: number): boolean => {
-    try {
-      const y = [w.groundY(x + 0.5, z), w.groundY(x - 0.5, z), w.groundY(x, z + 0.5), w.groundY(x, z - 0.5)];
-      if (y.some((v) => v === null)) return false;
-      const [a, b, c, d] = y as number[];
-      return Math.abs(a - b) <= 2 * FLAT_EPS && Math.abs(c - d) <= 2 * FLAT_EPS;
-    } catch { return false; }
-  };
+  let hereSec = HERE_EVERY_S, here: RideHere = { inRoom: false, inVenicePark: false, peopleM: Infinity };
   return {
     stream: (x, z) => view?.stream(x, z),
     frame(dt, x, z) {
@@ -153,7 +145,7 @@ export function mountLifeTwo(scene: Scene, parent: TransformNode, plan: LifeTwoP
       if (hereSec >= HERE_EVERY_S) {
         hereSec = 0;
         const stands = w.peopleStands().map((id) => standById.get(id)).filter((s): s is LifeStand => !!s);
-        here = { inRoom: w.inRoom(), inVenicePark: w.inVenicePark(x, z), peopleM: peopleDistance(x, z, stands), flat: flatAt(x, z) };
+        here = { inRoom: w.inRoom(), inVenicePark: w.inVenicePark(x, z), peopleM: peopleDistance(x, z, stands) };
       }
       view.frame(dt, x, z, here);
     },

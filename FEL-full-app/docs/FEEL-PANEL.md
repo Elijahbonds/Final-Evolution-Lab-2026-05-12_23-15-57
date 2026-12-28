@@ -5987,7 +5987,7 @@ never a step in front):
 - **The bike and the board** (`city.vehicles`, decision 9). A rack beside every Lantern Line stop outside Venice's park (12):
   "Take a bike" on its card; the bike rides at **18 m/s on the streets and the seam street** (twice the run's 9), 6 m/s off them.
   **The board** ("Ride your board" chip, every player has one: no item, no price) rolls at **lib/board's skate pace, 13 m/s**,
-  on flat ground outside only. **No driving among people:** within 10 m of a stand with people and on the square a ride goes at
+  anywhere outside (slopes and ramps too since 2026-12-28). **No driving among people:** within 10 m of a stand with people and on the square a ride goes at
   a walk (3.2 m/s); inside a room and in Venice's park you step off. Cosmetic physics only: it is the player's own movement with
   a ride's top speed (movement's new optional `rideTopOf`, like a mount's pace), so the solids, slopes, turning and skid are the
   run's. The rider takes the clip library's seated bike pose or the board's ride pose. No kart, no car (the taxi stays fast travel).

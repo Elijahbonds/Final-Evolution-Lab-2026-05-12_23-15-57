@@ -59,6 +59,24 @@ export function slopeAlong(env: StepEnv, x: number, z: number, hx: number, hz: n
   return (h1 - h0) / 0.5;
 }
 
+/** How far back the ground is read for the slope a body is leaving (m, twice). */
+const LIP_BACK_M = 0.25;
+/** The ground falling away this much in a tick (m) under a body climbing hard is a lip, even inside `stepDown`. [TUNE] */
+const LIP_DROP_M = 0.15;
+
+/**
+ * lane/travel: the up speed a body carries off the top of a slope (m/s), 0 off a ledge. The slope is read over the two quarter metres
+ * behind the body and the gentler one counts, so a kerb or a stair (one rise, then flat) never throws anyone.
+ */
+export function lipLift(env: StepEnv, x: number, z: number, hx: number, hz: number, speed: number): number {
+  const h0 = env.world.groundY(x, z);
+  const h1 = env.world.groundY(x - hx * LIP_BACK_M, z - hz * LIP_BACK_M);
+  const h2 = env.world.groundY(x - hx * LIP_BACK_M * 2, z - hz * LIP_BACK_M * 2);
+  if (h0 === null || h1 === null || h2 === null) return 0;
+  const climb = (Math.min(h0 - h1, h1 - h2) / LIP_BACK_M) * speed;
+  return climb > env.p.ground.lipMinRise ? climb * env.p.ground.lipShare : 0;
+}
+
 /** Become airborne off the ground (a ledge, a void, a launch). */
 export function leaveGround(a: AdventureActor, b: BodyState, env: StepEnv): void {
   a.grounded = false;
@@ -111,7 +129,9 @@ export function stepGround(a: AdventureActor, b: BodyState, inp: MoveInput, w: W
   let speed = stepRunSpeed(g, b.speed, target * legs, top * legs, w.mag > 0, inp.dashHeld, skid, dt);
   if (skid && speed <= PIVOT_SPEED) { b.heading = yawOf(w.x, w.z); b.skidding = false; }
   if (speed > 0.5) speed -= g.slopeGravity * sin * dt;
-  speed = clamp(speed, 0, g.maxSpeed);
+  // The cap: the ground's own, or a fast landing's speed while it runs out (lane/travel: it used to be cut to the cap in one tick).
+  b.landCap = b.landCap > g.maxSpeed ? b.landCap - g.runOutDecel * dt : 0;
+  speed = clamp(speed, 0, Math.max(g.maxSpeed, b.landCap));
 
   // FLOW: running near the top on a straight fills it; standing drains it; a skid spends it.
   if (skid) b.flow.add(-g.skidFlowPerSec * dt);
@@ -123,11 +143,14 @@ export function stepGround(a: AdventureActor, b: BodyState, inp: MoveInput, w: W
   const gy = env.world.groundY(nx, nz);
   b.speed = speed;
   a.vel.x = hx * speed; a.vel.z = hz * speed; a.vel.y = 0;
+  const drop = gy === null ? Infinity : a.pos.y - gy;
+  const lift = drop > LIP_DROP_M ? lipLift(env, a.pos.x, a.pos.z, hx, hz, speed) : 0;
   if (gy !== null && gy - a.pos.y > g.stepUp) {
     b.speed = 0; a.vel.x = 0; a.vel.z = 0;          // a wall: the runner stops at it
-  } else if (gy === null || a.pos.y - gy > g.stepDown) {
+  } else if (gy === null || drop > g.stepDown || lift > 0) {
     a.pos.x = nx; a.pos.z = nz;
     leaveGround(a, b, env);
+    a.vel.y = lift;   // lane/travel: a ramp throws you (it was 0 at every lip)
   } else {
     a.pos.x = nx; a.pos.z = nz; a.pos.y = gy;
   }

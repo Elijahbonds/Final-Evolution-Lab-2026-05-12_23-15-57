@@ -4,7 +4,7 @@
 // is behind its own switch (lib/adventure/city/cityTime.ts), read on the client after mount; each switch at 0 draws nothing here.
 //   ClockChip       city.lifeTime: the city's clock and day part beside the place line; a tap opens "Today in the city" (the day
 //                   part's routines, each a fast travel to its stop). Nothing is timed against you; nothing is scarce.
-//   RideChip        city.vehicles: get on the board (flat ground outside) or get off the bike or board.
+//   RideChip        city.vehicles: get on the board (anywhere outside) or get off the bike or board.
 //   RackCardBody    a bike rack's card: take a bike, or leave it.
 //   ErrandCardBody  the Laundromat, the Photo Booth, the Mailbox (city.lifeSpots): their real pages, one tap each. The Mailbox is
 //                   read-only: your squads (GET /api/groups, signed in) and your party's state, both already the site's own reads.

@@ -1,5 +1,32 @@
-# Hand-off: lane/travel (2026-12-28 19:15Z)
+# Hand-off: lane/travel
 
+## 2026-12-28, first piece: the four hand-over faults are repaired (on, no knob)
+**What a player notices.** In the city, Venice, on the coast and in the Sanctuary: a ramp now throws you, on foot and on the board. The
+board stays under you over kerbs, slopes, ramps and jumps. A fast landing runs out for about a second instead of stopping dead. A
+jump at a building stays on the street; at a slant you slide along the wall, also when flying. (The city has no ramp yet: that is next.)
+
+| Fault | Before | Now |
+|---|---|---|
+| Off a 2.4 m ramp, up speed | 0.00 m/s | 2.39 at a run, 2.75 on the board |
+| Landing at 40 m/s, one tick later | 22.0 | 39.7, and 22 after about a second |
+| Jump at a 12 m wall | on the roof, 10.48 m up in a tick | on the street |
+| The board on a slope | thrown off | 13 m/s |
+
+**Feel numbers added, to flag** (`movement/params.ts`, `ground.ts`): `runOutDecel` 18 m/s² (new, above the 22 m/s cap only), `lipShare` 0.92
+and `lipMinRise` 1.6 m/s (the board mode's own lip rule), a lip counts from a 0.15 m drop. Ramp lift and run-out hold everywhere the
+movement runs, story and royale too, the same for everybody. No older number was changed.
+**The board and flat ground.** The decision of 2026-12-08 said the board rides "on flat ground". That clause is what threw it off;
+it is gone on the coordinator's order. The owner may overrule.
+**The story and the royale keep the old air** (`solidAir` is asked for by the open places only). Chapter 1's chasm leans on it: a player
+who falls short of the far side is put up on the deck from as deep as 24 m under it. With solid walls the scripted player who
+resumes at `b04-arrival` never gets across. *Recommended:* give that deck a ledge catch, then turn solid walls on there too.
+**Tests.** New: `movement/handover.test.ts` (6 of 10 fail on the old code), `lib/adventure/travel/solidPlaces.test.ts` (no place in the city,
+Venice or the coast can be entered and not left). Changed: `cityLifeTwo.test.ts`, the line that said the board steps off on a
+slope: it described the fault. **For whoever lands the waves:** their "today, measured" tests build a host without `solidAir`, so they stay true.
+**Not checked:** no film and no device yet for this piece.
+
+
+## 2026-12-28 19:15Z, survey
 **State:** survey done, plan drafted in `docs/TRAVEL-PLAN.md`, a measuring probe added. **No game code changed**, so a player notices
 nothing yet. Slice 1 is not started.
 

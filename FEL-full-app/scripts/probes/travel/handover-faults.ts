@@ -8,7 +8,7 @@ type P = { x: number; y: number; z: number };
 const sp = (v: P): number => Math.hypot(v.x, v.z);
 function rig(ground: (x: number, z: number) => number, over: object = {}, rideTopOf?: () => number) {
   const world = fakeWorld({ ground }); const a = world.add(makeActor('p', 'player', over));
-  const m = createMovementSystem({ localId: 'p', ...(rideTopOf ? { rideTopOf } : {}) });
+  const m = createMovementSystem({ localId: 'p', solidAir: true, ...(rideTopOf ? { rideTopOf } : {}) });
   return { a, r: new Runner(world, [m]) };
 }
 // 1. off a ramp (8 m long, 2.4 m high, then a drop to 0), at a run and at the board's pace
@@ -33,6 +33,5 @@ for (const v of [18, 32, 40]) {
   r.run(2.5, (t) => { const i = r.input('p'); i.move.y = 1; if (t > 0.1 && !jump) { i.jump = true; i.jumpHeld = true; jump = 1; } worst = Math.max(worst, a.pos.y - py); py = a.pos.y; });
   console.log(`jump at a 12 m wall: ends at y ${a.pos.y.toFixed(1)}, z ${a.pos.z.toFixed(1)}, biggest rise in one tick ${worst.toFixed(2)} m, state ${a.state}`);
 }
-// 4. the city board's own rule
-const h = { inRoom: false, inVenicePark: false, peopleM: Infinity };
-console.log('board on a flat street:', rideTop('board', 500, 0, { ...h, flat: true }), '; on any slope or ramp:', rideTop('board', 500, 0, { ...h, flat: false }));
+// 4. the city board's own rule (it had a flat-ground clause, which was 'off' on any slope)
+console.log('board on a street or a ramp:', rideTop('board', 500, 0, { inRoom: false, inVenicePark: false, peopleM: Infinity }));
