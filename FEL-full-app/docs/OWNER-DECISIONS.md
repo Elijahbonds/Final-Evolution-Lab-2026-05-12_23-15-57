@@ -3549,3 +3549,18 @@ The owner's answers, quoted. Built only where another section says so.
 - Privacy corrections, cards 1, 2, 4, 5: "Approve". Cards 6, 7, 8: "Approve both". Card 3 (the live-session paragraph):
   "Change it" — his wording not yet given. Approved wording is for the lawyer's pack; `lib/policies.ts` is unchanged
   until he applies it (`docs/DRAFT-privacy-corrections.md`).
+
+## Seeing the athlete, the ride's name, and the deploy (decision card, 2026-12-28)
+
+- Live sessions. Owner, on privacy card 3: "I'd rather I actually see the athlete too". Asked how the athlete's camera
+  comes on (adults only; under-18 never): "Athlete is asked at the start of each session". This refines the earlier
+  "skeleton and rep count by default, video if both agree": the coach's ask is made at the start; the athlete chooses
+  and can stop at any time.
+- Group sessions: "Yes, I see each athlete's video on my board". This REPLACES "group sessions never carry athlete
+  video". Video goes to the coach only; athletes never see each other's video; a tile falls back to the stick figure
+  when an athlete says no. Needs the relay from the switch-on checklist.
+- The ride in Dunk mode that carries the partner's name: "Leave it, I have their consent". It stays, on his word.
+  The Lot Court's partner skin still ships off with an empty slot until he fills it.
+- Deploy: "You dispatch it when main is green". The coordinator session may dispatch the manual deploy workflow once
+  `main` is updated and its checks are green. Still his alone: deploy config, schema, payments going live, policy pages.
+- Privacy card 3 wording is redrafted for his approval in `docs/DRAFT-privacy-corrections.md`.
