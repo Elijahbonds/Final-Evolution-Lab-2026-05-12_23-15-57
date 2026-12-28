@@ -169,9 +169,9 @@ export function lookNeedsFaceCopy(look: { face: Omit<FaceMorphInput, 'sliders'> 
 /** lane/art-on (2026-12-28): how far a slider at its end carries its shape, in lengths of the shape as it was sculpted. The sculpted shapes are small (measured on
  *  fel-kit-male.face.glb by scripts/probes/art-on/morphs.mts: nose width 2.3 mm a side, mouth width 2.1, lips 3.1 forward, eye tilt 1.5), and a player who
  *  drags a slider from end to end saw next to nothing. Only the nose, mouth, eye and brow shapes of the face copies; the seven face shapes, the blink and the
- *  talking shapes stay as sculpted, and a finished body has its own amounts (heroOneDress.ts). assumption: the amounts, by eye on both ends of each slider. */
+ *  talking shapes stay as sculpted, and a finished body has its own amounts (heroOneDress.ts). assumption: the amounts, by eye from pictures at 1 to 4 times: eyes tear past 3, noses and mouths hold at 3. */
 export const FACE_TRAVEL: Readonly<Record<string, number>> = {
-  noseWidth: 2.2, noseLength: 1.8, noseBridge: 1.8, mouthWidth: 2.2, lipFullness: 1.8, eyeOpen: 2, eyeTilt: 2.5, eyeHood: 1.4, browArch: 1.4,
+  noseWidth: 2.4, noseLength: 2, noseBridge: 1.8, mouthWidth: 2.6, lipFullness: 2.2, eyeOpen: 1.7, eyeTilt: 2.2, eyeHood: 1.6, browArch: 1.8,
 };
 
 type MorphMgr = { numTargets: number; getTarget(i: number): { name: string; influence: number } };

@@ -27,7 +27,7 @@ import {
   mountStylizedShading,
   STYLIZED_RIM_COLORS,
   STYLIZED_SHADING_PLUGIN_NAME,
-  deepSkinHold, STYLIZED_SHADING_PROFILES,
+  STYLIZED_SHADING_PROFILES,
   stylizedRampTone,
   stylizedRimWeight,
 } from '@/lib/babylon/core/stylizedShading';
@@ -119,12 +119,13 @@ describe('Quality Phase 2 #11 — stylized shading (Option B) + Cyber N-1/N-2/N-
     expect(detectLightingMood({ r: 0.94, g: 0.96, b: 1.0 })).toBe('gym');
   });
 
-  it('a deep skin keeps the brightness it has today, a medium or light one takes the whole softer light', () => {
-    const lum = (hex: string): number => { const c = [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
-    const at = (hex: string): number => deepSkinHold(lum(hex), STYLIZED_SHADING_PROFILES.skin.deepHold);
-    expect(at('#4A2C17')).toBeCloseTo(0.72, 2); expect(at('#8D5524')).toBeGreaterThan(0.72); expect(at('#8D5524')).toBeLessThan(0.95);
-    expect(at('#C68642')).toBeCloseTo(1, 2); expect(at('#FBE7D3')).toBe(1);
-    expect([STYLIZED_SHADING_PROFILES.hair.deepHold, STYLIZED_SHADING_PROFILES.fabric.deepHold]).toEqual([0, 0]);
+  it('the light a skin, a hair or a cloth takes from every side adds up to what plain light gives it, so the tone picked stays', () => {
+    // over a half-turned ball in even steps of the light's angle: plain light beside the soft ramp at its level (the pictures behind it: scripts/probes/art-on/tone.py)
+    for (const [k, P] of Object.entries(STYLIZED_SHADING_PROFILES)) {
+      let was = 0, now = 0; for (let a = 0; a <= 100; a++) { const w = Math.cos((a / 100) * (Math.PI / 2)) * 0.5 + 0.5; was += w; now += w * (1 + (P.level * stylizedRampTone(w, P) / Math.max(w, 0.36) - 1) * P.rampStrength); }
+      expect(now / was, k).toBeGreaterThan(0.7); expect(now / was, k).toBeLessThan(1.02);
+    }
+    expect(STYLIZED_SHADING_PROFILES.hair.hairHighlight).toBe(0);
   });
 
   it('is a zero-touch no-op when OFF, and mounts + restores skin/hair/fabric shading cleanly when ON', () => {

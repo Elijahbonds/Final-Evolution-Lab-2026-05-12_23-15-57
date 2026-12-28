@@ -27,8 +27,8 @@ export interface SurfaceShadingProfile {
   readonly rimMask: readonly [number, number];
   readonly rimFadeNear: number;
   readonly rimFadeFar: number;
-  /** How much of its light a deep skin gives back (deepSkinHold; 0 on hair and fabric). */
-  readonly deepHold: number;
+  /** The whole soft ramp's brightness. The ramp is lighter than plain light, so without this it changed the colour a player picked. */
+  readonly level: number;
 }
 
 export const STYLIZED_SHADING_PROFILES: Record<Exclude<ShadingSurfaceKind, 'other'>, SurfaceShadingProfile> = {
@@ -36,19 +36,18 @@ export const STYLIZED_SHADING_PROFILES: Record<Exclude<ShadingSurfaceKind, 'othe
     tones: [0.66, 0.88, 1.0],
     steps: [0.28, 0.62],
     softness: 0.22,
-    // lane/art-on: 0.78 -> 0.55. Measured on tone #C68642 (198 134 66), the median skin pixel: without shading 149-176 107-112, darker than the tone picked; at 0.78
-    // the 1v1 was on it (203 138) but the workouts were over it (214 147, a tenth of the skin burnt out); 0.55 sits between
+    // lane/art-on: 0.78 -> 0.55, part plain light, part the soft ramp
     rampStrength: 0.55,
-    warmShadowLift: 0.085,
+    warmShadowLift: 0.04,   // lane/art-on: 0.085 -> 0.04, it lightened every skin by 3 %
     hairHighlight: 0.0,
     rimStrength: 0.2,
     rimPower: 3.1,
     rimMask: [-0.35, 0.18],
     rimFadeNear: 6,
     rimFadeFar: 22,
-    // lane/art-on (2026-12-27): on #4A2C17 (74 44 23) the cheek was 135 75 50 without the shading and 157 88 58 with it, further from the tone picked: the soft
-    // ramp is lighter than plain light, which a medium or a light skin is short of and a deep one has too much of already. It keeps the soft shape, at today's level
-    deepHold: 0.28,
+    // lane/art-on (2026-12-28), the coordinator: the shading may change the shape of the light, never the tone picked. One frozen frame of the 1v1, the
+    // shading off and on: a middle skin was 15 % lighter and turned 3 degrees, hair 30 %, cloth 12 % (scripts/probes/art-on/tone.py)
+    level: 0.55,
   },
   hair: {
     tones: [0.58, 0.84, 1.0],
@@ -56,13 +55,13 @@ export const STYLIZED_SHADING_PROFILES: Record<Exclude<ShadingSurfaceKind, 'othe
     softness: 0.2,
     rampStrength: 0.65,
     warmShadowLift: 0.0,
-    hairHighlight: 0.24,
-    rimStrength: 0.24,
+    hairHighlight: 0.0,     // lane/art-on: 0.24 -> 0, light added to black hair turned it grey
+    rimStrength: 0.05,     // lane/art-on: 0.24 -> 0.05, the same
     rimPower: 2.6,
     rimMask: [-0.4, 0.2],
     rimFadeNear: 6,
     rimFadeFar: 22,
-    deepHold: 0,
+    level: 0.6,
   },
   fabric: {
     tones: [0.64, 0.87, 1.0],
@@ -76,7 +75,7 @@ export const STYLIZED_SHADING_PROFILES: Record<Exclude<ShadingSurfaceKind, 'othe
     rimMask: [-0.45, 0.05],
     rimFadeNear: 6,
     rimFadeFar: 22,
-    deepHold: 0,
+    level: 0.6,
   },
 };
 
@@ -112,13 +111,6 @@ export function stylizedRampTone(w: number, profile: SurfaceShadingProfile): num
   const [s0, s1] = profile.steps;
   const h = profile.softness;
   return t0 + (t1 - t0) * ss(s0 - h, s0 + h, w) + (t2 - t1) * ss(s1 - h, s1 + h, w);
-}
-
-/** Pure: what a skin's light is multiplied by, for the brightness (linear) of its own colour: 1 from a medium skin up, 1 - `hold` on the deepest. Mirrors GLSL/WGSL. */
-export const DEEP_SKIN_LUM: readonly [number, number] = [0.04, 0.26];
-export function deepSkinHold(lum: number, hold: number): number {
-  const t = Math.min(1, Math.max(0, (lum - DEEP_SKIN_LUM[0]) / (DEEP_SKIN_LUM[1] - DEEP_SKIN_LUM[0])));
-  return 1 - hold * (1 - t * t * (3 - 2 * t));
 }
 
 /** Pure: shadow-side fresnel rim weight for view dot, key dot, and camera distance. Mirrors GLSL/WGSL. */
@@ -210,9 +202,9 @@ export class FelStylizedShadingPlugin extends MaterialPluginBase {
     const P = this.profile;
     uniformBuffer.updateFloat3('felStyleKey', this.keyToward.x, this.keyToward.y, this.keyToward.z);
     uniformBuffer.updateColor3('felStyleRim', this.rimColor);
-    uniformBuffer.updateFloat4('felStyleTones', P.tones[0], P.tones[1], P.tones[2], P.rampStrength);
+    uniformBuffer.updateFloat4('felStyleTones', P.tones[0] * P.level, P.tones[1] * P.level, P.tones[2] * P.level, P.rampStrength);
     uniformBuffer.updateFloat4('felStyleSteps', P.steps[0], P.steps[1], P.softness, P.warmShadowLift);
-    uniformBuffer.updateFloat4('felStyleRimCfg', P.rimStrength, P.rimPower, P.hairHighlight, P.deepHold);
+    uniformBuffer.updateFloat4('felStyleRimCfg', P.rimStrength, P.rimPower, P.hairHighlight, 0);
     uniformBuffer.updateFloat4('felStyleMask', P.rimMask[0], P.rimMask[1], P.rimFadeNear, P.rimFadeFar);
   }
 
@@ -232,7 +224,6 @@ export class FelStylizedShadingPlugin extends MaterialPluginBase {
             finalDiffuse = finalDiffuse * mix(1.0, felSTone / max(felSW, 0.36), uniforms.felStyleTones.w);
             var felWarmBand: f32 = smoothstep(0.18, 0.48, felSW) * (1.0 - smoothstep(0.48, 0.78, felSW));
             finalDiffuse = finalDiffuse + surfaceAlbedo.rgb * vec3f(1.7, 1.5, 1.3) * (uniforms.felStyleSteps.w * felWarmBand);
-            finalDiffuse = finalDiffuse * (1.0 - uniforms.felStyleRimCfg.w * (1.0 - smoothstep(${DEEP_SKIN_LUM[0]}, ${DEEP_SKIN_LUM[1]}, dot(surfaceAlbedo.rgb, vec3f(0.2126, 0.7152, 0.0722)))));
             var felHalf: vec3f = normalize(normalize(uniforms.felStyleKey) + viewDirectionW);
             var felHSpec: f32 = pow(clamp(dot(felSN, felHalf), 0.0, 1.0), 18.0) * smoothstep(0.0, 0.35, felSKeyDot);
             finalDiffuse = finalDiffuse + uniforms.felStyleRim * (surfaceAlbedo.rgb * 2.0 + 0.05) * (uniforms.felStyleRimCfg.z * felHSpec);
@@ -259,7 +250,6 @@ export class FelStylizedShadingPlugin extends MaterialPluginBase {
           finalDiffuse *= mix(1.0, felSTone / max(felSW, 0.36), felStyleTones.w);
           float felWarmBand = smoothstep(0.18, 0.48, felSW) * (1.0 - smoothstep(0.48, 0.78, felSW));
           finalDiffuse += surfaceAlbedo.rgb * vec3(1.7, 1.5, 1.3) * (felStyleSteps.w * felWarmBand);
-          finalDiffuse *= 1.0 - felStyleRimCfg.w * (1.0 - smoothstep(${DEEP_SKIN_LUM[0]}, ${DEEP_SKIN_LUM[1]}, dot(surfaceAlbedo.rgb, vec3(0.2126, 0.7152, 0.0722))));
           vec3 felHalf = normalize(normalize(felStyleKey) + viewDirectionW);
           float felHSpec = pow(clamp(dot(felSN, felHalf), 0.0, 1.0), 18.0) * smoothstep(0.0, 0.35, felSKeyDot);
           finalDiffuse += felStyleRim * (surfaceAlbedo.rgb * 2.0 + 0.05) * (felStyleRimCfg.z * felHSpec);
