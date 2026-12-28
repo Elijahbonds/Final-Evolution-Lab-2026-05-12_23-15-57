@@ -1485,4 +1485,14 @@ describe('the feel knob catalogue', () => {
     expect(ids.indexOf('anim.plantDownOff')).toBe(ids.indexOf('library.musclesLit') + 1);
     expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
   });
+
+  it('the real PRQ (owner 2026-12-27): ships 0, beside its constant, in its own group', () => {
+    for (const [id, want] of [['prq.realOn', [0, 0, 1, 1]], ['prq.casualOn', [0, 0, 1, 1]], ['prq.casualPoints', [10, 0, 20, 1]]] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([...want, 'PRQ · the real rating']);
+      expect(k.label + k.hint).not.toMatch(/'/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
+  });
 });

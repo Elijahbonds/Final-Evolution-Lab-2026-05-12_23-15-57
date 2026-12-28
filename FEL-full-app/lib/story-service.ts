@@ -12,6 +12,7 @@
 
 import { prisma } from '@/lib/db';
 import { prqScore, PRQ_ATTRS } from '@/lib/prq';
+import { scoreForGates } from '@/lib/prq-real/play';
 import type { ProgressionInput } from '@/lib/progression';
 
 export async function loadProgressionInput(
@@ -43,7 +44,7 @@ export async function loadProgressionInput(
 
   return {
     completedNodeIds: new Set(progressRows.map((r) => r.nodeId)),
-    prqOverall,
+    prqOverall: scoreForGates(prqOverall),   // lane/prq-real: at prq.realOn 1 the PRQ gates stand open
     lessonsCompleted,
   };
 }
