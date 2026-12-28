@@ -714,7 +714,7 @@ const splitHamFold: Builder = (scene, sk) => {
 const sprintSpot: Builder = (scene, sk) => {
   const set: Pose = { bones: { Hips: [36, 0, 0], Spine: [6, 0, 0], Neck: [-20, 0, 0], RightFoot: [26, 0, 0], LeftFoot: [-14, 0, 0] }, feet: { Left: [-0.12, ANKLE, 0.20], Right: [0.12, ANKLE + 0.10, -0.24] }, kneePoles: bothDir(0.1, 0, 1), rel: { Left: [0.02, -0.40, -0.18], Right: [-0.02, -0.18, 0.26] }, poles: bothDir(0.2, -0.6, -0.6), hipsY: -0.18, hipsZ: -0.02 };
   const step = (sd: Side, lean: number): Pose => {
-    const p = stride(sd, { [`${sd}UpLeg`]: [-70, 0, 0], [`${sd}Leg`]: [100, 0, 0], [`${sd}Foot`]: [10, 0, 0] }, 0.02);
+    const p = stride(sd, { [`${sd}UpLeg`]: [-70, 0, 0], [`${sd}Leg`]: [100, 0, 0], [`${sd}Foot`]: [10, 0, 0] }, -0.06);   // (the standing foot's ball on the floor: at +0.02 the smaller body hung 2 cm over it)
     // CLIP-FIX (2026-12-28, class B2): the driving knee was keyed by bone angles and the standing foot by an ankle target. A
     // half-way key takes a target only one of its two keys has from the LATER key, so each foot came up over 0.25 s, stopped,
     // and was on the floor again 0.125 s later (4.1 m/s in one frame, 5.6 times the frames either side). The raised ankle is a
@@ -722,9 +722,14 @@ const sprintSpot: Builder = (scene, sk) => {
     // at one pace, both feet off the floor for an instant between steps, as in a sprint.
     return { ...p, feet: { ...p.feet, [sd]: [sx(sd, 0.09), 0.45, 0.13 - lean * 0.006] } as Pair, bones: { ...p.bones, Hips: [lean, 0, 0], Spine: [4, 0, 0], Neck: [-8 - lean / 3, 0, 0] } as Record<string, Deg3> };
   };
+  const arms = (u: number): Pair => { const m = (a: V3, b: V3): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; return { Left: m([-0.05, -0.56, 0.02], set.rel!.Left!), Right: m([0.05, -0.56, 0.02], set.rel!.Right!) }; };
   const keys = [
     at(set, 0, true), at(set, 0.5, true), at(step('Right', 26), 0.75), at(step('Left', 22), 1.0), at(step('Right', 18), 1.25), at(step('Left', 14), 1.5),
-    at(step('Right', 12), 1.75), at(step('Left', 10), 2.0), at(STANDING(0.04), 2.5, true), at(set, 3.2, true),
+    at(step('Right', 12), 1.75), at(step('Left', 10), 2.0), at(STANDING(0.04), 2.5, true),
+    // (back to the stance in two steps, one foot down while the other travels: both had slid there together)
+    at({ ...mix(STANDING(0.04), set, 0.25), hands: undefined, rel: arms(0.25), feet: { Left: [-0.13, ANKLE + 0.09, 0.12], Right: STANDING(0.04).feet!.Right } }, 2.66),
+    at({ ...mix(STANDING(0.04), set, 0.5), hands: undefined, rel: arms(0.5), feet: { Left: set.feet!.Left, Right: STANDING(0.04).feet!.Right } }, 2.82),
+    at({ ...mix(STANDING(0.04), set, 0.75), hands: undefined, rel: arms(0.75), feet: { Left: set.feet!.Left, Right: [0.13, ANKLE + 0.14, -0.10] } }, 3.0), at(set, 3.2, true),
   ];
   return loop(scene, sk, 'ex_sprint_spot', 3.6, plainMids(keys, 3.6));
 };

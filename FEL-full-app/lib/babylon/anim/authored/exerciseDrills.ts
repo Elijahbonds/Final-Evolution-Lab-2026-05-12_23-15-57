@@ -273,7 +273,7 @@ function wakeUp(scene: Scene, sk: Skeleton): AnimationGroup | null {
   const swing: Pose = { ...DIP, bones: { ...DIP.bones, Hips: [8, 0, 0], Spine: [2, 0, 0] }, hands: both(0.24, 1.40, 0.10), hipsY: -0.02 };
   const through: Pose = { ...mix(DIP, swing, 0.5), hands: both(0.25, 0.80, 0.16), poles: bothDir(0.3, 0.3, -0.9) };
   const descend: Pose = { ...mix(peak, landing, 0.5), hands: both(0.24, 1.40, 0.30), poles: bothDir(0.6, -0.4, -0.4) };
-  keys.push(at(pogoDown, 8.1), at(TALL, 8.5, true), at(DIP, 9.0, true), at(through, 9.1), at(swing, 9.2), at(takeoff, 9.32), at(peak, 9.52, true), at(descend, 9.71), at(landing, 9.9, true), at(landing, 10.5, true), at(TALL, 11.0, true));
+  keys.push(at(pogoDown, 8.1), at(TALL, 8.5, true), at(DIP, 9.0, true), at(through, 9.1), at(swing, 9.2), at({ ...mix(swing, takeoff, 0.5), feet: { Left: [STANCE.Left![0], ANKLE + 0.05, STANCE.Left![2]], Right: [STANCE.Right![0], ANKLE + 0.05, STANCE.Right![2]] } }, 9.26)   /* the arms straight up past the face, the feet still on their balls */, at(takeoff, 9.32), at(peak, 9.52, true), at(descend, 9.71), at(landing, 9.9, true), at(landing, 10.5, true), at(TALL, 11.0, true));
   return run(scene, sk, 'ex_wake_up', 11.6, keys);
 }
 

@@ -105,14 +105,14 @@ function openBookAt(u: number): Pose {
   const pa = pol(ha), pb = pol(hb);
   if (pb.th < pa.th) pb.th += 2 * Math.PI;   // over the top, never under the floor
   const r = pa.r + (pb.r - pa.r) * u, th = pa.th + (pb.th - pa.th) * u;
-  return { ...m, hands: { ...m.hands, Left: [s * r * Math.cos(th), OPEN_BOOK_PIVOT_Y + r * Math.sin(th), ha[2] + (hb[2] - ha[2]) * u] } };
+  return { ...m, hands: { ...m.hands, Right: [0.42, a.hands!.Right![1], a.hands!.Right![2]], Left: [s * r * Math.cos(th), OPEN_BOOK_PIVOT_Y + r * Math.sin(th), ha[2] + (hb[2] - ha[2]) * u] } };
 }
 const openBookRock: Builder = (scene, sk) => {
   const keys: ExKey[] = [at(openBookAt(0), 0, true)];
   let t = 0.4;
-  for (const [into, back] of [[0.35, 0.1], [0.55, 0.2], [0.75, 0.3]] as const) {   // (rockHold's own rocks and times)
-    keys.push(at(openBookAt((into + back) / 2), t + 0.22), at(openBookAt(into), t + 0.45, true), at(openBookAt((into + back) / 2), t + 0.68), at(openBookAt(back), t + 0.9));
-    t += 0.9;
+  for (const [into, back] of [[0.35, 0.1], [0.55, 0.2], [0.75, 0.3]] as const) {   // (rockHold's own rocks, a touch slower: the top elbow turned 33 degrees in one frame)
+    keys.push(at(openBookAt((into + back) / 2), t + 0.24), at(openBookAt(into), t + 0.48, true), at(openBookAt((into + back) / 2), t + 0.72), at(openBookAt(back), t + 0.96));
+    t += 0.96;
   }
   keys.push(at(openBookAt(0.65), t + 0.3), at(openBookAt(1), t + 0.6, true), at(openBookAt(1), t + 3.4, true), at(openBookAt(0.75), t + 3.7), at(openBookAt(0.5), t + 3.9), at(openBookAt(0.25), t + 4.25));
   return loop(scene, sk, 'ex_open_book_rock', t + 4.6, keys, { pivot: true });
@@ -210,9 +210,12 @@ const swing = (p: Pose): Pose => ({ ...p, bones: { ...p.bones, Hips: [8, 0, 0], 
 const descend = (h: number): Pose => ({ ...mix(peak(h), STICK, 0.5), hands: both(0.24, 1.40, 0.30), poles: bothDir(0.6, -0.4, -0.4) });
 const through = (p: Pose): Pose => ({ ...mix(p, swing(p), 0.5), hands: both(0.25, 0.80, 0.16), poles: bothDir(0.3, 0.3, -0.9) });
 
+/** (join-15) half-way from the swing to the take-off, said outright: the arms straight up past the face (the contact pass turned them round the
+ *  shoulder there and the elbows flicked, 5 m/s in a frame), the feet still on their balls. */
+const pushOff = (h: number): Pose => ({ ...mix(swing(DIP), takeoff(h), 0.5), feet: { Left: [STANCE.Left![0], ANKLE + 0.05, STANCE.Left![2]], Right: [STANCE.Right![0], ANKLE + 0.05, STANCE.Right![2]] } });
 /** ex_squat_jump_stick (the squat jump primer) — dip, jump a little way up, land quiet and stick it for a two-count. */
 const squatJumpStick: Builder = (scene, sk) => run(scene, sk, 'ex_squat_jump_stick', 3.6, [
-  at(TALL, 0, true), at(DIP, 0.5, true), at(through(DIP), 0.6), at(swing(DIP), 0.7), at(takeoff(0.12), 0.82), at(peak(0.14), 1.0, true), at(descend(0.14), 1.18), at(STICK, 1.36, true), at(STICK, 2.4, true), at(TALL, 3.0, true),
+  at(TALL, 0, true), at(DIP, 0.5, true), at(through(DIP), 0.6), at(swing(DIP), 0.7), at(pushOff(0.12), 0.76), at(takeoff(0.12), 0.82), at(peak(0.14), 1.0, true), at(descend(0.14), 1.18), at(STICK, 1.36, true), at(STICK, 2.4, true), at(TALL, 3.0, true),
 ]);
 
 /** ex_launch (Prime the Launch) — stance, dip, jump, land and pause; then a low hop and a stomp, held. */
@@ -220,7 +223,7 @@ const launch: Builder = (scene, sk) => {
   const hopAir: Pose = { bones: { ...STAND, ...legs(-6, 10), LeftFoot: [24, 0, 0], RightFoot: [24, 0, 0] }, hands: both(0.26, 1.02, 0.20), poles: bothDir(0.3, -0.4, -0.8), hipsY: 0.06 };
   const stomp: Pose = { ...STICK, bones: { ...STICK.bones, Hips: [16, 0, 0], Spine: [8, 0, 0] }, feet: both(0.16, ANKLE, 0.08), hands: both(0.30, 0.78, 0.30), hipsY: -0.18 };
   return run(scene, sk, 'ex_launch', 6.2, [
-    at(TALL, 0, true), at(DIP, 0.5, true), at(through(DIP), 0.6), at(swing(DIP), 0.7), at(takeoff(0.22), 0.82), at(peak(0.24), 1.02, true), at(descend(0.24), 1.21), at(STICK, 1.4, true), at(STICK, 2.2, true), at(TALL, 2.8, true),
+    at(TALL, 0, true), at(DIP, 0.5, true), at(through(DIP), 0.6), at(swing(DIP), 0.7), at(pushOff(0.22), 0.76), at(takeoff(0.22), 0.82), at(peak(0.24), 1.02, true), at(descend(0.24), 1.21), at(STICK, 1.4, true), at(STICK, 2.2, true), at(TALL, 2.8, true),
     at({ ...TALL, bones: { ...STAND, Hips: [6, 0, 0] }, hipsY: -0.05, kneePoles: bothDir(0.1, 0, 1) }, 3.3), at(hopAir, 3.55), at(stomp, 3.8, true), at(stomp, 4.9, true), at(TALL, 5.6, true),
   ]);
 };
@@ -311,22 +314,22 @@ const squatReach: Builder = (scene, sk) => {
  *  card had no loop) — from a long high plank: one foot steps up outside the hand on its side (the spiderman lunge, POSITIONS.spider),
  *  the hips sink; the hand beside that foot leaves the floor and reaches round to the ceiling, the chest turning to follow it, held;
  *  the hand comes back down, the foot steps back to the plank; then the other side. The stepping foot is LIFTED between its two
- *  places (0.30 m up at the half-way key), never slid along the floor. */
+ *  places (0.22 m up at the half-way key), never slid along the floor. */
 const worldsGreatest: Builder = (scene, sk) => {
-  const lunge: Pose = { ...POSITIONS.spider[0], hipsY: -0.50 };                                    // the left foot up outside the left hand
+  const lunge: Pose = { ...POSITIONS.spider[0], hipsY: -0.46 };   // (14 cm higher than the held position: a rocking hip folds less than a held one)                                    // the left foot up outside the left hand
   const backFoot = lunge.feet!.Right!, hands = lunge.hands!;
   const plank: Pose = { bones: { Hips: [68, 0, 0], Spine: [0, 0, 0], Neck: [-30, 0, 0], LeftFoot: [10, 0, 0], RightFoot: [10, 0, 0] }, feet: { Left: [-backFoot[0], backFoot[1], backFoot[2]], Right: backFoot }, kneePoles: bothDir(0, -1, 0.1), hands, poles: lunge.poles, hipsY: -0.56 };
   const side = (m: (p: Pose) => Pose, t0: number): ExKey[] => {
     const front = lunge.feet!.Left!;
-    const step: Pose = { ...mix(plank, lunge, 0.5), feet: { Right: backFoot, Left: [front[0] * 0.8, 0.30, (front[2] + plank.feet!.Left![2]) / 2] }, kneePoles: lunge.kneePoles, hipsY: (lunge.hipsY ?? 0) + 0.18 };
+    const step: Pose = { ...mix(plank, lunge, 0.5), feet: { Right: backFoot, Left: [front[0] * 0.8, 0.22, (front[2] + plank.feet!.Left![2]) / 2] }, kneePoles: lunge.kneePoles, hipsY: (lunge.hipsY ?? 0) + 0.12, hipsZ: -0.09 };
     const open = (u: number): Pose => ({
       ...lunge, bones: { ...lunge.bones, Spine: [6, WGS_TURN * 0.55 * u, 0], Spine1: [0, WGS_TURN * 0.45 * u, 0], Neck: [-30 + 20 * u, WGS_TURN * 0.4 * u, 0] },
       hands: { Right: hands.Right, Left: [hands.Left![0] - 0.34 * Math.sin(Math.PI * u * 0.5) - 0.10 * Math.sin(Math.PI * u), hands.Left![1] + 1.10 * u * u + 0.20 * Math.sin(Math.PI * u), hands.Left![2] - 0.14 * u] },
       poles: { Right: lunge.poles!.Right, Left: [-1, 0.2, -0.2] },
     });
     // the foot is set down from straight above its place, and leaves it straight up (clear of the planter's band before it travels)
-    const over: Pose = { ...lunge, feet: { Right: backFoot, Left: [front[0], 0.22, front[2] - 0.03] }, hipsY: (lunge.hipsY ?? 0) + 0.18 };   // (the hips give the foot its room: at +0.04 the thigh folded 46 degrees past what a hip does)
-    const carry: Pose = { ...over, feet: { Right: backFoot, Left: [front[0] * 0.95, 0.28, front[2] - 0.30] }, hipsY: (lunge.hipsY ?? 0) + 0.24 };   // (between the two the leg's arc dipped to the band's edge)
+    const over: Pose = { ...lunge, feet: { Right: backFoot, Left: [front[0], 0.22, front[2] - 0.03] }, hipsY: (lunge.hipsY ?? 0) + 0.16, hipsZ: -0.12 };   // (the hips go up AND back to give the foot its room: low, the thigh folded 46 degrees past what a hip does; only up, the back leg came up short and its foot slid)
+    const carry: Pose = { ...over, feet: { Right: backFoot, Left: [front[0] * 0.95, 0.22, front[2] - 0.30] }, hipsY: (lunge.hipsY ?? 0) + 0.18, hipsZ: -0.15 };   // (between the two the leg's arc dipped to the band's edge)
     return [at(plank, t0, true), at(step, t0 + 0.4), at(carry, t0 + 0.54), at(over, t0 + 0.66), at(lunge, t0 + 0.8, true), at(lunge, t0 + 1.2, true), at(open(0.5), t0 + 1.7), at(open(1), t0 + 2.2, true), at(open(1), t0 + 3.0, true), at(open(0.5), t0 + 3.45),
       at(lunge, t0 + 3.9, true), at(over, t0 + 4.04), at(carry, t0 + 4.16), at(step, t0 + 4.3)].map((k) => ({ ...m(k), t: k.t, ...(k.hold ? { hold: true } : {}) }));
   };

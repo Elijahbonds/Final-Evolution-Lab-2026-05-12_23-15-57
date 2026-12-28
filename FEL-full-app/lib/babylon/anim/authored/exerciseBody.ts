@@ -261,8 +261,8 @@ function burpee(scene: Scene, sk: Skeleton, name: string, jump: boolean): Animat
   // (lane/workout-moves: the chest low enough that the arms reach: the hands hung 23 cm over the floor while the feet jumped)
   const DOWN: Pose = { ...SQUAT_DOWN, bones: { ...SQUAT_DOWN.bones, Hips: [80, 0, 0], Spine: [6, 0, 0], Neck: [-40, 0, 0] }, hands: PLANK_BACK.hands, poles: PLANK_BACK.poles, hipsY: -0.44, hipsZ: -0.03 };
   const KICK: Pose = { ...PLANK_BACK, bones: { ...PLANK_BACK.bones, Hips: [84, 0, 0], Neck: [-34, 0, 0], LeftFoot: [20, 0, 0], RightFoot: [20, 0, 0] }, feet: both(0.13, 0.26, -0.42), kneePoles: bothDir(0, -1, 0.25), hipsY: -0.42, hipsZ: -0.04 };
-  const keys = [at(STANDING, 0, true), at(DOWN, 0.45, true), at(KICK, 0.62), at(PLANK_BACK, 0.8, true), at(PLANK_BACK, 1.05, true), at(KICK, 1.22), at(DOWN, 1.4, true)];
-  if (jump) { keys.push(at({ ...STANDING, hands: both(0.22, 1.40, 0.20), poles: bothDir(0.6, 0, -0.6), hipsY: -0.04 }, 1.75), at(AIR_UP, 2.0, true), at({ ...SQUAT_DOWN, bones: { ...SQUAT_DOWN.bones, Hips: [20, 0, 0], Spine: [8, 0, 0] }, hands: both(0.24, 0.90, 0.30), hipsY: -0.24 }, 2.3)); return run(scene, sk, name, 2.8, keys); }
+  const keys = [at(STANDING, 0, true), at(DOWN, 0.45, true), at(KICK, 0.62), at(PLANK_BACK, 0.82, true), at(PLANK_BACK, 1.07, true), at(KICK, 1.25), at(DOWN, 1.45, true)];
+  if (jump) { keys.push(at({ ...STANDING, hands: both(0.22, 1.40, 0.20), poles: bothDir(0.6, 0, -0.6), hipsY: -0.04 }, 1.80), at(AIR_UP, 2.05, true), at({ ...SQUAT_DOWN, bones: { ...SQUAT_DOWN.bones, Hips: [20, 0, 0], Spine: [8, 0, 0] }, hands: both(0.24, 0.90, 0.30), hipsY: -0.24 }, 2.35)); return run(scene, sk, name, 2.85, keys); }
   return run(scene, sk, name, 2.1, keys);
 }
 
