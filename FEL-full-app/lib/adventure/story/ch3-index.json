@@ -1,0 +1,20 @@
+{
+  "formatVersion": 1,
+  "note": "quality pass 24: what Chapter 3 adds to the story while story.ch3 (and story.ch2) is on (lib/babylon/adventure/story/data.ts STORY_INDEX_CH3). A DRAFT SCAFFOLD: there is no approved outline for Chapter 3 (docs/CHAPTER-3-AND-SIDE-STORIES.md). worldId w2 is a stand-in: the home continent is not built. The chapter, its cast and its end-of-story line stay placeholders; index.json and ch2-index.json are unchanged.",
+  "chapter": { "id": "ch03", "file": "03-break-out", "worldId": "w2", "title": "[PLACEHOLDER] Chapter 3 — Break Out" },
+  "cast": {
+    "teammate": { "name": "[PLACEHOLDER] Teammate" }
+  },
+  "ending": {
+    "title": "[DRAFT] To be continued",
+    "text": "[DRAFT] Next: someone gifted is watching you play."
+  },
+  "encounters": [
+    { "id": "ch3.grey1", "worldId": "w2", "at": "w2.court", "foes": [
+      { "id": "ch3.grey.drizzle.1", "def": "drizzle", "dx": -5, "dz": 10 },
+      { "id": "ch3.grey.drizzle.2", "def": "drizzle", "dx": 5, "dz": 10 },
+      { "id": "ch3.grey.drizzle.3", "def": "drizzle", "dx": 0, "dz": 13 },
+      { "id": "ch3.grey.gust.1", "def": "gust", "dx": 0, "dy": 3, "dz": 8, "fly": true }
+    ] }
+  ]
+}

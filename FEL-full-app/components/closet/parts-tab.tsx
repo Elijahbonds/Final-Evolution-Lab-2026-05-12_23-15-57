@@ -21,6 +21,8 @@ export interface PartsTabProps {
   /** The colour a new part starts in. */
   accent: string;
   canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void;
+  /** chars.builderTabs: the Closet draws Undo and Redo in its tool row above this tab, so they are not drawn here too; unset = as before */
+  toolRowAbove?: boolean;
   /** CREATOR-PLAN phase 4d: the selection, held by the Studio when it passes these (a tap on the body selects a part,
    *  and its knobs follow the selection); the tab keeps its own otherwise. */
   selectedId?: string | null;
@@ -34,7 +36,7 @@ const POS_LABELS = ['Side', 'Along', 'Front'] as const;
 const ROT_LABELS = ['Tilt', 'Turn', 'Roll'] as const;
 const SQUASH_LABELS = ['Width', 'Length', 'Depth'] as const;
 
-export function PartsTab({ parts, onChange, accent, canUndo, canRedo, onUndo, onRedo, selectedId: heldId, onSelect }: PartsTabProps) {
+export function PartsTab({ parts, onChange, accent, canUndo, canRedo, onUndo, onRedo, selectedId: heldId, onSelect, toolRowAbove }: PartsTabProps) {
   const [ownId, setOwnId] = useState<string | null>(parts[0]?.id ?? null);
   const selectedId = heldId !== undefined ? heldId : ownId;
   const setSelectedId = (id: string | null) => { setOwnId(id); onSelect?.(id); };
@@ -86,10 +88,12 @@ export function PartsTab({ parts, onChange, accent, canUndo, canRedo, onUndo, on
           </div>
           <p className="mt-1 text-[12px] text-white/50">A mirrored part counts twice.</p>
         </div>
+        {!toolRowAbove && (<>
         <button type="button" onClick={onUndo} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)"
           className="flex items-center gap-1 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-white/80 transition hover:bg-white/10 disabled:opacity-30"><Undo2 className="h-3.5 w-3.5" /> Undo</button>
         <button type="button" onClick={onRedo} disabled={!canRedo} aria-label="Redo" title="Redo (Shift+Ctrl+Z)"
           className="flex items-center gap-1 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs text-white/80 transition hover:bg-white/10 disabled:opacity-30"><Redo2 className="h-3.5 w-3.5" /> Redo</button>
+        </>)}
       </div>
 
       <section>

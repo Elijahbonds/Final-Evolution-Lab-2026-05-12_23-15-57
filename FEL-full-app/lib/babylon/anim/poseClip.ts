@@ -170,6 +170,8 @@ export interface PoseKey {
 export interface PoseClipOpts {
   /** 2026-12-16 (owner: "the arms look bent"): no elbow of the clip shuts past this (degrees, 180 = straight; runArm.openedReach). Off when absent. */
   openElbowsDeg?: number;
+  /** …and the elbow from which it is left as keyed (default: runArm CAPTURE_ELBOW_KNEE_DEG). */
+  openElbowsKneeDeg?: number;
   /** Resample the keys as a joint-space cubic (smoothKeys). Default: the dunk family (smoothByDefault). */
   smooth?: boolean;
   /** [1 2 1] passes over the keys first (a capture's jitter). Default: from smoothByDefault. */
@@ -458,7 +460,7 @@ export function buildPoseClip(scene: Scene, sk: Skeleton, name: string, duration
         arm.shoulder.computeWorldMatrix(true); arm.elbow.computeWorldMatrix(true); arm.hand.computeWorldMatrix(true);
         const s0 = arm.shoulder.getAbsolutePosition(), e0 = arm.elbow.getAbsolutePosition();
         const to = world.subtract(s0), reach = to.length();
-        if (reach > 1e-4) world = s0.add(to.scale(openedReach(reach, Vector3.Distance(s0, e0), Vector3.Distance(e0, arm.hand.getAbsolutePosition()), opts.openElbowsDeg) / reach));
+        if (reach > 1e-4) world = s0.add(to.scale(openedReach(reach, Vector3.Distance(s0, e0), Vector3.Distance(e0, arm.hand.getAbsolutePosition()), opts.openElbowsDeg, opts.openElbowsKneeDeg) / reach));
       }
       // DUNK MOTION phase 9: the dunk family's elbows point where an elbow can (HandIK.anatomicalElbowPole): an authored pole in the
       // forbidden half turned into the allowed one, a missing one the upper arm's natural back plus a flare out to its own side

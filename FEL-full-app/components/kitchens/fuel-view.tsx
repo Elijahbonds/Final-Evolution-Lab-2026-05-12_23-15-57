@@ -19,6 +19,8 @@ import { ALLERGEN_NOTE, loadAllergies, saveAllergies, type Allergen } from '@/li
 import { AllergenChips, AllergyPicker } from './allergy-picker';
 import { GroceryList } from './grocery-list';
 import { YourBuildPanel } from './your-build-panel';
+// quality pass 6 (#60, mirrorLoop.nutritionLog): the meal log and the rings; nothing drawn at 0. Adult floor only (this file).
+import { NutritionLog } from './nutrition-log';
 import { readPrqDisplay, type PrqDisplay } from '@/lib/prq-display';
 import { Title } from '@/components/ui/fel/title';
 
@@ -117,6 +119,8 @@ export function FuelView() {
       <YourBuildPanel metrics={metrics} prq0to100={prq} onChange={applyMetrics} onReset={resetMetrics} />
 
       <AllergyPicker avoid={avoid} onChange={applyAllergies} />
+
+      <NutritionLog />
 
       {rx && (
         <>

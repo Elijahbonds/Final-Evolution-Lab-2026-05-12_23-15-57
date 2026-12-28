@@ -13,6 +13,7 @@
 // WebGL only: the library stage makes a WebGL Engine (exercise-stage.tsx), so the plugin emits GLSL.
 import { Color3, MaterialPluginBase, MultiMaterial } from '@babylonjs/core';
 import type { AbstractEngine, AbstractMesh, Material, Mesh, Nullable, Scene, SubMesh, TransformNode, UniformBuffer } from '@babylonjs/core';
+import { glslOnlyBlocked } from '../core/webgpuRoute/glslGuard';
 import { classify, type Classified } from '../creator/paint/bodyChart';
 import { bodyMeshOf } from '../creator/shape/renderShape';
 import { geometryKey, restSkin } from '../creator/paint/surfaceMap';
@@ -84,7 +85,8 @@ export class MusclesLitPlugin extends MaterialPluginBase {
     uniformBuffer.updateFloat4('felLitAmt', LIT_LOOK.primaryMix * this.amount, LIT_LOOK.secondaryMix * this.amount, LIT_LOOK.glow * this.amount, LIT_LOOK.rim * this.amount);
   }
 
-  getCustomCode(shaderType: string): Nullable<Record<string, string>> {
+  getCustomCode(shaderType: string, shaderLanguage?: number): Nullable<Record<string, string>> {
+    if (shaderLanguage === 1) return null;   // no WGSL twin yet: no code, so a WGSL material still compiles (webgpuRoute)
     const f = (n: number): string => n.toFixed(4);
     const [e0, e1] = LIT_LOOK.edge;
     if (shaderType === 'vertex') {
@@ -210,6 +212,7 @@ export function applyMusclesLit(scene: Scene, spawned: { root: TransformNode; me
   const meshesNow = (): AbstractMesh[] => [...new Set([...spawned.meshes, ...spawned.root.getChildMeshes(false)])];
   const body = bodyMeshOf(meshesNow());
   if (!body || !measureBody(body)) return null;
+  if (glslOnlyBlocked(scene, 'the lit muscles')) return null;   // no WGSL twin: the stage shows the body unlit, as for one it cannot measure
   const bodyKey = geometryKey(body);
   const clothes = opts.clothes ?? LIT_CLOTHES;
   const skinMat = body.material instanceof MultiMaterial ? null : body.material;

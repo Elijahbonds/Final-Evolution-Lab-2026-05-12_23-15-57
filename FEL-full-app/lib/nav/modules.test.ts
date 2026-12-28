@@ -114,6 +114,8 @@ const NOT_IMPORTED: Record<string, string> = {
   'lib/reminders/send.ts': 'the one way a reminder leaves (adults only, quiet hours, daily limit, fixed words, encrypted with Node crypto); no feature raises a reminder and no scheduler runs until the owner switches reminders on (docs/SWITCH-ON-SESSION.md 3.9)',
   'lib/rewards/trainingEarn.ts': 'what a completed, camera-read training session would earn (adults; teens stay on the training day), TRAINING_EARN_ON 0, wired to no payout; the numbers and the teen call are the owner\'s (docs/PROPOSAL-TRAINING-EARNS.md)',
   'lib/library-words/shape.ts': 'the shape and approval gate for rewritten exercise words; no words file exists and the apply script is the library lane\'s to write (docs/LIBRARY-WORDS-PIPELINE.md)',
+  // quality waves 3-7 (lane/land-waves, 2026-12-28): pass 6's word rule came without its screens' sweep, so only tests read it.
+  'lib/mirror-loop/wording.ts': 'the medical words FEL copy may not use (the owner rule: movement, never diagnosis), as one list; the tests of the five waves that write copy hold every line to it (city events, city people, crews, hype, solo tournaments); tests are not counted as consumers',
 };
 
 /** Whole subtrees that are entered by a runtime lookup rather than an import from elsewhere. */

@@ -23,6 +23,9 @@ import 'server-only';
 import type { PrismaClient } from '@/lib/generated/prisma';
 import { readTeenGate, type TeenGateDb } from '@/lib/coach/teenGateServer';
 import { teenGateBody } from '@/lib/coach/teenGate';
+import { adultOnly } from '@/lib/group-sessions-8/adultGate';
+import { groupSpotCheckoutOn, strictGroupAdultGateOn } from '@/lib/group-sessions-8/flags';
+import { takeSeatsHold } from '@/lib/group-sessions-8/spots';
 import { connectGate } from '@/lib/coach-business/connect';
 import { calendarFeedIcs } from '@/lib/coach-store/ics';
 import { openSlots, type BusyRange } from '@/lib/coach-store/slots';
@@ -122,7 +125,11 @@ export async function groupsBoard(db: GroupDb, now: Date = new Date(), env: Node
   });
 }
 
-async function gateRefusal(db: GroupDb, userId: string, now: Date): Promise<Res | null> {
+async function gateRefusal(db: GroupDb, userId: string, now: Date, env: NodeJS.ProcessEnv = process.env): Promise<Res | null> {
+  if (strictGroupAdultGateOn(env)) {
+    const a = await adultOnly(db, userId, now);
+    return a.ok ? null : res(a.status, { error: a.error, message: a.message });
+  }
   const g = await readTeenGate(db, userId, now);
   return g.ok ? null : res(403, teenGateBody(g.error) as unknown as Record<string, unknown>);
 }
@@ -137,7 +144,7 @@ export async function reserve(db: GroupDb, userId: string, body: unknown, now: D
   const g = typeof b.groupId === 'string' ? await store.groupById(db, b.groupId, nowMs) : null;
   if (!g || g.ownerId !== cfg.ownerId) return res(404, { error: 'not_found' });
   if (!visible(g, now)) return res(409, { error: 'not_open' });
-  const refused = await gateRefusal(db, userId, now);
+  const refused = await gateRefusal(db, userId, now, env);
   if (refused) return refused;
   const opt = joinOptions(g, now, cfg, typeof b.date === 'string' ? b.date : null).find((o) => o.kind === b.option);
   if (!opt) return res(409, { error: 'bad_option' });
@@ -145,12 +152,18 @@ export async function reserve(db: GroupDb, userId: string, body: unknown, now: D
   const mine = (await store.seatsForUser(db, userId, new Date(opt.sessions[0].startsAt.getTime() - DAY), nowMs)) ?? [];
   if (mine.some((s) => keys.has(s.slotKey) && HOLDS_SEAT.includes(s.status))) return res(409, { error: 'already_booked' });
   const plan = payPlan(cfg, connectGate(env).ok, opt.kind);
-  const r = await store.takeSeats(db, {
+  const wantSeats = {
     pass: { groupId: g.id, userId, kind: opt.kind, sessions: opt.sessions.length, startWeek: opt.startWeek, windowEnd: opt.windowEnd, priceCents: opt.priceCents, payMode: plan.mode },
     userId, max: g.maxSeats,
     seats: opt.sessions.map((s) => ({ slotKey: groupSlotKey(g.id, s.date), groupId: g.id, gymId: g.gymId, date: s.date, startsAt: s.startsAt, kind: 'regular' as const, makeupForId: null })),
-  }, nowMs);
-  if (!r.ok) return r.reason === 'full' ? res(409, { error: 'full', waitlist: true }) : r.reason === 'not_ready' ? NOT_READY : res(500, { error: 'not_saved' });
+  };
+  if (groupSpotCheckoutOn(env)) {
+    const h = await takeSeatsHold(db, wantSeats, now);
+    if (!h.ok) return h.reason === 'full' ? res(409, { error: 'full', waitlist: true }) : h.reason === 'already_booked' ? res(409, { error: 'already_booked' }) : h.reason === 'not_ready' ? NOT_READY : res(500, { error: 'not_saved' });
+    return res(201, { ok: true, passId: h.passId, seats: h.seatIds.length, priceCents: opt.priceCents, status: 'held', holdExpiresAt: h.holdExpiresAt.toISOString(), reused: !!h.reused });
+  }
+  const r = await store.takeSeats(db, wantSeats, nowMs);
+  if (!r.ok) return r.reason === 'full' ? res(409, { error: 'full', waitlist: true }) : r.reason === 'already_booked' ? res(409, { error: 'already_booked' }) : r.reason === 'not_ready' ? NOT_READY : res(500, { error: 'not_saved' });
   const gym = gymById(g.gymId)?.name ?? g.gymId;
   return res(201, {
     ok: true, passId: r.passId, seats: r.seatIds.length, priceCents: opt.priceCents, pay: plan,
@@ -164,7 +177,7 @@ export async function waitlist(db: GroupDb, userId: string, body: unknown, now: 
   const g = typeof b.groupId === 'string' ? await store.groupById(db, b.groupId, nowMs) : null;
   if (!g || g.ownerId !== cfg.ownerId) return res(404, { error: 'not_found' });
   if (!visible(g, now)) return res(409, { error: 'not_open' });
-  const refused = await gateRefusal(db, userId, now);
+  const refused = await gateRefusal(db, userId, now, env);
   if (refused) return refused;
   const n = await store.joinWaitlist(db, g.id, userId, nowMs);
   return n === null ? res(500, { error: 'not_saved' }) : res(201, { ok: true });
@@ -334,7 +347,7 @@ export async function bookInPerson(db: GroupDb, userId: string, body: unknown, n
   if (!t) return res(404, { error: 'not_bookable' });
   if (t.userId === userId) return res(409, { error: 'not_bookable' });
   if (typeof b.gymId !== 'string' || !t.gyms.includes(b.gymId)) return res(400, { error: 'bad_gym' });
-  const refused = await gateRefusal(db, userId, now);
+  const refused = await gateRefusal(db, userId, now, env);
   if (refused) return refused;
   const at = typeof b.startsAt === 'string' ? new Date(b.startsAt) : null;
   if (!at || Number.isNaN(at.getTime())) return res(400, { error: 'bad_slot' });
