@@ -48,6 +48,10 @@ const SCRIPT: Record<string, { start: [number, number][]; sec: number; at: [numb
   slam: { start: [[92, 30], [90, 44]], sec: 8, at: [[0.3, { press: 'slam' }], [1.5, { drive: [90, 56] }], [2.4, { drive: [90, 36] }], [3.8, { drive: null }], [4.0, { jump: true }], [4.15, { press: 2 }], [5.6, { press: 3 }], [7, { drive: [90, 50] }]] },
   // the crates and the rocks by the shore, then the palms of the dune line
   breaks: { start: [[92, 30], [92.4, 41]], sec: 11, at: [[0.4, { press: 'slam' }], [2.6, { drive: [100, 50] }], [3.6, { drive: [113, 50] }], [4.6, { drive: null }], [4.8, { press: 2 }], [7.4, { drive: [106, 56] }], [8.4, { drive: null }]] },
+  // the bushes on Palm Key: fire in one, and it passes on
+  burn: { start: [[90, 24], [94, 10], [82, -34], [70, -36], [-16, -36], [-27, -34.6]], sec: 9, at: [[0.1, { drive: [-36.2, -30.7] }], [0.4, { drive: null }], [1, { press: 2 }]] },
+  // for the numbers, not the picture: the town's street and the beach behind it, looking all ways, with every kind of change about
+  worst: { start: [[90, 24], [96, 30]], sec: 9, at: [[0.1, { press: 'slam' }], [1.2, { press: 1 }], [2.2, { press: 2 }], [3, { drive: [80, 22] }], [3.8, { press: 0 }], [4.4, { drive: [104, 24] }], [5.4, { press: 3 }], [6, { drive: [88, 14] }], [7.4, { drive: [92, 40] }]] },
   // the grey dunes to the south: one touch of light
   grey: { start: [[90, 24], [92, 60], [92, 92], [94, 99]], sec: 10, at: [[0.2, { drive: [97, 108] }], [0.9, { drive: null }], [1.6, { press: 3 }], [5.6, { drive: [102, 118] }], [7, { drive: null }]] },
   // the old ring of stones on Palm Key: slam it open, walk in
@@ -56,7 +60,7 @@ const SCRIPT: Record<string, { start: [number, number][]; sec: number; at: [numb
   ramp: { start: [[92, 30], [90, 40]], sec: 9, at: [[0.2, { drive: [90, 75] }], [1.0, { press: 1 }], [4.2, { drive: null }], [5.2, { press: 1 }], [6.6, { jump: true }], [6.8, { press: 1 }]], auto: 'ramp' },
 };
 interface Stat { x: number; y: number; z: number; draws: number; active: number; change: { stamps: { k: string; x: number; z: number; len: number; yaw: number; r: number }[]; draws: number; tris: number; last: string } | null }
-const STATE = `(() => { const c = window.__COAST__.state(), d = window.__FEL_DEV__, s = d && d.scene; return { x: c.x, y: c.y, z: c.z, change: c.change, back: c.turnedBack, draws: s ? s.getEngine()._drawCalls.lastSecAverage || s.getEngine()._drawCalls.current : 0, active: s ? s.getActiveMeshes().length : 0 }; })()`;
+const STATE = `(() => { const c = window.__COAST__.state(), d = window.__FEL_DEV__, s = d && d.scene; return { x: c.x, y: c.y, z: c.z, change: c.change, back: c.turnedBack, draws: window.__dc || 0, active: window.__am || 0 }; })()`;
 
 const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 async function film(name: string): Promise<void> {
@@ -69,7 +73,7 @@ async function film(name: string): Promise<void> {
   await page.waitForTimeout(6000);
   await page.evaluate('window.__vc.hold()');
   // only the pictures we keep are drawn; the game itself steps every time
-  await page.evaluate(`(() => { const s = window.__FEL_DEV__.scene, r = s.render.bind(s); window.__draw = true; s.render = (...a) => { if (window.__draw) r(...a); }; })()`);
+  await page.evaluate(`(() => { const s = window.__FEL_DEV__.scene, r = s.render.bind(s); window.__draw = true; s.render = (...a) => { if (!window.__draw) return; const c = s.getEngine()._drawCalls, n = c.current; r(...a); window.__dc = c.current - n; window.__am = s.getActiveMeshes().length; }; })()`);
   const step = async (n: number, ms: number, draw = false) => page.evaluate(`(() => { window.__draw = ${draw}; for (let k = 0; k < ${n}; k++) window.__vc.step(${ms}); })()`);
   const drive = (p: [number, number] | null) => page.evaluate(`window.__COAST__.drive(${p ? `{x:${p[0]},z:${p[1]}}` : 'null'})`);
   const read = () => page.evaluate(STATE) as Promise<Stat>;
@@ -95,7 +99,7 @@ async function film(name: string): Promise<void> {
   fs.writeFileSync(path.join(OUT, `${SIZE}-${name}.json`), JSON.stringify({ errs, log }, null, 0));
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS / EVERY), '-i', path.join(dir, '%03d.jpg'), '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-pix_fmt', 'yuv420p', path.join(OUT, `${SIZE}-${name}.mp4`)]);
   const last = log[log.length - 1], most = log.reduce((m, q) => Math.max(m, q.change?.draws ?? 0), 0);
-  console.log(name, 'end', last.x.toFixed(1), last.y.toFixed(2), last.z.toFixed(1), '| change draws at most', most, 'tris', Math.max(...log.map((q) => q.change?.tris ?? 0)), '| scene draws', Math.max(...log.map((q) => q.draws)), '| last', last.change?.last, '| errors', errs.slice(0, 3));
+  console.log(name, 'end', last.x.toFixed(1), last.y.toFixed(2), last.z.toFixed(1), '| change draws at most', most, 'tris', Math.max(...log.map((q) => q.change?.tris ?? 0)), '| scene draws', Math.max(...log.map((q) => q.draws)), '| active meshes', Math.max(...log.map((q) => q.active)), '| last', last.change?.last, '| errors', errs.slice(0, 3));
   await ctx.close();
 }
 try { await Promise.all(ACTS.map((a) => film(a).catch((e) => console.log(a, 'FAILED', String(e).slice(0, 400))))); } finally { await browser.close(); server.kill(); }

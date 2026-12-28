@@ -1,5 +1,27 @@
 # Hand-off: world-change
 
+## 2026-12-28, 21:30Z: made ready to switch on (the owner approved the film; `lane/decisions-1228`)
+
+The approval covers `world.change` and `world.breaks`. `world.restore` is not in it and stays 0.
+
+**The bars, measured**
+| Bar | before | now, switches on |
+|---|---|---|
+| Place draws in the worst place (limit 87) | 87, full | 72 with every change at its limit at once |
+| Triangles there (limit 42,900) | 41,388 | under the limit with every change at its limit at once |
+| Phone, scripted walk through town and beach, most draws / meshes (row 164 / 81) | 105 / 54 | 105 / 55 |
+| Trapped: 30 restless players, 40 s each, casting and slamming at random | | none; the old ice fault, put back, fails the test |
+
+**How the room was made:** the far ground is one mesh in place of one a piece (tested triangle for triangle), and a piece more than one away
+shows the far ground. Both only with `world.change` on. Limits, from > to: craters 6 > 4, stones 6 > 4, ice 10 > 8, marks 24 > 16; patch
+squares 0.4 > 0.5 m, still under 5 cm because each little square is split the better way.
+**New on film (sheet 5, phone):** a burning bush has flames that sway (no blinking), shrivels, and passes the fire on. One draw while it burns.
+Fire passes on within 7 m (was 5: Palm Key's bushes stand 6.3 m apart, so it never did there).
+
+**For the magic-fx session, the hooks:** casts and bolts are the magic system's own (`spell:cast`, `magic.bolts`); `zoneChangeOn.ts` draws the
+bolts only when no `adv_bolt_none` mesh is there, so mount yours first and mine steps aside. What happened to the ground comes as
+`ChangeEvent { kind, src, x, y, z, r, ops, stamp }` from `ChangeCaster`'s `onEvent`: hang landings and dust there, in place of my `burst` calls.
+
 ## 2026-12-28, night: light brings grey land back to colour (switch `world.restore`, 0 = off; needs `world.change`)
 
 **What a player notices.** Three places on the Coast have lost their colour: the dunes in the south, Reef Rock and Gull Key. No brush grows

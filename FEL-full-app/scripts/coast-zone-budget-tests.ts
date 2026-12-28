@@ -33,6 +33,13 @@ import { COAST_PARTNER_ON } from '../lib/adventure/coast/zonePartner';
 import { pieceKey } from '../lib/adventure/coast/zoneLayout';
 import { COAST_SPORTS_ON, COAST_TOWN_ON, COAST_TOWNSFOLK, MARKET_KIT_URL, SPORT_SPOTS, TOWNSFOLK } from '../lib/adventure/coast/zoneTown';
 import { COAST_QUESTS_ON } from '../lib/adventure/coast/zoneQuests';
+import { CAPS } from '../lib/adventure/change/state';
+import { MAX_QUADS } from '../lib/adventure/change/patch';
+import { PATCH_TRIS_MAX } from '../lib/adventure/change/view';
+import { FLOWERS_MAX, flowerGeo, iceGeo, stoneGeo } from '../lib/adventure/change/shapes';
+import { WORLD_BREAKS, coastCrates, coastRuin } from '../lib/adventure/coast/zoneBreaks';
+import { CRATE_PARTS, CRATE_SEEN_M, FIRES_DRAWN, TONGUES } from '../lib/adventure/coast/zoneBreaksOn';
+import { WORLD_CHANGE } from '../lib/adventure/coast/zoneChangeOn';
 import { CreateBoxVertexData } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateSphereVertexData } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { HOUSES, RING_SEGMENTS, STREET } from '../lib/adventure/coast/zoneTown';
@@ -106,11 +113,11 @@ export interface PlaceCost { tris: number; draws: number; terrainTris: number; p
 const FINE_TRIS = FINE_DIV * FINE_DIV * 2, COARSE_TRIS = COARSE_DIV * COARSE_DIV * 2;
 
 /** What the zone draws (not culled: the whole place) at a tier map. `streamOn` false = the control (all full). */
-export function placeCost(tiers: ReadonlyMap<string, Tier>, streamOn: boolean): PlaceCost {
+export function placeCost(tiers: ReadonlyMap<string, Tier>, streamOn: boolean, here: readonly [number, number] | null = null): PlaceCost {
   const land = zonePieces().filter((p) => p.kind !== 'sea');
   const tierOf = (key: string): Tier => (streamOn ? tiers.get(key) ?? 'far' : 'full');
   let terrainTris = 0, fine = 0;
-  for (const p of land) { if (tierOf(p.key) === 'full') { terrainTris += FINE_TRIS; fine++; } else terrainTris += COARSE_TRIS; }
+  for (const p of land) { if (tierOf(p.key) === 'full' && !(streamOn && WORLD_CHANGE && here && Math.max(Math.abs(p.i - here[0]), Math.abs(p.j - here[1])) > 1)) { terrainTris += FINE_TRIS; fine++; } else terrainTris += COARSE_TRIS; }
   const cost = new Map<string, { m: PropModel; tris: number; materials: number }>();
   PROP_MODELS.forEach((m, i) => cost.set(m.id, { m, ...modelCost(ZONE_GLBS[i]) }));
   let propTris = 0, props = 0, masters = 0;
@@ -125,7 +132,20 @@ export function placeCost(tiers: ReadonlyMap<string, Tier>, streamOn: boolean): 
   // phase B: the partner (always beside you) and every creature whose home piece is drawn (zoneLife CreatureBodies hides the rest)
   const shownC = COAST_CREATURES_ON ? ZONE_CREATURES.filter((c) => tierOf(pieceKey(...pieceAt(c.home[0], c.home[1]))) !== 'far') : [];
   const lifeDraws = (COAST_PARTNER_ON ? PARTNER_DRAWS : 0) + shownC.reduce((n, c) => n + creatureDraws(c.stage), 0);
-  return { tris: terrainTris + propTris + townTris().tris, draws: land.length + masters + FIXED_DRAWS + lifeDraws + townDraws().draws, terrainTris, props, fine, creatures: shownC.length, lifeDraws };
+  // with world.change on, all the far ground is one mesh (zoneView oneFar)
+  const ground = WORLD_CHANGE ? fine + 1 : land.length, cc = changeCost();
+  return { tris: terrainTris + propTris + townTris().tris + cc.tris, draws: ground + cc.draws + masters + FIXED_DRAWS + lifeDraws + townDraws().draws, terrainTris, props, fine, creatures: shownC.length, lifeDraws };
+}
+
+/** lane/world-change: what world.change and world.breaks can add at once, at their caps, counted from the same builders the views use:
+ *  the ground patch, stone, ice and flowers (one draw each), two bolts in the air, the crates in sight, the ring and the flames. */
+export function changeCost(): { draws: number; tris: number } {
+  const st = (k: 'wall' | 'pillar' | 'ramp', r: number, len: number) => stoneGeo({ k, r, len, h: 1.7, x: 0, z: 0 }, { r: 1, g: 1, b: 1 }).idx.length / 3;
+  const ice = iceGeo({ id: '', k: 'floe', x: 0, z: 0, y: 0, r: 2.2, len: 11, yaw: 0, h: 0, src: 'ice', t0: 0, until: 9 }, 1).idx.length / 3;
+  const near = Math.max(...coastCrates().map((c) => coastCrates().filter((o) => Math.hypot(o.x - c.x, o.z - c.z) < CRATE_SEEN_M).length));
+  const tris = PATCH_TRIS_MAX - MAX_QUADS * 2 /* each square is cut out of the 2 m ground */ + CAPS.stone * Math.max(st('wall', 0.35, 5), st('pillar', 1.3, 0), st('ramp', 1.6, 5)) + CAPS.ice * ice + FLOWERS_MAX * (flowerGeo().idx.length / 3)
+    + 2 * 192 + near * CRATE_PARTS * 12 + FIRES_DRAWN * TONGUES * 10 + coastRuin().length * 12;
+  return { draws: WORLD_CHANGE ? 4 + 2 + (WORLD_BREAKS ? 3 : 0) : 0, tris: WORLD_CHANGE ? tris : 0 };
 }
 
 /** The worst piece a player can stand in, at these rings: every standable piece, reached by a walk from its neighbour. */
@@ -142,7 +162,7 @@ export function worstPiece(rings: StreamRings, streamOn: boolean): { cost: Place
       const s = new ZoneStreamer(rings);
       s.step(Math.max(0, Math.min(ZONE_COLS - 1, i + di)), Math.max(0, Math.min(ZONE_ROWS - 1, j + dj)));
       s.step(i, j);
-      const c = placeCost(s.tiers, streamOn);
+      const c = placeCost(s.tiers, streamOn, [i, j]);
       if (c.tris > worst.cost.tris || (c.tris === worst.cost.tris && c.draws > worst.cost.draws)) worst = { cost: c, piece: key };
       worstDraws = Math.max(worstDraws, c.draws); maxCreatures = Math.max(maxCreatures, c.creatures);
     }
@@ -183,6 +203,8 @@ if (isMain) {
   ok(td.kitMeshes === 9, `the market is the boardwalk kit as shipped: nine primitives, one draw each (got ${td.kitMeshes})`);
   ok(COAST_TOWNSFOLK <= 4, `at most four townsfolk (each a skinned body with its own maps; got ${COAST_TOWNSFOLK})`);
   if (row) ok(row.measured.skinnedBodies <= 1 + COAST_TOWNSFOLK, `skinned bodies: the player and the townsfolk at most (${row.measured.skinnedBodies})`);
+  const cc = changeCost();
+  console.log(`  world.change at its caps: ${cc.draws} draws, ${cc.tris} triangles, inside the numbers above`);
   ok(control.cost.tris > PLACE_TRIS, `CONTROL: streaming off (${control.cost.tris} triangles) is over PLACE_TRIS — the guard sees the regression it guards`);
   ok(tex.total <= PLACE_TEX_MB, `the place's phone texture memory ${tex.total.toFixed(2)} MB is within PLACE_TEX_MB ${PLACE_TEX_MB}`);
   ok(ZONE_GLBS.length === 7 && ZONE_GLBS.every((u) => u.startsWith('/models/props/nature/')), 'the zone loads seven models, all from the Kenney nature kit (the Meshy surfboard waits for the surf spot)');

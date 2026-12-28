@@ -6,9 +6,9 @@
  * 0.35 s; mending: ten times a second). Names start with `__`: the light rig gives them no shadow of their own.
  */
 import { Color3, DynamicTexture, Matrix, Mesh, Quaternion, StandardMaterial, Texture, Vector3, VertexBuffer, VertexData, type Scene } from '@babylonjs/core';
-import { CAPS, ICE_EDGE_DROP, MEND_SHARE, RISE_SEC, amountOf, familyOf, type ChangeField, type Stamp } from './state';
+import { ICE_EDGE_DROP, MEND_SHARE, RISE_SEC, amountOf, familyOf, type ChangeField, type Stamp } from './state';
 import { GroundPatch, MAX_QUADS, QUAD_TRIS, noise, quadsFor, type PatchGround, type Rgb } from './patch';
-import { FLOWERS_EACH, flowerGeo, flowerSpots, iceGeo, stoneGeo, type Geo } from './shapes';
+import { FLOWERS_MAX, flowerGeo, flowerSpots, iceGeo, stoneGeo, type Geo } from './shapes';
 
 /** The land mesh this patch is let into (the Coast: zoneView's `ground`). */
 export interface ChangeGround extends PatchGround {
@@ -85,8 +85,9 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
   const pm = new Mesh('__change_ground', scene);
   pm.material = ground.material; pm.isPickable = false; pm.receiveShadows = true; pm.alwaysSelectAsActiveMesh = true;
   const pd = new VertexData();
-  pd.positions = patch.positions; pd.normals = patch.normals; pd.colors = patch.colors; pd.uvs = patch.uvs; pd.indices = GroundPatch.indices();
+  pd.positions = patch.positions; pd.normals = patch.normals; pd.colors = patch.colors; pd.uvs = patch.uvs; pd.indices = patch.index;
   pd.applyToMesh(pm, true);
+  pm.setIndices(patch.index, patch.positions.length / 3, true);
   pm.setEnabled(false);
 
   const own: { dispose(): void }[] = [];
@@ -101,7 +102,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
   const flowerMat = mat('__change_flower_mat', null, 0); flowerMat.backFaceCulling = false; flowerMat.twoSidedLighting = false;
   const flower = new Mesh('__change_flowers', scene); flower.material = flowerMat; flower.isPickable = false;
   { const g = flowerGeo(), d = new VertexData(); d.positions = g.pos; d.normals = g.nrm; d.colors = g.col; d.uvs = g.uv; d.indices = g.idx; d.applyToMesh(flower); }
-  const FMAX = CAPS.mark * FLOWERS_EACH, fm = new Float32Array(FMAX * 16), fc = new Float32Array(FMAX * 4);
+  const FMAX = FLOWERS_MAX, fm = new Float32Array(FMAX * 16), fc = new Float32Array(FMAX * 4);
   let flowerTris = 0, flowersMade = false;
   const M = new Matrix(), Q = new Quaternion(), S3 = new Vector3(), T3 = new Vector3();
   flower.setEnabled(false);
@@ -134,6 +135,7 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
     pm.setEnabled(patch.count > 0);
     if (!patch.count) return;
     patch.fill(field);
+    pm.updateIndices(patch.index, undefined, true);
     pm.updateVerticesData(VertexBuffer.PositionKind, patch.positions);
     pm.updateVerticesData(VertexBuffer.NormalKind, patch.normals);
     pm.updateVerticesData(VertexBuffer.ColorKind, patch.colors);
@@ -141,7 +143,8 @@ export function mountChangeView(scene: Scene, field: ChangeField, ground: Change
 
   const layFlowers = (): void => {
     let n = 0;
-    for (const s of field.list) {
+    for (let q = field.list.length - 1; q >= 0; q--) {
+      const s = field.list[q];
       if (s.k !== 'bloom') continue;
       const a = amountOf(s, field.t);
       for (const [x, z, size, turn, hue] of flowerSpots(s)) {

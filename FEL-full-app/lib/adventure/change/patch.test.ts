@@ -44,7 +44,7 @@ describe('the ground patch', () => {
     expect(cutIndices(idx, FINE_DIV, new Set([q])).length).toBe(idx.length - 6);
     // wound the same way: both look up
     const up = (P: ArrayLike<number>, I: ArrayLike<number>, o: number) => { const [a, b, c] = [I[o], I[o + 1], I[o + 2]].map((v) => [P[v * 3], P[v * 3 + 2]]); return Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])); };
-    const pi2 = GroundPatch.indices(); expect(up(p.positions, pi2, 0)).toBe(up(pos, idx, 0)); expect(up(p.positions, pi2, 3)).toBe(up(pos, idx, 0));
+    const pi2 = p.index; expect(up(p.positions, pi2, 0)).toBe(up(pos, idx, 0)); expect(up(p.positions, pi2, 3)).toBe(up(pos, idx, 0));
     const ice = iceGeo({ id: 'a', k: 'floe', x: 0, z: 0, y: 0, r: 2.2, len: 9, yaw: 0.4, h: 0, src: 'ice', t0: 0, until: 9 }, 1); expect(up(ice.pos, ice.idx, 6 * 40)).toBe(up(pos, idx, 0));
     const st = stoneGeo({ k: 'ramp', r: 1.6, len: 5, h: 1.7, x: 0, z: 0 }, { r: 1, g: 1, b: 1 }); expect(up(st.pos, st.idx, 0)).toBe(up(pos, idx, 0));
     scene.dispose();
@@ -53,10 +53,10 @@ describe('the ground patch', () => {
   it('never draws more squares than its cap, and craters go first', () => {
     const f = new ChangeField();
     for (let i = 0; i < 24; i++) f.add({ k: 'scorch', x: i * 9, z: 0, y: 1, r: 2.1, len: 0, yaw: 0, h: 0, src: 'fire' }, false, 1);
-    for (let i = 0; i < 6; i++) f.add({ k: 'crater', x: i * 9, z: 30, y: 1, r: 3, len: 0, yaw: 0, h: 0.6, src: 'slam' }, false, 0);
+    for (let i = 0; i < 4; i++) f.add({ k: 'crater', x: i * 9, z: 30, y: 1, r: 3, len: 0, yaw: 0, h: 0.6, src: 'slam' }, false, 0);
     const q = quadsFor(f.list, () => true); expect(q.length).toBeLessThanOrEqual(MAX_QUADS);
-    expect(q.length * DIV * DIV * 2).toBeLessThanOrEqual(8000);
-    for (let i = 0; i < 6; i++) expect(q.some(([a, b]) => a === Math.floor((i * 9) / 2) && b === 15)).toBe(true);
+    expect(q.length * DIV * DIV * 2).toBeLessThanOrEqual(3840);
+    for (let i = 0; i < 4; i++) expect(q.some(([a, b]) => a === Math.floor((i * 9) / 2) && b === 15)).toBe(true);
   });
 
   it('stone and ice are drawn on the footprint and at the height the body meets', () => {

@@ -15,7 +15,7 @@ export interface Fate { at: number; /** the way it was pushed (rad) */ yaw: numb
 
 export const STUFF: Readonly<Record<ThingKind, Material>> = { rock: 'rock', palm: 'wood', bush: 'plants', crate: 'wood', ruin: 'rock' };
 /** [TUNE] all */
-export const BURNT_SEC = 300, REGROW_SEC = 60, BURN_SEC = 1.6, SPREAD_M = 5, FALL_SEC = 0.9;
+export const BURNT_SEC = 300, REGROW_SEC = 60, BURN_SEC = 1.6, SPREAD_M = 7, FALL_SEC = 0.9;
 /** How far a blow reaches: a bolt, a slam or burst (m). */
 export const REACH = { bolt: 0.7, heavy: 2.6 } as const;
 

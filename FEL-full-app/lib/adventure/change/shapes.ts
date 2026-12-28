@@ -72,7 +72,7 @@ export function pathHalf(s: Pick<Stamp, 'r' | 'len'>, u: number): number {
   const past = Math.max(0, Math.abs(u) - s.len / 2);
   return Math.sqrt(Math.max(0, s.r * s.r - past * past));
 }
-const ICE_STATIONS = 18;
+const ICE_STATIONS = 12;
 const ICE_ACROSS = [-1, -0.72, -0.45, 0, 0.45, 0.72, 1] as const;
 export const ICE_VERTS = (ICE_STATIONS + 1) * ICE_ACROSS.length;
 
@@ -106,7 +106,9 @@ export function flowerGeo(): Geo {
   for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2, b = a + 1.15; tri([0, 0.33, 0], [Math.cos(a) * 0.15, 0.37, Math.sin(a) * 0.15], [Math.cos(b) * 0.15, 0.37, Math.sin(b) * 0.15], white); }
   return g;
 }
-export const FLOWERS_EACH = 14;
+export const FLOWERS_EACH = 12;
+/** The most flowers drawn at once, the newest patches first. */
+export const FLOWERS_MAX = 60;
 /** Where a patch's flowers stand: [x, z, size, turn, hue 0..1] each, from the middle out. */
 export function flowerSpots(s: Pick<Stamp, 'x' | 'z' | 'r'>): [number, number, number, number, number][] {
   return Array.from({ length: FLOWERS_EACH }, (_, k) => {

@@ -11,10 +11,10 @@
 import { RIM_OUT, amountOf, familyOf, reachOf, type ChangeField, type Stamp } from './state';
 
 export const QUAD_M = 2;
-/** Steps a square: 0.4 m. */
-export const DIV = 5;
-/** The most squares drawn fine at once (50 triangles each). Craters come first, then the newest marks. */
-export const MAX_QUADS = 160;
+/** Steps a square: 0.5 m, each little square split along the diagonal that lies closer to the ground. */
+export const DIV = 4;
+/** The most squares drawn fine at once (32 triangles each). Craters come first, then the newest marks. */
+export const MAX_QUADS = 120;
 export const QUAD_VERTS = (DIV + 1) * (DIV + 1);
 export const QUAD_TRIS = DIV * DIV * 2;
 
@@ -110,23 +110,14 @@ export class GroundPatch {
   readonly normals = new Float32Array(MAX_QUADS * QUAD_VERTS * 3);
   readonly colors = new Float32Array(MAX_QUADS * QUAD_VERTS * 4);
   readonly uvs = new Float32Array(MAX_QUADS * QUAD_VERTS * 2);
+  /** Every square's triangles, wound as Babylon's ground is; rewritten by `fill`. */
+  readonly index = new Uint32Array(MAX_QUADS * QUAD_TRIS * 3);
   private quads = new Map<string, Quad>();
   /** Squares drawn now: 0..count-1 are packed. */
   count = 0;
 
   /** `uvM`: the land mesh's texture runs 0..1 over this many metres, from a corner at a whole multiple of it. */
   constructor(private readonly g: PatchGround, private readonly uvM: number) {}
-
-  /** Every square's indices, wound as Babylon's ground is. */
-  static indices(): Uint32Array {
-    const out = new Uint32Array(MAX_QUADS * QUAD_TRIS * 3), W = DIV + 1;
-    let k = 0;
-    for (let q = 0; q < MAX_QUADS; q++) for (let r = 0; r < DIV; r++) for (let c = 0; c < DIV; c++) {
-      const a = q * QUAD_VERTS + r * W + c;   // (c, r): x with c, z with r
-      out[k++] = a; out[k++] = a + W + 1; out[k++] = a + W; out[k++] = a; out[k++] = a + 1; out[k++] = a + W + 1;
-    }
-    return out;
-  }
 
   /** The land's own colour has changed: read it again for every square. */
   forget(): void { this.quads.clear(); this.count = 0; }
@@ -195,6 +186,13 @@ export class GroundPatch {
         paint(near, f.t, x0 + c * s, z0 + r * s, tmp);
         this.colors[v * 4] = tmp.r; this.colors[v * 4 + 1] = tmp.g; this.colors[v * 4 + 2] = tmp.b; this.colors[v * 4 + 3] = 1;
       }
+      for (let r = 0; r < DIV; r++) for (let c = 0; c < DIV; c++) {
+        const a = q.at * QUAD_VERTS + r * W + c, b = a + 1, d = a + W, e = d + 1, Y = this.positions, o = (q.at * DIV * DIV + r * DIV + c) * 6, I = this.index;
+        let along = true;   // split a-e; else b-d
+        if (dug) { const mx = x0 + (c + 0.5) * s, mz = z0 + (r + 0.5) * s, y = f.land(mx, mz, (q.y[(r + 1) * P + c + 1] + q.y[(r + 2) * P + c + 2]) / 2); along = Math.abs((Y[a * 3 + 1] + Y[e * 3 + 1]) / 2 - y) <= Math.abs((Y[b * 3 + 1] + Y[d * 3 + 1]) / 2 - y); }
+        if (along) { I[o] = a; I[o + 1] = e; I[o + 2] = d; I[o + 3] = a; I[o + 4] = b; I[o + 5] = e; }
+        else { I[o] = a; I[o + 1] = b; I[o + 2] = d; I[o + 3] = b; I[o + 4] = e; I[o + 5] = d; }
+      }
     }
   }
 
@@ -205,6 +203,8 @@ export class GroundPatch {
     const s = QUAD_M / DIV, W = DIV + 1, fx = (x - i * QUAD_M) / s, fz = (z - j * QUAD_M) / s, c = Math.min(DIV - 1, Math.floor(fx)), r = Math.min(DIV - 1, Math.floor(fz)), u = fx - c, w = fz - r;
     const at = (cc: number, rr: number) => this.positions[(q.at * QUAD_VERTS + rr * W + cc) * 3 + 1];
     const a = at(c, r), b = at(c + 1, r), d = at(c, r + 1), e = at(c + 1, r + 1);
+    const first = (q.at * DIV * DIV + r * DIV + c) * 6;
+    if (this.index[first + 1] === q.at * QUAD_VERTS + r * W + c + 1) return u + w <= 1 ? a + (b - a) * u + (d - a) * w : e + (d - e) * (1 - u) + (b - e) * (1 - w);
     return u >= w ? a + (b - a) * u + (e - b) * w : a + (d - a) * w + (e - d) * u;
   }
 }

@@ -303,7 +303,7 @@ export const CoastZoneMode: ModeDefinition = {
       return light ? { light } : {};
     })() : null;
     const assetDetail = feel('coast.assetDetail', COAST_ASSET_DETAIL) >= 0.5;
-    const view = mountZoneView(scene, { streamOn, sliced: feel('coast.streamSliced', COAST_STREAM_SLICED) >= 0.5, prewarm, ocean, rich: feel('coast.richGround', COAST_RICH_GROUND) >= 0.5, detail: assetDetail });
+    const view = mountZoneView(scene, { streamOn, sliced: feel('coast.streamSliced', COAST_STREAM_SLICED) >= 0.5, prewarm, ocean, rich: feel('coast.richGround', COAST_RICH_GROUND) >= 0.5, detail: assetDetail, oneFar: worldChangeOn() });
     mountZoneHaze(scene, 'coast');   // the depth pass, phase 8 (look.zoneHaze; 0 = the mood's haze, today)
     await breathe();
     const streamer = new ZoneStreamer({
@@ -314,6 +314,7 @@ export const CoastZoneMode: ModeDefinition = {
     const [pi, pj] = pieceAt(world.spawn.pos.x, world.spawn.pos.z);
     streamer.step(pi, pj);
     view.stream(streamer.tiers, zonePieces().map((p) => p.key));
+    view.near(pi, pj);
     await breathe();
 
     // the player: the Creator's look through the identity layer, at the hoops builder's playing height (drawing only)
@@ -458,6 +459,7 @@ export const CoastZoneMode: ModeDefinition = {
     const [pi, pj] = pieceAt(me.pos.x, me.pos.z);
     const changed = S.streamer.step(pi, pj);
     if (changed.length) S.view.stream(S.streamer.tiers, changed);
+    S.view.near(pi, pj);   // lane/world-change: nothing with world.change 0
     const t4 = performance.now();
 
     // the camera: the host's held hint as a director rig (AdventureMode's)

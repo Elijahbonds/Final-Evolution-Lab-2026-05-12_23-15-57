@@ -29,12 +29,12 @@ function rig() {
   return { scene, field, view, cuts, all };
 }
 describe('the drawing of a change', () => {
-  it('costs nothing with nothing changed, and four draws and 16,000 triangles at the very most', () => {
+  it('costs nothing with nothing changed, and four draws and 6,500 triangles at the very most', () => {
     const r = rig(); r.view.sync(1 / 60);
     expect(r.view.stats()).toEqual({ quads: 0, draws: 0, tris: 0 });
     expect(r.scene.meshes.filter((m) => m.isEnabled() && m.getTotalVertices() > 0)).toHaveLength(0);
     r.all(0); r.field.step(1); r.view.sync(1 / 60);
-    const s = r.view.stats(); expect(s.draws).toBe(4); expect(s.tris).toBeLessThan(16000);
+    const s = r.view.stats(); expect(s.draws).toBe(4); expect(s.tris).toBeLessThan(6500);
     expect(r.scene.meshes.filter((m) => m.isEnabled()).length).toBe(4);
     for (const m of r.scene.meshes) expect(m.name.startsWith('__'), `${m.name} would cast a shadow`).toBe(true);
     r.scene.dispose();

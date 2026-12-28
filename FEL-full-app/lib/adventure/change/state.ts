@@ -62,7 +62,7 @@ export type Family = 'land' | 'stone' | 'ice' | 'mark';
 export const familyOf = (k: StampKind): Family =>
   (k === 'crater' ? 'land' : k === 'floe' ? 'ice' : k === 'wall' || k === 'ramp' || k === 'pillar' ? 'stone' : 'mark');
 /** The most of each family alive at once; the oldest goes first (ice with a body on it last). */
-export const CAPS: Readonly<Record<Family, number>> = { land: 6, stone: 6, ice: 10, mark: 24 };
+export const CAPS: Readonly<Record<Family, number>> = { land: 4, stone: 4, ice: 8, mark: 16 };
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
