@@ -10549,6 +10549,17 @@ A standing fighter with no lock now also faces who it swings at (`swingYaw`), so
 npx tsx scripts/probes/fight-moves/clips.ts [clip,clip]                  # the ruler: contact, reach, lowest bone, foot drag (CURVES=1, STICKS=<dir> + sticks.py)
 JOB=bundle SITE=<site> npx tsx scripts/probes/fight-moves/film.mts        # then JOB=prove (a scripted fight to its end) or JOB=film (the takes; sheet.py lays them out)
 ```
+
+## motion-clips-2: a wrist that stayed turned (lane/motion-clips-2, 2026-12-28)
+
+| Knob | Ships | 0 |
+| --- | --- | --- |
+| `anim.wristOnceOn` | 1 | the flex is added again each time a crouch begins or ends |
+
+A plain fix, seen in a live 1v1 (seed 7): when he lost the ball his left hand went round in seven frames and stood 109° off for the rest of the
+game, through the run, the stance and the block. The whole 109° was a turn about one axis, the wrist layer's own flex: the crouch noted the hand
+with a flex in it, that was put back for the next frame, and the wrist layer took it for a clip's value and flexed it again. Now it knows its own
+flex in the value put back (`WristLayer.once`). A body that never crouches draws as before. The Physics Arena is frozen and draws as before.
 ## The real PRQ (lane `prq-real`, 2026-12-27)
 
 | Knob | Ships | What it does |
