@@ -17,6 +17,7 @@
 //   PAGE=http://127.0.0.1:3996/gb.html OUT=<dir> LOCATIONS=rooftop,orbit PROFILES=desktop,landscape MODE=onevone FEEL='{"court.ownLight":0}' TAG=before npx tsx scripts/probes/court-hours/shots.mts
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
+import { answers, PLAYERS } from '../hero-closet/players.mts';
 import { chromiumExe } from '../_chromium.mts';
 const OUT = process.env.OUT ?? '/tmp/court-hours', TAG = process.env.TAG ?? 'now', CUT = Number(process.env.CUT ?? 6), MODE = process.env.MODE ?? 'onevone';
 const AT1 = Number(process.env.AT ?? 3), DARK = process.env.CONTROL === 'dark';
@@ -28,6 +29,18 @@ const GOLDEN_RIG = { start: { ...G0, sun: '#ffb36b', sunIntensity: 2.4, sky: '#f
 /** The court's own kicker strength (courtHours.ts), to scale the live kicker back to the golden hour's 1.4. */
 const KICKER_WAS: Record<string, number> = { blossom: 1.4, orbit: 1.5, canopy: 1.4, rooftop: 1.8 };
 // VARIANTS=<json file>: { name: { sun, sunIntensity, sunDir, sky, ground, hemiIntensity, exposure, contrast, kicker: { color, intensity, was } } } tried on the start frame (tuning only)
+// LOOK=1 (court-look, owner 2026-12-26 "each court its own floor"): per picture also `look`: the floor, the paint area and the lines as they are ON
+// SCREEN (each a mean colour, by where the pixel falls on the court's own canvas), the lines against each, the player's ring and the shot meter
+// against what is under them, and the draws of the frame. PALETTES=<json: { name: CourtPaint }> repaints the floor's canvas on the start frame
+// (window.__courtPaint, ../court-look/entry.mjs) and measures and pictures each one: tuning, no rebuild.
+const LOOK = process.env.LOOK === '1', PALETTES: Record<string, unknown> | null = process.env.PALETTES ? JSON.parse(fs.readFileSync(process.env.PALETTES, 'utf8')) : null;
+// AIR=<seconds into the dunk's clip>, MODE=dunk: the grade rig's dunker (../grade-rig/bots.page.js) plays, and the frame stops there, in the air.
+const AIR = process.env.AIR ? Number(process.env.AIR) : null, BOTS = AIR === null ? '' : fs.readFileSync(new URL('../grade-rig/bots.page.js', import.meta.url), 'utf8');
+// WHO=<name in ../hero-closet/players.mts> plays as that player (a skin tone, a kit); FACE=1 also takes the player's face from 0.95 m on the frozen frame.
+const WHO = process.env.WHO, FACE = process.env.FACE === '1';
+const FACE_CAM = `(() => { const dev = window.__FEL_DEV__, sc = dev.scene, h = dev.hero(), at = (n) => { const top = (q) => { while (q && q.parent) q = q.parent; return q; }, sk = sc.meshes.find((m) => m.skeleton && top(m) === top(h)).skeleton, b = sk.bones.find((q) => q.name === n || q.name.endsWith(':' + n) || q.name.endsWith('_' + n)), t = b.getTransformNode(); t.computeWorldMatrix(true); return t.getAbsolutePosition().clone(); };
+  const L = at('LeftUpLeg'), Q = at('RightUpLeg'), H = at('Head'), toe = at('LeftToeBase'), ank = at('LeftFoot'); let fx = Q.z - L.z, fz = L.x - Q.x; if (fx * (toe.x - ank.x) + fz * (toe.z - ank.z) < 0) { fx = -fx; fz = -fz; } const l = Math.hypot(fx, fz) || 1, a = 0.35; fx /= l; fz /= l;
+  const c = sc.activeCamera, rx = fx * Math.cos(a) - fz * Math.sin(a), rz = fx * Math.sin(a) + fz * Math.cos(a); c.position.set(H.x + rx * 0.95, H.y + 0.1, H.z + rz * 0.95); H.y += 0.08; c.setTarget(H); c.fov = 0.55; return c.getClassName(); })()`;
 const VARIANTS: Record<string, unknown> | null = process.env.VARIANTS ? JSON.parse(fs.readFileSync(process.env.VARIANTS, 'utf8')) : null;
 fs.mkdirSync(OUT, { recursive: true });
 const VIEW: Record<string, { width: number; height: number; dpr: number; phone: boolean }> = {
@@ -54,11 +67,12 @@ const INIT = `(() => {
   window.__go = () => { if (window.__t0 !== undefined || !window.__FEL_DEV__) return;
       const dev = window.__FEL_DEV__, e = dev.scene.getEngine(); window.__hw = e.getHardwareScalingLevel(); e.setHardwareScalingLevel(window.__hw * ${CUT});
       const pad = { index: 0, id: 'fake-pad', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
-      navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); window.dispatchEvent(ev);
+      const AIR = ${AIR}, bot = AIR === null ? null : window.__mkBot('dunk', 'good', 7); let fr = 0; if (!bot) navigator.getGamepads = () => [pad]; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad }); if (!bot) window.dispatchEvent(ev);
       vt = Math.max(vt, 3e5);
       window.__t0 = performance.now(); window.__at = ${AT1}; window.__dusk = 0;
       e.onEndFrameObservable.add(() => { const g = (performance.now() - window.__t0) / 1000; window.__g = g;
         const hoops = dev.scene.metadata && dev.scene.metadata.felHoops; if (hoops && hoops.force) hoops.force(window.__dusk);
+        if (bot) { bot.tick(fr++); const pr = hoops && hoops.probe ? hoops.probe() : null; if (pr && pr.turn === 'player' && pr.phase === 'cinematic' && pr.clipTime >= AIR && !window.__freeze) { window.__freeze = true; window.__holdObs = window.__hold(dev.scene); } return; }
         pad.axes[0] = Math.sin(g * 0.7) * 0.8; pad.axes[1] = -0.6 + Math.cos(g * 0.5) * 0.3; const a = (g % 1.5) < 0.12; pad.buttons[0].pressed = a; pad.buttons[0].value = a ? 1 : 0; pad.timestamp = performance.now();
         if (g >= window.__at && !window.__freeze) { window.__freeze = true; window.__holdObs = window.__hold(dev.scene); } });
   };
@@ -66,7 +80,7 @@ const INIT = `(() => {
 })()`;
 
 // In the page, on the frozen frame: the pictures and the numbers. Returns { url, m }.
-const MEASURE = `((dark, V) => {
+const MEASURE = `((dark, V, LOOK) => {
   const dev = window.__FEL_DEV__, scene = dev.scene, e = scene.getEngine(), c = e.getRenderingCanvas(), obs = scene.onBeforeRenderObservable;
   const kept = obs._observers; obs._observers = []; const anim = scene.animationsEnabled; scene.animationsEnabled = false; e.setHardwareScalingLevel(window.__hw);
   const lights = scene.lights.map((l) => ({ name: l.name, on: l.isEnabled(), intensity: +l.intensity.toFixed(3), diffuse: l.diffuse.toHexString(), ground: l.groundColor ? l.groundColor.toHexString() : undefined, dir: l.direction ? l.direction.asArray().map((n) => +n.toFixed(2)) : undefined }));
@@ -149,6 +163,35 @@ const MEASURE = `((dark, V) => {
       } else m.lines = { note: 'the floor has no readable texture here (a scanned court)' };
     } catch (err) { m.lines = { note: 'lines failed: ' + String(err && err.message || err).slice(0, 120) }; }
   }
+  if (LOOK) { try {
+    const L = {}; m.look = L; const pre = shot(), mat = ground && ground.material, tex = mat && mat.albedoTexture, tctx = tex && tex.getContext && tex.getContext();
+    const ringM = scene.meshes.filter((q) => q.name === 'player_ring' && q.isEnabled());
+    const against = (set) => { const B = without(set); let n = 0, la = 0, lb = 0, d = 0; const ca = [0, 0, 0]; for (let i = 0, o = 0; i < N; i++, o += 4) if (differs(A, B, o, 40)) { n++; la += lumAt(A, o); lb += lumAt(B, o); d += Math.hypot(A[o] - B[o], A[o + 1] - B[o + 1], A[o + 2] - B[o + 2]); for (let j = 0; j < 3; j++) ca[j] += A[o + j]; } return n ? { px: n, ratio: ratio(la / n, lb / n), dRgb: +(d / n).toFixed(1), rgb: ca.map((v) => Math.round(v / n)) } : { px: 0 }; };
+    L.ring = against(ringM);
+    // the ring in two parts: its bright arc and its dark edge (courtPaint.ts ringEdge), each against the other and against the floor under it
+    { const B = without(ringM), t = { arc: [0, 0], edge: [0, 0], under: [0, 0] }, add = (z, v) => { t[z][0]++; t[z][1] += v; }; for (let i = 0, o = 0; i < N; i++, o += 4) if (differs(A, B, o, 40)) { const a = lumAt(A, o), b = lumAt(B, o); add('under', b); if (a > b * 1.15) add('arc', a); else if (a < b * 0.6) add('edge', a); }
+      const m2 = (z) => t[z][1] / Math.max(1, t[z][0]); L.ringParts = { arcPx: t.arc[0], edgePx: t.edge[0], arcFloor: ratio(m2('arc'), m2('under')), arcEdge: t.edge[0] ? ratio(m2('arc'), m2('edge')) : null, edgeFloor: t.edge[0] ? ratio(m2('under'), m2('edge')) : null }; }
+    if (F && tctx && floorSet[0] === ground) {
+      const S = tex.getSize().width, T = tctx.getImageData(0, 0, S, S).data, k = e.getHardwareScalingLevel(), step = Math.max(2, Math.round(W / 420)), q = S / 1024;
+      const med = (pts) => [0, 1, 2].map((j) => pts.map((o) => T[o + j]).sort((a, b) => a - b)[pts.length >> 1]);
+      const row = []; for (let x = 100; x < 300; x += 2) row.push((Math.round(40 * q) * S + Math.round(x * q)) * 4); const lineC = med(row), isLine = (o) => Math.hypot(T[o] - lineC[0], T[o + 1] - lineC[1], T[o + 2] - lineC[2]) < 26;
+      const best = []; const picks = [];
+      for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) { const i = y * W + x; if (!F[i] || (masks.ball && masks.ball[i]) || (masks.hero && masks.hero[i]) || (masks.rival && masks.rival[i])) continue; const h = scene.pick(x * k, y * k, (z) => z === ground, false, scene.activeCamera); const uv = h && h.hit && h.getTextureCoordinates(); if (uv) picks.push([i * 4, uv.x, uv.y]); }
+      for (const f of [0, 1]) { const Z = { floor: [0, 0, 0, 0, 0], key: [0, 0, 0, 0, 0], line: [0, 0, 0, 0, 0], apron: [0, 0, 0, 0, 0] };
+        for (const [o, u, v0] of picks) { const v = f ? v0 : 1 - v0, tx = Math.min(S - 1, Math.max(0, Math.floor(u * S))), ty = Math.min(S - 1, Math.max(0, Math.floor(v * S))), x = tx / q, y = ty / q, to = (ty * S + tx) * 4;
+          const near = [[4, 0], [-4, 0], [0, 4], [0, -4]].some(([a, b]) => { const X = Math.min(S - 1, Math.max(0, tx + a)), Y = Math.min(S - 1, Math.max(0, ty + b)); return isLine((Y * S + X) * 4); });
+          const inKey = x > 226 && x < 798 && ((y > 44 && y < 226 && x > 366 && x < 658) || (y >= 234 && Math.hypot(x - 512, y - 230) < 144)); const z = isLine(to) ? 'line' : near ? null : x < 34 || x > 990 || y < 34 || y > 990 ? 'apron' : inKey ? 'key' : x > 46 && x < 978 && y > 46 && y < 978 && !(x > 356 && x < 668 && y < 390) ? 'floor' : null; if (!z) continue;
+          const R = Z[z]; R[0]++; R[1] += lumAt(A, o); R[2] += A[o]; R[3] += A[o + 1]; R[4] += A[o + 2]; }
+        best.push(Z); }
+      const lm = (R) => R[1] / Math.max(1, R[0]), sc = (Z) => (Z.line[0] > 15 && Z.floor[0] > 15 ? lm(Z.line) / (lm(Z.floor) + 0.01) : 0), Z = sc(best[0]) >= sc(best[1]) ? best[0] : best[1];
+      for (const z of ['floor', 'key', 'line', 'apron']) L[z] = Z[z][0] ? { n: Z[z][0], lum: +lm(Z[z]).toFixed(4), rgb: [2, 3, 4].map((j) => Math.round(Z[z][j] / Z[z][0])) } : { n: 0 };
+      if (L.line.n && L.floor.n) L.lineFloor = ratio(L.line.lum, L.floor.lum); if (L.line.n && L.key.n) L.lineKey = ratio(L.line.lum, L.key.lum);
+    }
+    // the shot meter, stood where the game stands it (beside the head), over whatever is there
+    const meter = scene.getMeshByName('shot_meter'); if (meter && hero) { let r = meter; while (r.parent) r = r.parent; const was = r.isEnabled(), wp = r.position.clone(), h = hero.getAbsolutePosition(), cr = scene.activeCamera.getDirection(new (h.constructor)(1, 0, 0)); r.position.set(h.x + cr.x * 0.56, h.y + 1.9, h.z + cr.z * 0.56); r.setEnabled(true); meter.setEnabled(true); const M1 = shot(); r.setEnabled(false); const M0 = shot(); let n = 0, la = 0, lb = 0, d = 0; for (let i = 0, o = 0; i < N; i++, o += 4) if (differs(M1, M0, o, 24)) { n++; la += lumAt(M1, o); lb += lumAt(M0, o); d += Math.hypot(M1[o] - M0[o], M1[o + 1] - M0[o + 1], M1[o + 2] - M0[o + 2]); } r.setEnabled(was); r.position.copyFrom(wp); L.meter = n ? { px: n, ratio: ratio(la / n, lb / n), dRgb: +(d / n).toFixed(1) } : { px: 0 }; }
+    { const gl = e._gl; let dc = 0; const names = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'], own = names.map((n) => gl[n]); names.forEach((n, i) => { gl[n] = function (...a) { dc++; return own[i].apply(gl, a); }; }); e.beginFrame(); scene.render(); e.endFrame(); names.forEach((n, i) => { gl[n] = own[i]; }); L.draws = dc; L.meshes = scene.getActiveMeshes().length; L.textures = scene.textures.length; }
+    void pre;
+  } catch (err) { m.look = { note: String(err && err.message || err).slice(0, 200) }; } }
   let sum = 0, lo = 0, hi = 0; for (let o = 0; o < N * 4; o += 16) { const l = lumAt(A, o); sum += l; if (l < 0.02) lo++; if (l > 0.9) hi++; } const n4 = N / 4;
   m.lum = { mean: +(sum / n4).toFixed(4), crushed: +(lo / n4).toFixed(4), blown: +(hi / n4).toFixed(4) };
   for (const u of undoDark) u();
@@ -166,28 +209,35 @@ for (const place of (process.env.LOCATIONS ?? 'rooftop').split(',')) for (const 
   const v = VIEW[prof];
   const ctx = await b.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr, isMobile: v.phone, hasTouch: v.phone });
   try {
-    await ctx.addInitScript({ content: INIT });
+    if (BOTS) await ctx.addInitScript({ content: BOTS }); await ctx.addInitScript({ content: INIT });
     const p = await ctx.newPage(); p.setDefaultTimeout(600000);
     p.on('console', (m) => { if (process.env.VERBOSE === '2' || /FEL-MOOD|FEL-COURT|COURT-BED|WATCHDOG/.test(m.text())) console.log(`  [${name}] ${m.text().slice(0, 300)}`); });
     p.on('pageerror', (e) => console.log(`  [${name}] pageerror ${e.message.slice(0, 200)}`));
-    await p.goto(`${process.env.PAGE}?mode=${MODE}&location=${place}&perf=off&seed=7&feel=${encodeURIComponent(process.env.FEEL ?? '{}')}`, { waitUntil: 'domcontentloaded' });
+    if (WHO) { const a = answers(PLAYERS[WHO]); await p.route(/\/api\/v1\/closet/, (q) => q.fulfill({ json: a.closet })); await p.route(/\/api\/v1\/hero-body/, (q) => q.fulfill({ json: a.body })); }
+    await p.goto(`${process.env.PAGE}?${WHO ? `who=${WHO}&` : ''}mode=${MODE}&location=${place}&perf=off&seed=7&feel=${encodeURIComponent(process.env.FEEL ?? '{}')}`, { waitUntil: 'domcontentloaded' });
     const until = async (js: string, ms: number, what: string): Promise<void> => { for (const end = Date.now() + ms; !(await p.evaluate(js));) { if (Date.now() > end) throw new Error(what + ' (phase ' + await p.evaluate('window.__phase + " g " + window.__g') + ')'); if (process.env.VERBOSE && Date.now() - said > 15000) { said = Date.now(); console.log(`  [${name}] ${sec()} ` + await p.evaluate('window.__phase + " g " + window.__g + " err " + window.__err')); } await new Promise((q) => setTimeout(q, 400)); } };
     let said = Date.now();
     // SNAP=1: a picture of the page every 1.5 s of wall time while it loads and plays (what did the black-screen watchdog see?)
     let snapN = 0; const snap = process.env.SNAP === '1' ? setInterval(() => { void p.screenshot({ path: `${OUT}/${name}-snap-${String(snapN++).padStart(2, '0')}.png` }).catch(() => {}); }, 1500) : null;
     const all: Record<string, unknown> = { place, mode: MODE, profile: prof, feel: process.env.FEEL ?? '{}', control: DARK ? 'dark' : null };
-    for (const stop of ['start', 'dusk'] as const) {
+    for (const stop of (process.env.STOPS === 'start' ? ['start'] : ['start', 'dusk']) as ('start' | 'dusk')[]) {   // STOPS=start: the first picture only
       await until('!!(window.__freeze === true || window.__err)', 900000, 'never reached the stop');
       const err = await p.evaluate(() => (window as any).__err); if (err) throw new Error(String(err));
-      const r = await p.evaluate(`${MEASURE}(${DARK})`) as { url: string; m: Record<string, any> };
+      const r = await p.evaluate(`${MEASURE}(${DARK}, null, ${LOOK})`) as { url: string; m: Record<string, any> };
       fs.writeFileSync(`${OUT}/${name}-${stop}.png`, Buffer.from(r.url.split(',')[1], 'base64'));
       all[stop] = r.m;
       const q = (k: string): string => (r.m[k]?.px ? `${r.m[k].ratio}/${r.m[k].dRgb}` : 'none');
       console.log(`${name} ${stop} at ${sec()} (g ${r.m.g}, ${r.m.size}, ${r.m.tier}): ball ${q('ball')} hero ${q('hero')} rival ${q('rival')} ballFloor ${r.m.ballFloor ? r.m.ballFloor.ratio + '/' + r.m.ballFloor.dRgb : 'none'} lines ${r.m.lines?.ratio ?? r.m.lines?.note}/${r.m.lines?.dRgb} lum ${JSON.stringify(r.m.lum)}`);
+      const lk = (l: any): string => `floor ${l?.floor?.rgb} key ${l?.key?.rgb} line ${l?.line?.rgb} apron ${l?.apron?.rgb} | line/floor ${l?.lineFloor} line/key ${l?.lineKey} ring ${l?.ring?.ratio}/${l?.ring?.dRgb} meter ${l?.meter?.ratio}/${l?.meter?.dRgb} draws ${l?.draws} meshes ${l?.meshes} tex ${l?.textures} ${l?.note ?? ''}`;
+      if (LOOK) console.log(`${name} ${stop} LOOK: ${lk(r.m.look)}`);
+      if (stop === 'start' && PALETTES) { for (const [pn, P] of Object.entries(PALETTES)) { if (!pn.startsWith(place)) continue; await p.evaluate((x) => (window as any).__courtPaint(x), P as any); const q4 = await p.evaluate(`${MEASURE}(false, null, true)`) as { url: string; m: Record<string, any> }; fs.writeFileSync(`${OUT}/${name}-p-${pn}.png`, Buffer.from(q4.url.split(',')[1], 'base64')); all[`p-${pn}`] = q4.m; const z = (k: string): string => (q4.m[k]?.px ? `${q4.m[k].ratio}/${q4.m[k].dRgb}` : 'none');
+        console.log(`${name} PALETTE ${pn}: ball ${z('ball')} hero ${z('hero')} rival ${z('rival')} ballFloor ${q4.m.ballFloor?.ratio}/${q4.m.ballFloor?.dRgb} ${lk(q4.m.look)}`); } await p.evaluate(() => (window as any).__courtPaint(null)); fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify(all, null, 1)); break; }
       // the same frozen frame at the end of a game: the dusk put at 1 at once, and one frame drawn with the frame's own observers on so the lights take it
       if (stop === 'start' && VARIANTS) { for (const [vn, V] of Object.entries(VARIANTS)) { const q2 = await p.evaluate(`${MEASURE}(false, ${JSON.stringify(V)})`) as { url: string; m: Record<string, any> }; fs.writeFileSync(`${OUT}/${name}-v-${vn}.png`, Buffer.from(q2.url.split(',')[1], 'base64')); const z = (k: string): string => (q2.m[k]?.px ? `${q2.m[k].ratio}/${q2.m[k].dRgb}` : 'none');
         console.log(`${name} VARIANT ${vn}: ball ${z('ball')} hero ${z('hero')} rival ${z('rival')} ballFloor ${q2.m.ballFloor?.ratio}/${q2.m.ballFloor?.dRgb} lines ${q2.m.lines?.ratio}/${q2.m.lines?.dRgb} lum ${q2.m.lum.mean} ballPx ${q2.m.ball?.px} ballRgb ${q2.m.ball?.rgb}`); } break; }
-      if (stop === 'start') await p.evaluate(`(() => { const sc = window.__FEL_DEV__.scene, e = sc.getEngine(), h = sc.metadata && sc.metadata.felHoops; window.__dusk = 1; if (h) h.force(1, true); e.beginFrame(); sc.render(); e.endFrame(); })()`);
+      if (FACE && stop === 'start') { console.log(`${name} face camera ${await p.evaluate(FACE_CAM)}`); const f = await p.evaluate(`${MEASURE}(false, null, false)`) as { url: string }; fs.writeFileSync(`${OUT}/${name}-face.png`, Buffer.from(f.url.split(',')[1], 'base64')); fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify(all, null, 1)); break; }
+      if (MODE === 'dunk') { fs.writeFileSync(`${OUT}/${name}.json`, JSON.stringify(all, null, 1)); break; }   // (the contest has no dusk)
+      if (stop === 'start') await p.evaluate(`(() => { const sc = window.__FEL_DEV__.scene, e = sc.getEngine(), h = sc.metadata && sc.metadata.felHoops; window.__dusk = 1; if (h && h.force) h.force(1, true); e.beginFrame(); sc.render(); e.endFrame(); })()`);
     }
     // GOLDEN: after both stops are measured and pictured (a moved sun leaves the phone's baked shadows where they were, so it goes last)
     if (GOLDEN) for (const stop of ['start', 'dusk'] as const) { const V = { ...GOLDEN_RIG[stop], kicker: { color: '#ffd0a0', intensity: 1.4, was: KICKER_WAS[place] ?? 1.4 } };

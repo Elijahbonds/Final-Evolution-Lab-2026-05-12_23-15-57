@@ -5221,6 +5221,17 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/babylon/audio/court/courtBed.ts COURT_OWN_SOUND_LEVEL',
     hint: 'Multiplies every layer of the sound of the court (wind, waves, birds, gulls, hum). 1 = the first values, which nobody has listened to yet. 0 = silent. Read when a game loads.',
   },
+  // ── court-look (owner 2026-12-26: "Should each basketball court get its own floor color, and should Night Rooftop get darker?" -> "Yes to both") ──
+  {
+    id: 'court.ownFloor', label: 'Each picked court has its own floor colours (1) / one blue floor on every court (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · look',
+    source: 'lib/babylon/nexus/courtPaint.ts COURT_OWN_FLOOR',
+    hint: 'Blossom Park, Orbit, the Canopy Court and the Night Rooftop, in every basketball mode: the floor, the paint area, the lines, the border and the kerb take the colours of the place. The same canvas is painted, so no draw, mesh or texture is added. Blossom Park also gives the ring of the player a dark edge. Venice keeps its blue. Read when a game loads. On since 2026-12-27 (owner: I like them. Turn it on). 0 = as before.',
+  },
+  {
+    id: 'court.rooftopNight', label: 'Night Rooftop: a real night under its own lamps (1) / the lilac evening it was (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · look',
+    source: 'lib/babylon/nexus/rooftopNight.ts ROOFTOP_NIGHT',
+    hint: 'The sky, the roof and the walls go dark; the light on the players and the ball keeps its strength. Four lamp heads stand behind the hoop and their light lies in a pool on the court. The rooftop also takes its own dark floor, whatever court.ownFloor says. In the Dunk it replaces the beach light the rooftop had there. Read when a game loads. On since 2026-12-27 (owner: I like them. Turn it on). 0 = as before.',
+  },
   // ── five-on-five (slice 1, 2026-12-25): 5-on-5 full court, online first. Foundations only; nothing reads this yet ──
   {
     id: 'hoops.fiveOn', label: '5-on-5 full court: off (0) / the mode may mount, once it is built (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · 5-on-5',
@@ -5346,6 +5357,25 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     min: 0, max: 1, step: 1, def: 0, unit: '',
     source: 'lib/babylon/adventure/combat/barsTuning.ts COMBAT_KO_BURST_ON',
     hint: '1 = dissolves KO’d foes in rising starlight motes within 0.6 s instead of leaving bodies on the floor, and pops a brief stagger aura on poise break. 0 = today’s KO tip.',
+  },
+  // ── the real PRQ (owner 2026-12-27): six ratings from body results, compared with your age and sex ──
+  {
+    id: 'prq.realOn', group: 'PRQ · the real rating', label: 'PRQ from real body results: off, as today (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/prq-real/knob.ts PRQ_REAL_ON',
+    hint: 'Ships 0. 1 = no game reads the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). The screen comes next.',
+  },
+  {
+    id: 'prq.casualOn', group: 'PRQ · the real rating', label: 'Real body results nudge casual hoops: off, as today (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 0, unit: '',
+    source: 'lib/prq-real/casual.ts PRQ_CASUAL_ON',
+    hint: '1 = a Jump, Speed or Strength over 75 raises finishing, speed or defense a little in 1v1 and 3v3. Never lowers anything. Never in ranked, staked, arena, challenge, online or party runs.',
+  },
+  {
+    id: 'prq.casualPoints', group: 'PRQ · the real rating', label: 'Casual nudge: builder points a 99 adds',
+    min: 0, max: 20, step: 1, def: 10, unit: 'pts',
+    source: 'lib/prq-real/casual.ts PRQ_CASUAL_POINTS',
+    hint: 'Needs the switch above at 1. 75 and under add nothing, 99 adds all of it. 10 points is a quarter of the way from 50 to 90, so a quarter of each band.',
   },
   {
     id: 'hoops.handChangeSmoothOn', label: 'Smooth carry-led hand changes (1) / today (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Hoops · quality phase 4',
