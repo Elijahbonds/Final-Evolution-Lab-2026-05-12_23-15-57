@@ -39,7 +39,7 @@ FLAG: at wave 5 that is more, because today the pack strikes in step and most of
 
 Simulation cost (`cost.ts`, one run each, on a machine under heavy load, so weak): 10 enemies p50 / p95 ms and kB a step: before the lane
 0.036 / 0.117 / 20.9, repairs 0.039 / 0.132 / 20.5, all knobs 0.084 / 0.280 / 31.1. 20 enemies: before 0.090 / 0.312 / 32.9, repairs
-0.067 / 0.235 / 33.3, all knobs COST20. FLAG: all knobs about double the sim step at 10 and allocate about 10 kB more a step: breaks "no
+0.067 / 0.235 / 33.3, all knobs 0.122 / 0.479 / 35.7. FLAG: all knobs about double the sim step at 10 and allocate about 10 kB more a step: breaks "no
 allocation per frame" until found. Suspects: `tendAim` / `lockCandidates` in `combat/index.ts` (askOf objects), then `SwarmDirector.step`.
 Phone frame time in the browser has not been measured at all.
 
@@ -53,7 +53,7 @@ Phone frame time in the browser has not been measured at all.
 - The film rig is written and both pages bundle; it has NEVER RUN (it waited for a drawing slot), so expect faults in `film.mts` / `page.js`.
 
 ## Half done or not started, in order
-1. Read CI on the branch tip and fix what it finds. The full suites have not passed yet (first push failed type-check on 3 lines, fixed since).
+1. Read CI on the branch tip and fix what it finds. The full suites have not passed yet (two pushes stopped at type-check, 3 lines then 2, all fixed; unit tests, headless suites and the build have never been reached).
 2. Run the film (below), look hard at it, fix what looks wrong. Edge arrow, call mark, leader mark and soft ring have never been SEEN.
 3. Top-down plot from the film's `film.json` rows (me, foes, phase per frame), or from `fight(..., {track})` in `rig.ts`.
 4. Find the allocation and the doubled step (above), then `JOB=time` for the phone's frame time at 20, against the budget rows.
