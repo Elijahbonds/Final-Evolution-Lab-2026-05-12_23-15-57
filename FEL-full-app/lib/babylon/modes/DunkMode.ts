@@ -1545,7 +1545,7 @@ export const DunkMode: ModeDefinition = (() => {
     motionKeep(player, motion);   // RUNUP-STALL-5 (knob on only)
     if (ikScene && handIkObs) ikScene.onAfterAnimationsObservable.remove(handIkObs);
     // lane/motion-dunks: on the iron (or up in the whole take) his floor shadow stays on the floor; after 1.6 s it lit up under his feet in the air
-    { const sc = ctx.scene, o = sc.onAfterAnimationsObservable.add(() => { const r = player?.root, own = whole.on && (r?.position.y ?? 0) > 0.02, up = hangOn || own; if (r && own !== whole.flown) { whole.flown = own; setBodyFlown(r, own); setPlantingSeated(player.skeleton, own); }   // (and no foot of his is planted up there)
+    { const sc = ctx.scene, o = sc.onAfterAnimationsObservable.add(() => { const r = player?.root, own = (whole.on || (hangOn && whole.slam)) && (r?.position.y ?? 0) > 0.02, up = hangOn || own; if (r && own !== whole.flown) { whole.flown = own; setBodyFlown(r, own); setPlantingSeated(player.skeleton, own); }   // (and no foot of his is planted up there, nor under a hang after it: they stood still in the air while the body moved)
       if (r && !!r.metadata?.[OFF_FLOOR] !== up) r.metadata = { ...r.metadata, [OFF_FLOOR]: up }; }); offFloorObs?.remove(); offFloorObs = { remove: () => { sc.onAfterAnimationsObservable.remove(o); } }; }
     ikScene = ctx.scene; handIkObs = ctx.scene.onAfterAnimationsObservable.add(() => { handIkApply(); if (hangOn && whole.w > 0 && !replaying) wholeDraw(); });
     dribble?.dispose();

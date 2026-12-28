@@ -8866,6 +8866,10 @@ itself, so the stick is free there; once the 360 is called it no longer steers h
 Said on the run
 ("B+RIGHT 360", on a phone "STICK RIGHT + STYLE ON THE LAST STEPS = 360"), in the standing tips and on the controls sheet, which now lists the kick-up too.
 
+**The rim hang after a whole take (the 360 and the between-the-legs, fixed 2026-12-28, no knob: a fault).** His feet stood still in the air while his body moved under the ring, and
+a knee snapped up to 70 degrees in one frame, at the start and as he let go: the layer that plants feet on the floor was off for the flight and on again for the hang. It stays off now while he
+hangs. On film: the knees turn at most 11 degrees a frame in the hang and out of it, the shoes hang under him, and from the hand's release to the floor it is as long as before.
+
 **His head past the net:** the neck leans 10 degrees off the ring as he goes by it (`HEAD_ASIDE` 0.18 rad, `core/WholeDunk.ts headAside`); nothing below the neck moves.
 
 **The 360 scoop off a lob** (his first clip; the owner decides on the film)
