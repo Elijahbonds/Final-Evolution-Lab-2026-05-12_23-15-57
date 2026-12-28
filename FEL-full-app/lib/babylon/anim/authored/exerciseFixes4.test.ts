@@ -45,7 +45,14 @@ const TURNOVER = ['ex_bb_clean', 'ex_bb_power_clean', 'ex_bb_clean_press', 'ex_b
   'ex_kb_clean_one', 'ex_kb_clean_two', 'ex_kb_clean_jerk_one', 'ex_kb_dead_clean', 'ex_kb_snatch_one', 'ex_kb_snatch_two'] as const;
 const SPLITS = ['ex_bb_clean_jerk', 'ex_kb_split_jerk_one', 'ex_kb_split_snatch_one'] as const;
 const BATCH7 = [...new Set<string>([...TURNOVER, ...SPLITS])];
-const CLIPS: readonly string[] = [...BATCH5, ...BATCH6, ...BATCH7];
+// BATCH 8:
+//  ex_groiner             the feet slid in to land beside the hands and slid out again along the floor, where the stage's foot
+//                         planter holds a flat foot (0.18 m of drag in the guard's reading). They now come down onto their
+//                         marks from 12 cm over them and leave straight up (0.03).
+//  ex_rope_crunch_stand,  the hands were keyed crossed at the throat (wrists 0.054 m from the spine line for 40% of the loop);
+//  ex_rope_crunch_seat    now each in front of its own shoulder, as a rope's two ends are held (nearest 0.143 m)
+const BATCH8 = ['ex_groiner', 'ex_rope_crunch_stand', 'ex_rope_crunch_seat'] as const;
+const CLIPS: readonly string[] = [...BATCH5, ...BATCH6, ...BATCH7, ...BATCH8];
 const frames: Partial<Record<Body, Record<string, QFrame[]>>> = {};
 const stand: Partial<Record<Body, QFrame>> = {};
 beforeAll(async () => {
@@ -201,6 +208,36 @@ describe('batch 7: the turnover and the split', () => {
       expect(r.pop, body).toBeLessThan(3.2);   // (2.9 to 3.5 at a FOOT, x2.7 to x3.2)
       expect(r.popAt, body).not.toMatch(/Foot|Leg/);
       expect(Math.max(...fs.map((f) => f.LeftFoot.z - f.RightFoot.z)), `${body}: the split`).toBeGreaterThan(0.6);
+    }
+  });
+});
+
+describe('batch 8: the groiner\'s feet step; the rope crunch holds the rope at the shoulders', () => {
+  it.each(BATCH8)('%s: no check fails on either body', (c) => {
+    for (const body of BODY_LIST) expect(readLoop(frames[body]![c], stand[body]!).fails, body).toEqual([]);
+  });
+  it.each(['ex_groiner'])('%s: the foot planter would hold no ankle more than 0.10 m off its key', (c) => {
+    for (const body of BODY_LIST) expect(readLoop(frames[body]![c], stand[body]!).planter, body).toBeLessThan(0.10);   // (0.18)
+  });
+  it('ex_groiner: the feet still land beside the hands and go back to the plank', () => {
+    for (const body of BODY_LIST) {
+      const fs = frames[body]!.ex_groiner;
+      expect(Math.max(...fs.map((f) => f.LeftFoot.z - f.LeftHand.z)), ).toBeGreaterThan(-0.40);
+      expect(Math.min(...fs.map((f) => f.LeftFoot.z - f.LeftHand.z)), ).toBeLessThan(-1.1);
+      expect(peakOf(fs, KNEES), body).toBeLessThan(7.5);   // (5.3 before the step keys; flagged)
+    }
+  });
+  it.each(['ex_rope_crunch_stand', 'ex_rope_crunch_seat'])('%s: each hand in front of its own shoulder, out of the trunk, the crunch still there', (c) => {
+    for (const body of BODY_LIST) {
+      const fs = frames[body]![c], r = readLoop(fs, stand[body]!);
+      expect(r.trunkDeep, body).toBeGreaterThan(0.10);   // (0.054 / 0.058)
+      for (const f of fs) {
+        expect(f.LeftHand.x, ).toBeLessThan(-0.05);
+        expect(f.RightHand.x, ).toBeGreaterThan(0.05);
+        expect(Vector3.Distance(f.LeftHand, f.LeftArm), body).toBeLessThan(0.26);
+      }
+      const ys = fs.map((f) => f.Neck.y);
+      expect(Math.max(...ys) - Math.min(...ys), ).toBeGreaterThan(0.08);
     }
   });
 });

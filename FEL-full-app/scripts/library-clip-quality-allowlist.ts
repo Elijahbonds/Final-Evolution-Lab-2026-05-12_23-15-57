@@ -52,8 +52,6 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_pos_sideraise: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_pos_sideer: { fails: ['trunk'], why: 'arm in the trunk 100% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK, HELD: a resting arm keyed 1 cm inside the trunk line for the whole loop (borderline: needs a picture before a fix)' },
   ex_landmine_180: { fails: ['trunk'], why: 'arm in the trunk 44% of the loop (nearest 0.026 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_rope_crunch_stand: { fails: ['trunk'], why: 'arm in the trunk 43% of the loop (nearest 0.054 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
-  ex_rope_crunch_seat: { fails: ['trunk'], why: 'arm in the trunk 39% of the loop (nearest 0.058 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_turn_stop: { fails: ['trunk'], why: 'arm in the trunk 20% of the loop (nearest 0.067 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   ex_band_shoulder_sink: { fails: ['trunk'], why: 'arm in the trunk 6% of the loop (nearest 0.063 m). HAND TARGET IN TRUNK: a hand or elbow target keyed inside the body. held equipment is not drawn' },
   // ---- AN ARM IN THE TRUNK AND THE HEAD (1)
@@ -91,7 +89,6 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
   ex_flow_couch_lowlunge_kneel: { fails: ['planter'], why: 'planter would hold an ankle 0.12 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_frog_butterfly_ninety: { fails: ['planter'], why: 'planter would hold an ankle 0.14 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_lizard_spider_squat: { fails: ['planter'], why: 'planter would hold an ankle 0.16 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
-  ex_groiner: { fails: ['planter'], why: 'planter would hold an ankle 0.18 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_squat_spider: { fails: ['planter'], why: 'planter would hold an ankle 0.18 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_child_pigeon_ninety: { fails: ['planter'], why: 'planter would hold an ankle 0.17 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
   ex_flow_halfsplit_kneel_ninety: { fails: ['planter'], why: 'planter would hold an ankle 0.15 m off. PLANTER BAND (shared code): a body that is down keeps an ankle in the foot planter\'s contact band while the clip slides it; the planter has no notion of a floor loop. Read fine in the two stills the audit opened; not confirmed on the stage' },
@@ -118,4 +115,4 @@ export const KNOWN_FAILING: Record<string, { fails: FailKind[]; why: string }> =
 };
 
 /** The list's length. It never goes up: lower it with every line you delete. */
-export const KNOWN_FAILING_CEILING = 86;
+export const KNOWN_FAILING_CEILING = 83;
