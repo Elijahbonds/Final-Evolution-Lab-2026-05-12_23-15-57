@@ -28,6 +28,8 @@ export interface AudioLike {
 }
 
 export interface GraphLike { ctx: AudioContext; music: AudioNode }
+/** quality pass 28: the most a world may scale the stage by (setWorldGain): +6 dB over the stage's own level. */
+export const WORLD_GAIN_MAX = 2;
 
 export interface PlayerEnv {
   createAudio(): AudioLike;
@@ -77,6 +79,7 @@ export class SoundtrackPlayer {
   private silent: Silence | null = 'waiting-for-tap';
   private enabled = true;
   private level = DEFAULT_LEVEL;
+  private worldK = 1;   // quality pass 28: setWorldGain (1 = untouched)
   private cond: Omit<PlayConditions, 'enabled' | 'hasTracks'> = {
     pathname: '/', unlocked: false, saveData: false, hidden: false, ageLocked: false, focusHeld: false, requested: null,
     firstDunkIn: false, headingTo: null,
@@ -112,6 +115,14 @@ export class SoundtrackPlayer {
   requestStage(stage: SoundtrackStage | null): void { if (stage !== this.cond.requested) { this.cond.requested = stage; void this.apply(); } }
   setEnabled(on: boolean): void { this.enabled = on; this.save(); void this.apply(); }
   setLevel(v: number): void { this.level = clampLevel(v); this.save(); this.writeStageGain(); this.emit(); }
+  /** quality pass 28 (audio.cityRadioOn, lib/audio/world): a place in the world scales the stage's level (the city's radios: full
+   *  beside one, fading with distance). null or never called = 1: the level exactly as before. Not saved, not a player setting. */
+  setWorldGain(k: number | null): void {
+    const v = k === null || !Number.isFinite(k) ? 1 : Math.max(0, Math.min(WORLD_GAIN_MAX, k));
+    if (v === this.worldK) return;
+    this.worldK = v; this.writeStageGain();
+  }
+  get worldGain(): number { return this.worldK; }
   skip(): void { if (this.stage) void this.startNext(true); }
   /**
    * Call synchronously INSIDE the first gesture's handler: iOS lets a media element play from script later only if it was
@@ -273,7 +284,7 @@ export class SoundtrackPlayer {
 
   // ── levels ─────────────────────────────────────────────────────────────────────────────────────────────────────────
   private writeStageGain(): void {
-    const g = this.stage ? stageGain(this.stage, this.level) : 0;
+    const g = (this.stage ? stageGain(this.stage, this.level) : 0) * this.worldK;   // quality pass 28: × 1 unless a world set it
     if (this.stageNode && this.graph) {
       const p = this.stageNode.gain, now = this.graph.ctx.currentTime;
       p.cancelScheduledValues(now);
@@ -295,7 +306,7 @@ export class SoundtrackPlayer {
       }
       try { p.setValueCurveAtTime(curve, now, Math.max(0.05, sec)); } catch { p.setValueAtTime(target, now); }
     } else {
-      const g = this.stage ? stageGain(this.stage, this.level) : 0;
+      const g = (this.stage ? stageGain(this.stage, this.level) : 0) * this.worldK;
       deck.el.volume = Math.min(1, Math.max(0, target * g));
     }
   }

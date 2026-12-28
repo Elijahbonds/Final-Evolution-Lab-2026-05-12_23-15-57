@@ -277,7 +277,7 @@ export function mountCh2View(scene: Scene, map: StoryMap, dir: Ch2Director): Ch2
       orb.thinInstanceBufferUpdated('matrix');
       // the friend: facing the court
       friend.position.set(v.friend.pos.x, v.friend.pos.y, v.friend.pos.z);
-      friend.setEnabled(!!v.court);
+      friend.setEnabled(!!v.court || v.friend.onCourt);   // quality pass 23: on the court after the chapter too (advStory.chapter2Polish)
     },
     dispose() { for (const o of owned.reverse()) o.dispose(); },
   };

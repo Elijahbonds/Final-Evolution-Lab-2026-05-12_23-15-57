@@ -10,6 +10,9 @@
 
 import { Color3, Mesh, StandardMaterial, TransformNode, VertexData, type Scene } from '@babylonjs/core';
 import { roomBoxes, type RoomSpec } from './roomKit';
+import { mountRoomDress } from './roomDress';   // quality pass 11
+import { roomDressThemeOf } from '../cityRoomDressSpecs';   // quality pass 11
+import { cityDressRoomsOn } from '../cityDressSwitches';   // quality pass 11
 
 /** The room's own light: how much of each colour it shows with no light on it (0–1). [TUNE] */
 export const ROOM_SELF_LIGHT = 0.45;
@@ -59,8 +62,11 @@ export function mountRoom(scene: Scene, spec: RoomSpec, at: readonly [x: number,
   mesh.isPickable = false;
   root.computeWorldMatrix(true);
   mesh.freezeWorldMatrix();
+  // quality pass 11 (city.dressRooms, ships 0 = nothing below is built): the room's dressing, at most two more meshes, nothing solid
+  const theme = cityDressRoomsOn() ? roomDressThemeOf(spec.id) : undefined;
+  const dress = theme ? mountRoomDress(scene, spec, theme, root, ROOM_SELF_LIGHT) : null;
   return {
     root, mesh, tris: g.indices.length / 3,
-    dispose() { mesh.dispose(); mat.dispose(); root.dispose(); },
+    dispose() { dress?.dispose(); mesh.dispose(); mat.dispose(); root.dispose(); },
   };
 }
