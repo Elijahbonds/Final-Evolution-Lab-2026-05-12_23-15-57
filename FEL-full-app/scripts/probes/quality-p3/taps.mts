@@ -6,8 +6,8 @@
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
-import { chromiumExe } from '../../a11y/rig.mts';
+import { chromium } from 'playwright-core';
+import { chromiumExe } from '../_chromium.mts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, '../../..');
@@ -23,8 +23,8 @@ for (let i = 0; i < 40; i++) { try { if ((await fetch(base)).ok) break; } catch 
 
 /** Where to look, and what to measure there. */
 const CASES: { scene: string; wait: string; pick: string; name: string }[] = [
-  { scene: 'kit?show=pause&mode=threepoint', wait: '[data-pause-extra] button', pick: '[data-pause-extra] button', name: '3-Point shot picker' },
-  { scene: 'onevone', wait: 'text=/tap to start/i', pick: 'button:has-text("PLAY WITH YOUR BODY")', name: 'Play with your body' },
+  { scene: 'threepoint?feel=ui.oneStartCard:0', wait: 'text=/tap to start/i', pick: '[aria-label^="Shot input"], [aria-label^="Practice rack"], [aria-label*="oney rack"]', name: '3-Point shot picker' },
+  { scene: 'onevone?feel=ui.oneStartCard:0', wait: 'text=/tap to start/i', pick: 'button[data-fel-body-play]', name: 'Play with your body' },
 ];
 
 const browser = await chromium.launch({ executablePath: chromiumExe(), args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -35,13 +35,13 @@ for (const c of CASES) {
     await page.goto(`${base}#${c.scene}`, { waitUntil: 'load', timeout: 90000 });
     await page.locator(c.wait).first().waitFor({ state: 'visible', timeout: 240000 });
     await page.waitForTimeout(1200);
-    const rows = await page.locator(c.pick).evaluateAll((els) => els.slice(0, 8).map((el) => {
-      const r = el.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      const hit = (x: number, y: number) => { const h = document.elementFromPoint(x, y); return !!h && (h === el || el.contains(h)); };
-      // how far from the centre a tap still lands on this control, each way, to the pixel
-      const reach = (dx: number, dy: number) => { let n = 0; while (n < 60 && hit(cx + dx * (n + 1), cy + dy * (n + 1))) n++; return n; };
-      return { label: (el.textContent ?? '').trim().slice(0, 28), drawn: [Math.round(r.width), Math.round(r.height)], tap: [reach(-1, 0) + reach(1, 0) + 1, reach(0, -1) + reach(0, 1) + 1] };
-    }));
+    // a string, not a function: the bundler's helpers do not exist inside the page
+    const rows = await page.evaluate(`(() => [...document.querySelectorAll(${JSON.stringify(c.pick)})].slice(0, 8).map((el) => {
+      el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); const under = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const hit = (x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h === el || el.contains(h)); };
+      const reach = (dx, dy) => { let n = 0; while (n < 60 && hit(cx + dx * (n + 1), cy + dy * (n + 1))) n++; return n; };
+      return { label: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 28), at: [Math.round(r.left), Math.round(r.top)], under: under ? (under.tagName + '.' + String(under.className).slice(0, 40)) : null, drawn: [Math.round(r.width), Math.round(r.height)], tap: [reach(-1, 0) + reach(1, 0) + 1, reach(0, -1) + reach(0, 1) + 1] };
+    }))()`);
     console.log(c.name, JSON.stringify(rows));
   } catch (e) { console.log(c.name, 'FAILED', String(e).slice(0, 160)); }
   await page.close();

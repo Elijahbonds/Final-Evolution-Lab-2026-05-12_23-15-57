@@ -3327,3 +3327,6 @@ The four answers, and what was built from each (lane: quality plan phase 3, `doc
 - Small tap targets: **"Yes, all four to 44 px"**. The tap area grew, the drawn size did not ("Play with your body",
   Downtown's shot picker). Correction to the finding: the capture dots and the body-play corner button already had an
   invisible 45 to 46 px tap area; the first measurement read the drawn box only. All four are now held by a test.
+- Added 2026-12-28 (coordinator, from the courts lane; a look change, flagged for you): the Rec Gym floor is brighter than Venice
+  sand, and HUD text on the glass plate fell under 4.5:1 over it. The plate went from 66 % to 78 % opaque (the least at which
+  every text colour passes there). Every HUD plate in every mode is slightly darker; the court still shows through.

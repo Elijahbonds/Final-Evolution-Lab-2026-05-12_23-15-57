@@ -46,7 +46,9 @@ export function ThreePointOptions({ variant = 'ready' }: { variant?: 'ready' | '
     <div className={`flex flex-col items-center gap-1.5 ${variant === 'ready' ? 'mt-3' : ''}`} data-threepoint-options={variant}
       onPointerDown={(e) => e.stopPropagation()}>
       <HudText as="div" size="caption" alpha={0.5} style={{ fontWeight: 800, letterSpacing: '0.3em' }}>{rules ? 'CONTEST' : 'SHOT'}</HudText>
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      {/* gap-y-5 (measured 2026-12-28, scripts/probes/quality-p3/taps.mts): wrapped onto two rows on a phone the pills were 32 px apart,
+          so the lower pill's 44 px tap box took 13 px of the upper one's (31 px left). 24 + 20 = 44: each keeps its own. */}
+      <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-5">
         <button type="button" onMouseDown={noFocus} onClick={(e) => { e.currentTarget.blur(); flipShot(); }}
           aria-label={`Shot input — ${shot === 'hold-release' ? 'hold and release' : 'tap on time'}`} {...pill(true)}>
           SHOT · {shot === 'hold-release' ? 'HOLD & RELEASE' : 'TAP ON TIME'}

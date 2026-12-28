@@ -123,9 +123,12 @@ export function hudTextColor(tone: HudTone, alpha = 1): string {
 /** Text alphas for the body colour: secondary and tertiary reads (labels, units, the "·" between). */
 export const HUD_TEXT_ALPHA = { muted: 0.8, faint: 0.62 } as const;
 
-/** The plate every HUD readout sits on: dark glass, a hairline edge, legible over snow, sun and floodlit grass. */
+/** The plate every HUD readout sits on: dark glass, a hairline edge, legible over snow, sun and floodlit grass.
+ *  0.78 (2026-12-28, was 0.66): the Rec Gym's floor under the HUD is rgb(234, 222, 197), brighter than Venice sand. Over it, at 0.66,
+ *  faint text read 3.9:1, the readable red and purple 3.8, heat 3.0. 0.78 is the least (in steps of 0.01) at which every text tone,
+ *  heat included, clears 4.5:1 over that floor; so it holds over every darker court too (tv-hud/kit.test.tsx). */
 export const HUD_PLATE = {
-  background: 'rgba(6, 9, 14, 0.66)',
+  background: 'rgba(6, 9, 14, 0.78)',
   border: '1px solid rgba(255, 255, 255, 0.12)',
   /** Design px (the console zoom scales it with everything else). */
   radius: 8,

@@ -163,6 +163,22 @@ describe('contrast: HUD text on its plate, over a bright and a dark court', () =
   const plateOn = (court: RGB) => over([Number(plate[1]), Number(plate[2]), Number(plate[3])], Number(plate[4]), court);
   const on = (tone: HudTone, court: RGB, alpha = 1) => ratio(over(HUD_RGB[tone], alpha, plateOn(court)), plateOn(court));
 
+  /** The Rec Gym's floor under the HUD (courts lane, 2026-12-28): brighter than the sand, the brightest court there is. */
+  const GYM: RGB = [234, 222, 197];
+  it('the plate holds AA over the brightest court: every text tone, heat included, on the Rec Gym floor', () => {
+    expect(lum(GYM)).toBeGreaterThan(lum(BRIGHT));
+    const text = (tone: HudTone): RGB => (/rgb\((\d+), (\d+), (\d+)\)/.exec(hudTextColor(tone))!.slice(1, 4).map(Number)) as RGB;
+    for (const tone of (Object.keys(HUD_RGB) as HudTone[]).filter((t) => t !== 'ink')) expect(ratio(text(tone), plateOn(GYM)), tone).toBeGreaterThanOrEqual(AA);
+    expect(on('text', GYM, HUD_TEXT_ALPHA.muted)).toBeGreaterThanOrEqual(AA);
+    expect(on('text', GYM, HUD_TEXT_ALPHA.faint)).toBeGreaterThanOrEqual(AA);
+    // the least that does it: the plate's alpha is 0.78, and at 0.77 heat is under 4.5:1 there (at the old 0.66 it was 3.0:1)
+    expect(Number(plate[4])).toBe(0.78);
+    const at = (a: number) => over([Number(plate[1]), Number(plate[2]), Number(plate[3])], a, GYM);
+    expect(ratio(HUD_RGB.heat as unknown as RGB, at(0.77))).toBeLessThan(AA);
+    expect(ratio(HUD_RGB.heat as unknown as RGB, at(0.66))).toBeLessThan(3.1);
+    // still glass: the court shows through
+    expect(Number(plate[4])).toBeLessThan(0.8);
+  });
   it('the samples are a bright and a dark one', () => {
     expect(lum(BRIGHT)).toBeGreaterThan(0.45);
     expect(lum(DARK)).toBeLessThan(0.02);
@@ -185,8 +201,13 @@ describe('contrast: HUD text on its plate, over a bright and a dark court', () =
     // was a FINDING here until that answer: the base tones read 2.71:1 and 2.43:1 on the plate over sunlit sand
     const text = (tone: HudTone): RGB => (/rgb\((\d+), (\d+), (\d+)\)/.exec(hudTextColor(tone))!.slice(1, 4).map(Number)) as RGB;
     const onText = (tone: HudTone, court: RGB) => ratio(text(tone), plateOn(court));
+    // the readable steps were chosen on the plate as it was then (alpha 0.66); the plate is 0.78 since 2026-12-28, so those sums
+    // are made on the old plate, and the base tones are still under AA on today's plate over the brightest court
+    const oldPlate = over([Number(plate[1]), Number(plate[2]), Number(plate[3])], 0.66, BRIGHT);
+    const GYM_FLOOR: RGB = [234, 222, 197];
     for (const tone of ['danger', 'power'] as HudTone[]) {
-      expect(on(tone, BRIGHT), `${tone}: the base tone is the one that failed`).toBeLessThan(AA_LARGE);
+      expect(ratio(HUD_RGB[tone] as unknown as RGB, oldPlate), `${tone}: the base tone is the one that failed`).toBeLessThan(AA_LARGE);
+      expect(on(tone, GYM_FLOOR), `${tone}: the base tone still fails over the gym floor`).toBeLessThan(AA);
       expect(text(tone)).toEqual([...HUD_READ_RGB[tone]!]);
       expect(onText(tone, BRIGHT), tone).toBeGreaterThanOrEqual(AA);
       expect(onText(tone, DARK), tone).toBeGreaterThanOrEqual(AA);
@@ -195,11 +216,12 @@ describe('contrast: HUD text on its plate, over a bright and a dark court', () =
     const mix = (c: readonly number[], t: number): RGB => [0, 1, 2].map((k) => Math.round(c[k] + (255 - c[k]) * t)) as RGB;
     expect(mix(HUD_RGB.danger, 0.47)).toEqual([...HUD_READ_RGB.danger!]);
     expect(mix(HUD_RGB.power, 0.44)).toEqual([...HUD_READ_RGB.power!]);
-    expect(ratio(mix(HUD_RGB.danger, 0.45), plateOn(BRIGHT))).toBeLessThan(AA);
-    expect(ratio(mix(HUD_RGB.power, 0.42), plateOn(BRIGHT))).toBeLessThan(AA);
-    // every tone as text now clears the large-text bar over the bright court; only heat is under 4.5:1 there (3.7:1, large text)
+    expect(ratio(mix(HUD_RGB.danger, 0.45), oldPlate)).toBeLessThan(AA);
+    expect(ratio(mix(HUD_RGB.power, 0.42), oldPlate)).toBeLessThan(AA);
+    // on the 0.66 plate only heat was under 4.5:1 there (3.7:1, large text); on the 0.78 plate nothing is
     const under = (Object.keys(HUD_RGB) as HudTone[]).filter((t) => t !== 'ink' && onText(t, BRIGHT) < AA);
-    expect(under).toEqual(['heat']);
+    expect(under).toEqual([]);
+    expect((Object.keys(HUD_RGB) as HudTone[]).filter((t) => t !== 'ink' && ratio(text(t), oldPlate) < AA)).toEqual(['heat']);
     // the tokens: the same two values in the design tokens (and so in app/theme.css, by lib/design/tokens.test.ts)
     expect(hex(COLOR.crimsonRead)).toEqual([...HUD_READ_RGB.danger!]);
     expect(hex(COLOR.violetRead)).toEqual([...HUD_READ_RGB.power!]);
