@@ -38,6 +38,25 @@ class UpperOver {
   /** What each bone last showed from this layer, and what it showed when the clip changed under it. */
   private readonly last: Quaternion[] = [];
   private readonly was: Quaternion[] = [];
+  /** What each bone had before this layer wrote it, and what it was left with. A clip drives only some of the bones: one that no clip has written
+   *  since is put back first, or every frame's turn would add to the last one's (the chest went slowly round). */
+  private readonly base: Quaternion[] = [];
+  private readonly left: Quaternion[] = [];
+  private readonly wrote: boolean[] = [];
+  private spineSlots: number[] = [];
+  private slotOf(node: TransformNode): number {
+    let slot = this.nodes.indexOf(node);
+    if (slot < 0) { slot = this.nodes.length; this.nodes.push(node); this.wrote.push(false); for (const l of [this.last, this.was, this.base, this.left]) l.push(new Quaternion()); }
+    return slot;
+  }
+  private keep(slot: number): void { const q = this.nodes[slot].rotationQuaternion; if (q && !this.wrote[slot]) { this.base[slot].copyFrom(q); this.wrote[slot] = true; } }
+  private putBack(): void {
+    for (let i = 0; i < this.nodes.length; i++) {
+      if (!this.wrote[i]) continue;
+      const q = this.nodes[i].rotationQuaternion; this.wrote[i] = false;
+      if (q && q.equals(this.left[i])) q.copyFrom(this.base[i]);
+    }
+  }
   private readonly q = new Quaternion();
   private obs: Observer<Scene> | null;
   /** The trunk's turn over the hips, rad: shared by the three spine bones, about the body's own upright. */
@@ -51,6 +70,7 @@ class UpperOver {
   rig(sk: Skeleton): void {
     this.hips = boneNode(sk, 'Hips') as TransformNode | null;
     this.spine = ['Spine', 'Spine1', 'Spine2'].map((n) => boneNode(sk, n) as TransformNode | null).filter((n): n is TransformNode => !!n);
+    this.spineSlots = this.spine.map((n) => this.slotOf(n));
     const base = this.hips?.parent as TransformNode | null; if (!base) return;
     const m = base.computeWorldMatrix(true);
     Vector3.TransformNormalToRef(Vector3.UpReadOnly, Matrix.Invert(m), this.up);
@@ -77,21 +97,21 @@ class UpperOver {
     if (g) for (const ta of g.targetedAnimations) {
       const node = ta.target as TransformNode;
       if (ta.animation.targetProperty !== 'rotationQuaternion' || !UPPER_RE.test(node.name)) continue;
-      let slot = this.nodes.indexOf(node);
-      if (slot < 0) { slot = this.nodes.length; this.nodes.push(node); this.last.push(new Quaternion()); this.was.push(new Quaternion()); }
-      tracks.push({ node, keys: ta.animation.getKeys(), i: 0, slot });
+      tracks.push({ node, keys: ta.animation.getKeys(), i: 0, slot: this.slotOf(node) });
     }
     const c = g && tracks.length ? { tracks, from: g.from, fps: g.targetedAnimations[0].animation.framePerSecond } : null;
     this.clips.set(name, c);
     return c;
   }
   private write(): void {
+    this.putBack();
     const c = this.clip, w = this.weight;
     if (!c || w <= 0) return;
     const f = c.from + this.at * c.fps, ease = w * w * (3 - 2 * w), sw = this.swapT;
     for (const t of c.tracks) {
       const k = t.keys, n = k.length, rq = t.node.rotationQuaternion;
       if (!rq || !n) continue;
+      this.keep(t.slot);
       let i = t.i < n && k[t.i].frame <= f ? t.i : 0;
       while (i + 1 < n && k[i + 1].frame <= f) i++;
       t.i = i;
@@ -102,10 +122,12 @@ class UpperOver {
       if (ease >= 1) rq.copyFrom(this.q); else Quaternion.SlerpToRef(rq, this.q, ease, rq);
     }
     this.turnTrunk(this.twist * ease);
+    for (let i = 0; i < this.nodes.length; i++) if (this.wrote[i]) this.left[i].copyFrom(this.nodes[i].rotationQuaternion!);
   }
   private turnTrunk(rad: number): void {
     const h = this.hips?.rotationQuaternion; if (!h || !this.spine.length || Math.abs(rad) < 1e-3) return;
     this.acc.copyFrom(h);
+    for (const slot of this.spineSlots) this.keep(slot);
     for (const n of this.spine) {
       const q = n.rotationQuaternion; if (!q) return;
       this.inv.copyFrom(this.acc).conjugateInPlace();

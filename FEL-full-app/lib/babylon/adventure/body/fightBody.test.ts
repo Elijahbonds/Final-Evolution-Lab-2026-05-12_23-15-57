@@ -14,8 +14,9 @@ import { HERO_CAPTURE, installOpponentMotion } from '@/lib/babylon/anim/opponent
 import { gateContainerRig } from '@/lib/babylon/anim/rigNormalize';
 import type { MoveInput } from '../contracts';
 import { MOVES } from '@/lib/babylon/core/HordeDynamics';
-import { aimTurn, STRIKE_READS } from '../combat/fightLook';
+import { aimTurn, forceLockFeet, STRIKE_READS } from '../combat/fightLook';
 import { fightStateOf } from '../combat/fightState';
+import { MONSTERS } from '../combat/monsters/defs';
 import { ADVENTURE_MOVES } from '../combat/strings';
 import { bindMovementView } from '../movement/view';
 import { createSandbox } from '../world/sandboxSetup';
@@ -93,5 +94,32 @@ describe('the fight clip is the one on the real body', () => {
       const end = aimTurn((-read.bearDeg * Math.PI) / 180, ((book.spinDeg ?? 0) * Math.PI) / 180, 9, m.startupSec, book.spinSec ?? 0.45);
       if ((book.spinDeg ?? 0) % 360 === 0) expect(Math.abs(deg(end)), m.id).toBeLessThan(0.01);   // and it ends facing the foe
     }
+  });
+  it('the top half adds nothing up: a guard on the run turned to the side holds one twist, and lets go of it all', () => {
+    const { host } = createSandbox({ seed: 3 }), p = host.player, pose = new TransformNode('pose2', scene);
+    for (const a of [...host.world.actors.values()]) if (a.kind === 'monster') host.despawn(a.id);
+    const view = bindMovementView({ animator, poseNode: pose, actor: () => p, telemetry: () => host.movement.inspect(p.id), clock: () => host.tSec });
+    const bones = ['Hips', 'Spine', 'Spine1', 'Spine2'].map((n) => scene.getTransformNodeByName(n)!);
+    /** The chest's turn over the hips (rad, about the upright), from the shoulders and the hip joints. */
+    const twist = (): number => {
+      const line = (a: string, b: string) => { const l = scene.getTransformNodeByName(a)!, r = scene.getTransformNodeByName(b)!; for (const n of bones) n.computeWorldMatrix(true); l.parent!.computeWorldMatrix(true); r.parent!.computeWorldMatrix(true); l.computeWorldMatrix(true); r.computeWorldMatrix(true); const d = r.getAbsolutePosition().subtract(l.getAbsolutePosition()); return Math.atan2(d.x, d.z); };
+      const d = line('LeftArm', 'RightArm') - line('LeftUpLeg', 'RightUpLeg'); return Math.atan2(Math.sin(d), Math.cos(d));
+    };
+    let f = 0; host.setInputSource(p.id, (o) => { o.camYaw = 0; o.move.x = 0; o.move.y = f > 200 ? 0 : 1; o.guardHeld = false; });
+    forceLockFeet(true);
+    const was: number[] = [], held: number[] = [], after: number[] = [];
+    for (; f < 420; f++) {
+      if (f === 60) { host.spawnMonster(MONSTERS.brute, 'far', { x: p.pos.x + 9, y: p.pos.y, z: p.pos.z }); p.lock = { actorId: 'far', sinceSec: 0, hard: true }; }
+      if (f >= 60 && f < 200) { const b = host.world.actors.get('far')!; b.pos.x = p.pos.x + 9; b.pos.z = p.pos.z; b.stunSec = 0.3; }   // the foe is off to the side of the way it runs
+      if (f === 200) { p.lock = null; host.despawn('far'); }
+      host.tick(); view.sync(1 / 60); scene.render();
+      if (f > 30 && f < 60) was.push(twist()); if (f > 90 && f < 200) held.push(twist()); if (f > 380) after.push(twist());
+    }
+    forceLockFeet(null); view.dispose(); pose.dispose();
+    const spread = (v: number[]) => Math.max(...v) - Math.min(...v);
+    expect(Math.max(...held.map(Math.abs))).toBeGreaterThan(0.5);   // it does turn
+    expect(spread(held), `held ${held.filter((_, i) => i % 20 === 0).map((x) => x.toFixed(2))}`).toBeLessThan(spread(was) + 0.7);
+    expect(Math.max(...held.map(Math.abs))).toBeLessThan(1.7);
+    expect(spread(after)).toBeLessThan(0.2);
   });
 });

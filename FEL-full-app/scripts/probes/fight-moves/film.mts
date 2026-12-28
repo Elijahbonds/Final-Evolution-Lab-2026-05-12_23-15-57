@@ -109,6 +109,9 @@ const TAKES: Record<string, Take> = {
   rollBack: { frames: 60, from: 18, foe: [0, 2.4], script: [...b('R1', 4), ...b('B', 20)] },
   rollIn: { frames: 60, from: 18, foe: [0, 4], script: [...b('R1', 4), st(16, 0, 1), ...b('B', 20), st(30, 0, 0)] },
   circle: { frames: 90, from: 20, foe: [0, 3], script: [...b('R1', 4), st(12, 1, 0), ...b('X', 60), st(74, 0, -1)] },
+  runRight: { frames: 80, from: 30, foe: [0, 4], script: [...b('R1', 4), st(12, 1, 0)] },
+  runLeft: { frames: 80, from: 30, foe: [0, 4], script: [...b('R1', 4), st(12, -1, 0)] },
+  runBack: { frames: 80, from: 30, foe: [0, 3], script: [...b('R1', 4), st(12, 0, -1)] },
   charge: { frames: 90, from: 8, foe: [0, 2], script: [...b('Y', 12, 60)] },
   rollStrike: { frames: 70, from: 18, foe: [0, 3.6], script: [...b('R1', 4), st(16, 0, 1), ...b('B', 20), st(30, 0, 0), ...b('X', 34)] },
   // the eight stick strikes, each on the press that throws it (knob combat.stickStrikesV1); the stick is let go again at once

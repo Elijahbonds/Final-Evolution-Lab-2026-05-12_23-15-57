@@ -1,5 +1,30 @@
 # Hand-off: lane fight-moves (better attacks, better dodges and rolls)
 
+## 2026-12-28, last: take this sha, not the ones before it; locked footwork ready for lock-swarm (CI: see the check on GitHub)
+
+**A bug of mine, repaired here. `eb673c67`, `d251cff6` and `3064cd4d` all carry it, switched on.** The twist that turns the chest to the enemy while the legs run was added
+again on every frame, on the spine bones the running clip does not drive. A strike or a guard on the run at someone off to the side would slowly wind the
+chest round. It holds one twist now and lets all of it go. The film of the locked footwork showed it; `body/fightBody.test.ts` fails without the repair (the chest went
+through a full turn). It could show in today's shipped fights, so please merge this sha or a later one.
+
+**For lane/lock-swarm: no new clips are needed.** With your `combat.lockFeet` on, my layer runs the legs the way the body goes (left, right, back-pedal) and keeps the chest and
+the fists on the enemy: film `knob-lock-feet` (now, then on; right, left, back). It was filmed at today's locked pace; not yet at your slower side and back paces.
+What to remove on your side is in the first entry of this evening, below.
+
+**Cost.** One fighting body on the hero's skeleton, whole tick with animation, no drawing: 0.234 ms a frame with the fight layer, 0.194 without, on the cloud machine. A phone was
+not measured.
+
+**CI so far:** `1f329be1d` failed on the two layering tests repaired in `eb673c67`; type check, lint and unit tests passed on `eb673c67`, suites and build were
+still running when this was written. Near tests here: 977 passed, type check clean.
+
+**Films now:** `computer-far`, `computer-rollIn`, `phone-string`, `knob-stick-strikes`, `knob-lock-feet`.
+
+**Questions only the owner can answer, each with a film:** strike forms on (`computer-far`: stops the hero running through enemies)? dodge forms on (`computer-rollIn`, third row)? stick strikes
+on (`knob-stick-strikes`)? I recommend yes to all three; six-foe bot fights with all three on are won as often as today (28 of 120 both).
+**Next:** the other fight modes in the order of the older notes (karate horde, versus, showdown, duel, mixed): not started. Phone frame time. Coast, hub, battle royale, sanctuary.
+
+---
+
 ## 2026-12-28, night: strikes point at the enemy; the step that goes through the enemy (the commit that carries this note; CI: see its check on GitHub)
 
 **What a player notices (on, a repair of the picture only).** Every punch and kick now points at the enemy on the frame it hits. The cross used to land 37 degrees
