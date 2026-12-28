@@ -197,6 +197,8 @@ export interface Place {
   notes: Pick<NoteSource, 'magic' | 'partner' | 'combat'> & { summonNote?: () => string | null };
   /** May the partner that is here now carry a rider? */
   carries(): boolean;
+  /** Through a gate to another place, the story's own warp (the story only). */
+  warp?(worldId: string, spawnId: string): void;
   /** Set the bond with the partner (a run that has gone this far). */
   bond(n: number): void;
   dispose(): void;
@@ -234,12 +236,14 @@ function story(id: PlaceId): Place {
   session.start();
   const mapper = createInputMapper(), st = storyInputState();
   const host = session.host;
-  return onHost(id, host, {
+  const place = onHost(id, host, {
     mapper, filter: (i) => { session.trainer?.input(i); return i; }, fusionOpen: s.flags[FLAG_FUSION_UNLOCKED] === true && s.flags[FLAG_FLIGHT_UNLOCKED] === true,
     onInput: (e) => { routeStoryInput(e, session.runner, mapper, st); },
     before: () => settleStoryInput(session.runner, mapper, st),
     tick: () => session.tick(), dispose: () => session.dispose(),
   });
+  place.warp = (w, at) => session.runtime.warpParty(w, at);
+  return place;
 }
 
 function royale(): Place {

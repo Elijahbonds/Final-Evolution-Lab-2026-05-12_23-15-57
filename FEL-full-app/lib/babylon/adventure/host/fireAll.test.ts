@@ -79,6 +79,20 @@ describe('moves keep working', () => {
     r.dispose();
   });
 
+  it('through a gate with the guard and the stick held: they are still held, and every kind of move answers on the other side', () => {
+    const r = live('hub.after');
+    r.stick(0, 1); r.hold('guard'); r.tick(5);
+    r.place.warp!('w1', 'w1.start'); r.tick(30);
+    r.mark(); r.tick(10);
+    expect([r.trace.seen.has('guard'), r.trace.topSpeed > 1]).toEqual([true, true]);
+    r.release('guard'); r.stick(0, 0); r.tick(40); r.foe(); r.tick(4);
+    expect(lights(r)).toBeGreaterThan(0);
+    r.tick(60); r.me.stats.energy.cur = r.me.stats.energy.max; r.mark();
+    r.tap('cast', 4, 40); expect(r.has('spell:cast')).toBe(true);
+    r.mark(); r.tap('jump', 8, 20); expect(r.trace.states.has('air')).toBe(true);
+    r.dispose();
+  });
+
   it('a second swing at nobody is heard too', () => {
     const r = new Run(openPlace('yard'), 'pad', true, null);
     r.tick(4); r.mark(); r.tap('light'); r.tick(40); r.tap('light'); r.tick(40);
