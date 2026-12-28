@@ -198,7 +198,23 @@ export interface GovernorConfig {
   /** Frame-time trend at a fixed level (the in-game throttling signature): rise factor, and the time at one level first. */
   trendRise: number;
   trendMinMs: number;
+  /** quality pass 8 (#53, knob `perf.ladderHoldBackoff`): true = the doubled cooldown is forgiven only after the ladder has sat
+   *  calm for maxCooldownMs AFTER its block ended; false = as shipped (see LADDER_HOLD_BACKOFF). */
+  holdBackoff: boolean;
 }
+
+/**
+ * Knob `perf.ladderHoldBackoff` (quality pass 8, plan #53). SHIPS 0 = the ladder as it has shipped.
+ *
+ * What it fixes, measured in lib/qa/ladderGate.test.ts: the cooldown before a step up doubles each time a step up is quickly
+ * followed by a step down (20 s, 40, 80, capped at 120), and it is forgiven "after a calm while", which is measured from the
+ * last change. But a block of 120 s IS 120 s since the last change, so the moment the back-off reaches its cap the next step
+ * up forgives it, and a phone whose load sits on the edge of a level goes round again from 20 s: under a 12 s heavy burst then
+ * light, repeated, the waits before each step up measured 22, 123, 32, 113, 33, 114, 32, 112 s; with 1 they measured 22, 123, 113,
+ * 114, 113, 112, 112, 112 s. With 1 the calm is counted from the END of the block, so the back-off holds at its cap while the flapping lasts
+ * and is forgiven only once the ladder has had nothing to do for two minutes. No level, cap or threshold changes.
+ */
+export const LADDER_HOLD_BACKOFF = 0;
 
 /** TUNED: every number here is a first cut for a 3–4-year-old phone; the real-phone test in the report checks them. */
 export const DEFAULT_GOVERNOR: GovernorConfig = {
@@ -222,6 +238,7 @@ export const DEFAULT_GOVERNOR: GovernorConfig = {
   allowCap30: true,
   trendRise: 1.35,
   trendMinMs: 120_000,
+  holdBackoff: LADDER_HOLD_BACKOFF >= 0.5,
 };
 
 export interface GovernorState {
@@ -355,7 +372,9 @@ export class GovernorCore {
   private stepUp(t: number, w: WindowStats): GovernorState | null {
     const c = this.cfg;
     if (t < this.upBlockedUntil) return null;
-    if (t - this.lastChangeAt > c.maxCooldownMs) this.cooldown = c.cooldownMs;   // calm for a while: forgive
+    // calm for a while: forgive. quality pass 8 (holdBackoff, off as shipped): the calm counts from the end of the block
+    const calmSince = c.holdBackoff ? Math.max(this.lastChangeAt, this.upBlockedUntil) : this.lastChangeAt;
+    if (t - calmSince > c.maxCooldownMs) this.cooldown = c.cooldownMs;
     if (this.s.level > this.s.floor) {
       this.s = { ...this.s, level: this.s.level - 1, reason: `headroom → level ${this.s.level - 1}` };
     } else if (this.s.cap === 30 && !this.s.thermal && this.promotions < c.maxPromotions && w.workP90 < c.promoteWorkMs) {

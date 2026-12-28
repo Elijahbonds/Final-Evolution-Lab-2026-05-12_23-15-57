@@ -18,6 +18,7 @@ import { GroupInvite } from './group-invite';
 import { GroupManage } from './group-manage';
 import { TeamRollup } from './team-rollup';
 import { TeamShots } from '@/components/hoops-cam/coach-shots';
+import { CrewCard } from '@/components/crews/when-on';   // quality pass 20 (crew.card, ships 0: draws nothing)
 
 const card = 'rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4 sm:p-5';
 const h2 = 'fel-heading text-[13px] font-bold uppercase tracking-wide text-white';
@@ -75,6 +76,9 @@ export function GroupScreen({ initial }: { initial: GroupView }) {
             ))}
         </div>
       </section>
+
+      {/* quality pass 20: the crew card (crew.card 0 = nothing drawn, no device store read). The group's own fields and a COUNT only. */}
+      <CrewCard group={{ id: g.id, kind: g.kind, name: g.name, color: g.color, members: g.members.length, homeCourt: g.homeCourt }} />
 
       {g.nudges.length > 0 && (
         <section className={`${card} border-fel-emerald/30`} data-nudges>

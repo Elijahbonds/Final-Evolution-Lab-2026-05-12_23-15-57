@@ -11,6 +11,7 @@ import {
   type CreatorEyes, type HideKey, type PupilShape, type SlotBody, type SlotFrame,
 } from '@/lib/creator/look/doc';
 import { HexField, NumSlider } from './parts-tab';
+import { HEIGHT_NOTE, heightWords } from '@/lib/creator/look/studio/tabGuide';
 
 const HEX6 = /^#[0-9a-fA-F]{6}$/;
 
@@ -46,10 +47,12 @@ export const STUDIO_EDIT_FRAME_NOTE = ' Height and build go back to Nexus Studio
 /** The slot's body and its height / build. `scan` is offered only when the server said this account owns one.
  *  `studioEdit` (only set in the Closet's Studio-edit mode): the note says where the height and build go instead of pointing at a
  *  consent control that mode does not show. */
-export function BodyControls({ body, frame, scanOwned, numbersSaved, onBody, onFrame, studioEdit }: {
+export function BodyControls({ body, frame, scanOwned, numbersSaved, onBody, onFrame, studioEdit, plainWords }: {
   body: SlotBody; frame: SlotFrame | null; scanOwned: boolean; numbersSaved: boolean;
   onBody: (b: SlotBody) => void; onFrame: (f: SlotFrame | null, group?: string) => void;
   studioEdit?: boolean;
+  /** chars.builderTabs: the height said in words under its slider; unset = as before */
+  plainWords?: boolean;
 }) {
   const bodies: SlotBody[] = scanOwned ? ['male', 'female', 'scan'] : ['male', 'female'];
   const f = frame ?? { heightScale: 1, buildScale: 1 };
@@ -73,6 +76,8 @@ export function BodyControls({ body, frame, scanOwned, numbersSaved, onBody, onF
             <NumSlider label="Height" value={f.heightScale} min={COSMETIC_CLAMP.height[0]} max={COSMETIC_CLAMP.height[1]} step={0.005}
               onChange={(v) => onFrame({ ...f, heightScale: v }, 'frame:height')} />
           )}
+          {/* the metre slider (heights beyond the looks-only range) already reads in real units */}
+          {plainWords && !heightSilhouetteOn() && <p className="text-[12px] leading-snug text-fel-white-75" data-height-words="">{heightWords(f.heightScale)}. {HEIGHT_NOTE}</p>}
           <NumSlider label="Build" value={f.buildScale} min={COSMETIC_CLAMP.build[0]} max={COSMETIC_CLAMP.build[1]} step={0.005}
             onChange={(v) => onFrame({ ...f, buildScale: v }, 'frame:build')} />
           <p className="text-[12px] leading-snug text-white/50">

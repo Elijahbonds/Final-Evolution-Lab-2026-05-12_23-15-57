@@ -26,6 +26,12 @@ const file = (stem: string) => {
   return f;
 };
 
+/**
+ * Is every statement of a pending file one the guard may apply? A file whose parse stopped early (dollar-quoted DO blocks) is not, however
+ * additive the statements before the stop look: sqlGuard refuses it whole (docs/DB-GUARD.md, matcher rule 3), and the owner applies it by hand.
+ */
+const eligible = (sql: string): boolean => { const p = parseSql(sql); return !p.error && p.statements.every(s => s.additive); };
+
 let pass = 0;
 const ok = (name: string, fn: () => void) => { fn(); pass++; console.log(`  ✓ ${name}`); };
 const isMatch = (d: Decision, files: string[]) => assert.deepStrictEqual(d, { kind: 'match', files, statementCount: (d as { statementCount?: number }).statementCount });
@@ -61,7 +67,7 @@ console.log('sql-guard: the matcher');
 ok(`each real pending file (${pending.length}) matches exactly itself`, () => {
   assert.ok(pending.length >= 17, `expected the 17 pending files of 2026-10-20 or more, found ${pending.length}`);
   for (const f of pending) {
-    const additive = parseSql(f.sql).statements.every(s => s.additive);
+    const additive = eligible(f.sql);
     const d = decide(f.sql, pending);
     if (additive) isMatch(d, [f.name]);
     else assert.strictEqual(d.kind, 'unexpected', `${f.name} holds a non-additive statement, so it must never match`);
@@ -79,7 +85,7 @@ ok('each real file also matches in Prisma\'s grouped shape (comments and blank l
   // is never eligible, in this shape too (docs/DB-GUARD.md, matcher rule 3) — the same split as the first check.
   for (const f of pending) {
     const d = decide(prismaShaped(f), pending);
-    if (parseSql(f.sql).statements.every(s => s.additive)) isMatch(d, [f.name]);
+    if (eligible(f.sql)) isMatch(d, [f.name]);
     else assert.strictEqual(d.kind, 'unexpected', `${f.name} holds a non-additive statement, so it must never match`);
   }
 });
@@ -221,7 +227,7 @@ ok('rollback lines: tables, added columns and enums, newest first; the guard nev
   // owner applies it by hand, docs/DB-GUARD.md rule 3): TIP-GUEST-TOKEN-HASH's backfills rewrite data in place, so no
   // DROP line can undo them, and cli.ts rollback is not that file's undo.
   for (const f of pending) {
-    if (parseSql(f.sql).statements.every(s => s.additive)) assert.ok(rollbackFor(f.sql).length > 0, `${f.name} has no rollback`);
+    if (eligible(f.sql)) assert.ok(rollbackFor(f.sql).length > 0, `${f.name} has no rollback`);
     else assert.strictEqual(decide(f.sql, pending).kind, 'unexpected', `${f.name} is not additive, so db-guard must refuse it`);
   }
 });
