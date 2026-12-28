@@ -38,7 +38,7 @@ export function FieldBox({ f, e, texts, units, set, bad, errorId }: {
         <legend className={`${TYPE.body} mb-2 font-bold text-white`}>{f.label}</legend>
         <div className="flex flex-col gap-2">
           {(['meets', 'borderline', 'notYet'] as const).map((g, i) => (
-            <label key={g} className="fel-press flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-fel-wire-15 px-4 py-2 text-fel-soft has-[:checked]:border-fel-cyan has-[:checked]:bg-fel-wash-10 has-[:checked]:text-white has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fel-focus">
+            <label key={g} className="fel-press flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-fel-wire-15 px-4 py-2 text-fel-soft [&:has(:checked)]:border-fel-cyan [&:has(:checked)]:bg-fel-wash-10 [&:has(:checked)]:text-white [&:has(:focus-visible)]:outline [&:has(:focus-visible)]:outline-2 [&:has(:focus-visible)]:outline-offset-2 [&:has(:focus-visible)]:outline-fel-focus">
               <input id={i === 0 ? `f-${f.id}` : undefined} type="radio" name={`f-${f.id}`} checked={texts[f.id] === g} onChange={() => set(f.id, g)} className="peer sr-only" />
               <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-fel-dim peer-checked:border-fel-cyan peer-checked:bg-fel-cyan" />
               <span className={TYPE.body}>{e.grades?.[g]}</span>

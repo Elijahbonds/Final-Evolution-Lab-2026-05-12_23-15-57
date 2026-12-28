@@ -105,7 +105,7 @@ export default function TestPage({ id, who, nav, source }: { id: EntryId; who: B
               {hasUnits(e) && (
                 <div role="radiogroup" aria-label="Unit" className="mt-3 flex flex-wrap gap-2">
                   {(['us', 'metric'] as const).map((u) => (
-                    <label key={u} className="fel-press inline-flex min-h-11 cursor-pointer items-center rounded-full border border-fel-wire-15 px-4 text-fel-soft has-[:checked]:border-fel-cyan has-[:checked]:bg-fel-wash-10 has-[:checked]:text-white has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fel-focus">
+                    <label key={u} className="fel-press inline-flex min-h-11 cursor-pointer items-center rounded-full border border-fel-wire-15 px-4 text-fel-soft [&:has(:checked)]:border-fel-cyan [&:has(:checked)]:bg-fel-wash-10 [&:has(:checked)]:text-white [&:has(:focus-visible)]:outline [&:has(:focus-visible)]:outline-2 [&:has(:focus-visible)]:outline-offset-2 [&:has(:focus-visible)]:outline-fel-focus">
                       <input type="radio" name="fel-unit" checked={units === u} onChange={() => { setUnits(u); setTexts({}); setAsk(null); setError(null); }} className="sr-only" />
                       <span className={TYPE.small}>{UNIT_NAMES(e)[u]}</span>
                     </label>
@@ -124,7 +124,7 @@ export default function TestPage({ id, who, nav, source }: { id: EntryId; who: B
               </div>
               {/* Enter saves from any box */}
               <button type="submit" tabIndex={-1} aria-hidden className="sr-only">Save</button>
-              <div className="mt-5"><PrimaryCta onClick={submit} testId="prq-save">{ask ? 'Yes, save it' : 'Save'}</PrimaryCta></div>
+              <div className="mt-5 [&>button]:w-full md:[&>button]:w-auto"><PrimaryCta onClick={submit} testId="prq-save">{ask ? 'Yes, save it' : 'Save'}</PrimaryCta></div>
               <p className={`${TYPE.body} mt-3 text-fel-soft`}>
                 Kept on this phone, not in your account.{who.who === 'adult' && ` ${id in TESTS ? (compares ? `This one can rate your ${RATING_NAME[e.rating]}.` : 'There is no fair comparison for this one yet, so it shows your result without a rating.') : 'Three checks make a Movement rating.'}`}
               </p>

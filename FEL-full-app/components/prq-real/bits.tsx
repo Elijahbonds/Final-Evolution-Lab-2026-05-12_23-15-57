@@ -1,5 +1,6 @@
 // The small pieces the body screens share: the 60-to-99 bar, a rating's head, a card, a skeleton. Server-safe.
 import type { ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { NUM, TYPE } from '@/lib/design/type';
 import { RATING_MAX, RATING_MID, RATING_MIN } from '@/lib/prq-real/curve';
 
@@ -40,3 +41,16 @@ export const Loading = ({ rows = 3 }: { rows?: number }) => (
     {Array.from({ length: rows }, (_, i) => <span key={i} aria-hidden className={`fel-skeleton block w-full ${i ? 'h-28' : 'h-52'}`} />)}
   </div>
 );
+
+/** A fold with a mark that says it opens. The browser's own details: it works by keyboard and is read out without any help. */
+export function Fold({ title, forWhat, heading = false, children }: { title: string; forWhat?: string; heading?: boolean; children: ReactNode }) {
+  return (
+    <details className="group">
+      <summary className={`flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden ${heading ? `${TYPE.heading} min-h-14 text-white` : `${TYPE.small} min-h-11 font-bold text-fel-soft`}`}>
+        <span>{title}{forWhat && <span className="sr-only"> for {forWhat}</span>}</span>
+        <ChevronDown aria-hidden className="h-5 w-5 shrink-0 text-fel-dim transition-transform group-open:rotate-180" />
+      </summary>
+      {children}
+    </details>
+  );
+}

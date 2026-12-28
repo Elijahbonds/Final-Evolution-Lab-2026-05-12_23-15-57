@@ -73,7 +73,7 @@ describe('the four people', () => {
     const h = page('empty'), w = words(h);
     expect(w).toContain('3 more to get your rating');
     expect(w.match(/Not tested yet/g)).toHaveLength(6);
-    expect(h).not.toContain('Rating </span>');
+    expect(h).not.toMatch(/Rating <\/span>|data-prq-overall/);
     expect(h).toContain('/profile/body/standing-long-jump');
   });
   it('offline: what the phone has is still there, and it says the rest is missing', () => {

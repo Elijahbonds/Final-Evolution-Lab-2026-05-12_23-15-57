@@ -27,7 +27,7 @@ export function AboutYou({ me, onChange }: { me: Me; onChange: (m: Me) => boolea
         <legend className={`${TYPE.heading} text-white`}>Compare me with:</legend>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {GROUPS.map((g) => (
-            <label key={g} className="fel-press flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-fel-wire-15 text-fel-soft has-[:checked]:border-fel-cyan has-[:checked]:bg-fel-wash-10 has-[:checked]:text-white has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fel-focus">
+            <label key={g} className="fel-press flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-fel-wire-15 text-fel-soft [&:has(:checked)]:border-fel-cyan [&:has(:checked)]:bg-fel-wash-10 [&:has(:checked)]:text-white [&:has(:focus-visible)]:outline [&:has(:focus-visible)]:outline-2 [&:has(:focus-visible)]:outline-offset-2 [&:has(:focus-visible)]:outline-fel-focus">
               <input type="radio" name="fel-compare" value={g} checked={me.group === g} className="sr-only" onChange={() => tell(onChange({ ...me, group: g }), 'Saved on this phone.')} />
               <span className={`${TYPE.body} font-bold`}><span aria-hidden className={me.group === g ? 'mr-1.5' : 'hidden'}>✓</span>{g}</span>
             </label>

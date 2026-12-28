@@ -7,7 +7,7 @@
 //                 other storage key, and gone after Clear (the owner's privacy sentence of 2026-12-27)
 //   6. OFF        /profile/body is a 404 while prq.realOn is 0
 // Needs a `next dev` of this tree (no .env, no database). Starts no server.   BASE=http://127.0.0.1:3998 SHOTS=<dir> npx tsx scripts/probes/prq-screen-probe.mts
-import { chromium, type Page } from 'playwright-core';
+import { chromium, type BrowserContext, type Page } from 'playwright-core';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromiumExe } from './_chromium.mts';
@@ -19,10 +19,12 @@ const bad: string[] = [];
 const say = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'BAD '} ${what}`); if (!ok) bad.push(what); };
 
 const browser = await chromium.launch({ executablePath: chromiumExe(), headless: true });
-const open = async (p: Page, url: string) => {
+// tsx names inner functions through a helper the page does not have
+const ready = async (c: BrowserContext) => { await c.addInitScript('window.__name = (f) => f'); return c; };
+const open = async (p: Page, url: string, people = true) => {
   await p.goto(`${BASE}${url}`, { waitUntil: 'domcontentloaded', timeout: 180_000 });
-  await p.waitForSelector('main h2, main [data-fel-primary]', { timeout: 120_000 });
-  await p.addStyleTag({ content: 'nextjs-portal{display:none!important}' });
+  await p.waitForSelector('main h2, main [data-fel-primary], main [data-prq-bar]', { timeout: 120_000 });
+  await p.addStyleTag({ content: `nextjs-portal${people ? '' : ',nav[aria-label="Made-up people"]'}{display:none!important}` });
   await p.waitForTimeout(600);
 };
 
@@ -51,22 +53,21 @@ const check = async (p: Page, name: string) => {
 // ── 1 to 3 ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 for (const [size, width, height] of SIZES) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: size === 'computer' ? 1 : 2, hasTouch: size !== 'computer', isMobile: size !== 'computer', reducedMotion: 'reduce' });
+  await ready(ctx);
   const p = await ctx.newPage(), broke: string[] = [];
   p.on('pageerror', (e) => broke.push(e.message));
   for (const who of PEOPLE) {
-    await open(p, `/dev/prq?who=${who}`);
+    await open(p, `/dev/prq?who=${who}`, false);
     await p.screenshot({ path: join(SHOTS, `${size}-${who}-top.png`) });
     await check(p, `${size} ${who}`);
-    // the docked button would be drawn over the middle of a full-length picture: leave it where it is on the top one only
-    await p.addStyleTag({ content: '[data-fel-dock]{position:static!important}' });
     await p.screenshot({ path: join(SHOTS, `${size}-${who}.png`), fullPage: true });
   }
   for (const t of ['side-step', 'single-leg-stand', 'standing-long-jump', 'grip', 'brisk-walk-1500', 'shuttle-run']) {
-    await open(p, `/dev/prq?who=empty&test=${t}`);
+    await open(p, `/dev/prq?who=empty&test=${t}`, false);
     await check(p, `${size} test ${t}`);
     await p.screenshot({ path: join(SHOTS, `${size}-test-${t}.png`), fullPage: true });
   }
-  await open(p, '/dev/prq?who=man&view=profile');
+  await open(p, '/dev/prq?who=man&view=profile', false);
   await p.screenshot({ path: join(SHOTS, `${size}-profile.png`) });
   await open(p, '/dev/prq?who=woman&offline=1');
   say((await p.textContent('main'))!.includes('We could not reach your account'), `${size} offline is said`);
@@ -76,7 +77,7 @@ for (const [size, width, height] of SIZES) {
 
 // ── 4 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 {
-  const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })).newPage();
+  const p = await (await ready(await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }))).newPage();
   await open(p, '/dev/prq?who=empty&test=standing-long-jump');
   const stops: string[] = [], bare: string[] = [];
   const tab = async () => {
@@ -103,7 +104,7 @@ for (const [size, width, height] of SIZES) {
 
 // ── 5 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), out: string[] = [];
+  const ctx = await ready(await browser.newContext({ viewport: { width: 390, height: 844 } })), p = await ctx.newPage(), out: string[] = [];
   ctx.on('request', (r) => out.push(`${r.method()} ${r.url()} ${JSON.stringify(r.headers())} ${r.postData() ?? ''}`));
   p.on('console', (m) => out.push(`console ${m.text()}`));
   await open(p, '/dev/prq?who=empty&phone=real');
