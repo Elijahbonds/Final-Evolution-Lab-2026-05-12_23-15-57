@@ -1,5 +1,6 @@
 // lane/motion-dunks: the between-the-legs' switch brings its one take to the player's body and NO OTHER CLIP: it leaves
 // every other captured move behind anim.captureMovesOn, which still ships 0.
+import { SPIN_BODY_ON } from '../anim/authored/turnBody';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CAPTURE_MOVES_ON, capturedBuilders, captureMovesLevel } from '../anim/captureClip';
@@ -16,8 +17,8 @@ describe('only this dunk goes on', () => {
   });
   it('the take has a name of its own, which no table and no mode plays', () => { expect(BETWEEN_LEGS.clip).toBe('dunk_whole_between_legs'); expect(CAPTURED_MOVES[BETWEEN_LEGS.clip]?.way?.length).toBeGreaterThan(0); expect(code).not.toContain("'dunk_whole_between_legs'"); });
   it('the player alone builds it, by its own switch and not by the captures\' level', () => { expect(code.match(/buildCaptureClip\(/g)).toHaveLength(4); expect(code).toMatch(/buildCaptureClip\(ctx\.scene, player\.skeleton, BETWEEN_LEGS\.clip/); expect(code).not.toMatch(/whole\.body = captureMovesLevel/); });
-  it('the 360 scoop is a second take, off, behind a switch of its own', () => {
-    expect(WHOLE_SCOOP_ON).toBe(0); expect(SCOOP_360.trick).toBe('spin360'); expect(CAPTURED_MOVES[SCOOP_360.clip]?.way?.length).toBeGreaterThan(0);
+  it('the 360 scoop is a second take, on since the owner saw it (2026-12-28), behind a switch of its own', () => {
+    expect(WHOLE_SCOOP_ON).toBe(1); expect(SCOOP_360.trick).toBe('spin360'); expect(CAPTURED_MOVES[SCOOP_360.clip]?.way?.length).toBeGreaterThan(0);
     expect(code).toMatch(/feel\('anim\.wholeScoopOn', WHOLE_SCOOP_ON\) >= 0\.5\) \{[^\n]*\n\s*if \(!takes\.has\(SCOOP_360\.clip\)\) \{ const g = buildCaptureClip/);
   });
   it('the 360 scoop off a lob is a third, off, and the only lob met early: every other keeps its catch', () => {
@@ -37,10 +38,11 @@ describe('only this dunk goes on', () => {
   });
   it('no other dunk knows about it: only the between-the-legs and the 360, called as the first trick, go into their takes', () => {
     expect(code.match(/wholeWanted\(\)/g)).toHaveLength(3);   // the call on the ground, the launch, which only notes that it may be called, and the words on the run
-    expect(code).toContain('also: wholeWanted() ? WHOLE_TEACH : undefined });');
+    expect(code).toContain('also: wholeWanted() ? (whole.scoop ? `${WHOLE_TEACH} · ${SCOOP_TEACH}` : WHOLE_TEACH) : undefined });');
     expect(code).toContain('whole.ok = wholeWanted(); whole.slam = false;'); expect(code).toContain('else if (whole.ok && whole.ground) wholeStart(ctx); else whole.want = 0;');
     expect(code.match(/whole\.ground = true/g)).toHaveLength(1); expect(code).toMatch(/function groundCall[^\n]*\n[^\n]*const spun = heldDpad === 'right' && !!whole\.scoop;[^\n]*\n[^\n]*e\.btn !== 'B' \|\| \(heldDpad !== 'down' && !spun\) \|\| phase !== 'charge' \|\| !gatherRun/);   // DOWN + B, and RIGHT + B only while the scoop's own switch is on
-    expect(code.match(/wholeCall\(ctx, /g)).toHaveLength(2); expect(code).toContain("if (armedAir && !whole.on && phase === 'cinematic' && trickLabels.length === 0 && clipTime >= WHOLE_FEET_OFF_SEC) wholeCall(ctx, ownTake(armedAir.id));"); expect(code).toContain('const own = trickLabels.length !== 1 ? null : ownTake(trick.id);'); expect(code).toContain('function ownTake(id: string): WholeBody | null { return id === BETWEEN_LEGS_ID ? whole.first : id === SCOOP_360.trick ? whole.scoop : id === AUT_360.id ? whole.aut : null; }');
+    expect(code.match(/wholeCall\(ctx, /g)).toHaveLength(2); expect(code).toContain("if (armedAir && !whole.on && phase === 'cinematic' && trickLabels.length === 0 && clipTime >= WHOLE_FEET_OFF_SEC) wholeCall(ctx, ownTake(armedAir.id), armedAir.id);"); expect(code).toContain('const own = trickLabels.length !== 1 ? null : ownTake(trick.id);'); expect(code).toContain('function ownTake(id: string): WholeBody | null { return id === BETWEEN_LEGS_ID ? whole.first : id === SCOOP_360.trick ? whole.scoop : id === AUT_360.id ? whole.aut : (id === SPIN_720.id || id === MILL_360_ID) && spinBodyOn() ? whole.scoop : null; }');   // the 720 and the 360 windmill only while the family's own switch is on
+    expect(SPIN_BODY_ON).toBe(0); expect(code).toContain("whole.one = !whole.ok && spinBodyOn() && wholeWanted('one');"); expect(code).toContain('!(whole.ok || (whole.one && b === whole.scoop))');   // off one foot: the scoop alone, by that switch
     expect(code.match(/whole\.on = true/g)).toHaveLength(3); expect(code).toContain('if (whole.slam) wholeFall()');   // the two calls, and the fall after ITS hang
   });
   it('every take built here is made right-handed like the other dunk clips: they are mirrored at load, before it exists', () => {

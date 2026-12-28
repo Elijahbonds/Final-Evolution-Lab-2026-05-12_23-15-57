@@ -84,6 +84,14 @@ export const WHOLE_DUNK_ON = 1;
 export const WHOLE_TEACH = 'B+DOWN on the last steps BETWEEN THE LEGS';
 export const WHOLE_TIP = 'D-PAD DOWN + B on the last steps — BETWEEN THE LEGS, off two feet (earlier on the run it is the KICK-UP)';
 export const WHOLE_SHEET_ROW = { input: 'D-PAD ▼ + B', action: 'LAST STEPS: BETWEEN THE LEGS' } as const;
+/** Knob `anim.wholeScoopOn`: 1 = the contest's 360 off two feet is the owner's own 360 scoop. Shipped 0 until he saw it on film beside his own video; he said yes
+ *  (2026-12-28, by the coordinator): 0 -> 1. (Here for the controls sheet, as above.) */
+export const WHOLE_SCOOP_ON = 1;
+/** With it on, right + B in the last strides is the 360, the turn begun on the floor. THE KICK-UP IS B ON ITS OWN, all the way to the line: right + B only ever threw
+ *  it because that direction had no move of its own (core/DunkSystem runwayTrickFor), so no new button is needed. Said in the same three places. */
+export const SCOOP_TEACH = 'B+RIGHT 360';
+export const SCOOP_TIP = 'D-PAD RIGHT + B on the last steps — THE 360, off two feet, the turn starts on the floor (the KICK-UP is B on its own)';
+export const SCOOP_SHEET_ROWS = [{ input: 'D-PAD ▶ + B', action: 'LAST STEPS: 360' }, { input: 'B ALONE', action: 'ON THE RUN: KICK-UP' }] as const;
 /** Standing still this long before the first tip, then a new tip every IDLE_TIP_EVERY_SEC. */
 export const IDLE_TIP_AFTER_SEC = 3, IDLE_TIP_EVERY_SEC = 3.5;
 /** The tip for a player who has stood on the runway `idleSec` seconds, or null before the first one is due. */

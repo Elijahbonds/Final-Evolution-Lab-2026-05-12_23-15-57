@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { buttonMap } from '../../creator/cardSlot';
 import { touchHint } from '../ui/hudHints';
 import { PANEL_MAX_CHARS } from '../ui/panelLines';
-import { WHOLE_DUNK_ON, WHOLE_SHEET_ROW, WHOLE_TEACH, WHOLE_TIP } from './DunkAssist';
+import { SCOOP_SHEET_ROWS, SCOOP_TEACH, SCOOP_TIP, WHOLE_DUNK_ON, WHOLE_SCOOP_ON, WHOLE_SHEET_ROW, WHOLE_TEACH, WHOLE_TIP } from './DunkAssist';
 import { RUNWAY_TRICKS, runwayTeachLine, RUN_COMMIT_TEACH, STANDING_ONLY } from './DunkSystem';
 
 const running = { distToLine: 8, speed: 6, ballThrown: false };
@@ -44,6 +44,14 @@ describe('the runway teaching line', () => {
   });
 });
 
+describe('lane/motion-dunks: the 360 called on the last steps', () => {
+  it('is said in the same places, and the kick-up is said to be B on its own', () => {
+    expect(WHOLE_SCOOP_ON).toBe(1); const line = runwayTeachLine({ ...running, also: `${WHOLE_TEACH} · ${SCOOP_TEACH}` }); expect(line).toContain('B+RIGHT 360'); expect(line).toContain('B KICK-UP');
+    expect(SCOOP_TIP).toMatch(/last steps.*360.*KICK-UP is B on its own/); expect(runwayTrickFor('B', null)?.id).toBe('kickup');
+    for (const r of SCOOP_SHEET_ROWS) { expect(buttonMap('dunk').some((x) => x.input === r.input && x.action === r.action)).toBe(true); expect(`${r.input} ${r.action}`.length).toBeLessThanOrEqual(PANEL_MAX_CHARS); }
+    for (const t of [SCOOP_TIP, `HOLD to run · ${WHOLE_TEACH} · ${SCOOP_TEACH}`]) expect(touchHint(t, 'dunk')).not.toMatch(/D-PAD|\bB\b/);
+  });
+});
 describe('lane/motion-dunks: the between-the-legs called on the last steps', () => {
   it('is said on the run, standing and on the controls sheet, and only while its switch is on', () => {
     const line = runwayTeachLine({ ...running, also: WHOLE_TEACH });

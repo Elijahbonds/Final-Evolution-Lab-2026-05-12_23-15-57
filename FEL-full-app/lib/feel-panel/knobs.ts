@@ -4246,9 +4246,9 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Takes a new game. It brings its one take with it: the other captured moves stay behind anim.captureMovesOn. From the last stride to the end of the landing the body and its path are one take of ours at life speed; the player, ball, net and crowd slow together in the air. The slam window is as long in real seconds as before. Props, lobs and passes keep the jump they had.',
   },
   {
-    id: 'anim.wholeScoopOn', label: 'Contest 360: the spin laid on the jump, as today (0) / the 360 scoop as one whole take (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
-    source: 'lib/babylon/core/WholeDunk.ts WHOLE_SCOOP_ON',
-    hint: 'Takes a new game, and needs the whole take of the between-the-legs on. Call the 360 off two feet with the ball in your hands: the ball swings down behind and up the far side as he turns, one hand over the top. Pressed in the last strides (right + B, where that button is the kick-up today) the first quarter of the turn is made on the floor too. The slam window, the score and the button are the ones of today. Lobs, props and the 720 keep the moves they had.',
+    id: 'anim.wholeScoopOn', label: 'Contest 360: the spin laid on the jump, as before (0) / the 360 scoop as one whole take (1)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',
+    source: 'lib/babylon/core/DunkAssist.ts WHOLE_SCOOP_ON',
+    hint: 'Takes a new game, and needs the whole take of the between-the-legs on. Call the 360 off two feet with the ball in your hands: the ball swings down behind and up the far side as he turns, one hand over the top. Pressed in the last strides (right + B; the kick-up is B on its own) the first quarter of the turn is made on the floor too. The slam window and the score are as before. Lobs, props and the 720 keep the moves they had.',
   },
   {
     id: 'anim.spinBodyOn', label: 'The other 360s (one foot, late lob, 720, 360 windmill, the live games): one stiff body, as today (0) / the body and the pace of the owner in his 360 scoop (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Anim · hoops',

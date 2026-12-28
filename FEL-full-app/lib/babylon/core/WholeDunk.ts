@@ -15,7 +15,7 @@ import { Matrix, Quaternion, TransformNode, Vector3 } from '@babylonjs/core';
 import type { AnimationGroup, Animation, Skeleton } from '@babylonjs/core';
 import type { CaptureClipData } from '../anim/captureClip';
 
-export { WHOLE_DUNK_ON } from './DunkAssist';
+export { WHOLE_DUNK_ON, WHOLE_SCOOP_ON } from './DunkAssist';
 
 /** The moments of a take, in its own seconds (life speed). */
 export interface WholeTake {
@@ -41,8 +41,6 @@ export const BETWEEN_LEGS: WholeTake = { clip: 'dunk_whole_between_legs', trick:
 /** The contest's 360 as the owner's 360 scoop off the dribble: the ball swung down behind him and up the far side as he turns, one hand over the top.
  *  Its landing is his own from the between-the-legs (his clip is cut at the first foot down). */
 export const SCOOP_360: WholeTake = { clip: 'dunk_whole_scoop', trick: 'spin360', t0: 0.02, off: 0.538, slowFrom: 0.7, slowTo: 1.06, ring: 1.158, down: 1.355, end: 1.76, ball: [[0, 'Right']] };
-/** Knob `anim.wholeScoopOn`: 1 = the contest's 360 is that take. It needs `anim.wholeDunkOn`. (new, off: the owner has not seen it) */
-export const WHOLE_SCOOP_ON = 0;
 /** The 360 scoop off a lob, as the owner did it: both hands meet the ball in the push, a tenth of a second BEFORE the feet leave the floor (the game's own
  *  lobs are caught at 0.62 s, near the top). It is gone over to in the crouch, LOB_SCOOP_LEAD before its first picture. */
 export const SCOOP_LOB: WholeTake = { clip: 'dunk_whole_lob_scoop', trick: 'spin360', t0: 0, off: 0.154, slowFrom: 0.3, slowTo: 0.63, ring: 0.73, down: 0.99, end: 1.4, ball: [[0, 'Right']], meet: 0.055 };
@@ -161,6 +159,13 @@ export class WholeBody {
     { const d = p(own.arm).subtract(p(own.collar)).normalize(), rise = Math.asin(Math.min(1, Math.max(-1, Vector3.Dot(d, up)))); this.turn(own.collar, Quaternion.RotationAxis(Vector3.Cross(d, up).normalize(), HANG_SHRUG - rise), k); }
     for (const s of [own, other]) { const d = p(s.knee).subtract(p(s.thigh)).normalize(), down = up.scale(-1), a = Math.acos(Math.min(1, Math.max(-1, Vector3.Dot(d, down)))), room = s === own ? HANG_THIGH[0] : HANG_THIGH[1]; if (a > room) this.turn(s.thigh, Quaternion.RotationAxis(Vector3.Cross(d, down).normalize(), a - room), k); }
   }
+  /** The head leans `rad` off a post at `from` as he goes past it: the neck alone, sideways to where it stands, the turn of the body as it is. After pose(). */
+  headAside(rad: number, from: Vector3): void {
+    const neck = this.neck ??= this.rows.find((r) => bareBoneName(r.n.name) === 'Neck')?.n ?? null; if (!neck || rad < 1e-3) return;
+    const at = neck.getAbsolutePosition(), away = new Vector3(at.x - from.x, 0, at.z - from.z); if (away.lengthSquared() < 1e-4) return;
+    this.turn(neck, Quaternion.RotationAxis(Vector3.Cross(Vector3.Up(), away).normalize(), rad), 1);
+  }
+  private neck: TransformNode | null | undefined;
   /** Turns a bone by `q` in the world, `k` of the way. The spawned bodies hang under a mirrored root, so the turn goes into the parent's space
    *  through its matrix: the axis with it, the sense the other way round in a mirror. */
   private turn(n: TransformNode, q: Quaternion, k: number): void {
