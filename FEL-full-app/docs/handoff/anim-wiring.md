@@ -37,8 +37,7 @@ The probe counted a jump to a new spot and a slowing body as speed. Measured pro
 
 ## HAND-IN 1 (2026-12-28, second agent): ready for the next version
 
-**Sha:** the commit that carries this file. **CI:** running at hand-in; this line is updated when it finishes. Local on the merged tree: tsc clean; vitest over
-anim, modes, core, combat and the feel panel 8,343 passed and 1 source pin failed, fixed and re-run green since; 237 headless suites green (11 database suites need CI).
+**Sha:** the commit that carries this file. **CI:** GREEN on `d97b765c8` (36,433 unit tests, 248 suites with the database ones, production build).
 **Film:** `docs/handoff/anim-wiring-film/` (five sheets; orange row = today, green row = new, same body, same frames, same dice).
 
 **Do not ship this lane without this hand-in.** The first three commits (087a05ff, cf8f8a7c, 0e1ad225) had two faults that only the film showed: both
