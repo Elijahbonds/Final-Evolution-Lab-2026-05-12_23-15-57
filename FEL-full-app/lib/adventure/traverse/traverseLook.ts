@@ -2,7 +2,7 @@
  * WHAT THE TRAVERSAL KIT LOOKS LIKE, AS A PURE CHOICE (quality pass 12). Only clips that exist (anim/clipRegistry.REAL_CLIPS) and
  * that the city's and the hub's clip scope allows (freerun, board and core): traverseLook.test.ts checks every name.
  *
- * OWNER RULE (2026-12-17): "Not doing sonic flips anywhere." Nothing here spins, flips or balls up. The library has NO climb,
+ * OWNER RULE (2026-12-17): no somersault jumps, anywhere. Nothing here spins, flips or balls up. The library has NO climb,
  * mantle, ledge-hang or vault clip in the open world's scope (the captured `pk_vault` belongs to the parkour fighting style and is
  * not in the city's scope), so each move borrows the nearest held pose from the free-runner's air set:
  *   climb, up the face   'freerun_rise'        the drive up, one arm reaching

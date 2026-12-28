@@ -32,10 +32,10 @@ export function runForTournament(mode: string, run: TournamentRunFeedProps['run'
 /** The note's markup from an outcome (the tests render this). */
 export function TournamentRunNote({ outcome }: { outcome: TourneyOutcome }) {
   return (
-    <div data-tournament-note data-tournament-done={outcome.done ? '1' : '0'} className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.04] px-[0.7em] py-[0.55em]">
-      <p className="text-[0.72em] font-bold uppercase tracking-[0.2em] text-white/60">{outcome.tournament}</p>
-      <p className="mt-[0.2em] text-[0.85em] font-bold text-white/90">{outcome.line}</p>
-      {outcome.after && <p className="mt-[0.2em] text-[0.85em] leading-snug text-white/85">{outcome.after}</p>}
+    <div data-tournament-note data-tournament-done={outcome.done ? '1' : '0'} className="min-w-0 rounded-2xl border border-fel-wire-10 bg-white/[0.04] px-[0.7em] py-[0.55em]">
+      <p className="text-[0.72em] font-bold uppercase tracking-[0.2em] text-fel-white-60">{outcome.tournament}</p>
+      <p className="mt-[0.2em] text-[0.85em] font-bold text-fel-white-90">{outcome.line}</p>
+      {outcome.after && <p className="mt-[0.2em] text-[0.85em] leading-snug text-fel-white-85">{outcome.after}</p>}
       <div className="mt-[0.4em] flex flex-wrap gap-2">
         {outcome.next && <Chip href={outcome.next.href} tone="accent">{outcome.next.label}</Chip>}
         <Chip href={outcome.back.href}>{outcome.back.label}</Chip>

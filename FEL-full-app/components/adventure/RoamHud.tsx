@@ -7,21 +7,23 @@
 import { useSyncExternalStore } from 'react';
 import { roamUi, type RoamHud as RoamHudValue } from '@/lib/babylon/adventure/roam/uiBridge';
 
-const TONE: Readonly<Record<RoamHudValue['tone'], string>> = { info: '#e6fbff', good: '#86efac', warn: '#fde68a' };
+const TONE: Readonly<Record<RoamHudValue['tone'], { text: string; bar: string }>> = {
+  info: { text: 'text-fel-info', bar: 'bg-fel-info' }, good: { text: 'text-fel-emerald', bar: 'bg-fel-emerald' }, warn: { text: 'text-fel-gold', bar: 'bg-fel-gold' },
+};
 
 /** The line itself (a pure render of a value, for the tests). */
 export function RoamLine({ hud }: { hud: RoamHudValue }) {
   if (!hud.line) return null;
   return (
-    <div className="pointer-events-none absolute left-1/2 top-24 z-10 w-[min(92vw,30rem)] -translate-x-1/2 rounded border border-white/20 bg-black/55 px-3 py-1.5 text-center"
+    <div className="pointer-events-none absolute left-1/2 top-24 z-10 w-[min(92vw,30rem)] -translate-x-1/2 rounded border border-fel-wire-20 bg-fel-backdrop-50 px-3 py-1.5 text-center"
       data-testid="roam-line" role="status" aria-live="polite">
-      <p className="text-[13px] font-bold" style={{ color: TONE[hud.tone] }}>{hud.line}</p>
+      <p className={`text-[13px] font-bold ${TONE[hud.tone].text}`}>{hud.line}</p>
       {hud.bar01 !== null && (
-        <div className="relative mt-1 h-1.5 overflow-hidden rounded bg-white/10">
-          <div className="absolute inset-y-0 left-0" data-testid="roam-bar" style={{ width: `${Math.round(Math.max(0, Math.min(1, hud.bar01)) * 100)}%`, background: TONE[hud.tone] }} />
+        <div className="relative mt-1 h-1.5 overflow-hidden rounded bg-fel-wash-10">
+          <div className={`absolute inset-y-0 left-0 ${TONE[hud.tone].bar}`} data-testid="roam-bar" style={{ width: `${Math.round(Math.max(0, Math.min(1, hud.bar01)) * 100)}%` }} />
         </div>
       )}
-      {hud.sub && <p className="mt-0.5 text-[12px] text-white/70">{hud.sub}</p>}
+      {hud.sub && <p className="mt-0.5 text-[12px] text-fel-white-70">{hud.sub}</p>}
     </div>
   );
 }

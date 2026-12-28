@@ -1,5 +1,4 @@
 import { getServerSession } from 'next-auth';
-import { TournamentCard } from '@/components/tournaments/tournament-card';
 import { redirect } from 'next/navigation';
 import { Activity, ArrowUpFromLine, BookOpen, ClipboardList, Dumbbell, Footprints, Gauge, Layers, Library, UtensilsCrossed, Users, ScanLine, Timer, TrendingUp, Wand2 } from 'lucide-react';
 import { authOptions } from '@/lib/auth';
@@ -18,7 +17,8 @@ import { loadTrainingView } from '@/lib/training-day/server';
 import { programDoneFrom } from '@/lib/training-day/deps';
 import { isTrainingDaysEnabled } from '@/lib/flags';
 import { trainLineOn } from '@/lib/rewards/switches';
-import { ReputationCard } from '@/components/reputation/reputation-card';
+import { ReputationCard } from '@/components/reputation/when-on';
+import { TournamentCard } from '@/components/tournaments/when-on';
 import { DoorsRow } from '@/components/shell/doors-row';
 // MIRROR-PROGRESS (2026-10-07): a coached athlete's door to today's session, first on the page (nothing for anyone else)
 import { TodayCard } from '@/components/coach/today-card';
@@ -245,7 +245,7 @@ export default async function TrainPage() {
       <DailyDrillCard view={dailyDrill} />
       <TrainedTodayLine view={await trainingLine} />
       <ReputationCard />
-          <TournamentCard />
+      <TournamentCard />
       <WeekCardEntry />
       {GROUPS.map((g) => (
         <section key={g} aria-labelledby={`train-${g}`} className="mt-8 first:mt-0">

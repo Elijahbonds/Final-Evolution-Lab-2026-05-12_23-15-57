@@ -65,9 +65,9 @@ describe('pass 24: story.ch3 as it ships', () => {
   it('is 0, and at 0 the index and the chapter files the game plays are the very objects they were', () => {
     expect(STORY_CH3).toBe(0);
     expect(ch3On()).toBe(false);
-    expect(activeStoryIndex()).toBe(STORY_INDEX);
+    expect(activeStoryIndex()).toBe(STORY_INDEX_CH2);   // the shipped story: Chapters 1 and 2 (story.ch2 1 since 2026-12-25)
     expect(activeChapterFiles()).toBe(ALL_CHAPTER_FILES);
-    expect(withKnobs({ 'story.ch2': 1 }, () => activeStoryIndex())).toBe(STORY_INDEX_CH2);
+    expect(withKnobs({ 'story.ch2': 0 }, () => activeStoryIndex())).toBe(STORY_INDEX);
     expect(withKnobs({ 'advStory.chapter2Polish': 1 }, () => activeChapterFiles())).toBe(POLISHED_CHAPTER_FILES);
     expect(STORY_INDEX.chapters.map((c) => c.id)).toEqual(['ch01']);
     expect(STORY_INDEX_CH2.chapters.map((c) => c.id)).toEqual(['ch01', 'ch02']);
@@ -79,7 +79,7 @@ describe('pass 24: story.ch3 as it ships', () => {
   });
 
   it('needs Chapter 2: story.ch3 alone changes nothing; with story.ch2 it lists Chapter 3 third', () => {
-    expect(withKnobs({ 'story.ch3': 1 }, () => [ch3On(), activeStoryIndex() === STORY_INDEX])).toEqual([false, true]);
+    expect(withKnobs({ 'story.ch2': 0, 'story.ch3': 1 }, () => [ch3On(), activeStoryIndex() === STORY_INDEX])).toEqual([false, true]);
     expect(withKnobs({ 'story.ch2': 1, 'story.ch3': 1 }, () => [ch3On(), activeStoryIndex() === STORY_INDEX_CH3])).toEqual([true, true]);
     expect(STORY_INDEX_CH3.chapters.map((c) => c.id)).toEqual(['ch01', 'ch02', 'ch03']);
     expect(nextChapterId('ch02', STORY_INDEX_CH3)).toBe('ch03');
@@ -257,10 +257,13 @@ describe('pass 24: the scaffold played by the script, from a real finished-Chapt
     expect([s.save.story.chapterId, s.save.story.beatId]).toEqual(['ch03', 'b07-meet-the-team']);
     expect(s.host.errors).toEqual([]);
     s.dispose();
-    // and with the story as it ships (Chapter 1 only): still loads, still free roam, in the hub
-    const s1 = new StorySession({ save: clone(mid), seed: 5 });
-    expect(s1.start()).toBe('free');
-    expect(chapterById('ch03')).toBeNull();
-    s1.dispose();
+    // and with the story as a page builds it, as it ships and with Chapter 2 off too: still loads, still free roam, the place kept
+    for (const ch2 of [1, 0]) withKnobs({ 'story.ch2': ch2 }, () => {
+      const s1 = new StorySession({ save: clone(mid), seed: 5 });
+      expect(s1.start(), `story.ch2 ${ch2}`).toBe('free');
+      expect(chapterById('ch03')).toBeNull();
+      expect([s1.save.story.chapterId, s1.save.story.beatId]).toEqual(['ch03', 'b07-meet-the-team']);
+      s1.dispose();
+    });
   });
 });

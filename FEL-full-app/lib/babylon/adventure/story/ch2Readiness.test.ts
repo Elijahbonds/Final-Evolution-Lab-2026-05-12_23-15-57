@@ -1,5 +1,6 @@
-// CHAPTER 2 READINESS (quality pass 23, audit Phase 15; docs/CHAPTER-2-READINESS.md). Chapter 2 was built by lane/story-ch2 and ships
-// off (`story.ch2` 0). This file is the audit's proof of what lies between "built" and "a player can start it, finish it and keep their
+// CHAPTER 2 READINESS (quality pass 23, audit Phase 15; docs/CHAPTER-2-READINESS.md). Written while Chapter 2 was off; since 2026-12-25 it
+// ships ON with the owner's approved words (`story.ch2` 1, docs/OWNER-DECISIONS.md), so "as it ships" here means two chapters, and the
+// story without Chapter 2 is asked for by name (`withoutCh2`). This file is the audit's proof of what lies between "built" and "a player can start it, finish it and keep their
 // save", played headless and never assumed:
 //   - saves: a real Chapter-1-complete save and a real mid-Chapter-1 save load unchanged, with the new knob off and on;
 //   - the handoff: Chapter 1 played to its end in one session, then Chapter 2 starts in that same session and plays every beat;
@@ -26,7 +27,7 @@ import { CH02_BEAT_FLAGS, CH02_DONE, STORY_PLACES } from '@/lib/adventure/city/c
 import { lifeFromFlags } from '@/lib/worldLife/level';
 import { PARTNER_BOLT } from './chapter';
 import { CH2 } from './ch2';
-import { ADV_STORY_CH2_POLISH, CH2_POLISH, REFUSE_AFTER_SEC, callerWords, ch2PolishDrafts, ch2PolishOn, polishChapter } from './ch2Polish';
+import { ADV_STORY_CH2_POLISH, CH2_POLISH, REFUSE_AFTER_SEC, callerWords, ch2PolishDrafts, ch2PolishOn, keepFusedOn, polishChapter } from './ch2Polish';
 import { ALL_CHAPTER_FILES, CH2_FILE, POLISHED_CHAPTER_FILES, STORY_INDEX, STORY_INDEX_CH2, activeChapterFiles, chapterById, storyChapters } from './data';
 import { chapterDoneFlag, FLAG_FLIGHT_UNLOCKED, FLAG_FUSION_UNLOCKED } from './flags';
 import { chapterLines, validateChapter, type ChapterContext } from './format';
@@ -36,6 +37,8 @@ import { StorySession } from './session';
 
 const POLISH = 'advStory.chapter2Polish';
 const withPolish = <T,>(fn: () => T): T => { knob.v.set(POLISH, 1); try { return fn(); } finally { knob.v.delete(POLISH); } };
+/** The story with Chapter 2 switched off again (the owner's way back): `story.ch2` 0. */
+const withoutCh2 = <T,>(fn: () => T): T => { knob.v.set('story.ch2', 0); try { return fn(); } finally { knob.v.delete('story.ch2'); } };
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const map2 = () => buildStoryMap(storyWorlds(true));
 const ch02 = ALL_CHAPTER_FILES[CH2_FILE];
@@ -45,7 +48,7 @@ const memory = (): SaveStorage & { map: Map<string, string> } => {
   return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => { map.set(k, v); } };
 };
 const DEVICE = { device: true, server: false } as unknown as Parameters<typeof storeAdventureSave>[1]['policy'];
-const SLOT = /^\[REAL-LIFE SLOT: [^\]]+\]$/;
+const OPEN_SLOT = '[REAL-LIFE SLOT: a voice that calls you away]';
 
 const ctxOf = (): ChapterContext => {
   const map = map2();
@@ -102,7 +105,8 @@ describe('pass 23: the switches as they ship', () => {
     expect(activeChapterFiles()).toBe(ALL_CHAPTER_FILES);
     expect(chapterById('ch02', STORY_INDEX_CH2)).toBe(ch02);
     expect(storyChapters(STORY_INDEX_CH2)[1]).toBe(ch02);
-    expect(storyChapters().map((c) => c.id)).toEqual(['ch01']);   // and Chapter 2 itself is still off (story.ch2 0)
+    expect(storyChapters().map((c) => c.id)).toEqual(['ch01', 'ch02']);   // Chapter 2 itself ships on (story.ch2 1), as the owner approved it
+    expect(storyChapters()[1]).toBe(ch02);
     // the chapter's own data carries none of the overlay
     expect(JSON.stringify(ch02)).not.toMatch(/ch02\.b0|c2p0/);
     expect(ch02.beats.length).toBe(17);
@@ -114,7 +118,7 @@ describe('pass 23: the switches as they ship', () => {
       expect(activeChapterFiles()).toBe(POLISHED_CHAPTER_FILES);
       expect(chapterById('ch01')).toBe(ALL_CHAPTER_FILES['01-first-gate']);
       expect(chapterById('ch02', STORY_INDEX_CH2)).toBe(ch02p);
-      expect(storyChapters().map((c) => c.id)).toEqual(['ch01']);   // the polish knob never turns Chapter 2 on
+      expect(withoutCh2(() => storyChapters().map((c) => c.id))).toEqual(['ch01']);   // the polish knob never turns Chapter 2 on
       expect(STORY_INDEX.chapters.map((c) => c.id)).toEqual(['ch01']);
     });
   });
@@ -124,7 +128,7 @@ describe('pass 23: the overlay is data, validated', () => {
   it('lays over the chapter without adding, removing or reordering a beat, and validates against World 2', () => {
     expect(validateChapter(ch02p, ctxOf())).toEqual([]);
     expect(ch02p.beats.map((b) => [b.id, b.kind])).toEqual(ch02.beats.map((b) => [b.id, b.kind]));
-    expect(ch02p.placeholder).toBe(true);                       // still a placeholder chapter: the owner approves its words
+    expect([ch02p.placeholder, ch02p.approved]).toEqual([ch02.placeholder, ch02.approved]);   // the owner's approved chapter underneath; the five lines are not (below)
     expect(ch02p.title).toBe(ch02.title);
     expect(ch02p.ending).toEqual(ch02.ending);
     for (const b of ch02p.beats) expect(b.xp ?? 0, b.id).toBe(0);   // still pays nothing
@@ -132,9 +136,9 @@ describe('pass 23: the overlay is data, validated', () => {
     const before = chapterLines(ch02).map((l) => l.id), after = chapterLines(ch02p).map((l) => l.id);
     expect(after.filter((id) => !id.startsWith('c2p'))).toEqual(before);
     expect(after.filter((id) => id.startsWith('c2p'))).toEqual(['c2p01', 'c2p02', 'c2p03', 'c2p04', 'c2p05']);
-    // no real-life slot is filled: the same three lines, the callers' labels untouched
-    expect(chapterLines(ch02p).map((l) => l.text).filter((t) => t.includes('REAL-LIFE SLOT')).length).toBe(3);
-    for (const c of W2_CALLERS) expect(c.label).toMatch(SLOT);
+    // the owner's own words are not touched: every line that was there says what it said, and the callers keep the owner's labels
+    expect(chapterLines(ch02p).filter((l) => !l.id.startsWith('c2p'))).toEqual(chapterLines(ch02));
+    for (const c of W2_CALLERS) expect(callerWords(c.id, c.label), c.id).toBe(c.label);
   });
 
   it('the drafts: eight strings, the party\'s own voices only, short, clean (the clean-combat rule) and no health claim', () => {
@@ -193,7 +197,7 @@ describe('pass 23: existing saves load unchanged (a real Chapter-1-complete save
     }
   });
 
-  it.each(fixtures)('%s: the start screen and the session pick the same place with the knob off and on (story.ch2 off)', (_name, fx) => {
+  it.each(fixtures)('%s: the start screen and the session pick the same place with the knob off and on, in the story as it ships and with Chapter 2 off', (_name, fx) => {
     const pick = () => {
       const p = storyProgress(fx);
       const s = new StorySession({ save: clone(fx), seed: 5 });
@@ -204,9 +208,15 @@ describe('pass 23: existing saves load unchanged (a real Chapter-1-complete save
     };
     const off = pick(), on = withPolish(pick);
     expect(on).toEqual(off);
-    if (fx === ch1Done) expect(off).toMatchObject({ mode: 'free', beat: null, p: { kind: 'explore' } });
+    // a finished Chapter 1 goes on to Chapter 2, from the hub, at its first beat; mid Chapter 1 stays exactly where it was
+    if (fx === ch1Done) expect(off).toMatchObject({ mode: 'chapter', chapter: 'ch02', beat: 'b01-gate-wakes', world: 'hub', p: { kind: 'start', chapterId: 'ch02' } });
     else expect(off).toMatchObject({ mode: 'chapter', chapter: 'ch01', beat: fx.story.beatId, p: { kind: 'continue', chapterId: 'ch01' } });
     expect(off.story.flags).toEqual(fx.story.flags);   // starting writes no flag
+    const alone = withoutCh2(pick);
+    expect(withoutCh2(() => withPolish(pick))).toEqual(alone);
+    if (fx === ch1Done) expect(alone).toMatchObject({ mode: 'free', beat: null, p: { kind: 'explore' } });
+    else expect(alone).toEqual({ ...off, p: { ...off.p, chaptersTotal: 1 } });   // the same place; the count on the card is of the chapters there are
+    expect(alone.story.flags).toEqual(fx.story.flags);
   });
 
   it('mid chapter 1: played on to its end with the polish knob on, exactly as with it off', () => {
@@ -221,7 +231,8 @@ describe('pass 23: existing saves load unchanged (a real Chapter-1-complete save
 
 describe('pass 23: Chapter 1 complete → Chapter 2 unlocks', () => {
   it('the start screen: EXPLORE with the switch off; with it on, Chapter 2, new, from the real finished save', () => {
-    expect(storyProgress(ch1Done)).toMatchObject({ kind: 'explore', chaptersDone: 1, chaptersTotal: 1 });
+    expect(withoutCh2(() => storyProgress(ch1Done))).toMatchObject({ kind: 'explore', chaptersDone: 1, chaptersTotal: 1 });
+    expect(storyProgress(ch1Done)).toEqual(storyProgress(ch1Done, STORY_INDEX_CH2));   // on is how it ships
     expect(storyProgress(ch1Done, STORY_INDEX_CH2)).toMatchObject({ kind: 'start', chapterId: 'ch02', chapterNumber: 2, chaptersDone: 1, chaptersTotal: 2, button: 'START' });
     expect(chapterEnding('ch01', ch1Done, STORY_INDEX_CH2)?.next?.chapterId).toBe('ch02');
   });
@@ -239,11 +250,11 @@ describe('pass 23: Chapter 1 complete → Chapter 2 unlocks', () => {
   });
 
   // THE HANDOFF, in one session: a first-run save plays Chapter 1 to its end with Chapter 2 in the story; the end card closes
-  // (continueStory); Chapter 2 starts there and plays every beat to its done flag. Before this pass Chapter 2 began only after a reload.
+  // (session.advance, the hand-off that ships since 2026-12-25); Chapter 2 starts there and plays every beat to its done flag.
   const first = runPlaythrough({ seed: 7, index: STORY_INDEX_CH2, map: map2(), maxSec: 600 });
   const s = first.session;
   const afterCh1 = { done: s.runner.done, mode: s.storyMode, flags: clone(s.save.story.flags), world: worldAt(s.map, s.host.player.pos), beats: Object.keys(first.beats) };
-  const mode2 = s.continueStory();
+  const mode2 = s.advance();
   const startedAt = s.runner.beat?.id ?? null;
   const second = drive(s, 600);
 
@@ -273,10 +284,10 @@ describe('pass 23: Chapter 1 complete → Chapter 2 unlocks', () => {
   });
 
   it('with nothing left to play, closing a card is free roam, as before (and a second close changes nothing)', () => {
-    expect(s.continueStory()).toBe('free');
+    expect(s.advance()).toBe('free');
     expect(s.runner.done).toBe(true);
-    const only1 = runPlaythrough({ seed: 7 });   // the story as it ships: Chapter 1 only
-    expect(only1.session.continueStory()).toBe('free');
+    const only1 = withoutCh2(() => runPlaythrough({ seed: 7 }));   // the story with Chapter 2 switched off
+    expect(only1.session.advance()).toBe('free');
     expect(only1.session.runner.chapterId).toBe('ch01');
   });
 
@@ -288,9 +299,10 @@ describe('pass 23: Chapter 1 complete → Chapter 2 unlocks', () => {
     expect(back.save.story.flags[chapterDoneFlag('ch02')]).toBe(true);
     expect(back.save.story.beatId).toBeNull();
     expect(storyProgress(back.save, STORY_INDEX_CH2)).toMatchObject({ kind: 'explore', chaptersDone: 2, chaptersTotal: 2 });
-    expect(chapterEnding('ch02', back.save, STORY_INDEX_CH2)).toMatchObject({ next: null, draft: true, spells: ['mind.slowTime'] });
+    expect(chapterEnding('ch02', back.save, STORY_INDEX_CH2)).toMatchObject({ next: null, draft: false, spells: ['mind.slowTime'] });   // the owner's approved words: no draft tag
+    expect(storyProgress(back.save)).toMatchObject({ kind: 'explore', chaptersDone: 2, chaptersTotal: 2 });
     // with the switch off again, the same save is still a finished story (Chapter 1 of 1) and loads into free roam
-    expect(storyProgress(back.save)).toMatchObject({ kind: 'explore', chaptersDone: 1, chaptersTotal: 1 });
+    expect(withoutCh2(() => storyProgress(back.save))).toMatchObject({ kind: 'explore', chaptersDone: 1, chaptersTotal: 1 });
   });
 });
 
@@ -350,8 +362,8 @@ describe('pass 23: the switch turned off again over a save that is mid-Chapter-2
   it('loads, plays as free roam in the hub, and keeps its place in Chapter 2 for when the switch is on again', () => {
     const read = readAdventureSave(JSON.stringify(mid), 0);
     expect(read.ok && read.save.story).toEqual(mid.story);
-    expect(storyProgress(mid)).toMatchObject({ kind: 'explore', chaptersDone: 1, chaptersTotal: 1 });
-    const s = new StorySession({ save: clone(mid), seed: 5 });   // the story as it ships: no World 2 in the map
+    expect(withoutCh2(() => storyProgress(mid))).toMatchObject({ kind: 'explore', chaptersDone: 1, chaptersTotal: 1 });
+    const s = withoutCh2(() => new StorySession({ save: clone(mid), seed: 5 }));   // Chapter 2 off: no World 2 in the map
     expect(s.ch2).toBeNull();
     expect(s.start()).toBe('free');
     expect(worldAt(s.map, s.host.player.pos)).toBe('hub');           // its World 2 checkpoint is no spawn here: home
@@ -367,6 +379,36 @@ describe('pass 23: the switch turned off again over a save that is mid-Chapter-2
     expect(s2.runner.beat?.id).toBe('b12-balance');
     expect(worldAt(s2.map, s2.host.player.pos)).toBe('w2');
     s2.dispose();
+  });
+});
+
+describe('a save in the middle of Chapter 2, in the story as it ships (every new switch 0)', () => {
+  const run = runPlaythrough({ save: clone(ch1Done), seed: 7, maxSec: 600 });   // no index, no map: what a player's page builds
+  it('is read back as written, and the page puts the player back at their beat, in their world, with the same words on the start screen', () => {
+    expect(run.session.runner.done).toBe(true);
+    const seen = new Set<string>();
+    for (const stop of run.saves) {
+      const at = stop.save.story.beatId;
+      if (!at || seen.has(at)) continue;
+      seen.add(at);
+      const store = memory();
+      expect(storeAdventureSave(stop.save, { now: 1, policy: DEVICE, storage: store }).status, at).toBe('stored');
+      const back = loadAdventureSave({ now: 2, storage: store });
+      expect(back.status, at).toBe('loaded');
+      expect(back.save.story, at).toEqual(clone(stop.save.story));
+      expect(back.save.player, at).toEqual(clone(stop.save.player));
+      expect(back.save.partner, at).toEqual(clone(stop.save.partner));
+      const place = storyProgress(back.save);
+      expect(place, at).toMatchObject({ kind: 'continue', chapterId: 'ch02' });
+      expect(ch02.beats[place.beatNumber! - 1].id).toBe(at);
+      const s = new StorySession({ save: clone(back.save) as AdventureSave, seed: 5 });
+      expect(s.side, at).toBeNull();
+      expect(s.start(), at).toBe('chapter');
+      expect([s.runner.chapterId, s.runner.beat?.id]).toEqual(['ch02', at]);
+      expect(worldAt(s.map, s.host.player.pos), at).toBe(s.save.story.checkpoint!.worldId);
+      s.dispose();
+    }
+    expect([...seen]).toEqual(ch02.beats.map((b) => b.id));
   });
 });
 
@@ -436,7 +478,7 @@ describe('pass 23: the finish pass, played (advStory.chapter2Polish 1)', () => {
     s.dispose();
   });
 
-  it('a caller reads as plain words to a player, the slot\'s note in review, and the slot itself with the knob off', () => {
+  it('a caller reads as the owner\'s own words with the knob off, on and in review; the stand-in is only for a slot still open', () => {
     const line = (): string => {
       const s = sessionAt('b07-caller');
       s.tick();
@@ -444,13 +486,14 @@ describe('pass 23: the finish pass, played (advStory.chapter2Polish 1)', () => {
       s.dispose();
       return o;
     };
-    expect(line()).toBe(`${W2_CALLERS[0].label} · answer it`);   // as built
-    expect(withPolish(line)).toBe('A voice at the gate · answer it');
+    expect(line()).toBe('Homework · answer it');   // the owner filled the slot on 2026-12-25 (names.ts CH2_NAMES)
+    expect(withPolish(line)).toBe('Homework · answer it');
     knob.v.set('story.showDraftTags', 1);
     try { expect(withPolish(line)).toBe(`${W2_CALLERS[0].label} · answer it`); } finally { knob.v.delete('story.showDraftTags'); }
-    // once the owner fills a slot, their words win
+    // the rule itself: an open slot reads as the stand-in, filled words win, a caller with no stand-in keeps what it has
+    expect(callerWords('caller.first', OPEN_SLOT)).toBe('A voice at the gate');
     expect(callerWords('caller.first', 'Mum at the gate')).toBe('Mum at the gate');
-    expect(callerWords('caller.unknown', W2_CALLERS[0].label)).toBe(W2_CALLERS[0].label);
+    expect(callerWords('caller.unknown', OPEN_SLOT)).toBe(OPEN_SLOT);
   });
 
   it('the friend comes onto the court at the pass and is still there after the chapter (as built: outside the fence, then hidden)', () => {
@@ -517,5 +560,15 @@ describe('pass 23: the finish pass, played (advStory.chapter2Polish 1)', () => {
     expect(on.beat).toBe('b02-up-to-gate');
     expect(on.starts).toBeGreaterThan(1);
     expect(on.longestUnfusedSec).toBeLessThan(REFUSE_AFTER_SEC + 2);   // never left unfused for long
+    // the same fix on its own switch, with none of the drafted lines
+    expect(keepFusedOn()).toBe(false);
+    knob.v.set('advStory.keepFused', 1);
+    try {
+      expect(ch2PolishOn()).toBe(false);
+      expect(storyChapters()[1]).toBe(ch02);
+      const alone = stand(150);
+      expect([alone.beat, alone.starts]).toEqual(['b02-up-to-gate', on.starts]);
+      expect(alone.longestUnfusedSec).toBeLessThan(REFUSE_AFTER_SEC + 2);
+    } finally { knob.v.delete('advStory.keepFused'); }
   });
 });

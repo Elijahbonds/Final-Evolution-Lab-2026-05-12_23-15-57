@@ -3,7 +3,7 @@
 //   - the switch: 0 as shipped, and at 0 a session has no side director, its map is the map as before and nothing is written;
 //   - the model: unlock rules (chapter flags, bond and reputation step as plain numbers), the tracker's four states;
 //   - the authoring lint: the two draft files validate, and each rule is shown to bite by breaking a copy;
-//   - old saves: a real Chapter-1-complete save and a real mid-Chapter-1 save (taken from a scripted run, as pass 23's were) load and
+//   - old saves: a real Chapter-1-complete save, a real mid-Chapter-1 one, a real mid-Chapter-2 one and a finished story load and
 //     play unchanged with the switch off AND on;
 //   - a scripted playthrough that completes each draft story, the save-and-resume of one from every beat, and the switch turned off
 //     again over a save that is mid side story.
@@ -86,6 +86,14 @@ const ch1Run = runPlaythrough({ seed: 7 });
 const ch1Done = clone(ch1Run.saves.at(-1)!.save);
 const ch1Mid = clone(ch1Run.saves.find((x) => x.reason === 'checkpoint' && x.save.story.beatId === 'b08-camp1')?.save
   ?? ch1Run.saves[Math.floor(ch1Run.saves.length / 2)].save);
+// free roam in the story as it ships comes after Chapter 2 (story.ch2 1 since 2026-12-25), so the free-roam player is one who finished
+// both chapters: a real run on from the finished Chapter 1, and its save halfway through Chapter 2.
+const ch2Play = runPlaythrough({ save: clone(ch1Done), seed: 7, maxSec: 600 });
+const bothDone = clone(ch2Play.saves.at(-1)!.save);
+const midCh2 = clone(ch2Play.saves.find((x) => x.save.story.beatId === 'b12-balance')!.save);
+/** The same finished player, home: the page puts the party at a save's checkpoint. */
+const bothDoneHome = clone(bothDone);
+bothDoneHome.story.checkpoint = { worldId: 'hub', spawnId: 'hub.home' };
 
 describe('pass 24: the side story switch as it ships', () => {
   it('advStory.sideStories is 0, and at 0 a session has no side director and its map is the map as before', () => {
@@ -101,8 +109,8 @@ describe('pass 24: the side story switch as it ships', () => {
     s.dispose();
   });
 
-  it('at 0, a finished-Chapter-1 player standing on a side story\'s start gets nothing: no beat, no flag, the same save', () => {
-    const s = new StorySession({ save: clone(ch1Done), seed: 3 });
+  it('at 0, a player in free roam standing on a side story\'s start gets nothing: no beat, no flag, the same save', () => {
+    const s = new StorySession({ save: clone(bothDoneHome), seed: 3 });
     expect(s.start()).toBe('free');
     const before = clone(s.save.story);
     // walk off the landing and back, then stand there well past the hold
@@ -128,11 +136,16 @@ describe('pass 24: the side story switch as it ships', () => {
       const s = new StorySession({ save: clone(ch1Done), seed: 3 });
       expect(s.side).not.toBeNull();
       expect(s.map.worlds.get('w1')!.encounters.map((e) => e.id)).toContain('side.mentor.lamplight.grey');
-      // World 2 is not in this map (story.ch2 is 0), so the rival's story is not playable here and is never offered
-      expect(s.side!.rows().map((r) => r.id)).toEqual(['side.mentor.lamplight']);
+      expect(s.side!.rows().map((r) => r.id)).toEqual(['side.mentor.lamplight', 'side.rival.echo']);
       expect(validateStoryMap(s.map)).toEqual([]);
       s.dispose();
-    } finally { knob.v.delete(SIDE); }
+      // with Chapter 2 switched off World 2 is not in the map, so the rival's story is not playable there and is never offered
+      knob.v.set('story.ch2', 0);
+      const s1 = new StorySession({ save: clone(ch1Done), seed: 3 });
+      expect(s1.side!.rows().map((r) => r.id)).toEqual(['side.mentor.lamplight']);
+      expect(validateStoryMap(s1.map)).toEqual([]);
+      s1.dispose();
+    } finally { knob.v.delete(SIDE); knob.v.delete('story.ch2'); }
   });
 });
 
@@ -273,7 +286,12 @@ describe('pass 24: the two draft side stories and the authoring lint', () => {
 });
 
 describe.each([['off', false], ['on', true]] as const)('pass 24: old saves load unchanged, side stories %s', (_n, on) => {
-  it.each([['a finished Chapter 1', ch1Done], ['mid Chapter 1', ch1Mid]] as const)('%s: the device store gives it back field for field, and the session starts where it did', (_name, save) => {
+  // where the page puts each player, side stories off or on: a finished Chapter 1 goes on to Chapter 2's first beat, a chapter in progress
+  // stays at its beat, a finished story is free roam
+  it.each([
+    ['a finished Chapter 1', ch1Done, { mode: 'chapter', chapterId: 'ch02', beat: 'b01-gate-wakes' }], ['mid Chapter 1', ch1Mid, { mode: 'chapter', chapterId: 'ch01', beat: ch1Mid.story.beatId }],
+    ['mid Chapter 2', midCh2, { mode: 'chapter', chapterId: 'ch02', beat: 'b12-balance' }], ['a finished story', bothDone, { mode: 'free', chapterId: bothDone.story.chapterId, beat: null }],
+  ] as const)('%s: the device store gives it back field for field, and the session starts where it did', (_name, save, at) => {
     const store = memory();
     expect(storeAdventureSave(clone(save), { now: 1, policy: DEVICE, storage: store }).status).toBe('stored');
     const back = loadAdventureSave({ now: 2, storage: store });
@@ -284,22 +302,23 @@ describe.each([['off', false], ['on', true]] as const)('pass 24: old saves load 
     const before = storyProgress(back.save);
     const s = new StorySession({ save: clone(back.save) as AdventureSave, seed: 5, sideStories: on });
     const mode = s.start();
-    expect(mode).toBe(save === ch1Done ? 'free' : 'chapter');
-    expect(s.runner.beat?.id ?? null).toBe(save === ch1Done ? null : save.story.beatId);
+    expect(mode).toBe(at.mode);
+    expect(s.runner.beat?.id ?? null).toBe(at.beat);
     for (let i = 0; i < 120; i++) s.tick();
     // nothing of a side story is in the save until one is picked up
     expect(Object.keys(s.save.story.flags).filter((k) => k.startsWith('side.'))).toEqual([]);
-    expect(s.save.story.chapterId).toBe(save.story.chapterId);
-    expect(storyProgress(s.save)).toEqual(before);
+    expect(s.save.story.chapterId).toBe(at.chapterId);
+    if (save === ch1Done) expect(storyProgress(s.save)).toMatchObject({ kind: 'continue', chapterId: 'ch02', beatNumber: 1, chaptersDone: 1 });
+    else expect(storyProgress(s.save)).toEqual(before);
     s.dispose();
   });
 });
 
-describe('pass 24: the mentor\'s side story, played by the script on the story as it ships (Chapter 1 only)', () => {
+describe('pass 24: the mentor\'s side story, played by the script on the story as it ships (both chapters done, the party home)', () => {
   const saves: { reason: string; save: AdventureSave }[] = [];
   const events: string[] = [];
   const s = new StorySession({
-    save: clone(ch1Done), seed: 3, sideStories: true,
+    save: clone(bothDoneHome), seed: 3, sideStories: true, sideStoryData: [mentor],   // the mentor's alone: with the rival's too, both are played below
     onSave: (save, reason) => saves.push({ reason, save: clone(save) }),
     onEvent: (e) => events.push(`${e.kind}:${'beatId' in e ? e.beatId : e.chapterId}`),
   });
@@ -393,7 +412,7 @@ describe('pass 24: the mentor\'s side story, played by the script on the story a
     expect(off.save.story.flags[SIDE_ACTIVE_FLAG]).toBe(mentor.id);
     expect(off.save.story.flags[sideBeatFlag(mentor.id)]).toBe('s3-lamp');
     expect(off.host.errors).toEqual([]);
-    expect(storyProgress(off.save)).toMatchObject({ kind: 'explore', chaptersDone: 1 });
+    expect(storyProgress(off.save)).toMatchObject({ kind: 'explore', chaptersDone: 2 });
     off.dispose();
   });
 });

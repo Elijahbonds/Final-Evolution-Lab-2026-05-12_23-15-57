@@ -1,5 +1,12 @@
 # Chapter 2 readiness (quality pass 23, audit Phase 15, 2026-12-23)
 
+> **Update, 2026-12-28 (lane/land-waves). Read this first: this file was written while Chapter 2 was off.** Chapter 2 ships **on**
+> since 2026-12-25 (`story.ch2` 1): the owner approved its words, filled its real-life slots and named its callers, and the
+> hand-off from the Chapter 1 end card ships with it (`story/session.ts` `advance`). So sections 1, 2 and 6 below are history. What is
+> still behind a switch at 0: `advStory.chapter2Polish` (Stormside relights beat by beat, five drafted lines the owner has not
+> read, the friend stays on the court, the flight up fused again) and, new, `advStory.keepFused` (that last fix alone, no words).
+> The callers' stand-ins are no longer seen by anyone: the owner's words win.
+
 Chapter 2 of Open Run is "Play Through It", set in Stormside Courts. The plan says it is "built but switched off". This file says
 what that means, what this pass fixed, and what is left before the owner can turn it on.
 

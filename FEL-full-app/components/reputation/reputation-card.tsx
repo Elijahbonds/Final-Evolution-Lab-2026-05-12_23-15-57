@@ -16,31 +16,31 @@ import { HYPE_COPY, hypeCardRows, type HypeCardRow } from '@/lib/hype';   // qua
 /** The card's markup from a view (the tests render this). */
 export function ReputationCardView({ view, hype = [] }: { view: ReputationView; hype?: readonly HypeCardRow[] }) {
   return (
-    <section data-testid="reputation-card" data-rep-tier={view.tier} className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-4 text-white">
+    <section data-testid="reputation-card" data-rep-tier={view.tier} className="mb-6 rounded-2xl border border-fel-wire-10 bg-white/[0.03] px-4 py-4 text-white">
       <h2 className="text-[16px] font-bold">{REP_COPY.title}</h2>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span className="text-[14px] text-white/70">{REP_COPY.city}</span>
+        <span className="text-[14px] text-fel-white-70">{REP_COPY.city}</span>
         <Chip tone="accent" testId="reputation-tier">{view.tierName}</Chip>
       </div>
-      {view.words && <p data-rep-words className="mt-2 text-[14px] text-white/80">{view.words}</p>}
+      {view.words && <p data-rep-words className="mt-2 text-[14px] text-fel-white-80">{view.words}</p>}
 
       {hype.length > 0 && (
         <div data-rep-hype className="mt-5">
-          <h3 className="text-[14px] font-bold text-white/90">{HYPE_COPY.title}</h3>
+          <h3 className="text-[14px] font-bold text-fel-white-90">{HYPE_COPY.title}</h3>
           <ul className="mt-2 grid gap-3">
             {hype.map((r) => (
               <li key={r.id} data-rep-hype-event={r.id} data-rep-hype-stage={r.stage} className="min-w-0">
                 <div className="flex min-w-0 flex-wrap items-center gap-2"><Chip tone={r.stage === 'high' || r.stage === 'today' ? 'warning' : 'neutral'}>{r.stageWords}</Chip></div>
-                <p className="mt-1 text-[14px] text-white/80">{r.line}</p>
+                <p className="mt-1 text-[14px] text-fel-white-80">{r.line}</p>
                 <div className="mt-2"><Chip href={r.href} tone="accent" testId={`reputation-hype-${r.id}`}>{r.play}</Chip></div>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-[12px] text-white/60">{HYPE_COPY.how}</p>
+          <p className="mt-2 text-[12px] text-fel-white-60">{HYPE_COPY.how}</p>
         </div>
       )}
 
-      <h3 className="mt-5 text-[14px] font-bold text-white/90">{REP_COPY.places}</h3>
+      <h3 className="mt-5 text-[14px] font-bold text-fel-white-90">{REP_COPY.places}</h3>
       {view.places.length === 0
         ? <div className="mt-2"><EmptyNote testId="reputation-no-places" line={REP_COPY.noPlaces} actionHref="/play" actionLabel={REP_COPY.findGame} /></div>
         : (
@@ -51,13 +51,13 @@ export function ReputationCardView({ view, hype = [] }: { view: ReputationView; 
                   <span className="min-w-0 text-[14px] font-bold text-white">{p.name}</span>
                   <Chip>{p.tierName}</Chip>
                 </div>
-                <p className="mt-1 text-[14px] text-white/70">{p.away ? REP_COPY.away : p.words}</p>
+                <p className="mt-1 text-[14px] text-fel-white-70">{p.away ? REP_COPY.away : p.words}</p>
               </li>
             ))}
           </ul>
         )}
 
-      <h3 className="mt-5 text-[14px] font-bold text-white/90">{REP_COPY.rivals}</h3>
+      <h3 className="mt-5 text-[14px] font-bold text-fel-white-90">{REP_COPY.rivals}</h3>
       {view.rivals.length === 0
         ? <div className="mt-2"><EmptyNote testId="reputation-no-rivals" line={REP_COPY.noRivals} /></div>
         : (
@@ -68,16 +68,16 @@ export function ReputationCardView({ view, hype = [] }: { view: ReputationView; 
                   <span className="min-w-0 text-[14px] font-bold text-white">{r.name}</span>
                   <Chip tone={r.heat >= 3 ? 'warning' : 'neutral'}>{r.heatName}</Chip>
                 </div>
-                <p className="mt-1 text-[14px] text-white/70">{r.record}{r.last ? `. ${r.last}` : ''}</p>
-                <p className="mt-1 text-[14px] text-white/80">{r.line}</p>
+                <p className="mt-1 text-[14px] text-fel-white-70">{r.record}{r.last ? `. ${r.last}` : ''}</p>
+                <p className="mt-1 text-[14px] text-fel-white-80">{r.line}</p>
                 <div className="mt-2"><Chip href={r.href} tone="accent" testId={`reputation-rematch-${r.id}`}>{REP_COPY.rematch(r.venue)}</Chip></div>
               </li>
             ))}
           </ul>
         )}
 
-      <p className="mt-4 text-[12px] text-white/60">{REP_COPY.how}</p>
-      <p className="mt-1 text-[12px] text-white/60">{REP_COPY.onDevice}</p>
+      <p className="mt-4 text-[12px] text-fel-white-60">{REP_COPY.how}</p>
+      <p className="mt-1 text-[12px] text-fel-white-60">{REP_COPY.onDevice}</p>
     </section>
   );
 }

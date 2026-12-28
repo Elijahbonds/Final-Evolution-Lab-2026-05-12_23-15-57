@@ -7,7 +7,7 @@
  *             said hello by stopping and facing them, jumped, came back from a game at their court, walked into them), how well
  *             they know you (cityMemory) and the reputation step handed in, ONE reaction: a glance (a part turn), a wave (a full
  *             turn held), a step aside, a short greeting line, a cheer, or nothing.
- *   kind      clean and positive only: nobody is afraid, cross or after you, at any input. This is the anti-GTA city.
+ *   kind      clean and positive only: nobody is afraid, cross or after you, at any input. This is a kind city.
  *   limits    never more than `city.peopleReactCap` people reacting at once (a phone: `city.peopleReactCapPhone`), one person at
  *             most every `city.peopleReactCooldown` seconds, one line at a time, new reactions spaced apart. Nobody here is solid
  *             (cityLifeView draws them; nothing collides), so nobody can block you: the step aside is manners, not physics.

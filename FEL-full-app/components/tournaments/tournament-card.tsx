@@ -18,7 +18,7 @@ import {
 import { TOURNEY_COPY } from '@/lib/tournaments/lines';
 import { BracketView, TableView } from './bracket';
 
-const h3 = 'mt-5 text-[14px] font-bold text-white/90';
+const h3 = 'mt-5 text-[14px] font-bold text-fel-white-90';
 
 function Offer({ o, onEnter }: { o: OfferView; onEnter?: (key: string) => void }) {
   return (
@@ -28,10 +28,10 @@ function Offer({ o, onEnter }: { o: OfferView; onEnter?: (key: string) => void }
         {o.event && <Chip tone="warning">{TOURNEY_COPY.bigGame}</Chip>}
         <Chip>{o.formatWords}</Chip>
       </div>
-      <p className="mt-1 text-[14px] text-white/70">{o.venue}. {TOURNEY_COPY.field(o.field)}. {o.formatHow}</p>
+      <p className="mt-1 text-[14px] text-fel-white-70">{o.venue}. {TOURNEY_COPY.field(o.field)}. {o.formatHow}</p>
       {onEnter && (
         <button type="button" data-tourney-enter={o.key} onClick={() => onEnter(o.key)}
-          className="fel-press mt-2 inline-flex min-h-11 items-center rounded-full border border-white/25 bg-white/[0.08] px-4 text-[14px] font-bold text-white hover:bg-white/[0.14]">
+          className="fel-press mt-2 inline-flex min-h-11 items-center rounded-full border border-fel-wire-25 bg-white/[0.08] px-4 text-[14px] font-bold text-white hover:bg-white/[0.14]">
           {TOURNEY_COPY.enter}
         </button>
       )}
@@ -47,14 +47,14 @@ function Active({ a, onLeave }: { a: ActiveView; onLeave?: () => void }) {
         {a.event && <Chip tone="warning">{TOURNEY_COPY.bigGame}</Chip>}
         <Chip>{a.formatWords}</Chip>
       </div>
-      <p className="mt-1 text-[14px] text-white/70">{a.venue}. {a.formatHow}</p>
+      <p className="mt-1 text-[14px] text-fel-white-70">{a.venue}. {a.formatHow}</p>
 
-      {a.ending && <p data-tourney-ending className="mt-3 text-[14px] font-bold text-white/90">{a.ending}</p>}
+      {a.ending && <p data-tourney-ending className="mt-3 text-[14px] font-bold text-fel-white-90">{a.ending}</p>}
       {a.next && (
         <div data-tourney-next className="mt-3">
-          <p className="text-[14px] text-white/85">{TOURNEY_COPY.yourGame(a.next.opponentName, a.next.round)}</p>
+          <p className="text-[14px] text-fel-white-85">{TOURNEY_COPY.yourGame(a.next.opponentName, a.next.round)}</p>
           <div className="mt-2"><Chip href={a.next.href} tone="accent" testId="tournament-play">{a.next.label}</Chip></div>
-          <p className="mt-2 text-[12px] text-white/60">{TOURNEY_COPY.playHow}</p>
+          <p className="mt-2 text-[12px] text-fel-white-60">{TOURNEY_COPY.playHow}</p>
         </div>
       )}
 
@@ -63,10 +63,10 @@ function Active({ a, onLeave }: { a: ActiveView; onLeave?: () => void }) {
 
       {!a.done && onLeave && (
         <div className="mt-4">
-          <button type="button" data-tourney-leave onClick={() => onLeave()} className="inline-flex min-h-11 items-center text-[14px] font-bold text-white/80 underline-offset-2 hover:underline">
+          <button type="button" data-tourney-leave onClick={() => onLeave()} className="inline-flex min-h-11 items-center text-[14px] font-bold text-fel-white-80 underline-offset-2 hover:underline">
             {TOURNEY_COPY.leave}
           </button>
-          <p className="text-[12px] text-white/60">{TOURNEY_COPY.leaveHow}</p>
+          <p className="text-[12px] text-fel-white-60">{TOURNEY_COPY.leaveHow}</p>
         </div>
       )}
     </div>
@@ -76,9 +76,9 @@ function Active({ a, onLeave }: { a: ActiveView; onLeave?: () => void }) {
 /** The card's markup from a board (the tests render this). */
 export function TournamentCardView({ board, onEnter, onLeave }: { board: TournamentBoard; onEnter?: (key: string) => void; onLeave?: () => void }) {
   return (
-    <section id="tournaments" data-testid="tournament-card" className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-4 text-white">
+    <section id="tournaments" data-testid="tournament-card" className="mb-6 rounded-2xl border border-fel-wire-10 bg-white/[0.03] px-4 py-4 text-white">
       <h2 className="text-[16px] font-bold">{TOURNEY_COPY.title}</h2>
-      <p className="mt-1 text-[14px] text-white/70">{TOURNEY_COPY.sub}</p>
+      <p className="mt-1 text-[14px] text-fel-white-70">{TOURNEY_COPY.sub}</p>
 
       {board.active && <Active a={board.active} onLeave={onLeave} />}
 
@@ -92,12 +92,12 @@ export function TournamentCardView({ board, onEnter, onLeave }: { board: Tournam
       {board.past.length > 0 && (
         <>
           <h3 className={h3}>{TOURNEY_COPY.past}</h3>
-          <ul data-tourney-past className="mt-2 grid gap-1">{board.past.map((p) => <li key={`${p.key}@${p.day}`} className="text-[14px] text-white/70">{p.line}</li>)}</ul>
+          <ul data-tourney-past className="mt-2 grid gap-1">{board.past.map((p) => <li key={`${p.key}@${p.day}`} className="text-[14px] text-fel-white-70">{p.line}</li>)}</ul>
         </>
       )}
 
-      <p className="mt-4 text-[12px] text-white/60">{TOURNEY_COPY.standIn}</p>
-      <p className="mt-1 text-[12px] text-white/60">{TOURNEY_COPY.onDevice}</p>
+      <p className="mt-4 text-[12px] text-fel-white-60">{TOURNEY_COPY.standIn}</p>
+      <p className="mt-1 text-[12px] text-fel-white-60">{TOURNEY_COPY.onDevice}</p>
     </section>
   );
 }

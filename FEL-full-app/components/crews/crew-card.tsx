@@ -34,7 +34,7 @@ export interface CrewPicker {
   onReset: () => void;
 }
 
-const h3 = 'mt-5 text-[14px] font-bold text-white/90';
+const h3 = 'mt-5 text-[14px] font-bold text-fel-white-90';
 
 /** The card's markup from a model (the tests render this). `picker` = the crew look controls (crew.identity); `showRivals` = crew.rivalry. */
 export function CrewCardView({ card, picker, showRivals = false }: { card: CrewCardModel; picker?: CrewPicker | null; showRivals?: boolean }) {
@@ -48,9 +48,9 @@ export function CrewCardView({ card, picker, showRivals = false }: { card: CrewC
           <Emblem aria-hidden className="h-6 w-6" style={{ color: card.colourHex }} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-bold uppercase tracking-wide text-white/70">{CREW_COPY.title}</p>
+          <p className="text-[12px] font-bold uppercase tracking-wide text-fel-white-70">{CREW_COPY.title}</p>
           <h2 data-crew-name className="break-words text-[18px] font-bold leading-tight">{card.name}</h2>
-          <p data-crew-members className="mt-0.5 text-[14px] text-white/70">{card.membersWords}</p>
+          <p data-crew-members className="mt-0.5 text-[14px] text-fel-white-70">{card.membersWords}</p>
         </div>
       </div>
 
@@ -59,10 +59,10 @@ export function CrewCardView({ card, picker, showRivals = false }: { card: CrewC
         ? (
           <div data-crew-home={card.home.id} data-crew-home-from={card.home.from}>
             <p className="mt-1 text-[14px] font-bold text-white">{card.home.name}</p>
-            {card.home.from === 'group' && <p className="mt-0.5 text-[12px] text-white/60">{CREW_COPY.homeFromTeam}</p>}
+            {card.home.from === 'group' && <p className="mt-0.5 text-[12px] text-fel-white-60">{CREW_COPY.homeFromTeam}</p>}
           </div>
         )
-        : <p data-crew-no-home className="mt-1 text-[14px] text-white/70">{CREW_COPY.noHome}</p>}
+        : <p data-crew-no-home className="mt-1 text-[14px] text-fel-white-70">{CREW_COPY.noHome}</p>}
 
       <h3 className={h3}>{CREW_COPY.standing}</h3>
       {card.standing && (
@@ -70,7 +70,7 @@ export function CrewCardView({ card, picker, showRivals = false }: { card: CrewC
           <Chip tone="accent" testId="crew-standing-tier">{card.standing.tierName}</Chip>
         </div>
       )}
-      <p data-crew-standing-words className="mt-1 text-[14px] text-white/70">{card.standingWords}</p>
+      <p data-crew-standing-words className="mt-1 text-[14px] text-fel-white-70">{card.standingWords}</p>
 
       {showRivals && (
         <>
@@ -85,7 +85,7 @@ export function CrewCardView({ card, picker, showRivals = false }: { card: CrewC
                       <span className="min-w-0 text-[14px] font-bold text-white">{r.name}</span>
                       <Chip tone={r.heat >= 3 ? 'warning' : 'neutral'}>{r.heatName}</Chip>
                     </div>
-                    {r.atHome && <p className="mt-1 text-[14px] text-white/70">{CREW_COPY.rivalAtHome}</p>}
+                    {r.atHome && <p className="mt-1 text-[14px] text-fel-white-70">{CREW_COPY.rivalAtHome}</p>}
                     <div className="mt-2"><Chip href={r.href} tone="accent" testId={`crew-rematch-${r.id}`}>{r.rematch}</Chip></div>
                   </li>
                 ))}
@@ -95,9 +95,9 @@ export function CrewCardView({ card, picker, showRivals = false }: { card: CrewC
       )}
 
       {picker && (
-        <div data-crew-picker className="mt-5 border-t border-white/10 pt-4">
-          <h3 className="text-[14px] font-bold text-white/90">{CREW_COPY.look}</h3>
-          <p className="mt-1 text-[12px] text-white/60">{CREW_COPY.lookHow}</p>
+        <div data-crew-picker className="mt-5 border-t border-fel-wire-10 pt-4">
+          <h3 className="text-[14px] font-bold text-fel-white-90">{CREW_COPY.look}</h3>
+          <p className="mt-1 text-[12px] text-fel-white-60">{CREW_COPY.lookHow}</p>
           <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label={CREW_COPY.colour}>
             {CREW_COLOURS.map((c) => (
               <button key={c} type="button" role="radio" aria-checked={card.colour === c} aria-label={c} data-crew-pick-colour={c} onClick={() => picker.onColour(c)}
@@ -109,27 +109,27 @@ export function CrewCardView({ card, picker, showRivals = false }: { card: CrewC
               const Icon = CREW_EMBLEM_ICONS[e.id];
               return (
                 <button key={e.id} type="button" role="radio" aria-checked={card.emblem === e.id} aria-label={e.label} data-crew-pick-emblem={e.id} onClick={() => picker.onEmblem(e.id)}
-                  className={`grid h-11 w-11 place-items-center rounded-xl border ${card.emblem === e.id ? 'border-white bg-white/10 text-white' : 'border-white/15 text-white/70'}`}>
+                  className={`grid h-11 w-11 place-items-center rounded-xl border ${card.emblem === e.id ? 'border-white bg-fel-wash-10 text-white' : 'border-fel-wire-15 text-fel-white-70'}`}>
                   <Icon aria-hidden className="h-5 w-5" />
                 </button>
               );
             })}
           </div>
-          <label className="mt-3 block text-[12px] text-white/70">
+          <label className="mt-3 block text-[12px] text-fel-white-70">
             {CREW_COPY.homePick}
             <select data-crew-pick-home value={card.home?.from === 'picked' ? card.home.id : ''} onChange={(ev) => picker.onHome(ev.target.value || null)}
-              className="mt-1 block min-h-11 w-full rounded-lg border border-white/15 bg-black/40 px-3 text-[14px] text-white">
+              className="mt-1 block min-h-11 w-full rounded-lg border border-fel-wire-15 bg-fel-backdrop-40 px-3 text-[14px] text-white">
               <option value="">{CREW_COPY.homeNone}</option>
               {picker.places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
-          <button type="button" data-crew-reset onClick={() => picker.onReset()} className="mt-3 inline-flex min-h-11 items-center text-[14px] font-bold text-white/80 underline-offset-2 hover:underline">
+          <button type="button" data-crew-reset onClick={() => picker.onReset()} className="mt-3 inline-flex min-h-11 items-center text-[14px] font-bold text-fel-white-80 underline-offset-2 hover:underline">
             {CREW_COPY.reset}
           </button>
         </div>
       )}
 
-      <p className="mt-4 text-[12px] text-white/60">{CREW_COPY.onDevice}</p>
+      <p className="mt-4 text-[12px] text-fel-white-60">{CREW_COPY.onDevice}</p>
     </section>
   );
 }

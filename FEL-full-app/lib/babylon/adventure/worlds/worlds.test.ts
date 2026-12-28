@@ -8,7 +8,7 @@
 //     story that starts at the world's anchor;
 //   - a scripted player: through the hub's gate, along the world's walk line, into the gate home, with the save as it was;
 //   - the bounds: the same player pushed at each of the four sides, jumping and dashing, stays inside;
-//   - old saves: a real finished Chapter 1 and a real mid Chapter 1 (taken from a scripted run, as passes 23 and 24 did) load and
+//   - old saves: a real finished Chapter 1, a real mid Chapter 1, a real mid Chapter 2 and a finished story load and
 //     start unchanged with the switch off AND on;
 //   - the phone budget: the counted numbers, the row they sit in, and what the count leaves out.
 // Nothing here says the world looks like anything: it is a stand-in made of boxes and nobody has seen it. These are the sim's facts.
@@ -70,6 +70,14 @@ const ch1Run = runPlaythrough({ seed: 7 });
 const ch1Done = clone(ch1Run.saves.at(-1)!.save);
 const ch1Mid = clone(ch1Run.saves.find((x) => x.reason === 'checkpoint' && x.save.story.beatId === 'b08-camp1')?.save
   ?? ch1Run.saves[Math.floor(ch1Run.saves.length / 2)].save);
+// free roam in the story as it ships comes after Chapter 2 (story.ch2 1 since 2026-12-25), so the free-roam player is one who finished
+// both chapters: a real run on from the finished Chapter 1, and its save halfway through Chapter 2.
+const ch2Play = runPlaythrough({ save: clone(ch1Done), seed: 7, maxSec: 600 });
+const bothDone = clone(ch2Play.saves.at(-1)!.save);
+const midCh2 = clone(ch2Play.saves.find((x) => x.save.story.beatId === 'b12-balance')!.save);
+/** The same finished player, home: the page puts the party at a save's checkpoint. */
+const bothDoneHome = clone(bothDone);
+bothDoneHome.story.checkpoint = { worldId: 'hub', spawnId: 'hub.home' };
 
 describe('pass 26: the switch as it ships', () => {
   it('worlds.proving is 0, nothing is listed, and the hook hands back the very array it was given', () => {
@@ -90,18 +98,26 @@ describe('pass 26: the switch as it ships', () => {
     expect(storyWorlds(false)).toEqual(BASE());
     expect(storyWorlds(true).map((w) => w.id)).toEqual(['hub', 'w1', 'w2']);
     const map = buildStoryMap(), plain = buildStoryMap(BASE());
-    expect([...map.worlds.keys()]).toEqual(['hub', 'w1']);
-    expect(map.bounds).toEqual(plain.bounds);
-    expect(map.pieces).toEqual(plain.pieces);
-    expect(gatesOf(map).map((g) => g.gate.id)).toEqual(['gate.w1', 'gate.w2', 'gate.w3']);
+    // the shipped map has Stormside Courts (story.ch2 1 since 2026-12-25); with that switch off it is the two worlds of before
+    expect([...map.worlds.keys()]).toEqual(['hub', 'w1', 'w2']);
+    expect(map.pieces).toEqual(buildStoryMap(storyWorlds(true)).pieces);
+    knob.v.set('story.ch2', 0);
+    try {
+      const alone = buildStoryMap();
+      expect([...alone.worlds.keys()]).toEqual(['hub', 'w1']);
+      expect(alone.bounds).toEqual(plain.bounds);
+      expect(alone.pieces).toEqual(plain.pieces);
+      expect(gatesOf(alone).map((g) => g.gate.id)).toEqual(['gate.w1', 'gate.w2', 'gate.w3']);
+    } finally { knob.v.delete('story.ch2'); }
+    expect(gatesOf(map).map((g) => g.gate.id)).toEqual(['gate.w1', 'gate.w2', 'gate.w3', 'gate.w2.park', 'gate.w2.district']);
     const s = new StorySession({ save: clone(ch1Done), seed: 3 });
-    expect([...s.map.worlds.keys()]).toEqual(['hub', 'w1']);
+    expect([...s.map.worlds.keys()]).toEqual(['hub', 'w1', 'w2']);
     expect(s.gates.spec('gate.pw')).toBeNull();
     s.dispose();
   });
 
-  it('at 0, a finished-Chapter-1 player who stands where the gate would be goes nowhere', () => {
-    const s = new StorySession({ save: clone(ch1Done), seed: 3 });
+  it('at 0, a player in free roam who stands where the gate would be goes nowhere', () => {
+    const s = new StorySession({ save: clone(bothDoneHome), seed: 3 });
     expect(s.start()).toBe('free');
     const before = clone(s.save.story);
     walkTo(s, [compiled.hubGate.pos], 20);
@@ -336,7 +352,7 @@ const inArea = (p: P, a: StoryWorldSpec['area']): boolean => p.x >= a.minX && p.
 describe('pass 26: the scripted player, worlds.proving on', () => {
   it('walks into the hub\'s gate, arrives, walks the walk line, cannot have left the world, and comes home with the save as it was', () => {
     withKnob(() => {
-      const s = new StorySession({ save: clone(ch1Done), seed: 3 });
+      const s = new StorySession({ save: clone(bothDoneHome), seed: 3 });
       expect(s.start()).toBe('free');
       expect(s.gates.spec('gate.pw')).not.toBeNull();
       const map: StoryMap = s.map, pw = map.worlds.get('pw')!;
@@ -395,7 +411,7 @@ describe('pass 26: the scripted player, worlds.proving on', () => {
   function push(dir: P, keeper: boolean) {
     // the map always holds the proving world; the keeper is made only when the switch is on as the runtime starts
     const map = withKnob(() => buildStoryMap());
-    const make = () => new StorySession({ save: clone(ch1Done), seed: 5, map });
+    const make = () => new StorySession({ save: clone(bothDoneHome), seed: 5, map });
     const s = keeper ? withKnob(make) : make();
     const k = (s.runtime as unknown as { keeper: WorldKeeper | null }).keeper;
     s.start();
@@ -470,7 +486,10 @@ describe('pass 26: the scripted player, worlds.proving on', () => {
 });
 
 describe.each([['off', false], ['on', true]] as const)('pass 26: old saves load unchanged, worlds.proving %s', (_n, on) => {
-  it.each([['a finished Chapter 1', ch1Done], ['mid Chapter 1', ch1Mid]] as const)('%s: the device store gives it back field for field, and the session starts where it did', (_name, save) => {
+  it.each([
+    ['a finished Chapter 1', ch1Done, { mode: 'chapter', chapterId: 'ch02', beat: 'b01-gate-wakes' }], ['mid Chapter 1', ch1Mid, { mode: 'chapter', chapterId: 'ch01', beat: ch1Mid.story.beatId }],
+    ['mid Chapter 2', midCh2, { mode: 'chapter', chapterId: 'ch02', beat: 'b12-balance' }], ['a finished story', bothDone, { mode: 'free', chapterId: bothDone.story.chapterId, beat: null }],
+  ] as const)('%s: the device store gives it back field for field, and the session starts where it did', (_name, save, want) => {
     const run = () => {
       const store = memory();
       expect(storeAdventureSave(clone(save), { now: 1, policy: DEVICE, storage: store }).status).toBe('stored');
@@ -483,8 +502,8 @@ describe.each([['off', false], ['on', true]] as const)('pass 26: old saves load 
       const s = new StorySession({ save: clone(back.save) as AdventureSave, seed: 5 });
       expect(s.map.worlds.has('pw')).toBe(on);
       const mode = s.start();
-      expect(mode).toBe(save === ch1Done ? 'free' : 'chapter');
-      expect(s.runner.beat?.id ?? null).toBe(save === ch1Done ? null : save.story.beatId);
+      expect(mode).toBe(want.mode);
+      expect(s.runner.beat?.id ?? null).toBe(want.beat);
       const at = { ...s.host.player.pos };
       return { s, before, at };
     };
@@ -495,9 +514,10 @@ describe.each([['off', false], ['on', true]] as const)('pass 26: old saves load 
     expect(at).toEqual({ ...plain.host.player.pos });
     plain.dispose();
     for (let i = 0; i < 120; i++) s.tick();
-    expect(s.save.story.chapterId).toBe(save.story.chapterId);
-    expect(s.save.story.checkpoint).toEqual(save.story.checkpoint);
-    expect(storyProgress(s.save)).toEqual(before);
+    expect(s.save.story.chapterId).toBe(want.chapterId);
+    expect(s.save.story.checkpoint).toEqual(save === ch1Done ? { worldId: 'hub', spawnId: 'hub.home' } : save.story.checkpoint);   // Chapter 2's first beat saves at home
+    if (save === ch1Done) expect(storyProgress(s.save)).toMatchObject({ kind: 'continue', chapterId: 'ch02', beatNumber: 1, chaptersDone: 1 });
+    else expect(storyProgress(s.save)).toEqual(before);
     s.dispose();
   });
 });

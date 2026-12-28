@@ -696,11 +696,11 @@ export interface DressKitView {
   stats(): { pieces: number; tris: number; meshes: number; districts: string[]; dropped: number; cut: number };
   dispose(): void;
 }
-/** The districts the kit draws now (their switches on). CityMode mounts the kit only when this is not empty. */
+/** The districts the kit draws now (their switches on). The kit is fetched and mounted only when this is not empty (cityDressLater.ts). */
 export const dressKitDistricts = (): DistrictDressSpec[] => dressSpecsOn();
 
 /**
- * Mount the kit's three near meshes for the dressed districts. Call only when dressKitDistricts() is not empty (CityMode does): off,
+ * Mount the kit's three near meshes for the dressed districts. Call only when dressKitDistricts() is not empty (cityDressLater.ts does): off,
  * nothing of this exists. With `at` the view follows that point by itself, once a frame (the rings move with the city's hysteresis,
  * so it rebuilds once per 64 m walked); without it the caller streams.
  */

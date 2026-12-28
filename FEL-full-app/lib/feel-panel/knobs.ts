@@ -5622,7 +5622,12 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   {
     id: 'advStory.chapter2Polish', label: 'Story Chapter 2: the finish pass (1) / Chapter 2 as it was built (0). Needs story.ch2 on to show', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 23)',
     source: 'lib/babylon/adventure/story/ch2Polish.ts ADV_STORY_CH2_POLISH',
-    hint: 'Pass 23. Stormside in the city relights beat by beat, the choice of beat 13 is answered, the callers read as plain words, the flight up cannot strand you, and Chapter 2 starts when the Chapter 1 end card closes. Draft lines. Ships off. Nobody has played it.',
+    hint: 'Pass 23. Stormside in the city relights beat by beat, the choice of beat 13 is answered, and the flight up cannot strand you. Five draft lines the owner has not read. Ships off. Nobody has played it.',
+  },
+  {
+    id: 'advStory.keepFused', label: 'Story Chapter 2: the party fuses again if the flight up to the gate runs out (1) / fused once, as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Adventure · story (pass 23)',
+    source: 'lib/babylon/adventure/story/ch2Polish.ts ADV_STORY_KEEP_FUSED',
+    hint: 'The finish pass has this too; here it is alone, with no new line. A fusion lasts 30 to 60 seconds, and a player who lingers in beat 2 is left 8 m under the gate until a reload. Fused again after 3 seconds on the ground.',
   },
   // quality pass 28 rows (keep this line)
   // quality pass 28 (audit Phase 16: world audio). Every switch 0: nobody has heard this build; 0 is the city sounding as before, with no new audio node.

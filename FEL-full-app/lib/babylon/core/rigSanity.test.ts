@@ -41,16 +41,34 @@ describe('rig sanity, the checks', () => {
   });
 });
 
+/** quality phase 2 (2026-12-27) bakes treated copies beside each body: its cloth, face, silhouette and sculpt passes, one or more
+ *  in the file's name. They move vertices and textures, never a joint, so a copy is the same body here: it is listed by its
+ *  body's name, and the test below holds every copy to its body's own rest numbers. */
+const bodyOf = (name: string): string => name.replace(/(?:\.(?:face|silhouette|fabric|sculpt))+$/, '');
 const short = (f: string) => f.replace(/^public\/models\//, '').replace(/\.glb$/, '');
 
 describe('rig sanity, the bodies on disk', () => {
   const files = defaultFiles().filter((f) => existsSync(f));
   const rows = files.map((f) => ({ name: short(f), m: measureGlb(f) }));
-  const withFinding = (k: string) => rows.filter((r) => rigFindings(r.m).includes(k as never)).map((r) => r.name).sort();
+  const bodies = [...new Set(rows.map((r) => bodyOf(r.name)))];
+  /** The bodies with a finding, on the body itself or on any treated copy of it. */
+  const withFinding = (k: string) => [...new Set(rows.filter((r) => rigFindings(r.m).includes(k as never)).map((r) => bodyOf(r.name)))].sort();
+
+  it('a treated copy (cloth, face, silhouette, sculpt) rests exactly as the body it was made from', () => {
+    const own = new Map(rows.filter((r) => bodyOf(r.name) === r.name).map((r) => [r.name, r.m]));
+    const rest = (m: RigFacts) => [m.joints, m.missingBones, ...[m.hipsY, m.neckY, m.headY, m.armL, m.armR, m.legL, m.legR].map((v) => Number(v).toFixed(3))];
+    const copies = rows.filter((r) => bodyOf(r.name) !== r.name);
+    for (const c of copies) {
+      const body = own.get(bodyOf(c.name));
+      expect(body, `${c.name}: its body is on disk`).toBeDefined();
+      expect(rest(c.m), c.name).toEqual(rest(body!));
+    }
+    if (rows.length) expect(copies.length).toBeGreaterThan(100);
+  });
 
   it('the audit reads the hero bodies, the kit bodies, the coach, the crowd and all 24 rivals', () => {
-    expect(rows.filter((r) => r.name.startsWith('rivals/'))).toHaveLength(24);
-    expect(rows.filter((r) => r.name.startsWith('crowd/'))).toHaveLength(5);
+    expect(bodies.filter((n) => n.startsWith('rivals/'))).toHaveLength(24);
+    expect(bodies.filter((n) => n.startsWith('crowd/'))).toHaveLength(5);
     for (const need of ['fel-hero', 'elijah-meshy', 'candidates/fel-kit-male', 'candidates/fel-kit-female', 'coach/fel-elijah-coach.prep2']) {
       expect(rows.some((r) => r.name === need), need).toBe(true);
     }

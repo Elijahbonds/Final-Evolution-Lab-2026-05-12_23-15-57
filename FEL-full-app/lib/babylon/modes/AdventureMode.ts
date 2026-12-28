@@ -27,6 +27,8 @@
 import { combatBarsOn, combatEnergyOn, combatKoBurstOn, combatLockHudOn } from '../adventure/combat/barsTuning';
 import { isFinisherAllowed } from '../adventure/combat/tiers';
 import { KoBurstTracker } from '../adventure/combat/koBurst';
+import { combatHud } from '../adventure/combat/hud';   // quality pass 17 (advWin.hud, ships 0: {})
+import { winResultOn } from '../adventure/combat/winSwitches';
 import { motionPolicy } from '../../a11y/reducedMotion';
 import { TransformNode, Vector3, type AbstractMesh, type Scene } from '@babylonjs/core';
 import { drainLook } from '../core/mirrorLook';   // lane/models-q: Chapter 2's shadow rival, your own look drained to grey
@@ -61,7 +63,6 @@ import { createPlaythroughDriver, playthroughSaveCh2, type PlaythroughDriver } f
 import { mountCh2View, type Ch2Mount } from '../adventure/world/ch2/view';
 import { mountCh2Grey } from '../adventure/world/ch2/grey';
 import { CH2, ch2GreyOn } from '../adventure/story/ch2';
-import { ch2PolishOn } from '../adventure/story/ch2Polish';   // quality pass 23 (advStory.chapter2Polish, ships 0)
 import { loadStorySave, partnerFromPick, storeStorySave } from '../adventure/story/party';
 import { storyUi } from '../adventure/story/uiBridge';
 import { withSideHint } from '../adventure/story/sideHud';   // quality wave 6: the side story hint on the HUD line
@@ -242,6 +243,11 @@ function slice2HudKeys(h: AdventureHost): Record<string, string | number | boole
     out.comboDecay = combo >= 2 ? 1 : 0;
   }
   return out;
+}
+
+/** quality pass 17 (advWin.hud, ships 0: {}): posture, the target's aura, the ring edge, the result line. `say` is the story's draft-tag rule. */
+function winHudKeys(h: AdventureHost, say: (s: string) => string = (s) => s): Record<string, string | number | boolean | null> {
+  return { ...combatHud({ player: h.player, actors: h.world.actors, nameOf: (id) => { const b = h.combat.bossDefOf(id); return b ? say(b.name) : null; } }) };
 }
 
 function hudOf(S: St): Record<string, string | number | boolean | null> {
@@ -472,7 +478,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
     if (b.root.isEnabled() !== visible) b.root.setEnabled(visible);
     if (visible && BodyBudget.animates(S.budget.of(id), S.frame)) b.view.sync(dt);
     if (a.kind === 'monster' && !(a.stats.hp.cur > 0)) {
-      if (combatKoBurstOn()) {
+      if (combatKoBurstOn() || winResultOn()) {   // quality pass 17 (advWin.result): a cleared foe goes in the light, whichever switch asked
         koBurstTracker.onKo(a.id);
         const f = koBurstTracker.stepKo(a.id, dt, motionPolicy().reduced);
         b.pose.scaling.setAll(f.scale);
@@ -507,7 +513,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
   S.hudSec += dt;
   if (S.hudSec >= 1 / HUD_HZ || S.frame === 1) {
     S.hudSec = 0;
-    const hud = { ...hudOf(S), ...fightHudKeys(h), ...slice2HudKeys(h) };   // lane/combat-hud + Phase 3 Slice 2 ({} at 0)
+    const hud = { ...hudOf(S), ...fightHudKeys(h), ...slice2HudKeys(h), ...winHudKeys(h) };   // lane/combat-hud + Phase 3 Slice 2 ({} at 0)
     const key = JSON.stringify(hud);
     if (key !== S.lastHud) { S.lastHud = key; ctx.setHud(hud); }
   }
@@ -894,7 +900,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
     if (b.root.isEnabled() !== visible) b.root.setEnabled(visible);
     if (visible && BodyBudget.animates(T.budget.of(id), T.frame)) b.view.sync(dt);
     if ((a.kind === 'monster' || a.kind === 'boss') && !(a.stats.hp.cur > 0)) {
-      if (combatKoBurstOn()) {
+      if (combatKoBurstOn() || winResultOn()) {   // quality pass 17 (advWin.result): a cleared foe goes in the light, whichever switch asked
         koBurstTracker.onKo(a.id);
         const f = koBurstTracker.stepKo(a.id, dt, motionPolicy().reduced);
         b.pose.scaling.setAll(f.scale);
@@ -963,6 +969,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       objective: shownOrNull(storyObjective(s)), flight, fusionOpen: s.save.story.flags.fusionUnlocked === true,
       ...fightHudKeys(h, shown),   // lane/combat-hud: the boss's big bar (combat.bars2; {} at 0)
       ...slice2HudKeys(h),
+      ...winHudKeys(h, shown),   // quality pass 17 (advWin.hud; {} at 0)
     };
     const key = JSON.stringify(hud);
     if (key !== T.lastHud) { T.lastHud = key; ctx.setHud(hud); }

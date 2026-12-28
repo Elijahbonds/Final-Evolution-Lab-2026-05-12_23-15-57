@@ -13,10 +13,11 @@
  *                    owner fills the slot (review, `story.showDraftTags` 1, still shows the slot's note).
  *   the flight up    beat 2 fuses the party once; a fusion lasts 30 to 60 s and nothing in the hub refills its meter, so a player who
  *                    lingered was left on the plaza with the gate 8 m up and no way to it until a reload. The party is fused again
- *                    after REFUSE_AFTER_SEC on the ground unfused (story/chapter.ts `keepFused`).
- *   the next chapter the end card closed into free roam even with a chapter still to play; Chapter 2 began only after a reload. The
- *                    session starts it when the card closes (story/session.ts `continueStory`).
- * Every line and label in the overlay is an agent DRAFT (the chapter stays `placeholder: true`). Pure.
+ *                    after REFUSE_AFTER_SEC on the ground unfused (story/chapter.ts `keepFused`). It has a switch of its own too: `advStory.keepFused`.
+ * (The pass also closed the end card straight into the next chapter. That ships on its own since 2026-12-25, story/session.ts `advance`,
+ * so it is no longer part of this knob.)
+ * Every line and label in the overlay is an agent DRAFT. The owner approved Chapter 2's own words on 2026-12-25 and has NOT read these
+ * five lines, so this knob needs the owner's yes. The three callers have the owner's words since then, so the stand-ins never show. Pure.
  */
 
 import polishJson from '@/lib/adventure/story/ch2-polish.json';
@@ -26,6 +27,11 @@ import type { FlagValue, StoryBeat, StoryChapter, StoryLine } from './format';
 /** advStory.chapter2Polish (see the header). Ships 0: nobody has seen or played it. */
 export const ADV_STORY_CH2_POLISH = 0;
 export function ch2PolishOn(): boolean { return feel('advStory.chapter2Polish', ADV_STORY_CH2_POLISH) >= 0.5; }
+
+/** advStory.keepFused (lane/land-waves, 2026-12-28): the flight up's fix alone, with no drafted line. Chapter 2 is live since
+ *  2026-12-25, so a player can be left below the gate today; this can go on before the owner has read the five lines. Ships 0. */
+export const ADV_STORY_KEEP_FUSED = 0;
+export function keepFusedOn(): boolean { return ch2PolishOn() || feel('advStory.keepFused', ADV_STORY_KEEP_FUSED) >= 0.5; }
 
 /** Seconds on the ground unfused, in a travel beat that fused the party, before the story fuses it again. New; [TUNE], never felt. */
 export const REFUSE_AFTER_SEC = 3;

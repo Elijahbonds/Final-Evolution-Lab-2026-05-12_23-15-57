@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { FreeCamera, NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import { resetFeelForTests, setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { FEEL_KNOB_BY_ID, FEEL_KNOBS } from '@/lib/feel-panel/knobs';
-import { FightExtras, WinExtras, winExtrasOn } from '@/components/adventure/FightHud';
+import { WinExtras, winExtrasOn } from '@/components/adventure/FightHud';
 import type { AdventureActor } from '../contracts';
 import { createSandbox } from '../world/sandboxSetup';
 import { createCombatSystem, seededRng, type CombatSystem } from './index';
@@ -21,7 +21,7 @@ import { PLACEHOLDER_BOSS } from './bosses/defs';
 import { AIR, GUARD, STAMINA } from './tuning';
 import { combatHud } from './hud';
 import { bindCombatView } from './view';
-import { KO_LIGHT } from './feelPass';
+import { KO_STARLIGHT_HEX, combatKoBurstOn } from './barsTuning';
 import { ARENA_RINGS, WIN_FOES, YARD_BOSS_RING, ringsFor, winFoeOf } from './rings';
 import {
   AIR_FOLLOW, FIGHT_ENDS, KNOCKBACK, POSTURE, POSTURE_BREAK_SEC, POSTURE_MAX, RESULT_RESTART_WORDS, RESULT_WORDS, RING, RING_TEETER_SEC, SHIELD,
@@ -197,10 +197,12 @@ function replayDuel(hooks: ReplayHooks = {}): string {
 
 // ── switch off = the fight as it was ──────────────────────────────────────────────────────────────────────────────
 describe('pass 17, every switch off: the fight is the fight as it was before the pass', () => {
-  // The fingerprints of the existing tests' fights, taken from the tree BEFORE any pass 17 line was written (2026-12-23):
+  // The fingerprints of the existing tests' fights, taken from the tree WITHOUT any pass 17 line. First taken 2026-12-23; taken
+  // again on 2026-12-28 from finish-release 1ff390fa1 before these waves joined it (these same functions, run on that tree): three
+  // are the same, and minute9 is that tree's own (a644d73e before the Phase 3 fight work). What they cover:
   // every damage event (time, who, move, outcome, amount, stamina and poise damage, stagger, launch, knockback), every KO,
   // every boss phase, and every body's last position, speed, health, stamina, poise, stun and state.
-  const BEFORE = { minute9: 'a644d73e', minute4: '54f817b4', boss: '4e3b2376', duel: 'fe2212dd' } as const;
+  const BEFORE = { minute9: 'fbb6c62f', minute4: '54f817b4', boss: '4e3b2376', duel: 'fe2212dd' } as const;
 
   it('ships off: all eight switches are 0', () => {
     for (const s of SWITCHES) expect(FEEL_KNOB_BY_ID.get(`advWin.${s}`)!.def, s).toBe(0);
@@ -898,7 +900,7 @@ describe('the posture finish and the result (advWin.postureFinish, advWin.result
 
   it('every end path yields exactly one result and one light burst: health, a posture finish, a ring-out, and a player\'s restart', () => {
     on('result', 'postureFinish', 'ringOut');
-    expect(FEEL_KNOB_BY_ID.get('advFight.koLightBurst')!.def).toBe(0);   // the burst is pass 1's; this switch alone brings it to every end
+    expect(combatKoBurstOn()).toBe(false);                               // the light burst's own switch is off; this one alone brings it to every end
     const sc = new Scene(new NullEngine()); new FreeCamera('c', new Vector3(0, 2, -6), sc);
     const ar = createArena(), c = createCombatSystem();
     c.setRings([RING5]);
@@ -927,7 +929,7 @@ describe('the posture finish and the result (advWin.postureFinish, advWin.result
     shove(pusher, me); ar.step([c], 8, run(c)); shove(pusher, me); ar.step([c], 1, run(c));
     applyWarps(ar);
     ar.step([c], 120, run(c));
-    const light = bursts.filter((b) => b.kind === 'sparks' && b.scale === KO_LIGHT.scale && b.tint === KO_LIGHT.color);
+    const light = bursts.filter((b) => b.kind === 'sparks' && b.scale === 1.6 && b.tint === KO_STARLIGHT_HEX);
     for (const id of ['health', 'finish', 'ring', 'me']) {
       expect(win.results.filter((r) => r.id === id), id).toHaveLength(1);
       expect(light.filter((b) => b.id === id), `${id}: one burst`).toHaveLength(1);
@@ -935,8 +937,8 @@ describe('the posture finish and the result (advWin.postureFinish, advWin.result
     expect(win.results.map((r) => `${r.id}:${r.how}:${r.to}`)).toEqual(['health:restored:win', 'finish:postureFinish:win', 'ring:ringOut:win', 'me:ringOut:restart']);
     expect(ar.log.ko.map((e) => e.actorId)).toEqual(['health', 'finish', 'ring']);
     expect(bursts.filter((b) => b.kind === 'dust' && ['health', 'finish', 'ring'].includes(b.id) && b.scale === 1.5)).toEqual([]);   // light, not the old dust puff
-    expect(view.koFade01('ring')).toBeGreaterThanOrEqual(0);             // the host dissolves it, as for any cleared foe
-    expect(view.koFade01('me')).toBe(-1);
+    // the page dissolves the body, as for any cleared foe (a downed stand-in never lies there after its light)
+    expect(readFileSync('lib/babylon/modes/AdventureMode.ts', 'utf8').match(/if \(combatKoBurstOn\(\) \|\| winResultOn\(\)\)/g)).toHaveLength(2);
     view.dispose(); sc.dispose();
   });
 });
@@ -1001,12 +1003,12 @@ describe('the HUD (advWin.hud): posture, aura pips, the ring edge, the result li
     const foe = dummy(ar, 'foe', 0, 2, { aura: 90 });
     ar.step([c], 1, run(c));
     me.lock = { actorId: 'foe', sinceSec: 0, hard: true };
-    const hud = () => combatHud({ player: me, actors: ar.actors, bossInfoOf: c.bossInfoOf, bossPhaseOf: c.bossPhaseOf });
+    const hud = () => combatHud({ player: me, actors: ar.actors, nameOf: (id) => c.bossDefOf(id)?.name ?? null });
     return { ar, c, me, foe, hud };
   }
-  const html = (hud: Record<string, unknown>) => renderToStaticMarkup(createElement(FightExtras, { hud: hud as never }));
+  const html = (hud: Record<string, unknown>) => renderToStaticMarkup(createElement(WinExtras, { hud }));
 
-  it('off: the HUD publishes nothing new, and FightExtras draws nothing new', () => {
+  it('off: the HUD publishes nothing, and WinExtras draws nothing', () => {
     const { hud } = fight();
     expect(hud()).toEqual({});
     on('posture', 'shield', 'ringOut', 'result');   // the parts on, the HUD switch still off
@@ -1064,10 +1066,13 @@ describe('the HUD (advWin.hud): posture, aura pips, the ring edge, the result li
     expect(open).toContain('>BROKEN<');
     expect(open).toContain('AT THE RING EDGE · STEP BACK IN');
     expect(open).not.toContain('fight-result');
-    // beside pass 1's read-outs, and alone
-    expect(html({ posture: 10, drive: 150, combo: 3 })).toMatch(/fight-posture.*fight-drive.*fight-combo/);
-    expect(renderToStaticMarkup(createElement(WinExtras, { hud: { ringEdge: 0 } as never }))).toBe('');
-    // every label is 12 px text in the column pass 1 laid out (how it reads at 390 px is not checked here: no screen)
+    // the other keys of the HUD object draw nothing here (the drive and the combo have their own places in the fight HUD)
+    expect(html({ ringEdge: 0, winLine: null, drive: 150, combo: 3, stamina: 40 })).toBe('');
+    // and the page draws it, in the fight HUD's own column, from what the mode publishes
+    const stage = readFileSync('app/play/adventure/stage.tsx', 'utf8');
+    expect(stage.slice(stage.indexOf('data-testid="adventure-hud"'))).toMatch(/<WinExtras hud=\{hud\} \/>/);
+    expect(readFileSync('lib/babylon/modes/AdventureMode.ts', 'utf8').match(/\.\.\.winHudKeys\(h/g)).toHaveLength(2);   // the yard and the story
+    // every label is 12 px text or larger (how it reads at 390 px is not checked here: no screen)
     expect(page).not.toMatch(/text-\[(?:[0-9]|1[01])px\]/);
   });
 });
@@ -1151,7 +1156,9 @@ describe('pass 17: the words, and the catalogue', () => {
     }
     for (const k of FEEL_KNOBS.filter((x) => x.id.startsWith('advWin.'))) expect(`${k.label} ${k.hint ?? ''}`, k.id).not.toMatch(banned);
     const doc = readFileSync('docs/FEEL-PANEL.md', 'utf8');
-    expect(doc.slice(doc.indexOf('## quality pass 17'))).not.toMatch(banned);
+    const at = doc.indexOf('## quality pass 17');
+    expect(at).toBeGreaterThan(0);
+    expect(doc.slice(at, doc.indexOf('\n## ', at + 5))).not.toMatch(banned);   // this pass's own section: every lane appends to the file after it
   });
 
   it('thirteen knobs in one group: eight switches, all off, and five numbers', () => {
@@ -1161,6 +1168,5 @@ describe('pass 17: the words, and the catalogue', () => {
     expect(mine.filter((k) => k.max === 1 && k.step === 1).map((k) => k.id.slice(7)).sort()).toEqual([...SWITCHES].sort());
     for (const s of SWITCHES) expect(FEEL_KNOB_BY_ID.get(`advWin.${s}`)!.def).toBe(0);
     expect(FEEL_KNOB_BY_ID.get('advWin.postureMax')!.def).toBe(POSTURE_MAX);
-    expect(FEEL_KNOBS.filter((k) => k.id.startsWith('advFight.'))).toHaveLength(15);   // pass 1's rows are untouched
   });
 });

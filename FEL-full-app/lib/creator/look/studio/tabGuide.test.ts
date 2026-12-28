@@ -32,6 +32,7 @@ function busy(): CreatorSlotV2 {
       shape: { face: { jawOpen: 0.2 }, body: { head: 1.2, legs: 1.01 }, girth: { chest: 1.3 } },
       flags: { suit: true, hide: { ears: true } },
       eyes: { glow: 0.5 },
+      skin: { freckles: 0.5 } as never,   // lane/builder-bar (2026-12-25): the skin's marks, edited on the Face tab
       hair: { beard: 'full' } as never,
     },
   };
@@ -76,6 +77,7 @@ describe('the Studio tab guide', () => {
     expect(face.sliders).toBeUndefined();
     expect(face.frame).toBeUndefined();   // height and build live on the Face tab
     expect(face.doc.eyes).toBeUndefined();
+    expect(face.doc.skin).toBeUndefined();
     expect(face.doc.flags).toEqual({ suit: true });
     expect(face.doc.shape.face).toEqual({});
     expect(face.doc.shape.body).toEqual(b.doc.shape.body);

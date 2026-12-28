@@ -289,7 +289,7 @@ describe('the source of the pass: no way to reach a person, no server, one door 
   const importsOf = (src: string): string[] => [...src.matchAll(/(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)['"]([^'"]+)['"]/g)].map((m) => m[1]);
 
   it('found the files', () => {
-    expect(files.sort()).toEqual(['components/crews/crew-card.tsx', 'lib/crews/index.ts', 'lib/crews/lines.ts', 'lib/crews/model.ts', 'lib/crews/prefs.ts', 'lib/crews/rivalry.ts', 'lib/crews/switches.ts']);
+    expect(files.sort()).toEqual(['components/crews/crew-card.tsx', 'components/crews/when-on.tsx', 'lib/crews/index.ts', 'lib/crews/lines.ts', 'lib/crews/model.ts', 'lib/crews/prefs.ts', 'lib/crews/rivalry.ts', 'lib/crews/switches.ts']);
   });
   it('none makes a network call or names a route (control: the scanner sees one)', () => {
     const NET = /\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeerConnection|BroadcastChannel|postMessage|navigator\.share|['"]use server['"]|\/api\//;

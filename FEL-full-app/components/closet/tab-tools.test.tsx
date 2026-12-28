@@ -54,10 +54,12 @@ describe('the Closet draws it only with the switch on', () => {
   const src = readFileSync('components/closet-view.tsx', 'utf8');
   it('reads the switch after mount and starts off, so the first paint is the Studio as before', () => {
     expect(src).toContain('const [tabsOn, setTabsOn] = useState(false);');
-    expect(src).toContain('useEffect(() => { setTabsOn(builderTabsOn()); }, []);');
+    // `builderTabsOn` in this file is the owner's ten-tab builder (ui.closetBuilderTabs); this switch comes in under its own name
+    expect(src).toContain('builderTabsOn as toolRowOn');
+    expect(src).toContain('useEffect(() => { setTabsOn(toolRowOn()); }, []);');
   });
   it('the tool row, the sketch-only heading, the chip scroll and the height words all hang on it', () => {
-    expect(src).toMatch(/\{tabsOn && \(\s*<TabTools tab=\{tab\}/);
+    expect(src).toMatch(/\{tabsOn && \(!builderOn \|\| builderTab === null\) && \(\s*<TabTools tab=\{tab\}/);   // never over a panel of the ten-tab builder
     expect(src).toContain('const sketchEye = tabsOn && soonField(');
     expect(src).toContain('{!sketchEye && gEyeShape}');
     expect(src).toContain('{!sketchMouth && gMouth}');

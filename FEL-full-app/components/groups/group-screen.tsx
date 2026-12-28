@@ -18,7 +18,7 @@ import { GroupInvite } from './group-invite';
 import { GroupManage } from './group-manage';
 import { TeamRollup } from './team-rollup';
 import { TeamShots } from '@/components/hoops-cam/coach-shots';
-import { CrewCard } from '@/components/crews/crew-card';   // quality pass 20 (crew.card, ships 0: draws nothing)
+import { CrewCard } from '@/components/crews/when-on';   // quality pass 20 (crew.card, ships 0: draws nothing)
 
 const card = 'rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4 sm:p-5';
 const h2 = 'fel-heading text-[13px] font-bold uppercase tracking-wide text-white';

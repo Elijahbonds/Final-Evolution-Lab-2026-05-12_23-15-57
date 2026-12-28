@@ -17,6 +17,11 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const mentor = sideStoryById('side.mentor.lamplight')!;
 const ch1Run = runPlaythrough({ seed: 7 });
 const ch1Done = clone(ch1Run.saves.at(-1)!.save) as AdventureSave;
+// free roam in the story as it ships comes after Chapter 2 (story.ch2 1 since 2026-12-25), so the free-roam player is one who finished both
+const bothDone = clone(runPlaythrough({ save: clone(ch1Done), seed: 7, maxSec: 600 }).saves.at(-1)!.save) as AdventureSave;
+/** …and is home: at the hub's landing side, where the mentor waits (a save's checkpoint is where the page puts the party). */
+const bothDoneHome = clone(bothDone);
+bothDoneHome.story.checkpoint = { worldId: 'hub', spawnId: 'hub.home' };
 const ch1Mid = clone(ch1Run.saves[Math.floor(ch1Run.saves.length / 2)].save) as AdventureSave;
 
 const fake = (o: { hint?: string | null; side?: boolean; mode?: 'chapter' | 'free'; running?: boolean }): SideHudSession & { asked: number } => {
@@ -51,24 +56,29 @@ describe('wave 6: the side story hint on the HUD line', () => {
     expect(withSideHint(null, fake({ hint: null }))).toBeNull();
   });
 
-  it('a real finished-Chapter-1 session, switch off: nothing is added in free roam', () => {
-    const s = new StorySession({ save: clone(ch1Done), seed: 3 });
+  it('a real session of a finished story, switch off: nothing is added in free roam; after Chapter 1 alone the line is Chapter 2\'s own', () => {
+    const s = new StorySession({ save: clone(bothDone), seed: 3 });
     expect(s.start()).toBe('free');
     expect(s.side).toBeNull();
     expect(withSideHint(s.runner.objective(), s)).toBe(s.runner.objective());
     expect(withSideHint(null, s)).toBeNull();
     s.dispose();
+    const s1 = new StorySession({ save: clone(ch1Done), seed: 3 });
+    expect(s1.start()).toBe('chapter');
+    expect([s1.runner.chapterId, s1.side]).toEqual(['ch02', null]);
+    expect(withSideHint(s1.runner.objective(), s1)).toBe(s1.runner.objective());
+    s1.dispose();
   });
 
   it('a real session, switch on: the mentor\'s hint while it waits, its beats\' own lines while it plays, nothing once it is done', () => {
-    const s = new StorySession({ save: clone(ch1Done), seed: 3, sideStories: true });
+    const s = new StorySession({ save: clone(bothDoneHome), seed: 3, sideStories: true });
     expect(s.start()).toBe('free');
     const line = (): string | null => withSideHint(s.runner.objective(), s);
     // waiting: the data's hint, and shown as a draft is shown (its tag stripped for a player)
     expect(mentor.hint.length).toBeGreaterThan(0);
     expect(line()).toBe(mentor.hint);
     expect(shown(line()!)).toBe('Someone is waiting at the south landing');
-    expect(s.side!.rows()).toMatchObject([{ id: mentor.id, state: 'available' }]);
+    expect(s.side!.rows()[0]).toMatchObject({ id: mentor.id, state: 'available' });
     // played by the script: once it has started the hint is never the line; a beat with a HUD line shows that line
     const mapper = createInputMapper();
     s.host.setInputSource(s.host.playerId, (out) => mapper.fill(out, { camYaw: 0, state: s.host.player.state }));
@@ -89,9 +99,9 @@ describe('wave 6: the side story hint on the HUD line', () => {
     expect(s.save.story.flags[sideDoneFlag(mentor.id)]).toBe(true);
     expect(hintWhileActive).toBe(0);
     for (const hud of ['Step through the first gate', 'Send the grey off the old lamp']) expect([...seen], hud).toContain(hud);
-    // done: not offered again, so the line is quiet
-    expect(s.side!.hint()).toBeNull();
-    expect(line()).toBe(s.runner.objective());
+    // done: the mentor is not offered again (whatever waits next has its own hint, or the line is quiet)
+    expect(s.side!.hint()).not.toBe(mentor.hint);
+    expect(line()).toBe(s.side!.hint() ?? s.runner.objective());
     s.dispose();
   });
 

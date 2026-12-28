@@ -1,7 +1,7 @@
-import Link from 'next/link';
 // EMPTY STATE (lane/premium-ui P1): nothing here yet is a moment, not a blank. A figure (the player's avatar, or a soft
 // ring), one line of what goes here, and the one action that fills it.
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { TYPE } from '@/lib/design/type';
 
 function Halo() {
@@ -36,7 +36,7 @@ export function EmptyState({ art, title, line, action, testId }: {
 export function EmptyNote({ line, actionHref, actionLabel, tone = 'dashed', testId }: {
   line: string; actionHref?: string; actionLabel?: string; tone?: 'dashed' | 'plain'; testId?: string;
 }) {
-  const frame = tone === 'dashed' ? 'rounded-xl border border-dashed border-white/10 px-5 py-6 text-center' : '';
+  const frame = tone === 'dashed' ? 'rounded-xl border border-dashed border-fel-wire-10 px-5 py-6 text-center' : '';
   return (
     <div data-testid={testId} data-fel-empty="note" className={`${frame} text-[14px] leading-relaxed text-fel-soft`}>
       <p>{line}</p>

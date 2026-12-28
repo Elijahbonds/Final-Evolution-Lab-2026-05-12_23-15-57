@@ -71,7 +71,7 @@ export function resetTab(tab: StudioTab, slot: CreatorSlotV2): CreatorSlotV2 {
       const base = { ...slot.base };
       for (const k of FACE_TAB_BASE) { if (start[k] === undefined) delete base[k]; else base[k] = start[k]; }
       const next = withDoc({ ...slot, base }, (d) => {
-        const { eyes: _eyes, ...rest } = d; void _eyes;
+        const { eyes: _eyes, skin: _skin, ...rest } = d; void _eyes; void _skin;   // the eyes and what lives in the skin (freckles, lines, scars) are both this tab's
         const { hide: _hide, ...flags } = rest.flags; void _hide;
         return { ...rest, flags, shape: { ...rest.shape, face: {} } };
       });

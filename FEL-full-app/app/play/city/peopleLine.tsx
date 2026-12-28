@@ -16,8 +16,8 @@ export function PeopleLine({ on }: { on: boolean }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-[5]">
       <p role="status" aria-live="polite" data-testid="city-people-line" style={over ? { left: line.x ?? 0, top: line.y ?? 0 } : undefined}
-        className={`absolute max-w-[16rem] rounded-2xl bg-black/75 px-3 py-1.5 text-center text-sm font-bold text-white ${over ? '-translate-x-1/2 -translate-y-full' : 'bottom-28 left-1/2 -translate-x-1/2'}`}>
-        {line.who && <span className="text-[#facc15]">{line.who}: </span>}{line.text}
+        className={`absolute max-w-[16rem] rounded-2xl bg-fel-backdrop-75 px-3 py-1.5 text-center text-sm font-bold text-white ${over ? '-translate-x-1/2 -translate-y-full' : 'bottom-28 left-1/2 -translate-x-1/2'}`}>
+        {line.who && <span className="text-fel-gold">{line.who}: </span>}{line.text}
       </p>
     </div>
   );

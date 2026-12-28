@@ -25,7 +25,7 @@ import type { StoryChapter, StoryIndex } from './format';
 import type { StoryWorldSpec } from '../world/story/spec';
 import { Ch2Director } from '../world/ch2/storm';
 import { CH2 } from './ch2';
-import { ch2PolishOn } from './ch2Polish';
+import { keepFusedOn } from './ch2Polish';
 import { CH3, CH3_ADD } from './ch3';
 import { withExtraEncounters, type ExtraEncounter } from './extraEncounters';
 import { SIDE_STORIES, sideEncounters } from './sideData';
@@ -131,7 +131,7 @@ export class StorySession {
         goalDone: (b) => this.ch2?.goalDone(b) ?? false,   // lane/story-ch2
       },
       cast: this.index.cast,
-      keepFused: () => ch2PolishOn(),   // quality pass 23 (advStory.chapter2Polish, ships 0)
+      keepFused: () => keepFusedOn(),   // quality pass 23 (advStory.chapter2Polish or advStory.keepFused, both ship 0)
       voice: o.voice ?? null,
       onEvent: (e) => {
         // quality pass 24: a side story's events are its director's. Its beat and its end are NOT passed on as a chapter's (the page
@@ -207,12 +207,6 @@ export class StorySession {
     this.runner.start(next, null);
     return this.mode;
   }
-
-  /**
-   * quality pass 23 (advStory.chapter2Polish; the caller reads the knob): a chapter ended and its end card closed. If the index has a
-   * chapter still to play, it starts now (what the title card's START does after a reload); else free roam, as before.
-   */
-  continueStory(): StoryMode { return this.mode === 'free' && !this.runner.running ? this.start() : this.mode; }
 
   /** One rendered frame (real seconds). */
   frame(realDt: number): void {

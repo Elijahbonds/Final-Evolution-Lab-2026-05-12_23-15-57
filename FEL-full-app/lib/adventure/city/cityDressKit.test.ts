@@ -32,6 +32,7 @@ import {
   DRESS_PIECE_KINDS, FLAT_Y, HEAD_Y, KIT_ADDS, KIT_MAX_TRIS, OVER_ROAD_Y, dressKeepOut, dressKitDistricts, kitGeometry, kitNearAt, kitTris, lotKindOf,
   mountDressKit, specCells, type DistrictDressSpec, type DressPart, type KitGeometry,
 } from './cityDressKit';
+import { dressKitWanted, mountDressKitLater } from './cityDressLater';
 
 const ROOT = process.cwd();
 afterEach(() => resetFeelForTests());
@@ -70,13 +71,17 @@ describe('the switches', () => {
     expect(dressKitDistricts()).toEqual([]); expect(dressSpecsOn()).toEqual([]);
     // the one place the kit is mounted is behind its districts' switches; no other file constructs it
     const mode = fs.readFileSync(path.join(ROOT, 'lib/babylon/modes/CityMode.ts'), 'utf8');
-    expect(mode.match(/mountDressKit\(/g)).toHaveLength(1);
-    expect(mode).toMatch(/const dressKit = dressKitDistricts\(\)\.length \? mountDressKit\([^\n]+\) : null;/);
+    expect(mode.match(/mountDressKitLater\(/g)).toHaveLength(1);
+    expect(mode).not.toMatch(/cityDressKit'|cityDressSpecs'|cityDressDistricts'/);   // the kit is never in the mode's own download
+    expect(dressKitWanted()).toBe(false);
+    const engine = new NullEngine(), scene = new Scene(engine);
+    expect(mountDressKitLater(scene, null, { tier: 'high', streamOn: true })).toBeNull();
+    scene.dispose(); engine.dispose();
     expect(mode).toMatch(/dressKit\?\.dispose\(\);/);
     const users: string[] = [];
     const walk = (dir: string): void => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) { if (e.name !== 'node_modules') walk(f); } else if (/\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) && /mountDressKit\(|kitGeometry\(/.test(fs.readFileSync(f, 'utf8'))) users.push(path.relative(ROOT, f)); } };
     for (const d of ['lib', 'app', 'components']) walk(path.join(ROOT, d));
-    expect(users.sort()).toEqual(['lib/adventure/city/cityDressKit.ts', 'lib/babylon/modes/CityMode.ts']);
+    expect(users.sort()).toEqual(['lib/adventure/city/cityDressKit.ts', 'lib/adventure/city/cityDressLater.ts']);
     expect(fs.readFileSync(path.join(ROOT, 'lib/adventure/city/cityView.ts'), 'utf8')).not.toMatch(/cityDressKit|cityDressSpecs/);
   });
   it('which districts the kit draws: Floodlight Hill only with both its switch and the kit, Crossroads Court with its own', () => {
@@ -92,6 +97,22 @@ describe('the switches', () => {
     expect(dressKitDistricts().map((s) => s.district)).toEqual(['floodlight', 'crossroads']);
     expect(DRESS_SPECS.map((d) => d.spec.knob)).toEqual(['city.districtDressed', 'city.dressCrossroads']);
     for (const d of DRESS_SPECS) expect(FEEL_KNOBS.some((k) => k.id === d.spec.knob), d.spec.knob).toBe(true);
+  });
+  it('the door CityMode holds: it asks for the kit exactly when a district is the kit\'s to draw, mounts it when it arrives, and takes it down', async () => {
+    const ids = ['city.districtDressed', 'city.dressKit', 'city.dressCrossroads', 'city.dressAll'];
+    for (let n = 0; n < 16; n++) {
+      resetFeelForTests(); on(...ids.filter((_, i) => n & (1 << i)));
+      expect(dressKitWanted(), String(n)).toBe(dressKitDistricts().length > 0);
+    }
+    const s = new Scene(new NullEngine()); void s.defaultMaterial;
+    const meshes = s.meshes.length;
+    const at = () => ({ x: 608, z: -100 });
+    const v = mountDressKitLater(s, null, { tier: 'desktop', streamOn: true, at })!;
+    await v.ready;
+    expect(v.view()!.stats().pieces).toBeGreaterThan(0); expect(s.meshes.length).toBeGreaterThan(meshes);
+    v.dispose(); expect(s.meshes.length).toBe(meshes); expect(v.view()).toBeNull();
+    const left = mountDressKitLater(s, null, { tier: 'desktop', streamOn: true, at })!;   // the city closed before the file came: nothing is built
+    left.dispose(); await left.ready; expect(s.meshes.length).toBe(meshes);
   });
   it('a scene: off it is the scene it was; on, the kit adds three meshes and materials for both districts and gives them all back', () => {
     const s = new Scene(new NullEngine()); void s.defaultMaterial;

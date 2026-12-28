@@ -37,13 +37,14 @@ import { shown } from '@/lib/babylon/adventure/story/shown';
 import { DialogueBox } from '@/components/adventure/DialogueBox';
 import { PartnerPicker } from '@/components/adventure/PartnerPicker';
 import { RebindPanel } from '@/components/adventure/RebindPanel';
-import { SkillTreeEntry } from '@/components/adventure/skill-tree';   // quality pass 16 (advSkills.trees, ships 0)
+import { SkillTreeEntry } from '@/components/adventure/skill-tree-entry';   // quality pass 16 (advSkills.trees, ships 0)
 import { AdventureRadial } from '@/components/adventure/AdventureRadial';
 // look pass C2 (story.titleCard): the READY screen as a title card, the controls one tap away; the picker's silhouette cards
 import { StoryTitleCard } from '@/components/adventure/StoryTitleCard';
 import { storyTitleCardOn } from '@/lib/babylon/adventure/story/titleCard';
 import { combatBarsOn, combatCutinsOn, combatEnergyOn, combatLockHudOn, resetCombatSlice2ServerFlags, setCombatFeelServerFlag, setCombatSlice2ServerFlags } from '@/lib/babylon/adventure/combat/barsTuning';
 import { AdventureCombatBars, AdventureComboBadge } from '@/components/games/adventure-combat-bars';
+import { WinExtras } from '@/components/adventure/FightHud';   // quality pass 17 (advWin.hud, ships 0: draws nothing)
 import { RoamHud } from '@/components/adventure/RoamHud';   // quality pass 18 (advRoam.*, ships 0: draws nothing)
 
 const MODE_KEY = 'adventure';
@@ -318,6 +319,7 @@ function Hud({ hud }: { hud: Record<string, HudValue> }) {
         )}
         <p className="text-[12px] text-fel-white-70">{`SPELL SLOT ${n('slot')}${s('spell') ? ` · ${s('spell')}` : ''}${s('partner') ? ` · PARTNER ${s('partner')!.toUpperCase()}` : ''}`}</p>
         {!combatBarsOn() && s('lock') && <p className="text-[12px] font-bold text-[#e6fbff]">◎ {s('lock')}</p>}
+        <WinExtras hud={hud} />
       </div>
       )}
       <RoamHud />

@@ -43,6 +43,7 @@ export const STORY_INDEX_CH2: StoryIndex = {
 export const CH3_FILE = CH3.file;
 export const STORY_INDEX_CH3: StoryIndex = {
   ...STORY_INDEX_CH2,
+  placeholder: true, approved: undefined,   // Chapter 2's index is the owner's approved one; with a draft chapter in it, it is not
   cast: { ...STORY_INDEX_CH2.cast, ...CH3_ADD.cast },
   ending: { ...CH3_ADD.ending },
   chapters: [...STORY_INDEX_CH2.chapters, CH3_ADD.chapter],

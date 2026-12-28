@@ -50,7 +50,7 @@ describe('lib/reputation and components/reputation import nothing that decides a
   const mine = [...walk(join(ROOT, 'lib', 'reputation')), ...walk(join(ROOT, 'components', 'reputation'))].filter((p) => !isTest(p));
   it('found the files', () => {
     expect(mine.map(rel).sort()).toEqual([
-      'components/reputation/reputation-card.tsx', 'components/reputation/run-feed.tsx',
+      'components/reputation/reputation-card.tsx', 'components/reputation/run-feed.tsx', 'components/reputation/when-on.tsx',
       'lib/reputation/feed.ts', 'lib/reputation/index.ts', 'lib/reputation/ledger.ts', 'lib/reputation/lines.ts', 'lib/reputation/places.ts',
       'lib/reputation/rivals.ts', 'lib/reputation/store.ts', 'lib/reputation/switches.ts', 'lib/reputation/view.ts',
     ]);

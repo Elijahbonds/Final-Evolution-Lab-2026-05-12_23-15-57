@@ -10475,3 +10475,23 @@ the deny list, three limits, the phone rule), then the engine with its own timeo
 
 **Proof:** `docs/QA-GATE-RUNBOOK.md`, "WebGPU proof": one command for the numbers and the pictures, one for the picture
 diff, a by-hand table for the fallbacks. Every bar there is a guess until a real capture exists.
+
+## Landing the quality waves (lane/land-waves, 2026-12-28): one new switch, and corrections to the sections above
+
+The waves' passes were written against an older release. This is what is different in the tree they landed in.
+
+| Knob | Ships | What it does |
+|---|---|---|
+| `advStory.keepFused` | 0 | Chapter 2, "up to the gate": if the fusion runs out before the party reaches the gate, it fuses again after 3 seconds. 0 = as before: fused once, for 30 to 60 seconds, and a player who lingers is left 8 m below the gate until they reload. No new words. |
+
+- **Pass 17's section speaks of pass 1** (`advFight.*` knobs, `advFight.koLightBurst`, pass 1's bars and guard-break light). Those
+  pieces are not in this tree. The light burst and dissolve it means are the ones already here (`combat.koBurst` and the KO
+  dissolve): `advWin.result` 1 turns them on for a cleared foe even with `combat.koBurst` 0. The HUD lines are drawn by
+  `components/adventure/FightHud.tsx`, under the bars that ship.
+- **`docs/PASS-LEDGER.md`**, which many of the passes' comments name, was never committed. The passes' own sections here are the record.
+- **`chars.builderTabs`** is drawn by the Closet now: the row with Undo, Redo and Reset this tab, over the classic tabs. It is not
+  drawn over the ten-tab builder's panels (`ui.closetBuilderTabs`), which have their own row. The Face tab's reset also clears skin marks.
+- **`advStory.chapter2Polish`** adds five lines the owner has not read. Chapter 2 starts by itself after Chapter 1 without it.
+- **What ships off is not downloaded, where it was heavy:** the city's dressing kit and its districts, the skill screen, the
+  Reputation, tournament and crew cards are fetched only when their switch is on (`components/ui/when-on.tsx`,
+  `lib/adventure/city/cityDressLater.ts`). The kit is mounted when its file arrives, a moment after the city.

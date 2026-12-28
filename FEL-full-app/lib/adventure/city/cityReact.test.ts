@@ -98,7 +98,7 @@ describe('quality pass 13: one reaction per person', () => {
     for (let i = 1; i < shares.length; i++) expect(shares[i]).toBeGreaterThan(shares[i - 1]);
     expect(shares[0]).toBeGreaterThan(0);
   });
-  it('ANTI-GTA: at every input the answer is one of six kind things, never anything else', () => {
+  it('KIND ONLY: at every input the answer is one of six kind things, never anything else', () => {
     expect(REACT_KINDS).toEqual(['none', 'glance', 'wave', 'aside', 'greet', 'cheer']);
     const seen = new Set<string>();
     for (const act of ['walked', 'ran', 'stopped', 'greeted', 'trick', 'sport', 'bumped'] as const) for (const fam of [0, 1, 2, 3] as const) for (let rep = 0; rep <= REP_MAX; rep++)

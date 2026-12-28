@@ -385,7 +385,7 @@ describe('the source of the pass: no way to reach a person, no server, no payout
 
   it('found the files', () => {
     expect(files.map(name).sort()).toEqual([
-      'components/tournaments/bracket.tsx', 'components/tournaments/run-feed.tsx', 'components/tournaments/tournament-card.tsx',
+      'components/tournaments/bracket.tsx', 'components/tournaments/run-feed.tsx', 'components/tournaments/tournament-card.tsx', 'components/tournaments/when-on.tsx',
       'lib/tournaments/cast.ts', 'lib/tournaments/index.ts', 'lib/tournaments/lines.ts', 'lib/tournaments/model.ts', 'lib/tournaments/progress.ts', 'lib/tournaments/solo.ts', 'lib/tournaments/switches.ts',
     ]);
   });

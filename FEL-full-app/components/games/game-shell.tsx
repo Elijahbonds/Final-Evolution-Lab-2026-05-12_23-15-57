@@ -51,8 +51,8 @@ import { headerVenue, readPickedCourt } from '@/lib/ui/courtHeader';   // ui.cou
 import { PerfGradeCard } from './perf-grade/grade-card';   // lane/perf-grade: the Performance Grade on the end card (perf.grade)
 import { perfLiveSnapshot } from '@/lib/performance-grade/live';   // lane/perf-grade
 import { perfGradeOn } from '@/lib/performance-grade/switches';   // lane/perf-grade
-import { ReputationRunFeed } from '@/components/reputation/run-feed';   // quality pass 14: the end card counts an accepted run toward Reputation (rep.reputation, 0 = off)
-import { TournamentRunFeed } from '@/components/tournaments/run-feed';   // quality pass 21: the end card counts an accepted run as the next bracket game of a solo tournament (tourney.solo, 0 = off)
+import { ReputationRunFeed } from '@/components/reputation/when-on';   // quality pass 14: the end card counts an accepted run toward Reputation (rep.reputation, 0 = off)
+import { TournamentRunFeed } from '@/components/tournaments/when-on';   // quality pass 21: the end card counts an accepted run as the next bracket game of a solo tournament (tourney.solo, 0 = off)
 import { tournamentsOn } from '@/lib/tournaments/switches';
 import { reputationOn } from '@/lib/reputation/switches';
 import {

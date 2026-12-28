@@ -17,15 +17,15 @@ export function CoastEventPromptView({ prompt }: { prompt: Prompt }) {
   const where = prompt.meters === null ? (prompt.phase === 'offer' || prompt.phase === 'active' ? COAST_EVENT_COPY.near : '') : `${prompt.meters} m`;
   return (
     <div role="status" aria-live="polite" data-testid="coast-event-prompt" data-event={prompt.id} data-phase={prompt.phase}
-      className="absolute left-1/2 top-24 w-[20rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl bg-black/75 px-4 py-2 text-center text-white">
-      <p className="text-sm font-bold text-[#facc15]">
+      className="absolute left-1/2 top-24 w-[20rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl bg-fel-backdrop-75 px-4 py-2 text-center text-white">
+      <p className="text-sm font-bold text-fel-gold">
         {head}
-        {prompt.phase === 'active' && <span className="text-white/70"> · {COAST_EVENT_COPY.step(prompt.step + 1, prompt.steps)}</span>}
-        {where && <span className="text-white/70"> · {where}</span>}
+        {prompt.phase === 'active' && <span className="text-fel-white-70"> · {COAST_EVENT_COPY.step(prompt.step + 1, prompt.steps)}</span>}
+        {where && <span className="text-fel-white-70"> · {where}</span>}
       </p>
       <p className="mt-1 text-base font-bold">{prompt.text}</p>
       {prompt.phase === 'active' && prompt.hold > 0 && (
-        <div aria-hidden className="mx-auto mt-2 h-1.5 w-32 overflow-hidden rounded-full bg-white/20"><div className="h-full bg-[#facc15]" style={{ width: `${Math.round(prompt.hold * 100)}%` }} /></div>
+        <div aria-hidden className="mx-auto mt-2 h-1.5 w-32 overflow-hidden rounded-full bg-fel-wash-15"><div className="h-full bg-fel-gold" style={{ width: `${Math.round(prompt.hold * 100)}%` }} /></div>
       )}
     </div>
   );

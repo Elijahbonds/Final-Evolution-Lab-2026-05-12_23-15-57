@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "note": "quality pass 23 (audit Phase 15, Chapter 2): what the knob advStory.chapter2Polish lays over chapters/02-stormside.json (lib/babylon/adventure/story/ch2Polish.ts). Every line and label here is an agent DRAFT for the owner to approve or rewrite (docs/CHAPTER-2-READINESS.md lists them). With the knob at 0 (as it ships) nothing here is read by the game. No beat is added, removed or reordered, and no real-life slot is filled.",
+  "note": "quality pass 23 (audit Phase 15, Chapter 2): what the knob advStory.chapter2Polish lays over chapters/02-stormside.json (lib/babylon/adventure/story/ch2Polish.ts). Every line and label here is an agent DRAFT for the owner to approve or rewrite (docs/CHAPTER-2-READINESS.md lists them). With the knob at 0 (as it ships) nothing here is read by the game. No beat is added, removed or reordered.",
   "setFlags": {
     "b04-first-shots": { "ch02.b04": true },
     "b09-wall": { "ch02.b09": true },

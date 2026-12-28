@@ -47,7 +47,7 @@ import { cityVeniceBatchOn, cityVeniceCullOn, mountVeniceCull } from '@/lib/adve
 // lane/city-c5 (phase 5, sports grounds and the fighting quarter): their doors (city.sports), their near-only mesh and rings, their rooms
 import { citySportsDoors, sportsDoorById, sportsRoomDoors, type SportsDoor } from '@/lib/adventure/city/citySports';
 import { mountSportsView } from '@/lib/adventure/city/citySportsView';
-import { dressKitDistricts, mountDressKit } from '@/lib/adventure/city/cityDressKit';   // quality pass 10
+import { mountDressKitLater } from '@/lib/adventure/city/cityDressLater';   // quality pass 10
 
 import { citySportsRoomsOn } from '@/lib/adventure/city/cityUi';
 // lane/city-c6 (phase 6, wheels and edges): their doors and start grids (city.edges), their near-only mesh and rings, their rooms
@@ -249,7 +249,7 @@ export const CITY_EXTENSION: HubExtension = {
     const sports = sportsDoors.length ? mountSportsView(ctx.scene, view.root, { tier, streamOn, doors: sportsDoors }) : null;
     if (quiet) sports?.setOn(!inPark(host.player.pos.x, host.player.pos.z));
     // quality pass 7 #68 (city.districtDressed, 0 = not mounted: the city as before): Floodlight Hill's streets, concourses and entrances, near only
-    const dressKit = dressKitDistricts().length ? mountDressKit(ctx.scene, view.root, { tier, streamOn, doors, at: () => host.player.pos }) : null;   // quality pass 10 (city.dressKit, city.dressCrossroads, both 0 = not mounted): the kit's three near meshes, following the player by itself
+    const dressKit = mountDressKitLater(ctx.scene, view.root, { tier, streamOn, doors, at: () => host.player.pos });   // quality pass 10 (city.dressKit, city.dressCrossroads, both 0 = not mounted, not fetched): the kit's three near meshes, following the player by itself
 
     // lane/city-c6: the edges' near-only mesh and one-at-a-time rings (none unless city.edges; the far mesh is at its cap)
     const edgesDoors = cityEdgesDoors(doors);

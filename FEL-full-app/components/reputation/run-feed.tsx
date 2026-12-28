@@ -40,12 +40,12 @@ export function runForReputation(mode: string, run: ReputationRunFeedProps['run'
 export function ReputationRunNote({ outcome }: { outcome: RunOutcome }) {
   if (!outcome.stepUp && !outcome.rival) return null;
   return (
-    <div data-reputation-note className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.04] px-[0.7em] py-[0.55em]">
-      {outcome.stepUp && <p data-rep-step-up className="text-[0.85em] font-bold text-white/90">{outcome.stepUp}</p>}
+    <div data-reputation-note className="min-w-0 rounded-2xl border border-fel-wire-10 bg-white/[0.04] px-[0.7em] py-[0.55em]">
+      {outcome.stepUp && <p data-rep-step-up className="text-[0.85em] font-bold text-fel-white-90">{outcome.stepUp}</p>}
       {outcome.rival && (
         <div data-rep-rival={outcome.rival.id} data-rep-heat={outcome.rival.heat} className={outcome.stepUp ? 'mt-[0.5em]' : ''}>
-          <p className="text-[0.72em] font-bold uppercase tracking-[0.2em] text-white/60">{outcome.rival.name}</p>
-          <p className="mt-[0.2em] text-[0.85em] leading-snug text-white/85">{outcome.rival.line}</p>
+          <p className="text-[0.72em] font-bold uppercase tracking-[0.2em] text-fel-white-60">{outcome.rival.name}</p>
+          <p className="mt-[0.2em] text-[0.85em] leading-snug text-fel-white-85">{outcome.rival.line}</p>
           {outcome.rival.rematch && <div className="mt-[0.4em]"><Chip href={outcome.rival.rematch.href} tone="accent">{outcome.rival.rematch.label}</Chip></div>}
         </div>
       )}
