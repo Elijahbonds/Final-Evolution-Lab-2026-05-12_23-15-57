@@ -1,7 +1,9 @@
 // Which prop each loop in exerciseProps.ts needs (LIBRARY-ANATOMY-2, 2026-10-25): data only, so the pure demo table
 // (lib/library/demo.ts DEMO_PROPS) reads it without importing Babylon. The stage draws the prop (demo.ts PROP_SHAPES).
 export const PROPPED_LOOPS = {
-  ex_step_up: 'box', ex_step_up_knee: 'box', ex_step_up_lat: 'boxside', ex_step_down: 'stepbox', ex_step_down_lat: 'stepbox', ex_sl_box_squat: 'boxback',
+  // exerciseStrengthMore.ts
+  ex_good_morning_seat: 'seat', ex_concentration_bar: 'seat', ex_pulldown_behind: 'seat', ex_incline_triceps: 'incline', ex_incline_shrug: 'proneincline', ex_around_world: 'bench', ex_skull_behind: 'bench', ex_skull_chin: 'bench', ex_sissy_squat: 'dowel',
+  ex_step_up: 'box', ex_step_up_knee: 'box', ex_step_up_lat: 'boxside', ex_step_down: 'lowbox', ex_step_down_lat: 'lowbox', ex_sl_box_squat: 'boxback',
   ex_bulgarian: 'rearbench', ex_bulgarian_bar: 'rearbench', ex_lying_leg_curl: 'legcurl', ex_seated_leg_curl: 'seat', ex_leg_extension: 'seat', ex_leg_extension_one: 'seat',
   ex_seated_calf: 'seat', ex_hip_thrust: 'thrust', ex_hip_thrust_sl: 'thrust', ex_bridge_feetup: 'feetbenchfront',
   ex_pullup: 'pullbar', ex_chinup: 'pullbar', ex_dead_hang: 'pullbar', ex_scap_pullup: 'pullbar', ex_pulldown: 'seat', ex_pulldown_close: 'seat', ex_pulldown_one: 'seat',
@@ -39,7 +41,7 @@ export const PROPPED_LOOPS = {
   ex_lying_db_curl: 'bench', ex_raise_pullover: 'bench', ex_tate_press: 'bench', ex_jm_press: 'bench', ex_pec_deck: 'seat', ex_chair_chest_stretch: 'seat',
   ex_machine_triceps: 'preacher', ex_lat_wall_stretch: 'wall',
   // exerciseFamilies9.ts (DEMO-LOOPS-9): the box beside the lateral box jump and behind the box squat; the seats; the rollers
-  ex_box_jump_lat: 'boxside', ex_box_squat_bar: 'boxback', ex_seated_high_row: 'seat', ex_row_to_neck: 'rowseat',
+  ex_box_jump_lat: 'boxside', ex_box_squat_bar: 'boxback', ex_squat_box: 'boxback', ex_squat_front_box: 'boxback', ex_squat_goblet_box: 'boxback', ex_squat_db_box: 'boxback', ex_bench_press_close: 'bench', ex_seated_high_row: 'seat', ex_row_to_neck: 'rowseat',
   ex_hamstring_smr: 'rollerthigh', ex_quad_smr: 'rollerquad', ex_upper_back_smr: 'rollerback', ex_lower_back_smr: 'rollerlow',
   // exerciseFamilies10.ts (DEMO-LOOPS-10): the chair, the thigh machines' seat, the rollers under the side of the leg, the bar
   ex_chair_leg_out: 'seat', ex_seat_abduction: 'seat', ex_seat_adduction: 'seat', ex_it_band_smr: 'rollerit', ex_peroneal_smr: 'rollershin',

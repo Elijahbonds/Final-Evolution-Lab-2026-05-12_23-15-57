@@ -15,7 +15,7 @@
 // Same kit, same pipeline as the library's loops (exerciseKit: targets in the final frame, `rel` from the posed shoulder,
 // every loop closes). Every loop is held to GATE 0 on every body by poseGuard.test.ts and to the floor by exercise.test.ts.
 import type { AnimationGroup, Scene, Skeleton } from '@babylonjs/core';
-import { ANKLE, TOE_ANKLE, STAND, STANCE, SQUAT_FEET, KNEES_OUT, HANG, HANG_POLES, ELBOWS_DOWN, both, bothDir, loop, mix, rep, type Deg3, type ExKey, type Pair } from './exerciseKit';
+import { ANKLE, TOE_ANKLE, HIGH_PLANK, LOW_PLANK, STAND, STANCE, SQUAT_FEET, KNEES_OUT, HANG, HANG_POLES, ELBOWS_DOWN, both, bothDir, loop, mix, rep, type Deg3, type ExKey, type Pair } from './exerciseKit';
 import { POSITIONS, SUPINE, CHILD, mirror } from './exerciseFloor';
 import { run, at } from './exerciseBody';
 
@@ -253,11 +253,9 @@ const splitHop: Builder = (scene, sk) => {
 
 /** ex_fast_pushup (Fast Push-Up Primer) — lower under control, push the floor away fast. */
 const fastPushup: Builder = (scene, sk) => {
-  const feet = both(0.11, TOE_ANKLE, -0.90);
-  const knees = bothDir(0, -1, 0.1);
-  const top: Pose = { bones: { Hips: [70, 0, 0], Spine: [0, 0, 0], Neck: [-30, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet, kneePoles: knees, hands: both(0.24, 0.05, 0.44), poles: bothDir(0.6, 0.2, -0.7), hipsY: -0.58 };
-  const bottom: Pose = { bones: { Hips: [84, 0, 0], Spine: [0, 0, 0], Neck: [-40, 0, 0], LeftFoot: [8, 0, 0], RightFoot: [8, 0, 0] }, feet, kneePoles: knees, hands: both(0.26, 0.05, 0.44), poles: bothDir(0.7, 0.4, -0.5), hipsY: -0.80 };
-  return rep(scene, sk, 'ex_fast_pushup', top, bottom, 1.0, 0.05, 0.3, 0.55);
+  const top: Pose = HIGH_PLANK;
+  const bottom: Pose = LOW_PLANK;
+  return rep(scene, sk, 'ex_fast_pushup', top, bottom, 1.0, 0.05, 0.3, 0.55, { pivot: true });
 };
 
 /** The two posts of a doorway in front (demo.ts PROP_SHAPES doorway). */
