@@ -39,7 +39,10 @@ async function decorDraws(id: keyof typeof COURT_LOCATIONS, on: number): Promise
 
 /** Everything else in 1v1's worst phone frame on that court (the bodies, the ink, the shadow bake, the ground, the kit, the HUD marks): the frame's real
  *  draws less its decor's (scripts/probes/phone-cloth/cloth.mts, 844x390 and 390x844, the worse of the two; the rooftop with its night look on). */
-const REST: Readonly<Record<string, number>> = { blossom: 84, orbit: 66, canopy: 85, rooftop: 81 };
+/** The three set courts (recgym, lot, nightrun; courtSets.ts) build their decor merged already (three draws a set), so they have no piece for this
+ *  merge and their number is the WHOLE worst 1v1 phone frame, from scripts/probes/_perf-sweep.mts at 390x844 (docs/SPEC-COURT-LOCATIONS.md,
+ *  "Three more courts"). Not yet counted sideways with cloth.mts as the four above were. */
+const REST: Readonly<Record<string, number>> = { blossom: 84, orbit: 66, canopy: 85, rooftop: 81, recgym: 64, lot: 66, nightrun: 70 };
 const ROW = budget.modes.onevone.budget.drawCalls;
 
 describe('a picked court on a phone (perf.courtPhoneSet)', () => {
@@ -55,6 +58,13 @@ describe('a picked court on a phone (perf.courtPhoneSet)', () => {
     it(`${id}: with every tree and light in view, the frame is inside 1v1's row of ${ROW}`, async () => {
       const n = await decorDraws(id, 1);
       expect(REST[id] + n, `${n} draws of decor`).toBeLessThanOrEqual(ROW);
+    }, 30_000);
+  }
+  for (const id of ['recgym', 'lot', 'nightrun'] as const) {
+    it(`${id}: a set court has no piece to merge, and its whole frame is inside 1v1's row of ${ROW}`, async () => {
+      const n = await decorDraws(id, 1);
+      expect(n).toBe(0);
+      expect(REST[id]).toBeLessThanOrEqual(ROW);
     }, 30_000);
   }
   it('control: a draw a piece, as before, is over the row on the two courts with trees and on the rooftop', async () => {
