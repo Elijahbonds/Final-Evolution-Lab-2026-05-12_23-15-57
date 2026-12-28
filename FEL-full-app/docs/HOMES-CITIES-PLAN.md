@@ -202,7 +202,7 @@ Every slice ships off behind `homes.on` 0 and `homes.build` 0 (neither knob exis
 > that already holds Studio projects: ages 13 and over, only their own, deleted with the account. A home holds numbers from our own lists (which
 > piece, where, which colour), never typed words, pictures or an address. **May we turn that on?** Recommended: yes.
 
-What it needs from you: the yes, the server switch (`STUDIO_CLOUD_SAVE_ENABLED`, with `NEXUS_STUDIO_ENABLED`), and your reading of one sentence.
+**Built behind `homes.account` 0** (`lib/homes/account.ts`, `app/play/city/homeAccount.tsx`). What it needs from you: the yes, the server switch (`STUDIO_CLOUD_SAVE_ENABLED`, with `NEXUS_STUDIO_ENABLED`), and your reading of one sentence.
 Draft of that sentence, **not in the app and not in any policy page**: "If you build a home in the city, we keep its layout (which pieces, where, and
 which colours) with your account so it follows you to a new device. You can delete it at any time, and it goes when your account goes."
 

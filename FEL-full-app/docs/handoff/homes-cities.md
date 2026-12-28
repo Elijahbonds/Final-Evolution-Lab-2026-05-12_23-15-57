@@ -30,7 +30,12 @@ six too, so that line has a second part. The check now asks for both parts. (It 
 | the courts | 44 / 20 | 48 / 27 |
 | the building street, three places | 44 / 24 | 49 / 29 |
 
-**Not built:** saving a home to the account. Only its question and draft sentence exist (plan, section 12); `homes.account` does nothing yet.
+**The copy on the account is built and off** (`homes.account` 0; its code is not even loaded). It waits for the owner's answer to the question in the plan,
+section 12. A home travels as one ordinary Studio project (`home_v1`) through the "Save to account" routes that exist: no new table, route or server rule, so
+sign-in, 13 and over, the server switch, the size caps, the data export and deletion hold as they are. The first copy waits for a tap; later changes follow
+when you leave the build tool; if two homes differ, the player picks, and the one replaced on the device goes to the spare slot. **Seen by its design:** the home also
+shows in the Studio's list of saved projects as "Your home", and counts as one of its 20. Run on the real page with the routes answered by the probe
+(`scripts/probes/homes-cities/account.steps.mjs`) and in tests with the real route handlers over a table in memory; **not** against a real database.
 
 ## 2026-12-28, night (slice 8): the same buildings in Nexus
 

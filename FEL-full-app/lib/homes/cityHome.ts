@@ -175,11 +175,14 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
     if (!tool) return;
     tool.drop(); save.home = tool.doc; commit(); o.body?.setEnabled(true);
     held?.dispose(); marker?.dispose(); held = null; marker = null; tool = null; pad.lx = pad.ly = pad.rx = 0;
+    settle(); o.recam();
+  }
+  /** The home just changed as a whole: draw it, stand its walls, and never leave you inside something. */
+  function settle(): void {
     dirty = dirtyIn = true; findMid(save.home); setDoor(); solidNow();
     // never left standing inside something you just put down
     const p = o.player.pos, P = homePieces(save.home), stuck = o.inside() === HOME_ID ? solids(save.home).some((b) => b.kind === 'block' && p.x > b.minX - 0.2 && p.x < b.maxX + 0.2 && p.z > b.minZ - 0.2 && p.z < b.maxZ + 0.2) : P.some((b) => p.x > b.minX - 0.2 && p.x < b.maxX + 0.2 && p.z > b.minZ - 0.2 && p.z < b.maxZ + 0.2);
     if (stuck) { const f = frontDoor(save.home), at = o.inside() === HOME_ID && f ? bay(...edgePoint(save.home, f.c, f.t, -1.3)) : door.back; o.player.warp = { x: at[0], y: 0, z: at[1] }; }
-    o.recam();
   }
   /** A point of the picture (0..1) on the floor, in the plot's metres. */
   const groundAt = (sx: number, sy: number): { x: number; z: number; id: string | null } | null => {
@@ -196,6 +199,11 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
   const run = (a: HomeAsk): void => {
     if (a.do === 'open') { open(a.place); return; }
     if (a.do === 'shoot') { shoot(); return; }
+    if (a.do === 'bring' && !tool) {   // from the card at the door
+      if (o.inside() === HOME_ID) return;
+      if (save.rev > 0) save.spare = cloneBuild(save.home);
+      save.home = cloneBuild(a.doc); commit(); settle(); return;
+    }
     if (!tool) return;
     const t = tool, was = t.doc;
     switch (a.do) {
@@ -213,6 +221,7 @@ export function mountCityHome(o: CityHomeOpts): CityHome {
       case 'edit': t.apply(a.e); break;
       case 'wall': t.chooseWall(); break;
       case 'template': { const n = homeTemplate(a.id).make(); save.spare = cloneBuild(t.doc); t.apply({ do: 'all', doc: n }); t.aim(t.aimX, t.aimZ); break; }
+      case 'bring': save.spare = cloneBuild(t.doc); t.apply({ do: 'all', doc: cloneBuild(a.doc) }); t.aim(t.aimX, t.aimZ); break;
       case 'spare': if (save.spare) { const s = save.spare; save.spare = cloneBuild(t.doc); t.apply({ do: 'all', doc: s }); } break;
       case 'down': { grabbed = false; if (!t.held && !t.brush && t.chosen) { const g = groundAt(a.x, a.y); if (g?.id && g.id === t.chosen) { t.lift(g.id); grabbed = true; } } break; }
       case 'drag': {   // the finger moves what you hold; with an empty hand it moves the ground

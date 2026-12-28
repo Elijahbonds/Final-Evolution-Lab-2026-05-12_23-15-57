@@ -3,7 +3,8 @@
  * every access in try/catch, and the home works without storage. `spare` holds the home a template replaced, so a swap can be undone
  * another day. A copy that cannot be read is kept aside, never overwritten in silence.
  *
- * THE ACCOUNT COPY waits for the owner (docs/HOMES-CITIES-PLAN.md section 5): `homes.account` is 0 and nothing here sends anything.
+ * THE ACCOUNT COPY waits for the owner (docs/HOMES-CITIES-PLAN.md section 12): `homes.account` is 0 and nothing here sends anything. It is
+ * account.ts, loaded only when that switch is 1.
  */
 import { readBuild, type BuildDoc } from './doc';
 import { starterHome } from './templates';

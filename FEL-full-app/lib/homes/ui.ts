@@ -4,6 +4,7 @@
  */
 import type { PartKind, ThingKind, ThingUse } from './catalog';
 import type { Brush, Place } from './tool';
+import type { BuildDoc } from './doc';
 import type { Edit } from './edit';
 import type { Trophy } from './trophies';
 import type { ShotEnd } from './hoopShot';
@@ -12,6 +13,8 @@ export type HomeAsk =
   | { do: 'open'; place: Place } | { do: 'close' }
   | { do: 'hold'; k: ThingKind } | { do: 'brush'; b: Brush | null } | { do: 'press' } | { do: 'turn' } | { do: 'paint'; col: number } | { do: 'take' } | { do: 'lift' } | { do: 'drop' }
   | { do: 'shoot' } | { do: 'undo' } | { do: 'redo' } | { do: 'edit'; e: Edit } | { do: 'template'; id: string } | { do: 'spare' } | { do: 'wall' }
+  /** The home kept on the account takes the place of this one, which goes into the spare slot (homes.account). */
+  | { do: 'bring'; doc: BuildDoc }
   /** A finger on the picture: where (0..1 across and down) and how far it moved (as a share of the picture's height). */
   | { do: 'down'; x: number; y: number } | { do: 'drag'; dx: number; dy: number } | { do: 'up' } | { do: 'tap'; x: number; y: number } | { do: 'spin'; by: number } | { do: 'zoom'; by: number };
 

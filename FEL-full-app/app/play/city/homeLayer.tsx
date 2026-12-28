@@ -20,6 +20,7 @@ import { rideUi } from '@/lib/adventure/city/cityVehicles';
 import { cityOpensSplit } from '@/lib/adventure/city/cityClosedRooms';
 import { MODE_INFO } from '@/lib/game-data';
 import { SoonLines } from './soonLines';
+import { HomeAccountCopy, useHomeAccount } from './homeAccount';
 
 const useHomeUi = () => useSyncExternalStore(homeUi.subscribe, homeUi.getSnapshot, homeUi.getSnapshot);
 const ask = (a: HomeAsk): void => homeUi.ask(a);
@@ -36,8 +37,9 @@ export function useHomes(signedIn: boolean): { on: boolean; build: boolean; buil
     }).catch(() => { /* the wall says how to bring them */ });
     return () => { live = false; };
   }, [s.on, signedIn]);
-  const ui = useHomeUi();
-  return { ...s, building: s.on && !!ui.building };
+  const ui = useHomeUi(), building = s.on && !!ui.building;
+  useHomeAccount(s.on && signedIn, building);
+  return { ...s, building };
 }
 
 /** Is this walk-up one of the home's? */
@@ -54,6 +56,7 @@ export function HomeCardBody({ spotId, inside, build, signedIn, onOpen, onEnter,
     <>
       <button type="button" data-testid="home-enter" onClick={onEnter} disabled={!ui.ready} className={GOLD}><DoorOpen aria-hidden className="h-4 w-4" /> Go inside</button>
       {build && <button type="button" data-testid="home-build" onClick={() => ask({ do: 'open', place: 'yard' })} disabled={!ui.ready} className={LINE}><Hammer aria-hidden className="h-4 w-4" /> Change your house and yard</button>}
+      <HomeAccountCopy door />
     </>
   );
   if (spotId === `room.${HOME_ID}.out`) return (
@@ -260,6 +263,7 @@ export function HomeBuildLayer() {
                     </button>
                   ))}
                   {ui.spare && <button type="button" data-testid="home-spare" onClick={() => ask({ do: 'spare' })} className="min-h-[44px] rounded-xl border border-fel-them/60 px-4 text-base font-bold text-white">Swap with the home in the spare slot</button>}
+                  <HomeAccountCopy />
                 </div>
               )}
             </div>
