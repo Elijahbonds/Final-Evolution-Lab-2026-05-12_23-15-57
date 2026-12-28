@@ -60,17 +60,18 @@ describe('no mailing address set', () => {
   // owner-approved Studio-save §1/§2/§4 text (lib/policies.ts STUDIO-SAVE; fingerprint pinned in lib/policies.test.ts).
   // test changed (2026-11-12, release merged into lane/studio-save again): '2026-10-17' here and '2026-10-27' on the release
   // -> '2026-10-27b', the label of the two approved texts together (lib/policies.ts MERGE note).
+  // test changed (2026-12-28, lane/prq-on): '2026-10-27b' -> '2026-12-28', the owner-approved body rating sentence in Privacy §5 (lib/policies.ts BODY_RATING_LINE).
   it('/privacy reads cleanly after the dropped clause', async () => {
     const html = await render(PrivacyPage);
     expect(html).toContain('from the email address on your account. We may ask you to confirm it is you');
     expect(html).toContain('Final Evolution LLC');
-    expect(html).toContain('Policy version: 2026-10-27b');
+    expect(html).toContain('Policy version: 2026-12-28');
   });
 
   it('/terms keeps its Contact section and version', async () => {
     const html = await render(TermsPage);
     expect(html).toContain('Final Evolution LLC');
-    expect(html).toContain('Policy version: 2026-10-27b');
+    expect(html).toContain('Policy version: 2026-12-28');
   });
 
   it('/store-terms drops only the mailing-address section', async () => {

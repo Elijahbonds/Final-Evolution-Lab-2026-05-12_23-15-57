@@ -29,7 +29,7 @@ const errors: string[] = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 
-await page.goto(`http://127.0.0.1:${port}/dev/agent-yard`, { waitUntil: 'domcontentloaded', timeout: 180_000 });
+await page.goto(`http://127.0.0.1:${port}/owner/agent-yard`, { waitUntil: 'domcontentloaded', timeout: 180_000 });
 // the readout lists one row per agent once the yard is standing
 await page.waitForFunction(() => document.querySelectorAll('li').length > 20, { timeout: 180_000 });
 await page.waitForTimeout(4000);
@@ -61,6 +61,11 @@ const press = async (label: string, settle = 2500) => {
 // close enough to read a posture off a body: the lean, the folded arms, the slump
 await press('close');
 await page.screenshot({ path: join(out, 'yard-close.png') });
+
+// standing in the town at the gate, on the prototype's own walk camera: this is the shot that says whether the
+// yard reads as part of the hub or as a thing bolted beside it
+await press('walk in');
+await page.screenshot({ path: join(out, 'walk-in-from-the-town.png') });
 
 // and the whole hub from above, so the yard's place beside the town is visible
 await press('map');
@@ -101,9 +106,29 @@ const plates = await page.evaluate(`(() => {
   return { ok: bad.length === 0, count: ms.length, bad: bad.slice(0, 5) };
 })()`);
 
-writeFileSync(join(out, 'readout.json'), `${JSON.stringify({ ...readout, plates, errors }, null, 2)}\n`);
-console.log(JSON.stringify({ ...readout, plates, errors }, null, 2));
+/**
+ * THE LIVE REFRESH, on the real page. The unit tests measure refresh() on a NullEngine with a stubbed canvas; this
+ * checks the same call on a real GPU scene with real nameplates: states move, plates repaint, and NOTHING is rebuilt
+ * (the mesh count must not creep, or a refresh leaks a yard every thirty seconds).
+ */
+const live = await page.evaluate(`(() => {
+  const h = window.__agentYard;
+  if (!h) return { ok: false, why: 'no yard handle on the page' };
+  const before = h.scene.meshes.length;
+  const working = h.yard.members.filter((m) => m.state === 'working').length;
+  const r = h.yard.refresh(null, Date.now());          // nothing landed anywhere: everyone should stand down
+  const after = h.scene.meshes.length;
+  const frozen = h.yard.members.every((m) => m.state === 'offline');
+  return {
+    ok: after === before && frozen && r.counts.working === 0 && (working === 0 || r.moved.length > 0),
+    meshesBefore: before, meshesAfter: after, wasWorking: working, moved: r.moved.length, allOffline: frozen,
+  };
+})()`);
+
+writeFileSync(join(out, 'readout.json'), `${JSON.stringify({ ...readout, plates, live, errors }, null, 2)}\n`);
+console.log(JSON.stringify({ ...readout, plates, live, errors }, null, 2));
 await browser.close();
+if (!live.ok) { console.error(`\nlive-refresh guard FAILED: ${JSON.stringify(live)}`); process.exit(1); }
 if (!plates.ok) { console.error(`\nplate guard FAILED: ${plates.why ?? (plates.bad ?? []).join('; ')}`); process.exit(1); }
 if (errors.length) { console.error(`\n${errors.length} console error(s) — see readout.json`); process.exit(1); }
 console.log(`\nplate guard: ${plates.count} plates, all dark with light text.`);

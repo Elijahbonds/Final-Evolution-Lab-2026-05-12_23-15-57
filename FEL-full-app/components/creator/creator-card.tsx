@@ -13,6 +13,7 @@ import { mpModeLabel } from '@/lib/mp/match-core';
 import { AvatarFigure } from '@/components/avatar-figure';
 import { ROSTER } from '@/lib/game-data';
 import { Trophy, Zap, Star, ShieldCheck } from 'lucide-react';
+import { prqRealOn } from '@/lib/prq-real/knob';
 import type { PublicStats, Highlight } from '@/lib/creator/card-stats';
 
 export interface CreatorCardData {
@@ -103,8 +104,9 @@ export function CreatorCard({ card, stats, highlights }: { card: CreatorCardData
         </div>
 
         {/* stats */}
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          <Stat icon={<Star className="h-4 w-4" />} label="PRQ" value={card.prq} accent={accent} />
+        {/* PRQ-REAL (prq.realOn 1): a body number is nobody's to show around, and the old one started from random numbers */}
+        <div className={`mt-4 grid gap-2 ${prqRealOn() ? 'grid-cols-2' : 'grid-cols-3'}`}>
+          {!prqRealOn() && <Stat icon={<Star className="h-4 w-4" />} label="PRQ" value={card.prq} accent={accent} />}
           <Stat icon={<Trophy className="h-4 w-4" />} label="Top" value={card.topScore} accent={accent} />
           <Stat icon={<Zap className="h-4 w-4" />} label="Wins" value={card.wins} accent={accent} />
         </div>
@@ -133,7 +135,7 @@ const PRQ_ORDER = ['strength', 'speed', 'endurance', 'agility', 'power', 'flexib
 function StatBlocks({ stats, accent }: { stats: PublicStats; accent: string }) {
   return (
     <div className="mt-4 space-y-4">
-      {stats.prq && (
+      {stats.prq && !prqRealOn() && (
         <div>
           {/* the shield needs BOTH measured and current — a stale reading keeps its numbers but loses the
               badge and prints its age instead, because a shield beside an eight-month-old scan is the most

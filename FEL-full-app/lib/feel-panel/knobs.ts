@@ -1779,6 +1779,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: the turn the crouch and foot layers give an ankle or a hand is taken back before the next frame. Off: the old behaviour, the turns piled up until the soles faced the camera and the hands turned over at the wrist (1v1, 3v3).',
   },
   {
+    id: 'anim.wristOnceOn', label: 'Wrists: a flex counts once under a crouch on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/WristLayer.ts WRIST_ONCE_ON',
+    hint: 'On: the bend of a wrist is added once a frame. Off: the old behaviour, it was added again each time a crouch began or ended and stayed, so a hand could stand 109 degrees round for the rest of a 1v1.',
+  },
+  {
     id: 'anim.fadeHoldEnded', label: 'Crossfade: hold a move that ends mid-blend on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/CharacterAnimator.ts FADE_HOLD_ENDED_ON',
     hint: 'On: a strike or hit react that reaches its last frame while it is still blending out is held on that frame until the blend ends. Off: the old behaviour, it vanished mid-blend and the whole body jumped in one frame (Showdown hit react into guard, arms about 30 degrees).',
@@ -5418,10 +5423,10 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── the real PRQ (owner 2026-12-27): six ratings from body results, compared with your age and sex ──
   {
-    id: 'prq.realOn', group: 'PRQ · the real rating', label: 'PRQ from real body results: off, as today (0) / on (1)',
-    min: 0, max: 1, step: 1, def: 0, unit: '',
+    id: 'prq.realOn', group: 'PRQ · the real rating', label: 'PRQ from real body results: off, the old PRQ (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 1, unit: '',
     source: 'lib/prq-real/shipped.ts PRQ_REAL_ON',
-    hint: 'Ships 0. 1 = no game reads the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). This panel reaches games only; the body rating page follows the shipped number.',
+    hint: '1 = no game reads or prints the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). This panel reaches games only; the body rating page follows the shipped number.',
   },
   {
     id: 'prq.casualOn', group: 'PRQ · the real rating', label: 'Real body results nudge casual hoops: off, as today (0) / on (1)',

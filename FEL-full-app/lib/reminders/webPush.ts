@@ -101,10 +101,15 @@ export function audienceOf(endpoint: string): string {
 /** The most a VAPID token may live (RFC 8292: no more than 24 hours). 12 hours here. */
 export const VAPID_TTL_S = 12 * 60 * 60;
 
+/** A P-256 private key at its full 32 bytes. Node hands one out without its leading zero bytes, so about one real key in 256 is a byte short. */
+function scalar32(d: Buffer): Buffer {
+  return d.length < 32 && d.length >= 28 ? Buffer.concat([Buffer.alloc(32 - d.length), d]) : d;
+}
+
 /** A VAPID token (RFC 8292): an ES256 JWT with aud, exp and sub. */
 export function vapidToken(keys: VapidKeys, endpoint: string, nowMs: number): string {
   const pub = fromB64url(keys.publicKey);
-  const priv = fromB64url(keys.privateKey);
+  const priv = scalar32(fromB64url(keys.privateKey));
   if (pub.length !== 65 || pub[0] !== 4 || priv.length !== 32) throw new Error('vapid_bad_keys');
   if (!/^(mailto:.+@.+|https:\/\/.+)/.test(keys.subject)) throw new Error('vapid_bad_subject');
   const header = b64url(Buffer.from(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));

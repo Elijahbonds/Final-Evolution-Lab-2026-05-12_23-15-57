@@ -17,6 +17,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { oldPrqWord } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
@@ -262,7 +263,7 @@ function GolfScene({
         shot: s.shot, score: s.score, wind: s.wind, kind: s.kind,
         phase: s.phase, aim: s.aim, power: s.power,
         msg: s.msg, msgColor: s.msgColor, msgT: s.msgT, lastDist: s.result?.distFromPinM ?? 0,
-        prqLabel: gradeRef.current?.label ?? '', prqColor: gradeRef.current?.color ?? '#00FF9D',
+        prqLabel: oldPrqWord(gradeRef.current?.label ?? ''), prqColor: gradeRef.current?.color ?? '#00FF9D',
         camRig: rigMode.current,
       });
     }
@@ -372,7 +373,7 @@ export default function Golf3D(props: GameProps) {
             </div>
           </div>
 
-          <div className="absolute top-3 right-3 text-right font-mono text-[12px]" style={{ color: hud.prqColor }}>LINKS · {hud.prqLabel}</div>
+          <div className="absolute top-3 right-3 text-right font-mono text-[12px]" style={{ color: hud.prqColor }}>LINKS{hud.prqLabel && ` · ${hud.prqLabel}`}</div>
 
           {/* aim bar */}
           {hud.phase === 'aim' && (

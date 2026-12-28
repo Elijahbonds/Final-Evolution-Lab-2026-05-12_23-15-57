@@ -19,6 +19,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { oldPrqWord } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
@@ -719,7 +720,7 @@ function DunkScene({
         qteResult: s.qteResult, combo: s.combo, comboMult: s.comboMult,
         prqPops,
         msg: s.msg, msgColor: s.msgColor, msgT: s.msgT,
-        prqLabel: gradeRef.current?.label ?? '', prqColor: gradeRef.current?.color ?? '#00FF9D',
+        prqLabel: oldPrqWord(gradeRef.current?.label ?? ''), prqColor: gradeRef.current?.color ?? '#00FF9D',
         camRig: rigMode.current,
         crowdFlash: s.crowdFlash.alpha,
         tossType: s.tossType, modifier: s.modifier, modifierArmed: s.modifierArmed,
@@ -865,7 +866,7 @@ export default function Dunk3D(props: GameProps) {
               <span className="text-2xl font-bold text-[#FF3366]">{hud.aiScore.toFixed(1)}</span>
             </div>
             <div className="flex gap-3 items-center px-3 py-0.5 rounded-lg font-mono text-[12px] text-fel-white-70" style={{ background: 'rgba(5,5,8,0.8)', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <span style={{ color: hud.prqColor }}>{hud.prqLabel}</span>
+              {hud.prqLabel && <span style={{ color: hud.prqColor }}>{hud.prqLabel}</span>}
               <span style={{ color: '#C99BF7' }}>CAM {hud.camRig.toUpperCase()}</span>
               <span style={{ color: '#FFD700' }}>{hud.style}</span>
               <span style={{ color: '#00E5FF' }}>{hud.tossType.toUpperCase()}</span>

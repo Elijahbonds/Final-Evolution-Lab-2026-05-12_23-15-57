@@ -8,6 +8,8 @@
  * renders whatever the HUD hands it each frame.
  */
 
+import { prqRealOn } from '@/lib/prq-real/knob';
+
 export const PRQ_LIFE = 1.15; // TUNE(elijah) — seconds a popup stays alive
 
 export interface PrqPop {
@@ -43,6 +45,7 @@ export function updatePrq(e: PrqEmitter, dt: number): PrqPop[] {
 
 /** DOM overlay — render inside a `relative` HUD container. */
 export function PrqFloatLayer({ pops }: { pops: PrqPop[] }) {
+  if (prqRealOn()) return null;   // PRQ-REAL: a game does not raise a body number
   return (
     <div className="absolute inset-0 pointer-events-none overflow-hidden">
       {pops.map((p) => {

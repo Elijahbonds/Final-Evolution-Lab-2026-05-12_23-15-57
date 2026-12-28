@@ -14,7 +14,7 @@ import { useBabylonBootRetry } from './use-babylon-boot-retry';
 import { runMode, InputBus, type ModePhase, type SessionResult, type HudValue } from '@/lib/babylon';
 import { MODES } from '@/lib/babylon/modes/registry';
 import { hnode } from './hud-format';
-import { HudBanner, HudChip, HudFrame, HudPlate, HudText, ScoreCell, ScoreValue, Scorebug, hudColor, hudType, type HudTone, HudTopBar } from './tv-hud';
+import { HudBanner, HudChip, HudFrame, HudPlate, HudText, ScoreCell, ScoreValue, Scorebug, hudColor, hudType, type HudTone, HudTopBar, hudMomentTone } from './tv-hud';
 import { PausedLayer, BodyReadyLine } from './paused-layer';
 import { ControlsPanel } from './controls-panel';
 import { whoSceneItStageBox } from '@/lib/babylon/modes/whoSceneItFrame';
@@ -186,7 +186,7 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
           </div>
           <div className="flex items-center gap-2">
             {hud.lockedP1 === true && <HudChip tone="you">P1 OUT</HudChip>}
-            {typeof hud.banner === 'string' && hud.banner && <HudChip tone="score" size="value">{hud.banner}</HudChip>}
+            {typeof hud.banner === 'string' && hud.banner && <HudChip tone={hudMomentTone(hud.banner)} size="value">{hud.banner}</HudChip>}
             {hud.lockedP2 === true && <HudChip tone="them">{p2name} OUT</HudChip>}
           </div>
           {revealing && <HudPlate className="max-w-[560px] px-3 py-1 text-center"><HudText size="label" alpha={0.7}>{hud.reveal as string}</HudText></HudPlate>}
@@ -229,7 +229,7 @@ export default function WhoSceneItBabylon({ onEnd }: GameProps) {
             </HudPlate>
           ) : typeof hud.banner === 'string' && hud.banner ? (
             <>
-              <HudBanner flow text={hud.banner} tone="text" size="hero" />
+              <HudBanner flow text={hud.banner} size="hero" />
               {typeof hud.hint === 'string' && hud.hint && <HudChip alpha={0.7} size="body">{hud.hint}</HudChip>}
               {/* PHONE CONTROLS (FINISH-RELEASE, 2026-09-15): the player-count screen said "any face button starts" and a phone
                   has no face buttons — the only way in was waiting out the pick timer, and a second player could never be added.
