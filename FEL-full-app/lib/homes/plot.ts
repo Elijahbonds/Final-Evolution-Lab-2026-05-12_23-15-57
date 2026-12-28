@@ -9,7 +9,7 @@ import { block, segmentHitsBlock, type BlockPiece } from '@/lib/babylon/adventur
 import type { HubWorld } from '@/lib/adventure/venice/hubWorld';
 import type { WorldSource } from '@/lib/babylon/adventure/host/hostWorld';
 import { edgePoint, frontDoor, type BuildDoc, type Turn } from './doc';
-import { turnXZ, yardBoxes } from './plan';
+import { turnXZ, walkBoxes } from './plan';
 
 export const PLOT = { x: 333, z: 288, t: 1 as Turn, w: 32, d: 28 } as const;
 /** The plot on the city's ground: w runs along the street (z), d away from it (x). */
@@ -18,15 +18,15 @@ export const toWorld = (x: number, z: number): [number, number] => { const [a, b
 export const toPlot = (x: number, z: number): [number, number] => turnXZ(x - PLOT.x, z - PLOT.z, -PLOT.t);
 export const buildProtected = (x: number, z: number, m = 0): boolean => x >= PLOT_RECT.minX - m && x <= PLOT_RECT.maxX + m && z >= PLOT_RECT.minZ - m && z <= PLOT_RECT.maxZ + m;
 
-/** What of the home stands in the street's world. Every id starts `home.`: a player's own. */
+/** What of the home stands in the street's world: its fences and yard, and its real walls with the doorway open (you walk in: walkIn.ts). Every id starts `home.`: a player's own. */
 export function homePieces(d: BuildDoc): BlockPiece[] {
-  return yardBoxes(d).map((b) => { const [ax, az] = toWorld(b.minX, b.minZ), [cx, cz] = toWorld(b.maxX, b.maxZ); return block(`home.${b.id}`, Math.min(ax, cx), Math.max(ax, cx), Math.min(az, cz), Math.max(az, cz), b.y1, b.y0); });
+  return walkBoxes(d).map((b) => { const [ax, az] = toWorld(b.minX, b.minZ), [cx, cz] = toWorld(b.maxX, b.maxZ); return block(`home.${b.id}`, Math.min(ax, cx), Math.max(ax, cx), Math.min(az, cz), Math.max(az, cz), b.y1 - b.y0 < 0.45 ? b.y1 : Math.max(1.2, b.y1), b.y0); });
 }
 /** The front door on the ground: its ring, where you stand when you come out, and the point you face. */
-export function homeDoorSpot(d: BuildDoc): { ring: [number, number]; back: [number, number]; face: [number, number] } {
+export function homeDoorSpot(d: BuildDoc): { ring: [number, number]; back: [number, number]; face: [number, number]; step: [number, number] } {
   const door = frontDoor(d);
-  if (!door) return { ring: toWorld(0, PLOT.d / 2 + 2), back: toWorld(0, PLOT.d / 2 + 4), face: toWorld(0, 0) };
-  return { ring: toWorld(...edgePoint(d, door.c, door.t, 1.7)), back: toWorld(...edgePoint(d, door.c, door.t, 3.9)), face: toWorld(...edgePoint(d, door.c, door.t, -1)) };
+  if (!door) return { step: toWorld(0, PLOT.d / 2), ring: toWorld(0, PLOT.d / 2 + 2), back: toWorld(0, PLOT.d / 2 + 4), face: toWorld(0, 0) };
+  return { step: toWorld(...edgePoint(d, door.c, door.t, 0)), ring: toWorld(...edgePoint(d, door.c, door.t, 1.7)), back: toWorld(...edgePoint(d, door.c, door.t, 3.9)), face: toWorld(...edgePoint(d, door.c, door.t, -1)) };
 }
 
 export interface HomeWorldHook { set(pieces: readonly BlockPiece[] | null): void }

@@ -1,39 +1,42 @@
 /**
- * HOMES AND BUILDINGS: the street of templates, living in the city (lane/homes-cities; `homes.city`). Every building's outside is merged
- * into one set of meshes (three draws for the whole street); the inside of the one you enter is built when you go in, by the same code
- * as your home's. People: the city's own crowd (its baked bodies), a keeper and a few regulars, each here at their own hours; the city's
- * phone cap for people holds (their number is handed to it). Nothing here is loaded, drawn or asked for with the switch at 0.
+ * HOMES AND BUILDINGS: the street of templates, living in the city (lane/homes-cities; `homes.city`). Every block's outside is one set of
+ * meshes (three draws). The building you walk up to is taken over by walkIn.ts: its room stands inside its own walls, its door opens as you
+ * come, and you walk in and out without a card, a cut or another scene. People: the city's own crowd (its baked bodies), a keeper and a few
+ * regulars, each here at their own hours; the city's phone cap for people holds (their number is handed to it). Nothing here is loaded,
+ * drawn or asked for with the switch at 0.
  */
-import { InstancedMesh, Mesh, type Scene, type TransformNode } from '@babylonjs/core';
+import { StandardMaterial, Color3, type Scene, type TransformNode } from '@babylonjs/core';
 import type { Spot } from '@/lib/adventure/venice/layout';
-import type { RoomDoor } from '@/lib/adventure/city/interior/cityRooms';
+import type { HubWorld } from '@/lib/adventure/venice/hubWorld';
+import type { WorldSource } from '@/lib/babylon/adventure/host/hostWorld';
+import { segmentHitsBlock, type BlockPiece } from '@/lib/babylon/adventure/world/pieces';
 import { dayPartOf, type DayPart } from '@/lib/adventure/city/cityLifePeople';
 import { WALKUP_DWELL, WALKUP_HOLD } from '@/lib/adventure/venice/hubSolids';
-import { CITY_RING_R } from '@/lib/adventure/city/cityLayout';
 import { mountCrowd, type CrowdHandle } from '@/lib/babylon/visual/crowd/crowdStands';
 import type { Seat } from '@/lib/babylon/visual/crowd/crowdLayout';
-import { edgePoint, frontDoor, type BuildDoc } from './doc';
+import { edgePoint, floorCells, frontDoor, type BuildDoc } from './doc';
 import { turnXZ } from './plan';
 import { Layer, buildHome, type HomeGeometry } from './build';
-import { STREET_BLOCKS } from './streetSites';
-import { STREET, type StreetBuilding } from './cityStreet';
+import { STREET_BLOCKS, STREET_SITES } from './streetSites';
+import { STREET, streetBoxes, type StreetBuilding } from './cityStreet';
 import type { Folk } from './cityTemplates';
-import { houseMid, roomEntry, roomPieces, toBay } from './room';
-import { homeSkin, homeView, layersView, loadHomeKit, type HomeSkin, type HomeView, type LayersView } from './view';
+import { WALK, camShare, indoorsAt, mountWalkIn, walkPieces, type WalkIn } from './walkIn';
+import { homeSkin, layersView, loadHomeKit, type HomeSkin, type LayersView } from './view';
 import type { Kit } from './kitFile';
 
 /** Drawn within these many metres (phone, desktop), let go past the second; the people outside nearer still. [TUNE] */
 export const STREET_SHOW_M = { phone: [115, 135], desktop: [230, 260] } as const;
 export const STREET_LOAD_M = 300, STREET_FOLK_M = { phone: 45, desktop: 90 } as const, STREET_PHONE_FOLK = 3;
-const RING_R = 1.3, RING_SHOW_M = 20;
+/** The people of a room come out once you are this near its door (you see them through it). [TUNE] */
+export const STREET_ROOM_FOLK_M = 8;
 /** How far you are from the nearest block of the street (m): the kit is asked for, and its people come out, by this. */
 export const streetFar = (x: number, z: number): number => Math.min(...STREET_BLOCKS.map((b) => Math.hypot(x - b.mid[0], z - b.mid[1])));
 
 /** A document's point in the city. */
 export const onStreet = (b: Pick<StreetBuilding, 'x' | 'z' | 't'>, x: number, z: number): [number, number] => { const [a, c] = turnXZ(x, z, b.t); return [b.x + a, b.z + c]; };
-export function streetDoor(b: StreetBuilding, d: BuildDoc = b.make()): { ring: [number, number]; back: [number, number]; face: [number, number] } {
+export function streetDoor(b: StreetBuilding, d: BuildDoc = b.make()): { ring: [number, number]; back: [number, number]; face: [number, number]; step: [number, number] } {
   const f = frontDoor(d)!;
-  return { ring: onStreet(b, ...edgePoint(d, f.c, f.t, 1.5)), back: onStreet(b, ...edgePoint(d, f.c, f.t, 3.6)), face: onStreet(b, ...edgePoint(d, f.c, f.t, -1)) };
+  return { step: onStreet(b, ...edgePoint(d, f.c, f.t, 0)), ring: onStreet(b, ...edgePoint(d, f.c, f.t, 1.5)), back: onStreet(b, ...edgePoint(d, f.c, f.t, 3.6)), face: onStreet(b, ...edgePoint(d, f.c, f.t, -1)) };
 }
 /** Who is here now: the seats the crowd draws (pure). `phone`: one body, and never more than three. */
 export function folkSeats(list: ReadonlyArray<{ f: Folk; at: readonly [number, number]; turn: number }>, part: DayPart, phone: boolean, stand: string): Seat[] {
@@ -41,119 +44,153 @@ export function folkSeats(list: ReadonlyArray<{ f: Folk; at: readonly [number, n
   return (phone ? here.slice(0, STREET_PHONE_FOLK) : here).map((q, i) => ({ stand, pos: [q.at[0], q.f.sit ? 0.02 : 0, q.at[1]], yaw: q.f.yaw + (q.turn * Math.PI) / 2, posture: q.f.sit ? 'seated' : 'standing', row: 0, along: i / Math.max(1, here.length), body: phone ? 0 : (i * 2 + q.at[0]) & 3, phase: ((i * 37 + 11) * 0.618) % 1, dist: 0 }));
 }
 
+/** The street's real walls and things in the city's walkable world: one list a building, looked at only near it. */
+export function withStreetWorld<W extends HubWorld>(world: W): W {
+  const src = world.source, all = STREET.map((b) => { const p = walkPieces(b.make(), b, b.spot); return { p, minX: Math.min(...p.map((q) => q.minX)), maxX: Math.max(...p.map((q) => q.maxX)), minZ: Math.min(...p.map((q) => q.minZ)), maxZ: Math.max(...p.map((q) => q.maxZ)) }; });
+  const source: WorldSource = {
+    groundY: (x, z) => { let y = src.groundY(x, z); for (const b of all) if (x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ) for (const p of b.p) if (x >= p.minX && x <= p.maxX && z >= p.minZ && z <= p.maxZ && (y === null || p.top > y)) y = p.top; return y; },
+    clear: (a, c) => {
+      if (!src.clear(a, c)) return false;
+      const x0 = Math.min(a.x, c.x), x1 = Math.max(a.x, c.x), z0 = Math.min(a.z, c.z), z1 = Math.max(a.z, c.z);
+      for (const b of all) if (x1 >= b.minX && x0 <= b.maxX && z1 >= b.minZ && z0 <= b.maxZ) for (const p of b.p as BlockPiece[]) if (segmentHitsBlock(a, c, p)) return false;
+      return true;
+    },
+    rails: src.rails, walls: src.walls, bounds: src.bounds,
+  };
+  return { ...world, source };
+}
+
 export interface CityStreet {
-  doors: RoomDoor[];
+  /** The building you are in (its door's spot id), or null. */
+  indoors(): string | null;
+  /** Where to save you while you are in one: outside its door. */
+  savePos(): { x: number; z: number; yaw: number } | null;
   frame(dt: number, x: number, z: number): void;
   spots(): Spot[];
   spot(x: number, z: number, dt: number): Spot | null;
   setOn(on: boolean): void;
-  /** People drawn outside now (the city's phone cap counts them). */
+  /** People drawn now (the city's phone cap counts them). */
   people(): number;
-  stats(): { ready: boolean; drawn: boolean; tris: number; people: number };
+  stats(): { ready: boolean; drawn: boolean; tris: number; people: number; near: string | null; indoors: string | null };
   dispose(): void;
 }
+type Sort = 'solid' | 'glow' | 'shade';
+const SORTS: readonly Sort[] = ['solid', 'glow', 'shade'];
+const empty = (): HomeGeometry => ({ solid: new Layer(), glow: new Layer(), shade: new Layer() });
 
-export function mountCityStreet(o: { scene: Scene; parent: TransformNode; tier: string; inside(): string | null }): CityStreet {
-  const phone = o.tier === 'mobile', docs = new Map<string, BuildDoc>(STREET.map((b) => [b.spot, b.make()])), doorsAt = new Map(STREET.map((b) => [b.spot, streetDoor(b, docs.get(b.spot))]));
-  let kit: Kit | null = null, out: HomeSkin | null = null, inn: HomeSkin | null = null, room: HomeView | null = null, asked = false, retry = 0, on = true, shown = false, dead = false;
-  const blocks = STREET_BLOCKS.map((b) => ({ b, view: null as LayersView | null, shown: false, list: STREET.filter((q) => b.sites.some((s) => s.spot === q.spot)) }));
-  /** The block whose people are out: the nearer one. */
-  const blockAt = (x: number, z: number): number => { let n = 0, bd = Infinity; blocks.forEach((q, i) => { const d = Math.hypot(x - q.b.mid[0], z - q.b.mid[1]); if (d < bd) { bd = d; n = i; } }); return n; };
-  let crowd: CrowdHandle | null = null, crowdKey = '', crowdN = 0, part: DayPart = 'midday', partIn = 0, last = { x: 0, z: 0 };
-  let ring: InstancedMesh | null = null, near: Spot | null = null, dwell = 0;
+/** People in one place at a time, changed only when who is here changes. */
+function folk(scene: Scene, tier: string): { set(seats: Seat[], key: string): void; n(): number; dispose(): void } {
+  let crowd: CrowdHandle | null = null, was = '', n = 0;
+  return {
+    set(seats, key) {
+      if (key === was) return;
+      crowd?.dispose(); crowd = null; was = key; n = seats.length;
+      if (!n) return;
+      const [cx, , cz] = seats[0].pos;
+      crowd = mountCrowd(scene, { stands: [], focus: [cx, 1, cz + 3], camera: { at: [cx, 0, cz], into: [0, 1], margin: -1e4 }, eye: [cx, 1.7, cz] }, { tier: tier === 'mobile' ? 'desktop' : tier, seed: 23, seats, shareVat: true });
+      void crowd.ready.then(() => {}, () => {});
+    },
+    n: () => n, dispose() { crowd?.dispose(); crowd = null; n = 0; was = ''; },
+  };
+}
+
+export function mountCityStreet(o: { scene: Scene; parent: TransformNode; tier: string; /** in another room of the city: nothing here is asked for */ away(): boolean }): CityStreet {
+  const phone = o.tier === 'mobile', T = phone ? 'phone' : 'desktop';
+  const all = STREET.map((b) => { const d = b.make(); return { b, d, cells: floorCells(d), at: streetDoor(b, d), full: null as HomeGeometry | null, rest: null as HomeGeometry | null }; });
+  type One = (typeof all)[number];
+  const blocks = STREET_BLOCKS.map((b) => ({ b, view: null as LayersView | null, far: null as LayersView | null, shown: false, less: null as One | null, list: all.filter((q) => b.sites.some((s) => s.spot === q.b.spot)) }));
+  type Block = (typeof blocks)[number];
+  let kit: Kit | null = null, out: HomeSkin | null = null, inn: HomeSkin | null = null, asked = false, retry = 0, on = true, dead = false;
+  let one: One | null = null, walk: WalkIn | null = null, inside: One | null = null, part: DayPart = 'midday', partIn = 0, last = { x: 0, z: 0 };
+  let near: Spot | null = null, dwell = 0;
+  const street = folk(o.scene, o.tier), room = folk(o.scene, o.tier);
   const now = (): DayPart => dayPartOf(typeof window !== 'undefined' ? window.location.search : '', new Date());
   part = now();
 
+  // ── far away: each building as its plain box, one draw a block, until its real walls are near enough to see
+  const plain = new StandardMaterial('home_street_far', o.scene); plain.specularColor = Color3.Black(); plain.emissiveColor = new Color3(0.3, 0.3, 0.32);
+  const farOf = (q: Block): LayersView => {
+    const g = empty(), L = g.solid;
+    for (const b of streetBoxes(q.b.sites)) boxInto(L, b.minX, b.maxX, 0, b.h, b.minZ, b.maxZ, Color3.FromHexString(b.wall), Color3.FromHexString(b.roof));
+    const v = layersView(o.scene, { solid: plain, glow: plain, shade: plain, dispose() {} }, phone, `home_street_far_${q.b.id}`); v.root.parent = o.parent; v.draw(g); return v;
+  };
+
   const load = (): void => {
     asked = true;
-    void loadHomeKit(phone, true).then((k) => {
-      if (dead || o.scene.isDisposed) return;
-      kit = k; out = homeSkin(o.scene, phone, false);
-      const master = o.scene.getMeshByName('venice_ring');
-      if (master instanceof Mesh) { ring = master.createInstance('venice_ring_street'); ring.parent = o.parent; ring.isPickable = false; ring.scaling.setAll(RING_R / CITY_RING_R); ring.setEnabled(false); }
-    }).catch((e) => { asked = false; retry = 5; console.warn('[HOMES] the street did not load', e); });
+    void loadHomeKit(phone, true).then((k) => { if (dead || o.scene.isDisposed) return; kit = k; out = homeSkin(o.scene, phone, false); }).catch((e) => { asked = false; retry = 5; console.warn('[HOMES] the street did not load', e); });
   };
-  /** One side of the street as three meshes, made when you first come near it. */
-  const raise = (q: (typeof blocks)[number]): void => {
+  /** One side of the street as three meshes; the building you are at gives up its shell (walkIn draws it). Each building's own part is built once and kept. */
+  const raise = (q: Block): void => {
     if (!kit || !out) return;
-    const all: HomeGeometry = { solid: new Layer(), glow: new Layer(), shade: new Layer() };
-    for (const b of q.list) { const g = buildHome(docs.get(b.spot)!, kit, { mode: 'yard' }); for (const n of ['solid', 'glow', 'shade'] as const) all[n].add(g[n], b.x, b.z, b.t); }
-    q.view = layersView(o.scene, out, phone, `home_street_${q.b.id}`); q.view.root.parent = o.parent; q.view.draw(all);
+    const g = empty();
+    for (const e of q.list) { const own = e === q.less ? (e.rest ??= buildHome(e.d, kit, { mode: 'yard', part: 'rest' })) : (e.full ??= buildHome(e.d, kit, { mode: 'yard' })); for (const n of SORTS) g[n].add(own[n], e.b.x, e.b.z, e.b.t); }
+    if (!q.view) { q.view = layersView(o.scene, out, phone, `home_street_${q.b.id}`); q.view.root.parent = o.parent; }
+    q.view.draw(g);
   };
-
-  const people = (seats: Seat[], key: string): void => {
-    if (key === crowdKey) return;
-    crowd?.dispose(); crowd = null; crowdKey = key; crowdN = seats.length;
-    if (!seats.length) return;
-    const [cx, , cz] = seats[0].pos;
-    crowd = mountCrowd(o.scene, { stands: [], focus: [cx, 1, cz + 3], camera: { at: [cx, 0, cz], into: [0, 1], margin: -1e4 }, eye: [cx, 1.7, cz] }, { tier: phone ? 'desktop' : o.tier, seed: 23, seats, shareVat: true });
-    void crowd.ready.then(() => {}, () => {});
+  const blockAt = (x: number, z: number): Block => blocks.reduce((a, q) => (Math.hypot(x - q.b.mid[0], z - q.b.mid[1]) < Math.hypot(x - a.b.mid[0], z - a.b.mid[1]) ? q : a));
+  const doorM = (e: One, x: number, z: number): number => Math.hypot(e.at.step[0] - x, e.at.step[1] - z);
+  const letGo = (): void => { walk?.dispose(); walk = null; one = null; room.set([], ''); };
+  /** Which door is yours now: the nearest within reach, held until you are well away or clearly nearer another. */
+  const choose = (x: number, z: number): void => {
+    if (inside) return;
+    const best = all.reduce((a, e) => (doorM(e, x, z) < doorM(a, x, z) ? e : a)), d = doorM(best, x, z);
+    if (one && (doorM(one, x, z) > WALK.drop || (best !== one && d < doorM(one, x, z) - 1.5 && d < WALK.ready))) letGo();
+    if (!one && d < WALK.ready && kit && out) {
+      const e = best, q = blocks.find((w) => w.list.includes(e))!;
+      one = e;
+      walk = mountWalkIn({ scene: o.scene, parent: o.parent, kit, phone, out, inn: () => (inn ??= homeSkin(o.scene, phone, true)), stand: e.b, name: 'street', doc: e.d, look: {}, onReady: (v) => { q.less = v ? e : null; if (!dead && q.view) raise(q); } });
+    }
   };
-
-  const doors: RoomDoor[] = STREET.map((b) => {
-    const at = doorsAt.get(b.spot)!, d = docs.get(b.spot)!, mid = houseMid(d);
-    return {
-      id: b.spot, name: b.name, district: 'stormside', back: at.back, face: at.face, spec: { id: b.spot, w: 1, d: 1, palette: { floor: '#000000', wall: '#000000', trim: '#000000', accent: '#000000', lit: '#000000' }, items: [], desk: [0, 0] },
-      own: {
-        enter: () => {
-          if (kit) { inn ??= homeSkin(o.scene, phone, true); room = homeView(o.scene, kit, inn, phone, 'home_shop'); const [x, z] = toBay(mid, 0, 0); room.root.position.set(x, 0, z); room.root.computeWorldMatrix(true); room.draw(d, { mode: 'inside' }); }
-          return { solids: roomPieces(d, mid, 'home.shop'), ...roomEntry(d, mid) };
-        },
-        leave: () => { room?.dispose(); room = null; people([], ''); },
-      },
-    };
-  });
-
-  const inRoom = (): StreetBuilding | undefined => { const id = o.inside(); return id ? STREET.find((b) => b.spot === id) : undefined; };
+  const seatsIn = (e: One): Seat[] => folkSeats(e.b.folk.filter((f) => !f.out).map((f) => ({ f, at: onStreet(e.b, f.at[0], f.at[1]), turn: e.b.t })), part, phone, 'home_shop_folk');
   const mk = (id: string, label: string, at: [number, number], radius: number): Spot => ({ id, label, district: 'stormside', at, radius, modes: [], route: '', kind: 'plaza' });
-  const list = (): Spot[] => {
-    const b = inRoom();
-    if (!b) return STREET.map((q) => mk(q.spot, q.name, doorsAt.get(q.spot)!.ring, RING_R));
-    const d = docs.get(b.spot)!, mid = houseMid(d), f = frontDoor(d)!, k = b.folk.find((q) => q.who === 'keeper')!, front = [Math.sin(k.yaw), Math.cos(k.yaw)];
-    return [mk(`room.${b.spot}.out`, 'The way out', toBay(mid, ...edgePoint(d, f.c, f.t, -1)), 1.1), mk(`${b.spot}.desk`, b.name, toBay(mid, k.at[0] + front[0] * 1.6, k.at[1] + front[1] * 1.6), 1.7)];
-  };
+  /** The keeper of the building you are in: the one place in it with a card. */
+  const desk = (e: One): Spot => { const k = e.b.folk.find((q) => q.who === 'keeper')!, r = 1.6; return mk(`${e.b.spot}.desk`, e.b.name, onStreet(e.b, k.at[0] + Math.sin(k.yaw) * r, k.at[1] + Math.cos(k.yaw) * r), 1.7); };
 
   return {
-    doors,
+    indoors: () => inside?.b.spot ?? null,
+    savePos: () => (inside ? { x: inside.at.back[0], z: inside.at.back[1], yaw: Math.atan2(inside.at.back[0] - inside.at.face[0], inside.at.back[1] - inside.at.face[1]) } : null),
     frame(dt, x, z) {
       last = { x, z };
-      const b = inRoom(), far = streetFar(x, z), [show, hide] = STREET_SHOW_M[phone ? 'phone' : 'desktop'], out1 = on && !b;
+      const live = on && !o.away(), far = streetFar(x, z), [show, hide] = STREET_SHOW_M[T];
       retry -= dt;
-      if (!asked && retry <= 0 && on && (far < STREET_LOAD_M || b)) load();
+      if (!asked && retry <= 0 && live && far < STREET_LOAD_M) load();
       for (const q of blocks) {   // each block by its own distance: a phone draws the far one only from its near end
-        const d = Math.hypot(x - q.b.mid[0], z - q.b.mid[1]), w = out1 && !!kit && d < (q.shown ? hide : show);
+        const d = Math.hypot(x - q.b.mid[0], z - q.b.mid[1]), w = live && !!kit && d < (q.shown ? hide : show);
         if (w && !q.view) raise(q);
         if (w !== q.shown) { q.shown = w; q.view?.root.setEnabled(w); }
+        if (live && !w && !q.far) q.far = farOf(q);
+        q.far?.root.setEnabled(live && !w);
       }
-      const want = shown = blocks.some((q) => q.shown);
       if ((partIn += dt) > 30) { partIn = 0; part = now(); }
-      if (b && kit) {
-        if (!room) { doors.find((q) => q.id === b.spot)!.own!.enter(); }
-        const mid = houseMid(docs.get(b.spot)!);
-        people(folkSeats(b.folk.filter((f) => !f.out).map((f) => ({ f, at: toBay(mid, f.at[0], f.at[1]), turn: 0 })), part, phone, 'home_shop_folk'), `in.${b.spot}.${part}`);
-      } else if (kit && want && far < STREET_FOLK_M[phone ? 'phone' : 'desktop'] + (crowdN ? 15 : 0)) {
-        people(folkSeats(blocks[blockAt(x, z)].list.flatMap((q) => q.folk.filter((f) => f.out).map((f) => ({ f, at: onStreet(q, f.at[0], f.at[1]), turn: q.t }))), part, phone, 'home_street_folk'), `out.${blockAt(x, z)}.${part}`);
-      } else people([], '');
-      if (ring) {   // one ring at a time: the nearest door's
-        let best: [number, number] | null = null, bd = RING_SHOW_M;
-        if (want) for (const d of doorsAt.values()) { const q = Math.hypot(d.ring[0] - x, d.ring[1] - z); if (q < bd) { bd = q; best = d.ring; } }
-        ring.setEnabled(!!best); if (best) ring.position.set(best[0], 0.09, best[1]);
-      }
+      if (!live || !kit) { letGo(); inside = null; street.set([], ''); return; }
+      choose(x, z);
+      const eye = o.scene.activeCamera, k = eye ? camShare([x, z], [eye.position.x, eye.position.z], STREET_SITES.filter((q) => q.spot !== one?.b.spot)) : 1;
+      if (eye && k < 1) { eye.position.x = x + (eye.position.x - x) * k; eye.position.z = z + (eye.position.z - z) * k; }   // after the play camera, so it is out of the house next door before anything is drawn
+      const cam = eye?.position;
+      walk?.frame(dt, x, z, cam?.x ?? x, cam?.z ?? z);
+      inside = one && walk?.ready && indoorsAt(one.d, one.cells, one.b, x, z) ? one : null;
+      if (one && walk?.ready && (inside || doorM(one, x, z) < STREET_ROOM_FOLK_M)) room.set(seatsIn(one), `in.${one.b.spot}.${part}`); else room.set([], '');
+      const q = blockAt(x, z);
+      if (q.shown && far < STREET_FOLK_M[T] + (street.n() ? 15 : 0)) street.set(folkSeats(q.list.flatMap((e) => e.b.folk.filter((f) => f.out).map((f) => ({ f, at: onStreet(e.b, f.at[0], f.at[1]), turn: e.b.t }))), part, phone, 'home_street_folk'), `out.${q.b.id}.${part}`);
+      else street.set([], '');
     },
-    spots: list,
+    spots: () => [...STREET.map((q, i) => mk(q.spot, q.name, all[i].at.ring, 1.3)), ...all.map(desk)],
     spot(x, z, dt) {
-      if (!inRoom() && streetFar(x, z) > 60) { near = null; dwell = 0; return null; }
-      const all = list(), within = (s: Spot, g: number) => Math.hypot(x - s.at[0], z - s.at[1]) <= s.radius + g;
-      if (near) { const s = all.find((q) => q.id === near!.id); if (s && within(s, WALKUP_HOLD * 0.5)) return near; near = null; }
-      const s = all.find((q) => within(q, 0));
-      if (!s) { dwell = 0; return null; }
-      dwell += dt;
-      if (dwell >= WALKUP_DWELL) { near = s; dwell = 0; }
+      const s = inside ? desk(inside) : null, d = s ? Math.hypot(x - s.at[0], z - s.at[1]) - s.radius : Infinity;
+      if (!s || d > (near ? WALKUP_HOLD * 0.5 : 0)) { near = null; dwell = 0; return null; }
+      if (!near && (dwell += dt) >= WALKUP_DWELL) { near = s; dwell = 0; }
       return near;
     },
-    setOn(v) { on = v; if (!v) this.frame(0, last.x, last.z); },
-    people: () => (inRoom() ? 0 : crowdN),
-    stats: () => ({ ready: !!kit, drawn: shown, tris: blocks.reduce((n, q) => n + (q.shown ? q.view?.tris() ?? 0 : 0), 0), people: crowdN }),
-    dispose() { dead = true; crowd?.dispose(); ring?.dispose(); room?.dispose(); for (const q of blocks) q.view?.dispose(); out?.dispose(); inn?.dispose(); },
+    setOn(v) { if (v === on) return; on = v; if (!v) this.frame(0, last.x, last.z); },
+    people: () => street.n() + room.n(),
+    stats: () => ({ ready: !!kit, drawn: blocks.some((q) => q.shown), tris: blocks.reduce((n, q) => n + (q.shown ? q.view?.tris() ?? 0 : 0), 0) + (walk?.tris() ?? 0), people: street.n() + room.n(), near: one?.b.spot ?? null, indoors: inside?.b.spot ?? null }),
+    dispose() { dead = true; letGo(); street.dispose(); room.dispose(); for (const q of blocks) { q.view?.dispose(); q.far?.dispose(); } plain.dispose(); out?.dispose(); inn?.dispose(); },
   };
+}
+/** A plain box: four sides in one colour, a top in another (the look of a building from far away). */
+function boxInto(L: Layer, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: Color3, top: Color3): void {
+  const q = (p: Array<[number, number, number]>, n: [number, number, number], k: Color3): void => { const b = L.pos.length / 3; for (const v of p) { L.pos.push(...v); L.nrm.push(...n); L.uv.push(0, 0); L.col.push(k.r, k.g, k.b, 1); } L.idx.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  q([[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], [0, 1, 0], top);
+  q([[x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]], [0, 0, -1], c); q([[x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [x0, y0, z1]], [0, 0, 1], c);
+  q([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], [1, 0, 0], c); q([[x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [x0, y0, z0]], [-1, 0, 0], c);
 }

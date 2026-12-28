@@ -33,6 +33,8 @@ export interface HomeUiState {
   kept: boolean;
   name: string;
   trophies: readonly Trophy[];
+  /** Where at home you are (null: neither inside nor in your yard): the page offers the build tool there. */
+  at: Place | null;
   /** What the thing you stand at does (null: you stand at none). */
   useAt: ThingUse | null;
   /** The thing you stand at, when it answers on the spot (live.ts): its name and its button's words. */
@@ -40,7 +42,7 @@ export interface HomeUiState {
   /** The yard's shoot-around: makes and shots this visit, and how the last one went (null: none yet, or in the air). */
   shots: { made: number; taken: number; row: number; last: ShotEnd | null; flying: boolean };
 }
-const FIRST: HomeUiState = { ready: false, building: null, held: null, chosen: null, brush: null, ok: true, why: null, said: null, used: 0, canUndo: false, canRedo: false, spare: false, kept: true, name: '', trophies: [], useAt: null, live: null, shots: { made: 0, taken: 0, row: 0, last: null, flying: false } };
+const FIRST: HomeUiState = { ready: false, building: null, held: null, chosen: null, brush: null, ok: true, why: null, said: null, used: 0, canUndo: false, canRedo: false, spare: false, kept: true, name: '', trophies: [], useAt: null, at: null, live: null, shots: { made: 0, taken: 0, row: 0, last: null, flying: false } };
 
 class HomeUi {
   private state = FIRST;

@@ -137,5 +137,7 @@ export const THINGS = t({
 });
 export type ThingKind = keyof typeof THINGS;
 export const THING_KINDS = Object.keys(THINGS) as ThingKind[];
+/** A door part's own leaf: a kit piece by itself, so it can swing (walkIn.ts). */
+export const DOOR_LEAF: Readonly<Partial<Record<PartKind, 'door_leaf' | 'shop_leaf'>>> = { wall_door: 'door_leaf', shop_door: 'shop_leaf' };
 /** Kit pieces that are neither placed parts nor things: drawn by build.ts itself. */
-export const KIT_EXTRAS = ['post', 'trophy_ribbon', 'trophy_star', 'trophy_empty'] as const;
+export const KIT_EXTRAS = ['post', 'door_leaf', 'shop_leaf', 'trophy_ribbon', 'trophy_star', 'trophy_empty'] as const;

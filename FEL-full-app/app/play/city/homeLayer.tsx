@@ -1,19 +1,19 @@
 'use client';
 
 // /play/city — lane/homes-cities (homes.on, homes.build; both ship 0 = none of this is drawn): your home's cards and its build tool.
-//   HomeCardBody   the walk-up card at your door ("Go inside", "Change your yard"), at the way out, and at each thing that does
+//   HomeCardBody   the walk-up card at each thing that does
 //                  something (its real pages, one tap each; a page in a closed room is an "Opens soon" line, the city's one rule).
 //   HomeBuildLayer the build tool for one thumb: the picture is the handle (drag to look or to move what you hold, tap to choose), the
 //                  shelf is under it, and one big button sets down. A keyboard has the same acts; a pad is read by the mode itself.
 // The tool's rules are lib/homes/tool.ts; this file only draws them and hands on what the fingers did (lib/homes/ui.ts).
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
-import { Check, DoorClosed, DoorOpen, Hammer, Hand, Play, Redo2, RotateCw, Rotate3d, Trash2, Undo2, X } from 'lucide-react';
+import { Check, Hammer, Hand, Play, Redo2, RotateCw, Rotate3d, Trash2, Undo2, X } from 'lucide-react';
 import { PARTS, SHELVES, THINGS, THING_KINDS, type PartKind, type Shelf, type ThingDef, type ThingKind } from '@/lib/homes/catalog';
 import { FINISHES, FLOORS, PAINTS, ROOFS } from '@/lib/homes/lists';
 import { HOME_TEMPLATES } from '@/lib/homes/templates';
 import { shelfPicture } from '@/lib/homes/shelfOrder';
-import { USES, usedItemOf, HOME_ID } from '@/lib/homes/uses';
+import { USES, usedItemOf } from '@/lib/homes/uses';
 import { homeUi, type HomeAsk } from '@/lib/homes/ui';
 import { homesBuildOn, homesOn } from '@/lib/homes/knobs';
 import { rideUi } from '@/lib/adventure/city/cityVehicles';
@@ -27,7 +27,7 @@ const useHomeUi = () => useSyncExternalStore(homeUi.subscribe, homeUi.getSnapsho
 const ask = (a: HomeAsk): void => homeUi.ask(a);
 
 /** The two switches, read on the client after mount; and the signed-in player's own mastery, asked for once, for the trophy wall. */
-export function useHomes(signedIn: boolean): { on: boolean; build: boolean; building: boolean } {
+export function useHomes(signedIn: boolean): { on: boolean; build: boolean; building: boolean; indoors: boolean } {
   const [s, setS] = useState({ on: false, build: false });
   useEffect(() => { setS({ on: homesOn(), build: homesBuildOn() }); }, []);
   useEffect(() => {
@@ -40,32 +40,25 @@ export function useHomes(signedIn: boolean): { on: boolean; build: boolean; buil
   }, [s.on, signedIn]);
   const ui = useHomeUi(), building = s.on && !!ui.building;
   useHomeAccount(s.on && signedIn, building);
-  return { ...s, building };
+  return { ...s, building, indoors: ui.at === 'in' };
 }
 
-/** Is this walk-up one of the home's? */
-export const isHomeSpot = (id: string | null | undefined): boolean => id === HOME_ID || id === `room.${HOME_ID}.out` || !!usedItemOf(id);
+/** Is this walk-up one of the home's? (Your door has none: it opens as you come, and you walk in.) */
+export const isHomeSpot = (id: string | null | undefined): boolean => !!usedItemOf(id);
+
+/** At home, beside the map button: change your room, or your house and yard. And on a device that has no home of yours, the one on your account. */
+export function HomeChip({ build }: { build: boolean }) {
+  const { at, ready } = useHomeUi();
+  if (!at || !build) return null;
+  return <button type="button" data-testid="home-build" aria-label={at === 'in' ? 'Change your room' : 'Change your house and yard'} title={at === 'in' ? 'Change your room' : 'Change your house and yard'} onClick={() => ask({ do: 'open', place: at })} disabled={!ready} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-fel-them px-3 text-black"><Hammer aria-hidden className="h-5 w-5" /></button>;
+}
+export function HomeDoorNote() { const { at } = useHomeUi(); return at === 'yard' ? <HomeAccountCopy door /> : null; }
 
 const GOLD = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-fel-them px-4 text-base font-bold text-black';
 const LINE = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-fel-them/60 px-4 text-base font-bold text-white';
 
-export function HomeCardBody({ spotId, inside, build, signedIn, onOpen, onEnter, onExit }: {
-  spotId: string; inside: boolean; build: boolean; signedIn: boolean; onOpen: (href: string, game: boolean) => void; onEnter: () => void; onExit: () => void;
-}) {
+export function HomeCardBody({ inside, build, signedIn, onOpen }: { inside: boolean; build: boolean; signedIn: boolean; onOpen: (href: string, game: boolean) => void }) {
   const ui = useHomeUi();
-  if (spotId === HOME_ID) return (
-    <>
-      <button type="button" data-testid="home-enter" onClick={onEnter} disabled={!ui.ready} className={GOLD}><DoorOpen aria-hidden className="h-4 w-4" /> Go inside</button>
-      {build && <button type="button" data-testid="home-build" onClick={() => ask({ do: 'open', place: 'yard' })} disabled={!ui.ready} className={LINE}><Hammer aria-hidden className="h-4 w-4" /> Change your house and yard</button>}
-      <HomeAccountCopy door />
-    </>
-  );
-  if (spotId === `room.${HOME_ID}.out`) return (
-    <>
-      <button type="button" data-testid="home-exit" onClick={onExit} className={GOLD}><DoorClosed aria-hidden className="h-4 w-4" /> Step outside</button>
-      {build && <button type="button" data-testid="home-build" onClick={() => ask({ do: 'open', place: 'in' })} className={LINE}><Hammer aria-hidden className="h-4 w-4" /> Change your room</button>}
-    </>
-  );
   const kind = Object.keys(USES).find((u) => u === ui.useAt) as keyof typeof USES | undefined;
   if (!kind) return null;
   const use = USES[kind], { open, soon } = cityOpensSplit(use.opens), won = ui.trophies.filter((t) => t.piece !== 'trophy_empty'), next = ui.trophies.filter((t) => t.piece === 'trophy_empty' && t.words);
@@ -83,7 +76,7 @@ export function HomeCardBody({ spotId, inside, build, signedIn, onOpen, onEnter,
       <Shoot />
       <div className="grid grid-cols-3 gap-2">
         {open.map((o) => <button key={o.href} type="button" data-testid={o.href === open[0].href ? 'home-open' : 'home-open-1'} onClick={() => onOpen(o.href, true)} className="min-h-[44px] rounded-xl border border-fel-them/60 px-2 text-sm font-bold leading-tight text-white">{signedIn ? o.label : `Sign in: ${o.label}`}</button>)}
-        {build && <button type="button" data-testid="home-build" onClick={() => ask({ do: 'open', place: 'yard' })} className="min-h-[44px] rounded-xl border border-fel-them/60 px-2 text-sm font-bold leading-tight text-white">Change your yard</button>}
+        {build && <button type="button" data-testid="home-build-card" onClick={() => ask({ do: 'open', place: 'yard' })} className="min-h-[44px] rounded-xl border border-fel-them/60 px-2 text-sm font-bold leading-tight text-white">Change your yard</button>}
       </div>
     </>
   );
@@ -104,7 +97,7 @@ export function HomeCardBody({ spotId, inside, build, signedIn, onOpen, onEnter,
         </button>
       ))}
       <SoonLines soon={soon} />
-      {build && <button type="button" data-testid="home-build" onClick={() => ask({ do: 'open', place: inside ? 'in' : 'yard' })} className={LINE}><Hammer aria-hidden className="h-4 w-4" /> {inside ? 'Change your room' : 'Change your house and yard'}</button>}
+      {build && <button type="button" data-testid="home-build-card" onClick={() => ask({ do: 'open', place: inside ? 'in' : 'yard' })} className={LINE}><Hammer aria-hidden className="h-4 w-4" /> {inside ? 'Change your room' : 'Change your house and yard'}</button>}
     </>
   );
 }

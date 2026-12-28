@@ -216,6 +216,16 @@ def _(p):
 @piece('wall_door')
 def _(p):
     h = (-0.6, 0.6, 0.0, 2.3); skin(p, [h]); frame(p, *h, w=0.13, sill=False)
+    p.box(-0.95, 0.95, 0, 0.1, T, T + 0.75, col=STONEC, row='stone', b=0.035)          # the step
+    p.box(-0.42, 0.42, 0.1, 0.125, T + 0.12, T + 0.6, slot=DARK, row='fabric', b=0.01, seg=1)   # the mat
+    for s in (-1, 1):                                                                   # two lanterns: Lanternside's own sign
+        x = s * 0.88
+        p.box(x - 0.05, x + 0.05, 1.78, 1.98, T, T + 0.03, col=IRON, b=0.01, seg=1); p.bar((x, 1.94, T + 0.02), (x, 1.98, T + 0.17), 0.012)
+        p.lathe([(0.0, 0.0), (0.05, 0.0), (0.07, 0.05), (0.075, 0.2), (0.06, 0.24)], 8, x=x, y=1.68, z=T + 0.17, col=WARM, glow=1)
+        p.lathe([(0.095, 0.0), (0.07, 0.05), (0.02, 0.09), (0.0, 0.12)], 8, x=x, y=1.91, z=T + 0.17, col=IRON); p.lathe([(0.0, 0), (0.07, 0.0), (0.05, 0.03), (0, 0.03)], 8, x=x, y=1.66, z=T + 0.17, col=IRON)
+
+@piece('door_leaf', floor_shade=False)
+def _(p):   # the door itself, where it hangs when shut: it turns about its left edge (x -0.6)
     p.box(-0.6, 0.6, 0.02, 2.3, -0.035, 0.035, slot=LIGHT, row='wood', b=0.01, grain='up')
     for s in (1, -1):
         z = (0.03, 0.055) if s > 0 else (-0.055, -0.03)
@@ -224,13 +234,6 @@ def _(p):
         p.quad([(-0.42, 1.2, z[1 if s > 0 else 0] - 0.01 * s), (0.42, 1.2, z[1 if s > 0 else 0] - 0.01 * s), (0.42, 2.08, z[1 if s > 0 else 0] - 0.01 * s), (-0.42, 2.08, z[1 if s > 0 else 0] - 0.01 * s)][::1 if s > 0 else -1], col=GLASS, glow=2 if s > 0 else 3)
         for x in (-0.43, 0.43, 0.0): p.box(x - 0.022, x + 0.022, 1.16, 2.12, *z, slot=TRIM, b=0.008, seg=1)
         p.lathe([(0.0, 0), (0.035, 0.0), (0.035, 0.03), (0.055, 0.05), (0.05, 0.09), (0.0, 0.1)], 12, x=0.5, y=1.02, z=0.035 * s, col=GOLD, rot=('x', 90 if s > 0 else -90))
-    p.box(-0.95, 0.95, 0, 0.1, T, T + 0.75, col=STONEC, row='stone', b=0.035)          # the step
-    p.box(-0.42, 0.42, 0.1, 0.125, T + 0.12, T + 0.6, slot=DARK, row='fabric', b=0.01, seg=1)   # the mat
-    for s in (-1, 1):                                                                   # two lanterns: Lanternside's own sign
-        x = s * 0.88
-        p.box(x - 0.05, x + 0.05, 1.78, 1.98, T, T + 0.03, col=IRON, b=0.01, seg=1); p.bar((x, 1.94, T + 0.02), (x, 1.98, T + 0.17), 0.012)
-        p.lathe([(0.0, 0.0), (0.05, 0.0), (0.07, 0.05), (0.075, 0.2), (0.06, 0.24)], 8, x=x, y=1.68, z=T + 0.17, col=WARM, glow=1)
-        p.lathe([(0.095, 0.0), (0.07, 0.05), (0.02, 0.09), (0.0, 0.12)], 8, x=x, y=1.91, z=T + 0.17, col=IRON); p.lathe([(0.0, 0), (0.07, 0.0), (0.05, 0.03), (0, 0.03)], 8, x=x, y=1.66, z=T + 0.17, col=IRON)
 
 @piece('wall_arch')
 def _(p):
@@ -567,12 +570,15 @@ def _(p):   # a big pane over a low painted panel
 @piece('shop_door')
 def _(p):
     h = (-0.62, 0.62, 0.0, 2.4); skin(p, [h]); frame(p, *h, w=0.1, sill=False)
+    p.box(-0.9, 0.9, 0, 0.07, T, T + 0.55, col=STONEC, row='stone', b=0.025); p.box(-1, 1, 2.62, 2.98, T, T + 0.1, slot=LIGHT, row='wood', b=0.025); p.box(-1, 1, 2.96, 3.04, T, T + 0.18, slot=TRIM, row='wood', b=0.025)
+
+@piece('shop_leaf', floor_shade=False)
+def _(p):   # its glass door, where it hangs when shut
     for x0, x1 in ((-0.6, -0.5), (0.5, 0.6)): p.box(x0, x1, 0.02, 2.4, -0.035, 0.035, slot=LIGHT, row='wood', b=0.012, grain='up')
     p.box(-0.5, 0.5, 0.02, 0.42, -0.035, 0.035, slot=LIGHT, row='wood', b=0.012); p.box(-0.5, 0.5, 2.26, 2.4, -0.035, 0.035, slot=LIGHT, row='wood', b=0.012)
     p.quad([(-0.5, 0.42, 0.0), (0.5, 0.42, 0.0), (0.5, 2.26, 0.0), (-0.5, 2.26, 0.0)], col=GLASS, glow=2); p.quad([(0.5, 0.42, -0.005), (-0.5, 0.42, -0.005), (-0.5, 2.26, -0.005), (0.5, 2.26, -0.005)], col=GLASS, glow=3)
     for s in (0.06, -0.06): p.bar((0.42, 0.9, s), (0.42, 1.35, s), 0.018, col=GOLD)
     p.box(-0.18, 0.18, 1.5, 1.68, 0.01, 0.022, col=CREAM, b=0.01); p.box(-0.13, 0.13, 1.56, 1.62, 0.02, 0.026, col='#4F9A5C', b=0)      # the open card: a green bar, no word
-    p.box(-0.9, 0.9, 0, 0.07, T, T + 0.55, col=STONEC, row='stone', b=0.025); p.box(-1, 1, 2.62, 2.98, T, T + 0.1, slot=LIGHT, row='wood', b=0.025); p.box(-1, 1, 2.96, 3.04, T, T + 0.18, slot=TRIM, row='wood', b=0.025)
 
 def blade(p, art):
     """A round sign on an iron arm, both faces painted with a picture: read from down the street, in any language."""

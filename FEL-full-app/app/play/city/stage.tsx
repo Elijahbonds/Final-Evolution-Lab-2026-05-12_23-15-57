@@ -88,9 +88,10 @@ import { PeopleLine } from './peopleLine';   // quality pass 13 (city.peopleGree
 import { EventPrompt, HypePoster } from './eventPrompt';   // quality pass 15 (city.worldEvents, rep.hype; both ship 0: draw nothing)
 import { litPortals } from '@/lib/adventure/city/cityLifeLinks';
 // lane/homes-cities (homes.on, homes.build; ship 0): your home's cards and its build tool
-import { HomeBuildLayer, HomeCardBody, isHomeSpot, useHomes } from './homeLayer';
+import { HomeBuildLayer, HomeCardBody, HomeChip, HomeDoorNote, isHomeSpot, useHomes } from './homeLayer';
 import { StreetCardBody, streetSpot } from './streetCard';   // homes.city
 import { HOME_ID } from '@/lib/homes/uses';
+import { streetBuilding } from '@/lib/homes/cityStreet';
 import { homeUi } from '@/lib/homes/ui';
 
 const MODE_KEY = 'city';
@@ -295,8 +296,9 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
   const openSvc = (o: { href: string; at?: string } | undefined = svcOpens[0]) => { if (o?.at) cityUi.travel(o.at); else openService(o?.href); };
   // lane/homes-cities: a home thing's page opens directly (its own gate decides); the way back is your own door
   const openFrom = (from: string, href: string, game: boolean) => { if (!cityPageOpen(href)) return; writeCityReturn(from, href, Date.now()); markBack(from); router.push(game ? cityNavigationHref(`${href}?from=city&spot=${from}`, signedIn) : href); };
+  const openStreet = () => { const b = streetBuilding(street), o = b ? cityOpensSplit(b.opens).open[0] : undefined; if (street && o) openFrom(street, o.href, !!o.game); };
   const openHome = (href: string, game: boolean) => openFrom(HOME_ID, href, game);
-  const primary = () => (street ? (spot?.id === street ? fade.enter(street) : inRoom?.kind === 'exit' ? fade.exit() : undefined) : atHome ? (spot?.id === HOME_ID ? fade.enter(HOME_ID) : inRoom?.kind === 'exit' ? fade.exit() : homeUi.getSnapshot().useAt === 'hoop' ? homeUi.ask({ do: 'shoot' }) : undefined) : inRoom?.kind === 'exit' ? fade.exit() : art ? openArts() : sport ? openSports() : edge ? openEdges() : life ? undefined : errand ? openErrand() : rack ? undefined : boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openSvc() : play());
+  const primary = () => (street ? openStreet() : atHome ? (homeUi.getSnapshot().live ? homeUi.ask({ do: 'use' }) : homeUi.getSnapshot().useAt === 'hoop' ? homeUi.ask({ do: 'shoot' }) : undefined) : inRoom?.kind === 'exit' ? fade.exit() : art ? openArts() : sport ? openSports() : edge ? openEdges() : life ? undefined : errand ? openErrand() : rack ? undefined : boat ? takeBoat() : lamplit ? enterLamplit() : stonerise ? enterStonerise() : stone ? setMapOpen(true) : arch ? openMenu() : svc ? openSvc() : play());
   useCardKeys(cardUp ? busRef.current : null, cardUp, primary, canPartyStart ? playParty : null);
 
   const btn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#facc15] px-4 text-base font-bold text-black';
@@ -310,18 +312,20 @@ export function CityStage({ signedIn, flags = SERVICE_FLAGS_OFF }: { signedIn: b
           <ClockChip on={two.clock} stormside={!!c2.doors.stormside} />{/* lane/city-c9 */}
           <RideChip on={two.vehicles} />{/* lane/city-c9 */}
           {district && <p data-testid="city-place" aria-live="polite" className="hidden rounded-full bg-fel-backdrop-60 px-3 py-2 text-base font-bold sm:block">{district.name}</p>}
+          <HomeChip build={homes.build} />{/* lane/homes-cities */}
           <button type="button" data-testid="city-map-open" onClick={() => setMapOpen(true)} aria-label="Open the city map"
             className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-full bg-fel-backdrop-60 px-3 text-base font-bold">
             <MapIcon aria-hidden className="h-5 w-5" /> Map{!touch && <span className="ml-1 rounded border border-fel-wire-30 px-1 text-xs" aria-hidden>M</span>}
           </button>
         </div>
       )}
+      {!cardUp && phase === 'playing' && !homes.building && !mapOpen && <div className="absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm"><HomeDoorNote /></div>}{/* lane/homes-cities */}
       {cardUp && spot && (
         <div data-testid="city-walkup" className={`absolute inset-x-4 top-[4.25rem] z-10 mx-auto max-w-sm ${sideways} rounded-2xl border border-fel-wire-15 bg-fel-backdrop-75 p-3 backdrop-blur`}>
           <p className="text-base font-bold">{spot.label.replace('[PLACEHOLDER] ', '').replace(' [PLACEHOLDER]', '')}</p>
           <div className="mt-2 flex flex-col gap-2">
-            {atHome && spot && <HomeCardBody spotId={spot.id} inside={fade.inside === HOME_ID} build={homes.build} signedIn={signedIn} onOpen={openHome} onEnter={() => fade.enter(HOME_ID)} onExit={fade.exit} />}{/* lane/homes-cities */}
-            {street && spot && <StreetCardBody spotId={spot.id} signedIn={signedIn} onOpen={openFrom} onEnter={(id) => fade.enter(id)} onExit={fade.exit} />}{/* lane/homes-cities */}
+            {atHome && spot && <HomeCardBody inside={homes.indoors} build={homes.build} signedIn={signedIn} onOpen={openHome} />}{/* lane/homes-cities */}
+            {street && spot && <StreetCardBody spotId={spot.id} signedIn={signedIn} onOpen={openFrom} />}{/* lane/homes-cities */}
             {boat && <button type="button" data-testid="city-boat" onClick={takeBoat} className={btn}><Sailboat aria-hidden className="h-4 w-4" /> Take the boat to the coast</button>}
             {lamplit && <button type="button" data-testid="city-lamplit" onClick={enterLamplit} className={btn}><BookOpen aria-hidden className="h-4 w-4" /> {STORY_PLAY_LABEL}</button>}
             {stonerise && <button type="button" data-testid="city-stonerise" onClick={enterStonerise} className={btn}><BookOpen aria-hidden className="h-4 w-4" /> {STORY_PLAY_LABEL}</button>}

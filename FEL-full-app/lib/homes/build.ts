@@ -9,8 +9,8 @@
  *            low so they never hide you, the storey's things, and light from its lamps and windows baked into the paint.
  * Pure: plain arrays, no Babylon. Winding is Babylon's (left-handed), as cityView's.
  */
-import { CELL, LEVEL_H, TURN_DX, TURN_DZ, WALL_H, cellKey, cellX, cellZ, edgeKey, edgePoint, floorCells, insideAt, levelOf, type BuildDoc, type BuildRoof, type Level } from './doc';
-import { PARTS, THINGS, isDoor } from './catalog';
+import { CELL, LEVEL_H, TURN_DX, TURN_DZ, WALL_H, cellKey, cellX, cellZ, edgeKey, edgePoint, floorCells, frontDoor, insideAt, levelOf, type BuildDoc, type BuildRoof, type Level } from './doc';
+import { DOOR_LEAF, PARTS, THINGS, isDoor } from './catalog';
 import { FINISHES, FLOORS, PAINTS, ROOFS, toneRgb } from './lists';
 import { SHEET_M, SHEET_ROWS, SLOT, sheetV, type Kit } from './kitFile';
 import { itemBox, turnXZ } from './plan';
@@ -38,10 +38,14 @@ export class Layer {
   }
 }
 export interface HomeGeometry { solid: Layer; glow: Layer; shade: Layer }
-export interface BuildLook { mode: 'yard' | 'inside'; level?: Level; trophies?: readonly Trophy[]; /** 0 day .. 1 night: the windows' light. */ night?: number; /** Left out (it is being moved). */ skip?: ReadonlySet<string>; /** Things you used this visit (live.ts): a lamp put out, a stove lit, a fridge opened. */ live?: ReadonlySet<string> }
+export interface BuildLook { mode: 'yard' | 'inside'; level?: Level; trophies?: readonly Trophy[]; /** 0 day .. 1 night: the windows' light. */ night?: number; /** Left out (it is being moved). */ skip?: ReadonlySet<string>; /** Which part of the house and its ground (absent: all of it): the house's own shell, or everything but it. A yard look only. */ part?: 'shell' | 'rest';
+  /** Doors whose leaf is left out (it swings by itself: walkIn.ts). */ open?: ReadonlySet<string>;
+  /** An inside look that stands in its real place: its windows are clear and no lawn is laid (the city is there). */ inPlace?: boolean;
+  /** An inside look: only the wall the door is in (true), or all but it (false): walkIn.ts lets it go when the camera is behind you. */ doorWall?: boolean;
+  /** Things you used this visit (live.ts): a lamp put out, a stove lit, a fridge opened. */ live?: ReadonlySet<string> }
 
 const CUT = 1.15;   // how high a wall you built inside is drawn (m)
-interface Put { x: number; y: number; z: number; t: number; paint?: number; trim: number; row?: number; hex?: string; wallHex?: string; shadeTop?: boolean; keep?: (nx: number, nz: number, z: number) => boolean; cut?: number; /** its lamp is out */ dark?: boolean }
+interface Put { x: number; y: number; z: number; t: number; paint?: number; trim: number; row?: number; hex?: string; wallHex?: string; shadeTop?: boolean; keep?: (nx: number, nz: number, z: number) => boolean; cut?: number; /** clear glass: the pane left out */ clear?: boolean; /** its lamp is out */ dark?: boolean }
 
 function paneRgb(kind: number, y: number, night: number): RGB {
   const k = Math.min(1, Math.max(0, (y - 0.5) / 2));   // the sky stands in the top of a pane
@@ -75,6 +79,7 @@ function stamp(g: HomeGeometry, kit: Kit, name: string, o: Put, night: number): 
     const a = p.idx[i], b = p.idx[i + 1], c = p.idx[i + 2];
     if (o.keep) { if (!o.keep((p.nrm[a * 3] + p.nrm[b * 3] + p.nrm[c * 3]) / 3, (p.nrm[a * 3 + 2] + p.nrm[b * 3 + 2] + p.nrm[c * 3 + 2]) / 3, (p.pos[a * 3 + 2] + p.pos[b * 3 + 2] + p.pos[c * 3 + 2]) / 3)) continue; }
     if (o.cut !== undefined && Math.min(p.pos[a * 3 + 1], p.pos[b * 3 + 1], p.pos[c * 3 + 1]) >= o.cut && p.nrm[a * 3 + 1] < 0.9) continue;
+    if (o.clear && p.fel[a * 4 + 2] === 3) continue;
     const L = p.fel[a * 4 + 2] ? g.glow : g.solid;
     L.idx.push(put(a, L), put(c, L), put(b, L));   // the kit is right-handed reckoning: turned round for Babylon
   }
@@ -215,6 +220,7 @@ export function buildHome(d: BuildDoc, kit: Kit, look: BuildLook): HomeGeometry 
   const g: HomeGeometry = { solid: new Layer(), glow: new Layer(), shade: new Layer() }, cells = floorCells(d), night = look.night ?? 0, yard = look.mode === 'yard', level = look.level ?? 0;
   const has = (x: number, l: number, z: number) => cells.has(cellKey(x, l, z));
   const plain = [0, 1, 2, 3].map((l) => d.parts.find((p) => PARTS[p.p].group === 'wall' && !isDoor(p.p) && p.c[1] === l)?.col ?? 0), wallOf = (l: number): number => plain[l];
+  const front = look.doorWall !== undefined ? frontDoor(d) : null, atDoor = (p: { c: readonly [number, number, number]; t: number }): boolean => !!front && p.t === front.t && (p.t % 2 === 0 ? p.c[2] === front.c[2] : p.c[0] === front.c[0]);
   // ── walls, their corner posts, fences
   const ends = new Map<string, { x: number; z: number; l: number; dirs: number; n: number }>();
   for (const p of d.parts) {
@@ -222,18 +228,20 @@ export function buildHome(d: BuildDoc, kit: Kit, look: BuildLook): HomeGeometry 
     if (look.skip?.has(p.id)) continue;
     if (def.edge) {
       const [x, z] = edgePoint(d, p.c, p.t), [l] = [p.c[1]], out = !has(p.c[0] + TURN_DX[p.t], l, p.c[2] + TURN_DZ[p.t]) || !has(p.c[0], l, p.c[2]);
-      if (def.group === 'yard') { if (yard) stamp(g, kit, p.p, { x, y: 0, z, t: p.t, paint: p.col, trim: d.trim }, night); continue; }
-      if (yard ? !out : l !== level) continue;
-      stamp(g, kit, p.p, {
+      if (def.group === 'yard') { if (yard && look.part !== 'shell') stamp(g, kit, p.p, { x, y: 0, z, t: p.t, paint: p.col, trim: d.trim }, night); continue; }
+      if ((yard ? !out || look.part === 'rest' : l !== level) || (look.doorWall !== undefined && (out && atDoor(p)) !== look.doorWall)) continue;
+      const put: Put = {
         x, y: l * LEVEL_H, z, t: p.t, paint: p.col, trim: d.trim, row: FINISHES[p.m]?.row ?? 0,
         wallHex: PAINTS[isDoor(p.p) ? wallOf(p.c[1]) : p.col]?.hex, shadeTop: yard && !d.roofs.some((r) => r.kind === 'gable' && r.c[1] === l && (p.t % 2 === 0) === (r.ax === 1)),
-        keep: out ? (yard ? (_nx, nz) => nz > -0.3 : (_nx, nz, wz) => nz < -0.25 && wz < 0.06) : undefined, ...(yard || out ? {} : { cut: p.p === 'rail' ? 1 : CUT }),
-      }, night);
+        keep: out ? (yard ? (_nx, nz) => nz > -0.3 : (_nx, nz, wz) => nz < -0.25 && wz < 0.06) : undefined, ...(yard || out ? {} : { cut: p.p === 'rail' ? 1 : CUT }), ...(look.inPlace && out ? { clear: true } : {}),
+      };
+      stamp(g, kit, p.p, put, night);
+      const leaf = DOOR_LEAF[p.p]; if (leaf && !look.open?.has(p.id)) stamp(g, kit, leaf, put, night);
       if (yard) for (const s of [-1, 1]) {
         const ex = x + (p.t % 2 === 0 ? s : 0), ez = z + (p.t % 2 === 0 ? 0 : s), k = `${l}:${Math.round(ex)}:${Math.round(ez)}`, e = ends.get(k) ?? { x: ex, z: ez, l, dirs: 0, n: 0 };
         e.dirs |= p.t % 2 === 0 ? 1 : 2; e.n++; ends.set(k, e);
       }
-    } else if (p.p === 'path' && yard) {
+    } else if (p.p === 'path' && yard && look.part !== 'shell') {
       const x = cellX(d, p.c[0]), z = cellZ(d, p.c[2]), c = toneRgb(PAINTS[p.col].hex);
       for (const [ox, oz, w, h, s] of [[-0.42, -0.45, 1.0, 0.95, 1], [0.55, -0.55, 0.75, 0.72, 0.94], [0.48, 0.45, 0.9, 1.0, 1.03], [-0.55, 0.55, 0.72, 0.8, 0.96]] as const) {
         const a = x + ox - w / 2, b = x + ox + w / 2, e = z + oz - h / 2, f = z + oz + h / 2, i = 0.06, y = 0.07, t: RGB = [Math.min(1, c[0] * s), Math.min(1, c[1] * s), Math.min(1, c[2] * s)], dk: RGB = [t[0] * 0.6, t[1] * 0.6, t[2] * 0.6];
@@ -247,7 +255,7 @@ export function buildHome(d: BuildDoc, kit: Kit, look: BuildLook): HomeGeometry 
   }
   for (const e of ends.values()) if (e.dirs === 3 || e.n === 1) stamp(g, kit, 'post', { x: e.x, y: e.l * LEVEL_H, z: e.z, t: 0, trim: d.trim }, night);
   // ── floors
-  if (!yard) {
+  if (!yard && look.doorWall !== true) {
     const lit = 0.5;
     for (const p of d.parts) if (p.p === 'floor' && p.c[1] === level) {
       const x0 = cellX(d, p.c[0]) - 1, z0 = cellZ(d, p.c[2]) - 1, y = level * LEVEL_H, row = FLOORS[p.m]?.row ?? 4, c = toneRgb(PAINTS[p.col].hex), m = SHEET_ROWS[row][2], small = m < 1;
@@ -259,12 +267,12 @@ export function buildHome(d: BuildDoc, kit: Kit, look: BuildLook): HomeGeometry 
     }
   }
   // ── roofs
-  if (yard) for (const r of d.roofs) { const w = d.parts.find((p) => PARTS[p.p].group === 'wall' && !isDoor(p.p) && p.c[1] === r.c[1]); roof(g.solid, d, r, { row: FINISHES[w?.m ?? 0].row, rgb: toneRgb(PAINTS[w?.col ?? 0].hex) }); }
+  if (yard && look.part !== 'rest') for (const r of d.roofs) { const w = d.parts.find((p) => PARTS[p.p].group === 'wall' && !isDoor(p.p) && p.c[1] === r.c[1]); roof(g.solid, d, r, { row: FINISHES[w?.m ?? 0].row, rgb: toneRgb(PAINTS[w?.col ?? 0].hex) }); }
   // ── things
   const lamps: Array<[number, number, number, number]> = [];
   for (const i of d.items) {
     const l = levelOf(i.at[1]), def = THINGS[i.k], hung = 'wall' in def && def.wall, inside = hung ? def.where !== 'yard' : insideAt(d, cells, i.at[0], i.at[2], l);
-    if (look.skip?.has(i.id) || (i.on && look.skip?.has(i.on)) || inside === yard || (inside && l !== level)) continue;
+    if (look.skip?.has(i.id) || (i.on && look.skip?.has(i.on)) || inside === yard || (inside && l !== level) || look.doorWall === true || (yard && look.part && (look.part === 'shell') !== !!hung)) continue;
     const at: Put = { x: i.at[0], y: i.at[1], z: i.at[2], t: i.t, paint: i.col, trim: d.trim }, used = !!look.live?.has(i.id);
     if (used && (i.k === 'lamp_floor' || i.k === 'lamp_table')) { stamp(g, kit, i.k, { ...at, dark: true }, night); if (!i.on) { const b = itemBox(i, true); patch(g.shade, b.minX, b.maxX, b.minZ, b.maxZ, i.at[1] + 0.055, inside ? 0.42 : 0.34, 0.28); } continue; }
     stamp(g, kit, i.k, at, night);
@@ -281,12 +289,13 @@ export function buildHome(d: BuildDoc, kit: Kit, look: BuildLook): HomeGeometry 
     }
     if (!hung && !i.on && !('flat' in def && def.flat)) { const b = itemBox(i, true); if (i.k === 'tree') disc(g.shade, i.at[0], i.at[2], i.at[1] + 0.045, 2.3, 0.36); else patch(g.shade, b.minX, b.maxX, b.minZ, b.maxZ, i.at[1] + 0.055, inside ? 0.42 : 0.34, 0.28); }
   }
-  if (yard) {   // the house's own foot on the grass, and the step's
+  if (yard && look.part !== 'rest') {   // the house's own foot on the grass, and the step's
     for (const e of d.parts) if (PARTS[e.p].group === 'wall' && e.c[1] === 0 && !has(e.c[0] + TURN_DX[e.t], 0, e.c[2] + TURN_DZ[e.t])) { const [x, z] = edgePoint(d, e.c, e.t, 0.1), a = e.t % 2 === 0; patch(g.shade, x - (a ? 1 : 0.12), x + (a ? 1 : 0.12), z - (a ? 0.12 : 1), z + (a ? 0.12 : 1), 0.03, 0.3, 0.45); }
-  } else {
+  } else if (!yard) {
     const panes: Array<[number, number, number, number, number]> = [];
     for (const e of d.parts) if (PARTS[e.p].group === 'wall' && e.c[1] === level && !has(e.c[0] + TURN_DX[e.t], level, e.c[2] + TURN_DZ[e.t]) && e.p !== 'wall' && e.p !== 'rail') { const [x, z] = edgePoint(d, e.c, e.t); panes.push([x, z, -TURN_DX[e.t], -TURN_DZ[e.t], e.p === 'wall_wide' ? 1.25 : isDoor(e.p) ? 0.6 : 0.95]); }
     light(g.solid, lamps, panes, night);
+    if (look.inPlace) return g;
     // the lawn it stands on: what you see past the walls is home, never nothing
     const R = 60, G: RGB = [0.36 * (1 - 0.6 * night), 0.5 * (1 - 0.6 * night), 0.29 * (1 - 0.5 * night)], y = -0.06;
     quad(g.solid, [[-R, y, -R], [R, y, -R], [R, y, R], [-R, y, R]], [0, 1, 0], 10, [[0, 0], [1, 0], [1, 1], [0, 1]], G);
@@ -294,10 +303,17 @@ export function buildHome(d: BuildDoc, kit: Kit, look: BuildLook): HomeGeometry 
   }
   return g;
 }
+/** A door's leaf alone about the origin of its wall piece, in its paint and lit as the room is. */
+export function buildLeaf(kit: Kit, d: BuildDoc, p: { p: keyof typeof DOOR_LEAF | string; col: number }): HomeGeometry {
+  const g: HomeGeometry = { solid: new Layer(), glow: new Layer(), shade: new Layer() }, leaf = DOOR_LEAF[p.p as keyof typeof DOOR_LEAF];
+  if (leaf) stamp(g, kit, leaf, { x: 0, y: 0, z: 0, t: 0, paint: p.col, trim: d.trim }, 0);
+  return g;
+}
 /** One thing on its own about the origin (what you hold while you place it). */
 export function buildThing(kit: Kit, i: { k: keyof typeof THINGS; col: number; t: number }, trim: number, trophies?: readonly Trophy[]): HomeGeometry {
   const g: HomeGeometry = { solid: new Layer(), glow: new Layer(), shade: new Layer() };
   stamp(g, kit, i.k, { x: 0, y: 0, z: 0, t: i.t, paint: i.col, trim, wallHex: PAINTS[0].hex }, 0);
+  const leaf = DOOR_LEAF[i.k as unknown as keyof typeof DOOR_LEAF]; if (leaf) stamp(g, kit, leaf, { x: 0, y: 0, z: 0, t: i.t, paint: i.col, trim }, 0);
   if (i.k === 'trophy_wall') trophies?.forEach((t, n) => { const [sx, sy, sz] = trophySlot(n), [tx, tz] = turnXZ(sx, sz, i.t); stamp(g, kit, t.piece, { x: tx, y: sy, z: tz, t: i.t, hex: t.hex, trim }, 0); });
   return g;
 }

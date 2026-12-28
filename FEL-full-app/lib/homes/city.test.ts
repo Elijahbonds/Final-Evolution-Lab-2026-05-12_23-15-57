@@ -12,6 +12,7 @@ import { withRoomWorld } from '@/lib/adventure/city/interior/cityRooms';
 import { buildHubWorld } from '@/lib/adventure/venice/hubWorld';
 import { HOMES_ACCOUNT, HOMES_BUILD, HOMES_ON, homesBuildOn, homesOn } from './knobs';
 import { HOME_CELL, HOME_CLEARED, HOME_SPOT } from './plotCell';
+import { edgePoint, frontDoor } from './doc';
 import { PLOT, PLOT_RECT, buildProtected, homeDoorSpot, homePieces, toPlot, toWorld, withHomeWorld } from './plot';
 import { HOME_TEMPLATES, starterHome } from './templates';
 import { HOME_ID } from './uses';
@@ -47,18 +48,19 @@ describe('homes.on 1', () => {
     const [x, z] = toWorld(0, PLOT.d / 2); expect(x).toBe(347); expect(z).toBe(288);
     for (const [a, b] of [[3, 7], [-11, 2.5]]) { const [p, q] = toPlot(...toWorld(a, b)); expect(p).toBeCloseTo(a); expect(q).toBeCloseTo(b); }
   });
-  it('you can stand at your door and on your path, never in the house or through the fence; a change is solid at once; a room still takes over', () => {
+  it('you walk in by your door and nowhere else, and never through the fence; a change is solid at once; a room still takes over', () => {
     for (const t of HOME_TEMPLATES) {
       const home = withHomeWorld(wrapCityWorld(buildHubWorld(), on)), w = withRoomWorld(home), d = t.make(), s = homeDoorSpot(d);
-      const inside = toWorld(...toPlot(...s.face));
-      expect(standable(w, inside[0], inside[1])).toBe(true);
+      const door = frontDoor(d)!, wall = toWorld(...edgePoint(d, door.c, door.t)), side: [number, number] = [wall[0], wall[1] + 1.02];   // the plot stands a quarter turn round: along the wall is z
+      expect(standable(w, side[0], side[1])).toBe(true);
       home.home.set(homePieces(d));
-      expect(standable(w, inside[0], inside[1]), t.id).toBe(false);
+      expect(standable(w, side[0], side[1]), t.id).toBe(false); for (const p of [s.step, s.face]) expect(standable(w, p[0], p[1]), `${t.id}: the doorway`).toBe(true);
       for (const p of [s.ring, s.back]) expect(standable(w, p[0], p[1]), t.id).toBe(true);
-      expect(w.source.clear({ x: s.back[0], y: 1, z: s.back[1] }, { x: s.back[0] - 14, y: 1, z: s.back[1] })).toBe(false);
+      expect(w.source.clear({ x: s.back[0], y: 1, z: s.back[1] }, { x: s.back[0] - 5.5, y: 1, z: s.back[1] })).toBe(true);   // you see in by the open door
+      expect(w.source.clear({ x: s.back[0], y: 1, z: s.back[1] + 1.05 }, { x: s.back[0] - 5.5, y: 1, z: s.back[1] + 1.05 })).toBe(false);
       expect(home.source.groundY(700, 0)).toBe(0);
       w.rooms.set([]); expect(w.source.groundY(s.back[0], s.back[1])).toBeNull(); w.rooms.set(null);
-      home.home.set(null); expect(standable(w, inside[0], inside[1])).toBe(true);
+      home.home.set(null); expect(standable(w, side[0], side[1])).toBe(true);
     }
   });
   it('every solid of a home says whose it is, and the way back is known', () => {

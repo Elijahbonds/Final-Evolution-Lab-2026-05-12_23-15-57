@@ -31,6 +31,7 @@ function toMesh(name: string, l: Layer, scene: Scene): Mesh | null {
   v.positions = l.pos; v.normals = l.nrm; v.uvs = l.uv; v.colors = l.col; v.indices = l.idx;
   v.applyToMesh(m, true);
   m.isPickable = false;
+  m.metadata = { felNoFade: true };   // one mesh is a whole room or a whole street: never faded whole for a wall between you and the camera (walkIn.ts opens it)
   return m;
 }
 

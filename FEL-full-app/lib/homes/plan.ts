@@ -6,7 +6,7 @@ import {
   CELL, LEVELS, LEVEL_H, LIMITS, STEP, TURN_DX, TURN_DZ, WALL_H, cellAt, cellKey, cellX, cellZ, edgeKey, edgePoint, floorCells, frontDoor, inPlot, insideAt, levelOf,
   type BuildDoc, type BuildItem, type BuildPart, type BuildRoof, type Level, type Turn,
 } from './doc';
-import { PARTS, THINGS, isDoor, type ThingDef } from './catalog';
+import { DOOR_LEAF, PARTS, THINGS, isDoor, type ThingDef } from './catalog';
 import { KIT_COST } from './kitCost';
 
 export interface Box { id: string; minX: number; maxX: number; minZ: number; maxZ: number; y0: number; y1: number }
@@ -50,6 +50,21 @@ export function insideBoxes(d: BuildDoc, level: Level = 0): Box[] {
   const cells = floorCells(d), out: Box[] = [];
   for (const p of d.parts) if (PARTS[p.p].group === 'wall' && p.c[1] === level) out.push(...(isDoor(p.p) ? edgeBoxes(d, { ...p, p: 'wall' }) : edgeBoxes(d, p)));
   for (const i of d.items) if (!THINGS[i.k].flat && !i.on && levelOf(i.at[1]) === level && insideAt(d, cells, i.at[0], i.at[2], level)) out.push(itemBox(i, true));
+  return out;
+}
+
+/** The house as it really stands, for walking in and out of it: every outer and inner wall a wall (its doorways left open), its things, and
+ *  the yard's. `WAY` is half the free width of a doorway: a little more than the frame shows, so a thumb finds it. [TUNE] */
+export const WAY = 0.88;
+export function walkBoxes(d: BuildDoc): Box[] {
+  const out: Box[] = [];
+  for (const p of d.parts) if ((PARTS[p.p].group === 'wall' && p.c[1] === 0) || (PARTS[p.p].group === 'yard' && PARTS[p.p].edge)) {
+    const def = PARTS[p.p];
+    if (!isDoor(p.p) && !('open' in def && def.open)) { out.push(...edgeBoxes(d, p)); continue; }
+    const [x, z] = edgePoint(d, p.c, p.t), alongX = p.t % 2 === 0, y1 = PARTS[p.p].h;
+    for (const [a, b] of [[-1, -WAY], [WAY, 1]]) out.push(alongX ? { id: `${p.id}.${a < 0 ? 'l' : 'r'}`, minX: x + a, maxX: x + b, minZ: z - 0.1, maxZ: z + 0.1, y0: 0, y1 } : { id: `${p.id}.${a < 0 ? 'l' : 'r'}`, minX: x - 0.1, maxX: x + 0.1, minZ: z + a, maxZ: z + b, y0: 0, y1 });
+  }
+  for (const i of d.items) if (!THINGS[i.k].flat && !i.on && (levelOf(i.at[1]) === 0)) out.push(itemBox(i, true));
   return out;
 }
 
@@ -234,7 +249,7 @@ export function rimEdges(d: BuildDoc, level: Level, cells: ReadonlySet<string> =
 
 /** A whole home may cost a phone this many triangles, inside and out together (each is drawn alone). [TUNE] */
 export const HOME_TRIS = 45_000;
-export const homeCost = (d: BuildDoc): number => d.parts.reduce((a, p) => a + (KIT_COST[p.p] ?? 34), 0) + d.items.reduce((a, i) => a + (KIT_COST[i.k] ?? 0), 0) + d.roofs.length * 200;
+export const homeCost = (d: BuildDoc): number => d.parts.reduce((a, p) => a + (KIT_COST[p.p] ?? 34) + (KIT_COST[DOOR_LEAF[p.p] ?? ''] ?? 0), 0) + d.items.reduce((a, i) => a + (KIT_COST[i.k] ?? 0), 0) + d.roofs.length * 200;
 /** How full a home is, 0..1: the fullest of its limits. */
 export const roomUsed = (d: BuildDoc): number => Math.max(d.parts.length / LIMITS.homeParts, d.items.length / LIMITS.items, homeCost(d) / HOME_TRIS);
 export { cellAt, inPlot };

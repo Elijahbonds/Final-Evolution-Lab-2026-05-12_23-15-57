@@ -13,20 +13,20 @@ import { standable, wrapCityWorld } from '@/lib/adventure/city/cityWorld';
 import { CITY_SPOT_IDS } from '@/lib/adventure/city/cityReturn';
 import { cityOpensSplit } from '@/lib/adventure/city/cityClosedRooms';
 import { buildHubWorld } from '@/lib/adventure/venice/hubWorld';
-import { groundYOf } from '@/lib/babylon/adventure/world/pieces';
 import { homesCityOn, HOMES_CITY } from './knobs';
-import { CELL, floorCells, insideAt, readBuild } from './doc';
+import { CELL, edgePoint, floorCells, frontDoor, insideAt, readBuild } from './doc';
 import { homeProblems, insideBoxes, whyNot, yardBoxes } from './plan';
 import { readKit } from './kitFile';
 import { buildHome } from './build';
 import { STREET, streetBoxes, streetBuilding } from './cityStreet';
 import { STREET_BLOCKS, STREET_CELLS, STREET_CLEARED, STREET_SITES, STREET_SPOTS } from './streetSites';
-import { STREET_PHONE_FOLK, folkSeats, onStreet, streetDoor } from './cityStreetView';
-import { houseMid, roomEntry, roomPieces, toBay } from './room';
+import { STREET_PHONE_FOLK, folkSeats, onStreet, streetDoor, withStreetWorld } from './cityStreetView';
+import { camShare, indoorsAt } from './walkIn';
 
 const ALL: DoorsOn = { ...DOORS_ALL, services: true, cards: true, nexus: true, promos: true, arts: true, sports: true, edges: true, edgesHighpine: true, stormside: true, life: true, home: true };
 const on: DoorsOn = { ...ALL, street: true };
 const file = (n: string) => { const b = readFileSync(join(process.cwd(), 'public/models/homes', n)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
+const world = withStreetWorld(wrapCityWorld(buildHubWorld(), on));
 const kit = new Map([...readKit(file('kit-phone.glb')), ...readKit(file('city-phone.glb'))]);
 
 describe('the street of templates', () => {
@@ -36,7 +36,7 @@ describe('the street of templates', () => {
     a.forEach((p, i) => { if (!STREET_CELLS.has(`${p.k}.${p.r}`)) expect(b[i]).toEqual(p); });
     for (const id of STREET_CLEARED) expect(a.some((p) => p.buildings.some((q) => q.id === id)), id).toBe(true);
     for (const block of STREET_BLOCKS) { const now = b.find((p) => p.k === block.cell[0] && p.r === block.cell[1])!;
-    expect(now.buildings.length).toBe(4 - block.cleared.length + block.sites.length);
+    expect(now.buildings.length).toBe(4 - block.cleared.length);   // their walls are the street's own, with doorways
     for (const x of now.buildings) for (const y of now.buildings) if (x !== y) expect(x.minX < y.maxX && x.maxX > y.minX && x.minZ < y.maxZ && x.maxZ > y.minZ, `${x.id} in ${y.id}`).toBe(false); }
     expect(cityDarkArches(on)).toEqual(cityDarkArches(ALL));
   });
@@ -49,25 +49,39 @@ describe('the street of templates', () => {
     const cs = [...floorCells(d)].filter((c) => c.startsWith('0:')).map((c) => c.split(':').map(Number)).flatMap(([, x, z]) => [[x, z], [x + 1, z + 1]]).map(([x, z]) => onStreet(b, x * CELL - w / 2, z * CELL - dep / 2));
     expect([Math.min(...cs.map((c) => c[0])), Math.max(...cs.map((c) => c[0])), Math.min(...cs.map((c) => c[1])), Math.max(...cs.map((c) => c[1]))]).toEqual([s.minX, s.maxX, s.minZ, s.maxZ]);
     expect(box.minX).toBeGreaterThan(s.minX); expect(box.maxZ).toBeLessThan(s.maxZ);
-    const world = wrapCityWorld(buildHubWorld(), on), at = streetDoor(b, d);
+    const at = streetDoor(b, d);
     for (const p of [at.ring, at.back]) expect(standable(world, p[0], p[1])).toBe(true);
-    expect(standable(world, at.face[0], at.face[1])).toBe(false);
-    expect(CITY_SPOT_IDS).toContain(b.spot); expect(streetBuilding(`room.${b.spot}.out`)?.id).toBe(b.id); expect(STREET_SPOTS).toContain(b.spot);
+    expect(standable(world, at.step[0], at.step[1])).toBe(true); expect(standable(world, at.face[0], at.face[1])).toBe(true);   // through the doorway
+    { const f = frontDoor(d)!; for (const side of [-1.02, 1.02]) { const [ex, ez] = edgePoint(d, f.c, f.t), a = f.t % 2 === 0, p = onStreet(b, ex + (a ? side : 0), ez + (a ? 0 : side)); expect(standable(world, p[0], p[1]), 'a wall beside the door').toBe(false); } }
+    expect(CITY_SPOT_IDS).toContain(b.spot); expect(streetBuilding(b.spot)?.id).toBe(b.id); expect(STREET_SPOTS).toContain(b.spot);
   });
-  it('inside: you come in on the floor, you can walk to the keeper, and nobody stands in the furniture', () => {
+  it('on foot from the street to every keeper through the open doorway, and with the doorway walled up, no way in', () => {
     for (const b of STREET) {
-      const d = b.make(), mid = houseMid(d), pieces = roomPieces(d, mid, 't'), e = roomEntry(d, mid), k = b.folk.find((f) => f.who === 'keeper')!, cells = floorCells(d), boxes = insideBoxes(d);
-      const free = (x: number, z: number) => { const y = groundYOf(pieces, x, z); return y !== null && y < 0.46; };
-      expect(free(...e.at), `${b.id} doorstep`).toBe(true);
-      const desk = toBay(mid, k.at[0] + Math.sin(k.yaw) * 1.6, k.at[1] + Math.cos(k.yaw) * 1.6), G = 0.25, seen = new Set<string>(), q: Array<[number, number]> = [[Math.round(e.at[0] / G), Math.round(e.at[1] / G)]];
-      let met = false;
-      while (q.length && !met) { const [i, j] = q.pop()!; if (seen.has(`${i},${j}`) || seen.size > 9000 || !free(i * G, j * G)) continue; seen.add(`${i},${j}`); if (Math.hypot(i * G - desk[0], j * G - desk[1]) < 1.7) met = true; q.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); }
-      expect(met, `${b.id}: walk to the keeper`).toBe(true);
+      const d = b.make(), k = b.folk.find((f) => f.who === 'keeper')!, cells = floorCells(d), boxes = insideBoxes(d), at = streetDoor(b, d), desk = onStreet(b, k.at[0] + Math.sin(k.yaw) * 1.6, k.at[1] + Math.cos(k.yaw) * 1.6);
+      const reach = (shut: boolean): boolean => {
+        const G = 0.25, seen = new Set<string>(), q: Array<[number, number]> = [[Math.round(at.back[0] / G), Math.round(at.back[1] / G)]];
+        while (q.length) { const [i, j] = q.pop()!; if (seen.has(`${i},${j}`) || seen.size > 60000) continue; const x = i * G, z = j * G; if (Math.abs(x - at.step[0]) > 15 || Math.abs(z - at.step[1]) > 15 || !standable(world, x, z) || (shut && Math.hypot(x - at.step[0], z - at.step[1]) < 0.95)) continue; seen.add(`${i},${j}`); if (Math.hypot(x - desk[0], z - desk[1]) < 1.7 && indoorsAt(d, cells, b, x, z)) return true; q.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]); }
+        return false;
+      };
+      expect(reach(false), `${b.id}: walk to the keeper`).toBe(true); expect(reach(true), `${b.id}: only by the door`).toBe(false);
       for (const f of b.folk) {
         expect(insideAt(d, cells, f.at[0], f.at[1], 0), `${b.id} ${f.at}`).toBe(!f.out);
         if (!f.sit) for (const x of f.out ? yardBoxes(d) : boxes) expect(f.at[0] > x.minX - 0.12 && f.at[0] < x.maxX + 0.12 && f.at[1] > x.minZ - 0.12 && f.at[1] < x.maxZ + 0.12, `${b.id}: ${f.who} at ${f.at} in ${d.items.find((i) => i.id === x.id)?.k ?? x.id}`).toBe(false);
       }
     }
+  });
+  it('the room and the shell are the whole building, each drawn once; its windows are clear from inside, and its door can be left out of both', () => {
+    for (const b of STREET) {
+      const d = b.make(), door = frontDoor(d)!, open = new Set([door.id]), full = buildHome(d, kit, { mode: 'yard' }), a = buildHome(d, kit, { mode: 'yard', part: 'shell' }), r = buildHome(d, kit, { mode: 'yard', part: 'rest' });
+      for (const k of ['solid', 'glow', 'shade'] as const) expect(a[k].tris + r[k].tris, `${b.id} ${k}`).toBe(full[k].tris);
+      expect(buildHome(d, kit, { mode: 'yard', part: 'shell', open }).solid.tris).toBeLessThan(a.solid.tris);
+      const inn = buildHome(d, kit, { mode: 'inside', inPlace: true }), w = buildHome(d, kit, { mode: 'inside', inPlace: true, doorWall: true }), o = buildHome(d, kit, { mode: 'inside', inPlace: true, doorWall: false });
+      expect(w.solid.tris + o.solid.tris).toBe(inn.solid.tris); expect(w.solid.tris).toBeGreaterThan(0); expect(inn.glow.tris).toBeLessThan(buildHome(d, kit, { mode: 'inside' }).glow.tris);
+    }
+  });
+  it('the camera of a room stays out of the house next door', () => {
+    const house = [{ minX: 10, maxX: 20, minZ: 0, maxZ: 10 }];
+    expect(camShare([5, 5], [8, 5], house)).toBe(1); expect(camShare([5, 5], [12, 5], house)).toBeCloseTo(4.65 / 7); expect(camShare([5, 5], [5, 30], house)).toBe(1); expect(camShare([5, 5], [30, 5], house)).toBe(1);
   });
   it('people keep hours: someone is there in the day, a keeper at every counter, never more than a phone may draw', () => {
     expect(STREET_PHONE_FOLK).toBeLessThanOrEqual(PHONE_MAX_PEOPLE);
