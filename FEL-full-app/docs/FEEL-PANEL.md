@@ -9319,3 +9319,14 @@ protect crouch on this clip: the hand turned 58° off the forearm at worst, now 
 **The Physics Arena is frozen** and keeps both clips as recorded, whatever the knobs say (`motionFrozen` in `clipScope.ts`).
 
 Seen without a browser: `npx tsx scripts/probes/motion-bar/clip-stand.ts karate_hit_react 6 anim.flinchOnFeetOn=0`, `clip-arms.ts bball_mc_dribble_idle anim.dribbleElbowOpen=0`.
+
+## motion-clips-2: a wrist that stayed turned (lane/motion-clips-2, 2026-12-28)
+
+| Knob | Ships | 0 |
+| --- | --- | --- |
+| `anim.wristOnceOn` | 1 | the flex is added again each time a crouch begins or ends |
+
+A plain fix, seen in a live 1v1 (seed 7): when he lost the ball his left hand went round in seven frames and stood 109° off for the rest of the
+game, through the run, the stance and the block. The whole 109° was a turn about one axis, the wrist layer's own flex: the crouch noted the hand
+with a flex in it, that was put back for the next frame, and the wrist layer took it for a clip's value and flexed it again. Now it knows its own
+flex in the value put back (`WristLayer.once`). A body that never crouches draws as before. The Physics Arena is frozen and draws as before.
