@@ -247,7 +247,6 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   // quality pass 9 (chars.builderTabs, ships 0): one tool row on every tab. Read after mount, so the first paint is the Studio as before.
   const [tabsOn, setTabsOn] = useState(false);
   useEffect(() => { setTabsOn(toolRowOn()); }, []);
-  const chipRow = useRef<HTMLDivElement>(null);
   const [openPaste, setOpenPaste] = useState(0);
   const [tapped, setTapped] = useState<{ region: PaintRegion; finest: PaintRegion; xy: { x: number; y: number } | null } | null>(null);
   const [walk, setWalk] = useState<WalkState>(WALK_DONE);
@@ -688,7 +687,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
   const toolLabel = bar && tab === 'paint' ? 'Tattoos' : bar && tab === 'shape' ? 'Body' : guideFor(tab).label;   // the chip's own words
   useEffect(() => {
     if (!tabsOn) return;
-    [...(chipRow.current?.children ?? [])].find((c) => c.textContent === toolLabel)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    [...(document.querySelector('aside[aria-label="Editor"] > .sticky')?.children ?? [])].find((c) => c.textContent === toolLabel)?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [tabsOn, toolLabel]);
   useEffect(() => { const t = walkStep ? WALK_COPY[walkStep].tab : null; if (t) setTab(t); if (t && builderOn) setBuilderTab(null); }, [walkStep]);
   /** What Before shows: the selected character as it was opened or last saved. */
@@ -945,7 +944,7 @@ export function ClosetView({ adult = false, fullBleed = false, faceScan: faceSca
             {BUILDER_KEPT_TABS.map((k) => <Chip key={k} label={{ parts: 'Parts', paint: 'Paint', clothes: 'Clothing', wear: 'Wearables', skins: 'Card Skins' }[k]} active={builderTab === null && tab === k} onClick={() => { setBuilderTab(null); setTab(k); }} accent={k === 'skins' ? '#A855F7' : '#00E5FF'} />)}
           </>} />
           ) : (
-          <div ref={chipRow} className="sticky -top-4 z-20 -mx-4 mb-4 flex gap-2 bg-[#0a0a0f] px-4 py-2 shadow-[0_6px_10px_-6px_rgba(0,0,0,0.8)] max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap [&>*]:shrink-0">
+          <div className="sticky -top-4 z-20 -mx-4 mb-4 flex gap-2 bg-[#0a0a0f] px-4 py-2 shadow-[0_6px_10px_-6px_rgba(0,0,0,0.8)] max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap [&>*]:shrink-0">
             <Chip label="Face" active={tab === 'face'} onClick={() => setTab('face')} />
             <Chip label="Hair" active={tab === 'hair'} onClick={() => setTab('hair')} />
             {bar && <Chip label="Tattoos" active={tab === 'paint'} onClick={() => setTab('paint')} />}

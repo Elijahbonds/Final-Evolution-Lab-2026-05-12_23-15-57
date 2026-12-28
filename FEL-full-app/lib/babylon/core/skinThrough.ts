@@ -18,8 +18,8 @@ export class SkinThroughPlugin extends MaterialPluginBase {
   getClassName(): string { return 'SkinThroughPlugin'; }
   /** One line for both languages: the engine's line is the same text in its GLSL and its WGSL shader, and so is what replaces it. */
   getCustomCode(type: string, shaderLanguage?: number): Record<string, string> | null {
-    if (shaderLanguage !== undefined && shaderLanguage !== 0 && shaderLanguage !== 1) return null;   // 0 GLSL, 1 WGSL: never a language it was not read in
-    return type === 'fragment' ? { [`!${LINE}`]: 'finalDiffuse+=diffuseTransmissionBase*surfaceAlbedo;' } : null;
+    const read = shaderLanguage === undefined || shaderLanguage === 0 || shaderLanguage === 1;   // 0 GLSL, 1 WGSL: never a language it was not read in
+    return read && type === 'fragment' ? { [`!${LINE}`]: 'finalDiffuse+=diffuseTransmissionBase*surfaceAlbedo;' } : null;
   }
 }
 RegisterClass('BABYLON.SkinThroughPlugin', SkinThroughPlugin);   // Material.clone builds plugins by name
