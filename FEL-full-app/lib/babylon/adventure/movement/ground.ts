@@ -16,6 +16,7 @@ import type { BodyState, StepEnv } from './body';
 import type { Wish } from './input';
 import { clamp, wrapAngle, yawOf } from './math';
 import { PIVOT_SPEED, type GroundParams } from './params';
+import { easedRun } from './solid';
 import { enterState } from './state';
 
 /** The top speed of a FLOW tier, with the PRQ feel. */
@@ -134,6 +135,9 @@ export function stepGround(a: AdventureActor, b: BodyState, inp: MoveInput, w: W
   // The cap: the ground's own, or a fast landing's speed while it runs out (lane/travel: it used to be cut to the cap in one tick).
   b.landCap = b.landCap > g.maxSpeed ? b.landCap - g.runOutDecel * dt : 0;
   speed = clamp(speed, 0, Math.max(g.maxSpeed, b.landCap));
+
+  // lane/travel (flow): faster than legs run (a landing running out), a building ahead is slowed for
+  if (speed > g.flowTopSpeeds[3]) speed = easedRun(a, env, hx, hz, speed, b.speed, dt);
 
   // FLOW: running near the top on a straight fills it; standing drains it; a skid spends it.
   if (skid) b.flow.add(-g.skidFlowPerSec * dt);

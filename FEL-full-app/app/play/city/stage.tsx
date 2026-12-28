@@ -87,7 +87,7 @@ import { TogetherChips, TogetherDoorLines, TogetherPortalLines, togetherBenchSta
 import { PeopleLine } from './peopleLine';   // quality pass 13 (city.peopleGreetLines, ships 0: draws nothing)
 import { EventPrompt, HypePoster } from './eventPrompt';   // quality pass 15 (city.worldEvents, rep.hype; both ship 0: draw nothing)
 import { litPortals } from '@/lib/adventure/city/cityLifeLinks';
-import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, ships 0 = the deck and the page as before)
+import { TravelHint, useTravelDeck } from '@/components/adventure/travel-deck';   // lane/travel (travel.flow, 0 = the deck and the page as before)
 
 const MODE_KEY = 'city';
 const AGENT_MARK = 'fel-city-agent';

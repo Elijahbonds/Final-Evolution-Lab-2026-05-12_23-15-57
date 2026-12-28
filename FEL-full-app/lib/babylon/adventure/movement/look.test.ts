@@ -19,6 +19,19 @@ const tele = (over: Partial<MovementTelemetry> = {}): MovementTelemetry => ({
   mountStamina01: null, jumpedAt: -Infinity, landedAt: -Infinity, landedMps: 0, ...over,
 });
 
+describe('look: the flying body (lane/travel, travel.poses)', () => {
+  const fly = (mode: 'free' | 'cruise', bank: number, was = '', on = true) =>
+    movementClipFor({ state: 'flight', stateSec: 1 }, tele({ flight: { mode, bank, pitch: 0, glide: false, dashing: false, boomAtSec: null, reserve01: 1 } }), 1, { clip: was, loop: true, fadeSec: 0, speedRatio: 1 }, on).clip;
+  it('hover, cruise and a bank into each turn, held through a wobble; off, the one air hold', () => {
+    expect([fly('free', 0), fly('cruise', 0), fly('cruise', 0.8), fly('cruise', -0.8)]).toEqual(['freerun_fly_hover', 'freerun_fly_cruise', 'freerun_fly_bank_right', 'freerun_fly_bank_left']);
+    expect(fly('cruise', 0.33)).toBe('freerun_fly_cruise');
+    expect(fly('cruise', 0.33, 'freerun_fly_bank_right')).toBe('freerun_fly_bank_right');
+    expect(fly('cruise', -0.33, 'freerun_fly_bank_right')).toBe('freerun_fly_cruise');
+    for (const m of ['free', 'cruise'] as const) for (const b of [0, 0.8]) expect(fly(m, b, '', false)).toBe('freerun_air_hold');
+    for (const n of ['hover', 'cruise', 'bank_left', 'bank_right']) expect(REAL_CLIPS.has(`freerun_fly_${n}`)).toBe(true);
+  });
+});
+
 describe('look: clips', () => {
   it('every state, in every variant, asks only for a real clip from an allowed suite', () => {
     const variants: Partial<MovementTelemetry>[] = [

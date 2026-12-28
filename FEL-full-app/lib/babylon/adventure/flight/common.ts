@@ -18,6 +18,7 @@ import { spendPool } from '../contracts';
 import type { BodyState, StepEnv } from '../movement/body';
 import { enterState } from '../movement/state';
 import { yawOf } from '../movement/math';
+import { thinAt } from '../movement/solid';
 
 /** Ascend is the ascend button or jump held (the default pad: A held climbs; plan's control table). */
 export const ascendOf = (inp: MoveInput): boolean => inp.ascendHeld || inp.jumpHeld;
@@ -97,6 +98,7 @@ export function boxFlight(a: AdventureActor, b: BodyState, descending: boolean, 
   }
   const gy = env.world.groundY(a.pos.x, a.pos.z);
   if (gy === null) return false;
+  if (env.flow && gy > a.pos.y + env.p.ground.stepUp && thinAt(env, a.pos.x, a.pos.z, a.pos.y + env.p.ground.stepUp)) return false;   // lane/travel: past a post, never up it
   if (env.flow && env.world.edge?.(a.pos.x, a.pos.z)) {   // lane/travel: never landed on; coming in low, the flyer is lifted over it
     const floor = gy + env.fx.edgeFloorM;
     if (a.pos.y < floor) { a.pos.y = Math.min(floor, a.pos.y + EDGE_LIFT_M); if (a.vel.y < 0) a.vel.y = 0; }

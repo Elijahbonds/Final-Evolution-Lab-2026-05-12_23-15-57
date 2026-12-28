@@ -21,6 +21,8 @@ export interface MovementViewOpts {
   poseNode?: TransformNode | null;
   actor: () => AdventureActor | null | undefined;
   telemetry: () => Readonly<MovementTelemetry> | null | undefined;
+  /** lane/travel (`travel.poses`): the flying body's own shapes. Absent = the air hold, as before. */
+  flyPoses?: boolean;
   /** Sim time, seconds (the host's clock). */
   clock: () => number;
 }
@@ -42,7 +44,7 @@ export function bindMovementView(o: MovementViewOpts): MovementView {
       const a = o.actor(), t = o.telemetry();
       if (!a || !t) return;
       phase.step(current, ratio, dtSec);
-      movementClipFor(a, t as MovementTelemetry, o.clock(), choice);
+      movementClipFor(a, t as MovementTelemetry, o.clock(), choice, o.flyPoses);
       if (choice.clip !== current) {
         // a change of gear carries on from the same point of the stride (runGears)
         o.animator.play(choice.clip, { loop: choice.loop, fadeSec: choice.fadeSec, speedRatio: choice.speedRatio, ...(gearOfClip(choice.clip) ? { phase01: phase.value } : {}) });

@@ -10,10 +10,14 @@ import { feel } from '@/lib/feel-panel/feel';
 
 /** Ships 0 until the owner has seen the film (a change of feel). */
 export const TRAVEL_FLOW = 0;
-/** travel.plane  1 = a plane stands on Skyfield's strip: walk up, get in, fly it, land it where it fits. Needs travel.flow. */
+/** travel.plane  1 = a plane stands on Skyfield's strip: walk up, get in, fly it, land it where it fits. Needs travel.flow. On since
+ *  2026-12-28 with it. */
 export const TRAVEL_PLANE = 0;
 export const travelPlaneOn = (): boolean => travelFlowOn() && feel('travel.plane', TRAVEL_PLANE) >= 0.5;
 /** travel.whistle  1 = whistle in the air and your partner flies in, beside you or under you. Needs travel.flow. */
 export const TRAVEL_WHISTLE = 0;
 export const travelWhistleOn = (): boolean => travelFlowOn() && feel('travel.whistle', TRAVEL_WHISTLE) >= 0.5;
+/** travel.poses  1 = the flying body has its own hover, cruise and bank (anim/authored/flight). 0 = the one falling pose. Waits for its film. */
+export const TRAVEL_POSES = 0;
+export const travelPosesOn = (): boolean => feel('travel.poses', TRAVEL_POSES) >= 0.5;
 export const travelFlowOn = (): boolean => feel('travel.flow', TRAVEL_FLOW) >= 0.5;

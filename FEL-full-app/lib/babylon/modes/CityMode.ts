@@ -77,7 +77,7 @@ import { errandById } from '@/lib/adventure/city/cityErrands';
 import { cityPeopleReserve, cityPresenceOn } from '@/lib/adventure/city/cityPresence';
 import { mountCityTogether } from '@/lib/adventure/city/cityPresenceView';
 import { rideUi } from '@/lib/adventure/city/cityVehicles';
-// lane/travel (travel.flow, ships 0 = none of it): the kickers near the racks, ground and picture
+// lane/travel (travel.flow, 0 = none of it): the kickers near the racks, ground and picture
 import { cityRamps, SKYFIELD_STRIP } from '@/lib/adventure/travel/cityRamps';
 import { Plane, PLANE } from '@/lib/adventure/travel/plane';
 import { mountPlaneView } from '@/lib/adventure/travel/planeView';

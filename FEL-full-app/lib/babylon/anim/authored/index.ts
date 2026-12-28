@@ -28,6 +28,7 @@ import { buildJuke, buildSpinMove, buildTackledFall, buildCarryRun, buildTouchdo
 import { buildHitReact, buildKnockdown, buildGuardStep, buildShuffle, buildBlockHold, buildGuardImpact, buildParry, buildFloorHold, buildGetUp, buildWindupHold, buildEvade, buildLeanDodge, buildCombatRoll, buildCombatJump, buildElbow, buildSpinElbow } from './karate';
 import { buildFreeRunAirHold, buildFreeRunTuck, buildFreeRunSlide } from './freerun';
 import { MOVE_AIR_CLIPS } from './moveAir';
+import { FLIGHT_CLIPS } from './flight';   // lane/travel
 import {
   buildDribbleIdle, buildIdleStandHoops, buildCrossover, buildMomentumCross, buildBtbSlide, buildHesiV2, buildYoyoV2, buildPausin, buildJab, buildPivotV2, buildSnatchBackV2, buildShimmyQuick, buildDefRetreat, buildDefLunge, buildDefStandup, buildDefCrossRun, buildStepbackRival, buildSkipGather, buildHesi, buildInAndOut, buildBetweenLegsDribble, buildBehindBackDribble,
   buildDoubleCross, buildSnatchBack, buildShammgod, buildYoyo, buildAnkleStumble, buildAnkleSlip, buildStepbackGather, buildLayupGather, buildMikan, buildUpAndUnder, buildFingerRoll, buildDefendSlide, buildBlockReach, buildStealReach, buildFollowThrough,
@@ -153,6 +154,7 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['freerun_tuck', () => buildFreeRunTuck(scene, skeleton)],
     ['freerun_slide', () => buildFreeRunSlide(scene, skeleton)],
     ...MOVE_AIR_CLIPS.map(([n, build]): [string, () => AnimationGroup | null] => [n, () => build(scene, skeleton)]),   // MOVEMENT DEPTH (2026-12-17): the runner's gears, air and landings
+    ...FLIGHT_CLIPS.map(([n, build]): [string, () => AnimationGroup | null] => [n, () => build(scene, skeleton)]),   // lane/travel (2026-12-28): the flying body
     // Board suite — skate / surf / snowboard all ride on these. Without them
     // every board clip fell through the alias table onto a karate stance.
     // Phase 3 (2026-09-03): the racket, club, net and keeper sports stop borrowing karate

@@ -32,9 +32,9 @@ import { createInputMapper, loadBindings, type InputMapper } from '../adventure/
 import { bindMovementView, type MovementView } from '../adventure/movement/view';
 import { placeBody } from '../adventure/world/view';
 import { Travel, type PlanePort } from '@/lib/adventure/travel/travel';
-import type { Wing } from '@/lib/adventure/travel/wing';   // lane/travel (travel.flow, ships 0 = nothing mounted)
+import type { Wing } from '@/lib/adventure/travel/wing';   // lane/travel (travel.flow, 0 = nothing mounted)
 import { bindTravelKey } from '@/lib/adventure/travel/travelKey';
-import { travelFlowOn } from '@/lib/adventure/travel/travelTune';
+import { travelFlowOn, travelPosesOn } from '@/lib/adventure/travel/travelTune';
 import { rideUi } from '@/lib/adventure/city/cityVehicles';
 import { loadRatedTuning, ratedLookScale } from '../hoops/ratedPlay';
 import { buildHubWorld, courtsRect, v1Area, v1Spots, type HubWorld } from '@/lib/adventure/venice/hubWorld';
@@ -252,7 +252,7 @@ export function makeHubMode(ext?: HubExtension): ModeDefinition { return {
       // quality pass 9 (chars.heightOneSource, 0 = the old call exactly): the playing height replaces the Closet height, not times it
       if (shouldDrawPlayingHeight(k, r.why === 'rated') && !scene.isDisposed) applyDrawnHeight(me, k, applyProportions);
     }).catch(() => { /* today's height */ });
-    const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec });
+    const move = bindMovementView({ animator: me.animator, poseNode: pose, actor: () => host.world.actors.get(host.playerId), telemetry: () => host.movement.inspect(host.playerId), clock: () => host.tSec, flyPoses: travelPosesOn() });
     traverseOf(host)?.bindView({ animator: me.animator, body, clip: () => move.clip });   // quality pass 12
 
     const mapper = createInputMapper({ bindings: loadBindings() });

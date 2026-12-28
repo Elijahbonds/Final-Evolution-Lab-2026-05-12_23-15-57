@@ -82,6 +82,7 @@ export const REAL_CLIPS = new Set<string>([
   'karate_windup_hold', 'freerun_air_hold', 'freerun_tuck', 'freerun_slide',   // ANIM-READABILITY (creative, 2026-09-07)
   'freerun_jog', 'freerun_run', 'freerun_sprint', 'freerun_takeoff', 'freerun_rise', 'freerun_leap', 'freerun_fall', 'freerun_drop',
   'freerun_kick', 'freerun_twist', 'freerun_star', 'freerun_land_light', 'freerun_land_heavy',   // MOVEMENT DEPTH (2026-12-17, authored/moveAir.ts)
+  'freerun_fly_hover', 'freerun_fly_cruise', 'freerun_fly_bank_left', 'freerun_fly_bank_right',   // lane/travel (2026-12-28, authored/flight.ts)
   'karate_lean_dodge',   // KARATE-NEO-COOP (2026-09-07): the bullet-time lean
   'karate_evade',   // KARATE-NEO-COOP (2026-09-07): the fighter's slip (the endless dodge)
   'karate_shuffle_left', 'karate_shuffle_right',   // BIOMECH-WAVE2 (2026-09-09): the lock-on strafe
