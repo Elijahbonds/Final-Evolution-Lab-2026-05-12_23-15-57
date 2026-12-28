@@ -266,7 +266,7 @@ export function CoastStage({ signedIn, back }: { signedIn: boolean; back: string
       {phase === 'playing' && !panelOpen && <CoastMagicBar touch={touch} />}
       <CoastEventPrompt on={phase === 'playing' && !panelOpen && !spot} />{/* quality pass 25 */}
       {touch && busRef.current && phase === 'playing' && <TouchOverlay bus={busRef.current} modeId={showMovesOn() ? 'adventure' : MODE_KEY} visible overrides={travelDeck} />}
-      {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
+      {phase === 'playing' && !panelOpen && !spot && !person && <TravelHint below on={busRef.current?.gamepadActive ? 'pad' : touch ? 'touch' : 'keys'} />}{/* lane/travel */}
     </div>
   );
 }

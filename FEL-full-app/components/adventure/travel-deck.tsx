@@ -56,8 +56,9 @@ export function useTravelDeck(strikes = false): Deck | undefined {
   return useMemo(() => travelDeck(s, strikes), [s, strikes]);
 }
 
-export function TravelHint({ on }: { on: HintFor }) {
+/** `below`: the Coast's magic row holds the top of a sideways phone, so the line sits under it there. */
+export function TravelHint({ on, below = false }: { on: HintFor; below?: boolean }) {
   const s = useTravel();
   if (!s.on) return null;
-  return <p data-testid="travel-hint" className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-fel-backdrop-60 px-4 py-2 text-sm font-bold ${on === 'touch' ? 'top-[4.25rem]' : 'bottom-4'}`}>{travelHint(s, on)}</p>;
+  return <p data-testid="travel-hint" className={`pointer-events-none absolute left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-fel-backdrop-60 px-4 py-2 text-sm font-bold ${on === 'touch' ? `top-[4.25rem]${below ? ' landscape:top-[10rem]' : ''}` : below ? 'bottom-24' : 'bottom-4'}`}>{travelHint(s, on)}</p>;
 }

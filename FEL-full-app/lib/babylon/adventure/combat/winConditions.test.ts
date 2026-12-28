@@ -209,9 +209,12 @@ describe('pass 17, every switch off: the fight is the fight as it was before the
   // that push set to 0 the old values come back, and the boss and the duel never changed (0e7ba297, ff31e2d8, 4e3b2376, fe2212dd).
   // The same evening for lane/fight-moves' three intended changes (a press during a roll is kept, the roll eases out, a kept press follows
   // the stick): with exactly those three undone, the fingerprints above came back (434e4a12, 96c7e5ea, 219e3721, fe2212dd with them).
+  // Taken again where the two lanes joined (lane/join-15), with their new moves at 0 (formsOff): lock-swarm's push alone undone gives fight-moves'
+  // four back, fight-moves' three alone undone give lock-swarm's four back, and with all of them undone the first four return exactly
+  // (fbb6c62f, 54f817b4, 4e3b2376, fe2212dd). Nothing else that joined moves a fight.
   // What they cover, still: every damage event (time, who, move, outcome, amount, stamina and poise damage, stagger, launch, knockback), every KO,
   // every boss phase, and every body's last position, speed, health, stamina, poise, stun and state.
-  const BEFORE = { minute9: '434e4a12', minute4: '96c7e5ea', boss: '219e3721', duel: 'fe2212dd' } as const;
+  const BEFORE = { minute9: 'f5ec0988', minute4: '188b5143', boss: '219e3721', duel: 'fe2212dd' } as const;
 
   it('ships off: all eight switches are 0', () => {
     for (const s of SWITCHES) expect(FEEL_KNOB_BY_ID.get(`advWin.${s}`)!.def, s).toBe(0);

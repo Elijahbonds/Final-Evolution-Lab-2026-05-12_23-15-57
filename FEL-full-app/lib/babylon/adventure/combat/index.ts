@@ -497,7 +497,7 @@ export function createCombatSystem(opts: CombatSystemOptions = {}): CombatSystem
     let step: { m: number; startupSec: number } | null = null;
     if (forms) {
       const id = formMove(kind, { opener: fs.book.history.length === 1, air, airborne: a.state === 'air', speedMps: Math.hypot(a.vel.x, a.vel.z), afterDodge: note.afterDodge > 0 });
-      if (id && !byStick) move = ADVENTURE_MOVES[id];
+      if (id && !byStick && !(fs.afterDashSec > 0 && !note.afterDodge)) move = ADVENTURE_MOVES[id];   // a press right out of a dash stays the dash attack (the book's rush; the move list names it), not the kick off the run
       if (t) { step = stepIn(Math.max(0, dist - t.radius), move); move = withStartup(move, step.startupSec); }
     }
     note.afterDodge = 0; note.pending = null; note.charge = 0; note.charging = false; note.canCharge = forms && kind === 'heavy' && !air && a.state === 'ground'; note.stepped = false;

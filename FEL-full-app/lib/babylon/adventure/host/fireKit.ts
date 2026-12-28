@@ -16,6 +16,9 @@ import { emptyAdventureSave, neutralInput, type ActorId, type AdventureActor, ty
 import { bindCombatView } from '../combat/view';
 import type { CombatSystem, SuperEvent } from '../combat';
 import { fightStateOf } from '../combat/fightState';
+import { FightLook } from '../combat/fightLook';
+import { castReadOf, fightBodyOn, targetOf } from '../combat/fightNotes';
+import { chargingOf } from '../combat/strikeForms';
 import { applyHit, makeHitSpec, resetHitSpec } from '../combat/damage';
 import { createMonsterActor, MONSTERS } from '../combat/monsters/defs';
 import { bindMagicView } from '../magic/view';
@@ -341,6 +344,12 @@ export class Run {
       actor: () => place.actors.get(place.playerId), telemetry: () => place.movement.inspect(place.playerId), clock: () => place.tSec(),
     });
     this.views.push({ sync: () => mv.sync(DT), dispose: () => mv.dispose() });
+    // the fight body (lane/fight-moves) picks its clips itself, on a real rig only: the same choice is asked here, without one
+    const look = new FightLook();
+    this.views.push({ sync: () => {
+      const a = this.me, fs = fightStateOf(a), p = fightBodyOn() ? look.step(a, fs, castReadOf(a), fs.move ? targetOf(a)?.pos ?? null : null, Math.hypot(a.vel.x, a.vel.z), DT, chargingOf(a)) : null;
+      if (p) tr.clips.add(p.clip);
+    }, dispose: () => {} });
     if (scene) {
       const fx = countBursts(scene, () => { if (this.counting) tr.effects++; });
       this.offs.push(fx);

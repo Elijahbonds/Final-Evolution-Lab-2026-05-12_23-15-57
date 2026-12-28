@@ -7,6 +7,7 @@ import type { Scene } from '@babylonjs/core';
 import { SPELL_SLOTS } from '../contracts';
 import { resetCombatSlice2ServerFlags, setCombatSlice2ServerFlags } from '../combat/barsTuning';
 import { STARTER_SPELLS } from '../magic/spells';
+import { strikeNoteOf } from '../combat/strikeForms';
 import { STICK_STRIKES_V1 } from '../combat/strings';
 import { setFeelOverride, setFeelSession, setFeelUser } from '@/lib/feel-panel/feel';
 import { openPlace, Run, WALK_PLACES, type DeviceId, type PlaceId, type Verb, type WalkFilters, PASS } from './fireKit';
@@ -87,6 +88,10 @@ export const FIRE_MOVES: readonly Move[] = [
   { id: 'jump heavy', group: 'strike', needs: ['jump', 'heavy'], states: ON_FOOT, play: (r) => { if (r.me.state === 'ground') r.tap('jump', 3, 8); r.tap('heavy'); r.tick(30); }, ok: swung('jumpSpinKick') },
   { id: 'air string (after a launch)', group: 'strike', needs: ['light', 'heavy'], states: ['standing', 'locked', 'swarm', 'low'], play: (r) => { r.tap('light', 3, 15); r.tap('light', 3, 15); r.tap('heavy', 3, 28); r.tap('light', 3, 12); r.tap('light', 3, 12); r.tap('heavy', 3, 12); r.tick(20); }, ok: (r) => swung('airJab', 'airHook')(r) || swung('spike')(r) },
   { id: 'strike lands', group: 'strike', needs: ['light'], play: (r) => { r.tap('light'); r.tick(40); }, ok: (r) => r.hits() > 0 },
+  // ── the strike forms (combat.strikeFormsV1, on): off the run, out of a dodge, and the held heavy ──
+  { id: 'strike off the run', group: 'strike', needs: ['dash', 'light'], states: ['standing'], prep: (r) => { r.foesBack(12); }, play: (r) => { r.stick(0, -1); r.hold('dash'); r.tick(50); r.release('dash'); r.tap('light'); r.stick(0, 0); r.tick(30); }, ok: swung('kick') },
+  { id: 'strike out of a roll', group: 'strike', needs: ['lock', 'dash', 'heavy'], states: ['standing', 'locked'], prep: lockOn, play: (r) => { r.stick(1, 0); r.tap('dash', 2, 4); r.stick(0, 0); r.tap('heavy', 3, 40); }, ok: swung('rush') },
+  { id: 'charged heavy (hold)', group: 'strike', needs: ['heavy'], states: ['standing', 'locked'], play: (r) => { r.hold('heavy'); r.tick(60); r.release('heavy'); r.tick(30); }, ok: (r) => strikeNoteOf(r.me).charge > 0.3 },
   // ── the stick strikes (combat.stickStrikesV1, combat/strings.ts STICK_STRIKES): away turns or rises, sideways goes round ──
   { id: 'back kick (stick back + light)', group: 'strike', needs: ['light'], states: ['locked'], stick: true, play: (r) => { r.stick(0, -1); r.tick(1); r.tap('light'); r.stick(0, 0); r.tick(30); }, ok: swung('backSpin') },
   { id: 'round kick (stick sideways + light)', group: 'strike', needs: ['light'], states: ['locked'], stick: true, play: (r) => { r.stick(1, 0); r.tick(1); r.tap('light'); r.stick(0, 0); r.tick(30); }, ok: swung('roundhouse') },
