@@ -38,7 +38,7 @@ function moved(f: string, s: Record<string, number>, place: string, way: 'wide' 
 /** [slider, where, which way, the least, in mm; under 0 = the other way] */
 const REACH: readonly [string, string, 'wide' | 'up' | 'out', number][] = [
   ['jawWide', 'jaw', 'wide', 6], ['jawNarrow', 'jaw', 'wide', -5], ['faceSquare', 'jaw', 'wide', 10], ['faceLong', 'chin', 'up', -7], ['chinLong', 'chin', 'up', -9], ['chinShort', 'chin', 'up', 5], ['chinStrong', 'chin', 'out', 5],
-  ['noseWide', 'nose', 'wide', 9], ['noseNarrow', 'nose', 'wide', -4], ['mouthWide', 'mouth', 'wide', 7], ['mouthSmall', 'mouth', 'wide', -6],
+  ['noseWide', 'nose', 'wide', 9], ['noseNarrow', 'nose', 'wide', -4], ['mouthWide', 'mouth', 'wide', 7], ['mouthSmall', 'mouth', 'wide', -6], ['mouthHigh', 'mouth', 'up', 3.5], ['mouthLow', 'mouth', 'up', -3.5],
 ];
 describe.each(['hero-one', 'cast-one'])('%s: a face slider at its end', (f) => {
   it.each(REACH)('%s moves the %s %s by %d mm or more', (k, place, way, least) => { const got = moved(f, { [k]: 1 }, place, way); console.info(`${f} ${k} ${place} ${got.toFixed(1)}`); if (least < 0) expect(got).toBeLessThanOrEqual(least); else expect(got).toBeGreaterThanOrEqual(least); });
@@ -48,6 +48,11 @@ describe.each(['hero-one', 'cast-one'])('%s: a face slider at its end', (f) => {
     const eye = h.rest.map((p, i) => ({ x: p[0] * side, p, i })).filter((q) => q.x > a - 9 && q.x < b + 9 && Math.abs(q.p[1] - y + 4) < 10 && q.p[2] > h.front - 45), rise = (k: string, inner: boolean): number => { const Q = h.at({ [k]: 1 }), d = eye.filter((q) => (inner ? q.x < a + 3 : q.x > b - 3)).map((q) => Q[q.i][1] - q.p[1]).sort((m, n) => Math.abs(n) - Math.abs(m)), n = Math.max(3, Math.round(d.length / 10)); return d.slice(0, n).reduce((m, v) => m + v, 0) / n; };
     expect(rise('eyesUpturned', false) - rise('eyesUpturned', true)).toBeGreaterThan(1.5); expect(rise('eyesDownturned', false) - rise('eyesDownturned', true)).toBeLessThan(-1.5);
     const top = lid.filter((q) => q.d > 8), open = (k: string): number => { const Q = h.at({ [k]: 1 }); return top.reduce((m, q) => m + Q[q.i][1] - q.p[1], 0) / top.length; }; expect(open('eyesRound')).toBeGreaterThan(1); expect(open('eyesSmall')).toBeLessThan(-0.9);
+  });
+  it('the mouth goes up and down between a nose and a chin that stay; thin lips come 3 mm closer and stay shut; the bow has its two peaks', () => {
+    const h = heads[f], mid = (k: string, lo: number, hi: number, x0 = 0, x1 = 6): number[] => { const Q = h.at({ [k]: 1 }); return h.rest.flatMap((p, i) => (Math.abs(p[0]) >= x0 && Math.abs(p[0]) < x1 && p[1] > h.mouth + lo && p[1] < h.mouth + hi && p[2] > h.front - 32 ? [Q[i][1] - p[1]] : [])); };
+    for (const k of ['mouthHigh', 'mouthLow']) { expect(Math.max(...mid(k, h.nose - h.mouth - 1, h.nose - h.mouth + 8).map(Math.abs)), `${k} nose`).toBeLessThan(1); expect(Math.max(...mid(k, h.chin - h.mouth, h.chin - h.mouth + 10).map(Math.abs)), `${k} chin`).toBeLessThan(1); }
+    const thin = mid('lipsThin', -18, 18, 0, 14); expect(Math.max(...thin) - Math.min(...thin)).toBeGreaterThan(3); expect(Math.max(...mid('lipsBow', 2, 18, 2, 12))).toBeGreaterThan(1.2); expect(Math.min(...mid('lipsFlat', 2, 18, 2, 12))).toBeLessThan(-1.2);
   });
   it('Length makes a face longer, not wider at the jaw', () => { expect(Math.abs(moved(f, { faceLong: 1 }, 'jaw', 'wide'))).toBeLessThan(4); expect(moved(f, { faceLong: 1 }, 'jaw', 'wide', true), 'the file’s own').toBeGreaterThan(7); });
   it('(the control: the files’ own jaw shape alone leaves the jaw where it was)', () => {

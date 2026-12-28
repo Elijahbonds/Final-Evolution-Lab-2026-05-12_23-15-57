@@ -34,9 +34,9 @@ def edge_distance(c, line):
     for a, b in zip(p, np.roll(p, -1, 0)): t = np.clip(((q - a) @ (b - a)) / ((b - a) @ (b - a) + 1e-12), 0, 1); d = np.minimum(d, np.linalg.norm(q - a - t[:, None] * (b - a), axis=1))
     far = p.copy(); return np.where(points_in_poly(q, far), d, -d)
 def hair_edge(c, who): L = who['hair']['line']; return edge_distance(c, [[-90, L[0][1]]] + L + [[270, L[-1][1]], [270, 1.90], [-90, 1.90]])      # it runs on past the middle: the nose's line and the nape's are not edges
-def ear_free(c):
+def ear_free(c, near=(.98, 1.30)):
     """0 on the ear and just round it, 1 where hair may grow: a tilted oval seen from the side, measured on the reference head."""
-    z, y = c[:, 2] - .037, c[:, 1] - 1.584; u, v = z * .97 + y * .24, y * .97 - z * .24; side = smoothstep(.045, .055, np.abs(c[:, 0])); return 1 - side * (1 - smoothstep(.98, 1.30, np.sqrt((u / .0225) ** 2 + (v / .0350) ** 2)))
+    z, y = c[:, 2] - .037, c[:, 1] - 1.584; u, v = z * .97 + y * .24, y * .97 - z * .24; side = smoothstep(.045, .055, np.abs(c[:, 0])); return 1 - side * (1 - smoothstep(*near, np.sqrt((u / .0225) ** 2 + (v / .0350) ** 2)))
 def fade_width(c, who):
     """How far the painted crop takes to come in from the hairline: a soft edge over the face, a long barber's fade at the sides and the nape."""
     h = who['hair']; a = np.abs(around(c)[:, 0]); return h.get('fade', .02) + (h.get('fade_side', h.get('fade', .02)) - h.get('fade', .02)) * smoothstep(48, 72, a)
@@ -132,11 +132,11 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     # ── hair: the crop on the scalp, the beard, the brows: painted as its own fibres over the skin's tone ──
     ink = np.array(who['hair']['ink']); crop = z.copy(); stub = np.exp(-(cells3(q, 1 / .00085, 77)[:, 0] / .32) ** 2); strand = np.exp(-(np.abs(noise3(np.stack([q[:, 0] * 900, q[:, 1] * 260, q[:, 2] * 900], 1), 1.0, 91) - .5) / .16) ** 2)
     if face:
-        he = hair_edge(c, who) + .0035 * f2 + .0030 * f3; fade = fade_width(c, who); ahead = .0018 * smoothstep(72, 48, np.abs(around(c)[:, 0])); crop = np.clip((he + .0015 + ahead) / (fade + .0015), 0, 1); crop = (crop * crop * (3 - 2 * crop)) ** .8 * ear_free(c) * scalp
+        he = hair_edge(c, who) + .0035 * f2 + .0030 * f3; fade = fade_width(c, who); ahead = .0018 * smoothstep(72, 48, np.abs(around(c)[:, 0])); crop = np.clip((he + .0015 + ahead) / (fade + .0015), 0, 1); crop = (crop * crop * (3 - 2 * crop)) ** .8 * ear_free(c, who['hair'].get('ear_clear', (.98, 1.30))) * scalp
         if parts is not None: d = parts.query(q + .0010 * np.stack([f3, f2, f1], 1), k=2, workers=4)[0]; crop = crop * (1 - who['hair']['locs'].get('parting', .38) * smoothstep(.0030, .0008, d[:, 1] - d[:, 0]) * smoothstep(.030, .022, d[:, 0]))      # each loc grows from its own square of scalp, and the skin shows along the partings
-        if rows is not None: d = rows.query(q, workers=4)[0]; rd = (d + .0008 * f3) / who['hair']['braids']['radius']; crop = crop * (.84 + .12 * smoothstep(1.5, 1.1, rd))      # between cornrows the scalp shows
+        if rows is not None: d = np.stack([r_.query(q, workers=4)[0] for r_ in rows], 1) / who['hair']['braids']['radius']; near_, gap_ = d.min(1), np.abs(d[:, 0] - d[:, 1]) + .22 * f3; bare_ = smoothstep(1.55, .75, gap_) * smoothstep(2.3, 1.7, near_) * smoothstep(.95, 1.15, near_); row_ = 1 - bare_; col = col * (1 - .16 * bare_)[:, None]; strand = strand * row_; stub = .35 + (stub - .35) * .3 * row_; crop = crop * (.20 + .76 * row_)      # her own skin shows only along the middle line between two neighbouring cornrows, in their soft shade; everywhere else inside the hairline, over and behind the ear too, lies short hair (a bare ring round every row drew steps and hooks there)
         if rows is not None:      # the fine short hairs at the edge, laid back between the rows
-            bh = smoothstep(-.0055, .0005, he) * smoothstep(.010, .003, he) * ear_free(c) * smoothstep(78, 62, np.abs(around(c)[:, 0])); fb_ = np.abs(noise3(np.stack([(q[:, 0] + .35 * q[:, 2]) * 1300, q[:, 1] * 150, q[:, 2] * 150], 1), 1.0, 137) - .5); crop = np.maximum(crop, .26 * bh * np.exp(-(fb_ / .16) ** 2) * smoothstep(.30, .55, fbm(q, 260, 139, 2)))
+            bh = smoothstep(-.0055, .0005, he) * smoothstep(.010, .003, he) * ear_free(c) * smoothstep(78, 62, np.abs(around(c)[:, 0])); fb_ = np.abs(noise3(np.stack([(q[:, 0] + .35 * q[:, 2]) * 1300, q[:, 1] * 150, q[:, 2] * 150], 1), 1.0, 137) - .5); crop = crop * (1 - .55 * smoothstep(.011, .003, he) * (1 - np.exp(-(fb_ / .20) ** 2))); crop = np.maximum(crop, .30 * bh * np.exp(-(fb_ / .16) ** 2) * smoothstep(.30, .55, fbm(q, 260, 139, 2)))
         cv = np.clip(crop * (.80 + .20 * strand) + (.30 if rows is None else .10) * (stub - .35) * smoothstep(0, .3, crop) * (1 - crop) + .16 * smoothstep(.75, 1, crop), 0, .985); col = col * (1 - cv[:, None]) + ink * np.array([1.22, 1., .82]) * ((.8 + .5 * strand) * (1 - .50 * smoothstep(.6, 1, crop)))[:, None] * cv[:, None]      # as dark as the hair above it, so a fade has no shelf
        
         be = beard_edge(c, who) + .0030 * f2 + .0025 * f3
@@ -162,6 +162,18 @@ def bake_skin(size, P, N, F, uv_new, uv_old, src, masks, ao, C, who, b, face=Fal
     # the hollows, painted a little too: the sunset's light is even from all sides and hides them (assumption: .45 by eye)
     col = col * (1 - .45 * (1 - np.clip(a, 0, 1))[:, None] * np.array([.80, 1., 1.06]))
     if face: wet = lips * (1 - smoothstep(.12, .55, a)); wet = np.maximum(wet, smoothstep(.4, .7, g('pocket')) * (c[:, 1] < 1.575)); col = col * (1 - .88 * wet)[:, None]; a = a * (1 - .9 * wet)      # the inner edge of the lips: dark, or the rim light draws a white line at the corner of the mouth
+    if face and who.get('lash_line', .8):      # the line the lashes' roots draw along both lids: at a phone's size the cards alone leave the eye without an edge
+        pk_, w_ = masks['pocket'][:, 0] > .5, weld_ids(P); e_ = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); in_ = np.zeros(w_.max() + 1, bool); in_[w_[np.unique(F[pk_[F].all(1)])]] = True; e_ = e_[in_[w_[e_]].all(1) & ~pk_[e_].any(1) & (C[e_][:, :, 1] > 1.575).all(1)]; ln_ = np.zeros(len(q))
+        for (e, r) in b['eyes']:
+            s_ = e_[np.abs(P[e_].mean(1)[:, 0] - e[0]) < .024]
+            if not len(s_): continue
+            A_, B2 = P[s_[:, 0]], P[s_[:, 1]]; pt = np.concatenate([A_ * (1 - t) + B2 * t for t in np.linspace(0, 1, 9)]); xs = pt[:, 0]; ends = [pt[np.argmin(xs)], pt[np.argmax(xs)]]; y_ = np.interp(xs, [ends[0][0], ends[1][0]], [ends[0][1], ends[1][1]]); hi_ = pt[:, 1] >= y_
+            for set_, wid, much in ((pt[hi_], .00115, 1.), (pt[~hi_], .0007, .42)):
+                if len(set_): ln_ = np.maximum(ln_, much * np.exp(-(cKDTree(set_).query(q, workers=4)[0] / wid) ** 2))
+        ln_ = np.clip(ln_ * who.get('lash_line', .8), 0, .95); col = col * (1 - ln_[:, None]) + ink * .5 * ln_[:, None]; crop = np.maximum(crop, .5 * ln_); print('lash line texels', int((ln_ > .4).sum()))
+    if face:      # the ear's inner fold: the groove behind the rim and the ridge inside it, which the kit's ear lacks and a phone's triangles cannot carry
+        z_, y_ = c[:, 2] - .037, c[:, 1] - 1.584; u_, v_ = (z_ * .97 + y_ * .24) / .0225, (y_ * .97 - z_ * .24) / .0350; r_, th = np.hypot(u_, v_), np.degrees(np.arctan2(v_, -u_)); on = smoothstep(.066, .072, np.abs(c[:, 0])) * smoothstep(-.05, .25, n[:, 0] * np.sign(c[:, 0])) * smoothstep(-65, -25, th) * smoothstep(150, 105, th)
+        gr, ri = on * np.exp(-((r_ - .70) / .085) ** 2), on * np.exp(-((r_ - .50) / .09) ** 2); hgt += .7e-3 * ri - 1.0e-3 * gr; col = col * (1 - .30 * gr + .05 * ri)[:, None]; a = a * (1 - .45 * gr)
     if face: rim = np.maximum(smoothstep(.45, .75, n[:, 1]) * smoothstep(.2, .5, eyesm), smoothstep(.4, .7, g('pocket')) * (c[:, 1] >= 1.575)); col = col * (1 - .60 * rim)[:, None]; print('lid rim texels', int((rim > .5).sum()))      # the lower lid's upper edge, the same: no shadow falls there in the game, so a low sun behind the head drew it as a row of white dots
     # ── shine: oily down the middle of the face, wet lips, glossy nails, dry elbows ──
     nr = sample(src['normal'], uo) * 2 - 1; nr[:, :2] *= ((1 - plain) * (1 - up_))[:, None]; tw = lerp(turn_of(uv_new, uv_old, F), F, tri, bc)[m]; tw /= np.maximum(np.linalg.norm(tw, axis=1, keepdims=True), 1e-9); nr[:, :2] = np.stack([nr[:, 0] * tw[:, 0] - nr[:, 1] * tw[:, 1], nr[:, 0] * tw[:, 1] + nr[:, 1] * tw[:, 0]], 1); sp = sample(src['spec'], uo)[:, 0]; rough = .56 - .22 * (sp - sp.mean()) * (1 - up_) - .13 * nose - .09 * np.clip(blood, 0, .5) + .09 * f3 + .05 * f2 - .05 * pit

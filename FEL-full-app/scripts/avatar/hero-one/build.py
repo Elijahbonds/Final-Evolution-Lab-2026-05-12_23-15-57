@@ -80,7 +80,7 @@ def hair_of(desk):
     return braids(b, who) if desk else braids(b, who, sides=4, step=.0125, hang=14, fuzz=False, tex=576)
 def facing(m):      # every triangle turned the way its own normals point. Her braids were made inside out (90 % of them), so a renderer that trusts the order lit their backs
     I = m['idx']; x = np.cross(m['p'][I[:, 1]] - m['p'][I[:, 0]], m['p'][I[:, 2]] - m['p'][I[:, 0]]); bad = (x * m['n'][I].sum(1)).sum(1) < 0; m = dict(m); m['idx'] = np.where(bad[:, None], I[:, ::-1], I); say('hair turned to face out', int(bad.sum()), 'of', len(I)); return m
-hr, hair_im, hair_n = cached('hair', lambda: hair_of(True), *SKN, 'locks.py', *EXTRA, on=HON); hr = facing(hr) if len(hr['idx']) else hr; rows = cKDTree(np.concatenate([resample(r[:, :3], 90, r[:, :3])[0] for r in rows_of(b, who)[0]])) if braided and not locked else None; say('hair', len(hr['idx']))
+hr, hair_im, hair_n = cached('hair', lambda: hair_of(True), *SKN, 'locks.py', *EXTRA, on=HON); hr = facing(hr) if len(hr['idx']) else hr; rows = (lambda R: [cKDTree(np.concatenate([resample(R[i][:, :3], 90, R[i][:, :3])[0] for i in np.argsort(who['hair']['braids']['from'])[k::2]])) for k in (0, 1)])(rows_of(b, who)[0]) if braided and not locked else None; say('hair', len(hr['idx']))
 fw = footwear(b, sk, .82)
 at, cloth = cached('clothmap', lambda: bake((J, H), (mj, ms), SZ, MIRROR, ao, who), *CLOTH, 'skinfit.py', 'cloth_maps.py', on=SHAPE, by=(mj['P'], ms['P'])); mj['uv'], ms['uv'] = mesh_uv(at, J, mj), mesh_uv(at, H, ms); say('cloth maps')
 sm = cached('shoemap', lambda: shoe_maps(SZ // 2, sk, b, MIRROR, who), 'shoes.py', on=('kit',))
