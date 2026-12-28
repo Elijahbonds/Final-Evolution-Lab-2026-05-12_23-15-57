@@ -47,15 +47,15 @@ function VideoBox({
   }, [peer.stream, peer.videoOff]);
 
   const ringClass = isSpotlight
-    ? 'border-[#FFD700] ring-2 ring-[#FFD700]/60'
+    ? 'border-fel-gold ring-2 ring-fel-gold/60'
     : peer.role === 'coach'
-      ? 'border-[#00E5FF]/60'
-      : 'border-white/15';
+      ? 'border-fel-cyan/60'
+      : 'border-fel-wire-15';
 
   return (
     <div
       data-peer-id={peer.peerId}
-      className={`relative overflow-hidden rounded-xl border bg-[#0E131D] ${ringClass} ${isSpotlight ? 'aspect-video w-full' : 'aspect-video'}`}
+      className={`relative overflow-hidden rounded-xl border bg-fel-surface ${ringClass} ${isSpotlight ? 'aspect-video w-full' : 'aspect-video'}`}
     >
       {peer.stream && !peer.videoOff ? (
         <video
@@ -66,11 +66,11 @@ function VideoBox({
           className="h-full w-full object-cover"
         />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#111827] text-white">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#00E5FF]/40 bg-[#0A0E17] text-sm font-bold text-[#00E5FF]">
+        <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-fel-surface-2 text-white">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full border border-fel-cyan/40 bg-fel-bg text-sm font-bold text-fel-cyan">
             {initials(peer.name)}
           </div>
-          <span className="text-xs text-white/70">{peer.videoOff ? 'Audio only' : 'Connecting'}</span>
+          <span className="text-xs text-fel-white-70">{peer.videoOff ? 'Audio only' : 'Connecting'}</span>
         </div>
       )}
 
@@ -81,16 +81,16 @@ function VideoBox({
         </span>
         <span className="flex items-center gap-1.5">
           {peer.role === 'coach' ? (
-            <span className="rounded bg-[#00E5FF]/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#00E5FF]">
+            <span className="rounded bg-fel-cyan/20 px-1.5 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-fel-cyan">
               Coach
             </span>
           ) : null}
           {isSpotlight ? (
-            <span className="rounded bg-[#FFD700]/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#FFD700]">
+            <span className="rounded bg-fel-gold/20 px-1.5 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-fel-gold">
               Spotlight
             </span>
           ) : null}
-          {peer.muted ? <span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px]">Muted</span> : null}
+          {peer.muted ? <span className="rounded bg-fel-wash-15 px-1.5 py-0.5 text-[12px]">Muted</span> : null}
         </span>
       </div>
 
@@ -100,7 +100,7 @@ function VideoBox({
             <button
               type="button"
               onClick={() => onSpotlight(peer.peerId)}
-              className="min-h-[44px] min-w-[44px] rounded-lg border border-[#FFD700]/40 bg-black/75 px-2.5 text-xs font-semibold text-[#FFD700] hover:bg-black"
+              className="min-h-[44px] min-w-[44px] rounded-lg border border-fel-gold/40 bg-fel-backdrop-75 px-2.5 text-xs font-semibold text-fel-gold hover:bg-black"
             >
               Spotlight
             </button>
@@ -109,7 +109,7 @@ function VideoBox({
             <button
               type="button"
               onClick={() => onRemove(peer.peerId)}
-              className="min-h-[44px] min-w-[44px] rounded-lg border border-red-400/50 bg-black/75 px-2.5 text-xs font-semibold text-red-200 hover:bg-black"
+              className="min-h-[44px] min-w-[44px] rounded-lg border border-red-400/50 bg-fel-backdrop-75 px-2.5 text-xs font-semibold text-red-200 hover:bg-black"
             >
               Remove
             </button>

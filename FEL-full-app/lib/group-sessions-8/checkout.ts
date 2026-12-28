@@ -39,7 +39,7 @@ export interface SpotCheckoutLauncher {
 }
 
 const CHECKOUT_SQL = {
-  lockPass: `SELECT pg_advisory_xact_lock(hashtext('group_pass:' || $1))`,
+  lockPass: `SELECT 1 AS "locked" FROM pg_advisory_xact_lock(hashtext('group_pass:' || $1))`,
   passById: `SELECT "id", "groupId", "userId", "kind", "priceCents", "status", "holdExpiresAt", "stripeCheckoutId", "saleId" FROM "GroupPass" WHERE "id" = $1 LIMIT 1`,
   saveCheckout: `UPDATE "GroupPass" SET "stripeCheckoutId" = $2, "saleId" = $3 WHERE "id" = $1 AND "status" = 'held' AND "stripeCheckoutId" IS NULL`,
 } as const;

@@ -1,12 +1,15 @@
 'use client';
 
 // FEL Build Store V1 — 1-Room Controller-First Walkable Store UI.
-// Palette lock: cyan #00E5FF, gold #FFD700, smoked base #0B0F14, panel #121821, text #F4F7FA.
+// Palette lock: BUILD_STORE_PALETTE (lib/build-store-v1/catalog.ts), never a colour spelled here.
 // Cyber C-8/C-9/C-10: zero V1.2 marketplace or Section 6 community launcher DOM elements, zero iframes,
 // zero unsafe HTML injection, zero dynamic code execution, zero uploads, plain-text catalog rendering only.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Title } from '@/components/ui/fel/title';
+import { COLOR } from '@/lib/design/tokens';
+import { readPad } from '@/lib/input/profiles';
 import {
   BUILD_STORE_CATALOG,
   BUILD_STORE_COPY,
@@ -20,7 +23,7 @@ import {
   cycleStoreZone,
   detectGamepadGlyphSet,
   snapSpinAngle,
-  STANDARD_BUTTON_MAP,
+  heldStoreActions,
   type NeutralGlyphSet,
   type StoreZone,
 } from '@/lib/build-store-v1/controller';
@@ -301,7 +304,7 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
       }
       if (action === 'secondary') {
         const target = inspectedBox ?? focusedBox;
-        if (target) void startSaveOffline(target);
+        if (target && target.cartridgeAssets.length > 0) void startSaveOffline(target);
         return;
       }
       if (action === 'primary') {
@@ -338,11 +341,12 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
     ],
   );
 
-  // Desktop keyboard fallback (WASD / Arrows / Tab / Esc / Enter)
+  // Desktop keyboard fallback (A / D / Arrows / M / Esc / Enter). Tab stays the browser's: it moves between the buttons.
   useEffect(() => {
+    if (agePrompt) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Tab') {
-        e.preventDefault();
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'm' || e.key === 'M') {
         handleStoreAction('menu');
       } else if (e.key === 'Escape') {
         handleStoreAction('back');
@@ -356,19 +360,32 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
         handleStoreAction('next_zone');
       } else if (e.key === 'p' || e.key === 'P') {
         handleStoreAction('aux');
+      } else if (e.key === 's' || e.key === 'S') {
+        handleStoreAction('secondary');
       } else if (e.key === 'Enter') {
+        // a focused button answers Enter itself: acting here too would do two things for one press
+        if (e.target instanceof Element && e.target.closest('button, a')) return;
         handleStoreAction('primary');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleStoreAction]);
+  }, [agePrompt, handleStoreAction]);
 
-  // W3C Standard HTML5 Gamepad API polling (Section 2.1)
+  // The loop reads the newest handler and view through refs, so it starts once: restarting it on every action would forget
+  // which buttons are still held and take one long press as several.
+  const actionRef = useRef(handleStoreAction);
+  const inspectingRef = useRef(false);
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof navigator.getGamepads !== 'function') return;
+    actionRef.current = handleStoreAction;
+    inspectingRef.current = !!inspectedSlug;
+  }, [handleStoreAction, inspectedSlug]);
+
+  // Gamepad polling (Section 2.1), read through the input layer: the same buttons on every controller it knows
+  useEffect(() => {
+    if (agePrompt || typeof window === 'undefined' || typeof navigator.getGamepads !== 'function') return;
     let rafId = 0;
-    const prevPressed = new Set<number>();
+    let prevHeld = new Set<string>();
     let lastSnapAt = 0;
 
     const onConnected = (ev: GamepadEvent) => setGlyphs(detectGamepadGlyphSet(ev.gamepad.id));
@@ -380,24 +397,17 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
       const pads = navigator.getGamepads();
       const pad = pads.find((p) => p && p.connected) ?? null;
       if (pad) {
-        pad.buttons.forEach((btn, idx) => {
-          const action = STANDARD_BUTTON_MAP[idx];
-          if (!action) return;
-          if (btn.pressed && !prevPressed.has(idx)) {
-            prevPressed.add(idx);
-            handleStoreAction(action);
-          } else if (!btn.pressed && prevPressed.has(idx)) {
-            prevPressed.delete(idx);
-          }
-        });
+        const state = readPad(pad);
+        const held = heldStoreActions(state);
+        for (const action of held) if (!prevHeld.has(action)) actionRef.current(action);
+        prevHeld = new Set(held);
         const now = performance.now();
-        const lx = pad.axes[0] ?? 0;
+        const { lx, rx } = state;
         if (Math.abs(lx) > 0.55 && now - lastSnapAt > 120) {
           lastSnapAt = now;
-          handleStoreAction(lx > 0 ? 'snap_right' : 'snap_left');
+          actionRef.current(lx > 0 ? 'snap_right' : 'snap_left');
         }
-        const rx = pad.axes[2] ?? 0;
-        if (inspectedSlug && Math.abs(rx) > 0.2) {
+        if (inspectingRef.current && Math.abs(rx) > 0.2) {
           setSpinDeg((d) => (d + rx * 6 + 360) % 360);
         }
       }
@@ -410,7 +420,7 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
       window.removeEventListener('gamepadconnected', onConnected);
       window.removeEventListener('gamepaddisconnected', onDisconnected);
     };
-  }, [handleStoreAction, inspectedSlug]);
+  }, [agePrompt]);
 
   if (agePrompt) {
     return (
@@ -422,7 +432,7 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
           className="max-w-md w-full rounded-xl p-6 border"
           style={{ backgroundColor: BUILD_STORE_PALETTE.panel, borderColor: BUILD_STORE_PALETTE.cyan }}
         >
-          <h1 className="text-xl font-bold mb-2">{BUILD_STORE_COPY.storeSign}</h1>
+          <Title kind="sheet" className="mb-2">{BUILD_STORE_COPY.storeSign}</Title>
           <p className="text-sm opacity-90 mb-4">
             Confirm your birth year in your account settings before entering the store.
           </p>
@@ -462,17 +472,12 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
       <header
         className="w-full px-4 py-4 border-b flex items-center justify-between gap-3"
         style={{
-          background: 'linear-gradient(180deg, #1b2238 0%, #0B0F14 100%)',
+          background: `linear-gradient(180deg, ${COLOR.surface2} 0%, ${BUILD_STORE_PALETTE.base} 100%)`,
           borderColor: 'rgba(0, 229, 255, 0.35)',
         }}
       >
-        <div>
-          <h1
-            className="text-xl sm:text-2xl font-bold tracking-wide"
-            style={{ color: BUILD_STORE_PALETTE.cyan, borderBottom: `2px solid ${BUILD_STORE_PALETTE.gold}` }}
-          >
-            {BUILD_STORE_COPY.storeSign}
-          </h1>
+        <div style={{ borderBottom: `2px solid ${BUILD_STORE_PALETTE.gold}` }}>
+          <Title kind="sheet">{BUILD_STORE_COPY.storeSign}</Title>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -717,7 +722,8 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
                 : BUILD_STORE_COPY.noRunsYet}
             </div>
 
-            {/* Pocket Cartridge 5-State Control */}
+            {/* Pocket Cartridge 5-State Control: shown only where the box has files to keep (none has yet) */}
+            {inspectedBox.cartridgeAssets.length > 0 || cartridges[inspectedBox.slug] ? (
             <div className="rounded-lg p-3 border" style={{ backgroundColor: BUILD_STORE_PALETTE.base, borderColor: 'rgba(255,215,0,0.35)' }}>
               {downloadingSlug === inspectedBox.slug ? (
                 <div className="flex items-center justify-between gap-2">
@@ -788,6 +794,7 @@ export function BuildStoreRoom({ agePrompt = false }: BuildStoreRoomProps) {
                 </div>
               ) : null}
             </div>
+            ) : null}
 
             <div className="flex flex-wrap gap-2">
               <button

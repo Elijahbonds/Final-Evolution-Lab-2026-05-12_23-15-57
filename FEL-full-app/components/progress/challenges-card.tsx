@@ -38,11 +38,11 @@ function Row({ c }: { c: ChallengeView }) {
   return (
     <li data-challenge={c.id} data-challenge-done={c.done ? '1' : '0'} className="min-w-0">
       <div className="flex min-w-0 items-baseline gap-[0.5em]">
-        <span className="min-w-0 flex-1 text-white/85">{c.text}</span>
-        <span className="shrink-0 font-bold text-white/70">{c.done ? CHALLENGE_COPY.done : `${c.progress} of ${c.target}`}</span>
+        <span className="min-w-0 flex-1 text-fel-white-85">{c.text}</span>
+        <span className="shrink-0 font-bold text-fel-white-70">{c.done ? CHALLENGE_COPY.done : `${c.progress} of ${c.target}`}</span>
       </div>
-      <div className="mt-[0.2em] h-[0.35em] overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={c.target} aria-valuenow={c.progress} aria-label={c.text}>
-        <span className="block h-full rounded-full bg-[#00E5FF]" style={{ width: `${pct}%` }} />
+      <div className="mt-[0.2em] h-[0.35em] overflow-hidden rounded-full bg-fel-wash-10" role="progressbar" aria-valuemin={0} aria-valuemax={c.target} aria-valuenow={c.progress} aria-label={c.text}>
+        <span className="block h-full rounded-full bg-fel-cyan" style={{ width: `${pct}%` }} />
       </div>
     </li>
   );
@@ -66,13 +66,13 @@ export function ChallengesCard({ mode, run, live, recap, store, now = Date.now }
   const view = challengeView(state, now());
   if (!view.daily.length && !view.weekly.length) return null;
   return (
-    <div data-challenges className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.04] px-[0.7em] py-[0.55em]">
-      <p className="text-[0.72em] font-bold uppercase tracking-[0.2em] text-white/60">{CHALLENGE_COPY.title}</p>
-      <p className="mt-[0.35em] text-[0.75em] font-bold text-white/55">{CHALLENGE_COPY.daily}</p>
+    <div data-challenges className="min-w-0 rounded-2xl border border-fel-wire-10 bg-white/[0.04] px-[0.7em] py-[0.55em]">
+      <p className="text-[0.72em] font-bold uppercase tracking-[0.2em] text-fel-white-60">{CHALLENGE_COPY.title}</p>
+      <p className="mt-[0.35em] text-[0.75em] font-bold text-fel-white-55">{CHALLENGE_COPY.daily}</p>
       <ul className="mt-[0.2em] grid gap-[0.4em] text-[0.85em] leading-snug">{view.daily.map((c) => <Row key={c.id} c={c} />)}</ul>
-      <p className="mt-[0.5em] text-[0.75em] font-bold text-white/55">{CHALLENGE_COPY.weekly}</p>
+      <p className="mt-[0.5em] text-[0.75em] font-bold text-fel-white-55">{CHALLENGE_COPY.weekly}</p>
       <ul className="mt-[0.2em] grid gap-[0.4em] text-[0.85em] leading-snug">{view.weekly.map((c) => <Row key={c.id} c={c} />)}</ul>
-      <p className="mt-[0.4em] text-[0.75em] text-white/55">{CHALLENGE_COPY.noPay}</p>
+      <p className="mt-[0.4em] text-[0.75em] text-fel-white-55">{CHALLENGE_COPY.noPay}</p>
     </div>
   );
 }

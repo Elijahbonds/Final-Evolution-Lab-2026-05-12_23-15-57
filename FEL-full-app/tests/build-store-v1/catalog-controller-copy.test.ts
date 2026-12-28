@@ -8,10 +8,13 @@ import {
   getStaffPicks,
   sanitizeCatalogNote,
 } from '@/lib/build-store-v1/catalog';
+import { MODE_INFO } from '@/lib/game-data';
+import { PROFILES, readPad } from '@/lib/input/profiles';
 import {
   computeAdaptiveInternalScale,
   cycleStoreZone,
   detectGamepadGlyphSet,
+  heldStoreActions,
   PERFORMANCE_BUDGET,
   snapSpinAngle,
   STANDARD_BUTTON_MAP,
@@ -99,5 +102,32 @@ describe('FEL Build Store V1 controller & performance budget (Section 2)', () =>
     expect(PERFORMANCE_BUDGET.handheldMaxDpr).toBeLessThanOrEqual(1.25);
     expect(computeAdaptiveInternalScale(1.0, 40, 2500)).toBe(0.9);
     expect(computeAdaptiveInternalScale(1.0, 16, 2500)).toBe(1.0);
+  });
+});
+
+describe('landing pass: a box opens the game on its label, and a pad is read through the input layer', () => {
+  it('every box goes to the game of that name (Storm Duel is the karate-vs mode, listed elsewhere as Rival Rounds)', () => {
+    const href = new Map(Object.values(MODE_INFO).map((m) => [m.name, m.href]));
+    href.set('Storm Duel', MODE_INFO.karateVersus.href);
+    for (const box of BUILD_STORE_CATALOG) expect(box.playPath, box.title).toBe(href.get(box.title));
+  });
+
+  it('the same button means the same action whatever the controller', () => {
+    for (const profile of PROFILES) {
+      const buttons = Array.from({ length: 20 }, () => ({ pressed: false, value: 0 }));
+      const axes = Array.from({ length: 10 }, () => 2); // off every stick and hat range
+      const m = profile.mapping;
+      buttons[m.buttons.A] = { pressed: true, value: 1 };
+      expect(heldStoreActions(readPad({ axes, buttons }, profile)), profile.id).toContain('primary');
+      buttons[m.buttons.A] = { pressed: false, value: 0 };
+      buttons[m.buttons.B] = { pressed: true, value: 1 };
+      expect(heldStoreActions(readPad({ axes, buttons }, profile)), profile.id).toContain('back');
+    }
+  });
+
+  it('Tab stays the browser\'s, so the store is no keyboard trap', () => {
+    const uiSrc = readFileSync(join(process.cwd(), 'components/build-store-v1/build-store-room.tsx'), 'utf8');
+    expect(uiSrc).not.toMatch(/e\.key === 'Tab'/);
+    expect(detectGamepadGlyphSet(null).menu).toBe('M');
   });
 });

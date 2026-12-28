@@ -21,7 +21,7 @@ export default async function OnlineGroupLobbyPage({
     notFound();
   }
   return (
-    <main className="min-h-screen bg-[#0A0E17]">
+    <main className="min-h-screen bg-fel-bg">
       <GroupSessionLobby sessionId={decoded} />
     </main>
   );

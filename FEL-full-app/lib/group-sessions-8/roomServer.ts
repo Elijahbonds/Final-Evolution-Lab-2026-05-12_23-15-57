@@ -39,7 +39,7 @@ type Row = Record<string, unknown>;
 const str = (v: unknown) => String(v ?? '');
 
 export const ROOM_SQL = {
-  lockRoom: `SELECT pg_advisory_xact_lock(hashtext('room:' || $1))`,
+  lockRoom: `SELECT 1 AS "locked" FROM pg_advisory_xact_lock(hashtext('room:' || $1))`,
   groupBySlot: `SELECT g."id", g."ownerId", g."trainerUserId", g."sessionMode", MIN(s."startsAt") AS "startsAt" FROM "GroupClass" g LEFT JOIN "GroupSeat" s ON s."groupId" = g."id" AND s."slotKey" = $1 WHERE g."id" = $2 GROUP BY g."id" LIMIT 1`,
   paidSeatForUser: `SELECT s."id", s."status", p."paidAt", p."status" AS "passStatus" FROM "GroupSeat" s JOIN "GroupPass" p ON p."id" = s."passId" WHERE s."slotKey" = $1 AND s."userId" = $2 AND s."status" IN ('booked', 'present') AND p."paidAt" IS NOT NULL AND p."status" NOT IN ('held', 'expired', 'refund_due', 'cancelled', 'refunded') LIMIT 1`,
   bookedSeatsForSlot: `SELECT s."userId", p."paidAt" FROM "GroupSeat" s JOIN "GroupPass" p ON p."id" = s."passId" WHERE s."slotKey" = $1 AND s."status" IN ('booked', 'present') AND p."paidAt" IS NOT NULL AND p."status" NOT IN ('held', 'expired', 'refund_due', 'cancelled', 'refunded')`,
@@ -258,6 +258,17 @@ export async function postLobby(
   return ok(400, { error: 'bad_action' });
 }
 
+/** C-11: peers expose peerId, display name, role, ready ONLY (zero PII). */
+async function publicPeers(db: RoomDb, rows: readonly Row[]): Promise<{ peerId: string; name: string; role: 'coach' | 'athlete'; ready: boolean }[]> {
+  const names = await displayNames(db, rows.map((p) => str(p.userId)));
+  return rows.map((p) => ({
+    peerId: str(p.peerId),
+    name: names.get(str(p.userId)) ?? (str(p.role) === 'coach' ? 'Coach' : 'Athlete'),
+    role: str(p.role) as 'coach' | 'athlete',
+    ready: Boolean(p.ready),
+  }));
+}
+
 export async function joinRoom(
   db: RoomDb,
   userId: string | null,
@@ -309,16 +320,8 @@ export async function joinRoom(
 
   if (!joined.ok) return joined.reason === 'removed' ? ok(403, { error: 'removed_from_room' }) : ok(409, { error: 'room_full' });
 
-  const names = await displayNames(db, joined.peers.map((p) => str(p.userId)));
   const coachPeer = joined.peers.find((p) => str(p.role) === 'coach');
-
-  // C-11: peers expose peerId, display name, role, ready ONLY (zero PII).
-  const peers = joined.peers.map((p) => ({
-    peerId: str(p.peerId),
-    name: names.get(str(p.userId)) ?? (str(p.role) === 'coach' ? 'Coach' : 'Athlete'),
-    role: str(p.role) as 'coach' | 'athlete',
-    ready: Boolean(p.ready),
-  }));
+  const peers = await publicPeers(db, joined.peers);
 
   return ok(200, {
     role: g.enrollment.role,
@@ -492,8 +495,15 @@ export async function getSignals(
   const safeAfter = Number.isFinite(afterId) && afterId >= 0 ? Math.floor(afterId) : 0;
   const rows = await db.$queryRawUnsafe<Row[]>(ROOM_SQL.readSignals, slotKey, myPeerId, safeAfter, now);
 
+  // An offer means someone joined after this caller did (the newcomer always offers): send the room's current people with it,
+  // so nobody is ever connected to a person whose tile they cannot see.
+  const peers = rows.some((r) => str(r.kind) === 'offer')
+    ? await publicPeers(db, await db.$queryRawUnsafe<Row[]>(ROOM_SQL.activePeers, slotKey, new Date(now.getTime() - PEER_ACTIVE_WINDOW_MS)))
+    : undefined;
+
   return ok(200, {
     state,
+    ...(peers ? { peers } : {}),
     spotlightPeerId: stateRows[0]?.spotlightPeerId ? str(stateRows[0].spotlightPeerId) : null,
     signals: rows.map((r) => ({
       id: Number(r.id),

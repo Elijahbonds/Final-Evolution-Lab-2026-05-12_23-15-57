@@ -16,23 +16,24 @@ import type { ScreenSummary } from '@/lib/screen/checks';
 import { loadLastAdultScreen, screenRunId } from '@/lib/privacy/screenHistoryClient';
 import { CUES_COPY, winsAndFocus } from '@/lib/mirror-loop/plainCues';
 import { REVEAL_COPY, buildReveal, runFromSaved, type Reveal, type RevealPane, type RevealRow, type RevealRun } from '@/lib/mirror-loop/rescreenReveal';
+import { COLOR } from '@/lib/design/tokens';
 import { rescreenRevealOn, winsFocusOn } from '@/lib/mirror-loop/switches';
 
-const TRUST_COLOUR = { high: '#00FF9D', medium: '#FFB020', low: '#9AA4B2' } as const;
-const VERDICT_COLOUR: Record<RevealRow['verdict'], string> = { win: '#00FF9D', same: '#FFFFFF', focus: '#FFB020', unsure: '#9AA4B2' };
+const TRUST_COLOUR = { high: COLOR.emerald, medium: COLOR.gold, low: COLOR.textDim } as const;
+const VERDICT_COLOUR: Record<RevealRow['verdict'], string> = { win: COLOR.emerald, same: 'white', focus: COLOR.gold, unsure: COLOR.textDim };
 
 /** One column of a pane: the grid, the plumb line and this run's reads for the view. The same grid object draws both columns. */
 function GridColumn({ pane, which }: { pane: RevealPane; which: 'last' | 'today' }) {
   const g = pane.grid;
   return (
     <div className="min-w-0 flex-1">
-      <p className="text-[12px] font-bold uppercase tracking-wider text-white/60">{which === 'last' ? REVEAL_COPY.last : REVEAL_COPY.today}</p>
-      <svg viewBox="0 0 100 150" role="img" aria-label={`${pane.label}, ${which === 'last' ? REVEAL_COPY.last : REVEAL_COPY.today}`} className="mt-1 w-full rounded-lg border border-white/10 bg-black/40" data-reveal-grid={which}>
+      <p className="text-[12px] font-bold uppercase tracking-wider text-fel-white-60">{which === 'last' ? REVEAL_COPY.last : REVEAL_COPY.today}</p>
+      <svg viewBox="0 0 100 150" role="img" aria-label={`${pane.label}, ${which === 'last' ? REVEAL_COPY.last : REVEAL_COPY.today}`} className="mt-1 w-full rounded-lg border border-fel-wire-10 bg-fel-backdrop-40" data-reveal-grid={which}>
         {g.vertical.map((x) => <line key={`v${x}`} x1={x * 100} x2={x * 100} y1={0} y2={150} stroke="rgba(255,255,255,0.14)" strokeWidth={0.5} />)}
         {g.horizontal.map((y) => <line key={`h${y}`} x1={0} x2={100} y1={y * 150} y2={y * 150} stroke="rgba(255,255,255,0.14)" strokeWidth={0.5} />)}
-        <line data-plumb x1={g.plumbX * 100} x2={g.plumbX * 100} y1={0} y2={150} stroke="#00E5FF" strokeWidth={1} strokeDasharray="4 3"><title>{REVEAL_COPY.plumb}</title></line>
+        <line data-plumb x1={g.plumbX * 100} x2={g.plumbX * 100} y1={0} y2={150} stroke={COLOR.cyan} strokeWidth={1} strokeDasharray="4 3"><title>{REVEAL_COPY.plumb}</title></line>
         {pane.rows.slice(0, 7).map((r, i) => (
-          <text key={r.id} x={4} y={16 + i * 19} fontSize={7} fill={r.verdict === 'unsure' ? VERDICT_COLOUR.unsure : '#FFFFFF'}>{(which === 'last' ? r.last : r.today).slice(0, 18)}</text>
+          <text key={r.id} x={4} y={16 + i * 19} fontSize={7} fill={r.verdict === 'unsure' ? VERDICT_COLOUR.unsure : 'white'}>{(which === 'last' ? r.last : r.today).slice(0, 18)}</text>
         ))}
       </svg>
     </div>
@@ -42,7 +43,7 @@ function GridColumn({ pane, which }: { pane: RevealPane; which: 'last' | 'today'
 /** The reveal's markup from a built reveal (the tests render this). */
 export function RevealView({ reveal }: { reveal: Reveal }) {
   return (
-    <section data-rescreen-reveal className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-white">
+    <section data-rescreen-reveal className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4 text-white">
       <h2 className="text-[18px] font-black">{REVEAL_COPY.title}</h2>
       <div className="mt-3 space-y-4">
         {reveal.panes.map((pane) => (
@@ -50,17 +51,17 @@ export function RevealView({ reveal }: { reveal: Reveal }) {
             <h3 className="text-[16px] font-bold">{pane.label}</h3>
             {/* the back view has nothing read from it yet: it still gets the same grid, and says so */}
             <div className="mt-1 flex gap-2"><GridColumn pane={pane} which="last" /><GridColumn pane={pane} which="today" /></div>
-            {pane.empty ? <p className="mt-1 text-[14px] text-white/60">{pane.empty}</p> : null}
+            {pane.empty ? <p className="mt-1 text-[14px] text-fel-white-60">{pane.empty}</p> : null}
           </div>
         ))}
       </div>
       <ul className="mt-4 space-y-2">
         {reveal.rows.map((r) => (
-          <li key={r.id} data-reveal-row={r.id} data-verdict={r.verdict} data-trust={r.trust} className="rounded-xl border border-white/10 px-3 py-2" style={{ borderLeft: `4px solid ${VERDICT_COLOUR[r.verdict]}` }}>
+          <li key={r.id} data-reveal-row={r.id} data-verdict={r.verdict} data-trust={r.trust} className="rounded-xl border border-fel-wire-10 px-3 py-2" style={{ borderLeft: `4px solid ${VERDICT_COLOUR[r.verdict]}` }}>
             <p className="text-[16px] font-bold leading-snug">{r.label}</p>
-            <p className="mt-0.5 text-[14px] text-white/80">{REVEAL_COPY.last}: <b>{r.last}</b> · {REVEAL_COPY.today}: <b>{r.today}</b></p>
-            <p className="text-[14px] text-white/80">{REVEAL_COPY.change}: <b data-reveal-change>{r.change}</b></p>
-            <p className="mt-0.5 text-[14px]" style={{ color: TRUST_COLOUR[r.trust] }}><b data-reveal-trust>{r.trustLabel}</b><span className="text-white/65">: {r.reason}</span></p>
+            <p className="mt-0.5 text-[14px] text-fel-white-80">{REVEAL_COPY.last}: <b>{r.last}</b> · {REVEAL_COPY.today}: <b>{r.today}</b></p>
+            <p className="text-[14px] text-fel-white-80">{REVEAL_COPY.change}: <b data-reveal-change>{r.change}</b></p>
+            <p className="mt-0.5 text-[14px]" style={{ color: TRUST_COLOUR[r.trust] }}><b data-reveal-trust>{r.trustLabel}</b><span className="text-fel-white-65">: {r.reason}</span></p>
           </li>
         ))}
       </ul>
@@ -72,15 +73,15 @@ export function RevealView({ reveal }: { reveal: Reveal }) {
 export function WinsFocusView({ summary, rows }: { summary: Pick<ScreenSummary, 'checks' | 'priorities' | 'trust'>; rows: readonly RevealRow[] }) {
   const v = winsAndFocus(summary, rows);
   return (
-    <section data-wins-focus className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-white">
+    <section data-wins-focus className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4 text-white">
       <h2 className="text-[18px] font-black">{v.title}</h2>
-      <p className="mt-1 text-[14px] text-white/65">{CUES_COPY.what}</p>
-      <h3 className="mt-3 text-[16px] font-bold text-[#00FF9D]">{CUES_COPY.wins}</h3>
+      <p className="mt-1 text-[14px] text-fel-white-65">{CUES_COPY.what}</p>
+      <h3 className="mt-3 text-[16px] font-bold text-fel-emerald">{CUES_COPY.wins}</h3>
       {v.wins.length ? <ul className="mt-1 space-y-1">{v.wins.map((w) => <li key={w.id} data-win={w.id} className="text-[16px] leading-snug">{w.line}</li>)}</ul>
-        : <p className="mt-1 text-[16px] leading-snug text-white/75">{v.noWinsLine}</p>}
-      <h3 className="mt-3 text-[16px] font-bold text-[#FFB020]">{CUES_COPY.focus}</h3>
+        : <p className="mt-1 text-[16px] leading-snug text-fel-white-75">{v.noWinsLine}</p>}
+      <h3 className="mt-3 text-[16px] font-bold text-fel-gold">{CUES_COPY.focus}</h3>
       <ul className="mt-1 space-y-2">
-        {v.focus.map((f) => <li key={f.id} data-focus={f.id} className="text-[16px] leading-snug">{f.line}{f.next ? <span className="block text-white/75">{f.next}</span> : null}</li>)}
+        {v.focus.map((f) => <li key={f.id} data-focus={f.id} className="text-[16px] leading-snug">{f.line}{f.next ? <span className="block text-fel-white-75">{f.next}</span> : null}</li>)}
       </ul>
     </section>
   );
@@ -102,7 +103,7 @@ export function ResultsLoop({ summary, load = loadLastAdultScreen }: { summary: 
   return (
     <div data-results-loop className="space-y-3">
       {cuesOn ? <WinsFocusView summary={summary} rows={reveal?.rows ?? []} /> : null}
-      {revealOn ? (reveal ? <RevealView reveal={reveal} /> : last === null ? <p data-reveal-first className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-[16px] leading-snug text-white/75">{REVEAL_COPY.noLast}</p> : null) : null}
+      {revealOn ? (reveal ? <RevealView reveal={reveal} /> : last === null ? <p data-reveal-first className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-4 text-[16px] leading-snug text-fel-white-75">{REVEAL_COPY.noLast}</p> : null) : null}
     </div>
   );
 }

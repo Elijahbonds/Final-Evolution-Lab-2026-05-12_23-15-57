@@ -22,14 +22,14 @@ export function PlanLinksView({ data }: { data: PlanLinksData }) {
   const targeted = data.links.filter((l) => l.blocks.length > 0 && l.change.verdict !== 'focus');
   if (!targeted.length && !data.focus.length && !data.approved.length) return null;
   return (
-    <section data-testid="plan-links" className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-4 text-white">
+    <section data-testid="plan-links" className="mb-6 rounded-2xl border border-fel-wire-10 bg-white/[0.03] px-4 py-4 text-white">
       <h2 className="text-[16px] font-bold">{PLAN_COPY.title}</h2>
       {targeted.length > 0 && (
         <ul className="mt-2 space-y-2">
           {targeted.map((l) => (
             <li key={l.change.id} data-plan-link={l.change.id} data-verdict={l.change.verdict} className="text-[16px] leading-snug">
               <b>{l.change.label}</b>
-              {l.blocks.map((b) => <span key={b.blockId} className="block text-[14px] text-white/75">{PLAN_COPY.targeted(b.blockLabel)} {b.exercises.join(', ')}</span>)}
+              {l.blocks.map((b) => <span key={b.blockId} className="block text-[14px] text-fel-white-75">{PLAN_COPY.targeted(b.blockLabel)} {b.exercises.join(', ')}</span>)}
             </li>
           ))}
         </ul>
@@ -38,17 +38,17 @@ export function PlanLinksView({ data }: { data: PlanLinksData }) {
         <ul className="mt-3 space-y-2">
           {data.focus.map((f) => (
             <li key={f.measureId} data-plan-focus={f.measureId} className="text-[16px] leading-snug">
-              <b>{f.label}</b><span className="block text-[14px] text-white/75">{f.line}{f.block ? ` ${f.block.exercises.join(', ')}` : ''}</span>
+              <b>{f.label}</b><span className="block text-[14px] text-fel-white-75">{f.line}{f.block ? ` ${f.block.exercises.join(', ')}` : ''}</span>
             </li>
           ))}
         </ul>
       )}
       {data.approved.length > 0 && (
         <ul className="mt-3 space-y-1" data-plan-approved>
-          {data.approved.map((line, i) => <li key={i} className="text-[14px] text-white/85">{line} <span className="text-white/55">({PLAN_COPY.approved})</span></li>)}
+          {data.approved.map((line, i) => <li key={i} className="text-[14px] text-fel-white-85">{line} <span className="text-fel-white-55">({PLAN_COPY.approved})</span></li>)}
         </ul>
       )}
-      <p className="mt-3 text-[14px] text-white/65" data-plan-rewards>{PLAN_COPY.rewards}</p>
+      <p className="mt-3 text-[14px] text-fel-white-65" data-plan-rewards>{PLAN_COPY.rewards}</p>
     </section>
   );
 }

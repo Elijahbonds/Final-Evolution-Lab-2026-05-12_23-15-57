@@ -12,6 +12,7 @@ import {
   MINUTES_DAY_MAX, SHADE_LEVELS, TARGET_KINDS, TARGET_LABEL, addMinutes, blockTimeline, isDay, logsOf, monthlyHours, readYearState,
   setTarget, writeYearState, yearGrid, type GridDay, type TargetKind, type YearState, type YearStorage,
 } from '@/lib/progress/consistency';
+import { COLOR } from '@/lib/design/tokens';
 import { yearGridOn } from '@/lib/progress/switches';
 
 export const YEAR_COPY = {
@@ -30,7 +31,7 @@ export const YEAR_COPY = {
 } as const;
 
 /** The shades, lightest to strongest (0 = no training). */
-export const SHADE_COLORS: readonly string[] = ['rgba(255,255,255,0.07)', '#0E4D3A', '#11805C', '#12B886', '#00FF9D'];
+export const SHADE_COLORS: readonly string[] = ['rgba(255,255,255,0.07)', `${COLOR.emerald}4d`, `${COLOR.emerald}80`, `${COLOR.emerald}b3`, COLOR.emerald];
 
 const squareLabel = (d: GridDay): string => (d.minutes > 0 ? `${d.day}: ${d.minutes} minutes` : d.trained ? `${d.day}: trained` : `${d.day}: no training`);
 
@@ -58,23 +59,23 @@ export function ConsistencyView({ state, today, trainedDays }: { state: YearStat
   const half = Math.ceil(grid.weeks.length / 2);
   return (
     <>
-      <p className="mt-1 text-[14px] text-white/70" data-year-days={grid.trainedDays}>{YEAR_COPY.days(grid.trainedDays)}</p>
+      <p className="mt-1 text-[14px] text-fel-white-70" data-year-days={grid.trainedDays}>{YEAR_COPY.days(grid.trainedDays)}</p>
       <div className="mt-3 grid gap-2" role="img" aria-label={YEAR_COPY.days(grid.trainedDays)} data-year-grid>
         <Half weeks={grid.weeks.slice(0, half)} />
         <Half weeks={grid.weeks.slice(half)} />
       </div>
-      <p className="mt-2 flex items-center gap-1 text-[12px] text-white/60">
+      <p className="mt-2 flex items-center gap-1 text-[12px] text-fel-white-60">
         {YEAR_COPY.less}
         {Array.from({ length: SHADE_LEVELS + 1 }, (_, i) => <span key={i} className="block h-[10px] w-[10px] rounded-[2px]" style={{ background: SHADE_COLORS[i] }} aria-hidden />)}
         {YEAR_COPY.more}
       </p>
-      <h3 className="mt-5 text-[14px] font-bold text-white/90">{YEAR_COPY.hours}</h3>
+      <h3 className="mt-5 text-[14px] font-bold text-fel-white-90">{YEAR_COPY.hours}</h3>
       <ol className="mt-2 flex h-28 items-end gap-1" data-year-months>
         {bars.map((b) => (
           <li key={b.month} data-month={b.month} data-hours={b.hours} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-            <span className="text-[12px] text-white/70">{b.hours > 0 ? b.hours : ''}</span>
-            <span className="block w-full rounded-t bg-[#00E5FF]" style={{ height: `${Math.round((b.hours / top) * 70)}%`, minHeight: b.hours > 0 ? 2 : 0 }} role="img" aria-label={`${b.label}: ${b.hours} hours`} />
-            <span className="text-[12px] text-white/60">{b.label}</span>
+            <span className="text-[12px] text-fel-white-70">{b.hours > 0 ? b.hours : ''}</span>
+            <span className="block w-full rounded-t bg-fel-cyan" style={{ height: `${Math.round((b.hours / top) * 70)}%`, minHeight: b.hours > 0 ? 2 : 0 }} role="img" aria-label={`${b.label}: ${b.hours} hours`} />
+            <span className="text-[12px] text-fel-white-60">{b.label}</span>
           </li>
         ))}
       </ol>
@@ -85,7 +86,7 @@ export function ConsistencyView({ state, today, trainedDays }: { state: YearStat
             <ol className="mt-2 flex gap-1">
               {line.blocks.map((b) => (
                 <li key={b.id} data-block={b.id} data-current={b.current ? '1' : '0'} style={{ flexGrow: b.days, flexBasis: 0 }}
-                  className={`min-w-0 rounded-md border px-1.5 py-1 text-[12px] ${b.current ? 'border-[#00FF9D]/60 bg-[#00FF9D]/10 text-white' : 'border-white/15 text-white/70'}`}>
+                  className={`min-w-0 rounded-md border px-1.5 py-1 text-[12px] ${b.current ? 'border-fel-emerald/60 bg-fel-emerald/10 text-white' : 'border-fel-wire-15 text-fel-white-70'}`}>
                   <span className="block truncate font-bold">{b.name}</span>
                   <span className="block truncate">{b.days} {b.days === 1 ? 'day' : 'days'}</span>
                 </li>
@@ -113,32 +114,32 @@ export function ConsistencyPanel({ trainedDays, store, now = () => new Date() }:
   if (!on || !state) return null;
   const today = ptDay(now());
   const keep = (next: YearState) => { if (next === state) return; if (store === undefined) writeYearState(next); else writeYearState(next, store); setState(next); };
-  const field = 'min-h-11 rounded-md border border-white/20 bg-transparent px-3 text-[16px] text-white';
-  const button = 'inline-flex min-h-11 items-center justify-center rounded-md border border-white/20 px-4 text-[14px] font-bold disabled:opacity-50';
+  const field = 'min-h-11 rounded-md border border-fel-wire-20 bg-transparent px-3 text-[16px] text-white';
+  const button = 'inline-flex min-h-11 items-center justify-center rounded-md border border-fel-wire-20 px-4 text-[14px] font-bold disabled:opacity-50';
   const m = Number(minutes);
   return (
-    <section data-testid="consistency-panel" className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-4 text-white">
+    <section data-testid="consistency-panel" className="mb-6 rounded-2xl border border-fel-wire-10 bg-white/[0.03] px-4 py-4 text-white">
       <h2 className="text-[16px] font-bold">{YEAR_COPY.title}</h2>
       <ConsistencyView state={state} today={today} trainedDays={trainedDays ?? []} />
       <form className="mt-5 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); keep(addMinutes(state, today, m)); setMinutes(''); }}>
-        <label className="grid gap-1 text-[14px] text-white/80">{YEAR_COPY.logLabel}
+        <label className="grid gap-1 text-[14px] text-fel-white-80">{YEAR_COPY.logLabel}
           <input className={`${field} w-28`} type="number" inputMode="numeric" min={1} max={MINUTES_DAY_MAX} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
         </label>
         <button type="submit" className={button} disabled={!(m > 0)}>{YEAR_COPY.log}</button>
       </form>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); keep(setTarget(state, { date, kind }, today)); }}>
-        <label className="grid gap-1 text-[14px] text-white/80">{YEAR_COPY.target}
+        <label className="grid gap-1 text-[14px] text-fel-white-80">{YEAR_COPY.target}
           <select className={field} value={kind} onChange={(e) => setKind(e.target.value as TargetKind)}>
-            {TARGET_KINDS.map((k) => <option key={k} value={k} className="bg-[#050505]">{TARGET_LABEL[k]}</option>)}
+            {TARGET_KINDS.map((k) => <option key={k} value={k} className="bg-fel-bg">{TARGET_LABEL[k]}</option>)}
           </select>
         </label>
-        <label className="grid gap-1 text-[14px] text-white/80">{YEAR_COPY.targetDate}
+        <label className="grid gap-1 text-[14px] text-fel-white-80">{YEAR_COPY.targetDate}
           <input className={field} type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
         <button type="submit" className={button} disabled={!isDay(date)}>{YEAR_COPY.save}</button>
         {state.target && <button type="button" className={button} onClick={() => keep(setTarget(state, null, today))}>{YEAR_COPY.clear}</button>}
       </form>
-      <p className="mt-3 text-[12px] text-white/60">{YEAR_COPY.onDevice}</p>
+      <p className="mt-3 text-[12px] text-fel-white-60">{YEAR_COPY.onDevice}</p>
     </section>
   );
 }

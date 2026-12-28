@@ -17,8 +17,10 @@ export function clampOnlineCapacity(maxSeats: number): number {
 type Row = Record<string, unknown>;
 const str = (v: unknown) => String(v ?? '');
 
+// (pg_advisory_xact_lock returns void, which Prisma cannot deserialize in $queryRaw: select a constant FROM it, as
+// lib/group-booking/store.ts SQL.lockSlot does. A plain SELECT of it throws on a real database; a test double does not see it.)
 export const SPOT_SQL = {
-  lockSlot: `SELECT pg_advisory_xact_lock(hashtext($1))`,
+  lockSlot: `SELECT 1 AS "locked" FROM pg_advisory_xact_lock(hashtext($1))`,
   expireStaleSeats: `UPDATE "GroupSeat" s SET "status" = 'expired', "seat" = NULL FROM "GroupPass" p WHERE s."passId" = p."id" AND s."slotKey" = ANY($1::text[]) AND s."status" = 'held' AND p."holdExpiresAt" IS NOT NULL AND p."holdExpiresAt" < $2`,
   expireStalePasses: `UPDATE "GroupPass" SET "status" = 'expired' WHERE "status" = 'held' AND "holdExpiresAt" IS NOT NULL AND "holdExpiresAt" < $1 AND "id" IN (SELECT DISTINCT "passId" FROM "GroupSeat" WHERE "slotKey" = ANY($2::text[]))`,
   existingUserSeatInSlots: `SELECT s."passId", s."slotKey", s."status", p."holdExpiresAt", p."stripeCheckoutId" FROM "GroupSeat" s LEFT JOIN "GroupPass" p ON p."id" = s."passId" WHERE s."userId" = $1 AND s."slotKey" = ANY($2::text[]) AND (s."status" IN ('booked', 'present', 'missed') OR (s."status" = 'held' AND (p."holdExpiresAt" IS NULL OR p."holdExpiresAt" >= $3))) LIMIT 1`,

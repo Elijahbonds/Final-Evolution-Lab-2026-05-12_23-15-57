@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { Title } from '@/components/ui/fel/title';
 import { ROOM_P2P_PRIVACY_NOTICE } from '@/lib/group-sessions-8/mediaLadder';
 
 interface LobbyData {
@@ -110,15 +111,15 @@ export function GroupSessionLobby({ sessionId }: { sessionId: string }) {
     <div className="mx-auto max-w-3xl px-4 py-6 text-white">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#00E5FF]">Online Group Lobby</p>
-          <h1 className="mt-1 text-2xl font-bold">Small-group session (up to 8 athletes)</h1>
+          <p className="text-xs font-semibold uppercase tracking-widest text-fel-cyan">Online Group Lobby</p>
+          <Title className="mt-1">Small-group session (up to 8 athletes)</Title>
         </div>
-        <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white">
+        <span className="rounded-full border border-fel-wire-20 bg-fel-wash-10 px-3 py-1 text-xs font-semibold text-white">
           Not recorded.
         </span>
       </div>
 
-      <p className="mt-3 rounded-lg border border-white/10 bg-[#0E131D] px-3.5 py-2.5 text-xs text-white/80">
+      <p className="mt-3 rounded-lg border border-fel-wire-10 bg-fel-surface px-3.5 py-2.5 text-xs text-fel-white-80">
         {ROOM_P2P_PRIVACY_NOTICE}
       </p>
 
@@ -127,7 +128,7 @@ export function GroupSessionLobby({ sessionId }: { sessionId: string }) {
       ) : null}
 
       <div className="mt-5 grid gap-5 md:grid-cols-2">
-        <div className="rounded-xl border border-white/15 bg-[#0E131D] p-4">
+        <div className="rounded-xl border border-fel-wire-15 bg-fel-surface p-4">
           <div className="aspect-video overflow-hidden rounded-lg bg-black">
             <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" />
           </div>
@@ -136,50 +137,50 @@ export function GroupSessionLobby({ sessionId }: { sessionId: string }) {
             <button
               type="button"
               onClick={toggleMic}
-              className="min-h-[44px] flex-1 rounded-lg border border-white/20 bg-white/10 px-3 text-sm font-semibold text-white hover:bg-white/15"
+              className="min-h-[44px] flex-1 rounded-lg border border-fel-wire-20 bg-fel-wash-10 px-3 text-sm font-semibold text-white hover:bg-fel-wash-15"
             >
               {micOn ? 'Mute mic' : 'Unmute mic'}
             </button>
             <button
               type="button"
               onClick={toggleCam}
-              className="min-h-[44px] flex-1 rounded-lg border border-white/20 bg-white/10 px-3 text-sm font-semibold text-white hover:bg-white/15"
+              className="min-h-[44px] flex-1 rounded-lg border border-fel-wire-20 bg-fel-wash-10 px-3 text-sm font-semibold text-white hover:bg-fel-wash-15"
             >
               {camOn ? 'Camera off' : 'Camera on'}
             </button>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl border border-white/15 bg-[#0E131D] p-4">
+        <div className="flex flex-col justify-between rounded-xl border border-fel-wire-15 bg-fel-surface p-4">
           <div>
             <div className="flex items-center justify-between text-sm">
-              <span className="text-white/70">Coach</span>
+              <span className="text-fel-white-70">Coach</span>
               <span className="font-semibold">{data?.coachName ?? 'Coach'}</span>
             </div>
             <div className="mt-2 flex items-center justify-between text-sm">
-              <span className="text-white/70">Room status</span>
-              <span className="font-semibold uppercase text-[#00E5FF]">{data?.state ?? 'loading'}</span>
+              <span className="text-fel-white-70">Room status</span>
+              <span className="font-semibold uppercase text-fel-cyan">{data?.state ?? 'loading'}</span>
             </div>
             <div className="mt-2 flex items-center justify-between text-sm">
-              <span className="text-white/70">Booked spots</span>
+              <span className="text-fel-white-70">Booked spots</span>
               <span className="font-semibold">
                 {data ? `${data.athletesBooked} / ${data.capacity}` : '—'}
               </span>
             </div>
 
             <div className="mt-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-white/60">Roster</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-fel-white-60">Roster</p>
               <ul className="mt-2 space-y-1.5 text-sm">
                 {(data?.roster ?? []).map((item, idx) => (
-                  <li key={`${item.name}-${idx}`} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
+                  <li key={`${item.name}-${idx}`} className="flex items-center justify-between rounded-lg bg-fel-wash-5 px-3 py-2">
                     <span>{item.name}</span>
-                    <span className={`text-xs font-semibold ${item.ready ? 'text-[#00E5FF]' : 'text-white/50'}`}>
+                    <span className={`text-xs font-semibold ${item.ready ? 'text-fel-cyan' : 'text-fel-white-50'}`}>
                       {item.ready ? 'Ready' : 'Waiting'}
                     </span>
                   </li>
                 ))}
                 {data && data.roster.length === 0 ? (
-                  <li className="text-xs text-white/60">No athletes checked in yet.</li>
+                  <li className="text-xs text-fel-white-60">No athletes checked in yet.</li>
                 ) : null}
               </ul>
             </div>
@@ -191,7 +192,7 @@ export function GroupSessionLobby({ sessionId }: { sessionId: string }) {
                 type="button"
                 disabled={busy}
                 onClick={() => void postAction(data.me.ready ? 'not_ready' : 'ready')}
-                className="min-h-[44px] w-full rounded-lg border border-[#00E5FF]/50 bg-[#00E5FF]/15 px-4 text-sm font-semibold text-[#00E5FF] hover:bg-[#00E5FF]/25 disabled:opacity-50"
+                className="min-h-[44px] w-full rounded-lg border border-fel-cyan/50 bg-fel-cyan/15 px-4 text-sm font-semibold text-fel-cyan hover:bg-fel-cyan/25 disabled:opacity-50"
               >
                 {data.me.ready ? 'Mark not ready' : "I'm ready"}
               </button>
@@ -202,7 +203,7 @@ export function GroupSessionLobby({ sessionId }: { sessionId: string }) {
                 type="button"
                 disabled={busy}
                 onClick={() => void postAction('open')}
-                className="min-h-[44px] w-full rounded-lg bg-[#00E5FF] px-4 text-sm font-bold text-[#0A0E17] hover:opacity-90 disabled:opacity-50"
+                className="min-h-[44px] w-full rounded-lg bg-fel-cyan px-4 text-sm font-bold text-fel-bg hover:opacity-90 disabled:opacity-50"
               >
                 Open lobby
               </button>
@@ -213,7 +214,7 @@ export function GroupSessionLobby({ sessionId }: { sessionId: string }) {
                 type="button"
                 disabled={busy}
                 onClick={() => void postAction('start')}
-                className="min-h-[44px] w-full rounded-lg bg-[#FFD700] px-4 text-sm font-bold text-[#0A0E17] hover:opacity-90 disabled:opacity-50"
+                className="min-h-[44px] w-full rounded-lg bg-fel-gold px-4 text-sm font-bold text-fel-bg hover:opacity-90 disabled:opacity-50"
               >
                 Start session
               </button>
@@ -222,12 +223,12 @@ export function GroupSessionLobby({ sessionId }: { sessionId: string }) {
             {canEnter && data.state !== 'ended' ? (
               <Link
                 href={`/groups/online/${encodeURIComponent(sessionId)}/room`}
-                className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-white px-4 text-sm font-bold text-[#0A0E17] hover:bg-white/90"
+                className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-white px-4 text-sm font-bold text-fel-bg hover:opacity-90"
               >
                 Enter live room
               </Link>
             ) : (
-              <p className="text-center text-xs text-white/60">
+              <p className="text-center text-xs text-fel-white-60">
                 {data?.state === 'ended' ? 'This session has ended.' : 'Waiting for your coach to open the room.'}
               </p>
             )}

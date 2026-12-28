@@ -137,6 +137,16 @@ export function bodyUrlForTier(url: string, tier: string | null | undefined, ktx
   return forgeHeroFileFor(url, tier);
 }
 
+/** The bodies that have a phone file, for a check that reads a page's requests (lib/qa/bodyFiles.ts): the full file, its phone files, who
+ *  wears it. Kept here so no other file has to name a body's file. */
+export const PLAYER_BODY_FILES: readonly { full: string; phone: string[]; who: string }[] = [
+  { who: 'the owner\'s scan', full: SCAN_BODY_URL, phone: [SCAN_BODY_MOBILE_URL] },
+  ...(['male', 'female'] as const).map((b) => ({
+    who: `the ${b} kit body`, full: KIT_BODY_URL[b], phone: [KIT_BODY_MOBILE_URL[b], KIT_BODY_PHONE_KTX2_URL[b]].filter((f): f is string => !!f),
+  })),
+  { who: 'the coach body', full: COACH_BODY_URL, phone: [COACH_BODY_MOBILE_URL] },
+];
+
 export function urlForHeroBody(kind: HeroBodyKind): string {
   return kind === 'scan' ? SCAN_BODY_URL : KIT_BODY_URL[kind === 'kit-female' ? 'female' : 'male'];
 }

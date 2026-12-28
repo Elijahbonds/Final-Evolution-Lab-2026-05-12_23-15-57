@@ -3,25 +3,18 @@
 // Plan #54's proof: "the network log on a phone viewport loads the mobile file, and the desktop loads the full file."
 // scripts/qa/network-check.mts opens a mode at both sizes and lists the .glb requests; this judges the list.
 //
-// The bodies that have a phone file come from the game's own constants (lib/babylon/core/heroBody.ts and heroPhoneFile.ts):
-// the kit body files are spelled in one source file only (heroBody.test.ts holds that), so they are not repeated here.
+// The bodies that have a phone file come from the game's own table (heroBody.ts PLAYER_BODY_FILES) and heroPhoneFile.ts: only the
+// files that own a body may name its file (playerBody.test.ts holds that), so none is named here.
 //
 // Pure: a list of requested paths in, a verdict out.
 
-import {
-  COACH_BODY_MOBILE_URL, COACH_BODY_URL, KIT_BODY_MOBILE_URL, KIT_BODY_PHONE_KTX2_URL, KIT_BODY_URL, SCAN_BODY_MOBILE_URL, SCAN_BODY_URL,
-} from '@/lib/babylon/core/heroBody';
+import { PLAYER_BODY_FILES } from '@/lib/babylon/core/heroBody';
 import { FORGE_HERO_FULL_URL, FORGE_HERO_PHONE_URL } from '@/lib/babylon/core/heroPhoneFile';
 
 export interface BodyFilePair { full: string; phone: string[]; /** who wears it */ who: string }
 
-const some = (...files: Array<string | null>): string[] => files.filter((f): f is string => !!f);
-
 export const BODY_FILE_PAIRS: readonly BodyFilePair[] = [
-  { who: 'the owner\'s scan', full: SCAN_BODY_URL, phone: [SCAN_BODY_MOBILE_URL] },
-  { who: 'the male kit body', full: KIT_BODY_URL.male, phone: some(KIT_BODY_MOBILE_URL.male, KIT_BODY_PHONE_KTX2_URL.male) },
-  { who: 'the female kit body', full: KIT_BODY_URL.female, phone: some(KIT_BODY_MOBILE_URL.female, KIT_BODY_PHONE_KTX2_URL.female) },
-  { who: 'the coach body', full: COACH_BODY_URL, phone: [COACH_BODY_MOBILE_URL] },
+  ...PLAYER_BODY_FILES,
   { who: 'the forge hero (only with perf.heroPhoneFile on)', full: FORGE_HERO_FULL_URL, phone: [FORGE_HERO_PHONE_URL] },
 ];
 

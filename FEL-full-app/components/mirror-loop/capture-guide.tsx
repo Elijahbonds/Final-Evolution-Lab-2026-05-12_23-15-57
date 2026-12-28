@@ -16,6 +16,7 @@ import {
   LUMA_GRID, OUTLINE_COPY, bodyBox, guideForFrame, lumaFromRgba, matchOutline, matchesOutline, rememberOutline, rememberedOutline,
   type GuideState, type LumaGrid, type Tilt,
 } from '@/lib/mirror-loop/captureGuide';
+import { COLOR } from '@/lib/design/tokens';
 import { captureGuideOn, capturePixelsOn } from '@/lib/mirror-loop/switches';
 import { TRUST_WORDS } from '@/lib/screen/copy';
 
@@ -23,7 +24,7 @@ import { TRUST_WORDS } from '@/lib/screen/copy';
 export const GUIDE_HZ = 4;
 export const GUIDE_COPY = { title: 'Set-up check', trust: 'Set-up trust', notChecked: 'not checked' } as const;
 const STATUS_MARK = { ok: '✓', fail: '!', unknown: '–' } as const;
-const STATUS_COLOUR = { ok: '#00FF9D', fail: '#FFB020', unknown: '#9AA4B2' } as const;
+const STATUS_COLOUR = { ok: COLOR.emerald, fail: COLOR.gold, unknown: COLOR.textDim } as const;
 
 /** The guide's markup from a state (the tests render this). */
 export function CaptureGuideView({ state, outline, matched }: { state: GuideState; outline: ReturnType<typeof matchOutline>; matched: boolean }) {
@@ -32,17 +33,17 @@ export function CaptureGuideView({ state, outline, matched }: { state: GuideStat
     <div data-capture-guide data-guide-trust={state.trust} className="pointer-events-none absolute inset-0">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
         <rect data-guide-outline={outline.fromLast ? 'last' : 'default'} x={b.x0 * 100} y={b.y0 * 100} width={(b.x1 - b.x0) * 100} height={(b.y1 - b.y0) * 100}
-          fill="none" stroke={matched ? '#00FF9D' : '#00E5FF'} strokeWidth={0.6} strokeDasharray="3 2" rx={3} vectorEffect="non-scaling-stroke" />
+          fill="none" stroke={matched ? COLOR.emerald : COLOR.cyan} strokeWidth={0.6} strokeDasharray="3 2" rx={3} vectorEffect="non-scaling-stroke" />
       </svg>
-      <div className="absolute left-2 right-2 top-2 rounded-xl bg-black/70 px-3 py-2 text-white" role="status" aria-live="polite">
+      <div className="absolute left-2 right-2 top-2 rounded-xl bg-fel-backdrop-70 px-3 py-2 text-white" role="status" aria-live="polite">
         <p className="text-[14px] font-bold">{GUIDE_COPY.title} · {GUIDE_COPY.trust}: <span data-guide-trust-word>{TRUST_WORDS[state.trust]}</span></p>
-        <p className="text-[14px] text-white/80">{matched ? OUTLINE_COPY.matched : outline.line}</p>
+        <p className="text-[14px] text-fel-white-80">{matched ? OUTLINE_COPY.matched : outline.line}</p>
         <ul className="mt-1 space-y-0.5">
           {state.checks.map((c) => (
             <li key={c.id} data-guide-check={c.id} data-status={c.status} className="text-[14px] leading-snug">
               <span aria-hidden style={{ color: STATUS_COLOUR[c.status] }}>{STATUS_MARK[c.status]} </span>
-              {c.label}{c.status === 'unknown' ? <span className="text-white/60"> ({GUIDE_COPY.notChecked})</span> : null}
-              {c.warning ? <span data-guide-warning className="block font-bold text-[#FFB020]">{c.warning}</span> : null}
+              {c.label}{c.status === 'unknown' ? <span className="text-fel-white-60"> ({GUIDE_COPY.notChecked})</span> : null}
+              {c.warning ? <span data-guide-warning className="block font-bold text-fel-gold">{c.warning}</span> : null}
             </li>
           ))}
         </ul>

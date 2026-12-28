@@ -19,25 +19,25 @@ import { playerCardOn } from '@/lib/progress/switches';
 export function PlayerCardView({ card }: { card: PlayerCardData }) {
   const { look } = card;
   return (
-    <div data-player-card className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-      <p className="text-[12px] font-bold uppercase tracking-[0.2em] text-white/60">{PLAYER_CARD_COPY.title}</p>
+    <div data-player-card className="rounded-2xl border border-fel-wire-10 bg-white/[0.04] p-4">
+      <p className="text-[12px] font-bold uppercase tracking-[0.2em] text-fel-white-60">{PLAYER_CARD_COPY.title}</p>
       <p data-card-build className="mt-1 text-[18px] font-bold text-white">{card.buildLabel ?? PLAYER_CARD_COPY.noBuild}</p>
-      {card.playingHeight && <p className="text-[14px] text-white/70">Playing height {card.playingHeight}</p>}
+      {card.playingHeight && <p className="text-[14px] text-fel-white-70">Playing height {card.playingHeight}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2" data-card-look>
-        {look.skinTone && <span className="h-6 w-6 rounded-full border border-white/20" style={{ background: look.skinTone }} role="img" aria-label="Skin tone" />}
-        {look.hairColor && <span className="h-6 w-6 rounded-full border border-white/20" style={{ background: look.hairColor }} role="img" aria-label="Hair colour" />}
-        {look.hairStyle && <span className="rounded-full border border-white/15 px-2 py-0.5 text-[12px] text-white/80">{look.hairStyle}</span>}
-        {look.jerseyNumber !== null && <span className="rounded-full border border-white/15 px-2 py-0.5 text-[12px] font-bold text-white/80">#{look.jerseyNumber}</span>}
+        {look.skinTone && <span className="h-6 w-6 rounded-full border border-fel-wire-20" style={{ background: look.skinTone }} role="img" aria-label="Skin tone" />}
+        {look.hairColor && <span className="h-6 w-6 rounded-full border border-fel-wire-20" style={{ background: look.hairColor }} role="img" aria-label="Hair colour" />}
+        {look.hairStyle && <span className="rounded-full border border-fel-wire-15 px-2 py-0.5 text-[12px] text-fel-white-80">{look.hairStyle}</span>}
+        {look.jerseyNumber !== null && <span className="rounded-full border border-fel-wire-15 px-2 py-0.5 text-[12px] font-bold text-fel-white-80">#{look.jerseyNumber}</span>}
         {look.worn.map((w) => (
-          <span key={w.slot} data-card-worn={w.slot} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-2 py-0.5 text-[12px] text-white/80">
+          <span key={w.slot} data-card-worn={w.slot} className="inline-flex items-center gap-1.5 rounded-full border border-fel-wire-15 px-2 py-0.5 text-[12px] text-fel-white-80">
             <span className="h-2 w-2 rounded-full" style={{ background: w.accent }} aria-hidden />{w.name}
           </span>
         ))}
       </div>
       {card.bests.length + card.grades.length === 0
-        ? <p className="mt-3 text-[14px] text-white/70">{PLAYER_CARD_COPY.noResults}</p>
+        ? <p className="mt-3 text-[14px] text-fel-white-70">{PLAYER_CARD_COPY.noResults}</p>
         : (
-          <ul className="mt-3 grid gap-1 text-[14px] text-white/85" data-card-results>
+          <ul className="mt-3 grid gap-1 text-[14px] text-fel-white-85" data-card-results>
             {card.bests.map((b) => <li key={`b-${b.mode}`}>{b.label}: best score {b.score}</li>)}
             {card.grades.map((g) => <li key={`g-${g.mode}`}>{g.label}: last grade {g.letter}</li>)}
           </ul>
@@ -77,22 +77,22 @@ export function PlayerCard({ adult }: { adult: boolean }) {
   return (
     <section className="mx-auto max-w-3xl px-4 py-6 text-white" data-testid="player-card">
       <PlayerCardView card={card} />
-      <p className="mt-2 text-[14px] text-white/70">{PLAYER_CARD_COPY.private}</p>
+      <p className="mt-2 text-[14px] text-fel-white-70">{PLAYER_CARD_COPY.private}</p>
       {adult ? (
         <div className="mt-2">
-          <label className="flex min-h-11 items-center gap-2 text-[14px] text-white/85">
+          <label className="flex min-h-11 items-center gap-2 text-[14px] text-fel-white-85">
             <input type="checkbox" className="h-5 w-5" checked={optIn} onChange={(e) => { writeShareOptIn(e.target.checked); setOptIn(e.target.checked); setNote(null); }} />
             {PLAYER_CARD_COPY.optIn}
           </label>
-          <p className="text-[14px] text-white/60">{PLAYER_CARD_COPY.optInAbout}</p>
+          <p className="text-[14px] text-fel-white-60">{PLAYER_CARD_COPY.optInAbout}</p>
           <button type="button" disabled={!canSharePlayerCard(gate)} onClick={() => { void share(); }}
-            className="mt-2 inline-flex min-h-11 items-center justify-center rounded-md border border-white/20 px-4 text-[14px] font-bold disabled:opacity-50">
+            className="mt-2 inline-flex min-h-11 items-center justify-center rounded-md border border-fel-wire-20 px-4 text-[14px] font-bold disabled:opacity-50">
             {PLAYER_CARD_COPY.share}
           </button>
-          {note === 'shared' && <p className="mt-1 text-[14px] text-white/70" role="status">{PLAYER_CARD_COPY.shared}</p>}
-          {note === 'copied' && <p className="mt-1 text-[14px] text-white/70" role="status">{PLAYER_CARD_COPY.copied}</p>}
+          {note === 'shared' && <p className="mt-1 text-[14px] text-fel-white-70" role="status">{PLAYER_CARD_COPY.shared}</p>}
+          {note === 'copied' && <p className="mt-1 text-[14px] text-fel-white-70" role="status">{PLAYER_CARD_COPY.copied}</p>}
         </div>
-      ) : <p className="mt-2 text-[14px] text-white/60">{PLAYER_CARD_COPY.notForYou}</p>}
+      ) : <p className="mt-2 text-[14px] text-fel-white-60">{PLAYER_CARD_COPY.notForYou}</p>}
     </section>
   );
 }

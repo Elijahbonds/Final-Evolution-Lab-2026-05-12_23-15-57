@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getLobby,
@@ -10,6 +12,7 @@ import {
   type RoomDb,
 } from '@/lib/group-sessions-8/roomServer';
 import { resetGroupSessions8Probe } from '@/lib/group-sessions-8/probe';
+import { mergeRoomPeers } from '@/components/group-sessions-8/group-room';
 
 const NOW = new Date('2026-12-27T18:00:00Z');
 const ON_ENV: NodeJS.ProcessEnv = { GROUP_ONLINE_SESSIONS_ENABLED: '1' };
@@ -355,5 +358,36 @@ describe('T-GRP8-09..16 & Cyber C-1..C-6, C-11: Lobby, Room Cap, Rejoin, Coach C
     expect((await postLobby(db, 'coach_1', { session: SLOT, action: 'end' }, NOW, ON_ENV)).status).toBe(200);
     expect((await joinRoom(db, 'coach_1', SLOT, NOW, ON_ENV)).status).toBe(409);
     expect((await getSignals(db, 'coach_1', SLOT, 0, coachPeerId, NOW, ON_ENV)).status).toBe(409);
+  });
+});
+
+describe('landing pass: the locks, and who is in the room', () => {
+  it('no raw query selects the void of pg_advisory_xact_lock (Prisma cannot read it: every hold, join and checkout would throw)', () => {
+    for (const f of ['spots', 'roomServer', 'checkout']) {
+      const src = readFileSync(join(process.cwd(), `lib/group-sessions-8/${f}.ts`), 'utf8');
+      expect(src, f).toMatch(/SELECT 1 AS "locked" FROM pg_advisory_xact_lock\(/);
+      expect(src, f).not.toMatch(/SELECT pg_advisory_xact_lock/);
+    }
+  });
+
+  it('a newcomer\'s offer brings the room\'s people with it, names and roles only; other polls do not', async () => {
+    const { db } = makeRoomHarness();
+    await postLobby(db, 'coach_1', { session: SLOT, action: 'start' }, NOW, ON_ENV);
+    const first = String((await joinRoom(db, 'ath_1', SLOT, NOW, ON_ENV)).body.peerId);
+    const coach = String((await joinRoom(db, 'coach_1', SLOT, NOW, ON_ENV)).body.peerId);
+    expect((await getSignals(db, 'ath_1', SLOT, 0, first, NOW, ON_ENV)).body.peers).toBeUndefined();
+    await postSignal(db, 'coach_1', { session: SLOT, peerId: coach, toPeerId: first, kind: 'offer', payload: '{}' }, NOW, ON_ENV);
+    const people = (await getSignals(db, 'ath_1', SLOT, 0, first, NOW, ON_ENV)).body.peers as Record<string, unknown>[];
+    expect(people.map((p) => p.peerId).sort()).toEqual([first, coach].sort());
+    for (const p of people) expect(Object.keys(p).sort()).toEqual(['name', 'peerId', 'ready', 'role']);
+  });
+
+  it('the tiles: a newcomer appears, a live picture is never hidden, a gone person without one is', () => {
+    const stream = {} as MediaStream;
+    const tile = (peerId: string, s: MediaStream | null = null) => ({ peerId, name: peerId, role: 'athlete' as const, ready: true, stream: s });
+    const person = (peerId: string) => ({ peerId, name: peerId, role: 'athlete' as const, ready: true });
+    const next = mergeRoomPeers([tile('me'), tile('live', stream), tile('gone'), tile('kept', stream)], [person('kept'), person('new')], 'me');
+    expect(next.map((p) => p.peerId)).toEqual(['me', 'live', 'kept', 'new']);
+    expect(next.find((p) => p.peerId === 'kept')!.stream).toBe(stream);
   });
 });

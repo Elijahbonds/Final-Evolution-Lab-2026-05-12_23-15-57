@@ -1,6 +1,8 @@
 // Zero-cursor Gamepad API control map, zone snap logic, and dual-mode handheld/host performance budgets.
 // Cyber N-2: neutral glyph sets only; no third-party hardware brand names in UI strings.
 
+import type { CanonicalPad } from '@/lib/input/profiles';
+
 export type StoreZone = 'staff_picks' | 'aisle' | 'demo_kiosk' | 'house_shelf';
 
 export const STORE_ZONE_ORDER: readonly StoreZone[] = [
@@ -47,7 +49,7 @@ export const KEYBOARD_GLYPHS: NeutralGlyphSet = {
   aux: 'P',
   prevZone: 'Q',
   nextZone: 'E',
-  menu: 'Tab',
+  menu: 'M',
 };
 
 /** Neutral glyph picker based on gamepad connection state; never exposes hardware trademarks. */
@@ -87,6 +89,16 @@ export const STANDARD_BUTTON_MAP: Readonly<Record<number, GamepadStoreAction>> =
   14: 'snap_left',
   15: 'snap_right',
 };
+
+/** The store actions held on a pad, from its canonical reading (lib/input/profiles.ts): right on every controller, not only a standard one. */
+export function heldStoreActions(pad: Pick<CanonicalPad, 'buttons' | 'dpad'>): GamepadStoreAction[] {
+  const { buttons: b, dpad: d } = pad;
+  const held: [boolean, GamepadStoreAction][] = [
+    [b.A, 'primary'], [b.B, 'back'], [b.X, 'secondary'], [b.Y, 'aux'], [b.L1, 'prev_zone'], [b.R1, 'next_zone'], [b.START, 'menu'],
+    [d.up, 'snap_up'], [d.down, 'snap_down'], [d.left, 'snap_left'], [d.right, 'snap_right'],
+  ];
+  return held.filter(([on]) => on).map(([, action]) => action);
+}
 
 export function cycleStoreZone(current: StoreZone, delta: -1 | 1): StoreZone {
   const idx = STORE_ZONE_ORDER.indexOf(current);

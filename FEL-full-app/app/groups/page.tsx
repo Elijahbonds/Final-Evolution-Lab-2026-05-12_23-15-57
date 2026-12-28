@@ -33,10 +33,10 @@ export default async function GroupsPage() {
         <Link href="/groups/one-on-one" className={L.buy} data-action="one-on-one">{T.bookOneOnOne}</Link>
       </div>
       {groupOnlineSessionsOn() ? (
-        <section className="mt-8 rounded-2xl border border-[#00E5FF]/35 bg-[#0E131D] p-5 text-white" data-section="online-groups">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#00E5FF]">Online Small-Group Sessions</p>
+        <section className="mt-8 rounded-2xl border border-fel-cyan/35 bg-fel-surface p-5 text-white" data-section="online-groups">
+          <p className="text-xs font-semibold uppercase tracking-widest text-fel-cyan">Online Small-Group Sessions</p>
           <h2 className="mt-1 text-lg font-bold">Live online groups (up to 8 adults)</h2>
-          <p className="mt-1 text-sm text-white/80">
+          <p className="mt-1 text-sm text-fel-white-80">
             Train live with Coach Elijah in small browser-native video rooms capped at 8 athletes. Adults 18+ only. Sessions are not recorded.
           </p>
         </section>

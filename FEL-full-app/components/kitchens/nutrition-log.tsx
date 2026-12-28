@@ -15,6 +15,7 @@ import {
   RING_IDS, RING_LABEL, RING_UNIT, addConfirmed, readNutritionState, removeRow, ringsFor, rowMacros, setTargets, totalsOf, writeNutritionState,
   type NutritionState, type NutritionStorage, type Ring, type RingId,
 } from '@/lib/kitchens/nutrition/rings';
+import { COLOR } from '@/lib/design/tokens';
 import { nutritionLogOn } from '@/lib/mirror-loop/switches';
 
 export const NUTRITION_COPY = {
@@ -34,7 +35,7 @@ export const NUTRITION_COPY = {
   empty: 'Nothing logged today.',
 } as const;
 
-const RING_COLOUR: Readonly<Record<RingId, string>> = { kcal: '#00E5FF', proteinG: '#00FF9D', carbG: '#FFB020', fatG: '#C79BFF' };
+const RING_COLOUR: Readonly<Record<RingId, string>> = { kcal: COLOR.cyan, proteinG: COLOR.emerald, carbG: COLOR.gold, fatG: COLOR.violetText };
 const R = 26, CIRC = 2 * Math.PI * R;
 
 /** The four rings from the day's totals (the tests render this). */
@@ -46,10 +47,10 @@ export function RingsView({ rings }: { rings: readonly Ring[] }) {
           <svg viewBox="0 0 64 64" className="mx-auto w-full max-w-[72px]" role="img" aria-label={r.text}>
             <circle cx={32} cy={32} r={R} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={6} />
             {r.share !== null && <circle cx={32} cy={32} r={R} fill="none" stroke={RING_COLOUR[r.id]} strokeWidth={6} strokeLinecap="round" strokeDasharray={`${CIRC * r.share} ${CIRC}`} transform="rotate(-90 32 32)" />}
-            <text x={32} y={36} textAnchor="middle" fontSize={13} fontWeight={700} fill="#FFFFFF">{r.total}</text>
+            <text x={32} y={36} textAnchor="middle" fontSize={13} fontWeight={700} fill="white">{r.total}</text>
           </svg>
           <p className="text-[14px] font-bold">{RING_LABEL[r.id]}</p>
-          <p className="text-[12px] text-white/65">{r.target ? `of ${r.target} ${RING_UNIT[r.id]}` : RING_UNIT[r.id]}</p>
+          <p className="text-[12px] text-fel-white-65">{r.target ? `of ${r.target} ${RING_UNIT[r.id]}` : RING_UNIT[r.id]}</p>
         </li>
       ))}
     </ul>
@@ -64,27 +65,27 @@ function UnmatchedRow({ part, onUse, onDrop }: { part: Unmatched; onUse: (f: Par
   const [unit, setUnit] = useState<ServingUnit>(food.serving.unit);
   const useUnit = units.includes(unit) ? unit : food.serving.unit;
   const picked = confirmFood(part.text, foodId, qty, useUnit);
-  const field = 'min-h-11 rounded-md border border-white/20 bg-transparent px-2 text-[16px] text-white';
+  const field = 'min-h-11 rounded-md border border-fel-wire-20 bg-transparent px-2 text-[16px] text-white';
   return (
-    <li data-unmatched={part.why} className="rounded-xl border border-[#FFB020]/40 px-3 py-2">
+    <li data-unmatched={part.why} className="rounded-xl border border-fel-gold/40 px-3 py-2">
       <p className="text-[16px] font-bold">&ldquo;{part.text}&rdquo;</p>
-      <p className="text-[14px] text-white/75">{part.line}</p>
+      <p className="text-[14px] text-fel-white-75">{part.line}</p>
       <div className="mt-2 flex flex-wrap items-end gap-2">
-        <label className="grid gap-1 text-[14px] text-white/80">{NUTRITION_COPY.pick}
+        <label className="grid gap-1 text-[14px] text-fel-white-80">{NUTRITION_COPY.pick}
           <select className={field} value={foodId} onChange={(e) => { setFoodId(e.target.value); const nf = FOODS.find((x) => x.id === e.target.value); if (nf) setUnit(nf.serving.unit); }}>
-            {FOODS.map((x) => <option key={x.id} value={x.id} className="bg-[#050505]">{x.name}</option>)}
+            {FOODS.map((x) => <option key={x.id} value={x.id} className="bg-fel-bg">{x.name}</option>)}
           </select>
         </label>
-        <label className="grid gap-1 text-[14px] text-white/80">{NUTRITION_COPY.amount}
+        <label className="grid gap-1 text-[14px] text-fel-white-80">{NUTRITION_COPY.amount}
           <span className="flex gap-1">
             <input className={`${field} w-16`} type="number" inputMode="decimal" min={0.25} step={0.25} value={qty} onChange={(e) => setQty(e.target.value)} />
             <select className={field} value={useUnit} onChange={(e) => setUnit(e.target.value as ServingUnit)} aria-label="Measure">
-              {units.map((u) => <option key={u} value={u} className="bg-[#050505]">{u}</option>)}
+              {units.map((u) => <option key={u} value={u} className="bg-fel-bg">{u}</option>)}
             </select>
           </span>
         </label>
-        <button type="button" className="inline-flex min-h-11 items-center rounded-md border border-white/20 px-3 text-[14px] font-bold disabled:opacity-50" disabled={!picked} onClick={() => { if (picked) onUse(picked); }}>{NUTRITION_COPY.use}</button>
-        <button type="button" className="inline-flex min-h-11 items-center rounded-md border border-white/20 px-3 text-[14px] font-bold" onClick={onDrop}>{NUTRITION_COPY.drop}</button>
+        <button type="button" className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-20 px-3 text-[14px] font-bold disabled:opacity-50" disabled={!picked} onClick={() => { if (picked) onUse(picked); }}>{NUTRITION_COPY.use}</button>
+        <button type="button" className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-20 px-3 text-[14px] font-bold" onClick={onDrop}>{NUTRITION_COPY.drop}</button>
       </div>
     </li>
   );
@@ -107,15 +108,15 @@ export function NutritionLog({ store, now = () => new Date() }: { store?: Nutrit
   const keep = (next: NutritionState) => { if (next === state) return; if (store === undefined) writeNutritionState(next); else writeNutritionState(next, store); setState(next); };
   const rows = state.days[today] ?? [];
   const rings = ringsFor(totalsOf(rows), state.targets);
-  const field = 'min-h-11 rounded-md border border-white/20 bg-transparent px-3 text-[16px] text-white';
-  const button = 'inline-flex min-h-11 items-center justify-center rounded-md border border-white/20 px-4 text-[14px] font-bold disabled:opacity-50';
+  const field = 'min-h-11 rounded-md border border-fel-wire-20 bg-transparent px-3 text-[16px] text-white';
+  const button = 'inline-flex min-h-11 items-center justify-center rounded-md border border-fel-wire-20 px-4 text-[14px] font-bold disabled:opacity-50';
   return (
     <section data-testid="nutrition-log" className="fel-panel mt-4 rounded-2xl p-4 text-white">
       <h2 className="text-[16px] font-bold">{NUTRITION_COPY.title}</h2>
-      <p className="mt-1 text-[14px] text-white/70">{NUTRITION_COPY.sub}</p>
+      <p className="mt-1 text-[14px] text-fel-white-70">{NUTRITION_COPY.sub}</p>
       <div className="mt-3"><RingsView rings={rings} /></div>
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setDraft(parseMeal(phrase)); }}>
-        <label className="grid min-w-0 flex-1 gap-1 text-[14px] text-white/80">{NUTRITION_COPY.title}
+        <label className="grid min-w-0 flex-1 gap-1 text-[14px] text-fel-white-80">{NUTRITION_COPY.title}
           <input className={field} type="text" maxLength={PHRASE_MAX_CHARS} placeholder={NUTRITION_COPY.placeholder} value={phrase} onChange={(e) => setPhrase(e.target.value)} />
         </label>
         <button type="submit" className={button} disabled={!phrase.trim()}>{NUTRITION_COPY.read}</button>
@@ -124,14 +125,14 @@ export function NutritionLog({ store, now = () => new Date() }: { store?: Nutrit
         <div className="mt-3 space-y-2" data-meal-draft>
           {draft.foods.length > 0 && (
             <>
-              <p className="text-[14px] font-bold text-white/80">{NUTRITION_COPY.found}</p>
+              <p className="text-[14px] font-bold text-fel-white-80">{NUTRITION_COPY.found}</p>
               <ul className="space-y-1">{draft.foods.map((f, i) => <li key={i} data-parsed={f.foodId} className="text-[16px]">{amountLine(f)} · about {f.macros.kcal} kcal</li>)}</ul>
               <button type="button" className={button} onClick={() => { keep(addConfirmed(state, today, draft.foods)); setDraft({ foods: [], unmatched: draft.unmatched }); setPhrase(''); }}>{NUTRITION_COPY.add}</button>
             </>
           )}
           {draft.unmatched.length > 0 && (
             <>
-              <p className="text-[14px] font-bold text-[#FFB020]">{NUTRITION_COPY.unmatched}</p>
+              <p className="text-[14px] font-bold text-fel-gold">{NUTRITION_COPY.unmatched}</p>
               <ul className="space-y-2">
                 {draft.unmatched.map((u, i) => (
                   <UnmatchedRow key={`${u.text}${i}`} part={u}
@@ -149,21 +150,21 @@ export function NutritionLog({ store, now = () => new Date() }: { store?: Nutrit
           {rows.map((r) => (
             <li key={r.id} data-row={r.foodId} className="flex items-center justify-between gap-2 text-[16px]">
               <span>{r.label} · about {Math.round(r.grams)} g · {rowMacros(r).kcal} kcal</span>
-              <button type="button" className="inline-flex min-h-11 items-center rounded-md border border-white/20 px-3 text-[14px] font-bold" onClick={() => keep(removeRow(state, today, r.id))} aria-label={`${NUTRITION_COPY.remove} ${r.label}`}>{NUTRITION_COPY.remove}</button>
+              <button type="button" className="inline-flex min-h-11 items-center rounded-md border border-fel-wire-20 px-3 text-[14px] font-bold" onClick={() => keep(removeRow(state, today, r.id))} aria-label={`${NUTRITION_COPY.remove} ${r.label}`}>{NUTRITION_COPY.remove}</button>
             </li>
           ))}
         </ul>
-      ) : <p className="mt-1 text-[14px] text-white/65">{NUTRITION_COPY.empty}</p>}
+      ) : <p className="mt-1 text-[14px] text-fel-white-65">{NUTRITION_COPY.empty}</p>}
       <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); keep(setTargets(state, targets)); }}>
-        <p className="w-full text-[14px] font-bold text-white/80">{NUTRITION_COPY.targets}</p>
+        <p className="w-full text-[14px] font-bold text-fel-white-80">{NUTRITION_COPY.targets}</p>
         {RING_IDS.map((id) => (
-          <label key={id} className="grid gap-1 text-[14px] text-white/80">{RING_LABEL[id]} ({RING_UNIT[id]})
+          <label key={id} className="grid gap-1 text-[14px] text-fel-white-80">{RING_LABEL[id]} ({RING_UNIT[id]})
             <input className={`${field} w-24`} type="number" inputMode="numeric" min={0} value={targets[id]} onChange={(e) => setTargetFields({ ...targets, [id]: e.target.value })} />
           </label>
         ))}
         <button type="submit" className={button}>{NUTRITION_COPY.saveTargets}</button>
       </form>
-      <p className="mt-3 text-[12px] text-white/60">{NUTRITION_COPY.onDevice}</p>
+      <p className="mt-3 text-[12px] text-fel-white-60">{NUTRITION_COPY.onDevice}</p>
     </section>
   );
 }

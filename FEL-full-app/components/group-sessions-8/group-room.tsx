@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Title } from '@/components/ui/fel/title';
 import { GroupTileGrid, type RoomTilePeer } from './tile-grid';
 import {
   MEDIA_LADDER,
@@ -9,12 +10,14 @@ import {
   type QualityTier,
 } from '@/lib/group-sessions-8/mediaLadder';
 
+interface RoomPerson { peerId: string; name: string; role: 'coach' | 'athlete'; ready: boolean }
+
 interface JoinResponse {
   role: 'coach' | 'athlete';
   peerId: string;
   coachPeerId: string | null;
   spotlightPeerId: string | null;
-  peers: { peerId: string; name: string; role: 'coach' | 'athlete'; ready: boolean }[];
+  peers: RoomPerson[];
   iceServers: RTCIceServer[];
   state: 'scheduled' | 'lobby' | 'live' | 'ended';
   privacyNotice: string;
@@ -62,6 +65,17 @@ export function resolveByeTarget(
   return signal.fromPeerId;
 }
 
+/**
+ * The tiles after the server sent the room's current people (it does with every newcomer's offer). A tile keeps its picture;
+ * a person who is gone from the list goes, unless their picture is still arriving (never hide someone who is connected).
+ */
+export function mergeRoomPeers(prev: readonly RoomTilePeer[], now: readonly RoomPerson[], localPeerId: string): RoomTilePeer[] {
+  const listed = new Set(now.map((p) => p.peerId));
+  const kept = prev.filter((p) => listed.has(p.peerId) || p.peerId === localPeerId || !!p.stream);
+  const known = new Set(kept.map((p) => p.peerId));
+  return [...kept, ...now.filter((p) => !known.has(p.peerId)).map((p) => ({ ...p, stream: null, videoOff: false }))];
+}
+
 export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
   const [join, setJoin] = useState<JoinResponse | null>(null);
   const [peers, setPeers] = useState<RoomTilePeer[]>([]);
@@ -78,6 +92,26 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
   const pcsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
   const lastSignalIdRef = useRef(0);
   const joinRef = useRef<JoinResponse | null>(null);
+  /** The coach's address in the room, from the server only (join, then the people list): the coach can join after an athlete. */
+  const coachPeerIdRef = useRef<string | null>(null);
+  /** True once the camera question is answered: an offer answered before that would connect without this person's picture. */
+  const mediaReadyRef = useRef(false);
+
+  /** Every way out of the room ends here: connections closed, camera, microphone and screen share stopped. */
+  const leaveMedia = useCallback(() => {
+    pcsRef.current.forEach((pc) => pc.close());
+    pcsRef.current.clear();
+    localStreamRef.current?.getTracks().forEach((t) => t.stop());
+    localStreamRef.current = null;
+    screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+    screenStreamRef.current = null;
+  }, []);
+
+  const endRoom = useCallback(() => {
+    leaveMedia();
+    setPeers([]);
+    setEnded(true);
+  }, [leaveMedia]);
 
   const sendSignal = useCallback(
     async (toPeerId: string, kind: IncomingSignal['kind'], payload: unknown) => {
@@ -117,9 +151,14 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
 
       const local = localStreamRef.current;
       if (local) {
+        const shared = screenStreamRef.current?.getVideoTracks()[0];
         for (const track of local.getTracks()) {
-          pc.addTrack(track, local);
+          pc.addTrack(track.kind === 'video' && shared ? shared : track, local);
         }
+      } else {
+        // no camera or microphone here: still ask for the others' sound and picture
+        pc.addTransceiver('audio', { direction: 'recvonly' });
+        pc.addTransceiver('video', { direction: 'recvonly' });
       }
 
       pc.onicecandidate = (ev) => {
@@ -175,6 +214,8 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
           return;
         }
         joinRef.current = j;
+        coachPeerIdRef.current = j.coachPeerId;
+        mediaReadyRef.current = false;
         setJoin(j);
         setSpotlightPeerId(j.spotlightPeerId);
 
@@ -203,34 +244,38 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
           })),
         );
 
-        // Initiate WebRTC offers toward existing peers with lexicographically smaller peerId to avoid glare
+        // The newcomer offers to everyone already in the room. Joins are serialized under the room's lock on the server, so of any
+        // two people exactly one was there first: no glare, and nobody left unconnected.
         for (const remote of j.peers) {
           if (remote.peerId === j.peerId) continue;
-          if (j.peerId > remote.peerId) {
-            const pc = ensurePeerConnection(remote.peerId, j.iceServers);
-            const offer = await pc.createOffer();
-            await pc.setLocalDescription(offer);
-            await sendSignal(remote.peerId, 'offer', offer);
-          }
+          const pc = ensurePeerConnection(remote.peerId, j.iceServers);
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          await sendSignal(remote.peerId, 'offer', offer);
+          if (!active) return;
         }
+        mediaReadyRef.current = true;
       } catch {
-        if (active) setErr('Network error entering room.');
+        if (active) {
+          leaveMedia();
+          setErr('Network error entering room.');
+        }
       }
     }
     void boot();
     return () => {
       active = false;
-      pcsRef.current.forEach((pc) => pc.close());
-      pcsRef.current.clear();
-      localStreamRef.current?.getTracks().forEach((t) => t.stop());
-      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+      leaveMedia();
     };
-  }, [sessionId, ensurePeerConnection, sendSignal]);
+  }, [sessionId, ensurePeerConnection, sendSignal, leaveMedia]);
 
   // Poll signaling endpoint + enforce server-authenticated coach control signals (C-2)
   useEffect(() => {
-    if (!join || ended) return;
+    if (!join || ended || err) return;
+    let busy = false; // a slow answer must not be read twice
     const id = window.setInterval(async () => {
+      if (busy) return;
+      busy = true;
       try {
         const r = await fetch(
           `/api/group-sessions/signal?session=${encodeURIComponent(sessionId)}&after=${lastSignalIdRef.current}&peerId=${encodeURIComponent(join.peerId)}`,
@@ -238,14 +283,7 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
         );
         // B-4 (C-4): tear down all peer connections, tracks, and polling immediately on 403/404/409
         if (r.status === 403 || r.status === 404 || r.status === 409) {
-          pcsRef.current.forEach((pc) => pc.close());
-          pcsRef.current.clear();
-          localStreamRef.current?.getTracks().forEach((t) => t.stop());
-          localStreamRef.current = null;
-          screenStreamRef.current?.getTracks().forEach((t) => t.stop());
-          screenStreamRef.current = null;
-          setPeers([]);
-          setEnded(true);
+          endRoom();
           return;
         }
         if (!r.ok) return;
@@ -253,20 +291,28 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
           state: string;
           spotlightPeerId: string | null;
           signals: IncomingSignal[];
+          peers?: RoomPerson[];
         };
         if (j.state === 'ended') {
-          setEnded(true);
+          endRoom();
           return;
         }
         setSpotlightPeerId(j.spotlightPeerId);
+        // the poll still says "I am here" while the camera question is open; the signals wait on the server
+        if (!mediaReadyRef.current) return;
+        if (j.peers) {
+          const people = j.peers;
+          coachPeerIdRef.current = people.find((p) => p.role === 'coach')?.peerId ?? coachPeerIdRef.current;
+          setPeers((prev) => mergeRoomPeers(prev, people, join.peerId));
+        }
 
         for (const sig of j.signals) {
           if (sig.id > lastSignalIdRef.current) lastSignalIdRef.current = sig.id;
           // C-2: ignore any control signal not sent by the authenticated coachPeerId
-          if (!acceptControlSignal(sig, join.coachPeerId)) continue;
+          if (!acceptControlSignal(sig, coachPeerIdRef.current)) continue;
 
           if (sig.kind === 'bye') {
-            closePeer(resolveByeTarget(sig, join.coachPeerId));
+            closePeer(resolveByeTarget(sig, coachPeerIdRef.current));
             continue;
           }
 
@@ -306,10 +352,12 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
         }
       } catch {
         // transient poll error
+      } finally {
+        busy = false;
       }
     }, 1500);
     return () => window.clearInterval(id);
-  }, [join, ended, sessionId, closePeer, ensurePeerConnection, sendSignal]);
+  }, [join, ended, err, sessionId, closePeer, endRoom, ensurePeerConnection, sendSignal]);
 
   // Adaptive step-down monitor: audio is never dropped before video
   useEffect(() => {
@@ -337,12 +385,25 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
     });
   };
 
+  const sendVideoTrack = (track: MediaStreamTrack | null) => {
+    pcsRef.current.forEach((pc) => {
+      const sender = pc.getSenders().find((sd) => sd.track?.kind === 'video');
+      if (sender) void sender.replaceTrack(track).catch(() => undefined);
+    });
+  };
+
+  /** The share ended (the button, or the browser's own "stop sharing"): the camera comes back to the others. */
+  const stopScreenShare = () => {
+    screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+    screenStreamRef.current = null;
+    sendVideoTrack(localStreamRef.current?.getVideoTracks()[0] ?? null);
+    setScreenOn(false);
+  };
+
   const toggleScreenShare = async () => {
     if (!join || join.role !== 'coach') return;
     if (screenOn) {
-      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
-      screenStreamRef.current = null;
-      setScreenOn(false);
+      stopScreenShare();
       return;
     }
     if (!navigator.mediaDevices?.getDisplayMedia) return;
@@ -359,11 +420,8 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
       setScreenOn(true);
       const track = s.getVideoTracks()[0];
       if (track) {
-        pcsRef.current.forEach((pc) => {
-          const sender = pc.getSenders().find((sd) => sd.track?.kind === 'video');
-          if (sender) void sender.replaceTrack(track);
-        });
-        track.onended = () => setScreenOn(false);
+        sendVideoTrack(track);
+        track.onended = stopScreenShare;
       }
     } catch {
       // user cancelled screen share
@@ -371,12 +429,13 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
   };
 
   const coachAction = async (action: string, targetPeerId?: string) => {
-    await fetch('/api/group-sessions/lobby', {
+    const r = await fetch('/api/group-sessions/lobby', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session: sessionId, action, ...(targetPeerId ? { targetPeerId } : {}) }),
-    });
-    if (action === 'end') setEnded(true);
+    }).catch(() => null);
+    if (!r?.ok) return; // nothing changed on the server: the buttons stay for another try
+    if (action === 'end') endRoom();
     if (action === 'remove' && targetPeerId) closePeer(targetPeerId);
     if (action === 'spotlight') setSpotlightPeerId(targetPeerId ?? null);
   };
@@ -401,8 +460,8 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
   if (ended) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-10 text-center text-white">
-        <h1 className="text-2xl font-bold">Session ended</h1>
-        <p className="mt-2 text-sm text-white/70">Thanks for training. This session was not recorded.</p>
+        <Title>Session ended</Title>
+        <p className="mt-2 text-sm text-fel-white-70">Thanks for training. This session was not recorded.</p>
       </div>
     );
   }
@@ -411,18 +470,18 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
     <div className="mx-auto max-w-6xl px-3 py-4 text-white sm:px-6">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#00E5FF]" />
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-fel-cyan" />
           <span className="text-sm font-semibold">Live Group Room</span>
-          <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-xs font-semibold">
+          <span className="rounded-full border border-fel-wire-20 bg-fel-wash-10 px-2.5 py-0.5 text-xs font-semibold">
             Not recorded.
           </span>
         </div>
-        <span className="text-xs text-white/70">
+        <span className="text-xs text-fel-white-70">
           {peers.filter((p) => p.role === 'athlete').length} / 8 athletes
         </span>
       </div>
 
-      <p className="mb-3 text-xs text-white/65">{join?.privacyNotice ?? ROOM_P2P_PRIVACY_NOTICE}</p>
+      <p className="mb-3 text-xs text-fel-white-65">{join?.privacyNotice ?? ROOM_P2P_PRIVACY_NOTICE}</p>
 
       <GroupTileGrid
         peers={peers}
@@ -433,18 +492,18 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
         onRemove={(pid) => void coachAction('remove', pid)}
       />
 
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#0E131D] p-3">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-fel-wire-15 bg-fel-surface p-3">
         <button
           type="button"
           onClick={toggleMic}
-          className="min-h-[44px] rounded-lg border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/15"
+          className="min-h-[44px] rounded-lg border border-fel-wire-20 bg-fel-wash-10 px-4 text-sm font-semibold text-white hover:bg-fel-wash-15"
         >
           {micOn ? 'Mute' : 'Unmute'}
         </button>
         <button
           type="button"
           onClick={toggleCam}
-          className="min-h-[44px] rounded-lg border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white hover:bg-white/15"
+          className="min-h-[44px] rounded-lg border border-fel-wire-20 bg-fel-wash-10 px-4 text-sm font-semibold text-white hover:bg-fel-wash-15"
         >
           {camOn ? 'Camera off' : 'Camera on'}
         </button>
@@ -453,14 +512,14 @@ export function GroupSessionRoom({ sessionId }: { sessionId: string }) {
             <button
               type="button"
               onClick={() => void toggleScreenShare()}
-              className="min-h-[44px] rounded-lg border border-[#00E5FF]/50 bg-[#00E5FF]/15 px-4 text-sm font-semibold text-[#00E5FF]"
+              className="min-h-[44px] rounded-lg border border-fel-cyan/50 bg-fel-cyan/15 px-4 text-sm font-semibold text-fel-cyan"
             >
               {screenOn ? 'Stop share' : 'Share screen'}
             </button>
             <button
               type="button"
               onClick={() => void muteAllAthletes()}
-              className="min-h-[44px] rounded-lg border border-[#FFD700]/50 bg-[#FFD700]/15 px-4 text-sm font-semibold text-[#FFD700]"
+              className="min-h-[44px] rounded-lg border border-fel-gold/50 bg-fel-gold/15 px-4 text-sm font-semibold text-fel-gold"
             >
               Mute all
             </button>
