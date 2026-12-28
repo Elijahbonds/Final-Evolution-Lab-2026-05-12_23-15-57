@@ -1,0 +1,119 @@
+# Hand-off: lane/open-fire (2026-12-28)
+
+Subject, the owner's words: "Making sure we can fire everything in the open world."
+`assumption:` (the coordinator's reading) every attack, combo, heavy, charge, special, finisher, ultimate, spell, projectile, weapon, dodge,
+parry, dash, jump, flight, partner move and item can really be triggered everywhere in the open world (the story's worlds, the yard, battle
+royale, the Venice city, the coast), on pad, keyboard and touch, and answers with movement, effect, sound and result.
+
+Branch `lane/open-fire`, cut from `lane/finish-release` 40b994c0b. No PR, no main, no deploy, no dependency, no schema. Port 4003.
+
+## State in one paragraph
+
+The scripted player, the repairs, the move list, the guard tests and the city proposal are written and pushed. **The full table has not been
+run, neither before nor after the repairs, and none of the new tests has been seen to pass.** Only small direct runs of the table on the old
+code exist (below). Type-check and lint passed on 0e006bac6; its unit tests were still running at the hand-off. ce3bc7124 (the special, the
+royale's slot, rails, the strike list) had no result yet. Start by reading CI.
+
+## CI
+
+- **42fd90474 failed at type-check** (lint, unit tests, suites and build were skipped). Two errors, both mine: `host/fireAll.ts` used
+  `viaDrive` in the move table above its declaration (TS2448/TS2454; it would also have thrown when loaded), and `partner/index.ts` used
+  `fusionTierFor` without importing it (TS2304). 72951ffa9 imported it from `./fusion`, which does not export it (TS2459, red again);
+  0e006bac6 takes it from `../contracts`: type-check and lint green.
+- Read it with `gh api repos/{owner}/{repo}/commits/{sha}/check-runs` (job "check") and `actions/jobs/{id}/logs`.
+
+## What was measured (old code, yard, pad, small direct runs)
+
+| Move, standing unless said | Old code |
+|---|---|
+| Special (stick back + heavy), no lock, meter 0.6 | nothing: the press came out as the rush. With a lock it fired |
+| Slow-time from its slot (CAST), standing and in the air | nothing |
+| Any strike with a foe in reach, rush, homing jump, homing dash | fire |
+| Homing jump and double-tap homing dash, six states each | fire in all 12; no effect in all 12 |
+| Jump, dash, air dash, dodge roll | fire; no effect |
+| Guard, sprint | fire; no body, no effect, no sound |
+| Parry, block, substitution | fire; no body, no effect |
+| All 13 spells other than slow-time | fire with effect and sound; no body |
+| Partner command, helping the partner up | fire; no body, no effect, no sound |
+| Fuse | fires; no body, no effect. Ride: no effect |
+| Finisher, ultimate | fire; no body |
+| Battle royale, standing: strikes, dashes, spells tried | fire; no sound on any (the rig mutes it on the old code, because the old mode mounted no sound) |
+| `partner.burst` in the royale | nothing in the first run; not looked into (the rig has changed since) |
+
+Eight of the 21 strikes in the string book have no button sequence at all (enumerated over every string up to three presses, every stick
+direction, every situation; `host/strikeReach.test.ts`): airHook, backSpin, kick, roundhouse, spinElbow, typhoon, uppercutLink, whirl. The
+Adventure's hand has light and heavy; the book's kick button is never pressed.
+
+No body for the Adventure's actions is **fight-moves' work** (coordinator: mark it, do not fix it). Effects are magic-fx's.
+
+Found by reading only, still to be proven by the table: the drive bar never filled; the ultimate's hold read as 0 s; the combo count was
+never written; touch could not hold CAST; FUSE was refused in silence before the end of Chapter 1, and with a full bond bar neither rode nor
+fused; an empty swing was silent; a stick held through a cutscene was lost; the keyboard had no camera turn or lock switch; the coast named
+key 2 and nothing listened. In the air B is both the air dash and the combat dash (stamina is charged); in flight L1 is descend, so there is
+no guard. In the story only the partner's bolt and slow-time are ever learned: the other spells cannot be reached there.
+
+## Done (ships on, each with a test in `host/openFire.test.ts` or `host/fireAll.test.ts`; none seen green yet)
+
+1. Special with no lock (`awayFrom` in `combat/index.ts`): only with the meter for it, on an opener, with a foe in the special's reach.
+2. Slow-time from its slot by holding CAST; touch CAST is a hold, so it fires when the thumb arrives and no longer on lift.
+3. Fuse, cast and partner refusals say why for 2 s (`host/moveNotes.ts`, `MoveNote.tsx`); a full bond bar rides while the fuse is shut.
+4. Royale: sound on, the same notes, and a spell slot picked during the drop is the slot CAST uses (`br/match.ts` dropInput).
+5. Drive bar gains, the ultimate's hold, the combo count (the drive bar itself stays behind its switch, 0).
+6. Keys: 1-4 the d-pad, Z / X the right stick; losing the window lets go. The stick survives a cutscene. An empty swing is heard.
+7. The move list per device (`host/moveSheet.ts`, `MoveList.tsx`), tied to the scripted player by a test. It replaces `CONTROLS_SHEET`.
+
+Behind a knob at 0: `world.showMoves`. The city, Venice and the coast throw every fight press away on purpose. At 1, strikes, guard and
+spells play there for show: nobody is hostile, no lock, slow-time, partner or fuse, and a walk-up spot keeps its buttons. There are no
+training targets in the city or on the coast, so "the open areas and training targets take real hits" is not built.
+
+Numbers to flag: note 2 s (new); Z / X turn at 0.85 of the stick (new); touch CAST tap -> hold. No tuned feel number was changed.
+Test changed: `host/touchRadial.test.ts` (CAST is now a hold; the old assertion described the fault).
+
+## Next, in order
+
+1. Read CI for the newest sha; fix until green.
+2. `npm`-free: with node_modules present, run `bash scripts/probes/open-fire/before-after.sh <dir outside the repository>`. It gives the
+   counts and rows for both sides. Check yard + pad against the table above first. Put the counts, worst first, in the report.
+3. Repair what the table shows as "nothing", "shut, silent" or "no button". Look at `partner.burst` in the royale first.
+4. Not covered yet: after a gate and a pause, scrolls and loot in the royale, changing rails, the coast and the city with the knob at 1.
+5. When `lane/land-waves` lands: merge finish-release and add its moves (skills, traverse: climb, vault, charged jump, board) with their
+   switches on.
+6. One film job on port 4003 (move list on three devices, a note, the royale), after the headless proof. Nothing has been looked at on screen.
+7. Tell fight-moves about the eight strikes with no way in (not sent yet).
+
+## Merges to expect (checked with merge-tree on ce3bc7124's content)
+
+- fight-moves, magic-fx, anim-wiring: clean.
+- lock-swarm: `combat/index.ts` (dispose line: keep both sides' clears), `host/inputMap.ts` (drop `CONTROLS_SHEET`; the sheet lives in
+  moveSheet) and `AdventureMode.ts`. Both lanes gave Z / X a job: theirs switches the lock through the mapper only, mine is the right stick,
+  which switches the lock and also turns the view. Keep one. Proposal: `bindAdventureKeys`, and drop `lockKey` with its listeners.
+- land-waves: `combat/index.ts` (keep the hit and drive listeners and its win record), `VeniceHubMode.ts` and `play/coast/stage.tsx`
+  (keep both sides; `showMovesFilter` calls `walkOnly` itself).
+
+## Files, and why
+
+- Mine, new: `lib/babylon/adventure/host/{fireKit,fireAll,keys,moveNotes,moveSheet,showMoves,showMovesOn}.ts`, the tests beside them,
+  `audio/playStory.ts`, `components/adventure/{MoveList,MoveNote}.tsx`, `scripts/probes/open-fire/`.
+- Edited, marked `lane/open-fire`: `combat/{index,tiers}.ts`, `magic/{cast,index}.ts`, `movement/{index,riding}.ts`, `partner/index.ts`,
+  `br/{bond,match}.ts`, `story/input.ts`, `audio/storySfx.ts`, `contracts.ts` (optional `attackHeavyHeld`), `host/{AdventureHost,inputMap,
+  touchRadial}.ts`, the Adventure, royale, coast and Venice modes and their stages, `lib/feel-panel/knobs.ts` (one row), docs.
+- Not mine: body clips and strikes (fight-moves), effects (magic-fx), lock, camera and swarm (lock-swarm).
+
+## Probes
+
+- `npx tsx scripts/probes/open-fire/table.ts [--places=yard,royale] [--devices=pad] [--states=standing] [--moves=text] [--rows] [--sim]`
+  (`--sim`: no scene, so no body or effect verdicts). `table.mts` did not run: tsx could not see the exports of a .ts file from it.
+- `before.patch` is the same scripted player fitted to 40b994c0b; `before-after.sh` applies it in a worktree of its own.
+
+## Traps
+
+- An OffscreenCanvas stand-in is needed under node, or every effect throws (it is in `fireKit.ts`).
+- Without `partnerAway()` the partner's own blows read as the press's answer. In the "air" state the first foe stands at 1.6 m, so a homing
+  dash arrives at once and looks like nothing (`foesBack`).
+- `AdventureRadial`'s two-thumb guard is held behind the drive switch by a test: left alone.
+
+## Questions open for the owner
+
+1. Moves for show in the city, Venice and on the coast (`world.showMoves`, at 0)?
+2. The story never teaches most spells. Should a chapter teach them, or a trainer?
+3. A third strike button (or a stick variant) for the kicks?
