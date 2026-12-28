@@ -21,6 +21,7 @@ export const COURT_PICK_MODES: ReadonlySet<string> = new Set(['hoops1v1', 'hoops
 /** courtLocations.ts COURT_LOCATIONS[id].name, for the ready courts (held equal by the test). */
 export const COURT_NAMES: Readonly<Record<string, string>> = {
   venice: 'Venice Beach Court', blossom: 'Blossom Park', orbit: 'Orbit', canopy: 'Canopy Court', rooftop: 'Night Rooftop',
+  recgym: 'Rec Gym', lot: 'Lot Court', nightrun: 'Night Run',
 };
 /** courtLocations.ts COURT_LOCATION_KEY. */
 export const COURT_PICK_KEY = 'fel-court-location';

@@ -225,7 +225,7 @@ export default function FootballBabylon({ onEnd }: GameProps) {
 
       <HudLine text={typeof hud.hint === 'string' ? hud.hint : ''} alpha={0.7} padding={HUD_LINE_PAD} className="bottom-16" />
 
-      <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="score" />
+      <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} />
       </HudFrame>
 
       <BootSplash

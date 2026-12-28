@@ -71,6 +71,8 @@ let browser = await launch();
 /** A scene that hangs (software GL at 1440 x 900 on a loaded box can stop answering) must not stop the queue: after this long the
  *  browser is dropped and a new one started. */
 const SCENE_MS = Number(arg('scene-ms') ?? 300000);
+/** How long a start card may take to show (the Dunk at 1440 x 900 on software GL needs minutes). */
+const START_MS = Number(arg('start-ms') ?? 150000);
 const outFile = path.join(OUT, `read-${TAG}.json`);
 const results: Record<string, unknown>[] = fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, 'utf8')) : [];
 const keep = (size: string, scene: string, state: string, read: unknown, errors: string[]) => {
@@ -83,6 +85,34 @@ for (const size of SZ) {
    let timer: NodeJS.Timeout | undefined;
    const hung = await Promise.race([(async () => {
     const page = await ctx.newPage();
+    // leak accounting for Restart: every AudioContext and WebGL context the page makes, and how many are still alive
+    await page.addInitScript(() => {
+      const w = window as any; w.__AC = []; w.__GL = [];
+      for (const name of ['AudioContext', 'webkitAudioContext']) {
+        const Orig = w[name]; if (!Orig) continue;
+        w[name] = class extends Orig { constructor(...a: any[]) { super(...a); w.__AC.push(this); } };
+      }
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: any[]) {
+        const c = (get as any).call(this, type, ...rest);
+        if (c && /webgl/.test(type) && !w.__GL.some((g: any) => g.ctx === c)) w.__GL.push({ ctx: c, canvas: this });
+        return c;
+      } as any;
+    });
+    const live = () => page.evaluate(() => { const w = window as any; return {
+      canvases: document.querySelectorAll('canvas').length,
+      glMade: w.__GL.length, glLive: w.__GL.filter((g: any) => !g.ctx.isContextLost() && g.canvas.isConnected).length,
+      audioMade: w.__AC.length, audioOpen: w.__AC.filter((a: any) => a.state !== 'closed').length, audioRunning: w.__AC.filter((a: any) => a.state === 'running').length,
+      media: [...document.querySelectorAll('audio,video')].filter((m: any) => !m.paused).length,
+      phase: document.querySelector('[data-splash-phase]')?.getAttribute('data-splash-phase') ?? null,
+      sheet: document.querySelectorAll('[data-hud-sheet]').length, pushed: w.__PUSHED ?? [],
+    }; });
+    const tapAt = async (sel: string): Promise<boolean> => {
+      const bb = await page.locator(sel).first().boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) return false;
+      const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2;
+      if (SIZES[size].hasTouch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+      return true;
+    };
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
     const shot = async (state: string) => {
@@ -97,11 +127,16 @@ for (const size of SZ) {
       if (err) { keep(size, scene, 'error', String(err).slice(0, 300), errors); console.log(size, scene, 'ERROR', String(err).slice(0, 140)); await page.close(); return false; }
       if (STATIC) { await page.waitForTimeout(2500); await shot('still'); console.log(size, scene, 'still'); await page.close(); return false; }
       const start = page.getByText(/tap to start/i).first();
-      await start.waitFor({ state: 'visible', timeout: 150000 }).catch(() => console.log('  no start button', size, scene));
+      await start.waitFor({ state: 'visible', timeout: START_MS }).catch(() => console.log('  no start button', size, scene));
       await page.waitForTimeout(800);
       if (STATES.includes('card')) await shot('card');
       // a press at the button's centre (the card starts on pointer DOWN and unmounts the button, so a locator click waits for a button that is gone)
-      { const bb = await start.boundingBox(); if (bb) { const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2; if (SIZES[size].hasTouch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); } }
+      { const bb = await start.boundingBox({ timeout: 240000 }); if (bb) { const x = bb.x + bb.width / 2, y = bb.y + bb.height / 2; if (SIZES[size].hasTouch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y); } }
+      if (STATES.includes('count')) {
+        // the countdown, if the mode has one: shot the moment a number is up
+        const seen = await page.waitForSelector('[data-hud-countdown], .fel-count', { state: 'visible', timeout: 12000 }).then(() => true).catch(() => false);
+        if (seen) await shot('count'); else { keep(size, scene, 'count', 'no countdown shown within 12 s of the start', errors); console.log('  no countdown', size, scene); }
+      }
       await page.waitForTimeout(1500);
       if (STATES.includes('early')) await shot('early');
       await page.waitForTimeout(PLAY * 1000);
@@ -117,6 +152,31 @@ for (const size of SZ) {
           const gone = (await page.locator('[data-hud-sheet]').count()) === 0;
           keep(size, scene, 'resume', { resumed: gone }, errors); console.log('  resume', size, scene, gone ? 'ok' : 'STILL PAUSED');
         }
+      }
+      if (STATES.includes('actions')) {
+        // RESTART twice (a leak grows with each), then QUIT. Counts before, after one and after two restarts.
+        const before = await live();
+        const rounds: unknown[] = [];
+        for (let n = 1; n <= 2; n++) {
+          await page.keyboard.press('Escape'); await page.waitForTimeout(1500);
+          const tapped = await tapAt('[data-pause-action="restart"]');
+          await page.waitForTimeout(3000);
+          if (n === 1) await shot('restart');
+          // a restart comes back through LOADING to the start card (most modes) or straight into play: wait for either, start if asked
+          const phaseNow = () => page.evaluate(() => document.querySelector('[data-splash-phase]')?.getAttribute('data-splash-phase') ?? null);
+          for (let t = 0; t < 90; t++) { const p = await phaseNow(); if (!p || p === 'playing' || p === 'ready') break; await page.waitForTimeout(2000); }
+          const again = page.getByText(/tap to start/i).first();
+          if (await again.isVisible().catch(() => false)) { const bb = await again.boundingBox(); if (bb) { if (SIZES[size].hasTouch) await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); } }
+          for (let t = 0; t < 30; t++) { const p = await phaseNow(); if (!p || p === 'playing') break; await page.waitForTimeout(2000); }
+          await page.waitForTimeout(6000);
+          rounds.push({ n, tapped, ...(await live()) });
+        }
+        await shot('afterrestart');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(1500);
+        const q = await tapAt('[data-pause-action="quit"]'); await page.waitForTimeout(800);
+        const after = await live();
+        keep(size, scene, 'actions', { before, rounds, quitTapped: q, pushed: after.pushed }, errors);
+        console.log('  actions', size, scene, JSON.stringify({ before, rounds, pushed: after.pushed }));
       }
       console.log(size, scene, 'ok', Math.round((Date.now() - t0) / 1000) + 's', errors.length ? `errors=${errors.length}` : '');
     } catch (e) { keep(size, scene, 'failed', String(e).slice(0, 200), errors); console.log(size, scene, 'FAILED', String(e).slice(0, 160)); }
@@ -135,3 +195,5 @@ for (const size of SZ) {
 await browser.close().catch(() => {});
 stop();
 console.log('done');
+// a browser that hung mid-scene was replaced, not closed (its close never returns): leave rather than wait on it
+process.exit(0);

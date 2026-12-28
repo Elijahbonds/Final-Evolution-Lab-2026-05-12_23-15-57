@@ -18,6 +18,7 @@
  * the coach can cite it.
  */
 
+import { prqRealOn } from '@/lib/prq-real/knob';
 import { prisma } from '@/lib/db';
 import { abacusEnabled, abacusApiKey } from '@/lib/abacus/killSwitch';
 import { AI_COMING_SOON_MESSAGE } from '@/lib/abacus/aiStatus';
@@ -228,7 +229,8 @@ export async function buildAthleteState(userId: string): Promise<AthleteState> {
     playedAt: s['createdAt'] instanceof Date ? (s['createdAt'] as Date).toISOString() : String(s['createdAt'] ?? ''),
   }));
 
-  const prqAttributes = profile
+  // PRQ-REAL: the stored attributes start from random numbers; at prq.realOn 1 they are not the athlete's (buildSystemPrompt then says there are none)
+  const prqAttributes = profile && !prqRealOn()
     ? extractPrqAttributes(profile as unknown as Record<string, unknown>)
     : {};
   const attributeValues = Object.values(prqAttributes);
@@ -318,7 +320,7 @@ export function buildSystemPrompt(persona: CoachPersona, state: AthleteState): s
     '',
     'ATHLETE STATE (server-verified, current):',
     `- Name: ${state.displayName}`,
-    `- PRQ overall: ${state.prqOverall}/100 (tier: ${state.tier})`,
+    ...(prqRealOn() ? ['- PRQ: not known here. Never state one.'] : [`- PRQ overall: ${state.prqOverall}/100 (tier: ${state.tier})`]),
     '- PRQ attributes (weakest first):',
     attrLines,
     `- Readiness: ${state.readiness}/100`,

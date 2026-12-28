@@ -104,9 +104,21 @@ function cableCrunch(name: string, how: 'kneel' | 'stand' | 'seat'): Builder {
 const armSwingUp: Builder = (scene, sk) => {
   const p = (deg: number): Pose => {
     const r = (deg * Math.PI) / 180, y = -0.56 * Math.cos(r), z = 0.56 * Math.sin(r) + 0.04;
-    return { bones: { ...STAND, Spine1: [-4 * Math.max(0, Math.sin(r - Math.PI / 2)), 0, 0] }, feet: both(0.15, ANKLE, 0.06), rel: { Left: [0.06, y, z], Right: [-0.06, y, z] }, poles: bothDir(1, 0, 0), hipsY: 0 };
+    // CLIP-FIX (2026-12-27, class A): the hands hung 6 cm INSIDE the shoulders (Left +0.06: toward the middle), so on the way
+    // down they went through the hips; they hang 2 cm outside now.
+    return { bones: { ...STAND, Spine1: [-4 * Math.max(0, Math.sin(r - Math.PI / 2)), 0, 0] }, feet: both(0.15, ANKLE, 0.06), rel: { Left: [-0.02, y, z], Right: [0.02, y, z] }, poles: bothDir(1, 0, 0), hipsY: 0 };
   };
-  return run(scene, sk, 'ex_arm_swing_up', 4.2, [at(p(-14), 0), at(p(100), 0.6, true), at(p(-14), 1.2), at(p(140), 1.9, true), at(p(-14), 2.6), at(p(176), 3.4, true)], true);
+  // CLIP-FIX (2026-12-27): each swing was two keys (down, up) joined by a straight line, and the line from behind the hips to
+  // overhead runs through the shoulder: the arm folded up and the wrist cut the trunk. A swing is an arc, so each one is keyed
+  // along it (every 45 to 65 degrees), up and down.
+  const swing = (top: number, t0: number, t1: number, t2: number): ExKey[] => {
+    const n = Math.max(1, Math.round((top + 14) / 60)), out: ExKey[] = [];
+    for (let i = 1; i < n; i++) out.push(at(p(-14 + ((top + 14) * i) / n), t0 + ((t1 - t0) * i) / n));
+    out.push(at(p(top), t1, true));
+    for (let i = n - 1; i >= 1; i--) out.push(at(p(-14 + ((top + 14) * i) / n), t1 + ((t2 - t1) * (n - i)) / n));
+    return out;
+  };
+  return run(scene, sk, 'ex_arm_swing_up', 4.2, [at(p(-14), 0), ...swing(100, 0, 0.6, 1.2), at(p(-14), 1.2), ...swing(140, 1.2, 1.9, 2.6), at(p(-14), 2.6), ...swing(176, 2.6, 3.4, 4.2)], true);
 };
 
 /** ex_chest_swing (dynamic chest stretch) — the arms straight out in front, the hands together: they swing back as far as they
@@ -142,7 +154,7 @@ const wristPull: Builder = (scene, sk) => {
 /** ex_seat_side_bend (the chair lower-back stretch) — sitting tall on a bench: one arm over the head, the other hand on the
  *  bench, the trunk bends to the side, held; then the other side. */
 const seatSideBend: Builder = (scene, sk) => {
-  const p = (d: number): Pose => ({ ...SEATED, bones: { ...SEATED.bones, Spine: [0, 0, 16 * d], Spine1: [0, 0, 12 * d], Neck: [0, 0, -4 * d] }, rel: { Right: [-0.10 - 0.20 * d, 0.54 - 0.06 * d, 0.0] }, hands: { Left: [-0.24, 0.47, 0.02] }, poles: { Right: [1, 0.2, 0], Left: [-0.4, 0, -1] }, hipsY: SEAT_Y });
+  const p = (d: number): Pose => ({ ...SEATED, bones: { ...SEATED.bones, Spine: [0, 0, -16 * d], Spine1: [0, 0, -12 * d], Neck: [0, 0, 4 * d] }, rel: { Right: [-0.10 - 0.28 * d, 0.54 - 0.10 * d, 0.02] }, hands: { Left: [-0.30, 0.47, 0.02] }, poles: { Right: [1, 0.2, 0], Left: [-0.4, 0, -1] }, hipsY: SEAT_Y });   // CLIP-FIX (2026-12-27): the top arm reaches further over the head (was -0.10 - 0.20 d, 0.54 - 0.06 d, 0.0) and the support hand is set wider on the bench (was -0.24)
   const tall: Pose = { ...SEATED, hands: both(0.20, 0.86 + SEAT_Y, 0.30), poles: bothDir(0.4, -1, 0), hipsY: SEAT_Y };
   const side = (t0: number, m: (x: Pose) => Pose): ExKey[] => [at(m(p(0.3)), t0 + 0.8, true), at(m(p(1)), t0 + 1.8, true), at(m(p(1)), t0 + 3.6, true), at(tall, t0 + 4.4, true)];
   return run(scene, sk, 'ex_seat_side_bend', 9.4, [at(tall, 0, true), ...side(0, (x) => x), ...side(4.6, mirror)], true);

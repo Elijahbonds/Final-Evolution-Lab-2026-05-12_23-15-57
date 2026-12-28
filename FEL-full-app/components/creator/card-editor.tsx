@@ -7,6 +7,7 @@
  * Stats + rarity are computed server-side; the editor only shows them.
  */
 
+import { prqRealOn } from '@/lib/prq-real/knob';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Loader2, Save, Share2, Eye, EyeOff, Copy, Check } from 'lucide-react';
@@ -115,7 +116,7 @@ export function CardEditor() {
       {/* editor */}
       <div className="rounded-2xl border border-fel-wire-10 bg-white/[0.03] p-5">
         <h3 className="fel-heading text-lg font-bold text-white">Your Creator Card</h3>
-        <p className={`mt-1 ${TYPE.body} text-white/50`}>Customize the look. PRQ, top score and wins sync from your real sessions.</p>
+        <p className={`mt-1 ${TYPE.body} text-white/50`}>Customize the look. {prqRealOn() ? 'Top score' : 'PRQ, top score'} and wins sync from your real sessions.</p>
 
         <Field label="Display name">
           <input value={displayName} maxLength={40} onChange={(e) => setDisplayName(e.target.value)} className="fel-input" placeholder="Your athlete name" />
@@ -147,7 +148,7 @@ export function CardEditor() {
         <div className="mt-4 rounded-xl border border-fel-wire-10 bg-white/[0.02] p-3">
           <div className="font-mono text-[12px] uppercase tracking-widest text-fel-white-50">What your card shows</div>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {STAT_BLOCKS.map((k) => (
+            {STAT_BLOCKS.filter((k) => k !== 'prq' || !prqRealOn()).map((k) => (
               <button key={k} type="button" onClick={() => setShowStats((s) => ({ ...s, [k]: !s[k] }))} className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs capitalize ${showStats[k] ? 'border-fel-cyan/50 bg-fel-cyan/10 text-fel-cyan' : 'border-fel-wire-10 text-fel-white-50'}`}>{k === 'prq' ? 'PRQ profile' : k}</button>
             ))}
           </div>

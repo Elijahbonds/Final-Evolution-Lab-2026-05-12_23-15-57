@@ -915,6 +915,7 @@ export function authoredBuilders(scene: Scene, skeleton: Skeleton): [string, () 
     ['ex_door_row', () => buildExerciseClip('ex_door_row', scene, skeleton)],
     ['ex_turn_stop', () => buildExerciseClip('ex_turn_stop', scene, skeleton)],
     ['ex_pogo_stick', () => buildExerciseClip('ex_pogo_stick', scene, skeleton)],
+    ['ex_worlds_greatest', () => buildExerciseClip('ex_worlds_greatest', scene, skeleton)],
     ['ex_squat_reach', () => buildExerciseClip('ex_squat_reach', scene, skeleton)],
     // DEMO-LOOPS-4: the programs' asks and the single-leg search (exerciseAsks.ts, exerciseAthletic.ts)
     ['ex_cable_row_hk', () => buildExerciseClip('ex_cable_row_hk', scene, skeleton)],

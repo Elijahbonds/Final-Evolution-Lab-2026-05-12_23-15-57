@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { oldPrqLine } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import type { GameProps } from '@/components/games/game-shell';
 import { SessionRecorder } from '@/lib/game-systems';
 import { createDragonMoment, triggerDragonMoment, updateDragonMoment, drawDragonOverlay, applyDragonZoom } from '@/lib/camera-director';
@@ -287,7 +288,7 @@ export default function KarateVersusGame({ grade, prq, onEnd, gamepad }: GamePro
       }
 
       ctx.fillStyle = 'rgba(0,229,255,0.8)'; ctx.font = '12px "JetBrains Mono", monospace';
-      ctx.textAlign = 'right'; ctx.fillText(`PRQ ${prq.toFixed(0)} · ${gradeRef.current.label}`, W - 14, 90);
+      ctx.textAlign = 'right'; ctx.fillText(oldPrqLine(prq, gradeRef.current.label), W - 14, 90);
 
       if (roundMsgTimer > 0) {
         ctx.fillStyle = '#FFF'; ctx.font = 'bold 46px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center';

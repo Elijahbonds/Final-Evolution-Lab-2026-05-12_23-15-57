@@ -17,6 +17,13 @@ import { stripComments } from '@/lib/testing/sourceScan';
 // panel is under Options, which server markup cannot open. The five READY / LOADING reads below that expected the panel on the card
 // itself now ask for the card with the knob at 0 (`openCard`: the same markup the panel has once Options is opened); the first test
 // also says what the shipped card shows. The pause reads are unchanged.
+// TEST CHANGED (owner, in-game screens card 2026-12-26: "Yes, on for the four", ui.inGameKit 0 -> 1): the four hoops modes' shipped pause is now the in-game kit's
+// sheet (components/games/tv-hud/kit.test.tsx holds that one). The three pause reads below that describe the tap-to-resume layer
+// for dunk, the hoops hosts and onevone now ask for it with the knob at 0 (`oldPause`); what they assert is unchanged.
+const oldPause = (modeId: string): string => {
+  setFeelUser(true); setFeelSession(null); setFeelOverride('ui.inGameKit', 0);
+  try { return card('paused', modeId); } finally { resetFeelForTests(); }
+};
 const openCard = (...a: Parameters<typeof card>): string => {
   setFeelUser(true); setFeelSession(null); setFeelOverride('ui.oneStartCard', 0);
   try { return card(...a); } finally { resetFeelForTests(); }
@@ -54,7 +61,7 @@ describe('ControlsPanel', () => {
   });
 
   it('the pause shows the same panel — spans only (no button inside the pause\'s button), no chooser, no z-index', () => {
-    const html = card('paused', 'dunk');
+    const html = oldPause('dunk');
     expect(html.startsWith('<button type="button" class="absolute inset-0 flex items-center justify-center bg-black/60">')).toBe(true);
     expect(html).toContain(PAUSED_HEADLINE);
     expect(html).toContain('data-controls-panel');
@@ -108,7 +115,7 @@ describe('hoops pause — one controls list, the panel', () => {
 
   it('the pause panel carries both groups, OFFENSE then DEFENSE, every line once — and the old bottom list is gone', () => {
     for (const mode of Object.keys(HOSTS) as (keyof typeof HOSTS)[]) {
-      const html = card('paused', mode);
+      const html = oldPause(mode);
       expect(html, mode).toContain(PAUSED_HEADLINE);
       expect(html.match(/data-controls-panel=/g), mode).toHaveLength(1);
       const off = html.indexOf('data-controls-group="OFFENSE"'), def = html.indexOf('data-controls-group="DEFENSE"');
@@ -126,7 +133,7 @@ describe('hoops pause — one controls list, the panel', () => {
   });
 
   it('a long list scrolls inside the panel\'s bounded box rather than spilling off a phone', () => {
-    const html = card('paused', 'onevone');
+    const html = oldPause('onevone');
     expect(html).toMatch(/data-controls-panel="keys" class="[^"]*\bflex\b[^"]*\bmin-h-0\b[^"]*\bflex-col\b[^"]*\bmax-h-\[60vh\]/);
     // EVERY-SCREEN P10: the panel scrolls as a whole (it was the lines' own box; at 150 % and 200 % text that box cut its words)
     expect(html).toMatch(/data-controls-panel="keys" class="[^"]*\bmin-h-0\b[^"]*\boverflow-y-auto\b/);

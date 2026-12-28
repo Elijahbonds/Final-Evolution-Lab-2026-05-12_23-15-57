@@ -194,7 +194,7 @@ export function makeSprintHost(modeKey: string, title: string) {
             </div>
           )}
           {/* WAVE 3: with the photo finish up the result line rides above the print (it was at a third of the stage, where the print stands) */}
-          <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} tone="you" className={hud.photoSrc ? 'top-[24%]' : undefined} />
+          <HudBanner text={typeof hud.banner === 'string' ? hud.banner : ''} className={hud.photoSrc ? 'top-[24%]' : undefined} />
 
           {/* IMPROVE (2026-10-06): the hint the mode always sent — the controls, explained on screen */}
           {phase === 'playing' && typeof hud.hint === 'string' && hud.hint && !hud.photoSrc && (

@@ -8,6 +8,7 @@ import { DeviceFormTile } from './device-form-tile';
 import { TileView } from './tile';
 import { StatRing } from '@/components/ui/fel/stat-ring';
 import { TYPE } from '@/lib/design/type';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { JUMP_CHECK_HREF } from '@/lib/profile-v2/tiles';
 import { JUMP_CHECK } from '@/lib/vertical/copy';
@@ -15,7 +16,8 @@ import { prqSplitLine } from '@/lib/rewards/prqSplit';   // lane/rewards-a (L4, 
 
 const ACCENT: Record<string, string> = { jump: '#00E5FF', form: '#00FF9D', reaction: '#FFD700', streak: '#FF7A2F' };
 
-export function ProgressHeader({ data, viewer = false, poster = null }: { data: ProfileV2Data; viewer?: boolean; poster?: PosterKey | null }) {
+/** `body` (PRQ-REAL, prq.realOn 1): what stands where the old PRQ ring was. Null is nothing there: someone else's profile, or a child's. Left out: the ring. */
+export function ProgressHeader({ data, viewer = false, poster = null, body }: { data: ProfileV2Data; viewer?: boolean; poster?: PosterKey | null; body?: ReactNode | null }) {
   const { identity, prq } = data;
   return (
     <section aria-label="Progress" className={`grid gap-3 lg:gap-5 ${viewer ? '' : 'lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'}`}>
@@ -25,7 +27,12 @@ export function ProgressHeader({ data, viewer = false, poster = null }: { data: 
         <AthleteStage name={identity.name} accent={prq.color} viewer={viewer} poster={viewer ? null : poster} />
         {/* PRQ as a ring (premium-ui P4, the Whoop read): how full at a glance, the grade's band colour, the status under the
             number; nothing measured is an empty track and a dash, never a number. */}
-        <div className="fel-surface flex w-[150px] flex-col items-center justify-center gap-2 p-4 text-center lg:w-auto lg:flex-row lg:justify-start lg:gap-5 lg:p-5 lg:text-left">
+        {body !== undefined ? (body !== null || identity.level) && (
+          <div className="fel-surface flex w-[150px] flex-col items-center justify-center gap-2 p-4 text-center lg:w-auto lg:flex-row lg:justify-start lg:gap-5 lg:p-5 lg:text-left">
+            {body}
+            {identity.level && <p className={`${TYPE.label} text-fel-emerald`}>Level {identity.level.level}</p>}
+          </div>
+        ) : <div className="fel-surface flex w-[150px] flex-col items-center justify-center gap-2 p-4 text-center lg:w-auto lg:flex-row lg:justify-start lg:gap-5 lg:p-5 lg:text-left">
           <StatRing value={prq.score} label="PRQ grade" sub={prq.status} color={prq.color} size={112} />
           <div className="flex flex-col gap-1">
             <p className={`${TYPE.label} hidden text-fel-dim lg:block`}>PRQ grade</p>
@@ -38,7 +45,7 @@ export function ProgressHeader({ data, viewer = false, poster = null }: { data: 
             {prq.measured === 0 && !viewer && <Link href={JUMP_CHECK_HREF} className={`inline-flex min-h-11 items-center ${TYPE.small} font-bold text-fel-cyan`}>{JUMP_CHECK} →</Link>}
             {identity.level && <p className={`${TYPE.label} text-fel-emerald`}>Level {identity.level.level}</p>}
           </div>
-        </div>
+        </div>}
       </div>
       {!viewer && <div>
         <div className="mb-2 flex items-baseline justify-between gap-2">

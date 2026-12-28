@@ -96,12 +96,16 @@ and no published correction for that gap exists, so none is applied.
    is shown beside it. "Did it change" still needs more than both tests' error.
 6. **"5 of 6 rated"** stays: Speed shows its real result and no rating.
 
-## 5. Drafts, not shipped
+## 5. The words the owner approved
 
-- Asking for sex: "Compare me with: women / men / both. Stays on this phone. You can change or clear it any time."
-- Asking for body weight: "Body weight, only to show a lift against it. Stays on this phone."
-- Policy line: "If you choose a comparison group or type a body weight for your body ratings, it is kept on your device and is not sent to us."
-- Promise line on the screen, from the program: "What I don't promise: inches, or that you'll dunk by a date."
+The owner said "Yes" to all three on 2026-12-27 (`docs/OWNER-DECISIONS.md`). Used exactly as written:
+
+- "Compare me with: women / men / both. Stays on this phone. You can change or clear it any time."
+- "Body weight, only to show a lift against it. Stays on this phone."
+- Privacy page: "If you choose a comparison group or type a body weight for your body ratings, it is kept on your device and is not sent to us."
+
+Both questions are optional and only for adults; until answered, the middle of men and women. The privacy line follows the shipped `prq.realOn`
+(`lib/prq-real/shipped.ts`), so page and feature go live together. On a computer the words still say "this phone": kept as approved, flagged.
 
 ## 6. Who, and what the reader reads (steps 3 and 4)
 
@@ -142,66 +146,84 @@ before anything is asked. Today only Jump can add anything: Speed has no table, 
 | `components/games/game-shell.tsx`: `grade` and `prq` to every game | the older games (3v3 3D, karate, soccer, snow, three-point, baseball, golf, dunk, surf, skate, big air, boss, tennis, rail) run at 0.9 to 1.15 speed and −0.1 to +0.3 hang | everyone READY: 1.0 and 0 |
 | `components/games/karate-babylon.tsx`: `prqBand` | Karate Endless: health 0.92 to 1.12, speed, and which moves are open | no band = READY. **An ELITE or PRIMED account loses its extra moves there** |
 | `app/play/dunkduel/_components/prove-it.tsx` | a filmed dunk is judged against it | the page's own 60 |
-| `lib/story-service.ts`: doors at 55, 60, 70, 75 | shut under the number | open; the label can still say "PRQ 55+" |
+| `lib/story-service.ts`: doors at 55, 60, 70, 75 | shut under the number | open |
 | Versus karate, mixed combat, adventure, Venice, the coast, sanctuary | can read a band, nobody hands them one | the same: READY |
-| `lib/coach-service.ts` | tells the AI coach the old number (not play) | **not changed yet**; goes with the screen |
+| `app/api/coach/chat/route.ts` (the live AI coach) and `lib/coach-service.ts` (an older prompt nothing calls) | send one or two of the random starting numbers, and "their weakest attribute", to the outside AI service (not play) | no number is read or sent; the coach is told it has none and asks what to work on |
+| `lib/progression.ts`: the door's label | "PRQ 55+" on doors at 55, 60, 70, 75 | the label no longer names it |
 
 The builder's ceilings read fresh measured results only, so they are not on this list. At 0 every one of these is as before.
 
-## 8. The screen (step 5): the layout, not built. Waits for the coordinator
+## 8. The screen (step 5), built on `lane/prq-screen`
 
-Profile "Stats" first, the same block on the card later and only what its owner chooses to show. One column at 390 px, `fel-*` classes, 12 px floor.
+`/profile/body` is the page, `/profile/body/<test>` is each test's own page. Both are a 404 at `prq.realOn` 0. On `/profile` at 1 the old PRQ ring becomes the
+big number and a row of six bars sits above Stats; the old "Measured skills" list and "Log a measurement" go, because those numbers never said which test they were.
+Someone else's profile (`/u/...`) shows no body number and no old one.
 
-```
-+--------------------------------------+
-|  BODY RATING                         |
-|   77   5 of 6 rated                  |  under 3: no number, "Test 1 more to get your rating"
-|        Adults like you: men 30 to 34 |  no sex given: "adults 30 to 34"
-|  Next: grip test, due 4 Jan    [Go]  |  one next test: untested first, then the oldest due
-+--------------------------------------+
-|  Jump                             82 |  bar 60 to 99, a tick at 75 "middle"
-|  38.0 cm (15.0 in) · average 36.6    |  the real result, always the biggest line after the number
-|  Better than 76 % of men 30 to 34    |
-|  20 Dec · camera, estimated · +2.1 cm|  change only when it beats the error; else "about the same"
-+--------------------------------------+
-|  Speed                             - |
-|  40 yd 5.30 s · average 5.36         |
-|  No comparison yet                   |
-|  18 Dec · coach timed                |
-+--------------------------------------+
-|  Agility, from the side-step      79 |
-|  56 touches · Better than 66 %       |  T-Drill 11.2 s beside it, "no comparison yet"
-+--------------------------------------+
-|  Strength, from sit-ups, core only 72|
-|  25 in 30 s · Better than 34 %       |  push-ups, calf raises, squat 1.4 x body: "no comparison yet"
-+--------------------------------------+
-|  Endurance, from the shuttle run  74 |
-|  60 shuttles · Better than 46 %      |
-+--------------------------------------+
-|  Movement                         80 |
-|  3 of 8 checks · Coach's standard    |  the side to work on, in words; never "better than"
-+--------------------------------------+
-|  4.8 sec, typed in May. Which test?  |  old rows: pick the test's name, or leave it
-+--------------------------------------+
-|  HOOPS (beside, not in the 77)       |
-|  Shooting 41 of 96 · best: left wing |  makes by spot, last 28 days, no 60 to 99 number
-|  Handles  212 dribbles, 18 crossovers|
-+--------------------------------------+
-|  How this works                      |  who you are compared with (Japan's national fitness survey; Finnish
-|                                      |  volunteers for the jump), best of the tries, what is estimated
-+--------------------------------------+
-```
+- **One big number, one main button.** The button is always one next test: first what gives a rating (Jump, Strength, Agility, Movement, Endurance), then anything
+  never tried (Speed), then the retest that is due, or will be first. Never grip (it needs a meter). Jump is the camera check when the person saves camera results, else the
+  standing long jump. Endurance is the shuttle until we know which brisk walk is theirs, then the walk, which is gentler.
+- **24 tests can be typed**, each with what you need, the steps, limits and an undo: Jump 4, Agility 3, Strength 4, Endurance 6 with the drop-off, Movement 4, Speed 6 (no comparison).
+  Five of the six ratings can be reached with a tape measure and a phone. A number the test cannot give is refused. A number that is possible and unusual, or a quarter away from the last one,
+  is asked about once ("If it is right, save it"). `assumption:` the "usual" range of each test (`lib/prq-real/entry.ts`), about four spreads either side.
+- **Clocks.** 20 and 30 second counts, and the beeps of the shuttle run. `assumption:` the beep speeds are worked out from the official record sheet's run counts (8 km/h, 9, then half a km/h a
+  level): they give exactly its 247 runs over 21 levels. Not checked against the official recording.
+- **Where it is kept.** Typed results, the comparison group and body weight are in this browser's storage under a hash of the account (`lib/prq-real/phone.ts`), marked "saved on this phone". A new
+  phone starts empty. Nothing is sent: `tests/prq-real/stays-here.test.tsx` and `scripts/probes/prq-screen-probe.mts`.
+- **Old typed numbers** ("4.8 sec, May 3. Which test was it?"): name it or leave it, once.
+- **Hoops** is its own card: makes, attempts and percentages by spot, dribbles, last 28 days. No 60 to 99 number. Its head is the same as a rating's, so one can take the empty place on the right.
+- **13 to 17:** their own results, days and what moved, on their phone. No rating, comparison, overall, camera link, Hoops card, question about sex or weight. No request is made for them.
+- **65 and over:** the comparison people stop at 64, and the page says so. Movement still rates.
+- **No tier word** (coordinator, 2026-12-27). **Look at it:** `next dev`, then `/dev/prq`: a made-up man, woman, teen and an empty account. It is not in a production build.
 
-- A tap on a row opens its history and "how to test". A result over 56 days keeps its number and says "retest".
-- Teens 13 to 17: the same rows with result, date, how and change. No numbers from 60 to 99, no "better than", no overall, no share button; from their own device.
-- Not on it: anyone else's body numbers, a leaderboard, weight, looks, risk words, a promise.
+Open, for later: the casual nudge (section 7) reads the account only, so a typed sit-up count does not move a game; saving typed tests to the account needs a place for the test's name.
 
-**Questions before it is built** (my pick first):
+## 9. The switch-on (`lane/prq-on`; the owner said yes on 2026-12-28)
 
-1. **Where do named tests get typed?** On the device, like the teen results, with "saved on this phone". No table and no policy text needed; a new phone
-   starts empty. Saving them to the account needs a place for the test's name, so it waits for the owner.
-2. **How do you see it before it ships?** A development-only page under `app/dev`, with the made-up man above: the panel's knobs reach games only, never the profile.
-3. **A 60 to 99 Hoops number?** No: nothing sound to compare makes with. Real counts first.
-4. **Tier word beside the overall?** The brief asks for one. I would leave it out: "better than most" already says it, and the old tier words
-   belong to the old number. If wanted: under 70 Building, 70 to 79 Solid, 80 to 89 Strong, 90 and up Standout.
-5. **Asking for sex and body weight:** the words are in section 5 and wait for the owner. Until then: the middle of men and women, lifts in kg.
+One merge turns it on: `PRQ_REAL_ON` in `lib/prq-real/shipped.ts` is 1, and so is the row's `def` in `lib/feel-panel/knobs.ts`. **Back again is the same number at 0**: every place below,
+the privacy text and its version follow that one constant. No table, saved run, streak, payout or stored entry changes either way.
+
+The policy version is `2026-12-28` while the constant is 1 (one approved sentence in Privacy §5, nothing else) and `2026-10-27b` at 0. Nobody is asked to accept again: nothing reads the stored
+version back.
+
+| Place | At 1 |
+|---|---|
+| The top bar | An adult's body rating with its ring, or "Get your rating". Both open `/profile/body` |
+| Every game's header, and its menu on a phone | The body rating, or nothing |
+| Brain Brawl, Who Scene It | The same rating in place of the old badge, or nothing |
+| The ladder | Your own body rating, or "Get your rating". Never anybody else's |
+| Fuel | The rating beside the plan, or nothing. The plan itself reads a middle score of 50, not the random start |
+| Edit profile | An adult: "Your body tests" and a link. The old attribute form is gone |
+| 26 older drawn games | No "PRQ 52 · READY" line, no grade word, no floating "+N PRQ" |
+| The end of a game | No PRQ tile. The run is saved as before |
+| The creator card, its picture and its editor | No PRQ stat and no eight bars. A card is public, and a body number is nobody's to show around |
+| "What to do next" on the Profile | Gone: every line of it came from the old eight numbers |
+| The coach's roster, board, weekly draft, camp and AI coach | No PRQ and no change in it. A coach sees nothing of a body rating |
+| The story's summit badge, the menu's default line, three lessons, Train | Reworded so they hold in both states |
+
+A teen, a child under 13, an account without a birth year, and anyone looking at someone else: nothing in any of these places. Tests: `tests/prq-real/places.test.tsx`, `switch.test.tsx`. Pictures:
+`scripts/probes/prq-places-probe.mts`.
+
+Left as they are, for the owner:
+
+- The card's rarity colour is still worked out from the old stored number.
+- Course and assessment texts in `lib/curriculum/blueprint.ts` still teach PRQ attributes.
+- The session message to the Nexus gateway still carries `prqAfter`.
+- `prq.casualOn` stays 0: body results change no game yet, casual ones included.
+- Wording: "Stays on this phone." is also what a computer shows. The approved words were kept exactly. A question for the owner, not a change.
+
+### What a PRIMED or ELITE account loses in play
+
+The old number starts at 40 to 70 for each of eight skills, at random. A new account is PRIMED by luck about 1 time in 20, never ELITE; the others got there by playing and by typed numbers.
+
+| At 1, everyone is READY | RECOVERING (under 40) | READY (40 to 59) | PRIMED (60 to 79) | ELITE (80 and up) |
+|---|---|---|---|---|
+| Karate Endless: health | 92 to 100, **gains 8** | 100 | 106 to 100, loses 6 | 112 to 100, loses 12 |
+| Karate Endless: walking speed | 0.90 to 1.00, gains | 1.00 | 1.05 to 1.00, loses 5 % | 1.15 to 1.00, loses 13 % |
+| Karate Endless: time to chain a combo | same | 1.10 s | 1.27 to 1.10 s | 1.43 to 1.10 s |
+| Karate Endless: named combos | same | Triple, Crusher | loses Sweep and Breaker | loses Sweep, Breaker and Storm |
+| Older games: the player's speed (3v3 3D, karate, soccer, three-point, dunk) | 0.90 to 1.00, gains | 1.00 | 1.05 to 1.00 | 1.15 to 1.00 |
+| Older games: hang time (dunk, big air, some points in snow and baseball) | −0.10 to 0, gains | 0 | +0.15 to 0 | +0.30 to 0 |
+| Older games: the aiming and timing bars, pitches and enemies | 10 % slower to normal | normal | 5 % faster to normal, **easier** | 15 % faster to normal, **easier** |
+
+Nothing is lost in the hoops, combat, board and adventure modes: no band is handed to them today. Two ways to soften it, if wanted: leave Karate Endless reading the old band until the real rating
+can feed it, or open Sweep, Breaker and Storm to everyone there.

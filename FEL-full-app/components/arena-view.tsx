@@ -28,6 +28,7 @@ import {
 import { WALLET_REFRESH_EVENT } from '@/components/wallet-chip';
 import { DuelCards } from '@/components/arena/duel-cards';
 import { HOUSE_ARENA_RULES } from '@/lib/babylon/music/houseBeat';
+import { PALETTE } from '@/lib/design/palette';
 
 // ---------------------------------------------------------------------------
 // Types mirroring the /api/arena/* responses.
@@ -140,9 +141,9 @@ export function duelRowView(
   now = Date.now(),
 ): { meta: { label: string; color: string }; playable: boolean; left: string | null } {
   const meta = d.expired === 'won_by_forfeit'
-    ? { label: p7ArenaWonForfeit(), color: '#00FF9D' }
+    ? { label: p7ArenaWonForfeit(), color: PALETTE.emerald }
     : d.expired === 'lost_by_forfeit'
-      ? { label: p7ArenaExpiredForfeit(), color: '#FF3366' }
+      ? { label: p7ArenaExpiredForfeit(), color: PALETTE.crimson }
       : d.expired ? EXPIRED_META[d.expired]
     : d.pastExpiry ? EXPIRED_META.past
       : d.unlistedMode && (d.status === 'ACTIVE' || d.status === 'WAITING') ? UNLISTED_META
@@ -364,7 +365,7 @@ export function ArenaView() {
       {/* Balance + rake banner */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-fel-crimson/25 bg-gradient-to-r from-fel-crimson/10 to-transparent px-5 py-4">
         <div className="flex items-center gap-3">
-          <Swords className="h-6 w-6 text-[#FF3366]" />
+          <Swords className="h-6 w-6 text-fel-crimson" />
           <div>
             {/* LANG-PASS B12 (owner 2026-12-17): stake words softened: "Your War Chest", "LC staked", "on the line", "INSUFFICIENT LC" */}
             <div className="fel-heading text-base font-bold text-white">Your Lab Credits</div>
@@ -737,7 +738,7 @@ export function ArenaView() {
           the most its rules can award, or — for a mode with no maximum (a combo, endless waves) — the Arena's own limit
           (lib/arena-score-integrity.ts BOUND_MARGIN × a flawless run), never a claim that the score was impossible. */}
       <div className="flex items-start gap-2 rounded-lg border border-fel-wire-5 bg-white/[0.02] px-4 py-3 font-mono text-[12px] text-fel-white-50">
-        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00FF9D]" />
+        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fel-emerald" />
         <span>
           Lab Credits are an in-app skill currency with no cash value and cannot be
           purchased. Practice Duels is a game of skill &mdash; both athletes play the

@@ -17,6 +17,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { oldPrqWord } from '@/lib/prq-real/play';   // prq.realOn 1: the old PRQ is drawn nowhere
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import * as THREE from 'three';
@@ -297,7 +298,7 @@ function BaseballScene({
         phase: s.phase, swingBar: s.phase === 'pitch' ? Math.min(s.pitchT, 1) : 0,
         barActive: s.phase === 'pitch',
         msg: s.msg, msgColor: s.msgColor, msgT: s.msgT, lastDist: s.result?.distanceM ?? 0,
-        prqLabel: gradeRef.current?.label ?? '', prqColor: gradeRef.current?.color ?? '#00FF9D',
+        prqLabel: oldPrqWord(gradeRef.current?.label ?? ''), prqColor: gradeRef.current?.color ?? '#00FF9D',
         camRig: rigMode.current,
       });
     }
@@ -425,7 +426,7 @@ export default function Baseball3D(props: GameProps) {
           </div>
 
           {/* PRQ */}
-          <div className="absolute top-3 right-3 text-right font-mono text-[12px]" style={{ color: hud.prqColor }}>DERBY · {hud.prqLabel}</div>
+          <div className="absolute top-3 right-3 text-right font-mono text-[12px]" style={{ color: hud.prqColor }}>DERBY{hud.prqLabel && ` · ${hud.prqLabel}`}</div>
 
           {/* Wii-Sports style timing readability bar */}
           {hud.barActive && (

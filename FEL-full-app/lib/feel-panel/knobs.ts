@@ -1764,6 +1764,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'On: the turn the crouch and foot layers give an ankle or a hand is taken back before the next frame. Off: the old behaviour, the turns piled up until the soles faced the camera and the hands turned over at the wrist (1v1, 3v3).',
   },
   {
+    id: 'anim.wristOnceOn', label: 'Wrists: a flex counts once under a crouch on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
+    source: 'lib/babylon/anim/WristLayer.ts WRIST_ONCE_ON',
+    hint: 'On: the bend of a wrist is added once a frame. Off: the old behaviour, it was added again each time a crouch began or ended and stayed, so a hand could stand 109 degrees round for the rest of a 1v1.',
+  },
+  {
     id: 'anim.fadeHoldEnded', label: 'Crossfade: hold a move that ends mid-blend on (1) / off (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Anim · transitions',
     source: 'lib/babylon/anim/CharacterAnimator.ts FADE_HOLD_ENDED_ON',
     hint: 'On: a strike or hit react that reaches its last frame while it is still blending out is held on that frame until the blend ends. Off: the old behaviour, it vanished mid-blend and the whole body jumped in one frame (Showdown hit react into guard, arms about 30 degrees).',
@@ -3203,11 +3208,11 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     hint: 'Handed over by lane V. Ones, Threes, Flight Night, Prove It and Downtown are built on the court the player picked, but the header under the title always said Venice Beach Court. On: it names the picked court (Venice still reads Venice Beach Court). Every other mode unchanged. Off: as before.',
   },
   {
-    // quality plan phase 3 (2026-12-26): ships 0 = exactly as before; turning it on is the owner's call. It sits ABOVE lane/fel-quality-phase1's
+    // quality plan phase 3 (2026-12-26): shipped 0; 1 since the owner's "Yes, on for the four" (2026-12-26). It sits ABOVE lane/fel-quality-phase1's
     // rows because that lane's test holds its own rows to the end of this group.
-    id: 'ui.inGameKit', label: 'In a game: one pause menu with the controls in one typeface, one countdown (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
+    id: 'ui.inGameKit', label: 'In a game: one pause menu with the controls in one typeface, one countdown (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Screens · phone',
     source: 'lib/ui/inGameKit.ts IN_GAME_KIT',
-    hint: 'Quality plan phase 3. In Ones, Threes, Downtown and Flight Night. Pause shows Resume, Restart and Quit to games with the controls under them, nothing cut off; the countdown uses the scoreboard typeface. Other games keep their screens. Not a physics number.',
+    hint: 'Quality plan phase 3. In Ones, Threes, Downtown and Flight Night, and in Prove It, Breakaway, Velocity Kart, Aero Aces, the three board games and Game Night. Pause shows Resume, Restart and Quit to games with the controls under them, nothing cut off; the countdown uses the scoreboard typeface. Other games keep their screens. Not a physics number.',
   },
   {
     // lane/fel-quality-phase1 (2026-12-21): ships 0 = exactly as before; turning it on is the owner's call
@@ -5383,10 +5388,10 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
   },
   // ── the real PRQ (owner 2026-12-27): six ratings from body results, compared with your age and sex ──
   {
-    id: 'prq.realOn', group: 'PRQ · the real rating', label: 'PRQ from real body results: off, as today (0) / on (1)',
-    min: 0, max: 1, step: 1, def: 0, unit: '',
-    source: 'lib/prq-real/knob.ts PRQ_REAL_ON',
-    hint: 'Ships 0. 1 = no game reads the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). The screen comes next.',
+    id: 'prq.realOn', group: 'PRQ · the real rating', label: 'PRQ from real body results: off, the old PRQ (0) / on (1)',
+    min: 0, max: 1, step: 1, def: 1, unit: '',
+    source: 'lib/prq-real/shipped.ts PRQ_REAL_ON',
+    hint: '1 = no game reads or prints the old PRQ, which starts from random numbers: everyone plays at READY, speed 1.0 (docs/PRQ-REAL-PLAN.md section 7). This panel reaches games only; the body rating page follows the shipped number.',
   },
   {
     id: 'prq.casualOn', group: 'PRQ · the real rating', label: 'Real body results nudge casual hoops: off, as today (0) / on (1)',
@@ -5970,6 +5975,60 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'fx.amount', label: 'Magic and strikes: how much of it (glow and loose sparks)', def: 1, min: 0.3, max: 1.4, step: 0.1, unit: 'x', group: 'Magic · effects',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_AMOUNT',
     hint: 'Works with the three switches above. The shapes stay; the glow and the number of loose pieces go down or up.',
+  },
+  // ── group sessions (owner 2026-12-26: "Make my training sessions in the app group sessions"; docs/GROUP-SESSIONS-PLAN.md) ──
+  // The switch ships 0. The three timings are FIRST VALUES nobody has felt: the owner gave the two 25-minute blocks and
+  // "5-6 stations, quick rotations", not the seconds.
+  {
+    id: 'train.groupSessions', label: 'Group sessions: may be offered once their pages exist (1) / off (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Train · group sessions',
+    source: 'lib/group-sessions/switches.ts GROUP_SESSIONS_ON',
+    hint: 'Live station-circuit sessions for 3 to 8 athletes and a coach. Nothing a player can reach reads this yet: the screens are on the dev harness only. Leave 0.',
+  },
+  {
+    id: 'train.groupStrengthWorkSec', label: 'Group session: seconds of work at a strength and conditioning station', def: 40, min: 10, max: 180, step: 5, unit: 's', group: 'Train · group sessions',
+    source: 'lib/group-sessions/switches.ts GROUP_STRENGTH_WORK_SEC',
+    hint: 'A first value. With five stations, five rounds and a 20 second move, 40 makes the block 24 minutes 40.',
+  },
+  {
+    id: 'train.groupSkillWorkSec', label: 'Group session: seconds of work at a skill, movement or plyometric station', def: 30, min: 10, max: 180, step: 5, unit: 's', group: 'Train · group sessions',
+    source: 'lib/group-sessions/switches.ts GROUP_SKILL_WORK_SEC',
+    hint: 'A first value. With five stations, six rounds and a 20 second move, 30 makes the block 24 minutes 40.',
+  },
+  {
+    id: 'train.groupRotateSec', label: 'Group session: seconds to move to the next station and set the phone', def: 20, min: 5, max: 180, step: 5, unit: 's', group: 'Train · group sessions',
+    source: 'lib/group-sessions/switches.ts GROUP_ROTATE_SEC',
+    hint: 'A first value, for both blocks. The owner asked for quick rotations.',
+  },
+  // ── three more courts (owner decision cards 2026-12-26/27: a rec gym, a car-park court with a hoop on a vehicle, a night event court; docs/SPEC-COURT-LOCATIONS.md) ──
+  {
+    id: 'court.recGym', label: 'Rec Gym: on the court picker (1) / not offered (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_REC_GYM',
+    hint: 'An indoor community gym: pale walls, blue wall pads behind the basket, a blond wood floor, a running-track balcony, a scoreboard, players waiting on a bench. Built in code, no files. Off: the court is not offered and a remembered pick of it plays Venice. Read when a page loads.',
+  },
+  {
+    id: 'court.lotCourt', label: 'Lot Court: on the court picker (1) / not offered (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_LOT',
+    hint: 'A court painted on a car park in daylight, the hoop on a rig off the back of a parked vehicle, palms, shop fronts and people round the lines. The vehicle is an original design. Off: not offered, and a remembered pick plays Venice. Read when a page loads.',
+  },
+  {
+    id: 'court.nightRun', label: 'Night Run: on the court picker (1) / not offered (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_NIGHT_RUN',
+    hint: 'A night event in a dark hall: green and purple light tubes, a lit truss, a glossy dark floor, a crowd packed to the lines with lit phones up. The court itself is floodlit so the ball and the lines read. Off: not offered, and a remembered pick plays Venice. Read when a page loads.',
+  },
+  {
+    id: 'court.setPeople', label: 'The three new courts: how many people stand round them (× the table)', def: 1, min: 0, max: 1.5, step: 0.25, unit: '×', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_SET_PEOPLE',
+    hint: 'At 1: the gym 11 people (5 on a phone), the car park 26 (10), the night court 44 (14), beside the sideline watchers. They are the crowd bodies already loaded, one draw a body. 0 = nobody. Read when a game loads.',
+  },
+  {
+    id: 'court.phoneLights', label: 'Night Run: the crowd hold lit phones up (1) / no phone lights (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_PHONE_LIGHTS',
+    hint: 'Small steady lights over about half the crowd, one draw. They are torches, not flashes: each only drifts a little in brightness over three seconds or more and never switches off, and with reduced motion they do not change at all. Read when a game loads.',
+  },
+  {
+    id: 'court.lotPartnerSkin', label: 'Lot Court vehicle: the original design (0) / a named partner skin, only if one is filled in (1)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Courts · three more',
+    source: 'lib/babylon/nexus/courtSets.ts COURT_LOT_PARTNER_SKIN',
+    hint: 'Ships 0 and the partner slot ships empty, so 1 changes nothing today. The owner fills the slot (a name and three colours, no logo art) and turns this on only once the partner has agreed in writing (docs/OWNER-DECISIONS.md, 2026-12-26/27).',
   },
   {
     id: 'city.districtDressed', label: 'City: Floodlight Hill is dressed, with streets, concourses and venue entrances (1) / the city as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Environments · quality pass 7',
