@@ -112,7 +112,6 @@ import { OBSTACLE_SPECS, OBSTACLE_KINDS, PROP_CAM, clipsObstacle, heightAt, next
 import { GLASS, wallRunMiss, launchProfile, doubleLaunchAllowed, DOUBLE_LAUNCH, overdriveDunk, cornerPanes, paneRebound, BUS_RUN, busRunPose, alongPane, busRunDone, cornerRideFor, type CornerRide, type GlassPane } from '../core/DunkParkour';
 import { SKY, skyTierFor, skyTapAllowed, skyTapRefusal, type SkyTier } from '../core/SkyTier';
 import { readSeasonLane, specialOpen, specialLockLine, SPECIAL_PROPS, type SeasonLane } from '../core/SeasonSpecials';   // SEASON SPECIALS (owner, 2026-09-18): the PRO lane's   // THE SKY TIER (owner, 2026-09-18): a blimp / a rocket / … over the lane, per court
-import { buildGymProp, spareFromGymSpot } from '../court/HoopsGym';   // owner 2026-12-26: the Dunk Contest's gym (dunk.gym)
 import { copyKitModel } from '../visual/VenueProps';   // FIRST-DUNK-BUDGET: the corner bus and tent share the venue's one download
 import { mergeByMaterial } from '../scene/mergeByMaterial';   // IMPROVE (2026-10-06): the station and the sky tier, one draw per material
 import { runwayTrickById, DUNK_TRICKS, slamReadout, slamExecution, signatureFor, landingDustScale, netSplashScale, NET_SPLASH_DROP, type SlamReadout } from '../core/DunkSystem';
@@ -674,7 +673,7 @@ export const DunkMode: ModeDefinition = (() => {
     runUpPeak = Math.max(runUpPeak, Math.hypot(vx, vz));
     SoundKit.play('impact', { pitch: r.wallRun ? 1.2 : 1.5, volume: 0.45 }); ctx.feel?.impact?.(0.25); ctx.juice.flash('#a5f3fc', 50); ctx.camDirector.pulse(0.35, 0.3);
     EffectsKit.burst(ctx.scene, player.root.position.add(new Vector3(-r.pane.nx * 0.5, 1.2, -r.pane.nz * 0.5)), 'sparks');
-    const what = r.pane.side > 0 ? ride.name : ride.kind === 'shuttle' ? 'THE STATION' : ride.kind === 'bleachers' ? 'THE WALL PADS' : 'THE TENT';
+    const what = r.pane.side > 0 ? ride.name : ride.kind === 'shuttle' ? 'THE STATION' : 'THE TENT';
     flash(ctx, `KICKED OFF ${what} — the jump carries it`, 700);
     console.info(`[DUNK-PARKOUR] rebound off ${what.toLowerCase()} at (${player.root.position.x.toFixed(2)}, ${player.root.position.z.toFixed(2)}) v (${vx.toFixed(1)}, ${vz.toFixed(1)})`);
   }
@@ -1481,14 +1480,6 @@ export const DunkMode: ModeDefinition = (() => {
    *  rebound and the wall run once its prop stands on it (parkedPanes) — nobody kicks off a bus they cannot see. */
   function parkCornerProps(ctx: ModeContext): void {
     const scene = ctx.scene;
-    if (ride.kind === 'bleachers') {   // owner 2026-12-26: the gym (dunk.gym): folded bleachers where the bus parks, wall pads where the tent stands; after dunk 1, as on the beach
-      ([['bleachers', 0, 6.4], ['pads', 1, 4.2]] as const).forEach(([kind, i, longM]) => {
-        const r = buildGymProp(scene, kind); parkOnPane(r, panes[i], longM); sideProps.push(r); parkedPanes.push(panes[i]);
-        r.freezeWorldMatrix(); for (const m of r.getChildMeshes()) m.freezeWorldMatrix();
-      });
-      spareFromGymSpot(scene);
-      return;
-    }
     // ORBIT parks a SPACE SHUTTLE where every other court parks the hoopbus (owner, 2026-09-18: "make the bus a space shuttle
     // in the space one", then his own Meshy export: "swap that shuttle in for the other one" — baked to 6.4 m by scripts/meshy/bake-prop.py)
     const rideKey = ride.kind === 'shuttle' ? 'shuttle' : 'hoopbus';
@@ -1813,7 +1804,7 @@ export const DunkMode: ModeDefinition = (() => {
       attachBallToHand(ball, player.skeleton, hand('RightHand'));
       ctx.objectiveRef.current = rim;
       SoundKit.startAmbient('stadium');
-      if (ride.kind !== 'bleachers') EffectsKit.ambient(ctx.scene, 'venice');   // no gulls indoors
+      EffectsKit.ambient(ctx.scene, 'venice');
       trail?.dispose(); trail = EffectsKit.ballTrail(ctx.scene, ball); trailKey = ''; trailOn = true; setTrail('soft');   // IMPROVE (2026-10-06): a reload never stacks a second trail
       hoopJuice?.dispose(); hoopJuice = new HoopJuice(ctx.scene, rim);
       lobMarker?.dispose(); lobMarker = new LobMarker(ctx.scene);
@@ -1825,7 +1816,6 @@ export const DunkMode: ModeDefinition = (() => {
       // FIRST-DUNK-BUDGET: the booth's words now (its captions), its voices (~6 MB) with the contest set
       mic?.dispose(); mic = new ModeMic(ctx, { groups: ['dunk', 'names'], court: ctx.location, players: { ...DUNK_RIVAL_VOICES }, deferAudio: true }); micOpened = false; micFiller = false;
       meter3d?.dispose(); meter3d = mountShotMeter3D(ctx.scene);
-      spareFromGymSpot(ctx.scene);   // the gym's spotlight stays off the judges' cloth (no gym: nothing)
       // `dunkRival` because a probe cannot find the opponent by looking: the nearest body to the hero at floor height is
       // as often a courtside spectator, and one has been measured by mistake before. The mode knows which body it is.
       if (process.env.NODE_ENV === 'development') { const dev = (window as unknown as { __FEL_DEV__?: { hoopJuiceUsed?: unknown; dunkPosture?: unknown; dunkRival?: unknown } }).__FEL_DEV__; if (dev) { dev.hoopJuiceUsed = hoopJuice.used; dev.dunkPosture = postureDevHandle; dev.dunkRival = () => rival?.root ?? null; } }   // OOM-HYGIENE: the handle is gone once the harness is disposed (a load that resolves after an unmount)

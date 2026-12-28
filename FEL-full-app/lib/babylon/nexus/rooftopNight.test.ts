@@ -16,9 +16,9 @@ const lum = (h: string): number => { const c = Color3.FromHexString(h).toLinearS
 
 describe('the Night Rooftop at night', () => {
   it('ships beside its knob; off, the place, its light and its floor are what they were', () => {
-    expect(FEEL_KNOB_BY_ID.get('court.rooftopNight')?.def).toBe(ROOFTOP_NIGHT);
+    expect(FEEL_KNOB_BY_ID.get('court.rooftopNight')?.def).toBe(ROOFTOP_NIGHT); expect(ROOFTOP_NIGHT).toBe(1);   // on since 2026-12-27
     const spec = VENUE_SPECS.basketball_h2h as NexusWebSpec;
-    setFeelUser(true); setFeelSession(null); setFeelOverride('court.rooftopNight', 0);
+    setFeelUser(true); setFeelSession(null); setFeelOverride('court.rooftopNight', 0); setFeelOverride('court.ownFloor', 0);   // both ship 1: the old evening on the old blue is both off
     try {
       expect(applyLocation(spec, 'rooftop').environment).toEqual(COURT_LOCATIONS.rooftop.environment);
       expect(courtPaintFor('rooftop', undefined)).toBeNull(); expect(pickedPlaceLight('dunk')).toBeNull(); expect(onNightRooftop('onevone')).toBe(false);

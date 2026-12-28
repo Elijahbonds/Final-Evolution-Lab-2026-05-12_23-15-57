@@ -2,10 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./EnvironmentIBL', () => ({ mountEnvironmentIBL: () => () => {} }));
 
+import { createHash } from 'node:crypto';
 import { MeshBuilder, NullEngine, PBRMaterial, Scene, ShaderLanguage, Skeleton } from '@babylonjs/core';
 import type { Material } from '@babylonjs/core';
 import { mountLightRig } from './LightRig';
-import { CYAN_RIM_PARAMS, CYAN_RIM_PLUGIN_NAME, FEL_CYAN_RIM, FEL_CYAN_RIM_HEX, FelCyanRimPlugin, cyanRimStrengthForMood, cyanRimWeight, felCyanRimOn } from './felCyanRim';
+import { CYAN_RIM_PARAMS, CYAN_RIM_PLUGIN_NAME, FEL_CYAN_RIM, FEL_CYAN_RIM_HEX, FelCyanRimPlugin, cyanRimStrengthForMood, cyanRimWeight, felCyanRimOn, finishedHair, finishedSkin } from './felCyanRim';
 import { CHAR_RAMP_PLUGIN_NAME } from './felCharRamp';
 import { felLookFirstWave } from './lookPolicy';
 import { FEEL_KNOBS } from '@/lib/feel-panel/knobs';
@@ -151,5 +152,37 @@ describe.each([['GLSL', false, ShaderLanguage.GLSL], ['WGSL', true, ShaderLangua
       expect(p.getUniforms(lang).fragment).toContain('uniform vec3 felCyanKey');
     }
     expect(p.getUniforms(lang).ubo.map((u) => u.name)).toEqual(['felCyanKey', 'felCyanRim']);
+  });
+});
+
+// cast-one (2026-12-27): a finished body's skin and hair (metadata of heroOne.ts); nothing else may change
+describe.each([['GLSL', false, ShaderLanguage.GLSL, '7ffff06a'], ['WGSL', true, ShaderLanguage.WGSL, 'fe1d5e64']])('%s on a finished body', (_n, gpu, lang, sum) => {
+  const code = (name: string, done: boolean): string => {
+    const { scene } = stage(null, gpu); const m = new PBRMaterial(name, scene); if (done) m.metadata = { felFinished: true };
+    return new FelCyanRimPlugin(m).getCustomCode('fragment', lang)!.CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION;
+  };
+  it('every other body, and its clothes, get the text of before to the letter', () => {
+    for (const [n, d] of [['skin', false], ['skin.face', false], ['hair.cap', false], ['jersey', true], ['shoes', true], ['hair.cap', true]] as const) {
+      expect(createHash('sha256').update(code(n, d)).digest('hex').slice(0, 8), n).toBe(sum);
+    }
+  });
+  it('its skin fades the accent by its shade map and where it faces away', () => {
+    for (const n of ['skin', 'skin.face']) { const c = code(n, true); expect(c).toContain('aoOut.ambientOcclusionColor.r'); expect(c).toContain('smoothstep(-0.2000, 0.0, dot(felCyN, viewDirectionW))'); expect(c).not.toMatch(/\bstep\(|surfaceAlbedo/); }
+  });
+});
+
+describe('who counts as finished', () => {
+  it('skin by its tag, with its own define; hair by its tag or by the body it hangs on', () => {
+    const { scene, body } = stage(null); const skin = new PBRMaterial('skin.face', scene); const hair = new PBRMaterial('hair.cap', scene);
+    expect(finishedSkin(skin)).toBe(false); expect(finishedHair(hair, body)).toBe(false);
+    const p = new FelCyanRimPlugin(skin); p.isEnabled = true; const d: Record<string, unknown> = {};
+    p.prepareDefines(d); expect(d).toEqual({ FEL_CYAN_RIM: true, FEL_CYAN_RIM_SKIN: false });
+    skin.metadata = { felFinished: true }; p.prepareDefines(d); expect(d.FEL_CYAN_RIM_SKIN).toBe(true); expect(finishedSkin(skin)).toBe(true);
+    const root = MeshBuilder.CreateBox('root', {}, scene); body.parent = root; root.metadata = { felFinishedBody: true };
+    expect(finishedHair(hair, body)).toBe(true);
+    const seen: Record<string, number[]> = {}; const ubo = { updateFloat3: () => {}, updateColor3: (n: string, c: { asArray(): number[] }) => { seen[n] = c.asArray(); } };
+    const ph = new FelCyanRimPlugin(hair); ph.isEnabled = true;
+    ph.bindForSubMesh(ubo as never, scene, scene.getEngine(), { getMesh: () => body } as never); expect(seen.felCyanRim).toEqual([0, 0, 0]);
+    root.metadata = null; ph.bindForSubMesh(ubo as never, scene, scene.getEngine(), { getMesh: () => body } as never); expect(seen.felCyanRim[1]).toBeGreaterThan(0.5);
   });
 });

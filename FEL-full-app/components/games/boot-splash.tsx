@@ -14,6 +14,7 @@ import { venueThumb } from '@/lib/babylon/ui/venueThumbs';
 // DEPTH-SCREENS phase 10 (ui.cardDepthV1, lib/ui/depthScreens.ts): the card in layers — picture, vignette, panels
 import { CARD_VIGNETTE, cardDepth, cardPicture } from '@/lib/ui/depthScreens';
 import { CardSlot } from './card-slot';
+import { p7ReadableProps } from '@/lib/ui/phase7/readableFloor';
 import { chipInk, pickedChip } from './chip-ink';   // SCREEN-FIXES-2: a picked chip's letters at AA on its own colour
 import { MotionSetting } from '@/components/settings/motion-setting';
 import { PausedLayer } from './paused-layer';
@@ -32,7 +33,6 @@ import { BodyPlayReady, BodyPlayReadyLine, BodyPlayLayer } from './body-play';
 import { bootErrorRequiresPageReload } from './boot-error';
 import { detectPadFamily } from '@/lib/input/padLabels';
 import { PlayAsSwitcher } from '@/components/closet/play-as-switcher';   // CREATOR-PLAN phase 4a: "Play as …" a saved character
-import { DUNK_GYM, DUNK_GYM_ID, DUNK_GYM_MODES, dunkGymOn, readGymPick, writeGymPick } from '@/lib/babylon/nexus/dunkGym';
 import { BASKETBALL_MODE_IDS, COURT_LOCATIONS, readCourtLocation, readyCourtLocations, writeCourtLocation, type CourtLocationId } from '@/lib/babylon/nexus/courtLocations';
 import { BALL_SKINS, readBallSkin, readyBallSkins, writeBallSkin, type BallSkinId } from '@/lib/babylon/nexus/ballSkins';
 import { readyVenues, readBoardVenue, writeBoardVenue, type BoardDiscipline } from '@/lib/babylon/nexus/boardVenues';
@@ -178,9 +178,6 @@ export function SplashCard(props: BootSplashProps) {
   const isCourt = BASKETBALL_MODE_IDS.has(props.modeId);
   const [loc, setLoc] = useState<CourtLocationId>('venice');
   useEffect(() => { if (isCourt) setLoc(readCourtLocation()); }, [isCourt]);
-  // owner 2026-12-26: the Dunk Contest's second place, a dark packed gym (nexus/dunkGym.ts; dunk.gym, 0 = no chip). The beach stays first.
-  const [gym, setGym] = useState({ offered: false, on: false });
-  useEffect(() => { if (DUNK_GYM_MODES.has(props.modeId) && dunkGymOn()) setGym({ offered: true, on: readGymPick() }); }, [props.modeId]);
   const art0 = VENUE_ART[props.modeId] ?? VENUE_ART.default;
   // The racing splashes take their art from the picked MAP, the same way the basketball splash takes its art
   // from the picked location — otherwise all four tracks boot behind one cover and the pick reads as cosmetic
@@ -189,15 +186,12 @@ export function SplashCard(props: BootSplashProps) {
   const picked = raceKind ? readCourse(raceKind) : null;
   const v = picked
     ? { venue: RACE_THUMB[picked.venue] ?? 'default', sub: picked.name, tint: picked.tint }
-    : gym.on
-      ? { venue: DUNK_GYM.thumb, sub: DUNK_GYM.sub, tint: DUNK_GYM.tint }
     : isCourt && loc !== 'venice'
       ? { venue: COURT_LOCATIONS[loc].thumb, sub: COURT_LOCATIONS[loc].sub, tint: COURT_LOCATIONS[loc].tint }
       : art0;
-  const pickLocation = (id: CourtLocationId | typeof DUNK_GYM_ID) => {
-    if (gym.on ? id === DUNK_GYM_ID : id === loc) return;
-    writeGymPick(id === DUNK_GYM_ID);
-    if (id !== DUNK_GYM_ID) writeCourtLocation(id);   // the gym is the Dunk Contest's alone: the court picked for the other modes stays
+  const pickLocation = (id: CourtLocationId) => {
+    if (id === loc) return;
+    writeCourtLocation(id);
     // the venue mounts when the mode loads, so a new pick reloads the route with the pick in the URL
     const u = new URL(window.location.href); u.searchParams.set('location', id); window.location.assign(u.toString());
   };
@@ -383,7 +377,7 @@ export function SplashCard(props: BootSplashProps) {
   const [optsOpen, setOptsOpen] = useState(false);
   const kit = inGameKitFor(props.modeId);   // QUALITY-PLAN phase 3 (ui.inGameKit, ships 0): the kit's pause sheet and countdown
   // a hoops court at Venice draws the splash's default art (it has no VENUE_ART row of its own); its photograph is Venice's
-  const picture = gym.on ? art : cardPicture(isCourt && loc === 'venice' && !picked ? 'venice-court' : v.venue, art, depth);
+  const picture = cardPicture(isCourt && loc === 'venice' && !picked ? 'venice-court' : v.venue, art, depth);
 
   // MOVEMENT PLAY P3 (2026-09-24, step 4a): the pause is drawn HERE, once, for every host — each used to draw its own
   // copy straight after this splash (BACKLOG B16). PausedLayer keeps that copy's classes, so it stacks where they did.
@@ -402,7 +396,7 @@ export function SplashCard(props: BootSplashProps) {
     // columns — title and START on the left, the pickers on the right — instead of one column taller than the screen.
     // data-splash-phase (GAME-HUD, 2026-11-12): game-surface.css lets the shell's ⋯ menu leave the HUD's corner as soon as the
     // countdown starts (the tip-off is play: the score is up), not only once this card is gone
-    <div data-fel-fullbleed data-splash-phase={props.phase} data-card-depth={depth || undefined} className="absolute inset-0 z-40 overflow-hidden"
+    <div data-fel-fullbleed data-splash-phase={props.phase} {...p7ReadableProps(props.modeId)} data-card-depth={depth || undefined} className="absolute inset-0 z-40 overflow-hidden"
       // SHARED-START-UNSTICK: on READY the whole card is the start button. A press that misses the pill (a thumb on
       // the art, a click in the corner) used to do nothing, and a player reads a card that ignores them as a hang.
       // The pickers are buttons and keep their own clicks; everything else starts on pointer DOWN, so a hold starts too.
@@ -488,7 +482,7 @@ export function SplashCard(props: BootSplashProps) {
         )}
         {/* hoops-p08: a hoops court loads behind the MATCHUP (the court, who you face, how it is won) instead of the knowledge card */}
         {props.phase === 'loading' && (isHoopsMatchupMode(props.modeId)
-          ? <HoopsMatchupCard modeId={props.modeId} location={loc} tier={hasTiers ? tier : null} tint={v.tint} place={gym.on ? DUNK_GYM.name : undefined} />
+          ? <HoopsMatchupCard modeId={props.modeId} location={loc} tier={hasTiers ? tier : null} tint={v.tint} />
           : <LearnWhileYouWait compact className="mt-1 min-h-0 shrink overflow-y-auto overscroll-contain" />)}
 
         {props.phase === 'ready' && (
@@ -548,10 +542,10 @@ export function SplashCard(props: BootSplashProps) {
           <div className="mt-3 flex flex-col items-center gap-1.5">
             <p className="text-[12px] font-black tracking-[0.3em] text-fel-white-50">LOCATION</p>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {(gym.offered ? [readyCourtLocations()[0], DUNK_GYM, ...readyCourtLocations().slice(1)] : readyCourtLocations()).map((l) => (
+              {readyCourtLocations().map((l) => (
                 <button key={l.id} type="button" onClick={() => pickLocation(l.id)}
-                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${l.id === (gym.on ? DUNK_GYM_ID : loc) ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
-                  style={l.id === (gym.on ? DUNK_GYM_ID : loc) ? pickedChip(l.tint) : { borderColor: `${l.tint}88` }}>
+                  className={`rounded-full border px-3 py-1 text-[12px] font-black tracking-wider transition ${l.id === loc ? '' : 'text-fel-white-80 hover:bg-fel-wash-10'}`}
+                  style={l.id === loc ? pickedChip(l.tint) : { borderColor: `${l.tint}88` }}>
                   {l.name.toUpperCase()}
                 </button>
               ))}

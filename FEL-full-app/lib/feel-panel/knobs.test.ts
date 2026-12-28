@@ -1416,10 +1416,10 @@ describe('the feel knob catalogue', () => {
     expect(FEEL_KNOBS.filter((k) => k.group === 'Courts · hour and sound').map((k) => k.id)).toEqual(['court.ownLight', 'court.ownSound', 'court.ownSoundLevel']);
   });
 
-  it('court-look (owner 2026-12-26): the courts\' own floors, the rooftop\'s night and the Dunk\'s gym ship 0 beside their constants, until the owner has seen the pictures', () => {
-    for (const id of ['court.ownFloor', 'court.rooftopNight', 'dunk.gym']) {
+  it('court-look (owner 2026-12-26): the courts\' own floors and the rooftop\'s night ship on beside their constants (2026-12-27: "I like them. Turn it on")', () => {
+    for (const id of ['court.ownFloor', 'court.rooftopNight']) {
       const k = FEEL_KNOB_BY_ID.get(id)!;
-      expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([0, 0, 1, 1, 'Courts · look']);
+      expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([1, 0, 1, 1, 'Courts · look']);
       expect(k.label + k.hint, id).not.toMatch(/'/);
       const [file, name] = k.source.split(' ');
       expect(readFileSync(file, 'utf8'), id).toContain(`export const ${name} = ${k.def};`);
@@ -1479,5 +1479,15 @@ describe('the feel knob catalogue', () => {
     // (the quality phase knobs come after it since the join of 2026-12-27; what it needs is its place beside the library demo)
     expect(ids.indexOf('anim.plantDownOff')).toBe(ids.indexOf('library.musclesLit') + 1);
     expect(ids.indexOf('hoops.fiveThreeProPct')).toBe(ids.indexOf('hoops.fiveOn') + 1);
+  });
+
+  it('the real PRQ (owner 2026-12-27): ships 0, beside its constant, in its own group', () => {
+    for (const [id, want] of [['prq.realOn', [0, 0, 1, 1]], ['prq.casualOn', [0, 0, 1, 1]], ['prq.casualPoints', [10, 0, 20, 1]]] as const) {
+      const k = FEEL_KNOB_BY_ID.get(id)!;
+      expect([k.def, k.min, k.max, k.step, k.group], id).toEqual([...want, 'PRQ · the real rating']);
+      expect(k.label + k.hint).not.toMatch(/'/);
+      const [file, name] = k.source.split(' ');
+      expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
+    }
   });
 });

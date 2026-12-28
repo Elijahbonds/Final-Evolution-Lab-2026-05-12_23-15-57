@@ -1,5 +1,6 @@
 // EACH COURT'S OWN FLOOR (owner 2026-12-26: "Should each basketball court get its own floor color, and should Night Rooftop get darker?"
-// -> "Yes to both"; docs/OWNER-DECISIONS.md). `court.ownFloor`, 0 = every picked court on the same blue, as before.
+// -> "Yes to both"; docs/OWNER-DECISIONS.md). `court.ownFloor`, on since 2026-12-27 (owner, shown the pictures: "I like them. Turn it on");
+// 0 = every picked court on the same blue, as before.
 //
 // What was true (photographed 2026-12-26, scripts/probes/court-look): Blossom Park, Orbit, the Canopy Court and the Night Rooftop swap the
 // sky and the scenery under ONE court, the spec's blue with white lines, and that floor is most of a phone's picture.
@@ -18,8 +19,8 @@ import { feel } from '@/lib/feel-panel/feel';
 import { rooftopNightOn } from './rooftopNight';
 import type { CourtLocationId } from './courtLocations';
 
-/** `court.ownFloor`'s shipped value. Ships 0: the owner sees pictures before anything switches on. */
-export const COURT_OWN_FLOOR = 0;
+/** `court.ownFloor`'s shipped value. 1 = each picked court its own floor (owner 2026-12-27). */
+export const COURT_OWN_FLOOR = 1;
 export function courtOwnFloorOn(): boolean { return feel('court.ownFloor', COURT_OWN_FLOOR) >= 0.5; }
 
 export interface CourtPaint {

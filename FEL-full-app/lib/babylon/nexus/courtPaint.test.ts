@@ -1,11 +1,14 @@
 // owner 2026-12-26: each hoops court its own floor colours (court.ownFloor). The table's rules on the paint itself, the off value, and that the
 // repaint draws the lines exactly where the spec's painter does. What the light does to them is measured on screen: scripts/probes/court-look.
 import { readFileSync } from 'node:fs';
-import { DynamicTexture, NullEngine, Scene, TransformNode } from '@babylonjs/core';
+import { DynamicTexture, MeshBuilder, NullEngine, PBRMaterial, Scene, TransformNode, type StandardMaterial } from '@babylonjs/core';
 import { describe, expect, it, vi } from 'vitest';
+import { applyOceanCourt } from '../visual/CourtSurface';
 import { mountPlayerRing, RING_EDGE_PX } from '../visual/PlayerRing';
 import { COURT_LOCATION_IDS } from './courtLocations';
-import { COURT_OWN_FLOOR, COURT_PAINT, courtPaintFor, drawCourtPaint, HALF_COURT, type CourtPaint } from './courtPaint';
+import { COURT_OWN_FLOOR, COURT_PAINT, courtPaintFor, drawCourtPaint, HALF_COURT, paintCourtFloor, type CourtPaint } from './courtPaint';
+import { mountRooftopNight } from './rooftopNight';
+import { applyActiveArtSkins, COURT_DECAL_NAME } from '@/lib/modes/art/apply-art-card';
 import { FEEL_KNOB_BY_ID } from '@/lib/feel-panel/knobs';
 
 type V3 = [number, number, number];
@@ -33,7 +36,8 @@ const VENICE: Pick<CourtPaint, 'floor' | 'key' | 'line'> = { floor: '#1F5A8E', k
 const courts = Object.entries(COURT_PAINT);
 
 describe('each court its own floor', () => {
-  it('ships beside its knob, and off no court is repainted', () => {
+  it('ships on beside its knob (owner 2026-12-27), and off no court is repainted', () => {
+    expect(COURT_OWN_FLOOR).toBe(1); expect(courtPaintFor('blossom')).toBe(COURT_PAINT.blossom);
     expect(FEEL_KNOB_BY_ID.get('court.ownFloor')?.def).toBe(COURT_OWN_FLOOR);
     for (const id of [...COURT_LOCATION_IDS, 'nowhere', null, undefined]) expect(courtPaintFor(id, false)).toBeNull();
   });
@@ -79,6 +83,33 @@ describe('each court its own floor', () => {
     const off = count(), on = count('#12040f');
     expect(on.n).toEqual(off.n); expect(on.strokes[0]).toEqual(['#12040f', RING_EDGE_PX]); expect(on.strokes.slice(1)).toEqual(off.strokes);
     expect(108 + RING_EDGE_PX / 2).toBeLessThan(128);
+  });
+
+  it('3-Point and Dunk Duel keep the picked court\'s floor: the old blue sheet stands down where the court painted its own, and only there', () => {
+    const run = (paint: boolean) => {
+      const ctx = new Proxy({}, { get: (_t, k) => (k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : k === 'getImageData' ? () => null : () => {}), set: () => true });
+      vi.stubGlobal('OffscreenCanvas', class { constructor(public width: number, public height: number) {} getContext(): unknown { return ctx; } });
+      const up = vi.spyOn(DynamicTexture.prototype, 'update').mockImplementation(() => {});
+      const engine = new NullEngine(), scene = new Scene(engine), root = new TransformNode('nexus_basketball_h2h', scene);
+      const ground = MeshBuilder.CreateGround('venue_ground', { width: 16, height: 19 }, scene), mat = new PBRMaterial('nexus_groundMat', scene); ground.parent = root; ground.material = mat;
+      mat.albedoTexture = new DynamicTexture('court', { width: 1024, height: 1024 }, scene, false);
+      expect(paintCourtFloor(scene, root, 'canopy', courtPaintFor('canopy', paint))).toBe(paint);
+      const laid = applyOceanCourt(scene, 'venice'), out = [laid, ground.material === mat];
+      engine.dispose(); up.mockRestore(); vi.unstubAllGlobals();
+      return out;
+    };
+    expect(run(true)).toEqual([false, true]); expect(run(false)).toEqual([true, false]);
+  });
+
+  it('a player\'s own court art still wins: it is laid on top of the painted floor, and neither the paint nor the rooftop\'s night touches it', () => {
+    const engine = new NullEngine(), scene = new Scene(engine), root = new TransformNode('nexus_basketball_h2h', scene);
+    const ground = MeshBuilder.CreateGround('venue_ground', { width: 16, height: 14 }, scene); ground.parent = root; ground.material = new PBRMaterial('nexus_groundMat', scene);
+    applyActiveArtSkins(scene, ['court'], () => 'data:image/png;base64,iVBORw0KGgo=');
+    const art = scene.getMeshByName(COURT_DECAL_NAME)!, mat = art.material as StandardMaterial, was = mat.diffuseColor.asArray(), tex = mat.diffuseTexture;
+    paintCourtFloor(scene, root, 'rooftop'); mountRooftopNight(scene, root, { minX: -8, maxX: 8, minZ: -7 }).dim();
+    expect(art.position.y).toBeGreaterThan(ground.getBoundingInfo().boundingBox.maximumWorld.y); expect(art.isVisible && art.isEnabled()).toBe(true);
+    expect(art.material).toBe(mat); expect(mat.diffuseTexture).toBe(tex); expect(mat.diffuseColor.asArray()).toEqual(was);
+    engine.dispose();
   });
 
   it('Venice\'s floor here is the one it is drawn with', () => { const src = readFileSync('lib/babylon/visual/CourtSurface.ts', 'utf8'); for (const h of [VENICE.floor, VENICE.key, VENICE.line]) expect(src).toContain(`'${h}'`); });

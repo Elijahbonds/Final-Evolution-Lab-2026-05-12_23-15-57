@@ -110,10 +110,6 @@ export function readyCourtLocations(): CourtLocation[] {
 export function applyLocation<T extends NexusWebSpec>(spec: T, id: string | undefined): T {
   if (!id || id === 'venice' || !isCourtLocationId(id) || !BASKETBALL_SPEC_IDS.has(spec.modeId)) return spec;
   const loc = COURT_LOCATIONS[id];
-  return applyPlace(spec, loc);
-}
-/** A place's environment half under a spec's court half (a picked court, or the Dunk Contest's gym). */
-export function applyPlace<T extends NexusWebSpec>(spec: T, loc: Pick<CourtLocation, 'environment' | 'surround'> & { id: string }): T {
   if (!loc.environment) return spec;
   const court = spec.props.filter((p) => COURT_PROP_KINDS.has(p.kind));
   // The owner wants the scanned Venice court under every location. The rebuilt scan (venice-blue-court.glb, 2026-09-05)

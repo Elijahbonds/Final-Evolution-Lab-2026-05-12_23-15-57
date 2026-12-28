@@ -124,13 +124,12 @@ export function paneRebound(x: number, z: number, vx: number, vz: number, panes:
 // ── THE CORNER RIDE (owner, 2026-09-18: "keep the bus"; "make the bus a space shuttle in the space one") ─────────────
 // What is parked across the right front corner: the hoopbus everywhere, a space shuttle in Orbit. Its face is the wall-run
 // surface and the corner oop's bank; its name is what the banners and the judge line call it.
-export interface CornerRide { kind: 'hoopbus' | 'shuttle' | 'bleachers'; name: string; short: string }
+export interface CornerRide { kind: 'hoopbus' | 'shuttle'; name: string; short: string }
 export const CORNER_RIDES: Record<string, CornerRide> = {
   hoopbus: { kind: 'hoopbus', name: 'THE HOOPBUS', short: 'BUS' },
   shuttle: { kind: 'shuttle', name: 'THE SHUTTLE', short: 'SHUTTLE' },
-  bleachers: { kind: 'bleachers', name: 'THE BLEACHERS', short: 'BLEACHERS' },   // the gym (dunk.gym): a bank of folded bleachers, the same face and length
 };
-export function cornerRideFor(location: string | undefined): CornerRide { return location === 'orbit' ? CORNER_RIDES.shuttle : location === 'gym' ? CORNER_RIDES.bleachers : CORNER_RIDES.hoopbus; }
+export function cornerRideFor(location: string | undefined): CornerRide { return location === 'orbit' ? CORNER_RIDES.shuttle : CORNER_RIDES.hoopbus; }
 
 // ── THE BUS WALL RUN (owner, 2026-09-18: "keep the bus, try a wall run dunk off the bus") ────────────────────────────
 // A shallow run into the hoopbus's face is not a rebound: the runner goes UP the side of the bus and runs ALONG it toward the

@@ -1,5 +1,5 @@
 // THE NIGHT ROOFTOP, A REAL NIGHT (owner 2026-12-26: "should Night Rooftop get darker?" -> "Yes"; docs/OWNER-DECISIONS.md).
-// `court.rooftopNight`, 0 = the lilac floodlit evening it is now.
+// `court.rooftopNight`, on since 2026-12-27 (owner, shown the pictures: "I like them. Turn it on"); 0 = the lilac floodlit evening it was.
 //
 // Earlier passes (courtHours.ts, the note over COURT_HOURS) darkened the LIGHT three ways and gave each up: one key lights the players, the
 // ball, the floor and the walls, so a darker key took the ball and the lines down with the place. This leaves the players' light where it is
@@ -15,8 +15,8 @@ import { feel } from '@/lib/feel-panel/feel';
 import type { CourtHour } from '../scene/courtHours';
 import type { Environment } from './NexusWebScene';
 
-/** `court.rooftopNight`'s shipped value. Ships 0: the owner sees pictures before anything switches on. */
-export const ROOFTOP_NIGHT = 0;
+/** `court.rooftopNight`'s shipped value. 1 = a real night (owner 2026-12-27). */
+export const ROOFTOP_NIGHT = 1;
 export function rooftopNightOn(): boolean { return feel('court.rooftopNight', ROOFTOP_NIGHT) >= 0.5; }
 
 /** The light at night, on every hoops mode the rooftop is picked in (1v1, 3v3 and 3-Point had the rooftop's hour; the Dunk had the beach's
