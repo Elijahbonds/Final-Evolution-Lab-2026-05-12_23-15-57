@@ -3682,3 +3682,17 @@ Relayed by the coordinator session; the quotes are the owner's words as the coor
 - Still his: every new on-screen word (drafts), the privacy sentence (`docs/DRAFT-privacy-corrections.md` card 3, a
   draft; no policy page was edited), the relay and its cost, and whether a guardian's consent could ever cover video
   for a teen (today: never).
+
+## Switch-ons, owner 2026-12-28 (chat, about 20:45Z)
+
+The owner wrote "I approve all 3" and, asked what that covers, picked "Everything":
+
+- **The three new courts** stay on under the names they have: Rec Gym, Lot Court, Night Run (no longer placeholders).
+- **The body rating replaces the old PRQ number** in the next version (`prq.realOn`, `lib/prq-real/shipped.ts`, the approved
+  privacy line, and every place that showed the old number).
+- **The new 360** goes on once its last checks pass (`anim.wholeScoopOn`). Right + B in the last strides calls it on the floor;
+  the kick-up moves to another button. The other 360s (`anim.spinBodyOn`) were not shown yet and are not covered.
+- **From the films, each once its named fix is done:** the new magic look (`fx.magicOne`, `fx.hitsOne`; the water wave first);
+  skating, flying and the plane in the city (`travel.flow`, `travel.plane`); world-changing magic on the Coast (`world.change`,
+  `world.breaks`); the new strikes and rolls (`combat.strikeFormsV1`, `combat.dodgeFormsV1` and the stick strikes; the camera
+  behind a big enemy first).

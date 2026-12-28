@@ -10570,6 +10570,11 @@ everyone plays at READY (`docs/PRQ-REAL-PLAN.md` section 7 lists each place). St
 | Canopy Court | 182 / 142 | 100 / 100 |
 | Orbit | 66 / 66 | the same |
 | Night Rooftop, night on | about 137 / 111 | 94 / 90 |
+| Rec Gym | 69 / 69 | the same: its set is already three draws |
+| Lot Court | 69 / 69 | the same |
+| Night Run | 70 / 70 | the same |
+
+The last three came with #944 and were counted on `lane/join-12` (2026-12-28). In 3-Point (row 264) they draw 182 / 131, 185 / 133 and 182 / 134.
 
 3-Point on Blossom Park sideways, one frozen frame: 277 to 217 (row 264). `lib/babylon/nexus/courtPhoneSet.test.ts` counts every court a player can pick against
 the row, all its trees and lights in view; a new court fails there until it has been counted.
