@@ -3442,7 +3442,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       ctx.camDirector.holdAir(false);   // CAM-4: feet-down — a flip asked in the air starts now
       if (showtimeCam) { showtimeCam = false; ctx.camDirector.toggle(); ctx.camDirector.snapTo(me.root.position, RIM); }   // POLISH: a cut back, not a lerp from the side camera   // SHOWTIME: the follow camera comes back at feet-down
       putHud(ctx, { shotMeterT: 0 }); meter3d?.end('brick');   // a swat ends the flight with no verdict of its own
-      contact?.setAirborne('me', false);
+      contact?.setAirborne('me', false); if (slamReach()) contact?.drive('me', Vector3.Zero(), 1, 1000);   // hoops.slamReach: the run-up's speed ends at feet-down (it slid him 25 cm on, back under the ring; today the baseline stops him)
       meAnimTree.beat(SPORT_CLIP.dunkLandCrouch, { fadeSec: 0.08 });   // G5: feet-down is the land crouch, never an idle flash
       meDribble.setFacing(me.root.rotation.y);
       const fouled = finishFoul; finishFoul = false;
@@ -4765,7 +4765,7 @@ export const OneVOneMode: ModeDefinition = (() => {
       }
       if (k < 1) return;
       foeFlightTick = null;   // IMPROVE (2026-10-06) #5
-      foeDunkFlight = null; contact?.setAirborne('foe', false); foeReach?.set(0);
+      foeDunkFlight = null; contact?.setAirborne('foe', false); foeReach?.set(0); if (slamReach()) contact?.drive('foe', Vector3.Zero(), 1, 1000);   // hoops.slamReach: as mine
       foeAnimTree.beat(SPORT_CLIP.dunkLandCrouch, { fadeSec: 0.08 });
       if (made && whistle.waves('foe')) { bannerFlash(ctx, 'NO BASKET', 900); console.info('[1V1-REF] no basket: the whistle came first'); return; }
       if (made) {
