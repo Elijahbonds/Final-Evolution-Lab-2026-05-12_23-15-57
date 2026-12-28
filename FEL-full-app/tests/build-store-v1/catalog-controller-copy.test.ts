@@ -106,9 +106,8 @@ describe('FEL Build Store V1 controller & performance budget (Section 2)', () =>
 });
 
 describe('landing pass: a box opens the game on its label, and a pad is read through the input layer', () => {
-  it('every box goes to the game of that name (Storm Duel is the karate-vs mode, listed elsewhere as Rival Rounds)', () => {
+  it('every box goes to the game of that name', () => {
     const href = new Map(Object.values(MODE_INFO).map((m) => [m.name, m.href]));
-    href.set('Storm Duel', MODE_INFO.karateVersus.href);
     for (const box of BUILD_STORE_CATALOG) expect(box.playPath, box.title).toBe(href.get(box.title));
   });
 

@@ -103,7 +103,7 @@ export function sanitizeCatalogNote(raw: string): string {
   return cleaned.slice(0, MAX_CATALOG_NOTE_LENGTH);
 }
 
-// Each box opens the game that carries its name in lib/game-data.ts MODE_INFO (Storm Duel is the karate-vs mode).
+// Each box opens the game that carries its name in lib/game-data.ts MODE_INFO.
 export const BUILD_STORE_CATALOG: readonly BuildStoreGameBox[] = [
   {
     slug: 'venice-lines',
@@ -123,8 +123,8 @@ export const BUILD_STORE_CATALOG: readonly BuildStoreGameBox[] = [
     cartridgeAssets: [],
   },
   {
-    slug: 'storm-duel',
-    title: 'Storm Duel',
+    slug: 'rival-rounds',
+    title: 'Rival Rounds',
     shelfSide: 'left',
     slotIndex: 1,
     playPath: '/play/karate-vs',
@@ -135,7 +135,7 @@ export const BUILD_STORE_CATALOG: readonly BuildStoreGameBox[] = [
     staffPick: true,
     staffNote: 'Read the counter before you swing.',
     entryKind: 'fel_native',
-    screenshots: ['/build-store/covers/storm-duel-1.webp', '/build-store/covers/storm-duel-2.webp'],
+    screenshots: ['/build-store/covers/rival-rounds-1.webp', '/build-store/covers/rival-rounds-2.webp'],
     cartridgeAssets: [],
   },
   {
