@@ -796,3 +796,7 @@ _Sources: `git ls-remote`, `git rev-list --left-right --count`, `git merge-base 
 
 **lane/anim-wiring (2026-12-28), port 4002.** Every clip wired: `lib/babylon/anim/{clipRegistry,clipScope}.ts`, each mode's animation tree (`lib/babylon/anim/*Tree.ts`), `anim/authored/track.ts`,
 the result and move beats in the mode files, `scripts/probes/anim-wiring/**`. What is done and next: `docs/handoff/anim-wiring.md`.
+**2026-12-28 · lane/open-fire** (worktree `/home/user/wt/open-fire`, port 4003): every move can be triggered everywhere in the open world.
+Owns `adventure/host/**`, `modes/AdventureMode.ts`, `app/play/adventure/**`, `app/play/adventure-br/**`, `components/adventure/**` and the
+casting rules in `adventure/magic/cast.ts`; short marked lines (`lane/open-fire`) in combat, movement, partner, story input, the battle
+royale's mode and the coast's mode.

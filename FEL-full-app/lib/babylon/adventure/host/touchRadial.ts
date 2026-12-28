@@ -5,7 +5,7 @@
  * The phone's controls are the app's one touch rig (TouchOverlay: the stick, the d-pad, A / B / X / Y as JUMP / DASH /
  * LIGHT / HEAVY from modeVerbs) PLUS this radial: one thumb-sized hub beside the face buttons; a press opens a ring
  * of the verbs a pad keeps on its shoulders and triggers; sliding onto a slice and lifting fires it (a hold slice — guard,
- * slow-time — holds for as long as the thumb rests on it). Every slice emits the SAME FelInput the pad's button does,
+ * slow-time, and since lane/open-fire CAST — holds for as long as the thumb rests on it). Every slice emits the SAME FelInput the pad's button does,
  * into the same InputBus, so the mapper and any rebinding treat touch exactly like a pad.
  *
  * Pure: the layout and the slice-under-the-thumb maths. The React overlay (app/dev/adventure) draws it.
@@ -27,7 +27,7 @@ export interface RadialSlice {
 /** Clockwise from the top: the most used (lock) under the thumb's natural upward flick. */
 export const RADIAL_SLICES: readonly RadialSlice[] = Object.freeze([
   { id: 'lock', label: 'LOCK', hold: false, down: { t: 'button', btn: 'R1', pressed: true }, up: { t: 'button', btn: 'R1', pressed: false } },
-  { id: 'cast', label: 'CAST', hold: false, down: { t: 'trigger', side: 'R', value: 1 }, up: { t: 'trigger', side: 'R', value: 0 } },
+  { id: 'cast', label: 'CAST', hold: true, down: { t: 'trigger', side: 'R', value: 1 }, up: { t: 'trigger', side: 'R', value: 0 } },
   { id: 'fuse', label: 'FUSE · RIDE', hold: false, down: { t: 'dpad', dir: 'down', pressed: true }, up: { t: 'dpad', dir: 'down', pressed: false } },
   { id: 'slow', label: 'SLOW', hold: true, down: { t: 'trigger', side: 'L', value: 1 }, up: { t: 'trigger', side: 'L', value: 0 } },
   { id: 'guard', label: 'GUARD', hold: true, down: { t: 'button', btn: 'L1', pressed: true }, up: { t: 'button', btn: 'L1', pressed: false } },

@@ -44,7 +44,7 @@ import type { ActorId, AdventureActor, AdventureSave } from '../adventure/contra
 import { createSandbox, type Sandbox } from '../adventure/world/sandboxSetup';
 import { archetypeOf, buildMonsterBody, buildYardView, placeBody, type PlaceholderBody, type YardView } from '../adventure/world/view';
 import { partnerCreatureBody } from '../adventure/world/creatureBody';   // lane/models-c (models pass phase 2)
-import { ADVENTURE_ACTIONS, createInputMapper, DEFAULT_BINDINGS, DIGIT_DPAD, lockKey, loadBindings, type InputMapper } from '../adventure/host/inputMap';
+import { ADVENTURE_ACTIONS, createInputMapper, DEFAULT_BINDINGS, lockKey, loadBindings, type InputMapper } from '../adventure/host/inputMap';
 import { LockCam } from '../adventure/host/lockCam';
 import { stickBasis } from '../adventure/host/stickBasis';
 import { BodyBudget } from '../adventure/host/BodyBudget';
@@ -82,8 +82,12 @@ import { fightHudKeys, fightHudTick, fightSupersTick } from '../combat/adventure
 import { buildStoryView, type StoryView } from '../adventure/world/story/view';
 import { cancelNatural, speakNatural } from '../audio/voice/speakNatural';
 // improve pass phase 5 (story.sfxOn): the story's sound effects, from the host's events (adventure/audio/storySfx)
-import { STORY_SFX_ON, StorySfx, type StoryPlayFn } from '../adventure/audio/storySfx';
-import { playNature } from '../audio/natureSfx';
+import type { StorySfx } from '../adventure/audio/storySfx';
+import { mountStorySfx } from '../adventure/audio/playStory';   // lane/open-fire
+import { trainerWords } from '../adventure/story/trainer';   // lane/open-fire
+import { mountTrainerView, type TrainerView } from '../adventure/story/trainerView';   // lane/open-fire
+import { bindAdventureKeys } from '../adventure/host/keys';   // lane/open-fire
+import { MoveNotes, partnerNotes } from '../adventure/host/moveNotes';   // lane/open-fire
 import type { AdventureHost } from '../adventure/host/AdventureHost';
 // improve pass phase 7 (story.worldDressed): textures, trims and the nature kit on the story's worlds (view only)
 import { dressCutOf, mountWorldDress, STORY_WORLD_DRESSED, type WorldDress } from '../adventure/world/dress';
@@ -149,27 +153,20 @@ interface St {
   budgetIn: { tier: 'mobile' | 'desktop'; eye: { x: number; y: number; z: number }; pinned: (a: AdventureActor) => boolean };
   /** improve pass phase 5 (story.sfxOn): the sound effects; null with the knob off. */
   sfx: StorySfx | null;
+  /** lane/open-fire: why a press did nothing (the HUD's `note`), and the line on screen now. */
+  notes: MoveNotes;
+  note: string | null;
 }
 
 const states = new WeakMap<Scene, St>();
 
-/** SoundKit's cues and the nature synths (natureSfx), as the story's sound asks for them. */
-const storyPlay: StoryPlayFn = (name, o) => {
-  if (name === 'chirp' || name === 'gull' || name === 'wave') { playNature(name, o); return; }
-  SoundKit.play(name, o);
-};
 /** The story's sound effects on this host, or null with story.sfxOn 0 (the wind bed and the spoken lines only, as before). */
-function storySfxFor(host: AdventureHost): StorySfx | null {
-  if (feel('story.sfxOn', STORY_SFX_ON) < 0.5) return null;
-  const sfx = new StorySfx(host.bus, {
-    playerId: host.playerId,
-    get partnerId() { return host.partnerId ?? null; },
-    actor: (id) => host.world.actors.get(id),
-    swingLock: () => host.combat.moveLockOf(host.playerId),
-  }, storyPlay);
-  host.combat.setOnTelegraphRelease?.((actorId) => sfx.telegraphRelease(actorId));
-  return sfx;
-}
+const storySfxFor = (host: AdventureHost): StorySfx | null => mountStorySfx({
+  bus: host.bus, combat: host.combat, playerId: host.playerId, partnerId: () => host.partnerId ?? null, actor: (id) => host.world.actors.get(id), ambient: true,
+  movement: host.movement, command: () => host.partner?.command() ?? '',
+});
+/** lane/open-fire: why a press did nothing, in a few words (the HUD's `note`). */
+const notesFor = (host: AdventureHost): MoveNotes => new MoveNotes({ playerId: host.playerId, bus: host.bus, magic: host.magic, partner: partnerNotes(host), combat: host.combat });
 const TMP_SUBJECT = new Vector3(), TMP_VEL = new Vector3(), TMP_OBJ = new Vector3(), TMP_FWD = new Vector3();
 
 /** The yard's storage: the device store, with every key under YARD_SAVE_PREFIX (try/catch inside A3's store). */
@@ -264,7 +261,7 @@ function hudOf(S: St): Record<string, string | number | boolean | null> {
     special: Math.round(st.special * 100),
     lock: lock ? `${lock.kind === 'boss' ? 'BOSS' : 'TARGET'}${p.lock?.part ? ` · ${p.lock.part.toUpperCase()}` : ''} ${Math.round(lock.stats.hp.cur)}` : null,
     fusion: Math.round(p.fusion.meter * 100), fused: p.fusion.active ? Math.ceil(p.fusion.remainingSec) : 0, tier: p.fusion.tier,
-    slot: slot + 1, spell: spell ? spell.name : null, partner: h.partner?.command() ?? null, state: p.state,
+    slot: slot + 1, spell: spell ? spell.name : null, partner: h.partner?.command() ?? null, state: p.state, note: S.note,
     yard: S.sb.runtime.phase,
   };
 }
@@ -345,7 +342,7 @@ export const AdventureMode: ModeDefinition = {
       sb, mapper, yard, bodies, budget: new BodyBudget(), combatView, magicView, sparks, speed,
       stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, baseFov: ctx.camera.fov, fovBoost: 0,
       hudSec: 0, saveSec: 0, frame: 0, offKeys: null, storage, lastHud: '', mirror: save.settings.mirror === true, preset: 'runner',
-      rigKey: '', sfx: storySfxFor(host),
+      rigKey: '', sfx: storySfxFor(host), notes: notesFor(host), note: null,
       budgetIn: {
         tier: (scene.metadata as { felTier?: 'mobile' | 'desktop' } | undefined)?.felTier ?? 'desktop',
         eye: host.player.pos,
@@ -361,17 +358,7 @@ export const AdventureMode: ModeDefinition = {
       mapper.fill(out, { camYaw: camYawOf(ctx, S), state: host.player.state, invertFlightY: sb.save.settings.invertFlightY });
     });
     // the keyboard's d-pad: 1 partner · 2 fuse / mount · 3 / 4 spell slot (no other mode binds the digit keys)
-    if (typeof window !== 'undefined') {
-      const onKey = (ev: KeyboardEvent) => {
-        if (lockKey(mapper, ev)) return;   // lane/lock-swarm: U / O = the lock to the next enemy on the left / right
-        const dir = DIGIT_DPAD[ev.key];
-        if (!dir || ev.repeat) return;
-        ctx.input.emit({ t: 'dpad', dir, pressed: ev.type === 'keydown' });
-      };
-      window.addEventListener('keydown', onKey);
-      window.addEventListener('keyup', onKey);
-      S.offKeys = () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); };
-    }
+    S.offKeys = bindAdventureKeys((e) => ctx.input.emit(e), undefined, (ev) => lockKey(mapper, ev));   // lane/open-fire: host/keys (1-4, and Z / X turn the view); lane/lock-swarm: U / O = the lock to the next one on the left / right
 
     // ── the camera ──
     ctx.heroRef.current = me.root;
@@ -441,7 +428,7 @@ function closeState(S: St): void {
   if (typeof window !== 'undefined') delete (window as unknown as { __FEL_ADVENTURE__?: unknown }).__FEL_ADVENTURE__;
   S.offKeys?.(); S.offKeys = null;
   koBurstTracker.clear();
-  S.combatView.dispose(); S.magicView.dispose(); S.sparks.dispose(); S.speed.dispose(); S.yard.dispose(); S.sfx?.dispose();
+  S.combatView.dispose(); S.magicView.dispose(); S.sparks.dispose(); S.speed.dispose(); S.yard.dispose(); S.sfx?.dispose(); S.notes.dispose();
   for (const b of S.bodies.values()) { b.view.dispose(); if (b.ph) b.ph.dispose(); else { b.char?.dispose(); b.pose.dispose(); b.root.dispose(); } }
   S.bodies.clear();
   S.sb.runtime.dispose();
@@ -501,6 +488,7 @@ function syncFrame(ctx: ModeContext, S: St, dt: number): void {
   S.combatView.sync();
   S.magicView.sync();
   S.yard.sync();
+  S.note = S.notes.update(dt);   // lane/open-fire
   if (S.sfx) { ctx.camDirector.forwardFlatToRef(TMP_FWD); S.sfx.update(dt, Math.atan2(TMP_FWD.x, TMP_FWD.z)); }
 
   // the camera: the host's held hint as a director rig
@@ -572,6 +560,8 @@ interface StoryState {
   flight: boolean;
   demo: PlaythroughDriver | null;
   offKeys: (() => void) | null;
+  /** lane/open-fire (story.trainer): the trainer's figure; null = off. */
+  trainerView: TrainerView | null;
   chapterTitle: string | null;
   placeholder: boolean;
   budgetIn: St['budgetIn'];
@@ -585,6 +575,9 @@ interface StoryState {
   sky?: AbstractMesh[];
   /** improve pass phase 5 (story.sfxOn): the sound effects; null with the knob off. */
   sfx: StorySfx | null;
+  /** lane/open-fire: why a press did nothing (the HUD's `note`), and the line on screen now. */
+  notes: MoveNotes;
+  note: string | null;
   /** improve pass phase 7 (story.worldDressed): the worlds' dressing; null with the knob off. */
   dress: WorldDress | null;
   /** lane/env-world1 (art.world1): Stonerise's art; null with the knob off for this tier. */
@@ -749,7 +742,8 @@ async function loadStory(ctx: ModeContext): Promise<void> {
     stickL: { x: 0, y: 0 }, stickR: { x: 0, y: 0 }, latchedYaw: null, baseFov: ctx.camera.fov, fovBoost: 0,
     hudSec: 0, uiSec: 0, saveSec: 0, frame: 0, lastHud: '', mirror: session.save.settings.mirror === true, preset: 'runner', rigKey: '',
     snap: true, flight: flightUnlockedIn(session.save.story.flags), demo: null, offKeys: null, probe: at >= 0,
-    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, goOn: false, sfx: storySfxFor(host), dress, art, spp,
+    trainerView: session.trainer ? mountTrainerView(scene) : null,   // lane/open-fire
+    chapterTitle: chapter?.title ?? null, placeholder: !!chapter?.placeholder, ending: null, goOn: false, sfx: storySfxFor(host), notes: notesFor(host), note: null, dress, art, spp,
     // lane/env-restore: the save's story progress, read live and never written; blended by the camera's z (the hub stays alive)
     life: lifeWanted() ? mountLife(scene, ctx.lights, {
       id: 'stonerise', level: targetLife('stonerise', () => session.save.story), weight: () => stoneriseWeight(ctx.camera.globalPosition.z),
@@ -787,18 +781,9 @@ async function loadStory(ctx: ModeContext): Promise<void> {
   host.setInputSource(host.playerId, (out) => {
     if (S.demo) { S.demo.step(); mapper.fill(out, { camYaw: 0, state: host.player.state }); return; }
     mapper.fill(out, { camYaw: storyCamYaw(ctx, S), state: host.player.state, invertFlightY: session.save.settings.invertFlightY });
+    session.trainer?.input(out);   // lane/open-fire: beside the trainer the partner button is the lesson
   });
-  if (typeof window !== 'undefined') {
-    const onKey = (ev: KeyboardEvent) => {
-      if (lockKey(mapper, ev)) return;   // lane/lock-swarm: U / O = the lock to the next enemy on the left / right
-      const dir = DIGIT_DPAD[ev.key];
-      if (!dir || ev.repeat) return;
-      ctx.input.emit({ t: 'dpad', dir, pressed: ev.type === 'keydown' });
-    };
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('keyup', onKey);
-    S.offKeys = () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); };
-  }
+  S.offKeys = bindAdventureKeys((e) => ctx.input.emit(e), undefined, (ev) => lockKey(mapper, ev));   // lane/open-fire: host/keys (1-4, and Z / X turn the view); lane/lock-swarm: U / O = the lock to the next one on the left / right
   storyUi.bind({
     press: () => session.runner.press(), release: () => session.runner.release(),
     choose: (i) => session.runner.choose(i), skip: () => session.runner.skipScene(),
@@ -925,6 +910,11 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
   T.speed.sync(me, h.movement.inspect(h.playerId), h.tSec);
   T.combatView.sync();
   T.magicView.sync();
+  if (s.trainer) {   // lane/open-fire (story.trainer): the lesson, said and heard
+    T.trainerView?.sync(h.player.pos);
+    for (const e of s.trainer.drain()) { T.notes.say(trainerWords(e)); T.sfx?.lesson(e.kind === 'learned'); }
+  }
+  T.note = T.notes.update(dt) ?? s.trainer?.line() ?? null;   // lane/open-fire
   if (T.sfx) { ctx.camDirector.forwardFlatToRef(TMP_FWD); T.sfx.update(dt, Math.atan2(TMP_FWD.x, TMP_FWD.z), s.paused); }
   const flight = flightUnlockedIn(s.save.story.flags);
   if (flight !== T.flight || T.frame === 1) { T.flight = flight; T.view.syncGates({ flight, reached: (id) => s.reached(id) }); }
@@ -976,7 +966,7 @@ function storySync(ctx: ModeContext, T: StoryState, dt: number): void {
       special: Math.round(me.stats.special * 100),
       lock: lock ? `${lock.kind === 'boss' ? 'BOSS' : 'TARGET'}${me.lock?.part ? ` · ${me.lock.part.toUpperCase()}` : ''} ${Math.round(lock.stats.hp.cur)}` : null,
       fusion: Math.round(me.fusion.meter * 100), fused: me.fusion.active ? Math.ceil(me.fusion.remainingSec) : 0, tier: me.fusion.tier,
-      slot: slot + 1, spell: spell ? shown(spell.name) : null, partner: shownOrNull(h.partner?.command() ?? null), state: me.state,
+      slot: slot + 1, spell: spell ? shown(spell.name) : null, partner: shownOrNull(h.partner?.command() ?? null), state: me.state, note: T.note,
       objective: shownOrNull(storyObjective(s)), flight, fusionOpen: s.save.story.flags.fusionUnlocked === true,
       ...fightHudKeys(h, shown),   // lane/combat-hud: the boss's big bar (combat.bars2; {} at 0)
       ...slice2HudKeys(h),
@@ -1038,7 +1028,7 @@ function closeStory(T: StoryState): void {
   T.offKeys?.(); T.offKeys = null;
   unmountLife(null, T.life); T.life = null;   // lane/env-restore: hands the light and the grade back before the art lets go of them
   koBurstTracker.clear();
-  T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.spp?.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.sfx?.dispose();
+  T.combatView.dispose(); T.magicView.dispose(); T.sparks.dispose(); T.speed.dispose(); T.spp?.dispose(); T.art?.dispose(); T.dress?.dispose(); T.view.dispose(); T.trainerView?.dispose(); T.sfx?.dispose(); T.notes.dispose();
   for (const b of T.bodies.values()) { b.view.dispose(); if (b.ph) b.ph.dispose(); else { b.char?.dispose(); b.pose.dispose(); b.root.dispose(); } }
   T.bodies.clear();
   if (T.ch2) { T.ch2.grey?.dispose(); T.ch2.view.dispose(); if (T.ch2.shadow) { T.ch2.shadow.char?.dispose(); T.ch2.shadow.root.dispose(); } T.ch2 = null; }   // lane/story-ch2

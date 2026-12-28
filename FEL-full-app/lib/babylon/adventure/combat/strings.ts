@@ -18,6 +18,7 @@
 import { KARATE_ATTACKS } from '@/lib/babylon/core/FightCore';
 import { MOVES, type HordeMove, type MoveId, type MoveOpts, type StickDir, type StrikeBtn } from '@/lib/babylon/core/HordeDynamics';
 import { bookMoveset, validateMoveset, type CombatMove } from '@/lib/babylon/core/StrikeSystem';
+import { stickStrike } from './stickStrikes';   // lane/open-fire
 import type { RouteStrike } from '@/lib/babylon/core/FighterStyle';
 
 export type StrikeInput = 'light' | 'heavy';
@@ -101,6 +102,6 @@ export const swingSec = (m: AdventureMove): number => m.startupSec + m.activeSec
 /** Resolve a press through an actor's string book. */
 export function pressString(book: { press(btn: StrikeBtn, dir: StickDir, now: number, opts?: MoveOpts): HordeMove },
   input: StrikeInput, dir: StickDir, now: number, opts: MoveOpts): AdventureMove {
-  const m = book.press(BUTTON_OF[input], dir, now, opts);
+  const m = stickStrike(book, input, dir, now, opts) ?? book.press(BUTTON_OF[input], dir, now, opts);   // lane/open-fire: the kicks, by the stick (0 = as before)
   return ADVENTURE_MOVES[m.id as MoveId];
 }

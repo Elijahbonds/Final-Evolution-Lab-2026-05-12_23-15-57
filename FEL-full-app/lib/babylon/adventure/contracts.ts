@@ -98,6 +98,8 @@ export interface MoveInput {
   dashHeld: boolean;
   attackLight: boolean;
   attackHeavy: boolean;
+  /** lane/open-fire: the heavy button held (the drive's ultimate is a hold). Optional like `interactHeld`; absent reads as "just the press". */
+  attackHeavyHeld?: boolean;
   /** Toggle lock-on. */
   lock: boolean;
   /** Guard; a press inside the parry window is a parry. */
