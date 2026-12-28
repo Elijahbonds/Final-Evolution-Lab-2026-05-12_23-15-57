@@ -34,7 +34,7 @@ const lean = (up: boolean, d: number, u: number): number => (up ? u : -d);
 export function bolt(k: FxKit, ax: number, ay: number, az: number, bx: number, by: number, bz: number, seg: number, kick: number, w: number, look: Look, a: number, seed: number): void {
   const j = k.jit(seed), p = k.pts, n = Math.min(12, (k.phone ? Math.min(seg, 4) : seg) + 1);
   for (let i = 0; i < n; i++) { const u = i / (n - 1), m = i === 0 || i === n - 1 ? 0 : kick; p[i * 3] = ax + (bx - ax) * u + (h01(j, i) - 0.5) * 2 * m; p[i * 3 + 1] = ay + (by - ay) * u + (h01(j, i + 31) - 0.5) * 2 * m; p[i * 3 + 2] = az + (bz - az) * u + (h01(j, i + 67) - 0.5) * 2 * m; }
-  k.pen.ribbon(BODY, 'line', p, n, w * 2.6, w * 1.6, look.deep, a * 0.8, look.deep, a * 0.6); k.pen.ribbon(BODY, 'line', p, n, w * 1.5, w, look.main, a, look.main, a); k.pen.ribbon(GLOW, 'line', p, n, w * 0.9, w * 0.5, look.core, a, look.core, a);
+  k.pen.ribbon(BODY, 'line', p, n, w * (k.phone ? 2.1 : 2.6), w * (k.phone ? 1.3 : 1.6), look.deep, a * 0.8, look.deep, a * 0.6); k.pen.ribbon(BODY, 'line', p, n, w * 1.5, w, look.main, a, look.main, a); k.pen.ribbon(GLOW, 'line', p, n, w * 0.9, w * 0.5, look.core, a, look.core, a);
 }
 const B = new Float32Array(6);
 /** Two lines across an axis, into B (three numbers each), so a ring can be laid on any plane. */
@@ -114,7 +114,7 @@ const FIRE: ElementArt = {
   sprout(k, x, gy, z, dx, dz, u, s, seed) {   // it licks up out of the ground: wide at the root, taller than wide; dying, it narrows and sinks, and never lifts off
     const L = LOOK.fire, P = k.pen, a = Math.min(1, u * 8) * clamp01((1 - u) * 4), h = s * 1.9 * Math.min(1, u * 5) * Math.pow(1 - u, 0.42), n = 1 - 0.45 * u, t = k.reduced ? 0 : k.now; if (a <= 0) return;
     if (!k.phone) P.flat(BODY, 'pool', x, gy + 0.024, z, s * 1.7, 0, L.main, a * 0.7);
-    for (let i = k.phone ? 1 : 0; i < 3; i++) { const o = (i - 1) * s * 0.34 * n, b = h * (i === 1 ? 1 : 0.62) * (0.84 + 0.24 * sin(t * 13 + seed * 1.7 + i * 2.6)), l = 0.2 * sin(t * 6 + seed + i * 2), g = (seed + i) & 1 ? 1 : -1; P.stand(BODY, 'tongue', x - dz * o, gy - 0.03, z + dx * o, (dx * 0.1 - dz * l) * b, b, (dz * 0.1 + dx * l) * b, s * (i === 1 ? 0.85 : 0.62) * n * g, i ? L.main : L.deep, a); if (i === 1) P.stand(BODY, 'tongue', x - dz * o, gy - 0.03, z + dx * o, (dx * 0.1 - dz * l) * b * 0.55, b * 0.55, (dz * 0.1 + dx * l) * b * 0.55, s * 0.46 * n * g, HOT, a); }
+    for (let i = k.phone ? 1 : 0; i < 3; i++) { const o = (i - 1) * s * 0.34 * n, b = h * (i === 1 ? 1 : 0.62) * (0.84 + 0.24 * sin(t * 13 + seed * 1.7 + i * 2.6)), l = 0.2 * sin(t * 6 + seed + i * 2), g = (seed + i) & 1 ? 1 : -1; P.stand(BODY, 'tongue', x - dz * o, gy - 0.03, z + dx * o, (dx * 0.1 - dz * l) * b, b, (dz * 0.1 + dx * l) * b, s * (i === 1 ? (k.phone ? 0.74 : 0.85) : k.phone ? 0.5 : 0.62) * n * g, i ? L.main : L.deep, a); if (i === 1) P.stand(BODY, 'tongue', x - dz * o, gy - 0.03, z + dx * o, (dx * 0.1 - dz * l) * b * 0.55, b * 0.55, (dz * 0.1 + dx * l) * b * 0.55, s * (k.phone ? 0.38 : 0.46) * n * g, HOT, a); }
     if (!k.reduced) { const v = (t * 1.3 + seed * 0.37) % 1; P.sprite(BODY, 'mote', x + sin(seed + v * 5) * s * 0.3, gy + 0.2 + v * s * 1.8, z + cos(seed + v * 5) * s * 0.3, 0.09, 0.09, 0, HOT, a * (1 - v)); }
   },
   splash(k, f, u) {
@@ -125,8 +125,8 @@ const FIRE: ElementArt = {
     chips(k, f, u, k.n(12), 3.4, -5, 0.035, 0.14, L.main, L.core);
   },
   front(k, x, gy, z, dx, dz, w, h, a, i) {
-    const L = LOOK.fire, P = k.pen, t = k.reduced ? 0 : k.now, b = h * ((k.phone ? 1.05 : 1.3) + 0.25 * sin(t * 15 + i * 2.3)), g = i & 1 ? 1 : -1, l = 0.16 * sin(t * 7 + i); if (!k.phone) P.stand(BODY, 'tongue', x - dx * 0.2, gy - 0.03, z - dz * 0.2, -dz * l * b, b * 1.2, dx * l * b, w * 1.6 * -g, L.deep, a * 0.75);
-    P.stand(BODY, 'tongue', x, gy - 0.03, z, (dx * 0.08 + dz * l) * b, b, (dz * 0.08 - dx * l) * b, w * (k.phone ? 1.3 : 1.5) * g, L.main, a); P.stand(BODY, 'tongue', x, gy - 0.03, z, (dx * 0.08 + dz * l) * b * 0.5, b * 0.5, (dz * 0.08 - dx * l) * b * 0.5, w * (k.phone ? 0.7 : 0.95) * g, HOT, a);
+    const L = LOOK.fire, P = k.pen, t = k.reduced ? 0 : k.now, b = h * ((k.phone ? 0.95 : 1.3) + 0.25 * sin(t * 15 + i * 2.3)), g = i & 1 ? 1 : -1, l = 0.16 * sin(t * 7 + i); if (!k.phone) P.stand(BODY, 'tongue', x - dx * 0.2, gy - 0.03, z - dz * 0.2, -dz * l * b, b * 1.2, dx * l * b, w * 1.6 * -g, L.deep, a * 0.75);
+    P.stand(BODY, 'tongue', x, gy - 0.03, z, (dx * 0.08 + dz * l) * b, b, (dz * 0.08 - dx * l) * b, w * (k.phone ? 1.15 : 1.5) * g, L.main, a); P.stand(BODY, 'tongue', x, gy - 0.03, z, (dx * 0.08 + dz * l) * b * 0.5, b * 0.5, (dz * 0.08 - dx * l) * b * 0.5, w * (k.phone ? 0.7 : 0.95) * g, HOT, a);
   },
   mark: 'scorch', markSize: 2.2, markC: [0.09, 0.05, 0.04], markA: 0.62, markGlow: 0.5,
 };
@@ -172,7 +172,7 @@ const EARTH: ElementArt = {
   sprout(k, x, gy, z, dx, dz, u, s, seed) {   // three splinters of rock shoved up out of the ground, and back
     const L = LOOK.earth, up = outCubic(u * 4) * (u > 0.7 ? 1 - (u - 0.7) / 0.3 : 1); if (up <= 0) return;
     for (let i = 0; i < 3; i++) { const o = (i - 1) * s * 0.3, h = s * (i === 1 ? 1.25 : 0.75) * up * (0.8 + 0.4 * h01(seed, i)); k.pen.shard(x - dz * o, gy - s * 0.12, z + dx * o, dx * h * 0.35 + (h01(seed, i + 5) - 0.5) * h * 0.4, h, dz * h * 0.35 + (h01(seed, i + 8) - 0.5) * h * 0.4, s * (i === 1 ? 0.52 : 0.36), seed + i, i === 1 ? L.main : L.deep, 1, 0.22); }
-    if (u < 0.6) k.pen.sprite(BODY, 'smokeB', x, gy + s * 0.15, z, s * (0.7 + u), s * (0.4 + u * 0.5), seed, DUST, 0.6 * (1 - u / 0.6));
+    if (u < 0.6 && !(k.phone && Math.floor(seed) % 2)) k.pen.sprite(BODY, 'smokeB', x, gy + s * 0.15, z, s * (0.7 + u), s * (0.4 + u * 0.5), seed, DUST, 0.6 * (1 - u / 0.6));
   },
   splash(k, f, u) {
     const L = LOOK.earth, P = k.pen, r = f.r, t = u * f.life, n = k.n(5);
@@ -181,7 +181,7 @@ const EARTH: ElementArt = {
     for (let i = 0; i < k.n(6); i++) { const th = i * 1.1 + f.seed, q = r * (0.3 + 0.8 * outCubic(u * 1.6)); P.sprite(BODY, i % 2 ? 'smokeA' : 'smokeB', f.x + cos(th) * q, f.gy + 0.3 * r + u * 0.4, f.z + sin(th) * q, r * (0.6 + u * 0.6), r * (0.5 + u * 0.5), th, DUST, 0.55 * clamp01(1 - u * 1.2)); }
     P.sprite(BODY, 'burst', f.x, f.y, f.z, r * 1.4, r * 1.4, f.seed, L.core, clamp01(1 - u * 6)); P.sprite(GLOW, 'burst', f.x, f.y, f.z, r * 1.1, r * 1.1, f.seed, L.main, clamp01(0.9 - u * 5));
   },
-  front(k, x, gy, z, dx, dz, w, h, a, i) { const P = k.pen; P.sprite(BODY, i % 2 ? 'smokeA' : 'smokeB', x, gy + h * 0.28, z, w * 2, h * 0.95, 0, DUST, a * 0.85); P.rock(x + dx * 0.15, gy + h * (0.25 + 0.3 * h01(i, 2)), z + dz * 0.15, 0.2 + 0.16 * h01(i, 1), k.now * 7 + i, k.now * 5, i % 7, i % 2 ? LOOK.earth.main : LOOK.earth.deep, a > 0.25 ? 1 : a * 4); },
+  front(k, x, gy, z, dx, dz, w, h, a, i) { const P = k.pen; P.sprite(BODY, i % 2 ? 'smokeA' : 'smokeB', x, gy + h * 0.28, z, w * (k.phone ? 1.55 : 2), h * (k.phone ? 0.7 : 0.95), 0, DUST, a * 0.85); P.rock(x + dx * 0.15, gy + h * (0.25 + 0.3 * h01(i, 2)), z + dz * 0.15, 0.2 + 0.16 * h01(i, 1), k.now * 7 + i, k.now * 5, i % 7, i % 2 ? LOOK.earth.main : LOOK.earth.deep, a > 0.25 ? 1 : a * 4); },
   mark: 'crack', markSize: 2.8, markC: [0.16, 0.1, 0.06], markA: 0.9, markGlow: 0.3,
 };
 
@@ -198,7 +198,7 @@ const WIND: ElementArt = {
   shed(k, x, y, z) { const r = Math.random; if (r() < 0.6) k.bit(BODY, 'leaf', x, y, z, (r() - 0.5) * 2.4, r() * 1.2, (r() - 0.5) * 2.4, -1.5, 0.6, 0.14, 0.1, LOOK.wind.main, 1, 8); },
   sprout(k, x, gy, z, _dx, _dz, u, s, seed) {   // a small whirl: rings of blades, wider as they climb
     const L = LOOK.wind, P = k.pen, a = swell(u, 0.2); if (a <= 0) return;
-    for (let i = k.phone ? 1 : 0; i < 4; i++) { const v = i / 3, r = s * (0.22 + (k.phone ? 0.3 : 0.4) * v), y = gy + s * (0.12 + v * 1.1) * outCubic(u * 3), g = k.now * 13 + i * 1.7 + seed; P.plane(BODY, 'crescent', x + cos(g) * r * 0.2, y, z + sin(g) * r * 0.2, cos(g) * r, 0.05 * s, sin(g) * r, -sin(g) * r, 0.02, cos(g) * r, i % 2 ? L.main : k.phone ? L.core : L.deep, a * 0.9); if (!k.phone) P.plane(GLOW, 'crescent', x, y, z, cos(g) * r, 0.05 * s, sin(g) * r, -sin(g) * r, 0, cos(g) * r, L.core, a * 0.45); }
+    for (let i = k.phone ? 1 : 0; i < 4; i++) { const v = i / 3, r = s * (0.22 + (k.phone ? 0.26 : 0.4) * v), y = gy + s * (0.12 + v * 1.1) * outCubic(u * 3), g = k.now * 13 + i * 1.7 + seed; P.plane(BODY, 'crescent', x + cos(g) * r * 0.2, y, z + sin(g) * r * 0.2, cos(g) * r, 0.05 * s, sin(g) * r, -sin(g) * r, 0.02, cos(g) * r, i % 2 ? L.main : L.deep, a * 0.9); if (!k.phone) P.plane(GLOW, 'crescent', x, y, z, cos(g) * r, 0.05 * s, sin(g) * r, -sin(g) * r, 0, cos(g) * r, L.core, a * 0.45); }
   },
   splash(k, f, u) {
     const L = LOOK.wind, P = k.pen, r = f.r, a = clamp01(1.2 - u * 1.3), q = r * (0.4 + 0.95 * outCubic(u * 1.4));
@@ -207,7 +207,7 @@ const WIND: ElementArt = {
     for (let i = 0; i < k.n(10); i++) { const th = h01(f.seed, i) * TAU + u * 5, d = r * (0.3 + 1.1 * u) * (0.5 + h01(f.seed, i + 8)); P.sprite(BODY, 'leaf', f.x + cos(th) * d, f.y - 0.3 + u * (0.5 + h01(f.seed, i + 4) * 1.5), f.z + sin(th) * d, 0.16, 0.13, th * 3, i % 3 ? L.main : L.core, a); }
   },
   front(k, x, gy, z, dx, dz, w, h, a, i) {   // long blades of air running round the ring, one over another
-    const L = LOOK.wind, P = k.pen, y = gy + h * (0.25 + 0.6 * h01(i, 3)), q = w * (k.phone ? 1.25 : 1.5), X = -dz * q, Z = dx * q; if (!k.phone) P.plane(BODY, 'crescent', x, y, z, X, 0.12, Z, dx * 0.55, 0.3, dz * 0.55, L.deep, a * 0.95); P.plane(BODY, 'crescent', x + dx * 0.1, y + 0.02, z + dz * 0.1, X * 0.86, 0.1, Z * 0.86, dx * 0.45, 0.24, dz * 0.45, L.main, a); if (!k.phone) P.plane(GLOW, 'crescent', x + dx * 0.12, y + 0.02, z + dz * 0.12, X * 0.7, 0.08, Z * 0.7, dx * 0.34, 0.18, dz * 0.34, L.core, a * 0.5);
+    const L = LOOK.wind, P = k.pen, y = gy + h * (0.25 + 0.6 * h01(i, 3)), q = w * (k.phone ? 1.1 : 1.5), X = -dz * q, Z = dx * q; if (!k.phone) P.plane(BODY, 'crescent', x, y, z, X, 0.12, Z, dx * 0.55, 0.3, dz * 0.55, L.deep, a * 0.95); P.plane(BODY, 'crescent', x + dx * 0.1, y + 0.02, z + dz * 0.1, X * 0.86, 0.1, Z * 0.86, dx * 0.45, 0.24, dz * 0.45, k.phone && i & 1 ? L.deep : L.main, a); if (!k.phone) P.plane(GLOW, 'crescent', x + dx * 0.12, y + 0.02, z + dz * 0.12, X * 0.7, 0.08, Z * 0.7, dx * 0.34, 0.18, dz * 0.34, L.core, a * 0.5);
   },
   mark: 'swirl', markSize: 3, markC: LOOK.wind.core, markA: 0.75, markGlow: 0.2,
 };
@@ -226,7 +226,7 @@ const LIGHTNING: ElementArt = {
   sprout(k, x, gy, z, dx, dz, u, s, seed) {   // it comes down from above
     const L = LOOK.lightning, a = u < 0.75 ? 1 : (1 - u) / 0.25; if (u <= 0 || a <= 0) return; const top = s * 2.4;
     bolt(k, x + (h01(seed, 1) - 0.5) * s, gy + top, z + (h01(seed, 2) - 0.5) * s, x, gy, z, 6, s * 0.2, s * 0.085, L, a, seed); bolt(k, x, gy + s * 0.9, z, x + dx * s * 0.6 + (h01(seed, 4) - 0.5) * s, gy + 0.04, z + dz * s * 0.6 + (h01(seed, 5) - 0.5) * s, 4, s * 0.12, s * 0.045, L, a, seed + 5);
-    k.pen.sprite(GLOW, 'star', x, gy + 0.1, z, s * 0.9, s * 0.9, seed, L.core, a * 0.9);
+    { const q = s * (k.phone ? 0.5 : 0.9); k.pen.sprite(GLOW, 'star', x, gy + 0.1, z, q, q, seed, L.core, a * 0.9); }
   },
   splash(k, f, u) {
     const L = LOOK.lightning, P = k.pen, r = f.r, a = clamp01(1.4 - u * 1.5), n = k.n(7);
@@ -257,7 +257,7 @@ const ICE: ElementArt = {
     for (let i = 0; i < k.n(9); i++) { const th = h01(f.seed, i + 5) * TAU, d = r * (0.4 + 1.1 * outCubic(u)); P.sprite(BODY, 'flake', f.x + cos(th) * d, f.y + (h01(f.seed, i) - 0.3) * r * 1.4 - u * 0.4, f.z + sin(th) * d, 0.2, 0.2, th + u * 2, i % 2 ? L.core : L.deep, 1 - u); }
     P.sprite(GLOW, 'star', f.x, f.y, f.z, r * 1.9, r * 1.9, 0.2, L.core, clamp01(1 - u * 5)); P.sprite(GLOW, 'dot', f.x, f.y, f.z, r * 1.5, r * 1.5, 0, L.deep, clamp01(0.6 - u * 1.6));
   },
-  front(k, x, gy, z, dx, dz, w, h, a, i) { const P = k.pen; P.sprite(BODY, i % 2 ? 'smokeA' : 'smokeB', x, gy + h * 0.2, z, w * 1.9, h * 0.6, 0, LOOK.ice.core, a * 0.7); P.sprite(BODY, 'flake', x + dx * 0.2, gy + h * (0.4 + 0.5 * h01(i, 4)), z + dz * 0.2, 0.24, 0.24, k.reduced ? i : k.now * 2 + i, i % 2 ? LOOK.ice.core : LOOK.ice.deep, a); },
+  front(k, x, gy, z, dx, dz, w, h, a, i) { const P = k.pen; P.sprite(BODY, i % 2 ? 'smokeA' : 'smokeB', x, gy + h * 0.2, z, w * (k.phone ? 1.5 : 1.9), h * (k.phone ? 0.5 : 0.6), 0, LOOK.ice.core, a * 0.7); P.sprite(BODY, 'flake', x + dx * 0.2, gy + h * (0.4 + 0.5 * h01(i, 4)), z + dz * 0.2, 0.24, 0.24, k.reduced ? i : k.now * 2 + i, i % 2 ? LOOK.ice.core : LOOK.ice.deep, a); },
   mark: 'frost', markSize: 2.8, markC: [0.88, 0.97, 1], markA: 0.92, markGlow: 0.2,
 };
 
@@ -294,7 +294,7 @@ const SHADOW: ElementArt = {
   shed(k, x, y, z) { const r = Math.random; k.bit(BODY, 'tendril', x, y, z, (r() - 0.5) * 0.7, 0.4 * r(), (r() - 0.5) * 0.7, 0, 0.55, 0.4, 0.15, r() < 0.5 ? LOOK.shadow.deep : LOOK.shadow.main, 0.95, 3); },
   sprout(k, x, gy, z, dx, dz, u, s, seed) {   // three feelers reaching up out of a dark pool and curling over
     const L = LOOK.shadow, P = k.pen, a = swell(u, 0.2), h = s * 1.5 * outCubic(u * 2.4) * (u > 0.7 ? 1 - (u - 0.7) : 1); if (a <= 0) return; P.flat(BODY, 'pool', x, gy + 0.025, z, s * (k.phone ? 0.6 : 1.5), 0, L.deep, a);
-    const m = k.phone ? 2 : 3; for (let c = 0; c < m; c++) { const p = k.pts, n = k.phone ? 6 : 8, th = c / m * TAU + seed; for (let i = 0; i < n; i++) { const v = i / (n - 1), w = sin(v * 2.8 + k.now * 5 + c) * s * 0.14; p[i * 3] = x + cos(th) * s * (0.22 - v * 0.1) + dx * v * v * h * 0.55 + w; p[i * 3 + 1] = gy + h * sin(v * 2) * (c ? 0.75 : 1); p[i * 3 + 2] = z + sin(th) * s * (0.22 - v * 0.1) + dz * v * v * h * 0.55 + w; } P.ribbon(BODY, 'line', p, n, s * 0.44, 0.05, L.main, a, L.main, a * 0.8); P.ribbon(BODY, 'line', p, n, s * 0.3, 0.02, L.deep, a, L.deep, a); }
+    const m = k.phone ? 2 : 3; for (let c = 0; c < m; c++) { const p = k.pts, n = k.phone ? 6 : 8, th = c / m * TAU + seed; for (let i = 0; i < n; i++) { const v = i / (n - 1), w = sin(v * 2.8 + k.now * 5 + c) * s * 0.14; p[i * 3] = x + cos(th) * s * (0.22 - v * 0.1) + dx * v * v * h * 0.55 + w; p[i * 3 + 1] = gy + h * sin(v * 2) * (c ? 0.75 : 1); p[i * 3 + 2] = z + sin(th) * s * (0.22 - v * 0.1) + dz * v * v * h * 0.55 + w; } P.ribbon(BODY, 'line', p, n, s * (k.phone ? 0.34 : 0.44), 0.05, L.main, a, L.main, a * 0.8); P.ribbon(BODY, 'line', p, n, s * (k.phone ? 0.22 : 0.3), 0.02, L.deep, a, L.deep, a); }
   },
   splash(k, f, u) {
     const L = LOOK.shadow, P = k.pen, r = f.r, inn = clamp01(u / 0.3), a = clamp01(1.35 - u * 1.4);
@@ -302,7 +302,7 @@ const SHADOW: ElementArt = {
     const orb = r * (u < 0.3 ? 0.5 + inn * 0.45 : 0.95 * (1 - (u - 0.3) / 0.7)); P.sprite(GLOW, 'dot', f.x, f.y, f.z, orb * 2.2, orb * 2.2, 0, L.main, a * 0.7); P.sprite(BODY, 'orb', f.x, f.y, f.z, orb * 1.18, orb * 1.18, 0, L.main, a); P.sprite(BODY, 'orb', f.x, f.y, f.z, orb, orb, 0, L.deep, a);
     for (let i = 0; i < k.n(3); i++) { const th = i / 3 * TAU + f.seed; SHADOW.sprout(k, f.x + cos(th) * r * 0.6, f.gy, f.z + sin(th) * r * 0.6, -cos(th), -sin(th), u, r * 0.5, f.seed + i); }
   },
-  front(k, x, gy, z, dx, dz, w, h, a, i) { const L = LOOK.shadow, P = k.pen; if (!k.phone) P.sprite(BODY, i % 2 ? 'smokeA' : 'smokeB', x, gy + h * 0.3, z, w * 2, h * 1.05, 0, L.main, a * 0.7); P.sprite(BODY, i % 2 ? 'smokeB' : 'smokeA', x + dx * 0.1, gy + h * 0.2, z + dz * 0.1, w * 1.9, h * 0.75, 0, L.deep, a); },
+  front(k, x, gy, z, dx, dz, w, h, a, i) { const L = LOOK.shadow, P = k.pen; if (!k.phone) P.sprite(BODY, i % 2 ? 'smokeA' : 'smokeB', x, gy + h * 0.3, z, w * 2, h * 1.05, 0, L.main, a * 0.7); P.sprite(BODY, i % 2 ? 'smokeB' : 'smokeA', x + dx * 0.1, gy + h * 0.2, z + dz * 0.1, w * (k.phone ? 1.6 : 1.9), h * (k.phone ? 0.6 : 0.75), 0, L.deep, a); },
   mark: 'pool', markSize: 3.2, markC: LOOK.shadow.deep, markA: 0.95, markGlow: 0.35,
 };
 
