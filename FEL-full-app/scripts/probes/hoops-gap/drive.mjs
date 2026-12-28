@@ -43,6 +43,8 @@ const INIT = `(() => {
   // reads a 64×64 2-D image in the hoops modes. Control: a NODRAW + WD_OFF run plays the same frames as the drawn run of the seed.
   if (${NODRAW} && ${process.env.WD_OFF === '1'}) { const gid = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function (x, y, w, h, ...rest) { const d = gid.call(this, x, y, w, h, ...rest); if (w === 64 && h === 64) d.data.fill(128); return d; }; }
   if (${NODRAW}) for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawElements', 'multiDrawArrays', 'clear', 'blitFramebuffer', 'generateMipmap']) if (typeof C.prototype[k] === 'function') C.prototype[k] = function () {}; }
+  // motion-clips-2: LOAD_NODRAW=1 — no draw calls until window.__drawOn is set (the ext sets it). A mode that loads 20 and more bodies while it draws (karate) never got to READY on the software renderer. Textures, mips and clears run.
+  if (${process.env.LOAD_NODRAW === '1'}) { window.__drawOn = false; for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'multiDrawElements', 'multiDrawArrays']) { const o = C.prototype[k]; if (typeof o === 'function') C.prototype[k] = function (...a) { if (window.__drawOn) return o.apply(this, a); }; } } }
   // hoops-p05: A DETERMINISTIC CLOCK. Two runs of one build and seed played different 1v1 sequences (p04b: the first difference was the
   // spawn's groundSnap, 0.031 vs 0.025 m — the idle clip had run a different time by then, because frames rendered during the async load
   // advanced the clock). So: (1) until __go(), a frame advances the clock by LOAD_DT_MS (≈ 0: load time cannot move a clip, an AI tick or
@@ -151,6 +153,7 @@ for (let i = 0; i < 900; i++) {
   if (ph && ph[1]) { say('error ' + ph[1]); break; }
   if (ph && ph[0] === 'playing') { say('the mode started by itself before the clock: this run is not deterministic'); ready = await seamOk(); break; }
   if (ph && ph[0] === 'ready' && (await seamOk())) { ready = true; break; }
+  if (process.env.LOAD_SAY && i % 40 === 39) say('loading: ' + JSON.stringify(await ev(() => [window.__phase, performance.now(), window.__rafN, window.__LOG.length, window.__LOG.slice(-2).map((x) => x.m.slice(0, 120)), (window.__FEL_DEV__?.scene?.skeletons ?? []).length]).catch((e) => String(e))));   // motion-clips-2: where a slow load is
   await new Promise((r) => setTimeout(r, 500));
 }
 if (!ready) { say('no seam ' + JSON.stringify(await ev(() => [window.__phase, window.__err]))); say(pageErrs.join('\n')); await browser.close(); process.exit(2); }

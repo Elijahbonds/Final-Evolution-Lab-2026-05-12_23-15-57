@@ -1,0 +1,58 @@
+{
+  "formatVersion": 1,
+  "id": "ch03",
+  "number": 3,
+  "title": "[PLACEHOLDER] Chapter 3 — Break Out",
+  "placeholder": true,
+  "worldId": "w2",
+  "ending": { "recap": "[DRAFT] The storm parted and you flew out past it for the first time. A team needed one more player, and you learned to be one of five." },
+  "beats": [
+    { "id": "b01-sky-opens", "kind": "cutscene", "shot": "wide", "focus": "player",
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.event" },
+      "lines": [
+        { "id": "c3l01", "speaker": "partner", "text": "[LINE SLOT: the partner sees the storm parting and the open sky past it]" },
+        { "id": "c3l02", "speaker": "player", "text": "[REAL-LIFE SLOT: the first time you left the court you grew up on: where you went, and how it felt to go]" },
+        { "id": "c3l03", "speaker": "partner", "text": "[LINE SLOT: said only if you answered the shadow with 'not alone': the partner says you will not fly out alone either]", "ifFlag": { "flag": "ch02.answer", "is": "together" } }
+      ] },
+    { "id": "b02-to-the-edge", "kind": "travel", "text": "[DRAFT] Head for the edge of the storm", "via": "gate",
+      "to": { "worldId": "w2", "spawnId": "w2.start" } },
+    { "id": "b03-first-flight", "kind": "travel", "text": "[DRAFT] Fly out past the storm", "via": "flight", "radiusM": 12,
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.start" },
+      "to": { "worldId": "hub", "spawnId": "hub.landing" } },
+    { "id": "b04-team-calls", "kind": "dialogue",
+      "checkpoint": { "worldId": "hub", "spawnId": "hub.landing" },
+      "lines": [
+        { "id": "c3l04", "speaker": "guide", "text": "[LINE SLOT: the guide, briefly: a team across town is one player short]" },
+        { "id": "c3l05", "speaker": "teammate", "text": "[REAL-LIFE SLOT: the first team that asked you to play with them: who asked, and what they said]" },
+        { "id": "c3l06", "speaker": "partner", "text": "[LINE SLOT: said only if you chose to lead in Chapter 1: the partner says a team is not led from the front]", "ifFlag": { "flag": "ch01.stance", "is": "lead" } }
+      ] },
+    { "id": "b05-your-part", "kind": "choice", "defaultChoice": "pass",
+      "lines": [
+        { "id": "c3l07", "speaker": "teammate", "text": "[LINE SLOT: the teammate asks what you bring to a team of five]" }
+      ],
+      "choices": [
+        { "id": "pass", "text": "[DRAFT] I find the open player", "flag": "ch03.role", "value": "pass" },
+        { "id": "score", "text": "[DRAFT] I take the shot", "flag": "ch03.role", "value": "score" }
+      ] },
+    { "id": "b06-across-town", "kind": "travel", "text": "[DRAFT] Fly up to the upper gate", "via": "gate", "gateId": "gate.w2", "fuse": true,
+      "to": { "worldId": "w2", "spawnId": "w2.start" } },
+    { "id": "b07-meet-the-team", "kind": "objective", "text": "[DRAFT] Meet the team on the court",
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.start" },
+      "goal": { "type": "reach", "spawnId": "w2.court", "radiusM": 5 } },
+    { "id": "b08-grey-edges", "kind": "fight", "text": "[DRAFT] Send the grey back from the court", "encounterId": "ch3.grey1",
+      "checkpoint": { "worldId": "w2", "spawnId": "w2.court" } },
+    { "id": "b09-one-of-five", "kind": "cutscene", "shot": "orbit", "focus": "player",
+      "setFlags": { "ch03.team": true },
+      "lines": [
+        { "id": "c3l08", "speaker": "partner", "text": "[LINE SLOT: the partner says the grey is only weather again: nothing was hurt, the court is restored]" },
+        { "id": "c3l09", "speaker": "teammate", "text": "[LINE SLOT: said if you chose to pass: the teammate says they were open and you found them]", "ifFlag": { "flag": "ch03.role", "is": "pass" } },
+        { "id": "c3l10", "speaker": "teammate", "text": "[LINE SLOT: said if you chose to shoot: the teammate says take it, and next time look for them too]", "ifFlag": { "flag": "ch03.role", "is": "score" } },
+        { "id": "c3l11", "speaker": "player", "text": "[REAL-LIFE SLOT: the moment you first felt like one of five and not one alone]" }
+      ] },
+    { "id": "b10-people-you-lifted", "kind": "cutscene", "shot": "wide", "focus": "player",
+      "lines": [
+        { "id": "c3l12", "speaker": "teammate", "text": "[LINE SLOT: the teammate asks you back for the next run]" },
+        { "id": "c3l13", "speaker": "guide", "text": "[LINE SLOT: the guide, briefly: the first of the people you lifted, and a hint that someone gifted is watching]" }
+      ] }
+  ]
+}

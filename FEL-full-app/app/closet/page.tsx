@@ -9,6 +9,8 @@ import { readDobYear } from '@/lib/privacy/scanSaveGate';
 import { verifiedAdult } from '@/lib/privacy/verifiedAdult';
 // lane/rewards-b (rw3, rewards.lcCloset): the Lab Credits shelf under the closet (nothing drawn at 0)
 import { LcClosetShelf } from '@/components/rewards/lc-closet-shelf';
+// quality pass 5 (#49, progress.unlockWords): how each look is earned, in plain words (nothing drawn at 0)
+import { UnlockList } from '@/components/progress/unlock-list';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +25,7 @@ export default async function ClosetPage() {
     <div className="bg-fel-bg">
       <ClosetView adult={adult} faceScan={isFaceScanEnabled()} />
       <LcClosetShelf />
+      <UnlockList />
     </div>
   );
 }

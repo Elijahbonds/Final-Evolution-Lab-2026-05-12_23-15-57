@@ -33,6 +33,8 @@ import { worstTrust } from '@/lib/screen/trust-rows';
 import { ChevronDown } from 'lucide-react';
 import { MORE_DETAIL, OVERALL_WORK_LINE } from '@/lib/screen-easy/copy';
 import { KidResults } from './kid-results';
+// quality pass 6 (#45, #46): the wins and next-focus card and the last-vs-today reveal (both off by default: nothing drawn)
+import { ResultsLoop } from '@/components/mirror-loop/results-loop';
 import { p7ReadableProps } from '@/lib/ui/phase7/readableFloor';
 import { ScreenOfferCard } from '@/components/screen/screen-offer-card';
 import type { ScreenOffer } from '@/lib/sessions/screenOffer';
@@ -158,6 +160,8 @@ export function ResultsView({ summary, age, onClear, onRunAgain, trainWithElijah
         {/* the one next step: a plain link (never next/link: no prefetch), a new tab, the address byte for byte */}
         <a href={KINDLE_BOOK_URL} target="_blank" rel="noopener noreferrer" data-cta="book" data-primary className={primaryBtn}>{KINDLE_BOOK_LABEL}</a>
       </div>
+
+      <ResultsLoop summary={s} />
 
       <details data-more-detail className="group rounded-2xl border border-fel-wire-10 bg-white/[0.02] px-3.5 py-2.5">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[16px] font-bold text-fel-white-80">

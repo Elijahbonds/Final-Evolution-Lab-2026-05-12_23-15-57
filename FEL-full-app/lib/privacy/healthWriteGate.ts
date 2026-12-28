@@ -15,10 +15,13 @@
 // lib/privacy/scanSaveGate.ts: a missing row or a failed read answers false and logs one line with no PII.
 import { NextResponse } from 'next/server';
 import { readDobYear, verifiedAdult, type GateDb } from './scanSaveGate';
+import { adultByBirthday } from '@/lib/age/accountBirth';
 
 /** May this account write health data? Verified 18+ from the DB's User.dobYear. Resolves false, never rejects. */
 export async function canWriteHealthData(db: GateDb, userId: string): Promise<boolean> {
-  return verifiedAdult(await readDobYear(db, userId, 'health_write_gate'));
+  const dobYear = await readDobYear(db, userId, 'health_write_gate');
+  // The full date is read only behind BIRTH_DATE_ENABLED (off): lib/age/accountBirth.ts adultByBirthday.
+  return verifiedAdult(dobYear) || adultByBirthday(db, userId, dobYear);
 }
 
 /** The answer every refused health write gets. */

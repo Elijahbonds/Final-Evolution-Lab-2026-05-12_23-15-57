@@ -5,7 +5,10 @@
 // does the athlete who has gone silent get seen, and does an athlete training normally produce nothing at
 // all — because a triage that flags everybody is a triage nobody opens twice.
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// (2026-12-28, lane/prq-on) These hold the old number's own lines, which show only while prq.realOn is 0; at 1 there are none (tests/prq-real/places.test.tsx).
+vi.mock('@/lib/prq-real/knob', () => ({ prqRealOn: () => false, PRQ_REAL_ON: 0 }));
+
 import {
   flagsFor, triageRoster, progressionsOnly, dataOnFile,
   TOP_N, STALE_SCAN_DAYS, QUIET_DAYS, OFF_BASELINE_DROP, PROGRESSION_COMPOSITE, STALE_SCAN_ACTION,

@@ -26,6 +26,7 @@
 //
 // The camera picture never leaves the browser, and this file sends nothing (bodyPlay.scan.test holds it to that).
 
+import { HUD_TAP_SLOP } from './tv-hud/kit';   // owner 2026-12-26: drawn 42 px tall as before, tapped across 44
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { bodyPlay, BODY_PLAY_OFF, type BodyPlayView } from '@/lib/move/bodyPlay';
 import { bodyPlayOffer, warmupOffer, kicksOptInOffer, readBodyKicks, writeBodyKicks, KICKS_OPT_IN_LABEL } from '@/lib/move/bodyPlayChoice';
@@ -279,7 +280,7 @@ export function BodyPlayReady({ tint, onStart }: { tint: string; onStart: () => 
     <div className="flex flex-col items-center gap-1">
       <button type="button" data-fel-body-play={remembered ? 'remembered' : 'off'}
         onClick={(e) => { e.currentTarget.blur(); if (key) void bodyPlay.begin(key); }}
-        className={`rounded-2xl px-6 py-2.5 text-sm font-black tracking-wide ${remembered ? 'text-black' : 'border text-white'}`}
+        className={`${HUD_TAP_SLOP} rounded-2xl px-6 py-2.5 text-sm font-black tracking-wide ${remembered ? 'text-black' : 'border text-white'}`}
         style={remembered ? { background: tint } : { borderColor: tint }}>
         {PLAY_WITH_BODY}
       </button>

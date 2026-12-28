@@ -133,7 +133,7 @@ describe('the state is visible to both', () => {
 
   it('the words are the short list the owner is asked to approve', () => {
     expect(VIDEO_WORDS).toEqual({
-      on: 'Video: on', off: 'Video: off', agree: 'Agree to video', stop: 'Stop video',
+      on: 'Video: on', off: 'Video: off', agree: 'Turn on video', stop: 'Stop video',
       you: 'You', coach: 'Coach', client: 'Client', yes: 'yes', no: 'no',
       hint: 'Video starts when you both agree. Either of you can stop it at any time.',
       lobby: 'Video is off unless you both turn it on during the session.',
@@ -147,6 +147,25 @@ describe('on the wire', () => {
     expect(parseCtl({ t: 'video', role: 'client', agree: false })).toEqual({ t: 'video', role: 'client', agree: false });
     for (const bad of [{ t: 'video', role: 'coach' }, { t: 'video', role: 'coach', agree: 'yes' }, { t: 'video', role: 'admin', agree: true }, { t: 'video', agree: true }]) {
       expect(parseCtl(bad)).toBeNull();
+    }
+  });
+});
+
+// Owner, 2026-12-28: "Yes, I see each athlete's video on my board". These two titles used to read 'video consent: one
+// coach and one client, never a group' and 'the state has exactly two voices, so it cannot describe a group session'.
+// OLD -> NEW titles only; the assertions are unchanged. A group session now holds ONE of these states PER ATHLETE
+// (lib/group-sessions/coach.ts), so what the two-voice shape guarantees is that one athlete's yes can never stand for
+// another athlete's.
+describe('video consent: one coach and one athlete per agreement (a group holds one per athlete)', () => {
+  it('the state has exactly two voices, so one athlete\'s yes can never count for another athlete', () => {
+    expect(Object.keys(initialVideoConsent(true)).sort()).toEqual(['client', 'coach', 'eligible']);
+  });
+  it('a yes from anyone who is not the coach or the client changes nothing', () => {
+    const s = videoConsentStep(initialVideoConsent(true), { t: 'choose', who: 'coach', agree: true });
+    for (const who of ['athlete2', 'group', 'everyone', '', null]) {
+      const after = videoConsentStep(s, { t: 'choose', who: who as never, agree: true });
+      expect(videoAgreed(after), String(who)).toBe(false);
+      expect(after.client, String(who)).toBe(false);
     }
   });
 });

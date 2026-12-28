@@ -10,8 +10,9 @@ import { DeviceBests } from './device-bests';
 
 const SOURCE_LABEL: Record<string, string> = { drillResult: 'From games', device: 'Device', manual: 'You logged it', camera: 'Camera estimate' };
 
-export function StatsSection({ data, viewer = false }: { data: ProfileV2Data; viewer?: boolean }) {
-  const { stats } = data;
+/** `noSkills` (PRQ-REAL, prq.realOn 1): the old skill numbers stay off, because many came from a game or never said which test they were. */
+export function StatsSection({ data, viewer = false, noSkills = false }: { data: ProfileV2Data; viewer?: boolean; noSkills?: boolean }) {
+  const stats = noSkills ? { ...data.stats, skills: [] } : data.stats;
   const lines = [
     stats.jumpWeeks && { key: 'jump', label: 'Jump, best each week', unit: 'in', values: stats.jumpWeeks, color: '#00E5FF', best: stats.jumpBestIn !== null ? `${stats.jumpBestIn} in best` : null },
     stats.formWeeks && { key: 'form', label: 'Form, clean reps each week', unit: '%', values: stats.formWeeks, color: '#00FF9D', best: null },
@@ -49,7 +50,7 @@ export function StatsSection({ data, viewer = false }: { data: ProfileV2Data; vi
               <div className="mt-1"><Sparkline values={l.values} color={l.color} label={`${l.label}, 8 weeks`} /></div>
             </div>
           ))}
-          {stats.skills.length ? (
+          {noSkills && lines.length > 0 ? null : stats.skills.length ? (
             <ul className="mt-3 grid grid-cols-2 gap-2">
               {stats.skills.map((s) => (
                 <li key={s.key} className="rounded-xl bg-white/[0.03] px-3 py-2">
@@ -64,7 +65,7 @@ export function StatsSection({ data, viewer = false }: { data: ProfileV2Data; vi
               Nothing measured yet.{!viewer && <> <Link href={JUMP_CHECK_HREF} className="font-bold text-fel-cyan underline-offset-2 hover:underline">{JUMP_CHECK} →</Link></>}
             </p>
           )}
-          {!viewer && <Link href="/profile/edit#measure" className="mt-3 inline-block text-[12px] font-bold text-white/55 underline-offset-2 hover:text-white hover:underline">Log a measurement</Link>}
+          {!viewer && !noSkills && <Link href="/profile/edit#measure" className="mt-3 inline-block text-[12px] font-bold text-white/55 underline-offset-2 hover:text-white hover:underline">Log a measurement</Link>}
         </Card>
       </div>
     </Section>
