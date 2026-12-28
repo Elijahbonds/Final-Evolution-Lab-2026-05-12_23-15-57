@@ -67,6 +67,9 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   'onboarding/host/route.ts': 'a visitor who scanned a card has no session yet; returns only a published card\'s display name, signature mode and accent',
   // lane/city-c8 (2026-12-16): the city's walls are seen by every walker, signed in or not, like the card page they link to.
   'city/life/route.ts': 'the city walls (Legends Wall, Walk of Fame, the voice booths, the portal makers): read-only, stores nothing, display fields of published cards whose owner is a verified adult (canPublishCard, CARD-SAFE-1), no-store, rate limited',
+  // THE AGENT YARD (2026-12-28, docs/AGENT-YARD.md): listed here rather than given a session check, because a session
+  // check would be the weaker guard — this route does not exist in production at all.
+  'dev/agents/route.ts': 'the owner-only agent yard\'s git survey: it answers without a session because it answers only inside `next dev` — in any other NODE_ENV the handler returns 404 before it does anything, so there is no production endpoint to authenticate. It reads branch names, commit times and merge state from the local clone; no account data, no rows, nothing written (scripts/agent-yard-tests.ts pins the 404 and the read-only command set)',
   'nexus/published/route.ts': 'finish-p8: the players\' feed of live Studio publications, the game\'s own content served to every player of a mode (no account id, no look code: the server gate strips the cast); a 404 while NEXT_PUBLIC_NEXUS_LIVE_PUBLISH is off, a 503 until its table exists (lib/nexus-studio/livePublish.ts feedHandler)',
 };
 
