@@ -32,7 +32,8 @@ import { withoutAnatomicalSculpt } from './anatomicalSculptSwitch';
 import { NEW_JERSEYS } from './sportKitDefaults';
 import { applyInseamShade, joiningShare } from './inseamShade';
 import { printSafe } from './jerseyDecals';
-import { clothTailoredOn, dressTailored, tailoredSetUrl } from './clothTailored';   // lane/cloth-bar: art.clothTailored
+import { lastTierDecision } from '../scene/graphicsSetting';
+import { clothTailoredOn, dressTailored, rivalSetUrl, tailoredSetUrl } from './clothTailored';   // lane/cloth-bar: art.clothTailored
 
 /** Knob `kit.onePieceShorts`: 1 = the one-piece short on the kit bodies; 0 = today's three-piece short (default). */
 export const ONE_PIECE_SHORTS = 1;   // owner 2026-11-18 pick (3) from the contact sheet (was 0)
@@ -86,7 +87,8 @@ export interface SetGarment {
   fabric?: SetFabricMaps;
   /** lane/cloth-bar: made by the tailor (scripts/avatar/tailor): worn as it is, no lift or flare; `side` = its chart's side in metres. */
   /** `inner`: that many triangles at the end of the list are the turned-in insides of its edges. */
-  tailored?: { side: number; tris: number; inner: number; cloth: 'jersey' | 'tee' | 'shorts' };
+  tailored?: { side: number; tris: number; inner: number; cloth: 'jersey' | 'tee' | 'shorts';
+    /** a rival's garment is the kit body's, carried over: its folds are that set's pictures [file, garment] */ share?: [string, string] };
 }
 
 const NCOMP: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
@@ -286,7 +288,7 @@ export function applySetFabric(container: AssetContainer, g: SetGarment, names: 
 }
 
 /** lane/cloth-bar: the tailor's set comes after the others and takes over the garments it has (none with art.clothTailored at 0). */
-const tailoredFor = (url: string): string[] => { const u = clothTailoredOn() ? tailoredSetUrl(url, kitBodyOf(url)) : null; return u ? [u] : []; };
+const tailoredFor = (url: string): string[] => { const u = clothTailoredOn() ? tailoredSetUrl(url, kitBodyOf(url)) ?? rivalSetUrl(url, lastTierDecision()?.tier === 'mobile') : null; return u ? [u] : []; };
 const setCache = new Map<string, Promise<SetGarment[] | null>>();
 function fetchSet(url: string): Promise<SetGarment[] | null> {
   let p = setCache.get(url);
@@ -324,6 +326,7 @@ export async function loadGarmentSets(container: AssetContainer, url: string, kn
   for (const u of urls) {
     const set = await fetchSet(u);
     if (!set) continue;
+    for (const g of set) if (g.tailored?.share && g.fabric && !g.fabric.normal) { const from = (await fetchSet(g.tailored.share[0]))?.find((q) => q.name === g.tailored!.share![1])?.fabric; if (from) g.fabric = { ...g.fabric, normal: from.normal, ...(from.folds ? { folds: from.folds } : {}) }; }   // lane/cloth-bar
     const r = { replaced: [] as string[], added: [] as string[] };
     for (const g of set) {
       await yieldToBrowser();

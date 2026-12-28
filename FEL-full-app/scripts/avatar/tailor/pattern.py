@@ -22,7 +22,8 @@ def tape(d, ys, S=None, half=.010, arm=.35, extra=None):
         out.append(ConvexHull(pts).area)
     return np.array(out)
 
-BAND = {'neck': .018, 'arm': .012, 'hem': .020, 'waist': .036, 'cuff': .018}      # how deep each edge's own piece is, metres
+LEGS, RIBBED = ('shorts', 'joggers'), ('sweat', 'joggers')      # what goes on the legs; what ends in a deep knit rib at wrist, waist or ankle
+BAND = {'neck': .018, 'arm': .012, 'hem': .020, 'waist': .036, 'cuff': .018}; RIB = .050      # how deep each edge's own piece is, metres
 SEWN = ('seam', 'centre', 'set', 'top')
 def mates(panels):
     """Which outline curves are sewn to each other: the same ends, run the other way."""
@@ -33,6 +34,7 @@ def mates(panels):
     for k, v in M.items(): assert M.get(v) == k, (k, v, panels[k[0]].name, panels[v[0]].name)
     return M
 
+def band_of(kind): return {**BAND, 'hem': RIB, 'cuff': RIB} if kind in RIBBED else BAND
 # ── where to cut (metres of the kit male; the same skin on everybody) ──
 TANK = ARMHOLE
 SET_IN = pch([1.20, 1.262, 1.285, 1.31, 1.35, 1.40, 1.50], [.30, .225, .196, .184, .179, .178, .186])      # a tee's arm hole: over the shoulder's point, under the arm
@@ -40,16 +42,16 @@ CREW = pch([0, .2, .4, .6, .8, 1.0], [.092, .088, .079, .073, .069, .066])
 def round_neck(r):
     def f(p): c = np.array([0, 1.468, .004]); v = p - c; a = np.arctan2(np.abs(v[:, 0]), v[:, 2]) / math.pi; return np.linalg.norm(v * [1, 1, .95], axis=1) - r(a)
     return f
-SLEEVE = .325      # |x| of a short sleeve's cuff (the shoulder joint is at .175, the elbow at .423)
+SLEEVE = {'tee': .325, 'sweat': .668}      # to the wrist for a sweatshirt; a tee's: |x| of a short sleeve's cuff (the shoulder joint is at .175, the elbow at .423)
 def split(p, d):
     """Front from back: the side seam on the trunk, the middle of the arm on a sleeve."""
     x = np.abs(p[:, 0]); k = smoothstep(.155, .20, x); arm = np.interp(x, [.17, .42], [.003, -.029]); return p[:, 2] - (SEAM_Z(p[:, 1]) * (1 - k) + arm * k)
 def biggest(F, X): c = components(F, len(X)); k = np.bincount(c[F[:, 0]]).argmax(); F, _, X = compact(F[c[F[:, 0]] == k], X); return F, X
 
 def cut_top(d, kind):
-    """kind: 'jersey' (no sleeves, a scoop neck) or 'tee' (set-in short sleeves, a crew neck)."""
-    tee = kind == 'tee'; hem = .905 if tee else .918; neck = round_neck(CREW) if tee else neck_field; hole = SET_IN if tee else TANK; off = lambda p: .0045 + .006 * smoothstep(1.24, 1.08, p[:, 1])
-    keep = lambda P: (P[:, 1] > .86) & (P[:, 1] < 1.56) & (np.abs(P[:, 0]) < (.40 if tee else .27)) & ((P[:, 1] > 1.20) | (np.abs(P[:, 0]) < .27))
+    """kind: 'jersey' (no sleeves, a scoop neck) or 'tee' (set-in short sleeves, a crew neck) or 'sweat' (the tee, longer in the arm, easier all over, ribs at wrist and hem)."""; cuff = SLEEVE.get(kind, .325)
+    tee = kind != 'jersey'; hem = {'tee': .905, 'sweat': .900, 'jersey': .918}[kind]; neck = round_neck(CREW) if tee else neck_field; hole = SET_IN if tee else TANK; off = lambda p: .0045 + .006 * smoothstep(1.24, 1.08, p[:, 1])
+    keep = lambda P: (P[:, 1] > .86) & (P[:, 1] < 1.56) & (np.abs(P[:, 0]) < (cuff + .075 if tee else .27)) & ((P[:, 1] > 1.20) | (np.abs(P[:, 0]) < .27))
     F, X = d.surface(keep, off, field=None); x_, y_, z_ = X[:, 0], X[:, 4], X[:, 2]; c_ = (np.abs(x_) < .062) & (z_ < 0) & (y_ < 1.04); s_ = (np.abs(np.abs(x_) - .068) < .012) & (z_ < 0) & (y_ < 1.06); k_ = smoothstep(1.04, 1.00, y_[c_])
     i_ = cKDTree(y_[s_, None]).query(y_[c_, None], k=12)[1]; X[c_, 2] += (z_[s_][i_].mean(1) - z_[c_]) * k_                # straight across the seat, not into it
     F, X, _ = clip(F, X, X[:, 4] - hem); F, X, _ = clip(F, X, neck(X[:, 3:6])); armf = lambda q: hole(q[:, 1]) - np.abs(q[:, 0]); X = np.c_[X, smooth(split(X[:, 3:6], d)[:, None], adjacency(F, len(X)), 25), smooth(armf(X[:, 3:6])[:, None], adjacency(F, len(X)), 14) if tee else armf(X[:, 3:6])]; panels = []
@@ -59,10 +61,10 @@ def cut_top(d, kind):
         p = Panel(nm, f, x, {'hem': q[:, 1] - hem, 'neck': neck(q), hole_name: x[:, -1], 'seam': x[:, -2]}, ('hem', 'neck', hole_name, 'seam')); p.kind = 'body'; panels.append(p)
     if tee:
         for sx, sn in ((1, 'L'), (-1, 'R')):
-            Fs, Xs, _ = clip(F, X, -X[:, -1]); Fs, _, Xs = compact(Fs[(Xs[Fs][:, :, 3] * sx > .10).all(1)], Xs); Fs, Xs, _ = clip(Fs, Xs, SLEEVE - np.abs(Xs[:, 3])); Fs, Xs = biggest(Fs, Xs)
+            Fs, Xs, _ = clip(F, X, -X[:, -1]); Fs, _, Xs = compact(Fs[(Xs[Fs][:, :, 3] * sx > .10).all(1)], Xs); Fs, Xs, _ = clip(Fs, Xs, cuff - np.abs(Xs[:, 3])); Fs, Xs = biggest(Fs, Xs)
             for sgn, nm in ((1, 'front'), (-1, 'back')):
                 f, x, _ = clip(Fs, Xs, sgn * Xs[:, -2]); f, x = biggest(f, x); q = x[:, 3:6]
-                p = Panel(f'sleeve_{nm}_{sn}', f, x, {'cuff': SLEEVE - np.abs(q[:, 0]), 'set': x[:, -1], 'seam': x[:, -2]}, ('cuff', 'set', 'seam')); p.kind = 'sleeve'; panels.append(p)
+                p = Panel(f'sleeve_{nm}_{sn}', f, x, {'cuff': cuff - np.abs(q[:, 0]), 'set': x[:, -1], 'seam': x[:, -2]}, ('cuff', 'set', 'seam')); p.kind = 'sleeve'; p.cuff = cuff; panels.append(p)
     return panels
 
 # ── the redraft: what a cutter does to the flat piece ──
@@ -89,10 +91,11 @@ def redraft_top(d, panels, under, ease):
         a, b = seams[p.name]; v = p.U[:, 1]; y = (np.interp(v, a[1], a[3]) + np.interp(v, b[1], b[3])) / 2; y = np.where(v > a[1][-1], a[3][-1] + (v - a[1][-1]), y); mid = p.U[np.abs(p.X[:, 0]) < .004][:, 0].mean()
         sc = scale[p.name]; k = np.where(y < 1.27, np.interp(y, yy, sc), 1 + (sc[-1] - 1) * smoothstep(1.42, 1.27, y)); p.U0 = p.U.copy(); p.U = np.stack([mid + (p.U[:, 0] - mid) * k, p.U[:, 1]], 1); p.tree = None
 def redraft_sleeve(p, ease=(.05, .10)):
-    x = np.abs(p.X[:, 3]); A = np.c_[p.U, np.ones(len(x))]; g = np.linalg.lstsq(A, x, rcond=None)[0][:2]; g /= np.linalg.norm(g); n = np.array([-g[1], g[0]]); c = p.U.mean(0); a, b = (p.U - c) @ g, (p.U - c) @ n; k = 1 + np.interp(x, [.19, SLEEVE], ease); p.U0 = p.U.copy(); p.U = c + a[:, None] * g + (b * k)[:, None] * n; p.tree = None
+    x = np.abs(p.X[:, 3]); A = np.c_[p.U, np.ones(len(x))]; g = np.linalg.lstsq(A, x, rcond=None)[0][:2]; g /= np.linalg.norm(g); n = np.array([-g[1], g[0]]); c = p.U.mean(0); a, b = (p.U - c) @ g, (p.U - c) @ n; k = 1 + np.interp(x, [.19, p.cuff], ease); p.U0 = p.U.copy(); p.U = c + a[:, None] * g + (b * k)[:, None] * n; p.tree = None
 
+ANKLE = .118
 def cut_shorts(d, hem=HEM):
-    off = lambda p: curve(p[:, 1], [.50, .57, .70, .84, .93, 1.04], [.030, .027, .020, .012, .007, .006]); keep = lambda P: (P[:, 1] > .47) & (P[:, 1] < 1.09) & (np.abs(P[:, 0]) < .27)
+    long = hem < .4; off = (lambda p: curve(p[:, 1], [.10, .20, .33, .49, .60, .75, .90, 1.04], [.006, .008, .010, .014, .015, .013, .007, .006])) if long else (lambda p: curve(p[:, 1], [.50, .57, .70, .84, .93, 1.04], [.022, .020, .015, .010, .006, .006])); keep = lambda P: (P[:, 1] > hem - .07) & (P[:, 1] < 1.09) & (np.abs(P[:, 0]) < .27)
     F, X = d.surface(keep, off, it=50); F, X, _ = clip(F, X, BELT_TOP - X[:, 4]); F, X, _ = clip(F, X, X[:, 4] - hem); A = adjacency(F, len(X)); X = np.c_[X, smooth(X[:, :1], A, 20), smooth((X[:, 5] - SEAM_Z(X[:, 4]))[:, None], A, 45)]; panels = []
     for sx, sn in ((1, 'L'), (-1, 'R')):
         f0, x0, _ = clip(F, X, sx * X[:, -2])
@@ -102,7 +105,7 @@ def cut_shorts(d, hem=HEM):
     return panels
 def redraft_shorts(d, panels, seat=.03, leg=.04):
     for p in panels: uncurl(p)
-    for p in panels: y = p.X[:, 4]; c = np.average(p.U[:, 0]); k = 1 + np.interp(y, [.57, .80, .95, 1.03], [leg, seat, seat, 0]); p.U0 = p.U.copy(); p.U = np.stack([c + (p.U[:, 0] - c) * k, p.U[:, 1]], 1); p.tree = None
+    for p in panels: y = p.X[:, 4]; c = np.average(p.U[:, 0]); k = 1 + np.interp(y, [.30, .57, .80, .95, 1.03], [0 if y.min() < .4 else leg, leg, seat, seat, 0]); p.U0 = p.U.copy(); p.U = np.stack([c + (p.U[:, 0] - c) * k, p.U[:, 1]], 1); p.tree = None
 
 def uncurl(p, reach=.055):
     """The point where a leg's inseam meets the centre seam is a saddle, and laid flat it can curl over itself. The last few centimetres of both seams are drawn as

@@ -6,7 +6,7 @@
 // fit, no inseam shade, no made-up weave, no depth offset. This file says which set a body takes, which mesh wears one, and puts its
 // pictures on. One set per body for computers, a lighter one (fewer triangles, half-size pictures) for phones and far copies.
 import { PBRMaterial, Texture } from '@babylonjs/core';
-import type { AbstractMesh, AssetContainer, Mesh, Scene } from '@babylonjs/core';
+import type { AbstractMesh, AssetContainer, BaseTexture, Mesh, Scene } from '@babylonjs/core';
 import { feel } from '../../feel-panel/feel';
 import { urlLook } from '../scene/QualityTier';   // ?art.clothTailored=1 for one load
 import type { SetGarment } from './kitGarmentSet';
@@ -16,11 +16,17 @@ import { foldsOn } from './clothFolds';
 export const CLOTH_TAILORED = 0;
 export const clothTailoredOn = (): boolean => (urlLook('art.clothTailored') ?? feel('art.clothTailored', CLOTH_TAILORED)) >= 0.5;
 
-/** Pure: the tailored set a kit body file takes: the phone's for a phone file and for a far copy. Quality-phase copies of a body (another
+/** Pure: the tailored set a kit body file takes: the phone's for a phone file and for the first far copy (the farther ones keep what they have: a few hundred triangles). Quality-phase copies of a body (another
  *  silhouette, another fabric) keep the clothes made for them: null. */
 export function tailoredSetUrl(url: string, body: 'male' | 'female' | null): string | null {
-  if (!body || /\.(silhouette|fabric|sculpt)\b/.test(url)) return null;
+  if (!body || /\.lod[23]\b/.test(url) || /\.(silhouette|fabric|sculpt)\b/.test(url)) return null;
   return `/models/kits/sets/fel-kit-${body}.tailored${/\.(mobile|lod\d)\b|\.mobile-ktx2/.test(url) ? '.mobile' : ''}.glb`;
+}
+/** Pure: the carried set of a rival (scripts/avatar/tailor/carry.py): the light one on phones and for its first far copy; the farther copies keep
+ *  their own few triangles. Null for any other file. */
+export function rivalSetUrl(url: string, phone: boolean): string | null {
+  const m = /^\/models\/rivals\/([a-z]+)(\.lod1)?\.glb$/.exec(url);
+  return m ? `/models/kits/sets/rivals/${m[1]}.tailored${phone || m[2] ? '.mobile' : ''}.glb` : null;
 }
 /** Does this mesh wear a garment of the tailor's? */
 export const isTailored = (m: { metadata?: unknown } | null | undefined): boolean => !!(m?.metadata as { felTailored?: unknown } | null | undefined)?.felTailored;
@@ -40,6 +46,12 @@ function picture(scene: Scene, bytes: Uint8Array, mime: string, key: string, col
   return t;
 }
 
+/** The body file's own pictures of the clothes that were just replaced are given back (a phone held a rival's old set, 1.7 MB each, for the whole match). Only a picture this container
+ *  owns, and only once none of its materials draws it. */
+export function letGo(container: AssetContainer, old: readonly BaseTexture[]): void {
+  const worn = new Set([...container.materials, ...container.meshes.map((m) => m.material)].flatMap((q) => q?.getActiveTextures() ?? []));
+  for (const t of old) { const i = container.textures.indexOf(t); if (i < 0 || worn.has(t)) continue; container.textures.splice(i, 1); t.dispose(); }
+}
 /** Put a set garment's own pictures on the materials of the meshes that took it, and mark them. */
 export function dressTailored(container: AssetContainer, g: SetGarment, names: readonly string[], setUrl: string): void {
   if (!g.tailored) return;
@@ -50,16 +62,19 @@ export function dressTailored(container: AssetContainer, g: SetGarment, names: r
     m.metadata = { ...(m.metadata ?? {}), felTailored: g.tailored };
     const mat = m.material;
     if (!(mat instanceof PBRMaterial) || !g.fabric) continue;
-    const key = `${setUrl.split('/').pop()}|${g.name}`;
+    const before = mat.getActiveTextures();
+    const key = `${setUrl.split('/').pop()}|${g.name}`, folds = g.tailored.share?.join('|') ?? key;
     if (g.fabric.color) { mat.albedoTexture = picture(scene, g.fabric.color.bytes, g.fabric.color.mime, `${key}|c`, true); mat.useAlphaFromAlbedoTexture = false; }
     if (g.fabric.normal) {
-      mat.bumpTexture = picture(scene, g.fabric.normal.bytes, g.fabric.normal.mime, `${key}|n`, false);
+      mat.bumpTexture = picture(scene, g.fabric.normal.bytes, g.fabric.normal.mime, `${folds}|n`, false);
       // the file's normals are glTF's (green up): the loader's own rule for the scene's handedness
       mat.invertNormalMapX = !scene.useRightHandedSystem; mat.invertNormalMapY = scene.useRightHandedSystem;
     }
     // computers: the weave at its true size and folds that answer the arms and the hips (the phone's set has no fold picture)
-    if (g.fabric.folds) foldsOn(mat, g.tailored.cloth, g.tailored.side, picture(scene, g.fabric.folds.bytes, g.fabric.folds.mime, `${key}|f`, false));
+    if (g.fabric.folds) foldsOn(mat, g.tailored.cloth, g.tailored.side, picture(scene, g.fabric.folds.bytes, g.fabric.folds.mime, `${folds}|f`, false));
+    else if (!g.fabric.normal) mat.bumpTexture = null;
     mat.lightmapTexture = null; mat.backFaceCulling = false; mat.zOffset = 0;
+    letGo(container, before);
   }
 }
 /** How many indices of this mesh are its outside (a tailored garment's turned-in edges come last; any other mesh: all). */

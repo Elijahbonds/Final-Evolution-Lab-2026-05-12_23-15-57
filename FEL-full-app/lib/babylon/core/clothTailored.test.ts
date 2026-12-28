@@ -1,9 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CLOTH_TAILORED, allTailored, isTailored, tailoredSetUrl } from './clothTailored';
+import sharp from 'sharp';
+import { AssetContainer, NullEngine, PBRMaterial, RawTexture, Scene } from '@babylonjs/core';
+import { CLOTH_TAILORED, allTailored, isTailored, letGo, rivalSetUrl, tailoredSetUrl } from './clothTailored';
 import { kitBodyOf, parseGarmentSet, type SetGarment } from './kitGarmentSet';
 
 const read = (f: string): SetGarment[] => { const b = readFileSync(`public${f}`); return parseGarmentSet(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); };
+const glbMeshNames = (f: string): string[] => { const b = readFileSync(f), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { nodes: { name?: string; mesh?: number }[] }; return j.nodes.filter((n) => n.mesh != null).map((n) => n.name ?? ''); };
 /** Points at one place are one point (a seam splits them for the chart). */
 function welded(g: SetGarment): Uint32Array {
   const at = new Map<string, number>(), w = new Uint32Array(g.positions.length / 3);
@@ -18,9 +21,35 @@ describe('the tailor\'s garments (art.clothTailored)', () => {
     expect(of('/models/candidates/fel-kit-male.glb')).toBe('/models/kits/sets/fel-kit-male.tailored.glb');
     expect(of('/models/candidates/fel-kit-female.mobile.glb')).toBe('/models/kits/sets/fel-kit-female.tailored.mobile.glb');
     expect(of('/models/candidates/fel-kit-female.mobile-ktx2.glb')).toBe('/models/kits/sets/fel-kit-female.tailored.mobile.glb');
-    expect(of('/models/candidates/fel-kit-male.lod2.glb')).toBe('/models/kits/sets/fel-kit-male.tailored.mobile.glb');
+    expect(of('/models/candidates/fel-kit-male.lod1.glb')).toBe('/models/kits/sets/fel-kit-male.tailored.mobile.glb');
+    expect(of('/models/candidates/fel-kit-male.lod3.glb')).toBeNull();
+    expect(rivalSetUrl('/models/rivals/umber.glb', false)).toBe('/models/kits/sets/rivals/umber.tailored.glb');
+    expect(rivalSetUrl('/models/rivals/umber.glb', true)).toBe('/models/kits/sets/rivals/umber.tailored.mobile.glb');
+    expect(rivalSetUrl('/models/rivals/umber.lod2.glb', false)).toBeNull();
+    expect(rivalSetUrl('/models/candidates/fel-kit-male.glb', false)).toBeNull();
     expect(of('/models/candidates/fel-kit-male.fabric.glb')).toBeNull();
     expect(of('/models/rivals/umber.glb')).toBeNull();
+  });
+  it('a rival keeps the shirt colour its own file ships, and its shorts stay white for the game to tint', async () => {
+    const middle = async (bytes: Uint8Array): Promise<number[]> => { const { data, info } = await sharp(Buffer.from(bytes)).removeAlpha().raw().toBuffer({ resolveWithObject: true }); return [0, 1, 2].map((c) => { const v = Array.from({ length: data.length / info.channels }, (_, k) => data[k * info.channels + c]).sort((x, y) => x - y); return v[v.length >> 1]; }); };
+    for (const who of ['ace', 'echo', 'tusk', 'volt']) {
+      const b = readFileSync(`public/models/rivals/${who}.glb`), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString()); const mesh = j.nodes.find((q: { name?: string; mesh?: number }) => q.mesh != null && q.name?.startsWith('Kit_tops_')).mesh;
+      const t = j.textures[j.materials[j.meshes[mesh].primitives[0].material].pbrMetallicRoughness.baseColorTexture.index], v = j.bufferViews[j.images[t.extensions?.EXT_texture_webp?.source ?? t.source].bufferView];
+      const ships = await middle(b.subarray(28 + n + (v.byteOffset ?? 0), 28 + n + (v.byteOffset ?? 0) + v.byteLength));
+      for (const g of read(`/models/kits/sets/rivals/${who}.tailored.mobile.glb`)) {
+        const is = await middle(g.fabric!.color!.bytes);
+        if (g.tailored!.cloth === 'shorts') expect(Math.max(...is) - Math.min(...is), who).toBeLessThan(6);
+        else is.forEach((c, k) => { expect(c, `${who} ${ships} ${is}`).toBeLessThan(ships[k] + 12); expect(c, `${who} ${ships} ${is}`).toBeGreaterThan(ships[k] * .7 - 4); });
+      }
+    }
+  });
+  it('gives back the pictures of the clothes it replaced, but never one still worn or one that is not the body\'s own', () => {
+    const scene = new Scene(new NullEngine()), c = new AssetContainer(scene), tex = () => RawTexture.CreateRGBATexture(new Uint8Array(4), 1, 1, scene), gone: string[] = [];
+    const old = tex(), shared = tex(), library = tex(), a = new PBRMaterial('a', scene), b = new PBRMaterial('b', scene);
+    for (const [n, t] of Object.entries({ old, shared, library })) t.onDisposeObservable.add(() => gone.push(n));
+    b.albedoTexture = shared; a.albedoTexture = tex(); c.materials.push(a, b); c.textures.push(old, shared);
+    letGo(c, [old, shared, library]);
+    expect(gone).toEqual(['old']); expect(c.textures).toEqual([shared]); scene.dispose();
   });
   it('marks what it dressed', () => {
     expect(isTailored({ metadata: { felTailored: { side: 1 } } })).toBe(true);
@@ -34,7 +63,7 @@ describe('the tailor\'s garments (art.clothTailored)', () => {
       const tris = (i: number) => set[i].indices.length / 3;
       if (tier) { expect(tris(0) + tris(1)).toBeLessThanOrEqual(3400); expect(tris(0) + tris(2)).toBeLessThanOrEqual(3400); }
       else { expect(tris(0)).toBeLessThanOrEqual(6000); expect(tris(1)).toBeLessThanOrEqual(8000); expect(tris(2)).toBeLessThanOrEqual(8000); }
-      for (const g of set) { expect(g.mode).toBe('replace'); expect(g.tailored).toBeTruthy(); expect(g.fabric?.color).toBeTruthy(); expect(g.fabric?.normal).toBeTruthy(); }
+      for (const g of set) { expect(g.mode).toBe('replace'); expect(g.tailored).toBeTruthy(); expect(g.fabric?.color).toBeTruthy(); expect(!!g.fabric?.normal).toBe(!tier); expect(!!g.fabric?.folds).toBe(!tier); }   // a phone wears one picture a garment
     });
     it('is sewn: no edge has three faces, and the open edges are only the turned-in insides (neck, arms or cuffs, hem; waist, two legs)', () => {
       for (const [k, g] of set.entries()) {
@@ -49,5 +78,16 @@ describe('the tailor\'s garments (art.clothTailored)', () => {
     it('weighs each point fully, on bones of the rig', () => {
       for (const g of set) { expect(g.jointNames.length).toBe(22); for (let v = 0; v < g.weights.length; v += 4) expect(g.weights[v] + g.weights[v + 1] + g.weights[v + 2] + g.weights[v + 3]).toBeCloseTo(1, 3); }
     });
+  });
+  it('every rival has the carried garments on its own body: a top, and court shorts where it wore baggy ones, sharing the kit set\'s folds', () => {
+    const who = readdirSync('public/models/rivals').filter((f) => /^[a-z]+\.glb$/.test(f)).map((f) => f.slice(0, -4)); expect(who.length).toBe(24);
+    for (const w of who) for (const phone of [false, true]) {
+      const set = read(rivalSetUrl(`/models/rivals/${w}.glb`, phone)!), names = new Set(glbMeshNames(`public/models/rivals/${w}.glb`));
+      expect(set.length, w).toBe(names.has('Kit_shorts_shorts_baggy') ? 2 : 1);
+      for (const g of set) {
+        expect(names.has(g.target), `${w} ${g.target}`).toBe(true); expect(g.fabric?.color).toBeTruthy();
+        if (phone) expect(g.indices.length / 3).toBeLessThanOrEqual(g.slot === 'shorts' ? 560 : 860); else { expect(g.tailored?.share?.[0]).toMatch(/fel-kit-(fe)?male\.tailored\.glb$/); expect(g.fabric?.normal ?? null).toBeNull(); }
+      }
+    }
   });
 });
