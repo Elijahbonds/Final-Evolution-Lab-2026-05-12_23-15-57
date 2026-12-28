@@ -60,6 +60,14 @@ describe('the four people', () => {
     expect(w).toContain('the middle of men and women');
     expect(words(page('woman', { group: 'women', bodyKg: null }))).toContain('Compared with women your age');
   });
+  it('a result with no rating still says which test it came from', () => {
+    for (const [who, id, name, result] of [['man', 'speed', '40 yd sprint', '5.30 s'], ['teen', 'jump', 'Standing long jump', '206 cm']] as const) {
+      const card = page(who).split(`id="${id}"`)[1].split('</section>')[0];
+      const [before, after] = words(`<i ${card}`).split(result);
+      expect(after, who).toBeDefined();
+      expect(before, who).toContain(name);
+    }
+  });
   it('the teen: results, days and what moved; no number from 60 to 99, no comparison, no question about sex or weight', () => {
     const h = page('teen'), w = words(h);
     expect(w).toContain('206 cm (6 ft 9 in)');

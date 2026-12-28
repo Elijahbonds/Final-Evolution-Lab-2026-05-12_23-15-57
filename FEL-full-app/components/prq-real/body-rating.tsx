@@ -45,7 +45,7 @@ function RatingCard({ row, b, nav }: { row: RatingRow; b: Body; nav: BodyNav }) 
   const lifts = row.id === 'strength' ? b.data?.lifts ?? [] : [];
   return (
     <Panel id={row.id} className="flex flex-col">
-      <RowHead name={name} sub={from ? `From ${from}` : row.state === 'untested' ? 'Not tested yet' : null} rating={row.rating} />
+      <RowHead name={name} sub={from ? `From ${from}` : row.state === 'untested' ? 'Not tested yet' : used ? nameOf(used.test) : null} rating={row.rating} />
       <div className="mt-3 flex-1">
         {used && <Facts t={used} now={b.now} big />}
         {move && !!row.checks?.length && (
