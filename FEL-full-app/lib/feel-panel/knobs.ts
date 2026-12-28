@@ -6115,6 +6115,27 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     id: 'combat.hordeTurns', group: 'Combat · lock and crowds', label: 'The Hundred: the crowd takes turns', source: 'lib/babylon/core/HordeTurns.ts HORDE_TURNS_ON', def: 0, min: 0, max: 1, step: 1, unit: '',
     hint: '1 = waiting fighters step back to a ring and circle, wind-ups start a beat apart, and one behind you shows a red arrow first. 0 = they press at arms length as before.',
   },
+  // ── lane/magic-fx (2026-12-28): the magic and effects pass, all OFF until the owner has seen the film ──
+  {
+    id: 'fx.magicOne', label: 'Magic: spells with a charge, a flight, a landing and a mark, one shape an element (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
+    source: 'lib/babylon/visual/magicFx/switches.ts FX_MAGIC_ONE',
+    hint: 'Adventure and Battle Royale. The spell gathers in the hand, leaves from it, and lands in its own shape: fire in tongues, ice in blades, wind in sickles. The ward and the insight can be seen for as long as they last. 0 = the plain ball and spark.',
+  },
+  {
+    id: 'fx.hitsOne', label: 'Strikes: hits, blocks, parries, slips, falls and enemy shots each with their own shape (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
+    source: 'lib/babylon/visual/magicFx/switches.ts FX_HITS_ONE',
+    hint: 'Adventure and Battle Royale. Gold for a hit, steel for a guard, cyan for a slip, stars for a fall. What enemies throw is a black heart in crimson thorns. The warning circles stay on top. 0 = the same sparks for all of them.',
+  },
+  {
+    id: 'fx.fightOne', label: 'Fight modes: the same shapes for hits, and a full streak behind a weapon (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
+    source: 'lib/babylon/visual/magicFx/switches.ts FX_FIGHT_ONE',
+    hint: 'Karate, Showdown, the Duel and Mixed Combat. 0 = the star, the sparks and the thin streak they have now.',
+  },
+  {
+    id: 'fx.amount', label: 'Magic and strikes: how much of it (glow and loose sparks)', def: 1, min: 0.3, max: 1.4, step: 0.1, unit: 'x', group: 'Magic · effects',
+    source: 'lib/babylon/visual/magicFx/switches.ts FX_AMOUNT',
+    hint: 'Works with the three switches above. The shapes stay; the glow and the number of loose pieces go down or up.',
+  },
   {
     id: 'city.districtDressed', label: 'City: Floodlight Hill is dressed, with streets, concourses and venue entrances (1) / the city as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Environments · quality pass 7',
     source: 'lib/adventure/city/cityDress.ts CITY_DISTRICT_DRESSED',

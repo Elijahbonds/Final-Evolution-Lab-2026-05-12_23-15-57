@@ -13,6 +13,7 @@ import { bindMagicView } from '@/lib/babylon/adventure/magic/view';
 import type { SpellLoadout } from '@/lib/babylon/adventure/magic/cast';
 import { ELEMENT_TINT } from '@/lib/babylon/adventure/combat/view';
 import { EffectsKit } from '@/lib/babylon/visual/EffectsKit';
+import { drawChange } from '@/lib/babylon/visual/magicFx/worldMarks';
 import { ChangeCaster, type ChangeEvent } from '@/lib/adventure/change/cast';
 import { changeUi } from '@/lib/adventure/change/ui';
 import { ChangeField } from '@/lib/adventure/change/state';
@@ -105,6 +106,12 @@ export function mountCoastChange(scene: Scene, host: AdventureHost, o: CoastChan
           for (const [dx, dz] of [[0, 0], [5.5, 3], [-4, 5.5], [-3, -6]]) { const x = h.x + dx, z = h.z + dz; if (place.materialAt(x, z) !== 'water') toOpen.push([x, z]); }
           changeUi.say(`Colour is back: ${grey.done} of ${grey.list.length}`); o.colour?.back(h, grey.done, grey.list.length);
         }
+      }
+      // lane/magic-fx (fx.magicOne): its own picture of the event; the shakes stay. 0 = it answers false and the sparks below are drawn
+      if (drawChange(scene, e)) {
+        if (e.kind === 'refused') changeUi.note(); else if (e.kind === 'slam') o.juice?.shake(0.16, 200); else if (e.kind === 'raise') o.juice?.shake(0.07, 220);
+        else if (e.ops.includes('crater')) o.juice?.shake(0.08, 160);
+        return;
       }
       if (e.kind === 'refused') { changeUi.note(); return; }
       if (e.kind === 'slam') { burst(e, 'dust', 2, '#d9c39a'); o.juice?.shake(0.16, 200); }

@@ -1562,4 +1562,9 @@ describe('the feel knob catalogue', () => {
       expect(readFileSync(file, 'utf8')).toContain(`export const ${name} = ${k.def};`);
     }
   });
+  it('the magic and effects switches ship 0 (their amount 1), each beside its constant, in one group (lane/magic-fx)', () => {
+    const rows = FEEL_KNOBS.filter((x) => x.group === 'Magic · effects');
+    expect(rows.map((k) => [k.id, k.def])).toEqual([['fx.magicOne', 0], ['fx.hitsOne', 0], ['fx.fightOne', 0], ['fx.amount', 1]]);
+    for (const k of rows) { const [file, name] = k.source.split(' '); expect(readFileSync(file, 'utf8'), k.id).toContain(`export const ${name} = ${k.def};`); }
+  });
 });
