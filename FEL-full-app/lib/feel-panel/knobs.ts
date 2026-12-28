@@ -5950,14 +5950,14 @@ export const FEEL_KNOBS: readonly FeelKnob[] = [
     source: 'lib/ui/phase7/switches.ts P7_CLEAR_RESULTS_EMPTY',
     hint: 'Highlights one clear primary next step on non-dunk result screens and shows plain explanations with start actions on empty screens. 0 = off.',
   },
-  // ── lane/magic-fx (2026-12-28): the magic and effects pass, all OFF until the owner has seen the film ──
+  // ── lane/magic-fx (2026-12-28): the magic and effects pass. Spells and strikes ON (owner, 2026-12-28); the fight modes OFF until the owner has seen their film ──
   {
-    id: 'fx.magicOne', label: 'Magic: spells with a charge, a flight, a landing and a mark, one shape an element (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
+    id: 'fx.magicOne', label: 'Magic: spells with a charge, a flight, a landing and a mark, one shape an element (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_MAGIC_ONE',
     hint: 'Adventure and Battle Royale. The spell gathers in the hand, leaves from it, and lands in its own shape: fire in tongues, ice in blades, wind in sickles. The ward and the insight can be seen for as long as they last. 0 = the plain ball and spark.',
   },
   {
-    id: 'fx.hitsOne', label: 'Strikes: hits, blocks, parries, slips, falls and enemy shots each with their own shape (1) / as before (0)', def: 0, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
+    id: 'fx.hitsOne', label: 'Strikes: hits, blocks, parries, slips, falls and enemy shots each with their own shape (1) / as before (0)', def: 1, min: 0, max: 1, step: 1, unit: '', group: 'Magic · effects',
     source: 'lib/babylon/visual/magicFx/switches.ts FX_HITS_ONE',
     hint: 'Adventure and Battle Royale. Gold for a hit, steel for a guard, cyan for a slip, stars for a fall. What enemies throw is a black heart in crimson thorns. The warning circles stay on top. 0 = the same sparks for all of them.',
   },

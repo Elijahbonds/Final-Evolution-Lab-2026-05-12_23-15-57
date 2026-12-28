@@ -41,8 +41,8 @@ function stage(spell: string, el: Element | null, tier = 'desktop', foes = 1) {
 }
 
 describe('the switches', () => {
-  it('all ship 0 (and the amount 1), and at 0 nothing of the kit is built and the sparks and balls are today\'s', () => {
-    expect([FX_MAGIC_ONE, FX_HITS_ONE, FX_FIGHT_ONE, FX_AMOUNT]).toEqual([0, 0, 0, 1]); on(); const s = stage('bolt.fire', 'fire'); s.ar.input('me').magic = true; let ball = false; for (let i = 0; i < 60; i++) { s.step(); ball ||= s.scene.meshes.some((m) => m.name.startsWith('adv_bolt_i') && m.isEnabled()); }
+  it('magic and strikes ship 1 (owner, 2026-12-28), the fight modes 0, the amount 1; and at 0 nothing of the kit is built and the sparks and balls are today\'s', () => {
+    expect([FX_MAGIC_ONE, FX_HITS_ONE, FX_FIGHT_ONE, FX_AMOUNT]).toEqual([1, 1, 0, 1]); on(); const s = stage('bolt.fire', 'fire'); s.ar.input('me').magic = true; let ball = false; for (let i = 0; i < 60; i++) { s.step(); ball ||= s.scene.meshes.some((m) => m.name.startsWith('adv_bolt_i') && m.isEnabled()); }
     expect(ball).toBe(true); expect(fxKitOf(s.scene)).toBeNull(); expect(s.scene.meshes.some((m) => m.name.startsWith('__fxkit'))).toBe(false); expect(s.bursts).toContain('sparks'); s.end();
   });
   it('on, the plain ball, the yellow shot and the sparks are gone and the kit draws instead; put back to 0 they return', () => {

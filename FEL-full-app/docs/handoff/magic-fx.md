@@ -1,5 +1,35 @@
 # Hand-off: magic-fx
 
+## 2026-12-28, late: magic and strikes switched ON
+
+**Switches.** `fx.magicOne` 0 to **1** and `fx.hitsOne` 0 to **1** (owner's yes of 2026-12-28, `docs/OWNER-DECISIONS.md` on `lane/decisions-1228`: "once its named fix is done ... the water wave first"). Constant, knob row, test and table together, in the last code commit, so
+reverting that one commit turns them off. `fx.fightOne` stays **0**: sheet 3 is its film, for the owner to see. `fx.amount` 1.
+
+**The conditions, one by one**
+| asked | measured |
+|---|---|
+| water reads as water | sheet 1 (computer), sheet 2 lower half (phone): a curling wall, a torn white lip, see-through, then a thin sheet |
+| phone cost at most 5% over today, worst swarm | every element under it, see below |
+| reduced motion | the tests hold: fewer pieces, softer glow, lightning keeps its shape, true reach. Not filmed in the game |
+| flash limit | `flash.js`: share of the screen with more than three flashes in any second, one wave with 8 foes: lightning 19% (today 14%), ice 14 (11), light 12 (11), fire 12 (14). The rule allows 25%. Most of it is the camera moving over the paving, on both sides |
+
+**Phone cost of a whole wave** (one frozen frame with and without the kit, quickest of 3 or 4 paints each way, 11 moments added up, run alone, software renderer): ice 2.9%, water 3.4, earth 3.4, wind 3.6, lightning 3.8, fire 4.2, shadow 4.6, light 4.8.
+Before this trim, by the same method: earth 6.9, lightning 5.5, fire 5.2, wind 5.0, shadow 4.8, light 4.6, ice 4.5, water 4.1. **Single moments go higher, 7 to 11%, for a few frames.** "Without" means no effect at all, not today's sparks, so the true difference is a
+little smaller. Readings repeat to about half a point, so light and shadow are close to the line. Not tried on a real phone.
+
+**Trimmed, phones only (numbers to flag, by eye):** shadow feelers 0.44 / 0.30 to 0.34 / 0.22 wide and its smoke; the dark edge of a bolt 2.6 to 2.1 and its star 0.9 to 0.5; earth's dust, every other puff gone; fire's tongues about a tenth; wind's sickles 1.25 to 1.1, and every other one dark green so it
+shows on pale stone; ice's mist.
+
+**Found by switching on, and mended**
+- A player rung out (`advWin.result`) got no light at all: no knock-out is sent for them, so the kit drew nothing, and the old burst was muted. The old burst now shows there. The test runs with the switch at 0 and at 1, and fails without the repair.
+- The kit threw where there is no canvas (headless runs only; every browser has one). It now goes on with a blank sheet.
+
+**Tests.** `view.test.ts` (two tests of the old ball and sparks) now sets the two switches to 0, because that is what it describes; `magicFx.test.ts` holds the same for the new look. No assertion removed or loosened. On this machine with the switches at 1: `tsc --noEmit` clean; the whole of vitest in four parts 37,942 passed, 72 skipped, 1 todo, 0 failed; the combat and feel suites 8 of 8. The other script suites run on GitHub only.
+
+**Not checked:** a real phone; landscape; reduced motion filmed in the game; the Battle Royale filmed with the switches on; other worlds. `lane/fight-moves` has still not landed in `lane/finish-release`, so the cast table is the stand-in.
+
+**For the owner to see:** sheet 3, for `fx.fightOne`. With it on, Karate VS draws one mesh over its phone row (64 of 63), to be mended before it is switched on.
+
 ## 2026-12-28, night: the coordinator's four points
 
 **What a player notices with no switch at all (repairs, on)**
